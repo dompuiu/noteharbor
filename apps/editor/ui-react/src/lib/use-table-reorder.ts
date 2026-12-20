@@ -1,5 +1,5 @@
 import type { Dispatch, RefObject, SetStateAction } from "react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { ApiError } from "../types/api";
 import type { Note } from "../types/domain";
 import type { NoteRun } from "./note-runs";
@@ -61,16 +61,11 @@ const useTableReorder = function useTableReorder({
     // Committed. A filter, another sort, a delete, move, create or refetch
     // Changes either, so the offer disappears rather than saving an order the
     // Collector cannot see or the server cannot have any more.
-    reorderUndoAvailable = useMemo(
-      () =>
-        reorderUndo != undefined &&
-        reorderRail &&
-        notes.length === reorderUndo.committedIds.length &&
-        notes.every(
-          (note, index) => note.id === reorderUndo.committedIds[index],
-        ),
-      [notes, reorderRail, reorderUndo],
-    ),
+    reorderUndoAvailable =
+      reorderUndo != undefined &&
+      reorderRail &&
+      notes.length === reorderUndo.committedIds.length &&
+      notes.every((note, index) => note.id === reorderUndo.committedIds[index]),
     // A collection switch abandons a burst: the queued order names the previous
     // Collection's rows, so it must not land under the new collection.
     [reorderCollectionId, setReorderCollectionId] = useState(collectionId);
@@ -285,8 +280,7 @@ const useTableReorder = function useTableReorder({
       if (
         reorderLoading ||
         pendingReorderRef.current ||
-        !reorderUndoAvailable ||
-        !reorderUndo
+        !reorderUndoAvailable
       ) {
         return;
       }

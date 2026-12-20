@@ -4,7 +4,7 @@ import type {
   TableRouteInput,
   TableSlideshowContext,
 } from "./table-route";
-import { useEffect, useEffectEvent, useMemo, useRef } from "react";
+import { useEffect, useEffectEvent, useRef } from "react";
 import type { RefObject } from "react";
 import noteViewModule from "./note-view";
 import tableColumnsModule from "./table-columns";
@@ -508,10 +508,7 @@ const useTableSlideshow = function useTableSlideshow({
     // When the slideshow was opened). Recomputed live so a cold-opened tab
     // (new tab, refresh, bookmark) rebuilds the same 1/6-style list instead
     // Of falling back to the unfiltered collection order.
-    slideshowContextNotes = useMemo(
-      () => buildSlideshowContextNotes(currentRoute, notes),
-      [currentRoute, notes],
-    ),
+    slideshowContextNotes = buildSlideshowContextNotes(currentRoute, notes),
     {
       slideshowBaseNotes,
       slideshowFilterConditions,

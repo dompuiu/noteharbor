@@ -1,7 +1,7 @@
 import type { Collection, Note } from "../types/domain";
 import type { Dispatch, ReactNode, RefObject, SetStateAction } from "react";
 import type { TableRoute, TableRouteInput } from "./table-route";
-import { useCallback, useEffect, useEffectEvent, useRef } from "react";
+import { useEffect, useEffectEvent, useRef } from "react";
 import type { SaveSuccessResult } from "./note-form";
 import chooseLazy from "./choose-lazy";
 import editableElementModule from "./editable-element";
@@ -329,12 +329,16 @@ const useNoteEditorController = function useNoteEditorController({
     editorImagePreviewOpenRef = useRef<boolean>(false),
     closeEditorRef = useRef<(() => void) | undefined>(undefined);
   {
-    const handleEditorDirtyChange = useCallback((dirty: boolean) => {
+    const handleEditorDirtyChange = function handleEditorDirtyChange(
+        dirty: boolean,
+      ) {
         editorDirtyRef.current = dirty;
-      }, []),
-      handleEditorImagePreviewChange = useCallback((open: boolean) => {
+      },
+      handleEditorImagePreviewChange = function handleEditorImagePreviewChange(
+        open: boolean,
+      ) {
         editorImagePreviewOpenRef.current = open;
-      }, []);
+      };
 
     let openEditor = function openEditor(noteId: number) {
         setActionError("");

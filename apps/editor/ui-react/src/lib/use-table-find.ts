@@ -1,14 +1,13 @@
 import type { Note, TableColumn } from "../types/domain";
 import {
-  useCallback,
   useDeferredValue,
   useEffect,
   useEffectEvent,
-  useMemo,
   useRef,
   useState,
 } from "react";
 import type { RefObject } from "react";
+import chooseLazy from "./choose-lazy";
 import noteViewModule from "./note-view";
 import tableColumnsModule from "./table-columns";
 
@@ -23,26 +22,43 @@ interface UseTableFindOptions {
   searchColumns: readonly TableColumn[];
 }
 
+interface FindCondition {
+  field: "all";
+  id: string;
+  negated: boolean;
+  value: string;
+}
+
+interface FilterMatchesOptions {
+  query: string;
+  queryActive: boolean;
+  rows: readonly Note[];
+  searchColumns: readonly TableColumn[];
+}
+
+interface ResolveCanSearchAllOptions {
+  allRows: readonly Note[];
+  condition: FindCondition;
+  hasActiveFilters: boolean;
+  matches: readonly Note[];
+  queryActive: boolean;
+  searchColumns: readonly TableColumn[];
+}
+
+interface UseFindMatchesOptions {
+  allRows: readonly Note[];
+  hasActiveFilters: boolean;
+  isOpen: boolean;
+  query: string;
+  rows: readonly Note[];
+  searchColumns: readonly TableColumn[];
+}
+
 interface ShortcutImpl {
   close: () => void;
   isOpen: boolean;
   open: () => void;
   step: (direction: number) => void;
-}
-
-interface UseFindMatchesOptions {
-  allRows: readonly Note[];
-  condition: {
-    field: "all";
-    id: string;
-    negated: boolean;
-    value: string;
-  };
-  currentId: number | undefined;
-  hasActiveFilters: boolean;
-  queryActive: boolean;
-  rows: readonly Note[];
-  searchColumns: readonly TableColumn[];
 }
 
 interface UseFindResetOptions {
@@ -85,23 +101,6 @@ let { marksForNote } = noteViewModule,
       return matches[currentIndex].id;
     }
     return undefined;
-  },
-  resolveFindStatus = function resolveFindStatus(
-    queryActive: boolean,
-    currentIndex: number,
-    matches: readonly Note[],
-  ): string {
-    if (!queryActive) {
-      return "";
-    }
-
-    let text;
-    if (matches.length > 0) {
-      text = `${currentIndex + 1} of ${matches.length}`;
-    } else {
-      text = "no matches";
-    }
-    return ` · Find ${text}`;
   },
   isFindOpenShortcut = function isFindOpenShortcut(event: KeyboardEvent) {
     return (
@@ -153,6 +152,46 @@ let { marksForNote } = noteViewModule,
     impl.close();
     return true;
   },
+  collectFindMarks = function collectFindMarks(
+    matches: readonly Note[],
+    condition: FindCondition,
+    searchColumns: readonly TableColumn[],
+  ) {
+    return new Map(
+      matches.map((note): [number, ReturnType<typeof marksForNote>] => [
+        note.id,
+        marksForNote(note, [condition], { normalized: true, searchColumns }),
+      ]),
+    );
+  },
+  filterMatches = function filterMatches({
+    query,
+    queryActive,
+    rows,
+    searchColumns,
+  }: FilterMatchesOptions): Note[] {
+    if (!queryActive) {
+      return [];
+    }
+    return rows.filter((note) =>
+      matchesSearchQuery(note, query, searchColumns),
+    );
+  },
+  resolveCanSearchAll = function resolveCanSearchAll({
+    allRows,
+    condition,
+    hasActiveFilters,
+    matches,
+    queryActive,
+    searchColumns,
+  }: ResolveCanSearchAllOptions): boolean {
+    if (!hasActiveFilters || !queryActive || matches.length > 0) {
+      return false;
+    }
+    return allRows.some((note) =>
+      matchesSearchQuery(note, condition.value, searchColumns),
+    );
+  },
   handleFindShortcutKey = function handleFindShortcutKey(
     event: KeyboardEvent,
     impl: ShortcutImpl,
@@ -169,73 +208,38 @@ let { marksForNote } = noteViewModule,
   },
   useFindMatches = function useFindMatches({
     allRows,
-    condition,
-    currentId,
     hasActiveFilters,
-    queryActive,
+    isOpen,
+    query,
     rows,
     searchColumns,
   }: UseFindMatchesOptions) {
-    const matches = useMemo((): Note[] => {
-        if (!queryActive) {
-          return [];
-        }
+    const deferredQuery = useDeferredValue(query),
+      queryActive = isOpen && deferredQuery.trim().length > 0,
+      pending = isOpen && query.trim() !== deferredQuery.trim(),
+      condition: FindCondition = {
+        field: "all" as const,
+        id: "find",
+        negated: false,
+        value: deferredQuery,
+      },
+      matches = filterMatches({
+        query: condition.value,
+        queryActive,
+        rows,
+        searchColumns,
+      }),
+      marksByNoteId = collectFindMarks(matches, condition, searchColumns),
+      canSearchAll = resolveCanSearchAll({
+        allRows,
+        condition,
+        hasActiveFilters,
+        matches,
+        queryActive,
+        searchColumns,
+      });
 
-        return rows.filter((note) =>
-          matchesSearchQuery(note, condition.value, searchColumns),
-        );
-      }, [condition, queryActive, rows, searchColumns]),
-      currentPosition = matches.findIndex((note) => note.id === currentId),
-      currentIndex = resolveCurrentIndex(matches, currentPosition),
-      currentMatchId = resolveCurrentMatchId(matches, currentIndex);
-
-    {
-      const marksByNoteId = useMemo(() => {
-        const map = new Map<number, ReturnType<typeof marksForNote>>();
-
-        for (const note of matches) {
-          map.set(
-            note.id,
-            marksForNote(note, [condition], {
-              normalized: true,
-              searchColumns,
-            }),
-          );
-        }
-
-        return map;
-      }, [condition, matches, searchColumns]);
-
-      {
-        // The fallback only makes sense when clearing the filters would reveal a
-        // Match. The wider scope is a parameter because the two screens clear to
-        // Different lists.
-        const canSearchAll = useMemo(() => {
-          if (!hasActiveFilters || !queryActive || matches.length > 0) {
-            return false;
-          }
-
-          return allRows.some((note) =>
-            matchesSearchQuery(note, condition.value, searchColumns),
-          );
-        }, [
-          allRows,
-          condition,
-          hasActiveFilters,
-          matches.length,
-          queryActive,
-          searchColumns,
-        ]);
-
-        return {
-          canSearchAll,
-          currentIndex,
-          currentMatchId,
-          marksByNoteId,
-          matches,
-        };
-      }
-    }
+    return { canSearchAll, marksByNoteId, matches, pending, queryActive };
   },
   useFindShortcutImpl = function useFindShortcutImpl({
     close,
@@ -249,7 +253,7 @@ let { marksForNote } = noteViewModule,
       shortcutImplRef.current = { close, isOpen, open, step };
     });
 
-    return useCallback((event: KeyboardEvent): boolean => {
+    return function handleShortcut(event: KeyboardEvent): boolean {
       const impl = shortcutImplRef.current;
 
       if (!impl) {
@@ -257,7 +261,7 @@ let { marksForNote } = noteViewModule,
       }
 
       return handleFindShortcutKey(event, impl);
-    }, []);
+    };
   },
   useFindRevealMatch = function useFindRevealMatch({
     currentIndex,
@@ -350,85 +354,74 @@ const useTableFind = function useTableFind({
   const inputRef = useRef<HTMLInputElement | null>(null),
     [isOpen, setIsOpen] = useState<boolean>(false),
     [query, setQuery] = useState<string>(""),
-    [currentId, setCurrentId] = useState<number | undefined>(undefined),
+    [currentId, setCurrentId] = useState<number | undefined>(undefined);
+  {
     // Defer the query like the painted view: typing must not rebuild every row
     // Model or the virtualizer in the urgent render.
-    deferredQuery = useDeferredValue(query),
-    queryActive = isOpen && deferredQuery.trim().length > 0,
-    pending = isOpen && query.trim() !== deferredQuery.trim(),
-    condition = useMemo(
-      () => ({
-        field: "all" as const,
-        id: "find",
-        negated: false,
-        value: deferredQuery,
-      }),
-      [deferredQuery],
-    ),
-    { canSearchAll, currentIndex, currentMatchId, marksByNoteId, matches } =
-      useFindMatches({
-        allRows,
-        condition,
-        currentId,
-        hasActiveFilters,
-        queryActive,
-        rows,
-        searchColumns,
-      });
+    const { canSearchAll, marksByNoteId, matches, pending, queryActive } =
+        useFindMatches({
+          allRows,
+          hasActiveFilters,
+          isOpen,
+          query,
+          rows,
+          searchColumns,
+        }),
+      currentPosition = matches.findIndex((note) => note.id === currentId),
+      currentIndex = resolveCurrentIndex(matches, currentPosition),
+      currentMatchId = resolveCurrentMatchId(matches, currentIndex);
 
-  let reset = function reset(): void {
-      setQuery("");
-      setCurrentId(undefined);
-    },
-    focusInput = function focusInput(): void {
-      inputRef.current?.focus();
-      inputRef.current?.select();
-    },
-    open = function open(): void {
-      if (isOpen) {
-        // A second Ctrl/Cmd+F is "find again": keep the query and let the
-        // Collector replace or step it from the input.
+    let reset = function reset(): void {
+        setQuery("");
+        setCurrentId(undefined);
+      },
+      focusInput = function focusInput(): void {
+        inputRef.current?.focus();
+        inputRef.current?.select();
+      },
+      open = function open(): void {
+        if (isOpen) {
+          // A second Ctrl/Cmd+F is "find again": keep the query and let the
+          // Collector replace or step it from the input.
+          focusInput();
+          return;
+        }
+
+        setIsOpen(true);
+        reset();
+      },
+      close = function close(): void {
+        const noteId = currentMatchId;
+
+        setIsOpen(false);
+        reset();
+
+        // Hand focus to the row find was last on, or to the table anchor when
+        // There is no row to land on. The screen owns that focus target because
+        // It owns the table's anchor and cursor.
+        onCloseFocus?.(noteId);
+      },
+      step = function step(direction: number): void {
+        if (matches.length < 2) {
+          return;
+        }
+
+        const from = Math.max(currentIndex, 0),
+          next = (from + direction + matches.length) % matches.length;
+
+        setCurrentId(matches[next].id);
+      },
+      searchAll = function searchAll(): void {
+        // The fallback deliberately changes the view: the screen clears whatever
+        // Hid the match, keeps the query, and lets the reconcile effect land on
+        // The first match. Focus returns to the bar at once.
+        onSearchAll?.();
+        setCurrentId(undefined);
         focusInput();
-        return;
-      }
-
-      setIsOpen(true);
-      reset();
-    },
-    close = function close(): void {
-      const noteId = currentMatchId;
-
-      setIsOpen(false);
-      reset();
-
-      // Hand focus to the row find was last on, or to the table anchor when
-      // There is no row to land on. The screen owns that focus target because
-      // It owns the table's anchor and cursor.
-      onCloseFocus?.(noteId);
-    },
-    step = function step(direction: number): void {
-      if (matches.length < 2) {
-        return;
-      }
-
-      const from = Math.max(currentIndex, 0),
-        next = (from + direction + matches.length) % matches.length;
-
-      setCurrentId(matches[next].id);
-    },
-    searchAll = function searchAll(): void {
-      // The fallback deliberately changes the view: the screen clears whatever
-      // Hid the match, keeps the query, and lets the reconcile effect land on
-      // The first match. Focus returns to the bar at once.
-      onSearchAll?.();
-      setCurrentId(undefined);
-      focusInput();
-    };
-
-  {
-    // The window key handler re-subscribes on many unrelated state changes, so
-    // Keep this stable and read the latest render through the ref.
-    const handleShortcut = useFindShortcutImpl({ close, isOpen, open, step });
+      },
+      // The window key handler re-subscribes on many unrelated state changes, so
+      // Keep this stable and read the latest render through the ref.
+      handleShortcut = useFindShortcutImpl({ close, isOpen, open, step });
     useReconcileFindCurrentId({ currentId, isOpen, matches, setCurrentId });
     useFindRevealMatch({
       currentIndex,
@@ -470,7 +463,16 @@ const useTableFind = function useTableFind({
       queryActive,
       searchAll,
       setQuery,
-      status: resolveFindStatus(queryActive, currentIndex, matches),
+      status: chooseLazy(
+        !queryActive,
+        () => "",
+        () =>
+          chooseLazy(
+            matches.length > 0,
+            () => ` · Find ${currentIndex + 1} of ${matches.length}`,
+            () => " · Find no matches",
+          ),
+      ),
       step,
     };
   }

@@ -9,7 +9,7 @@
 // Callers can defer expensive work (large image scans). A single tap settles
 // Quickly; a burst of presses keeps it true for longer, because that is when
 // The next key is likely to arrive and throw the work away.
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 const clearMoveTimer = function clearMoveTimer(timerRef: {
     current: ReturnType<typeof setTimeout> | undefined;
@@ -54,66 +54,63 @@ const clearMoveTimer = function clearMoveTimer(timerRef: {
       ),
       [walking, setWalking] = useState<boolean>(false);
     {
-      const runMove = useCallback(
-        (move: () => void, continuous: boolean): void => {
-          lastMoveAtRef.current = Date.now();
-          move();
-          setWalking(true);
+      let runMove = function runMove(
+        move: () => void,
+        continuous: boolean,
+      ): void {
+        lastMoveAtRef.current = Date.now();
+        move();
+        setWalking(true);
 
-          if (settleTimerRef.current) {
-            clearTimeout(settleTimerRef.current);
-          }
+        if (settleTimerRef.current) {
+          clearTimeout(settleTimerRef.current);
+        }
 
-          let value;
-          if (continuous) {
-            value = settleMs;
-          } else {
-            value = discreteSettleMs;
-          }
-          settleTimerRef.current = setTimeout(() => {
-            settleTimerRef.current = undefined;
-            setWalking(false);
-          }, value);
-        },
-        [discreteSettleMs, settleMs],
-      );
+        let value;
+        if (continuous) {
+          value = settleMs;
+        } else {
+          value = discreteSettleMs;
+        }
+        settleTimerRef.current = setTimeout(() => {
+          settleTimerRef.current = undefined;
+          setWalking(false);
+        }, value);
+      };
       {
-        const requestMove = useCallback(
-          (move: () => void): void => {
-            const now = Date.now(),
-              continuous = now - lastRequestAtRef.current <= continuousWindowMs,
-              remaining = intervalMs - (now - lastMoveAtRef.current);
+        let requestMove = function requestMove(move: () => void): void {
+          const now = Date.now(),
+            continuous = now - lastRequestAtRef.current <= continuousWindowMs,
+            remaining = intervalMs - (now - lastMoveAtRef.current);
 
-            lastRequestAtRef.current = now;
+          lastRequestAtRef.current = now;
 
-            if (remaining <= 0) {
-              pendingMoveRef.current = undefined;
-              clearMoveTimer(moveTimerRef);
-              runMove(move, continuous);
-              return;
-            }
+          if (remaining <= 0) {
+            pendingMoveRef.current = undefined;
+            clearMoveTimer(moveTimerRef);
+            runMove(move, continuous);
+            return;
+          }
 
-            // Only the newest press in this window matters; earlier ones would move
-            // Through notes the collector never sees.
-            pendingMoveRef.current = { continuous, move };
+          // Only the newest press in this window matters; earlier ones would move
+          // Through notes the collector never sees.
+          pendingMoveRef.current = { continuous, move };
 
-            if (!moveTimerRef.current) {
-              moveTimerRef.current = setTimeout(() => {
-                flushPendingMove(moveTimerRef, pendingMoveRef, runMove);
-              }, remaining);
-            }
-          },
-          [continuousWindowMs, intervalMs, runMove],
-        );
+          if (!moveTimerRef.current) {
+            moveTimerRef.current = setTimeout(() => {
+              flushPendingMove(moveTimerRef, pendingMoveRef, runMove);
+            }, remaining);
+          }
+        };
         {
-          const cancelPendingMove = useCallback((): void => {
+          let cancelPendingMove = function cancelPendingMove(): void {
             pendingMoveRef.current = undefined;
 
             if (moveTimerRef.current) {
               clearTimeout(moveTimerRef.current);
               moveTimerRef.current = undefined;
             }
-          }, []);
+          };
 
           useEffect(
             () => () => {

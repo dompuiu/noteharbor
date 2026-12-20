@@ -97,6 +97,16 @@ let {
     }
     return undefined;
   },
+  resolveNeighbouringPreviewImages = function resolveNeighbouringPreviewImages(
+    previewOpen: boolean,
+    previewItems: ShowcasePreviewItem[],
+    previewIndex: number,
+  ): string[] {
+    if (previewOpen) {
+      return neighbouringImageSources(previewItems, previewIndex);
+    }
+    return [];
+  },
   searchFromParams = function searchFromParams(
     params: URLSearchParams,
   ): string {
@@ -126,26 +136,23 @@ let {
     previewRequest: PreviewRequest,
   ) {
     const previewItems = useMemo<ShowcasePreviewItem[]>(
-      () => getShowcasePreviewItems(nodes),
-      [nodes],
-    );
-    {
-      const previewIndex = resolvePreviewIndex(previewItems, previewRequest),
-        previewOpen = previewRequest != undefined && previewIndex >= 0,
-        activePreviewItem = resolveActivePreviewItem(
-          previewItems,
-          previewIndex,
-          previewOpen,
-        ),
-        neighbouringPreviewImages = useMemo(() => {
-          if (previewOpen) {
-            return neighbouringImageSources(previewItems, previewIndex);
-          }
-          return [];
-        }, [previewIndex, previewItems, previewOpen]);
-      useImagePreload(neighbouringPreviewImages, { delay: 120 });
-      return { activePreviewItem, previewIndex, previewItems, previewOpen };
-    }
+        () => getShowcasePreviewItems(nodes),
+        [nodes],
+      ),
+      previewIndex = resolvePreviewIndex(previewItems, previewRequest),
+      previewOpen = previewRequest != undefined && previewIndex >= 0,
+      activePreviewItem = resolveActivePreviewItem(
+        previewItems,
+        previewIndex,
+        previewOpen,
+      ),
+      neighbouringPreviewImages = resolveNeighbouringPreviewImages(
+        previewOpen,
+        previewItems,
+        previewIndex,
+      );
+    useImagePreload(neighbouringPreviewImages, { delay: 120 });
+    return { activePreviewItem, previewIndex, previewItems, previewOpen };
   },
   resolvePresentationIndex = function resolvePresentationIndex(
     notes: PresentationNote[],
@@ -160,10 +167,8 @@ let {
     nodes: ShowcaseNode[],
     sectionRef: RefObject<HTMLElement | null>,
   ) {
-    const presentationNotes = useMemo<PresentationNote[]>(
-        () => catalogPresentationNotes(nodes),
-        [nodes],
-      ),
+    const presentationNotes: PresentationNote[] =
+        catalogPresentationNotes(nodes),
       [presentIndex, setPresentIndex] = useState<number | undefined>(undefined),
       presentReturnNodeIdRef = useRef<number | undefined>(undefined);
 

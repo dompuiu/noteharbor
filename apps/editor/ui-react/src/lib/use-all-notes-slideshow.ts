@@ -1,5 +1,5 @@
 import type { Dispatch, SetStateAction } from "react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Note } from "../types/domain";
 import apiModule from "./api";
 
@@ -69,9 +69,9 @@ const useResetDetailsOnKeyChange = function useResetDetailsOnKeyChange(
     slideshowIndex,
     visibleNotes,
   }: SlideshowOutputOptions) {
-    const slideshowNotes = useMemo<Note[]>(
-        () => mergeSlideshowNotes(noteDetails, visibleNotes),
-        [noteDetails, visibleNotes],
+    const slideshowNotes: Note[] = mergeSlideshowNotes(
+        noteDetails,
+        visibleNotes,
       ),
       // The room only exists once the note resolves in the visible list. The page
       // Behind it is inert on the same condition, so a cold link or a list still

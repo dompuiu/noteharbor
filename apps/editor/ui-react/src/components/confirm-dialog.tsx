@@ -1,5 +1,5 @@
 import type { ReactNode, RefObject } from "react";
-import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import type { ConfirmationOptions } from "../types/ui";
 
 // The app's own confirmation dialog, used for every destructive action and
@@ -173,9 +173,8 @@ const handleConfirmEscapeKey = function handleConfirmEscapeKey(
       restoreFocusRef = useRef<HTMLElement | undefined>(undefined);
 
     {
-      const confirm = useCallback(
-        (options: ConfirmationOptions) =>
-          new Promise<boolean>((resolve) => {
+      let confirm = function confirm(options: ConfirmationOptions) {
+          return new Promise<boolean>((resolve) => {
             // A second request must never strand the first promise: settle it as
             // A cancel before replacing it.
             const previousRequest = requestRef.current;
@@ -188,12 +187,9 @@ const handleConfirmEscapeKey = function handleConfirmEscapeKey(
             requestRef.current = { options, resolve };
             setRequest(requestRef.current);
             previousRequest?.resolve(false);
-          }),
-        [],
-      );
-
-      {
-        const settle = useCallback((result: boolean) => {
+          });
+        },
+        settle = function settle(result: boolean) {
           const { current } = requestRef,
             previousFocus = restoreFocusRef.current;
           requestRef.current = undefined;
@@ -205,8 +201,9 @@ const handleConfirmEscapeKey = function handleConfirmEscapeKey(
           }
 
           current?.resolve(result);
-        }, []);
+        };
 
+      {
         let dialogValue;
         if (request) {
           dialogValue = (

@@ -1,10 +1,10 @@
-import { useCallback, useState } from "react";
 import type { DragState } from "./showcase-screen";
 import type { RefObject } from "react";
 import type { ShowcaseNode } from "../types/domain";
 import chooseLazy from "./choose-lazy";
 import showcaseScreenModule from "./showcase-screen";
 import showcaseTreeModule from "./showcase-tree";
+import { useState } from "react";
 
 let { findNodeById, isDragState } = showcaseScreenModule,
   { appendPositionFor } = showcaseTreeModule;
@@ -27,41 +27,40 @@ const useShowcaseDnd = function useShowcaseDnd({
 }: UseShowcaseDndOptions) {
   const [dragState, setDragState] = useState<DragState | undefined>(undefined);
   {
-    const handleDragState = useCallback((next: unknown) => {
-      let value;
-      if (isDragState(next)) {
-        value = next;
-      } else {
-        value = undefined;
-      }
-      setDragState(value);
-    }, []);
+    let handleDragState = function handleDragState(next: unknown) {
+        let value;
+        if (isDragState(next)) {
+          value = next;
+        } else {
+          value = undefined;
+        }
+        setDragState(value);
+      },
+      // The ancestor rail's drop: append to the chosen level, which is the only
+      // Outdent gesture when the target level's cards are not on screen.
+      handleDropAtLevel = function handleDropAtLevel(
+        levelId: number | undefined,
+      ) {
+        if (dragState?.sourceId == undefined) {
+          return;
+        }
 
-    // The ancestor rail's drop: append to the chosen level, which is the only
-    // Outdent gesture when the target level's cards are not on screen.
-    let handleDropAtLevel = function handleDropAtLevel(
-      levelId: number | undefined,
-    ) {
-      if (dragState?.sourceId == undefined) {
-        return;
-      }
+        const level = chooseLazy(
+            levelId == undefined,
+            () => undefined,
+            () => findNodeById(nodesRef.current, levelId),
+          ),
+          siblings = chooseLazy(
+            levelId == undefined,
+            () => nodesRef.current,
+            () => level?.children ?? [],
+          ),
+          position = appendPositionFor(siblings, dragState.sourceId),
+          { sourceId } = dragState;
 
-      const level = chooseLazy(
-          levelId == undefined,
-          () => undefined,
-          () => findNodeById(nodesRef.current, levelId),
-        ),
-        siblings = chooseLazy(
-          levelId == undefined,
-          () => nodesRef.current,
-          () => level?.children ?? [],
-        ),
-        position = appendPositionFor(siblings, dragState.sourceId),
-        { sourceId } = dragState;
-
-      setDragState(undefined);
-      void onMoveNode(sourceId, levelId, position);
-    };
+        setDragState(undefined);
+        void onMoveNode(sourceId, levelId, position);
+      };
 
     return { dragState, handleDragState, handleDropAtLevel };
   }

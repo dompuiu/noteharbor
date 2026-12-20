@@ -1,5 +1,5 @@
 import type { Note, ShowcaseNode } from "../types/domain";
-import { useCallback, useEffect, useEffectEvent, useMemo, useRef } from "react";
+import { useEffect, useEffectEvent, useRef } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import type { EditingNote } from "./showcase-screen";
 import type { RefObject } from "react";
@@ -21,6 +21,33 @@ let {
   { findNodeIdForNote } = showcaseTreeModule,
   { getShowcaseTree } = apiModule,
   { isEditableElement } = editableElementModule,
+  resolveEditingNote = function resolveEditingNote(
+    editingNoteId: number | undefined,
+    nodes: ShowcaseNode[],
+  ): EditingNote | undefined {
+    if (editingNoteId == undefined) {
+      return undefined;
+    }
+
+    const nodeId = findNodeIdForNote(nodes, editingNoteId);
+
+    if (nodeId == undefined) {
+      return undefined;
+    }
+
+    {
+      const note = findNodeById(nodes, nodeId)?.note;
+
+      if (note) {
+        return {
+          collectionId: note.collection_id,
+          id: editingNoteId,
+          nodeId,
+        };
+      }
+      return undefined;
+    }
+  },
   restoreShowcaseCardFocus = function restoreShowcaseCardFocus(
     sectionRef: RefObject<HTMLElement | null>,
     nodeId: number,
@@ -76,34 +103,13 @@ const useShowcaseNoteEditor = function useShowcaseNoteEditor({
     noteEditorReturnNodeIdRef = useRef<number | undefined>(undefined),
     noteEditorOverlayRef = useRef<HTMLElement | null>(null),
     noteEditorDirtyRef = useRef(false),
-    handleNoteEditorDirtyChange = useCallback((dirty: boolean) => {
+    handleNoteEditorDirtyChange = function handleNoteEditorDirtyChange(
+      dirty: boolean,
+    ) {
       noteEditorDirtyRef.current = dirty;
-    }, []),
+    },
     editingNoteId = parseNoteEditorHash(location.hash),
-    editingNote = useMemo<EditingNote | undefined>(() => {
-      if (editingNoteId == undefined) {
-        return undefined;
-      }
-
-      const nodeId = findNodeIdForNote(nodes, editingNoteId);
-
-      if (nodeId == undefined) {
-        return undefined;
-      }
-
-      {
-        const note = findNodeById(nodes, nodeId)?.note;
-
-        if (note) {
-          return {
-            collectionId: note.collection_id,
-            id: editingNoteId,
-            nodeId,
-          };
-        }
-        return undefined;
-      }
-    }, [editingNoteId, nodes]);
+    editingNote = resolveEditingNote(editingNoteId, nodes);
 
   let navigateNoteEditor = function navigateNoteEditor(
       noteId: number | undefined,

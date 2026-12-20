@@ -5,7 +5,7 @@ import type {
   NoteRowModel,
   RowHandlers,
 } from "../types/table-view";
-import { Fragment, memo, useCallback, useMemo, useState } from "react";
+import { Fragment, memo, useState } from "react";
 import type { Note, TableColumn } from "../types/domain";
 import type { MouseEvent as ReactMouseEvent, ReactNode } from "react";
 import ActionsMenu from "./actions-menu";
@@ -106,6 +106,22 @@ let { gradeTier, noteField } = tableColumnsModule,
     }
     return undefined;
   },
+  mergeRowMarks = function mergeRowMarks(
+    findMarks: Record<string, string[]> | undefined,
+    marks: Record<string, string[]>,
+  ): Record<string, string[]> {
+    if (!findMarks || Object.keys(findMarks).length === 0) {
+      return marks;
+    }
+
+    const merged = { ...marks };
+
+    for (const [key, terms] of Object.entries(findMarks)) {
+      merged[key] = [...new Set([...(merged[key] ?? []), ...terms])];
+    }
+
+    return merged;
+  },
   resolveAriaKeyshortcuts = function resolveAriaKeyshortcuts(
     reorderRail: boolean,
   ): string | undefined {
@@ -187,22 +203,6 @@ const NoteRow = memo(function NoteRow({
 
   const zebra = index % 2 === 1,
     noteLabel = noteRowLabel(note),
-    // Filter and find marks share one cell treatment: a term found by either
-    // Should read the same way, and merging keeps a term matched by both from
-    // Being marked twice.
-    rowMarks = useMemo(() => {
-      if (!findMarks || Object.keys(findMarks).length === 0) {
-        return model.marks;
-      }
-
-      const merged = { ...model.marks };
-
-      for (const [key, terms] of Object.entries(findMarks)) {
-        merged[key] = [...new Set([...(merged[key] ?? []), ...terms])];
-      }
-
-      return merged;
-    }, [findMarks, model.marks]),
     // An image file can be missing — an archive moved between machines, a scrape
     // Whose file never landed — and a broken-image glyph with alt text spilling
     // Out of a 56px box is worse than the dash every other empty cell shows.
@@ -213,21 +213,19 @@ const NoteRow = memo(function NoteRow({
     ),
     thumbFailed =
       failedThumbSrc != undefined && failedThumbSrc === model.frontThumb,
-    rowRef = useCallback(
-      (element: HTMLTableRowElement | null) =>
-        handlers.onRowElement(note.id, element),
-      [handlers, note.id],
-    ),
-    thumbWrapRef = useCallback(
-      (element: HTMLSpanElement | null) =>
-        handlers.onThumbElement(note.id, element),
-      [handlers, note.id],
-    ),
-    actionsRef = useCallback(
-      (instance: ActionsMenuHandle | null) =>
-        handlers.onActionsRef(note.id, instance),
-      [handlers, note.id],
-    );
+    rowRef = function rowRef(element: HTMLTableRowElement | null) {
+      handlers.onRowElement(note.id, element);
+    },
+    thumbWrapRef = function thumbWrapRef(element: HTMLSpanElement | null) {
+      handlers.onThumbElement(note.id, element);
+    },
+    actionsRef = function actionsRef(instance: ActionsMenuHandle | null) {
+      handlers.onActionsRef(note.id, instance);
+    },
+    // Filter and find marks share one cell treatment: a term found by either
+    // Should read the same way, and merging keeps a term matched by both from
+    // Being marked twice.
+    rowMarks = mergeRowMarks(findMarks, model.marks);
 
   // The row model already carries every cell's class, pinned offset and
   // Derived content; the row only spreads it onto the <td>.

@@ -1,10 +1,9 @@
 import type { Dispatch, ReactNode, SetStateAction } from "react";
 import {
   createContext,
-  useCallback,
   useContext,
   useEffect,
-  useMemo,
+  useEffectEvent,
   useState,
 } from "react";
 import type { Showcase } from "../types/domain";
@@ -59,25 +58,34 @@ const ShowcasesContext = createContext<ShowcasesContextValue | undefined>(
       [loadingShowcases, setLoadingShowcases] = useState(true),
       [showcasesError, setShowcasesError] = useState("");
     {
-      const applyShowcasesLoad = useCallback((result: ShowcasesLoad): void => {
+      let applyShowcasesLoad = function applyShowcasesLoad(
+        result: ShowcasesLoad,
+      ): void {
         if (result.ok) {
           setShowcases(result.showcases);
         } else {
           setShowcasesError(showcaseErrorMessage(result.error));
         }
-      }, []);
+      };
       {
-        const loadShowcases = useCallback(async (): Promise<void> => {
+        let loadShowcases = async function loadShowcases(): Promise<void> {
           const result = await requestShowcases();
           applyShowcasesLoad(result);
           setLoadingShowcases(false);
-        }, [applyShowcasesLoad]);
+        };
         {
-          const refreshShowcases = useCallback(async (): Promise<void> => {
-            setLoadingShowcases(true);
-            setShowcasesError("");
-            await loadShowcases();
-          }, [loadShowcases]);
+          let refreshShowcases =
+            async function refreshShowcases(): Promise<void> {
+              setLoadingShowcases(true);
+              setShowcasesError("");
+              await loadShowcases();
+            };
+
+          const applyInitialShowcasesLoad = useEffectEvent(
+            (result: ShowcasesLoad) => {
+              applyShowcasesLoad(result);
+            },
+          );
 
           useEffect(() => {
             let active = true;
@@ -87,14 +95,14 @@ const ShowcasesContext = createContext<ShowcasesContextValue | undefined>(
                 return;
               }
 
-              applyShowcasesLoad(result);
+              applyInitialShowcasesLoad(result);
               setLoadingShowcases(false);
             });
 
             return () => {
               active = false;
             };
-          }, [applyShowcasesLoad]);
+          }, []);
 
           return {
             loadingShowcases,
@@ -107,101 +115,91 @@ const ShowcasesContext = createContext<ShowcasesContextValue | undefined>(
       }
     }
   },
-  useShowcaseCreation = function useShowcaseCreation(
+  showcaseCreation = function showcaseCreation(
     setShowcases: Dispatch<SetStateAction<Showcase[]>>,
   ) {
-    return useCallback(
-      async (name?: string): Promise<Showcase> => {
-        const payload = await createShowcaseRequest(name),
-          createdShowcase = payload.showcase as Showcase | undefined;
+    return async function createShowcase(name?: string): Promise<Showcase> {
+      const payload = await createShowcaseRequest(name),
+        createdShowcase = payload.showcase as Showcase | undefined;
 
-        if (createdShowcase) {
-          // A new showcase has the highest `display_order`, so it appends.
-          setShowcases((current) => [...current, createdShowcase]);
-        }
+      if (createdShowcase) {
+        // A new showcase has the highest `display_order`, so it appends.
+        setShowcases((current) => [...current, createdShowcase]);
+      }
 
-        return createdShowcase!;
-      },
-      [setShowcases],
-    );
+      return createdShowcase!;
+    };
   },
   // Reconcile the list from a single server row after a mutation, rather than
   // Refetching every showcase. A full refresh flips `loadingShowcases`, which
   // Would blank the sidebar and the screen mid-edit.
-  useShowcaseRowApplier = function useShowcaseRowApplier(
+  showcaseRowApplier = function showcaseRowApplier(
     setShowcases: Dispatch<SetStateAction<Showcase[]>>,
   ) {
-    return useCallback(
-      (updatedShowcase: Showcase | undefined): void => {
-        if (!updatedShowcase) {
-          return;
-        }
+    return function applyShowcaseRow(
+      updatedShowcase: Showcase | undefined,
+    ): void {
+      if (!updatedShowcase) {
+        return;
+      }
 
-        setShowcases((current) =>
-          current.map((showcase) => {
-            if (showcase.id === updatedShowcase.id) {
-              return { ...showcase, ...updatedShowcase };
-            }
-            return showcase;
-          }),
-        );
-      },
-      [setShowcases],
-    );
+      setShowcases((current) =>
+        current.map((showcase) => {
+          if (showcase.id === updatedShowcase.id) {
+            return { ...showcase, ...updatedShowcase };
+          }
+          return showcase;
+        }),
+      );
+    };
   },
-  useShowcaseRenamer = function useShowcaseRenamer(
+  showcaseRenamer = function showcaseRenamer(
     applyShowcaseRow: (updatedShowcase: Showcase | undefined) => void,
   ) {
-    return useCallback(
-      async (showcaseId: number, name: string): Promise<Showcase> => {
-        const payload = await renameShowcaseRequest(showcaseId, name);
-        applyShowcaseRow(payload.showcase);
-        return payload.showcase;
-      },
-      [applyShowcaseRow],
-    );
+    return async function renameShowcase(
+      showcaseId: number,
+      name: string,
+    ): Promise<Showcase> {
+      const payload = await renameShowcaseRequest(showcaseId, name);
+      applyShowcaseRow(payload.showcase);
+      return payload.showcase;
+    };
   },
-  useShowcaseReorder = function useShowcaseReorder(
+  showcaseReorder = function showcaseReorder(
     setShowcases: Dispatch<SetStateAction<Showcase[]>>,
   ) {
-    return useCallback(
-      async (ids: number[]): Promise<Showcase[]> => {
-        const payload = await reorderShowcasesRequest(ids),
-          nextShowcases = (payload.showcases as Showcase[] | undefined) ?? [];
-        // Apply the server's order directly instead of refetching: a reorder is
-        // Not a load, and flipping the loading flag would blank the list mid-drag.
-        setShowcases(nextShowcases);
-        return nextShowcases;
-      },
-      [setShowcases],
-    );
+    return async function reorderShowcases(ids: number[]): Promise<Showcase[]> {
+      const payload = await reorderShowcasesRequest(ids),
+        nextShowcases = (payload.showcases as Showcase[] | undefined) ?? [];
+      // Apply the server's order directly instead of refetching: a reorder is
+      // Not a load, and flipping the loading flag would blank the list mid-drag.
+      setShowcases(nextShowcases);
+      return nextShowcases;
+    };
   },
   // Deleting hands back the showcase that follows in display order so the
   // Caller can open it; when the deleted showcase was last, there is none and
   // The caller falls back to the collections home.
-  useShowcaseDelete = function useShowcaseDelete({
+  showcaseDelete = function showcaseDelete({
     setShowcases,
     showcases,
   }: ShowcaseDeleteOptions) {
-    return useCallback(
-      async (
-        showcaseId: number,
-      ): Promise<{ nextShowcaseId: number | undefined }> => {
-        const index = showcases.findIndex(
-            (showcase) => showcase.id === showcaseId,
-          ),
-          nextShowcase =
-            (showcases[index + 1] as Showcase | undefined) ?? undefined;
+    return async function deleteShowcase(
+      showcaseId: number,
+    ): Promise<{ nextShowcaseId: number | undefined }> {
+      const index = showcases.findIndex(
+          (showcase) => showcase.id === showcaseId,
+        ),
+        nextShowcase =
+          (showcases[index + 1] as Showcase | undefined) ?? undefined;
 
-        await deleteShowcaseRequest(showcaseId);
-        setShowcases((current) =>
-          current.filter((showcase) => showcase.id !== showcaseId),
-        );
+      await deleteShowcaseRequest(showcaseId);
+      setShowcases((current) =>
+        current.filter((showcase) => showcase.id !== showcaseId),
+      );
 
-        return { nextShowcaseId: nextShowcase?.id ?? undefined };
-      },
-      [setShowcases, showcases],
-    );
+      return { nextShowcaseId: nextShowcase?.id ?? undefined };
+    };
   },
   // The workspace's showcases, shared by the sidebar (the showcase list) and the
   // Showcase screens. It follows the collections provider: load once on mount,
@@ -219,35 +217,21 @@ const ShowcasesContext = createContext<ShowcasesContextValue | undefined>(
         showcases,
         showcasesError,
       } = useShowcaseListState(),
-      handleCreateShowcase = useShowcaseCreation(setShowcases),
-      applyShowcaseRow = useShowcaseRowApplier(setShowcases),
-      handleRenameShowcase = useShowcaseRenamer(applyShowcaseRow),
-      handleReorderShowcases = useShowcaseReorder(setShowcases),
-      handleDeleteShowcase = useShowcaseDelete({ setShowcases, showcases }),
-      value = useMemo<ShowcasesContextValue>(
-        () => ({
-          createShowcase: handleCreateShowcase,
-          deleteShowcase: handleDeleteShowcase,
-          loadingShowcases,
-          refreshShowcases,
-          renameShowcase: handleRenameShowcase,
-          reorderShowcases: handleReorderShowcases,
-          showcases,
-          showcasesError,
-        }),
-        // The handlers close over the state above, so keying the value on that
-        // State keeps the context stable when nothing has changed.
-        [
-          showcases,
-          loadingShowcases,
-          showcasesError,
-          handleCreateShowcase,
-          handleDeleteShowcase,
-          handleRenameShowcase,
-          handleReorderShowcases,
-          refreshShowcases,
-        ],
-      );
+      handleCreateShowcase = showcaseCreation(setShowcases),
+      applyShowcaseRow = showcaseRowApplier(setShowcases),
+      handleRenameShowcase = showcaseRenamer(applyShowcaseRow),
+      handleReorderShowcases = showcaseReorder(setShowcases),
+      handleDeleteShowcase = showcaseDelete({ setShowcases, showcases }),
+      value: ShowcasesContextValue = {
+        createShowcase: handleCreateShowcase,
+        deleteShowcase: handleDeleteShowcase,
+        loadingShowcases,
+        refreshShowcases,
+        renameShowcase: handleRenameShowcase,
+        reorderShowcases: handleReorderShowcases,
+        showcases,
+        showcasesError,
+      };
 
     return (
       <ShowcasesContext.Provider value={value}>

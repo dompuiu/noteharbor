@@ -18,7 +18,7 @@ import type {
   SortDirection,
   TableColumn,
 } from "../types/domain";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import KeyboardShortcutsHelp from "./keyboard-shortcuts-help";
 import TableCard from "./table-card";
 import TableFilterBar from "./table-filter-bar";
@@ -55,12 +55,12 @@ let { computeFilterChipBudget, filterChipUnits } = tableFilterChipsModule,
       </tr>
     );
   },
-  useChipLayout = function useChipLayout(
+  resolveChipLayout = function resolveChipLayout(
     conditions: FilterCondition[],
     railWidth: number | undefined,
     railActionsWidth: number | undefined,
   ): ChipLayoutData {
-    const chipUnits = useMemo(() => filterChipUnits(conditions), [conditions]),
+    const chipUnits = filterChipUnits(conditions),
       chipLayout = computeFilterChipBudget({
         actionsWidth: railActionsWidth,
         railWidth,
@@ -380,7 +380,7 @@ const NotesTableView = function NotesTableView(props: NotesTableViewProps) {
   // While every one of them fits there. The first `+N` the inline line would
   // Need sends them to their own row.
   {
-    const { chipLayout, chipUnits } = useChipLayout(
+    const { chipLayout, chipUnits } = resolveChipLayout(
         props.filterBar.conditions,
         railWidth,
         railActionsWidth,

@@ -5,7 +5,7 @@ import type {
   NameDialogState,
 } from "./showcase-screen";
 import type { Category, Showcase, ShowcaseNode } from "../types/domain";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { RefObject } from "react";
 import showcaseScreenModule from "./showcase-screen";
 import showcaseTreeModule from "./showcase-tree";
@@ -143,9 +143,9 @@ let { findNodeById, showcaseCardSelector } = showcaseScreenModule,
       ),
       // Card whose menu opened the duplicate dialog; it takes focus back on close.
       duplicateReturnNodeIdRef = useRef<number | undefined>(undefined),
-      closeSiblingTray = useCallback(() => {
+      closeSiblingTray = function closeSiblingTray() {
         setSiblingTrayNodeId(undefined);
-      }, [setSiblingTrayNodeId]);
+      };
 
     let openAdd = function openAdd(
         parent: ShowcaseNode | undefined,
@@ -292,7 +292,7 @@ let { findNodeById, showcaseCardSelector } = showcaseScreenModule,
       });
     }, [sectionRef, siblingTrayNodeId, siblingTrayReturnNodeIdRef]);
   },
-  useShowcaseDialogDerived = function useShowcaseDialogDerived({
+  showcaseDialogDerived = function showcaseDialogDerived({
     categories,
     duplicateSourceId,
     editShellId,
@@ -309,10 +309,7 @@ let { findNodeById, showcaseCardSelector } = showcaseScreenModule,
       editShellNode = findNodeForDialog(nodes, editShellId),
       moveTargetNode = findNodeForDialog(nodes, moveTargetId),
       duplicateSourceNode = findNodeForDialog(nodes, duplicateSourceId),
-      otherShowcases = useMemo(
-        () => showcases.filter((entry) => entry.id !== showcaseId),
-        [showcaseId, showcases],
-      ),
+      otherShowcases = showcases.filter((entry) => entry.id !== showcaseId),
       placedCategoryIds = new Set(
         nodes
           .map((node) => node.category_id)
@@ -363,7 +360,7 @@ const useShowcaseDialogs = function useShowcaseDialogs(
   });
 
   {
-    const derived = useShowcaseDialogDerived({
+    const derived = showcaseDialogDerived({
       categories: options.categories,
       duplicateSourceId: state.duplicateSourceId,
       editShellId: state.editShellId,

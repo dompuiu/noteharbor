@@ -15,6 +15,7 @@ import type { NotesTableController } from "./notes-table-view";
 import NotesTableLayers from "./notes-table-layers";
 import type { TableRoute } from "../lib/table-route";
 import type { ToastHandle } from "../types/ui";
+import chooseLazy from "../lib/choose-lazy";
 import confirmDialogModule from "./confirm-dialog";
 import isEmptyLibrary from "../lib/library-state";
 import noteRunsModule from "../lib/note-runs";
@@ -812,12 +813,11 @@ const clearCursorSelection = function clearCursorSelection(
     // The bulk bar and Alt+Up/Down share one unit: the whole selection when it
     // Is contiguous, nothing when it has gaps. The run stays computed while an
     // Order save is in flight so the bar's arrows never unmount under focus.
-    const selectionReorderRun = useMemo(() => {
-        if (ui.reorderRail) {
-          return selectedRunFor(data.notes, ui.selectedIdSet);
-        }
-        return undefined;
-      }, [data.notes, ui.reorderRail, ui.selectedIdSet]),
+    const selectionReorderRun = chooseLazy(
+        ui.reorderRail,
+        () => selectedRunFor(data.notes, ui.selectedIdSet),
+        () => undefined,
+      ),
       { rowActionsMenuMapRef, rowHandlers } = useTableRowHandlers({
         applyTagFilter: data.applyTagFilter,
         focusedRowIdRef: controller.focusedRowIdRef,
@@ -1396,10 +1396,7 @@ const clearCursorSelection = function clearCursorSelection(
         return parseTableHash(window.location.hash);
       }, []),
       location = useLocation(),
-      currentRoute = useMemo(
-        () => parseTableHash(location.hash),
-        [location.hash],
-      ),
+      currentRoute = parseTableHash(location.hash),
       data = useNotesTableData({
         ...props,
         currentRoute,

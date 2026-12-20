@@ -1,7 +1,6 @@
 import type { FilterCondition, Note, TableColumn } from "../types/domain";
-import { useLayoutEffect, useMemo, useState } from "react";
-import noteRowModelModule from "./note-row-model";
-import noteViewModule from "./note-view";
+import { useLayoutEffect, useState } from "react";
+import createRowModelLookup from "./row-model-lookup";
 import tableCellsModule from "./table-cells";
 import tableColumnsModule from "./table-columns";
 import useColumnPan from "./use-column-pan";
@@ -17,80 +16,15 @@ let { cellClass, stickyCellAttributes } = tableCellsModule,
     stickyRightOffsets,
     tableColumnWidths,
   } = tableColumnsModule,
-  { buildNoteRowModel } = noteRowModelModule,
-  { marksForNote } = noteViewModule,
   minTableWidth = 1200,
   tableGutterWidth = 14,
-  // The controller both note tables share: the virtualized cursor, find, column
-  // Geometry, the pan gesture and the row models. The screen supplies the rows,
-  // The visible columns and the focus/search callbacks; the module owns the rest.
-  marksForConditions = function marksForConditions(
-    note: Note,
-    conditions: readonly FilterCondition[],
-    searchColumns: readonly TableColumn[],
-  ) {
-    if (conditions.length > 0) {
-      return marksForNote(note, conditions, { searchColumns });
+  resolveGutterWidth = function resolveGutterWidth(
+    vScrollVisible: boolean,
+  ): number {
+    if (vScrollVisible) {
+      return tableGutterWidth;
     }
-    return undefined;
-  },
-  createRowModelLookup = function createRowModelLookup({
-    columnWidths,
-    columns,
-    conditions,
-    firstPinnedEndColumnKey,
-    lastStickyColumnKey,
-    notesById,
-    searchColumns,
-    stickyLeftByColumn,
-    stickyRightByColumn,
-  }: {
-    columnWidths: Record<string, number>;
-    columns: readonly TableColumn[];
-    conditions: readonly FilterCondition[];
-    firstPinnedEndColumnKey: string | undefined;
-    lastStickyColumnKey: string | undefined;
-    notesById: Map<number, Note>;
-    searchColumns: readonly TableColumn[];
-    stickyLeftByColumn: Record<string, number>;
-    stickyRightByColumn: Record<string, number>;
-  }) {
-    const models = new Map<number, ReturnType<typeof buildNoteRowModel>>(),
-      buildModel = function buildModel(noteId: number) {
-        const note = notesById.get(noteId);
-
-        if (!note) {
-          return;
-        }
-
-        {
-          const model = buildNoteRowModel({
-            columnWidths,
-            columns,
-            firstPinnedEndColumnKey,
-            lastStickyColumnKey,
-            marks: marksForConditions(note, conditions, searchColumns),
-            note,
-            stickyLeftByColumn,
-            stickyRightByColumn,
-          });
-
-          models.set(noteId, model);
-          return model;
-        }
-      };
-
-    return {
-      get(noteId: number) {
-        const cached = models.get(noteId);
-
-        if (cached) {
-          return cached;
-        }
-
-        return buildModel(noteId);
-      },
-    };
+    return 0;
   };
 
 const useNotesTable = function useNotesTable({
@@ -131,39 +65,48 @@ const useNotesTable = function useNotesTable({
       rows,
       searchColumns,
     }),
-    columnWidths = useMemo(() => {
-      let value;
-      if (vScrollVisible) {
-        value = tableGutterWidth;
-      } else {
-        value = 0;
-      }
-      return tableColumnWidths(
-        columns,
-        Math.max(tableWidth ?? minTableWidth, minTableWidth),
-        value,
-      );
-    }, [columns, tableWidth, vScrollVisible]),
-    lastStickyColumnKey = useMemo(() => lastStickyKey(columns), [columns]),
-    firstPinnedEndColumnKey = useMemo(
-      () => firstPinnedEndKey(columns),
-      [columns],
-    );
+    lastStickyColumnKey = lastStickyKey(columns),
+    firstPinnedEndColumnKey = firstPinnedEndKey(columns),
+    columnWidths = tableColumnWidths(
+      columns,
+      Math.max(tableWidth ?? minTableWidth, minTableWidth),
+      resolveGutterWidth(vScrollVisible),
+    ),
+    stickyLeftByColumn = stickyOffsets(columns, columnWidths),
+    stickyRightByColumn = stickyRightOffsets(columns, columnWidths),
+    totalColumnCount = columns.length + Number(vScrollVisible),
+    // The lazy model cache answers by note id, so it needs an id lookup. That
+    // One pass is cheap next to a row model and survives a geometry change.
+    notesById = new Map<number, Note>(
+      rows.map((note): [number, Note] => [note.id, note]),
+    ),
+    rowModelsByNoteId = createRowModelLookup({
+      columnWidths,
+      columns,
+      conditions,
+      firstPinnedEndColumnKey,
+      lastStickyColumnKey,
+      notesById,
+      searchColumns,
+      stickyLeftByColumn,
+      stickyRightByColumn,
+    });
   {
-    const stickyLeftByColumn = useMemo(
-        () => stickyOffsets(columns, columnWidths),
-        [columnWidths, columns],
-      ),
-      stickyRightByColumn = useMemo(
-        () => stickyRightOffsets(columns, columnWidths),
-        [columnWidths, columns],
-      ),
-      totalColumnCount = columns.length + Number(vScrollVisible),
-      columnPan = useColumnPan({
-        measureDeps: [tableWidth, columnWidths, rows.length, vScrollVisible],
-        onPanEnd,
-        scrollRef: cursor.scrollRef,
+    let tableCellAttributes = function tableCellAttributes(
+      column: TableColumn,
+    ) {
+      return stickyCellAttributes(column, cellClass(column), {
+        firstPinnedEndColumnKey,
+        lastStickyColumnKey,
+        stickyLeftByColumn,
+        stickyRightByColumn,
       });
+    };
+    const columnPan = useColumnPan({
+      measureDeps: [tableWidth, columnWidths, rows.length, vScrollVisible],
+      onPanEnd,
+      scrollRef: cursor.scrollRef,
+    });
 
     // The data columns need the space the table can occupy, not the table's own
     // Rendered width: once the columns are wide, a fixed-layout table refuses to
@@ -196,73 +139,18 @@ const useNotesTable = function useNotesTable({
       // `measureDeps` is the caller's list of values that remount the scroller.
     }, [cursor.scrollRef, measureVersion]);
 
-    // The lazy model cache answers by note id, so it needs an id lookup. That
-    // One pass is cheap next to a row model and survives a geometry change.
-    {
-      const notesById = useMemo(
-        () =>
-          new Map<number, Note>(
-            rows.map((note): [number, Note] => [note.id, note]),
-          ),
-        [rows],
-      );
-      // Per-note row models are built on demand, when a row first paints, and then
-      // Cached for the life of this list and geometry. Building all N up front was
-      // O(N) on every filter or sort even though the virtualizer paints only the
-      // Window; the cache keeps each model's identity stable across scroll, so a
-      // Row that stays in the window does not re-render.
-      {
-        const rowModelsByNoteId = useMemo(
-          () =>
-            createRowModelLookup({
-              columnWidths,
-              columns,
-              conditions,
-              firstPinnedEndColumnKey,
-              lastStickyColumnKey,
-              notesById,
-              searchColumns,
-              stickyLeftByColumn,
-              stickyRightByColumn,
-            }),
-          [
-            columnWidths,
-            columns,
-            conditions,
-            firstPinnedEndColumnKey,
-            lastStickyColumnKey,
-            notesById,
-            searchColumns,
-            stickyLeftByColumn,
-            stickyRightByColumn,
-          ],
-        );
-
-        let tableCellAttributes = function tableCellAttributes(
-          column: TableColumn,
-        ) {
-          return stickyCellAttributes(column, cellClass(column), {
-            firstPinnedEndColumnKey,
-            lastStickyColumnKey,
-            stickyLeftByColumn,
-            stickyRightByColumn,
-          });
-        };
-
-        return {
-          columnPan,
-          columnWidths,
-          cursor,
-          find,
-          rowModelsByNoteId,
-          setVScrollVisible,
-          tableCellAttributes,
-          tableWidth,
-          totalColumnCount,
-          vScrollVisible,
-        };
-      }
-    }
+    return {
+      columnPan,
+      columnWidths,
+      cursor,
+      find,
+      rowModelsByNoteId,
+      setVScrollVisible,
+      tableCellAttributes,
+      tableWidth,
+      totalColumnCount,
+      vScrollVisible,
+    };
   }
 };
 

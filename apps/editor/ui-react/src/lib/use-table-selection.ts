@@ -1,5 +1,5 @@
 import type { Dispatch, SetStateAction } from "react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Note } from "../types/domain";
 
 // Selection is deliberately memory-only: restoring a stale bulk-delete queue
@@ -72,24 +72,19 @@ const pruneSelectedIds = function pruneSelectedIds(
     usePrunedSelectedIds(notes, setSelectedIds);
 
     {
-      const selectedIdSet = useMemo(() => new Set(selectedIds), [selectedIds]);
+      const selectedIdSet = new Set(selectedIds);
       // The bulk Tag panel counts and writes against the whole selection, not only
       // The rows a filter or sort currently shows: a selection made before
       // Filtering must still be honoured.
       {
-        const selectedNotes = useMemo(
-            () => notes.filter((note) => selectedIdSet.has(note.id)),
-            [notes, selectedIdSet],
+        const selectedNotes = notes.filter((note) =>
+            selectedIdSet.has(note.id),
           ),
-          allVisibleSelected = useMemo(
-            () =>
-              orderedNotes.length > 0 &&
-              orderedNotes.every((note) => selectedIdSet.has(note.id)),
-            [orderedNotes, selectedIdSet],
-          ),
-          someVisibleSelected = useMemo(
-            () => orderedNotes.some((note) => selectedIdSet.has(note.id)),
-            [orderedNotes, selectedIdSet],
+          allVisibleSelected =
+            orderedNotes.length > 0 &&
+            orderedNotes.every((note) => selectedIdSet.has(note.id)),
+          someVisibleSelected = orderedNotes.some((note) =>
+            selectedIdSet.has(note.id),
           );
 
         let toggleNote = function toggleNote(noteId: number) {

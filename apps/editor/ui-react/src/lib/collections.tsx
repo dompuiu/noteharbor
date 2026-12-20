@@ -1,10 +1,9 @@
-import type { Dispatch, ReactNode, SetStateAction } from "react";
+import type { Dispatch, ReactNode, RefObject, SetStateAction } from "react";
 import {
   createContext,
-  useCallback,
   useContext,
   useEffect,
-  useMemo,
+  useEffectEvent,
   useRef,
   useState,
 } from "react";
@@ -104,7 +103,7 @@ const CollectionsContext = createContext<CollectionsContextValue | undefined>(
       // Success: only a load started after the last failure may clear it.
       connectionFailureVersionRef = useRef(0);
     {
-      const markDisconnected = useCallback((reason: unknown): void => {
+      let markDisconnected = function markDisconnected(reason: unknown): void {
         if (
           isConnectionReason(reason) &&
           (reason === "server" || reason === "database")
@@ -112,7 +111,7 @@ const CollectionsContext = createContext<CollectionsContextValue | undefined>(
           connectionFailureVersionRef.current += 1;
           setConnectionLostReason(reason);
         }
-      }, []);
+      };
 
       return {
         collections,
@@ -130,6 +129,42 @@ const CollectionsContext = createContext<CollectionsContextValue | undefined>(
       };
     }
   },
+  useInitialCollectionsLoad = function useInitialCollectionsLoad({
+    applyCollectionsLoad,
+    connectionFailureVersionRef,
+    setLoadingCollections,
+  }: {
+    applyCollectionsLoad: (
+      result: CollectionsLoad,
+      failureVersion: number,
+    ) => void;
+    connectionFailureVersionRef: RefObject<number>;
+    setLoadingCollections: Dispatch<SetStateAction<boolean>>;
+  }) {
+    const applyInitialCollectionsLoad = useEffectEvent(
+      (result: CollectionsLoad, failureVersion: number) => {
+        applyCollectionsLoad(result, failureVersion);
+      },
+    );
+
+    useEffect(() => {
+      let active = true;
+      const failureVersion = connectionFailureVersionRef.current;
+
+      void requestCollections().then((result) => {
+        if (!active) {
+          return;
+        }
+
+        applyInitialCollectionsLoad(result, failureVersion);
+        setLoadingCollections(false);
+      });
+
+      return () => {
+        active = false;
+      };
+    }, [connectionFailureVersionRef, setLoadingCollections]);
+  },
   useCollectionsLoader = function useCollectionsLoader() {
     const {
       collections,
@@ -146,76 +181,45 @@ const CollectionsContext = createContext<CollectionsContextValue | undefined>(
       setLoadingCollections,
     } = useCollectionsConnectionState();
     {
-      const applyCollectionsLoad = useCallback(
-        (result: CollectionsLoad, failureVersion: number): void => {
-          if (result.ok) {
-            setCollections(result.collections);
-            // A load that lands proves the connection is back unless a newer
-            // Failure arrived while this request was in flight.
-            if (connectionFailureVersionRef.current === failureVersion) {
-              setConnectionLostReason(undefined);
-            }
-          } else {
-            const reason = collectionErrorReason(result.error);
-            setCollectionsError(collectionErrorMessage(result.error));
-            setCollectionsErrorReason(reason);
-            markDisconnected(reason);
+      let applyCollectionsLoad = function applyCollectionsLoad(
+        result: CollectionsLoad,
+        failureVersion: number,
+      ): void {
+        if (result.ok) {
+          setCollections(result.collections);
+          // A load that lands proves the connection is back unless a newer
+          // Failure arrived while this request was in flight.
+          if (connectionFailureVersionRef.current === failureVersion) {
+            setConnectionLostReason(undefined);
           }
-        },
-        [
-          connectionFailureVersionRef,
-          markDisconnected,
-          setCollections,
-          setCollectionsError,
-          setCollectionsErrorReason,
-          setConnectionLostReason,
-        ],
-      );
+        } else {
+          const reason = collectionErrorReason(result.error);
+          setCollectionsError(collectionErrorMessage(result.error));
+          setCollectionsErrorReason(reason);
+          markDisconnected(reason);
+        }
+      };
       {
-        const loadCollections = useCallback(async (): Promise<void> => {
+        let loadCollections = async function loadCollections(): Promise<void> {
           const failureVersion = connectionFailureVersionRef.current,
             result = await requestCollections();
           applyCollectionsLoad(result, failureVersion);
           setLoadingCollections(false);
-        }, [
-          applyCollectionsLoad,
-          connectionFailureVersionRef,
-          setLoadingCollections,
-        ]);
+        };
         {
-          const refreshCollections = useCallback(async (): Promise<void> => {
-            setLoadingCollections(true);
-            setCollectionsError("");
-            setCollectionsErrorReason(undefined);
-            await loadCollections();
-          }, [
-            loadCollections,
-            setCollectionsError,
-            setCollectionsErrorReason,
-            setLoadingCollections,
-          ]);
-
-          useEffect(() => {
-            let active = true;
-            const failureVersion = connectionFailureVersionRef.current;
-
-            void requestCollections().then((result) => {
-              if (!active) {
-                return;
-              }
-
-              applyCollectionsLoad(result, failureVersion);
-              setLoadingCollections(false);
-            });
-
-            return () => {
-              active = false;
+          let refreshCollections =
+            async function refreshCollections(): Promise<void> {
+              setLoadingCollections(true);
+              setCollectionsError("");
+              setCollectionsErrorReason(undefined);
+              await loadCollections();
             };
-          }, [
+
+          useInitialCollectionsLoad({
             applyCollectionsLoad,
             connectionFailureVersionRef,
             setLoadingCollections,
-          ]);
+          });
 
           // A screen's load can discover the server or database is gone, so the shell
           // Listens where loads report instead of each parent handing it up.
@@ -238,75 +242,72 @@ const CollectionsContext = createContext<CollectionsContextValue | undefined>(
       }
     }
   },
-  useCollectionRows = function useCollectionRows(
+  collectionRows = function collectionRows(
     setCollections: Dispatch<SetStateAction<Collection[]>>,
   ) {
     // Reconcile the list from a single server row after a mutation, rather than
     // Refetching every collection. A full refresh flips `loadingCollections`
     // (blanking the table) and can drop the caller's just-landed focus — neither
     // Of which a one-row change should do.
-    const applyCollectionRow = useCallback(
-      (updatedCollection: Collection | undefined): void => {
-        if (!updatedCollection) {
-          return;
+    let applyCollectionRow = function applyCollectionRow(
+      updatedCollection: Collection | undefined,
+    ): void {
+      if (!updatedCollection) {
+        return;
+      }
+
+      setCollections((current) => {
+        const exists = current.some(
+          (collection) => collection.id === updatedCollection.id,
+        );
+
+        if (!exists) {
+          return [...current, updatedCollection];
         }
 
-        setCollections((current) => {
-          const exists = current.some(
-            (collection) => collection.id === updatedCollection.id,
-          );
-
-          if (!exists) {
-            return [...current, updatedCollection];
+        return current.map((collection) => {
+          if (collection.id === updatedCollection.id) {
+            return { ...collection, ...updatedCollection };
           }
-
-          return current.map((collection) => {
-            if (collection.id === updatedCollection.id) {
-              return { ...collection, ...updatedCollection };
-            }
-            return collection;
-          });
+          return collection;
         });
-      },
-      [setCollections],
-    );
+      });
+    };
     {
       // The collection rows carry a note count from the list payload. Note
       // Mutations happen on the Table screen, which owns the authoritative rows, so
       // It reports the landed count back here instead of refetching every
       // Collection — a full refresh would blank the table it just painted and drop
       // The collector's place. The rail repaints from this one row.
-      const setCollectionNoteCount = useCallback(
-        (collectionId: number, count: number): void => {
-          if (
-            !Number.isInteger(collectionId) ||
-            !Number.isInteger(count) ||
-            count < 0
-          ) {
-            return;
-          }
+      let setCollectionNoteCount = function setCollectionNoteCount(
+        collectionId: number,
+        count: number,
+      ): void {
+        if (
+          !Number.isInteger(collectionId) ||
+          !Number.isInteger(count) ||
+          count < 0
+        ) {
+          return;
+        }
 
-          setCollections((current) => {
-            const next = current.map((collection) => {
-              if (
-                collection.id !== collectionId ||
-                collection.note_count === count
-              ) {
-                return collection;
-              }
-              return { ...collection, note_count: count };
-            });
-
+        setCollections((current) => {
+          const next = current.map((collection) => {
             if (
-              next.some((collection, index) => collection !== current[index])
+              collection.id !== collectionId ||
+              collection.note_count === count
             ) {
-              return next;
+              return collection;
             }
-            return current;
+            return { ...collection, note_count: count };
           });
-        },
-        [setCollections],
-      );
+
+          if (next.some((collection, index) => collection !== current[index])) {
+            return next;
+          }
+          return current;
+        });
+      };
 
       return { applyCollectionRow, setCollectionNoteCount };
     }
@@ -327,45 +328,43 @@ const CollectionsContext = createContext<CollectionsContextValue | undefined>(
     {
       // One writer for the staged row: the ref answers synchronously (a discard is
       // One-shot) and the state is what the rail renders, so they never drift.
-      const stagePendingCollection = useCallback(
-        (next: PendingCollection | undefined): void => {
-          pendingCollectionRef.current = next;
-          setPendingCollection(next);
-        },
-        [],
-      );
+      let stagePendingCollection = function stagePendingCollection(
+        next: PendingCollection | undefined,
+      ): void {
+        pendingCollectionRef.current = next;
+        setPendingCollection(next);
+      };
       {
-        const beginPendingCollection = useCallback((): void => {
+        let beginPendingCollection = function beginPendingCollection(): void {
           if (!pendingCollectionRef.current) {
             stagePendingCollection({ id: "new", name: "Collection" });
           }
-        }, [stagePendingCollection]);
+        };
         {
           // The draft's name follows the canvas field on every keystroke, so the rail
           // Reads the name about to be saved rather than the placeholder it started
           // With. Nothing POSTs.
-          const updatePendingCollectionName = useCallback(
-            (name: string): void => {
+          let updatePendingCollectionName =
+            function updatePendingCollectionName(name: string): void {
               if (pendingCollectionRef.current) {
                 stagePendingCollection({
                   ...pendingCollectionRef.current,
                   name,
                 });
               }
-            },
-            [stagePendingCollection],
-          );
+            };
           {
             // Answers true when this call dropped a staged row, so the caller announces
             // Only a real discard and a Save's clear is never mistaken for one.
-            const discardPendingCollection = useCallback((): boolean => {
-              if (!pendingCollectionRef.current) {
-                return false;
-              }
+            let discardPendingCollection =
+              function discardPendingCollection(): boolean {
+                if (!pendingCollectionRef.current) {
+                  return false;
+                }
 
-              stagePendingCollection(undefined);
-              return true;
-            }, [stagePendingCollection]);
+                stagePendingCollection(undefined);
+                return true;
+              };
 
             return {
               beginPendingCollection,
@@ -390,23 +389,22 @@ const CollectionsContext = createContext<CollectionsContextValue | undefined>(
       updatePendingCollectionName,
     } = usePendingCollectionDraft();
     {
-      const handleCreateCollection = useCallback(
-        async (name?: string): Promise<Collection> => {
-          const payload = await createCollection(name),
-            createdCollection = payload.collection as Collection | undefined;
+      let handleCreateCollection = async function handleCreateCollection(
+        name?: string,
+      ): Promise<Collection> {
+        const payload = await createCollection(name),
+          createdCollection = payload.collection as Collection | undefined;
 
-          if (createdCollection) {
-            applyCollectionRow(createdCollection);
-            // A pending draft (if any) is now real; drop it so the sidebar shows
-            // Only the server row. Clearing both says the draft was saved, not
-            // Discarded.
-            stagePendingCollection(undefined);
-          }
+        if (createdCollection) {
+          applyCollectionRow(createdCollection);
+          // A pending draft (if any) is now real; drop it so the sidebar shows
+          // Only the server row. Clearing both says the draft was saved, not
+          // Discarded.
+          stagePendingCollection(undefined);
+        }
 
-          return createdCollection!;
-        },
-        [applyCollectionRow, stagePendingCollection],
-      );
+        return createdCollection!;
+      };
 
       return {
         beginPendingCollection,
@@ -417,64 +415,60 @@ const CollectionsContext = createContext<CollectionsContextValue | undefined>(
       };
     }
   },
-  useCollectionOrdering = function useCollectionOrdering(
+  collectionOrdering = function collectionOrdering(
     applyCollectionRow: (updatedCollection: Collection | undefined) => void,
     collections: Collection[],
     setCollections: Dispatch<SetStateAction<Collection[]>>,
   ) {
-    const handleRenameCollection = useCallback(
-      async (collectionId: number, name: string): Promise<Collection> => {
-        const payload = await renameCollection(collectionId, name);
-        applyCollectionRow(payload.collection);
-        return payload.collection;
-      },
-      [applyCollectionRow],
-    );
+    let handleRenameCollection = async function handleRenameCollection(
+      collectionId: number,
+      name: string,
+    ): Promise<Collection> {
+      const payload = await renameCollection(collectionId, name);
+      applyCollectionRow(payload.collection);
+      return payload.collection;
+    };
     {
-      const handleReorderCollections = useCallback(
-        async (ids: number[]): Promise<Collection[]> => {
-          const payload = await reorderCollections(ids),
-            nextCollections =
-              (payload.collections as Collection[] | undefined) ?? [];
-          // Apply the server's order directly instead of round-tripping through
-          // `refreshCollections`: a reorder is not a load, and flipping the loading
-          // Flag would blank the table mid-drag.
-          setCollections(nextCollections);
-          return nextCollections;
-        },
-        [setCollections],
-      );
+      let handleReorderCollections = async function handleReorderCollections(
+        ids: number[],
+      ): Promise<Collection[]> {
+        const payload = await reorderCollections(ids),
+          nextCollections =
+            (payload.collections as Collection[] | undefined) ?? [];
+        // Apply the server's order directly instead of round-tripping through
+        // `refreshCollections`: a reorder is not a load, and flipping the loading
+        // Flag would blank the table mid-drag.
+        setCollections(nextCollections);
+        return nextCollections;
+      };
       {
-        const handleDeleteCollection = useCallback(
-          async (
-            collectionId: number,
-          ): Promise<{ nextCollectionId: number | undefined }> => {
-            const index = collections.findIndex(
-                (collection) => collection.id === collectionId,
-              ),
-              nextCollection =
-                (collections.at(index + 1) as Collection | undefined) ??
-                (collections.at(index - 1) as Collection | undefined) ??
-                collections.find(
-                  (collection) => collection.id !== collectionId,
-                ) ??
-                undefined;
-
-            await deleteCollection(collectionId);
-
-            {
-              const remaining = collections.filter(
+        let handleDeleteCollection = async function handleDeleteCollection(
+          collectionId: number,
+        ): Promise<{ nextCollectionId: number | undefined }> {
+          const index = collections.findIndex(
+              (collection) => collection.id === collectionId,
+            ),
+            nextCollection =
+              (collections.at(index + 1) as Collection | undefined) ??
+              (collections.at(index - 1) as Collection | undefined) ??
+              collections.find(
                 (collection) => collection.id !== collectionId,
-              );
-              setCollections(remaining);
-            }
+              ) ??
+              undefined;
 
-            return {
-              nextCollectionId: nextCollection?.id ?? undefined,
-            };
-          },
-          [collections, setCollections],
-        );
+          await deleteCollection(collectionId);
+
+          {
+            const remaining = collections.filter(
+              (collection) => collection.id !== collectionId,
+            );
+            setCollections(remaining);
+          }
+
+          return {
+            nextCollectionId: nextCollection?.id ?? undefined,
+          };
+        };
 
         return {
           handleDeleteCollection,
@@ -501,7 +495,7 @@ const CollectionsContext = createContext<CollectionsContextValue | undefined>(
     } = useCollectionsLoader();
     {
       const { applyCollectionRow, setCollectionNoteCount } =
-        useCollectionRows(setCollections);
+        collectionRows(setCollections);
       {
         const {
           beginPendingCollection,
@@ -515,52 +509,30 @@ const CollectionsContext = createContext<CollectionsContextValue | undefined>(
             handleDeleteCollection,
             handleRenameCollection,
             handleReorderCollections,
-          } = useCollectionOrdering(
+          } = collectionOrdering(
             applyCollectionRow,
             collections,
             setCollections,
           );
           {
-            const value = useMemo<CollectionsContextValue>(
-              () => ({
-                beginPendingCollection,
-                collections,
-                collectionsError,
-                collectionsErrorReason,
-                connectionLostReason,
-                createCollection: handleCreateCollection,
-                deleteCollection: handleDeleteCollection,
-                discardPendingCollection,
-                loadingCollections,
-                markDisconnected,
-                pendingCollection,
-                refreshCollections,
-                renameCollection: handleRenameCollection,
-                reorderCollections: handleReorderCollections,
-                setCollectionNoteCount,
-                updatePendingCollectionName,
-              }),
-              // The handlers close over the state above, so keying the value on that
-              // State keeps the context stable when nothing has changed.
-              [
-                collections,
-                collectionsError,
-                collectionsErrorReason,
-                connectionLostReason,
-                loadingCollections,
-                pendingCollection,
-                beginPendingCollection,
-                discardPendingCollection,
-                handleCreateCollection,
-                handleDeleteCollection,
-                handleRenameCollection,
-                handleReorderCollections,
-                markDisconnected,
-                refreshCollections,
-                setCollectionNoteCount,
-                updatePendingCollectionName,
-              ],
-            );
+            const value: CollectionsContextValue = {
+              beginPendingCollection,
+              collections,
+              collectionsError,
+              collectionsErrorReason,
+              connectionLostReason,
+              createCollection: handleCreateCollection,
+              deleteCollection: handleDeleteCollection,
+              discardPendingCollection,
+              loadingCollections,
+              markDisconnected,
+              pendingCollection,
+              refreshCollections,
+              renameCollection: handleRenameCollection,
+              reorderCollections: handleReorderCollections,
+              setCollectionNoteCount,
+              updatePendingCollectionName,
+            };
 
             return (
               <CollectionsContext.Provider value={value}>

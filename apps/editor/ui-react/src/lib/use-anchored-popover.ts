@@ -1,11 +1,5 @@
 import type { Dispatch, RefObject, SetStateAction } from "react";
-import {
-  useCallback,
-  useEffect,
-  useLayoutEffect,
-  useRef,
-  useState,
-} from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useLocation } from "react-router-dom";
 
 // Gap between the anchor button and the floating menu, and the margin the
@@ -299,7 +293,7 @@ const useAnchoredPopover = function useAnchoredPopover({
     revealScrollTargetsRef = useRef<Set<EventTarget>>(new Set<EventTarget>()),
     location = useLocation(),
     locationKey = `${location.pathname}${location.search}${location.hash}`,
-    openPopover = useCallback(() => {
+    openPopover = function openPopover() {
       if (revealOnOpen) {
         revealScrollTargetsRef.current = moveAnchorIntoView(
           buttonRef.current ?? undefined,
@@ -309,7 +303,7 @@ const useAnchoredPopover = function useAnchoredPopover({
       }
 
       setOpen(true);
-    }, [revealOnOpen, setOpen]);
+    };
 
   useRouteChangeClose(closeOnRouteChange, locationKey, setOpen);
   usePopoverDismiss({

@@ -3,7 +3,6 @@ import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import allNotesColumnsModule from "./all-notes-columns";
 import noteViewModule from "./note-view";
 import tableColumnsModule from "./table-columns";
-import { useMemo } from "react";
 
 interface SavedSort {
   sortKey: string | undefined;
@@ -228,10 +227,7 @@ const useAllNotesRoute = function useAllNotesRoute({
     navigate = useNavigate(),
     [searchParams, setSearchParams] = useSearchParams(),
     conditionsParam = searchParams.get("fc") ?? "",
-    conditions = useMemo<FilterCondition[]>(
-      () => parseConditionsParam(conditionsParam),
-      [conditionsParam],
-    ),
+    conditions: FilterCondition[] = parseConditionsParam(conditionsParam),
     rawCollection = Number.parseInt(searchParams.get("collection") ?? "", 10),
     routeSortKey = normalizeSortKey(searchParams.get("sort") ?? undefined),
     hasRouteSort = searchParams.has("sort"),

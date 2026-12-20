@@ -1,7 +1,7 @@
 import type { ActionMenuItem, CardFilter } from "../lib/showcase-screen";
 import type { Showcase, ShowcaseNode } from "../types/domain";
-import { useMemo, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
+import { useRef, useState } from "react";
 import type { KeyboardEvent as ReactKeyboardEvent } from "react";
 import ShowcaseCanvas from "./showcase-canvas";
 import ShowcaseDragDock from "./showcase-drag-dock";
@@ -246,17 +246,10 @@ const ShowcaseScreen = function ShowcaseScreen() {
     };
 
   {
-    const collectionNames = useMemo<Record<number, string>>(
-        () =>
-          Object.fromEntries(
-            collections.map((collection) => [collection.id, collection.name]),
-          ),
-        [collections],
+    const collectionNames: Record<number, string> = Object.fromEntries(
+        collections.map((collection) => [collection.id, collection.name]),
       ),
-      showcaseNoteIds = useMemo<number[]>(
-        () => collectShowcaseNoteIds(nodes),
-        [nodes],
-      ),
+      showcaseNoteIds: number[] = collectShowcaseNoteIds(nodes),
       slideshowReady = preview.presentationNotes.length > 0,
       reorderEnabled = !view.filterActive,
       gridProps = {

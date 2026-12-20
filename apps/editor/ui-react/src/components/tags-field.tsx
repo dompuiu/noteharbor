@@ -14,7 +14,6 @@ import {
   useId,
   useImperativeHandle,
   useLayoutEffect,
-  useMemo,
   useRef,
   useState,
 } from "react";
@@ -404,23 +403,16 @@ const tagNavList = function tagNavList(
     value,
     vocabulary,
   }: TagsFieldSuggestionsOptions) {
-    const selectedKeys = useMemo(() => new Set(value.map(tagKey)), [value]);
+    const selectedKeys = new Set(value.map(tagKey));
     {
-      const filtered = useMemo(
-          () =>
-            rankTagSuggestions({
-              limit: maxSuggestions,
-              query: input,
-              selectedKeys,
-              vocabulary,
-            }),
-          [vocabulary, selectedKeys, input, maxSuggestions],
-        ),
+      const filtered = rankTagSuggestions({
+          limit: maxSuggestions,
+          query: input,
+          selectedKeys,
+          vocabulary,
+        }),
         trimmed = normalizeTag(input),
-        vocabularyKeys = useMemo(
-          () => new Set(vocabulary.map(tagKey)),
-          [vocabulary],
-        ),
+        vocabularyKeys = new Set(vocabulary.map(tagKey)),
         showCreate =
           Boolean(trimmed) &&
           !selectedKeys.has(trimmed.toLowerCase()) &&

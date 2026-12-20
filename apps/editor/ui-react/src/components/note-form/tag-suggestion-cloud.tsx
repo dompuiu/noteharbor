@@ -1,5 +1,4 @@
 import DEFAULT_SUGGESTION_LIMIT from "../../lib/tag-suggestions";
-import { useMemo } from "react";
 
 interface TagSuggestionProps {
   limit?: number;
@@ -16,17 +15,15 @@ const TagSuggestionCloud = function TagSuggestionCloud({
   selected = [],
   vocabulary = [],
 }: TagSuggestionProps) {
-  const items = useMemo(() => {
-    const selectedKeys = new Set(selected.map((tag) => tag.toLowerCase())),
-      searchValue = query.trim().toLowerCase();
-    return vocabulary
+  const selectedKeys = new Set(selected.map((tag) => tag.toLowerCase())),
+    searchValue = query.trim().toLowerCase(),
+    items = vocabulary
       .filter(
         (tag) =>
           !selectedKeys.has(tag.toLowerCase()) &&
           (!searchValue || tag.toLowerCase().includes(searchValue)),
       )
       .slice(0, limit);
-  }, [limit, query, selected, vocabulary]);
 
   if (items.length === 0) {
     return undefined;

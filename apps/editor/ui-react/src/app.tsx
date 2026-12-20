@@ -7,7 +7,7 @@ import {
   useParams,
 } from "react-router-dom";
 import type { ReactNode, RefObject } from "react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import AllNotesScreen from "./components/all-notes-screen";
 import type { Collection } from "./types/domain";
 import CollectionScreen from "./components/collection-screen";
@@ -99,7 +99,7 @@ const useShellConnection = function useShellConnection() {
 
     {
       const previousPathRef = useRef(location.pathname),
-        probeConnection = useCallback(async () => {
+        probeConnection = useEffectEvent(async () => {
           const result = await getHealth();
 
           if (result.connected) {
@@ -112,7 +112,7 @@ const useShellConnection = function useShellConnection() {
           }
 
           markDisconnected(result.reason);
-        }, [markDisconnected, refreshCollections]),
+        }),
         handleRetry = async function handleRetry() {
           setCheckingConnection(true);
 
@@ -138,7 +138,7 @@ const useShellConnection = function useShellConnection() {
 
         previousPathRef.current = location.pathname;
         void probeConnection();
-      }, [location.pathname, probeConnection]);
+      }, [location.pathname]);
 
       useEffect(() => {
         const handleWindowFocus = function handleWindowFocus() {
@@ -147,7 +147,7 @@ const useShellConnection = function useShellConnection() {
 
         window.addEventListener("focus", handleWindowFocus);
         return () => window.removeEventListener("focus", handleWindowFocus);
-      }, [probeConnection]);
+      }, []);
 
       // A failed retry pins its reason; a collections load that later succeeds
       // Proves the connection is back, so drop the pin.

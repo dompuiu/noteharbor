@@ -1,5 +1,5 @@
 import type { FilterCondition, Note } from "../types/domain";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { ComponentProps } from "react";
 import PERCENT_SCALE from "../lib/percent";
 import type { PreviewItem } from "../lib/slideshow-preview";
@@ -152,14 +152,14 @@ const rememberWasPreview = function rememberWasPreview(
       previewTriggerRef = useRef<HTMLButtonElement | undefined>(undefined),
       wasPreviewRef = useRef(Boolean(previewKind));
     {
-      const markPlateFailed = useCallback((source: string) => {
+      let markPlateFailed = function markPlateFailed(source: string) {
         setFailedPlateSources((current) => {
           if (current.has(source)) {
             return current;
           }
           return new Set(current).add(source);
         });
-      }, []);
+      };
 
       return {
         failedPlateSources,
@@ -189,6 +189,15 @@ const rememberWasPreview = function rememberWasPreview(
       requestRoomMove,
       walking,
     };
+  },
+  resolvePreviewItems = function resolvePreviewItems(
+    note: Note,
+    notesLength: number,
+  ): PreviewItem[] {
+    if (notesLength > 0) {
+      return getPreviewItems(note, { includeMissingSides: true });
+    }
+    return [];
   },
   createSlideshowActions = function createSlideshowActions(options: {
     cancelPreviewMove: () => void;
@@ -419,32 +428,24 @@ const rememberWasPreview = function rememberWasPreview(
       previewSequence = getPreviewSequence(notes, previewKind),
       previewIndex = findPreviewIndex(previewSequence, note, previewKind),
       previewItem = itemAt(previewSequence, previewIndex),
+      previewItems = resolvePreviewItems(note, notes.length),
       totalPreviewCount = previewSequence.length,
       { previewSequenceIndex, resolvedAriaModal } = buildSlideshowDisplayState(
         previewIndex,
         previewItem,
       ),
-      previewItems = useMemo(() => {
-        if (notes.length > 0) {
-          return getPreviewItems(note, { includeMissingSides: true });
-        }
-        return [];
-      }, [note, notes.length]),
       // The next/previous slides are what a held arrow key reaches for. Preload
       // Their 500px thumbnails at idle: cheap enough that a walk is instant, and
       // The visible slide never waits behind them.
-      neighbouringThumbs = useMemo(
-        () => getNeighbouringThumbs(notes, currentIndex),
-        [currentIndex, notes],
-      ),
+      neighbouringThumbs = getNeighbouringThumbs(notes, currentIndex),
       // While the popover is open, warm and decode the previous/next plate in its
       // Sequence. The delay outlasts the paging interval, so a held arrow key
       // Never queues a download for a page it is about to skip; the current page
       // Still probes at high priority. The idle decode is what makes a normal
       // Arrow press swap a frame that is ready.
-      neighbouringPreviewImages = useMemo(
-        () => neighbouringImageSources(previewSequence, previewIndex),
-        [previewIndex, previewSequence],
+      neighbouringPreviewImages = neighbouringImageSources(
+        previewSequence,
+        previewIndex,
       );
 
     useImagePreload(neighbouringThumbs, { cache: "thumbnail" });

@@ -1,5 +1,5 @@
 import type { Dispatch, ReactNode, RefObject, SetStateAction } from "react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import type {
   Collection,
@@ -461,15 +461,11 @@ const pickerAddErrorMessage = function pickerAddErrorMessage(
           initial: [],
         },
       ),
-      addedIds = useMemo<Set<number>>(
-        () =>
-          new Set(
-            (node?.children ?? [])
-              .filter((child) => child.node_type === "note")
-              .map((child) => child.note_id)
-              .filter((noteId): noteId is number => noteId != undefined),
-          ),
-        [node],
+      addedIds = new Set(
+        (node?.children ?? [])
+          .filter((child) => child.node_type === "note")
+          .map((child) => child.note_id)
+          .filter((noteId): noteId is number => noteId != undefined),
       );
 
     useShowcasePickerMount({
@@ -483,18 +479,14 @@ const pickerAddErrorMessage = function pickerAddErrorMessage(
     // Showing it disabled: there is nothing to pick on a note already attached.
     // A missing list keeps the standalone finder unchanged.
     {
-      const excludedIds = useMemo<Set<number>>(
-        () => new Set(excludeNoteIds),
-        [excludeNoteIds],
-      );
+      const excludedIds = new Set(excludeNoteIds);
       {
-        const availableNotes = useMemo<Note[]>(
-            () => notes.filter((note) => !excludedIds.has(note.id)),
-            [excludedIds, notes],
+        const availableNotes: Note[] = notes.filter(
+            (note) => !excludedIds.has(note.id),
           ),
           // Tag names offered as suggestions by the filter bar. The picker only
           // Suggests tags that some note already carries, exactly like the Table.
-          tagNames = useMemo(() => collectTagNames(notes), [notes]),
+          tagNames = collectTagNames(notes),
           // The catalog finder (the Add dialog and a replacement finder) treats owned
           // Records as the likely pick: their rows chip Owned/Seen and owned matches
           // Lead. The batch add finder keeps its plain collection order.
@@ -504,22 +496,12 @@ const pickerAddErrorMessage = function pickerAddErrorMessage(
         // The picker's default collection order once a field is chosen. Owned-first
         // Stays a default-order affordance, not a competing sort.
         {
-          const visible = useMemo<Note[]>(
-              () =>
-                applyPickerView(availableNotes, {
-                  conditions,
-                  ownedFirst: catalogFinder,
-                  sortDirection,
-                  sortKey,
-                }),
-              [
-                availableNotes,
-                catalogFinder,
-                conditions,
-                sortDirection,
-                sortKey,
-              ],
-            ),
+          const visible: Note[] = applyPickerView(availableNotes, {
+              conditions,
+              ownedFirst: catalogFinder,
+              sortDirection,
+              sortKey,
+            }),
             selection = useShowcasePickerSelection({
               addedIds,
               selectAllRef,

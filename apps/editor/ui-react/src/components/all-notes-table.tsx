@@ -15,7 +15,6 @@ import {
   useEffect,
   useEffectEvent,
   useInsertionEffect,
-  useMemo,
   useRef,
   useState,
 } from "react";
@@ -245,38 +244,37 @@ const useAllNotesRowHandlers = function useAllNotesRowHandlers({
     // One stable handlers object keeps the memoized rows from re-rendering when
     // Only find or the cursor changed; every member reads the latest render
     // Through the ref above.
-    let rowHandlers = useMemo<RowHandlers>(() => {
-      const noop = () => {};
+    {
+      const noop = () => {},
+        rowHandlers: RowHandlers = {
+          onActionsRef: noop,
+          onApplyTagFilter: (tagName, options) =>
+            rowHandlerImplRef.current?.onApplyTagFilter(tagName, options),
+          onCopyNote: noop,
+          onDeleteNote: noop,
+          onEditNote: noop,
+          onInsertNoteAfter: noop,
+          onMoveNote: noop,
+          onOpenNote: (note) => rowHandlerImplRef.current?.onOpenNote(note),
+          onReorderNote: noop,
+          onRowBlur: noop,
+          onRowClick: (note, event) =>
+            rowHandlerImplRef.current?.onRowClick(note, event),
+          onRowElement: (noteId, element) =>
+            rowHandlerImplRef.current?.onRowElement(noteId, element),
+          onRowFocus: (note) => rowHandlerImplRef.current?.onRowFocus(note),
+          onRowKeyDown: (note, event) =>
+            rowHandlerImplRef.current?.onRowKeyDown(note, event),
+          onRowMouseDown: noop,
+          onRowMouseUp: noop,
+          onThumbElement: noop,
+          onThumbEnter: noop,
+          onThumbLeave: noop,
+          onToggleSelection: noop,
+        };
 
-      return {
-        onActionsRef: noop,
-        onApplyTagFilter: (tagName, options) =>
-          rowHandlerImplRef.current?.onApplyTagFilter(tagName, options),
-        onCopyNote: noop,
-        onDeleteNote: noop,
-        onEditNote: noop,
-        onInsertNoteAfter: noop,
-        onMoveNote: noop,
-        onOpenNote: (note) => rowHandlerImplRef.current?.onOpenNote(note),
-        onReorderNote: noop,
-        onRowBlur: noop,
-        onRowClick: (note, event) =>
-          rowHandlerImplRef.current?.onRowClick(note, event),
-        onRowElement: (noteId, element) =>
-          rowHandlerImplRef.current?.onRowElement(noteId, element),
-        onRowFocus: (note) => rowHandlerImplRef.current?.onRowFocus(note),
-        onRowKeyDown: (note, event) =>
-          rowHandlerImplRef.current?.onRowKeyDown(note, event),
-        onRowMouseDown: noop,
-        onRowMouseUp: noop,
-        onThumbElement: noop,
-        onThumbEnter: noop,
-        onThumbLeave: noop,
-        onToggleSelection: noop,
-      };
-    }, []);
-
-    return rowHandlers;
+      return rowHandlers;
+    }
   },
   useAllNotesStaleCursor = function useAllNotesStaleCursor({
     cursor,
@@ -795,7 +793,7 @@ const useAllNotesRowHandlers = function useAllNotesRowHandlers({
         onOpenNote,
       }),
       summary = `Showing ${notes.length} of ${noteCountLabel(totalCount)} across ${collectionCountLabel(collectionCount)}${allNotesSortStatus(sortKey, sortDirection, sortLabel)}${find.status}`,
-      selectedIdSet = useMemo<Set<number>>(() => new Set(), []),
+      selectedIdSet = new Set<number>(),
       collectionPicker = (
         <TypedSelectField
           ariaLabel="Collection"
