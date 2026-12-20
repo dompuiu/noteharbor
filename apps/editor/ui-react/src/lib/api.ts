@@ -162,7 +162,7 @@ const HTTP_OK = 200,
   ): RequestInit {
     const shouldUseFormData =
       Object.values(payload).some(isFileValue) ||
-      Object.keys(payload).some((k) => k.endsWith("_url"));
+      Object.keys(payload).some((key) => key.endsWith("_url"));
 
     if (!shouldUseFormData) {
       return {

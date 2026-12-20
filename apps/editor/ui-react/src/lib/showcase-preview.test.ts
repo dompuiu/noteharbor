@@ -134,13 +134,13 @@ describe("getShowcasePreviewItems", () => {
       ],
       items = getShowcasePreviewItems(nodes);
 
-    expect(items.map((i) => `${i.nodeId}:${i.kind}`)).toStrictEqual([
+    expect(items.map((item) => `${item.nodeId}:${item.kind}`)).toStrictEqual([
       "400:front",
       "400:back",
       "401:front",
     ]);
     // Every item carries its note for the popover heading, including backs.
-    expect(items.map((i) => i.note.id)).toStrictEqual([1, 1, 2]);
+    expect(items.map((item) => item.note.id)).toStrictEqual([1, 1, 2]);
     expect(showcasePreviewLabel(items[1].note)).toBe("1");
   });
 

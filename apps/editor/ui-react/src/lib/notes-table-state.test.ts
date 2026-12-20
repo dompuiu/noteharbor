@@ -278,7 +278,7 @@ describe("desktop-backed table states", () => {
           visibleColumnKeys: ["id", "grade"],
         },
         3: "not an object",
-        x: { sortKey: "id" },
+        ignored: { sortKey: "id" },
       }),
     });
 
