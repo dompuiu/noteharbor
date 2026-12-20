@@ -35,6 +35,188 @@ let { ArchiveGlyph, ImportGlyph } = archiveGlyphsModule,
       return `${archiveSize} · ready to import`;
     }
     return "ready to import";
+  },
+  ImportModeOption = function ImportModeOption({
+    checked,
+    description,
+    disabled,
+    label,
+    onChange,
+    value,
+  }: {
+    checked: boolean;
+    description: string;
+    disabled: boolean;
+    label: string;
+    onChange: () => void;
+    value: string;
+  }) {
+    return (
+      <label className="import-mode-option">
+        <input
+          aria-label={label}
+          checked={checked}
+          disabled={disabled}
+          name="import-mode"
+          onChange={onChange}
+          type="radio"
+          value={value}
+        />
+        <span className="import-mode-copy">
+          <strong>{label}</strong>
+          <span>{description}</span>
+        </span>
+      </label>
+    );
+  },
+  ImportDropzoneContent = function ImportDropzoneContent({
+    fileName,
+    help,
+  }: {
+    fileName: string | undefined;
+    help: string;
+  }) {
+    return (
+      <div className="import-dropzone-content">
+        <span className="import-dropzone-glyph" aria-hidden="true">
+          <ArchiveGlyph />
+        </span>
+        <strong>{fileName || "Drop a .zip archive here"}</strong>
+        <p className="import-dropzone-help">{help}</p>
+      </div>
+    );
+  },
+  ImportCardHeader = function ImportCardHeader() {
+    return (
+      <div className="import-card-head">
+        <span className="import-card-glyph" aria-hidden="true">
+          <ImportGlyph />
+        </span>
+        <div className="import-card-copy">
+          <p className="eyebrow">Bring data in</p>
+          <h2>Import an archive</h2>
+          <p>Restore a backup or move a catalog between machines.</p>
+        </div>
+      </div>
+    );
+  },
+  ImportModeField = function ImportModeField({
+    frozen,
+    importMode,
+    setImportMode,
+  }: {
+    frozen: boolean;
+    importMode: string;
+    setImportMode: ArchiveImportController["setImportMode"];
+  }) {
+    return (
+      <div className="field-block">
+        <span>How to apply it</span>
+        <div
+          className="import-mode-grid"
+          role="radiogroup"
+          aria-label="Import mode"
+        >
+          <ImportModeOption
+            checked={importMode === "replace"}
+            description="The archive becomes the catalog. Whatever it does not contain is deleted."
+            disabled={frozen}
+            label="Replace everything"
+            onChange={() => setImportMode("replace")}
+            value="replace"
+          />
+          <ImportModeOption
+            checked={importMode === "merge"}
+            description="Collections named in the archive are rebuilt; everything else stays as it is."
+            disabled={frozen}
+            label="Merge by name"
+            onChange={() => setImportMode("merge")}
+            value="merge"
+          />
+        </div>
+      </div>
+    );
+  },
+  ImportDropzone = function ImportDropzone({
+    transfer,
+  }: {
+    transfer: ArchiveImportController;
+  }) {
+    const { archiveDropActive, archiveSource, dropHandlers, openFilePicker } =
+        transfer,
+      archiveSize = formatFileSize(archiveSource?.size),
+      dropzoneClassName = resolveDropzoneClassName(
+        archiveDropActive,
+        archiveSource,
+      ),
+      dropzoneHelp = resolveDropzoneHelp(archiveSource, archiveSize);
+    return (
+      <div
+        className={`image-dropzone import-dropzone${dropzoneClassName}`}
+        onClick={openFilePicker}
+        onDragEnter={dropHandlers.onDragEnter}
+        onDragLeave={dropHandlers.onDragLeave}
+        onDragOver={dropHandlers.onDragOver}
+        onDrop={dropHandlers.onDrop}
+        onFocus={dropHandlers.onFocus}
+        onBlur={dropHandlers.onBlur}
+        onKeyDown={(event) => {
+          if (event.key === "Enter" || event.key === " ") {
+            event.preventDefault();
+            openFilePicker();
+          }
+        }}
+        role="button"
+        tabIndex={0}
+      >
+        <ImportDropzoneContent
+          fileName={archiveSource?.name}
+          help={dropzoneHelp}
+        />
+      </div>
+    );
+  },
+  ImportActions = function ImportActions({
+    busy,
+    transfer,
+  }: {
+    busy: boolean;
+    transfer: ArchiveImportController;
+  }) {
+    const {
+      archiveInputRef,
+      archiveSource,
+      clearArchive,
+      handlePickerChange,
+      openFilePicker,
+    } = transfer;
+    return (
+      <div className="import-actions">
+        <button
+          className="button"
+          disabled={busy}
+          onClick={openFilePicker}
+          type="button"
+        >
+          Choose archive
+        </button>
+        <button
+          className="import-clear"
+          disabled={!archiveSource || busy}
+          onClick={clearArchive}
+          type="button"
+        >
+          Clear file
+        </button>
+        <input
+          accept=".zip,application/zip"
+          className="image-slot-input"
+          onChange={handlePickerChange}
+          ref={archiveInputRef}
+          type="file"
+        />
+      </div>
+    );
   };
 
 // The import card: the mode choice, the drop zone and the archive picker.
@@ -46,138 +228,28 @@ const ImportArchivePanel = function ImportArchivePanel({
   transfer,
 }: ImportArchivePanelProps) {
   const {
-      archiveDropActive,
-      archiveInputRef,
       archiveSource,
-      dropHandlers,
-      handlePickerChange,
       importMode,
-      openFilePicker,
-      clearArchive,
       setImportMode,
       submitImport,
       submittingArchive,
     } = transfer,
-    archiveSize = formatFileSize(archiveSource?.size),
-    frozen = busy || submittingArchive,
-    dropzoneClassName = resolveDropzoneClassName(
-      archiveDropActive,
-      archiveSource,
-    ),
-    dropzoneHelp = resolveDropzoneHelp(archiveSource, archiveSize);
+    frozen = busy || submittingArchive;
 
   return (
     <form className="import-card" onSubmit={submitImport}>
-      <div className="import-card-head">
-        <span className="import-card-glyph" aria-hidden="true">
-          <ImportGlyph />
-        </span>
-        <div className="import-card-copy">
-          <p className="eyebrow">Bring data in</p>
-          <h2>Import an archive</h2>
-          <p>Restore a backup or move a catalog between machines.</p>
-        </div>
-      </div>
+      <ImportCardHeader />
 
-      <div className="field-block">
-        <span>How to apply it</span>
-        <div
-          className="import-mode-grid"
-          role="radiogroup"
-          aria-label="Import mode"
-        >
-          <label className="import-mode-option">
-            <input
-              aria-label="Replace everything"
-              checked={importMode === "replace"}
-              disabled={frozen}
-              name="import-mode"
-              onChange={() => setImportMode("replace")}
-              type="radio"
-              value="replace"
-            />
-            <span className="import-mode-copy">
-              <strong>Replace everything</strong>
-              <span>
-                The archive becomes the catalog. Whatever it does not contain is
-                deleted.
-              </span>
-            </span>
-          </label>
-          <label className="import-mode-option">
-            <input
-              aria-label="Merge by name"
-              checked={importMode === "merge"}
-              disabled={frozen}
-              name="import-mode"
-              onChange={() => setImportMode("merge")}
-              type="radio"
-              value="merge"
-            />
-            <span className="import-mode-copy">
-              <strong>Merge by name</strong>
-              <span>
-                Collections named in the archive are rebuilt; everything else
-                stays as it is.
-              </span>
-            </span>
-          </label>
-        </div>
-      </div>
+      <ImportModeField
+        frozen={frozen}
+        importMode={importMode}
+        setImportMode={setImportMode}
+      />
 
       <div className="field-block">
         <span>Archive file</span>
-        <div
-          className={`image-dropzone import-dropzone${dropzoneClassName}`}
-          onClick={openFilePicker}
-          onDragEnter={dropHandlers.onDragEnter}
-          onDragLeave={dropHandlers.onDragLeave}
-          onDragOver={dropHandlers.onDragOver}
-          onDrop={dropHandlers.onDrop}
-          onFocus={dropHandlers.onFocus}
-          onBlur={dropHandlers.onBlur}
-          onKeyDown={(event) => {
-            if (event.key === "Enter" || event.key === " ") {
-              event.preventDefault();
-              openFilePicker();
-            }
-          }}
-          role="button"
-          tabIndex={0}
-        >
-          <div className="import-dropzone-content">
-            <span className="import-dropzone-glyph" aria-hidden="true">
-              <ArchiveGlyph />
-            </span>
-            <strong>{archiveSource?.name || "Drop a .zip archive here"}</strong>
-            <p className="import-dropzone-help">{dropzoneHelp}</p>
-          </div>
-        </div>
-        <div className="import-actions">
-          <button
-            className="button"
-            disabled={busy}
-            onClick={openFilePicker}
-            type="button"
-          >
-            Choose archive
-          </button>
-          <button
-            className="import-clear"
-            disabled={!archiveSource || busy}
-            onClick={clearArchive}
-            type="button"
-          >
-            Clear file
-          </button>
-          <input
-            accept=".zip,application/zip"
-            className="image-slot-input"
-            onChange={handlePickerChange}
-            ref={archiveInputRef}
-            type="file"
-          />
-        </div>
+        <ImportDropzone transfer={transfer} />
+        <ImportActions busy={busy} transfer={transfer} />
       </div>
 
       <div className="import-card-footer">

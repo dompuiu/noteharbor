@@ -3,8 +3,6 @@ import type { NoteImage } from "./ShowcaseTrayNoteCard";
 import type { MouseEvent as ReactMouseEvent } from "react";
 import showcaseTrayNoteCardModule from "./ShowcaseTrayNoteCard";
 
-let { TrayNoteCard } = showcaseTrayNoteCardModule;
-
 interface ShowcaseSiblingTrayBodyProps {
   collections: Collection[];
   error: string;
@@ -22,6 +20,24 @@ interface ShowcaseSiblingTrayBodyProps {
   onRetry: () => void;
   onSelect: (note: Note, event: ReactMouseEvent<HTMLButtonElement>) => void;
 }
+
+let { TrayNoteCard } = showcaseTrayNoteCardModule,
+  ShowcaseTrayError = function ShowcaseTrayError({
+    error,
+    onRetry,
+  }: {
+    error: string;
+    onRetry: () => void;
+  }) {
+    return (
+      <div className="showcase-tray-error" role="alert">
+        <p>{error}</p>
+        <button className="button" onClick={onRetry} type="button">
+          Try again
+        </button>
+      </div>
+    );
+  };
 
 // The pinned current Note and the filmstrip of its siblings, with the tray's
 // Three quiet states.
@@ -52,12 +68,7 @@ const ShowcaseSiblingTrayBody = function ShowcaseSiblingTrayBody({
           <p className="showcase-tray-state">Loading siblings…</p>
         )}
         {Boolean(!loading && error) && (
-          <div className="showcase-tray-error" role="alert">
-            <p>{error}</p>
-            <button className="button" onClick={onRetry} type="button">
-              Try again
-            </button>
-          </div>
+          <ShowcaseTrayError error={error} onRetry={onRetry} />
         )}
         {!loading && !error && siblings.length === 0 && (
           <p className="showcase-tray-state">No siblings found.</p>

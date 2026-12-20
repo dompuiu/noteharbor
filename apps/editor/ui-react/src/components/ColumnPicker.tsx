@@ -12,23 +12,41 @@ interface ColumnChoicesProps {
 // So the table can never lose every value. Shared by the rail's Columns
 // Popover and the compact rail's one menu.
 let ColumnChoices = function ColumnChoices({
-  columns,
-  disabledColumnKey,
-  onToggle,
-  visibleColumnKeys,
-}: ColumnChoicesProps) {
-  return columns.map((column) => (
-    <label className="table-columns-option" key={column.key}>
-      <input
-        checked={visibleColumnKeys.includes(column.key)}
-        disabled={column.key === disabledColumnKey}
-        onChange={() => onToggle(column.key)}
-        type="checkbox"
-      />
-      <span>{column.label}</span>
-    </label>
-  ));
-};
+    columns,
+    disabledColumnKey,
+    onToggle,
+    visibleColumnKeys,
+  }: ColumnChoicesProps) {
+    return columns.map((column) => (
+      <label className="table-columns-option" key={column.key}>
+        <input
+          checked={visibleColumnKeys.includes(column.key)}
+          disabled={column.key === disabledColumnKey}
+          onChange={() => onToggle(column.key)}
+          type="checkbox"
+        />
+        <span>{column.label}</span>
+      </label>
+    ));
+  },
+  ColumnsIcon = function ColumnsIcon() {
+    return (
+      <svg
+        aria-hidden="true"
+        fill="none"
+        focusable="false"
+        height="15"
+        stroke="currentColor"
+        strokeLinecap="round"
+        strokeWidth="1.8"
+        viewBox="0 0 24 24"
+        width="15"
+      >
+        <rect height="16" rx="2" width="18" x="3" y="4" />
+        <path d="M9 4v16M15 4v16" />
+      </svg>
+    );
+  };
 
 // The heading plus the choices: the content both column menus render, so the
 // Two cannot drift apart.
@@ -85,20 +103,7 @@ const ColumnMenuBody = function ColumnMenuBody({
               title="Visible columns"
               type="button"
             >
-              <svg
-                aria-hidden="true"
-                fill="none"
-                focusable="false"
-                height="15"
-                stroke="currentColor"
-                strokeLinecap="round"
-                strokeWidth="1.8"
-                viewBox="0 0 24 24"
-                width="15"
-              >
-                <rect height="16" rx="2" width="18" x="3" y="4" />
-                <path d="M9 4v16M15 4v16" />
-              </svg>
+              <ColumnsIcon />
               <span className="table-rail-button-label">Columns</span>
             </button>
           );

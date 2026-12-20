@@ -1,6 +1,7 @@
 import { MemoryRouter, useLocation } from "react-router-dom";
 import { act, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, test, vi } from "vitest";
+import type { ReactNode } from "react";
 import { createRef } from "react";
 import userEvent from "@testing-library/user-event";
 
@@ -83,6 +84,28 @@ const EDITED_NOTE_ID = 7,
 
     return element;
   },
+  TestProviders = function TestProviders({
+    children,
+  }: {
+    children: ReactNode;
+  }) {
+    return (
+      <CollectionsProvider>
+        <ShowcasesProvider>{children}</ShowcasesProvider>
+      </CollectionsProvider>
+    );
+  },
+  SidebarProviders = function SidebarProviders({
+    children,
+  }: {
+    children: ReactNode;
+  }) {
+    return (
+      <ToastProvider>
+        <TestProviders>{children}</TestProviders>
+      </ToastProvider>
+    );
+  },
   // Mirrors App's shell: the sidebar sits beside a main region whose first
   // Child is the inert focus anchor that Escape hands focus to.
   renderSidebar = async function renderSidebar(path: string) {
@@ -90,21 +113,17 @@ const EDITED_NOTE_ID = 7,
       view = render(
         <MemoryRouter initialEntries={[path]}>
           <LocationProbe />
-          <ToastProvider>
-            <CollectionsProvider>
-              <ShowcasesProvider>
-                <Sidebar pageFocusRef={pageFocusRef} />
-              </ShowcasesProvider>
-            </CollectionsProvider>
-            <main>
-              <span
-                className="page-focus-anchor"
-                data-testid="page-anchor"
-                ref={pageFocusRef}
-                tabIndex={-1}
-              />
-            </main>
-          </ToastProvider>
+          <SidebarProviders>
+            <Sidebar pageFocusRef={pageFocusRef} />
+          </SidebarProviders>
+          <main>
+            <span
+              className="page-focus-anchor"
+              data-testid="page-anchor"
+              ref={pageFocusRef}
+              tabIndex={-1}
+            />
+          </main>
         </MemoryRouter>,
       );
 
@@ -1360,14 +1379,10 @@ describe("Sidebar collapsed identity", () => {
     const user = userEvent.setup();
     render(
       <MemoryRouter initialEntries={[CATALOG_ROUTES.collection(1)]}>
-        <ToastProvider>
-          <CollectionsProvider>
-            <ShowcasesProvider>
-              <Sidebar pageFocusRef={createRef()} />
-              <CountWriter />
-            </ShowcasesProvider>
-          </CollectionsProvider>
-        </ToastProvider>
+        <SidebarProviders>
+          <Sidebar pageFocusRef={createRef()} />
+          <CountWriter />
+        </SidebarProviders>
       </MemoryRouter>,
     );
 

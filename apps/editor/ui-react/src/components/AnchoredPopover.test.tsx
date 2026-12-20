@@ -50,7 +50,15 @@ const RouteChanger = function RouteChanger() {
       </button>
     );
   },
-  Harness = function Harness({
+  DefaultPanelBody = function DefaultPanelBody() {
+    return (
+      <>
+        <input aria-label="Panel choice" type="checkbox" />
+        <p>Panel body</p>
+      </>
+    );
+  },
+  HarnessContent = function HarnessContent({
     align,
     children,
     closeOnRouteChange,
@@ -63,46 +71,42 @@ const RouteChanger = function RouteChanger() {
     routeChanger = false,
   }: HarnessProps) {
     return (
+      <div onKeyDown={onOuterKeyDown}>
+        <button type="button">Outside</button>
+        {Boolean(routeChanger) && <RouteChanger />}
+        <AnchoredPopover
+          align={align}
+          className="test-panel"
+          closeOnRouteChange={closeOnRouteChange}
+          initialFocus={initialFocus}
+          onKeyDown={onKeyDown}
+          panelLabel="Test panel"
+          ref={popoverRef}
+          renderTrigger={({ open, triggerProps }) => {
+            let content;
+            if (open) {
+              content = "Opened";
+            } else {
+              content = "Open";
+            }
+            return (
+              <button {...triggerProps} className="test-trigger" type="button">
+                {content}
+              </button>
+            );
+          }}
+          revealOnOpen={revealOnOpen}
+          role={role}
+        >
+          {children ?? <DefaultPanelBody />}
+        </AnchoredPopover>
+      </div>
+    );
+  },
+  Harness = function Harness(props: HarnessProps) {
+    return (
       <MemoryRouter>
-        <div onKeyDown={onOuterKeyDown}>
-          <button type="button">Outside</button>
-          {Boolean(routeChanger) && <RouteChanger />}
-          <AnchoredPopover
-            align={align}
-            className="test-panel"
-            closeOnRouteChange={closeOnRouteChange}
-            initialFocus={initialFocus}
-            onKeyDown={onKeyDown}
-            panelLabel="Test panel"
-            ref={popoverRef}
-            renderTrigger={({ open, triggerProps }) => {
-              let content;
-              if (open) {
-                content = "Opened";
-              } else {
-                content = "Open";
-              }
-              return (
-                <button
-                  {...triggerProps}
-                  className="test-trigger"
-                  type="button"
-                >
-                  {content}
-                </button>
-              );
-            }}
-            revealOnOpen={revealOnOpen}
-            role={role}
-          >
-            {children ?? (
-              <>
-                <input aria-label="Panel choice" type="checkbox" />
-                <p>Panel body</p>
-              </>
-            )}
-          </AnchoredPopover>
-        </div>
+        <HarnessContent {...props} />
       </MemoryRouter>
     );
   },

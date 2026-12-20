@@ -52,6 +52,20 @@ interface ShowcaseScreenOverlaysProps {
   onClosePreview: () => void;
 }
 
+let NoteEditOverlay = function NoteEditOverlay({
+  children,
+  overlayRef,
+}: {
+  children: ReactNode;
+  overlayRef: RefObject<HTMLElement | null>;
+}) {
+  return (
+    <section className="edit-note-overlay" ref={overlayRef}>
+      <div className="edit-note-overlay-frame">{children}</div>
+    </section>
+  );
+};
+
 // Every full-screen layer above the canvas: the slideshow, the shared Note
 // Editor, the shortcut sheet, the Compare tray, the Image popover and the
 // Confirmation dialog.
@@ -106,21 +120,19 @@ const ShowcaseScreenOverlays = function ShowcaseScreenOverlays({
       )}
 
       {editingNote && (
-        <section className="edit-note-overlay" ref={noteEditorOverlayRef}>
-          <div className="edit-note-overlay-frame">
-            <NoteEditForm
-              cancelLabel="Close"
-              noteId={editingNote.id}
-              onCancel={() => onGuardNoteEditorExit(onCloseNoteEditor)}
-              onDirtyChange={onNoteDirtyChange}
-              onSaveSuccess={onNoteSaved}
-              overlay
-              selectedCollectionId={editingNote.collectionId}
-              showCounter={false}
-              shortcutsDisabled={confirmOpen}
-            />
-          </div>
-        </section>
+        <NoteEditOverlay overlayRef={noteEditorOverlayRef}>
+          <NoteEditForm
+            cancelLabel="Close"
+            noteId={editingNote.id}
+            onCancel={() => onGuardNoteEditorExit(onCloseNoteEditor)}
+            onDirtyChange={onNoteDirtyChange}
+            onSaveSuccess={onNoteSaved}
+            overlay
+            selectedCollectionId={editingNote.collectionId}
+            showCounter={false}
+            shortcutsDisabled={confirmOpen}
+          />
+        </NoteEditOverlay>
       )}
 
       {Boolean(showShortcutsHelp) && (

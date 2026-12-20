@@ -175,15 +175,20 @@ const required = function required<T>(value: T | null | undefined): T {
       </>
     );
   },
+  AllNotesProviders = function AllNotesProviders() {
+    return (
+      <CollectionsProvider>
+        <ShowcasesProvider>
+          <ShellContent />
+        </ShowcasesProvider>
+      </CollectionsProvider>
+    );
+  },
   renderAllNotes = function renderAllNotes(path = "/catalog/all-notes") {
     return render(
       <MemoryRouter initialEntries={[path]}>
         <LocationProbe />
-        <CollectionsProvider>
-          <ShowcasesProvider>
-            <ShellContent />
-          </ShowcasesProvider>
-        </CollectionsProvider>
+        <AllNotesProviders />
       </MemoryRouter>,
     );
   },

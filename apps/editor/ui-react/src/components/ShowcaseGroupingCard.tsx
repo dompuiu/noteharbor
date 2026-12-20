@@ -27,6 +27,17 @@ interface GroupingContentOptions extends GroupingContentProps {
   rail: boolean;
 }
 
+interface GroupingRailWellProps {
+  cover: ReactNode;
+  springing: boolean;
+}
+
+interface GroupingRailBodyProps {
+  nodeName: string | undefined;
+  summary: ReactNode;
+  total: number;
+}
+
 interface ShowcaseGroupingCardProps {
   grip?: ReactNode;
   layout?: string;
@@ -151,6 +162,40 @@ const SpringMeter = function SpringMeter() {
       </span>
     );
   },
+  GroupingKicker = function GroupingKicker() {
+    return (
+      <span className="showcase-grouping-kicker">
+        <FolderIcon className="showcase-grouping-kicker-icon" />
+        <span>Grouping</span>
+      </span>
+    );
+  },
+  GroupingRailWell = function GroupingRailWell({
+    cover,
+    springing,
+  }: GroupingRailWellProps) {
+    return (
+      <span className="showcase-grouping-well">
+        {cover}
+        {Boolean(springing) && <SpringMeter />}
+      </span>
+    );
+  },
+  GroupingRailBody = function GroupingRailBody({
+    nodeName,
+    summary,
+    total,
+  }: GroupingRailBodyProps) {
+    return (
+      <span className="showcase-grouping-rail-body">
+        <span aria-hidden="true" className="showcase-grouping-rail-gutter" />
+        <GroupingKicker />
+        <span className="showcase-grouping-name-text">{nodeName}</span>
+        {summary}
+        {railStatsNode(total)}
+      </span>
+    );
+  },
   GroupingRailContent = function GroupingRailContent({
     action,
     cover,
@@ -162,23 +207,12 @@ const SpringMeter = function SpringMeter() {
     return (
       <>
         <span className="showcase-grouping-rail-main">
-          <span className="showcase-grouping-well">
-            {cover}
-            {Boolean(springing) && <SpringMeter />}
-          </span>
-          <span className="showcase-grouping-rail-body">
-            <span
-              aria-hidden="true"
-              className="showcase-grouping-rail-gutter"
-            />
-            <span className="showcase-grouping-kicker">
-              <FolderIcon className="showcase-grouping-kicker-icon" />
-              <span>Grouping</span>
-            </span>
-            <span className="showcase-grouping-name-text">{nodeName}</span>
-            {summary}
-            {railStatsNode(total)}
-          </span>
+          <GroupingRailWell cover={cover} springing={springing} />
+          <GroupingRailBody
+            nodeName={nodeName}
+            summary={summary}
+            total={total}
+          />
         </span>
         {action}
       </>

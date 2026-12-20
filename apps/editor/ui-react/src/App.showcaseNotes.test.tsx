@@ -95,14 +95,19 @@ const note = function note(overrides: Partial<Note>): Note {
       node_type: "category",
     });
   },
+  ShowcaseNoteAppProviders = function ShowcaseNoteAppProviders() {
+    return (
+      <CollectionsProvider>
+        <ShowcasesProvider>
+          <ShellContent />
+        </ShowcasesProvider>
+      </CollectionsProvider>
+    );
+  },
   renderAt = function renderAt(path: string) {
     return render(
       <MemoryRouter initialEntries={[path]}>
-        <CollectionsProvider>
-          <ShowcasesProvider>
-            <ShellContent />
-          </ShowcasesProvider>
-        </CollectionsProvider>
+        <ShowcaseNoteAppProviders />
       </MemoryRouter>,
     );
   },

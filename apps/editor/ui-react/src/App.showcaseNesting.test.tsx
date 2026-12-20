@@ -2,6 +2,7 @@ import { MemoryRouter, useLocation } from "react-router-dom";
 import type { Note, ShowcaseNode } from "./types/domain";
 import { act, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, test, vi } from "vitest";
+import type { ReactNode } from "react";
 import type { UserEvent } from "@testing-library/user-event";
 import fixturesModule from "./test/fixtures";
 import routesModule from "./lib/routes";
@@ -150,15 +151,24 @@ const CATEGORY_NODE_ID = 10,
       node_type: "category",
     });
   },
+  ShowcaseProviders = function ShowcaseProviders({
+    children,
+  }: {
+    children: ReactNode;
+  }) {
+    return (
+      <CollectionsProvider>
+        <ShowcasesProvider>{children}</ShowcasesProvider>
+      </CollectionsProvider>
+    );
+  },
   renderAt = function renderAt(path: string) {
     return render(
       <MemoryRouter initialEntries={[path]}>
         <LocationProbe />
-        <CollectionsProvider>
-          <ShowcasesProvider>
-            <ShellContent />
-          </ShowcasesProvider>
-        </CollectionsProvider>
+        <ShowcaseProviders>
+          <ShellContent />
+        </ShowcaseProviders>
       </MemoryRouter>,
     );
   },

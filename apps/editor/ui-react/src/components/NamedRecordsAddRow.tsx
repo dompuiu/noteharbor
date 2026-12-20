@@ -14,8 +14,41 @@ interface NamedRecordsAddRowProps<T extends NamedRecord> {
   saving: boolean;
 }
 
+interface NamedRecordsAddActionsProps {
+  onCancel: () => void;
+  onSave: () => void;
+  saving: boolean;
+}
+
 /* The row a new record is typed into: the same cells as a saved row, with the
    name field in place and Add/Cancel in the actions cell. */
+let NamedRecordsAddActions = function NamedRecordsAddActions({
+  onCancel,
+  onSave,
+  saving,
+}: NamedRecordsAddActionsProps) {
+  return (
+    <div className="inline-actions">
+      <button
+        className="button button-primary"
+        disabled={saving}
+        onClick={onSave}
+        type="button"
+      >
+        Add
+      </button>
+      <button
+        className="button"
+        disabled={saving}
+        onClick={onCancel}
+        type="button"
+      >
+        Cancel
+      </button>
+    </div>
+  );
+};
+
 const NamedRecordsAddRow = function NamedRecordsAddRow<T extends NamedRecord>({
   canReorder,
   draftName,
@@ -48,24 +81,11 @@ const NamedRecordsAddRow = function NamedRecordsAddRow<T extends NamedRecord>({
       ))}
       <td className="named-records-default-cell" />
       <td className="named-records-actions-cell">
-        <div className="inline-actions">
-          <button
-            className="button button-primary"
-            disabled={saving}
-            onClick={onSave}
-            type="button"
-          >
-            Add
-          </button>
-          <button
-            className="button"
-            disabled={saving}
-            onClick={onCancel}
-            type="button"
-          >
-            Cancel
-          </button>
-        </div>
+        <NamedRecordsAddActions
+          onCancel={onCancel}
+          onSave={onSave}
+          saving={saving}
+        />
       </td>
     </tr>
   );

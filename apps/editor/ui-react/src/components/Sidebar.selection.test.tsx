@@ -1,6 +1,7 @@
 import { beforeEach, expect, test, vi } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
+import type { ReactNode } from "react";
 import { createRef } from "react";
 import userEvent from "@testing-library/user-event";
 
@@ -26,25 +27,43 @@ vi.mock("../lib/api", () => ({
 }));
 
 const ROW_HEIGHT = 43,
+  TestProviders = function TestProviders({
+    children,
+  }: {
+    children: ReactNode;
+  }) {
+    return (
+      <CollectionsProvider>
+        <ShowcasesProvider>{children}</ShowcasesProvider>
+      </CollectionsProvider>
+    );
+  },
+  TableRegion = function TableRegion({
+    pageFocusRef,
+  }: {
+    pageFocusRef: ReturnType<typeof createRef<HTMLSpanElement>>;
+  }) {
+    return (
+      <main>
+        <span ref={pageFocusRef} tabIndex={-1} />
+        <NotesTable
+          collection={makeCollection({ id: 1, name: "Default" })}
+          collectionId={1}
+          collections={[makeCollection({ id: 1, name: "Default" })]}
+          collectionsError=""
+          loadingCollections={false}
+        />
+      </main>
+    );
+  },
   renderApp = async function renderApp() {
     const pageFocusRef = createRef<HTMLSpanElement>(),
       view = render(
         <MemoryRouter initialEntries={["/catalog/collections/1/view"]}>
-          <CollectionsProvider>
-            <ShowcasesProvider>
-              <Sidebar pageFocusRef={pageFocusRef} />
-              <main>
-                <span ref={pageFocusRef} tabIndex={-1} />
-                <NotesTable
-                  collection={makeCollection({ id: 1, name: "Default" })}
-                  collectionId={1}
-                  collections={[makeCollection({ id: 1, name: "Default" })]}
-                  collectionsError=""
-                  loadingCollections={false}
-                />
-              </main>
-            </ShowcasesProvider>
-          </CollectionsProvider>
+          <TestProviders>
+            <Sidebar pageFocusRef={pageFocusRef} />
+            <TableRegion pageFocusRef={pageFocusRef} />
+          </TestProviders>
         </MemoryRouter>,
       );
 

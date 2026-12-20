@@ -2,8 +2,6 @@ import AnchoredPopover from "./AnchoredPopover";
 import type { TableColumn } from "../types/domain";
 import columnPickerModule from "./ColumnPicker";
 
-let { ColumnMenuBody } = columnPickerModule;
-
 interface TableOverflowMenuProps {
   canResetView: boolean;
   columns: TableColumn[];
@@ -13,6 +11,27 @@ interface TableOverflowMenuProps {
   resetTitle: string;
   visibleColumnKeys: string[];
 }
+
+let { ColumnMenuBody } = columnPickerModule,
+  OverflowMenuGlyph = function OverflowMenuGlyph() {
+    return (
+      <svg
+        aria-hidden="true"
+        fill="none"
+        focusable="false"
+        height="15"
+        stroke="currentColor"
+        strokeLinecap="round"
+        strokeWidth="2"
+        viewBox="0 0 24 24"
+        width="15"
+      >
+        <circle cx="5" cy="12" r="1.4" />
+        <circle cx="12" cy="12" r="1.4" />
+        <circle cx="19" cy="12" r="1.4" />
+      </svg>
+    );
+  };
 
 // The compact rail's one menu (container < 960px): Reset view and the column
 // Choices travel together once the trailing cluster is out of words. The two
@@ -50,21 +69,7 @@ const TableOverflowMenu = function TableOverflowMenu({
             title="View options"
             type="button"
           >
-            <svg
-              aria-hidden="true"
-              fill="none"
-              focusable="false"
-              height="15"
-              stroke="currentColor"
-              strokeLinecap="round"
-              strokeWidth="2"
-              viewBox="0 0 24 24"
-              width="15"
-            >
-              <circle cx="5" cy="12" r="1.4" />
-              <circle cx="12" cy="12" r="1.4" />
-              <circle cx="19" cy="12" r="1.4" />
-            </svg>
+            <OverflowMenuGlyph />
           </button>
         );
       }}

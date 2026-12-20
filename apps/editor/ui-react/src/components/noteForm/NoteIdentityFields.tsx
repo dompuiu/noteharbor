@@ -32,6 +32,67 @@ let { NOTE_FIELD_LABELS, NOTE_TEXT_FIELD_NAMES, fieldInputId } = noteFormModule,
       return "Scraping…";
     }
     return "Scrape page";
+  },
+  NoteUrlScrapeResult = function NoteUrlScrapeResult({
+    hasUndo,
+    onUndo,
+    resultClassName,
+    scrapeSummaryText,
+  }: {
+    hasUndo: boolean;
+    onUndo: () => void;
+    resultClassName: string;
+    scrapeSummaryText: string;
+  }) {
+    return (
+      <div className={`scrape-result${resultClassName}`}>
+        <p
+          aria-atomic="true"
+          aria-live="polite"
+          className="scrape-result-message"
+        >
+          {scrapeSummaryText}
+        </p>
+        {Boolean(hasUndo) && (
+          <button
+            className="scrape-result-undo"
+            onClick={onUndo}
+            title="Restore the fields this scrape changed"
+            type="button"
+          >
+            Undo
+          </button>
+        )}
+      </div>
+    );
+  },
+  NoteUrlScrapeButton = function NoteUrlScrapeButton({
+    ariaLabel,
+    buttonLabel,
+    canScrape,
+    onScrape,
+    scraping,
+  }: {
+    ariaLabel: string;
+    buttonLabel: string;
+    canScrape: boolean;
+    onScrape: () => void;
+    scraping: boolean;
+  }) {
+    return (
+      <button
+        aria-busy={scraping || undefined}
+        aria-label={ariaLabel}
+        className="button url-scrape-button"
+        disabled={!canScrape}
+        onClick={onScrape}
+        title="Scrape the grading page at this URL with Auto Populate — opens Chrome and the tab if needed"
+        type="button"
+      >
+        {scrapeButtonIcon(scraping)}
+        <span>{buttonLabel}</span>
+      </button>
+    );
   };
 
 const NoteIdentityFields = function NoteIdentityFields({
@@ -107,25 +168,12 @@ const NoteIdentityFields = function NoteIdentityFields({
             adds no height and never stretches the field paired with URL.
             Mounted even while empty so the live region exists before a
             scrape puts its report into it. */}
-          <div className={`scrape-result${resultClassName}`}>
-            <p
-              aria-atomic="true"
-              aria-live="polite"
-              className="scrape-result-message"
-            >
-              {scrapeSummaryText}
-            </p>
-            {Boolean(hasUndo) && (
-              <button
-                className="scrape-result-undo"
-                onClick={onUndo}
-                title="Restore the fields this scrape changed"
-                type="button"
-              >
-                Undo
-              </button>
-            )}
-          </div>
+          <NoteUrlScrapeResult
+            hasUndo={hasUndo}
+            onUndo={onUndo}
+            resultClassName={resultClassName}
+            scrapeSummaryText={scrapeSummaryText}
+          />
         </FieldLabel>
         <div className="url-field-row">
           <input
@@ -137,18 +185,13 @@ const NoteIdentityFields = function NoteIdentityFields({
             onContextMenu={onContextMenu}
             value={url}
           />
-          <button
-            aria-busy={scraping || undefined}
-            aria-label={ariaLabel}
-            className="button url-scrape-button"
-            disabled={!canScrape}
-            onClick={onScrape}
-            title="Scrape the grading page at this URL with Auto Populate — opens Chrome and the tab if needed"
-            type="button"
-          >
-            {scrapeButtonIcon(scraping)}
-            <span>{buttonLabel}</span>
-          </button>
+          <NoteUrlScrapeButton
+            ariaLabel={ariaLabel}
+            buttonLabel={buttonLabel}
+            canScrape={canScrape}
+            onScrape={onScrape}
+            scraping={scraping}
+          />
         </div>
       </div>
     );

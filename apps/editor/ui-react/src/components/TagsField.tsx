@@ -146,6 +146,20 @@ interface TagsFieldChipsProps {
   value: string[];
 }
 
+interface TagsFieldChipsScrollProps {
+  actions: ReturnType<typeof useTagsFieldActions>;
+  ariaLabel: string | undefined;
+  core: ReturnType<typeof useTagsFieldCore>;
+  emptyText: string;
+  inputProps: TagsFieldProps["inputProps"];
+  keyboard: ReturnType<typeof useTagsFieldKeyboard>;
+  label: string | undefined;
+  onChange: (value: string[]) => void;
+  placeholder: string;
+  showClearAll: boolean;
+  value: string[];
+}
+
 interface TagsFieldNoticeProps {
   notice: TagsFieldNotice | undefined;
 }
@@ -884,6 +898,72 @@ const tagNavList = function tagNavList(
     }
   },
   TAG_SEARCH_DEBOUNCE_MS = 250,
+  TagsFieldChipsScroll = function TagsFieldChipsScroll({
+    actions,
+    ariaLabel,
+    core,
+    emptyText,
+    inputProps,
+    keyboard,
+    label,
+    onChange,
+    placeholder,
+    showClearAll,
+    value,
+  }: TagsFieldChipsScrollProps) {
+    return (
+      <div className="tags-filter-chips-scroll">
+        {chipsContent({
+          emptyText,
+          onRemove: actions.removeTag,
+          value,
+        })}
+        {Boolean(value.length > 0 && showClearAll) && (
+          <button
+            aria-label="Clear all tags"
+            className="table-filter-clear-all"
+            onClick={() => {
+              onChange([]);
+              requestAnimationFrame(actions.focusInput);
+            }}
+            title="Clear all tags"
+            type="button"
+          >
+            Clear all
+          </button>
+        )}
+        <input
+          {...inputProps}
+          aria-controls={ariaControlsFor(core.isOpen, core.dropdownId)}
+          aria-expanded={core.isOpen}
+          aria-label={label ?? ariaLabel}
+          autoComplete="off"
+          className="filter-input tags-filter-input"
+          id={core.inputId}
+          onChange={(event) => {
+            core.setInput(event.target.value);
+            core.setIsOpen(true);
+            core.setHighlighted(-1);
+          }}
+          onBlur={(event) => {
+            // Focus moving into the portaled dropdown (clicking a
+            // Suggestion) keeps it open; anything else closes it.
+            if (core.dropdownRef.current?.contains(event.relatedTarget)) {
+              return;
+            }
+            actions.closeSuggestions();
+          }}
+          onDoubleClick={() => core.setIsOpen(true)}
+          onKeyDown={keyboard.handleKeyDown}
+          onPaste={keyboard.handlePaste}
+          placeholder={placeholderFor(value.length > 0, placeholder)}
+          ref={core.inputRef}
+          role="combobox"
+          value={core.input}
+        />
+      </div>
+    );
+  },
   // Controlled tags field in the Table screen filter's visual language:
   // Chips + inline input in one box, portal dropdown anchored under it.
   // No data fetching inside — the parent owns `vocabulary` and can refilter
@@ -968,56 +1048,19 @@ const tagNavList = function tagNavList(
           value={value}
         />
         <div className="tags-filter-combobox" ref={core.containerRef}>
-          <div className="tags-filter-chips-scroll">
-            {chipsContent({
-              emptyText,
-              onRemove: actions.removeTag,
-              value,
-            })}
-            {Boolean(value.length > 0 && showClearAll) && (
-              <button
-                aria-label="Clear all tags"
-                className="table-filter-clear-all"
-                onClick={() => {
-                  onChange([]);
-                  requestAnimationFrame(actions.focusInput);
-                }}
-                title="Clear all tags"
-                type="button"
-              >
-                Clear all
-              </button>
-            )}
-            <input
-              {...inputProps}
-              aria-controls={ariaControlsFor(core.isOpen, core.dropdownId)}
-              aria-expanded={core.isOpen}
-              aria-label={label ?? ariaLabel}
-              autoComplete="off"
-              className="filter-input tags-filter-input"
-              id={core.inputId}
-              onChange={(event) => {
-                core.setInput(event.target.value);
-                core.setIsOpen(true);
-                core.setHighlighted(-1);
-              }}
-              onBlur={(event) => {
-                // Focus moving into the portaled dropdown (clicking a
-                // Suggestion) keeps it open; anything else closes it.
-                if (core.dropdownRef.current?.contains(event.relatedTarget)) {
-                  return;
-                }
-                actions.closeSuggestions();
-              }}
-              onDoubleClick={() => core.setIsOpen(true)}
-              onKeyDown={keyboard.handleKeyDown}
-              onPaste={keyboard.handlePaste}
-              placeholder={placeholderFor(value.length > 0, placeholder)}
-              ref={core.inputRef}
-              role="combobox"
-              value={core.input}
-            />
-          </div>
+          <TagsFieldChipsScroll
+            actions={actions}
+            ariaLabel={ariaLabel}
+            core={core}
+            emptyText={emptyText}
+            inputProps={inputProps}
+            keyboard={keyboard}
+            label={label}
+            onChange={onChange}
+            placeholder={placeholder}
+            showClearAll={showClearAll}
+            value={value}
+          />
           <TagSuggestionsToggle
             className="tags-filter-toggle"
             controlsId={core.dropdownId}

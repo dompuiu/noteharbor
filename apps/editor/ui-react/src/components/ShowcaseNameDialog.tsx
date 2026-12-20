@@ -17,6 +17,12 @@ interface ShowcaseNameDialogProps {
   title: string;
 }
 
+interface ShowcaseNameFormActionsProps {
+  onClose: (() => void) | undefined;
+  submitDisabled: boolean;
+  submitLabel: string;
+}
+
 const errorMessageOf = function errorMessageOf(
     error: unknown,
     fallback: string,
@@ -25,6 +31,26 @@ const errorMessageOf = function errorMessageOf(
       return error.message;
     }
     return fallback;
+  },
+  ShowcaseNameFormActions = function ShowcaseNameFormActions({
+    onClose,
+    submitDisabled,
+    submitLabel,
+  }: ShowcaseNameFormActionsProps) {
+    return (
+      <div className="showcase-shell-form-actions">
+        <button className="button" onClick={onClose} type="button">
+          Cancel
+        </button>
+        <button
+          className="button button-primary"
+          disabled={submitDisabled}
+          type="submit"
+        >
+          {submitLabel}
+        </button>
+      </div>
+    );
   },
   // The one name form used to create a category or grouping and to rename either
   // In place. Both actions write immediately, so there is no draft Save; the
@@ -115,18 +141,11 @@ const errorMessageOf = function errorMessageOf(
             </p>
           )}
 
-          <div className="showcase-shell-form-actions">
-            <button className="button" onClick={onClose} type="button">
-              Cancel
-            </button>
-            <button
-              className="button button-primary"
-              disabled={!trimmed || busy}
-              type="submit"
-            >
-              {content}
-            </button>
-          </div>
+          <ShowcaseNameFormActions
+            onClose={onClose}
+            submitDisabled={!trimmed || busy}
+            submitLabel={content}
+          />
         </form>
       </ShowcaseDialog>
     );

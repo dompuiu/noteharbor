@@ -64,6 +64,36 @@ interface CardPhotoProps {
   swapped: boolean;
 }
 
+interface UnseenCatalogRailBodyProps {
+  code: string;
+  date: string;
+  denomination: string;
+  grip: ReactNode;
+  notesDescriptionId: string | undefined;
+  placeholderNotes: string;
+}
+
+interface CatalogRailBodyProps extends CardPhotoProps {
+  code: string;
+  date: string;
+  denomination: string;
+  grade: CatalogGradeValue | undefined;
+  grip: ReactNode;
+  notes: string;
+  notesDescriptionId: string | undefined;
+}
+
+interface CatalogRailDetailsProps {
+  code: string;
+  date: string;
+  denomination: string;
+  grade: CatalogGradeValue | undefined;
+  grip: ReactNode;
+  notes: string;
+  notesDescriptionId: string | undefined;
+  showEmptyNotice: boolean;
+}
+
 interface CatalogCardFrameProps {
   buttonRef?: Ref<HTMLButtonElement>;
   children: ReactNode;
@@ -645,6 +675,145 @@ const noteLabel = function noteLabel(
       swapped,
     };
   },
+  CatalogRailDetails = function CatalogRailDetails({
+    code,
+    date,
+    denomination,
+    grade,
+    grip,
+    notes,
+    notesDescriptionId,
+    showEmptyNotice,
+  }: CatalogRailDetailsProps) {
+    return (
+      <span className="showcase-catalog-rail">
+        <span className="showcase-catalog-railtop">{grip}</span>
+        <span className="showcase-catalog-kicker">Catalog</span>
+        {Boolean(code) && <span className="showcase-catalog-code">{code}</span>}
+        {Boolean(denomination) && (
+          <span className="showcase-catalog-denom">{denomination}</span>
+        )}
+        {Boolean(date) && <span className="showcase-catalog-date">{date}</span>}
+        <ShowcaseCardNotes id={notesDescriptionId} layout="rail" text={notes} />
+        <CatalogGrade grade={grade} layout="rail" />
+        {Boolean(showEmptyNotice && !notes) && (
+          <span className="showcase-catalog-empty">
+            No specimen recorded yet.
+          </span>
+        )}
+      </span>
+    );
+  },
+  UnseenCatalogRailBody = function UnseenCatalogRailBody({
+    code,
+    date,
+    denomination,
+    grip,
+    notesDescriptionId,
+    placeholderNotes,
+  }: UnseenCatalogRailBodyProps) {
+    return (
+      <span className="showcase-catalog-body">
+        <span className="showcase-catalog-wellshot">
+          <ShowcaseCatalogWell />
+        </span>
+        <CatalogRailDetails
+          code={code}
+          date={date}
+          denomination={denomination}
+          grade={undefined}
+          grip={grip}
+          notes={placeholderNotes}
+          notesDescriptionId={notesDescriptionId}
+          showEmptyNotice
+        />
+      </span>
+    );
+  },
+  CatalogRailBody = function CatalogRailBody({
+    backPath,
+    code,
+    date,
+    denomination,
+    grade,
+    grip,
+    image,
+    label,
+    notes,
+    notesDescriptionId,
+    onFlipToggle,
+    showFlip,
+    swapped,
+  }: CatalogRailBodyProps) {
+    return (
+      <span className="showcase-catalog-body">
+        <CardPhoto
+          backPath={backPath}
+          image={image}
+          label={label}
+          onFlipToggle={onFlipToggle}
+          showFlip={showFlip}
+          swapped={swapped}
+        />
+        <CatalogRailDetails
+          code={code}
+          date={date}
+          denomination={denomination}
+          grade={grade}
+          grip={grip}
+          notes={notes}
+          notesDescriptionId={notesDescriptionId}
+          showEmptyNotice={false}
+        />
+      </span>
+    );
+  },
+  CatalogTopline = function CatalogTopline({
+    code,
+    grip,
+  }: {
+    code: string;
+    grip: ReactNode;
+  }) {
+    return (
+      <span className="showcase-catalog-topline">
+        {grip}
+        {Boolean(code) && <span className="showcase-catalog-code">{code}</span>}
+      </span>
+    );
+  },
+  CatalogWellshot = function CatalogWellshot() {
+    return (
+      <span className="showcase-catalog-wellshot">
+        <ShowcaseCatalogWell />
+      </span>
+    );
+  },
+  CatalogMetaLine = function CatalogMetaLine({
+    metaLine,
+  }: {
+    metaLine: string;
+  }) {
+    return (
+      <span className="showcase-catalog-meta">
+        <span className="showcase-catalog-line">{metaLine}</span>
+      </span>
+    );
+  },
+  CatalogLabelMeta = function CatalogLabelMeta({
+    grade,
+    metaLine,
+  }: {
+    grade: CatalogGradeValue | undefined;
+    metaLine: string;
+  }) {
+    return (
+      <span className="showcase-catalog-meta">
+        <span className="showcase-catalog-line">{metaLine}</span>
+        <CatalogGrade grade={grade} layout="labels" />
+      </span>
+    );
+  },
   ShowcaseCatalogCard = function ShowcaseCatalogCard({
     node,
     grip,
@@ -701,36 +870,14 @@ const noteLabel = function noteLabel(
               state={state}
               variant="rail"
             >
-              <span className="showcase-catalog-body">
-                <span className="showcase-catalog-wellshot">
-                  <ShowcaseCatalogWell />
-                </span>
-                <span className="showcase-catalog-rail">
-                  <span className="showcase-catalog-railtop">{grip}</span>
-                  <span className="showcase-catalog-kicker">Catalog</span>
-                  {Boolean(code) && (
-                    <span className="showcase-catalog-code">{code}</span>
-                  )}
-                  {Boolean(denomination) && (
-                    <span className="showcase-catalog-denom">
-                      {denomination}
-                    </span>
-                  )}
-                  {Boolean(date) && (
-                    <span className="showcase-catalog-date">{date}</span>
-                  )}
-                  <ShowcaseCardNotes
-                    id={notesDescriptionId}
-                    layout="rail"
-                    text={placeholderNotes}
-                  />
-                  {!placeholderNotes && (
-                    <span className="showcase-catalog-empty">
-                      No specimen recorded yet.
-                    </span>
-                  )}
-                </span>
-              </span>
+              <UnseenCatalogRailBody
+                code={code}
+                date={date}
+                denomination={denomination}
+                grip={grip}
+                notesDescriptionId={notesDescriptionId}
+                placeholderNotes={placeholderNotes}
+              />
               <span className="showcase-catalog-add">Replace with note →</span>
             </CatalogCardFrame>
             {menu}
@@ -751,18 +898,9 @@ const noteLabel = function noteLabel(
             state={state}
             variant="labels"
           >
-            <span className="showcase-catalog-topline">
-              {grip}
-              {Boolean(code) && (
-                <span className="showcase-catalog-code">{code}</span>
-              )}
-            </span>
-            <span className="showcase-catalog-wellshot">
-              <ShowcaseCatalogWell />
-            </span>
-            <span className="showcase-catalog-meta">
-              <span className="showcase-catalog-line">{metaLine}</span>
-            </span>
+            <CatalogTopline code={code} grip={grip} />
+            <CatalogWellshot />
+            <CatalogMetaLine metaLine={metaLine} />
             <ShowcaseCardNotes
               id={notesDescriptionId}
               text={placeholderNotes}
@@ -796,35 +934,21 @@ const noteLabel = function noteLabel(
             toggleable={hasDistinctBack}
             variant="rail"
           >
-            <span className="showcase-catalog-body">
-              <CardPhoto
-                backPath={backPath}
-                image={image}
-                label={label}
-                onFlipToggle={handleFlipToggle}
-                showFlip={flipVisible}
-                swapped={swapped}
-              />
-              <span className="showcase-catalog-rail">
-                <span className="showcase-catalog-railtop">{grip}</span>
-                <span className="showcase-catalog-kicker">Catalog</span>
-                {Boolean(code) && (
-                  <span className="showcase-catalog-code">{code}</span>
-                )}
-                {Boolean(denomination) && (
-                  <span className="showcase-catalog-denom">{denomination}</span>
-                )}
-                {Boolean(date) && (
-                  <span className="showcase-catalog-date">{date}</span>
-                )}
-                <ShowcaseCardNotes
-                  id={notesDescriptionId}
-                  layout="rail"
-                  text={notes}
-                />
-                <CatalogGrade grade={grade} layout="rail" />
-              </span>
-            </span>
+            <CatalogRailBody
+              backPath={backPath}
+              code={code}
+              date={date}
+              denomination={denomination}
+              grade={grade}
+              grip={grip}
+              image={image}
+              label={label}
+              notes={notes}
+              notesDescriptionId={notesDescriptionId}
+              onFlipToggle={handleFlipToggle}
+              showFlip={flipVisible}
+              swapped={swapped}
+            />
           </CatalogCardFrame>
           {menu}
           <div className="showcase-card-footer">
@@ -866,12 +990,7 @@ const noteLabel = function noteLabel(
           toggleable={hasDistinctBack}
           variant="labels"
         >
-          <span className="showcase-catalog-topline">
-            {grip}
-            {Boolean(code) && (
-              <span className="showcase-catalog-code">{code}</span>
-            )}
-          </span>
+          <CatalogTopline code={code} grip={grip} />
           <CardPhoto
             backPath={backPath}
             image={image}
@@ -880,10 +999,7 @@ const noteLabel = function noteLabel(
             showFlip={flipVisible}
             swapped={swapped}
           />
-          <span className="showcase-catalog-meta">
-            <span className="showcase-catalog-line">{metaLine}</span>
-            <CatalogGrade grade={grade} layout="labels" />
-          </span>
+          <CatalogLabelMeta grade={grade} metaLine={metaLine} />
           <ShowcaseCardNotes id={notesDescriptionId} text={notes} />
         </CatalogCardFrame>
         {menu}

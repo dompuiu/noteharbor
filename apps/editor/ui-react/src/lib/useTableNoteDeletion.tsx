@@ -16,6 +16,34 @@ let { copyTextToClipboard, formatNoteAsTsvRow } = noteClipboardModule,
   } = noteRowsModule,
   { deleteNote } = apiModule,
   { noteThumbnailPath } = tableCellsModule,
+  ConfirmNoteListItem = function ConfirmNoteListItem({ note }: { note: Note }) {
+    return (
+      <li>
+        <span className="confirm-note-name">{noteDisplayName(note)}</span>
+        <span className="confirm-note-sub">{noteIdentityDetails(note)}</span>
+      </li>
+    );
+  },
+  ConfirmNoteList = function ConfirmNoteList({
+    listedNotes,
+    remainingCount,
+  }: {
+    listedNotes: Note[];
+    remainingCount: number;
+  }) {
+    return (
+      <div className="confirm-note-list">
+        <ul>
+          {listedNotes.map((note) => (
+            <ConfirmNoteListItem key={note.id} note={note} />
+          ))}
+        </ul>
+        {remainingCount > 0 && (
+          <p className="confirm-note-more">and {remainingCount} more</p>
+        )}
+      </div>
+    );
+  },
   LISTED_DELETE_PREVIEW_COUNT = 3,
   bulkDeleteConfirmationOptions = function bulkDeleteConfirmationOptions(
     selectedIds: number[],
@@ -41,23 +69,10 @@ let { copyTextToClipboard, formatNoteAsTsvRow } = noteClipboardModule,
 
     if (listedNotes.length > 0) {
       childrenValue = (
-        <div className="confirm-note-list">
-          <ul>
-            {listedNotes.map((note) => (
-              <li key={note.id}>
-                <span className="confirm-note-name">
-                  {noteDisplayName(note)}
-                </span>
-                <span className="confirm-note-sub">
-                  {noteIdentityDetails(note)}
-                </span>
-              </li>
-            ))}
-          </ul>
-          {remainingCount > 0 && (
-            <p className="confirm-note-more">and {remainingCount} more</p>
-          )}
-        </div>
+        <ConfirmNoteList
+          listedNotes={listedNotes}
+          remainingCount={remainingCount}
+        />
       );
     } else {
       childrenValue = undefined;

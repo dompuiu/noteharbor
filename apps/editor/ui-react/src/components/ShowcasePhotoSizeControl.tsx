@@ -24,61 +24,81 @@ interface ShowcasePhotoSizeControlProps {
 // Only Left/Right change the size (the radios' native behaviour); Up never
 // Changes it, and Down hands focus to the current level's cards through
 // `onArrowDown` instead of moving the selection.
-const ShowcasePhotoSizeControl = function ShowcasePhotoSizeControl({
-  onArrowDown,
-  onChange,
-  value,
-}: ShowcasePhotoSizeControlProps) {
-  const labelId = useId();
+const PhotoSizeOption = function PhotoSizeOption({
+    label,
+    letter,
+    onChange,
+    selected,
+    value,
+  }: {
+    label: string;
+    letter: string;
+    onChange: (value: string) => void;
+    selected: boolean;
+    value: string;
+  }) {
+    return (
+      <label className="showcase-photo-size-option" title={label}>
+        <input
+          aria-label={label}
+          checked={selected}
+          name="showcase-photo-size"
+          onChange={() => onChange(value)}
+          type="radio"
+          value={value}
+        />
+        <span aria-hidden="true" className="showcase-photo-size-letter">
+          {letter}
+        </span>
+        <span className="showcase-photo-size-label">{label}</span>
+      </label>
+    );
+  },
+  ShowcasePhotoSizeControl = function ShowcasePhotoSizeControl({
+    onArrowDown,
+    onChange,
+    value,
+  }: ShowcasePhotoSizeControlProps) {
+    const labelId = useId();
 
-  let handleKeyDown = function handleKeyDown(
-    event: ReactKeyboardEvent<HTMLDivElement>,
-  ) {
-    if (event.key === "ArrowDown") {
-      event.preventDefault();
-      onArrowDown?.();
-      return;
-    }
+    let handleKeyDown = function handleKeyDown(
+      event: ReactKeyboardEvent<HTMLDivElement>,
+    ) {
+      if (event.key === "ArrowDown") {
+        event.preventDefault();
+        onArrowDown?.();
+        return;
+      }
 
-    if (event.key === "ArrowUp") {
-      event.preventDefault();
-    }
-  };
+      if (event.key === "ArrowUp") {
+        event.preventDefault();
+      }
+    };
 
-  return (
-    <div
-      aria-labelledby={labelId}
-      className="showcase-photo-size-control"
-      onKeyDown={handleKeyDown}
-      role="group"
-    >
-      <span className="showcase-photo-size-legend" id={labelId}>
-        Photo size
-      </span>
-      <div className="showcase-photo-size-options">
-        {PHOTO_SIZE_OPTIONS.map((option) => (
-          <label
-            className="showcase-photo-size-option"
-            key={option.value}
-            title={option.label}
-          >
-            <input
-              aria-label={option.label}
-              checked={value === option.value}
-              name="showcase-photo-size"
-              onChange={() => onChange(option.value)}
-              type="radio"
+    return (
+      <div
+        aria-labelledby={labelId}
+        className="showcase-photo-size-control"
+        onKeyDown={handleKeyDown}
+        role="group"
+      >
+        <span className="showcase-photo-size-legend" id={labelId}>
+          Photo size
+        </span>
+        <div className="showcase-photo-size-options">
+          {PHOTO_SIZE_OPTIONS.map((option) => (
+            <PhotoSizeOption
+              key={option.value}
+              label={option.label}
+              letter={option.letter}
+              onChange={onChange}
+              selected={value === option.value}
               value={option.value}
             />
-            <span aria-hidden="true" className="showcase-photo-size-letter">
-              {option.letter}
-            </span>
-            <span className="showcase-photo-size-label">{option.label}</span>
-          </label>
-        ))}
+          ))}
+        </div>
       </div>
-    </div>
-  );
-};
+    );
+  };
 
 export default ShowcasePhotoSizeControl;

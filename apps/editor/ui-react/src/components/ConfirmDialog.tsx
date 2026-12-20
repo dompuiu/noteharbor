@@ -1,6 +1,6 @@
+import type { ReactNode, RefObject } from "react";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import type { ConfirmationOptions } from "../types/ui";
-import type { ReactNode } from "react";
 
 // The app's own confirmation dialog, used for every destructive action and
 // For the Note editor's unsaved-changes prompt. It takes a title, an optional
@@ -43,6 +43,42 @@ const handleConfirmEscapeKey = function handleConfirmEscapeKey(
       event.preventDefault();
       first.focus();
     }
+  },
+  ConfirmDialogActions = function ConfirmDialogActions({
+    cancelLabel,
+    cancelRef,
+    confirmLabel,
+    confirmRef,
+    onCancel,
+    onConfirm,
+  }: {
+    cancelLabel: string;
+    cancelRef: RefObject<HTMLButtonElement | null>;
+    confirmLabel: string;
+    confirmRef: RefObject<HTMLButtonElement | null>;
+    onCancel: () => void;
+    onConfirm: () => void;
+  }) {
+    return (
+      <div className="confirm-dialog-actions">
+        <button
+          className="button"
+          onClick={onCancel}
+          ref={cancelRef}
+          type="button"
+        >
+          {cancelLabel}
+        </button>
+        <button
+          className="button button-danger"
+          onClick={onConfirm}
+          ref={confirmRef}
+          type="button"
+        >
+          {confirmLabel}
+        </button>
+      </div>
+    );
   },
   ConfirmDialog = function ConfirmDialog({
     body,
@@ -113,24 +149,14 @@ const handleConfirmEscapeKey = function handleConfirmEscapeKey(
             {Boolean(children) && (
               <div className="confirm-dialog-detail">{children}</div>
             )}
-            <div className="confirm-dialog-actions">
-              <button
-                className="button"
-                onClick={onCancel}
-                ref={cancelRef}
-                type="button"
-              >
-                {cancelLabel}
-              </button>
-              <button
-                className="button button-danger"
-                onClick={onConfirm}
-                ref={confirmRef}
-                type="button"
-              >
-                {confirmLabel}
-              </button>
-            </div>
+            <ConfirmDialogActions
+              cancelLabel={cancelLabel}
+              cancelRef={cancelRef}
+              confirmLabel={confirmLabel}
+              confirmRef={confirmRef}
+              onCancel={onCancel}
+              onConfirm={onConfirm}
+            />
           </div>
         </div>
       );

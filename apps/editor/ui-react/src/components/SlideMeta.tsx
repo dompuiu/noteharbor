@@ -15,19 +15,58 @@ let { getNoteTitle } = noteLabelsModule,
     const text = String(value ?? "").trim();
 
     return text || <span className="muted">-</span>;
+  },
+  SlideIssue = function SlideIssue({
+    issueDate,
+  }: {
+    issueDate: string | undefined;
+  }) {
+    return (
+      <p className="slide-issue">
+        <NoteValue value={issueDate} />
+      </p>
+    );
+  },
+  SlideDetailField = function SlideDetailField({
+    label,
+    value,
+  }: {
+    label: string;
+    value: string | number | undefined;
+  }) {
+    return (
+      <p>
+        <strong>{label}</strong> <NoteValue value={value} />
+      </p>
+    );
+  },
+  SlideGradeValue = function SlideGradeValue({
+    grade,
+  }: {
+    grade: string | undefined;
+  }) {
+    if (grade) {
+      return (
+        <span className={`slide-grade slide-grade--${gradeTier(grade)}`}>
+          {grade}
+        </span>
+      );
+    }
+    return <span className="muted">-</span>;
+  },
+  SlideGradeField = function SlideGradeField({
+    grade,
+  }: {
+    grade: string | undefined;
+  }) {
+    return (
+      <p>
+        <strong>Grade:</strong> <SlideGradeValue grade={grade} />
+      </p>
+    );
   };
 
 const SlideMeta = function SlideMeta({ note }: { note: Note }) {
-  let content;
-  if (note.grade) {
-    content = (
-      <span className={`slide-grade slide-grade--${gradeTier(note.grade)}`}>
-        {note.grade}
-      </span>
-    );
-  } else {
-    content = <span className="muted">-</span>;
-  }
   return (
     <div className="slide-meta">
       <div>
@@ -35,23 +74,13 @@ const SlideMeta = function SlideMeta({ note }: { note: Note }) {
           <p className="eyebrow">{note.grading_company}</p>
         )}
         <h1>{getNoteTitle(note)}</h1>
-        <p className="slide-issue">
-          <NoteValue value={note.issue_date} />
-        </p>
+        <SlideIssue issueDate={note.issue_date} />
       </div>
       <div className="detail-grid">
-        <p>
-          <strong>Catalog:</strong> <NoteValue value={note.catalog_number} />
-        </p>
-        <p>
-          <strong>Grade:</strong> {content}
-        </p>
-        <p>
-          <strong>Serial:</strong> <NoteValue value={note.serial} />
-        </p>
-        <p>
-          <strong>Watermark:</strong> <NoteValue value={note.watermark} />
-        </p>
+        <SlideDetailField label="Catalog:" value={note.catalog_number} />
+        <SlideGradeField grade={note.grade} />
+        <SlideDetailField label="Serial:" value={note.serial} />
+        <SlideDetailField label="Watermark:" value={note.watermark} />
       </div>
       <ScrapedDetailsPanel note={note} />
       {Boolean(String(note.notes ?? "").trim()) && (

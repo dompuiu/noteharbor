@@ -14,6 +14,11 @@ interface ExportSelectionListProps {
   help?: string;
 }
 
+interface ArchiveContentsItemProps {
+  description: string;
+  name: string;
+}
+
 /* One record picker: the collections list and the showcases list are the same
    control over different data, so the label, the count and the chip row are
    written once. `onToggle` owns the selection rules, including the showcase's
@@ -62,6 +67,51 @@ let { ExportGlyph } = archiveGlyphsModule,
         {Boolean(help) && <p className="field-help">{help}</p>}
       </div>
     );
+  },
+  ArchiveContentsItem = function ArchiveContentsItem({
+    description,
+    name,
+  }: ArchiveContentsItemProps) {
+    return (
+      <li>
+        <code>{name}</code>
+        <span>{description}</span>
+      </li>
+    );
+  },
+  ExportCardHead = function ExportCardHead() {
+    return (
+      <div className="import-card-head">
+        <span className="import-card-glyph" aria-hidden="true">
+          <ExportGlyph />
+        </span>
+        <div className="import-card-copy">
+          <p className="eyebrow">Take data out</p>
+          <h2 id="import-export-title">Export an archive</h2>
+          <p>
+            Pack the collections and showcases you choose into one portable
+            .zip. Only the pictures they use travel with them.
+          </p>
+        </div>
+      </div>
+    );
+  },
+  ArchiveContents = function ArchiveContents() {
+    return (
+      <div className="import-archive-contents">
+        <p className="import-archive-contents-title">Inside the .zip</p>
+        <ul>
+          <ArchiveContentsItem
+            description="The collections and showcases you picked"
+            name="banknotes.db"
+          />
+          <ArchiveContentsItem
+            description="Only the pictures those collections use"
+            name="images/"
+          />
+        </ul>
+      </div>
+    );
   };
 
 // The export card: the two record pickers, what the .zip holds, and the
@@ -88,19 +138,7 @@ const ExportArchivePanel = function ExportArchivePanel({
 
   return (
     <section aria-labelledby="import-export-title" className="import-card">
-      <div className="import-card-head">
-        <span className="import-card-glyph" aria-hidden="true">
-          <ExportGlyph />
-        </span>
-        <div className="import-card-copy">
-          <p className="eyebrow">Take data out</p>
-          <h2 id="import-export-title">Export an archive</h2>
-          <p>
-            Pack the collections and showcases you choose into one portable
-            .zip. Only the pictures they use travel with them.
-          </p>
-        </div>
-      </div>
+      <ExportCardHead />
 
       <ExportSelectionList
         disabled={frozen}
@@ -121,19 +159,7 @@ const ExportArchivePanel = function ExportArchivePanel({
         selectedIds={selectedExportShowcaseIds}
       />
 
-      <div className="import-archive-contents">
-        <p className="import-archive-contents-title">Inside the .zip</p>
-        <ul>
-          <li>
-            <code>banknotes.db</code>
-            <span>The collections and showcases you picked</span>
-          </li>
-          <li>
-            <code>images/</code>
-            <span>Only the pictures those collections use</span>
-          </li>
-        </ul>
-      </div>
+      <ArchiveContents />
 
       {Boolean(isExportBlocked) && (
         <p className="error-text">{blockedExportMessage}</p>

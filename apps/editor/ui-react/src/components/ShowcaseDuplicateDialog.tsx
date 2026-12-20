@@ -113,6 +113,37 @@ const initialShowcaseId = function initialShowcaseId(
       }
     }
   },
+  ShowcaseDuplicateDialogActions = function ShowcaseDuplicateDialogActions({
+    busy,
+    canSubmit,
+    content,
+    onClose,
+  }: {
+    busy: boolean;
+    canSubmit: boolean;
+    content: string;
+    onClose: (() => void) | undefined;
+  }) {
+    return (
+      <div className="showcase-shell-form-actions">
+        <button
+          className="button"
+          disabled={busy}
+          onClick={onClose}
+          type="button"
+        >
+          Cancel
+        </button>
+        <button
+          className="button button-primary"
+          disabled={!canSubmit}
+          type="submit"
+        >
+          {content}
+        </button>
+      </div>
+    );
+  },
   // Copy the chosen Category or Grouping subtree into another Showcase. The copy
   // Is independent: notes are referenced, and the source stays untouched. A
   // Grouping is not top-level, so it also asks for the parent that will hold it.
@@ -268,23 +299,12 @@ const initialShowcaseId = function initialShowcaseId(
               </p>
             )}
 
-            <div className="showcase-shell-form-actions">
-              <button
-                className="button"
-                disabled={busy}
-                onClick={onClose}
-                type="button"
-              >
-                Cancel
-              </button>
-              <button
-                className="button button-primary"
-                disabled={!canSubmit}
-                type="submit"
-              >
-                {content}
-              </button>
-            </div>
+            <ShowcaseDuplicateDialogActions
+              busy={busy}
+              canSubmit={canSubmit}
+              content={content}
+              onClose={onClose}
+            />
           </form>
         </ShowcaseDialog>
       );

@@ -1,3 +1,4 @@
+import CloseIcon from "./CloseIcon";
 import type { RefObject } from "react";
 import { useId } from "react";
 
@@ -18,11 +19,92 @@ interface TableFindBarProps {
   query: string;
 }
 
+interface TableFindActionsProps {
+  onClose: () => void;
+  onStep: (direction: number) => void;
+  singleMatch: boolean;
+}
+
 const stepDirection = function stepDirection(shiftKey: boolean) {
     if (shiftKey) {
       return -1;
     }
     return 1;
+  },
+  FindPreviousIcon = function FindPreviousIcon() {
+    return (
+      <svg
+        aria-hidden="true"
+        fill="none"
+        focusable="false"
+        height="14"
+        stroke="currentColor"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeWidth="2"
+        viewBox="0 0 24 24"
+        width="14"
+      >
+        <path d="m18 15-6-6-6 6" />
+      </svg>
+    );
+  },
+  FindNextIcon = function FindNextIcon() {
+    return (
+      <svg
+        aria-hidden="true"
+        fill="none"
+        focusable="false"
+        height="14"
+        stroke="currentColor"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeWidth="2"
+        viewBox="0 0 24 24"
+        width="14"
+      >
+        <path d="m6 9 6 6 6-6" />
+      </svg>
+    );
+  },
+  TableFindActions = function TableFindActions({
+    onClose,
+    onStep,
+    singleMatch,
+  }: TableFindActionsProps) {
+    return (
+      <span className="table-find-actions">
+        <button
+          aria-label="Previous match"
+          className="table-find-button"
+          disabled={singleMatch}
+          onClick={() => onStep(-1)}
+          title="Previous match (Shift+Enter)"
+          type="button"
+        >
+          <FindPreviousIcon />
+        </button>
+        <button
+          aria-label="Next match"
+          className="table-find-button"
+          disabled={singleMatch}
+          onClick={() => onStep(1)}
+          title="Next match (Enter)"
+          type="button"
+        >
+          <FindNextIcon />
+        </button>
+        <button
+          aria-label="Close find"
+          className="table-find-button"
+          onClick={onClose}
+          title="Close find (Esc)"
+          type="button"
+        >
+          <CloseIcon size={14} />
+        </button>
+      </span>
+    );
   },
   TableFindBar = function TableFindBar({
     canSearchAll,
@@ -120,75 +202,11 @@ const stepDirection = function stepDirection(shiftKey: boolean) {
             Search all notes
           </button>
         )}
-        <span className="table-find-actions">
-          <button
-            aria-label="Previous match"
-            className="table-find-button"
-            disabled={singleMatch}
-            onClick={() => onStep(-1)}
-            title="Previous match (Shift+Enter)"
-            type="button"
-          >
-            <svg
-              aria-hidden="true"
-              fill="none"
-              focusable="false"
-              height="14"
-              stroke="currentColor"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth="2"
-              viewBox="0 0 24 24"
-              width="14"
-            >
-              <path d="m18 15-6-6-6 6" />
-            </svg>
-          </button>
-          <button
-            aria-label="Next match"
-            className="table-find-button"
-            disabled={singleMatch}
-            onClick={() => onStep(1)}
-            title="Next match (Enter)"
-            type="button"
-          >
-            <svg
-              aria-hidden="true"
-              fill="none"
-              focusable="false"
-              height="14"
-              stroke="currentColor"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth="2"
-              viewBox="0 0 24 24"
-              width="14"
-            >
-              <path d="m6 9 6 6 6-6" />
-            </svg>
-          </button>
-          <button
-            aria-label="Close find"
-            className="table-find-button"
-            onClick={onClose}
-            title="Close find (Esc)"
-            type="button"
-          >
-            <svg
-              aria-hidden="true"
-              fill="none"
-              focusable="false"
-              height="14"
-              stroke="currentColor"
-              strokeLinecap="round"
-              strokeWidth="2"
-              viewBox="0 0 24 24"
-              width="14"
-            >
-              <path d="M6 6l12 12M18 6 6 18" />
-            </svg>
-          </button>
-        </span>
+        <TableFindActions
+          onClose={onClose}
+          onStep={onStep}
+          singleMatch={singleMatch}
+        />
       </div>
     );
   };

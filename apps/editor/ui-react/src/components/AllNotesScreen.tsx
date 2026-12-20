@@ -17,6 +17,7 @@ import AllNotesEmptyContent from "./AllNotesEmptyContent";
 import AllNotesLoadState from "./AllNotesLoadState";
 import AllNotesTable from "./AllNotesTable";
 import NoteEditForm from "./NoteEditForm";
+import type { ReactNode } from "react";
 import Slideshow from "./Slideshow";
 import allNotesColumnsModule from "../lib/allNotesColumns";
 import collectTagNames from "../lib/tagNames";
@@ -82,6 +83,35 @@ let {
 
     event.target.blur();
     return true;
+  },
+  AllNotesHeading = function AllNotesHeading({
+    showSubtitle,
+    subtitle,
+  }: {
+    showSubtitle: boolean;
+    subtitle: string;
+  }) {
+    return (
+      <div className="panel-heading panel-heading--compact">
+        <div className="panel-heading-copy">
+          <h1>All notes</h1>
+          {Boolean(showSubtitle) && (
+            <p className="muted all-notes-subtitle">{subtitle}</p>
+          )}
+        </div>
+      </div>
+    );
+  },
+  NoteEditOverlay = function NoteEditOverlay({
+    children,
+  }: {
+    children: ReactNode;
+  }) {
+    return (
+      <section className="edit-note-overlay">
+        <div className="edit-note-overlay-frame">{children}</div>
+      </section>
+    );
   };
 
 const AllNotesScreen = function AllNotesScreen() {
@@ -426,56 +456,45 @@ const AllNotesScreen = function AllNotesScreen() {
     return (
       <section className="screen-stack all-notes-screen">
         <div className="screen-body" inert={slideshowOpen || creatingNote}>
-          <div className="panel-heading panel-heading--compact">
-            <div className="panel-heading-copy">
-              <h1>All notes</h1>
-              {!displayError && (
-                <p className="muted all-notes-subtitle">{subtitle}</p>
-              )}
-            </div>
-          </div>
+          <AllNotesHeading showSubtitle={!displayError} subtitle={subtitle} />
 
           {content}
         </div>
 
         {Boolean(creatingNote) && (
-          <section className="edit-note-overlay">
-            <div className="edit-note-overlay-frame">
-              <NoteEditForm
-                cancelLabel="Close"
-                noteId={undefined}
-                onCancel={handleCloseCreateNote}
-                onImagePreviewChange={(open: boolean) => {
-                  imagePreviewOpenRef.current = open;
-                }}
-                onSaveSuccess={handleCreateNoteSaved}
-                overlay
-                selectedCollectionId={undefined}
-                showCounter={false}
-              />
-            </div>
-          </section>
+          <NoteEditOverlay>
+            <NoteEditForm
+              cancelLabel="Close"
+              noteId={undefined}
+              onCancel={handleCloseCreateNote}
+              onImagePreviewChange={(open: boolean) => {
+                imagePreviewOpenRef.current = open;
+              }}
+              onSaveSuccess={handleCreateNoteSaved}
+              overlay
+              selectedCollectionId={undefined}
+              showCounter={false}
+            />
+          </NoteEditOverlay>
         )}
 
         {editingNote && (
-          <section className="edit-note-overlay">
-            <div className="edit-note-overlay-frame">
-              <NoteEditForm
-                cancelLabel="Close"
-                noteId={editingNote.id}
-                onCancel={() => guardEditNoteExit(handleCloseEditNote)}
-                onDirtyChange={handleEditorDirtyChange}
-                onImagePreviewChange={(open: boolean) => {
-                  imagePreviewOpenRef.current = open;
-                }}
-                onSaveSuccess={handleEditNoteSaved}
-                overlay
-                selectedCollectionId={editingNote.collectionId}
-                showCounter={false}
-                shortcutsDisabled={confirmOpen}
-              />
-            </div>
-          </section>
+          <NoteEditOverlay>
+            <NoteEditForm
+              cancelLabel="Close"
+              noteId={editingNote.id}
+              onCancel={() => guardEditNoteExit(handleCloseEditNote)}
+              onDirtyChange={handleEditorDirtyChange}
+              onImagePreviewChange={(open: boolean) => {
+                imagePreviewOpenRef.current = open;
+              }}
+              onSaveSuccess={handleEditNoteSaved}
+              overlay
+              selectedCollectionId={editingNote.collectionId}
+              showCounter={false}
+              shortcutsDisabled={confirmOpen}
+            />
+          </NoteEditOverlay>
         )}
 
         {Boolean(slideshowOpen) && (

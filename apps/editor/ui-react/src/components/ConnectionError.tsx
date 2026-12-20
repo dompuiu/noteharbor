@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import type { ConnectionReason } from "../types/api";
+import type { RefObject } from "react";
 
 // The shell-level failure state shown in place of the page whenever the editor
 // Server or its database can't be reached. Kept in one component so every
@@ -25,6 +26,51 @@ const COPY = {
   // The reassurance sits under a rule so the screen answers the question a
   // Local-first catalog has to answer at a failure: are my notes still here?
   REASSURANCE = "Your notes stay on this device and aren't affected.",
+  ConnectionErrorLabel = function ConnectionErrorLabel({
+    label,
+  }: ConnectionErrorLabelProps) {
+    return (
+      <p className="connection-error-label">
+        <span aria-hidden="true" className="connection-error-dot" />
+        {label}
+      </p>
+    );
+  },
+  ConnectionErrorMessage = function ConnectionErrorMessage({
+    body,
+    heading,
+    headingRef,
+  }: ConnectionErrorMessageProps) {
+    return (
+      <div className="connection-error-message" role="alert">
+        <h1 ref={headingRef} tabIndex={-1}>
+          {heading}
+        </h1>
+        <p className="muted">{body}</p>
+      </div>
+    );
+  },
+  ConnectionErrorActions = function ConnectionErrorActions({
+    checking,
+    content,
+    onRetry,
+  }: ConnectionErrorActionsProps) {
+    return (
+      <div className="connection-error-actions">
+        <button
+          className="button button-primary"
+          disabled={checking}
+          onClick={onRetry}
+          type="button"
+        >
+          {content}
+        </button>
+        <span className="connection-error-progress" role="status">
+          {Boolean(checking) && "Checking the connection…"}
+        </span>
+      </div>
+    );
+  },
   ConnectionError = function ConnectionError({
     checking = false,
     onRetry,
@@ -49,32 +95,20 @@ const COPY = {
     return (
       <section className="screen-stack narrow-stack connection-error">
         <div className="panel">
-          <p className="connection-error-label">
-            <span aria-hidden="true" className="connection-error-dot" />
-            {label}
-          </p>
+          <ConnectionErrorLabel label={label} />
           {/* The live region wraps the message only, so the Retry control is not
             inside an assertive alert. */}
-          <div className="connection-error-message" role="alert">
-            <h1 ref={headingRef} tabIndex={-1}>
-              {heading}
-            </h1>
-            <p className="muted">{body}</p>
-          </div>
+          <ConnectionErrorMessage
+            body={body}
+            heading={heading}
+            headingRef={headingRef}
+          />
           <p className="connection-error-reassurance">{REASSURANCE}</p>
-          <div className="connection-error-actions">
-            <button
-              className="button button-primary"
-              disabled={checking}
-              onClick={onRetry}
-              type="button"
-            >
-              {content}
-            </button>
-            <span className="connection-error-progress" role="status">
-              {Boolean(checking) && "Checking the connection…"}
-            </span>
-          </div>
+          <ConnectionErrorActions
+            checking={checking}
+            content={content}
+            onRetry={onRetry}
+          />
         </div>
       </section>
     );
@@ -84,6 +118,22 @@ interface ConnectionErrorProps {
   checking?: boolean;
   onRetry: () => void;
   reason: ConnectionReason;
+}
+
+interface ConnectionErrorActionsProps {
+  checking: boolean;
+  content: string;
+  onRetry: () => void;
+}
+
+interface ConnectionErrorLabelProps {
+  label: string;
+}
+
+interface ConnectionErrorMessageProps {
+  body: string;
+  heading: string;
+  headingRef: RefObject<HTMLHeadingElement | null>;
 }
 
 export default ConnectionError;

@@ -1,6 +1,52 @@
 import ModalBackdrop from "./ModalBackdrop";
 import { useEffect } from "react";
 
+interface ShortcutItemData {
+  description: string;
+  keys: string[];
+}
+
+interface ShortcutGroupProps {
+  items: ShortcutItemData[];
+  title: string;
+}
+
+interface ShortcutColumnProps {
+  groups: ShortcutGroupProps[];
+}
+
+let ShortcutItem = function ShortcutItem({
+    description,
+    keys,
+  }: ShortcutItemData) {
+    return (
+      <li>
+        <span className="shortcuts-keys">
+          {keys.map((key) => (
+            <kbd key={key}>{key}</kbd>
+          ))}
+        </span>
+        <span>{description}</span>
+      </li>
+    );
+  },
+  ShortcutGroup = function ShortcutGroup({ items, title }: ShortcutGroupProps) {
+    return (
+      <div className="shortcuts-group">
+        <h3>{title}</h3>
+        <ul>
+          {items.map((item) => (
+            <ShortcutItem
+              description={item.description}
+              key={`${item.description}|${item.keys.join("+")}`}
+              keys={item.keys}
+            />
+          ))}
+        </ul>
+      </div>
+    );
+  };
+
 const shortcutGroups = [
     {
       column: 1,
@@ -213,6 +259,19 @@ const shortcutGroups = [
     { length: SHORTCUT_COLUMN_COUNT },
     (_, index) => index + 1,
   ).map((column) => shortcutGroups.filter((group) => group.column === column)),
+  ShortcutColumn = function ShortcutColumn({ groups }: ShortcutColumnProps) {
+    return (
+      <div className="shortcuts-column">
+        {groups.map((group) => (
+          <ShortcutGroup
+            items={group.items}
+            key={group.title}
+            title={group.title}
+          />
+        ))}
+      </div>
+    );
+  },
   KeyboardShortcutsHelp = function KeyboardShortcutsHelp({
     onClose,
   }: KeyboardShortcutsHelpProps) {
@@ -250,25 +309,7 @@ const shortcutGroups = [
         </div>
         <div className="shortcuts-groups">
           {shortcutColumns.map((groups, index) => (
-            <div className="shortcuts-column" key={index}>
-              {groups.map((group) => (
-                <div className="shortcuts-group" key={group.title}>
-                  <h3>{group.title}</h3>
-                  <ul>
-                    {group.items.map((item) => (
-                      <li key={`${item.description}|${item.keys.join("+")}`}>
-                        <span className="shortcuts-keys">
-                          {item.keys.map((key) => (
-                            <kbd key={key}>{key}</kbd>
-                          ))}
-                        </span>
-                        <span>{item.description}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              ))}
-            </div>
+            <ShortcutColumn groups={groups} key={index} />
           ))}
         </div>
       </ModalBackdrop>

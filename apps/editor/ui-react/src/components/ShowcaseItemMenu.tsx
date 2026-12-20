@@ -25,6 +25,48 @@ interface ShowcaseItemMenuProps extends ShowcaseItemMenuActionsInput {
   label: string;
 }
 
+let ItemMenuGlyph = function ItemMenuGlyph() {
+    return (
+      <svg
+        aria-hidden="true"
+        focusable="false"
+        height="16"
+        viewBox="0 0 24 24"
+        width="16"
+      >
+        <circle cx="5" cy="12" fill="currentColor" r="1.6" />
+        <circle cx="12" cy="12" fill="currentColor" r="1.6" />
+        <circle cx="19" cy="12" fill="currentColor" r="1.6" />
+      </svg>
+    );
+  },
+  ShowcaseItemMenuButton = function ShowcaseItemMenuButton({
+    action,
+    onSelect,
+  }: {
+    action: ReturnType<typeof buildShowcaseItemActions>[number];
+    onSelect: () => void;
+  }) {
+    let resolvedClassName;
+    if (action.danger) {
+      resolvedClassName = " showcase-item-menu-item--danger";
+    } else {
+      resolvedClassName = "";
+    }
+    return (
+      <button
+        className={`showcase-item-menu-item${resolvedClassName}`}
+        disabled={action.disabled}
+        onClick={onSelect}
+        role="menuitem"
+        type="button"
+      >
+        <MenuIcon name={action.icon} />
+        <span>{action.label}</span>
+      </button>
+    );
+  };
+
 const ShowcaseItemMenu = function ShowcaseItemMenu({
   label,
   ...props
@@ -78,46 +120,22 @@ const ShowcaseItemMenu = function ShowcaseItemMenu({
           title="Item actions"
           type="button"
         >
-          <svg
-            aria-hidden="true"
-            focusable="false"
-            height="16"
-            viewBox="0 0 24 24"
-            width="16"
-          >
-            <circle cx="5" cy="12" fill="currentColor" r="1.6" />
-            <circle cx="12" cy="12" fill="currentColor" r="1.6" />
-            <circle cx="19" cy="12" fill="currentColor" r="1.6" />
-          </svg>
+          <ItemMenuGlyph />
         </button>
       )}
     >
       {({ close }) => (
         <div className="showcase-item-menu-list">
-          {actions.map((action) => {
-            let resolvedClassName;
-            if (action.danger) {
-              resolvedClassName = " showcase-item-menu-item--danger";
-            } else {
-              resolvedClassName = "";
-            }
-            return (
-              <button
-                className={`showcase-item-menu-item${resolvedClassName}`}
-                disabled={action.disabled}
-                key={action.key}
-                onClick={() => {
-                  close({ returnFocus: true });
-                  action.run();
-                }}
-                role="menuitem"
-                type="button"
-              >
-                <MenuIcon name={action.icon} />
-                <span>{action.label}</span>
-              </button>
-            );
-          })}
+          {actions.map((action) => (
+            <ShowcaseItemMenuButton
+              action={action}
+              key={action.key}
+              onSelect={() => {
+                close({ returnFocus: true });
+                action.run();
+              }}
+            />
+          ))}
         </div>
       )}
     </AnchoredPopover>

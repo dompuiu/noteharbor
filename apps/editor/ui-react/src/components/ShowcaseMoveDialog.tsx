@@ -196,6 +196,93 @@ const destinationRowKind = function destinationRowKind(
     setSaving(false);
     setError("Could not move the item. The card stayed where it was.");
   },
+  MoveDestinationOption = function MoveDestinationOption({
+    row,
+    selectedId,
+  }: {
+    row: MoveDestinationRow;
+    selectedId: number | undefined;
+  }) {
+    let resolvedClassName;
+    if (row.disabled) {
+      resolvedClassName = " showcase-move-option--disabled";
+    } else {
+      resolvedClassName = "";
+    }
+    return (
+      <label
+        className={`showcase-move-option${resolvedClassName}`}
+        style={{ "--showcase-move-depth": row.depth } as CSSProperties}
+      >
+        <input
+          autoFocus={row.id === selectedId}
+          defaultChecked={row.id === selectedId}
+          disabled={row.disabled}
+          name="showcase-move-destination"
+          type="radio"
+          value={row.id ?? ""}
+        />
+        <span className="showcase-move-name">{row.name}</span>
+        {Boolean(row.why) && (
+          <span className="showcase-move-why">{row.why}</span>
+        )}
+        <span className="showcase-move-kind">{row.kind}</span>
+      </label>
+    );
+  },
+  MoveDestinationList = function MoveDestinationList({
+    rows,
+    selectedId,
+  }: {
+    rows: MoveDestinationRow[];
+    selectedId: number | undefined;
+  }) {
+    return (
+      <div
+        aria-label="Destination"
+        className="showcase-move-list"
+        role="radiogroup"
+      >
+        {rows.map((row) => (
+          <MoveDestinationOption
+            key={row.id ?? "root"}
+            row={row}
+            selectedId={selectedId}
+          />
+        ))}
+      </div>
+    );
+  },
+  MoveDialogActions = function MoveDialogActions({
+    onClose,
+    saving,
+    selected,
+  }: {
+    onClose: () => void;
+    saving: boolean;
+    selected: MoveDestinationRow | undefined;
+  }) {
+    const content = moveDialogSubmitLabel(saving);
+    return (
+      <div className="showcase-move-actions">
+        <button
+          className="button"
+          disabled={saving}
+          onClick={onClose}
+          type="button"
+        >
+          Cancel
+        </button>
+        <button
+          className="button button-primary"
+          disabled={saving || !selected}
+          type="submit"
+        >
+          {content}
+        </button>
+      </div>
+    );
+  },
   // The keyboard and single-pointer path for nesting. It lists every container
   // In the tree, disables the destinations the server would refuse, and appends
   // To the chosen level. Dragging can only reach the cards on screen; this dialog
@@ -214,8 +301,7 @@ const destinationRowKind = function destinationRowKind(
         rows.find((row) => row.id === currentParent && !row.disabled) ??
         rows.find((row) => !row.disabled),
       note = moveDialogNote(source),
-      resolvedOnClose = moveDialogClose(saving, onClose),
-      content = moveDialogSubmitLabel(saving);
+      resolvedOnClose = moveDialogClose(saving, onClose);
     let handleSubmit = async function handleSubmit(
       event: FormEvent<HTMLFormElement>,
     ) {
@@ -241,43 +327,7 @@ const destinationRowKind = function destinationRowKind(
         title={`Move “${showcaseNodeLabel(source)}” into…`}
       >
         <form className="showcase-move-form" onSubmit={handleSubmit}>
-          <div
-            aria-label="Destination"
-            className="showcase-move-list"
-            role="radiogroup"
-          >
-            {rows.map((row) => {
-              let resolvedClassName;
-              if (row.disabled) {
-                resolvedClassName = " showcase-move-option--disabled";
-              } else {
-                resolvedClassName = "";
-              }
-              return (
-                <label
-                  className={`showcase-move-option${resolvedClassName}`}
-                  key={row.id ?? "root"}
-                  style={
-                    { "--showcase-move-depth": row.depth } as CSSProperties
-                  }
-                >
-                  <input
-                    autoFocus={row.id === selected?.id}
-                    defaultChecked={row.id === selected?.id}
-                    disabled={row.disabled}
-                    name="showcase-move-destination"
-                    type="radio"
-                    value={row.id ?? ""}
-                  />
-                  <span className="showcase-move-name">{row.name}</span>
-                  {Boolean(row.why) && (
-                    <span className="showcase-move-why">{row.why}</span>
-                  )}
-                  <span className="showcase-move-kind">{row.kind}</span>
-                </label>
-              );
-            })}
-          </div>
+          <MoveDestinationList rows={rows} selectedId={selected?.id} />
 
           {Boolean(error) && (
             <p className="showcase-move-error" role="alert">
@@ -285,23 +335,11 @@ const destinationRowKind = function destinationRowKind(
             </p>
           )}
 
-          <div className="showcase-move-actions">
-            <button
-              className="button"
-              disabled={saving}
-              onClick={onClose}
-              type="button"
-            >
-              Cancel
-            </button>
-            <button
-              className="button button-primary"
-              disabled={saving || !selected}
-              type="submit"
-            >
-              {content}
-            </button>
-          </div>
+          <MoveDialogActions
+            onClose={onClose}
+            saving={saving}
+            selected={selected}
+          />
         </form>
       </ShowcaseDialog>
     );

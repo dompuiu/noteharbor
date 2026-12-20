@@ -84,14 +84,19 @@ const SUMMER_NODE = makeShowcaseNode({
     node_type: "category",
   }),
   WINTER_NODE_ID = 11,
+  CategoryAppProviders = function CategoryAppProviders() {
+    return (
+      <CollectionsProvider>
+        <ShowcasesProvider>
+          <ShellContent />
+        </ShowcasesProvider>
+      </CollectionsProvider>
+    );
+  },
   renderAt = function renderAt(path: string) {
     return render(
       <MemoryRouter initialEntries={[path]}>
-        <CollectionsProvider>
-          <ShowcasesProvider>
-            <ShellContent />
-          </ShowcasesProvider>
-        </CollectionsProvider>
+        <CategoryAppProviders />
       </MemoryRouter>,
     );
   };

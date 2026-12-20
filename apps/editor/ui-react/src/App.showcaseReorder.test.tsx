@@ -156,17 +156,22 @@ const CATEGORY_NODE_ID = 10,
     return render(
       <MemoryRouter initialEntries={[path]}>
         <LocationProbe />
-        <CollectionsProvider>
-          <ShowcasesProvider>
-            <ShellContent />
-          </ShowcasesProvider>
-        </CollectionsProvider>
+        <ShowcaseRoot />
       </MemoryRouter>,
     );
   },
   LocationProbe = function LocationProbe() {
     const location = useLocation();
     return <output data-testid="pathname">{location.pathname}</output>;
+  },
+  ShowcaseRoot = function ShowcaseRoot() {
+    return (
+      <CollectionsProvider>
+        <ShowcasesProvider>
+          <ShellContent />
+        </ShowcasesProvider>
+      </CollectionsProvider>
+    );
   },
   dragEvent = function dragEvent(type: string, props: Record<string, unknown>) {
     const event = new Event(type, { bubbles: true, cancelable: true });

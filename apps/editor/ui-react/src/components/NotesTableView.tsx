@@ -68,6 +68,43 @@ let { computeFilterChipBudget, filterChipUnits } = tableFilterChipsModule,
       });
     return { chipLayout, chipUnits };
   },
+  FindTableIcon = function FindTableIcon() {
+    return (
+      <svg
+        aria-hidden="true"
+        fill="none"
+        focusable="false"
+        height="15"
+        stroke="currentColor"
+        strokeLinecap="round"
+        strokeWidth="1.9"
+        viewBox="0 0 24 24"
+        width="15"
+      >
+        <circle cx="11" cy="11" r="7" />
+        <path d="m20 20-3.5-3.5" />
+      </svg>
+    );
+  },
+  ResetTableIcon = function ResetTableIcon() {
+    return (
+      <svg
+        aria-hidden="true"
+        fill="none"
+        focusable="false"
+        height="15"
+        stroke="currentColor"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeWidth="1.8"
+        viewBox="0 0 24 24"
+        width="15"
+      >
+        <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+        <path d="M3 3v5h5" />
+      </svg>
+    );
+  },
   railActionsFor = function railActionsFor(
     props: NotesTableViewProps,
     extras: TableViewExtras,
@@ -86,20 +123,7 @@ let { computeFilterChipBudget, filterChipUnits } = tableFilterChipsModule,
           title="Find in this view (Ctrl/Cmd+F)"
           type="button"
         >
-          <svg
-            aria-hidden="true"
-            fill="none"
-            focusable="false"
-            height="15"
-            stroke="currentColor"
-            strokeLinecap="round"
-            strokeWidth="1.9"
-            viewBox="0 0 24 24"
-            width="15"
-          >
-            <circle cx="11" cy="11" r="7" />
-            <path d="m20 20-3.5-3.5" />
-          </svg>
+          <FindTableIcon />
           <span className="table-find-toggle-label">Find</span>
         </button>
         {Boolean(props.canResetView) && (
@@ -110,21 +134,7 @@ let { computeFilterChipBudget, filterChipUnits } = tableFilterChipsModule,
             title={props.resetTitle ?? defaultResetTitle}
             type="button"
           >
-            <svg
-              aria-hidden="true"
-              fill="none"
-              focusable="false"
-              height="15"
-              stroke="currentColor"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth="1.8"
-              viewBox="0 0 24 24"
-              width="15"
-            >
-              <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
-              <path d="M3 3v5h5" />
-            </svg>
+            <ResetTableIcon />
             <span className="table-rail-button-label">Reset view</span>
           </button>
         )}
@@ -184,6 +194,38 @@ let { computeFilterChipBudget, filterChipUnits } = tableFilterChipsModule,
     }
     return undefined;
   },
+  TableFooterKeys = function TableFooterKeys({
+    hint,
+    showPanKeys,
+    showRowKeys,
+    showToolbarShortcuts,
+  }: {
+    hint: ReactNode;
+    showPanKeys: boolean;
+    showRowKeys: boolean;
+    showToolbarShortcuts: boolean;
+  }) {
+    return (
+      <span className="table-footer-keys">
+        {hint}
+        {Boolean(showRowKeys) && (
+          <span className="table-footer-segment">
+            <kbd>&uarr;</kbd> <kbd>&darr;</kbd> to browse
+          </span>
+        )}
+        {Boolean(showPanKeys) && (
+          <span className="table-footer-segment">
+            <kbd>&larr;</kbd> <kbd>&rarr;</kbd> to pan
+          </span>
+        )}
+        {Boolean(showToolbarShortcuts) && (
+          <span className="table-footer-segment">
+            <kbd>?</kbd> shortcuts
+          </span>
+        )}
+      </span>
+    );
+  },
   footerContentFor = function footerContentFor(
     props: NotesTableViewProps,
   ): ReactNode {
@@ -203,26 +245,88 @@ let { computeFilterChipBudget, filterChipUnits } = tableFilterChipsModule,
         </span>
         <span className="table-footer-right">
           {props.footerStatus}
-          <span className="table-footer-keys">
-            {props.footerHint}
-            {rows.length > 0 && (
-              <span className="table-footer-segment">
-                <kbd>&uarr;</kbd> <kbd>&darr;</kbd> to browse
-              </span>
-            )}
-            {Boolean(props.table.columnPan.columnPanAvailable) && (
-              <span className="table-footer-segment">
-                <kbd>&larr;</kbd> <kbd>&rarr;</kbd> to pan
-              </span>
-            )}
-            {Boolean(props.showToolbarShortcuts ?? true) && (
-              <span className="table-footer-segment">
-                <kbd>?</kbd> shortcuts
-              </span>
-            )}
-          </span>
+          <TableFooterKeys
+            hint={props.footerHint}
+            showPanKeys={Boolean(props.table.columnPan.columnPanAvailable)}
+            showRowKeys={rows.length > 0}
+            showToolbarShortcuts={props.showToolbarShortcuts ?? true}
+          />
         </span>
       </div>
+    );
+  },
+  NotesTableSurface = function NotesTableSurface({
+    props,
+    table,
+  }: {
+    props: NotesTableViewProps;
+    table: NotesTableController;
+  }) {
+    const { cursor, find } = table;
+    return (
+      <>
+        <TableSurface
+          activeNoteId={cursor.activeNoteId}
+          allVisibleSelected={props.surface.allVisibleSelected}
+          ariaBusy={props.surface.ariaBusy}
+          ariaLabel={props.ariaLabel}
+          bottomSpacerHeight={cursor.bottomSpacerHeight}
+          bulkBarOpen={Boolean(props.bulkBar)}
+          canMove={props.surface.canMove}
+          canReorder={props.surface.canReorder}
+          columnWidths={table.columnWidths}
+          columns={props.columns}
+          dragStateRef={
+            props.surface.dragStateRef as unknown as RefObject<DragState>
+          }
+          emptyContent={emptyTableRow(
+            props.emptyView,
+            props.emptyContent,
+            table.totalColumnCount,
+          )}
+          emptyView={props.emptyView ?? false}
+          findBar={findBarFor(props)}
+          findCurrentNoteId={find.currentMatchId}
+          findMarksByNoteId={find.marksByNoteId}
+          gutterWidth={tableGutterWidth}
+          handlers={props.handlers}
+          loading={props.surface.loading}
+          notes={props.rows}
+          onFirstRow={cursor.focusFirstRow}
+          onLastRow={cursor.focusLastRow}
+          onPage={cursor.pageRows}
+          onReorder={props.surface.onReorder}
+          onScroll={() =>
+            table.columnPan.syncColumnScroll(
+              cursor.scrollRef.current ?? undefined,
+            )
+          }
+          onVisibleChange={table.setVScrollVisible}
+          reorderRail={props.surface.reorderRail}
+          rowCount={props.rows.length}
+          rowElementFor={(noteId: number) =>
+            (cursor.rowElementMapRef.current.get(noteId) as
+              | HTMLTableRowElement
+              | undefined) ?? undefined
+          }
+          rowHeight={rowHeightEstimate}
+          rowModelsByNoteId={table.rowModelsByNoteId}
+          scrollHandlers={table.columnPan.scrollHandlers}
+          scrollRef={cursor.scrollRef}
+          selectAllRef={props.surface.selectAllRef}
+          selectedIdSet={props.surface.selectedIdSet}
+          showGutter={table.vScrollVisible}
+          sortDirection={props.surface.sortDirection}
+          sortKey={props.surface.sortKey}
+          tableCellAttributes={table.tableCellAttributes}
+          toggleAllVisible={props.surface.toggleAllVisible}
+          toggleSort={props.surface.toggleSort}
+          topSpacerHeight={cursor.topSpacerHeight}
+          totalColumnCount={table.totalColumnCount}
+          virtualRows={cursor.virtualRows}
+        />
+        {props.bulkBar}
+      </>
     );
   };
 
@@ -281,7 +385,6 @@ const NotesTableView = function NotesTableView(props: NotesTableViewProps) {
         railWidth,
         railActionsWidth,
       ),
-      { cursor, find } = table,
       extras: TableViewExtras = {
         chipLayout,
         chipUnits,
@@ -301,71 +404,7 @@ const NotesTableView = function NotesTableView(props: NotesTableViewProps) {
           shellRef={props.shellRef}
           shortcuts={shortcutsFor(props)}
         >
-          {props.body ?? (
-            <>
-              <TableSurface
-                activeNoteId={cursor.activeNoteId}
-                allVisibleSelected={props.surface.allVisibleSelected}
-                ariaBusy={props.surface.ariaBusy}
-                ariaLabel={props.ariaLabel}
-                bottomSpacerHeight={cursor.bottomSpacerHeight}
-                bulkBarOpen={Boolean(props.bulkBar)}
-                canMove={props.surface.canMove}
-                canReorder={props.surface.canReorder}
-                columnWidths={table.columnWidths}
-                columns={props.columns}
-                dragStateRef={
-                  props.surface.dragStateRef as unknown as RefObject<DragState>
-                }
-                emptyContent={emptyTableRow(
-                  props.emptyView,
-                  props.emptyContent,
-                  table.totalColumnCount,
-                )}
-                emptyView={props.emptyView ?? false}
-                findBar={findBarFor(props)}
-                findCurrentNoteId={find.currentMatchId}
-                findMarksByNoteId={find.marksByNoteId}
-                gutterWidth={tableGutterWidth}
-                handlers={props.handlers}
-                loading={props.surface.loading}
-                notes={props.rows}
-                onFirstRow={cursor.focusFirstRow}
-                onLastRow={cursor.focusLastRow}
-                onPage={cursor.pageRows}
-                onReorder={props.surface.onReorder}
-                onScroll={() =>
-                  table.columnPan.syncColumnScroll(
-                    cursor.scrollRef.current ?? undefined,
-                  )
-                }
-                onVisibleChange={table.setVScrollVisible}
-                reorderRail={props.surface.reorderRail}
-                rowCount={props.rows.length}
-                rowElementFor={(noteId: number) =>
-                  (cursor.rowElementMapRef.current.get(noteId) as
-                    | HTMLTableRowElement
-                    | undefined) ?? undefined
-                }
-                rowHeight={rowHeightEstimate}
-                rowModelsByNoteId={table.rowModelsByNoteId}
-                scrollHandlers={table.columnPan.scrollHandlers}
-                scrollRef={cursor.scrollRef}
-                selectAllRef={props.surface.selectAllRef}
-                selectedIdSet={props.surface.selectedIdSet}
-                showGutter={table.vScrollVisible}
-                sortDirection={props.surface.sortDirection}
-                sortKey={props.surface.sortKey}
-                tableCellAttributes={table.tableCellAttributes}
-                toggleAllVisible={props.surface.toggleAllVisible}
-                toggleSort={props.surface.toggleSort}
-                topSpacerHeight={cursor.topSpacerHeight}
-                totalColumnCount={table.totalColumnCount}
-                virtualRows={cursor.virtualRows}
-              />
-              {props.bulkBar}
-            </>
-          )}
+          {props.body ?? <NotesTableSurface props={props} table={table} />}
         </TableCard>
         {footerContentFor(props)}
       </>

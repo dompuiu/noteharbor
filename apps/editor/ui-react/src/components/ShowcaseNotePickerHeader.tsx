@@ -61,6 +61,25 @@ let withLeadingSpace = function withLeadingSpace(value: string): string {
       return " showcase-picker-sort-button--active showcase-picker-sort-button--desc";
     }
     return " showcase-picker-sort-button--active";
+  },
+  SortChevron = function SortChevron() {
+    return (
+      <svg
+        aria-hidden="true"
+        className="showcase-picker-sort-chevron"
+        focusable="false"
+        viewBox="0 0 24 24"
+      >
+        <path
+          d="m6 15 6-6 6 6"
+          fill="none"
+          stroke="currentColor"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          strokeWidth="2.4"
+        />
+      </svg>
+    );
   };
 
 // The picker's visual table header. The accessible name carries the sort
@@ -98,21 +117,7 @@ const ShowcaseNotePickerHeader = function ShowcaseNotePickerHeader({
           type="button"
         >
           {label}
-          <svg
-            aria-hidden="true"
-            className="showcase-picker-sort-chevron"
-            focusable="false"
-            viewBox="0 0 24 24"
-          >
-            <path
-              d="m6 15 6-6 6 6"
-              fill="none"
-              stroke="currentColor"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth="2.4"
-            />
-          </svg>
+          <SortChevron />
         </button>
       </div>
     );

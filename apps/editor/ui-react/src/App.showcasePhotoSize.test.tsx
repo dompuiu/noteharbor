@@ -69,14 +69,19 @@ import routesModule from "./lib/routes";
 import showcasesModule from "./lib/showcases";
 
 const PHOTO_SIZE_STORAGE_KEY = "noteharbor.showcasePhotoSize",
+  ShowcaseShellContent = function ShowcaseShellContent() {
+    return (
+      <CollectionsProvider>
+        <ShowcasesProvider>
+          <ShellContent />
+        </ShowcasesProvider>
+      </CollectionsProvider>
+    );
+  },
   renderAt = function renderAt(path: string) {
     return render(
       <MemoryRouter initialEntries={[path]}>
-        <CollectionsProvider>
-          <ShowcasesProvider>
-            <ShellContent />
-          </ShowcasesProvider>
-        </CollectionsProvider>
+        <ShowcaseShellContent />
       </MemoryRouter>,
     );
   },

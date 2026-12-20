@@ -1,6 +1,6 @@
-import { Fragment, forwardRef } from "react";
 import AnchoredPopover from "./AnchoredPopover";
 import MenuIcon from "./MenuIcon";
+import { forwardRef } from "react";
 import handleMenuNavigation from "../lib/menuNavigation";
 
 interface ActionsMenuItem {
@@ -24,6 +24,94 @@ interface ActionsMenuProps {
   label: string;
   shortcut?: string;
 }
+
+interface ActionsMenuItemProps {
+  close: () => void;
+  item: ActionsMenuItem;
+}
+
+let ActionsMenuTriggerIcon = function ActionsMenuTriggerIcon() {
+    return (
+      <svg aria-hidden="true" height="16" viewBox="0 0 24 24" width="16">
+        <circle cx="5" cy="12" fill="currentColor" r="2" />
+        <circle cx="12" cy="12" fill="currentColor" r="2" />
+        <circle cx="19" cy="12" fill="currentColor" r="2" />
+      </svg>
+    );
+  },
+  ActionsMenuSeparator = function ActionsMenuSeparator() {
+    return <div className="row-actions-menu-separator" role="separator" />;
+  },
+  ActionsMenuLink = function ActionsMenuLink({
+    close,
+    item,
+  }: ActionsMenuItemProps) {
+    return (
+      <a
+        className="row-actions-menu-item"
+        data-shortcut={item.shortcut}
+        href={item.href}
+        onClick={(event) => {
+          event.stopPropagation();
+          close();
+        }}
+        rel="noreferrer"
+        role="menuitem"
+        target="_blank"
+      >
+        <MenuIcon name={item.icon} />
+        <span>{item.label}</span>
+      </a>
+    );
+  },
+  ActionsMenuButton = function ActionsMenuButton({
+    close,
+    item,
+  }: ActionsMenuItemProps) {
+    let resolvedClassName;
+    if (item.danger) {
+      resolvedClassName = " row-actions-menu-item--danger";
+    } else {
+      resolvedClassName = "";
+    }
+    return (
+      <button
+        className={`row-actions-menu-item${resolvedClassName}`}
+        data-shortcut={item.shortcut}
+        disabled={item.disabled}
+        onClick={(event) => {
+          // React portals bubble through the component tree, so
+          // The menu item's click would otherwise reach the row
+          // That owns this button and open the slideshow.
+          event.stopPropagation();
+          close();
+          item.onSelect?.();
+        }}
+        role="menuitem"
+        type="button"
+      >
+        <MenuIcon name={item.icon} />
+        <span>{item.label}</span>
+      </button>
+    );
+  },
+  ActionsMenuItemRow = function ActionsMenuItemRow({
+    close,
+    item,
+  }: ActionsMenuItemProps) {
+    let content;
+    if (item.href) {
+      content = <ActionsMenuLink close={close} item={item} />;
+    } else {
+      content = <ActionsMenuButton close={close} item={item} />;
+    }
+    return (
+      <>
+        {Boolean(item.separated) && <ActionsMenuSeparator />}
+        {content}
+      </>
+    );
+  };
 
 // A row's (or a Note image card's) three-dot button and its menu. The shared
 // Popover shell owns the trigger's aria, the portal, positioning, focus return
@@ -71,16 +159,7 @@ const ActionsMenu = forwardRef<ActionsMenuHandle, ActionsMenuProps>(
               }}
               type="button"
             >
-              <svg
-                aria-hidden="true"
-                height="16"
-                viewBox="0 0 24 24"
-                width="16"
-              >
-                <circle cx="5" cy="12" fill="currentColor" r="2" />
-                <circle cx="12" cy="12" fill="currentColor" r="2" />
-                <circle cx="19" cy="12" fill="currentColor" r="2" />
-              </svg>
+              <ActionsMenuTriggerIcon />
             </button>
           );
         }}
@@ -89,66 +168,9 @@ const ActionsMenu = forwardRef<ActionsMenuHandle, ActionsMenuProps>(
       >
         {({ close }) => (
           <>
-            {items.map((item) => {
-              let content;
-              if (item.href) {
-                content = (
-                  <a
-                    className="row-actions-menu-item"
-                    data-shortcut={item.shortcut}
-                    href={item.href}
-                    onClick={(event) => {
-                      event.stopPropagation();
-                      close();
-                    }}
-                    rel="noreferrer"
-                    role="menuitem"
-                    target="_blank"
-                  >
-                    <MenuIcon name={item.icon} />
-                    <span>{item.label}</span>
-                  </a>
-                );
-              } else {
-                let resolvedClassName;
-                if (item.danger) {
-                  resolvedClassName = " row-actions-menu-item--danger";
-                } else {
-                  resolvedClassName = "";
-                }
-                content = (
-                  <button
-                    className={`row-actions-menu-item${resolvedClassName}`}
-                    data-shortcut={item.shortcut}
-                    disabled={item.disabled}
-                    onClick={(event) => {
-                      // React portals bubble through the component tree, so
-                      // The menu item's click would otherwise reach the row
-                      // That owns this button and open the slideshow.
-                      event.stopPropagation();
-                      close();
-                      item.onSelect?.();
-                    }}
-                    role="menuitem"
-                    type="button"
-                  >
-                    <MenuIcon name={item.icon} />
-                    <span>{item.label}</span>
-                  </button>
-                );
-              }
-              return (
-                <Fragment key={item.key}>
-                  {Boolean(item.separated) && (
-                    <div
-                      className="row-actions-menu-separator"
-                      role="separator"
-                    />
-                  )}
-                  {content}
-                </Fragment>
-              );
-            })}
+            {items.map((item) => (
+              <ActionsMenuItemRow close={close} item={item} key={item.key} />
+            ))}
           </>
         )}
       </AnchoredPopover>

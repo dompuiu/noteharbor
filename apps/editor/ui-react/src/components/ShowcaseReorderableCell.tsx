@@ -129,6 +129,18 @@ const reorderDropPlacement = function reorderDropPlacement(
     }
     return `Drag ${label} to reorder`;
   },
+  ReorderCellGripDots = function ReorderCellGripDots() {
+    return (
+      <g fill="currentColor">
+        <circle cx="3.5" cy="2.5" r="1.1" />
+        <circle cx="8.5" cy="2.5" r="1.1" />
+        <circle cx="3.5" cy="6" r="1.1" />
+        <circle cx="8.5" cy="6" r="1.1" />
+        <circle cx="3.5" cy="9.5" r="1.1" />
+        <circle cx="8.5" cy="9.5" r="1.1" />
+      </g>
+    );
+  },
   ReorderCellGrip = function ReorderCellGrip({
     container,
     label,
@@ -150,14 +162,7 @@ const reorderDropPlacement = function reorderDropPlacement(
           viewBox="0 0 12 12"
           width="12"
         >
-          <g fill="currentColor">
-            <circle cx="3.5" cy="2.5" r="1.1" />
-            <circle cx="8.5" cy="2.5" r="1.1" />
-            <circle cx="3.5" cy="6" r="1.1" />
-            <circle cx="8.5" cy="6" r="1.1" />
-            <circle cx="3.5" cy="9.5" r="1.1" />
-            <circle cx="8.5" cy="9.5" r="1.1" />
-          </g>
+          <ReorderCellGripDots />
         </svg>
       </span>
     );

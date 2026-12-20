@@ -1,8 +1,9 @@
 import type { Collection, Note, ShowcaseNode } from "../types/domain";
+import type { MouseEvent as ReactMouseEvent, RefObject } from "react";
 import { useId, useMemo, useRef, useState } from "react";
+import CloseIcon from "./CloseIcon";
 import ImagePopover from "./ImagePopover";
 import ModalBackdrop from "./ModalBackdrop";
-import type { MouseEvent as ReactMouseEvent } from "react";
 import ShowcaseSiblingTrayBody from "./ShowcaseSiblingTrayBody";
 import apiModule from "../lib/api";
 import showcasePreviewModule from "../lib/showcasePreview";
@@ -90,6 +91,69 @@ const siblingNoun = function siblingNoun(count: number): string {
     }
 
     return previewItems[previewIndex] ?? undefined;
+  },
+  ShowcaseTrayHeader = function ShowcaseTrayHeader({
+    note,
+    onClose,
+    subtitle,
+    titleId,
+  }: {
+    note: Note;
+    onClose: () => void;
+    subtitle: string;
+    titleId: string;
+  }) {
+    return (
+      <header className="showcase-tray-head">
+        <div>
+          <p className="showcase-tray-kicker">Siblings</p>
+          <h2 className="showcase-tray-title" id={titleId}>
+            {noteLabel(note)}
+          </h2>
+          <p className="showcase-tray-sub" role="status">
+            {subtitle}
+          </p>
+        </div>
+        <button
+          aria-label="Close compare tray"
+          className="showcase-tray-close"
+          onClick={onClose}
+          type="button"
+        >
+          <CloseIcon />
+        </button>
+      </header>
+    );
+  },
+  ShowcaseTrayActions = function ShowcaseTrayActions({
+    onClose,
+    onConfirm,
+    replaceButtonRef,
+    replacing,
+    selected,
+  }: {
+    onClose: () => void;
+    onConfirm: () => void;
+    replaceButtonRef: RefObject<HTMLButtonElement | null>;
+    replacing: boolean;
+    selected: Note | undefined;
+  }) {
+    return (
+      <div className="showcase-tray-actions">
+        <button className="button" onClick={onClose} type="button">
+          Cancel
+        </button>
+        <button
+          className="button button-primary"
+          disabled={!selected || replacing}
+          onClick={onConfirm}
+          ref={replaceButtonRef}
+          type="button"
+        >
+          {replaceButtonLabel(replacing)}
+        </button>
+      </div>
+    );
   },
   // The Compare tray: a bottom sheet with the current Note pinned on the left
   // And its siblings in a filmstrip. It fetches its own fresh list when it opens
@@ -256,39 +320,12 @@ const siblingNoun = function siblingNoun(count: number): string {
           panelClassName="showcase-tray"
           panelRef={panelRef}
         >
-          <header className="showcase-tray-head">
-            <div>
-              <p className="showcase-tray-kicker">Siblings</p>
-              <h2 className="showcase-tray-title" id={titleId}>
-                {noteLabel(note)}
-              </h2>
-              <p className="showcase-tray-sub" role="status">
-                {subtitle}
-              </p>
-            </div>
-            <button
-              aria-label="Close compare tray"
-              className="showcase-tray-close"
-              onClick={onClose}
-              type="button"
-            >
-              <svg
-                aria-hidden="true"
-                focusable="false"
-                height="16"
-                viewBox="0 0 24 24"
-                width="16"
-              >
-                <path
-                  d="m6 6 12 12M18 6 6 18"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeLinecap="round"
-                  strokeWidth="2"
-                />
-              </svg>
-            </button>
-          </header>
+          <ShowcaseTrayHeader
+            note={note}
+            onClose={onClose}
+            subtitle={subtitle}
+            titleId={titleId}
+          />
 
           <ShowcaseSiblingTrayBody
             collections={collections}
@@ -320,20 +357,13 @@ const siblingNoun = function siblingNoun(count: number): string {
             >
               Browse all notes…
             </button>
-            <div className="showcase-tray-actions">
-              <button className="button" onClick={onClose} type="button">
-                Cancel
-              </button>
-              <button
-                className="button button-primary"
-                disabled={!selected || replacing}
-                onClick={commitReplace}
-                ref={replaceButtonRef}
-                type="button"
-              >
-                {replaceButtonLabel(replacing)}
-              </button>
-            </div>
+            <ShowcaseTrayActions
+              onClose={onClose}
+              onConfirm={commitReplace}
+              replaceButtonRef={replaceButtonRef}
+              replacing={replacing}
+              selected={selected}
+            />
           </footer>
 
           {previewItem && (

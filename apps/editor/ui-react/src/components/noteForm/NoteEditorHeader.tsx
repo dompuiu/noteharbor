@@ -145,6 +145,122 @@ let resolveCounterTitle = function resolveCounterTitle(
         )}
       </div>
     );
+  },
+  PasteDetailsIcon = function PasteDetailsIcon() {
+    return (
+      <svg aria-hidden="true" height="16" viewBox="0 0 24 24" width="16">
+        <path
+          d="M9 5h6"
+          fill="none"
+          stroke="currentColor"
+          strokeLinecap="round"
+          strokeWidth="2"
+        />
+        <path
+          d="M9 3h6a2 2 0 012 2v1H7V5a2 2 0 012-2z"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+        />
+        <path
+          d="M8 6H6a2 2 0 00-2 2v10a2 2 0 002 2h12a2 2 0 002-2V8a2 2 0 00-2-2h-2"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+        />
+        <path
+          d="M12 10v6"
+          fill="none"
+          stroke="currentColor"
+          strokeLinecap="round"
+          strokeWidth="2"
+        />
+        <path
+          d="M9.5 13.5L12 16l2.5-2.5"
+          fill="none"
+          stroke="currentColor"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          strokeWidth="2"
+        />
+      </svg>
+    );
+  },
+  CopyDetailsIcon = function CopyDetailsIcon() {
+    return (
+      <svg aria-hidden="true" height="16" viewBox="0 0 24 24" width="16">
+        <rect
+          fill="none"
+          height="10"
+          rx="2"
+          stroke="currentColor"
+          strokeWidth="2"
+          width="10"
+          x="9"
+          y="9"
+        />
+        <rect
+          fill="none"
+          height="10"
+          rx="2"
+          stroke="currentColor"
+          strokeWidth="2"
+          width="10"
+          x="5"
+          y="5"
+        />
+      </svg>
+    );
+  },
+  EditorTitle = function EditorTitle({
+    captionCollection,
+    screenTitle,
+  }: {
+    captionCollection: Collection | undefined;
+    screenTitle: string;
+  }) {
+    return (
+      <div className="note-editor-title">
+        {captionCollection && (
+          <p className="eyebrow collection-eyebrow">{captionCollection.name}</p>
+        )}
+        <h1>{screenTitle}</h1>
+      </div>
+    );
+  },
+  PasteDetailsButton = function PasteDetailsButton({
+    onPasteDetails,
+  }: {
+    onPasteDetails: () => void;
+  }) {
+    return (
+      <button
+        aria-label="Paste note details"
+        className="icon-link"
+        onClick={onPasteDetails}
+        title="Paste note details"
+        type="button"
+      >
+        <PasteDetailsIcon />
+      </button>
+    );
+  },
+  CopyDetailsButton = function CopyDetailsButton({
+    onCopyDetails,
+  }: {
+    onCopyDetails: () => void;
+  }) {
+    return (
+      <button
+        aria-label="Copy note details"
+        className="icon-link"
+        onClick={onCopyDetails}
+        title="Copy note details"
+        type="button"
+      >
+        <CopyDetailsIcon />
+      </button>
+    );
   };
 
 const NoteEditorHeader = function NoteEditorHeader({
@@ -178,14 +294,10 @@ const NoteEditorHeader = function NoteEditorHeader({
   return (
     <div className="panel-heading note-editor-heading">
       <div className="panel-heading-copy">
-        <div className="note-editor-title">
-          {captionCollection && (
-            <p className="eyebrow collection-eyebrow">
-              {captionCollection.name}
-            </p>
-          )}
-          <h1>{screenTitle}</h1>
-        </div>
+        <EditorTitle
+          captionCollection={captionCollection}
+          screenTitle={screenTitle}
+        />
         {/* Position context, with the one command that acts on it; the
             save path keeps the action side to itself. The Showcase overlay
             has no table sequence, so it hides the counter. */}
@@ -206,80 +318,8 @@ const NoteEditorHeader = function NoteEditorHeader({
         )}
       </div>
       <div className="inline-actions">
-        <button
-          aria-label="Paste note details"
-          className="icon-link"
-          onClick={onPasteDetails}
-          title="Paste note details"
-          type="button"
-        >
-          <svg aria-hidden="true" height="16" viewBox="0 0 24 24" width="16">
-            <path
-              d="M9 5h6"
-              fill="none"
-              stroke="currentColor"
-              strokeLinecap="round"
-              strokeWidth="2"
-            />
-            <path
-              d="M9 3h6a2 2 0 012 2v1H7V5a2 2 0 012-2z"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-            />
-            <path
-              d="M8 6H6a2 2 0 00-2 2v10a2 2 0 002 2h12a2 2 0 002-2V8a2 2 0 00-2-2h-2"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-            />
-            <path
-              d="M12 10v6"
-              fill="none"
-              stroke="currentColor"
-              strokeLinecap="round"
-              strokeWidth="2"
-            />
-            <path
-              d="M9.5 13.5L12 16l2.5-2.5"
-              fill="none"
-              stroke="currentColor"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth="2"
-            />
-          </svg>
-        </button>
-        <button
-          aria-label="Copy note details"
-          className="icon-link"
-          onClick={onCopyDetails}
-          title="Copy note details"
-          type="button"
-        >
-          <svg aria-hidden="true" height="16" viewBox="0 0 24 24" width="16">
-            <rect
-              fill="none"
-              height="10"
-              rx="2"
-              stroke="currentColor"
-              strokeWidth="2"
-              width="10"
-              x="9"
-              y="9"
-            />
-            <rect
-              fill="none"
-              height="10"
-              rx="2"
-              stroke="currentColor"
-              strokeWidth="2"
-              width="10"
-              x="5"
-              y="5"
-            />
-          </svg>
-        </button>
+        <PasteDetailsButton onPasteDetails={onPasteDetails} />
+        <CopyDetailsButton onCopyDetails={onCopyDetails} />
         <CancelAction
           cancelHref={cancelHref}
           cancelLabel={cancelLabel}

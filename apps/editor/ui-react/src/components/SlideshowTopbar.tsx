@@ -2,8 +2,6 @@ import type { FilterCondition, Note } from "../types/domain";
 import NoteCounter from "./NoteCounter";
 import tableFiltersModule from "../lib/tableFilters";
 
-let { filterFieldLabel } = tableFiltersModule;
-
 interface SlideshowTopbarProps {
   collectionName: string;
   currentIndex: number;
@@ -22,31 +20,42 @@ interface SlideshowTopbarProps {
   walkingCopy: string;
 }
 
-const SlideshowTopbar = function SlideshowTopbar({
-  collectionName,
-  currentIndex,
-  filterConditions,
-  note,
-  noteCollectionName,
-  notesLength,
-  onAdd,
-  onClose,
-  onCopy,
-  onEdit,
-  onJump,
-  perNoteCollection,
-  progressPercent,
-  readOnly,
-  walkingCopy,
-}: SlideshowTopbarProps) {
-  let content;
-  if (perNoteCollection) {
-    content = noteCollectionName;
-  } else {
-    content = collectionName;
-  }
-  return (
-    <header className="slideshow-topbar">
+interface SlideshowProgressRailProps {
+  progressPercent: number;
+}
+
+interface SlideshowHeadingProps {
+  content: string;
+  filterConditions: FilterCondition[];
+  walkingCopy: string;
+}
+
+interface SlideshowProgressProps {
+  currentIndex: number;
+  notesLength: number;
+  onJump: ((position: number) => void) | undefined;
+  progressPercent: number;
+}
+
+let { filterFieldLabel } = tableFiltersModule,
+  SlideshowProgressRail = function SlideshowProgressRail({
+    progressPercent,
+  }: SlideshowProgressRailProps) {
+    return (
+      <span aria-hidden="true" className="slideshow-progress-rail">
+        <span
+          className="slideshow-progress-fill"
+          style={{ width: `${progressPercent}%` }}
+        />
+      </span>
+    );
+  },
+  SlideshowHeading = function SlideshowHeading({
+    content,
+    filterConditions,
+    walkingCopy,
+  }: SlideshowHeadingProps) {
+    return (
       <div className="slideshow-heading">
         <p className="eyebrow">{walkingCopy}</p>
         <div className="slideshow-set">
@@ -81,30 +90,73 @@ const SlideshowTopbar = function SlideshowTopbar({
           })}
         </div>
       </div>
-      <div className="slideshow-topbar-actions">
-        <div className="slideshow-progress">
-          <NoteCounter
-            jumpLabel="Note position"
-            onJump={(position) => {
-              if (position == undefined) {
-                return;
-              }
+    );
+  },
+  SlideshowProgress = function SlideshowProgress({
+    currentIndex,
+    notesLength,
+    onJump,
+    progressPercent,
+  }: SlideshowProgressProps) {
+    return (
+      <div className="slideshow-progress">
+        <NoteCounter
+          jumpLabel="Note position"
+          onJump={(position) => {
+            if (position == undefined) {
+              return;
+            }
 
-              onJump?.(position);
-            }}
-            position={currentIndex + 1}
-            separator=" of "
-            showArrows={false}
-            total={notesLength}
-            variant="dark"
-          />
-          <span aria-hidden="true" className="slideshow-progress-rail">
-            <span
-              className="slideshow-progress-fill"
-              style={{ width: `${progressPercent}%` }}
-            />
-          </span>
-        </div>
+            onJump?.(position);
+          }}
+          position={currentIndex + 1}
+          separator=" of "
+          showArrows={false}
+          total={notesLength}
+          variant="dark"
+        />
+        <SlideshowProgressRail progressPercent={progressPercent} />
+      </div>
+    );
+  };
+
+const SlideshowTopbar = function SlideshowTopbar({
+  collectionName,
+  currentIndex,
+  filterConditions,
+  note,
+  noteCollectionName,
+  notesLength,
+  onAdd,
+  onClose,
+  onCopy,
+  onEdit,
+  onJump,
+  perNoteCollection,
+  progressPercent,
+  readOnly,
+  walkingCopy,
+}: SlideshowTopbarProps) {
+  let content;
+  if (perNoteCollection) {
+    content = noteCollectionName;
+  } else {
+    content = collectionName;
+  }
+  return (
+    <header className="slideshow-topbar">
+      <SlideshowHeading
+        content={content}
+        filterConditions={filterConditions}
+        walkingCopy={walkingCopy}
+      />
+      <div className="slideshow-topbar-actions">
+        <SlideshowProgress
+          currentIndex={currentIndex}
+          notesLength={notesLength}
+          onJump={onJump}
+          progressPercent={progressPercent}
+        />
         <button
           aria-label="Copy fields"
           className="button"

@@ -14,6 +14,12 @@ interface LayoutIconProps {
   name: string;
 }
 
+interface ShowcaseLayoutOptionProps {
+  onChange: (value: string) => void;
+  option: (typeof CATALOG_LAYOUT_OPTIONS)[number];
+  value: string;
+}
+
 // The two-way catalog card layout control. It is a labelled radio group so a
 // Keyboard or screen reader gets one-of-two semantics; the screen owns the
 // Remembered value and this stays presentational. Each option prints a small
@@ -104,6 +110,26 @@ const LayoutIcon = function LayoutIcon({ name }: LayoutIconProps) {
       </svg>
     );
   },
+  ShowcaseLayoutOption = function ShowcaseLayoutOption({
+    onChange,
+    option,
+    value,
+  }: ShowcaseLayoutOptionProps) {
+    return (
+      <label className="showcase-layout-option" title={option.label}>
+        <input
+          aria-label={option.label}
+          checked={value === option.value}
+          name="showcase-catalog-layout"
+          onChange={() => onChange(option.value)}
+          type="radio"
+          value={option.value}
+        />
+        <LayoutIcon name={option.icon} />
+        <span className="showcase-layout-label">{option.label}</span>
+      </label>
+    );
+  },
   ShowcaseLayoutControl = function ShowcaseLayoutControl({
     onArrowDown,
     onChange,
@@ -137,22 +163,12 @@ const LayoutIcon = function LayoutIcon({ name }: LayoutIconProps) {
         </span>
         <div className="showcase-layout-options">
           {CATALOG_LAYOUT_OPTIONS.map((option) => (
-            <label
-              className="showcase-layout-option"
+            <ShowcaseLayoutOption
               key={option.value}
-              title={option.label}
-            >
-              <input
-                aria-label={option.label}
-                checked={value === option.value}
-                name="showcase-catalog-layout"
-                onChange={() => onChange(option.value)}
-                type="radio"
-                value={option.value}
-              />
-              <LayoutIcon name={option.icon} />
-              <span className="showcase-layout-label">{option.label}</span>
-            </label>
+              onChange={onChange}
+              option={option}
+              value={value}
+            />
           ))}
         </div>
       </div>

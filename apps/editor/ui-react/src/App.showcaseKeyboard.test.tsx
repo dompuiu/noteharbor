@@ -239,17 +239,22 @@ const NOTE_WITH_BACK_ID = 100,
     return render(
       <MemoryRouter initialEntries={[path]}>
         <LocationProbe />
-        <CollectionsProvider>
-          <ShowcasesProvider>
-            <ShellContent />
-          </ShowcasesProvider>
-        </CollectionsProvider>
+        <ShowcaseRoot />
       </MemoryRouter>,
     );
   },
   LocationProbe = function LocationProbe() {
     const location = useLocation();
     return <span data-testid="search">{location.search}</span>;
+  },
+  ShowcaseRoot = function ShowcaseRoot() {
+    return (
+      <CollectionsProvider>
+        <ShowcasesProvider>
+          <ShellContent />
+        </ShowcasesProvider>
+      </CollectionsProvider>
+    );
   },
   search = function search() {
     return screen.getByTestId("search").textContent;

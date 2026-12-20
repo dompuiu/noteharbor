@@ -178,15 +178,20 @@ const TOP_NOTE_NODE_ID = 11,
       node_type: "category",
     });
   },
+  ShowcaseShellContent = function ShowcaseShellContent() {
+    return (
+      <CollectionsProvider>
+        <ShowcasesProvider>
+          <ShellContent />
+        </ShowcasesProvider>
+      </CollectionsProvider>
+    );
+  },
   renderAt = function renderAt(path: string) {
     return render(
       <MemoryRouter initialEntries={[path]}>
         <LocationProbe />
-        <CollectionsProvider>
-          <ShowcasesProvider>
-            <ShellContent />
-          </ShowcasesProvider>
-        </CollectionsProvider>
+        <ShowcaseShellContent />
       </MemoryRouter>,
     );
   },

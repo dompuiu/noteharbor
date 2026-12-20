@@ -38,6 +38,16 @@ interface BuildSlotActionsOptions {
   slotName: string;
 }
 
+interface ImageSlotHeaderMetaProps {
+  hasSlotAction: boolean;
+  images: NoteImagesController;
+  metaText: string;
+  previewSrc: string | undefined;
+  slot: ImageSlot;
+  slotActions: SlotActionItem[];
+  slotName: string;
+}
+
 interface SlotContentOptions {
   isDeleted: boolean;
   isPasteTarget: boolean;
@@ -178,6 +188,38 @@ let { hasEffectiveImage, imageSlots, pickImage, slotOriginLabel } =
       </div>
     );
   },
+  ImageSlotHeaderMeta = function ImageSlotHeaderMeta({
+    hasSlotAction,
+    images,
+    metaText,
+    previewSrc,
+    slot,
+    slotActions,
+    slotName,
+  }: ImageSlotHeaderMetaProps) {
+    return (
+      <div className="image-slot-header-meta">
+        {Boolean(metaText) && <p className="image-slot-meta">{metaText}</p>}
+        {Boolean(slot.variant === "full" && previewSrc) && (
+          <button
+            aria-haspopup="dialog"
+            aria-label={`View ${slotName}`}
+            className="button image-slot-view"
+            onClick={(event) =>
+              images.openImagePreview(slot, event.currentTarget)
+            }
+            title="Enlarge this scan in the Image popover, then step to 1:1"
+            type="button"
+          >
+            View
+          </button>
+        )}
+        {Boolean(hasSlotAction) && (
+          <ActionsMenu items={slotActions} label={`${slotName} actions`} />
+        )}
+      </div>
+    );
+  },
   NoteImageSlotCard = function NoteImageSlotCard({
     images,
     imagesGroupId,
@@ -243,26 +285,15 @@ let { hasEffectiveImage, imageSlots, pickImage, slotOriginLabel } =
       >
         <div className="image-slot-header">
           <strong id={headerId}>{slotName}</strong>
-          <div className="image-slot-header-meta">
-            {Boolean(metaText) && <p className="image-slot-meta">{metaText}</p>}
-            {Boolean(slot.variant === "full" && previewSrc) && (
-              <button
-                aria-haspopup="dialog"
-                aria-label={`View ${slotName}`}
-                className="button image-slot-view"
-                onClick={(event) =>
-                  images.openImagePreview(slot, event.currentTarget)
-                }
-                title="Enlarge this scan in the Image popover, then step to 1:1"
-                type="button"
-              >
-                View
-              </button>
-            )}
-            {Boolean(hasSlotAction) && (
-              <ActionsMenu items={slotActions} label={`${slotName} actions`} />
-            )}
-          </div>
+          <ImageSlotHeaderMeta
+            hasSlotAction={hasSlotAction}
+            images={images}
+            metaText={metaText}
+            previewSrc={previewSrc}
+            slot={slot}
+            slotActions={slotActions}
+            slotName={slotName}
+          />
         </div>
         {/* The dropzone is the slot's one action: choosing a file, dropping
           one, or pasting a screenshot all start here. The first click only

@@ -1,4 +1,4 @@
-import type { ComponentType, FormEvent } from "react";
+import type { ComponentType, FormEvent, RefObject } from "react";
 import { useRef, useState } from "react";
 import type { CatalogEntry } from "../types/domain";
 import ShowcaseCardNotes from "./ShowcaseCardNotes";
@@ -149,6 +149,214 @@ const ShowcaseCatalogWellView =
       setBusy(false);
     }
   },
+  CatalogField = function CatalogField({
+    ariaLabel,
+    autoFocus = false,
+    help,
+    inputRef,
+    label,
+    onChange,
+    value,
+  }: {
+    ariaLabel?: string;
+    autoFocus?: boolean;
+    help: string;
+    inputRef?: RefObject<HTMLInputElement | null>;
+    label: string;
+    onChange: (value: string) => void;
+    value: string;
+  }) {
+    return (
+      <label className="field-block">
+        <span>{label}</span>
+        <input
+          aria-label={ariaLabel ?? undefined}
+          autoFocus={autoFocus}
+          onChange={(event) => onChange(event.target.value)}
+          ref={inputRef}
+          type="text"
+          value={value}
+        />
+        <small className="field-help">{help}</small>
+      </label>
+    );
+  },
+  CatalogNotesField = function CatalogNotesField({
+    help,
+    label,
+    onChange,
+    value,
+  }: {
+    help: string;
+    label: string;
+    onChange: (value: string) => void;
+    value: string;
+  }) {
+    return (
+      <label className="field-block">
+        <span>{label}</span>
+        <textarea
+          aria-label={label}
+          onChange={(event) => onChange(event.target.value)}
+          rows={3}
+          value={value}
+        />
+        <small className="field-help">{help}</small>
+      </label>
+    );
+  },
+  CatalogEntryRow = function CatalogEntryRow({
+    denomination,
+    issueDate,
+    onDenominationChange,
+    onIssueDateChange,
+  }: {
+    denomination: string;
+    issueDate: string;
+    onDenominationChange: (value: string) => void;
+    onIssueDateChange: (value: string) => void;
+  }) {
+    return (
+      <div className="showcase-entry-row">
+        <CatalogField
+          ariaLabel="Denomination"
+          help="For example, 20 lei."
+          label="Denomination"
+          onChange={onDenominationChange}
+          value={denomination}
+        />
+        <CatalogField
+          ariaLabel="Issue date"
+          help="For example, 1877."
+          label="Issue date"
+          onChange={onIssueDateChange}
+          value={issueDate}
+        />
+      </div>
+    );
+  },
+  CatalogPreviewCard = function CatalogPreviewCard({
+    caption,
+    notes,
+    previewIdentity,
+  }: {
+    caption: string;
+    notes: string;
+    previewIdentity: string;
+  }) {
+    return (
+      <div className="showcase-entry-preview-card">
+        <ShowcaseCatalogWellView identity={previewIdentity} />
+        <span className="showcase-card-caption-row">
+          <span className="showcase-card-caption">{caption}</span>
+        </span>
+        <ShowcaseCardNotes text={notes} />
+        <span className="showcase-catalog-foot">
+          <span>Replace with a note</span>
+          <span aria-hidden="true" className="showcase-catalog-arrow">
+            →
+          </span>
+        </span>
+      </div>
+    );
+  },
+  CatalogFieldsColumn = function CatalogFieldsColumn({
+    catalogs,
+    denomination,
+    editing,
+    firstFieldRef,
+    issueDate,
+    notes,
+    source,
+    onCatalogsChange,
+    onDenominationChange,
+    onIssueDateChange,
+    onNotesChange,
+    onSourceChange,
+  }: {
+    catalogs: string;
+    denomination: string;
+    editing: boolean;
+    firstFieldRef: RefObject<HTMLInputElement | null>;
+    issueDate: string;
+    notes: string;
+    source: string;
+    onCatalogsChange: (value: string) => void;
+    onDenominationChange: (value: string) => void;
+    onIssueDateChange: (value: string) => void;
+    onNotesChange: (value: string) => void;
+    onSourceChange: (value: string) => void;
+  }) {
+    return (
+      <div className="showcase-entry-fields">
+        <CatalogField
+          ariaLabel={catalogFieldLabel(editing)}
+          autoFocus
+          help={catalogHelpText(editing)}
+          inputRef={firstFieldRef}
+          label={catalogFieldLabel(editing)}
+          onChange={onCatalogsChange}
+          value={catalogs}
+        />
+
+        <CatalogEntryRow
+          denomination={denomination}
+          issueDate={issueDate}
+          onDenominationChange={onDenominationChange}
+          onIssueDateChange={onIssueDateChange}
+        />
+
+        <CatalogField
+          ariaLabel="Source"
+          help="Where the planned card comes from, for example a catalog."
+          label="Source (optional)"
+          onChange={onSourceChange}
+          value={source}
+        />
+
+        <CatalogNotesField
+          help="Anything to remember while hunting this one down."
+          label="Notes"
+          onChange={onNotesChange}
+          value={notes}
+        />
+      </div>
+    );
+  },
+  CatalogPreviewColumn = function CatalogPreviewColumn({
+    editing,
+    entryCount,
+    parentLabel,
+    preview,
+    previewIdentity,
+  }: {
+    editing: boolean;
+    entryCount: number;
+    parentLabel: string;
+    preview: CatalogEntry;
+    previewIdentity: string;
+  }) {
+    return (
+      <div className="showcase-entry-preview">
+        <p className="muted showcase-entry-preview-label">
+          Placeholder preview
+        </p>
+        <CatalogPreviewCard
+          caption={catalogEntryCaption(preview)}
+          notes={preview.notes}
+          previewIdentity={previewIdentity}
+        />
+        <p aria-live="polite" className="muted showcase-entry-count">
+          {resolveSummaryText({
+            editing,
+            entryCount,
+            parentLabel,
+            previewIdentity,
+          })}
+        </p>
+      </div>
+    );
+  },
   ShowcaseCatalogShellForm = function ShowcaseCatalogShellForm({
     entry,
     onAdd,
@@ -201,98 +409,28 @@ const ShowcaseCatalogWellView =
     return (
       <form className="showcase-shell-form" onSubmit={submit}>
         <div className="showcase-shell-form-grid">
-          <div className="showcase-entry-fields">
-            <label className="field-block">
-              <span>{catalogFieldLabel(editing)}</span>
-              <input
-                aria-label={catalogFieldLabel(editing)}
-                autoFocus
-                onChange={(event) => setCatalogs(event.target.value)}
-                ref={firstFieldRef}
-                type="text"
-                value={catalogs}
-              />
-              <small className="field-help">{catalogHelpText(editing)}</small>
-            </label>
+          <CatalogFieldsColumn
+            catalogs={catalogs}
+            denomination={denomination}
+            editing={editing}
+            firstFieldRef={firstFieldRef}
+            issueDate={issueDate}
+            notes={notes}
+            source={source}
+            onCatalogsChange={setCatalogs}
+            onDenominationChange={setDenomination}
+            onIssueDateChange={setIssueDate}
+            onNotesChange={setNotes}
+            onSourceChange={setSource}
+          />
 
-            <div className="showcase-entry-row">
-              <label className="field-block">
-                <span>Denomination</span>
-                <input
-                  aria-label="Denomination"
-                  onChange={(event) => setDenomination(event.target.value)}
-                  type="text"
-                  value={denomination}
-                />
-                <small className="field-help">For example, 20 lei.</small>
-              </label>
-              <label className="field-block">
-                <span>Issue date</span>
-                <input
-                  aria-label="Issue date"
-                  onChange={(event) => setIssueDate(event.target.value)}
-                  type="text"
-                  value={issueDate}
-                />
-                <small className="field-help">For example, 1877.</small>
-              </label>
-            </div>
-
-            <label className="field-block">
-              <span>Source (optional)</span>
-              <input
-                aria-label="Source"
-                onChange={(event) => setSource(event.target.value)}
-                type="text"
-                value={source}
-              />
-              <small className="field-help">
-                Where the planned card comes from, for example a catalog.
-              </small>
-            </label>
-
-            <label className="field-block">
-              <span>Notes</span>
-              <textarea
-                aria-label="Notes"
-                onChange={(event) => setNotes(event.target.value)}
-                rows={3}
-                value={notes}
-              />
-              <small className="field-help">
-                Anything to remember while hunting this one down.
-              </small>
-            </label>
-          </div>
-
-          <div className="showcase-entry-preview">
-            <p className="muted showcase-entry-preview-label">
-              Placeholder preview
-            </p>
-            <div className="showcase-entry-preview-card">
-              <ShowcaseCatalogWellView identity={previewIdentity} />
-              <span className="showcase-card-caption-row">
-                <span className="showcase-card-caption">
-                  {catalogEntryCaption(preview)}
-                </span>
-              </span>
-              <ShowcaseCardNotes text={preview.notes} />
-              <span className="showcase-catalog-foot">
-                <span>Replace with a note</span>
-                <span aria-hidden="true" className="showcase-catalog-arrow">
-                  →
-                </span>
-              </span>
-            </div>
-            <p aria-live="polite" className="muted showcase-entry-count">
-              {resolveSummaryText({
-                editing,
-                entryCount,
-                parentLabel,
-                previewIdentity,
-              })}
-            </p>
-          </div>
+          <CatalogPreviewColumn
+            editing={editing}
+            entryCount={entryCount}
+            parentLabel={parentLabel}
+            preview={preview}
+            previewIdentity={previewIdentity}
+          />
         </div>
 
         {Boolean(error) && (

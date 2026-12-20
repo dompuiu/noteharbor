@@ -155,15 +155,20 @@ const requireElement = function requireElement<E extends Element>(
     const location = useLocation();
     return <span data-testid="hash">{location.hash}</span>;
   },
+  ShowcaseTestApp = function ShowcaseTestApp() {
+    return (
+      <CollectionsProvider>
+        <ShowcasesProvider>
+          <LocationProbe />
+          <ShellContent />
+        </ShowcasesProvider>
+      </CollectionsProvider>
+    );
+  },
   renderAt = function renderAt(path: string) {
     return render(
       <MemoryRouter initialEntries={[path]}>
-        <CollectionsProvider>
-          <ShowcasesProvider>
-            <LocationProbe />
-            <ShellContent />
-          </ShowcasesProvider>
-        </CollectionsProvider>
+        <ShowcaseTestApp />
       </MemoryRouter>,
     );
   },

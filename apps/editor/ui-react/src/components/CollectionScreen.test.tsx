@@ -9,7 +9,50 @@ let { CATALOG_ROUTES } = routesModule,
   { ToastProvider } = toastModule,
   { makeCollection } = fixturesModule,
   { useCollections } = collectionsModule,
-  { useConfirmation } = confirmDialogModule;
+  { useConfirmation } = confirmDialogModule,
+  EmptyTableHead = function EmptyTableHead() {
+    return (
+      <thead>
+        <tr>
+          <th>ID</th>
+        </tr>
+      </thead>
+    );
+  },
+  EmptyTableBody = function EmptyTableBody() {
+    return (
+      <tbody>
+        <tr>
+          <td>No notes are stored yet.</td>
+        </tr>
+      </tbody>
+    );
+  },
+  EmptyNotesTable = function EmptyNotesTable() {
+    return (
+      <table>
+        <EmptyTableHead />
+        <EmptyTableBody />
+      </table>
+    );
+  },
+  TestRoutes = function TestRoutes() {
+    return (
+      <Routes>
+        {/* Deleting the last collection lands here; the app's home redirect
+          owns the real screen. */}
+        <Route element={<></>} path="/catalog/collections" />
+        <Route
+          element={<CollectionScreen mode="view" />}
+          path="/catalog/collections/:id/view"
+        />
+        <Route
+          element={<CollectionScreen mode="edit" />}
+          path="/catalog/collections/:id/edit"
+        />
+      </Routes>
+    );
+  };
 
 const UPDATED_NOTE_COUNT = 4,
   UNKNOWN_COLLECTION_ID = 99,
@@ -58,19 +101,7 @@ const UPDATED_NOTE_COUNT = 4,
       <MemoryRouter initialEntries={[path]}>
         <PathnameProbe />
         <ToastProvider>
-          <Routes>
-            {/* Deleting the last collection lands here; the app's home redirect
-              owns the real screen. */}
-            <Route element={<></>} path="/catalog/collections" />
-            <Route
-              element={<CollectionScreen mode="view" />}
-              path="/catalog/collections/:id/view"
-            />
-            <Route
-              element={<CollectionScreen mode="edit" />}
-              path="/catalog/collections/:id/edit"
-            />
-          </Routes>
+          <TestRoutes />
         </ToastProvider>
       </MemoryRouter>,
     );
@@ -166,18 +197,7 @@ vi.mock("./NotesTable", () => ({
           {Boolean(newCollectionError) && (
             <p role="alert">{newCollectionError}</p>
           )}
-          <table>
-            <thead>
-              <tr>
-                <th>ID</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td>No notes are stored yet.</td>
-              </tr>
-            </tbody>
-          </table>
+          <EmptyNotesTable />
           <button aria-label="Add note" disabled type="button">
             Add note
           </button>

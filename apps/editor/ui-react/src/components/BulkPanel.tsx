@@ -1,5 +1,6 @@
 import type { ReactNode, RefObject } from "react";
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import CloseIcon from "./CloseIcon";
 import { createPortal } from "react-dom";
 
 // The shared shell for the panels the selection bar opens (Tags, Ownership).
@@ -101,6 +102,39 @@ let panelGap = 6,
       event.preventDefault();
       first.focus();
     }
+  },
+  BulkPanelHeader = function BulkPanelHeader({
+    onClose,
+    saving,
+    scope,
+    title,
+    titleId,
+  }: {
+    onClose: () => void;
+    saving: boolean;
+    scope: string;
+    title: string;
+    titleId: string;
+  }) {
+    return (
+      <div className="bulk-panel-header">
+        <div>
+          <h2 className="bulk-panel-title" id={titleId}>
+            {title}
+          </h2>
+          <p className="bulk-panel-scope">{scope}</p>
+        </div>
+        <button
+          aria-label="Close"
+          className="bulk-panel-close"
+          disabled={saving}
+          onClick={onClose}
+          type="button"
+        >
+          <CloseIcon size={14} strokeLinejoin="round" />
+        </button>
+      </div>
+    );
   };
 
 const BulkPanel = function BulkPanel({
@@ -193,38 +227,13 @@ const BulkPanel = function BulkPanel({
       }}
       tabIndex={-1}
     >
-      <div className="bulk-panel-header">
-        <div>
-          <h2 className="bulk-panel-title" id={titleId}>
-            {title}
-          </h2>
-          <p className="bulk-panel-scope">{scope}</p>
-        </div>
-        <button
-          aria-label="Close"
-          className="bulk-panel-close"
-          disabled={saving}
-          onClick={onClose}
-          type="button"
-        >
-          <svg
-            aria-hidden="true"
-            focusable="false"
-            height="14"
-            viewBox="0 0 24 24"
-            width="14"
-          >
-            <path
-              d="M6 6l12 12M18 6L6 18"
-              fill="none"
-              stroke="currentColor"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth="2"
-            />
-          </svg>
-        </button>
-      </div>
+      <BulkPanelHeader
+        onClose={onClose}
+        saving={saving}
+        scope={scope}
+        title={title}
+        titleId={titleId}
+      />
 
       <div className="bulk-panel-body">{children}</div>
 

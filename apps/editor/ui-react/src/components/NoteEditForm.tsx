@@ -1,9 +1,9 @@
 import type { Collection, Note } from "../types/domain";
+import type { InputHTMLAttributes, RefObject } from "react";
 import type { PositionMode, SaveIntent } from "../lib/noteForm";
 import type { ScrapeProgress, ScrapeSummary } from "../lib/noteScrape";
 import { useId, useRef } from "react";
 import ImagePopover from "./ImagePopover";
-import type { InputHTMLAttributes } from "react";
 import NoteEditorHeader from "./noteForm/NoteEditorHeader";
 import NoteImageSlots from "./noteForm/NoteImageSlots";
 import NoteOwnershipField from "./noteForm/NoteOwnershipField";
@@ -123,6 +123,166 @@ let { NoteIdentityFields, NoteNotesField, NoteUrlField } =
         <p>{content}</p>
       </section>
     );
+  },
+  NoteEditorFormFields = function NoteEditorFormFields({
+    editor,
+    imagesGroupId,
+    selectedCollectionId,
+    tagsFieldRef,
+  }: {
+    editor: ReturnType<typeof useNoteForm>;
+    imagesGroupId: string;
+    selectedCollectionId: number | undefined;
+    tagsFieldRef: RefObject<TagsFieldHandle | null>;
+  }) {
+    const {
+        collections,
+        firstFieldRef,
+        form,
+        formElementRef,
+        handleFieldChange,
+        handleOwnedChange,
+        handleSubmit,
+        handleTagsChange,
+        isCreateMode,
+        saving,
+        setTagCloudQuery,
+        suggestions,
+        tagCloudQuery,
+      } = editor,
+      { images, placement, scrape } = editor,
+      {
+        destinationCollectionId,
+        destinationNotesError,
+        destinationNotesLoading,
+        handleDestinationCollectionChange,
+        handlePositionModeChange,
+        movingToDifferentCollection,
+        otherNotes,
+        positionMode,
+        positionReferenceId,
+        setPositionReferenceId,
+        setShowCollectionAfterSave,
+        showCollectionAfterSave,
+      } = placement,
+      {
+        handleAutoPopulate,
+        handleUndoScrape,
+        scrapeProgress,
+        scrapeSummary,
+        scrapeUndo,
+        scrapedCount,
+        scrapedFieldSource,
+        scraping,
+      } = scrape,
+      canScrapeUrl = resolveCanScrapeUrl(scraping, form.url),
+      scrapeSummaryText = resolveScrapeSummaryText(
+        scrapeSummary,
+        scrapedCount,
+        scrapeProgress,
+      );
+    return (
+      <form
+        aria-busy={saving || undefined}
+        className="form-grid"
+        id="edit-note-form"
+        autoComplete="off"
+        onSubmit={handleSubmit}
+        ref={formElementRef}
+      >
+        <NoteIdentityFields
+          firstFieldRef={firstFieldRef}
+          form={form}
+          onChange={handleFieldChange}
+          onContextMenu={handleNoteEditorTextContextMenu}
+          scrapedFieldSource={scrapedFieldSource}
+        />
+
+        <NoteUrlField
+          canScrape={canScrapeUrl}
+          hasUndo={Boolean(scrapeSummary && scrapeUndo)}
+          onChange={handleFieldChange}
+          onContextMenu={handleNoteEditorTextContextMenu}
+          onScrape={() => handleAutoPopulate(form.url)}
+          onUndo={handleUndoScrape}
+          scrapeSummaryText={scrapeSummaryText}
+          scraping={scraping}
+          url={form.url}
+        />
+
+        <NoteNotesField
+          form={form}
+          onChange={handleFieldChange}
+          onContextMenu={handleNoteEditorTextContextMenu}
+          scrapedFieldSource={scrapedFieldSource}
+        />
+
+        <NoteOwnershipField owned={form.owned} onChange={handleOwnedChange} />
+
+        <NoteImageSlots images={images} imagesGroupId={imagesGroupId} />
+
+        <NoteTagsSection
+          inputProps={
+            // TS's InputHTMLAttributes has no data-* index of its own,
+            // Though JSX allows the attribute.
+            {
+              "data-note-editor-context-field": "true",
+              onContextMenu: handleNoteEditorTextContextMenu,
+            } as InputHTMLAttributes<HTMLInputElement>
+          }
+          onChange={handleTagsChange}
+          onSearch={setTagCloudQuery}
+          onSelectSuggestion={(tag) => tagsFieldRef.current?.add(tag)}
+          selected={form.tags}
+          suggestions={suggestions}
+          tagCloudQuery={tagCloudQuery}
+          tagsFieldRef={tagsFieldRef}
+        />
+
+        <CollectionPositionFields
+          collections={collections}
+          currentCollectionId={selectedCollectionId}
+          emptyPositionMessage={resolveEmptyPositionMessage(
+            destinationCollectionId,
+            selectedCollectionId,
+          )}
+          onCollectionChange={handleDestinationCollectionChange}
+          onPositionModeChange={handlePositionModeChange}
+          onPositionReferenceChange={setPositionReferenceId}
+          onShowCollectionAfterChange={setShowCollectionAfterSave}
+          positionError={destinationNotesError}
+          positionLoading={destinationNotesLoading}
+          positionMode={positionMode}
+          positionNotes={otherNotes}
+          positionReferenceId={positionReferenceId}
+          selectedCollectionId={destinationCollectionId}
+          showAfterAction="saving"
+          showCollectionAfter={showCollectionAfterSave}
+          showKeepPosition={!isCreateMode && !movingToDifferentCollection}
+        />
+      </form>
+    );
+  },
+  NoteEditorDangerZone = function NoteEditorDangerZone({
+    onDelete,
+    saving,
+  }: {
+    onDelete: (() => void) | undefined;
+    saving: boolean;
+  }) {
+    return (
+      <div className="note-editor-danger-zone">
+        <button
+          className="button button-danger-soft"
+          data-shortcut="Ctrl+D"
+          disabled={saving}
+          onClick={onDelete}
+          type="button"
+        >
+          Delete note
+        </button>
+      </div>
+    );
   };
 
 const NoteEditForm = function NoteEditForm({
@@ -164,43 +324,17 @@ const NoteEditForm = function NoteEditForm({
     { images, placement, scrape } = editor,
     {
       cancelHref,
-      collections,
       error,
-      firstFieldRef,
       form,
       formElementRef,
       handleCopyNoteDetails,
-      handleFieldChange,
-      handleOwnedChange,
       handlePasteNoteDetails,
-      handleSubmit,
-      handleTagsChange,
       isCreateMode,
       loading,
       saveAnnouncement,
       saving,
       setSaveIntent,
-      setTagCloudQuery,
-      suggestions,
-      tagCloudQuery,
     } = editor,
-    {
-      captionCollection,
-      destinationCollectionId,
-      destinationNotesError,
-      destinationNotesLoading,
-      handleDestinationCollectionChange,
-      handlePositionModeChange,
-      hasTargetCollection,
-      movingToDifferentCollection,
-      otherNotes,
-      positionInvalid,
-      positionMode,
-      positionReferenceId,
-      setPositionReferenceId,
-      setShowCollectionAfterSave,
-      showCollectionAfterSave,
-    } = placement,
     {
       canPageImagePreview,
       closeImagePreview,
@@ -213,29 +347,12 @@ const NoteEditForm = function NoteEditForm({
       selectImagePreviewSide,
       showImagePreview,
     } = images,
-    {
-      handleAutoPopulate,
-      handleUndoScrape,
-      scrapeConflictOverlayOpen,
-      scrapeDetails,
-      scrapeProgress,
-      scrapeSummary,
-      scrapeToast,
-      scrapeUndo,
-      scrapedCount,
-      scrapedFieldSource,
-      scraping,
-    } = scrape,
+    { captionCollection, hasTargetCollection, positionInvalid } = placement,
+    { scrapeConflictOverlayOpen, scrapeDetails, scrapeToast } = scrape,
     wrapperClassName = resolveWrapperClassName(overlay),
     canNavigatePrevious = canNavigateTo(previousNoteId, saving),
     canNavigateNext = canNavigateTo(nextNoteId, saving),
-    canScrapeUrl = resolveCanScrapeUrl(scraping, form.url),
-    screenTitle = resolveScreenTitle(isCreateMode, form.denomination),
-    scrapeSummaryText = resolveScrapeSummaryText(
-      scrapeSummary,
-      scrapedCount,
-      scrapeProgress,
-    );
+    screenTitle = resolveScreenTitle(isCreateMode, form.denomination);
 
   useNoteEditorShortcuts({
     canNavigateNext,
@@ -309,102 +426,19 @@ const NoteEditForm = function NoteEditForm({
         </p>
         {Boolean(scrapeToast) && <Toast tone="danger">{scrapeToast}</Toast>}
 
-        <form
-          aria-busy={saving || undefined}
-          className="form-grid"
-          id="edit-note-form"
-          autoComplete="off"
-          onSubmit={handleSubmit}
-          ref={formElementRef}
-        >
-          <NoteIdentityFields
-            firstFieldRef={firstFieldRef}
-            form={form}
-            onChange={handleFieldChange}
-            onContextMenu={handleNoteEditorTextContextMenu}
-            scrapedFieldSource={scrapedFieldSource}
-          />
-
-          <NoteUrlField
-            canScrape={canScrapeUrl}
-            hasUndo={Boolean(scrapeSummary && scrapeUndo)}
-            onChange={handleFieldChange}
-            onContextMenu={handleNoteEditorTextContextMenu}
-            onScrape={() => handleAutoPopulate(form.url)}
-            onUndo={handleUndoScrape}
-            scrapeSummaryText={scrapeSummaryText}
-            scraping={scraping}
-            url={form.url}
-          />
-
-          <NoteNotesField
-            form={form}
-            onChange={handleFieldChange}
-            onContextMenu={handleNoteEditorTextContextMenu}
-            scrapedFieldSource={scrapedFieldSource}
-          />
-
-          <NoteOwnershipField owned={form.owned} onChange={handleOwnedChange} />
-
-          <NoteImageSlots images={images} imagesGroupId={imagesGroupId} />
-
-          <NoteTagsSection
-            inputProps={
-              // TS's InputHTMLAttributes has no data-* index of its own,
-              // Though JSX allows the attribute.
-              {
-                "data-note-editor-context-field": "true",
-                onContextMenu: handleNoteEditorTextContextMenu,
-              } as InputHTMLAttributes<HTMLInputElement>
-            }
-            onChange={handleTagsChange}
-            onSearch={setTagCloudQuery}
-            onSelectSuggestion={(tag) => tagsFieldRef.current?.add(tag)}
-            selected={form.tags}
-            suggestions={suggestions}
-            tagCloudQuery={tagCloudQuery}
-            tagsFieldRef={tagsFieldRef}
-          />
-
-          <CollectionPositionFields
-            collections={collections}
-            currentCollectionId={selectedCollectionId}
-            emptyPositionMessage={resolveEmptyPositionMessage(
-              destinationCollectionId,
-              selectedCollectionId,
-            )}
-            onCollectionChange={handleDestinationCollectionChange}
-            onPositionModeChange={handlePositionModeChange}
-            onPositionReferenceChange={setPositionReferenceId}
-            onShowCollectionAfterChange={setShowCollectionAfterSave}
-            positionError={destinationNotesError}
-            positionLoading={destinationNotesLoading}
-            positionMode={positionMode}
-            positionNotes={otherNotes}
-            positionReferenceId={positionReferenceId}
-            selectedCollectionId={destinationCollectionId}
-            showAfterAction="saving"
-            showCollectionAfter={showCollectionAfterSave}
-            showKeepPosition={!isCreateMode && !movingToDifferentCollection}
-          />
-        </form>
+        <NoteEditorFormFields
+          editor={editor}
+          imagesGroupId={imagesGroupId}
+          selectedCollectionId={selectedCollectionId}
+          tagsFieldRef={tagsFieldRef}
+        />
 
         <ScrapedDetailsPanel scrapeDetails={scrapeDetails} />
 
         {/* Destructive, and it stays away from the save path: at the foot of
             the record, under a hairline, named for what it removes. */}
         {Boolean(!isCreateMode && onDelete) && (
-          <div className="note-editor-danger-zone">
-            <button
-              className="button button-danger-soft"
-              data-shortcut="Ctrl+D"
-              disabled={saving}
-              onClick={onDelete}
-              type="button"
-            >
-              Delete note
-            </button>
-          </div>
+          <NoteEditorDangerZone onDelete={onDelete} saving={saving} />
         )}
       </div>
 

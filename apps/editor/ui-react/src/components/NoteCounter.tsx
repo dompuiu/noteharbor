@@ -272,6 +272,17 @@ const clampPosition = function clampPosition(
       />
     );
   },
+  CounterArrowIcon = function CounterArrowIcon({
+    pathData,
+  }: {
+    pathData: string;
+  }) {
+    return (
+      <svg aria-hidden="true" height="16" viewBox="0 0 24 24" width="16">
+        <path d={pathData} fill="none" stroke="currentColor" strokeWidth="2" />
+      </svg>
+    );
+  },
   NoteCounter = function NoteCounter({
     addMode = false,
     canGoNext = true,
@@ -336,14 +347,7 @@ const clampPosition = function clampPosition(
             title="Previous note (Alt+←)"
             type="button"
           >
-            <svg aria-hidden="true" height="16" viewBox="0 0 24 24" width="16">
-              <path
-                d="M15 6l-6 6 6 6"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-              />
-            </svg>
+            <CounterArrowIcon pathData="M15 6l-6 6 6 6" />
           </button>
         )}
         <span className={valueClassName} title={counterTitle}>
@@ -362,14 +366,7 @@ const clampPosition = function clampPosition(
             title="Next note (Alt+→)"
             type="button"
           >
-            <svg aria-hidden="true" height="16" viewBox="0 0 24 24" width="16">
-              <path
-                d="M9 6l6 6-6 6"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-              />
-            </svg>
+            <CounterArrowIcon pathData="M9 6l6 6-6 6" />
           </button>
         )}
       </div>

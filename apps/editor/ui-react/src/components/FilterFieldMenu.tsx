@@ -18,6 +18,23 @@ interface FilterFieldMenuProps {
 // Type scale and selected state match the rest of the toolbar. The shared
 // Popover shell owns Escape, dismissal and positioning, and menuNavigation
 // Owns the roving focus; this file picks which items the traversal walks.
+let FilterFieldChevron = function FilterFieldChevron() {
+  return (
+    <svg
+      aria-hidden="true"
+      fill="none"
+      focusable="false"
+      stroke="currentColor"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      strokeWidth="2.4"
+      viewBox="0 0 24 24"
+    >
+      <path d="m6 9 6 6 6-6" />
+    </svg>
+  );
+};
+
 const FilterFieldMenu = function FilterFieldMenu({
   onChange,
   options,
@@ -62,18 +79,7 @@ const FilterFieldMenu = function FilterFieldMenu({
             <span className="table-filter-field-label">
               {current?.label ?? "All fields"}
             </span>
-            <svg
-              aria-hidden="true"
-              fill="none"
-              focusable="false"
-              stroke="currentColor"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth="2.4"
-              viewBox="0 0 24 24"
-            >
-              <path d="m6 9 6 6 6-6" />
-            </svg>
+            <FilterFieldChevron />
           </button>
         );
       }}

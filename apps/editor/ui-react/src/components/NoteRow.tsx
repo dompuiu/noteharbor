@@ -82,6 +82,10 @@ interface NoteRowProps {
   totalColumnCount: number;
 }
 
+interface TableDropPlaceholderRowProps {
+  totalColumnCount: number;
+}
+
 let { gradeTier, noteField } = tableColumnsModule,
   { highlightTerms } = tableCellsModule,
   { noteRowLabel } = noteRowModelModule,
@@ -122,6 +126,29 @@ let { gradeTier, noteField } = tableColumnsModule,
       return <span className="muted">-</span>;
     }
     return highlightTerms(value, marks);
+  },
+  DragHandleDots = function DragHandleDots() {
+    return (
+      <span className="drag-handle-dots" aria-hidden="true">
+        <span />
+        <span />
+        <span />
+        <span />
+        <span />
+        <span />
+      </span>
+    );
+  },
+  TableDropPlaceholderRow = function TableDropPlaceholderRow({
+    totalColumnCount,
+  }: TableDropPlaceholderRowProps) {
+    return (
+      <tr className="table-drop-placeholder-row" aria-hidden="true">
+        <td className="table-drop-placeholder-cell" colSpan={totalColumnCount}>
+          <span className="table-drop-placeholder-line" />
+        </td>
+      </tr>
+    );
   };
 
 const NoteRow = memo(function NoteRow({
@@ -225,14 +252,7 @@ const NoteRow = memo(function NoteRow({
               onDragStart={(event) => handlers.onDragStart(note, event)}
               type="button"
             >
-              <span className="drag-handle-dots" aria-hidden="true">
-                <span />
-                <span />
-                <span />
-                <span />
-                <span />
-                <span />
-              </span>
+              <DragHandleDots />
             </button>
           )}
         </td>
@@ -549,14 +569,7 @@ const NoteRow = memo(function NoteRow({
   return (
     <>
       {dropPlacement === "before" && (
-        <tr className="table-drop-placeholder-row" aria-hidden="true">
-          <td
-            className="table-drop-placeholder-cell"
-            colSpan={totalColumnCount}
-          >
-            <span className="table-drop-placeholder-line" />
-          </td>
-        </tr>
+        <TableDropPlaceholderRow totalColumnCount={totalColumnCount} />
       )}
       <tr
         aria-current={resolveAriaCurrent(isFindCurrent)}
@@ -583,14 +596,7 @@ const NoteRow = memo(function NoteRow({
         )}
       </tr>
       {dropPlacement === "after" && (
-        <tr className="table-drop-placeholder-row" aria-hidden="true">
-          <td
-            className="table-drop-placeholder-cell"
-            colSpan={totalColumnCount}
-          >
-            <span className="table-drop-placeholder-line" />
-          </td>
-        </tr>
+        <TableDropPlaceholderRow totalColumnCount={totalColumnCount} />
       )}
     </>
   );

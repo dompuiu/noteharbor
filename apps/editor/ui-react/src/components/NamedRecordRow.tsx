@@ -75,6 +75,38 @@ let modifierClass = function modifierClass(
     }
     return "☆";
   },
+  RenameRecordIcon = function RenameRecordIcon() {
+    return (
+      <svg aria-hidden="true" height="16" viewBox="0 0 24 24" width="16">
+        <path
+          d="M4 20h4l10-10-4-4L4 16v4z"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+        />
+        <path d="M12 6l4 4" fill="none" stroke="currentColor" strokeWidth="2" />
+      </svg>
+    );
+  },
+  DeleteRecordIcon = function DeleteRecordIcon() {
+    return (
+      <svg aria-hidden="true" height="16" viewBox="0 0 24 24" width="16">
+        <path d="M5 7h14" fill="none" stroke="currentColor" strokeWidth="2" />
+        <path
+          d="M9 7V5h6v2"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+        />
+        <path
+          d="M8 7l1 12h6l1-12"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+        />
+      </svg>
+    );
+  },
   recordActionContent = function recordActionContent<T extends NamedRecord>(
     props: NamedRecordRowProps<T>,
   ): ReactNode {
@@ -110,20 +142,7 @@ let modifierClass = function modifierClass(
           onClick={props.onBeginEdit}
           type="button"
         >
-          <svg aria-hidden="true" height="16" viewBox="0 0 24 24" width="16">
-            <path
-              d="M4 20h4l10-10-4-4L4 16v4z"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-            />
-            <path
-              d="M12 6l4 4"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-            />
-          </svg>
+          <RenameRecordIcon />
         </button>
         <button
           aria-label={`Delete ${props.record.name}`}
@@ -133,28 +152,45 @@ let modifierClass = function modifierClass(
           onClick={props.onDelete}
           type="button"
         >
-          <svg aria-hidden="true" height="16" viewBox="0 0 24 24" width="16">
-            <path
-              d="M5 7h14"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-            />
-            <path
-              d="M9 7V5h6v2"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-            />
-            <path
-              d="M8 7l1 12h6l1-12"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-            />
-          </svg>
+          <DeleteRecordIcon />
         </button>
       </div>
+    );
+  },
+  DragHandleDots = function DragHandleDots() {
+    return (
+      <span aria-hidden="true" className="drag-handle-dots">
+        <span />
+        <span />
+        <span />
+        <span />
+        <span />
+        <span />
+      </span>
+    );
+  },
+  DragHandleButton = function DragHandleButton({
+    onDragEnd,
+    onDragStart,
+    recordName,
+  }: {
+    onDragEnd: () => void;
+    onDragStart: (event: ReactDragEvent<HTMLButtonElement>) => void;
+    recordName: string;
+  }) {
+    return (
+      <button
+        aria-label={`Reorder ${recordName}`}
+        className="drag-handle"
+        draggable
+        tabIndex={-1}
+        onClick={(event) => event.stopPropagation()}
+        onDragEnd={onDragEnd}
+        onDragStart={onDragStart}
+        type="button"
+      >
+        <DragHandleDots />
+      </button>
     );
   };
 
@@ -209,25 +245,11 @@ const NamedRecordRow = function NamedRecordRow<T extends NamedRecord>(
     >
       {Boolean(canReorder) && (
         <td className="named-records-drag-cell">
-          <button
-            aria-label={`Reorder ${record.name}`}
-            className="drag-handle"
-            draggable
-            tabIndex={-1}
-            onClick={(event) => event.stopPropagation()}
+          <DragHandleButton
             onDragEnd={onDragEnd}
             onDragStart={onDragStart}
-            type="button"
-          >
-            <span aria-hidden="true" className="drag-handle-dots">
-              <span />
-              <span />
-              <span />
-              <span />
-              <span />
-              <span />
-            </span>
-          </button>
+            recordName={record.name}
+          />
         </td>
       )}
       <td className="named-records-name-cell">{content}</td>

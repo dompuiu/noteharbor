@@ -40,14 +40,19 @@ const LocationProbe = function LocationProbe() {
       </>
     );
   },
+  DesktopRoutes = function DesktopRoutes() {
+    return (
+      <Routes>
+        <Route element={<LocationProbe />} path="*" />
+      </Routes>
+    );
+  },
   renderWithSync = function renderWithSync(initialEntries: string[]) {
     return render(
       <MemoryRouter initialEntries={initialEntries}>
         <LastVisitedRouteSync />
         <HashNavigator />
-        <Routes>
-          <Route element={<LocationProbe />} path="*" />
-        </Routes>
+        <DesktopRoutes />
       </MemoryRouter>,
     );
   };

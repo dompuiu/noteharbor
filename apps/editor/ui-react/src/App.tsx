@@ -6,6 +6,7 @@ import {
   useLocation,
   useParams,
 } from "react-router-dom";
+import type { ReactNode, RefObject } from "react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import AllNotesScreen from "./components/AllNotesScreen";
 import type { Collection } from "./types/domain";
@@ -40,6 +41,16 @@ let { CATALOG_ROUTES, DEFAULT_DESTINATION, NEW_SHOWCASE_ID, SHOWCASE_ROUTES } =
 interface NoteEditorDestinationProps {
   emptyLibrary: boolean;
   selectedCollectionId: number | undefined;
+}
+
+interface CatalogPromptHeadingProps {
+  body: string;
+  heading: string;
+}
+
+interface AppMainProps {
+  children: ReactNode;
+  pageFocusRef: RefObject<HTMLSpanElement | null>;
 }
 
 // The note editor can't open onto a collection that doesn't exist, so an empty
@@ -162,6 +173,48 @@ const useShellConnection = function useShellConnection() {
       };
     }
   },
+  CatalogPromptHeading = function CatalogPromptHeading({
+    body,
+    heading,
+  }: CatalogPromptHeadingProps) {
+    return (
+      <div className="panel-heading">
+        <div className="panel-heading-copy">
+          <p className="eyebrow">Catalog</p>
+          <h1>{heading}</h1>
+          <p className="muted">{body}</p>
+        </div>
+      </div>
+    );
+  },
+  EmptyCatalogPanel = function EmptyCatalogPanel({
+    body,
+    heading,
+  }: CatalogPromptHeadingProps) {
+    return (
+      <section className="screen-stack narrow-stack">
+        <div className="panel">
+          <CatalogPromptHeading body={body} heading={heading} />
+          <NoCollectionsPrompt />
+        </div>
+      </section>
+    );
+  },
+  AppMain = function AppMain({ children, pageFocusRef }: AppMainProps) {
+    return (
+      <div className="app-main">
+        <main>
+          <span
+            aria-hidden="true"
+            className="page-focus-anchor"
+            ref={pageFocusRef}
+            tabIndex={-1}
+          />
+          {children}
+        </main>
+      </div>
+    );
+  },
   NoteEditorDestination = function NoteEditorDestination({
     emptyLibrary,
     selectedCollectionId,
@@ -170,20 +223,10 @@ const useShellConnection = function useShellConnection() {
 
     if (emptyLibrary) {
       return (
-        <section className="screen-stack narrow-stack">
-          <div className="panel">
-            <div className="panel-heading">
-              <div className="panel-heading-copy">
-                <p className="eyebrow">Catalog</p>
-                <h1>Notes</h1>
-                <p className="muted">
-                  Notes live inside collections, and there are none yet.
-                </p>
-              </div>
-            </div>
-            <NoCollectionsPrompt />
-          </div>
-        </section>
+        <EmptyCatalogPanel
+          body="Notes live inside collections, and there are none yet."
+          heading="Notes"
+        />
       );
     }
 
@@ -216,21 +259,10 @@ const useShellConnection = function useShellConnection() {
 
       if (!target) {
         return (
-          <section className="screen-stack narrow-stack">
-            <div className="panel">
-              <div className="panel-heading">
-                <div className="panel-heading-copy">
-                  <p className="eyebrow">Catalog</p>
-                  <h1>Collections</h1>
-                  <p className="muted">
-                    Organize banknotes into collections, then add notes to each
-                    one.
-                  </p>
-                </div>
-              </div>
-              <NoCollectionsPrompt />
-            </div>
-          </section>
+          <EmptyCatalogPanel
+            body="Organize banknotes into collections, then add notes to each one."
+            heading="Collections"
+          />
         );
       }
 
@@ -372,17 +404,7 @@ const useShellConnection = function useShellConnection() {
         <div className="app-shell">
           <LastVisitedRouteSync />
           <Sidebar pageFocusRef={pageFocusRef} />
-          <div className="app-main">
-            <main>
-              <span
-                aria-hidden="true"
-                className="page-focus-anchor"
-                ref={pageFocusRef}
-                tabIndex={-1}
-              />
-              {content}
-            </main>
-          </div>
+          <AppMain pageFocusRef={pageFocusRef}>{content}</AppMain>
         </div>
       </ToastProvider>
     );

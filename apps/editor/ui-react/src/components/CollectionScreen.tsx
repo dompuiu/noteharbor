@@ -30,6 +30,15 @@ const TableWithPerfReadout = function TableWithPerfReadout(
   },
   // The same panel serves a bad id and a deleted collection: the id resolves to
   // No row, so there is nothing to show but the way back.
+  CollectionNotFoundActions = function CollectionNotFoundActions() {
+    return (
+      <div className="showcase-empty-actions">
+        <Link className="button" to={DEFAULT_DESTINATION}>
+          View collections
+        </Link>
+      </div>
+    );
+  },
   CollectionNotFoundPanel = function CollectionNotFoundPanel() {
     return (
       <div className="panel">
@@ -38,11 +47,7 @@ const TableWithPerfReadout = function TableWithPerfReadout(
           <p className="showcase-empty-text muted">
             This collection no longer exists.
           </p>
-          <div className="showcase-empty-actions">
-            <Link className="button" to={DEFAULT_DESTINATION}>
-              View collections
-            </Link>
-          </div>
+          <CollectionNotFoundActions />
         </div>
       </div>
     );

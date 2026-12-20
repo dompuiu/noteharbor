@@ -49,6 +49,25 @@ import useSidebarController from "../lib/useSidebarController";
 // `useSidebarController`; this component paints the head, the groups and the
 // Footer.
 
+interface SidebarProps {
+  pageFocusRef?: RefObject<HTMLElement | null>;
+}
+
+interface SidebarPinButtonProps {
+  active: boolean;
+  onClick: () => void;
+  pinIndex: number;
+  pinned: boolean;
+  registerRef: (node: HTMLButtonElement | null) => void;
+}
+
+interface SidebarGroupProps {
+  controller: ReturnType<typeof useSidebarController>;
+  group: ReturnType<typeof useSidebarController>["groups"][number];
+  pathname: string;
+  stopIndexByKey: ReturnType<typeof useSidebarController>["stopIndexByKey"];
+}
+
 let { ItemIcon } = sidebarIconModule,
   { useCollections } = collectionsModule,
   { useShowcases } = showcasesModule,
@@ -84,11 +103,135 @@ let { ItemIcon } = sidebarIconModule,
       return "Unpin sidebar";
     }
     return "Pin sidebar";
-  };
+  },
+  SidebarBrand = function SidebarBrand() {
+    return (
+      <div className="sidebar-brand">
+        <span aria-hidden="true" className="sidebar-mark">
+          <ItemIcon icon="banknote" />
+        </span>
+        <span className="sidebar-wordmark">Note Harbor</span>
+      </div>
+    );
+  },
+  SidebarPinButton = function SidebarPinButton({
+    active,
+    onClick,
+    pinIndex,
+    pinned,
+    registerRef,
+  }: SidebarPinButtonProps) {
+    return (
+      <button
+        aria-label="Pin sidebar"
+        aria-pressed={pinned}
+        className={sidebarPinClassName(pinned, active)}
+        data-sidebar-index={pinIndex}
+        onClick={onClick}
+        ref={registerRef}
+        title={sidebarPinTitle(pinned)}
+        type="button"
+      >
+        <ItemIcon className="sidebar-pin-ic" icon="pin" />
+      </button>
+    );
+  },
+  SidebarGroup = function SidebarGroup({
+    controller,
+    group,
+    pathname,
+    stopIndexByKey,
+  }: SidebarGroupProps) {
+    return (
+      <div
+        aria-labelledby={`sidebar-group-${group.id}`}
+        className="sidebar-group"
+        role="group"
+      >
+        <p className="sidebar-group-label" id={`sidebar-group-${group.id}`}>
+          <ItemIcon className="sidebar-group-ic" icon={group.icon} />
+          <span className="sidebar-group-name">{group.label}</span>
+        </p>
+        <div className="sidebar-group-links">
+          {group.items.map((item) => (
+            <SidebarRow
+              controller={controller}
+              item={item}
+              key={item.key}
+              pathname={pathname}
+              stopIndex={stopIndexByKey.get(item.key) ?? 0}
+            />
+          ))}
+        </div>
+      </div>
+    );
+  },
+  SidebarHead = function SidebarHead({
+    controller,
+  }: {
+    controller: ReturnType<typeof useSidebarController>;
+  }) {
+    const {
+      cursorIndex,
+      linksRef,
+      pinIndex,
+      pinned,
+      setCursorIndex,
+      togglePinned,
+    } = controller;
+    return (
+      <div className="sidebar-head">
+        <SidebarBrand />
+        <SidebarPinButton
+          active={cursorIndex === pinIndex}
+          onClick={() => {
+            if (cursorIndex != undefined) {
+              setCursorIndex(pinIndex);
+            }
 
-interface SidebarProps {
-  pageFocusRef?: RefObject<HTMLElement | null>;
-}
+            togglePinned();
+          }}
+          pinIndex={pinIndex}
+          pinned={pinned}
+          registerRef={(node) => {
+            linksRef.current[pinIndex] = node;
+          }}
+        />
+      </div>
+    );
+  },
+  SidebarGroups = function SidebarGroups({
+    controller,
+    groups,
+    pathname,
+    stopIndexByKey,
+  }: {
+    controller: ReturnType<typeof useSidebarController>;
+    groups: ReturnType<typeof useSidebarController>["groups"];
+    pathname: string;
+    stopIndexByKey: ReturnType<typeof useSidebarController>["stopIndexByKey"];
+  }) {
+    return (
+      <div className="sidebar-nav">
+        {groups.map((group) => (
+          <SidebarGroup
+            controller={controller}
+            group={group}
+            key={group.id}
+            pathname={pathname}
+            stopIndexByKey={stopIndexByKey}
+          />
+        ))}
+      </div>
+    );
+  },
+  SidebarFooter = function SidebarFooter() {
+    return (
+      <div className="sidebar-foot">
+        <span className="sidebar-version">v{APP_VERSION}</span>
+      </div>
+    );
+  };
 
 const Sidebar = function Sidebar({ pageFocusRef }: SidebarProps) {
   const { pathname } = useLocation(),
@@ -119,13 +262,10 @@ const Sidebar = function Sidebar({ pageFocusRef }: SidebarProps) {
       cursorIndex,
       dragActive,
       groups,
-      linksRef,
       navRef,
-      pinIndex,
       pinned,
       setCursorIndex,
       stopIndexByKey,
-      togglePinned,
     } = controller;
   return (
     <div
@@ -163,67 +303,15 @@ const Sidebar = function Sidebar({ pageFocusRef }: SidebarProps) {
         ref={navRef}
         tabIndex={-1}
       >
-        <div className="sidebar-head">
-          <div className="sidebar-brand">
-            <span aria-hidden="true" className="sidebar-mark">
-              <ItemIcon icon="banknote" />
-            </span>
-            <span className="sidebar-wordmark">Note Harbor</span>
-          </div>
-          <button
-            aria-label="Pin sidebar"
-            aria-pressed={pinned}
-            className={sidebarPinClassName(pinned, cursorIndex === pinIndex)}
-            data-sidebar-index={pinIndex}
-            onClick={() => {
-              if (cursorIndex != undefined) {
-                setCursorIndex(pinIndex);
-              }
+        <SidebarHead controller={controller} />
 
-              togglePinned();
-            }}
-            ref={(node) => {
-              linksRef.current[pinIndex] = node;
-            }}
-            title={sidebarPinTitle(pinned)}
-            type="button"
-          >
-            <ItemIcon className="sidebar-pin-ic" icon="pin" />
-          </button>
-        </div>
-
-        <div className="sidebar-nav">
-          {groups.map((group) => (
-            <div
-              aria-labelledby={`sidebar-group-${group.id}`}
-              className="sidebar-group"
-              key={group.id}
-              role="group"
-            >
-              <p
-                className="sidebar-group-label"
-                id={`sidebar-group-${group.id}`}
-              >
-                <ItemIcon className="sidebar-group-ic" icon={group.icon} />
-                <span className="sidebar-group-name">{group.label}</span>
-              </p>
-              <div className="sidebar-group-links">
-                {group.items.map((item) => (
-                  <SidebarRow
-                    controller={controller}
-                    item={item}
-                    key={item.key}
-                    pathname={pathname}
-                    stopIndex={stopIndexByKey.get(item.key) ?? 0}
-                  />
-                ))}
-              </div>
-            </div>
-          ))}
-        </div>
-        <div className="sidebar-foot">
-          <span className="sidebar-version">v{APP_VERSION}</span>
-        </div>
+        <SidebarGroups
+          controller={controller}
+          groups={groups}
+          pathname={pathname}
+          stopIndexByKey={stopIndexByKey}
+        />
+        <SidebarFooter />
       </nav>
     </div>
   );

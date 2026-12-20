@@ -2,8 +2,6 @@ import type { Showcase, ShowcaseNode } from "../types/domain";
 import type { DuplicateTreeState } from "../lib/showcaseDuplicate";
 import showcaseDuplicateModule from "../lib/showcaseDuplicate";
 
-let { entryCountLabel, placesCategory } = showcaseDuplicateModule;
-
 interface ShowcaseDuplicateChoicesProps {
   busy: boolean;
   headingId: string;
@@ -13,6 +11,84 @@ interface ShowcaseDuplicateChoicesProps {
   source: ShowcaseNode;
   onSelect: (showcaseId: number) => void;
 }
+
+interface ShowcaseDuplicateParentRowProps {
+  busy: boolean;
+  choice: DuplicateTreeState["choices"][number];
+  parentId: number | undefined;
+  onSelect: (parentId: number) => void;
+}
+
+interface ShowcaseDuplicateChoiceRowProps {
+  ariaDescribedby: string | undefined;
+  busy: boolean;
+  placed: boolean;
+  reasonId: string;
+  selectedId: number | undefined;
+  showcase: Showcase;
+  onSelect: (showcaseId: number) => void;
+}
+
+let { entryCountLabel, placesCategory } = showcaseDuplicateModule,
+  ShowcaseDuplicateChoiceRow = function ShowcaseDuplicateChoiceRow({
+    ariaDescribedby,
+    busy,
+    placed,
+    reasonId,
+    selectedId,
+    showcase,
+    onSelect,
+  }: ShowcaseDuplicateChoiceRowProps) {
+    return (
+      <div className="showcase-manager-row">
+        <label className="showcase-manager-choice">
+          <input
+            aria-describedby={ariaDescribedby}
+            autoFocus={selectedId === showcase.id}
+            checked={selectedId === showcase.id}
+            disabled={placed || busy}
+            name="duplicate-showcase"
+            onChange={() => onSelect(showcase.id)}
+            type="radio"
+            value={showcase.id}
+          />
+          <span className="showcase-manager-note">{showcase.name}</span>
+          <span className="showcase-manager-chip">
+            {entryCountLabel(showcase)}
+          </span>
+        </label>
+        {Boolean(placed) && (
+          <span className="muted" id={reasonId}>
+            Already in this showcase
+          </span>
+        )}
+      </div>
+    );
+  },
+  ShowcaseDuplicateParentRow = function ShowcaseDuplicateParentRow({
+    busy,
+    choice,
+    parentId,
+    onSelect,
+  }: ShowcaseDuplicateParentRowProps) {
+    return (
+      <div className="showcase-manager-row">
+        <label className="showcase-manager-choice">
+          <input
+            checked={parentId === choice.id}
+            disabled={busy}
+            name="duplicate-parent"
+            onChange={() => onSelect(choice.id)}
+            type="radio"
+            value={choice.id}
+          />
+          <span className="showcase-manager-note">
+            {choice.path.join(" › ")}
+          </span>
+        </label>
+      </div>
+    );
+  };
 
 // The target Showcase list. A Category copy disables a target that already
 // Places the same category label.
@@ -43,29 +119,16 @@ const ShowcaseDuplicateChoices = function ShowcaseDuplicateChoices({
             resolvedAriaDescribedby = undefined;
           }
           return (
-            <div className="showcase-manager-row" key={showcase.id}>
-              <label className="showcase-manager-choice">
-                <input
-                  aria-describedby={resolvedAriaDescribedby}
-                  autoFocus={selectedId === showcase.id}
-                  checked={selectedId === showcase.id}
-                  disabled={placed || busy}
-                  name="duplicate-showcase"
-                  onChange={() => onSelect(showcase.id)}
-                  type="radio"
-                  value={showcase.id}
-                />
-                <span className="showcase-manager-note">{showcase.name}</span>
-                <span className="showcase-manager-chip">
-                  {entryCountLabel(showcase)}
-                </span>
-              </label>
-              {Boolean(placed) && (
-                <span className="muted" id={reasonId}>
-                  Already in this showcase
-                </span>
-              )}
-            </div>
+            <ShowcaseDuplicateChoiceRow
+              ariaDescribedby={resolvedAriaDescribedby}
+              busy={busy}
+              key={showcase.id}
+              placed={placed}
+              reasonId={reasonId}
+              selectedId={selectedId}
+              showcase={showcase}
+              onSelect={onSelect}
+            />
           );
         })}
       </div>
@@ -123,21 +186,13 @@ const ShowcaseDuplicateChoices = function ShowcaseDuplicateChoices({
             role="radiogroup"
           >
             {tree.choices.map((choice) => (
-              <div className="showcase-manager-row" key={choice.id}>
-                <label className="showcase-manager-choice">
-                  <input
-                    checked={parentId === choice.id}
-                    disabled={busy}
-                    name="duplicate-parent"
-                    onChange={() => onSelect(choice.id)}
-                    type="radio"
-                    value={choice.id}
-                  />
-                  <span className="showcase-manager-note">
-                    {choice.path.join(" › ")}
-                  </span>
-                </label>
-              </div>
+              <ShowcaseDuplicateParentRow
+                busy={busy}
+                choice={choice}
+                key={choice.id}
+                onSelect={onSelect}
+                parentId={parentId}
+              />
             ))}
           </div>
         )}

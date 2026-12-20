@@ -6,6 +6,39 @@ interface ShowcaseStatusProps {
   onRetry: () => void;
 }
 
+let ShowcaseLoadErrorCopy = function ShowcaseLoadErrorCopy({
+    loadError,
+  }: {
+    loadError: string;
+  }) {
+    return (
+      <div className="showcase-load-error-copy" role="alert">
+        <p className="showcase-empty-title">Could not load this showcase.</p>
+        <p className="showcase-empty-text muted">{loadError}</p>
+        <p className="showcase-empty-text muted">
+          The saved Showcase is untouched. Try the request again.
+        </p>
+      </div>
+    );
+  },
+  ShowcaseLoadErrorActions = function ShowcaseLoadErrorActions({
+    onRetry,
+  }: {
+    onRetry: () => void;
+  }) {
+    return (
+      <div className="showcase-empty-actions">
+        <button
+          className="button button-primary"
+          onClick={onRetry}
+          type="button"
+        >
+          Try again
+        </button>
+      </div>
+    );
+  };
+
 // The screen's spoken status and its three page-level states: the live region,
 // The action banner, the loading line and the failed-load card with its one
 // Retry.
@@ -34,24 +67,8 @@ const ShowcaseStatus = function ShowcaseStatus({
 
       {Boolean(!loading && loadError) && (
         <div className="showcase-empty-box showcase-empty-box--quiet showcase-load-error">
-          <div className="showcase-load-error-copy" role="alert">
-            <p className="showcase-empty-title">
-              Could not load this showcase.
-            </p>
-            <p className="showcase-empty-text muted">{loadError}</p>
-            <p className="showcase-empty-text muted">
-              The saved Showcase is untouched. Try the request again.
-            </p>
-          </div>
-          <div className="showcase-empty-actions">
-            <button
-              className="button button-primary"
-              onClick={onRetry}
-              type="button"
-            >
-              Try again
-            </button>
-          </div>
+          <ShowcaseLoadErrorCopy loadError={loadError} />
+          <ShowcaseLoadErrorActions onRetry={onRetry} />
         </div>
       )}
     </>

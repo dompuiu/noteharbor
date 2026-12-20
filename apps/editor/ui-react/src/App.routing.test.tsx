@@ -87,17 +87,25 @@ const EDITED_NOTE_ID = 7,
     const location = useLocation();
     return <output data-testid="pathname">{location.pathname}</output>;
   },
-  renderAt = function renderAt(path: string) {
-    return render(
+  RoutedShellContent = function RoutedShellContent() {
+    return (
+      <CollectionsProvider>
+        <ShowcasesProvider>
+          <ShellContent />
+        </ShowcasesProvider>
+      </CollectionsProvider>
+    );
+  },
+  RoutedShell = function RoutedShell({ path }: { path: string }) {
+    return (
       <MemoryRouter initialEntries={[path]}>
         <LocationProbe />
-        <CollectionsProvider>
-          <ShowcasesProvider>
-            <ShellContent />
-          </ShowcasesProvider>
-        </CollectionsProvider>
-      </MemoryRouter>,
+        <RoutedShellContent />
+      </MemoryRouter>
     );
+  },
+  renderAt = function renderAt(path: string) {
+    return render(<RoutedShell path={path} />);
   },
   // Mirrors main.jsx, which mounts the app inside StrictMode. StrictMode runs the
   // Mount effect, its cleanup, then the effect again, which is exactly what used
@@ -105,14 +113,7 @@ const EDITED_NOTE_ID = 7,
   renderAtInStrictMode = function renderAtInStrictMode(path: string) {
     return render(
       <StrictMode>
-        <MemoryRouter initialEntries={[path]}>
-          <LocationProbe />
-          <CollectionsProvider>
-            <ShowcasesProvider>
-              <ShellContent />
-            </ShowcasesProvider>
-          </CollectionsProvider>
-        </MemoryRouter>
+        <RoutedShell path={path} />
       </StrictMode>,
     );
   },

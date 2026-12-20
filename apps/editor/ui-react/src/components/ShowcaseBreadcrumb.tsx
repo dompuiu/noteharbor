@@ -15,6 +15,81 @@ interface ShowcaseBreadcrumbProps {
   onNavigate: (targetIndex: number) => void;
 }
 
+let RootBreadcrumbItem = function RootBreadcrumbItem({
+    onNavigate,
+    showcaseName,
+  }: {
+    onNavigate: (targetIndex: number) => void;
+    showcaseName: string;
+  }) {
+    return (
+      <li className="showcase-breadcrumb-item">
+        <button
+          className="showcase-breadcrumb-link"
+          onClick={() => onNavigate(-1)}
+          type="button"
+        >
+          {showcaseName}
+        </button>
+      </li>
+    );
+  },
+  BreadcrumbSeparator = function BreadcrumbSeparator() {
+    return (
+      <span aria-hidden="true" className="showcase-breadcrumb-sep">
+        ›
+      </span>
+    );
+  },
+  CurrentBreadcrumbItem = function CurrentBreadcrumbItem({
+    node,
+  }: {
+    node: ShowcaseNode;
+  }) {
+    return (
+      <li className="showcase-breadcrumb-item">
+        <BreadcrumbSeparator />
+        <span aria-current="page" className="showcase-breadcrumb-current">
+          {node.name}
+        </span>
+      </li>
+    );
+  },
+  CategoryBreadcrumbItem = function CategoryBreadcrumbItem({
+    node,
+  }: {
+    node: ShowcaseNode;
+  }) {
+    return (
+      <li className="showcase-breadcrumb-item">
+        <BreadcrumbSeparator />
+        <span className="showcase-breadcrumb-text">{node.name}</span>
+      </li>
+    );
+  },
+  LinkBreadcrumbItem = function LinkBreadcrumbItem({
+    index,
+    node,
+    onNavigate,
+  }: {
+    index: number;
+    node: ShowcaseNode;
+    onNavigate: (targetIndex: number) => void;
+  }) {
+    return (
+      <li className="showcase-breadcrumb-item">
+        <BreadcrumbSeparator />
+        <button
+          className="showcase-breadcrumb-link"
+          onClick={() => onNavigate(index)}
+          type="button"
+        >
+          {node.name}
+        </button>
+      </li>
+    );
+  };
+
 const ShowcaseBreadcrumb = function ShowcaseBreadcrumb({
   showcaseName,
   path,
@@ -23,15 +98,10 @@ const ShowcaseBreadcrumb = function ShowcaseBreadcrumb({
   return (
     <nav aria-label="Showcase breadcrumb" className="showcase-breadcrumb">
       <ol className="showcase-breadcrumb-list">
-        <li className="showcase-breadcrumb-item">
-          <button
-            className="showcase-breadcrumb-link"
-            onClick={() => onNavigate(-1)}
-            type="button"
-          >
-            {showcaseName}
-          </button>
-        </li>
+        <RootBreadcrumbItem
+          onNavigate={onNavigate}
+          showcaseName={showcaseName}
+        />
 
         {path.map((node, index) => {
           const isCurrent = index === path.length - 1,
@@ -41,45 +111,20 @@ const ShowcaseBreadcrumb = function ShowcaseBreadcrumb({
           // As ancestors. Grouping ancestors stay links; the current node is
           // The page.
           if (isCurrent) {
-            return (
-              <li className="showcase-breadcrumb-item" key={node.id}>
-                <span aria-hidden="true" className="showcase-breadcrumb-sep">
-                  ›
-                </span>
-                <span
-                  aria-current="page"
-                  className="showcase-breadcrumb-current"
-                >
-                  {node.name}
-                </span>
-              </li>
-            );
+            return <CurrentBreadcrumbItem key={node.id} node={node} />;
           }
 
           if (isCategory) {
-            return (
-              <li className="showcase-breadcrumb-item" key={node.id}>
-                <span aria-hidden="true" className="showcase-breadcrumb-sep">
-                  ›
-                </span>
-                <span className="showcase-breadcrumb-text">{node.name}</span>
-              </li>
-            );
+            return <CategoryBreadcrumbItem key={node.id} node={node} />;
           }
 
           return (
-            <li className="showcase-breadcrumb-item" key={node.id}>
-              <span aria-hidden="true" className="showcase-breadcrumb-sep">
-                ›
-              </span>
-              <button
-                className="showcase-breadcrumb-link"
-                onClick={() => onNavigate(index)}
-                type="button"
-              >
-                {node.name}
-              </button>
-            </li>
+            <LinkBreadcrumbItem
+              index={index}
+              key={node.id}
+              node={node}
+              onNavigate={onNavigate}
+            />
           );
         })}
       </ol>

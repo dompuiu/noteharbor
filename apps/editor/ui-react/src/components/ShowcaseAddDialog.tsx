@@ -6,6 +6,7 @@ import type {
 } from "../types/domain";
 import type { ComponentType, FormEvent, ReactNode } from "react";
 import { useId, useRef, useState } from "react";
+import CloseIcon from "./CloseIcon";
 import ModalBackdrop from "./ModalBackdrop";
 import ShowcaseCatalogShellForm from "./ShowcaseCatalogShellForm";
 import ShowcaseNotePicker from "./ShowcaseNotePicker";
@@ -109,6 +110,23 @@ const ShowcaseNotePickerView = ShowcaseNotePicker as unknown as ComponentType<{
       </form>
     );
   },
+  ShowcaseAddCloseButton = function ShowcaseAddCloseButton({
+    onClose,
+  }: {
+    onClose: () => void;
+  }) {
+    return (
+      <button
+        aria-label="Close add dialog"
+        className="showcase-add-close showcase-add-close--icon"
+        onClick={onClose}
+        title="Close"
+        type="button"
+      >
+        <CloseIcon />
+      </button>
+    );
+  },
   ShowcaseAddDialog = function ShowcaseAddDialog({
     collections = [],
     parent,
@@ -156,29 +174,7 @@ const ShowcaseNotePickerView = ShowcaseNotePicker as unknown as ComponentType<{
               Add a real note from the library or a placeholder to fill in
               later. New cards land {afterLabel}.
             </p>
-            <button
-              aria-label="Close add dialog"
-              className="showcase-add-close showcase-add-close--icon"
-              onClick={onClose}
-              title="Close"
-              type="button"
-            >
-              <svg
-                aria-hidden="true"
-                focusable="false"
-                height="16"
-                viewBox="0 0 24 24"
-                width="16"
-              >
-                <path
-                  d="M6 6l12 12M18 6L6 18"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeLinecap="round"
-                  strokeWidth="2"
-                />
-              </svg>
-            </button>
+            <ShowcaseAddCloseButton onClose={onClose} />
           </div>
 
           <div

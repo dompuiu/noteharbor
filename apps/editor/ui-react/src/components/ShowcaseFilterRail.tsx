@@ -4,8 +4,6 @@ import ShowcaseLayoutControl from "./ShowcaseLayoutControl";
 import ShowcasePhotoSizeControl from "./ShowcasePhotoSizeControl";
 import showcaseScreenModule from "../lib/showcaseScreen";
 
-let { CARD_FILTERS } = showcaseScreenModule;
-
 interface ShowcaseFilterRailProps {
   cardFilter: CardFilter;
   catalogLayout: string;
@@ -21,6 +19,71 @@ interface ShowcaseFilterRailProps {
   onFocusFirstCard: () => void;
   onOpenPresentation: () => void;
 }
+
+let { CARD_FILTERS } = showcaseScreenModule,
+  ShowcaseFilterChip = function ShowcaseFilterChip({
+    active,
+    count,
+    filter,
+    onChange,
+  }: {
+    active: boolean;
+    count: number;
+    filter: { label: string; value: CardFilter };
+    onChange: (filter: CardFilter) => void;
+  }) {
+    return (
+      <button
+        aria-label={`${filter.label} (${count})`}
+        aria-pressed={active}
+        className="showcase-filter-chip"
+        data-showcase-filter={filter.value}
+        onClick={() => onChange(filter.value)}
+        type="button"
+      >
+        <span>{filter.label}</span>
+        <span className="showcase-filter-count">{count}</span>
+      </button>
+    );
+  },
+  ShowcaseOwnershipProgress = function ShowcaseOwnershipProgress({
+    levelTotals,
+    meterAria,
+    ownedPercent,
+  }: {
+    levelTotals: CatalogCounts;
+    meterAria: MeterAria;
+    ownedPercent: number;
+  }) {
+    return (
+      <span className="showcase-filter-progress">
+        <span className="showcase-progress-label">
+          {`${levelTotals.owned} of ${levelTotals.total} owned`}
+        </span>
+        <span
+          {...meterAria}
+          className="showcase-progress"
+          title={`${levelTotals.owned} of ${levelTotals.total} owned`}
+        >
+          <span
+            className="showcase-progress-fill"
+            style={{ width: `${ownedPercent}%` }}
+          />
+        </span>
+        <span aria-hidden="true" className="showcase-progress-pct">
+          {`${ownedPercent}%`}
+        </span>
+        {Boolean(levelTotals.complete) && (
+          <span className="showcase-complete-chip">
+            <span aria-hidden="true" className="showcase-complete-mark">
+              ✓
+            </span>
+            Complete
+          </span>
+        )}
+      </span>
+    );
+  };
 
 // The view rail belongs to every Showcase: the card filter chips, the one
 // Ownership reading for the level, and the layout, photo size and slideshow
@@ -56,18 +119,13 @@ const ShowcaseFilterRail = function ShowcaseFilterRail({
           }
 
           return (
-            <button
-              aria-label={`${filter.label} (${count})`}
-              aria-pressed={cardFilter === filter.value}
-              className="showcase-filter-chip"
-              data-showcase-filter={filter.value}
+            <ShowcaseFilterChip
+              active={cardFilter === filter.value}
+              count={count}
+              filter={filter}
               key={filter.value}
-              onClick={() => onChangeCardFilter(filter.value)}
-              type="button"
-            >
-              <span>{filter.label}</span>
-              <span className="showcase-filter-count">{count}</span>
-            </button>
+              onChange={onChangeCardFilter}
+            />
           );
         })}
       </div>
@@ -76,32 +134,11 @@ const ShowcaseFilterRail = function ShowcaseFilterRail({
           words come before the bar, so the reading needs no hover and no
           legend. The meter keeps its slot on an empty level so the trailing
           controls never move. */}
-      <span className="showcase-filter-progress">
-        <span className="showcase-progress-label">
-          {`${levelTotals.owned} of ${levelTotals.total} owned`}
-        </span>
-        <span
-          {...meterAria}
-          className="showcase-progress"
-          title={`${levelTotals.owned} of ${levelTotals.total} owned`}
-        >
-          <span
-            className="showcase-progress-fill"
-            style={{ width: `${ownedPercent}%` }}
-          />
-        </span>
-        <span aria-hidden="true" className="showcase-progress-pct">
-          {`${ownedPercent}%`}
-        </span>
-        {Boolean(levelTotals.complete) && (
-          <span className="showcase-complete-chip">
-            <span aria-hidden="true" className="showcase-complete-mark">
-              ✓
-            </span>
-            Complete
-          </span>
-        )}
-      </span>
+      <ShowcaseOwnershipProgress
+        levelTotals={levelTotals}
+        meterAria={meterAria}
+        ownedPercent={ownedPercent}
+      />
       <div className="showcase-filter-actions">
         <ShowcaseLayoutControl
           onArrowDown={onFocusFirstCard}

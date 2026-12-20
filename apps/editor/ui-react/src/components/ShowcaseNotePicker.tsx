@@ -8,6 +8,7 @@ import type {
   ShowcaseNode,
   SortDirection,
 } from "../types/domain";
+import CloseIcon from "./CloseIcon";
 import ModalBackdrop from "./ModalBackdrop";
 import ShowcaseNotePickerActions from "./ShowcaseNotePickerActions";
 import ShowcaseNotePickerHeader from "./ShowcaseNotePickerHeader";
@@ -121,6 +122,10 @@ interface ShowcasePickerFrameProps {
   panelRef: RefObject<HTMLDivElement | null>;
   subtitle: string;
   title: string;
+}
+
+interface ShowcasePickerCloseButtonProps {
+  onClose: () => void;
 }
 
 type PickerSelection = ReturnType<typeof useShowcasePickerSelection>;
@@ -339,6 +344,21 @@ const pickerAddErrorMessage = function pickerAddErrorMessage(
       </>
     );
   },
+  ShowcasePickerCloseButton = function ShowcasePickerCloseButton({
+    onClose,
+  }: ShowcasePickerCloseButtonProps) {
+    return (
+      <button
+        aria-label="Close note picker"
+        className="showcase-add-close showcase-add-close--icon"
+        onClick={onClose}
+        title="Close"
+        type="button"
+      >
+        <CloseIcon />
+      </button>
+    );
+  },
   ShowcasePickerFrame = function ShowcasePickerFrame({
     ariaLabel,
     children,
@@ -369,29 +389,7 @@ const pickerAddErrorMessage = function pickerAddErrorMessage(
         <div className="showcase-manager-head">
           <h2 className="showcase-manager-title">{title}</h2>
           <p className="showcase-manager-subtitle">{subtitle}</p>
-          <button
-            aria-label="Close note picker"
-            className="showcase-add-close showcase-add-close--icon"
-            onClick={onClose}
-            title="Close"
-            type="button"
-          >
-            <svg
-              aria-hidden="true"
-              focusable="false"
-              height="16"
-              viewBox="0 0 24 24"
-              width="16"
-            >
-              <path
-                d="M6 6l12 12M18 6L6 18"
-                fill="none"
-                stroke="currentColor"
-                strokeLinecap="round"
-                strokeWidth="2"
-              />
-            </svg>
-          </button>
+          <ShowcasePickerCloseButton onClose={onClose} />
         </div>
         <div className="showcase-picker-body">{children}</div>
       </ModalBackdrop>

@@ -47,17 +47,28 @@ const SLOT_LABELS = [
   notePayload = function notePayload(overrides: Partial<Note> = {}): Note {
     return makeNote({ denomination: "FIRSTNOTE", id: 1, ...overrides });
   },
-  renderForm = async function renderForm(props = {}) {
+  NoteEditorRoute = function NoteEditorRoute({
+    formProps,
+  }: {
+    formProps: Partial<Parameters<typeof NoteEditForm>[0]>;
+  }) {
+    return (
+      <Routes>
+        <Route
+          element={
+            <NoteEditForm noteId={1} selectedCollectionId={1} {...formProps} />
+          }
+          path="/catalog/notes/:id"
+        />
+      </Routes>
+    );
+  },
+  renderForm = async function renderForm(
+    props: Partial<Parameters<typeof NoteEditForm>[0]> = {},
+  ) {
     render(
       <MemoryRouter initialEntries={["/catalog/notes/1"]}>
-        <Routes>
-          <Route
-            path="/catalog/notes/:id"
-            element={
-              <NoteEditForm noteId={1} selectedCollectionId={1} {...props} />
-            }
-          />
-        </Routes>
+        <NoteEditorRoute formProps={props} />
       </MemoryRouter>,
     );
 

@@ -1,10 +1,17 @@
 import type { ImagePanZoom } from "../lib/useImagePanZoom";
 import NoteCounter from "./NoteCounter";
+import type { ReactNode } from "react";
 
 interface SidePickerProps {
   availableSides: string[];
   onSelectSide?: (kind: string) => void;
   side: string | undefined;
+}
+
+interface ImagePopoverIdentityProps {
+  children: ReactNode;
+  noteLabel: string;
+  titleId: string;
 }
 
 let renderSidePicker = function renderSidePicker({
@@ -146,6 +153,87 @@ let renderSidePicker = function renderSidePicker({
     }
 
     return "Esc";
+  },
+  ImagePopoverIdentity = function ImagePopoverIdentity({
+    children,
+    noteLabel,
+    titleId,
+  }: ImagePopoverIdentityProps) {
+    return (
+      <div className="image-popover-identity">
+        <h2 className="image-popover-note-label" id={titleId}>
+          {noteLabel}
+        </h2>
+        {children}
+      </div>
+    );
+  },
+  ImagePopoverMeta = function ImagePopoverMeta({
+    collection,
+    content,
+    noteLabel,
+    titleId,
+  }: {
+    collection: string;
+    content: ReactNode;
+    noteLabel: string;
+    titleId: string;
+  }) {
+    return (
+      <div className="image-popover-meta">
+        <ImagePopoverIdentity noteLabel={noteLabel} titleId={titleId}>
+          {content}
+        </ImagePopoverIdentity>
+        {Boolean(collection) && (
+          <p className="image-popover-collection-name">{collection}</p>
+        )}
+      </div>
+    );
+  },
+  ImagePopoverActions = function ImagePopoverActions({
+    content,
+    counterPosition,
+    counterTotal,
+    onClose,
+    onJump,
+    zoomed,
+  }: {
+    content: ReactNode;
+    counterPosition: number;
+    counterTotal: number;
+    onClose: () => void;
+    onJump: (position: number) => void;
+    zoomed: boolean;
+  }) {
+    return (
+      <div className="image-popover-actions">
+        {content}
+        <NoteCounter
+          countNoun="Image"
+          jumpLabel="Image position"
+          onJump={(position) => {
+            if (position != undefined) {
+              onJump(position);
+            }
+          }}
+          position={counterPosition}
+          showArrows={false}
+          total={counterTotal}
+          valueRole="spinbutton"
+          variant="dark"
+        />
+        <button
+          aria-label="Close preview"
+          className="button image-popover-close"
+          data-shortcut={dataShortcutLabel(zoomed)}
+          onClick={onClose}
+          title="Close preview (Esc twice when zoomed)"
+          type="button"
+        >
+          Close
+        </button>
+      </div>
+    );
   };
 
 const POPOVER_SIDES = [
@@ -188,44 +276,20 @@ const POPOVER_SIDES = [
           {announcement}
         </span>
         <div className="image-popover-topbar">
-          <div className="image-popover-meta">
-            <div className="image-popover-identity">
-              <h2 className="image-popover-note-label" id={titleId}>
-                {noteLabel}
-              </h2>
-              {content}
-            </div>
-            {Boolean(collection) && (
-              <p className="image-popover-collection-name">{collection}</p>
-            )}
-          </div>
-          <div className="image-popover-actions">
-            {content2}
-            <NoteCounter
-              countNoun="Image"
-              jumpLabel="Image position"
-              onJump={(position) => {
-                if (position != undefined) {
-                  onJump(position);
-                }
-              }}
-              position={counterPosition}
-              showArrows={false}
-              total={counterTotal}
-              valueRole="spinbutton"
-              variant="dark"
-            />
-            <button
-              aria-label="Close preview"
-              className="button image-popover-close"
-              data-shortcut={dataShortcutLabel(panZoom.zoomed)}
-              onClick={onClose}
-              title="Close preview (Esc twice when zoomed)"
-              type="button"
-            >
-              Close
-            </button>
-          </div>
+          <ImagePopoverMeta
+            collection={collection}
+            content={content}
+            noteLabel={noteLabel}
+            titleId={titleId}
+          />
+          <ImagePopoverActions
+            content={content2}
+            counterPosition={counterPosition}
+            counterTotal={counterTotal}
+            onClose={onClose}
+            onJump={onJump}
+            zoomed={panZoom.zoomed}
+          />
         </div>
       </>
     );

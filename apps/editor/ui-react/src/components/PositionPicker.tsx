@@ -44,6 +44,32 @@ let { noteThumbnailPath } = tableCellsModule,
     }
     return <span aria-hidden="true">—</span>;
   },
+  PositionTitle = function PositionTitle({
+    denomination,
+  }: {
+    denomination: string | undefined;
+  }) {
+    return (
+      <span className="position-picker-title">
+        {denomination || <span className="muted">No denomination</span>}
+      </span>
+    );
+  },
+  PositionSubtitle = function PositionSubtitle({
+    catalogNumber,
+    grade,
+  }: {
+    catalogNumber: string | undefined;
+    grade: string | undefined;
+  }) {
+    return (
+      <span className="position-picker-subtitle">
+        {[catalogNumber, grade].filter(Boolean).join(" · ") || (
+          <span className="muted">—</span>
+        )}
+      </span>
+    );
+  },
   PositionPickerItem = function PositionPickerItem({
     note,
     onSelect,
@@ -64,16 +90,11 @@ let { noteThumbnailPath } = tableCellsModule,
           <PositionThumb thumb={thumb} />
         </div>
         <div className="position-picker-label">
-          <span className="position-picker-title">
-            {note.denomination || (
-              <span className="muted">No denomination</span>
-            )}
-          </span>
-          <span className="position-picker-subtitle">
-            {[note.catalog_number, note.grade].filter(Boolean).join(" · ") || (
-              <span className="muted">—</span>
-            )}
-          </span>
+          <PositionTitle denomination={note.denomination} />
+          <PositionSubtitle
+            catalogNumber={note.catalog_number}
+            grade={note.grade}
+          />
         </div>
       </button>
     );

@@ -48,23 +48,46 @@ const requireElement = function requireElement<T extends Element>(
   firstNotePayload = function firstNotePayload(): Note {
     return makeNote({ denomination: "FIRSTNOTE", id: 1 });
   },
+  NoteEditorRoute = function NoteEditorRoute({
+    noteId,
+    onSaveSuccess,
+    overlay,
+    path,
+    selectedCollectionId,
+  }: {
+    noteId: number | string | undefined;
+    onSaveSuccess?: (note: Note) => void;
+    overlay?: boolean;
+    path: string;
+    selectedCollectionId: number | undefined;
+  }) {
+    return (
+      <Routes>
+        <Route
+          element={
+            <NoteEditForm
+              noteId={noteId}
+              onSaveSuccess={onSaveSuccess}
+              overlay={overlay}
+              selectedCollectionId={selectedCollectionId}
+            />
+          }
+          path={path}
+        />
+      </Routes>
+    );
+  },
   renderNewNoteEditor = function renderNewNoteEditor(
     onSaveSuccess?: (note: Note) => void,
   ) {
     return render(
       <MemoryRouter initialEntries={["/catalog/notes/new/edit"]}>
-        <Routes>
-          <Route
-            path="/catalog/notes/new/edit"
-            element={
-              <NoteEditForm
-                noteId={undefined}
-                onSaveSuccess={onSaveSuccess}
-                selectedCollectionId={undefined}
-              />
-            }
-          />
-        </Routes>
+        <NoteEditorRoute
+          noteId={undefined}
+          onSaveSuccess={onSaveSuccess}
+          path="/catalog/notes/new/edit"
+          selectedCollectionId={undefined}
+        />
       </MemoryRouter>,
     );
   },
@@ -130,18 +153,12 @@ describe("Note editor create mode over the table", () => {
     // Mistake that route param for a note id and load the first note.
     render(
       <MemoryRouter initialEntries={["/catalog/collections/1/view"]}>
-        <Routes>
-          <Route
-            path="/catalog/collections/:id/view"
-            element={
-              <NoteEditForm
-                noteId={undefined}
-                overlay
-                selectedCollectionId={1}
-              />
-            }
-          />
-        </Routes>
+        <NoteEditorRoute
+          noteId={undefined}
+          overlay
+          path="/catalog/collections/:id/view"
+          selectedCollectionId={1}
+        />
       </MemoryRouter>,
     );
 
@@ -164,14 +181,12 @@ describe("Note editor create mode over the table", () => {
 
     render(
       <MemoryRouter initialEntries={["/catalog/collections/1/view"]}>
-        <Routes>
-          <Route
-            path="/catalog/collections/:id/view"
-            element={
-              <NoteEditForm noteId={1} overlay selectedCollectionId={1} />
-            }
-          />
-        </Routes>
+        <NoteEditorRoute
+          noteId={1}
+          overlay
+          path="/catalog/collections/:id/view"
+          selectedCollectionId={1}
+        />
       </MemoryRouter>,
     );
 
@@ -189,18 +204,12 @@ describe("Note editor create mode over the table", () => {
 
     const { container } = render(
       <MemoryRouter initialEntries={["/catalog/collections/1/view"]}>
-        <Routes>
-          <Route
-            path="/catalog/collections/:id/view"
-            element={
-              <NoteEditForm
-                noteId={undefined}
-                overlay
-                selectedCollectionId={1}
-              />
-            }
-          />
-        </Routes>
+        <NoteEditorRoute
+          noteId={undefined}
+          overlay
+          path="/catalog/collections/:id/view"
+          selectedCollectionId={1}
+        />
       </MemoryRouter>,
     );
 
@@ -236,14 +245,12 @@ describe("Note editor create mode over the table", () => {
 
     render(
       <MemoryRouter initialEntries={["/catalog/collections/1/view"]}>
-        <Routes>
-          <Route
-            path="/catalog/collections/:id/view"
-            element={
-              <NoteEditForm noteId={1} overlay selectedCollectionId={1} />
-            }
-          />
-        </Routes>
+        <NoteEditorRoute
+          noteId={1}
+          overlay
+          path="/catalog/collections/:id/view"
+          selectedCollectionId={1}
+        />
       </MemoryRouter>,
     );
 
@@ -297,17 +304,11 @@ describe("Note editor create mode over the table", () => {
 
     const { container } = render(
       <MemoryRouter initialEntries={["/catalog/notes/new/edit"]}>
-        <Routes>
-          <Route
-            path="/catalog/notes/new/edit"
-            element={
-              <NoteEditForm
-                noteId={undefined}
-                selectedCollectionId={undefined}
-              />
-            }
-          />
-        </Routes>
+        <NoteEditorRoute
+          noteId={undefined}
+          path="/catalog/notes/new/edit"
+          selectedCollectionId={undefined}
+        />
       </MemoryRouter>,
     );
 

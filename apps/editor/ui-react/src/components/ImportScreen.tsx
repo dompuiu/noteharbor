@@ -1,10 +1,10 @@
 import type { Collection, Showcase } from "../types/domain";
+import type { ReactNode, RefObject } from "react";
 import { useEffect, useRef, useState } from "react";
 import type { ArchiveResult } from "../lib/useArchiveExport";
 import ExportArchivePanel from "./ExportArchivePanel";
 import ImportArchivePanel from "./ImportArchivePanel";
 import ImportStatusLines from "./ImportStatusLines";
-import type { ReactNode } from "react";
 import archiveFilesModule from "../lib/archiveFiles";
 import archiveGlyphsModule from "./ArchiveGlyphs";
 import assignLocation from "../lib/navigation";
@@ -16,11 +16,6 @@ import useArchiveImport from "../lib/useArchiveImport";
 import useClearAppData from "../lib/useClearAppData";
 import useOperationStatus from "../lib/useOperationStatus";
 
-let { ArchiveGlyph } = archiveGlyphsModule,
-  { CATALOG_ROUTES } = routesModule,
-  { formatOperationLabel } = archiveFilesModule,
-  { useConfirmation } = confirmDialogModule;
-
 interface ImportScreenProps {
   collections: Collection[];
   collectionsError: string;
@@ -29,6 +24,134 @@ interface ImportScreenProps {
   showcasesError?: string;
   loadingShowcases?: boolean;
 }
+
+interface ImportPanelFrameProps {
+  children: ReactNode;
+  onScroll: () => void;
+  panelScrollRef: RefObject<HTMLDivElement | null>;
+  scrollFadeClass: string;
+}
+
+interface ImportFactsProps {
+  collectionsValue: ReactNode;
+  showcasesValue: ReactNode;
+}
+
+interface ImportHeaderProps {
+  collectionsSummary: ReactNode;
+  showcasesSummary: ReactNode;
+}
+
+interface ImportDangerCardProps {
+  buttonLabel: string;
+  clearingData: boolean;
+  isBusy: boolean;
+  onClearData: () => void;
+}
+
+interface ImportTransferPanelsProps {
+  busy: boolean;
+  collections: Collection[];
+  exportTransfer: ReturnType<typeof useArchiveExport>;
+  importTransfer: ReturnType<typeof useArchiveImport>;
+  showcases: Showcase[];
+}
+
+// The header summary: how many collections and showcases the catalog holds.
+// Also names the archive format.
+let { ArchiveGlyph } = archiveGlyphsModule,
+  { CATALOG_ROUTES } = routesModule,
+  { formatOperationLabel } = archiveFilesModule,
+  { useConfirmation } = confirmDialogModule,
+  ImportFacts = function ImportFacts({
+    collectionsValue,
+    showcasesValue,
+  }: ImportFactsProps) {
+    return (
+      <dl className="import-facts" aria-label="Current catalog">
+        <div className="import-fact">
+          <dt>Collections</dt>
+          <dd>{collectionsValue}</dd>
+        </div>
+        <div className="import-fact">
+          <dt>Showcases</dt>
+          <dd>{showcasesValue}</dd>
+        </div>
+        <div className="import-fact">
+          <dt>Archive</dt>
+          <dd>.zip</dd>
+        </div>
+      </dl>
+    );
+  },
+  ImportHeader = function ImportHeader({
+    collectionsSummary,
+    showcasesSummary,
+  }: ImportHeaderProps) {
+    return (
+      <header className="import-head">
+        <div className="import-head-copy">
+          <p className="eyebrow">Archive Import and Export</p>
+          <h1>Move your archive in and out</h1>
+          <p className="import-lede">
+            One .zip carries your collections, your showcases, and only the
+            pictures they reference. An import can replace data, so export a
+            copy first if you need one.
+          </p>
+        </div>
+        <ImportFacts
+          collectionsValue={collectionsSummary}
+          showcasesValue={showcasesSummary}
+        />
+      </header>
+    );
+  },
+  ImportTransferPanels = function ImportTransferPanels({
+    busy,
+    collections,
+    exportTransfer,
+    importTransfer,
+    showcases,
+  }: ImportTransferPanelsProps) {
+    return (
+      <div className="import-grid">
+        <ImportArchivePanel busy={busy} transfer={importTransfer} />
+        <ExportArchivePanel
+          busy={busy}
+          collections={collections}
+          showcases={showcases}
+          transfer={exportTransfer}
+        />
+      </div>
+    );
+  },
+  ImportDangerCard = function ImportDangerCard({
+    buttonLabel,
+    clearingData,
+    isBusy,
+    onClearData,
+  }: ImportDangerCardProps) {
+    return (
+      <section className="import-danger-card">
+        <div className="import-danger-copy">
+          <p className="eyebrow">Danger zone</p>
+          <h2>Start over with an empty catalog</h2>
+          <p>
+            Deletes every collection, showcase, and picture stored in this app.
+            Export an archive first if you may want them back.
+          </p>
+        </div>
+        <button
+          className="button button-danger-soft"
+          disabled={clearingData || isBusy}
+          onClick={onClearData}
+          type="button"
+        >
+          {buttonLabel}
+        </button>
+      </section>
+    );
+  };
 
 // The Import screen: one .zip in, one .zip out, and the empty-catalog reset.
 // The transfer logic lives in useArchiveImport, useArchiveExport and
@@ -104,6 +227,24 @@ const summaryValue = function summaryValue(
     }
     return <p className="muted import-progress-detail">{content3}</p>;
   },
+  ImportPanelFrame = function ImportPanelFrame({
+    children,
+    onScroll,
+    panelScrollRef,
+    scrollFadeClass,
+  }: ImportPanelFrameProps) {
+    return (
+      <div className="panel import-panel">
+        <div
+          className={`import-panel-scroll${scrollFadeClass}`}
+          onScroll={onScroll}
+          ref={panelScrollRef}
+        >
+          {children}
+        </div>
+      </div>
+    );
+  },
   ImportScreen = function ImportScreen({
     collections,
     collectionsError,
@@ -167,9 +308,9 @@ const summaryValue = function summaryValue(
       [canScrollUp, setCanScrollUp] = useState(false),
       [canScrollDown, setCanScrollDown] = useState(false),
       scrollFadeClass = scrollFadeClassFor(canScrollUp, canScrollDown),
-      content = summaryValue(loadingCollections, collections.length),
-      content2 = summaryValue(loadingShowcases, showcases.length),
-      content3 = clearDataLabel(clearingData);
+      collectionsSummary = summaryValue(loadingCollections, collections.length),
+      showcasesSummary = summaryValue(loadingShowcases, showcases.length),
+      clearDataButtonLabel = clearDataLabel(clearingData);
 
     // The panel's content is taller than its viewport on small windows, so the
     // Scroll region grows a fade on the edge that has more content. A
@@ -215,86 +356,49 @@ const summaryValue = function summaryValue(
     return (
       <section className="screen-stack narrow-stack import-screen">
         {confirmDialog}
-        <div className="panel import-panel">
-          <div
-            className={`import-panel-scroll${scrollFadeClass}`}
-            onScroll={updatePanelScrollFades}
-            ref={panelScrollRef}
-          >
-            <header className="import-head">
-              <div className="import-head-copy">
-                <p className="eyebrow">Archive Import and Export</p>
-                <h1>Move your archive in and out</h1>
-                <p className="import-lede">
-                  One .zip carries your collections, your showcases, and only
-                  the pictures they reference. An import can replace data, so
-                  export a copy first if you need one.
-                </p>
-              </div>
-              <dl className="import-facts" aria-label="Current catalog">
-                <div className="import-fact">
-                  <dt>Collections</dt>
-                  <dd>{content}</dd>
-                </div>
-                <div className="import-fact">
-                  <dt>Showcases</dt>
-                  <dd>{content2}</dd>
-                </div>
-                <div className="import-fact">
-                  <dt>Archive</dt>
-                  <dd>.zip</dd>
-                </div>
-              </dl>
-            </header>
+        <ImportPanelFrame
+          onScroll={updatePanelScrollFades}
+          panelScrollRef={panelScrollRef}
+          scrollFadeClass={scrollFadeClass}
+        >
+          <ImportHeader
+            collectionsSummary={collectionsSummary}
+            showcasesSummary={showcasesSummary}
+          />
 
-            <ImportStatusLines
-              busyMessage={busyMessage}
-              collectionsError={collectionsError}
-              error={error}
-              isBusy={isBusy}
-              isTransferring={isTransferring}
-              loadingCollections={loadingCollections}
-              loadingShowcases={loadingShowcases}
-              showcasesError={showcasesError}
+          <ImportStatusLines
+            busyMessage={busyMessage}
+            collectionsError={collectionsError}
+            error={error}
+            isBusy={isBusy}
+            isTransferring={isTransferring}
+            loadingCollections={loadingCollections}
+            loadingShowcases={loadingShowcases}
+            showcasesError={showcasesError}
+          />
+
+          <ImportTransferPanels
+            busy={isBusy}
+            collections={collections}
+            exportTransfer={exportTransfer}
+            importTransfer={importTransfer}
+            showcases={showcases}
+          />
+
+          {archiveResult?.exported && (
+            <ArchiveResultCard
+              result={archiveResult}
+              collectionCount={collections.length}
             />
+          )}
 
-            <div className="import-grid">
-              <ImportArchivePanel busy={isBusy} transfer={importTransfer} />
-              <ExportArchivePanel
-                busy={isBusy}
-                collections={collections}
-                showcases={showcases}
-                transfer={exportTransfer}
-              />
-            </div>
-
-            {archiveResult?.exported && (
-              <ArchiveResultCard
-                result={archiveResult}
-                collectionCount={collections.length}
-              />
-            )}
-
-            <section className="import-danger-card">
-              <div className="import-danger-copy">
-                <p className="eyebrow">Danger zone</p>
-                <h2>Start over with an empty catalog</h2>
-                <p>
-                  Deletes every collection, showcase, and picture stored in this
-                  app. Export an archive first if you may want them back.
-                </p>
-              </div>
-              <button
-                className="button button-danger-soft"
-                disabled={clearingData || isBusy}
-                onClick={clearData}
-                type="button"
-              >
-                {content3}
-              </button>
-            </section>
-          </div>
-        </div>
+          <ImportDangerCard
+            buttonLabel={clearDataButtonLabel}
+            clearingData={clearingData}
+            isBusy={isBusy}
+            onClearData={clearData}
+          />
+        </ImportPanelFrame>
         {Boolean(isTransferring) && (
           <TransferProgressOverlay
             archiveName={importTransfer.archiveSource?.name ?? ""}

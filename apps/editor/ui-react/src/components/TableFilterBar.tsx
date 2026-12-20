@@ -525,6 +525,40 @@ let { HighlightMatch, rankTagSuggestions } = tagsFieldModule,
       </span>
     );
   },
+  FilterModeStatusIcon = function FilterModeStatusIcon() {
+    return (
+      <svg
+        aria-hidden="true"
+        className="table-filter-mode-icon"
+        fill="none"
+        focusable="false"
+        stroke="currentColor"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeWidth="1.6"
+        viewBox="0 0 12 12"
+      >
+        <path d="M1 4h8.5L7.5 2M11 8H2.5L4.5 10" />
+      </svg>
+    );
+  },
+  TableSearchIcon = function TableSearchIcon() {
+    return (
+      <svg
+        aria-hidden="true"
+        className="table-search-icon"
+        fill="none"
+        focusable="false"
+        stroke="currentColor"
+        strokeLinecap="round"
+        strokeWidth="1.9"
+        viewBox="0 0 24 24"
+      >
+        <circle cx="11" cy="11" r="7" />
+        <path d="m20 20-3.5-3.5" />
+      </svg>
+    );
+  },
   FilterModeStatus = function FilterModeStatus({
     commitMode,
     filterDraft,
@@ -559,19 +593,7 @@ let { HighlightMatch, rankTagSuggestions } = tagsFieldModule,
           aria-label={modeView.modeButtonName}
           {...modeView.modeButtonProps}
         >
-          <svg
-            aria-hidden="true"
-            className="table-filter-mode-icon"
-            fill="none"
-            focusable="false"
-            stroke="currentColor"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            strokeWidth="1.6"
-            viewBox="0 0 12 12"
-          >
-            <path d="M1 4h8.5L7.5 2M11 8H2.5L4.5 10" />
-          </svg>
+          <FilterModeStatusIcon />
           {commitMode}
         </button>
         <kbd className="table-search-hint">/</kbd>
@@ -1244,19 +1266,7 @@ const asFilterField = function asFilterField(value: string): FilterField {
             className="table-search table-search--scoped"
             ref={state.fieldRef}
           >
-            <svg
-              aria-hidden="true"
-              className="table-search-icon"
-              fill="none"
-              focusable="false"
-              stroke="currentColor"
-              strokeLinecap="round"
-              strokeWidth="1.9"
-              viewBox="0 0 24 24"
-            >
-              <circle cx="11" cy="11" r="7" />
-              <path d="m20 20-3.5-3.5" />
-            </svg>
+            <TableSearchIcon />
             <FilterFieldMenu
               onChange={(field) => {
                 state.setFilterField(asFilterField(field));

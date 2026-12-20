@@ -1,6 +1,7 @@
 import type { Collection, Note } from "../types/domain";
 import { useEffect, useId, useRef, useState } from "react";
 import type { PositionMode } from "../lib/noteForm";
+import type { RefObject } from "react";
 import apiModule from "../lib/api";
 import chooseLazy from "../lib/chooseLazy";
 import collectionPositionFieldsModule from "./CollectionPositionFields";
@@ -30,6 +31,27 @@ interface UseMoveNotesTargetOptions {
   sameCollection: boolean;
   setError: (message: string) => void;
   setPositionReferenceId: (id: number | undefined) => void;
+}
+
+interface MoveNotesDialogFormProps {
+  cancelRef: RefObject<HTMLButtonElement | null>;
+  collections: Collection[];
+  currentCollectionId: number;
+  emptyPositionMessage: string;
+  error: string;
+  onCollectionChange: (collectionId: number) => void;
+  onClose: () => void;
+  onMove: () => Promise<void>;
+  onPositionModeChange: (mode: PositionMode) => void;
+  onPositionReferenceChange: (id: number | undefined) => void;
+  onShowCollectionAfterChange: (show: boolean) => void;
+  positionInvalid: boolean;
+  positionMode: PositionMode;
+  positionNotes: Note[];
+  positionReferenceId: number | undefined;
+  saving: boolean;
+  selectedCollectionId: number | undefined;
+  showCollectionAfter: boolean;
 }
 
 const errorMessage = function errorMessage(error: unknown): string {
@@ -133,6 +155,91 @@ const errorMessage = function errorMessage(error: unknown): string {
     }, [destinationCollectionId, noteIds, sameCollection, setError]);
 
     return { targetNotes };
+  },
+  MoveNotesDialogForm = function MoveNotesDialogForm({
+    cancelRef,
+    collections,
+    currentCollectionId,
+    emptyPositionMessage,
+    error,
+    onCollectionChange,
+    onClose,
+    onMove,
+    onPositionModeChange,
+    onPositionReferenceChange,
+    onShowCollectionAfterChange,
+    positionInvalid,
+    positionMode,
+    positionNotes,
+    positionReferenceId,
+    saving,
+    selectedCollectionId,
+    showCollectionAfter,
+  }: MoveNotesDialogFormProps) {
+    return (
+      <form
+        className="move-dialog-form"
+        onSubmit={(event) => {
+          event.preventDefault();
+          void onMove();
+        }}
+      >
+        <CollectionPositionFields
+          collections={collections}
+          currentCollectionId={currentCollectionId}
+          emptyPositionMessage={emptyPositionMessage}
+          onCollectionChange={onCollectionChange}
+          onPositionModeChange={onPositionModeChange}
+          onPositionReferenceChange={onPositionReferenceChange}
+          onShowCollectionAfterChange={onShowCollectionAfterChange}
+          positionMode={positionMode}
+          positionNotes={positionNotes}
+          positionReferenceId={positionReferenceId}
+          selectedCollectionId={selectedCollectionId}
+          showAfterAction="moving"
+          showCollectionAfter={showCollectionAfter}
+        />
+        {Boolean(error) && <p className="error-text">{error}</p>}
+        <MoveNotesDialogActions
+          cancelRef={cancelRef}
+          onClose={onClose}
+          positionInvalid={positionInvalid}
+          saving={saving}
+        />
+      </form>
+    );
+  },
+  MoveNotesDialogActions = function MoveNotesDialogActions({
+    cancelRef,
+    onClose,
+    positionInvalid,
+    saving,
+  }: {
+    cancelRef: RefObject<HTMLButtonElement | null>;
+    onClose: () => void;
+    positionInvalid: boolean;
+    saving: boolean;
+  }) {
+    return (
+      <div className="confirm-dialog-actions">
+        <button
+          className="button"
+          disabled={saving}
+          onClick={onClose}
+          ref={cancelRef}
+          type="button"
+        >
+          Cancel
+        </button>
+        <button
+          className="button button-primary"
+          disabled={saving || positionInvalid}
+          type="submit"
+        >
+          {resolveSubmitLabel(saving)}
+        </button>
+      </div>
+    );
   },
   MoveNotesDialog = function MoveNotesDialog({
     collections,
@@ -270,51 +377,29 @@ const errorMessage = function errorMessage(error: unknown): string {
           <h2 className="confirm-dialog-title" id={titleId}>
             {title}
           </h2>
-          <form
-            className="move-dialog-form"
-            onSubmit={(event) => {
-              event.preventDefault();
-              void handleMove();
+          <MoveNotesDialogForm
+            cancelRef={cancelRef}
+            collections={collections}
+            currentCollectionId={currentCollectionId}
+            emptyPositionMessage={resolveEmptyPositionMessage(noteIds.length)}
+            error={error}
+            onCollectionChange={handleCollectionChange}
+            onClose={onClose}
+            onMove={handleMove}
+            onPositionModeChange={(mode) => {
+              setPositionMode(mode);
+              setPositionReferenceId(undefined);
             }}
-          >
-            <CollectionPositionFields
-              collections={collections}
-              currentCollectionId={currentCollectionId}
-              emptyPositionMessage={resolveEmptyPositionMessage(noteIds.length)}
-              onCollectionChange={handleCollectionChange}
-              onPositionModeChange={(mode) => {
-                setPositionMode(mode);
-                setPositionReferenceId(undefined);
-              }}
-              onPositionReferenceChange={setPositionReferenceId}
-              onShowCollectionAfterChange={setShowCollectionAfter}
-              positionMode={positionMode}
-              positionNotes={targetNotes}
-              positionReferenceId={positionReferenceId}
-              selectedCollectionId={destinationCollectionId}
-              showAfterAction="moving"
-              showCollectionAfter={showCollectionAfter}
-            />
-            {Boolean(error) && <p className="error-text">{error}</p>}
-            <div className="confirm-dialog-actions">
-              <button
-                className="button"
-                disabled={saving}
-                onClick={onClose}
-                ref={cancelRef}
-                type="button"
-              >
-                Cancel
-              </button>
-              <button
-                className="button button-primary"
-                disabled={saving || positionInvalid}
-                type="submit"
-              >
-                {resolveSubmitLabel(saving)}
-              </button>
-            </div>
-          </form>
+            onPositionReferenceChange={setPositionReferenceId}
+            onShowCollectionAfterChange={setShowCollectionAfter}
+            positionInvalid={positionInvalid}
+            positionMode={positionMode}
+            positionNotes={targetNotes}
+            positionReferenceId={positionReferenceId}
+            saving={saving}
+            selectedCollectionId={destinationCollectionId}
+            showCollectionAfter={showCollectionAfter}
+          />
         </div>
       </div>
     );

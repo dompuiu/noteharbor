@@ -1,6 +1,7 @@
 import { MemoryRouter, useLocation } from "react-router-dom";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { render, screen, waitFor, within } from "@testing-library/react";
+import type { ReactNode } from "react";
 import userEvent from "@testing-library/user-event";
 
 let { CATALOG_ROUTES, SHOWCASE_ROUTES } = routesModule,
@@ -78,15 +79,24 @@ const CREATED_SHOWCASE_ID = 9,
     const location = useLocation();
     return <output data-testid="pathname">{location.pathname}</output>;
   },
+  ShowcaseProviders = function ShowcaseProviders({
+    children,
+  }: {
+    children: ReactNode;
+  }) {
+    return (
+      <CollectionsProvider>
+        <ShowcasesProvider>{children}</ShowcasesProvider>
+      </CollectionsProvider>
+    );
+  },
   renderAt = function renderAt(path: string) {
     return render(
       <MemoryRouter initialEntries={[path]}>
         <LocationProbe />
-        <CollectionsProvider>
-          <ShowcasesProvider>
-            <ShellContent />
-          </ShowcasesProvider>
-        </CollectionsProvider>
+        <ShowcaseProviders>
+          <ShellContent />
+        </ShowcaseProviders>
       </MemoryRouter>,
     );
   },

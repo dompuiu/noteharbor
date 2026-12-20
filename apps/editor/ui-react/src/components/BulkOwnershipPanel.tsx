@@ -16,6 +16,28 @@ interface BulkOwnershipPanelProps {
   saving?: boolean;
 }
 
+interface BulkOwnershipOptionCopyProps {
+  content: string;
+  count: number;
+  hintId: string;
+  label: string;
+  selectedCount: number;
+}
+
+interface BulkOwnershipOptionProps {
+  count: number;
+  firstOptionRef: RefObject<HTMLInputElement | null>;
+  groupId: string;
+  index: number;
+  label: string;
+  onChange: (value: boolean) => void;
+  optionKey: string;
+  saving: boolean;
+  selectedCount: number;
+  staged: boolean | undefined;
+  value: boolean;
+}
+
 let pluralSuffix = function pluralSuffix(count: number): string {
     if (count === 1) {
       return "";
@@ -44,6 +66,60 @@ let pluralSuffix = function pluralSuffix(count: number): string {
       return firstOptionRef;
     }
     return undefined;
+  },
+  BulkOwnershipOptionCopy = function BulkOwnershipOptionCopy({
+    content,
+    count,
+    hintId,
+    label,
+    selectedCount,
+  }: BulkOwnershipOptionCopyProps) {
+    return (
+      <span className="bulk-ownership-option-copy">
+        <span className="bulk-ownership-option-label">{label}</span>
+        <span className="bulk-ownership-option-hint" id={hintId}>
+          {count} of {selectedCount} currently {content}
+        </span>
+      </span>
+    );
+  },
+  BulkOwnershipOption = function BulkOwnershipOption({
+    count,
+    firstOptionRef,
+    groupId,
+    index,
+    label,
+    onChange,
+    optionKey,
+    saving,
+    selectedCount,
+    staged,
+    value,
+  }: BulkOwnershipOptionProps) {
+    const hintId = `${groupId}-${optionKey}-hint`,
+      resolvedRef = optionRef(index, firstOptionRef),
+      content = ownershipWord(value);
+    return (
+      <label className="bulk-ownership-option">
+        <input
+          aria-describedby={hintId}
+          aria-label={label}
+          checked={staged === value}
+          disabled={saving}
+          name={groupId}
+          onChange={() => onChange(value)}
+          ref={resolvedRef}
+          type="radio"
+        />
+        <BulkOwnershipOptionCopy
+          content={content}
+          count={count}
+          hintId={hintId}
+          label={label}
+          selectedCount={selectedCount}
+        />
+      </label>
+    );
   };
 
 const BulkOwnershipPanel = function BulkOwnershipPanel({
@@ -96,33 +172,22 @@ const BulkOwnershipPanel = function BulkOwnershipPanel({
         className="bulk-ownership-options"
         role="radiogroup"
       >
-        {options.map((option, index) => {
-          const hintId = `${groupId}-${option.key}-hint`,
-            resolvedRef = optionRef(index, firstOptionRef),
-            content = ownershipWord(option.value);
-          return (
-            <label className="bulk-ownership-option" key={option.key}>
-              <input
-                aria-describedby={hintId}
-                aria-label={option.label}
-                checked={staged === option.value}
-                disabled={saving}
-                name={groupId}
-                onChange={() => setStaged(option.value)}
-                ref={resolvedRef}
-                type="radio"
-              />
-              <span className="bulk-ownership-option-copy">
-                <span className="bulk-ownership-option-label">
-                  {option.label}
-                </span>
-                <span className="bulk-ownership-option-hint" id={hintId}>
-                  {option.count} of {selectedCount} currently {content}
-                </span>
-              </span>
-            </label>
-          );
-        })}
+        {options.map((option, index) => (
+          <BulkOwnershipOption
+            count={option.count}
+            firstOptionRef={firstOptionRef}
+            groupId={groupId}
+            index={index}
+            key={option.key}
+            label={option.label}
+            onChange={setStaged}
+            optionKey={option.key}
+            saving={saving}
+            selectedCount={selectedCount}
+            staged={staged}
+            value={option.value}
+          />
+        ))}
       </div>
     </BulkPanel>
   );

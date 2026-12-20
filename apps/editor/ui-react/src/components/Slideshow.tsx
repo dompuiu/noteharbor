@@ -1,5 +1,6 @@
 import type { FilterCondition, Note } from "../types/domain";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import type { ComponentProps } from "react";
 import PERCENT_SCALE from "../lib/percent";
 import type { PreviewItem } from "../lib/slideshowPreview";
 import SlideImages from "./SlideImages";
@@ -289,6 +290,61 @@ const rememberWasPreview = function rememberWasPreview(
     }
     return { previewSequenceIndex, resolvedAriaModal };
   },
+  SlideshowLayout = function SlideshowLayout({
+    failedSources,
+    holdFull,
+    items,
+    note,
+    onFail,
+    onOpen,
+    onPreload,
+    readOnly,
+  }: ComponentProps<typeof SlideImages> & { note: Note }) {
+    return (
+      <div className="slideshow-layout">
+        <div className="slide-card">
+          <SlideImages
+            failedSources={failedSources}
+            holdFull={holdFull}
+            items={items}
+            onFail={onFail}
+            onOpen={onOpen}
+            onPreload={onPreload}
+            readOnly={readOnly}
+          />
+          <SlideMeta note={note} />
+        </div>
+      </div>
+    );
+  },
+  SlideshowFoot = function SlideshowFoot({
+    nextNote,
+    onTurnNext,
+    onTurnPrevious,
+    previousNote,
+  }: {
+    nextNote: Note | undefined;
+    onTurnNext: () => void;
+    onTurnPrevious: () => void;
+    previousNote: Note | undefined;
+  }) {
+    return (
+      <footer className="slideshow-foot">
+        <SlideshowTurn
+          direction="previous"
+          edgeCopy="Start of set"
+          note={previousNote}
+          onTurn={onTurnPrevious}
+        />
+        <SlideshowTurn
+          direction="next"
+          edgeCopy="End of set"
+          note={nextNote}
+          onTurn={onTurnNext}
+        />
+      </footer>
+    );
+  },
   Slideshow = function Slideshow({
     collectionName = "Notes",
     collectionNames,
@@ -494,40 +550,27 @@ const rememberWasPreview = function rememberWasPreview(
             walkingCopy={walkingCopy}
           />
 
-          <div className="slideshow-layout">
-            <div className="slide-card">
-              <SlideImages
-                failedSources={failedPlateSources}
-                holdFull={walking || Boolean(previewItem)}
-                items={previewItems}
-                onFail={markPlateFailed}
-                onOpen={(kind, trigger) => {
-                  previewTriggerRef.current = trigger;
-                  cancelRoomMove();
-                  onOpenPreview?.(note.id, kind);
-                }}
-                onPreload={preloadPreviewItem}
-                readOnly={readOnly || !onEdit}
-              />
+          <SlideshowLayout
+            failedSources={failedPlateSources}
+            holdFull={walking || Boolean(previewItem)}
+            items={previewItems}
+            note={note}
+            onFail={markPlateFailed}
+            onOpen={(kind, trigger) => {
+              previewTriggerRef.current = trigger;
+              cancelRoomMove();
+              onOpenPreview?.(note.id, kind);
+            }}
+            onPreload={preloadPreviewItem}
+            readOnly={readOnly || !onEdit}
+          />
 
-              <SlideMeta note={note} />
-            </div>
-          </div>
-
-          <footer className="slideshow-foot">
-            <SlideshowTurn
-              direction="previous"
-              edgeCopy="Start of set"
-              note={previousNote}
-              onTurn={() => moveSlideshow(-1)}
-            />
-            <SlideshowTurn
-              direction="next"
-              edgeCopy="End of set"
-              note={nextNote}
-              onTurn={() => moveSlideshow(1)}
-            />
-          </footer>
+          <SlideshowFoot
+            nextNote={nextNote}
+            onTurnNext={() => moveSlideshow(1)}
+            onTurnPrevious={() => moveSlideshow(-1)}
+            previousNote={previousNote}
+          />
         </div>
       </section>
     );
