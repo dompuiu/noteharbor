@@ -265,7 +265,7 @@ describe("NamedRecordsTable rendering", () => {
       (cell) => cell.textContent,
     );
 
-    expect(cells).toEqual(["10", "20", "30"]);
+    expect(cells).toStrictEqual(["10", "20", "30"]);
     expect(
       screen.getByRole("columnheader", { name: "Notes" }),
     ).toBeInTheDocument();
@@ -763,7 +763,7 @@ describe("NamedRecordsTable reordering", () => {
         (cell) => cell.textContent,
       );
 
-      expect(names).toEqual(["Beta", "Gamma", "Alpha"]);
+      expect(names).toStrictEqual(["Beta", "Gamma", "Alpha"]);
     });
   });
 

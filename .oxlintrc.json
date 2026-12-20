@@ -164,9 +164,9 @@
     "vitest/padding-around-describe-blocks": "off",
     "vitest/padding-around-expect-groups": "off",
     "vitest/padding-around-test-blocks": "off",
-    // Tests compare objects with toEqual where prototypes are not the subject,
-    // and assert explicit boolean values with toBe(true) or toBe(false).
-    "vitest/prefer-strict-equal": "off",
+    // Tests compare objects with toStrictEqual to check own properties and
+    // types, and assert explicit boolean values with toBe(true) or toBe(false).
+    "vitest/prefer-strict-equal": "error",
     "vitest/prefer-to-be-falsy": "off",
     "vitest/prefer-to-be-truthy": "off",
     // Tests import from vitest explicitly because globals are off.

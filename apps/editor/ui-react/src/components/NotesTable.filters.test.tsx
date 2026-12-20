@@ -1285,7 +1285,7 @@ const {
           await waitFor(() => {
             const savedState = readSavedTableState(1);
 
-            expect(Object.keys(savedState).sort()).toEqual([
+            expect(Object.keys(savedState).sort()).toStrictEqual([
               "sortDirection",
               "sortKey",
               "visibleColumnKeys",

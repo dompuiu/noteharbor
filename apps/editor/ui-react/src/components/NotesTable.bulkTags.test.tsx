@@ -106,7 +106,7 @@ const ROW_HEIGHT = 43,
         ),
       tagsButton = within(bar).getByRole("button", { name: "Tags…" });
 
-    expect(labels).toEqual([
+    expect(labels).toStrictEqual([
       "Move 1 selected note up",
       "Move 1 selected note down",
       "Move to…",
@@ -323,9 +323,9 @@ const ROW_HEIGHT = 43,
     async function expectClearAllPayloadAndToast(): Promise<void> {
       const [, ids, add, remove] = vi.mocked(updateNotesTags).mock.calls[0];
 
-      expect(ids).toEqual([1, 2]);
-      expect(add).toEqual([]);
-      expect(remove).toEqual(["Hoard", "Silver"]);
+      expect(ids).toStrictEqual([1, 2]);
+      expect(add).toStrictEqual([]);
+      expect(remove).toStrictEqual(["Hoard", "Silver"]);
       expect(
         await screen.findByText("Tags updated on 2 notes"),
       ).toBeInTheDocument();
@@ -679,7 +679,7 @@ const ROW_HEIGHT = 43,
         await expectFallbackTagsWithoutVocabulary(panel);
       }
 
-      expect(tagNames(notesDb[0])).toEqual(["Hoard", "Silver"]);
+      expect(tagNames(notesDb[0])).toStrictEqual(["Hoard", "Silver"]);
     });
   };
 

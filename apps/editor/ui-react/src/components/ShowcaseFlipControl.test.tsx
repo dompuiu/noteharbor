@@ -17,7 +17,7 @@ describe("ShowcaseFlipControl", () => {
       fireEvent.keyDown(flip, { key: "a" });
     }
 
-    expect(onToggle.mock.calls).toEqual([[true], [false], [false]]);
+    expect(onToggle.mock.calls).toStrictEqual([[true], [false], [false]]);
   });
 
   test("shows the front label when swapped", () => {

@@ -101,7 +101,7 @@ describe("connection failure promotion", () => {
       reason: "server",
     });
 
-    expect(reported).toEqual([]);
+    expect(reported).toStrictEqual([]);
   });
 
   test("a failed mutation never replaces the screen that made it", async () => {
@@ -115,6 +115,6 @@ describe("connection failure promotion", () => {
       reason: "server",
     });
 
-    expect(reported).toEqual([]);
+    expect(reported).toStrictEqual([]);
   });
 });

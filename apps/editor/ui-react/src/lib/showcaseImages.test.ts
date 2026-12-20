@@ -68,7 +68,7 @@ describe("pickNoteImage", () => {
 describe("firstAvailableNoteImage", () => {
   test("prefers front thumbnail, then front full, then the back", () => {
     expect.hasAssertions();
-    expect(firstAvailableNoteImage(note)).toEqual({
+    expect(firstAvailableNoteImage(note)).toStrictEqual({
       path: "/api/images/notes/1/front-thumb.jpg?v=rev-1",
       type: "front",
       variant: "thumbnail",
@@ -89,7 +89,7 @@ describe("firstAvailableNoteImage", () => {
       updated_at: "v1",
     });
 
-    expect(firstAvailableNoteImage(backOnly)).toEqual({
+    expect(firstAvailableNoteImage(backOnly)).toStrictEqual({
       path: "/api/images/notes/2/back.jpg?v=v1",
       type: "back",
       variant: "full",

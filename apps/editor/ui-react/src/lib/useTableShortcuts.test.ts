@@ -210,7 +210,7 @@ describe("useTableShortcuts row navigation and selection escapes", () => {
 
     pressKeys("PageDown", "PageUp");
 
-    expect(options.pageTable.mock.calls).toEqual([
+    expect(options.pageTable.mock.calls).toStrictEqual([
       [1, expect.any(Function)],
       [-1, expect.any(Function)],
     ]);

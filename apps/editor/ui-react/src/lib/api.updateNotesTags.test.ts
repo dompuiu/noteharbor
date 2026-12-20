@@ -36,14 +36,14 @@ describe("updateNotesTags", () => {
         ["Hoard"],
         ["For sale"],
       ),
-    ).resolves.toEqual({ notes: [{ id: BULK_NOTE_ID }, { id: 1 }] });
+    ).resolves.toStrictEqual({ notes: [{ id: BULK_NOTE_ID }, { id: 1 }] });
 
     {
       const [url, options] = fetchMock.mock.calls[0] as [string, RequestInit];
 
       expect(url).toBe(`/api/collections/${COLLECTION_ID}/notes/tags`);
       expect(options.method).toBe("POST");
-      expect(JSON.parse(textValue(options.body ?? "{}"))).toEqual({
+      expect(JSON.parse(textValue(options.body ?? "{}"))).toStrictEqual({
         add: ["Hoard"],
         note_ids: [BULK_NOTE_ID, 1],
         remove: ["For sale"],

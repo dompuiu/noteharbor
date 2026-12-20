@@ -34,14 +34,14 @@ describe("moveNotes", () => {
         mode: "before",
         referenceId: 42,
       }),
-    ).resolves.toEqual({ notes: [{ id: 2 }, { id: 1 }] });
+    ).resolves.toStrictEqual({ notes: [{ id: 2 }, { id: 1 }] });
 
     {
       const [url, options] = fetchMock.mock.calls[0] as [string, RequestInit];
 
       expect(url).toBe(`/api/collections/${SOURCE_COLLECTION_ID}/notes/move`);
       expect(options.method).toBe("POST");
-      expect(JSON.parse(textValue(options.body ?? "{}"))).toEqual({
+      expect(JSON.parse(textValue(options.body ?? "{}"))).toStrictEqual({
         note_ids: [2, 1],
         position_mode: "before",
         position_reference_id: 42,

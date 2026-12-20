@@ -280,7 +280,11 @@ describe("bulk ownership from the selection bar", () => {
       );
     });
 
-    expect(notesDb.map((entry) => entry.owned)).toEqual([false, true, false]);
+    expect(notesDb.map((entry) => entry.owned)).toStrictEqual([
+      false,
+      true,
+      false,
+    ]);
   });
 
   test("Escape closes the panel without writing", async () => {

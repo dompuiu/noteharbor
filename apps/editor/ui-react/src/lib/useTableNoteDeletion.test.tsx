@@ -107,7 +107,7 @@ import useTableNoteDeletion from "./useTableNoteDeletion";
         const filterSelected = confirming.options.setSelectedIds.mock
           .calls[0]?.[0] as (ids: number[]) => number[];
 
-        expect(filterSelected([1, 2])).toEqual([2]);
+        expect(filterSelected([1, 2])).toStrictEqual([2]);
       };
 
   type SetupResult = ReturnType<typeof setup>;

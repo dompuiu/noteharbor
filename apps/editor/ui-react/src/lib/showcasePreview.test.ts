@@ -95,7 +95,11 @@ describe("collectShowcasePreviewNotes", () => {
 
     expect(
       collectShowcasePreviewNotes(nodes).map((entry) => entry.nodeId),
-    ).toEqual([FIRST_NOTE_NODE_ID, NESTED_NOTE_NODE_ID, LAST_NOTE_NODE_ID]);
+    ).toStrictEqual([
+      FIRST_NOTE_NODE_ID,
+      NESTED_NOTE_NODE_ID,
+      LAST_NOTE_NODE_ID,
+    ]);
   });
 
   test("skips empty groupings and categories", () => {
@@ -111,7 +115,7 @@ describe("collectShowcasePreviewNotes", () => {
 
     expect(
       collectShowcasePreviewNotes(nodes).map((entry) => entry.nodeId),
-    ).toEqual([FIRST_NOTE_NODE_ID]);
+    ).toStrictEqual([FIRST_NOTE_NODE_ID]);
   });
 });
 
@@ -131,13 +135,13 @@ describe("getShowcasePreviewItems", () => {
       ],
       items = getShowcasePreviewItems(nodes);
 
-    expect(items.map((i) => `${i.nodeId}:${i.kind}`)).toEqual([
+    expect(items.map((i) => `${i.nodeId}:${i.kind}`)).toStrictEqual([
       "400:front",
       "400:back",
       "401:front",
     ]);
     // Every item carries its note for the popover heading, including backs.
-    expect(items.map((i) => i.note.id)).toEqual([1, 1, 2]);
+    expect(items.map((i) => i.note.id)).toStrictEqual([1, 1, 2]);
     expect(showcasePreviewLabel(items[1].note)).toBe("1");
   });
 
@@ -184,7 +188,7 @@ describe("findShowcasePreviewIndex", () => {
 describe("preview param", () => {
   test("parses and builds the search string", () => {
     expect.hasAssertions();
-    expect(parseShowcasePreviewParam("410:back")).toEqual({
+    expect(parseShowcasePreviewParam("410:back")).toStrictEqual({
       kind: "back",
       nodeId: 410,
     });

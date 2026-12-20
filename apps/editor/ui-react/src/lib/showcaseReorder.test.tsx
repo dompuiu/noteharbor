@@ -153,7 +153,7 @@ const rect = function rect({
       );
     });
 
-    expect(result.current.dropTarget).toEqual({
+    expect(result.current.dropTarget).toStrictEqual({
       nodeId: 3,
       placement: "after",
     });
@@ -289,7 +289,7 @@ const rect = function rect({
   }): void {
     drawerRowDragOver(result, DRAWER_AFTER_ROW_CLIENT_Y, THIRD_NODE_ID);
 
-    expect(result.current.drawerTarget).toEqual({
+    expect(result.current.drawerTarget).toStrictEqual({
       childId: 3,
       parentId: 5,
       placement: "after",
@@ -585,7 +585,7 @@ describe("useShowcaseReorder drawers and drops", () => {
 
     surfaceAndIntoDragOver(result);
 
-    expect(result.current.drawerTarget).toEqual({
+    expect(result.current.drawerTarget).toStrictEqual({
       childId: 5,
       parentId: 5,
       placement: "into",

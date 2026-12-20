@@ -48,7 +48,7 @@ describe("applyNoteView", () => {
         searchColumns: dataColumns,
       });
 
-    expect(result.map((entry) => entry.id)).toEqual([2]);
+    expect(result.map((entry) => entry.id)).toStrictEqual([2]);
   });
 
   test("keeps letter-prefixed catalog numbers under the catalog filter", () => {
@@ -68,7 +68,7 @@ describe("applyNoteView", () => {
         searchColumns: dataColumns,
       });
 
-    expect(result.map((entry) => entry.id)).toEqual([
+    expect(result.map((entry) => entry.id)).toStrictEqual([
       1,
       2,
       THIRD_NOTE_ID,
@@ -89,7 +89,7 @@ describe("applyNoteView", () => {
         searchColumns: dataColumns,
       });
 
-    expect(result.map((entry) => entry.id)).toEqual([1, 2]);
+    expect(result.map((entry) => entry.id)).toStrictEqual([1, 2]);
   });
 
   test("keeps separator notation under the catalog filter", () => {
@@ -105,7 +105,7 @@ describe("applyNoteView", () => {
         searchColumns: dataColumns,
       });
 
-    expect(result.map((entry) => entry.id)).toEqual([1, 2]);
+    expect(result.map((entry) => entry.id)).toStrictEqual([1, 2]);
   });
 
   test("applies the filter chips before sorting", () => {
@@ -123,7 +123,7 @@ describe("applyNoteView", () => {
         sortKey: "denomination",
       });
 
-    expect(result.map((entry) => entry.denomination)).toEqual([
+    expect(result.map((entry) => entry.denomination)).toStrictEqual([
       "alpha",
       "alphabet",
     ]);
@@ -146,7 +146,11 @@ describe("applyNoteView", () => {
         sortKey: "collection",
       });
 
-    expect(result.map((entry) => entry.id)).toEqual([THIRD_NOTE_ID, 2, 1]);
+    expect(result.map((entry) => entry.id)).toStrictEqual([
+      THIRD_NOTE_ID,
+      2,
+      1,
+    ]);
   });
 
   test("falls back to the collection order when no sort is chosen", () => {
@@ -161,7 +165,7 @@ describe("applyNoteView", () => {
         sortKey: undefined,
       });
 
-    expect(result.map((entry) => entry.id)).toEqual([2, 1]);
+    expect(result.map((entry) => entry.id)).toStrictEqual([2, 1]);
   });
 
   test("sorts by a field when the collection sort is not selected", () => {
@@ -177,7 +181,7 @@ describe("applyNoteView", () => {
         sortKey: "denomination",
       });
 
-    expect(result.map((entry) => entry.id)).toEqual([2, 1]);
+    expect(result.map((entry) => entry.id)).toStrictEqual([2, 1]);
   });
 });
 

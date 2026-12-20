@@ -244,7 +244,7 @@ describe("NotesTable pinned identity columns", () => {
       const widths = columnGroupWidths(container);
 
       // Reorder, selection, id, thumbnail
-      expect(widths.slice(0, LEADING_COLUMN_COUNT)).toEqual([
+      expect(widths.slice(0, LEADING_COLUMN_COUNT)).toStrictEqual([
         "24px",
         "44px",
         "48px",
@@ -278,9 +278,9 @@ describe("NotesTable pinned identity columns", () => {
     const { container } = renderTable();
     await screen.findByText("Fr. 2300");
 
-    expect(columnGroupWidths(container).slice(0, LEADING_COLUMN_COUNT)).toEqual(
-      ["24px", "44px", "48px", "68px"],
-    );
+    expect(
+      columnGroupWidths(container).slice(0, LEADING_COLUMN_COUNT),
+    ).toStrictEqual(["24px", "44px", "48px", "68px"]);
   });
 
   test("pins the drag cell, selection, display order, thumbnail and catalog at accumulated left offsets", async () => {

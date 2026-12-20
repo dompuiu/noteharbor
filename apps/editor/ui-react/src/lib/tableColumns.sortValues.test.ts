@@ -64,7 +64,9 @@ describe("parseDenominationValue", () => {
     const ascending = ["25 Bani", "1 Leu", "5 Lei", "100 Lei", "1,000 Lei"],
       values = ascending.map(parseDenominationValue).map(numberOrFail);
 
-    expect(values).toEqual([...values].sort((left, right) => left - right));
+    expect(values).toStrictEqual(
+      [...values].sort((left, right) => left - right),
+    );
   });
 
   test("reads a thousands separator as a thousands separator", () => {

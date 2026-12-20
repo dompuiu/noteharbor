@@ -40,12 +40,12 @@ beforeEach(() => {
 describe("all notes table state", () => {
   test("defaults to collection order with every column visible", () => {
     expect.hasAssertions();
-    expect(loadAllNotesTableState()).toEqual({
+    expect(loadAllNotesTableState()).toStrictEqual({
       sortDirection: "asc",
       sortKey: undefined,
       visibleColumnKeys: defaultAllNotesVisibleColumnKeys(),
     });
-    expect(defaultAllNotesTableState()).toEqual(loadAllNotesTableState());
+    expect(defaultAllNotesTableState()).toStrictEqual(loadAllNotesTableState());
   });
 
   test("round-trips the sort and columns", () => {
@@ -57,7 +57,7 @@ describe("all notes table state", () => {
       visibleColumnKeys: ["issue_date", "serial"],
     });
 
-    expect(loadAllNotesTableState()).toEqual({
+    expect(loadAllNotesTableState()).toStrictEqual({
       sortDirection: "asc",
       sortKey: "issue_date",
       visibleColumnKeys: ["issue_date", "serial"],

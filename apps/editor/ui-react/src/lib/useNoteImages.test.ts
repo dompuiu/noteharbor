@@ -64,7 +64,7 @@ let expectInitialPreviewUnavailable = function expectInitialPreviewUnavailable(
 
     act(() => result.current.setSlotFile(frontThumb, invalid));
 
-    expect(result.current.pendingImages).toEqual({});
+    expect(result.current.pendingImages).toStrictEqual({});
   },
   expectThumbnailUploadAndDelete = function expectThumbnailUploadAndDelete(
     result: NoteImagesHandle,
@@ -112,13 +112,13 @@ describe("useNoteImages previews", () => {
     );
     act(() => result.current.clearScrapedImage("image_front_full"));
 
-    expect(result.current.pendingScrapedImages).toEqual({
+    expect(result.current.pendingScrapedImages).toStrictEqual({
       image_back_full: "/back.jpg",
     });
 
     act(() => result.current.clearScrapedImage("missing"));
 
-    expect(result.current.pendingScrapedImages).toEqual({
+    expect(result.current.pendingScrapedImages).toStrictEqual({
       image_back_full: "/back.jpg",
     });
   });
@@ -205,7 +205,7 @@ describe("useNoteImages slot edits", () => {
     });
 
     expect(result.current.activePasteSlot).toBeUndefined();
-    expect(result.current.generatedThumbnails).toEqual({
+    expect(result.current.generatedThumbnails).toStrictEqual({
       back: false,
       front: false,
     });

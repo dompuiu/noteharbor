@@ -85,7 +85,7 @@ const ALPHABET_NOTE_ID = 3,
     result: ReturnType<typeof setup>["result"],
   ): void {
     expect(result.current.currentMatchId).toBe(1);
-    expect(result.current.marksByNoteId.get(1)).toEqual({
+    expect(result.current.marksByNoteId.get(1)).toStrictEqual({
       denomination: ["alpha"],
     });
     expect(result.current.barProps.matchCount).toBe(2);
@@ -137,7 +137,7 @@ describe("useTableFind", () => {
     act(() => result.current.setQuery("alpha"));
 
     await waitFor(() =>
-      expect(result.current.matches.map((entry) => entry.id)).toEqual([
+      expect(result.current.matches.map((entry) => entry.id)).toStrictEqual([
         1,
         ALPHABET_NOTE_ID,
       ]),
@@ -198,7 +198,7 @@ describe("useTableFind", () => {
     expect(onCloseFocus).toHaveBeenCalledWith(2);
     expect(result.current.isOpen).toBe(false);
     expect(result.current.query).toBe("");
-    expect(result.current.matches).toEqual([]);
+    expect(result.current.matches).toStrictEqual([]);
   });
 
   test("offers Search all only when the wider scope has a match", async () => {

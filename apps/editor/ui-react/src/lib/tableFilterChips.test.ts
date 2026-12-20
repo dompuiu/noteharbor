@@ -33,16 +33,18 @@ type FilterChipUnit = ReturnType<typeof filterChipUnits>[number];
 describe("computeFilterChipPlan", () => {
   test("keeps every unit when the line has room or no width is known", () => {
     expect.hasAssertions();
-    expect(computeFilterChipPlan([unit("PMG")], WIDE_LINE_WIDTH)).toEqual({
-      hiddenCount: 0,
-      visibleCount: 1,
-    });
+    expect(computeFilterChipPlan([unit("PMG")], WIDE_LINE_WIDTH)).toStrictEqual(
+      {
+        hiddenCount: 0,
+        visibleCount: 1,
+      },
+    );
     expect(
       computeFilterChipPlan(
         [unit("A"), unit("B")],
         undefined as unknown as number,
       ),
-    ).toEqual({
+    ).toStrictEqual({
       hiddenCount: 0,
       visibleCount: 2,
     });
@@ -69,7 +71,7 @@ describe("computeFilterChipPlan", () => {
 
     const plan = computeFilterChipPlan([unit("A")], NARROW_LINE_WIDTH);
 
-    expect(plan).toEqual({ hiddenCount: 0, visibleCount: 1 });
+    expect(plan).toStrictEqual({ hiddenCount: 0, visibleCount: 1 });
   });
 
   test("adds the AND connector's cost to a new field group", () => {
@@ -92,7 +94,7 @@ describe("computeFilterChipBudget", () => {
         railWidth: 1160,
         units: [unit("PMG")],
       }),
-    ).toEqual({ availableWidth: 456, ownLine: false });
+    ).toStrictEqual({ availableWidth: 456, ownLine: false });
   });
 
   test("moves the chips down as soon as the line would need a +N", () => {
@@ -106,7 +108,7 @@ describe("computeFilterChipBudget", () => {
         railWidth: 900,
         units: [unit("PMG"), unit("PCGS", { index: 1 })],
       }),
-    ).toEqual({ availableWidth: 880, ownLine: true });
+    ).toStrictEqual({ availableWidth: 880, ownLine: true });
   });
 
   test("moves the chips down when the field's line has nothing left at all", () => {
@@ -119,7 +121,7 @@ describe("computeFilterChipBudget", () => {
         railWidth: 640,
         units: [],
       }),
-    ).toEqual({ availableWidth: 620, ownLine: true });
+    ).toStrictEqual({ availableWidth: 620, ownLine: true });
   });
 
   test("keeps a lone condition on the line even when it truncates", () => {
@@ -133,7 +135,7 @@ describe("computeFilterChipBudget", () => {
         railWidth: 900,
         units: [unit("PMG")],
       }),
-    ).toEqual({ availableWidth: 76, ownLine: false });
+    ).toStrictEqual({ availableWidth: 76, ownLine: false });
   });
 
   test("leaves the answer open until the controls are measured", () => {
@@ -147,7 +149,7 @@ describe("computeFilterChipBudget", () => {
         railWidth: 1160,
         units: [unit("PMG"), unit("PCGS", { index: 1 })],
       }),
-    ).toEqual({ availableWidth: undefined, ownLine: false });
+    ).toStrictEqual({ availableWidth: undefined, ownLine: false });
   });
 
   test("plans nothing against an unknown rail", () => {
@@ -158,7 +160,7 @@ describe("computeFilterChipBudget", () => {
         railWidth: undefined,
         units: [unit("PMG")],
       }),
-    ).toEqual({ availableWidth: undefined, ownLine: false });
+    ).toStrictEqual({ availableWidth: undefined, ownLine: false });
   });
 });
 
@@ -171,7 +173,7 @@ describe("filterChipUnits", () => {
 
   test("walks the conditions in table order, one unit per chip", () => {
     expect.hasAssertions();
-    expect(filterChipUnits(conditions)).toEqual([
+    expect(filterChipUnits(conditions)).toStrictEqual([
       {
         condition: conditions[0],
         field: "grading_company",
@@ -198,6 +200,6 @@ describe("filterChipUnits", () => {
 
   test("is empty without conditions", () => {
     expect.hasAssertions();
-    expect(filterChipUnits([])).toEqual([]);
+    expect(filterChipUnits([])).toStrictEqual([]);
   });
 });

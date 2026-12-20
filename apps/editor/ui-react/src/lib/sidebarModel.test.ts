@@ -148,10 +148,10 @@ describe("rowTarget and sameRow", () => {
     expect.hasAssertions();
     expect(
       rowTarget({ icon: "showcases", key: "a", label: "A", showcaseId: 10 }),
-    ).toEqual({ id: 10, scope: "showcase" });
+    ).toStrictEqual({ id: 10, scope: "showcase" });
     expect(
       rowTarget({ collectionId: 2, icon: "banknote", key: "b", label: "B" }),
-    ).toEqual({ id: 2, scope: "collection" });
+    ).toStrictEqual({ id: 2, scope: "collection" });
   });
 
   test("matches both the scope and the id", () => {
@@ -176,7 +176,7 @@ describe("sidebarGroups", () => {
       showcases,
     });
 
-    expect(catalog.items.map((item) => item.label)).toEqual([
+    expect(catalog.items.map((item) => item.label)).toStrictEqual([
       "All notes",
       "Default",
       "Archive",
@@ -198,7 +198,7 @@ describe("sidebarGroups", () => {
     expect(
       groups[0].items.find((item) => item.key === "collection-new")?.ariaLabel,
     ).toBe("Unsaved collection: Collection");
-    expect(groups[1].items.map((item) => item.label)).toEqual([
+    expect(groups[1].items.map((item) => item.label)).toStrictEqual([
       "Show One",
       "Show Two",
       "New showcase",
@@ -222,7 +222,7 @@ describe("cursorStopsFor", () => {
         }
         return stop.key;
       }),
-    ).toEqual([
+    ).toStrictEqual([
       "all-notes",
       "collection-1",
       "collection-2",

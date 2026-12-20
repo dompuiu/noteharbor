@@ -62,6 +62,6 @@ describe("getCollections connection reason", () => {
 
     stubFetch(async () => jsonResponse(HTTP_OK, { collections: [] }));
 
-    await expect(getCollections()).resolves.toEqual({ collections: [] });
+    await expect(getCollections()).resolves.toStrictEqual({ collections: [] });
   });
 });

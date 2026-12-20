@@ -370,7 +370,7 @@ let registerSearchQueryTests = function registerSearchQueryTests() {
 
         expect(
           Array.from(row.querySelectorAll("kbd"), (key) => key.textContent),
-        ).toEqual(["/"]);
+        ).toStrictEqual(["/"]);
       }
 
       await user.keyboard("{Escape}");

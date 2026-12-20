@@ -27,7 +27,7 @@ const note = function note(
 describe("rowRunAt", () => {
   test("bounds a single row by the list edges", () => {
     expect.hasAssertions();
-    expect(rowRunAt(notes, 0)).toEqual({
+    expect(rowRunAt(notes, 0)).toStrictEqual({
       canMoveDown: true,
       canMoveUp: false,
       end: 0,
@@ -48,7 +48,7 @@ describe("selectedRunFor", () => {
 
   test("is the whole selection when contiguous", () => {
     expect.hasAssertions();
-    expect(selectedRunFor(notes, new Set([2, THIRD_NOTE_ID]))).toEqual({
+    expect(selectedRunFor(notes, new Set([2, THIRD_NOTE_ID]))).toStrictEqual({
       canMoveDown: true,
       canMoveUp: true,
       end: 2,
@@ -61,18 +61,12 @@ describe("selectedRunFor", () => {
 describe("moveNotesRun", () => {
   test("moves a row past its neighbour", () => {
     expect.hasAssertions();
-    expect(ids(moveNotesRun(notes, rowRunAt(notes, 1), -1) ?? [])).toEqual([
-      2,
-      1,
-      THIRD_NOTE_ID,
-      FOURTH_NOTE_ID,
-    ]);
-    expect(ids(moveNotesRun(notes, rowRunAt(notes, 1), 1) ?? [])).toEqual([
-      1,
-      THIRD_NOTE_ID,
-      2,
-      FOURTH_NOTE_ID,
-    ]);
+    expect(
+      ids(moveNotesRun(notes, rowRunAt(notes, 1), -1) ?? []),
+    ).toStrictEqual([2, 1, THIRD_NOTE_ID, FOURTH_NOTE_ID]);
+    expect(ids(moveNotesRun(notes, rowRunAt(notes, 1), 1) ?? [])).toStrictEqual(
+      [1, THIRD_NOTE_ID, 2, FOURTH_NOTE_ID],
+    );
   });
 
   test("moves a contiguous run as one block", () => {
@@ -85,7 +79,7 @@ describe("moveNotesRun", () => {
           1,
         ) ?? [],
       ),
-    ).toEqual([1, FOURTH_NOTE_ID, 2, THIRD_NOTE_ID]);
+    ).toStrictEqual([1, FOURTH_NOTE_ID, 2, THIRD_NOTE_ID]);
   });
 
   test("refuses a move past the edge", () => {
@@ -106,6 +100,6 @@ describe("withDisplayOrder", () => {
         note(UNSET_DISPLAY_ORDER_NOTE_ID, undefined),
         note(ORDERED_NOTE_ID, EXISTING_DISPLAY_ORDER),
       ]).map((note) => note.display_order),
-    ).toEqual([1, 2]);
+    ).toStrictEqual([1, 2]);
   });
 });

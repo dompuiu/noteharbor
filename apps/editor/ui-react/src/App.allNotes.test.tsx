@@ -345,18 +345,18 @@ const required = function required<T>(value: T | null | undefined): T {
   ) {
     await commitFilter(user, "P-22a");
 
-    expect(catalogLinks()).toEqual(["P-22a"]);
+    expect(catalogLinks()).toStrictEqual(["P-22a"]);
 
     // The all-fields scope stays one pick away and finds serials and tags.
     await user.click(screen.getByRole("button", { name: "Clear all" }));
     await chooseFilterField(user, "All fields");
     await commitFilter(user, "SER-2", "All fields");
 
-    expect(catalogLinks()).toEqual(["Fr. 500"]);
+    expect(catalogLinks()).toStrictEqual(["Fr. 500"]);
 
     await commitFilter(user, "rare", "All fields");
 
-    expect(catalogLinks()).toEqual(["P-22a"]);
+    expect(catalogLinks()).toStrictEqual(["P-22a"]);
   },
   openCollectionPickerAndChooseVault =
     async function openCollectionPickerAndChooseVault(user: UserEvent) {
@@ -374,7 +374,7 @@ const required = function required<T>(value: T | null | undefined): T {
         within(listbox).getByRole("option", { name: "Vault (1)" }),
       );
 
-      expect(catalogLinks()).toEqual(["P-22a"]);
+      expect(catalogLinks()).toStrictEqual(["P-22a"]);
       expect(
         screen.getByText("1 of 3 notes across 2 collections"),
       ).toBeInTheDocument();
@@ -388,7 +388,7 @@ const required = function required<T>(value: T | null | undefined): T {
     ) {
       await commitFilter(user, "P-22a");
 
-      expect(catalogLinks()).toEqual(["P-22a"]);
+      expect(catalogLinks()).toStrictEqual(["P-22a"]);
 
       await chooseSelectOption(user, "Collection", "Serban's Notes (2)");
 
@@ -400,7 +400,7 @@ const required = function required<T>(value: T | null | undefined): T {
         screen.getAllByRole("button", { name: "Clear filters" })[0],
       );
 
-      expect(catalogLinks()).toEqual(["Fr. 2300", "Fr. 500", "P-22a"]);
+      expect(catalogLinks()).toStrictEqual(["Fr. 2300", "Fr. 500", "P-22a"]);
       expect(picker).toHaveValue("All collections (3)");
     },
   clickHeaderAndExpectLinks = async function clickHeaderAndExpectLinks(
@@ -410,7 +410,7 @@ const required = function required<T>(value: T | null | undefined): T {
   ) {
     await user.click(screen.getByRole("button", { name: headerName }));
 
-    expect(catalogLinks()).toEqual(expectedLinks);
+    expect(catalogLinks()).toStrictEqual(expectedLinks);
   },
   clearEmptyStateFilters = async function clearEmptyStateFilters(
     user: UserEvent,
@@ -800,7 +800,7 @@ const required = function required<T>(value: T | null | undefined): T {
         "SER-3{Enter}",
       );
 
-      expect(catalogLinks()).toEqual(["P-22a"]);
+      expect(catalogLinks()).toStrictEqual(["P-22a"]);
       expect(
         screen.getByText("1 of 3 notes across 2 collections"),
       ).toBeInTheDocument();
@@ -824,7 +824,7 @@ const required = function required<T>(value: T | null | undefined): T {
 
       const user = await renderReadyWithUser("Fr. 2300");
 
-      expect(catalogLinks()).toEqual(["Fr. 2300", "Fr. 500", "P-22a"]);
+      expect(catalogLinks()).toStrictEqual(["Fr. 2300", "Fr. 500", "P-22a"]);
 
       await clickHeaderAndExpectLinks(user, "Collection", [
         "Fr. 2300",
@@ -878,7 +878,7 @@ const required = function required<T>(value: T | null | undefined): T {
 
       await user.click(screen.getByRole("button", { name: "Date" }));
 
-      expect(catalogLinks()).toEqual(["Fr. 2300", "P-22a", "Fr. 500"]);
+      expect(catalogLinks()).toStrictEqual(["Fr. 2300", "P-22a", "Fr. 500"]);
 
       unmount();
       renderAllNotes();
@@ -887,7 +887,7 @@ const required = function required<T>(value: T | null | undefined): T {
       expect(
         screen.getByRole("button", { name: "Date" }).closest("th"),
       ).toHaveAttribute("aria-sort", "ascending");
-      expect(catalogLinks()).toEqual(["Fr. 2300", "P-22a", "Fr. 500"]);
+      expect(catalogLinks()).toStrictEqual(["Fr. 2300", "P-22a", "Fr. 500"]);
     });
   },
   registerAllNotesFilterTests = function registerAllNotesFilterTests() {
@@ -940,7 +940,7 @@ const required = function required<T>(value: T | null | undefined): T {
       expect(screen.getByTestId("search").textContent).toContain(
         "fc=tags%3Arare",
       );
-      expect(catalogLinks()).toEqual(["P-22a"]);
+      expect(catalogLinks()).toStrictEqual(["P-22a"]);
     });
 
     test("URL state restores the collection, sort and chips, and malformed values fall back", async () => {
@@ -954,7 +954,7 @@ const required = function required<T>(value: T | null | undefined): T {
       expect(screen.getByRole("combobox", { name: "Collection" })).toHaveValue(
         "Vault (1)",
       );
-      expect(catalogLinks()).toEqual(["P-22a"]);
+      expect(catalogLinks()).toStrictEqual(["P-22a"]);
       expect(
         screen.getByRole("button", { name: "Serial" }).closest("th"),
       ).toHaveAttribute("aria-sort", "descending");
@@ -971,7 +971,7 @@ const required = function required<T>(value: T | null | undefined): T {
       expect(screen.getByRole("combobox", { name: "Collection" })).toHaveValue(
         "All collections (3)",
       );
-      expect(catalogLinks()).toEqual(["Fr. 2300", "Fr. 500", "P-22a"]);
+      expect(catalogLinks()).toStrictEqual(["Fr. 2300", "Fr. 500", "P-22a"]);
     });
 
     test("changing filters replaces the URL entry instead of stacking history", async () => {
@@ -1092,7 +1092,7 @@ const required = function required<T>(value: T | null | undefined): T {
 
       await clearEmptyStateFilters(user);
 
-      expect(catalogLinks()).toEqual(["Fr. 2300", "Fr. 500", "P-22a"]);
+      expect(catalogLinks()).toStrictEqual(["Fr. 2300", "Fr. 500", "P-22a"]);
     });
 
     test("grade sorts numerically, not as printed text", async () => {
@@ -1104,11 +1104,11 @@ const required = function required<T>(value: T | null | undefined): T {
 
       await user.click(screen.getByRole("button", { name: "Grade" }));
 
-      expect(catalogLinks()).toEqual(["P-22a", "Fr. 500", "Fr. 2300"]);
+      expect(catalogLinks()).toStrictEqual(["P-22a", "Fr. 500", "Fr. 2300"]);
 
       await user.click(screen.getByRole("button", { name: "Grade" }));
 
-      expect(catalogLinks()).toEqual(["Fr. 2300", "Fr. 500", "P-22a"]);
+      expect(catalogLinks()).toStrictEqual(["Fr. 2300", "Fr. 500", "P-22a"]);
     });
 
     test("a one-collection library still offers the All collections choice and says so", async () => {

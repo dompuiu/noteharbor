@@ -260,7 +260,7 @@ describe("NotesTable hardening: a failed load", () => {
       {
         const reported = await reportedConnectionFailures();
 
-        expect(reported).toEqual([reason]);
+        expect(reported).toStrictEqual([reason]);
         expect(
           screen.queryByRole("heading", {
             name: "Couldn’t load this collection’s notes.",

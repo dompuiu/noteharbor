@@ -56,7 +56,7 @@ let registerStorageRoundTripTests = function registerStorageRoundTripTests() {
 
     test("defaults to display order with every column visible", () => {
       expect.hasAssertions();
-      expect(loadTableState(collectionId)).toEqual({
+      expect(loadTableState(collectionId)).toStrictEqual({
         sortDirection: "asc",
         sortKey: defaultSortKey,
         visibleColumnKeys: defaultVisibleColumnKeys(),
@@ -72,7 +72,7 @@ let registerStorageRoundTripTests = function registerStorageRoundTripTests() {
         visibleColumnKeys: ["id", "denomination", "serial"],
       });
 
-      expect(loadTableState(collectionId)).toEqual({
+      expect(loadTableState(collectionId)).toStrictEqual({
         sortDirection: "desc",
         sortKey: "denomination",
         visibleColumnKeys: ["id", "denomination", "serial"],
@@ -116,7 +116,7 @@ let registerStorageRoundTripTests = function registerStorageRoundTripTests() {
         }),
       );
 
-      expect(loadTableState(collectionId).visibleColumnKeys).toEqual([
+      expect(loadTableState(collectionId).visibleColumnKeys).toStrictEqual([
         "id",
         "denomination",
       ]);
@@ -130,7 +130,7 @@ let registerStorageRoundTripTests = function registerStorageRoundTripTests() {
         savedState({ visibleColumnKeys: ["id"] }),
       );
 
-      expect(loadTableState(collectionId).visibleColumnKeys).toEqual(
+      expect(loadTableState(collectionId).visibleColumnKeys).toStrictEqual(
         defaultVisibleColumnKeys(),
       );
     });
@@ -173,7 +173,9 @@ let registerStorageRoundTripTests = function registerStorageRoundTripTests() {
       });
 
       expect(window.localStorage).toHaveLength(0);
-      expect(loadTableState(missingCollectionId)).toEqual(defaultTableState());
+      expect(loadTableState(missingCollectionId)).toStrictEqual(
+        defaultTableState(),
+      );
     });
 
     test("prunes the saved state of a deleted collection", () => {
@@ -291,7 +293,7 @@ describe("desktop-backed table states", () => {
 
     await hydrateDesktopTableStates();
 
-    expect(loadTableState(1)).toEqual({
+    expect(loadTableState(1)).toStrictEqual({
       sortDirection: "desc",
       sortKey: "denomination",
       visibleColumnKeys: ["id", "denomination"],

@@ -80,7 +80,7 @@ const ACTIONS_COLUMN_WIDTH = 54,
 describe("table column model", () => {
   test("describes every column once, in render order", () => {
     expect.hasAssertions();
-    expect(tableColumns.map((column) => column.key)).toEqual([
+    expect(tableColumns.map((column) => column.key)).toStrictEqual([
       "reorder",
       "selection",
       "id",
@@ -94,7 +94,7 @@ describe("table column model", () => {
       "tags",
       "actions",
     ]);
-    expect(tableColumns.map((column) => column.label)).toEqual([
+    expect(tableColumns.map((column) => column.label)).toStrictEqual([
       "",
       "",
       "#",
@@ -115,12 +115,12 @@ describe("table column model", () => {
       tableColumns
         .filter((column) => "pin" in column && column.pin === "end")
         .map((column) => column.key),
-    ).toEqual(["actions"]);
+    ).toStrictEqual(["actions"]);
   });
 
   test("keeps today's filter columns and prefix match modes", () => {
     expect.hasAssertions();
-    expect(filterColumnKeys).toEqual([
+    expect(filterColumnKeys).toStrictEqual([
       "catalog_number",
       "denomination",
       "issue_date",
@@ -176,7 +176,7 @@ describe("table column model", () => {
 
   test("sorts by the display-order id plus the data columns", () => {
     expect.hasAssertions();
-    expect(sortableColumnKeys).toEqual([
+    expect(sortableColumnKeys).toStrictEqual([
       "id",
       "catalog_number",
       "denomination",
@@ -199,7 +199,7 @@ describe("table column model", () => {
 
   test("shares the slideshow filter parameters with the filter columns", () => {
     expect.hasAssertions();
-    expect(slideshowFilterKeys).toEqual(filterColumnKeys);
+    expect(slideshowFilterKeys).toStrictEqual(filterColumnKeys);
 
     for (const key of slideshowFilterKeys) {
       expect(column(key).slideshowFilter).toBe(true);
@@ -208,10 +208,10 @@ describe("table column model", () => {
 
   test("derives the picker's choices from hideable metadata", () => {
     expect.hasAssertions();
-    expect(hideableColumns).toEqual(
+    expect(hideableColumns).toStrictEqual(
       tableColumns.filter((column) => column.hideable),
     );
-    expect(hideableColumnKeys).toEqual([
+    expect(hideableColumnKeys).toStrictEqual([
       "id",
       "denomination",
       "issue_date",
@@ -222,7 +222,7 @@ describe("table column model", () => {
     ]);
     // The permanent catalog column is data but not a choice; the one-column
     // Floor applies to the field columns the collector can hide.
-    expect(hideableDataColumns.map((column) => column.key)).toEqual([
+    expect(hideableDataColumns.map((column) => column.key)).toStrictEqual([
       "denomination",
       "issue_date",
       "grading_company",
@@ -265,12 +265,18 @@ describe("table column sizing and pinning", () => {
       tableColumns
         .filter((column) => column.sticky)
         .map((column) => column.key),
-    ).toEqual(["reorder", "selection", "id", "thumbnail", "catalog_number"]);
+    ).toStrictEqual([
+      "reorder",
+      "selection",
+      "id",
+      "thumbnail",
+      "catalog_number",
+    ]);
     expect(
       tableColumns
         .filter((column) => !column.hideable)
         .map((column) => column.key),
-    ).toEqual([
+    ).toStrictEqual([
       "reorder",
       "selection",
       "thumbnail",
@@ -365,7 +371,7 @@ describe("tableColumnWidths", () => {
 describe("stickyOffsets", () => {
   test("accumulates the declared widths of the pinned columns in table order", () => {
     expect.hasAssertions();
-    expect(stickyOffsets()).toEqual({
+    expect(stickyOffsets()).toStrictEqual({
       catalog_number: 184,
       id: 68,
       reorder: 0,
@@ -383,7 +389,7 @@ describe("stickyOffsets", () => {
       { key: "last", sticky: true, width: 30 },
     ];
 
-    expect(stickyOffsets(interleaved)).toEqual({ first: 0, last: 10 });
+    expect(stickyOffsets(interleaved)).toStrictEqual({ first: 0, last: 10 });
   });
 
   test("leaves no gap when a middle pinned column is hidden", () => {
@@ -394,7 +400,7 @@ describe("stickyOffsets", () => {
       ),
       offsets = stickyOffsets(withoutThumbnail);
 
-    expect(offsets).toEqual({
+    expect(offsets).toStrictEqual({
       catalog_number:
         REORDER_COLUMN_WIDTH + SELECTION_COLUMN_WIDTH + ID_COLUMN_WIDTH,
       id: 68,
@@ -420,7 +426,7 @@ describe("stickyOffsets", () => {
       thumbnail: 60,
     });
 
-    expect(offsets).toEqual({
+    expect(offsets).toStrictEqual({
       catalog_number:
         REORDER_COLUMN_WIDTH +
         RENDERED_SELECTION_WIDTH +
@@ -460,7 +466,7 @@ describe("lastStickyKey", () => {
 describe("stickyRightOffsets", () => {
   test("pins the row actions to the right edge", () => {
     expect.hasAssertions();
-    expect(stickyRightOffsets()).toEqual({ actions: 0 });
+    expect(stickyRightOffsets()).toStrictEqual({ actions: 0 });
   });
 
   test("stacks end-pinned columns from the right", () => {
@@ -471,7 +477,10 @@ describe("stickyRightOffsets", () => {
       { key: "trailing", pin: "end" as const, width: 20 },
     ];
 
-    expect(stickyRightOffsets(columns)).toEqual({ actions: 20, trailing: 0 });
+    expect(stickyRightOffsets(columns)).toStrictEqual({
+      actions: 20,
+      trailing: 0,
+    });
   });
 
   test("ignores left-pinned and scrolling columns", () => {
@@ -486,7 +495,7 @@ describe("stickyRightOffsets", () => {
 
   test("uses rendered widths when the end pin flexes", () => {
     expect.hasAssertions();
-    expect(stickyRightOffsets(tableColumns, { actions: 44 })).toEqual({
+    expect(stickyRightOffsets(tableColumns, { actions: 44 })).toStrictEqual({
       actions: 0,
     });
   });
@@ -528,7 +537,7 @@ describe("matchesSearchQuery", () => {
 
   test("searches every data column and tag names", () => {
     expect.hasAssertions();
-    expect(searchColumnKeys).toEqual([
+    expect(searchColumnKeys).toStrictEqual([
       "catalog_number",
       "denomination",
       "issue_date",

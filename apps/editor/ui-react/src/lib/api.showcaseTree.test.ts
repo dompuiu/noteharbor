@@ -46,7 +46,7 @@ describe("category API calls", () => {
       jsonResponse(HTTP_OK_STATUS, { categories: [] }),
     );
 
-    await expect(getCategories()).resolves.toEqual({ categories: [] });
+    await expect(getCategories()).resolves.toStrictEqual({ categories: [] });
     expect(fetchMock).toHaveBeenCalledWith("/api/categories");
   });
 
@@ -93,7 +93,7 @@ describe("showcase tree API calls", () => {
       jsonResponse(HTTP_OK_STATUS, { nodes: [], showcase_id: 3 }),
     );
 
-    await expect(getShowcaseTree(SHOWCASE_ID)).resolves.toEqual({
+    await expect(getShowcaseTree(SHOWCASE_ID)).resolves.toStrictEqual({
       nodes: [],
       showcase_id: 3,
     });
@@ -154,7 +154,9 @@ describe("showcase tree API calls", () => {
 
       expect(clearBody).toHaveProperty("cover_note_id");
       expect(clearBody.cover_note_id).toBeNull();
-      expect(JSON.parse(textValue(calls[1][1].body))).toEqual({ name: "New" });
+      expect(JSON.parse(textValue(calls[1][1].body))).toStrictEqual({
+        name: "New",
+      });
     }
   });
 
@@ -165,7 +167,7 @@ describe("showcase tree API calls", () => {
       jsonResponse(HTTP_OK_STATUS, { success: true }),
     );
 
-    await expect(deleteNode(NODE_ID)).resolves.toEqual({ success: true });
+    await expect(deleteNode(NODE_ID)).resolves.toStrictEqual({ success: true });
     expect(fetchMock).toHaveBeenCalledWith("/api/nodes/5", {
       method: "DELETE",
     });
@@ -212,7 +214,9 @@ describe("showcase tree API calls", () => {
         body = JSON.parse(textValue(options.body)) as Record<string, unknown>;
 
       expect(url).toBe("/api/nodes/order");
-      expect(options.headers).toEqual({ "Content-Type": "application/json" });
+      expect(options.headers).toStrictEqual({
+        "Content-Type": "application/json",
+      });
       expect(options.method).toBe("PUT");
       expect(body).toMatchObject({
         node_ids: [NODE_ID, THIRD_NODE_ID],

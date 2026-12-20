@@ -125,7 +125,7 @@ import useNoteScrape from "./useNoteScrape";
 
       expect(result.current.scrapeConflictOverlayOpen).toBe(true);
       expect(result.current.scrapeConflicts).toHaveLength(1);
-      expect(result.current.scrapeProgress).toEqual({
+      expect(result.current.scrapeProgress).toStrictEqual({
         count: 3,
         source: "PMG",
       });
@@ -165,7 +165,9 @@ import useNoteScrape from "./useNoteScrape";
         act(() => result.current.handleApplyScrapeConflictSelections());
 
         expect(result.current.scrapeConflictOverlayOpen).toBe(false);
-        expect(result.current.scrapeSummary).toEqual({ reason: "filled" });
+        expect(result.current.scrapeSummary).toStrictEqual({
+          reason: "filled",
+        });
       },
     exerciseConcurrentScrapes = async function exerciseConcurrentScrapes(
       status: ReturnType<typeof deferred<{ available: boolean }>>,
@@ -303,12 +305,12 @@ import useNoteScrape from "./useNoteScrape";
       });
       act(() => result.current.handleCancelScrapeConflicts());
 
-      expect(result.current.scrapeSummary).toEqual({ reason: "kept" });
+      expect(result.current.scrapeSummary).toStrictEqual({ reason: "kept" });
       expect(result.current.scrapeConflictOverlayOpen).toBe(false);
 
       act(() => result.current.handleApplyScrapeConflictSelections());
 
-      expect(result.current.scrapeSummary).toEqual({ reason: "kept" });
+      expect(result.current.scrapeSummary).toStrictEqual({ reason: "kept" });
     });
 
     test("reports timed-out and generic scrape failures", async () => {
@@ -460,7 +462,9 @@ import useNoteScrape from "./useNoteScrape";
         });
 
         expect(api.scrapePreview).toHaveBeenCalledTimes(2);
-        expect(result.current.scrapeSummary).toEqual({ reason: "filled" });
+        expect(result.current.scrapeSummary).toStrictEqual({
+          reason: "filled",
+        });
       }
     });
 

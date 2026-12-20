@@ -24,7 +24,7 @@ describe("getHealth", () => {
 
     stubFetch(() => Promise.reject(new Error("connection refused")));
 
-    await expect(getHealth()).resolves.toEqual({
+    await expect(getHealth()).resolves.toStrictEqual({
       connected: false,
       reason: "server",
     });
@@ -37,7 +37,7 @@ describe("getHealth", () => {
       jsonResponse(HTTP_SERVICE_UNAVAILABLE, { ok: false }),
     );
 
-    await expect(getHealth()).resolves.toEqual({
+    await expect(getHealth()).resolves.toStrictEqual({
       connected: false,
       reason: "database",
     });
@@ -50,7 +50,7 @@ describe("getHealth", () => {
       jsonResponse(HTTP_INTERNAL_SERVER_ERROR, { ok: false }),
     );
 
-    await expect(getHealth()).resolves.toEqual({
+    await expect(getHealth()).resolves.toStrictEqual({
       connected: false,
       reason: "generic",
     });
@@ -61,7 +61,7 @@ describe("getHealth", () => {
 
     stubFetch(async () => jsonResponse(HTTP_OK, { ok: true }));
 
-    await expect(getHealth()).resolves.toEqual({ connected: true });
+    await expect(getHealth()).resolves.toStrictEqual({ connected: true });
   });
 
   test("reports a generic problem when a 200 lacks ok:true", async () => {
@@ -69,7 +69,7 @@ describe("getHealth", () => {
 
     stubFetch(async () => jsonResponse(HTTP_OK, {}));
 
-    await expect(getHealth()).resolves.toEqual({
+    await expect(getHealth()).resolves.toStrictEqual({
       connected: false,
       reason: "generic",
     });
@@ -80,7 +80,7 @@ describe("getHealth", () => {
 
     stubFetch(async () => jsonResponse(HTTP_CREATED, { ok: true }));
 
-    await expect(getHealth()).resolves.toEqual({
+    await expect(getHealth()).resolves.toStrictEqual({
       connected: false,
       reason: "generic",
     });

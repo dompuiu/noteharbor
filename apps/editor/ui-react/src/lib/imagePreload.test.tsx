@@ -60,7 +60,7 @@ describe("preloadImage", () => {
     module.preloadImage("/api/images/notes/2/front-full.jpg?v=1");
 
     expect(createdImages).toHaveLength(2);
-    expect(createdImages.map((image) => image.src)).toEqual([
+    expect(createdImages.map((image) => image.src)).toStrictEqual([
       "/api/images/notes/1/front-full.jpg?v=1",
       "/api/images/notes/2/front-full.jpg?v=1",
     ]);
@@ -156,14 +156,13 @@ describe("neighbouringImageSources", () => {
 
   test("returns the previous and next source, wrapping at both edges", () => {
     expect.hasAssertions();
-    expect(module.neighbouringImageSources(items, 0)).toEqual([
+    expect(module.neighbouringImageSources(items, 0)).toStrictEqual([
       "/back?v=1",
       "/next-back?v=1",
     ]);
-    expect(module.neighbouringImageSources(items, lastItemIndex)).toEqual([
-      "/front?v=1",
-      "/next-front?v=1",
-    ]);
+    expect(module.neighbouringImageSources(items, lastItemIndex)).toStrictEqual(
+      ["/front?v=1", "/next-front?v=1"],
+    );
   });
 
   test("skips a missing source and a neighbour identical to the open image", () => {
@@ -173,13 +172,15 @@ describe("neighbouringImageSources", () => {
         [{ src: "/only?v=1" }, { src: undefined }, { src: "/only?v=1" }],
         0,
       ),
-    ).toEqual([]);
+    ).toStrictEqual([]);
   });
 
   test("returns nothing for a single image or a missing index", () => {
     expect.hasAssertions();
-    expect(module.neighbouringImageSources([{ src: "/only" }], 0)).toEqual([]);
-    expect(module.neighbouringImageSources(items, -1)).toEqual([]);
+    expect(
+      module.neighbouringImageSources([{ src: "/only" }], 0),
+    ).toStrictEqual([]);
+    expect(module.neighbouringImageSources(items, -1)).toStrictEqual([]);
   });
 });
 

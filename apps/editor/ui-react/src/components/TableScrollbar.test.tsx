@@ -212,7 +212,7 @@ describe("TableScrollbar visibility", () => {
     expect(thumb).toHaveAttribute("aria-valuenow", "0");
     expect(thumb).toHaveAttribute("aria-controls", "notes-table");
     expect(onVisibleChange).toHaveBeenLastCalledWith(true);
-    expect(FakeResizeObserver.instances[0].observed).toEqual([
+    expect(FakeResizeObserver.instances[0].observed).toStrictEqual([
       scroller,
       header,
     ]);
@@ -304,7 +304,7 @@ describe("TableScrollbar pointer and keyboard controls", () => {
     pressVerticalArrowKeys(thumb, scroller);
     pressPageAndEdgeKeys(thumb);
 
-    expect(onPage.mock.calls).toEqual([[1], [-1]]);
+    expect(onPage.mock.calls).toStrictEqual([[1], [-1]]);
     expect(onFirstRow).toHaveBeenCalledTimes(1);
     expect(onLastRow).toHaveBeenCalledTimes(1);
   });

@@ -167,15 +167,27 @@ describe("NotesTable scanning", () => {
       { container } = renderTable();
     await screen.findByText("AAAA");
 
-    expect(bodyDenominations(container)).toEqual(["AAAA", "BBBB", "CCCC"]);
+    expect(bodyDenominations(container)).toStrictEqual([
+      "AAAA",
+      "BBBB",
+      "CCCC",
+    ]);
 
     await user.click(screen.getByRole("button", { name: "#" }));
 
-    expect(bodyDenominations(container)).toEqual(["CCCC", "BBBB", "AAAA"]);
+    expect(bodyDenominations(container)).toStrictEqual([
+      "CCCC",
+      "BBBB",
+      "AAAA",
+    ]);
 
     await user.click(screen.getByRole("button", { name: "#" }));
 
-    expect(bodyDenominations(container)).toEqual(["AAAA", "BBBB", "CCCC"]);
+    expect(bodyDenominations(container)).toStrictEqual([
+      "AAAA",
+      "BBBB",
+      "CCCC",
+    ]);
   });
 
   test("exposes the sort state through aria-sort, not arrow text", async () => {

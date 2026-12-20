@@ -8,26 +8,32 @@ const key = function key(name: string, shiftKey = false) {
 describe("resolveListboxMove", () => {
   test("maps arrows and their letter aliases to one step", () => {
     expect.hasAssertions();
-    expect(resolveListboxMove(key("ArrowDown"))).toEqual({
+    expect(resolveListboxMove(key("ArrowDown"))).toStrictEqual({
       delta: 1,
       type: "step",
     });
-    expect(resolveListboxMove(key("j"))).toEqual({ delta: 1, type: "step" });
-    expect(resolveListboxMove(key("ArrowUp"))).toEqual({
+    expect(resolveListboxMove(key("j"))).toStrictEqual({
+      delta: 1,
+      type: "step",
+    });
+    expect(resolveListboxMove(key("ArrowUp"))).toStrictEqual({
       delta: -1,
       type: "step",
     });
-    expect(resolveListboxMove(key("k"))).toEqual({ delta: -1, type: "step" });
+    expect(resolveListboxMove(key("k"))).toStrictEqual({
+      delta: -1,
+      type: "step",
+    });
   });
 
   test("leaves the horizontal aliases to lists that opt in", () => {
     expect.hasAssertions();
     expect(resolveListboxMove(key("ArrowRight"))).toBeUndefined();
     expect(resolveListboxMove(key("h"))).toBeUndefined();
-    expect(resolveListboxMove(key("ArrowRight"), { horizontal: true })).toEqual(
-      { delta: 1, type: "step" },
-    );
-    expect(resolveListboxMove(key("h"), { horizontal: true })).toEqual({
+    expect(
+      resolveListboxMove(key("ArrowRight"), { horizontal: true }),
+    ).toStrictEqual({ delta: 1, type: "step" });
+    expect(resolveListboxMove(key("h"), { horizontal: true })).toStrictEqual({
       delta: -1,
       type: "step",
     });
@@ -35,28 +41,30 @@ describe("resolveListboxMove", () => {
 
   test("jumps to an edge on Home and End", () => {
     expect.hasAssertions();
-    expect(resolveListboxMove(key("Home"))).toEqual({
+    expect(resolveListboxMove(key("Home"))).toStrictEqual({
       edge: "start",
       type: "edge",
     });
-    expect(resolveListboxMove(key("End"))).toEqual({
+    expect(resolveListboxMove(key("End"))).toStrictEqual({
       edge: "end",
       type: "edge",
     });
-    expect(resolveListboxMove(key("Home"), { horizontal: true })).toEqual({
-      edge: "start",
-      type: "edge",
-    });
+    expect(resolveListboxMove(key("Home"), { horizontal: true })).toStrictEqual(
+      {
+        edge: "start",
+        type: "edge",
+      },
+    );
   });
 
   test("pages only when the list asks for it", () => {
     expect.hasAssertions();
     expect(resolveListboxMove(key("PageDown"))).toBeUndefined();
-    expect(resolveListboxMove(key("PageDown"), { page: true })).toEqual({
+    expect(resolveListboxMove(key("PageDown"), { page: true })).toStrictEqual({
       delta: 1,
       type: "page",
     });
-    expect(resolveListboxMove(key("PageUp"), { page: true })).toEqual({
+    expect(resolveListboxMove(key("PageUp"), { page: true })).toStrictEqual({
       delta: -1,
       type: "page",
     });
@@ -64,7 +72,7 @@ describe("resolveListboxMove", () => {
 
   test("keeps Shift+Arrow for a caller that uses it, but still pages", () => {
     expect.hasAssertions();
-    expect(resolveListboxMove(key("ArrowDown", true))).toEqual({
+    expect(resolveListboxMove(key("ArrowDown", true))).toStrictEqual({
       delta: 1,
       type: "step",
     });
@@ -73,13 +81,13 @@ describe("resolveListboxMove", () => {
     ).toBeUndefined();
     expect(
       resolveListboxMove(key("Home", true), { shiftSteps: false }),
-    ).toEqual({ edge: "start", type: "edge" });
+    ).toStrictEqual({ edge: "start", type: "edge" });
     expect(
       resolveListboxMove(key("PageDown", true), {
         page: true,
         shiftSteps: false,
       }),
-    ).toEqual({ delta: 1, type: "page" });
+    ).toStrictEqual({ delta: 1, type: "page" });
   });
 
   test("ignores every other key", () => {
@@ -93,7 +101,10 @@ describe("resolveListboxMove", () => {
     expect.hasAssertions();
     expect(resolveListboxMove(key("J", true))).toBeUndefined();
     expect(resolveListboxMove(key("J"))).toBeUndefined();
-    expect(resolveListboxMove(key("j"))).toEqual({ delta: 1, type: "step" });
+    expect(resolveListboxMove(key("j"))).toStrictEqual({
+      delta: 1,
+      type: "step",
+    });
     expect(
       resolveListboxMove(key("J", true), { horizontal: true }),
     ).toBeUndefined();

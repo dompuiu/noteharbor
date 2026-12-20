@@ -146,13 +146,16 @@ let setupWithFocusedPageButton = function setupWithFocusedPageButton(): {
       result.current.startDrag("collection", 1, dragEvent());
     });
 
-    expect(result.current.draggedRow).toEqual({ id: 1, scope: "collection" });
+    expect(result.current.draggedRow).toStrictEqual({
+      id: 1,
+      scope: "collection",
+    });
 
     act(() => {
       result.current.updateDropTarget("showcase", 1, dragEvent());
     });
 
-    expect(result.current.dropTarget).toEqual({
+    expect(result.current.dropTarget).toStrictEqual({
       id: 1,
       placement: "before",
       scope: "collection",

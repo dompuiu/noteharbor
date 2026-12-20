@@ -397,7 +397,7 @@ const ROW_HEIGHT = 43,
     expected: string[],
   ) {
     await waitFor(() => {
-      expect(rowDenominations(container)).toEqual(expected);
+      expect(rowDenominations(container)).toStrictEqual(expected);
     });
   },
   expectRowLabelsContain = function expectRowLabelsContain(
@@ -496,7 +496,7 @@ const ROW_HEIGHT = 43,
   expectMovedAltDownState = function expectMovedAltDownState(
     container: HTMLElement,
   ) {
-    expect(rowDenominations(container)).toEqual(["BBBB", "AAAA", "CCCC"]);
+    expect(rowDenominations(container)).toStrictEqual(["BBBB", "AAAA", "CCCC"]);
     expect(rowFor(container, "AAAA")).toHaveFocus();
     expect(rowFor(container, "AAAA")).toHaveClass("table-row-link--active");
   },
@@ -510,7 +510,7 @@ const ROW_HEIGHT = 43,
       await focusRow(container, "BBBB");
       await user.keyboard("{Alt>}{ArrowDown}{/Alt}");
 
-      expect(rowDenominations(container)).toEqual([
+      expect(rowDenominations(container)).toStrictEqual([
         "AAAA",
         "BBBB",
         "CCCC",
@@ -557,7 +557,11 @@ const ROW_HEIGHT = 43,
     async function expectFailedKeyboardSaveRolledBack(container: HTMLElement) {
       await expectSaveErrorShown();
 
-      expect(rowDenominations(container)).toEqual(["AAAA", "BBBB", "CCCC"]);
+      expect(rowDenominations(container)).toStrictEqual([
+        "AAAA",
+        "BBBB",
+        "CCCC",
+      ]);
       expect(rowFor(container, "AAAA")).toHaveFocus();
     },
   openRowMenu = async function openRowMenu(
@@ -604,7 +608,7 @@ const ROW_HEIGHT = 43,
     // CCCC moves.
     await activateMoveItem(user, menu, "Move down");
 
-    expect(rowDenominations(container)).toEqual([
+    expect(rowDenominations(container)).toStrictEqual([
       "AAAA",
       "BBBB",
       "DDDD",
@@ -648,7 +652,7 @@ const ROW_HEIGHT = 43,
 
     await user.click(moveDown);
 
-    expect(rowDenominations(container)).toEqual([
+    expect(rowDenominations(container)).toStrictEqual([
       "AAAA",
       "DDDD",
       "BBBB",
@@ -697,7 +701,7 @@ const ROW_HEIGHT = 43,
       expect(moveDown).not.toHaveAttribute("aria-disabled");
     });
 
-    expect(rowDenominations(container)).toEqual([
+    expect(rowDenominations(container)).toStrictEqual([
       "AAAA",
       "DDDD",
       "BBBB",
@@ -798,7 +802,7 @@ const ROW_HEIGHT = 43,
     // Being dropped by the save-in-flight gate.
     await user.keyboard("{Alt>}{ArrowDown}{/Alt}");
 
-    expect(rowDenominations(container)).toEqual([
+    expect(rowDenominations(container)).toStrictEqual([
       "BBBB",
       "CCCC",
       "AAAA",
@@ -832,7 +836,7 @@ const ROW_HEIGHT = 43,
       ).not.toBeInTheDocument();
     });
     await waitFor(() => {
-      expect(rowDenominations(container)).toEqual(expectedRows);
+      expect(rowDenominations(container)).toStrictEqual(expectedRows);
     });
   },
   registerNotesReorderTests1 = function registerNotesReorderTests1() {
@@ -957,7 +961,11 @@ const ROW_HEIGHT = 43,
 
       await clickUndoAndExpectOrder(user, [1, 2, THIRD_NOTE_ID]);
 
-      expect(rowDenominations(container)).toEqual(["AAAA", "BBBB", "CCCC"]);
+      expect(rowDenominations(container)).toStrictEqual([
+        "AAAA",
+        "BBBB",
+        "CCCC",
+      ]);
 
       await waitForUndoHidden();
     });
@@ -994,7 +1002,11 @@ const ROW_HEIGHT = 43,
       await waitForFooterStatus(container, "Moved to position 3");
       await clickUndoAndExpectOrder(user, [2, 1, THIRD_NOTE_ID]);
 
-      expect(rowDenominations(container)).toEqual(["BBBB", "AAAA", "CCCC"]);
+      expect(rowDenominations(container)).toStrictEqual([
+        "BBBB",
+        "AAAA",
+        "CCCC",
+      ]);
     });
 
     test("a failed save leaves the previous undo offer alone", async () => {
@@ -1143,7 +1155,11 @@ const ROW_HEIGHT = 43,
 
       await user.keyboard("{Alt>}{ArrowUp}{/Alt}");
 
-      expect(rowDenominations(container)).toEqual(["AAAA", "CCCC", "BBBB"]);
+      expect(rowDenominations(container)).toStrictEqual([
+        "AAAA",
+        "CCCC",
+        "BBBB",
+      ]);
       expect(rowFor(container, "CCCC")).toHaveFocus();
 
       await waitFor(() => {
@@ -1172,7 +1188,7 @@ const ROW_HEIGHT = 43,
       await screen.findByText("AAAA");
       await selectRangeAndMoveDown(container, user);
 
-      expect(rowDenominations(container)).toEqual([
+      expect(rowDenominations(container)).toStrictEqual([
         "AAAA",
         "DDDD",
         "BBBB",
@@ -1206,7 +1222,11 @@ const ROW_HEIGHT = 43,
       await user.keyboard("{Alt>}{ArrowDown}{/Alt}");
 
       expect(reorderNotes).not.toHaveBeenCalled();
-      expect(rowDenominations(container)).toEqual(["AAAA", "BBBB", "CCCC"]);
+      expect(rowDenominations(container)).toStrictEqual([
+        "AAAA",
+        "BBBB",
+        "CCCC",
+      ]);
     });
   },
   registerNotesReorderTests3 = function registerNotesReorderTests3() {
@@ -1227,7 +1247,7 @@ const ROW_HEIGHT = 43,
       await user.keyboard("{Alt>}{ArrowDown}{/Alt}");
 
       expect(reorderNotes).not.toHaveBeenCalled();
-      expect(rowDenominations(container)).toEqual(["AAAA"]);
+      expect(rowDenominations(container)).toStrictEqual(["AAAA"]);
 
       await waitFor(() => {
         expect(container.querySelector(".table-announcer")).toHaveTextContent(
@@ -1249,7 +1269,11 @@ const ROW_HEIGHT = 43,
       await user.keyboard("{Alt>}{ArrowDown}{/Alt}");
 
       expect(reorderNotes).not.toHaveBeenCalled();
-      expect(rowDenominations(container)).toEqual(["AAAA", "BBBB", "CCCC"]);
+      expect(rowDenominations(container)).toStrictEqual([
+        "AAAA",
+        "BBBB",
+        "CCCC",
+      ]);
 
       await waitFor(() => {
         expect(container.querySelector(".table-announcer")).toHaveTextContent(
@@ -1269,11 +1293,19 @@ const ROW_HEIGHT = 43,
       await focusAndMoveDown(container, user, "AAAA");
 
       // The optimistic move lands at once...
-      expect(rowDenominations(container)).toEqual(["BBBB", "AAAA", "CCCC"]);
+      expect(rowDenominations(container)).toStrictEqual([
+        "BBBB",
+        "AAAA",
+        "CCCC",
+      ]);
 
       await waitForReorderCall([2, 1, THIRD_NOTE_ID]);
 
-      expect(rowDenominations(container)).toEqual(["BBBB", "AAAA", "CCCC"]);
+      expect(rowDenominations(container)).toStrictEqual([
+        "BBBB",
+        "AAAA",
+        "CCCC",
+      ]);
 
       // ...and the rejection restores the order from before the move.
       await act(async () => {
@@ -1295,7 +1327,11 @@ const ROW_HEIGHT = 43,
       await user.keyboard("{Shift>}{ArrowUp}{/Shift}");
 
       expect(reorderNotes).not.toHaveBeenCalled();
-      expect(rowDenominations(container)).toEqual(["AAAA", "BBBB", "CCCC"]);
+      expect(rowDenominations(container)).toStrictEqual([
+        "AAAA",
+        "BBBB",
+        "CCCC",
+      ]);
       expect(rowFor(container, "BBBB")).toHaveFocus();
     });
 
@@ -1362,7 +1398,7 @@ const ROW_HEIGHT = 43,
       await user.click(screen.getByLabelText("Select CCCC"));
       await moveRowThroughMenu(user, "EEEE", "Move up");
 
-      expect(rowDenominations(container)).toEqual([
+      expect(rowDenominations(container)).toStrictEqual([
         "AAAA",
         "BBBB",
         "CCCC",
@@ -1425,7 +1461,7 @@ const ROW_HEIGHT = 43,
       expectGappedBulkBarDisabled();
 
       expect(reorderNotes).not.toHaveBeenCalled();
-      expect(rowDenominations(container)).toEqual([
+      expect(rowDenominations(container)).toStrictEqual([
         "AAAA",
         "BBBB",
         "CCCC",
@@ -1447,7 +1483,11 @@ const ROW_HEIGHT = 43,
       expectBulkTopEdgeDisabled();
 
       expect(reorderNotes).not.toHaveBeenCalled();
-      expect(rowDenominations(container)).toEqual(["AAAA", "BBBB", "CCCC"]);
+      expect(rowDenominations(container)).toStrictEqual([
+        "AAAA",
+        "BBBB",
+        "CCCC",
+      ]);
     });
 
     test("the bulk bar disables the move at the bottom edge", async () => {
@@ -1462,7 +1502,7 @@ const ROW_HEIGHT = 43,
       expectBulkBottomEdgeDisabled();
 
       expect(reorderNotes).not.toHaveBeenCalled();
-      expect(rowDenominations(container)).toEqual([
+      expect(rowDenominations(container)).toStrictEqual([
         "AAAA",
         "BBBB",
         "CCCC",
@@ -1501,7 +1541,11 @@ const ROW_HEIGHT = 43,
       await user.keyboard("{Alt>}{ArrowDown}{/Alt}");
 
       expect(reorderNotes).not.toHaveBeenCalled();
-      expect(rowDenominations(container)).toEqual(["AAAA", "BBBB", "CCCC"]);
+      expect(rowDenominations(container)).toStrictEqual([
+        "AAAA",
+        "BBBB",
+        "CCCC",
+      ]);
     });
 
     test("a burst of key presses saves once after the last move", async () => {
@@ -1512,7 +1556,7 @@ const ROW_HEIGHT = 43,
       await screen.findByText("AAAA");
       await burstMoveDown(container);
 
-      expect(rowDenominations(container)).toEqual([
+      expect(rowDenominations(container)).toStrictEqual([
         "BBBB",
         "CCCC",
         "AAAA",

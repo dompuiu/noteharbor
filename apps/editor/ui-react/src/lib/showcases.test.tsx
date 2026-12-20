@@ -137,7 +137,7 @@ describe("ShowcasesProvider", () => {
       result = await context.deleteShowcase(1);
     });
 
-    expect(result).toEqual({ nextShowcaseId: 2 });
+    expect(result).toStrictEqual({ nextShowcaseId: 2 });
     expect(screen.getByTestId("names")).toHaveTextContent("Vienna");
     expect(vi.mocked(getShowcases)).toHaveBeenCalledTimes(loadsBefore);
   });
@@ -158,7 +158,7 @@ describe("ShowcasesProvider", () => {
       result = await context.deleteShowcase(2);
     });
 
-    expect(result).toEqual({ nextShowcaseId: undefined });
+    expect(result).toStrictEqual({ nextShowcaseId: undefined });
     expect(screen.getByTestId("names")).toHaveTextContent("Summer");
   });
 

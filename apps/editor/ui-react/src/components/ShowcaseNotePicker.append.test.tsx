@@ -119,7 +119,7 @@ describe("ShowcaseNotePicker append mode", () => {
         .filter((box) => box.closest(".showcase-note-row"));
 
       expect(boxes).toHaveLength(2);
-      expect(boxes.map((box) => box.getAttribute("aria-label"))).toEqual([
+      expect(boxes.map((box) => box.getAttribute("aria-label"))).toStrictEqual([
         "Note 1 · 1917 22 Kingdom",
         "Note 3 · 1917 22 Kingdom",
       ]);
@@ -143,7 +143,7 @@ describe("ShowcaseNotePicker append mode", () => {
       checkboxNodes = await within(region).findAllByRole("checkbox"),
       boxes = checkboxNodes.filter((box) => box.closest(".showcase-note-row"));
 
-    expect(boxes.map((box) => box.getAttribute("aria-label"))).toEqual([
+    expect(boxes.map((box) => box.getAttribute("aria-label"))).toStrictEqual([
       "Note 2 · 1917 22 Kingdom",
       "Note 3 · 1917 22 Kingdom",
       "Note 1 · 1917 22 Kingdom",
@@ -163,7 +163,7 @@ describe("ShowcaseNotePicker append mode", () => {
     await chooseNotesAndAdd(onAdd);
 
     expect(onAdd).toHaveBeenCalledTimes(1);
-    expect(onAdd.mock.calls[0][0]).toEqual([1, THIRD_NOTE_ID]);
+    expect(onAdd.mock.calls[0][0]).toStrictEqual([1, THIRD_NOTE_ID]);
     expect(onAdd.mock.calls[0][1]).toBe(notes);
   });
 
@@ -246,7 +246,7 @@ describe("ShowcaseNotePicker append mode", () => {
         .getAllByRole("checkbox")
         .filter((box) => box.closest(".showcase-note-row"));
 
-    expect(boxes.map((box) => box.getAttribute("aria-label"))).toEqual([
+    expect(boxes.map((box) => box.getAttribute("aria-label"))).toStrictEqual([
       "Note 2 · 1917 22 Kingdom",
       "Note 1 · 1917 22 Kingdom",
     ]);

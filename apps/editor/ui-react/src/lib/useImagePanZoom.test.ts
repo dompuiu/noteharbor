@@ -171,7 +171,7 @@ const IMAGE_FIT_WIDTH = 500,
       ),
     );
 
-    expect(translation(result.current.imageStyle)).toEqual({
+    expect(translation(result.current.imageStyle)).toStrictEqual({
       x: initial.x - DRAG_OFFSET_X,
       y: initial.y - DRAG_OFFSET_Y,
     });
@@ -202,7 +202,7 @@ const IMAGE_FIT_WIDTH = 500,
 
     ignoreOtherPointers(rendered, target);
 
-    expect(translation(result.current.imageStyle)).toEqual({
+    expect(translation(result.current.imageStyle)).toStrictEqual({
       x: initial.x - DRAG_OFFSET_X,
       y: initial.y - DRAG_OFFSET_Y,
     });
@@ -251,7 +251,7 @@ describe("useImagePanZoom", () => {
 
     ({ beforePan, initial } = panBeforeZoom(rendered));
 
-    expect(initial).toEqual({
+    expect(initial).toStrictEqual({
       x: beforePan.x + PAN_STEP_PX,
       y: beforePan.y,
     });

@@ -128,7 +128,7 @@ describe("NotesTable orders a column by its value, not by its text", () => {
     await waitFor(() => {
       // `07/12/1877` sorts as text after `1917` and `12/21/1938`, which is
       // How the column used to read.
-      expect(columnValues(container, "denomination")).toEqual([
+      expect(columnValues(container, "denomination")).toStrictEqual([
         "Oldest",
         "Year only",
         "Latest",
@@ -163,7 +163,7 @@ describe("NotesTable orders a column by its value, not by its text", () => {
     }
 
     await waitFor(() => {
-      expect(columnValues(container, "denomination")).toEqual([
+      expect(columnValues(container, "denomination")).toStrictEqual([
         "Latest",
         "Year only",
         "Oldest",
@@ -193,7 +193,7 @@ describe("NotesTable orders a column by its value, not by its text", () => {
     );
 
     await waitFor(() => {
-      expect(columnValues(container, "denomination")).toEqual([
+      expect(columnValues(container, "denomination")).toStrictEqual([
         "25 Bani",
         "1 Leu",
         "100 Lei",
@@ -221,7 +221,7 @@ describe("NotesTable orders a column by its value, not by its text", () => {
     await user.click(await screen.findByRole("button", { name: "Grade" }));
 
     await waitFor(() => {
-      expect(columnValues(container, "grade")).toEqual([
+      expect(columnValues(container, "grade")).toStrictEqual([
         "30",
         "55",
         "66 EPQ",
@@ -234,7 +234,7 @@ describe("NotesTable orders a column by its value, not by its text", () => {
     {
       const badges = [...container.querySelectorAll(".table-grade")];
 
-      expect(badges.map((badge) => badge.className)).toEqual([
+      expect(badges.map((badge) => badge.className)).toStrictEqual([
         expect.stringContaining("table-grade--circulated"),
         expect.stringContaining("table-grade--choice"),
         expect.stringContaining("table-grade--unc"),

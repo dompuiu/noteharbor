@@ -38,20 +38,20 @@ describe("usePacedMove", () => {
       result.current.requestMove(() => moves.push(LATEST_MOVE));
     });
 
-    expect(moves).toEqual([1]);
+    expect(moves).toStrictEqual([1]);
 
     act(() => {
       vi.advanceTimersByTime(DEFAULT_INTERVAL_MS - 1);
     });
 
-    expect(moves).toEqual([1]);
+    expect(moves).toStrictEqual([1]);
 
     act(() => {
       vi.advanceTimersByTime(1);
     });
 
     // Only the newest press in the window survives.
-    expect(moves).toEqual([1, LATEST_MOVE]);
+    expect(moves).toStrictEqual([1, LATEST_MOVE]);
   });
 
   test("a press after the interval moves without waiting", () => {
@@ -69,7 +69,7 @@ describe("usePacedMove", () => {
       result.current.requestMove(() => moves.push(2));
     });
 
-    expect(moves).toEqual([1, 2]);
+    expect(moves).toStrictEqual([1, 2]);
   });
 
   test("a single tap settles quickly", () => {
@@ -270,13 +270,13 @@ describe("usePacedMove", () => {
       vi.advanceTimersByTime(DEFAULT_INTERVAL_MS);
     });
 
-    expect(moves).toEqual([1]);
+    expect(moves).toStrictEqual([1]);
 
     act(() => {
       result.current.requestMove(() => moves.push(LATEST_MOVE));
     });
 
-    expect(moves).toEqual([1, LATEST_MOVE]);
+    expect(moves).toStrictEqual([1, LATEST_MOVE]);
   });
 
   test("unmounting drops a pending move", () => {
@@ -296,6 +296,6 @@ describe("usePacedMove", () => {
       vi.advanceTimersByTime(LONG_PAUSE_MS);
     });
 
-    expect(moves).toEqual([1]);
+    expect(moves).toStrictEqual([1]);
   });
 });

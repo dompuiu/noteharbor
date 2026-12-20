@@ -652,12 +652,12 @@ let layoutGroup = function layoutGroup() {
       [...container.querySelectorAll(".showcase-catalog-code")].map(
         (code) => code.textContent,
       ),
-    ).toEqual(["P22a", "P23b", "P24c", "P25d"]);
+    ).toStrictEqual(["P22a", "P23b", "P24c", "P25d"]);
     expect(
       [...container.querySelectorAll(".showcase-catalog-line")].map(
         (line) => line.textContent,
       ),
-    ).toEqual([
+    ).toStrictEqual([
       "1 leu · 1917",
       "2 lei · 1919",
       "5 lei · 1920",

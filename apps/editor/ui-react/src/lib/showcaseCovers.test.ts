@@ -52,7 +52,7 @@ describe("resolveGroupingCover", () => {
       noteNode(THIRD_NODE_ID, SECOND_NOTE_ID),
     ]);
 
-    expect(resolveGroupingCover(node)).toEqual(note(FIRST_NOTE_ID));
+    expect(resolveGroupingCover(node)).toStrictEqual(note(FIRST_NOTE_ID));
   });
 
   test("descends depth-first in manual order", () => {
@@ -63,7 +63,7 @@ describe("resolveGroupingCover", () => {
       noteNode(THIRD_NODE_ID, SECOND_NOTE_ID),
     ]);
 
-    expect(resolveGroupingCover(node)).toEqual(note(FIRST_NOTE_ID));
+    expect(resolveGroupingCover(node)).toStrictEqual(note(FIRST_NOTE_ID));
   });
 
   test("recurses past an empty grouping to the next note", () => {
@@ -74,7 +74,7 @@ describe("resolveGroupingCover", () => {
       grouping(THIRD_NODE_ID, [noteNode(DEEP_NOTE_NODE_ID, THIRD_NOTE_ID)]),
     ]);
 
-    expect(resolveGroupingCover(node)).toEqual(note(THIRD_NOTE_ID));
+    expect(resolveGroupingCover(node)).toStrictEqual(note(THIRD_NOTE_ID));
   });
 
   test("the manual cover wins over the derived note", () => {
@@ -85,7 +85,9 @@ describe("resolveGroupingCover", () => {
       cover_note_id: MANUAL_COVER_NOTE_ID,
     });
 
-    expect(resolveGroupingCover(node)).toEqual(note(MANUAL_COVER_NOTE_ID));
+    expect(resolveGroupingCover(node)).toStrictEqual(
+      note(MANUAL_COVER_NOTE_ID),
+    );
   });
 
   test("clearing the manual cover returns to the derived note", () => {
@@ -95,6 +97,6 @@ describe("resolveGroupingCover", () => {
       cover_note: undefined,
     });
 
-    expect(resolveGroupingCover(node)).toEqual(note(FIRST_NOTE_ID));
+    expect(resolveGroupingCover(node)).toStrictEqual(note(FIRST_NOTE_ID));
   });
 });

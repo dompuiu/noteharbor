@@ -172,7 +172,7 @@ const findAtRuleEnd = function findAtRuleEnd(
     }
 
     // The negative margin cancels the padding, so nothing moves.
-    expect(margin, `${selector} margin`).toEqual(
+    expect(margin, `${selector} margin`).toStrictEqual(
       padding.map((value) => -value),
     );
   },

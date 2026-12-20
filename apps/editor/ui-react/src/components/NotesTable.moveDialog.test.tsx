@@ -173,7 +173,7 @@ import notesTableStateModule from "../lib/notesTableState";
                 button.getAttribute("aria-label") ?? button.textContent,
             );
 
-        expect(labels).toEqual([
+        expect(labels).toStrictEqual([
           "Move 1 selected note up",
           "Move 1 selected note down",
           "Move to…",
@@ -209,7 +209,7 @@ import notesTableStateModule from "../lib/notesTableState";
           (child) => child.className === "row-actions-menu-separator",
         );
 
-      expect(labels.slice(-TRAILING_MENU_ITEM_COUNT)).toEqual([
+      expect(labels.slice(-TRAILING_MENU_ITEM_COUNT)).toStrictEqual([
         "Move to…",
         "Move up",
         "Move down",

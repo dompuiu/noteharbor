@@ -54,14 +54,14 @@ describe("showcaseNoteDisplayParts", () => {
         denomination: "1 leu",
         issue_date: "1917",
       }),
-    ).toEqual(["1 leu", "Pick 17", "1917"]);
+    ).toStrictEqual(["1 leu", "Pick 17", "1917"]);
   });
 
   test("omits missing parts", () => {
     expect.hasAssertions();
     expect(
       showcaseNoteDisplayParts({ denomination: "1 leu", issue_date: "1917" }),
-    ).toEqual(["1 leu", "1917"]);
+    ).toStrictEqual(["1 leu", "1917"]);
   });
 });
 
@@ -74,7 +74,7 @@ describe("showcaseNoteTitleParts", () => {
         denomination: "1 Leu",
         issue_date: "03/12/1915",
       }),
-    ).toEqual(["Pick 17", "03/12/1915", "1 Leu"]);
+    ).toStrictEqual(["Pick 17", "03/12/1915", "1 Leu"]);
   });
 
   test("compacts the Pick prefix to P for a small card", () => {
@@ -88,15 +88,15 @@ describe("showcaseNoteTitleParts", () => {
         },
         { compact: true },
       ),
-    ).toEqual(["P17", "03/12/1915", "1 Leu"]);
+    ).toStrictEqual(["P17", "03/12/1915", "1 Leu"]);
   });
 
   test("omits missing parts and needs no catalog value", () => {
     expect.hasAssertions();
     expect(
       showcaseNoteTitleParts({ denomination: "1 leu", issue_date: "1917" }),
-    ).toEqual(["1917", "1 leu"]);
-    expect(showcaseNoteTitleParts({ denomination: "1 leu" })).toEqual([
+    ).toStrictEqual(["1917", "1 leu"]);
+    expect(showcaseNoteTitleParts({ denomination: "1 leu" })).toStrictEqual([
       "1 leu",
     ]);
   });

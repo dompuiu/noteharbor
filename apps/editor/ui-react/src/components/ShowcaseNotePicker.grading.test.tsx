@@ -108,7 +108,7 @@ describe("ShowcaseNotePicker grading column", () => {
       rows(dialog).map(
         (row) => row.querySelector(".showcase-note-row-grading")?.textContent,
       ),
-    ).toEqual(["PCGS 58", "PMG 66 EPQ", "—"]);
+    ).toStrictEqual(["PCGS 58", "PMG 66 EPQ", "—"]);
   });
 
   test("keeps a partial grading legible", async () => {

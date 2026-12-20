@@ -407,7 +407,7 @@ const EDITED_NOTE_ID = 7,
   ): void {
     const nav = requireElement(document.querySelector(".sidebar-nav"));
 
-    expect(collectionLabels(nav)).toEqual(expected);
+    expect(collectionLabels(nav)).toStrictEqual(expected);
   },
   expectDraggableSidebarRows = function expectDraggableSidebarRows(
     container: HTMLElement,
@@ -981,7 +981,7 @@ const EDITED_NOTE_ID = 7,
             expect(reorderCollections).toHaveBeenCalledWith([2, 1]);
           });
           await waitFor(() => {
-            expect(collectionLabels(container)).toEqual([
+            expect(collectionLabels(container)).toStrictEqual([
               "All notes",
               "Archive",
               "Default",
@@ -1100,7 +1100,7 @@ const EDITED_NOTE_ID = 7,
           expect(reorderCollections).toHaveBeenCalledWith([2, 1]);
         });
         await waitFor(() => {
-          expect(collectionLabels(container)).toEqual([
+          expect(collectionLabels(container)).toStrictEqual([
             "All notes",
             "Archive",
             "Default",
@@ -1143,7 +1143,7 @@ const EDITED_NOTE_ID = 7,
         expect(await screen.findByRole("alert")).toHaveTextContent(
           "Couldn't save the new order — it was restored.",
         );
-        expect(collectionLabels(container)).toEqual([
+        expect(collectionLabels(container)).toStrictEqual([
           "All notes",
           "Default",
           "Archive",
@@ -1315,7 +1315,7 @@ describe("Sidebar collapsed identity", () => {
       // And the create actions stay plain icons.
       marks = [...container.querySelectorAll(".sidebar-link-mark")];
 
-    expect(marks.map((mark) => mark.textContent)).toEqual([
+    expect(marks.map((mark) => mark.textContent)).toStrictEqual([
       "2",
       "0",
       "7",
@@ -1355,7 +1355,7 @@ describe("Sidebar collapsed identity", () => {
       ),
       marks = [...catalog.querySelectorAll(".sidebar-link-mark")];
 
-    expect(marks.map((mark) => mark.textContent)).toEqual(["DE", "SP"]);
+    expect(marks.map((mark) => mark.textContent)).toStrictEqual(["DE", "SP"]);
   });
 
   test("a landed count from the table repaints the row's badge", async () => {
@@ -1915,7 +1915,7 @@ describe("Sidebar showcase reordering", () => {
       expect(reorderShowcases).toHaveBeenCalledWith([2, 1]);
     });
     await waitFor(() => {
-      expect(showcaseLabels(container)).toEqual([
+      expect(showcaseLabels(container)).toStrictEqual([
         "Vienna",
         "Summer",
         "New showcase",
@@ -1942,7 +1942,7 @@ describe("Sidebar showcase reordering", () => {
         expect(reorderShowcases).toHaveBeenCalledWith([2, 1]);
       });
       await waitFor(() => {
-        expect(showcaseLabels(container)).toEqual([
+        expect(showcaseLabels(container)).toStrictEqual([
           "Vienna",
           "Summer",
           "New showcase",
@@ -1978,7 +1978,7 @@ describe("Sidebar showcase reordering", () => {
     });
 
     expect(reorderShowcases).not.toHaveBeenCalled();
-    expect(showcaseLabels(container)).toEqual([
+    expect(showcaseLabels(container)).toStrictEqual([
       "Summer",
       "Vienna",
       "New showcase",
@@ -2029,7 +2029,7 @@ describe("Sidebar reorder failures", () => {
         expect(screen.getByRole("link", { name: "Default" })).toHaveFocus();
       });
 
-      expect(collectionLabels(container)).toEqual([
+      expect(collectionLabels(container)).toStrictEqual([
         "All notes",
         "Default",
         "Archive",
@@ -2093,7 +2093,7 @@ describe("Sidebar reorder failures", () => {
       expect(screen.getByRole("link", { name: "Summer" })).toHaveFocus();
     });
 
-    expect(showcaseLabels(container)).toEqual([
+    expect(showcaseLabels(container)).toStrictEqual([
       "Summer",
       "Vienna",
       "New showcase",
@@ -2124,7 +2124,7 @@ describe("Sidebar reorder failures", () => {
 
     expect(await screen.findByRole("alert")).toHaveTextContent(FAILURE);
     expect(screen.getByTestId("page-anchor")).toHaveFocus();
-    expect(collectionLabels(container)).toEqual([
+    expect(collectionLabels(container)).toStrictEqual([
       "All notes",
       "Default",
       "Archive",
@@ -2171,7 +2171,7 @@ describe("Sidebar reorder failures", () => {
       await user.click(screen.getByRole("button", { name: "Move Archive up" }));
 
       await waitFor(() => {
-        expect(collectionLabels(container)).toEqual([
+        expect(collectionLabels(container)).toStrictEqual([
           "All notes",
           "Archive",
           "Default",

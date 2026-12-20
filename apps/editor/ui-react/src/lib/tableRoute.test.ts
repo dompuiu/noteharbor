@@ -18,19 +18,19 @@ const {
 describe("parseTableHash", () => {
   test("an empty hash is the table route", () => {
     expect.hasAssertions();
-    expect(parseTableHash("")).toEqual(emptyTableRoute());
-    expect(parseTableHash("#")).toEqual(emptyTableRoute());
+    expect(parseTableHash("")).toStrictEqual(emptyTableRoute());
+    expect(parseTableHash("#")).toStrictEqual(emptyTableRoute());
   });
 
   test("an unknown path falls back to the table route", () => {
     expect.hasAssertions();
-    expect(parseTableHash("#something/else")).toEqual(emptyTableRoute());
+    expect(parseTableHash("#something/else")).toStrictEqual(emptyTableRoute());
   });
 
   test("a slideshow link without a note id is the table route", () => {
     expect.hasAssertions();
-    expect(parseTableHash("#slideshow")).toEqual(emptyTableRoute());
-    expect(parseTableHash("#slideshow/nope")).toEqual(emptyTableRoute());
+    expect(parseTableHash("#slideshow")).toStrictEqual(emptyTableRoute());
+    expect(parseTableHash("#slideshow/nope")).toStrictEqual(emptyTableRoute());
   });
 
   test("reads the create route with its position", () => {
@@ -81,7 +81,7 @@ describe("parseTableHash", () => {
 
     const route = parseTableHash("#slideshow/7?f_grade=UNC&q=specimen");
 
-    expect(route.slideshowFilters).toEqual({ grade: "UNC" });
+    expect(route.slideshowFilters).toStrictEqual({ grade: "UNC" });
     expect(route.slideshowQuery).toBe("specimen");
     expect(conditionsFromRoute(route)).toMatchObject([
       { field: "grade", value: "UNC" },

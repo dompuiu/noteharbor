@@ -10,13 +10,17 @@ const THIRD_ROW_ID = 3,
 describe("droppedOrder", () => {
   test("moves a row down past its target", () => {
     expect.hasAssertions();
-    expect(droppedOrder(rows, 1, THIRD_ROW_ID, "after")).toEqual([
+    expect(droppedOrder(rows, 1, THIRD_ROW_ID, "after")).toStrictEqual([
       2,
       THIRD_ROW_ID,
       1,
     ]);
-    expect(droppedOrder(rows, 1, 2, "after")).toEqual([2, 1, THIRD_ROW_ID]);
-    expect(droppedOrder(rows, 1, THIRD_ROW_ID, "before")).toEqual([
+    expect(droppedOrder(rows, 1, 2, "after")).toStrictEqual([
+      2,
+      1,
+      THIRD_ROW_ID,
+    ]);
+    expect(droppedOrder(rows, 1, THIRD_ROW_ID, "before")).toStrictEqual([
       2,
       1,
       THIRD_ROW_ID,
@@ -25,12 +29,16 @@ describe("droppedOrder", () => {
 
   test("moves a row up before its target", () => {
     expect.hasAssertions();
-    expect(droppedOrder(rows, THIRD_ROW_ID, 1, "before")).toEqual([
+    expect(droppedOrder(rows, THIRD_ROW_ID, 1, "before")).toStrictEqual([
       THIRD_ROW_ID,
       1,
       2,
     ]);
-    expect(droppedOrder(rows, 2, 1, "before")).toEqual([2, 1, THIRD_ROW_ID]);
+    expect(droppedOrder(rows, 2, 1, "before")).toStrictEqual([
+      2,
+      1,
+      THIRD_ROW_ID,
+    ]);
   });
 
   test("refuses a drop on the row's own edge", () => {
@@ -42,7 +50,7 @@ describe("droppedOrder", () => {
   test("refuses a drop that lands the same order", () => {
     expect.hasAssertions();
     // Moving 1 after 2 is a real move; moving 1 after 1 is not.
-    expect(droppedOrder([{ id: 1 }, { id: 2 }], 2, 1, "before")).toEqual([
+    expect(droppedOrder([{ id: 1 }, { id: 2 }], 2, 1, "before")).toStrictEqual([
       2, 1,
     ]);
     expect(droppedOrder([{ id: 1 }, { id: 2 }], 1, 1, "after")).toBeUndefined();
@@ -59,18 +67,22 @@ describe("droppedOrder", () => {
 describe("steppedOrder", () => {
   test("moves one place in either direction", () => {
     expect.hasAssertions();
-    expect(steppedOrder(rows, 1, 1)).toEqual([2, 1, THIRD_ROW_ID]);
-    expect(steppedOrder(rows, THIRD_ROW_ID, -1)).toEqual([1, THIRD_ROW_ID, 2]);
+    expect(steppedOrder(rows, 1, 1)).toStrictEqual([2, 1, THIRD_ROW_ID]);
+    expect(steppedOrder(rows, THIRD_ROW_ID, -1)).toStrictEqual([
+      1,
+      THIRD_ROW_ID,
+      2,
+    ]);
   });
 
   test("jumps to the matching edge", () => {
     expect.hasAssertions();
-    expect(steppedOrder(rows, THIRD_ROW_ID, -1, { jump: true })).toEqual([
+    expect(steppedOrder(rows, THIRD_ROW_ID, -1, { jump: true })).toStrictEqual([
       THIRD_ROW_ID,
       1,
       2,
     ]);
-    expect(steppedOrder(rows, 1, 1, { jump: true })).toEqual([
+    expect(steppedOrder(rows, 1, 1, { jump: true })).toStrictEqual([
       2,
       THIRD_ROW_ID,
       1,

@@ -444,7 +444,7 @@ const ROW_HEIGHT = 45,
         );
       });
 
-      expect(new Set(noteRowRenders.ids)).toEqual(
+      expect(new Set(noteRowRenders.ids)).toStrictEqual(
         new Set([1, DROP_TARGET_ROW_ID]),
       );
       expect(virtualizerStats.renders).toBe(0);

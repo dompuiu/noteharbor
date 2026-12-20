@@ -75,7 +75,7 @@ describe("wire normalization", () => {
         watermark: undefined,
       });
       expect(note.images[0].sourceUrl).toBeUndefined();
-      expect(note.scraped_data).toEqual(
+      expect(note.scraped_data).toStrictEqual(
         JSON.parse('{"grade":null,"nested":[null,{"value":null}]}'),
       );
     }
@@ -105,7 +105,7 @@ describe("wire normalization", () => {
         details: undefined,
         startedAt: undefined,
       });
-      expect(importing.details).toEqual(
+      expect(importing.details).toStrictEqual(
         JSON.parse('{"total":2,"failed":null}'),
       );
     }

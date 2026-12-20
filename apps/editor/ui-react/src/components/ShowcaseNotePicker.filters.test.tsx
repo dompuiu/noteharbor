@@ -167,7 +167,7 @@ describe("ShowcaseNotePicker filter bar", () => {
 
     await commitChip(user, "Catalog", "22");
 
-    expect(rowLabels(dialog)).toEqual([
+    expect(rowLabels(dialog)).toStrictEqual([
       "1 leu · 1917 22 Kingdom",
       "2 lei · 1950 22a Kingdom",
     ]);
@@ -182,7 +182,7 @@ describe("ShowcaseNotePicker filter bar", () => {
     expect(dialog.querySelector(".table-filter-chips")).toHaveTextContent(
       "Denomination1 leu",
     );
-    expect(rowLabels(dialog)).toEqual([
+    expect(rowLabels(dialog)).toStrictEqual([
       "1 leu · 1917 22 Kingdom",
       "1 leu · 1920 220 Inflation",
     ]);
@@ -204,7 +204,7 @@ describe("ShowcaseNotePicker filter bar", () => {
       await commitChip(user, "Denomination", "1 leu");
       await commitChip(user, "Catalog", "220");
 
-      expect(rowLabels(dialog)).toEqual([
+      expect(rowLabels(dialog)).toStrictEqual([
         "1 leu · 1917 22 Kingdom",
         "1 leu · 1920 220 Inflation",
       ]);
@@ -222,14 +222,14 @@ describe("ShowcaseNotePicker filter bar", () => {
 
       await user.type(filterInput("Catalog"), "22-25{Enter}");
 
-      expect(rowLabels(dialog)).toEqual([
+      expect(rowLabels(dialog)).toStrictEqual([
         "1 leu · 1917 22 Kingdom",
         "2 lei · 1950 22a Kingdom",
       ]);
 
       await commitChip(user, "Denomination", "!2 lei");
 
-      expect(rowLabels(dialog)).toEqual([
+      expect(rowLabels(dialog)).toStrictEqual([
         "1 leu · 1917 22 Kingdom",
         "1 leu · 1920 220 Inflation",
         "5 lei · 1943 M1 Inflation",
@@ -248,7 +248,7 @@ describe("ShowcaseNotePicker filter bar", () => {
 
       await chooseSortHeader(user, "Note");
 
-      expect(rowLabels(dialog)).toEqual([
+      expect(rowLabels(dialog)).toStrictEqual([
         "1 leu · 1917 22 Kingdom",
         "1 leu · 1920 220 Inflation",
         "2 lei · 1950 22a Kingdom",
@@ -259,7 +259,7 @@ describe("ShowcaseNotePicker filter bar", () => {
         screen.getByRole("button", { name: "Sort by Note, ascending" }),
       );
 
-      expect(rowLabels(dialog)).toEqual([
+      expect(rowLabels(dialog)).toStrictEqual([
         "5 lei · 1943 M1 Inflation",
         "2 lei · 1950 22a Kingdom",
         "1 leu · 1917 22 Kingdom",
@@ -283,7 +283,7 @@ describe("ShowcaseNotePicker filter bar", () => {
 
       await commitChip(user, "Collection", "Kingdom");
 
-      expect(rowLabels(dialog)).toEqual([
+      expect(rowLabels(dialog)).toStrictEqual([
         "1 leu · 1917 22 Kingdom",
         "2 lei · 1950 22a Kingdom",
       ]);
@@ -293,7 +293,7 @@ describe("ShowcaseNotePicker filter bar", () => {
       await user.click(filterModeButton("Add"));
       await commitChip(user, "Tags", "Rare");
 
-      expect(rowLabels(dialog)).toEqual(["2 lei · 1950 22a Kingdom"]);
+      expect(rowLabels(dialog)).toStrictEqual(["2 lei · 1950 22a Kingdom"]);
     }
   });
 
@@ -305,7 +305,7 @@ describe("ShowcaseNotePicker filter bar", () => {
 
     await chooseSortHeader(user, "Collection");
 
-    expect(rowLabels(dialog)).toEqual([
+    expect(rowLabels(dialog)).toStrictEqual([
       "1 leu · 1917 22 Kingdom",
       "2 lei · 1950 22a Kingdom",
       "1 leu · 1920 220 Inflation",
@@ -316,7 +316,7 @@ describe("ShowcaseNotePicker filter bar", () => {
       screen.getByRole("button", { name: "Sort by Collection, ascending" }),
     );
 
-    expect(rowLabels(dialog)).toEqual([
+    expect(rowLabels(dialog)).toStrictEqual([
       "1 leu · 1920 220 Inflation",
       "5 lei · 1943 M1 Inflation",
       "1 leu · 1917 22 Kingdom",
@@ -327,7 +327,7 @@ describe("ShowcaseNotePicker filter bar", () => {
       screen.getByRole("button", { name: "Sort by Collection, descending" }),
     );
 
-    expect(rowLabels(dialog)).toEqual([
+    expect(rowLabels(dialog)).toStrictEqual([
       "1 leu · 1917 22 Kingdom",
       "2 lei · 1950 22a Kingdom",
       "1 leu · 1920 220 Inflation",

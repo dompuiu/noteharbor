@@ -28,7 +28,7 @@ describe("noteView edge cases", () => {
 
     expect(
       sortNotesBySort(notes, tagsColumnKey, "asc").map((note) => note.id),
-    ).toEqual([2, 1]);
+    ).toStrictEqual([2, 1]);
   });
 
   test("parses negated conditions and skips malformed encodings", () => {
@@ -98,7 +98,7 @@ describe("noteView edge cases", () => {
       filterNotesByConditions(notes, conditions, dataColumns).map(
         (note) => note.id,
       ),
-    ).toEqual([2]);
+    ).toStrictEqual([2]);
   });
 
   test("does not add a duplicate tag chip", () => {

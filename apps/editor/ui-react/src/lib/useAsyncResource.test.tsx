@@ -26,7 +26,7 @@ describe("useAsyncResource", () => {
       request.resolve(["a"]);
     });
 
-    expect(result.current.data).toEqual(["a"]);
+    expect(result.current.data).toStrictEqual(["a"]);
     expect(result.current.loading).toBe(false);
     expect(result.current.error).toBe("");
   });
@@ -61,7 +61,7 @@ describe("useAsyncResource", () => {
       });
 
       expect(unnamed.result.current.error).toBe("Could not load.");
-      expect(unnamed.result.current.data).toEqual([]);
+      expect(unnamed.result.current.data).toStrictEqual([]);
       expect(unnamed.result.current.loading).toBe(false);
     }
   });
@@ -117,7 +117,7 @@ describe("useAsyncResource", () => {
         useAsyncResource(load, [], { initial: [] }),
       );
 
-    await waitFor(() => expect(result.current.data).toEqual(["kept"]));
+    await waitFor(() => expect(result.current.data).toStrictEqual(["kept"]));
 
     act(() => {
       result.current.reload();
@@ -125,7 +125,7 @@ describe("useAsyncResource", () => {
 
     await waitFor(() => expect(result.current.error).toBe("boom"));
 
-    expect(result.current.data).toEqual(["kept"]);
+    expect(result.current.data).toStrictEqual(["kept"]);
   });
 
   test("clears the old data on failure when clearOnError is set", async () => {
@@ -139,13 +139,13 @@ describe("useAsyncResource", () => {
         useAsyncResource(load, [], { clearOnError: true, initial: [] }),
       );
 
-    await waitFor(() => expect(result.current.data).toEqual(["kept"]));
+    await waitFor(() => expect(result.current.data).toStrictEqual(["kept"]));
 
     act(() => {
       result.current.reload();
     });
 
-    await waitFor(() => expect(result.current.data).toEqual([]));
+    await waitFor(() => expect(result.current.data).toStrictEqual([]));
   });
 
   test("reload runs the request again and bumps the token", async () => {
@@ -179,7 +179,7 @@ describe("useAsyncResource", () => {
     await waitFor(() => expect(result.current.loading).toBe(false));
 
     expect(load).toHaveBeenCalledTimes(1);
-    expect(result.current.data).toEqual([]);
+    expect(result.current.data).toStrictEqual([]);
   });
 
   test("a resource that is not ready keeps its state and asks for nothing", () => {
@@ -192,7 +192,7 @@ describe("useAsyncResource", () => {
 
     expect(load).not.toHaveBeenCalled();
     expect(result.current.loading).toBe(true);
-    expect(result.current.data).toEqual([]);
+    expect(result.current.data).toStrictEqual([]);
   });
 
   test("a dependency change cancels the reply that is still in flight", async () => {
@@ -217,6 +217,6 @@ describe("useAsyncResource", () => {
       first.resolve(["old"]);
     });
 
-    expect(result.current.data).toEqual(["new"]);
+    expect(result.current.data).toStrictEqual(["new"]);
   });
 });

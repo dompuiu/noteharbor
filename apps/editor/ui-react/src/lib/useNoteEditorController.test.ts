@@ -77,7 +77,7 @@ let saveEditedNote = function saveEditedNote({
       ids: number[],
     ) => number[];
 
-    expect(filterSelection([1, 2])).toEqual([2]);
+    expect(filterSelection([1, 2])).toStrictEqual([2]);
   },
   expectAppendedNotes = function expectAppendedNotes(
     options: EditorTestSetup["options"],
@@ -87,7 +87,7 @@ let saveEditedNote = function saveEditedNote({
       notes: Note[],
     ) => Note[];
 
-    expect(appendNotes([makeNote({ id: 9 })])).toEqual([
+    expect(appendNotes([makeNote({ id: 9 })])).toStrictEqual([
       makeNote({ id: 9 }),
       reordered,
     ]);

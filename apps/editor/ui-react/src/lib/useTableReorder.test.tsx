@@ -216,7 +216,7 @@ import useTableReorder from "./useTableReorder";
         result.current.handleKeyboardReorder(1);
       });
 
-      expect(notesRef.current.map((note) => note.id)).toEqual([
+      expect(notesRef.current.map((note) => note.id)).toStrictEqual([
         2,
         1,
         LAST_NOTE_ID,
@@ -270,7 +270,7 @@ import useTableReorder from "./useTableReorder";
           await Promise.resolve();
         });
 
-        expect(notesRef.current.map((note) => note.id)).toEqual([
+        expect(notesRef.current.map((note) => note.id)).toStrictEqual([
           1,
           2,
           LAST_NOTE_ID,

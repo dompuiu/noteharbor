@@ -132,12 +132,12 @@ import apiModule from "../lib/api";
         [...requireTableRow(container, "thead tr", "header").children]
           .slice(0, keys.length)
           .map(classOf),
-      ).toEqual(keys);
+      ).toStrictEqual(keys);
       expect(
         [...requireTableRow(container, "tbody tr", "body").children]
           .slice(0, keys.length)
           .map(classOf),
-      ).toEqual(keys);
+      ).toStrictEqual(keys);
     },
     assertColumnsControlIdle = function assertColumnsControlIdle(
       button: HTMLElement,
@@ -325,7 +325,7 @@ import apiModule from "../lib/api";
       function assertSavedColumnPayloadShape(): void {
         const savedState = readSavedTableState(1);
 
-        expect(Object.keys(savedState).sort()).toEqual([
+        expect(Object.keys(savedState).sort()).toStrictEqual([
           "sortDirection",
           "sortKey",
           "visibleColumnKeys",

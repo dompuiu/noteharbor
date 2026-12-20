@@ -128,7 +128,7 @@ describe("parseNoteDetailsFromClipboardText", () => {
       " 20 lei \t1877\tFr. 1\tPMG\t65\t\t123\turl\tone, two , ,three\t note \r\n",
     );
 
-    expect(parsed).toEqual({
+    expect(parsed).toStrictEqual({
       catalog_number: "Fr. 1",
       denomination: "20 lei",
       grade: "65",
@@ -163,7 +163,7 @@ describe("parseNoteDetailsFromClipboardText", () => {
 
     const parsed = parseNoteDetailsFromClipboardText("\t\t\t\t\t\t\t\t\t");
 
-    expect(parsed.tags).toEqual([]);
+    expect(parsed.tags).toStrictEqual([]);
   });
 });
 

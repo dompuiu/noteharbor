@@ -37,32 +37,55 @@ const RANGE_END = 8,
 describe("range expansion", () => {
   test("a numeric range becomes one chip per value", () => {
     expect.hasAssertions();
-    expect(values("catalog_number", "22-25")).toEqual(["22", "23", "24", "25"]);
+    expect(values("catalog_number", "22-25")).toStrictEqual([
+      "22",
+      "23",
+      "24",
+      "25",
+    ]);
   });
 
   test.each(["M1-M8", "M1-8"])("%s keeps the prefix on every value", (raw) => {
     expect.hasAssertions();
-    expect(values("catalog_number", raw)).toEqual(seq("M", 1, RANGE_END));
+    expect(values("catalog_number", raw)).toStrictEqual(seq("M", 1, RANGE_END));
   });
 
   test("a descending pair swaps", () => {
     expect.hasAssertions();
-    expect(values("catalog_number", "25-22")).toEqual(["22", "23", "24", "25"]);
+    expect(values("catalog_number", "25-22")).toStrictEqual([
+      "22",
+      "23",
+      "24",
+      "25",
+    ]);
   });
 
   test("zero padding is kept", () => {
     expect.hasAssertions();
-    expect(values("catalog_number", "M01-M03")).toEqual(["M01", "M02", "M03"]);
+    expect(values("catalog_number", "M01-M03")).toStrictEqual([
+      "M01",
+      "M02",
+      "M03",
+    ]);
   });
 
   test("one padded side pads the other to the wider width", () => {
     expect.hasAssertions();
-    expect(values("catalog_number", "M01-3")).toEqual(["M01", "M02", "M03"]);
+    expect(values("catalog_number", "M01-3")).toStrictEqual([
+      "M01",
+      "M02",
+      "M03",
+    ]);
   });
 
   test("a range rides beside comma-separated values", () => {
     expect.hasAssertions();
-    expect(values("grade", "65, 67-69")).toEqual(["65", "67", "68", "69"]);
+    expect(values("grade", "65, 67-69")).toStrictEqual([
+      "65",
+      "67",
+      "68",
+      "69",
+    ]);
   });
 });
 
@@ -77,33 +100,41 @@ describe("literal fallbacks", () => {
     ["1-", ["1-"]],
   ])("%s stays one literal value", (raw, expected) => {
     expect.hasAssertions();
-    expect(values("catalog_number", raw)).toEqual(expected);
+    expect(values("catalog_number", raw)).toStrictEqual(expected);
   });
 
   test("a caller that cannot refuse gets the text verbatim", () => {
     expect.hasAssertions();
-    expect(values("catalog_number", "1-500", { expandRanges: false })).toEqual([
-      "1-500",
-    ]);
+    expect(
+      values("catalog_number", "1-500", { expandRanges: false }),
+    ).toStrictEqual(["1-500"]);
   });
 });
 
 describe("negation", () => {
   test("! applies to every value of the range", () => {
     expect.hasAssertions();
-    expect(values("catalog_number", "!M1-M3")).toEqual(["!M1", "!M2", "!M3"]);
+    expect(values("catalog_number", "!M1-M3")).toStrictEqual([
+      "!M1",
+      "!M2",
+      "!M3",
+    ]);
   });
 });
 
 describe("dedupe", () => {
   test("a value already in the range is not added twice", () => {
     expect.hasAssertions();
-    expect(values("catalog_number", "M1-M3, M2")).toEqual(["M1", "M2", "M3"]);
+    expect(values("catalog_number", "M1-M3, M2")).toStrictEqual([
+      "M1",
+      "M2",
+      "M3",
+    ]);
   });
 
   test("dedupe is case-insensitive", () => {
     expect.hasAssertions();
-    expect(values("catalog_number", "M1-M2, m2")).toEqual(["M1", "M2"]);
+    expect(values("catalog_number", "M1-M2, m2")).toStrictEqual(["M1", "M2"]);
   });
 
   test("appending keeps the chips already in the rail", () => {
@@ -117,7 +148,7 @@ describe("dedupe", () => {
 
     expect(
       appendConditions(current, incoming).map((item) => item.value),
-    ).toEqual(["PMG", "PCGS"]);
+    ).toStrictEqual(["PMG", "PCGS"]);
   });
 });
 
@@ -145,9 +176,9 @@ describe("commit modes", () => {
       ],
       incoming = parseFilterInput("catalog_number", "23").conditions;
 
-    expect(identities(commitConditions(current, incoming, "replace"))).toEqual([
-      "catalog_number:23",
-    ]);
+    expect(
+      identities(commitConditions(current, incoming, "replace")),
+    ).toStrictEqual(["catalog_number:23"]);
   });
 
   test("Replace drops every field, including a negated chip", () => {
@@ -160,9 +191,9 @@ describe("commit modes", () => {
       ],
       incoming = parseFilterInput("grading_company", "!PCGS").conditions;
 
-    expect(identities(commitConditions(current, incoming, "replace"))).toEqual([
-      "grading_company:!pcgs",
-    ]);
+    expect(
+      identities(commitConditions(current, incoming, "replace")),
+    ).toStrictEqual(["grading_company:!pcgs"]);
   });
 
   test("Add keeps the field's existing chips", () => {
@@ -171,10 +202,9 @@ describe("commit modes", () => {
     const current = [chip("catalog_number", "22")],
       incoming = parseFilterInput("catalog_number", "23").conditions;
 
-    expect(identities(commitConditions(current, incoming, "add"))).toEqual([
-      "catalog_number:22",
-      "catalog_number:23",
-    ]);
+    expect(
+      identities(commitConditions(current, incoming, "add")),
+    ).toStrictEqual(["catalog_number:22", "catalog_number:23"]);
   });
 });
 
@@ -190,7 +220,7 @@ describe("the 100 value cap", () => {
 
   test("a wider range refuses the whole commit", () => {
     expect.hasAssertions();
-    expect(parseFilterInput("catalog_number", "1-101, M1")).toEqual({
+    expect(parseFilterInput("catalog_number", "1-101, M1")).toStrictEqual({
       conditions: [],
       tooWide: true,
     });
@@ -205,7 +235,7 @@ describe("the 100 value cap", () => {
 describe("parseFilterInput", () => {
   test("an empty input parses to nothing", () => {
     expect.hasAssertions();
-    expect(parseFilterInput("tags", "  ,  ")).toEqual({
+    expect(parseFilterInput("tags", "  ,  ")).toStrictEqual({
       conditions: [],
       tooWide: false,
     });

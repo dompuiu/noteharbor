@@ -276,13 +276,13 @@ describe("NotesTable header collection editing", () => {
           .closest("form"),
         "collection form",
       ),
-    ).toEqual(["Save", "Cancel"]);
+    ).toStrictEqual(["Save", "Cancel"]);
     expect(
       buttonLabelsIn(
         deleteButton.closest(".inline-actions"),
         "collection actions",
       ),
-    ).toEqual(["Delete collection"]);
+    ).toStrictEqual(["Delete collection"]);
   });
 
   test("the inline Cancel leaves collection edit without saving", async () => {

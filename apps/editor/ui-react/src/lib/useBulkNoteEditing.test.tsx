@@ -75,12 +75,12 @@ import useBulkNoteEditing from "./useBulkNoteEditing";
         const { result, selectedIdsRef } = setup();
         act(() => result.current.openMoveForNote(1));
 
-        expect(result.current.moveRequest).toEqual({ noteIds: [1] });
+        expect(result.current.moveRequest).toStrictEqual({ noteIds: [1] });
 
         selectedIdsRef.current = [2, 1];
         act(() => result.current.openMoveForSelection());
 
-        expect(result.current.moveRequest).toEqual({ noteIds: [1, 2] });
+        expect(result.current.moveRequest).toStrictEqual({ noteIds: [1, 2] });
       },
     openTagsPanelWithVocabulary = async function openTagsPanelWithVocabulary() {
       api.getTags.mockResolvedValueOnce({
@@ -93,7 +93,7 @@ import useBulkNoteEditing from "./useBulkNoteEditing";
 
       act(() => result.current.openTagsPanel());
       await waitFor(() =>
-        expect(result.current.tagVocabulary).toEqual(["silver"]),
+        expect(result.current.tagVocabulary).toStrictEqual(["silver"]),
       );
 
       expect(api.getTags).toHaveBeenCalledWith(1);

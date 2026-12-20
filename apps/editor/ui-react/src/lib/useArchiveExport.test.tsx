@@ -54,8 +54,10 @@ describe("useArchiveExport selection", () => {
 
     const { result } = renderHook(() => useArchiveExport(options()));
 
-    expect(result.current.selectedExportCollectionIds).toEqual([1, 2]);
-    expect(result.current.selectedExportShowcaseIds).toEqual([SHOWCASE_ID]);
+    expect(result.current.selectedExportCollectionIds).toStrictEqual([1, 2]);
+    expect(result.current.selectedExportShowcaseIds).toStrictEqual([
+      SHOWCASE_ID,
+    ]);
     expect(result.current.summary).toBe(
       "2 of 2 collections · 1 of 1 showcases",
     );
@@ -82,7 +84,7 @@ describe("useArchiveExport selection", () => {
       }),
     );
 
-    expect(result.current.selectedExportCollectionIds).toEqual([
+    expect(result.current.selectedExportCollectionIds).toStrictEqual([
       RELOADED_COLLECTION_ID,
     ]);
   });
@@ -118,7 +120,7 @@ describe("useArchiveExport selection", () => {
       result.current.handleShowcaseToggle(SHOWCASE_ID, true);
     });
 
-    expect(result.current.selectedExportCollectionIds).toEqual([1, 2]);
+    expect(result.current.selectedExportCollectionIds).toStrictEqual([1, 2]);
     expect(result.current.isExportBlocked).toBe(false);
   });
 

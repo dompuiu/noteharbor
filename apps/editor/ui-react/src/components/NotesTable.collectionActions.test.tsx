@@ -77,7 +77,7 @@ const ROW_HEIGHT = 43,
       [...(field.closest("form")?.querySelectorAll("button") ?? [])].map(
         (button) => button.textContent.trim(),
       ),
-    ).toEqual(["Save", "Cancel"]);
+    ).toStrictEqual(["Save", "Cancel"]);
 
     await user.clear(field);
     await user.type(field, "  Renamed  ");

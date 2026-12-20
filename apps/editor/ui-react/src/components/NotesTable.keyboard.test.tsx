@@ -569,7 +569,7 @@ import apiModule from "../lib/api";
       rows: [string, (string | null)[]][],
     ): void {
       for (const [description, expected] of rows) {
-        expect(keysOfShortcutRow(dialog, description)).toEqual(expected);
+        expect(keysOfShortcutRow(dialog, description)).toStrictEqual(expected);
       }
     },
     focusControlAndPressEscape = async function focusControlAndPressEscape(
@@ -1700,7 +1700,7 @@ import apiModule from "../lib/api";
           dialog,
           "Pan the columns to reveal ones hidden by a narrow window",
         ),
-      ).toEqual(["←", "→", "h", "l"]);
+      ).toStrictEqual(["←", "→", "h", "l"]);
 
       expectShortcutRows(dialog, [
         ["Jump to the first / last column", ["Ctrl/Cmd/Shift", "←", "→"]],
@@ -1741,7 +1741,7 @@ import apiModule from "../lib/api";
           rowFocusRow.querySelectorAll("kbd"),
           (key) => key.textContent,
         ),
-      ).toEqual(["↑", "↓"]);
+      ).toStrictEqual(["↑", "↓"]);
       expect(rowFocusRow.textContent).toContain("Shift+↑/↓ does nothing");
     });
   });

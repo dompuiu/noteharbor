@@ -32,7 +32,7 @@ let expectLoadedShowcaseTree = async function expectLoadedShowcaseTree(
 
       await waitFor(() => expect(result.current.loading).toBe(false));
 
-      expect(result.current.nodes).toEqual([node]);
+      expect(result.current.nodes).toStrictEqual([node]);
       expect(result.current.categories).toHaveLength(1);
     }
   },
@@ -87,7 +87,7 @@ describe("useShowcaseTree loading", () => {
     );
 
     expect(result.current.loading).toBe(false);
-    expect(result.current.nodes).toEqual([]);
+    expect(result.current.nodes).toStrictEqual([]);
     expect(api.getShowcaseTree).not.toHaveBeenCalled();
   });
 
@@ -145,7 +145,7 @@ describe("useShowcaseTree writes", () => {
       });
 
       expect(result.current.nodes[0]?.name).toBe("Renamed");
-      expect(result.current.nodes[0]?.children).toEqual([child]);
+      expect(result.current.nodes[0]?.children).toStrictEqual([child]);
     }
   });
 
@@ -169,7 +169,7 @@ describe("useShowcaseTree writes", () => {
         await result.current.placeCreated(undefined, undefined, [created]);
       });
 
-      expect(result.current.nodes).toEqual([created]);
+      expect(result.current.nodes).toStrictEqual([created]);
     }
   });
 
@@ -195,7 +195,7 @@ describe("useShowcaseTree writes", () => {
 
       expect(toastShow).toHaveBeenCalledWith("reorder failed", "danger");
       expect(result.current.actionError).toBe("reorder failed");
-      expect(result.current.nodes).toEqual([current]);
+      expect(result.current.nodes).toStrictEqual([current]);
     }
   });
 

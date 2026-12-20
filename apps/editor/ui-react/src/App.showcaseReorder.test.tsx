@@ -308,7 +308,7 @@ describe("showcase child reordering", () => {
       );
     });
 
-    expect(canvasOrder()).toEqual([
+    expect(canvasOrder()).toStrictEqual([
       "2020 · 1",
       "1990 · 5",
       "Open grouping Sub",
@@ -340,7 +340,7 @@ describe("showcase child reordering", () => {
     });
 
     expect(reorderNodes).not.toHaveBeenCalled();
-    expect(canvasOrder()).toEqual([
+    expect(canvasOrder()).toStrictEqual([
       "Open grouping Sub",
       "2020 · 1",
       "1990 · 5",

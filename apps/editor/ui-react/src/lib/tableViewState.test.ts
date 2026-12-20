@@ -45,7 +45,7 @@ describe("tableViewState", () => {
 
   test("defaults to the hideable columns in model order", () => {
     expect.hasAssertions();
-    expect(defaultVisibleColumnKeysFor(columns)).toEqual([
+    expect(defaultVisibleColumnKeysFor(columns)).toStrictEqual([
       "catalog",
       "denomination",
       "grade",
@@ -56,17 +56,17 @@ describe("tableViewState", () => {
     expect.hasAssertions();
     expect(
       normalizeVisibleColumnKeysFor(columns, ["grade", "missing", "catalog"]),
-    ).toEqual(["catalog", "grade"]);
+    ).toStrictEqual(["catalog", "grade"]);
   });
 
   test("falls back when no data column would remain", () => {
     expect.hasAssertions();
-    expect(normalizeVisibleColumnKeysFor(columns, ["missing"])).toEqual([
+    expect(normalizeVisibleColumnKeysFor(columns, ["missing"])).toStrictEqual([
       "catalog",
       "denomination",
       "grade",
     ]);
-    expect(normalizeVisibleColumnKeysFor(columns, undefined)).toEqual([
+    expect(normalizeVisibleColumnKeysFor(columns, undefined)).toStrictEqual([
       "catalog",
       "denomination",
       "grade",
@@ -92,7 +92,7 @@ describe("tableViewState", () => {
 
     writeStoredTableState("test.table", { visibleColumnKeys: ["catalog"] });
 
-    expect(readStoredTableState("test.table")).toEqual({
+    expect(readStoredTableState("test.table")).toStrictEqual({
       visibleColumnKeys: ["catalog"],
     });
 

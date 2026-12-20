@@ -417,7 +417,7 @@ describe("per-item add actions", () => {
       .map((item) => item.textContent)
       .filter((label) => label.startsWith("Add "));
 
-    expect(labels).toEqual([
+    expect(labels).toStrictEqual([
       "Add note after",
       "Add placeholder after",
       "Add grouping after",

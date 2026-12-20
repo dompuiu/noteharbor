@@ -332,7 +332,7 @@ const ROW_HEIGHT = 43,
           within(menu)
             .getAllByRole("menuitem")
             .map((item) => item.textContent),
-        ).toEqual([
+        ).toStrictEqual([
           "Open",
           "Edit",
           "Copy details",
@@ -423,7 +423,7 @@ const ROW_HEIGHT = 43,
         expect(writeText).toHaveBeenCalledTimes(1);
       });
 
-      expect(writeText.mock.calls[0][0].split("\t")).toEqual([
+      expect(writeText.mock.calls[0][0].split("\t")).toStrictEqual([
         "AAAA",
         "",
         "Fr. 1",

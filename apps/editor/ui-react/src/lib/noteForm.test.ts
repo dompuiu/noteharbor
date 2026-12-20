@@ -53,7 +53,7 @@ describe("note form state", () => {
           tags: [{ id: 1, name: "Romania" }],
         }),
       ),
-    ).toEqual({
+    ).toStrictEqual({
       ...emptyNoteForm,
       denomination: "5 Lei",
       owned: true,
@@ -162,7 +162,7 @@ describe("saving a note draft", () => {
         expect.objectContaining({ denomination: "5 Lei" }),
         1,
       );
-      expect(result).toEqual({
+      expect(result).toStrictEqual({
         moved: false,
         note: saved,
         reorderedNotes: [saved],
@@ -200,7 +200,7 @@ describe("saving a note draft", () => {
         referenceId: 9,
       });
       expect(reorderNotes).not.toHaveBeenCalled();
-      expect(result).toEqual({
+      expect(result).toStrictEqual({
         moved: true,
         note: moved,
         reorderedNotes: undefined,

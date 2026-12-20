@@ -48,7 +48,7 @@ describe("showcase API calls", () => {
     );
     vi.stubGlobal("fetch", fetchMock);
 
-    await expect(getShowcases()).resolves.toEqual({ showcases: [] });
+    await expect(getShowcases()).resolves.toStrictEqual({ showcases: [] });
     expect(fetchMock).toHaveBeenCalledWith("/api/showcases");
   });
 
@@ -60,7 +60,7 @@ describe("showcase API calls", () => {
     );
     vi.stubGlobal("fetch", fetchMock);
 
-    await expect(createShowcase()).resolves.toEqual({
+    await expect(createShowcase()).resolves.toStrictEqual({
       showcase: { id: 4, name: "Showcase" },
     });
     expect(fetchMock).toHaveBeenCalledWith("/api/showcases", {
@@ -95,7 +95,7 @@ describe("showcase API calls", () => {
     );
     vi.stubGlobal("fetch", fetchMock);
 
-    await expect(renameShowcase(2, "Winter")).resolves.toEqual({
+    await expect(renameShowcase(2, "Winter")).resolves.toStrictEqual({
       showcase: { id: 2, name: "Winter" },
     });
     expect(fetchMock).toHaveBeenCalledWith("/api/showcases/2", {
@@ -113,7 +113,7 @@ describe("showcase API calls", () => {
     );
     vi.stubGlobal("fetch", fetchMock);
 
-    await expect(deleteShowcase(SHOWCASE_ID)).resolves.toEqual({
+    await expect(deleteShowcase(SHOWCASE_ID)).resolves.toStrictEqual({
       success: true,
     });
     expect(fetchMock).toHaveBeenCalledWith("/api/showcases/3", {
@@ -169,7 +169,9 @@ describe("showcase API calls", () => {
       body = JSON.parse(textValue(options.body)) as Record<string, unknown>;
 
     expect(url).toBe("/api/nodes/7/move");
-    expect(options.headers).toEqual({ "Content-Type": "application/json" });
+    expect(options.headers).toStrictEqual({
+      "Content-Type": "application/json",
+    });
     expect(options.method).toBe("PUT");
     expect(body).toMatchObject({ position: 0 });
     expect(body.parent_node_id).toBeNull();
@@ -195,7 +197,7 @@ describe("catalog entry API calls", () => {
 
     await expect(
       createCatalogEntry(SHOWCASE_ID, { entry, parentId: 7 }),
-    ).resolves.toEqual({ node: { id: 9, node_type: "catalog_entry" } });
+    ).resolves.toStrictEqual({ node: { id: 9, node_type: "catalog_entry" } });
     expect(fetchMock).toHaveBeenCalledWith("/api/showcases/3/nodes", {
       body: JSON.stringify({
         entry,

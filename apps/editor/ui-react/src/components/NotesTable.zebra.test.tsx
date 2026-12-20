@@ -133,14 +133,14 @@ describe("NotesTable zebra striping", () => {
 
     let rows = rowsInOrder(container);
 
-    expect(rows.map((row) => row.textContent)).toEqual([
+    expect(rows.map((row) => row.textContent)).toStrictEqual([
       expect.stringContaining("CCCC"),
       expect.stringContaining("BBBB"),
       expect.stringContaining("AAAA"),
     ]);
     // The CCCC row is now first (even position): no zebra despite having
     // Been odd before the sort.
-    expect(zebraFlags(rows)).toEqual([false, true, false]);
+    expect(zebraFlags(rows)).toStrictEqual([false, true, false]);
   });
 
   test("spacer, empty, and drop-placeholder rows are never striped", async () => {

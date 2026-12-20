@@ -39,8 +39,8 @@ describe("tag chip plan", () => {
 
     const plan = computeVisibleTagPlan(tags, WIDE_COLUMN_WIDTH);
 
-    expect(plan.visibleTags).toEqual(tags);
-    expect(plan.hiddenTags).toEqual([]);
+    expect(plan.visibleTags).toStrictEqual(tags);
+    expect(plan.hiddenTags).toStrictEqual([]);
   });
 
   test("a medium column keeps what fits and counts the rest", () => {
@@ -48,8 +48,11 @@ describe("tag chip plan", () => {
 
     const plan = computeVisibleTagPlan(tags, MEDIUM_COLUMN_WIDTH);
 
-    expect(plan.visibleTags.map((tag) => tag.name)).toEqual(["aaa"]);
-    expect(plan.hiddenTags.map((tag) => tag.name)).toEqual(["bbbb", "cc"]);
+    expect(plan.visibleTags.map((tag) => tag.name)).toStrictEqual(["aaa"]);
+    expect(plan.hiddenTags.map((tag) => tag.name)).toStrictEqual([
+      "bbbb",
+      "cc",
+    ]);
   });
 
   test("a narrow column keeps the +N counter even with no chip shown", () => {
@@ -57,8 +60,8 @@ describe("tag chip plan", () => {
 
     const plan = computeVisibleTagPlan(tags, NARROW_COLUMN_WIDTH);
 
-    expect(plan.visibleTags).toEqual([]);
-    expect(plan.hiddenTags).toEqual(tags);
+    expect(plan.visibleTags).toStrictEqual([]);
+    expect(plan.hiddenTags).toStrictEqual(tags);
   });
 
   test("repeated names reuse the cached measurement", () => {

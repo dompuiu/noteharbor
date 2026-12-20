@@ -228,7 +228,7 @@ let installCategoryApiMocks = function installCategoryApiMocks(): void {
       .getAllByRole("heading", { level: 2 })
       .map((heading) => heading.textContent);
 
-    expect(headings).toEqual(expected);
+    expect(headings).toStrictEqual(expected);
   },
   mockThreeShowcasePool = function mockThreeShowcasePool(): void {
     vi.mocked(getShowcases).mockResolvedValue({

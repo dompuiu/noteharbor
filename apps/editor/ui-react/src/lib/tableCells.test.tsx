@@ -53,7 +53,7 @@ describe("highlight terms", () => {
       highlightTerms("Silver Proof silver", ["silver", "proof"]),
     );
 
-    expect(markedParts.map((part) => part.props.children)).toEqual([
+    expect(markedParts.map((part) => part.props.children)).toStrictEqual([
       "Silver",
       "Proof",
       "silver",

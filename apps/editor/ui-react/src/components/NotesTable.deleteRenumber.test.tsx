@@ -153,7 +153,7 @@ describe("deleting a note renumbers the ID column", () => {
     renderTable();
     await screen.findByText("BBBB");
 
-    expect(idCells()).toEqual(["1", "2", "3"]);
+    expect(idCells()).toStrictEqual(["1", "2", "3"]);
 
     await openRowMenu(user, "BBBB");
     await user.click(screen.getByRole("menuitem", { name: "Delete" }));
@@ -167,7 +167,7 @@ describe("deleting a note renumbers the ID column", () => {
       expect(screen.queryByText("BBBB")).not.toBeInTheDocument();
     });
 
-    expect(idCells()).toEqual(["1", "2"]);
+    expect(idCells()).toStrictEqual(["1", "2"]);
   });
 
   test("editor delete closes the gap", async () => {
@@ -180,6 +180,6 @@ describe("deleting a note renumbers the ID column", () => {
       expect(screen.queryByText("BBBB")).not.toBeInTheDocument();
     });
 
-    expect(idCells()).toEqual(["1", "2"]);
+    expect(idCells()).toStrictEqual(["1", "2"]);
   });
 });

@@ -22,7 +22,7 @@ describe("useWindowShortcuts", () => {
 
     press();
 
-    expect(calls).toEqual(["first", "second"]);
+    expect(calls).toStrictEqual(["first", "second"]);
   });
 
   test("a re-render keeps one dispatch and runs the newest handlers", () => {
@@ -37,7 +37,7 @@ describe("useWindowShortcuts", () => {
     rerender({ label: "after" });
     press();
 
-    expect(seen).toEqual(["after"]);
+    expect(seen).toStrictEqual(["after"]);
   });
 
   test("stops listening on unmount", () => {

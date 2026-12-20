@@ -98,7 +98,7 @@ describe("NotesTable new collection draft", () => {
       [...requireElement(input.closest("form")).querySelectorAll("button")].map(
         (button) => button.textContent.trim(),
       ),
-    ).toEqual(["Save", "Cancel"]);
+    ).toStrictEqual(["Save", "Cancel"]);
   });
 
   test("typing reports the draft name and submitting saves it", async () => {

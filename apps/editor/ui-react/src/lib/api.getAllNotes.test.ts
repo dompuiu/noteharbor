@@ -45,7 +45,7 @@ describe("getAllNotes", () => {
         makeCollection(makeCollection({ id: 2, name: "Vault" })),
       ]);
 
-      expect(payload.notes).toEqual([
+      expect(payload.notes).toStrictEqual([
         {
           catalog_number: "Fr. 2300",
           collection: "Serban's Notes",
@@ -73,7 +73,7 @@ describe("getAllNotes", () => {
       ]);
     }
 
-    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([
+    expect(fetchMock.mock.calls.map(([url]) => url)).toStrictEqual([
       "/api/collections/1/notes",
       "/api/collections/2/notes",
     ]);
@@ -108,7 +108,7 @@ describe("getAllNotes", () => {
     const fetchMock = vi.fn();
     vi.stubGlobal("fetch", fetchMock);
 
-    await expect(getAllNotes([])).resolves.toEqual({ notes: [] });
+    await expect(getAllNotes([])).resolves.toStrictEqual({ notes: [] });
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
@@ -128,7 +128,7 @@ describe("getAllNotes", () => {
       ["id", "catalog_number"],
     );
 
-    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([
+    expect(fetchMock.mock.calls.map(([url]) => url)).toStrictEqual([
       "/api/collections/1/notes?fields=id,catalog_number",
       "/api/collections/2/notes?fields=id,catalog_number",
     ]);

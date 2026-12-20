@@ -61,13 +61,13 @@ describe("exportArchive", () => {
       const fetchMock = vi.fn();
       vi.stubGlobal("fetch", fetchMock);
 
-      await expect(exportArchive([1, 2], [FIRST_SHOWCASE_ID])).resolves.toEqual(
-        {
-          filename: "noteharbor-archive-2026-01-01.zip",
-          omittedShowcases: ["Outside Show"],
-          path: "/home/collector/Downloads/noteharbor-archive-2026-01-01.zip",
-        },
-      );
+      await expect(
+        exportArchive([1, 2], [FIRST_SHOWCASE_ID]),
+      ).resolves.toStrictEqual({
+        filename: "noteharbor-archive-2026-01-01.zip",
+        omittedShowcases: ["Outside Show"],
+        path: "/home/collector/Downloads/noteharbor-archive-2026-01-01.zip",
+      });
       expect(saveArchive).toHaveBeenCalledWith([1, 2], [FIRST_SHOWCASE_ID]);
       expect(fetchMock).not.toHaveBeenCalled();
     }
@@ -102,7 +102,7 @@ describe("exportArchive", () => {
     );
     window.noteHarborDesktop = { exportArchive: saveArchive };
 
-    await expect(exportArchive()).resolves.toEqual({
+    await expect(exportArchive()).resolves.toStrictEqual({
       filename: "noteharbor-archive-2026-01-01.zip",
       omittedShowcases: [],
     });
@@ -117,7 +117,7 @@ describe("exportArchive", () => {
       vi.fn(async (_url: string, _options?: RequestInit) => archiveResponse()),
     );
 
-    await expect(exportArchive([1])).resolves.toEqual({
+    await expect(exportArchive([1])).resolves.toStrictEqual({
       filename: "noteharbor-archive-2026-01-01.zip",
       omittedShowcases: [],
     });
@@ -137,7 +137,7 @@ describe("exportArchive", () => {
       ),
     );
 
-    await expect(exportArchive([1])).resolves.toEqual({
+    await expect(exportArchive([1])).resolves.toStrictEqual({
       filename: "noteharbor-archive-2026-01-01.zip",
       omittedShowcases: ["Outside", "Ünicode, name"],
     });

@@ -144,13 +144,13 @@ import useNotePlacement from "./useNotePlacement";
         expect(result.current.destinationNotesLoading).toBe(false),
       );
 
-      expect(result.current.otherNotes.map((note) => note.id)).toEqual([
+      expect(result.current.otherNotes.map((note) => note.id)).toStrictEqual([
         CURRENT_DESTINATION_NOTE_ID,
       ]);
 
       await resolveNotesLoad(first, STALE_NOTE_ID);
 
-      expect(result.current.otherNotes.map((note) => note.id)).toEqual([
+      expect(result.current.otherNotes.map((note) => note.id)).toStrictEqual([
         CURRENT_DESTINATION_NOTE_ID,
       ]);
       expect(setError).not.toHaveBeenCalled();

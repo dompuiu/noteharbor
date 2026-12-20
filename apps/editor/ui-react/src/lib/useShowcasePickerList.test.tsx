@@ -207,7 +207,7 @@ import useShowcasePickerList from "./useShowcasePickerList";
       act(() => result.current.registerThumbElement(1, thumb));
       act(() => result.current.showThumbPreview(1));
 
-      expect(result.current.thumbPreview).toEqual({
+      expect(result.current.thumbPreview).toStrictEqual({
         noteId: 1,
         offsetY: 81,
       });
@@ -218,7 +218,7 @@ import useShowcasePickerList from "./useShowcasePickerList";
     ) {
       act(() => result.current.hideThumbPreview(noteId));
 
-      expect(result.current.thumbPreview).toEqual({
+      expect(result.current.thumbPreview).toStrictEqual({
         noteId: 1,
         offsetY: 81,
       });

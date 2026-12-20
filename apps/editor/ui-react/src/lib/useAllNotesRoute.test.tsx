@@ -95,7 +95,7 @@ const FIRST_NOTE_ID = 10,
 
     expect(
       result.current.route.conditions.map((condition) => condition.value),
-    ).toEqual(expectedValues);
+    ).toStrictEqual(expectedValues);
   },
   appendTagFilterAndExpectValues = function appendTagFilterAndExpectValues(
     result: ReturnType<typeof setup>["result"],
@@ -108,7 +108,7 @@ const FIRST_NOTE_ID = 10,
 
     expect(
       result.current.route.conditions.map((condition) => condition.value),
-    ).toEqual(expectedValues);
+    ).toStrictEqual(expectedValues);
   },
   changeConditionsAndExpectFirstValue =
     function changeConditionsAndExpectFirstValue(

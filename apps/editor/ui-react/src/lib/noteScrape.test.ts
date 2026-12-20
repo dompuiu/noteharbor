@@ -144,8 +144,8 @@ describe("scrape conflict decisions", () => {
       },
     );
 
-    expect(result.autoFillUpdates).toEqual({ grade: "65 EPQ" });
-    expect(result.conflicts).toEqual([
+    expect(result.autoFillUpdates).toStrictEqual({ grade: "65 EPQ" });
+    expect(result.conflicts).toStrictEqual([
       {
         currentValue: "1 Dollar",
         fieldName: "denomination",
@@ -161,12 +161,12 @@ describe("scrape conflict decisions", () => {
     const plan = planExampleScrape();
 
     expect(plan.source).toBe("PMG");
-    expect(plan.autoFillUpdates).toEqual({
+    expect(plan.autoFillUpdates).toStrictEqual({
       grade: "65 EPQ",
       grading_company: "PMG",
       serial: "123",
     });
-    expect(plan.conflicts).toEqual([
+    expect(plan.conflicts).toStrictEqual([
       {
         currentValue: "1 Dollar",
         fieldName: "denomination",
@@ -182,8 +182,12 @@ describe("scrape conflict decisions", () => {
     const plan = planExampleScrape();
 
     expect(plan.details).toMatchObject({ grade: "65 EPQ" });
-    expect(plan.pendingImages).toEqual({ image_front_full: "front.jpg" });
-    expect(plan.pageFieldNames).toEqual(["grade", "serial", "denomination"]);
+    expect(plan.pendingImages).toStrictEqual({ image_front_full: "front.jpg" });
+    expect(plan.pageFieldNames).toStrictEqual([
+      "grade",
+      "serial",
+      "denomination",
+    ]);
   });
 
   test("plans an empty page as no fields", () => {
@@ -195,8 +199,8 @@ describe("scrape conflict decisions", () => {
       url: "https://www.pmgnotes.com/certlookup/123456",
     });
 
-    expect(plan.mappedUpdates).toEqual({ grading_company: "PMG" });
-    expect(plan.pageFieldNames).toEqual([]);
+    expect(plan.mappedUpdates).toStrictEqual({ grading_company: "PMG" });
+    expect(plan.pageFieldNames).toStrictEqual([]);
     expect(plan.details).toBeUndefined();
   });
 
@@ -207,7 +211,7 @@ describe("scrape conflict decisions", () => {
         { sourceUrl: "front.jpg", type: "front", variant: "full" },
         { sourceUrl: undefined, type: "back", variant: "thumbnail" },
       ]),
-    ).toEqual({
+    ).toStrictEqual({
       image_back_thumbnail: undefined,
       image_front_full: "front.jpg",
     });

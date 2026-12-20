@@ -15,7 +15,7 @@ describe("getPreviewItems", () => {
       images: [],
     });
 
-    expect(getPreviewItems(note)).toEqual([
+    expect(getPreviewItems(note)).toStrictEqual([
       {
         alt: "22a preview unavailable",
         kind: "missing",

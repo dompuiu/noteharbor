@@ -240,7 +240,7 @@ let submitMultipartNote = async function submitMultipartNote(): Promise<
   expectShowcaseNodeRoutes = function expectShowcaseNodeRoutes(
     fetchMock: ReturnType<typeof stubJson>,
   ): void {
-    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([
+    expect(fetchMock.mock.calls.map(([url]) => url)).toStrictEqual([
       "/api/showcases/2/nodes",
       "/api/nodes/3",
       "/api/nodes/4",
@@ -258,7 +258,7 @@ let submitMultipartNote = async function submitMultipartNote(): Promise<
         note_id: REPLACEMENT_NOTE_ID,
       }),
     });
-    expect(fetchMock.mock.calls[DELETE_NODE_CALL_INDEX][1]).toEqual({
+    expect(fetchMock.mock.calls[DELETE_NODE_CALL_INDEX][1]).toStrictEqual({
       method: "DELETE",
     });
   },
@@ -322,7 +322,7 @@ let submitMultipartNote = async function submitMultipartNote(): Promise<
     } as ProgressEvent);
     xhr.upload.onload?.();
 
-    expect(progressEvents).toEqual([
+    expect(progressEvents).toStrictEqual([
       { loaded: 50, percent: 50, phase: "uploading", total: 100 },
       {
         loaded: 10,
@@ -402,7 +402,9 @@ describe("note form payloads", () => {
       [, options] = fetchMock.mock.calls[0] as [string, RequestInit],
       form = options.body as FormData;
 
-    expect(form.getAll("tags")).toEqual(["silver", "rare"]);
+    // Jsdom returns a cross-realm array from FormData.getAll.
+    // Copying it locally keeps the prototype check of toStrictEqual valid.
+    expect([...form.getAll("tags")]).toStrictEqual(["silver", "rare"]);
     expect(form.get("image_front_full")).toBeInstanceOf(File);
     expect((form.get("image_front_full") as File).name).toBe("front.png");
     expect((form.get("image_back_full") as File).name).toBe(
@@ -447,7 +449,7 @@ describe("collection API calls", () => {
 
     const fetchMock = await exerciseCollectionMutations();
 
-    expect(fetchMock.mock.calls[0]).toEqual([
+    expect(fetchMock.mock.calls[0]).toStrictEqual([
       "/api/collections",
       {
         body: JSON.stringify({}),
@@ -455,7 +457,7 @@ describe("collection API calls", () => {
         method: "POST",
       },
     ]);
-    expect(fetchMock.mock.calls[1]).toEqual([
+    expect(fetchMock.mock.calls[1]).toStrictEqual([
       "/api/collections",
       {
         body: JSON.stringify({ name: "Vault" }),
@@ -463,7 +465,7 @@ describe("collection API calls", () => {
         method: "POST",
       },
     ]);
-    expect(fetchMock.mock.calls[2]).toEqual([
+    expect(fetchMock.mock.calls[2]).toStrictEqual([
       "/api/collections/2",
       {
         body: JSON.stringify({ name: "Renamed" }),
@@ -471,11 +473,11 @@ describe("collection API calls", () => {
         method: "PUT",
       },
     ]);
-    expect(fetchMock.mock.calls[DELETE_COLLECTION_CALL_INDEX]).toEqual([
+    expect(fetchMock.mock.calls[DELETE_COLLECTION_CALL_INDEX]).toStrictEqual([
       "/api/collections/3",
       { method: "DELETE" },
     ]);
-    expect(fetchMock.mock.calls[REORDER_COLLECTIONS_CALL_INDEX]).toEqual([
+    expect(fetchMock.mock.calls[REORDER_COLLECTIONS_CALL_INDEX]).toStrictEqual([
       "/api/collections/reorder",
       {
         body: JSON.stringify({ ids: REORDERED_COLLECTION_IDS }),
@@ -495,7 +497,7 @@ describe("collection API calls", () => {
     await getNote(GLOBAL_NOTE_ID);
     await getNote(SCOPED_NOTE_ID, SCOPED_COLLECTION_ID);
 
-    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([
+    expect(fetchMock.mock.calls.map(([url]) => url)).toStrictEqual([
       "/api/notes",
       "/api/collections/4/notes?fields=id",
       "/api/notes/5",
@@ -508,7 +510,7 @@ describe("collection API calls", () => {
 
     const fetchMock = await exerciseNoteMutations();
 
-    expect(fetchMock.mock.calls[0]).toEqual([
+    expect(fetchMock.mock.calls[0]).toStrictEqual([
       "/api/collections/7/notes/reorder",
       {
         body: JSON.stringify({ ids: REORDERED_NOTE_IDS }),
@@ -516,11 +518,11 @@ describe("collection API calls", () => {
         method: "POST",
       },
     ]);
-    expect(fetchMock.mock.calls[1]).toEqual([
+    expect(fetchMock.mock.calls[1]).toStrictEqual([
       "/api/collections/7/notes/4",
       { method: "DELETE" },
     ]);
-    expect(fetchMock.mock.calls[2]).toEqual([
+    expect(fetchMock.mock.calls[2]).toStrictEqual([
       "/api/collections/7/notes/5/move",
       {
         body: JSON.stringify({
@@ -539,7 +541,7 @@ describe("collection API calls", () => {
 
     const fetchMock = await exerciseNoteMutations();
 
-    expect(fetchMock.mock.calls[UPDATE_TAGS_CALL_INDEX]).toEqual([
+    expect(fetchMock.mock.calls[UPDATE_TAGS_CALL_INDEX]).toStrictEqual([
       "/api/collections/7/notes/tags",
       {
         body: JSON.stringify({
@@ -551,7 +553,7 @@ describe("collection API calls", () => {
         method: "POST",
       },
     ]);
-    expect(fetchMock.mock.calls[UPDATE_OWNERSHIP_CALL_INDEX]).toEqual([
+    expect(fetchMock.mock.calls[UPDATE_OWNERSHIP_CALL_INDEX]).toStrictEqual([
       "/api/collections/7/notes/ownership",
       {
         body: JSON.stringify({ note_ids: [1, 2], owned: true }),
@@ -559,7 +561,7 @@ describe("collection API calls", () => {
         method: "POST",
       },
     ]);
-    expect(fetchMock.mock.calls[CLEAR_APP_DATA_CALL_INDEX]).toEqual([
+    expect(fetchMock.mock.calls[CLEAR_APP_DATA_CALL_INDEX]).toStrictEqual([
       "/api/archive/data",
       { method: "DELETE" },
     ]);
@@ -572,11 +574,11 @@ describe("misc API calls", () => {
 
     const fetchMock = stubJson({});
 
-    await expect(getNoteSiblings(NOTE_ID)).resolves.toEqual([]);
-    await expect(getTags()).resolves.toEqual({});
-    await expect(getTags(SCOPED_TAGS_COLLECTION_ID)).resolves.toEqual({});
+    await expect(getNoteSiblings(NOTE_ID)).resolves.toStrictEqual([]);
+    await expect(getTags()).resolves.toStrictEqual({});
+    await expect(getTags(SCOPED_TAGS_COLLECTION_ID)).resolves.toStrictEqual({});
 
-    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([
+    expect(fetchMock.mock.calls.map(([url]) => url)).toStrictEqual([
       "/api/notes/3/siblings",
       "/api/tags/suggestions",
       "/api/collections/5/tags/suggestions",
@@ -588,7 +590,7 @@ describe("misc API calls", () => {
 
     const fetchMock = await exerciseCategoryAndTreeCalls();
 
-    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([
+    expect(fetchMock.mock.calls.map(([url]) => url)).toStrictEqual([
       "/api/operations/status",
       "/api/categories",
       "/api/categories",
@@ -597,7 +599,7 @@ describe("misc API calls", () => {
       "/api/showcases/6/tree",
     ]);
     expect(fetchMock.mock.calls[2][1]).toMatchObject({ method: "POST" });
-    expect(fetchMock.mock.calls[DELETE_CATEGORY_CALL_INDEX][1]).toEqual({
+    expect(fetchMock.mock.calls[DELETE_CATEGORY_CALL_INDEX][1]).toStrictEqual({
       method: "DELETE",
     });
     expect(fetchMock.mock.calls[RENAME_CATEGORY_CALL_INDEX][1]).toMatchObject({
@@ -638,7 +640,7 @@ describe("archive import", () => {
       completeArchiveUpload(xhr, progressEvents);
     }
 
-    await expect(promise).resolves.toEqual({ success: true });
+    await expect(promise).resolves.toStrictEqual({ success: true });
   });
 
   test("handles an error status and a transport error", async () => {
@@ -720,7 +722,7 @@ describe("export archive edge cases", () => {
       })),
     );
 
-    await expect(exportArchive()).resolves.toEqual({
+    await expect(exportArchive()).resolves.toStrictEqual({
       filename: "noteharbor-archive.zip",
       omittedShowcases: [],
     });
@@ -742,7 +744,7 @@ describe("scrapePreview", () => {
     {
       const options = fetchMock.mock.calls[0]?.[1];
 
-      expect(JSON.parse(textValue(options.body))).toEqual({
+      expect(JSON.parse(textValue(options.body))).toStrictEqual({
         timeoutMs: 120_000,
         url: "https://example.invalid",
       });
