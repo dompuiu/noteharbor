@@ -1,5 +1,4 @@
-// eslint-disable-next-line import/no-named-export -- Named type export: the module default is its runtime value.
-export type DropPlacement = "before" | "after";
+type DropPlacement = "before" | "after";
 
 interface Identified {
   id: number | string;
@@ -177,5 +176,8 @@ const droppedOrder = function droppedOrder<T extends Identified>(
     droppedOrder,
     steppedOrder,
   };
+
+// eslint-disable-next-line import/no-named-export -- Named type export: the module default is its runtime value.
+export type { DropPlacement };
 
 export default reorderIdsModule;

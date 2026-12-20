@@ -757,8 +757,7 @@ const useTableSlideshow = function useTableSlideshow({
   };
 };
 
-// eslint-disable-next-line import/no-named-export -- Named type export: the module default is its runtime value.
-export interface PendingSlideshowLanding {
+interface PendingSlideshowLanding {
   removedId: number;
   landingId: number | undefined;
 }
@@ -778,5 +777,8 @@ interface UseTableSlideshowOptions {
   sortDirection: SortDirection;
   sortKey: string | undefined;
 }
+
+// eslint-disable-next-line import/no-named-export -- Named type export: the module default is its runtime value.
+export type { PendingSlideshowLanding };
 
 export default useTableSlideshow;

@@ -356,8 +356,8 @@ function main({
   return runGates(triggered, context, output);
 }
 
-export { commandOnPath, main };
-
 if (entry === realpathSync(import.meta.filename)) {
   process.exitCode = main();
 }
+
+export { commandOnPath, main };

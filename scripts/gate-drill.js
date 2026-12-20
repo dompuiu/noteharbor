@@ -312,7 +312,6 @@ const ROOT = resolve(import.meta.dirname, ".."),
     },
   ]),
   entry = process.argv[1] ? realpathSync(process.argv[1]) : "";
-export { CASES };
 
 /**
  * @param {...string} args
@@ -669,3 +668,5 @@ if (entry === realpathSync(import.meta.filename)) {
     apply(args[0]);
   }
 }
+
+export { CASES };

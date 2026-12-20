@@ -13,8 +13,7 @@ import useShowcaseReorder from "../lib/showcase-reorder";
 let { isCatalogEntry, isNoteNode, nodeCatalogState, showcaseNodeLabel } =
   showcaseTreeModule;
 
-// eslint-disable-next-line import/no-named-export -- Named type export: the module default is its runtime value.
-export interface ShowcaseItemsGridProps extends ShowcaseGridActionProps {
+interface ShowcaseItemsGridProps extends ShowcaseGridActionProps {
   parent: ShowcaseNode | undefined;
   items: ShowcaseNode[];
   onRenameGrouping: (node: ShowcaseNode) => void;
@@ -412,5 +411,8 @@ const isContainer = function isContainer(node: ShowcaseNode): boolean {
       </ShowcaseGrid>
     );
   };
+
+// eslint-disable-next-line import/no-named-export -- Named type export: the module default is its runtime value.
+export type { ShowcaseItemsGridProps };
 
 export default ShowcaseItemsGrid;

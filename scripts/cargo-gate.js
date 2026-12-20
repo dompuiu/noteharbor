@@ -170,7 +170,7 @@ function runCargo(args, gate, spawn) {
  * @param {MainOptions} [options]
  * @returns {number}
  */
-export function main(
+function main(
   args,
   {
     env = process.env,
@@ -194,3 +194,5 @@ export function main(
 if (entry === realpathSync(import.meta.filename)) {
   process.exitCode = main(process.argv.slice(2));
 }
+
+export { main };

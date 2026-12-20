@@ -26,8 +26,7 @@ interface PendingCollection {
   name: string;
 }
 
-// eslint-disable-next-line import/no-named-export -- Named type export: the module default is its runtime value.
-export interface CollectionsContextValue {
+interface CollectionsContextValue {
   collections: Collection[];
   collectionsError: string;
   collectionsErrorReason: ConnectionReason | undefined;
@@ -563,5 +562,8 @@ const CollectionsContext = createContext<CollectionsContextValue | undefined>(
 type CollectionsLoad =
   | { ok: true; collections: Collection[] }
   | { ok: false; error: unknown };
+
+// eslint-disable-next-line import/no-named-export -- Named type export: the module default is its runtime value.
+export type { CollectionsContextValue };
 
 export default collectionsModule;

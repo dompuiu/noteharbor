@@ -1,7 +1,6 @@
 import { useEffect, useRef } from "react";
 
-// eslint-disable-next-line import/no-named-export -- Named type export: the module default is its runtime value.
-export type WindowKeyHandler = (event: KeyboardEvent) => void;
+type WindowKeyHandler = (event: KeyboardEvent) => void;
 
 // One window keydown listener for the handlers a component opts into, run in
 // The order they are listed. Ordering that used to depend on which effect ran
@@ -31,5 +30,8 @@ const useWindowShortcuts = function useWindowShortcuts(
     return () => removeEventListener("keydown", handleKeyDown);
   }, []);
 };
+
+// eslint-disable-next-line import/no-named-export -- Named type export: the module default is its runtime value.
+export type { WindowKeyHandler };
 
 export default useWindowShortcuts;

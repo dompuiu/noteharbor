@@ -4,8 +4,7 @@ import tagsFieldModule from "../tags-field";
 
 let { TagsField } = tagsFieldModule;
 
-// eslint-disable-next-line import/no-named-export -- Named type export: the module default is its runtime value.
-export interface TagsFieldHandle {
+interface TagsFieldHandle {
   add: (tag: string) => void;
   focus: () => void;
   select: () => void;
@@ -51,5 +50,8 @@ const NoteTagsSection = function NoteTagsSection({
     </div>
   );
 };
+
+// eslint-disable-next-line import/no-named-export -- Named type export: the module default is its runtime value.
+export type { TagsFieldHandle };
 
 export default NoteTagsSection;

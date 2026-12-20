@@ -4,8 +4,7 @@ import type { Note } from "../types/domain";
 // Whole selection both resolve to this shape, so the bar and the keyboard
 // Shortcuts speak the same unit.
 
-// eslint-disable-next-line import/no-named-export -- Named type export: the module default is its runtime value.
-export interface NoteRun {
+interface NoteRun {
   start: number;
   end: number;
   length: number;
@@ -109,5 +108,8 @@ const rowRunAt = function rowRunAt(notes: Note[], index: number): NoteRun {
     selectedRunFor,
     withDisplayOrder,
   };
+
+// eslint-disable-next-line import/no-named-export -- Named type export: the module default is its runtime value.
+export type { NoteRun };
 
 export default noteRunsModule;

@@ -4,8 +4,7 @@ import showcaseImagesModule from "../lib/showcase-images";
 import showcaseNoteLabelsModule from "../lib/showcase-note-labels";
 import textValue from "../lib/text";
 
-// eslint-disable-next-line import/no-named-export -- Named type export: the module default is its runtime value.
-export interface NoteImage {
+interface NoteImage {
   path: string;
   type: string;
   variant: string;
@@ -299,5 +298,8 @@ const noteLabel = function noteLabel(note: Note | undefined) {
     collectionName,
     noteLabel,
   };
+
+// eslint-disable-next-line import/no-named-export -- Named type export: the module default is its runtime value.
+export type { NoteImage };
 
 export default showcaseTrayNoteCardModule;

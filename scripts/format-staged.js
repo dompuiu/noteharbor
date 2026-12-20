@@ -421,8 +421,8 @@ async function run(argv = [], { root = repoRoot, log = console } = {}) {
   return await dispatch({ ...parsed, log, root });
 }
 
-export { hasStagedTargets, main, run };
-
 if (entry === realpathSync(import.meta.filename)) {
   process.exitCode = await run(args);
 }
+
+export { hasStagedTargets, main, run };

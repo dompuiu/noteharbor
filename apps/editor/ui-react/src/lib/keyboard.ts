@@ -1,5 +1,4 @@
-// eslint-disable-next-line import/no-named-export -- Named type export: the module default is its runtime value.
-export type Direction = "left" | "right" | "up" | "down";
+type Direction = "left" | "right" | "up" | "down";
 
 // The arrow keys with `h/j/k/l` aliased onto them. A held Shift (or Caps Lock)
 // Spells the letters uppercase ("H", "L", …), so callers resolve the key
@@ -52,5 +51,8 @@ const directionOf = function directionOf(event: {
     hasModifierPressed,
     isNativeControl,
   };
+
+// eslint-disable-next-line import/no-named-export -- Named type export: the module default is its runtime value.
+export type { Direction };
 
 export default keyboardModule;

@@ -339,8 +339,6 @@ async function ensureSccache(options = {}) {
   });
 }
 
-export { ensureSccache, extractTarGzFile, sccacheRelease };
-
 if (entry === realpathSync(import.meta.filename)) {
   const binary = await ensureSccache();
   if (!binary) {
@@ -350,3 +348,5 @@ if (entry === realpathSync(import.meta.filename)) {
     console.log(binary);
   }
 }
+
+export { ensureSccache, extractTarGzFile, sccacheRelease };

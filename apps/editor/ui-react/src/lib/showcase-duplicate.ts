@@ -5,8 +5,7 @@ interface DuplicateTreeChoice {
   path: string[];
 }
 
-// eslint-disable-next-line import/no-named-export -- Named type export: the module default is its runtime value.
-export interface DuplicateTreeState {
+interface DuplicateTreeState {
   status: "loading" | "ready" | "failed";
   choices: DuplicateTreeChoice[];
   error: string;
@@ -43,5 +42,8 @@ const placesCategory = function placesCategory(
     entryCountLabel,
     placesCategory,
   };
+
+// eslint-disable-next-line import/no-named-export -- Named type export: the module default is its runtime value.
+export type { DuplicateTreeState };
 
 export default showcaseDuplicateModule;

@@ -701,8 +701,7 @@ const useImagePanZoom = function useImagePanZoom({
   };
 };
 
-// eslint-disable-next-line import/no-named-export -- Named type export: the module default is its runtime value.
-export interface ImagePanZoom {
+interface ImagePanZoom {
   actualSize: ActualSizeState;
   canZoomIn: boolean;
   canZoomOut: boolean;
@@ -736,5 +735,8 @@ interface Options {
   src: string | undefined;
   thumb: string | undefined;
 }
+
+// eslint-disable-next-line import/no-named-export -- Named type export: the module default is its runtime value.
+export type { ImagePanZoom };
 
 export default useImagePanZoom;

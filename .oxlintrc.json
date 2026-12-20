@@ -124,7 +124,8 @@
     // Named exports, including type-only modules and types beside a default,
     // stay in one grouped declaration per module.
     "import/group-exports": "error",
-    "import/exports-last": "off",
+    // Exports sit at the end of each module, after its runtime code.
+    "import/exports-last": "error",
     "import/prefer-default-export": "off",
     // Tests declare vi.mock before importing mocked modules.
     "import/first": "off",

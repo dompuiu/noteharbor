@@ -264,6 +264,18 @@ function cleanWorkspaceMembers(
   return result.status ?? 1;
 }
 
+if (entry === realpathSync(import.meta.filename)) {
+  const args = process.argv.slice(2);
+  if (args.length === 1 && args[0] === "--print") {
+    console.log(resolveTargetDir());
+  } else if (args.length === 1 && args[0] === "--print-sccache") {
+    console.log(resolveSccacheDir());
+  } else {
+    console.error("cargo-cache: pass --print or --print-sccache.");
+    process.exitCode = 2;
+  }
+}
+
 export {
   cachedSccacheAvailable,
   cargoEnv,
@@ -276,15 +288,3 @@ export {
   sccacheEnv,
   workspaceMembers,
 };
-
-if (entry === realpathSync(import.meta.filename)) {
-  const args = process.argv.slice(2);
-  if (args.length === 1 && args[0] === "--print") {
-    console.log(resolveTargetDir());
-  } else if (args.length === 1 && args[0] === "--print-sccache") {
-    console.log(resolveSccacheDir());
-  } else {
-    console.error("cargo-cache: pass --print or --print-sccache.");
-    process.exitCode = 2;
-  }
-}

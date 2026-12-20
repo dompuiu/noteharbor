@@ -1375,8 +1375,7 @@ const asFilterField = function asFilterField(value: string): FilterField {
     },
   );
 
-// eslint-disable-next-line import/no-named-export -- Named type export: the module default is its runtime value.
-export interface TableFilterBarHandle {
+interface TableFilterBarHandle {
   focus: () => void;
   reset: () => void;
 }
@@ -1409,5 +1408,8 @@ interface TableFilterBarProps {
   searchColumns: readonly TableColumn[];
   tagNames: string[];
 }
+
+// eslint-disable-next-line import/no-named-export -- Named type export: the module default is its runtime value.
+export type { TableFilterBarHandle };
 
 export default TableFilterBar;

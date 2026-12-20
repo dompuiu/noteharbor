@@ -412,8 +412,7 @@ const NotesTableView = function NotesTableView(props: NotesTableViewProps) {
   }
 };
 
-// eslint-disable-next-line import/no-named-export -- Named type export: the module default is its runtime value.
-export type NotesTableController = ReturnType<typeof useNotesTable>;
+type NotesTableController = ReturnType<typeof useNotesTable>;
 
 interface TableSurfaceView {
   allVisibleSelected: boolean;
@@ -490,5 +489,8 @@ interface NotesTableViewProps {
   table: NotesTableController;
   visibleColumnKeys: string[];
 }
+
+// eslint-disable-next-line import/no-named-export -- Named type export: the module default is its runtime value.
+export type { NotesTableController };
 
 export default NotesTableView;

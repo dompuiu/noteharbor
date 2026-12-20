@@ -7,8 +7,7 @@ interface ShowcaseMenuItemAction {
   danger?: boolean;
 }
 
-// eslint-disable-next-line import/no-named-export -- Named type export: the module default is its runtime value.
-export interface ShowcaseItemMenuActionsInput {
+interface ShowcaseItemMenuActionsInput {
   onAddNote?: () => void;
   onAddGrouping?: () => void;
   onAddCatalogShell?: () => void;
@@ -333,5 +332,8 @@ const buildShowcaseItemActions = function buildShowcaseItemActions(
     ...removeAction(props),
   ];
 };
+
+// eslint-disable-next-line import/no-named-export -- Named type export: the module default is its runtime value.
+export type { ShowcaseItemMenuActionsInput };
 
 export default buildShowcaseItemActions;

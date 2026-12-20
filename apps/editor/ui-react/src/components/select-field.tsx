@@ -22,8 +22,7 @@ import useListboxNavigation from "../lib/use-listbox-navigation";
 // Field where the typed text is the value (and Enter submits the surrounding
 // Form when nothing is highlighted); `renderOptionAction` adds a per-option
 // Control such as the category pool's delete.
-// eslint-disable-next-line import/no-named-export -- Named type export: the module default is its runtime value.
-export interface SelectOption {
+interface SelectOption {
   value: string | number;
   label: string;
   ariaLabel?: string;
@@ -574,5 +573,8 @@ const SelectField = function SelectField({
     );
   }
 };
+
+// eslint-disable-next-line import/no-named-export -- Named type export: the module default is its runtime value.
+export type { SelectOption };
 
 export default SelectField;

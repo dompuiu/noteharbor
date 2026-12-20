@@ -371,7 +371,6 @@ const PATH_TOOLS = new Set(["cargo", "cargo-deny", "flutter"]),
       script: "gate:drill",
     },
   ]);
-export { PATH_TOOLS, TOOL_KINDS, GATES, SCRIPT_EXEMPTIONS };
 
 /**
  * @param {string} message
@@ -384,3 +383,5 @@ function nodeModules(message) {
     tool: "node_modules",
   };
 }
+
+export { PATH_TOOLS, TOOL_KINDS, GATES, SCRIPT_EXEMPTIONS };

@@ -4,8 +4,7 @@ import keyboardModule from "./keyboard";
 // Owns Enter/Escape/Tab; a row list moves focus and can page. They do not
 // Share a hook, but they do share the four directions and the Home/End and
 // Page keys, so that key table lives here once.
-// eslint-disable-next-line import/no-named-export -- Named type export: the module default is its runtime value.
-export type ListboxMove =
+type ListboxMove =
   | { type: "step"; delta: -1 | 1 }
   | { type: "page"; delta: -1 | 1 }
   | { type: "edge"; edge: "start" | "end" };
@@ -99,5 +98,8 @@ const resolveListboxMove = function resolveListboxMove(
 
   return stepMove(event, horizontal);
 };
+
+// eslint-disable-next-line import/no-named-export -- Named type export: the module default is its runtime value.
+export type { ListboxMove };
 
 export default resolveListboxMove;

@@ -8,8 +8,7 @@ interface FailedImage {
   src: string | undefined;
 }
 
-// eslint-disable-next-line import/no-named-export -- Named type export: the module default is its runtime value.
-export interface PopoverImage {
+interface PopoverImage {
   displayedSrc: string | undefined;
   failImage: (source: string | undefined) => void;
   fileName: string;
@@ -211,5 +210,8 @@ const usePopoverImage = function usePopoverImage({
     pageWithKey,
   };
 };
+
+// eslint-disable-next-line import/no-named-export -- Named type export: the module default is its runtime value.
+export type { PopoverImage };
 
 export default usePopoverImage;

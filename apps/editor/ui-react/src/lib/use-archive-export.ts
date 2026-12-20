@@ -8,8 +8,7 @@ import { useState } from "react";
 
 // What the result card reports: the exported file, where the desktop shell
 // Saved it, and what the export left out.
-// eslint-disable-next-line import/no-named-export -- Named type export: the module default is its runtime value.
-export interface ArchiveResult {
+interface ArchiveResult {
   exported?: string;
   path?: string;
   selectedCount?: number;
@@ -376,5 +375,8 @@ const useArchiveExport = function useArchiveExport({
     summary: `${selectedExportCollectionIds.length} of ${collections.length} collections · ${selectedExportShowcaseIds.length} of ${showcases.length} showcases`,
   };
 };
+
+// eslint-disable-next-line import/no-named-export -- Named type export: the module default is its runtime value.
+export type { ArchiveResult };
 
 export default useArchiveExport;
