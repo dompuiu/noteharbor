@@ -12,10 +12,10 @@ const { version: appVersion } = JSON.parse(
 
 export default defineConfig({
   build: {
-    // Tauri serves dist from disk, so splitting node_modules into separate
-    // Chunks only silences the >500 kB warning and improves caching. Vite
-    // Injects all chunks into index.html automatically; no lazy() or
-    // Suspense changes, so runtime behavior is identical.
+    // Tauri serves dist from disk, so splitting node_modules and app features
+    // Into separate chunks only silences the >500 kB warning and improves
+    // Caching. Vite injects all chunks into index.html automatically; no
+    // Lazy() or Suspense changes, so runtime behavior is identical.
     rolldownOptions: {
       output: {
         codeSplitting: {
@@ -29,6 +29,21 @@ export default defineConfig({
               name: "router",
               priority: 15,
               test: /node_modules[\\/]react-router/,
+            },
+            {
+              name: "showcase-picker",
+              priority: 14,
+              test: /src[\\/](components|lib)[\\/](showcase-add|showcase-ghost|showcase-note-picker|showcase-sibling|showcase-spring|showcase-tray|use-showcase-picker|use-showcase-sibling)/,
+            },
+            {
+              name: "showcase",
+              priority: 13,
+              test: /src[\\/](components|lib)[\\/](showcase|use-showcase|slideshow|slide-)/,
+            },
+            {
+              name: "table",
+              priority: 12,
+              test: /src[\\/](components|lib)[\\/](all-notes|bulk-|column-picker|move-notes|note-row|note-rows|note-runs|notes-table|position-picker|table-|tag-|tags-|use-all-notes|use-notes-table|use-table)/,
             },
             {
               name: "vendor",
