@@ -4,19 +4,22 @@
 // dragging the table with the mouse or by pressing Left/Right.
 
 // How far one Left/Right arrow press pans the table's hidden columns.
-export const COLUMN_SCROLL_STEP = 200;
-
-// Flutter arms a mouse pan after its "precise pointer" slop of 2 logical
-// pixels, so the first couple of pixels of movement start the drag without
-// turning an ordinary click into a pan.
-export const COLUMN_PAN_THRESHOLD_PX = 2;
-
-// Presses that must keep their own gesture instead of starting a column pan:
-// filter fields keep text selection, and the reorder handle keeps its native
-// HTML5 drag. Every other surface (rows, header, sort buttons, links, tag
-// chips) can be dragged to pan, matching the Flutter table.
-const nonPanTargetSelector =
-  "input, textarea, select, [contenteditable='true'], [draggable='true'], .drag-handle";
+const COLUMN_SCROLL_STEP = 200,
+  // Flutter arms a mouse pan after its "precise pointer" slop of 2 logical
+  // pixels, so the first couple of pixels of movement start the drag without
+  // turning an ordinary click into a pan.
+  COLUMN_PAN_THRESHOLD_PX = 2,
+  // Presses that must keep their own gesture instead of starting a column pan:
+  // filter fields keep text selection, and the reorder handle keeps its native
+  // HTML5 drag. Every other surface (rows, header, sort buttons, links, tag
+  // chips) can be dragged to pan, matching the Flutter table.
+  nonPanTargetSelector =
+    "input, textarea, select, [contenteditable='true'], [draggable='true'], .drag-handle",
+  // How far the table must pan before the pinned identity block shows its edge
+  // shadow. Sub-pixel offsets left over from a smooth scroll at rest must not
+  // paint a shadow, matching the prototype's 2px guard.
+  COLUMN_PAN_SHADOW_THRESHOLD_PX = 2;
+export { COLUMN_SCROLL_STEP, COLUMN_PAN_THRESHOLD_PX };
 
 export function isColumnPanTarget(target: EventTarget | null): boolean {
   return !(target instanceof Element && target.closest(nonPanTargetSelector));
@@ -30,9 +33,9 @@ export function clampColumnScrollLeft(
   delta: number,
   max: number,
 ): number {
-  const start = Number.isFinite(current) ? current : 0;
-  const limit = Number.isFinite(max) && max > 0 ? max : 0;
-  const moved = start + (Number.isFinite(delta) ? delta : 0);
+  const start = Number.isFinite(current) ? current : 0,
+    limit = Number.isFinite(max) && max > 0 ? max : 0,
+    moved = start + (Number.isFinite(delta) ? delta : 0);
   return Math.min(Math.max(moved, 0), limit);
 }
 
@@ -51,11 +54,6 @@ export function columnPanScrollLeft({
 }): number {
   return clampColumnScrollLeft(startScrollLeft, -(clientX - startX), max);
 }
-
-// How far the table must pan before the pinned identity block shows its edge
-// shadow. Sub-pixel offsets left over from a smooth scroll at rest must not
-// paint a shadow, matching the prototype's 2px guard.
-const COLUMN_PAN_SHADOW_THRESHOLD_PX = 2;
 
 export function isColumnPanShadowVisible(
   scrollLeft: number | null | undefined,

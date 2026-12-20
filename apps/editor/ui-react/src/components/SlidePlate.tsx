@@ -30,16 +30,16 @@ export function SlidePlate({
   src,
   thumb,
 }: SlidePlateProps) {
-  const [loadedFullSrc, setLoadedFullSrc] = useState<string | null>(null);
-  const [failedFullSrc, setFailedFullSrc] = useState<string | null>(null);
-  const fullSrc = src && src !== thumb ? src : null;
-  const fullLoaded = Boolean(fullSrc) && loadedFullSrc === fullSrc;
-  const fullBroken = Boolean(fullSrc) && failedFullSrc === fullSrc;
-  // The popover covers the room and a walk moves on quickly, so a full scan
-  // still in flight behind either only competes with the plate the reader
-  // opened. Once loaded, keep the layer so closing the preview returns to a
-  // settled plate.
-  const showFull = Boolean(fullSrc) && !fullBroken && (fullLoaded || !holdFull);
+  const [loadedFullSrc, setLoadedFullSrc] = useState<string | null>(null),
+    [failedFullSrc, setFailedFullSrc] = useState<string | null>(null),
+    fullSrc = src && src !== thumb ? src : null,
+    fullLoaded = Boolean(fullSrc) && loadedFullSrc === fullSrc,
+    fullBroken = Boolean(fullSrc) && failedFullSrc === fullSrc,
+    // The popover covers the room and a walk moves on quickly, so a full scan
+    // still in flight behind either only competes with the plate the reader
+    // opened. Once loaded, keep the layer so closing the preview returns to a
+    // settled plate.
+    showFull = Boolean(fullSrc) && !fullBroken && (fullLoaded || !holdFull);
 
   if (failed) {
     return (

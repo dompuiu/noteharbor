@@ -97,23 +97,25 @@ export function useTableFocusGlue({
   // first rows, not where the previous collection was left. The notes load
   // unmounts the scrollers, so a reset issued before the remount is lost —
   // reset again once the new table has mounted (loading false).
-  const resetCollectionScroll = useEffectEvent(() => {
-    resetColumnScroll();
+  {
+    const resetCollectionScroll = useEffectEvent(() => {
+      resetColumnScroll();
 
-    if (tableScrollRef.current) {
-      tableScrollRef.current.scrollTop = 0;
-    }
+      if (tableScrollRef.current) {
+        tableScrollRef.current.scrollTop = 0;
+      }
 
-    rowVirtualizer.scrollToOffset(0);
-  });
+      rowVirtualizer.scrollToOffset(0);
+    });
 
-  useEffect(() => {
-    if (loading) {
-      return;
-    }
+    useEffect(() => {
+      if (loading) {
+        return;
+      }
 
-    resetCollectionScroll();
-  }, [collectionId, loading]);
+      resetCollectionScroll();
+    }, [collectionId, loading]);
+  }
 
   // A changed filter or sort produces a new row order: drop any keyboard
   // focus target from the previous order (including a not-yet-landed
@@ -122,139 +124,153 @@ export function useTableFocusGlue({
   // do the last-focused-row memory and any focus still waiting on a list
   // change: they name rows of the old order. A collection switch is a new
   // order too.
-  const clearOrderScopedFocus = useEffectEvent(() => {
-    cursor.cancelPendingFocus();
-    deferredRowFocusNoteIdRef.current = null;
-    deferredAnchorFocusRef.current = false;
-    pendingSlideshowLandingRef.current = null;
-    editorCloseFocusRef.current = null;
-    lastRowFocusNoteIdRef.current = null;
-    clearRowCursor();
-  });
+  {
+    const clearOrderScopedFocus = useEffectEvent(() => {
+      cursor.cancelPendingFocus();
+      deferredRowFocusNoteIdRef.current = null;
+      deferredAnchorFocusRef.current = false;
+      pendingSlideshowLandingRef.current = null;
+      editorCloseFocusRef.current = null;
+      lastRowFocusNoteIdRef.current = null;
+      clearRowCursor();
+    });
 
-  useEffect(() => {
-    clearOrderScopedFocus();
-  }, [collectionId, conditions, sortDirection, sortKey]);
+    useEffect(() => {
+      clearOrderScopedFocus();
+    }, [collectionId, conditions, sortDirection, sortKey]);
+  }
 
   // Land a focus request that was made while the list was still settling.
   // The note is looked up instead of focused at request time because a
   // create appends it and a delete removes a neighbour, and neither is in
   // the list on the render that started the request.
-  const landDeferredFocus = useEffectEvent(() => {
-    const noteId = deferredRowFocusNoteIdRef.current;
+  {
+    const landDeferredFocus = useEffectEvent(() => {
+      const noteId = deferredRowFocusNoteIdRef.current;
 
-    if (noteId != null) {
-      deferredRowFocusNoteIdRef.current = null;
+      if (noteId != null) {
+        deferredRowFocusNoteIdRef.current = null;
 
-      if (orderedNotes.some((note) => note.id === noteId)) {
-        focusRowByNoteId(noteId);
-      } else if (orderedNotes.length === 0) {
-        // The request named a note that left the view (moved to another
-        // collection, fell out of the filter) and took the last row with it:
-        // there is no row to land on, so use the anchor rather than <body>.
+        if (orderedNotes.some((note) => note.id === noteId)) {
+          focusRowByNoteId(noteId);
+        } else if (orderedNotes.length === 0) {
+          // The request named a note that left the view (moved to another
+          // collection, fell out of the filter) and took the last row with it:
+          // there is no row to land on, so use the anchor rather than <body>.
+          focusTableAnchor();
+        }
+        return;
+      }
+
+      // A delete that emptied the view asked for the anchor, but the editor
+      // overlay was still mounted (and inert) when it made the request; land it
+      // now that the list has settled.
+      if (deferredAnchorFocusRef.current) {
+        deferredAnchorFocusRef.current = false;
         focusTableAnchor();
       }
-      return;
-    }
-
-    // A delete that emptied the view asked for the anchor, but the editor
-    // overlay was still mounted (and inert) when it made the request; land it
-    // now that the list has settled.
-    if (deferredAnchorFocusRef.current) {
-      deferredAnchorFocusRef.current = false;
-      focusTableAnchor();
-    }
-  });
-
-  useEffect(() => {
-    landDeferredFocus();
-  }, [orderedNotes]);
-
-  // Reveal the notes handed over by a move or a create in another collection
-  // once this table's own rows have landed. It deliberately runs after the
-  // collection-switch reset above: that reset is how the new collection opens
-  // at the top, and a reveal issued earlier is undone before its row mounts.
-  const revealHandedOverNotes = useEffectEvent(() => {
-    const pendingIds = pendingHighlightNoteIdsRef.current;
-
-    if (
-      !pendingIds ||
-      loading ||
-      rowsPending ||
-      notesCollectionIdRef.current !== collectionId
-    ) {
-      return undefined;
-    }
-
-    const presentIds = pendingIds.filter((noteId) =>
-      orderedNotes.some((note) => note.id === noteId),
-    );
-
-    if (presentIds.length === 0) {
-      // The destination settled without these notes (deleted by someone else,
-      // or moved on again). Drop the hand-off rather than let a later reload
-      // in this collection scroll to rows the collector did not just move.
-      pendingHighlightNoteIdsRef.current = null;
-      return undefined;
-    }
-
-    pendingHighlightNoteIdsRef.current = null;
-
-    // Pinning the first moved note to the top shows the whole moved block;
-    // scrolling just far enough would stop with the first row at the bottom
-    // edge and the rest below it. Near the end of the list the scroller
-    // clamps, which still leaves the block in view.
-    const frameId = window.requestAnimationFrame(() => {
-      focusRowByNoteId(presentIds[0], { pinToTop: true });
     });
 
-    return () => window.cancelAnimationFrame(frameId);
-  });
+    useEffect(() => {
+      landDeferredFocus();
+    }, [orderedNotes]);
 
-  useEffect(
-    () => revealHandedOverNotes(),
-    [collectionId, loading, orderedNotes, rowsPending],
-  );
+    // Reveal the notes handed over by a move or a create in another collection
+    // once this table's own rows have landed. It deliberately runs after the
+    // collection-switch reset above: that reset is how the new collection opens
+    // at the top, and a reveal issued earlier is undone before its row mounts.
+    {
+      const revealHandedOverNotes = useEffectEvent(() => {
+        const pendingIds = pendingHighlightNoteIdsRef.current;
 
-  const restoreSlideshowFocus = useEffectEvent(() => {
-    if (!slideshowRouteActive && focusRestoreNoteIdRef.current != null) {
-      const noteId = focusRestoreNoteIdRef.current;
-      focusRestoreNoteIdRef.current = null;
-      focusRowByNoteId(noteId);
+        if (
+          !pendingIds ||
+          loading ||
+          rowsPending ||
+          notesCollectionIdRef.current !== collectionId
+        ) {
+          return undefined;
+        }
+
+        {
+          const presentIds = pendingIds.filter((noteId) =>
+            orderedNotes.some((note) => note.id === noteId),
+          );
+
+          if (presentIds.length === 0) {
+            // The destination settled without these notes (deleted by someone else,
+            // or moved on again). Drop the hand-off rather than let a later reload
+            // in this collection scroll to rows the collector did not just move.
+            pendingHighlightNoteIdsRef.current = null;
+            return undefined;
+          }
+
+          pendingHighlightNoteIdsRef.current = null;
+
+          // Pinning the first moved note to the top shows the whole moved block;
+          // scrolling just far enough would stop with the first row at the bottom
+          // edge and the rest below it. Near the end of the list the scroller
+          // clamps, which still leaves the block in view.
+          {
+            const frameId = window.requestAnimationFrame(() => {
+              focusRowByNoteId(presentIds[0], { pinToTop: true });
+            });
+
+            return () => window.cancelAnimationFrame(frameId);
+          }
+        }
+      });
+
+      useEffect(
+        () => revealHandedOverNotes(),
+        [collectionId, loading, orderedNotes, rowsPending],
+      );
     }
-  });
 
-  useEffect(() => {
-    restoreSlideshowFocus();
-  }, [slideshowRouteActive]);
+    {
+      const restoreSlideshowFocus = useEffectEvent(() => {
+        if (!slideshowRouteActive && focusRestoreNoteIdRef.current != null) {
+          const noteId = focusRestoreNoteIdRef.current;
+          focusRestoreNoteIdRef.current = null;
+          focusRowByNoteId(noteId);
+        }
+      });
 
-  const applyEditorCloseFocus = useEffectEvent(() => {
-    const request = editorCloseFocusRef.current;
-
-    if (!request) {
-      return;
+      useEffect(() => {
+        restoreSlideshowFocus();
+      }, [slideshowRouteActive]);
     }
+  }
 
-    editorCloseFocusRef.current = null;
+  {
+    const applyEditorCloseFocus = useEffectEvent(() => {
+      const request = editorCloseFocusRef.current;
 
-    if (request.noteId == null) {
-      focusTableAnchor();
-    } else {
-      focusRowByNoteId(request.noteId);
-    }
-  });
+      if (!request) {
+        return;
+      }
 
-  useLayoutEffect(() => {
-    // The close hand-off waits for the commit that unmounts the overlay
-    // (and clears the table's `inert`): a focus call made while `closeEditor`
-    // is still running lands in the inert subtree and is refused, which would
-    // leave the painted cursor without real focus and swallow the next Space.
-    if (editorOverlayOpen || slideshowRouteActive) {
-      return;
-    }
+      editorCloseFocusRef.current = null;
 
-    applyEditorCloseFocus();
-  }, [editorOverlayOpen, slideshowRouteActive]);
+      if (request.noteId == null) {
+        focusTableAnchor();
+      } else {
+        focusRowByNoteId(request.noteId);
+      }
+    });
+
+    useLayoutEffect(() => {
+      // The close hand-off waits for the commit that unmounts the overlay
+      // (and clears the table's `inert`): a focus call made while `closeEditor`
+      // is still running lands in the inert subtree and is refused, which would
+      // leave the painted cursor without real focus and swallow the next Space.
+      if (editorOverlayOpen || slideshowRouteActive) {
+        return;
+      }
+
+      applyEditorCloseFocus();
+    }, [editorOverlayOpen, slideshowRouteActive]);
+  }
 
   useEffect(() => {
     // Unmounting a focused row fires no blur event: the browser drops focus

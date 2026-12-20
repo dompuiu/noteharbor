@@ -3,16 +3,17 @@ import type { Tag } from "../types/domain";
 // The class every tag chip wears. The chip plan below measures text with a
 // probe wearing it, so the component that renders chips and the plan that
 // sizes them have to agree on it — it lives here, next to the measurement.
-export const tableTagClass = "tag table-tag";
-const tagChipHorizontalPadding = 16;
-const tagMoreChipHorizontalPadding = 14;
-const tagListGap = 5;
-const tagChipMeasureSafetyMargin = 2;
-const tagChipFallbackCharWidth = 8;
-const measurementCacheLimit = 500;
+const tableTagClass = "tag table-tag",
+  tagChipHorizontalPadding = 16,
+  tagMoreChipHorizontalPadding = 14,
+  tagListGap = 5,
+  tagChipMeasureSafetyMargin = 2,
+  tagChipFallbackCharWidth = 8,
+  measurementCacheLimit = 500,
+  chipWidthCache = new Map<string, number>();
+export { tableTagClass };
 
 let tagTextMeasureContext: CanvasRenderingContext2D | null = null;
-const chipWidthCache = new Map<string, number>();
 
 function getTagTextMeasureContext(): CanvasRenderingContext2D | null {
   if (tagTextMeasureContext || typeof document === "undefined") {
@@ -26,17 +27,19 @@ function getTagTextMeasureContext(): CanvasRenderingContext2D | null {
   probe.style.pointerEvents = "none";
   probe.textContent = "x";
   document.body.append(probe);
-  const computed = window.getComputedStyle(probe);
-  const canvas = document.createElement("canvas");
-  const context = canvas.getContext("2d");
+  {
+    const computed = window.getComputedStyle(probe),
+      canvas = document.createElement("canvas"),
+      context = canvas.getContext("2d");
 
-  if (context) {
-    context.font = `${computed.fontStyle} ${computed.fontWeight} ${computed.fontSize} ${computed.fontFamily}`;
+    if (context) {
+      context.font = `${computed.fontStyle} ${computed.fontWeight} ${computed.fontSize} ${computed.fontFamily}`;
+    }
+
+    probe.remove();
+
+    tagTextMeasureContext = context;
   }
-
-  probe.remove();
-
-  tagTextMeasureContext = context;
   return tagTextMeasureContext;
 }
 
@@ -47,26 +50,28 @@ function measureTagChipWidth(
   text: string,
   horizontalPadding = tagChipHorizontalPadding,
 ): number {
-  const cacheKey = `${horizontalPadding}:${text}`;
-  const cached = chipWidthCache.get(cacheKey);
+  const cacheKey = `${horizontalPadding}:${text}`,
+    cached = chipWidthCache.get(cacheKey);
 
   if (cached != null) {
     return cached;
   }
 
-  const context = getTagTextMeasureContext();
-  const width = context
-    ? Math.ceil(context.measureText(text).width) +
-      horizontalPadding +
-      tagChipMeasureSafetyMargin
-    : text.length * tagChipFallbackCharWidth + horizontalPadding;
+  {
+    const context = getTagTextMeasureContext(),
+      width = context
+        ? Math.ceil(context.measureText(text).width) +
+          horizontalPadding +
+          tagChipMeasureSafetyMargin
+        : text.length * tagChipFallbackCharWidth + horizontalPadding;
 
-  if (chipWidthCache.size >= measurementCacheLimit) {
-    chipWidthCache.clear();
+    if (chipWidthCache.size >= measurementCacheLimit) {
+      chipWidthCache.clear();
+    }
+
+    chipWidthCache.set(cacheKey, width);
+    return width;
   }
-
-  chipWidthCache.set(cacheKey, width);
-  return width;
 }
 
 export function computeVisibleTagPlan(
@@ -81,11 +86,11 @@ export function computeVisibleTagPlan(
     return { visibleTags: tags, hiddenTags: [] };
   }
 
-  const chipWidths = tags.map((tag) => measureTagChipWidth(tag.name));
-  const fullWidth = chipWidths.reduce(
-    (sum, width, index) => sum + width + (index > 0 ? tagListGap : 0),
-    0,
-  );
+  const chipWidths = tags.map((tag) => measureTagChipWidth(tag.name)),
+    fullWidth = chipWidths.reduce(
+      (sum, width, index) => sum + width + (index > 0 ? tagListGap : 0),
+      0,
+    );
 
   if (fullWidth <= availableWidth) {
     return { visibleTags: tags, hiddenTags: [] };

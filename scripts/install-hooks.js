@@ -13,8 +13,8 @@ import { execFileSync } from "node:child_process";
 import { chmodSync, existsSync } from "node:fs";
 import { join, resolve } from "node:path";
 
-const repoRoot = resolve(import.meta.dirname, "..");
-const HOOK_FILE_MODE = 0o755;
+const repoRoot = resolve(import.meta.dirname, ".."),
+  HOOK_FILE_MODE = 0o755;
 
 function git(args) {
   return execFileSync("git", args, {

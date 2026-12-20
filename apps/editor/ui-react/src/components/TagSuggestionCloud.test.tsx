@@ -22,8 +22,8 @@ describe("TagSuggestionCloud", () => {
   });
 
   test("clicking a suggestion adds that tag", async () => {
-    const onSelect = vi.fn();
-    const user = userEvent.setup();
+    const onSelect = vi.fn(),
+      user = userEvent.setup();
     render(
       <TagSuggestionCloud
         onSelect={onSelect}

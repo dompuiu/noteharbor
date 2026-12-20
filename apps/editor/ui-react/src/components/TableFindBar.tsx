@@ -31,9 +31,9 @@ export function TableFindBar({
   pending,
   query,
 }: TableFindBarProps) {
-  const countId = useId();
-  const trimmedQuery = query.trim();
-  const singleMatch = pending || matchCount < 2;
+  const countId = useId(),
+    trimmedQuery = query.trim(),
+    singleMatch = pending || matchCount < 2;
 
   let countText = "Type to find";
 

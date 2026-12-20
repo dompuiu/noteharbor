@@ -147,11 +147,10 @@ interface AddNoteButtonProps {
 // The shared table view, the select and the add button are still untyped JS
 // modules; give this file the prop contract it feeds them.
 const TypedNotesTableView =
-  NotesTableView as unknown as ComponentType<NotesTableViewProps>;
-const TypedSelectField =
-  SelectField as unknown as ComponentType<SelectFieldProps>;
-const TypedAddNoteButton =
-  AddNoteButton as unknown as ComponentType<AddNoteButtonProps>;
+    NotesTableView as unknown as ComponentType<NotesTableViewProps>,
+  TypedSelectField = SelectField as unknown as ComponentType<SelectFieldProps>,
+  TypedAddNoteButton =
+    AddNoteButton as unknown as ComponentType<AddNoteButtonProps>;
 
 function noteCountLabel(count: number): string {
   return `${count} ${count === 1 ? "note" : "notes"}`;
@@ -239,37 +238,35 @@ export function AllNotesTable({
 }: AllNotesTableProps) {
   // The filter bar keeps the urgent conditions; the rows and their marks land
   // one deferred step later. Without a deferred copy the two are the same.
-  const paintedConditions = paintedConditionsProp ?? conditions;
-  const filterBarRef = useRef<HTMLElement | null>(null);
-  const tableFocusAnchorRef = useRef<HTMLElement | null>(null);
-  const previousSlideshowActiveRef = useRef(slideshowActive);
-  const dragStateRef = useRef<DragState>({
-    draggedNoteId: null,
-    dropTarget: null,
-  });
-  const rowHandlerImplRef = useRef<RowHandlersImpl | null>(null);
-  const [showShortcutsHelp, setShowShortcutsHelp] = useState(false);
-
-  const table = useNotesTable({
-    allRows: allNotes,
-    columns,
-    conditions: paintedConditions,
-    hasActiveFilters,
-    onFocusAnchor: () =>
-      tableFocusAnchorRef.current?.focus({ preventScroll: true }),
-    onPanEnd: undefined,
-    onSearchAll,
-    resetKey: undefined,
-    rows: notes,
-    searchColumns,
-  });
-  const { cursor, find } = table;
-
-  const effectiveSortKey = sortKey ?? allNotesDefaultSortKey;
-  const sortLabel =
-    effectiveSortKey === allNotesDefaultSortKey
-      ? "Collection"
-      : (getTableColumn(effectiveSortKey)?.label ?? "#");
+  const paintedConditions = paintedConditionsProp ?? conditions,
+    filterBarRef = useRef<HTMLElement | null>(null),
+    tableFocusAnchorRef = useRef<HTMLElement | null>(null),
+    previousSlideshowActiveRef = useRef(slideshowActive),
+    dragStateRef = useRef<DragState>({
+      draggedNoteId: null,
+      dropTarget: null,
+    }),
+    rowHandlerImplRef = useRef<RowHandlersImpl | null>(null),
+    [showShortcutsHelp, setShowShortcutsHelp] = useState(false),
+    table = useNotesTable({
+      allRows: allNotes,
+      columns,
+      conditions: paintedConditions,
+      hasActiveFilters,
+      onFocusAnchor: () =>
+        tableFocusAnchorRef.current?.focus({ preventScroll: true }),
+      onPanEnd: undefined,
+      onSearchAll,
+      resetKey: undefined,
+      rows: notes,
+      searchColumns,
+    }),
+    { cursor, find } = table,
+    effectiveSortKey = sortKey ?? allNotesDefaultSortKey,
+    sortLabel =
+      effectiveSortKey === allNotesDefaultSortKey
+        ? "Collection"
+        : (getTableColumn(effectiveSortKey)?.label ?? "#");
 
   function openNote(note: Note): void {
     cursor.markActiveNote(note.id);
@@ -309,305 +306,318 @@ export function AllNotesTable({
   // One stable handlers object keeps the memoized rows from re-rendering when
   // only find or the cursor changed; every member reads the latest render
   // through the ref above.
-  const rowHandlers = useMemo<RowHandlers>(() => {
-    const noop = () => {};
+  {
+    const rowHandlers = useMemo<RowHandlers>(() => {
+        const noop = () => {};
 
-    return {
-      onActionsRef: noop,
-      onApplyTagFilter: (tagName, options) =>
-        rowHandlerImplRef.current?.onApplyTagFilter(tagName, options),
-      onCopyNote: noop,
-      onDeleteNote: noop,
-      onEditNote: noop,
-      onInsertNoteAfter: noop,
-      onMoveNote: noop,
-      onOpenNote: (note) => rowHandlerImplRef.current?.onOpenNote(note),
-      onReorderNote: noop,
-      onRowBlur: noop,
-      onRowClick: (note, event) =>
-        rowHandlerImplRef.current?.onRowClick(note, event),
-      onRowElement: (noteId, element) =>
-        rowHandlerImplRef.current?.onRowElement(noteId, element),
-      onRowFocus: (note) => rowHandlerImplRef.current?.onRowFocus(note),
-      onRowKeyDown: (note, event) =>
-        rowHandlerImplRef.current?.onRowKeyDown(note, event),
-      onRowMouseDown: noop,
-      onRowMouseUp: noop,
-      onThumbElement: noop,
-      onThumbEnter: noop,
-      onThumbLeave: noop,
-      onToggleSelection: noop,
-    };
-  }, []);
+        return {
+          onActionsRef: noop,
+          onApplyTagFilter: (tagName, options) =>
+            rowHandlerImplRef.current?.onApplyTagFilter(tagName, options),
+          onCopyNote: noop,
+          onDeleteNote: noop,
+          onEditNote: noop,
+          onInsertNoteAfter: noop,
+          onMoveNote: noop,
+          onOpenNote: (note) => rowHandlerImplRef.current?.onOpenNote(note),
+          onReorderNote: noop,
+          onRowBlur: noop,
+          onRowClick: (note, event) =>
+            rowHandlerImplRef.current?.onRowClick(note, event),
+          onRowElement: (noteId, element) =>
+            rowHandlerImplRef.current?.onRowElement(noteId, element),
+          onRowFocus: (note) => rowHandlerImplRef.current?.onRowFocus(note),
+          onRowKeyDown: (note, event) =>
+            rowHandlerImplRef.current?.onRowKeyDown(note, event),
+          onRowMouseDown: noop,
+          onRowMouseUp: noop,
+          onThumbElement: noop,
+          onThumbEnter: noop,
+          onThumbLeave: noop,
+          onToggleSelection: noop,
+        };
+      }, []),
+      resetStaleCursor = useEffectEvent(() => {
+        cursor.cancelPendingFocus();
+        cursor.clearRowCursor();
+      });
 
-  const resetStaleCursor = useEffectEvent(() => {
-    cursor.cancelPendingFocus();
-    cursor.clearRowCursor();
-  });
+    useEffect(() => {
+      // A filter, sort or column change produces a new row order: drop a
+      // not-yet-landed virtualized focus so the next arrow starts from the new
+      // first row. The painted conditions land with the rows they mark.
+      resetStaleCursor();
+    }, [paintedConditions, sortDirection, sortKey, visibleColumnKeys]);
 
-  useEffect(() => {
-    // A filter, sort or column change produces a new row order: drop a
-    // not-yet-landed virtualized focus so the next arrow starts from the new
-    // first row. The painted conditions land with the rows they mark.
-    resetStaleCursor();
-  }, [paintedConditions, sortDirection, sortKey, visibleColumnKeys]);
-
-  const handleDocumentFocusIn = useEffectEvent((event: FocusEvent) => {
-    if (!(event.target instanceof Element)) {
-      return;
-    }
-
-    if (
-      event.target.closest("tr.table-row-link") ||
-      event.target.closest(".table-find-bar") ||
-      event.target.closest("#app-sidebar") ||
-      event.target.closest(".table-rail")
-    ) {
-      return;
-    }
-
-    if (event.target === document.body) {
-      return;
-    }
-
-    cursor.clearRowCursor();
-  });
-
-  useEffect(() => {
-    // Focus moving out of a row and the table's own chrome drops the painted
-    // cursor. The sidebar keeps it lit while the rail is open, matching the
-    // collection table.
-    document.addEventListener("focusin", handleDocumentFocusIn);
-    return () => document.removeEventListener("focusin", handleDocumentFocusIn);
-  }, []);
-
-  const restoreCursorAfterSlideshow = useEffectEvent(() => {
-    const wasActive = previousSlideshowActiveRef.current;
-    previousSlideshowActiveRef.current = slideshowActive;
-
-    if (!wasActive || slideshowActive) {
-      return;
-    }
-
-    const noteId = cursor.lastActiveNoteIdRef.current;
-
-    if (noteId == null || !notes.some((note) => note.id === noteId)) {
-      return;
-    }
-
-    const frameId = window.requestAnimationFrame(() => {
-      cursor.focusRowByNoteId(noteId);
-    });
-
-    return () => window.cancelAnimationFrame(frameId);
-  });
-
-  useEffect(
-    // Returning from the slideshow hands the cursor back to the row that
-    // opened it, so Esc lands on the All notes page exactly where it left.
-    () => restoreCursorAfterSlideshow(),
-    [notes, slideshowActive],
-  );
-
-  useEffect(() => {
-    function overlayOwnsKeys(target: EventTarget | null): boolean {
-      return (
-        (target instanceof Element &&
-          Boolean(
-            target.closest(
-              "[role='dialog'], [role='menu'], [role='listbox'], .shortcuts-panel",
-            ),
-          )) ||
-        Boolean(document.querySelector("[role='menu'], [role='listbox']"))
-      );
-    }
-
-    function handleKeyDown(event: KeyboardEvent) {
-      if (slideshowActive || showShortcutsHelp) {
-        return;
-      }
-
-      if (overlayOwnsKeys(event.target)) {
-        return;
-      }
-
-      if (find.handleShortcut(event)) {
-        return;
-      }
-
-      if (
-        event.target instanceof Element &&
-        event.target.closest("#app-sidebar")
-      ) {
-        return;
-      }
-
-      const editable = isEditableElement(event.target);
-
-      if (event.metaKey || event.ctrlKey || event.altKey) {
-        return;
-      }
-
-      if (event.key === "?" && !editable) {
-        event.preventDefault();
-        setShowShortcutsHelp(true);
-        return;
-      }
-
-      if (event.key === "/" && !editable) {
-        event.preventDefault();
-        filterBarRef.current?.focus();
-        return;
-      }
-
-      if (editable) {
-        return;
-      }
-
-      if (event.key === "Escape") {
-        if (cursor.activeNoteId != null) {
-          event.preventDefault();
-          cursor.clearRowCursor();
-          tableFocusAnchorRef.current?.focus({ preventScroll: true });
+    {
+      const handleDocumentFocusIn = useEffectEvent((event: FocusEvent) => {
+        if (!(event.target instanceof Element)) {
           return;
         }
 
-        if (hasActiveFilters) {
-          event.preventDefault();
-          onClearFilters();
+        if (
+          event.target.closest("tr.table-row-link") ||
+          event.target.closest(".table-find-bar") ||
+          event.target.closest("#app-sidebar") ||
+          event.target.closest(".table-rail")
+        ) {
+          return;
         }
-        return;
-      }
 
-      const move = resolveListboxMove(event, {
-        page: true,
-        shiftSteps: false,
+        if (event.target === document.body) {
+          return;
+        }
+
+        cursor.clearRowCursor();
       });
 
-      if (move) {
-        event.preventDefault();
-
-        if (move.type === "step") {
-          cursor.moveRowFocus(move.delta, {
-            onBeforeFirst: () => filterBarRef.current?.focus(),
-          });
-        } else if (move.type === "page") {
-          cursor.pageRows(move.delta);
-        } else if (move.edge === "start") {
-          cursor.focusFirstRow();
-        } else {
-          cursor.focusLastRow();
-        }
-
-        return;
-      }
-
-      if (
-        event.getModifierState("Shift") ||
-        event.getModifierState("Meta") ||
-        event.getModifierState("Control") ||
-        event.getModifierState("Alt")
-      ) {
-        return;
-      }
-
-      if (event.key === "ArrowRight" || event.key === "l") {
-        if (table.columnPan.panColumnsBy(COLUMN_SCROLL_STEP)) {
-          event.preventDefault();
-        }
-        return;
-      }
-
-      if (
-        (event.key === "ArrowLeft" || event.key === "h") &&
-        table.columnPan.panColumnsBy(-COLUMN_SCROLL_STEP)
-      ) {
-        event.preventDefault();
-      }
+      useEffect(() => {
+        // Focus moving out of a row and the table's own chrome drops the painted
+        // cursor. The sidebar keeps it lit while the rail is open, matching the
+        // collection table.
+        document.addEventListener("focusin", handleDocumentFocusIn);
+        return () =>
+          document.removeEventListener("focusin", handleDocumentFocusIn);
+      }, []);
     }
 
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [
-    cursor,
-    find,
-    hasActiveFilters,
-    onClearFilters,
-    showShortcutsHelp,
-    slideshowActive,
-    table.columnPan,
-  ]);
+    {
+      const restoreCursorAfterSlideshow = useEffectEvent(() => {
+        const wasActive = previousSlideshowActiveRef.current;
+        previousSlideshowActiveRef.current = slideshowActive;
 
-  const sortStatus = sortKey
-    ? ` · sorted by ${sortLabel} ${sortDirection === "asc" ? "ascending" : "descending"}`
-    : "";
-  const summary = `Showing ${notes.length} of ${noteCountLabel(totalCount)} across ${collectionCountLabel(collectionCount)}${sortStatus}${find.status}`;
+        if (!wasActive || slideshowActive) {
+          return;
+        }
 
-  const selectedIdSet = useMemo<Set<number>>(() => new Set(), []);
-  const collectionPicker = (
-    <TypedSelectField
-      ariaLabel="Collection"
-      onChange={onCollectionChange}
-      options={collectionOptions}
-      value={selectedCollectionId ?? ""}
-      wrapperClassName="all-notes-collection-picker"
-    />
-  );
+        {
+          const noteId = cursor.lastActiveNoteIdRef.current;
 
-  return (
-    <TypedNotesTableView
-      ariaLabel="All notes table"
-      canResetView={canResetView}
-      columns={columns}
-      emptyContent={emptyContent}
-      emptyView={notes.length === 0 && !rowsPending}
-      filterBar={{
-        conditions,
-        hasRows: notes.length > 0,
-        onConditionsChange,
-        searchColumns,
-        tagNames,
-      }}
-      filterBarRef={filterBarRef}
-      focusAnchorRef={tableFocusAnchorRef}
-      footerSummary={summary}
-      handlers={rowHandlers}
-      hideableColumns={hideableColumns}
-      lastVisibleDataColumnKey={lastVisibleDataColumnKey}
-      onCloseShortcuts={() => setShowShortcutsHelp(false)}
-      onResetView={onResetView}
-      onToggleColumn={onToggleColumn}
-      railStart={
-        <>
-          <TypedAddNoteButton
-            disabled={collectionCount === 0}
-            onClick={onAddNote}
-            shortcut={null}
-          />
-          {collectionPicker}
-        </>
+          if (noteId == null || !notes.some((note) => note.id === noteId)) {
+            return;
+          }
+
+          {
+            const frameId = window.requestAnimationFrame(() => {
+              cursor.focusRowByNoteId(noteId);
+            });
+
+            return () => window.cancelAnimationFrame(frameId);
+          }
+        }
+      });
+
+      useEffect(
+        // Returning from the slideshow hands the cursor back to the row that
+        // opened it, so Esc lands on the All notes page exactly where it left.
+        () => restoreCursorAfterSlideshow(),
+        [notes, slideshowActive],
+      );
+    }
+
+    useEffect(() => {
+      function overlayOwnsKeys(target: EventTarget | null): boolean {
+        return (
+          (target instanceof Element &&
+            Boolean(
+              target.closest(
+                "[role='dialog'], [role='menu'], [role='listbox'], .shortcuts-panel",
+              ),
+            )) ||
+          Boolean(document.querySelector("[role='menu'], [role='listbox']"))
+        );
       }
-      resetTitle="Clears the collection scope, filters and sort — keeps your columns"
-      rows={notes}
-      showShortcutsHelp={showShortcutsHelp}
-      showToolbar={showToolbar}
-      surface={{
-        allVisibleSelected: false,
-        ariaBusy: rowsPending,
-        canMove: false,
-        canReorder: false,
-        dragStateRef,
-        loading: false,
-        onReorder: () => {},
-        reorderRail: false,
-        selectedIdSet,
-        sortDirection,
-        sortKey: effectiveSortKey,
-        toggleAllVisible: () => {},
-        toggleSort: onSort,
-      }}
-      table={table}
-      visibleColumnKeys={visibleColumnKeys}
-    />
-  );
+
+      function handleKeyDown(event: KeyboardEvent) {
+        if (slideshowActive || showShortcutsHelp) {
+          return;
+        }
+
+        if (overlayOwnsKeys(event.target)) {
+          return;
+        }
+
+        if (find.handleShortcut(event)) {
+          return;
+        }
+
+        if (
+          event.target instanceof Element &&
+          event.target.closest("#app-sidebar")
+        ) {
+          return;
+        }
+
+        const editable = isEditableElement(event.target);
+
+        if (event.metaKey || event.ctrlKey || event.altKey) {
+          return;
+        }
+
+        if (event.key === "?" && !editable) {
+          event.preventDefault();
+          setShowShortcutsHelp(true);
+          return;
+        }
+
+        if (event.key === "/" && !editable) {
+          event.preventDefault();
+          filterBarRef.current?.focus();
+          return;
+        }
+
+        if (editable) {
+          return;
+        }
+
+        if (event.key === "Escape") {
+          if (cursor.activeNoteId != null) {
+            event.preventDefault();
+            cursor.clearRowCursor();
+            tableFocusAnchorRef.current?.focus({ preventScroll: true });
+            return;
+          }
+
+          if (hasActiveFilters) {
+            event.preventDefault();
+            onClearFilters();
+          }
+          return;
+        }
+
+        {
+          const move = resolveListboxMove(event, {
+            page: true,
+            shiftSteps: false,
+          });
+
+          if (move) {
+            event.preventDefault();
+
+            if (move.type === "step") {
+              cursor.moveRowFocus(move.delta, {
+                onBeforeFirst: () => filterBarRef.current?.focus(),
+              });
+            } else if (move.type === "page") {
+              cursor.pageRows(move.delta);
+            } else if (move.edge === "start") {
+              cursor.focusFirstRow();
+            } else {
+              cursor.focusLastRow();
+            }
+
+            return;
+          }
+        }
+
+        if (
+          event.getModifierState("Shift") ||
+          event.getModifierState("Meta") ||
+          event.getModifierState("Control") ||
+          event.getModifierState("Alt")
+        ) {
+          return;
+        }
+
+        if (event.key === "ArrowRight" || event.key === "l") {
+          if (table.columnPan.panColumnsBy(COLUMN_SCROLL_STEP)) {
+            event.preventDefault();
+          }
+          return;
+        }
+
+        if (
+          (event.key === "ArrowLeft" || event.key === "h") &&
+          table.columnPan.panColumnsBy(-COLUMN_SCROLL_STEP)
+        ) {
+          event.preventDefault();
+        }
+      }
+
+      window.addEventListener("keydown", handleKeyDown);
+      return () => window.removeEventListener("keydown", handleKeyDown);
+    }, [
+      cursor,
+      find,
+      hasActiveFilters,
+      onClearFilters,
+      showShortcutsHelp,
+      slideshowActive,
+      table.columnPan,
+    ]);
+
+    {
+      const sortStatus = sortKey
+          ? ` · sorted by ${sortLabel} ${sortDirection === "asc" ? "ascending" : "descending"}`
+          : "",
+        summary = `Showing ${notes.length} of ${noteCountLabel(totalCount)} across ${collectionCountLabel(collectionCount)}${sortStatus}${find.status}`,
+        selectedIdSet = useMemo<Set<number>>(() => new Set(), []),
+        collectionPicker = (
+          <TypedSelectField
+            ariaLabel="Collection"
+            onChange={onCollectionChange}
+            options={collectionOptions}
+            value={selectedCollectionId ?? ""}
+            wrapperClassName="all-notes-collection-picker"
+          />
+        );
+
+      return (
+        <TypedNotesTableView
+          ariaLabel="All notes table"
+          canResetView={canResetView}
+          columns={columns}
+          emptyContent={emptyContent}
+          emptyView={notes.length === 0 && !rowsPending}
+          filterBar={{
+            conditions,
+            hasRows: notes.length > 0,
+            onConditionsChange,
+            searchColumns,
+            tagNames,
+          }}
+          filterBarRef={filterBarRef}
+          focusAnchorRef={tableFocusAnchorRef}
+          footerSummary={summary}
+          handlers={rowHandlers}
+          hideableColumns={hideableColumns}
+          lastVisibleDataColumnKey={lastVisibleDataColumnKey}
+          onCloseShortcuts={() => setShowShortcutsHelp(false)}
+          onResetView={onResetView}
+          onToggleColumn={onToggleColumn}
+          railStart={
+            <>
+              <TypedAddNoteButton
+                disabled={collectionCount === 0}
+                onClick={onAddNote}
+                shortcut={null}
+              />
+              {collectionPicker}
+            </>
+          }
+          resetTitle="Clears the collection scope, filters and sort — keeps your columns"
+          rows={notes}
+          showShortcutsHelp={showShortcutsHelp}
+          showToolbar={showToolbar}
+          surface={{
+            allVisibleSelected: false,
+            ariaBusy: rowsPending,
+            canMove: false,
+            canReorder: false,
+            dragStateRef,
+            loading: false,
+            onReorder: () => {},
+            reorderRail: false,
+            selectedIdSet,
+            sortDirection,
+            sortKey: effectiveSortKey,
+            toggleAllVisible: () => {},
+            toggleSort: onSort,
+          }}
+          table={table}
+          visibleColumnKeys={visibleColumnKeys}
+        />
+      );
+    }
+  }
 }

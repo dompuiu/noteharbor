@@ -40,11 +40,10 @@ export function trapTabKey(
     return false;
   }
 
-  const focusable = focusableWithin(container, visibleOnly);
-
-  const active = document.activeElement;
-  const first = focusable[0];
-  const last = focusable.at(-1);
+  const focusable = focusableWithin(container, visibleOnly),
+    active = document.activeElement,
+    first = focusable[0],
+    last = focusable.at(-1);
 
   if (!last) {
     event.preventDefault();
@@ -52,23 +51,27 @@ export function trapTabKey(
     return true;
   }
 
-  const atRoom = active === container;
-  const inside =
-    atRoom || (active instanceof Node && container?.contains(active));
+  {
+    const atRoom = active === container,
+      inside =
+        atRoom || (active instanceof Node && container?.contains(active));
 
-  if (!inside && active !== document.body) {
-    return false;
+    if (!inside && active !== document.body) {
+      return false;
+    }
+
+    {
+      const wrapBackward =
+          event.shiftKey && (atRoom || !inside || active === first),
+        wrapForward = !event.shiftKey && (atRoom || !inside || active === last);
+
+      if (!wrapBackward && !wrapForward) {
+        return false;
+      }
+
+      event.preventDefault();
+      (wrapBackward ? last : first).focus({ preventScroll: true });
+    }
   }
-
-  const wrapBackward =
-    event.shiftKey && (atRoom || !inside || active === first);
-  const wrapForward = !event.shiftKey && (atRoom || !inside || active === last);
-
-  if (!wrapBackward && !wrapForward) {
-    return false;
-  }
-
-  event.preventDefault();
-  (wrapBackward ? last : first).focus({ preventScroll: true });
   return true;
 }

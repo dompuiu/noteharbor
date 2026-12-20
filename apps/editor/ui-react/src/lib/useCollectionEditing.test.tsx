@@ -7,47 +7,47 @@ import { makeCollection } from "../test/fixtures";
 import { useCollectionEditing } from "./useCollectionEditing";
 
 function setup(overrides: Record<string, unknown> = {}) {
-  const collection = makeCollection({ id: 1, name: "Vault" });
-  const toastShow = vi.fn();
-  const options = {
-    beginPendingCollection: vi.fn(),
-    collection,
-    collectionId: 1,
-    collections: [collection],
-    confirm: vi.fn(async () => true),
-    confirmOpen: false,
-    createCollection: vi.fn(async () => makeCollection({ id: 2 })),
-    deleteCollection: vi.fn(async () => ({ nextCollectionId: null })),
-    discardPendingCollection: vi.fn(() => true),
-    editMode: true,
-    isNew: false,
-    loadingCollections: false,
-    pendingCollection: null,
-    renameCollection: vi.fn(async () => makeCollection()),
-    toastHost: { current: { show: toastShow } },
-    updatePendingCollectionName: vi.fn(),
-    ...overrides,
-  };
-  const wrapper = ({ children }: { children: ReactNode }) => (
-    <MemoryRouter initialEntries={["/catalog/collections/1/view"]}>
-      {children}
-    </MemoryRouter>
-  );
-  const { result, unmount } = renderHook(
-    () => ({
-      editing: useCollectionEditing(options as never),
-      location: useLocation(),
-    }),
-    { wrapper },
-  );
+  const collection = makeCollection({ id: 1, name: "Vault" }),
+    toastShow = vi.fn(),
+    options = {
+      beginPendingCollection: vi.fn(),
+      collection,
+      collectionId: 1,
+      collections: [collection],
+      confirm: vi.fn(async () => true),
+      confirmOpen: false,
+      createCollection: vi.fn(async () => makeCollection({ id: 2 })),
+      deleteCollection: vi.fn(async () => ({ nextCollectionId: null })),
+      discardPendingCollection: vi.fn(() => true),
+      editMode: true,
+      isNew: false,
+      loadingCollections: false,
+      pendingCollection: null,
+      renameCollection: vi.fn(async () => makeCollection()),
+      toastHost: { current: { show: toastShow } },
+      updatePendingCollectionName: vi.fn(),
+      ...overrides,
+    },
+    wrapper = ({ children }: { children: ReactNode }) => (
+      <MemoryRouter initialEntries={["/catalog/collections/1/view"]}>
+        {children}
+      </MemoryRouter>
+    ),
+    { result, unmount } = renderHook(
+      () => ({
+        editing: useCollectionEditing(options as never),
+        location: useLocation(),
+      }),
+      { wrapper },
+    );
   return { result, options, toastShow, unmount };
 }
 
 describe("useCollectionEditing name draft", () => {
   test("validates, commits, and cancels the name field", () => {
-    const { result, options } = setup();
-    const preventDefault = vi.fn();
-    const blur = vi.fn();
+    const { result, options } = setup(),
+      preventDefault = vi.fn(),
+      blur = vi.fn();
 
     act(() => result.current.editing.changeName("   "));
     act(() =>
@@ -123,14 +123,16 @@ describe("useCollectionEditing save and delete", () => {
     expect(view.options.renameCollection).not.toHaveBeenCalled();
 
     view.unmount();
-    const editing = setup();
-    act(() => editing.result.current.editing.changeName(" "));
-    await act(async () => {
-      await editing.result.current.editing.handleSave();
-    });
-    expect(editing.result.current.editing.nameError).toBe(
-      "A collection name is required.",
-    );
+    {
+      const editing = setup();
+      act(() => editing.result.current.editing.changeName(" "));
+      await act(async () => {
+        await editing.result.current.editing.handleSave();
+      });
+      expect(editing.result.current.editing.nameError).toBe(
+        "A collection name is required.",
+      );
+    }
   });
 
   test("renames an existing collection and catches a blank save error", async () => {
@@ -157,26 +159,28 @@ describe("useCollectionEditing save and delete", () => {
     expect(view.options.createCollection).toHaveBeenCalledWith(undefined);
 
     view.unmount();
-    const broken = setup({
-      isNew: true,
-      collection: null,
-      createCollection: vi.fn(async () => ({ id: null })),
-    });
-    await act(async () => {
-      await broken.result.current.editing.handleSave();
-    });
-    expect(broken.result.current.editing.saveError).toBe(
-      "Could not save the collection.",
-    );
+    {
+      const broken = setup({
+        isNew: true,
+        collection: null,
+        createCollection: vi.fn(async () => ({ id: null })),
+      });
+      await act(async () => {
+        await broken.result.current.editing.handleSave();
+      });
+      expect(broken.result.current.editing.saveError).toBe(
+        "Could not save the collection.",
+      );
+    }
   });
 
   test("cancel while saving is ignored until the save finishes", async () => {
-    const pending = deferred<ReturnType<typeof makeCollection>>();
-    const { result, options } = setup({
-      isNew: true,
-      collection: null,
-      createCollection: vi.fn(() => pending.promise),
-    });
+    const pending = deferred<ReturnType<typeof makeCollection>>(),
+      { result, options } = setup({
+        isNew: true,
+        collection: null,
+        createCollection: vi.fn(() => pending.promise),
+      });
 
     let save!: Promise<void>;
     act(() => {
@@ -208,14 +212,18 @@ describe("useCollectionEditing save and delete", () => {
     );
 
     view.unmount();
-    const empty = setup({
-      isNew: true,
-      collection: null,
-      collections: [],
-      discardPendingCollection: vi.fn(() => false),
-    });
-    act(() => empty.result.current.editing.handleCancel());
-    expect(empty.result.current.location.pathname).toBe("/catalog/collections");
+    {
+      const empty = setup({
+        isNew: true,
+        collection: null,
+        collections: [],
+        discardPendingCollection: vi.fn(() => false),
+      });
+      act(() => empty.result.current.editing.handleCancel());
+      expect(empty.result.current.location.pathname).toBe(
+        "/catalog/collections",
+      );
+    }
   });
 
   test("requires a collection for inline rename and delete", async () => {
@@ -249,30 +257,34 @@ describe("useCollectionEditing save and delete", () => {
     expect(none.options.confirm).not.toHaveBeenCalled();
     none.unmount();
 
-    const declined = setup({ confirm: vi.fn(async () => false) });
-    await act(async () => {
-      await declined.result.current.editing.handleDelete();
-    });
-    expect(declined.options.deleteCollection).not.toHaveBeenCalled();
-    declined.unmount();
+    {
+      const declined = setup({ confirm: vi.fn(async () => false) });
+      await act(async () => {
+        await declined.result.current.editing.handleDelete();
+      });
+      expect(declined.options.deleteCollection).not.toHaveBeenCalled();
+      declined.unmount();
+    }
 
-    const failing = setup({
-      deleteCollection: vi.fn(async () => {
-        throw new Error("Delete failed.");
-      }),
-    });
-    await act(async () => {
-      await failing.result.current.editing.handleDelete();
-    });
-    expect(failing.result.current.editing.nameError).toBe("Delete failed.");
-    expect(failing.result.current.editing.deleting).toBe(false);
+    {
+      const failing = setup({
+        deleteCollection: vi.fn(async () => {
+          throw new Error("Delete failed.");
+        }),
+      });
+      await act(async () => {
+        await failing.result.current.editing.handleDelete();
+      });
+      expect(failing.result.current.editing.nameError).toBe("Delete failed.");
+      expect(failing.result.current.editing.deleting).toBe(false);
+    }
   });
 
   test("a second delete while one is running is ignored", async () => {
-    const pending = deferred<{ nextCollectionId: number | null }>();
-    const { result, options } = setup({
-      deleteCollection: vi.fn(() => pending.promise),
-    });
+    const pending = deferred<{ nextCollectionId: number | null }>(),
+      { result, options } = setup({
+        deleteCollection: vi.fn(() => pending.promise),
+      });
 
     let first!: Promise<void>;
     await act(async () => {

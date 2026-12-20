@@ -17,8 +17,8 @@ export function TagSuggestionCloud({
   vocabulary = [],
 }: TagSuggestionProps) {
   const items = useMemo(() => {
-    const selectedKeys = new Set(selected.map((tag) => tag.toLowerCase()));
-    const searchValue = query.trim().toLowerCase();
+    const selectedKeys = new Set(selected.map((tag) => tag.toLowerCase())),
+      searchValue = query.trim().toLowerCase();
     return vocabulary
       .filter(
         (tag) =>

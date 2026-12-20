@@ -182,67 +182,71 @@ describe("Note editor image slots", () => {
   });
 
   test("Enter, Space, and a click on the already-selected dropzone open its file picker", async () => {
-    const user = userEvent.setup();
-    const click = vi
-      .spyOn(HTMLInputElement.prototype, "click")
-      .mockImplementation(() => {});
+    const user = userEvent.setup(),
+      click = vi
+        .spyOn(HTMLInputElement.prototype, "click")
+        .mockImplementation(() => {});
     await renderForm();
 
-    const dropzone = screen.getByRole("button", {
-      name: "Choose or drop Back thumbnail image",
-    });
-    dropzone.focus();
-    await user.keyboard("{Enter}");
-    expect(click).toHaveBeenCalledTimes(1);
+    {
+      const dropzone = screen.getByRole("button", {
+        name: "Choose or drop Back thumbnail image",
+      });
+      dropzone.focus();
+      await user.keyboard("{Enter}");
+      expect(click).toHaveBeenCalledTimes(1);
 
-    click.mockClear();
-    await user.keyboard(" ");
-    expect(click).toHaveBeenCalledTimes(1);
+      click.mockClear();
+      await user.keyboard(" ");
+      expect(click).toHaveBeenCalledTimes(1);
 
-    click.mockClear();
-    await user.click(dropzone);
+      click.mockClear();
+      await user.click(dropzone);
+    }
     expect(click).toHaveBeenCalledTimes(1);
 
     click.mockRestore();
   });
 
   test("a first click selects a dropzone for pasting and a second opens its file picker", async () => {
-    const user = userEvent.setup();
-    const click = vi
-      .spyOn(HTMLInputElement.prototype, "click")
-      .mockImplementation(() => {});
+    const user = userEvent.setup(),
+      click = vi
+        .spyOn(HTMLInputElement.prototype, "click")
+        .mockImplementation(() => {});
     await renderForm();
 
-    const dropzone = screen.getByRole("button", {
-      name: "Choose or drop Front full image",
-    });
+    {
+      const dropzone = screen.getByRole("button", {
+        name: "Choose or drop Front full image",
+      });
 
-    await user.click(dropzone);
+      await user.click(dropzone);
 
-    expect(click).not.toHaveBeenCalled();
-    expect(dropzone).toHaveFocus();
-    expect(dropzone).toHaveClass("image-dropzone--active");
-    expect(
-      screen.getByText(
-        "Press Ctrl/Cmd+V to paste, or click again to choose a file",
-      ),
-    ).toBeInTheDocument();
+      expect(click).not.toHaveBeenCalled();
+      expect(dropzone).toHaveFocus();
+      expect(dropzone).toHaveClass("image-dropzone--active");
+      expect(
+        screen.getByText(
+          "Press Ctrl/Cmd+V to paste, or click again to choose a file",
+        ),
+      ).toBeInTheDocument();
 
-    // The selected card takes a pasted screenshot before any picker opens.
-    fireEvent.paste(dropzone, {
-      clipboardData: {
-        items: [
-          {
-            getAsFile: () =>
-              new File(["bytes"], "front.jpg", { type: "image/jpeg" }),
-            type: "image/jpeg",
-          },
-        ],
-      },
-    });
-    expect(await screen.findByText("New image ready")).toBeInTheDocument();
+      // The selected card takes a pasted screenshot before any picker opens.
+      fireEvent.paste(dropzone, {
+        clipboardData: {
+          items: [
+            {
+              getAsFile: () =>
+                new File(["bytes"], "front.jpg", { type: "image/jpeg" }),
+              type: "image/jpeg",
+            },
+          ],
+        },
+      });
+      expect(await screen.findByText("New image ready")).toBeInTheDocument();
 
-    await user.click(dropzone);
+      await user.click(dropzone);
+    }
     expect(click).toHaveBeenCalledTimes(1);
 
     click.mockRestore();
@@ -263,84 +267,92 @@ describe("Note editor image slots", () => {
     });
     await renderForm();
 
-    const dropzone = screen.getByRole("button", {
-      name: "Choose or drop Front full image",
-    });
-    await user.click(dropzone);
+    {
+      const dropzone = screen.getByRole("button", {
+        name: "Choose or drop Front full image",
+      });
+      await user.click(dropzone);
 
-    // The solid selected edge is the only feedback a filled slot can show.
-    expect(dropzone).toHaveClass("image-dropzone--active");
-    expect(dropzone).toHaveFocus();
+      // The solid selected edge is the only feedback a filled slot can show.
+      expect(dropzone).toHaveClass("image-dropzone--active");
+      expect(dropzone).toHaveFocus();
+    }
   });
 
   test("a click on another slot selects it without opening its picker", async () => {
-    const user = userEvent.setup();
-    const click = vi
-      .spyOn(HTMLInputElement.prototype, "click")
-      .mockImplementation(() => {});
+    const user = userEvent.setup(),
+      click = vi
+        .spyOn(HTMLInputElement.prototype, "click")
+        .mockImplementation(() => {});
     await renderForm();
 
-    const front = screen.getByRole("button", {
-      name: "Choose or drop Front full image",
-    });
-    const back = screen.getByRole("button", {
-      name: "Choose or drop Back full image",
-    });
+    {
+      const front = screen.getByRole("button", {
+          name: "Choose or drop Front full image",
+        }),
+        back = screen.getByRole("button", {
+          name: "Choose or drop Back full image",
+        });
 
-    await user.click(front);
-    await user.click(back);
+      await user.click(front);
+      await user.click(back);
 
-    expect(front).not.toHaveClass("image-dropzone--active");
-    expect(back).toHaveClass("image-dropzone--active");
+      expect(front).not.toHaveClass("image-dropzone--active");
+      expect(back).toHaveClass("image-dropzone--active");
+    }
     expect(click).not.toHaveBeenCalled();
 
     click.mockRestore();
   });
 
   test("dragging a file over a slot does not arm its next click", async () => {
-    const user = userEvent.setup();
-    const click = vi
-      .spyOn(HTMLInputElement.prototype, "click")
-      .mockImplementation(() => {});
+    const user = userEvent.setup(),
+      click = vi
+        .spyOn(HTMLInputElement.prototype, "click")
+        .mockImplementation(() => {});
     await renderForm();
 
-    const dropzone = screen.getByRole("button", {
-      name: "Choose or drop Front full image",
-    });
+    {
+      const dropzone = screen.getByRole("button", {
+        name: "Choose or drop Front full image",
+      });
 
-    fireEvent.dragOver(dropzone);
-    expect(dropzone).toHaveClass("image-dropzone--active");
+      fireEvent.dragOver(dropzone);
+      expect(dropzone).toHaveClass("image-dropzone--active");
 
-    await user.click(dropzone);
+      await user.click(dropzone);
 
-    expect(click).not.toHaveBeenCalled();
-    expect(dropzone).toHaveClass("image-dropzone--active");
+      expect(click).not.toHaveBeenCalled();
+      expect(dropzone).toHaveClass("image-dropzone--active");
+    }
 
     click.mockRestore();
   });
 
   test("leaving a selected dropzone drops the selection", async () => {
-    const user = userEvent.setup();
-    const click = vi
-      .spyOn(HTMLInputElement.prototype, "click")
-      .mockImplementation(() => {});
+    const user = userEvent.setup(),
+      click = vi
+        .spyOn(HTMLInputElement.prototype, "click")
+        .mockImplementation(() => {});
     await renderForm();
 
-    const dropzone = screen.getByRole("button", {
-      name: "Choose or drop Front full image",
-    });
-    await user.click(dropzone);
-    await user.click(screen.getByLabelText("Denomination"));
+    {
+      const dropzone = screen.getByRole("button", {
+        name: "Choose or drop Front full image",
+      });
+      await user.click(dropzone);
+      await user.click(screen.getByLabelText("Denomination"));
 
-    expect(dropzone).not.toHaveClass("image-dropzone--active");
-    expect(
-      within(dropzone).getByText("Choose, drop, or paste an image"),
-    ).toBeInTheDocument();
+      expect(dropzone).not.toHaveClass("image-dropzone--active");
+      expect(
+        within(dropzone).getByText("Choose, drop, or paste an image"),
+      ).toBeInTheDocument();
 
-    // Back from elsewhere, the card is a fresh selection again.
-    await user.click(dropzone);
-    expect(click).not.toHaveBeenCalled();
-    expect(dropzone).toHaveClass("image-dropzone--active");
+      // Back from elsewhere, the card is a fresh selection again.
+      await user.click(dropzone);
+      expect(click).not.toHaveBeenCalled();
+      expect(dropzone).toHaveClass("image-dropzone--active");
+    }
 
     click.mockRestore();
   });
@@ -396,13 +408,15 @@ describe("Note editor image slots", () => {
     });
     await renderForm();
 
-    const checkbox = screen.getByRole("checkbox", {
-      name: "Generate thumbnail",
-    });
-    expect(checkbox).not.toBeChecked();
+    {
+      const checkbox = screen.getByRole("checkbox", {
+        name: "Generate thumbnail",
+      });
+      expect(checkbox).not.toBeChecked();
 
-    await user.click(checkbox);
-    expect(checkbox).toBeChecked();
+      await user.click(checkbox);
+      expect(checkbox).toBeChecked();
+    }
   });
 });
 
@@ -440,31 +454,35 @@ describe("Note editor image viewing", () => {
     });
     await renderForm();
 
-    const trigger = screen.getByRole("button", {
-      name: "View Front full image",
-    });
-    await user.click(trigger);
+    {
+      const trigger = screen.getByRole("button", {
+        name: "View Front full image",
+      });
+      await user.click(trigger);
 
-    const dialog = screen.getByRole("dialog", { name: "FIRSTNOTE" });
-    expect(
-      within(dialog).getByRole("button", { name: "1:1" }),
-    ).toBeInTheDocument();
-    expect(
-      within(dialog).getByText("FIRSTNOTE, Test, Front, image 1 of 1"),
-    ).toBeInTheDocument();
-    // The popover covers the editor's own collection caption, so it carries
-    // the note's collection itself.
-    expect(
-      dialog.querySelector(".image-popover-collection-name"),
-    ).toHaveTextContent("Test");
+      {
+        const dialog = screen.getByRole("dialog", { name: "FIRSTNOTE" });
+        expect(
+          within(dialog).getByRole("button", { name: "1:1" }),
+        ).toBeInTheDocument();
+        expect(
+          within(dialog).getByText("FIRSTNOTE, Test, Front, image 1 of 1"),
+        ).toBeInTheDocument();
+        // The popover covers the editor's own collection caption, so it carries
+        // the note's collection itself.
+        expect(
+          dialog.querySelector(".image-popover-collection-name"),
+        ).toHaveTextContent("Test");
+      }
 
-    // The first Escape closes the preview (nothing is zoomed yet).
-    fireEvent.keyDown(window, { key: "Escape" });
+      // The first Escape closes the preview (nothing is zoomed yet).
+      fireEvent.keyDown(window, { key: "Escape" });
 
-    expect(
-      screen.queryByRole("dialog", { name: "FIRSTNOTE" }),
-    ).not.toBeInTheDocument();
-    expect(trigger).toHaveFocus();
+      expect(
+        screen.queryByRole("dialog", { name: "FIRSTNOTE" }),
+      ).not.toBeInTheDocument();
+      expect(trigger).toHaveFocus();
+    }
   });
 
   test("pages between the two full scans and switches side", async () => {
@@ -546,27 +564,29 @@ describe("Note editor image viewing", () => {
     });
     // jsdom never decodes an image, and the popover only paints a source it
     // has decoded, so stand in for the decode.
-    const restoreDecode = stubImageDecode();
+    {
+      const restoreDecode = stubImageDecode();
 
-    try {
-      await renderForm();
-      await user.click(
-        screen.getByRole("button", { name: "View Front full image" }),
-      );
+      try {
+        await renderForm();
+        await user.click(
+          screen.getByRole("button", { name: "View Front full image" }),
+        );
 
-      await waitFor(() => {
-        expect(
-          document.querySelector(".image-popover-full")?.getAttribute("src"),
-        ).toMatch(/^\/images\/front\.jpg/);
-      });
-    } finally {
-      restoreDecode();
+        await waitFor(() => {
+          expect(
+            document.querySelector(".image-popover-full")?.getAttribute("src"),
+          ).toMatch(/^\/images\/front\.jpg/);
+        });
+      } finally {
+        restoreDecode();
+      }
     }
   });
 
   test("the editor's note walk stays still while the popover is open", async () => {
-    const user = userEvent.setup();
-    const onNavigateNext = vi.fn();
+    const user = userEvent.setup(),
+      onNavigateNext = vi.fn();
     vi.mocked(getNote).mockResolvedValue({
       note: noteWithFullScans(["front"]),
     });

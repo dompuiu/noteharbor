@@ -4,19 +4,27 @@ import { textValue } from "./text";
 // The filter bar's chip model, shared by the Table screen and the filter bar
 // component. A condition is one chip: a field, a value, and an optional
 // negation. The bar only ever hands the table committed conditions.
-export const defaultFilterField: FilterField = "catalog_number";
-
-const filterFieldLabels: Record<FilterField, string> = {
-  all: "All fields",
-  collection_name: "Collection",
-  catalog_number: "Catalog",
-  denomination: "Denomination",
-  issue_date: "Date",
-  grading_company: "Company",
-  grade: "Grade",
-  serial: "Serial",
-  tags: "Tags",
-};
+const defaultFilterField: FilterField = "catalog_number",
+  filterFieldLabels: Record<FilterField, string> = {
+    all: "All fields",
+    collection_name: "Collection",
+    catalog_number: "Catalog",
+    denomination: "Denomination",
+    issue_date: "Date",
+    grading_company: "Company",
+    grade: "Grade",
+    serial: "Serial",
+    tags: "Tags",
+  },
+  // A range is two endpoints with the same non-digit prefix (`22-25`, `M1-M8`).
+  // The right side may inherit the left's prefix (`M1-8`), a descending pair
+  // swaps (`25-22`), and zero padding is kept (`M01-M03`). Anything else is one
+  // literal value, exactly as before this existed.
+  rangeEndpoint = /^([^\d]*)(\d+)$/,
+  // A range may not quietly become hundreds of chips: above this the commit is
+  // refused, so the parser reports it instead of expanding.
+  maxRangeValues = 100;
+export { defaultFilterField, maxRangeValues };
 
 export function filterFieldLabel(field: FilterField): string {
   return filterFieldLabels[field];
@@ -43,15 +51,6 @@ export function conditionIdentity(condition: FilterCondition): string {
   return `${condition.field}:${condition.negated ? "!" : ""}${condition.value.toLowerCase()}`;
 }
 
-// A range is two endpoints with the same non-digit prefix (`22-25`, `M1-M8`).
-// The right side may inherit the left's prefix (`M1-8`), a descending pair
-// swaps (`25-22`), and zero padding is kept (`M01-M03`). Anything else is one
-// literal value, exactly as before this existed.
-const rangeEndpoint = /^([^\d]*)(\d+)$/;
-// A range may not quietly become hundreds of chips: above this the commit is
-// refused, so the parser reports it instead of expanding.
-export const maxRangeValues = 100;
-
 // Returns the values a token expands to, or null when its range is too wide.
 function expandRangeValue(value: string): string[] | null {
   const endpoints = value.split("-");
@@ -60,31 +59,37 @@ function expandRangeValue(value: string): string[] | null {
     return [value];
   }
 
-  const left = rangeEndpoint.exec(endpoints[0].trim());
-  const right = rangeEndpoint.exec(endpoints[1].trim());
+  {
+    const left = rangeEndpoint.exec(endpoints[0].trim()),
+      right = rangeEndpoint.exec(endpoints[1].trim());
 
-  if (!left || !right || (right[1] || left[1]) !== left[1]) {
-    return [value];
+    if (!left || !right || (right[1] || left[1]) !== left[1]) {
+      return [value];
+    }
+
+    {
+      const low = Math.min(Number(left[2]), Number(right[2])),
+        high = Math.max(Number(left[2]), Number(right[2])),
+        count = high - low + 1;
+
+      if (count > maxRangeValues) {
+        return null;
+      }
+
+      // One zero-padded side pads both, to the wider digit count.
+      {
+        const width =
+          left[2].startsWith("0") || right[2].startsWith("0")
+            ? Math.max(left[2].length, right[2].length)
+            : 0;
+
+        return Array.from(
+          { length: count },
+          (_, index) => `${left[1]}${String(low + index).padStart(width, "0")}`,
+        );
+      }
+    }
   }
-
-  const low = Math.min(Number(left[2]), Number(right[2]));
-  const high = Math.max(Number(left[2]), Number(right[2]));
-  const count = high - low + 1;
-
-  if (count > maxRangeValues) {
-    return null;
-  }
-
-  // One zero-padded side pads both, to the wider digit count.
-  const width =
-    left[2].startsWith("0") || right[2].startsWith("0")
-      ? Math.max(left[2].length, right[2].length)
-      : 0;
-
-  return Array.from(
-    { length: count },
-    (_, index) => `${left[1]}${String(low + index).padStart(width, "0")}`,
-  );
 }
 
 // Chips already present win: identity is per chip and case-insensitive, so
@@ -93,17 +98,17 @@ export function appendConditions(
   conditions: readonly FilterCondition[],
   incoming: readonly FilterCondition[],
 ): FilterCondition[] {
-  const seen = new Set(conditions.map(conditionIdentity));
-  const added = incoming.filter((condition) => {
-    const identity = conditionIdentity(condition);
+  const seen = new Set(conditions.map(conditionIdentity)),
+    added = incoming.filter((condition) => {
+      const identity = conditionIdentity(condition);
 
-    if (seen.has(identity)) {
-      return false;
-    }
+      if (seen.has(identity)) {
+        return false;
+      }
 
-    seen.add(identity);
-    return true;
-  });
+      seen.add(identity);
+      return true;
+    });
 
   return [...conditions, ...added];
 }
@@ -142,21 +147,25 @@ export function parseFilterInput(
       continue;
     }
 
-    const negated = trimmed.startsWith("!");
-    const value = (negated ? trimmed.slice(1) : trimmed).trim();
+    {
+      const negated = trimmed.startsWith("!"),
+        value = (negated ? trimmed.slice(1) : trimmed).trim();
 
-    if (!value) {
-      continue;
-    }
+      if (!value) {
+        continue;
+      }
 
-    const values = expandRanges ? expandRangeValue(value) : [value];
+      {
+        const values = expandRanges ? expandRangeValue(value) : [value];
 
-    if (values === null) {
-      return { conditions: [], tooWide: true };
-    }
+        if (values === null) {
+          return { conditions: [], tooWide: true };
+        }
 
-    for (const item of values) {
-      parsed.push(makeCondition(field, item, negated));
+        for (const item of values) {
+          parsed.push(makeCondition(field, item, negated));
+        }
+      }
     }
   }
 

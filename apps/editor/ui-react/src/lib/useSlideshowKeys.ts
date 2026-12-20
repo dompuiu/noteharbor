@@ -7,7 +7,15 @@ import { isEditableElement } from "./editableElement";
 import type { PreviewItem } from "./slideshowPreview";
 import type { Note } from "../types/domain";
 
-const KEY_SCROLL_STEP = 80;
+const KEY_SCROLL_STEP = 80,
+  slideshowRules: Rule[] = [
+    escapeRule,
+    noteActionRule,
+    horizontalRule,
+    jumpRule,
+    scrollRule,
+    openPreviewRule,
+  ];
 
 export interface SlideshowKeyOptions {
   cancelMove: () => void;
@@ -167,15 +175,6 @@ function openPreviewRule(
   return true;
 }
 
-const slideshowRules: Rule[] = [
-  escapeRule,
-  noteActionRule,
-  horizontalRule,
-  jumpRule,
-  scrollRule,
-  openPreviewRule,
-];
-
 // The room's global shortcuts. A modified arrow is inert and left for the
 // platform; the editable counter and a focused control keep their own keys.
 export function useSlideshowKeys(options: SlideshowKeyOptions): void {
@@ -205,22 +204,24 @@ export function useSlideshowKeys(options: SlideshowKeyOptions): void {
         return;
       }
 
-      const direction = directionOf(event);
+      {
+        const direction = directionOf(event);
 
-      // A modified arrow (or h/j/k/l alias) is inert and left for the
-      // platform. Only the arrows are affected: a bare Shift must not swallow
-      // Shift+Enter/Space/Home/End, which keep their own meaning.
-      if (direction && (hasModifierPressed(event) || event.shiftKey)) {
-        return;
-      }
-
-      if (hasModifierPressed(event)) {
-        return;
-      }
-
-      for (const rule of slideshowRules) {
-        if (rule(event, direction, current)) {
+        // A modified arrow (or h/j/k/l alias) is inert and left for the
+        // platform. Only the arrows are affected: a bare Shift must not swallow
+        // Shift+Enter/Space/Home/End, which keep their own meaning.
+        if (direction && (hasModifierPressed(event) || event.shiftKey)) {
           return;
+        }
+
+        if (hasModifierPressed(event)) {
+          return;
+        }
+
+        for (const rule of slideshowRules) {
+          if (rule(event, direction, current)) {
+            return;
+          }
         }
       }
     }

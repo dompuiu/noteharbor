@@ -60,626 +60,646 @@ export function useSidebarController({
   showcases,
   toastHost,
 }: UseSidebarControllerOptions) {
-  const { pathname } = useLocation();
-  const navigate = useNavigate();
-  const { pinned, togglePinned } = useSidebarPin();
-  // The keyboard cursor, distinct from DOM focus. Null means the rail is not
-  // being navigated by keyboard.
-  const [cursorIndex, setCursorIndex] = useState<number | null>(null);
-  // Drag-and-drop state for reordering rows. One row drags at a time; the
-  // scope says which provider owns the order.
-  const [draggedRow, setDraggedRow] = useState<RowTarget | null>(null);
-  const [dropTarget, setDropTarget] = useState<SidebarDropTarget | null>(null);
-  const dragActive = draggedRow != null;
-  // One reorder request at a time: a second request built from the same list
-  // would overwrite the first with a stale order when both land.
-  const reorderInFlightRef = useRef(false);
-  const navRef = useRef<HTMLElement | null>(null);
-  const linksRef = useRef<(HTMLElement | null)[]>([]);
-  // The control that held focus when "b" opened the rail. Escape hands focus
-  // back to it so opening the menu never loses the page's place, whether that
-  // was a table row, the selection bar, or another control.
-  const returnFocusRef = useRef<HTMLElement | null>(null);
-  // After a keyboard move or jump the provider reconciles the order, which
-  // rebuilds the stops. Park the moved row so the next render can land the
-  // cursor on that row's link in its new place.
-  const pendingMoveFocusRef = useRef<RowTarget | null>(null);
-
-  const groups = sidebarGroups({ collections, pendingCollection, showcases });
-  const cursorStops: CursorStop[] = cursorStopsFor(groups);
-  const stopIndexByKey = new Map(
-    cursorStops.map((stop, index) => [stop.key, index]),
-  );
-  // The pin is the first stop, in the head above every group.
-  const pinIndex = 0;
+  const { pathname } = useLocation(),
+    navigate = useNavigate(),
+    { pinned, togglePinned } = useSidebarPin(),
+    // The keyboard cursor, distinct from DOM focus. Null means the rail is not
+    // being navigated by keyboard.
+    [cursorIndex, setCursorIndex] = useState<number | null>(null),
+    // Drag-and-drop state for reordering rows. One row drags at a time; the
+    // scope says which provider owns the order.
+    [draggedRow, setDraggedRow] = useState<RowTarget | null>(null),
+    [dropTarget, setDropTarget] = useState<SidebarDropTarget | null>(null),
+    dragActive = draggedRow != null,
+    // One reorder request at a time: a second request built from the same list
+    // would overwrite the first with a stale order when both land.
+    reorderInFlightRef = useRef(false),
+    navRef = useRef<HTMLElement | null>(null),
+    linksRef = useRef<(HTMLElement | null)[]>([]),
+    // The control that held focus when "b" opened the rail. Escape hands focus
+    // back to it so opening the menu never loses the page's place, whether that
+    // was a table row, the selection bar, or another control.
+    returnFocusRef = useRef<HTMLElement | null>(null),
+    // After a keyboard move or jump the provider reconciles the order, which
+    // rebuilds the stops. Park the moved row so the next render can land the
+    // cursor on that row's link in its new place.
+    pendingMoveFocusRef = useRef<RowTarget | null>(null),
+    groups = sidebarGroups({ collections, pendingCollection, showcases }),
+    cursorStops: CursorStop[] = cursorStopsFor(groups),
+    stopIndexByKey = new Map(
+      cursorStops.map((stop, index) => [stop.key, index]),
+    ),
+    // The pin is the first stop, in the head above every group.
+    pinIndex = 0;
   useEffect(() => {
     linksRef.current.length = cursorStops.length;
   }, [cursorStops.length]);
 
-  const newCollectionTo = CATALOG_ROUTES.collectionEdit(NEW_COLLECTION_ID);
+  {
+    const newCollectionTo = CATALOG_ROUTES.collectionEdit(NEW_COLLECTION_ID);
 
-  function toast(message: string, tone: "danger" | "info") {
-    toastHost?.current?.show(message, tone);
-  }
+    function toast(message: string, tone: "danger" | "info") {
+      toastHost?.current?.show(message, tone);
+    }
 
-  async function handleNewShowcase() {
-    // A showcase is a live document: create the row, then open its one
-    // editable view. There is no draft route to save.
-    try {
-      const created = await createShowcase();
-      const createdId = created.id as number | null | undefined;
+    async function handleNewShowcase() {
+      // A showcase is a live document: create the row, then open its one
+      // editable view. There is no draft route to save.
+      try {
+        const created = await createShowcase(),
+          createdId = created.id as number | null | undefined;
 
-      if (createdId != null) {
-        void navigate(SHOWCASE_ROUTES.showcase(createdId));
+        if (createdId != null) {
+          void navigate(SHOWCASE_ROUTES.showcase(createdId));
+        }
+      } catch (error) {
+        toast(
+          (error instanceof Error && error.message) ||
+            "Could not create the showcase.",
+          "danger",
+        );
       }
-    } catch (error) {
-      toast(
-        (error instanceof Error && error.message) ||
-          "Could not create the showcase.",
-        "danger",
+    }
+
+    function handleNewCollection() {
+      // Deferred creation, mirroring showcases: stage a draft row and open its
+      // edit canvas. Nothing POSTs until Save; Cancel or leaving the route
+      // discards the draft.
+      beginPendingCollection();
+      void navigate(newCollectionTo, { state: { justCreated: true } });
+    }
+
+    function runNewAction(actionKind: SidebarItem["actionKind"]) {
+      if (actionKind === "new-collection") {
+        handleNewCollection();
+        return;
+      }
+
+      void handleNewShowcase();
+    }
+
+    // Leaving the rail hands focus back to the control that opened it when
+    // there is one still on the page (a table row, the selection bar, a button),
+    // so the page keeps its place. Otherwise focus falls to the shell's inert
+    // focus anchor at the top of <main>, which keeps Tab inside the page rather
+    // than on <body>.
+    function leaveCursor({
+      restoreFocus = false,
+    }: { restoreFocus?: boolean } = {}): void {
+      setCursorIndex(null);
+
+      const returnFocus = restoreFocus ? returnFocusRef.current : null;
+      returnFocusRef.current = null;
+
+      if (returnFocus?.isConnected) {
+        returnFocus.focus({ preventScroll: true });
+
+        if (document.activeElement === returnFocus) {
+          return;
+        }
+      }
+
+      if (pageFocusRef?.current) {
+        pageFocusRef.current.focus({ preventScroll: true });
+      } else if (document.activeElement instanceof HTMLElement) {
+        document.activeElement.blur();
+      }
+    }
+
+    function handleActionClick(item: SidebarItem) {
+      runNewAction(item.actionKind);
+      leaveCursor();
+    }
+
+    // Leaving a collection draft route drops its staged row. Showcases have no
+    // draft route any more: a new one is a real server row from the start.
+    function discardPendingFor(nextPath: string) {
+      if (nextPath !== newCollectionTo && discardPendingCollection()) {
+        toast(COLLECTION_DRAFT_DISCARDED, "info");
+      }
+    }
+
+    function openCursor() {
+      const active = document.activeElement;
+      returnFocusRef.current =
+        active instanceof HTMLElement &&
+        active !== document.body &&
+        !navRef.current?.contains(active)
+          ? active
+          : null;
+
+      navRef.current?.focus({ preventScroll: true });
+
+      if (cursorIndex !== null) {
+        return;
+      }
+
+      setCursorIndex(activeStopIndex(cursorStops, pathname));
+    }
+
+    function activateItemStop(item: SidebarItem | undefined) {
+      if (item?.type === "action") {
+        runNewAction(item.actionKind);
+        return;
+      }
+
+      if (!item || !item.to) {
+        return;
+      }
+
+      discardPendingFor(item.to);
+      void navigate(item.to);
+    }
+
+    // Move DOM focus with the cursor so Tab/Escape and screen readers track it.
+    // `preventScroll` matches every other focus call in the rail: without it
+    // each arrow press can scroll the navigating list, visibly shifting every
+    // row's text.
+    useEffect(() => {
+      if (cursorIndex === null) {
+        return;
+      }
+
+      linksRef.current[cursorIndex]?.focus({ preventScroll: true });
+    }, [cursorIndex, cursorStops.length]);
+
+    // The stops rebuild when the order reconciles. Clamp a cursor left past the
+    // end so it never points at a stop that no longer exists.
+    if (cursorIndex !== null && cursorIndex >= cursorStops.length) {
+      setCursorIndex(cursorStops.length - 1);
+    }
+
+    // Land focus on a row's link by its own id, in whichever place it now sits.
+    // In cursor mode the cursor index moves; in native Tab mode focus is handed
+    // directly without claiming the cursor.
+    function focusRowAfterMove(
+      scope: RowScope,
+      rowId: number | string | undefined,
+    ): void {
+      const nextIndex = stopIndexForRow(cursorStops, scope, rowId);
+
+      if (nextIndex < 0) {
+        return;
+      }
+
+      if (cursorIndex === null) {
+        linksRef.current[nextIndex]?.focus({ preventScroll: true });
+        return;
+      }
+
+      if (nextIndex !== cursorIndex) {
+        setCursorIndex(nextIndex);
+      }
+    }
+
+    // One message and one focus hand-back per failed request, whichever surface
+    // started it. The provider never applied the order, so the row is still
+    // where the collector left it. A request can take a while to fail: if focus
+    // has since moved to the page (a table control, say), the rail leaves it
+    // there and only reports.
+    function reportReorderFailure(
+      scope: RowScope,
+      rowId: number | string | undefined,
+    ): void {
+      pendingMoveFocusRef.current = null;
+      toast(REORDER_FAILURE_MESSAGE, "danger");
+
+      const active = document.activeElement,
+        focusIsSettled =
+          active instanceof HTMLElement &&
+          active !== document.body &&
+          !navRef.current?.contains(active);
+
+      if (!focusIsSettled) {
+        focusRowAfterMove(scope, rowId);
+      }
+    }
+
+    // After a move lands, focus follows the moved row's link in its new place.
+    // The effect runs when the provider's order reconciles; a failure clears
+    // the parked row and reports instead.
+    {
+      const landPendingMoveFocus = useEffectEvent(() => {
+        if (pendingMoveFocusRef.current == null) {
+          return;
+        }
+
+        const moved = pendingMoveFocusRef.current;
+        pendingMoveFocusRef.current = null;
+        focusRowAfterMove(moved.scope, moved.id);
+      });
+
+      useEffect(() => {
+        landPendingMoveFocus();
+      }, [showcases, collections]);
+    }
+
+    function clearDrag() {
+      setDraggedRow(null);
+      setDropTarget(null);
+    }
+
+    function startDrag(
+      scope: RowScope,
+      id: number | string,
+      event: ReactDragEvent<HTMLElement>,
+    ): void {
+      event.stopPropagation();
+      event.dataTransfer.effectAllowed = "move";
+      event.dataTransfer.setData("text/plain", String(id));
+      setDraggedRow({ scope, id });
+      setDropTarget({ scope, id, placement: "before" });
+    }
+
+    function updateDropTarget(
+      scope: RowScope,
+      id: number | string,
+      event: ReactDragEvent<HTMLElement>,
+    ): void {
+      // Any row in the dragged row's own group takes the hover; another group's
+      // rows leave the drop to the browser.
+      if (draggedRow?.scope !== scope) {
+        return;
+      }
+
+      event.preventDefault();
+
+      const placement = dropPlacementAt(event, event.currentTarget);
+
+      setDropTarget((current) =>
+        sameRow(current, scope, id) && current?.placement === placement
+          ? current
+          : { scope, id, placement },
       );
     }
-  }
 
-  function handleNewCollection() {
-    // Deferred creation, mirroring showcases: stage a draft row and open its
-    // edit canvas. Nothing POSTs until Save; Cancel or leaving the route
-    // discards the draft.
-    beginPendingCollection();
-    void navigate(newCollectionTo, { state: { justCreated: true } });
-  }
-
-  function runNewAction(actionKind: SidebarItem["actionKind"]) {
-    if (actionKind === "new-collection") {
-      handleNewCollection();
-      return;
+    // Moving the pointer out of a row clears only that row's marker; the
+    // placeholder under the pointer must not unmount mid-drag.
+    function leaveDropTarget(scope: RowScope, id: number | string): void {
+      setDropTarget((current) =>
+        sameRow(current, scope, id) ? null : current,
+      );
     }
 
-    void handleNewShowcase();
-  }
+    // One request at a time: a second order built from the same list would
+    // otherwise overwrite the first in flight. Answers true when the server
+    // took the order, false when it refused it, and null when the request was
+    // skipped — a skipped request has nothing to report.
+    async function requestReorder(
+      ids: number[],
+      reorder: (ids: number[]) => Promise<unknown>,
+    ): Promise<boolean | null> {
+      if (reorderInFlightRef.current) {
+        return null;
+      }
 
-  // Leaving the rail hands focus back to the control that opened it when
-  // there is one still on the page (a table row, the selection bar, a button),
-  // so the page keeps its place. Otherwise focus falls to the shell's inert
-  // focus anchor at the top of <main>, which keeps Tab inside the page rather
-  // than on <body>.
-  function leaveCursor({
-    restoreFocus = false,
-  }: { restoreFocus?: boolean } = {}): void {
-    setCursorIndex(null);
+      reorderInFlightRef.current = true;
+      let landed: boolean;
 
-    const returnFocus = restoreFocus ? returnFocusRef.current : null;
-    returnFocusRef.current = null;
+      try {
+        await reorder(ids);
+        landed = true;
+      } catch {
+        landed = false;
+      }
+      reorderInFlightRef.current = false;
+      return landed;
+    }
 
-    if (returnFocus?.isConnected) {
-      returnFocus.focus({ preventScroll: true });
+    function listFor(scope: RowScope): { id: number }[] {
+      return scope === "showcase" ? showcases : collections;
+    }
 
-      if (document.activeElement === returnFocus) {
+    function reorderFor(scope: RowScope): (ids: number[]) => Promise<unknown> {
+      return scope === "showcase" ? reorderShowcases : reorderCollections;
+    }
+
+    // Commit a drop by handing the new id order to the provider. The sidebar
+    // never reorders its own copy; the provider applies the server's order, so a
+    // failed request leaves the visible order untouched.
+    async function dropRow(
+      scope: RowScope,
+      id: number | string,
+      placement: "before" | "after",
+    ): Promise<void> {
+      if (!draggedRow || draggedRow.scope !== scope) {
+        clearDrag();
         return;
       }
-    }
 
-    if (pageFocusRef?.current) {
-      pageFocusRef.current.focus({ preventScroll: true });
-    } else if (document.activeElement instanceof HTMLElement) {
-      document.activeElement.blur();
-    }
-  }
+      const movedId = draggedRow.id,
+        order = droppedOrder(
+          listFor(scope),
+          Number(movedId),
+          Number(id),
+          placement,
+        );
 
-  function handleActionClick(item: SidebarItem) {
-    runNewAction(item.actionKind);
-    leaveCursor();
-  }
-
-  // Leaving a collection draft route drops its staged row. Showcases have no
-  // draft route any more: a new one is a real server row from the start.
-  function discardPendingFor(nextPath: string) {
-    if (nextPath !== newCollectionTo && discardPendingCollection()) {
-      toast(COLLECTION_DRAFT_DISCARDED, "info");
-    }
-  }
-
-  function openCursor() {
-    const active = document.activeElement;
-    returnFocusRef.current =
-      active instanceof HTMLElement &&
-      active !== document.body &&
-      !navRef.current?.contains(active)
-        ? active
-        : null;
-
-    navRef.current?.focus({ preventScroll: true });
-
-    if (cursorIndex !== null) {
-      return;
-    }
-
-    setCursorIndex(activeStopIndex(cursorStops, pathname));
-  }
-
-  function activateItemStop(item: SidebarItem | undefined) {
-    if (item?.type === "action") {
-      runNewAction(item.actionKind);
-      return;
-    }
-
-    if (!item || !item.to) {
-      return;
-    }
-
-    discardPendingFor(item.to);
-    void navigate(item.to);
-  }
-
-  // Move DOM focus with the cursor so Tab/Escape and screen readers track it.
-  // `preventScroll` matches every other focus call in the rail: without it
-  // each arrow press can scroll the navigating list, visibly shifting every
-  // row's text.
-  useEffect(() => {
-    if (cursorIndex === null) {
-      return;
-    }
-
-    linksRef.current[cursorIndex]?.focus({ preventScroll: true });
-  }, [cursorIndex, cursorStops.length]);
-
-  // The stops rebuild when the order reconciles. Clamp a cursor left past the
-  // end so it never points at a stop that no longer exists.
-  if (cursorIndex !== null && cursorIndex >= cursorStops.length) {
-    setCursorIndex(cursorStops.length - 1);
-  }
-
-  // Land focus on a row's link by its own id, in whichever place it now sits.
-  // In cursor mode the cursor index moves; in native Tab mode focus is handed
-  // directly without claiming the cursor.
-  function focusRowAfterMove(
-    scope: RowScope,
-    rowId: number | string | undefined,
-  ): void {
-    const nextIndex = stopIndexForRow(cursorStops, scope, rowId);
-
-    if (nextIndex < 0) {
-      return;
-    }
-
-    if (cursorIndex === null) {
-      linksRef.current[nextIndex]?.focus({ preventScroll: true });
-      return;
-    }
-
-    if (nextIndex !== cursorIndex) {
-      setCursorIndex(nextIndex);
-    }
-  }
-
-  // One message and one focus hand-back per failed request, whichever surface
-  // started it. The provider never applied the order, so the row is still
-  // where the collector left it. A request can take a while to fail: if focus
-  // has since moved to the page (a table control, say), the rail leaves it
-  // there and only reports.
-  function reportReorderFailure(
-    scope: RowScope,
-    rowId: number | string | undefined,
-  ): void {
-    pendingMoveFocusRef.current = null;
-    toast(REORDER_FAILURE_MESSAGE, "danger");
-
-    const active = document.activeElement;
-    const focusIsSettled =
-      active instanceof HTMLElement &&
-      active !== document.body &&
-      !navRef.current?.contains(active);
-
-    if (!focusIsSettled) {
-      focusRowAfterMove(scope, rowId);
-    }
-  }
-
-  // After a move lands, focus follows the moved row's link in its new place.
-  // The effect runs when the provider's order reconciles; a failure clears
-  // the parked row and reports instead.
-  const landPendingMoveFocus = useEffectEvent(() => {
-    if (pendingMoveFocusRef.current == null) {
-      return;
-    }
-
-    const moved = pendingMoveFocusRef.current;
-    pendingMoveFocusRef.current = null;
-    focusRowAfterMove(moved.scope, moved.id);
-  });
-
-  useEffect(() => {
-    landPendingMoveFocus();
-  }, [showcases, collections]);
-
-  function clearDrag() {
-    setDraggedRow(null);
-    setDropTarget(null);
-  }
-
-  function startDrag(
-    scope: RowScope,
-    id: number | string,
-    event: ReactDragEvent<HTMLElement>,
-  ): void {
-    event.stopPropagation();
-    event.dataTransfer.effectAllowed = "move";
-    event.dataTransfer.setData("text/plain", String(id));
-    setDraggedRow({ scope, id });
-    setDropTarget({ scope, id, placement: "before" });
-  }
-
-  function updateDropTarget(
-    scope: RowScope,
-    id: number | string,
-    event: ReactDragEvent<HTMLElement>,
-  ): void {
-    // Any row in the dragged row's own group takes the hover; another group's
-    // rows leave the drop to the browser.
-    if (draggedRow?.scope !== scope) {
-      return;
-    }
-
-    event.preventDefault();
-
-    const placement = dropPlacementAt(event, event.currentTarget);
-
-    setDropTarget((current) =>
-      sameRow(current, scope, id) && current?.placement === placement
-        ? current
-        : { scope, id, placement },
-    );
-  }
-
-  // Moving the pointer out of a row clears only that row's marker; the
-  // placeholder under the pointer must not unmount mid-drag.
-  function leaveDropTarget(scope: RowScope, id: number | string): void {
-    setDropTarget((current) => (sameRow(current, scope, id) ? null : current));
-  }
-
-  // One request at a time: a second order built from the same list would
-  // otherwise overwrite the first in flight. Answers true when the server
-  // took the order, false when it refused it, and null when the request was
-  // skipped — a skipped request has nothing to report.
-  async function requestReorder(
-    ids: number[],
-    reorder: (ids: number[]) => Promise<unknown>,
-  ): Promise<boolean | null> {
-    if (reorderInFlightRef.current) {
-      return null;
-    }
-
-    reorderInFlightRef.current = true;
-    let landed: boolean;
-
-    try {
-      await reorder(ids);
-      landed = true;
-    } catch {
-      landed = false;
-    }
-    reorderInFlightRef.current = false;
-    return landed;
-  }
-
-  function listFor(scope: RowScope): { id: number }[] {
-    return scope === "showcase" ? showcases : collections;
-  }
-
-  function reorderFor(scope: RowScope): (ids: number[]) => Promise<unknown> {
-    return scope === "showcase" ? reorderShowcases : reorderCollections;
-  }
-
-  // Commit a drop by handing the new id order to the provider. The sidebar
-  // never reorders its own copy; the provider applies the server's order, so a
-  // failed request leaves the visible order untouched.
-  async function dropRow(
-    scope: RowScope,
-    id: number | string,
-    placement: "before" | "after",
-  ): Promise<void> {
-    if (!draggedRow || draggedRow.scope !== scope) {
       clearDrag();
-      return;
-    }
 
-    const movedId = draggedRow.id;
-    const order = droppedOrder(
-      listFor(scope),
-      Number(movedId),
-      Number(id),
-      placement,
-    );
+      if (!order) {
+        return;
+      }
 
-    clearDrag();
+      {
+        const landed = await requestReorder(order, reorderFor(scope));
 
-    if (!order) {
-      return;
-    }
-
-    const landed = await requestReorder(order, reorderFor(scope));
-
-    if (landed === false) {
-      reportReorderFailure(scope, movedId);
-    }
-  }
-
-  // One step (or, with `jump`, straight to an edge) for the row's Move buttons
-  // and the Shift+↑/↓ accelerator. The rail never reorders its own copy: it
-  // hands the provider the new id order and lets the server's order land.
-  async function moveRow(
-    item: SidebarItem,
-    direction: number,
-    { jump = false }: { jump?: boolean } = {},
-  ): Promise<void> {
-    if (reorderInFlightRef.current) {
-      return;
-    }
-
-    const { scope, id: rawId } = rowTarget(item);
-    const id = Number(rawId);
-    const order = steppedOrder(listFor(scope), id, direction, { jump });
-
-    if (!order) {
-      return;
-    }
-
-    pendingMoveFocusRef.current = rowTarget(item);
-
-    const landed = await requestReorder(order, reorderFor(scope));
-
-    // A failed request leaves the order unchanged, so no rebuild will consume
-    // the parked focus; report it and drop the parked row before a later
-    // update steals focus.
-    if (landed !== true) {
-      pendingMoveFocusRef.current = null;
-
-      if (landed === false) {
-        reportReorderFailure(scope, id);
+        if (landed === false) {
+          reportReorderFailure(scope, movedId);
+        }
       }
     }
-  }
 
-  // The Shift+↑/↓ row comes from the keyboard cursor, or from a row that
-  // native Tab focused (including its move buttons) when no cursor is open.
-  // The Move buttons' own enabled state: the first row cannot move up and the
-  // last cannot move down.
-  function moveBounds(item: SidebarItem): {
-    canMoveDown: boolean;
-    canMoveUp: boolean;
-  } {
-    const { scope, id } = rowTarget(item);
-    const list = listFor(scope);
-    const index = list.findIndex((entry) => entry.id === Number(id));
+    // One step (or, with `jump`, straight to an edge) for the row's Move buttons
+    // and the Shift+↑/↓ accelerator. The rail never reorders its own copy: it
+    // hands the provider the new id order and lets the server's order land.
+    async function moveRow(
+      item: SidebarItem,
+      direction: number,
+      { jump = false }: { jump?: boolean } = {},
+    ): Promise<void> {
+      if (reorderInFlightRef.current) {
+        return;
+      }
 
-    return {
-      canMoveDown: index !== -1 && index < list.length - 1,
-      canMoveUp: index > 0,
-    };
-  }
+      const { scope, id: rawId } = rowTarget(item),
+        id = Number(rawId),
+        order = steppedOrder(listFor(scope), id, direction, { jump });
 
-  function keyboardReorderStop(): CursorItemStop | null {
-    if (cursorIndex != null) {
+      if (!order) {
+        return;
+      }
+
+      pendingMoveFocusRef.current = rowTarget(item);
+
+      {
+        const landed = await requestReorder(order, reorderFor(scope));
+
+        // A failed request leaves the order unchanged, so no rebuild will consume
+        // the parked focus; report it and drop the parked row before a later
+        // update steals focus.
+        if (landed !== true) {
+          pendingMoveFocusRef.current = null;
+
+          if (landed === false) {
+            reportReorderFailure(scope, id);
+          }
+        }
+      }
+    }
+
+    // The Shift+↑/↓ row comes from the keyboard cursor, or from a row that
+    // native Tab focused (including its move buttons) when no cursor is open.
+    // The Move buttons' own enabled state: the first row cannot move up and the
+    // last cannot move down.
+    function moveBounds(item: SidebarItem): {
+      canMoveDown: boolean;
+      canMoveUp: boolean;
+    } {
+      const { scope, id } = rowTarget(item),
+        list = listFor(scope),
+        index = list.findIndex((entry) => entry.id === Number(id));
+
+      return {
+        canMoveDown: index !== -1 && index < list.length - 1,
+        canMoveUp: index > 0,
+      };
+    }
+
+    function keyboardReorderStop(): CursorItemStop | null {
+      if (cursorIndex != null) {
+        const stop = cursorStops.at(cursorIndex);
+
+        return stop?.kind === "item" ? stop : null;
+      }
+
+      const active = document.activeElement;
+
+      if (!(active instanceof Element) || !navRef.current?.contains(active)) {
+        return null;
+      }
+
+      {
+        const link = active
+            .closest(".sidebar-row")
+            ?.querySelector<HTMLElement>(".sidebar-link"),
+          index = link ? Number(link.dataset.sidebarIndex) : Number.NaN,
+          stop = Number.isInteger(index) ? cursorStops[index] : null;
+
+        return stop?.kind === "item" ? stop : null;
+      }
+    }
+
+    function handleEscape(event: KeyboardEvent, inSidebar: boolean): void {
+      // Escape ends a drag even when the pointer started it and focus never
+      // entered the rail. When a keyboard cursor is also open, the same press
+      // closes it and hands focus back to the opener.
+      if (dragActive) {
+        event.preventDefault();
+        clearDrag();
+
+        if (!inSidebar || cursorIndex === null) {
+          return;
+        }
+      }
+
+      if (!inSidebar) {
+        return;
+      }
+
+      event.preventDefault();
+      leaveCursor({ restoreFocus: true });
+    }
+
+    function handleJump(direction: number): boolean {
+      // Shift+↑/↓ jumps the focused row to the top or bottom of its group,
+      // beside the 24px Move up/down buttons that step one place at a time.
+      // Rows that cannot reorder keep the browser's own shifted-key behavior.
+      const stop = keyboardReorderStop();
+
+      if (!stop || !isReorderableItem(stop.item)) {
+        return false;
+      }
+
+      void moveRow(stop.item, direction, { jump: true });
+      return true;
+    }
+
+    function stepCursor(command: "next" | "previous" | "first" | "last"): void {
+      const count = cursorStops.length;
+
+      if (command === "first") {
+        setCursorIndex(0);
+        return;
+      }
+
+      if (command === "last") {
+        setCursorIndex(count - 1);
+        return;
+      }
+
+      {
+        const step = command === "next" ? 1 : -1;
+        setCursorIndex((current) =>
+          current === null ? 0 : (current + step + count) % count,
+        );
+      }
+    }
+
+    function activateCursorStop(): void {
+      if (cursorIndex === null) {
+        return;
+      }
+
       const stop = cursorStops.at(cursorIndex);
 
-      return stop?.kind === "item" ? stop : null;
-    }
-
-    const active = document.activeElement;
-
-    if (!(active instanceof Element) || !navRef.current?.contains(active)) {
-      return null;
-    }
-
-    const link = active
-      .closest(".sidebar-row")
-      ?.querySelector<HTMLElement>(".sidebar-link");
-    const index = link ? Number(link.dataset.sidebarIndex) : Number.NaN;
-    const stop = Number.isInteger(index) ? cursorStops[index] : null;
-
-    return stop?.kind === "item" ? stop : null;
-  }
-
-  function handleEscape(event: KeyboardEvent, inSidebar: boolean): void {
-    // Escape ends a drag even when the pointer started it and focus never
-    // entered the rail. When a keyboard cursor is also open, the same press
-    // closes it and hands focus back to the opener.
-    if (dragActive) {
-      event.preventDefault();
-      clearDrag();
-
-      if (!inSidebar || cursorIndex === null) {
-        return;
-      }
-    }
-
-    if (!inSidebar) {
-      return;
-    }
-
-    event.preventDefault();
-    leaveCursor({ restoreFocus: true });
-  }
-
-  function handleJump(direction: number): boolean {
-    // Shift+↑/↓ jumps the focused row to the top or bottom of its group,
-    // beside the 24px Move up/down buttons that step one place at a time.
-    // Rows that cannot reorder keep the browser's own shifted-key behavior.
-    const stop = keyboardReorderStop();
-
-    if (!stop || !isReorderableItem(stop.item)) {
-      return false;
-    }
-
-    void moveRow(stop.item, direction, { jump: true });
-    return true;
-  }
-
-  function stepCursor(command: "next" | "previous" | "first" | "last"): void {
-    const count = cursorStops.length;
-
-    if (command === "first") {
-      setCursorIndex(0);
-      return;
-    }
-
-    if (command === "last") {
-      setCursorIndex(count - 1);
-      return;
-    }
-
-    const step = command === "next" ? 1 : -1;
-    setCursorIndex((current) =>
-      current === null ? 0 : (current + step + count) % count,
-    );
-  }
-
-  function activateCursorStop(): void {
-    if (cursorIndex === null) {
-      return;
-    }
-
-    const stop = cursorStops.at(cursorIndex);
-
-    if (stop?.kind === "pin") {
-      togglePinned();
-      return;
-    }
-
-    activateItemStop(stop?.item);
-  }
-
-  function handleCursorKey(event: KeyboardEvent, inSidebar: boolean): void {
-    const command = sidebarKeyCommand(event, {
-      cursorOpen: cursorIndex !== null,
-      inSidebar,
-    });
-
-    if (command === "open") {
-      // Text-entry controls keep the letter for typing.
-      if (ownsPrintableShortcut(document.activeElement)) {
+      if (stop?.kind === "pin") {
+        togglePinned();
         return;
       }
 
-      event.preventDefault();
-      openCursor();
-      return;
+      activateItemStop(stop?.item);
     }
 
-    if (command === "none") {
-      return;
-    }
+    function handleCursorKey(event: KeyboardEvent, inSidebar: boolean): void {
+      const command = sidebarKeyCommand(event, {
+        cursorOpen: cursorIndex !== null,
+        inSidebar,
+      });
 
-    event.preventDefault();
+      if (command === "open") {
+        // Text-entry controls keep the letter for typing.
+        if (ownsPrintableShortcut(document.activeElement)) {
+          return;
+        }
 
-    if (command === "activate") {
-      activateCursorStop();
-      return;
-    }
-
-    stepCursor(command);
-  }
-
-  const handleSidebarKeyDown = useEffectEvent((event: KeyboardEvent) => {
-    if (shouldIgnoreSidebarKey(event)) {
-      return;
-    }
-
-    const { target } = event;
-    const inSidebar =
-      target instanceof Node && Boolean(navRef.current?.contains(target));
-
-    if (event.key === "Escape") {
-      handleEscape(event, inSidebar);
-      return;
-    }
-
-    const jump = shiftArrowDirection(event);
-
-    if (jump != null && inSidebar) {
-      if (handleJump(jump)) {
         event.preventDefault();
-      }
-
-      return;
-    }
-
-    handleCursorKey(event, inSidebar);
-  });
-
-  useEffect(() => {
-    window.addEventListener("keydown", handleSidebarKeyDown);
-    return () => window.removeEventListener("keydown", handleSidebarKeyDown);
-  }, []);
-
-  function handleLinkClick(to: string) {
-    // A click means "I'm leaving the rail". The browser focuses a clicked
-    // link, so without this the collapsed rail would keep keyboard focus and
-    // claim the arrow keys. Hand focus to the page. Leaving a draft route
-    // discards a not-yet-saved row so it never lingers, and the discard says
-    // so rather than vanishing wordlessly.
-    discardPendingFor(to);
-    leaveCursor();
-  }
-
-  // Any route change away from a draft (browser back, typed URL, Cancel's
-  // own navigation already cleared it) drops the pending row and announces
-  // it. The effect only watches the pathname so staging a draft and
-  // navigating to it in one click never discards itself mid-flight.
-  const discardPendingOnRoute = useEffectEvent((nextPath: string) => {
-    discardPendingFor(nextPath);
-  });
-
-  useEffect(() => {
-    discardPendingOnRoute(pathname);
-  }, [pathname]);
-
-  // A click outside the rail ends a drag that is still in flight (for example
-  // after the gesture was cancelled by the browser, or after a pointer left
-  // and clicked back on the page). A drop or Escape clear it too; hovering out
-  // never does.
-  useEffect(() => {
-    if (!dragActive) {
-      return;
-    }
-
-    function handlePointerDown(event: PointerEvent) {
-      if (
-        event.target instanceof Node &&
-        navRef.current?.contains(event.target)
-      ) {
+        openCursor();
         return;
       }
 
-      clearDrag();
+      if (command === "none") {
+        return;
+      }
+
+      event.preventDefault();
+
+      if (command === "activate") {
+        activateCursorStop();
+        return;
+      }
+
+      stepCursor(command);
     }
 
-    document.addEventListener("pointerdown", handlePointerDown, true);
-    return () =>
-      document.removeEventListener("pointerdown", handlePointerDown, true);
-  }, [dragActive]);
+    {
+      const handleSidebarKeyDown = useEffectEvent((event: KeyboardEvent) => {
+        if (shouldIgnoreSidebarKey(event)) {
+          return;
+        }
 
-  return {
-    clearDrag,
-    cursorIndex,
-    dragActive,
-    draggedRow,
-    dropTarget,
-    dropRow,
-    groups,
-    handleActionClick,
-    handleLinkClick,
-    leaveDropTarget,
-    linksRef,
-    moveBounds,
-    moveRow,
-    navRef,
-    pinIndex,
-    pinned,
-    setCursorIndex,
-    startDrag,
-    stopIndexByKey,
-    togglePinned,
-    updateDropTarget,
-  };
+        const { target } = event,
+          inSidebar =
+            target instanceof Node && Boolean(navRef.current?.contains(target));
+
+        if (event.key === "Escape") {
+          handleEscape(event, inSidebar);
+          return;
+        }
+
+        {
+          const jump = shiftArrowDirection(event);
+
+          if (jump != null && inSidebar) {
+            if (handleJump(jump)) {
+              event.preventDefault();
+            }
+
+            return;
+          }
+        }
+
+        handleCursorKey(event, inSidebar);
+      });
+
+      useEffect(() => {
+        window.addEventListener("keydown", handleSidebarKeyDown);
+        return () =>
+          window.removeEventListener("keydown", handleSidebarKeyDown);
+      }, []);
+    }
+
+    function handleLinkClick(to: string) {
+      // A click means "I'm leaving the rail". The browser focuses a clicked
+      // link, so without this the collapsed rail would keep keyboard focus and
+      // claim the arrow keys. Hand focus to the page. Leaving a draft route
+      // discards a not-yet-saved row so it never lingers, and the discard says
+      // so rather than vanishing wordlessly.
+      discardPendingFor(to);
+      leaveCursor();
+    }
+
+    // Any route change away from a draft (browser back, typed URL, Cancel's
+    // own navigation already cleared it) drops the pending row and announces
+    // it. The effect only watches the pathname so staging a draft and
+    // navigating to it in one click never discards itself mid-flight.
+    {
+      const discardPendingOnRoute = useEffectEvent((nextPath: string) => {
+        discardPendingFor(nextPath);
+      });
+
+      useEffect(() => {
+        discardPendingOnRoute(pathname);
+      }, [pathname]);
+    }
+
+    // A click outside the rail ends a drag that is still in flight (for example
+    // after the gesture was cancelled by the browser, or after a pointer left
+    // and clicked back on the page). A drop or Escape clear it too; hovering out
+    // never does.
+    useEffect(() => {
+      if (!dragActive) {
+        return;
+      }
+
+      function handlePointerDown(event: PointerEvent) {
+        if (
+          event.target instanceof Node &&
+          navRef.current?.contains(event.target)
+        ) {
+          return;
+        }
+
+        clearDrag();
+      }
+
+      document.addEventListener("pointerdown", handlePointerDown, true);
+      return () =>
+        document.removeEventListener("pointerdown", handlePointerDown, true);
+    }, [dragActive]);
+
+    return {
+      clearDrag,
+      cursorIndex,
+      dragActive,
+      draggedRow,
+      dropTarget,
+      dropRow,
+      groups,
+      handleActionClick,
+      handleLinkClick,
+      leaveDropTarget,
+      linksRef,
+      moveBounds,
+      moveRow,
+      navRef,
+      pinIndex,
+      pinned,
+      setCursorIndex,
+      startDrag,
+      stopIndexByKey,
+      togglePinned,
+      updateDropTarget,
+    };
+  }
 }

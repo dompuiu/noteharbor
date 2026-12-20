@@ -6,26 +6,25 @@ import type { ConnectionReason } from "../types/api";
 // route reports the same problem the same way, with the sidebar still around
 // to navigate with.
 const COPY = {
-  server: {
-    label: "Connection",
-    heading: "Can't reach the editor server.",
-    body: "Start the editor server, then try again.",
+    server: {
+      label: "Connection",
+      heading: "Can't reach the editor server.",
+      body: "Start the editor server, then try again.",
+    },
+    database: {
+      label: "Database",
+      heading: "Can't reach the database.",
+      body: "The editor server is running, but its database isn't responding.",
+    },
+    generic: {
+      label: "Connection",
+      heading: "Can't check the connection.",
+      body: "The editor server answered unexpectedly.",
+    },
   },
-  database: {
-    label: "Database",
-    heading: "Can't reach the database.",
-    body: "The editor server is running, but its database isn't responding.",
-  },
-  generic: {
-    label: "Connection",
-    heading: "Can't check the connection.",
-    body: "The editor server answered unexpectedly.",
-  },
-};
-
-// The reassurance sits under a rule so the screen answers the question a
-// local-first catalog has to answer at a failure: are my notes still here?
-const REASSURANCE = "Your notes stay on this device and aren't affected.";
+  // The reassurance sits under a rule so the screen answers the question a
+  // local-first catalog has to answer at a failure: are my notes still here?
+  REASSURANCE = "Your notes stay on this device and aren't affected.";
 
 interface ConnectionErrorProps {
   checking?: boolean;
@@ -38,9 +37,9 @@ function ConnectionError({
   onRetry,
   reason,
 }: ConnectionErrorProps) {
-  const headingRef = useRef<HTMLHeadingElement>(null);
-  const copy = COPY[reason] as (typeof COPY)[ConnectionReason] | undefined;
-  const { label, heading, body } = copy ?? COPY.generic;
+  const headingRef = useRef<HTMLHeadingElement>(null),
+    copy = COPY[reason] as (typeof COPY)[ConnectionReason] | undefined,
+    { label, heading, body } = copy ?? COPY.generic;
 
   // The message replaces the page, so move focus to it; otherwise a keyboard
   // or screen-reader user is left on an element that no longer exists.

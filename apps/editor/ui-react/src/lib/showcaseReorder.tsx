@@ -7,9 +7,9 @@ import { appendPositionFor } from "./showcaseTree";
 // cell centre horizontally: the edges reorder, and the middle of a container
 // opens it for nesting. The order indicator stays a vertical line in the
 // column gap, never above or below a card.
-const EDGE_RATIO = 0.24;
-const SPRING_DELAY_MS = 450;
-const AUTO_SCROLL_STEP = 18;
+const EDGE_RATIO = 0.24,
+  SPRING_DELAY_MS = 450,
+  AUTO_SCROLL_STEP = 18;
 
 type ReorderPlacement = "before" | "after" | "into";
 
@@ -65,16 +65,18 @@ function isNoopMove(
   targetId: number,
   placement: string,
 ): boolean {
-  const from = nodes.findIndex((node) => node.id === sourceId);
-  const to = nodes.findIndex((node) => node.id === targetId);
+  const from = nodes.findIndex((node) => node.id === sourceId),
+    to = nodes.findIndex((node) => node.id === targetId);
 
   if (from === -1 || to === -1) {
     return true;
   }
 
-  const insertAt = to + (placement === "after" ? 1 : 0);
+  {
+    const insertAt = to + (placement === "after" ? 1 : 0);
 
-  return insertAt === from || insertAt === from + 1;
+    return insertAt === from || insertAt === from + 1;
+  }
 }
 
 // Index the source would take in a sibling list after it is removed and the
@@ -86,8 +88,8 @@ function indexForDrop(
   targetId: number,
   placement: string,
 ): number | null {
-  const withoutSource = children.filter((child) => child.id !== sourceId);
-  const at = withoutSource.findIndex((child) => child.id === targetId);
+  const withoutSource = children.filter((child) => child.id !== sourceId),
+    at = withoutSource.findIndex((child) => child.id === targetId);
 
   if (at === -1) {
     return null;
@@ -110,15 +112,15 @@ function useShowcaseReorder({
   onReorder?: (orderedIds: number[]) => void;
   onMove?: (sourceId: number, parentId: number, index: number) => void;
 }) {
-  const [draggedId, setDraggedId] = useState<number | null>(null);
-  const [dropTarget, setDropTarget] = useState<ReorderDropTarget | null>(null);
-  const [drawerId, setDrawerId] = useState<number | null>(null);
-  const [springId, setSpringId] = useState<number | null>(null);
-  const [drawerTarget, setDrawerTarget] = useState<ReorderDrawerTarget | null>(
-    null,
-  );
-  const springTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const latestNodes = useRef(nodes);
+  const [draggedId, setDraggedId] = useState<number | null>(null),
+    [dropTarget, setDropTarget] = useState<ReorderDropTarget | null>(null),
+    [drawerId, setDrawerId] = useState<number | null>(null),
+    [springId, setSpringId] = useState<number | null>(null),
+    [drawerTarget, setDrawerTarget] = useState<ReorderDrawerTarget | null>(
+      null,
+    ),
+    springTimer = useRef<ReturnType<typeof setTimeout> | null>(null),
+    latestNodes = useRef(nodes);
 
   useEffect(() => {
     latestNodes.current = nodes;
@@ -286,8 +288,8 @@ function useShowcaseReorder({
     }
 
     autoScroll(event);
-    const bounds = event.currentTarget.getBoundingClientRect();
-    const middle = container && nodeId !== draggedId && isCenter(event, bounds);
+    const bounds = event.currentTarget.getBoundingClientRect(),
+      middle = container && nodeId !== draggedId && isCenter(event, bounds);
 
     if (middle) {
       event.preventDefault();
@@ -312,34 +314,35 @@ function useShowcaseReorder({
 
     setDrawerTarget(null);
 
-    const placement = placementForEvent(event, bounds);
+    {
+      const placement = placementForEvent(event, bounds),
+        // One indicator per gap: `after` is only active on the last card (the
+        // end position). Any other `after` duplicates the next card's `before`.
+        targetIndex = latestNodes.current.findIndex(
+          (node) => node.id === nodeId,
+        );
 
-    // One indicator per gap: `after` is only active on the last card (the
-    // end position). Any other `after` duplicates the next card's `before`.
-    const targetIndex = latestNodes.current.findIndex(
-      (node) => node.id === nodeId,
-    );
+      if (
+        placement === "after" &&
+        targetIndex !== latestNodes.current.length - 1
+      ) {
+        setDropTarget((current) => (current == null ? current : null));
+        return;
+      }
 
-    if (
-      placement === "after" &&
-      targetIndex !== latestNodes.current.length - 1
-    ) {
-      setDropTarget((current) => (current == null ? current : null));
-      return;
+      if (isNoopMove(latestNodes.current, draggedId, nodeId, placement)) {
+        setDropTarget((current) => (current == null ? current : null));
+        return;
+      }
+
+      event.preventDefault();
+      event.dataTransfer.dropEffect = "move";
+      setDropTarget((current) =>
+        current?.nodeId === nodeId && current.placement === placement
+          ? current
+          : { nodeId, placement },
+      );
     }
-
-    if (isNoopMove(latestNodes.current, draggedId, nodeId, placement)) {
-      setDropTarget((current) => (current == null ? current : null));
-      return;
-    }
-
-    event.preventDefault();
-    event.dataTransfer.dropEffect = "move";
-    setDropTarget((current) =>
-      current?.nodeId === nodeId && current.placement === placement
-        ? current
-        : { nodeId, placement },
-    );
   }
 
   function handleDragLeave(event: DragEvent<HTMLElement>, nodeId: number) {
@@ -366,24 +369,26 @@ function useShowcaseReorder({
   }
 
   function dropOrder(targetId: number, placement: "before" | "after") {
-    const { current } = latestNodes;
-    const from = current.findIndex((node) => node.id === draggedId);
-    const to = current.findIndex((node) => node.id === targetId);
+    const { current } = latestNodes,
+      from = current.findIndex((node) => node.id === draggedId),
+      to = current.findIndex((node) => node.id === targetId);
 
     if (from === -1 || to === -1) {
       return;
     }
 
-    const insertAt = to + (placement === "after" ? 1 : 0);
-    const next = [...current];
-    const [moved] = next.splice(from, 1);
-    next.splice(from < insertAt ? insertAt - 1 : insertAt, 0, moved);
+    {
+      const insertAt = to + (placement === "after" ? 1 : 0),
+        next = [...current],
+        [moved] = next.splice(from, 1);
+      next.splice(from < insertAt ? insertAt - 1 : insertAt, 0, moved);
 
-    if (next.every((node, index) => node.id === current[index].id)) {
-      return;
+      if (next.every((node, index) => node.id === current[index].id)) {
+        return;
+      }
+
+      onReorder?.(next.map((node) => node.id));
     }
-
-    onReorder?.(next.map((node) => node.id));
   }
 
   async function handleDrop(
@@ -393,12 +398,15 @@ function useShowcaseReorder({
   ) {
     event.preventDefault();
     event.stopPropagation();
-    const sourceId = draggedId;
-    const target = dropTarget;
-    const placement =
-      target?.nodeId === targetId
-        ? target.placement
-        : placementForEvent(event, event.currentTarget.getBoundingClientRect());
+    const sourceId = draggedId,
+      target = dropTarget,
+      placement =
+        target?.nodeId === targetId
+          ? target.placement
+          : placementForEvent(
+              event,
+              event.currentTarget.getBoundingClientRect(),
+            );
 
     clear();
 
@@ -440,10 +448,10 @@ function useShowcaseReorder({
     event.preventDefault();
     event.dataTransfer.dropEffect = "move";
 
-    const rect = event.currentTarget.getBoundingClientRect();
-    const placement =
-      event.clientY - rect.top > rect.height / 2 ? "after" : "before";
-    const index = indexForDrop(children, draggedId, childId, placement);
+    const rect = event.currentTarget.getBoundingClientRect(),
+      placement =
+        event.clientY - rect.top > rect.height / 2 ? "after" : "before",
+      index = indexForDrop(children, draggedId, childId, placement);
 
     if (index == null) {
       return;
@@ -476,16 +484,16 @@ function useShowcaseReorder({
     event.stopPropagation();
     event.preventDefault();
 
-    const target = drawerTarget;
-    const rect = event.currentTarget.getBoundingClientRect();
-    const placement =
-      target?.childId === childId
-        ? target.placement
-        : event.clientY - rect.top > rect.height / 2
-          ? "after"
-          : "before";
-    const index = indexForDrop(children, draggedId, childId, placement);
-    const sourceId = draggedId;
+    const target = drawerTarget,
+      rect = event.currentTarget.getBoundingClientRect(),
+      placement =
+        target?.childId === childId
+          ? target.placement
+          : event.clientY - rect.top > rect.height / 2
+            ? "after"
+            : "before",
+      index = indexForDrop(children, draggedId, childId, placement),
+      sourceId = draggedId;
 
     clear();
 
@@ -529,8 +537,8 @@ function useShowcaseReorder({
 
     event.stopPropagation();
     event.preventDefault();
-    const sourceId = draggedId;
-    const targetParent = drawerId;
+    const sourceId = draggedId,
+      targetParent = drawerId;
 
     clear();
 

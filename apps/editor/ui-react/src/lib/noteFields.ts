@@ -8,38 +8,37 @@
 // slideshow reads watermark. The note text stays behind too: the slideshow
 // fetches the full note when a row is opened.
 export const allNotesListFields = [
-  "id",
-  "collection_id",
-  "display_order",
-  "catalog_number",
-  "denomination",
-  "issue_date",
-  "grading_company",
-  "grade",
-  "watermark",
-  "serial",
-  "url",
-  "images",
-  "updated_at",
-  "tags",
-];
-
-// The showcase picker paints a card per note: image, label, description and
-// tags, and filters/sorts on the same fields the Table's filter bar offers. It
-// never reads the scraped payload.
-export const showcasePickerFields = [
-  "id",
-  "collection_id",
-  "display_order",
-  "catalog_number",
-  "denomination",
-  "issue_date",
-  "grading_company",
-  "grade",
-  "serial",
-  "owned",
-  "images",
-  "updated_at",
-  "notes",
-  "tags",
-];
+    "id",
+    "collection_id",
+    "display_order",
+    "catalog_number",
+    "denomination",
+    "issue_date",
+    "grading_company",
+    "grade",
+    "watermark",
+    "serial",
+    "url",
+    "images",
+    "updated_at",
+    "tags",
+  ],
+  // The showcase picker paints a card per note: image, label, description and
+  // tags, and filters/sorts on the same fields the Table's filter bar offers. It
+  // never reads the scraped payload.
+  showcasePickerFields = [
+    "id",
+    "collection_id",
+    "display_order",
+    "catalog_number",
+    "denomination",
+    "issue_date",
+    "grading_company",
+    "grade",
+    "serial",
+    "owned",
+    "images",
+    "updated_at",
+    "notes",
+    "tags",
+  ];

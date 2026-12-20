@@ -26,11 +26,10 @@ function note(id: number, overrides: Partial<Note> = {}): Note {
   });
 }
 
-const FALLBACK_PAGE_SIZE = 5;
-const THIRD_NOTE_ID = 3;
-
-const notes = Array.from({ length: 12 }, (_, index) => note(index + 1));
-const collections = [makeCollection({ id: 1, name: "Kingdom" })];
+const FALLBACK_PAGE_SIZE = 5,
+  THIRD_NOTE_ID = 3,
+  notes = Array.from({ length: 12 }, (_, index) => note(index + 1)),
+  collections = [makeCollection({ id: 1, name: "Kingdom" })];
 
 function renderPicker(
   props: Partial<ComponentProps<typeof ShowcaseNotePicker>> = {},
@@ -54,12 +53,14 @@ async function openPicker(
 ) {
   const user = userEvent.setup();
   renderPicker(props);
-  const dialog = await screen.findByRole("dialog", { name });
-  const boxes = within(dialog)
-    .getAllByRole("checkbox")
-    .filter((box) => box.closest(".showcase-note-row"));
+  {
+    const dialog = await screen.findByRole("dialog", { name }),
+      boxes = within(dialog)
+        .getAllByRole("checkbox")
+        .filter((box) => box.closest(".showcase-note-row"));
 
-  return { boxes, dialog, user };
+    return { boxes, dialog, user };
+  }
 }
 
 beforeEach(() => {
@@ -75,8 +76,8 @@ describe("ShowcaseNotePicker keyboard navigation", () => {
   });
 
   test("Down from the filter lands on the first row and Up returns to it", async () => {
-    const { boxes, dialog, user } = await openPicker();
-    const filter = within(dialog).getByRole("searchbox");
+    const { boxes, dialog, user } = await openPicker(),
+      filter = within(dialog).getByRole("searchbox");
 
     filter.focus();
     await user.keyboard("{ArrowDown}");
@@ -171,28 +172,30 @@ describe("ShowcaseNotePicker keyboard navigation", () => {
       </MemoryRouter>,
     );
 
-    const region = await screen.findByRole("region", { name: "Add notes" });
-    const boxes = within(region)
-      .getAllByRole("checkbox")
-      .filter((box) => box.closest(".showcase-note-row"));
+    {
+      const region = await screen.findByRole("region", { name: "Add notes" }),
+        boxes = within(region)
+          .getAllByRole("checkbox")
+          .filter((box) => box.closest(".showcase-note-row"));
 
-    within(region).getByRole("searchbox").focus();
-    await user.keyboard("{ArrowDown}");
-    expect(boxes[0]).toHaveFocus();
+      within(region).getByRole("searchbox").focus();
+      await user.keyboard("{ArrowDown}");
+      expect(boxes[0]).toHaveFocus();
 
-    await user.keyboard("{ArrowDown}");
-    // The middle note is disabled ("Added"), so the cursor lands on the third.
-    expect(boxes[1]).toBeDisabled();
-    expect(boxes[2]).toHaveFocus();
+      await user.keyboard("{ArrowDown}");
+      // The middle note is disabled ("Added"), so the cursor lands on the third.
+      expect(boxes[1]).toBeDisabled();
+      expect(boxes[2]).toHaveFocus();
+    }
   });
 });
 
 describe("ShowcaseNotePicker table header", () => {
   test("the header checkbox selects and clears the visible window", async () => {
-    const { boxes, dialog, user } = await openPicker();
-    const selectAll = within(dialog).getByRole("checkbox", {
-      name: "Select all visible notes",
-    });
+    const { boxes, dialog, user } = await openPicker(),
+      selectAll = within(dialog).getByRole("checkbox", {
+        name: "Select all visible notes",
+      });
 
     await user.click(selectAll);
     expect(selectAll).toBeChecked();
@@ -204,10 +207,10 @@ describe("ShowcaseNotePicker table header", () => {
   });
 
   test("a partial pick leaves the header checkbox indeterminate", async () => {
-    const { boxes, dialog, user } = await openPicker();
-    const selectAll = within(dialog).getByRole("checkbox", {
-      name: "Select all visible notes",
-    });
+    const { boxes, dialog, user } = await openPicker(),
+      selectAll = within(dialog).getByRole("checkbox", {
+        name: "Select all visible notes",
+      });
 
     await user.click(boxes[0]);
 
@@ -220,8 +223,8 @@ describe("ShowcaseNotePicker table header", () => {
 
 describe("ShowcaseNotePicker shell", () => {
   test("the replace finder wears the Add dialog's shell and closes with X", async () => {
-    const onClose = vi.fn();
-    const user = userEvent.setup();
+    const onClose = vi.fn(),
+      user = userEvent.setup();
 
     renderPicker({
       singleSelect: true,
@@ -233,43 +236,47 @@ describe("ShowcaseNotePicker shell", () => {
       onClose,
     });
 
-    const dialog = await screen.findByRole("dialog", { name: "Replace note" });
-    expect(dialog).toHaveClass(
-      "showcase-manager",
-      "showcase-add-dialog",
-      "showcase-picker-dialog",
-    );
-    expect(
-      within(dialog).getByRole("heading", {
-        name: "Replace “Pick M5” with a note",
-      }),
-    ).toBeInTheDocument();
-    expect(dialog.querySelector(".showcase-picker-body")).not.toBeNull();
-    expect(
-      within(dialog).queryByRole("checkbox", {
-        name: "Select all visible notes",
-      }),
-    ).not.toBeInTheDocument();
+    {
+      const dialog = await screen.findByRole("dialog", {
+        name: "Replace note",
+      });
+      expect(dialog).toHaveClass(
+        "showcase-manager",
+        "showcase-add-dialog",
+        "showcase-picker-dialog",
+      );
+      expect(
+        within(dialog).getByRole("heading", {
+          name: "Replace “Pick M5” with a note",
+        }),
+      ).toBeInTheDocument();
+      expect(dialog.querySelector(".showcase-picker-body")).not.toBeNull();
+      expect(
+        within(dialog).queryByRole("checkbox", {
+          name: "Select all visible notes",
+        }),
+      ).not.toBeInTheDocument();
 
-    await user.click(
-      within(dialog).getByRole("button", { name: "Close note picker" }),
-    );
+      await user.click(
+        within(dialog).getByRole("button", { name: "Close note picker" }),
+      );
+    }
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
   test("rows keep their columns aligned in the catalog finder", async () => {
     const { dialog } = await openPicker(
-      {
-        singleSelect: true,
-        node: makeShowcaseNode({
-          id: 10,
-          name: "Pick M5",
-          node_type: "catalog_entry",
-        }),
-      },
-      "Replace note",
-    );
-    const rows = dialog.querySelectorAll(".showcase-note-row");
+        {
+          singleSelect: true,
+          node: makeShowcaseNode({
+            id: 10,
+            name: "Pick M5",
+            node_type: "catalog_entry",
+          }),
+        },
+        "Replace note",
+      ),
+      rows = dialog.querySelectorAll(".showcase-note-row");
 
     expect(rows).toHaveLength(notes.length);
     rows.forEach((row) => {

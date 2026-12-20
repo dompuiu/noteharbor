@@ -11,7 +11,8 @@ import { accessSync, constants, realpathSync, statSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { GATES, PATH_TOOLS } from "./gates.js";
 
-const ROOT = resolve(import.meta.dirname, "..");
+const ROOT = resolve(import.meta.dirname, ".."),
+  entry = process.argv[1] ? realpathSync(process.argv[1]) : "";
 
 function isExecutable(file, platform) {
   try {
@@ -31,13 +32,13 @@ export function commandOnPath(
   command,
   { env = process.env, platform = process.platform } = {},
 ) {
-  const value = env.PATH ?? env.Path ?? env.path ?? "";
-  const separator = platform === "win32" ? ";" : ":";
-  const extensions =
-    platform === "win32"
-      ? (env.PATHEXT ?? ".COM;.EXE;.BAT;.CMD").split(";").filter(Boolean)
-      : [];
-  const names = [command, ...extensions.map((ext) => `${command}${ext}`)];
+  const value = env.PATH ?? env.Path ?? env.path ?? "",
+    separator = platform === "win32" ? ";" : ":",
+    extensions =
+      platform === "win32"
+        ? (env.PATHEXT ?? ".COM;.EXE;.BAT;.CMD").split(";").filter(Boolean)
+        : [],
+    names = [command, ...extensions.map((ext) => `${command}${ext}`)];
   for (const entry of value.split(separator)) {
     const dir = entry === "" ? "." : entry;
     for (const name of names) {
@@ -64,27 +65,27 @@ function depAvailable(dep, context) {
 }
 
 function stagedPaths(gate, context) {
-  const diffFilter = gate.diffFilter ?? "ACDMR";
-  const result = context.spawn(
-    "git",
-    [
-      "-c",
-      "core.quotepath=false",
-      "diff",
-      "--cached",
-      "--name-only",
-      `--diff-filter=${diffFilter}`,
-      "-z",
-      "--",
-      ...gate.paths,
-    ],
-    {
-      cwd: context.root,
-      env: context.env,
-      encoding: "utf8",
-      stdio: ["ignore", "pipe", "pipe"],
-    },
-  );
+  const diffFilter = gate.diffFilter ?? "ACDMR",
+    result = context.spawn(
+      "git",
+      [
+        "-c",
+        "core.quotepath=false",
+        "diff",
+        "--cached",
+        "--name-only",
+        `--diff-filter=${diffFilter}`,
+        "-z",
+        "--",
+        ...gate.paths,
+      ],
+      {
+        cwd: context.root,
+        env: context.env,
+        encoding: "utf8",
+        stdio: ["ignore", "pipe", "pipe"],
+      },
+    );
   if (result.error) {
     throw result.error;
   }
@@ -150,43 +151,46 @@ export function main({
     return 1;
   }
 
-  let lastBanner = null;
-  for (const gate of triggered) {
-    const missing = gate.deps.find((dep) => !depAvailable(dep, context));
-    if (missing) {
-      output.error(`pre-commit: ${missing.missing.message}`);
-      if (missing.missing.install) {
-        output.error(`  Install: ${missing.missing.install}`);
+  {
+    let lastBanner = null;
+    for (const gate of triggered) {
+      const missing = gate.deps.find((dep) => !depAvailable(dep, context));
+      if (missing) {
+        output.error(`pre-commit: ${missing.missing.message}`);
+        if (missing.missing.install) {
+          output.error(`  Install: ${missing.missing.install}`);
+        }
+        if (missing.optional) {
+          continue;
+        }
+        return 1;
       }
-      if (missing.optional) {
-        continue;
-      }
-      return 1;
-    }
 
-    if (gate.probe) {
-      const probe = runScript(gate, gate.probe.args, context);
-      if (probe.status === gate.probe.skipStatus) {
-        continue;
+      if (gate.probe) {
+        const probe = runScript(gate, gate.probe.args, context);
+        if (probe.status === gate.probe.skipStatus) {
+          continue;
+        }
+        if (probe.status !== 0) {
+          return reportFailure(probe, gate.probe.failure, output);
+        }
       }
-      if (probe.status !== 0) {
-        return reportFailure(probe, gate.probe.failure, output);
-      }
-    }
 
-    if (gate.banner && gate.banner !== lastBanner) {
-      output.log(`pre-commit: ${gate.banner}`);
-      lastBanner = gate.banner;
-    }
-    const result = runScript(gate, gate.args ?? [], context);
-    if (result.status !== 0) {
-      return reportFailure(result, gate.failure, output);
+      if (gate.banner && gate.banner !== lastBanner) {
+        output.log(`pre-commit: ${gate.banner}`);
+        lastBanner = gate.banner;
+      }
+      {
+        const result = runScript(gate, gate.args ?? [], context);
+        if (result.status !== 0) {
+          return reportFailure(result, gate.failure, output);
+        }
+      }
     }
   }
   return 0;
 }
 
-const entry = process.argv[1] ? realpathSync(process.argv[1]) : "";
 if (entry === realpathSync(import.meta.filename)) {
   process.exitCode = main();
 }

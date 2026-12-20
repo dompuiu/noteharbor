@@ -27,23 +27,268 @@ import {
 } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 
-const ROOT = resolve(import.meta.dirname, "..");
-
-const RUST_TESTS = "apps/editor/server-rust/src/error.rs";
-const NOTE_TEST = "apps/editor/ui-react/src/components/NoteCounter.test.tsx";
-const APP_VERSION = "apps/editor/ui-react/src/lib/version.ts";
-const DEV_SCRIPT = "scripts/dev.js";
-const AGENTS = "AGENTS.md";
-const DENY_TOML = "deny.toml";
-const VIEWER_INFO = "apps/viewer/flutter/lib/app/app_info.dart";
-const VIEWER_TEST = "apps/viewer/flutter/test/window_geometry_test.dart";
-const SCCACHE_TEST = "scripts/setup-sccache.test.js";
-const ALL_NOTES_CSS = "apps/editor/ui-react/src/styles/all-notes.css";
-const MOVES_ADR = "docs/adr/0006-showcase-node-moves.md";
-
-const UI_DEPS = "apps/editor/ui-react/node_modules";
-const VIEWER_DEPS = "apps/viewer/flutter/.dart_tool";
-const DOCS_DEPS = "node_modules";
+const ROOT = resolve(import.meta.dirname, ".."),
+  RUST_TESTS = "apps/editor/server-rust/src/error.rs",
+  NOTE_TEST = "apps/editor/ui-react/src/components/NoteCounter.test.tsx",
+  APP_VERSION = "apps/editor/ui-react/src/lib/version.ts",
+  DEV_SCRIPT = "scripts/dev.js",
+  AGENTS = "AGENTS.md",
+  DENY_TOML = "deny.toml",
+  VIEWER_INFO = "apps/viewer/flutter/lib/app/app_info.dart",
+  VIEWER_TEST = "apps/viewer/flutter/test/window_geometry_test.dart",
+  SCCACHE_TEST = "scripts/setup-sccache.test.js",
+  ALL_NOTES_CSS = "apps/editor/ui-react/src/styles/all-notes.css",
+  MOVES_ADR = "docs/adr/0006-showcase-node-moves.md",
+  UI_DEPS = "apps/editor/ui-react/node_modules",
+  VIEWER_DEPS = "apps/viewer/flutter/.dart_tool",
+  DOCS_DEPS = "node_modules",
+  // One file, one broken check. `gate` names the manifest gate the hook stops
+  // at. `expect` is the gate line the hook prints, or what format:staged does
+  // for a pass case. `expected: "pass"` marks an Oxfmt formatting edit that
+  // format:staged rewrites and re-stages, so the hook commits instead of
+  // refusing; every other case expects a refusal.
+  CASES = [
+    {
+      name: "rust-fmt",
+      gate: "lint:editor:rust",
+      deps: null,
+      expect: "pre-commit: Rust lint failed",
+      file: RUST_TESTS,
+      mutate: rustCaseTest(`
+    #[test]
+    fn gate_drill_format_failure() {
+            assert_eq!(1, 1);
+    }
+`),
+      breaks: "rustfmt: indentation is off, so cargo fmt --check fails",
+    },
+    {
+      name: "rust-clippy",
+      gate: "lint:editor:rust",
+      deps: null,
+      expect: "pre-commit: Rust lint failed",
+      file: RUST_TESTS,
+      mutate: rustCaseTest(`
+    #[test]
+    fn gate_drill_clippy_failure() {
+        let values = vec![1];
+        assert_eq!(values.len(), 1);
+    }
+`),
+      breaks: "clippy: useless_vec, promoted to an error by -D warnings",
+    },
+    {
+      name: "rust-test",
+      gate: "test:editor:rust",
+      deps: null,
+      expect: "pre-commit: Rust tests failed",
+      file: RUST_TESTS,
+      mutate: rustCaseTest(`
+    #[test]
+    fn gate_drill_test_failure() {
+        assert_eq!(1, 2);
+    }
+`),
+      breaks: "cargo test: an assertion that cannot pass",
+    },
+    {
+      name: "rust-deps",
+      gate: "lint:editor:rust:deps",
+      deps: null,
+      expect: "pre-commit: dependency audit failed",
+      file: DENY_TOML,
+      mutate: (source) => replaceFirst(source, '    "MIT",\n', ""),
+      breaks: "cargo-deny: MIT is removed from the allowed licences",
+    },
+    {
+      name: "ts-lint",
+      gate: "lint:editor:ui:oxlint",
+      deps: UI_DEPS,
+      expect: "pre-commit: UI oxlint failed",
+      file: NOTE_TEST,
+      mutate: (source) =>
+        replaceFirst(
+          source,
+          "    const { container } = renderCounter();\n",
+          "    const { container } = renderCounter();\n" +
+            "    Promise.resolve(1);\n",
+        ),
+      breaks: "oxlint: typescript/no-floating-promises",
+    },
+    {
+      name: "ts-tsc",
+      gate: "lint:editor:ui:tsc",
+      deps: UI_DEPS,
+      expect: "pre-commit: UI typecheck failed",
+      file: NOTE_TEST,
+      mutate: (source) =>
+        replaceFirst(
+          source,
+          "    const { container } = renderCounter();\n",
+          "    const { container } = renderCounter();\n" +
+            '    const gateDrill: number = "nine";\n' +
+            "    expect(gateDrill).toBe(9);\n",
+        ),
+      breaks: "tsc: a string assigned to a number",
+    },
+    {
+      name: "ts-arch",
+      gate: "lint:editor:ui:arch",
+      deps: UI_DEPS,
+      expect: "pre-commit: UI import boundary check failed",
+      file: APP_VERSION,
+      mutate: (source) =>
+        replaceFirst(
+          source,
+          "export { APP_VERSION };\n",
+          'import { TOAST_DURATION_MS } from "../components/Toast";\n' +
+            "export { APP_VERSION };\n" +
+            "export const gateDrillBoundary = TOAST_DURATION_MS;\n",
+        ),
+      breaks: "dependency-cruiser: lib imports a component",
+    },
+    {
+      name: "ts-dead",
+      gate: "lint:editor:ui:dead",
+      deps: UI_DEPS,
+      expect: "pre-commit: UI dead-code check failed",
+      file: APP_VERSION,
+      mutate: (source) =>
+        replaceFirst(
+          source,
+          "export { APP_VERSION };\n",
+          "export { APP_VERSION };\nexport const gateDrillUnused = 1;\n",
+        ),
+      breaks: "knip: an unused export",
+    },
+    {
+      name: "ts-test",
+      gate: "test:editor:ui",
+      deps: UI_DEPS,
+      expect: "pre-commit: UI tests failed",
+      file: NOTE_TEST,
+      mutate: (source) => replaceFirst(source, '"3 / 9"', '"3/9"'),
+      breaks: "vitest: a wrong expectation",
+    },
+    {
+      name: "viewer-lint",
+      gate: "lint:viewer",
+      deps: VIEWER_DEPS,
+      install: "run `cd apps/viewer/flutter && flutter pub get` first.",
+      expect: "pre-commit: Viewer lint failed",
+      file: VIEWER_INFO,
+      mutate: (source) =>
+        replaceFirst(
+          source,
+          "abstract final class AppInfo {\n",
+          "abstract final class AppInfo {\n" +
+            "  static const int gateDrill = 'not a number';\n",
+        ),
+      breaks: "flutter analyze: a string constant assigned to an int",
+    },
+    {
+      name: "viewer-test",
+      gate: "test:viewer",
+      deps: VIEWER_DEPS,
+      install: "run `cd apps/viewer/flutter && flutter pub get` first.",
+      expect: "pre-commit: Viewer tests failed",
+      file: VIEWER_TEST,
+      mutate: (source) =>
+        replaceFirst(
+          source,
+          "expect(WindowGeometry.defaults.width, 393);",
+          "expect(WindowGeometry.defaults.width, 394);",
+        ),
+      breaks: "flutter test: a wrong default width expectation",
+    },
+    {
+      name: "scripts-lint",
+      gate: "lint:scripts",
+      deps: DOCS_DEPS,
+      expect: "pre-commit: scripts oxlint failed",
+      file: DEV_SCRIPT,
+      mutate: (source) =>
+        replaceFirst(
+          source,
+          'import { spawn } from "node:child_process";\n',
+          'Promise.resolve(1);\nimport { spawn } from "node:child_process";\n',
+        ),
+      breaks: "oxlint: typescript/no-floating-promises",
+    },
+    {
+      name: "scripts-test",
+      gate: "test:scripts",
+      deps: DOCS_DEPS,
+      expect: "pre-commit: scripts tests failed",
+      file: SCCACHE_TEST,
+      mutate: (source) =>
+        replaceFirst(
+          source,
+          'assert.equal(linux.binary, "sccache");',
+          'assert.equal(linux.binary, "gate-drill");',
+        ),
+      breaks: "node:test: a wrong expectation in the scripts suite",
+    },
+    {
+      name: "md-lint",
+      gate: "lint:docs",
+      deps: DOCS_DEPS,
+      expect: "pre-commit: Markdown gate failed",
+      file: AGENTS,
+      mutate: (source) =>
+        replaceFirst(source, "## Agent skills\n", "#### Agent skills\n"),
+      breaks: "markdownlint: MD001, a heading level jumps two steps",
+    },
+    {
+      name: "json-format",
+      gate: "format:staged",
+      deps: DOCS_DEPS,
+      expect: "pre-commit: staged format failed",
+      file: ".markdownlint.json",
+      mutate: (source) => replaceFirst(source, "{}", "{,}"),
+      breaks: "Oxfmt: JSON that does not parse",
+    },
+    {
+      name: "css-format",
+      gate: "format:staged",
+      deps: DOCS_DEPS,
+      expect: "staged format rewrites and commits",
+      expected: "pass",
+      file: ALL_NOTES_CSS,
+      mutate: (source) =>
+        replaceFirst(
+          source,
+          ".all-notes-collection-picker {\n  max-width: 230px;\n}",
+          ".all-notes-collection-picker {\n  max-width:230px;\n}",
+        ),
+      breaks: "Oxfmt: CSS spacing the hook formats and re-stages",
+    },
+    {
+      name: "md-format",
+      gate: "format:staged",
+      deps: DOCS_DEPS,
+      expect: "staged format rewrites and commits",
+      expected: "pass",
+      file: MOVES_ADR,
+      mutate: (source) => source.replaceAll(/^- /gm, "* "),
+      breaks: "Oxfmt: Markdown list markers the hook formats and re-stages",
+    },
+    {
+      name: "dup",
+      gate: "lint:dup",
+      deps: DOCS_DEPS,
+      expect: "pre-commit: Duplication check failed",
+      file: RUST_TESTS,
+      mutate: (source) =>
+        duplicateRustTest(
+          source,
+          "http_error_maps_status_and_clamps_out_of_range",
+        ),
+      breaks: "jscpd: a duplicated Rust test block raises the clone ratio",
+    },
+  ],
+  entry = process.argv[1] ? realpathSync(process.argv[1]) : "";
+export { CASES };
 
 function git(...args) {
   return execFileSync("git", args, {
@@ -99,273 +344,31 @@ function rustCaseTest(snippet) {
 }
 
 function duplicateRustTest(source, name) {
-  const startAnchor = `    #[tokio::test]\n    async fn ${name}() {`;
-  const start = source.indexOf(startAnchor);
+  const startAnchor = `    #[tokio::test]\n    async fn ${name}() {`,
+    start = source.indexOf(startAnchor);
   if (start === -1) {
     throw new Error(`anchor not found: ${startAnchor}`);
   }
-  const end = source.indexOf("\n    }\n", start);
-  if (end === -1) {
-    throw new Error(`end of ${name} not found`);
+  {
+    const end = source.indexOf("\n    }\n", start);
+    if (end === -1) {
+      throw new Error(`end of ${name} not found`);
+    }
+    {
+      const block = source.slice(start, end + "\n    }".length),
+        copy = replaceFirst(
+          block,
+          `async fn ${name}()`,
+          "async fn gate_drill_duplicate_http_error()",
+        ),
+        insertAt = source.indexOf("\n}\n\n#[cfg(test)]\nmod coverage_tests");
+      if (insertAt === -1) {
+        throw new Error("anchor not found: end of tests module");
+      }
+      return `${source.slice(0, insertAt)}\n\n${copy}${source.slice(insertAt)}`;
+    }
   }
-  const block = source.slice(start, end + "\n    }".length);
-  const copy = replaceFirst(
-    block,
-    `async fn ${name}()`,
-    "async fn gate_drill_duplicate_http_error()",
-  );
-  const insertAt = source.indexOf("\n}\n\n#[cfg(test)]\nmod coverage_tests");
-  if (insertAt === -1) {
-    throw new Error("anchor not found: end of tests module");
-  }
-  return `${source.slice(0, insertAt)}\n\n${copy}${source.slice(insertAt)}`;
 }
-
-// One file, one broken check. `gate` names the manifest gate the hook stops
-// at. `expect` is the gate line the hook prints, or what format:staged does
-// for a pass case. `expected: "pass"` marks an Oxfmt formatting edit that
-// format:staged rewrites and re-stages, so the hook commits instead of
-// refusing; every other case expects a refusal.
-export const CASES = [
-  {
-    name: "rust-fmt",
-    gate: "lint:editor:rust",
-    deps: null,
-    expect: "pre-commit: Rust lint failed",
-    file: RUST_TESTS,
-    mutate: rustCaseTest(`
-    #[test]
-    fn gate_drill_format_failure() {
-            assert_eq!(1, 1);
-    }
-`),
-    breaks: "rustfmt: indentation is off, so cargo fmt --check fails",
-  },
-  {
-    name: "rust-clippy",
-    gate: "lint:editor:rust",
-    deps: null,
-    expect: "pre-commit: Rust lint failed",
-    file: RUST_TESTS,
-    mutate: rustCaseTest(`
-    #[test]
-    fn gate_drill_clippy_failure() {
-        let values = vec![1];
-        assert_eq!(values.len(), 1);
-    }
-`),
-    breaks: "clippy: useless_vec, promoted to an error by -D warnings",
-  },
-  {
-    name: "rust-test",
-    gate: "test:editor:rust",
-    deps: null,
-    expect: "pre-commit: Rust tests failed",
-    file: RUST_TESTS,
-    mutate: rustCaseTest(`
-    #[test]
-    fn gate_drill_test_failure() {
-        assert_eq!(1, 2);
-    }
-`),
-    breaks: "cargo test: an assertion that cannot pass",
-  },
-  {
-    name: "rust-deps",
-    gate: "lint:editor:rust:deps",
-    deps: null,
-    expect: "pre-commit: dependency audit failed",
-    file: DENY_TOML,
-    mutate: (source) => replaceFirst(source, '    "MIT",\n', ""),
-    breaks: "cargo-deny: MIT is removed from the allowed licences",
-  },
-  {
-    name: "ts-lint",
-    gate: "lint:editor:ui:oxlint",
-    deps: UI_DEPS,
-    expect: "pre-commit: UI oxlint failed",
-    file: NOTE_TEST,
-    mutate: (source) =>
-      replaceFirst(
-        source,
-        "    const { container } = renderCounter();\n",
-        "    const { container } = renderCounter();\n" +
-          "    Promise.resolve(1);\n",
-      ),
-    breaks: "oxlint: typescript/no-floating-promises",
-  },
-  {
-    name: "ts-tsc",
-    gate: "lint:editor:ui:tsc",
-    deps: UI_DEPS,
-    expect: "pre-commit: UI typecheck failed",
-    file: NOTE_TEST,
-    mutate: (source) =>
-      replaceFirst(
-        source,
-        "    const { container } = renderCounter();\n",
-        "    const { container } = renderCounter();\n" +
-          '    const gateDrill: number = "nine";\n' +
-          "    expect(gateDrill).toBe(9);\n",
-      ),
-    breaks: "tsc: a string assigned to a number",
-  },
-  {
-    name: "ts-arch",
-    gate: "lint:editor:ui:arch",
-    deps: UI_DEPS,
-    expect: "pre-commit: UI import boundary check failed",
-    file: APP_VERSION,
-    mutate: (source) =>
-      replaceFirst(
-        source,
-        "export { APP_VERSION };\n",
-        'import { TOAST_DURATION_MS } from "../components/Toast";\n' +
-          "export { APP_VERSION };\n" +
-          "export const gateDrillBoundary = TOAST_DURATION_MS;\n",
-      ),
-    breaks: "dependency-cruiser: lib imports a component",
-  },
-  {
-    name: "ts-dead",
-    gate: "lint:editor:ui:dead",
-    deps: UI_DEPS,
-    expect: "pre-commit: UI dead-code check failed",
-    file: APP_VERSION,
-    mutate: (source) =>
-      replaceFirst(
-        source,
-        "export { APP_VERSION };\n",
-        "export { APP_VERSION };\nexport const gateDrillUnused = 1;\n",
-      ),
-    breaks: "knip: an unused export",
-  },
-  {
-    name: "ts-test",
-    gate: "test:editor:ui",
-    deps: UI_DEPS,
-    expect: "pre-commit: UI tests failed",
-    file: NOTE_TEST,
-    mutate: (source) => replaceFirst(source, '"3 / 9"', '"3/9"'),
-    breaks: "vitest: a wrong expectation",
-  },
-  {
-    name: "viewer-lint",
-    gate: "lint:viewer",
-    deps: VIEWER_DEPS,
-    install: "run `cd apps/viewer/flutter && flutter pub get` first.",
-    expect: "pre-commit: Viewer lint failed",
-    file: VIEWER_INFO,
-    mutate: (source) =>
-      replaceFirst(
-        source,
-        "abstract final class AppInfo {\n",
-        "abstract final class AppInfo {\n" +
-          "  static const int gateDrill = 'not a number';\n",
-      ),
-    breaks: "flutter analyze: a string constant assigned to an int",
-  },
-  {
-    name: "viewer-test",
-    gate: "test:viewer",
-    deps: VIEWER_DEPS,
-    install: "run `cd apps/viewer/flutter && flutter pub get` first.",
-    expect: "pre-commit: Viewer tests failed",
-    file: VIEWER_TEST,
-    mutate: (source) =>
-      replaceFirst(
-        source,
-        "expect(WindowGeometry.defaults.width, 393);",
-        "expect(WindowGeometry.defaults.width, 394);",
-      ),
-    breaks: "flutter test: a wrong default width expectation",
-  },
-  {
-    name: "scripts-lint",
-    gate: "lint:scripts",
-    deps: DOCS_DEPS,
-    expect: "pre-commit: scripts oxlint failed",
-    file: DEV_SCRIPT,
-    mutate: (source) =>
-      replaceFirst(
-        source,
-        'import { spawn } from "node:child_process";\n',
-        'Promise.resolve(1);\nimport { spawn } from "node:child_process";\n',
-      ),
-    breaks: "oxlint: typescript/no-floating-promises",
-  },
-  {
-    name: "scripts-test",
-    gate: "test:scripts",
-    deps: DOCS_DEPS,
-    expect: "pre-commit: scripts tests failed",
-    file: SCCACHE_TEST,
-    mutate: (source) =>
-      replaceFirst(
-        source,
-        'assert.equal(linux.binary, "sccache");',
-        'assert.equal(linux.binary, "gate-drill");',
-      ),
-    breaks: "node:test: a wrong expectation in the scripts suite",
-  },
-  {
-    name: "md-lint",
-    gate: "lint:docs",
-    deps: DOCS_DEPS,
-    expect: "pre-commit: Markdown gate failed",
-    file: AGENTS,
-    mutate: (source) =>
-      replaceFirst(source, "## Agent skills\n", "#### Agent skills\n"),
-    breaks: "markdownlint: MD001, a heading level jumps two steps",
-  },
-  {
-    name: "json-format",
-    gate: "format:staged",
-    deps: DOCS_DEPS,
-    expect: "pre-commit: staged format failed",
-    file: ".markdownlint.json",
-    mutate: (source) => replaceFirst(source, "{}", "{,}"),
-    breaks: "Oxfmt: JSON that does not parse",
-  },
-  {
-    name: "css-format",
-    gate: "format:staged",
-    deps: DOCS_DEPS,
-    expect: "staged format rewrites and commits",
-    expected: "pass",
-    file: ALL_NOTES_CSS,
-    mutate: (source) =>
-      replaceFirst(
-        source,
-        ".all-notes-collection-picker {\n  max-width: 230px;\n}",
-        ".all-notes-collection-picker {\n  max-width:230px;\n}",
-      ),
-    breaks: "Oxfmt: CSS spacing the hook formats and re-stages",
-  },
-  {
-    name: "md-format",
-    gate: "format:staged",
-    deps: DOCS_DEPS,
-    expect: "staged format rewrites and commits",
-    expected: "pass",
-    file: MOVES_ADR,
-    mutate: (source) => source.replaceAll(/^- /gm, "* "),
-    breaks: "Oxfmt: Markdown list markers the hook formats and re-stages",
-  },
-  {
-    name: "dup",
-    gate: "lint:dup",
-    deps: DOCS_DEPS,
-    expect: "pre-commit: Duplication check failed",
-    file: RUST_TESTS,
-    mutate: (source) =>
-      duplicateRustTest(
-        source,
-        "http_error_maps_status_and_clamps_out_of_range",
-      ),
-    breaks: "jscpd: a duplicated Rust test block raises the clone ratio",
-  },
-];
 
 function usage() {
   console.log(`usage: node scripts/gate-drill.js [case|reset]
@@ -379,8 +382,8 @@ function commitOutcome(item) {
 }
 
 function list() {
-  const width = Math.max(...CASES.map(({ name }) => name.length));
-  const caseLabel = "case".padEnd(width + 2);
+  const width = Math.max(...CASES.map(({ name }) => name.length)),
+    caseLabel = "case".padEnd(width + 2);
   console.log(`${caseLabel}gate`);
   for (const item of CASES) {
     console.log(
@@ -439,41 +442,47 @@ function apply(name) {
     process.exit(2);
   }
 
-  const state = readState();
-  if (state) {
-    console.error(
-      `gate-drill: '${state.case}' is still applied; run ` +
-        "`node scripts/gate-drill.js reset` first.",
-    );
-    process.exit(1);
+  {
+    const state = readState();
+    if (state) {
+      console.error(
+        `gate-drill: '${state.case}' is still applied; run ` +
+          "`node scripts/gate-drill.js reset` first.",
+      );
+      process.exit(1);
+    }
   }
 
   requireHooks();
   requireCleanTree();
   requireDeps(item);
 
-  const path = join(ROOT, item.file);
-  const source = readFileSync(path, "utf8");
-  let next;
-  try {
-    next = item.mutate(source);
-  } catch (error) {
-    console.error(`gate-drill: ${item.file} moved: ${error.message}`);
-    console.error("Update the case anchors in scripts/gate-drill.js.");
-    process.exit(1);
-  }
-  if (next === source) {
-    console.error("gate-drill: the case changed nothing; the anchor is stale.");
-    process.exit(1);
-  }
+  {
+    const path = join(ROOT, item.file),
+      source = readFileSync(path, "utf8");
+    let next;
+    try {
+      next = item.mutate(source);
+    } catch (error) {
+      console.error(`gate-drill: ${item.file} moved: ${error.message}`);
+      console.error("Update the case anchors in scripts/gate-drill.js.");
+      process.exit(1);
+    }
+    if (next === source) {
+      console.error(
+        "gate-drill: the case changed nothing; the anchor is stale.",
+      );
+      process.exit(1);
+    }
 
-  writeState({
-    case: item.name,
-    file: item.file,
-    original: source,
-    head: git("rev-parse", "HEAD"),
-  });
-  writeFileSync(path, next);
+    writeState({
+      case: item.name,
+      file: item.file,
+      original: source,
+      head: git("rev-parse", "HEAD"),
+    });
+    writeFileSync(path, next);
+  }
   git("add", "--", item.file);
 
   console.log(`gate-drill: applied ${item.name} to ${item.file}`);
@@ -490,20 +499,21 @@ function reset() {
     return;
   }
 
-  const path = join(ROOT, state.file);
-  if (git("rev-parse", "HEAD") !== state.head) {
-    console.error(
-      "gate-drill: HEAD moved since the case was applied; restoring the " +
-        "bytes only. Drop any drill commit yourself.",
-    );
+  {
+    const path = join(ROOT, state.file);
+    if (git("rev-parse", "HEAD") !== state.head) {
+      console.error(
+        "gate-drill: HEAD moved since the case was applied; restoring the " +
+          "bytes only. Drop any drill commit yourself.",
+      );
+    }
+    git("reset", "-q", "--", state.file);
+    writeFileSync(path, state.original);
   }
-  git("reset", "-q", "--", state.file);
-  writeFileSync(path, state.original);
   clearState();
   console.log(`gate-drill: restored ${state.file}`);
 }
 
-const entry = process.argv[1] ? realpathSync(process.argv[1]) : "";
 if (entry === realpathSync(import.meta.filename)) {
   const args = process.argv.slice(2);
   if (args.length === 0 || args.includes("--list")) {

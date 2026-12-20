@@ -34,36 +34,35 @@ function destinationRows(
   source: ShowcaseNode,
 ): MoveDestinationRow[] {
   const rows: MoveDestinationRow[] = [
-    { id: null, name: "Showcase (top level)", depth: 0, kind: "Level" },
-  ];
+      { id: null, name: "Showcase (top level)", depth: 0, kind: "Level" },
+    ],
+    walk = (level: ShowcaseNode[] | null | undefined, depth: number) => {
+      for (const node of level ?? []) {
+        if (node.node_type !== "category" && node.node_type !== "grouping") {
+          continue;
+        }
 
-  const walk = (level: ShowcaseNode[] | null | undefined, depth: number) => {
-    for (const node of level ?? []) {
-      if (node.node_type !== "category" && node.node_type !== "grouping") {
-        continue;
+        const isSelf = node.id === source.id,
+          nodePath = findNodeIdPath(nodes, node.id),
+          isInside = nodePath.includes(source.id) && node.id !== source.id,
+          wrongLevel = source.node_type === "category",
+          disabled = isSelf || isInside || wrongLevel;
+
+        rows.push({
+          id: node.id,
+          name: node.name,
+          depth,
+          kind: node.node_type === "category" ? "Category" : "Grouping",
+          disabled,
+          why: isSelf
+            ? "cannot move into itself"
+            : isInside
+              ? "inside this item"
+              : "",
+        });
+        walk(node.children, depth + 1);
       }
-
-      const isSelf = node.id === source.id;
-      const nodePath = findNodeIdPath(nodes, node.id);
-      const isInside = nodePath.includes(source.id) && node.id !== source.id;
-      const wrongLevel = source.node_type === "category";
-      const disabled = isSelf || isInside || wrongLevel;
-
-      rows.push({
-        id: node.id,
-        name: node.name,
-        depth,
-        kind: node.node_type === "category" ? "Category" : "Grouping",
-        disabled,
-        why: isSelf
-          ? "cannot move into itself"
-          : isInside
-            ? "inside this item"
-            : "",
-      });
-      walk(node.children, depth + 1);
-    }
-  };
+    };
 
   walk(nodes, 0);
 
@@ -91,17 +90,17 @@ function ShowcaseMoveDialog({
   onMove,
   source,
 }: ShowcaseMoveDialogProps) {
-  const [error, setError] = useState("");
-  const [saving, setSaving] = useState(false);
-  const rows = destinationRows(nodes, source);
-  const currentParent = findParentId(nodes, source.id);
-  const selected =
-    rows.find((row) => row.id === currentParent && !row.disabled) ??
-    rows.find((row) => !row.disabled);
-  const note =
-    source.node_type === "category"
-      ? "A category placement stays at the top level."
-      : "The card appends to the end of the chosen level.";
+  const [error, setError] = useState(""),
+    [saving, setSaving] = useState(false),
+    rows = destinationRows(nodes, source),
+    currentParent = findParentId(nodes, source.id),
+    selected =
+      rows.find((row) => row.id === currentParent && !row.disabled) ??
+      rows.find((row) => !row.disabled),
+    note =
+      source.node_type === "category"
+        ? "A category placement stays at the top level."
+        : "The card appends to the end of the chosen level.";
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -110,22 +109,24 @@ function ShowcaseMoveDialog({
       return;
     }
 
-    const data = new FormData(event.currentTarget);
-    const raw = data.get("showcase-move-destination");
-    const parentId = raw === "" || raw == null ? null : Number(raw);
-    const parent = parentId == null ? null : findNodeById(nodes, parentId);
-    const position = (parent?.children ?? []).filter(
-      (child) => child.id !== source.id,
-    ).length;
+    const data = new FormData(event.currentTarget),
+      raw = data.get("showcase-move-destination"),
+      parentId = raw === "" || raw == null ? null : Number(raw),
+      parent = parentId == null ? null : findNodeById(nodes, parentId),
+      position = (parent?.children ?? []).filter(
+        (child) => child.id !== source.id,
+      ).length;
 
     setSaving(true);
     setError("");
 
-    const moved = await onMove(source.id, parentId, position);
+    {
+      const moved = await onMove(source.id, parentId, position);
 
-    if (moved) {
-      onClose();
-      return;
+      if (moved) {
+        onClose();
+        return;
+      }
     }
 
     setSaving(false);

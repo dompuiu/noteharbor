@@ -47,8 +47,8 @@ describe("shiftArrowDirection", () => {
 });
 
 describe("sidebarKeyCommand", () => {
-  const inside = { cursorOpen: true, inSidebar: true };
-  const outside = { cursorOpen: false, inSidebar: false };
+  const inside = { cursorOpen: true, inSidebar: true },
+    outside = { cursorOpen: false, inSidebar: false };
 
   test("opens the rail on b from the page", () => {
     expect(sidebarKeyCommand(key("b"), outside)).toBe("open");

@@ -61,30 +61,29 @@ function CollectionPositionFields({
   showCollectionAfter,
   showKeepPosition = false,
 }: CollectionPositionFieldsProps) {
-  const checkboxId = useId();
-  const targetCollection =
-    collections.find((collection) => collection.id === selectedCollectionId) ??
-    null;
-  const hasCollection =
-    selectedCollectionId != null && String(selectedCollectionId) !== "";
-  const choosingDifferentCollection =
-    hasCollection && selectedCollectionId !== currentCollectionId;
-  const positionNeedsReference = needsPositionReference(positionMode);
-  const collectionOptions: SelectFieldOption[] = collections.map(
-    (collection) => ({
+  const checkboxId = useId(),
+    targetCollection =
+      collections.find(
+        (collection) => collection.id === selectedCollectionId,
+      ) ?? null,
+    hasCollection =
+      selectedCollectionId != null && String(selectedCollectionId) !== "",
+    choosingDifferentCollection =
+      hasCollection && selectedCollectionId !== currentCollectionId,
+    positionNeedsReference = needsPositionReference(positionMode),
+    collectionOptions: SelectFieldOption[] = collections.map((collection) => ({
       label: collection.name,
       value: collection.id,
-    }),
-  );
-  const positionOptions: SelectFieldOption[] = [
-    ...(showKeepPosition
-      ? [{ label: "Keep current position", value: "keep" }]
-      : []),
-    { label: "Start of collection", value: "start" },
-    { label: "End of collection", value: "end" },
-    { label: "Before a note...", value: "before" },
-    { label: "After a note...", value: "after" },
-  ];
+    })),
+    positionOptions: SelectFieldOption[] = [
+      ...(showKeepPosition
+        ? [{ label: "Keep current position", value: "keep" }]
+        : []),
+      { label: "Start of collection", value: "start" },
+      { label: "End of collection", value: "end" },
+      { label: "Before a note...", value: "before" },
+      { label: "After a note...", value: "after" },
+    ];
 
   return (
     <>

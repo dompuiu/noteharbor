@@ -24,11 +24,11 @@ describe("useWindowShortcuts", () => {
   });
 
   test("a re-render keeps one dispatch and runs the newest handlers", () => {
-    const seen: string[] = [];
-    const { rerender } = renderHook(
-      ({ label }) => useWindowShortcuts([() => seen.push(label)]),
-      { initialProps: { label: "before" } },
-    );
+    const seen: string[] = [],
+      { rerender } = renderHook(
+        ({ label }) => useWindowShortcuts([() => seen.push(label)]),
+        { initialProps: { label: "before" } },
+      );
 
     rerender({ label: "after" });
     press();
@@ -37,8 +37,8 @@ describe("useWindowShortcuts", () => {
   });
 
   test("stops listening on unmount", () => {
-    const handler = vi.fn();
-    const { unmount } = renderHook(() => useWindowShortcuts([handler]));
+    const handler = vi.fn(),
+      { unmount } = renderHook(() => useWindowShortcuts([handler]));
 
     unmount();
     press();

@@ -24,24 +24,23 @@ export function BulkOwnershipPanel({
   onClose,
   saving = false,
 }: BulkOwnershipPanelProps) {
-  const firstOptionRef = useRef<HTMLInputElement | null>(null);
-  const groupId = useId();
-  const [staged, setStaged] = useState<boolean | null>(null);
-
-  const selectedCount = notes.length;
-  const ownedCount = notes.filter((note) => note.owned).length;
-  const unownedCount = selectedCount - ownedCount;
-  const selectedNoun = `${selectedCount} selected note${selectedCount === 1 ? "" : "s"}`;
-  const canApply = !saving && staged != null;
-  const options: {
-    count: number;
-    key: string;
-    label: string;
-    value: boolean;
-  }[] = [
-    { count: ownedCount, key: "owned", label: "Owned", value: true },
-    { count: unownedCount, key: "unowned", label: "Unowned", value: false },
-  ];
+  const firstOptionRef = useRef<HTMLInputElement | null>(null),
+    groupId = useId(),
+    [staged, setStaged] = useState<boolean | null>(null),
+    selectedCount = notes.length,
+    ownedCount = notes.filter((note) => note.owned).length,
+    unownedCount = selectedCount - ownedCount,
+    selectedNoun = `${selectedCount} selected note${selectedCount === 1 ? "" : "s"}`,
+    canApply = !saving && staged != null,
+    options: {
+      count: number;
+      key: string;
+      label: string;
+      value: boolean;
+    }[] = [
+      { count: ownedCount, key: "owned", label: "Owned", value: true },
+      { count: unownedCount, key: "unowned", label: "Unowned", value: false },
+    ];
 
   return (
     <BulkPanel

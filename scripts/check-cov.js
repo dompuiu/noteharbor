@@ -36,58 +36,57 @@ import {
   resolveTargetDir,
 } from "./cargo-cache.js";
 
-const PACKAGE = "editor_server_rust";
-const OVERALL_FLOOR = 95;
-const MODULES = [
-  { name: "archive", path: "/src/archive/", floor: 95 },
-  { name: "scrape", path: "/src/scrape/", floor: 95 },
-  { name: "images", path: "/src/images.rs", floor: 95 },
-];
-const PER_FILE_MIN_LINES = 100;
-const PER_FILE_FLOOR = 90;
-const RATCHET_TOLERANCE = 0.5;
-
-const ROOT = fileURLToPath(new URL("..", import.meta.url));
-const BASELINE_PATH = new URL("coverage-baseline.json", import.meta.url);
-const STAMP_PATH = new URL("../target/coverage-stamp.json", import.meta.url);
-// cargo-llvm-cov deletes and merges every profraw under one target dir, so two
-// worktrees running coverage from a shared dir corrupt each other's profiles.
-// Give each worktree its own instrumented dir under the cache; the plain gate
-// build still shares dependency artifacts.
-const WORKTREE_KEY_LENGTH = 12;
-const PERCENT_SCALE = 100;
-const DECIMAL_ROUNDING_SCALE = 10;
-const RATCHET_EPSILON = 1e-9;
-const METRIC_NAME_WIDTH = 10;
-const METRIC_PERCENT_WIDTH = 5;
-const WORKTREE_KEY = createHash("sha256")
-  .update(ROOT)
-  .digest("hex")
-  .slice(0, WORKTREE_KEY_LENGTH);
-const COVERAGE_TARGET_PATH = join(resolveTargetDir(), "coverage", WORKTREE_KEY);
-const LLVM_TARGET_PATH = join(COVERAGE_TARGET_PATH, "llvm-cov-target");
-const KEY_PATHS = [
-  "apps/editor/server-rust/**/*.rs",
-  "apps/editor/server-rust/Cargo.toml",
-  "Cargo.toml",
-  "Cargo.lock",
-  "rust-toolchain",
-  "rust-toolchain.toml",
-];
-
-// Files that cannot be measured by this suite, with the reason each one is
-// left out of the aggregate and the per-file rule.
-const EXEMPTIONS = [
-  {
-    suffix: "/src/scrape/browser.rs",
-    reason:
-      "attaches to a live Chrome over CDP via chromiumoxide; there is no unit harness for the browser session",
-  },
-  {
-    suffix: "/src/main.rs",
-    reason: "binary wiring only; it starts the server and holds no logic",
-  },
-];
+const PACKAGE = "editor_server_rust",
+  OVERALL_FLOOR = 95,
+  MODULES = [
+    { name: "archive", path: "/src/archive/", floor: 95 },
+    { name: "scrape", path: "/src/scrape/", floor: 95 },
+    { name: "images", path: "/src/images.rs", floor: 95 },
+  ],
+  PER_FILE_MIN_LINES = 100,
+  PER_FILE_FLOOR = 90,
+  RATCHET_TOLERANCE = 0.5,
+  ROOT = fileURLToPath(new URL("..", import.meta.url)),
+  BASELINE_PATH = new URL("coverage-baseline.json", import.meta.url),
+  STAMP_PATH = new URL("../target/coverage-stamp.json", import.meta.url),
+  // cargo-llvm-cov deletes and merges every profraw under one target dir, so two
+  // worktrees running coverage from a shared dir corrupt each other's profiles.
+  // Give each worktree its own instrumented dir under the cache; the plain gate
+  // build still shares dependency artifacts.
+  WORKTREE_KEY_LENGTH = 12,
+  PERCENT_SCALE = 100,
+  DECIMAL_ROUNDING_SCALE = 10,
+  RATCHET_EPSILON = 1e-9,
+  METRIC_NAME_WIDTH = 10,
+  METRIC_PERCENT_WIDTH = 5,
+  WORKTREE_KEY = createHash("sha256")
+    .update(ROOT)
+    .digest("hex")
+    .slice(0, WORKTREE_KEY_LENGTH),
+  COVERAGE_TARGET_PATH = join(resolveTargetDir(), "coverage", WORKTREE_KEY),
+  LLVM_TARGET_PATH = join(COVERAGE_TARGET_PATH, "llvm-cov-target"),
+  KEY_PATHS = [
+    "apps/editor/server-rust/**/*.rs",
+    "apps/editor/server-rust/Cargo.toml",
+    "Cargo.toml",
+    "Cargo.lock",
+    "rust-toolchain",
+    "rust-toolchain.toml",
+  ],
+  // Files that cannot be measured by this suite, with the reason each one is
+  // left out of the aggregate and the per-file rule.
+  EXEMPTIONS = [
+    {
+      suffix: "/src/scrape/browser.rs",
+      reason:
+        "attaches to a live Chrome over CDP via chromiumoxide; there is no unit harness for the browser session",
+    },
+    {
+      suffix: "/src/main.rs",
+      reason: "binary wiring only; it starts the server and holds no logic",
+    },
+  ],
+  mode = process.argv[2];
 
 function coverageEnv(targetDir = COVERAGE_TARGET_PATH) {
   const env = cargoEnv(process.env, targetDir);
@@ -170,20 +169,20 @@ function missingExemptions(files) {
 // Hash the working tree, not the index, because that is what llvm-cov read.
 function treeKey() {
   const list = execFileSync(
-    "git",
-    [
-      "ls-files",
-      "-z",
-      "--cached",
-      "--others",
-      "--exclude-standard",
-      "--",
-      ...KEY_PATHS,
-    ],
-    { cwd: ROOT, encoding: "utf8" },
-  );
-  const paths = list.split("\0").filter(Boolean).sort();
-  const hash = createHash("sha256");
+      "git",
+      [
+        "ls-files",
+        "-z",
+        "--cached",
+        "--others",
+        "--exclude-standard",
+        "--",
+        ...KEY_PATHS,
+      ],
+      { cwd: ROOT, encoding: "utf8" },
+    ),
+    paths = list.split("\0").filter(Boolean).sort(),
+    hash = createHash("sha256");
   for (const path of paths) {
     hash.update(path);
     hash.update("\0");
@@ -217,28 +216,30 @@ function report(rows, files) {
   const ratchetFailures = [];
   console.log(`Rust line coverage (${PACKAGE})`);
   for (const row of rows) {
-    const floorOk = row.percent >= row.floor;
-    const drop = row.baseline === null ? 0 : row.baseline - row.percent;
-    const ratchetOk = drop <= RATCHET_TOLERANCE + RATCHET_EPSILON;
+    const floorOk = row.percent >= row.floor,
+      drop = row.baseline === null ? 0 : row.baseline - row.percent,
+      ratchetOk = drop <= RATCHET_TOLERANCE + RATCHET_EPSILON;
     if (!floorOk || !ratchetOk) {
       failed += 1;
     }
     if (!ratchetOk) {
       ratchetFailures.push({ ...row, drop });
     }
-    const counts =
-      row.count === 0 ? "no files matched" : `${row.covered}/${row.count}`;
-    const delta =
-      row.baseline === null ? null : round1(row.percent - row.baseline);
-    const baseline =
-      row.baseline === null
-        ? "no baseline"
-        : `baseline ${row.baseline.toFixed(1)}%  ` +
-          `(${delta > 0 ? "+" : ""}${delta.toFixed(1)} vs baseline)`;
-    const metrics = `${row.name.padEnd(METRIC_NAME_WIDTH)} ${row.percent.toFixed(1).padStart(METRIC_PERCENT_WIDTH)}%  (${counts})`;
-    const requirement = `floor ${row.floor}%  ${baseline}`;
-    const status = floorOk && ratchetOk ? "ok" : "FAIL";
-    console.log(`${metrics}  ${requirement}  ${status}`);
+    {
+      const counts =
+          row.count === 0 ? "no files matched" : `${row.covered}/${row.count}`,
+        delta =
+          row.baseline === null ? null : round1(row.percent - row.baseline),
+        baseline =
+          row.baseline === null
+            ? "no baseline"
+            : `baseline ${row.baseline.toFixed(1)}%  ` +
+              `(${delta > 0 ? "+" : ""}${delta.toFixed(1)} vs baseline)`,
+        metrics = `${row.name.padEnd(METRIC_NAME_WIDTH)} ${row.percent.toFixed(1).padStart(METRIC_PERCENT_WIDTH)}%  (${counts})`,
+        requirement = `floor ${row.floor}%  ${baseline}`,
+        status = floorOk && ratchetOk ? "ok" : "FAIL";
+      console.log(`${metrics}  ${requirement}  ${status}`);
+    }
   }
 
   if (ratchetFailures.length > 0) {
@@ -252,32 +253,36 @@ function report(rows, files) {
     }
   }
 
-  const fileFailures = perFileFailures(files);
-  if (fileFailures.length > 0) {
-    failed += fileFailures.length;
-    console.log(
-      `\nFiles over ${PER_FILE_MIN_LINES} lines below ${PER_FILE_FLOOR}%:`,
-    );
-    for (const file of fileFailures) {
+  {
+    const fileFailures = perFileFailures(files);
+    if (fileFailures.length > 0) {
+      failed += fileFailures.length;
       console.log(
-        `${file.filename} ${file.percent.toFixed(1)}%  ` +
-          `(${file.covered}/${file.count})`,
+        `\nFiles over ${PER_FILE_MIN_LINES} lines below ${PER_FILE_FLOOR}%:`,
       );
+      for (const file of fileFailures) {
+        console.log(
+          `${file.filename} ${file.percent.toFixed(1)}%  ` +
+            `(${file.covered}/${file.count})`,
+        );
+      }
     }
   }
 
-  const unmatchedExemptions = missingExemptions(files);
-  if (unmatchedExemptions.length > 0) {
-    failed += unmatchedExemptions.length;
-    console.log("\nExemptions that matched no file:");
-    for (const { suffix } of unmatchedExemptions) {
-      console.log(`  ${suffix.replace(/^\//, "")}`);
+  {
+    const unmatchedExemptions = missingExemptions(files);
+    if (unmatchedExemptions.length > 0) {
+      failed += unmatchedExemptions.length;
+      console.log("\nExemptions that matched no file:");
+      for (const { suffix } of unmatchedExemptions) {
+        console.log(`  ${suffix.replace(/^\//, "")}`);
+      }
     }
-  }
 
-  console.log("\nExempt:");
-  for (const { suffix, reason } of EXEMPTIONS) {
-    console.log(`  ${suffix.replace(/^\//, "")}: ${reason}`);
+    console.log("\nExempt:");
+    for (const { suffix, reason } of EXEMPTIONS) {
+      console.log(`  ${suffix.replace(/^\//, "")}: ${reason}`);
+    }
   }
 
   return failed;
@@ -302,24 +307,23 @@ function run() {
   }
 
   const files = JSON.parse(reportJson).data[0].files.filter((file) =>
-    normalizePath(file.filename).includes("/server-rust/"),
-  );
-  const baseline = readBaseline();
-  const rows = [
-    { name: "overall", ...sumLines(files), floor: OVERALL_FLOOR },
-    ...MODULES.map(({ name, path, floor }) => ({
-      name,
-      ...sumLines(files, path),
-      floor,
+      normalizePath(file.filename).includes("/server-rust/"),
+    ),
+    baseline = readBaseline(),
+    rows = [
+      { name: "overall", ...sumLines(files), floor: OVERALL_FLOOR },
+      ...MODULES.map(({ name, path, floor }) => ({
+        name,
+        ...sumLines(files, path),
+        floor,
+      })),
+    ].map((row) => ({
+      ...row,
+      percent: linePercent(row),
+      baseline:
+        typeof baseline[row.name] === "number" ? baseline[row.name] : null,
     })),
-  ].map((row) => ({
-    ...row,
-    percent: linePercent(row),
-    baseline:
-      typeof baseline[row.name] === "number" ? baseline[row.name] : null,
-  }));
-
-  const failed = report(rows, files);
+    failed = report(rows, files);
   if (failed > 0) {
     rmSync(STAMP_PATH, { force: true });
     console.error(`${failed} coverage check(s) failed.`);
@@ -327,21 +331,23 @@ function run() {
     return;
   }
 
-  const raised = rows.filter(
-    (row) => row.baseline === null || round1(row.percent) > row.baseline,
-  );
-  if (raised.length > 0) {
-    writeBaseline(rows);
-    console.log(
-      `\nBaseline updated: ${raised
-        .map((row) =>
-          row.baseline === null
-            ? `${row.name} ${round1(row.percent).toFixed(1)}%`
-            : `${row.name} ${row.baseline.toFixed(1)}% -> ` +
-              `${round1(row.percent).toFixed(1)}%`,
-        )
-        .join(", ")}`,
+  {
+    const raised = rows.filter(
+      (row) => row.baseline === null || round1(row.percent) > row.baseline,
     );
+    if (raised.length > 0) {
+      writeBaseline(rows);
+      console.log(
+        `\nBaseline updated: ${raised
+          .map((row) =>
+            row.baseline === null
+              ? `${row.name} ${round1(row.percent).toFixed(1)}%`
+              : `${row.name} ${row.baseline.toFixed(1)}% -> ` +
+                `${round1(row.percent).toFixed(1)}%`,
+          )
+          .join(", ")}`,
+      );
+    }
   }
 
   // A fresh checkout has no target/ because the gate writes outside it.
@@ -380,10 +386,12 @@ function status() {
     process.exitCode = 1;
     return;
   }
-  const rows = Object.entries(stamp.rows)
-    .map(([name, percent]) => `${name} ${percent.toFixed(1)}%`)
-    .join(", ");
-  console.log(`coverage: green for this tree (${rows}) at ${stamp.at}`);
+  {
+    const rows = Object.entries(stamp.rows)
+      .map(([name, percent]) => `${name} ${percent.toFixed(1)}%`)
+      .join(", ");
+    console.log(`coverage: green for this tree (${rows}) at ${stamp.at}`);
+  }
 }
 
 function clean() {
@@ -399,7 +407,6 @@ function clean() {
   console.log("Coverage artifacts and stamp removed.");
 }
 
-const mode = process.argv[2];
 if (mode === "--status") {
   status();
 } else if (mode === "--clean") {

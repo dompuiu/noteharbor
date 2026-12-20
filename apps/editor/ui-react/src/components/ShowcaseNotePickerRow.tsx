@@ -14,8 +14,8 @@ function noteCaption(note: Note): string {
 // A note's grading as one quiet value: a bare `66 EPQ` is ambiguous across
 // companies, so the company that graded the note leads its grade.
 function noteGrading(note: Note | null | undefined): string {
-  const company = String(note?.grading_company ?? "").trim();
-  const grade = String(note?.grade ?? "").trim();
+  const company = String(note?.grading_company ?? "").trim(),
+    grade = String(note?.grade ?? "").trim();
 
   return [company, grade].filter(Boolean).join(" ");
 }
@@ -51,13 +51,13 @@ export function ShowcaseNotePickerRow({
   onToggle,
   registerThumb,
 }: ShowcaseNotePickerRowProps) {
-  const image = firstAvailableNoteImage(note);
-  const previewPath = image
-    ? pickNoteImage(note, image.type, "full") || image.path
-    : "";
-  const statusTone = added ? "added" : note.owned ? "owned" : "seen";
-  const status = added ? "Added" : note.owned ? "Owned" : "Seen";
-  const grading = noteGrading(note);
+  const image = firstAvailableNoteImage(note),
+    previewPath = image
+      ? pickNoteImage(note, image.type, "full") || image.path
+      : "",
+    statusTone = added ? "added" : note.owned ? "owned" : "seen",
+    status = added ? "Added" : note.owned ? "Owned" : "Seen",
+    grading = noteGrading(note);
 
   return (
     <label

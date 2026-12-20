@@ -10,14 +10,14 @@ import {
   updateNode,
 } from "./api";
 
-const HTTP_OK_STATUS = 200;
-const HTTP_CREATED_STATUS = 201;
-const HTTP_REDIRECT_STATUS = 300;
-const SHOWCASE_ID = 3;
-const NODE_ID = 5;
-const PARENT_NODE_ID = 7;
-const SECOND_NODE_ID = 9;
-const THIRD_NODE_ID = 4;
+const HTTP_OK_STATUS = 200,
+  HTTP_CREATED_STATUS = 201,
+  HTTP_REDIRECT_STATUS = 300,
+  SHOWCASE_ID = 3,
+  NODE_ID = 5,
+  PARENT_NODE_ID = 7,
+  SECOND_NODE_ID = 9,
+  THIRD_NODE_ID = 4;
 
 function stubFetch(implementation: () => Promise<unknown>) {
   const fetchMock = vi.fn(implementation);

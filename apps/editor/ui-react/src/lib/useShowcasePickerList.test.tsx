@@ -3,10 +3,40 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { makeNote } from "../test/fixtures";
 import type { Note } from "../types/domain";
 
-const virtual = vi.hoisted(() => ({
-  scrollToIndex: vi.fn(),
-  scrollToOffset: vi.fn(),
-}));
+const {
+  virtual,
+  DEFAULT_RECT_BOTTOM,
+  DEFAULT_RECT_RIGHT,
+  DEFAULT_SHELL_CLIENT_HEIGHT,
+  DEFAULT_SHELL_OFFSET_WIDTH,
+  SHELL_CLIENT_WIDTH,
+  SCROLLBAR_GUTTER_WIDTH,
+  SCROLL_OFFSET_ABOVE_VIEWPORT,
+  SCROLL_OFFSET_BELOW_VIEWPORT,
+} = vi.hoisted(() => {
+  const DEFAULT_RECT_BOTTOM = 300,
+    DEFAULT_RECT_RIGHT = 200,
+    DEFAULT_SHELL_CLIENT_HEIGHT = 128,
+    DEFAULT_SHELL_OFFSET_WIDTH = 220,
+    SHELL_CLIENT_WIDTH = 100,
+    SCROLLBAR_GUTTER_WIDTH = DEFAULT_SHELL_OFFSET_WIDTH - SHELL_CLIENT_WIDTH,
+    SCROLL_OFFSET_ABOVE_VIEWPORT = -50,
+    SCROLL_OFFSET_BELOW_VIEWPORT = 50;
+  return {
+    virtual: {
+      scrollToIndex: vi.fn(),
+      scrollToOffset: vi.fn(),
+    },
+    DEFAULT_RECT_BOTTOM,
+    DEFAULT_RECT_RIGHT,
+    DEFAULT_SHELL_CLIENT_HEIGHT,
+    DEFAULT_SHELL_OFFSET_WIDTH,
+    SHELL_CLIENT_WIDTH,
+    SCROLLBAR_GUTTER_WIDTH,
+    SCROLL_OFFSET_ABOVE_VIEWPORT,
+    SCROLL_OFFSET_BELOW_VIEWPORT,
+  };
+});
 
 vi.mock("./useVirtualizer", () => ({
   useVirtualizer: () => ({
@@ -19,315 +49,364 @@ vi.mock("./useVirtualizer", () => ({
 
 import { useShowcasePickerList } from "./useShowcasePickerList";
 
-const DEFAULT_RECT_BOTTOM = 300;
-const DEFAULT_RECT_RIGHT = 200;
-const DEFAULT_SHELL_CLIENT_HEIGHT = 128;
-const DEFAULT_SHELL_OFFSET_WIDTH = 220;
-const SHELL_CLIENT_WIDTH = 100;
-const SCROLLBAR_GUTTER_WIDTH = DEFAULT_SHELL_OFFSET_WIDTH - SHELL_CLIENT_WIDTH;
-const SCROLL_OFFSET_ABOVE_VIEWPORT = -50;
-const SCROLL_OFFSET_BELOW_VIEWPORT = 50;
+{
+  function rect({
+    top = 0,
+    bottom = DEFAULT_RECT_BOTTOM,
+    left = 0,
+    right = DEFAULT_RECT_RIGHT,
+  }: {
+    top?: number;
+    bottom?: number;
+    left?: number;
+    right?: number;
+  } = {}) {
+    return {
+      top,
+      bottom,
+      left,
+      right,
+      width: right - left,
+      height: bottom - top,
+      x: left,
+      y: top,
+      toJSON: () => ({}),
+    } as DOMRect;
+  }
 
-function rect({
-  top = 0,
-  bottom = DEFAULT_RECT_BOTTOM,
-  left = 0,
-  right = DEFAULT_RECT_RIGHT,
-}: {
-  top?: number;
-  bottom?: number;
-  left?: number;
-  right?: number;
-} = {}) {
-  return {
-    top,
-    bottom,
-    left,
-    right,
-    width: right - left,
-    height: bottom - top,
-    x: left,
-    y: top,
-    toJSON: () => ({}),
-  } as DOMRect;
+  function makeShell({
+    bounds = rect(),
+    clientHeight = DEFAULT_SHELL_CLIENT_HEIGHT,
+    offsetWidth = DEFAULT_SHELL_OFFSET_WIDTH,
+  }: {
+    bounds?: DOMRect;
+    clientHeight?: number;
+    offsetWidth?: number;
+  } = {}) {
+    const shell = document.createElement("div");
+    Object.defineProperty(shell, "clientHeight", {
+      configurable: true,
+      value: clientHeight,
+    });
+    Object.defineProperty(shell, "clientWidth", {
+      configurable: true,
+      value: SHELL_CLIENT_WIDTH,
+    });
+    Object.defineProperty(shell, "offsetWidth", {
+      configurable: true,
+      value: offsetWidth,
+    });
+    shell.scrollTop = 0;
+    shell.getBoundingClientRect = () => bounds;
+    return shell;
+  }
+
+  function makeRow(bounds = rect()) {
+    const row = document.createElement("div");
+    row.className = "showcase-note-row";
+    row.getBoundingClientRect = () => bounds;
+    {
+      const checkbox = document.createElement("input");
+      checkbox.type = "checkbox";
+      row.append(checkbox);
+      document.body.append(row);
+      return { row, checkbox };
+    }
+  }
+
+  function keyEvent(
+    key: string,
+    {
+      target = document.createElement("input"),
+      metaKey = false,
+    }: { target?: HTMLElement; metaKey?: boolean } = {},
+  ) {
+    return {
+      key,
+      target,
+      metaKey,
+      ctrlKey: false,
+      altKey: false,
+      shiftKey: false,
+      preventDefault: vi.fn(),
+    } as never;
+  }
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.stubGlobal("requestAnimationFrame", (callback: FrameRequestCallback) => {
+      callback(0);
+      return 1;
+    });
+  });
+
+  afterEach(() => {
+    document.body.innerHTML = "";
+    vi.unstubAllGlobals();
+  });
+
+  function setup({
+    visible = [makeNote({ id: 1 }), makeNote({ id: 2 })],
+    addedIds = new Set<number>(),
+    list = makeShell(),
+  }: {
+    visible?: Note[];
+    addedIds?: Set<number>;
+    list?: HTMLDivElement | null;
+  } = {}) {
+    const filterBarRef = { current: { focus: vi.fn() } };
+    {
+      const listRef = { current: list };
+      {
+        const { result } = renderHook(() =>
+          useShowcasePickerList({
+            visible,
+            addedIds,
+            filterBarRef,
+            listRef,
+            resetKey: "one",
+          }),
+        );
+        return { result, listRef, filterBarRef };
+      }
+    }
+  }
+
+  describe("useShowcasePickerList measurements", () => {
+    test("handles a missing scroll shell and missing row checkboxes", () => {
+      const { result } = setup({ list: null });
+      {
+        const { row, checkbox } = makeRow();
+
+        expect(result.current.scrollbarWidth).toBe(0);
+        act(() => result.current.focusFirstRow());
+        expect(result.current.useVirtualList).toBe(false);
+        expect(virtual.scrollToIndex).toHaveBeenCalledWith(0, {
+          align: "auto",
+        });
+
+        act(() => result.current.registerRowElement(1, row));
+        expect(checkbox).toHaveFocus();
+
+        {
+          const noCheckbox = document.createElement("div");
+          document.body.append(noCheckbox);
+          act(() => result.current.registerRowElement(2, noCheckbox));
+        }
+        act(() => {
+          result.current.handleListKeyDown(
+            keyEvent("ArrowDown", { target: checkbox }),
+          );
+        });
+        expect(checkbox).toHaveFocus();
+      }
+    });
+
+    test("measures the scrollbar gutter on resize", () => {
+      const list = makeShell({ offsetWidth: DEFAULT_SHELL_OFFSET_WIDTH });
+      {
+        const { result } = setup({ list });
+
+        expect(result.current.scrollbarWidth).toBe(SCROLLBAR_GUTTER_WIDTH);
+        act(() => {
+          window.dispatchEvent(new Event("resize"));
+        });
+        expect(result.current.scrollbarWidth).toBe(SCROLLBAR_GUTTER_WIDTH);
+      }
+    });
+
+    test("focuses pending rows, scrolls above and below the viewport, and moves with keys", () => {
+      const list = makeShell({ bounds: rect({ top: 100, bottom: 300 }) });
+      {
+        const firstRow = makeRow(rect({ top: 50, bottom: 90 }));
+        {
+          const secondRow = makeRow(rect({ top: 200, bottom: 400 }));
+          {
+            const { result } = setup({ list });
+
+            act(() => result.current.focusFirstRow());
+            expect(virtual.scrollToIndex).toHaveBeenCalledWith(0, {
+              align: "auto",
+            });
+
+            act(() => result.current.registerRowElement(1, firstRow.row));
+            expect(firstRow.checkbox).toHaveFocus();
+            expect(list.scrollTop).toBe(SCROLL_OFFSET_ABOVE_VIEWPORT);
+
+            act(() => result.current.registerRowElement(2, secondRow.row));
+            act(() => {
+              result.current.handleListKeyDown(
+                keyEvent("ArrowDown", { target: firstRow.checkbox }),
+              );
+            });
+          }
+          expect(secondRow.checkbox).toHaveFocus();
+        }
+      }
+      expect(list.scrollTop).toBe(SCROLL_OFFSET_BELOW_VIEWPORT);
+    });
+
+    test("drops a thumbnail preview whose element or shell is missing", () => {
+      const list = makeShell();
+      {
+        const { result, listRef } = setup({ list });
+
+        act(() => result.current.showThumbPreview(1));
+        expect(result.current.thumbPreview).toBeNull();
+
+        {
+          const thumb = document.createElement("div");
+          thumb.getBoundingClientRect = () => rect({ top: 0, bottom: 40 });
+          act(() => result.current.registerThumbElement(1, thumb));
+          act(() => result.current.showThumbPreview(1));
+          expect(result.current.thumbPreview).toEqual({
+            noteId: 1,
+            offsetY: 81,
+          });
+
+          act(() => result.current.hideThumbPreview(2));
+          expect(result.current.thumbPreview).toEqual({
+            noteId: 1,
+            offsetY: 81,
+          });
+
+          act(() => result.current.hideThumbPreview(1));
+          expect(result.current.thumbPreview).toBeNull();
+
+          listRef.current = null;
+          act(() => result.current.registerThumbElement(1, thumb));
+        }
+        act(() => result.current.showThumbPreview(1));
+        expect(result.current.thumbPreview).toBeNull();
+      }
+    });
+  });
+
+  describe("useShowcasePickerList keyboard guards", () => {
+    test("ignores modified keys and non-row controls", () => {
+      const { row, checkbox } = makeRow();
+      row.append(checkbox);
+      {
+        const { result } = setup();
+
+        act(() => {
+          result.current.handleListKeyDown(
+            keyEvent("ArrowDown", { metaKey: true }),
+          );
+          result.current.handleListKeyDown(
+            keyEvent("ArrowDown", { target: row }),
+          );
+          result.current.handleListKeyDown(
+            keyEvent("Enter", { target: checkbox }),
+          );
+        });
+      }
+      expect(row).not.toHaveFocus();
+    });
+
+    test("handles empty lists and all-added lists without moving focus", () => {
+      const empty = setup({ visible: [] });
+      {
+        const { checkbox } = makeRow();
+        act(() => {
+          empty.result.current.handleListKeyDown(
+            keyEvent("ArrowDown", { target: checkbox }),
+          );
+          empty.result.current.handleListKeyDown(
+            keyEvent("PageDown", { target: checkbox }),
+          );
+        });
+      }
+      expect(virtual.scrollToIndex).not.toHaveBeenCalled();
+
+      {
+        const { result, filterBarRef } = setup();
+        {
+          const firstRow = makeRow(rect({ top: 120, bottom: 160 }));
+          act(() => {
+            result.current.registerRowElement(1, firstRow.row);
+            result.current.focusFirstRow();
+          });
+          expect(firstRow.checkbox).toHaveFocus();
+          act(() => {
+            result.current.handleListKeyDown(
+              keyEvent("ArrowUp", { target: firstRow.checkbox }),
+            );
+          });
+        }
+        expect(filterBarRef.current.focus).toHaveBeenCalled();
+      }
+    });
+
+    test("skips disabled added rows and empty edge jumps", () => {
+      const added = setup({ addedIds: new Set([1, 2]) });
+      {
+        const { row, checkbox } = makeRow();
+
+        act(() => {
+          added.result.current.registerRowElement(1, row);
+          added.result.current.handleListKeyDown(
+            keyEvent("ArrowDown", { target: checkbox }),
+          );
+          added.result.current.handleListKeyDown(
+            keyEvent("End", { target: checkbox }),
+          );
+        });
+      }
+      expect(virtual.scrollToIndex).not.toHaveBeenCalled();
+    });
+
+    test("pages through rows and activates a checkbox with Enter", () => {
+      const list = makeShell({ clientHeight: DEFAULT_SHELL_CLIENT_HEIGHT });
+      {
+        const first = makeRow(rect({ top: 120, bottom: 160 }));
+        {
+          const second = makeRow(rect({ top: 160, bottom: 200 }));
+          {
+            const click = vi.fn();
+            second.checkbox.addEventListener("click", click);
+            {
+              const { result } = setup({ list });
+
+              act(() => {
+                result.current.registerRowElement(1, first.row);
+                result.current.registerRowElement(2, second.row);
+                result.current.focusFirstRow();
+              });
+              act(() => {
+                result.current.handleListKeyDown(
+                  keyEvent("PageDown", { target: first.checkbox }),
+                );
+              });
+              expect(second.checkbox).toHaveFocus();
+              act(() => {
+                result.current.handleListKeyDown(
+                  keyEvent("Home", { target: second.checkbox }),
+                );
+                result.current.handleListKeyDown(
+                  keyEvent("Enter", { target: second.checkbox }),
+                );
+              });
+            }
+            expect(first.checkbox).toHaveFocus();
+            expect(click).toHaveBeenCalled();
+          }
+        }
+      }
+    });
+
+    test("removes registered rows and thumbs", () => {
+      const { result } = setup();
+      {
+        const { row } = makeRow();
+
+        act(() => {
+          result.current.registerRowElement(1, row);
+          result.current.registerRowElement(1, null);
+          result.current.registerThumbElement(1, null);
+        });
+      }
+      expect(result.current.thumbPreview).toBeNull();
+    });
+  });
 }
-
-function makeShell({
-  bounds = rect(),
-  clientHeight = DEFAULT_SHELL_CLIENT_HEIGHT,
-  offsetWidth = DEFAULT_SHELL_OFFSET_WIDTH,
-}: {
-  bounds?: DOMRect;
-  clientHeight?: number;
-  offsetWidth?: number;
-} = {}) {
-  const shell = document.createElement("div");
-  Object.defineProperty(shell, "clientHeight", {
-    configurable: true,
-    value: clientHeight,
-  });
-  Object.defineProperty(shell, "clientWidth", {
-    configurable: true,
-    value: SHELL_CLIENT_WIDTH,
-  });
-  Object.defineProperty(shell, "offsetWidth", {
-    configurable: true,
-    value: offsetWidth,
-  });
-  shell.scrollTop = 0;
-  shell.getBoundingClientRect = () => bounds;
-  return shell;
-}
-
-function makeRow(bounds = rect()) {
-  const row = document.createElement("div");
-  row.className = "showcase-note-row";
-  row.getBoundingClientRect = () => bounds;
-  const checkbox = document.createElement("input");
-  checkbox.type = "checkbox";
-  row.append(checkbox);
-  document.body.append(row);
-  return { row, checkbox };
-}
-
-function keyEvent(
-  key: string,
-  {
-    target = document.createElement("input"),
-    metaKey = false,
-  }: { target?: HTMLElement; metaKey?: boolean } = {},
-) {
-  return {
-    key,
-    target,
-    metaKey,
-    ctrlKey: false,
-    altKey: false,
-    shiftKey: false,
-    preventDefault: vi.fn(),
-  } as never;
-}
-
-beforeEach(() => {
-  vi.clearAllMocks();
-  vi.stubGlobal("requestAnimationFrame", (callback: FrameRequestCallback) => {
-    callback(0);
-    return 1;
-  });
-});
-
-afterEach(() => {
-  document.body.innerHTML = "";
-  vi.unstubAllGlobals();
-});
-
-function setup({
-  visible = [makeNote({ id: 1 }), makeNote({ id: 2 })],
-  addedIds = new Set<number>(),
-  list = makeShell(),
-}: {
-  visible?: Note[];
-  addedIds?: Set<number>;
-  list?: HTMLDivElement | null;
-} = {}) {
-  const filterBarRef = { current: { focus: vi.fn() } };
-  const listRef = { current: list };
-  const { result } = renderHook(() =>
-    useShowcasePickerList({
-      visible,
-      addedIds,
-      filterBarRef,
-      listRef,
-      resetKey: "one",
-    }),
-  );
-  return { result, listRef, filterBarRef };
-}
-
-describe("useShowcasePickerList measurements", () => {
-  test("handles a missing scroll shell and missing row checkboxes", () => {
-    const { result } = setup({ list: null });
-    const { row, checkbox } = makeRow();
-
-    expect(result.current.scrollbarWidth).toBe(0);
-    act(() => result.current.focusFirstRow());
-    expect(result.current.useVirtualList).toBe(false);
-    expect(virtual.scrollToIndex).toHaveBeenCalledWith(0, { align: "auto" });
-
-    act(() => result.current.registerRowElement(1, row));
-    expect(checkbox).toHaveFocus();
-
-    const noCheckbox = document.createElement("div");
-    document.body.append(noCheckbox);
-    act(() => result.current.registerRowElement(2, noCheckbox));
-    act(() => {
-      result.current.handleListKeyDown(
-        keyEvent("ArrowDown", { target: checkbox }),
-      );
-    });
-    expect(checkbox).toHaveFocus();
-  });
-
-  test("measures the scrollbar gutter on resize", () => {
-    const list = makeShell({ offsetWidth: DEFAULT_SHELL_OFFSET_WIDTH });
-    const { result } = setup({ list });
-
-    expect(result.current.scrollbarWidth).toBe(SCROLLBAR_GUTTER_WIDTH);
-    act(() => {
-      window.dispatchEvent(new Event("resize"));
-    });
-    expect(result.current.scrollbarWidth).toBe(SCROLLBAR_GUTTER_WIDTH);
-  });
-
-  test("focuses pending rows, scrolls above and below the viewport, and moves with keys", () => {
-    const list = makeShell({ bounds: rect({ top: 100, bottom: 300 }) });
-    const firstRow = makeRow(rect({ top: 50, bottom: 90 }));
-    const secondRow = makeRow(rect({ top: 200, bottom: 400 }));
-    const { result } = setup({ list });
-
-    act(() => result.current.focusFirstRow());
-    expect(virtual.scrollToIndex).toHaveBeenCalledWith(0, { align: "auto" });
-
-    act(() => result.current.registerRowElement(1, firstRow.row));
-    expect(firstRow.checkbox).toHaveFocus();
-    expect(list.scrollTop).toBe(SCROLL_OFFSET_ABOVE_VIEWPORT);
-
-    act(() => result.current.registerRowElement(2, secondRow.row));
-    act(() => {
-      result.current.handleListKeyDown(
-        keyEvent("ArrowDown", { target: firstRow.checkbox }),
-      );
-    });
-    expect(secondRow.checkbox).toHaveFocus();
-    expect(list.scrollTop).toBe(SCROLL_OFFSET_BELOW_VIEWPORT);
-  });
-
-  test("drops a thumbnail preview whose element or shell is missing", () => {
-    const list = makeShell();
-    const { result, listRef } = setup({ list });
-
-    act(() => result.current.showThumbPreview(1));
-    expect(result.current.thumbPreview).toBeNull();
-
-    const thumb = document.createElement("div");
-    thumb.getBoundingClientRect = () => rect({ top: 0, bottom: 40 });
-    act(() => result.current.registerThumbElement(1, thumb));
-    act(() => result.current.showThumbPreview(1));
-    expect(result.current.thumbPreview).toEqual({ noteId: 1, offsetY: 81 });
-
-    act(() => result.current.hideThumbPreview(2));
-    expect(result.current.thumbPreview).toEqual({ noteId: 1, offsetY: 81 });
-
-    act(() => result.current.hideThumbPreview(1));
-    expect(result.current.thumbPreview).toBeNull();
-
-    listRef.current = null;
-    act(() => result.current.registerThumbElement(1, thumb));
-    act(() => result.current.showThumbPreview(1));
-    expect(result.current.thumbPreview).toBeNull();
-  });
-});
-
-describe("useShowcasePickerList keyboard guards", () => {
-  test("ignores modified keys and non-row controls", () => {
-    const { row, checkbox } = makeRow();
-    row.append(checkbox);
-    const { result } = setup();
-
-    act(() => {
-      result.current.handleListKeyDown(
-        keyEvent("ArrowDown", { metaKey: true }),
-      );
-      result.current.handleListKeyDown(keyEvent("ArrowDown", { target: row }));
-      result.current.handleListKeyDown(keyEvent("Enter", { target: checkbox }));
-    });
-    expect(row).not.toHaveFocus();
-  });
-
-  test("handles empty lists and all-added lists without moving focus", () => {
-    const empty = setup({ visible: [] });
-    const { checkbox } = makeRow();
-    act(() => {
-      empty.result.current.handleListKeyDown(
-        keyEvent("ArrowDown", { target: checkbox }),
-      );
-      empty.result.current.handleListKeyDown(
-        keyEvent("PageDown", { target: checkbox }),
-      );
-    });
-    expect(virtual.scrollToIndex).not.toHaveBeenCalled();
-
-    const { result, filterBarRef } = setup();
-    const firstRow = makeRow(rect({ top: 120, bottom: 160 }));
-    act(() => {
-      result.current.registerRowElement(1, firstRow.row);
-      result.current.focusFirstRow();
-    });
-    expect(firstRow.checkbox).toHaveFocus();
-    act(() => {
-      result.current.handleListKeyDown(
-        keyEvent("ArrowUp", { target: firstRow.checkbox }),
-      );
-    });
-    expect(filterBarRef.current.focus).toHaveBeenCalled();
-  });
-
-  test("skips disabled added rows and empty edge jumps", () => {
-    const added = setup({ addedIds: new Set([1, 2]) });
-    const { row, checkbox } = makeRow();
-
-    act(() => {
-      added.result.current.registerRowElement(1, row);
-      added.result.current.handleListKeyDown(
-        keyEvent("ArrowDown", { target: checkbox }),
-      );
-      added.result.current.handleListKeyDown(
-        keyEvent("End", { target: checkbox }),
-      );
-    });
-    expect(virtual.scrollToIndex).not.toHaveBeenCalled();
-  });
-
-  test("pages through rows and activates a checkbox with Enter", () => {
-    const list = makeShell({ clientHeight: DEFAULT_SHELL_CLIENT_HEIGHT });
-    const first = makeRow(rect({ top: 120, bottom: 160 }));
-    const second = makeRow(rect({ top: 160, bottom: 200 }));
-    const click = vi.fn();
-    second.checkbox.addEventListener("click", click);
-    const { result } = setup({ list });
-
-    act(() => {
-      result.current.registerRowElement(1, first.row);
-      result.current.registerRowElement(2, second.row);
-      result.current.focusFirstRow();
-    });
-    act(() => {
-      result.current.handleListKeyDown(
-        keyEvent("PageDown", { target: first.checkbox }),
-      );
-    });
-    expect(second.checkbox).toHaveFocus();
-    act(() => {
-      result.current.handleListKeyDown(
-        keyEvent("Home", { target: second.checkbox }),
-      );
-      result.current.handleListKeyDown(
-        keyEvent("Enter", { target: second.checkbox }),
-      );
-    });
-    expect(first.checkbox).toHaveFocus();
-    expect(click).toHaveBeenCalled();
-  });
-
-  test("removes registered rows and thumbs", () => {
-    const { result } = setup();
-    const { row } = makeRow();
-
-    act(() => {
-      result.current.registerRowElement(1, row);
-      result.current.registerRowElement(1, null);
-      result.current.registerThumbElement(1, null);
-    });
-    expect(result.current.thumbPreview).toBeNull();
-  });
-});

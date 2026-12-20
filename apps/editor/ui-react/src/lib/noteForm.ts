@@ -13,25 +13,61 @@ export type ThumbSide = "front" | "back";
 type ImageVariant = "full" | "thumbnail";
 export type SaveIntent = "stay" | "return";
 
-export const NOTE_FIELD_LABELS = {
-  denomination: "Denomination",
-  issue_date: "Date",
-  catalog_number: "Catalog #",
-  grading_company: "Grading Company",
-  grade: "Grade",
-  watermark: "Watermark",
-  serial: "Serial",
-  url: "URL",
-  notes: "Notes",
-} as const;
+const NOTE_FIELD_LABELS = {
+    denomination: "Denomination",
+    issue_date: "Date",
+    catalog_number: "Catalog #",
+    grading_company: "Grading Company",
+    grade: "Grade",
+    watermark: "Watermark",
+    serial: "Serial",
+    url: "URL",
+    notes: "Notes",
+  } as const,
+  NOTE_TEXT_FIELD_NAMES = Object.keys(NOTE_FIELD_LABELS) as TextFieldName[],
+  TEXT_FIELD_NAMES = new Set<string>(NOTE_TEXT_FIELD_NAMES),
+  emptyNoteForm: NoteFormState = {
+    denomination: "",
+    issue_date: "",
+    catalog_number: "",
+    grading_company: "",
+    grade: "",
+    watermark: "",
+    serial: "",
+    url: "",
+    notes: "",
+    owned: false,
+    tags: [],
+  },
+  imageSlots: ImageSlot[] = [
+    {
+      key: "image_front_full",
+      type: "front",
+      variant: "full",
+      label: "Front full",
+    },
+    {
+      key: "image_back_full",
+      type: "back",
+      variant: "full",
+      label: "Back full",
+    },
+    {
+      key: "image_front_thumbnail",
+      type: "front",
+      variant: "thumbnail",
+      label: "Front thumbnail",
+    },
+    {
+      key: "image_back_thumbnail",
+      type: "back",
+      variant: "thumbnail",
+      label: "Back thumbnail",
+    },
+  ];
+export { NOTE_FIELD_LABELS, NOTE_TEXT_FIELD_NAMES, emptyNoteForm, imageSlots };
 
 export type TextFieldName = keyof typeof NOTE_FIELD_LABELS;
-
-export const NOTE_TEXT_FIELD_NAMES = Object.keys(
-  NOTE_FIELD_LABELS,
-) as TextFieldName[];
-
-const TEXT_FIELD_NAMES = new Set<string>(NOTE_TEXT_FIELD_NAMES);
 
 export interface NoteFormState {
   denomination: string;
@@ -70,42 +106,6 @@ export interface EditorState extends NoteDraftImages {
   positionReferenceId: number | null;
   scrapeDetails: JsonValue | null;
 }
-
-export const emptyNoteForm: NoteFormState = {
-  denomination: "",
-  issue_date: "",
-  catalog_number: "",
-  grading_company: "",
-  grade: "",
-  watermark: "",
-  serial: "",
-  url: "",
-  notes: "",
-  owned: false,
-  tags: [],
-};
-
-export const imageSlots: ImageSlot[] = [
-  {
-    key: "image_front_full",
-    type: "front",
-    variant: "full",
-    label: "Front full",
-  },
-  { key: "image_back_full", type: "back", variant: "full", label: "Back full" },
-  {
-    key: "image_front_thumbnail",
-    type: "front",
-    variant: "thumbnail",
-    label: "Front thumbnail",
-  },
-  {
-    key: "image_back_thumbnail",
-    type: "back",
-    variant: "thumbnail",
-    label: "Back thumbnail",
-  },
-];
 
 export function isTextFieldName(name: string): name is TextFieldName {
   return TEXT_FIELD_NAMES.has(name);
@@ -264,12 +264,14 @@ export function buildNotePayload({
     }
   }
 
-  const thumbnailSides: ThumbSide[] = ["front", "back"];
-  thumbnailSides.forEach((type) => {
-    if (generatedThumbnails[type]) {
-      payload[generateFieldForType(type)] = true;
-    }
-  });
+  {
+    const thumbnailSides: ThumbSide[] = ["front", "back"];
+    thumbnailSides.forEach((type) => {
+      if (generatedThumbnails[type]) {
+        payload[generateFieldForType(type)] = true;
+      }
+    });
+  }
 
   return payload;
 }
@@ -302,10 +304,10 @@ export async function orderNotesAfterSave({
   }
 
   // Re-fetch to avoid using a stale snapshot from form-open time.
-  const { notes: freshNotes } = await getNotes(collectionId);
-  const withoutSaved = freshNotes
-    .filter((note) => note.id !== savedNoteId)
-    .map((note) => note.id);
+  const { notes: freshNotes } = await getNotes(collectionId),
+    withoutSaved = freshNotes
+      .filter((note) => note.id !== savedNoteId)
+      .map((note) => note.id);
 
   let nextOrder: number[];
 
@@ -332,8 +334,10 @@ export async function orderNotesAfterSave({
     }
   }
 
-  const result = await reorderNotes(nextOrder, collectionId);
-  return result.notes;
+  {
+    const result = await reorderNotes(nextOrder, collectionId);
+    return result.notes;
+  }
 }
 
 interface SaveNoteDraftInput {
@@ -371,10 +375,10 @@ export async function saveNoteDraft({
   selectedCollectionId,
   targetCollectionId,
 }: SaveNoteDraftInput): Promise<SaveNoteDraftResult> {
-  const payload = buildNotePayload(draft);
-  const saved = isCreateMode
-    ? await createNote(payload, targetCollectionId)
-    : await updateNote(Number(noteId), payload, selectedCollectionId);
+  const payload = buildNotePayload(draft),
+    saved = isCreateMode
+      ? await createNote(payload, targetCollectionId)
+      : await updateNote(Number(noteId), payload, selectedCollectionId);
 
   if (!isCreateMode && movingToDifferentCollection) {
     if (selectedCollectionId === null || destinationCollectionId === null) {
@@ -391,12 +395,14 @@ export async function saveNoteDraft({
     return { moved: true, note: moved.note, reorderedNotes: null };
   }
 
-  const reorderedNotes = await orderNotesAfterSave({
-    collectionId: targetCollectionId,
-    positionMode,
-    positionReferenceId,
-    savedNoteId: saved.note.id,
-  });
+  {
+    const reorderedNotes = await orderNotesAfterSave({
+      collectionId: targetCollectionId,
+      positionMode,
+      positionReferenceId,
+      savedNoteId: saved.note.id,
+    });
 
-  return { moved: false, note: saved.note, reorderedNotes };
+    return { moved: false, note: saved.note, reorderedNotes };
+  }
 }

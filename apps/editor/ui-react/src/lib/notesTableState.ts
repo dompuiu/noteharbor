@@ -19,8 +19,8 @@ import {
 // One key per collection keeps every structural setting together and lets the
 // shape grow. The two older keys are dropped on load: the global table state
 // (sort + filters) and the per-collection column list.
-const tableStateStorageKeyPrefix = "noteharbor.notesTableState";
-const legacyColumnsStorageKeyPrefix = "noteharbor.notesTableColumns";
+const tableStateStorageKeyPrefix = "noteharbor.notesTableState",
+  legacyColumnsStorageKeyPrefix = "noteharbor.notesTableColumns";
 
 export function tableStateStorageKey(collectionId: number): string {
   return `${tableStateStorageKeyPrefix}.${collectionId}`;
@@ -43,8 +43,8 @@ export async function hydrateDesktopTableStates(): Promise<void> {
   for (const [rawCollectionId, storedTableState] of Object.entries(
     storedStates,
   )) {
-    const collectionId = Number.parseInt(rawCollectionId, 10);
-    const tableState: unknown = storedTableState;
+    const collectionId = Number.parseInt(rawCollectionId, 10),
+      tableState: unknown = storedTableState;
 
     if (
       String(collectionId) !== rawCollectionId ||
@@ -56,13 +56,15 @@ export async function hydrateDesktopTableStates(): Promise<void> {
       continue;
     }
 
-    const storageKey = tableStateStorageKey(collectionId);
+    {
+      const storageKey = tableStateStorageKey(collectionId);
 
-    if (window.localStorage.getItem(storageKey) !== null) {
-      continue;
+      if (window.localStorage.getItem(storageKey) !== null) {
+        continue;
+      }
+
+      window.localStorage.setItem(storageKey, JSON.stringify(tableState));
     }
-
-    window.localStorage.setItem(storageKey, JSON.stringify(tableState));
   }
 }
 
@@ -100,8 +102,8 @@ export function loadTableState(collectionId: number): VisibleTableState {
     return defaultTableState();
   }
 
-  const storageKey = tableStateStorageKey(collectionId);
-  const parsedValue = readStoredTableState(storageKey);
+  const storageKey = tableStateStorageKey(collectionId),
+    parsedValue = readStoredTableState(storageKey);
 
   if (!parsedValue) {
     return defaultTableState();

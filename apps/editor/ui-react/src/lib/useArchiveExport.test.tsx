@@ -9,20 +9,19 @@ import { exportArchive } from "./api";
 import { useArchiveExport } from "./useArchiveExport";
 import { makeCollection, makeShowcase } from "../test/fixtures";
 
-const SHOWCASE_ID = 10;
-const RELOADED_COLLECTION_ID = 3;
-
-const collections = [
-  makeCollection({ id: 1, name: "Default" }),
-  makeCollection({ id: 2, name: "Extras" }),
-];
-const showcases = [
-  makeShowcase({
-    id: SHOWCASE_ID,
-    name: "Show One",
-    required_collection_ids: [1],
-  }),
-];
+const SHOWCASE_ID = 10,
+  RELOADED_COLLECTION_ID = 3,
+  collections = [
+    makeCollection({ id: 1, name: "Default" }),
+    makeCollection({ id: 2, name: "Extras" }),
+  ],
+  showcases = [
+    makeShowcase({
+      id: SHOWCASE_ID,
+      name: "Show One",
+      required_collection_ids: [1],
+    }),
+  ];
 
 function options(
   overrides: Partial<Parameters<typeof useArchiveExport>[0]> = {},
@@ -134,13 +133,15 @@ describe("useArchiveExport run", () => {
       path: "/tmp/archive.zip",
       omittedShowcases: [],
     });
-    const { result } = renderHook(() =>
-      useArchiveExport(options({ onExported })),
-    );
+    {
+      const { result } = renderHook(() =>
+        useArchiveExport(options({ onExported })),
+      );
 
-    await act(async () => {
-      await result.current.runExport();
-    });
+      await act(async () => {
+        await result.current.runExport();
+      });
+    }
 
     expect(exportArchive).toHaveBeenCalledWith([1, 2], [SHOWCASE_ID]);
     expect(onExported).toHaveBeenCalledWith({
@@ -155,24 +156,26 @@ describe("useArchiveExport run", () => {
   test("reports nothing when the save dialog is dismissed", async () => {
     const onExported = vi.fn();
     vi.mocked(exportArchive).mockResolvedValue(null);
-    const { result } = renderHook(() =>
-      useArchiveExport(options({ onExported })),
-    );
+    {
+      const { result } = renderHook(() =>
+        useArchiveExport(options({ onExported })),
+      );
 
-    await act(async () => {
-      await result.current.runExport();
-    });
+      await act(async () => {
+        await result.current.runExport();
+      });
+    }
 
     expect(onExported).not.toHaveBeenCalled();
   });
 
   test("refuses to run while the server is busy", async () => {
-    const setError = vi.fn();
-    const { result } = renderHook(() =>
-      useArchiveExport(
-        options({ isBusy: true, busyMessage: "busy now", setError }),
-      ),
-    );
+    const setError = vi.fn(),
+      { result } = renderHook(() =>
+        useArchiveExport(
+          options({ isBusy: true, busyMessage: "busy now", setError }),
+        ),
+      );
 
     await act(async () => {
       await result.current.runExport();
@@ -183,10 +186,8 @@ describe("useArchiveExport run", () => {
   });
 
   test("refuses to run while a showcase misses a collection", async () => {
-    const setError = vi.fn();
-    const { result } = renderHook(() =>
-      useArchiveExport(options({ setError })),
-    );
+    const setError = vi.fn(),
+      { result } = renderHook(() => useArchiveExport(options({ setError })));
 
     act(() => {
       result.current.handleCollectionToggle(1, false);
@@ -204,13 +205,15 @@ describe("useArchiveExport run", () => {
   test("reports a failed export", async () => {
     const setError = vi.fn();
     vi.mocked(exportArchive).mockRejectedValue(new Error("disk full"));
-    const { result } = renderHook(() =>
-      useArchiveExport(options({ setError })),
-    );
+    {
+      const { result } = renderHook(() =>
+        useArchiveExport(options({ setError })),
+      );
 
-    await act(async () => {
-      await result.current.runExport();
-    });
+      await act(async () => {
+        await result.current.runExport();
+      });
+    }
 
     expect(setError).toHaveBeenCalledWith("disk full");
   });

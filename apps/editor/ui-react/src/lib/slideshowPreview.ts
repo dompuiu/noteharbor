@@ -28,10 +28,10 @@ const SLIDE_PREVIEW_WIDTH = 1600;
 // pass their own fallback.
 export function fileNameFromPath(path: string | null | undefined): string {
   const segments = String(path ?? "")
-    .split(/[?#]/)[0]
-    .split("/")
-    .filter(Boolean);
-  const name = segments.at(-1) ?? "";
+      .split(/[?#]/)[0]
+      .split("/")
+      .filter(Boolean),
+    name = segments.at(-1) ?? "";
 
   try {
     return decodeURIComponent(name);
@@ -49,8 +49,8 @@ function versionedImagePath(
     return null;
   }
 
-  const separator = path.includes("?") ? "&" : "?";
-  const params = [];
+  const separator = path.includes("?") ? "&" : "?",
+    params = [];
 
   if (version) {
     params.push(`v=${encodeURIComponent(version)}`);
@@ -81,35 +81,34 @@ export function getPreviewItems(
   note: Note,
   { includeMissingSides = false }: { includeMissingSides?: boolean } = {},
 ): PreviewItem[] {
-  const items: PreviewItem[] = [];
-  const frontFull = pickImage(note, "front", "full");
-  const backFull = pickImage(note, "back", "full");
-  const frontThumb = pickImage(note, "front", "thumbnail") || frontFull;
-  const backThumb = pickImage(note, "back", "thumbnail") || backFull;
-  const frontSlide =
-    pickImage(note, "front", "full", SLIDE_PREVIEW_WIDTH) || frontThumb;
-  const backSlide =
-    pickImage(note, "back", "full", SLIDE_PREVIEW_WIDTH) || backThumb;
-
-  const noteLabel = getNoteDisplayLabel(note);
-  const frontItem: PreviewItem = {
-    alt: `${noteLabel}, Front`,
-    kind: "front",
-    label: "Front",
-    // `src` stays the full scan for the popover; `slide` is the right-sized
-    // plate the room paints.
-    src: frontFull || frontThumb,
-    slide: frontSlide || frontFull,
-    thumb: frontThumb || frontFull,
-  };
-  const backItem: PreviewItem = {
-    alt: `${noteLabel}, Back`,
-    kind: "back",
-    label: "Back",
-    src: backFull || backThumb,
-    slide: backSlide || backFull,
-    thumb: backThumb || backFull,
-  };
+  const items: PreviewItem[] = [],
+    frontFull = pickImage(note, "front", "full"),
+    backFull = pickImage(note, "back", "full"),
+    frontThumb = pickImage(note, "front", "thumbnail") || frontFull,
+    backThumb = pickImage(note, "back", "thumbnail") || backFull,
+    frontSlide =
+      pickImage(note, "front", "full", SLIDE_PREVIEW_WIDTH) || frontThumb,
+    backSlide =
+      pickImage(note, "back", "full", SLIDE_PREVIEW_WIDTH) || backThumb,
+    noteLabel = getNoteDisplayLabel(note),
+    frontItem: PreviewItem = {
+      alt: `${noteLabel}, Front`,
+      kind: "front",
+      label: "Front",
+      // `src` stays the full scan for the popover; `slide` is the right-sized
+      // plate the room paints.
+      src: frontFull || frontThumb,
+      slide: frontSlide || frontFull,
+      thumb: frontThumb || frontFull,
+    },
+    backItem: PreviewItem = {
+      alt: `${noteLabel}, Back`,
+      kind: "back",
+      label: "Back",
+      src: backFull || backThumb,
+      slide: backSlide || backFull,
+      thumb: backThumb || backFull,
+    };
 
   if (frontItem.src || includeMissingSides) {
     items.push(frontItem);
@@ -147,14 +146,16 @@ export function resolveNoteCollectionName(
     return ownName;
   }
 
-  const collectionId = note?.collection_id;
-  const mappedName =
-    collectionId == null
-      ? ""
-      : String(collectionNames?.[collectionId] ?? "").trim();
+  {
+    const collectionId = note?.collection_id,
+      mappedName =
+        collectionId == null
+          ? ""
+          : String(collectionNames?.[collectionId] ?? "").trim();
 
-  if (mappedName) {
-    return mappedName;
+    if (mappedName) {
+      return mappedName;
+    }
   }
 
   return String(collectionName).trim();

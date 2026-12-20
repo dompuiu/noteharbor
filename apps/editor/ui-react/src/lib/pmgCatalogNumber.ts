@@ -13,18 +13,22 @@ function extractCatalogNumberFromPmNote(
     return null;
   }
 
-  const region = textValue(regionValue ?? "").trim();
-  if (region && normalized.toUpperCase().startsWith(region.toUpperCase())) {
-    const catalogNumber = normalized.slice(region.length).trim();
-    if (catalogNumber) {
-      return catalogNumber;
+  {
+    const region = textValue(regionValue ?? "").trim();
+    if (region && normalized.toUpperCase().startsWith(region.toUpperCase())) {
+      const catalogNumber = normalized.slice(region.length).trim();
+      if (catalogNumber) {
+        return catalogNumber;
+      }
     }
   }
 
   // Pages without a region keep the historical digit-run read.
-  const compact = normalized.replaceAll(/[\s_-]+/g, "");
-  const match = /(\d+[A-Za-z]*)/.exec(compact);
-  return match ? match[1] : null;
+  {
+    const compact = normalized.replaceAll(/[\s_-]+/g, ""),
+      match = /(\d+[A-Za-z]*)/.exec(compact);
+    return match ? match[1] : null;
+  }
 }
 
 export { extractCatalogNumberFromPmNote };

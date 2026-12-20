@@ -6,9 +6,9 @@ import { NotesTable } from "./NotesTable";
 import { makeCollection, makeNote } from "../test/fixtures";
 import type { Note } from "../types/domain";
 
-const ROW_HEIGHT = 43;
-const THIRD_NOTE_ID = 3;
-const INITIAL_NOTE_COUNT = 3;
+const ROW_HEIGHT = 43,
+  THIRD_NOTE_ID = 3,
+  INITIAL_NOTE_COUNT = 3;
 
 vi.mock("../lib/api", () => ({
   createNote: vi.fn(),
@@ -149,14 +149,16 @@ describe("NotesTable semantics", () => {
     const { container } = renderTable();
     await screen.findByText("AAAA");
 
-    const bodyRows = within(
-      requireElement(container.querySelector("tbody")),
-    ).getAllByRole("row");
-    expect(bodyRows).toHaveLength(INITIAL_NOTE_COUNT);
+    {
+      const bodyRows = within(
+        requireElement(container.querySelector("tbody")),
+      ).getAllByRole("row");
+      expect(bodyRows).toHaveLength(INITIAL_NOTE_COUNT);
 
-    for (const row of bodyRows) {
-      expect(row.tagName).toBe("TR");
-      expect(row).not.toHaveAttribute("role");
+      for (const row of bodyRows) {
+        expect(row.tagName).toBe("TR");
+        expect(row).not.toHaveAttribute("role");
+      }
     }
 
     // No row is exposed under its text as a button; the only buttons that
@@ -170,11 +172,13 @@ describe("NotesTable semantics", () => {
     const { container } = renderTable();
     await screen.findByText("AAAA");
 
-    const headerCells = [...container.querySelectorAll("thead th")];
-    expect(headerCells.length).toBeGreaterThan(0);
+    {
+      const headerCells = [...container.querySelectorAll("thead th")];
+      expect(headerCells.length).toBeGreaterThan(0);
 
-    for (const cell of headerCells) {
-      expect(cell).toHaveAttribute("scope", "col");
+      for (const cell of headerCells) {
+        expect(cell).toHaveAttribute("scope", "col");
+      }
     }
   });
 
@@ -183,17 +187,19 @@ describe("NotesTable semantics", () => {
     renderTable();
     await screen.findByText("AAAA");
 
-    const link = screen.getByRole("link", { name: "AAAA" });
-    expect(link).toHaveAttribute("href", "https://example.test/aaaa");
-    expect(link).toHaveAttribute("target", "_blank");
-    expect(link).toHaveAttribute("rel", "noreferrer");
+    {
+      const link = screen.getByRole("link", { name: "AAAA" });
+      expect(link).toHaveAttribute("href", "https://example.test/aaaa");
+      expect(link).toHaveAttribute("target", "_blank");
+      expect(link).toHaveAttribute("rel", "noreferrer");
 
-    // Stop jsdom from attempting the new-tab navigation; the click must still
-    // bubble so this proves the row's slideshow handler is suppressed.
-    link.addEventListener("click", (event) => event.preventDefault(), {
-      once: true,
-    });
-    await user.click(link);
+      // Stop jsdom from attempting the new-tab navigation; the click must still
+      // bubble so this proves the row's slideshow handler is suppressed.
+      link.addEventListener("click", (event) => event.preventDefault(), {
+        once: true,
+      });
+      await user.click(link);
+    }
 
     expect(currentHash()).not.toContain("slideshow");
   });
@@ -214,10 +220,12 @@ describe("NotesTable semantics", () => {
 
     await user.click(screen.getByRole("button", { name: "Actions for AAAA" }));
 
-    const source = await screen.findByRole("menuitem", {
-      name: "Open source",
-    });
-    expect(source).toHaveAttribute("href", "https://example.test/aaaa");
+    {
+      const source = await screen.findByRole("menuitem", {
+        name: "Open source",
+      });
+      expect(source).toHaveAttribute("href", "https://example.test/aaaa");
+    }
   });
 
   test("arrow keys still move the row cursor", async () => {
@@ -288,12 +296,14 @@ describe("NotesTable semantics", () => {
     renderTable();
     await screen.findByText("AAAA");
 
-    const checkbox = within(rowFor("AAAA")).getByRole("checkbox");
-    const cell = requireElement(checkbox.closest("td"));
+    {
+      const checkbox = within(rowFor("AAAA")).getByRole("checkbox"),
+        cell = requireElement(checkbox.closest("td"));
 
-    await user.click(cell);
+      await user.click(cell);
 
-    expect(checkbox).toBeChecked();
+      expect(checkbox).toBeChecked();
+    }
     // The cell's own click still stops at the selection: it must not open
     // the note the way the rest of the row does.
     expect(currentHash()).not.toContain("slideshow");
@@ -304,12 +314,14 @@ describe("NotesTable semantics", () => {
     renderTable();
     await screen.findByText("AAAA");
 
-    const selectAll = screen.getByRole("checkbox", {
-      name: "Select all visible rows",
-    });
-    const cell = requireElement(selectAll.closest("th"));
+    {
+      const selectAll = screen.getByRole("checkbox", {
+          name: "Select all visible rows",
+        }),
+        cell = requireElement(selectAll.closest("th"));
 
-    await user.click(cell);
+      await user.click(cell);
+    }
 
     for (const denomination of ["AAAA", "BBBB", "CCCC"]) {
       expect(within(rowFor(denomination)).getByRole("checkbox")).toBeChecked();

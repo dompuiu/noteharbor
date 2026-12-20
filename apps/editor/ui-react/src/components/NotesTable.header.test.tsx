@@ -8,8 +8,8 @@ import { chooseFilterField } from "../test/filterBar";
 import { makeCollection, makeNote } from "../test/fixtures";
 import type { Note } from "../types/domain";
 
-const ROW_HEIGHT = 43;
-const THIRD_NOTE_ID = 3;
+const ROW_HEIGHT = 43,
+  THIRD_NOTE_ID = 3;
 
 vi.mock("../lib/api", () => ({
   deleteNote: vi.fn(),
@@ -106,8 +106,8 @@ describe("NotesTable header controls", () => {
   test("keeps Add note in the table rail without a collection selector", async () => {
     renderTable();
 
-    const addNote = await screen.findByRole("button", { name: "Add note" });
-    const rail = document.querySelector(".table-rail");
+    const addNote = await screen.findByRole("button", { name: "Add note" }),
+      rail = document.querySelector(".table-rail");
 
     expect(
       screen.queryByLabelText("Active collection"),
@@ -141,28 +141,32 @@ describe("NotesTable header controls", () => {
     // Cancel/Save sit right after the field; Delete stays in the rail.
     expect(screen.getAllByRole("button", { name: "Save" })).toHaveLength(1);
     expect(screen.getAllByRole("button", { name: "Cancel" })).toHaveLength(1);
-    const formLabels = [
-      ...requireElement(
-        screen
-          .getByRole("textbox", { name: "Collection name" })
-          .closest("form"),
-        "collection form",
-      ).querySelectorAll("button"),
-    ].map((button) => button.textContent.trim());
-    expect(formLabels).toEqual(["Save", "Cancel"]);
+    {
+      const formLabels = [
+        ...requireElement(
+          screen
+            .getByRole("textbox", { name: "Collection name" })
+            .closest("form"),
+          "collection form",
+        ).querySelectorAll("button"),
+      ].map((button) => button.textContent.trim());
+      expect(formLabels).toEqual(["Save", "Cancel"]);
+    }
 
-    const railLabels = [
-      ...requireElement(
-        deleteButton.closest(".inline-actions"),
-        "collection actions",
-      ).querySelectorAll("button"),
-    ].map((button) => button.textContent.trim());
-    expect(railLabels).toEqual(["Delete collection"]);
+    {
+      const railLabels = [
+        ...requireElement(
+          deleteButton.closest(".inline-actions"),
+          "collection actions",
+        ).querySelectorAll("button"),
+      ].map((button) => button.textContent.trim());
+      expect(railLabels).toEqual(["Delete collection"]);
+    }
   });
 
   test("the inline Cancel leaves collection edit without saving", async () => {
-    const user = userEvent.setup();
-    const onCancelCollectionEdit = vi.fn();
+    const user = userEvent.setup(),
+      onCancelCollectionEdit = vi.fn();
     renderTable({
       isCollectionEditing: true,
       collectionEditName: "Changed",
@@ -218,10 +222,14 @@ describe("NotesTable header controls", () => {
     // is, and a caption above the name only pushes the rows down.
     expect(container.querySelector(".collection-eyebrow")).toBeNull();
 
-    const title = screen.getByRole("heading", { name: "Test" });
-    const heading = document.querySelector(".panel-heading");
-    expect(heading).toContainElement(title);
-    expect(document.querySelector(".table-shell")).not.toContainElement(title);
+    {
+      const title = screen.getByRole("heading", { name: "Test" }),
+        heading = document.querySelector(".panel-heading");
+      expect(heading).toContainElement(title);
+      expect(document.querySelector(".table-shell")).not.toContainElement(
+        title,
+      );
+    }
   });
 
   test("shows the collection title as its rename control", async () => {
@@ -258,8 +266,8 @@ describe("NotesTable header controls", () => {
   });
 
   test("pressing Escape in edit mode without row focus cancels the edit", async () => {
-    const user = userEvent.setup();
-    const onCancelCollectionEdit = vi.fn();
+    const user = userEvent.setup(),
+      onCancelCollectionEdit = vi.fn();
     render(
       <MemoryRouter initialEntries={["/catalog/collections/1/edit"]}>
         <NotesTable
@@ -290,23 +298,24 @@ describe("NotesTable header emphasis", () => {
 
     await screen.findByLabelText("Reorder AAAA");
 
-    const labels = [
-      ...container.querySelectorAll("thead tr:first-child .sort-button"),
-    ].map((button) => button.textContent.trim());
-    expect(labels.length).toBeGreaterThan(0);
-    expect(labels).toContain("Denomination");
-    expect(labels).toContain("Catalog #");
-    expect(labels).not.toContain("DENOMINATION");
-    expect(labels).not.toContain("CATALOG #");
+    {
+      const labels = [
+        ...container.querySelectorAll("thead tr:first-child .sort-button"),
+      ].map((button) => button.textContent.trim());
+      expect(labels.length).toBeGreaterThan(0);
+      expect(labels).toContain("Denomination");
+      expect(labels).toContain("Catalog #");
+      expect(labels).not.toContain("DENOMINATION");
+      expect(labels).not.toContain("CATALOG #");
+    }
   });
   test("only the sorted column carries the active sort class", async () => {
     renderTable();
-    const user = userEvent.setup();
-
-    const idButton = await screen.findByRole("button", { name: /^#/ });
-    const denominationButton = screen.getByRole("button", {
-      name: /Denomination/,
-    });
+    const user = userEvent.setup(),
+      idButton = await screen.findByRole("button", { name: /^#/ }),
+      denominationButton = screen.getByRole("button", {
+        name: /Denomination/,
+      });
     expect(idButton.classList.contains("sort-button--active")).toBe(true);
     expect(denominationButton.classList.contains("sort-button--active")).toBe(
       false,

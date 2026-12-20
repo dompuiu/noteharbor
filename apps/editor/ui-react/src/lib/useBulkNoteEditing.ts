@@ -50,27 +50,26 @@ export function useBulkNoteEditing({
   // notes as an ordered list, because a bulk move keeps the order the
   // collector sees in the table.
   const [moveRequest, setMoveRequest] = useState<{ noteIds: number[] } | null>(
-    null,
-  );
-  // The bulk Tag panel. The Table owns the open state, the vocabulary fetch and
-  // the write; the panel only stages an add/remove set against the selection.
-  const [tagsOpen, setTagsOpen] = useState(false);
-  const [tagVocabulary, setTagVocabulary] = useState<string[]>([]);
-  const [tagVocabularyLoading, setTagVocabularyLoading] = useState(false);
-  const [tagVocabularyError, setTagVocabularyError] = useState("");
-  const [tagsSaving, setTagsSaving] = useState(false);
-  const [tagsError, setTagsError] = useState("");
-  const bulkTagsButtonRef = useRef<HTMLButtonElement | null>(null);
-  // The bulk Ownership panel follows the same shape: one panel, one staged
-  // choice, one write. It replaces the old Mark owned / Mark unowned pair.
-  const [ownershipOpen, setOwnershipOpen] = useState(false);
-  const [ownershipSaving, setOwnershipSaving] = useState(false);
-  const [ownershipError, setOwnershipError] = useState("");
-  const bulkOwnershipButtonRef = useRef<HTMLButtonElement | null>(null);
-
-  // A staged change belongs to the selection it was built against: any row
-  // checkbox or Select all change closes the open panel and discards it.
-  const [previousSelectedIds, setPreviousSelectedIds] = useState(selectedIds);
+      null,
+    ),
+    // The bulk Tag panel. The Table owns the open state, the vocabulary fetch and
+    // the write; the panel only stages an add/remove set against the selection.
+    [tagsOpen, setTagsOpen] = useState(false),
+    [tagVocabulary, setTagVocabulary] = useState<string[]>([]),
+    [tagVocabularyLoading, setTagVocabularyLoading] = useState(false),
+    [tagVocabularyError, setTagVocabularyError] = useState(""),
+    [tagsSaving, setTagsSaving] = useState(false),
+    [tagsError, setTagsError] = useState(""),
+    bulkTagsButtonRef = useRef<HTMLButtonElement | null>(null),
+    // The bulk Ownership panel follows the same shape: one panel, one staged
+    // choice, one write. It replaces the old Mark owned / Mark unowned pair.
+    [ownershipOpen, setOwnershipOpen] = useState(false),
+    [ownershipSaving, setOwnershipSaving] = useState(false),
+    [ownershipError, setOwnershipError] = useState(""),
+    bulkOwnershipButtonRef = useRef<HTMLButtonElement | null>(null),
+    // A staged change belongs to the selection it was built against: any row
+    // checkbox or Select all change closes the open panel and discards it.
+    [previousSelectedIds, setPreviousSelectedIds] = useState(selectedIds);
   if (previousSelectedIds !== selectedIds) {
     setPreviousSelectedIds(selectedIds);
     setTagsOpen(false);
@@ -79,52 +78,56 @@ export function useBulkNoteEditing({
     setOwnershipError("");
   }
 
-  const tagFetchKey =
-    tagsOpen && collectionId != null && Number.isInteger(collectionId)
-      ? `${collectionId}`
-      : null;
-  const [previousTagFetchKey, setPreviousTagFetchKey] = useState<string | null>(
-    null,
-  );
-  if (previousTagFetchKey !== tagFetchKey) {
-    setPreviousTagFetchKey(tagFetchKey);
-    if (tagFetchKey != null) {
-      setTagVocabularyLoading(true);
-      setTagVocabularyError("");
+  {
+    const tagFetchKey =
+        tagsOpen && collectionId != null && Number.isInteger(collectionId)
+          ? `${collectionId}`
+          : null,
+      [previousTagFetchKey, setPreviousTagFetchKey] = useState<string | null>(
+        null,
+      );
+    if (previousTagFetchKey !== tagFetchKey) {
+      setPreviousTagFetchKey(tagFetchKey);
+      if (tagFetchKey != null) {
+        setTagVocabularyLoading(true);
+        setTagVocabularyError("");
+      }
     }
+
+    useEffect(() => {
+      if (tagFetchKey == null || collectionId == null) {
+        return;
+      }
+
+      let active = true;
+
+      getTags(collectionId)
+        .then((payload) => {
+          if (active) {
+            setTagVocabulary(
+              payload.tags.map((tag) => tag.name).filter(Boolean),
+            );
+          }
+        })
+        .catch((fetchError) => {
+          if (active) {
+            // The panel merges the selection's own Tags in, so a failed fetch
+            // degrades the suggestions instead of blocking the edit.
+            setTagVocabulary([]);
+            setTagVocabularyError(errorMessage(fetchError));
+          }
+        })
+        .finally(() => {
+          if (active) {
+            setTagVocabularyLoading(false);
+          }
+        });
+
+      return () => {
+        active = false;
+      };
+    }, [collectionId, tagFetchKey]);
   }
-
-  useEffect(() => {
-    if (tagFetchKey == null || collectionId == null) {
-      return;
-    }
-
-    let active = true;
-
-    getTags(collectionId)
-      .then((payload) => {
-        if (active) {
-          setTagVocabulary(payload.tags.map((tag) => tag.name).filter(Boolean));
-        }
-      })
-      .catch((fetchError) => {
-        if (active) {
-          // The panel merges the selection's own Tags in, so a failed fetch
-          // degrades the suggestions instead of blocking the edit.
-          setTagVocabulary([]);
-          setTagVocabularyError(errorMessage(fetchError));
-        }
-      })
-      .finally(() => {
-        if (active) {
-          setTagVocabularyLoading(false);
-        }
-      });
-
-    return () => {
-      active = false;
-    };
-  }, [collectionId, tagFetchKey]);
 
   function openMoveDialog(noteIds: number[]) {
     if (!canMoveNotes || noteIds.length === 0) {
@@ -294,12 +297,12 @@ export function useBulkNoteEditing({
     // The dialog is modal but the selection that opened it is not frozen:
     // abort if it changed underneath, rather than wiping Tags from rows the
     // collector no longer has selected.
-    const expectedIds = selectedNotes.map((note) => note.id).join(",");
-    const confirmed = await requestConfirmation({
-      title: `Remove all tags from ${selectedNotes.length} note${selectedNotes.length === 1 ? "" : "s"}?`,
-      body: "Every selected note loses every tag.",
-      confirmLabel: "Remove all tags",
-    });
+    const expectedIds = selectedNotes.map((note) => note.id).join(","),
+      confirmed = await requestConfirmation({
+        title: `Remove all tags from ${selectedNotes.length} note${selectedNotes.length === 1 ? "" : "s"}?`,
+        body: "Every selected note loses every tag.",
+        confirmLabel: "Remove all tags",
+      });
 
     if (confirmed && selectedIdsRef.current.join(",") === expectedIds) {
       await applyTags({ add: [], remove: tagNames });

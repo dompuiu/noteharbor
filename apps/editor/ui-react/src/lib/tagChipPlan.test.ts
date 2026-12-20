@@ -4,10 +4,10 @@ import type { Tag } from "../types/domain";
 import { computeVisibleTagPlan } from "./tagChipPlan";
 import { makeTag } from "../test/fixtures";
 
-const CHAR_WIDTH_PX = 8;
-const WIDE_COLUMN_WIDTH = 10_000;
-const MEDIUM_COLUMN_WIDTH = 80;
-const NARROW_COLUMN_WIDTH = 10;
+const CHAR_WIDTH_PX = 8,
+  WIDE_COLUMN_WIDTH = 10_000,
+  MEDIUM_COLUMN_WIDTH = 80,
+  NARROW_COLUMN_WIDTH = 10;
 
 // jsdom has no canvas backend, so the plan's text measure needs a stand-in
 // whose widths are predictable (CHAR_WIDTH_PX per character).
@@ -57,9 +57,11 @@ describe("tag chip plan", () => {
       makeTag({ id: 2, name: "cache-beta" }),
     ];
     computeVisibleTagPlan(first, WIDE_COLUMN_WIDTH);
-    const callsAfterFirst = measureText.mock.calls.length;
+    {
+      const callsAfterFirst = measureText.mock.calls.length;
 
-    computeVisibleTagPlan(first, WIDE_COLUMN_WIDTH);
-    expect(measureText).toHaveBeenCalledTimes(callsAfterFirst);
+      computeVisibleTagPlan(first, WIDE_COLUMN_WIDTH);
+      expect(measureText).toHaveBeenCalledTimes(callsAfterFirst);
+    }
   });
 });

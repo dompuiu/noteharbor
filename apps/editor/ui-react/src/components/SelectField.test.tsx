@@ -41,13 +41,17 @@ describe("SelectField", () => {
     expect(field()).toHaveValue("Start of collection");
 
     await user.click(field());
-    const listbox = await screen.findByRole("listbox", {
-      name: "Position in collection options",
-    });
-    expect(listbox).toHaveClass("tags-filter-dropdown");
-    const rows = within(listbox).getAllByRole("option");
-    expect(rows).toHaveLength(2);
-    expect(rows[0]).toHaveClass("tags-filter-option");
+    {
+      const listbox = await screen.findByRole("listbox", {
+        name: "Position in collection options",
+      });
+      expect(listbox).toHaveClass("tags-filter-dropdown");
+      {
+        const rows = within(listbox).getAllByRole("option");
+        expect(rows).toHaveLength(2);
+        expect(rows[0]).toHaveClass("tags-filter-option");
+      }
+    }
   });
 
   test("focusing the field does not open the list", async () => {
@@ -72,8 +76,8 @@ describe("SelectField", () => {
   });
 
   test("choosing a listed option commits its value", async () => {
-    const user = userEvent.setup();
-    const onChange = vi.fn();
+    const user = userEvent.setup(),
+      onChange = vi.fn();
     render(<Harness onChange={onChange} />);
 
     await user.click(field());
@@ -86,8 +90,8 @@ describe("SelectField", () => {
   });
 
   test("the arrows walk the list and Enter chooses", async () => {
-    const user = userEvent.setup();
-    const onChange = vi.fn();
+    const user = userEvent.setup(),
+      onChange = vi.fn();
     render(<Harness onChange={onChange} />);
 
     await user.click(field());
@@ -97,8 +101,8 @@ describe("SelectField", () => {
   });
 
   test("a typed value that is not listed is never committed", async () => {
-    const user = userEvent.setup();
-    const onChange = vi.fn();
+    const user = userEvent.setup(),
+      onChange = vi.fn();
     render(<Harness onChange={onChange} />);
 
     await user.click(field());

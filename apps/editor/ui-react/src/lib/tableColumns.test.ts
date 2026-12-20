@@ -22,23 +22,23 @@ import {
   validSortKeys,
 } from "./tableColumns";
 
-const ACTIONS_COLUMN_WIDTH = 54;
-const TABLE_WIDTH = 1600;
-const NARROW_TABLE_WIDTH = 1200;
-const SCROLLBAR_GUTTER_WIDTH = 14;
-const REORDER_COLUMN_WIDTH = 24;
-const SELECTION_COLUMN_WIDTH = 44;
-const ID_COLUMN_WIDTH = 48;
-const THUMBNAIL_COLUMN_WIDTH = 68;
-const CATALOG_WEIGHT = 116;
-const DENOMINATION_WEIGHT = 200;
-const ISSUE_DATE_WEIGHT = 110;
-const GRADING_COMPANY_WEIGHT = 96;
-const GRADE_WEIGHT = 110;
-const SERIAL_WEIGHT = 132;
-const TAGS_WEIGHT = 180;
-const RENDERED_SELECTION_WIDTH = 50;
-const RENDERED_THUMBNAIL_WIDTH = 60;
+const ACTIONS_COLUMN_WIDTH = 54,
+  TABLE_WIDTH = 1600,
+  NARROW_TABLE_WIDTH = 1200,
+  SCROLLBAR_GUTTER_WIDTH = 14,
+  REORDER_COLUMN_WIDTH = 24,
+  SELECTION_COLUMN_WIDTH = 44,
+  ID_COLUMN_WIDTH = 48,
+  THUMBNAIL_COLUMN_WIDTH = 68,
+  CATALOG_WEIGHT = 116,
+  DENOMINATION_WEIGHT = 200,
+  ISSUE_DATE_WEIGHT = 110,
+  GRADING_COMPANY_WEIGHT = 96,
+  GRADE_WEIGHT = 110,
+  SERIAL_WEIGHT = 132,
+  TAGS_WEIGHT = 180,
+  RENDERED_SELECTION_WIDTH = 50,
+  RENDERED_THUMBNAIL_WIDTH = 60;
 
 function column(key: string): TableColumn {
   const found = getTableColumn(key);
@@ -232,26 +232,26 @@ describe("table column model", () => {
 describe("tableColumnWidths", () => {
   test("keeps control columns exact and scales data columns by weight", () => {
     const widths = tableColumnWidths(
-      tableColumns,
-      TABLE_WIDTH,
-      SCROLLBAR_GUTTER_WIDTH,
-    );
-    const available =
-      TABLE_WIDTH -
-      SCROLLBAR_GUTTER_WIDTH -
-      (REORDER_COLUMN_WIDTH +
-        SELECTION_COLUMN_WIDTH +
-        ID_COLUMN_WIDTH +
-        THUMBNAIL_COLUMN_WIDTH +
-        ACTIONS_COLUMN_WIDTH);
-    const weightTotal =
-      CATALOG_WEIGHT +
-      DENOMINATION_WEIGHT +
-      ISSUE_DATE_WEIGHT +
-      GRADING_COMPANY_WEIGHT +
-      GRADE_WEIGHT +
-      SERIAL_WEIGHT +
-      TAGS_WEIGHT;
+        tableColumns,
+        TABLE_WIDTH,
+        SCROLLBAR_GUTTER_WIDTH,
+      ),
+      available =
+        TABLE_WIDTH -
+        SCROLLBAR_GUTTER_WIDTH -
+        (REORDER_COLUMN_WIDTH +
+          SELECTION_COLUMN_WIDTH +
+          ID_COLUMN_WIDTH +
+          THUMBNAIL_COLUMN_WIDTH +
+          ACTIONS_COLUMN_WIDTH),
+      weightTotal =
+        CATALOG_WEIGHT +
+        DENOMINATION_WEIGHT +
+        ISSUE_DATE_WEIGHT +
+        GRADING_COMPANY_WEIGHT +
+        GRADE_WEIGHT +
+        SERIAL_WEIGHT +
+        TAGS_WEIGHT;
 
     expect(widths).toMatchObject({
       reorder: 24,
@@ -272,24 +272,26 @@ describe("tableColumnWidths", () => {
     expect(widths.denomination).toBeGreaterThan(widths.tags);
     expect(widths.denomination).toBeGreaterThan(widths.serial);
 
-    const total = tableColumns.reduce(
-      (sum, column) => sum + widths[column.key],
-      0,
-    );
-    expect(total).toBeCloseTo(TABLE_WIDTH - SCROLLBAR_GUTTER_WIDTH);
+    {
+      const total = tableColumns.reduce(
+        (sum, column) => sum + widths[column.key],
+        0,
+      );
+      expect(total).toBeCloseTo(TABLE_WIDTH - SCROLLBAR_GUTTER_WIDTH);
+    }
   });
 
   test("shrinks the data columns but not the control columns on a narrow table", () => {
     const wide = tableColumnWidths(
-      tableColumns,
-      TABLE_WIDTH,
-      SCROLLBAR_GUTTER_WIDTH,
-    );
-    const narrow = tableColumnWidths(
-      tableColumns,
-      NARROW_TABLE_WIDTH,
-      SCROLLBAR_GUTTER_WIDTH,
-    );
+        tableColumns,
+        TABLE_WIDTH,
+        SCROLLBAR_GUTTER_WIDTH,
+      ),
+      narrow = tableColumnWidths(
+        tableColumns,
+        NARROW_TABLE_WIDTH,
+        SCROLLBAR_GUTTER_WIDTH,
+      );
 
     expect(narrow.id).toBe(wide.id);
     expect(narrow.thumbnail).toBe(wide.thumbnail);
@@ -297,17 +299,17 @@ describe("tableColumnWidths", () => {
   });
 
   test("gives a hidden column's share to the remaining data columns", () => {
-    const withoutTags = tableColumns.filter((column) => column.key !== "tags");
-    const withTags = tableColumnWidths(
-      tableColumns,
-      TABLE_WIDTH,
-      SCROLLBAR_GUTTER_WIDTH,
-    );
-    const widths = tableColumnWidths(
-      withoutTags,
-      TABLE_WIDTH,
-      SCROLLBAR_GUTTER_WIDTH,
-    );
+    const withoutTags = tableColumns.filter((column) => column.key !== "tags"),
+      withTags = tableColumnWidths(
+        tableColumns,
+        TABLE_WIDTH,
+        SCROLLBAR_GUTTER_WIDTH,
+      ),
+      widths = tableColumnWidths(
+        withoutTags,
+        TABLE_WIDTH,
+        SCROLLBAR_GUTTER_WIDTH,
+      );
 
     expect(widths.tags).toBeUndefined();
     expect(widths.serial).toBeGreaterThan(withTags.serial);
@@ -338,9 +340,9 @@ describe("stickyOffsets", () => {
 
   test("leaves no gap when a middle pinned column is hidden", () => {
     const withoutThumbnail = tableColumns.filter(
-      (column) => column.key !== "thumbnail",
-    );
-    const offsets = stickyOffsets(withoutThumbnail);
+        (column) => column.key !== "thumbnail",
+      ),
+      offsets = stickyOffsets(withoutThumbnail);
 
     expect(offsets).toEqual({
       reorder: 0,

@@ -41,11 +41,15 @@ describe("ConnectionError", () => {
     });
     expect(heading).toHaveFocus();
 
-    const alert = screen.getByRole("alert");
-    expect(alert).toHaveTextContent("Start the editor server, then try again.");
-    expect(alert).not.toContainElement(
-      screen.getByRole("button", { name: "Try again" }),
-    );
+    {
+      const alert = screen.getByRole("alert");
+      expect(alert).toHaveTextContent(
+        "Start the editor server, then try again.",
+      );
+      expect(alert).not.toContainElement(
+        screen.getByRole("button", { name: "Try again" }),
+      );
+    }
   });
 
   test("the message says the notes are unaffected", () => {
@@ -57,8 +61,8 @@ describe("ConnectionError", () => {
   });
 
   test("retry reports the click", async () => {
-    const { onRetry } = renderError();
-    const user = userEvent.setup();
+    const { onRetry } = renderError(),
+      user = userEvent.setup();
 
     await user.click(screen.getByRole("button", { name: "Try again" }));
 

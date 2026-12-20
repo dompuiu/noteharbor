@@ -288,66 +288,63 @@ function CollectionTitleRow({
 // under them. The card's rail carries only the view controls.
 export function CollectionHeading(props: CollectionHeadingProps) {
   const {
-    collectionActionError,
-    collectionEditDialog,
-    collectionEditError,
-    collectionRenameErrorId,
-    deletingCollectionEdit,
-    isCollectionEditing,
-    newCollectionError,
-    onDeleteCollectionEdit,
-    renamingCollection,
-    showingNewCollectionForm,
-  } = props;
-
-  const heading = isCollectionEditing ? (
-    <CollectionEditForm {...props} />
-  ) : showingNewCollectionForm ? (
-    <NewCollectionForm {...props} />
-  ) : renamingCollection ? (
-    <RenameCollectionForm {...props} />
-  ) : (
-    <CollectionTitleRow {...props} />
-  );
-
-  const headingActions = isCollectionEditing ? (
-    <div className="inline-actions">
-      <button
-        className="button button-danger"
-        disabled={deletingCollectionEdit}
-        onClick={onDeleteCollectionEdit ?? undefined}
-        type="button"
-      >
-        Delete collection
-      </button>
-    </div>
-  ) : null;
-
-  // The error a collection form owns, computed once: only one of the three
-  // drafts can be open, and the line under the heading is absent when there is
-  // nothing to say.
-  const headingErrorText = showingNewCollectionForm
-    ? newCollectionError
-    : isCollectionEditing
-      ? collectionEditError
-      : collectionActionError;
-  const headingNotice =
-    (isCollectionEditing && collectionEditDialog) || headingErrorText ? (
-      <>
-        {isCollectionEditing && collectionEditDialog
-          ? collectionEditDialog
-          : null}
-        {headingErrorText ? (
-          <p
-            className="error-text"
-            id={renamingCollection ? collectionRenameErrorId : undefined}
-            role="alert"
-          >
-            {headingErrorText}
-          </p>
-        ) : null}
-      </>
-    ) : null;
+      collectionActionError,
+      collectionEditDialog,
+      collectionEditError,
+      collectionRenameErrorId,
+      deletingCollectionEdit,
+      isCollectionEditing,
+      newCollectionError,
+      onDeleteCollectionEdit,
+      renamingCollection,
+      showingNewCollectionForm,
+    } = props,
+    heading = isCollectionEditing ? (
+      <CollectionEditForm {...props} />
+    ) : showingNewCollectionForm ? (
+      <NewCollectionForm {...props} />
+    ) : renamingCollection ? (
+      <RenameCollectionForm {...props} />
+    ) : (
+      <CollectionTitleRow {...props} />
+    ),
+    headingActions = isCollectionEditing ? (
+      <div className="inline-actions">
+        <button
+          className="button button-danger"
+          disabled={deletingCollectionEdit}
+          onClick={onDeleteCollectionEdit ?? undefined}
+          type="button"
+        >
+          Delete collection
+        </button>
+      </div>
+    ) : null,
+    // The error a collection form owns, computed once: only one of the three
+    // drafts can be open, and the line under the heading is absent when there is
+    // nothing to say.
+    headingErrorText = showingNewCollectionForm
+      ? newCollectionError
+      : isCollectionEditing
+        ? collectionEditError
+        : collectionActionError,
+    headingNotice =
+      (isCollectionEditing && collectionEditDialog) || headingErrorText ? (
+        <>
+          {isCollectionEditing && collectionEditDialog
+            ? collectionEditDialog
+            : null}
+          {headingErrorText ? (
+            <p
+              className="error-text"
+              id={renamingCollection ? collectionRenameErrorId : undefined}
+              role="alert"
+            >
+              {headingErrorText}
+            </p>
+          ) : null}
+        </>
+      ) : null;
 
   return (
     <div className="panel-heading panel-heading--compact">

@@ -16,17 +16,16 @@ export function useShowcaseNameField({
   showcaseName,
   renameShowcase,
 }: UseShowcaseNameFieldOptions) {
-  const [nameDraft, setNameDraft] = useState(showcaseName);
-  const [nameError, setNameError] = useState("");
-  const [renamingName, setRenamingName] = useState(false);
-  const [savingName, setSavingName] = useState(false);
-  const nameFieldRef = useRef<HTMLInputElement | null>(null);
-  const nameTitleButtonRef = useRef<HTMLButtonElement | null>(null);
-
-  // Keep the local draft in step with the provider row. The draft only exists
-  // while the title is a field; opening the field seeds it from the row and
-  // closing it drops back to the row's name.
-  const [syncedShowcaseName, setSyncedShowcaseName] = useState(showcaseName);
+  const [nameDraft, setNameDraft] = useState(showcaseName),
+    [nameError, setNameError] = useState(""),
+    [renamingName, setRenamingName] = useState(false),
+    [savingName, setSavingName] = useState(false),
+    nameFieldRef = useRef<HTMLInputElement | null>(null),
+    nameTitleButtonRef = useRef<HTMLButtonElement | null>(null),
+    // Keep the local draft in step with the provider row. The draft only exists
+    // while the title is a field; opening the field seeds it from the row and
+    // closing it drops back to the row's name.
+    [syncedShowcaseName, setSyncedShowcaseName] = useState(showcaseName);
   if (!renamingName && syncedShowcaseName !== showcaseName) {
     setSyncedShowcaseName(showcaseName);
     setNameDraft(showcaseName);

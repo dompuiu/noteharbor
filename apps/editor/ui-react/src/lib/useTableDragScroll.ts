@@ -16,24 +16,26 @@ export function useTableDragScroll({
   tableShellRef,
 }: UseTableDragScrollOptions) {
   return function autoScrollTableShell(event: ReactDragEvent<HTMLElement>) {
-    const shell = tableShellRef.current;
-    const scroller = tableScrollRef.current;
+    const shell = tableShellRef.current,
+      scroller = tableScrollRef.current;
 
     if (!shell || !scroller || dragStateRef.current.draggedNoteId === null) {
       return;
     }
 
-    const { top } = scroller.getBoundingClientRect();
-    const { bottom } = shell.getBoundingClientRect();
-    const threshold = 56;
-    const maxStep = 24;
+    {
+      const { top } = scroller.getBoundingClientRect(),
+        { bottom } = shell.getBoundingClientRect(),
+        threshold = 56,
+        maxStep = 24;
 
-    if (event.clientY >= top && event.clientY < top + threshold) {
-      const ratio = (top + threshold - event.clientY) / threshold;
-      scroller.scrollTop -= Math.ceil(maxStep * Math.min(1, ratio));
-    } else if (event.clientY > bottom - threshold) {
-      const ratio = (event.clientY - (bottom - threshold)) / threshold;
-      scroller.scrollTop += Math.ceil(maxStep * Math.min(1, ratio));
+      if (event.clientY >= top && event.clientY < top + threshold) {
+        const ratio = (top + threshold - event.clientY) / threshold;
+        scroller.scrollTop -= Math.ceil(maxStep * Math.min(1, ratio));
+      } else if (event.clientY > bottom - threshold) {
+        const ratio = (event.clientY - (bottom - threshold)) / threshold;
+        scroller.scrollTop += Math.ceil(maxStep * Math.min(1, ratio));
+      }
     }
   };
 }

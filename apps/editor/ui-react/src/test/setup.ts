@@ -6,14 +6,13 @@ import { afterEach } from "vitest";
 // give every test the same deterministic metric instead of letting jsdom log a
 // "not implemented" line for each measurement. Tests that need different
 // metrics still spy on `getContext` and restore back to this stand-in.
-const FALLBACK_CHAR_WIDTH = 8;
-
-const textContext = {
-  font: "",
-  measureText: (text: string) => ({
-    width: String(text).length * FALLBACK_CHAR_WIDTH,
-  }),
-} as unknown as CanvasRenderingContext2D;
+const FALLBACK_CHAR_WIDTH = 8,
+  textContext = {
+    font: "",
+    measureText: (text: string) => ({
+      width: String(text).length * FALLBACK_CHAR_WIDTH,
+    }),
+  } as unknown as CanvasRenderingContext2D;
 
 HTMLCanvasElement.prototype.getContext = (() =>
   textContext) as unknown as typeof HTMLCanvasElement.prototype.getContext;

@@ -9,9 +9,35 @@ import { makeCollection, makeNote } from "../test/fixtures";
 import type { Note } from "../types/domain";
 import type { NotesPayload } from "../types/api";
 
-const ROW_HEIGHT = 43;
-const THIRD_NOTE_ID = 3;
-const SHORTCUT_COLUMN_COUNT = 3;
+const ROW_HEIGHT = 43,
+  THIRD_NOTE_ID = 3,
+  SHORTCUT_COLUMN_COUNT = 3,
+  collectionNotes = [
+    note(1, {
+      denomination: "AAAA",
+      catalog_number: "Fr. 2300",
+      issue_date: "1928",
+      grading_company: "PMG",
+      grade: "65",
+      serial: "SER-1",
+    }),
+    note(2, {
+      denomination: "BBBB",
+      catalog_number: "Fr. 500",
+      issue_date: "1934",
+      grading_company: "PCGS",
+      grade: "64",
+      serial: "SER-2",
+    }),
+    note(THIRD_NOTE_ID, {
+      denomination: "CCCC",
+      catalog_number: "Fr. 2301",
+      issue_date: "1935",
+      grading_company: "PMG",
+      grade: "66",
+      serial: "SER-3",
+    }),
+  ];
 
 vi.mock("../lib/api", () => ({
   deleteNote: vi.fn(),
@@ -52,33 +78,6 @@ function note(id: number, overrides: Partial<Note> = {}): Note {
     ...overrides,
   });
 }
-
-const collectionNotes = [
-  note(1, {
-    denomination: "AAAA",
-    catalog_number: "Fr. 2300",
-    issue_date: "1928",
-    grading_company: "PMG",
-    grade: "65",
-    serial: "SER-1",
-  }),
-  note(2, {
-    denomination: "BBBB",
-    catalog_number: "Fr. 500",
-    issue_date: "1934",
-    grading_company: "PCGS",
-    grade: "64",
-    serial: "SER-2",
-  }),
-  note(THIRD_NOTE_ID, {
-    denomination: "CCCC",
-    catalog_number: "Fr. 2301",
-    issue_date: "1935",
-    grading_company: "PMG",
-    grade: "66",
-    serial: "SER-3",
-  }),
-];
 
 function renderTable() {
   return render(
@@ -183,20 +182,22 @@ describe("NotesTable chrome", () => {
 
     // The hint is a list of segments sharing one band: each instruction keeps
     // its own node so a narrow window can stack them without clipping.
-    const keys = requireElement(
-      hint.closest<HTMLElement>(".table-footer-keys"),
-      "footer keys",
-    );
-    // The footer names all three key groups: the row keys, the pan pair and
-    // the shortcuts key.
-    expect(keys).toHaveTextContent("to browse");
-    expect(keys).toHaveTextContent("shortcuts");
-    expect(within(keys).getByText("?")).toBeInTheDocument();
+    {
+      const keys = requireElement(
+        hint.closest<HTMLElement>(".table-footer-keys"),
+        "footer keys",
+      );
+      // The footer names all three key groups: the row keys, the pan pair and
+      // the shortcuts key.
+      expect(keys).toHaveTextContent("to browse");
+      expect(keys).toHaveTextContent("shortcuts");
+      expect(within(keys).getByText("?")).toBeInTheDocument();
+    }
   });
 
   test("the footer stops offering the arrow keys when nothing matched", async () => {
-    const user = userEvent.setup();
-    const { container } = renderTable();
+    const user = userEvent.setup(),
+      { container } = renderTable();
 
     await screen.findByText("AAAA");
     await chooseFilterField(user, "All fields");
@@ -206,15 +207,17 @@ describe("NotesTable chrome", () => {
     );
 
     await screen.findByText("No notes match the active filters.");
-    const keys = requireElement(
-      container.querySelector<HTMLElement>(".table-footer-keys"),
-      "footer keys",
-    );
-    // No rows means no arrow targets, so the hint keeps the one key that can
-    // still do something.
-    expect(keys.textContent).not.toContain("to browse");
-    expect(keys.textContent).toContain("shortcuts");
-    expect(within(keys).getByText("?")).toBeInTheDocument();
+    {
+      const keys = requireElement(
+        container.querySelector<HTMLElement>(".table-footer-keys"),
+        "footer keys",
+      );
+      // No rows means no arrow targets, so the hint keeps the one key that can
+      // still do something.
+      expect(keys.textContent).not.toContain("to browse");
+      expect(keys.textContent).toContain("shortcuts");
+      expect(within(keys).getByText("?")).toBeInTheDocument();
+    }
   });
 
   test("the footer carries the view summary and the keys", async () => {
@@ -224,30 +227,36 @@ describe("NotesTable chrome", () => {
 
     // The sentence is the visible line again, in the band below the card, with
     // the keys on the right; the rail carries the controls only.
-    const summary = screen.getByText(/^Showing /);
-    expect(summary).toHaveTextContent(
-      "Showing 3 of 3 notes · sorted by # ascending",
-    );
-    expect(summary).toHaveClass("table-footer-summary");
-    expect(summary.closest(".table-footer-hint")).not.toBeNull();
+    {
+      const summary = screen.getByText(/^Showing /);
+      expect(summary).toHaveTextContent(
+        "Showing 3 of 3 notes · sorted by # ascending",
+      );
+      expect(summary).toHaveClass("table-footer-summary");
+      expect(summary.closest(".table-footer-hint")).not.toBeNull();
 
-    const shell = requireElement(
-      container.querySelector<HTMLElement>(".table-shell"),
-      "table shell",
-    );
-    expect(shell.contains(summary)).toBe(false);
-    expect(container.querySelector(".table-rail-status")).toBeNull();
-    expect(
-      requireElement(
-        container.querySelector(".table-rail"),
-        "table rail",
-      ).contains(summary),
-    ).toBe(false);
+      {
+        const shell = requireElement(
+          container.querySelector<HTMLElement>(".table-shell"),
+          "table shell",
+        );
+        expect(shell.contains(summary)).toBe(false);
+        expect(container.querySelector(".table-rail-status")).toBeNull();
+        expect(
+          requireElement(
+            container.querySelector(".table-rail"),
+            "table rail",
+          ).contains(summary),
+        ).toBe(false);
 
-    const hint = screen.getByText(
-      /Drag the handle or press Alt\+Up\/Down to reorder/,
-    );
-    expect(shell.contains(hint)).toBe(false);
+        {
+          const hint = screen.getByText(
+            /Drag the handle or press Alt\+Up\/Down to reorder/,
+          );
+          expect(shell.contains(hint)).toBe(false);
+        }
+      }
+    }
   });
 
   test("the footer summary follows the filter and the sort", async () => {
@@ -310,19 +319,22 @@ describe("NotesTable chrome", () => {
       "AAAA{Enter}",
     );
 
-    const reset = await screen.findByRole("button", { name: "Reset view" });
-    const columns = screen.getByRole("button", { name: "Columns" });
+    {
+      const reset = await screen.findByRole("button", { name: "Reset view" }),
+        columns = screen.getByRole("button", { name: "Columns" });
 
-    expect(
-      reset.compareDocumentPosition(columns) & Node.DOCUMENT_POSITION_FOLLOWING,
-    ).not.toBe(0);
-    // It pairs with Columns' icon rather than reading as plain text, and the
-    // tooltip states what it leaves alone.
-    expect(reset.querySelector("svg")).not.toBeNull();
-    expect(reset).toHaveAttribute(
-      "title",
-      "Clears filters, sort and selection — keeps your columns",
-    );
+      expect(
+        reset.compareDocumentPosition(columns) &
+          Node.DOCUMENT_POSITION_FOLLOWING,
+      ).not.toBe(0);
+      // It pairs with Columns' icon rather than reading as plain text, and the
+      // tooltip states what it leaves alone.
+      expect(reset.querySelector("svg")).not.toBeNull();
+      expect(reset).toHaveAttribute(
+        "title",
+        "Clears filters, sort and selection — keeps your columns",
+      );
+    }
   });
 
   // A filtered view with nothing left has no reorder to point at, so the
@@ -377,33 +389,37 @@ describe("NotesTable chrome", () => {
     const user = userEvent.setup();
     await user.keyboard("?");
 
-    const dialog = await screen.findByRole("dialog", {
-      name: "Keyboard shortcuts",
-    });
+    {
+      const dialog = await screen.findByRole("dialog", {
+        name: "Keyboard shortcuts",
+      });
 
-    expect(
-      within(dialog).getByText("Focus the filter field"),
-    ).toBeInTheDocument();
-    expect(
-      within(dialog).getAllByText(/Move focus between rows/).length,
-    ).toBeGreaterThan(0);
-    expect(
-      within(dialog).getByText(/Pan the columns to reveal/),
-    ).toBeInTheDocument();
-    expect(
-      within(dialog).getByText(/Move the focused row \(or selected run\)/),
-    ).toBeInTheDocument();
-    expect(
-      within(dialog).getAllByText("Toggle this help").length,
-    ).toBeGreaterThan(0);
+      expect(
+        within(dialog).getByText("Focus the filter field"),
+      ).toBeInTheDocument();
+      expect(
+        within(dialog).getAllByText(/Move focus between rows/).length,
+      ).toBeGreaterThan(0);
+      expect(
+        within(dialog).getByText(/Pan the columns to reveal/),
+      ).toBeInTheDocument();
+      expect(
+        within(dialog).getByText(/Move the focused row \(or selected run\)/),
+      ).toBeInTheDocument();
+      expect(
+        within(dialog).getAllByText("Toggle this help").length,
+      ).toBeGreaterThan(0);
 
-    // The long Table and Showcase groups each hold a column of their own,
-    // instead of stacking every section on one side.
-    const columns = dialog.querySelectorAll(".shortcuts-column");
-    expect(columns).toHaveLength(SHORTCUT_COLUMN_COUNT);
-    expect(columns[0]).toHaveTextContent("Table");
-    expect(columns[1]).toHaveTextContent("Slideshow");
-    expect(columns[2]).toHaveTextContent("Showcase");
+      // The long Table and Showcase groups each hold a column of their own,
+      // instead of stacking every section on one side.
+      {
+        const columns = dialog.querySelectorAll(".shortcuts-column");
+        expect(columns).toHaveLength(SHORTCUT_COLUMN_COUNT);
+        expect(columns[0]).toHaveTextContent("Table");
+        expect(columns[1]).toHaveTextContent("Slideshow");
+        expect(columns[2]).toHaveTextContent("Showcase");
+      }
+    }
   });
 
   test("Reset view stays hidden on a default view", async () => {
@@ -517,11 +533,10 @@ describe("NotesTable chrome", () => {
           resolveSave = resolve;
         }),
     );
-    const { container } = renderTable();
-
-    const handle = await screen.findByLabelText("Reorder AAAA");
-    const targetRow = rowFor(container, "CCCC");
-    const dataTransfer = makeDataTransfer();
+    const { container } = renderTable(),
+      handle = await screen.findByLabelText("Reorder AAAA"),
+      targetRow = rowFor(container, "CCCC"),
+      dataTransfer = makeDataTransfer();
 
     await act(async () => {
       handle.dispatchEvent(dragEvent("dragstart", { dataTransfer }));
@@ -544,20 +559,24 @@ describe("NotesTable chrome", () => {
     // The rail stays painted for the length of the save: the grips are still
     // on screen, they have only stopped accepting a drop. Unmounting them here
     // would blank the reorder rail on every reorder.
-    const handles = container.querySelectorAll(".drag-handle");
-    expect(handles).toHaveLength(collectionNotes.length);
-    handles.forEach((grip) => {
-      expect(grip).toHaveAttribute("draggable", "false");
-    });
+    {
+      const handles = container.querySelectorAll(".drag-handle");
+      expect(handles).toHaveLength(collectionNotes.length);
+      handles.forEach((grip) => {
+        expect(grip).toHaveAttribute("draggable", "false");
+      });
+    }
 
     if (!resolveSave) {
       throw new Error("reorder save never started");
     }
-    const finishSave = resolveSave;
+    {
+      const finishSave = resolveSave;
 
-    await act(async () => {
-      finishSave({ notes: collectionNotes });
-    });
+      await act(async () => {
+        finishSave({ notes: collectionNotes });
+      });
+    }
 
     await waitFor(() => {
       expect(
@@ -608,11 +627,13 @@ describe("NotesTable chrome", () => {
     if (!resolveNotes) {
       throw new Error("notes load never started");
     }
-    const finishLoad = resolveNotes;
+    {
+      const finishLoad = resolveNotes;
 
-    await act(async () => {
-      finishLoad({ notes: collectionNotes });
-    });
+      await act(async () => {
+        finishLoad({ notes: collectionNotes });
+      });
+    }
 
     expect(await screen.findByText("AAAA")).toBeInTheDocument();
     expect(document.querySelector(".table-loading")).toBeNull();
@@ -627,14 +648,16 @@ describe("NotesTable chrome", () => {
 
     await screen.findByText("AAAA");
 
-    const row = rowFor(container, "AAAA");
+    {
+      const row = rowFor(container, "AAAA");
 
-    // Serial, grade and tags are all absent on this note, and all three read
-    // the same way instead of leaving a hole beside a dash.
-    for (const key of ["serial", "grade", "tags"]) {
-      const cell = row.querySelector(`td.table-col-${key}`);
-      expect(cell).toHaveTextContent("-");
-      expect(cell?.querySelector(".muted")).not.toBeNull();
+      // Serial, grade and tags are all absent on this note, and all three read
+      // the same way instead of leaving a hole beside a dash.
+      for (const key of ["serial", "grade", "tags"]) {
+        const cell = row.querySelector(`td.table-col-${key}`);
+        expect(cell).toHaveTextContent("-");
+        expect(cell?.querySelector(".muted")).not.toBeNull();
+      }
     }
   });
 });

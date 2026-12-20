@@ -16,22 +16,22 @@ const records: NamedRecord[] = [
 
 function setup(overrides: Record<string, unknown> = {}) {
   const options = {
-    confirm: vi.fn(async () => true),
-    onCreate: vi.fn(async (name: string) => ({
-      id: 4,
-      name,
-      isDefault: false,
-    })),
-    onDelete: vi.fn(async () => {}),
-    onSetDefault: vi.fn(async () => {}),
-    onUpdate: vi.fn(async () => {}),
-    records,
-    requestFocus: vi.fn(),
-    ...overrides,
-  };
-  const { result, unmount } = renderHook(() =>
-    useNamedRecordsEditing(options as never),
-  );
+      confirm: vi.fn(async () => true),
+      onCreate: vi.fn(async (name: string) => ({
+        id: 4,
+        name,
+        isDefault: false,
+      })),
+      onDelete: vi.fn(async () => {}),
+      onSetDefault: vi.fn(async () => {}),
+      onUpdate: vi.fn(async () => {}),
+      records,
+      requestFocus: vi.fn(),
+      ...overrides,
+    },
+    { result, unmount } = renderHook(() =>
+      useNamedRecordsEditing(options as never),
+    );
   return { result, options, unmount };
 }
 

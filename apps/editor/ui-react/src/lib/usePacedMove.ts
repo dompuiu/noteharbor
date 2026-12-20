@@ -11,10 +11,10 @@
 // the next key is likely to arrive and throw the work away.
 import { useCallback, useEffect, useRef, useState } from "react";
 
-const DEFAULT_INTERVAL_MS = 200;
-const DEFAULT_SETTLE_MS = 300;
-const DEFAULT_DISCRETE_SETTLE_MS = 120;
-const DEFAULT_CONTINUOUS_WINDOW_MS = 250;
+const DEFAULT_INTERVAL_MS = 200,
+  DEFAULT_SETTLE_MS = 300,
+  DEFAULT_DISCRETE_SETTLE_MS = 120,
+  DEFAULT_CONTINUOUS_WINDOW_MS = 250;
 
 interface UsePacedMoveOptions {
   continuousWindowMs?: number;
@@ -40,96 +40,99 @@ function usePacedMove({
   discreteSettleMs = DEFAULT_DISCRETE_SETTLE_MS,
   continuousWindowMs = DEFAULT_CONTINUOUS_WINDOW_MS,
 }: UsePacedMoveOptions = {}): UsePacedMoveResult {
-  const lastMoveAtRef = useRef<number>(Number.NEGATIVE_INFINITY);
-  const lastRequestAtRef = useRef<number>(Number.NEGATIVE_INFINITY);
-  const pendingMoveRef = useRef<PendingMove | null>(null);
-  const moveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const settleTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const [walking, setWalking] = useState<boolean>(false);
+  const lastMoveAtRef = useRef<number>(Number.NEGATIVE_INFINITY),
+    lastRequestAtRef = useRef<number>(Number.NEGATIVE_INFINITY),
+    pendingMoveRef = useRef<PendingMove | null>(null),
+    moveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null),
+    settleTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null),
+    [walking, setWalking] = useState<boolean>(false);
+  {
+    const runMove = useCallback(
+      (move: () => void, continuous: boolean): void => {
+        lastMoveAtRef.current = Date.now();
+        move();
+        setWalking(true);
 
-  const runMove = useCallback(
-    (move: () => void, continuous: boolean): void => {
-      lastMoveAtRef.current = Date.now();
-      move();
-      setWalking(true);
-
-      if (settleTimerRef.current) {
-        clearTimeout(settleTimerRef.current);
-      }
-
-      settleTimerRef.current = setTimeout(
-        () => {
-          settleTimerRef.current = null;
-          setWalking(false);
-        },
-        continuous ? settleMs : discreteSettleMs,
-      );
-    },
-    [discreteSettleMs, settleMs],
-  );
-
-  const requestMove = useCallback(
-    (move: () => void): void => {
-      const now = Date.now();
-      const continuous = now - lastRequestAtRef.current <= continuousWindowMs;
-      const remaining = intervalMs - (now - lastMoveAtRef.current);
-
-      lastRequestAtRef.current = now;
-
-      if (remaining <= 0) {
-        pendingMoveRef.current = null;
-
-        if (moveTimerRef.current) {
-          clearTimeout(moveTimerRef.current);
-          moveTimerRef.current = null;
+        if (settleTimerRef.current) {
+          clearTimeout(settleTimerRef.current);
         }
 
-        runMove(move, continuous);
-        return;
-      }
+        settleTimerRef.current = setTimeout(
+          () => {
+            settleTimerRef.current = null;
+            setWalking(false);
+          },
+          continuous ? settleMs : discreteSettleMs,
+        );
+      },
+      [discreteSettleMs, settleMs],
+    );
+    {
+      const requestMove = useCallback(
+        (move: () => void): void => {
+          const now = Date.now(),
+            continuous = now - lastRequestAtRef.current <= continuousWindowMs,
+            remaining = intervalMs - (now - lastMoveAtRef.current);
 
-      // Only the newest press in this window matters; earlier ones would move
-      // through notes the collector never sees.
-      pendingMoveRef.current = { continuous, move };
+          lastRequestAtRef.current = now;
 
-      if (!moveTimerRef.current) {
-        moveTimerRef.current = setTimeout(() => {
-          moveTimerRef.current = null;
-          const pending = pendingMoveRef.current;
+          if (remaining <= 0) {
+            pendingMoveRef.current = null;
+
+            if (moveTimerRef.current) {
+              clearTimeout(moveTimerRef.current);
+              moveTimerRef.current = null;
+            }
+
+            runMove(move, continuous);
+            return;
+          }
+
+          // Only the newest press in this window matters; earlier ones would move
+          // through notes the collector never sees.
+          pendingMoveRef.current = { continuous, move };
+
+          if (!moveTimerRef.current) {
+            moveTimerRef.current = setTimeout(() => {
+              moveTimerRef.current = null;
+              const pending = pendingMoveRef.current;
+              pendingMoveRef.current = null;
+
+              if (pending) {
+                runMove(pending.move, pending.continuous);
+              }
+            }, remaining);
+          }
+        },
+        [continuousWindowMs, intervalMs, runMove],
+      );
+      {
+        const cancelPendingMove = useCallback((): void => {
           pendingMoveRef.current = null;
 
-          if (pending) {
-            runMove(pending.move, pending.continuous);
+          if (moveTimerRef.current) {
+            clearTimeout(moveTimerRef.current);
+            moveTimerRef.current = null;
           }
-        }, remaining);
+        }, []);
+
+        useEffect(
+          () => () => {
+            if (moveTimerRef.current) {
+              clearTimeout(moveTimerRef.current);
+            }
+
+            if (settleTimerRef.current) {
+              clearTimeout(settleTimerRef.current);
+            }
+          },
+          [],
+        );
+
+        return { cancelPendingMove, requestMove, walking };
       }
-    },
-    [continuousWindowMs, intervalMs, runMove],
-  );
-
-  const cancelPendingMove = useCallback((): void => {
-    pendingMoveRef.current = null;
-
-    if (moveTimerRef.current) {
-      clearTimeout(moveTimerRef.current);
-      moveTimerRef.current = null;
     }
-  }, []);
-
-  useEffect(
-    () => () => {
-      if (moveTimerRef.current) {
-        clearTimeout(moveTimerRef.current);
-      }
-
-      if (settleTimerRef.current) {
-        clearTimeout(settleTimerRef.current);
-      }
-    },
-    [],
-  );
-
-  return { cancelPendingMove, requestMove, walking };
+  }
 }
 
 export { usePacedMove };

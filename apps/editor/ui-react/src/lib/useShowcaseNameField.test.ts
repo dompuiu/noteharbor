@@ -9,14 +9,14 @@ afterEach(() => {
 
 function setup(overrides: Record<string, unknown> = {}) {
   const options = {
-    showcase: makeShowcase({ id: 1, name: "Summer" }),
-    showcaseName: "Summer",
-    renameShowcase: vi.fn(async (id: number, name: string) =>
-      makeShowcase({ id, name }),
-    ),
-    ...overrides,
-  };
-  const { result } = renderHook(() => useShowcaseNameField(options as never));
+      showcase: makeShowcase({ id: 1, name: "Summer" }),
+      showcaseName: "Summer",
+      renameShowcase: vi.fn(async (id: number, name: string) =>
+        makeShowcase({ id, name }),
+      ),
+      ...overrides,
+    },
+    { result } = renderHook(() => useShowcaseNameField(options as never));
   return { result, options };
 }
 
@@ -52,29 +52,31 @@ describe("useShowcaseNameField guards and failures", () => {
   test("reports rename failures and blocks cancel while saving", async () => {
     let rejectRename!: (error: unknown) => void;
     const rename = vi.fn(
-      () =>
-        new Promise((_, reject) => {
-          rejectRename = reject;
-        }),
-    );
-    const { result } = setup({ renameShowcase: rename });
+        () =>
+          new Promise((_, reject) => {
+            rejectRename = reject;
+          }),
+      ),
+      { result } = setup({ renameShowcase: rename });
     act(() => result.current.startRename());
     act(() => result.current.setNameDraft("Winter"));
 
-    let submit!: Promise<void>;
-    act(() => {
-      submit = result.current.submitRename({
-        preventDefault: vi.fn(),
-      } as never);
-    });
-    expect(result.current.savingName).toBe(true);
-    act(() => result.current.cancelRename());
-    expect(result.current.renamingName).toBe(true);
+    {
+      let submit!: Promise<void>;
+      act(() => {
+        submit = result.current.submitRename({
+          preventDefault: vi.fn(),
+        } as never);
+      });
+      expect(result.current.savingName).toBe(true);
+      act(() => result.current.cancelRename());
+      expect(result.current.renamingName).toBe(true);
 
-    await act(async () => {
-      rejectRename(new Error("rename failed"));
-      await submit;
-    });
+      await act(async () => {
+        rejectRename(new Error("rename failed"));
+        await submit;
+      });
+    }
     expect(result.current.nameError).toBe("rename failed");
     expect(result.current.savingName).toBe(false);
   });

@@ -42,8 +42,8 @@ vi.mock("../lib/useVirtualizer", () => ({
   }),
 }));
 
-const { ROW_HEIGHT } = vi.hoisted(() => ({ ROW_HEIGHT: 43 }));
-const THIRD_NOTE_ID = 3;
+const { ROW_HEIGHT } = vi.hoisted(() => ({ ROW_HEIGHT: 43 })),
+  THIRD_NOTE_ID = 3;
 
 import { deleteNote, getNotes, getTags } from "../lib/api";
 
@@ -99,8 +99,8 @@ function idCells() {
   });
 
   return checks.map((check) => {
-    const row = requireElement(check.closest("tr"), "checkbox row");
-    const cells = row.querySelectorAll("td");
+    const row = requireElement(check.closest("tr"), "checkbox row"),
+      cells = row.querySelectorAll("td");
     return cells[2].textContent;
   });
 }

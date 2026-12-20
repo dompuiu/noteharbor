@@ -5,8 +5,8 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 
-const UPDATED_NOTE_COUNT = 4;
-const UNKNOWN_COLLECTION_ID = 99;
+const UPDATED_NOTE_COUNT = 4,
+  UNKNOWN_COLLECTION_ID = 99;
 
 vi.mock("../lib/collections", () => ({
   useCollections: vi.fn(),
@@ -257,8 +257,8 @@ describe("CollectionScreen view mode", () => {
   });
 
   test("hands the table the provider's note-count writer", async () => {
-    const user = userEvent.setup();
-    const context = collectionsContext();
+    const user = userEvent.setup(),
+      context = collectionsContext();
     vi.mocked(useCollections).mockReturnValue(context);
 
     renderView(1);
@@ -286,8 +286,8 @@ describe("CollectionScreen view mode", () => {
   });
 
   test("renames the route collection from the table's inline control", async () => {
-    const user = userEvent.setup();
-    const context = collectionsContext();
+    const user = userEvent.setup(),
+      context = collectionsContext();
     vi.mocked(useCollections).mockReturnValue(context);
 
     renderView(2);
@@ -297,8 +297,8 @@ describe("CollectionScreen view mode", () => {
   });
 
   test("deletes the route collection and lands on the next one", async () => {
-    const user = userEvent.setup();
-    const context = collectionsContext();
+    const user = userEvent.setup(),
+      context = collectionsContext();
     vi.mocked(context.deleteCollection).mockResolvedValue({
       nextCollectionId: 1,
     });
@@ -318,8 +318,8 @@ describe("CollectionScreen view mode", () => {
   });
 
   test("deleting the last collection goes back to the collections home", async () => {
-    const user = userEvent.setup();
-    const context = collectionsContext();
+    const user = userEvent.setup(),
+      context = collectionsContext();
     vi.mocked(context.deleteCollection).mockResolvedValue({
       nextCollectionId: null,
     });
@@ -351,15 +351,17 @@ describe("CollectionScreen edit mode", () => {
   });
 
   test("Escape in the title leaves edit mode without saving", async () => {
-    const user = userEvent.setup();
-    const renameCollection = vi.fn();
+    const user = userEvent.setup(),
+      renameCollection = vi.fn();
     vi.mocked(useCollections).mockReturnValue(
       collectionsContext({ renameCollection }),
     );
     renderEdit(2);
 
-    const input = screen.getByRole("textbox", { name: "Collection name" });
-    expect(document.activeElement).toBe(input);
+    {
+      const input = screen.getByRole("textbox", { name: "Collection name" });
+      expect(document.activeElement).toBe(input);
+    }
     await user.keyboard("{Escape}");
 
     expect(renameCollection).not.toHaveBeenCalled();
@@ -374,8 +376,10 @@ describe("CollectionScreen edit mode", () => {
     const user = userEvent.setup();
     renderEdit(2);
 
-    const save = screen.getByRole("button", { name: "Save" });
-    expect(save).toBeDisabled();
+    {
+      const save = screen.getByRole("button", { name: "Save" });
+      expect(save).toBeDisabled();
+    }
 
     await user.clear(screen.getByRole("textbox", { name: "Collection name" }));
     await user.type(
@@ -389,18 +393,18 @@ describe("CollectionScreen edit mode", () => {
   });
 
   test("saving a rename goes through the context", async () => {
-    const user = userEvent.setup();
-    const renameCollection = vi
-      .fn()
-      .mockResolvedValue({ id: 2, name: "Renamed" });
+    const user = userEvent.setup(),
+      renameCollection = vi.fn().mockResolvedValue({ id: 2, name: "Renamed" });
     vi.mocked(useCollections).mockReturnValue(
       collectionsContext({ renameCollection }),
     );
     renderEdit(2);
 
-    const input = screen.getByRole("textbox", { name: "Collection name" });
-    await user.clear(input);
-    await user.type(input, "Renamed");
+    {
+      const input = screen.getByRole("textbox", { name: "Collection name" });
+      await user.clear(input);
+      await user.type(input, "Renamed");
+    }
     await user.click(screen.getByRole("button", { name: "Save" }));
 
     await waitFor(() => {
@@ -418,16 +422,18 @@ describe("CollectionScreen edit mode", () => {
   });
 
   test("Cancel returns to view without saving", async () => {
-    const user = userEvent.setup();
-    const renameCollection = vi.fn();
+    const user = userEvent.setup(),
+      renameCollection = vi.fn();
     vi.mocked(useCollections).mockReturnValue(
       collectionsContext({ renameCollection }),
     );
     renderEdit(2);
 
-    const input = screen.getByRole("textbox", { name: "Collection name" });
-    await user.clear(input);
-    await user.type(input, "Changed");
+    {
+      const input = screen.getByRole("textbox", { name: "Collection name" });
+      await user.clear(input);
+      await user.type(input, "Changed");
+    }
     await user.click(screen.getByRole("button", { name: "Cancel" }));
 
     expect(renameCollection).not.toHaveBeenCalled();
@@ -439,8 +445,8 @@ describe("CollectionScreen edit mode", () => {
   });
 
   test("deleting goes through the context after confirmation", async () => {
-    const user = userEvent.setup();
-    const deleteCollection = vi.fn().mockResolvedValue({ nextCollectionId: 1 });
+    const user = userEvent.setup(),
+      deleteCollection = vi.fn().mockResolvedValue({ nextCollectionId: 1 });
     vi.mocked(useCollections).mockReturnValue(
       collectionsContext({ deleteCollection }),
     );
@@ -486,10 +492,10 @@ describe("CollectionScreen new draft", () => {
   });
 
   test("an untouched default name omits the name so the server picks a unique one", async () => {
-    const user = userEvent.setup();
-    const createCollection = vi
-      .fn()
-      .mockResolvedValue({ id: 9, name: "Collection 2" });
+    const user = userEvent.setup(),
+      createCollection = vi
+        .fn()
+        .mockResolvedValue({ id: 9, name: "Collection 2" });
     vi.mocked(useCollections).mockReturnValue(
       collectionsContext({
         pendingCollection: { id: "new", name: "Collection" },
@@ -507,11 +513,9 @@ describe("CollectionScreen new draft", () => {
   });
 
   test("a typed draft name posts that name", async () => {
-    const user = userEvent.setup();
-    const createCollection = vi
-      .fn()
-      .mockResolvedValue({ id: 9, name: "Third" });
-    const discardPendingCollection = vi.fn().mockReturnValue(true);
+    const user = userEvent.setup(),
+      createCollection = vi.fn().mockResolvedValue({ id: 9, name: "Third" }),
+      discardPendingCollection = vi.fn().mockReturnValue(true);
     vi.mocked(useCollections).mockReturnValue(
       collectionsContext({
         pendingCollection: { id: "new", name: "Collection" },
@@ -521,9 +525,11 @@ describe("CollectionScreen new draft", () => {
     );
     renderEdit("new");
 
-    const input = screen.getByRole("textbox", { name: "Collection name" });
-    await user.clear(input);
-    await user.type(input, "Third");
+    {
+      const input = screen.getByRole("textbox", { name: "Collection name" });
+      await user.clear(input);
+      await user.type(input, "Third");
+    }
     await user.click(screen.getByRole("button", { name: "Save" }));
 
     await waitFor(() => {
@@ -537,9 +543,9 @@ describe("CollectionScreen new draft", () => {
   });
 
   test("typing a draft name updates the staged rail row before Save", async () => {
-    const user = userEvent.setup();
-    const createCollection = vi.fn();
-    const updatePendingCollectionName = vi.fn();
+    const user = userEvent.setup(),
+      createCollection = vi.fn(),
+      updatePendingCollectionName = vi.fn();
     vi.mocked(useCollections).mockReturnValue(
       collectionsContext({
         pendingCollection: { id: "new", name: "Collection" },
@@ -549,9 +555,11 @@ describe("CollectionScreen new draft", () => {
     );
     renderEdit("new");
 
-    const input = screen.getByRole("textbox", { name: "Collection name" });
-    await user.clear(input);
-    await user.type(input, "Winter");
+    {
+      const input = screen.getByRole("textbox", { name: "Collection name" });
+      await user.clear(input);
+      await user.type(input, "Winter");
+    }
 
     expect(updatePendingCollectionName).toHaveBeenLastCalledWith("Winter");
     // Nothing POSTs before Save.
@@ -559,9 +567,9 @@ describe("CollectionScreen new draft", () => {
   });
 
   test("Cancel on a draft discards it without posting", async () => {
-    const user = userEvent.setup();
-    const createCollection = vi.fn();
-    const discardPendingCollection = vi.fn().mockReturnValue(true);
+    const user = userEvent.setup(),
+      createCollection = vi.fn(),
+      discardPendingCollection = vi.fn().mockReturnValue(true);
     vi.mocked(useCollections).mockReturnValue(
       collectionsContext({
         pendingCollection: { id: "new", name: "Collection" },

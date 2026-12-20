@@ -32,13 +32,20 @@ vi.mock("../lib/collections", () => ({
   }),
 }));
 
-const ROW_HEIGHT = 43;
-const THIRD_NOTE_ID = 3;
-const NOTE_COUNT = 3;
-const ROW_ACTION_COUNT = 8;
-const REVEAL_SCROLL_LEFT = 800;
-const SCROLLBAR_CLEARANCE = 32;
-const REVEALED_SCROLL_LEFT = REVEAL_SCROLL_LEFT + SCROLLBAR_CLEARANCE;
+const ROW_HEIGHT = 43,
+  THIRD_NOTE_ID = 3,
+  NOTE_COUNT = 3,
+  ROW_ACTION_COUNT = 8,
+  REVEAL_SCROLL_LEFT = 800,
+  SCROLLBAR_CLEARANCE = 32,
+  REVEALED_SCROLL_LEFT = REVEAL_SCROLL_LEFT + SCROLLBAR_CLEARANCE,
+  POSITION_LABELS: Record<string, string> = {
+    after: "After a note...",
+    before: "Before a note...",
+    end: "End of collection",
+    keep: "Keep current position",
+    start: "Start of collection",
+  };
 
 vi.mock("../lib/useVirtualizer", () => ({
   useVirtualizer: ({ count }: { count: number }) => ({
@@ -124,14 +131,6 @@ async function openMenu(
   });
 }
 
-const POSITION_LABELS: Record<string, string> = {
-  after: "After a note...",
-  before: "Before a note...",
-  end: "End of collection",
-  keep: "Keep current position",
-  start: "Start of collection",
-};
-
 function expectCreateAfter(mode: string, denomination: string): void {
   expect(
     screen.getByRole("combobox", { name: "Position in collection" }),
@@ -216,22 +215,24 @@ describe("Row actions menu", () => {
   test("lists the row actions in order and marks the button expanded", async () => {
     const user = userEvent.setup();
     renderTable();
-    const menu = await openMenu(user, "AAAA");
+    {
+      const menu = await openMenu(user, "AAAA");
 
-    expect(
-      within(menu)
-        .getAllByRole("menuitem")
-        .map((item) => item.textContent),
-    ).toEqual([
-      "Open",
-      "Edit",
-      "Copy details",
-      "Insert note below",
-      "Open source",
-      "Move up",
-      "Move down",
-      "Delete",
-    ]);
+      expect(
+        within(menu)
+          .getAllByRole("menuitem")
+          .map((item) => item.textContent),
+      ).toEqual([
+        "Open",
+        "Edit",
+        "Copy details",
+        "Insert note below",
+        "Open source",
+        "Move up",
+        "Move down",
+        "Delete",
+      ]);
+    }
     expect(actionsButton("AAAA")).toHaveAttribute("aria-expanded", "true");
     // Opening the menu is not a row activation.
     expect(currentHash()).not.toContain("slideshow");
@@ -240,29 +241,32 @@ describe("Row actions menu", () => {
   test("pairs each action with a decorative icon", async () => {
     const user = userEvent.setup();
     renderTable();
-    const menu = await openMenu(user, "AAAA");
+    {
+      const menu = await openMenu(user, "AAAA"),
+        icons = within(menu)
+          .getAllByRole("menuitem")
+          .map((item) => item.querySelector("svg.row-actions-menu-icon"));
 
-    const icons = within(menu)
-      .getAllByRole("menuitem")
-      .map((item) => item.querySelector("svg.row-actions-menu-icon"));
-
-    expect(icons).toHaveLength(ROW_ACTION_COUNT);
-    for (const icon of icons) {
-      expect(icon).not.toBeNull();
-      expect(icon).toHaveAttribute("aria-hidden", "true");
+      expect(icons).toHaveLength(ROW_ACTION_COUNT);
+      for (const icon of icons) {
+        expect(icon).not.toBeNull();
+        expect(icon).toHaveAttribute("aria-hidden", "true");
+      }
+      // Each action gets its own glyph rather than a repeated placeholder.
+      expect(new Set(icons.map((icon) => icon?.innerHTML)).size).toBe(
+        ROW_ACTION_COUNT,
+      );
     }
-    // Each action gets its own glyph rather than a repeated placeholder.
-    expect(new Set(icons.map((icon) => icon?.innerHTML)).size).toBe(
-      ROW_ACTION_COUNT,
-    );
   });
 
   test("Open opens the note slideshow", async () => {
     const user = userEvent.setup();
     renderTable();
-    const menu = await openMenu(user, "AAAA");
+    {
+      const menu = await openMenu(user, "AAAA");
 
-    await user.click(within(menu).getByRole("menuitem", { name: "Open" }));
+      await user.click(within(menu).getByRole("menuitem", { name: "Open" }));
+    }
 
     await waitFor(() => {
       expect(currentHash()).toContain("slideshow/1");
@@ -272,23 +276,27 @@ describe("Row actions menu", () => {
   test("Edit opens the note editor", async () => {
     const user = userEvent.setup();
     renderTable();
-    const menu = await openMenu(user, "BBBB");
+    {
+      const menu = await openMenu(user, "BBBB");
 
-    await user.click(within(menu).getByRole("menuitem", { name: "Edit" }));
+      await user.click(within(menu).getByRole("menuitem", { name: "Edit" }));
+    }
 
     expect(await screen.findByLabelText("Denomination")).toBeInTheDocument();
     expect(currentHash()).toContain("edit/2");
   });
 
   test("Copy details copies the note's fields", async () => {
-    const user = userEvent.setup();
-    const writeText = vi.spyOn(navigator.clipboard, "writeText");
+    const user = userEvent.setup(),
+      writeText = vi.spyOn(navigator.clipboard, "writeText");
     renderTable();
-    const menu = await openMenu(user, "AAAA");
+    {
+      const menu = await openMenu(user, "AAAA");
 
-    await user.click(
-      within(menu).getByRole("menuitem", { name: "Copy details" }),
-    );
+      await user.click(
+        within(menu).getByRole("menuitem", { name: "Copy details" }),
+      );
+    }
 
     await waitFor(() => {
       expect(writeText).toHaveBeenCalledTimes(1);
@@ -310,11 +318,13 @@ describe("Row actions menu", () => {
   test("Insert note below positions the new note after this one", async () => {
     const user = userEvent.setup();
     renderTable();
-    const menu = await openMenu(user, "AAAA");
+    {
+      const menu = await openMenu(user, "AAAA");
 
-    await user.click(
-      within(menu).getByRole("menuitem", { name: "Insert note below" }),
-    );
+      await user.click(
+        within(menu).getByRole("menuitem", { name: "Insert note below" }),
+      );
+    }
 
     await waitFor(() => {
       expect(currentHash()).toContain("after=1");
@@ -325,11 +335,13 @@ describe("Row actions menu", () => {
   test("Insert note below on the last row inserts after it", async () => {
     const user = userEvent.setup();
     renderTable();
-    const menu = await openMenu(user, "CCCC");
+    {
+      const menu = await openMenu(user, "CCCC");
 
-    await user.click(
-      within(menu).getByRole("menuitem", { name: "Insert note below" }),
-    );
+      await user.click(
+        within(menu).getByRole("menuitem", { name: "Insert note below" }),
+      );
+    }
 
     await waitFor(() => {
       expect(currentHash()).toContain("after=3");
@@ -340,15 +352,19 @@ describe("Row actions menu", () => {
   test("Delete still asks for confirmation before removing the note", async () => {
     const user = userEvent.setup();
     renderTable();
-    const menu = await openMenu(user, "CCCC");
+    {
+      const menu = await openMenu(user, "CCCC");
 
-    await user.click(within(menu).getByRole("menuitem", { name: "Delete" }));
+      await user.click(within(menu).getByRole("menuitem", { name: "Delete" }));
+    }
 
-    const dialog = await screen.findByRole("dialog");
-    expect(
-      within(dialog).getByRole("heading", { name: "Delete CCCC?" }),
-    ).toBeInTheDocument();
-    await user.click(within(dialog).getByRole("button", { name: "Delete" }));
+    {
+      const dialog = await screen.findByRole("dialog");
+      expect(
+        within(dialog).getByRole("heading", { name: "Delete CCCC?" }),
+      ).toBeInTheDocument();
+      await user.click(within(dialog).getByRole("button", { name: "Delete" }));
+    }
 
     await waitFor(() => {
       expect(screen.queryByText("CCCC")).not.toBeInTheDocument();
@@ -359,27 +375,35 @@ describe("Row actions menu", () => {
     const user = userEvent.setup();
     renderTable();
 
-    const withUrl = await openMenu(user, "AAAA");
-    const source = within(withUrl).getByRole("menuitem", {
-      name: "Open source",
-    });
-    expect(source).toHaveAttribute("href", "https://example.test/aaaa");
-    expect(source).toHaveAttribute("target", "_blank");
+    {
+      const withUrl = await openMenu(user, "AAAA"),
+        source = within(withUrl).getByRole("menuitem", {
+          name: "Open source",
+        });
+      expect(source).toHaveAttribute("href", "https://example.test/aaaa");
+      expect(source).toHaveAttribute("target", "_blank");
+    }
 
     await user.keyboard("{Escape}");
 
-    const withoutUrl = await openMenu(user, "BBBB");
-    expect(
-      within(withoutUrl).queryByRole("menuitem", { name: "Open source" }),
-    ).not.toBeInTheDocument();
+    {
+      const withoutUrl = await openMenu(user, "BBBB");
+      expect(
+        within(withoutUrl).queryByRole("menuitem", { name: "Open source" }),
+      ).not.toBeInTheDocument();
+    }
   });
 
   test("Escape closes the menu and returns focus to the actions button", async () => {
     const user = userEvent.setup();
     renderTable();
-    const menu = await openMenu(user, "AAAA");
+    {
+      const menu = await openMenu(user, "AAAA");
 
-    expect(within(menu).getByRole("menuitem", { name: "Open" })).toHaveFocus();
+      expect(
+        within(menu).getByRole("menuitem", { name: "Open" }),
+      ).toHaveFocus();
+    }
 
     await user.keyboard("{Escape}");
 
@@ -406,11 +430,13 @@ describe("Row actions menu", () => {
   test("focus moving from the menu back to its button leaves the menu open", async () => {
     const user = userEvent.setup();
     renderTable();
-    const menu = await openMenu(user, "AAAA");
+    {
+      const menu = await openMenu(user, "AAAA");
 
-    fireEvent.focusOut(menu, { relatedTarget: actionsButton("AAAA") });
+      fireEvent.focusOut(menu, { relatedTarget: actionsButton("AAAA") });
 
-    expect(screen.getByRole("menu", { name: "Actions for AAAA" })).toBe(menu);
+      expect(screen.getByRole("menu", { name: "Actions for AAAA" })).toBe(menu);
+    }
     expect(actionsButton("AAAA")).toHaveAttribute("aria-expanded", "true");
   });
 
@@ -422,26 +448,28 @@ describe("Row actions menu", () => {
     actionsButton("BBBB").focus();
     await user.keyboard("{Enter}");
 
-    const menu = await screen.findByRole("menu", {
-      name: "Actions for BBBB",
-    });
-    const items = within(menu).getAllByRole("menuitem");
-    expect(items[0]).toHaveFocus();
+    {
+      const menu = await screen.findByRole("menu", {
+          name: "Actions for BBBB",
+        }),
+        items = within(menu).getAllByRole("menuitem");
+      expect(items[0]).toHaveFocus();
 
-    await user.keyboard("{ArrowDown}");
-    expect(items[1]).toHaveFocus();
+      await user.keyboard("{ArrowDown}");
+      expect(items[1]).toHaveFocus();
 
-    await user.keyboard("{ArrowUp}");
-    expect(items[0]).toHaveFocus();
+      await user.keyboard("{ArrowUp}");
+      expect(items[0]).toHaveFocus();
 
-    await user.keyboard("{End}");
-    expect(items.at(-1)).toHaveFocus();
+      await user.keyboard("{End}");
+      expect(items.at(-1)).toHaveFocus();
 
-    await user.keyboard("{Home}");
-    expect(items[0]).toHaveFocus();
+      await user.keyboard("{Home}");
+      expect(items[0]).toHaveFocus();
 
-    await user.keyboard("{ArrowDown}");
-    expect(items[1]).toHaveFocus();
+      await user.keyboard("{ArrowDown}");
+      expect(items[1]).toHaveFocus();
+    }
 
     await user.keyboard("{Enter}");
     expect(await screen.findByLabelText("Denomination")).toBeInTheDocument();
@@ -465,10 +493,14 @@ describe("Row actions menu", () => {
     ).focus();
     await user.keyboard("o");
 
-    const menu = await screen.findByRole("menu", {
-      name: "Actions for BBBB",
-    });
-    expect(within(menu).getByRole("menuitem", { name: "Open" })).toHaveFocus();
+    {
+      const menu = await screen.findByRole("menu", {
+        name: "Actions for BBBB",
+      });
+      expect(
+        within(menu).getByRole("menuitem", { name: "Open" }),
+      ).toHaveFocus();
+    }
     expect(currentHash()).not.toContain("slideshow");
   });
 
@@ -477,20 +509,22 @@ describe("Row actions menu", () => {
     renderTable();
     await screen.findByText("BBBB");
 
-    const button = actionsButton("BBBB");
-    const reveal = vi.fn();
-    // jsdom does not implement scrolling; hand the button its own spy so the
-    // test can prove the reveal targets this row's actions button.
-    button.scrollIntoView = reveal;
+    {
+      const button = actionsButton("BBBB"),
+        reveal = vi.fn();
+      // jsdom does not implement scrolling; hand the button its own spy so the
+      // test can prove the reveal targets this row's actions button.
+      button.scrollIntoView = reveal;
 
-    requireElement(
-      screen.getByText("BBBB").closest<HTMLElement>("tr"),
-      "BBBB row",
-    ).focus();
-    await user.keyboard("o");
+      requireElement(
+        screen.getByText("BBBB").closest<HTMLElement>("tr"),
+        "BBBB row",
+      ).focus();
+      await user.keyboard("o");
 
-    await screen.findByRole("menu", { name: "Actions for BBBB" });
-    expect(reveal).toHaveBeenCalledTimes(1);
+      await screen.findByRole("menu", { name: "Actions for BBBB" });
+      expect(reveal).toHaveBeenCalledTimes(1);
+    }
   });
 
   test("clicking the actions button also brings it into view", async () => {
@@ -498,14 +532,16 @@ describe("Row actions menu", () => {
     renderTable();
     await screen.findByText("AAAA");
 
-    const button = actionsButton("AAAA");
-    const reveal = vi.fn();
-    button.scrollIntoView = reveal;
+    {
+      const button = actionsButton("AAAA"),
+        reveal = vi.fn();
+      button.scrollIntoView = reveal;
 
-    await user.click(button);
+      await user.click(button);
 
-    await screen.findByRole("menu", { name: "Actions for AAAA" });
-    expect(reveal).toHaveBeenCalledTimes(1);
+      await screen.findByRole("menu", { name: "Actions for AAAA" });
+      expect(reveal).toHaveBeenCalledTimes(1);
+    }
   });
 
   test("the reveal leaves space between the button and the table's edge", async () => {
@@ -513,53 +549,55 @@ describe("Row actions menu", () => {
     renderTable();
     await screen.findByText("BBBB");
 
-    const button = actionsButton("BBBB");
-    const scroller = requireElement(
-      button.closest<HTMLElement>(".table-scroll-x"),
-      "table scroller",
-    );
-    const scrollerBox = {
-      bottom: 600,
-      height: 600,
-      left: 0,
-      right: 400,
-      top: 0,
-      width: 400,
-      x: 0,
-      y: 0,
-    };
-    Object.defineProperty(scroller, "clientWidth", {
-      configurable: true,
-      value: 400,
-    });
-    Object.defineProperty(scroller, "scrollWidth", {
-      configurable: true,
-      value: 1200,
-    });
-    scroller.getBoundingClientRect = () =>
-      ({ ...scrollerBox }) as unknown as DOMRect;
-    // A minimal reveal leaves the button flush with the scrollport's edge.
-    button.getBoundingClientRect = () =>
-      ({
-        ...scrollerBox,
-        left: 370,
-        right: 400,
-        width: 30,
-        x: 370,
-      }) as unknown as DOMRect;
-    button.scrollIntoView = vi.fn(() => {
-      scroller.scrollLeft = REVEAL_SCROLL_LEFT;
-    });
+    {
+      const button = actionsButton("BBBB"),
+        scroller = requireElement(
+          button.closest<HTMLElement>(".table-scroll-x"),
+          "table scroller",
+        ),
+        scrollerBox = {
+          bottom: 600,
+          height: 600,
+          left: 0,
+          right: 400,
+          top: 0,
+          width: 400,
+          x: 0,
+          y: 0,
+        };
+      Object.defineProperty(scroller, "clientWidth", {
+        configurable: true,
+        value: 400,
+      });
+      Object.defineProperty(scroller, "scrollWidth", {
+        configurable: true,
+        value: 1200,
+      });
+      scroller.getBoundingClientRect = () =>
+        ({ ...scrollerBox }) as unknown as DOMRect;
+      // A minimal reveal leaves the button flush with the scrollport's edge.
+      button.getBoundingClientRect = () =>
+        ({
+          ...scrollerBox,
+          left: 370,
+          right: 400,
+          width: 30,
+          x: 370,
+        }) as unknown as DOMRect;
+      button.scrollIntoView = vi.fn(() => {
+        scroller.scrollLeft = REVEAL_SCROLL_LEFT;
+      });
 
-    requireElement(
-      screen.getByText("BBBB").closest<HTMLElement>("tr"),
-      "BBBB row",
-    ).focus();
-    await user.keyboard("o");
-    await screen.findByRole("menu", { name: "Actions for BBBB" });
+      requireElement(
+        screen.getByText("BBBB").closest<HTMLElement>("tr"),
+        "BBBB row",
+      ).focus();
+      await user.keyboard("o");
+      await screen.findByRole("menu", { name: "Actions for BBBB" });
 
-    // The extra 32px keeps the button clear of the floating scrollbar.
-    expect(scroller.scrollLeft).toBe(REVEALED_SCROLL_LEFT);
+      // The extra 32px keeps the button clear of the floating scrollbar.
+      expect(scroller.scrollLeft).toBe(REVEALED_SCROLL_LEFT);
+    }
   });
 
   test("the reveal's own scroll does not close the menu it just opened", async () => {
@@ -567,38 +605,46 @@ describe("Row actions menu", () => {
     renderTable();
     await screen.findByText("BBBB");
 
-    const button = actionsButton("BBBB");
-    const scroller = requireElement(
-      button.closest<HTMLElement>(".table-scroll-x"),
-      "table scroller",
-    );
-    // The button sits in the table's last, unpinned column: on a narrow
-    // window the reveal has to pan the table to reach it, and the browser
-    // dispatches that scroll after the reveal returns.
-    button.scrollIntoView = vi.fn(() => {
-      scroller.scrollLeft = 120;
-    });
+    {
+      const button = actionsButton("BBBB"),
+        scroller = requireElement(
+          button.closest<HTMLElement>(".table-scroll-x"),
+          "table scroller",
+        );
+      // The button sits in the table's last, unpinned column: on a narrow
+      // window the reveal has to pan the table to reach it, and the browser
+      // dispatches that scroll after the reveal returns.
+      button.scrollIntoView = vi.fn(() => {
+        scroller.scrollLeft = 120;
+      });
 
-    requireElement(
-      screen.getByText("BBBB").closest<HTMLElement>("tr"),
-      "BBBB row",
-    ).focus();
-    await user.keyboard("o");
+      requireElement(
+        screen.getByText("BBBB").closest<HTMLElement>("tr"),
+        "BBBB row",
+      ).focus();
+      await user.keyboard("o");
 
-    const menu = await screen.findByRole("menu", {
-      name: "Actions for BBBB",
-    });
-    await act(async () => {
-      scroller.dispatchEvent(new Event("scroll"));
-    });
-    expect(screen.getByRole("menu", { name: "Actions for BBBB" })).toBe(menu);
-    expect(within(menu).getByRole("menuitem", { name: "Open" })).toHaveFocus();
+      {
+        const menu = await screen.findByRole("menu", {
+          name: "Actions for BBBB",
+        });
+        await act(async () => {
+          scroller.dispatchEvent(new Event("scroll"));
+        });
+        expect(screen.getByRole("menu", { name: "Actions for BBBB" })).toBe(
+          menu,
+        );
+        expect(
+          within(menu).getByRole("menuitem", { name: "Open" }),
+        ).toHaveFocus();
+      }
 
-    // The next scroll is the collector panning the table: the menu follows
-    // the usual rule and closes.
-    await act(async () => {
-      scroller.dispatchEvent(new Event("scroll"));
-    });
+      // The next scroll is the collector panning the table: the menu follows
+      // the usual rule and closes.
+      await act(async () => {
+        scroller.dispatchEvent(new Event("scroll"));
+      });
+    }
     await waitFor(() => {
       expect(screen.queryByRole("menu")).not.toBeInTheDocument();
     });

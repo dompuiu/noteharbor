@@ -15,15 +15,15 @@ interface SavedSort {
 // that carries it, but never overwrites it.
 export function useAllNotesTableState() {
   const [visibleColumnKeys, setVisibleColumnKeys] = useState<string[]>(
-    () => loadAllNotesTableState().visibleColumnKeys,
-  );
-  const [savedSort, setSavedSort] = useState<SavedSort>(() => {
-    const tableState = loadAllNotesTableState();
-    return {
-      sortKey: tableState.sortKey,
-      sortDirection: tableState.sortDirection,
-    };
-  });
+      () => loadAllNotesTableState().visibleColumnKeys,
+    ),
+    [savedSort, setSavedSort] = useState<SavedSort>(() => {
+      const tableState = loadAllNotesTableState();
+      return {
+        sortKey: tableState.sortKey,
+        sortDirection: tableState.sortDirection,
+      };
+    });
 
   useEffect(() => {
     saveAllNotesTableState({

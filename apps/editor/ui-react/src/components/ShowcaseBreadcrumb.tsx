@@ -34,8 +34,8 @@ function ShowcaseBreadcrumb({
         </li>
 
         {path.map((node, index) => {
-          const isCurrent = index === path.length - 1;
-          const isCategory = node.node_type === "category";
+          const isCurrent = index === path.length - 1,
+            isCategory = node.node_type === "category";
 
           // Categories never have their own level, so they are plain text even
           // as ancestors. Grouping ancestors stay links; the current node is

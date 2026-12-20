@@ -55,30 +55,30 @@ afterEach(() => {
 
 describe("useArchiveImport guards", () => {
   test("opens the picker only when idle and clears the input", () => {
-    const input = document.createElement("input");
-    const click = vi.spyOn(input, "click").mockImplementation(() => {});
-    const busy = renderHook(() => useArchiveImport(options({ isBusy: true })));
+    const input = document.createElement("input"),
+      click = vi.spyOn(input, "click").mockImplementation(() => {}),
+      busy = renderHook(() => useArchiveImport(options({ isBusy: true })));
     busy.result.current.archiveInputRef.current = input;
     act(() => busy.result.current.openFilePicker());
     expect(click).not.toHaveBeenCalled();
     busy.unmount();
 
-    const idle = renderHook(() => useArchiveImport(options()));
-    idle.result.current.archiveInputRef.current = input;
-    act(() => idle.result.current.openFilePicker());
-    expect(click).toHaveBeenCalled();
+    {
+      const idle = renderHook(() => useArchiveImport(options()));
+      idle.result.current.archiveInputRef.current = input;
+      act(() => idle.result.current.openFilePicker());
+      expect(click).toHaveBeenCalled();
 
-    input.value = "chosen.zip";
-    act(() => idle.result.current.clearArchive());
-    expect(idle.result.current.archiveSource).toBeNull();
+      input.value = "chosen.zip";
+      act(() => idle.result.current.clearArchive());
+      expect(idle.result.current.archiveSource).toBeNull();
+    }
     expect(input.value).toBe("");
   });
 
   test("asks for a file before importing", async () => {
-    const setError = vi.fn();
-    const { result } = renderHook(() =>
-      useArchiveImport(options({ setError })),
-    );
+    const setError = vi.fn(),
+      { result } = renderHook(() => useArchiveImport(options({ setError })));
 
     await act(async () => {
       await result.current.submitImport(submitEvent());
@@ -91,10 +91,10 @@ describe("useArchiveImport guards", () => {
   });
 
   test("refuses to import while the server is busy", async () => {
-    const setError = vi.fn();
-    const { result } = renderHook(() =>
-      useArchiveImport(options({ isBusy: true, setError })),
-    );
+    const setError = vi.fn(),
+      { result } = renderHook(() =>
+        useArchiveImport(options({ isBusy: true, setError })),
+      );
 
     act(() => pick(result.current, zipFile()));
     await act(async () => {
@@ -116,33 +116,35 @@ describe("useArchiveImport guards", () => {
 
 describe("useArchiveImport run", () => {
   test("imports the chosen file in the chosen mode and reports success", async () => {
-    const onImported = vi.fn();
-    const setSubmittingArchive = vi.fn();
-    const onClearResult = vi.fn();
+    const onImported = vi.fn(),
+      setSubmittingArchive = vi.fn(),
+      onClearResult = vi.fn();
     vi.mocked(importArchive).mockResolvedValue({
       success: true,
       mode: "merge",
     });
-    const { result } = renderHook(() =>
-      useArchiveImport(
-        options({ onImported, onClearResult, setSubmittingArchive }),
-      ),
-    );
-    const file = zipFile();
+    {
+      const { result } = renderHook(() =>
+          useArchiveImport(
+            options({ onImported, onClearResult, setSubmittingArchive }),
+          ),
+        ),
+        file = zipFile();
 
-    act(() => {
-      pick(result.current, file);
-      result.current.setImportMode("merge");
-    });
-    await act(async () => {
-      await result.current.submitImport(submitEvent());
-    });
+      act(() => {
+        pick(result.current, file);
+        result.current.setImportMode("merge");
+      });
+      await act(async () => {
+        await result.current.submitImport(submitEvent());
+      });
 
-    expect(importArchive).toHaveBeenCalledWith(
-      file,
-      expect.any(Function),
-      "merge",
-    );
+      expect(importArchive).toHaveBeenCalledWith(
+        file,
+        expect.any(Function),
+        "merge",
+      );
+    }
     // The old per-collection table state names ids the import renumbers.
     expect(clearAllTableStates).toHaveBeenCalled();
     expect(onImported).toHaveBeenCalled();
@@ -151,15 +153,15 @@ describe("useArchiveImport run", () => {
   });
 
   test("does nothing when the confirmation is refused", async () => {
-    const onImported = vi.fn();
-    const { result } = renderHook(() =>
-      useArchiveImport(
-        options({
-          onImported,
-          requestConfirmation: vi.fn().mockResolvedValue(false),
-        }),
-      ),
-    );
+    const onImported = vi.fn(),
+      { result } = renderHook(() =>
+        useArchiveImport(
+          options({
+            onImported,
+            requestConfirmation: vi.fn().mockResolvedValue(false),
+          }),
+        ),
+      );
 
     act(() => pick(result.current, zipFile()));
     await act(async () => {
@@ -172,19 +174,21 @@ describe("useArchiveImport run", () => {
   });
 
   test("reports a failed import and still releases the transfer flag", async () => {
-    const setError = vi.fn();
-    const setSubmittingArchive = vi.fn();
+    const setError = vi.fn(),
+      setSubmittingArchive = vi.fn();
     vi.mocked(importArchive).mockRejectedValue(
       new Error("Archive is corrupt."),
     );
-    const { result } = renderHook(() =>
-      useArchiveImport(options({ setError, setSubmittingArchive })),
-    );
+    {
+      const { result } = renderHook(() =>
+        useArchiveImport(options({ setError, setSubmittingArchive })),
+      );
 
-    act(() => pick(result.current, zipFile()));
-    await act(async () => {
-      await result.current.submitImport(submitEvent());
-    });
+      act(() => pick(result.current, zipFile()));
+      await act(async () => {
+        await result.current.submitImport(submitEvent());
+      });
+    }
 
     expect(setError).toHaveBeenCalledWith("Archive is corrupt.");
     expect(setSubmittingArchive).toHaveBeenLastCalledWith(false);
@@ -232,17 +236,19 @@ describe("useArchiveImport drop zone", () => {
     });
     expect(result.current.archiveDropActive).toBe(true);
 
-    const container = document.createElement("div");
-    const child = document.createElement("span");
-    container.append(child);
-    act(() => {
-      result.current.dropHandlers.onDragLeave({
-        currentTarget: container,
-        relatedTarget: child,
-      } as unknown as Parameters<
-        typeof result.current.dropHandlers.onDragLeave
-      >[0]);
-    });
+    {
+      const container = document.createElement("div"),
+        child = document.createElement("span");
+      container.append(child);
+      act(() => {
+        result.current.dropHandlers.onDragLeave({
+          currentTarget: container,
+          relatedTarget: child,
+        } as unknown as Parameters<
+          typeof result.current.dropHandlers.onDragLeave
+        >[0]);
+      });
+    }
     expect(result.current.archiveDropActive).toBe(true);
 
     act(() => {
@@ -256,8 +262,8 @@ describe("useArchiveImport drop zone", () => {
   });
 
   test("takes the first archive in a drop and ignores other files", () => {
-    const { result } = renderHook(() => useArchiveImport(options()));
-    const archive = zipFile();
+    const { result } = renderHook(() => useArchiveImport(options())),
+      archive = zipFile();
 
     act(() => {
       result.current.dropHandlers.onDrop(

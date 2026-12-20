@@ -5,16 +5,22 @@ import { makeShowcaseNode } from "../test/fixtures";
 import { useShowcaseReorder } from "./showcaseReorder";
 import type { ShowcaseNode } from "../types/domain";
 
-const THIRD_NODE_ID = 3;
-const FOURTH_NODE_ID = 4;
-const FIFTH_NODE_ID = 5;
-const UNKNOWN_NODE_ID = 99;
-const DEFAULT_RECT_WIDTH = 100;
-const DEFAULT_RECT_HEIGHT = 100;
-const DRAWER_SPRING_DELAY_MS = 450;
-const DOCUMENT_SCROLL_HEIGHT = 5000;
-const WINDOW_INNER_HEIGHT = 500;
-const AUTO_SCROLL_STEP = 18;
+const THIRD_NODE_ID = 3,
+  FOURTH_NODE_ID = 4,
+  FIFTH_NODE_ID = 5,
+  UNKNOWN_NODE_ID = 99,
+  DEFAULT_RECT_WIDTH = 100,
+  DEFAULT_RECT_HEIGHT = 100,
+  DRAWER_SPRING_DELAY_MS = 450,
+  DOCUMENT_SCROLL_HEIGHT = 5000,
+  WINDOW_INNER_HEIGHT = 500,
+  AUTO_SCROLL_STEP = 18,
+  nodes = [node(1), node(2), node(THIRD_NODE_ID)],
+  originalScrollHeight = Object.getOwnPropertyDescriptor(
+    document.documentElement,
+    "scrollHeight",
+  ),
+  originalInnerHeight = Object.getOwnPropertyDescriptor(window, "innerHeight");
 
 function rect({
   left = 0,
@@ -72,17 +78,6 @@ function node(id: number, overrides: Partial<ShowcaseNode> = {}) {
   return makeShowcaseNode({ id, node_type: "note", note_id: id, ...overrides });
 }
 
-const nodes = [node(1), node(2), node(THIRD_NODE_ID)];
-
-const originalScrollHeight = Object.getOwnPropertyDescriptor(
-  document.documentElement,
-  "scrollHeight",
-);
-const originalInnerHeight = Object.getOwnPropertyDescriptor(
-  window,
-  "innerHeight",
-);
-
 function advance(ms: number) {
   act(() => {
     vi.advanceTimersByTime(ms);
@@ -113,11 +108,11 @@ afterEach(() => {
 
 describe("useShowcaseReorder drag lifecycle", () => {
   test("ignores drops and drawer handlers before a drag starts", async () => {
-    const onMove = vi.fn();
-    const onReorder = vi.fn();
-    const { result } = renderHook(() =>
-      useShowcaseReorder({ nodes, onMove, onReorder }),
-    );
+    const onMove = vi.fn(),
+      onReorder = vi.fn(),
+      { result } = renderHook(() =>
+        useShowcaseReorder({ nodes, onMove, onReorder }),
+      );
 
     act(() => {
       result.current.handleDragOver(dragEvent(), 2);
@@ -141,10 +136,8 @@ describe("useShowcaseReorder drag lifecycle", () => {
   });
 
   test("starts a drag, cancels it with Escape twice, and reports drag state", () => {
-    const onDragState = vi.fn();
-    const { result } = renderHook(() =>
-      useShowcaseReorder({ nodes, onDragState }),
-    );
+    const onDragState = vi.fn(),
+      { result } = renderHook(() => useShowcaseReorder({ nodes, onDragState }));
 
     act(() => {
       result.current.handleDragStart(dragEvent(), 1);
@@ -193,10 +186,8 @@ describe("useShowcaseReorder drag lifecycle", () => {
   });
 
   test("handles edge drops, non-last after drops, and no-op leaves", () => {
-    const onReorder = vi.fn();
-    const { result } = renderHook(() =>
-      useShowcaseReorder({ nodes, onReorder }),
-    );
+    const onReorder = vi.fn(),
+      { result } = renderHook(() => useShowcaseReorder({ nodes, onReorder }));
 
     act(() => {
       result.current.handleDragStart(dragEvent(), 1);
@@ -214,15 +205,17 @@ describe("useShowcaseReorder drag lifecycle", () => {
       placement: "after",
     });
 
-    const cell = document.createElement("div");
-    const child = document.createElement("span");
-    cell.append(child);
-    act(() => {
-      result.current.handleDragLeave(
-        dragEvent({ currentTarget: cell, relatedTarget: child }),
-        THIRD_NODE_ID,
-      );
-    });
+    {
+      const cell = document.createElement("div"),
+        child = document.createElement("span");
+      cell.append(child);
+      act(() => {
+        result.current.handleDragLeave(
+          dragEvent({ currentTarget: cell, relatedTarget: child }),
+          THIRD_NODE_ID,
+        );
+      });
+    }
 
     act(() => {
       void result.current.handleDrop(dragEvent({ clientX: 80 }), THIRD_NODE_ID);
@@ -278,19 +271,21 @@ describe("useShowcaseReorder drag lifecycle", () => {
     advance(DRAWER_SPRING_DELAY_MS);
     expect(result.current.drawerId).toBe(FIFTH_NODE_ID);
 
-    const cell = document.createElement("div");
-    const child = document.createElement("span");
-    cell.append(child);
-    act(() => {
-      result.current.handleDragLeave(
-        dragEvent({ currentTarget: cell, relatedTarget: child }),
-        FIFTH_NODE_ID,
-      );
-      result.current.handleDragLeave(
-        dragEvent({ currentTarget: cell }),
-        FIFTH_NODE_ID,
-      );
-    });
+    {
+      const cell = document.createElement("div"),
+        child = document.createElement("span");
+      cell.append(child);
+      act(() => {
+        result.current.handleDragLeave(
+          dragEvent({ currentTarget: cell, relatedTarget: child }),
+          FIFTH_NODE_ID,
+        );
+        result.current.handleDragLeave(
+          dragEvent({ currentTarget: cell }),
+          FIFTH_NODE_ID,
+        );
+      });
+    }
     expect(result.current.springId).toBeNull();
     expect(result.current.drawerId).toBe(FIFTH_NODE_ID);
   });
@@ -299,14 +294,14 @@ describe("useShowcaseReorder drag lifecycle", () => {
 describe("useShowcaseReorder drawers and drops", () => {
   test("tracks drawer row targets, appends on surface, and moves into a container", () => {
     vi.useFakeTimers();
-    const onMove = vi.fn();
-    const grouping = node(FIFTH_NODE_ID, {
-      node_type: "grouping",
-      children: nodes,
-    });
-    const { result } = renderHook(() =>
-      useShowcaseReorder({ nodes: [grouping, ...nodes], onMove }),
-    );
+    const onMove = vi.fn(),
+      grouping = node(FIFTH_NODE_ID, {
+        node_type: "grouping",
+        children: nodes,
+      }),
+      { result } = renderHook(() =>
+        useShowcaseReorder({ nodes: [grouping, ...nodes], onMove }),
+      );
 
     act(() => {
       result.current.handleDragStart(dragEvent(), 2);
@@ -372,28 +367,27 @@ describe("useShowcaseReorder drawers and drops", () => {
 
   test("drops drawer rows, rejects missing rows, and appends on the drawer surface", () => {
     vi.useFakeTimers();
-    const onMove = vi.fn();
-    const grouping = node(FIFTH_NODE_ID, {
-      node_type: "grouping",
-      children: nodes,
-    });
-    const { result } = renderHook(() =>
-      useShowcaseReorder({ nodes: [grouping, ...nodes], onMove }),
-    );
-
-    const arm = () => {
-      act(() => {
-        result.current.handleDragStart(dragEvent(), 1);
-      });
-      act(() => {
-        result.current.handleDragOver(
-          dragEvent({ clientX: 50 }),
-          FIFTH_NODE_ID,
-          { container: true },
-        );
-      });
-      advance(DRAWER_SPRING_DELAY_MS);
-    };
+    const onMove = vi.fn(),
+      grouping = node(FIFTH_NODE_ID, {
+        node_type: "grouping",
+        children: nodes,
+      }),
+      { result } = renderHook(() =>
+        useShowcaseReorder({ nodes: [grouping, ...nodes], onMove }),
+      ),
+      arm = () => {
+        act(() => {
+          result.current.handleDragStart(dragEvent(), 1);
+        });
+        act(() => {
+          result.current.handleDragOver(
+            dragEvent({ clientX: 50 }),
+            FIFTH_NODE_ID,
+            { container: true },
+          );
+        });
+        advance(DRAWER_SPRING_DELAY_MS);
+      };
 
     arm();
     act(() => {
@@ -431,14 +425,14 @@ describe("useShowcaseReorder drawers and drops", () => {
   });
 
   test("drops into a container on the card middle", () => {
-    const onMove = vi.fn();
-    const grouping = node(FIFTH_NODE_ID, {
-      node_type: "grouping",
-      children: nodes,
-    });
-    const { result } = renderHook(() =>
-      useShowcaseReorder({ nodes: [grouping, ...nodes], onMove }),
-    );
+    const onMove = vi.fn(),
+      grouping = node(FIFTH_NODE_ID, {
+        node_type: "grouping",
+        children: nodes,
+      }),
+      { result } = renderHook(() =>
+        useShowcaseReorder({ nodes: [grouping, ...nodes], onMove }),
+      );
 
     act(() => {
       result.current.handleDragStart(dragEvent(), 1);
@@ -462,8 +456,8 @@ describe("useShowcaseReorder drawers and drops", () => {
   });
 
   test("auto-scrolls a scrollable ancestor and falls back to window scroll", () => {
-    const scrollBy = vi.fn();
-    const scroller = document.createElement("div");
+    const scrollBy = vi.fn(),
+      scroller = document.createElement("div");
     Object.defineProperty(scroller, "scrollHeight", {
       configurable: true,
       value: 500,
@@ -475,55 +469,67 @@ describe("useShowcaseReorder drawers and drops", () => {
     scroller.style.overflowY = "auto";
     scroller.scrollBy = scrollBy;
     scroller.getBoundingClientRect = () => rect({ top: 0, height: 100 });
-    const card = document.createElement("div");
-    scroller.append(card);
-    document.body.append(scroller);
+    {
+      const card = document.createElement("div");
+      scroller.append(card);
+      document.body.append(scroller);
 
-    const windowScroll = vi.fn();
-    vi.stubGlobal("scrollBy", windowScroll);
-    vi.spyOn(document.documentElement, "scrollHeight", "get").mockReturnValue(
-      DOCUMENT_SCROLL_HEIGHT,
-    );
-    vi.spyOn(window, "innerHeight", "get").mockReturnValue(WINDOW_INNER_HEIGHT);
+      {
+        const windowScroll = vi.fn();
+        vi.stubGlobal("scrollBy", windowScroll);
+        vi.spyOn(
+          document.documentElement,
+          "scrollHeight",
+          "get",
+        ).mockReturnValue(DOCUMENT_SCROLL_HEIGHT);
+        vi.spyOn(window, "innerHeight", "get").mockReturnValue(
+          WINDOW_INNER_HEIGHT,
+        );
 
-    const { result } = renderHook(() =>
-      useShowcaseReorder({
-        nodes: [node(1), node(FOURTH_NODE_ID)],
-      }),
-    );
+        {
+          const { result } = renderHook(() =>
+            useShowcaseReorder({
+              nodes: [node(1), node(FOURTH_NODE_ID)],
+            }),
+          );
 
-    act(() => {
-      result.current.handleDragStart(dragEvent(), 1);
-    });
-    act(() => {
-      result.current.handleDragOver(
-        dragEvent({ clientY: 10, currentTarget: card }),
-        FOURTH_NODE_ID,
-      );
-    });
-    expect(scrollBy).toHaveBeenCalledWith(0, -AUTO_SCROLL_STEP);
+          act(() => {
+            result.current.handleDragStart(dragEvent(), 1);
+          });
+          act(() => {
+            result.current.handleDragOver(
+              dragEvent({ clientY: 10, currentTarget: card }),
+              FOURTH_NODE_ID,
+            );
+          });
+          expect(scrollBy).toHaveBeenCalledWith(0, -AUTO_SCROLL_STEP);
 
-    act(() => {
-      result.current.handleDragOver(
-        dragEvent({ clientY: 90, currentTarget: card }),
-        FOURTH_NODE_ID,
-      );
-    });
-    expect(scrollBy).toHaveBeenLastCalledWith(0, AUTO_SCROLL_STEP);
+          act(() => {
+            result.current.handleDragOver(
+              dragEvent({ clientY: 90, currentTarget: card }),
+              FOURTH_NODE_ID,
+            );
+          });
+          expect(scrollBy).toHaveBeenLastCalledWith(0, AUTO_SCROLL_STEP);
 
-    const plain = document.createElement("div");
-    document.body.append(plain);
-    act(() => {
-      result.current.handleDragOver(
-        dragEvent({ clientY: 10, currentTarget: plain }),
-        FOURTH_NODE_ID,
-      );
-      result.current.handleDragOver(
-        dragEvent({ clientY: 450, currentTarget: plain }),
-        FOURTH_NODE_ID,
-      );
-    });
-    expect(windowScroll).toHaveBeenCalledWith(0, -AUTO_SCROLL_STEP);
-    expect(windowScroll).toHaveBeenLastCalledWith(0, AUTO_SCROLL_STEP);
+          {
+            const plain = document.createElement("div");
+            document.body.append(plain);
+            act(() => {
+              result.current.handleDragOver(
+                dragEvent({ clientY: 10, currentTarget: plain }),
+                FOURTH_NODE_ID,
+              );
+              result.current.handleDragOver(
+                dragEvent({ clientY: 450, currentTarget: plain }),
+                FOURTH_NODE_ID,
+              );
+            });
+          }
+        }
+        expect(windowScroll).toHaveBeenCalledWith(0, -AUTO_SCROLL_STEP);
+        expect(windowScroll).toHaveBeenLastCalledWith(0, AUTO_SCROLL_STEP);
+      }
+    }
   });
 });

@@ -4,8 +4,8 @@ import { textValue } from "./text";
 // ~8 MB PNG. Converting pasted PNGs back to JPEG keeps uploads small while
 // leaving explicit file uploads and scraped URLs untouched.
 
-const PASTED_IMAGE_JPEG_QUALITY = 0.92;
-const PASTED_IMAGE_FALLBACK_NAME = "pasted-image.jpg";
+const PASTED_IMAGE_JPEG_QUALITY = 0.92,
+  PASTED_IMAGE_FALLBACK_NAME = "pasted-image.jpg";
 
 interface CanvasWithConvert extends HTMLCanvasElement {
   convertToBlob?: (options?: {
@@ -28,9 +28,11 @@ function pastedFileNameToJpeg(name: unknown): string {
   if (!base) {
     return PASTED_IMAGE_FALLBACK_NAME;
   }
-  const withoutExt = base.replace(/\.[^.]*$/, "");
-  const stem = withoutExt.trim() || "pasted-image";
-  return `${stem}.jpg`;
+  {
+    const withoutExt = base.replace(/\.[^.]*$/, ""),
+      stem = withoutExt.trim() || "pasted-image";
+    return `${stem}.jpg`;
+  }
 }
 
 function defaultCreateCanvas(): HTMLCanvasElement | null {
@@ -78,39 +80,48 @@ async function normalizePastedImageFile(
     return file;
   }
 
-  const createCanvas = dependencies.createCanvas ?? defaultCreateCanvas;
+  {
+    const createCanvas = dependencies.createCanvas ?? defaultCreateCanvas;
 
-  try {
-    const bitmap = await createImageBitmapFn(file);
     try {
-      const canvas = createCanvas();
-      if (!canvas) {
-        return file;
-      }
-      canvas.width = bitmap.width;
-      canvas.height = bitmap.height;
-      const context = canvas.getContext("2d");
-      if (!context) {
-        return file;
-      }
-      // JPEG has no alpha channel: flatten onto white so transparent
-      // clipboard PNGs do not turn black.
-      context.fillStyle = "#ffffff";
-      context.fillRect(0, 0, canvas.width, canvas.height);
-      context.drawImage(bitmap, 0, 0);
+      const bitmap = await createImageBitmapFn(file);
+      try {
+        const canvas = createCanvas();
+        if (!canvas) {
+          return file;
+        }
+        canvas.width = bitmap.width;
+        canvas.height = bitmap.height;
+        {
+          const context = canvas.getContext("2d");
+          if (!context) {
+            return file;
+          }
+          // JPEG has no alpha channel: flatten onto white so transparent
+          // clipboard PNGs do not turn black.
+          context.fillStyle = "#ffffff";
+          context.fillRect(0, 0, canvas.width, canvas.height);
+          context.drawImage(bitmap, 0, 0);
+        }
 
-      const blob = await canvasToJpegBlob(canvas, PASTED_IMAGE_JPEG_QUALITY);
-      if (!blob || blob.size >= file.size) {
-        return file;
+        {
+          const blob = await canvasToJpegBlob(
+            canvas,
+            PASTED_IMAGE_JPEG_QUALITY,
+          );
+          if (!blob || blob.size >= file.size) {
+            return file;
+          }
+          return new File([blob], pastedFileNameToJpeg(file.name), {
+            type: "image/jpeg",
+          });
+        }
+      } finally {
+        bitmap.close();
       }
-      return new File([blob], pastedFileNameToJpeg(file.name), {
-        type: "image/jpeg",
-      });
-    } finally {
-      bitmap.close();
+    } catch {
+      return file;
     }
-  } catch {
-    return file;
   }
 }
 

@@ -156,25 +156,29 @@ void test("answers 0, 1, and 2 for --check-staged", async (t) => {
     0,
   );
 
-  const withoutTarget = makeRepo(t);
-  write(withoutTarget, "notes.txt", "plain text\n");
-  git(withoutTarget, ["add", "notes.txt"]);
-  assert.equal(
-    await run(["--check-staged"], { root: withoutTarget, log: logger() }),
-    1,
-  );
+  {
+    const withoutTarget = makeRepo(t);
+    write(withoutTarget, "notes.txt", "plain text\n");
+    git(withoutTarget, ["add", "notes.txt"]);
+    assert.equal(
+      await run(["--check-staged"], { root: withoutTarget, log: logger() }),
+      1,
+    );
+  }
 
-  const notARepo = mkdtempSync(join(tmpdir(), "format-staged-"));
-  t.after(() => rmSync(notARepo, { recursive: true, force: true }));
-  assert.equal(
-    await run(["--check-staged"], { root: notARepo, log: logger() }),
-    2,
-  );
+  {
+    const notARepo = mkdtempSync(join(tmpdir(), "format-staged-"));
+    t.after(() => rmSync(notARepo, { recursive: true, force: true }));
+    assert.equal(
+      await run(["--check-staged"], { root: notARepo, log: logger() }),
+      2,
+    );
+  }
 });
 
 void test("rejects a path or an unknown option with --check-staged", async (t) => {
-  const dir = makeRepo(t);
-  const log = logger();
+  const dir = makeRepo(t),
+    log = logger();
 
   assert.equal(await run(["--check-staged", "a.css"], { root: dir, log }), 2);
   assert.equal(await run(["--unknown"], { root: dir, log }), 2);
@@ -196,10 +200,12 @@ void test("refuses a staged file that also has unstaged changes", async (t) => {
   git(dir, ["add", "a.ts"]);
   write(dir, "a.ts", "const value = {b:2};\n");
 
-  const log = logger();
-  assert.equal(await main({ root: dir, log }), 1);
+  {
+    const log = logger();
+    assert.equal(await main({ root: dir, log }), 1);
 
-  assert.match(log.lines.join("\n"), /a\.ts has unstaged changes/);
+    assert.match(log.lines.join("\n"), /a\.ts has unstaged changes/);
+  }
   assert.equal(read(dir, "a.ts"), "const value = {b:2};\n");
   assert.equal(index(dir, "a.ts"), "const value = {a:1};\n");
 });
@@ -244,11 +250,13 @@ void test("reports a staged file that is already formatted", async (t) => {
   const dir = makeRepo(t);
   write(dir, "a.ts", "const value = { a: 1 };\n");
   git(dir, ["add", "a.ts"]);
-  const log = logger();
+  {
+    const log = logger();
 
-  assert.equal(await main({ root: dir, log }), 0);
+    assert.equal(await main({ root: dir, log }), 0);
 
-  assert.match(log.lines.join("\n"), /nothing to change/);
+    assert.match(log.lines.join("\n"), /nothing to change/);
+  }
   assert.equal(git(dir, ["diff", "--name-only"]), "");
 });
 
@@ -270,8 +278,10 @@ void test("formats explicit paths without touching the index", async (t) => {
   write(dir, "a.ts", "const value = {a:1};\n");
   git(dir, ["add", "a.ts"]);
 
-  const explicit = [join(dir, "a.ts")];
-  assert.equal(await main({ root: dir, explicit, log: logger() }), 0);
+  {
+    const explicit = [join(dir, "a.ts")];
+    assert.equal(await main({ root: dir, explicit, log: logger() }), 0);
+  }
 
   assert.equal(read(dir, "a.ts"), "const value = { a: 1 };\n");
   assert.equal(index(dir, "a.ts"), "const value = {a:1};\n");
@@ -280,20 +290,22 @@ void test("formats explicit paths without touching the index", async (t) => {
 void test("reports an explicit path Oxfmt does not support", async (t) => {
   const dir = makeRepo(t);
   write(dir, "notes.txt", "plain text\n");
-  const log = logger();
+  {
+    const log = logger();
 
-  assert.equal(
-    await main({ root: dir, explicit: [join(dir, "notes.txt")], log }),
-    0,
-  );
+    assert.equal(
+      await main({ root: dir, explicit: [join(dir, "notes.txt")], log }),
+      0,
+    );
 
-  assert.match(log.lines.join("\n"), /skipping .*notes\.txt/);
+    assert.match(log.lines.join("\n"), /skipping .*notes\.txt/);
+  }
   assert.equal(read(dir, "notes.txt"), "plain text\n");
 });
 
 void test("fails on an explicit path that is not a file", async (t) => {
-  const dir = makeRepo(t);
-  const missing = join(dir, "missing.ts");
+  const dir = makeRepo(t),
+    missing = join(dir, "missing.ts");
 
   await assert.rejects(
     main({ root: dir, explicit: [missing], log: logger() }),
@@ -302,8 +314,8 @@ void test("fails on an explicit path that is not a file", async (t) => {
 });
 
 void test("refuses an explicit path outside the repository", async (t) => {
-  const dir = makeRepo(t);
-  const outside = join(tmpdir(), "outside-format-staged.ts");
+  const dir = makeRepo(t),
+    outside = join(tmpdir(), "outside-format-staged.ts");
 
   await assert.rejects(
     main({ root: dir, explicit: [outside], log: logger() }),

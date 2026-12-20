@@ -68,16 +68,17 @@ function ShowcaseSpringDrawer({
   onDropRow,
   parentId,
 }: ShowcaseSpringDrawerProps) {
-  const empty = items.length === 0;
-  const emptyTarget =
-    !empty || !drawerTarget
-      ? false
-      : drawerTarget.parentId === parentId && drawerTarget.placement === "into";
-  const surfaceTarget =
-    !empty &&
-    drawerTarget?.childId == null &&
-    drawerTarget?.parentId === parentId &&
-    drawerTarget.placement === "into";
+  const empty = items.length === 0,
+    emptyTarget =
+      !empty || !drawerTarget
+        ? false
+        : drawerTarget.parentId === parentId &&
+          drawerTarget.placement === "into",
+    surfaceTarget =
+      !empty &&
+      drawerTarget?.childId == null &&
+      drawerTarget?.parentId === parentId &&
+      drawerTarget.placement === "into";
 
   return (
     <div

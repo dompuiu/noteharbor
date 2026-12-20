@@ -71,10 +71,36 @@ import {
   makeShowcaseNode,
 } from "./test/fixtures";
 
-const TOP_NOTE_NODE_ID = 11;
-const DEEP_NOTE_NODE_ID = 12;
-const SUB_GROUPING_NODE_ID = 20;
-const PROOFS_GROUPING_NODE_ID = 41;
+const TOP_NOTE_NODE_ID = 11,
+  DEEP_NOTE_NODE_ID = 12,
+  SUB_GROUPING_NODE_ID = 20,
+  PROOFS_GROUPING_NODE_ID = 41,
+  DERIVED_NOTE = makeNote({
+    id: 100,
+    denomination: "1",
+    issue_date: "2020",
+    updated_at: "2024-05-01",
+    images: [
+      makeImage({
+        type: "front",
+        variant: "thumbnail",
+        localPath: "/api/images/notes/100/front-thumbnail.jpg",
+      }),
+    ],
+  }),
+  MANUAL_NOTE = makeNote({
+    id: 200,
+    denomination: "5",
+    issue_date: "1990",
+    updated_at: "2024-06-01",
+    images: [
+      makeImage({
+        type: "front",
+        variant: "thumbnail",
+        localPath: "/api/images/notes/200/front-thumbnail.jpg",
+      }),
+    ],
+  });
 
 function requireElement<E extends Element>(element: E | null): E {
   if (!element) {
@@ -82,34 +108,6 @@ function requireElement<E extends Element>(element: E | null): E {
   }
   return element;
 }
-
-const DERIVED_NOTE = makeNote({
-  id: 100,
-  denomination: "1",
-  issue_date: "2020",
-  updated_at: "2024-05-01",
-  images: [
-    makeImage({
-      type: "front",
-      variant: "thumbnail",
-      localPath: "/api/images/notes/100/front-thumbnail.jpg",
-    }),
-  ],
-});
-
-const MANUAL_NOTE = makeNote({
-  id: 200,
-  denomination: "5",
-  issue_date: "1990",
-  updated_at: "2024-06-01",
-  images: [
-    makeImage({
-      type: "front",
-      variant: "thumbnail",
-      localPath: "/api/images/notes/200/front-thumbnail.jpg",
-    }),
-  ],
-});
 
 function noteNode(id: number, note: Note): ShowcaseNode {
   return makeShowcaseNode({
@@ -251,14 +249,14 @@ describe("grouping drill navigation", () => {
     renderAt(SHOWCASE_ROUTES.showcase(1));
 
     const card = await screen.findByRole("button", {
-      name: "Open grouping Sub",
-    });
-    const cell = requireElement(
-      card.closest<HTMLElement>(".showcase-reorder-cell"),
-    );
-    const header = requireElement(
-      cell.querySelector<HTMLElement>(".showcase-grouping-head"),
-    );
+        name: "Open grouping Sub",
+      }),
+      cell = requireElement(
+        card.closest<HTMLElement>(".showcase-reorder-cell"),
+      ),
+      header = requireElement(
+        cell.querySelector<HTMLElement>(".showcase-grouping-head"),
+      );
 
     expect(cell.querySelector(".showcase-reorder-bar")).toBeNull();
     expect(header).toHaveTextContent("Sub");
@@ -382,9 +380,9 @@ describe("grouping cover", () => {
     renderAt(SHOWCASE_ROUTES.showcase(1));
 
     const groupButton = await screen.findByRole("button", {
-      name: "Open grouping Sub",
-    });
-    const image = groupButton.querySelector("img");
+        name: "Open grouping Sub",
+      }),
+      image = groupButton.querySelector("img");
     expect(image).toHaveAttribute(
       "src",
       "/api/images/notes/100/front-thumbnail.jpg?v=2024-05-01",
@@ -399,9 +397,9 @@ describe("grouping cover", () => {
     renderAt(SHOWCASE_ROUTES.showcase(1));
 
     const groupButton = await screen.findByRole("button", {
-      name: "Open grouping Sub",
-    });
-    const image = groupButton.querySelector("img");
+        name: "Open grouping Sub",
+      }),
+      image = groupButton.querySelector("img");
     expect(image).toHaveAttribute(
       "src",
       "/api/images/notes/200/front-thumbnail.jpg?v=2024-06-01",
@@ -421,11 +419,13 @@ describe("grouping cover", () => {
     });
     renderAt(SHOWCASE_ROUTES.showcase(1));
 
-    const card = await screen.findByRole("button", {
-      name: "Open grouping Sub",
-    });
-    expect(card.querySelector("img")).toBeNull();
-    expect(card).toHaveTextContent("Sub");
+    {
+      const card = await screen.findByRole("button", {
+        name: "Open grouping Sub",
+      });
+      expect(card.querySelector("img")).toBeNull();
+      expect(card).toHaveTextContent("Sub");
+    }
   });
 
   test("an empty grouping stays visible in the one view", async () => {
@@ -477,15 +477,15 @@ describe("grouping cover", () => {
 
   test("a grouping holding only empty groupings stays visible", async () => {
     const nestedEmpty = groupingNode({
-      id: 30,
-      name: "Deep",
-      children: [groupingNode({ id: 31, name: "Deeper" })],
-    });
-    const parent = groupingNode({
-      id: 20,
-      name: "Sub",
-      children: [nestedEmpty],
-    });
+        id: 30,
+        name: "Deep",
+        children: [groupingNode({ id: 31, name: "Deeper" })],
+      }),
+      parent = groupingNode({
+        id: 20,
+        name: "Sub",
+        children: [nestedEmpty],
+      });
     vi.mocked(getShowcaseTree).mockResolvedValue({
       showcase_id: 1,
       nodes: [
@@ -519,15 +519,17 @@ describe("editing groupings on the canvas", () => {
     await user.click(
       screen.getByRole("button", { name: "Add a note or placeholder" }),
     );
-    const dialog = await screen.findByRole("dialog");
-    await user.click(within(dialog).getByRole("tab", { name: "Grouping" }));
-    await user.type(
-      within(dialog).getByLabelText("Grouping name"),
-      "New group",
-    );
-    await user.click(
-      within(dialog).getByRole("button", { name: "Add grouping" }),
-    );
+    {
+      const dialog = await screen.findByRole("dialog");
+      await user.click(within(dialog).getByRole("tab", { name: "Grouping" }));
+      await user.type(
+        within(dialog).getByLabelText("Grouping name"),
+        "New group",
+      );
+      await user.click(
+        within(dialog).getByRole("button", { name: "Add grouping" }),
+      );
+    }
 
     await waitFor(() => {
       expect(createShowcaseNode).toHaveBeenCalledWith(1, {
@@ -551,9 +553,11 @@ describe("editing groupings on the canvas", () => {
     await user.click(
       screen.getByRole("menuitem", { name: "Rename grouping…" }),
     );
-    const input = screen.getByLabelText("Name");
-    await user.clear(input);
-    await user.type(input, "Renamed");
+    {
+      const input = screen.getByLabelText("Name");
+      await user.clear(input);
+      await user.type(input, "Renamed");
+    }
     await user.click(screen.getByRole("button", { name: "Save name" }));
 
     await waitFor(() => {
@@ -573,8 +577,10 @@ describe("editing groupings on the canvas", () => {
     await user.click(
       screen.getByRole("menuitem", { name: "Remove grouping…" }),
     );
-    const dialog = await screen.findByRole("dialog");
-    await user.click(within(dialog).getByRole("button", { name: "Remove" }));
+    {
+      const dialog = await screen.findByRole("dialog");
+      await user.click(within(dialog).getByRole("button", { name: "Remove" }));
+    }
 
     await waitFor(() => {
       expect(deleteNode).toHaveBeenCalledWith(SUB_GROUPING_NODE_ID);
@@ -724,23 +730,29 @@ describe("duplicating a grouping into another showcase", () => {
       screen.getByRole("menuitem", { name: "Duplicate to showcase…" }),
     );
 
-    const dialog = await screen.findByRole("dialog");
-    expect(
-      within(dialog).getByRole("heading", { name: "Duplicate “Sub”" }),
-    ).toBeInTheDocument();
-    expect(within(dialog).getByRole("radio", { name: /Target/ })).toBeChecked();
-    // The first container in the loaded tree is preselected.
-    expect(
-      await within(dialog).findByRole("radio", { name: "Winter" }),
-    ).toBeChecked();
-    expect(
-      within(dialog).getByRole("radio", { name: "Winter › Proofs › Nested" }),
-    ).toBeInTheDocument();
+    {
+      const dialog = await screen.findByRole("dialog");
+      expect(
+        within(dialog).getByRole("heading", { name: "Duplicate “Sub”" }),
+      ).toBeInTheDocument();
+      expect(
+        within(dialog).getByRole("radio", { name: /Target/ }),
+      ).toBeChecked();
+      // The first container in the loaded tree is preselected.
+      expect(
+        await within(dialog).findByRole("radio", { name: "Winter" }),
+      ).toBeChecked();
+      expect(
+        within(dialog).getByRole("radio", { name: "Winter › Proofs › Nested" }),
+      ).toBeInTheDocument();
 
-    await user.click(
-      within(dialog).getByRole("radio", { name: "Winter › Proofs" }),
-    );
-    await user.click(within(dialog).getByRole("button", { name: "Duplicate" }));
+      await user.click(
+        within(dialog).getByRole("radio", { name: "Winter › Proofs" }),
+      );
+      await user.click(
+        within(dialog).getByRole("button", { name: "Duplicate" }),
+      );
+    }
 
     await waitFor(() => {
       expect(duplicateNode).toHaveBeenCalledWith(
@@ -780,15 +792,17 @@ describe("duplicating a grouping into another showcase", () => {
       screen.getByRole("menuitem", { name: "Duplicate to showcase…" }),
     );
 
-    const dialog = await screen.findByRole("dialog");
-    expect(
-      await within(dialog).findByText(
-        "This showcase has no category or grouping to hold the copy.",
-      ),
-    ).toBeInTheDocument();
-    expect(
-      within(dialog).getByRole("button", { name: "Duplicate" }),
-    ).toBeDisabled();
+    {
+      const dialog = await screen.findByRole("dialog");
+      expect(
+        await within(dialog).findByText(
+          "This showcase has no category or grouping to hold the copy.",
+        ),
+      ).toBeInTheDocument();
+      expect(
+        within(dialog).getByRole("button", { name: "Duplicate" }),
+      ).toBeDisabled();
+    }
   });
 
   test("a failed tree load shows an error that can be retried", async () => {
@@ -815,15 +829,19 @@ describe("duplicating a grouping into another showcase", () => {
       screen.getByRole("menuitem", { name: "Duplicate to showcase…" }),
     );
 
-    const dialog = await screen.findByRole("dialog");
-    expect(await within(dialog).findByRole("alert")).toHaveTextContent(
-      "Tree unavailable.",
-    );
-    await user.click(within(dialog).getByRole("button", { name: "Try again" }));
+    {
+      const dialog = await screen.findByRole("dialog");
+      expect(await within(dialog).findByRole("alert")).toHaveTextContent(
+        "Tree unavailable.",
+      );
+      await user.click(
+        within(dialog).getByRole("button", { name: "Try again" }),
+      );
 
-    expect(
-      await within(dialog).findByRole("radio", { name: "Winter" }),
-    ).toBeChecked();
+      expect(
+        await within(dialog).findByRole("radio", { name: "Winter" }),
+      ).toBeChecked();
+    }
   });
 
   test("a refused duplicate keeps the dialog open and shows the message", async () => {
@@ -845,13 +863,17 @@ describe("duplicating a grouping into another showcase", () => {
       screen.getByRole("menuitem", { name: "Duplicate to showcase…" }),
     );
 
-    const dialog = await screen.findByRole("dialog");
-    await within(dialog).findByRole("radio", { name: "Winter" });
-    await user.click(within(dialog).getByRole("button", { name: "Duplicate" }));
+    {
+      const dialog = await screen.findByRole("dialog");
+      await within(dialog).findByRole("radio", { name: "Winter" });
+      await user.click(
+        within(dialog).getByRole("button", { name: "Duplicate" }),
+      );
 
-    expect(await within(dialog).findByRole("alert")).toHaveTextContent(
-      "The destination parent is not in the target showcase.",
-    );
+      expect(await within(dialog).findByRole("alert")).toHaveTextContent(
+        "The destination parent is not in the target showcase.",
+      );
+    }
     expect(screen.getByRole("dialog")).toBeInTheDocument();
   });
 });

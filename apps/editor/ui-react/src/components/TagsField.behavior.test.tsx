@@ -3,8 +3,8 @@ import { afterEach, describe, expect, test, vi } from "vitest";
 import { FakeResizeObserver } from "../test/fakeResizeObserver";
 import { HighlightMatch, TagsField } from "./TagsField";
 
-const MEASURED_HEIGHT = 42;
-const SEARCH_DEBOUNCE_MS = 250;
+const MEASURED_HEIGHT = 42,
+  SEARCH_DEBOUNCE_MS = 250;
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -27,18 +27,18 @@ describe("HighlightMatch edge cases", () => {
 
 describe("TagsField behaviors", () => {
   test("exposes focus, select, and add through its ref", () => {
-    const onChange = vi.fn();
-    const onCreate = vi.fn();
-    const ref = {
-      current: null as {
-        focus: () => void;
-        select: () => void;
-        add: (raw: string) => void;
-      } | null,
-    };
-    const select = vi
-      .spyOn(HTMLInputElement.prototype, "select")
-      .mockImplementation(() => {});
+    const onChange = vi.fn(),
+      onCreate = vi.fn(),
+      ref = {
+        current: null as {
+          focus: () => void;
+          select: () => void;
+          add: (raw: string) => void;
+        } | null,
+      },
+      select = vi
+        .spyOn(HTMLInputElement.prototype, "select")
+        .mockImplementation(() => {});
     render(
       <TagsField
         onChange={onChange}
@@ -61,15 +61,15 @@ describe("TagsField behaviors", () => {
   test("reports height on layout and observer updates", () => {
     FakeResizeObserver.instances = [];
     vi.stubGlobal("ResizeObserver", FakeResizeObserver);
-    const onHeightChange = vi.fn();
-    const { container } = render(
-      <TagsField
-        onChange={() => {}}
-        onHeightChange={onHeightChange}
-        value={[]}
-      />,
-    );
-    const box = container.querySelector(".tags-filter-combobox");
+    const onHeightChange = vi.fn(),
+      { container } = render(
+        <TagsField
+          onChange={() => {}}
+          onHeightChange={onHeightChange}
+          value={[]}
+        />,
+      ),
+      box = container.querySelector(".tags-filter-combobox");
     if (!box) {
       throw new Error("missing combobox wrapper");
     }
@@ -79,8 +79,10 @@ describe("TagsField behaviors", () => {
       configurable: true,
       value: MEASURED_HEIGHT,
     });
-    const observer = FakeResizeObserver.instances[0];
-    observer.notify();
+    {
+      const observer = FakeResizeObserver.instances[0];
+      observer.notify();
+    }
     expect(onHeightChange).toHaveBeenLastCalledWith(MEASURED_HEIGHT);
   });
 
@@ -109,46 +111,50 @@ describe("TagsField behaviors", () => {
         value={["alpha", "beta"]}
       />,
     );
-    const input = screen.getByRole("combobox");
+    {
+      const input = screen.getByRole("combobox");
 
-    fireEvent.change(input, { target: { value: "toolong" } });
-    fireEvent.keyDown(input, { key: "Enter" });
-    expect(screen.getByText(/too long/)).toBeInTheDocument();
+      fireEvent.change(input, { target: { value: "toolong" } });
+      fireEvent.keyDown(input, { key: "Enter" });
+      expect(screen.getByText(/too long/)).toBeInTheDocument();
 
-    fireEvent.change(input, { target: { value: "alpha" } });
-    fireEvent.keyDown(input, { key: "Enter" });
-    expect(screen.getByText(/already attached/)).toBeInTheDocument();
+      fireEvent.change(input, { target: { value: "alpha" } });
+      fireEvent.keyDown(input, { key: "Enter" });
+      expect(screen.getByText(/already attached/)).toBeInTheDocument();
 
-    fireEvent.change(input, { target: { value: "gamma" } });
-    fireEvent.keyDown(input, { key: "Enter" });
-    expect(screen.getByText(/Limit reached/)).toBeInTheDocument();
+      fireEvent.change(input, { target: { value: "gamma" } });
+      fireEvent.keyDown(input, { key: "Enter" });
+      expect(screen.getByText(/Limit reached/)).toBeInTheDocument();
 
-    fireEvent.change(input, { target: { value: "   " } });
-    fireEvent.keyDown(input, { key: "Enter" });
+      fireEvent.change(input, { target: { value: "   " } });
+      fireEvent.keyDown(input, { key: "Enter" });
+    }
     expect(onChange).not.toHaveBeenCalled();
   });
 
   test("handles paste with commas and comma/enter commits", () => {
     const onChange = vi.fn();
     render(<TagsField onChange={onChange} value={["alpha"]} />);
-    const input = screen.getByRole("combobox");
+    {
+      const input = screen.getByRole("combobox");
 
-    fireEvent.paste(input, {
-      clipboardData: { getData: () => "one, two" },
-    });
-    expect(onChange).toHaveBeenCalledWith(["alpha", "one", "two"]);
+      fireEvent.paste(input, {
+        clipboardData: { getData: () => "one, two" },
+      });
+      expect(onChange).toHaveBeenCalledWith(["alpha", "one", "two"]);
 
-    fireEvent.change(input, { target: { value: "solo" } });
-    fireEvent.keyDown(input, { key: "," });
-    expect(onChange).toHaveBeenLastCalledWith(["alpha", "solo"]);
+      fireEvent.change(input, { target: { value: "solo" } });
+      fireEvent.keyDown(input, { key: "," });
+      expect(onChange).toHaveBeenLastCalledWith(["alpha", "solo"]);
 
-    fireEvent.keyDown(input, { key: "Backspace" });
+      fireEvent.keyDown(input, { key: "Backspace" });
+    }
     expect(onChange).toHaveBeenLastCalledWith([]);
   });
 
   test("opens suggestions on ArrowDown and picks or creates tags", () => {
-    const onChange = vi.fn();
-    const onCreate = vi.fn();
+    const onChange = vi.fn(),
+      onCreate = vi.fn();
     render(
       <TagsField
         onChange={onChange}
@@ -157,18 +163,20 @@ describe("TagsField behaviors", () => {
         vocabulary={["gamma"]}
       />,
     );
-    const input = screen.getByRole("combobox");
+    {
+      const input = screen.getByRole("combobox");
 
-    fireEvent.keyDown(input, { key: "ArrowDown" });
-    expect(
-      screen.getByRole("listbox", { name: "Tag suggestions" }),
-    ).toBeInTheDocument();
+      fireEvent.keyDown(input, { key: "ArrowDown" });
+      expect(
+        screen.getByRole("listbox", { name: "Tag suggestions" }),
+      ).toBeInTheDocument();
 
-    fireEvent.mouseEnter(screen.getByRole("option", { name: "gamma" }));
-    fireEvent.click(screen.getByRole("option", { name: "gamma" }));
-    expect(onChange).toHaveBeenCalledWith(["gamma"]);
+      fireEvent.mouseEnter(screen.getByRole("option", { name: "gamma" }));
+      fireEvent.click(screen.getByRole("option", { name: "gamma" }));
+      expect(onChange).toHaveBeenCalledWith(["gamma"]);
 
-    fireEvent.change(input, { target: { value: "new" } });
+      fireEvent.change(input, { target: { value: "new" } });
+    }
     fireEvent.click(screen.getByRole("option", { name: /Create/ }));
     expect(onChange).toHaveBeenLastCalledWith(["new"]);
     expect(onCreate).toHaveBeenCalledWith(["new"]);
@@ -183,16 +191,18 @@ describe("TagsField behaviors", () => {
         vocabulary={["gamma", "gold"]}
       />,
     );
-    const input = screen.getByRole("combobox");
+    {
+      const input = screen.getByRole("combobox");
 
-    fireEvent.change(input, { target: { value: "g" } });
-    fireEvent.keyDown(input, { key: "ArrowDown" });
-    fireEvent.mouseDown(document.body);
-    expect(
-      screen.queryByRole("listbox", { name: "Tag suggestions" }),
-    ).toBeNull();
+      fireEvent.change(input, { target: { value: "g" } });
+      fireEvent.keyDown(input, { key: "ArrowDown" });
+      fireEvent.mouseDown(document.body);
+      expect(
+        screen.queryByRole("listbox", { name: "Tag suggestions" }),
+      ).toBeNull();
 
-    fireEvent.keyDown(input, { key: "Enter" });
+      fireEvent.keyDown(input, { key: "Enter" });
+    }
     expect(onChange).toHaveBeenCalledWith(["gamma"]);
   });
 

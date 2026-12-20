@@ -107,14 +107,14 @@ export const AnchoredPopover = forwardRef<
   ref,
 ) {
   const { buttonRef, menuRef, open, openPopover, position, setOpen } =
-    useAnchoredPopover({ align, closeOnRouteChange, revealOnOpen });
-  const panelId = useId();
-  const triggerId = useId();
-  // The callbacks are read when the panel opens, not when it renders, so a
-  // caller can pass a fresh arrow function without re-running the focus move
-  // on every render.
-  const initialFocusRef = useRef(initialFocus);
-  const panelKeyDownRef = useRef(onKeyDown);
+      useAnchoredPopover({ align, closeOnRouteChange, revealOnOpen }),
+    panelId = useId(),
+    triggerId = useId(),
+    // The callbacks are read when the panel opens, not when it renders, so a
+    // caller can pass a fresh arrow function without re-running the focus move
+    // on every render.
+    initialFocusRef = useRef(initialFocus),
+    panelKeyDownRef = useRef(onKeyDown);
 
   useImperativeHandle(ref, () => ({ open: openPopover }), [openPopover]);
 
@@ -136,13 +136,15 @@ export const AnchoredPopover = forwardRef<
 
     // Focusing the panel keeps Escape and Tab working before the caller's
     // first control exists or takes focus.
-    const focusTarget = initialFocusRef.current?.(panel) ?? panel;
+    {
+      const focusTarget = initialFocusRef.current?.(panel) ?? panel;
 
-    if (
-      focusTarget instanceof HTMLElement ||
-      focusTarget instanceof SVGElement
-    ) {
-      focusTarget.focus();
+      if (
+        focusTarget instanceof HTMLElement ||
+        focusTarget instanceof SVGElement
+      ) {
+        focusTarget.focus();
+      }
     }
   }, [menuRef, open]);
 

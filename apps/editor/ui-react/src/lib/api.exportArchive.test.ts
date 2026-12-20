@@ -2,8 +2,8 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import type { MockInstance } from "vitest";
 import { exportArchive } from "./api";
 
-const FIRST_SHOWCASE_ID = 10;
-const SECOND_SHOWCASE_ID = 11;
+const FIRST_SHOWCASE_ID = 10,
+  SECOND_SHOWCASE_ID = 11;
 
 function archiveResponse({
   omittedHeader = null,
@@ -54,16 +54,20 @@ describe("exportArchive", () => {
       }),
     );
     window.noteHarborDesktop = { exportArchive: saveArchive };
-    const fetchMock = vi.fn();
-    vi.stubGlobal("fetch", fetchMock);
+    {
+      const fetchMock = vi.fn();
+      vi.stubGlobal("fetch", fetchMock);
 
-    await expect(exportArchive([1, 2], [FIRST_SHOWCASE_ID])).resolves.toEqual({
-      filename: "noteharbor-archive-2026-01-01.zip",
-      path: "/home/collector/Downloads/noteharbor-archive-2026-01-01.zip",
-      omittedShowcases: ["Outside Show"],
-    });
-    expect(saveArchive).toHaveBeenCalledWith([1, 2], [FIRST_SHOWCASE_ID]);
-    expect(fetchMock).not.toHaveBeenCalled();
+      await expect(exportArchive([1, 2], [FIRST_SHOWCASE_ID])).resolves.toEqual(
+        {
+          filename: "noteharbor-archive-2026-01-01.zip",
+          path: "/home/collector/Downloads/noteharbor-archive-2026-01-01.zip",
+          omittedShowcases: ["Outside Show"],
+        },
+      );
+      expect(saveArchive).toHaveBeenCalledWith([1, 2], [FIRST_SHOWCASE_ID]);
+      expect(fetchMock).not.toHaveBeenCalled();
+    }
     expect(download).not.toHaveBeenCalled();
   });
 
@@ -118,9 +122,11 @@ describe("exportArchive", () => {
 
     await exportArchive([1, 2], [FIRST_SHOWCASE_ID, SECOND_SHOWCASE_ID]);
 
-    const url = fetchMock.mock.calls[0][0];
-    expect(url).toContain("collectionIds=1%2C2");
-    expect(url).toContain("showcaseIds=10%2C11");
+    {
+      const url = fetchMock.mock.calls[0][0];
+      expect(url).toContain("collectionIds=1%2C2");
+      expect(url).toContain("showcaseIds=10%2C11");
+    }
   });
 
   test("sends an explicit empty showcase selection apart from no filter", async () => {
@@ -132,8 +138,10 @@ describe("exportArchive", () => {
 
     await exportArchive([1], []);
 
-    const url = fetchMock.mock.calls[0][0];
-    expect(url).toContain("showcaseIds=");
+    {
+      const url = fetchMock.mock.calls[0][0];
+      expect(url).toContain("showcaseIds=");
+    }
   });
 
   test("omits the showcase filter when no selection is given", async () => {
@@ -145,7 +153,9 @@ describe("exportArchive", () => {
 
     await exportArchive([1]);
 
-    const url = fetchMock.mock.calls[0][0];
-    expect(url).not.toContain("showcaseIds");
+    {
+      const url = fetchMock.mock.calls[0][0];
+      expect(url).not.toContain("showcaseIds");
+    }
   });
 });

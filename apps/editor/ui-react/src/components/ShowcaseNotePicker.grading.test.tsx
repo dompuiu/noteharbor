@@ -12,9 +12,15 @@ import { getAllNotes } from "../lib/api";
 import { makeCollection, makeNote, makeShowcaseNode } from "../test/fixtures";
 import type { Note } from "../types/domain";
 
-const THIRD_GRADED_NOTE_ID = 3;
-const PARTIAL_COMPANY_NOTE_ID = 4;
-const PARTIAL_GRADE_NOTE_ID = 5;
+const THIRD_GRADED_NOTE_ID = 3,
+  PARTIAL_COMPANY_NOTE_ID = 4,
+  PARTIAL_GRADE_NOTE_ID = 5,
+  gradedNotes = [
+    note(1, { grade: "66 EPQ", grading_company: "PMG" }),
+    note(2),
+    note(THIRD_GRADED_NOTE_ID, { grade: "58", grading_company: "PCGS" }),
+  ],
+  collections = [makeCollection({ id: 1, name: "Kingdom" })];
 
 function note(id: number, overrides: Partial<Note> = {}): Note {
   return makeNote({
@@ -29,14 +35,6 @@ function note(id: number, overrides: Partial<Note> = {}): Note {
     ...overrides,
   });
 }
-
-const gradedNotes = [
-  note(1, { grade: "66 EPQ", grading_company: "PMG" }),
-  note(2),
-  note(THIRD_GRADED_NOTE_ID, { grade: "58", grading_company: "PCGS" }),
-];
-
-const collections = [makeCollection({ id: 1, name: "Kingdom" })];
 
 function renderEmbedded() {
   return render(
@@ -85,8 +83,8 @@ beforeEach(() => {
 
 describe("ShowcaseNotePicker grading column", () => {
   test("shows each note's company and grade, and a dash for an ungraded note", async () => {
-    const dialog = await openPicker();
-    const [graded, ungraded, other] = rows(dialog);
+    const dialog = await openPicker(),
+      [graded, ungraded, other] = rows(dialog);
 
     expect(gradingSortButton(dialog)).toBeInTheDocument();
     expect(within(graded).getByText("PMG 66 EPQ")).toBeInTheDocument();
@@ -95,9 +93,8 @@ describe("ShowcaseNotePicker grading column", () => {
   });
 
   test("sorts by grade, leaving an ungraded note last", async () => {
-    const user = userEvent.setup();
-
-    const dialog = await openPicker();
+    const user = userEvent.setup(),
+      dialog = await openPicker();
     await user.click(gradingSortButton(dialog));
 
     expect(
@@ -119,8 +116,8 @@ describe("ShowcaseNotePicker grading column", () => {
       ],
     });
 
-    const dialog = await openPicker();
-    const [companyOnly, gradeOnly] = rows(dialog);
+    const dialog = await openPicker(),
+      [companyOnly, gradeOnly] = rows(dialog);
 
     expect(within(companyOnly).getByText("PMG")).toBeInTheDocument();
     expect(

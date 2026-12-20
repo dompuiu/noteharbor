@@ -2,13 +2,13 @@ import { describe, expect, test } from "vitest";
 import { shouldHandOffToFilters } from "./filterFocusMemory";
 
 describe("shouldHandOffToFilters", () => {
-  const rowElement = document.createElement("input");
-  const base = {
-    activeElement: rowElement,
-    currentIndex: 0,
-    offset: -1,
-    rowElement,
-  };
+  const rowElement = document.createElement("input"),
+    base = {
+      activeElement: rowElement,
+      currentIndex: 0,
+      offset: -1,
+      rowElement,
+    };
 
   test("hands off going up from the focused first row", () => {
     expect(shouldHandOffToFilters(base)).toBe(true);

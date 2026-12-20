@@ -31,8 +31,8 @@ export function ShowcaseDuplicateChoices({
     >
       {showcases.map((showcase) => {
         const placed =
-          !isGrouping && placesCategory(showcase, source.category_id);
-        const reasonId = `${headingId}-placed-${showcase.id}`;
+            !isGrouping && placesCategory(showcase, source.category_id),
+          reasonId = `${headingId}-placed-${showcase.id}`;
 
         return (
           <div className="showcase-manager-row" key={showcase.id}>

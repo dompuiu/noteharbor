@@ -66,11 +66,11 @@ function parseTags(value: unknown): string[] {
 function parseNoteDetailsFromClipboardText(
   text: unknown,
 ): Record<string, string | string[]> {
-  const rawClipboardText = textValue(text ?? "");
-  const normalizedLineEndings = rawClipboardText.replaceAll(/\r\n?/g, "\n");
-  const clipboardText = normalizedLineEndings.endsWith("\n")
-    ? normalizedLineEndings.slice(0, -1)
-    : normalizedLineEndings;
+  const rawClipboardText = textValue(text ?? ""),
+    normalizedLineEndings = rawClipboardText.replaceAll(/\r\n?/g, "\n"),
+    clipboardText = normalizedLineEndings.endsWith("\n")
+      ? normalizedLineEndings.slice(0, -1)
+      : normalizedLineEndings;
 
   if (!clipboardText || clipboardText.includes("\n")) {
     throw new Error(
@@ -78,23 +78,28 @@ function parseNoteDetailsFromClipboardText(
     );
   }
 
-  const values = clipboardText.split("\t");
+  {
+    const values = clipboardText.split("\t");
 
-  if (values.length !== NOTE_CLIPBOARD_FIELD_NAMES.length) {
-    throw new Error(
-      "Clipboard does not contain note details in the expected format.",
-    );
+    if (values.length !== NOTE_CLIPBOARD_FIELD_NAMES.length) {
+      throw new Error(
+        "Clipboard does not contain note details in the expected format.",
+      );
+    }
+
+    {
+      const note: Record<string, string | string[]> = {};
+
+      for (const [index, fieldName] of NOTE_CLIPBOARD_FIELD_NAMES.entries()) {
+        const value = values[index] ?? "";
+
+        note[fieldName] =
+          fieldName === "tags" ? parseTags(value) : value.trim();
+      }
+
+      return note;
+    }
   }
-
-  const note: Record<string, string | string[]> = {};
-
-  for (const [index, fieldName] of NOTE_CLIPBOARD_FIELD_NAMES.entries()) {
-    const value = values[index] ?? "";
-
-    note[fieldName] = fieldName === "tags" ? parseTags(value) : value.trim();
-  }
-
-  return note;
 }
 
 async function copyTextToClipboard(text: string): Promise<void> {
@@ -105,17 +110,19 @@ async function copyTextToClipboard(text: string): Promise<void> {
     return;
   }
 
-  const textArea = document.createElement("textarea");
-  textArea.value = text;
-  textArea.setAttribute("readonly", "");
-  textArea.style.position = "absolute";
-  textArea.style.left = "-9999px";
-  // eslint-disable-next-line unicorn/prefer-dom-node-append -- test spies on appendChild
-  document.body.appendChild(textArea);
-  textArea.select();
-  document.execCommand("copy");
-  // eslint-disable-next-line unicorn/prefer-dom-node-remove -- test spies on removeChild
-  document.body.removeChild(textArea);
+  {
+    const textArea = document.createElement("textarea");
+    textArea.value = text;
+    textArea.setAttribute("readonly", "");
+    textArea.style.position = "absolute";
+    textArea.style.left = "-9999px";
+    // eslint-disable-next-line unicorn/prefer-dom-node-append -- test spies on appendChild
+    document.body.appendChild(textArea);
+    textArea.select();
+    document.execCommand("copy");
+    // eslint-disable-next-line unicorn/prefer-dom-node-remove -- test spies on removeChild
+    document.body.removeChild(textArea);
+  }
 }
 
 async function readTextFromClipboard(): Promise<string> {

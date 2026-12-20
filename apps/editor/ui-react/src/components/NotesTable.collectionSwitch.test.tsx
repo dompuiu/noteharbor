@@ -11,11 +11,11 @@ vi.mock("../lib/api", () => ({
   reorderNotes: vi.fn(),
 }));
 
-const { ROW_HEIGHT } = vi.hoisted(() => ({ ROW_HEIGHT: 43 }));
-const NOTE_ID_STRIDE = 100;
-const SCROLL_LEFT_OFFSET = 400;
-const SCROLL_TOP_OFFSET = 200;
-const scrollToOffsetMock = vi.fn();
+const { ROW_HEIGHT } = vi.hoisted(() => ({ ROW_HEIGHT: 43 })),
+  NOTE_ID_STRIDE = 100,
+  SCROLL_LEFT_OFFSET = 400,
+  SCROLL_TOP_OFFSET = 200,
+  scrollToOffsetMock = vi.fn();
 
 vi.mock("../lib/useVirtualizer", () => ({
   useVirtualizer: ({ count }: { count: number }) => ({
@@ -88,19 +88,21 @@ describe("NotesTable collection switch scroll reset", () => {
 
     await screen.findByText("C1-N101");
 
-    const scroller = container.querySelector<HTMLElement>(".table-scroll-x");
-    expect(scroller).not.toBeNull();
+    {
+      const scroller = container.querySelector<HTMLElement>(".table-scroll-x");
+      expect(scroller).not.toBeNull();
 
-    if (!scroller) {
-      throw new Error("missing .table-scroll-x scroller");
+      if (!scroller) {
+        throw new Error("missing .table-scroll-x scroller");
+      }
+
+      // Simulate the user having panned right and scrolled down in the first
+      // collection. One scroller owns both axes.
+      scroller.scrollLeft = SCROLL_LEFT_OFFSET;
+      scroller.scrollTop = SCROLL_TOP_OFFSET;
+      expect(scroller.scrollLeft).toBe(SCROLL_LEFT_OFFSET);
+      expect(scroller.scrollTop).toBe(SCROLL_TOP_OFFSET);
     }
-
-    // Simulate the user having panned right and scrolled down in the first
-    // collection. One scroller owns both axes.
-    scroller.scrollLeft = SCROLL_LEFT_OFFSET;
-    scroller.scrollTop = SCROLL_TOP_OFFSET;
-    expect(scroller.scrollLeft).toBe(SCROLL_LEFT_OFFSET);
-    expect(scroller.scrollTop).toBe(SCROLL_TOP_OFFSET);
 
     scrollToOffsetMock.mockClear();
 
@@ -150,41 +152,45 @@ describe("NotesTable collection switch scroll reset", () => {
     );
 
     await screen.findByText("C1-N101");
-    const user = userEvent.setup();
-    await user.keyboard("{Control>}f{/Control}");
-    const input = await screen.findByRole("searchbox", {
-      name: "Find notes in this view",
-    });
-    await waitFor(() => expect(input).toHaveFocus());
-    await user.type(input, "C1");
+    {
+      const user = userEvent.setup();
+      await user.keyboard("{Control>}f{/Control}");
+      {
+        const input = await screen.findByRole("searchbox", {
+          name: "Find notes in this view",
+        });
+        await waitFor(() => expect(input).toHaveFocus());
+        await user.type(input, "C1");
+      }
 
-    await waitFor(() => {
-      expect(screen.getByText("1 of 1")).toBeInTheDocument();
-    });
+      await waitFor(() => {
+        expect(screen.getByText("1 of 1")).toBeInTheDocument();
+      });
 
-    rerender(
-      <MemoryRouter>
-        <NotesTable
-          collection={makeCollection({ id: 2, name: "Second" })}
-          collectionId={2}
-          collections={[
-            makeCollection({ id: 1, name: "First" }),
-            makeCollection({ id: 2, name: "Second" }),
-          ]}
-          collectionsError=""
-          loadingCollections={false}
-        />
-      </MemoryRouter>,
-    );
+      rerender(
+        <MemoryRouter>
+          <NotesTable
+            collection={makeCollection({ id: 2, name: "Second" })}
+            collectionId={2}
+            collections={[
+              makeCollection({ id: 1, name: "First" }),
+              makeCollection({ id: 2, name: "Second" }),
+            ]}
+            collectionsError=""
+            loadingCollections={false}
+          />
+        </MemoryRouter>,
+      );
 
-    await screen.findByText("C2-N201");
-    expect(
-      screen.queryByRole("search", { name: "Find in this view" }),
-    ).not.toBeInTheDocument();
-    expect(container.querySelectorAll("tbody mark")).toHaveLength(0);
+      await screen.findByText("C2-N201");
+      expect(
+        screen.queryByRole("search", { name: "Find in this view" }),
+      ).not.toBeInTheDocument();
+      expect(container.querySelectorAll("tbody mark")).toHaveLength(0);
 
-    // The new collection opens with an empty find, not the last query.
-    await user.keyboard("{Control>}f{/Control}");
+      // The new collection opens with an empty find, not the last query.
+      await user.keyboard("{Control>}f{/Control}");
+    }
     expect(
       await screen.findByRole("searchbox", { name: "Find notes in this view" }),
     ).toHaveValue("");
@@ -199,28 +205,29 @@ describe("NotesTable collection switch scroll reset", () => {
     window.localStorage.setItem("noteharbor.notesTableState.1", savedStructure);
     window.localStorage.setItem("noteharbor.notesTableState.2", savedStructure);
 
-    const collections = [
-      makeCollection({ id: 1, name: "First" }),
-      makeCollection({ id: 2, name: "Second" }),
-    ];
-    const tableFor = (collectionIds: number[]) => (
-      <MemoryRouter>
-        <NotesTable
-          collection={collections[0]}
-          collectionId={1}
-          collections={collections.filter((collection) =>
-            collectionIds.includes(collection.id),
-          )}
-          collectionsError=""
-          loadingCollections={false}
-        />
-      </MemoryRouter>
-    );
+    {
+      const collections = [
+          makeCollection({ id: 1, name: "First" }),
+          makeCollection({ id: 2, name: "Second" }),
+        ],
+        tableFor = (collectionIds: number[]) => (
+          <MemoryRouter>
+            <NotesTable
+              collection={collections[0]}
+              collectionId={1}
+              collections={collections.filter((collection) =>
+                collectionIds.includes(collection.id),
+              )}
+              collectionsError=""
+              loadingCollections={false}
+            />
+          </MemoryRouter>
+        ),
+        { rerender } = render(tableFor([1, 2]));
+      await screen.findByText("C1-N101");
 
-    const { rerender } = render(tableFor([1, 2]));
-    await screen.findByText("C1-N101");
-
-    rerender(tableFor([1]));
+      rerender(tableFor([1]));
+    }
 
     await waitFor(() => {
       expect(

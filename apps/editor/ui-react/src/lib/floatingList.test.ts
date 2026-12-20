@@ -1,31 +1,30 @@
 import { afterEach, describe, expect, test } from "vitest";
 import { floatingListLayout } from "./floatingList";
 
-const LIST_GAP = 4;
-const VIEWPORT_MARGIN = 8;
-const MAX_LIST_HEIGHT = 220;
-const DEFAULT_VIEWPORT_WIDTH = 1024;
-const VIEWPORT_HEIGHT = 800;
-const FIELD_TOP = 100;
-const FIELD_BOTTOM = 140;
-const LOWER_FIELD_TOP = 700;
-const LOWER_FIELD_BOTTOM = 740;
-const CLAMPED_FIELD_TOP = 520;
-const CLAMPED_FIELD_BOTTOM = 560;
-const FIELD_LEFT = 20;
-const RIGHT_EDGE_FIELD_LEFT = 1000;
-const FIELD_WIDTH = 200;
-const SHORT_CONTENT_HEIGHT = 100;
-const TALL_CONTENT_HEIGHT = 200;
+const LIST_GAP = 4,
+  VIEWPORT_MARGIN = 8,
+  MAX_LIST_HEIGHT = 220,
+  DEFAULT_VIEWPORT_WIDTH = 1024,
+  VIEWPORT_HEIGHT = 800,
+  FIELD_TOP = 100,
+  FIELD_BOTTOM = 140,
+  LOWER_FIELD_TOP = 700,
+  LOWER_FIELD_BOTTOM = 740,
+  CLAMPED_FIELD_TOP = 520,
+  CLAMPED_FIELD_BOTTOM = 560,
+  FIELD_LEFT = 20,
+  RIGHT_EDGE_FIELD_LEFT = 1000,
+  FIELD_WIDTH = 200,
+  SHORT_CONTENT_HEIGHT = 100,
+  TALL_CONTENT_HEIGHT = 200,
+  originalHeight = window.innerHeight,
+  originalWidth = window.innerWidth;
 
 type AnchorBox = Pick<DOMRect, "top" | "bottom" | "left" | "width">;
 
 function anchor(box: AnchorBox): Element {
   return { getBoundingClientRect: () => box } as unknown as Element;
 }
-
-const originalHeight = window.innerHeight;
-const originalWidth = window.innerWidth;
 
 afterEach(() => {
   Object.defineProperty(window, "innerHeight", {

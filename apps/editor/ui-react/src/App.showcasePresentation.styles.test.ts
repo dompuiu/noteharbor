@@ -96,17 +96,17 @@ describe("showcase empty-state styles", () => {
 describe("showcase note/grouping card heights", () => {
   test("the folio header takes the catalog card's top-line metrics", () => {
     const head = requireMatch(
-      styles,
-      /\n\.showcase-grouping-head\s*\{([^}]*)\}/,
-    );
-    const grip = requireMatch(
-      styles,
-      /\n\.showcase-grouping--grip \.showcase-grouping-head\s*\{([^}]*)\}/,
-    );
-    const menu = requireMatch(
-      styles,
-      /\n\.showcase-grouping--menu \.showcase-grouping-head\s*\{([^}]*)\}/,
-    );
+        styles,
+        /\n\.showcase-grouping-head\s*\{([^}]*)\}/,
+      ),
+      grip = requireMatch(
+        styles,
+        /\n\.showcase-grouping--grip \.showcase-grouping-head\s*\{([^}]*)\}/,
+      ),
+      menu = requireMatch(
+        styles,
+        /\n\.showcase-grouping--menu \.showcase-grouping-head\s*\{([^}]*)\}/,
+      );
     expect(head).not.toBeNull();
     expect(grip).not.toBeNull();
     expect(menu).not.toBeNull();
@@ -118,14 +118,11 @@ describe("showcase note/grouping card heights", () => {
 
   test("the reorder cell is a window: a bar, then the photo, one frame", () => {
     const cell = requireMatch(
-      styles,
-      /\n\.showcase-reorder-cell\s*\{([^}]*)\}/,
-    );
-    const bar = requireMatch(styles, /\n\.showcase-reorder-bar\s*\{([^}]*)\}/);
-    const title = requireMatch(
-      styles,
-      /\n\.showcase-reorder-title\s*\{([^}]*)\}/,
-    );
+        styles,
+        /\n\.showcase-reorder-cell\s*\{([^}]*)\}/,
+      ),
+      bar = requireMatch(styles, /\n\.showcase-reorder-bar\s*\{([^}]*)\}/),
+      title = requireMatch(styles, /\n\.showcase-reorder-title\s*\{([^}]*)\}/);
     expect(cell).not.toBeNull();
     expect(bar).not.toBeNull();
     expect(title).not.toBeNull();
@@ -176,13 +173,13 @@ describe("showcase note/grouping card heights", () => {
 
   test("the contents and action rows mirror catalog metadata and ownership", () => {
     const meta = requireMatch(
-      styles,
-      /\n\.showcase-grouping-meta\s*\{([^}]*)\}/,
-    );
-    const action = requireMatch(
-      styles,
-      /\n\.showcase-grouping-action\s*\{([^}]*)\}/,
-    );
+        styles,
+        /\n\.showcase-grouping-meta\s*\{([^}]*)\}/,
+      ),
+      action = requireMatch(
+        styles,
+        /\n\.showcase-grouping-action\s*\{([^}]*)\}/,
+      );
     expect(meta).not.toBeNull();
     expect(action).not.toBeNull();
     expect(meta[1]).toMatch(/min-height:\s*34px/);
@@ -198,21 +195,21 @@ describe("showcase note/grouping card heights", () => {
 
   test("the auction rail uses the rail-label split", () => {
     const rail = requireMatch(
-      styles,
-      /\n\.showcase-card--grouping-rail\s*\{([^}]*)\}/,
-    );
-    const body = requireMatch(
-      styles,
-      /\n\.showcase-grouping-rail-body\s*\{([^}]*)\}/,
-    );
-    const count = requireMatch(
-      styles,
-      /\n\.showcase-grouping-rail-count\s*\{([^}]*)\}/,
-    );
-    const handle = requireMatch(
-      styles,
-      /\n\.showcase-grouping--rail > \.showcase-reorder-handle\s*\{([^}]*)\}/,
-    );
+        styles,
+        /\n\.showcase-card--grouping-rail\s*\{([^}]*)\}/,
+      ),
+      body = requireMatch(
+        styles,
+        /\n\.showcase-grouping-rail-body\s*\{([^}]*)\}/,
+      ),
+      count = requireMatch(
+        styles,
+        /\n\.showcase-grouping-rail-count\s*\{([^}]*)\}/,
+      ),
+      handle = requireMatch(
+        styles,
+        /\n\.showcase-grouping--rail > \.showcase-reorder-handle\s*\{([^}]*)\}/,
+      );
     expect(rail).not.toBeNull();
     expect(body).not.toBeNull();
     expect(count).not.toBeNull();
@@ -234,22 +231,24 @@ describe("showcase note/grouping card heights", () => {
 
     // Every rail card reads the one value, so groupings and catalog cards keep
     // a single identity line in a row.
-    const catalog = requireMatch(
-      styles,
-      /\n\.showcase-catalog-rail\s*\{([^}]*)\}/,
-    );
-    const grouping = requireMatch(
-      styles,
-      /\n\.showcase-grouping--rail\s*\{([^}]*)\}/,
-    );
-    expect(catalog).not.toBeNull();
-    expect(grouping).not.toBeNull();
-    expect(catalog[1]).toMatch(
-      /flex:\s*0 0 var\(--showcase-rail-width(?:,\s*132px)?\)/,
-    );
-    expect(grouping[1]).toMatch(
-      /--grouping-rail-width:\s*var\(--showcase-rail-width(?:,\s*132px)?\)/,
-    );
+    {
+      const catalog = requireMatch(
+          styles,
+          /\n\.showcase-catalog-rail\s*\{([^}]*)\}/,
+        ),
+        grouping = requireMatch(
+          styles,
+          /\n\.showcase-grouping--rail\s*\{([^}]*)\}/,
+        );
+      expect(catalog).not.toBeNull();
+      expect(grouping).not.toBeNull();
+      expect(catalog[1]).toMatch(
+        /flex:\s*0 0 var\(--showcase-rail-width(?:,\s*132px)?\)/,
+      );
+      expect(grouping[1]).toMatch(
+        /--grouping-rail-width:\s*var\(--showcase-rail-width(?:,\s*132px)?\)/,
+      );
+    }
   });
 
   // The rail stack has the vertical room the folio's fixed row lacks, so the
@@ -284,13 +283,13 @@ describe("showcase focus: proof frame", () => {
     expect(styles).not.toMatch(/\.showcase-cell-marks/);
 
     const top = requireMatch(
-      styles,
-      /\n\.showcase-reorder-cell::before\s*\{([^}]*)\}/,
-    );
-    const bottom = requireMatch(
-      styles,
-      /\n\.showcase-reorder-cell::after\s*\{([^}]*)\}/,
-    );
+        styles,
+        /\n\.showcase-reorder-cell::before\s*\{([^}]*)\}/,
+      ),
+      bottom = requireMatch(
+        styles,
+        /\n\.showcase-reorder-cell::after\s*\{([^}]*)\}/,
+      );
     expect(top).not.toBeNull();
     expect(bottom).not.toBeNull();
     expect(top[1]).toMatch(/border-top:\s*2px solid var\(--accent\)/);
@@ -299,13 +298,13 @@ describe("showcase focus: proof frame", () => {
 
   test("the top rule follows the cell's rounded corners", () => {
     const rule = requireMatch(
-      styles,
-      /\n\.showcase-reorder-cell::before\s*\{([^}]*)\}/,
-    );
-    const hover = requireMatch(
-      styles,
-      /\.showcase-reorder-cell:hover::before\s*\{([^}]*)\}/,
-    );
+        styles,
+        /\n\.showcase-reorder-cell::before\s*\{([^}]*)\}/,
+      ),
+      hover = requireMatch(
+        styles,
+        /\.showcase-reorder-cell:hover::before\s*\{([^}]*)\}/,
+      );
     expect(rule).not.toBeNull();
     expect(hover).not.toBeNull();
     expect(rule[1]).toMatch(

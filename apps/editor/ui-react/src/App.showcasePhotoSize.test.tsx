@@ -136,8 +136,8 @@ describe("the showcase photo size control", () => {
   });
 
   test("resizes the grid and is remembered across a reload", async () => {
-    const user = userEvent.setup();
-    const view = renderAt(SHOWCASE_ROUTES.showcase(1));
+    const user = userEvent.setup(),
+      view = renderAt(SHOWCASE_ROUTES.showcase(1));
 
     await screen.findByRole("group", { name: "Photo size" });
     await user.click(photoSizeGroup().getByRole("radio", { name: "Large" }));

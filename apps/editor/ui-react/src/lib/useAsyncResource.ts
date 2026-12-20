@@ -39,13 +39,13 @@ export function useAsyncResource<T>(
   deps: DependencyList,
   options: UseAsyncResourceOptions<T>,
 ): AsyncResource<T> {
-  const { initial, ready = true } = options;
-  const [data, setData] = useState<T>(initial);
-  const [error, setError] = useState("");
-  const [loading, setLoading] = useState(true);
-  const [reloadToken, setReloadToken] = useState(0);
-  const dependencyVersion = useDependencyVersion(deps);
-  const latest = useRef({ ...options, load });
+  const { initial, ready = true } = options,
+    [data, setData] = useState<T>(initial),
+    [error, setError] = useState(""),
+    [loading, setLoading] = useState(true),
+    [reloadToken, setReloadToken] = useState(0),
+    dependencyVersion = useDependencyVersion(deps),
+    latest = useRef({ ...options, load });
   useEffect(() => {
     latest.current = { ...options, load };
   });
@@ -55,8 +55,8 @@ export function useAsyncResource<T>(
       return;
     }
 
-    const runtime = latest.current;
-    const request = runtime.load();
+    const runtime = latest.current,
+      request = runtime.load();
 
     if (request == null) {
       setData(runtime.initial);

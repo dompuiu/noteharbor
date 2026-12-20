@@ -146,18 +146,20 @@ function handleRowActionKey<T extends NamedRecord>(
     return false;
   }
 
-  const record = context.records.find(
-    (entry) => entry.id === context.focusedId,
-  );
+  {
+    const record = context.records.find(
+      (entry) => entry.id === context.focusedId,
+    );
 
-  if (!record) {
-    return false;
-  }
+    if (!record) {
+      return false;
+    }
 
-  if (event.key === "e") {
-    context.onEdit(record);
-  } else {
-    context.onDelete(record);
+    if (event.key === "e") {
+      context.onEdit(record);
+    } else {
+      context.onDelete(record);
+    }
   }
 
   return true;

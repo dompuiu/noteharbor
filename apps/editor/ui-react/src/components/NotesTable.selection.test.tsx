@@ -12,8 +12,8 @@ vi.mock("../lib/api", () => ({
   reorderNotes: vi.fn(),
 }));
 
-const ROW_HEIGHT = 43;
-const THIRD_NOTE_ID = 3;
+const ROW_HEIGHT = 43,
+  THIRD_NOTE_ID = 3;
 
 vi.mock("../lib/useVirtualizer", () => ({
   useVirtualizer: ({ count }: { count: number }) => ({
@@ -102,8 +102,8 @@ beforeEach(() => {
 
 describe("NotesTable selection tint", () => {
   test("ticking a row tints it and unticking clears the tint", async () => {
-    const { container } = renderTable();
-    const user = userEvent.setup();
+    const { container } = renderTable(),
+      user = userEvent.setup();
     await screen.findByText("AAAA");
 
     expect(rowFor(container, "AAAA")).not.toHaveClass(
@@ -127,16 +127,18 @@ describe("NotesTable selection tint", () => {
   });
 
   test("the keyboard cursor keeps its own highlight on a row that is not selected", async () => {
-    const { container } = renderTable();
-    const user = userEvent.setup();
+    const { container } = renderTable(),
+      user = userEvent.setup();
     await screen.findByText("AAAA");
 
     await user.click(screen.getByRole("checkbox", { name: "Select AAAA" }));
 
-    const cursorRow = rowFor(container, "BBBB");
-    await act(async () => {
-      cursorRow.focus();
-    });
+    {
+      const cursorRow = rowFor(container, "BBBB");
+      await act(async () => {
+        cursorRow.focus();
+      });
+    }
 
     expect(rowFor(container, "BBBB")).toHaveClass("table-row-link--active");
     expect(rowFor(container, "BBBB")).not.toHaveClass(
@@ -187,26 +189,32 @@ describe("NotesTable bulk bar", () => {
     await user.click(screen.getByRole("checkbox", { name: "Select AAAA" }));
     await user.click(screen.getByRole("checkbox", { name: "Select CCCC" }));
 
-    const bar = screen.getByRole("region", { name: "Selection actions" });
-    expect(within(bar).getByText("2 selected")).toBeInTheDocument();
+    {
+      const bar = screen.getByRole("region", { name: "Selection actions" });
+      expect(within(bar).getByText("2 selected")).toBeInTheDocument();
 
-    // AAAA and CCCC are gapped, so the bulk bar refuses both moves.
-    expect(
-      within(bar).getByRole("button", { name: "Move 2 selected notes up" }),
-    ).toHaveAttribute("aria-disabled", "true");
-    expect(
-      within(bar).getByRole("button", { name: "Move 2 selected notes down" }),
-    ).toHaveAttribute("aria-disabled", "true");
+      // AAAA and CCCC are gapped, so the bulk bar refuses both moves.
+      expect(
+        within(bar).getByRole("button", { name: "Move 2 selected notes up" }),
+      ).toHaveAttribute("aria-disabled", "true");
+      expect(
+        within(bar).getByRole("button", { name: "Move 2 selected notes down" }),
+      ).toHaveAttribute("aria-disabled", "true");
 
-    const deleteButton = within(bar).getByRole("button", { name: "Delete" });
-    const clearButton = within(bar).getByRole("button", {
-      name: "Clear selection",
-    });
-    expect(deleteButton).toHaveTextContent("Delete");
-    expect(deleteButton).not.toHaveAttribute("aria-label");
-    expect(deleteButton).toBeEnabled();
-    expect(clearButton).toHaveAccessibleName("Clear selection");
-    expect(clearButton).toBeEnabled();
+      {
+        const deleteButton = within(bar).getByRole("button", {
+            name: "Delete",
+          }),
+          clearButton = within(bar).getByRole("button", {
+            name: "Clear selection",
+          });
+        expect(deleteButton).toHaveTextContent("Delete");
+        expect(deleteButton).not.toHaveAttribute("aria-label");
+        expect(deleteButton).toBeEnabled();
+        expect(clearButton).toHaveAccessibleName("Clear selection");
+        expect(clearButton).toBeEnabled();
+      }
+    }
   });
 
   test("reports the selected count in the footer summary, not above the table", async () => {
@@ -235,14 +243,18 @@ describe("NotesTable bulk bar", () => {
     await user.click(screen.getByRole("checkbox", { name: "Select AAAA" }));
     await user.click(screen.getByRole("checkbox", { name: "Select CCCC" }));
 
-    const bar = screen.getByRole("region", { name: "Selection actions" });
-    await user.click(within(bar).getByRole("button", { name: "Delete" }));
+    {
+      const bar = screen.getByRole("region", { name: "Selection actions" });
+      await user.click(within(bar).getByRole("button", { name: "Delete" }));
+    }
 
-    const dialog = await screen.findByRole("dialog");
-    expect(
-      within(dialog).getByText("Delete 2 selected notes?"),
-    ).toBeInTheDocument();
-    await user.click(within(dialog).getByRole("button", { name: "Delete" }));
+    {
+      const dialog = await screen.findByRole("dialog");
+      expect(
+        within(dialog).getByText("Delete 2 selected notes?"),
+      ).toBeInTheDocument();
+      await user.click(within(dialog).getByRole("button", { name: "Delete" }));
+    }
 
     await waitFor(() => {
       expect(deleteNote).toHaveBeenCalledWith(1, 1);
@@ -256,17 +268,19 @@ describe("NotesTable bulk bar", () => {
   });
 
   test("Clear empties the selection and removes the bar", async () => {
-    const { container } = renderTable();
-    const user = userEvent.setup();
+    const { container } = renderTable(),
+      user = userEvent.setup();
     await screen.findByText("AAAA");
 
     await user.click(screen.getByRole("checkbox", { name: "Select AAAA" }));
     await user.click(screen.getByRole("checkbox", { name: "Select BBBB" }));
 
-    const bar = screen.getByRole("region", { name: "Selection actions" });
-    await user.click(
-      within(bar).getByRole("button", { name: "Clear selection" }),
-    );
+    {
+      const bar = screen.getByRole("region", { name: "Selection actions" });
+      await user.click(
+        within(bar).getByRole("button", { name: "Clear selection" }),
+      );
+    }
 
     await waitFor(() => {
       expect(
@@ -294,9 +308,11 @@ describe("NotesTable bulk bar", () => {
     await user.click(screen.getByRole("checkbox", { name: "Select AAAA" }));
     await user.click(screen.getByRole("checkbox", { name: "Select BBBB" }));
 
-    const bar = screen.getByRole("region", { name: "Selection actions" });
-    const deleteButton = within(bar).getByRole("button", { name: "Delete" });
-    deleteButton.focus();
+    {
+      const bar = screen.getByRole("region", { name: "Selection actions" }),
+        deleteButton = within(bar).getByRole("button", { name: "Delete" });
+      deleteButton.focus();
+    }
 
     await user.keyboard("{b}");
 
@@ -308,8 +324,8 @@ describe("NotesTable bulk bar", () => {
   });
 
   test("the bar leaves the last row in the document", async () => {
-    const { container } = renderTable();
-    const user = userEvent.setup();
+    const { container } = renderTable(),
+      user = userEvent.setup();
     await screen.findByText("AAAA");
 
     await user.click(screen.getByRole("checkbox", { name: "Select AAAA" }));
@@ -328,22 +344,24 @@ describe("NotesTable select-all", () => {
     const user = userEvent.setup();
     await screen.findByText("AAAA");
 
-    const selectAll = screen.getByRole("checkbox", {
-      name: "Select all visible rows",
-    }) as HTMLInputElement;
-    expect(selectAll).not.toBeChecked();
-    expect(selectAll.indeterminate).toBe(false);
+    {
+      const selectAll = screen.getByRole("checkbox", {
+        name: "Select all visible rows",
+      }) as HTMLInputElement;
+      expect(selectAll).not.toBeChecked();
+      expect(selectAll.indeterminate).toBe(false);
 
-    await user.click(screen.getByRole("checkbox", { name: "Select AAAA" }));
+      await user.click(screen.getByRole("checkbox", { name: "Select AAAA" }));
 
-    expect(selectAll).not.toBeChecked();
-    expect(selectAll.indeterminate).toBe(true);
+      expect(selectAll).not.toBeChecked();
+      expect(selectAll.indeterminate).toBe(true);
 
-    await user.click(selectAll);
+      await user.click(selectAll);
 
-    await waitFor(() => {
-      expect(selectAll).toBeChecked();
-    });
-    expect(selectAll.indeterminate).toBe(false);
+      await waitFor(() => {
+        expect(selectAll).toBeChecked();
+      });
+      expect(selectAll.indeterminate).toBe(false);
+    }
   });
 });

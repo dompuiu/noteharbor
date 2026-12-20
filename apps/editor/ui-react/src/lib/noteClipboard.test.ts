@@ -8,12 +8,11 @@ import {
   readTextFromClipboard,
 } from "./noteClipboard";
 
-const TAGS_CELL_INDEX = 8;
-
-const originalExecCommandDescriptor = Object.getOwnPropertyDescriptor(
-  document,
-  "execCommand",
-);
+const TAGS_CELL_INDEX = 8,
+  originalExecCommandDescriptor = Object.getOwnPropertyDescriptor(
+    document,
+    "execCommand",
+  );
 
 function setClipboard(value: Partial<Clipboard> | undefined) {
   Object.defineProperty(navigator, "clipboard", {
@@ -74,18 +73,17 @@ describe("formatNoteAsTsvRow", () => {
 
   test("normalizes mixed tag shapes and skips empty ones", () => {
     const row = formatNoteAsTsvRow(
-      makeNote({
-        tags: [
-          "plain",
-          null,
-          { id: 3, name: "named" },
-          { id: 4 },
-          { id: 5, name: null },
-        ] as unknown as Note["tags"],
-      }),
-    );
-
-    const tagsCell = row.split("\t")[TAGS_CELL_INDEX];
+        makeNote({
+          tags: [
+            "plain",
+            null,
+            { id: 3, name: "named" },
+            { id: 4 },
+            { id: 5, name: null },
+          ] as unknown as Note["tags"],
+        }),
+      ),
+      tagsCell = row.split("\t")[TAGS_CELL_INDEX];
     expect(tagsCell).toBe("plain, named");
   });
 
@@ -159,18 +157,22 @@ describe("clipboard helpers", () => {
       value: execCommand,
     });
     setClipboard(undefined);
-    const appendChild = vi.spyOn(document.body, "appendChild");
-    const removeChild = vi.spyOn(document.body, "removeChild");
+    {
+      const appendChild = vi.spyOn(document.body, "appendChild"),
+        removeChild = vi.spyOn(document.body, "removeChild");
 
-    await copyTextToClipboard("fallback text");
+      await copyTextToClipboard("fallback text");
 
-    expect(appendChild).toHaveBeenCalled();
-    const textArea = appendChild.mock.calls[0][0] as HTMLTextAreaElement;
-    expect(textArea.value).toBe("fallback text");
-    expect(textArea.getAttribute("readonly")).toBe("");
-    expect(textArea.style.left).toBe("-9999px");
-    expect(execCommand).toHaveBeenCalledWith("copy");
-    expect(removeChild).toHaveBeenCalledWith(textArea);
+      expect(appendChild).toHaveBeenCalled();
+      {
+        const textArea = appendChild.mock.calls[0][0] as HTMLTextAreaElement;
+        expect(textArea.value).toBe("fallback text");
+        expect(textArea.getAttribute("readonly")).toBe("");
+        expect(textArea.style.left).toBe("-9999px");
+        expect(execCommand).toHaveBeenCalledWith("copy");
+        expect(removeChild).toHaveBeenCalledWith(textArea);
+      }
+    }
   });
 
   test("readTextFromClipboard reads when supported and throws otherwise", async () => {

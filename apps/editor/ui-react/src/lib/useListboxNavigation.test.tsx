@@ -19,29 +19,28 @@ function setup(initial: Setup = {}) {
     optionCount: initial.optionCount ?? DEFAULT_OPTION_COUNT,
     highlighted: initial.highlighted ?? 0,
   };
-  const onOpen = vi.fn();
-  const onPick = vi.fn();
-  const onEscape = vi.fn();
-  const onTab = vi.fn();
-
-  const hook = renderHook(() =>
-    useListboxNavigation({
-      optionCount: state.optionCount,
-      highlighted: state.highlighted,
-      setHighlighted: (next) => {
-        state.highlighted =
-          typeof next === "function" ? next(state.highlighted) : next;
-        hook.rerender();
-      },
-      isOpen: state.isOpen,
-      closedArrow: initial.closedArrow,
-      homeEnd: initial.homeEnd,
-      onOpen,
-      onPick,
-      onEscape,
-      onTab,
-    }),
-  );
+  const onOpen = vi.fn(),
+    onPick = vi.fn(),
+    onEscape = vi.fn(),
+    onTab = vi.fn(),
+    hook = renderHook(() =>
+      useListboxNavigation({
+        optionCount: state.optionCount,
+        highlighted: state.highlighted,
+        setHighlighted: (next) => {
+          state.highlighted =
+            typeof next === "function" ? next(state.highlighted) : next;
+          hook.rerender();
+        },
+        isOpen: state.isOpen,
+        closedArrow: initial.closedArrow,
+        homeEnd: initial.homeEnd,
+        onOpen,
+        onPick,
+        onEscape,
+        onTab,
+      }),
+    );
 
   function press(key: string, shiftKey = false) {
     const event = {
@@ -103,14 +102,16 @@ describe("useListboxNavigation", () => {
     down.press("ArrowDown");
     expect(down.highlighted).toBe(0);
 
-    const up = setup({ highlighted: -1 });
-    up.press("ArrowUp");
-    expect(up.highlighted).toBe(2);
+    {
+      const up = setup({ highlighted: -1 });
+      up.press("ArrowUp");
+      expect(up.highlighted).toBe(2);
+    }
   });
 
   test("does not move an empty list but still swallows the arrow", () => {
-    const nav = setup({ optionCount: 0, highlighted: -1 });
-    const { handled, event } = nav.press("ArrowDown");
+    const nav = setup({ optionCount: 0, highlighted: -1 }),
+      { handled, event } = nav.press("ArrowDown");
 
     expect(handled).toBe(true);
     expect(event.preventDefault).toHaveBeenCalled();
@@ -122,11 +123,13 @@ describe("useListboxNavigation", () => {
     expect(both.press("ArrowUp").handled).toBe(true);
     expect(both.onOpen).toHaveBeenCalledWith("ArrowUp");
 
-    const downOnly = setup({ isOpen: false, closedArrow: "downOnly" });
-    expect(downOnly.press("ArrowUp").handled).toBe(false);
-    expect(downOnly.onOpen).not.toHaveBeenCalled();
-    expect(downOnly.press("ArrowDown").handled).toBe(true);
-    expect(downOnly.onOpen).toHaveBeenCalledWith("ArrowDown");
+    {
+      const downOnly = setup({ isOpen: false, closedArrow: "downOnly" });
+      expect(downOnly.press("ArrowUp").handled).toBe(false);
+      expect(downOnly.onOpen).not.toHaveBeenCalled();
+      expect(downOnly.press("ArrowDown").handled).toBe(true);
+      expect(downOnly.onOpen).toHaveBeenCalledWith("ArrowDown");
+    }
   });
 
   test("can highlight the first option as it opens", () => {
@@ -139,13 +142,15 @@ describe("useListboxNavigation", () => {
     nav.press("ArrowDown");
     expect(nav.highlighted).toBe(0);
 
-    const up = setup({
-      isOpen: false,
-      highlighted: -1,
-      closedArrow: "openAndMove",
-    });
-    up.press("ArrowUp");
-    expect(up.highlighted).toBe(2);
+    {
+      const up = setup({
+        isOpen: false,
+        highlighted: -1,
+        closedArrow: "openAndMove",
+      });
+      up.press("ArrowUp");
+      expect(up.highlighted).toBe(2);
+    }
   });
 
   test("jumps to an edge only when Home/End are opted in", () => {
@@ -153,11 +158,13 @@ describe("useListboxNavigation", () => {
     expect(plain.press("Home").handled).toBe(false);
     expect(plain.highlighted).toBe(1);
 
-    const edges = setup({ highlighted: 1, homeEnd: true });
-    expect(edges.press("End").handled).toBe(true);
-    expect(edges.highlighted).toBe(2);
-    expect(edges.press("Home").handled).toBe(true);
-    expect(edges.highlighted).toBe(0);
+    {
+      const edges = setup({ highlighted: 1, homeEnd: true });
+      expect(edges.press("End").handled).toBe(true);
+      expect(edges.highlighted).toBe(2);
+      expect(edges.press("Home").handled).toBe(true);
+      expect(edges.highlighted).toBe(0);
+    }
   });
 
   test("picks the highlighted option on Enter and leaves the rest alone", () => {
@@ -166,13 +173,17 @@ describe("useListboxNavigation", () => {
     expect(nav.press("Enter").handled).toBe(true);
     expect(nav.onPick).toHaveBeenCalledWith(2);
 
-    const none = setup({ highlighted: -1 });
-    expect(none.press("Enter").handled).toBe(false);
-    expect(none.onPick).not.toHaveBeenCalled();
+    {
+      const none = setup({ highlighted: -1 });
+      expect(none.press("Enter").handled).toBe(false);
+      expect(none.onPick).not.toHaveBeenCalled();
+    }
 
-    const stale = setup({ highlighted: 3 });
-    expect(stale.press("Enter").handled).toBe(false);
-    expect(stale.onPick).not.toHaveBeenCalled();
+    {
+      const stale = setup({ highlighted: 3 });
+      expect(stale.press("Enter").handled).toBe(false);
+      expect(stale.onPick).not.toHaveBeenCalled();
+    }
   });
 
   test("dismisses an open list on Escape and closes on Tab", () => {
@@ -193,9 +204,9 @@ describe("useListboxNavigation", () => {
   });
 
   test("scrolls the highlighted option into view without a browser API", () => {
-    const nav = setup();
-    const element = document.createElement("button");
-    const scrollIntoView = vi.fn();
+    const nav = setup(),
+      element = document.createElement("button"),
+      scrollIntoView = vi.fn();
     element.scrollIntoView = scrollIntoView;
 
     nav.result.current.scrollOptionIntoView(element);

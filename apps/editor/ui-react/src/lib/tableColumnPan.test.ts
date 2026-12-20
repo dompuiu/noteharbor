@@ -8,22 +8,21 @@ import {
   isColumnPanTarget,
 } from "./tableColumnPan";
 
-const TABLE_MAX_SCROLL = 1000;
-const START_SCROLL_LEFT = 100;
-const PAN_RESULT_SCROLL_LEFT = 300;
-const LOW_CLAMP_DELTA = -500;
-const HIGH_CLAMP_DELTA = 500;
-const DEEP_SCROLL_LEFT = 900;
-const NEGATIVE_SCROLL_RANGE = -20;
-const EXPECTED_DRAG_SCROLL_LEFT = 200;
-const EXPECTED_COLUMN_SCROLL_STEP = 200;
-const NEAR_MAX_SCROLL_LEFT = 950;
-const DRAG_START_X = 500;
-const DRAG_LEFT_X = 400;
-const DRAG_RIGHT_X = 900;
-const SHADOW_SCROLL_OFFSET = 40;
-
-const hosts: HTMLElement[] = [];
+const TABLE_MAX_SCROLL = 1000,
+  START_SCROLL_LEFT = 100,
+  PAN_RESULT_SCROLL_LEFT = 300,
+  LOW_CLAMP_DELTA = -500,
+  HIGH_CLAMP_DELTA = 500,
+  DEEP_SCROLL_LEFT = 900,
+  NEGATIVE_SCROLL_RANGE = -20,
+  EXPECTED_DRAG_SCROLL_LEFT = 200,
+  EXPECTED_COLUMN_SCROLL_STEP = 200,
+  NEAR_MAX_SCROLL_LEFT = 950,
+  DRAG_START_X = 500,
+  DRAG_LEFT_X = 400,
+  DRAG_RIGHT_X = 900,
+  SHADOW_SCROLL_OFFSET = 40,
+  hosts: HTMLElement[] = [];
 
 function mount(html: string): HTMLDivElement {
   const host = document.createElement("div");

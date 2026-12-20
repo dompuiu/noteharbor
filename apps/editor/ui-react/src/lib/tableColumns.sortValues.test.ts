@@ -5,15 +5,15 @@ import {
   parseNoteDate,
 } from "./tableColumns";
 
-const DATE_JAN_1_1917 = 19_170_101;
-const DATE_DEC_21_1938 = 19_381_221;
-const DATE_MAY_13_1893 = 18_930_513;
-const DENOMINATION_1000_LEI = 100_000;
-const DENOMINATION_100_LEI = 10_000;
-const GRADE_66 = 66;
-const GRADE_65 = 65;
-const GRADE_63 = 63;
-const GRADE_58 = 58;
+const DATE_JAN_1_1917 = 19_170_101,
+  DATE_DEC_21_1938 = 19_381_221,
+  DATE_MAY_13_1893 = 18_930_513,
+  DENOMINATION_1000_LEI = 100_000,
+  DENOMINATION_100_LEI = 10_000,
+  GRADE_66 = 66,
+  GRADE_65 = 65,
+  GRADE_63 = 63,
+  GRADE_58 = 58;
 
 // The printed text is what the collector reads; these values are what the
 // table orders on. A column that reads as a date or a number must never be
@@ -57,8 +57,8 @@ describe("parseDenominationValue", () => {
   test("compares denominations in the same unit", () => {
     // Bani are a hundredth of a leu: comparing printed amounts alone would
     // put 25 Bani above 1 Leu.
-    const ascending = ["25 Bani", "1 Leu", "5 Lei", "100 Lei", "1,000 Lei"];
-    const values = ascending.map(parseDenominationValue).map(numberOrFail);
+    const ascending = ["25 Bani", "1 Leu", "5 Lei", "100 Lei", "1,000 Lei"],
+      values = ascending.map(parseDenominationValue).map(numberOrFail);
     expect(values).toEqual([...values].sort((left, right) => left - right));
   });
 

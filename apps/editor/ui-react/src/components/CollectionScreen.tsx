@@ -52,56 +52,55 @@ interface CollectionScreenProps {
 // Save and Delete live in useCollectionEditing; this component picks the
 // shape that matches the route and the record.
 function CollectionScreen({ mode }: CollectionScreenProps) {
-  const { id } = useParams();
-  const {
-    collections,
-    loadingCollections,
-    collectionsError,
-    createCollection,
-    renameCollection,
-    deleteCollection,
-    pendingCollection,
-    beginPendingCollection,
-    updatePendingCollectionName,
-    discardPendingCollection,
-    setCollectionNoteCount,
-  }: ReturnType<typeof useCollections> = useCollections();
-  // `new` is the not-yet-saved draft from `+ New collection`: no server row;
-  // Save POSTs it, Cancel discards it.
-  const isNew = id === NEW_COLLECTION_ID;
-  const collectionId = Number(id);
-  const collection = isNew
-    ? null
-    : (collections.find((entry) => entry.id === collectionId) ?? null);
-  const editMode = mode === "edit";
-  const { confirm, dialog, isOpen: confirmOpen } = useConfirmation();
-  const toastHost: Ref<ToastHandle> | null = useToastHost();
-  const editing = useCollectionEditing({
-    beginPendingCollection,
-    collection,
-    collectionId,
-    collections,
-    confirm,
-    confirmOpen,
-    createCollection,
-    deleteCollection,
-    discardPendingCollection,
-    editMode,
-    isNew,
-    loadingCollections,
-    pendingCollection,
-    renameCollection,
-    toastHost,
-    updatePendingCollectionName,
-  });
-
-  const notFound = collectionRouteNotFound({
-    collection,
-    collectionId,
-    collectionsError,
-    isNew,
-    loadingCollections,
-  });
+  const { id } = useParams(),
+    {
+      collections,
+      loadingCollections,
+      collectionsError,
+      createCollection,
+      renameCollection,
+      deleteCollection,
+      pendingCollection,
+      beginPendingCollection,
+      updatePendingCollectionName,
+      discardPendingCollection,
+      setCollectionNoteCount,
+    }: ReturnType<typeof useCollections> = useCollections(),
+    // `new` is the not-yet-saved draft from `+ New collection`: no server row;
+    // Save POSTs it, Cancel discards it.
+    isNew = id === NEW_COLLECTION_ID,
+    collectionId = Number(id),
+    collection = isNew
+      ? null
+      : (collections.find((entry) => entry.id === collectionId) ?? null),
+    editMode = mode === "edit",
+    { confirm, dialog, isOpen: confirmOpen } = useConfirmation(),
+    toastHost: Ref<ToastHandle> | null = useToastHost(),
+    editing = useCollectionEditing({
+      beginPendingCollection,
+      collection,
+      collectionId,
+      collections,
+      confirm,
+      confirmOpen,
+      createCollection,
+      deleteCollection,
+      discardPendingCollection,
+      editMode,
+      isNew,
+      loadingCollections,
+      pendingCollection,
+      renameCollection,
+      toastHost,
+      updatePendingCollectionName,
+    }),
+    notFound = collectionRouteNotFound({
+      collection,
+      collectionId,
+      collectionsError,
+      isNew,
+      loadingCollections,
+    });
 
   // A not-yet-saved collection renders the same notes-table view as a saved
   // one: the title is the draft text field (focused) with its Cancel/Save pair

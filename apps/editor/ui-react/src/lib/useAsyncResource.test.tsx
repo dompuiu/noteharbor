@@ -3,8 +3,7 @@ import { describe, expect, test, vi } from "vitest";
 import { useAsyncResource } from "./useAsyncResource";
 
 function deferred<T>() {
-  let resolve!: (value: T) => void;
-  let reject!: (reason: unknown) => void;
+  let resolve!: (value: T) => void, reject!: (reason: unknown) => void;
   const promise = new Promise<T>((res, rej) => {
     resolve = res;
     reject = rej;
@@ -14,10 +13,10 @@ function deferred<T>() {
 
 describe("useAsyncResource", () => {
   test("loads, reports done, and holds the data", async () => {
-    const request = deferred<string[]>();
-    const { result } = renderHook(() =>
-      useAsyncResource(() => request.promise, [], { initial: [] }),
-    );
+    const request = deferred<string[]>(),
+      { result } = renderHook(() =>
+        useAsyncResource(() => request.promise, [], { initial: [] }),
+      );
 
     expect(result.current.loading).toBe(true);
 
@@ -31,10 +30,10 @@ describe("useAsyncResource", () => {
   });
 
   test("shows the error's own message and falls back when it has none", async () => {
-    const withMessage = deferred<string[]>();
-    const plain = renderHook(() =>
-      useAsyncResource(() => withMessage.promise, [], { initial: [] }),
-    );
+    const withMessage = deferred<string[]>(),
+      plain = renderHook(() =>
+        useAsyncResource(() => withMessage.promise, [], { initial: [] }),
+      );
 
     await act(async () => {
       // A store throws a plain object, not an Error.
@@ -43,32 +42,34 @@ describe("useAsyncResource", () => {
 
     expect(plain.result.current.error).toBe("plain failure");
 
-    const withoutMessage = deferred<string[]>();
-    const unnamed = renderHook(() =>
-      useAsyncResource(() => withoutMessage.promise, [], {
-        initial: [],
-        errorFallback: "Could not load.",
-      }),
-    );
+    {
+      const withoutMessage = deferred<string[]>(),
+        unnamed = renderHook(() =>
+          useAsyncResource(() => withoutMessage.promise, [], {
+            initial: [],
+            errorFallback: "Could not load.",
+          }),
+        );
 
-    await act(async () => {
-      // eslint-disable-next-line unicorn/error-message -- empty message exercises fallback
-      withoutMessage.reject(new Error(""));
-    });
+      await act(async () => {
+        // eslint-disable-next-line unicorn/error-message -- empty message exercises fallback
+        withoutMessage.reject(new Error(""));
+      });
 
-    expect(unnamed.result.current.error).toBe("Could not load.");
-    expect(unnamed.result.current.data).toEqual([]);
-    expect(unnamed.result.current.loading).toBe(false);
+      expect(unnamed.result.current.error).toBe("Could not load.");
+      expect(unnamed.result.current.data).toEqual([]);
+      expect(unnamed.result.current.loading).toBe(false);
+    }
   });
 
   test("can suppress a failure the shell owns", async () => {
-    const request = deferred<string[]>();
-    const { result } = renderHook(() =>
-      useAsyncResource(() => request.promise, [], {
-        initial: [],
-        suppressError: () => true,
-      }),
-    );
+    const request = deferred<string[]>(),
+      { result } = renderHook(() =>
+        useAsyncResource(() => request.promise, [], {
+          initial: [],
+          suppressError: () => true,
+        }),
+      );
 
     await act(async () => {
       request.reject(new Error("connection down"));
@@ -79,16 +80,16 @@ describe("useAsyncResource", () => {
   });
 
   test("runs onStart before the request and only for a real request", async () => {
-    const onStart = vi.fn();
-    const { rerender } = renderHook(
-      ({ ready }) =>
-        useAsyncResource(() => Promise.resolve(["loaded"]), [], {
-          initial: [],
-          ready,
-          onStart,
-        }),
-      { initialProps: { ready: false } },
-    );
+    const onStart = vi.fn(),
+      { rerender } = renderHook(
+        ({ ready }) =>
+          useAsyncResource(() => Promise.resolve(["loaded"]), [], {
+            initial: [],
+            ready,
+            onStart,
+          }),
+        { initialProps: { ready: false } },
+      );
 
     expect(onStart).not.toHaveBeenCalled();
 
@@ -99,12 +100,12 @@ describe("useAsyncResource", () => {
 
   test("keeps the old data on failure unless clearOnError is set", async () => {
     const load = vi
-      .fn()
-      .mockResolvedValueOnce(["kept"])
-      .mockRejectedValueOnce(new Error("boom"));
-    const { result } = renderHook(() =>
-      useAsyncResource(load, [], { initial: [] }),
-    );
+        .fn()
+        .mockResolvedValueOnce(["kept"])
+        .mockRejectedValueOnce(new Error("boom")),
+      { result } = renderHook(() =>
+        useAsyncResource(load, [], { initial: [] }),
+      );
 
     await waitFor(() => expect(result.current.data).toEqual(["kept"]));
 
@@ -118,12 +119,12 @@ describe("useAsyncResource", () => {
 
   test("clears the old data on failure when clearOnError is set", async () => {
     const load = vi
-      .fn()
-      .mockResolvedValueOnce(["kept"])
-      .mockRejectedValueOnce(new Error("boom"));
-    const { result } = renderHook(() =>
-      useAsyncResource(load, [], { initial: [], clearOnError: true }),
-    );
+        .fn()
+        .mockResolvedValueOnce(["kept"])
+        .mockRejectedValueOnce(new Error("boom")),
+      { result } = renderHook(() =>
+        useAsyncResource(load, [], { initial: [], clearOnError: true }),
+      );
 
     await waitFor(() => expect(result.current.data).toEqual(["kept"]));
 
@@ -135,10 +136,10 @@ describe("useAsyncResource", () => {
   });
 
   test("reload runs the request again and bumps the token", async () => {
-    const load = vi.fn(() => Promise.resolve("done"));
-    const { result } = renderHook(() =>
-      useAsyncResource(load, [], { initial: "" }),
-    );
+    const load = vi.fn(() => Promise.resolve("done")),
+      { result } = renderHook(() =>
+        useAsyncResource(load, [], { initial: "" }),
+      );
 
     await waitFor(() => expect(result.current.loading).toBe(false));
 
@@ -153,10 +154,10 @@ describe("useAsyncResource", () => {
   });
 
   test("a null request clears the resource and stops loading", async () => {
-    const load = vi.fn(() => null);
-    const { result } = renderHook(() =>
-      useAsyncResource<string[]>(load, [], { initial: [] }),
-    );
+    const load = vi.fn(() => null),
+      { result } = renderHook(() =>
+        useAsyncResource<string[]>(load, [], { initial: [] }),
+      );
 
     await waitFor(() => expect(result.current.loading).toBe(false));
     expect(load).toHaveBeenCalledTimes(1);
@@ -164,10 +165,10 @@ describe("useAsyncResource", () => {
   });
 
   test("a resource that is not ready keeps its state and asks for nothing", () => {
-    const load = vi.fn(() => Promise.resolve(["ignored"]));
-    const { result } = renderHook(() =>
-      useAsyncResource(load, [], { initial: [], ready: false }),
-    );
+    const load = vi.fn(() => Promise.resolve(["ignored"])),
+      { result } = renderHook(() =>
+        useAsyncResource(load, [], { initial: [], ready: false }),
+      );
 
     expect(load).not.toHaveBeenCalled();
     expect(result.current.loading).toBe(true);
@@ -175,15 +176,14 @@ describe("useAsyncResource", () => {
   });
 
   test("a dependency change cancels the reply that is still in flight", async () => {
-    const first = deferred<string[]>();
-    const second = deferred<string[]>();
-    const loads = [first, second];
-
-    const { result, rerender } = renderHook(
-      ({ id }) =>
-        useAsyncResource(() => loads[id - 1].promise, [id], { initial: [] }),
-      { initialProps: { id: 1 } },
-    );
+    const first = deferred<string[]>(),
+      second = deferred<string[]>(),
+      loads = [first, second],
+      { result, rerender } = renderHook(
+        ({ id }) =>
+          useAsyncResource(() => loads[id - 1].promise, [id], { initial: [] }),
+        { initialProps: { id: 1 } },
+      );
 
     rerender({ id: 2 });
 

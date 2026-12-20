@@ -50,34 +50,35 @@ export function useShowcaseNoteEditor({
   toastHost,
   reportActionError,
 }: UseShowcaseNoteEditorOptions) {
-  const location = useLocation();
-  const navigate = useNavigate();
-  // Card to refocus when the overlay closes; not part of the URL.
-  const noteEditorReturnNodeIdRef = useRef<number | null>(null);
-  const noteEditorOverlayRef = useRef<HTMLElement | null>(null);
-  const noteEditorDirtyRef = useRef(false);
-  const handleNoteEditorDirtyChange = useCallback((dirty: boolean) => {
-    noteEditorDirtyRef.current = dirty;
-  }, []);
+  const location = useLocation(),
+    navigate = useNavigate(),
+    // Card to refocus when the overlay closes; not part of the URL.
+    noteEditorReturnNodeIdRef = useRef<number | null>(null),
+    noteEditorOverlayRef = useRef<HTMLElement | null>(null),
+    noteEditorDirtyRef = useRef(false),
+    handleNoteEditorDirtyChange = useCallback((dirty: boolean) => {
+      noteEditorDirtyRef.current = dirty;
+    }, []),
+    editingNoteId = parseNoteEditorHash(location.hash),
+    editingNote = useMemo<EditingNote | null>(() => {
+      if (editingNoteId == null) {
+        return null;
+      }
 
-  const editingNoteId = parseNoteEditorHash(location.hash);
-  const editingNote = useMemo<EditingNote | null>(() => {
-    if (editingNoteId == null) {
-      return null;
-    }
+      const nodeId = findNodeIdForNote(nodes, editingNoteId);
 
-    const nodeId = findNodeIdForNote(nodes, editingNoteId);
+      if (nodeId == null) {
+        return null;
+      }
 
-    if (nodeId == null) {
-      return null;
-    }
+      {
+        const note = findNodeById(nodes, nodeId)?.note;
 
-    const note = findNodeById(nodes, nodeId)?.note;
-
-    return note
-      ? { id: editingNoteId, collectionId: note.collection_id, nodeId }
-      : null;
-  }, [editingNoteId, nodes]);
+        return note
+          ? { id: editingNoteId, collectionId: note.collection_id, nodeId }
+          : null;
+      }
+    }, [editingNoteId, nodes]);
 
   function navigateNoteEditor(
     noteId: number | null,
@@ -177,11 +178,13 @@ export function useShowcaseNoteEditor({
     }
 
     noteEditorReturnNodeIdRef.current = null;
-    const cardSelector = showcaseCardSelector(nodeId);
-    const selector = sectionRef.current?.querySelector(cardSelector)
-      ? cardSelector
-      : SHOWCASE_CARD_SELECTOR;
-    focusShowcaseControl(sectionRef, selector);
+    {
+      const cardSelector = showcaseCardSelector(nodeId),
+        selector = sectionRef.current?.querySelector(cardSelector)
+          ? cardSelector
+          : SHOWCASE_CARD_SELECTOR;
+      focusShowcaseControl(sectionRef, selector);
+    }
   }, [editingNote, sectionRef]);
 
   // A `#edit/<noteId>` whose Note is not in this Showcase (deleted, or a stale
@@ -213,34 +216,36 @@ export function useShowcaseNoteEditor({
   // Escape belongs to the editor while it is open: a focused field gets the
   // first press (blur keeps the collector in the editor), and a second press
   // asks to discard or closes an untouched form.
-  const handleEditorKeyDown = useEffectEvent((event: KeyboardEvent) => {
-    if (event.key !== "Escape" || confirmOpen) {
-      return;
-    }
+  {
+    const handleEditorKeyDown = useEffectEvent((event: KeyboardEvent) => {
+      if (event.key !== "Escape" || confirmOpen) {
+        return;
+      }
 
-    const { activeElement } = document;
+      const { activeElement } = document;
 
-    if (
-      activeElement instanceof HTMLElement &&
-      isEditableElement(activeElement) &&
-      noteEditorOverlayRef.current?.contains(activeElement)
-    ) {
-      activeElement.blur();
-      return;
-    }
+      if (
+        activeElement instanceof HTMLElement &&
+        isEditableElement(activeElement) &&
+        noteEditorOverlayRef.current?.contains(activeElement)
+      ) {
+        activeElement.blur();
+        return;
+      }
 
-    guardNoteEditorExit(closeNoteEditor);
-  });
+      guardNoteEditorExit(closeNoteEditor);
+    });
 
-  useEffect(() => {
-    if (editingNote == null) {
-      return;
-    }
+    useEffect(() => {
+      if (editingNote == null) {
+        return;
+      }
 
-    window.addEventListener("keydown", handleEditorKeyDown);
+      window.addEventListener("keydown", handleEditorKeyDown);
 
-    return () => window.removeEventListener("keydown", handleEditorKeyDown);
-  }, [editingNote]);
+      return () => window.removeEventListener("keydown", handleEditorKeyDown);
+    }, [editingNote]);
+  }
 
   return {
     editingNote,

@@ -4,12 +4,11 @@ import { defineConfig } from "vitest/config";
 import react from "@vitejs/plugin-react";
 
 const { version: appVersion } = JSON.parse(
-  readFileSync(new URL("package.json", import.meta.url), "utf8"),
-) as { version: string };
-
-const DEFAULT_API_PORT = 3002;
-const apiPort =
-  process.env.NOTE_HARBOR_API_PORT || process.env.PORT || DEFAULT_API_PORT;
+    readFileSync(new URL("package.json", import.meta.url), "utf8"),
+  ) as { version: string },
+  DEFAULT_API_PORT = 3002,
+  apiPort =
+    process.env.NOTE_HARBOR_API_PORT || process.env.PORT || DEFAULT_API_PORT;
 
 export default defineConfig({
   define: {

@@ -4,9 +4,9 @@ import type { buildNoteRowModel as BuildNoteRowModelType } from "./noteRowModel"
 import type { Note } from "../types/domain";
 import { makeNote } from "../test/fixtures";
 
-const ROW_HEIGHT = 45;
-const LARGE_ROW_COUNT = 500;
-const MISSING_NOTE_ID = 999;
+const ROW_HEIGHT = 45,
+  LARGE_ROW_COUNT = 500,
+  MISSING_NOTE_ID = 999;
 
 vi.mock("./useVirtualizer", () => ({
   useVirtualizer: ({ count }: { count: number }) => ({
@@ -69,20 +69,22 @@ beforeEach(() => {
 
 describe("useNotesTable row models", () => {
   test("builds a model only when a row asks for it, then reuses it", () => {
-    const rows = notes(LARGE_ROW_COUNT);
-    const { result } = renderTable(rows);
+    const rows = notes(LARGE_ROW_COUNT),
+      { result } = renderTable(rows);
 
     // Nothing has painted a row yet, so nothing has been built.
     expect(vi.mocked(buildNoteRowModel)).not.toHaveBeenCalled();
 
-    const first = result.current.rowModelsByNoteId.get(1);
+    {
+      const first = result.current.rowModelsByNoteId.get(1);
 
-    expect(first).toBeDefined();
-    expect(vi.mocked(buildNoteRowModel)).toHaveBeenCalledTimes(1);
+      expect(first).toBeDefined();
+      expect(vi.mocked(buildNoteRowModel)).toHaveBeenCalledTimes(1);
 
-    // A row that stays in the window gets its model back by identity, so its
-    // memoized component does not re-render.
-    expect(result.current.rowModelsByNoteId.get(1)).toBe(first);
+      // A row that stays in the window gets its model back by identity, so its
+      // memoized component does not re-render.
+      expect(result.current.rowModelsByNoteId.get(1)).toBe(first);
+    }
     expect(vi.mocked(buildNoteRowModel)).toHaveBeenCalledTimes(1);
 
     result.current.rowModelsByNoteId.get(2);
@@ -93,8 +95,8 @@ describe("useNotesTable row models", () => {
   });
 
   test("returns no model for a note outside the painted list", () => {
-    const rows = notes(2);
-    const { result } = renderTable(rows);
+    const rows = notes(2),
+      { result } = renderTable(rows);
 
     expect(
       result.current.rowModelsByNoteId.get(MISSING_NOTE_ID),

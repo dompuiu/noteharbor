@@ -8,8 +8,8 @@ import {
   parseFilterInput,
 } from "./tableFilters";
 
-const RANGE_END = 8;
-const VALUE_CAP = 100;
+const RANGE_END = 8,
+  VALUE_CAP = 100;
 
 function values(
   field: FilterField,
@@ -90,11 +90,11 @@ describe("dedupe", () => {
   });
 
   test("appending keeps the chips already in the rail", () => {
-    const current = [makeCondition("grade", "PMG")];
-    const incoming = [
-      makeCondition("grade", "pmg"),
-      makeCondition("grade", "PCGS"),
-    ];
+    const current = [makeCondition("grade", "PMG")],
+      incoming = [
+        makeCondition("grade", "pmg"),
+        makeCondition("grade", "PCGS"),
+      ];
 
     expect(
       appendConditions(current, incoming).map((item) => item.value),
@@ -117,11 +117,11 @@ describe("commit modes", () => {
 
   test("Replace clears every field's chips", () => {
     const current = [
-      chip("grading_company", "PMG"),
-      chip("catalog_number", "22"),
-      chip("tags", "2 digits"),
-    ];
-    const incoming = parseFilterInput("catalog_number", "23").conditions;
+        chip("grading_company", "PMG"),
+        chip("catalog_number", "22"),
+        chip("tags", "2 digits"),
+      ],
+      incoming = parseFilterInput("catalog_number", "23").conditions;
 
     expect(identities(commitConditions(current, incoming, "replace"))).toEqual([
       "catalog_number:23",
@@ -130,11 +130,11 @@ describe("commit modes", () => {
 
   test("Replace drops every field, including a negated chip", () => {
     const current = [
-      chip("catalog_number", "22"),
-      chip("grading_company", "PMG"),
-      chip("grading_company", "PCGS", true),
-    ];
-    const incoming = parseFilterInput("grading_company", "!PCGS").conditions;
+        chip("catalog_number", "22"),
+        chip("grading_company", "PMG"),
+        chip("grading_company", "PCGS", true),
+      ],
+      incoming = parseFilterInput("grading_company", "!PCGS").conditions;
 
     expect(identities(commitConditions(current, incoming, "replace"))).toEqual([
       "grading_company:!pcgs",
@@ -142,8 +142,8 @@ describe("commit modes", () => {
   });
 
   test("Add keeps the field's existing chips", () => {
-    const current = [chip("catalog_number", "22")];
-    const incoming = parseFilterInput("catalog_number", "23").conditions;
+    const current = [chip("catalog_number", "22")],
+      incoming = parseFilterInput("catalog_number", "23").conditions;
 
     expect(identities(commitConditions(current, incoming, "add"))).toEqual([
       "catalog_number:22",

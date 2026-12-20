@@ -6,9 +6,9 @@ import type { Note } from "../types/domain";
 
 // never `note.denomination`.
 export function noteDisplayName(note: Note | null | undefined): string {
-  const catalog = String(note?.catalog_number ?? "").trim();
-  const denomination = String(note?.denomination ?? "").trim();
-  const name = [catalog, denomination].filter(Boolean).join(" · ");
+  const catalog = String(note?.catalog_number ?? "").trim(),
+    denomination = String(note?.denomination ?? "").trim(),
+    name = [catalog, denomination].filter(Boolean).join(" · ");
 
   return name || `Note ${note?.id ?? ""}`.replace(/\s+$/, "");
 }
@@ -36,9 +36,9 @@ export function deleteFocusAfterRemoval(
   noteList: Note[],
   removedIds: number[],
 ): { rowNoteId: number | null; emptiesView: boolean } {
-  const removed = new Set(removedIds);
-  const remaining = noteList.filter((note) => !removed.has(note.id));
-  const firstRemovedIndex = noteList.findIndex((note) => removed.has(note.id));
+  const removed = new Set(removedIds),
+    remaining = noteList.filter((note) => !removed.has(note.id)),
+    firstRemovedIndex = noteList.findIndex((note) => removed.has(note.id));
 
   return {
     rowNoteId:
@@ -64,18 +64,22 @@ export function slideshowLandingNoteId(
     return null;
   }
 
-  const remaining = noteList.filter((note) => note.id !== removedId);
+  {
+    const remaining = noteList.filter((note) => note.id !== removedId);
 
-  if (remaining.length === 0) {
-    return null;
+    if (remaining.length === 0) {
+      return null;
+    }
+
+    {
+      const landing =
+        (remaining[removedIndex] as Note | undefined) ??
+        (remaining[removedIndex - 1] as Note | undefined) ??
+        remaining[0];
+
+      return landing.id;
+    }
   }
-
-  const landing =
-    (remaining[removedIndex] as Note | undefined) ??
-    (remaining[removedIndex - 1] as Note | undefined) ??
-    remaining[0];
-
-  return landing.id;
 }
 
 // Drops `removedId` and closes the ID-column gap the same way the backend
@@ -92,29 +96,33 @@ export function dropNotesAndRenumber(
     return noteList;
   }
 
-  const removedOrders = noteList
-    .filter((note) => removed.has(note.id))
-    .map((note) => note.display_order)
-    .filter((order): order is number => order != null);
-  const remaining = noteList.filter((note) => !removed.has(note.id));
+  {
+    const removedOrders = noteList
+        .filter((note) => removed.has(note.id))
+        .map((note) => note.display_order)
+        .filter((order): order is number => order != null),
+      remaining = noteList.filter((note) => !removed.has(note.id));
 
-  if (removedOrders.length === 0) {
-    return remaining;
-  }
-
-  return remaining.map((note) => {
-    const displayOrder = note.display_order;
-
-    if (displayOrder == null) {
-      return note;
+    if (removedOrders.length === 0) {
+      return remaining;
     }
 
-    const shift = removedOrders.filter(
-      (removedOrder) => removedOrder < displayOrder,
-    ).length;
+    return remaining.map((note) => {
+      const displayOrder = note.display_order;
 
-    return shift ? { ...note, display_order: displayOrder - shift } : note;
-  });
+      if (displayOrder == null) {
+        return note;
+      }
+
+      {
+        const shift = removedOrders.filter(
+          (removedOrder) => removedOrder < displayOrder,
+        ).length;
+
+        return shift ? { ...note, display_order: displayOrder - shift } : note;
+      }
+    });
+  }
 }
 
 export function dropNoteAndRenumber(

@@ -14,16 +14,16 @@ import { ToastProvider } from "./Toast";
 import { makeImage, makeNote } from "../test/fixtures";
 import type { Note } from "../types/domain";
 
-const NATURAL_WIDTH = 2000;
-const NATURAL_HEIGHT = 1000;
-const PLATE_WIDTH = 500;
-const PLATE_HEIGHT = 250;
-const WRAP_WIDTH = 800;
-const WRAP_HEIGHT = 600;
-const DETAIL_VALUE_COUNT = 4;
-const PRESS_COUNT = 5;
-const PACED_MOVE_INTERVAL_MS = 200;
-const DISCRETE_SETTLE_MS = 120;
+const NATURAL_WIDTH = 2000,
+  NATURAL_HEIGHT = 1000,
+  PLATE_WIDTH = 500,
+  PLATE_HEIGHT = 250,
+  WRAP_WIDTH = 800,
+  WRAP_HEIGHT = 600,
+  DETAIL_VALUE_COUNT = 4,
+  PRESS_COUNT = 5,
+  PACED_MOVE_INTERVAL_MS = 200,
+  DISCRETE_SETTLE_MS = 120;
 
 function required<T>(value: T | null): T {
   if (value === null) {
@@ -107,16 +107,18 @@ describe("Slideshow slide card", () => {
     expect(curated).toHaveTextContent("Comment: Guaranteed genuine.");
     expect(curated).not.toHaveTextContent("Cert No");
 
-    const more = required(document.querySelector(".scraped-details-more"));
-    expect(more.querySelector("summary")).toHaveTextContent(
-      "Scraped details · 3",
-    );
-    expect(more).toHaveTextContent("Cert No: 12345");
-    expect(more).toHaveTextContent("Population: 12");
-    expect(more).toHaveTextContent("Source: www.pmgnotes.com");
-    expect(more).not.toHaveTextContent(
-      "https://www.pmgnotes.com/certlookup/12345",
-    );
+    {
+      const more = required(document.querySelector(".scraped-details-more"));
+      expect(more.querySelector("summary")).toHaveTextContent(
+        "Scraped details · 3",
+      );
+      expect(more).toHaveTextContent("Cert No: 12345");
+      expect(more).toHaveTextContent("Population: 12");
+      expect(more).toHaveTextContent("Source: www.pmgnotes.com");
+      expect(more).not.toHaveTextContent(
+        "https://www.pmgnotes.com/certlookup/12345",
+      );
+    }
   });
 
   test("a PCGS banknote detail is the curated comment", () => {
@@ -149,9 +151,11 @@ describe("Slideshow slide card", () => {
     expect(curated).toHaveTextContent("Country: Romania");
     expect(curated).not.toHaveTextContent("Wallachia");
 
-    const more = document.querySelector(".scraped-details-more");
-    expect(more).toHaveTextContent("Region: Wallachia");
-    expect(more).toHaveTextContent("Scraped details · 2");
+    {
+      const more = document.querySelector(".scraped-details-more");
+      expect(more).toHaveTextContent("Region: Wallachia");
+      expect(more).toHaveTextContent("Scraped details · 2");
+    }
   });
 
   test("a note without scraped data shows neither panel nor disclosure", () => {
@@ -199,46 +203,45 @@ describe("Slideshow slide card", () => {
 
   test("switching notes returns to the new thumbnail until its full scan loads", () => {
     const first = note({
-      id: 1,
-      images: [
-        makeImage({
-          type: "front",
-          variant: "thumbnail",
-          localPath: "/front-thumb.jpg",
-        }),
-        makeImage({
-          type: "front",
-          variant: "full",
-          localPath: "/front-full.jpg",
-        }),
-      ],
-    });
-    const second = note({
-      id: 2,
-      denomination: "5 Lei",
-      images: [
-        makeImage({
-          type: "front",
-          variant: "thumbnail",
-          localPath: "/next-thumb.jpg",
-        }),
-        makeImage({
-          type: "front",
-          variant: "full",
-          localPath: "/next-full.jpg",
-        }),
-      ],
-    });
-    const { rerender } = render(
-      <Slideshow
-        currentIndex={0}
-        notes={[first, second]}
-        onChangeIndex={() => {}}
-        onClose={() => {}}
-      />,
-    );
-
-    const firstFull = required(document.querySelector(".slide-plate-full"));
+        id: 1,
+        images: [
+          makeImage({
+            type: "front",
+            variant: "thumbnail",
+            localPath: "/front-thumb.jpg",
+          }),
+          makeImage({
+            type: "front",
+            variant: "full",
+            localPath: "/front-full.jpg",
+          }),
+        ],
+      }),
+      second = note({
+        id: 2,
+        denomination: "5 Lei",
+        images: [
+          makeImage({
+            type: "front",
+            variant: "thumbnail",
+            localPath: "/next-thumb.jpg",
+          }),
+          makeImage({
+            type: "front",
+            variant: "full",
+            localPath: "/next-full.jpg",
+          }),
+        ],
+      }),
+      { rerender } = render(
+        <Slideshow
+          currentIndex={0}
+          notes={[first, second]}
+          onChangeIndex={() => {}}
+          onClose={() => {}}
+        />,
+      ),
+      firstFull = required(document.querySelector(".slide-plate-full"));
     fireEvent.load(firstFull);
 
     rerender(
@@ -250,16 +253,18 @@ describe("Slideshow slide card", () => {
       />,
     );
 
-    const nextFull = required(document.querySelector(".slide-plate-full"));
-    expect(nextFull).not.toBe(firstFull);
-    expect(nextFull).toHaveAttribute(
-      "src",
-      "/next-full.jpg?v=2026-01-01T00%3A00%3A00Z&w=1600",
-    );
-    expect(nextFull).not.toHaveClass("slide-plate-full--loaded");
+    {
+      const nextFull = required(document.querySelector(".slide-plate-full"));
+      expect(nextFull).not.toBe(firstFull);
+      expect(nextFull).toHaveAttribute(
+        "src",
+        "/next-full.jpg?v=2026-01-01T00%3A00%3A00Z&w=1600",
+      );
+      expect(nextFull).not.toHaveClass("slide-plate-full--loaded");
 
-    fireEvent.load(nextFull);
-    expect(nextFull).toHaveClass("slide-plate-full--loaded");
+      fireEvent.load(nextFull);
+      expect(nextFull).toHaveClass("slide-plate-full--loaded");
+    }
   });
 
   test("the popover keeps the full scan while the room paints a preview", async () => {
@@ -333,11 +338,13 @@ describe("Slideshow slide card", () => {
       { onOpenPreview },
     );
 
-    const summary = required(
-      document.querySelector<HTMLElement>(".scraped-details-more summary"),
-    );
-    summary.focus();
-    fireEvent.keyDown(summary, { key: "Enter" });
+    {
+      const summary = required(
+        document.querySelector<HTMLElement>(".scraped-details-more summary"),
+      );
+      summary.focus();
+      fireEvent.keyDown(summary, { key: "Enter" });
+    }
 
     expect(onOpenPreview).not.toHaveBeenCalled();
   });
@@ -373,114 +380,114 @@ describe("Image popover over the slideshow", () => {
     const decode = vi.fn(() => Promise.resolve());
     window.HTMLImageElement.prototype.decode = decode;
 
-    const notes = [
-      note({
-        id: 1,
-        images: [
-          makeImage({
-            type: "front",
-            variant: "full",
-            localPath: "/front-full.jpg",
-          }),
-          makeImage({
-            type: "back",
-            variant: "full",
-            localPath: "/back-full.jpg",
-          }),
-        ],
-      }),
-      note({
-        id: 2,
-        images: [
-          makeImage({
-            type: "front",
-            variant: "full",
-            localPath: "/second-full.jpg",
-          }),
-        ],
-      }),
-    ];
-
-    function previewAt(currentIndex: number, previewKind: string) {
-      return (
-        <Slideshow
-          currentIndex={currentIndex}
-          notes={notes}
-          onChangeIndex={() => {}}
-          onClose={() => {}}
-          previewKind={previewKind}
-        />
-      );
-    }
-
-    try {
-      const { rerender } = render(previewAt(0, "front"));
-
-      const image = required(
-        await waitFor(() => {
-          const full = document.querySelector<HTMLImageElement>(
-            ".image-popover-full",
-          );
-          expect(full).not.toBeNull();
-          return full;
+    {
+      const notes = [
+        note({
+          id: 1,
+          images: [
+            makeImage({
+              type: "front",
+              variant: "full",
+              localPath: "/front-full.jpg",
+            }),
+            makeImage({
+              type: "back",
+              variant: "full",
+              localPath: "/back-full.jpg",
+            }),
+          ],
         }),
-      );
+        note({
+          id: 2,
+          images: [
+            makeImage({
+              type: "front",
+              variant: "full",
+              localPath: "/second-full.jpg",
+            }),
+          ],
+        }),
+      ];
 
-      naturalSize(image, NATURAL_WIDTH, NATURAL_HEIGHT);
-      image.getBoundingClientRect = () => plate(PLATE_WIDTH, PLATE_HEIGHT);
-      required(
-        document.querySelector<HTMLElement>(".image-popover-image-wrap"),
-      ).getBoundingClientRect = () => plate(WRAP_WIDTH, WRAP_HEIGHT);
-      fireEvent.load(image);
+      function previewAt(currentIndex: number, previewKind: string) {
+        return (
+          <Slideshow
+            currentIndex={currentIndex}
+            notes={notes}
+            onChangeIndex={() => {}}
+            onClose={() => {}}
+            previewKind={previewKind}
+          />
+        );
+      }
 
-      fireEvent.click(screen.getByRole("button", { name: "Zoom in" }));
+      try {
+        const { rerender } = render(previewAt(0, "front")),
+          image = required(
+            await waitFor(() => {
+              const full = document.querySelector<HTMLImageElement>(
+                ".image-popover-full",
+              );
+              expect(full).not.toBeNull();
+              return full;
+            }),
+          );
 
-      expect(image.style.width).toBe("625px");
+        naturalSize(image, NATURAL_WIDTH, NATURAL_HEIGHT);
+        image.getBoundingClientRect = () => plate(PLATE_WIDTH, PLATE_HEIGHT);
+        required(
+          document.querySelector<HTMLElement>(".image-popover-image-wrap"),
+        ).getBoundingClientRect = () => plate(WRAP_WIDTH, WRAP_HEIGHT);
+        fireEvent.load(image);
 
-      // The same note's back face keeps the scale.
-      rerender(previewAt(0, "back"));
+        fireEvent.click(screen.getByRole("button", { name: "Zoom in" }));
 
-      expect(image.style.width).toBe("625px");
+        expect(image.style.width).toBe("625px");
 
-      // The next note starts again at Fit.
-      rerender(previewAt(1, "front"));
+        // The same note's back face keeps the scale.
+        rerender(previewAt(0, "back"));
 
-      expect(image.style.width).toBe("");
-    } finally {
-      Reflect.deleteProperty(window.HTMLImageElement.prototype, "decode");
+        expect(image.style.width).toBe("625px");
+
+        // The next note starts again at Fit.
+        rerender(previewAt(1, "front"));
+
+        expect(image.style.width).toBe("");
+      } finally {
+        Reflect.deleteProperty(window.HTMLImageElement.prototype, "decode");
+      }
     }
   });
 
   test("the side toggle pages to the note's other face", async () => {
-    const onMovePreview = vi.fn();
-    const entries = [
-      note({
-        id: 1,
-        images: [
-          makeImage({
-            type: "front",
-            variant: "full",
-            localPath: "/front-full.jpg",
-          }),
-          makeImage({
-            type: "back",
-            variant: "full",
-            localPath: "/back-full.jpg",
-          }),
-        ],
-      }),
-    ];
-
-    const { rerender } = render(
-      <Slideshow
-        currentIndex={0}
-        notes={entries}
-        onChangeIndex={() => {}}
-        onClose={() => {}}
-        onMovePreview={onMovePreview}
-        previewKind="front"
-      />,
-    );
+    const onMovePreview = vi.fn(),
+      entries = [
+        note({
+          id: 1,
+          images: [
+            makeImage({
+              type: "front",
+              variant: "full",
+              localPath: "/front-full.jpg",
+            }),
+            makeImage({
+              type: "back",
+              variant: "full",
+              localPath: "/back-full.jpg",
+            }),
+          ],
+        }),
+      ],
+      { rerender } = render(
+        <Slideshow
+          currentIndex={0}
+          notes={entries}
+          onChangeIndex={() => {}}
+          onClose={() => {}}
+          onMovePreview={onMovePreview}
+          previewKind="front"
+        />,
+      );
 
     fireEvent.click(
       within(
@@ -514,34 +521,33 @@ describe("Image popover over the slideshow", () => {
   });
 
   test("a missing side shows the empty state and an inert side toggle", () => {
-    const onClosePreview = vi.fn();
-    const onEdit = vi.fn();
-    const onMovePreview = vi.fn();
-    const entries = [
-      note({
-        id: 1,
-        images: [
-          makeImage({
-            type: "front",
-            variant: "full",
-            localPath: "/front-full.jpg",
-          }),
-        ],
-      }),
-    ];
-
-    const { rerender } = render(
-      <Slideshow
-        currentIndex={0}
-        notes={entries}
-        onChangeIndex={() => {}}
-        onClose={() => {}}
-        onClosePreview={onClosePreview}
-        onEdit={onEdit}
-        onMovePreview={onMovePreview}
-        previewKind="front"
-      />,
-    );
+    const onClosePreview = vi.fn(),
+      onEdit = vi.fn(),
+      onMovePreview = vi.fn(),
+      entries = [
+        note({
+          id: 1,
+          images: [
+            makeImage({
+              type: "front",
+              variant: "full",
+              localPath: "/front-full.jpg",
+            }),
+          ],
+        }),
+      ],
+      { rerender } = render(
+        <Slideshow
+          currentIndex={0}
+          notes={entries}
+          onChangeIndex={() => {}}
+          onClose={() => {}}
+          onClosePreview={onClosePreview}
+          onEdit={onEdit}
+          onMovePreview={onMovePreview}
+          previewKind="front"
+        />,
+      );
 
     // The slideshow keeps both flat slots even though the note has one image,
     // so the missing back is still a page the counter and arrows reach.
@@ -568,19 +574,25 @@ describe("Image popover over the slideshow", () => {
       />,
     );
 
-    const popover = within(
-      required(document.querySelector<HTMLElement>(".image-popover-overlay")),
-    );
+    {
+      const popover = within(
+        required(document.querySelector<HTMLElement>(".image-popover-overlay")),
+      );
 
-    expect(document.querySelector(".image-popover-empty-state")).not.toBeNull();
-    expect(popover.queryByRole("group", { name: "Image zoom" })).toBeNull();
+      expect(
+        document.querySelector(".image-popover-empty-state"),
+      ).not.toBeNull();
+      expect(popover.queryByRole("group", { name: "Image zoom" })).toBeNull();
 
-    const back = popover.getByRole("button", { name: "Back" });
+      {
+        const back = popover.getByRole("button", { name: "Back" });
 
-    expect(back).toHaveAttribute("aria-pressed", "true");
-    expect(back).toHaveAttribute("aria-disabled", "true");
+        expect(back).toHaveAttribute("aria-pressed", "true");
+        expect(back).toHaveAttribute("aria-disabled", "true");
+      }
 
-    fireEvent.click(popover.getByRole("button", { name: "Edit note" }));
+      fireEvent.click(popover.getByRole("button", { name: "Edit note" }));
+    }
 
     // The editor opens over the room, not behind the preview.
     expect(onClosePreview).toHaveBeenCalledWith(1);
@@ -627,20 +639,18 @@ describe("Slideshow catalogue page", () => {
 
   test("All notes' header names the note's own collection over its set label", () => {
     const entries = [
-      note({ id: 1, collection_id: 7, collection_name: "Vault" }),
-      note({ id: 2, collection_id: 8, collection_name: "Inflation" }),
-    ];
-
-    const { rerender } = slideshow(
-      {},
-      {
-        collectionName: "All notes",
-        notes: entries,
-        perNoteCollection: true,
-      },
-    );
-
-    const header = () => document.querySelector(".slideshow-collection-name");
+        note({ id: 1, collection_id: 7, collection_name: "Vault" }),
+        note({ id: 2, collection_id: 8, collection_name: "Inflation" }),
+      ],
+      { rerender } = slideshow(
+        {},
+        {
+          collectionName: "All notes",
+          notes: entries,
+          perNoteCollection: true,
+        },
+      ),
+      header = () => document.querySelector(".slideshow-collection-name");
 
     expect(header()).toHaveTextContent("Vault");
 
@@ -769,14 +779,16 @@ describe("Slideshow catalogue page", () => {
 
     slideshow({}, { currentIndex: 1, notes: entries });
 
-    const turns = document.querySelectorAll(".slideshow-turn-name");
-    expect(turns[0]).toHaveTextContent("1 Leu 1914");
-    expect(turns[1]).toHaveTextContent("10 Lei 1930");
+    {
+      const turns = document.querySelectorAll(".slideshow-turn-name");
+      expect(turns[0]).toHaveTextContent("1 Leu 1914");
+      expect(turns[1]).toHaveTextContent("10 Lei 1930");
+    }
   });
 
   test("the last note's next turn is inert and the arrow does not wrap", () => {
-    const onChangeIndex = vi.fn();
-    const entries = [note({ id: 1 }), note({ id: 2 })];
+    const onChangeIndex = vi.fn(),
+      entries = [note({ id: 1 }), note({ id: 2 })];
 
     render(
       <Slideshow
@@ -787,9 +799,11 @@ describe("Slideshow catalogue page", () => {
       />,
     );
 
-    const next = screen.getByRole("button", { name: /^Next note/ });
-    expect(next).toBeDisabled();
-    expect(next).toHaveTextContent("End of set");
+    {
+      const next = screen.getByRole("button", { name: /^Next note/ });
+      expect(next).toBeDisabled();
+      expect(next).toHaveTextContent("End of set");
+    }
 
     fireEvent.keyDown(window, { key: "ArrowRight" });
     expect(onChangeIndex).not.toHaveBeenCalled();
@@ -868,8 +882,8 @@ describe("Slideshow catalogue page", () => {
   });
 
   test("Copy fields raises the success toast", async () => {
-    const user = userEvent.setup();
-    const onCopy = vi.fn();
+    const user = userEvent.setup(),
+      onCopy = vi.fn();
 
     render(
       <ToastProvider>
@@ -891,11 +905,11 @@ describe("Slideshow catalogue page", () => {
   });
 
   test("a failed copy keeps the danger line", async () => {
-    const user = userEvent.setup();
-    const onCopy = vi.fn();
-    const writeText = vi
-      .spyOn(navigator.clipboard, "writeText")
-      .mockRejectedValue(new Error("denied"));
+    const user = userEvent.setup(),
+      onCopy = vi.fn(),
+      writeText = vi
+        .spyOn(navigator.clipboard, "writeText")
+        .mockRejectedValue(new Error("denied"));
 
     try {
       render(
@@ -1004,16 +1018,16 @@ describe("Slideshow walking", () => {
 
   test("Home cancels a pending walk move", () => {
     vi.useFakeTimers();
-    const onChangeIndex = vi.fn();
-    const entries = [note({ id: 1 }), note({ id: 2 }), note({ id: 3 })];
-    const { rerender } = render(
-      <Slideshow
-        currentIndex={0}
-        notes={entries}
-        onChangeIndex={onChangeIndex}
-        onClose={() => {}}
-      />,
-    );
+    const onChangeIndex = vi.fn(),
+      entries = [note({ id: 1 }), note({ id: 2 }), note({ id: 3 })],
+      { rerender } = render(
+        <Slideshow
+          currentIndex={0}
+          notes={entries}
+          onChangeIndex={onChangeIndex}
+          onClose={() => {}}
+        />,
+      );
 
     act(() => {
       fireEvent.keyDown(window, { key: "ArrowRight" });
@@ -1045,44 +1059,44 @@ describe("Slideshow walking", () => {
   test("a full plate waits for the walk to settle", () => {
     vi.useFakeTimers();
     const first = note({
-      id: 1,
-      images: [
-        makeImage({
-          type: "front",
-          variant: "thumbnail",
-          localPath: "/front-thumb.jpg",
-        }),
-        makeImage({
-          type: "front",
-          variant: "full",
-          localPath: "/front-full.jpg",
-        }),
-      ],
-    });
-    const second = note({
-      id: 2,
-      denomination: "5 Lei",
-      images: [
-        makeImage({
-          type: "front",
-          variant: "thumbnail",
-          localPath: "/next-thumb.jpg",
-        }),
-        makeImage({
-          type: "front",
-          variant: "full",
-          localPath: "/next-full.jpg",
-        }),
-      ],
-    });
-    const { rerender } = render(
-      <Slideshow
-        currentIndex={0}
-        notes={[first, second]}
-        onChangeIndex={() => {}}
-        onClose={() => {}}
-      />,
-    );
+        id: 1,
+        images: [
+          makeImage({
+            type: "front",
+            variant: "thumbnail",
+            localPath: "/front-thumb.jpg",
+          }),
+          makeImage({
+            type: "front",
+            variant: "full",
+            localPath: "/front-full.jpg",
+          }),
+        ],
+      }),
+      second = note({
+        id: 2,
+        denomination: "5 Lei",
+        images: [
+          makeImage({
+            type: "front",
+            variant: "thumbnail",
+            localPath: "/next-thumb.jpg",
+          }),
+          makeImage({
+            type: "front",
+            variant: "full",
+            localPath: "/next-full.jpg",
+          }),
+        ],
+      }),
+      { rerender } = render(
+        <Slideshow
+          currentIndex={0}
+          notes={[first, second]}
+          onChangeIndex={() => {}}
+          onClose={() => {}}
+        />,
+      );
 
     expect(document.querySelector(".slide-plate-full")).not.toBeNull();
 

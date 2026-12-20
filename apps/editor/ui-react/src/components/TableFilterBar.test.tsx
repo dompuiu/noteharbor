@@ -7,29 +7,29 @@ import { makeCondition } from "../lib/tableFilters";
 import { getTableColumn, tagsColumnKey } from "../lib/tableColumns";
 import type { FilterCondition, FilterField } from "../types/domain";
 
-const tagsField = tagsColumnKey as FilterField;
-const searchColumns = [
-  getTableColumn("denomination")!,
-  getTableColumn(tagsColumnKey)!,
-];
+const tagsField = tagsColumnKey as FilterField,
+  searchColumns = [
+    getTableColumn("denomination")!,
+    getTableColumn(tagsColumnKey)!,
+  ];
 
 type FilterBarProps = ComponentProps<typeof TableFilterBar>;
 
 function renderBar(props: Partial<FilterBarProps> = {}) {
   const onConditionsChange =
-    vi.fn<NonNullable<FilterBarProps["onConditionsChange"]>>();
-  const view = render(
-    <MemoryRouter>
-      <TableFilterBar
-        conditions={[]}
-        hasRows
-        onConditionsChange={onConditionsChange}
-        searchColumns={searchColumns}
-        tagNames={["Silver", "Gold"]}
-        {...props}
-      />
-    </MemoryRouter>,
-  );
+      vi.fn<NonNullable<FilterBarProps["onConditionsChange"]>>(),
+    view = render(
+      <MemoryRouter>
+        <TableFilterBar
+          conditions={[]}
+          hasRows
+          onConditionsChange={onConditionsChange}
+          searchColumns={searchColumns}
+          tagNames={["Silver", "Gold"]}
+          {...props}
+        />
+      </MemoryRouter>,
+    );
   return { ...view, onConditionsChange };
 }
 
@@ -53,9 +53,9 @@ afterEach(() => {
 describe("TableFilterBar tag suggestions", () => {
   test("opens on typing, picks a suggestion, and stays queryable", () => {
     const { onConditionsChange } = renderBar({
-      defaultField: tagsField,
-    });
-    const input = screen.getByLabelText("Filter Tags");
+        defaultField: tagsField,
+      }),
+      input = screen.getByLabelText("Filter Tags");
 
     fireEvent.change(input, { target: { value: "si" } });
     expect(
@@ -66,8 +66,10 @@ describe("TableFilterBar tag suggestions", () => {
     fireEvent.keyDown(input, { key: "Enter" });
 
     expect(onConditionsChange).toHaveBeenCalled();
-    const parsed = findUpdater(onConditionsChange.mock.calls[0][0]);
-    expect(parsed[0].value).toBe("Silver");
+    {
+      const parsed = findUpdater(onConditionsChange.mock.calls[0][0]);
+      expect(parsed[0].value).toBe("Silver");
+    }
     expect(
       screen.queryByRole("listbox", { name: "Tag suggestions" }),
     ).toBeNull();
@@ -78,8 +80,10 @@ describe("TableFilterBar tag suggestions", () => {
     const input = screen.getByLabelText("Filter Tags");
     fireEvent.change(input, { target: { value: "si" } });
 
-    const notCancelled = fireEvent.keyDown(input, { key: "Escape" });
-    expect(notCancelled).toBe(false);
+    {
+      const notCancelled = fireEvent.keyDown(input, { key: "Escape" });
+      expect(notCancelled).toBe(false);
+    }
     expect(
       screen.queryByRole("listbox", { name: "Tag suggestions" }),
     ).toBeNull();
@@ -88,9 +92,8 @@ describe("TableFilterBar tag suggestions", () => {
 
   test("ArrowUp on a closed tag list stays in the field", () => {
     renderBar({ defaultField: tagsField });
-    const input = screen.getByLabelText("Filter Tags");
-
-    const notCancelled = fireEvent.keyDown(input, { key: "ArrowUp" });
+    const input = screen.getByLabelText("Filter Tags"),
+      notCancelled = fireEvent.keyDown(input, { key: "ArrowUp" });
     expect(notCancelled).toBe(false);
   });
 
@@ -137,10 +140,12 @@ describe("TableFilterBar chips and keys", () => {
         name: "Edit Denomination filter 20",
       }),
     );
-    const editor = screen.getByLabelText("Edit Denomination filter");
-    expect(editor).toHaveFocus();
+    {
+      const editor = screen.getByLabelText("Edit Denomination filter");
+      expect(editor).toHaveFocus();
 
-    fireEvent.keyDown(editor, { key: "Escape" });
+      fireEvent.keyDown(editor, { key: "Escape" });
+    }
     expect(screen.queryByLabelText("Edit Denomination filter")).toBeNull();
   });
 
@@ -149,19 +154,22 @@ describe("TableFilterBar chips and keys", () => {
       .spyOn(HTMLInputElement.prototype, "blur")
       .mockImplementation(() => {});
     renderBar({ hasRows: false });
-    const input = screen.getByLabelText("Filter Catalog");
+    {
+      const input = screen.getByLabelText("Filter Catalog");
 
-    fireEvent.keyDown(input, { key: "ArrowDown" });
+      fireEvent.keyDown(input, { key: "ArrowDown" });
+    }
     expect(blur).toHaveBeenCalled();
   });
 
   test("ArrowDown still prevents default and hands off when rows exist", () => {
     const onFirstRow = vi.fn();
     renderBar({ hasRows: true, onFirstRow });
-    const input = screen.getByLabelText("Filter Catalog");
-
-    const notCancelled = fireEvent.keyDown(input, { key: "ArrowDown" });
-    expect(notCancelled).toBe(false);
+    {
+      const input = screen.getByLabelText("Filter Catalog"),
+        notCancelled = fireEvent.keyDown(input, { key: "ArrowDown" });
+      expect(notCancelled).toBe(false);
+    }
     expect(onFirstRow).toHaveBeenCalled();
   });
 });

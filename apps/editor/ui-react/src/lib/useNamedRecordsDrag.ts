@@ -27,12 +27,10 @@ export function useNamedRecordsDrag<T extends NamedRecord>({
   releaseFocusLatch,
   rowRefs,
 }: UseNamedRecordsDragOptions<T>) {
-  const [draggedId, setDraggedId] = useState<number | null>(null);
-  const [dropTarget, setDropTarget] = useState<NamedRecordDropTarget | null>(
-    null,
-  );
-  // The floating clone shown under the pointer while a row is dragged.
-  const dragPreviewRef = useRef<HTMLElement | null>(null);
+  const [draggedId, setDraggedId] = useState<number | null>(null),
+    [dropTarget, setDropTarget] = useState<NamedRecordDropTarget | null>(null),
+    // The floating clone shown under the pointer while a row is dragged.
+    dragPreviewRef = useRef<HTMLElement | null>(null);
 
   function clearPreview() {
     if (dragPreviewRef.current) {
@@ -89,13 +87,15 @@ export function useNamedRecordsDrag<T extends NamedRecord>({
       return;
     }
 
-    const placement = dropPlacementAt(event, row);
+    {
+      const placement = dropPlacementAt(event, row);
 
-    setDropTarget((current) =>
-      current?.recordId === recordId && current.placement === placement
-        ? current
-        : { recordId, placement },
-    );
+      setDropTarget((current) =>
+        current?.recordId === recordId && current.placement === placement
+          ? current
+          : { recordId, placement },
+      );
+    }
   }
 
   // The placeholder is a sibling row in the tbody, so moving onto it (or a

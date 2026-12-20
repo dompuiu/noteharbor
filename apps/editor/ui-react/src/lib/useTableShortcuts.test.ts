@@ -106,58 +106,69 @@ describe("useTableShortcuts row navigation and selection escapes", () => {
       [1, expect.any(Function)],
       [-1, expect.any(Function)],
     ]);
-    const arm = options.pageTable.mock.calls[0][1] as (id: number) => void;
-    arm(1);
+    {
+      const arm = options.pageTable.mock.calls[0][1] as (id: number) => void;
+      arm(1);
+    }
     expect(options.selectionTabArmedRef.current).toBe(true);
 
     act(() => {
       key("Home");
       key("End");
     });
-    const [noteId, focusOptions] = options.focusRowByNoteId.mock.calls[0] ?? [];
-    expect(noteId).toBe(1);
-    expect(focusOptions?.after).toBeTypeOf("function");
-    focusOptions?.after?.();
+    {
+      const [noteId, focusOptions] =
+        options.focusRowByNoteId.mock.calls[0] ?? [];
+      expect(noteId).toBe(1);
+      expect(focusOptions?.after).toBeTypeOf("function");
+      focusOptions?.after?.();
+    }
   });
 
   test("selection Escape ignores editable fields and unrelated elements", () => {
-    const input = document.createElement("input");
-    const row = document.createElement("tr");
+    const input = document.createElement("input"),
+      row = document.createElement("tr");
     row.className = "table-row-link";
     row.append(input);
-    const unrelated = document.createElement("div");
-    document.body.append(row, unrelated);
-    const options = makeOptions({
-      selectedIdsRef: { current: [1] },
-    });
-    renderHook(() => useTableShortcuts(options as never));
+    {
+      const unrelated = document.createElement("div");
+      document.body.append(row, unrelated);
+      {
+        const options = makeOptions({
+          selectedIdsRef: { current: [1] },
+        });
+        renderHook(() => useTableShortcuts(options as never));
 
-    act(() => {
-      key("Escape", input);
-    });
-    expect(options.clearSelection).not.toHaveBeenCalled();
+        act(() => {
+          key("Escape", input);
+        });
+        expect(options.clearSelection).not.toHaveBeenCalled();
 
-    act(() => {
-      key("Escape", unrelated);
-    });
-    expect(options.clearSelection).not.toHaveBeenCalled();
+        act(() => {
+          key("Escape", unrelated);
+        });
+        expect(options.clearSelection).not.toHaveBeenCalled();
+      }
+    }
   });
 
   test("header Escape falls back to the anchor without rows", () => {
-    const table = document.createElement("table");
-    const thead = document.createElement("thead");
-    const input = document.createElement("input");
+    const table = document.createElement("table"),
+      thead = document.createElement("thead"),
+      input = document.createElement("input");
     thead.append(input);
     table.append(thead);
     document.body.append(table);
-    const options = makeOptions({ orderedNotes: [] });
-    renderHook(() => useTableShortcuts(options as never));
+    {
+      const options = makeOptions({ orderedNotes: [] });
+      renderHook(() => useTableShortcuts(options as never));
 
-    act(() => {
-      key("Escape", input);
-    });
-    expect(options.focusTableAnchor).toHaveBeenCalled();
-    expect(options.clearRowCursor).toHaveBeenCalled();
+      act(() => {
+        key("Escape", input);
+      });
+      expect(options.focusTableAnchor).toHaveBeenCalled();
+      expect(options.clearRowCursor).toHaveBeenCalled();
+    }
   });
 });
 
@@ -176,22 +187,24 @@ describe("useTableShortcuts collection and row shortcuts", () => {
   });
 
   test("Tab does nothing when the bulk bar has no focusable item", () => {
-    const shell = document.createElement("div");
-    const target = document.createElement("button");
+    const shell = document.createElement("div"),
+      target = document.createElement("button");
     shell.append(target);
     document.body.append(shell);
-    const options = makeOptions({
-      tableShellRef: { current: shell },
-      selectionTabArmedRef: { current: true },
-      selectedIdsRef: { current: [1] },
-      bulkBarRef: { current: document.createElement("div") },
-    });
-    renderHook(() => useTableShortcuts(options as never));
+    {
+      const options = makeOptions({
+        tableShellRef: { current: shell },
+        selectionTabArmedRef: { current: true },
+        selectedIdsRef: { current: [1] },
+        bulkBarRef: { current: document.createElement("div") },
+      });
+      renderHook(() => useTableShortcuts(options as never));
 
-    act(() => {
-      key("Tab", target);
-    });
-    expect(options.selectionTabArmedRef.current).toBe(true);
+      act(() => {
+        key("Tab", target);
+      });
+      expect(options.selectionTabArmedRef.current).toBe(true);
+    }
   });
 
   test("row shortcuts ignore missing menu handles and missing notes, and run delete and copy", () => {
@@ -199,38 +212,42 @@ describe("useTableShortcuts collection and row shortcuts", () => {
     row.tabIndex = 0;
     row.className = "table-row-link";
     document.body.append(row);
-    const options = makeOptions({
-      focusedRowIdRef: { current: 1 },
-      rowElementMapRef: { current: new Map([[1, row]]) },
-    });
-    renderHook(() => useTableShortcuts(options as never));
-    row.focus();
+    {
+      const options = makeOptions({
+        focusedRowIdRef: { current: 1 },
+        rowElementMapRef: { current: new Map([[1, row]]) },
+      });
+      renderHook(() => useTableShortcuts(options as never));
+      row.focus();
 
-    act(() => {
-      key("o", row);
-    });
-    expect(options.openSlideshow).not.toHaveBeenCalled();
+      act(() => {
+        key("o", row);
+      });
+      expect(options.openSlideshow).not.toHaveBeenCalled();
 
-    act(() => {
-      key("d", row);
-      key("c", row);
-    });
-    expect(options.handleDeleteNote).toHaveBeenCalledWith(1);
-    expect(options.handleCopyNoteDetails).toHaveBeenCalledWith(
-      makeNote({ id: 1 }),
-    );
+      act(() => {
+        key("d", row);
+        key("c", row);
+      });
+      expect(options.handleDeleteNote).toHaveBeenCalledWith(1);
+      expect(options.handleCopyNoteDetails).toHaveBeenCalledWith(
+        makeNote({ id: 1 }),
+      );
+    }
 
-    const missing = makeOptions({
-      focusedRowIdRef: { current: MISSING_NOTE_ID },
-      rowElementMapRef: { current: new Map([[MISSING_NOTE_ID, row]]) },
-      orderedNotes: [makeNote({ id: 2 })],
-    });
-    const second = renderHook(() => useTableShortcuts(missing as never));
-    row.focus();
-    act(() => {
-      key("e", row);
-    });
-    expect(missing.openEditor).not.toHaveBeenCalled();
-    second.unmount();
+    {
+      const missing = makeOptions({
+          focusedRowIdRef: { current: MISSING_NOTE_ID },
+          rowElementMapRef: { current: new Map([[MISSING_NOTE_ID, row]]) },
+          orderedNotes: [makeNote({ id: 2 })],
+        }),
+        second = renderHook(() => useTableShortcuts(missing as never));
+      row.focus();
+      act(() => {
+        key("e", row);
+      });
+      expect(missing.openEditor).not.toHaveBeenCalled();
+      second.unmount();
+    }
   });
 });

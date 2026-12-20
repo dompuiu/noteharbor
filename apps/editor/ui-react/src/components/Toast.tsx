@@ -13,7 +13,9 @@ import type { ToastAction, ToastHandle, ToastTone } from "../types/ui";
 // A transient message lives for four seconds, then clears itself. The host
 // owns both the message and the timer, so showing or dismissing a toast
 // commits the toast alone and never the screen behind it.
-export const TOAST_DURATION_MS = 4000;
+const TOAST_DURATION_MS = 4000,
+  ToastContext = createContext<RefObject<ToastHandle | null> | null>(null);
+export { TOAST_DURATION_MS };
 
 interface ToastProps {
   action?: ToastAction | null;
@@ -70,8 +72,8 @@ export function Toast({
 }
 
 export function ToastHost({ toastRef }: { toastRef: Ref<ToastHandle> }) {
-  const [toast, setToast] = useState<StoredToast | null>(null);
-  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [toast, setToast] = useState<StoredToast | null>(null),
+    timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   function clearTimer() {
     if (timerRef.current) {
@@ -145,8 +147,6 @@ export function ToastHost({ toastRef }: { toastRef: Ref<ToastHandle> }) {
     </Toast>
   );
 }
-
-const ToastContext = createContext<RefObject<ToastHandle | null> | null>(null);
 
 // The shell owns the one host every screen and chrome surface raises its
 // messages through. The host sits beside `children` and holds its own state,

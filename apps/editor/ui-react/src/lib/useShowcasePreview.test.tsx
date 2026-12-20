@@ -6,9 +6,9 @@ import { makeImage, makeNote, makeShowcaseNode } from "../test/fixtures";
 import { useShowcasePreview } from "./useShowcasePreview";
 import type { ShowcaseNode } from "../types/domain";
 
-const OUT_OF_RANGE_INDEX = 99;
-const SECOND_NOTE_NODE_ID = 11;
-const UNKNOWN_NODE_ID = 999;
+const OUT_OF_RANGE_INDEX = 99,
+  SECOND_NOTE_NODE_ID = 11,
+  UNKNOWN_NODE_ID = 999;
 
 function image(type: "front" | "back") {
   return makeImage({
@@ -20,23 +20,23 @@ function image(type: "front" | "back") {
 
 function buildNodes(): ShowcaseNode[] {
   const first = makeNote({
-    id: 100,
-    owned: true,
-    denomination: "20 lei",
-    images: [image("front"), image("back")],
-  });
-  const second = makeNote({
-    id: 101,
-    owned: true,
-    denomination: "5 lei",
-    images: [image("front")],
-  });
-  const seen = makeNote({
-    id: 102,
-    owned: false,
-    denomination: "Seen",
-    images: [image("front")],
-  });
+      id: 100,
+      owned: true,
+      denomination: "20 lei",
+      images: [image("front"), image("back")],
+    }),
+    second = makeNote({
+      id: 101,
+      owned: true,
+      denomination: "5 lei",
+      images: [image("front")],
+    }),
+    seen = makeNote({
+      id: 102,
+      owned: false,
+      denomination: "Seen",
+      images: [image("front")],
+    });
 
   return [
     makeShowcaseNode({
@@ -73,30 +73,30 @@ function setup(
   loading = false,
   siblingTrayNodeId: number | null = null,
 ) {
-  const section = document.createElement("section");
-  const sectionRef = { current: section };
-  const wrapper = ({ children }: { children: ReactNode }) => (
-    <MemoryRouter initialEntries={[initialEntry]}>{children}</MemoryRouter>
-  );
-  const { result, unmount } = renderHook(
-    () => ({
-      preview: useShowcasePreview({
-        loading,
-        nodes,
-        sectionRef,
-        siblingTrayNodeId,
+  const section = document.createElement("section"),
+    sectionRef = { current: section },
+    wrapper = ({ children }: { children: ReactNode }) => (
+      <MemoryRouter initialEntries={[initialEntry]}>{children}</MemoryRouter>
+    ),
+    { result, unmount } = renderHook(
+      () => ({
+        preview: useShowcasePreview({
+          loading,
+          nodes,
+          sectionRef,
+          siblingTrayNodeId,
+        }),
+        location: useLocation(),
       }),
-      location: useLocation(),
-    }),
-    { wrapper },
-  );
+      { wrapper },
+    );
   return { result, unmount, section };
 }
 
 describe("useShowcasePreview navigation", () => {
   test("opens previews only for note cards with images", () => {
-    const { result } = setup();
-    const nodes = buildNodes();
+    const { result } = setup(),
+      nodes = buildNodes();
 
     act(() => result.current.preview.openShowcasePreview(nodes[0], "front"));
     expect(result.current.location.search).toBe("");

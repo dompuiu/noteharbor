@@ -29,8 +29,8 @@ function text(value: unknown) {
 }
 
 function gradeLabel(note: Note | null | undefined) {
-  const grade = text(note?.grade);
-  const company = text(note?.grading_company);
+  const grade = text(note?.grade),
+    company = text(note?.grading_company);
 
   return [grade, company].filter(Boolean).join(" ") || "No grade";
 }
@@ -62,42 +62,41 @@ export function TrayNoteCard({
   onSelect,
   selected = false,
 }: TrayNoteCardProps) {
-  const image: NoteImage | null = firstAvailableNoteImage(note);
-  const label = noteLabel(note);
-  const tags = tagNames(note);
-
-  const body = (
-    <>
-      <span className="showcase-tray-collection">
-        {collectionName(collections, note.collection_id)}
-      </span>
-      <span className="showcase-tray-serial">
-        {text(note.serial) || "No serial"}
-      </span>
-      <span className="showcase-tray-grade">{gradeLabel(note)}</span>
-      {tags.length > 0 ? (
-        <span className="showcase-tray-tags">
-          {tags.map((tag) => (
-            <span className="showcase-tray-tag" key={tag}>
-              {tag}
-            </span>
-          ))}
+  const image: NoteImage | null = firstAvailableNoteImage(note),
+    label = noteLabel(note),
+    tags = tagNames(note),
+    body = (
+      <>
+        <span className="showcase-tray-collection">
+          {collectionName(collections, note.collection_id)}
         </span>
-      ) : null}
-      <span className="showcase-tray-select-foot">
-        <span>{note.owned ? "Owned" : "Seen"}</span>
-        <span className="showcase-tray-check">
-          {current
-            ? "Current note"
-            : inShowcase
-              ? "In this showcase"
-              : selected
-                ? "Selected"
-                : "Select"}
+        <span className="showcase-tray-serial">
+          {text(note.serial) || "No serial"}
         </span>
-      </span>
-    </>
-  );
+        <span className="showcase-tray-grade">{gradeLabel(note)}</span>
+        {tags.length > 0 ? (
+          <span className="showcase-tray-tags">
+            {tags.map((tag) => (
+              <span className="showcase-tray-tag" key={tag}>
+                {tag}
+              </span>
+            ))}
+          </span>
+        ) : null}
+        <span className="showcase-tray-select-foot">
+          <span>{note.owned ? "Owned" : "Seen"}</span>
+          <span className="showcase-tray-check">
+            {current
+              ? "Current note"
+              : inShowcase
+                ? "In this showcase"
+                : selected
+                  ? "Selected"
+                  : "Select"}
+          </span>
+        </span>
+      </>
+    );
 
   return (
     <article

@@ -9,27 +9,26 @@ interface PositionPickerProps {
 }
 
 function PositionPicker({ notes, onSelect, selectedId }: PositionPickerProps) {
-  const filterLabel = "Filter by denomination or catalog number";
-  const [filter, setFilter] = useState("");
-  const listRef = useRef<HTMLDivElement>(null);
-  const selectedButtonRef = useRef<HTMLButtonElement>(null);
-  const hasAutoScrolledRef = useRef(false);
-
-  const filteredNotes = useMemo(() => {
-    const term = filter.trim().toLowerCase();
-    if (!term) {
-      return notes;
-    }
-    return notes.filter((note) => {
-      const denom = (note.denomination ?? "").toLowerCase();
-      const catalog = (note.catalog_number ?? "").toLowerCase();
-      return denom.includes(term) || catalog.includes(term);
-    });
-  }, [notes, filter]);
+  const filterLabel = "Filter by denomination or catalog number",
+    [filter, setFilter] = useState(""),
+    listRef = useRef<HTMLDivElement>(null),
+    selectedButtonRef = useRef<HTMLButtonElement>(null),
+    hasAutoScrolledRef = useRef(false),
+    filteredNotes = useMemo(() => {
+      const term = filter.trim().toLowerCase();
+      if (!term) {
+        return notes;
+      }
+      return notes.filter((note) => {
+        const denom = (note.denomination ?? "").toLowerCase(),
+          catalog = (note.catalog_number ?? "").toLowerCase();
+        return denom.includes(term) || catalog.includes(term);
+      });
+    }, [notes, filter]);
 
   useEffect(() => {
-    const listElement = listRef.current;
-    const selectedElement = selectedButtonRef.current;
+    const listElement = listRef.current,
+      selectedElement = selectedButtonRef.current;
 
     if (
       hasAutoScrolledRef.current ||
@@ -40,13 +39,15 @@ function PositionPicker({ notes, onSelect, selectedId }: PositionPickerProps) {
       return;
     }
 
-    const listRect = listElement.getBoundingClientRect();
-    const selectedRect = selectedElement.getBoundingClientRect();
+    {
+      const listRect = listElement.getBoundingClientRect(),
+        selectedRect = selectedElement.getBoundingClientRect();
 
-    if (selectedRect.top < listRect.top) {
-      listElement.scrollTop -= listRect.top - selectedRect.top;
-    } else if (selectedRect.bottom > listRect.bottom) {
-      listElement.scrollTop += selectedRect.bottom - listRect.bottom;
+      if (selectedRect.top < listRect.top) {
+        listElement.scrollTop -= listRect.top - selectedRect.top;
+      } else if (selectedRect.bottom > listRect.bottom) {
+        listElement.scrollTop += selectedRect.bottom - listRect.bottom;
+      }
     }
 
     hasAutoScrolledRef.current = true;
@@ -67,8 +68,8 @@ function PositionPicker({ notes, onSelect, selectedId }: PositionPickerProps) {
           <p className="muted position-picker-empty">No notes match.</p>
         ) : (
           filteredNotes.map((note) => {
-            const thumb: string | null = noteThumbnailPath(note);
-            const isSelected = note.id === selectedId;
+            const thumb: string | null = noteThumbnailPath(note),
+              isSelected = note.id === selectedId;
             return (
               <button
                 className={`position-picker-item${isSelected ? " is-selected" : ""}`}

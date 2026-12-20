@@ -88,21 +88,25 @@ beforeEach(() => {
 
 describe("collection actions in the table header", () => {
   test("the collection title renames in place", async () => {
-    const user = userEvent.setup();
-    const onRenameCollection = vi.fn().mockResolvedValue(undefined);
+    const user = userEvent.setup(),
+      onRenameCollection = vi.fn().mockResolvedValue(undefined);
     renderTable({ onRenameCollection });
 
-    const title = await screen.findByRole("button", {
-      name: "Rename collection: Test",
-    });
-    await user.click(title);
+    {
+      const title = await screen.findByRole("button", {
+        name: "Rename collection: Test",
+      });
+      await user.click(title);
+    }
 
-    const field = screen.getByRole("textbox", { name: "Collection name" });
-    expect(field).toHaveValue("Test");
-    expect(document.activeElement).toBe(field);
+    {
+      const field = screen.getByRole("textbox", { name: "Collection name" });
+      expect(field).toHaveValue("Test");
+      expect(document.activeElement).toBe(field);
 
-    await user.clear(field);
-    await user.type(field, "  Renamed  ");
+      await user.clear(field);
+      await user.type(field, "  Renamed  ");
+    }
     await user.keyboard("{Enter}");
 
     await waitFor(() =>
@@ -119,26 +123,28 @@ describe("collection actions in the table header", () => {
   });
 
   test("the inline rename commits from the Save button beside the name field", async () => {
-    const user = userEvent.setup();
-    const onRenameCollection = vi.fn().mockResolvedValue(undefined);
+    const user = userEvent.setup(),
+      onRenameCollection = vi.fn().mockResolvedValue(undefined);
     renderTable({ onRenameCollection });
 
     await user.click(
       await screen.findByRole("button", { name: "Rename collection: Test" }),
     );
 
-    const field = screen.getByRole("textbox", { name: "Collection name" });
-    // The form owns the only commit pair, right after the field.
-    expect(screen.getAllByRole("button", { name: "Save" })).toHaveLength(1);
-    expect(screen.getAllByRole("button", { name: "Cancel" })).toHaveLength(1);
-    expect(
-      [...(field.closest("form")?.querySelectorAll("button") ?? [])].map(
-        (button) => button.textContent.trim(),
-      ),
-    ).toEqual(["Save", "Cancel"]);
+    {
+      const field = screen.getByRole("textbox", { name: "Collection name" });
+      // The form owns the only commit pair, right after the field.
+      expect(screen.getAllByRole("button", { name: "Save" })).toHaveLength(1);
+      expect(screen.getAllByRole("button", { name: "Cancel" })).toHaveLength(1);
+      expect(
+        [...(field.closest("form")?.querySelectorAll("button") ?? [])].map(
+          (button) => button.textContent.trim(),
+        ),
+      ).toEqual(["Save", "Cancel"]);
 
-    await user.clear(field);
-    await user.type(field, "  Renamed  ");
+      await user.clear(field);
+      await user.type(field, "  Renamed  ");
+    }
     await user.click(screen.getByRole("button", { name: "Save" }));
 
     await waitFor(() =>
@@ -150,8 +156,8 @@ describe("collection actions in the table header", () => {
   });
 
   test("the inline rename's Cancel discards the draft without saving", async () => {
-    const user = userEvent.setup();
-    const onRenameCollection = vi.fn();
+    const user = userEvent.setup(),
+      onRenameCollection = vi.fn();
     renderTable({ onRenameCollection });
 
     await user.click(
@@ -175,8 +181,8 @@ describe("collection actions in the table header", () => {
   });
 
   test("Escape cancels an inline rename without saving", async () => {
-    const user = userEvent.setup();
-    const onRenameCollection = vi.fn();
+    const user = userEvent.setup(),
+      onRenameCollection = vi.fn();
     renderTable({ onRenameCollection });
 
     await user.click(
@@ -197,47 +203,55 @@ describe("collection actions in the table header", () => {
   });
 
   test("an empty collection name is refused", async () => {
-    const user = userEvent.setup();
-    const onRenameCollection = vi.fn();
+    const user = userEvent.setup(),
+      onRenameCollection = vi.fn();
     renderTable({ onRenameCollection });
 
     await user.click(
       await screen.findByRole("button", { name: "Rename collection: Test" }),
     );
-    const field = screen.getByRole("textbox", { name: "Collection name" });
-    await user.clear(field);
-    await user.keyboard("{Enter}");
+    {
+      const field = screen.getByRole("textbox", { name: "Collection name" });
+      await user.clear(field);
+      await user.keyboard("{Enter}");
 
-    expect(screen.getByRole("alert")).toHaveTextContent(
-      "A collection name is required.",
-    );
-    expect(onRenameCollection).not.toHaveBeenCalled();
-    expect(field).toBeInTheDocument();
-    expect(field).toHaveAttribute("aria-invalid", "true");
-    expect(field).toHaveAccessibleDescription("A collection name is required.");
+      expect(screen.getByRole("alert")).toHaveTextContent(
+        "A collection name is required.",
+      );
+      expect(onRenameCollection).not.toHaveBeenCalled();
+      expect(field).toBeInTheDocument();
+      expect(field).toHaveAttribute("aria-invalid", "true");
+      expect(field).toHaveAccessibleDescription(
+        "A collection name is required.",
+      );
+    }
   });
 
   test("Escape cannot abandon a rename that is already saving", async () => {
     const user = userEvent.setup();
     let finishRename: (() => void) | undefined;
-    const onRenameCollection = vi.fn(
-      (_name: string) =>
-        new Promise<void>((resolve) => {
-          finishRename = resolve;
-        }),
-    );
-    renderTable({ onRenameCollection });
+    {
+      const onRenameCollection = vi.fn(
+        (_name: string) =>
+          new Promise<void>((resolve) => {
+            finishRename = resolve;
+          }),
+      );
+      renderTable({ onRenameCollection });
 
-    await user.click(
-      await screen.findByRole("button", { name: "Rename collection: Test" }),
-    );
-    const field = screen.getByRole("textbox", { name: "Collection name" });
-    await user.clear(field);
-    await user.type(field, "Renamed{Enter}");
+      await user.click(
+        await screen.findByRole("button", { name: "Rename collection: Test" }),
+      );
+      {
+        const field = screen.getByRole("textbox", { name: "Collection name" });
+        await user.clear(field);
+        await user.type(field, "Renamed{Enter}");
+      }
 
-    await waitFor(() =>
-      expect(onRenameCollection).toHaveBeenCalledWith("Renamed"),
-    );
+      await waitFor(() =>
+        expect(onRenameCollection).toHaveBeenCalledWith("Renamed"),
+      );
+    }
     await user.keyboard("{Escape}");
 
     expect(
@@ -256,26 +270,28 @@ describe("collection actions in the table header", () => {
   });
 
   test("a rejected rename keeps the field and shows the server's message", async () => {
-    const user = userEvent.setup();
-    const onRenameCollection = vi
-      .fn()
-      .mockRejectedValue(
-        new Error("A collection with that name already exists."),
-      );
+    const user = userEvent.setup(),
+      onRenameCollection = vi
+        .fn()
+        .mockRejectedValue(
+          new Error("A collection with that name already exists."),
+        );
     renderTable({ onRenameCollection });
 
     await user.click(
       await screen.findByRole("button", { name: "Rename collection: Test" }),
     );
-    const field = screen.getByRole("textbox", { name: "Collection name" });
-    await user.clear(field);
-    await user.type(field, "Taken");
-    await user.keyboard("{Enter}");
+    {
+      const field = screen.getByRole("textbox", { name: "Collection name" });
+      await user.clear(field);
+      await user.type(field, "Taken");
+      await user.keyboard("{Enter}");
 
-    expect(await screen.findByRole("alert")).toHaveTextContent(
-      "A collection with that name already exists.",
-    );
-    expect(field).toBeInTheDocument();
+      expect(await screen.findByRole("alert")).toHaveTextContent(
+        "A collection with that name already exists.",
+      );
+      expect(field).toBeInTheDocument();
+    }
   });
 
   test("the collection menu offers rename and delete", async () => {
@@ -304,8 +320,8 @@ describe("collection actions in the table header", () => {
   });
 
   test("delete asks first, then runs the action", async () => {
-    const user = userEvent.setup();
-    const onDeleteCollection = vi.fn().mockResolvedValue(undefined);
+    const user = userEvent.setup(),
+      onDeleteCollection = vi.fn().mockResolvedValue(undefined);
     renderTable({
       onRenameCollection: vi.fn(),
       onDeleteCollection,
@@ -327,8 +343,8 @@ describe("collection actions in the table header", () => {
   });
 
   test("cancelling the delete dialog leaves the collection alone", async () => {
-    const user = userEvent.setup();
-    const onDeleteCollection = vi.fn();
+    const user = userEvent.setup(),
+      onDeleteCollection = vi.fn();
     renderTable({
       onRenameCollection: vi.fn(),
       onDeleteCollection,
@@ -361,8 +377,8 @@ describe("collection actions in the table header", () => {
   });
 
   test("switching collections closes an open rename", async () => {
-    const user = userEvent.setup();
-    const { rerender } = renderTable({ onRenameCollection: vi.fn() });
+    const user = userEvent.setup(),
+      { rerender } = renderTable({ onRenameCollection: vi.fn() });
 
     await user.click(
       await screen.findByRole("button", { name: "Rename collection: Test" }),

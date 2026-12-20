@@ -54,42 +54,42 @@ interface SidebarProps {
 }
 
 function Sidebar({ pageFocusRef }: SidebarProps) {
-  const { pathname } = useLocation();
-  const { showcases, createShowcase, reorderShowcases } = useShowcases();
-  const {
-    collections,
-    pendingCollection,
-    beginPendingCollection,
-    discardPendingCollection,
-    reorderCollections,
-  } = useCollections();
-  // The shell owns the one toast host; the rail only tells it when a reorder
-  // failed. A rail rendered on its own (a test) raises no message rather than
-  // mounting a second host.
-  const controller = useSidebarController({
-    beginPendingCollection,
-    collections,
-    createShowcase,
-    discardPendingCollection,
-    pageFocusRef,
-    pendingCollection,
-    reorderCollections,
-    reorderShowcases,
-    showcases,
-    toastHost: useToastHost(),
-  });
-  const {
-    cursorIndex,
-    dragActive,
-    groups,
-    linksRef,
-    navRef,
-    pinIndex,
-    pinned,
-    setCursorIndex,
-    stopIndexByKey,
-    togglePinned,
-  } = controller;
+  const { pathname } = useLocation(),
+    { showcases, createShowcase, reorderShowcases } = useShowcases(),
+    {
+      collections,
+      pendingCollection,
+      beginPendingCollection,
+      discardPendingCollection,
+      reorderCollections,
+    } = useCollections(),
+    // The shell owns the one toast host; the rail only tells it when a reorder
+    // failed. A rail rendered on its own (a test) raises no message rather than
+    // mounting a second host.
+    controller = useSidebarController({
+      beginPendingCollection,
+      collections,
+      createShowcase,
+      discardPendingCollection,
+      pageFocusRef,
+      pendingCollection,
+      reorderCollections,
+      reorderShowcases,
+      showcases,
+      toastHost: useToastHost(),
+    }),
+    {
+      cursorIndex,
+      dragActive,
+      groups,
+      linksRef,
+      navRef,
+      pinIndex,
+      pinned,
+      setCursorIndex,
+      stopIndexByKey,
+      togglePinned,
+    } = controller;
 
   return (
     <div
@@ -114,11 +114,11 @@ function Sidebar({ pageFocusRef }: SidebarProps) {
           // focused element, which is already current. A drag survives
           // blur: only drop, Escape, or a click-away ends it.
           const next =
-            event.relatedTarget instanceof Node
-              ? event.relatedTarget
-              : document.activeElement;
-          const focusLeft =
-            !(next instanceof Node) || !event.currentTarget.contains(next);
+              event.relatedTarget instanceof Node
+                ? event.relatedTarget
+                : document.activeElement,
+            focusLeft =
+              !(next instanceof Node) || !event.currentTarget.contains(next);
 
           if (cursorIndex !== null && focusLeft) {
             setCursorIndex(null);

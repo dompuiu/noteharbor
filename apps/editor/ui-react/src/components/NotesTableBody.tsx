@@ -211,37 +211,37 @@ export function NotesTableBody({
   showLocalToastHost,
   table,
 }: NotesTableBodyProps) {
-  const loadingNotes = container.loading || container.loadingCollections;
-  const cardBody = tableCardBodyFor(container, loadingNotes);
-  const cardClassName = loadingNotes
-    ? "table-loading"
-    : container.loadError
-      ? "table-load-error"
-      : "";
-  const tagNames = collectTagNames(container.notes);
-  const sortLabel =
-    (table.sortKey ? getTableColumn(table.sortKey)?.label : null) ?? "#";
-  const sortWord = table.sortDirection === "asc" ? "ascending" : "descending";
-  const emptyView = table.rowsCount === 0 && table.rows.length === 0;
-  const canResetView =
-    container.hasActiveFilters ||
-    table.sortKey !== defaultSortKey ||
-    table.sortDirection !== "asc" ||
-    table.selectedIdSet.size > 0;
-  // The empty view is the one body row the card still owns: it is not a note
-  // and it only exists while the list is empty.
-  const emptyContent =
-    table.rowsCount === 0 ? (
-      <TableEmptyContent
-        hasActiveFilters={container.hasActiveFilters}
-        isCollectionEditing={container.isCollectionEditing}
-        isNewCollection={container.isNewCollection}
-        noCollections={container.noCollections}
-        notesCount={container.notesCount}
-        onClearFilters={container.onClearFilters}
-        onCreateNote={container.onCreateNote}
-      />
-    ) : null;
+  const loadingNotes = container.loading || container.loadingCollections,
+    cardBody = tableCardBodyFor(container, loadingNotes),
+    cardClassName = loadingNotes
+      ? "table-loading"
+      : container.loadError
+        ? "table-load-error"
+        : "",
+    tagNames = collectTagNames(container.notes),
+    sortLabel =
+      (table.sortKey ? getTableColumn(table.sortKey)?.label : null) ?? "#",
+    sortWord = table.sortDirection === "asc" ? "ascending" : "descending",
+    emptyView = table.rowsCount === 0 && table.rows.length === 0,
+    canResetView =
+      container.hasActiveFilters ||
+      table.sortKey !== defaultSortKey ||
+      table.sortDirection !== "asc" ||
+      table.selectedIdSet.size > 0,
+    // The empty view is the one body row the card still owns: it is not a note
+    // and it only exists while the list is empty.
+    emptyContent =
+      table.rowsCount === 0 ? (
+        <TableEmptyContent
+          hasActiveFilters={container.hasActiveFilters}
+          isCollectionEditing={container.isCollectionEditing}
+          isNewCollection={container.isNewCollection}
+          noCollections={container.noCollections}
+          notesCount={container.notesCount}
+          onClearFilters={container.onClearFilters}
+          onCreateNote={container.onCreateNote}
+        />
+      ) : null;
 
   return (
     <div className="screen-body" inert={inert}>

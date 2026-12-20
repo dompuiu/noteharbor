@@ -5,34 +5,32 @@ import type { CSSProperties, ReactNode } from "react";
 // profiler callback drains the set after each commit. A dev-only global means
 // the row does not import the overlay (or React's Profiler) unless the readout
 // is switched on.
-export const PERF_ROWS_KEY = "__noteHarborPerfRows";
-
-// Commits from one interaction can land in a burst: a data update, then a
-// nested layout update or a passive reset with no row renders. Keep the burst
-// together so a trailing empty commit cannot overwrite the rows the burst did
-// render. A pause longer than this starts a new burst.
-const burstGapMs = 200;
-
-const panelStyle: CSSProperties = {
-  position: "fixed",
-  right: 12,
-  bottom: 12,
-  zIndex: 1000,
-  display: "flex",
-  gap: 10,
-  padding: "6px 10px",
-  border: "1px solid rgba(255, 255, 255, 0.18)",
-  borderRadius: 6,
-  background: "rgba(15, 23, 42, 0.88)",
-  color: "#e2e8f0",
-  fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace",
-  fontSize: 12,
-  lineHeight: 1.4,
-  pointerEvents: "none",
-};
-
-const labelStyle: CSSProperties = { color: "#94a3b8" };
-const valueStyle: CSSProperties = { fontVariantNumeric: "tabular-nums" };
+const PERF_ROWS_KEY = "__noteHarborPerfRows",
+  // Commits from one interaction can land in a burst: a data update, then a
+  // nested layout update or a passive reset with no row renders. Keep the burst
+  // together so a trailing empty commit cannot overwrite the rows the burst did
+  // render. A pause longer than this starts a new burst.
+  burstGapMs = 200,
+  panelStyle: CSSProperties = {
+    position: "fixed",
+    right: 12,
+    bottom: 12,
+    zIndex: 1000,
+    display: "flex",
+    gap: 10,
+    padding: "6px 10px",
+    border: "1px solid rgba(255, 255, 255, 0.18)",
+    borderRadius: 6,
+    background: "rgba(15, 23, 42, 0.88)",
+    color: "#e2e8f0",
+    fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace",
+    fontSize: 12,
+    lineHeight: 1.4,
+    pointerEvents: "none",
+  },
+  labelStyle: CSSProperties = { color: "#94a3b8" },
+  valueStyle: CSSProperties = { fontVariantNumeric: "tabular-nums" };
+export { PERF_ROWS_KEY };
 
 // The dev readout's row set is optional: it exists only while the overlay is
 // mounted, so the global carries it as an optional property.
@@ -83,13 +81,13 @@ interface CommitBurst {
 }
 
 export default function TablePerfOverlay({ children }: TablePerfOverlayProps) {
-  const rows = useMemo(() => newRowSet(), []);
-  const durationRef = useRef<HTMLSpanElement | null>(null);
-  const rowsRef = useRef<HTMLSpanElement | null>(null);
-  // The profiler callback can run before the panel's refs are attached on the
-  // first commit, so keep the latest numbers here and paint them after mount.
-  const latestRef = useRef({ duration: "-", rows: "- rows" });
-  const burstRef = useRef<CommitBurst | null>(null);
+  const rows = useMemo(() => newRowSet(), []),
+    durationRef = useRef<HTMLSpanElement | null>(null),
+    rowsRef = useRef<HTMLSpanElement | null>(null),
+    // The profiler callback can run before the panel's refs are attached on the
+    // first commit, so keep the latest numbers here and paint them after mount.
+    latestRef = useRef({ duration: "-", rows: "- rows" }),
+    burstRef = useRef<CommitBurst | null>(null);
 
   function paint() {
     if (durationRef.current) {
@@ -121,29 +119,31 @@ export default function TablePerfOverlay({ children }: TablePerfOverlayProps) {
     baseDuration: number,
     startTime: number,
   ) {
-    const renderedRowIds = [...rows];
-    const renderedRows = renderedRowIds.length;
+    const renderedRowIds = [...rows],
+      renderedRows = renderedRowIds.length;
     rows.clear();
 
-    const now = performance.now();
-    let burst = burstRef.current;
+    {
+      const now = performance.now();
+      let burst = burstRef.current;
 
-    if (!burst || now - burst.lastCommitAt > burstGapMs) {
-      burst = { duration: 0, rowIds: new Set<number>(), lastCommitAt: now };
-      burstRef.current = burst;
+      if (!burst || now - burst.lastCommitAt > burstGapMs) {
+        burst = { duration: 0, rowIds: new Set<number>(), lastCommitAt: now };
+        burstRef.current = burst;
+      }
+
+      burst.duration += actualDuration;
+      burst.lastCommitAt = now;
+
+      for (const rowId of renderedRowIds) {
+        burst.rowIds.add(rowId);
+      }
+
+      latestRef.current = {
+        duration: `${burst.duration.toFixed(1)} ms`,
+        rows: `${burst.rowIds.size} rows`,
+      };
     }
-
-    burst.duration += actualDuration;
-    burst.lastCommitAt = now;
-
-    for (const rowId of renderedRowIds) {
-      burst.rowIds.add(rowId);
-    }
-
-    latestRef.current = {
-      duration: `${burst.duration.toFixed(1)} ms`,
-      rows: `${burst.rowIds.size} rows`,
-    };
     paint();
 
     // Playwright can collect every commit instead of sampling the panel.

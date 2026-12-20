@@ -39,96 +39,100 @@ export function useNoteView({
   // The All-fields chip searches only the columns the collector can see, so a
   // hidden column can never keep hiding rows.
   const searchColumns = useMemo(
-    () => searchColumnsFor(visibleColumnKeys),
-    [visibleColumnKeys],
-  );
-  const visibleColumns = useMemo<TableColumn[]>(
-    () => columnsVisibleIn(tableColumns, visibleColumnKeys),
-    [visibleColumnKeys],
-  );
-  // The one field column that must stay visible: once it is alone, its
-  // checkbox is disabled so the collector cannot reduce the table to
-  // identity columns only.
-  const lastVisibleDataColumnKey = useMemo(() => {
-    const visibleDataKeys = hideableDataColumns
-      .filter((column) => visibleColumnKeys.includes(column.key))
-      .map((column) => column.key);
+      () => searchColumnsFor(visibleColumnKeys),
+      [visibleColumnKeys],
+    ),
+    visibleColumns = useMemo<TableColumn[]>(
+      () => columnsVisibleIn(tableColumns, visibleColumnKeys),
+      [visibleColumnKeys],
+    ),
+    // The one field column that must stay visible: once it is alone, its
+    // checkbox is disabled so the collector cannot reduce the table to
+    // identity columns only.
+    lastVisibleDataColumnKey = useMemo(() => {
+      const visibleDataKeys = hideableDataColumns
+        .filter((column) => visibleColumnKeys.includes(column.key))
+        .map((column) => column.key);
 
-    return visibleDataKeys.length === 1 ? visibleDataKeys[0] : null;
-  }, [visibleColumnKeys]);
+      return visibleDataKeys.length === 1 ? visibleDataKeys[0] : null;
+    }, [visibleColumnKeys]);
+  {
+    const orderedNotes = useMemo(
+      () =>
+        applyNoteView(notes, {
+          conditions,
+          searchColumns,
+          sortDirection,
+          sortKey,
+        }),
+      [conditions, notes, searchColumns, sortDirection, sortKey],
+    );
+    // The painted row list and the marks that explain it lag one step behind the
+    // filter state, together: input, chips and counts stay instant while the
+    // heavy row re-mount happens in a background render. Deferring them as one
+    // value keeps a commit to a single repaint of the new row set. Everything
+    // that reads note *identity* (selection, nav, slideshow) keeps using the
+    // urgent list.
+    {
+      const paintedView = useMemo(
+          () => ({ conditions, notes: orderedNotes }),
+          [conditions, orderedNotes],
+        ),
+        deferredView = useDeferredValue(paintedView),
+        liveNoteIds = useMemo(
+          () => new Set(notes.map((note) => note.id)),
+          [notes],
+        ),
+        removedIds = useMemo(() => new Set(removedNoteIds), [removedNoteIds]);
+      // A note moved off this table leaves the urgent list at once, but the
+      // deferred row set can still carry it while the toast is already on screen.
+      // Prune explicitly removed notes that are gone from the urgent list so a
+      // moved row never trails its own confirmation; return the deferred list
+      // untouched otherwise so ordinary edits and filter changes stay deferred.
+      {
+        const deferredOrderedNotes = useMemo(() => {
+            const isGone = (note: Note) =>
+              removedIds.has(note.id) && !liveNoteIds.has(note.id);
 
-  const orderedNotes = useMemo(
-    () =>
-      applyNoteView(notes, {
-        conditions,
-        searchColumns,
-        sortDirection,
-        sortKey,
-      }),
-    [conditions, notes, searchColumns, sortDirection, sortKey],
-  );
+            return deferredView.notes.some(isGone)
+              ? deferredView.notes.filter((note) => !isGone(note))
+              : deferredView.notes;
+          }, [deferredView.notes, liveNoteIds, removedIds]),
+          deferredConditions = deferredView.conditions,
+          rowsPending = deferredView !== paintedView,
+          // Follow the painted view: flipping the drag handles off in the urgent
+          // render would repaint every old row before the filtered list lands. This is
+          // the view fact behind the grips: does the current view have a manual order
+          // to show at all?
+          isDefaultOrder =
+            sortKey === defaultSortKey && sortDirection === "asc",
+          reorderRail = deferredConditions.length === 0 && isDefaultOrder,
+          // The footer names the reorder action only while the grips are on screen.
+          // When the view has no manual order to show, it names what is in the way
+          // instead of pointing at handles that are not there. An empty view has
+          // nothing to reorder, so it names nothing at all, whatever the sort.
+          sortLabel = getTableColumn(defaultSortKey)?.label ?? "#",
+          reorderHint =
+            deferredOrderedNotes.length === 0
+              ? null
+              : reorderRail
+                ? "Drag the handle or press Alt+Up/Down to reorder"
+                : deferredConditions.length > 0
+                  ? "Clear filters to reorder"
+                  : `Sort by ${sortLabel} ascending to reorder`;
 
-  // The painted row list and the marks that explain it lag one step behind the
-  // filter state, together: input, chips and counts stay instant while the
-  // heavy row re-mount happens in a background render. Deferring them as one
-  // value keeps a commit to a single repaint of the new row set. Everything
-  // that reads note *identity* (selection, nav, slideshow) keeps using the
-  // urgent list.
-  const paintedView = useMemo(
-    () => ({ conditions, notes: orderedNotes }),
-    [conditions, orderedNotes],
-  );
-  const deferredView = useDeferredValue(paintedView);
-  const liveNoteIds = useMemo(
-    () => new Set(notes.map((note) => note.id)),
-    [notes],
-  );
-  const removedIds = useMemo(() => new Set(removedNoteIds), [removedNoteIds]);
-  // A note moved off this table leaves the urgent list at once, but the
-  // deferred row set can still carry it while the toast is already on screen.
-  // Prune explicitly removed notes that are gone from the urgent list so a
-  // moved row never trails its own confirmation; return the deferred list
-  // untouched otherwise so ordinary edits and filter changes stay deferred.
-  const deferredOrderedNotes = useMemo(() => {
-    const isGone = (note: Note) =>
-      removedIds.has(note.id) && !liveNoteIds.has(note.id);
-
-    return deferredView.notes.some(isGone)
-      ? deferredView.notes.filter((note) => !isGone(note))
-      : deferredView.notes;
-  }, [deferredView.notes, liveNoteIds, removedIds]);
-  const deferredConditions = deferredView.conditions;
-  const rowsPending = deferredView !== paintedView;
-
-  // Follow the painted view: flipping the drag handles off in the urgent
-  // render would repaint every old row before the filtered list lands. This is
-  // the view fact behind the grips: does the current view have a manual order
-  // to show at all?
-  const isDefaultOrder = sortKey === defaultSortKey && sortDirection === "asc";
-  const reorderRail = deferredConditions.length === 0 && isDefaultOrder;
-  // The footer names the reorder action only while the grips are on screen.
-  // When the view has no manual order to show, it names what is in the way
-  // instead of pointing at handles that are not there. An empty view has
-  // nothing to reorder, so it names nothing at all, whatever the sort.
-  const sortLabel = getTableColumn(defaultSortKey)?.label ?? "#";
-  const reorderHint =
-    deferredOrderedNotes.length === 0
-      ? null
-      : reorderRail
-        ? "Drag the handle or press Alt+Up/Down to reorder"
-        : deferredConditions.length > 0
-          ? "Clear filters to reorder"
-          : `Sort by ${sortLabel} ascending to reorder`;
-
-  return {
-    deferredConditions,
-    deferredOrderedNotes,
-    lastVisibleDataColumnKey,
-    orderedNotes,
-    reorderHint,
-    reorderRail,
-    rowsPending,
-    searchColumns,
-    visibleColumns,
-  };
+        return {
+          deferredConditions,
+          deferredOrderedNotes,
+          lastVisibleDataColumnKey,
+          orderedNotes,
+          reorderHint,
+          reorderRail,
+          rowsPending,
+          searchColumns,
+          visibleColumns,
+        };
+      }
+    }
+  }
 }

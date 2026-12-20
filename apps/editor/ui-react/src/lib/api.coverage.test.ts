@@ -35,48 +35,45 @@ import {
   updateNode,
 } from "./api";
 
-const HTTP_OK = 200;
-const HTTP_MULTIPLE_CHOICES = 300;
-const HTTP_INTERNAL_SERVER_ERROR = 500;
-
-const COLLECTION_ID = 7;
-const TARGET_COLLECTION_ID = 9;
-const NOTE_ID = 3;
-const FILTERED_COLLECTION_ID = 4;
-const GLOBAL_NOTE_ID = 5;
-const SCOPED_NOTE_ID = 6;
-const SCOPED_COLLECTION_ID = 8;
-
-const THIRD_COLLECTION_ID = 3;
-const REORDERED_COLLECTION_IDS = [2, 1, THIRD_COLLECTION_ID];
-const DELETE_COLLECTION_CALL_INDEX = 3;
-const REORDER_COLLECTIONS_CALL_INDEX = 4;
-
-const REORDERED_NOTE_IDS = [NOTE_ID, 2];
-const DELETED_NOTE_ID = 4;
-const MOVED_NOTE_ID = 5;
-const UPDATE_TAGS_CALL_INDEX = 3;
-const UPDATE_OWNERSHIP_CALL_INDEX = 4;
-const CLEAR_APP_DATA_CALL_INDEX = 5;
-
-const SCOPED_TAGS_COLLECTION_ID = 5;
-const CATEGORY_ID = 4;
-const SHOWCASE_ID = 6;
-const DELETE_CATEGORY_CALL_INDEX = 3;
-const RENAME_CATEGORY_CALL_INDEX = 4;
-
-const UPDATED_NODE_ID = 3;
-const CATALOG_ENTRY_NODE_ID = 4;
-const REPLACED_ENTRY_NODE_ID = 5;
-const REPLACEMENT_NOTE_ID = 9;
-const DELETED_NODE_ID = 6;
-const NESTED_PARENT_NODE_ID = 8;
-const TOP_LEVEL_NODE_IDS = [UPDATED_NODE_ID, CATALOG_ENTRY_NODE_ID];
-const NESTED_NODE_IDS = [REPLACED_ENTRY_NODE_ID];
-const REPLACE_ENTRY_CALL_INDEX = 3;
-const DELETE_NODE_CALL_INDEX = 4;
-const TOP_LEVEL_REORDER_CALL_INDEX = 5;
-const NESTED_REORDER_CALL_INDEX = 6;
+const HTTP_OK = 200,
+  HTTP_MULTIPLE_CHOICES = 300,
+  HTTP_INTERNAL_SERVER_ERROR = 500,
+  COLLECTION_ID = 7,
+  TARGET_COLLECTION_ID = 9,
+  NOTE_ID = 3,
+  FILTERED_COLLECTION_ID = 4,
+  GLOBAL_NOTE_ID = 5,
+  SCOPED_NOTE_ID = 6,
+  SCOPED_COLLECTION_ID = 8,
+  THIRD_COLLECTION_ID = 3,
+  REORDERED_COLLECTION_IDS = [2, 1, THIRD_COLLECTION_ID],
+  DELETE_COLLECTION_CALL_INDEX = 3,
+  REORDER_COLLECTIONS_CALL_INDEX = 4,
+  REORDERED_NOTE_IDS = [NOTE_ID, 2],
+  DELETED_NOTE_ID = 4,
+  MOVED_NOTE_ID = 5,
+  UPDATE_TAGS_CALL_INDEX = 3,
+  UPDATE_OWNERSHIP_CALL_INDEX = 4,
+  CLEAR_APP_DATA_CALL_INDEX = 5,
+  SCOPED_TAGS_COLLECTION_ID = 5,
+  CATEGORY_ID = 4,
+  SHOWCASE_ID = 6,
+  DELETE_CATEGORY_CALL_INDEX = 3,
+  RENAME_CATEGORY_CALL_INDEX = 4,
+  UPDATED_NODE_ID = 3,
+  CATALOG_ENTRY_NODE_ID = 4,
+  REPLACED_ENTRY_NODE_ID = 5,
+  REPLACEMENT_NOTE_ID = 9,
+  DELETED_NODE_ID = 6,
+  NESTED_PARENT_NODE_ID = 8,
+  TOP_LEVEL_NODE_IDS = [UPDATED_NODE_ID, CATALOG_ENTRY_NODE_ID],
+  NESTED_NODE_IDS = [REPLACED_ENTRY_NODE_ID],
+  REPLACE_ENTRY_CALL_INDEX = 3,
+  DELETE_NODE_CALL_INDEX = 4,
+  TOP_LEVEL_REORDER_CALL_INDEX = 5,
+  NESTED_REORDER_CALL_INDEX = 6,
+  originalCreateObjectURL = window.URL.createObjectURL.bind(window.URL),
+  originalRevokeObjectURL = window.URL.revokeObjectURL.bind(window.URL);
 
 function jsonResponse(status: number, body: unknown) {
   return {
@@ -87,16 +84,13 @@ function jsonResponse(status: number, body: unknown) {
 }
 
 function stubJson(body?: unknown) {
-  const responseBody = body ?? { ok: true };
-  const fetchMock = vi.fn(async (_url: string, _options?: RequestInit) =>
-    jsonResponse(HTTP_OK, responseBody),
-  );
+  const responseBody = body ?? { ok: true },
+    fetchMock = vi.fn(async (_url: string, _options?: RequestInit) =>
+      jsonResponse(HTTP_OK, responseBody),
+    );
   vi.stubGlobal("fetch", fetchMock);
   return fetchMock;
 }
-
-const originalCreateObjectURL = window.URL.createObjectURL.bind(window.URL);
-const originalRevokeObjectURL = window.URL.revokeObjectURL.bind(window.URL);
 
 afterEach(() => {
   window.URL.createObjectURL = originalCreateObjectURL;
@@ -129,78 +123,94 @@ class FakeXMLHttpRequest {
 
 describe("note form payloads", () => {
   test("builds multipart form data for file and url payloads", async () => {
-    const fetchMock = stubJson({ note: { id: 1 } });
-    const file = new File(["front"], "front.png", { type: "image/png" });
-    const back = new Blob(["back"], { type: "image/png" });
-    const payload = {
-      ...makeNoteInput({
-        tags: ["silver", "rare"],
-        scraped_data: { catalog: "Fr. 1" },
-      }),
-      image_front_full: file,
-      image_back_full: back,
-      image_front_thumbnail: null,
-      delete_image_front_full: true,
-      delete_image_back_full: false,
-      generate_image_front_thumbnail_from_full: true,
-      generate_image_back_thumbnail_from_full: false,
-      image_extra_url: "https://example.invalid/extra.jpg",
-    };
+    const fetchMock = stubJson({ note: { id: 1 } }),
+      file = new File(["front"], "front.png", { type: "image/png" }),
+      back = new Blob(["back"], { type: "image/png" }),
+      payload = {
+        ...makeNoteInput({
+          tags: ["silver", "rare"],
+          scraped_data: { catalog: "Fr. 1" },
+        }),
+        image_front_full: file,
+        image_back_full: back,
+        image_front_thumbnail: null,
+        delete_image_front_full: true,
+        delete_image_back_full: false,
+        generate_image_front_thumbnail_from_full: true,
+        generate_image_back_thumbnail_from_full: false,
+        image_extra_url: "https://example.invalid/extra.jpg",
+      };
 
     await createNote(payload as never, COLLECTION_ID);
 
-    const [url, options] = fetchMock.mock.calls[0] as [string, RequestInit];
-    expect(url).toBe("/api/collections/7/notes");
-    expect(options.method).toBe("POST");
-    expect(options.headers).toBeUndefined();
-    const form = options.body as FormData;
-    expect(form.getAll("tags")).toEqual(["silver", "rare"]);
-    expect(form.get("image_front_full")).toBeInstanceOf(File);
-    expect((form.get("image_front_full") as File).name).toBe("front.png");
-    expect((form.get("image_back_full") as File).name).toBe(
-      "image_back_full.png",
-    );
-    expect(form.has("image_front_thumbnail")).toBe(false);
-    expect(form.get("delete_image_front_full")).toBe("true");
-    expect(form.get("delete_image_back_full")).toBe("false");
-    expect(form.get("generate_image_front_thumbnail_from_full")).toBe("true");
-    expect(form.get("generate_image_back_thumbnail_from_full")).toBe("false");
-    expect(form.get("scraped_data")).toBe(JSON.stringify({ catalog: "Fr. 1" }));
-    expect(form.get("image_extra_url")).toBe(
-      "https://example.invalid/extra.jpg",
-    );
+    {
+      const [url, options] = fetchMock.mock.calls[0] as [string, RequestInit];
+      expect(url).toBe("/api/collections/7/notes");
+      expect(options.method).toBe("POST");
+      expect(options.headers).toBeUndefined();
+      {
+        const form = options.body as FormData;
+        expect(form.getAll("tags")).toEqual(["silver", "rare"]);
+        expect(form.get("image_front_full")).toBeInstanceOf(File);
+        expect((form.get("image_front_full") as File).name).toBe("front.png");
+        expect((form.get("image_back_full") as File).name).toBe(
+          "image_back_full.png",
+        );
+        expect(form.has("image_front_thumbnail")).toBe(false);
+        expect(form.get("delete_image_front_full")).toBe("true");
+        expect(form.get("delete_image_back_full")).toBe("false");
+        expect(form.get("generate_image_front_thumbnail_from_full")).toBe(
+          "true",
+        );
+        expect(form.get("generate_image_back_thumbnail_from_full")).toBe(
+          "false",
+        );
+        expect(form.get("scraped_data")).toBe(
+          JSON.stringify({ catalog: "Fr. 1" }),
+        );
+        expect(form.get("image_extra_url")).toBe(
+          "https://example.invalid/extra.jpg",
+        );
+      }
+    }
   });
 
   test("ignores non-file image fields and uses JSON without file fields", async () => {
-    const fetchMock = stubJson({ note: { id: 1 } });
-    const payload = {
-      ...makeNoteInput({ denomination: "20 lei" }),
-      image_front_full: "stale-url",
-      image_front_url: "https://example.invalid/front.jpg",
-    };
+    const fetchMock = stubJson({ note: { id: 1 } }),
+      payload = {
+        ...makeNoteInput({ denomination: "20 lei" }),
+        image_front_full: "stale-url",
+        image_front_url: "https://example.invalid/front.jpg",
+      };
 
     await updateNote(NOTE_ID, payload as never);
 
-    const [url, options] = fetchMock.mock.calls[0] as [string, RequestInit];
-    expect(url).toBe("/api/notes/3");
-    expect(options.method).toBe("PUT");
-    expect(options.body).toBeInstanceOf(FormData);
-    expect((options.body as FormData).has("image_front_full")).toBe(false);
+    {
+      const [url, options] = fetchMock.mock.calls[0] as [string, RequestInit];
+      expect(url).toBe("/api/notes/3");
+      expect(options.method).toBe("PUT");
+      expect(options.body).toBeInstanceOf(FormData);
+      expect((options.body as FormData).has("image_front_full")).toBe(false);
+    }
 
-    const jsonFetch = stubJson({ note: { id: 1 } });
-    await updateNote(
-      NOTE_ID,
-      makeNoteInput({ denomination: "20 lei" }),
-      TARGET_COLLECTION_ID,
-    );
-    const [jsonUrl, jsonOptions] = jsonFetch.mock.calls[0] as [
-      string,
-      RequestInit,
-    ];
-    expect(jsonUrl).toBe("/api/collections/9/notes/3");
-    expect(JSON.parse(textValue(jsonOptions.body))).toMatchObject({
-      denomination: "20 lei",
-    });
+    {
+      const jsonFetch = stubJson({ note: { id: 1 } });
+      await updateNote(
+        NOTE_ID,
+        makeNoteInput({ denomination: "20 lei" }),
+        TARGET_COLLECTION_ID,
+      );
+      {
+        const [jsonUrl, jsonOptions] = jsonFetch.mock.calls[0] as [
+          string,
+          RequestInit,
+        ];
+        expect(jsonUrl).toBe("/api/collections/9/notes/3");
+        expect(JSON.parse(textValue(jsonOptions.body))).toMatchObject({
+          denomination: "20 lei",
+        });
+      }
+    }
   });
 });
 
@@ -442,41 +452,42 @@ describe("archive import", () => {
   test("uploads with progress, success, and error callbacks", async () => {
     FakeXMLHttpRequest.instances = [];
     vi.stubGlobal("XMLHttpRequest", FakeXMLHttpRequest);
-    const progressEvents: unknown[] = [];
-    const onProgress = vi.fn((event: unknown) => {
-      progressEvents.push(event);
-    });
-
-    const promise = importArchive(new File(["zip"], "backup.zip"), onProgress);
+    const progressEvents: unknown[] = [],
+      onProgress = vi.fn((event: unknown) => {
+        progressEvents.push(event);
+      }),
+      promise = importArchive(new File(["zip"], "backup.zip"), onProgress);
 
     expect(FakeXMLHttpRequest.instances).toHaveLength(1);
-    const xhr = FakeXMLHttpRequest.instances[0];
-    expect(xhr.open).toHaveBeenCalledWith(
-      "POST",
-      "/api/archive/import?mode=replace",
-    );
-    expect(xhr.send).toHaveBeenCalled();
+    {
+      const xhr = FakeXMLHttpRequest.instances[0];
+      expect(xhr.open).toHaveBeenCalledWith(
+        "POST",
+        "/api/archive/import?mode=replace",
+      );
+      expect(xhr.send).toHaveBeenCalled();
 
-    xhr.upload.onprogress?.({
-      lengthComputable: true,
-      loaded: 50,
-      total: 100,
-    } as ProgressEvent);
-    xhr.upload.onprogress?.({
-      lengthComputable: false,
-      loaded: 10,
-      total: 0,
-    } as ProgressEvent);
-    xhr.upload.onload?.();
-    expect(progressEvents).toEqual([
-      { loaded: 50, total: 100, percent: 50, phase: "uploading" },
-      { loaded: 10, total: null, percent: null, phase: "uploading" },
-      { loaded: null, total: null, percent: 100, phase: "processing" },
-    ]);
+      xhr.upload.onprogress?.({
+        lengthComputable: true,
+        loaded: 50,
+        total: 100,
+      } as ProgressEvent);
+      xhr.upload.onprogress?.({
+        lengthComputable: false,
+        loaded: 10,
+        total: 0,
+      } as ProgressEvent);
+      xhr.upload.onload?.();
+      expect(progressEvents).toEqual([
+        { loaded: 50, total: 100, percent: 50, phase: "uploading" },
+        { loaded: 10, total: null, percent: null, phase: "uploading" },
+        { loaded: null, total: null, percent: 100, phase: "processing" },
+      ]);
 
-    xhr.status = 201;
-    xhr.responseText = JSON.stringify({ success: true });
-    xhr.onload?.();
+      xhr.status = 201;
+      xhr.responseText = JSON.stringify({ success: true });
+      xhr.onload?.();
+    }
     await expect(promise).resolves.toEqual({ success: true });
   });
 
@@ -484,28 +495,30 @@ describe("archive import", () => {
     FakeXMLHttpRequest.instances = [];
     vi.stubGlobal("XMLHttpRequest", FakeXMLHttpRequest);
 
-    const first = importArchive(new Blob(["zip"]), undefined, "");
-    const xhr = FakeXMLHttpRequest.instances[0];
+    const first = importArchive(new Blob(["zip"]), undefined, ""),
+      xhr = FakeXMLHttpRequest.instances[0];
     expect(xhr.open).toHaveBeenCalledWith("POST", "/api/archive/import");
     xhr.status = 503;
     xhr.responseText = JSON.stringify({ error: "Database unavailable." });
     xhr.onload?.();
     await expect(first).rejects.toMatchObject({ reason: "database" });
 
-    const second = importArchive(new Blob(["zip"]), undefined, "merge");
-    const secondXhr = FakeXMLHttpRequest.instances[1];
-    secondXhr.status = 500;
-    secondXhr.responseText = "not json";
-    secondXhr.onload?.();
-    await expect(second).rejects.toMatchObject({ reason: "generic" });
+    {
+      const second = importArchive(new Blob(["zip"]), undefined, "merge"),
+        secondXhr = FakeXMLHttpRequest.instances[1];
+      secondXhr.status = 500;
+      secondXhr.responseText = "not json";
+      secondXhr.onload?.();
+      await expect(second).rejects.toMatchObject({ reason: "generic" });
+    }
   });
 
   test("rejects when the upload transport fails", async () => {
     FakeXMLHttpRequest.instances = [];
     vi.stubGlobal("XMLHttpRequest", FakeXMLHttpRequest);
 
-    const promise = importArchive(new Blob(["zip"]));
-    const xhr = FakeXMLHttpRequest.instances[0];
+    const promise = importArchive(new Blob(["zip"])),
+      xhr = FakeXMLHttpRequest.instances[0];
     xhr.onerror?.();
 
     await expect(promise).rejects.toMatchObject({ reason: "server" });
@@ -566,11 +579,13 @@ describe("scrapePreview", () => {
     vi.stubGlobal("fetch", fetchMock);
 
     await scrapePreview("https://example.invalid", { timeoutMs: 999_999 });
-    const options = fetchMock.mock.calls[0]?.[1];
-    expect(JSON.parse(textValue(options.body))).toEqual({
-      url: "https://example.invalid",
-      timeoutMs: 120_000,
-    });
+    {
+      const options = fetchMock.mock.calls[0]?.[1];
+      expect(JSON.parse(textValue(options.body))).toEqual({
+        url: "https://example.invalid",
+        timeoutMs: 120_000,
+      });
+    }
 
     vi.unstubAllGlobals();
     vi.stubGlobal(

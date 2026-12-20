@@ -32,15 +32,19 @@ function ShowcaseFlipControl({ onToggle, swapped }: ShowcaseFlipControlProps) {
 
       // Forward Tab leaves the photo for the sibling chip, or the ownership
       // toggle when the card has no chip.
-      const next =
-        cell?.querySelector<HTMLElement>('[data-showcase-focus="siblings"]') ??
-        cell?.querySelector<HTMLElement>(
-          '[data-showcase-focus="ownership"], [data-showcase-focus="check"]',
-        );
+      {
+        const next =
+          cell?.querySelector<HTMLElement>(
+            '[data-showcase-focus="siblings"]',
+          ) ??
+          cell?.querySelector<HTMLElement>(
+            '[data-showcase-focus="ownership"], [data-showcase-focus="check"]',
+          );
 
-      if (next) {
-        event.preventDefault();
-        next.focus();
+        if (next) {
+          event.preventDefault();
+          next.focus();
+        }
       }
 
       return;

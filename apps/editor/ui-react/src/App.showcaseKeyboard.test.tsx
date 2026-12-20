@@ -77,26 +77,38 @@ import {
   makeShowcaseNode,
 } from "./test/fixtures";
 
-const NOTE_WITH_BACK_ID = 100;
-const FIRST_CARD_NODE_ID = 400;
-const SUB_CARD_NODE_ID = 410;
-const DEEP_CARD_NODE_ID = 411;
-const SUB_NOTE_ID = 300;
-const DEEP_NOTE_ID = 301;
-const MANY_NOTES_FIRST_NODE_ID = 500;
-const MANY_NOTES_FIRST_NOTE_ID = 600;
-const MANY_NOTES_COUNT = 12;
-const GRID_COLUMN_COUNT = 3;
-const DEFAULT_CARD_HEIGHT = 100;
-const CARD_WIDTH = 200;
-const VIEWPORT_HEIGHT = 250;
-const PAGE_DOWN_CARD_INDEX = 6;
-
-const FRONT = (id: number) =>
-  makeImage({
-    type: "front",
-    variant: "thumbnail",
-    localPath: `/api/images/notes/${id}/front.jpg`,
+const NOTE_WITH_BACK_ID = 100,
+  FIRST_CARD_NODE_ID = 400,
+  SUB_CARD_NODE_ID = 410,
+  DEEP_CARD_NODE_ID = 411,
+  SUB_NOTE_ID = 300,
+  DEEP_NOTE_ID = 301,
+  MANY_NOTES_FIRST_NODE_ID = 500,
+  MANY_NOTES_FIRST_NOTE_ID = 600,
+  MANY_NOTES_COUNT = 12,
+  GRID_COLUMN_COUNT = 3,
+  DEFAULT_CARD_HEIGHT = 100,
+  CARD_WIDTH = 200,
+  VIEWPORT_HEIGHT = 250,
+  PAGE_DOWN_CARD_INDEX = 6,
+  FRONT = (id: number) =>
+    makeImage({
+      type: "front",
+      variant: "thumbnail",
+      localPath: `/api/images/notes/${id}/front.jpg`,
+    }),
+  NOTE_WITH_BACK = makeNote({
+    id: NOTE_WITH_BACK_ID,
+    denomination: "1 leu",
+    issue_date: "1917",
+    images: [
+      FRONT(NOTE_WITH_BACK_ID),
+      makeImage({
+        type: "back",
+        variant: "thumbnail",
+        localPath: "/api/images/notes/100/back.jpg",
+      }),
+    ],
   });
 
 function note(
@@ -164,20 +176,6 @@ function categoryNode({
     children,
   });
 }
-
-const NOTE_WITH_BACK = makeNote({
-  id: NOTE_WITH_BACK_ID,
-  denomination: "1 leu",
-  issue_date: "1917",
-  images: [
-    FRONT(NOTE_WITH_BACK_ID),
-    makeImage({
-      type: "back",
-      variant: "thumbnail",
-      localPath: "/api/images/notes/100/back.jpg",
-    }),
-  ],
-});
 
 function summerTree(): ShowcaseNode[] {
   return [
@@ -261,8 +259,8 @@ function stubGridRects(
   { height = DEFAULT_CARD_HEIGHT }: { height?: number } = {},
 ) {
   cards.forEach((card, index) => {
-    const row = Math.floor(index / columns);
-    const column = index % columns;
+    const row = Math.floor(index / columns),
+      column = index % columns;
     card.getBoundingClientRect = () => ({
       // A fabricated DOM rect is narrowed to the browser's type below.
       top: row * height,
@@ -297,8 +295,8 @@ beforeEach(() => {
 });
 
 async function firstContentCards() {
-  const note = await screen.findByRole("button", { name: "1917 · 1 leu" });
-  const sub = screen.getByRole("button", { name: "Open grouping Sub" });
+  const note = await screen.findByRole("button", { name: "1917 · 1 leu" }),
+    sub = screen.getByRole("button", { name: "Open grouping Sub" });
   return { note, sub };
 }
 
@@ -468,10 +466,12 @@ describe("keyboard add and menus", () => {
     act(() => sub.focus());
     fireEvent.keyDown(document.body, { key: "a" });
 
-    const dialog = await screen.findByRole("dialog", {
-      name: "Add to “Summer”",
-    });
-    expect(dialog).toHaveTextContent("after the chosen item");
+    {
+      const dialog = await screen.findByRole("dialog", {
+        name: "Add to “Summer”",
+      });
+      expect(dialog).toHaveTextContent("after the chosen item");
+    }
   });
 
   test("an open dialog disables the card shortcuts", async () => {
@@ -479,10 +479,14 @@ describe("keyboard add and menus", () => {
     const { note } = await firstContentCards();
     act(() => note.focus());
 
-    const summer = screen.getByRole("region", { name: "Category Summer" });
-    await userEvent.click(
-      within(summer).getByRole("button", { name: "Add a note or placeholder" }),
-    );
+    {
+      const summer = screen.getByRole("region", { name: "Category Summer" });
+      await userEvent.click(
+        within(summer).getByRole("button", {
+          name: "Add a note or placeholder",
+        }),
+      );
+    }
     await screen.findByRole("dialog", { name: "Add to “Summer”" });
 
     fireEvent.keyDown(document.body, { key: "ArrowDown" });
@@ -500,19 +504,21 @@ describe("keyboard add and menus", () => {
     await userEvent.click(
       within(summer).getByRole("button", { name: "Add a note or placeholder" }),
     );
-    const dialog = await screen.findByRole("dialog", {
-      name: "Add to “Summer”",
-    });
-    const done = within(dialog).getByRole("button", {
-      name: "Close add dialog",
-    });
-    act(() => done.focus());
+    {
+      const dialog = await screen.findByRole("dialog", {
+          name: "Add to “Summer”",
+        }),
+        done = within(dialog).getByRole("button", {
+          name: "Close add dialog",
+        });
+      act(() => done.focus());
 
-    fireEvent.keyDown(done, { key: "/" });
+      fireEvent.keyDown(done, { key: "/" });
 
-    expect(
-      within(dialog).getByRole("searchbox", { name: "Filter Catalog" }),
-    ).toHaveFocus();
+      expect(
+        within(dialog).getByRole("searchbox", { name: "Filter Catalog" }),
+      ).toHaveFocus();
+    }
   });
 
   test("the item menu opens by keyboard and returns focus to its trigger", async () => {
@@ -523,8 +529,10 @@ describe("keyboard add and menus", () => {
 
     act(() => trigger.focus());
     await userEvent.keyboard("{Enter}");
-    const menu = await screen.findByRole("menu", { name: "Actions for Sub" });
-    expect(within(menu).getAllByRole("menuitem").length).toBeGreaterThan(0);
+    {
+      const menu = await screen.findByRole("menu", { name: "Actions for Sub" });
+      expect(within(menu).getAllByRole("menuitem").length).toBeGreaterThan(0);
+    }
 
     await userEvent.keyboard("{Escape}");
     expect(trigger).toHaveFocus();
@@ -535,17 +543,21 @@ describe("header focus", () => {
   test("Down arrow in the showcase name moves focus to the first card", async () => {
     const user = userEvent.setup();
     renderAt(SHOWCASE_ROUTES.showcase(1));
-    const first = await screen.findByRole("button", { name: "1917 · 1 leu" });
+    {
+      const first = await screen.findByRole("button", { name: "1917 · 1 leu" });
 
-    await user.click(
-      screen.getByRole("button", { name: "Rename showcase: My showcase" }),
-    );
-    const field = await screen.findByLabelText("Showcase name");
+      await user.click(
+        screen.getByRole("button", { name: "Rename showcase: My showcase" }),
+      );
+      {
+        const field = await screen.findByLabelText("Showcase name");
 
-    act(() => field.focus());
-    fireEvent.keyDown(field, { key: "ArrowDown" });
+        act(() => field.focus());
+        fireEvent.keyDown(field, { key: "ArrowDown" });
+      }
 
-    expect(first).toHaveFocus();
+      expect(first).toHaveFocus();
+    }
   });
 
   test("an unchanged name cancels without renaming the showcase", async () => {
@@ -557,8 +569,10 @@ describe("header focus", () => {
         name: "Rename showcase: My showcase",
       }),
     );
-    const field = await screen.findByLabelText("Showcase name");
-    expect(field).toHaveValue("My showcase");
+    {
+      const field = await screen.findByLabelText("Showcase name");
+      expect(field).toHaveValue("My showcase");
+    }
 
     await user.click(screen.getByRole("button", { name: "Save" }));
 

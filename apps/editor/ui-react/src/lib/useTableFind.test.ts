@@ -49,27 +49,27 @@ type FindOptions = Parameters<typeof useTableFind>[0];
 
 function setup(overrides: Partial<FindOptions> = {}) {
   const rows = [
-    note(1, { denomination: "alpha" }),
-    note(2, { denomination: "beta" }),
-    note(ALPHABET_NOTE_ID, { denomination: "alphabet" }),
-  ];
-  const onCloseFocus = vi.fn();
-  const onRevealMatch = vi.fn();
-  const onSearchAll = vi.fn();
-  const props: FindOptions = {
-    allRows: rows,
-    hasActiveFilters: false,
-    onCloseFocus,
-    onRevealMatch,
-    onSearchAll,
-    rows,
-    searchColumns: dataColumns,
-    ...overrides,
-  };
-  const view = renderHook((next) => useTableFind(next), {
-    initialProps: props,
-  });
-  const input = document.createElement("input");
+      note(1, { denomination: "alpha" }),
+      note(2, { denomination: "beta" }),
+      note(ALPHABET_NOTE_ID, { denomination: "alphabet" }),
+    ],
+    onCloseFocus = vi.fn(),
+    onRevealMatch = vi.fn(),
+    onSearchAll = vi.fn(),
+    props: FindOptions = {
+      allRows: rows,
+      hasActiveFilters: false,
+      onCloseFocus,
+      onRevealMatch,
+      onSearchAll,
+      rows,
+      searchColumns: dataColumns,
+      ...overrides,
+    },
+    view = renderHook((next) => useTableFind(next), {
+      initialProps: props,
+    }),
+    input = document.createElement("input");
 
   document.body.append(input);
   view.result.current.inputRef.current = input;
@@ -134,9 +134,11 @@ describe("useTableFind", () => {
     act(() => result.current.setQuery("alpha"));
     await waitFor(() => expect(result.current.currentMatchId).toBe(1));
 
-    const nextRows = [note(ALPHABET_NOTE_ID, { denomination: "alphabet" })];
+    {
+      const nextRows = [note(ALPHABET_NOTE_ID, { denomination: "alphabet" })];
 
-    rerender({ ...props, allRows: nextRows, rows: nextRows });
+      rerender({ ...props, allRows: nextRows, rows: nextRows });
+    }
 
     await waitFor(() =>
       expect(result.current.currentMatchId).toBe(ALPHABET_NOTE_ID),
@@ -159,13 +161,13 @@ describe("useTableFind", () => {
   });
 
   test("offers Search all only when the wider scope has a match", async () => {
-    const rows = [note(2, { denomination: "beta" })];
-    const allRows = [...rows, note(1, { denomination: "alpha" })];
-    const { result, input, onSearchAll } = setup({
-      allRows,
-      hasActiveFilters: true,
-      rows,
-    });
+    const rows = [note(2, { denomination: "beta" })],
+      allRows = [...rows, note(1, { denomination: "alpha" })],
+      { result, input, onSearchAll } = setup({
+        allRows,
+        hasActiveFilters: true,
+        rows,
+      });
 
     act(() => result.current.open());
     act(() => result.current.setQuery("alpha"));
@@ -179,8 +181,8 @@ describe("useTableFind", () => {
   });
 
   test("does not offer Search all for a query nothing can match", async () => {
-    const rows = [note(2, { denomination: "beta" })];
-    const { result } = setup({ hasActiveFilters: true, rows });
+    const rows = [note(2, { denomination: "beta" })],
+      { result } = setup({ hasActiveFilters: true, rows });
 
     act(() => result.current.open());
     act(() => result.current.setQuery("nonsense"));
@@ -190,11 +192,11 @@ describe("useTableFind", () => {
   });
 
   test("handles Ctrl+F, F3 and Escape", async () => {
-    const { result, onCloseFocus } = setup();
-    const { event: openEvent, preventDefault: openPreventDefault } = shortcut({
-      ctrlKey: true,
-      key: "f",
-    });
+    const { result, onCloseFocus } = setup(),
+      { event: openEvent, preventDefault: openPreventDefault } = shortcut({
+        ctrlKey: true,
+        key: "f",
+      });
     let handled = false;
 
     act(() => {
@@ -207,26 +209,31 @@ describe("useTableFind", () => {
     act(() => result.current.setQuery("alpha"));
     await waitFor(() => expect(result.current.currentMatchId).toBe(1));
 
-    const { event: nextEvent, preventDefault: nextPreventDefault } = shortcut({
-      key: "F3",
-    });
+    {
+      const { event: nextEvent, preventDefault: nextPreventDefault } = shortcut(
+        {
+          key: "F3",
+        },
+      );
 
-    act(() => {
-      handled = result.current.handleShortcut(nextEvent);
-    });
-    expect(handled).toBe(true);
-    expect(nextPreventDefault).toHaveBeenCalled();
+      act(() => {
+        handled = result.current.handleShortcut(nextEvent);
+      });
+      expect(handled).toBe(true);
+      expect(nextPreventDefault).toHaveBeenCalled();
+    }
     expect(result.current.currentMatchId).toBe(ALPHABET_NOTE_ID);
 
-    const { event: closeEvent, preventDefault: closePreventDefault } = shortcut(
-      { key: "Escape" },
-    );
+    {
+      const { event: closeEvent, preventDefault: closePreventDefault } =
+        shortcut({ key: "Escape" });
 
-    act(() => {
-      handled = result.current.handleShortcut(closeEvent);
-    });
-    expect(handled).toBe(true);
-    expect(closePreventDefault).toHaveBeenCalled();
+      act(() => {
+        handled = result.current.handleShortcut(closeEvent);
+      });
+      expect(handled).toBe(true);
+      expect(closePreventDefault).toHaveBeenCalled();
+    }
     expect(result.current.isOpen).toBe(false);
     expect(onCloseFocus).toHaveBeenCalledWith(ALPHABET_NOTE_ID);
   });

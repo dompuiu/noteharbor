@@ -2,15 +2,14 @@ import { useEffect, useState } from "react";
 import { getOperationStatus } from "./api";
 import type { OperationStatus } from "../types/api";
 
-const TRANSFER_POLL_INTERVAL_MS = 500;
-const IDLE_POLL_INTERVAL_MS = 2000;
-
-const IDLE_STATUS: OperationStatus = {
-  currentOperation: "idle",
-  isBusy: false,
-  startedAt: null,
-  details: null,
-};
+const TRANSFER_POLL_INTERVAL_MS = 500,
+  IDLE_POLL_INTERVAL_MS = 2000,
+  IDLE_STATUS: OperationStatus = {
+    currentOperation: "idle",
+    isBusy: false,
+    startedAt: null,
+    details: null,
+  };
 
 // The server reports one long operation at a time. A transfer in flight polls
 // faster so the progress overlay follows it; otherwise a slow poll is enough

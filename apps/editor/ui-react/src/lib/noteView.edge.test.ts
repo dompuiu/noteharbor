@@ -76,12 +76,10 @@ describe("noteView edge cases", () => {
 
   test("negated filters exclude matches", () => {
     const notes = [
-      makeNote({ id: 1, denomination: "20 lei" }),
-      makeNote({ id: 2, denomination: "5 lei" }),
-    ];
-    const conditions: FilterCondition[] = [
-      makeCondition("denomination", "!20"),
-    ];
+        makeNote({ id: 1, denomination: "20 lei" }),
+        makeNote({ id: 2, denomination: "5 lei" }),
+      ],
+      conditions: FilterCondition[] = [makeCondition("denomination", "!20")];
 
     expect(
       filterNotesByConditions(notes, conditions, dataColumns).map(
@@ -91,9 +89,8 @@ describe("noteView edge cases", () => {
   });
 
   test("does not add a duplicate tag chip", () => {
-    const current = [makeCondition(tagsField, "Silver")];
-
-    const next = addTagCondition(current, "silver");
+    const current = [makeCondition(tagsField, "Silver")],
+      next = addTagCondition(current, "silver");
     expect(next).toHaveLength(1);
     expect(next[0].value).toBe("Silver");
   });

@@ -75,278 +75,295 @@ export function TableRows({
   virtualRows,
 }: TableRowsProps) {
   const [drag, setDrag] = useState<DragState>(() => ({
-    draggedNoteId: null,
-    dropTarget: null,
-  }));
-  const dragPreviewRef = useRef<HTMLTableElement | null>(null);
-
-  // The drag handlers have to keep their identity for the row memo boundary to
-  // hold, so they read the latest props and drag state through refs instead of
-  // closing over them.
-  const latestPropsRef = useRef({
-    canReorder,
-    onReorder,
-    rowElementFor,
-  });
+      draggedNoteId: null,
+      dropTarget: null,
+    })),
+    dragPreviewRef = useRef<HTMLTableElement | null>(null),
+    // The drag handlers have to keep their identity for the row memo boundary to
+    // hold, so they read the latest props and drag state through refs instead of
+    // closing over them.
+    latestPropsRef = useRef({
+      canReorder,
+      onReorder,
+      rowElementFor,
+    });
   useEffect(() => {
     latestPropsRef.current = { canReorder, onReorder, rowElementFor };
   });
 
-  const dragHandlers = useMemo(() => {
-    function clearDragPreview() {
-      if (dragPreviewRef.current) {
-        dragPreviewRef.current.remove();
-        dragPreviewRef.current = null;
-      }
-    }
-
-    function setDragState(next: DragState) {
-      dragStateRef.current = next;
-      setDrag(next);
-    }
-
-    function clearDrag() {
-      clearDragPreview();
-      setDragState({ draggedNoteId: null, dropTarget: null });
-    }
-
-    function moveDropTarget(
-      noteId: number,
-      event: ReactDragEvent<HTMLTableRowElement>,
-    ) {
-      const row = latestPropsRef.current.rowElementFor(noteId);
-
-      if (!row) {
-        return;
+  {
+    const dragHandlers = useMemo(() => {
+      function clearDragPreview() {
+        if (dragPreviewRef.current) {
+          dragPreviewRef.current.remove();
+          dragPreviewRef.current = null;
+        }
       }
 
-      const bounds = row.getBoundingClientRect();
-      const placement =
-        event.clientY < bounds.top + bounds.height / 2 ? "before" : "after";
-      const current = dragStateRef.current.dropTarget;
-
-      if (current?.noteId === noteId && current.placement === placement) {
-        return;
+      function setDragState(next: DragState) {
+        dragStateRef.current = next;
+        setDrag(next);
       }
 
-      setDragState({
-        draggedNoteId: dragStateRef.current.draggedNoteId,
-        dropTarget: { noteId, placement },
-      });
-    }
+      function clearDrag() {
+        clearDragPreview();
+        setDragState({ draggedNoteId: null, dropTarget: null });
+      }
 
-    function onDragStart(note: Note, event: ReactDragEvent<HTMLButtonElement>) {
-      const row = latestPropsRef.current.rowElementFor(note.id);
+      function moveDropTarget(
+        noteId: number,
+        event: ReactDragEvent<HTMLTableRowElement>,
+      ) {
+        const row = latestPropsRef.current.rowElementFor(noteId);
 
-      clearDragPreview();
-      event.stopPropagation();
-      event.dataTransfer.effectAllowed = "move";
-      event.dataTransfer.setData("text/plain", String(note.id));
-
-      if (row) {
-        // A cloned <tr> only lays out inside a table, and its <colgroup>
-        // carries the column widths the real row was painted with. Wrap both
-        // so the drag image keeps the row's geometry.
-        const preview = document.createElement("table");
-        const sourceColumns = row.closest("table")?.querySelector("colgroup");
-
-        preview.classList.add("table-drag-preview");
-        preview.setAttribute("aria-hidden", "true");
-        preview.style.width = `${row.getBoundingClientRect().width}px`;
-
-        if (sourceColumns) {
-          preview.append(sourceColumns.cloneNode(true));
+        if (!row) {
+          return;
         }
 
-        preview.createTBody().append(row.cloneNode(true));
-        document.body.append(preview);
-        dragPreviewRef.current = preview;
-        event.dataTransfer.setDragImage(
-          preview,
-          DRAG_PREVIEW_OFFSET,
-          DRAG_PREVIEW_OFFSET,
+        {
+          const bounds = row.getBoundingClientRect(),
+            placement =
+              event.clientY < bounds.top + bounds.height / 2
+                ? "before"
+                : "after",
+            current = dragStateRef.current.dropTarget;
+
+          if (current?.noteId === noteId && current.placement === placement) {
+            return;
+          }
+
+          setDragState({
+            draggedNoteId: dragStateRef.current.draggedNoteId,
+            dropTarget: { noteId, placement },
+          });
+        }
+      }
+
+      function onDragStart(
+        note: Note,
+        event: ReactDragEvent<HTMLButtonElement>,
+      ) {
+        const row = latestPropsRef.current.rowElementFor(note.id);
+
+        clearDragPreview();
+        event.stopPropagation();
+        event.dataTransfer.effectAllowed = "move";
+        event.dataTransfer.setData("text/plain", String(note.id));
+
+        if (row) {
+          // A cloned <tr> only lays out inside a table, and its <colgroup>
+          // carries the column widths the real row was painted with. Wrap both
+          // so the drag image keeps the row's geometry.
+          const preview = document.createElement("table"),
+            sourceColumns = row.closest("table")?.querySelector("colgroup");
+
+          preview.classList.add("table-drag-preview");
+          preview.setAttribute("aria-hidden", "true");
+          preview.style.width = `${row.getBoundingClientRect().width}px`;
+
+          if (sourceColumns) {
+            preview.append(sourceColumns.cloneNode(true));
+          }
+
+          preview.createTBody().append(row.cloneNode(true));
+          document.body.append(preview);
+          dragPreviewRef.current = preview;
+          event.dataTransfer.setDragImage(
+            preview,
+            DRAG_PREVIEW_OFFSET,
+            DRAG_PREVIEW_OFFSET,
+          );
+        }
+
+        setDragState({
+          draggedNoteId: note.id,
+          dropTarget: { noteId: note.id, placement: "before" },
+        });
+      }
+
+      function onRowDragOver(
+        note: Note,
+        event: ReactDragEvent<HTMLTableRowElement>,
+      ) {
+        if (
+          !latestPropsRef.current.canReorder ||
+          dragStateRef.current.draggedNoteId === null
+        ) {
+          return;
+        }
+
+        event.preventDefault();
+        moveDropTarget(note.id, event);
+      }
+
+      function onRowDragLeave(
+        note: Note,
+        event: ReactDragEvent<HTMLTableRowElement>,
+      ) {
+        // The drop placeholder is a sibling row inserted into this same tbody, so
+        // moving the pointer onto it (or onto a neighbouring row) must not clear
+        // the target. Clearing it would unmount the placeholder, drop the pointer
+        // back on this row, and re-insert the placeholder — a loop that makes the
+        // rows flicker. Only a move that leaves the body entirely clears it.
+        const body = event.currentTarget.closest("tbody");
+
+        if (
+          event.relatedTarget instanceof Node &&
+          body?.contains(event.relatedTarget)
+        ) {
+          return;
+        }
+
+        if (dragStateRef.current.dropTarget?.noteId !== note.id) {
+          return;
+        }
+
+        setDragState({
+          draggedNoteId: dragStateRef.current.draggedNoteId,
+          dropTarget: null,
+        });
+      }
+
+      function reorderOver(targetNoteId: number, placement: DropPlacement) {
+        const { draggedNoteId } = dragStateRef.current;
+
+        clearDrag();
+        void latestPropsRef.current.onReorder(
+          draggedNoteId,
+          targetNoteId,
+          placement,
         );
       }
 
-      setDragState({
-        draggedNoteId: note.id,
-        dropTarget: { noteId: note.id, placement: "before" },
-      });
-    }
-
-    function onRowDragOver(
-      note: Note,
-      event: ReactDragEvent<HTMLTableRowElement>,
-    ) {
-      if (
-        !latestPropsRef.current.canReorder ||
-        dragStateRef.current.draggedNoteId === null
+      function onRowDrop(
+        note: Note,
+        event: ReactDragEvent<HTMLTableRowElement>,
       ) {
-        return;
+        event.preventDefault();
+        const { dropTarget } = dragStateRef.current,
+          nextPlacement =
+            dropTarget?.noteId === note.id
+              ? dropTarget.placement
+              : event.clientY <
+                  event.currentTarget.getBoundingClientRect().top +
+                    event.currentTarget.getBoundingClientRect().height / 2
+                ? "before"
+                : "after";
+
+        reorderOver(note.id, nextPlacement);
       }
 
-      event.preventDefault();
-      moveDropTarget(note.id, event);
-    }
+      function onBodyDragOver(event: ReactDragEvent<HTMLTableSectionElement>) {
+        if (
+          !latestPropsRef.current.canReorder ||
+          dragStateRef.current.draggedNoteId === null
+        ) {
+          return;
+        }
 
-    function onRowDragLeave(
-      note: Note,
-      event: ReactDragEvent<HTMLTableRowElement>,
-    ) {
-      // The drop placeholder is a sibling row inserted into this same tbody, so
-      // moving the pointer onto it (or onto a neighbouring row) must not clear
-      // the target. Clearing it would unmount the placeholder, drop the pointer
-      // back on this row, and re-insert the placeholder — a loop that makes the
-      // rows flicker. Only a move that leaves the body entirely clears it.
-      const body = event.currentTarget.closest("tbody");
-
-      if (
-        event.relatedTarget instanceof Node &&
-        body?.contains(event.relatedTarget)
-      ) {
-        return;
+        event.preventDefault();
       }
 
-      if (dragStateRef.current.dropTarget?.noteId !== note.id) {
-        return;
+      function onBodyDrop(event: ReactDragEvent<HTMLTableSectionElement>) {
+        const { draggedNoteId, dropTarget } = dragStateRef.current;
+
+        // A row or the placeholder already handled this drop.
+        if (
+          event.defaultPrevented ||
+          !latestPropsRef.current.canReorder ||
+          draggedNoteId === null ||
+          !dropTarget
+        ) {
+          return;
+        }
+
+        event.preventDefault();
+        reorderOver(dropTarget.noteId, dropTarget.placement);
       }
 
-      setDragState({
-        draggedNoteId: dragStateRef.current.draggedNoteId,
-        dropTarget: null,
-      });
-    }
+      function onDragEnd() {
+        clearDrag();
+      }
 
-    function reorderOver(targetNoteId: number, placement: DropPlacement) {
-      const { draggedNoteId } = dragStateRef.current;
+      return {
+        body: { onDragOver: onBodyDragOver, onDrop: onBodyDrop },
+        row: {
+          onDragEnd,
+          onDragStart,
+          onRowDragLeave,
+          onRowDragOver,
+          onRowDrop,
+        },
+      };
+    }, [dragStateRef]);
+    // Spreading the stable screen handlers keeps the object the rows receive
+    // identical between commits that change nothing about the rows.
+    {
+      const rowHandlers = useMemo<RowHandlers & DragRowHandlers>(
+        () => ({ ...handlers, ...dragHandlers.row }),
+        [dragHandlers, handlers],
+      );
 
-      clearDrag();
-      void latestPropsRef.current.onReorder(
-        draggedNoteId,
-        targetNoteId,
-        placement,
+      return (
+        <tbody {...dragHandlers.body}>
+          {topSpacerHeight ? (
+            <tr aria-hidden="true" className="table-spacer-row">
+              <td
+                colSpan={totalColumnCount}
+                style={{ height: topSpacerHeight }}
+              />
+            </tr>
+          ) : null}
+          {emptyContent}
+          {virtualRows.map((virtualRow) => {
+            const note = notes[virtualRow.index],
+              model = rowModelsByNoteId.get(note.id);
+
+            if (!model) {
+              throw new Error(`Missing row model for note ${note.id}`);
+            }
+
+            {
+              const dropPlacement =
+                drag.dropTarget && drag.dropTarget.noteId === note.id
+                  ? drag.dropTarget.placement
+                  : null;
+
+              return (
+                <NoteRow
+                  canMove={canMove}
+                  canMoveDown={virtualRow.index < notes.length - 1}
+                  canMoveUp={virtualRow.index > 0}
+                  canReorder={canReorder}
+                  columns={columns}
+                  dropPlacement={dropPlacement}
+                  findMarks={findMarksByNoteId.get(note.id) ?? null}
+                  handlers={rowHandlers}
+                  index={virtualRow.index}
+                  isActive={activeNoteId === note.id}
+                  isDragging={drag.draggedNoteId === note.id}
+                  isFindCurrent={findCurrentNoteId === note.id}
+                  isSelected={selectedIdSet.has(note.id)}
+                  key={note.id}
+                  model={model}
+                  note={note}
+                  reorderRail={reorderRail}
+                  showGutter={showGutter}
+                  totalColumnCount={totalColumnCount}
+                />
+              );
+            }
+          })}
+          {bottomSpacerHeight ? (
+            <tr aria-hidden="true" className="table-spacer-row">
+              <td
+                colSpan={totalColumnCount}
+                style={{ height: bottomSpacerHeight }}
+              />
+            </tr>
+          ) : null}
+        </tbody>
       );
     }
-
-    function onRowDrop(note: Note, event: ReactDragEvent<HTMLTableRowElement>) {
-      event.preventDefault();
-      const { dropTarget } = dragStateRef.current;
-      const nextPlacement =
-        dropTarget?.noteId === note.id
-          ? dropTarget.placement
-          : event.clientY <
-              event.currentTarget.getBoundingClientRect().top +
-                event.currentTarget.getBoundingClientRect().height / 2
-            ? "before"
-            : "after";
-
-      reorderOver(note.id, nextPlacement);
-    }
-
-    function onBodyDragOver(event: ReactDragEvent<HTMLTableSectionElement>) {
-      if (
-        !latestPropsRef.current.canReorder ||
-        dragStateRef.current.draggedNoteId === null
-      ) {
-        return;
-      }
-
-      event.preventDefault();
-    }
-
-    function onBodyDrop(event: ReactDragEvent<HTMLTableSectionElement>) {
-      const { draggedNoteId, dropTarget } = dragStateRef.current;
-
-      // A row or the placeholder already handled this drop.
-      if (
-        event.defaultPrevented ||
-        !latestPropsRef.current.canReorder ||
-        draggedNoteId === null ||
-        !dropTarget
-      ) {
-        return;
-      }
-
-      event.preventDefault();
-      reorderOver(dropTarget.noteId, dropTarget.placement);
-    }
-
-    function onDragEnd() {
-      clearDrag();
-    }
-
-    return {
-      body: { onDragOver: onBodyDragOver, onDrop: onBodyDrop },
-      row: {
-        onDragEnd,
-        onDragStart,
-        onRowDragLeave,
-        onRowDragOver,
-        onRowDrop,
-      },
-    };
-  }, [dragStateRef]);
-
-  // Spreading the stable screen handlers keeps the object the rows receive
-  // identical between commits that change nothing about the rows.
-  const rowHandlers = useMemo<RowHandlers & DragRowHandlers>(
-    () => ({ ...handlers, ...dragHandlers.row }),
-    [dragHandlers, handlers],
-  );
-
-  return (
-    <tbody {...dragHandlers.body}>
-      {topSpacerHeight ? (
-        <tr aria-hidden="true" className="table-spacer-row">
-          <td colSpan={totalColumnCount} style={{ height: topSpacerHeight }} />
-        </tr>
-      ) : null}
-      {emptyContent}
-      {virtualRows.map((virtualRow) => {
-        const note = notes[virtualRow.index];
-        const model = rowModelsByNoteId.get(note.id);
-
-        if (!model) {
-          throw new Error(`Missing row model for note ${note.id}`);
-        }
-
-        const dropPlacement =
-          drag.dropTarget && drag.dropTarget.noteId === note.id
-            ? drag.dropTarget.placement
-            : null;
-
-        return (
-          <NoteRow
-            canMove={canMove}
-            canMoveDown={virtualRow.index < notes.length - 1}
-            canMoveUp={virtualRow.index > 0}
-            canReorder={canReorder}
-            columns={columns}
-            dropPlacement={dropPlacement}
-            findMarks={findMarksByNoteId.get(note.id) ?? null}
-            handlers={rowHandlers}
-            index={virtualRow.index}
-            isActive={activeNoteId === note.id}
-            isDragging={drag.draggedNoteId === note.id}
-            isFindCurrent={findCurrentNoteId === note.id}
-            isSelected={selectedIdSet.has(note.id)}
-            key={note.id}
-            model={model}
-            note={note}
-            reorderRail={reorderRail}
-            showGutter={showGutter}
-            totalColumnCount={totalColumnCount}
-          />
-        );
-      })}
-      {bottomSpacerHeight ? (
-        <tr aria-hidden="true" className="table-spacer-row">
-          <td
-            colSpan={totalColumnCount}
-            style={{ height: bottomSpacerHeight }}
-          />
-        </tr>
-      ) : null}
-    </tbody>
-  );
+  }
 }

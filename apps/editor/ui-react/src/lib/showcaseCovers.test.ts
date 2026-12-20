@@ -3,13 +3,13 @@ import type { Note, ShowcaseNode } from "../types/domain";
 import { makeNote, makeShowcaseNode } from "../test/fixtures";
 import { resolveGroupingCover } from "./showcaseCovers";
 
-const THIRD_NODE_ID = 3;
-const NESTED_NOTE_NODE_ID = 20;
-const DEEP_NOTE_NODE_ID = 30;
-const FIRST_NOTE_ID = 100;
-const SECOND_NOTE_ID = 200;
-const THIRD_NOTE_ID = 300;
-const MANUAL_COVER_NOTE_ID = 999;
+const THIRD_NODE_ID = 3,
+  NESTED_NOTE_NODE_ID = 20,
+  DEEP_NOTE_NODE_ID = 30,
+  FIRST_NOTE_ID = 100,
+  SECOND_NOTE_ID = 200,
+  THIRD_NOTE_ID = 300,
+  MANUAL_COVER_NOTE_ID = 999;
 
 function note(id: number): Note {
   return makeNote({ id, denomination: String(id), issue_date: "2020" });

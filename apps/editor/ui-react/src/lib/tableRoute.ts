@@ -13,12 +13,12 @@ import { textValue } from "./text";
 // again. Parsing and building live together so a link the screen writes always
 // reads back to the route it came from.
 
-const PREVIEW_KIND_SEGMENT_INDEX = 3;
-
-// The two sides a preview can show, in walk order.
-export const previewKinds = ["front", "back"] as const;
-
-export const validPreviewKinds = new Set<string>(previewKinds);
+const PREVIEW_KIND_SEGMENT_INDEX = 3,
+  // The two sides a preview can show, in walk order.
+  previewKinds = ["front", "back"] as const,
+  validPreviewKinds = new Set<string>(previewKinds),
+  slideshowFilterParamPrefix = "f_";
+export { previewKinds, validPreviewKinds };
 
 type TableRouteKind = "table" | "create" | "edit" | "slideshow";
 
@@ -48,8 +48,6 @@ export type TableSlideshowContext = Pick<
   | "slideshowSortDirection"
   | "slideshowSortKey"
 >;
-
-const slideshowFilterParamPrefix = "f_";
 
 export function emptyTableRoute(): TableRoute {
   return {
@@ -107,8 +105,8 @@ export function conditionsFromRoute(route: TableRoute): FilterCondition[] {
   const parsed = [...(route.slideshowConditions ?? [])];
 
   for (const [key, raw] of Object.entries(route.slideshowFilters ?? {})) {
-    const field = key as FilterField;
-    const { conditions, tooWide } = parseFilterInput(field, raw);
+    const field = key as FilterField,
+      { conditions, tooWide } = parseFilterInput(field, raw);
 
     // A hand-written link can only carry a range past the cap by accident;
     // there is no field to keep the draft in, so keep its text as written
@@ -183,57 +181,65 @@ export function parseTableHash(hash: string): TableRoute {
     return emptyTableRoute();
   }
 
-  const editedNoteId = parseNoteEditorHash(normalizedHash);
+  {
+    const editedNoteId = parseNoteEditorHash(normalizedHash);
 
-  if (editedNoteId != null) {
-    return {
-      ...emptyTableRoute(),
-      kind: "edit",
-      noteId: editedNoteId,
-    };
+    if (editedNoteId != null) {
+      return {
+        ...emptyTableRoute(),
+        kind: "edit",
+        noteId: editedNoteId,
+      };
+    }
   }
 
-  const [rawPath, rawQuery = ""] = normalizedHash.split("?");
-  const segments = rawPath.split("/").filter(Boolean);
-  const params = new URLSearchParams(rawQuery);
+  {
+    const [rawPath, rawQuery = ""] = normalizedHash.split("?"),
+      segments = rawPath.split("/").filter(Boolean),
+      params = new URLSearchParams(rawQuery);
 
-  if (segments[0] === "new") {
-    return {
-      ...emptyTableRoute(),
-      afterId: parsePositiveInteger(params.get("after")),
-      beforeId: parsePositiveInteger(params.get("before")),
-      kind: "create",
-    };
-  }
-
-  if (segments[0] === "slideshow") {
-    const noteId = parsePositiveInteger(segments[1]);
-
-    if (!noteId) {
-      return emptyTableRoute();
+    if (segments[0] === "new") {
+      return {
+        ...emptyTableRoute(),
+        afterId: parsePositiveInteger(params.get("after")),
+        beforeId: parsePositiveInteger(params.get("before")),
+        kind: "create",
+      };
     }
 
-    const previewKind =
-      segments[2] === "preview" && segments[PREVIEW_KIND_SEGMENT_INDEX]
-        ? String(segments[PREVIEW_KIND_SEGMENT_INDEX]).toLowerCase()
-        : null;
+    if (segments[0] === "slideshow") {
+      const noteId = parsePositiveInteger(segments[1]);
 
-    return {
-      ...emptyTableRoute(),
-      kind: "slideshow",
-      noteId,
-      overlayCreate: params.get("overlay") === "create",
-      overlayEdit: params.get("overlay") === "edit",
-      previewKind,
-      slideshowCollectionId: parsePositiveInteger(params.get("collection")),
-      slideshowConditions: params.has("fc")
-        ? parseConditionsParam(params.get("fc"))
-        : null,
-      slideshowFilters: parseSlideshowFilters(params),
-      slideshowQuery: parseSlideshowQuery(params.get("q")),
-      slideshowSortDirection: parseSlideshowSortDirection(params.get("dir")),
-      slideshowSortKey: parseSlideshowSortKey(params.get("sort")),
-    };
+      if (!noteId) {
+        return emptyTableRoute();
+      }
+
+      {
+        const previewKind =
+          segments[2] === "preview" && segments[PREVIEW_KIND_SEGMENT_INDEX]
+            ? String(segments[PREVIEW_KIND_SEGMENT_INDEX]).toLowerCase()
+            : null;
+
+        return {
+          ...emptyTableRoute(),
+          kind: "slideshow",
+          noteId,
+          overlayCreate: params.get("overlay") === "create",
+          overlayEdit: params.get("overlay") === "edit",
+          previewKind,
+          slideshowCollectionId: parsePositiveInteger(params.get("collection")),
+          slideshowConditions: params.has("fc")
+            ? parseConditionsParam(params.get("fc"))
+            : null,
+          slideshowFilters: parseSlideshowFilters(params),
+          slideshowQuery: parseSlideshowQuery(params.get("q")),
+          slideshowSortDirection: parseSlideshowSortDirection(
+            params.get("dir"),
+          ),
+          slideshowSortKey: parseSlideshowSortKey(params.get("sort")),
+        };
+      }
+    }
   }
 
   return emptyTableRoute();
@@ -253,8 +259,10 @@ export function buildTableHash(route: TableRouteInput | null): string {
       params.set("before", String(route.beforeId));
     }
 
-    const query = params.toString();
-    return `#new${query ? `?${query}` : ""}`;
+    {
+      const query = params.toString();
+      return `#new${query ? `?${query}` : ""}`;
+    }
   }
 
   if (route.kind === "edit" && route.noteId) {
@@ -291,8 +299,10 @@ export function buildTableHash(route: TableRouteInput | null): string {
       params.set("dir", String(route.slideshowSortDirection));
     }
 
-    const query = params.toString();
-    return `${path}${query ? `?${query}` : ""}`;
+    {
+      const query = params.toString();
+      return `${path}${query ? `?${query}` : ""}`;
+    }
   }
 
   return "";

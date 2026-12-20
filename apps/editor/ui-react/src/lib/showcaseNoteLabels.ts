@@ -23,24 +23,26 @@ function formatShowcaseCatalogNumber(
     return "";
   }
 
-  const bare = trimmed
-    .replace(/^pick\s*/i, "")
-    .replace(/^p\s*/i, "")
-    .trim();
+  {
+    const bare = trimmed
+      .replace(/^pick\s*/i, "")
+      .replace(/^p\s*/i, "")
+      .trim();
 
-  if (compact) {
-    return bare ? `P${bare}` : "";
+    if (compact) {
+      return bare ? `P${bare}` : "";
+    }
+
+    return `Pick ${bare}`.trim();
   }
-
-  return `Pick ${bare}`.trim();
 }
 
 function showcaseNoteDisplayParts(
   note: ShowcaseNoteLabelSource | null | undefined,
 ): string[] {
-  const denomination = String(note?.denomination ?? "").trim();
-  const catalogNumber = formatShowcaseCatalogNumber(note?.catalog_number);
-  const issueDate = String(note?.issue_date ?? "").trim();
+  const denomination = String(note?.denomination ?? "").trim(),
+    catalogNumber = formatShowcaseCatalogNumber(note?.catalog_number),
+    issueDate = String(note?.issue_date ?? "").trim();
 
   return [denomination, catalogNumber, issueDate].filter(Boolean);
 }
@@ -53,10 +55,10 @@ function showcaseNoteTitleParts(
   { compact = false }: { compact?: boolean } = {},
 ): string[] {
   const catalogNumber = formatShowcaseCatalogNumber(note?.catalog_number, {
-    compact,
-  });
-  const issueDate = String(note?.issue_date ?? "").trim();
-  const denomination = String(note?.denomination ?? "").trim();
+      compact,
+    }),
+    issueDate = String(note?.issue_date ?? "").trim(),
+    denomination = String(note?.denomination ?? "").trim();
 
   return [catalogNumber, issueDate, denomination].filter(Boolean);
 }

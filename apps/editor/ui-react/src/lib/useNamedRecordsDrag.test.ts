@@ -9,14 +9,13 @@ interface DragRecord {
   isDefault: boolean;
 }
 
-const DEFAULT_ROW_HEIGHT = 40;
-const DEFAULT_CLIENT_Y = 10;
-const MISSING_ROW_ID = 99;
-
-const records: DragRecord[] = [
-  { id: 1, name: "First", isDefault: true },
-  { id: 2, name: "Second", isDefault: false },
-];
+const DEFAULT_ROW_HEIGHT = 40,
+  DEFAULT_CLIENT_Y = 10,
+  MISSING_ROW_ID = 99,
+  records: DragRecord[] = [
+    { id: 1, name: "First", isDefault: true },
+    { id: 2, name: "Second", isDefault: false },
+  ];
 
 function rect(top = 0, height = DEFAULT_ROW_HEIGHT) {
   return {
@@ -66,22 +65,24 @@ afterEach(() => {
 function setup(overrides: Record<string, unknown> = {}) {
   const row = document.createElement("tr");
   row.getBoundingClientRect = () => rect();
-  const rowRefs = { current: new Map([[1, row]]) };
-  const onError = vi.fn();
-  const onReorder = vi.fn(async () => {});
-  const releaseFocusLatch = vi.fn();
-  const { result } = renderHook(() =>
-    useNamedRecordsDrag({
-      canReorder: true,
-      onError,
-      onReorder,
-      records,
-      releaseFocusLatch,
-      rowRefs,
-      ...overrides,
-    } as never),
-  );
-  return { result, onError, onReorder, releaseFocusLatch, row };
+  {
+    const rowRefs = { current: new Map([[1, row]]) },
+      onError = vi.fn(),
+      onReorder = vi.fn(async () => {}),
+      releaseFocusLatch = vi.fn(),
+      { result } = renderHook(() =>
+        useNamedRecordsDrag({
+          canReorder: true,
+          onError,
+          onReorder,
+          records,
+          releaseFocusLatch,
+          rowRefs,
+          ...overrides,
+        } as never),
+      );
+    return { result, onError, onReorder, releaseFocusLatch, row };
+  }
 }
 
 describe("useNamedRecordsDrag", () => {
@@ -104,8 +105,8 @@ describe("useNamedRecordsDrag", () => {
   });
 
   test("clones the row as a drag preview and clears it on drag end", () => {
-    const { result, row, releaseFocusLatch } = setup();
-    const event = dragEvent();
+    const { result, row, releaseFocusLatch } = setup(),
+      event = dragEvent();
 
     act(() => {
       result.current.beginDrag(1, event as never);
@@ -118,21 +119,25 @@ describe("useNamedRecordsDrag", () => {
     act(() => {
       result.current.handleRowDragOver(1, event as never);
     });
-    const body = document.createElement("tbody");
-    body.append(row);
-    const child = document.createElement("td");
-    body.append(child);
-    act(() => {
-      result.current.leaveRow(
-        1,
-        dragEvent({ currentTarget: body, relatedTarget: child }) as never,
-      );
-    });
-    expect(result.current.dropTarget).not.toBeNull();
+    {
+      const body = document.createElement("tbody");
+      body.append(row);
+      {
+        const child = document.createElement("td");
+        body.append(child);
+        act(() => {
+          result.current.leaveRow(
+            1,
+            dragEvent({ currentTarget: body, relatedTarget: child }) as never,
+          );
+        });
+      }
+      expect(result.current.dropTarget).not.toBeNull();
 
-    act(() => {
-      result.current.leaveRow(1, dragEvent({ currentTarget: body }) as never);
-    });
+      act(() => {
+        result.current.leaveRow(1, dragEvent({ currentTarget: body }) as never);
+      });
+    }
     expect(result.current.dropTarget).toBeNull();
 
     act(() => {
@@ -147,22 +152,26 @@ describe("useNamedRecordsDrag", () => {
 
   test("drops through the body handler and reports reorder failures", async () => {
     const onReorder = vi.fn(async () => {
-      throw new Error("reorder failed");
-    });
-    const { result, onError } = setup({ onReorder });
+        throw new Error("reorder failed");
+      }),
+      { result, onError } = setup({ onReorder });
 
     act(() => {
       result.current.beginDrag(1, dragEvent() as never);
     });
-    const bodyEvent = dragEvent();
-    await act(async () => {
-      result.current.handleBodyDrop(bodyEvent as never);
-      await Promise.resolve();
-    });
-    const { preventDefault } = bodyEvent as unknown as {
-      preventDefault: ReturnType<typeof vi.fn>;
-    };
-    expect(preventDefault).toHaveBeenCalled();
+    {
+      const bodyEvent = dragEvent();
+      await act(async () => {
+        result.current.handleBodyDrop(bodyEvent as never);
+        await Promise.resolve();
+      });
+      {
+        const { preventDefault } = bodyEvent as unknown as {
+          preventDefault: ReturnType<typeof vi.fn>;
+        };
+        expect(preventDefault).toHaveBeenCalled();
+      }
+    }
     expect(onReorder).not.toHaveBeenCalled();
     expect(onError).not.toHaveBeenCalled();
 
@@ -199,7 +208,9 @@ function rowFor(id: number) {
   const row = document.createElement("tr");
   row.dataset.id = String(id);
   row.getBoundingClientRect = () => rect();
-  const table = document.createElement("tbody");
-  table.append(row);
+  {
+    const table = document.createElement("tbody");
+    table.append(row);
+  }
   return row;
 }

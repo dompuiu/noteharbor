@@ -33,8 +33,8 @@ export interface NamedRecordDropTarget {
 // A records table is short enough not to need virtualization, so paging is a
 // plain offset of one viewport of rows; this is the fallback when the viewport
 // cannot be measured (notably jsdom).
-const PAGE_FALLBACK_ROWS = 10;
-const DEFAULT_ROW_HEIGHT = 43;
+const PAGE_FALLBACK_ROWS = 10,
+  DEFAULT_ROW_HEIGHT = 43;
 
 // The index the cursor lands on after moving `offset` places from `focusedId`.
 // A cursor that sits nowhere starts at the first row going down, and at the
@@ -48,12 +48,9 @@ export function nextFocusIndex(
     return -1;
   }
 
-  const currentIndex = recordIds.indexOf(focusedId ?? -1);
-  const baseIndex = currentIndex !== -1 ? currentIndex : offset > 0 ? -1 : 0;
-  const nextIndex = Math.min(
-    Math.max(baseIndex + offset, 0),
-    recordIds.length - 1,
-  );
+  const currentIndex = recordIds.indexOf(focusedId ?? -1),
+    baseIndex = currentIndex !== -1 ? currentIndex : offset > 0 ? -1 : 0,
+    nextIndex = Math.min(Math.max(baseIndex + offset, 0), recordIds.length - 1);
 
   return nextIndex;
 }
@@ -63,11 +60,11 @@ export function nextFocusIndex(
 // zero-height box) a fixed page keeps the keys useful.
 export function pageRowCount(wrap: HTMLElement | null): number {
   const headerHeight =
-    wrap?.querySelector<HTMLElement>("thead")?.offsetHeight ?? 0;
-  const rowHeight =
-    wrap?.querySelector<HTMLElement>("tbody tr.named-record-row")
-      ?.offsetHeight || DEFAULT_ROW_HEIGHT;
-  const viewport = (wrap?.clientHeight ?? 0) - headerHeight;
+      wrap?.querySelector<HTMLElement>("thead")?.offsetHeight ?? 0,
+    rowHeight =
+      wrap?.querySelector<HTMLElement>("tbody tr.named-record-row")
+        ?.offsetHeight || DEFAULT_ROW_HEIGHT,
+    viewport = (wrap?.clientHeight ?? 0) - headerHeight;
 
   return viewport > 0
     ? Math.max(1, Math.floor(viewport / rowHeight))

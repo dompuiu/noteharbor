@@ -157,35 +157,34 @@ export function focusShowcaseControl(
 // One selector for the canvas's focusable card stops: real cards plus the
 // ghost add cards at each level. Keeping it in one place stops the keyboard
 // walk and the click target from drifting apart.
-export const SHOWCASE_CARD_SELECTOR = ".showcase-card, .showcase-ghost-add";
+export const SHOWCASE_CARD_SELECTOR = ".showcase-card, .showcase-ghost-add",
+  CARD_FILTERS: CardFilterOption[] = [
+    { value: "all", label: "All" },
+    {
+      value: "owned",
+      label: "Owned",
+      emptyText: "Mark a seen card owned to see it here.",
+      emptyTitle: "No owned cards.",
+    },
+    {
+      value: "seen",
+      label: "Seen",
+      emptyText: "Every card here is owned or unseen.",
+      emptyTitle: "No seen cards.",
+    },
+    {
+      value: "unseen",
+      label: "Unseen",
+      emptyText: "No unseen cards here.",
+      emptyTitle: "No unseen cards.",
+    },
+  ];
 
 // The card stop for one tree node. Focus hand-offs build this in several
 // places, so the selector shape lives with the constant above.
 export function showcaseCardSelector(nodeId: number) {
   return `.showcase-card[data-showcase-node-id="${nodeId}"]`;
 }
-
-export const CARD_FILTERS: CardFilterOption[] = [
-  { value: "all", label: "All" },
-  {
-    value: "owned",
-    label: "Owned",
-    emptyText: "Mark a seen card owned to see it here.",
-    emptyTitle: "No owned cards.",
-  },
-  {
-    value: "seen",
-    label: "Seen",
-    emptyText: "Every card here is owned or unseen.",
-    emptyTitle: "No seen cards.",
-  },
-  {
-    value: "unseen",
-    label: "Unseen",
-    emptyText: "No unseen cards here.",
-    emptyTitle: "No unseen cards.",
-  },
-];
 
 // The canvas-level outcome line for an in-flight drag. It reads the tree that
 // is on screen, so a level that vanished mid-drag falls back to a plain label.
@@ -197,8 +196,8 @@ export function dragOutcomeLabel(
     return "";
   }
 
-  const source = findNodeById(nodes, state.sourceId);
-  const sourceName = showcaseNodeLabel(source);
+  const source = findNodeById(nodes, state.sourceId),
+    sourceName = showcaseNodeLabel(source);
 
   if (state.springId != null) {
     return `Hold to open “${showcaseNodeLabel(findNodeById(nodes, state.springId))}” · release appends`;

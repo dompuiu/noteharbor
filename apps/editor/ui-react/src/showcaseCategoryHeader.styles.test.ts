@@ -27,11 +27,16 @@ describe("showcase category header", () => {
       /padding-right:\s*var\(--showcase-category-menu-gutter\)/,
     );
 
-    const rule = requireMatch(styles, /\.showcase-category-rule\s*\{([^}]*)\}/);
-    expect(rule).not.toBeNull();
-    expect(rule[1]).toMatch(/align-self:\s*stretch/);
-    expect(rule[1]).toMatch(
-      /margin-right:\s*calc\(-1\s*\*\s*var\(--showcase-category-menu-gutter\)\)/,
-    );
+    {
+      const rule = requireMatch(
+        styles,
+        /\.showcase-category-rule\s*\{([^}]*)\}/,
+      );
+      expect(rule).not.toBeNull();
+      expect(rule[1]).toMatch(/align-self:\s*stretch/);
+      expect(rule[1]).toMatch(
+        /margin-right:\s*calc\(-1\s*\*\s*var\(--showcase-category-menu-gutter\)\)/,
+      );
+    }
   });
 });

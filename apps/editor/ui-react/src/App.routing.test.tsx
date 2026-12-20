@@ -437,13 +437,15 @@ describe("Connection state", () => {
     renderAt(CATALOG_ROUTES.importExport);
     await screen.findByText("Import and export screen");
 
-    const loadsBefore = vi.mocked(getCollections).mock.calls.length;
-    await user.click(screen.getByRole("link", { name: "Default" }));
+    {
+      const loadsBefore = vi.mocked(getCollections).mock.calls.length;
+      await user.click(screen.getByRole("link", { name: "Default" }));
 
-    expect(
-      await screen.findByText("Collection view screen"),
-    ).toBeInTheDocument();
-    expect(vi.mocked(getCollections)).toHaveBeenCalledTimes(loadsBefore);
+      expect(
+        await screen.findByText("Collection view screen"),
+      ).toBeInTheDocument();
+      expect(vi.mocked(getCollections)).toHaveBeenCalledTimes(loadsBefore);
+    }
   });
 
   test("a focus probe in a healthy shell does not refetch collections", async () => {

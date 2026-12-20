@@ -42,8 +42,8 @@ export function ShowcaseNotePickerList({
   onToggle,
 }: ShowcaseNotePickerListProps) {
   function row(note: Note) {
-    const isAdded = addedIds.has(note.id);
-    const previewOpen = list.thumbPreview?.noteId === note.id;
+    const isAdded = addedIds.has(note.id),
+      previewOpen = list.thumbPreview?.noteId === note.id;
 
     return (
       <ShowcaseNotePickerRow
@@ -112,28 +112,32 @@ export function ShowcaseNotePickerList({
               // stacking context: without a lift, a later sibling row
               // paints above this row's preview bubble. Raise the row
               // carrying the open preview so the bubble stays on top.
-              const isPreviewOpen = list.thumbPreview?.noteId === note.id;
+              {
+                const isPreviewOpen = list.thumbPreview?.noteId === note.id;
 
-              return (
-                <div
-                  className="showcase-picker-virtual-row"
-                  data-index={virtualRow.index}
-                  key={note.id}
-                  ref={(element) => {
-                    if (element) {
-                      list.rowVirtualizer.measureElement(element);
-                    }
+                return (
+                  <div
+                    className="showcase-picker-virtual-row"
+                    data-index={virtualRow.index}
+                    key={note.id}
+                    ref={(element) => {
+                      if (element) {
+                        list.rowVirtualizer.measureElement(element);
+                      }
 
-                    list.registerRowElement(note.id, element);
-                  }}
-                  style={{
-                    transform: `translateY(${virtualRow.start}px)`,
-                    zIndex: isPreviewOpen ? PREVIEW_OVERLAY_Z_INDEX : undefined,
-                  }}
-                >
-                  {row(note)}
-                </div>
-              );
+                      list.registerRowElement(note.id, element);
+                    }}
+                    style={{
+                      transform: `translateY(${virtualRow.start}px)`,
+                      zIndex: isPreviewOpen
+                        ? PREVIEW_OVERLAY_Z_INDEX
+                        : undefined,
+                    }}
+                  >
+                    {row(note)}
+                  </div>
+                );
+              }
             })}
           </div>
         ) : (

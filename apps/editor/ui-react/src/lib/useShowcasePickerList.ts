@@ -4,9 +4,9 @@ import { useVirtualizer } from "./useVirtualizer";
 import { resolveListboxMove } from "./listboxMove";
 import type { Note } from "../types/domain";
 
-const ROW_ESTIMATE = 64;
-const PREVIEW_MARGIN = 8;
-const DEFAULT_VISIBLE_ROWS = 5;
+const ROW_ESTIMATE = 64,
+  PREVIEW_MARGIN = 8,
+  DEFAULT_VISIBLE_ROWS = 5;
 
 interface ThumbPreview {
   noteId: number;
@@ -31,21 +31,20 @@ export function useShowcasePickerList({
   listRef,
   resetKey,
 }: UseShowcasePickerListOptions) {
-  const [thumbPreview, setThumbPreview] = useState<ThumbPreview | null>(null);
-  const [scrollbarWidth, setScrollbarWidth] = useState(0);
-  const rowElementsRef = useRef<Map<number, HTMLDivElement>>(new Map());
-  const thumbElementsRef = useRef<Map<number, HTMLElement>>(new Map());
-  const pendingFocusRef = useRef<number | null>(null);
-  const activeNoteIdRef = useRef<number | null>(null);
-
-  const rowVirtualizer = useVirtualizer({
-    count: visible.length,
-    estimateSize: () => ROW_ESTIMATE,
-    getScrollElement: () => listRef.current,
-    overscan: 10,
-  });
-  const virtualRows = rowVirtualizer.getVirtualItems();
-  const totalSize = rowVirtualizer.getTotalSize();
+  const [thumbPreview, setThumbPreview] = useState<ThumbPreview | null>(null),
+    [scrollbarWidth, setScrollbarWidth] = useState(0),
+    rowElementsRef = useRef<Map<number, HTMLDivElement>>(new Map()),
+    thumbElementsRef = useRef<Map<number, HTMLElement>>(new Map()),
+    pendingFocusRef = useRef<number | null>(null),
+    activeNoteIdRef = useRef<number | null>(null),
+    rowVirtualizer = useVirtualizer({
+      count: visible.length,
+      estimateSize: () => ROW_ESTIMATE,
+      getScrollElement: () => listRef.current,
+      overscan: 10,
+    }),
+    virtualRows = rowVirtualizer.getVirtualItems(),
+    totalSize = rowVirtualizer.getTotalSize();
 
   // The header sits outside the scrolling list, so it has to reserve the same
   // scrollbar gutter the rows lose. Measuring it keeps every column on the
@@ -58,8 +57,10 @@ export function useShowcasePickerList({
         return;
       }
 
-      const width = Math.max(0, list.offsetWidth - list.clientWidth);
-      setScrollbarWidth((current) => (current === width ? current : width));
+      {
+        const width = Math.max(0, list.offsetWidth - list.clientWidth);
+        setScrollbarWidth((current) => (current === width ? current : width));
+      }
     }
 
     measure();
@@ -69,15 +70,17 @@ export function useShowcasePickerList({
 
   // A new filter or sort is a new list: jump back to the top so the window
   // never opens mid-list on stale scroll, and drop the old row cursor.
-  const resetPickerScroll = useEffectEvent(() => {
-    rowVirtualizer.scrollToOffset(0);
-    pendingFocusRef.current = null;
-    activeNoteIdRef.current = null;
-  });
+  {
+    const resetPickerScroll = useEffectEvent(() => {
+      rowVirtualizer.scrollToOffset(0);
+      pendingFocusRef.current = null;
+      activeNoteIdRef.current = null;
+    });
 
-  useEffect(() => {
-    resetPickerScroll();
-  }, [resetKey]);
+    useEffect(() => {
+      resetPickerScroll();
+    }, [resetKey]);
+  }
 
   function showThumbPreview(noteId: number): void {
     setThumbPreview({ noteId, offsetY: 0 });
@@ -96,35 +99,37 @@ export function useShowcasePickerList({
       return;
     }
 
-    const preview = thumbPreview;
-    const shell = listRef.current;
+    const preview = thumbPreview,
+      shell = listRef.current;
 
     function updatePreviewPosition() {
-      const shellElement = listRef.current;
-      const thumbElement = thumbElementsRef.current.get(preview.noteId);
+      const shellElement = listRef.current,
+        thumbElement = thumbElementsRef.current.get(preview.noteId);
 
       if (!shellElement || !thumbElement) {
         setThumbPreview(null);
         return;
       }
 
-      const shellBounds = shellElement.getBoundingClientRect();
-      const thumbBounds = thumbElement.getBoundingClientRect();
-      const previewHeight = 186;
-      const desiredTop =
-        thumbBounds.top + thumbBounds.height / 2 - previewHeight / 2;
-      const minTop = shellBounds.top + PREVIEW_MARGIN;
-      const maxTop = shellBounds.bottom - previewHeight - PREVIEW_MARGIN;
-      const clampedTop = Math.min(Math.max(desiredTop, minTop), maxTop);
-      const offsetY = Math.round(clampedTop - desiredTop);
+      {
+        const shellBounds = shellElement.getBoundingClientRect(),
+          thumbBounds = thumbElement.getBoundingClientRect(),
+          previewHeight = 186,
+          desiredTop =
+            thumbBounds.top + thumbBounds.height / 2 - previewHeight / 2,
+          minTop = shellBounds.top + PREVIEW_MARGIN,
+          maxTop = shellBounds.bottom - previewHeight - PREVIEW_MARGIN,
+          clampedTop = Math.min(Math.max(desiredTop, minTop), maxTop),
+          offsetY = Math.round(clampedTop - desiredTop);
 
-      setThumbPreview((current) =>
-        current && current.noteId === preview.noteId
-          ? current.offsetY === offsetY
-            ? current
-            : { ...current, offsetY }
-          : current,
-      );
+        setThumbPreview((current) =>
+          current && current.noteId === preview.noteId
+            ? current.offsetY === offsetY
+              ? current
+              : { ...current, offsetY }
+            : current,
+        );
+      }
     }
 
     updatePreviewPosition();
@@ -151,13 +156,15 @@ export function useShowcasePickerList({
       return;
     }
 
-    const shellBounds = shell.getBoundingClientRect();
-    const rowBounds = element.getBoundingClientRect();
+    {
+      const shellBounds = shell.getBoundingClientRect(),
+        rowBounds = element.getBoundingClientRect();
 
-    if (rowBounds.top < shellBounds.top) {
-      shell.scrollTop -= shellBounds.top - rowBounds.top;
-    } else if (rowBounds.bottom > shellBounds.bottom) {
-      shell.scrollTop += rowBounds.bottom - shellBounds.bottom;
+      if (rowBounds.top < shellBounds.top) {
+        shell.scrollTop -= shellBounds.top - rowBounds.top;
+      } else if (rowBounds.bottom > shellBounds.bottom) {
+        shell.scrollTop += rowBounds.bottom - shellBounds.bottom;
+      }
     }
   }
 
@@ -168,26 +175,30 @@ export function useShowcasePickerList({
       return;
     }
 
-    const element = rowElementsRef.current.get(noteId);
+    {
+      const element = rowElementsRef.current.get(noteId);
 
-    if (!element) {
-      pendingFocusRef.current = noteId;
+      if (!element) {
+        pendingFocusRef.current = noteId;
+        setActiveRow(noteId);
+        rowVirtualizer.scrollToIndex(index, { align: "auto" });
+        return;
+      }
+
+      {
+        const checkbox = element.querySelector<HTMLInputElement>(
+          'input[type="checkbox"]:not(:disabled)',
+        );
+
+        if (!checkbox) {
+          return;
+        }
+
+        checkbox.focus({ preventScroll: true });
+      }
       setActiveRow(noteId);
-      rowVirtualizer.scrollToIndex(index, { align: "auto" });
-      return;
+      ensureRowVisible(element);
     }
-
-    const checkbox = element.querySelector<HTMLInputElement>(
-      'input[type="checkbox"]:not(:disabled)',
-    );
-
-    if (!checkbox) {
-      return;
-    }
-
-    checkbox.focus({ preventScroll: true });
-    setActiveRow(noteId);
-    ensureRowVisible(element);
   }
 
   function registerRowElement(
@@ -274,11 +285,14 @@ export function useShowcasePickerList({
       return;
     }
 
-    const baseIndex = currentIndex !== -1 ? currentIndex : offset > 0 ? -1 : 0;
-    const nextIndex = selectableIndex(baseIndex + offset, offset > 0 ? 1 : -1);
+    {
+      const baseIndex =
+          currentIndex !== -1 ? currentIndex : offset > 0 ? -1 : 0,
+        nextIndex = selectableIndex(baseIndex + offset, offset > 0 ? 1 : -1);
 
-    if (nextIndex >= 0) {
-      focusRow(visible[nextIndex].id);
+      if (nextIndex >= 0) {
+        focusRow(visible[nextIndex].id);
+      }
     }
   }
 
@@ -287,25 +301,25 @@ export function useShowcasePickerList({
       return;
     }
 
-    const shell = listRef.current;
-    const pageSize = Math.max(
-      1,
-      Math.floor(
-        (shell?.clientHeight || ROW_ESTIMATE * DEFAULT_VISIBLE_ROWS) /
-          ROW_ESTIMATE,
+    const shell = listRef.current,
+      pageSize = Math.max(
+        1,
+        Math.floor(
+          (shell?.clientHeight || ROW_ESTIMATE * DEFAULT_VISIBLE_ROWS) /
+            ROW_ESTIMATE,
+        ),
       ),
-    );
-    const currentIndex = visible.findIndex(
-      (note) => note.id === activeNoteIdRef.current,
-    );
-    const baseIndex = currentIndex !== -1 ? currentIndex : 0;
-    const nextIndex = selectableIndex(
-      Math.min(
-        Math.max(baseIndex + direction * pageSize, 0),
-        visible.length - 1,
+      currentIndex = visible.findIndex(
+        (note) => note.id === activeNoteIdRef.current,
       ),
-      direction > 0 ? 1 : -1,
-    );
+      baseIndex = currentIndex !== -1 ? currentIndex : 0,
+      nextIndex = selectableIndex(
+        Math.min(
+          Math.max(baseIndex + direction * pageSize, 0),
+          visible.length - 1,
+        ),
+        direction > 0 ? 1 : -1,
+      );
 
     if (nextIndex >= 0) {
       focusRow(visible[nextIndex].id);
@@ -339,20 +353,22 @@ export function useShowcasePickerList({
       return;
     }
 
-    const move = resolveListboxMove(event, { page: true });
+    {
+      const move = resolveListboxMove(event, { page: true });
 
-    if (move) {
-      event.preventDefault();
+      if (move) {
+        event.preventDefault();
 
-      if (move.type === "step") {
-        moveRowFocus(move.delta);
-      } else if (move.type === "page") {
-        pageRows(move.delta);
-      } else {
-        focusEdgeRow(move.edge === "end");
+        if (move.type === "step") {
+          moveRowFocus(move.delta);
+        } else if (move.type === "page") {
+          pageRows(move.delta);
+        } else {
+          focusEdgeRow(move.edge === "end");
+        }
+
+        return;
       }
-
-      return;
     }
 
     if (event.key === "Enter") {
@@ -369,23 +385,25 @@ export function useShowcasePickerList({
   // jsdom (and the first paint before the scroll element is measured) yields
   // no virtual rows; fall back to the plain list so the notes are still
   // visible and selectable. A measured browser always takes the virtual path.
-  const useVirtualList = virtualRows.length > 0;
+  {
+    const useVirtualList = virtualRows.length > 0;
 
-  return {
-    rowVirtualizer,
-    virtualRows,
-    totalSize,
-    useVirtualList,
-    scrollbarWidth,
-    thumbPreview,
-    setActiveRow,
-    showThumbPreview,
-    hideThumbPreview,
-    registerRowElement,
-    registerThumbElement,
-    focusFirstRow,
-    handleListKeyDown,
-  };
+    return {
+      rowVirtualizer,
+      virtualRows,
+      totalSize,
+      useVirtualList,
+      scrollbarWidth,
+      thumbPreview,
+      setActiveRow,
+      showThumbPreview,
+      hideThumbPreview,
+      registerRowElement,
+      registerThumbElement,
+      focusFirstRow,
+      handleListKeyDown,
+    };
+  }
 }
 
 export type ShowcasePickerList = ReturnType<typeof useShowcasePickerList>;

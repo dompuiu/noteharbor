@@ -30,21 +30,20 @@ export function usePopoverImage({
   src: string | null;
   thumb: string | null;
 }): PopoverImage {
-  const requestSeqRef = useRef(0);
-  const shownSeqRef = useRef(0);
-  const keyHeldRef = useRef(false);
-  const [displayedSrc, setDisplayedSrc] = useState<string | null>(null);
-  const [failedImage, setFailedImage] = useState<FailedImage | null>(null);
-
-  const hasSource = Boolean(src);
-  const fullLoaded = hasSource && displayedSrc === src;
-  // A scan whose row exists but whose file has gone renders the browser's
-  // broken-image glyph. Folding that into the same missing-image state as an
-  // absent side means the collector sees one honest answer either way. The
-  // failed source is remembered by URL, so paging to another image clears it,
-  // and the failing file is kept so the quiet line names the real casualty.
-  const imageFailed = hasSource && failedImage?.src === src;
-  const hasImage = hasSource && !imageFailed;
+  const requestSeqRef = useRef(0),
+    shownSeqRef = useRef(0),
+    keyHeldRef = useRef(false),
+    [displayedSrc, setDisplayedSrc] = useState<string | null>(null),
+    [failedImage, setFailedImage] = useState<FailedImage | null>(null),
+    hasSource = Boolean(src),
+    fullLoaded = hasSource && displayedSrc === src,
+    // A scan whose row exists but whose file has gone renders the browser's
+    // broken-image glyph. Folding that into the same missing-image state as an
+    // absent side means the collector sees one honest answer either way. The
+    // failed source is remembered by URL, so paging to another image clears it,
+    // and the failing file is kept so the quiet line names the real casualty.
+    imageFailed = hasSource && failedImage?.src === src,
+    hasImage = hasSource && !imageFailed;
 
   // The visible image only ever switches to a source that is already decoded,
   // so holding an arrow key never paints an empty frame. While the key is
@@ -53,15 +52,15 @@ export function usePopoverImage({
   // the latest source may paint, so the plates stop where the user let go.
   useLayoutEffect(() => {
     requestSeqRef.current += 1;
-    const seq = requestSeqRef.current;
-    const show = () => {
-      const latest = seq === requestSeqRef.current;
+    const seq = requestSeqRef.current,
+      show = () => {
+        const latest = seq === requestSeqRef.current;
 
-      if (seq > shownSeqRef.current && (latest || keyHeldRef.current)) {
-        shownSeqRef.current = seq;
-        setDisplayedSrc(src || null);
-      }
-    };
+        if (seq > shownSeqRef.current && (latest || keyHeldRef.current)) {
+          shownSeqRef.current = seq;
+          setDisplayedSrc(src || null);
+        }
+      };
 
     if (!src) {
       show();
@@ -71,31 +70,35 @@ export function usePopoverImage({
     // The neighbour prefetch may already hold this URL. Reuse its element so
     // paging waits on the one load already in flight instead of starting a
     // second probe, and paint immediately when it has finished.
-    const warmed = getPreloadedImage(src);
+    {
+      const warmed = getPreloadedImage(src);
 
-    if (warmed?.complete && warmed.naturalWidth > 0) {
-      show();
-      return;
-    }
+      if (warmed?.complete && warmed.naturalWidth > 0) {
+        show();
+        return;
+      }
 
-    const probe =
-      warmed && (warmed.complete || typeof warmed.decode === "function")
-        ? warmed
-        : new Image();
+      {
+        const probe =
+          warmed && (warmed.complete || typeof warmed.decode === "function")
+            ? warmed
+            : new Image();
 
-    probe.fetchPriority = "high";
+        probe.fetchPriority = "high";
 
-    if (probe !== warmed) {
-      probe.src = src;
-    }
+        if (probe !== warmed) {
+          probe.src = src;
+        }
 
-    if (probe.complete && probe.naturalWidth > 0) {
-      show();
-    } else if (typeof probe.decode === "function") {
-      probe.decode().then(show, show);
-    } else {
-      probe.onload = show;
-      probe.onerror = show;
+        if (probe.complete && probe.naturalWidth > 0) {
+          show();
+        } else if (typeof probe.decode === "function") {
+          probe.decode().then(show, show);
+        } else {
+          probe.onload = show;
+          probe.onerror = show;
+        }
+      }
     }
   }, [src]);
 

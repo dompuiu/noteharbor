@@ -78,112 +78,111 @@ function NoteEditForm({
   shortcutsDisabled = false,
   totalNotesInView = 0,
 }: NoteEditFormProps) {
-  const { id: routeNoteId } = useParams<{ id: string }>();
-  const imagesGroupId = useId();
-  const tagsFieldRef = useRef<TagsFieldHandle | null>(null);
-  // An explicit null noteId means "create a new note" (the table overlay
-  // passes null for create, a note id for edit). Only fall back to the route
-  // param when no prop was given at all (the standalone /catalog/notes/:id
-  // route). Using `??` here would mistake the collection id in
-  // /catalog/collections/:id/view for a note id and open the first note for
-  // edit instead of a blank form.
-  const noteId: number | string | null =
-    noteIdProp !== undefined ? noteIdProp : (routeNoteId ?? null);
-
-  const editor = useNoteForm({
-    initialPositionMode,
-    initialPositionReferenceId,
-    noteId,
-    onDirtyChange,
-    onImagePreviewChange,
-    onReady,
-    onSaveSuccess,
-    selectedCollectionId,
-  });
-  const { images, placement, scrape } = editor;
-  const {
-    cancelHref,
-    collections,
-    error,
-    firstFieldRef,
-    form,
-    formElementRef,
-    handleCopyNoteDetails,
-    handleFieldChange,
-    handleOwnedChange,
-    handlePasteNoteDetails,
-    handleSubmit,
-    handleTagsChange,
-    isCreateMode,
-    loading,
-    saveAnnouncement,
-    saving,
-    setSaveIntent,
-    setTagCloudQuery,
-    suggestions,
-    tagCloudQuery,
-  } = editor;
-  const {
-    captionCollection,
-    destinationCollectionId,
-    destinationNotesError,
-    destinationNotesLoading,
-    handleDestinationCollectionChange,
-    handlePositionModeChange,
-    hasTargetCollection,
-    movingToDifferentCollection,
-    otherNotes,
-    positionInvalid,
-    positionMode,
-    positionReferenceId,
-    setPositionReferenceId,
-    setShowCollectionAfterSave,
-    showCollectionAfterSave,
-  } = placement;
-  const {
-    canPageImagePreview,
-    closeImagePreview,
-    imagePreviewIndex,
-    imagePreviewItem,
-    imagePreviewItems,
-    imagePreviewKey,
-    moveImagePreview,
-    previewNoteLabel,
-    selectImagePreviewSide,
-    showImagePreview,
-  } = images;
-  const {
-    handleAutoPopulate,
-    handleUndoScrape,
-    scrapeConflictOverlayOpen,
-    scrapeDetails,
-    scrapeProgress,
-    scrapeSummary,
-    scrapeToast,
-    scrapeUndo,
-    scrapedCount,
-    scrapedFieldSource,
-    scraping,
-  } = scrape;
-  const wrapperClassName = overlay
-    ? "edit-note-overlay-content"
-    : "screen-stack note-editor-screen";
-  const canNavigatePrevious = Boolean(previousNoteId) && !saving;
-  const canNavigateNext = Boolean(nextNoteId) && !saving;
-  const canScrapeUrl = !scraping && Boolean(form.url.trim());
-  // Create mode titles the screen with the mode's own wording; edit mode
-  // titles it with the note's denomination, falling back the same way the
-  // slideshow does when the note has none.
-  const screenTitle = isCreateMode
-    ? "Add note"
-    : form.denomination.trim() || "Untitled note";
-  const scrapeSummaryText = scrapeSummary
-    ? formatScrapeSummary({
-        ...scrapeSummary,
-        count: scrapedCount,
-        source: scrapeProgress.source,
-      })
-    : "";
+  const { id: routeNoteId } = useParams<{ id: string }>(),
+    imagesGroupId = useId(),
+    tagsFieldRef = useRef<TagsFieldHandle | null>(null),
+    // An explicit null noteId means "create a new note" (the table overlay
+    // passes null for create, a note id for edit). Only fall back to the route
+    // param when no prop was given at all (the standalone /catalog/notes/:id
+    // route). Using `??` here would mistake the collection id in
+    // /catalog/collections/:id/view for a note id and open the first note for
+    // edit instead of a blank form.
+    noteId: number | string | null =
+      noteIdProp !== undefined ? noteIdProp : (routeNoteId ?? null),
+    editor = useNoteForm({
+      initialPositionMode,
+      initialPositionReferenceId,
+      noteId,
+      onDirtyChange,
+      onImagePreviewChange,
+      onReady,
+      onSaveSuccess,
+      selectedCollectionId,
+    }),
+    { images, placement, scrape } = editor,
+    {
+      cancelHref,
+      collections,
+      error,
+      firstFieldRef,
+      form,
+      formElementRef,
+      handleCopyNoteDetails,
+      handleFieldChange,
+      handleOwnedChange,
+      handlePasteNoteDetails,
+      handleSubmit,
+      handleTagsChange,
+      isCreateMode,
+      loading,
+      saveAnnouncement,
+      saving,
+      setSaveIntent,
+      setTagCloudQuery,
+      suggestions,
+      tagCloudQuery,
+    } = editor,
+    {
+      captionCollection,
+      destinationCollectionId,
+      destinationNotesError,
+      destinationNotesLoading,
+      handleDestinationCollectionChange,
+      handlePositionModeChange,
+      hasTargetCollection,
+      movingToDifferentCollection,
+      otherNotes,
+      positionInvalid,
+      positionMode,
+      positionReferenceId,
+      setPositionReferenceId,
+      setShowCollectionAfterSave,
+      showCollectionAfterSave,
+    } = placement,
+    {
+      canPageImagePreview,
+      closeImagePreview,
+      imagePreviewIndex,
+      imagePreviewItem,
+      imagePreviewItems,
+      imagePreviewKey,
+      moveImagePreview,
+      previewNoteLabel,
+      selectImagePreviewSide,
+      showImagePreview,
+    } = images,
+    {
+      handleAutoPopulate,
+      handleUndoScrape,
+      scrapeConflictOverlayOpen,
+      scrapeDetails,
+      scrapeProgress,
+      scrapeSummary,
+      scrapeToast,
+      scrapeUndo,
+      scrapedCount,
+      scrapedFieldSource,
+      scraping,
+    } = scrape,
+    wrapperClassName = overlay
+      ? "edit-note-overlay-content"
+      : "screen-stack note-editor-screen",
+    canNavigatePrevious = Boolean(previousNoteId) && !saving,
+    canNavigateNext = Boolean(nextNoteId) && !saving,
+    canScrapeUrl = !scraping && Boolean(form.url.trim()),
+    // Create mode titles the screen with the mode's own wording; edit mode
+    // titles it with the note's denomination, falling back the same way the
+    // slideshow does when the note has none.
+    screenTitle = isCreateMode
+      ? "Add note"
+      : form.denomination.trim() || "Untitled note",
+    scrapeSummaryText = scrapeSummary
+      ? formatScrapeSummary({
+          ...scrapeSummary,
+          count: scrapedCount,
+          source: scrapeProgress.source,
+        })
+      : "";
 
   useNoteEditorShortcuts({
     canNavigateNext,

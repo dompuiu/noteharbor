@@ -124,13 +124,19 @@ export function stickyCellAttributes(
   };
 }
 
-const highlightPatternCacheLimit = 200;
-// A filter query is one set of terms, and every visible row marks it in every
-// cell that matched. Compiling the expression per cell is the expensive part,
-// so compiled patterns are kept here, bounded, and shared by every cell of
-// the same query. Insertion order is the eviction order: a cleared cache only
-// costs a recompile on the next row.
-const highlightPatternCache = new Map<string, RegExp>();
+const highlightPatternCacheLimit = 200,
+  // A filter query is one set of terms, and every visible row marks it in every
+  // cell that matched. Compiling the expression per cell is the expensive part,
+  // so compiled patterns are kept here, bounded, and shared by every cell of
+  // the same query. Insertion order is the eviction order: a cleared cache only
+  // costs a recompile on the next row.
+  highlightPatternCache = new Map<string, RegExp>(),
+  tableThumbnailSlots: readonly (readonly [string, string])[] = [
+    ["front", "thumbnail"],
+    ["front", "full"],
+    ["back", "thumbnail"],
+    ["back", "full"],
+  ];
 
 // The matcher for a query, or null when there is nothing to mark — the empty
 // case returns before any allocation so an unfiltered table pays nothing.
@@ -145,21 +151,28 @@ export function compileHighlightTerms(
     return null;
   }
 
-  const cacheKey = needles.join("\u0000");
-  const cached = highlightPatternCache.get(cacheKey);
+  {
+    const cacheKey = needles.join("\u0000"),
+      cached = highlightPatternCache.get(cacheKey);
 
-  if (cached) {
-    return cached;
+    if (cached) {
+      return cached;
+    }
+
+    {
+      const pattern = new RegExp(
+        `(${needles.map(escapeRegExp).join("|")})`,
+        "gi",
+      );
+
+      if (highlightPatternCache.size >= highlightPatternCacheLimit) {
+        highlightPatternCache.clear();
+      }
+
+      highlightPatternCache.set(cacheKey, pattern);
+      return pattern;
+    }
   }
-
-  const pattern = new RegExp(`(${needles.map(escapeRegExp).join("|")})`, "gi");
-
-  if (highlightPatternCache.size >= highlightPatternCacheLimit) {
-    highlightPatternCache.clear();
-  }
-
-  highlightPatternCache.set(cacheKey, pattern);
-  return pattern;
 }
 
 // Marks the terms a row matched, so a result set explains itself instead of
@@ -170,22 +183,24 @@ export function highlightTerms(
   text: unknown,
   terms: readonly string[] | null | undefined,
 ): ReactNode {
-  const raw = textValue(text ?? "");
-  const pattern = compileHighlightTerms(terms);
+  const raw = textValue(text ?? ""),
+    pattern = compileHighlightTerms(terms);
 
   if (!pattern) {
     return raw;
   }
 
-  const parts = raw.split(pattern);
+  {
+    const parts = raw.split(pattern);
 
-  if (parts.length === 1) {
-    return raw;
+    if (parts.length === 1) {
+      return raw;
+    }
+
+    return parts.map((part, index) =>
+      index % 2 === 1 ? <mark key={index}>{part}</mark> : part,
+    );
   }
-
-  return parts.map((part, index) =>
-    index % 2 === 1 ? <mark key={index}>{part}</mark> : part,
-  );
 }
 
 export function versionedImagePath(
@@ -225,13 +240,6 @@ function pickFirstAvailableImage(
 
   return null;
 }
-
-const tableThumbnailSlots: readonly (readonly [string, string])[] = [
-  ["front", "thumbnail"],
-  ["front", "full"],
-  ["back", "thumbnail"],
-  ["back", "full"],
-];
 
 // The one derivation of a note's table picture. The row model carries it for
 // every note in the painted list; the screens that can talk about a note

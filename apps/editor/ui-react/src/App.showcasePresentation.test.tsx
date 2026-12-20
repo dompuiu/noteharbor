@@ -142,25 +142,36 @@ function currentHash() {
   return screen.getByTestId("hash").textContent;
 }
 
-const NOTE_WITH_BACK_ID = 100;
-const NOTE_FRONT_ONLY_ID = 200;
-const SUB_NOTE_ID = 300;
-const NOTE_WITH_BACK_NODE_ID = 400;
-const SUB_NOTE_NODE_ID = 410;
-const FRONT_ONLY_NODE_ID = 420;
-
-const FRONT = (id: number): ImageRecord =>
-  makeImage({
-    type: "front",
-    variant: "thumbnail",
-    localPath: `/api/images/notes/${id}/front.jpg`,
-  });
-
-const BACK = (id: number): ImageRecord =>
-  makeImage({
-    type: "back",
-    variant: "thumbnail",
-    localPath: `/api/images/notes/${id}/back.jpg`,
+const NOTE_WITH_BACK_ID = 100,
+  NOTE_FRONT_ONLY_ID = 200,
+  SUB_NOTE_ID = 300,
+  NOTE_WITH_BACK_NODE_ID = 400,
+  SUB_NOTE_NODE_ID = 410,
+  FRONT_ONLY_NODE_ID = 420,
+  FRONT = (id: number): ImageRecord =>
+    makeImage({
+      type: "front",
+      variant: "thumbnail",
+      localPath: `/api/images/notes/${id}/front.jpg`,
+    }),
+  BACK = (id: number): ImageRecord =>
+    makeImage({
+      type: "back",
+      variant: "thumbnail",
+      localPath: `/api/images/notes/${id}/back.jpg`,
+    }),
+  NOTE_WITH_BACK = note(NOTE_WITH_BACK_ID, {
+    denomination: "1 leu",
+    issue_date: "1917",
+    images: [FRONT(NOTE_WITH_BACK_ID), BACK(NOTE_WITH_BACK_ID)],
+  }),
+  NOTE_FRONT_ONLY = note(NOTE_FRONT_ONLY_ID, {
+    denomination: "5 lei",
+    issue_date: "1920",
+  }),
+  SUB_NOTE = note(SUB_NOTE_ID, {
+    denomination: "10 lei",
+    issue_date: "1930",
   });
 
 function note(
@@ -249,22 +260,6 @@ function categoryNode({
   });
 }
 
-const NOTE_WITH_BACK = note(NOTE_WITH_BACK_ID, {
-  denomination: "1 leu",
-  issue_date: "1917",
-  images: [FRONT(NOTE_WITH_BACK_ID), BACK(NOTE_WITH_BACK_ID)],
-});
-
-const NOTE_FRONT_ONLY = note(NOTE_FRONT_ONLY_ID, {
-  denomination: "5 lei",
-  issue_date: "1920",
-});
-
-const SUB_NOTE = note(SUB_NOTE_ID, {
-  denomination: "10 lei",
-  issue_date: "1930",
-});
-
 function presentationTree(): ShowcaseNode[] {
   return [
     categoryNode({
@@ -336,14 +331,13 @@ describe("browsing a showcase read-only", () => {
     renderAt(SHOWCASE_ROUTES.showcase(1));
 
     const noteCard = await screen.findByRole("button", {
-      name: "1917 · 1 leu",
-    });
-    const groupingCard = screen.getByRole("button", {
-      name: "Open grouping Sub",
-    });
-
-    const section = screen.getByRole("region", { name: "Category Summer" });
-    const cards = within(section).getAllByRole("button");
+        name: "1917 · 1 leu",
+      }),
+      groupingCard = screen.getByRole("button", {
+        name: "Open grouping Sub",
+      }),
+      section = screen.getByRole("region", { name: "Category Summer" }),
+      cards = within(section).getAllByRole("button");
     expect(cards.indexOf(noteCard)).toBeLessThan(cards.indexOf(groupingCard));
   });
 
@@ -565,10 +559,12 @@ describe("the note card in view mode", () => {
     const card = await openWithNote();
 
     await userEvent.hover(card);
-    const flip = card.querySelector(".showcase-card-flip");
-    expect(flip).not.toBeNull();
+    {
+      const flip = card.querySelector(".showcase-card-flip");
+      expect(flip).not.toBeNull();
 
-    await userEvent.click(required(flip));
+      await userEvent.click(required(flip));
+    }
     expect(card).toHaveAttribute("aria-pressed", "true");
     expect(within(card).getByRole("img")).toHaveAttribute(
       "src",

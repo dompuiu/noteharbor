@@ -8,16 +8,13 @@ import { test } from "node:test";
 import { CASES } from "./gate-drill.js";
 import { GATES, SCRIPT_EXEMPTIONS, TOOL_KINDS } from "./gates.js";
 
-const ROOT = resolve(import.meta.dirname, "..");
-const { scripts } = JSON.parse(
-  readFileSync(resolve(ROOT, "package.json"), "utf8"),
-);
-const prePushHook = readFileSync(resolve(ROOT, ".githooks/pre-push"), "utf8");
-
-const SCRIPT_PREFIX = /^(?:lint|test|gate)(?::|$)/;
-const AGGREGATE_RUN = /\b(?:npm|pnpm)\s+run\s+[\w:-]+/;
-const PRE_PUSH_COMMAND =
-  /^(?:(?:if|then|elif|else)\s+|&&\s*|\|\|\s*)?pnpm\s+(?:run\s+)?([A-Za-z][\w:-]*)/;
+const ROOT = resolve(import.meta.dirname, ".."),
+  { scripts } = JSON.parse(readFileSync(resolve(ROOT, "package.json"), "utf8")),
+  prePushHook = readFileSync(resolve(ROOT, ".githooks/pre-push"), "utf8"),
+  SCRIPT_PREFIX = /^(?:lint|test|gate)(?::|$)/,
+  AGGREGATE_RUN = /\b(?:npm|pnpm)\s+run\s+[\w:-]+/,
+  PRE_PUSH_COMMAND =
+    /^(?:(?:if|then|elif|else)\s+|&&\s*|\|\|\s*)?pnpm\s+(?:run\s+)?([A-Za-z][\w:-]*)/;
 
 function prePushScripts() {
   const names = new Set();
@@ -26,9 +23,11 @@ function prePushScripts() {
     if (trimmed.startsWith("#")) {
       continue;
     }
-    const match = PRE_PUSH_COMMAND.exec(trimmed);
-    if (match) {
-      names.add(match[1]);
+    {
+      const match = PRE_PUSH_COMMAND.exec(trimmed);
+      if (match) {
+        names.add(match[1]);
+      }
     }
   }
   return names;
@@ -104,15 +103,17 @@ void test("every leaf lint, test, or gate script is covered or exempt", () => {
   for (const name of prePushScripts()) {
     covered.add(name);
   }
-  const exempt = new Set(SCRIPT_EXEMPTIONS.map(({ script }) => script));
-  const uncovered = leafScripts().filter(
-    (name) => !covered.has(name) && !exempt.has(name),
-  );
-  assert.deepEqual(
-    uncovered,
-    [],
-    `uncovered lint/test/gate scripts: ${uncovered.join(", ")}`,
-  );
+  {
+    const exempt = new Set(SCRIPT_EXEMPTIONS.map(({ script }) => script)),
+      uncovered = leafScripts().filter(
+        (name) => !covered.has(name) && !exempt.has(name),
+      );
+    assert.deepEqual(
+      uncovered,
+      [],
+      `uncovered lint/test/gate scripts: ${uncovered.join(", ")}`,
+    );
+  }
 });
 
 void test("every script exemption names a script and a reason", () => {
@@ -131,8 +132,8 @@ void test("every script exemption names a script and a reason", () => {
 });
 
 void test("every commit gate has a gate-drill case", () => {
-  const gates = new Map(GATES.map((gate) => [gate.id, gate]));
-  const covered = new Set();
+  const gates = new Map(GATES.map((gate) => [gate.id, gate])),
+    covered = new Set();
   for (const item of CASES) {
     assert.ok(
       gates.has(item.gate),
@@ -140,12 +141,14 @@ void test("every commit gate has a gate-drill case", () => {
     );
     covered.add(item.gate);
   }
-  const missing = [...gates.keys()].filter((id) => !covered.has(id));
-  assert.deepEqual(
-    missing,
-    [],
-    `commit gates without a gate-drill case: ${missing.join(", ")}`,
-  );
+  {
+    const missing = [...gates.keys()].filter((id) => !covered.has(id));
+    assert.deepEqual(
+      missing,
+      [],
+      `commit gates without a gate-drill case: ${missing.join(", ")}`,
+    );
+  }
 });
 
 void test("gate-drill refusal cases name their gate failure message", () => {

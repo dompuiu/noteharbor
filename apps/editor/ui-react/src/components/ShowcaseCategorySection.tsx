@@ -21,9 +21,9 @@ function countLabel(count: number, singular: string, plural: string) {
 
 function categoryMeta(children: ShowcaseNode[]) {
   const groupings = children.filter(
-    (node) => node.node_type === "grouping",
-  ).length;
-  const entries = children.length - groupings;
+      (node) => node.node_type === "grouping",
+    ).length,
+    entries = children.length - groupings;
   return [
     entries > 0 ? countLabel(entries, "entry", "entries") : "",
     groupings > 0 ? countLabel(groupings, "grouping", "groupings") : "",
@@ -66,8 +66,8 @@ function ShowcaseCategorySection({
   onSetCover,
   onClearCover,
 }: ShowcaseCategorySectionProps) {
-  const { children } = category;
-  const meta = categoryMeta(children);
+  const { children } = category,
+    meta = categoryMeta(children);
 
   return (
     <section

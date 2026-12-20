@@ -26,19 +26,21 @@ describe.each(cases)(
   "$name",
   ({ Control, groupName, value, optionLabel, changedValue }) => {
     test("changes on radio selection and handles ArrowDown and ArrowUp", () => {
-      const onChange = vi.fn();
-      const onArrowDown = vi.fn();
+      const onChange = vi.fn(),
+        onArrowDown = vi.fn();
       render(
         <Control onChange={onChange} onArrowDown={onArrowDown} value={value} />,
       );
-      const group = screen.getByRole("group", { name: groupName });
+      {
+        const group = screen.getByRole("group", { name: groupName });
 
-      fireEvent.click(screen.getByRole("radio", { name: optionLabel }));
-      expect(onChange).toHaveBeenCalledWith(changedValue);
+        fireEvent.click(screen.getByRole("radio", { name: optionLabel }));
+        expect(onChange).toHaveBeenCalledWith(changedValue);
 
-      expect(fireEvent.keyDown(group, { key: "ArrowDown" })).toBe(false);
-      expect(onArrowDown).toHaveBeenCalled();
-      expect(fireEvent.keyDown(group, { key: "ArrowUp" })).toBe(false);
+        expect(fireEvent.keyDown(group, { key: "ArrowDown" })).toBe(false);
+        expect(onArrowDown).toHaveBeenCalled();
+        expect(fireEvent.keyDown(group, { key: "ArrowUp" })).toBe(false);
+      }
     });
   },
 );

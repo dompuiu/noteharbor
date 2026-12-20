@@ -4,10 +4,8 @@ import { makeImage, makeNote } from "../test/fixtures";
 import { imageSlots } from "./noteForm";
 import { useNoteImages } from "./useNoteImages";
 
-const frontFull = imageSlots.find((slot) => slot.key === "image_front_full")!;
-const frontThumb = imageSlots.find(
-  (slot) => slot.key === "image_front_thumbnail",
-)!;
+const frontFull = imageSlots.find((slot) => slot.key === "image_front_full")!,
+  frontThumb = imageSlots.find((slot) => slot.key === "image_front_thumbnail")!;
 
 beforeEach(() => {
   vi.stubGlobal("URL", {
@@ -80,24 +78,30 @@ describe("useNoteImages previews", () => {
   test("removing the previewed image clears the preview key", () => {
     const trigger = document.createElement("button");
     document.body.append(trigger);
-    const { result } = renderHook(() =>
-      useNoteImages({ denomination: "20 lei" }),
-    );
+    {
+      const { result } = renderHook(() =>
+        useNoteImages({ denomination: "20 lei" }),
+      );
 
-    act(() =>
-      result.current.loadNote(
-        makeNote({
-          images: [
-            makeImage({ type: "front", variant: "full", localPath: "/f.jpg" }),
-          ],
-        }),
-      ),
-    );
-    act(() => result.current.openImagePreview(frontFull, trigger));
-    expect(result.current.imagePreviewKey).toBe("image_front_full");
+      act(() =>
+        result.current.loadNote(
+          makeNote({
+            images: [
+              makeImage({
+                type: "front",
+                variant: "full",
+                localPath: "/f.jpg",
+              }),
+            ],
+          }),
+        ),
+      );
+      act(() => result.current.openImagePreview(frontFull, trigger));
+      expect(result.current.imagePreviewKey).toBe("image_front_full");
 
-    act(() => result.current.markSlotDeleted(frontFull));
-    expect(result.current.imagePreviewKey).toBeNull();
+      act(() => result.current.markSlotDeleted(frontFull));
+      expect(result.current.imagePreviewKey).toBeNull();
+    }
     trigger.remove();
   });
 });
@@ -105,10 +109,10 @@ describe("useNoteImages previews", () => {
 describe("useNoteImages slot edits", () => {
   test("ignores invalid files and tracks thumbnail uploads and deletes", () => {
     const { result } = renderHook(() =>
-      useNoteImages({ denomination: "20 lei" }),
-    );
-    const file = new File(["x"], "front.png", { type: "image/png" });
-    const invalid = new File(["x"], "front.txt", { type: "text/plain" });
+        useNoteImages({ denomination: "20 lei" }),
+      ),
+      file = new File(["x"], "front.png", { type: "image/png" }),
+      invalid = new File(["x"], "front.txt", { type: "text/plain" });
 
     act(() => result.current.setSlotFile(frontThumb, invalid));
     expect(result.current.pendingImages).toEqual({});

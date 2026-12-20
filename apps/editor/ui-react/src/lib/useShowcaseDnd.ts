@@ -22,27 +22,28 @@ export function useShowcaseDnd({
   onMoveNode,
 }: UseShowcaseDndOptions) {
   const [dragState, setDragState] = useState<DragState | null>(null);
-  const handleDragState = useCallback((next: unknown) => {
-    setDragState(isDragState(next) ? next : null);
-  }, []);
+  {
+    const handleDragState = useCallback((next: unknown) => {
+      setDragState(isDragState(next) ? next : null);
+    }, []);
 
-  // The ancestor rail's drop: append to the chosen level, which is the only
-  // outdent gesture when the target level's cards are not on screen.
-  function handleDropAtLevel(levelId: number | null) {
-    if (dragState?.sourceId == null) {
-      return;
+    // The ancestor rail's drop: append to the chosen level, which is the only
+    // outdent gesture when the target level's cards are not on screen.
+    function handleDropAtLevel(levelId: number | null) {
+      if (dragState?.sourceId == null) {
+        return;
+      }
+
+      const level =
+          levelId == null ? null : findNodeById(nodesRef.current, levelId),
+        siblings = levelId == null ? nodesRef.current : (level?.children ?? []),
+        position = appendPositionFor(siblings, dragState.sourceId),
+        { sourceId } = dragState;
+
+      setDragState(null);
+      void onMoveNode(sourceId, levelId, position);
     }
 
-    const level =
-      levelId == null ? null : findNodeById(nodesRef.current, levelId);
-    const siblings =
-      levelId == null ? nodesRef.current : (level?.children ?? []);
-    const position = appendPositionFor(siblings, dragState.sourceId);
-    const { sourceId } = dragState;
-
-    setDragState(null);
-    void onMoveNode(sourceId, levelId, position);
+    return { dragState, handleDragState, handleDropAtLevel };
   }
-
-  return { dragState, handleDragState, handleDropAtLevel };
 }

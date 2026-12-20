@@ -55,8 +55,10 @@ describe("Note editor save announcements", () => {
 
     await user.click(screen.getByRole("button", { name: "Save" }));
 
-    const alert = await screen.findByRole("alert");
-    expect(alert).toHaveTextContent("The note could not be saved.");
+    {
+      const alert = await screen.findByRole("alert");
+      expect(alert).toHaveTextContent("The note could not be saved.");
+    }
   });
 
   test("the form is busy while a save is in flight", async () => {
@@ -69,29 +71,33 @@ describe("Note editor save announcements", () => {
     );
     const user = userEvent.setup();
     await renderLoadedForm();
-    const form = document.querySelector("#edit-note-form");
+    {
+      const form = document.querySelector("#edit-note-form");
 
-    await user.click(screen.getByRole("button", { name: "Save" }));
+      await user.click(screen.getByRole("button", { name: "Save" }));
 
-    await waitFor(() => expect(form).toHaveAttribute("aria-busy", "true"));
+      await waitFor(() => expect(form).toHaveAttribute("aria-busy", "true"));
 
-    await act(async () => {
-      resolveSave?.({ note: notePayload() });
-    });
+      await act(async () => {
+        resolveSave?.({ note: notePayload() });
+      });
 
-    await waitFor(() => expect(form).not.toHaveAttribute("aria-busy"));
+      await waitFor(() => expect(form).not.toHaveAttribute("aria-busy"));
+    }
   });
 
   test("a save that stays on the note is announced", async () => {
-    const onSaveSuccess = vi.fn();
-    const user = userEvent.setup();
+    const onSaveSuccess = vi.fn(),
+      user = userEvent.setup();
     await renderLoadedForm({ onSaveSuccess });
 
     await user.click(screen.getByRole("button", { name: "Save" }));
 
     await waitFor(() => expect(onSaveSuccess).toHaveBeenCalledTimes(1));
-    const announcer = document.querySelector(".note-editor-announcer");
-    expect(announcer).toHaveAttribute("aria-live", "polite");
-    expect(announcer).toHaveTextContent("Note saved.");
+    {
+      const announcer = document.querySelector(".note-editor-announcer");
+      expect(announcer).toHaveAttribute("aria-live", "polite");
+      expect(announcer).toHaveTextContent("Note saved.");
+    }
   });
 });

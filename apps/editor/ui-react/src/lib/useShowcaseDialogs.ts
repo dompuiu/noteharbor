@@ -42,27 +42,23 @@ export function useShowcaseDialogs({
 }: UseShowcaseDialogsOptions) {
   // The merged add dialog's insertion point. `parent` is the container whose
   // grid the add tile or item menu belongs to; `afterId` null means append.
-  const [addTarget, setAddTarget] = useState<AddTarget | null>(null);
-  // A catalog shell or note card waiting for the one library note that
-  // replaces it in place.
-  const [replaceNodeId, setReplaceNodeId] = useState<number | null>(null);
-  // The Note card whose Compare tray is open.
-  const [siblingTrayNodeId, setSiblingTrayNodeId] = useState<number | null>(
-    null,
-  );
-  const siblingTrayReturnNodeIdRef = useRef<number | null>(null);
-  // The name dialog: adding a grouping after an item, or renaming a node.
-  const [nameDialog, setNameDialog] = useState<NameDialogState | null>(null);
-  // The catalog shell whose metadata is being edited.
-  const [editShellId, setEditShellId] = useState<number | null>(null);
-  // The card whose "Move into…" dialog is open.
-  const [moveTargetId, setMoveTargetId] = useState<number | null>(null);
-  // The Category or Grouping whose subtree is being copied to another Showcase.
-  const [duplicateSourceId, setDuplicateSourceId] = useState<number | null>(
-    null,
-  );
-  // Card whose menu opened the duplicate dialog; it takes focus back on close.
-  const duplicateReturnNodeIdRef = useRef<number | null>(null);
+  const [addTarget, setAddTarget] = useState<AddTarget | null>(null),
+    // A catalog shell or note card waiting for the one library note that
+    // replaces it in place.
+    [replaceNodeId, setReplaceNodeId] = useState<number | null>(null),
+    // The Note card whose Compare tray is open.
+    [siblingTrayNodeId, setSiblingTrayNodeId] = useState<number | null>(null),
+    siblingTrayReturnNodeIdRef = useRef<number | null>(null),
+    // The name dialog: adding a grouping after an item, or renaming a node.
+    [nameDialog, setNameDialog] = useState<NameDialogState | null>(null),
+    // The catalog shell whose metadata is being edited.
+    [editShellId, setEditShellId] = useState<number | null>(null),
+    // The card whose "Move into…" dialog is open.
+    [moveTargetId, setMoveTargetId] = useState<number | null>(null),
+    // The Category or Grouping whose subtree is being copied to another Showcase.
+    [duplicateSourceId, setDuplicateSourceId] = useState<number | null>(null),
+    // Card whose menu opened the duplicate dialog; it takes focus back on close.
+    duplicateReturnNodeIdRef = useRef<number | null>(null);
 
   function openAdd(
     parent: ShowcaseNode | null,
@@ -86,184 +82,196 @@ export function useShowcaseDialogs({
 
   // The item menu's three "add … after" actions share this: one dialog, each
   // on its own tab, anchored after the item the menu was opened from.
-  const addAfter =
-    (mode: AddMode) =>
-    (parent: ShowcaseNode | null, node?: ShowcaseNode | null) =>
-      openAdd(parent, node?.id ?? null, mode);
+  {
+    const addAfter =
+      (mode: AddMode) =>
+      (parent: ShowcaseNode | null, node?: ShowcaseNode | null) =>
+        openAdd(parent, node?.id ?? null, mode);
 
-  function openRename(node: ShowcaseNode) {
-    const isCategory = node.node_type === "category";
-    setNameDialog({
-      kind: "rename",
-      node,
-      title: `Rename ${isCategory ? "category" : "grouping"}`,
-      subtitle: isCategory
-        ? "Pick a category from the pool or type a new name. Only this showcase changes."
-        : "The new name is saved immediately.",
-      label: "Name",
-      initialValue: node.name ?? "",
-      submitLabel: "Save name",
-      suggestionsLabel: isCategory ? "Category suggestions" : undefined,
-    });
-  }
-
-  function openDuplicate(node: ShowcaseNode) {
-    duplicateReturnNodeIdRef.current = node.id;
-    setDuplicateSourceId(node.id);
-  }
-
-  function closeDuplicate() {
-    setDuplicateSourceId(null);
-  }
-
-  function openReplaceFinder(node: ShowcaseNode) {
-    setReplaceNodeId(node.id);
-  }
-
-  const closeSiblingTray = useCallback(() => {
-    setSiblingTrayNodeId(null);
-  }, []);
-
-  function openSiblingTray(node: ShowcaseNode | null) {
-    if (!node || !isNoteNode(node) || !node.note) {
-      return;
+    function openRename(node: ShowcaseNode) {
+      const isCategory = node.node_type === "category";
+      setNameDialog({
+        kind: "rename",
+        node,
+        title: `Rename ${isCategory ? "category" : "grouping"}`,
+        subtitle: isCategory
+          ? "Pick a category from the pool or type a new name. Only this showcase changes."
+          : "The new name is saved immediately.",
+        label: "Name",
+        initialValue: node.name ?? "",
+        submitLabel: "Save name",
+        suggestionsLabel: isCategory ? "Category suggestions" : undefined,
+      });
     }
 
-    siblingTrayReturnNodeIdRef.current = node.id;
-    setSiblingTrayNodeId(node.id);
+    function openDuplicate(node: ShowcaseNode) {
+      duplicateReturnNodeIdRef.current = node.id;
+      setDuplicateSourceId(node.id);
+    }
+
+    function closeDuplicate() {
+      setDuplicateSourceId(null);
+    }
+
+    function openReplaceFinder(node: ShowcaseNode) {
+      setReplaceNodeId(node.id);
+    }
+
+    {
+      const closeSiblingTray = useCallback(() => {
+        setSiblingTrayNodeId(null);
+      }, []);
+
+      function openSiblingTray(node: ShowcaseNode | null) {
+        if (!node || !isNoteNode(node) || !node.note) {
+          return;
+        }
+
+        siblingTrayReturnNodeIdRef.current = node.id;
+        setSiblingTrayNodeId(node.id);
+      }
+
+      function browseAllSiblings(node: ShowcaseNode) {
+        // The picker takes focus, so the tray must not pull it back to the chip.
+        siblingTrayReturnNodeIdRef.current = null;
+        setSiblingTrayNodeId(null);
+        setReplaceNodeId(node.id);
+      }
+
+      // Closing the duplicate dialog returns focus to the menu trigger that opened
+      // it, so keyboard flow is not lost with the overlay.
+      useEffect(() => {
+        if (duplicateSourceId != null) {
+          return;
+        }
+
+        const nodeId = duplicateReturnNodeIdRef.current;
+
+        if (nodeId == null) {
+          return;
+        }
+
+        duplicateReturnNodeIdRef.current = null;
+
+        {
+          const card = sectionRef.current?.querySelector<HTMLElement>(
+              showcaseCardSelector(nodeId),
+            ),
+            // The menu trigger is the card's sibling, not a descendant.
+            trigger = card?.parentElement?.querySelector<HTMLElement>(
+              ".showcase-item-menu-trigger",
+            );
+
+          (trigger ?? card)?.focus();
+        }
+      }, [duplicateSourceId, sectionRef]);
+
+      // Closing the tray returns focus to the chip that opened it. After a
+      // replacement the chip is still there (the old Note became a sibling), but a
+      // count that dropped to zero falls back to the card itself. Browse all notes
+      // clears the return id so the picker keeps focus.
+      useEffect(() => {
+        if (siblingTrayNodeId != null) {
+          return;
+        }
+
+        const nodeId = siblingTrayReturnNodeIdRef.current;
+
+        if (nodeId == null) {
+          return;
+        }
+
+        siblingTrayReturnNodeIdRef.current = null;
+        requestAnimationFrame(() => {
+          const cell = sectionRef.current?.querySelector<HTMLElement>(
+            `.showcase-catalog-cell[data-showcase-node-id="${nodeId}"]`,
+          );
+          (
+            cell?.querySelector<HTMLElement>(
+              '[data-showcase-focus="siblings"]',
+            ) ?? cell?.querySelector<HTMLElement>(".showcase-card")
+          )?.focus();
+        });
+      }, [sectionRef, siblingTrayNodeId]);
+
+      {
+        const replaceNode =
+            replaceNodeId == null ? null : findNodeById(nodes, replaceNodeId),
+          siblingTrayNode =
+            siblingTrayNodeId == null
+              ? null
+              : findNodeById(nodes, siblingTrayNodeId),
+          editShellNode =
+            editShellId == null ? null : findNodeById(nodes, editShellId),
+          moveTargetNode =
+            moveTargetId == null ? null : findNodeById(nodes, moveTargetId),
+          duplicateSourceNode =
+            duplicateSourceId == null
+              ? null
+              : findNodeById(nodes, duplicateSourceId),
+          otherShowcases = useMemo(
+            () => showcases.filter((entry) => entry.id !== showcaseId),
+            [showcaseId, showcases],
+          ),
+          placedCategoryIds = new Set(
+            nodes
+              .map((node) => node.category_id)
+              .filter((categoryId) => categoryId != null),
+          ),
+          placedCategoryNames = new Set(
+            nodes
+              .filter((node) => node.node_type === "category")
+              .map((node) => String(node.name ?? "").toLowerCase()),
+          ),
+          availableCategories = categories.filter(
+            (category) =>
+              !placedCategoryIds.has(category.id) &&
+              !placedCategoryNames.has(String(category.name).toLowerCase()),
+          ),
+          // A category name field is a pool picker, whether it creates or renames; a
+          // grouping name field has no pool. Read live so the delete action updates it.
+          nameDialogSuggestions = !nameDialog
+            ? []
+            : nameDialog.kind === "add-category" ||
+                nameDialog.node.node_type === "category"
+              ? availableCategories
+              : (nameDialog.suggestions ?? []);
+
+        return {
+          addTarget,
+          setAddTarget,
+          replaceNodeId,
+          setReplaceNodeId,
+          siblingTrayNodeId,
+          setSiblingTrayNodeId,
+          nameDialog,
+          setNameDialog,
+          editShellId,
+          setEditShellId,
+          moveTargetId,
+          setMoveTargetId,
+          duplicateSourceId,
+          replaceNode,
+          siblingTrayNode,
+          editShellNode,
+          moveTargetNode,
+          duplicateSourceNode,
+          otherShowcases,
+          nameDialogSuggestions,
+          openAdd,
+          openAddCategory,
+          addAfter,
+          openRename,
+          openDuplicate,
+          closeDuplicate,
+          openReplaceFinder,
+          closeSiblingTray,
+          openSiblingTray,
+          browseAllSiblings,
+        };
+      }
+    }
   }
-
-  function browseAllSiblings(node: ShowcaseNode) {
-    // The picker takes focus, so the tray must not pull it back to the chip.
-    siblingTrayReturnNodeIdRef.current = null;
-    setSiblingTrayNodeId(null);
-    setReplaceNodeId(node.id);
-  }
-
-  // Closing the duplicate dialog returns focus to the menu trigger that opened
-  // it, so keyboard flow is not lost with the overlay.
-  useEffect(() => {
-    if (duplicateSourceId != null) {
-      return;
-    }
-
-    const nodeId = duplicateReturnNodeIdRef.current;
-
-    if (nodeId == null) {
-      return;
-    }
-
-    duplicateReturnNodeIdRef.current = null;
-
-    const card = sectionRef.current?.querySelector<HTMLElement>(
-      showcaseCardSelector(nodeId),
-    );
-    // The menu trigger is the card's sibling, not a descendant.
-    const trigger = card?.parentElement?.querySelector<HTMLElement>(
-      ".showcase-item-menu-trigger",
-    );
-
-    (trigger ?? card)?.focus();
-  }, [duplicateSourceId, sectionRef]);
-
-  // Closing the tray returns focus to the chip that opened it. After a
-  // replacement the chip is still there (the old Note became a sibling), but a
-  // count that dropped to zero falls back to the card itself. Browse all notes
-  // clears the return id so the picker keeps focus.
-  useEffect(() => {
-    if (siblingTrayNodeId != null) {
-      return;
-    }
-
-    const nodeId = siblingTrayReturnNodeIdRef.current;
-
-    if (nodeId == null) {
-      return;
-    }
-
-    siblingTrayReturnNodeIdRef.current = null;
-    requestAnimationFrame(() => {
-      const cell = sectionRef.current?.querySelector<HTMLElement>(
-        `.showcase-catalog-cell[data-showcase-node-id="${nodeId}"]`,
-      );
-      (
-        cell?.querySelector<HTMLElement>('[data-showcase-focus="siblings"]') ??
-        cell?.querySelector<HTMLElement>(".showcase-card")
-      )?.focus();
-    });
-  }, [sectionRef, siblingTrayNodeId]);
-
-  const replaceNode =
-    replaceNodeId == null ? null : findNodeById(nodes, replaceNodeId);
-  const siblingTrayNode =
-    siblingTrayNodeId == null ? null : findNodeById(nodes, siblingTrayNodeId);
-  const editShellNode =
-    editShellId == null ? null : findNodeById(nodes, editShellId);
-  const moveTargetNode =
-    moveTargetId == null ? null : findNodeById(nodes, moveTargetId);
-  const duplicateSourceNode =
-    duplicateSourceId == null ? null : findNodeById(nodes, duplicateSourceId);
-  const otherShowcases = useMemo(
-    () => showcases.filter((entry) => entry.id !== showcaseId),
-    [showcaseId, showcases],
-  );
-
-  const placedCategoryIds = new Set(
-    nodes
-      .map((node) => node.category_id)
-      .filter((categoryId) => categoryId != null),
-  );
-  const placedCategoryNames = new Set(
-    nodes
-      .filter((node) => node.node_type === "category")
-      .map((node) => String(node.name ?? "").toLowerCase()),
-  );
-  const availableCategories = categories.filter(
-    (category) =>
-      !placedCategoryIds.has(category.id) &&
-      !placedCategoryNames.has(String(category.name).toLowerCase()),
-  );
-  // A category name field is a pool picker, whether it creates or renames; a
-  // grouping name field has no pool. Read live so the delete action updates it.
-  const nameDialogSuggestions = !nameDialog
-    ? []
-    : nameDialog.kind === "add-category" ||
-        nameDialog.node.node_type === "category"
-      ? availableCategories
-      : (nameDialog.suggestions ?? []);
-
-  return {
-    addTarget,
-    setAddTarget,
-    replaceNodeId,
-    setReplaceNodeId,
-    siblingTrayNodeId,
-    setSiblingTrayNodeId,
-    nameDialog,
-    setNameDialog,
-    editShellId,
-    setEditShellId,
-    moveTargetId,
-    setMoveTargetId,
-    duplicateSourceId,
-    replaceNode,
-    siblingTrayNode,
-    editShellNode,
-    moveTargetNode,
-    duplicateSourceNode,
-    otherShowcases,
-    nameDialogSuggestions,
-    openAdd,
-    openAddCategory,
-    addAfter,
-    openRename,
-    openDuplicate,
-    closeDuplicate,
-    openReplaceFinder,
-    closeSiblingTray,
-    openSiblingTray,
-    browseAllSiblings,
-  };
 }
 
 export type ShowcaseDialogs = ReturnType<typeof useShowcaseDialogs>;

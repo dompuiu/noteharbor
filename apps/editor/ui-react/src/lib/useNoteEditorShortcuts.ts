@@ -74,8 +74,8 @@ export function useNoteEditorShortcuts({
         return;
       }
 
-      const goNext = event.key === "ArrowRight";
-      const goPrevious = event.key === "ArrowLeft";
+      const goNext = event.key === "ArrowRight",
+        goPrevious = event.key === "ArrowLeft";
 
       if (!goNext && !goPrevious) {
         return;

@@ -10,16 +10,15 @@ import {
 } from "../test/fixtures";
 import type { Note, ShowcaseNode } from "../types/domain";
 
-const DEFAULT_NOTE_ID = 100;
-const FIRST_NOTE_NODE_ID = 11;
-const SECOND_NOTE_NODE_ID = 12;
-const THIRD_NOTE_NODE_ID = 13;
-
-const FRONT = makeImage({
-  type: "front",
-  variant: "thumbnail",
-  localPath: "/api/images/notes/100/front-thumbnail.jpg",
-});
+const DEFAULT_NOTE_ID = 100,
+  FIRST_NOTE_NODE_ID = 11,
+  SECOND_NOTE_NODE_ID = 12,
+  THIRD_NOTE_NODE_ID = 13,
+  FRONT = makeImage({
+    type: "front",
+    variant: "thumbnail",
+    localPath: "/api/images/notes/100/front-thumbnail.jpg",
+  });
 
 function note(id = DEFAULT_NOTE_ID): Note {
   return makeNote({
@@ -67,12 +66,12 @@ interface RenderCardOptions {
 }
 
 function renderCard(node: ShowcaseNode, options: RenderCardOptions = {}) {
-  const grip = <span data-testid="grouping-grip" />;
-  const menu = (
-    <button data-testid="grouping-menu" type="button">
-      Actions
-    </button>
-  );
+  const grip = <span data-testid="grouping-grip" />,
+    menu = (
+      <button data-testid="grouping-menu" type="button">
+        Actions
+      </button>
+    );
 
   return render(
     <ShowcaseGroupingCard
@@ -87,16 +86,15 @@ function renderCard(node: ShowcaseNode, options: RenderCardOptions = {}) {
 
 describe("ShowcaseGroupingCard folio", () => {
   test("one header carries the grip, name and actions menu", () => {
-    const { container } = renderCard(groupingNode([noteNode()]));
-
-    const card = screen.getByRole("button", {
-      name: "Open grouping 1 leu - Tip 1 (1915-1938)",
-    });
-    const header = requireElement(
-      container.querySelector(".showcase-grouping-head"),
-    );
-    const grip = screen.getByTestId("grouping-grip");
-    const menu = screen.getByTestId("grouping-menu");
+    const { container } = renderCard(groupingNode([noteNode()])),
+      card = screen.getByRole("button", {
+        name: "Open grouping 1 leu - Tip 1 (1915-1938)",
+      }),
+      header = requireElement(
+        container.querySelector(".showcase-grouping-head"),
+      ),
+      grip = screen.getByTestId("grouping-grip"),
+      menu = screen.getByTestId("grouping-menu");
 
     expect(header).not.toBeNull();
     expect(header).toHaveTextContent("1 leu - Tip 1 (1915-1938)");
@@ -115,32 +113,33 @@ describe("ShowcaseGroupingCard folio", () => {
       container.querySelector(".showcase-grouping-action"),
     ).toHaveTextContent("Open");
     // The card is tabbed before the actions menu, matching catalog cards.
-    const buttons = container.querySelectorAll("button");
-    expect(buttons[0]).toBe(card);
-    expect(buttons[1]).toBe(menu);
+    {
+      const buttons = container.querySelectorAll("button");
+      expect(buttons[0]).toBe(card);
+      expect(buttons[1]).toBe(menu);
+    }
   });
 
   test("the footer summarizes direct children and no count sits in the header", () => {
     const node = groupingNode([
-      noteNode(FIRST_NOTE_NODE_ID),
-      noteNode(SECOND_NOTE_NODE_ID),
-      makeShowcaseNode({
-        id: 30,
-        node_type: "grouping",
-        name: "Deep",
-      }),
-      makeShowcaseNode({
-        id: 40,
-        node_type: "catalog_entry",
-        entry: makeCatalogEntry({
-          catalog_number: "22",
-          denomination: "1 leu",
+        noteNode(FIRST_NOTE_NODE_ID),
+        noteNode(SECOND_NOTE_NODE_ID),
+        makeShowcaseNode({
+          id: 30,
+          node_type: "grouping",
+          name: "Deep",
         }),
-      }),
-    ]);
-    const { container } = renderCard(node);
-
-    const summary = container.querySelector(".showcase-grouping-summary");
+        makeShowcaseNode({
+          id: 40,
+          node_type: "catalog_entry",
+          entry: makeCatalogEntry({
+            catalog_number: "22",
+            denomination: "1 leu",
+          }),
+        }),
+      ]),
+      { container } = renderCard(node),
+      summary = container.querySelector(".showcase-grouping-summary");
     expect(summary).toHaveTextContent("2 notes · 1 placeholder · 1 grouping");
     expect(
       container.querySelector(".showcase-grouping-head"),
@@ -162,17 +161,17 @@ describe("ShowcaseGroupingCard folio", () => {
   });
 
   test("the resolved cover is the image and the button opens the grouping", async () => {
-    const onOpen = vi.fn();
-    const cover = note(DEFAULT_NOTE_ID);
-    const { container } = renderCard(
-      groupingNode([noteNode(FIRST_NOTE_NODE_ID, cover)], {
-        cover_note: cover,
-      }),
-      { onOpen },
-    );
-    const card = screen.getByRole("button", {
-      name: "Open grouping 1 leu - Tip 1 (1915-1938)",
-    });
+    const onOpen = vi.fn(),
+      cover = note(DEFAULT_NOTE_ID),
+      { container } = renderCard(
+        groupingNode([noteNode(FIRST_NOTE_NODE_ID, cover)], {
+          cover_note: cover,
+        }),
+        { onOpen },
+      ),
+      card = screen.getByRole("button", {
+        name: "Open grouping 1 leu - Tip 1 (1915-1938)",
+      });
 
     expect(within(card).getByText("1 leu - Tip 1 (1915-1938)")).toBeVisible();
     expect(card.querySelector("img")).toHaveAttribute(
@@ -189,33 +188,36 @@ describe("ShowcaseGroupingCard folio", () => {
 describe("ShowcaseGroupingCard rail label", () => {
   test("the Auction rail turns the grouping into a cover/identity split", () => {
     const { container } = renderCard(
-      groupingNode([
-        noteNode(FIRST_NOTE_NODE_ID),
-        noteNode(SECOND_NOTE_NODE_ID),
-        noteNode(THIRD_NOTE_NODE_ID),
-      ]),
-      { layout: "rail" },
-    );
-
-    const card = screen.getByRole("button", {
-      name: "Open grouping 1 leu - Tip 1 (1915-1938)",
-    });
-    const rail = requireElement(
-      container.querySelector(".showcase-grouping-rail-body"),
-    );
+        groupingNode([
+          noteNode(FIRST_NOTE_NODE_ID),
+          noteNode(SECOND_NOTE_NODE_ID),
+          noteNode(THIRD_NOTE_NODE_ID),
+        ]),
+        { layout: "rail" },
+      ),
+      card = screen.getByRole("button", {
+        name: "Open grouping 1 leu - Tip 1 (1915-1938)",
+      }),
+      rail = requireElement(
+        container.querySelector(".showcase-grouping-rail-body"),
+      );
 
     expect(card).toHaveClass("showcase-card--grouping-rail");
     expect(rail).not.toBeNull();
     expect(rail).toHaveTextContent("Grouping");
     // The folder leads the kicker, as it leads the folio header.
-    const kickerIcon = rail.querySelector(".showcase-grouping-kicker svg");
-    expect(kickerIcon).not.toBeNull();
-    expect(kickerIcon).toHaveClass("showcase-grouping-kicker-icon");
-    const nameText = requireElement(
-      rail.querySelector(".showcase-grouping-name-text"),
-    );
-    expect(nameText).not.toBeNull();
-    expect(nameText.querySelector("svg")).toBeNull();
+    {
+      const kickerIcon = rail.querySelector(".showcase-grouping-kicker svg");
+      expect(kickerIcon).not.toBeNull();
+      expect(kickerIcon).toHaveClass("showcase-grouping-kicker-icon");
+    }
+    {
+      const nameText = requireElement(
+        rail.querySelector(".showcase-grouping-name-text"),
+      );
+      expect(nameText).not.toBeNull();
+      expect(nameText.querySelector("svg")).toBeNull();
+    }
     expect(rail).toHaveTextContent("3 notes");
     expect(
       rail.querySelector(".showcase-grouping-rail-count"),
@@ -231,14 +233,14 @@ describe("ShowcaseGroupingCard rail label", () => {
 
   test("the rail label still carries the grip and menu outside the button", () => {
     const { container } = renderCard(
-      groupingNode([noteNode(FIRST_NOTE_NODE_ID)]),
-      {
-        layout: "rail",
-      },
-    );
-    const card = screen.getByRole("button", {
-      name: "Open grouping 1 leu - Tip 1 (1915-1938)",
-    });
+        groupingNode([noteNode(FIRST_NOTE_NODE_ID)]),
+        {
+          layout: "rail",
+        },
+      ),
+      card = screen.getByRole("button", {
+        name: "Open grouping 1 leu - Tip 1 (1915-1938)",
+      });
 
     expect(card).not.toContainElement(screen.getByTestId("grouping-grip"));
     expect(card).not.toContainElement(screen.getByTestId("grouping-menu"));
@@ -247,19 +249,18 @@ describe("ShowcaseGroupingCard rail label", () => {
 
   test("the rail count counts records, not nested containers", () => {
     const { container } = renderCard(
-      groupingNode([
-        noteNode(FIRST_NOTE_NODE_ID),
-        noteNode(SECOND_NOTE_NODE_ID),
-        makeShowcaseNode({
-          id: 30,
-          node_type: "grouping",
-          name: "Deep",
-        }),
-      ]),
-      { layout: "rail" },
-    );
-
-    const count = container.querySelector(".showcase-grouping-rail-count");
+        groupingNode([
+          noteNode(FIRST_NOTE_NODE_ID),
+          noteNode(SECOND_NOTE_NODE_ID),
+          makeShowcaseNode({
+            id: 30,
+            node_type: "grouping",
+            name: "Deep",
+          }),
+        ]),
+        { layout: "rail" },
+      ),
+      count = container.querySelector(".showcase-grouping-rail-count");
     expect(count).toHaveTextContent("2");
     expect(
       container.querySelector(".showcase-grouping-summary"),

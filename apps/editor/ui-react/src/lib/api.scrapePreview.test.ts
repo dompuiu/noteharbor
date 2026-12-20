@@ -48,12 +48,14 @@ describe("scrapePreview timeout", () => {
     });
 
     expect(fetchMock).toHaveBeenCalledTimes(1);
-    const [, options] = fetchMock.mock.calls[0] as [string, RequestInit];
-    expect(JSON.parse(textValue(options.body ?? "{}"))).toEqual({
-      url: "https://www.pmgnotes.com/certlookup/123",
-      timeoutMs: 45_000,
-    });
-    expect(options.signal).toBeInstanceOf(AbortSignal);
+    {
+      const [, options] = fetchMock.mock.calls[0] as [string, RequestInit];
+      expect(JSON.parse(textValue(options.body ?? "{}"))).toEqual({
+        url: "https://www.pmgnotes.com/certlookup/123",
+        timeoutMs: 45_000,
+      });
+      expect(options.signal).toBeInstanceOf(AbortSignal);
+    }
   });
 
   test("turns a server navigation timeout into the friendly message", async () => {

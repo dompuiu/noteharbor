@@ -40,50 +40,47 @@ export function useShowcaseView({
   sectionRef,
   setAnnouncement,
 }: UseShowcaseViewOptions) {
-  const location = useLocation();
-  const navigate = useNavigate();
-
-  const entryNode = new URLSearchParams(location.search).get("node");
-  const urlDrillIds: number[] = entryNode
-    ? findNodeIdPath(nodes, Number(entryNode))
-    : [];
-  const currentPath: ShowcaseNode[] = findNodePath(nodes, urlDrillIds);
-  const currentNode: ShowcaseNode | null = currentPath.at(-1) ?? null;
-  const displayNode =
-    currentNode?.node_type === "category" ? null : currentNode;
-  const displayPath: ShowcaseNode[] = displayNode ? currentPath : [];
-  const displayChildren: ShowcaseNode[] = displayNode
-    ? displayNode.children
-    : nodes;
-  const filterActive = cardFilter !== "all";
-  const filteredDisplayChildren: ShowcaseNode[] = filterActive
-    ? filterCatalogTree(displayChildren, cardFilter)
-    : displayChildren;
-  const isRootExpanded = displayNode == null;
-  // An empty Showcase already has its own invitation; a filter on it must not
-  // stack a second empty box on top.
-  const filterEmpty =
-    filterActive &&
-    filteredDisplayChildren.length === 0 &&
-    displayChildren.length > 0;
-  const activeFilter: CardFilterOption =
-    CARD_FILTERS.find((filter) => filter.value === cardFilter) ??
-    CARD_FILTERS[0];
-  // One slide per owned card: a catalog entry uses its primary, a note leaf
-  // its own Note. Seen and unseen cards are skipped. A presentation-only
-  // Showcase reads note leaves through the same owned flag.
-  const levelTotals = catalogCounts(displayChildren);
-  const meterAria = showcaseMeterAria(levelTotals);
-
-  // The chips and the meter describe the level on screen, never the whole
-  // Showcase: drilled into a Grouping, "All 3" has to agree with the three
-  // cards beneath it. At the root the two readings are the same.
-  const announcedCount = filterActive
-    ? catalogCounts(filteredDisplayChildren).total
-    : levelTotals.total;
-  // Card to refocus after a drill or a level jump.
-  const restoreFocusNodeIdRef = useRef<number | null>(null);
-  const drillKey = urlDrillIds.join("/");
+  const location = useLocation(),
+    navigate = useNavigate(),
+    entryNode = new URLSearchParams(location.search).get("node"),
+    urlDrillIds: number[] = entryNode
+      ? findNodeIdPath(nodes, Number(entryNode))
+      : [],
+    currentPath: ShowcaseNode[] = findNodePath(nodes, urlDrillIds),
+    currentNode: ShowcaseNode | null = currentPath.at(-1) ?? null,
+    displayNode = currentNode?.node_type === "category" ? null : currentNode,
+    displayPath: ShowcaseNode[] = displayNode ? currentPath : [],
+    displayChildren: ShowcaseNode[] = displayNode
+      ? displayNode.children
+      : nodes,
+    filterActive = cardFilter !== "all",
+    filteredDisplayChildren: ShowcaseNode[] = filterActive
+      ? filterCatalogTree(displayChildren, cardFilter)
+      : displayChildren,
+    isRootExpanded = displayNode == null,
+    // An empty Showcase already has its own invitation; a filter on it must not
+    // stack a second empty box on top.
+    filterEmpty =
+      filterActive &&
+      filteredDisplayChildren.length === 0 &&
+      displayChildren.length > 0,
+    activeFilter: CardFilterOption =
+      CARD_FILTERS.find((filter) => filter.value === cardFilter) ??
+      CARD_FILTERS[0],
+    // One slide per owned card: a catalog entry uses its primary, a note leaf
+    // its own Note. Seen and unseen cards are skipped. A presentation-only
+    // Showcase reads note leaves through the same owned flag.
+    levelTotals = catalogCounts(displayChildren),
+    meterAria = showcaseMeterAria(levelTotals),
+    // The chips and the meter describe the level on screen, never the whole
+    // Showcase: drilled into a Grouping, "All 3" has to agree with the three
+    // cards beneath it. At the root the two readings are the same.
+    announcedCount = filterActive
+      ? catalogCounts(filteredDisplayChildren).total
+      : levelTotals.total,
+    // Card to refocus after a drill or a level jump.
+    restoreFocusNodeIdRef = useRef<number | null>(null),
+    drillKey = urlDrillIds.join("/");
 
   function openNode(node: ShowcaseNode | null) {
     if (!node || node.node_type === "category") {
@@ -97,10 +94,9 @@ export function useShowcaseView({
   function navigateTo(targetIndex: number) {
     restoreFocusNodeIdRef.current = displayNode?.id ?? null;
     const rawTargetId =
-      targetIndex < 0 ? null : (urlDrillIds[targetIndex] ?? null);
-    const target =
-      rawTargetId == null ? null : findNodeById(nodes, rawTargetId);
-    const targetId = target?.node_type === "category" ? null : rawTargetId;
+        targetIndex < 0 ? null : (urlDrillIds[targetIndex] ?? null),
+      target = rawTargetId == null ? null : findNodeById(nodes, rawTargetId),
+      targetId = target?.node_type === "category" ? null : rawTargetId;
     void navigate({ search: showcaseNodeSearch(targetId) });
   }
 
@@ -122,15 +118,17 @@ export function useShowcaseView({
     if (findNodeIdPath(nodes, Number(entryNode)).length === 0) {
       const params = new URLSearchParams(location.search);
       params.delete("node");
-      const text = params.toString();
-      void navigate(
-        {
-          pathname: location.pathname,
-          search: text ? `?${text}` : "",
-          hash: location.hash,
-        },
-        { replace: true },
-      );
+      {
+        const text = params.toString();
+        void navigate(
+          {
+            pathname: location.pathname,
+            search: text ? `?${text}` : "",
+            hash: location.hash,
+          },
+          { replace: true },
+        );
+      }
     }
   }, [
     entryNode,
@@ -147,14 +145,14 @@ export function useShowcaseView({
       return;
     }
 
-    const name = displayNode ? displayNode.name : showcaseName;
-    const noun = announcedCount === 1 ? "card" : "cards";
-    // A filter change re-announces on purpose: the count is the answer to the
-    // filter, so the live region names the filter it counted.
-    const filterSuffix =
-      cardFilter !== "all"
-        ? `, ${activeFilter.label.toLowerCase()} filter`
-        : "";
+    const name = displayNode ? displayNode.name : showcaseName,
+      noun = announcedCount === 1 ? "card" : "cards",
+      // A filter change re-announces on purpose: the count is the answer to the
+      // filter, so the live region names the filter it counted.
+      filterSuffix =
+        cardFilter !== "all"
+          ? `, ${activeFilter.label.toLowerCase()} filter`
+          : "";
 
     setAnnouncement(`${name}, ${announcedCount} ${noun}${filterSuffix}`);
   }, [
@@ -180,11 +178,13 @@ export function useShowcaseView({
 
     restoreFocusNodeIdRef.current = null;
 
-    const card = sectionRef.current?.querySelector<HTMLElement>(
-      showcaseCardSelector(nodeId),
-    );
+    {
+      const card = sectionRef.current?.querySelector<HTMLElement>(
+        showcaseCardSelector(nodeId),
+      );
 
-    card?.focus();
+      card?.focus();
+    }
   }, [drillKey, loading, sectionRef]);
 
   return {

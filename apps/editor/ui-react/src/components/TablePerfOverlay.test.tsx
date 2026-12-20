@@ -18,16 +18,17 @@ function Probe() {
 }
 
 const StableRow = memo(function StableRow({ rowId }: { rowId: number }) {
-  globalThis[PERF_ROWS_KEY]?.add(rowId);
-  return <span>stable row {rowId}</span>;
-});
+    globalThis[PERF_ROWS_KEY]?.add(rowId);
+    return <span>stable row {rowId}</span>;
+  }),
+  BURST_SEPARATION_MS = 250;
 
 // A click renders the memoized row once, then schedules a follow-up commit
 // that re-renders only its parent: the second commit renders zero rows, like
 // the trailing commits seen in the real table.
 function BurstProbe() {
-  const [tick, setTick] = useState(0);
-  const [extra, setExtra] = useState(0);
+  const [tick, setTick] = useState(0),
+    [extra, setExtra] = useState(0);
 
   return (
     <>
@@ -65,8 +66,6 @@ function rowsValue(container: HTMLElement) {
   return container.querySelector(".table-perf-overlay-rows")?.textContent;
 }
 
-const BURST_SEPARATION_MS = 250;
-
 function wait(ms: number) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
@@ -76,12 +75,12 @@ afterEach(() => {
 });
 
 test("reports the last commit duration and the rows that commit rendered", async () => {
-  const user = userEvent.setup();
-  const { container } = render(
-    <TablePerfOverlay>
-      <Probe />
-    </TablePerfOverlay>,
-  );
+  const user = userEvent.setup(),
+    { container } = render(
+      <TablePerfOverlay>
+        <Probe />
+      </TablePerfOverlay>,
+    );
 
   expect(
     screen.getByRole("status", { name: "Table performance" }),
@@ -102,12 +101,12 @@ test("reports the last commit duration and the rows that commit rendered", async
 });
 
 test("a zero-row follow-up commit does not hide rows rendered in its burst", async () => {
-  const user = userEvent.setup();
-  const { container } = render(
-    <TablePerfOverlay>
-      <BurstProbe />
-    </TablePerfOverlay>,
-  );
+  const user = userEvent.setup(),
+    { container } = render(
+      <TablePerfOverlay>
+        <BurstProbe />
+      </TablePerfOverlay>,
+    );
 
   await waitFor(() => {
     expect(rowsValue(container)).toBe("1 rows");
@@ -126,14 +125,14 @@ test("a zero-row follow-up commit does not hide rows rendered in its burst", asy
 });
 
 test("keeps its row counter registered across StrictMode effect reruns", async () => {
-  const user = userEvent.setup();
-  const { container } = render(
-    <StrictMode>
-      <TablePerfOverlay>
-        <StableProbe />
-      </TablePerfOverlay>
-    </StrictMode>,
-  );
+  const user = userEvent.setup(),
+    { container } = render(
+      <StrictMode>
+        <TablePerfOverlay>
+          <StableProbe />
+        </TablePerfOverlay>
+      </StrictMode>,
+    );
 
   expect(globalThis[PERF_ROWS_KEY]).toBeInstanceOf(Set);
   await waitFor(() => {

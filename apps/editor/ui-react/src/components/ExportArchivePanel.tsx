@@ -78,17 +78,17 @@ export function ExportArchivePanel({
   transfer,
 }: ExportArchivePanelProps) {
   const {
-    blockedExportMessage,
-    exportingArchive,
-    handleCollectionToggle,
-    handleShowcaseToggle,
-    isExportBlocked,
-    runExport,
-    selectedExportCollectionIds,
-    selectedExportShowcaseIds,
-    summary,
-  } = transfer;
-  const frozen = busy || exportingArchive;
+      blockedExportMessage,
+      exportingArchive,
+      handleCollectionToggle,
+      handleShowcaseToggle,
+      isExportBlocked,
+      runExport,
+      selectedExportCollectionIds,
+      selectedExportShowcaseIds,
+      summary,
+    } = transfer,
+    frozen = busy || exportingArchive;
 
   return (
     <section aria-labelledby="import-export-title" className="import-card">

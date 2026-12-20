@@ -16,10 +16,9 @@ describe("HighlightMatch", () => {
   // highlighted one ("or ange tint"). The whole label must stay one item.
   test("keeps the matched and unmatched text in one flow", () => {
     const { container } = render(
-      <HighlightMatch text="orange tint" query="ang" />,
-    );
-
-    const label = container.firstElementChild;
+        <HighlightMatch text="orange tint" query="ang" />,
+      ),
+      label = container.firstElementChild;
 
     if (!(label instanceof HTMLSpanElement)) {
       throw new TypeError("Expected the label span");
@@ -43,9 +42,11 @@ describe("TagsField chips", () => {
       container.querySelectorAll(".table-filter-chip-remove"),
     ).toHaveLength(2);
 
-    const cross = screen.getByRole("button", { name: "Remove alpha" });
-    expect(cross).toHaveClass("table-filter-chip-remove");
-    expect(cross.querySelector("svg")).not.toBeNull();
+    {
+      const cross = screen.getByRole("button", { name: "Remove alpha" });
+      expect(cross).toHaveClass("table-filter-chip-remove");
+      expect(cross.querySelector("svg")).not.toBeNull();
+    }
   });
 
   // The filter lets you edit a value in place. The note editor does not: the
@@ -59,8 +60,8 @@ describe("TagsField chips", () => {
   });
 
   test("a chip cross removes exactly that tag", async () => {
-    const onChange = vi.fn();
-    const user = userEvent.setup();
+    const onChange = vi.fn(),
+      user = userEvent.setup();
     renderField({ onChange });
 
     await user.click(screen.getByRole("button", { name: "Remove alpha" }));
@@ -70,14 +71,16 @@ describe("TagsField chips", () => {
 
   // Same affordance as the filter row, label and look included.
   test("Clear all reuses the table filter's clear affordance", async () => {
-    const onChange = vi.fn();
-    const user = userEvent.setup();
+    const onChange = vi.fn(),
+      user = userEvent.setup();
     renderField({ onChange });
 
-    const clear = screen.getByRole("button", { name: "Clear all tags" });
-    expect(clear).toHaveClass("table-filter-clear-all");
+    {
+      const clear = screen.getByRole("button", { name: "Clear all tags" });
+      expect(clear).toHaveClass("table-filter-clear-all");
 
-    await user.click(clear);
+      await user.click(clear);
+    }
 
     expect(onChange).toHaveBeenCalledWith([]);
   });
@@ -106,15 +109,17 @@ describe("TagsField suggestions toggle", () => {
     const user = userEvent.setup();
     renderField({ vocabulary: ["alpha", "gamma"] });
 
-    const toggle = screen.getByRole("button", {
-      name: "Show tag suggestions",
-    });
-    expect(toggle).toHaveAttribute("aria-expanded", "false");
-    expect(
-      screen.queryByRole("listbox", { name: "Tag suggestions" }),
-    ).toBeNull();
+    {
+      const toggle = screen.getByRole("button", {
+        name: "Show tag suggestions",
+      });
+      expect(toggle).toHaveAttribute("aria-expanded", "false");
+      expect(
+        screen.queryByRole("listbox", { name: "Tag suggestions" }),
+      ).toBeNull();
 
-    await user.click(toggle);
+      await user.click(toggle);
+    }
 
     expect(
       screen.getByRole("listbox", { name: "Tag suggestions" }),

@@ -15,19 +15,18 @@ import {
 import type { SidebarItem } from "./sidebarModel";
 import { makeCollection, makeShowcase } from "../test/fixtures";
 
-const MISMATCHED_COLLECTION_ID = 3;
-const ARCHIVE_COLLECTION_STOP_INDEX = 3;
-const SHOWCASE_TWO_ID = 11;
-const SHOWCASE_TWO_STOP_INDEX = 7;
-
-const collections = [
-  makeCollection({ id: 1, name: "Default", note_count: 4 }),
-  makeCollection({ id: 2, name: "Archive", note_count: 0 }),
-];
-const showcases = [
-  makeShowcase({ id: 10, name: "Show One", note_count: 3 }),
-  makeShowcase({ id: 11, name: "Show Two", note_count: 0 }),
-];
+const MISMATCHED_COLLECTION_ID = 3,
+  ARCHIVE_COLLECTION_STOP_INDEX = 3,
+  SHOWCASE_TWO_ID = 11,
+  SHOWCASE_TWO_STOP_INDEX = 7,
+  collections = [
+    makeCollection({ id: 1, name: "Default", note_count: 4 }),
+    makeCollection({ id: 2, name: "Archive", note_count: 0 }),
+  ],
+  showcases = [
+    makeShowcase({ id: 10, name: "Show One", note_count: 3 }),
+    makeShowcase({ id: 11, name: "Show Two", note_count: 0 }),
+  ];
 
 describe("initialsOf", () => {
   test("reads one word as its first two letters and two as the initials", () => {

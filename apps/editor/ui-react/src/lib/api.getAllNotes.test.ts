@@ -2,9 +2,9 @@ import { afterEach, describe, expect, test, vi } from "vitest";
 import { getAllNotes } from "./api";
 import { makeCollection } from "../test/fixtures";
 
-const HTTP_OK_STATUS = 200;
-const HTTP_REDIRECT_STATUS = 300;
-const HTTP_INTERNAL_SERVER_ERROR_STATUS = 500;
+const HTTP_OK_STATUS = 200,
+  HTTP_REDIRECT_STATUS = 300,
+  HTTP_INTERNAL_SERVER_ERROR_STATUS = 500;
 
 function jsonResponse(status: number, body: unknown) {
   return {
@@ -34,37 +34,39 @@ describe("getAllNotes", () => {
     );
     vi.stubGlobal("fetch", fetchMock);
 
-    const payload = await getAllNotes([
-      makeCollection(makeCollection({ id: 1, name: "Serban's Notes" })),
-      makeCollection(makeCollection({ id: 2, name: "Vault" })),
-    ]);
+    {
+      const payload = await getAllNotes([
+        makeCollection(makeCollection({ id: 1, name: "Serban's Notes" })),
+        makeCollection(makeCollection({ id: 2, name: "Vault" })),
+      ]);
 
-    expect(payload.notes).toEqual([
-      {
-        id: 1,
-        catalog_number: "Fr. 2300",
-        collection: "Serban's Notes",
-        collection_id: 1,
-        collection_name: "Serban's Notes",
-        collection_order: 1,
-      },
-      {
-        id: 2,
-        catalog_number: "Fr. 500",
-        collection: "Serban's Notes",
-        collection_id: 1,
-        collection_name: "Serban's Notes",
-        collection_order: 1,
-      },
-      {
-        id: 3,
-        catalog_number: "P-22a",
-        collection: "Vault",
-        collection_id: 2,
-        collection_name: "Vault",
-        collection_order: 2,
-      },
-    ]);
+      expect(payload.notes).toEqual([
+        {
+          id: 1,
+          catalog_number: "Fr. 2300",
+          collection: "Serban's Notes",
+          collection_id: 1,
+          collection_name: "Serban's Notes",
+          collection_order: 1,
+        },
+        {
+          id: 2,
+          catalog_number: "Fr. 500",
+          collection: "Serban's Notes",
+          collection_id: 1,
+          collection_name: "Serban's Notes",
+          collection_order: 1,
+        },
+        {
+          id: 3,
+          catalog_number: "P-22a",
+          collection: "Vault",
+          collection_id: 2,
+          collection_name: "Vault",
+          collection_order: 2,
+        },
+      ]);
+    }
     expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([
       "/api/collections/1/notes",
       "/api/collections/2/notes",

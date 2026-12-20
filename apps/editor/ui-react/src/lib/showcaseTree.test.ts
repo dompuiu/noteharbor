@@ -32,26 +32,26 @@ import {
   visibleChildNodes,
 } from "./showcaseTree";
 
-const NOTE_ID = 3;
-const SEEN_NOTE_ID = 4;
-const ADDITIONAL_OWNED_NOTE_ID = 5;
-const APPENDED_NOTE_ID = 6;
-const NESTED_NOTE_ID = 7;
-const CHILD_ENTRY_ID = 8;
-const FIRST_SHELL_ID = 20;
-const SECOND_SHELL_ID = 21;
-const THIRD_SHELL_ID = 22;
-const FOURTH_SHELL_ID = 23;
-const EXTRA_SHELL_ID = 30;
-const TOP_CATEGORY_ID = 5;
-const NESTED_GROUP_ID = 6;
-const SIBLING_GROUP_ID = 3;
-const NOTE_ID_OFFSET = 100;
-const NOTE_RECORD_ID = NOTE_ID + NOTE_ID_OFFSET;
-const MISSING_ID = 999;
-const UNKNOWN_SOURCE_ID = 99;
-const SIBLING_COUNT = 3;
-const OUT_OF_RANGE_INDEX = 99;
+const NOTE_ID = 3,
+  SEEN_NOTE_ID = 4,
+  ADDITIONAL_OWNED_NOTE_ID = 5,
+  APPENDED_NOTE_ID = 6,
+  NESTED_NOTE_ID = 7,
+  CHILD_ENTRY_ID = 8,
+  FIRST_SHELL_ID = 20,
+  SECOND_SHELL_ID = 21,
+  THIRD_SHELL_ID = 22,
+  FOURTH_SHELL_ID = 23,
+  EXTRA_SHELL_ID = 30,
+  TOP_CATEGORY_ID = 5,
+  NESTED_GROUP_ID = 6,
+  SIBLING_GROUP_ID = 3,
+  NOTE_ID_OFFSET = 100,
+  NOTE_RECORD_ID = NOTE_ID + NOTE_ID_OFFSET,
+  MISSING_ID = 999,
+  UNKNOWN_SOURCE_ID = 99,
+  SIBLING_COUNT = 3,
+  OUT_OF_RANGE_INDEX = 99;
 
 function noteNode(id: number): ShowcaseNode {
   return makeShowcaseNode({
@@ -134,11 +134,11 @@ describe("findNodeById", () => {
 
 describe("updateNodeTree", () => {
   test("replaces one nested node and keeps untouched references", () => {
-    const before = tree();
-    const after = updateNodeTree(before, SEEN_NOTE_ID, (node) => ({
-      ...node,
-      name: "updated",
-    }));
+    const before = tree(),
+      after = updateNodeTree(before, SEEN_NOTE_ID, (node) => ({
+        ...node,
+        name: "updated",
+      }));
 
     expect(requireNode(after, SEEN_NOTE_ID).name).toBe("updated");
     expect(findNodeById(after, NOTE_ID)).toBe(before[0].children[1]);
@@ -227,8 +227,8 @@ describe("showcaseNodeLabel", () => {
 
 describe("moveNodeTree", () => {
   test("reparents a note into a grouping at the requested index", () => {
-    const before = tree();
-    const after = moveNodeTree(before, NOTE_ID, 2, 1);
+    const before = tree(),
+      after = moveNodeTree(before, NOTE_ID, 2, 1);
 
     expect(requireNode(after, 1).children.map((node) => node.id)).toEqual([2]);
     expect(requireNode(after, 2).children.map((node) => node.id)).toEqual([
@@ -526,13 +526,13 @@ describe("filterCatalogTree", () => {
 
   test("drops an empty sibling grouping but keeps the matching branch", () => {
     const tree = [
-      category(1, [
-        grouping(2, [noteLeaf(APPENDED_NOTE_ID, false)]),
-        grouping(SIBLING_GROUP_ID, [noteLeaf(NESTED_NOTE_ID, true)]),
-        entryNode(THIRD_SHELL_ID),
-      ]),
-    ];
-    const filtered = filterCatalogTree(tree, "unseen");
+        category(1, [
+          grouping(2, [noteLeaf(APPENDED_NOTE_ID, false)]),
+          grouping(SIBLING_GROUP_ID, [noteLeaf(NESTED_NOTE_ID, true)]),
+          entryNode(THIRD_SHELL_ID),
+        ]),
+      ],
+      filtered = filterCatalogTree(tree, "unseen");
 
     expect(filtered[0].children.map((node) => node.id)).toEqual([
       THIRD_SHELL_ID,
@@ -644,9 +644,9 @@ describe("noteOwnedInTree", () => {
 describe("setNoteOwned", () => {
   test("marks every note leaf that shows the note", () => {
     const tree = [
-      category(1, [entryNode(FIRST_SHELL_ID), noteLeaf(NOTE_ID, false)]),
-    ];
-    const next = setNoteOwned(tree, NOTE_RECORD_ID, true);
+        category(1, [entryNode(FIRST_SHELL_ID), noteLeaf(NOTE_ID, false)]),
+      ],
+      next = setNoteOwned(tree, NOTE_RECORD_ID, true);
 
     expect(next).not.toBe(tree);
     expect(next[0].children[1].note).toEqual(
@@ -656,8 +656,8 @@ describe("setNoteOwned", () => {
   });
 
   test("marks a note leaf by the Note's own id", () => {
-    const tree = [category(1, [noteLeaf(NOTE_ID, true)])];
-    const next = setNoteOwned(tree, NOTE_RECORD_ID, false);
+    const tree = [category(1, [noteLeaf(NOTE_ID, true)])],
+      next = setNoteOwned(tree, NOTE_RECORD_ID, false);
 
     expect(next[0].children[0].note).toEqual(
       makeNote({ id: NOTE_RECORD_ID, owned: false }),

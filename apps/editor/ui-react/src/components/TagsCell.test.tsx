@@ -2,14 +2,13 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { TagsCell } from "./TagsCell";
 
-const HOVER_OPEN_DELAY_MS = 300;
-const HOVER_CLOSE_DELAY_MS = 150;
-
-const tags = [
-  { id: 1, name: "silver" },
-  { id: 2, name: "proof" },
-  { id: 3, name: "rare" },
-];
+const HOVER_OPEN_DELAY_MS = 300,
+  HOVER_CLOSE_DELAY_MS = 150,
+  tags = [
+    { id: 1, name: "silver" },
+    { id: 2, name: "proof" },
+    { id: 3, name: "rare" },
+  ];
 
 function renderTagsCell() {
   return render(

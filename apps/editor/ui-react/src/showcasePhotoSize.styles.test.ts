@@ -70,14 +70,16 @@ describe("showcase photo size styles", () => {
       /grid-template-columns:\s*repeat\(2,\s*minmax\(0,\s*1fr\)\)/,
     );
 
-    const singleColumn = requireMatch(
-      styles,
-      /\.showcase-grid\[data-catalog-layout="rail"\]\[data-photo-size="medium"\],\s*\.showcase-grid\[data-catalog-layout="rail"\]\[data-photo-size="large"\]\s*\{([^}]*)\}/,
-    );
-    expect(singleColumn).not.toBeNull();
-    expect(singleColumn[1]).toMatch(
-      /grid-template-columns:\s*minmax\(0,\s*1fr\)/,
-    );
+    {
+      const singleColumn = requireMatch(
+        styles,
+        /\.showcase-grid\[data-catalog-layout="rail"\]\[data-photo-size="medium"\],\s*\.showcase-grid\[data-catalog-layout="rail"\]\[data-photo-size="large"\]\s*\{([^}]*)\}/,
+      );
+      expect(singleColumn).not.toBeNull();
+      expect(singleColumn[1]).toMatch(
+        /grid-template-columns:\s*minmax\(0,\s*1fr\)/,
+      );
+    }
   });
 
   test("the rail's column counts step up with the canvas width", () => {
@@ -96,20 +98,22 @@ describe("showcase photo size styles", () => {
       /\[data-photo-size="large"\]\s*\{[^}]*repeat\(2,\s*minmax\(0,\s*1fr\)\)/,
     );
 
-    const widest = atRule(
-      styles,
-      "@container showcase-shell (min-width: 1720px)",
-    );
-    expect(widest).not.toBeNull();
-    expect(widest).toMatch(
-      /\[data-photo-size="small"\]\s*\{[^}]*repeat\(5,\s*minmax\(0,\s*1fr\)\)/,
-    );
-    expect(widest).toMatch(
-      /\[data-photo-size="medium"\]\s*\{[^}]*repeat\(4,\s*minmax\(0,\s*1fr\)\)/,
-    );
-    expect(widest).toMatch(
-      /\[data-photo-size="large"\]\s*\{[^}]*repeat\(3,\s*minmax\(0,\s*1fr\)\)/,
-    );
+    {
+      const widest = atRule(
+        styles,
+        "@container showcase-shell (min-width: 1720px)",
+      );
+      expect(widest).not.toBeNull();
+      expect(widest).toMatch(
+        /\[data-photo-size="small"\]\s*\{[^}]*repeat\(5,\s*minmax\(0,\s*1fr\)\)/,
+      );
+      expect(widest).toMatch(
+        /\[data-photo-size="medium"\]\s*\{[^}]*repeat\(4,\s*minmax\(0,\s*1fr\)\)/,
+      );
+      expect(widest).toMatch(
+        /\[data-photo-size="large"\]\s*\{[^}]*repeat\(3,\s*minmax\(0,\s*1fr\)\)/,
+      );
+    }
   });
 
   // The photo well sets the card's height from its width, exactly like the
@@ -117,13 +121,13 @@ describe("showcase photo size styles", () => {
   // centring is shared with the placeholder's plate.
   test("the rail photo sets the card height from its own width", () => {
     const plates = requireMatch(
-      styles,
-      /\.showcase-card--rail \.showcase-catalog-photo,\s*\.showcase-card--rail \.showcase-catalog-wellshot\s*\{([^}]*)\}/,
-    );
-    const rule = requireMatch(
-      styles,
-      /\.showcase-card--rail \.showcase-catalog-photo\s*\{([^}]*)\}/,
-    );
+        styles,
+        /\.showcase-card--rail \.showcase-catalog-photo,\s*\.showcase-card--rail \.showcase-catalog-wellshot\s*\{([^}]*)\}/,
+      ),
+      rule = requireMatch(
+        styles,
+        /\.showcase-card--rail \.showcase-catalog-photo\s*\{([^}]*)\}/,
+      );
     expect(plates).not.toBeNull();
     expect(rule).not.toBeNull();
     expect(plates[1]).toMatch(/align-self:\s*center/);
@@ -136,13 +140,13 @@ describe("showcase photo size styles", () => {
   // then stands exactly as tall as the note cards.
   test("the rail placeholder well keeps the photo's shape", () => {
     const plates = requireMatch(
-      styles,
-      /\.showcase-card--rail \.showcase-catalog-photo,\s*\.showcase-card--rail \.showcase-catalog-wellshot\s*\{([^}]*)\}/,
-    );
-    const well = requireMatch(
-      styles,
-      /\.showcase-card--rail \.showcase-catalog-wellshot \.showcase-catalog-well\s*\{([^}]*)\}/,
-    );
+        styles,
+        /\.showcase-card--rail \.showcase-catalog-photo,\s*\.showcase-card--rail \.showcase-catalog-wellshot\s*\{([^}]*)\}/,
+      ),
+      well = requireMatch(
+        styles,
+        /\.showcase-card--rail \.showcase-catalog-wellshot \.showcase-catalog-well\s*\{([^}]*)\}/,
+      );
     expect(plates).not.toBeNull();
     expect(well).not.toBeNull();
     expect(plates[1]).toMatch(/align-self:\s*center/);

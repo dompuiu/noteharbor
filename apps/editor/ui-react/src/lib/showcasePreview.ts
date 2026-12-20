@@ -100,12 +100,12 @@ function previewItemsForNote(
   nodeId: number,
   note: Note,
 ): ShowcasePreviewItem[] {
-  const items: ShowcasePreviewItem[] = [];
-  const frontSrc = fullSrc(note, "front");
-  const backSrc = fullSrc(note, "back");
-  const frontThumb = thumbSrc(note, "front");
-  const backThumb = thumbSrc(note, "back");
-  const noteLabel = showcasePreviewLabel(note);
+  const items: ShowcasePreviewItem[] = [],
+    frontSrc = fullSrc(note, "front"),
+    backSrc = fullSrc(note, "back"),
+    frontThumb = thumbSrc(note, "front"),
+    backThumb = thumbSrc(note, "back"),
+    noteLabel = showcasePreviewLabel(note);
 
   if (frontSrc) {
     items.push({
@@ -170,13 +170,15 @@ function parseShowcasePreviewParam(
     return null;
   }
 
-  const nodeId = Number(rawId);
+  {
+    const nodeId = Number(rawId);
 
-  if (!Number.isInteger(nodeId)) {
-    return null;
+    if (!Number.isInteger(nodeId)) {
+      return null;
+    }
+
+    return { kind: rawKind, nodeId };
   }
-
-  return { kind: rawKind, nodeId };
 }
 
 function formatShowcasePreviewParam(nodeId: number, kind: string): string {
@@ -208,8 +210,10 @@ function buildShowcasePreviewSearch({
     );
   }
 
-  const text = params.toString();
-  return text ? `?${text}` : "";
+  {
+    const text = params.toString();
+    return text ? `?${text}` : "";
+  }
 }
 
 // The drilled level containing the preview node: the deepest grouping
@@ -225,13 +229,15 @@ function getShowcasePreviewContainingLevelId(
     return null;
   }
 
-  const ancestors = path.slice(0, -1);
+  {
+    const ancestors = path.slice(0, -1);
 
-  for (let index = ancestors.length - 1; index >= 0; index -= 1) {
-    const ancestor = findNodeById(nodes, ancestors[index]);
+    for (let index = ancestors.length - 1; index >= 0; index -= 1) {
+      const ancestor = findNodeById(nodes, ancestors[index]);
 
-    if (ancestor?.node_type === "grouping") {
-      return ancestor.id;
+      if (ancestor?.node_type === "grouping") {
+        return ancestor.id;
+      }
     }
   }
 

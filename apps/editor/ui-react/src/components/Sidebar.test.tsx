@@ -41,21 +41,20 @@ import {
 // Import / Export, plus one link per loaded showcase. The `+ New collection`
 // and `+ New showcase` rows are buttons, not links, so they are asserted
 // separately.
-const EDITED_NOTE_ID = 7;
-const CREATED_SHOWCASE_ID = 9;
-const LANDED_NOTE_COUNT = 12;
-const REORDERABLE_ROW_COUNT = 4;
-const LONG_NAME_WORD_REPEAT_COUNT = 20;
-const THIRD_COLLECTION_ID = 3;
-
-const LINKS = [
-  "All notes",
-  "Default",
-  "Archive",
-  "Import / Export",
-  "Summer",
-  "Vienna",
-];
+const EDITED_NOTE_ID = 7,
+  CREATED_SHOWCASE_ID = 9,
+  LANDED_NOTE_COUNT = 12,
+  REORDERABLE_ROW_COUNT = 4,
+  LONG_NAME_WORD_REPEAT_COUNT = 20,
+  THIRD_COLLECTION_ID = 3,
+  LINKS = [
+    "All notes",
+    "Default",
+    "Archive",
+    "Import / Export",
+    "Summer",
+    "Vienna",
+  ];
 
 function LocationProbe() {
   const location = useLocation();
@@ -81,27 +80,27 @@ function requireHtmlElement(element: Element | null): HTMLElement {
 // Mirrors App's shell: the sidebar sits beside a main region whose first
 // child is the inert focus anchor that Escape hands focus to.
 async function renderSidebar(path: string) {
-  const pageFocusRef = createRef<HTMLSpanElement>();
-  const view = render(
-    <MemoryRouter initialEntries={[path]}>
-      <LocationProbe />
-      <ToastProvider>
-        <CollectionsProvider>
-          <ShowcasesProvider>
-            <Sidebar pageFocusRef={pageFocusRef} />
-          </ShowcasesProvider>
-        </CollectionsProvider>
-        <main>
-          <span
-            className="page-focus-anchor"
-            data-testid="page-anchor"
-            ref={pageFocusRef}
-            tabIndex={-1}
-          />
-        </main>
-      </ToastProvider>
-    </MemoryRouter>,
-  );
+  const pageFocusRef = createRef<HTMLSpanElement>(),
+    view = render(
+      <MemoryRouter initialEntries={[path]}>
+        <LocationProbe />
+        <ToastProvider>
+          <CollectionsProvider>
+            <ShowcasesProvider>
+              <Sidebar pageFocusRef={pageFocusRef} />
+            </ShowcasesProvider>
+          </CollectionsProvider>
+          <main>
+            <span
+              className="page-focus-anchor"
+              data-testid="page-anchor"
+              ref={pageFocusRef}
+              tabIndex={-1}
+            />
+          </main>
+        </ToastProvider>
+      </MemoryRouter>,
+    );
 
   // Wait for the data-driven rows before interacting.
   await screen.findByRole("link", { name: "Summer" });
@@ -176,31 +175,36 @@ describe("Sidebar navigation groups", () => {
   });
 
   test("gives each category a marker icon beside its name", async () => {
-    const { container } = await renderSidebar(CATALOG_ROUTES.collection(1));
-
-    // Two section markers, one per category, kept out of the link list so a
-    // category never reads as a destination.
-    const markers = container.querySelectorAll(
-      ".sidebar-group-label .sidebar-group-ic svg",
-    );
+    const { container } = await renderSidebar(CATALOG_ROUTES.collection(1)),
+      // Two section markers, one per category, kept out of the link list so a
+      // category never reads as a destination.
+      markers = container.querySelectorAll(
+        ".sidebar-group-label .sidebar-group-ic svg",
+      );
     expect(markers).toHaveLength(2);
     expect(
       container.querySelectorAll(".sidebar-link .sidebar-group-ic"),
     ).toHaveLength(0);
 
-    const catalogLabel = requireElement(
-      container.querySelector("#sidebar-group-catalog"),
-    );
-    expect(catalogLabel).toHaveTextContent("Catalog");
-    expect(catalogLabel.querySelector(".sidebar-group-ic svg")).not.toBeNull();
+    {
+      const catalogLabel = requireElement(
+        container.querySelector("#sidebar-group-catalog"),
+      );
+      expect(catalogLabel).toHaveTextContent("Catalog");
+      expect(
+        catalogLabel.querySelector(".sidebar-group-ic svg"),
+      ).not.toBeNull();
+    }
 
-    const showcasesLabel = requireElement(
-      container.querySelector("#sidebar-group-showcases"),
-    );
-    expect(showcasesLabel).toHaveTextContent("Showcases");
-    expect(
-      showcasesLabel.querySelector(".sidebar-group-ic svg"),
-    ).not.toBeNull();
+    {
+      const showcasesLabel = requireElement(
+        container.querySelector("#sidebar-group-showcases"),
+      );
+      expect(showcasesLabel).toHaveTextContent("Showcases");
+      expect(
+        showcasesLabel.querySelector(".sidebar-group-ic svg"),
+      ).not.toBeNull();
+    }
   });
 
   test("the collections home is the default route", async () => {
@@ -240,9 +244,8 @@ describe("Sidebar navigation groups", () => {
   });
 
   test("puts All notes first in Catalog and marks it current only on its route", async () => {
-    const { container } = await renderSidebar(CATALOG_ROUTES.allNotes);
-
-    const allNotes = screen.getByRole("link", { name: "All notes" });
+    const { container } = await renderSidebar(CATALOG_ROUTES.allNotes),
+      allNotes = screen.getByRole("link", { name: "All notes" });
     expect(allNotes).toHaveAttribute("aria-current", "page");
     expect(screen.getByRole("link", { name: "Default" })).not.toHaveAttribute(
       "aria-current",
@@ -311,8 +314,8 @@ describe("Sidebar navigation groups", () => {
   });
 
   test("a link click moves focus into the page, off the rail", async () => {
-    const user = userEvent.setup();
-    const { container } = await renderSidebar(CATALOG_ROUTES.collection(1));
+    const user = userEvent.setup(),
+      { container } = await renderSidebar(CATALOG_ROUTES.collection(1));
 
     await user.click(screen.getByRole("link", { name: "Archive" }));
 
@@ -322,11 +325,10 @@ describe("Sidebar navigation groups", () => {
   });
 
   test("renders the app version pinned at the bottom of the sidebar", async () => {
-    const { container } = await renderSidebar(CATALOG_ROUTES.collection(1));
-
-    // Display-only footer: centered text, not a link or button, so it never
-    // joins the keyboard cursor stops.
-    const version = screen.getByText(`v${APP_VERSION}`);
+    const { container } = await renderSidebar(CATALOG_ROUTES.collection(1)),
+      // Display-only footer: centered text, not a link or button, so it never
+      // joins the keyboard cursor stops.
+      version = screen.getByText(`v${APP_VERSION}`);
     expect(version).toBeInTheDocument();
     expect(version.classList.contains("sidebar-version")).toBe(true);
     expect(version.closest("#app-sidebar")).not.toBeNull();
@@ -334,15 +336,17 @@ describe("Sidebar navigation groups", () => {
     expect(version.tagName).toBe("SPAN");
     expect(container.querySelector(".sidebar-foot")).toBeInTheDocument();
     // The footer sits after the scrolling nav, so it stays pinned bottom.
-    const nav = requireElement(container.querySelector("#app-sidebar"));
-    expect(
-      requireElement(nav.lastElementChild).classList.contains("sidebar-foot"),
-    ).toBe(true);
+    {
+      const nav = requireElement(container.querySelector("#app-sidebar"));
+      expect(
+        requireElement(nav.lastElementChild).classList.contains("sidebar-foot"),
+      ).toBe(true);
+    }
   });
 
   test("after a link click, an arrow key does not reopen the rail", async () => {
-    const user = userEvent.setup();
-    const { container } = await renderSidebar(CATALOG_ROUTES.collection(1));
+    const user = userEvent.setup(),
+      { container } = await renderSidebar(CATALOG_ROUTES.collection(1));
 
     // Reproduces the report: click a destination, then press ↓. Focus is now
     // in the page, so the sidebar must not claim the key and open its cursor.
@@ -356,12 +360,11 @@ describe("Sidebar navigation groups", () => {
 
 describe("Sidebar collapsed identity", () => {
   test("collection and showcase rows show their note count under the glyph", async () => {
-    const { container } = await renderSidebar(CATALOG_ROUTES.collection(1));
-
-    // Default (2), Archive (0), Summer (7), then Vienna, whose fixture carries
-    // no count and so falls back to its initials. All notes, Import / Export
-    // and the create actions stay plain icons.
-    const marks = [...container.querySelectorAll(".sidebar-link-mark")];
+    const { container } = await renderSidebar(CATALOG_ROUTES.collection(1)),
+      // Default (2), Archive (0), Summer (7), then Vienna, whose fixture carries
+      // no count and so falls back to its initials. All notes, Import / Export
+      // and the create actions stay plain icons.
+      marks = [...container.querySelectorAll(".sidebar-link-mark")];
     expect(marks.map((mark) => mark.textContent)).toEqual([
       "2",
       "0",
@@ -391,14 +394,13 @@ describe("Sidebar collapsed identity", () => {
         }),
       ],
     });
-    const { container } = await renderSidebar(CATALOG_ROUTES.collection(1));
-
-    const catalog = requireElement(
-      container.querySelector(
-        '.sidebar-group[aria-labelledby="sidebar-group-catalog"]',
+    const { container } = await renderSidebar(CATALOG_ROUTES.collection(1)),
+      catalog = requireElement(
+        container.querySelector(
+          '.sidebar-group[aria-labelledby="sidebar-group-catalog"]',
+        ),
       ),
-    );
-    const marks = [...catalog.querySelectorAll(".sidebar-link-mark")];
+      marks = [...catalog.querySelectorAll(".sidebar-link-mark")];
     expect(marks.map((mark) => mark.textContent)).toEqual(["DE", "SP"]);
   });
 
@@ -432,28 +434,32 @@ describe("Sidebar collapsed identity", () => {
       </MemoryRouter>,
     );
 
-    const defaultRow = await screen.findByRole("link", { name: "Default" });
-    const mark = () => defaultRow.querySelector(".sidebar-link-mark");
-    expect(mark()).toHaveTextContent("2");
+    {
+      const defaultRow = await screen.findByRole("link", { name: "Default" }),
+        mark = () => defaultRow.querySelector(".sidebar-link-mark");
+      expect(mark()).toHaveTextContent("2");
 
-    await user.click(screen.getByRole("button", { name: "Report count" }));
+      await user.click(screen.getByRole("button", { name: "Report count" }));
 
-    expect(mark()).toHaveTextContent(String(LANDED_NOTE_COUNT));
+      expect(mark()).toHaveTextContent(String(LANDED_NOTE_COUNT));
+    }
   });
 });
 
 describe("Sidebar pin", () => {
   test("pins the rail open and remembers it across reloads", async () => {
-    const user = userEvent.setup();
-    const { container, unmount } = await renderSidebar(
-      CATALOG_ROUTES.collection(1),
-    );
+    const user = userEvent.setup(),
+      { container, unmount } = await renderSidebar(
+        CATALOG_ROUTES.collection(1),
+      );
 
     expect(container.querySelector(".sidebar-dock--pinned")).toBeNull();
-    const pin = screen.getByRole("button", { name: "Pin sidebar" });
-    expect(pin).toHaveAttribute("aria-pressed", "false");
+    {
+      const pin = screen.getByRole("button", { name: "Pin sidebar" });
+      expect(pin).toHaveAttribute("aria-pressed", "false");
 
-    await user.click(pin);
+      await user.click(pin);
+    }
 
     expect(screen.getByRole("button", { name: "Pin sidebar" })).toHaveAttribute(
       "aria-pressed",
@@ -464,20 +470,24 @@ describe("Sidebar pin", () => {
 
     unmount();
 
-    const reloaded = await renderSidebar(CATALOG_ROUTES.collection(1));
-    expect(
-      reloaded.container.querySelector(".sidebar-dock--pinned"),
-    ).not.toBeNull();
+    {
+      const reloaded = await renderSidebar(CATALOG_ROUTES.collection(1));
+      expect(
+        reloaded.container.querySelector(".sidebar-dock--pinned"),
+      ).not.toBeNull();
+    }
   });
 
   test("unpinning returns the rail to hover and focus expansion", async () => {
     const user = userEvent.setup();
     window.localStorage.setItem(sidebarPinStorageKey, "true");
-    const { container } = await renderSidebar(CATALOG_ROUTES.collection(1));
+    {
+      const { container } = await renderSidebar(CATALOG_ROUTES.collection(1));
 
-    await user.click(screen.getByRole("button", { name: "Pin sidebar" }));
+      await user.click(screen.getByRole("button", { name: "Pin sidebar" }));
 
-    expect(container.querySelector(".sidebar-dock--pinned")).toBeNull();
+      expect(container.querySelector(".sidebar-dock--pinned")).toBeNull();
+    }
     expect(window.localStorage.getItem(sidebarPinStorageKey)).toBe("false");
   });
 
@@ -491,8 +501,8 @@ describe("Sidebar pin", () => {
   });
 
   test("the pin is a keyboard cursor stop that toggles on Enter", async () => {
-    const user = userEvent.setup();
-    const { container } = await renderSidebar(CATALOG_ROUTES.collection(1));
+    const user = userEvent.setup(),
+      { container } = await renderSidebar(CATALOG_ROUTES.collection(1));
 
     await user.keyboard("{b}");
     await user.keyboard("{Home}");
@@ -600,8 +610,8 @@ describe("Sidebar keyboard cursor", () => {
   });
 
   test("Escape clears the cursor and returns control to the page", async () => {
-    const user = userEvent.setup();
-    const { container } = await renderSidebar(CATALOG_ROUTES.collection(1));
+    const user = userEvent.setup(),
+      { container } = await renderSidebar(CATALOG_ROUTES.collection(1));
 
     await user.keyboard("{b}");
     expect(container.querySelector(".sidebar-link--cursor")).not.toBeNull();
@@ -617,8 +627,8 @@ describe("Sidebar keyboard cursor", () => {
     // presses the way `:has(:focus-visible)` can: the labels keep one
     // steady computed style while navigating and never replay their
     // entrance.
-    const user = userEvent.setup();
-    const { container } = await renderSidebar(CATALOG_ROUTES.collection(1));
+    const user = userEvent.setup(),
+      { container } = await renderSidebar(CATALOG_ROUTES.collection(1));
 
     expect(container.querySelector(".sidebar-dock--open")).toBeNull();
 
@@ -636,8 +646,8 @@ describe("Sidebar keyboard cursor", () => {
   });
 
   test("Tab off the last option wraps to the first, like ArrowDown", async () => {
-    const user = userEvent.setup();
-    const { container } = await renderSidebar(CATALOG_ROUTES.collection(1));
+    const user = userEvent.setup(),
+      { container } = await renderSidebar(CATALOG_ROUTES.collection(1));
 
     await user.keyboard("{b}");
     await user.keyboard("{End}");
@@ -656,8 +666,8 @@ describe("Sidebar keyboard cursor", () => {
   });
 
   test("Shift+Tab off the first option wraps to the last, like ArrowUp", async () => {
-    const user = userEvent.setup();
-    const { container } = await renderSidebar(CATALOG_ROUTES.collection(1));
+    const user = userEvent.setup(),
+      { container } = await renderSidebar(CATALOG_ROUTES.collection(1));
 
     await user.keyboard("{b}");
     await user.keyboard("{Home}");
@@ -756,8 +766,8 @@ describe("Sidebar keyboard cursor", () => {
   });
 
   test("Tab keeps its native order until the cursor is active", async () => {
-    const user = userEvent.setup();
-    const { container } = await renderSidebar(CATALOG_ROUTES.collection(1));
+    const user = userEvent.setup(),
+      { container } = await renderSidebar(CATALOG_ROUTES.collection(1));
 
     // No "b": a plain Tab through the rail must not be captured or wrap.
     // All notes has no move buttons, so the next stop is the Default link.
@@ -769,11 +779,10 @@ describe("Sidebar keyboard cursor", () => {
   });
 
   test("`b` opens the rail from any focusable control", async () => {
-    const user = userEvent.setup();
-    const { container } = await renderSidebar(CATALOG_ROUTES.collection(1));
-
-    // "b" is global: a focused button does not own the letter.
-    const outside = document.createElement("button");
+    const user = userEvent.setup(),
+      { container } = await renderSidebar(CATALOG_ROUTES.collection(1)),
+      // "b" is global: a focused button does not own the letter.
+      outside = document.createElement("button");
     document.body.append(outside);
     outside.focus();
     await user.keyboard("{b}");
@@ -784,19 +793,20 @@ describe("Sidebar keyboard cursor", () => {
   });
 
   test("`b` opens the rail while a table row has focus", async () => {
-    const user = userEvent.setup();
-    const { container } = await renderSidebar(CATALOG_ROUTES.collection(1));
-
-    // The notes table's rows are focusable <tr>s inside the table shell. The
-    // row is the keyboard cursor, not a control that consumes text, so "b"
-    // must reach the rail exactly as it does with no row focused.
-    const shell = document.createElement("div");
+    const user = userEvent.setup(),
+      { container } = await renderSidebar(CATALOG_ROUTES.collection(1)),
+      // The notes table's rows are focusable <tr>s inside the table shell. The
+      // row is the keyboard cursor, not a control that consumes text, so "b"
+      // must reach the rail exactly as it does with no row focused.
+      shell = document.createElement("div");
     shell.className = "table-shell";
     shell.innerHTML =
       '<table><tbody><tr class="table-row-link" tabindex="0"></tr></tbody></table>';
     document.body.append(shell);
-    const row = requireHtmlElement(shell.querySelector("tr"));
-    row.focus();
+    {
+      const row = requireHtmlElement(shell.querySelector("tr"));
+      row.focus();
+    }
 
     await user.keyboard("{b}");
 
@@ -806,18 +816,19 @@ describe("Sidebar keyboard cursor", () => {
   });
 
   test("`b` opens the rail from a control inside a table row", async () => {
-    const user = userEvent.setup();
-    const { container } = await renderSidebar(CATALOG_ROUTES.collection(1));
-
-    // The selection actions bar and a row's own actions button are focusable
-    // controls, but "b" is still global and reaches the rail.
-    const shell = document.createElement("div");
+    const user = userEvent.setup(),
+      { container } = await renderSidebar(CATALOG_ROUTES.collection(1)),
+      // The selection actions bar and a row's own actions button are focusable
+      // controls, but "b" is still global and reaches the rail.
+      shell = document.createElement("div");
     shell.className = "table-shell";
     shell.innerHTML =
       '<table><tbody><tr class="table-row-link" tabindex="0"><td><button type="button">Actions</button></td></tr></tbody></table>';
     document.body.append(shell);
-    const button = requireHtmlElement(shell.querySelector("button"));
-    button.focus();
+    {
+      const button = requireHtmlElement(shell.querySelector("button"));
+      button.focus();
+    }
 
     await user.keyboard("{b}");
 
@@ -827,12 +838,11 @@ describe("Sidebar keyboard cursor", () => {
   });
 
   test("`b` does nothing while a text field has focus", async () => {
-    const user = userEvent.setup();
-    const { container } = await renderSidebar(CATALOG_ROUTES.collection(1));
-
-    // A text field needs the letter for typing, so it keeps "b" even though
-    // the shortcut is otherwise global.
-    const field = document.createElement("input");
+    const user = userEvent.setup(),
+      { container } = await renderSidebar(CATALOG_ROUTES.collection(1)),
+      // A text field needs the letter for typing, so it keeps "b" even though
+      // the shortcut is otherwise global.
+      field = document.createElement("input");
     field.type = "text";
     document.body.append(field);
     field.focus();
@@ -844,82 +854,85 @@ describe("Sidebar keyboard cursor", () => {
   });
 
   test("`b` does nothing while a dialog has focus", async () => {
-    const user = userEvent.setup();
-    const { container } = await renderSidebar(CATALOG_ROUTES.collection(1));
-
-    // Dialogs own their keys until dismissed.
-    const dialog = document.createElement("div");
+    const user = userEvent.setup(),
+      { container } = await renderSidebar(CATALOG_ROUTES.collection(1)),
+      // Dialogs own their keys until dismissed.
+      dialog = document.createElement("div");
     dialog.setAttribute("role", "dialog");
     dialog.innerHTML = "<button type='button'>Confirm</button>";
     document.body.append(dialog);
-    const button = requireHtmlElement(dialog.querySelector("button"));
-    button.focus();
-    await user.keyboard("{b}");
+    {
+      const button = requireHtmlElement(dialog.querySelector("button"));
+      button.focus();
+      await user.keyboard("{b}");
 
-    expect(container.querySelector(".sidebar-link--cursor")).toBeNull();
-    expect(document.activeElement).toBe(button);
+      expect(container.querySelector(".sidebar-link--cursor")).toBeNull();
+      expect(document.activeElement).toBe(button);
+    }
     dialog.remove();
   });
 
   test("`b` does nothing while an alert dialog has focus", async () => {
-    const user = userEvent.setup();
-    const { container } = await renderSidebar(CATALOG_ROUTES.collection(1));
-
-    const dialog = document.createElement("div");
+    const user = userEvent.setup(),
+      { container } = await renderSidebar(CATALOG_ROUTES.collection(1)),
+      dialog = document.createElement("div");
     dialog.setAttribute("role", "alertdialog");
     dialog.innerHTML = "<button type='button'>Cancel</button>";
     document.body.append(dialog);
-    const button = requireHtmlElement(dialog.querySelector("button"));
-    button.focus();
-    await user.keyboard("{b}");
+    {
+      const button = requireHtmlElement(dialog.querySelector("button"));
+      button.focus();
+      await user.keyboard("{b}");
 
-    expect(container.querySelector(".sidebar-link--cursor")).toBeNull();
-    expect(document.activeElement).toBe(button);
+      expect(container.querySelector(".sidebar-link--cursor")).toBeNull();
+      expect(document.activeElement).toBe(button);
+    }
     dialog.remove();
   });
 
   test("`b` does nothing inside the note editor overlay", async () => {
-    const user = userEvent.setup();
-    const { container } = await renderSidebar(CATALOG_ROUTES.collection(1));
-
-    // The Note editor is a full-screen overlay, not a role="dialog", but it
-    // owns its keys until closed.
-    const overlay = document.createElement("section");
+    const user = userEvent.setup(),
+      { container } = await renderSidebar(CATALOG_ROUTES.collection(1)),
+      // The Note editor is a full-screen overlay, not a role="dialog", but it
+      // owns its keys until closed.
+      overlay = document.createElement("section");
     overlay.className = "edit-note-overlay";
     overlay.innerHTML = "<button type='button'>Save</button>";
     document.body.append(overlay);
-    const button = requireHtmlElement(overlay.querySelector("button"));
-    button.focus();
-    await user.keyboard("{b}");
+    {
+      const button = requireHtmlElement(overlay.querySelector("button"));
+      button.focus();
+      await user.keyboard("{b}");
 
-    expect(container.querySelector(".sidebar-link--cursor")).toBeNull();
-    expect(document.activeElement).toBe(button);
+      expect(container.querySelector(".sidebar-link--cursor")).toBeNull();
+      expect(document.activeElement).toBe(button);
+    }
     overlay.remove();
   });
 
   test("`b` does nothing inside the note slideshow", async () => {
-    const user = userEvent.setup();
-    const { container } = await renderSidebar(CATALOG_ROUTES.collection(1));
-
-    const slideshow = document.createElement("div");
+    const user = userEvent.setup(),
+      { container } = await renderSidebar(CATALOG_ROUTES.collection(1)),
+      slideshow = document.createElement("div");
     slideshow.className = "slideshow-screen--overlay";
     slideshow.innerHTML = "<button type='button'>Close</button>";
     document.body.append(slideshow);
-    const button = requireHtmlElement(slideshow.querySelector("button"));
-    button.focus();
-    await user.keyboard("{b}");
+    {
+      const button = requireHtmlElement(slideshow.querySelector("button"));
+      button.focus();
+      await user.keyboard("{b}");
 
-    expect(container.querySelector(".sidebar-link--cursor")).toBeNull();
-    expect(document.activeElement).toBe(button);
+      expect(container.querySelector(".sidebar-link--cursor")).toBeNull();
+      expect(document.activeElement).toBe(button);
+    }
     slideshow.remove();
   });
 
   test("`b` opens the rail from a checkbox outside a table", async () => {
-    const user = userEvent.setup();
-    const { container } = await renderSidebar(CATALOG_ROUTES.collection(1));
-
-    // A checkbox holds no text, so it keeps the global shortcut too.
-    const checkbox = document.createElement("input");
+    const user = userEvent.setup(),
+      { container } = await renderSidebar(CATALOG_ROUTES.collection(1)),
+      // A checkbox holds no text, so it keeps the global shortcut too.
+      checkbox = document.createElement("input");
     checkbox.type = "checkbox";
     document.body.append(checkbox);
     checkbox.focus();
@@ -931,18 +944,19 @@ describe("Sidebar keyboard cursor", () => {
   });
 
   test("`b` opens the rail when a table row checkbox has focus", async () => {
-    const user = userEvent.setup();
-    const { container } = await renderSidebar(CATALOG_ROUTES.collection(1));
-
-    // A row checkbox holds no text, so "b" must still open the rail even
-    // though the control sits inside the table.
-    const shell = document.createElement("div");
+    const user = userEvent.setup(),
+      { container } = await renderSidebar(CATALOG_ROUTES.collection(1)),
+      // A row checkbox holds no text, so "b" must still open the rail even
+      // though the control sits inside the table.
+      shell = document.createElement("div");
     shell.className = "table-shell";
     shell.innerHTML =
       '<table><tbody><tr class="table-row-link"><td><input type="checkbox" aria-label="Select note"></td></tr></tbody></table>';
     document.body.append(shell);
-    const checkbox = requireHtmlElement(shell.querySelector("input"));
-    checkbox.focus();
+    {
+      const checkbox = requireHtmlElement(shell.querySelector("input"));
+      checkbox.focus();
+    }
 
     await user.keyboard("{b}");
 
@@ -952,20 +966,21 @@ describe("Sidebar keyboard cursor", () => {
   });
 
   test("`b` opens the rail when focus rests on the table's empty-row anchor", async () => {
-    const user = userEvent.setup();
-    const { container } = await renderSidebar(CATALOG_ROUTES.collection(1));
-
-    // Pressing Escape on a focused row parks focus on an inert anchor inside
-    // the table shell. Visually nothing is focused, so "b" must still open
-    // the rail exactly as it does on a fresh page load.
-    const shell = document.createElement("div");
+    const user = userEvent.setup(),
+      { container } = await renderSidebar(CATALOG_ROUTES.collection(1)),
+      // Pressing Escape on a focused row parks focus on an inert anchor inside
+      // the table shell. Visually nothing is focused, so "b" must still open
+      // the rail exactly as it does on a fresh page load.
+      shell = document.createElement("div");
     shell.className = "table-shell";
     shell.innerHTML = '<span class="table-focus-anchor" tabindex="-1"></span>';
     document.body.append(shell);
-    const anchor = requireHtmlElement(
-      shell.querySelector(".table-focus-anchor"),
-    );
-    anchor.focus();
+    {
+      const anchor = requireHtmlElement(
+        shell.querySelector(".table-focus-anchor"),
+      );
+      anchor.focus();
+    }
 
     await user.keyboard("{b}");
 
@@ -995,17 +1010,19 @@ describe("Sidebar keyboard cursor", () => {
     const user = userEvent.setup();
     await renderSidebar(CATALOG_ROUTES.collection(1));
 
-    const origin = document.createElement("button");
-    origin.textContent = "Row";
-    document.body.append(origin);
-    origin.focus();
+    {
+      const origin = document.createElement("button");
+      origin.textContent = "Row";
+      document.body.append(origin);
+      origin.focus();
 
-    await user.keyboard("{b}");
-    expect(document.activeElement).toHaveTextContent("Default");
+      await user.keyboard("{b}");
+      expect(document.activeElement).toHaveTextContent("Default");
 
-    await user.keyboard("{Escape}");
-    expect(document.activeElement).toBe(origin);
-    origin.remove();
+      await user.keyboard("{Escape}");
+      expect(document.activeElement).toBe(origin);
+      origin.remove();
+    }
   });
 
   test("Escape hands focus to the page content", async () => {
@@ -1076,25 +1093,29 @@ describe("Sidebar collection rows", () => {
       );
     });
     // The draft is visible in the sidebar while it is pending, above Import.
-    const draft = screen.getByRole("link", {
-      name: "Unsaved collection: Collection",
-    });
-    expect(draft).toHaveClass("sidebar-link--pending");
-    expect(draft).toHaveAttribute("title", "Collection");
-    expect(draft.querySelector(".sidebar-link-pending")).toHaveTextContent(
-      "Unsaved",
-    );
-    const { container } = {
-      container: requireElement(document.querySelector(".sidebar-nav")),
-    };
-    expect(collectionLabels(container)).toEqual([
-      "All notes",
-      "Default",
-      "Archive",
-      "Collection",
-      "New collection",
-      "Import / Export",
-    ]);
+    {
+      const draft = screen.getByRole("link", {
+        name: "Unsaved collection: Collection",
+      });
+      expect(draft).toHaveClass("sidebar-link--pending");
+      expect(draft).toHaveAttribute("title", "Collection");
+      expect(draft.querySelector(".sidebar-link-pending")).toHaveTextContent(
+        "Unsaved",
+      );
+    }
+    {
+      const { container } = {
+        container: requireElement(document.querySelector(".sidebar-nav")),
+      };
+      expect(collectionLabels(container)).toEqual([
+        "All notes",
+        "Default",
+        "Archive",
+        "Collection",
+        "New collection",
+        "Import / Export",
+      ]);
+    }
   });
 
   test("leaving the draft route discards the pending collection", async () => {
@@ -1129,11 +1150,13 @@ describe("Sidebar collection reordering", () => {
     ).not.toBeInTheDocument();
 
     // A saved collection row is the draggable unit; its name stays a link.
-    const row = requireElement(
-      screen.getByRole("link", { name: "Default" }).closest(".sidebar-row"),
-    );
-    expect(row).not.toBeNull();
-    expect(row).toHaveAttribute("draggable", "true");
+    {
+      const row = requireElement(
+        screen.getByRole("link", { name: "Default" }).closest(".sidebar-row"),
+      );
+      expect(row).not.toBeNull();
+      expect(row).toHaveAttribute("draggable", "true");
+    }
     expect(
       screen.getByRole("link", { name: "Default" }).getAttribute("draggable"),
     ).toBe("false");
@@ -1143,28 +1166,34 @@ describe("Sidebar collection reordering", () => {
       screen.getByRole("link", { name: "All notes" }).closest(".sidebar-row"),
     ).toBeNull();
 
-    const catalogGroup = requireElement(
-      container.querySelector(
-        '.sidebar-group[aria-labelledby="sidebar-group-catalog"]',
-      ),
-    );
-    expect(catalogGroup.querySelectorAll(".sidebar-ic--grip")).toHaveLength(2);
+    {
+      const catalogGroup = requireElement(
+        container.querySelector(
+          '.sidebar-group[aria-labelledby="sidebar-group-catalog"]',
+        ),
+      );
+      expect(catalogGroup.querySelectorAll(".sidebar-ic--grip")).toHaveLength(
+        2,
+      );
+    }
     expect(
       screen.getByRole("button", { name: "Move Default up" }),
     ).toBeInTheDocument();
   });
 
   test("a pending collection draft is never draggable or a drop target", async () => {
-    const user = userEvent.setup();
-    const { container } = await renderSidebar(CATALOG_ROUTES.collection(1));
+    const user = userEvent.setup(),
+      { container } = await renderSidebar(CATALOG_ROUTES.collection(1));
 
     await user.click(newCollectionButton());
-    const draft = await screen.findByRole("link", {
-      name: "Unsaved collection: Collection",
-    });
+    {
+      const draft = await screen.findByRole("link", {
+        name: "Unsaved collection: Collection",
+      });
 
-    expect(draft.closest(".sidebar-row")).toBeNull();
-    expect(draft.getAttribute("draggable")).toBe("false");
+      expect(draft.closest(".sidebar-row")).toBeNull();
+      expect(draft.getAttribute("draggable")).toBe("false");
+    }
     expect(
       screen.queryByRole("button", { name: "Move Collection up" }),
     ).not.toBeInTheDocument();
@@ -1185,32 +1214,34 @@ describe("Sidebar collection reordering", () => {
         makeCollection({ id: 2, name: "Default", note_count: 0 }),
       ],
     });
-    const { container } = await renderSidebar(CATALOG_ROUTES.collection(1));
+    {
+      const { container } = await renderSidebar(CATALOG_ROUTES.collection(1)),
+        // The visible label truncates via CSS; the full name survives on hover
+        // and as the link's accessible name.
+        link = screen.getByRole("link", { name: longName });
+      expect(link).toHaveAttribute("title", longName);
+      expect(link).toHaveAttribute("aria-label", longName);
 
-    // The visible label truncates via CSS; the full name survives on hover
-    // and as the link's accessible name.
-    const link = screen.getByRole("link", { name: longName });
-    expect(link).toHaveAttribute("title", longName);
-    expect(link).toHaveAttribute("aria-label", longName);
-
-    const row = requireElement(link.closest(".sidebar-row"));
-    expect(row).not.toBeNull();
-    expect(row.querySelector(".sidebar-link-label")).toHaveTextContent(
-      longName,
-    );
-    expect(container.querySelector(".sidebar-nav")).toBeInTheDocument();
+      {
+        const row = requireElement(link.closest(".sidebar-row"));
+        expect(row).not.toBeNull();
+        expect(row.querySelector(".sidebar-link-label")).toHaveTextContent(
+          longName,
+        );
+      }
+      expect(container.querySelector(".sidebar-nav")).toBeInTheDocument();
+    }
   });
 
   test("grips take the icon slot so every icon shares one column", async () => {
-    const { container } = await renderSidebar(CATALOG_ROUTES.collection(1));
-
-    // Every reorderable row carries both the item icon and the grip; CSS
-    // shows one or the other in the same 22px box, so nothing shifts.
-    const catalogGroup = requireElement(
-      container.querySelector(
-        '.sidebar-group[aria-labelledby="sidebar-group-catalog"]',
-      ),
-    );
+    const { container } = await renderSidebar(CATALOG_ROUTES.collection(1)),
+      // Every reorderable row carries both the item icon and the grip; CSS
+      // shows one or the other in the same 22px box, so nothing shifts.
+      catalogGroup = requireElement(
+        container.querySelector(
+          '.sidebar-group[aria-labelledby="sidebar-group-catalog"]',
+        ),
+      );
     expect(catalogGroup.querySelectorAll(".sidebar-row")).toHaveLength(2);
     for (const row of catalogGroup.querySelectorAll(".sidebar-row")) {
       expect(row.querySelector(".sidebar-ic--item")).not.toBeNull();
@@ -1230,10 +1261,10 @@ describe("Sidebar collection reordering", () => {
   });
 
   test("the pointer leaving the rail does not end a drag", async () => {
-    const { container } = await renderSidebar(CATALOG_ROUTES.collection(1));
-    const defaultRow = requireElement(
-      screen.getByRole("link", { name: "Default" }).closest(".sidebar-row"),
-    );
+    const { container } = await renderSidebar(CATALOG_ROUTES.collection(1)),
+      defaultRow = requireElement(
+        screen.getByRole("link", { name: "Default" }).closest(".sidebar-row"),
+      );
 
     await act(async () => {
       defaultRow.dispatchEvent(
@@ -1259,10 +1290,10 @@ describe("Sidebar collection reordering", () => {
   });
 
   test("blur does not end a drag", async () => {
-    const { container } = await renderSidebar(CATALOG_ROUTES.collection(1));
-    const defaultRow = requireElement(
-      screen.getByRole("link", { name: "Default" }).closest(".sidebar-row"),
-    );
+    const { container } = await renderSidebar(CATALOG_ROUTES.collection(1)),
+      defaultRow = requireElement(
+        screen.getByRole("link", { name: "Default" }).closest(".sidebar-row"),
+      );
 
     await act(async () => {
       defaultRow.dispatchEvent(
@@ -1280,11 +1311,11 @@ describe("Sidebar collection reordering", () => {
   });
 
   test("Escape ends an active drag but keeps the rail usable", async () => {
-    const user = userEvent.setup();
-    const { container } = await renderSidebar(CATALOG_ROUTES.collection(1));
-    const defaultRow = requireElement(
-      screen.getByRole("link", { name: "Default" }).closest(".sidebar-row"),
-    );
+    const user = userEvent.setup(),
+      { container } = await renderSidebar(CATALOG_ROUTES.collection(1)),
+      defaultRow = requireElement(
+        screen.getByRole("link", { name: "Default" }).closest(".sidebar-row"),
+      );
 
     await act(async () => {
       defaultRow.dispatchEvent(
@@ -1303,10 +1334,10 @@ describe("Sidebar collection reordering", () => {
   });
 
   test("a click outside the rail ends an active drag", async () => {
-    const { container } = await renderSidebar(CATALOG_ROUTES.collection(1));
-    const defaultRow = requireElement(
-      screen.getByRole("link", { name: "Default" }).closest(".sidebar-row"),
-    );
+    const { container } = await renderSidebar(CATALOG_ROUTES.collection(1)),
+      defaultRow = requireElement(
+        screen.getByRole("link", { name: "Default" }).closest(".sidebar-row"),
+      );
 
     await act(async () => {
       defaultRow.dispatchEvent(
@@ -1344,22 +1375,24 @@ describe("Sidebar collection reordering", () => {
         makeCollection({ id: 1, name: "Default" }),
       ],
     });
-    const { container } = await renderSidebar(CATALOG_ROUTES.collection(1));
+    {
+      const { container } = await renderSidebar(CATALOG_ROUTES.collection(1));
 
-    await user.click(screen.getByRole("button", { name: "Move Archive up" }));
+      await user.click(screen.getByRole("button", { name: "Move Archive up" }));
 
-    await waitFor(() => {
-      expect(reorderCollections).toHaveBeenCalledWith([2, 1]);
-    });
-    await waitFor(() => {
-      expect(collectionLabels(container)).toEqual([
-        "All notes",
-        "Archive",
-        "Default",
-        "New collection",
-        "Import / Export",
-      ]);
-    });
+      await waitFor(() => {
+        expect(reorderCollections).toHaveBeenCalledWith([2, 1]);
+      });
+      await waitFor(() => {
+        expect(collectionLabels(container)).toEqual([
+          "All notes",
+          "Archive",
+          "Default",
+          "New collection",
+          "Import / Export",
+        ]);
+      });
+    }
   });
 
   test("a second reorder is ignored while a request is in flight", async () => {
@@ -1432,15 +1465,14 @@ describe("Sidebar collection reordering", () => {
         makeCollection({ id: 1, name: "Default" }),
       ],
     });
-    const { container } = await renderSidebar(CATALOG_ROUTES.collection(1));
-
-    const defRow = requireElement(
-      screen.getByRole("link", { name: "Default" }).closest(".sidebar-row"),
-    );
-    const archiveRow = requireElement(
-      screen.getByRole("link", { name: "Archive" }).closest(".sidebar-row"),
-    );
-    const dataTransfer = makeDataTransfer();
+    const { container } = await renderSidebar(CATALOG_ROUTES.collection(1)),
+      defRow = requireElement(
+        screen.getByRole("link", { name: "Default" }).closest(".sidebar-row"),
+      ),
+      archiveRow = requireElement(
+        screen.getByRole("link", { name: "Archive" }).closest(".sidebar-row"),
+      ),
+      dataTransfer = makeDataTransfer();
 
     await act(async () => {
       defRow.dispatchEvent(dragEvent("dragstart", { dataTransfer }));
@@ -1472,15 +1504,14 @@ describe("Sidebar collection reordering", () => {
 
   test("a failed reorder leaves the visible order untouched", async () => {
     vi.mocked(reorderCollections).mockRejectedValue(new Error("offline"));
-    const { container } = await renderSidebar(CATALOG_ROUTES.collection(1));
-
-    const defRow = requireElement(
-      screen.getByRole("link", { name: "Default" }).closest(".sidebar-row"),
-    );
-    const archiveRow = requireElement(
-      screen.getByRole("link", { name: "Archive" }).closest(".sidebar-row"),
-    );
-    const dataTransfer = makeDataTransfer();
+    const { container } = await renderSidebar(CATALOG_ROUTES.collection(1)),
+      defRow = requireElement(
+        screen.getByRole("link", { name: "Default" }).closest(".sidebar-row"),
+      ),
+      archiveRow = requireElement(
+        screen.getByRole("link", { name: "Archive" }).closest(".sidebar-row"),
+      ),
+      dataTransfer = makeDataTransfer();
 
     await act(async () => {
       defRow.dispatchEvent(dragEvent("dragstart", { dataTransfer }));
@@ -1515,15 +1546,14 @@ describe("Sidebar showcase reordering", () => {
         makeShowcase({ id: 1, name: "Summer" }),
       ],
     });
-    const { container } = await renderSidebar(CATALOG_ROUTES.collection(1));
-
-    const summerRow = requireElement(
-      screen.getByRole("link", { name: "Summer" }).closest(".sidebar-row"),
-    );
-    const viennaRow = requireElement(
-      screen.getByRole("link", { name: "Vienna" }).closest(".sidebar-row"),
-    );
-    const dataTransfer = makeDataTransfer();
+    const { container } = await renderSidebar(CATALOG_ROUTES.collection(1)),
+      summerRow = requireElement(
+        screen.getByRole("link", { name: "Summer" }).closest(".sidebar-row"),
+      ),
+      viennaRow = requireElement(
+        screen.getByRole("link", { name: "Vienna" }).closest(".sidebar-row"),
+      ),
+      dataTransfer = makeDataTransfer();
 
     await act(async () => {
       summerRow.dispatchEvent(dragEvent("dragstart", { dataTransfer }));
@@ -1559,32 +1589,33 @@ describe("Sidebar showcase reordering", () => {
         makeShowcase({ id: 1, name: "Summer" }),
       ],
     });
-    const { container } = await renderSidebar(CATALOG_ROUTES.collection(1));
+    {
+      const { container } = await renderSidebar(CATALOG_ROUTES.collection(1));
 
-    await user.click(screen.getByRole("button", { name: "Move Vienna up" }));
+      await user.click(screen.getByRole("button", { name: "Move Vienna up" }));
 
-    await waitFor(() => {
-      expect(reorderShowcases).toHaveBeenCalledWith([2, 1]);
-    });
-    await waitFor(() => {
-      expect(showcaseLabels(container)).toEqual([
-        "Vienna",
-        "Summer",
-        "New showcase",
-      ]);
-    });
+      await waitFor(() => {
+        expect(reorderShowcases).toHaveBeenCalledWith([2, 1]);
+      });
+      await waitFor(() => {
+        expect(showcaseLabels(container)).toEqual([
+          "Vienna",
+          "Summer",
+          "New showcase",
+        ]);
+      });
+    }
   });
 
   test("a drop that lands a showcase back where it started persists nothing", async () => {
-    const { container } = await renderSidebar(CATALOG_ROUTES.collection(1));
-
-    const summerRow = requireElement(
-      screen.getByRole("link", { name: "Summer" }).closest(".sidebar-row"),
-    );
-    const viennaRow = requireElement(
-      screen.getByRole("link", { name: "Vienna" }).closest(".sidebar-row"),
-    );
-    const dataTransfer = makeDataTransfer();
+    const { container } = await renderSidebar(CATALOG_ROUTES.collection(1)),
+      summerRow = requireElement(
+        screen.getByRole("link", { name: "Summer" }).closest(".sidebar-row"),
+      ),
+      viennaRow = requireElement(
+        screen.getByRole("link", { name: "Vienna" }).closest(".sidebar-row"),
+      ),
+      dataTransfer = makeDataTransfer();
 
     await act(async () => {
       summerRow.dispatchEvent(dragEvent("dragstart", { dataTransfer }));
@@ -1616,10 +1647,12 @@ describe("Sidebar showcase reordering", () => {
     await renderSidebar(CATALOG_ROUTES.collection(1));
 
     await user.click(newShowcaseButton());
-    const row = await screen.findByRole("link", { name: "Showcase" });
+    {
+      const row = await screen.findByRole("link", { name: "Showcase" });
 
-    expect(row.closest(".sidebar-row")).not.toBeNull();
-    expect(row).not.toHaveClass("sidebar-link--pending");
+      expect(row.closest(".sidebar-row")).not.toBeNull();
+      expect(row).not.toHaveClass("sidebar-link--pending");
+    }
   });
 });
 
@@ -1631,23 +1664,27 @@ describe("Sidebar reorder failures", () => {
     vi.mocked(reorderCollections).mockRejectedValue(
       new Error("The server is unreachable."),
     );
-    const { container } = await renderSidebar(CATALOG_ROUTES.collection(1));
+    {
+      const { container } = await renderSidebar(CATALOG_ROUTES.collection(1));
 
-    await user.click(screen.getByRole("button", { name: "Move Default down" }));
+      await user.click(
+        screen.getByRole("button", { name: "Move Default down" }),
+      );
 
-    // One failed request, one message (findByRole refuses a second match),
-    // and focus lands on the moved row's link rather than a dead button.
-    expect(await screen.findByRole("alert")).toHaveTextContent(FAILURE);
-    await waitFor(() => {
-      expect(screen.getByRole("link", { name: "Default" })).toHaveFocus();
-    });
-    expect(collectionLabels(container)).toEqual([
-      "All notes",
-      "Default",
-      "Archive",
-      "New collection",
-      "Import / Export",
-    ]);
+      // One failed request, one message (findByRole refuses a second match),
+      // and focus lands on the moved row's link rather than a dead button.
+      expect(await screen.findByRole("alert")).toHaveTextContent(FAILURE);
+      await waitFor(() => {
+        expect(screen.getByRole("link", { name: "Default" })).toHaveFocus();
+      });
+      expect(collectionLabels(container)).toEqual([
+        "All notes",
+        "Default",
+        "Archive",
+        "New collection",
+        "Import / Export",
+      ]);
+    }
   });
 
   test("a failed Shift+↑/↓ jump reports it and keeps focus on the row", async () => {
@@ -1670,15 +1707,14 @@ describe("Sidebar reorder failures", () => {
     vi.mocked(reorderShowcases).mockRejectedValue(
       new Error("The server is unreachable."),
     );
-    const { container } = await renderSidebar(CATALOG_ROUTES.collection(1));
-
-    const summerRow = requireElement(
-      screen.getByRole("link", { name: "Summer" }).closest(".sidebar-row"),
-    );
-    const viennaRow = requireElement(
-      screen.getByRole("link", { name: "Vienna" }).closest(".sidebar-row"),
-    );
-    const dataTransfer = makeDataTransfer();
+    const { container } = await renderSidebar(CATALOG_ROUTES.collection(1)),
+      summerRow = requireElement(
+        screen.getByRole("link", { name: "Summer" }).closest(".sidebar-row"),
+      ),
+      viennaRow = requireElement(
+        screen.getByRole("link", { name: "Vienna" }).closest(".sidebar-row"),
+      ),
+      dataTransfer = makeDataTransfer();
 
     await act(async () => {
       summerRow.dispatchEvent(dragEvent("dragstart", { dataTransfer }));
@@ -1713,15 +1749,14 @@ describe("Sidebar reorder failures", () => {
           rejectMove = reject;
         }),
     );
-    const { container } = await renderSidebar(CATALOG_ROUTES.collection(1));
-
-    const defRow = requireElement(
-      screen.getByRole("link", { name: "Default" }).closest(".sidebar-row"),
-    );
-    const archiveRow = requireElement(
-      screen.getByRole("link", { name: "Archive" }).closest(".sidebar-row"),
-    );
-    const dataTransfer = makeDataTransfer();
+    const { container } = await renderSidebar(CATALOG_ROUTES.collection(1)),
+      defRow = requireElement(
+        screen.getByRole("link", { name: "Default" }).closest(".sidebar-row"),
+      ),
+      archiveRow = requireElement(
+        screen.getByRole("link", { name: "Archive" }).closest(".sidebar-row"),
+      ),
+      dataTransfer = makeDataTransfer();
 
     await act(async () => {
       defRow.dispatchEvent(dragEvent("dragstart", { dataTransfer }));
@@ -1789,22 +1824,24 @@ describe("Sidebar reorder failures", () => {
         makeCollection({ id: 1, name: "Default" }),
       ],
     });
-    const { container } = await renderSidebar(CATALOG_ROUTES.collection(1));
+    {
+      const { container } = await renderSidebar(CATALOG_ROUTES.collection(1));
 
-    await user.click(screen.getByRole("button", { name: "Move Archive up" }));
+      await user.click(screen.getByRole("button", { name: "Move Archive up" }));
 
-    await waitFor(() => {
-      expect(collectionLabels(container)).toEqual([
-        "All notes",
-        "Archive",
-        "Default",
-        "New collection",
-        "Import / Export",
-      ]);
-    });
-    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
-    // The LocationProbe's <output> is the only status role here; no toast
-    // card joined it.
-    expect(container.querySelector(".toast")).toBeNull();
+      await waitFor(() => {
+        expect(collectionLabels(container)).toEqual([
+          "All notes",
+          "Archive",
+          "Default",
+          "New collection",
+          "Import / Export",
+        ]);
+      });
+      expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+      // The LocationProbe's <output> is the only status role here; no toast
+      // card joined it.
+      expect(container.querySelector(".toast")).toBeNull();
+    }
   });
 });

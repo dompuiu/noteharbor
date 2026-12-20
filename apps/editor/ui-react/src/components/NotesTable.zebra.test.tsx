@@ -29,9 +29,9 @@ vi.mock("../lib/useVirtualizer", () => ({
   }),
 }));
 
-const { ROW_HEIGHT } = vi.hoisted(() => ({ ROW_HEIGHT: 43 }));
-const THIRD_NOTE_ID = 3;
-const NOTE_ROW_COUNT = 3;
+const { ROW_HEIGHT } = vi.hoisted(() => ({ ROW_HEIGHT: 43 })),
+  THIRD_NOTE_ID = 3,
+  NOTE_ROW_COUNT = 3;
 
 import { getNotes } from "../lib/api";
 
@@ -93,16 +93,18 @@ describe("NotesTable zebra striping", () => {
 
     await screen.findByLabelText("Reorder AAAA");
 
-    const rows = rowsInOrder(container);
-    expect(rows).toHaveLength(NOTE_ROW_COUNT);
-    expect(rows[0].classList.contains("table-row-link--zebra")).toBe(false);
-    expect(rows[1].classList.contains("table-row-link--zebra")).toBe(true);
-    expect(rows[2].classList.contains("table-row-link--zebra")).toBe(false);
+    {
+      const rows = rowsInOrder(container);
+      expect(rows).toHaveLength(NOTE_ROW_COUNT);
+      expect(rows[0].classList.contains("table-row-link--zebra")).toBe(false);
+      expect(rows[1].classList.contains("table-row-link--zebra")).toBe(true);
+      expect(rows[2].classList.contains("table-row-link--zebra")).toBe(false);
+    }
   });
 
   test("re-sorting re-stripes by visual position, not note identity", async () => {
-    const { container } = renderTable();
-    const user = userEvent.setup();
+    const { container } = renderTable(),
+      user = userEvent.setup();
 
     await screen.findByLabelText("Reorder AAAA");
 
@@ -116,17 +118,19 @@ describe("NotesTable zebra striping", () => {
       expect(first.textContent).toContain("CCCC");
     });
 
-    const rows = rowsInOrder(container);
-    expect(rows.map((row) => row.textContent)).toEqual([
-      expect.stringContaining("CCCC"),
-      expect.stringContaining("BBBB"),
-      expect.stringContaining("AAAA"),
-    ]);
-    // The CCCC row is now first (even position): no zebra despite having
-    // been odd before the sort.
-    expect(rows[0].classList.contains("table-row-link--zebra")).toBe(false);
-    expect(rows[1].classList.contains("table-row-link--zebra")).toBe(true);
-    expect(rows[2].classList.contains("table-row-link--zebra")).toBe(false);
+    {
+      const rows = rowsInOrder(container);
+      expect(rows.map((row) => row.textContent)).toEqual([
+        expect.stringContaining("CCCC"),
+        expect.stringContaining("BBBB"),
+        expect.stringContaining("AAAA"),
+      ]);
+      // The CCCC row is now first (even position): no zebra despite having
+      // been odd before the sort.
+      expect(rows[0].classList.contains("table-row-link--zebra")).toBe(false);
+      expect(rows[1].classList.contains("table-row-link--zebra")).toBe(true);
+      expect(rows[2].classList.contains("table-row-link--zebra")).toBe(false);
+    }
   });
 
   test("spacer, empty, and drop-placeholder rows are never striped", async () => {
@@ -134,15 +138,17 @@ describe("NotesTable zebra striping", () => {
 
     await screen.findByLabelText("Reorder AAAA");
 
-    const nonDataRows = [
-      ...container.querySelectorAll(
-        "tbody tr.table-spacer-row, tbody tr.table-empty-row, tbody tr.table-drop-placeholder-row",
-      ),
-    ];
-    expect(
-      nonDataRows.every(
-        (row) => !row.classList.contains("table-row-link--zebra"),
-      ),
-    ).toBe(true);
+    {
+      const nonDataRows = [
+        ...container.querySelectorAll(
+          "tbody tr.table-spacer-row, tbody tr.table-empty-row, tbody tr.table-drop-placeholder-row",
+        ),
+      ];
+      expect(
+        nonDataRows.every(
+          (row) => !row.classList.contains("table-row-link--zebra"),
+        ),
+      ).toBe(true);
+    }
   });
 });

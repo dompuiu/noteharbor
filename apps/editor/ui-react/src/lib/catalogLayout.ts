@@ -6,20 +6,17 @@ import type { NoteHarborDesktop } from "../types/desktop";
 // two layouts are the Library label (identity above the photo, grade in a
 // data row) and the Auction rail (identity and grade on a fixed rail beside
 // the photo). It never touches the stored Showcase, mirroring the photo size.
-const SHOWCASE_CATALOG_LAYOUT_STORAGE_KEY = "noteharbor.showcaseCatalogLayout";
-
-const CATALOG_LAYOUT_OPTIONS = [
-  { value: "labels", label: "Library label", icon: "labels" },
-  { value: "rail", label: "Auction rail", icon: "rail" },
-] as const;
+const SHOWCASE_CATALOG_LAYOUT_STORAGE_KEY = "noteharbor.showcaseCatalogLayout",
+  CATALOG_LAYOUT_OPTIONS = [
+    { value: "labels", label: "Library label", icon: "labels" },
+    { value: "rail", label: "Auction rail", icon: "rail" },
+  ] as const,
+  DEFAULT_CATALOG_LAYOUT: CatalogLayout = "labels",
+  catalogLayoutValues = new Set<string>(
+    CATALOG_LAYOUT_OPTIONS.map((option) => option.value),
+  );
 
 type CatalogLayout = (typeof CATALOG_LAYOUT_OPTIONS)[number]["value"];
-
-const DEFAULT_CATALOG_LAYOUT: CatalogLayout = "labels";
-
-const catalogLayoutValues = new Set<string>(
-  CATALOG_LAYOUT_OPTIONS.map((option) => option.value),
-);
 
 function isCatalogLayout(value: unknown): value is CatalogLayout {
   return typeof value === "string" && catalogLayoutValues.has(value);
@@ -86,13 +83,13 @@ function useCatalogLayout(): [
   CatalogLayout,
   Dispatch<SetStateAction<CatalogLayout>>,
 ] {
-  const [catalogLayout, setCatalogLayout] = useState(readStoredCatalogLayout);
-  // The desktop app serves the web UI from an embedded server on a random
-  // port, so each launch is a fresh localStorage origin. Hydrate from the
-  // file-backed desktop preference so the choice survives restarts.
-  const desktopReadyRef = useRef(false);
-  const initialCatalogLayoutRef = useRef(catalogLayout);
-  const catalogLayoutRef = useRef(catalogLayout);
+  const [catalogLayout, setCatalogLayout] = useState(readStoredCatalogLayout),
+    // The desktop app serves the web UI from an embedded server on a random
+    // port, so each launch is a fresh localStorage origin. Hydrate from the
+    // file-backed desktop preference so the choice survives restarts.
+    desktopReadyRef = useRef(false),
+    initialCatalogLayoutRef = useRef(catalogLayout),
+    catalogLayoutRef = useRef(catalogLayout);
 
   useEffect(() => {
     catalogLayoutRef.current = catalogLayout;

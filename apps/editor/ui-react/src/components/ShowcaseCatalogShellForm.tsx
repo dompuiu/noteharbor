@@ -42,31 +42,30 @@ function ShowcaseCatalogShellForm({
   parentLabel = "this Category or Grouping",
   submitLabel = "Add placeholders",
 }: ShowcaseCatalogShellFormProps) {
-  const editing = entry != null;
-  const [catalogs, setCatalogs] = useState(entry?.catalog_number ?? "");
-  const [denomination, setDenomination] = useState(entry?.denomination ?? "");
-  const [issueDate, setIssueDate] = useState(entry?.issue_date ?? "");
-  const [source, setSource] = useState(entry?.source ?? "");
-  const [notes, setNotes] = useState(entry?.notes ?? "");
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
-  const firstFieldRef = useRef<HTMLInputElement | null>(null);
-
-  const catalogNumbers = editing
-    ? catalogs.trim()
-      ? [catalogs.trim()]
-      : []
-    : parseCatalogNumbers(catalogs);
-  const entryCount = catalogNumbers.length;
-  const preview = normalizeCatalogEntry({
-    catalog_number: catalogNumbers[0] ?? "",
-    denomination,
-    issue_date: issueDate,
-    source,
-    notes,
-  });
-  const previewIdentity = catalogEntryIdentity(preview);
-  const canSubmit = entryCount > 0 && !busy;
+  const editing = entry != null,
+    [catalogs, setCatalogs] = useState(entry?.catalog_number ?? ""),
+    [denomination, setDenomination] = useState(entry?.denomination ?? ""),
+    [issueDate, setIssueDate] = useState(entry?.issue_date ?? ""),
+    [source, setSource] = useState(entry?.source ?? ""),
+    [notes, setNotes] = useState(entry?.notes ?? ""),
+    [busy, setBusy] = useState(false),
+    [error, setError] = useState(""),
+    firstFieldRef = useRef<HTMLInputElement | null>(null),
+    catalogNumbers = editing
+      ? catalogs.trim()
+        ? [catalogs.trim()]
+        : []
+      : parseCatalogNumbers(catalogs),
+    entryCount = catalogNumbers.length,
+    preview = normalizeCatalogEntry({
+      catalog_number: catalogNumbers[0] ?? "",
+      denomination,
+      issue_date: issueDate,
+      source,
+      notes,
+    }),
+    previewIdentity = catalogEntryIdentity(preview),
+    canSubmit = entryCount > 0 && !busy;
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -75,17 +74,20 @@ function ShowcaseCatalogShellForm({
       return;
     }
 
-    const details = { denomination, issue_date: issueDate, source, notes };
-    const entries = editing
-      ? [
-          normalizeCatalogEntry({
-            ...details,
-            catalog_number: catalogNumbers[0],
-          }),
-        ]
-      : catalogNumbers.map((catalogNumber) =>
-          normalizeCatalogEntry({ ...details, catalog_number: catalogNumber }),
-        );
+    const details = { denomination, issue_date: issueDate, source, notes },
+      entries = editing
+        ? [
+            normalizeCatalogEntry({
+              ...details,
+              catalog_number: catalogNumbers[0],
+            }),
+          ]
+        : catalogNumbers.map((catalogNumber) =>
+            normalizeCatalogEntry({
+              ...details,
+              catalog_number: catalogNumber,
+            }),
+          );
 
     setBusy(true);
     setError("");

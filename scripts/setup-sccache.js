@@ -27,43 +27,49 @@ import {
   sccacheBinaryName,
 } from "./cargo-cache.js";
 
-const SCCACHE_VERSION = "0.21.0";
-const DOWNLOAD_TIMEOUT_MS = 60_000;
-const EXECUTABLE_FILE_MODE = 0o755;
-const TAR_BLOCK_SIZE = 512;
-const TAR_NAME_LENGTH = 100;
-const TAR_PREFIX_OFFSET = 345;
-const TAR_PREFIX_END = 500;
-const TAR_SIZE_OFFSET = 124;
-const TAR_SIZE_END = 136;
-const TAR_TYPE_OFFSET = 156;
-
-const RELEASE_TARGETS = {
-  "linux-x64": {
-    target: "x86_64-unknown-linux-musl",
-    sha256: "178e37c0b0d48f8f95f72b6ea9e1f2c1327be93822dc98de36d25c851dc65c80",
+const SCCACHE_VERSION = "0.21.0",
+  DOWNLOAD_TIMEOUT_MS = 60_000,
+  EXECUTABLE_FILE_MODE = 0o755,
+  TAR_BLOCK_SIZE = 512,
+  TAR_NAME_LENGTH = 100,
+  TAR_PREFIX_OFFSET = 345,
+  TAR_PREFIX_END = 500,
+  TAR_SIZE_OFFSET = 124,
+  TAR_SIZE_END = 136,
+  TAR_TYPE_OFFSET = 156,
+  RELEASE_TARGETS = {
+    "linux-x64": {
+      target: "x86_64-unknown-linux-musl",
+      sha256:
+        "178e37c0b0d48f8f95f72b6ea9e1f2c1327be93822dc98de36d25c851dc65c80",
+    },
+    "linux-arm64": {
+      target: "aarch64-unknown-linux-musl",
+      sha256:
+        "3665b29aa28a6bf40eb13cbc559a0597822d3cf6c868015de1dacd8372266918",
+    },
+    "darwin-x64": {
+      target: "x86_64-apple-darwin",
+      sha256:
+        "6147262d206bc0ab3ceff0bae4abdcbc22e9e0ff9993aea1f1d56217b84157de",
+    },
+    "darwin-arm64": {
+      target: "aarch64-apple-darwin",
+      sha256:
+        "64d017986906adbec6cadbae46d3c43ede9ce9a330c5a79fc4f00aaa80abecb1",
+    },
+    "win32-x64": {
+      target: "x86_64-pc-windows-msvc",
+      sha256:
+        "70c0123db19dca4599c572908846b974c4e1a24525e34a311ce2c6476504ca22",
+    },
+    "win32-arm64": {
+      target: "aarch64-pc-windows-msvc",
+      sha256:
+        "48c797c348701e6afd1f16df28edbfb16713163c08829608b14aae40c65c7b5c",
+    },
   },
-  "linux-arm64": {
-    target: "aarch64-unknown-linux-musl",
-    sha256: "3665b29aa28a6bf40eb13cbc559a0597822d3cf6c868015de1dacd8372266918",
-  },
-  "darwin-x64": {
-    target: "x86_64-apple-darwin",
-    sha256: "6147262d206bc0ab3ceff0bae4abdcbc22e9e0ff9993aea1f1d56217b84157de",
-  },
-  "darwin-arm64": {
-    target: "aarch64-apple-darwin",
-    sha256: "64d017986906adbec6cadbae46d3c43ede9ce9a330c5a79fc4f00aaa80abecb1",
-  },
-  "win32-x64": {
-    target: "x86_64-pc-windows-msvc",
-    sha256: "70c0123db19dca4599c572908846b974c4e1a24525e34a311ce2c6476504ca22",
-  },
-  "win32-arm64": {
-    target: "aarch64-pc-windows-msvc",
-    sha256: "48c797c348701e6afd1f16df28edbfb16713163c08829608b14aae40c65c7b5c",
-  },
-};
+  entry = process.argv[1] ? realpathSync(process.argv[1]) : "";
 
 export function sccacheRelease(
   platform = process.platform,
@@ -73,20 +79,22 @@ export function sccacheRelease(
   if (!spec) {
     return null;
   }
-  const asset = `sccache-v${SCCACHE_VERSION}-${spec.target}.tar.gz`;
-  return {
-    asset,
-    url:
-      `https://github.com/mozilla/sccache/releases/download/` +
-      `v${SCCACHE_VERSION}/${asset}`,
-    sha256: spec.sha256,
-    binary: sccacheBinaryName(platform),
-  };
+  {
+    const asset = `sccache-v${SCCACHE_VERSION}-${spec.target}.tar.gz`;
+    return {
+      asset,
+      url:
+        `https://github.com/mozilla/sccache/releases/download/` +
+        `v${SCCACHE_VERSION}/${asset}`,
+      sha256: spec.sha256,
+      binary: sccacheBinaryName(platform),
+    };
+  }
 }
 
 function tarString(buffer, start, end) {
-  const slice = buffer.subarray(start, end);
-  const zero = slice.indexOf(0);
+  const slice = buffer.subarray(start, end),
+    zero = slice.indexOf(0);
   return slice.subarray(0, zero === -1 ? slice.length : zero).toString("utf8");
 }
 
@@ -98,26 +106,30 @@ export function extractTarGzFile(archive, filename) {
     if (header.every((byte) => byte === 0)) {
       break;
     }
-    const name = tarString(header, 0, TAR_NAME_LENGTH);
-    const prefix = tarString(header, TAR_PREFIX_OFFSET, TAR_PREFIX_END);
-    const fullName = prefix ? `${prefix}/${name}` : name;
-    const size = Number.parseInt(
-      tarString(header, TAR_SIZE_OFFSET, TAR_SIZE_END).trim() || "0",
-      8,
-    );
-    if (!Number.isFinite(size) || size < 0) {
-      throw new Error("archive has an invalid tar entry size");
+    {
+      const name = tarString(header, 0, TAR_NAME_LENGTH),
+        prefix = tarString(header, TAR_PREFIX_OFFSET, TAR_PREFIX_END),
+        fullName = prefix ? `${prefix}/${name}` : name,
+        size = Number.parseInt(
+          tarString(header, TAR_SIZE_OFFSET, TAR_SIZE_END).trim() || "0",
+          8,
+        );
+      if (!Number.isFinite(size) || size < 0) {
+        throw new Error("archive has an invalid tar entry size");
+      }
+      {
+        const dataStart = offset + TAR_BLOCK_SIZE,
+          type =
+            header[TAR_TYPE_OFFSET] === 0
+              ? "0"
+              : String.fromCodePoint(header[TAR_TYPE_OFFSET]),
+          matches = fullName === filename || fullName.endsWith(`/${filename}`);
+        if (type === "0" && matches) {
+          return Buffer.from(tar.subarray(dataStart, dataStart + size));
+        }
+        offset = dataStart + Math.ceil(size / TAR_BLOCK_SIZE) * TAR_BLOCK_SIZE;
+      }
     }
-    const dataStart = offset + TAR_BLOCK_SIZE;
-    const type =
-      header[TAR_TYPE_OFFSET] === 0
-        ? "0"
-        : String.fromCodePoint(header[TAR_TYPE_OFFSET]);
-    const matches = fullName === filename || fullName.endsWith(`/${filename}`);
-    if (type === "0" && matches) {
-      return Buffer.from(tar.subarray(dataStart, dataStart + size));
-    }
-    offset = dataStart + Math.ceil(size / TAR_BLOCK_SIZE) * TAR_BLOCK_SIZE;
   }
   throw new Error(`archive did not contain ${filename}`);
 }
@@ -134,16 +146,16 @@ async function download(url, fetchImpl) {
 
 export async function ensureSccache(options = {}) {
   const {
-    env = process.env,
-    platform = process.platform,
-    arch = process.arch,
-    home = homedir(),
-    fetchImpl = fetch,
-    log = console.error,
-    release = sccacheRelease(platform, arch),
-    spawn = spawnSync,
-  } = options;
-  const binary = resolveSccacheBinary({ env, platform, home });
+      env = process.env,
+      platform = process.platform,
+      arch = process.arch,
+      home = homedir(),
+      fetchImpl = fetch,
+      log = console.error,
+      release = sccacheRelease(platform, arch),
+      spawn = spawnSync,
+    } = options,
+    binary = resolveSccacheBinary({ env, platform, home });
   if (cachedSccacheAvailable(env, spawn, binary)) {
     return binary;
   }
@@ -157,21 +169,25 @@ export async function ensureSccache(options = {}) {
       `setup-sccache: downloading sccache ${SCCACHE_VERSION} for ` +
         `${platform}-${arch}.`,
     );
-    const archive = await download(release.url, fetchImpl);
-    const actual = createHash("sha256").update(archive).digest("hex");
+    const archive = await download(release.url, fetchImpl),
+      actual = createHash("sha256").update(archive).digest("hex");
     if (actual !== release.sha256) {
       throw new Error(`checksum mismatch for ${release.asset}`);
     }
-    const executable = extractTarGzFile(archive, release.binary);
-    mkdirSync(dirname(binary), { recursive: true });
-    const temp = `${binary}.${process.pid}.tmp`;
-    try {
-      writeFileSync(temp, executable);
-      chmodSync(temp, EXECUTABLE_FILE_MODE);
-      rmSync(binary, { force: true });
-      renameSync(temp, binary);
-    } finally {
-      rmSync(temp, { force: true });
+    {
+      const executable = extractTarGzFile(archive, release.binary);
+      mkdirSync(dirname(binary), { recursive: true });
+      {
+        const temp = `${binary}.${process.pid}.tmp`;
+        try {
+          writeFileSync(temp, executable);
+          chmodSync(temp, EXECUTABLE_FILE_MODE);
+          rmSync(binary, { force: true });
+          renameSync(temp, binary);
+        } finally {
+          rmSync(temp, { force: true });
+        }
+      }
     }
     return binary;
   } catch (error) {
@@ -183,7 +199,6 @@ export async function ensureSccache(options = {}) {
   }
 }
 
-const entry = process.argv[1] ? realpathSync(process.argv[1]) : "";
 if (entry === realpathSync(import.meta.filename)) {
   const binary = await ensureSccache();
   if (!binary) {

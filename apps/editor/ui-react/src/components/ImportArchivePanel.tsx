@@ -18,20 +18,20 @@ export function ImportArchivePanel({
   transfer,
 }: ImportArchivePanelProps) {
   const {
-    archiveDropActive,
-    archiveInputRef,
-    archiveSource,
-    dropHandlers,
-    handlePickerChange,
-    importMode,
-    openFilePicker,
-    clearArchive,
-    setImportMode,
-    submitImport,
-    submittingArchive,
-  } = transfer;
-  const archiveSize = formatFileSize(archiveSource?.size);
-  const frozen = busy || submittingArchive;
+      archiveDropActive,
+      archiveInputRef,
+      archiveSource,
+      dropHandlers,
+      handlePickerChange,
+      importMode,
+      openFilePicker,
+      clearArchive,
+      setImportMode,
+      submitImport,
+      submittingArchive,
+    } = transfer,
+    archiveSize = formatFileSize(archiveSource?.size),
+    frozen = busy || submittingArchive;
 
   return (
     <form className="import-card" onSubmit={submitImport}>

@@ -123,14 +123,22 @@ describe("Note editor create mode over the table", () => {
 
     await screen.findByLabelText("Denomination");
 
-    const eyebrow = requireElement(
-      container.querySelector(".note-editor-title .collection-eyebrow"),
-    );
-    expect(eyebrow).toHaveTextContent("Test");
-    const title = screen.getByRole("heading", { level: 1, name: "Add note" });
-    expect(
-      eyebrow.compareDocumentPosition(title) & Node.DOCUMENT_POSITION_FOLLOWING,
-    ).not.toBe(0);
+    {
+      const eyebrow = requireElement(
+        container.querySelector(".note-editor-title .collection-eyebrow"),
+      );
+      expect(eyebrow).toHaveTextContent("Test");
+      {
+        const title = screen.getByRole("heading", {
+          level: 1,
+          name: "Add note",
+        });
+        expect(
+          eyebrow.compareDocumentPosition(title) &
+            Node.DOCUMENT_POSITION_FOLLOWING,
+        ).not.toBe(0);
+      }
+    }
   });
 
   test("an existing note without a denomination titles as Untitled note", async () => {
@@ -245,14 +253,14 @@ describe("Note editor create mode over the table", () => {
   });
 
   test("a collection-less new note reports its save to the host", async () => {
-    const user = userEvent.setup();
-    const onSaveSuccess = vi.fn();
-    const savedNote = {
-      ...firstNotePayload(),
-      id: 9,
-      collection_id: 2,
-      display_order: 1,
-    };
+    const user = userEvent.setup(),
+      onSaveSuccess = vi.fn(),
+      savedNote = {
+        ...firstNotePayload(),
+        id: 9,
+        collection_id: 2,
+        display_order: 1,
+      };
     vi.mocked(getNotes).mockResolvedValue({
       notes: [{ ...firstNotePayload(), id: 8, display_order: 1 }],
     });

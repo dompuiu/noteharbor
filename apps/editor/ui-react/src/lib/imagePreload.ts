@@ -29,12 +29,11 @@ interface ImageSource {
 // larger than the file. Thumbnails are tiny by comparison, so the two sizes
 // get their own budgets: a walk over slides can hold a window of thumbnails
 // without evicting the full plate the popover is about to show.
-const CACHE_LIMITS: Record<CacheKind, number> = { full: 4, thumbnail: 8 };
-
-const preloadedImages: Record<CacheKind, Map<string, HTMLImageElement>> = {
-  full: new Map(),
-  thumbnail: new Map(),
-};
+const CACHE_LIMITS: Record<CacheKind, number> = { full: 4, thumbnail: 8 },
+  preloadedImages: Record<CacheKind, Map<string, HTMLImageElement>> = {
+    full: new Map(),
+    thumbnail: new Map(),
+  };
 
 function cacheFor(kind: CacheKind): Map<string, HTMLImageElement> {
   return kind === "thumbnail"
@@ -77,9 +76,9 @@ function preloadImage(
     return null;
   }
 
-  const kind: CacheKind = cache === "thumbnail" ? "thumbnail" : "full";
-  const images = cacheFor(kind);
-  const cached = images.get(src);
+  const kind: CacheKind = cache === "thumbnail" ? "thumbnail" : "full",
+    images = cacheFor(kind),
+    cached = images.get(src);
 
   if (cached) {
     rememberImage(src, cached, kind);
@@ -91,29 +90,31 @@ function preloadImage(
     return cached;
   }
 
-  const image = new Image();
-  image.decoding = "async";
+  {
+    const image = new Image();
+    image.decoding = "async";
 
-  if ("fetchPriority" in image) {
-    image.fetchPriority = priority;
-  }
-
-  // A failed speculative load must not poison the cache: drop it so a later
-  // open retries instead of reusing a dead image element.
-  image.onerror = () => {
-    if (images.get(src) === image) {
-      images.delete(src);
+    if ("fetchPriority" in image) {
+      image.fetchPriority = priority;
     }
-  };
 
-  image.src = src;
-  rememberImage(src, image, kind);
+    // A failed speculative load must not poison the cache: drop it so a later
+    // open retries instead of reusing a dead image element.
+    image.onerror = () => {
+      if (images.get(src) === image) {
+        images.delete(src);
+      }
+    };
 
-  if (decode) {
-    decodeInBackground(image);
+    image.src = src;
+    rememberImage(src, image, kind);
+
+    if (decode) {
+      decodeInBackground(image);
+    }
+
+    return image;
   }
-
-  return image;
 }
 
 function preloadImages(
@@ -133,9 +134,9 @@ function getPreloadedImage(
     return null;
   }
 
-  const kind: CacheKind = cache === "thumbnail" ? "thumbnail" : "full";
-  const images = cacheFor(kind);
-  const image = images.get(src);
+  const kind: CacheKind = cache === "thumbnail" ? "thumbnail" : "full",
+    images = cacheFor(kind),
+    image = images.get(src);
 
   if (image) {
     rememberImage(src, image, kind);
@@ -155,9 +156,9 @@ function neighbouringImageSources(
     return [];
   }
 
-  const count = items.length;
-  const current = items.at(index);
-  const sources: string[] = [];
+  const count = items.length,
+    current = items.at(index),
+    sources: string[] = [];
 
   [1, -1].forEach((offset) => {
     const neighbour = items.at((index + offset + count) % count);
@@ -183,39 +184,39 @@ function useImagePreload(
   }: PreloadHookOptions = {},
 ): void {
   const urls = (srcs ?? []).filter(
-    (src): src is string => typeof src === "string" && src.length > 0,
-  );
-  // The callers build fresh arrays each render; the joined key is what tells
-  // the effect whether the set actually changed.
-  const key = urls.join("\n");
-  const preloadCurrentUrls = useEffectEvent(() => {
-    preloadImages(urls, { cache, decode, priority });
-  });
+      (src): src is string => typeof src === "string" && src.length > 0,
+    ),
+    // The callers build fresh arrays each render; the joined key is what tells
+    // the effect whether the set actually changed.
+    key = urls.join("\n"),
+    preloadCurrentUrls = useEffectEvent(() => {
+      preloadImages(urls, { cache, decode, priority });
+    });
 
   useEffect(() => {
     if (!key) {
       return;
     }
 
-    let cancelled = false;
-    let idleHandle: ReturnType<typeof requestIdleCallback> | null = null;
-    let timer: ReturnType<typeof setTimeout> | null = null;
+    let cancelled = false,
+      idleHandle: ReturnType<typeof requestIdleCallback> | null = null,
+      timer: ReturnType<typeof setTimeout> | null = null;
     const run = () => {
-      if (!cancelled) {
-        preloadCurrentUrls();
-      }
-    };
-    const runWhenIdle = () => {
-      if (cancelled) {
-        return;
-      }
+        if (!cancelled) {
+          preloadCurrentUrls();
+        }
+      },
+      runWhenIdle = () => {
+        if (cancelled) {
+          return;
+        }
 
-      if (typeof requestIdleCallback === "function") {
-        idleHandle = requestIdleCallback(run, { timeout: 500 });
-      } else {
-        timer = setTimeout(run, 0);
-      }
-    };
+        if (typeof requestIdleCallback === "function") {
+          idleHandle = requestIdleCallback(run, { timeout: 500 });
+        } else {
+          timer = setTimeout(run, 0);
+        }
+      };
 
     if (delay > 0) {
       timer = setTimeout(runWhenIdle, delay);

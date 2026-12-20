@@ -46,12 +46,12 @@ export function useArchiveImport({
   setSubmittingArchive,
   submittingArchive,
 }: UseArchiveImportOptions) {
-  const archiveInputRef = useRef<HTMLInputElement>(null);
-  const [archiveSource, setArchiveSource] = useState<File | null>(null);
-  const [importMode, setImportMode] = useState("replace");
-  const [archiveDropActive, setArchiveDropActive] = useState(false);
-  const [archiveUploadProgress, setArchiveUploadProgress] =
-    useState<UploadProgressEvent | null>(null);
+  const archiveInputRef = useRef<HTMLInputElement>(null),
+    [archiveSource, setArchiveSource] = useState<File | null>(null),
+    [importMode, setImportMode] = useState("replace"),
+    [archiveDropActive, setArchiveDropActive] = useState(false),
+    [archiveUploadProgress, setArchiveUploadProgress] =
+      useState<UploadProgressEvent | null>(null);
 
   function chooseArchive(file: File | null) {
     setArchiveSource(file);
@@ -86,16 +86,16 @@ export function useArchiveImport({
       return;
     }
 
-    const isReplace = importMode === "replace";
-    const confirmed = await requestConfirmation({
-      title: isReplace
-        ? "Importing an archive will replace ALL current data."
-        : "Importing an archive will replace collections that exist in the archive (by name).",
-      body: isReplace
-        ? "Collections, showcases, and pictures missing from the archive will be deleted. Continue?"
-        : "Collections missing from the archive stay untouched. Continue?",
-      confirmLabel: "Import",
-    });
+    const isReplace = importMode === "replace",
+      confirmed = await requestConfirmation({
+        title: isReplace
+          ? "Importing an archive will replace ALL current data."
+          : "Importing an archive will replace collections that exist in the archive (by name).",
+        body: isReplace
+          ? "Collections, showcases, and pictures missing from the archive will be deleted. Continue?"
+          : "Collections missing from the archive stay untouched. Continue?",
+        confirmLabel: "Import",
+      });
 
     if (!confirmed) {
       return;
@@ -166,27 +166,29 @@ export function useArchiveImport({
     }
   }
 
-  const dropHandlers: ArchiveDropHandlers = {
-    onBlur: () => setArchiveDropActive(false),
-    onDragEnter: handleDragEnter,
-    onDragLeave: handleDragLeave,
-    onDragOver: handleDragOver,
-    onDrop: handleDrop,
-    onFocus: () => setArchiveDropActive(true),
-  };
+  {
+    const dropHandlers: ArchiveDropHandlers = {
+      onBlur: () => setArchiveDropActive(false),
+      onDragEnter: handleDragEnter,
+      onDragLeave: handleDragLeave,
+      onDragOver: handleDragOver,
+      onDrop: handleDrop,
+      onFocus: () => setArchiveDropActive(true),
+    };
 
-  return {
-    archiveDropActive,
-    archiveInputRef,
-    archiveSource,
-    archiveUploadProgress,
-    clearArchive,
-    dropHandlers,
-    importMode,
-    openFilePicker,
-    setImportMode,
-    submitImport,
-    submittingArchive,
-    handlePickerChange,
-  };
+    return {
+      archiveDropActive,
+      archiveInputRef,
+      archiveSource,
+      archiveUploadProgress,
+      clearArchive,
+      dropHandlers,
+      importMode,
+      openFilePicker,
+      setImportMode,
+      submitImport,
+      submittingArchive,
+      handlePickerChange,
+    };
+  }
 }

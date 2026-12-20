@@ -45,10 +45,10 @@ export function useColumnPan({
   onPanEnd,
   scrollRef,
 }: UseColumnPanOptions) {
-  const columnPanRef = useRef<ColumnPanState | null>(null);
-  const suppressColumnPanClickRef = useRef<boolean>(false);
-  const measureVersion = useDependencyVersion(measureDeps);
-  const [columnPanAvailable, setColumnPanAvailable] = useState<boolean>(false);
+  const columnPanRef = useRef<ColumnPanState | null>(null),
+    suppressColumnPanClickRef = useRef<boolean>(false),
+    measureVersion = useDependencyVersion(measureDeps),
+    [columnPanAvailable, setColumnPanAvailable] = useState<boolean>(false);
 
   // Returns the table scroller when the columns actually overflow, so
   // panning is a no-op on a wide window.
@@ -77,12 +77,9 @@ export function useColumnPan({
       return false;
     }
 
-    const { scrollLeft } = scroller;
-    const maxScrollLeft = Math.max(
-      0,
-      scroller.scrollWidth - scroller.clientWidth,
-    );
-    const overflow = maxScrollLeft > 1;
+    const { scrollLeft } = scroller,
+      maxScrollLeft = Math.max(0, scroller.scrollWidth - scroller.clientWidth),
+      overflow = maxScrollLeft > 1;
 
     scroller.classList.toggle("is-overflowing", overflow);
     scroller.classList.toggle(
@@ -188,28 +185,30 @@ export function useColumnPan({
   function handleColumnPanPointerMove(
     event: ReactPointerEvent<HTMLDivElement>,
   ): void {
-    const pan = columnPanRef.current;
-    const scroller = scrollRef.current;
+    const pan = columnPanRef.current,
+      scroller = scrollRef.current;
 
     if (!pan || !scroller || event.pointerId !== pan.pointerId) {
       return;
     }
 
-    const deltaX = event.clientX - pan.startX;
+    {
+      const deltaX = event.clientX - pan.startX;
 
-    if (!pan.active) {
-      if (Math.abs(deltaX) < COLUMN_PAN_THRESHOLD_PX) {
-        return;
+      if (!pan.active) {
+        if (Math.abs(deltaX) < COLUMN_PAN_THRESHOLD_PX) {
+          return;
+        }
+
+        pan.active = true;
+        scroller.classList.add("is-panning");
+
+        if (typeof scroller.setPointerCapture === "function") {
+          scroller.setPointerCapture(event.pointerId);
+        }
+
+        window.getSelection()?.removeAllRanges();
       }
-
-      pan.active = true;
-      scroller.classList.add("is-panning");
-
-      if (typeof scroller.setPointerCapture === "function") {
-        scroller.setPointerCapture(event.pointerId);
-      }
-
-      window.getSelection()?.removeAllRanges();
     }
 
     event.preventDefault();
@@ -267,16 +266,18 @@ export function useColumnPan({
   // capture can outlive the gesture. End the pan on blur so the grabbing
   // cursor and the suppressed text selection cannot stick. The handler only
   // touches refs, so the first render's copy stays correct.
-  const endPanOnBlur = useEffectEvent(() => {
-    if (columnPanRef.current) {
-      handleColumnPanPointerEnd();
-    }
-  });
+  {
+    const endPanOnBlur = useEffectEvent(() => {
+      if (columnPanRef.current) {
+        handleColumnPanPointerEnd();
+      }
+    });
 
-  useEffect(() => {
-    window.addEventListener("blur", endPanOnBlur);
-    return () => window.removeEventListener("blur", endPanOnBlur);
-  }, []);
+    useEffect(() => {
+      window.addEventListener("blur", endPanOnBlur);
+      return () => window.removeEventListener("blur", endPanOnBlur);
+    }, []);
+  }
 
   // The scroller's content width is the sum of the rendered <col> widths, so
   // the columns only need re-checking when those widths change (a resize, a
@@ -291,11 +292,13 @@ export function useColumnPan({
       return;
     }
 
-    const overflows = syncColumnScroll(scroller);
+    {
+      const overflows = syncColumnScroll(scroller);
 
-    setColumnPanAvailable((current) =>
-      current === overflows ? current : overflows,
-    );
+      setColumnPanAvailable((current) =>
+        current === overflows ? current : overflows,
+      );
+    }
     // `measureDeps` is the caller's list of width-changing values.
   }, [scrollRef, measureVersion]);
 

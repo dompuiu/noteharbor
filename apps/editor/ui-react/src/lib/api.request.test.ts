@@ -3,11 +3,11 @@ import { createNote, getNotes } from "./api";
 import { makeNoteInput } from "../test/fixtures";
 import { subscribeConnectionFailure } from "./connection";
 
-const HTTP_OK = 200;
-const HTTP_REDIRECT = 300;
-const HTTP_INTERNAL_SERVER_ERROR = 500;
-const HTTP_SERVICE_UNAVAILABLE = 503;
-const COLLECTION_ID = 7;
+const HTTP_OK = 200,
+  HTTP_REDIRECT = 300,
+  HTTP_INTERNAL_SERVER_ERROR = 500,
+  HTTP_SERVICE_UNAVAILABLE = 503,
+  COLLECTION_ID = 7;
 
 function stubFetch(implementation: () => Promise<unknown>) {
   vi.stubGlobal("fetch", vi.fn(implementation));
@@ -21,8 +21,7 @@ function jsonResponse(status: number, body: unknown) {
   };
 }
 
-let reported: string[];
-let unsubscribe: () => void;
+let reported: string[], unsubscribe: () => void;
 
 beforeEach(() => {
   reported = [];

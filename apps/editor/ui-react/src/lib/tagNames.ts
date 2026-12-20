@@ -10,8 +10,8 @@ export function collectTagNames(
 
   (notes ?? []).forEach((note) => {
     note.tags.forEach((tag) => {
-      const name = String(tag.name).trim();
-      const key = name.toLowerCase();
+      const name = String(tag.name).trim(),
+        key = name.toLowerCase();
 
       if (name && !seen.has(key)) {
         seen.set(key, name);

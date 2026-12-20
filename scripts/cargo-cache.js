@@ -22,25 +22,26 @@ import { homedir } from "node:os";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const WORKTREE_ROOT = resolve(fileURLToPath(new URL("..", import.meta.url)));
-const MIN_SCCACHE_MAJOR = 0;
-const MIN_SCCACHE_MINOR = 21;
-const MIN_SCCACHE_PATCH = 0;
-const MIN_SCCACHE_VERSION = [
-  MIN_SCCACHE_MAJOR,
-  MIN_SCCACHE_MINOR,
-  MIN_SCCACHE_PATCH,
-];
-const TARGET_CACHE = {
-  name: "cargo-target",
-  override: "NOTE_HARBOR_CARGO_TARGET",
-  preset: "CARGO_TARGET_DIR",
-};
-const SCCACHE_CACHE = {
-  name: "sccache",
-  override: "NOTE_HARBOR_SCCACHE_DIR",
-  preset: "SCCACHE_DIR",
-};
+const WORKTREE_ROOT = resolve(fileURLToPath(new URL("..", import.meta.url))),
+  MIN_SCCACHE_MAJOR = 0,
+  MIN_SCCACHE_MINOR = 21,
+  MIN_SCCACHE_PATCH = 0,
+  MIN_SCCACHE_VERSION = [
+    MIN_SCCACHE_MAJOR,
+    MIN_SCCACHE_MINOR,
+    MIN_SCCACHE_PATCH,
+  ],
+  TARGET_CACHE = {
+    name: "cargo-target",
+    override: "NOTE_HARBOR_CARGO_TARGET",
+    preset: "CARGO_TARGET_DIR",
+  },
+  SCCACHE_CACHE = {
+    name: "sccache",
+    override: "NOTE_HARBOR_SCCACHE_DIR",
+    preset: "SCCACHE_DIR",
+  },
+  entry = process.argv[1] ? realpathSync(process.argv[1]) : "";
 
 function cacheRoot({ env, platform, home }) {
   if (platform === "win32") {
@@ -122,10 +123,12 @@ function versionAtLeast(output, minimum) {
   if (!match) {
     return false;
   }
-  const [, major, minor, patch] = match;
-  const parts = [Number(major), Number(minor), Number(patch ?? 0)];
-  const index = parts.findIndex((part, i) => part !== minimum[i]);
-  return index === -1 || parts[index] > minimum[index];
+  {
+    const [, major, minor, patch] = match,
+      parts = [Number(major), Number(minor), Number(patch ?? 0)],
+      index = parts.findIndex((part, i) => part !== minimum[i]);
+    return index === -1 || parts[index] > minimum[index];
+  }
 }
 
 export function sccacheAvailable(
@@ -173,11 +176,11 @@ export function cleanWorkspaceMembers(
   if (!members?.length) {
     return 0;
   }
-  const args = ["clean", ...members.flatMap((name) => ["-p", name])];
-  const result = spawn("cargo", args, {
-    stdio: ["ignore", "ignore", "inherit"],
-    env,
-  });
+  const args = ["clean", ...members.flatMap((name) => ["-p", name])],
+    result = spawn("cargo", args, {
+      stdio: ["ignore", "ignore", "inherit"],
+      env,
+    });
   if (result.error) {
     console.error(`cargo-cache: ${result.error.message}`);
     return 1;
@@ -185,7 +188,6 @@ export function cleanWorkspaceMembers(
   return result.status ?? 1;
 }
 
-const entry = process.argv[1] ? realpathSync(process.argv[1]) : "";
 if (entry === realpathSync(import.meta.filename)) {
   const args = process.argv.slice(2);
   if (args.length === 1 && args[0] === "--print") {

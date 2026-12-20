@@ -28,20 +28,20 @@ export function ImagePopoverSurface({
   src,
   thumb,
 }: ImagePopoverSurfaceProps) {
-  const { displayedSrc, failImage, fileName, fullLoaded, hasImage } = image;
-  const {
-    imageRef,
-    imageStyle,
-    imageWrapClassName,
-    imageWrapRef,
-    imageWrapStyle,
-    measureImage,
-    onImagePointerDown,
-    onImagePointerMove,
-    onImagePointerUp,
-    showThumb,
-    toggleZoom,
-  } = panZoom;
+  const { displayedSrc, failImage, fileName, fullLoaded, hasImage } = image,
+    {
+      imageRef,
+      imageStyle,
+      imageWrapClassName,
+      imageWrapRef,
+      imageWrapStyle,
+      measureImage,
+      onImagePointerDown,
+      onImagePointerMove,
+      onImagePointerUp,
+      showThumb,
+      toggleZoom,
+    } = panZoom;
 
   return (
     <div className="image-popover-stage">

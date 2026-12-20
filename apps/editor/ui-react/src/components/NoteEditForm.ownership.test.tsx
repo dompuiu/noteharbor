@@ -59,17 +59,19 @@ beforeEach(() => {
 
 describe("Note editor ownership toggle", () => {
   test("create mode starts unowned and submits the toggle value", async () => {
-    const onSaveSuccess = vi.fn();
-    const user = userEvent.setup();
+    const onSaveSuccess = vi.fn(),
+      user = userEvent.setup();
     renderForm({ noteId: null, onSaveSuccess });
 
-    const toggle = await screen.findByRole("checkbox", {
-      name: "I own this note",
-    });
-    expect(toggle).not.toBeChecked();
+    {
+      const toggle = await screen.findByRole("checkbox", {
+        name: "I own this note",
+      });
+      expect(toggle).not.toBeChecked();
 
-    await user.click(toggle);
-    expect(toggle).toBeChecked();
+      await user.click(toggle);
+      expect(toggle).toBeChecked();
+    }
 
     await user.click(screen.getByRole("button", { name: "Add" }));
 
@@ -81,8 +83,8 @@ describe("Note editor ownership toggle", () => {
   });
 
   test("create mode without a change submits unowned", async () => {
-    const onSaveSuccess = vi.fn();
-    const user = userEvent.setup();
+    const onSaveSuccess = vi.fn(),
+      user = userEvent.setup();
     renderForm({ noteId: null, onSaveSuccess });
 
     await screen.findByRole("checkbox", { name: "I own this note" });
@@ -99,16 +101,18 @@ describe("Note editor ownership toggle", () => {
     vi.mocked(getNote).mockResolvedValue({
       note: notePayload({ owned: false }),
     });
-    const onSaveSuccess = vi.fn();
-    const user = userEvent.setup();
+    const onSaveSuccess = vi.fn(),
+      user = userEvent.setup();
     renderForm({ noteId: 1, onSaveSuccess });
 
-    const toggle = await screen.findByRole("checkbox", {
-      name: "I own this note",
-    });
-    expect(toggle).not.toBeChecked();
+    {
+      const toggle = await screen.findByRole("checkbox", {
+        name: "I own this note",
+      });
+      expect(toggle).not.toBeChecked();
 
-    await user.click(toggle);
+      await user.click(toggle);
+    }
     await user.click(screen.getByRole("button", { name: "Save" }));
 
     await waitFor(() => expect(updateNote).toHaveBeenCalledTimes(1));

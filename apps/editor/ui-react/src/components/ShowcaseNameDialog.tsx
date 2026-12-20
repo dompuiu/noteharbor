@@ -32,11 +32,11 @@ function ShowcaseNameDialog({
   suggestionsLabel,
   title,
 }: ShowcaseNameDialogProps) {
-  const [value, setValue] = useState(initialValue);
-  const [busy, setBusy] = useState(false);
-  const [deletingId, setDeletingId] = useState<number | null>(null);
-  const [error, setError] = useState("");
-  const trimmed = value.trim();
+  const [value, setValue] = useState(initialValue),
+    [busy, setBusy] = useState(false),
+    [deletingId, setDeletingId] = useState<number | null>(null),
+    [error, setError] = useState(""),
+    trimmed = value.trim();
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();

@@ -35,276 +35,306 @@ export function useShowcasePreview({
   sectionRef,
   siblingTrayNodeId,
 }: UseShowcasePreviewOptions) {
-  const location = useLocation();
-  const navigate = useNavigate();
-
-  const previewParamRaw = new URLSearchParams(location.search).get("preview");
-  const previewRequest = previewParamRaw
-    ? parseShowcasePreviewParam(previewParamRaw)
-    : null;
-  const previewItems = useMemo<ShowcasePreviewItem[]>(
-    () => getShowcasePreviewItems(nodes),
-    [nodes],
-  );
-  const previewIndex: number = previewRequest
-    ? findShowcasePreviewIndex(
-        previewItems,
-        previewRequest.nodeId,
-        previewRequest.kind,
-      )
-    : -1;
-  const previewOpen = previewRequest != null && previewIndex >= 0;
-  const activePreviewItem: ShowcasePreviewItem | null = previewOpen
-    ? (previewItems[previewIndex] ?? null)
-    : null;
-  const neighbouringPreviewImages: string[] = useMemo(
-    () =>
-      previewOpen ? neighbouringImageSources(previewItems, previewIndex) : [],
-    [previewIndex, previewItems, previewOpen],
-  );
-  useImagePreload(neighbouringPreviewImages, { delay: 120 });
-  const restorePreviewFocusNodeIdRef = useRef<number | null>(null);
-  const wasPreviewOpenRef = useRef(false);
-
-  // One slide per owned card: a catalog entry uses its primary, a note leaf
-  // its own Note. Seen and unseen cards are skipped. A presentation-only
-  // Showcase reads note leaves through the same owned flag.
-  const presentationNotes = useMemo<PresentationNote[]>(
-    () => catalogPresentationNotes(nodes),
-    [nodes],
-  );
-  const [presentIndex, setPresentIndex] = useState<number | null>(null);
-  const presentReturnNodeIdRef = useRef<number | null>(null);
-
-  function openShowcasePreview(node: ShowcaseNode | null, kind: PreviewKind) {
-    if (node?.node_type !== "note") {
-      return;
-    }
-
-    const nodeItems = previewItems.filter((item) => item.nodeId === node.id);
-
-    if (nodeItems.length === 0) {
-      return;
-    }
-
-    const item = nodeItems.find((entry) => entry.kind === kind) ?? nodeItems[0];
-    restorePreviewFocusNodeIdRef.current = node.id;
-    const nodeRaw = new URLSearchParams(location.search).get("node");
-    void navigate({
-      search: buildShowcasePreviewSearch({
-        node: nodeRaw,
-        previewKind: item.kind,
-        previewNodeId: item.nodeId,
-      }),
-    });
-  }
-
-  function replaceShowcasePreview(item: ShowcasePreviewItem) {
-    const levelId = getShowcasePreviewContainingLevelId(nodes, item.nodeId);
-    restorePreviewFocusNodeIdRef.current = item.nodeId;
-    void navigate(
-      {
-        search: buildShowcasePreviewSearch({
-          node: levelId,
-          previewKind: item.kind,
-          previewNodeId: item.nodeId,
-        }),
-      },
-      { replace: true },
-    );
-  }
-
-  function moveShowcasePreview(offset: number) {
-    if (!previewOpen || previewItems.length === 0) {
-      return;
-    }
-
-    const next = previewItems.at(
-      (previewIndex + offset + previewItems.length) % previewItems.length,
-    );
-
-    if (next) {
-      replaceShowcasePreview(next);
-    }
-  }
-
-  function selectShowcaseSide(kind: string) {
-    if (!activePreviewItem) {
-      return;
-    }
-
-    const target = previewItems.find(
-      (item) => item.nodeId === activePreviewItem.nodeId && item.kind === kind,
-    );
-
-    if (target) {
-      replaceShowcasePreview(target);
-    }
-  }
-
-  function jumpShowcasePreview(position: number) {
-    const target = previewItems.at(position - 1);
-
-    if (target) {
-      replaceShowcasePreview(target);
-      return true;
-    }
-
-    return false;
-  }
-
-  function startShowcasePreview() {
-    const first = previewItems.at(0);
-
-    if (first && previewIndex !== 0) {
-      replaceShowcasePreview(first);
-      return true;
-    }
-
-    return false;
-  }
-
-  function endShowcasePreview() {
-    const last = previewItems.at(-1);
-
-    if (last && previewIndex !== previewItems.length - 1) {
-      replaceShowcasePreview(last);
-      return true;
-    }
-
-    return false;
-  }
-
-  function closeShowcasePreview() {
-    const params = new URLSearchParams(location.search);
-    const nodeRaw = params.get("node");
-    const nodeResolves =
-      nodeRaw == null || findNodeIdPath(nodes, Number(nodeRaw)).length > 0;
-
-    if (nodeResolves) {
-      params.delete("preview");
-      const text = params.toString();
-      void navigate({ search: text ? `?${text}` : "" }, { replace: true });
-      return;
-    }
-
-    const levelId =
-      activePreviewItem != null
-        ? getShowcasePreviewContainingLevelId(nodes, activePreviewItem.nodeId)
+  const location = useLocation(),
+    navigate = useNavigate(),
+    previewParamRaw = new URLSearchParams(location.search).get("preview"),
+    previewRequest = previewParamRaw
+      ? parseShowcasePreviewParam(previewParamRaw)
+      : null;
+  {
+    const previewItems = useMemo<ShowcasePreviewItem[]>(
+        () => getShowcasePreviewItems(nodes),
+        [nodes],
+      ),
+      previewIndex: number = previewRequest
+        ? findShowcasePreviewIndex(
+            previewItems,
+            previewRequest.nodeId,
+            previewRequest.kind,
+          )
+        : -1,
+      previewOpen = previewRequest != null && previewIndex >= 0,
+      activePreviewItem: ShowcasePreviewItem | null = previewOpen
+        ? (previewItems[previewIndex] ?? null)
         : null;
-    void navigate({ search: showcaseNodeSearch(levelId) }, { replace: true });
-  }
-
-  function openPresentation(nodeId: number | null = null) {
-    if (presentationNotes.length === 0) {
-      return;
-    }
-
-    const index =
-      nodeId == null
-        ? 0
-        : presentationNotes.findIndex((item) => item.nodeId === nodeId);
-    const resolved = Math.max(index, 0);
-
-    presentReturnNodeIdRef.current =
-      presentationNotes[resolved]?.nodeId ?? null;
-    setPresentIndex(resolved);
-  }
-
-  function closePresentation() {
-    setPresentIndex(null);
-  }
-
-  function changePresentIndex(updater: number | ((current: number) => number)) {
-    setPresentIndex((current) =>
-      typeof updater === "function" ? updater(current ?? 0) : updater,
-    );
-  }
-
-  useEffect(() => {
-    if (presentIndex != null) {
-      return;
-    }
-
-    const nodeId = presentReturnNodeIdRef.current;
-
-    if (nodeId == null) {
-      return;
-    }
-
-    presentReturnNodeIdRef.current = null;
-    focusShowcaseControl(sectionRef, showcaseCardSelector(nodeId));
-  }, [presentIndex, sectionRef]);
-
-  useEffect(() => {
-    if (wasPreviewOpenRef.current && !previewOpen) {
-      const nodeId = restorePreviewFocusNodeIdRef.current;
-      restorePreviewFocusNodeIdRef.current = null;
-
-      if (nodeId != null && siblingTrayNodeId != null) {
-        // The current Note's photo in the tray opened this preview, so the
-        // popover returns focus there, not to the card behind the tray.
-        requestAnimationFrame(() => {
-          sectionRef.current
-            ?.querySelector<HTMLElement>(".showcase-tray-current-photo")
-            ?.focus();
-        });
-      } else if (nodeId != null) {
-        focusShowcaseControl(sectionRef, showcaseCardSelector(nodeId));
-      }
-    }
-
-    wasPreviewOpenRef.current = previewOpen;
-  }, [previewOpen, sectionRef, siblingTrayNodeId]);
-
-  // A `?preview=` that no longer resolves falls back to the same level without
-  // the popover, so a stale link never leaves a blank overlay.
-  useEffect(() => {
-    if (loading || previewParamRaw == null || previewOpen) {
-      return;
-    }
-
-    if (previewRequest == null || previewIndex < 0) {
-      const params = new URLSearchParams(location.search);
-      params.delete("preview");
-      const text = params.toString();
-      void navigate(
-        {
-          pathname: location.pathname,
-          search: text ? `?${text}` : "",
-          hash: location.hash,
-        },
-        { replace: true },
+    {
+      const neighbouringPreviewImages: string[] = useMemo(
+        () =>
+          previewOpen
+            ? neighbouringImageSources(previewItems, previewIndex)
+            : [],
+        [previewIndex, previewItems, previewOpen],
       );
+      useImagePreload(neighbouringPreviewImages, { delay: 120 });
     }
-  }, [
-    loading,
-    location.hash,
-    location.pathname,
-    location.search,
-    navigate,
-    previewIndex,
-    previewOpen,
-    previewParamRaw,
-    previewRequest,
-  ]);
+    {
+      const restorePreviewFocusNodeIdRef = useRef<number | null>(null),
+        wasPreviewOpenRef = useRef(false),
+        // One slide per owned card: a catalog entry uses its primary, a note leaf
+        // its own Note. Seen and unseen cards are skipped. A presentation-only
+        // Showcase reads note leaves through the same owned flag.
+        presentationNotes = useMemo<PresentationNote[]>(
+          () => catalogPresentationNotes(nodes),
+          [nodes],
+        ),
+        [presentIndex, setPresentIndex] = useState<number | null>(null),
+        presentReturnNodeIdRef = useRef<number | null>(null);
 
-  return {
-    previewItems,
-    previewIndex,
-    previewOpen,
-    activePreviewItem,
-    presentationNotes,
-    presentIndex,
-    openShowcasePreview,
-    moveShowcasePreview,
-    selectShowcaseSide,
-    jumpShowcasePreview,
-    startShowcasePreview,
-    endShowcasePreview,
-    closeShowcasePreview,
-    openPresentation,
-    closePresentation,
-    changePresentIndex,
-  };
+      function openShowcasePreview(
+        node: ShowcaseNode | null,
+        kind: PreviewKind,
+      ) {
+        if (node?.node_type !== "note") {
+          return;
+        }
+
+        const nodeItems = previewItems.filter(
+          (item) => item.nodeId === node.id,
+        );
+
+        if (nodeItems.length === 0) {
+          return;
+        }
+
+        {
+          const item =
+            nodeItems.find((entry) => entry.kind === kind) ?? nodeItems[0];
+          restorePreviewFocusNodeIdRef.current = node.id;
+          {
+            const nodeRaw = new URLSearchParams(location.search).get("node");
+            void navigate({
+              search: buildShowcasePreviewSearch({
+                node: nodeRaw,
+                previewKind: item.kind,
+                previewNodeId: item.nodeId,
+              }),
+            });
+          }
+        }
+      }
+
+      function replaceShowcasePreview(item: ShowcasePreviewItem) {
+        const levelId = getShowcasePreviewContainingLevelId(nodes, item.nodeId);
+        restorePreviewFocusNodeIdRef.current = item.nodeId;
+        void navigate(
+          {
+            search: buildShowcasePreviewSearch({
+              node: levelId,
+              previewKind: item.kind,
+              previewNodeId: item.nodeId,
+            }),
+          },
+          { replace: true },
+        );
+      }
+
+      function moveShowcasePreview(offset: number) {
+        if (!previewOpen || previewItems.length === 0) {
+          return;
+        }
+
+        const next = previewItems.at(
+          (previewIndex + offset + previewItems.length) % previewItems.length,
+        );
+
+        if (next) {
+          replaceShowcasePreview(next);
+        }
+      }
+
+      function selectShowcaseSide(kind: string) {
+        if (!activePreviewItem) {
+          return;
+        }
+
+        const target = previewItems.find(
+          (item) =>
+            item.nodeId === activePreviewItem.nodeId && item.kind === kind,
+        );
+
+        if (target) {
+          replaceShowcasePreview(target);
+        }
+      }
+
+      function jumpShowcasePreview(position: number) {
+        const target = previewItems.at(position - 1);
+
+        if (target) {
+          replaceShowcasePreview(target);
+          return true;
+        }
+
+        return false;
+      }
+
+      function startShowcasePreview() {
+        const first = previewItems.at(0);
+
+        if (first && previewIndex !== 0) {
+          replaceShowcasePreview(first);
+          return true;
+        }
+
+        return false;
+      }
+
+      function endShowcasePreview() {
+        const last = previewItems.at(-1);
+
+        if (last && previewIndex !== previewItems.length - 1) {
+          replaceShowcasePreview(last);
+          return true;
+        }
+
+        return false;
+      }
+
+      function closeShowcasePreview() {
+        const params = new URLSearchParams(location.search),
+          nodeRaw = params.get("node"),
+          nodeResolves =
+            nodeRaw == null ||
+            findNodeIdPath(nodes, Number(nodeRaw)).length > 0;
+
+        if (nodeResolves) {
+          params.delete("preview");
+          const text = params.toString();
+          void navigate({ search: text ? `?${text}` : "" }, { replace: true });
+          return;
+        }
+
+        {
+          const levelId =
+            activePreviewItem != null
+              ? getShowcasePreviewContainingLevelId(
+                  nodes,
+                  activePreviewItem.nodeId,
+                )
+              : null;
+          void navigate(
+            { search: showcaseNodeSearch(levelId) },
+            { replace: true },
+          );
+        }
+      }
+
+      function openPresentation(nodeId: number | null = null) {
+        if (presentationNotes.length === 0) {
+          return;
+        }
+
+        const index =
+            nodeId == null
+              ? 0
+              : presentationNotes.findIndex((item) => item.nodeId === nodeId),
+          resolved = Math.max(index, 0);
+
+        presentReturnNodeIdRef.current =
+          presentationNotes[resolved]?.nodeId ?? null;
+        setPresentIndex(resolved);
+      }
+
+      function closePresentation() {
+        setPresentIndex(null);
+      }
+
+      function changePresentIndex(
+        updater: number | ((current: number) => number),
+      ) {
+        setPresentIndex((current) =>
+          typeof updater === "function" ? updater(current ?? 0) : updater,
+        );
+      }
+
+      useEffect(() => {
+        if (presentIndex != null) {
+          return;
+        }
+
+        const nodeId = presentReturnNodeIdRef.current;
+
+        if (nodeId == null) {
+          return;
+        }
+
+        presentReturnNodeIdRef.current = null;
+        focusShowcaseControl(sectionRef, showcaseCardSelector(nodeId));
+      }, [presentIndex, sectionRef]);
+
+      useEffect(() => {
+        if (wasPreviewOpenRef.current && !previewOpen) {
+          const nodeId = restorePreviewFocusNodeIdRef.current;
+          restorePreviewFocusNodeIdRef.current = null;
+
+          if (nodeId != null && siblingTrayNodeId != null) {
+            // The current Note's photo in the tray opened this preview, so the
+            // popover returns focus there, not to the card behind the tray.
+            requestAnimationFrame(() => {
+              sectionRef.current
+                ?.querySelector<HTMLElement>(".showcase-tray-current-photo")
+                ?.focus();
+            });
+          } else if (nodeId != null) {
+            focusShowcaseControl(sectionRef, showcaseCardSelector(nodeId));
+          }
+        }
+
+        wasPreviewOpenRef.current = previewOpen;
+      }, [previewOpen, sectionRef, siblingTrayNodeId]);
+
+      // A `?preview=` that no longer resolves falls back to the same level without
+      // the popover, so a stale link never leaves a blank overlay.
+      useEffect(() => {
+        if (loading || previewParamRaw == null || previewOpen) {
+          return;
+        }
+
+        if (previewRequest == null || previewIndex < 0) {
+          const params = new URLSearchParams(location.search);
+          params.delete("preview");
+          {
+            const text = params.toString();
+            void navigate(
+              {
+                pathname: location.pathname,
+                search: text ? `?${text}` : "",
+                hash: location.hash,
+              },
+              { replace: true },
+            );
+          }
+        }
+      }, [
+        loading,
+        location.hash,
+        location.pathname,
+        location.search,
+        navigate,
+        previewIndex,
+        previewOpen,
+        previewParamRaw,
+        previewRequest,
+      ]);
+
+      return {
+        previewItems,
+        previewIndex,
+        previewOpen,
+        activePreviewItem,
+        presentationNotes,
+        presentIndex,
+        openShowcasePreview,
+        moveShowcasePreview,
+        selectShowcaseSide,
+        jumpShowcasePreview,
+        startShowcasePreview,
+        endShowcasePreview,
+        closeShowcasePreview,
+        openPresentation,
+        closePresentation,
+        changePresentIndex,
+      };
+    }
+  }
 }

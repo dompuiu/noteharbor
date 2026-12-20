@@ -117,18 +117,44 @@ function required<T>(value: T | null): T {
 }
 
 const COLLECTIONS: Collection[] = [
-  makeCollection({ id: 1, name: "Serban's Notes" }),
-  makeCollection({ id: 2, name: "Vault" }),
-];
-
-const THIRD_NOTE_ID = 3;
-const FIFTH_NOTE_ID = 5;
-
-const MEASURED_CHAR_WIDTH = 8;
-const HORIZONTAL_PAN_OFFSET = 200;
-const WALK_STEPS = 4;
-const WALK_SETTLE_MS = 210;
-const DETAIL_FETCH_DELAY_MS = 250;
+    makeCollection({ id: 1, name: "Serban's Notes" }),
+    makeCollection({ id: 2, name: "Vault" }),
+  ],
+  THIRD_NOTE_ID = 3,
+  FIFTH_NOTE_ID = 5,
+  MEASURED_CHAR_WIDTH = 8,
+  HORIZONTAL_PAN_OFFSET = 200,
+  WALK_STEPS = 4,
+  WALK_SETTLE_MS = 210,
+  DETAIL_FETCH_DELAY_MS = 250,
+  NOTES = [
+    note(1, COLLECTIONS[0], {
+      catalog_number: "Fr. 2300",
+      denomination: "1 Leu",
+      issue_date: "05/13/1893",
+      grading_company: "PMG",
+      grade: "66 EPQ",
+      serial: "SER-1",
+      tags: [{ id: 1, name: "star" }],
+    }),
+    note(2, COLLECTIONS[0], {
+      catalog_number: "Fr. 500",
+      denomination: "100 Lei",
+      issue_date: "12/21/1938",
+      grading_company: "PCGS",
+      grade: "58",
+      serial: "SER-2",
+    }),
+    note(THIRD_NOTE_ID, COLLECTIONS[1], {
+      catalog_number: "P-22a",
+      denomination: "25 Bani",
+      issue_date: "01/01/1917",
+      grading_company: "TQG",
+      grade: "40",
+      serial: "SER-3",
+      tags: [{ id: 2, name: "rare" }],
+    }),
+  ];
 
 function note(
   id: number,
@@ -153,38 +179,9 @@ function note(
   });
 }
 
-const NOTES = [
-  note(1, COLLECTIONS[0], {
-    catalog_number: "Fr. 2300",
-    denomination: "1 Leu",
-    issue_date: "05/13/1893",
-    grading_company: "PMG",
-    grade: "66 EPQ",
-    serial: "SER-1",
-    tags: [{ id: 1, name: "star" }],
-  }),
-  note(2, COLLECTIONS[0], {
-    catalog_number: "Fr. 500",
-    denomination: "100 Lei",
-    issue_date: "12/21/1938",
-    grading_company: "PCGS",
-    grade: "58",
-    serial: "SER-2",
-  }),
-  note(THIRD_NOTE_ID, COLLECTIONS[1], {
-    catalog_number: "P-22a",
-    denomination: "25 Bani",
-    issue_date: "01/01/1917",
-    grading_company: "TQG",
-    grade: "40",
-    serial: "SER-3",
-    tags: [{ id: 2, name: "rare" }],
-  }),
-];
-
 function LocationProbe() {
-  const location = useLocation();
-  const navigationType = useNavigationType();
+  const location = useLocation(),
+    navigationType = useNavigationType();
 
   return (
     <>
@@ -273,8 +270,8 @@ describe("All notes screen", () => {
 
     expect(await screen.findByText("Fr. 2300")).toBeInTheDocument();
     expect(screen.getByText("P-22a")).toBeInTheDocument();
-    const firstRow = screen.getByText("Fr. 2300").closest("tr");
-    const secondRow = screen.getByText("P-22a").closest("tr");
+    const firstRow = screen.getByText("Fr. 2300").closest("tr"),
+      secondRow = screen.getByText("P-22a").closest("tr");
 
     expect(
       within(required(firstRow)).getByText("Serban's Notes"),
@@ -321,10 +318,12 @@ describe("All notes screen", () => {
 
     await user.click(screen.getByRole("button", { name: "Edit note" }));
 
-    const editor = await screen.findByText("Note editor screen");
-    expect(editor.closest(".edit-note-overlay")).not.toBeNull();
-    expect(editor).toHaveAttribute("data-note-id", "3");
-    expect(editor).toHaveAttribute("data-collection-id", "2");
+    {
+      const editor = await screen.findByText("Note editor screen");
+      expect(editor.closest(".edit-note-overlay")).not.toBeNull();
+      expect(editor).toHaveAttribute("data-note-id", "3");
+      expect(editor).toHaveAttribute("data-collection-id", "2");
+    }
     expect(screen.getByTestId("pathname")).toHaveTextContent(
       "/catalog/all-notes#slideshow/3",
     );
@@ -341,9 +340,11 @@ describe("All notes screen", () => {
     await user.click(screen.getByText("1 Leu"));
     await user.keyboard("e");
 
-    const editor = await screen.findByText("Note editor screen");
-    expect(editor).toHaveAttribute("data-note-id", "1");
-    expect(editor).toHaveAttribute("data-collection-id", "1");
+    {
+      const editor = await screen.findByText("Note editor screen");
+      expect(editor).toHaveAttribute("data-note-id", "1");
+      expect(editor).toHaveAttribute("data-collection-id", "1");
+    }
   });
 
   test("Catalog is the default filter field and finds a note by catalog number", async () => {
@@ -391,36 +392,38 @@ describe("All notes screen", () => {
     renderAllNotes();
     await screen.findByText("Fr. 2300");
 
-    const picker = screen.getByRole("combobox", { name: "Collection" });
-    const listbox = await openSelect(user, "Collection");
-    expect(
-      within(listbox).getByRole("option", { name: "All collections (3)" }),
-    ).toBeInTheDocument();
-    expect(
-      within(listbox).getByRole("option", { name: "Vault (1)" }),
-    ).toBeInTheDocument();
+    {
+      const picker = screen.getByRole("combobox", { name: "Collection" }),
+        listbox = await openSelect(user, "Collection");
+      expect(
+        within(listbox).getByRole("option", { name: "All collections (3)" }),
+      ).toBeInTheDocument();
+      expect(
+        within(listbox).getByRole("option", { name: "Vault (1)" }),
+      ).toBeInTheDocument();
 
-    await user.click(
-      within(listbox).getByRole("option", { name: "Vault (1)" }),
-    );
-    expect(catalogLinks()).toEqual(["P-22a"]);
-    expect(
-      screen.getByText("1 of 3 notes across 2 collections"),
-    ).toBeInTheDocument();
+      await user.click(
+        within(listbox).getByRole("option", { name: "Vault (1)" }),
+      );
+      expect(catalogLinks()).toEqual(["P-22a"]);
+      expect(
+        screen.getByText("1 of 3 notes across 2 collections"),
+      ).toBeInTheDocument();
 
-    await commitFilter(user, "P-22a");
-    expect(catalogLinks()).toEqual(["P-22a"]);
+      await commitFilter(user, "P-22a");
+      expect(catalogLinks()).toEqual(["P-22a"]);
 
-    await chooseSelectOption(user, "Collection", "Serban's Notes (2)");
-    expect(
-      screen.getByText("No notes match these filters."),
-    ).toBeInTheDocument();
+      await chooseSelectOption(user, "Collection", "Serban's Notes (2)");
+      expect(
+        screen.getByText("No notes match these filters."),
+      ).toBeInTheDocument();
 
-    await user.click(
-      screen.getAllByRole("button", { name: "Clear filters" })[0],
-    );
-    expect(catalogLinks()).toEqual(["Fr. 2300", "Fr. 500", "P-22a"]);
-    expect(picker).toHaveValue("All collections (3)");
+      await user.click(
+        screen.getAllByRole("button", { name: "Clear filters" })[0],
+      );
+      expect(catalogLinks()).toEqual(["Fr. 2300", "Fr. 500", "P-22a"]);
+      expect(picker).toHaveValue("All collections (3)");
+    }
     expect(
       screen.getByRole("searchbox", { name: "Filter Catalog" }),
     ).toHaveValue("");
@@ -454,8 +457,8 @@ describe("All notes screen", () => {
   });
 
   test("remembers the last sorted column across remounts", async () => {
-    const user = userEvent.setup();
-    const { unmount } = renderAllNotes();
+    const user = userEvent.setup(),
+      { unmount } = renderAllNotes();
     await screen.findByText("Fr. 2300");
 
     await user.click(screen.getByRole("button", { name: "Date" }));
@@ -637,14 +640,16 @@ describe("All notes screen", () => {
       screen.getByText("No note matches every filter in this view."),
     ).toBeInTheDocument();
 
-    const emptyState = required(
-      screen
-        .getByText("No notes match these filters.")
-        .closest<HTMLElement>(".table-empty-state"),
-    );
-    await user.click(
-      within(emptyState).getByRole("button", { name: "Clear filters" }),
-    );
+    {
+      const emptyState = required(
+        screen
+          .getByText("No notes match these filters.")
+          .closest<HTMLElement>(".table-empty-state"),
+      );
+      await user.click(
+        within(emptyState).getByRole("button", { name: "Clear filters" }),
+      );
+    }
     expect(catalogLinks()).toEqual(["Fr. 2300", "Fr. 500", "P-22a"]);
   });
 
@@ -673,18 +678,20 @@ describe("All notes screen", () => {
     expect(
       await screen.findByText("2 notes in 1 collection"),
     ).toBeInTheDocument();
-    const listbox = await openSelect(user, "Collection");
-    expect(
-      within(listbox).getByRole("option", { name: "All collections (2)" }),
-    ).toBeInTheDocument();
-    expect(
-      within(listbox).getByRole("option", { name: "Serban's Notes (2)" }),
-    ).toBeInTheDocument();
+    {
+      const listbox = await openSelect(user, "Collection");
+      expect(
+        within(listbox).getByRole("option", { name: "All collections (2)" }),
+      ).toBeInTheDocument();
+      expect(
+        within(listbox).getByRole("option", { name: "Serban's Notes (2)" }),
+      ).toBeInTheDocument();
+    }
   });
 
   test("the Collection header is sticky and the active sort is announced", async () => {
-    const user = userEvent.setup();
-    const { container } = renderAllNotes();
+    const user = userEvent.setup(),
+      { container } = renderAllNotes();
     await screen.findByText("Fr. 2300");
 
     expect(
@@ -694,15 +701,17 @@ describe("All notes screen", () => {
       screen.getByRole("button", { name: "Collection" }).closest("th"),
     ).toHaveAttribute("aria-sort", "ascending");
 
-    const scroller = required(
-      container.querySelector<HTMLElement>(".table-scroll-x"),
-    );
-    Object.defineProperty(scroller, "scrollLeft", {
-      configurable: true,
-      value: 40,
-    });
-    fireEvent.scroll(scroller);
-    expect(scroller).toHaveClass("is-scrolled-x");
+    {
+      const scroller = required(
+        container.querySelector<HTMLElement>(".table-scroll-x"),
+      );
+      Object.defineProperty(scroller, "scrollLeft", {
+        configurable: true,
+        value: 40,
+      });
+      fireEvent.scroll(scroller);
+      expect(scroller).toHaveClass("is-scrolled-x");
+    }
 
     await user.click(screen.getByRole("button", { name: "Serial" }));
     expect(
@@ -716,22 +725,24 @@ describe("All notes screen", () => {
     await screen.findByText("Fr. 2300");
 
     await user.keyboard("{Control>}f{/Control}");
-    const input = screen.getByRole("searchbox", {
-      name: "Find notes in this view",
-    });
+    {
+      const input = screen.getByRole("searchbox", {
+        name: "Find notes in this view",
+      });
 
-    await waitFor(() => expect(input).toHaveFocus());
-    await user.type(input, "P-22a");
+      await waitFor(() => expect(input).toHaveFocus());
+      await user.type(input, "P-22a");
 
-    await waitFor(() => {
-      expect(
-        within(
-          screen.getByRole("search", { name: "Find in this view" }),
-        ).getByText("1 of 1"),
-      ).toBeInTheDocument();
-    });
+      await waitFor(() => {
+        expect(
+          within(
+            screen.getByRole("search", { name: "Find in this view" }),
+          ).getByText("1 of 1"),
+        ).toBeInTheDocument();
+      });
 
-    await user.type(input, "{Escape}");
+      await user.type(input, "{Escape}");
+    }
 
     expect(
       screen.queryByRole("search", { name: "Find in this view" }),
@@ -745,23 +756,33 @@ describe("All notes screen", () => {
     await screen.findByText("Fr. 2300");
 
     await user.click(screen.getByRole("button", { name: "Columns" }));
-    const dialog = await screen.findByRole("dialog", {
-      name: "Visible columns",
-    });
+    {
+      const dialog = await screen.findByRole("dialog", {
+        name: "Visible columns",
+      });
 
-    await user.click(within(dialog).getByRole("checkbox", { name: "Serial" }));
+      await user.click(
+        within(dialog).getByRole("checkbox", { name: "Serial" }),
+      );
 
-    expect(
-      screen.queryByRole("columnheader", { name: "Serial" }),
-    ).not.toBeInTheDocument();
-    expect(screen.queryByText("SER-1")).not.toBeInTheDocument();
-    const tableState = JSON.parse(
-      required(window.localStorage.getItem("noteharbor.allNotesTableState")),
-    ) as { visibleColumnKeys: string[] };
+      expect(
+        screen.queryByRole("columnheader", { name: "Serial" }),
+      ).not.toBeInTheDocument();
+      expect(screen.queryByText("SER-1")).not.toBeInTheDocument();
+      {
+        const tableState = JSON.parse(
+          required(
+            window.localStorage.getItem("noteharbor.allNotesTableState"),
+          ),
+        ) as { visibleColumnKeys: string[] };
 
-    expect(tableState.visibleColumnKeys).not.toContain("serial");
+        expect(tableState.visibleColumnKeys).not.toContain("serial");
+      }
 
-    await user.click(within(dialog).getByRole("checkbox", { name: "Serial" }));
+      await user.click(
+        within(dialog).getByRole("checkbox", { name: "Serial" }),
+      );
+    }
     expect(screen.getByText("SER-1")).toBeInTheDocument();
   });
 
@@ -864,26 +885,28 @@ describe("All notes screen", () => {
   });
 
   test("ArrowRight and ArrowLeft pan the table columns", async () => {
-    const user = userEvent.setup();
-    const { container } = renderAllNotes();
+    const user = userEvent.setup(),
+      { container } = renderAllNotes();
     await screen.findByText("Fr. 2300");
-    const scroller = required(
-      container.querySelector<HTMLElement>(".table-scroll-x"),
-    );
-    Object.defineProperty(scroller, "clientWidth", {
-      configurable: true,
-      value: 500,
-    });
-    Object.defineProperty(scroller, "scrollWidth", {
-      configurable: true,
-      value: 1500,
-    });
+    {
+      const scroller = required(
+        container.querySelector<HTMLElement>(".table-scroll-x"),
+      );
+      Object.defineProperty(scroller, "clientWidth", {
+        configurable: true,
+        value: 500,
+      });
+      Object.defineProperty(scroller, "scrollWidth", {
+        configurable: true,
+        value: 1500,
+      });
 
-    await user.keyboard("{ArrowRight}");
-    expect(scroller.scrollLeft).toBe(HORIZONTAL_PAN_OFFSET);
+      await user.keyboard("{ArrowRight}");
+      expect(scroller.scrollLeft).toBe(HORIZONTAL_PAN_OFFSET);
 
-    await user.keyboard("{ArrowLeft}");
-    expect(scroller.scrollLeft).toBe(0);
+      await user.keyboard("{ArrowLeft}");
+      expect(scroller.scrollLeft).toBe(0);
+    }
   });
 
   test("the slideshow walks the filtered All notes list, not a collection", async () => {
@@ -980,12 +1003,14 @@ describe("All notes screen", () => {
 
     await user.click(screen.getByText("P-22a"));
 
-    const dialog = screen.getByRole("dialog", { name: "25 Bani" });
+    {
+      const dialog = screen.getByRole("dialog", { name: "25 Bani" });
 
-    expect(
-      dialog.querySelector(".slideshow-collection-name"),
-    ).toHaveTextContent("Vault");
-    expect(within(dialog).queryByText("All notes")).toBeNull();
+      expect(
+        dialog.querySelector(".slideshow-collection-name"),
+      ).toHaveTextContent("Vault");
+      expect(within(dialog).queryByText("All notes")).toBeNull();
+    }
   });
 
   test("the slideshow grade wears the Table's catalogue band", async () => {
@@ -995,10 +1020,12 @@ describe("All notes screen", () => {
 
     await user.click(screen.getByText("1 Leu"));
 
-    const grade = document.querySelector(".slide-grade");
-    expect(grade).not.toBeNull();
-    expect(grade).toHaveTextContent("66 EPQ");
-    expect(grade).toHaveClass("slide-grade--unc");
+    {
+      const grade = document.querySelector(".slide-grade");
+      expect(grade).not.toBeNull();
+      expect(grade).toHaveTextContent("66 EPQ");
+      expect(grade).toHaveClass("slide-grade--unc");
+    }
   });
 
   test("the image preview opens from the All notes slideshow and Esc steps back", async () => {
@@ -1043,15 +1070,17 @@ describe("All notes slideshow editor", () => {
   }
 
   test("closing a pristine editor closes immediately, by button or Escape", async () => {
-    const user = userEvent.setup();
-    const editor = await openSlideshowEditor(user);
+    const user = userEvent.setup(),
+      editor = await openSlideshowEditor(user);
 
     await user.click(within(editor).getByRole("button", { name: "Close" }));
     expect(screen.queryByText("Note editor screen")).not.toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "Edit note" }));
-    const reopened = await screen.findByText("Note editor screen");
-    within(reopened).getByRole("button", { name: "Close" }).focus();
+    {
+      const reopened = await screen.findByText("Note editor screen");
+      within(reopened).getByRole("button", { name: "Close" }).focus();
+    }
     await user.keyboard("{Escape}");
 
     expect(screen.queryByText("Note editor screen")).not.toBeInTheDocument();
@@ -1061,27 +1090,29 @@ describe("All notes slideshow editor", () => {
   });
 
   test("closing a dirty editor asks before discarding, and Keep editing keeps it open", async () => {
-    const user = userEvent.setup();
-    const editor = await openSlideshowEditor(user);
+    const user = userEvent.setup(),
+      editor = await openSlideshowEditor(user);
     await user.click(
       within(editor).getByRole("button", { name: "Mark dirty" }),
     );
 
     await user.click(within(editor).getByRole("button", { name: "Close" }));
 
-    const dialog = await screen.findByRole("dialog", {
-      name: "Discard changes?",
-    });
-    expect(
-      within(dialog).getByText("Your changes will be lost."),
-    ).toBeInTheDocument();
-    expect(screen.getByText("Note editor screen")).toHaveAttribute(
-      "data-shortcuts-disabled",
-      "true",
-    );
-    await user.click(
-      within(dialog).getByRole("button", { name: "Keep editing" }),
-    );
+    {
+      const dialog = await screen.findByRole("dialog", {
+        name: "Discard changes?",
+      });
+      expect(
+        within(dialog).getByText("Your changes will be lost."),
+      ).toBeInTheDocument();
+      expect(screen.getByText("Note editor screen")).toHaveAttribute(
+        "data-shortcuts-disabled",
+        "true",
+      );
+      await user.click(
+        within(dialog).getByRole("button", { name: "Keep editing" }),
+      );
+    }
 
     expect(
       screen.queryByRole("heading", { name: "Discard changes?" }),
@@ -1093,12 +1124,14 @@ describe("All notes slideshow editor", () => {
         name: "Close",
       }),
     );
-    const secondDialog = await screen.findByRole("dialog", {
-      name: "Discard changes?",
-    });
-    await user.click(
-      within(secondDialog).getByRole("button", { name: "Discard" }),
-    );
+    {
+      const secondDialog = await screen.findByRole("dialog", {
+        name: "Discard changes?",
+      });
+      await user.click(
+        within(secondDialog).getByRole("button", { name: "Discard" }),
+      );
+    }
 
     await waitFor(() => {
       expect(screen.queryByText("Note editor screen")).not.toBeInTheDocument();
@@ -1106,8 +1139,8 @@ describe("All notes slideshow editor", () => {
   });
 
   test("Escape guards a dirty editor before closing", async () => {
-    const user = userEvent.setup();
-    const editor = await openSlideshowEditor(user);
+    const user = userEvent.setup(),
+      editor = await openSlideshowEditor(user);
 
     await user.click(
       within(editor).getByRole("button", { name: "Mark dirty" }),
@@ -1121,8 +1154,8 @@ describe("All notes slideshow editor", () => {
   });
 
   test("the image preview, menus, and focused fields consume Escape first", async () => {
-    const user = userEvent.setup();
-    const editor = await openSlideshowEditor(user);
+    const user = userEvent.setup(),
+      editor = await openSlideshowEditor(user);
 
     await user.click(
       within(editor).getByRole("button", { name: "Preview open" }),
@@ -1140,23 +1173,27 @@ describe("All notes slideshow editor", () => {
     expect(screen.queryByText("Note editor screen")).not.toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "Edit note" }));
-    const reopened = await screen.findByText("Note editor screen");
-    await user.click(
-      within(reopened).getByRole("button", { name: "Pick option" }),
-    );
-    await user.keyboard("{Escape}");
-    expect(screen.getByText("Note editor screen")).toBeInTheDocument();
-    expect(
-      screen.queryByRole("heading", { name: "Discard changes?" }),
-    ).not.toBeInTheDocument();
+    {
+      const reopened = await screen.findByText("Note editor screen");
+      await user.click(
+        within(reopened).getByRole("button", { name: "Pick option" }),
+      );
+      await user.keyboard("{Escape}");
+      expect(screen.getByText("Note editor screen")).toBeInTheDocument();
+      expect(
+        screen.queryByRole("heading", { name: "Discard changes?" }),
+      ).not.toBeInTheDocument();
 
-    const titleField = within(reopened).getByRole("textbox", {
-      name: "Mock title",
-    });
-    await user.click(titleField);
-    expect(titleField).toHaveFocus();
-    await user.keyboard("{Escape}");
-    expect(titleField).not.toHaveFocus();
+      {
+        const titleField = within(reopened).getByRole("textbox", {
+          name: "Mock title",
+        });
+        await user.click(titleField);
+        expect(titleField).toHaveFocus();
+        await user.keyboard("{Escape}");
+        expect(titleField).not.toHaveFocus();
+      }
+    }
     expect(screen.getByText("Note editor screen")).toBeInTheDocument();
   });
 
@@ -1176,8 +1213,8 @@ describe("All notes slideshow editor", () => {
   });
 
   test("saving with return closes the editor, reloads, and shows the saved toast", async () => {
-    const user = userEvent.setup();
-    const editor = await openSlideshowEditor(user);
+    const user = userEvent.setup(),
+      editor = await openSlideshowEditor(user);
 
     await user.click(
       within(editor).getByRole("button", { name: "Save and return" }),
@@ -1191,8 +1228,8 @@ describe("All notes slideshow editor", () => {
   });
 
   test("saving with stay keeps the editor open, reloads, and skips the toast", async () => {
-    const user = userEvent.setup();
-    const editor = await openSlideshowEditor(user);
+    const user = userEvent.setup(),
+      editor = await openSlideshowEditor(user);
 
     await user.click(
       within(editor).getByRole("button", { name: "Save and stay" }),
@@ -1214,24 +1251,24 @@ describe("All notes slideshow modal", () => {
 
     await user.click(screen.getByText("1 Leu"));
 
-    const dialog = screen.getByRole("dialog", { name: "1 Leu" });
-    const screenBody = document.querySelector(
-      ".all-notes-screen > .screen-body",
-    );
+    {
+      const dialog = screen.getByRole("dialog", { name: "1 Leu" }),
+        screenBody = document.querySelector(".all-notes-screen > .screen-body");
 
-    expect(dialog).toHaveAttribute("aria-modal", "true");
-    expect(screenBody).toHaveAttribute("inert");
-    await waitFor(() => {
-      expect(dialog).toHaveFocus();
-    });
+      expect(dialog).toHaveAttribute("aria-modal", "true");
+      expect(screenBody).toHaveAttribute("inert");
+      await waitFor(() => {
+        expect(dialog).toHaveFocus();
+      });
 
-    await user.keyboard("{Escape}");
+      await user.keyboard("{Escape}");
 
-    await waitFor(() => {
-      expect(screen.getByTestId("pathname")).toHaveTextContent(
-        "/catalog/all-notes",
-      );
-    });
-    expect(screenBody).not.toHaveAttribute("inert");
+      await waitFor(() => {
+        expect(screen.getByTestId("pathname")).toHaveTextContent(
+          "/catalog/all-notes",
+        );
+      });
+      expect(screenBody).not.toHaveAttribute("inert");
+    }
   });
 });

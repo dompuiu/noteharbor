@@ -3,150 +3,173 @@ import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { makeImage, makeNote } from "../test/fixtures";
 
-const api = vi.hoisted(() => ({
-  deleteNote: vi.fn(),
+const { api, DEFERRED_ROW_FOCUS_NOTE_ID } = vi.hoisted(() => ({
+  api: {
+    deleteNote: vi.fn(),
+  },
+  DEFERRED_ROW_FOCUS_NOTE_ID: 5,
 }));
 
 vi.mock("./api", () => api);
 
 import { useTableNoteDeletion } from "./useTableNoteDeletion";
 
-const DEFERRED_ROW_FOCUS_NOTE_ID = 5;
-
-const note = makeNote({
-  id: 1,
-  images: [
-    makeImage({
-      type: "front",
-      variant: "thumbnail",
-      localPath: "/thumb.jpg",
-    }),
-  ],
-});
-
-beforeEach(() => {
-  vi.clearAllMocks();
-  api.deleteNote.mockResolvedValue({ note });
-});
-
-afterEach(() => {
-  Object.defineProperty(navigator, "clipboard", {
-    configurable: true,
-    value: undefined,
-  });
-  vi.restoreAllMocks();
-});
-
-function setup(overrides: Record<string, unknown> = {}) {
-  const options = {
-    collectionId: 1,
-    deferredRowFocusNoteIdRef: {
-      current: DEFERRED_ROW_FOCUS_NOTE_ID as number | null,
-    },
-    landFocusAfterDelete: vi.fn(),
-    loadNotes: vi.fn(async () => []),
-    notes: [note],
-    orderedNotes: [note],
-    pendingSlideshowLandingRef: { current: null },
-    requestConfirmation: vi.fn(async (_options: unknown) => true),
-    selectedIdSet: new Set([1]),
-    selectedIds: [1],
-    setActionError: vi.fn(),
-    setNotes: vi.fn(),
-    setSelectedIds: vi.fn(),
-    slideshowNotes: [note],
-    ...overrides,
-  };
-  const { result } = renderHook(() => useTableNoteDeletion(options as never));
-  return { result, options };
-}
-
-describe("useTableNoteDeletion bulk delete", () => {
-  test("ignores empty selection and declined confirmation", async () => {
-    const empty = setup({ selectedIds: [] });
-    await act(async () => {
-      await empty.result.current.handleBulkDelete();
-    });
-    expect(api.deleteNote).not.toHaveBeenCalled();
-
-    const declined = setup({ requestConfirmation: vi.fn(async () => false) });
-    await act(async () => {
-      await declined.result.current.handleBulkDelete();
-    });
-    expect(api.deleteNote).not.toHaveBeenCalled();
+{
+  const note = makeNote({
+    id: 1,
+    images: [
+      makeImage({
+        type: "front",
+        variant: "thumbnail",
+        localPath: "/thumb.jpg",
+      }),
+    ],
   });
 
-  test("deletes selected notes and clears the selection", async () => {
-    const { result, options } = setup();
-    await act(async () => {
-      await result.current.handleBulkDelete();
-    });
-    expect(api.deleteNote).toHaveBeenCalledWith(1, 1);
-    expect(options.landFocusAfterDelete).toHaveBeenCalled();
-    expect(options.setSelectedIds).toHaveBeenCalledWith([]);
-
-    api.deleteNote.mockRejectedValueOnce(new Error("bulk failed"));
-    await act(async () => {
-      await result.current.handleBulkDelete();
-    });
-    expect(options.deferredRowFocusNoteIdRef.current).toBeNull();
-    expect(options.setActionError).toHaveBeenCalledWith("bulk failed");
-  });
-});
-
-describe("useTableNoteDeletion single delete and copy", () => {
-  test("finds a slideshow-only note and hides a broken thumbnail", async () => {
-    const requestConfirmation = vi.fn(async (_options: unknown) => false);
-    const { result } = setup({
-      notes: [],
-      requestConfirmation,
-    });
-    await act(async () => {
-      await result.current.handleDeleteNote(1, { fromSlideshow: true });
-    });
-    expect(requestConfirmation).toHaveBeenCalled();
-    expect(api.deleteNote).not.toHaveBeenCalled();
-
-    const confirming = setup();
-    await act(async () => {
-      await confirming.result.current.handleDeleteNote(1);
-    });
-    const confirmation = confirming.options.requestConfirmation.mock
-      .calls[0]?.[0] as {
-      children?: ReactNode;
-    };
-    const view = render(confirmation.children);
-    const image = view.container.querySelector("img")!;
-    fireEvent.error(image);
-    expect(image).toHaveProperty("hidden", true);
-    const filterSelected = confirming.options.setSelectedIds.mock
-      .calls[0]?.[0] as (ids: number[]) => number[];
-    expect(filterSelected([1, 2])).toEqual([2]);
+  beforeEach(() => {
+    vi.clearAllMocks();
+    api.deleteNote.mockResolvedValue({ note });
   });
 
-  test("reports delete and clipboard failures", async () => {
-    api.deleteNote.mockRejectedValueOnce(new Error("delete failed"));
-    const { result, options } = setup();
-
-    await act(async () => {
-      const deleted = await result.current.handleDeleteNote(1);
-      expect(deleted).toBe(false);
-    });
-    expect(options.setActionError).toHaveBeenCalledWith("delete failed");
-
+  afterEach(() => {
     Object.defineProperty(navigator, "clipboard", {
       configurable: true,
-      value: {
-        writeText: vi.fn(async () => {
-          throw new Error("denied");
-        }),
-      },
+      value: undefined,
     });
-    await act(async () => {
-      await result.current.handleCopyNoteDetails(note);
-    });
-    expect(options.setActionError).toHaveBeenCalledWith(
-      "Could not copy note details to clipboard.",
-    );
+    vi.restoreAllMocks();
   });
-});
+
+  function setup(overrides: Record<string, unknown> = {}) {
+    const options = {
+      collectionId: 1,
+      deferredRowFocusNoteIdRef: {
+        current: DEFERRED_ROW_FOCUS_NOTE_ID as number | null,
+      },
+      landFocusAfterDelete: vi.fn(),
+      loadNotes: vi.fn(async () => []),
+      notes: [note],
+      orderedNotes: [note],
+      pendingSlideshowLandingRef: { current: null },
+      requestConfirmation: vi.fn(async (_options: unknown) => true),
+      selectedIdSet: new Set([1]),
+      selectedIds: [1],
+      setActionError: vi.fn(),
+      setNotes: vi.fn(),
+      setSelectedIds: vi.fn(),
+      slideshowNotes: [note],
+      ...overrides,
+    };
+    {
+      const { result } = renderHook(() =>
+        useTableNoteDeletion(options as never),
+      );
+      return { result, options };
+    }
+  }
+
+  describe("useTableNoteDeletion bulk delete", () => {
+    test("ignores empty selection and declined confirmation", async () => {
+      const empty = setup({ selectedIds: [] });
+      await act(async () => {
+        await empty.result.current.handleBulkDelete();
+      });
+      expect(api.deleteNote).not.toHaveBeenCalled();
+
+      {
+        const declined = setup({
+          requestConfirmation: vi.fn(async () => false),
+        });
+        await act(async () => {
+          await declined.result.current.handleBulkDelete();
+        });
+      }
+      expect(api.deleteNote).not.toHaveBeenCalled();
+    });
+
+    test("deletes selected notes and clears the selection", async () => {
+      const { result, options } = setup();
+      await act(async () => {
+        await result.current.handleBulkDelete();
+      });
+      expect(api.deleteNote).toHaveBeenCalledWith(1, 1);
+      expect(options.landFocusAfterDelete).toHaveBeenCalled();
+      expect(options.setSelectedIds).toHaveBeenCalledWith([]);
+
+      api.deleteNote.mockRejectedValueOnce(new Error("bulk failed"));
+      await act(async () => {
+        await result.current.handleBulkDelete();
+      });
+      expect(options.deferredRowFocusNoteIdRef.current).toBeNull();
+      expect(options.setActionError).toHaveBeenCalledWith("bulk failed");
+    });
+  });
+
+  describe("useTableNoteDeletion single delete and copy", () => {
+    test("finds a slideshow-only note and hides a broken thumbnail", async () => {
+      const requestConfirmation = vi.fn(async (_options: unknown) => false);
+      {
+        const { result } = setup({
+          notes: [],
+          requestConfirmation,
+        });
+        await act(async () => {
+          await result.current.handleDeleteNote(1, { fromSlideshow: true });
+        });
+      }
+      expect(requestConfirmation).toHaveBeenCalled();
+      expect(api.deleteNote).not.toHaveBeenCalled();
+
+      {
+        const confirming = setup();
+        await act(async () => {
+          await confirming.result.current.handleDeleteNote(1);
+        });
+        {
+          const confirmation = confirming.options.requestConfirmation.mock
+            .calls[0]?.[0] as {
+            children?: ReactNode;
+          };
+          {
+            const view = render(confirmation.children);
+            {
+              const image = view.container.querySelector("img")!;
+              fireEvent.error(image);
+              expect(image).toHaveProperty("hidden", true);
+            }
+          }
+        }
+        {
+          const filterSelected = confirming.options.setSelectedIds.mock
+            .calls[0]?.[0] as (ids: number[]) => number[];
+          expect(filterSelected([1, 2])).toEqual([2]);
+        }
+      }
+    });
+
+    test("reports delete and clipboard failures", async () => {
+      api.deleteNote.mockRejectedValueOnce(new Error("delete failed"));
+      const { result, options } = setup();
+
+      await act(async () => {
+        const deleted = await result.current.handleDeleteNote(1);
+        expect(deleted).toBe(false);
+      });
+      expect(options.setActionError).toHaveBeenCalledWith("delete failed");
+
+      Object.defineProperty(navigator, "clipboard", {
+        configurable: true,
+        value: {
+          writeText: vi.fn(async () => {
+            throw new Error("denied");
+          }),
+        },
+      });
+      await act(async () => {
+        await result.current.handleCopyNoteDetails(note);
+      });
+      expect(options.setActionError).toHaveBeenCalledWith(
+        "Could not copy note details to clipboard.",
+      );
+    });
+  });
+}

@@ -2,12 +2,12 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { TagsCell } from "./TagsCell";
 
-const CLOSE_TIMER_WAIT_MS = 200;
-const tags = [
-  { id: 1, name: "silver" },
-  { id: 2, name: "proof" },
-  { id: 3, name: "rare" },
-];
+const CLOSE_TIMER_WAIT_MS = 200,
+  tags = [
+    { id: 1, name: "silver" },
+    { id: 2, name: "proof" },
+    { id: 3, name: "rare" },
+  ];
 
 function renderTagsCell() {
   return render(
@@ -58,10 +58,12 @@ describe("TagsCell interactions", () => {
     const more = screen.getByRole("button", { name: "2 more tags" });
 
     fireEvent.focus(more);
-    const preview = popover()!;
-    fireEvent.mouseEnter(preview);
-    fireEvent.mouseLeave(more);
-    fireEvent.mouseEnter(preview);
+    {
+      const preview = popover()!;
+      fireEvent.mouseEnter(preview);
+      fireEvent.mouseLeave(more);
+      fireEvent.mouseEnter(preview);
+    }
     advance(CLOSE_TIMER_WAIT_MS);
     expect(document.querySelector(".tag-popover")).not.toBeNull();
   });
@@ -93,15 +95,17 @@ describe("TagsCell interactions", () => {
     const more = screen.getByRole("button", { name: "2 more tags" });
 
     fireEvent.focus(more);
-    const first = screen.getByRole("button", { name: "proof" });
-    const second = screen.getByRole("button", { name: "rare" });
+    {
+      const first = screen.getByRole("button", { name: "proof" }),
+        second = screen.getByRole("button", { name: "rare" });
 
-    first.focus();
-    fireEvent.keyDown(first, { key: "Tab" });
-    expect(first).toHaveFocus();
+      first.focus();
+      fireEvent.keyDown(first, { key: "Tab" });
+      expect(first).toHaveFocus();
 
-    second.focus();
-    fireEvent.keyDown(second, { key: "Tab" });
+      second.focus();
+      fireEvent.keyDown(second, { key: "Tab" });
+    }
     expect(more).toHaveFocus();
   });
 
@@ -110,9 +114,11 @@ describe("TagsCell interactions", () => {
     const more = screen.getByRole("button", { name: "2 more tags" });
 
     fireEvent.focus(more);
-    const first = screen.getByRole("button", { name: "proof" });
-    first.focus();
-    fireEvent.keyDown(first, { key: "Tab", shiftKey: true });
+    {
+      const first = screen.getByRole("button", { name: "proof" });
+      first.focus();
+      fireEvent.keyDown(first, { key: "Tab", shiftKey: true });
+    }
 
     expect(more).toHaveFocus();
   });
@@ -137,19 +143,21 @@ describe("TagsCell interactions", () => {
   });
 
   test("clears pending timers on unmount", () => {
-    const first = renderTagsCell();
-    const more = screen.getByRole("button", { name: "2 more tags" });
+    const first = renderTagsCell(),
+      more = screen.getByRole("button", { name: "2 more tags" });
     fireEvent.mouseEnter(more);
     expect(vi.getTimerCount()).toBe(1);
     first.unmount();
     expect(vi.getTimerCount()).toBe(0);
 
-    const second = renderTagsCell();
-    const secondMore = screen.getByRole("button", { name: "2 more tags" });
-    fireEvent.focus(secondMore);
-    fireEvent.mouseLeave(secondMore);
-    expect(vi.getTimerCount()).toBe(1);
-    second.unmount();
+    {
+      const second = renderTagsCell(),
+        secondMore = screen.getByRole("button", { name: "2 more tags" });
+      fireEvent.focus(secondMore);
+      fireEvent.mouseLeave(secondMore);
+      expect(vi.getTimerCount()).toBe(1);
+      second.unmount();
+    }
     expect(vi.getTimerCount()).toBe(0);
   });
 });

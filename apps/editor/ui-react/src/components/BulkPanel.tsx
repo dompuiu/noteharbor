@@ -7,33 +7,34 @@ import { createPortal } from "react-dom";
 // the change will touch stay visible and the bar underneath stays in place.
 // The shell owns placement, the close button, Escape and the Tab trap; each
 // panel owns only its staged value and the Table screen owns the write.
-const panelGap = 6;
-const viewportMargin = 12;
-const maxPanelHeight = 560;
-const defaultPanelWidth = 440;
-const defaultPanelBottom = 82;
-const minPanelHeight = 180;
-const viewportHeightShare = 0.7;
+const panelGap = 6,
+  viewportMargin = 12,
+  maxPanelHeight = 560,
+  defaultPanelWidth = 440,
+  defaultPanelBottom = 82,
+  minPanelHeight = 180,
+  viewportHeightShare = 0.7;
 
 // Anchors the panel's bottom edge just above the selection bar, centred over
 // it and clamped to the viewport. Using `bottom` rather than a measured `top`
 // keeps the panel attached when its content grows or shrinks.
 function panelLayout(anchor: Element | null, width: number) {
-  const clampedWidth = Math.min(width, window.innerWidth - viewportMargin * 2);
-  const barBox = anchor?.getBoundingClientRect() ?? null;
-  const centre = barBox
-    ? barBox.left + barBox.width / 2
-    : window.innerWidth / 2;
-  const left = Math.min(
-    Math.max(viewportMargin, centre - clampedWidth / 2),
-    Math.max(viewportMargin, window.innerWidth - clampedWidth - viewportMargin),
-  );
-  const bottom = barBox
-    ? Math.max(viewportMargin, window.innerHeight - barBox.top + panelGap)
-    : defaultPanelBottom;
-  const available = barBox
-    ? barBox.top - panelGap - viewportMargin
-    : window.innerHeight - bottom - viewportMargin;
+  const clampedWidth = Math.min(width, window.innerWidth - viewportMargin * 2),
+    barBox = anchor?.getBoundingClientRect() ?? null,
+    centre = barBox ? barBox.left + barBox.width / 2 : window.innerWidth / 2,
+    left = Math.min(
+      Math.max(viewportMargin, centre - clampedWidth / 2),
+      Math.max(
+        viewportMargin,
+        window.innerWidth - clampedWidth - viewportMargin,
+      ),
+    ),
+    bottom = barBox
+      ? Math.max(viewportMargin, window.innerHeight - barBox.top + panelGap)
+      : defaultPanelBottom,
+    available = barBox
+      ? barBox.top - panelGap - viewportMargin
+      : window.innerHeight - bottom - viewportMargin;
 
   return {
     width: clampedWidth,
@@ -85,9 +86,9 @@ export function BulkPanel({
   title,
   width = defaultPanelWidth,
 }: BulkPanelProps) {
-  const panelRef = useRef<HTMLDivElement | null>(null);
-  const titleId = useId();
-  const [layout, setLayout] = useState(() => panelLayout(null, width));
+  const panelRef = useRef<HTMLDivElement | null>(null),
+    titleId = useId(),
+    [layout, setLayout] = useState(() => panelLayout(null, width));
 
   useLayoutEffect(() => {
     const update = () => setLayout(panelLayout(anchorRef.current, width));
@@ -132,13 +133,12 @@ export function BulkPanel({
     }
 
     const items = [
-      ...(panelRef.current?.querySelectorAll<HTMLElement>(
-        "button:not([disabled]), input:not([disabled])",
-      ) ?? []),
-    ];
-
-    const first = items.at(0);
-    const last = items.at(-1);
+        ...(panelRef.current?.querySelectorAll<HTMLElement>(
+          "button:not([disabled]), input:not([disabled])",
+        ) ?? []),
+      ],
+      first = items.at(0),
+      last = items.at(-1);
 
     if (!first || !last) {
       return;

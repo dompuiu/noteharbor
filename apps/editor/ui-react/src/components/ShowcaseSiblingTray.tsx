@@ -76,36 +76,36 @@ function ShowcaseSiblingTray({
   onReplace,
   previewOpen = false,
 }: ShowcaseSiblingTrayProps) {
-  const titleId = useId();
-  const panelRef = useRef<HTMLElement | null>(null);
-  const previewReturnRef = useRef<HTMLElement | null>(null);
-  const replaceButtonRef = useRef<HTMLButtonElement | null>(null);
-  const [selectedId, setSelectedId] = useState<number | null>(null);
-  const [previewIndex, setPreviewIndex] = useState<number | null>(null);
-  const [replacing, setReplacing] = useState(false);
-  const note = node.note ?? null;
-  const noteId = note?.id ?? null;
-  const {
-    data: siblings,
-    loading,
-    error,
-    reload: reloadSiblings,
-  } = useAsyncResource<Note[]>(
-    () => (noteId == null ? null : getNoteSiblings(noteId)),
-    [noteId],
+  const titleId = useId(),
+    panelRef = useRef<HTMLElement | null>(null),
+    previewReturnRef = useRef<HTMLElement | null>(null),
+    replaceButtonRef = useRef<HTMLButtonElement | null>(null),
+    [selectedId, setSelectedId] = useState<number | null>(null),
+    [previewIndex, setPreviewIndex] = useState<number | null>(null),
+    [replacing, setReplacing] = useState(false),
+    note = node.note ?? null,
+    noteId = note?.id ?? null,
     {
-      initial: [],
-      clearOnError: true,
-      errorFallback: "Could not load the siblings.",
-      onStart: () => setSelectedId(null),
-    },
-  );
-  const previewItems = useMemo(
-    (): SiblingPreviewItem[] => getSiblingPreviewItems(siblings),
-    [siblings],
-  );
-  const previewItem =
-    previewIndex == null ? null : (previewItems[previewIndex] ?? null);
+      data: siblings,
+      loading,
+      error,
+      reload: reloadSiblings,
+    } = useAsyncResource<Note[]>(
+      () => (noteId == null ? null : getNoteSiblings(noteId)),
+      [noteId],
+      {
+        initial: [],
+        clearOnError: true,
+        errorFallback: "Could not load the siblings.",
+        onStart: () => setSelectedId(null),
+      },
+    ),
+    previewItems = useMemo(
+      (): SiblingPreviewItem[] => getSiblingPreviewItems(siblings),
+      [siblings],
+    ),
+    previewItem =
+      previewIndex == null ? null : (previewItems[previewIndex] ?? null);
 
   useShowcaseSiblingTrayKeyboard({
     loading,
@@ -134,196 +134,197 @@ function ShowcaseSiblingTray({
     return null;
   }
 
-  const inShowcase = new Set(inShowcaseNoteIds);
-  const available = siblings.filter((sibling) => !inShowcase.has(sibling.id));
-  const alreadyHere = siblings.length - available.length;
-  const selected =
-    siblings.find((sibling) => sibling.id === selectedId) ?? null;
-  const subtitle = traySubtitle({
-    alreadyHere,
-    available,
-    error,
-    loading,
-    siblings,
-  });
+  {
+    const inShowcase = new Set(inShowcaseNoteIds),
+      available = siblings.filter((sibling) => !inShowcase.has(sibling.id)),
+      alreadyHere = siblings.length - available.length,
+      selected = siblings.find((sibling) => sibling.id === selectedId) ?? null,
+      subtitle = traySubtitle({
+        alreadyHere,
+        available,
+        error,
+        loading,
+        siblings,
+      });
 
-  function openPreview(
-    sibling: Note,
-    kind: "front" | "back",
-    trigger: HTMLElement | null,
-  ) {
-    const index = findShowcasePreviewIndex(previewItems, sibling.id, kind);
+    function openPreview(
+      sibling: Note,
+      kind: "front" | "back",
+      trigger: HTMLElement | null,
+    ) {
+      const index = findShowcasePreviewIndex(previewItems, sibling.id, kind);
 
-    if (index < 0) {
-      return;
-    }
+      if (index < 0) {
+        return;
+      }
 
-    previewReturnRef.current = trigger ?? null;
-    setPreviewIndex(index);
-  }
-
-  function closePreview() {
-    setPreviewIndex(null);
-    requestAnimationFrame(() => previewReturnRef.current?.focus());
-  }
-
-  function stepPreview(offset: number) {
-    setPreviewIndex((current) =>
-      current == null
-        ? current
-        : (current + offset + previewItems.length) % previewItems.length,
-    );
-  }
-
-  function jumpPreview(position: number) {
-    if (previewItems[position - 1]) {
-      setPreviewIndex(position - 1);
-    }
-  }
-
-  function selectPreviewSide(kind: string) {
-    if (!previewItem) {
-      return;
-    }
-
-    const index = previewItems.findIndex(
-      (item) => item.nodeId === previewItem.nodeId && item.kind === kind,
-    );
-
-    if (index !== -1) {
+      previewReturnRef.current = trigger ?? null;
       setPreviewIndex(index);
     }
-  }
 
-  async function commitReplace() {
-    if (!selected || replacing) {
-      return;
+    function closePreview() {
+      setPreviewIndex(null);
+      requestAnimationFrame(() => previewReturnRef.current?.focus());
     }
 
-    setReplacing(true);
+    function stepPreview(offset: number) {
+      setPreviewIndex((current) =>
+        current == null
+          ? current
+          : (current + offset + previewItems.length) % previewItems.length,
+      );
+    }
 
-    const runReplace = async () => onReplace?.(selected);
-    await runReplace().finally(() => {
-      setReplacing(false);
-    });
-  }
+    function jumpPreview(position: number) {
+      if (previewItems[position - 1]) {
+        setPreviewIndex(position - 1);
+      }
+    }
 
-  return (
-    <ModalBackdrop
-      ariaLabelledBy={titleId}
-      backdropClassName="showcase-tray-backdrop"
-      onClose={onClose}
-      panelAs="section"
-      panelClassName="showcase-tray"
-      panelRef={panelRef}
-    >
-      <header className="showcase-tray-head">
-        <div>
-          <p className="showcase-tray-kicker">Siblings</p>
-          <h2 className="showcase-tray-title" id={titleId}>
-            {noteLabel(note)}
-          </h2>
-          <p className="showcase-tray-sub" role="status">
-            {subtitle}
-          </p>
-        </div>
-        <button
-          aria-label="Close compare tray"
-          className="showcase-tray-close"
-          onClick={onClose}
-          type="button"
-        >
-          <svg
-            aria-hidden="true"
-            focusable="false"
-            height="16"
-            viewBox="0 0 24 24"
-            width="16"
-          >
-            <path
-              d="m6 6 12 12M18 6 6 18"
-              fill="none"
-              stroke="currentColor"
-              strokeLinecap="round"
-              strokeWidth="2"
-            />
-          </svg>
-        </button>
-      </header>
+    function selectPreviewSide(kind: string) {
+      if (!previewItem) {
+        return;
+      }
 
-      <ShowcaseSiblingTrayBody
-        collections={collections}
-        error={error}
-        inShowcase={inShowcase}
-        loading={loading}
-        note={note}
-        selectedId={selectedId}
-        siblings={siblings}
-        onOpenCurrentImage={() => onOpenCurrentImage?.(node)}
-        onOpenSiblingPhoto={(sibling, trigger, image) =>
-          openPreview(
-            sibling,
-            image?.type === "back" ? "back" : "front",
-            trigger,
-          )
-        }
-        onRetry={reloadSiblings}
-        onSelect={selectSibling}
-      />
+      const index = previewItems.findIndex(
+        (item) => item.nodeId === previewItem.nodeId && item.kind === kind,
+      );
 
-      <footer className="showcase-tray-foot">
-        <button
-          className="showcase-tray-browse"
-          onClick={() => onBrowseAll?.(node)}
-          type="button"
-        >
-          Browse all notes…
-        </button>
-        <div className="showcase-tray-actions">
-          <button className="button" onClick={onClose} type="button">
-            Cancel
-          </button>
+      if (index !== -1) {
+        setPreviewIndex(index);
+      }
+    }
+
+    async function commitReplace() {
+      if (!selected || replacing) {
+        return;
+      }
+
+      setReplacing(true);
+
+      const runReplace = async () => onReplace?.(selected);
+      await runReplace().finally(() => {
+        setReplacing(false);
+      });
+    }
+
+    return (
+      <ModalBackdrop
+        ariaLabelledBy={titleId}
+        backdropClassName="showcase-tray-backdrop"
+        onClose={onClose}
+        panelAs="section"
+        panelClassName="showcase-tray"
+        panelRef={panelRef}
+      >
+        <header className="showcase-tray-head">
+          <div>
+            <p className="showcase-tray-kicker">Siblings</p>
+            <h2 className="showcase-tray-title" id={titleId}>
+              {noteLabel(note)}
+            </h2>
+            <p className="showcase-tray-sub" role="status">
+              {subtitle}
+            </p>
+          </div>
           <button
-            className="button button-primary"
-            disabled={!selected || replacing}
-            onClick={commitReplace}
-            ref={replaceButtonRef}
+            aria-label="Close compare tray"
+            className="showcase-tray-close"
+            onClick={onClose}
             type="button"
           >
-            {replacing ? "Replacing…" : "Replace note"}
+            <svg
+              aria-hidden="true"
+              focusable="false"
+              height="16"
+              viewBox="0 0 24 24"
+              width="16"
+            >
+              <path
+                d="m6 6 12 12M18 6 6 18"
+                fill="none"
+                stroke="currentColor"
+                strokeLinecap="round"
+                strokeWidth="2"
+              />
+            </svg>
           </button>
-        </div>
-      </footer>
+        </header>
 
-      {previewItem ? (
-        <ImagePopover
-          alt={previewItem.alt}
-          availableSides={previewItems
-            .filter((item) => item.nodeId === previewItem.nodeId)
-            .map((item) => item.kind)}
-          canGoNext={previewItems.length > 1}
-          canGoPrevious={previewItems.length > 1}
-          collectionName={collectionName(
-            collections,
-            previewItem.note.collection_id,
-          )}
-          counterPosition={(previewIndex ?? 0) + 1}
-          counterTotal={previewItems.length}
-          noteKey={previewItem.noteId}
-          noteLabel={previewItem.noteLabel}
-          onClose={closePreview}
-          onJump={jumpPreview}
-          onNext={() => stepPreview(1)}
-          onPrevious={() => stepPreview(-1)}
-          onSelectSide={selectPreviewSide}
-          placeholderText=""
-          side={previewItem.kind}
-          src={previewItem.src}
-          thumb={previewItem.thumb}
+        <ShowcaseSiblingTrayBody
+          collections={collections}
+          error={error}
+          inShowcase={inShowcase}
+          loading={loading}
+          note={note}
+          selectedId={selectedId}
+          siblings={siblings}
+          onOpenCurrentImage={() => onOpenCurrentImage?.(node)}
+          onOpenSiblingPhoto={(sibling, trigger, image) =>
+            openPreview(
+              sibling,
+              image?.type === "back" ? "back" : "front",
+              trigger,
+            )
+          }
+          onRetry={reloadSiblings}
+          onSelect={selectSibling}
         />
-      ) : null}
-    </ModalBackdrop>
-  );
+
+        <footer className="showcase-tray-foot">
+          <button
+            className="showcase-tray-browse"
+            onClick={() => onBrowseAll?.(node)}
+            type="button"
+          >
+            Browse all notes…
+          </button>
+          <div className="showcase-tray-actions">
+            <button className="button" onClick={onClose} type="button">
+              Cancel
+            </button>
+            <button
+              className="button button-primary"
+              disabled={!selected || replacing}
+              onClick={commitReplace}
+              ref={replaceButtonRef}
+              type="button"
+            >
+              {replacing ? "Replacing…" : "Replace note"}
+            </button>
+          </div>
+        </footer>
+
+        {previewItem ? (
+          <ImagePopover
+            alt={previewItem.alt}
+            availableSides={previewItems
+              .filter((item) => item.nodeId === previewItem.nodeId)
+              .map((item) => item.kind)}
+            canGoNext={previewItems.length > 1}
+            canGoPrevious={previewItems.length > 1}
+            collectionName={collectionName(
+              collections,
+              previewItem.note.collection_id,
+            )}
+            counterPosition={(previewIndex ?? 0) + 1}
+            counterTotal={previewItems.length}
+            noteKey={previewItem.noteId}
+            noteLabel={previewItem.noteLabel}
+            onClose={closePreview}
+            onJump={jumpPreview}
+            onNext={() => stepPreview(1)}
+            onPrevious={() => stepPreview(-1)}
+            onSelectSide={selectPreviewSide}
+            placeholderText=""
+            side={previewItem.kind}
+            src={previewItem.src}
+            thumb={previewItem.thumb}
+          />
+        ) : null}
+      </ModalBackdrop>
+    );
+  }
 }
 
 export { ShowcaseSiblingTray };

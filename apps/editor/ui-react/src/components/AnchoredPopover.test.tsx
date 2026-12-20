@@ -111,21 +111,21 @@ function rect({ bottom, height, left, right, top, width }: RectInput): DOMRect {
 }
 
 const anchorBox = rect({
-  bottom: 60,
-  height: 40,
-  left: 220,
-  right: 320,
-  top: 20,
-  width: 100,
-});
-const panelBox = rect({
-  bottom: 100,
-  height: 100,
-  left: 0,
-  right: 160,
-  top: 0,
-  width: 160,
-});
+    bottom: 60,
+    height: 40,
+    left: 220,
+    right: 320,
+    top: 20,
+    width: 100,
+  }),
+  panelBox = rect({
+    bottom: 100,
+    height: 100,
+    left: 0,
+    right: 160,
+    top: 0,
+    width: 160,
+  });
 
 // jsdom lays nothing out, so the positioning tests hand the trigger and panel
 // their own viewport boxes.
@@ -243,8 +243,8 @@ describe("AnchoredPopover", () => {
   });
 
   test("closes on Escape from the trigger while the panel is open", async () => {
-    const user = userEvent.setup();
-    const onOuterKeyDown = vi.fn();
+    const user = userEvent.setup(),
+      onOuterKeyDown = vi.fn();
     render(<Harness onOuterKeyDown={onOuterKeyDown} />);
 
     await user.click(trigger());
@@ -268,8 +268,8 @@ describe("AnchoredPopover", () => {
   });
 
   test("hands non-Escape keys to the caller's panel handler", async () => {
-    const user = userEvent.setup();
-    const onKeyDown = vi.fn();
+    const user = userEvent.setup(),
+      onKeyDown = vi.fn();
     render(<Harness onKeyDown={onKeyDown} />);
 
     await user.click(trigger());
@@ -282,8 +282,8 @@ describe("AnchoredPopover", () => {
   });
 
   test("keeps Escape out of the caller's panel handler", async () => {
-    const user = userEvent.setup();
-    const onKeyDown = vi.fn();
+    const user = userEvent.setup(),
+      onKeyDown = vi.fn();
     render(<Harness onKeyDown={onKeyDown} />);
 
     await user.click(trigger());
@@ -396,17 +396,19 @@ describe("AnchoredPopover", () => {
   });
 
   test("opens from the ref and reveals the trigger first", async () => {
-    const user = userEvent.setup();
-    const popoverRef = createRef<{ open: () => void }>();
+    const user = userEvent.setup(),
+      popoverRef = createRef<{ open: () => void }>();
     render(<Harness popoverRef={popoverRef} revealOnOpen />);
-    const reveal = vi.fn();
-    trigger().scrollIntoView = reveal;
+    {
+      const reveal = vi.fn();
+      trigger().scrollIntoView = reveal;
 
-    act(() => popoverRef.current?.open());
+      act(() => popoverRef.current?.open());
 
-    expect(panel()).toBeInTheDocument();
-    expect(trigger()).toHaveAttribute("aria-expanded", "true");
-    expect(reveal).toHaveBeenCalledTimes(1);
+      expect(panel()).toBeInTheDocument();
+      expect(trigger()).toHaveAttribute("aria-expanded", "true");
+      expect(reveal).toHaveBeenCalledTimes(1);
+    }
 
     // A second click still closes what the ref opened.
     await user.click(trigger());

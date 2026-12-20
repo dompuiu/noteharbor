@@ -6,12 +6,12 @@ import {
   showsEmptyRow,
 } from "./namedRecords";
 
-const THIRD_RECORD_ID = 3;
-const SAMPLE_RECORD_IDS = [1, 2, THIRD_RECORD_ID];
-const PAGE_SIZE = 10;
-const RECORD_COUNT = 30;
-const LAST_RECORD_ID = RECORD_COUNT;
-const PREVIOUS_PAGE_TARGET_INDEX = LAST_RECORD_ID - PAGE_SIZE - 1;
+const THIRD_RECORD_ID = 3,
+  SAMPLE_RECORD_IDS = [1, 2, THIRD_RECORD_ID],
+  PAGE_SIZE = 10,
+  RECORD_COUNT = 30,
+  LAST_RECORD_ID = RECORD_COUNT,
+  PREVIOUS_PAGE_TARGET_INDEX = LAST_RECORD_ID - PAGE_SIZE - 1;
 
 describe("nextFocusIndex", () => {
   test("has nowhere to go in an empty table", () => {

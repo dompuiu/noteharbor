@@ -262,9 +262,11 @@ describe("Renaming a showcase", () => {
     await user.click(
       screen.getByRole("button", { name: "Rename showcase: Summer" }),
     );
-    const field = screen.getByLabelText("Showcase name");
-    await user.clear(field);
-    await user.type(field, "Winter");
+    {
+      const field = screen.getByLabelText("Showcase name");
+      await user.clear(field);
+      await user.type(field, "Winter");
+    }
     await user.click(screen.getByRole("button", { name: "Save" }));
 
     await waitFor(() => {
@@ -289,9 +291,11 @@ describe("Renaming a showcase", () => {
     await user.click(
       screen.getByRole("button", { name: "Rename showcase: Summer" }),
     );
-    const field = screen.getByLabelText("Showcase name");
-    await user.clear(field);
-    await user.type(field, "Spring{Enter}");
+    {
+      const field = screen.getByLabelText("Showcase name");
+      await user.clear(field);
+      await user.type(field, "Spring{Enter}");
+    }
 
     await waitFor(() => {
       expect(renameShowcase).toHaveBeenCalledWith(1, "Spring");
@@ -306,9 +310,11 @@ describe("Renaming a showcase", () => {
     await user.click(
       screen.getByRole("button", { name: "Rename showcase: Summer" }),
     );
-    const field = screen.getByLabelText("Showcase name");
-    await user.clear(field);
-    await user.type(field, "Winter");
+    {
+      const field = screen.getByLabelText("Showcase name");
+      await user.clear(field);
+      await user.type(field, "Winter");
+    }
     await user.click(screen.getByRole("button", { name: "Cancel" }));
 
     expect(renameShowcase).not.toHaveBeenCalled();
@@ -339,8 +345,10 @@ describe("Deleting a showcase", () => {
     });
     renderAt(SHOWCASE_ROUTES.showcase(1));
 
-    const dialog = await openDeleteConfirmation(user);
-    await user.click(within(dialog).getByRole("button", { name: "Delete" }));
+    {
+      const dialog = await openDeleteConfirmation(user);
+      await user.click(within(dialog).getByRole("button", { name: "Delete" }));
+    }
 
     await waitFor(() => {
       expect(deleteShowcase).toHaveBeenCalledWith(1);
@@ -360,8 +368,10 @@ describe("Deleting a showcase", () => {
     });
     renderAt(SHOWCASE_ROUTES.showcase(1));
 
-    const dialog = await openDeleteConfirmation(user);
-    await user.click(within(dialog).getByRole("button", { name: "Delete" }));
+    {
+      const dialog = await openDeleteConfirmation(user);
+      await user.click(within(dialog).getByRole("button", { name: "Delete" }));
+    }
 
     await waitFor(() => {
       expect(currentPath()).toBe(CATALOG_ROUTES.collection(1));
@@ -372,8 +382,10 @@ describe("Deleting a showcase", () => {
     const user = userEvent.setup();
     renderAt(SHOWCASE_ROUTES.showcase(1));
 
-    const dialog = await openDeleteConfirmation(user);
-    await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    {
+      const dialog = await openDeleteConfirmation(user);
+      await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    }
 
     expect(deleteShowcase).not.toHaveBeenCalled();
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();

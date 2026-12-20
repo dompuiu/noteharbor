@@ -9,8 +9,8 @@ export function NoteOwnershipField({
   owned,
   onChange,
 }: NoteOwnershipFieldProps) {
-  const ownedInputId = fieldInputId("owned");
-  const ownedHintId = `${ownedInputId}-hint`;
+  const ownedInputId = fieldInputId("owned"),
+    ownedHintId = `${ownedInputId}-hint`;
 
   return (
     <div className="field-block full-span">

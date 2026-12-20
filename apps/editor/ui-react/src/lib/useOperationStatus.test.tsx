@@ -8,15 +8,14 @@ vi.mock("./api", () => ({
 import { getOperationStatus } from "./api";
 import { useOperationStatus } from "./useOperationStatus";
 
-const SLOW_POLL_JUST_BEFORE_TICK_MS = 1999;
-const FAST_POLL_INTERVAL_MS = 500;
-
-const idle = {
-  currentOperation: "idle",
-  isBusy: false,
-  startedAt: null,
-  details: null,
-};
+const SLOW_POLL_JUST_BEFORE_TICK_MS = 1999,
+  FAST_POLL_INTERVAL_MS = 500,
+  idle = {
+    currentOperation: "idle",
+    isBusy: false,
+    startedAt: null,
+    details: null,
+  };
 
 beforeEach(() => {
   vi.clearAllMocks();

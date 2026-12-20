@@ -2,9 +2,9 @@ import { act, renderHook } from "@testing-library/react";
 import { describe, expect, test, vi } from "vitest";
 import { useVirtualizer } from "./useVirtualizer";
 
-const ROW_HEIGHT = 40;
-const INITIAL_COUNT = 3;
-const NEXT_COUNT = 5;
+const ROW_HEIGHT = 40,
+  INITIAL_COUNT = 3,
+  NEXT_COUNT = 5;
 
 function scrollElement(): HTMLDivElement {
   const element = document.createElement("div");
@@ -27,20 +27,19 @@ function scrollElement(): HTMLDivElement {
 
 describe("useVirtualizer", () => {
   test("returns a fresh handle per render, updates options, and cleans up", () => {
-    const element = scrollElement();
-    const removeListener = vi.spyOn(element, "removeEventListener");
-    const mounted = renderHook(
-      ({ count }: { count: number }) =>
-        useVirtualizer({
-          count,
-          estimateSize: () => ROW_HEIGHT,
-          getScrollElement: () => element,
-          overscan: 2,
-        }),
-      { initialProps: { count: INITIAL_COUNT } },
-    );
-
-    const firstHandle = mounted.result.current;
+    const element = scrollElement(),
+      removeListener = vi.spyOn(element, "removeEventListener"),
+      mounted = renderHook(
+        ({ count }: { count: number }) =>
+          useVirtualizer({
+            count,
+            estimateSize: () => ROW_HEIGHT,
+            getScrollElement: () => element,
+            overscan: 2,
+          }),
+        { initialProps: { count: INITIAL_COUNT } },
+      ),
+      firstHandle = mounted.result.current;
     expect(firstHandle.options.count).toBe(INITIAL_COUNT);
     expect(firstHandle.getVirtualItems().length).toBeGreaterThan(0);
 

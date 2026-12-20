@@ -139,22 +139,22 @@ describe("getMenuBarToggleBridge", () => {
 
 describe("attachMenuBarToggle", () => {
   test("does nothing without a bridge", () => {
-    const target = stubTarget();
-    const detach = attachMenuBarToggle(target as unknown as Window, {
-      bridge: null,
-      platformLabel: "Windows",
-    });
+    const target = stubTarget(),
+      detach = attachMenuBarToggle(target as unknown as Window, {
+        bridge: null,
+        platformLabel: "Windows",
+      });
     expect(target.listeners.get("keydown")?.length ?? 0).toBe(0);
     detach();
   });
 
   test("does nothing on macOS", () => {
-    const target = stubTarget();
-    const bridge = { toggleMenuBar: vi.fn() };
-    const detach = attachMenuBarToggle(target as unknown as Window, {
-      bridge,
-      platformLabel: "MacIntel",
-    });
+    const target = stubTarget(),
+      bridge = { toggleMenuBar: vi.fn() },
+      detach = attachMenuBarToggle(target as unknown as Window, {
+        bridge,
+        platformLabel: "MacIntel",
+      });
     target.emit("keydown", keyEvent("Alt"));
     target.emit("keyup", keyEvent("Alt"));
     expect(bridge.toggleMenuBar).not.toHaveBeenCalled();
@@ -162,12 +162,12 @@ describe("attachMenuBarToggle", () => {
   });
 
   test("a solitary Alt press invokes the toggle and detach removes listeners", () => {
-    const target = stubTarget();
-    const bridge = { toggleMenuBar: vi.fn().mockResolvedValue(true) };
-    const detach = attachMenuBarToggle(target as unknown as Window, {
-      bridge,
-      platformLabel: "Windows",
-    });
+    const target = stubTarget(),
+      bridge = { toggleMenuBar: vi.fn().mockResolvedValue(true) },
+      detach = attachMenuBarToggle(target as unknown as Window, {
+        bridge,
+        platformLabel: "Windows",
+      });
 
     target.emit("keydown", keyEvent("Alt"));
     target.emit("keyup", keyEvent("Alt"));

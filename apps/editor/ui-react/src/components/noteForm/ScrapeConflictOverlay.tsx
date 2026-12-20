@@ -47,9 +47,10 @@ export function ScrapeConflictOverlay({ scrape }: ScrapeConflictOverlayProps) {
 
             <div className="scrape-conflict-list">
               {scrape.scrapeConflicts.map((conflict) => {
-                const inputName = `scrape-conflict-${conflict.fieldName}`;
-                const selection =
-                  scrape.scrapeConflictSelections[conflict.fieldName] ?? "keep";
+                const inputName = `scrape-conflict-${conflict.fieldName}`,
+                  selection =
+                    scrape.scrapeConflictSelections[conflict.fieldName] ??
+                    "keep";
 
                 return (
                   <div

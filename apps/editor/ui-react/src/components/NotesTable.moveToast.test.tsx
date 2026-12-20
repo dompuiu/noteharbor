@@ -27,8 +27,8 @@ vi.mock("../lib/useVirtualizer", async () => {
 });
 
 vi.mock("./NoteRow", async (importOriginal) => {
-  const actual = await importOriginal<{ NoteRow: unknown }>();
-  const { trackNoteRows } = await import("../test/noteRowRenderCounter");
+  const actual = await importOriginal<{ NoteRow: unknown }>(),
+    { trackNoteRows } = await import("../test/noteRowRenderCounter");
 
   return {
     NoteRow: trackNoteRows(
@@ -61,14 +61,18 @@ vi.mock("../lib/collections", () => ({
 
 import { getNote, getNotes, getTags, moveNote, updateNote } from "../lib/api";
 
-const DEFAULT_SCROLLER_HEIGHT = 600;
-const MOVE_TOAST_DURATION_MS = 4000;
-const THIRD_NOTE_ID = 3;
-
-const collections = [
-  makeCollection({ id: 1, name: "Test" }),
-  makeCollection({ id: 2, name: "Other" }),
-];
+const DEFAULT_SCROLLER_HEIGHT = 600,
+  MOVE_TOAST_DURATION_MS = 4000,
+  THIRD_NOTE_ID = 3,
+  collections = [
+    makeCollection({ id: 1, name: "Test" }),
+    makeCollection({ id: 2, name: "Other" }),
+  ],
+  // The toast clears itself on a four-second timer. Rather than wait it out,
+  // the test captures that one timeout and fires it: the assertion is about the
+  // dismissal path, not about wall-clock time. Every other timer passes through.
+  realSetTimeout = setTimeout,
+  dismissTimers: ((...args: unknown[]) => void)[] = [];
 
 function note(id: number, denomination: string): Note {
   return makeNote({
@@ -162,11 +166,6 @@ async function settleTable() {
 
 let notesDb: Note[];
 
-// The toast clears itself on a four-second timer. Rather than wait it out,
-// the test captures that one timeout and fires it: the assertion is about the
-// dismissal path, not about wall-clock time. Every other timer passes through.
-const realSetTimeout = setTimeout;
-const dismissTimers: ((...args: unknown[]) => void)[] = [];
 vi.spyOn(globalThis, "setTimeout").mockImplementation((callback, delay) => {
   if (delay === MOVE_TOAST_DURATION_MS) {
     dismissTimers.push(callback);
@@ -219,8 +218,8 @@ beforeEach(() => {
 
 describe("moving a note to another collection", () => {
   test("the toast shows the destination and dismisses without touching the table", async () => {
-    const user = userEvent.setup();
-    const { container } = renderTable();
+    const user = userEvent.setup(),
+      { container } = renderTable();
 
     await screen.findByText("NOTE-1");
     setScrollMetrics(scrollerFor(container));
@@ -243,8 +242,10 @@ describe("moving a note to another collection", () => {
     );
     await user.click(screen.getByRole("button", { name: "Save & close" }));
 
-    const toast = await screen.findByRole("status");
-    expect(toast).toHaveTextContent("Moved to Other.");
+    {
+      const toast = await screen.findByRole("status");
+      expect(toast).toHaveTextContent("Moved to Other.");
+    }
 
     await settleTable();
 
@@ -264,8 +265,8 @@ describe("moving a note to another collection", () => {
   });
 
   test("under the shell's host the table raises no second toast", async () => {
-    const user = userEvent.setup();
-    const { container } = renderTable({ shellHost: true });
+    const user = userEvent.setup(),
+      { container } = renderTable({ shellHost: true });
 
     await screen.findByText("NOTE-1");
     setScrollMetrics(scrollerFor(container));

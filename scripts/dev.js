@@ -10,16 +10,23 @@
 import { spawn } from "node:child_process";
 import { createInterface } from "node:readline";
 
-const isWindows = process.platform === "win32";
-// Only forward PORT when the caller pinned one; otherwise the server uses its
-// default (3002) and is free to fall back to an ephemeral port when busy.
-const pinnedPort = process.env.PORT?.trim() || null;
-const FORCED_KILL_TIMEOUT_MS = 2000;
-const EXIT_POLL_INTERVAL_MS = 100;
-
-const children = new Set();
-let shuttingDown = false;
-let apiPort = null;
+const isWindows = process.platform === "win32",
+  // Only forward PORT when the caller pinned one; otherwise the server uses its
+  // default (3002) and is free to fall back to an ephemeral port when busy.
+  pinnedPort = process.env.PORT?.trim() || null,
+  FORCED_KILL_TIMEOUT_MS = 2000,
+  EXIT_POLL_INTERVAL_MS = 100,
+  children = new Set(),
+  server = start("cargo", ["run", "-p", "editor_server_rust"], {
+    env: pinnedPort ? { PORT: pinnedPort } : {},
+    stdio: ["ignore", "pipe", "pipe"],
+  }),
+  lines = createInterface({ input: server.stdout }),
+  // A pane closing sends SIGHUP to the shell's process group; without a listener
+  // Node would exit immediately and leave the detached children running.
+  signals = { SIGHUP: 129, SIGINT: 130, SIGQUIT: 131, SIGTERM: 143 };
+let shuttingDown = false,
+  apiPort = null;
 
 function start(command, args, { env = {}, stdio = "inherit" } = {}) {
   const child = spawn(command, args, {
@@ -69,32 +76,29 @@ function shutdown(code) {
 
   // Escalate and never leave orphans behind: a pane closing must not leave a
   // detached server or Vite holding 3002/5173 for the next pane.
-  const forced = setTimeout(() => {
-    for (const child of pending) {
-      killTree(child, "SIGKILL");
-    }
-    process.exit(code);
-  }, FORCED_KILL_TIMEOUT_MS);
-  const poll = setInterval(() => {
-    const alive = pending.some(
-      (child) => child.exitCode === null && child.signalCode === null,
-    );
-    if (alive) {
-      return;
-    }
-    clearInterval(poll);
-    clearTimeout(forced);
-    process.exit(code);
-  }, EXIT_POLL_INTERVAL_MS);
+  {
+    const forced = setTimeout(() => {
+        for (const child of pending) {
+          killTree(child, "SIGKILL");
+        }
+        process.exit(code);
+      }, FORCED_KILL_TIMEOUT_MS),
+      poll = setInterval(() => {
+        const alive = pending.some(
+          (child) => child.exitCode === null && child.signalCode === null,
+        );
+        if (alive) {
+          return;
+        }
+        clearInterval(poll);
+        clearTimeout(forced);
+        process.exit(code);
+      }, EXIT_POLL_INTERVAL_MS);
+  }
 }
 
-const server = start("cargo", ["run", "-p", "editor_server_rust"], {
-  env: pinnedPort ? { PORT: pinnedPort } : {},
-  stdio: ["ignore", "pipe", "pipe"],
-});
 server.stderr.pipe(process.stderr);
 
-const lines = createInterface({ input: server.stdout });
 lines.on("line", (line) => {
   console.log(line);
   const match = /Server listening on https?:\/\/\S+:(\d+)/.exec(line);
@@ -104,20 +108,22 @@ lines.on("line", (line) => {
 
   apiPort = match[1];
 
-  const ui = start("pnpm", ["--filter", "editor_ui_react", "dev"], {
-    env: { NOTE_HARBOR_API_PORT: apiPort },
-  });
-  ui.on("exit", (code, signal) => {
-    if (shuttingDown) {
-      return;
-    }
-    console.error(`[dev] UI exited (${signal ?? code})`);
-    shutdown(code ?? 1);
-  });
-  ui.on("error", (error) => {
-    console.error(`[dev] cannot start the UI: ${error.message}`);
-    shutdown(1);
-  });
+  {
+    const ui = start("pnpm", ["--filter", "editor_ui_react", "dev"], {
+      env: { NOTE_HARBOR_API_PORT: apiPort },
+    });
+    ui.on("exit", (code, signal) => {
+      if (shuttingDown) {
+        return;
+      }
+      console.error(`[dev] UI exited (${signal ?? code})`);
+      shutdown(code ?? 1);
+    });
+    ui.on("error", (error) => {
+      console.error(`[dev] cannot start the UI: ${error.message}`);
+      shutdown(1);
+    });
+  }
 });
 
 server.on("exit", (code, signal) => {
@@ -135,9 +141,6 @@ server.on("error", (error) => {
   shutdown(1);
 });
 
-// A pane closing sends SIGHUP to the shell's process group; without a listener
-// Node would exit immediately and leave the detached children running.
-const signals = { SIGHUP: 129, SIGINT: 130, SIGQUIT: 131, SIGTERM: 143 };
 for (const [signal, code] of Object.entries(signals)) {
   process.on(signal, () => shutdown(code));
 }

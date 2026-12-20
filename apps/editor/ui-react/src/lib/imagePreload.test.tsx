@@ -8,8 +8,8 @@ import type {
 } from "./imagePreload";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
-const NON_STRING_SOURCE = 42;
-const PRELOAD_DELAY_MS = 200;
+const NON_STRING_SOURCE = 42,
+  PRELOAD_DELAY_MS = 200;
 
 interface ImagePreloadModule {
   getPreloadedImage: typeof getPreloadedImage;
@@ -22,8 +22,8 @@ type PreloadHookOptions = NonNullable<
   Parameters<ImagePreloadModule["useImagePreload"]>[1]
 >;
 
-let createdImages: FakeImage[] = [];
-let module: ImagePreloadModule;
+let createdImages: FakeImage[] = [],
+  module: ImagePreloadModule;
 
 class FakeImage {
   decodeCalls = 0;
@@ -90,8 +90,8 @@ describe("preloadImage", () => {
   });
 
   test("decodes a warmed image in the background when asked", () => {
-    const src = "/api/images/notes/1/front-full.jpg?v=1";
-    const image = requireImage(module.preloadImage(src, { decode: true }));
+    const src = "/api/images/notes/1/front-full.jpg?v=1",
+      image = requireImage(module.preloadImage(src, { decode: true }));
 
     expect(image.decodeCalls).toBe(1);
 
@@ -114,8 +114,8 @@ describe("preloadImage", () => {
 
 describe("getPreloadedImage", () => {
   test("returns the warmed element only for its own cache and URL", () => {
-    const src = "/api/images/notes/1/front-full.jpg?v=1";
-    const image = module.preloadImage(src);
+    const src = "/api/images/notes/1/front-full.jpg?v=1",
+      image = module.preloadImage(src);
 
     expect(module.getPreloadedImage(src)).toBe(image);
     expect(module.getPreloadedImage(src, { cache: "thumbnail" })).toBeNull();
@@ -138,12 +138,12 @@ describe("preloadImages", () => {
 
 describe("neighbouringImageSources", () => {
   const items = [
-    { src: "/front?v=1" },
-    { src: "/back?v=1" },
-    { src: "/next-front?v=1" },
-    { src: "/next-back?v=1" },
-  ];
-  const lastItemIndex = items.length - 1;
+      { src: "/front?v=1" },
+      { src: "/back?v=1" },
+      { src: "/next-front?v=1" },
+      { src: "/next-back?v=1" },
+    ],
+    lastItemIndex = items.length - 1;
 
   test("returns the previous and next source, wrapping at both edges", () => {
     expect(module.neighbouringImageSources(items, 0)).toEqual([

@@ -25,9 +25,9 @@ vi.mock("../lib/collections", () => ({
   }),
 }));
 
-const ROW_HEIGHT = 43;
-const THIRD_NOTE_ID = 3;
-const SELECTED_NOTE_COUNT = 3;
+const ROW_HEIGHT = 43,
+  THIRD_NOTE_ID = 3,
+  SELECTED_NOTE_COUNT = 3;
 
 vi.mock("../lib/useVirtualizer", () => ({
   useVirtualizer: ({ count }: { count: number }) => ({
@@ -148,13 +148,17 @@ describe("a delete confirmation names the note", () => {
     renderTable();
     await screen.findByText("M2");
 
-    const dialog = await openDeleteFor(user, "M2");
+    {
+      const dialog = await openDeleteFor(user, "M2");
 
-    expect(within(dialog).getByText("Delete M2 · 1 Leu?")).toBeInTheDocument();
-    expect(within(dialog).getByText(/A\.1773 0862/)).toBeInTheDocument();
-    expect(
-      within(dialog).getByText("This cannot be undone."),
-    ).toBeInTheDocument();
+      expect(
+        within(dialog).getByText("Delete M2 · 1 Leu?"),
+      ).toBeInTheDocument();
+      expect(within(dialog).getByText(/A\.1773 0862/)).toBeInTheDocument();
+      expect(
+        within(dialog).getByText("This cannot be undone."),
+      ).toBeInTheDocument();
+    }
   });
 
   test("the dialog shows the note's own picture", async () => {
@@ -162,49 +166,58 @@ describe("a delete confirmation names the note", () => {
     renderTable();
     await screen.findByText("M1");
 
-    const dialog = await openDeleteFor(user, "M1");
-
-    const thumbnail = requireElement(
-      dialog.querySelector(".confirm-note-thumb"),
-      "confirm note thumbnail",
-    );
-    expect(thumbnail).not.toBeNull();
-    expect(thumbnail.getAttribute("src")).toContain("front-thumbnail.webp");
+    {
+      const dialog = await openDeleteFor(user, "M1"),
+        thumbnail = requireElement(
+          dialog.querySelector(".confirm-note-thumb"),
+          "confirm note thumbnail",
+        );
+      expect(thumbnail).not.toBeNull();
+      expect(thumbnail.getAttribute("src")).toContain("front-thumbnail.webp");
+    }
   });
 
   test("a bulk delete lists the notes it is about to remove", async () => {
-    const user = userEvent.setup();
-    const { container } = renderTable();
+    const user = userEvent.setup(),
+      { container } = renderTable();
     await screen.findByText("M1");
 
-    const rowChecks = [
-      ...container.querySelectorAll('tbody input[type="checkbox"]'),
-    ];
-    for (const check of rowChecks) {
-      await user.click(check);
+    {
+      const rowChecks = [
+        ...container.querySelectorAll('tbody input[type="checkbox"]'),
+      ];
+      for (const check of rowChecks) {
+        await user.click(check);
+      }
     }
 
     await user.click(screen.getByRole("button", { name: "Delete" }));
 
-    const dialog = await screen.findByRole("dialog");
-    expect(
-      within(dialog).getByText("Delete 3 selected notes?"),
-    ).toBeInTheDocument();
+    {
+      const dialog = await screen.findByRole("dialog");
+      expect(
+        within(dialog).getByText("Delete 3 selected notes?"),
+      ).toBeInTheDocument();
 
-    // The bar's pill reports progress only once the work starts, so an
-    // unanswered confirmation must not read as if the delete already ran.
-    const bulkDelete = container.querySelector(".table-bulk-bar-delete");
-    expect(bulkDelete).toBeEnabled();
-    expect(bulkDelete).toHaveTextContent("Delete");
-    expect(screen.queryByRole("button", { name: "Working..." })).toBeNull();
+      // The bar's pill reports progress only once the work starts, so an
+      // unanswered confirmation must not read as if the delete already ran.
+      {
+        const bulkDelete = container.querySelector(".table-bulk-bar-delete");
+        expect(bulkDelete).toBeEnabled();
+        expect(bulkDelete).toHaveTextContent("Delete");
+      }
+      expect(screen.queryByRole("button", { name: "Working..." })).toBeNull();
 
-    const listed = [...dialog.querySelectorAll("li")].map(
-      (item) => item.textContent,
-    );
-    expect(listed).toHaveLength(SELECTED_NOTE_COUNT);
-    expect(listed[0]).toContain("M1");
-    expect(listed[1]).toContain("M2");
-    expect(listed[2]).toContain("M3");
-    expect(dialog.textContent).not.toContain("more");
+      {
+        const listed = [...dialog.querySelectorAll("li")].map(
+          (item) => item.textContent,
+        );
+        expect(listed).toHaveLength(SELECTED_NOTE_COUNT);
+        expect(listed[0]).toContain("M1");
+        expect(listed[1]).toContain("M2");
+        expect(listed[2]).toContain("M3");
+      }
+      expect(dialog.textContent).not.toContain("more");
+    }
   });
 });

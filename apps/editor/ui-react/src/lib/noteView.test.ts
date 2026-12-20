@@ -5,12 +5,12 @@ import { dataColumns } from "./tableColumns";
 import { makeCondition } from "./tableFilters";
 import { makeNote } from "../test/fixtures";
 
-const THIRD_NOTE_ID = 3;
-const FOURTH_NOTE_ID = 4;
-const FIFTH_NOTE_ID = 5;
-const SIXTH_NOTE_ID = 6;
-const SEVENTH_NOTE_ID = 7;
-const NOTE_COUNT = 100;
+const THIRD_NOTE_ID = 3,
+  FOURTH_NOTE_ID = 4,
+  FIFTH_NOTE_ID = 5,
+  SIXTH_NOTE_ID = 6,
+  SEVENTH_NOTE_ID = 7,
+  NOTE_COUNT = 100;
 
 function note(id: number, overrides: Partial<Note> = {}): Note {
   return makeNote({
@@ -32,35 +32,33 @@ function note(id: number, overrides: Partial<Note> = {}): Note {
 describe("applyNoteView", () => {
   test("scopes to one collection before filtering", () => {
     const notes = [
-      note(1, { collection_id: 1, denomination: "alpha" }),
-      note(2, { collection_id: 2, denomination: "alpha" }),
-      note(THIRD_NOTE_ID, { collection_id: 2, denomination: "beta" }),
-    ];
-
-    const result = applyNoteView(notes, {
-      collectionId: 2,
-      conditions: [makeCondition("denomination", "alpha")],
-      searchColumns: dataColumns,
-    });
+        note(1, { collection_id: 1, denomination: "alpha" }),
+        note(2, { collection_id: 2, denomination: "alpha" }),
+        note(THIRD_NOTE_ID, { collection_id: 2, denomination: "beta" }),
+      ],
+      result = applyNoteView(notes, {
+        collectionId: 2,
+        conditions: [makeCondition("denomination", "alpha")],
+        searchColumns: dataColumns,
+      });
 
     expect(result.map((entry) => entry.id)).toEqual([2]);
   });
 
   test("keeps letter-prefixed catalog numbers under the catalog filter", () => {
     const notes = [
-      note(1, { catalog_number: "M1" }),
-      note(2, { catalog_number: "M2" }),
-      note(THIRD_NOTE_ID, { catalog_number: "M10" }),
-      note(FOURTH_NOTE_ID, { catalog_number: "MA" }),
-      note(FIFTH_NOTE_ID, { catalog_number: "N1" }),
-      note(SIXTH_NOTE_ID, { catalog_number: "22" }),
-      note(SEVENTH_NOTE_ID, { catalog_number: "220" }),
-    ];
-
-    const result = applyNoteView(notes, {
-      conditions: [makeCondition("catalog_number", "m")],
-      searchColumns: dataColumns,
-    });
+        note(1, { catalog_number: "M1" }),
+        note(2, { catalog_number: "M2" }),
+        note(THIRD_NOTE_ID, { catalog_number: "M10" }),
+        note(FOURTH_NOTE_ID, { catalog_number: "MA" }),
+        note(FIFTH_NOTE_ID, { catalog_number: "N1" }),
+        note(SIXTH_NOTE_ID, { catalog_number: "22" }),
+        note(SEVENTH_NOTE_ID, { catalog_number: "220" }),
+      ],
+      result = applyNoteView(notes, {
+        conditions: [makeCondition("catalog_number", "m")],
+        searchColumns: dataColumns,
+      });
 
     expect(result.map((entry) => entry.id)).toEqual([
       1,
@@ -72,47 +70,44 @@ describe("applyNoteView", () => {
 
   test("still excludes a longer number under a numeric catalog filter", () => {
     const notes = [
-      note(1, { catalog_number: "22" }),
-      note(2, { catalog_number: "22a" }),
-      note(THIRD_NOTE_ID, { catalog_number: "220" }),
-    ];
-
-    const result = applyNoteView(notes, {
-      conditions: [makeCondition("catalog_number", "22")],
-      searchColumns: dataColumns,
-    });
+        note(1, { catalog_number: "22" }),
+        note(2, { catalog_number: "22a" }),
+        note(THIRD_NOTE_ID, { catalog_number: "220" }),
+      ],
+      result = applyNoteView(notes, {
+        conditions: [makeCondition("catalog_number", "22")],
+        searchColumns: dataColumns,
+      });
 
     expect(result.map((entry) => entry.id)).toEqual([1, 2]);
   });
 
   test("keeps separator notation under the catalog filter", () => {
     const notes = [
-      note(1, { catalog_number: "22" }),
-      note(2, { catalog_number: "22-3" }),
-      note(THIRD_NOTE_ID, { catalog_number: "220" }),
-    ];
-
-    const result = applyNoteView(notes, {
-      conditions: [makeCondition("catalog_number", "22")],
-      searchColumns: dataColumns,
-    });
+        note(1, { catalog_number: "22" }),
+        note(2, { catalog_number: "22-3" }),
+        note(THIRD_NOTE_ID, { catalog_number: "220" }),
+      ],
+      result = applyNoteView(notes, {
+        conditions: [makeCondition("catalog_number", "22")],
+        searchColumns: dataColumns,
+      });
 
     expect(result.map((entry) => entry.id)).toEqual([1, 2]);
   });
 
   test("applies the filter chips before sorting", () => {
     const notes = [
-      note(1, { denomination: "beta" }),
-      note(2, { denomination: "alpha" }),
-      note(THIRD_NOTE_ID, { denomination: "alphabet" }),
-    ];
-
-    const result = applyNoteView(notes, {
-      conditions: [makeCondition("denomination", "alpha")],
-      searchColumns: dataColumns,
-      sortKey: "denomination",
-      sortDirection: "asc",
-    });
+        note(1, { denomination: "beta" }),
+        note(2, { denomination: "alpha" }),
+        note(THIRD_NOTE_ID, { denomination: "alphabet" }),
+      ],
+      result = applyNoteView(notes, {
+        conditions: [makeCondition("denomination", "alpha")],
+        searchColumns: dataColumns,
+        sortKey: "denomination",
+        sortDirection: "asc",
+      });
 
     expect(result.map((entry) => entry.denomination)).toEqual([
       "alpha",
@@ -122,48 +117,45 @@ describe("applyNoteView", () => {
 
   test("uses the collection order when asked for the collection sort", () => {
     const notes = [
-      note(1, { collection_id: 2, collection_order: 2, display_order: 1 }),
-      note(2, { collection_id: 1, collection_order: 1, display_order: 2 }),
-      note(THIRD_NOTE_ID, {
-        collection_id: 1,
-        collection_order: 1,
-        display_order: 1,
-      }),
-    ];
-
-    const result = applyNoteView(notes, {
-      collectionSortKey: "collection",
-      sortKey: "collection",
-    });
+        note(1, { collection_id: 2, collection_order: 2, display_order: 1 }),
+        note(2, { collection_id: 1, collection_order: 1, display_order: 2 }),
+        note(THIRD_NOTE_ID, {
+          collection_id: 1,
+          collection_order: 1,
+          display_order: 1,
+        }),
+      ],
+      result = applyNoteView(notes, {
+        collectionSortKey: "collection",
+        sortKey: "collection",
+      });
 
     expect(result.map((entry) => entry.id)).toEqual([THIRD_NOTE_ID, 2, 1]);
   });
 
   test("falls back to the collection order when no sort is chosen", () => {
     const notes = [
-      note(1, { collection_order: 2 }),
-      note(2, { collection_order: 1 }),
-    ];
-
-    const result = applyNoteView(notes, {
-      collectionSortKey: "collection",
-      sortKey: null as unknown as string,
-    });
+        note(1, { collection_order: 2 }),
+        note(2, { collection_order: 1 }),
+      ],
+      result = applyNoteView(notes, {
+        collectionSortKey: "collection",
+        sortKey: null as unknown as string,
+      });
 
     expect(result.map((entry) => entry.id)).toEqual([2, 1]);
   });
 
   test("sorts by a field when the collection sort is not selected", () => {
     const notes = [
-      note(1, { collection_order: 2, denomination: "zeta" }),
-      note(2, { collection_order: 1, denomination: "alpha" }),
-    ];
-
-    const result = applyNoteView(notes, {
-      collectionSortKey: "collection",
-      sortKey: "denomination",
-      sortDirection: "asc",
-    });
+        note(1, { collection_order: 2, denomination: "zeta" }),
+        note(2, { collection_order: 1, denomination: "alpha" }),
+      ],
+      result = applyNoteView(notes, {
+        collectionSortKey: "collection",
+        sortKey: "denomination",
+        sortDirection: "asc",
+      });
 
     expect(result.map((entry) => entry.id)).toEqual([2, 1]);
   });

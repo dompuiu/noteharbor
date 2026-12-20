@@ -80,25 +80,25 @@ function SidebarReorderableRow({
   stopIndex,
 }: SidebarRowShapeProps) {
   const {
-    clearDrag,
-    draggedRow,
-    dropTarget,
-    dropRow,
-    handleLinkClick,
-    leaveDropTarget,
-    moveBounds,
-    moveRow,
-    startDrag,
-    updateDropTarget,
-  } = controller;
-  const scope: RowScope = item.showcaseId != null ? "showcase" : "collection";
-  const rowId = item.showcaseId ?? item.collectionId ?? "";
-  const dropPlacement = dropPlacementFor(dropTarget, scope, rowId);
-  const isDragging = sameRow(draggedRow, scope, rowId);
-  const { canMoveDown, canMoveUp } = moveBounds(item);
-  const rowClassName = `sidebar-row${
-    dropPlacement ? ` sidebar-row--drop-${dropPlacement}` : ""
-  }${isDragging ? " sidebar-row--dragging" : ""}`;
+      clearDrag,
+      draggedRow,
+      dropTarget,
+      dropRow,
+      handleLinkClick,
+      leaveDropTarget,
+      moveBounds,
+      moveRow,
+      startDrag,
+      updateDropTarget,
+    } = controller,
+    scope: RowScope = item.showcaseId != null ? "showcase" : "collection",
+    rowId = item.showcaseId ?? item.collectionId ?? "",
+    dropPlacement = dropPlacementFor(dropTarget, scope, rowId),
+    isDragging = sameRow(draggedRow, scope, rowId),
+    { canMoveDown, canMoveUp } = moveBounds(item),
+    rowClassName = `sidebar-row${
+      dropPlacement ? ` sidebar-row--drop-${dropPlacement}` : ""
+    }${isDragging ? " sidebar-row--dragging" : ""}`;
 
   function handleDrop(event: ReactDragEvent<HTMLDivElement>) {
     event.preventDefault();
@@ -218,8 +218,8 @@ export function SidebarRow({
   pathname,
   stopIndex,
 }: SidebarRowProps) {
-  const active = item.type !== "action" && isItemActive(item, pathname);
-  const className = linkClass(item, active, controller.cursorIndex, stopIndex);
+  const active = item.type !== "action" && isItemActive(item, pathname),
+    className = linkClass(item, active, controller.cursorIndex, stopIndex);
 
   if (item.type === "action") {
     return (

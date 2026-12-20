@@ -14,7 +14,8 @@ import { showcasePickerFields } from "../lib/noteFields";
 import { makeCollection, makeNote, makeShowcaseNode } from "../test/fixtures";
 import type { Note } from "../types/domain";
 
-const THIRD_NOTE_ID = 3;
+const THIRD_NOTE_ID = 3,
+  collections = [makeCollection({ id: 1, name: "Kingdom" })];
 
 function note(id: number, overrides: Partial<Note> = {}): Note {
   return makeNote({
@@ -29,8 +30,6 @@ function note(id: number, overrides: Partial<Note> = {}): Note {
     ...overrides,
   });
 }
-
-const collections = [makeCollection({ id: 1, name: "Kingdom" })];
 
 function requireElement(element: Element | null): Element {
   if (!element) {
@@ -88,14 +87,16 @@ describe("ShowcaseNotePicker append mode", () => {
     const region = await screen.findByRole("region", { name: "Add notes" });
     expect(await within(region).findByText("2 notes")).toBeInTheDocument();
 
-    const boxes = within(region)
-      .getAllByRole("checkbox")
-      .filter((box) => box.closest(".showcase-note-row"));
-    expect(boxes).toHaveLength(2);
-    expect(boxes.map((box) => box.getAttribute("aria-label"))).toEqual([
-      "Note 1 · 1917 22 Kingdom",
-      "Note 3 · 1917 22 Kingdom",
-    ]);
+    {
+      const boxes = within(region)
+        .getAllByRole("checkbox")
+        .filter((box) => box.closest(".showcase-note-row"));
+      expect(boxes).toHaveLength(2);
+      expect(boxes.map((box) => box.getAttribute("aria-label"))).toEqual([
+        "Note 1 · 1917 22 Kingdom",
+        "Note 3 · 1917 22 Kingdom",
+      ]);
+    }
   });
 
   test("chips each row Owned or Seen and sorts owned notes first", async () => {
@@ -109,11 +110,9 @@ describe("ShowcaseNotePicker append mode", () => {
 
     renderEmbedded();
 
-    const region = await screen.findByRole("region", { name: "Add notes" });
-    const checkboxNodes = await within(region).findAllByRole("checkbox");
-    const boxes = checkboxNodes.filter((box) =>
-      box.closest(".showcase-note-row"),
-    );
+    const region = await screen.findByRole("region", { name: "Add notes" }),
+      checkboxNodes = await within(region).findAllByRole("checkbox"),
+      boxes = checkboxNodes.filter((box) => box.closest(".showcase-note-row"));
 
     expect(boxes.map((box) => box.getAttribute("aria-label"))).toEqual([
       "Note 2 · 1917 22 Kingdom",
@@ -127,21 +126,29 @@ describe("ShowcaseNotePicker append mode", () => {
   test("keeps multi-select and appends every picked note in one call", async () => {
     const notes = [note(1), note(2), note(THIRD_NOTE_ID)];
     vi.mocked(getAllNotes).mockResolvedValue({ notes });
-    const onAdd = vi.fn().mockResolvedValue(undefined);
-    const user = userEvent.setup();
+    {
+      const onAdd = vi.fn().mockResolvedValue(undefined),
+        user = userEvent.setup();
 
-    renderEmbedded({ onAdd });
+      renderEmbedded({ onAdd });
 
-    const region = await screen.findByRole("region", { name: "Add notes" });
-    await user.click(within(region).getByRole("checkbox", { name: /Note 1/ }));
-    await user.click(within(region).getByRole("checkbox", { name: /Note 3/ }));
-    await user.click(
-      within(region).getByRole("button", { name: "Add selected (2)" }),
-    );
+      {
+        const region = await screen.findByRole("region", { name: "Add notes" });
+        await user.click(
+          within(region).getByRole("checkbox", { name: /Note 1/ }),
+        );
+        await user.click(
+          within(region).getByRole("checkbox", { name: /Note 3/ }),
+        );
+        await user.click(
+          within(region).getByRole("button", { name: "Add selected (2)" }),
+        );
+      }
 
-    expect(onAdd).toHaveBeenCalledTimes(1);
-    expect(onAdd.mock.calls[0][0]).toEqual([1, THIRD_NOTE_ID]);
-    expect(onAdd.mock.calls[0][1]).toBe(notes);
+      expect(onAdd).toHaveBeenCalledTimes(1);
+      expect(onAdd.mock.calls[0][0]).toEqual([1, THIRD_NOTE_ID]);
+      expect(onAdd.mock.calls[0][1]).toBe(notes);
+    }
   });
 
   test("says the list is exhausted when every note is already attached", async () => {
@@ -174,9 +181,13 @@ describe("ShowcaseNotePicker append mode", () => {
       </MemoryRouter>,
     );
 
-    const dialog = await screen.findByRole("dialog", { name: "Add notes" });
+    {
+      const dialog = await screen.findByRole("dialog", { name: "Add notes" });
 
-    fireEvent.click(within(dialog).getByRole("heading", { name: /Add notes/ }));
+      fireEvent.click(
+        within(dialog).getByRole("heading", { name: /Add notes/ }),
+      );
+    }
     expect(onClose).not.toHaveBeenCalled();
 
     fireEvent.click(
@@ -205,10 +216,10 @@ describe("ShowcaseNotePicker append mode", () => {
       </MemoryRouter>,
     );
 
-    const dialog = await screen.findByRole("dialog", { name: "Add notes" });
-    const boxes = within(dialog)
-      .getAllByRole("checkbox")
-      .filter((box) => box.closest(".showcase-note-row"));
+    const dialog = await screen.findByRole("dialog", { name: "Add notes" }),
+      boxes = within(dialog)
+        .getAllByRole("checkbox")
+        .filter((box) => box.closest(".showcase-note-row"));
 
     expect(boxes.map((box) => box.getAttribute("aria-label"))).toEqual([
       "Note 2 · 1917 22 Kingdom",

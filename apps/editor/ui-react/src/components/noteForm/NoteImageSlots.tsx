@@ -25,8 +25,8 @@ interface NoteImageSlotCardProps {
 function getPastedImageFile(
   event: ClipboardEvent<HTMLButtonElement>,
 ): File | null {
-  const items = [...event.clipboardData.items];
-  const imageItem = items.find((item) => item.type.startsWith("image/"));
+  const items = [...event.clipboardData.items],
+    imageItem = items.find((item) => item.type.startsWith("image/"));
   return imageItem?.getAsFile() ?? null;
 }
 
@@ -57,75 +57,75 @@ function NoteImageSlotCard({
   imagesGroupId,
   slot,
 }: NoteImageSlotCardProps) {
-  const inputRefs = useRef<Record<string, HTMLInputElement | null>>({});
-  // Whether the card was already focused when the pointer went down: a click
-  // on an unfocused card only selects it, while a click on the selected card
-  // opens its file picker.
-  const openPickerOnClickRef = useRef(false);
-  const currentImage = pickImage(images.currentImages, slot.type, slot.variant);
-  const pendingPreview = images.imagePreviews[slot.key];
-  const isDeleted = Boolean(images.deletedSlots[slot.key]);
-  const pendingFullImage = images.pendingImages[`image_${slot.type}_full`];
-  const fullImage = pickImage(images.currentImages, slot.type, "full");
-  const isFullDeleted = Boolean(images.deletedSlots[`image_${slot.type}_full`]);
-  const hasFullImage = hasEffectiveImage({
-    currentImage: fullImage,
-    pendingImage: pendingFullImage,
-    isDeleted: isFullDeleted,
-  });
-  const scrapedImageUrl = images.pendingScrapedImages[slot.key];
-  const previewSrc = images.slotPreviewSrc(slot);
-  const hasPendingFile = Boolean(pendingPreview);
-  const hasPendingImage = hasPendingFile || Boolean(scrapedImageUrl);
-  const hasExistingImage = Boolean(currentImage) && !isDeleted;
-  const showGenerateOption = slot.variant === "thumbnail" && hasFullImage;
-  const slotName = `${slot.label} image`;
-  const headerId = `${imagesGroupId}-${slot.key}-label`;
-  const isPasteTarget = images.activePasteSlot === slot.key;
-  // Provenance and pending state are plain meta text, never a status chip:
-  // that hue belongs to a message.
-  const metaText = slotMetaText({
-    hasExistingImage,
-    hasPendingImage,
-    isDeleted,
-    origin: currentImage?.origin,
-  });
-  const slotActions = [
-    {
-      key: "clear",
-      icon: "",
-      label: `Clear new file for ${slotName}`,
-      disabled: !hasPendingFile,
-      onSelect: () => images.clearSlotFile(slot),
-    },
-    ...(scrapedImageUrl && !hasPendingFile
-      ? [
-          {
-            key: "discard-scraped",
-            icon: "",
-            label: `Discard scraped file for ${slotName}`,
-            onSelect: () => images.clearScrapedImage(slot.key),
-          },
-        ]
-      : []),
-    {
-      key: "delete",
-      icon: "",
-      label: `Delete ${slotName}`,
-      danger: true,
-      disabled: !hasExistingImage && !hasPendingImage,
-      onSelect: () => images.markSlotDeleted(slot),
-      separated: true,
-    },
-    {
-      key: "undo",
-      icon: "",
-      label: `Undo delete of ${slotName}`,
-      disabled: !isDeleted,
-      onSelect: () => images.undoSlotDelete(slot),
-    },
-  ];
-  const hasSlotAction = slotActions.some((item) => !item.disabled);
+  const inputRefs = useRef<Record<string, HTMLInputElement | null>>({}),
+    // Whether the card was already focused when the pointer went down: a click
+    // on an unfocused card only selects it, while a click on the selected card
+    // opens its file picker.
+    openPickerOnClickRef = useRef(false),
+    currentImage = pickImage(images.currentImages, slot.type, slot.variant),
+    pendingPreview = images.imagePreviews[slot.key],
+    isDeleted = Boolean(images.deletedSlots[slot.key]),
+    pendingFullImage = images.pendingImages[`image_${slot.type}_full`],
+    fullImage = pickImage(images.currentImages, slot.type, "full"),
+    isFullDeleted = Boolean(images.deletedSlots[`image_${slot.type}_full`]),
+    hasFullImage = hasEffectiveImage({
+      currentImage: fullImage,
+      pendingImage: pendingFullImage,
+      isDeleted: isFullDeleted,
+    }),
+    scrapedImageUrl = images.pendingScrapedImages[slot.key],
+    previewSrc = images.slotPreviewSrc(slot),
+    hasPendingFile = Boolean(pendingPreview),
+    hasPendingImage = hasPendingFile || Boolean(scrapedImageUrl),
+    hasExistingImage = Boolean(currentImage) && !isDeleted,
+    showGenerateOption = slot.variant === "thumbnail" && hasFullImage,
+    slotName = `${slot.label} image`,
+    headerId = `${imagesGroupId}-${slot.key}-label`,
+    isPasteTarget = images.activePasteSlot === slot.key,
+    // Provenance and pending state are plain meta text, never a status chip:
+    // that hue belongs to a message.
+    metaText = slotMetaText({
+      hasExistingImage,
+      hasPendingImage,
+      isDeleted,
+      origin: currentImage?.origin,
+    }),
+    slotActions = [
+      {
+        key: "clear",
+        icon: "",
+        label: `Clear new file for ${slotName}`,
+        disabled: !hasPendingFile,
+        onSelect: () => images.clearSlotFile(slot),
+      },
+      ...(scrapedImageUrl && !hasPendingFile
+        ? [
+            {
+              key: "discard-scraped",
+              icon: "",
+              label: `Discard scraped file for ${slotName}`,
+              onSelect: () => images.clearScrapedImage(slot.key),
+            },
+          ]
+        : []),
+      {
+        key: "delete",
+        icon: "",
+        label: `Delete ${slotName}`,
+        danger: true,
+        disabled: !hasExistingImage && !hasPendingImage,
+        onSelect: () => images.markSlotDeleted(slot),
+        separated: true,
+      },
+      {
+        key: "undo",
+        icon: "",
+        label: `Undo delete of ${slotName}`,
+        disabled: !isDeleted,
+        onSelect: () => images.undoSlotDelete(slot),
+      },
+    ],
+    hasSlotAction = slotActions.some((item) => !item.disabled);
 
   return (
     <div

@@ -52,8 +52,8 @@ export function useTableRowHandlers({
   thumbPreviewElementMapRef,
   toggleNote,
 }: UseTableRowHandlersOptions) {
-  const rowActionsMenuMapRef = useRef(new Map<number, ActionsMenuHandle>());
-  const rowHandlerImplRef = useRef<RowHandlers | null>(null);
+  const rowActionsMenuMapRef = useRef(new Map<number, ActionsMenuHandle>()),
+    rowHandlerImplRef = useRef<RowHandlers | null>(null);
 
   function handleRowFocus(note: Note) {
     focusedRowIdRef.current = note.id;
@@ -70,13 +70,13 @@ export function useTableRowHandlers({
     // The selection bar belongs to the row's tab cycle, so moving focus into
     // it keeps the cursor (and the bar's exit target) alive.
     const toBulkBar =
-      event.relatedTarget instanceof Element &&
-      event.relatedTarget.closest(".table-bulk-bar");
-    // Opening the sidebar with "b" keeps the row cursor lit, so the page still
-    // shows where the keyboard was while the rail is open.
-    const toSidebar =
-      event.relatedTarget instanceof Element &&
-      Boolean(event.relatedTarget.closest("#app-sidebar"));
+        event.relatedTarget instanceof Element &&
+        event.relatedTarget.closest(".table-bulk-bar"),
+      // Opening the sidebar with "b" keeps the row cursor lit, so the page still
+      // shows where the keyboard was while the rail is open.
+      toSidebar =
+        event.relatedTarget instanceof Element &&
+        Boolean(event.relatedTarget.closest("#app-sidebar"));
 
     if (
       !toBulkBar &&
@@ -120,11 +120,11 @@ export function useTableRowHandlers({
         return;
       }
 
-      const isRow = event.target === event.currentTarget;
-      const isSourceLink = event.target instanceof HTMLAnchorElement;
-      const isActionsButton =
-        event.target instanceof Element &&
-        event.target.closest('[aria-haspopup="menu"]');
+      const isRow = event.target === event.currentTarget,
+        isSourceLink = event.target instanceof HTMLAnchorElement,
+        isActionsButton =
+          event.target instanceof Element &&
+          event.target.closest('[aria-haspopup="menu"]');
 
       if (!isRow && !isSourceLink && !isActionsButton) {
         return;
@@ -149,87 +149,92 @@ export function useTableRowHandlers({
     }
   }
 
-  const rowHandlers = useMemo<RowHandlers>(
-    () => ({
-      onActionsRef: (noteId, instance) =>
-        rowHandlerImplRef.current?.onActionsRef(noteId, instance),
-      onApplyTagFilter: (tagName, options) =>
-        rowHandlerImplRef.current?.onApplyTagFilter(tagName, options),
-      onCopyNote: (note) => rowHandlerImplRef.current?.onCopyNote(note),
-      onDeleteNote: (noteId) => rowHandlerImplRef.current?.onDeleteNote(noteId),
-      onEditNote: (noteId) => rowHandlerImplRef.current?.onEditNote(noteId),
-      onInsertNoteAfter: (noteId) =>
-        rowHandlerImplRef.current?.onInsertNoteAfter(noteId),
-      onMoveNote: (noteId) => rowHandlerImplRef.current?.onMoveNote(noteId),
-      onOpenNote: (noteId) => rowHandlerImplRef.current?.onOpenNote(noteId),
-      onReorderNote: (noteId, direction) =>
-        rowHandlerImplRef.current?.onReorderNote(noteId, direction),
-      onRowBlur: (note, event) =>
-        rowHandlerImplRef.current?.onRowBlur(note, event),
-      onRowClick: (note, event) =>
-        rowHandlerImplRef.current?.onRowClick(note, event),
-      onRowElement: (noteId, element) =>
-        rowHandlerImplRef.current?.onRowElement(noteId, element),
-      onRowFocus: (note) => rowHandlerImplRef.current?.onRowFocus(note),
-      onRowKeyDown: (note, event) =>
-        rowHandlerImplRef.current?.onRowKeyDown(note, event),
-      onRowMouseDown: () => rowHandlerImplRef.current?.onRowMouseDown(),
-      onRowMouseUp: () => rowHandlerImplRef.current?.onRowMouseUp(),
-      onThumbElement: (noteId, element) =>
-        rowHandlerImplRef.current?.onThumbElement(noteId, element),
-      onThumbEnter: (noteId) => rowHandlerImplRef.current?.onThumbEnter(noteId),
-      onThumbLeave: (noteId) => rowHandlerImplRef.current?.onThumbLeave(noteId),
-      onToggleSelection: (noteId) =>
-        rowHandlerImplRef.current?.onToggleSelection(noteId),
-    }),
-    [],
-  );
-  // Callback refs attach during layout, before any parent layout effect runs,
-  // so mirror the handlers during mutation to be ready for the first rows.
-  useInsertionEffect(() => {
-    rowHandlerImplRef.current = {
-      onActionsRef(noteId, instance) {
-        if (instance) {
-          rowActionsMenuMapRef.current.set(noteId, instance);
-        } else {
-          rowActionsMenuMapRef.current.delete(noteId);
-        }
-      },
-      onApplyTagFilter: applyTagFilter,
-      onCopyNote(note) {
-        handleCopyNoteDetails(note);
-      },
-      onDeleteNote(noteId) {
-        void handleDeleteNote(noteId);
-      },
-      onEditNote: openEditor,
-      onInsertNoteAfter: openCreateNoteAfter,
-      onMoveNote: openMoveForNote,
-      onOpenNote: openSlideshow,
-      onReorderNote: handleRowReorder,
-      onRowBlur: handleRowBlur,
-      onRowClick: handleRowClick,
-      onRowElement: registerRowElement,
-      onRowFocus: handleRowFocus,
-      onRowKeyDown: handleRowKeyDown,
-      onRowMouseDown() {
-        mouseFocusSuppressRef.current = true;
-      },
-      onRowMouseUp() {
-        mouseFocusSuppressRef.current = false;
-      },
-      onThumbElement(noteId, element) {
-        if (element) {
-          thumbPreviewElementMapRef.current.set(noteId, element);
-        } else {
-          thumbPreviewElementMapRef.current.delete(noteId);
-        }
-      },
-      onThumbEnter: showThumbPreview,
-      onThumbLeave: hideThumbPreview,
-      onToggleSelection: toggleNote,
-    };
-  });
+  {
+    const rowHandlers = useMemo<RowHandlers>(
+      () => ({
+        onActionsRef: (noteId, instance) =>
+          rowHandlerImplRef.current?.onActionsRef(noteId, instance),
+        onApplyTagFilter: (tagName, options) =>
+          rowHandlerImplRef.current?.onApplyTagFilter(tagName, options),
+        onCopyNote: (note) => rowHandlerImplRef.current?.onCopyNote(note),
+        onDeleteNote: (noteId) =>
+          rowHandlerImplRef.current?.onDeleteNote(noteId),
+        onEditNote: (noteId) => rowHandlerImplRef.current?.onEditNote(noteId),
+        onInsertNoteAfter: (noteId) =>
+          rowHandlerImplRef.current?.onInsertNoteAfter(noteId),
+        onMoveNote: (noteId) => rowHandlerImplRef.current?.onMoveNote(noteId),
+        onOpenNote: (noteId) => rowHandlerImplRef.current?.onOpenNote(noteId),
+        onReorderNote: (noteId, direction) =>
+          rowHandlerImplRef.current?.onReorderNote(noteId, direction),
+        onRowBlur: (note, event) =>
+          rowHandlerImplRef.current?.onRowBlur(note, event),
+        onRowClick: (note, event) =>
+          rowHandlerImplRef.current?.onRowClick(note, event),
+        onRowElement: (noteId, element) =>
+          rowHandlerImplRef.current?.onRowElement(noteId, element),
+        onRowFocus: (note) => rowHandlerImplRef.current?.onRowFocus(note),
+        onRowKeyDown: (note, event) =>
+          rowHandlerImplRef.current?.onRowKeyDown(note, event),
+        onRowMouseDown: () => rowHandlerImplRef.current?.onRowMouseDown(),
+        onRowMouseUp: () => rowHandlerImplRef.current?.onRowMouseUp(),
+        onThumbElement: (noteId, element) =>
+          rowHandlerImplRef.current?.onThumbElement(noteId, element),
+        onThumbEnter: (noteId) =>
+          rowHandlerImplRef.current?.onThumbEnter(noteId),
+        onThumbLeave: (noteId) =>
+          rowHandlerImplRef.current?.onThumbLeave(noteId),
+        onToggleSelection: (noteId) =>
+          rowHandlerImplRef.current?.onToggleSelection(noteId),
+      }),
+      [],
+    );
+    // Callback refs attach during layout, before any parent layout effect runs,
+    // so mirror the handlers during mutation to be ready for the first rows.
+    useInsertionEffect(() => {
+      rowHandlerImplRef.current = {
+        onActionsRef(noteId, instance) {
+          if (instance) {
+            rowActionsMenuMapRef.current.set(noteId, instance);
+          } else {
+            rowActionsMenuMapRef.current.delete(noteId);
+          }
+        },
+        onApplyTagFilter: applyTagFilter,
+        onCopyNote(note) {
+          handleCopyNoteDetails(note);
+        },
+        onDeleteNote(noteId) {
+          void handleDeleteNote(noteId);
+        },
+        onEditNote: openEditor,
+        onInsertNoteAfter: openCreateNoteAfter,
+        onMoveNote: openMoveForNote,
+        onOpenNote: openSlideshow,
+        onReorderNote: handleRowReorder,
+        onRowBlur: handleRowBlur,
+        onRowClick: handleRowClick,
+        onRowElement: registerRowElement,
+        onRowFocus: handleRowFocus,
+        onRowKeyDown: handleRowKeyDown,
+        onRowMouseDown() {
+          mouseFocusSuppressRef.current = true;
+        },
+        onRowMouseUp() {
+          mouseFocusSuppressRef.current = false;
+        },
+        onThumbElement(noteId, element) {
+          if (element) {
+            thumbPreviewElementMapRef.current.set(noteId, element);
+          } else {
+            thumbPreviewElementMapRef.current.delete(noteId);
+          }
+        },
+        onThumbEnter: showThumbPreview,
+        onThumbLeave: hideThumbPreview,
+        onToggleSelection: toggleNote,
+      };
+    });
 
-  return { rowActionsMenuMapRef, rowHandlers };
+    return { rowActionsMenuMapRef, rowHandlers };
+  }
 }

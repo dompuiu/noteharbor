@@ -81,41 +81,39 @@ function note(overrides: Partial<Note>): Note {
   });
 }
 
-const NOTE_A_ID = 101;
-const NOTE_B_ID = 102;
-const NOTE_C_ID = 103;
-const NOTE_D_ID = 104;
-const NOTE_E_ID = 105;
-
-const NOTE_A = note({
-  id: NOTE_A_ID,
-  issue_date: "1917",
-  catalog_number: "22",
-});
-const NOTE_B = note({
-  id: NOTE_B_ID,
-  issue_date: "1920",
-  catalog_number: "22a",
-});
-const NOTE_C = note({
-  id: NOTE_C_ID,
-  denomination: "2 lei",
-  issue_date: "1920",
-  catalog_number: "220",
-});
-const NOTE_D = note({
-  id: NOTE_D_ID,
-  denomination: "100 lei",
-  issue_date: "1943",
-  catalog_number: "500",
-});
-
-const NOTE_E = note({
-  id: NOTE_E_ID,
-  denomination: "5 lei",
-  issue_date: "1950",
-  catalog_number: "M1",
-});
+const NOTE_A_ID = 101,
+  NOTE_B_ID = 102,
+  NOTE_C_ID = 103,
+  NOTE_D_ID = 104,
+  NOTE_E_ID = 105,
+  NOTE_A = note({
+    id: NOTE_A_ID,
+    issue_date: "1917",
+    catalog_number: "22",
+  }),
+  NOTE_B = note({
+    id: NOTE_B_ID,
+    issue_date: "1920",
+    catalog_number: "22a",
+  }),
+  NOTE_C = note({
+    id: NOTE_C_ID,
+    denomination: "2 lei",
+    issue_date: "1920",
+    catalog_number: "220",
+  }),
+  NOTE_D = note({
+    id: NOTE_D_ID,
+    denomination: "100 lei",
+    issue_date: "1943",
+    catalog_number: "500",
+  }),
+  NOTE_E = note({
+    id: NOTE_E_ID,
+    denomination: "5 lei",
+    issue_date: "1950",
+    catalog_number: "M1",
+  });
 
 function categoryNode(children: ShowcaseNode[] = []): ShowcaseNode {
   return makeShowcaseNode({
@@ -146,11 +144,13 @@ async function openAddDialog() {
   await user.click(
     await screen.findByRole("button", { name: "Add a note or placeholder" }),
   );
-  const dialog = await screen.findByRole("dialog", {
-    name: "Add to “Summer”",
-  });
-  await within(dialog).findByText("1 leu · 1917");
-  return { user, dialog };
+  {
+    const dialog = await screen.findByRole("dialog", {
+      name: "Add to “Summer”",
+    });
+    await within(dialog).findByText("1 leu · 1917");
+    return { user, dialog };
+  }
 }
 
 beforeEach(() => {
@@ -226,10 +226,10 @@ describe("the merged add dialog", () => {
       ],
     });
 
-    const { user, dialog } = await openAddDialog();
-    const filter = within(dialog).getByRole("searchbox", {
-      name: "Filter Catalog",
-    });
+    const { user, dialog } = await openAddDialog(),
+      filter = within(dialog).getByRole("searchbox", {
+        name: "Filter Catalog",
+      });
 
     await user.type(filter, "22{Enter}");
     await user.click(
@@ -271,10 +271,10 @@ describe("the merged add dialog", () => {
       ],
     });
 
-    const { user, dialog } = await openAddDialog();
-    const filter = within(dialog).getByRole("searchbox", {
-      name: "Filter Catalog",
-    });
+    const { user, dialog } = await openAddDialog(),
+      filter = within(dialog).getByRole("searchbox", {
+        name: "Filter Catalog",
+      });
 
     await user.type(filter, "22{Enter}");
     await user.click(
@@ -402,18 +402,20 @@ describe("per-item add actions", () => {
 
       await user.click(await screen.findByRole("menuitem", { name: action }));
 
-      const dialog = await screen.findByRole("dialog", {
-        name: "Add to “Summer”",
-      });
-      for (const name of ["Notes", "Placeholder", "Grouping"]) {
-        expect(within(dialog).getByRole("tab", { name })).toHaveAttribute(
-          "aria-selected",
-          String(name === tab),
-        );
+      {
+        const dialog = await screen.findByRole("dialog", {
+          name: "Add to “Summer”",
+        });
+        for (const name of ["Notes", "Placeholder", "Grouping"]) {
+          expect(within(dialog).getByRole("tab", { name })).toHaveAttribute(
+            "aria-selected",
+            String(name === tab),
+          );
+        }
+        expect(
+          within(dialog).getByText(/after the chosen item/),
+        ).toBeInTheDocument();
       }
-      expect(
-        within(dialog).getByText(/after the chosen item/),
-      ).toBeInTheDocument();
     },
   );
 });
@@ -439,11 +441,10 @@ describe("a note already in the node", () => {
       ],
     });
 
-    const { dialog } = await openAddDialog();
-
-    const checkbox = within(dialog).getByRole("checkbox", {
-      name: /1 leu · 1917/,
-    });
+    const { dialog } = await openAddDialog(),
+      checkbox = within(dialog).getByRole("checkbox", {
+        name: /1 leu · 1917/,
+      });
     expect(checkbox).toBeDisabled();
     expect(within(dialog).getByText("Added")).toBeInTheDocument();
   });

@@ -4,11 +4,15 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { NotesTable } from "./NotesTable";
 
-const ROW_HEIGHT = 43;
-const THIRD_NOTE_ID = 3;
-const INITIAL_NOTE_COUNT = 3;
-const CREATED_NOTE_ID = 99;
-const NOTE_COUNT_AFTER_ADD = 4;
+const ROW_HEIGHT = 43,
+  THIRD_NOTE_ID = 3,
+  INITIAL_NOTE_COUNT = 3,
+  CREATED_NOTE_ID = 99,
+  NOTE_COUNT_AFTER_ADD = 4,
+  collections = [
+    makeCollection({ id: 1, name: "Default", note_count: 3 }),
+    makeCollection({ id: 2, name: "Archive", note_count: 0 }),
+  ];
 
 vi.mock("../lib/api", () => ({
   createNote: vi.fn(),
@@ -60,11 +64,6 @@ import {
 } from "../lib/api";
 import { makeCollection, makeNote } from "../test/fixtures";
 import type { Note } from "../types/domain";
-
-const collections = [
-  makeCollection({ id: 1, name: "Default", note_count: 3 }),
-  makeCollection({ id: 2, name: "Archive", note_count: 0 }),
-];
 
 let notesDb: Note[];
 
@@ -169,8 +168,8 @@ describe("The collection badge follows the table's notes", () => {
   });
 
   test("a new note raises the reported count", async () => {
-    const user = userEvent.setup();
-    const { onNoteCountChange } = renderTable();
+    const user = userEvent.setup(),
+      { onNoteCountChange } = renderTable();
     await screen.findByText("AAAA");
 
     await user.click(screen.getByRole("button", { name: "Add note" }));
@@ -186,21 +185,23 @@ describe("The collection badge follows the table's notes", () => {
   });
 
   test("a move raises the destination and lowers this collection", async () => {
-    const user = userEvent.setup();
-    const { onNoteCountChange } = renderTable();
+    const user = userEvent.setup(),
+      { onNoteCountChange } = renderTable();
     await screen.findByText("AAAA");
 
     await user.click(screen.getByRole("checkbox", { name: "Select AAAA" }));
     await user.click(screen.getByRole("button", { name: "Move to…" }));
-    const dialog = await screen.findByRole("dialog", { name: "Move note" });
-    // Staying on this table is the path where the destination's badge has no
-    // table load of its own to learn the note from.
-    await user.click(
-      within(dialog).getByRole("checkbox", {
-        name: "Show Archive after moving",
-      }),
-    );
-    await user.click(within(dialog).getByRole("button", { name: "Move" }));
+    {
+      const dialog = await screen.findByRole("dialog", { name: "Move note" });
+      // Staying on this table is the path where the destination's badge has no
+      // table load of its own to learn the note from.
+      await user.click(
+        within(dialog).getByRole("checkbox", {
+          name: "Show Archive after moving",
+        }),
+      );
+      await user.click(within(dialog).getByRole("button", { name: "Move" }));
+    }
 
     await waitFor(() => {
       expect(onNoteCountChange).toHaveBeenCalledWith(2, 1);
@@ -209,13 +210,15 @@ describe("The collection badge follows the table's notes", () => {
   });
 
   test("a deleted note lowers the reported count", async () => {
-    const user = userEvent.setup();
-    const { onNoteCountChange } = renderTable();
-    const menu = await openRowMenu(user, "CCCC");
+    const user = userEvent.setup(),
+      { onNoteCountChange } = renderTable(),
+      menu = await openRowMenu(user, "CCCC");
 
     await user.click(within(menu).getByRole("menuitem", { name: "Delete" }));
-    const dialog = await screen.findByRole("dialog");
-    await user.click(within(dialog).getByRole("button", { name: "Delete" }));
+    {
+      const dialog = await screen.findByRole("dialog");
+      await user.click(within(dialog).getByRole("button", { name: "Delete" }));
+    }
 
     await waitFor(() => {
       expect(onNoteCountChange).toHaveBeenLastCalledWith(1, 2);

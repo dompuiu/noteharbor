@@ -110,17 +110,55 @@ function requireElement<E extends Element>(element: E | null): E {
 }
 
 const FRONT = (id: number) =>
-  makeImage({
-    type: "front",
-    variant: "thumbnail",
-    localPath: `/api/images/notes/${id}/front.jpg`,
-  });
-
-const BACK = (id: number) =>
-  makeImage({
-    type: "back",
-    variant: "thumbnail",
-    localPath: `/api/images/notes/${id}/back.jpg`,
+    makeImage({
+      type: "front",
+      variant: "thumbnail",
+      localPath: `/api/images/notes/${id}/front.jpg`,
+    }),
+  BACK = (id: number) =>
+    makeImage({
+      type: "back",
+      variant: "thumbnail",
+      localPath: `/api/images/notes/${id}/back.jpg`,
+    }),
+  OWNED_NOTE_ID = 101,
+  SECOND_OWNED_NOTE_ID = 105,
+  SEEN_NOTE_ID = 103,
+  PICKER_NOTE_ID = 201,
+  CATALOG_26_NOTE_ID = 106,
+  CATALOG_27_NOTE_ID = 107,
+  OWNED_NOTE_NODE_ID = 30,
+  SECOND_NOTE_NODE_ID = 31,
+  THIRD_CHILD_NODE_ID = 32,
+  PRESENTATION_NOTE_NODE_ID = 400,
+  SECOND_PRESENTATION_NODE_ID = 401,
+  BARE_NOTE_NODE_ID = 402,
+  ENTRY_NODE_ID = 22,
+  FIRST_ROOT_CHILD_NODE_ID = 20,
+  FIRST_PLACEHOLDER_NODE_ID = 501,
+  SECOND_PLACEHOLDER_NODE_ID = 502,
+  THIRD_POSITION = 3,
+  FOURTH_POSITION = 4,
+  OWNED_NOTE = note(OWNED_NOTE_ID, {
+    catalog_number: "22a",
+    denomination: "1 leu",
+    issue_date: "1917",
+  }),
+  SECOND_OWNED_ENTRY_NOTE = note(SECOND_OWNED_NOTE_ID, {
+    catalog_number: "23b",
+    denomination: "2 lei",
+    issue_date: "1919",
+  }),
+  SEEN_NOTE = note(SEEN_NOTE_ID, {
+    catalog_number: "24c",
+    denomination: "5 lei",
+    issue_date: "1920",
+    owned: false,
+  }),
+  PICKER_NOTE = note(PICKER_NOTE_ID, {
+    catalog_number: "25d",
+    denomination: "10 lei",
+    issue_date: "1921",
   });
 
 function note(id: number, overrides: Partial<Note> = {}): Note {
@@ -132,47 +170,6 @@ function note(id: number, overrides: Partial<Note> = {}): Note {
     ...overrides,
   });
 }
-
-const OWNED_NOTE_ID = 101;
-const SECOND_OWNED_NOTE_ID = 105;
-const SEEN_NOTE_ID = 103;
-const PICKER_NOTE_ID = 201;
-const CATALOG_26_NOTE_ID = 106;
-const CATALOG_27_NOTE_ID = 107;
-const OWNED_NOTE_NODE_ID = 30;
-const SECOND_NOTE_NODE_ID = 31;
-const THIRD_CHILD_NODE_ID = 32;
-const PRESENTATION_NOTE_NODE_ID = 400;
-const SECOND_PRESENTATION_NODE_ID = 401;
-const BARE_NOTE_NODE_ID = 402;
-const ENTRY_NODE_ID = 22;
-const FIRST_ROOT_CHILD_NODE_ID = 20;
-const FIRST_PLACEHOLDER_NODE_ID = 501;
-const SECOND_PLACEHOLDER_NODE_ID = 502;
-const THIRD_POSITION = 3;
-const FOURTH_POSITION = 4;
-
-const OWNED_NOTE = note(OWNED_NOTE_ID, {
-  catalog_number: "22a",
-  denomination: "1 leu",
-  issue_date: "1917",
-});
-const SECOND_OWNED_ENTRY_NOTE = note(SECOND_OWNED_NOTE_ID, {
-  catalog_number: "23b",
-  denomination: "2 lei",
-  issue_date: "1919",
-});
-const SEEN_NOTE = note(SEEN_NOTE_ID, {
-  catalog_number: "24c",
-  denomination: "5 lei",
-  issue_date: "1920",
-  owned: false,
-});
-const PICKER_NOTE = note(PICKER_NOTE_ID, {
-  catalog_number: "25d",
-  denomination: "10 lei",
-  issue_date: "1921",
-});
 
 function noteNode(id: number, theNote: Note, position = 1): ShowcaseNode {
   return makeShowcaseNode({
@@ -359,8 +356,8 @@ describe("a presentation-only showcase", () => {
   });
 
   test("switches the note cards between the two layouts", async () => {
-    const user = userEvent.setup();
-    const { container } = await openShowcase(presentationOnlyTree());
+    const user = userEvent.setup(),
+      { container } = await openShowcase(presentationOnlyTree());
 
     expect(
       container.querySelector(".showcase-card--catalog.showcase-card--labels"),
@@ -408,13 +405,13 @@ describe("a presentation-only showcase", () => {
 
   test("reads the note text on the card, with no info tooltip", async () => {
     const detailed = {
-      ...OWNED_NOTE,
-      notes: "A printer's mark in the margin.",
-      tags: [makeTag({ name: "margin" })],
-    };
-    const { container } = await openShowcase([
-      categoryNode([noteNode(PRESENTATION_NOTE_NODE_ID, detailed, 1)]),
-    ]);
+        ...OWNED_NOTE,
+        notes: "A printer's mark in the margin.",
+        tags: [makeTag({ name: "margin" })],
+      },
+      { container } = await openShowcase([
+        categoryNode([noteNode(PRESENTATION_NOTE_NODE_ID, detailed, 1)]),
+      ]);
 
     expect(
       container.querySelector(".showcase-card-notes-text"),
@@ -451,13 +448,15 @@ describe("a presentation-only showcase", () => {
 
     await user.click(screen.getByRole("button", { name: "Slideshow" }));
 
-    const slideshow = await screen.findByRole("dialog", { name: "1 leu" });
-    expect(within(slideshow).getByText(/1 of 1/)).toBeInTheDocument();
-    expect(
-      within(slideshow).queryByRole("button", {
-        name: "Next note: 5 lei 1920",
-      }),
-    ).not.toBeInTheDocument();
+    {
+      const slideshow = await screen.findByRole("dialog", { name: "1 leu" });
+      expect(within(slideshow).getByText(/1 of 1/)).toBeInTheDocument();
+      expect(
+        within(slideshow).queryByRole("button", {
+          name: "Next note: 5 lei 1920",
+        }),
+      ).not.toBeInTheDocument();
+    }
   });
 
   test("a note card can be replaced with another library note in place", async () => {
@@ -470,12 +469,14 @@ describe("a presentation-only showcase", () => {
     await user.click(
       screen.getByRole("button", { name: "Actions for 1 leu Pick 22a 1917" }),
     );
-    const menu = screen.getByRole("menu", {
-      name: "Actions for 1 leu Pick 22a 1917",
-    });
-    await user.click(
-      within(menu).getByRole("menuitem", { name: "Replace with a note…" }),
-    );
+    {
+      const menu = screen.getByRole("menu", {
+        name: "Actions for 1 leu Pick 22a 1917",
+      });
+      await user.click(
+        within(menu).getByRole("menuitem", { name: "Replace with a note…" }),
+      );
+    }
 
     expect(
       await screen.findByRole("heading", {
@@ -543,9 +544,8 @@ describe("the catalog card layouts", () => {
   }
 
   test("offers Library label and Auction rail with Library label by default", async () => {
-    const { container } = await openShowcase();
-
-    const group = await screen.findByRole("group", { name: "Card layout" });
+    const { container } = await openShowcase(),
+      group = await screen.findByRole("group", { name: "Card layout" });
     expect(
       within(group).getByRole("radio", { name: "Library label" }),
     ).toBeChecked();
@@ -563,8 +563,8 @@ describe("the catalog card layouts", () => {
   });
 
   test("switches layouts, keeps the photo size, and remembers the choice", async () => {
-    const user = userEvent.setup();
-    const view = await openShowcase();
+    const user = userEvent.setup(),
+      view = await openShowcase();
 
     await user.click(
       layoutGroup().getByRole("radio", { name: "Auction rail" }),
@@ -604,16 +604,18 @@ describe("the catalog card layouts", () => {
 
     // Simulate a reload: remount against the same browser storage.
     view.unmount();
-    const reloaded = renderAt(SHOWCASE_ROUTES.showcase(1));
-    await screen.findByRole("group", { name: "Card layout" });
-    expect(
-      layoutGroup().getByRole("radio", { name: "Library label" }),
-    ).toBeChecked();
-    expect(
-      reloaded.container.querySelector(
-        ".showcase-catalog-cell .showcase-card--labels",
-      ),
-    ).not.toBeNull();
+    {
+      const reloaded = renderAt(SHOWCASE_ROUTES.showcase(1));
+      await screen.findByRole("group", { name: "Card layout" });
+      expect(
+        layoutGroup().getByRole("radio", { name: "Library label" }),
+      ).toBeChecked();
+      expect(
+        reloaded.container.querySelector(
+          ".showcase-catalog-cell .showcase-card--labels",
+        ),
+      ).not.toBeNull();
+    }
   });
 
   test("an unknown remembered layout falls back to Library label", async () => {
@@ -628,18 +630,18 @@ describe("the catalog card layouts", () => {
   });
 
   test("the Auction rail gives a grouping a rail identity", async () => {
-    const user = userEvent.setup();
-    const group = makeShowcaseNode({
-      id: 50,
-      node_type: "grouping",
-      name: "Some",
-      parent_node_id: 10,
-      position: 5,
-      children: [
-        noteNode(PRESENTATION_NOTE_NODE_ID, OWNED_NOTE, 1),
-        noteNode(SECOND_PRESENTATION_NODE_ID, SEEN_NOTE, 2),
-      ],
-    });
+    const user = userEvent.setup(),
+      group = makeShowcaseNode({
+        id: 50,
+        node_type: "grouping",
+        name: "Some",
+        parent_node_id: 10,
+        position: 5,
+        children: [
+          noteNode(PRESENTATION_NOTE_NODE_ID, OWNED_NOTE, 1),
+          noteNode(SECOND_PRESENTATION_NODE_ID, SEEN_NOTE, 2),
+        ],
+      });
     await openShowcase([
       categoryNode([
         entryNode(FIRST_ROOT_CHILD_NODE_ID, { catalog_number: "22a" }, 1),
@@ -647,50 +649,56 @@ describe("the catalog card layouts", () => {
       ]),
     ]);
 
-    const grouping = screen.getByRole("button", { name: "Open grouping Some" });
-    expect(grouping).not.toHaveClass("showcase-card--grouping-rail");
+    {
+      const grouping = screen.getByRole("button", {
+        name: "Open grouping Some",
+      });
+      expect(grouping).not.toHaveClass("showcase-card--grouping-rail");
 
-    await user.click(
-      layoutGroup().getByRole("radio", { name: "Auction rail" }),
-    );
+      await user.click(
+        layoutGroup().getByRole("radio", { name: "Auction rail" }),
+      );
 
-    expect(grouping).toHaveClass("showcase-card--grouping-rail");
-    expect(
-      grouping.querySelector(".showcase-grouping-rail-body"),
-    ).not.toBeNull();
-    expect(
-      grouping.querySelector(".showcase-grouping-rail-count"),
-    ).toHaveTextContent("2");
-    expect(grouping.querySelector(".showcase-grouping-head")).toBeNull();
+      expect(grouping).toHaveClass("showcase-card--grouping-rail");
+      expect(
+        grouping.querySelector(".showcase-grouping-rail-body"),
+      ).not.toBeNull();
+      expect(
+        grouping.querySelector(".showcase-grouping-rail-count"),
+      ).toHaveTextContent("2");
+      expect(grouping.querySelector(".showcase-grouping-head")).toBeNull();
+    }
   });
 
   test("prints the note's grade in both layouts", async () => {
-    const user = userEvent.setup();
-    const graded = note(CATALOG_26_NOTE_ID, {
-      catalog_number: "26e",
-      denomination: "50 lei",
-      issue_date: "1922",
-    });
+    const user = userEvent.setup(),
+      graded = note(CATALOG_26_NOTE_ID, {
+        catalog_number: "26e",
+        denomination: "50 lei",
+        issue_date: "1922",
+      });
     graded.grade = "66";
     graded.grading_company = "PMG";
 
-    const { container } = await openShowcase([
-      categoryNode([noteNode(OWNED_NOTE_NODE_ID, graded, 1)]),
-    ]);
+    {
+      const { container } = await openShowcase([
+        categoryNode([noteNode(OWNED_NOTE_NODE_ID, graded, 1)]),
+      ]);
 
-    expect(
-      container.querySelector(".showcase-catalog-grade b"),
-    ).toHaveTextContent("66");
-    expect(
-      container.querySelector(".showcase-catalog-grade span"),
-    ).toHaveTextContent("PMG");
+      expect(
+        container.querySelector(".showcase-catalog-grade b"),
+      ).toHaveTextContent("66");
+      expect(
+        container.querySelector(".showcase-catalog-grade span"),
+      ).toHaveTextContent("PMG");
 
-    await user.click(
-      layoutGroup().getByRole("radio", { name: "Auction rail" }),
-    );
-    expect(
-      container.querySelector(".showcase-catalog-grade--rail b"),
-    ).toHaveTextContent("66");
+      await user.click(
+        layoutGroup().getByRole("radio", { name: "Auction rail" }),
+      );
+      expect(
+        container.querySelector(".showcase-catalog-grade--rail b"),
+      ).toHaveTextContent("66");
+    }
   });
 });
 
@@ -699,21 +707,20 @@ describe("the keyboard path through a catalog card", () => {
   // the ownership footer; arrow keys already move the card focus, so the
   // picture is never a dead end. Focus never lands on the drag grip.
   test("the card body leads, then the actions menu, then the ownership label", async () => {
-    const user = userEvent.setup();
-    const { container } = await openShowcase();
-
-    const cell = requireElement(
-      container.querySelector<HTMLElement>(
-        '.showcase-reorder-cell:has(.showcase-catalog-cell[data-showcase-node-id="30"])',
+    const user = userEvent.setup(),
+      { container } = await openShowcase(),
+      cell = requireElement(
+        container.querySelector<HTMLElement>(
+          '.showcase-reorder-cell:has(.showcase-catalog-cell[data-showcase-node-id="30"])',
+        ),
       ),
-    );
-    const card = within(cell).getByRole("button", {
-      name: /^Pick 22a · 1917 · 1 leu$/,
-    });
-    const trigger = within(cell).getByRole("button", { name: /^Actions for / });
-    const ownership = within(cell).getByRole("button", {
-      name: /is owned\. Mark as not owned/,
-    });
+      card = within(cell).getByRole("button", {
+        name: /^Pick 22a · 1917 · 1 leu$/,
+      }),
+      trigger = within(cell).getByRole("button", { name: /^Actions for / }),
+      ownership = within(cell).getByRole("button", {
+        name: /is owned\. Mark as not owned/,
+      });
 
     card.focus();
     expect(card).toHaveFocus();
@@ -722,19 +729,21 @@ describe("the keyboard path through a catalog card", () => {
     await user.tab();
     expect(ownership).toHaveFocus();
     await user.tab();
-    const nextCard = within(
-      requireElement(
-        container.querySelector<HTMLElement>(
-          '.showcase-reorder-cell:has(.showcase-catalog-cell[data-showcase-node-id="31"])',
+    {
+      const nextCard = within(
+        requireElement(
+          container.querySelector<HTMLElement>(
+            '.showcase-reorder-cell:has(.showcase-catalog-cell[data-showcase-node-id="31"])',
+          ),
         ),
-      ),
-    ).getByRole("button", { name: /^Pick 23b · 1919 · 2 lei$/ });
-    expect(nextCard).toHaveFocus();
+      ).getByRole("button", { name: /^Pick 23b · 1919 · 2 lei$/ });
+      expect(nextCard).toHaveFocus();
+    }
   });
 
   test("the rail layout walks the same path", async () => {
-    const user = userEvent.setup();
-    const { container } = await openShowcase();
+    const user = userEvent.setup(),
+      { container } = await openShowcase();
 
     await user.click(
       within(screen.getByRole("group", { name: "Card layout" })).getByRole(
@@ -743,42 +752,43 @@ describe("the keyboard path through a catalog card", () => {
       ),
     );
 
-    const cell = requireElement(
-      container.querySelector<HTMLElement>(
-        '.showcase-reorder-cell:has(.showcase-catalog-cell[data-showcase-node-id="30"])',
-      ),
-    );
-    const card = within(cell).getByRole("button", {
-      name: /^Pick 22a · 1917 · 1 leu$/,
-    });
-    const trigger = within(cell).getByRole("button", { name: /^Actions for / });
-    const ownership = within(cell).getByRole("button", {
-      name: /is owned\. Mark as not owned/,
-    });
+    {
+      const cell = requireElement(
+          container.querySelector<HTMLElement>(
+            '.showcase-reorder-cell:has(.showcase-catalog-cell[data-showcase-node-id="30"])',
+          ),
+        ),
+        card = within(cell).getByRole("button", {
+          name: /^Pick 22a · 1917 · 1 leu$/,
+        }),
+        trigger = within(cell).getByRole("button", { name: /^Actions for / }),
+        ownership = within(cell).getByRole("button", {
+          name: /is owned\. Mark as not owned/,
+        });
 
-    card.focus();
-    expect(card).toHaveFocus();
-    await user.tab();
-    expect(trigger).toHaveFocus();
-    await user.tab();
-    expect(ownership).toHaveFocus();
+      card.focus();
+      expect(card).toHaveFocus();
+      await user.tab();
+      expect(trigger).toHaveFocus();
+      await user.tab();
+      expect(ownership).toHaveFocus();
+    }
   });
 
   test("an unseen shell walks its body, then its dots", async () => {
-    const user = userEvent.setup();
-    const { container } = await openShowcase();
-
-    const cell = requireElement(
-      container.querySelector<HTMLElement>(
-        '.showcase-reorder-cell:has(.showcase-catalog-cell[data-showcase-node-id="22"])',
+    const user = userEvent.setup(),
+      { container } = await openShowcase(),
+      cell = requireElement(
+        container.querySelector<HTMLElement>(
+          '.showcase-reorder-cell:has(.showcase-catalog-cell[data-showcase-node-id="22"])',
+        ),
       ),
-    );
-    const card = within(cell).getByRole("button", {
-      name: /Pick 25d .* is unseen/,
-    });
-    const trigger = within(cell).getByRole("button", {
-      name: "Actions for Pick 25d",
-    });
+      card = within(cell).getByRole("button", {
+        name: /Pick 25d .* is unseen/,
+      }),
+      trigger = within(cell).getByRole("button", {
+        name: "Actions for Pick 25d",
+      });
 
     card.focus();
     expect(card).toHaveFocus();
@@ -797,23 +807,23 @@ describe("the catalog checklist", () => {
   });
 
   test("the chips and the meter describe the level you stand in", async () => {
-    const user = userEvent.setup();
-    const group = makeShowcaseNode({
-      id: 50,
-      node_type: "grouping",
-      name: "Sub",
-      parent_node_id: 10,
-      position: 5,
-      children: [
-        noteNode(OWNED_NOTE_NODE_ID, OWNED_NOTE, 1),
-        noteNode(SECOND_NOTE_NODE_ID, SECOND_OWNED_ENTRY_NOTE, 2),
-        entryNode(
-          THIRD_CHILD_NODE_ID,
-          { catalog_number: "25d" },
-          THIRD_POSITION,
-        ),
-      ],
-    });
+    const user = userEvent.setup(),
+      group = makeShowcaseNode({
+        id: 50,
+        node_type: "grouping",
+        name: "Sub",
+        parent_node_id: 10,
+        position: 5,
+        children: [
+          noteNode(OWNED_NOTE_NODE_ID, OWNED_NOTE, 1),
+          noteNode(SECOND_NOTE_NODE_ID, SECOND_OWNED_ENTRY_NOTE, 2),
+          entryNode(
+            THIRD_CHILD_NODE_ID,
+            { catalog_number: "25d" },
+            THIRD_POSITION,
+          ),
+        ],
+      });
 
     await openShowcase([
       categoryNode([noteNode(FIRST_ROOT_CHILD_NODE_ID, SEEN_NOTE, 1), group]),
@@ -847,14 +857,14 @@ describe("the catalog checklist", () => {
   });
 
   test("an empty filter at this level offers a way back to every card", async () => {
-    const user = userEvent.setup();
-    const group = makeShowcaseNode({
-      id: 50,
-      node_type: "grouping",
-      name: "Sub",
-      parent_node_id: 10,
-      children: [noteNode(OWNED_NOTE_NODE_ID, OWNED_NOTE, 1)],
-    });
+    const user = userEvent.setup(),
+      group = makeShowcaseNode({
+        id: 50,
+        node_type: "grouping",
+        name: "Sub",
+        parent_node_id: 10,
+        children: [noteNode(OWNED_NOTE_NODE_ID, OWNED_NOTE, 1)],
+      });
 
     await openShowcase([categoryNode([group])]);
     await user.click(
@@ -972,17 +982,17 @@ describe("the catalog checklist", () => {
 
   test("the flip chord flips without moving card focus", async () => {
     const first = note(CATALOG_26_NOTE_ID, {
-      catalog_number: "26a",
-      denomination: "2 lei",
-      issue_date: "1922",
-      images: [FRONT(CATALOG_26_NOTE_ID), BACK(CATALOG_26_NOTE_ID)],
-    });
-    const second = note(CATALOG_27_NOTE_ID, {
-      catalog_number: "27a",
-      denomination: "3 lei",
-      issue_date: "1923",
-      images: [FRONT(CATALOG_27_NOTE_ID), BACK(CATALOG_27_NOTE_ID)],
-    });
+        catalog_number: "26a",
+        denomination: "2 lei",
+        issue_date: "1922",
+        images: [FRONT(CATALOG_26_NOTE_ID), BACK(CATALOG_26_NOTE_ID)],
+      }),
+      second = note(CATALOG_27_NOTE_ID, {
+        catalog_number: "27a",
+        denomination: "3 lei",
+        issue_date: "1923",
+        images: [FRONT(CATALOG_27_NOTE_ID), BACK(CATALOG_27_NOTE_ID)],
+      });
     await openShowcase([
       categoryNode([
         noteNode(PRESENTATION_NOTE_NODE_ID, first, 1),
@@ -990,28 +1000,30 @@ describe("the catalog checklist", () => {
       ]),
     ]);
 
-    const card = await screen.findByRole("button", {
-      name: /^Pick 26a · 1922 · 2 lei$/,
-    });
-    act(() => card.focus());
+    {
+      const card = await screen.findByRole("button", {
+        name: /^Pick 26a · 1922 · 2 lei$/,
+      });
+      act(() => card.focus());
 
-    fireEvent.keyDown(card, { key: "ArrowRight", shiftKey: true });
+      fireEvent.keyDown(card, { key: "ArrowRight", shiftKey: true });
 
-    expect(card).toHaveAttribute("aria-pressed", "true");
-    expect(card).toHaveFocus();
+      expect(card).toHaveAttribute("aria-pressed", "true");
+      expect(card).toHaveFocus();
+    }
     expect(
       screen.getByRole("button", { name: /^Pick 27a · 1923 · 3 lei$/ }),
     ).not.toHaveFocus();
   });
 
   test("keeps the compact catalog code across photo sizes and moves the width", async () => {
-    const user = userEvent.setup();
-    const { container } = await openShowcase();
-    const firstCode = () => container.querySelector(".showcase-catalog-code");
-    const grid = () =>
-      requireElement(
-        container.querySelector<HTMLElement>("[data-testid='showcase-grid']"),
-      );
+    const user = userEvent.setup(),
+      { container } = await openShowcase(),
+      firstCode = () => container.querySelector(".showcase-catalog-code"),
+      grid = () =>
+        requireElement(
+          container.querySelector<HTMLElement>("[data-testid='showcase-grid']"),
+        );
 
     expect(firstCode()).toHaveTextContent("P22a");
     expect(grid().style.getPropertyValue("--showcase-card-min")).toBe("200px");
@@ -1026,28 +1038,28 @@ describe("the catalog checklist", () => {
   });
 
   test("the sidebar counts owned over total entries", async () => {
-    const { container } = await openShowcase();
-    const marks = [...container.querySelectorAll(".sidebar-link-mark")];
+    const { container } = await openShowcase(),
+      marks = [...container.querySelectorAll(".sidebar-link-mark")];
 
     expect(marks.map((mark) => mark.textContent)).toContain("3/4");
   });
 
   test("filters narrow the grid and keep an empty filter calm", async () => {
-    const user = userEvent.setup();
-    const tree = [
-      categoryNode([
-        noteNode(FIRST_ROOT_CHILD_NODE_ID, OWNED_NOTE, 1),
-        entryNode(
-          ENTRY_NODE_ID,
-          {
-            catalog_number: "25d",
-            denomination: "10 lei",
-            issue_date: "1921",
-          },
-          2,
-        ),
-      ]),
-    ];
+    const user = userEvent.setup(),
+      tree = [
+        categoryNode([
+          noteNode(FIRST_ROOT_CHILD_NODE_ID, OWNED_NOTE, 1),
+          entryNode(
+            ENTRY_NODE_ID,
+            {
+              catalog_number: "25d",
+              denomination: "10 lei",
+              issue_date: "1921",
+            },
+            2,
+          ),
+        ]),
+      ];
     await openShowcase(tree);
 
     await user.click(screen.getByRole("button", { name: /^Owned/ }));
@@ -1078,12 +1090,14 @@ describe("the catalog checklist", () => {
     const user = userEvent.setup();
     await openShowcase();
 
-    const label = screen.getByRole("button", {
-      name: "Pick 22a · 1917 · 1 leu is owned. Mark as not owned",
-    });
-    expect(label).not.toHaveAttribute("aria-haspopup", "menu");
+    {
+      const label = screen.getByRole("button", {
+        name: "Pick 22a · 1917 · 1 leu is owned. Mark as not owned",
+      });
+      expect(label).not.toHaveAttribute("aria-haspopup", "menu");
 
-    await user.click(label);
+      await user.click(label);
+    }
     expect(screen.queryByRole("menu")).not.toBeInTheDocument();
 
     await waitFor(() => expect(updateNote).toHaveBeenCalledTimes(1));
@@ -1099,8 +1113,10 @@ describe("the catalog checklist", () => {
       }),
     ).toBeInTheDocument();
 
-    const undo = await screen.findByRole("button", { name: "Undo" });
-    await user.click(undo);
+    {
+      const undo = await screen.findByRole("button", { name: "Undo" });
+      await user.click(undo);
+    }
 
     await waitFor(() => expect(updateNote).toHaveBeenCalledTimes(2));
     expect(updateNote).toHaveBeenLastCalledWith(
@@ -1111,21 +1127,21 @@ describe("the catalog checklist", () => {
   });
 
   test("clicking a seen card opens the note instead of marking it owned", async () => {
-    const user = userEvent.setup();
-    const tree = [
-      categoryNode([
-        entryNode(
-          ENTRY_NODE_ID,
-          {
-            catalog_number: "25d",
-            denomination: "10 lei",
-            issue_date: "1921",
-          },
-          1,
-        ),
-        noteNode(PRESENTATION_NOTE_NODE_ID, SEEN_NOTE, 2),
-      ]),
-    ];
+    const user = userEvent.setup(),
+      tree = [
+        categoryNode([
+          entryNode(
+            ENTRY_NODE_ID,
+            {
+              catalog_number: "25d",
+              denomination: "10 lei",
+              issue_date: "1921",
+            },
+            1,
+          ),
+          noteNode(PRESENTATION_NOTE_NODE_ID, SEEN_NOTE, 2),
+        ]),
+      ];
     await openShowcase(tree);
 
     await user.click(
@@ -1151,15 +1167,21 @@ describe("the catalog checklist", () => {
       }),
     );
 
-    const dialog = await screen.findByRole("dialog", { name: "Replace note" });
-    expect(
-      within(dialog).getByText("Replace “Pick 25d” with a note"),
-    ).toBeInTheDocument();
+    {
+      const dialog = await screen.findByRole("dialog", {
+        name: "Replace note",
+      });
+      expect(
+        within(dialog).getByText("Replace “Pick 25d” with a note"),
+      ).toBeInTheDocument();
 
-    await user.click(within(dialog).getByRole("checkbox", { name: /10 lei/ }));
-    await user.click(
-      within(dialog).getByRole("button", { name: "Use selected note" }),
-    );
+      await user.click(
+        within(dialog).getByRole("checkbox", { name: /10 lei/ }),
+      );
+      await user.click(
+        within(dialog).getByRole("button", { name: "Use selected note" }),
+      );
+    }
 
     await waitFor(() =>
       expect(replaceCatalogEntryWithNote).toHaveBeenCalledWith(
@@ -1194,16 +1216,24 @@ describe("the catalog checklist", () => {
         name: "Pick 25d · 1921 · 10 lei is unseen. Replace with note",
       }),
     );
-    const dialog = await screen.findByRole("dialog", { name: "Replace note" });
-    await user.click(within(dialog).getByRole("checkbox", { name: /10 lei/ }));
-    await user.click(
-      within(dialog).getByRole("button", { name: "Use selected note" }),
-    );
+    {
+      const dialog = await screen.findByRole("dialog", {
+        name: "Replace note",
+      });
+      await user.click(
+        within(dialog).getByRole("checkbox", { name: /10 lei/ }),
+      );
+      await user.click(
+        within(dialog).getByRole("button", { name: "Use selected note" }),
+      );
+    }
 
-    const errors = await screen.findAllByText(
-      "The placeholder was not replaced.",
-    );
-    expect(errors.length).toBeGreaterThan(0);
+    {
+      const errors = await screen.findAllByText(
+        "The placeholder was not replaced.",
+      );
+      expect(errors.length).toBeGreaterThan(0);
+    }
     expect(
       screen.queryByText("Placeholder replaced with a note."),
     ).not.toBeInTheDocument();
@@ -1221,15 +1251,19 @@ describe("the catalog checklist", () => {
     await user.click(
       screen.getByRole("button", { name: /^Actions for .*22a/ }),
     );
-    const menu = screen.getByRole("menu", { name: /^Actions for .*22a/ });
-    const items = within(menu).getAllByRole("menuitem");
-    expect(items.length).toBeGreaterThan(1);
-    items.forEach((item) => expect(item.querySelector("svg")).not.toBeNull());
+    {
+      const menu = screen.getByRole("menu", { name: /^Actions for .*22a/ }),
+        items = within(menu).getAllByRole("menuitem");
+      expect(items.length).toBeGreaterThan(1);
+      items.forEach((item) => expect(item.querySelector("svg")).not.toBeNull());
 
-    const ownership = within(menu).getByRole("menuitem", {
-      name: "Mark this note as not owned",
-    });
-    await user.click(ownership);
+      {
+        const ownership = within(menu).getByRole("menuitem", {
+          name: "Mark this note as not owned",
+        });
+        await user.click(ownership);
+      }
+    }
 
     await waitFor(() =>
       expect(updateNote).toHaveBeenCalledWith(
@@ -1252,10 +1286,12 @@ describe("the catalog checklist", () => {
     await user.click(
       screen.getByRole("button", { name: /^Actions for .*22a/ }),
     );
-    const menu = screen.getByRole("menu", { name: /^Actions for .*22a/ });
-    await user.click(
-      within(menu).getByRole("menuitem", { name: "Edit note…" }),
-    );
+    {
+      const menu = screen.getByRole("menu", { name: /^Actions for .*22a/ });
+      await user.click(
+        within(menu).getByRole("menuitem", { name: "Edit note…" }),
+      );
+    }
 
     expect(await screen.findByText("Note editor screen")).toBeInTheDocument();
     expectNoteEditorOpen(OWNED_NOTE_ID, 1);
@@ -1275,14 +1311,16 @@ describe("the catalog checklist", () => {
 
     await user.click(screen.getByRole("button", { name: "Slideshow" }));
 
-    const slideshow = await screen.findByRole("dialog", { name: "1 leu" });
-    expect(within(slideshow).getByText(/1 of 2/)).toBeInTheDocument();
-    // The seen note is skipped entirely.
-    expect(within(slideshow).queryByText(/5 lei/)).not.toBeInTheDocument();
+    {
+      const slideshow = await screen.findByRole("dialog", { name: "1 leu" });
+      expect(within(slideshow).getByText(/1 of 2/)).toBeInTheDocument();
+      // The seen note is skipped entirely.
+      expect(within(slideshow).queryByText(/5 lei/)).not.toBeInTheDocument();
 
-    await user.click(
-      within(slideshow).getByRole("button", { name: "Close slideshow" }),
-    );
+      await user.click(
+        within(slideshow).getByRole("button", { name: "Close slideshow" }),
+      );
+    }
     await waitFor(() =>
       expect(
         screen.queryByRole("dialog", { name: "1 leu" }),
@@ -1299,27 +1337,29 @@ describe("the catalog checklist", () => {
 
   test("a complete catalog wears the Complete chip", async () => {
     const tree = [
-      categoryNode([noteNode(FIRST_ROOT_CHILD_NODE_ID, OWNED_NOTE, 1)]),
-    ];
-    const { container } = await openShowcase(tree);
+        categoryNode([noteNode(FIRST_ROOT_CHILD_NODE_ID, OWNED_NOTE, 1)]),
+      ],
+      { container } = await openShowcase(tree);
 
     expect(summary(container)).toHaveTextContent("Complete");
   });
 
   test("a note leaf in a catalog gets the state treatment but no manager", async () => {
-    const user = userEvent.setup();
-    const tree = [
-      categoryNode([
-        entryNode(FIRST_ROOT_CHILD_NODE_ID, { catalog_number: "22a" }, 1),
-        noteNode(PRESENTATION_NOTE_NODE_ID, SEEN_NOTE, 2),
-      ]),
-    ];
+    const user = userEvent.setup(),
+      tree = [
+        categoryNode([
+          entryNode(FIRST_ROOT_CHILD_NODE_ID, { catalog_number: "22a" }, 1),
+          noteNode(PRESENTATION_NOTE_NODE_ID, SEEN_NOTE, 2),
+        ]),
+      ];
     await openShowcase(tree);
 
-    const seenLeaf = screen.getByRole("button", {
-      name: "Pick 24c · 1920 · 5 lei is seen. Mark as owned",
-    });
-    await user.click(seenLeaf);
+    {
+      const seenLeaf = screen.getByRole("button", {
+        name: "Pick 24c · 1920 · 5 lei is seen. Mark as owned",
+      });
+      await user.click(seenLeaf);
+    }
     await waitFor(() =>
       expect(updateNote).toHaveBeenCalledWith(
         SEEN_NOTE.id,
@@ -1329,15 +1369,17 @@ describe("the catalog checklist", () => {
     );
 
     await user.click(screen.getByRole("button", { name: /Actions for 5 lei/ }));
-    const menu = screen.getByRole("menu", { name: /Actions for 5 lei/ });
-    expect(
-      within(menu).queryByRole("menuitem", { name: /Notes on this entry/ }),
-    ).not.toBeInTheDocument();
-    expect(
-      within(menu).getByRole("menuitem", {
-        name: /Mark this note as not owned/,
-      }),
-    ).toBeInTheDocument();
+    {
+      const menu = screen.getByRole("menu", { name: /Actions for 5 lei/ });
+      expect(
+        within(menu).queryByRole("menuitem", { name: /Notes on this entry/ }),
+      ).not.toBeInTheDocument();
+      expect(
+        within(menu).getByRole("menuitem", {
+          name: /Mark this note as not owned/,
+        }),
+      ).toBeInTheDocument();
+    }
   });
 });
 
@@ -1366,25 +1408,29 @@ describe("placeholders in the one view", () => {
     await user.click(
       await screen.findByRole("button", { name: "Add a note or placeholder" }),
     );
-    const dialog = await screen.findByRole("dialog", {
-      name: "Add to “Summer”",
-    });
-    await user.click(within(dialog).getByRole("tab", { name: "Placeholder" }));
-    await user.type(
-      within(dialog).getByLabelText("Catalog numbers"),
-      "22a, 22b",
-    );
-    await user.type(within(dialog).getByLabelText("Denomination"), "20 lei");
-    await user.type(
-      within(dialog).getByLabelText("Notes"),
-      "Watch the overprint",
-    );
-    expect(within(dialog).getByTitle("Watch the overprint")).toHaveTextContent(
-      "Watch the overprint",
-    );
-    await user.click(
-      within(dialog).getByRole("button", { name: "Add 2 placeholders" }),
-    );
+    {
+      const dialog = await screen.findByRole("dialog", {
+        name: "Add to “Summer”",
+      });
+      await user.click(
+        within(dialog).getByRole("tab", { name: "Placeholder" }),
+      );
+      await user.type(
+        within(dialog).getByLabelText("Catalog numbers"),
+        "22a, 22b",
+      );
+      await user.type(within(dialog).getByLabelText("Denomination"), "20 lei");
+      await user.type(
+        within(dialog).getByLabelText("Notes"),
+        "Watch the overprint",
+      );
+      expect(
+        within(dialog).getByTitle("Watch the overprint"),
+      ).toHaveTextContent("Watch the overprint");
+      await user.click(
+        within(dialog).getByRole("button", { name: "Add 2 placeholders" }),
+      );
+    }
 
     await waitFor(() => expect(createCatalogEntry).toHaveBeenCalledTimes(2));
     expect(createCatalogEntry).toHaveBeenNthCalledWith(1, 1, {
@@ -1443,20 +1489,20 @@ describe("placeholders in the one view", () => {
   });
 
   test("editing shell details writes immediately from its menu", async () => {
-    const user = userEvent.setup();
-    const { container } = await openShowcase([
-      categoryNode([
-        entryNode(
-          ENTRY_NODE_ID,
-          {
-            catalog_number: "25d",
-            denomination: "10 lei",
-            issue_date: "1921",
-          },
-          1,
-        ),
-      ]),
-    ]);
+    const user = userEvent.setup(),
+      { container } = await openShowcase([
+        categoryNode([
+          entryNode(
+            ENTRY_NODE_ID,
+            {
+              catalog_number: "25d",
+              denomination: "10 lei",
+              issue_date: "1921",
+            },
+            1,
+          ),
+        ]),
+      ]);
     vi.mocked(updateCatalogEntry).mockResolvedValue({
       node: entryNode(ENTRY_NODE_ID, {
         catalog_number: "25d",
@@ -1470,19 +1516,21 @@ describe("placeholders in the one view", () => {
       screen.getByRole("button", { name: "Actions for Pick 25d" }),
     );
     await user.click(screen.getByRole("menuitem", { name: "Edit details…" }));
-    const dialog = await screen.findByRole("dialog", {
-      name: "Edit placeholder",
-    });
-    await user.clear(within(dialog).getByLabelText("Denomination"));
-    await user.type(within(dialog).getByLabelText("Denomination"), "100 lei");
-    await user.type(within(dialog).getByLabelText("Source"), "Pick catalog");
-    await user.type(
-      within(dialog).getByLabelText("Notes"),
-      "Watch the overprint",
-    );
-    await user.click(
-      within(dialog).getByRole("button", { name: "Save details" }),
-    );
+    {
+      const dialog = await screen.findByRole("dialog", {
+        name: "Edit placeholder",
+      });
+      await user.clear(within(dialog).getByLabelText("Denomination"));
+      await user.type(within(dialog).getByLabelText("Denomination"), "100 lei");
+      await user.type(within(dialog).getByLabelText("Source"), "Pick catalog");
+      await user.type(
+        within(dialog).getByLabelText("Notes"),
+        "Watch the overprint",
+      );
+      await user.click(
+        within(dialog).getByRole("button", { name: "Save details" }),
+      );
+    }
 
     await waitFor(() =>
       expect(updateCatalogEntry).toHaveBeenCalledWith(ENTRY_NODE_ID, {
@@ -1525,8 +1573,10 @@ describe("placeholders in the one view", () => {
     await user.click(
       screen.getByRole("menuitem", { name: "Remove from showcase…" }),
     );
-    const dialog = await screen.findByRole("dialog");
-    await user.click(within(dialog).getByRole("button", { name: "Remove" }));
+    {
+      const dialog = await screen.findByRole("dialog");
+      await user.click(within(dialog).getByRole("button", { name: "Remove" }));
+    }
 
     await waitFor(() => expect(deleteNode).toHaveBeenCalledWith(ENTRY_NODE_ID));
     expect(

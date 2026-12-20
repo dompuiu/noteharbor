@@ -61,16 +61,18 @@ export function readOxfmtConfig(root) {
       "ignorePatterns in .oxfmtrc.json must be an array of strings.",
     );
   }
-  const matcher = ignore().add(ignorePatterns);
+  {
+    const matcher = ignore().add(ignorePatterns);
 
-  return {
-    options,
-    isIgnored(file) {
-      const rel = relative(root, resolve(root, file)).split(sep).join("/");
-      if (rel === "" || rel === ".." || rel.startsWith("../")) {
-        return false;
-      }
-      return matcher.ignores(rel);
-    },
-  };
+    return {
+      options,
+      isIgnored(file) {
+        const rel = relative(root, resolve(root, file)).split(sep).join("/");
+        if (rel === "" || rel === ".." || rel.startsWith("../")) {
+          return false;
+        }
+        return matcher.ignores(rel);
+      },
+    };
+  }
 }

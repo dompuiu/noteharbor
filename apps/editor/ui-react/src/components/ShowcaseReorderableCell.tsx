@@ -70,51 +70,51 @@ function ShowcaseReorderableCell({
   targetChildren = [],
   springing = false,
 }: ShowcaseReorderableCellProps) {
-  const enabled = reorder != null;
-  const {
-    draggedId,
-    dropTarget,
-    drawerId,
-    clear,
-    handleDragStart,
-    handleDragLeave,
-    handleDragOver,
-    handleDrop,
-  } = reorder ?? {};
-  const placement =
-    enabled && dropTarget?.nodeId === nodeId ? dropTarget.placement : null;
-  const className = `showcase-reorder-cell${enabled ? " showcase-reorder-cell--draggable" : ""}${
-    enabled && draggedId === nodeId ? " showcase-reorder-cell--dragging" : ""
-  }${placement ? ` showcase-reorder-cell--drop-${placement}` : ""}${
-    enabled && drawerId === nodeId ? " showcase-reorder-cell--nest-open" : ""
-  }${springing ? " showcase-reorder-cell--springing" : ""}${
-    embedded ? " showcase-reorder-cell--embedded" : ""
-  }`;
-  const grip = enabled ? (
-    <span
-      aria-hidden="true"
-      className="showcase-reorder-handle"
-      title={`Drag ${label} to reorder${container ? " or nest" : ""}`}
-    >
-      <svg
+  const enabled = reorder != null,
+    {
+      draggedId,
+      dropTarget,
+      drawerId,
+      clear,
+      handleDragStart,
+      handleDragLeave,
+      handleDragOver,
+      handleDrop,
+    } = reorder ?? {},
+    placement =
+      enabled && dropTarget?.nodeId === nodeId ? dropTarget.placement : null,
+    className = `showcase-reorder-cell${enabled ? " showcase-reorder-cell--draggable" : ""}${
+      enabled && draggedId === nodeId ? " showcase-reorder-cell--dragging" : ""
+    }${placement ? ` showcase-reorder-cell--drop-${placement}` : ""}${
+      enabled && drawerId === nodeId ? " showcase-reorder-cell--nest-open" : ""
+    }${springing ? " showcase-reorder-cell--springing" : ""}${
+      embedded ? " showcase-reorder-cell--embedded" : ""
+    }`,
+    grip = enabled ? (
+      <span
         aria-hidden="true"
-        className="showcase-reorder-grip"
-        focusable="false"
-        height="12"
-        viewBox="0 0 12 12"
-        width="12"
+        className="showcase-reorder-handle"
+        title={`Drag ${label} to reorder${container ? " or nest" : ""}`}
       >
-        <g fill="currentColor">
-          <circle cx="3.5" cy="2.5" r="1.1" />
-          <circle cx="8.5" cy="2.5" r="1.1" />
-          <circle cx="3.5" cy="6" r="1.1" />
-          <circle cx="8.5" cy="6" r="1.1" />
-          <circle cx="3.5" cy="9.5" r="1.1" />
-          <circle cx="8.5" cy="9.5" r="1.1" />
-        </g>
-      </svg>
-    </span>
-  ) : null;
+        <svg
+          aria-hidden="true"
+          className="showcase-reorder-grip"
+          focusable="false"
+          height="12"
+          viewBox="0 0 12 12"
+          width="12"
+        >
+          <g fill="currentColor">
+            <circle cx="3.5" cy="2.5" r="1.1" />
+            <circle cx="8.5" cy="2.5" r="1.1" />
+            <circle cx="3.5" cy="6" r="1.1" />
+            <circle cx="8.5" cy="6" r="1.1" />
+            <circle cx="3.5" cy="9.5" r="1.1" />
+            <circle cx="8.5" cy="9.5" r="1.1" />
+          </g>
+        </svg>
+      </span>
+    ) : null;
 
   return (
     <div

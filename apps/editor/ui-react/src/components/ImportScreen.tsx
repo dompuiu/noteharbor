@@ -36,62 +36,55 @@ function ImportScreen({
   loadingShowcases = false,
 }: ImportScreenProps) {
   const [archiveResult, setArchiveResult] = useState<ArchiveResult | null>(
-    null,
-  );
-  const [error, setError] = useState("");
-  // The transfer flags live here because the operation poll follows them; the
-  // import and export hooks receive them back with their setters.
-  const [submittingArchive, setSubmittingArchive] = useState(false);
-  const [exportingArchive, setExportingArchive] = useState(false);
-  const { confirm: requestConfirmation, dialog: confirmDialog } =
-    useConfirmation();
-
-  const isTransferring = submittingArchive || exportingArchive;
-  const operationStatus = useOperationStatus(isTransferring);
-  const { isBusy } = operationStatus;
-  const busyMessage = isBusy
-    ? `This action is unavailable while ${formatOperationLabel(operationStatus.currentOperation)} is in progress.`
-    : "";
-
-  const clearResult = () => setArchiveResult(null);
-
-  const importTransfer = useArchiveImport({
-    busyMessage,
-    isBusy,
-    onClearResult: clearResult,
-    onImported: () => {
-      clearResult();
-      assignLocation(CATALOG_ROUTES.collections);
-    },
-    requestConfirmation,
-    setError,
-    setSubmittingArchive,
-    submittingArchive,
-  });
-
-  const exportTransfer = useArchiveExport({
-    collections,
-    showcases,
-    exportingArchive,
-    isBusy,
-    busyMessage,
-    onClearResult: clearResult,
-    onExported: setArchiveResult,
-    setError,
-    setExportingArchive,
-  });
-
-  const { clearData, clearingData } = useClearAppData({
-    busyMessage,
-    isBusy,
-    onClearResult: clearResult,
-    requestConfirmation,
-    setError,
-  });
-
-  const panelScrollRef = useRef<HTMLDivElement>(null);
-  const [canScrollUp, setCanScrollUp] = useState(false);
-  const [canScrollDown, setCanScrollDown] = useState(false);
+      null,
+    ),
+    [error, setError] = useState(""),
+    // The transfer flags live here because the operation poll follows them; the
+    // import and export hooks receive them back with their setters.
+    [submittingArchive, setSubmittingArchive] = useState(false),
+    [exportingArchive, setExportingArchive] = useState(false),
+    { confirm: requestConfirmation, dialog: confirmDialog } = useConfirmation(),
+    isTransferring = submittingArchive || exportingArchive,
+    operationStatus = useOperationStatus(isTransferring),
+    { isBusy } = operationStatus,
+    busyMessage = isBusy
+      ? `This action is unavailable while ${formatOperationLabel(operationStatus.currentOperation)} is in progress.`
+      : "",
+    clearResult = () => setArchiveResult(null),
+    importTransfer = useArchiveImport({
+      busyMessage,
+      isBusy,
+      onClearResult: clearResult,
+      onImported: () => {
+        clearResult();
+        assignLocation(CATALOG_ROUTES.collections);
+      },
+      requestConfirmation,
+      setError,
+      setSubmittingArchive,
+      submittingArchive,
+    }),
+    exportTransfer = useArchiveExport({
+      collections,
+      showcases,
+      exportingArchive,
+      isBusy,
+      busyMessage,
+      onClearResult: clearResult,
+      onExported: setArchiveResult,
+      setError,
+      setExportingArchive,
+    }),
+    { clearData, clearingData } = useClearAppData({
+      busyMessage,
+      isBusy,
+      onClearResult: clearResult,
+      requestConfirmation,
+      setError,
+    }),
+    panelScrollRef = useRef<HTMLDivElement>(null),
+    [canScrollUp, setCanScrollUp] = useState(false),
+    [canScrollDown, setCanScrollDown] = useState(false);
 
   // The panel's content is taller than its viewport on small windows, so the
   // scroll region grows a fade on the edge that has more content. A
@@ -134,109 +127,111 @@ function ImportScreen({
     showcases.length,
   ]);
 
-  const scrollFadeClass = canScrollUp
-    ? canScrollDown
-      ? " import-panel-scroll--fade-both"
-      : " import-panel-scroll--fade-top"
-    : canScrollDown
-      ? " import-panel-scroll--fade-bottom"
-      : "";
+  {
+    const scrollFadeClass = canScrollUp
+      ? canScrollDown
+        ? " import-panel-scroll--fade-both"
+        : " import-panel-scroll--fade-top"
+      : canScrollDown
+        ? " import-panel-scroll--fade-bottom"
+        : "";
 
-  return (
-    <section className="screen-stack narrow-stack import-screen">
-      {confirmDialog}
-      <div className="panel import-panel">
-        <div
-          className={`import-panel-scroll${scrollFadeClass}`}
-          onScroll={updatePanelScrollFades}
-          ref={panelScrollRef}
-        >
-          <header className="import-head">
-            <div className="import-head-copy">
-              <p className="eyebrow">Archive Import and Export</p>
-              <h1>Move your archive in and out</h1>
-              <p className="import-lede">
-                One .zip carries your collections, your showcases, and only the
-                pictures they reference. An import can replace data, so export a
-                copy first if you need one.
-              </p>
-            </div>
-            <dl className="import-facts" aria-label="Current catalog">
-              <div className="import-fact">
-                <dt>Collections</dt>
-                <dd>{loadingCollections ? "—" : collections.length}</dd>
+    return (
+      <section className="screen-stack narrow-stack import-screen">
+        {confirmDialog}
+        <div className="panel import-panel">
+          <div
+            className={`import-panel-scroll${scrollFadeClass}`}
+            onScroll={updatePanelScrollFades}
+            ref={panelScrollRef}
+          >
+            <header className="import-head">
+              <div className="import-head-copy">
+                <p className="eyebrow">Archive Import and Export</p>
+                <h1>Move your archive in and out</h1>
+                <p className="import-lede">
+                  One .zip carries your collections, your showcases, and only
+                  the pictures they reference. An import can replace data, so
+                  export a copy first if you need one.
+                </p>
               </div>
-              <div className="import-fact">
-                <dt>Showcases</dt>
-                <dd>{loadingShowcases ? "—" : showcases.length}</dd>
-              </div>
-              <div className="import-fact">
-                <dt>Archive</dt>
-                <dd>.zip</dd>
-              </div>
-            </dl>
-          </header>
+              <dl className="import-facts" aria-label="Current catalog">
+                <div className="import-fact">
+                  <dt>Collections</dt>
+                  <dd>{loadingCollections ? "—" : collections.length}</dd>
+                </div>
+                <div className="import-fact">
+                  <dt>Showcases</dt>
+                  <dd>{loadingShowcases ? "—" : showcases.length}</dd>
+                </div>
+                <div className="import-fact">
+                  <dt>Archive</dt>
+                  <dd>.zip</dd>
+                </div>
+              </dl>
+            </header>
 
-          <ImportStatusLines
-            busyMessage={busyMessage}
-            collectionsError={collectionsError}
-            error={error}
-            isBusy={isBusy}
-            isTransferring={isTransferring}
-            loadingCollections={loadingCollections}
-            loadingShowcases={loadingShowcases}
-            showcasesError={showcasesError}
-          />
-
-          <div className="import-grid">
-            <ImportArchivePanel busy={isBusy} transfer={importTransfer} />
-            <ExportArchivePanel
-              busy={isBusy}
-              collections={collections}
-              showcases={showcases}
-              transfer={exportTransfer}
+            <ImportStatusLines
+              busyMessage={busyMessage}
+              collectionsError={collectionsError}
+              error={error}
+              isBusy={isBusy}
+              isTransferring={isTransferring}
+              loadingCollections={loadingCollections}
+              loadingShowcases={loadingShowcases}
+              showcasesError={showcasesError}
             />
+
+            <div className="import-grid">
+              <ImportArchivePanel busy={isBusy} transfer={importTransfer} />
+              <ExportArchivePanel
+                busy={isBusy}
+                collections={collections}
+                showcases={showcases}
+                transfer={exportTransfer}
+              />
+            </div>
+
+            {archiveResult?.exported ? (
+              <ArchiveResultCard
+                result={archiveResult}
+                collectionCount={collections.length}
+              />
+            ) : null}
+
+            <section className="import-danger-card">
+              <div className="import-danger-copy">
+                <p className="eyebrow">Danger zone</p>
+                <h2>Start over with an empty catalog</h2>
+                <p>
+                  Deletes every collection, showcase, and picture stored in this
+                  app. Export an archive first if you may want them back.
+                </p>
+              </div>
+              <button
+                className="button button-danger-soft"
+                disabled={clearingData || isBusy}
+                onClick={clearData}
+                type="button"
+              >
+                {clearingData ? "Deleting data..." : "Delete current data"}
+              </button>
+            </section>
           </div>
-
-          {archiveResult?.exported ? (
-            <ArchiveResultCard
-              result={archiveResult}
-              collectionCount={collections.length}
-            />
-          ) : null}
-
-          <section className="import-danger-card">
-            <div className="import-danger-copy">
-              <p className="eyebrow">Danger zone</p>
-              <h2>Start over with an empty catalog</h2>
-              <p>
-                Deletes every collection, showcase, and picture stored in this
-                app. Export an archive first if you may want them back.
-              </p>
-            </div>
-            <button
-              className="button button-danger-soft"
-              disabled={clearingData || isBusy}
-              onClick={clearData}
-              type="button"
-            >
-              {clearingData ? "Deleting data..." : "Delete current data"}
-            </button>
-          </section>
         </div>
-      </div>
-      {isTransferring ? (
-        <TransferProgressOverlay
-          archiveName={importTransfer.archiveSource?.name ?? ""}
-          uploadProgress={importTransfer.archiveUploadProgress}
-          importing={submittingArchive}
-          exporting={exportingArchive}
-          collectionCount={exportTransfer.selectedExportCollectionIds.length}
-          showcaseCount={exportTransfer.selectedExportShowcaseIds.length}
-        />
-      ) : null}
-    </section>
-  );
+        {isTransferring ? (
+          <TransferProgressOverlay
+            archiveName={importTransfer.archiveSource?.name ?? ""}
+            uploadProgress={importTransfer.archiveUploadProgress}
+            importing={submittingArchive}
+            exporting={exportingArchive}
+            collectionCount={exportTransfer.selectedExportCollectionIds.length}
+            showcaseCount={exportTransfer.selectedExportShowcaseIds.length}
+          />
+        ) : null}
+      </section>
+    );
+  }
 }
 
 interface ArchiveResultCardProps {

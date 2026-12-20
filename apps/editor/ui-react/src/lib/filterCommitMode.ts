@@ -3,11 +3,10 @@
 // same-field OR and keeps the other fields. The mode is one app-wide
 // preference, so it lives under its own key: the table's structural payload is
 // deliberately filter-free and must stay that way.
-export const filterCommitModeStorageKey = "noteharbor.filterCommitMode";
+export const filterCommitModeStorageKey = "noteharbor.filterCommitMode",
+  defaultFilterCommitMode: FilterCommitMode = "replace";
 
 export type FilterCommitMode = "replace" | "add";
-
-export const defaultFilterCommitMode: FilterCommitMode = "replace";
 
 export function commitModeLabel(mode: FilterCommitMode): string {
   return mode === "add" ? "Add" : "Replace";

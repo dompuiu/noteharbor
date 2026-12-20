@@ -21,11 +21,11 @@ vi.mock("../lib/api", () => ({
   reorderNotes: vi.fn(),
 }));
 
-const { ROW_HEIGHT } = vi.hoisted(() => ({ ROW_HEIGHT: 43 }));
-const CATALOG_ONLY_NOTE_ID = 7;
-const UNNAMED_NOTE_ID = 12;
-const LONG_CHIP_VALUE_LENGTH = 300;
-const SLOW_TEST_TIMEOUT_MS = 10_000;
+const { ROW_HEIGHT } = vi.hoisted(() => ({ ROW_HEIGHT: 43 })),
+  CATALOG_ONLY_NOTE_ID = 7,
+  UNNAMED_NOTE_ID = 12,
+  LONG_CHIP_VALUE_LENGTH = 300,
+  SLOW_TEST_TIMEOUT_MS = 10_000;
 
 vi.mock("../lib/useVirtualizer", () => ({
   useVirtualizer: ({ count }: { count: number }) => ({
@@ -161,9 +161,8 @@ describe("NotesTable hardening: a failed load", () => {
   test("the failure is announced, but the retry control is not part of the alert", async () => {
     vi.mocked(getNotes).mockRejectedValue(new Error("Failed to fetch"));
 
-    const { container } = renderTable();
-
-    const alert = await screen.findByRole("alert");
+    const { container } = renderTable(),
+      alert = await screen.findByRole("alert");
     expect(alert).toHaveTextContent("Couldn’t load this collection’s notes.");
     expect(alert).not.toContainElement(
       screen.getByRole("button", { name: "Try again" }),
@@ -222,22 +221,26 @@ describe("NotesTable hardening: a failed load", () => {
     async (reason) => {
       const error = connectionError("Request failed.", reason);
       vi.mocked(getNotes).mockRejectedValue(error);
-      const reported: ConnectionReason[] = [];
-      const unsubscribe = subscribeConnectionFailure((failure) => {
-        reported.push(failure);
-      });
+      {
+        const reported: ConnectionReason[] = [],
+          unsubscribe = subscribeConnectionFailure((failure) => {
+            reported.push(failure);
+          });
 
-      try {
-        renderTable();
+        try {
+          renderTable();
 
-        await waitFor(() => {
-          expect(screen.queryByText("Loading notes…")).not.toBeInTheDocument();
-        });
-      } finally {
-        unsubscribe();
+          await waitFor(() => {
+            expect(
+              screen.queryByText("Loading notes…"),
+            ).not.toBeInTheDocument();
+          });
+        } finally {
+          unsubscribe();
+        }
+
+        expect(reported).toEqual([reason]);
       }
-
-      expect(reported).toEqual([reason]);
       expect(
         screen.queryByRole("heading", {
           name: "Couldn’t load this collection’s notes.",
@@ -350,9 +353,11 @@ describe("NotesTable hardening: degenerate rows", () => {
 
     renderTable();
 
-    const cellText = await screen.findByText(longDenomination);
-    const cell = cellText.closest("td");
-    expect(cell).toHaveAttribute("title", longDenomination);
+    {
+      const cellText = await screen.findByText(longDenomination),
+        cell = cellText.closest("td");
+      expect(cell).toHaveAttribute("title", longDenomination);
+    }
   });
 });
 
@@ -360,8 +365,8 @@ describe("NotesTable hardening: a long filter chip", () => {
   test(
     "keeps the whole value in the chip's tooltip and still reads as a control",
     async () => {
-      const user = userEvent.setup();
-      const longValue = `denomination ${"x".repeat(LONG_CHIP_VALUE_LENGTH)}`;
+      const user = userEvent.setup(),
+        longValue = `denomination ${"x".repeat(LONG_CHIP_VALUE_LENGTH)}`;
       vi.mocked(getNotes).mockResolvedValue({
         notes: [note(1, { denomination: "AAAA" })],
       });
@@ -377,13 +382,15 @@ describe("NotesTable hardening: a long filter chip", () => {
 
       // The chip clips to the rail, so the tooltip is the only place the whole
       // value survives — and it must not lose the hint that the chip is a button.
-      const chip = screen.getByRole("button", {
-        name: `Edit Denomination filter ${longValue}`,
-      });
-      expect(chip).toHaveAttribute(
-        "title",
-        `Edit Denomination filter: ${longValue}`,
-      );
+      {
+        const chip = screen.getByRole("button", {
+          name: `Edit Denomination filter ${longValue}`,
+        });
+        expect(chip).toHaveAttribute(
+          "title",
+          `Edit Denomination filter: ${longValue}`,
+        );
+      }
     },
     SLOW_TEST_TIMEOUT_MS,
   );

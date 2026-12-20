@@ -1,15 +1,14 @@
 import { act, renderHook } from "@testing-library/react";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 
-const ROW_HEIGHT = 45;
-const THIRD_NOTE_ID = 3;
-const VIEWPORT_HEIGHT = 200;
-const PAGE_DOWN_TARGET_ROW = 4;
-const PAGE_DOWN_TARGET_ID = PAGE_DOWN_TARGET_ROW + 1;
-const REVEALED_ROW_INDEX = 7;
-const REVEALED_ROW_ID = REVEALED_ROW_INDEX + 1;
-
-const virtualizerCalls = { scrollToIndex: vi.fn() };
+const ROW_HEIGHT = 45,
+  THIRD_NOTE_ID = 3,
+  VIEWPORT_HEIGHT = 200,
+  PAGE_DOWN_TARGET_ROW = 4,
+  PAGE_DOWN_TARGET_ID = PAGE_DOWN_TARGET_ROW + 1,
+  REVEALED_ROW_INDEX = 7,
+  REVEALED_ROW_ID = REVEALED_ROW_INDEX + 1,
+  virtualizerCalls = { scrollToIndex: vi.fn() };
 
 vi.mock("./useVirtualizer", () => ({
   useVirtualizer: ({ count }: { count: number }) => ({
@@ -53,9 +52,9 @@ describe("useTableCursor", () => {
   });
 
   test("focuses a mounted row and paints the cursor", () => {
-    const rows = [note(1), note(2)];
-    const { result } = renderHook(() => useTableCursor({ rows }));
-    const row = rowElement();
+    const rows = [note(1), note(2)],
+      { result } = renderHook(() => useTableCursor({ rows })),
+      row = rowElement();
 
     act(() => result.current.registerRowElement(1, row));
     act(() => result.current.requestFocus(1));
@@ -66,9 +65,9 @@ describe("useTableCursor", () => {
   });
 
   test("queues focus for a row that has not mounted yet", () => {
-    const rows = [note(1), note(2)];
-    const after = vi.fn();
-    const { result } = renderHook(() => useTableCursor({ rows }));
+    const rows = [note(1), note(2)],
+      after = vi.fn(),
+      { result } = renderHook(() => useTableCursor({ rows }));
 
     act(() => result.current.requestFocus(2, { after }));
 
@@ -77,19 +76,21 @@ describe("useTableCursor", () => {
       align: "auto",
     });
 
-    const row = rowElement();
+    {
+      const row = rowElement();
 
-    act(() => result.current.registerRowElement(2, row));
+      act(() => result.current.registerRowElement(2, row));
 
-    expect(document.activeElement).toBe(row);
+      expect(document.activeElement).toBe(row);
+    }
     expect(after).toHaveBeenCalledTimes(1);
   });
 
   test("moves the cursor and hands off before the first row", () => {
-    const rows = [note(1), note(2), note(THIRD_NOTE_ID)];
-    const { result } = renderHook(() => useTableCursor({ rows }));
-    const first = rowElement();
-    const second = rowElement();
+    const rows = [note(1), note(2), note(THIRD_NOTE_ID)],
+      { result } = renderHook(() => useTableCursor({ rows })),
+      first = rowElement(),
+      second = rowElement();
 
     act(() => {
       result.current.registerRowElement(1, first);
@@ -106,22 +107,24 @@ describe("useTableCursor", () => {
     expect(targetId).toBe(2);
     expect(result.current.activeNoteId).toBe(2);
 
-    const onBeforeFirst = vi.fn();
+    {
+      const onBeforeFirst = vi.fn();
 
-    act(() => result.current.requestFocus(1));
-    act(() => {
-      targetId = result.current.moveRowFocus(-1, { onBeforeFirst });
-    });
+      act(() => result.current.requestFocus(1));
+      act(() => {
+        targetId = result.current.moveRowFocus(-1, { onBeforeFirst });
+      });
 
-    expect(targetId).toBeNull();
-    expect(onBeforeFirst).toHaveBeenCalledTimes(1);
+      expect(targetId).toBeNull();
+      expect(onBeforeFirst).toHaveBeenCalledTimes(1);
+    }
     expect(result.current.activeNoteId).toBeNull();
   });
 
   test("pages from the focused row and pins the target to the top", () => {
-    const rows = Array.from({ length: 10 }, (_, index) => note(index + 1));
-    const { result } = renderHook(() => useTableCursor({ rows }));
-    const scroller = document.createElement("div");
+    const rows = Array.from({ length: 10 }, (_, index) => note(index + 1)),
+      { result } = renderHook(() => useTableCursor({ rows })),
+      scroller = document.createElement("div");
 
     Object.defineProperty(scroller, "clientHeight", {
       value: VIEWPORT_HEIGHT,
@@ -146,8 +149,8 @@ describe("useTableCursor", () => {
   });
 
   test("reveals an off-screen row by centering it", () => {
-    const rows = Array.from({ length: 10 }, (_, index) => note(index + 1));
-    const { result } = renderHook(() => useTableCursor({ rows }));
+    const rows = Array.from({ length: 10 }, (_, index) => note(index + 1)),
+      { result } = renderHook(() => useTableCursor({ rows }));
 
     act(() => result.current.revealRow(REVEALED_ROW_ID));
 
@@ -160,8 +163,8 @@ describe("useTableCursor", () => {
   });
 
   test("marks and clears the cursor", () => {
-    const rows = [note(1)];
-    const { result } = renderHook(() => useTableCursor({ rows }));
+    const rows = [note(1)],
+      { result } = renderHook(() => useTableCursor({ rows }));
 
     act(() => result.current.markActiveNote(1));
     expect(result.current.activeNoteId).toBe(1);

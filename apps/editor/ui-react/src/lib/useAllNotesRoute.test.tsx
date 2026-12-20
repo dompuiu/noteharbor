@@ -4,20 +4,19 @@ import { MemoryRouter, useLocation } from "react-router-dom";
 import { describe, expect, test, vi } from "vitest";
 import { useAllNotesRoute } from "./useAllNotesRoute";
 
-const FIRST_NOTE_ID = 10;
-const SECOND_NOTE_ID = 20;
-const THIRD_NOTE_ID = 30;
-const COLLECTION_ID = 7;
-const WRAP_INDEX_STEP = 10;
-const PREVIEW_STEPS_BACK = -2;
-const FAR_PREVIEW_INDEX = 99;
-const NEGATIVE_PREVIEW_INDEX = -5;
-
-const notes = [
-  { id: FIRST_NOTE_ID },
-  { id: SECOND_NOTE_ID },
-  { id: THIRD_NOTE_ID },
-];
+const FIRST_NOTE_ID = 10,
+  SECOND_NOTE_ID = 20,
+  THIRD_NOTE_ID = 30,
+  COLLECTION_ID = 7,
+  WRAP_INDEX_STEP = 10,
+  PREVIEW_STEPS_BACK = -2,
+  FAR_PREVIEW_INDEX = 99,
+  NEGATIVE_PREVIEW_INDEX = -5,
+  notes = [
+    { id: FIRST_NOTE_ID },
+    { id: SECOND_NOTE_ID },
+    { id: THIRD_NOTE_ID },
+  ];
 
 function setup({
   initialEntry = "/all-notes",
@@ -31,17 +30,17 @@ function setup({
     sortDirection: "asc" | "desc";
   };
 } = {}) {
-  const setSavedSort = vi.fn();
-  const wrapper = ({ children }: { children: ReactNode }) => (
-    <MemoryRouter initialEntries={[initialEntry]}>{children}</MemoryRouter>
-  );
-  const { result } = renderHook(
-    () => ({
-      route: useAllNotesRoute({ previewKinds, savedSort, setSavedSort }),
-      location: useLocation(),
-    }),
-    { wrapper },
-  );
+  const setSavedSort = vi.fn(),
+    wrapper = ({ children }: { children: ReactNode }) => (
+      <MemoryRouter initialEntries={[initialEntry]}>{children}</MemoryRouter>
+    ),
+    { result } = renderHook(
+      () => ({
+        route: useAllNotesRoute({ previewKinds, savedSort, setSavedSort }),
+        location: useLocation(),
+      }),
+      { wrapper },
+    );
   return { result, setSavedSort };
 }
 

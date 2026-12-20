@@ -27,12 +27,12 @@ export function useNamedRecordsEditing<T extends NamedRecord>({
   records,
   requestFocus,
 }: UseNamedRecordsEditingOptions<T>) {
-  const [editingId, setEditingId] = useState<number | null>(null);
-  const [draftName, setDraftName] = useState("");
-  const [isAdding, setIsAdding] = useState(false);
-  const [busyId, setBusyId] = useState<number | null>(null);
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState("");
+  const [editingId, setEditingId] = useState<number | null>(null),
+    [draftName, setDraftName] = useState(""),
+    [isAdding, setIsAdding] = useState(false),
+    [busyId, setBusyId] = useState<number | null>(null),
+    [saving, setSaving] = useState(false),
+    [error, setError] = useState("");
   // The trimmed draft, or null after reporting a missing name. Both commit
   // paths (a row edit and the add row) open with the same guard.
   function readDraftName(): string | null {
@@ -134,17 +134,19 @@ export function useNamedRecordsEditing<T extends NamedRecord>({
       return;
     }
 
-    const index = records.findIndex((entry) => entry.id === record.id);
-    const neighbour = records.at(index + 1) ?? null;
+    {
+      const index = records.findIndex((entry) => entry.id === record.id),
+        neighbour = records.at(index + 1) ?? null;
 
-    setBusyId(record.id);
-    setError("");
+      setBusyId(record.id);
+      setError("");
 
-    try {
-      await onDelete(record.id);
-      requestFocus(neighbour ? { id: neighbour.id } : { anchor: true });
-    } catch (deleteError: unknown) {
-      setError(errorMessage(deleteError));
+      try {
+        await onDelete(record.id);
+        requestFocus(neighbour ? { id: neighbour.id } : { anchor: true });
+      } catch (deleteError: unknown) {
+        setError(errorMessage(deleteError));
+      }
     }
     setBusyId(null);
   }

@@ -82,36 +82,39 @@ function CollectionHomeRedirect() {
     );
   }
 
-  const target = collections.at(0) ?? null;
+  {
+    const target = collections.at(0) ?? null;
 
-  if (!target) {
-    return (
-      <section className="screen-stack narrow-stack">
-        <div className="panel">
-          <div className="panel-heading">
-            <div className="panel-heading-copy">
-              <p className="eyebrow">Catalog</p>
-              <h1>Collections</h1>
-              <p className="muted">
-                Organize banknotes into collections, then add notes to each one.
-              </p>
+    if (!target) {
+      return (
+        <section className="screen-stack narrow-stack">
+          <div className="panel">
+            <div className="panel-heading">
+              <div className="panel-heading-copy">
+                <p className="eyebrow">Catalog</p>
+                <h1>Collections</h1>
+                <p className="muted">
+                  Organize banknotes into collections, then add notes to each
+                  one.
+                </p>
+              </div>
             </div>
+            <NoCollectionsPrompt />
           </div>
-          <NoCollectionsPrompt />
-        </div>
-      </section>
-    );
-  }
+        </section>
+      );
+    }
 
-  return <Navigate replace to={CATALOG_ROUTES.collection(target.id)} />;
+    return <Navigate replace to={CATALOG_ROUTES.collection(target.id)} />;
+  }
 }
 
 // A bare `/portfolio/showcases/:id` URL (the pre-`view`-segment shape, and any
 // hand-typed mode-less link) lands on the showcase view with the query kept, so
 // a `?node=` deep link still drills.
 function LegacyShowcaseRedirect() {
-  const { id = "" } = useParams();
-  const location = useLocation();
+  const { id = "" } = useParams(),
+    location = useLocation();
   return (
     <Navigate
       replace
@@ -123,8 +126,8 @@ function LegacyShowcaseRedirect() {
 // The retired `/edit` segment lands on the same always-editable view. A
 // `new` draft URL has no server row to show; it returns to the Showcases hub.
 function ShowcaseEditRedirect() {
-  const { id = "" } = useParams();
-  const location = useLocation();
+  const { id = "" } = useParams(),
+    location = useLocation();
   return (
     <Navigate
       replace
@@ -140,207 +143,208 @@ function ShowcaseEditRedirect() {
 }
 
 function ShellContent() {
-  const collectionsApi = useCollections();
-  const {
-    collections,
-    collectionsError,
-    collectionsErrorReason,
-    connectionLostReason,
-    loadingCollections,
-    markDisconnected,
-    refreshCollections,
-  } = collectionsApi;
-  const showcasesApi = useShowcases();
-  const { showcases, showcasesError, loadingShowcases } = showcasesApi;
-  const location = useLocation();
-
-  // The connection state is read from the collections load the provider already
-  // performs on mount, so no health probe sits in front of the first paint.
-  // A failed manual retry can pin its own reason until the next successful load.
-  const [retryReason, setRetryReason] = useState<ConnectionReason | null>(null);
-  const [checkingConnection, setCheckingConnection] = useState(false);
-  // The sidebar's Escape/Tab-out hands focus here, so it lands inside the page
-  // rather than on <body>. Inert and visually hidden; Tab skips past it.
-  const pageFocusRef = useRef<HTMLSpanElement | null>(null);
-
-  // A pinned retry reason is the most recent check, so it wins over the reason
-  // recorded by the collections load; a connection failure reported after boot
-  // fills in when the load itself succeeded.
-  const loadReason = collectionsError
-    ? (collectionsErrorReason ?? "generic")
-    : null;
-  const disconnectedReason = retryReason ?? loadReason ?? connectionLostReason;
-
-  // Route changes and regaining focus are the two cheap moments to ask
-  // /api/health whether the server is still there; neither polls it. The ref
-  // lets the probe read the latest card without resubscribing the listener.
-  const disconnectedRef = useRef<ConnectionReason | null>(disconnectedReason);
+  const collectionsApi = useCollections(),
+    {
+      collections,
+      collectionsError,
+      collectionsErrorReason,
+      connectionLostReason,
+      loadingCollections,
+      markDisconnected,
+      refreshCollections,
+    } = collectionsApi,
+    showcasesApi = useShowcases(),
+    { showcases, showcasesError, loadingShowcases } = showcasesApi,
+    location = useLocation(),
+    // The connection state is read from the collections load the provider already
+    // performs on mount, so no health probe sits in front of the first paint.
+    // A failed manual retry can pin its own reason until the next successful load.
+    [retryReason, setRetryReason] = useState<ConnectionReason | null>(null),
+    [checkingConnection, setCheckingConnection] = useState(false),
+    // The sidebar's Escape/Tab-out hands focus here, so it lands inside the page
+    // rather than on <body>. Inert and visually hidden; Tab skips past it.
+    pageFocusRef = useRef<HTMLSpanElement | null>(null),
+    // A pinned retry reason is the most recent check, so it wins over the reason
+    // recorded by the collections load; a connection failure reported after boot
+    // fills in when the load itself succeeded.
+    loadReason = collectionsError
+      ? (collectionsErrorReason ?? "generic")
+      : null,
+    disconnectedReason = retryReason ?? loadReason ?? connectionLostReason,
+    // Route changes and regaining focus are the two cheap moments to ask
+    // /api/health whether the server is still there; neither polls it. The ref
+    // lets the probe read the latest card without resubscribing the listener.
+    disconnectedRef = useRef<ConnectionReason | null>(disconnectedReason);
   useEffect(() => {
     disconnectedRef.current = disconnectedReason;
   }, [disconnectedReason]);
-  const previousPathRef = useRef(location.pathname);
+  {
+    const previousPathRef = useRef(location.pathname),
+      probeConnection = useCallback(async () => {
+        const result = await getHealth();
 
-  const probeConnection = useCallback(async () => {
-    const result = await getHealth();
-
-    if (result.connected) {
-      // Only a shell already showing a failure reloads: a healthy shell must
-      // not refetch, or every navigation would blank the table twice.
-      if (disconnectedRef.current) {
-        await refreshCollections();
-      }
-      return;
-    }
-
-    markDisconnected(result.reason);
-  }, [markDisconnected, refreshCollections]);
-
-  useEffect(() => {
-    if (previousPathRef.current === location.pathname) {
-      return;
-    }
-
-    previousPathRef.current = location.pathname;
-    void probeConnection();
-  }, [location.pathname, probeConnection]);
-
-  useEffect(() => {
-    function handleWindowFocus() {
-      void probeConnection();
-    }
-
-    window.addEventListener("focus", handleWindowFocus);
-    return () => window.removeEventListener("focus", handleWindowFocus);
-  }, [probeConnection]);
-
-  // A failed retry pins its reason; a collections load that later succeeds
-  // proves the connection is back, so drop the pin.
-  if (retryReason !== null && !collectionsError && !loadingCollections) {
-    setRetryReason(null);
-  }
-
-  async function handleRetry() {
-    setCheckingConnection(true);
-
-    await getHealth()
-      .then(async (result) => {
-        if (!result.connected) {
-          setRetryReason(result.reason);
+        if (result.connected) {
+          // Only a shell already showing a failure reloads: a healthy shell must
+          // not refetch, or every navigation would blank the table twice.
+          if (disconnectedRef.current) {
+            await refreshCollections();
+          }
           return;
         }
 
-        setRetryReason(null);
-        await refreshCollections();
-      })
-      .finally(() => {
-        setCheckingConnection(false);
-      });
-  }
+        markDisconnected(result.reason);
+      }, [markDisconnected, refreshCollections]);
 
-  const showEmptyLibrary = isEmptyLibrary({
-    collections,
-    collectionsError,
-    loadingCollections,
-  });
+    useEffect(() => {
+      if (previousPathRef.current === location.pathname) {
+        return;
+      }
 
-  // The standalone note editor URL names no collection, so scope it to the
-  // first collection in sidebar order — the same destination the home
-  // resolves to.
-  const noteEditorCollection =
-    (collections[0] as Collection | undefined) ?? null;
+      previousPathRef.current = location.pathname;
+      void probeConnection();
+    }, [location.pathname, probeConnection]);
 
-  return (
-    <ToastProvider>
-      <div className="app-shell">
-        <LastVisitedRouteSync />
-        <Sidebar pageFocusRef={pageFocusRef} />
-        <div className="app-main">
-          <main>
-            <span
-              aria-hidden="true"
-              className="page-focus-anchor"
-              ref={pageFocusRef}
-              tabIndex={-1}
-            />
-            {disconnectedReason ? (
-              <ConnectionError
-                checking={checkingConnection}
-                onRetry={handleRetry}
-                reason={disconnectedReason}
-              />
-            ) : (
-              <Routes>
-                <Route
-                  element={<AllNotesScreen />}
-                  path={CATALOG_ROUTES.allNotes}
+    useEffect(() => {
+      function handleWindowFocus() {
+        void probeConnection();
+      }
+
+      window.addEventListener("focus", handleWindowFocus);
+      return () => window.removeEventListener("focus", handleWindowFocus);
+    }, [probeConnection]);
+
+    // A failed retry pins its reason; a collections load that later succeeds
+    // proves the connection is back, so drop the pin.
+    if (retryReason !== null && !collectionsError && !loadingCollections) {
+      setRetryReason(null);
+    }
+
+    async function handleRetry() {
+      setCheckingConnection(true);
+
+      await getHealth()
+        .then(async (result) => {
+          if (!result.connected) {
+            setRetryReason(result.reason);
+            return;
+          }
+
+          setRetryReason(null);
+          await refreshCollections();
+        })
+        .finally(() => {
+          setCheckingConnection(false);
+        });
+    }
+
+    {
+      const showEmptyLibrary = isEmptyLibrary({
+          collections,
+          collectionsError,
+          loadingCollections,
+        }),
+        // The standalone note editor URL names no collection, so scope it to the
+        // first collection in sidebar order — the same destination the home
+        // resolves to.
+        noteEditorCollection =
+          (collections[0] as Collection | undefined) ?? null;
+
+      return (
+        <ToastProvider>
+          <div className="app-shell">
+            <LastVisitedRouteSync />
+            <Sidebar pageFocusRef={pageFocusRef} />
+            <div className="app-main">
+              <main>
+                <span
+                  aria-hidden="true"
+                  className="page-focus-anchor"
+                  ref={pageFocusRef}
+                  tabIndex={-1}
                 />
-                <Route
-                  element={
-                    <CollectionScreen key="collection-view" mode="view" />
-                  }
-                  path={CATALOG_ROUTES.collection(":id")}
-                />
-                <Route
-                  element={
-                    <CollectionScreen key="collection-edit" mode="edit" />
-                  }
-                  path={CATALOG_ROUTES.collectionEdit(":id")}
-                />
-                <Route
-                  element={<CollectionHomeRedirect />}
-                  path={CATALOG_ROUTES.collections}
-                />
-                {/* Retired with the sidebar collections: old bookmarks land on
+                {disconnectedReason ? (
+                  <ConnectionError
+                    checking={checkingConnection}
+                    onRetry={handleRetry}
+                    reason={disconnectedReason}
+                  />
+                ) : (
+                  <Routes>
+                    <Route
+                      element={<AllNotesScreen />}
+                      path={CATALOG_ROUTES.allNotes}
+                    />
+                    <Route
+                      element={
+                        <CollectionScreen key="collection-view" mode="view" />
+                      }
+                      path={CATALOG_ROUTES.collection(":id")}
+                    />
+                    <Route
+                      element={
+                        <CollectionScreen key="collection-edit" mode="edit" />
+                      }
+                      path={CATALOG_ROUTES.collectionEdit(":id")}
+                    />
+                    <Route
+                      element={<CollectionHomeRedirect />}
+                      path={CATALOG_ROUTES.collections}
+                    />
+                    {/* Retired with the sidebar collections: old bookmarks land on
                 the collections home, which resolves to the first collection. */}
-                <Route
-                  element={<Navigate replace to={DEFAULT_DESTINATION} />}
-                  path="/catalog/banknotes"
-                />
-                <Route
-                  element={
-                    <ImportScreen
-                      collections={collections}
-                      collectionsError={collectionsError}
-                      loadingCollections={loadingCollections}
-                      showcases={showcases}
-                      showcasesError={showcasesError}
-                      loadingShowcases={loadingShowcases}
+                    <Route
+                      element={<Navigate replace to={DEFAULT_DESTINATION} />}
+                      path="/catalog/banknotes"
                     />
-                  }
-                  path={CATALOG_ROUTES.importExport}
-                />
-                <Route
-                  element={
-                    <NoteEditorDestination
-                      emptyLibrary={showEmptyLibrary}
-                      selectedCollectionId={noteEditorCollection?.id ?? null}
+                    <Route
+                      element={
+                        <ImportScreen
+                          collections={collections}
+                          collectionsError={collectionsError}
+                          loadingCollections={loadingCollections}
+                          showcases={showcases}
+                          showcasesError={showcasesError}
+                          loadingShowcases={loadingShowcases}
+                        />
+                      }
+                      path={CATALOG_ROUTES.importExport}
                     />
-                  }
-                  path={CATALOG_ROUTES.noteEdit(":id")}
-                />
-                <Route
-                  element={<ShowcaseScreen />}
-                  path={SHOWCASE_ROUTES.showcase(":id")}
-                />
-                <Route
-                  element={<ShowcaseEditRedirect />}
-                  path={SHOWCASE_ROUTES.showcaseEdit(":id")}
-                />
-                <Route
-                  element={<LegacyShowcaseRedirect />}
-                  path="/portfolio/showcases/:id"
-                />
-                <Route
-                  element={<Navigate replace to={DEFAULT_DESTINATION} />}
-                  path="*"
-                />
-              </Routes>
-            )}
-          </main>
-        </div>
-      </div>
-    </ToastProvider>
-  );
+                    <Route
+                      element={
+                        <NoteEditorDestination
+                          emptyLibrary={showEmptyLibrary}
+                          selectedCollectionId={
+                            noteEditorCollection?.id ?? null
+                          }
+                        />
+                      }
+                      path={CATALOG_ROUTES.noteEdit(":id")}
+                    />
+                    <Route
+                      element={<ShowcaseScreen />}
+                      path={SHOWCASE_ROUTES.showcase(":id")}
+                    />
+                    <Route
+                      element={<ShowcaseEditRedirect />}
+                      path={SHOWCASE_ROUTES.showcaseEdit(":id")}
+                    />
+                    <Route
+                      element={<LegacyShowcaseRedirect />}
+                      path="/portfolio/showcases/:id"
+                    />
+                    <Route
+                      element={<Navigate replace to={DEFAULT_DESTINATION} />}
+                      path="*"
+                    />
+                  </Routes>
+                )}
+              </main>
+            </div>
+          </div>
+        </ToastProvider>
+      );
+    }
+  }
 }
 
 function Shell() {

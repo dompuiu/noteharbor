@@ -8,9 +8,8 @@ import type { NoteHarborDesktop } from "../types/desktop";
 // through `window.noteHarborDesktop` (every desktop launch is a fresh
 // localStorage origin behind the embedded server's random port, mirroring
 // the showcase photo size in `photoSize.js`).
-const LAST_VISITED_ROUTE_STORAGE_KEY = "noteharbor.lastVisitedRoute";
-
-const MAX_LAST_VISITED_ROUTE_LENGTH = 2000;
+const LAST_VISITED_ROUTE_STORAGE_KEY = "noteharbor.lastVisitedRoute",
+  MAX_LAST_VISITED_ROUTE_LENGTH = 2000;
 
 interface VisitedLocation {
   pathname?: string | null;
@@ -54,14 +53,16 @@ function collapseLastVisitedPathname(pathname: string): string | null {
     }
     return null;
   }
-  const showcaseMatch =
-    /^\/portfolio\/showcases\/([^/]+)(?:\/(view|edit))?\/?$/.exec(pathname);
-  if (showcaseMatch) {
-    const id = showcaseMatch[1];
-    if (/^[1-9][0-9]*$/.test(id)) {
-      return `/portfolio/showcases/${id}/view`;
+  {
+    const showcaseMatch =
+      /^\/portfolio\/showcases\/([^/]+)(?:\/(view|edit))?\/?$/.exec(pathname);
+    if (showcaseMatch) {
+      const id = showcaseMatch[1];
+      if (/^[1-9][0-9]*$/.test(id)) {
+        return `/portfolio/showcases/${id}/view`;
+      }
+      return null;
     }
-    return null;
   }
   return null;
 }
@@ -81,12 +82,14 @@ function normalizeLastVisitedRoute(value: unknown): string | null {
   if (/[\u0000-\u001F\u007F \\"<>`]/.test(raw)) {
     return null;
   }
-  const pathEnd = raw.search(/[?#]/);
-  const pathname = pathEnd === -1 ? raw : raw.slice(0, pathEnd);
-  if (pathname.split("/").includes("new")) {
-    return null;
+  {
+    const pathEnd = raw.search(/[?#]/),
+      pathname = pathEnd === -1 ? raw : raw.slice(0, pathEnd);
+    if (pathname.split("/").includes("new")) {
+      return null;
+    }
+    return collapseLastVisitedPathname(pathname);
   }
-  return collapseLastVisitedPathname(pathname);
 }
 
 function readStoredLastVisitedRoute(): string | null {
@@ -136,9 +139,9 @@ function routeFromLocation(
   if (!location) {
     return null;
   }
-  const pathname = location.pathname ?? "";
-  const search = location.search ?? "";
-  const hash = location.hash ?? "";
+  const pathname = location.pathname ?? "",
+    search = location.search ?? "",
+    hash = location.hash ?? "";
   return normalizeLastVisitedRoute(`${pathname}${search}${hash}`);
 }
 
@@ -147,11 +150,11 @@ function routeFromLocation(
 // as the WebView's initial URL (see `initial_app_url`), so the restore is a
 // no-op there; it covers web builds and a missing initial URL.
 function LastVisitedRouteSync() {
-  const location = useLocation();
-  const navigate = useNavigate();
-  const restoredRef = useRef(false);
-  const lastWrittenRouteRef = useRef<string | null>(null);
-  const route = routeFromLocation(location);
+  const location = useLocation(),
+    navigate = useNavigate(),
+    restoredRef = useRef(false),
+    lastWrittenRouteRef = useRef<string | null>(null),
+    route = routeFromLocation(location);
 
   useEffect(() => {
     if (route === null) {
@@ -193,9 +196,11 @@ function LastVisitedRouteSync() {
         .catch(() => {});
       return;
     }
-    const stored = readStoredLastVisitedRoute();
-    if (stored) {
-      void navigate(stored, { replace: true });
+    {
+      const stored = readStoredLastVisitedRoute();
+      if (stored) {
+        void navigate(stored, { replace: true });
+      }
     }
   }, [location.pathname, navigate]);
 

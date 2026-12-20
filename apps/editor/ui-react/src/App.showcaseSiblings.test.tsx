@@ -90,17 +90,56 @@ function requireElement<E extends Element>(element: E | null): E {
 }
 
 const FRONT = (id: number) =>
-  makeImage({
-    type: "front",
-    variant: "thumbnail",
-    localPath: `/api/images/notes/${id}/front.jpg`,
-  });
-
-const BACK = (id: number) =>
-  makeImage({
-    type: "back",
-    variant: "thumbnail",
-    localPath: `/api/images/notes/${id}/back.jpg`,
+    makeImage({
+      type: "front",
+      variant: "thumbnail",
+      localPath: `/api/images/notes/${id}/front.jpg`,
+    }),
+  BACK = (id: number) =>
+    makeImage({
+      type: "back",
+      variant: "thumbnail",
+      localPath: `/api/images/notes/${id}/back.jpg`,
+    }),
+  CURRENT_NOTE_ID = 101,
+  OWNED_SIBLING_ID = 201,
+  IN_SHOWCASE_SIBLING_ID = 202,
+  SEEN_SIBLING_ID = 203,
+  CURRENT_NOTE_NODE_ID = 30,
+  IN_SHOWCASE_SIBLING_NODE_ID = 31,
+  OTHER_NOTE_ID = 150,
+  SIBLING_COUNT = 3,
+  CURRENT = note(CURRENT_NOTE_ID, {
+    images: [FRONT(CURRENT_NOTE_ID), BACK(CURRENT_NOTE_ID)],
+  }),
+  OWNED_SIBLING = note(OWNED_SIBLING_ID, {
+    collection_id: 2,
+    catalog_number: "23b",
+    denomination: "2 lei",
+    issue_date: "1919",
+    serial: "B.2",
+    grade: "67 EPQ",
+    owned: true,
+    tags: [{ id: 1, name: "rare" }],
+    images: [FRONT(OWNED_SIBLING_ID), BACK(OWNED_SIBLING_ID)],
+  }),
+  IN_SHOWCASE_SIBLING = note(IN_SHOWCASE_SIBLING_ID, {
+    collection_id: 1,
+    catalog_number: "24c",
+    denomination: "5 lei",
+    issue_date: "1920",
+    serial: "C.3",
+    grade: "65 EPQ",
+    owned: true,
+  }),
+  SEEN_SIBLING = note(SEEN_SIBLING_ID, {
+    collection_id: 2,
+    catalog_number: "25d",
+    denomination: "10 lei",
+    issue_date: "1921",
+    serial: "D.4",
+    grade: "64",
+    owned: false,
   });
 
 function note(id: number, overrides: Partial<Note> = {}): Note {
@@ -119,48 +158,6 @@ function note(id: number, overrides: Partial<Note> = {}): Note {
     ...overrides,
   });
 }
-
-const CURRENT_NOTE_ID = 101;
-const OWNED_SIBLING_ID = 201;
-const IN_SHOWCASE_SIBLING_ID = 202;
-const SEEN_SIBLING_ID = 203;
-const CURRENT_NOTE_NODE_ID = 30;
-const IN_SHOWCASE_SIBLING_NODE_ID = 31;
-const OTHER_NOTE_ID = 150;
-const SIBLING_COUNT = 3;
-
-const CURRENT = note(CURRENT_NOTE_ID, {
-  images: [FRONT(CURRENT_NOTE_ID), BACK(CURRENT_NOTE_ID)],
-});
-const OWNED_SIBLING = note(OWNED_SIBLING_ID, {
-  collection_id: 2,
-  catalog_number: "23b",
-  denomination: "2 lei",
-  issue_date: "1919",
-  serial: "B.2",
-  grade: "67 EPQ",
-  owned: true,
-  tags: [{ id: 1, name: "rare" }],
-  images: [FRONT(OWNED_SIBLING_ID), BACK(OWNED_SIBLING_ID)],
-});
-const IN_SHOWCASE_SIBLING = note(IN_SHOWCASE_SIBLING_ID, {
-  collection_id: 1,
-  catalog_number: "24c",
-  denomination: "5 lei",
-  issue_date: "1920",
-  serial: "C.3",
-  grade: "65 EPQ",
-  owned: true,
-});
-const SEEN_SIBLING = note(SEEN_SIBLING_ID, {
-  collection_id: 2,
-  catalog_number: "25d",
-  denomination: "10 lei",
-  issue_date: "1921",
-  serial: "D.4",
-  grade: "64",
-  owned: false,
-});
 
 function noteNode(
   id: number,
@@ -361,11 +358,10 @@ describe("the compare tray", () => {
   });
 
   test("marks a sibling already in this showcase and disables it", async () => {
-    const { tray } = await openTray();
-
-    const here = within(tray).getByRole("button", {
-      name: "Pick 24c · 1920 · 5 lei is in this showcase",
-    });
+    const { tray } = await openTray(),
+      here = within(tray).getByRole("button", {
+        name: "Pick 24c · 1920 · 5 lei is in this showcase",
+      });
     expect(here).toBeDisabled();
     expect(here).toHaveTextContent("In this showcase");
   });
@@ -377,16 +373,16 @@ describe("the compare tray", () => {
   });
 
   test("arrows walk the available siblings, skip in-showcase cards, and reach the pinned note", async () => {
-    const { tray, user } = await openTray();
-    const owned = within(tray).getByRole("button", {
-      name: "Select Pick 23b · 1919 · 2 lei",
-    });
-    const seen = within(tray).getByRole("button", {
-      name: "Select Pick 25d · 1921 · 10 lei",
-    });
-    const currentPhoto = within(tray).getByRole("button", {
-      name: "View images of the current note",
-    });
+    const { tray, user } = await openTray(),
+      owned = within(tray).getByRole("button", {
+        name: "Select Pick 23b · 1919 · 2 lei",
+      }),
+      seen = within(tray).getByRole("button", {
+        name: "Select Pick 25d · 1921 · 10 lei",
+      }),
+      currentPhoto = within(tray).getByRole("button", {
+        name: "View images of the current note",
+      });
 
     await waitFor(() => expect(owned).toHaveFocus());
 
@@ -409,14 +405,14 @@ describe("the compare tray", () => {
   });
 
   test("arrows enter the filmstrip from the footer at the walking end", async () => {
-    const { tray, user } = await openTray();
-    const cancel = within(tray).getByRole("button", { name: "Cancel" });
-    const currentPhoto = within(tray).getByRole("button", {
-      name: "View images of the current note",
-    });
-    const last = within(tray).getByRole("button", {
-      name: "Select Pick 25d · 1921 · 10 lei",
-    });
+    const { tray, user } = await openTray(),
+      cancel = within(tray).getByRole("button", { name: "Cancel" }),
+      currentPhoto = within(tray).getByRole("button", {
+        name: "View images of the current note",
+      }),
+      last = within(tray).getByRole("button", {
+        name: "Select Pick 25d · 1921 · 10 lei",
+      });
 
     await waitForFirstSiblingFocus(tray);
 
@@ -430,8 +426,8 @@ describe("the compare tray", () => {
   });
 
   test("Enter selects the focused sibling, then Replace note commits it", async () => {
-    const { tray, user } = await openTray();
-    const replace = within(tray).getByRole("button", { name: "Replace note" });
+    const { tray, user } = await openTray(),
+      replace = within(tray).getByRole("button", { name: "Replace note" });
 
     await waitForFirstSiblingFocus(tray);
     expect(replace).toBeDisabled();
@@ -443,20 +439,22 @@ describe("the compare tray", () => {
     // Arrows from the footer return to the selected card without losing the
     // pick, then keep walking from there.
     await user.keyboard("{ArrowRight}");
-    const picked = within(tray).getByRole("button", {
-      name: "Pick 23b · 1919 · 2 lei selected",
-    });
-    expect(picked).toHaveFocus();
+    {
+      const picked = within(tray).getByRole("button", {
+        name: "Pick 23b · 1919 · 2 lei selected",
+      });
+      expect(picked).toHaveFocus();
 
-    await user.keyboard("{ArrowRight}");
-    expect(
-      within(tray).getByRole("button", {
-        name: "Select Pick 25d · 1921 · 10 lei",
-      }),
-    ).toHaveFocus();
+      await user.keyboard("{ArrowRight}");
+      expect(
+        within(tray).getByRole("button", {
+          name: "Select Pick 25d · 1921 · 10 lei",
+        }),
+      ).toHaveFocus();
 
-    await user.keyboard("{ArrowLeft}");
-    expect(picked).toHaveFocus();
+      await user.keyboard("{ArrowLeft}");
+      expect(picked).toHaveFocus();
+    }
     await user.keyboard("{Enter}");
     expect(replace).toBeEnabled();
     await waitFor(() => expect(replace).toHaveFocus());
@@ -470,8 +468,8 @@ describe("the compare tray", () => {
   });
 
   test("Space selects the focused sibling too", async () => {
-    const { tray, user } = await openTray();
-    const replace = within(tray).getByRole("button", { name: "Replace note" });
+    const { tray, user } = await openTray(),
+      replace = within(tray).getByRole("button", { name: "Replace note" });
 
     await waitForFirstSiblingFocus(tray);
 
@@ -539,16 +537,18 @@ describe("the compare tray", () => {
     await user.click(
       screen.getByRole("button", { name: "Actions for 1 leu Pick 22a 1917" }),
     );
-    const menu = screen.getByRole("menu", {
-      name: "Actions for 1 leu Pick 22a 1917",
-    });
+    {
+      const menu = screen.getByRole("menu", {
+        name: "Actions for 1 leu Pick 22a 1917",
+      });
 
-    expect(
-      within(menu).getByRole("menuitem", { name: "Replace with a note…" }),
-    ).toBeInTheDocument();
-    await user.click(
-      within(menu).getByRole("menuitem", { name: "Siblings (3)…" }),
-    );
+      expect(
+        within(menu).getByRole("menuitem", { name: "Replace with a note…" }),
+      ).toBeInTheDocument();
+      await user.click(
+        within(menu).getByRole("menuitem", { name: "Siblings (3)…" }),
+      );
+    }
 
     expect(
       await screen.findByRole("dialog", { name: "Pick 22a · 1917 · 1 leu" }),
@@ -564,16 +564,18 @@ describe("the compare tray", () => {
 
     await user.click(chip());
 
-    const tray = await screen.findByRole("dialog", {
-      name: "Pick 22a · 1917 · 1 leu",
-    });
-    expect(
-      await within(tray).findByText("Siblings are offline."),
-    ).toBeInTheDocument();
+    {
+      const tray = await screen.findByRole("dialog", {
+        name: "Pick 22a · 1917 · 1 leu",
+      });
+      expect(
+        await within(tray).findByText("Siblings are offline."),
+      ).toBeInTheDocument();
 
-    await user.click(within(tray).getByRole("button", { name: "Try again" }));
+      await user.click(within(tray).getByRole("button", { name: "Try again" }));
 
-    await waitForFirstSiblingFocus(tray);
+      await waitForFirstSiblingFocus(tray);
+    }
     expect(getNoteSiblings).toHaveBeenCalledTimes(2);
   });
 
@@ -593,10 +595,10 @@ describe("the compare tray", () => {
   });
 
   test("Enter on the pinned note opens its preview and returns focus to it", async () => {
-    const { tray, user } = await openTray();
-    const currentPhoto = within(tray).getByRole("button", {
-      name: "View images of the current note",
-    });
+    const { tray, user } = await openTray(),
+      currentPhoto = within(tray).getByRole("button", {
+        name: "View images of the current note",
+      });
 
     await waitForFirstSiblingFocus(tray);
     await user.keyboard("{ArrowLeft}");
@@ -613,10 +615,10 @@ describe("the compare tray", () => {
   });
 
   test("a sibling photo opens the image popover and returns focus on close", async () => {
-    const { tray, user } = await openTray();
-    const photo = within(tray).getByRole("button", {
-      name: "View images of Pick 23b · 1919 · 2 lei",
-    });
+    const { tray, user } = await openTray(),
+      photo = within(tray).getByRole("button", {
+        name: "View images of Pick 23b · 1919 · 2 lei",
+      });
 
     await user.click(photo);
 
@@ -635,44 +637,46 @@ describe("the compare tray", () => {
   });
 
   test("a sibling preview steps, switches sides, and jumps across the sibling images", async () => {
-    const { tray, user } = await openTray();
-    const photo = within(tray).getByRole("button", {
-      name: "View images of Pick 23b · 1919 · 2 lei",
-    });
+    const { tray, user } = await openTray(),
+      photo = within(tray).getByRole("button", {
+        name: "View images of Pick 23b · 1919 · 2 lei",
+      });
 
     await user.click(photo);
     await screen.findByRole("dialog", { name: "2 lei, Pick 23b, 1919" });
-    const counter = () =>
-      screen.getByRole("spinbutton", { name: "Image position" });
+    {
+      const counter = () =>
+        screen.getByRole("spinbutton", { name: "Image position" });
 
-    expect(counter()).toHaveAttribute("aria-valuenow", "1");
-    await user.click(screen.getByRole("button", { name: "Show next image" }));
-    expect(counter()).toHaveAttribute("aria-valuenow", "2");
-    expect(screen.getByRole("button", { name: "Back" })).toHaveAttribute(
-      "aria-pressed",
-      "true",
-    );
-    expect(
-      document.querySelector(".image-popover-announcer[role='status']"),
-    ).toHaveTextContent("Back");
+      expect(counter()).toHaveAttribute("aria-valuenow", "1");
+      await user.click(screen.getByRole("button", { name: "Show next image" }));
+      expect(counter()).toHaveAttribute("aria-valuenow", "2");
+      expect(screen.getByRole("button", { name: "Back" })).toHaveAttribute(
+        "aria-pressed",
+        "true",
+      );
+      expect(
+        document.querySelector(".image-popover-announcer[role='status']"),
+      ).toHaveTextContent("Back");
 
-    await user.click(
-      screen.getByRole("button", { name: "Show previous image" }),
-    );
-    expect(counter()).toHaveAttribute("aria-valuenow", "1");
-    expect(
-      document.querySelector(".image-popover-announcer[role='status']"),
-    ).toHaveTextContent("Front");
+      await user.click(
+        screen.getByRole("button", { name: "Show previous image" }),
+      );
+      expect(counter()).toHaveAttribute("aria-valuenow", "1");
+      expect(
+        document.querySelector(".image-popover-announcer[role='status']"),
+      ).toHaveTextContent("Front");
 
-    await user.click(screen.getByRole("button", { name: "Back" }));
-    expect(counter()).toHaveAttribute("aria-valuenow", "2");
+      await user.click(screen.getByRole("button", { name: "Back" }));
+      expect(counter()).toHaveAttribute("aria-valuenow", "2");
 
-    await user.click(counter());
-    await user.type(screen.getByLabelText("Image position"), "4{Enter}");
-    expect(counter()).toHaveAttribute("aria-valuenow", "4");
+      await user.click(counter());
+      await user.type(screen.getByLabelText("Image position"), "4{Enter}");
+      expect(counter()).toHaveAttribute("aria-valuenow", "4");
 
-    await user.click(screen.getByRole("button", { name: "Show next image" }));
-    expect(counter()).toHaveAttribute("aria-valuenow", "1");
+      await user.click(screen.getByRole("button", { name: "Show next image" }));
+      expect(counter()).toHaveAttribute("aria-valuenow", "1");
+    }
     expect(
       document.querySelector(".image-popover-announcer[role='status']"),
     ).toHaveTextContent("Front");
@@ -680,8 +684,8 @@ describe("the compare tray", () => {
 
   test("Tab visits Item actions, then Show back, then the chip and ownership", async () => {
     await openShowcase();
-    const user = userEvent.setup();
-    const card = cardButton("Pick 22a · 1917 · 1 leu");
+    const user = userEvent.setup(),
+      card = cardButton("Pick 22a · 1917 · 1 leu");
 
     act(() => card.focus());
     await user.tab();

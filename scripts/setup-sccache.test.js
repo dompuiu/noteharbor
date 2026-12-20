@@ -22,28 +22,28 @@ import {
   sccacheRelease,
 } from "./setup-sccache.js";
 
-const TAR_BLOCK_SIZE = 512;
-const TAR_NAME_LENGTH = 100;
-const TAR_PERMISSION_OFFSET = 100;
-const TAR_UID_OFFSET = 108;
-const TAR_GID_OFFSET = 116;
-const TAR_OCTAL_FIELD_LENGTH = 8;
-const TAR_SIZE_OFFSET = 124;
-const TAR_NUMERIC_FIELD_LENGTH = 12;
-const TAR_SIZE_DIGITS = 11;
-const TAR_MTIME_OFFSET = 136;
-const TAR_CHECKSUM_OFFSET = 148;
-const TAR_CHECKSUM_DIGITS = 6;
-const TAR_TYPE_OFFSET = 156;
-const TAR_MAGIC_OFFSET = 257;
-const TAR_MAGIC_LENGTH = 6;
-const TAR_VERSION_OFFSET = 263;
-const TAR_VERSION_LENGTH = 2;
-const TAR_HEADER_SPACE = 0x20;
-const TAR_OCTAL_RADIX = 8;
-const TAR_END_ARCHIVE_BYTES = 1024;
-const EXECUTABLE_MASK = 0o111;
-const SHA256_HEX_LENGTH = 64;
+const TAR_BLOCK_SIZE = 512,
+  TAR_NAME_LENGTH = 100,
+  TAR_PERMISSION_OFFSET = 100,
+  TAR_UID_OFFSET = 108,
+  TAR_GID_OFFSET = 116,
+  TAR_OCTAL_FIELD_LENGTH = 8,
+  TAR_SIZE_OFFSET = 124,
+  TAR_NUMERIC_FIELD_LENGTH = 12,
+  TAR_SIZE_DIGITS = 11,
+  TAR_MTIME_OFFSET = 136,
+  TAR_CHECKSUM_OFFSET = 148,
+  TAR_CHECKSUM_DIGITS = 6,
+  TAR_TYPE_OFFSET = 156,
+  TAR_MAGIC_OFFSET = 257,
+  TAR_MAGIC_LENGTH = 6,
+  TAR_VERSION_OFFSET = 263,
+  TAR_VERSION_LENGTH = 2,
+  TAR_HEADER_SPACE = 0x20,
+  TAR_OCTAL_RADIX = 8,
+  TAR_END_ARCHIVE_BYTES = 1024,
+  EXECUTABLE_MASK = 0o111,
+  SHA256_HEX_LENGTH = 64;
 
 function tarEntry(name, contents) {
   const header = Buffer.alloc(TAR_BLOCK_SIZE);
@@ -82,11 +82,13 @@ function tarEntry(name, contents) {
     TAR_OCTAL_FIELD_LENGTH,
     "utf8",
   );
-  const body = Buffer.alloc(
-    Math.ceil(contents.length / TAR_BLOCK_SIZE) * TAR_BLOCK_SIZE,
-  );
-  contents.copy(body);
-  return Buffer.concat([header, body]);
+  {
+    const body = Buffer.alloc(
+      Math.ceil(contents.length / TAR_BLOCK_SIZE) * TAR_BLOCK_SIZE,
+    );
+    contents.copy(body);
+    return Buffer.concat([header, body]);
+  }
 }
 
 function tarGz(entries) {
@@ -137,18 +139,18 @@ void test("extractTarGzFile throws when the file is missing", () => {
 });
 
 void test("ensureSccache downloads, verifies, and writes the binary", async () => {
-  const dir = mkdtempSync(join(tmpdir(), "noteharbor-sccache-"));
-  const binary = join(dir, "sccache");
-  const archive = tarGz([
-    tarEntry("sccache-v0.21.0/sccache", Buffer.from("#!/bin/sh\n")),
-  ]);
-  const release = {
-    asset: "test.tar.gz",
-    url: "https://example.test/test.tar.gz",
-    sha256: sha256(archive),
-    binary: "sccache",
-  };
-  const logs = [];
+  const dir = mkdtempSync(join(tmpdir(), "noteharbor-sccache-")),
+    binary = join(dir, "sccache"),
+    archive = tarGz([
+      tarEntry("sccache-v0.21.0/sccache", Buffer.from("#!/bin/sh\n")),
+    ]),
+    release = {
+      asset: "test.tar.gz",
+      url: "https://example.test/test.tar.gz",
+      sha256: sha256(archive),
+      binary: "sccache",
+    },
+    logs = [];
   let requested = null;
   try {
     const result = await ensureSccache({
@@ -181,8 +183,8 @@ void test("ensureSccache downloads, verifies, and writes the binary", async () =
 });
 
 void test("ensureSccache reuses a usable binary without fetching", async () => {
-  const dir = mkdtempSync(join(tmpdir(), "noteharbor-sccache-"));
-  const binary = join(dir, "sccache");
+  const dir = mkdtempSync(join(tmpdir(), "noteharbor-sccache-")),
+    binary = join(dir, "sccache");
   writeFileSync(binary, "existing");
   let probed = null;
   try {
@@ -208,46 +210,48 @@ void test("ensureSccache reuses a usable binary without fetching", async () => {
 });
 
 void test("ensureSccache replaces an unusable cached binary", async () => {
-  const dir = mkdtempSync(join(tmpdir(), "noteharbor-sccache-"));
-  const binary = join(dir, "sccache");
+  const dir = mkdtempSync(join(tmpdir(), "noteharbor-sccache-")),
+    binary = join(dir, "sccache");
   writeFileSync(binary, "broken");
-  const archive = tarGz([
-    tarEntry("sccache-v0.21.0/sccache", Buffer.from("replacement")),
-  ]);
-  const logs = [];
-  try {
-    const result = await ensureSccache({
-      env: { NOTE_HARBOR_SCCACHE_BIN: binary },
-      platform: "linux",
-      arch: "x64",
-      home: dir,
-      log: (line) => logs.push(line),
-      spawn: () => ({ error: new Error("not executable") }),
-      release: {
-        asset: "test.tar.gz",
-        url: "https://example.test/test.tar.gz",
-        sha256: sha256(archive),
-        binary: "sccache",
-      },
-      fetchImpl: async () => ({
-        ok: true,
-        status: 200,
-        arrayBuffer: async () => archive,
-      }),
-    });
-    assert.equal(result, binary);
-    assert.equal(readFileSync(binary, "utf8"), "replacement");
-    assert.match(logs[0], /downloading sccache/);
-  } finally {
-    rmSync(dir, { recursive: true, force: true });
+  {
+    const archive = tarGz([
+        tarEntry("sccache-v0.21.0/sccache", Buffer.from("replacement")),
+      ]),
+      logs = [];
+    try {
+      const result = await ensureSccache({
+        env: { NOTE_HARBOR_SCCACHE_BIN: binary },
+        platform: "linux",
+        arch: "x64",
+        home: dir,
+        log: (line) => logs.push(line),
+        spawn: () => ({ error: new Error("not executable") }),
+        release: {
+          asset: "test.tar.gz",
+          url: "https://example.test/test.tar.gz",
+          sha256: sha256(archive),
+          binary: "sccache",
+        },
+        fetchImpl: async () => ({
+          ok: true,
+          status: 200,
+          arrayBuffer: async () => archive,
+        }),
+      });
+      assert.equal(result, binary);
+      assert.equal(readFileSync(binary, "utf8"), "replacement");
+      assert.match(logs[0], /downloading sccache/);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   }
 });
 
 void test("ensureSccache rejects a checksum mismatch", async () => {
-  const dir = mkdtempSync(join(tmpdir(), "noteharbor-sccache-"));
-  const binary = join(dir, "sccache");
-  const archive = tarGz([tarEntry("pkg/sccache", Buffer.from("binary"))]);
-  const logs = [];
+  const dir = mkdtempSync(join(tmpdir(), "noteharbor-sccache-")),
+    binary = join(dir, "sccache"),
+    archive = tarGz([tarEntry("pkg/sccache", Buffer.from("binary"))]),
+    logs = [];
   try {
     const result = await ensureSccache({
       env: { NOTE_HARBOR_SCCACHE_BIN: binary },
@@ -276,9 +280,9 @@ void test("ensureSccache rejects a checksum mismatch", async () => {
 });
 
 void test("ensureSccache reports a failed download", async () => {
-  const dir = mkdtempSync(join(tmpdir(), "noteharbor-sccache-"));
-  const binary = join(dir, "sccache");
-  const logs = [];
+  const dir = mkdtempSync(join(tmpdir(), "noteharbor-sccache-")),
+    binary = join(dir, "sccache"),
+    logs = [];
   try {
     const result = await ensureSccache({
       env: { NOTE_HARBOR_SCCACHE_BIN: binary },

@@ -7,9 +7,26 @@ import type { NotesTableProps } from "./NotesTable";
 import { makeCollection, makeNote } from "../test/fixtures";
 import type { Note } from "../types/domain";
 
-const ROW_HEIGHT = 43;
-const THIRD_NOTE_ID = 3;
-const FOURTH_NOTE_ID = 4;
+const ROW_HEIGHT = 43,
+  THIRD_NOTE_ID = 3,
+  FOURTH_NOTE_ID = 4,
+  collectionOneNotes = [
+    note(1, {
+      denomination: "AAAA",
+      catalog_number: "Fr. 2300",
+      serial: "SER-1",
+    }),
+    note(2, {
+      denomination: "BBBB",
+      catalog_number: "Fr. 500",
+      serial: "SER-2",
+    }),
+    note(THIRD_NOTE_ID, {
+      denomination: "CCCC",
+      catalog_number: "Fr. 2300",
+      serial: "SER-3",
+    }),
+  ];
 
 vi.mock("../lib/api", () => ({
   deleteNote: vi.fn(),
@@ -63,24 +80,6 @@ function HashProbe() {
   const location = useLocation();
   return <output data-testid="hash">{location.hash}</output>;
 }
-
-const collectionOneNotes = [
-  note(1, {
-    denomination: "AAAA",
-    catalog_number: "Fr. 2300",
-    serial: "SER-1",
-  }),
-  note(2, {
-    denomination: "BBBB",
-    catalog_number: "Fr. 500",
-    serial: "SER-2",
-  }),
-  note(THIRD_NOTE_ID, {
-    denomination: "CCCC",
-    catalog_number: "Fr. 2300",
-    serial: "SER-3",
-  }),
-];
 
 function tableProps(overrides: Partial<NotesTableProps> = {}): NotesTableProps {
   return {
@@ -156,9 +155,11 @@ describe("NotesTable search", () => {
     await user.click(
       screen.getByRole("button", { name: "Edit All fields filter 2300" }),
     );
-    const editor = screen.getByLabelText("Edit All fields filter");
-    await user.clear(editor);
-    await user.type(editor, "Fr. 2300{Enter}");
+    {
+      const editor = screen.getByLabelText("Edit All fields filter");
+      await user.clear(editor);
+      await user.type(editor, "Fr. 2300{Enter}");
+    }
 
     await waitFor(() => {
       expect(screen.queryByText("BBBB")).not.toBeInTheDocument();
@@ -229,8 +230,10 @@ describe("NotesTable search", () => {
     await screen.findByText("AAAA");
     await searchAllFields(user, "2300");
 
-    const marks = await screen.findAllByText("2300", { selector: "mark" });
-    expect(marks.length).toBeGreaterThan(0);
+    {
+      const marks = await screen.findAllByText("2300", { selector: "mark" });
+      expect(marks.length).toBeGreaterThan(0);
+    }
   });
 
   test("the / key focuses the filter field and the dialog says so", async () => {
@@ -240,15 +243,17 @@ describe("NotesTable search", () => {
     await screen.findByText("AAAA");
 
     await user.keyboard("?");
-    const dialog = await screen.findByRole("dialog", {
-      name: "Keyboard shortcuts",
-    });
-    const row = requireElement(
-      within(dialog).getByText("Focus the filter field").closest("li"),
-    );
-    expect(
-      Array.from(row.querySelectorAll("kbd"), (key) => key.textContent),
-    ).toEqual(["/"]);
+    {
+      const dialog = await screen.findByRole("dialog", {
+          name: "Keyboard shortcuts",
+        }),
+        row = requireElement(
+          within(dialog).getByText("Focus the filter field").closest("li"),
+        );
+      expect(
+        Array.from(row.querySelectorAll("kbd"), (key) => key.textContent),
+      ).toEqual(["/"]);
+    }
 
     await user.keyboard("{Escape}");
     await waitFor(() => {
@@ -267,14 +272,16 @@ describe("NotesTable search", () => {
     renderTable();
 
     await screen.findByText("AAAA");
-    const input = filterInput("Catalog");
-    await user.type(input, "2300");
-    expect(input).toHaveFocus();
+    {
+      const input = filterInput("Catalog");
+      await user.type(input, "2300");
+      expect(input).toHaveFocus();
 
-    await user.keyboard("{Escape}");
+      await user.keyboard("{Escape}");
 
-    expect(input).not.toHaveFocus();
-    expect(input).toHaveValue("2300");
+      expect(input).not.toHaveFocus();
+      expect(input).toHaveValue("2300");
+    }
     expect(document.querySelector("tbody tr.table-row-link")).toHaveFocus();
   });
 
@@ -304,12 +311,14 @@ describe("NotesTable search", () => {
       "AAAA{Enter}",
     );
 
-    const table = screen.getByRole("table");
-    await waitFor(() => {
-      expect(within(table).queryByText("CCCC")).not.toBeInTheDocument();
-    });
-    expect(within(table).getByText("AAAA")).toBeInTheDocument();
-    expect(within(table).queryByText("BBBB")).not.toBeInTheDocument();
+    {
+      const table = screen.getByRole("table");
+      await waitFor(() => {
+        expect(within(table).queryByText("CCCC")).not.toBeInTheDocument();
+      });
+      expect(within(table).getByText("AAAA")).toBeInTheDocument();
+      expect(within(table).queryByText("BBBB")).not.toBeInTheDocument();
+    }
   });
 
   test("Clear all restores the full collection", async () => {
@@ -347,19 +356,21 @@ describe("NotesTable search", () => {
       screen.queryByText("No notes in this collection yet."),
     ).not.toBeInTheDocument();
 
-    const emptyCell = requireElement<HTMLElement>(
-      screen
-        .getByText("No notes match the active filters.")
-        .closest(".table-empty-cell"),
-    );
-    // The message lives in the frame that pins to the visible scrollport, not
-    // directly in the cell that spans the table's off-screen width.
-    expect(
-      emptyCell.querySelector(":scope > .table-empty-frame"),
-    ).not.toBeNull();
-    await user.click(
-      within(emptyCell).getByRole("button", { name: "Clear filters" }),
-    );
+    {
+      const emptyCell = requireElement<HTMLElement>(
+        screen
+          .getByText("No notes match the active filters.")
+          .closest(".table-empty-cell"),
+      );
+      // The message lives in the frame that pins to the visible scrollport, not
+      // directly in the cell that spans the table's off-screen width.
+      expect(
+        emptyCell.querySelector(":scope > .table-empty-frame"),
+      ).not.toBeNull();
+      await user.click(
+        within(emptyCell).getByRole("button", { name: "Clear filters" }),
+      );
+    }
     expect(await screen.findByText("AAAA")).toBeInTheDocument();
   });
 
@@ -368,11 +379,11 @@ describe("NotesTable search", () => {
     renderTable();
 
     const emptyText = await screen.findByText(
-      "No notes in this collection yet.",
-    );
-    const emptyCell = requireElement<HTMLElement>(
-      emptyText.closest(".table-empty-cell"),
-    );
+        "No notes in this collection yet.",
+      ),
+      emptyCell = requireElement<HTMLElement>(
+        emptyText.closest(".table-empty-cell"),
+      );
     expect(
       screen.queryByText("No notes match the active filters."),
     ).not.toBeInTheDocument();
@@ -397,45 +408,47 @@ describe("NotesTable search", () => {
       }),
     );
 
-    const { rerender, unmount } = render(
-      <MemoryRouter initialEntries={["/catalog/collections/1/view"]}>
-        <HashProbe />
-        <NotesTable {...tableProps()} />
-      </MemoryRouter>,
-    );
+    {
+      const { rerender, unmount } = render(
+        <MemoryRouter initialEntries={["/catalog/collections/1/view"]}>
+          <HashProbe />
+          <NotesTable {...tableProps()} />
+        </MemoryRouter>,
+      );
 
-    await screen.findByText("AAAA");
-    await searchAllFields(user, "2300");
+      await screen.findByText("AAAA");
+      await searchAllFields(user, "2300");
 
-    await waitFor(() => {
-      expect(screen.queryByText("BBBB")).not.toBeInTheDocument();
-    });
+      await waitFor(() => {
+        expect(screen.queryByText("BBBB")).not.toBeInTheDocument();
+      });
 
-    // Chips are view state only: filtering writes no saved table state.
-    expect(
-      window.localStorage.getItem("noteharbor.notesTableState.1"),
-    ).toBeNull();
+      // Chips are view state only: filtering writes no saved table state.
+      expect(
+        window.localStorage.getItem("noteharbor.notesTableState.1"),
+      ).toBeNull();
 
-    rerender(
-      <MemoryRouter initialEntries={["/catalog/collections/2/view"]}>
-        <HashProbe />
-        <NotesTable
-          {...tableProps({
-            collection: makeCollection({ id: 2, name: "Second" }),
-            collectionId: 2,
-          })}
-        />
-      </MemoryRouter>,
-    );
+      rerender(
+        <MemoryRouter initialEntries={["/catalog/collections/2/view"]}>
+          <HashProbe />
+          <NotesTable
+            {...tableProps({
+              collection: makeCollection({ id: 2, name: "Second" }),
+              collectionId: 2,
+            })}
+          />
+        </MemoryRouter>,
+      );
 
-    await screen.findByText("DDDD");
-    expect(screen.queryByRole("button", { name: /^Edit / })).toBeNull();
-    expect(filterFieldButton()).toHaveTextContent("Catalog");
-    expect(
-      screen.getByText("Showing 1 of 1 note · sorted by # ascending"),
-    ).toBeInTheDocument();
+      await screen.findByText("DDDD");
+      expect(screen.queryByRole("button", { name: /^Edit / })).toBeNull();
+      expect(filterFieldButton()).toHaveTextContent("Catalog");
+      expect(
+        screen.getByText("Showing 1 of 1 note · sorted by # ascending"),
+      ).toBeInTheDocument();
 
-    unmount();
+      unmount();
+    }
 
     renderTable();
     await screen.findByText("AAAA");

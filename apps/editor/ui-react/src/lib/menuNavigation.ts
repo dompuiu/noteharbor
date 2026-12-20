@@ -26,33 +26,35 @@ export function handleMenuNavigation(
     return;
   }
 
-  const activeItem = items.find((item) => item === document.activeElement);
-  const currentIndex = activeItem ? items.indexOf(activeItem) : -1;
-  let target: number;
+  {
+    const activeItem = items.find((item) => item === document.activeElement),
+      currentIndex = activeItem ? items.indexOf(activeItem) : -1;
+    let target: number;
 
-  switch (event.key) {
-    case "ArrowDown": {
-      target = currentIndex + 1;
-      break;
+    switch (event.key) {
+      case "ArrowDown": {
+        target = currentIndex + 1;
+        break;
+      }
+      case "ArrowUp": {
+        target = currentIndex - 1;
+        break;
+      }
+      case "Home": {
+        target = 0;
+        break;
+      }
+      case "End": {
+        target = items.length - 1;
+        break;
+      }
+      default: {
+        return;
+      }
     }
-    case "ArrowUp": {
-      target = currentIndex - 1;
-      break;
-    }
-    case "Home": {
-      target = 0;
-      break;
-    }
-    case "End": {
-      target = items.length - 1;
-      break;
-    }
-    default: {
-      return;
-    }
+
+    event.preventDefault();
+    event.stopPropagation();
+    items[(target + items.length) % items.length].focus();
   }
-
-  event.preventDefault();
-  event.stopPropagation();
-  items[(target + items.length) % items.length].focus();
 }

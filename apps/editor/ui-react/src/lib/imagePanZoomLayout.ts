@@ -23,23 +23,23 @@ export interface ActualSizeState {
 
 import { PERCENT_SCALE } from "./percent";
 
-const ZOOM_ONE_AND_QUARTER = 1.25;
-const ZOOM_ONE_AND_HALF = 1.5;
-const ZOOM_TRIPLE = 3;
-const ZOOM_QUADRUPLE = 4;
-
-// Zoom stops as multiples of the fitted image, not of its natural pixels. A
-// scan that arrives much larger than the plate therefore steps up from the
-// size the reader already sees instead of jumping straight to 1:1.
-export const POPOVER_ZOOM_LEVELS = [
-  1,
-  ZOOM_ONE_AND_QUARTER,
-  ZOOM_ONE_AND_HALF,
-  2,
-  ZOOM_TRIPLE,
-  ZOOM_QUADRUPLE,
-];
-export const ZOOM_EPSILON = 0.001;
+const ZOOM_ONE_AND_QUARTER = 1.25,
+  ZOOM_ONE_AND_HALF = 1.5,
+  ZOOM_TRIPLE = 3,
+  ZOOM_QUADRUPLE = 4,
+  // Zoom stops as multiples of the fitted image, not of its natural pixels. A
+  // scan that arrives much larger than the plate therefore steps up from the
+  // size the reader already sees instead of jumping straight to 1:1.
+  POPOVER_ZOOM_LEVELS = [
+    1,
+    ZOOM_ONE_AND_QUARTER,
+    ZOOM_ONE_AND_HALF,
+    2,
+    ZOOM_TRIPLE,
+    ZOOM_QUADRUPLE,
+  ],
+  ZOOM_EPSILON = 0.001;
+export { POPOVER_ZOOM_LEVELS, ZOOM_EPSILON };
 
 // Measurements mostly repeat the size already in state, so returning the
 // current object keeps React from re-rendering for an unchanged rect.
@@ -257,17 +257,19 @@ export function getActualSizeState({
     };
   }
 
-  const atFit = fitScale >= 1 - ZOOM_EPSILON;
-  // A fit that is already 1:1 leaves the stop nothing to do until the reader
-  // zooms past it; then it returns to actual size instead of sitting dead.
-  const inert = atFit && !zoomed;
+  {
+    const atFit = fitScale >= 1 - ZOOM_EPSILON,
+      // A fit that is already 1:1 leaves the stop nothing to do until the reader
+      // zooms past it; then it returns to actual size instead of sitting dead.
+      inert = atFit && !zoomed;
 
-  return {
-    inert,
-    pressed,
-    title:
-      inert || pressed
-        ? "The image already shows one image pixel per screen pixel"
-        : "Show the image at one image pixel per screen pixel",
-  };
+    return {
+      inert,
+      pressed,
+      title:
+        inert || pressed
+          ? "The image already shows one image pixel per screen pixel"
+          : "Show the image at one image pixel per screen pixel",
+    };
+  }
 }

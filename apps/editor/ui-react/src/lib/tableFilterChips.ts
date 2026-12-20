@@ -2,43 +2,53 @@ import type { FilterCondition, FilterField } from "../types/domain";
 import { filterFieldLabel, groupConditions } from "./tableFilters";
 
 const chipTextMeasureContexts = new Map<
-  string,
-  CanvasRenderingContext2D | null
->();
-const chipWidthCache = new Map<string, number>();
-const measurementCacheLimit = 500;
-
-const valueProbeClass = "table-filter-chip-value";
-const labelProbeClass = "table-filter-facet-label";
-const moreProbeClass = "table-filter-more";
-const valueProbeCharWidth = 6.8;
-const labelProbeCharWidth = 6.2;
-const moreProbeCharWidth = 7;
-const moreBadgeChromeWidth = 14;
-
-// Horizontal cost beyond the text itself: the chip's 2px border, its 1px
-// right padding, the 1px gap before the cross, the value button's 9px of
-// padding and the 17px cross. The connectors' costs are their own paddings
-// plus the unit's 5px gap; a label keeps its 1px margin too.
-const chipChromeWidth = 30;
-const labelGap = 6;
-const orGap = 11;
-const andGap = 21;
-const unitGap = 4;
-// Clear all is a fixed word at the line's end; reserving it keeps the plan
-// from letting the last chip sit under the control.
-const clearAllReserve = 70;
-// Text is measured on a canvas, so the line it is planned into has to be a
-// few pixels generously wrong before it is exactly wrong.
-const lineSafety = 6;
+    string,
+    CanvasRenderingContext2D | null
+  >(),
+  chipWidthCache = new Map<string, number>(),
+  measurementCacheLimit = 500,
+  valueProbeClass = "table-filter-chip-value",
+  labelProbeClass = "table-filter-facet-label",
+  moreProbeClass = "table-filter-more",
+  valueProbeCharWidth = 6.8,
+  labelProbeCharWidth = 6.2,
+  moreProbeCharWidth = 7,
+  moreBadgeChromeWidth = 14,
+  // Horizontal cost beyond the text itself: the chip's 2px border, its 1px
+  // right padding, the 1px gap before the cross, the value button's 9px of
+  // padding and the 17px cross. The connectors' costs are their own paddings
+  // plus the unit's 5px gap; a label keeps its 1px margin too.
+  chipChromeWidth = 30,
+  labelGap = 6,
+  orGap = 11,
+  andGap = 21,
+  unitGap = 4,
+  // Clear all is a fixed word at the line's end; reserving it keeps the plan
+  // from letting the last chip sit under the control.
+  clearAllReserve = 70,
+  // Text is measured on a canvas, so the line it is planned into has to be a
+  // few pixels generously wrong before it is exactly wrong.
+  lineSafety = 6,
+  // The chips share the filter field's line only while every condition fits
+  // beside it. As soon as the plan would need a `+N` count there, the chips take
+  // a row of their own, where the count is only used if even the full row cannot
+  // hold them. A lone condition never needs a count, so it stays on the line and
+  // truncates. These are the rail's fixed costs: its 10px paddings, the 12px gap
+  // between the field, the chips and the trailing controls, and the field's
+  // width. The rail's grid gives the field its full 400px whenever the line has
+  // that much, whatever the chips would like, so reserving the basis is exact
+  // rather than cautious.
+  railChipPadding = 20,
+  railChipGap = 12,
+  filterFieldWidth = 400;
 
 function measureWithProbe(
   className: string,
   text: string,
   fallbackCharWidth: number,
 ): number {
-  const cacheKey = `${className}:${text}`;
-  const cached = chipWidthCache.get(cacheKey);
+  const cacheKey = `${className}:${text}`,
+    cached = chipWidthCache.get(cacheKey);
 
   if (cached != null) {
     return cached;
@@ -57,13 +67,15 @@ function measureWithProbe(
       probe.style.pointerEvents = "none";
       probe.textContent = "x";
       document.body.append(probe);
-      const computed = window.getComputedStyle(probe);
-      const canvas = document.createElement("canvas");
-      const canvasContext = canvas.getContext("2d");
+      {
+        const computed = window.getComputedStyle(probe),
+          canvas = document.createElement("canvas"),
+          canvasContext = canvas.getContext("2d");
 
-      if (canvasContext) {
-        canvasContext.font = `${computed.fontStyle} ${computed.fontWeight} ${computed.fontSize} ${computed.fontFamily}`;
-        context = canvasContext;
+        if (canvasContext) {
+          canvasContext.font = `${computed.fontStyle} ${computed.fontWeight} ${computed.fontSize} ${computed.fontFamily}`;
+          context = canvasContext;
+        }
       }
 
       probe.remove();
@@ -72,16 +84,18 @@ function measureWithProbe(
     chipTextMeasureContexts.set(className, context);
   }
 
-  const width = context
-    ? Math.ceil(context.measureText(text).width)
-    : Math.ceil(text.length * fallbackCharWidth);
+  {
+    const width = context
+      ? Math.ceil(context.measureText(text).width)
+      : Math.ceil(text.length * fallbackCharWidth);
 
-  if (chipWidthCache.size >= measurementCacheLimit) {
-    chipWidthCache.clear();
+    if (chipWidthCache.size >= measurementCacheLimit) {
+      chipWidthCache.clear();
+    }
+
+    chipWidthCache.set(cacheKey, width);
+    return width;
   }
-
-  chipWidthCache.set(cacheKey, width);
-  return width;
 }
 
 function measureValue(text: string): number {
@@ -125,19 +139,6 @@ function unitWidth(unit: FilterChipUnit): number {
 
   return measureLabel(unit.label) + labelGap + chipWidth(unit);
 }
-
-// The chips share the filter field's line only while every condition fits
-// beside it. As soon as the plan would need a `+N` count there, the chips take
-// a row of their own, where the count is only used if even the full row cannot
-// hold them. A lone condition never needs a count, so it stays on the line and
-// truncates. These are the rail's fixed costs: its 10px paddings, the 12px gap
-// between the field, the chips and the trailing controls, and the field's
-// width. The rail's grid gives the field its full 400px whenever the line has
-// that much, whatever the chips would like, so reserving the basis is exact
-// rather than cautious.
-const railChipPadding = 20;
-const railChipGap = 12;
-const filterFieldWidth = 400;
 
 // The conditions as the chip line reads them: one unit per chip, in table
 // order, carrying the connector it follows ("and" for a new field, "or" for
@@ -188,18 +189,20 @@ export function computeFilterChipBudget({
     return { availableWidth: null, ownLine: false };
   }
 
-  const inlineWidth =
-    innerWidth - filterFieldWidth - actionsWidth - railChipGap * 2;
+  {
+    const inlineWidth =
+      innerWidth - filterFieldWidth - actionsWidth - railChipGap * 2;
 
-  if (inlineWidth <= 0) {
-    return { availableWidth: innerWidth, ownLine: true };
+    if (inlineWidth <= 0) {
+      return { availableWidth: innerWidth, ownLine: true };
+    }
+
+    if (computeFilterChipPlan(units, inlineWidth).hiddenCount > 0) {
+      return { availableWidth: innerWidth, ownLine: true };
+    }
+
+    return { availableWidth: inlineWidth, ownLine: false };
   }
-
-  if (computeFilterChipPlan(units, inlineWidth).hiddenCount > 0) {
-    return { availableWidth: innerWidth, ownLine: true };
-  }
-
-  return { availableWidth: inlineWidth, ownLine: false };
 }
 
 // Returns how many units stay on the line. One unit is always visible, even
@@ -217,12 +220,12 @@ export function computeFilterChipPlan(
     return { hiddenCount: 0, visibleCount: units.length };
   }
 
-  const widths = units.map(unitWidth);
-  const budget = availableWidth - clearAllReserve - lineSafety;
-  const fullWidth = widths.reduce(
-    (sum, width, index) => sum + width + (index > 0 ? unitGap : 0),
-    0,
-  );
+  const widths = units.map(unitWidth),
+    budget = availableWidth - clearAllReserve - lineSafety,
+    fullWidth = widths.reduce(
+      (sum, width, index) => sum + width + (index > 0 ? unitGap : 0),
+      0,
+    );
 
   if (fullWidth <= budget) {
     return { hiddenCount: 0, visibleCount: units.length };

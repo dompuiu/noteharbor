@@ -91,11 +91,13 @@ describe("showcase toolbar styles", () => {
     expect(progress[1]).toMatch(/min-width:\s*0/);
     expect(progress[1]).toMatch(/max-width:\s*100%/);
 
-    const meter = requireMatch(styles, /\n\.showcase-progress\s*\{([^}]*)\}/);
-    expect(meter).not.toBeNull();
-    expect(meter[1]).toMatch(/flex:\s*0 1 auto/);
-    expect(meter[1]).toMatch(/width:\s*120px/);
-    expect(meter[1]).toMatch(/min-width:\s*40px/);
+    {
+      const meter = requireMatch(styles, /\n\.showcase-progress\s*\{([^}]*)\}/);
+      expect(meter).not.toBeNull();
+      expect(meter[1]).toMatch(/flex:\s*0 1 auto/);
+      expect(meter[1]).toMatch(/width:\s*120px/);
+      expect(meter[1]).toMatch(/min-width:\s*40px/);
+    }
   });
 
   test("each labeled control can stack its caption over its pill", () => {

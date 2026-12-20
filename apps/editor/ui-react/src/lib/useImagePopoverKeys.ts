@@ -175,25 +175,27 @@ export function useImagePopoverKeys(options: ImagePopoverKeyOptions): void {
         return;
       }
 
-      const direction = directionOf(event);
+      {
+        const direction = directionOf(event);
 
-      if (direction) {
-        current.keyHeldRef.current = true;
-      }
+        if (direction) {
+          current.keyHeldRef.current = true;
+        }
 
-      // Ctrl, Cmd and Shift are interchangeable for the arrow intents. The pan
-      // rule runs before the modifier guard below so those presses land.
-      if (panRule(event, direction, current)) {
-        return;
-      }
-
-      if (hasModifierPressed(event)) {
-        return;
-      }
-
-      for (const rule of imagePopoverRules) {
-        if (rule(event, direction, current)) {
+        // Ctrl, Cmd and Shift are interchangeable for the arrow intents. The pan
+        // rule runs before the modifier guard below so those presses land.
+        if (panRule(event, direction, current)) {
           return;
+        }
+
+        if (hasModifierPressed(event)) {
+          return;
+        }
+
+        for (const rule of imagePopoverRules) {
+          if (rule(event, direction, current)) {
+            return;
+          }
         }
       }
     }

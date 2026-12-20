@@ -82,25 +82,25 @@ export function useImagePanZoom({
   src,
   thumb,
 }: Options): ImagePanZoom {
-  const imageRef = useRef<HTMLImageElement | null>(null);
-  const imageWrapRef = useRef<HTMLDivElement | null>(null);
-  const dragRef = useRef<{
-    offset: Offset;
-    pointerId: number;
-    x: number;
-    y: number;
-  } | null>(null);
-  const offsetRef = useRef<Offset>({ x: 0, y: 0 });
-  const zoomScaleRef = useRef(0);
-  const [isDragging, setIsDragging] = useState(false);
-  const [fitSize, setFitSize] = useState<Size>({ width: 0, height: 0 });
-  const [naturalSize, setNaturalSize] = useState<Size>({ width: 0, height: 0 });
-  const [offset, setOffset] = useState<Offset>({ x: 0, y: 0 });
-  const [viewportSize, setViewportSize] = useState<Size>({
-    width: 0,
-    height: 0,
-  });
-  const [zoomScale, setZoomScale] = useState(0);
+  const imageRef = useRef<HTMLImageElement | null>(null),
+    imageWrapRef = useRef<HTMLDivElement | null>(null),
+    dragRef = useRef<{
+      offset: Offset;
+      pointerId: number;
+      x: number;
+      y: number;
+    } | null>(null),
+    offsetRef = useRef<Offset>({ x: 0, y: 0 }),
+    zoomScaleRef = useRef(0),
+    [isDragging, setIsDragging] = useState(false),
+    [fitSize, setFitSize] = useState<Size>({ width: 0, height: 0 }),
+    [naturalSize, setNaturalSize] = useState<Size>({ width: 0, height: 0 }),
+    [offset, setOffset] = useState<Offset>({ x: 0, y: 0 }),
+    [viewportSize, setViewportSize] = useState<Size>({
+      width: 0,
+      height: 0,
+    }),
+    [zoomScale, setZoomScale] = useState(0);
 
   // Panning updates the offset on every pointer move; the key handler reads
   // it through a ref so its window listener is not torn down and re-added for
@@ -111,45 +111,6 @@ export function useImagePanZoom({
     zoomScaleRef.current = zoomScale;
   }, [zoomScale]);
 
-  const zoomed = hasImage && zoomScale > 0;
-  const fitScale = getFitScale(naturalSize, fitSize);
-  const shownScale = getShownScale(zoomed, zoomScale, fitScale);
-  const scaledSize = getScaledSize(naturalSize, zoomScale);
-  const overflowX = getOverflow(scaledSize.width, viewportSize.width);
-  const overflowY = getOverflow(scaledSize.height, viewportSize.height);
-  const pannable = isPannable(zoomed, overflowX, overflowY);
-  const effectiveOffset = zoomScale ? clampOffset(offset) : offset;
-
-  useLayoutEffect(() => {
-    offsetRef.current = effectiveOffset;
-  }, [effectiveOffset]);
-  const maxZoomScale = getMaxZoomScale(fitScale);
-  // A broken scan still shows the instrument, but every control in it is
-  // inert: there are no pixels to step through.
-  const canZoomIn = canZoomInFrom({
-    fitScale,
-    fullLoaded,
-    hasImage,
-    maxZoomScale,
-    zoomScale,
-    zoomed,
-  });
-  const canZoomOut = hasImage && zoomed;
-  const showThumb = shouldShowThumb({
-    fullLoaded,
-    hasImage,
-    src,
-    thumb,
-    zoomed,
-  });
-  const actualSize = getActualSizeState({
-    fitScale,
-    fullLoaded,
-    hasImage,
-    scale: zoomScale,
-    zoomed,
-  });
-
   // An axis with no overflow has nothing to pan, so it keeps the image
   // centred. Without this a zoomed plate smaller than the well would snap to
   // the top-left corner on its first step.
@@ -158,10 +119,10 @@ export function useImagePanZoom({
     scale = zoomScale,
     size = viewportSize,
   ): Offset {
-    const scaledWidth = naturalSize.width * scale;
-    const scaledHeight = naturalSize.height * scale;
-    const minX = Math.min(0, size.width - scaledWidth);
-    const minY = Math.min(0, size.height - scaledHeight);
+    const scaledWidth = naturalSize.width * scale,
+      scaledHeight = naturalSize.height * scale,
+      minX = Math.min(0, size.width - scaledWidth),
+      minY = Math.min(0, size.height - scaledHeight);
 
     return {
       x:
@@ -175,431 +136,502 @@ export function useImagePanZoom({
     };
   }
 
-  // The fitted box is what the plate occupies in the fit view. While the
-  // popover is zoomed the image is lifted out of the flow and sized inline, so
-  // lifting that inline size for one synchronous read measures the fit again.
-  // Without this, switching from one face to the other would keep the old
-  // face's fit, and with it a wrong zoom ladder and 1:1 stop. Only the image is
-  // touched, so a measurement that arrives after the reader has left the zoom
-  // cannot leave the well itself in the zoomed layout.
-  function measureFitBox(image: HTMLImageElement, natural: Size): void {
-    const zoomedNow = zoomScaleRef.current > 0;
-    const inlineStyle = image.getAttribute("style") || "";
+  {
+    const zoomed = hasImage && zoomScale > 0,
+      fitScale = getFitScale(naturalSize, fitSize),
+      shownScale = getShownScale(zoomed, zoomScale, fitScale),
+      scaledSize = getScaledSize(naturalSize, zoomScale),
+      overflowX = getOverflow(scaledSize.width, viewportSize.width),
+      overflowY = getOverflow(scaledSize.height, viewportSize.height),
+      pannable = isPannable(zoomed, overflowX, overflowY),
+      effectiveOffset = zoomScale ? clampOffset(offset) : offset;
 
-    let imageRect;
+    useLayoutEffect(() => {
+      offsetRef.current = effectiveOffset;
+    }, [effectiveOffset]);
+    {
+      const maxZoomScale = getMaxZoomScale(fitScale),
+        // A broken scan still shows the instrument, but every control in it is
+        // inert: there are no pixels to step through.
+        canZoomIn = canZoomInFrom({
+          fitScale,
+          fullLoaded,
+          hasImage,
+          maxZoomScale,
+          zoomScale,
+          zoomed,
+        }),
+        canZoomOut = hasImage && zoomed,
+        showThumb = shouldShowThumb({
+          fullLoaded,
+          hasImage,
+          src,
+          thumb,
+          zoomed,
+        }),
+        actualSize = getActualSizeState({
+          fitScale,
+          fullLoaded,
+          hasImage,
+          scale: zoomScale,
+          zoomed,
+        });
 
-    if (zoomedNow) {
-      image.removeAttribute("style");
+      // The fitted box is what the plate occupies in the fit view. While the
+      // popover is zoomed the image is lifted out of the flow and sized inline, so
+      // lifting that inline size for one synchronous read measures the fit again.
+      // Without this, switching from one face to the other would keep the old
+      // face's fit, and with it a wrong zoom ladder and 1:1 stop. Only the image is
+      // touched, so a measurement that arrives after the reader has left the zoom
+      // cannot leave the well itself in the zoomed layout.
+      function measureFitBox(image: HTMLImageElement, natural: Size): void {
+        const zoomedNow = zoomScaleRef.current > 0,
+          inlineStyle = image.getAttribute("style") || "";
 
-      try {
-        imageRect = image.getBoundingClientRect();
-      } catch (measureError) {
-        image.setAttribute("style", inlineStyle);
-        throw measureError;
+        let imageRect;
+
+        if (zoomedNow) {
+          image.removeAttribute("style");
+
+          try {
+            imageRect = image.getBoundingClientRect();
+          } catch (measureError) {
+            image.setAttribute("style", inlineStyle);
+            throw measureError;
+          }
+          image.setAttribute("style", inlineStyle);
+        } else {
+          imageRect = image.getBoundingClientRect();
+        }
+
+        if (imageRect.width && imageRect.height) {
+          const fitted = {
+              width: imageRect.width,
+              height: imageRect.height,
+            },
+            // A face whose fit is larger than the retained zoom would leave the
+            // plate below its own fit. The zoom view is never smaller than the fit,
+            // so clamp the retained scale up to this face's fit rather than dropping
+            // the zoom: the front/back switch keeps it.
+            faceFitScale = natural.width > 0 ? fitted.width / natural.width : 0;
+
+          if (
+            zoomedNow &&
+            faceFitScale > 0 &&
+            zoomScaleRef.current < faceFitScale - ZOOM_EPSILON
+          ) {
+            setZoomScale(faceFitScale);
+          }
+
+          setFitSize((current) =>
+            sameSize(current, fitted) ? current : fitted,
+          );
+        }
       }
-      image.setAttribute("style", inlineStyle);
-    } else {
-      imageRect = image.getBoundingClientRect();
-    }
 
-    if (imageRect.width && imageRect.height) {
-      const fitted = {
-        width: imageRect.width,
-        height: imageRect.height,
-      };
+      function measureImage(): void {
+        const image = imageRef.current;
 
-      // A face whose fit is larger than the retained zoom would leave the
-      // plate below its own fit. The zoom view is never smaller than the fit,
-      // so clamp the retained scale up to this face's fit rather than dropping
-      // the zoom: the front/back switch keeps it.
-      const faceFitScale = natural.width > 0 ? fitted.width / natural.width : 0;
+        if (!image) {
+          return;
+        }
 
-      if (
-        zoomedNow &&
-        faceFitScale > 0 &&
-        zoomScaleRef.current < faceFitScale - ZOOM_EPSILON
-      ) {
-        setZoomScale(faceFitScale);
-      }
-
-      setFitSize((current) => (sameSize(current, fitted) ? current : fitted));
-    }
-  }
-
-  function measureImage(): void {
-    const image = imageRef.current;
-
-    if (!image) {
-      return;
-    }
-
-    const natural = {
-      width: image.naturalWidth || 0,
-      height: image.naturalHeight || 0,
-    };
-    setNaturalSize((current) =>
-      sameSize(current, natural) ? current : natural,
-    );
-    measureFitBox(image, natural);
-  }
-
-  function wrapRect(): DOMRect | null {
-    const rect = imageWrapRef.current?.getBoundingClientRect();
-
-    return rect?.width && rect.height ? rect : null;
-  }
-
-  function syncViewportSize(nextViewportSize: Size): void {
-    setViewportSize((current) =>
-      sameSize(current, nextViewportSize) ? current : nextViewportSize,
-    );
-  }
-
-  function measureViewport(): void {
-    const imageWrapRect = wrapRect();
-
-    if (!imageWrapRect) {
-      return;
-    }
-
-    syncViewportSize({
-      width: imageWrapRect.width,
-      height: imageWrapRect.height,
-    });
-  }
-
-  function anchorInViewport(event: ViewportPoint): Offset | null {
-    const imageWrapRect = wrapRect();
-
-    if (!imageWrapRect) {
-      return null;
-    }
-
-    return {
-      x: event.clientX - imageWrapRect.left,
-      y: event.clientY - imageWrapRect.top,
-    };
-  }
-
-  function liveViewportSize(): Size {
-    const imageWrapRect = wrapRect();
-
-    return imageWrapRect
-      ? { width: imageWrapRect.width, height: imageWrapRect.height }
-      : viewportSize;
-  }
-
-  function resetZoom(): void {
-    setZoomScale(0);
-    setOffset({ x: 0, y: 0 });
-    setIsDragging(false);
-    dragRef.current = null;
-  }
-
-  function getNextZoomScale(direction: number): number {
-    const ladder = POPOVER_ZOOM_LEVELS.map((level) => fitScale * level);
-    const currentScale = zoomed ? zoomScale : fitScale;
-
-    if (direction > 0) {
-      return (
-        ladder.find((scale) => scale > currentScale + ZOOM_EPSILON) ??
-        currentScale
-      );
-    }
-
-    const lowerScale = [...ladder]
-      .reverse()
-      .find((scale) => scale < currentScale - ZOOM_EPSILON);
-
-    return lowerScale ?? 0;
-  }
-
-  function zoomTo(nextScale: number, anchor: Offset | null = null): void {
-    if (!hasImage) {
-      return;
-    }
-
-    if (!nextScale || nextScale <= fitScale + ZOOM_EPSILON) {
-      resetZoom();
-      return;
-    }
-
-    // A step up needs this scan's measured fit; a step back only needs the
-    // zoom already held, so it still works while the next scan loads.
-    if (!fullLoaded || !fitScale) {
-      return;
-    }
-
-    const viewport = liveViewportSize();
-    syncViewportSize(viewport);
-    const point = anchor ?? {
-      x: viewport.width / 2,
-      y: viewport.height / 2,
-    };
-
-    if (!zoomed) {
-      // Centre the clicked point instead of pinning it to the top-left corner.
-      const fitOrigin = {
-        x: (viewport.width - fitSize.width) / 2,
-        y: (viewport.height - fitSize.height) / 2,
-      };
-      const anchorPoint = {
-        x: (point.x - fitOrigin.x) / fitScale,
-        y: (point.y - fitOrigin.y) / fitScale,
-      };
-
-      setZoomScale(nextScale);
-      setOffset(
-        clampOffset(
-          {
-            x: viewport.width / 2 - anchorPoint.x * nextScale,
-            y: viewport.height / 2 - anchorPoint.y * nextScale,
-          },
-          nextScale,
-          viewport,
-        ),
-      );
-      return;
-    }
-
-    const currentOffset = offsetRef.current;
-    const naturalPoint = {
-      x: (point.x - currentOffset.x) / zoomScale,
-      y: (point.y - currentOffset.y) / zoomScale,
-    };
-
-    setZoomScale(nextScale);
-    setOffset(
-      clampOffset(
         {
-          x: point.x - naturalPoint.x * nextScale,
-          y: point.y - naturalPoint.y * nextScale,
-        },
-        nextScale,
-        viewport,
-      ),
-    );
+          const natural = {
+            width: image.naturalWidth || 0,
+            height: image.naturalHeight || 0,
+          };
+          setNaturalSize((current) =>
+            sameSize(current, natural) ? current : natural,
+          );
+          measureFitBox(image, natural);
+        }
+      }
+
+      function wrapRect(): DOMRect | null {
+        const rect = imageWrapRef.current?.getBoundingClientRect();
+
+        return rect?.width && rect.height ? rect : null;
+      }
+
+      function syncViewportSize(nextViewportSize: Size): void {
+        setViewportSize((current) =>
+          sameSize(current, nextViewportSize) ? current : nextViewportSize,
+        );
+      }
+
+      function measureViewport(): void {
+        const imageWrapRect = wrapRect();
+
+        if (!imageWrapRect) {
+          return;
+        }
+
+        syncViewportSize({
+          width: imageWrapRect.width,
+          height: imageWrapRect.height,
+        });
+      }
+
+      function anchorInViewport(event: ViewportPoint): Offset | null {
+        const imageWrapRect = wrapRect();
+
+        if (!imageWrapRect) {
+          return null;
+        }
+
+        return {
+          x: event.clientX - imageWrapRect.left,
+          y: event.clientY - imageWrapRect.top,
+        };
+      }
+
+      function liveViewportSize(): Size {
+        const imageWrapRect = wrapRect();
+
+        return imageWrapRect
+          ? { width: imageWrapRect.width, height: imageWrapRect.height }
+          : viewportSize;
+      }
+
+      function resetZoom(): void {
+        setZoomScale(0);
+        setOffset({ x: 0, y: 0 });
+        setIsDragging(false);
+        dragRef.current = null;
+      }
+
+      function getNextZoomScale(direction: number): number {
+        const ladder = POPOVER_ZOOM_LEVELS.map((level) => fitScale * level),
+          currentScale = zoomed ? zoomScale : fitScale;
+
+        if (direction > 0) {
+          return (
+            ladder.find((scale) => scale > currentScale + ZOOM_EPSILON) ??
+            currentScale
+          );
+        }
+
+        {
+          const lowerScale = [...ladder]
+            .reverse()
+            .find((scale) => scale < currentScale - ZOOM_EPSILON);
+
+          return lowerScale ?? 0;
+        }
+      }
+
+      function zoomTo(nextScale: number, anchor: Offset | null = null): void {
+        if (!hasImage) {
+          return;
+        }
+
+        if (!nextScale || nextScale <= fitScale + ZOOM_EPSILON) {
+          resetZoom();
+          return;
+        }
+
+        // A step up needs this scan's measured fit; a step back only needs the
+        // zoom already held, so it still works while the next scan loads.
+        if (!fullLoaded || !fitScale) {
+          return;
+        }
+
+        const viewport = liveViewportSize();
+        syncViewportSize(viewport);
+        {
+          const point = anchor ?? {
+            x: viewport.width / 2,
+            y: viewport.height / 2,
+          };
+
+          if (!zoomed) {
+            // Centre the clicked point instead of pinning it to the top-left corner.
+            const fitOrigin = {
+                x: (viewport.width - fitSize.width) / 2,
+                y: (viewport.height - fitSize.height) / 2,
+              },
+              anchorPoint = {
+                x: (point.x - fitOrigin.x) / fitScale,
+                y: (point.y - fitOrigin.y) / fitScale,
+              };
+
+            setZoomScale(nextScale);
+            setOffset(
+              clampOffset(
+                {
+                  x: viewport.width / 2 - anchorPoint.x * nextScale,
+                  y: viewport.height / 2 - anchorPoint.y * nextScale,
+                },
+                nextScale,
+                viewport,
+              ),
+            );
+            return;
+          }
+
+          {
+            const currentOffset = offsetRef.current,
+              naturalPoint = {
+                x: (point.x - currentOffset.x) / zoomScale,
+                y: (point.y - currentOffset.y) / zoomScale,
+              };
+
+            setZoomScale(nextScale);
+            setOffset(
+              clampOffset(
+                {
+                  x: point.x - naturalPoint.x * nextScale,
+                  y: point.y - naturalPoint.y * nextScale,
+                },
+                nextScale,
+                viewport,
+              ),
+            );
+          }
+        }
+      }
+
+      function changeZoom(
+        direction: number,
+        anchor: Offset | null = null,
+      ): void {
+        zoomTo(getNextZoomScale(direction), anchor);
+      }
+
+      function zoomIn(): void {
+        changeZoom(1);
+      }
+
+      function zoomOut(): void {
+        changeZoom(-1);
+      }
+
+      function toggleZoom(event: ViewportPoint): void {
+        if (zoomed) {
+          resetZoom();
+          return;
+        }
+
+        changeZoom(1, anchorInViewport(event));
+      }
+
+      function panBy(deltaX: number, deltaY: number): void {
+        if (!pannable) {
+          return;
+        }
+
+        setOffset((currentOffset) => {
+          const base = clampOffset(currentOffset);
+          return clampOffset({
+            x: base.x + deltaX,
+            y: base.y + deltaY,
+          });
+        });
+      }
+
+      // A modified arrow moves the plate by a fraction of the overflow on that
+      // axis, so the step gets shorter near an edge.
+      function panStep(direction: Direction): void {
+        if (direction === "left") {
+          panBy(overflowX * PAN_OVERFLOW_FRACTION, 0);
+        } else if (direction === "right") {
+          panBy(-overflowX * PAN_OVERFLOW_FRACTION, 0);
+        } else if (direction === "up") {
+          panBy(0, overflowY * PAN_OVERFLOW_FRACTION);
+        } else {
+          panBy(0, -overflowY * PAN_OVERFLOW_FRACTION);
+        }
+      }
+
+      function onImagePointerDown(
+        event: ReactPointerEvent<HTMLImageElement>,
+      ): void {
+        if (!pannable) {
+          return;
+        }
+
+        event.preventDefault();
+        event.currentTarget.setPointerCapture(event.pointerId);
+        dragRef.current = {
+          offset: effectiveOffset,
+          pointerId: event.pointerId,
+          x: event.clientX,
+          y: event.clientY,
+        };
+        setIsDragging(true);
+      }
+
+      function onImagePointerMove(
+        event: ReactPointerEvent<HTMLImageElement>,
+      ): void {
+        const drag = dragRef.current;
+
+        if (!drag || drag.pointerId !== event.pointerId) {
+          return;
+        }
+
+        setOffset(
+          clampOffset({
+            x: drag.offset.x + event.clientX - drag.x,
+            y: drag.offset.y + event.clientY - drag.y,
+          }),
+        );
+      }
+
+      function onImagePointerUp(
+        event: ReactPointerEvent<HTMLImageElement>,
+      ): void {
+        const drag = dragRef.current;
+
+        if (!drag || drag.pointerId !== event.pointerId) {
+          return;
+        }
+
+        if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+          event.currentTarget.releasePointerCapture(event.pointerId);
+        }
+        dragRef.current = null;
+        setIsDragging(false);
+      }
+
+      // A wheel over the plate zooms at the pointer. The overlay is a fixed room,
+      // so scrolling it would only walk the page behind: the wheel belongs to the
+      // image, and the native non-passive listener is what cancels the default.
+      {
+        const onImageWheel = useEffectEvent((event: WheelEvent) => {
+          event.preventDefault();
+
+          if (!fullLoaded) {
+            return;
+          }
+
+          changeZoom(event.deltaY < 0 ? 1 : -1, anchorInViewport(event));
+        });
+
+        // React delegates `wheel` through a passive root listener, where
+        // `preventDefault()` is a no-op (and warns). The image owns a native,
+        // non-passive listener instead so zooming does not also scroll the overlay.
+        // The listener is attached once per painted image and reads the latest
+        // handler, so it is never torn down and re-added while zooming.
+        useEffect(() => {
+          const image = imageRef.current;
+
+          if (!image) {
+            return;
+          }
+
+          image.addEventListener("wheel", onImageWheel, { passive: false });
+
+          return () => image.removeEventListener("wheel", onImageWheel);
+        }, [displayedSrc]);
+      }
+
+      // The zoom belongs to the note, not the face: a note's front and back keep
+      // the chosen scale, while opening another note returns the popover to Fit.
+      {
+        const [zoomedNoteKey, setZoomedNoteKey] = useState(noteKey);
+        if (zoomedNoteKey !== noteKey) {
+          setZoomedNoteKey(noteKey);
+          setZoomScale(0);
+          setOffset({ x: 0, y: 0 });
+          setIsDragging(false);
+        }
+      }
+      useLayoutEffect(() => {
+        dragRef.current = null;
+      }, [noteKey]);
+
+      // Measuring is only needed for zoom and the level readout, so let the new
+      // plate paint first. A layout effect here forced a rect read and a second
+      // synchronous render before every page could appear. The overlay is watched
+      // beside the well: zooming pins the well's height, and the observer catches
+      // any size change after a face switch or a window resize.
+      {
+        const lastMeasuredSrcRef = useRef<string | null>(null),
+          measurePlate = useEffectEvent((includeImage: boolean) => {
+            measureViewport();
+            if (includeImage) {
+              measureImage();
+            }
+          });
+        useEffect(() => {
+          if (!displayedSrc) {
+            lastMeasuredSrcRef.current = null;
+            return;
+          }
+
+          const imageWrap = imageWrapRef.current;
+
+          if (!imageWrap) {
+            return;
+          }
+
+          {
+            const includeImage = lastMeasuredSrcRef.current !== displayedSrc;
+            lastMeasuredSrcRef.current = displayedSrc;
+            measurePlate(includeImage);
+          }
+
+          if (typeof ResizeObserver === "undefined") {
+            return;
+          }
+
+          {
+            const resizeObserver = new ResizeObserver(() => {
+              measurePlate(true);
+            });
+            resizeObserver.observe(imageWrap);
+
+            {
+              const overlay = overlayRef.current;
+
+              if (overlay) {
+                resizeObserver.observe(overlay);
+              }
+            }
+
+            return () => resizeObserver.disconnect();
+          }
+        }, [displayedSrc, overlayRef]);
+      }
+
+      {
+        const imageWrapClassName = getImageWrapClassName({
+            isDragging,
+            pannable,
+            showThumb,
+            zoomed,
+          }),
+          imageWrapStyle = getImageWrapStyle(zoomed, fitSize),
+          imageStyle = getImageStyle(zoomed, scaledSize, effectiveOffset),
+          zoomPercent = getZoomPercent(hasImage, fullLoaded, shownScale);
+
+        return {
+          actualSize,
+          canZoomIn,
+          canZoomOut,
+          imageRef,
+          imageStyle,
+          imageWrapClassName,
+          imageWrapRef,
+          imageWrapStyle,
+          measureImage,
+          onImagePointerDown,
+          onImagePointerMove,
+          onImagePointerUp,
+          panStep,
+          pannable,
+          resetZoom,
+          showThumb,
+          toggleZoom,
+          zoomIn,
+          zoomOut,
+          zoomPercent,
+          zoomTo,
+          zoomed,
+        };
+      }
+    }
   }
-
-  function changeZoom(direction: number, anchor: Offset | null = null): void {
-    zoomTo(getNextZoomScale(direction), anchor);
-  }
-
-  function zoomIn(): void {
-    changeZoom(1);
-  }
-
-  function zoomOut(): void {
-    changeZoom(-1);
-  }
-
-  function toggleZoom(event: ViewportPoint): void {
-    if (zoomed) {
-      resetZoom();
-      return;
-    }
-
-    changeZoom(1, anchorInViewport(event));
-  }
-
-  function panBy(deltaX: number, deltaY: number): void {
-    if (!pannable) {
-      return;
-    }
-
-    setOffset((currentOffset) => {
-      const base = clampOffset(currentOffset);
-      return clampOffset({
-        x: base.x + deltaX,
-        y: base.y + deltaY,
-      });
-    });
-  }
-
-  // A modified arrow moves the plate by a fraction of the overflow on that
-  // axis, so the step gets shorter near an edge.
-  function panStep(direction: Direction): void {
-    if (direction === "left") {
-      panBy(overflowX * PAN_OVERFLOW_FRACTION, 0);
-    } else if (direction === "right") {
-      panBy(-overflowX * PAN_OVERFLOW_FRACTION, 0);
-    } else if (direction === "up") {
-      panBy(0, overflowY * PAN_OVERFLOW_FRACTION);
-    } else {
-      panBy(0, -overflowY * PAN_OVERFLOW_FRACTION);
-    }
-  }
-
-  function onImagePointerDown(
-    event: ReactPointerEvent<HTMLImageElement>,
-  ): void {
-    if (!pannable) {
-      return;
-    }
-
-    event.preventDefault();
-    event.currentTarget.setPointerCapture(event.pointerId);
-    dragRef.current = {
-      offset: effectiveOffset,
-      pointerId: event.pointerId,
-      x: event.clientX,
-      y: event.clientY,
-    };
-    setIsDragging(true);
-  }
-
-  function onImagePointerMove(
-    event: ReactPointerEvent<HTMLImageElement>,
-  ): void {
-    const drag = dragRef.current;
-
-    if (!drag || drag.pointerId !== event.pointerId) {
-      return;
-    }
-
-    setOffset(
-      clampOffset({
-        x: drag.offset.x + event.clientX - drag.x,
-        y: drag.offset.y + event.clientY - drag.y,
-      }),
-    );
-  }
-
-  function onImagePointerUp(event: ReactPointerEvent<HTMLImageElement>): void {
-    const drag = dragRef.current;
-
-    if (!drag || drag.pointerId !== event.pointerId) {
-      return;
-    }
-
-    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
-      event.currentTarget.releasePointerCapture(event.pointerId);
-    }
-    dragRef.current = null;
-    setIsDragging(false);
-  }
-
-  // A wheel over the plate zooms at the pointer. The overlay is a fixed room,
-  // so scrolling it would only walk the page behind: the wheel belongs to the
-  // image, and the native non-passive listener is what cancels the default.
-  const onImageWheel = useEffectEvent((event: WheelEvent) => {
-    event.preventDefault();
-
-    if (!fullLoaded) {
-      return;
-    }
-
-    changeZoom(event.deltaY < 0 ? 1 : -1, anchorInViewport(event));
-  });
-
-  // React delegates `wheel` through a passive root listener, where
-  // `preventDefault()` is a no-op (and warns). The image owns a native,
-  // non-passive listener instead so zooming does not also scroll the overlay.
-  // The listener is attached once per painted image and reads the latest
-  // handler, so it is never torn down and re-added while zooming.
-  useEffect(() => {
-    const image = imageRef.current;
-
-    if (!image) {
-      return;
-    }
-
-    image.addEventListener("wheel", onImageWheel, { passive: false });
-
-    return () => image.removeEventListener("wheel", onImageWheel);
-  }, [displayedSrc]);
-
-  // The zoom belongs to the note, not the face: a note's front and back keep
-  // the chosen scale, while opening another note returns the popover to Fit.
-  const [zoomedNoteKey, setZoomedNoteKey] = useState(noteKey);
-  if (zoomedNoteKey !== noteKey) {
-    setZoomedNoteKey(noteKey);
-    setZoomScale(0);
-    setOffset({ x: 0, y: 0 });
-    setIsDragging(false);
-  }
-  useLayoutEffect(() => {
-    dragRef.current = null;
-  }, [noteKey]);
-
-  // Measuring is only needed for zoom and the level readout, so let the new
-  // plate paint first. A layout effect here forced a rect read and a second
-  // synchronous render before every page could appear. The overlay is watched
-  // beside the well: zooming pins the well's height, and the observer catches
-  // any size change after a face switch or a window resize.
-  const lastMeasuredSrcRef = useRef<string | null>(null);
-  const measurePlate = useEffectEvent((includeImage: boolean) => {
-    measureViewport();
-    if (includeImage) {
-      measureImage();
-    }
-  });
-  useEffect(() => {
-    if (!displayedSrc) {
-      lastMeasuredSrcRef.current = null;
-      return;
-    }
-
-    const imageWrap = imageWrapRef.current;
-
-    if (!imageWrap) {
-      return;
-    }
-
-    const includeImage = lastMeasuredSrcRef.current !== displayedSrc;
-    lastMeasuredSrcRef.current = displayedSrc;
-    measurePlate(includeImage);
-
-    if (typeof ResizeObserver === "undefined") {
-      return;
-    }
-
-    const resizeObserver = new ResizeObserver(() => {
-      measurePlate(true);
-    });
-    resizeObserver.observe(imageWrap);
-
-    const overlay = overlayRef.current;
-
-    if (overlay) {
-      resizeObserver.observe(overlay);
-    }
-
-    return () => resizeObserver.disconnect();
-  }, [displayedSrc, overlayRef]);
-
-  const imageWrapClassName = getImageWrapClassName({
-    isDragging,
-    pannable,
-    showThumb,
-    zoomed,
-  });
-  const imageWrapStyle = getImageWrapStyle(zoomed, fitSize);
-  const imageStyle = getImageStyle(zoomed, scaledSize, effectiveOffset);
-  const zoomPercent = getZoomPercent(hasImage, fullLoaded, shownScale);
-
-  return {
-    actualSize,
-    canZoomIn,
-    canZoomOut,
-    imageRef,
-    imageStyle,
-    imageWrapClassName,
-    imageWrapRef,
-    imageWrapStyle,
-    measureImage,
-    onImagePointerDown,
-    onImagePointerMove,
-    onImagePointerUp,
-    panStep,
-    pannable,
-    resetZoom,
-    showThumb,
-    toggleZoom,
-    zoomIn,
-    zoomOut,
-    zoomPercent,
-    zoomTo,
-    zoomed,
-  };
 }

@@ -62,13 +62,15 @@ afterEach(() => {
 
 describe("Note editor clipboard actions", () => {
   test("copies the current draft fields as a tab-separated row", async () => {
-    const user = userEvent.setup();
-    const writeText = vi.fn().mockResolvedValue(undefined);
+    const user = userEvent.setup(),
+      writeText = vi.fn().mockResolvedValue(undefined);
     setClipboard({ writeText });
     await renderLoadedForm();
-    const denomination = screen.getByLabelText("Denomination");
-    await user.clear(denomination);
-    await user.type(denomination, "20 lei");
+    {
+      const denomination = screen.getByLabelText("Denomination");
+      await user.clear(denomination);
+      await user.type(denomination, "20 lei");
+    }
 
     await user.click(screen.getByRole("button", { name: "Copy note details" }));
 
@@ -106,18 +108,18 @@ describe("Note editor clipboard actions", () => {
 
   test("pastes details and tags into the draft", async () => {
     const row = [
-      "20 lei",
-      "1917",
-      "Fr. 2",
-      "PMG",
-      "66 EPQ",
-      "W",
-      "SER-2",
-      "https://example.test/note",
-      "silver, proof",
-      "pasted note",
-    ].join("\t");
-    const user = userEvent.setup();
+        "20 lei",
+        "1917",
+        "Fr. 2",
+        "PMG",
+        "66 EPQ",
+        "W",
+        "SER-2",
+        "https://example.test/note",
+        "silver, proof",
+        "pasted note",
+      ].join("\t"),
+      user = userEvent.setup();
     setClipboard({ readText: vi.fn().mockResolvedValue(row) });
     await renderLoadedForm();
 

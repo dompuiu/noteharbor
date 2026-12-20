@@ -32,12 +32,14 @@ export function normalizeVisibleColumnKeysFor(
     return defaults;
   }
 
-  const savedValue: unknown[] = value;
-  const savedKeys = defaultVisibleColumnKeysFor(columns).filter((key) =>
-    savedValue.includes(key),
-  );
+  {
+    const savedValue: unknown[] = value,
+      savedKeys = defaultVisibleColumnKeysFor(columns).filter((key) =>
+        savedValue.includes(key),
+      );
 
-  return keepsADataColumnIn(columns, savedKeys) ? savedKeys : defaults;
+    return keepsADataColumnIn(columns, savedKeys) ? savedKeys : defaults;
+  }
 }
 
 // The one field column that must stay visible: once it is alone, its checkbox
@@ -74,13 +76,15 @@ export function readStoredTableState(
       return null;
     }
 
-    const parsedValue: unknown = JSON.parse(rawValue);
+    {
+      const parsedValue: unknown = JSON.parse(rawValue);
 
-    if (!parsedValue || typeof parsedValue !== "object") {
-      throw new Error("Saved table state is not an object");
+      if (!parsedValue || typeof parsedValue !== "object") {
+        throw new Error("Saved table state is not an object");
+      }
+
+      return parsedValue as StoredTableState;
     }
-
-    return parsedValue as StoredTableState;
   } catch {
     window.localStorage.removeItem(storageKey);
     return null;

@@ -26,10 +26,10 @@ function ShowcaseGhostAdd({
   onClick,
   variant = "bar",
 }: ShowcaseGhostAddProps) {
-  const hintId = useId();
-  const className = ["showcase-ghost-add", VARIANT_CLASS[variant]]
-    .filter(Boolean)
-    .join(" ");
+  const hintId = useId(),
+    className = ["showcase-ghost-add", VARIANT_CLASS[variant]]
+      .filter(Boolean)
+      .join(" ");
 
   return (
     <button

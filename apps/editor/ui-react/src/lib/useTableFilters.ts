@@ -26,14 +26,13 @@ export function useTableFilters({
   // Filter chips: view state only. A cold-opened slideshow URL carries the
   // chips so closing the slideshow returns to the same filtered table.
   const [conditions, setConditions] =
-    useState<FilterCondition[]>(initialConditions);
-  const hadConditionsRef = useRef(conditions.length > 0);
-  const hasActiveFilters = conditions.length > 0;
-
-  // Filters reset only when the viewed collection actually changes. Route
-  // changes (opening/closing the slideshow) leave them alone, and while a
-  // slideshow URL with filter+sort context is open the URL owns them.
-  const [filtersCollectionId, setFiltersCollectionId] = useState(collectionId);
+      useState<FilterCondition[]>(initialConditions),
+    hadConditionsRef = useRef(conditions.length > 0),
+    hasActiveFilters = conditions.length > 0,
+    // Filters reset only when the viewed collection actually changes. Route
+    // changes (opening/closing the slideshow) leave them alone, and while a
+    // slideshow URL with filter+sort context is open the URL owns them.
+    [filtersCollectionId, setFiltersCollectionId] = useState(collectionId);
   if (filtersCollectionId !== collectionId) {
     setFiltersCollectionId(collectionId);
     if (!(
@@ -43,19 +42,21 @@ export function useTableFilters({
     }
   }
 
-  const readCurrentRoute = useEffectEvent(() => currentRoute);
+  {
+    const readCurrentRoute = useEffectEvent(() => currentRoute);
 
-  useEffect(() => {
-    resetColumnScrollRef.current?.();
+    useEffect(() => {
+      resetColumnScrollRef.current?.();
 
-    const route = readCurrentRoute();
+      const route = readCurrentRoute();
 
-    if (route.kind === "slideshow" && hasSlideshowContext(route)) {
-      return;
-    }
+      if (route.kind === "slideshow" && hasSlideshowContext(route)) {
+        return;
+      }
 
-    filterBarRef.current?.reset();
-  }, [collectionId, filterBarRef, resetColumnScrollRef]);
+      filterBarRef.current?.reset();
+    }, [collectionId, filterBarRef, resetColumnScrollRef]);
+  }
 
   useEffect(() => {
     // Clearing the filters brings the whole table back: return the columns to

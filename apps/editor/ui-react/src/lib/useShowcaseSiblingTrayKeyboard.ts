@@ -47,8 +47,10 @@ function focusTrayStopAt(panel: HTMLElement | null, index: number) {
     return;
   }
 
-  const clamped = Math.min(Math.max(index, 0), stops.length - 1);
-  focusTrayStop(stops[clamped]);
+  {
+    const clamped = Math.min(Math.max(index, 0), stops.length - 1);
+    focusTrayStop(stops[clamped]);
+  }
 }
 
 // Clamped, not wrapped, matching the Showcase canvas walk. Arrows pressed in
@@ -61,28 +63,32 @@ function moveTrayFocus(panel: HTMLElement | null, offset: number) {
     return;
   }
 
-  const { activeElement } = document;
-  const currentIndex =
-    activeElement instanceof HTMLElement ? stops.indexOf(activeElement) : -1;
+  {
+    const { activeElement } = document,
+      currentIndex =
+        activeElement instanceof HTMLElement
+          ? stops.indexOf(activeElement)
+          : -1;
 
-  if (currentIndex < 0) {
-    // Enter hands focus to Replace note; an arrow brings it back to the pick
-    // instead of restarting the filmstrip. With no pick yet, the walking
-    // direction still decides which end to enter from.
-    const selectedStop = panel?.querySelector<HTMLElement>(
-      `.showcase-tray-card.is-selected ${TRAY_STOP}`,
-    );
+    if (currentIndex < 0) {
+      // Enter hands focus to Replace note; an arrow brings it back to the pick
+      // instead of restarting the filmstrip. With no pick yet, the walking
+      // direction still decides which end to enter from.
+      const selectedStop = panel?.querySelector<HTMLElement>(
+        `.showcase-tray-card.is-selected ${TRAY_STOP}`,
+      );
 
-    if (selectedStop) {
-      focusTrayStop(selectedStop);
+      if (selectedStop) {
+        focusTrayStop(selectedStop);
+        return;
+      }
+
+      focusTrayStopAt(panel, offset > 0 ? 0 : stops.length - 1);
       return;
     }
 
-    focusTrayStopAt(panel, offset > 0 ? 0 : stops.length - 1);
-    return;
+    focusTrayStopAt(panel, currentIndex + offset);
   }
-
-  focusTrayStopAt(panel, currentIndex + offset);
 }
 
 function handleTrayArrow(event: KeyboardEvent, panel: HTMLElement | null) {
@@ -140,39 +146,45 @@ export function useShowcaseSiblingTrayKeyboard({
       return;
     }
 
-    const active = document.activeElement;
-    const userInsideTray =
-      active instanceof Node && panel !== active && panel.contains(active);
+    {
+      const active = document.activeElement,
+        userInsideTray =
+          active instanceof Node && panel !== active && panel.contains(active);
 
-    if (userInsideTray) {
-      return;
+      if (userInsideTray) {
+        return;
+      }
     }
 
-    const first = panel.querySelector<HTMLElement>(
-      `.showcase-tray-list ${TRAY_STOP}`,
-    );
+    {
+      const first = panel.querySelector<HTMLElement>(
+        `.showcase-tray-list ${TRAY_STOP}`,
+      );
 
-    if (first) {
-      focusTrayStop(first);
-      return;
+      if (first) {
+        focusTrayStop(first);
+        return;
+      }
     }
 
     panel.focus({ preventScroll: true });
   }, [loading, panelRef, siblings]);
 
-  const focusTrap = useFocusTrap(panelRef, {
-    enabled: !previewShown,
-    onDismiss: () => onClose(),
-  });
-  useWindowShortcuts([
-    (event) => {
-      if (previewShown) {
-        // The Image popover owns Escape and its own focus while it is open.
-        return;
-      }
+  {
+    const focusTrap = useFocusTrap(panelRef, {
+      enabled: !previewShown,
+      onDismiss: () => onClose(),
+    });
+    useWindowShortcuts([
+      (event) => {
+        if (previewShown) {
+          // The Image popover owns Escape and its own focus while it is open.
+          return;
+        }
 
-      handleTrayArrow(event, panelRef.current);
-    },
-    focusTrap,
-  ]);
+        handleTrayArrow(event, panelRef.current);
+      },
+      focusTrap,
+    ]);
+  }
 }

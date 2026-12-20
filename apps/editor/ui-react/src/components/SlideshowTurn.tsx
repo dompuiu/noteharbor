@@ -16,9 +16,9 @@ export function SlideshowTurn({
   note,
   onTurn,
 }: SlideshowTurnProps) {
-  const next = direction === "next";
-  const directionLabel = next ? "Next" : "Previous";
-  const name = note ? getNeighbourLabel(note) : edgeCopy;
+  const next = direction === "next",
+    directionLabel = next ? "Next" : "Previous",
+    name = note ? getNeighbourLabel(note) : edgeCopy;
 
   return (
     <button

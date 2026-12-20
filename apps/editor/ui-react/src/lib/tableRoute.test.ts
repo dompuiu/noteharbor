@@ -48,9 +48,9 @@ describe("parseTableHash", () => {
 
   test("reads a slideshow link with its context and overlays", () => {
     const hash =
-      "#slideshow/7/preview/back?overlay=edit" +
-      "&collection=3&fc=grade%3AUNC&sort=grade&dir=desc";
-    const route = parseTableHash(hash);
+        "#slideshow/7/preview/back?overlay=edit" +
+        "&collection=3&fc=grade%3AUNC&sort=grade&dir=desc",
+      route = parseTableHash(hash);
 
     expect(route).toMatchObject({
       kind: "slideshow",
@@ -111,16 +111,16 @@ describe("buildTableHash", () => {
 
   test("round-trips a slideshow hash with its snapshot", () => {
     const route = {
-      kind: "slideshow" as const,
-      noteId: 7,
-      previewKind: "front",
-      slideshowCollectionId: 3,
-      slideshowConditions: [makeCondition("grade", "UNC")],
-      slideshowSortDirection: "desc" as const,
-      slideshowSortKey: defaultSortKey,
-    };
-    const hash = buildTableHash(route);
-    const parsed = parseTableHash(hash);
+        kind: "slideshow" as const,
+        noteId: 7,
+        previewKind: "front",
+        slideshowCollectionId: 3,
+        slideshowConditions: [makeCondition("grade", "UNC")],
+        slideshowSortDirection: "desc" as const,
+        slideshowSortKey: defaultSortKey,
+      },
+      hash = buildTableHash(route),
+      parsed = parseTableHash(hash);
 
     expect(parsed).toMatchObject({
       kind: "slideshow",
@@ -138,11 +138,11 @@ describe("buildTableHash", () => {
 
   test("keeps the overlay flag on a slideshow hash", () => {
     const hash = buildTableHash({
-      kind: "slideshow",
-      noteId: 7,
-      overlayCreate: true,
-    });
-    const parsed = parseTableHash(hash);
+        kind: "slideshow",
+        noteId: 7,
+        overlayCreate: true,
+      }),
+      parsed = parseTableHash(hash);
 
     expect(parsed.overlayCreate).toBe(true);
     expect(isCreateRoute(parsed)).toBe(true);

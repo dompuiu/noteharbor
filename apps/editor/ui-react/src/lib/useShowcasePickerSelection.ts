@@ -17,21 +17,20 @@ export function useShowcasePickerSelection({
   visible,
   selectAllRef,
 }: UseShowcasePickerSelectionOptions) {
-  const [selectedIds, setSelectedIds] = useState<Set<number>>(() => new Set());
-
-  // The header's select-all checkbox mirrors the visible window, not the
-  // accumulated selection: a filter change can leave picks from another view
-  // selected while the rows on screen are all clear.
-  const selectableVisible = useMemo<Note[]>(
-    () => visible.filter((note) => !addedIds.has(note.id)),
-    [addedIds, visible],
-  );
-  const allVisibleSelected =
-    selectableVisible.length > 0 &&
-    selectableVisible.every((note) => selectedIds.has(note.id));
-  const someVisibleSelected = selectableVisible.some((note) =>
-    selectedIds.has(note.id),
-  );
+  const [selectedIds, setSelectedIds] = useState<Set<number>>(() => new Set()),
+    // The header's select-all checkbox mirrors the visible window, not the
+    // accumulated selection: a filter change can leave picks from another view
+    // selected while the rows on screen are all clear.
+    selectableVisible = useMemo<Note[]>(
+      () => visible.filter((note) => !addedIds.has(note.id)),
+      [addedIds, visible],
+    ),
+    allVisibleSelected =
+      selectableVisible.length > 0 &&
+      selectableVisible.every((note) => selectedIds.has(note.id)),
+    someVisibleSelected = selectableVisible.some((note) =>
+      selectedIds.has(note.id),
+    );
 
   useEffect(() => {
     if (selectAllRef.current) {

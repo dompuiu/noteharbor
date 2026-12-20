@@ -116,49 +116,46 @@ export const NoteRow = memo(function NoteRow({
     perfRows?.add(note.id);
   }
 
-  const zebra = index % 2 === 1;
-  const noteLabel = noteRowLabel(note);
-  // Filter and find marks share one cell treatment: a term found by either
-  // should read the same way, and merging keeps a term matched by both from
-  // being marked twice.
-  const rowMarks = useMemo(() => {
-    if (!findMarks || Object.keys(findMarks).length === 0) {
-      return model.marks;
-    }
+  const zebra = index % 2 === 1,
+    noteLabel = noteRowLabel(note),
+    // Filter and find marks share one cell treatment: a term found by either
+    // should read the same way, and merging keeps a term matched by both from
+    // being marked twice.
+    rowMarks = useMemo(() => {
+      if (!findMarks || Object.keys(findMarks).length === 0) {
+        return model.marks;
+      }
 
-    const merged = { ...model.marks };
+      const merged = { ...model.marks };
 
-    for (const [key, terms] of Object.entries(findMarks)) {
-      merged[key] = [...new Set([...(merged[key] ?? []), ...terms])];
-    }
+      for (const [key, terms] of Object.entries(findMarks)) {
+        merged[key] = [...new Set([...(merged[key] ?? []), ...terms])];
+      }
 
-    return merged;
-  }, [findMarks, model.marks]);
-
-  // An image file can be missing — an archive moved between machines, a scrape
-  // whose file never landed — and a broken-image glyph with alt text spilling
-  // out of a 56px box is worse than the dash every other empty cell shows.
-  // Remembering the failed source instead of a boolean lets a refetched note
-  // (whose image path carries a new version) try again.
-  const [failedThumbSrc, setFailedThumbSrc] = useState<string | null>(null);
-  const thumbFailed =
-    failedThumbSrc != null && failedThumbSrc === model.frontThumb;
-
-  const rowRef = useCallback(
-    (element: HTMLTableRowElement | null) =>
-      handlers.onRowElement(note.id, element),
-    [handlers, note.id],
-  );
-  const thumbWrapRef = useCallback(
-    (element: HTMLSpanElement | null) =>
-      handlers.onThumbElement(note.id, element),
-    [handlers, note.id],
-  );
-  const actionsRef = useCallback(
-    (instance: ActionsMenuHandle | null) =>
-      handlers.onActionsRef(note.id, instance),
-    [handlers, note.id],
-  );
+      return merged;
+    }, [findMarks, model.marks]),
+    // An image file can be missing — an archive moved between machines, a scrape
+    // whose file never landed — and a broken-image glyph with alt text spilling
+    // out of a 56px box is worse than the dash every other empty cell shows.
+    // Remembering the failed source instead of a boolean lets a refetched note
+    // (whose image path carries a new version) try again.
+    [failedThumbSrc, setFailedThumbSrc] = useState<string | null>(null),
+    thumbFailed = failedThumbSrc != null && failedThumbSrc === model.frontThumb,
+    rowRef = useCallback(
+      (element: HTMLTableRowElement | null) =>
+        handlers.onRowElement(note.id, element),
+      [handlers, note.id],
+    ),
+    thumbWrapRef = useCallback(
+      (element: HTMLSpanElement | null) =>
+        handlers.onThumbElement(note.id, element),
+      [handlers, note.id],
+    ),
+    actionsRef = useCallback(
+      (instance: ActionsMenuHandle | null) =>
+        handlers.onActionsRef(note.id, instance),
+      [handlers, note.id],
+    );
 
   // The row model already carries every cell's class, pinned offset and
   // derived content; the row only spreads it onto the <td>.
@@ -268,12 +265,12 @@ export const NoteRow = memo(function NoteRow({
     // The cell clips to one line (see the stylesheet), so a long value cannot
     // grow the row past the virtualizer's fixed height. The title carries the
     // whole value to a pointer; an empty field gets no tooltip.
-    const value = noteField(note, column.key);
-    const title = textValue(value ?? "").trim() || undefined;
-    // An empty field reads as the same muted dash the tags, grade and
-    // thumbnail cells use, so one absence never looks like two different
-    // things across a row.
-    const empty = !textValue(value ?? "").trim();
+    const value = noteField(note, column.key),
+      title = textValue(value ?? "").trim() || undefined,
+      // An empty field reads as the same muted dash the tags, grade and
+      // thumbnail cells use, so one absence never looks like two different
+      // things across a row.
+      empty = !textValue(value ?? "").trim();
 
     if (column.isTags) {
       return (
@@ -302,15 +299,17 @@ export const NoteRow = memo(function NoteRow({
         );
       }
 
-      const tier = gradeTier(gradeValue);
+      {
+        const tier = gradeTier(gradeValue);
 
-      return (
-        <td {...cellAttributes(column)} title={gradeValue}>
-          <span className={`table-grade table-grade--${tier}`}>
-            {highlightTerms(gradeValue, rowMarks.grade)}
-          </span>
-        </td>
-      );
+        return (
+          <td {...cellAttributes(column)} title={gradeValue}>
+            <span className={`table-grade table-grade--${tier}`}>
+              {highlightTerms(gradeValue, rowMarks.grade)}
+            </span>
+          </td>
+        );
+      }
     }
 
     if (column.key === "denomination") {

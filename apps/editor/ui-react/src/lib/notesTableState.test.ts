@@ -13,10 +13,10 @@ import {
 } from "./notesTableState";
 import { defaultSortKey } from "./tableColumns";
 
-const collectionId = 7;
-const otherCollectionId = 12;
-const nonObjectStateCollectionId = 3;
-const storageKey = "noteharbor.notesTableState.7";
+const collectionId = 7,
+  otherCollectionId = 12,
+  nonObjectStateCollectionId = 3,
+  storageKey = "noteharbor.notesTableState.7";
 
 function savedState(overrides: Partial<StoredTableState> = {}): string {
   return JSON.stringify({

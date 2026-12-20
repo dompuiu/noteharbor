@@ -10,16 +10,15 @@ import {
   reorderShowcases,
 } from "./api";
 
-const HTTP_OK = 200;
-const HTTP_CREATED = 201;
-const HTTP_MULTIPLE_CHOICES = 300;
-
-const SHOWCASE_ID = 3;
-const SHOWCASE_ORDER = [2, 1, SHOWCASE_ID];
-const NODE_ID = 7;
-const PARENT_NODE_ID = 3;
-const SOURCE_NODE_ID = 3;
-const DESTINATION_PARENT_ID = 7;
+const HTTP_OK = 200,
+  HTTP_CREATED = 201,
+  HTTP_MULTIPLE_CHOICES = 300,
+  SHOWCASE_ID = 3,
+  SHOWCASE_ORDER = [2, 1, SHOWCASE_ID],
+  NODE_ID = 7,
+  PARENT_NODE_ID = 3,
+  SOURCE_NODE_ID = 3,
+  DESTINATION_PARENT_ID = 7;
 
 function stubFetch(implementation: () => Promise<unknown>) {
   const fetchMock = vi.fn(implementation);
@@ -160,18 +159,17 @@ describe("showcase API calls", () => {
 describe("catalog entry API calls", () => {
   test("createCatalogEntry posts catalog metadata including notes", async () => {
     const fetchMock = stubFetch(async () =>
-      jsonResponse(HTTP_CREATED, {
-        node: { id: 9, node_type: "catalog_entry" },
-      }),
-    );
-
-    const entry = {
-      catalog_number: "22a",
-      denomination: "20 lei",
-      issue_date: "1877",
-      source: "Pick catalog",
-      notes: "Watch the overprint",
-    };
+        jsonResponse(HTTP_CREATED, {
+          node: { id: 9, node_type: "catalog_entry" },
+        }),
+      ),
+      entry = {
+        catalog_number: "22a",
+        denomination: "20 lei",
+        issue_date: "1877",
+        source: "Pick catalog",
+        notes: "Watch the overprint",
+      };
 
     await expect(
       createCatalogEntry(SHOWCASE_ID, { parentId: 7, entry }),

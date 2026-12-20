@@ -30,9 +30,9 @@ export function selectedRunFor(
   notes: Note[],
   selectedIdSet: Set<number>,
 ): NoteRun | null {
-  let first = -1;
-  let last = -1;
-  let count = 0;
+  let first = -1,
+    last = -1,
+    count = 0;
 
   notes.forEach((note, index) => {
     if (!selectedIdSet.has(note.id)) {

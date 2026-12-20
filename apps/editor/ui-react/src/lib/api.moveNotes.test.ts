@@ -2,10 +2,10 @@ import { afterEach, describe, expect, test, vi } from "vitest";
 import { moveNotes } from "./api";
 import { textValue } from "./text";
 
-const HTTP_OK_STATUS = 200;
-const HTTP_MULTIPLE_CHOICES_STATUS = 300;
-const SOURCE_COLLECTION_ID = 7;
-const TARGET_COLLECTION_ID = 9;
+const HTTP_OK_STATUS = 200,
+  HTTP_MULTIPLE_CHOICES_STATUS = 300,
+  SOURCE_COLLECTION_ID = 7,
+  TARGET_COLLECTION_ID = 9;
 
 function jsonResponse(status: number, body: unknown) {
   return {
@@ -33,15 +33,17 @@ describe("moveNotes", () => {
       }),
     ).resolves.toEqual({ notes: [{ id: 2 }, { id: 1 }] });
 
-    const [url, options] = fetchMock.mock.calls[0] as [string, RequestInit];
-    expect(url).toBe(`/api/collections/${SOURCE_COLLECTION_ID}/notes/move`);
-    expect(options.method).toBe("POST");
-    expect(JSON.parse(textValue(options.body ?? "{}"))).toEqual({
-      note_ids: [2, 1],
-      target_collection_id: TARGET_COLLECTION_ID,
-      position_mode: "before",
-      position_reference_id: 42,
-    });
+    {
+      const [url, options] = fetchMock.mock.calls[0] as [string, RequestInit];
+      expect(url).toBe(`/api/collections/${SOURCE_COLLECTION_ID}/notes/move`);
+      expect(options.method).toBe("POST");
+      expect(JSON.parse(textValue(options.body ?? "{}"))).toEqual({
+        note_ids: [2, 1],
+        target_collection_id: TARGET_COLLECTION_ID,
+        position_mode: "before",
+        position_reference_id: 42,
+      });
+    }
   });
 
   test("sends no reference for a start/end position", async () => {

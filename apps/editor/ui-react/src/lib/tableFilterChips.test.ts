@@ -6,10 +6,10 @@ import {
   filterChipUnits,
 } from "./tableFilterChips";
 
-const WIDE_LINE_WIDTH = 800;
-const CONSTRAINED_LINE_WIDTH = 220;
-const NARROW_LINE_WIDTH = 40;
-const GROUP_LINE_WIDTH = 600;
+const WIDE_LINE_WIDTH = 800,
+  CONSTRAINED_LINE_WIDTH = 220,
+  NARROW_LINE_WIDTH = 40,
+  GROUP_LINE_WIDTH = 600;
 
 type FilterChipUnit = ReturnType<typeof filterChipUnits>[number];
 
@@ -48,12 +48,12 @@ describe("computeFilterChipPlan", () => {
 
   test("gives the units that do not fit to the count chip", () => {
     const units = [
-      unit("PMG"),
-      unit("PCGS", { index: 1 }),
-      unit("TQG", { index: 2 }),
-      unit("NGC", { index: 3 }),
-    ];
-    const plan = computeFilterChipPlan(units, CONSTRAINED_LINE_WIDTH);
+        unit("PMG"),
+        unit("PCGS", { index: 1 }),
+        unit("TQG", { index: 2 }),
+        unit("NGC", { index: 3 }),
+      ],
+      plan = computeFilterChipPlan(units, CONSTRAINED_LINE_WIDTH);
 
     expect(plan.visibleCount).toBeGreaterThanOrEqual(1);
     expect(plan.visibleCount).toBeLessThan(units.length);

@@ -19,10 +19,42 @@ import {
 } from "../test/fixtures";
 import type { Note } from "../types/domain";
 
-const KINGDOM_1917_ID = 101;
-const KINGDOM_1950_ID = 102;
-const INFLATION_1920_ID = 103;
-const INFLATION_1943_ID = 104;
+const KINGDOM_1917_ID = 101,
+  KINGDOM_1950_ID = 102,
+  INFLATION_1920_ID = 103,
+  INFLATION_1943_ID = 104,
+  notes = [
+    note(KINGDOM_1917_ID, {
+      denomination: "1 leu",
+      issue_date: "1917",
+      catalog_number: "22",
+    }),
+    note(KINGDOM_1950_ID, {
+      denomination: "2 lei",
+      issue_date: "1950",
+      catalog_number: "22a",
+      tags: [makeTag({ name: "Rare" })],
+    }),
+    note(INFLATION_1920_ID, {
+      denomination: "1 leu",
+      issue_date: "1920",
+      catalog_number: "220",
+      collection_name: "Inflation",
+      collection_order: 2,
+      tags: [makeTag({ name: "Rare" })],
+    }),
+    note(INFLATION_1943_ID, {
+      denomination: "5 lei",
+      issue_date: "1943",
+      catalog_number: "M1",
+      collection_name: "Inflation",
+      collection_order: 2,
+    }),
+  ],
+  collections = [
+    makeCollection({ id: 1, name: "Kingdom" }),
+    makeCollection({ id: 2, name: "Inflation" }),
+  ];
 
 function note(id: number, overrides: Partial<Note> = {}): Note {
   return makeNote({
@@ -37,40 +69,6 @@ function note(id: number, overrides: Partial<Note> = {}): Note {
     ...overrides,
   });
 }
-
-const notes = [
-  note(KINGDOM_1917_ID, {
-    denomination: "1 leu",
-    issue_date: "1917",
-    catalog_number: "22",
-  }),
-  note(KINGDOM_1950_ID, {
-    denomination: "2 lei",
-    issue_date: "1950",
-    catalog_number: "22a",
-    tags: [makeTag({ name: "Rare" })],
-  }),
-  note(INFLATION_1920_ID, {
-    denomination: "1 leu",
-    issue_date: "1920",
-    catalog_number: "220",
-    collection_name: "Inflation",
-    collection_order: 2,
-    tags: [makeTag({ name: "Rare" })],
-  }),
-  note(INFLATION_1943_ID, {
-    denomination: "5 lei",
-    issue_date: "1943",
-    catalog_number: "M1",
-    collection_name: "Inflation",
-    collection_order: 2,
-  }),
-];
-
-const collections = [
-  makeCollection({ id: 1, name: "Kingdom" }),
-  makeCollection({ id: 2, name: "Inflation" }),
-];
 
 function renderPicker() {
   return render(
@@ -136,112 +134,124 @@ describe("ShowcaseNotePicker filter bar", () => {
     await screen.findByRole("dialog", { name: "Add notes" });
 
     await user.click(filterFieldButton());
-    const menu = await screen.findByRole("menu", { name: "Filter field" });
-    expect(menu).toHaveClass("showcase-picker-popover");
+    {
+      const menu = await screen.findByRole("menu", { name: "Filter field" });
+      expect(menu).toHaveClass("showcase-picker-popover");
+    }
 
     await user.keyboard("{Escape}");
     await chooseFilterField(user, "Tags");
     await user.type(filterInput("Tags"), "R");
 
-    const suggestions = await screen.findByRole("listbox", {
-      name: "Tag suggestions",
-    });
-    expect(suggestions).toHaveClass("showcase-picker-popover");
+    {
+      const suggestions = await screen.findByRole("listbox", {
+        name: "Tag suggestions",
+      });
+      expect(suggestions).toHaveClass("showcase-picker-popover");
+    }
   });
 
   test("commits chips with Replace and clears another field's chips", async () => {
     const user = userEvent.setup();
 
     renderPicker();
-    const dialog = await screen.findByRole("dialog", { name: "Add notes" });
+    {
+      const dialog = await screen.findByRole("dialog", { name: "Add notes" });
 
-    await commitChip(user, "Catalog", "22");
+      await commitChip(user, "Catalog", "22");
 
-    expect(rowLabels(dialog)).toEqual([
-      "1 leu · 1917 22 Kingdom",
-      "2 lei · 1950 22a Kingdom",
-    ]);
+      expect(rowLabels(dialog)).toEqual([
+        "1 leu · 1917 22 Kingdom",
+        "2 lei · 1950 22a Kingdom",
+      ]);
 
-    // Replace is the default: the new field's chip clears the catalog chip
-    // instead of joining it.
-    await commitChip(user, "Denomination", "1 leu");
+      // Replace is the default: the new field's chip clears the catalog chip
+      // instead of joining it.
+      await commitChip(user, "Denomination", "1 leu");
 
-    expect(dialog.querySelector(".table-filter-chips")).not.toHaveTextContent(
-      "Catalog22",
-    );
-    expect(dialog.querySelector(".table-filter-chips")).toHaveTextContent(
-      "Denomination1 leu",
-    );
-    expect(rowLabels(dialog)).toEqual([
-      "1 leu · 1917 22 Kingdom",
-      "1 leu · 1920 220 Inflation",
-    ]);
+      expect(dialog.querySelector(".table-filter-chips")).not.toHaveTextContent(
+        "Catalog22",
+      );
+      expect(dialog.querySelector(".table-filter-chips")).toHaveTextContent(
+        "Denomination1 leu",
+      );
+      expect(rowLabels(dialog)).toEqual([
+        "1 leu · 1917 22 Kingdom",
+        "1 leu · 1920 220 Inflation",
+      ]);
+    }
   });
 
   test("Add mode widens the same field's OR run", async () => {
     const user = userEvent.setup();
 
     renderPicker();
-    const dialog = await screen.findByRole("dialog", { name: "Add notes" });
+    {
+      const dialog = await screen.findByRole("dialog", { name: "Add notes" });
 
-    await commitChip(user, "Catalog", "22");
-    // Replace clears the rail, so keep the first chip with Add before the
-    // second field joins it.
-    await user.click(filterModeButton("Add"));
-    await commitChip(user, "Denomination", "1 leu");
-    await commitChip(user, "Catalog", "220");
+      await commitChip(user, "Catalog", "22");
+      // Replace clears the rail, so keep the first chip with Add before the
+      // second field joins it.
+      await user.click(filterModeButton("Add"));
+      await commitChip(user, "Denomination", "1 leu");
+      await commitChip(user, "Catalog", "220");
 
-    expect(rowLabels(dialog)).toEqual([
-      "1 leu · 1917 22 Kingdom",
-      "1 leu · 1920 220 Inflation",
-    ]);
+      expect(rowLabels(dialog)).toEqual([
+        "1 leu · 1917 22 Kingdom",
+        "1 leu · 1920 220 Inflation",
+      ]);
+    }
   });
 
   test("ranges and negation reach the picker like the Table", async () => {
     const user = userEvent.setup();
 
     renderPicker();
-    const dialog = await screen.findByRole("dialog", { name: "Add notes" });
+    {
+      const dialog = await screen.findByRole("dialog", { name: "Add notes" });
 
-    await user.type(filterInput("Catalog"), "22-25{Enter}");
-    expect(rowLabels(dialog)).toEqual([
-      "1 leu · 1917 22 Kingdom",
-      "2 lei · 1950 22a Kingdom",
-    ]);
+      await user.type(filterInput("Catalog"), "22-25{Enter}");
+      expect(rowLabels(dialog)).toEqual([
+        "1 leu · 1917 22 Kingdom",
+        "2 lei · 1950 22a Kingdom",
+      ]);
 
-    await commitChip(user, "Denomination", "!2 lei");
-    expect(rowLabels(dialog)).toEqual([
-      "1 leu · 1917 22 Kingdom",
-      "1 leu · 1920 220 Inflation",
-      "5 lei · 1943 M1 Inflation",
-    ]);
+      await commitChip(user, "Denomination", "!2 lei");
+      expect(rowLabels(dialog)).toEqual([
+        "1 leu · 1917 22 Kingdom",
+        "1 leu · 1920 220 Inflation",
+        "5 lei · 1943 M1 Inflation",
+      ]);
+    }
   });
 
   test("sorts from the header and reverses the direction", async () => {
     const user = userEvent.setup();
 
     renderPicker();
-    const dialog = await screen.findByRole("dialog", { name: "Add notes" });
+    {
+      const dialog = await screen.findByRole("dialog", { name: "Add notes" });
 
-    await chooseSortHeader(user, "Note");
+      await chooseSortHeader(user, "Note");
 
-    expect(rowLabels(dialog)).toEqual([
-      "1 leu · 1917 22 Kingdom",
-      "1 leu · 1920 220 Inflation",
-      "2 lei · 1950 22a Kingdom",
-      "5 lei · 1943 M1 Inflation",
-    ]);
+      expect(rowLabels(dialog)).toEqual([
+        "1 leu · 1917 22 Kingdom",
+        "1 leu · 1920 220 Inflation",
+        "2 lei · 1950 22a Kingdom",
+        "5 lei · 1943 M1 Inflation",
+      ]);
 
-    await user.click(
-      screen.getByRole("button", { name: "Sort by Note, ascending" }),
-    );
+      await user.click(
+        screen.getByRole("button", { name: "Sort by Note, ascending" }),
+      );
 
-    expect(rowLabels(dialog)).toEqual([
-      "5 lei · 1943 M1 Inflation",
-      "2 lei · 1950 22a Kingdom",
-      "1 leu · 1917 22 Kingdom",
-      "1 leu · 1920 220 Inflation",
-    ]);
+      expect(rowLabels(dialog)).toEqual([
+        "5 lei · 1943 M1 Inflation",
+        "2 lei · 1950 22a Kingdom",
+        "1 leu · 1917 22 Kingdom",
+        "1 leu · 1920 220 Inflation",
+      ]);
+    }
     expect(
       screen.getByRole("button", { name: "Sort by Note, descending" }),
     ).toBeInTheDocument();
@@ -251,57 +261,61 @@ describe("ShowcaseNotePicker filter bar", () => {
     const user = userEvent.setup();
 
     renderPicker();
-    const dialog = await screen.findByRole("dialog", { name: "Add notes" });
+    {
+      const dialog = await screen.findByRole("dialog", { name: "Add notes" });
 
-    await commitChip(user, "Collection", "Kingdom");
-    expect(rowLabels(dialog)).toEqual([
-      "1 leu · 1917 22 Kingdom",
-      "2 lei · 1950 22a Kingdom",
-    ]);
+      await commitChip(user, "Collection", "Kingdom");
+      expect(rowLabels(dialog)).toEqual([
+        "1 leu · 1917 22 Kingdom",
+        "2 lei · 1950 22a Kingdom",
+      ]);
 
-    // Replace clears the rail, so the tag narrows the collection only after
-    // the Add latch.
-    await user.click(filterModeButton("Add"));
-    await commitChip(user, "Tags", "Rare");
-    expect(rowLabels(dialog)).toEqual(["2 lei · 1950 22a Kingdom"]);
+      // Replace clears the rail, so the tag narrows the collection only after
+      // the Add latch.
+      await user.click(filterModeButton("Add"));
+      await commitChip(user, "Tags", "Rare");
+      expect(rowLabels(dialog)).toEqual(["2 lei · 1950 22a Kingdom"]);
+    }
   });
 
   test("sorts by collection order and a third click restores the default order", async () => {
     const user = userEvent.setup();
 
     renderPicker();
-    const dialog = await screen.findByRole("dialog", { name: "Add notes" });
+    {
+      const dialog = await screen.findByRole("dialog", { name: "Add notes" });
 
-    await chooseSortHeader(user, "Collection");
+      await chooseSortHeader(user, "Collection");
 
-    expect(rowLabels(dialog)).toEqual([
-      "1 leu · 1917 22 Kingdom",
-      "2 lei · 1950 22a Kingdom",
-      "1 leu · 1920 220 Inflation",
-      "5 lei · 1943 M1 Inflation",
-    ]);
+      expect(rowLabels(dialog)).toEqual([
+        "1 leu · 1917 22 Kingdom",
+        "2 lei · 1950 22a Kingdom",
+        "1 leu · 1920 220 Inflation",
+        "5 lei · 1943 M1 Inflation",
+      ]);
 
-    await user.click(
-      screen.getByRole("button", { name: "Sort by Collection, ascending" }),
-    );
+      await user.click(
+        screen.getByRole("button", { name: "Sort by Collection, ascending" }),
+      );
 
-    expect(rowLabels(dialog)).toEqual([
-      "1 leu · 1920 220 Inflation",
-      "5 lei · 1943 M1 Inflation",
-      "1 leu · 1917 22 Kingdom",
-      "2 lei · 1950 22a Kingdom",
-    ]);
+      expect(rowLabels(dialog)).toEqual([
+        "1 leu · 1920 220 Inflation",
+        "5 lei · 1943 M1 Inflation",
+        "1 leu · 1917 22 Kingdom",
+        "2 lei · 1950 22a Kingdom",
+      ]);
 
-    await user.click(
-      screen.getByRole("button", { name: "Sort by Collection, descending" }),
-    );
+      await user.click(
+        screen.getByRole("button", { name: "Sort by Collection, descending" }),
+      );
 
-    expect(rowLabels(dialog)).toEqual([
-      "1 leu · 1917 22 Kingdom",
-      "2 lei · 1950 22a Kingdom",
-      "1 leu · 1920 220 Inflation",
-      "5 lei · 1943 M1 Inflation",
-    ]);
+      expect(rowLabels(dialog)).toEqual([
+        "1 leu · 1917 22 Kingdom",
+        "2 lei · 1950 22a Kingdom",
+        "1 leu · 1920 220 Inflation",
+        "5 lei · 1943 M1 Inflation",
+      ]);
+    }
     expect(
       screen.getByRole("button", { name: "Sort by Collection" }),
     ).toBeInTheDocument();

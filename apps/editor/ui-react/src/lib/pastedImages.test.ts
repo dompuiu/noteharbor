@@ -5,8 +5,8 @@ import {
   shouldConvertPastedImage,
 } from "./pastedImages";
 
-const SOURCE_BITMAP_WIDTH = 10;
-const SOURCE_BITMAP_HEIGHT = 8;
+const SOURCE_BITMAP_WIDTH = 10,
+  SOURCE_BITMAP_HEIGHT = 8;
 
 describe("shouldConvertPastedImage", () => {
   test("converts clipboard PNGs, keeps JPEGs as-is", () => {
@@ -41,27 +41,25 @@ describe("normalizePastedImageFile", () => {
 
   test("converts PNG clipboard bitmap to smaller JPEG", async () => {
     const png = new File(["png-bytes-0123456789"], "image.png", {
-      type: "image/png",
-    });
-    const jpegBlob = new Blob(["jpeg"], { type: "image/jpeg" });
-
-    const bitmap = {
-      width: SOURCE_BITMAP_WIDTH,
-      height: SOURCE_BITMAP_HEIGHT,
-      close: vi.fn(),
-    };
-    const ctx = { fillStyle: "", fillRect: vi.fn(), drawImage: vi.fn() };
-    const canvas = {
-      width: 0,
-      height: 0,
-      getContext: vi.fn(() => ctx),
-      convertToBlob: vi.fn(async () => jpegBlob),
-    };
-
-    const converted = await normalizePastedImageFile(png, {
-      createImageBitmap: async () => bitmap,
-      createCanvas: () => canvas as unknown as HTMLCanvasElement,
-    });
+        type: "image/png",
+      }),
+      jpegBlob = new Blob(["jpeg"], { type: "image/jpeg" }),
+      bitmap = {
+        width: SOURCE_BITMAP_WIDTH,
+        height: SOURCE_BITMAP_HEIGHT,
+        close: vi.fn(),
+      },
+      ctx = { fillStyle: "", fillRect: vi.fn(), drawImage: vi.fn() },
+      canvas = {
+        width: 0,
+        height: 0,
+        getContext: vi.fn(() => ctx),
+        convertToBlob: vi.fn(async () => jpegBlob),
+      },
+      converted = await normalizePastedImageFile(png, {
+        createImageBitmap: async () => bitmap,
+        createCanvas: () => canvas as unknown as HTMLCanvasElement,
+      });
 
     expect(converted).toBeInstanceOf(File);
     expect(converted.type).toBe("image/jpeg");
@@ -73,16 +71,16 @@ describe("normalizePastedImageFile", () => {
   });
 
   test("keeps PNG when JPEG output is not smaller", async () => {
-    const png = new File(["0123456789"], "image.png", { type: "image/png" });
-    const bigJpeg = new Blob(["0123456789abcdef"], { type: "image/jpeg" });
-    const bitmap = { width: 4, height: 4, close: vi.fn() };
-    const ctx = { fillStyle: "", fillRect: vi.fn(), drawImage: vi.fn() };
-    const canvas = {
-      width: 0,
-      height: 0,
-      getContext: vi.fn(() => ctx),
-      convertToBlob: vi.fn(async () => bigJpeg),
-    };
+    const png = new File(["0123456789"], "image.png", { type: "image/png" }),
+      bigJpeg = new Blob(["0123456789abcdef"], { type: "image/jpeg" }),
+      bitmap = { width: 4, height: 4, close: vi.fn() },
+      ctx = { fillStyle: "", fillRect: vi.fn(), drawImage: vi.fn() },
+      canvas = {
+        width: 0,
+        height: 0,
+        getContext: vi.fn(() => ctx),
+        convertToBlob: vi.fn(async () => bigJpeg),
+      };
 
     await expect(
       normalizePastedImageFile(png, {

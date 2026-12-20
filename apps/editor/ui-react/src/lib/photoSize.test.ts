@@ -1,9 +1,9 @@
 import { describe, expect, test } from "vitest";
 import { minWidthForPhotoSize, normalizePhotoSize } from "./photoSize";
 
-const SMALL_MIN_WIDTH = 200;
-const MEDIUM_MIN_WIDTH = 320;
-const LARGE_MIN_WIDTH = 480;
+const SMALL_MIN_WIDTH = 200,
+  MEDIUM_MIN_WIDTH = 320,
+  LARGE_MIN_WIDTH = 480;
 
 describe("the showcase photo size", () => {
   test("maps each size to its grid minimum", () => {

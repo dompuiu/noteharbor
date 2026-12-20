@@ -11,27 +11,26 @@ function requireElement(value: Node | null): HTMLElement {
 }
 
 function renderBackdrop(props = {}) {
-  const onClose = vi.fn();
-  const result = render(
-    <ModalBackdrop
-      ariaLabelledBy="modal-title"
-      backdropClassName="test-backdrop"
-      onClose={onClose}
-      panelClassName="test-panel"
-      {...props}
-    >
-      <h2 id="modal-title">Test dialog</h2>
-      <button type="button">Inside</button>
-    </ModalBackdrop>,
-  );
+  const onClose = vi.fn(),
+    result = render(
+      <ModalBackdrop
+        ariaLabelledBy="modal-title"
+        backdropClassName="test-backdrop"
+        onClose={onClose}
+        panelClassName="test-panel"
+        {...props}
+      >
+        <h2 id="modal-title">Test dialog</h2>
+        <button type="button">Inside</button>
+      </ModalBackdrop>,
+    );
   return { ...result, onClose };
 }
 
 describe("ModalBackdrop", () => {
   test("renders a named dialog inside its scrim", () => {
-    const { container } = renderBackdrop();
-
-    const dialog = screen.getByRole("dialog", { name: "Test dialog" });
+    const { container } = renderBackdrop(),
+      dialog = screen.getByRole("dialog", { name: "Test dialog" });
 
     expect(dialog).toHaveClass("test-panel");
     expect(dialog).toHaveAttribute("aria-modal", "true");
@@ -69,8 +68,8 @@ describe("ModalBackdrop", () => {
   });
 
   test("onBackdropClick overrides the close handler", () => {
-    const onBackdropClick = vi.fn();
-    const { container, onClose } = renderBackdrop({ onBackdropClick });
+    const onBackdropClick = vi.fn(),
+      { container, onClose } = renderBackdrop({ onBackdropClick });
 
     fireEvent.click(requireElement(container.firstChild));
 
@@ -82,9 +81,11 @@ describe("ModalBackdrop", () => {
     const panelRef = createRef();
     renderBackdrop({ panelAs: "section", panelRef });
 
-    const dialog = screen.getByRole("dialog", { name: "Test dialog" });
+    {
+      const dialog = screen.getByRole("dialog", { name: "Test dialog" });
 
-    expect(dialog.tagName).toBe("SECTION");
-    expect(panelRef.current).toBe(dialog);
+      expect(dialog.tagName).toBe("SECTION");
+      expect(panelRef.current).toBe(dialog);
+    }
   });
 });

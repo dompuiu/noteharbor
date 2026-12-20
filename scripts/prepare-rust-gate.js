@@ -16,16 +16,16 @@ import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const ROOT = fileURLToPath(new URL("..", import.meta.url));
-const WEB_DIST = join(ROOT, "apps/editor/ui-react/dist");
-const MODULES = ["webkit2gtk-4.1", "gtk+-3.0", "dbus-1"];
-const PACKAGES = [
-  "pkg-config",
-  "libwebkit2gtk-4.1-dev",
-  "libgtk-3-dev",
-  "libdbus-1-dev",
-  "build-essential",
-];
+const ROOT = fileURLToPath(new URL("..", import.meta.url)),
+  WEB_DIST = join(ROOT, "apps/editor/ui-react/dist"),
+  MODULES = ["webkit2gtk-4.1", "gtk+-3.0", "dbus-1"],
+  PACKAGES = [
+    "pkg-config",
+    "libwebkit2gtk-4.1-dev",
+    "libgtk-3-dev",
+    "libdbus-1-dev",
+    "build-essential",
+  ];
 
 function pkgConfig(...args) {
   return spawnSync("pkg-config", args, { stdio: "ignore" });
@@ -36,10 +36,10 @@ function checkLinuxDeps() {
     return;
   }
 
-  const hasPkgConfig = pkgConfig("--version").error === undefined;
-  const modules = hasPkgConfig
-    ? MODULES.filter((module) => pkgConfig("--exists", module).status !== 0)
-    : [];
+  const hasPkgConfig = pkgConfig("--version").error === undefined,
+    modules = hasPkgConfig
+      ? MODULES.filter((module) => pkgConfig("--exists", module).status !== 0)
+      : [];
 
   if (hasPkgConfig && modules.length === 0) {
     return;

@@ -20,39 +20,39 @@ function setup(
   currentRoute: TableRoute,
   overrides: Record<string, unknown> = {},
 ) {
-  const note = makeNote({ id: 1, collection_id: 1 });
-  const notes = [note];
-  const options = {
-    confirmOpenRef: { current: false },
-    currentRoute,
-    deferredRowFocusNoteIdRef: { current: null },
-    editorCloseFocusRef: { current: null },
-    editorOverlayRef: { current: document.createElement("section") },
-    handleDeleteNote: vi.fn(async () => true),
-    isNewCollection: false,
-    lastRowFocusNoteIdRef: { current: null },
-    navigateToTableRoute: vi.fn(),
-    notes,
-    orderedNotes: notes,
-    requestConfirmation: vi.fn(async () => true),
-    setActionError: vi.fn(),
-    setNotes: vi.fn(),
-    setSelectedIds: vi.fn(),
-    showToast: vi.fn(),
-    slideshowNotes: [],
-    slideshowRoute: vi.fn(
-      (noteId: number | null, overrides?: Partial<TableRoute>) => ({
-        kind: "slideshow",
-        noteId,
-        ...overrides,
-      }),
-    ),
-    slideshowRouteActive: false,
-    ...overrides,
-  };
-  const { result, unmount } = renderHook(() =>
-    useNoteEditorController(options as never),
-  );
+  const note = makeNote({ id: 1, collection_id: 1 }),
+    notes = [note],
+    options = {
+      confirmOpenRef: { current: false },
+      currentRoute,
+      deferredRowFocusNoteIdRef: { current: null },
+      editorCloseFocusRef: { current: null },
+      editorOverlayRef: { current: document.createElement("section") },
+      handleDeleteNote: vi.fn(async () => true),
+      isNewCollection: false,
+      lastRowFocusNoteIdRef: { current: null },
+      navigateToTableRoute: vi.fn(),
+      notes,
+      orderedNotes: notes,
+      requestConfirmation: vi.fn(async () => true),
+      setActionError: vi.fn(),
+      setNotes: vi.fn(),
+      setSelectedIds: vi.fn(),
+      showToast: vi.fn(),
+      slideshowNotes: [],
+      slideshowRoute: vi.fn(
+        (noteId: number | null, overrides?: Partial<TableRoute>) => ({
+          kind: "slideshow",
+          noteId,
+          ...overrides,
+        }),
+      ),
+      slideshowRouteActive: false,
+      ...overrides,
+    },
+    { result, unmount } = renderHook(() =>
+      useNoteEditorController(options as never),
+    );
   return { result, options, unmount, note };
 }
 
@@ -70,9 +70,9 @@ describe("useNoteEditorController navigation", () => {
 
   test("ignores exits when confirmation is open or nothing is dirty", () => {
     const { result, options } = setup(route(), {
-      confirmOpenRef: { current: true },
-    });
-    const action = vi.fn();
+        confirmOpenRef: { current: true },
+      }),
+      action = vi.fn();
     act(() => result.current.guardEditorExit(action));
     expect(action).not.toHaveBeenCalled();
 
@@ -82,8 +82,8 @@ describe("useNoteEditorController navigation", () => {
   });
 
   test("asks before discarding dirty edits and only runs on confirm", async () => {
-    const { result, options } = setup(route());
-    const action = vi.fn();
+    const { result, options } = setup(route()),
+      action = vi.fn();
     options.requestConfirmation.mockResolvedValueOnce(false);
     act(() => {
       result.current.handleEditorDirtyChange(true);
@@ -155,9 +155,9 @@ describe("useNoteEditorController effects and saves", () => {
   });
 
   test("saves with a moved collection, a reordered list, and appended rows", () => {
-    const { result, options } = setup(route({ kind: "edit", noteId: 1 }));
-    const updated = makeNote({ id: 1, collection_id: 2 });
-    const reordered = makeNote({ id: 2, collection_id: 1 });
+    const { result, options } = setup(route({ kind: "edit", noteId: 1 })),
+      updated = makeNote({ id: 1, collection_id: 2 }),
+      reordered = makeNote({ id: 2, collection_id: 1 });
 
     act(() => {
       result.current.handleSaveEditedNote(
@@ -166,10 +166,12 @@ describe("useNoteEditorController effects and saves", () => {
         makeCollection({ id: 2, name: "Other" }),
       );
     });
-    const filterSelection = options.setSelectedIds.mock.calls[0][0] as (
-      ids: number[],
-    ) => number[];
-    expect(filterSelection([1, 2])).toEqual([2]);
+    {
+      const filterSelection = options.setSelectedIds.mock.calls[0][0] as (
+        ids: number[],
+      ) => number[];
+      expect(filterSelection([1, 2])).toEqual([2]);
+    }
     expect(options.showToast).toHaveBeenCalledWith("Moved to Other.");
 
     act(() => {
@@ -180,13 +182,15 @@ describe("useNoteEditorController effects and saves", () => {
     act(() => {
       result.current.handleSaveEditedNote(reordered, null, null);
     });
-    const appendNotes = options.setNotes.mock.calls.at(-1)?.[0] as (
-      notes: Note[],
-    ) => Note[];
-    expect(appendNotes([makeNote({ id: 9 })])).toEqual([
-      makeNote({ id: 9 }),
-      reordered,
-    ]);
+    {
+      const appendNotes = options.setNotes.mock.calls.at(-1)?.[0] as (
+        notes: Note[],
+      ) => Note[];
+      expect(appendNotes([makeNote({ id: 9 })])).toEqual([
+        makeNote({ id: 9 }),
+        reordered,
+      ]);
+    }
   });
 
   test("editor shortcut actions need an editing note", async () => {

@@ -38,11 +38,11 @@ describe("useCatalogLayout in the desktop app", () => {
   });
 
   test("persists changes to the desktop preference", async () => {
-    const user = userEvent.setup();
-    const bridge = {
-      getShowcaseCatalogLayout: vi.fn().mockResolvedValue("labels"),
-      setShowcaseCatalogLayout: vi.fn().mockResolvedValue("labels"),
-    };
+    const user = userEvent.setup(),
+      bridge = {
+        getShowcaseCatalogLayout: vi.fn().mockResolvedValue("labels"),
+        setShowcaseCatalogLayout: vi.fn().mockResolvedValue("labels"),
+      };
     window.noteHarborDesktop = bridge;
 
     render(<TestHarness />);

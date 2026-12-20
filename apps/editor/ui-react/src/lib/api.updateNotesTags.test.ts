@@ -2,10 +2,10 @@ import { afterEach, describe, expect, test, vi } from "vitest";
 import { updateNotesTags } from "./api";
 import { textValue } from "./text";
 
-const HTTP_OK = 200;
-const HTTP_MULTIPLE_CHOICES = 300;
-const COLLECTION_ID = 7;
-const BULK_NOTE_ID = 3;
+const HTTP_OK = 200,
+  HTTP_MULTIPLE_CHOICES = 300,
+  COLLECTION_ID = 7,
+  BULK_NOTE_ID = 3;
 
 function jsonResponse(status: number, body: unknown) {
   return {
@@ -35,13 +35,15 @@ describe("updateNotesTags", () => {
       ),
     ).resolves.toEqual({ notes: [{ id: BULK_NOTE_ID }, { id: 1 }] });
 
-    const [url, options] = fetchMock.mock.calls[0] as [string, RequestInit];
-    expect(url).toBe(`/api/collections/${COLLECTION_ID}/notes/tags`);
-    expect(options.method).toBe("POST");
-    expect(JSON.parse(textValue(options.body ?? "{}"))).toEqual({
-      note_ids: [BULK_NOTE_ID, 1],
-      add: ["Hoard"],
-      remove: ["For sale"],
-    });
+    {
+      const [url, options] = fetchMock.mock.calls[0] as [string, RequestInit];
+      expect(url).toBe(`/api/collections/${COLLECTION_ID}/notes/tags`);
+      expect(options.method).toBe("POST");
+      expect(JSON.parse(textValue(options.body ?? "{}"))).toEqual({
+        note_ids: [BULK_NOTE_ID, 1],
+        add: ["Hoard"],
+        remove: ["For sale"],
+      });
+    }
   });
 });

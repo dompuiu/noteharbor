@@ -22,10 +22,9 @@ function ShowcaseDialog({
   subtitle = "",
   title,
 }: ShowcaseDialogProps) {
-  const titleId = useId();
-  const panelRef = useRef<HTMLDivElement | null>(null);
-
-  const focusTrap = useFocusTrap(panelRef, { onDismiss: onClose });
+  const titleId = useId(),
+    panelRef = useRef<HTMLDivElement | null>(null),
+    focusTrap = useFocusTrap(panelRef, { onDismiss: onClose });
   useWindowShortcuts([focusTrap]);
 
   // A dialog with no autofocused control would otherwise leave focus on the

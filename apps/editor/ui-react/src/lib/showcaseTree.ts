@@ -257,11 +257,13 @@ function applyChildOrder(
     byId.delete(nodeId);
   }
 
-  const ordered = orderedIds
-    .map((nodeId) => children.find((node) => node.id === nodeId))
-    .filter((node): node is ShowcaseNode => Boolean(node));
+  {
+    const ordered = orderedIds
+      .map((nodeId) => children.find((node) => node.id === nodeId))
+      .filter((node): node is ShowcaseNode => Boolean(node));
 
-  return [...ordered, ...byId.values()];
+    return [...ordered, ...byId.values()];
+  }
 }
 
 // Apply a reorder to the local tree without refetching: the top level when the
@@ -534,10 +536,12 @@ function filterCatalogTree(
         continue;
       }
 
-      const children = keep(node.children);
+      {
+        const children = keep(node.children);
 
-      if (children.length > 0) {
-        result.push({ ...node, children });
+        if (children.length > 0) {
+          result.push({ ...node, children });
+        }
       }
     }
 
@@ -579,11 +583,11 @@ function catalogEntryCaption(
 function catalogEntryLabel(
   entry: Partial<CatalogEntry> | null | undefined,
 ): string {
-  const catalog = formatShowcaseCatalogNumber(entry?.catalog_number);
-  const denomination = String(entry?.denomination ?? "").trim();
-  const issueDate = String(entry?.issue_date ?? "").trim();
-  const identity = catalogEntryIdentity(entry);
-  const details = [catalog ? denomination : "", issueDate].filter(Boolean);
+  const catalog = formatShowcaseCatalogNumber(entry?.catalog_number),
+    denomination = String(entry?.denomination ?? "").trim(),
+    issueDate = String(entry?.issue_date ?? "").trim(),
+    identity = catalogEntryIdentity(entry),
+    details = [catalog ? denomination : "", issueDate].filter(Boolean);
 
   return [identity, ...details].join(", ");
 }
@@ -611,8 +615,8 @@ function sameCatalogEntry(
   left: Partial<CatalogEntry> | null | undefined,
   right: Partial<CatalogEntry> | null | undefined,
 ): boolean {
-  const normalizedLeft = normalizeCatalogEntry(left);
-  const normalizedRight = normalizeCatalogEntry(right);
+  const normalizedLeft = normalizeCatalogEntry(left),
+    normalizedRight = normalizeCatalogEntry(right);
 
   return (Object.keys(normalizedLeft) as (keyof CatalogEntry)[]).every(
     (field) => normalizedLeft[field] === normalizedRight[field],
@@ -628,29 +632,28 @@ function setNoteOwned(
   noteId: number,
   owned: boolean,
 ): ShowcaseNode[] {
-  const list = nodes ?? [];
+  const list = nodes ?? [],
+    next = list.map((node) => {
+      let updated = node;
 
-  const next = list.map((node) => {
-    let updated = node;
-
-    if (
-      node.node_type === "note" &&
-      node.note?.id === noteId &&
-      node.note.owned !== owned
-    ) {
-      updated = { ...node, note: { ...node.note, owned } };
-    }
-
-    if (node.children.length > 0) {
-      const children = setNoteOwned(node.children, noteId, owned);
-
-      if (children !== node.children) {
-        updated = { ...updated, children };
+      if (
+        node.node_type === "note" &&
+        node.note?.id === noteId &&
+        node.note.owned !== owned
+      ) {
+        updated = { ...node, note: { ...node.note, owned } };
       }
-    }
 
-    return updated;
-  });
+      if (node.children.length > 0) {
+        const children = setNoteOwned(node.children, noteId, owned);
+
+        if (children !== node.children) {
+          updated = { ...updated, children };
+        }
+      }
+
+      return updated;
+    });
 
   return next.some((node, index) => node !== list[index]) ? next : list;
 }
@@ -668,13 +671,15 @@ function noteOwnedInTree(
     return undefined;
   }
 
-  const node = findNodeById(nodes, nodeId);
+  {
+    const node = findNodeById(nodes, nodeId);
 
-  if (!node) {
-    return undefined;
+    if (!node) {
+      return undefined;
+    }
+
+    return node.note?.owned;
   }
-
-  return node.note?.owned;
 }
 
 // The showcase list row's sidebar count. A catalog showcase prints owned over
@@ -697,11 +702,11 @@ function showcaseCountLabel(
   const catalogEntryCount = Number(showcase.catalog_entry_count ?? 0);
   if (catalogEntryCount > 0) {
     const owned = Number.isFinite(showcase.owned_count)
-      ? Number(showcase.owned_count)
-      : 0;
-    const total = Number.isFinite(showcase.entry_count)
-      ? Number(showcase.entry_count)
-      : 0;
+        ? Number(showcase.owned_count)
+        : 0,
+      total = Number.isFinite(showcase.entry_count)
+        ? Number(showcase.entry_count)
+        : 0;
 
     return `${owned} / ${total}`;
   }

@@ -14,8 +14,8 @@ function sameDependencies(
 // effect that mirrored them into state. Callers push the version into the
 // dependencies of the measurement effect they want re-run.
 export function useDependencyVersion(dependencies: readonly unknown[]): number {
-  const [snapshot, setSnapshot] = useState(dependencies);
-  const [version, setVersion] = useState(0);
+  const [snapshot, setSnapshot] = useState(dependencies),
+    [version, setVersion] = useState(0);
 
   if (!sameDependencies(snapshot, dependencies)) {
     setSnapshot(dependencies);

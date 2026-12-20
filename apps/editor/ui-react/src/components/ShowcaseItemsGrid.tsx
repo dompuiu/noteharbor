@@ -62,14 +62,14 @@ function ShowcaseItemsGrid({
   onMoveInto,
 }: ShowcaseItemsGridProps) {
   const reorder = useShowcaseReorder({
-    nodes: items,
-    onDragState,
-    onReorder: (orderedIds) => onReorder(parent?.id ?? null, orderedIds),
-    onMove: (sourceId, parentId, position) => {
-      void onMove(sourceId, parentId, position);
-    },
-  });
-  const isGroupingParent = parent?.node_type === "grouping";
+      nodes: items,
+      onDragState,
+      onReorder: (orderedIds) => onReorder(parent?.id ?? null, orderedIds),
+      onMove: (sourceId, parentId, position) => {
+        void onMove(sourceId, parentId, position);
+      },
+    }),
+    isGroupingParent = parent?.node_type === "grouping";
 
   function drawerFor(node: ShowcaseNode) {
     if (!isContainer(node) || reorder.drawerId !== node.id) {
@@ -94,17 +94,19 @@ function ShowcaseItemsGrid({
   }
 
   function moveNode(node: ShowcaseNode, direction: number) {
-    const ids = items.map((entry) => entry.id);
-    const index = ids.indexOf(node.id);
-    const nextIndex = index + direction;
+    const ids = items.map((entry) => entry.id),
+      index = ids.indexOf(node.id),
+      nextIndex = index + direction;
 
     if (index === -1 || nextIndex < 0 || nextIndex >= ids.length) {
       return;
     }
 
-    const currentId = ids[index];
-    ids[index] = ids[nextIndex];
-    ids[nextIndex] = currentId;
+    {
+      const currentId = ids[index];
+      ids[index] = ids[nextIndex];
+      ids[nextIndex] = currentId;
+    }
     onReorder(parent?.id ?? null, ids);
   }
 
@@ -115,11 +117,11 @@ function ShowcaseItemsGrid({
       isShell = false,
     }: { isGrouping?: boolean; isShell?: boolean } = {},
   ) {
-    const index = items.findIndex((entry) => entry.id === node.id);
-    const label = showcaseNodeLabel(node);
-    const isNote = isNoteNode(node);
-    const ownershipNote = isNote ? node.note : null;
-    const catalogState = ownershipNote != null ? nodeCatalogState(node) : null;
+    const index = items.findIndex((entry) => entry.id === node.id),
+      label = showcaseNodeLabel(node),
+      isNote = isNoteNode(node),
+      ownershipNote = isNote ? node.note : null,
+      catalogState = ownershipNote != null ? nodeCatalogState(node) : null;
 
     return (
       <ShowcaseItemMenu

@@ -27,31 +27,34 @@ import type { Category, Collection, Note } from "../types/domain";
 import { PERCENT_SCALE } from "./percent";
 import { textValue } from "./text";
 
-const HTTP_OK = 200;
-const HTTP_MULTIPLE_CHOICES = 300;
-const HTTP_SERVICE_UNAVAILABLE = 503;
-const OBJECT_URL_REVOKE_DELAY_MS = 1000;
-
-const headers = {
-  "Content-Type": "application/json",
-};
-
-const imageFieldNames = new Set([
-  "image_front_full",
-  "image_front_thumbnail",
-  "image_back_full",
-  "image_back_thumbnail",
-]);
-const imageDeleteFieldNames = new Set([
-  "delete_image_front_full",
-  "delete_image_front_thumbnail",
-  "delete_image_back_full",
-  "delete_image_back_thumbnail",
-]);
-const generatedThumbnailFieldNames = new Set([
-  "generate_image_front_thumbnail_from_full",
-  "generate_image_back_thumbnail_from_full",
-]);
+const HTTP_OK = 200,
+  HTTP_MULTIPLE_CHOICES = 300,
+  HTTP_SERVICE_UNAVAILABLE = 503,
+  OBJECT_URL_REVOKE_DELAY_MS = 1000,
+  headers = {
+    "Content-Type": "application/json",
+  },
+  imageFieldNames = new Set([
+    "image_front_full",
+    "image_front_thumbnail",
+    "image_back_full",
+    "image_back_thumbnail",
+  ]),
+  imageDeleteFieldNames = new Set([
+    "delete_image_front_full",
+    "delete_image_front_thumbnail",
+    "delete_image_back_full",
+    "delete_image_back_thumbnail",
+  ]),
+  generatedThumbnailFieldNames = new Set([
+    "generate_image_front_thumbnail_from_full",
+    "generate_image_back_thumbnail_from_full",
+  ]),
+  SCRAPE_PREVIEW_TIMEOUT_BUFFER_MS = 5000,
+  SCRAPE_NAVIGATION_TIMEOUT_MAX_MS = 120_000,
+  scrapeTimeoutMessage =
+    "Autopopulate timed out before the page loaded. Check the Chrome window for a " +
+    "new-profile setup screen or a bot check, then try again.";
 
 function isFileValue(value: unknown): value is File | Blob {
   return (
@@ -76,51 +79,55 @@ function buildNoteRequestOptions(
     };
   }
 
-  const formData = new FormData();
+  {
+    const formData = new FormData();
 
-  Object.entries(payload).forEach(([key, value]) => {
-    if (value == null) {
-      return;
-    }
-
-    if (key === "tags" && Array.isArray(value)) {
-      value.forEach((tag) => {
-        formData.append("tags", textValue(tag));
-      });
-      return;
-    }
-
-    if (imageFieldNames.has(key)) {
-      if (isFileValue(value)) {
-        const fallbackName = `${key}.png`;
-        const file: Blob = value;
-        const name =
-          "name" in value && typeof value.name === "string" ? value.name : "";
-        formData.append(key, file, name || fallbackName);
+    Object.entries(payload).forEach(([key, value]) => {
+      if (value == null) {
+        return;
       }
-      return;
-    }
 
-    if (
-      imageDeleteFieldNames.has(key) ||
-      generatedThumbnailFieldNames.has(key)
-    ) {
-      formData.append(key, value ? "true" : "false");
-      return;
-    }
+      if (key === "tags" && Array.isArray(value)) {
+        value.forEach((tag) => {
+          formData.append("tags", textValue(tag));
+        });
+        return;
+      }
 
-    if (key === "scraped_data") {
-      formData.append(key, JSON.stringify(value));
-      return;
-    }
+      if (imageFieldNames.has(key)) {
+        if (isFileValue(value)) {
+          const fallbackName = `${key}.png`,
+            file: Blob = value,
+            name =
+              "name" in value && typeof value.name === "string"
+                ? value.name
+                : "";
+          formData.append(key, file, name || fallbackName);
+        }
+        return;
+      }
 
-    formData.append(key, textValue(value));
-  });
+      if (
+        imageDeleteFieldNames.has(key) ||
+        generatedThumbnailFieldNames.has(key)
+      ) {
+        formData.append(key, value ? "true" : "false");
+        return;
+      }
 
-  return {
-    method,
-    body: formData,
-  };
+      if (key === "scraped_data") {
+        formData.append(key, JSON.stringify(value));
+        return;
+      }
+
+      formData.append(key, textValue(value));
+    });
+
+    return {
+      method,
+      body: formData,
+    };
+  }
 }
 
 // The one translation from an HTTP status to the shell's connection vocabulary.
@@ -410,8 +417,8 @@ async function getNote(
 // The Compare tray's fresh sibling list. The server owns the key; the client
 // never re-derives sibling identity.
 async function getNoteSiblings(id: number): Promise<Note[]> {
-  const response = await request(`/api/notes/${id}/siblings`);
-  const data = await handleResponse<SiblingPayload>(response);
+  const response = await request(`/api/notes/${id}/siblings`),
+    data = await handleResponse<SiblingPayload>(response);
   return (data.siblings as Note[] | undefined) ?? [];
 }
 
@@ -544,16 +551,20 @@ async function importArchive(
   const formData = new FormData();
   formData.append("file", file);
 
-  const searchParams = new URLSearchParams();
+  {
+    const searchParams = new URLSearchParams();
 
-  if (mode) {
-    searchParams.set("mode", mode);
+    if (mode) {
+      searchParams.set("mode", mode);
+    }
+
+    {
+      const query = searchParams.toString(),
+        url = query ? `/api/archive/import?${query}` : "/api/archive/import";
+
+      return postFormDataWithUploadProgress(url, formData, onProgress);
+    }
   }
-
-  const query = searchParams.toString();
-  const url = query ? `/api/archive/import?${query}` : "/api/archive/import";
-
-  return postFormDataWithUploadProgress(url, formData, onProgress);
 }
 
 // The desktop shell owns a real file system: it asks for a destination with
@@ -570,65 +581,78 @@ async function exportArchive(
     return bridge.exportArchive(collectionIds, showcaseIds);
   }
 
-  const searchParams = new URLSearchParams();
+  {
+    const searchParams = new URLSearchParams();
 
-  if (Array.isArray(collectionIds) && collectionIds.length > 0) {
-    searchParams.set("collectionIds", collectionIds.join(","));
-  }
+    if (Array.isArray(collectionIds) && collectionIds.length > 0) {
+      searchParams.set("collectionIds", collectionIds.join(","));
+    }
 
-  // An explicit showcase selection always travels (even when empty, as an
-  // empty `showcaseIds` value meaning "no showcases") so the server can tell
-  // "export no showcases" apart from the legacy "no showcase filter".
-  if (Array.isArray(showcaseIds)) {
-    searchParams.set("showcaseIds", showcaseIds.join(","));
-  }
+    // An explicit showcase selection always travels (even when empty, as an
+    // empty `showcaseIds` value meaning "no showcases") so the server can tell
+    // "export no showcases" apart from the legacy "no showcase filter".
+    if (Array.isArray(showcaseIds)) {
+      searchParams.set("showcaseIds", showcaseIds.join(","));
+    }
 
-  searchParams.set("_ts", String(Date.now()));
+    searchParams.set("_ts", String(Date.now()));
 
-  const query = searchParams.toString();
-  const response = await request(`/api/archive/export?${query}`, {
-    cache: "no-store",
-  });
+    {
+      const query = searchParams.toString(),
+        response = await request(`/api/archive/export?${query}`, {
+          cache: "no-store",
+        });
 
-  if (!response.ok) {
-    return handleResponse<ExportArchiveResult>(response);
-  }
-
-  const blob = await response.blob();
-  const contentDisposition = response.headers.get("content-disposition") || "";
-  const filenameMatch = /filename="?([^"]+)"?/i.exec(contentDisposition);
-  const filename = filenameMatch?.[1] || "noteharbor-archive.zip";
-  const objectUrl = window.URL.createObjectURL(blob);
-  const link = document.createElement("a");
-
-  link.href = objectUrl;
-  link.download = filename;
-  document.body.append(link);
-  link.click();
-  link.remove();
-  window.setTimeout(
-    () => window.URL.revokeObjectURL(objectUrl),
-    OBJECT_URL_REVOKE_DELAY_MS,
-  );
-
-  // A filtered export reports the showcases it could not include because they
-  // reached notes outside the selection. The header is JSON, percent-encoded
-  // by the server so a name stays header-safe.
-  const omittedHeader = response.headers.get("x-noteharbor-omitted-showcases");
-  let omittedShowcases: string[] = [];
-
-  if (omittedHeader) {
-    try {
-      const parsed: unknown = JSON.parse(decodeURIComponent(omittedHeader));
-      if (Array.isArray(parsed)) {
-        omittedShowcases = parsed.map(textValue);
+      if (!response.ok) {
+        return handleResponse<ExportArchiveResult>(response);
       }
-    } catch {
-      omittedShowcases = [];
+
+      {
+        const blob = await response.blob(),
+          contentDisposition =
+            response.headers.get("content-disposition") || "",
+          filenameMatch = /filename="?([^"]+)"?/i.exec(contentDisposition),
+          filename = filenameMatch?.[1] || "noteharbor-archive.zip",
+          objectUrl = window.URL.createObjectURL(blob),
+          link = document.createElement("a");
+
+        link.href = objectUrl;
+        link.download = filename;
+        document.body.append(link);
+        link.click();
+        link.remove();
+        window.setTimeout(
+          () => window.URL.revokeObjectURL(objectUrl),
+          OBJECT_URL_REVOKE_DELAY_MS,
+        );
+
+        // A filtered export reports the showcases it could not include because they
+        // reached notes outside the selection. The header is JSON, percent-encoded
+        // by the server so a name stays header-safe.
+        {
+          const omittedHeader = response.headers.get(
+            "x-noteharbor-omitted-showcases",
+          );
+          let omittedShowcases: string[] = [];
+
+          if (omittedHeader) {
+            try {
+              const parsed: unknown = JSON.parse(
+                decodeURIComponent(omittedHeader),
+              );
+              if (Array.isArray(parsed)) {
+                omittedShowcases = parsed.map(textValue);
+              }
+            } catch {
+              omittedShowcases = [];
+            }
+          }
+
+          return { filename, omittedShowcases };
+        }
+      }
     }
   }
-
-  return { filename, omittedShowcases };
 }
 
 async function getOperationStatus(): Promise<OperationStatus> {
@@ -734,13 +758,15 @@ async function duplicateNode(
   if (parentId != null) {
     payload.parent_id = parentId;
   }
-  const response = await request(`/api/nodes/${id}/duplicate`, {
-    method: "POST",
-    headers,
-    body: JSON.stringify(payload),
-  });
+  {
+    const response = await request(`/api/nodes/${id}/duplicate`, {
+      method: "POST",
+      headers,
+      body: JSON.stringify(payload),
+    });
 
-  return handleResponse<ShowcaseNodePayload>(response);
+    return handleResponse<ShowcaseNodePayload>(response);
+  }
 }
 
 async function updateNode(
@@ -863,30 +889,22 @@ async function moveNode(
   return handleResponse<ShowcaseNodePayload>(response);
 }
 
-const SCRAPE_PREVIEW_TIMEOUT_BUFFER_MS = 5000;
-const SCRAPE_NAVIGATION_TIMEOUT_MAX_MS = 120_000;
-
-const scrapeTimeoutMessage =
-  "Autopopulate timed out before the page loaded. Check the Chrome window for a " +
-  "new-profile setup screen or a bot check, then try again.";
-
 async function scrapePreview(
   url: string,
   { timeoutMs }: { timeoutMs?: number } = {},
 ): Promise<ScrapePreviewResult> {
-  const requestedTimeoutMs = timeoutMs ?? 0;
-  const clampedTimeoutMs =
-    Number.isFinite(requestedTimeoutMs) && requestedTimeoutMs > 0
-      ? Math.min(requestedTimeoutMs, SCRAPE_NAVIGATION_TIMEOUT_MAX_MS)
+  const requestedTimeoutMs = timeoutMs ?? 0,
+    clampedTimeoutMs =
+      Number.isFinite(requestedTimeoutMs) && requestedTimeoutMs > 0
+        ? Math.min(requestedTimeoutMs, SCRAPE_NAVIGATION_TIMEOUT_MAX_MS)
+        : null,
+    controller = new AbortController(),
+    abortTimer = clampedTimeoutMs
+      ? setTimeout(
+          () => controller.abort(),
+          clampedTimeoutMs + SCRAPE_PREVIEW_TIMEOUT_BUFFER_MS,
+        )
       : null;
-
-  const controller = new AbortController();
-  const abortTimer = clampedTimeoutMs
-    ? setTimeout(
-        () => controller.abort(),
-        clampedTimeoutMs + SCRAPE_PREVIEW_TIMEOUT_BUFFER_MS,
-      )
-    : null;
 
   try {
     const response = await request("/api/scrape/preview", {

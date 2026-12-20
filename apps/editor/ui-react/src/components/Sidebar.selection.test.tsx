@@ -89,26 +89,26 @@ beforeEach(() => {
 });
 
 async function renderApp() {
-  const pageFocusRef = createRef<HTMLSpanElement>();
-  const view = render(
-    <MemoryRouter initialEntries={["/catalog/collections/1/view"]}>
-      <CollectionsProvider>
-        <ShowcasesProvider>
-          <Sidebar pageFocusRef={pageFocusRef} />
-          <main>
-            <span ref={pageFocusRef} tabIndex={-1} />
-            <NotesTable
-              collection={makeCollection({ id: 1, name: "Default" })}
-              collectionId={1}
-              collections={[makeCollection({ id: 1, name: "Default" })]}
-              collectionsError=""
-              loadingCollections={false}
-            />
-          </main>
-        </ShowcasesProvider>
-      </CollectionsProvider>
-    </MemoryRouter>,
-  );
+  const pageFocusRef = createRef<HTMLSpanElement>(),
+    view = render(
+      <MemoryRouter initialEntries={["/catalog/collections/1/view"]}>
+        <CollectionsProvider>
+          <ShowcasesProvider>
+            <Sidebar pageFocusRef={pageFocusRef} />
+            <main>
+              <span ref={pageFocusRef} tabIndex={-1} />
+              <NotesTable
+                collection={makeCollection({ id: 1, name: "Default" })}
+                collectionId={1}
+                collections={[makeCollection({ id: 1, name: "Default" })]}
+                collectionsError=""
+                loadingCollections={false}
+              />
+            </main>
+          </ShowcasesProvider>
+        </CollectionsProvider>
+      </MemoryRouter>,
+    );
 
   await screen.findByRole("link", { name: "Default" });
   return { ...view, pageFocusRef };
@@ -118,66 +118,72 @@ test("b opens the rail without dropping the selection or the row focus", async (
   const user = userEvent.setup();
   await renderApp();
 
-  const rowText = await screen.findByText("AAAA");
-  const row = rowText.closest("tr");
+  {
+    const rowText = await screen.findByText("AAAA"),
+      row = rowText.closest("tr");
 
-  if (!row) {
-    throw new Error("Expected the note row");
+    if (!row) {
+      throw new Error("Expected the note row");
+    }
+
+    {
+      const checkbox = screen.getByRole("checkbox", { name: "Select AAAA" });
+
+      row.focus();
+      await user.keyboard(" ");
+      expect(checkbox).toBeChecked();
+      expect(row).toHaveClass("table-row-link--active");
+
+      await user.keyboard("{b}");
+
+      expect(
+        screen.getByRole("region", { name: "Selection actions" }),
+      ).toBeInTheDocument();
+      expect(checkbox).toBeChecked();
+      expect(document.activeElement).toHaveTextContent("Default");
+      // The last-touched row keeps its cursor paint while the rail is open.
+      expect(row).toHaveClass("table-row-link--active");
+
+      await user.keyboard("{Escape}");
+
+      await waitFor(() => {
+        expect(row).toHaveFocus();
+      });
+      expect(row).toHaveClass("table-row-link--active");
+      expect(checkbox).toBeChecked();
+    }
+
+    // Leaving the row for the page content still drops the cursor paint.
+    screen.getByRole("searchbox").focus();
+    await waitFor(() => {
+      expect(row).not.toHaveClass("table-row-link--active");
+    });
   }
-
-  const checkbox = screen.getByRole("checkbox", { name: "Select AAAA" });
-
-  row.focus();
-  await user.keyboard(" ");
-  expect(checkbox).toBeChecked();
-  expect(row).toHaveClass("table-row-link--active");
-
-  await user.keyboard("{b}");
-
-  expect(
-    screen.getByRole("region", { name: "Selection actions" }),
-  ).toBeInTheDocument();
-  expect(checkbox).toBeChecked();
-  expect(document.activeElement).toHaveTextContent("Default");
-  // The last-touched row keeps its cursor paint while the rail is open.
-  expect(row).toHaveClass("table-row-link--active");
-
-  await user.keyboard("{Escape}");
-
-  await waitFor(() => {
-    expect(row).toHaveFocus();
-  });
-  expect(row).toHaveClass("table-row-link--active");
-  expect(checkbox).toBeChecked();
-
-  // Leaving the row for the page content still drops the cursor paint.
-  screen.getByRole("searchbox").focus();
-  await waitFor(() => {
-    expect(row).not.toHaveClass("table-row-link--active");
-  });
 });
 
 test("mouse selection survives b and Escape returns to its checkbox", async () => {
   const user = userEvent.setup();
   await renderApp();
 
-  const checkbox = await screen.findByRole("checkbox", {
-    name: "Select AAAA",
-  });
+  {
+    const checkbox = await screen.findByRole("checkbox", {
+      name: "Select AAAA",
+    });
 
-  await user.click(checkbox);
-  expect(checkbox).toBeChecked();
+    await user.click(checkbox);
+    expect(checkbox).toBeChecked();
 
-  await user.keyboard("{b}");
-  expect(
-    screen.getByRole("region", { name: "Selection actions" }),
-  ).toBeInTheDocument();
-  expect(checkbox).toBeChecked();
+    await user.keyboard("{b}");
+    expect(
+      screen.getByRole("region", { name: "Selection actions" }),
+    ).toBeInTheDocument();
+    expect(checkbox).toBeChecked();
 
-  await user.keyboard("{Escape}");
+    await user.keyboard("{Escape}");
 
-  await waitFor(() => {
-    expect(checkbox).toHaveFocus();
-  });
-  expect(checkbox).toBeChecked();
+    await waitFor(() => {
+      expect(checkbox).toHaveFocus();
+    });
+    expect(checkbox).toBeChecked();
+  }
 });

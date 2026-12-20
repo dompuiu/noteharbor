@@ -14,26 +14,24 @@ function isEditableElement(element: unknown): boolean {
 // Input types that hold no text of their own. A printable shortcut may pass
 // through them (the space bar still activates them natively).
 const NON_TEXT_INPUT_TYPES = new Set([
-  "button",
-  "checkbox",
-  "color",
-  "file",
-  "image",
-  "radio",
-  "range",
-  "reset",
-  "submit",
-]);
-
-// Full-screen or modal surfaces that own their keys until dismissed. The Note
-// editor is an overlay without a dialog role; the slideshow is both, but its
-// class is kept because some callers build it without the role.
-const MODAL_SURFACE_SELECTOR =
-  "[role='dialog'], [role='alertdialog'], .edit-note-overlay, .slideshow-screen--overlay";
-
-// The table's filter rail holds view controls rather than row content, so the
-// table's Escape and arrow keys keep working while focus is on it.
-const TABLE_RAIL_SELECTOR = ".table-rail";
+    "button",
+    "checkbox",
+    "color",
+    "file",
+    "image",
+    "radio",
+    "range",
+    "reset",
+    "submit",
+  ]),
+  // Full-screen or modal surfaces that own their keys until dismissed. The Note
+  // editor is an overlay without a dialog role; the slideshow is both, but its
+  // class is kept because some callers build it without the role.
+  MODAL_SURFACE_SELECTOR =
+    "[role='dialog'], [role='alertdialog'], .edit-note-overlay, .slideshow-screen--overlay",
+  // The table's filter rail holds view controls rather than row content, so the
+  // table's Escape and arrow keys keep working while focus is on it.
+  TABLE_RAIL_SELECTOR = ".table-rail";
 
 // Whether the focused element should keep a printable shortcut such as "b"
 // for itself: text entry needs the letter for typing, and a modal surface

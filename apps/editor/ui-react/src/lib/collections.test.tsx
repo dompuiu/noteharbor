@@ -54,8 +54,8 @@ function Probe() {
   );
 }
 
-const LANDED_NOTE_COUNT = 5;
-const UNKNOWN_COLLECTION_ID = 99;
+const LANDED_NOTE_COUNT = 5,
+  UNKNOWN_COLLECTION_ID = 99;
 
 function renderProvider() {
   return render(

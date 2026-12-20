@@ -95,30 +95,29 @@ function ShowcaseGroupingCard({
   onOpen,
   springing = false,
 }: ShowcaseGroupingCardProps) {
-  const coverImage = firstAvailableNoteImage(resolveGroupingCover(node));
-  const counts = countContents(node.children);
-  const contents = groupingContents(counts);
-  const total = counts.notes + counts.entries;
-  const contentsId = useId();
-  const rail = layout === "rail";
-  const className = `showcase-grouping${rail ? " showcase-grouping--rail" : ""}${
-    grip ? " showcase-grouping--grip" : ""
-  }${menu ? " showcase-grouping--menu" : ""}`;
-  const summary = (
-    <span className="showcase-grouping-summary" id={contentsId}>
-      {contents}
-    </span>
-  );
-  const action = <span className="showcase-grouping-action">Open →</span>;
-
-  const cover = coverImage ? (
-    <img alt="" className="showcase-grouping-photo" src={coverImage.path} />
-  ) : (
-    <span aria-hidden="true" className="showcase-grouping-empty">
-      <FolderIcon className="showcase-grouping-empty-icon" />
-      <span>No cover</span>
-    </span>
-  );
+  const coverImage = firstAvailableNoteImage(resolveGroupingCover(node)),
+    counts = countContents(node.children),
+    contents = groupingContents(counts),
+    total = counts.notes + counts.entries,
+    contentsId = useId(),
+    rail = layout === "rail",
+    className = `showcase-grouping${rail ? " showcase-grouping--rail" : ""}${
+      grip ? " showcase-grouping--grip" : ""
+    }${menu ? " showcase-grouping--menu" : ""}`,
+    summary = (
+      <span className="showcase-grouping-summary" id={contentsId}>
+        {contents}
+      </span>
+    ),
+    action = <span className="showcase-grouping-action">Open →</span>,
+    cover = coverImage ? (
+      <img alt="" className="showcase-grouping-photo" src={coverImage.path} />
+    ) : (
+      <span aria-hidden="true" className="showcase-grouping-empty">
+        <FolderIcon className="showcase-grouping-empty-icon" />
+        <span>No cover</span>
+      </span>
+    );
 
   return (
     <div className={className}>

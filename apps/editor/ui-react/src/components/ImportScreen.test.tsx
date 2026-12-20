@@ -21,7 +21,19 @@ import { exportArchive, getOperationStatus, importArchive } from "../lib/api";
 import { assignLocation } from "../lib/navigation";
 import { makeCollection, makeShowcase } from "../test/fixtures";
 
-const EXPORTED_SHOWCASE_ID = 10;
+const EXPORTED_SHOWCASE_ID = 10,
+  collections = [
+    makeCollection({ id: 1, name: "Default" }),
+    makeCollection({ id: 2, name: "Extras" }),
+  ],
+  showcases = [
+    makeShowcase({ id: 10, name: "Show One", required_collection_ids: [1] }),
+    makeShowcase({
+      id: 11,
+      name: "Show Two",
+      required_collection_ids: [1, 2],
+    }),
+  ];
 
 function requireElement(value: Element | null): HTMLElement {
   if (!value) {
@@ -29,20 +41,6 @@ function requireElement(value: Element | null): HTMLElement {
   }
   return value as unknown as HTMLElement;
 }
-
-const collections = [
-  makeCollection({ id: 1, name: "Default" }),
-  makeCollection({ id: 2, name: "Extras" }),
-];
-
-const showcases = [
-  makeShowcase({ id: 10, name: "Show One", required_collection_ids: [1] }),
-  makeShowcase({
-    id: 11,
-    name: "Show Two",
-    required_collection_ids: [1, 2],
-  }),
-];
 
 function LocationProbe() {
   const location = useLocation();
@@ -238,9 +236,9 @@ describe("ImportScreen import mode", () => {
 
   async function chooseArchiveFile(user: UserEvent) {
     const file = new File(["archive"], "noteharbor-archive.zip", {
-      type: "application/zip",
-    });
-    const input = requireElement(document.querySelector('input[type="file"]'));
+        type: "application/zip",
+      }),
+      input = requireElement(document.querySelector('input[type="file"]'));
     await user.upload(input, file);
     return file;
   }
@@ -255,8 +253,8 @@ describe("ImportScreen import mode", () => {
   });
 
   test("a replace import passes the replace mode", async () => {
-    const user = userEvent.setup();
-    const assign = stubNavigation();
+    const user = userEvent.setup(),
+      assign = stubNavigation();
     vi.mocked(importArchive).mockResolvedValue({
       success: true,
       mode: "replace",
@@ -264,15 +262,17 @@ describe("ImportScreen import mode", () => {
     renderImportScreen();
 
     await screen.findByText("Archive Import and Export");
-    const file = await chooseArchiveFile(user);
-    await user.click(screen.getByRole("button", { name: "Import archive" }));
-    await user.click(screen.getByRole("button", { name: "Import" }));
+    {
+      const file = await chooseArchiveFile(user);
+      await user.click(screen.getByRole("button", { name: "Import archive" }));
+      await user.click(screen.getByRole("button", { name: "Import" }));
 
-    expect(importArchive).toHaveBeenCalledWith(
-      file,
-      expect.any(Function),
-      "replace",
-    );
+      expect(importArchive).toHaveBeenCalledWith(
+        file,
+        expect.any(Function),
+        "replace",
+      );
+    }
     expect(assign).toHaveBeenCalledWith("/catalog/collections");
   });
 
@@ -294,16 +294,18 @@ describe("ImportScreen import mode", () => {
     renderImportScreen();
 
     await screen.findByText("Archive Import and Export");
-    const file = await chooseArchiveFile(user);
-    await user.click(screen.getByRole("radio", { name: /merge/i }));
-    await user.click(screen.getByRole("button", { name: "Import archive" }));
-    await user.click(screen.getByRole("button", { name: "Import" }));
+    {
+      const file = await chooseArchiveFile(user);
+      await user.click(screen.getByRole("radio", { name: /merge/i }));
+      await user.click(screen.getByRole("button", { name: "Import archive" }));
+      await user.click(screen.getByRole("button", { name: "Import" }));
 
-    expect(importArchive).toHaveBeenCalledWith(
-      file,
-      expect.any(Function),
-      "merge",
-    );
+      expect(importArchive).toHaveBeenCalledWith(
+        file,
+        expect.any(Function),
+        "merge",
+      );
+    }
     // Merge deletes and re-inserts the collections it matches by name, so
     // their ids change too.
     expect(
@@ -312,8 +314,8 @@ describe("ImportScreen import mode", () => {
   });
 
   test("a successful import forgets the saved table structure", async () => {
-    const user = userEvent.setup();
-    const assign = stubNavigation();
+    const user = userEvent.setup(),
+      assign = stubNavigation();
     vi.mocked(importArchive).mockResolvedValue({
       success: true,
       mode: "replace",

@@ -29,9 +29,9 @@ export function NoteIdentityFields({
   return (
     <>
       {IDENTITY_FIELDS.map(([name, label]) => {
-        const inputId = fieldInputId(name);
-        const sourceId = `${inputId}-source`;
-        const scrapedFrom = scrapedFieldSource(name);
+        const inputId = fieldInputId(name),
+          sourceId = `${inputId}-source`,
+          scrapedFrom = scrapedFieldSource(name);
 
         return (
           <div className="field-block" key={name}>
@@ -157,9 +157,9 @@ export function NoteNotesField({
   onContextMenu,
   scrapedFieldSource,
 }: NoteNotesFieldProps) {
-  const notesInputId = fieldInputId("notes");
-  const notesSourceId = `${notesInputId}-source`;
-  const notesScrapedFrom = scrapedFieldSource("notes");
+  const notesInputId = fieldInputId("notes"),
+    notesSourceId = `${notesInputId}-source`,
+    notesScrapedFrom = scrapedFieldSource("notes");
 
   return (
     <div className="field-block full-span">

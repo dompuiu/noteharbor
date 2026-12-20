@@ -93,16 +93,18 @@ describe("NotesTable new collection draft", () => {
   });
 
   test("typing reports the draft name and submitting saves it", async () => {
-    const user = userEvent.setup();
-    const onNewCollectionNameChange = vi.fn();
-    const onSaveNewCollection = vi.fn();
+    const user = userEvent.setup(),
+      onNewCollectionNameChange = vi.fn(),
+      onSaveNewCollection = vi.fn();
     renderNewCollection({ onNewCollectionNameChange, onSaveNewCollection });
 
-    const input = await screen.findByRole("textbox", {
-      name: "Collection name",
-    });
-    await user.clear(input);
-    await user.type(input, "Third");
+    {
+      const input = await screen.findByRole("textbox", {
+        name: "Collection name",
+      });
+      await user.clear(input);
+      await user.type(input, "Third");
+    }
 
     expect(onNewCollectionNameChange).toHaveBeenCalled();
     await user.click(screen.getByRole("button", { name: "Save" }));
@@ -110,14 +112,16 @@ describe("NotesTable new collection draft", () => {
   });
 
   test("Enter in the draft name saves it like the Save button", async () => {
-    const user = userEvent.setup();
-    const onSaveNewCollection = vi.fn();
+    const user = userEvent.setup(),
+      onSaveNewCollection = vi.fn();
     renderNewCollection({ onSaveNewCollection });
 
-    const input = await screen.findByRole("textbox", {
-      name: "Collection name",
-    });
-    await user.type(input, "{Enter}");
+    {
+      const input = await screen.findByRole("textbox", {
+        name: "Collection name",
+      });
+      await user.type(input, "{Enter}");
+    }
 
     expect(onSaveNewCollection).toHaveBeenCalledTimes(1);
   });
@@ -126,10 +130,12 @@ describe("NotesTable new collection draft", () => {
     const onCancelNewCollection = vi.fn();
     renderNewCollection({ onCancelNewCollection });
 
-    const input = await screen.findByRole("textbox", {
-      name: "Collection name",
-    });
-    fireEvent.keyDown(input, { key: "Escape" });
+    {
+      const input = await screen.findByRole("textbox", {
+        name: "Collection name",
+      });
+      fireEvent.keyDown(input, { key: "Escape" });
+    }
 
     expect(onCancelNewCollection).toHaveBeenCalledTimes(1);
   });

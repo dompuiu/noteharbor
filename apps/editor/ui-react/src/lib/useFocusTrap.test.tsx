@@ -4,9 +4,9 @@ import { describe, expect, test, vi } from "vitest";
 import { useFocusTrap } from "./useFocusTrap";
 
 function panel() {
-  const container = document.createElement("div");
-  const first = document.createElement("button");
-  const last = document.createElement("button");
+  const container = document.createElement("div"),
+    first = document.createElement("button"),
+    last = document.createElement("button");
 
   first.textContent = "first";
   last.textContent = "last";
@@ -16,12 +16,14 @@ function panel() {
 }
 
 function setup(options: Parameters<typeof useFocusTrap>[1] = {}) {
-  const { container, first, last } = panel();
-  const ref = createRef<HTMLElement>();
+  const { container, first, last } = panel(),
+    ref = createRef<HTMLElement>();
   ref.current = container;
-  const hook = renderHook(() => useFocusTrap(ref, options));
+  {
+    const hook = renderHook(() => useFocusTrap(ref, options));
 
-  return { ...hook, first, last };
+    return { ...hook, first, last };
+  }
 }
 
 describe("useFocusTrap", () => {
@@ -52,12 +54,12 @@ describe("useFocusTrap", () => {
   });
 
   test("dismisses on Escape and keeps the press off the surface", () => {
-    const onDismiss = vi.fn();
-    const trap = setup({ onDismiss });
-    const event = new KeyboardEvent("keydown", {
-      cancelable: true,
-      key: "Escape",
-    });
+    const onDismiss = vi.fn(),
+      trap = setup({ onDismiss }),
+      event = new KeyboardEvent("keydown", {
+        cancelable: true,
+        key: "Escape",
+      });
 
     act(() => {
       trap.result.current(event);
@@ -68,12 +70,12 @@ describe("useFocusTrap", () => {
   });
 
   test("holds Escape back while the dialog is not dismissible", () => {
-    const onDismiss = vi.fn();
-    const trap = setup({ dismissible: false, onDismiss });
-    const event = new KeyboardEvent("keydown", {
-      cancelable: true,
-      key: "Escape",
-    });
+    const onDismiss = vi.fn(),
+      trap = setup({ dismissible: false, onDismiss }),
+      event = new KeyboardEvent("keydown", {
+        cancelable: true,
+        key: "Escape",
+      });
 
     act(() => {
       trap.result.current(event);
@@ -84,21 +86,25 @@ describe("useFocusTrap", () => {
   });
 
   test("skips controls hidden from the accessibility tree", () => {
-    const { container, first, last } = panel();
-    const hidden = document.createElement("button");
+    const { container, first, last } = panel(),
+      hidden = document.createElement("button");
 
     hidden.setAttribute("aria-hidden", "true");
     first.before(hidden);
 
-    const ref = createRef<HTMLElement>();
-    ref.current = container;
-    const { result } = renderHook(() => useFocusTrap(ref));
+    {
+      const ref = createRef<HTMLElement>();
+      ref.current = container;
+      {
+        const { result } = renderHook(() => useFocusTrap(ref));
 
-    last.focus();
+        last.focus();
 
-    act(() => {
-      result.current(new KeyboardEvent("keydown", { key: "Tab" }));
-    });
+        act(() => {
+          result.current(new KeyboardEvent("keydown", { key: "Tab" }));
+        });
+      }
+    }
 
     expect(document.activeElement).toBe(first);
   });
@@ -106,24 +112,28 @@ describe("useFocusTrap", () => {
   test("keeps Tab on a panel with no focusable control", () => {
     const container = document.createElement("div");
     document.body.append(container);
-    const ref = createRef<HTMLElement>();
-    ref.current = container;
-    const { result } = renderHook(() => useFocusTrap(ref));
-    const event = new KeyboardEvent("keydown", {
-      cancelable: true,
-      key: "Tab",
-    });
+    {
+      const ref = createRef<HTMLElement>();
+      ref.current = container;
+      {
+        const { result } = renderHook(() => useFocusTrap(ref)),
+          event = new KeyboardEvent("keydown", {
+            cancelable: true,
+            key: "Tab",
+          });
 
-    act(() => {
-      result.current(event);
-    });
+        act(() => {
+          result.current(event);
+        });
 
-    expect(event.defaultPrevented).toBe(true);
+        expect(event.defaultPrevented).toBe(true);
+      }
+    }
   });
 
   test("does nothing while disabled", () => {
-    const onDismiss = vi.fn();
-    const trap = setup({ enabled: false, onDismiss });
+    const onDismiss = vi.fn(),
+      trap = setup({ enabled: false, onDismiss });
 
     trap.first.focus();
 

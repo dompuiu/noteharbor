@@ -47,41 +47,36 @@ function MoveNotesDialog({
   onMoved,
   onStayed,
 }: MoveNotesDialogProps) {
-  const navigate = useNavigate();
-  const titleId = useId();
-  const cancelRef = useRef<HTMLButtonElement>(null);
-  const dialogRef = useRef<HTMLDivElement>(null);
-  const targetRequestRef = useRef(0);
-  const initialTarget = firstOtherCollection(collections, currentCollectionId);
-  const [destinationCollectionId, setDestinationCollectionId] = useState<
-    number | null
-  >(initialTarget?.id ?? null);
-  const [positionMode, setPositionMode] = useState<PositionMode>("end");
-  const [positionReferenceId, setPositionReferenceId] = useState<number | null>(
-    null,
-  );
-  const [showCollectionAfter, setShowCollectionAfter] = useState(true);
-  const [targetNotes, setTargetNotes] = useState<Note[]>([]);
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState("");
-
-  const targetCollection =
-    collections.find(
-      (collection) => collection.id === destinationCollectionId,
-    ) ?? null;
-  const sameCollection = destinationCollectionId === currentCollectionId;
-  const positionInvalid =
-    needsPositionReference(positionMode) && positionReferenceId === null;
-  const title =
-    noteIds.length === 1 ? "Move note" : `Move ${noteIds.length} notes`;
-
-  // The position picker names notes in the destination, so a collection change
-  // loads that collection's list. The source collection needs none: choosing
-  // it is the no-op the dialog closes on.
-  const requestKey = `${destinationCollectionId ?? "none"}:${sameCollection ? "same" : "other"}:${noteIds.join(",")}`;
-  const [preparedRequestKey, setPreparedRequestKey] = useState<string | null>(
-    null,
-  );
+  const navigate = useNavigate(),
+    titleId = useId(),
+    cancelRef = useRef<HTMLButtonElement>(null),
+    dialogRef = useRef<HTMLDivElement>(null),
+    targetRequestRef = useRef(0),
+    initialTarget = firstOtherCollection(collections, currentCollectionId),
+    [destinationCollectionId, setDestinationCollectionId] = useState<
+      number | null
+    >(initialTarget?.id ?? null),
+    [positionMode, setPositionMode] = useState<PositionMode>("end"),
+    [positionReferenceId, setPositionReferenceId] = useState<number | null>(
+      null,
+    ),
+    [showCollectionAfter, setShowCollectionAfter] = useState(true),
+    [targetNotes, setTargetNotes] = useState<Note[]>([]),
+    [saving, setSaving] = useState(false),
+    [error, setError] = useState(""),
+    targetCollection =
+      collections.find(
+        (collection) => collection.id === destinationCollectionId,
+      ) ?? null,
+    sameCollection = destinationCollectionId === currentCollectionId,
+    positionInvalid =
+      needsPositionReference(positionMode) && positionReferenceId === null,
+    title = noteIds.length === 1 ? "Move note" : `Move ${noteIds.length} notes`,
+    // The position picker names notes in the destination, so a collection change
+    // loads that collection's list. The source collection needs none: choosing
+    // it is the no-op the dialog closes on.
+    requestKey = `${destinationCollectionId ?? "none"}:${sameCollection ? "same" : "other"}:${noteIds.join(",")}`,
+    [preparedRequestKey, setPreparedRequestKey] = useState<string | null>(null);
   if (preparedRequestKey !== requestKey) {
     setPreparedRequestKey(requestKey);
     setPositionReferenceId(null);
@@ -130,11 +125,13 @@ function MoveNotesDialog({
     cancelRef.current?.focus();
   }, []);
 
-  const focusTrap = useFocusTrap(dialogRef, {
-    dismissible: !saving,
-    onDismiss: onClose,
-  });
-  useWindowShortcuts([focusTrap]);
+  {
+    const focusTrap = useFocusTrap(dialogRef, {
+      dismissible: !saving,
+      onDismiss: onClose,
+    });
+    useWindowShortcuts([focusTrap]);
+  }
 
   function handleCollectionChange(collectionId: number) {
     setDestinationCollectionId(collectionId);
@@ -164,11 +161,11 @@ function MoveNotesDialog({
         referenceId: positionReferenceId,
       });
 
-      const collectionName = targetCollection?.name ?? "the collection";
-      const message =
-        noteIds.length === 1
-          ? `Moved to ${collectionName}.`
-          : `Moved ${noteIds.length} notes to ${collectionName}.`;
+      const collectionName = targetCollection?.name ?? "the collection",
+        message =
+          noteIds.length === 1
+            ? `Moved to ${collectionName}.`
+            : `Moved ${noteIds.length} notes to ${collectionName}.`;
 
       // The badge counts a move on both sides: this table drops the rows (its
       // own list reports that), while the destination's badge only learns about

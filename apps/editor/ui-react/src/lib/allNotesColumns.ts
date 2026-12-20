@@ -16,58 +16,61 @@ import {
 // Collection column and no pinned identity block. Editing columns (reorder,
 // selection, actions) do not exist here.
 const noteColumn = (
-  key: string,
-  overrides: Partial<TableColumn> = {},
-): TableColumn => {
-  const base = getTableColumn(key);
+    key: string,
+    overrides: Partial<TableColumn> = {},
+  ): TableColumn => {
+    const base = getTableColumn(key);
 
-  if (!base) {
-    throw new Error(`Unknown table column: ${key}`);
-  }
+    if (!base) {
+      throw new Error(`Unknown table column: ${key}`);
+    }
 
-  return {
-    ...base,
-    sticky: false,
-    ...overrides,
-  };
-};
-
-export const allNotesColumns: TableColumn[] = [
-  {
-    key: "collection",
-    label: "Collection",
-    kind: "data",
-    width: 200,
-    align: "left",
-    sortable: true,
-    sticky: true,
-    hideable: false,
-    filterable: false,
-    matchMode: null,
-    multiple: false,
-    normalize: null,
-    isTags: false,
-    slideshowFilter: false,
+    return {
+      ...base,
+      sticky: false,
+      ...overrides,
+    };
   },
-  noteColumn("thumbnail", { align: "center" }),
-  noteColumn("catalog_number"),
-  noteColumn("denomination"),
-  noteColumn("issue_date"),
-  noteColumn("grading_company"),
-  noteColumn("grade", { align: "center" }),
-  noteColumn("serial"),
-  noteColumn("tags"),
-];
-
-export const hideableAllNotesColumns = allNotesColumns.filter(
-  (column) => column.hideable,
-);
-
-export const hideableAllNotesColumnKeys = hideableAllNotesColumns.map(
-  (column) => column.key,
-);
-
-export const allNotesDefaultSortKey = "collection";
+  allNotesColumns: TableColumn[] = [
+    {
+      key: "collection",
+      label: "Collection",
+      kind: "data",
+      width: 200,
+      align: "left",
+      sortable: true,
+      sticky: true,
+      hideable: false,
+      filterable: false,
+      matchMode: null,
+      multiple: false,
+      normalize: null,
+      isTags: false,
+      slideshowFilter: false,
+    },
+    noteColumn("thumbnail", { align: "center" }),
+    noteColumn("catalog_number"),
+    noteColumn("denomination"),
+    noteColumn("issue_date"),
+    noteColumn("grading_company"),
+    noteColumn("grade", { align: "center" }),
+    noteColumn("serial"),
+    noteColumn("tags"),
+  ],
+  hideableAllNotesColumns = allNotesColumns.filter((column) => column.hideable),
+  hideableAllNotesColumnKeys = hideableAllNotesColumns.map(
+    (column) => column.key,
+  ),
+  allNotesDefaultSortKey = "collection",
+  allNotesTableStateStorageKey = "noteharbor.allNotesTableState",
+  desktopAllNotesTableStateKey = "allNotes";
+export {
+  allNotesColumns,
+  hideableAllNotesColumns,
+  hideableAllNotesColumnKeys,
+  allNotesDefaultSortKey,
+  allNotesTableStateStorageKey,
+};
 
 export function defaultAllNotesVisibleColumnKeys(): string[] {
   return defaultVisibleColumnKeysFor(allNotesColumns);
@@ -76,9 +79,6 @@ export function defaultAllNotesVisibleColumnKeys(): string[] {
 function normalizeVisibleColumnKeys(value: unknown): string[] {
   return normalizeVisibleColumnKeysFor(allNotesColumns, value);
 }
-
-export const allNotesTableStateStorageKey = "noteharbor.allNotesTableState";
-const desktopAllNotesTableStateKey = "allNotes";
 
 export function defaultAllNotesTableState(): VisibleTableState {
   return {
@@ -125,15 +125,17 @@ export function loadAllNotesTableState(): VisibleTableState {
     return defaultAllNotesTableState();
   }
 
-  const visibleColumnKeys = normalizeVisibleColumnKeys(
-    parsedValue.visibleColumnKeys,
-  );
+  {
+    const visibleColumnKeys = normalizeVisibleColumnKeys(
+      parsedValue.visibleColumnKeys,
+    );
 
-  return {
-    sortKey: normalizeAllNotesSortKey(parsedValue.sortKey, visibleColumnKeys),
-    sortDirection: parsedValue.sortDirection === "desc" ? "desc" : "asc",
-    visibleColumnKeys,
-  };
+    return {
+      sortKey: normalizeAllNotesSortKey(parsedValue.sortKey, visibleColumnKeys),
+      sortDirection: parsedValue.sortDirection === "desc" ? "desc" : "asc",
+      visibleColumnKeys,
+    };
+  }
 }
 
 export function saveAllNotesTableState(tableState: VisibleTableState): void {
@@ -155,8 +157,8 @@ export async function hydrateDesktopAllNotesTableState(): Promise<void> {
     return;
   }
 
-  const storedStates = await readDesktopTableStates();
-  const tableState = storedStates?.[desktopAllNotesTableStateKey];
+  const storedStates = await readDesktopTableStates(),
+    tableState = storedStates?.[desktopAllNotesTableStateKey];
 
   if (
     !tableState ||

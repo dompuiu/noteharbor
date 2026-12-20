@@ -26,10 +26,18 @@ vi.mock("../lib/collections", () => ({
   }),
 }));
 
-const ROW_HEIGHT = 43;
-const NEW_NOTE_ID = 99;
-const THIRD_NOTE_ID = 3;
-const TAG_ID_STRIDE = 100;
+const ROW_HEIGHT = 43,
+  NEW_NOTE_ID = 99,
+  THIRD_NOTE_ID = 3,
+  TAG_ID_STRIDE = 100,
+  POSITION_LABELS: Record<string, string> = {
+    after: "After a note...",
+    before: "Before a note...",
+    end: "End of collection",
+    keep: "Keep current position",
+    start: "Start of collection",
+  },
+  ADD_MODE_COUNTER_TITLE = "A new note will be inserted here";
 
 vi.mock("../lib/useVirtualizer", () => ({
   useVirtualizer: ({ count }: { count: number }) => ({
@@ -105,14 +113,6 @@ async function rowFor(denomination: string): Promise<HTMLElement> {
   const cell = await screen.findByText(denomination);
   return requireElement(cell.closest<HTMLElement>("tr"), `${denomination} row`);
 }
-
-const POSITION_LABELS: Record<string, string> = {
-  after: "After a note...",
-  before: "Before a note...",
-  end: "End of collection",
-  keep: "Keep current position",
-  start: "Start of collection",
-};
 
 function expectCreateAfter(mode: string, denomination: string): void {
   expect(
@@ -197,25 +197,25 @@ beforeEach(() => {
   vi.mocked(updateNote).mockImplementation(
     async (id: number, payload: NoteInput) => {
       const existing = requireElement(
-        notesDb.find((entry) => entry.id === id),
-        `note ${id}`,
-      );
-      const updated: Note = makeNote({
-        ...existing,
-        denomination: payload.denomination,
-        issue_date: payload.issue_date,
-        catalog_number: payload.catalog_number,
-        grading_company: payload.grading_company,
-        grade: payload.grade,
-        watermark: payload.watermark,
-        serial: payload.serial,
-        url: payload.url,
-        notes: payload.notes,
-        owned: payload.owned,
-        tags: payload.tags.map((name, index) =>
-          makeTag({ id: id * TAG_ID_STRIDE + index, name }),
+          notesDb.find((entry) => entry.id === id),
+          `note ${id}`,
         ),
-      });
+        updated: Note = makeNote({
+          ...existing,
+          denomination: payload.denomination,
+          issue_date: payload.issue_date,
+          catalog_number: payload.catalog_number,
+          grading_company: payload.grading_company,
+          grade: payload.grade,
+          watermark: payload.watermark,
+          serial: payload.serial,
+          url: payload.url,
+          notes: payload.notes,
+          owned: payload.owned,
+          tags: payload.tags.map((name, index) =>
+            makeTag({ id: id * TAG_ID_STRIDE + index, name }),
+          ),
+        });
       notesDb = notesDb.map((entry) => (entry.id === id ? updated : entry));
       return { note: updated };
     },
@@ -226,8 +226,6 @@ beforeEach(() => {
   });
 });
 
-const ADD_MODE_COUNTER_TITLE = "A new note will be inserted here";
-
 describe("The counter in create mode", () => {
   test("adding a Note shows ? / N in place of a number", async () => {
     const user = userEvent.setup();
@@ -236,9 +234,11 @@ describe("The counter in create mode", () => {
 
     await user.click(railAddButton());
 
-    const counter = await screen.findByTitle(ADD_MODE_COUNTER_TITLE);
-    expect(counter).toHaveTextContent("? / 3");
-    expect(counter).not.toHaveTextContent("1 / 3");
+    {
+      const counter = await screen.findByTitle(ADD_MODE_COUNTER_TITLE);
+      expect(counter).toHaveTextContent("? / 3");
+      expect(counter).not.toHaveTextContent("1 / 3");
+    }
   });
 
   test("an arrow while adding opens the neighbouring Note for editing", async () => {
@@ -267,10 +267,12 @@ describe("The counter in create mode", () => {
     await user.click(
       screen.getByRole("textbox", { name: "Current note position" }),
     );
-    const input = screen.getByRole("textbox", {
-      name: "Current note position",
-    });
-    await user.type(input, "2{Enter}");
+    {
+      const input = screen.getByRole("textbox", {
+        name: "Current note position",
+      });
+      await user.type(input, "2{Enter}");
+    }
 
     await waitFor(() => {
       expect(currentHash()).toContain("edit/2");
@@ -306,15 +308,19 @@ describe("Adding from the Note slideshow", () => {
 
     expect(currentHash()).toContain("slideshow/2");
     expect(currentHash()).toContain("overlay=create");
-    const counter = await screen.findByTitle(ADD_MODE_COUNTER_TITLE);
-    expect(counter).toHaveTextContent("? / 3");
+    {
+      const counter = await screen.findByTitle(ADD_MODE_COUNTER_TITLE);
+      expect(counter).toHaveTextContent("? / 3");
+    }
     // The slideshow stays rendered behind the editor. Its controls are inert
     // while the overlay is open (out of the tab order and the accessibility
     // tree), so pin the survival on a DOM attribute that outlives `inert`: the
     // slideshow's own "Previous note" tooltip, and the inert backdrop itself.
-    const slideshowSurvivor = screen.getByTitle("Previous note (←)");
-    expect(slideshowSurvivor).toBeInTheDocument();
-    expect(slideshowSurvivor.closest("[inert]")).not.toBeNull();
+    {
+      const slideshowSurvivor = screen.getByTitle("Previous note (←)");
+      expect(slideshowSurvivor).toBeInTheDocument();
+      expect(slideshowSurvivor.closest("[inert]")).not.toBeNull();
+    }
     // The table behind is inert too, so a Tab cannot reach a row's actions
     // menu (or the toolbar) and silently drop the new Note.
     expect(
@@ -330,15 +336,17 @@ describe("Adding from the Note slideshow", () => {
     await openSlideshowOn(user, "BBBB");
 
     await user.keyboard("a");
-    const field = await screen.findByLabelText("Denomination");
-    expect(currentHash()).toContain("slideshow/2");
-    expect(currentHash()).toContain("overlay=create");
+    {
+      const field = await screen.findByLabelText("Denomination");
+      expect(currentHash()).toContain("slideshow/2");
+      expect(currentHash()).toContain("overlay=create");
 
-    // Not in a field: if the slideshow still owned the keyboard, `e` would
-    // switch to editing the note on screen and drop the new Note.
-    act(() => {
-      field.blur();
-    });
+      // Not in a field: if the slideshow still owned the keyboard, `e` would
+      // switch to editing the note on screen and drop the new Note.
+      act(() => {
+        field.blur();
+      });
+    }
     await user.keyboard("e");
 
     expect(currentHash()).toContain("overlay=create");
@@ -374,8 +382,10 @@ describe("Adding from the Note slideshow", () => {
     await openSlideshowOn(user, "AAAA");
 
     await user.click(screen.getByRole("textbox", { name: "Note position" }));
-    const input = screen.getByRole("textbox", { name: "Note position" });
-    await user.type(input, "3{Enter}");
+    {
+      const input = screen.getByRole("textbox", { name: "Note position" });
+      await user.type(input, "3{Enter}");
+    }
 
     await waitFor(() => {
       expect(currentHash()).toContain("slideshow/3");
@@ -395,8 +405,10 @@ describe("Adding from the Note slideshow", () => {
     await user.click(
       screen.getByRole("spinbutton", { name: "Image position" }),
     );
-    const input = screen.getByRole("textbox", { name: "Image position" });
-    await user.type(input, "4{Enter}");
+    {
+      const input = screen.getByRole("textbox", { name: "Image position" });
+      await user.type(input, "4{Enter}");
+    }
 
     // The 4th page in a front/back-per-note sequence is the second note's back.
     await waitFor(() => {
@@ -453,29 +465,35 @@ describe("Leaving a changed Note editor", () => {
   test("navigating away from a changed Note asks first", async () => {
     const user = userEvent.setup();
     renderTable();
-    const field = await openEditorOn(user, "AAAA");
+    {
+      const field = await openEditorOn(user, "AAAA");
 
-    await user.type(field, "!");
+      await user.type(field, "!");
+    }
     await user.click(screen.getByRole("button", { name: "Edit next note" }));
 
-    const dialog = await screen.findByRole("dialog");
-    expect(
-      within(dialog).getByRole("heading", { name: "Discard changes?" }),
-    ).toBeInTheDocument();
+    {
+      const dialog = await screen.findByRole("dialog");
+      expect(
+        within(dialog).getByRole("heading", { name: "Discard changes?" }),
+      ).toBeInTheDocument();
 
-    // Keep editing leaves the editor exactly where it was.
-    await user.click(
-      within(dialog).getByRole("button", { name: "Keep editing" }),
-    );
+      // Keep editing leaves the editor exactly where it was.
+      await user.click(
+        within(dialog).getByRole("button", { name: "Keep editing" }),
+      );
+    }
     expect(currentHash()).toContain("edit/1");
     expect(await screen.findByLabelText("Denomination")).toHaveValue("AAAA!");
 
     // Discard completes the navigation.
     await user.click(screen.getByRole("button", { name: "Edit next note" }));
-    const secondDialog = await screen.findByRole("dialog");
-    await user.click(
-      within(secondDialog).getByRole("button", { name: "Discard" }),
-    );
+    {
+      const secondDialog = await screen.findByRole("dialog");
+      await user.click(
+        within(secondDialog).getByRole("button", { name: "Discard" }),
+      );
+    }
     await waitFor(() => {
       expect(currentHash()).toContain("edit/2");
     });
@@ -506,22 +524,24 @@ describe("Leaving a changed Note editor", () => {
     renderTable();
     await openEditorOn(user, "AAAA");
 
-    const trigger = screen.getByRole("button", {
-      name: "View Front full image",
-    });
-    await user.click(trigger);
-    expect(screen.getByRole("dialog", { name: "AAAA" })).toBeInTheDocument();
+    {
+      const trigger = screen.getByRole("button", {
+        name: "View Front full image",
+      });
+      await user.click(trigger);
+      expect(screen.getByRole("dialog", { name: "AAAA" })).toBeInTheDocument();
 
-    await user.keyboard("{Escape}");
+      await user.keyboard("{Escape}");
 
-    expect(
-      screen.queryByRole("dialog", { name: "AAAA" }),
-    ).not.toBeInTheDocument();
-    // The draft stays open under the layer it opened, and focus returns to
-    // the action that enlarged the scan.
-    expect(currentHash()).toContain("edit/1");
-    expect(screen.getByLabelText("Denomination")).toHaveValue("AAAA");
-    expect(trigger).toHaveFocus();
+      expect(
+        screen.queryByRole("dialog", { name: "AAAA" }),
+      ).not.toBeInTheDocument();
+      // The draft stays open under the layer it opened, and focus returns to
+      // the action that enlarged the scan.
+      expect(currentHash()).toContain("edit/1");
+      expect(screen.getByLabelText("Denomination")).toHaveValue("AAAA");
+      expect(trigger).toHaveFocus();
+    }
   });
 
   test("Escape belongs to the popover even when focus has left it", async () => {
@@ -581,19 +601,25 @@ describe("Leaving a changed Note editor", () => {
   test("a typed jump is gated the same way", async () => {
     const user = userEvent.setup();
     renderTable();
-    const field = await openEditorOn(user, "AAAA");
-    await user.type(field, "!");
+    {
+      const field = await openEditorOn(user, "AAAA");
+      await user.type(field, "!");
+    }
 
     await user.click(
       screen.getByRole("textbox", { name: "Current note position" }),
     );
-    const input = screen.getByRole("textbox", {
-      name: "Current note position",
-    });
-    await user.type(input, "2{Enter}");
+    {
+      const input = screen.getByRole("textbox", {
+        name: "Current note position",
+      });
+      await user.type(input, "2{Enter}");
+    }
 
-    const dialog = await screen.findByRole("dialog");
-    await user.click(within(dialog).getByRole("button", { name: "Discard" }));
+    {
+      const dialog = await screen.findByRole("dialog");
+      await user.click(within(dialog).getByRole("button", { name: "Discard" }));
+    }
 
     await waitFor(() => {
       expect(currentHash()).toContain("edit/2");
@@ -603,25 +629,31 @@ describe("Leaving a changed Note editor", () => {
   test("a keyboard arrow is gated the same way", async () => {
     const user = userEvent.setup();
     renderTable();
-    const field = await openEditorOn(user, "AAAA");
-    await user.type(field, "!");
+    {
+      const field = await openEditorOn(user, "AAAA");
+      await user.type(field, "!");
 
-    act(() => {
-      field.blur();
-    });
+      act(() => {
+        field.blur();
+      });
+    }
     await user.keyboard("{Alt>}{ArrowRight}{/Alt}");
 
-    const dialog = await screen.findByRole("dialog");
-    await user.click(
-      within(dialog).getByRole("button", { name: "Keep editing" }),
-    );
+    {
+      const dialog = await screen.findByRole("dialog");
+      await user.click(
+        within(dialog).getByRole("button", { name: "Keep editing" }),
+      );
+    }
     expect(currentHash()).toContain("edit/1");
 
     await user.keyboard("{Alt>}{ArrowRight}{/Alt}");
-    const secondDialog = await screen.findByRole("dialog");
-    await user.click(
-      within(secondDialog).getByRole("button", { name: "Discard" }),
-    );
+    {
+      const secondDialog = await screen.findByRole("dialog");
+      await user.click(
+        within(secondDialog).getByRole("button", { name: "Discard" }),
+      );
+    }
     await waitFor(() => {
       expect(currentHash()).toContain("edit/2");
     });
@@ -635,10 +667,12 @@ describe("Leaving a changed Note editor", () => {
     await user.click(
       screen.getByRole("textbox", { name: "Current note position" }),
     );
-    const input = screen.getByRole("textbox", {
-      name: "Current note position",
-    });
-    await user.type(input, "1{Enter}");
+    {
+      const input = screen.getByRole("textbox", {
+        name: "Current note position",
+      });
+      await user.type(input, "1{Enter}");
+    }
 
     await waitFor(() => {
       expect(currentHash()).toContain("edit/1");
@@ -659,10 +693,12 @@ describe("Leaving a changed Note editor", () => {
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
 
     await openEditorOn(user, "AAAA");
-    const field = await screen.findByLabelText("Denomination");
-    act(() => {
-      field.blur();
-    });
+    {
+      const field = await screen.findByLabelText("Denomination");
+      act(() => {
+        field.blur();
+      });
+    }
     await user.keyboard("{Escape}");
 
     await waitFor(() => {
@@ -680,20 +716,24 @@ describe("Leaving a changed Note editor", () => {
     await user.type(await screen.findByLabelText("Denomination"), "NEW");
     await user.click(screen.getByRole("button", { name: "Edit next note" }));
 
-    const dialog = await screen.findByRole("dialog");
-    expect(
-      within(dialog).getByRole("heading", { name: "Discard new note?" }),
-    ).toBeInTheDocument();
+    {
+      const dialog = await screen.findByRole("dialog");
+      expect(
+        within(dialog).getByRole("heading", { name: "Discard new note?" }),
+      ).toBeInTheDocument();
+    }
   });
 
   test("changing a value back to what it was does not arm the prompt", async () => {
     const user = userEvent.setup();
     renderTable();
-    const field = await openEditorOn(user, "AAAA");
+    {
+      const field = await openEditorOn(user, "AAAA");
 
-    await user.type(field, "!");
-    await user.clear(field);
-    await user.type(field, "AAAA");
+      await user.type(field, "!");
+      await user.clear(field);
+      await user.type(field, "AAAA");
+    }
     await user.click(screen.getByRole("button", { name: "Edit next note" }));
 
     await waitFor(() => {
@@ -705,12 +745,14 @@ describe("Leaving a changed Note editor", () => {
   test("Close confirms, and Escape dismisses the confirmation only", async () => {
     const user = userEvent.setup();
     renderTable();
-    const field = await openEditorOn(user, "AAAA");
-    await user.type(field, "!");
+    {
+      const field = await openEditorOn(user, "AAAA");
+      await user.type(field, "!");
 
-    act(() => {
-      field.blur();
-    });
+      act(() => {
+        field.blur();
+      });
+    }
     await user.click(screen.getByRole("button", { name: "Close" }));
 
     await screen.findByRole("dialog");
@@ -723,10 +765,12 @@ describe("Leaving a changed Note editor", () => {
     expect(currentHash()).toContain("edit/1");
 
     await user.click(screen.getByRole("button", { name: "Close" }));
-    const secondDialog = await screen.findByRole("dialog");
-    await user.click(
-      within(secondDialog).getByRole("button", { name: "Discard" }),
-    );
+    {
+      const secondDialog = await screen.findByRole("dialog");
+      await user.click(
+        within(secondDialog).getByRole("button", { name: "Discard" }),
+      );
+    }
 
     await waitFor(() => {
       expect(currentHash()).not.toContain("edit");
@@ -736,8 +780,10 @@ describe("Leaving a changed Note editor", () => {
   test("saving never prompts", async () => {
     const user = userEvent.setup();
     renderTable();
-    const field = await openEditorOn(user, "AAAA");
-    await user.type(field, "!");
+    {
+      const field = await openEditorOn(user, "AAAA");
+      await user.type(field, "!");
+    }
 
     await user.click(screen.getByRole("button", { name: "Save & close" }));
 
@@ -750,12 +796,14 @@ describe("Leaving a changed Note editor", () => {
   test("Escape on a changed Note asks before closing", async () => {
     const user = userEvent.setup();
     renderTable();
-    const field = await openEditorOn(user, "AAAA");
-    await user.type(field, "!");
+    {
+      const field = await openEditorOn(user, "AAAA");
+      await user.type(field, "!");
 
-    act(() => {
-      field.blur();
-    });
+      act(() => {
+        field.blur();
+      });
+    }
     await user.keyboard("{Escape}");
 
     expect(
@@ -774,8 +822,8 @@ describe("Focus returning to the Table when the Note editor closes", () => {
   // and the table inert; a request deferred until the overlay is gone sees
   // `null`.
   function trackRowFocus(row: HTMLElement): (Element | null)[] {
-    const inertAncestors: (Element | null)[] = [];
-    const nativeFocus = row.focus.bind(row);
+    const inertAncestors: (Element | null)[] = [],
+      nativeFocus = row.focus.bind(row);
 
     row.focus = (options?: FocusOptions) => {
       inertAncestors.push(row.closest("[inert]"));
@@ -795,56 +843,72 @@ describe("Focus returning to the Table when the Note editor closes", () => {
   test("Close only focuses the row once the table is no longer inert", async () => {
     const user = userEvent.setup();
     renderTable();
-    const row = await rowFor("BBBB");
-    row.focus();
-    await openEditorOn(user, "BBBB");
-    const focusCalls = trackRowFocus(row);
+    {
+      const row = await rowFor("BBBB");
+      row.focus();
+      await openEditorOn(user, "BBBB");
+      {
+        const focusCalls = trackRowFocus(row);
 
-    await user.click(screen.getByRole("button", { name: "Close" }));
+        await user.click(screen.getByRole("button", { name: "Close" }));
 
-    await waitFor(() => {
-      expect(screen.queryByLabelText("Denomination")).not.toBeInTheDocument();
-    });
-    expectRealFocus(focusCalls);
-    expect(row).toHaveFocus();
+        await waitFor(() => {
+          expect(
+            screen.queryByLabelText("Denomination"),
+          ).not.toBeInTheDocument();
+        });
+        expectRealFocus(focusCalls);
+      }
+      expect(row).toHaveFocus();
+    }
   });
 
   test("Escape only focuses the row once the table is no longer inert", async () => {
     const user = userEvent.setup();
     renderTable();
-    const row = await rowFor("BBBB");
-    row.focus();
-    const field = await openEditorOn(user, "BBBB");
-    const focusCalls = trackRowFocus(row);
+    {
+      const row = await rowFor("BBBB");
+      row.focus();
+      {
+        const field = await openEditorOn(user, "BBBB"),
+          focusCalls = trackRowFocus(row);
 
-    act(() => {
-      field.blur();
-    });
-    await user.keyboard("{Escape}");
+        act(() => {
+          field.blur();
+        });
+        await user.keyboard("{Escape}");
 
-    await waitFor(() => {
-      expect(screen.queryByLabelText("Denomination")).not.toBeInTheDocument();
-    });
-    expectRealFocus(focusCalls);
-    expect(row).toHaveFocus();
+        await waitFor(() => {
+          expect(
+            screen.queryByLabelText("Denomination"),
+          ).not.toBeInTheDocument();
+        });
+        expectRealFocus(focusCalls);
+      }
+      expect(row).toHaveFocus();
+    }
   });
 
   test("Space selects the returned row without an arrow press first", async () => {
     const user = userEvent.setup();
     renderTable();
-    const row = await rowFor("BBBB");
-    row.focus();
-    const field = await openEditorOn(user, "BBBB");
+    {
+      const row = await rowFor("BBBB");
+      row.focus();
+      {
+        const field = await openEditorOn(user, "BBBB");
 
-    act(() => {
-      field.blur();
-    });
-    await user.keyboard("{Escape}");
+        act(() => {
+          field.blur();
+        });
+      }
+      await user.keyboard("{Escape}");
 
-    await waitFor(() => {
-      expect(screen.queryByLabelText("Denomination")).not.toBeInTheDocument();
-    });
-    expect(row).toHaveFocus();
+      await waitFor(() => {
+        expect(screen.queryByLabelText("Denomination")).not.toBeInTheDocument();
+      });
+      expect(row).toHaveFocus();
+    }
 
     await user.keyboard(" ");
 
@@ -857,18 +921,24 @@ describe("Focus returning to the Table when the Note editor closes", () => {
   test("discarding a changed Note lands focus on a row, never <body>", async () => {
     const user = userEvent.setup();
     renderTable();
-    const row = await rowFor("BBBB");
-    row.focus();
-    const field = await openEditorOn(user, "BBBB");
-    await user.type(field, "!");
+    {
+      const row = await rowFor("BBBB");
+      row.focus();
+    }
+    {
+      const field = await openEditorOn(user, "BBBB");
+      await user.type(field, "!");
 
-    act(() => {
-      field.blur();
-    });
+      act(() => {
+        field.blur();
+      });
+    }
     await user.keyboard("{Escape}");
 
-    const dialog = await screen.findByRole("dialog");
-    await user.click(within(dialog).getByRole("button", { name: "Discard" }));
+    {
+      const dialog = await screen.findByRole("dialog");
+      await user.click(within(dialog).getByRole("button", { name: "Discard" }));
+    }
 
     await waitFor(() => {
       expect(screen.queryByLabelText("Denomination")).not.toBeInTheDocument();
@@ -882,11 +952,13 @@ describe("Focus returning to the Table when the Note editor closes", () => {
     renderTable();
     await openSlideshowOn(user, "AAAA");
     await user.click(screen.getByRole("button", { name: "Edit note" }));
-    const field = await screen.findByLabelText("Denomination");
+    {
+      const field = await screen.findByLabelText("Denomination");
 
-    act(() => {
-      field.blur();
-    });
+      act(() => {
+        field.blur();
+      });
+    }
     await user.keyboard("{Escape}");
 
     await waitFor(() => {
@@ -909,10 +981,12 @@ describe("The counter's editable number in the editor", () => {
     await user.click(
       screen.getByRole("textbox", { name: "Current note position" }),
     );
-    const input = screen.getByRole("textbox", {
-      name: "Current note position",
-    });
-    await user.type(input, "1");
+    {
+      const input = screen.getByRole("textbox", {
+        name: "Current note position",
+      });
+      await user.type(input, "1");
+    }
     await user.keyboard("{ArrowLeft}");
 
     expect(currentHash()).toContain("edit/2");
@@ -945,19 +1019,23 @@ describe("Two save actions", () => {
     await user.type(await screen.findByLabelText("Denomination"), "NEW");
     await user.click(screen.getByRole("button", { name: "Add & close" }));
 
-    const newRow = await rowFor("NEW");
-    await waitFor(() => {
-      expect(newRow).toHaveFocus();
-    });
+    {
+      const newRow = await rowFor("NEW");
+      await waitFor(() => {
+        expect(newRow).toHaveFocus();
+      });
+    }
     expect(currentHash()).not.toContain("edit");
   });
 
   test("Save keeps the editor open on the edited Note", async () => {
     const user = userEvent.setup();
     renderTable();
-    const field = await openEditorOn(user, "AAAA");
+    {
+      const field = await openEditorOn(user, "AAAA");
 
-    await user.type(field, "!");
+      await user.type(field, "!");
+    }
     await user.click(screen.getByRole("button", { name: "Save" }));
 
     await waitFor(() => {
@@ -984,9 +1062,11 @@ describe("Two save actions", () => {
     renderTable();
     await openSlideshowOn(user, "AAAA");
     await user.click(screen.getByRole("button", { name: "Edit note" }));
-    const field = await screen.findByLabelText("Denomination");
+    {
+      const field = await screen.findByLabelText("Denomination");
 
-    await user.type(field, "!");
+      await user.type(field, "!");
+    }
     await user.click(screen.getByRole("button", { name: "Save" }));
 
     await waitFor(() => {
@@ -1004,9 +1084,11 @@ describe("Two save actions", () => {
     renderTable();
     await openSlideshowOn(user, "AAAA");
     await user.click(screen.getByRole("button", { name: "Edit note" }));
-    const field = await screen.findByLabelText("Denomination");
+    {
+      const field = await screen.findByLabelText("Denomination");
 
-    await user.type(field, "!");
+      await user.type(field, "!");
+    }
     await user.click(screen.getByRole("button", { name: "Save & close" }));
 
     await waitFor(() => {
@@ -1021,9 +1103,11 @@ describe("Two save actions", () => {
   test("Ctrl+S keeps the editor open on the edited Note", async () => {
     const user = userEvent.setup();
     renderTable();
-    const field = await openEditorOn(user, "AAAA");
+    {
+      const field = await openEditorOn(user, "AAAA");
 
-    await user.type(field, "!");
+      await user.type(field, "!");
+    }
     await user.keyboard("{Control>}s{/Control}");
 
     await waitFor(() => {
@@ -1037,9 +1121,11 @@ describe("Two save actions", () => {
   test("Ctrl+Shift+S closes the editor on the edited Note", async () => {
     const user = userEvent.setup();
     renderTable();
-    const field = await openEditorOn(user, "AAAA");
+    {
+      const field = await openEditorOn(user, "AAAA");
 
-    await user.type(field, "!");
+      await user.type(field, "!");
+    }
     await user.keyboard("{Control>}{Shift>}s{/Shift}{/Control}");
 
     await waitFor(() => {
@@ -1055,42 +1141,44 @@ describe("The editor's collection actions", () => {
     renderTable();
     await openEditorOn(user, "AAAA");
 
-    const save = screen.getByRole("button", { name: "Save" });
-    const saveAndClose = screen.getByRole("button", { name: "Save & close" });
+    {
+      const save = screen.getByRole("button", { name: "Save" }),
+        saveAndClose = screen.getByRole("button", { name: "Save & close" });
 
-    expect(save).toHaveClass("button-primary");
-    expect(saveAndClose).not.toHaveClass("button-primary");
+      expect(save).toHaveClass("button-primary");
+      expect(saveAndClose).not.toHaveClass("button-primary");
 
-    expect(save).toHaveAttribute("data-shortcut", "Ctrl+S");
-    expect(saveAndClose).toHaveAttribute("data-shortcut", "Ctrl+Shift+S");
-    expect(screen.getByRole("button", { name: "Close" })).toHaveAttribute(
-      "data-shortcut",
-      "Esc",
-    );
-    expect(screen.getByRole("button", { name: "Add before" })).toHaveAttribute(
-      "data-shortcut",
-      "Ctrl+A",
-    );
-    expect(screen.getByRole("button", { name: "Delete note" })).toHaveAttribute(
-      "data-shortcut",
-      "Ctrl+D",
-    );
+      expect(save).toHaveAttribute("data-shortcut", "Ctrl+S");
+      expect(saveAndClose).toHaveAttribute("data-shortcut", "Ctrl+Shift+S");
+      expect(screen.getByRole("button", { name: "Close" })).toHaveAttribute(
+        "data-shortcut",
+        "Esc",
+      );
+      expect(
+        screen.getByRole("button", { name: "Add before" }),
+      ).toHaveAttribute("data-shortcut", "Ctrl+A");
+      expect(
+        screen.getByRole("button", { name: "Delete note" }),
+      ).toHaveAttribute("data-shortcut", "Ctrl+D");
 
-    // The hierarchy the reduction settles: Save closes the action row, Add
-    // before sits with the position counter, and Delete stands at the foot of
-    // the panel, outside the header.
-    expect(
-      requireElement(save.closest(".inline-actions"), "inline actions")
-        .lastElementChild,
-    ).toBe(save);
+      // The hierarchy the reduction settles: Save closes the action row, Add
+      // before sits with the position counter, and Delete stands at the foot of
+      // the panel, outside the header.
+      expect(
+        requireElement(save.closest(".inline-actions"), "inline actions")
+          .lastElementChild,
+      ).toBe(save);
+    }
     expect(
       screen
         .getByRole("button", { name: "Add before" })
         .closest(".note-editor-position"),
     ).not.toBeNull();
-    const deleteNote = screen.getByRole("button", { name: "Delete note" });
-    expect(deleteNote.closest(".note-editor-danger-zone")).not.toBeNull();
-    expect(deleteNote.closest(".panel-heading")).toBeNull();
+    {
+      const deleteNote = screen.getByRole("button", { name: "Delete note" });
+      expect(deleteNote.closest(".note-editor-danger-zone")).not.toBeNull();
+      expect(deleteNote.closest(".panel-heading")).toBeNull();
+    }
   });
 
   test("Add before opens create mode ahead of the edited note", async () => {
@@ -1118,8 +1206,10 @@ describe("The editor's collection actions", () => {
     await openEditorOn(user, "BBBB");
 
     await user.click(screen.getByRole("button", { name: "Delete note" }));
-    const dialog = await screen.findByRole("dialog");
-    await user.click(within(dialog).getByRole("button", { name: "Delete" }));
+    {
+      const dialog = await screen.findByRole("dialog");
+      await user.click(within(dialog).getByRole("button", { name: "Delete" }));
+    }
 
     await waitFor(() => {
       expect(screen.queryByText("BBBB")).not.toBeInTheDocument();
@@ -1134,8 +1224,10 @@ describe("The editor's collection actions", () => {
     await openEditorOn(user, "BBBB");
 
     await user.click(screen.getByRole("button", { name: "Delete note" }));
-    const dialog = await screen.findByRole("dialog");
-    await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    {
+      const dialog = await screen.findByRole("dialog");
+      await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    }
 
     expect(screen.getByLabelText("Denomination")).toHaveValue("BBBB");
     expect(currentHash()).toContain("edit/2");
@@ -1144,12 +1236,14 @@ describe("The editor's collection actions", () => {
   test("Ctrl+A opens create mode ahead of the edited note", async () => {
     const user = userEvent.setup();
     renderTable();
-    const field = await openEditorOn(user, "BBBB");
+    {
+      const field = await openEditorOn(user, "BBBB");
 
-    // Ctrl+A is the add-before shortcut only when no field owns the key.
-    act(() => {
-      field.blur();
-    });
+      // Ctrl+A is the add-before shortcut only when no field owns the key.
+      act(() => {
+        field.blur();
+      });
+    }
     await user.keyboard("{Control>}a{/Control}");
 
     await user.type(await screen.findByLabelText("Denomination"), "NEW");
@@ -1170,8 +1264,10 @@ describe("The editor's collection actions", () => {
 
     await user.keyboard("{Control>}d{/Control}");
 
-    const dialog = await screen.findByRole("dialog");
-    await user.click(within(dialog).getByRole("button", { name: "Delete" }));
+    {
+      const dialog = await screen.findByRole("dialog");
+      await user.click(within(dialog).getByRole("button", { name: "Delete" }));
+    }
 
     await waitFor(() => {
       expect(screen.queryByText("BBBB")).not.toBeInTheDocument();
@@ -1195,18 +1291,22 @@ describe("The editor's collection actions", () => {
     vi.mocked(updateNote).mockClear();
     const user = userEvent.setup();
     renderTable();
-    const field = await openEditorOn(user, "BBBB");
+    {
+      const field = await openEditorOn(user, "BBBB");
 
-    await user.type(field, "!");
+      await user.type(field, "!");
+    }
     await user.click(screen.getByRole("button", { name: "Delete note" }));
-    const dialog = await screen.findByRole("dialog");
+    {
+      const dialog = await screen.findByRole("dialog");
 
-    await user.keyboard("{Control>}s{/Control}");
+      await user.keyboard("{Control>}s{/Control}");
 
-    expect(updateNote).not.toHaveBeenCalled();
-    expect(currentHash()).toContain("edit/2");
+      expect(updateNote).not.toHaveBeenCalled();
+      expect(currentHash()).toContain("edit/2");
 
-    await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
+      await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    }
     expect(await screen.findByLabelText("Denomination")).toHaveValue("BBBB!");
   });
 });
@@ -1293,8 +1393,10 @@ describe("The a shortcut in the Table", () => {
   test("with a row focused it inserts after that row", async () => {
     const user = userEvent.setup();
     renderTable();
-    const row = await rowFor("BBBB");
-    row.focus();
+    {
+      const row = await rowFor("BBBB");
+      row.focus();
+    }
 
     await user.keyboard("a");
 
@@ -1386,8 +1488,10 @@ describe("Destructive confirmations use the app dialog", () => {
 
     await user.click(screen.getByRole("button", { name: "Actions for BBBB" }));
     await user.click(screen.getByRole("menuitem", { name: "Delete" }));
-    const dialog = await screen.findByRole("dialog");
-    await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    {
+      const dialog = await screen.findByRole("dialog");
+      await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    }
 
     expect(screen.getByText("BBBB")).toBeInTheDocument();
   });
@@ -1399,11 +1503,13 @@ describe("Destructive confirmations use the app dialog", () => {
 
     await user.click(screen.getByRole("button", { name: "Actions for BBBB" }));
     await user.click(screen.getByRole("menuitem", { name: "Delete" }));
-    const dialog = await screen.findByRole("dialog");
-    expect(
-      within(dialog).getByRole("heading", { name: "Delete BBBB?" }),
-    ).toBeInTheDocument();
-    await user.click(within(dialog).getByRole("button", { name: "Delete" }));
+    {
+      const dialog = await screen.findByRole("dialog");
+      expect(
+        within(dialog).getByRole("heading", { name: "Delete BBBB?" }),
+      ).toBeInTheDocument();
+      await user.click(within(dialog).getByRole("button", { name: "Delete" }));
+    }
 
     await waitFor(() => {
       expect(screen.queryByText("BBBB")).not.toBeInTheDocument();
@@ -1417,19 +1523,21 @@ describe("Table shortcuts behind the note editor", () => {
     renderTable();
     await openEditorOn(user, "AAAA");
 
-    const close = screen.getByRole("button", { name: "Close" });
-    close.focus();
-    expect(close).toHaveFocus();
+    {
+      const close = screen.getByRole("button", { name: "Close" });
+      close.focus();
+      expect(close).toHaveFocus();
 
-    await user.keyboard("/");
+      await user.keyboard("/");
 
-    expect(close).toHaveFocus();
+      expect(close).toHaveFocus();
 
-    await user.keyboard("e");
+      await user.keyboard("e");
 
-    expect(
-      screen.queryByRole("textbox", { name: "Collection name" }),
-    ).toBeNull();
-    expect(close).toHaveFocus();
+      expect(
+        screen.queryByRole("textbox", { name: "Collection name" }),
+      ).toBeNull();
+      expect(close).toHaveFocus();
+    }
   });
 });

@@ -9,13 +9,12 @@ import { useLocation } from "react-router-dom";
 
 // Gap between the anchor button and the floating menu, and the margin the
 // menu keeps from the viewport edges when it flips or slides into view.
-const menuOffset = 6;
-const viewportMargin = 12;
-
-// Breathing room the reveal leaves between the anchor and the scrollport edge.
-// The table floats its scrollbar over the right-hand 10px, so a minimal
-// `inline: "nearest"` reveal would leave the actions button half covered.
-const revealMargin = 32;
+const menuOffset = 6,
+  viewportMargin = 12,
+  // Breathing room the reveal leaves between the anchor and the scrollport edge.
+  // The table floats its scrollbar over the right-hand 10px, so a minimal
+  // `inline: "nearest"` reveal would leave the actions button half covered.
+  revealMargin = 32;
 
 // `scrollIntoView` is only guaranteed to bring the anchor flush with the
 // scrollport, which the table's floating scrollbar then covers. Pan any
@@ -29,18 +28,20 @@ function addRevealMargin(anchor: HTMLElement, ancestors: HTMLElement[]): void {
       continue;
     }
 
-    const box = node.getBoundingClientRect();
-    const shortfallRight = anchorBox.right + revealMargin - box.right;
+    const box = node.getBoundingClientRect(),
+      shortfallRight = anchorBox.right + revealMargin - box.right;
 
     if (shortfallRight > 0) {
       node.scrollLeft += shortfallRight;
       continue;
     }
 
-    const shortfallLeft = box.left + revealMargin - anchorBox.left;
+    {
+      const shortfallLeft = box.left + revealMargin - anchorBox.left;
 
-    if (shortfallLeft > 0) {
-      node.scrollLeft -= shortfallLeft;
+      if (shortfallLeft > 0) {
+        node.scrollLeft -= shortfallLeft;
+      }
     }
   }
 }
@@ -56,32 +57,36 @@ function moveAnchorIntoView(anchor: HTMLElement | null): Set<EventTarget> {
     return targets;
   }
 
-  const ancestors: HTMLElement[] = [];
-  for (let node = anchor.parentElement; node; node = node.parentElement) {
-    ancestors.push(node);
-  }
-
-  const before = ancestors.map((node): [number, number] => [
-    node.scrollLeft,
-    node.scrollTop,
-  ]);
-  anchor.scrollIntoView({ block: "nearest", inline: "nearest" });
-  addRevealMargin(anchor, ancestors);
-
-  ancestors.forEach((node, index) => {
-    if (
-      node.scrollLeft !== before[index][0] ||
-      node.scrollTop !== before[index][1]
-    ) {
-      targets.add(node);
-
-      // A document scroll dispatches its event with the document as target,
-      // not its scrolling element.
-      if (node === document.scrollingElement) {
-        targets.add(document);
-      }
+  {
+    const ancestors: HTMLElement[] = [];
+    for (let node = anchor.parentElement; node; node = node.parentElement) {
+      ancestors.push(node);
     }
-  });
+
+    {
+      const before = ancestors.map((node): [number, number] => [
+        node.scrollLeft,
+        node.scrollTop,
+      ]);
+      anchor.scrollIntoView({ block: "nearest", inline: "nearest" });
+      addRevealMargin(anchor, ancestors);
+
+      ancestors.forEach((node, index) => {
+        if (
+          node.scrollLeft !== before[index][0] ||
+          node.scrollTop !== before[index][1]
+        ) {
+          targets.add(node);
+
+          // A document scroll dispatches its event with the document as target,
+          // not its scrolling element.
+          if (node === document.scrollingElement) {
+            targets.add(document);
+          }
+        }
+      });
+    }
+  }
 
   return targets;
 }
@@ -111,121 +116,125 @@ export function useAnchoredPopover({
   closeOnRouteChange = false,
   revealOnOpen = false,
 }: UseAnchoredPopoverOptions = {}) {
-  const [open, setOpen] = useState<boolean>(false);
-  const [position, setPosition] = useState<PopoverPosition | null>(null);
-  const buttonRef = useRef<HTMLButtonElement | null>(null);
-  const menuRef = useRef<HTMLDivElement | null>(null);
-  const revealScrollTargetsRef = useRef<Set<EventTarget>>(
-    new Set<EventTarget>(),
-  );
-  const location = useLocation();
-  const locationKey = `${location.pathname}${location.search}${location.hash}`;
-
+  const [open, setOpen] = useState<boolean>(false),
+    [position, setPosition] = useState<PopoverPosition | null>(null),
+    buttonRef = useRef<HTMLButtonElement | null>(null),
+    menuRef = useRef<HTMLDivElement | null>(null),
+    revealScrollTargetsRef = useRef<Set<EventTarget>>(new Set<EventTarget>()),
+    location = useLocation(),
+    locationKey = `${location.pathname}${location.search}${location.hash}`;
   // Every open path goes through here so the anchor is in view before the
   // menu measures and positions itself against it.
-  const openPopover = useCallback(() => {
-    revealScrollTargetsRef.current = revealOnOpen
-      ? moveAnchorIntoView(buttonRef.current)
-      : new Set<EventTarget>();
-    setOpen(true);
-  }, [revealOnOpen]);
-
-  const [previousLocationKey, setPreviousLocationKey] = useState(locationKey);
-  if (previousLocationKey !== locationKey) {
-    setPreviousLocationKey(locationKey);
-    if (closeOnRouteChange) {
-      setOpen(false);
-    }
-  }
-
-  useEffect(() => {
-    if (!open) {
-      return;
+  {
+    const openPopover = useCallback(() => {
+        revealScrollTargetsRef.current = revealOnOpen
+          ? moveAnchorIntoView(buttonRef.current)
+          : new Set<EventTarget>();
+        setOpen(true);
+      }, [revealOnOpen]),
+      [previousLocationKey, setPreviousLocationKey] = useState(locationKey);
+    if (previousLocationKey !== locationKey) {
+      setPreviousLocationKey(locationKey);
+      if (closeOnRouteChange) {
+        setOpen(false);
+      }
     }
 
-    function closeOnOutsidePress(event: Event): void {
-      if (isNode(event.target) && menuRef.current?.contains(event.target)) {
+    useEffect(() => {
+      if (!open) {
         return;
       }
 
-      if (isNode(event.target) && buttonRef.current?.contains(event.target)) {
+      function closeOnOutsidePress(event: Event): void {
+        if (isNode(event.target) && menuRef.current?.contains(event.target)) {
+          return;
+        }
+
+        if (isNode(event.target) && buttonRef.current?.contains(event.target)) {
+          return;
+        }
+
+        setOpen(false);
+      }
+
+      function closeOnMove(event: Event): void {
+        // The reveal that opened this menu moved these targets; ignore their
+        // scroll events so the menu is not dismissed the moment it appears.
+        // Each target is dropped on its first event, so a later scroll by the
+        // collector still closes the menu.
+        if (
+          isNode(event.target) &&
+          revealScrollTargetsRef.current.has(event.target)
+        ) {
+          revealScrollTargetsRef.current.delete(event.target);
+          return;
+        }
+
+        setOpen(false);
+      }
+
+      document.addEventListener("mousedown", closeOnOutsidePress);
+      document.addEventListener("touchstart", closeOnOutsidePress);
+      window.addEventListener("scroll", closeOnMove, true);
+      window.addEventListener("resize", closeOnMove);
+
+      return () => {
+        document.removeEventListener("mousedown", closeOnOutsidePress);
+        document.removeEventListener("touchstart", closeOnOutsidePress);
+        window.removeEventListener("scroll", closeOnMove, true);
+        window.removeEventListener("resize", closeOnMove);
+      };
+    }, [open]);
+
+    useLayoutEffect(() => {
+      if (!open) {
         return;
       }
 
-      setOpen(false);
-    }
+      const button = buttonRef.current,
+        menu = menuRef.current;
 
-    function closeOnMove(event: Event): void {
-      // The reveal that opened this menu moved these targets; ignore their
-      // scroll events so the menu is not dismissed the moment it appears.
-      // Each target is dropped on its first event, so a later scroll by the
-      // collector still closes the menu.
-      if (
-        isNode(event.target) &&
-        revealScrollTargetsRef.current.has(event.target)
-      ) {
-        revealScrollTargetsRef.current.delete(event.target);
+      if (!button || !menu) {
         return;
       }
 
-      setOpen(false);
-    }
+      {
+        const buttonRect = button.getBoundingClientRect(),
+          menuRect = menu.getBoundingClientRect();
+        let top = buttonRect.bottom + menuOffset;
 
-    document.addEventListener("mousedown", closeOnOutsidePress);
-    document.addEventListener("touchstart", closeOnOutsidePress);
-    window.addEventListener("scroll", closeOnMove, true);
-    window.addEventListener("resize", closeOnMove);
+        if (top + menuRect.height > window.innerHeight - viewportMargin) {
+          top = Math.max(
+            viewportMargin,
+            buttonRect.top - menuRect.height - menuOffset,
+          );
+        }
 
-    return () => {
-      document.removeEventListener("mousedown", closeOnOutsidePress);
-      document.removeEventListener("touchstart", closeOnOutsidePress);
-      window.removeEventListener("scroll", closeOnMove, true);
-      window.removeEventListener("resize", closeOnMove);
+        {
+          const desiredLeft =
+              align === "end"
+                ? buttonRect.right - menuRect.width
+                : buttonRect.left,
+            left = Math.min(
+              Math.max(viewportMargin, desiredLeft),
+              Math.max(
+                viewportMargin,
+                window.innerWidth - menuRect.width - viewportMargin,
+              ),
+            );
+
+          setPosition({ left, top });
+        }
+      }
+    }, [align, open]);
+
+    return {
+      buttonRef,
+      menuRef,
+      open,
+      openPopover,
+      position: open ? position : null,
+      setOpen,
     };
-  }, [open]);
-
-  useLayoutEffect(() => {
-    if (!open) {
-      return;
-    }
-
-    const button = buttonRef.current;
-    const menu = menuRef.current;
-
-    if (!button || !menu) {
-      return;
-    }
-
-    const buttonRect = button.getBoundingClientRect();
-    const menuRect = menu.getBoundingClientRect();
-    let top = buttonRect.bottom + menuOffset;
-
-    if (top + menuRect.height > window.innerHeight - viewportMargin) {
-      top = Math.max(
-        viewportMargin,
-        buttonRect.top - menuRect.height - menuOffset,
-      );
-    }
-
-    const desiredLeft =
-      align === "end" ? buttonRect.right - menuRect.width : buttonRect.left;
-    const left = Math.min(
-      Math.max(viewportMargin, desiredLeft),
-      Math.max(
-        viewportMargin,
-        window.innerWidth - menuRect.width - viewportMargin,
-      ),
-    );
-
-    setPosition({ left, top });
-  }, [align, open]);
-
-  return {
-    buttonRef,
-    menuRef,
-    open,
-    openPopover,
-    position: open ? position : null,
-    setOpen,
-  };
+  }
 }

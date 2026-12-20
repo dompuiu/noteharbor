@@ -56,16 +56,12 @@ function NoteCounter({
   valueRole = "textbox",
   variant = "light",
 }: NoteCounterProps) {
-  const [editing, setEditing] = useState(false);
-  const [draft, setDraft] = useState("");
-  const inputRef = useRef<HTMLInputElement>(null);
-  const editable = typeof onJump === "function" && total > 0;
-  const showArrowControls = showArrows && total > 0;
-  const currentPosition = addMode
-    ? "?"
-    : position == null
-      ? "-"
-      : String(position);
+  const [editing, setEditing] = useState(false),
+    [draft, setDraft] = useState(""),
+    inputRef = useRef<HTMLInputElement>(null),
+    editable = typeof onJump === "function" && total > 0,
+    showArrowControls = showArrows && total > 0,
+    currentPosition = addMode ? "?" : position == null ? "-" : String(position);
 
   useEffect(() => {
     if (!editing) {
@@ -120,111 +116,113 @@ function NoteCounter({
     }
   }
 
-  const rootClassName =
-    variant === "dark"
-      ? "counter-pill note-counter note-counter--dark"
-      : `note-nav-group note-counter${addMode ? " note-counter--add" : ""}`;
-  const valueClassName = [
-    variant === "light" ? "note-nav-counter" : null,
-    "note-counter-value",
-    addMode ? "note-counter-value--add" : null,
-  ]
-    .filter(Boolean)
-    .join(" ");
-  // The number alone is the editable value; the total stays beside it so a
-  // textbox never exposes "3 / 12" as its value. A positional caller (the
-  // Image popover's page counter) asks for a spinbutton instead, so assistive
-  // tech hears a position rather than an anonymous text field.
-  const spinbuttonProps =
-    valueRole === "spinbutton"
-      ? {
-          "aria-valuemax": total,
-          "aria-valuemin": 1,
-          "aria-valuenow": position ?? 1,
-          "aria-valuetext": `${position ?? 1} of ${total}`,
-        }
-      : null;
-  const editableProps =
-    editable && !editing
-      ? {
-          "aria-label": jumpLabel,
-          ...spinbuttonProps,
-          className: "note-counter-value--editable",
-          onClick: beginEdit,
-          onFocus: beginEdit,
-          role: valueRole,
-          tabIndex: 0,
-        }
-      : null;
+  {
+    const rootClassName =
+        variant === "dark"
+          ? "counter-pill note-counter note-counter--dark"
+          : `note-nav-group note-counter${addMode ? " note-counter--add" : ""}`,
+      valueClassName = [
+        variant === "light" ? "note-nav-counter" : null,
+        "note-counter-value",
+        addMode ? "note-counter-value--add" : null,
+      ]
+        .filter(Boolean)
+        .join(" "),
+      // The number alone is the editable value; the total stays beside it so a
+      // textbox never exposes "3 / 12" as its value. A positional caller (the
+      // Image popover's page counter) asks for a spinbutton instead, so assistive
+      // tech hears a position rather than an anonymous text field.
+      spinbuttonProps =
+        valueRole === "spinbutton"
+          ? {
+              "aria-valuemax": total,
+              "aria-valuemin": 1,
+              "aria-valuenow": position ?? 1,
+              "aria-valuetext": `${position ?? 1} of ${total}`,
+            }
+          : null,
+      editableProps =
+        editable && !editing
+          ? {
+              "aria-label": jumpLabel,
+              ...spinbuttonProps,
+              className: "note-counter-value--editable",
+              onClick: beginEdit,
+              onFocus: beginEdit,
+              role: valueRole,
+              tabIndex: 0,
+            }
+          : null;
 
-  return (
-    <div className={rootClassName}>
-      {showArrowControls ? (
-        <button
-          aria-label={previousLabel}
-          className="icon-link note-nav-arrow"
-          disabled={!canGoPrevious}
-          onClick={onPrevious}
-          title="Previous note (Alt+←)"
-          type="button"
-        >
-          <svg aria-hidden="true" height="16" viewBox="0 0 24 24" width="16">
-            <path
-              d="M15 6l-6 6 6 6"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-            />
-          </svg>
-        </button>
-      ) : null}
-      <span className={valueClassName} title={counterTitle}>
-        {countNoun ? (
-          <span className="note-counter-label">{countNoun}</span>
+    return (
+      <div className={rootClassName}>
+        {showArrowControls ? (
+          <button
+            aria-label={previousLabel}
+            className="icon-link note-nav-arrow"
+            disabled={!canGoPrevious}
+            onClick={onPrevious}
+            title="Previous note (Alt+←)"
+            type="button"
+          >
+            <svg aria-hidden="true" height="16" viewBox="0 0 24 24" width="16">
+              <path
+                d="M15 6l-6 6 6 6"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+              />
+            </svg>
+          </button>
         ) : null}
-        <span {...editableProps}>
-          {editing ? (
-            <input
-              aria-label={jumpLabel}
-              className="note-counter-input"
-              data-note-counter-input="true"
-              inputMode="numeric"
-              onBlur={() => setEditing(false)}
-              onChange={(event) =>
-                setDraft(event.target.value.replaceAll(/\D/g, ""))
-              }
-              onKeyDown={handleInputKeyDown}
-              placeholder={currentPosition}
-              ref={inputRef}
-              value={draft}
-            />
-          ) : (
-            currentPosition
-          )}
+        <span className={valueClassName} title={counterTitle}>
+          {countNoun ? (
+            <span className="note-counter-label">{countNoun}</span>
+          ) : null}
+          <span {...editableProps}>
+            {editing ? (
+              <input
+                aria-label={jumpLabel}
+                className="note-counter-input"
+                data-note-counter-input="true"
+                inputMode="numeric"
+                onBlur={() => setEditing(false)}
+                onChange={(event) =>
+                  setDraft(event.target.value.replaceAll(/\D/g, ""))
+                }
+                onKeyDown={handleInputKeyDown}
+                placeholder={currentPosition}
+                ref={inputRef}
+                value={draft}
+              />
+            ) : (
+              currentPosition
+            )}
+          </span>
+          {`${separator}${total}`}
         </span>
-        {`${separator}${total}`}
-      </span>
-      {showArrowControls ? (
-        <button
-          aria-label={nextLabel}
-          className="icon-link note-nav-arrow"
-          disabled={!canGoNext}
-          onClick={onNext}
-          title="Next note (Alt+→)"
-          type="button"
-        >
-          <svg aria-hidden="true" height="16" viewBox="0 0 24 24" width="16">
-            <path
-              d="M9 6l6 6-6 6"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-            />
-          </svg>
-        </button>
-      ) : null}
-    </div>
-  );
+        {showArrowControls ? (
+          <button
+            aria-label={nextLabel}
+            className="icon-link note-nav-arrow"
+            disabled={!canGoNext}
+            onClick={onNext}
+            title="Next note (Alt+→)"
+            type="button"
+          >
+            <svg aria-hidden="true" height="16" viewBox="0 0 24 24" width="16">
+              <path
+                d="M9 6l6 6-6 6"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+              />
+            </svg>
+          </button>
+        ) : null}
+      </div>
+    );
+  }
 }
 
 export { NoteCounter };

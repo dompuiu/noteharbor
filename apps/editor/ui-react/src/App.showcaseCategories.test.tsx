@@ -73,12 +73,12 @@ import {
 } from "./test/fixtures";
 
 const SUMMER_NODE = makeShowcaseNode({
-  id: 10,
-  node_type: "category",
-  name: "Summer",
-  category_id: 1,
-});
-const WINTER_NODE_ID = 11;
+    id: 10,
+    node_type: "category",
+    name: "Summer",
+    category_id: 1,
+  }),
+  WINTER_NODE_ID = 11;
 
 function renderAt(path: string) {
   return render(
@@ -178,18 +178,18 @@ describe("the showcase category canvas", () => {
 
   test("view mode prints the direct entry and grouping counts under the title", async () => {
     const note = makeShowcaseNode({
-      id: 40,
-      parent_node_id: 10,
-      note_id: 100,
-      note: makeNote({ id: 100, denomination: "1", issue_date: "2020" }),
-    });
-    const nestedNote = {
-      ...note,
-      id: 42,
-      parent_node_id: 41,
-      note_id: 101,
-      note: makeNote({ id: 101, denomination: "2", issue_date: "2021" }),
-    };
+        id: 40,
+        parent_node_id: 10,
+        note_id: 100,
+        note: makeNote({ id: 100, denomination: "1", issue_date: "2020" }),
+      }),
+      nestedNote = {
+        ...note,
+        id: 42,
+        parent_node_id: 41,
+        note_id: 101,
+        note: makeNote({ id: 101, denomination: "2", issue_date: "2021" }),
+      };
     vi.mocked(getShowcaseTree).mockResolvedValue({
       showcase_id: 1,
       nodes: [
@@ -266,14 +266,16 @@ describe("the showcase category canvas", () => {
     await user.click(
       await screen.findByRole("button", { name: "New category" }),
     );
-    const dialog = await screen.findByRole("dialog");
-    expect(
-      within(dialog).getByRole("heading", { name: "New category" }),
-    ).toBeInTheDocument();
-    await user.type(within(dialog).getByLabelText("Category name"), "Winter");
-    await user.click(
-      within(dialog).getByRole("button", { name: "Add category" }),
-    );
+    {
+      const dialog = await screen.findByRole("dialog");
+      expect(
+        within(dialog).getByRole("heading", { name: "New category" }),
+      ).toBeInTheDocument();
+      await user.type(within(dialog).getByLabelText("Category name"), "Winter");
+      await user.click(
+        within(dialog).getByRole("button", { name: "Add category" }),
+      );
+    }
 
     await waitFor(() => {
       expect(createShowcaseNode).toHaveBeenCalledWith(1, {
@@ -294,11 +296,13 @@ describe("the showcase category canvas", () => {
     await user.click(
       await screen.findByRole("button", { name: "New category" }),
     );
-    const input = screen.getByLabelText("Category name");
-    await user.type(input, "v");
-    await user.keyboard("{ArrowDown}{Enter}");
+    {
+      const input = screen.getByLabelText("Category name");
+      await user.type(input, "v");
+      await user.keyboard("{ArrowDown}{Enter}");
 
-    expect(input).toHaveValue("Vienna");
+      expect(input).toHaveValue("Vienna");
+    }
     // Picking fills the field only; staging still waits for Add category.
     expect(createShowcaseNode).not.toHaveBeenCalled();
     expect(
@@ -383,11 +387,13 @@ describe("the showcase category canvas", () => {
     );
     await user.keyboard("{ArrowDown}");
 
-    const listbox = await screen.findByRole("listbox");
-    // Portaled to the body with fixed positioning, so opening it never
-    // shifts the Add/Cancel actions below the field.
-    expect(listbox.parentElement).toBe(document.body);
-    expect(listbox).toHaveStyle({ position: "fixed" });
+    {
+      const listbox = await screen.findByRole("listbox");
+      // Portaled to the body with fixed positioning, so opening it never
+      // shifts the Add/Cancel actions below the field.
+      expect(listbox.parentElement).toBe(document.body);
+      expect(listbox).toHaveStyle({ position: "fixed" });
+    }
   });
 
   test("Escape in the field closes the tile like Cancel", async () => {
@@ -421,9 +427,11 @@ describe("the showcase category canvas", () => {
     await user.click(
       screen.getByRole("menuitem", { name: "Rename category…" }),
     );
-    const input = screen.getByLabelText("Name");
-    await user.clear(input);
-    await user.type(input, "Monsoon");
+    {
+      const input = screen.getByLabelText("Name");
+      await user.clear(input);
+      await user.type(input, "Monsoon");
+    }
     await user.click(screen.getByRole("button", { name: "Save name" }));
 
     await waitFor(() => {
@@ -486,9 +494,11 @@ describe("the showcase category canvas", () => {
     await user.click(
       screen.getByRole("menuitem", { name: "Rename category…" }),
     );
-    const input = screen.getByLabelText("Name");
-    await user.clear(input);
-    await user.type(input, "Winter");
+    {
+      const input = screen.getByLabelText("Name");
+      await user.clear(input);
+      await user.type(input, "Winter");
+    }
     await user.click(screen.getByRole("button", { name: "Save name" }));
 
     await waitFor(() => {
@@ -509,8 +519,10 @@ describe("the showcase category canvas", () => {
     await user.click(
       screen.getByRole("menuitem", { name: "Remove category…" }),
     );
-    const dialog = await screen.findByRole("dialog");
-    await user.click(within(dialog).getByRole("button", { name: "Remove" }));
+    {
+      const dialog = await screen.findByRole("dialog");
+      await user.click(within(dialog).getByRole("button", { name: "Remove" }));
+    }
 
     await waitFor(() => {
       expect(deleteNode).toHaveBeenCalledWith(SUMMER_NODE.id);
@@ -549,10 +561,12 @@ describe("the showcase category canvas", () => {
         SUMMER_NODE.id,
       ]);
     });
-    const headings = screen
-      .getAllByRole("heading", { level: 2 })
-      .map((heading) => heading.textContent);
-    expect(headings).toEqual(["Winter", "Summer"]);
+    {
+      const headings = screen
+        .getAllByRole("heading", { level: 2 })
+        .map((heading) => heading.textContent);
+      expect(headings).toEqual(["Winter", "Summer"]);
+    }
   });
 
   test("a category section exposes its own actions menu", async () => {
@@ -637,25 +651,33 @@ describe("the showcase category canvas", () => {
       screen.getByRole("menuitem", { name: "Duplicate to showcase…" }),
     );
 
-    const dialog = await screen.findByRole("dialog");
-    await waitFor(() =>
-      expect(dialog).toContainElement(
-        document.activeElement as HTMLElement | null,
-      ),
-    );
-    expect(
-      await within(dialog).findByText("Already in this showcase"),
-    ).toBeInTheDocument();
-    expect(within(dialog).getByRole("radio", { name: /Third/ })).toBeDisabled();
-    expect(within(dialog).getByRole("radio", { name: /Second/ })).toBeChecked();
-    expect(within(dialog).getByText("0 entries")).toBeInTheDocument();
-    expect(within(dialog).getByText("2 entries")).toBeInTheDocument();
+    {
+      const dialog = await screen.findByRole("dialog");
+      await waitFor(() =>
+        expect(dialog).toContainElement(
+          document.activeElement as HTMLElement | null,
+        ),
+      );
+      expect(
+        await within(dialog).findByText("Already in this showcase"),
+      ).toBeInTheDocument();
+      expect(
+        within(dialog).getByRole("radio", { name: /Third/ }),
+      ).toBeDisabled();
+      expect(
+        within(dialog).getByRole("radio", { name: /Second/ }),
+      ).toBeChecked();
+      expect(within(dialog).getByText("0 entries")).toBeInTheDocument();
+      expect(within(dialog).getByText("2 entries")).toBeInTheDocument();
 
-    const duplicateButton = within(dialog).getByRole("button", {
-      name: "Duplicate",
-    });
-    await waitFor(() => expect(duplicateButton).toBeEnabled());
-    await user.click(duplicateButton);
+      {
+        const duplicateButton = within(dialog).getByRole("button", {
+          name: "Duplicate",
+        });
+        await waitFor(() => expect(duplicateButton).toBeEnabled());
+        await user.click(duplicateButton);
+      }
+    }
 
     await waitFor(() => {
       expect(duplicateNode).toHaveBeenCalledWith(SUMMER_NODE.id, 2, undefined);
@@ -701,16 +723,18 @@ describe("the showcase category canvas", () => {
       screen.getByRole("menuitem", { name: "Duplicate to showcase…" }),
     );
 
-    const dialog = await screen.findByRole("dialog");
-    const duplicateButton = within(dialog).getByRole("button", {
-      name: "Duplicate",
-    });
-    await waitFor(() => expect(duplicateButton).toBeEnabled());
-    await user.click(duplicateButton);
+    {
+      const dialog = await screen.findByRole("dialog"),
+        duplicateButton = within(dialog).getByRole("button", {
+          name: "Duplicate",
+        });
+      await waitFor(() => expect(duplicateButton).toBeEnabled());
+      await user.click(duplicateButton);
 
-    expect(await within(dialog).findByRole("alert")).toHaveTextContent(
-      "This category is already in the showcase.",
-    );
+      expect(await within(dialog).findByRole("alert")).toHaveTextContent(
+        "This category is already in the showcase.",
+      );
+    }
     expect(screen.getByRole("dialog")).toBeInTheDocument();
   });
 });

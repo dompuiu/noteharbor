@@ -36,10 +36,12 @@ describe("ShowcaseNameField", () => {
     const user = userEvent.setup();
     render(<Harness />);
 
-    const input = screen.getByLabelText("Category name");
-    await user.type(input, "Winter");
+    {
+      const input = screen.getByLabelText("Category name");
+      await user.type(input, "Winter");
 
-    expect(input).toHaveValue("Winter");
+      expect(input).toHaveValue("Winter");
+    }
     expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
   });
 
@@ -47,59 +49,67 @@ describe("ShowcaseNameField", () => {
     const user = userEvent.setup();
     render(<Harness suggestions={CATEGORIES} />);
 
-    const input = screen.getByRole("combobox", { name: "Category name" });
-    await user.type(input, "v");
-    await user.keyboard("{ArrowDown}");
+    {
+      const input = screen.getByRole("combobox", { name: "Category name" });
+      await user.type(input, "v");
+      await user.keyboard("{ArrowDown}");
 
-    expect(
-      screen.getByRole("listbox", { name: "Category suggestions" }),
-    ).toBeInTheDocument();
-    expect(screen.getByRole("option", { name: "Vienna" })).toBeInTheDocument();
+      expect(
+        screen.getByRole("listbox", { name: "Category suggestions" }),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole("option", { name: "Vienna" }),
+      ).toBeInTheDocument();
 
-    await user.keyboard("{Enter}");
+      await user.keyboard("{Enter}");
 
-    expect(input).toHaveValue("Vienna");
+      expect(input).toHaveValue("Vienna");
+    }
     expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
   });
 
   test("an unused suggestion carries a delete action that does not pick it", async () => {
-    const user = userEvent.setup();
-    const onDelete = vi.fn();
+    const user = userEvent.setup(),
+      onDelete = vi.fn();
     render(<Harness onDelete={onDelete} suggestions={CATEGORIES} />);
 
-    const input = screen.getByRole("combobox", { name: "Category name" });
-    await user.type(input, "v");
-    await user.keyboard("{ArrowDown}");
+    {
+      const input = screen.getByRole("combobox", { name: "Category name" });
+      await user.type(input, "v");
+      await user.keyboard("{ArrowDown}");
 
-    await user.click(
-      screen.getByRole("button", {
-        name: "Delete Vienna from the category pool",
-      }),
-    );
+      await user.click(
+        screen.getByRole("button", {
+          name: "Delete Vienna from the category pool",
+        }),
+      );
 
-    expect(onDelete).toHaveBeenCalledWith(CATEGORIES[1]);
-    expect(input).toHaveValue("v");
+      expect(onDelete).toHaveBeenCalledWith(CATEGORIES[1]);
+      expect(input).toHaveValue("v");
+    }
     expect(
       screen.getByRole("listbox", { name: "Category suggestions" }),
     ).toBeInTheDocument();
   });
 
   test("Delete removes the highlighted unused suggestion", async () => {
-    const user = userEvent.setup();
-    const onDelete = vi.fn();
+    const user = userEvent.setup(),
+      onDelete = vi.fn();
     render(<Harness onDelete={onDelete} suggestions={CATEGORIES} />);
 
-    const input = screen.getByRole("combobox", { name: "Category name" });
-    await user.type(input, "v");
-    await user.keyboard("{ArrowDown}{Delete}");
+    {
+      const input = screen.getByRole("combobox", { name: "Category name" });
+      await user.type(input, "v");
+      await user.keyboard("{ArrowDown}{Delete}");
 
-    expect(onDelete).toHaveBeenCalledWith(CATEGORIES[1]);
-    expect(input).toHaveValue("v");
+      expect(onDelete).toHaveBeenCalledWith(CATEGORIES[1]);
+      expect(input).toHaveValue("v");
+    }
   });
 
   test("a placed suggestion shows its showcase count instead of delete", async () => {
-    const user = userEvent.setup();
-    const onDelete = vi.fn();
+    const user = userEvent.setup(),
+      onDelete = vi.fn();
     render(
       <Harness
         onDelete={onDelete}
@@ -109,20 +119,22 @@ describe("ShowcaseNameField", () => {
       />,
     );
 
-    const input = screen.getByRole("combobox", { name: "Category name" });
-    await user.type(input, "s");
-    await user.keyboard("{ArrowDown}{Delete}");
+    {
+      const input = screen.getByRole("combobox", { name: "Category name" });
+      await user.type(input, "s");
+      await user.keyboard("{ArrowDown}{Delete}");
 
-    expect(
-      screen.getByRole("option", { name: "Shared, placed in 2 showcases" }),
-    ).toBeInTheDocument();
-    expect(screen.getByText("2 showcases")).toBeInTheDocument();
-    expect(
-      screen.queryByRole("button", {
-        name: "Delete Shared from the category pool",
-      }),
-    ).not.toBeInTheDocument();
-    expect(onDelete).not.toHaveBeenCalled();
-    expect(input).toHaveValue("s");
+      expect(
+        screen.getByRole("option", { name: "Shared, placed in 2 showcases" }),
+      ).toBeInTheDocument();
+      expect(screen.getByText("2 showcases")).toBeInTheDocument();
+      expect(
+        screen.queryByRole("button", {
+          name: "Delete Shared from the category pool",
+        }),
+      ).not.toBeInTheDocument();
+      expect(onDelete).not.toHaveBeenCalled();
+      expect(input).toHaveValue("s");
+    }
   });
 });

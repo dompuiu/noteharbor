@@ -26,9 +26,9 @@ function ShowcaseGrid({
   className = "",
   size = "small",
 }: ShowcaseGridProps) {
-  const layout = catalogLayout ? normalizeCatalogLayout(catalogLayout) : null;
-  const minWidth = minWidthForPhotoSize(size);
-  const style = { "--showcase-card-min": `${minWidth}px` } as CSSProperties;
+  const layout = catalogLayout ? normalizeCatalogLayout(catalogLayout) : null,
+    minWidth = minWidthForPhotoSize(size),
+    style = { "--showcase-card-min": `${minWidth}px` } as CSSProperties;
 
   return (
     <div

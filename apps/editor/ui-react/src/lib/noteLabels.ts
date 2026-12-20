@@ -6,8 +6,8 @@ function noteText(value: unknown): string {
 }
 
 export function getNoteDisplayLabel(note: Note | null | undefined): string {
-  const denomination = noteText(note?.denomination);
-  const catalogNumber = noteText(note?.catalog_number);
+  const denomination = noteText(note?.denomination),
+    catalogNumber = noteText(note?.catalog_number);
 
   if (denomination && catalogNumber) {
     return `${denomination} - ${catalogNumber}`;
@@ -24,8 +24,8 @@ export function getNoteTitle(note: Note | null | undefined): string {
 // denomination and its issue year, not the internal index or the catalog
 // number the entry column already carries.
 export function getNeighbourLabel(note: Note | null | undefined): string {
-  const denomination = noteText(note?.denomination);
-  const issueDate = noteText(note?.issue_date);
+  const denomination = noteText(note?.denomination),
+    issueDate = noteText(note?.issue_date);
 
   if (denomination && issueDate) {
     return `${denomination} ${issueDate}`;

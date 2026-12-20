@@ -24,8 +24,9 @@ import {
 } from "./cargo-cache.js";
 
 const SETUP_SCRIPT = fileURLToPath(
-  new URL("setup-sccache.js", import.meta.url),
-);
+    new URL("setup-sccache.js", import.meta.url),
+  ),
+  entry = process.argv[1] ? realpathSync(process.argv[1]) : "";
 
 function runSetupSccache(env) {
   const result = spawnSync(process.execPath, [SETUP_SCRIPT], {
@@ -83,8 +84,8 @@ export function main(
     return 2;
   }
 
-  const command = findSccache(env, spawn, install);
-  const gate = command ? sccacheEnv(env, { command }) : cargoEnv(env);
+  const command = findSccache(env, spawn, install),
+    gate = command ? sccacheEnv(env, { command }) : cargoEnv(env);
   if (!command) {
     const cleaned = cleanWorkspaceMembers(gate, { spawn, members });
     if (cleaned !== 0) {
@@ -92,22 +93,23 @@ export function main(
     }
   }
 
-  const result = spawn("cargo", args, {
-    stdio: "inherit",
-    env: gate,
-  });
-  if (result.error) {
-    console.error(`cargo-gate: ${result.error.message}`);
-    return 1;
+  {
+    const result = spawn("cargo", args, {
+      stdio: "inherit",
+      env: gate,
+    });
+    if (result.error) {
+      console.error(`cargo-gate: ${result.error.message}`);
+      return 1;
+    }
+    if (result.signal) {
+      console.error(`cargo-gate: cargo was killed by ${result.signal}.`);
+      return 1;
+    }
+    return result.status ?? 1;
   }
-  if (result.signal) {
-    console.error(`cargo-gate: cargo was killed by ${result.signal}.`);
-    return 1;
-  }
-  return result.status ?? 1;
 }
 
-const entry = process.argv[1] ? realpathSync(process.argv[1]) : "";
 if (entry === realpathSync(import.meta.filename)) {
   process.exitCode = main(process.argv.slice(2));
 }

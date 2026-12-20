@@ -53,20 +53,20 @@ function ImagePopover({
   src,
   thumb,
 }: ImagePopoverProps) {
-  const titleId = useId();
-  const statusId = useId();
-  const escapeHintId = useId();
-  const overlayRef = useRef<HTMLDivElement | null>(null);
-  const image = usePopoverImage({ src, thumb });
-  const panZoom = useImagePanZoom({
-    displayedSrc: image.displayedSrc,
-    fullLoaded: image.fullLoaded,
-    hasImage: image.hasImage,
-    noteKey,
-    overlayRef,
-    src,
-    thumb,
-  });
+  const titleId = useId(),
+    statusId = useId(),
+    escapeHintId = useId(),
+    overlayRef = useRef<HTMLDivElement | null>(null),
+    image = usePopoverImage({ src, thumb }),
+    panZoom = useImagePanZoom({
+      displayedSrc: image.displayedSrc,
+      fullLoaded: image.fullLoaded,
+      hasImage: image.hasImage,
+      noteKey,
+      overlayRef,
+      src,
+      thumb,
+    });
 
   useImagePopoverKeys({
     keyHeldRef: image.keyHeldRef,
@@ -101,97 +101,103 @@ function ImagePopover({
       return;
     }
 
-    const active = document.activeElement;
+    {
+      const active = document.activeElement;
 
-    if (!(active instanceof Node) || !overlay.contains(active)) {
-      overlay.focus({ preventScroll: true });
+      if (!(active instanceof Node) || !overlay.contains(active)) {
+        overlay.focus({ preventScroll: true });
+      }
     }
   }, [image.hasImage]);
 
-  const sideLabel =
-    POPOVER_SIDES.find((option) => option.kind === side)?.label ?? null;
-  const positionAnnouncement =
-    counterPosition && counterTotal
-      ? `image ${counterPosition} of ${counterTotal}`
-      : null;
-  // A page with nothing to paint says so: the empty state is static content,
-  // and the position alone would read as if a scan were there.
-  let availability: string | null = "no image";
+  {
+    const sideLabel =
+        POPOVER_SIDES.find((option) => option.kind === side)?.label ?? null,
+      positionAnnouncement =
+        counterPosition && counterTotal
+          ? `image ${counterPosition} of ${counterTotal}`
+          : null;
+    // A page with nothing to paint says so: the empty state is static content,
+    // and the position alone would read as if a scan were there.
+    let availability: string | null = "no image";
 
-  if (image.imageFailed) {
-    availability = "image unavailable";
-  } else if (image.hasSource) {
-    availability = null;
-  }
-
-  const collection = String(collectionName).trim();
-  const announcement = [
-    noteLabel,
-    collection,
-    sideLabel,
-    positionAnnouncement,
-    availability,
-  ]
-    .filter(Boolean)
-    .join(", ");
-
-  // The scrim steps back to Fit first, exactly like the first Escape, and only
-  // closes the preview when there is no zoom left to unwind.
-  function clickScrim() {
-    if (panZoom.zoomed) {
-      panZoom.resetZoom();
-      return;
+    if (image.imageFailed) {
+      availability = "image unavailable";
+    } else if (image.hasSource) {
+      availability = null;
     }
 
-    onClose();
-  }
+    {
+      const collection = String(collectionName).trim(),
+        announcement = [
+          noteLabel,
+          collection,
+          sideLabel,
+          positionAnnouncement,
+          availability,
+        ]
+          .filter(Boolean)
+          .join(", ");
 
-  return (
-    <ModalBackdrop
-      ariaDescribedBy={`${escapeHintId} ${statusId}`}
-      ariaLabelledBy={titleId}
-      backdropClassName="image-popover-overlay"
-      onBackdropClick={clickScrim}
-      panelClassName="image-popover-content"
-      panelRef={overlayRef}
-    >
-      {/* The first Escape only steps back to Fit. The Close title says so once
+      // The scrim steps back to Fit first, exactly like the first Escape, and only
+      // closes the preview when there is no zoom left to unwind.
+      function clickScrim() {
+        if (panZoom.zoomed) {
+          panZoom.resetZoom();
+          return;
+        }
+
+        onClose();
+      }
+
+      return (
+        <ModalBackdrop
+          ariaDescribedBy={`${escapeHintId} ${statusId}`}
+          ariaLabelledBy={titleId}
+          backdropClassName="image-popover-overlay"
+          onBackdropClick={clickScrim}
+          panelClassName="image-popover-content"
+          panelRef={overlayRef}
+        >
+          {/* The first Escape only steps back to Fit. The Close title says so once
           the button takes focus; the dialog carries the rule from the moment it
           opens, so a screen reader hears it before the zoom is touched. */}
-      <span className="image-popover-announcer" id={escapeHintId}>
-        Escape returns a zoomed image to Fit, then closes the preview.
-      </span>
-      <ImagePopoverChrome
-        announcement={announcement}
-        availableSides={availableSides}
-        collection={collection}
-        counterPosition={counterPosition}
-        counterTotal={counterTotal}
-        hasSource={image.hasSource}
-        noteLabel={noteLabel}
-        onClose={onClose}
-        onJump={onJump}
-        onSelectSide={onSelectSide}
-        panZoom={panZoom}
-        side={side}
-        statusId={statusId}
-        titleId={titleId}
-      />
-      <ImagePopoverSurface
-        alt={alt}
-        canGoNext={canGoNext}
-        canGoPrevious={canGoPrevious}
-        image={image}
-        onEdit={onEdit}
-        onNext={onNext}
-        onPrevious={onPrevious}
-        panZoom={panZoom}
-        placeholderText={placeholderText}
-        src={src}
-        thumb={thumb}
-      />
-    </ModalBackdrop>
-  );
+          <span className="image-popover-announcer" id={escapeHintId}>
+            Escape returns a zoomed image to Fit, then closes the preview.
+          </span>
+          <ImagePopoverChrome
+            announcement={announcement}
+            availableSides={availableSides}
+            collection={collection}
+            counterPosition={counterPosition}
+            counterTotal={counterTotal}
+            hasSource={image.hasSource}
+            noteLabel={noteLabel}
+            onClose={onClose}
+            onJump={onJump}
+            onSelectSide={onSelectSide}
+            panZoom={panZoom}
+            side={side}
+            statusId={statusId}
+            titleId={titleId}
+          />
+          <ImagePopoverSurface
+            alt={alt}
+            canGoNext={canGoNext}
+            canGoPrevious={canGoPrevious}
+            image={image}
+            onEdit={onEdit}
+            onNext={onNext}
+            onPrevious={onPrevious}
+            panZoom={panZoom}
+            placeholderText={placeholderText}
+            src={src}
+            thumb={thumb}
+          />
+        </ModalBackdrop>
+      );
+    }
+  }
 }
 
 export { ImagePopover };

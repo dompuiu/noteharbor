@@ -1,9 +1,9 @@
 import { describe, expect, test } from "vitest";
 import { dropPlacementAt, droppedOrder, steppedOrder } from "./reorderIds";
 
-const THIRD_ROW_ID = 3;
-const MISSING_ROW_ID = 9;
-const rows = [{ id: 1 }, { id: 2 }, { id: THIRD_ROW_ID }];
+const THIRD_ROW_ID = 3,
+  MISSING_ROW_ID = 9,
+  rows = [{ id: 1 }, { id: 2 }, { id: THIRD_ROW_ID }];
 
 describe("droppedOrder", () => {
   test("moves a row down past its target", () => {

@@ -16,8 +16,8 @@ interface UseAllNotesSlideshowOptions {
 // keeps a walk from re-fetching a row the collector steps back to. The fetch
 // waits for the last move: the projected list already carries the images, and
 // only the scraped details are missing.
-const noteDetailCacheLimit = 12;
-const noteDetailPrefetchDelayMs = 250;
+const noteDetailCacheLimit = 12,
+  noteDetailPrefetchDelayMs = 250;
 
 // The All notes slideshow's data: the scraped details the projected rows lack,
 // the merged list the room walks, and the redirect that closes a hash naming a
@@ -32,11 +32,11 @@ export function useAllNotesSlideshow({
   visibleNotes,
 }: UseAllNotesSlideshowOptions) {
   const [noteDetails, setNoteDetails] = useState<Map<number, Note>>(
-    () => new Map(),
-  );
-  const detailRequestsRef = useRef<Set<number>>(new Set());
-  const noteDetailsRef = useRef(noteDetails);
-  const detailMountedRef = useRef(true);
+      () => new Map(),
+    ),
+    detailRequestsRef = useRef<Set<number>>(new Set()),
+    noteDetailsRef = useRef(noteDetails),
+    detailMountedRef = useRef(true);
 
   useEffect(() => {
     noteDetailsRef.current = noteDetails;
@@ -44,10 +44,12 @@ export function useAllNotesSlideshow({
 
   // A reload replaces every row, so a detail cached from the old list may be
   // stale and its request marker would suppress the new one.
-  const [previousResetKey, setPreviousResetKey] = useState(resetKey);
-  if (previousResetKey !== resetKey) {
-    setPreviousResetKey(resetKey);
-    setNoteDetails(new Map());
+  {
+    const [previousResetKey, setPreviousResetKey] = useState(resetKey);
+    if (previousResetKey !== resetKey) {
+      setPreviousResetKey(resetKey);
+      setNoteDetails(new Map());
+    }
   }
 
   useEffect(() => {
@@ -125,34 +127,35 @@ export function useAllNotesSlideshow({
     return () => clearTimeout(timer);
   }, [slideshowActive, slideshowIndex, visibleNotes]);
 
-  const slideshowNotes = useMemo<Note[]>(() => {
-    if (noteDetails.size === 0) {
-      return visibleNotes;
-    }
+  {
+    const slideshowNotes = useMemo<Note[]>(() => {
+        if (noteDetails.size === 0) {
+          return visibleNotes;
+        }
 
-    return visibleNotes.map((note) => {
-      const detail = noteDetails.get(note.id);
+        return visibleNotes.map((note) => {
+          const detail = noteDetails.get(note.id);
 
-      return detail ? { ...note, ...detail } : note;
-    });
-  }, [noteDetails, visibleNotes]);
+          return detail ? { ...note, ...detail } : note;
+        });
+      }, [noteDetails, visibleNotes]),
+      // The room only exists once the note resolves in the visible list. The page
+      // behind it is inert on the same condition, so a cold link or a list still
+      // loading can never leave a dead, inert screen.
+      slideshowOpen = slideshowActive && slideshowIndex >= 0;
 
-  // The room only exists once the note resolves in the visible list. The page
-  // behind it is inert on the same condition, so a cold link or a list still
-  // loading can never leave a dead, inert screen.
-  const slideshowOpen = slideshowActive && slideshowIndex >= 0;
+    useEffect(() => {
+      // The deferred view can still be one render behind the hash: wait for it
+      // to land before deciding a deep link names no row.
+      if (!slideshowActive || loading || rowsPending) {
+        return;
+      }
 
-  useEffect(() => {
-    // The deferred view can still be one render behind the hash: wait for it
-    // to land before deciding a deep link names no row.
-    if (!slideshowActive || loading || rowsPending) {
-      return;
-    }
+      if (slideshowIndex < 0) {
+        onMissingNote();
+      }
+    }, [loading, onMissingNote, rowsPending, slideshowActive, slideshowIndex]);
 
-    if (slideshowIndex < 0) {
-      onMissingNote();
-    }
-  }, [loading, onMissingNote, rowsPending, slideshowActive, slideshowIndex]);
-
-  return { slideshowNotes, slideshowOpen };
+    return { slideshowNotes, slideshowOpen };
+  }
 }

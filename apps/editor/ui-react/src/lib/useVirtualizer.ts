@@ -54,16 +54,16 @@ export function useVirtualizer<
   TItemElement extends Element,
 >(options: CompatibleVirtualizerOptions<TScrollElement, TItemElement>) {
   const [renderVersion, rerender] = useReducer(
-    (version: number) => version + 1,
-    0,
-  );
-  const instance = useMemo(
-    () =>
-      new Virtualizer<TScrollElement, TItemElement>(
-        virtualizerOptions(options, rerender),
-      ),
-    [],
-  );
+      (version: number) => version + 1,
+      0,
+    ),
+    instance = useMemo(
+      () =>
+        new Virtualizer<TScrollElement, TItemElement>(
+          virtualizerOptions(options, rerender),
+        ),
+      [],
+    );
 
   instance.setOptions(virtualizerOptions(options, rerender));
 

@@ -15,8 +15,8 @@ describe("ShowcaseCategoryTile", () => {
   });
 
   test("delegates opening instead of rendering an inline form", async () => {
-    const user = userEvent.setup();
-    const onOpen = vi.fn();
+    const user = userEvent.setup(),
+      onOpen = vi.fn();
     render(<ShowcaseCategoryTile onOpen={onOpen} />);
 
     await user.click(screen.getByRole("button", { name: "New category" }));

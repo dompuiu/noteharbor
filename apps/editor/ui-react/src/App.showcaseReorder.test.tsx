@@ -66,17 +66,41 @@ import {
   makeShowcaseNode,
 } from "./test/fixtures";
 
-const CATEGORY_NODE_ID = 10;
-const FIRST_NOTE_NODE_ID = 11;
-const SECOND_NOTE_NODE_ID = 12;
-const GROUPING_NODE_ID = 20;
-const REORDERED_CHILD_IDS = [
-  FIRST_NOTE_NODE_ID,
-  SECOND_NOTE_NODE_ID,
-  GROUPING_NODE_ID,
-];
-const REORDERABLE_CARD_COUNT = 3;
-const MAX_TAB_STEPS = 20;
+const CATEGORY_NODE_ID = 10,
+  FIRST_NOTE_NODE_ID = 11,
+  SECOND_NOTE_NODE_ID = 12,
+  GROUPING_NODE_ID = 20,
+  REORDERED_CHILD_IDS = [
+    FIRST_NOTE_NODE_ID,
+    SECOND_NOTE_NODE_ID,
+    GROUPING_NODE_ID,
+  ],
+  REORDERABLE_CARD_COUNT = 3,
+  MAX_TAB_STEPS = 20,
+  NOTE_A = makeNote({
+    id: 100,
+    denomination: "1",
+    issue_date: "2020",
+    images: [
+      makeImage({
+        type: "front",
+        variant: "thumbnail",
+        localPath: "/api/images/notes/100/front-thumbnail.jpg",
+      }),
+    ],
+  }),
+  NOTE_B = makeNote({
+    id: 200,
+    denomination: "5",
+    issue_date: "1990",
+    images: [
+      makeImage({
+        type: "front",
+        variant: "thumbnail",
+        localPath: "/api/images/notes/200/front-thumbnail.jpg",
+      }),
+    ],
+  });
 
 function requireElement<E extends Element>(element: E | null): E {
   if (!element) {
@@ -84,32 +108,6 @@ function requireElement<E extends Element>(element: E | null): E {
   }
   return element;
 }
-
-const NOTE_A = makeNote({
-  id: 100,
-  denomination: "1",
-  issue_date: "2020",
-  images: [
-    makeImage({
-      type: "front",
-      variant: "thumbnail",
-      localPath: "/api/images/notes/100/front-thumbnail.jpg",
-    }),
-  ],
-});
-
-const NOTE_B = makeNote({
-  id: 200,
-  denomination: "5",
-  issue_date: "1990",
-  images: [
-    makeImage({
-      type: "front",
-      variant: "thumbnail",
-      localPath: "/api/images/notes/200/front-thumbnail.jpg",
-    }),
-  ],
-});
 
 function noteNode(id: number, note: Note): ShowcaseNode {
   return makeShowcaseNode({
@@ -250,21 +248,25 @@ describe("showcase child reordering", () => {
     renderAt(SHOWCASE_ROUTES.showcase(1));
     await openSummer();
 
-    const start = screen.getByRole("button", { name: "Actions for Sub" });
-    act(() => start.focus());
+    {
+      const start = screen.getByRole("button", { name: "Actions for Sub" });
+      act(() => start.focus());
+    }
 
-    const canvas = document.querySelector(".showcase-screen");
+    {
+      const canvas = document.querySelector(".showcase-screen");
 
-    for (let step = 0; step < MAX_TAB_STEPS; step += 1) {
-      await user.tab();
+      for (let step = 0; step < MAX_TAB_STEPS; step += 1) {
+        await user.tab();
 
-      if (!canvas?.contains(document.activeElement)) {
-        break;
+        if (!canvas?.contains(document.activeElement)) {
+          break;
+        }
+
+        expect(document.activeElement?.className ?? "").not.toContain(
+          "showcase-reorder-handle",
+        );
       }
-
-      expect(document.activeElement?.className ?? "").not.toContain(
-        "showcase-reorder-handle",
-      );
     }
   });
 
@@ -272,9 +274,9 @@ describe("showcase child reordering", () => {
     renderAt(SHOWCASE_ROUTES.showcase(1));
     await openSummer();
 
-    const source = cellFor("Open grouping Sub");
-    const target = cellFor("1990 · 5");
-    const dataTransfer = makeDataTransfer();
+    const source = cellFor("Open grouping Sub"),
+      target = cellFor("1990 · 5"),
+      dataTransfer = makeDataTransfer();
 
     await act(async () => {
       source.dispatchEvent(dragEvent("dragstart", { dataTransfer }));
@@ -308,9 +310,9 @@ describe("showcase child reordering", () => {
     renderAt(SHOWCASE_ROUTES.showcase(1));
     await openSummer();
 
-    const source = cellFor("Open grouping Sub");
-    const target = cellFor("2020 · 1");
-    const dataTransfer = makeDataTransfer();
+    const source = cellFor("Open grouping Sub"),
+      target = cellFor("2020 · 1"),
+      dataTransfer = makeDataTransfer();
 
     await act(async () => {
       source.dispatchEvent(dragEvent("dragstart", { dataTransfer }));

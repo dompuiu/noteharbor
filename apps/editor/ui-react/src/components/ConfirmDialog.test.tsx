@@ -4,8 +4,8 @@ import { describe, expect, test, vi } from "vitest";
 import { ConfirmDialog } from "./ConfirmDialog";
 
 function renderDialog(props = {}) {
-  const onCancel = vi.fn();
-  const onConfirm = vi.fn();
+  const onCancel = vi.fn(),
+    onConfirm = vi.fn();
   render(
     <ConfirmDialog
       cancelLabel="Keep editing"
@@ -40,8 +40,8 @@ describe("ConfirmDialog", () => {
   });
 
   test("confirm reports the confirm choice", async () => {
-    const { onCancel, onConfirm } = renderDialog();
-    const user = userEvent.setup();
+    const { onCancel, onConfirm } = renderDialog(),
+      user = userEvent.setup();
 
     await user.click(screen.getByRole("button", { name: "Discard" }));
 
@@ -50,8 +50,8 @@ describe("ConfirmDialog", () => {
   });
 
   test("cancel reports the cancel choice", async () => {
-    const { onCancel, onConfirm } = renderDialog();
-    const user = userEvent.setup();
+    const { onCancel, onConfirm } = renderDialog(),
+      user = userEvent.setup();
 
     await user.click(screen.getByRole("button", { name: "Keep editing" }));
 
@@ -60,8 +60,8 @@ describe("ConfirmDialog", () => {
   });
 
   test("Escape abandons without confirming", async () => {
-    const { onCancel, onConfirm } = renderDialog();
-    const user = userEvent.setup();
+    const { onCancel, onConfirm } = renderDialog(),
+      user = userEvent.setup();
 
     await user.keyboard("{Escape}");
 
@@ -71,10 +71,9 @@ describe("ConfirmDialog", () => {
 
   test("Tab keeps focus inside the dialog", async () => {
     renderDialog();
-    const user = userEvent.setup();
-
-    const cancel = screen.getByRole("button", { name: "Keep editing" });
-    const confirm = screen.getByRole("button", { name: "Discard" });
+    const user = userEvent.setup(),
+      cancel = screen.getByRole("button", { name: "Keep editing" }),
+      confirm = screen.getByRole("button", { name: "Discard" });
 
     await user.tab();
     expect(confirm).toHaveFocus();

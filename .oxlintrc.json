@@ -83,8 +83,9 @@
     // app conventions, or a more precise sibling rule.
     // Comments in this tree are technical prose; capitalization is not enforced.
     "capitalized-comments": "off",
-    // One declaration per statement is easier to read.
-    "one-var": "off",
+    // One declaration statement per block for each declaration kind, in UI
+    // source, tests, and scripts alike.
+    "one-var": "error",
     // Object key order follows domain and reading order.
     "sort-keys": "off",
     // Ternaries are used for compact expressions and render code.

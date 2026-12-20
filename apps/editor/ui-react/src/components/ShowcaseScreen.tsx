@@ -35,109 +35,104 @@ import type { ShowcaseNode } from "../types/domain";
 // card: it carries its catalog metadata and notes only and becomes a real note
 // in place when the collector picks one.
 function ShowcaseScreen() {
-  const { id } = useParams();
-  const navigate = useNavigate();
-  const { showcases, deleteShowcase, renameShowcase, refreshShowcases } =
-    useShowcases();
-  const { collections } = useCollections();
-  const toastHost = useToastHost();
-  const { confirm, dialog, isOpen: confirmOpen } = useConfirmation();
-  const showcaseId = Number(id);
-  const showcase = showcases.find((entry) => entry.id === showcaseId) ?? null;
-  const showcaseName = showcase?.name ?? "Showcase";
-  const sectionRef = useRef<HTMLElement | null>(null);
-
-  const [deleting, setDeleting] = useState(false);
-  const [cardFilter, setCardFilter] = useState<CardFilter>("all");
-  const [photoSize, setPhotoSize] = usePhotoSize();
-  const [catalogLayout, setCatalogLayout] = useCatalogLayout();
-  const [showShortcutsHelp, setShowShortcutsHelp] = useState(false);
-
-  const tree = useShowcaseTree({ showcaseId, refreshShowcases, toastHost });
-  const { nodes, loading, loadError } = tree;
-  const name = useShowcaseNameField({
-    showcase,
-    showcaseName,
-    renameShowcase,
-  });
-  const view = useShowcaseView({
-    nodes,
-    loading,
-    cardFilter,
-    showcaseName,
-    showcaseId,
-    sectionRef,
-    setAnnouncement: tree.setAnnouncement,
-  });
-  const dialogs = useShowcaseDialogs({
-    categories: tree.categories,
-    nodes,
-    showcases,
-    showcaseId,
-    sectionRef,
-    onDeleteSuggestion: tree.handleDeleteSuggestion,
-  });
-  const actions = useShowcaseActions({
-    showcaseId,
-    showcases,
-    refreshShowcases,
-    confirm,
-    toastHost,
-    sectionRef,
-    tree,
-    dialogs,
-    urlDrillIds: view.urlDrillIds,
-    displayNode: view.displayNode,
-    loading,
-    cardFilter,
-  });
-  const preview = useShowcasePreview({
-    loading,
-    nodes,
-    sectionRef,
-    siblingTrayNodeId: dialogs.siblingTrayNodeId,
-  });
-  const noteEditor = useShowcaseNoteEditor({
-    nodes,
-    sectionRef,
-    confirmOpen,
-    confirm,
-    showcaseId,
-    loading,
-    loadError,
-    onTreeLoaded: tree.setNodes,
-    refreshShowcases,
-    toastHost,
-    reportActionError: tree.reportActionError,
-  });
-  const { editingNote } = noteEditor;
-
-  const shortcutsEnabled =
-    !showShortcutsHelp &&
-    dialogs.addTarget == null &&
-    dialogs.replaceNodeId == null &&
-    dialogs.nameDialog == null &&
-    dialogs.editShellId == null &&
-    editingNote == null &&
-    dialogs.siblingTrayNodeId == null &&
-    !confirmOpen &&
-    preview.presentIndex == null &&
-    !preview.previewOpen;
-
-  const { focusCardAt } = useShowcaseShortcuts({
-    sectionRef,
-    nodesRef: tree.nodesRef,
-    enabled: shortcutsEnabled,
-    drillDepth: view.urlDrillIds.length,
-    onShowHelp: () => setShowShortcutsHelp(true),
-    onNavigateUp: view.navigateTo,
-    onAddAfter: (parent, node) => dialogs.openAdd(parent, node.id, "notes"),
-  });
-
-  const dnd = useShowcaseDnd({
-    nodesRef: tree.nodesRef,
-    onMoveNode: actions.handleMoveNode,
-  });
+  const { id } = useParams(),
+    navigate = useNavigate(),
+    { showcases, deleteShowcase, renameShowcase, refreshShowcases } =
+      useShowcases(),
+    { collections } = useCollections(),
+    toastHost = useToastHost(),
+    { confirm, dialog, isOpen: confirmOpen } = useConfirmation(),
+    showcaseId = Number(id),
+    showcase = showcases.find((entry) => entry.id === showcaseId) ?? null,
+    showcaseName = showcase?.name ?? "Showcase",
+    sectionRef = useRef<HTMLElement | null>(null),
+    [deleting, setDeleting] = useState(false),
+    [cardFilter, setCardFilter] = useState<CardFilter>("all"),
+    [photoSize, setPhotoSize] = usePhotoSize(),
+    [catalogLayout, setCatalogLayout] = useCatalogLayout(),
+    [showShortcutsHelp, setShowShortcutsHelp] = useState(false),
+    tree = useShowcaseTree({ showcaseId, refreshShowcases, toastHost }),
+    { nodes, loading, loadError } = tree,
+    name = useShowcaseNameField({
+      showcase,
+      showcaseName,
+      renameShowcase,
+    }),
+    view = useShowcaseView({
+      nodes,
+      loading,
+      cardFilter,
+      showcaseName,
+      showcaseId,
+      sectionRef,
+      setAnnouncement: tree.setAnnouncement,
+    }),
+    dialogs = useShowcaseDialogs({
+      categories: tree.categories,
+      nodes,
+      showcases,
+      showcaseId,
+      sectionRef,
+      onDeleteSuggestion: tree.handleDeleteSuggestion,
+    }),
+    actions = useShowcaseActions({
+      showcaseId,
+      showcases,
+      refreshShowcases,
+      confirm,
+      toastHost,
+      sectionRef,
+      tree,
+      dialogs,
+      urlDrillIds: view.urlDrillIds,
+      displayNode: view.displayNode,
+      loading,
+      cardFilter,
+    }),
+    preview = useShowcasePreview({
+      loading,
+      nodes,
+      sectionRef,
+      siblingTrayNodeId: dialogs.siblingTrayNodeId,
+    }),
+    noteEditor = useShowcaseNoteEditor({
+      nodes,
+      sectionRef,
+      confirmOpen,
+      confirm,
+      showcaseId,
+      loading,
+      loadError,
+      onTreeLoaded: tree.setNodes,
+      refreshShowcases,
+      toastHost,
+      reportActionError: tree.reportActionError,
+    }),
+    { editingNote } = noteEditor,
+    shortcutsEnabled =
+      !showShortcutsHelp &&
+      dialogs.addTarget == null &&
+      dialogs.replaceNodeId == null &&
+      dialogs.nameDialog == null &&
+      dialogs.editShellId == null &&
+      editingNote == null &&
+      dialogs.siblingTrayNodeId == null &&
+      !confirmOpen &&
+      preview.presentIndex == null &&
+      !preview.previewOpen,
+    { focusCardAt } = useShowcaseShortcuts({
+      sectionRef,
+      nodesRef: tree.nodesRef,
+      enabled: shortcutsEnabled,
+      drillDepth: view.urlDrillIds.length,
+      onShowHelp: () => setShowShortcutsHelp(true),
+      onNavigateUp: view.navigateTo,
+      onAddAfter: (parent, node) => dialogs.openAdd(parent, node.id, "notes"),
+    }),
+    dnd = useShowcaseDnd({
+      nodesRef: tree.nodesRef,
+      onMoveNode: actions.handleMoveNode,
+    });
 
   async function handleDelete() {
     if (!showcase || deleting) {
@@ -196,221 +191,221 @@ function ShowcaseScreen() {
     }
   }
 
-  const collectionNames = useMemo<Record<number, string>>(
-    () =>
-      Object.fromEntries(
-        collections.map((collection) => [collection.id, collection.name]),
+  {
+    const collectionNames = useMemo<Record<number, string>>(
+        () =>
+          Object.fromEntries(
+            collections.map((collection) => [collection.id, collection.name]),
+          ),
+        [collections],
       ),
-    [collections],
-  );
-  const showcaseNoteIds = useMemo<number[]>(
-    () => collectShowcaseNoteIds(nodes),
-    [nodes],
-  );
-  const slideshowReady = preview.presentationNotes.length > 0;
-  const reorderEnabled = !view.filterActive;
+      showcaseNoteIds = useMemo<number[]>(
+        () => collectShowcaseNoteIds(nodes),
+        [nodes],
+      ),
+      slideshowReady = preview.presentationNotes.length > 0,
+      reorderEnabled = !view.filterActive,
+      gridProps = {
+        canDuplicate: dialogs.otherShowcases.length > 0,
+        catalogLayout,
+        onAdd: (parent: ShowcaseNode | null) => dialogs.openAdd(parent),
+        onAddGroupingAfter: dialogs.addAfter("grouping"),
+        onAddNoteAfter: dialogs.addAfter("notes"),
+        onAddShellAfter: dialogs.addAfter("catalog"),
+        onClearCover: actions.handleClearCover,
+        onEditShell: (node: ShowcaseNode) => dialogs.setEditShellId(node.id),
+        onEditNote: noteEditor.openNoteEditor,
+        onOpenGrouping: view.openNode,
+        onOpenNote: preview.openShowcasePreview,
+        onOpenShell: dialogs.openReplaceFinder,
+        onOpenSiblings: dialogs.openSiblingTray,
+        onReplaceNote: dialogs.openReplaceFinder,
+        onOwnershipToggle: actions.handleOwnershipToggle,
+        onPresent: (node: ShowcaseNode) => preview.openPresentation(node.id),
+        onRemove: actions.handleRemove,
+        onRenameGrouping: dialogs.openRename,
+        onReorder: actions.handleReorder,
+        onMove: actions.handleMoveNode,
+        onMoveOut: actions.handleMoveOut,
+        onMoveInto: (node: ShowcaseNode) => dialogs.setMoveTargetId(node.id),
+        onDragState: dnd.handleDragState,
+        onDuplicate: dialogs.openDuplicate,
+        onSetCover: actions.handleSetCover,
+        photoSize,
+        reorderEnabled,
+      },
+      showcaseActionItems: ActionMenuItem[] = showcase
+        ? [
+            {
+              key: "rename",
+              label: "Rename",
+              icon: "edit",
+              onSelect: name.startRename,
+            },
+            {
+              key: "delete",
+              label: "Delete showcase…",
+              icon: "delete",
+              danger: true,
+              disabled: deleting,
+              separated: true,
+              onSelect: () => {
+                void handleDelete();
+              },
+            },
+          ]
+        : [];
 
-  const gridProps = {
-    canDuplicate: dialogs.otherShowcases.length > 0,
-    catalogLayout,
-    onAdd: (parent: ShowcaseNode | null) => dialogs.openAdd(parent),
-    onAddGroupingAfter: dialogs.addAfter("grouping"),
-    onAddNoteAfter: dialogs.addAfter("notes"),
-    onAddShellAfter: dialogs.addAfter("catalog"),
-    onClearCover: actions.handleClearCover,
-    onEditShell: (node: ShowcaseNode) => dialogs.setEditShellId(node.id),
-    onEditNote: noteEditor.openNoteEditor,
-    onOpenGrouping: view.openNode,
-    onOpenNote: preview.openShowcasePreview,
-    onOpenShell: dialogs.openReplaceFinder,
-    onOpenSiblings: dialogs.openSiblingTray,
-    onReplaceNote: dialogs.openReplaceFinder,
-    onOwnershipToggle: actions.handleOwnershipToggle,
-    onPresent: (node: ShowcaseNode) => preview.openPresentation(node.id),
-    onRemove: actions.handleRemove,
-    onRenameGrouping: dialogs.openRename,
-    onReorder: actions.handleReorder,
-    onMove: actions.handleMoveNode,
-    onMoveOut: actions.handleMoveOut,
-    onMoveInto: (node: ShowcaseNode) => dialogs.setMoveTargetId(node.id),
-    onDragState: dnd.handleDragState,
-    onDuplicate: dialogs.openDuplicate,
-    onSetCover: actions.handleSetCover,
-    photoSize,
-    reorderEnabled,
-  };
-
-  const showcaseActionItems: ActionMenuItem[] = showcase
-    ? [
-        {
-          key: "rename",
-          label: "Rename",
-          icon: "edit",
-          onSelect: name.startRename,
-        },
-        {
-          key: "delete",
-          label: "Delete showcase…",
-          icon: "delete",
-          danger: true,
-          disabled: deleting,
-          separated: true,
-          onSelect: () => {
-            void handleDelete();
-          },
-        },
-      ]
-    : [];
-
-  return (
-    <section className="screen-stack showcase-screen" ref={sectionRef}>
-      <div className="screen-body" inert={editingNote != null}>
-        <ShowcaseScreenHeader
-          actionItems={showcaseActionItems}
-          nameDraft={name.nameDraft}
-          nameError={name.nameError}
-          nameFieldRef={name.nameFieldRef}
-          nameTitleButtonRef={name.nameTitleButtonRef}
-          renamingName={name.renamingName}
-          savingName={name.savingName}
-          showcase={showcase}
-          showcaseName={showcaseName}
-          onCancelRename={name.cancelRename}
-          onDraftChange={(value) => {
-            name.setNameDraft(value);
-            name.setNameError("");
-            tree.setActionError("");
-          }}
-          onNameKeyDown={handleNameKeyDown}
-          onStartRename={name.startRename}
-          onSubmitName={name.submitRename}
-        />
-
-        <ShowcaseStatus
-          actionError={tree.actionError}
-          announcement={tree.announcement}
-          loadError={loadError}
-          loading={loading}
-          onRetry={() => tree.setLoadAttempt((attempt) => attempt + 1)}
-        />
-
-        {!loadError ? (
-          <ShowcaseFilterRail
-            cardFilter={cardFilter}
-            catalogLayout={catalogLayout}
-            levelTotals={view.levelTotals}
-            meterAria={view.meterAria}
-            ownedPercent={view.ownedPercent}
-            photoSize={photoSize}
-            slideshowReady={slideshowReady}
-            slideshowTitle={
-              slideshowReady
-                ? "Show the notes you own as a slideshow"
-                : "Add an owned note to start a slideshow"
-            }
-            onChangeCardFilter={setCardFilter}
-            onChangeCatalogLayout={handleCatalogLayoutChange}
-            onChangePhotoSize={handlePhotoSizeChange}
-            onFocusFirstCard={() => focusCardAt(0)}
-            onOpenPresentation={() => preview.openPresentation()}
-          />
-        ) : null}
-
-        {!loading && !loadError ? (
-          <ShowcaseCanvas
-            activeFilter={view.activeFilter}
-            displayNode={view.displayNode}
-            displayPath={view.displayPath}
-            filterEmpty={view.filterEmpty}
-            filteredDisplayChildren={view.filteredDisplayChildren}
-            gridProps={gridProps}
-            isRootExpanded={view.isRootExpanded}
-            nodes={nodes}
+    return (
+      <section className="screen-stack showcase-screen" ref={sectionRef}>
+        <div className="screen-body" inert={editingNote != null}>
+          <ShowcaseScreenHeader
+            actionItems={showcaseActionItems}
+            nameDraft={name.nameDraft}
+            nameError={name.nameError}
+            nameFieldRef={name.nameFieldRef}
+            nameTitleButtonRef={name.nameTitleButtonRef}
+            renamingName={name.renamingName}
+            savingName={name.savingName}
+            showcase={showcase}
             showcaseName={showcaseName}
-            showEmpty={nodes.length === 0}
-            onNavigate={view.navigateTo}
-            onOpenAddCategory={dialogs.openAddCategory}
-            onShowAllCards={() => setCardFilter("all")}
-            onMoveCategory={actions.handleMoveCategory}
-            onRename={dialogs.openRename}
+            onCancelRename={name.cancelRename}
+            onDraftChange={(value) => {
+              name.setNameDraft(value);
+              name.setNameError("");
+              tree.setActionError("");
+            }}
+            onNameKeyDown={handleNameKeyDown}
+            onStartRename={name.startRename}
+            onSubmitName={name.submitRename}
+          />
+
+          <ShowcaseStatus
+            actionError={tree.actionError}
+            announcement={tree.announcement}
+            loadError={loadError}
+            loading={loading}
+            onRetry={() => tree.setLoadAttempt((attempt) => attempt + 1)}
+          />
+
+          {!loadError ? (
+            <ShowcaseFilterRail
+              cardFilter={cardFilter}
+              catalogLayout={catalogLayout}
+              levelTotals={view.levelTotals}
+              meterAria={view.meterAria}
+              ownedPercent={view.ownedPercent}
+              photoSize={photoSize}
+              slideshowReady={slideshowReady}
+              slideshowTitle={
+                slideshowReady
+                  ? "Show the notes you own as a slideshow"
+                  : "Add an owned note to start a slideshow"
+              }
+              onChangeCardFilter={setCardFilter}
+              onChangeCatalogLayout={handleCatalogLayoutChange}
+              onChangePhotoSize={handlePhotoSizeChange}
+              onFocusFirstCard={() => focusCardAt(0)}
+              onOpenPresentation={() => preview.openPresentation()}
+            />
+          ) : null}
+
+          {!loading && !loadError ? (
+            <ShowcaseCanvas
+              activeFilter={view.activeFilter}
+              displayNode={view.displayNode}
+              displayPath={view.displayPath}
+              filterEmpty={view.filterEmpty}
+              filteredDisplayChildren={view.filteredDisplayChildren}
+              gridProps={gridProps}
+              isRootExpanded={view.isRootExpanded}
+              nodes={nodes}
+              showcaseName={showcaseName}
+              showEmpty={nodes.length === 0}
+              onNavigate={view.navigateTo}
+              onOpenAddCategory={dialogs.openAddCategory}
+              onShowAllCards={() => setCardFilter("all")}
+              onMoveCategory={actions.handleMoveCategory}
+              onRename={dialogs.openRename}
+            />
+          ) : null}
+        </div>
+
+        {dnd.dragState ? (
+          <ShowcaseDragDock
+            displayPath={view.displayPath}
+            outcomeLabel={dragOutcomeLabel(dnd.dragState, nodes)}
+            onDropAtLevel={dnd.handleDropAtLevel}
           />
         ) : null}
-      </div>
 
-      {dnd.dragState ? (
-        <ShowcaseDragDock
-          displayPath={view.displayPath}
-          outcomeLabel={dragOutcomeLabel(dnd.dragState, nodes)}
-          onDropAtLevel={dnd.handleDropAtLevel}
+        <ShowcaseScreenDialogs
+          addTarget={dialogs.addTarget}
+          collections={collections}
+          duplicateSourceNode={dialogs.duplicateSourceNode}
+          editShellNode={dialogs.editShellNode}
+          moveTargetNode={dialogs.moveTargetNode}
+          nameDialog={dialogs.nameDialog}
+          nameDialogSuggestions={dialogs.nameDialogSuggestions}
+          nodes={nodes}
+          otherShowcases={dialogs.otherShowcases}
+          replaceNode={dialogs.replaceNode}
+          onAddGrouping={actions.handleAddGrouping}
+          onAddNotes={actions.handleAddNotes}
+          onAddShells={actions.handleAddShells}
+          onCloseAdd={() => dialogs.setAddTarget(null)}
+          onCloseDuplicate={dialogs.closeDuplicate}
+          onCloseEditShell={() => dialogs.setEditShellId(null)}
+          onCloseMove={() => dialogs.setMoveTargetId(null)}
+          onCloseName={() => dialogs.setNameDialog(null)}
+          onCloseReplace={() => dialogs.setReplaceNodeId(null)}
+          onDuplicate={actions.handleDuplicateNode}
+          onEditShell={actions.handleEditShell}
+          onMove={actions.handleMoveNode}
+          onReplaceNode={actions.handleReplaceNode}
+          onSubmitName={actions.submitNameDialog}
         />
-      ) : null}
 
-      <ShowcaseScreenDialogs
-        addTarget={dialogs.addTarget}
-        collections={collections}
-        duplicateSourceNode={dialogs.duplicateSourceNode}
-        editShellNode={dialogs.editShellNode}
-        moveTargetNode={dialogs.moveTargetNode}
-        nameDialog={dialogs.nameDialog}
-        nameDialogSuggestions={dialogs.nameDialogSuggestions}
-        nodes={nodes}
-        otherShowcases={dialogs.otherShowcases}
-        replaceNode={dialogs.replaceNode}
-        onAddGrouping={actions.handleAddGrouping}
-        onAddNotes={actions.handleAddNotes}
-        onAddShells={actions.handleAddShells}
-        onCloseAdd={() => dialogs.setAddTarget(null)}
-        onCloseDuplicate={dialogs.closeDuplicate}
-        onCloseEditShell={() => dialogs.setEditShellId(null)}
-        onCloseMove={() => dialogs.setMoveTargetId(null)}
-        onCloseName={() => dialogs.setNameDialog(null)}
-        onCloseReplace={() => dialogs.setReplaceNodeId(null)}
-        onDuplicate={actions.handleDuplicateNode}
-        onEditShell={actions.handleEditShell}
-        onMove={actions.handleMoveNode}
-        onReplaceNode={actions.handleReplaceNode}
-        onSubmitName={actions.submitNameDialog}
-      />
-
-      <ShowcaseScreenOverlays
-        activePreviewItem={preview.activePreviewItem}
-        collectionNames={collectionNames}
-        collections={collections}
-        confirmDialog={dialog}
-        confirmOpen={confirmOpen}
-        editingNote={editingNote}
-        noteEditorOverlayRef={noteEditor.noteEditorOverlayRef}
-        presentationNotes={preview.presentationNotes}
-        presentIndex={preview.presentIndex}
-        previewIndex={preview.previewIndex}
-        previewItems={preview.previewItems}
-        previewOpen={preview.previewOpen}
-        showcaseName={showcaseName}
-        showcaseNoteIds={showcaseNoteIds}
-        showShortcutsHelp={showShortcutsHelp}
-        siblingTrayNode={dialogs.siblingTrayNode}
-        onBrowseAllSiblings={dialogs.browseAllSiblings}
-        onCloseNoteEditor={noteEditor.closeNoteEditor}
-        onClosePresentation={preview.closePresentation}
-        onCloseSiblingTray={dialogs.closeSiblingTray}
-        onGuardNoteEditorExit={noteEditor.guardNoteEditorExit}
-        onJumpPreview={preview.jumpShowcasePreview}
-        onMovePreview={preview.moveShowcasePreview}
-        onNoteDirtyChange={noteEditor.handleNoteEditorDirtyChange}
-        onNoteSaved={noteEditor.handleNoteSaved}
-        onOpenCurrentImage={(node) =>
-          preview.openShowcasePreview(node, "front")
-        }
-        onPreviewEnd={preview.endShowcasePreview}
-        onPreviewStart={preview.startShowcasePreview}
-        onReplaceSibling={actions.handleSiblingReplace}
-        onSelectPreviewSide={preview.selectShowcaseSide}
-        onSetPresentIndex={preview.changePresentIndex}
-        onShowShortcutsHelp={setShowShortcutsHelp}
-        onClosePreview={preview.closeShowcasePreview}
-      />
-    </section>
-  );
+        <ShowcaseScreenOverlays
+          activePreviewItem={preview.activePreviewItem}
+          collectionNames={collectionNames}
+          collections={collections}
+          confirmDialog={dialog}
+          confirmOpen={confirmOpen}
+          editingNote={editingNote}
+          noteEditorOverlayRef={noteEditor.noteEditorOverlayRef}
+          presentationNotes={preview.presentationNotes}
+          presentIndex={preview.presentIndex}
+          previewIndex={preview.previewIndex}
+          previewItems={preview.previewItems}
+          previewOpen={preview.previewOpen}
+          showcaseName={showcaseName}
+          showcaseNoteIds={showcaseNoteIds}
+          showShortcutsHelp={showShortcutsHelp}
+          siblingTrayNode={dialogs.siblingTrayNode}
+          onBrowseAllSiblings={dialogs.browseAllSiblings}
+          onCloseNoteEditor={noteEditor.closeNoteEditor}
+          onClosePresentation={preview.closePresentation}
+          onCloseSiblingTray={dialogs.closeSiblingTray}
+          onGuardNoteEditorExit={noteEditor.guardNoteEditorExit}
+          onJumpPreview={preview.jumpShowcasePreview}
+          onMovePreview={preview.moveShowcasePreview}
+          onNoteDirtyChange={noteEditor.handleNoteEditorDirtyChange}
+          onNoteSaved={noteEditor.handleNoteSaved}
+          onOpenCurrentImage={(node) =>
+            preview.openShowcasePreview(node, "front")
+          }
+          onPreviewEnd={preview.endShowcasePreview}
+          onPreviewStart={preview.startShowcasePreview}
+          onReplaceSibling={actions.handleSiblingReplace}
+          onSelectPreviewSide={preview.selectShowcaseSide}
+          onSetPresentIndex={preview.changePresentIndex}
+          onShowShortcutsHelp={setShowShortcutsHelp}
+          onClosePreview={preview.closeShowcasePreview}
+        />
+      </section>
+    );
+  }
 }
 
 export { ShowcaseScreen };

@@ -40,11 +40,11 @@ describe("usePhotoSize in the desktop app", () => {
   });
 
   test("persists changes to the desktop preference", async () => {
-    const user = userEvent.setup();
-    const bridge = {
-      getShowcasePhotoSize: vi.fn().mockResolvedValue("small"),
-      setShowcasePhotoSize: vi.fn().mockResolvedValue("small"),
-    };
+    const user = userEvent.setup(),
+      bridge = {
+        getShowcasePhotoSize: vi.fn().mockResolvedValue("small"),
+        setShowcasePhotoSize: vi.fn().mockResolvedValue("small"),
+      };
     window.noteHarborDesktop = bridge;
 
     render(<TestHarness />);

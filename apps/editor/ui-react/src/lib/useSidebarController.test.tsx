@@ -39,35 +39,35 @@ afterEach(() => {
 
 function setup(overrides: Record<string, unknown> = {}) {
   const collections = [
-    makeCollection({ id: 1, name: "One" }),
-    makeCollection({ id: 2, name: "Two" }),
-  ];
-  const showcases = [
-    makeShowcase({ id: 1, name: "Show One" }),
-    makeShowcase({ id: 2, name: "Show Two" }),
-  ];
-  const toastShow = vi.fn();
-  const options = {
-    beginPendingCollection: vi.fn(),
-    collections,
-    createShowcase: vi.fn(async () => makeShowcase({ id: 9 })),
-    discardPendingCollection: vi.fn(() => true),
-    pageFocusRef: { current: null },
-    pendingCollection: null,
-    reorderCollections: vi.fn(async () => {}),
-    reorderShowcases: vi.fn(async () => {}),
-    showcases,
-    toastHost: { current: { show: toastShow } },
-    ...overrides,
-  };
-  const wrapper = ({ children }: { children: ReactNode }) => (
-    <MemoryRouter initialEntries={["/"]}>{children}</MemoryRouter>
-  );
-  const { result, unmount, rerender } = renderHook(
-    () => useSidebarController(options as never),
-    { wrapper },
-  );
-  const nav = document.createElement("nav");
+      makeCollection({ id: 1, name: "One" }),
+      makeCollection({ id: 2, name: "Two" }),
+    ],
+    showcases = [
+      makeShowcase({ id: 1, name: "Show One" }),
+      makeShowcase({ id: 2, name: "Show Two" }),
+    ],
+    toastShow = vi.fn(),
+    options = {
+      beginPendingCollection: vi.fn(),
+      collections,
+      createShowcase: vi.fn(async () => makeShowcase({ id: 9 })),
+      discardPendingCollection: vi.fn(() => true),
+      pageFocusRef: { current: null },
+      pendingCollection: null,
+      reorderCollections: vi.fn(async () => {}),
+      reorderShowcases: vi.fn(async () => {}),
+      showcases,
+      toastHost: { current: { show: toastShow } },
+      ...overrides,
+    },
+    wrapper = ({ children }: { children: ReactNode }) => (
+      <MemoryRouter initialEntries={["/"]}>{children}</MemoryRouter>
+    ),
+    { result, unmount, rerender } = renderHook(
+      () => useSidebarController(options as never),
+      { wrapper },
+    ),
+    nav = document.createElement("nav");
   document.body.append(nav);
   result.current.navRef.current = nav;
   return { result, options, toastShow, nav, unmount, rerender };
@@ -93,29 +93,31 @@ describe("useSidebarController cursor", () => {
     const pageButton = document.createElement("button");
     document.body.append(pageButton);
     pageButton.focus();
-    const { result, nav } = setup({
-      pageFocusRef: { current: pageButton },
-    });
+    {
+      const { result, nav } = setup({
+        pageFocusRef: { current: pageButton },
+      });
 
-    act(() => {
-      key("b");
-    });
-    expect(result.current.cursorIndex).not.toBeNull();
+      act(() => {
+        key("b");
+      });
+      expect(result.current.cursorIndex).not.toBeNull();
 
-    act(() => {
-      key("b");
-    });
-    expect(result.current.cursorIndex).not.toBeNull();
+      act(() => {
+        key("b");
+      });
+      expect(result.current.cursorIndex).not.toBeNull();
 
-    act(() => {
-      key("Escape", nav);
-    });
-    expect(result.current.cursorIndex).toBeNull();
-    expect(pageButton).toHaveFocus();
+      act(() => {
+        key("Escape", nav);
+      });
+      expect(result.current.cursorIndex).toBeNull();
+      expect(pageButton).toHaveFocus();
 
-    act(() => {
-      result.current.handleLinkClick("/catalog/collections/1/view");
-    });
+      act(() => {
+        result.current.handleLinkClick("/catalog/collections/1/view");
+      });
+    }
   });
 
   test("clamps a cursor left past the last stop", () => {
@@ -132,8 +134,8 @@ describe("useSidebarController cursor", () => {
   });
 
   test("activates an action stop and runs a new collection action", () => {
-    const { result, nav, options } = setup();
-    const actionIndex = result.current.stopIndexByKey.get("new-collection");
+    const { result, nav, options } = setup(),
+      actionIndex = result.current.stopIndexByKey.get("new-collection");
     expect(actionIndex).toBeDefined();
 
     act(() => {
@@ -156,8 +158,8 @@ describe("useSidebarController cursor", () => {
   });
 
   test("leaves and blurs when no page focus target exists", () => {
-    const { result } = setup();
-    const blur = vi.spyOn(document.body, "blur").mockImplementation(() => {});
+    const { result } = setup(),
+      blur = vi.spyOn(document.body, "blur").mockImplementation(() => {});
 
     act(() => {
       result.current.handleLinkClick("/elsewhere");
@@ -221,42 +223,42 @@ describe("useSidebarController drag and reorder", () => {
   test("commits a drop and skips a second request while one is in flight", async () => {
     let resolve!: () => void;
     const reorderCollections = vi.fn(
-      () =>
-        new Promise<void>((res) => {
-          resolve = res;
-        }),
-    );
-    const { result } = setup({ reorderCollections });
+        () =>
+          new Promise<void>((res) => {
+            resolve = res;
+          }),
+      ),
+      { result } = setup({ reorderCollections });
 
     act(() => {
       result.current.startDrag("collection", 1, dragEvent());
     });
-    let first!: Promise<void>;
-    act(() => {
-      first = result.current.dropRow("collection", 2, "after");
-    });
-    act(() => {
-      result.current.startDrag("collection", 2, dragEvent());
-    });
-    await act(async () => {
-      await result.current.dropRow("collection", 1, "before");
-    });
-    expect(reorderCollections).toHaveBeenCalledTimes(1);
+    {
+      let first!: Promise<void>;
+      act(() => {
+        first = result.current.dropRow("collection", 2, "after");
+      });
+      act(() => {
+        result.current.startDrag("collection", 2, dragEvent());
+      });
+      await act(async () => {
+        await result.current.dropRow("collection", 1, "before");
+      });
+      expect(reorderCollections).toHaveBeenCalledTimes(1);
 
-    await act(async () => {
-      resolve();
-      await first;
-    });
+      await act(async () => {
+        resolve();
+        await first;
+      });
+    }
   });
 
   test("moveRow refuses no-op steps and ignores a second move in flight", async () => {
-    const { result, options } = setup();
-    const catalog = result.current.groups.find(
-      (group) => group.id === "catalog",
-    );
-    const collectionItem = sidebarItem(
-      catalog?.items.find((item) => item.collectionId === 1),
-    );
+    const { result, options } = setup(),
+      catalog = result.current.groups.find((group) => group.id === "catalog"),
+      collectionItem = sidebarItem(
+        catalog?.items.find((item) => item.collectionId === 1),
+      );
 
     await act(async () => {
       await result.current.moveRow(collectionItem, -1);
@@ -270,18 +272,20 @@ describe("useSidebarController drag and reorder", () => {
           resolve = res;
         }),
     );
-    let first!: Promise<void>;
-    act(() => {
-      first = result.current.moveRow(collectionItem, 1);
-    });
-    await act(async () => {
-      await result.current.moveRow(collectionItem, 1);
-    });
-    expect(options.reorderCollections).toHaveBeenCalledTimes(1);
-    await act(async () => {
-      resolve();
-      await first;
-    });
+    {
+      let first!: Promise<void>;
+      act(() => {
+        first = result.current.moveRow(collectionItem, 1);
+      });
+      await act(async () => {
+        await result.current.moveRow(collectionItem, 1);
+      });
+      expect(options.reorderCollections).toHaveBeenCalledTimes(1);
+      await act(async () => {
+        resolve();
+        await first;
+      });
+    }
   });
 
   test("Shift+arrow outside the rail finds no keyboard reorder stop", () => {
@@ -295,8 +299,8 @@ describe("useSidebarController drag and reorder", () => {
   });
 
   test("pointer down inside the rail does not cancel an active drag", () => {
-    const { result, nav } = setup();
-    const child = document.createElement("button");
+    const { result, nav } = setup(),
+      child = document.createElement("button");
     nav.append(child);
 
     act(() => {
@@ -319,20 +323,20 @@ describe("useSidebarController drag and reorder", () => {
 
   test("reports failed reorders and new showcase errors", async () => {
     const reorderShowcases = vi.fn(async () => {
-      throw new Error("failed");
-    });
-    const { result, options } = setup({
-      reorderShowcases,
-      createShowcase: vi.fn(async () => {
-        throw new Error("create failed");
+        throw new Error("failed");
       }),
-    });
-    const showcases = result.current.groups.find(
-      (group) => group.id === "showcases",
-    );
-    const showItem = sidebarItem(
-      showcases?.items.find((item) => item.showcaseId === 1),
-    );
+      { result, options } = setup({
+        reorderShowcases,
+        createShowcase: vi.fn(async () => {
+          throw new Error("create failed");
+        }),
+      }),
+      showcases = result.current.groups.find(
+        (group) => group.id === "showcases",
+      ),
+      showItem = sidebarItem(
+        showcases?.items.find((item) => item.showcaseId === 1),
+      );
 
     await act(async () => {
       await result.current.moveRow(showItem, 1);

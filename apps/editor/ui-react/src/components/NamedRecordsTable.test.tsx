@@ -26,16 +26,15 @@ interface HarnessProps {
   onUpdate?: (id: number, name: string) => void | Promise<void>;
 }
 
-const INITIAL_CREATED_RECORD_ID = 100;
-const COUNT_PER_RECORD = 10;
-const DRAG_HANDLE_DOT_COUNT = 6;
-const THIRD_RECORD_ID = 3;
-
-const baseRecords: NamedRecord[] = [
-  { id: 1, isDefault: true, name: "Alpha" },
-  { id: 2, isDefault: false, name: "Beta" },
-  { id: 3, isDefault: false, name: "Gamma" },
-];
+const INITIAL_CREATED_RECORD_ID = 100,
+  COUNT_PER_RECORD = 10,
+  DRAG_HANDLE_DOT_COUNT = 6,
+  THIRD_RECORD_ID = 3,
+  baseRecords: NamedRecord[] = [
+    { id: 1, isDefault: true, name: "Alpha" },
+    { id: 2, isDefault: false, name: "Beta" },
+    { id: 3, isDefault: false, name: "Gamma" },
+  ];
 
 // A controlled parent: the table is stateless, so CRUD tests need a host that
 // applies each callback to the record list and feeds it back in.
@@ -47,8 +46,8 @@ function Harness({
   onSetDefault = vi.fn(),
   onUpdate = vi.fn(),
 }: HarnessProps) {
-  const [records, setRecords] = useState(initialRecords);
-  const nextId = useRef(INITIAL_CREATED_RECORD_ID);
+  const [records, setRecords] = useState(initialRecords),
+    nextId = useRef(INITIAL_CREATED_RECORD_ID);
 
   return (
     <NamedRecordsTable
@@ -147,12 +146,12 @@ describe("NamedRecordsTable rendering", () => {
   test("exactly one row carries the filled default star", () => {
     renderTable();
 
-    const stars = screen.getAllByRole("button", { name: /default/i });
-    const filled = stars.filter(
-      (star) =>
-        star.textContent === "★" ||
-        star.getAttribute("aria-pressed") === "true",
-    );
+    const stars = screen.getAllByRole("button", { name: /default/i }),
+      filled = stars.filter(
+        (star) =>
+          star.textContent === "★" ||
+          star.getAttribute("aria-pressed") === "true",
+      );
 
     expect(filled).toHaveLength(1);
     expect(filled[0]).toHaveAccessibleName("Alpha is the default");
@@ -200,8 +199,8 @@ describe("NamedRecordsTable rendering", () => {
 
 describe("NamedRecordsTable default flag", () => {
   test("clicking a row's star makes that row the default", async () => {
-    const user = userEvent.setup();
-    const onSetDefault = vi.fn();
+    const user = userEvent.setup(),
+      onSetDefault = vi.fn();
     render(<Harness onSetDefault={onSetDefault} />);
 
     await user.click(
@@ -222,28 +221,34 @@ describe("NamedRecordsTable default flag", () => {
 
 describe("NamedRecordsTable create", () => {
   test("adds a named row through the add action", async () => {
-    const user = userEvent.setup();
-    const onCreate = vi.fn();
+    const user = userEvent.setup(),
+      onCreate = vi.fn();
     render(<Harness onCreate={onCreate} />);
 
     await user.click(screen.getByRole("button", { name: "Add collection" }));
 
-    const input = screen.getByRole("textbox", { name: "New collection name" });
-    expect(input).toHaveFocus();
+    {
+      const input = screen.getByRole("textbox", {
+        name: "New collection name",
+      });
+      expect(input).toHaveFocus();
 
-    await user.type(input, "Delta{Enter}");
+      await user.type(input, "Delta{Enter}");
+    }
 
     expect(onCreate).toHaveBeenCalledWith("Delta");
-    const newRow = await screen.findByText("Delta");
-    await waitFor(() => {
-      expect(newRow.closest("tr")).toHaveFocus();
-    });
-    expect(newRow.closest("tr")).toHaveClass("named-record-row--focused");
+    {
+      const newRow = await screen.findByText("Delta");
+      await waitFor(() => {
+        expect(newRow.closest("tr")).toHaveFocus();
+      });
+      expect(newRow.closest("tr")).toHaveClass("named-record-row--focused");
+    }
   });
 
   test("Escape cancels the in-progress add", async () => {
-    const user = userEvent.setup();
-    const onCreate = vi.fn();
+    const user = userEvent.setup(),
+      onCreate = vi.fn();
     render(<Harness onCreate={onCreate} />);
 
     await user.click(screen.getByRole("button", { name: "Add collection" }));
@@ -264,36 +269,44 @@ describe("NamedRecordsTable create", () => {
 
 describe("NamedRecordsTable rename", () => {
   test("Enter on the focused row begins editing and saves a new name", async () => {
-    const user = userEvent.setup();
-    const onUpdate = vi.fn();
+    const user = userEvent.setup(),
+      onUpdate = vi.fn();
     render(<Harness onUpdate={onUpdate} />);
 
-    const row = rowFor("Beta");
-    row.focus();
+    {
+      const row = rowFor("Beta");
+      row.focus();
+    }
     await user.keyboard("{Enter}");
 
-    const input = screen.getByRole("textbox", { name: "Rename Beta" });
-    expect(input).toHaveFocus();
+    {
+      const input = screen.getByRole("textbox", { name: "Rename Beta" });
+      expect(input).toHaveFocus();
 
-    await user.clear(input);
-    await user.type(input, "Beta Prime{Enter}");
+      await user.clear(input);
+      await user.type(input, "Beta Prime{Enter}");
+    }
 
     expect(onUpdate).toHaveBeenCalledWith(2, "Beta Prime");
-    const renamed = await screen.findByText("Beta Prime");
-    await waitFor(() => {
-      expect(renamed.closest("tr")).toHaveFocus();
-    });
+    {
+      const renamed = await screen.findByText("Beta Prime");
+      await waitFor(() => {
+        expect(renamed.closest("tr")).toHaveFocus();
+      });
+    }
   });
 
   test("Escape abandons an edit without saving", async () => {
-    const user = userEvent.setup();
-    const onUpdate = vi.fn();
+    const user = userEvent.setup(),
+      onUpdate = vi.fn();
     render(<Harness onUpdate={onUpdate} />);
 
     await user.click(screen.getByRole("button", { name: "Rename Beta" }));
-    const input = screen.getByRole("textbox", { name: "Rename Beta" });
-    await user.clear(input);
-    await user.type(input, "Discarded{Escape}");
+    {
+      const input = screen.getByRole("textbox", { name: "Rename Beta" });
+      await user.clear(input);
+      await user.type(input, "Discarded{Escape}");
+    }
 
     expect(onUpdate).not.toHaveBeenCalled();
     expect(screen.getByText("Beta")).toBeInTheDocument();
@@ -305,18 +318,20 @@ describe("NamedRecordsTable rename", () => {
 
 describe("NamedRecordsTable delete", () => {
   test("deletes a record after confirmation", async () => {
-    const user = userEvent.setup();
-    const onDelete = vi.fn();
+    const user = userEvent.setup(),
+      onDelete = vi.fn();
     render(<Harness onDelete={onDelete} />);
 
     await user.click(screen.getByRole("button", { name: "Delete Beta" }));
 
-    const dialog = await screen.findByRole("dialog");
-    expect(
-      within(dialog).getByRole("heading", { name: 'Delete "Beta"?' }),
-    ).toBeInTheDocument();
+    {
+      const dialog = await screen.findByRole("dialog");
+      expect(
+        within(dialog).getByRole("heading", { name: 'Delete "Beta"?' }),
+      ).toBeInTheDocument();
 
-    await user.click(within(dialog).getByRole("button", { name: "Delete" }));
+      await user.click(within(dialog).getByRole("button", { name: "Delete" }));
+    }
 
     expect(onDelete).toHaveBeenCalledWith(2);
     await waitFor(() => {
@@ -325,13 +340,15 @@ describe("NamedRecordsTable delete", () => {
   });
 
   test("cancelling the confirmation keeps the record", async () => {
-    const user = userEvent.setup();
-    const onDelete = vi.fn();
+    const user = userEvent.setup(),
+      onDelete = vi.fn();
     render(<Harness onDelete={onDelete} />);
 
     await user.click(screen.getByRole("button", { name: "Delete Beta" }));
-    const dialog = await screen.findByRole("dialog");
-    await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    {
+      const dialog = await screen.findByRole("dialog");
+      await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    }
 
     expect(onDelete).not.toHaveBeenCalled();
     expect(screen.getByText("Beta")).toBeInTheDocument();
@@ -342,30 +359,40 @@ describe("NamedRecordsTable delete", () => {
     renderTable();
 
     await user.click(screen.getByRole("button", { name: "Delete Beta" }));
-    const dialog = await screen.findByRole("dialog");
-    await user.click(within(dialog).getByRole("button", { name: "Delete" }));
+    {
+      const dialog = await screen.findByRole("dialog");
+      await user.click(within(dialog).getByRole("button", { name: "Delete" }));
+    }
 
-    const replacement = await screen.findByText("Gamma");
-    await waitFor(() => {
-      expect(replacement.closest("tr")).toHaveFocus();
-    });
-    expect(replacement.closest("tr")).toHaveClass("named-record-row--focused");
+    {
+      const replacement = await screen.findByText("Gamma");
+      await waitFor(() => {
+        expect(replacement.closest("tr")).toHaveFocus();
+      });
+      expect(replacement.closest("tr")).toHaveClass(
+        "named-record-row--focused",
+      );
+    }
   });
 
   test("deleting the last row keeps the cursor on the table anchor", async () => {
-    const user = userEvent.setup();
-    const { container } = render(<Harness initialRecords={[baseRecords[0]]} />);
+    const user = userEvent.setup(),
+      { container } = render(<Harness initialRecords={[baseRecords[0]]} />);
 
     await user.click(screen.getByRole("button", { name: "Delete Alpha" }));
-    const dialog = await screen.findByRole("dialog");
-    await user.click(within(dialog).getByRole("button", { name: "Delete" }));
+    {
+      const dialog = await screen.findByRole("dialog");
+      await user.click(within(dialog).getByRole("button", { name: "Delete" }));
+    }
 
-    const anchor = requireElement(
-      container.querySelector(".table-focus-anchor"),
-    );
-    await waitFor(() => {
-      expect(anchor).toHaveFocus();
-    });
+    {
+      const anchor = requireElement(
+        container.querySelector(".table-focus-anchor"),
+      );
+      await waitFor(() => {
+        expect(anchor).toHaveFocus();
+      });
+    }
   });
 });
 
@@ -449,16 +476,18 @@ describe("NamedRecordsTable keyboard navigation", () => {
   });
 
   test("Escape on a focused row drops the cursor to the table anchor", async () => {
-    const user = userEvent.setup();
-    const { container } = renderTable();
+    const user = userEvent.setup(),
+      { container } = renderTable();
 
     rowFor("Alpha").focus();
     await user.keyboard("{Escape}");
 
-    const anchor = requireElement(
-      container.querySelector(".table-focus-anchor"),
-    );
-    expect(anchor).toHaveFocus();
+    {
+      const anchor = requireElement(
+        container.querySelector(".table-focus-anchor"),
+      );
+      expect(anchor).toHaveFocus();
+    }
     expect(rowFor("Alpha")).not.toHaveClass("named-record-row--focused");
   });
 
@@ -476,15 +505,17 @@ describe("NamedRecordsTable keyboard navigation", () => {
     const user = userEvent.setup();
     renderTable();
 
-    const beta = rowFor("Beta");
-    act(() => {
-      fireEvent.mouseDown(beta);
-      beta.focus();
-      fireEvent.mouseUp(beta);
-    });
+    {
+      const beta = rowFor("Beta");
+      act(() => {
+        fireEvent.mouseDown(beta);
+        beta.focus();
+        fireEvent.mouseUp(beta);
+      });
 
-    expect(beta).toHaveFocus();
-    expect(beta).not.toHaveClass("named-record-row--focused");
+      expect(beta).toHaveFocus();
+      expect(beta).not.toHaveClass("named-record-row--focused");
+    }
 
     await user.keyboard("{ArrowDown}");
     expect(rowFor("Gamma")).toHaveFocus();
@@ -515,33 +546,37 @@ describe("NamedRecordsTable shortcuts", () => {
   });
 
   test("`d` deletes the focused row after confirmation", async () => {
-    const user = userEvent.setup();
-    const onDelete = vi.fn();
+    const user = userEvent.setup(),
+      onDelete = vi.fn();
     render(<Harness onDelete={onDelete} />);
 
     rowFor("Beta").focus();
     await user.keyboard("d");
 
-    const dialog = await screen.findByRole("dialog");
-    expect(
-      within(dialog).getByRole("heading", { name: 'Delete "Beta"?' }),
-    ).toBeInTheDocument();
+    {
+      const dialog = await screen.findByRole("dialog");
+      expect(
+        within(dialog).getByRole("heading", { name: 'Delete "Beta"?' }),
+      ).toBeInTheDocument();
 
-    await user.click(within(dialog).getByRole("button", { name: "Delete" }));
+      await user.click(within(dialog).getByRole("button", { name: "Delete" }));
+    }
 
     expect(onDelete).toHaveBeenCalledWith(2);
   });
 
   test("`a`/`e`/`d` do nothing while typing in a field", async () => {
-    const user = userEvent.setup();
-    const onDelete = vi.fn();
+    const user = userEvent.setup(),
+      onDelete = vi.fn();
     render(<Harness onDelete={onDelete} />);
 
     await user.click(screen.getByRole("button", { name: "Rename Beta" }));
-    const input = screen.getByRole("textbox", { name: "Rename Beta" });
-    await user.type(input, "aead");
+    {
+      const input = screen.getByRole("textbox", { name: "Rename Beta" });
+      await user.type(input, "aead");
 
-    expect(input).toHaveValue("Betaaead");
+      expect(input).toHaveValue("Betaaead");
+    }
     expect(onDelete).not.toHaveBeenCalled();
   });
 });
@@ -566,8 +601,10 @@ describe("NamedRecordsTable reordering", () => {
     const user = userEvent.setup();
     render(<Harness onReorder={vi.fn()} />);
 
-    const row = rowFor("Alpha");
-    act(() => row.focus());
+    {
+      const row = rowFor("Alpha");
+      act(() => row.focus());
+    }
     await user.tab();
 
     // Alpha is already the default, so its star is disabled and the rename
@@ -576,12 +613,11 @@ describe("NamedRecordsTable reordering", () => {
   });
 
   test("dropping a row hands the caller the new id order", async () => {
-    const onReorder = vi.fn().mockResolvedValue(undefined);
-    const { container } = render(<Harness onReorder={onReorder} />);
-
-    const handle = screen.getByLabelText("Reorder Alpha");
-    const targetRow = rowFor("Gamma");
-    const dataTransfer = makeDataTransfer();
+    const onReorder = vi.fn().mockResolvedValue(undefined),
+      { container } = render(<Harness onReorder={onReorder} />),
+      handle = screen.getByLabelText("Reorder Alpha"),
+      targetRow = rowFor("Gamma"),
+      dataTransfer = makeDataTransfer();
 
     await act(async () => {
       handle.dispatchEvent(dragEvent("dragstart", { dataTransfer }));
@@ -622,34 +658,37 @@ describe("NamedRecordsTable reordering", () => {
     const onReorder = vi.fn().mockResolvedValue(undefined);
     render(<Harness onReorder={onReorder} />);
 
-    const handle = screen.getByLabelText("Reorder Beta");
-    const targetRow = rowFor("Gamma");
-    const dataTransfer = makeDataTransfer();
+    {
+      const handle = screen.getByLabelText("Reorder Beta"),
+        targetRow = rowFor("Gamma"),
+        dataTransfer = makeDataTransfer();
 
-    await act(async () => {
-      handle.dispatchEvent(dragEvent("dragstart", { dataTransfer }));
-    });
-    await act(async () => {
-      // A negative clientY is above the row's (all-zero) rect midpoint, so
-      // the computed placement is "before" — which leaves the order unchanged.
-      targetRow.dispatchEvent(
-        dragEvent("dragover", { clientY: -5, dataTransfer }),
-      );
-    });
-    await act(async () => {
-      targetRow.dispatchEvent(dragEvent("drop", { clientY: -5, dataTransfer }));
-    });
+      await act(async () => {
+        handle.dispatchEvent(dragEvent("dragstart", { dataTransfer }));
+      });
+      await act(async () => {
+        // A negative clientY is above the row's (all-zero) rect midpoint, so
+        // the computed placement is "before" — which leaves the order unchanged.
+        targetRow.dispatchEvent(
+          dragEvent("dragover", { clientY: -5, dataTransfer }),
+        );
+      });
+      await act(async () => {
+        targetRow.dispatchEvent(
+          dragEvent("drop", { clientY: -5, dataTransfer }),
+        );
+      });
+    }
 
     expect(onReorder).not.toHaveBeenCalled();
   });
 
   test("hovering the placeholder keeps the drop target steady", async () => {
-    const onReorder = vi.fn().mockResolvedValue(undefined);
-    const { container } = render(<Harness onReorder={onReorder} />);
-
-    const handle = screen.getByLabelText("Reorder Alpha");
-    const targetRow = rowFor("Gamma");
-    const dataTransfer = makeDataTransfer();
+    const onReorder = vi.fn().mockResolvedValue(undefined),
+      { container } = render(<Harness onReorder={onReorder} />),
+      handle = screen.getByLabelText("Reorder Alpha"),
+      targetRow = rowFor("Gamma"),
+      dataTransfer = makeDataTransfer();
 
     await act(async () => {
       handle.dispatchEvent(dragEvent("dragstart", { dataTransfer }));
@@ -660,18 +699,22 @@ describe("NamedRecordsTable reordering", () => {
       );
     });
 
-    const placeholder = container.querySelector(".table-drop-placeholder-row");
-    expect(placeholder).not.toBeNull();
-
-    await act(async () => {
-      targetRow.dispatchEvent(
-        dragEvent("dragleave", {
-          clientY: 400,
-          dataTransfer,
-          relatedTarget: placeholder,
-        }),
+    {
+      const placeholder = container.querySelector(
+        ".table-drop-placeholder-row",
       );
-    });
+      expect(placeholder).not.toBeNull();
+
+      await act(async () => {
+        targetRow.dispatchEvent(
+          dragEvent("dragleave", {
+            clientY: 400,
+            dataTransfer,
+            relatedTarget: placeholder,
+          }),
+        );
+      });
+    }
 
     expect(
       container.querySelector(".table-drop-placeholder-row"),

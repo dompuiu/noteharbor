@@ -35,21 +35,20 @@ export function useCollectionRename({
   onRenameCollection,
   onSaveNewCollection,
 }: UseCollectionRenameOptions) {
-  const collectionNameFieldRef = useRef<HTMLInputElement | null>(null);
-  // Inline collection rename in the view header. Edit mode keeps its own
-  // draft and form props; this state is only ever used from the view route.
-  const [renamingCollection, setRenamingCollection] = useState(false);
-  const [collectionRenameDraft, setCollectionRenameDraft] = useState("");
-  const [collectionActionError, setCollectionActionError] = useState("");
-  const [savingCollectionRename, setSavingCollectionRename] = useState(false);
-  const collectionRenameFieldRef = useRef<HTMLInputElement | null>(null);
-  const collectionTitleButtonRef = useRef<HTMLButtonElement | null>(null);
-  const collectionRenameErrorId = useId();
-  const wasRenamingCollectionRef = useRef<boolean>(false);
-
-  // A not-yet-saved collection has no view to rename: its header is the
-  // draft form from the start, focused so the name can be typed at once.
-  const showingNewCollectionForm = isNewCollection;
+  const collectionNameFieldRef = useRef<HTMLInputElement | null>(null),
+    // Inline collection rename in the view header. Edit mode keeps its own
+    // draft and form props; this state is only ever used from the view route.
+    [renamingCollection, setRenamingCollection] = useState(false),
+    [collectionRenameDraft, setCollectionRenameDraft] = useState(""),
+    [collectionActionError, setCollectionActionError] = useState(""),
+    [savingCollectionRename, setSavingCollectionRename] = useState(false),
+    collectionRenameFieldRef = useRef<HTMLInputElement | null>(null),
+    collectionTitleButtonRef = useRef<HTMLButtonElement | null>(null),
+    collectionRenameErrorId = useId(),
+    wasRenamingCollectionRef = useRef<boolean>(false),
+    // A not-yet-saved collection has no view to rename: its header is the
+    // draft form from the start, focused so the name can be typed at once.
+    showingNewCollectionForm = isNewCollection;
   useEffect(() => {
     if (!showingNewCollectionForm) {
       return;
@@ -105,13 +104,15 @@ export function useCollectionRename({
 
   // A collection switch abandons an open rename: its draft belongs to the
   // collection that was on screen.
-  const [renderedCollectionId, setRenderedCollectionId] =
-    useState(collectionId);
-  if (renderedCollectionId !== collectionId) {
-    setRenderedCollectionId(collectionId);
-    setRenamingCollection(false);
-    setCollectionRenameDraft("");
-    setCollectionActionError("");
+  {
+    const [renderedCollectionId, setRenderedCollectionId] =
+      useState(collectionId);
+    if (renderedCollectionId !== collectionId) {
+      setRenderedCollectionId(collectionId);
+      setRenamingCollection(false);
+      setCollectionRenameDraft("");
+      setCollectionActionError("");
+    }
   }
 
   function startCollectionRename() {

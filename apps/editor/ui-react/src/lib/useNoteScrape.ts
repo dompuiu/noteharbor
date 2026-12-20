@@ -16,13 +16,13 @@ import type { NoteFormState } from "./noteForm";
 import type { ScrapePreviewResult } from "../types/api";
 import type { JsonValue } from "../types/domain";
 
-const SCRAPE_BROWSER_POLL_INTERVAL_MS = 500;
-const SCRAPE_BROWSER_READY_TIMEOUT_MS = 30_000;
-// Keep in sync with DEFAULT_NAVIGATION_TIMEOUT_MS in server-rust/src/scrape/urls.rs.
-const SCRAPE_NAVIGATION_TIMEOUT_MS = 45_000;
-const SCRAPE_TOAST_MS = 4000;
-const NO_FIELDS_MESSAGE =
-  "No fields were found on the page. If Chrome is showing a CAPTCHA or a setup screen, complete it and try Auto Populate again.";
+const SCRAPE_BROWSER_POLL_INTERVAL_MS = 500,
+  SCRAPE_BROWSER_READY_TIMEOUT_MS = 30_000,
+  // Keep in sync with DEFAULT_NAVIGATION_TIMEOUT_MS in server-rust/src/scrape/urls.rs.
+  SCRAPE_NAVIGATION_TIMEOUT_MS = 45_000,
+  SCRAPE_TOAST_MS = 4000,
+  NO_FIELDS_MESSAGE =
+    "No fields were found on the page. If Chrome is showing a CAPTCHA or a setup screen, complete it and try Auto Populate again.";
 
 interface UseNoteScrapeOptions {
   formRef: MutableRefObject<NoteFormState>;
@@ -37,33 +37,26 @@ export function useNoteScrape({
   setForm,
   setPendingScrapedImages,
 }: UseNoteScrapeOptions) {
-  const [scraping, setScraping] = useState(false);
-  const [scrapeToast, setScrapeToast] = useState<string | null>(null);
-  const [scrapeDetails, setScrapeDetails] = useState<JsonValue | null>(null);
-  const [scrapeConflicts, setScrapeConflicts] = useState<ScrapeConflict[]>([]);
-  const [scrapeConflictSelections, setScrapeConflictSelections] = useState<
-    Record<string, ConflictDecision>
-  >({});
-  const [scrapeConflictOverlayOpen, setScrapeConflictOverlayOpen] =
-    useState(false);
-  const [scrapeProgress, setScrapeProgress] = useState<ScrapeProgress>({
-    source: "",
-    count: 0,
-  });
-  const [scrapeSummary, setScrapeSummary] = useState<ScrapeSummary | null>(
-    null,
-  );
-  const [scrapeUndo, setScrapeUndo] = useState<Record<string, string> | null>(
-    null,
-  );
-  const scrapeToastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const scrapeBrowserPollTimer = useRef<ReturnType<typeof setTimeout> | null>(
-    null,
-  );
-  const scrapeBrowserReadyPromise = useRef<Promise<boolean> | null>(null);
-  const scrapeBrowserAvailable = useRef(false);
-  const desktopBridge = getDesktopBridge();
-  const hasDesktopScrapeLauncher = isDesktopRuntime;
+  const [scraping, setScraping] = useState(false),
+    [scrapeToast, setScrapeToast] = useState<string | null>(null),
+    [scrapeDetails, setScrapeDetails] = useState<JsonValue | null>(null),
+    [scrapeConflicts, setScrapeConflicts] = useState<ScrapeConflict[]>([]),
+    [scrapeConflictSelections, setScrapeConflictSelections] = useState<
+      Record<string, ConflictDecision>
+    >({}),
+    [scrapeConflictOverlayOpen, setScrapeConflictOverlayOpen] = useState(false),
+    [scrapeProgress, setScrapeProgress] = useState<ScrapeProgress>({
+      source: "",
+      count: 0,
+    }),
+    [scrapeSummary, setScrapeSummary] = useState<ScrapeSummary | null>(null),
+    [scrapeUndo, setScrapeUndo] = useState<Record<string, string> | null>(null),
+    scrapeToastTimer = useRef<ReturnType<typeof setTimeout> | null>(null),
+    scrapeBrowserPollTimer = useRef<ReturnType<typeof setTimeout> | null>(null),
+    scrapeBrowserReadyPromise = useRef<Promise<boolean> | null>(null),
+    scrapeBrowserAvailable = useRef(false),
+    desktopBridge = getDesktopBridge(),
+    hasDesktopScrapeLauncher = isDesktopRuntime;
 
   function showScrapeToast(message: string): void {
     if (scrapeToastTimer.current) {
@@ -104,16 +97,18 @@ export function useNoteScrape({
       return 0;
     }
 
-    const currentForm = formRef.current;
-    const previousValues: Record<string, string> = Object.fromEntries(
-      fieldNames.map((fieldName) => [
-        fieldName,
-        String(currentForm[fieldName] ?? ""),
-      ]),
-    );
+    {
+      const currentForm = formRef.current,
+        previousValues: Record<string, string> = Object.fromEntries(
+          fieldNames.map((fieldName) => [
+            fieldName,
+            String(currentForm[fieldName] ?? ""),
+          ]),
+        );
 
-    setForm((current) => ({ ...current, ...updates }));
-    setScrapeUndo((current) => ({ ...current, ...previousValues }));
+      setForm((current) => ({ ...current, ...updates }));
+      setScrapeUndo((current) => ({ ...current, ...previousValues }));
+    }
 
     return fieldNames.length;
   }
@@ -197,10 +192,12 @@ export function useNoteScrape({
         selectedUpdates[conflict.fieldName] = conflict.scrapedValue;
       }
     }
-    const replacedCount = applyScrapedValues(selectedUpdates);
-    const count = scrapeProgress.count + replacedCount;
+    {
+      const replacedCount = applyScrapedValues(selectedUpdates),
+        count = scrapeProgress.count + replacedCount;
 
-    reportScrapeResult(count ? "filled" : "kept");
+      reportScrapeResult(count ? "filled" : "kept");
+    }
     closeScrapeConflictOverlay();
   }
 
@@ -283,8 +280,8 @@ export function useNoteScrape({
       clearScrapeBrowserPollTimer();
 
       try {
-        const status = await desktopBridge.openScrapeBrowser?.();
-        const statusError = status?.error ?? "";
+        const status = await desktopBridge.openScrapeBrowser?.(),
+          statusError = status?.error ?? "";
 
         if (statusError) {
           showScrapeToast(statusError);
@@ -296,13 +293,15 @@ export function useNoteScrape({
           return true;
         }
 
-        const becameAvailable = await pollForScrapeBrowserAvailability();
-        if (!becameAvailable) {
-          showScrapeToast(
-            "Chrome opened, but remote debugging on port 9222 is not ready yet.",
-          );
+        {
+          const becameAvailable = await pollForScrapeBrowserAvailability();
+          if (!becameAvailable) {
+            showScrapeToast(
+              "Chrome opened, but remote debugging on port 9222 is not ready yet.",
+            );
+          }
+          return becameAvailable;
         }
-        return becameAvailable;
       } catch (launchError) {
         showScrapeToast(
           errorMessage(launchError) || "Could not open Chrome for scraping.",
@@ -390,8 +389,8 @@ export function useNoteScrape({
     resetScrapeResult();
 
     try {
-      const scrapeUrl = url.trim();
-      const result = await scrapePage(scrapeUrl);
+      const scrapeUrl = url.trim(),
+        result = await scrapePage(scrapeUrl);
 
       if (result) {
         applyScrapePlan(
@@ -403,8 +402,8 @@ export function useNoteScrape({
         );
       }
     } catch (error) {
-      const message = errorMessage(error) || "Scraping failed.";
-      const timedOut = /timed out|timeout .*exceeded/i.test(message);
+      const message = errorMessage(error) || "Scraping failed.",
+        timedOut = /timed out|timeout .*exceeded/i.test(message);
       showScrapeToast(timedOut ? scrapeTimeoutMessage : message);
     }
     setScraping(false);
@@ -422,13 +421,15 @@ export function useNoteScrape({
     resetScrapeResult();
   }
 
-  const probeScrapeBrowser = useEffectEvent(() => {
-    void refreshScrapeBrowserAvailability();
-  });
+  {
+    const probeScrapeBrowser = useEffectEvent(() => {
+      void refreshScrapeBrowserAvailability();
+    });
 
-  useEffect(() => {
-    probeScrapeBrowser();
-  }, []);
+    useEffect(() => {
+      probeScrapeBrowser();
+    }, []);
+  }
 
   useEffect(
     () => () => {

@@ -4,9 +4,9 @@ import { describe, expect, test, vi } from "vitest";
 import type { ComponentProps } from "react";
 import { NoteCounter } from "./NoteCounter";
 
-const ENTERED_POSITION = 7;
-const DIGITS_ONLY_POSITION = 123;
-const SHORT_TOTAL = 5;
+const ENTERED_POSITION = 7,
+  DIGITS_ONLY_POSITION = 123,
+  SHORT_TOTAL = 5;
 
 function renderCounter(
   props: Partial<ComponentProps<typeof NoteCounter>> = {},
@@ -32,9 +32,9 @@ describe("NoteCounter", () => {
   });
 
   test("the previous and next controls fire their callbacks", async () => {
-    const onPrevious = vi.fn();
-    const onNext = vi.fn();
-    const user = userEvent.setup();
+    const onPrevious = vi.fn(),
+      onNext = vi.fn(),
+      user = userEvent.setup();
     renderCounter({ onNext, onPrevious });
 
     await user.click(
@@ -87,11 +87,11 @@ describe("NoteCounter", () => {
 
   test("the add variant renders ? / N and never a number", () => {
     const { container } = renderCounter({
-      addMode: true,
-      position: null,
-      total: 4,
-    });
-    const counter = renderedValue(container);
+        addMode: true,
+        position: null,
+        total: 4,
+      }),
+      counter = renderedValue(container);
 
     expect(counter).toHaveTextContent("? / 4");
     expect(counter).not.toHaveTextContent("1 / 4");
@@ -101,32 +101,32 @@ describe("NoteCounter", () => {
 
 describe("NoteCounter's editable number", () => {
   async function openEditable(props = {}) {
-    const onJump = vi.fn();
-    const user = userEvent.setup();
+    const onJump = vi.fn(),
+      user = userEvent.setup();
     renderCounter({ onJump, total: 20, ...props });
 
-    const field = screen.getByRole("textbox", { name: "Note position" });
-    await user.click(field);
+    {
+      const field = screen.getByRole("textbox", { name: "Note position" });
+      await user.click(field);
+    }
     return { onJump, user };
   }
 
   test("Enter jumps to the typed position", async () => {
-    const { onJump, user } = await openEditable();
-
-    const input = screen.getByRole<HTMLInputElement>("textbox", {
-      name: "Note position",
-    });
+    const { onJump, user } = await openEditable(),
+      input = screen.getByRole<HTMLInputElement>("textbox", {
+        name: "Note position",
+      });
     await user.type(input, "7{Enter}");
 
     expect(onJump).toHaveBeenCalledWith(ENTERED_POSITION);
   });
 
   test("only digits can be typed", async () => {
-    const { onJump, user } = await openEditable({ total: 200 });
-
-    const input = screen.getByRole<HTMLInputElement>("textbox", {
-      name: "Note position",
-    });
+    const { onJump, user } = await openEditable({ total: 200 }),
+      input = screen.getByRole<HTMLInputElement>("textbox", {
+        name: "Note position",
+      });
     await user.type(input, "1a2b3{Enter}");
 
     expect(onJump).toHaveBeenCalledWith(DIGITS_ONLY_POSITION);
@@ -142,22 +142,20 @@ describe("NoteCounter's editable number", () => {
   });
 
   test("an out-of-range value clamps to the nearest position", async () => {
-    const { onJump, user } = await openEditable({ total: SHORT_TOTAL });
-
-    const input = screen.getByRole<HTMLInputElement>("textbox", {
-      name: "Note position",
-    });
+    const { onJump, user } = await openEditable({ total: SHORT_TOTAL }),
+      input = screen.getByRole<HTMLInputElement>("textbox", {
+        name: "Note position",
+      });
     await user.type(input, "99{Enter}");
 
     expect(onJump).toHaveBeenCalledWith(SHORT_TOTAL);
   });
 
   test("Escape restores the current number and blurs without jumping", async () => {
-    const { onJump, user } = await openEditable();
-
-    const input = screen.getByRole<HTMLInputElement>("textbox", {
-      name: "Note position",
-    });
+    const { onJump, user } = await openEditable(),
+      input = screen.getByRole<HTMLInputElement>("textbox", {
+        name: "Note position",
+      });
     await user.type(input, "5");
     await user.keyboard("{Escape}");
 
@@ -172,13 +170,12 @@ describe("NoteCounter's editable number", () => {
 
   test("? cannot be typed", async () => {
     const { onJump, user } = await openEditable({
-      addMode: true,
-      position: null,
-    });
-
-    const input = screen.getByRole<HTMLInputElement>("textbox", {
-      name: "Note position",
-    });
+        addMode: true,
+        position: null,
+      }),
+      input = screen.getByRole<HTMLInputElement>("textbox", {
+        name: "Note position",
+      });
     await user.type(input, "?");
 
     expect(input).toHaveValue("");
@@ -187,11 +184,10 @@ describe("NoteCounter's editable number", () => {
   });
 
   test("left/right arrows move the caret instead of committing", async () => {
-    const { onJump, user } = await openEditable();
-
-    const input = screen.getByRole<HTMLInputElement>("textbox", {
-      name: "Note position",
-    });
+    const { onJump, user } = await openEditable(),
+      input = screen.getByRole<HTMLInputElement>("textbox", {
+        name: "Note position",
+      });
     await user.type(input, "12");
     expect(input.selectionStart).toBe(2);
 

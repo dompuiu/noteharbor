@@ -14,27 +14,29 @@ function matchesCatalogFamily(catalogNumber: unknown, query: unknown): boolean {
     return true;
   }
 
-  const catalog = textValue(catalogNumber ?? "")
-    .trim()
-    .toUpperCase();
+  {
+    const catalog = textValue(catalogNumber ?? "")
+      .trim()
+      .toUpperCase();
 
-  if (!catalog) {
-    return false;
+    if (!catalog) {
+      return false;
+    }
+
+    if (catalog === base) {
+      return true;
+    }
+
+    if (/^[A-Z]+$/.test(base)) {
+      return catalog.startsWith(base);
+    }
+
+    return (
+      catalog.length === base.length + 1 &&
+      catalog.startsWith(base) &&
+      /[A-Z]/.test(catalog.slice(-1))
+    );
   }
-
-  if (catalog === base) {
-    return true;
-  }
-
-  if (/^[A-Z]+$/.test(base)) {
-    return catalog.startsWith(base);
-  }
-
-  return (
-    catalog.length === base.length + 1 &&
-    catalog.startsWith(base) &&
-    /[A-Z]/.test(catalog.slice(-1))
-  );
 }
 
 export { matchesCatalogFamily };

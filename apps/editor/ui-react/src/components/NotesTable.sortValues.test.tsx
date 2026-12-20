@@ -6,9 +6,9 @@ import { NotesTable } from "./NotesTable";
 import { makeCollection, makeNote } from "../test/fixtures";
 import type { Note } from "../types/domain";
 
-const ROW_HEIGHT = 43;
-const THIRD_NOTE_ID = 3;
-const FOURTH_NOTE_ID = 4;
+const ROW_HEIGHT = 43,
+  THIRD_NOTE_ID = 3,
+  FOURTH_NOTE_ID = 4;
 
 vi.mock("../lib/api", () => ({
   deleteNote: vi.fn(),
@@ -110,8 +110,8 @@ describe("NotesTable orders a column by its value, not by its text", () => {
       ],
     });
 
-    const user = userEvent.setup();
-    const { container } = renderTable();
+    const user = userEvent.setup(),
+      { container } = renderTable();
     await screen.findByText("Oldest");
 
     await user.click(await screen.findByRole("button", { name: "Date" }));
@@ -141,13 +141,15 @@ describe("NotesTable orders a column by its value, not by its text", () => {
       ],
     });
 
-    const user = userEvent.setup();
-    const { container } = renderTable();
+    const user = userEvent.setup(),
+      { container } = renderTable();
     await screen.findByText("Oldest");
 
-    const dateButton = await screen.findByRole("button", { name: "Date" });
-    await user.click(dateButton);
-    await user.click(dateButton);
+    {
+      const dateButton = await screen.findByRole("button", { name: "Date" });
+      await user.click(dateButton);
+      await user.click(dateButton);
+    }
 
     await waitFor(() => {
       expect(columnValues(container, "denomination")).toEqual([
@@ -169,8 +171,8 @@ describe("NotesTable orders a column by its value, not by its text", () => {
       ],
     });
 
-    const user = userEvent.setup();
-    const { container } = renderTable();
+    const user = userEvent.setup(),
+      { container } = renderTable();
     await screen.findByText("1,000 Lei");
 
     await user.click(
@@ -197,8 +199,8 @@ describe("NotesTable orders a column by its value, not by its text", () => {
       ],
     });
 
-    const user = userEvent.setup();
-    const { container } = renderTable();
+    const user = userEvent.setup(),
+      { container } = renderTable();
     await screen.findByText("A");
 
     await user.click(await screen.findByRole("button", { name: "Grade" }));
@@ -214,12 +216,14 @@ describe("NotesTable orders a column by its value, not by its text", () => {
 
     // The bands are visible while scanning: uncirculated 65+, choice 50–64,
     // circulated below.
-    const badges = [...container.querySelectorAll(".table-grade")];
-    expect(badges.map((badge) => badge.className)).toEqual([
-      expect.stringContaining("table-grade--circulated"),
-      expect.stringContaining("table-grade--choice"),
-      expect.stringContaining("table-grade--unc"),
-      expect.stringContaining("table-grade--unc"),
-    ]);
+    {
+      const badges = [...container.querySelectorAll(".table-grade")];
+      expect(badges.map((badge) => badge.className)).toEqual([
+        expect.stringContaining("table-grade--circulated"),
+        expect.stringContaining("table-grade--choice"),
+        expect.stringContaining("table-grade--unc"),
+        expect.stringContaining("table-grade--unc"),
+      ]);
+    }
   });
 });

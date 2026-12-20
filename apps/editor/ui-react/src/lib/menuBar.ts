@@ -110,24 +110,26 @@ function attachMenuBarToggle(
     return () => {};
   }
 
-  const toggle = createMenuBarToggle();
-  const onKeyDown = (event: KeyboardEvent) => toggle.keyDown(event);
-  const onKeyUp = (event: KeyboardEvent) => {
-    if (toggle.keyUp(event)) {
-      Promise.resolve(resolvedBridge.toggleMenuBar()).catch(() => {});
-    }
-  };
-  const onBlur = () => toggle.blur();
+  {
+    const toggle = createMenuBarToggle(),
+      onKeyDown = (event: KeyboardEvent) => toggle.keyDown(event),
+      onKeyUp = (event: KeyboardEvent) => {
+        if (toggle.keyUp(event)) {
+          Promise.resolve(resolvedBridge.toggleMenuBar()).catch(() => {});
+        }
+      },
+      onBlur = () => toggle.blur();
 
-  target.addEventListener("keydown", onKeyDown);
-  target.addEventListener("keyup", onKeyUp);
-  target.addEventListener("blur", onBlur);
+    target.addEventListener("keydown", onKeyDown);
+    target.addEventListener("keyup", onKeyUp);
+    target.addEventListener("blur", onBlur);
 
-  return () => {
-    target.removeEventListener("keydown", onKeyDown);
-    target.removeEventListener("keyup", onKeyUp);
-    target.removeEventListener("blur", onBlur);
-  };
+    return () => {
+      target.removeEventListener("keydown", onKeyDown);
+      target.removeEventListener("keyup", onKeyUp);
+      target.removeEventListener("blur", onBlur);
+    };
+  }
 }
 
 export {

@@ -30,13 +30,16 @@ import "./styles/named-records.css";
 import "./styles/all-notes.css";
 import "./styles/showcase-canvas.css";
 
-const container = document.querySelector("#root");
+const container = document.querySelector("#root"),
+  root = ReactDOM.createRoot(requireRootElement(container));
 
-if (!container) {
-  throw new Error("Root element not found");
+function requireRootElement(element: Element | null): Element {
+  if (!element) {
+    throw new Error("Root element not found");
+  }
+
+  return element;
 }
-
-const root = ReactDOM.createRoot(container);
 
 function renderApp() {
   root.render(

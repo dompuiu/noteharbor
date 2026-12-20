@@ -26,8 +26,8 @@ export function formatOperationLabel(operation: string): string {
   return String(operation || "idle").replaceAll("_", " ");
 }
 
-const BYTES_PER_KILOBYTE = 1024;
-const BYTES_PER_MEGABYTE = BYTES_PER_KILOBYTE * BYTES_PER_KILOBYTE;
+const BYTES_PER_KILOBYTE = 1024,
+  BYTES_PER_MEGABYTE = BYTES_PER_KILOBYTE * BYTES_PER_KILOBYTE;
 
 // Sizes below a megabyte read in whole kilobytes, with a floor of 1 so a
 // non-empty file never reads "0 KB". A negative or non-numeric size has no

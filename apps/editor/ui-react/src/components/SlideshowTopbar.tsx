@@ -46,8 +46,8 @@ export function SlideshowTopbar({
             {perNoteCollection ? noteCollectionName : collectionName}
           </p>
           {filterConditions.map((condition) => {
-            const fieldLabel = filterFieldLabel(condition.field);
-            const value = `${condition.negated ? "not " : ""}${condition.value}`;
+            const fieldLabel = filterFieldLabel(condition.field),
+              value = `${condition.negated ? "not " : ""}${condition.value}`;
 
             return (
               <span

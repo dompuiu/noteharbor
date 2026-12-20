@@ -2,19 +2,19 @@ import { act, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { usePacedMove } from "./usePacedMove";
 
-const DEFAULT_INTERVAL_MS = 200;
-const DEFAULT_SETTLE_MS = 300;
-const DEFAULT_DISCRETE_SETTLE_MS = 120;
-const DEFAULT_CONTINUOUS_WINDOW_MS = 250;
-const CUSTOM_INTERVAL_MS = 200;
-const CUSTOM_SETTLE_MS = 300;
-const CUSTOM_DISCRETE_SETTLE_MS = 80;
-const CUSTOM_CONTINUOUS_WINDOW_MS = 120;
-const DEFAULT_HALF_INTERVAL_MS = DEFAULT_INTERVAL_MS / 2;
-const MID_INTERVAL_MS = 150;
-const REMAINING_INTERVAL_MS = CUSTOM_INTERVAL_MS - MID_INTERVAL_MS;
-const LATEST_MOVE = 3;
-const LONG_PAUSE_MS = 1000;
+const DEFAULT_INTERVAL_MS = 200,
+  DEFAULT_SETTLE_MS = 300,
+  DEFAULT_DISCRETE_SETTLE_MS = 120,
+  DEFAULT_CONTINUOUS_WINDOW_MS = 250,
+  CUSTOM_INTERVAL_MS = 200,
+  CUSTOM_SETTLE_MS = 300,
+  CUSTOM_DISCRETE_SETTLE_MS = 80,
+  CUSTOM_CONTINUOUS_WINDOW_MS = 120,
+  DEFAULT_HALF_INTERVAL_MS = DEFAULT_INTERVAL_MS / 2,
+  MID_INTERVAL_MS = 150,
+  REMAINING_INTERVAL_MS = CUSTOM_INTERVAL_MS - MID_INTERVAL_MS,
+  LATEST_MOVE = 3,
+  LONG_PAUSE_MS = 1000;
 
 beforeEach(() => {
   vi.useFakeTimers();
@@ -27,8 +27,8 @@ afterEach(() => {
 
 describe("usePacedMove", () => {
   test("the first press moves immediately and later presses wait", () => {
-    const { result } = renderHook(() => usePacedMove());
-    const moves: number[] = [];
+    const { result } = renderHook(() => usePacedMove()),
+      moves: number[] = [];
 
     act(() => {
       result.current.requestMove(() => moves.push(1));
@@ -51,8 +51,8 @@ describe("usePacedMove", () => {
   });
 
   test("a press after the interval moves without waiting", () => {
-    const { result } = renderHook(() => usePacedMove());
-    const moves: number[] = [];
+    const { result } = renderHook(() => usePacedMove()),
+      moves: number[] = [];
 
     act(() => {
       result.current.requestMove(() => moves.push(1));
@@ -222,8 +222,8 @@ describe("usePacedMove", () => {
   });
 
   test("cancelling drops the pending move without disturbing the next press", () => {
-    const { result } = renderHook(() => usePacedMove());
-    const moves: number[] = [];
+    const { result } = renderHook(() => usePacedMove()),
+      moves: number[] = [];
 
     act(() => {
       result.current.requestMove(() => moves.push(1));
@@ -243,8 +243,8 @@ describe("usePacedMove", () => {
   });
 
   test("unmounting drops a pending move", () => {
-    const { result, unmount } = renderHook(() => usePacedMove());
-    const moves: number[] = [];
+    const { result, unmount } = renderHook(() => usePacedMove()),
+      moves: number[] = [];
 
     act(() => {
       result.current.requestMove(() => moves.push(1));

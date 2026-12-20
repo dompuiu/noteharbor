@@ -22,9 +22,9 @@ function markElements(node: ReactNode): MarkElement[] {
 // pattern has to be built once per query rather than once per cell.
 describe("highlight terms", () => {
   test("one query compiles one pattern for every cell that marks it", () => {
-    const terms = ["silver", "proof"];
-    const compiled = compileHighlightTerms(terms);
-    const cells = Array.from({ length: 200 }, (_, index) => `NOTE-${index}`);
+    const terms = ["silver", "proof"],
+      compiled = compileHighlightTerms(terms),
+      cells = Array.from({ length: 200 }, (_, index) => `NOTE-${index}`);
 
     for (const cell of cells) {
       void highlightTerms(cell, terms);

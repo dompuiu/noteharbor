@@ -45,12 +45,12 @@ export function inferGradingCompany(
 function normalizePcgsGrade(
   scrapedData: Record<string, unknown>,
 ): string | null {
-  const displayGrade = textValue(scrapedData.display_grade ?? "").trim();
-  const explicitGrade = textValue(scrapedData.grade ?? "").trim();
-  const hasPpq =
-    textValue(scrapedData.grade_desc ?? "").includes("PPQ") ||
-    explicitGrade.includes("PPQ") ||
-    scrapedData.opq === true;
+  const displayGrade = textValue(scrapedData.display_grade ?? "").trim(),
+    explicitGrade = textValue(scrapedData.grade ?? "").trim(),
+    hasPpq =
+      textValue(scrapedData.grade_desc ?? "").includes("PPQ") ||
+      explicitGrade.includes("PPQ") ||
+      scrapedData.opq === true;
 
   if (displayGrade) {
     return [displayGrade, hasPpq ? "PPQ" : null].filter(Boolean).join(" ");
@@ -60,12 +60,14 @@ function normalizePcgsGrade(
     return null;
   }
 
-  const numericGrade = /\b(\d{1,3})\b/.exec(explicitGrade)?.[1] ?? null;
-  if (!numericGrade) {
-    return explicitGrade;
-  }
+  {
+    const numericGrade = /\b(\d{1,3})\b/.exec(explicitGrade)?.[1] ?? null;
+    if (!numericGrade) {
+      return explicitGrade;
+    }
 
-  return [numericGrade, hasPpq ? "PPQ" : null].filter(Boolean).join(" ");
+    return [numericGrade, hasPpq ? "PPQ" : null].filter(Boolean).join(" ");
+  }
 }
 
 function extractWatermarkFromPmSignaturesVignettes(
@@ -76,8 +78,10 @@ function extractWatermarkFromPmSignaturesVignettes(
     return null;
   }
 
-  const match = /\bWmk:\s*(.+?)(?:\s*[;,|]\s*|$)/i.exec(normalized);
-  return match?.[1]?.trim() || null;
+  {
+    const match = /\bWmk:\s*(.+?)(?:\s*[;,|]\s*|$)/i.exec(normalized);
+    return match?.[1]?.trim() || null;
+  }
 }
 
 function pickGrade({
@@ -213,56 +217,67 @@ export function mapScrapedFields(
   scrapedData: Record<string, unknown>,
   url: string,
 ): Record<string, unknown> {
-  const updates: Record<string, unknown> = {};
-  const company = inferGradingCompany(url);
-  const pmgDescriptionFields =
-    company === "PMG"
-      ? extractPmgDescriptionFields(
-          scrapedData.note_description ?? scrapedData.description,
-        )
-      : {};
-
-  const grade = pickGrade({ company, data: scrapedData });
+  const updates: Record<string, unknown> = {},
+    company = inferGradingCompany(url),
+    pmgDescriptionFields =
+      company === "PMG"
+        ? extractPmgDescriptionFields(
+            scrapedData.note_description ?? scrapedData.description,
+          )
+        : {},
+    grade = pickGrade({ company, data: scrapedData });
   if (grade) {
     updates.grade = grade;
   }
 
-  const serial = pickSerial({ company, data: scrapedData });
-  if (serial) {
-    updates.serial = serial;
+  {
+    const serial = pickSerial({ company, data: scrapedData });
+    if (serial) {
+      updates.serial = serial;
+    }
   }
 
-  const catalogNumber = pickCatalogNumber({ company, data: scrapedData });
-  if (catalogNumber) {
-    updates.catalog_number = catalogNumber;
+  {
+    const catalogNumber = pickCatalogNumber({ company, data: scrapedData });
+    if (catalogNumber) {
+      updates.catalog_number = catalogNumber;
+    }
   }
 
-  const denomination = pickDenomination({
-    company,
-    data: scrapedData,
-    pmgDescriptionFields,
-  });
-  if (denomination) {
-    updates.denomination = denomination;
+  {
+    const denomination = pickDenomination({
+      company,
+      data: scrapedData,
+      pmgDescriptionFields,
+    });
+    if (denomination) {
+      updates.denomination = denomination;
+    }
   }
 
-  const issueDate = pickIssueDate({
-    company,
-    data: scrapedData,
-    pmgDescriptionFields,
-  });
-  if (issueDate) {
-    updates.issue_date = issueDate;
+  {
+    const issueDate = pickIssueDate({
+      company,
+      data: scrapedData,
+      pmgDescriptionFields,
+    });
+    if (issueDate) {
+      updates.issue_date = issueDate;
+    }
   }
 
-  const watermark = pickWatermark(scrapedData);
-  if (watermark) {
-    updates.watermark = watermark;
+  {
+    const watermark = pickWatermark(scrapedData);
+    if (watermark) {
+      updates.watermark = watermark;
+    }
   }
 
-  const notes = pickNotes({ company, data: scrapedData });
-  if (notes) {
-    updates.notes = notes;
+  {
+    const notes = pickNotes({ company, data: scrapedData });
+    if (notes) {
+      updates.notes = notes;
+    }
   }
 
   if (company) {
@@ -288,23 +303,25 @@ export function resolveScrapeUpdates(
       continue;
     }
 
-    const currentValue = String(currentForm[fieldName] ?? "").trim();
+    {
+      const currentValue = String(currentForm[fieldName] ?? "").trim();
 
-    if (!currentValue) {
-      result.autoFillUpdates[fieldName] = nextValue;
-      continue;
+      if (!currentValue) {
+        result.autoFillUpdates[fieldName] = nextValue;
+        continue;
+      }
+
+      if (currentValue === nextValue) {
+        continue;
+      }
+
+      result.conflicts.push({
+        fieldName,
+        label: NOTE_FIELD_LABELS[fieldName as TextFieldName],
+        currentValue,
+        scrapedValue: nextValue,
+      });
     }
-
-    if (currentValue === nextValue) {
-      continue;
-    }
-
-    result.conflicts.push({
-      fieldName,
-      label: NOTE_FIELD_LABELS[fieldName as TextFieldName],
-      currentValue,
-      scrapedValue: nextValue,
-    });
   }
 
   return result;
@@ -352,19 +369,19 @@ export function planScrapeResult({
   result: ScrapePreviewResult;
   url: string;
 }): ScrapePlan {
-  const mappedUpdates = mapScrapedFields(result.scraped_data, url);
-  const pageFieldNames = Object.keys(mappedUpdates).filter(
-    (fieldName) => fieldName !== "grading_company",
-  );
-  const details =
-    Object.keys(result.scraped_data).length > 0
-      ? (result.scraped_data as JsonValue)
-      : null;
-  const source = inferGradingCompany(url) || urlHostname(url) || "the page";
-  const { autoFillUpdates, conflicts } = resolveScrapeUpdates(
-    currentForm,
-    mappedUpdates,
-  );
+  const mappedUpdates = mapScrapedFields(result.scraped_data, url),
+    pageFieldNames = Object.keys(mappedUpdates).filter(
+      (fieldName) => fieldName !== "grading_company",
+    ),
+    details =
+      Object.keys(result.scraped_data).length > 0
+        ? (result.scraped_data as JsonValue)
+        : null,
+    source = inferGradingCompany(url) || urlHostname(url) || "the page",
+    { autoFillUpdates, conflicts } = resolveScrapeUpdates(
+      currentForm,
+      mappedUpdates,
+    );
 
   return {
     autoFillUpdates,

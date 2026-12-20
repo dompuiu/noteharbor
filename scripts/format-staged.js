@@ -19,8 +19,10 @@ import { readFileSync, realpathSync, statSync, writeFileSync } from "node:fs";
 import { isAbsolute, relative, resolve, sep } from "node:path";
 import { isOxfmtSupported, readOxfmtConfig } from "./oxfmt-config.js";
 
-const CHECK_STAGED = "--check-staged";
-const args = process.argv.slice(2);
+const CHECK_STAGED = "--check-staged",
+  args = process.argv.slice(2),
+  repoRoot = resolve(import.meta.dirname, ".."),
+  entry = process.argv[1] ? realpathSync(process.argv[1]) : "";
 
 let oxfmt;
 try {
@@ -29,8 +31,6 @@ try {
   console.error("format-staged: oxfmt is not installed; run pnpm install.");
   process.exit(args.includes(CHECK_STAGED) ? 2 : 1);
 }
-
-const repoRoot = resolve(import.meta.dirname, "..");
 
 function git(root, args) {
   return execFileSync("git", args, {
@@ -43,8 +43,8 @@ function git(root, args) {
 }
 
 function repoPath(root, input) {
-  const path = resolve(input);
-  const rel = relative(root, path);
+  const path = resolve(input),
+    rel = relative(root, path);
   if (
     rel === "" ||
     rel === ".." ||
@@ -57,12 +57,12 @@ function repoPath(root, input) {
 }
 
 async function oxfmtTargets(root, files, { requireFiles = false } = {}) {
-  const { options, isIgnored } = readOxfmtConfig(root);
-  const targets = [];
-  const skipped = [];
+  const { options, isIgnored } = readOxfmtConfig(root),
+    targets = [],
+    skipped = [];
   for (const file of new Set(files)) {
-    const path = resolve(root, file);
-    const stats = statSync(path, { throwIfNoEntry: false });
+    const path = resolve(root, file),
+      stats = statSync(path, { throwIfNoEntry: false });
     if (!stats?.isFile()) {
       if (requireFiles) {
         throw new Error(`${file} is not a file`);
@@ -98,14 +98,13 @@ export async function main({
   explicit = [],
   log = console,
 } = {}) {
-  const useIndex = explicit.length === 0;
-  const files = useIndex
-    ? stagedFiles(root)
-    : explicit.map((input) => repoPath(root, input));
-
-  const { targets, skipped, options } = await oxfmtTargets(root, files, {
-    requireFiles: !useIndex,
-  });
+  const useIndex = explicit.length === 0,
+    files = useIndex
+      ? stagedFiles(root)
+      : explicit.map((input) => repoPath(root, input)),
+    { targets, skipped, options } = await oxfmtTargets(root, files, {
+      requireFiles: !useIndex,
+    });
   if (!useIndex) {
     for (const file of skipped) {
       log.error(`format-staged: skipping ${file}; Oxfmt does not format it.`);
@@ -117,8 +116,8 @@ export async function main({
   }
 
   if (useIndex) {
-    const dirty = new Set(git(root, ["diff", "--name-only", "-z"]));
-    const partial = targets.filter((file) => dirty.has(file));
+    const dirty = new Set(git(root, ["diff", "--name-only", "-z"])),
+      partial = targets.filter((file) => dirty.has(file));
     if (partial.length > 0) {
       for (const file of partial) {
         log.error(`format-staged: ${file} has unstaged changes.`);
@@ -130,58 +129,60 @@ export async function main({
     }
   }
 
-  const writes = [];
-  for (const file of targets) {
-    const path = resolve(root, file);
-    const source = readFileSync(path, "utf8");
-    let result;
-    try {
-      result = await oxfmt.format(path, source, options);
-    } catch (error) {
-      log.error(`format-staged: Oxfmt failed on ${file}.`);
-      log.error(String(error?.message ?? error));
-      return 1;
-    }
-    if (result.errors.length > 0) {
-      log.error(`format-staged: Oxfmt failed on ${file}.`);
-      for (const error of result.errors) {
-        log.error(error.codeframe ?? error.message);
+  {
+    const writes = [];
+    for (const file of targets) {
+      const path = resolve(root, file),
+        source = readFileSync(path, "utf8");
+      let result;
+      try {
+        result = await oxfmt.format(path, source, options);
+      } catch (error) {
+        log.error(`format-staged: Oxfmt failed on ${file}.`);
+        log.error(String(error?.message ?? error));
+        return 1;
       }
-      return 1;
+      if (result.errors.length > 0) {
+        log.error(`format-staged: Oxfmt failed on ${file}.`);
+        for (const error of result.errors) {
+          log.error(error.codeframe ?? error.message);
+        }
+        return 1;
+      }
+      if (result.code !== source) {
+        writes.push({ file, path, formatted: result.code });
+      }
     }
-    if (result.code !== source) {
-      writes.push({ file, path, formatted: result.code });
+
+    for (const { path, formatted } of writes) {
+      writeFileSync(path, formatted);
     }
-  }
 
-  for (const { path, formatted } of writes) {
-    writeFileSync(path, formatted);
-  }
+    if (useIndex && writes.length > 0) {
+      git(root, ["add", "--", ...writes.map(({ file }) => file)]);
+    }
 
-  if (useIndex && writes.length > 0) {
-    git(root, ["add", "--", ...writes.map(({ file }) => file)]);
-  }
-
-  if (writes.length === 0) {
-    log.log("format-staged: nothing to change.");
-  } else if (useIndex) {
-    log.log(
-      `format-staged: formatted and re-staged ${writes.length} of ${targets.length} staged files.`,
-    );
-  } else {
-    log.log(
-      `format-staged: formatted ${writes.length} of ${targets.length} files.`,
-    );
+    if (writes.length === 0) {
+      log.log("format-staged: nothing to change.");
+    } else if (useIndex) {
+      log.log(
+        `format-staged: formatted and re-staged ${writes.length} of ${targets.length} staged files.`,
+      );
+    } else {
+      log.log(
+        `format-staged: formatted ${writes.length} of ${targets.length} files.`,
+      );
+    }
   }
   return 0;
 }
 
 export async function run(argv = [], { root = repoRoot, log = console } = {}) {
-  const check = argv.includes(CHECK_STAGED);
-  const unknown = argv.filter(
-    (arg) => arg.startsWith("--") && arg !== "--" && arg !== CHECK_STAGED,
-  );
-  const explicit = argv.filter((arg) => arg !== "--" && arg !== CHECK_STAGED);
+  const check = argv.includes(CHECK_STAGED),
+    unknown = argv.filter(
+      (arg) => arg.startsWith("--") && arg !== "--" && arg !== CHECK_STAGED,
+    ),
+    explicit = argv.filter((arg) => arg !== "--" && arg !== CHECK_STAGED);
   if (unknown.length > 0) {
     log.error(`format-staged: unknown option ${unknown[0]}.`);
     return 2;
@@ -201,7 +202,6 @@ export async function run(argv = [], { root = repoRoot, log = console } = {}) {
   }
 }
 
-const entry = process.argv[1] ? realpathSync(process.argv[1]) : "";
 if (entry === realpathSync(import.meta.filename)) {
   process.exitCode = await run(args);
 }

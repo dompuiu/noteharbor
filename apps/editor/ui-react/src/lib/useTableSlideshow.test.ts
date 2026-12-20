@@ -19,38 +19,38 @@ function setup(
   initialRoute: TableRoute,
   overrides: Record<string, unknown> = {},
 ) {
-  const navigate = vi.fn();
-  const options = {
-    collectionId: 1,
-    conditions: [],
-    currentRoute: initialRoute,
-    focusRestoreNoteIdRef: { current: null },
-    loading: false,
-    navigate,
-    notes,
-    orderedNotes: notes,
-    pathname: "/catalog/collections/1/view",
-    resetColumnScroll: vi.fn(),
-    setActiveNoteId: vi.fn(),
-    sortDirection: "asc" as const,
-    sortKey: null,
-    ...overrides,
-  };
-  const { result, rerender, unmount } = renderHook(
-    (props: { currentRoute: TableRoute }) =>
-      useTableSlideshow({
-        ...options,
-        currentRoute: props.currentRoute,
-      } as never),
-    { initialProps: { currentRoute: initialRoute } },
-  );
+  const navigate = vi.fn(),
+    options = {
+      collectionId: 1,
+      conditions: [],
+      currentRoute: initialRoute,
+      focusRestoreNoteIdRef: { current: null },
+      loading: false,
+      navigate,
+      notes,
+      orderedNotes: notes,
+      pathname: "/catalog/collections/1/view",
+      resetColumnScroll: vi.fn(),
+      setActiveNoteId: vi.fn(),
+      sortDirection: "asc" as const,
+      sortKey: null,
+      ...overrides,
+    },
+    { result, rerender, unmount } = renderHook(
+      (props: { currentRoute: TableRoute }) =>
+        useTableSlideshow({
+          ...options,
+          currentRoute: props.currentRoute,
+        } as never),
+      { initialProps: { currentRoute: initialRoute } },
+    );
   return { result, options, navigate, rerender, unmount };
 }
 
 describe("useTableSlideshow route guards", () => {
   test("returns early from navigation and preview helpers when inactive", () => {
-    const table = setup(route());
-    const { result, navigate } = table;
+    const table = setup(route()),
+      { result, navigate } = table;
 
     act(() => result.current.openSlideshow());
     act(() => result.current.changeSlideshowIndex(1));

@@ -26,8 +26,8 @@ function ConfirmDialog({
   onConfirm,
   title,
 }: ConfirmDialogProps) {
-  const cancelRef = useRef<HTMLButtonElement>(null);
-  const confirmRef = useRef<HTMLButtonElement>(null);
+  const cancelRef = useRef<HTMLButtonElement>(null),
+    confirmRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     cancelRef.current?.focus();
@@ -46,8 +46,8 @@ function ConfirmDialog({
         return;
       }
 
-      const first = cancelRef.current;
-      const last = confirmRef.current;
+      const first = cancelRef.current,
+        last = confirmRef.current;
 
       if (!first || !last) {
         return;
@@ -67,52 +67,54 @@ function ConfirmDialog({
     return () => document.removeEventListener("keydown", handleKeyDown);
   }, [onCancel]);
 
-  const titleId = useId();
-  const bodyId = `${titleId}-body`;
+  {
+    const titleId = useId(),
+      bodyId = `${titleId}-body`;
 
-  return (
-    <div className="confirm-dialog-overlay" role="presentation">
-      <div
-        aria-describedby={body ? bodyId : undefined}
-        aria-labelledby={titleId}
-        aria-modal="true"
-        className="confirm-dialog"
-        role="dialog"
-      >
-        <h2 className="confirm-dialog-title" id={titleId}>
-          {title}
-        </h2>
-        {body ? (
-          <p className="confirm-dialog-body" id={bodyId}>
-            {body}
-          </p>
-        ) : null}
-        {/* Extra detail for a destructive request that names a thing rather
+    return (
+      <div className="confirm-dialog-overlay" role="presentation">
+        <div
+          aria-describedby={body ? bodyId : undefined}
+          aria-labelledby={titleId}
+          aria-modal="true"
+          className="confirm-dialog"
+          role="dialog"
+        >
+          <h2 className="confirm-dialog-title" id={titleId}>
+            {title}
+          </h2>
+          {body ? (
+            <p className="confirm-dialog-body" id={bodyId}>
+              {body}
+            </p>
+          ) : null}
+          {/* Extra detail for a destructive request that names a thing rather
             than a count: the thumbnail, the serial, the rows about to go. */}
-        {children ? (
-          <div className="confirm-dialog-detail">{children}</div>
-        ) : null}
-        <div className="confirm-dialog-actions">
-          <button
-            className="button"
-            onClick={onCancel}
-            ref={cancelRef}
-            type="button"
-          >
-            {cancelLabel}
-          </button>
-          <button
-            className="button button-danger"
-            onClick={onConfirm}
-            ref={confirmRef}
-            type="button"
-          >
-            {confirmLabel}
-          </button>
+          {children ? (
+            <div className="confirm-dialog-detail">{children}</div>
+          ) : null}
+          <div className="confirm-dialog-actions">
+            <button
+              className="button"
+              onClick={onCancel}
+              ref={cancelRef}
+              type="button"
+            >
+              {cancelLabel}
+            </button>
+            <button
+              className="button button-danger"
+              onClick={onConfirm}
+              ref={confirmRef}
+              type="button"
+            >
+              {confirmLabel}
+            </button>
+          </div>
         </div>
       </div>
-    </div>
-  );
+    );
+  }
 }
 
 interface ConfirmationRequest {
@@ -130,50 +132,56 @@ interface ConfirmationApi {
 // resolves true when the user confirms and false when they cancel or
 // dismiss. Render `dialog` somewhere in the tree.
 function useConfirmation(): ConfirmationApi {
-  const [request, setRequest] = useState<ConfirmationRequest | null>(null);
-  const requestRef = useRef<ConfirmationRequest | null>(null);
-  const restoreFocusRef = useRef<HTMLElement | null>(null);
+  const [request, setRequest] = useState<ConfirmationRequest | null>(null),
+    requestRef = useRef<ConfirmationRequest | null>(null),
+    restoreFocusRef = useRef<HTMLElement | null>(null);
 
-  const confirm = useCallback(
-    (options: ConfirmationOptions) =>
-      new Promise<boolean>((resolve) => {
-        // A second request must never strand the first promise: settle it as
-        // a cancel before replacing it.
-        const previousRequest = requestRef.current;
-        restoreFocusRef.current =
-          document.activeElement instanceof HTMLElement
-            ? document.activeElement
-            : null;
-        requestRef.current = { options, resolve };
-        setRequest(requestRef.current);
-        previousRequest?.resolve(false);
-      }),
-    [],
-  );
+  {
+    const confirm = useCallback(
+      (options: ConfirmationOptions) =>
+        new Promise<boolean>((resolve) => {
+          // A second request must never strand the first promise: settle it as
+          // a cancel before replacing it.
+          const previousRequest = requestRef.current;
+          restoreFocusRef.current =
+            document.activeElement instanceof HTMLElement
+              ? document.activeElement
+              : null;
+          requestRef.current = { options, resolve };
+          setRequest(requestRef.current);
+          previousRequest?.resolve(false);
+        }),
+      [],
+    );
 
-  const settle = useCallback((result: boolean) => {
-    const { current } = requestRef;
-    const previousFocus = restoreFocusRef.current;
-    requestRef.current = null;
-    restoreFocusRef.current = null;
-    setRequest(null);
+    {
+      const settle = useCallback((result: boolean) => {
+        const { current } = requestRef,
+          previousFocus = restoreFocusRef.current;
+        requestRef.current = null;
+        restoreFocusRef.current = null;
+        setRequest(null);
 
-    if (previousFocus?.isConnected) {
-      previousFocus.focus();
+        if (previousFocus?.isConnected) {
+          previousFocus.focus();
+        }
+
+        current?.resolve(result);
+      }, []);
+
+      return {
+        confirm,
+        dialog: request ? (
+          <ConfirmDialog
+            {...request.options}
+            onCancel={() => settle(false)}
+            onConfirm={() => settle(true)}
+          />
+        ) : null,
+        isOpen: Boolean(request),
+      };
     }
-
-    current?.resolve(result);
-  }, []);
-
-  const dialog = request ? (
-    <ConfirmDialog
-      {...request.options}
-      onCancel={() => settle(false)}
-      onConfirm={() => settle(true)}
-    />
-  ) : null;
-
-  return { confirm, dialog, isOpen: Boolean(request) };
+  }
 }
 
 export { ConfirmDialog, useConfirmation };

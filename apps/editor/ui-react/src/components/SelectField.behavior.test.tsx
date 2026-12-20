@@ -48,8 +48,10 @@ describe("SelectField behaviors", () => {
     const input = screen.getByRole("combobox", { name: "Position" });
 
     fireEvent.click(input);
-    const option = screen.getByRole("option", { name: "End of collection" });
-    fireEvent.blur(input, { relatedTarget: option });
+    {
+      const option = screen.getByRole("option", { name: "End of collection" });
+      fireEvent.blur(input, { relatedTarget: option });
+    }
     expect(
       screen.getByRole("listbox", { name: "Position options" }),
     ).toBeInTheDocument();
@@ -77,38 +79,42 @@ describe("SelectField behaviors", () => {
         value="draft"
       />,
     );
-    const input = screen.getByRole("combobox", { name: "Category" });
+    {
+      const input = screen.getByRole("combobox", { name: "Category" });
 
-    fireEvent.change(input, { target: { value: "End of" } });
-    expect(onChange).toHaveBeenCalledWith("End of");
-    expect(
-      screen.getByRole("listbox", { name: "Category options" }),
-    ).toBeInTheDocument();
+      fireEvent.change(input, { target: { value: "End of" } });
+      expect(onChange).toHaveBeenCalledWith("End of");
+      expect(
+        screen.getByRole("listbox", { name: "Category options" }),
+      ).toBeInTheDocument();
 
-    const notCancelled = fireEvent.keyDown(input, { key: "Escape" });
-    expect(notCancelled).toBe(false);
-    expect(
-      screen.queryByRole("listbox", { name: "Category options" }),
-    ).toBeNull();
+      {
+        const notCancelled = fireEvent.keyDown(input, { key: "Escape" });
+        expect(notCancelled).toBe(false);
+      }
+      expect(
+        screen.queryByRole("listbox", { name: "Category options" }),
+      ).toBeNull();
 
-    fireEvent.change(input, { target: { value: "no match" } });
+      fireEvent.change(input, { target: { value: "no match" } });
+    }
     expect(
       screen.queryByRole("listbox", { name: "Category options" }),
     ).toBeNull();
   });
 
   test("Enter chooses the only matching free-text option and leaves plain Enter for forms", () => {
-    const onChange = vi.fn();
-    const { rerender } = render(
-      <SelectField
-        ariaLabel="Category"
-        freeText
-        onChange={onChange}
-        options={[{ label: "Romania", value: "ro" }]}
-        value="x"
-      />,
-    );
-    const input = screen.getByRole("combobox", { name: "Category" });
+    const onChange = vi.fn(),
+      { rerender } = render(
+        <SelectField
+          ariaLabel="Category"
+          freeText
+          onChange={onChange}
+          options={[{ label: "Romania", value: "ro" }]}
+          value="x"
+        />,
+      ),
+      input = screen.getByRole("combobox", { name: "Category" });
 
     fireEvent.click(input);
     fireEvent.change(input, { target: { value: "Rom" } });
@@ -139,8 +145,8 @@ describe("SelectField behaviors", () => {
   });
 
   test("Delete removes a highlighted free-text option", () => {
-    const onChange = vi.fn();
-    const onDeleteOption = vi.fn();
+    const onChange = vi.fn(),
+      onDeleteOption = vi.fn();
     render(
       <SelectField
         ariaLabel="Category"
@@ -151,11 +157,13 @@ describe("SelectField behaviors", () => {
         value=""
       />,
     );
-    const input = screen.getByRole("combobox", { name: "Category" });
+    {
+      const input = screen.getByRole("combobox", { name: "Category" });
 
-    fireEvent.change(input, { target: { value: "of" } });
-    fireEvent.keyDown(input, { key: "ArrowDown" });
-    fireEvent.keyDown(input, { key: "Delete" });
+      fireEvent.change(input, { target: { value: "of" } });
+      fireEvent.keyDown(input, { key: "ArrowDown" });
+      fireEvent.keyDown(input, { key: "Delete" });
+    }
 
     expect(onDeleteOption).toHaveBeenCalledWith(options[0]);
   });

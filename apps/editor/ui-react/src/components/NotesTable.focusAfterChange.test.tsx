@@ -29,9 +29,9 @@ vi.mock("../lib/collections", () => ({
   }),
 }));
 
-const { ROW_HEIGHT } = vi.hoisted(() => ({ ROW_HEIGHT: 43 }));
-const THIRD_NOTE_ID = 3;
-const CREATED_NOTE_ID = 99;
+const { ROW_HEIGHT } = vi.hoisted(() => ({ ROW_HEIGHT: 43 })),
+  THIRD_NOTE_ID = 3,
+  CREATED_NOTE_ID = 99;
 
 vi.mock("../lib/useVirtualizer", () => ({
   useVirtualizer: ({ count }: { count: number }) => ({
@@ -113,8 +113,8 @@ function renderTable() {
 }
 
 async function rowFor(denomination: string): Promise<HTMLTableRowElement> {
-  const cell = await screen.findByText(denomination);
-  const row = cell.closest("tr");
+  const cell = await screen.findByText(denomination),
+    row = cell.closest("tr");
   if (!(row instanceof HTMLTableRowElement)) {
     throw new TypeError(`missing row for ${denomination}`);
   }
@@ -215,11 +215,13 @@ describe("Delete keeps the cursor on the table", () => {
       expect(screen.queryByText("BBBB")).not.toBeInTheDocument();
     });
 
-    const replacement = await rowFor("CCCC");
-    await waitFor(() => {
-      expect(replacement).toHaveFocus();
-    });
-    expect(replacement).toHaveClass("table-row-link--active");
+    {
+      const replacement = await rowFor("CCCC");
+      await waitFor(() => {
+        expect(replacement).toHaveFocus();
+      });
+      expect(replacement).toHaveClass("table-row-link--active");
+    }
   });
 
   test("deleting the last row moves focus to the new last row", async () => {
@@ -234,10 +236,12 @@ describe("Delete keeps the cursor on the table", () => {
       expect(screen.queryByText("CCCC")).not.toBeInTheDocument();
     });
 
-    const replacement = await rowFor("BBBB");
-    await waitFor(() => {
-      expect(replacement).toHaveFocus();
-    });
+    {
+      const replacement = await rowFor("BBBB");
+      await waitFor(() => {
+        expect(replacement).toHaveFocus();
+      });
+    }
   });
 
   test("bulk delete moves focus to the row in the first deleted slot", async () => {
@@ -247,8 +251,10 @@ describe("Delete keeps the cursor on the table", () => {
 
     await user.click(screen.getByRole("checkbox", { name: "Select AAAA" }));
     await user.click(screen.getByRole("checkbox", { name: "Select BBBB" }));
-    const bar = screen.getByRole("region", { name: "Selection actions" });
-    await user.click(within(bar).getByRole("button", { name: "Delete" }));
+    {
+      const bar = screen.getByRole("region", { name: "Selection actions" });
+      await user.click(within(bar).getByRole("button", { name: "Delete" }));
+    }
     await confirmDelete(user);
 
     await waitFor(() => {
@@ -258,16 +264,18 @@ describe("Delete keeps the cursor on the table", () => {
       expect(screen.queryByText("BBBB")).not.toBeInTheDocument();
     });
 
-    const replacement = await rowFor("CCCC");
-    await waitFor(() => {
-      expect(replacement).toHaveFocus();
-    });
+    {
+      const replacement = await rowFor("CCCC");
+      await waitFor(() => {
+        expect(replacement).toHaveFocus();
+      });
+    }
   });
 
   test("deleting the only row keeps focus on the table anchor", async () => {
     notesDb = [note(1, "AAAA")];
-    const user = userEvent.setup();
-    const { container } = renderTable();
+    const user = userEvent.setup(),
+      { container } = renderTable();
     await screen.findByText("AAAA");
 
     await chooseRowAction(user, "AAAA", "Delete");
@@ -276,10 +284,12 @@ describe("Delete keeps the cursor on the table", () => {
     await waitFor(() => {
       expect(screen.queryByText("AAAA")).not.toBeInTheDocument();
     });
-    const anchor = container.querySelector(".table-focus-anchor");
-    await waitFor(() => {
-      expect(anchor).toHaveFocus();
-    });
+    {
+      const anchor = container.querySelector(".table-focus-anchor");
+      await waitFor(() => {
+        expect(anchor).toHaveFocus();
+      });
+    }
   });
 });
 
@@ -295,30 +305,34 @@ describe("The note editor hands the cursor back", () => {
     });
     await user.click(screen.getByRole("button", { name: "Add & close" }));
 
-    const newRow = await rowFor("NEW");
-    await waitFor(() => {
-      expect(newRow).toHaveFocus();
-    });
-    expect(newRow).toHaveClass("table-row-link--active");
+    {
+      const newRow = await rowFor("NEW");
+      await waitFor(() => {
+        expect(newRow).toHaveFocus();
+      });
+      expect(newRow).toHaveClass("table-row-link--active");
+    }
   });
 
   test("closing the add form returns focus to the remembered row", async () => {
     const user = userEvent.setup();
     renderTable();
 
-    const row = await rowFor("BBBB");
-    await act(async () => {
-      row.focus();
-    });
-    expect(row).toHaveFocus();
-
-    await user.click(railAddButton());
-    await user.click(await screen.findByRole("button", { name: "Close" }));
-
-    await waitFor(() => {
+    {
+      const row = await rowFor("BBBB");
+      await act(async () => {
+        row.focus();
+      });
       expect(row).toHaveFocus();
-    });
-    expect(row).toHaveClass("table-row-link--active");
+
+      await user.click(railAddButton());
+      await user.click(await screen.findByRole("button", { name: "Close" }));
+
+      await waitFor(() => {
+        expect(row).toHaveFocus();
+      });
+      expect(row).toHaveClass("table-row-link--active");
+    }
   });
 
   test("closing the add form with no remembered row focuses the first row", async () => {
@@ -329,16 +343,18 @@ describe("The note editor hands the cursor back", () => {
     await user.click(railAddButton());
     await user.click(await screen.findByRole("button", { name: "Close" }));
 
-    const firstRow = await rowFor("AAAA");
-    await waitFor(() => {
-      expect(firstRow).toHaveFocus();
-    });
+    {
+      const firstRow = await rowFor("AAAA");
+      await waitFor(() => {
+        expect(firstRow).toHaveFocus();
+      });
+    }
   });
 
   test("closing the add form on an empty table focuses the table anchor", async () => {
     notesDb = [];
-    const user = userEvent.setup();
-    const { container } = renderTable();
+    const user = userEvent.setup(),
+      { container } = renderTable();
 
     await waitFor(() => {
       expect(container.querySelectorAll("tr.table-row-link")).toHaveLength(0);
@@ -347,10 +363,12 @@ describe("The note editor hands the cursor back", () => {
     await user.click(railAddButton());
     await user.click(await screen.findByRole("button", { name: "Close" }));
 
-    const anchor = container.querySelector(".table-focus-anchor");
-    await waitFor(() => {
-      expect(anchor).toHaveFocus();
-    });
+    {
+      const anchor = container.querySelector(".table-focus-anchor");
+      await waitFor(() => {
+        expect(anchor).toHaveFocus();
+      });
+    }
   });
 
   test("a save that leaves the note out of view is a no-op", async () => {
@@ -377,15 +395,17 @@ describe("The note editor hands the cursor back", () => {
       expect(screen.queryByText("AAAA")).not.toBeInTheDocument();
     });
 
-    const remaining = await rowFor("BBBB");
-    expect(remaining).not.toHaveFocus();
-    expect(remaining).not.toHaveClass("table-row-link--active");
+    {
+      const remaining = await rowFor("BBBB");
+      expect(remaining).not.toHaveFocus();
+      expect(remaining).not.toHaveClass("table-row-link--active");
+    }
   });
 
   test("a save that empties the view focuses the table anchor", async () => {
     notesDb = [note(1, "AAAA")];
-    const user = userEvent.setup();
-    const { container } = renderTable();
+    const user = userEvent.setup(),
+      { container } = renderTable();
 
     await screen.findByText("AAAA");
     await chooseRowAction(user, "AAAA", "Edit");
@@ -406,38 +426,46 @@ describe("The note editor hands the cursor back", () => {
       expect(screen.queryByText("AAAA")).not.toBeInTheDocument();
     });
 
-    const anchor = container.querySelector(".table-focus-anchor");
-    await waitFor(() => {
-      expect(anchor).toHaveFocus();
-    });
+    {
+      const anchor = container.querySelector(".table-focus-anchor");
+      await waitFor(() => {
+        expect(anchor).toHaveFocus();
+      });
+    }
   });
 
   test("closing the edit form focuses the note being edited", async () => {
     const user = userEvent.setup();
     renderTable();
 
-    const row = await rowFor("BBBB");
-    await act(async () => {
-      row.focus();
-    });
+    {
+      const row = await rowFor("BBBB");
+      await act(async () => {
+        row.focus();
+      });
+    }
     await user.keyboard("e");
 
     await user.click(await screen.findByRole("button", { name: "Close" }));
 
-    const restored = await rowFor("BBBB");
-    await waitFor(() => {
-      expect(restored).toHaveFocus();
-    });
+    {
+      const restored = await rowFor("BBBB");
+      await waitFor(() => {
+        expect(restored).toHaveFocus();
+      });
+    }
   });
 
   test("closing after stepping to the next note focuses that note", async () => {
     const user = userEvent.setup();
     renderTable();
 
-    const row = await rowFor("AAAA");
-    await act(async () => {
-      row.focus();
-    });
+    {
+      const row = await rowFor("AAAA");
+      await act(async () => {
+        row.focus();
+      });
+    }
     await user.keyboard("e");
 
     await user.click(
@@ -445,30 +473,36 @@ describe("The note editor hands the cursor back", () => {
     );
     await user.click(await screen.findByRole("button", { name: "Close" }));
 
-    const restored = await rowFor("BBBB");
-    await waitFor(() => {
-      expect(restored).toHaveFocus();
-    });
+    {
+      const restored = await rowFor("BBBB");
+      await waitFor(() => {
+        expect(restored).toHaveFocus();
+      });
+    }
   });
 
   test("saving an edit focuses the edited note", async () => {
     const user = userEvent.setup();
     renderTable();
 
-    const row = await rowFor("BBBB");
-    await act(async () => {
-      row.focus();
-    });
+    {
+      const row = await rowFor("BBBB");
+      await act(async () => {
+        row.focus();
+      });
+    }
     await user.keyboard("e");
 
     await user.click(
       await screen.findByRole("button", { name: "Save & close" }),
     );
 
-    const restored = await rowFor("BBBB");
-    await waitFor(() => {
-      expect(restored).toHaveFocus();
-    });
+    {
+      const restored = await rowFor("BBBB");
+      await waitFor(() => {
+        expect(restored).toHaveFocus();
+      });
+    }
   });
 });
 
@@ -486,8 +520,8 @@ describe("Note editor Escape", () => {
   }
 
   test("Escape blurs a focused field before it closes the editor", async () => {
-    const user = userEvent.setup();
-    const field = await openEditorOn(user);
+    const user = userEvent.setup(),
+      field = await openEditorOn(user);
 
     await user.keyboard("{Escape}");
 
@@ -502,8 +536,8 @@ describe("Note editor Escape", () => {
   });
 
   test("Escape closes the editor in one press when no field is focused", async () => {
-    const user = userEvent.setup();
-    const field = await openEditorOn(user);
+    const user = userEvent.setup(),
+      field = await openEditorOn(user);
 
     act(() => {
       field.blur();

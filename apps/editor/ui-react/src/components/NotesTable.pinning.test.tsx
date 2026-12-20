@@ -11,12 +11,12 @@ vi.mock("../lib/api", () => ({
   reorderNotes: vi.fn(),
 }));
 
-const ROW_HEIGHT = 43;
-const WIDE_SCROLLER_WIDTH = 1600;
-const DEFAULT_ELEMENT_WIDTH = 1000;
-const LEADING_COLUMN_COUNT = 4;
-const PAN_STEP = 200;
-const DRAG_PAN_SCROLL_LEFT = 100;
+const ROW_HEIGHT = 43,
+  WIDE_SCROLLER_WIDTH = 1600,
+  DEFAULT_ELEMENT_WIDTH = 1000,
+  LEADING_COLUMN_COUNT = 4,
+  PAN_STEP = 200,
+  DRAG_PAN_SCROLL_LEFT = 100;
 
 vi.mock("../lib/useVirtualizer", () => ({
   useVirtualizer: ({ count }: { count: number }) => ({
@@ -74,17 +74,19 @@ function armHorizontalOverflow(container: HTMLElement): HTMLElement {
   const scroller = container.querySelector<HTMLElement>(".table-scroll-x");
   expect(scroller).not.toBeNull();
 
-  const element = requireElement(scroller);
-  Object.defineProperty(element, "scrollWidth", {
-    configurable: true,
-    value: WIDE_SCROLLER_WIDTH,
-  });
-  Object.defineProperty(element, "clientWidth", {
-    configurable: true,
-    value: DEFAULT_ELEMENT_WIDTH,
-  });
-  element.scrollLeft = 0;
-  return element;
+  {
+    const element = requireElement(scroller);
+    Object.defineProperty(element, "scrollWidth", {
+      configurable: true,
+      value: WIDE_SCROLLER_WIDTH,
+    });
+    Object.defineProperty(element, "clientWidth", {
+      configurable: true,
+      value: DEFAULT_ELEMENT_WIDTH,
+    });
+    element.scrollLeft = 0;
+    return element;
+  }
 }
 
 function columnGroupWidths(container: HTMLElement): string[] {
@@ -148,25 +150,27 @@ describe("NotesTable pinned identity columns", () => {
     const { container } = renderTable();
     await screen.findByText("Fr. 2300");
 
-    const widths = columnGroupWidths(container);
+    {
+      const widths = columnGroupWidths(container);
 
-    // reorder, selection, id, thumbnail
-    expect(widths.slice(0, LEADING_COLUMN_COUNT)).toEqual([
-      "24px",
-      "44px",
-      "48px",
-      "68px",
-    ]);
-    expect(
-      widths.every(
-        (width) => width.endsWith("px") && Number.parseFloat(width) > 0,
-      ),
-    ).toBe(true);
-    // Every column, including the scrollbar gutter, adds up to the table width
-    // so the browser has no leftover to spread across the fixed columns.
-    expect(
-      widths.reduce((total, width) => total + Number.parseFloat(width), 0),
-    ).toBeCloseTo(WIDE_SCROLLER_WIDTH);
+      // reorder, selection, id, thumbnail
+      expect(widths.slice(0, LEADING_COLUMN_COUNT)).toEqual([
+        "24px",
+        "44px",
+        "48px",
+        "68px",
+      ]);
+      expect(
+        widths.every(
+          (width) => width.endsWith("px") && Number.parseFloat(width) > 0,
+        ),
+      ).toBe(true);
+      // Every column, including the scrollbar gutter, adds up to the table width
+      // so the browser has no leftover to spread across the fixed columns.
+      expect(
+        widths.reduce((total, width) => total + Number.parseFloat(width), 0),
+      ).toBeCloseTo(WIDE_SCROLLER_WIDTH);
+    }
   });
 
   test("keeps the control widths when tags is hidden", async () => {
@@ -192,18 +196,16 @@ describe("NotesTable pinned identity columns", () => {
     await screen.findByText("Fr. 2300");
 
     const reorder = requireElement(
-      screen.getByLabelText("Reorder $1").closest("td"),
-    );
-    const selection = requireElement(
-      screen.getByLabelText("Select $1").closest("td"),
-    );
-    const order = requireElement(
-      screen.getByRole("cell", { name: "1" }).closest("td"),
-    );
-    const thumbnail = requireElement(
-      screen.getByAltText("$1 front").closest("td"),
-    );
-    const catalog = requireElement(screen.getByText("Fr. 2300").closest("td"));
+        screen.getByLabelText("Reorder $1").closest("td"),
+      ),
+      selection = requireElement(
+        screen.getByLabelText("Select $1").closest("td"),
+      ),
+      order = requireElement(
+        screen.getByRole("cell", { name: "1" }).closest("td"),
+      ),
+      thumbnail = requireElement(screen.getByAltText("$1 front").closest("td")),
+      catalog = requireElement(screen.getByText("Fr. 2300").closest("td"));
 
     // The stylesheet turns this offset into `left` (plus the pan offset).
     // The drag cell is the row's outer left edge, so it pins at 0 and holds
@@ -228,12 +230,14 @@ describe("NotesTable pinned identity columns", () => {
     const { container } = renderTable();
     await screen.findByText("Fr. 2300");
 
-    const reorderHeader = requireElement(
-      container.querySelector<HTMLElement>("thead th.drag-cell"),
-    );
-    expect(reorderHeader.style.getPropertyValue("--table-sticky-left")).toBe(
-      "0px",
-    );
+    {
+      const reorderHeader = requireElement(
+        container.querySelector<HTMLElement>("thead th.drag-cell"),
+      );
+      expect(reorderHeader.style.getPropertyValue("--table-sticky-left")).toBe(
+        "0px",
+      );
+    }
     expect(
       requireElement(
         screen.getByText("#").closest("th"),
@@ -254,41 +258,47 @@ describe("NotesTable pinned identity columns", () => {
   test("shows the pan shadow only while the columns are scrolled", async () => {
     const { container } = renderTable();
     await screen.findByText("Fr. 2300");
-    const scroller = armHorizontalOverflow(container);
+    {
+      const scroller = armHorizontalOverflow(container);
 
-    expect(scroller.classList.contains("is-scrolled-x")).toBe(false);
+      expect(scroller.classList.contains("is-scrolled-x")).toBe(false);
 
-    scroller.scrollLeft = 120;
-    fireEvent.scroll(scroller);
-    expect(scroller.classList.contains("is-scrolled-x")).toBe(true);
-    // Pinned alignment is native sticky now, so no per-frame scroll offset is
-    // written back to the scroller.
-    expect(scroller.style.getPropertyValue("--table-sticky-scroll-x")).toBe("");
+      scroller.scrollLeft = 120;
+      fireEvent.scroll(scroller);
+      expect(scroller.classList.contains("is-scrolled-x")).toBe(true);
+      // Pinned alignment is native sticky now, so no per-frame scroll offset is
+      // written back to the scroller.
+      expect(scroller.style.getPropertyValue("--table-sticky-scroll-x")).toBe(
+        "",
+      );
 
-    scroller.scrollLeft = 0;
-    fireEvent.scroll(scroller);
-    expect(scroller.classList.contains("is-scrolled-x")).toBe(false);
+      scroller.scrollLeft = 0;
+      fireEvent.scroll(scroller);
+      expect(scroller.classList.contains("is-scrolled-x")).toBe(false);
+    }
   });
 
   test("keeps the shadow state in sync when the keyboard pans", async () => {
-    const { container } = renderTable();
-    const user = userEvent.setup();
+    const { container } = renderTable(),
+      user = userEvent.setup();
     await screen.findByText("Fr. 2300");
-    const scroller = armHorizontalOverflow(container);
+    {
+      const scroller = armHorizontalOverflow(container);
 
-    await user.keyboard("l");
-    expect(scroller.scrollLeft).toBe(PAN_STEP);
-    expect(scroller.classList.contains("is-scrolled-x")).toBe(true);
+      await user.keyboard("l");
+      expect(scroller.scrollLeft).toBe(PAN_STEP);
+      expect(scroller.classList.contains("is-scrolled-x")).toBe(true);
 
-    await user.keyboard("h");
-    expect(scroller.scrollLeft).toBe(0);
-    expect(scroller.classList.contains("is-scrolled-x")).toBe(false);
+      await user.keyboard("h");
+      expect(scroller.scrollLeft).toBe(0);
+      expect(scroller.classList.contains("is-scrolled-x")).toBe(false);
+    }
   });
 
   test("a pinned cell stays a pan surface", async () => {
-    const { container } = renderTable();
-    const catalog = await screen.findByText("Fr. 2300");
-    const scroller = armHorizontalOverflow(container);
+    const { container } = renderTable(),
+      catalog = await screen.findByText("Fr. 2300"),
+      scroller = armHorizontalOverflow(container);
 
     catalog.dispatchEvent(
       pointerEvent("pointerdown", {

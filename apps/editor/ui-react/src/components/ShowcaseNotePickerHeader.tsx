@@ -28,17 +28,17 @@ export function ShowcaseNotePickerHeader({
   onToggleSort,
 }: ShowcaseNotePickerHeaderProps) {
   function sortHeader(key: string, label: string, className = "") {
-    const isSorted = sortKey === key;
-    const state = !isSorted
-      ? ""
-      : sortDirection === "asc"
-        ? "ascending"
-        : "descending";
-    const title = !isSorted
-      ? `Sort by ${label}`
-      : sortDirection === "asc"
-        ? `Sorted by ${label} ascending. Click for descending.`
-        : `Sorted by ${label} descending. Click for the default order.`;
+    const isSorted = sortKey === key,
+      state = !isSorted
+        ? ""
+        : sortDirection === "asc"
+          ? "ascending"
+          : "descending",
+      title = !isSorted
+        ? `Sort by ${label}`
+        : sortDirection === "asc"
+          ? `Sorted by ${label} ascending. Click for descending.`
+          : `Sorted by ${label} descending. Click for the default order.`;
 
     return (
       <div

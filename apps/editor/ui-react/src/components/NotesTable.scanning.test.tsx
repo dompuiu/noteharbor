@@ -6,9 +6,9 @@ import { NotesTable } from "./NotesTable";
 import { makeCollection, makeNote } from "../test/fixtures";
 import type { Note } from "../types/domain";
 
-const ROW_HEIGHT = 48;
-const THIRD_NOTE_ID = 3;
-const THIRD_DISPLAY_ORDER = 3;
+const ROW_HEIGHT = 48,
+  THIRD_NOTE_ID = 3,
+  THIRD_DISPLAY_ORDER = 3;
 
 vi.mock("../lib/api", () => ({
   deleteNote: vi.fn(),
@@ -129,8 +129,8 @@ beforeEach(() => {
 
 describe("NotesTable scanning", () => {
   test("the # header sorts by display order", async () => {
-    const user = userEvent.setup();
-    const { container } = renderTable();
+    const user = userEvent.setup(),
+      { container } = renderTable();
     await screen.findByText("AAAA");
 
     expect(bodyDenominations(container)).toEqual(["AAAA", "BBBB", "CCCC"]);
@@ -145,8 +145,8 @@ describe("NotesTable scanning", () => {
   });
 
   test("exposes the sort state through aria-sort, not arrow text", async () => {
-    const user = userEvent.setup();
-    const { container } = renderTable();
+    const user = userEvent.setup(),
+      { container } = renderTable();
     await screen.findByText("AAAA");
 
     expect(headerCell("#")).toHaveAttribute("aria-sort", "ascending");
@@ -176,8 +176,8 @@ describe("NotesTable scanning", () => {
     renderTable();
     await screen.findByText("AAAA");
 
-    const orderHeader = headerCell("#");
-    const denominationHeader = headerCell("Denomination");
+    const orderHeader = headerCell("#"),
+      denominationHeader = headerCell("Denomination");
 
     // Every sortable header carries the decorative chevron; the stylesheet
     // hides it until hover and holds it at full strength only on the sorted
@@ -195,8 +195,10 @@ describe("NotesTable scanning", () => {
         .classList.contains("sort-button--active"),
     ).toBe(false);
 
-    const user = userEvent.setup();
-    await user.click(within(denominationHeader).getByRole("button"));
+    {
+      const user = userEvent.setup();
+      await user.click(within(denominationHeader).getByRole("button"));
+    }
 
     expect(denominationHeader.querySelector(".sort-chevron")).not.toBeNull();
     expect(orderHeader.querySelector(".sort-chevron")).not.toBeNull();
@@ -220,14 +222,16 @@ describe("NotesTable scanning", () => {
     expect(headerCell("Serial")).toHaveClass("align-left");
     expect(headerCell("Front")).toHaveClass("align-center");
 
-    const row = rowFor("AAAA");
-    const orderCell = within(row).getByText("1");
-    expect(orderCell).toHaveClass("align-right");
+    {
+      const row = rowFor("AAAA"),
+        orderCell = within(row).getByText("1");
+      expect(orderCell).toHaveClass("align-right");
 
-    expect(within(row).getByText("SER-1")).toHaveClass("align-left");
-    expect(requireElement(row.querySelector(".table-thumb-cell"))).toHaveClass(
-      "align-center",
-    );
+      expect(within(row).getByText("SER-1")).toHaveClass("align-left");
+      expect(
+        requireElement(row.querySelector(".table-thumb-cell")),
+      ).toHaveClass("align-center");
+    }
 
     // Every body cell is aligned through the same model metadata.
     for (const cell of container.querySelectorAll("tbody .table-row-link td")) {
