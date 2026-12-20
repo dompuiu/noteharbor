@@ -82,6 +82,11 @@
     // Every Vitest test starts with expect.hasAssertions(), so a test that
     // stops asserting cannot pass silently.
     "vitest/prefer-expect-assertions": "error",
+    // Tests use test for every case, including inside describe blocks.
+    "vitest/consistent-test-it": [
+      "error",
+      { "fn": "test", "withinDescribe": "test" }
+    ],
     // Style category rules turned off because they conflict with Oxfmt, the
     // app conventions, or a more precise sibling rule.
     // Comments in this tree are technical prose; capitalization is not enforced.
@@ -126,9 +131,8 @@
     // import/no-duplicates understands type-only imports; this ESLint copy does not.
     "eslint/no-duplicate-imports": "off",
     // Vitest style rules that conflict with the suite's test shape.
-    // Tests vary between test and it, use component names in titles, and group
-    // between describe blocks as the feature reads.
-    "vitest/consistent-test-it": "off",
+    // Tests use component names in titles and group between describe blocks
+    // as the feature reads.
     "vitest/prefer-lowercase-title": "off",
     "vitest/prefer-describe-function-title": "off",
     "vitest/require-top-level-describe": "off",
