@@ -61,25 +61,39 @@ describe("selectedRunFor", () => {
 describe("moveNotesRun", () => {
   test("moves a row past its neighbour", () => {
     expect.hasAssertions();
-    expect(
-      ids(moveNotesRun(notes, rowRunAt(notes, 1), -1) ?? []),
-    ).toStrictEqual([2, 1, THIRD_NOTE_ID, FOURTH_NOTE_ID]);
-    expect(ids(moveNotesRun(notes, rowRunAt(notes, 1), 1) ?? [])).toStrictEqual(
-      [1, THIRD_NOTE_ID, 2, FOURTH_NOTE_ID],
-    );
+
+    const movedUp = moveNotesRun(notes, rowRunAt(notes, 1), -1),
+      movedDown = moveNotesRun(notes, rowRunAt(notes, 1), 1);
+
+    expect(ids(movedUp ?? [])).toStrictEqual([
+      2,
+      1,
+      THIRD_NOTE_ID,
+      FOURTH_NOTE_ID,
+    ]);
+    expect(ids(movedDown ?? [])).toStrictEqual([
+      1,
+      THIRD_NOTE_ID,
+      2,
+      FOURTH_NOTE_ID,
+    ]);
   });
 
   test("moves a contiguous run as one block", () => {
     expect.hasAssertions();
-    expect(
-      ids(
-        moveNotesRun(
-          notes,
-          selectedRunFor(notes, new Set([2, THIRD_NOTE_ID])),
-          1,
-        ) ?? [],
-      ),
-    ).toStrictEqual([1, FOURTH_NOTE_ID, 2, THIRD_NOTE_ID]);
+
+    const moved = moveNotesRun(
+      notes,
+      selectedRunFor(notes, new Set([2, THIRD_NOTE_ID])),
+      1,
+    );
+
+    expect(ids(moved ?? [])).toStrictEqual([
+      1,
+      FOURTH_NOTE_ID,
+      2,
+      THIRD_NOTE_ID,
+    ]);
   });
 
   test("refuses a move past the edge", () => {

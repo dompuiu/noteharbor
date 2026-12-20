@@ -51,21 +51,20 @@ describe("getDroppedArchiveFile", () => {
   test("takes the first archive in the drop", () => {
     expect.hasAssertions();
 
-    const dropped = file("archive.zip");
+    const dropped = file("archive.zip"),
+      drop = dropEvent([file("photo.png", "image/png"), dropped]);
 
-    expect(
-      getDroppedArchiveFile(
-        dropEvent([file("photo.png", "image/png"), dropped]),
-      ),
-    ).toBe(dropped);
+    expect(getDroppedArchiveFile(drop)).toBe(dropped);
   });
 
   test("returns undefined when the drop holds no archive", () => {
     expect.hasAssertions();
-    expect(
-      getDroppedArchiveFile(dropEvent([file("photo.png")])),
-    ).toBeUndefined();
-    expect(getDroppedArchiveFile(dropEvent([]))).toBeUndefined();
+
+    const nonArchiveDrop = dropEvent([file("photo.png")]),
+      emptyDrop = dropEvent([]);
+
+    expect(getDroppedArchiveFile(nonArchiveDrop)).toBeUndefined();
+    expect(getDroppedArchiveFile(emptyDrop)).toBeUndefined();
   });
 });
 

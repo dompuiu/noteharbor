@@ -181,31 +181,26 @@ const NOTE_WITH_BACK_ID = 100,
     });
   },
   summerTree = function summerTree(): ShowcaseNode[] {
+    const subNote = note(SUB_NOTE_ID, {
+        denomination: "10 lei",
+        issue_date: "1930",
+      }),
+      subCard = noteNode(SUB_CARD_NODE_ID, subNote, 1),
+      deepNote = note(DEEP_NOTE_ID, {
+        denomination: "20 lei",
+        issue_date: "1940",
+      }),
+      deepCard = noteNode(DEEP_CARD_NODE_ID, deepNote, 1);
+
     return [
       categoryNode({
         children: [
           noteNode(FIRST_CARD_NODE_ID, NOTE_WITH_BACK, 1),
           groupingNode({
             children: [
-              noteNode(
-                SUB_CARD_NODE_ID,
-                note(SUB_NOTE_ID, {
-                  denomination: "10 lei",
-                  issue_date: "1930",
-                }),
-                1,
-              ),
+              subCard,
               groupingNode({
-                children: [
-                  noteNode(
-                    DEEP_CARD_NODE_ID,
-                    note(DEEP_NOTE_ID, {
-                      denomination: "20 lei",
-                      issue_date: "1940",
-                    }),
-                    1,
-                  ),
-                ],
+                children: [deepCard],
                 id: 30,
                 name: "Deep",
                 position: 2,

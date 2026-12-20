@@ -190,6 +190,10 @@ describe("NotesTable hardening: a failed load", () => {
     vi.mocked(getNotes).mockRejectedValue(new Error("Failed to fetch"));
 
     const { container } = renderTable(),
+      panelHeading = requireElement(
+        container.querySelector<HTMLElement>(".panel-heading"),
+        "panel heading",
+      ),
       alert = await screen.findByRole("alert");
 
     expect(alert).toHaveTextContent("Couldn’t load this collection’s notes.");
@@ -199,14 +203,7 @@ describe("NotesTable hardening: a failed load", () => {
 
     // The heading above the card holds while the body failed: the screen still
     // Names the collection it could not load.
-    expect(
-      within(
-        requireElement(
-          container.querySelector(".panel-heading"),
-          "panel heading",
-        ),
-      ).getByRole("heading"),
-    ).toHaveTextContent("Test");
+    expect(within(panelHeading).getByRole("heading")).toHaveTextContent("Test");
   });
 
   test("Try again refetches the collection and puts the table back", async () => {

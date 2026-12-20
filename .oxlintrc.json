@@ -184,13 +184,11 @@
     // Complexity and identifier-length policy. The complexity thresholds keep
     // their defaults: max-statements 10, max-params 3, jsx-max-depth 2, and
     // max-nested-calls 3. These run on tests too because no override excludes
-    // test files. max-statements, max-params, and jsx-max-depth fail lint;
-    // max-nested-calls stays a warning for the existing backlog, like the
-    // type-aware backlog above.
+    // test files, and all four fail lint.
     "eslint/max-statements": "error",
     "eslint/max-params": "error",
     "react/jsx-max-depth": "error",
-    "unicorn/max-nested-calls": "warn",
+    "unicorn/max-nested-calls": "error",
     // The ignore list leaves small counters and sentinels unnumbered. The
     // source and test backlog is clear, so this fails lint.
     "eslint/no-magic-numbers": ["error", { "ignore": [0, 1, 2, -1] }],

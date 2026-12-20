@@ -607,9 +607,10 @@ describe("filterCatalogTree", () => {
 
   test("returns an empty tree when nothing matches", () => {
     expect.hasAssertions();
-    expect(
-      filterCatalogTree([category(1, [noteLeaf(NOTE_ID, true)])], "unseen"),
-    ).toStrictEqual([]);
+
+    const tree = [category(1, [noteLeaf(NOTE_ID, true)])];
+
+    expect(filterCatalogTree(tree, "unseen")).toStrictEqual([]);
   });
 
   test("drops an empty sibling grouping but keeps the matching branch", () => {

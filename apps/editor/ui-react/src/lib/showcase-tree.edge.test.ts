@@ -19,23 +19,19 @@ describe("showcaseTree labels", () => {
 
   test("labels catalog entries and notes from their data", () => {
     expect.hasAssertions();
-    expect(
-      showcaseNodeTypeLabel(
-        makeShowcaseNode({
-          entry: makeCatalogEntry({ catalog_number: "Fr. 1" }),
-          id: 2,
-          node_type: "catalog_entry",
-        }),
-      ),
-    ).toBe("Placeholder");
-    expect(
-      showcaseNodeLabel(
-        makeShowcaseNode({
-          id: 3,
-          node_type: "note",
-          note: makeNote({ denomination: "20 lei" }),
-        }),
-      ),
-    ).toBe("20 lei");
+
+    const catalogNode = makeShowcaseNode({
+        entry: makeCatalogEntry({ catalog_number: "Fr. 1" }),
+        id: 2,
+        node_type: "catalog_entry",
+      }),
+      noteCard = makeShowcaseNode({
+        id: 3,
+        node_type: "note",
+        note: makeNote({ denomination: "20 lei" }),
+      });
+
+    expect(showcaseNodeTypeLabel(catalogNode)).toBe("Placeholder");
+    expect(showcaseNodeLabel(noteCard)).toBe("20 lei");
   });
 });

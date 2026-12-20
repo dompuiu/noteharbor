@@ -692,14 +692,18 @@ describe("the sibling chip", () => {
   test("is absent when the count is zero or missing", async () => {
     expect.hasAssertions();
 
-    await openShowcase([
-      categoryNode([
-        noteNode(CURRENT_NOTE_NODE_ID, CURRENT, { siblingCount: 0 }),
-        noteNode(IN_SHOWCASE_SIBLING_NODE_ID, note(OTHER_NOTE_ID), {
+    const currentNoteNode = noteNode(CURRENT_NOTE_NODE_ID, CURRENT, {
+        siblingCount: 0,
+      }),
+      otherNoteNode = noteNode(
+        IN_SHOWCASE_SIBLING_NODE_ID,
+        note(OTHER_NOTE_ID),
+        {
           position: 2,
-        }),
-      ]),
-    ]);
+        },
+      );
+
+    await openShowcase([categoryNode([currentNoteNode, otherNoteNode])]);
 
     expect(
       screen.queryByRole("button", { name: /sibling notes? with the same/ }),

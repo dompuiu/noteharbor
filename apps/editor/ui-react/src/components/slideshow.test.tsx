@@ -296,9 +296,7 @@ let plate = function plate(width: number, height: number): DOMRect {
     );
 
     fireEvent.click(
-      within(
-        required(document.querySelector<HTMLElement>(".image-popover-overlay")),
-      ).getByRole("button", { name: "Show next image" }),
+      requirePopover().getByRole("button", { name: "Show next image" }),
     );
 
     expect(controller.onMovePreview).toHaveBeenCalledWith(1);
@@ -1154,11 +1152,7 @@ describe("Image popover over the slideshow", () => {
         />,
       );
 
-    fireEvent.click(
-      within(
-        required(document.querySelector<HTMLElement>(".image-popover-overlay")),
-      ).getByRole("button", { name: "Back" }),
-    );
+    fireEvent.click(requirePopover().getByRole("button", { name: "Back" }));
 
     expect(onMovePreview).toHaveBeenCalledWith(1);
 
@@ -1173,11 +1167,7 @@ describe("Image popover over the slideshow", () => {
       />,
     );
 
-    fireEvent.click(
-      within(
-        required(document.querySelector<HTMLElement>(".image-popover-overlay")),
-      ).getByRole("button", { name: "Front" }),
-    );
+    fireEvent.click(requirePopover().getByRole("button", { name: "Front" }));
 
     // A second move inside the pacing interval lands on the trailing edge.
     await waitFor(() => {

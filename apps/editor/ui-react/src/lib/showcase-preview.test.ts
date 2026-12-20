@@ -81,17 +81,16 @@ describe("collectShowcasePreviewNotes", () => {
   test("walks depth-first in display order", () => {
     expect.hasAssertions();
 
-    const nodes = [
-      category(ROOT_CATEGORY_ID, [
-        noteNode(FIRST_NOTE_NODE_ID, note(FIRST_NOTE_ID)),
-        grouping(GROUPING_NODE_ID, [
-          noteNode(NESTED_NOTE_NODE_ID, note(THIRD_NOTE_ID)),
+    const nestedNoteNode = noteNode(NESTED_NOTE_NODE_ID, note(THIRD_NOTE_ID)),
+      nodes = [
+        category(ROOT_CATEGORY_ID, [
+          noteNode(FIRST_NOTE_NODE_ID, note(FIRST_NOTE_ID)),
+          grouping(GROUPING_NODE_ID, [nestedNoteNode]),
         ]),
-      ]),
-      category(SIBLING_CATEGORY_ID, [
-        noteNode(LAST_NOTE_NODE_ID, note(SECOND_NOTE_ID)),
-      ]),
-    ];
+        category(SIBLING_CATEGORY_ID, [
+          noteNode(LAST_NOTE_NODE_ID, note(SECOND_NOTE_ID)),
+        ]),
+      ];
 
     expect(
       collectShowcasePreviewNotes(nodes).map((entry) => entry.nodeId),
@@ -215,16 +214,15 @@ describe("containing level", () => {
   test("returns the deepest grouping ancestor or undefined at root", () => {
     expect.hasAssertions();
 
-    const nodes = [
-      category(ROOT_CATEGORY_ID, [
-        noteNode(FIRST_NOTE_NODE_ID, note(1)),
-        grouping(GROUPING_NODE_ID, [
-          grouping(NESTED_GROUPING_NODE_ID, [
-            noteNode(NESTED_NOTE_NODE_ID, note(2)),
-          ]),
-        ]),
+    const nestedGroup = grouping(NESTED_GROUPING_NODE_ID, [
+        noteNode(NESTED_NOTE_NODE_ID, note(2)),
       ]),
-    ];
+      nodes = [
+        category(ROOT_CATEGORY_ID, [
+          noteNode(FIRST_NOTE_NODE_ID, note(1)),
+          grouping(GROUPING_NODE_ID, [nestedGroup]),
+        ]),
+      ];
 
     expect(
       getShowcasePreviewContainingLevelId(nodes, NESTED_NOTE_NODE_ID),

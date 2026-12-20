@@ -239,6 +239,16 @@ describe("Showcase view", () => {
   test("the toolbar counts the notes in the loaded tree", async () => {
     expect.hasAssertions();
 
+    const firstNote = makeNote({
+        denomination: "1",
+        id: 100,
+        issue_date: "1917",
+      }),
+      secondNote = makeNote({
+        denomination: "5",
+        id: 101,
+        issue_date: "1920",
+      });
     vi.mocked(getShowcaseTree).mockResolvedValue({
       nodes: [
         makeShowcaseNode({
@@ -250,11 +260,7 @@ describe("Showcase view", () => {
               id: 40,
               name: undefined,
               node_type: "note",
-              note: makeNote({
-                denomination: "1",
-                id: 100,
-                issue_date: "1917",
-              }),
+              note: firstNote,
               note_id: 100,
               parent_node_id: 10,
             }),
@@ -264,11 +270,7 @@ describe("Showcase view", () => {
               id: 41,
               name: undefined,
               node_type: "note",
-              note: makeNote({
-                denomination: "5",
-                id: 101,
-                issue_date: "1920",
-              }),
+              note: secondNote,
               note_id: 101,
               parent_node_id: 10,
             }),

@@ -311,13 +311,14 @@ const note = function note(id: number, overrides: Partial<Note> = {}): Note {
       "Loading notes…",
     );
     expect(card.querySelector(".table-rail")).toBeNull();
+
+    const panelHeading = requireElement(
+      document.querySelector<HTMLElement>(".panel-heading"),
+      "panel heading",
+    );
+
     expect(
-      within(
-        requireElement(
-          document.querySelector(".panel-heading"),
-          "panel heading",
-        ),
-      ).getByRole("heading", {
+      within(panelHeading).getByRole("heading", {
         name: "Test",
       }),
     ).toBeInTheDocument();

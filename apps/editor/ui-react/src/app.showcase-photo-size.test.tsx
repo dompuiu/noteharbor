@@ -111,18 +111,17 @@ beforeEach(() => {
   vi.mocked(getShowcases).mockResolvedValue({
     showcases: [makeShowcase({ id: 1, name: "Summer" })],
   });
+  const childNode = makeShowcaseNode({
+    id: 11,
+    note: makeNote({ denomination: "1", id: 100, issue_date: "1917" }),
+    note_id: 100,
+    parent_node_id: 10,
+  });
   vi.mocked(getShowcaseTree).mockResolvedValue({
     nodes: [
       makeShowcaseNode({
         category_id: 1,
-        children: [
-          makeShowcaseNode({
-            id: 11,
-            note: makeNote({ denomination: "1", id: 100, issue_date: "1917" }),
-            note_id: 100,
-            parent_node_id: 10,
-          }),
-        ],
+        children: [childNode],
         id: 10,
         name: "Summer",
         node_type: "category",
