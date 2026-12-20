@@ -38,13 +38,13 @@ interface UseTableViewStateOptions {
 }
 
 // A slideshow URL that carries sort context owns the sort for the render it
-// opens on; a plain visit uses the collection's saved structure.
+// Opens on; a plain visit uses the collection's saved structure.
 function initialTableView(
   collectionId: number | null,
   route: TableRoute,
 ): TableView {
   // No saved structure exists for the unsaved-collection draft route, so it
-  // opens on the defaults exactly as a fresh collection would.
+  // Opens on the defaults exactly as a fresh collection would.
   const savedState =
     collectionId == null ? defaultTableState() : loadTableState(collectionId);
 
@@ -71,8 +71,8 @@ function initialTableView(
 }
 
 // The saved per-collection table structure: sort and visible columns. A
-// collection switch adopts that collection's saved structure during the same
-// render, so no commit paints the previous collection's sort or columns.
+// Collection switch adopts that collection's saved structure during the same
+// Render, so no commit paints the previous collection's sort or columns.
 export function useTableViewState({
   collectionId,
   collections,
@@ -88,7 +88,7 @@ export function useTableViewState({
       collectionId,
     ),
     // The payload the table is currently showing, so the save effect can tell a
-    // user change from a collection switch or the initial load.
+    // User change from a collection switch or the initial load.
     savedTableViewRef = useRef<{
       collectionId: number | null;
       tableView: TableView;
@@ -130,8 +130,8 @@ export function useTableViewState({
       savedTableViewRef.current = { collectionId, tableView };
 
       // The first load and a collection switch adopt what storage already says;
-      // only a user change is written back. That keeps a slideshow link's sort
-      // from rewriting the collection's saved one.
+      // Only a user change is written back. That keeps a slideshow link's sort
+      // From rewriting the collection's saved one.
       if (switchedCollection || unchanged || collectionId == null) {
         return;
       }
@@ -160,7 +160,7 @@ export function useTableViewState({
       }
 
       // Never leave the table with no field column at all: the permanent
-      // identity columns alone cannot be read as data.
+      // Identity columns alone cannot be read as data.
       const remaining = visibleColumnKeys.filter(
         (currentKey) => currentKey !== key,
       );
@@ -170,7 +170,7 @@ export function useTableViewState({
       }
 
       // A hidden column must not keep hiding rows: drop its chips with it. The
-      // filter bar notices the field left its options and falls back to default.
+      // Filter bar notices the field left its options and falls back to default.
       removeFieldConditions(key);
 
       let nextSortKey = sortKey,
@@ -178,8 +178,8 @@ export function useTableViewState({
 
       if (sortKey === key) {
         // The sorted column is about to disappear. Fall back to the first
-        // still-rendered sortable column (the display-order `id` when it is
-        // visible) so the active sort is always one of the rendered headers.
+        // Still-rendered sortable column (the display-order `id` when it is
+        // Visible) so the active sort is always one of the rendered headers.
         const remainingVisible = tableColumns.filter(
             (column) => !column.hideable || remaining.includes(column.key),
           ),
@@ -211,7 +211,7 @@ export function useTableViewState({
     }
 
     // Columns are structure, not view state: Reset view restores the default
-    // order but leaves the collector's column choice alone.
+    // Order but leaves the collector's column choice alone.
     function resetSort() {
       const defaults = defaultTableState();
       setTableView((current) => ({

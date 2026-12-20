@@ -2,8 +2,8 @@ import { useId, useRef, useState } from "react";
 import type { Ref, RefObject } from "react";
 
 // The selection actions bar. It sits at the bottom of the table and belongs to
-// the row's tab cycle. It owns the progress of the bulk action it starts, so a
-// running delete repaints the bar alone instead of committing the Table screen.
+// The row's tab cycle. It owns the progress of the bulk action it starts, so a
+// Running delete repaints the bar alone instead of committing the Table screen.
 interface TableBulkBarProps {
   barRef: RefObject<HTMLDivElement | null>;
   canMove?: boolean;
@@ -88,14 +88,14 @@ export function TableBulkBar({
 
     async function handleDelete() {
       // The disabled button already blocks a second click, but the flag makes the
-      // guard true for the rest of the current task too.
+      // Guard true for the rest of the current task too.
       if (workingRef.current) {
         return;
       }
 
       // A bulk delete asks before it acts, so progress can only start once the
-      // collector answers: flipping the pill to "Working..." while the dialog is
-      // still open reads as though the deletion already began.
+      // Collector answers: flipping the pill to "Working..." while the dialog is
+      // Still open reads as though the deletion already began.
       function reportWorkStarted() {
         workingRef.current = true;
         setWorking(true);
@@ -103,7 +103,7 @@ export function TableBulkBar({
 
       const runDelete = async () => onDelete(reportWorkStarted);
       // The delete clears the selection when it finishes, which unmounts this
-      // bar; the reset then lands on an unmounted component and is a no-op.
+      // Bar; the reset then lands on an unmounted component and is a no-op.
       await runDelete().finally(() => {
         workingRef.current = false;
         setWorking(false);
@@ -130,8 +130,8 @@ export function TableBulkBar({
           atLast = document.activeElement === items.at(-1);
 
         // The bar sits between a row and its controls in the tab cycle: forward
-        // from the last control lands on the row's checkbox, backward from the
-        // first one lands on the row's actions menu button.
+        // From the last control lands on the row's checkbox, backward from the
+        // First one lands on the row's actions menu button.
         if (event.shiftKey && atFirst) {
           event.preventDefault();
           event.stopPropagation();

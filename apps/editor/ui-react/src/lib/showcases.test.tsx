@@ -23,12 +23,12 @@ import { makeShowcase } from "../test/fixtures";
 
 type TestShowcasesContext = ReturnType<typeof useShowcases> & {
   // The provider forwards the optional name to `createShowcase`'s API, which
-  // defaults it; the context type is stricter than the call it wraps.
+  // Defaults it; the context type is stricter than the call it wraps.
   createShowcase: (name?: string) => Promise<Showcase>;
 };
 
 // A tiny consumer that surfaces the context controls so tests can drive them
-// and read back the state the provider hands out.
+// And read back the state the provider hands out.
 let context: TestShowcasesContext;
 function Probe() {
   const value = useShowcases() as TestShowcasesContext;

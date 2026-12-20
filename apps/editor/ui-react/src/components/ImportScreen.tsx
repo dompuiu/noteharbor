@@ -25,8 +25,8 @@ interface ImportScreenProps {
 
 // The Import screen: one .zip in, one .zip out, and the empty-catalog reset.
 // The transfer logic lives in useArchiveImport, useArchiveExport and
-// useClearAppData; this component owns the shared error line and the result
-// card, and lays the two panels out around them.
+// `useClearAppData`; this component owns the shared error line and the result
+// Card, and lays the two panels out around them.
 function ImportScreen({
   collections,
   collectionsError,
@@ -40,7 +40,7 @@ function ImportScreen({
     ),
     [error, setError] = useState(""),
     // The transfer flags live here because the operation poll follows them; the
-    // import and export hooks receive them back with their setters.
+    // Import and export hooks receive them back with their setters.
     [submittingArchive, setSubmittingArchive] = useState(false),
     [exportingArchive, setExportingArchive] = useState(false),
     { confirm: requestConfirmation, dialog: confirmDialog } = useConfirmation(),
@@ -87,8 +87,8 @@ function ImportScreen({
     [canScrollDown, setCanScrollDown] = useState(false);
 
   // The panel's content is taller than its viewport on small windows, so the
-  // scroll region grows a fade on the edge that has more content. A
-  // zero-height box (a hidden panel, or jsdom) reports neither fade.
+  // Scroll region grows a fade on the edge that has more content. A
+  // Zero-height box (a hidden panel, or `jsdom`) reports neither fade.
   function updatePanelScrollFades() {
     const element = panelScrollRef.current;
 
@@ -108,7 +108,7 @@ function ImportScreen({
     updatePanelScrollFades();
 
     // The first measurement runs before the browser has laid the panel out,
-    // so take it once more on the next task.
+    // So take it once more on the next task.
     const timer = window.setTimeout(updatePanelScrollFades, 0);
     window.addEventListener("resize", updatePanelScrollFades);
 
@@ -279,7 +279,7 @@ interface TransferProgressOverlayProps {
 }
 
 // The overlay that replaces the panel while a transfer runs: which one, how
-// far the upload got, or what the export is doing.
+// Far the upload got, or what the export is doing.
 function TransferProgressOverlay({
   archiveName,
   collectionCount,

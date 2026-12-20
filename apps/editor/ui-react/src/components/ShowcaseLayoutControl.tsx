@@ -13,14 +13,14 @@ interface LayoutIconProps {
 }
 
 // The two-way catalog card layout control. It is a labelled radio group so a
-// keyboard or screen reader gets one-of-two semantics; the screen owns the
-// remembered value and this stays presentational. Each option prints a small
-// card diagram: caption-over-photo for the Library label, photo-beside-rail
-// for the Auction rail. The full name stays as the accessible name and the
-// hover `title`.
+// Keyboard or screen reader gets one-of-two semantics; the screen owns the
+// Remembered value and this stays presentational. Each option prints a small
+// Card diagram: caption-over-photo for the Library label, photo-beside-rail
+// For the Auction rail. The full name stays as the accessible name and the
+// Hover `title`.
 //
 // A `div[role=group]` (not fieldset/legend) keeps the legend out of the flow,
-// exactly like the photo-size pill beside it.
+// Exactly like the photo-size pill beside it.
 function LayoutIcon({ name }: LayoutIconProps) {
   if (name === "rail") {
     return (

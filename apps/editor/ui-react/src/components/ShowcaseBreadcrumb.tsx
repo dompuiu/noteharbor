@@ -1,14 +1,14 @@
 // The drill navigation above the grid. Every grouping ancestor in the
-// breadcrumb is a real control that jumps to that level; the Showcase segment
-// returns to the top level and the current node is plain text. Category
-// segments are plain text too: categories always render expanded at the root
-// and never have their own level, so there is nowhere to jump to
+// Breadcrumb is a real control that jumps to that level; the Showcase segment
+// Returns to the top level and the current node is plain text. Category
+// Segments are plain text too: categories always render expanded at the root
+// And never have their own level, so there is nowhere to jump to
 // (presentation spec §6).
 //
 import type { ShowcaseNode } from "../types/domain";
 
 // `onNavigate(targetIndex)` takes the breadcrumb index of the level to open,
-// with `-1` meaning the Showcase root.
+// With `-1` meaning the Showcase root.
 interface ShowcaseBreadcrumbProps {
   showcaseName: string;
   path: ShowcaseNode[];
@@ -38,8 +38,8 @@ function ShowcaseBreadcrumb({
             isCategory = node.node_type === "category";
 
           // Categories never have their own level, so they are plain text even
-          // as ancestors. Grouping ancestors stay links; the current node is
-          // the page.
+          // As ancestors. Grouping ancestors stay links; the current node is
+          // The page.
           if (isCurrent) {
             return (
               <li className="showcase-breadcrumb-item" key={node.id}>

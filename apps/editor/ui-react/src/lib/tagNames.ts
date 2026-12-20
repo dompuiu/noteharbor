@@ -1,8 +1,8 @@
 import type { Note } from "../types/domain";
 
 // The distinct tag names a note list carries, original spelling, sorted for a
-// suggestion list. Screens that filter or edit tags share this one walk so a
-// change to the note shape lands in one place.
+// Suggestion list. Screens that filter or edit tags share this one walk so a
+// Change to the note shape lands in one place.
 export function collectTagNames(
   notes: readonly Note[] | null | undefined,
 ): string[] {

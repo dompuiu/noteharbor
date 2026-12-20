@@ -1,7 +1,7 @@
 // Alt-toggles the desktop menu bar: the Tauri shell starts it hidden on
-// Windows/Linux (auto-hide menu bar), and a solitary Alt
-// press shows or hides it again. Alt combinations (access keys, Alt+Tab) and
-// macOS (whose menu is global) never toggle.
+// Windows/Linux (auto-hide menu bar), and a solitary Alt press shows or
+// Hides it again. Alt combinations (access keys, Alt+Tab) and macOS
+// (whose menu is global) never toggle.
 
 import type { NoteHarborDesktop } from "../types/desktop";
 import { textValue } from "./text";
@@ -28,7 +28,7 @@ function isUnmodifiedAltPress(
 }
 
 // Tracks whether Alt is held alone: any other keydown disarms, blur disarms,
-// and only an Alt keyup while armed reports a toggle.
+// And only an Alt keyup while armed reports a toggle.
 function createMenuBarToggle() {
   let armed = false;
 
@@ -95,8 +95,8 @@ function getMenuBarToggleBridge(): MenuBarBridge | null {
 }
 
 // Listens for solitary Alt presses on `target` (normally `window`) and
-// invokes the desktop toggle. Returns a detach function; without a bridge or
-// on an unsupported platform it attaches nothing.
+// Invokes the desktop toggle. Returns a detach function; without a bridge or
+// On an unsupported platform it attaches nothing.
 function attachMenuBarToggle(
   target: Window,
   { bridge, platformLabel }: AttachMenuBarToggleOptions = {},

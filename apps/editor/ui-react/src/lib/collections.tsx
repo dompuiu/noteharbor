@@ -83,29 +83,29 @@ function CollectionsProvider({ children }: { children: ReactNode }) {
     [collectionsError, setCollectionsError] = useState(""),
     // Why the last load failed, in the shell's connection vocabulary ('server',
     // 'database', 'generic'). The shell reads its connection state from this load
-    // instead of running a separate health probe before the first paint.
+    // Instead of running a separate health probe before the first paint.
     [collectionsErrorReason, setCollectionsErrorReason] =
       useState<ConnectionReason | null>(null),
     // A connection failure reported by a screen's load after boot. Unlike
     // `collectionsErrorReason` it is not tied to this provider's own load, so a
-    // dead server on a route change reaches the same card as a dead server at
-    // boot. Only server/database failures qualify; everything else stays with
-    // the screen that failed.
+    // Dead server on a route change reaches the same card as a dead server at
+    // Boot. Only server/database failures qualify; everything else stays with
+    // The screen that failed.
     [connectionLostReason, setConnectionLostReason] =
       useState<ConnectionReason | null>(null),
     // A not-yet-saved collection started from `+ New collection`. It renders as
-    // a draft row in the sidebar and an empty edit canvas; Save POSTs it, while
+    // A draft row in the sidebar and an empty edit canvas; Save POSTs it, while
     // Cancel or leaving the `new` route discards it without a request.
     [pendingCollection, setPendingCollection] =
       useState<PendingCollection | null>(null),
     // The staged row as it stands right now, kept in step by the handlers below
-    // rather than derived on render. A Save clears the state and navigates in
-    // one batch, so the route-change effect still sees a stale `pendingCollection`;
-    // this ref lets it tell "saved" from "discarded" and announce only the real
-    // discard.
+    // Rather than derived on render. A Save clears the state and navigates in
+    // One batch, so the route-change effect still sees a stale `pendingCollection`;
+    // This ref lets it tell "saved" from "discarded" and announce only the real
+    // Discard.
     pendingCollectionRef = useRef<PendingCollection | null>(null),
     // Each reported connection failure outranks an older in-flight load's
-    // success: only a load started after the last failure may clear it.
+    // Success: only a load started after the last failure may clear it.
     connectionFailureVersionRef = useRef(0);
   {
     const markDisconnected = useCallback((reason: unknown): void => {
@@ -123,7 +123,7 @@ function CollectionsProvider({ children }: { children: ReactNode }) {
           if (result.ok) {
             setCollections(result.collections);
             // A load that lands proves the connection is back unless a newer
-            // failure arrived while this request was in flight.
+            // Failure arrived while this request was in flight.
             if (connectionFailureVersionRef.current === failureVersion) {
               setConnectionLostReason(null);
             }
@@ -170,16 +170,16 @@ function CollectionsProvider({ children }: { children: ReactNode }) {
           }, [applyCollectionsLoad]);
 
           // A screen's load can discover the server or database is gone, so the shell
-          // listens where loads report instead of each parent handing it up.
+          // Listens where loads report instead of each parent handing it up.
           useEffect(
             () => subscribeConnectionFailure(markDisconnected),
             [markDisconnected],
           );
 
           // Reconcile the list from a single server row after a mutation, rather than
-          // refetching every collection. A full refresh flips `loadingCollections`
+          // Refetching every collection. A full refresh flips `loadingCollections`
           // (blanking the table) and can drop the caller's just-landed focus — neither
-          // of which a one-row change should do.
+          // Of which a one-row change should do.
           {
             const applyCollectionRow = useCallback(
                 (updatedCollection: Collection | null | undefined): void => {
@@ -206,10 +206,10 @@ function CollectionsProvider({ children }: { children: ReactNode }) {
                 [],
               ),
               // The collection rows carry a note count from the list payload. Note
-              // mutations happen on the Table screen, which owns the authoritative rows, so
-              // it reports the landed count back here instead of refetching every
-              // collection — a full refresh would blank the table it just painted and drop
-              // the collector's place. The rail repaints from this one row.
+              // Mutations happen on the Table screen, which owns the authoritative rows, so
+              // It reports the landed count back here instead of refetching every
+              // Collection — a full refresh would blank the table it just painted and drop
+              // The collector's place. The rail repaints from this one row.
               setCollectionNoteCount = useCallback(
                 (collectionId: number, count: number): void => {
                   if (
@@ -238,7 +238,7 @@ function CollectionsProvider({ children }: { children: ReactNode }) {
                 [],
               ),
               // One writer for the staged row: the ref answers synchronously (a discard is
-              // one-shot) and the state is what the rail renders, so they never drift.
+              // One-shot) and the state is what the rail renders, so they never drift.
               stagePendingCollection = useCallback(
                 (next: PendingCollection | null): void => {
                   pendingCollectionRef.current = next;
@@ -257,8 +257,8 @@ function CollectionsProvider({ children }: { children: ReactNode }) {
                     if (createdCollection) {
                       applyCollectionRow(createdCollection);
                       // A pending draft (if any) is now real; drop it so the sidebar shows
-                      // only the server row. Clearing both says the draft was saved, not
-                      // discarded.
+                      // Only the server row. Clearing both says the draft was saved, not
+                      // Discarded.
                       stagePendingCollection(null);
                     }
 
@@ -272,8 +272,8 @@ function CollectionsProvider({ children }: { children: ReactNode }) {
                   }
                 }, [stagePendingCollection]),
                 // The draft's name follows the canvas field on every keystroke, so the rail
-                // reads the name about to be saved rather than the placeholder it started
-                // with. Nothing POSTs.
+                // Reads the name about to be saved rather than the placeholder it started
+                // With. Nothing POSTs.
                 updatePendingCollectionName = useCallback(
                   (name: string): void => {
                     if (pendingCollectionRef.current) {
@@ -286,7 +286,7 @@ function CollectionsProvider({ children }: { children: ReactNode }) {
                   [stagePendingCollection],
                 ),
                 // Answers true when this call dropped a staged row, so the caller announces
-                // only a real discard and a Save's clear is never mistaken for one.
+                // Only a real discard and a Save's clear is never mistaken for one.
                 discardPendingCollection = useCallback((): boolean => {
                   if (!pendingCollectionRef.current) {
                     return false;
@@ -312,8 +312,8 @@ function CollectionsProvider({ children }: { children: ReactNode }) {
                       nextCollections =
                         (payload.collections as Collection[] | undefined) ?? [];
                     // Apply the server's order directly instead of round-tripping through
-                    // refreshCollections: a reorder is not a load, and flipping the loading
-                    // flag would blank the table mid-drag.
+                    // `refreshCollections`: a reorder is not a load, and flipping the loading
+                    // Flag would blank the table mid-drag.
                     setCollections(nextCollections);
                     return nextCollections;
                   },
@@ -368,7 +368,7 @@ function CollectionsProvider({ children }: { children: ReactNode }) {
                     setCollectionNoteCount,
                   }),
                   // The handlers close over the state above, so keying the value on that
-                  // state keeps the context stable when nothing has changed.
+                  // State keeps the context stable when nothing has changed.
                   [
                     collections,
                     collectionsError,

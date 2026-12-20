@@ -5,7 +5,7 @@ import { afterEach, expect, test } from "vitest";
 import TablePerfOverlay, { PERF_ROWS_KEY } from "./TablePerfOverlay";
 
 // Stands in for a note row: it announces the id exactly the way NoteRow does
-// and re-renders only when its own state changes.
+// And re-renders only when its own state changes.
 function Probe() {
   const [rowId, setRowId] = useState(1);
   globalThis[PERF_ROWS_KEY]?.add(rowId);
@@ -24,8 +24,8 @@ const StableRow = memo(function StableRow({ rowId }: { rowId: number }) {
   BURST_SEPARATION_MS = 250;
 
 // A click renders the memoized row once, then schedules a follow-up commit
-// that re-renders only its parent: the second commit renders zero rows, like
-// the trailing commits seen in the real table.
+// That re-renders only its parent: the second commit renders zero rows, like
+// The trailing commits seen in the real table.
 function BurstProbe() {
   const [tick, setTick] = useState(0),
     [extra, setExtra] = useState(0);
@@ -95,7 +95,7 @@ test("reports the last commit duration and the rows that commit rendered", async
   expect(rowsValue(container)).toBe("1 rows");
 
   // A pause separates the click into its own burst; the new commit rendered
-  // one row again, not the accumulated total.
+  // One row again, not the accumulated total.
   await wait(BURST_SEPARATION_MS);
   await user.click(screen.getByRole("button", { name: "row 1" }));
 
@@ -123,7 +123,7 @@ test("a zero-row follow-up commit does not hide rows rendered in its burst", asy
   await user.click(screen.getByRole("button", { name: "bump" }));
 
   // The click's first commit rendered the memoized row; the deferred follow-up
-  // commit rendered zero rows but stays in the same burst.
+  // Commit rendered zero rows but stays in the same burst.
   await waitFor(() => {
     expect(screen.getByText("extra")).toBeInTheDocument();
   });

@@ -51,9 +51,9 @@ function clearTimer(timer: number | null): void {
 }
 
 // The order controller: the local order change, the one save path and its
-// single rollback, the keyboard burst queue, the drag commit and Undo. The
-// screen supplies the list, the cursor and the focus callback; the module owns
-// the timers and the refs that outlive a render.
+// Single rollback, the keyboard burst queue, the drag commit and Undo. The
+// Screen supplies the list, the cursor and the focus callback; the module owns
+// The timers and the refs that outlive a render.
 export function useTableReorder({
   collectionId,
   focusRowByNoteId,
@@ -68,31 +68,31 @@ export function useTableReorder({
 }: UseTableReorderOptions) {
   const [reorderLoading, setReorderLoading] = useState(false),
     // The one step of undo the footer offers after a committed reorder. It holds
-    // the order to restore, not the order on screen, and the committed ids are
-    // kept so a later delete, move or create invalidates it instead of offering
-    // an order the server no longer has.
+    // The order to restore, not the order on screen, and the committed ids are
+    // Kept so a later delete, move or create invalidates it instead of offering
+    // An order the server no longer has.
     [reorderUndo, setReorderUndo] = useState<ReorderUndo | null>(null),
     // Reorder feedback — a landed position or a blocked move — explains itself
-    // through this polite live region instead of failing silently.
+    // Through this polite live region instead of failing silently.
     [reorderAnnouncement, setReorderAnnouncement] = useState(""),
     reorderAnnouncementTimerRef = useRef<number | null>(null),
     // Keyboard moves apply locally at once and save once the burst settles.
     // `pendingReorderRef` holds the order still to post, so a move that lands
-    // while a save is in flight queues behind it instead of being dropped.
+    // While a save is in flight queues behind it instead of being dropped.
     reorderSaveTimerRef = useRef<number | null>(null),
     reorderSaveInFlightRef = useRef<boolean>(false),
     pendingReorderRef = useRef<PendingReorder | null>(null),
     // The order before a keyboard burst began: the one rollback restores when
-    // any save in the burst fails.
+    // Any save in the burst fails.
     reorderRollbackRef = useRef<ReorderRollback | null>(null),
     // A save in flight only stops the grips from taking a drop; it must not
-    // unmount them, or every reorder would blank the whole reorder rail for the
-    // length of the round trip.
+    // Unmount them, or every reorder would blank the whole reorder rail for the
+    // Length of the round trip.
     canReorder = reorderRail && !reorderLoading,
     // Undo belongs to the manual-order view and to the list the reorder
-    // committed. A filter, another sort, a delete, move, create or refetch
-    // changes either, so the offer disappears rather than saving an order the
-    // collector cannot see or the server cannot have any more.
+    // Committed. A filter, another sort, a delete, move, create or refetch
+    // Changes either, so the offer disappears rather than saving an order the
+    // Collector cannot see or the server cannot have any more.
     reorderUndoAvailable = useMemo(
       () =>
         reorderUndo != null &&
@@ -104,7 +104,7 @@ export function useTableReorder({
       [notes, reorderRail, reorderUndo],
     ),
     // A collection switch abandons a burst: the queued order names the previous
-    // collection's rows, so it must not land under the new collection.
+    // Collection's rows, so it must not land under the new collection.
     [reorderCollectionId, setReorderCollectionId] = useState(collectionId);
   if (reorderCollectionId !== collectionId) {
     setReorderCollectionId(collectionId);
@@ -121,7 +121,7 @@ export function useTableReorder({
   useEffect(
     () => () => {
       // Leaving the screen mid-burst still persists the last applied order;
-      // there is no state left to roll back into.
+      // There is no state left to roll back into.
       clearTimer(reorderSaveTimerRef.current);
       clearTimer(reorderAnnouncementTimerRef.current);
       const pending = pendingReorderRef.current;
@@ -138,7 +138,7 @@ export function useTableReorder({
   );
 
   // Apply an order locally at once, so the rows, the cursor and the next key
-  // press all see it before the save round trip.
+  // Press all see it before the save round trip.
   function applyReorderLocally(nextNotes: Note[], movedNoteId: number | null) {
     const reorderedNotes = withDisplayOrder(nextNotes);
 
@@ -148,7 +148,7 @@ export function useTableReorder({
 
     if (movedNoteId != null) {
       // Focus follows the moved row: its key is stable, so React moves the
-      // same DOM node and focus travels with it.
+      // Same DOM node and focus travels with it.
       focusRowByNoteId(movedNoteId);
     }
 
@@ -172,8 +172,8 @@ export function useTableReorder({
   }
 
   // A committed save is the one place the landed position, the announcement
-  // and the undo target are read from: the server's echo, not the optimistic
-  // order, so a keyboard burst, a drag and the menu all say the same thing.
+  // And the undo target are read from: the server's echo, not the optimistic
+  // Order, so a keyboard burst, a drag and the menu all say the same thing.
   function recordCommittedReorder(
     committedNotes: Note[],
     previousNotes: Note[],
@@ -202,9 +202,9 @@ export function useTableReorder({
   }
 
   // The one save path shared by a drag, a keyboard move, the menu and Undo,
-  // including the one rollback: a rejection restores the order from before
-  // the change. The result carries the acknowledged order so a burst can move
-  // its rollback baseline forward after each successful save.
+  // Including the one rollback: a rejection restores the order from before
+  // The change. The result carries the acknowledged order so a burst can move
+  // Its rollback baseline forward after each successful save.
   async function persistReorder(
     reorderedNotes: Note[],
     previousNotes: Note[],
@@ -224,7 +224,7 @@ export function useTableReorder({
       );
 
       // A newer keyboard move queued while this save was in flight owns the
-      // list now; its save will adopt the server's echo instead.
+      // List now; its save will adopt the server's echo instead.
       if (
         notesCollectionIdRef.current === ownerCollectionId &&
         !pendingReorderRef.current
@@ -263,7 +263,7 @@ export function useTableReorder({
   }
 
   // Reads the ref fresh: an assignment inside this module narrows the ref's
-  // type to `null` across awaits, which the queued-save hand-off must escape.
+  // Type to `null` across awaits, which the queued-save hand-off must escape.
   function readPendingReorder(): PendingReorder | null {
     return pendingReorderRef.current;
   }
@@ -297,8 +297,8 @@ export function useTableReorder({
 
       if (!result.ok) {
         // Drop what queued behind a failed save: that order was built on the
-        // one just rolled back. A different collection's burst can survive — it
-        // did not share this rollback baseline.
+        // One just rolled back. A different collection's burst can survive — it
+        // Did not share this rollback baseline.
         if (!queued || queued.collectionId === pending.collectionId) {
           queued = null;
           pendingReorderRef.current = null;
@@ -308,8 +308,8 @@ export function useTableReorder({
         reorderRollbackRef.current = null;
       } else if (queued.collectionId === pending.collectionId) {
         // Move the baseline to what the server just acknowledged, so a later
-        // failure in the same burst cannot discard this save. A queued burst in
-        // another collection keeps its own baseline.
+        // Failure in the same burst cannot discard this save. A queued burst in
+        // Another collection keeps its own baseline.
         reorderRollbackRef.current = {
           notes: result.notes,
           collectionId: pending.collectionId,
@@ -323,7 +323,7 @@ export function useTableReorder({
   }
 
   // A drag is one step with its own drop feedback, so it saves at once rather
-  // than waiting for a burst to settle.
+  // Than waiting for a burst to settle.
   async function commitOrder(
     nextNotes: Note[],
     movedNoteId: number | null,
@@ -354,7 +354,7 @@ export function useTableReorder({
   }
 
   // Undo saves the one order the footer offers, through the same commit path
-  // and with no second offer behind it: a single step back, never a stack.
+  // And with no second offer behind it: a single step back, never a stack.
   function handleUndoReorder() {
     if (
       reorderLoading ||
@@ -396,7 +396,7 @@ export function useTableReorder({
   function handleSelectionReorder(direction: number) {
     if (!canReorder) {
       // An order save is in flight; the arrows stay mounted so focus survives
-      // it, but a press must not start a second save.
+      // It, but a press must not start a second save.
       return;
     }
 
@@ -409,8 +409,8 @@ export function useTableReorder({
     }
 
     // The bar's arrow keeps focus, so a repeated press lands on the same
-    // control. The announcement names the top of the run, which both the bar
-    // and Alt+Up/Down move.
+    // Control. The announcement names the top of the run, which both the bar
+    // And Alt+Up/Down move.
     void commitOrder(nextNotes, null, {
       positionNoteId: currentNotes[run.start].id,
     });
@@ -481,7 +481,7 @@ export function useTableReorder({
   }
 
   // The rows hand the drag back here once the drop lands; they own the
-  // placeholder and the preview, so all that is left is the reorder itself.
+  // Placeholder and the preview, so all that is left is the reorder itself.
   async function handleReorder(
     draggedNoteId: number | null,
     targetNoteId: number | null,

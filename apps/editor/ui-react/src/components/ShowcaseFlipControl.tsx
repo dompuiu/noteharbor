@@ -1,12 +1,12 @@
 import type { KeyboardEvent as ReactKeyboardEvent } from "react";
 
 // The flip control shared by the Note card and the Catalog card: a small
-// round control in the photo's bottom-right corner that turns the specimen
-// over. It is its own keyboard stop — Enter or Space toggles the face and
-// never reaches the card's activation — because the chord alone left the back
-// unreachable without a pointer. The card owns the state; this control only
-// reports a request, with `viaPointer` so the card can decide where focus
-// lands.
+// Round control in the photo's bottom-right corner that turns the specimen
+// Over. It is its own keyboard stop — Enter or Space toggles the face and
+// Never reaches the card's activation — because the chord alone left the back
+// Unreachable without a pointer. The card owns the state; this control only
+// Reports a request, with `viaPointer` so the card can decide where focus
+// Lands.
 interface ShowcaseFlipControlProps {
   onToggle?: (viaPointer: boolean) => void;
   swapped: boolean;
@@ -31,7 +31,7 @@ function ShowcaseFlipControl({ onToggle, swapped }: ShowcaseFlipControlProps) {
       }
 
       // Forward Tab leaves the photo for the sibling chip, or the ownership
-      // toggle when the card has no chip.
+      // Toggle when the card has no chip.
       {
         const next =
           cell?.querySelector<HTMLElement>(

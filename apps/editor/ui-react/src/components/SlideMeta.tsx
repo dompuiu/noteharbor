@@ -4,7 +4,7 @@ import { ScrapedDetailsPanel } from "./ScrapedDetailsPanel";
 import type { Note } from "../types/domain";
 
 // A missing value reads as the table's muted dash, so an absent field never
-// looks like a different kind of thing in the room than it does in a row.
+// Looks like a different kind of thing in the room than it does in a row.
 function NoteValue({ value }: { value: string | number | null | undefined }) {
   const text = String(value ?? "").trim();
 

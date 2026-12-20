@@ -25,7 +25,7 @@ interface SlideshowPreviewProps {
 }
 
 // The nested image popover and the paging it drives. It renders nothing when
-// no preview is open, so the room can always mount it.
+// No preview is open, so the room can always mount it.
 export function SlideshowPreview({
   cancelPreviewMove,
   canGoNext,
@@ -59,7 +59,7 @@ export function SlideshowPreview({
         ? undefined
         : () => {
             // The editor is the fix for a missing scan: leave the preview first
-            // so the editor is not a layer behind it.
+            // So the editor is not a layer behind it.
             onClose();
             onEdit(noteId);
           };
@@ -93,7 +93,7 @@ export function SlideshowPreview({
       }}
       onSelectSide={(kind) =>
         // The slideshow sequence keeps both slots for every note, so the other
-        // face is always one step away.
+        // Face is always one step away.
         requestPreviewMove(() => onMovePreview?.(kind === "back" ? 1 : -1))
       }
       placeholderText={`No scraped ${previewItem.label.toLowerCase()} image exists for this note yet.`}

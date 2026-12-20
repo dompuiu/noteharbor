@@ -41,17 +41,17 @@ interface TableRowsProps {
 }
 
 // The note rows, together with the drag-and-drop feedback that only ever
-// concerns a row or two.
+// Concerns a row or two.
 //
 // Reorder feedback is row state: lifting a note and moving it over another row
-// repaints those rows, not the table body. Keeping it here, below the header,
-// the column widths and the virtualizer, is what stops a drag from rebuilding
-// the whole table on every dragover. This component is the only writer of that
-// state; the ref the screen hands down is a synchronous mirror of it, because
-// the shell's edge auto-scroll has to know a drag is running without the table
-// re-rendering. The shell listener stays on the shell: it is the only place
-// that sees a drag over the sticky header, which is exactly where a drag pauses
-// to scroll up.
+// Repaints those rows, not the table body. Keeping it here, below the header,
+// The column widths and the virtualizer, is what stops a drag from rebuilding
+// The whole table on every dragover. This component is the only writer of that
+// State; the ref the screen hands down is a synchronous mirror of it, because
+// The shell's edge auto-scroll has to know a drag is running without the table
+// Re-rendering. The shell listener stays on the shell: it is the only place
+// That sees a drag over the sticky header, which is exactly where a drag pauses
+// To scroll up.
 export function TableRows({
   activeNoteId,
   canMove,
@@ -80,8 +80,8 @@ export function TableRows({
     })),
     dragPreviewRef = useRef<HTMLTableElement | null>(null),
     // The drag handlers have to keep their identity for the row memo boundary to
-    // hold, so they read the latest props and drag state through refs instead of
-    // closing over them.
+    // Hold, so they read the latest props and drag state through refs instead of
+    // Closing over them.
     latestPropsRef = useRef({
       canReorder,
       onReorder,
@@ -152,8 +152,8 @@ export function TableRows({
 
         if (row) {
           // A cloned <tr> only lays out inside a table, and its <colgroup>
-          // carries the column widths the real row was painted with. Wrap both
-          // so the drag image keeps the row's geometry.
+          // Carries the column widths the real row was painted with. Wrap both
+          // So the drag image keeps the row's geometry.
           const preview = document.createElement("table"),
             sourceColumns = row.closest("table")?.querySelector("colgroup");
 
@@ -201,10 +201,10 @@ export function TableRows({
         event: ReactDragEvent<HTMLTableRowElement>,
       ) {
         // The drop placeholder is a sibling row inserted into this same tbody, so
-        // moving the pointer onto it (or onto a neighbouring row) must not clear
-        // the target. Clearing it would unmount the placeholder, drop the pointer
-        // back on this row, and re-insert the placeholder — a loop that makes the
-        // rows flicker. Only a move that leaves the body entirely clears it.
+        // Moving the pointer onto it (or onto a neighbouring row) must not clear
+        // The target. Clearing it would unmount the placeholder, drop the pointer
+        // Back on this row, and re-insert the placeholder — a loop that makes the
+        // Rows flicker. Only a move that leaves the body entirely clears it.
         const body = event.currentTarget.closest("tbody");
 
         if (
@@ -297,7 +297,7 @@ export function TableRows({
       };
     }, [dragStateRef]);
     // Spreading the stable screen handlers keeps the object the rows receive
-    // identical between commits that change nothing about the rows.
+    // Identical between commits that change nothing about the rows.
     {
       const rowHandlers = useMemo<RowHandlers & DragRowHandlers>(
         () => ({ ...handlers, ...dragHandlers.row }),

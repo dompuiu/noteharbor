@@ -4,8 +4,8 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 
 // A showcase is one editable canvas now: dragging a cell reorders it and
-// persists immediately. These tests observe the API call and the on-screen
-// order a drag leaves behind.
+// Persists immediately. These tests observe the API call and the on-screen
+// Order a drag leaves behind.
 vi.mock("./lib/api", () => ({
   createCatalogEntry: vi.fn(),
   createCategory: vi.fn(),

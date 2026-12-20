@@ -2,9 +2,9 @@ import type { StoredTableState, TableColumn } from "../types/domain";
 import type { NoteHarborDesktop, TableStateRecord } from "../types/desktop";
 
 // The column-preference rules both note tables share: which columns may be
-// hidden, what a saved list normalizes to, and which one field column must
-// stay visible. The storage shape stays with each screen; this module only
-// owns the rules.
+// Hidden, what a saved list normalizes to, and which one field column must
+// Stay visible. The storage shape stays with each screen; this module only
+// Owns the rules.
 export function defaultVisibleColumnKeysFor(
   columns: readonly TableColumn[],
 ): string[] {
@@ -43,7 +43,7 @@ export function normalizeVisibleColumnKeysFor(
 }
 
 // The one field column that must stay visible: once it is alone, its checkbox
-// is disabled so the table cannot be reduced to identity columns only.
+// Is disabled so the table cannot be reduced to identity columns only.
 export function lastVisibleDataColumnKeyIn(
   columns: readonly TableColumn[],
   visibleColumnKeys: readonly string[],
@@ -61,7 +61,7 @@ export function lastVisibleDataColumnKeyIn(
 }
 
 // Reads a stored table record without interpreting it. The caller owns the
-// record's shape (sort + columns, or columns alone).
+// Record's shape (sort + columns, or columns alone).
 export function readStoredTableState(
   storageKey: string,
 ): StoredTableState | null {
@@ -103,10 +103,10 @@ export function writeStoredTableState(
 }
 
 // The desktop shell serves the UI from an embedded server on a random port,
-// so every launch is a fresh localStorage origin. These bridge calls mirror
-// table structures into the file-backed preferences (keyed by collection id,
-// plus `allNotes`), and the hydraters refill localStorage before the app
-// mounts. The web build has no bridge and keeps using localStorage alone.
+// So every launch is a fresh `localStorage` origin. These bridge calls mirror
+// Table structures into the file-backed preferences (keyed by collection id,
+// Plus `allNotes`), and the hydraters refill `localStorage` before the app
+// Mounts. The web build has no bridge and keeps using `localStorage` alone.
 interface DesktopTableStateBridge {
   getTableStates: NonNullable<NoteHarborDesktop["getTableStates"]>;
   setTableState: NonNullable<NoteHarborDesktop["setTableState"]>;

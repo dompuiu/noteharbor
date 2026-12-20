@@ -11,8 +11,8 @@ import { createPortal } from "react-dom";
 import type { ToastAction, ToastHandle, ToastTone } from "../types/ui";
 
 // A transient message lives for four seconds, then clears itself. The host
-// owns both the message and the timer, so showing or dismissing a toast
-// commits the toast alone and never the screen behind it.
+// Owns both the message and the timer, so showing or dismissing a toast
+// Commits the toast alone and never the screen behind it.
 const TOAST_DURATION_MS = 4000,
   ToastContext = createContext<RefObject<ToastHandle | null> | null>(null);
 export { TOAST_DURATION_MS };
@@ -34,13 +34,13 @@ interface StoredToast {
 }
 
 // One shape for every transient confirmation and failure: a floating card in
-// the bottom-right corner, ruled by its tone's semantic edge. Success and
-// information stay polite; a failure is assertive so it is announced at once.
+// The bottom-right corner, ruled by its tone's semantic edge. Success and
+// Information stay polite; a failure is assertive so it is announced at once.
 // It portals to the body so no panel's overflow or stacking context can clip
-// it, whichever screen raised the message. An optional action turns the toast
-// into an Undo affordance: the action runs once, then the toast clears. The
-// timer pauses while the pointer or keyboard is inside the toast, so an Undo
-// never disappears under a reader who is reaching for it.
+// It, whichever screen raised the message. An optional action turns the toast
+// Into an Undo affordance: the action runs once, then the toast clears. The
+// Timer pauses while the pointer or keyboard is inside the toast, so an Undo
+// Never disappears under a reader who is reaching for it.
 export function Toast({
   action,
   onBlur,
@@ -149,8 +149,8 @@ export function ToastHost({ toastRef }: { toastRef: Ref<ToastHandle> }) {
 }
 
 // The shell owns the one host every screen and chrome surface raises its
-// messages through. The host sits beside `children` and holds its own state,
-// so showing or dismissing a toast never commits the page behind it.
+// Messages through. The host sits beside `children` and holds its own state,
+// So showing or dismissing a toast never commits the page behind it.
 export function ToastProvider({ children }: { children?: ReactNode }) {
   const toastRef = useRef<ToastHandle>(null);
 
@@ -163,8 +163,8 @@ export function ToastProvider({ children }: { children?: ReactNode }) {
 }
 
 // The shell's host, or null when the calling surface renders on its own (a
-// test or an isolated preview). A surface uses this host when there is one,
-// and mounts its own otherwise, so the app never renders two at once.
+// Test or an isolated preview). A surface uses this host when there is one,
+// And mounts its own otherwise, so the app never renders two at once.
 export function useToastHost() {
   return useContext(ToastContext);
 }

@@ -1,9 +1,9 @@
 // The free-text the collector wrote on the card. One block serves both leaves:
-// a note reads its record's notes, a placeholder reads its own reminder. The
+// A note reads its record's notes, a placeholder reads its own reminder. The
 // Library label keeps two lines under the metadata; the Auction rail gives four
-// lines in the identity column, pinned by a margin rule. A card without notes
-// renders nothing, keeping quiet cards quiet. The clamped text keeps the full
-// string in `title`, so the pointer never loses the rest.
+// Lines in the identity column, pinned by a margin rule. A card without notes
+// Renders nothing, keeping quiet cards quiet. The clamped text keeps the full
+// String in `title`, so the pointer never loses the rest.
 interface ShowcaseCardNotesProps {
   id?: string;
   layout?: string;

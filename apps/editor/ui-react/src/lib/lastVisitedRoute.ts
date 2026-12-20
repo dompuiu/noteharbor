@@ -3,11 +3,11 @@ import { useLocation, useNavigate } from "react-router-dom";
 import type { NoteHarborDesktop } from "../types/desktop";
 
 // The last visited page, remembered like the Tauri window position so the
-// next launch opens where the previous session left off. Web builds keep it
-// in localStorage; the desktop shell additionally persists it file-backed
-// through `window.noteHarborDesktop` (every desktop launch is a fresh
-// localStorage origin behind the embedded server's random port, mirroring
-// the showcase photo size in `photoSize.js`).
+// Next launch opens where the previous session left off. Web builds keep it
+// In `localStorage`; the desktop shell additionally persists it file-backed
+// Through `window.noteHarborDesktop` (every desktop launch is a fresh
+// `localStorage` origin behind the embedded server's random port, mirroring
+// The showcase photo size in `photoSize.js`).
 const LAST_VISITED_ROUTE_STORAGE_KEY = "noteharbor.lastVisitedRoute",
   MAX_LAST_VISITED_ROUTE_LENGTH = 2000;
 
@@ -27,10 +27,10 @@ type LastVisitedRouteBridge = NoteHarborDesktop & {
 //
 // Only the first level restores: a collection lands on its table
 // (`/catalog/collections/:id/view`), a showcase on its root view - never a
-// slideshow / preview hash, a `?node=` drill, an edit canvas, or the
-// standalone note editor. Query and hash are always dropped, and anything
-// without a first-level screen normalizes to `null` so the app boots on the
-// default destination instead.
+// Slideshow / preview hash, a `?node=` drill, an edit canvas, or the
+// Standalone note editor. Query and hash are always dropped, and anything
+// Without a first-level screen normalizes to `null` so the app boots on the
+// Default destination instead.
 function collapseLastVisitedPathname(pathname: string): string | null {
   if (pathname === "/catalog/collections") {
     return "/catalog/collections";
@@ -146,9 +146,9 @@ function routeFromLocation(
 }
 
 // Persists every visited page and, when the app boots on `/`, restores the
-// remembered one. On desktop the Tauri shell already loads the saved route
-// as the WebView's initial URL (see `initial_app_url`), so the restore is a
-// no-op there; it covers web builds and a missing initial URL.
+// Remembered one. On desktop the Tauri shell already loads the saved route
+// As the WebView's initial URL (see `initial_app_url`), so the restore is a
+// No-op there; it covers web builds and a missing initial URL.
 function LastVisitedRouteSync() {
   const location = useLocation(),
     navigate = useNavigate(),
@@ -162,8 +162,8 @@ function LastVisitedRouteSync() {
     }
 
     // A slideshow hash changes on every note, but the persisted route only
-    // keeps the first-level pathname. Skip the localStorage write and the
-    // desktop IPC round-trip when the stored value would not change.
+    // Keeps the first-level pathname. Skip the `localStorage` write and the
+    // Desktop IPC round-trip when the stored value would not change.
     if (lastWrittenRouteRef.current === route) {
       return;
     }

@@ -2,10 +2,10 @@
 // Starts the Rust API and the Vite UI for development.
 //
 // Several Editor instances may run at once (one per Git worktree). The API
-// prefers `PORT` (default 3002) but falls back to an ephemeral port when that
-// port is taken, so this script reads the port the server actually bound and
-// hands it to Vite through `NOTE_HARBOR_API_PORT`. Vite keeps its own
-// automatic port pick (5173, 5174, ...).
+// Prefers `PORT` (default 3002) but falls back to an ephemeral port when that
+// Port is taken, so this script reads the port the server actually bound and
+// Hands it to Vite through `NOTE_HARBOR_API_PORT`. Vite keeps its own
+// Automatic port pick (5173, 5174, ...).
 
 import { spawn } from "node:child_process";
 import { createInterface } from "node:readline";
@@ -17,7 +17,7 @@ import { createInterface } from "node:readline";
 
 const isWindows = process.platform === "win32",
   // Only forward PORT when the caller pinned one; otherwise the server uses its
-  // default (3002) and is free to fall back to an ephemeral port when busy.
+  // Default (3002) and is free to fall back to an ephemeral port when busy.
   pinnedPort = process.env.PORT?.trim() || null,
   FORCED_KILL_TIMEOUT_MS = 2000,
   EXIT_POLL_INTERVAL_MS = 100,
@@ -46,7 +46,7 @@ function start(command, args, { env = {}, stdio = "inherit" } = {}) {
   const child = spawn(command, args, {
     env: { ...process.env, ...env },
     stdio,
-    // pnpm is a .cmd shim on Windows; a shell resolves it.
+    // `pnpm` is a .cmd shim on Windows; a shell resolves it.
     shell: isWindows,
     // Own process group on POSIX so the whole tree can be signalled.
     detached: !isWindows,
@@ -99,7 +99,7 @@ function shutdown(code) {
   }
 
   // Escalate and never leave orphans behind: a pane closing must not leave a
-  // detached server or Vite holding 3002/5173 for the next pane.
+  // Detached server or Vite holding 3002/5173 for the next pane.
   {
     const forced = setTimeout(() => {
         for (const child of pending) {

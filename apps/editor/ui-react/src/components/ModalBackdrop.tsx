@@ -6,11 +6,11 @@ import type {
 } from "react";
 
 // The shared modal shell: a dismissible scrim holding one dialog panel. A
-// click only dismisses when it lands on the scrim itself, so panel content
-// never needs its own stopPropagation wrapper. Escape, focus entry, focus
-// traps and roving keys stay with each dialog: their semantics differ (the
-// image popover unwinds zoom first, the sibling tray owns arrow keys, the
-// shortcuts overlay also closes on "?").
+// Click only dismisses when it lands on the scrim itself, so panel content
+// Never needs its own stopPropagation wrapper. Escape, focus entry, focus
+// Traps and roving keys stay with each dialog: their semantics differ (the
+// Image popover unwinds zoom first, the sibling tray owns arrow keys, the
+// Shortcuts overlay also closes on "?").
 interface ModalBackdropProps {
   ariaDescribedBy?: string;
   ariaLabel?: string;

@@ -8,7 +8,7 @@ interface AllNotesLoadStateProps {
 }
 
 // The All notes card while the library loads or when it fails. A failure
-// names the device's data as unaffected and offers the one retry.
+// Names the device's data as unaffected and offers the one retry.
 export function AllNotesLoadState({
   error,
   loading,

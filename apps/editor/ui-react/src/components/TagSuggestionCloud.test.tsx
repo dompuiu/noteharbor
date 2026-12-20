@@ -5,7 +5,7 @@ import { TagSuggestionCloud } from "./noteForm/TagSuggestionCloud";
 
 describe("TagSuggestionCloud", () => {
   // The suggestions sit directly under the tags field, so they are the same
-  // chip as the ones the field renders, minus the cross.
+  // Chip as the ones the field renders, minus the cross.
   test("suggestions reuse the table filter chip surface", () => {
     expect.hasAssertions();
 

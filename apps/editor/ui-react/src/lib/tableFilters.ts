@@ -2,8 +2,8 @@ import type { FilterCondition, FilterField } from "../types/domain";
 import { textValue } from "./text";
 
 // The filter bar's chip model, shared by the Table screen and the filter bar
-// component. A condition is one chip: a field, a value, and an optional
-// negation. The bar only ever hands the table committed conditions.
+// Component. A condition is one chip: a field, a value, and an optional
+// Negation. The bar only ever hands the table committed conditions.
 const defaultFilterField: FilterField = "catalog_number",
   filterFieldLabels: Record<FilterField, string> = {
     all: "All fields",
@@ -18,11 +18,11 @@ const defaultFilterField: FilterField = "catalog_number",
   },
   // A range is two endpoints with the same non-digit prefix (`22-25`, `M1-M8`).
   // The right side may inherit the left's prefix (`M1-8`), a descending pair
-  // swaps (`25-22`), and zero padding is kept (`M01-M03`). Anything else is one
-  // literal value, exactly as before this existed.
+  // Swaps (`25-22`), and zero padding is kept (`M01-M03`). Anything else is one
+  // Literal value, exactly as before this existed.
   rangeEndpoint = /^([^\d]*)(\d+)$/,
   // A range may not quietly become hundreds of chips: above this the commit is
-  // refused, so the parser reports it instead of expanding.
+  // Refused, so the parser reports it instead of expanding.
   maxRangeValues = 100;
 export { defaultFilterField, maxRangeValues };
 
@@ -114,9 +114,9 @@ export function appendConditions(
 }
 
 // Commit is the one path for typed values and tag picks. Replace (the default)
-// clears every committed chip and commits only the incoming values, so a new
-// search never stacks on the old one. Add widens the same-field OR and keeps
-// every other field.
+// Clears every committed chip and commits only the incoming values, so a new
+// Search never stacks on the old one. Add widens the same-field OR and keeps
+// Every other field.
 export function commitConditions(
   conditions: readonly FilterCondition[],
   incoming: readonly FilterCondition[],
@@ -130,10 +130,10 @@ export function commitConditions(
 }
 
 // One committed input may carry several values (`22, 19`), a range (`M1-M8`)
-// and a negation (`!PMG`); each value becomes its own chip so the row states
-// exactly what it means. A range wider than the cap refuses the whole commit,
-// so the typed draft can stay in the field. A caller that cannot refuse (a
-// slideshow link) asks for `expandRanges: false` and gets the text verbatim.
+// And a negation (`!PMG`); each value becomes its own chip so the row states
+// Exactly what it means. A range wider than the cap refuses the whole commit,
+// So the typed draft can stay in the field. A caller that cannot refuse (a
+// Slideshow link) asks for `expandRanges: false` and gets the text verbatim.
 export function parseFilterInput(
   field: FilterField,
   raw: unknown,

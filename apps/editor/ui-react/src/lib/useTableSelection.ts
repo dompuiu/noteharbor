@@ -2,9 +2,9 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { Note } from "../types/domain";
 
 // Selection is deliberately memory-only: restoring a stale bulk-delete queue
-// after a reload is worse than starting clean, and it leaves a bar on screen
-// with no row cursor to return to. The hook owns the set, the refs the window
-// handler reads, and the derived lists every bulk surface shares.
+// After a reload is worse than starting clean, and it leaves a bar on screen
+// With no row cursor to return to. The hook owns the set, the refs the window
+// Handler reads, and the derived lists every bulk surface shares.
 
 interface UseTableSelectionOptions {
   notes: Note[];
@@ -16,9 +16,9 @@ export function useTableSelection({
   orderedNotes,
 }: UseTableSelectionOptions) {
   // The bar's own buttons come before the rows in the intended tab cycle once
-  // a selection exists. The ref tracks whether the next Tab should honour
-  // that, and the live selection size so the window-level handler can read it
-  // without re-subscribing on every toggle.
+  // A selection exists. The ref tracks whether the next Tab should honour
+  // That, and the live selection size so the window-level handler can read it
+  // Without re-subscribing on every toggle.
   const selectionTabArmedRef = useRef<boolean>(false),
     selectedIdsRef = useRef<number[]>([]),
     userSelectionChangeRef = useRef<boolean>(false),
@@ -27,8 +27,8 @@ export function useTableSelection({
 
   useEffect(() => {
     // Arming is deliberately tied to user actions: the bar appearing and a
-    // checkbox/select-all toggle. A background refresh that prunes deleted
-    // rows must not make an unrelated Tab jump backwards to the bar.
+    // Checkbox/select-all toggle. A background refresh that prunes deleted
+    // Rows must not make an unrelated Tab jump backwards to the bar.
     selectedIdsRef.current = selectedIds;
     const hasSelection = selectedIds.length > 0;
 
@@ -52,7 +52,7 @@ export function useTableSelection({
         );
 
         // Keep the same array when nothing was pruned: a refetch must not look
-        // like a user selection change (and must not re-render the table).
+        // Like a user selection change (and must not re-render the table).
         return next.length === current.length ? current : next;
       });
     }
@@ -61,8 +61,8 @@ export function useTableSelection({
   {
     const selectedIdSet = useMemo(() => new Set(selectedIds), [selectedIds]);
     // The bulk Tag panel counts and writes against the whole selection, not only
-    // the rows a filter or sort currently shows: a selection made before
-    // filtering must still be honoured.
+    // The rows a filter or sort currently shows: a selection made before
+    // Filtering must still be honoured.
     {
       const selectedNotes = useMemo(
           () => notes.filter((note) => selectedIdSet.has(note.id)),

@@ -110,8 +110,8 @@ beforeEach(() => {
     y: 0,
     toJSON: () => ({}),
   });
-  // display_order deliberately differs from id, so sorting by `#` can only
-  // pass if the table sorts by display order rather than by id.
+  // `display_order` deliberately differs from id, so sorting by `#` can only
+  // Pass if the table sorts by display order rather than by id.
   vi.mocked(getNotes).mockResolvedValue({
     notes: [
       note(1, "CCCC", THIRD_DISPLAY_ORDER, {
@@ -186,8 +186,8 @@ describe("NotesTable scanning", () => {
       denominationHeader = headerCell("Denomination");
 
     // Every sortable header carries the decorative chevron; the stylesheet
-    // hides it until hover and holds it at full strength only on the sorted
-    // column, which is also the one wearing the active class.
+    // Hides it until hover and holds it at full strength only on the sorted
+    // Column, which is also the one wearing the active class.
     expect(orderHeader.querySelector(".sort-chevron")).not.toBeNull();
     expect(denominationHeader.querySelector(".sort-chevron")).not.toBeNull();
     expect(

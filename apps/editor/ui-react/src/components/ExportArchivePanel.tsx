@@ -69,8 +69,8 @@ interface ExportArchivePanelProps {
 }
 
 // The export card: the two record pickers, what the .zip holds, and the
-// download action. A selected showcase blocks the export until every
-// collection it needs is selected too.
+// Download action. A selected showcase blocks the export until every
+// Collection it needs is selected too.
 export function ExportArchivePanel({
   busy,
   collections,

@@ -24,7 +24,7 @@ export function ItemIcon({
 }
 
 // Only collection and showcase rows carry the collapsed identity mark; All
-// notes, Import / Export and the create actions stay plain icons.
+// Notes, Import / Export and the create actions stay plain icons.
 export function RailMark({ item }: { item: SidebarItem }) {
   if (item.collectionId == null && item.showcaseId == null) {
     return null;

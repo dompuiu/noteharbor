@@ -31,8 +31,8 @@ interface UseTableRowHandlersOptions {
 }
 
 // The rows' event handlers and the one stable handlers object the memoized
-// rows receive. Its members call through a ref so they always read the
-// current render's state without changing identity.
+// Rows receive. Its members call through a ref so they always read the
+// Current render's state without changing identity.
 export function useTableRowHandlers({
   applyTagFilter,
   focusedRowIdRef,
@@ -68,12 +68,12 @@ export function useTableRowHandlers({
 
   function handleRowBlur(note: Note, event: ReactFocusEvent<HTMLElement>) {
     // The selection bar belongs to the row's tab cycle, so moving focus into
-    // it keeps the cursor (and the bar's exit target) alive.
+    // It keeps the cursor (and the bar's exit target) alive.
     const toBulkBar =
         event.relatedTarget instanceof Element &&
         event.relatedTarget.closest(".table-bulk-bar"),
       // Opening the sidebar with "b" keeps the row cursor lit, so the page still
-      // shows where the keyboard was while the rail is open.
+      // Shows where the keyboard was while the rail is open.
       toSidebar =
         event.relatedTarget instanceof Element &&
         Boolean(event.relatedTarget.closest("#app-sidebar"));
@@ -91,8 +91,8 @@ export function useTableRowHandlers({
 
   function handleRowClick(note: Note, event: ReactMouseEvent<HTMLElement>) {
     // Controls inside the row (the checkbox, drag handle, links and the
-    // actions button) handle their own activation. A click that reaches the
-    // row itself, or one of its plain cells, opens the note.
+    // Actions button) handle their own activation. A click that reaches the
+    // Row itself, or one of its plain cells, opens the note.
     if (
       event.target instanceof Element &&
       event.target.closest("a, button, input, select, textarea")
@@ -108,9 +108,9 @@ export function useTableRowHandlers({
     event: ReactKeyboardEvent<HTMLElement>,
   ) {
     // Space toggles the row's selection, like the checkbox it shares a row
-    // with. On the denomination link it would otherwise scroll the table, and
-    // on the actions button it would open the menu. The checkbox already
-    // toggles itself, and other controls such as tag chips keep their own
+    // With. On the denomination link it would otherwise scroll the table, and
+    // On the actions button it would open the menu. The checkbox already
+    // Toggles itself, and other controls such as tag chips keep their own
     // Space activation.
     if (event.key === " ") {
       if (
@@ -136,9 +136,9 @@ export function useTableRowHandlers({
     }
 
     // Enter on a control inside the row (the denomination link, the actions
-    // button) activates that control. Only the row itself opens the
-    // slideshow here; a row checkbox is handled by the table's window
-    // handler.
+    // Button) activates that control. Only the row itself opens the
+    // Slideshow here; a row checkbox is handled by the table's window
+    // Handler.
     if (event.target !== event.currentTarget) {
       return;
     }
@@ -189,7 +189,7 @@ export function useTableRowHandlers({
       [],
     );
     // Callback refs attach during layout, before any parent layout effect runs,
-    // so mirror the handlers during mutation to be ready for the first rows.
+    // So mirror the handlers during mutation to be ready for the first rows.
     useInsertionEffect(() => {
       rowHandlerImplRef.current = {
         onActionsRef(noteId, instance) {

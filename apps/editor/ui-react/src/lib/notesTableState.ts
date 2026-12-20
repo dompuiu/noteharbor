@@ -13,11 +13,11 @@ import {
 } from "./tableViewState";
 
 // Table *structure* is a per-collection preference: how the rows are ordered
-// and which columns are on screen. Filters, the search query and the selected
-// rows are view state that dies with the view, so they never reach storage.
+// And which columns are on screen. Filters, the search query and the selected
+// Rows are view state that dies with the view, so they never reach storage.
 //
 // One key per collection keeps every structural setting together and lets the
-// shape grow. The two older keys are dropped on load: the global table state
+// Shape grow. The two older keys are dropped on load: the global table state
 // (sort + filters) and the per-collection column list.
 const tableStateStorageKeyPrefix = "noteharbor.notesTableState",
   legacyColumnsStorageKeyPrefix = "noteharbor.notesTableColumns";
@@ -26,9 +26,9 @@ export function tableStateStorageKey(collectionId: number): string {
   return `${tableStateStorageKeyPrefix}.${collectionId}`;
 }
 
-// Runs once before the app mounts. A localStorage key already present wins,
-// because it belongs to the current session and is at least as new as the
-// file.
+// Runs once before the app mounts. A `localStorage` key already present wins,
+// Because it belongs to the current session and is at least as new as the
+// File.
 export async function hydrateDesktopTableStates(): Promise<void> {
   if (typeof window === "undefined") {
     return;
@@ -81,7 +81,7 @@ export function defaultTableState(): VisibleTableState {
 }
 
 // Hiding is only a choice for field columns; at least one of them must stay
-// visible so the table is never reduced to identity columns alone.
+// Visible so the table is never reduced to identity columns alone.
 export function keepsADataColumn(columnKeys: readonly string[]): boolean {
   return keepsADataColumnIn(tableColumns, columnKeys);
 }
@@ -158,8 +158,8 @@ function storedTableStateKeys(): string[] {
 }
 
 // A deleted collection cannot be visited again, so its saved structure would
-// only leak. Pruning against the live collection list keeps one key per
-// collection and no more.
+// Only leak. Pruning against the live collection list keeps one key per
+// Collection and no more.
 export function pruneTableStates(collectionIds: number[]): void {
   if (!Array.isArray(collectionIds) || typeof window === "undefined") {
     return;
@@ -186,10 +186,10 @@ export function pruneTableStates(collectionIds: number[]): void {
 }
 
 // An import renumbers collections (and the archive itself renumbers them on
-// export), so an id-keyed payload would attach to whatever collection lands on
-// that id next. Every collection's table structure starts fresh after a
-// successful import; the All notes screen's own entry is not id-keyed and is
-// left alone.
+// Export), so an id-keyed payload would attach to whatever collection lands on
+// That id next. Every collection's table structure starts fresh after a
+// Successful import; the All notes screen's own entry is not id-keyed and is
+// Left alone.
 export function clearAllTableStates(): void {
   if (typeof window === "undefined") {
     return;
@@ -204,8 +204,8 @@ export function clearAllTableStates(): void {
 }
 
 // The state this module replaces was written under a global key (with filters
-// and selection in it) and a per-collection column key. Nothing reads them any
-// more, so a single sweep keeps localStorage free of dead settings.
+// And selection in it) and a per-collection column key. Nothing reads them any
+// More, so a single sweep keeps `localStorage` free of dead settings.
 export function clearLegacyTableState(): void {
   if (typeof window === "undefined") {
     return;

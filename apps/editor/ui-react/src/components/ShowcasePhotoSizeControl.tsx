@@ -9,18 +9,18 @@ interface ShowcasePhotoSizeControlProps {
 }
 
 // The three-way note photo size control (Small / Medium / Large). It is a
-// labelled radio group so a keyboard or screen reader gets one-of-three
-// semantics; the screen owns the remembered value and this stays
-// presentational. The options print their initial as a compact letter in the
-// pill (the prototype's S / M / L), while the full word stays as the
-// accessible name and the hover `title`.
+// Labelled radio group so a keyboard or screen reader gets one-of-three
+// Semantics; the screen owns the remembered value and this stays
+// Presentational. The options print their initial as a compact letter in the
+// Pill (the prototype's S / M / L), while the full word stays as the
+// Accessible name and the hover `title`.
 //
 // A `div[role=group]` (not fieldset/legend) keeps the caption and the pill on
-// one flex row so the pill centers with the toolbar's trailing controls — a
-// legend always renders on its own row above the pill.
+// One flex row so the pill centers with the toolbar's trailing controls — a
+// Legend always renders on its own row above the pill.
 //
 // Only Left/Right change the size (the radios' native behaviour); Up never
-// changes it, and Down hands focus to the current level's cards through
+// Changes it, and Down hands focus to the current level's cards through
 // `onArrowDown` instead of moving the selection.
 function ShowcasePhotoSizeControl({
   onArrowDown,

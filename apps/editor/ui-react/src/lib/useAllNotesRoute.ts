@@ -46,8 +46,8 @@ function parseSlideshowHash(
 }
 
 // The All notes screen's URL: the filter chips, the collection scope, the sort
-// and the slideshow hash. Every control writes here and the view is read back
-// from it, so a reload or a shared link opens the same screen.
+// And the slideshow hash. Every control writes here and the view is read back
+// From it, so a reload or a shared link opens the same screen.
 export function useAllNotesRoute({
   previewKinds,
   savedSort,
@@ -213,7 +213,7 @@ export function useAllNotesRoute({
   }
 
   // The slideshow hash names one note and, optionally, one page of its image
-  // popover. Walking the room replaces the entry so Back returns to the list.
+  // Popover. Walking the room replaces the entry so Back returns to the list.
   {
     const slideshowRoute = parseSlideshowHash(location.hash),
       slideshowNoteId = slideshowRoute?.noteId ?? null,

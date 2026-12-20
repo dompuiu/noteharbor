@@ -1,6 +1,6 @@
 // The two bodies the notes cards show instead of rows. The Table screen and
-// the All notes screen wrap them in their own card, but the loading and failed
-// states read and behave the same in both places.
+// The All notes screen wrap them in their own card, but the loading and failed
+// States read and behave the same in both places.
 
 export function TableLoadingBody({ detail }: { detail: string }) {
   return (

@@ -88,33 +88,33 @@ interface ShowcaseCatalogCardProps {
 }
 
 // One card in a catalog Showcase. A note leaf is owned or seen; a catalog shell
-// is always unseen. The card body is one button that opens the note (or the
-// shell's finder), so keyboard navigation still sees one card per grid cell.
+// Is always unseen. The card body is one button that opens the note (or the
+// Shell's finder), so keyboard navigation still sees one card per grid cell.
 // A note with a distinct back reveals a two-arrow flip control in the photo's
-// bottom-right on hover or focus; clicking it (or Shift/Ctrl + ←/→ on the
-// focused card) shows the back until the pointer or focus leaves. Activating a
-// note leaf keeps the visible face, so the image preview opens at the back when
-// the back is showing.
+// Bottom-right on hover or focus; clicking it (or Shift/Ctrl + ←/→ on the
+// Focused card) shows the back until the pointer or focus leaves. Activating a
+// Note leaf keeps the visible face, so the image preview opens at the back when
+// The back is showing.
 // The actions menu sits after the card body in the DOM and before the ownership
-// footer, so Tab walks card → dots → Show back → sibling chip → ownership; the
-// menu never nests inside a button.
+// Footer, so Tab walks card → dots → Show back → sibling chip → ownership; the
+// Menu never nests inside a button.
 //
 // Two layouts share one state language:
 //
 // - `labels` (Library label): the rail sits at the top with the grip and the
-//   compact catalog code, the photo keeps a hairline well, and a metadata row
-//   carries the denomination, date and grade.
+//   Compact catalog code, the photo keeps a hairline well, and a metadata row
+//   Carries the denomination, date and grade.
 // - `rail` (Auction rail): the photo takes the left width while the identity
-//   rail stacks catalog code, denomination, date and grade on the right.
+//   Rail stacks catalog code, denomination, date and grade on the right.
 //
 // Both put ownership in a quiet full-width footer action, so Seen and Owned
-// read the same in either layout. The state label is the ownership toggle and
-// a sibling of the card button (buttons cannot nest); the photo never changes
-// opacity or colour, because only the label says whether the record is owned.
+// Read the same in either layout. The state label is the ownership toggle and
+// A sibling of the card button (buttons cannot nest); the photo never changes
+// Opacity or colour, because only the label says whether the record is owned.
 // Both leaves read their own free text through the same notes block, in the
-// same place: two lines under the metadata in the Library label, four lines in
-// the identity rail. A note's text is its record's notes; a placeholder's is
-// the reminder the collector wrote while planning the card.
+// Same place: two lines under the metadata in the Library label, four lines in
+// The identity rail. A note's text is its record's notes; a placeholder's is
+// The reminder the collector wrote while planning the card.
 function noteLabel(
   note: { catalog_number?: string | null } | null | undefined,
 ) {
@@ -122,7 +122,7 @@ function noteLabel(
 }
 
 // A card's visible identity: the entry's own catalog metadata, never the
-// primary Note, because the position and the record are independent.
+// Primary Note, because the position and the record are independent.
 function cardLabel(node: ShowcaseNode) {
   return isCatalogEntry(node)
     ? catalogEntryCaption(node.entry)
@@ -167,7 +167,7 @@ function CheckIcon() {
 }
 
 // A quiet stack mark for the sibling chip: three offset notes, not an action
-// glyph. It reads as "more of this" without competing with the card's photo.
+// Glyph. It reads as "more of this" without competing with the card's photo.
 function StackIcon() {
   return (
     <svg
@@ -190,8 +190,8 @@ function StackIcon() {
 }
 
 // The sibling chip lives in the footer row, ahead of the ownership toggle, so
-// it adds no card height. It renders only for a Note with siblings; a zero
-// count leaves the footer exactly as it was.
+// It adds no card height. It renders only for a Note with siblings; a zero
+// Count leaves the footer exactly as it was.
 function SiblingChip({ count, node, onOpen }: SiblingChipProps) {
   const value = Number(count) || 0;
 
@@ -217,10 +217,10 @@ function SiblingChip({ count, node, onOpen }: SiblingChipProps) {
 }
 
 // The Seen and Owned labels are the toggle: clicking the picture never changes
-// ownership, clicking the label always does. `data-showcase-focus` keeps the
-// screen's post-write focus restore landing on the same control. The footer
-// form spans the card under the photo; the state colour, not a fill, carries
-// the ownership at rest.
+// Ownership, clicking the label always does. `data-showcase-focus` keeps the
+// Screen's post-write focus restore landing on the same control. The footer
+// Form spans the card under the photo; the state colour, not a fill, carries
+// The ownership at rest.
 function StateLabel({
   label,
   node,
@@ -319,8 +319,8 @@ function CatalogCardFrame({
       aria-label={label}
       ref={buttonRef}
       // Only a card with a distinct back is a face toggle; a card that can
-      // only open the viewer must not announce a pressed state it cannot
-      // change.
+      // Only open the viewer must not announce a pressed state it cannot
+      // Change.
       aria-pressed={state === "unseen" || !toggleable ? undefined : pressed}
       className={`showcase-card showcase-card--catalog showcase-card--${variant} showcase-card--${state}${pressed ? " showcase-card--back" : ""}`}
       data-showcase-node-id={node.id}
@@ -348,20 +348,20 @@ function ShowcaseCatalogCard({
     [focused, setFocused] = useState(false),
     [flipped, setFlipped] = useState(false),
     // The card button a pointer click on the flip control parked focus on. On
-    // pointer leave we blur only that button, so a mouse click never leaves the
-    // chip behind, while a keyboard-focused card keeps it.
+    // Pointer leave we blur only that button, so a mouse click never leaves the
+    // Chip behind, while a keyboard-focused card keeps it.
     pointerFocusRef = useRef<HTMLButtonElement | null>(null),
     cardButtonRef = useRef<HTMLButtonElement | null>(null),
     notesId = useId(),
     entry = isCatalogEntry(node),
     // Cards render catalog entries and notes only; a container never reaches
-    // this component, so the null state never reaches the DOM.
+    // This component, so the null state never reaches the DOM.
     state: OwnershipState = nodeCatalogState(node) ?? "unseen",
     { note } = node,
     image = firstAvailableNoteImage(note),
     backPath = pickBackImage(note),
     // A distinct back is a front primary with a back beside it. A back-only note
-    // shows its sole image and never flips.
+    // Shows its sole image and never flips.
     hasDistinctBack = image?.type === "front" && Boolean(backPath),
     swapped = hasDistinctBack && flipped,
     flipVisible = hasDistinctBack && (hovered || focused || flipped),
@@ -374,7 +374,7 @@ function ShowcaseCatalogCard({
     grade = gradeOf(note),
     notes = text(note?.notes),
     // A placeholder's own reminder is not the specimen's notes: it lives on the
-    // entry and reads only while the slot is unseen. It shares the block above.
+    // Entry and reads only while the slot is unseen. It shares the block above.
     placeholderNotes = text(node.entry?.notes),
     notesDescriptionId = notes || placeholderNotes ? notesId : undefined;
 
@@ -400,7 +400,7 @@ function ShowcaseCatalogCard({
 
   function handleBlur(event: ReactFocusEvent<HTMLDivElement>) {
     // Focus moving between the card, the dots and the ownership footer is
-    // still "inside the card"; only leaving the cell returns to the front.
+    // Still "inside the card"; only leaving the cell returns to the front.
     if (
       event.relatedTarget instanceof Node &&
       event.currentTarget.contains(event.relatedTarget)
@@ -414,8 +414,8 @@ function ShowcaseCatalogCard({
   }
 
   // The shared flip control reports a toggle: a pointer click parks focus on
-  // the card so the back stays until the pointer or focus leaves; a keyboard
-  // activation keeps focus on the control so the face can be turned again.
+  // The card so the back stays until the pointer or focus leaves; a keyboard
+  // Activation keeps focus on the control so the face can be turned again.
   function handleFlipToggle(viaPointer: boolean) {
     if (!hasDistinctBack) {
       return;
@@ -433,15 +433,15 @@ function ShowcaseCatalogCard({
   }
 
   // Shift/Ctrl + ←/→ flips the focused card; the chord stops here so the
-  // screen-level handler does not also move card focus. Plain arrows keep
-  // moving focus as before.
+  // Screen-level handler does not also move card focus. Plain arrows keep
+  // Moving focus as before.
   function handleKeyDown(event: ReactKeyboardEvent<HTMLButtonElement>) {
     if (event.defaultPrevented) {
       return;
     }
 
     // A focused card hands Tab to its actions menu first; the menu then hands
-    // it to Show back, so the photo control never precedes Item actions.
+    // It to Show back, so the photo control never precedes Item actions.
     if (
       event.key === "Tab" &&
       !event.shiftKey &&

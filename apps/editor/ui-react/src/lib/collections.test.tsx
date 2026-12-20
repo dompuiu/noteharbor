@@ -21,7 +21,7 @@ import { reportConnectionFailure } from "./connection";
 import { makeCollection } from "../test/fixtures";
 
 // A tiny consumer that surfaces the context controls so tests can drive them
-// and read back the state the provider hands out.
+// And read back the state the provider hands out.
 let context: ReturnType<typeof useCollections> & {
   setDefaultCollection?: unknown;
 };
@@ -211,7 +211,7 @@ describe("CollectionsProvider pending draft", () => {
     expect(screen.getByTestId("pending")).toHaveTextContent("");
 
     // Only the call that dropped the row reports a discard; a stale second
-    // call (a Save and the route change landing together) stays quiet.
+    // Call (a Save and the route change landing together) stays quiet.
     await act(async () => {
       discarded = context.discardPendingCollection();
     });

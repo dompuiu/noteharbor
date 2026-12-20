@@ -6,7 +6,7 @@ import { errorMessage } from "./errors";
 import type { Collection, Showcase } from "../types/domain";
 
 // What the result card reports: the exported file, where the desktop shell
-// saved it, and what the export left out.
+// Saved it, and what the export left out.
 export interface ArchiveResult {
   exported?: string;
   path?: string;
@@ -29,8 +29,8 @@ interface UseArchiveExportOptions {
 }
 
 // Keep a selection in step with the records the screen currently has: drop
-// ids that vanished, keep the caller's array when nothing changed, and select
-// everything when the last selected id went away.
+// Ids that vanished, keep the caller's array when nothing changed, and select
+// Everything when the last selected id went away.
 function retainIds(validIds: number[], current: number[]): number[] {
   const currentSet = new Set(current),
     retained = validIds.filter((id) => currentSet.has(id));
@@ -56,7 +56,7 @@ function usableIds(records: { id: number | string }[]): number[] {
 }
 
 // Tracks a selection against the records the screen currently has, dropping
-// ids that vanished during render instead of in an effect.
+// Ids that vanished during render instead of in an effect.
 function useRetainedIds(
   records: {
     id: number | string;
@@ -75,9 +75,9 @@ function useRetainedIds(
 }
 
 // The export half of the Import screen. It owns which collections and
-// showcases travel in the archive, the rule that a selected showcase pulls in
-// the collections it needs, and the confirmed export itself. The screen owns
-// the error line and the result card.
+// Showcases travel in the archive, the rule that a selected showcase pulls in
+// The collections it needs, and the confirmed export itself. The screen owns
+// The error line and the result card.
 export function useArchiveExport({
   collections,
   showcases,
@@ -94,8 +94,8 @@ export function useArchiveExport({
     [selectedExportShowcaseIds, setSelectedExportShowcaseIds] =
       useRetainedIds(showcases),
     // The collections each selected showcase needs to work. Selecting a
-    // showcase auto-selects its collections; deselecting a needed collection
-    // while the showcase stays selected blocks the export below.
+    // Showcase auto-selects its collections; deselecting a needed collection
+    // While the showcase stays selected blocks the export below.
     requiredCollectionIdsByShowcaseId = new Map(
       showcases.map((showcase) => [
         Number(showcase.id),
@@ -158,7 +158,7 @@ export function useArchiveExport({
       );
 
       // A showcase only works with its collections in the archive, so selecting
-      // it pulls those collections into the export.
+      // It pulls those collections into the export.
       const required = requiredCollectionIdsByShowcaseId.get(showcaseId) ?? [];
 
       if (required.length > 0) {
@@ -192,7 +192,7 @@ export function useArchiveExport({
         );
 
         // A null payload means the desktop shell's save dialog was dismissed:
-        // there is no file to report and nothing to explain.
+        // There is no file to report and nothing to explain.
         if (payload) {
           onExported({
             exported: payload.filename,

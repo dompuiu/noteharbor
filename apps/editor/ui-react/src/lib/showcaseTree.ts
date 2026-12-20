@@ -1,10 +1,10 @@
 // Pure helpers over a Showcase's nested node tree. The tree arrives from
 // `GET /api/showcases/:id/tree` already nested and ordered, so these functions
-// only walk, replace, remove, append, and derive state — they never read the
-// network and hold no state. Keeping them here (beside `showcaseCovers.js`)
-// lets the screen stay about rendering and lets the walkers be tested on plain
-// objects. Catalog state (owned/seen/unseen, counts, filters, the primary, and
-// the merge key) is derived from the flags the server supplies.
+// Only walk, replace, remove, append, and derive state — they never read the
+// Network and hold no state. Keeping them here (beside `showcaseCovers.js`)
+// Lets the screen stay about rendering and lets the walkers be tested on plain
+// Objects. Catalog state (owned/seen/unseen, counts, filters, the primary, and
+// The merge key) is derived from the flags the server supplies.
 
 import type {
   CatalogEntry,
@@ -21,7 +21,7 @@ import {
 import { textValue } from "./text";
 
 // Walk the tree by the drilled node ids. A stale id (e.g. a node removed in
-// another tab) stops the walk at the last resolvable level.
+// Another tab) stops the walk at the last resolvable level.
 function findNodePath(nodes: ShowcaseNode[], ids: number[]): ShowcaseNode[] {
   const path: ShowcaseNode[] = [];
   let level = nodes;
@@ -59,7 +59,7 @@ function findNodeIdPath(nodes: ShowcaseNode[], targetId: number): number[] {
 }
 
 // Every Category Placement or Grouping in preorder, each with the names that
-// lead to it, so same-named Groupings at different levels stay distinct.
+// Lead to it, so same-named Groupings at different levels stay distinct.
 function containerNodes(
   nodes: ShowcaseNode[] | null | undefined,
   trail: string[] = [],
@@ -98,7 +98,7 @@ function findNodeById(
 }
 
 // One label for a card of any kind, shared by drag announcements, the spring
-// drawer, and the move dialog. Catalog entries and notes have no `name`.
+// Drawer, and the move dialog. Catalog entries and notes have no `name`.
 function showcaseNodeLabel(node: ShowcaseNode | null | undefined): string {
   if (!node) {
     return "item";
@@ -132,7 +132,7 @@ function showcaseNodeTypeLabel(node: ShowcaseNode | null | undefined): string {
 }
 
 // The parent id of a node, or null for a top-level node (and for an id that is
-// not in this tree). Insert-after and remove focus both need it.
+// Not in this tree). Insert-after and remove focus both need it.
 function findParentId(
   nodes: ShowcaseNode[] | null | undefined,
   nodeId: number,
@@ -153,7 +153,7 @@ function findParentId(
 }
 
 // The card node that displays a Note. Ownership is per Note, so a mark repaints
-// the tree at this node; `null` when the Note is not in this Showcase.
+// The tree at this node; `null` when the Note is not in this Showcase.
 function findNodeIdForNote(
   nodes: ShowcaseNode[] | null | undefined,
   noteId: number,
@@ -174,7 +174,7 @@ function findNodeIdForNote(
 }
 
 // Replace one node anywhere in the tree, keeping the same references when the
-// id is not present so React does not re-render untouched branches.
+// Id is not present so React does not re-render untouched branches.
 function updateNodeTree(
   nodes: ShowcaseNode[],
   nodeId: number,
@@ -223,7 +223,7 @@ function removeNodeTree(nodes: ShowcaseNode[], nodeId: number): ShowcaseNode[] {
 }
 
 // Apply a batch of just-added children under their parent, anywhere in the tree,
-// from the server's rows — no full refetch.
+// From the server's rows — no full refetch.
 function appendChildren(
   nodes: ShowcaseNode[],
   parentId: number,
@@ -246,7 +246,7 @@ function appendChildren(
 }
 
 // Put a parent's children into the given id order, keeping any node the caller
-// omitted at the end (defensive: the server rejects a partial list anyway).
+// Omitted at the end (defensive: the server rejects a partial list anyway).
 function applyChildOrder(
   children: ShowcaseNode[],
   orderedIds: number[],
@@ -267,7 +267,7 @@ function applyChildOrder(
 }
 
 // Apply a reorder to the local tree without refetching: the top level when the
-// parent is null, otherwise the matching parent's children.
+// Parent is null, otherwise the matching parent's children.
 function reorderNodeTree(
   nodes: ShowcaseNode[],
   parentId: number | null,
@@ -284,7 +284,7 @@ function reorderNodeTree(
 }
 
 // Insert one already-removed node under a parent at `index` (the final
-// zero-based position). The top level is `parentId == null`.
+// Zero-based position). The top level is `parentId == null`.
 function insertNodeTree(
   nodes: ShowcaseNode[],
   parentId: number | null,
@@ -305,9 +305,9 @@ function insertNodeTree(
 }
 
 // Reparent one node without refetching: remove it from wherever it sits, then
-// insert it under `parentId` at the final index. A target inside the moved
-// subtree is refused on the server, so the helper returns the tree untouched
-// rather than silently duplicating the node.
+// Insert it under `parentId` at the final index. A target inside the moved
+// Subtree is refused on the server, so the helper returns the tree untouched
+// Rather than silently duplicating the node.
 function moveNodeTree(
   nodes: ShowcaseNode[],
   nodeId: number,
@@ -332,8 +332,8 @@ function moveNodeTree(
 }
 
 // The final index for appending a node to a sibling list that may still hold
-// it. The server's `position` counts the list after the source is removed, so
-// both drag drops and the move dialog share this one calculation.
+// It. The server's `position` counts the list after the source is removed, so
+// Both drag drops and the move dialog share this one calculation.
 function appendPositionFor(
   children: ShowcaseNode[] | null | undefined,
   nodeId: number,
@@ -344,7 +344,7 @@ function appendPositionFor(
 // The number of note nodes anywhere in the tree. The presentation header's
 // "N notes" total reads this (falls back to the showcase row before load).
 // Every Note id presented by a Note leaf. Grouping covers do not count: the
-// tray's "in this showcase" rule is about cards, not decorations.
+// Tray's "in this showcase" rule is about cards, not decorations.
 function collectShowcaseNoteIds(
   nodes: ShowcaseNode[] | null | undefined,
 ): number[] {
@@ -380,7 +380,7 @@ function countNoteNodes(nodes: ShowcaseNode[]): number {
 }
 
 // View mode keeps a Grouping when anything presentable sits beneath it: a note
-// leaf or a Catalog entry. An entry is always a planned position, so hiding the
+// Leaf or a Catalog entry. An entry is always a planned position, so hiding the
 // Grouping would hide the checklist's empty slots too.
 function isPresentable(node: ShowcaseNode): boolean {
   return (
@@ -391,9 +391,9 @@ function isPresentable(node: ShowcaseNode): boolean {
 }
 
 // View mode hides empty Groupings (nothing presentable beneath them) so the
-// presentation never shows an empty card; edit mode keeps them so they can be
-// filled. Notes and Categories pass through untouched — Categories are filtered
-// at the section level, not here.
+// Presentation never shows an empty card; edit mode keeps them so they can be
+// Filled. Notes and Categories pass through untouched — Categories are filtered
+// At the section level, not here.
 function visibleChildNodes(
   children: ShowcaseNode[],
   editMode: boolean,
@@ -418,13 +418,13 @@ function isNoteNode(node: ShowcaseNode | null | undefined): boolean {
 }
 
 // A Placeholder is one planned position: it holds no note, so it is always
-// unseen until the collector replaces it with a real note card.
+// Unseen until the collector replaces it with a real note card.
 function catalogEntryState(): OwnershipState {
   return "unseen";
 }
 
 // A note leaf has no unseen state: it is the library record, so its own flag
-// is the whole answer.
+// Is the whole answer.
 function showcaseNoteState(
   node: ShowcaseNode | null | undefined,
 ): OwnershipState {
@@ -447,8 +447,8 @@ function nodeCatalogState(
 }
 
 // Presentation order for a catalog: one slide per owned note leaf, in tree
-// order. Seen and unseen cards are skipped, and a planned position never
-// presents because it holds no note.
+// Order. Seen and unseen cards are skipped, and a planned position never
+// Presents because it holds no note.
 function catalogPresentationNotes(
   nodes: ShowcaseNode[] | null | undefined,
 ): { nodeId: number; note: Note }[] {
@@ -475,7 +475,7 @@ function catalogPresentationNotes(
 }
 
 // Header and filter counts over every card in the tree: Catalog entries and
-// note leaves. `complete` means nothing is missing (no seen and no unseen).
+// Note leaves. `complete` means nothing is missing (no seen and no unseen).
 // The sidebar row is entry-based instead (see `showcaseCountLabel`).
 export interface CatalogCounts {
   owned: number;
@@ -511,9 +511,9 @@ function catalogCounts(
 }
 
 // Apply one of the catalog filters without losing the containers that hold a
-// match. Entries and note leaves match by state; a Grouping survives only when
-// a match sits beneath it, and an empty Category drops out so no section
-// renders bare. `all` hands the tree back untouched.
+// Match. Entries and note leaves match by state; a Grouping survives only when
+// A match sits beneath it, and an empty Category drops out so no section
+// Renders bare. `all` hands the tree back untouched.
 function filterCatalogTree(
   nodes: ShowcaseNode[],
   filter: string | null | undefined,
@@ -552,7 +552,7 @@ function filterCatalogTree(
 }
 
 // The entry's shortest identity, for the empty well and a manager's heading:
-// the catalog value, else the denomination, else "Unidentified".
+// The catalog value, else the denomination, else "Unidentified".
 function catalogEntryIdentity(
   entry: Partial<CatalogEntry> | null | undefined,
 ): string {
@@ -564,8 +564,8 @@ function catalogEntryIdentity(
 }
 
 // The entry's one-line caption for cards, previews, and the editor: catalog
-// value · date · denomination, falling back to the identity when the entry
-// carries no details.
+// Value · date · denomination, falling back to the identity when the entry
+// Carries no details.
 // `compact` is the small card's `P17` form of the catalog value.
 function catalogEntryCaption(
   entry: Partial<CatalogEntry> | null | undefined,
@@ -578,8 +578,8 @@ function catalogEntryCaption(
 }
 
 // The entry's identity for accessible names and managers: its own catalog
-// metadata, because the position and the record are independent. Falls back to
-// the denomination, then to "Unidentified".
+// Metadata, because the position and the record are independent. Falls back to
+// The denomination, then to "Unidentified".
 function catalogEntryLabel(
   entry: Partial<CatalogEntry> | null | undefined,
 ): string {
@@ -593,8 +593,8 @@ function catalogEntryLabel(
 }
 
 // One entry's catalog metadata as the wire shape carries it: five trimmed
-// strings. A partial entry feeds it. Notes are the entry's own reminder, never
-// the linked Note's notes field.
+// Strings. A partial entry feeds it. Notes are the entry's own reminder, never
+// The linked Note's notes field.
 function normalizeCatalogEntry(
   entry: Partial<CatalogEntry> | null | undefined,
 ): CatalogEntry {
@@ -610,7 +610,7 @@ function normalizeCatalogEntry(
 }
 
 // Metadata equality ignores surrounding whitespace, the only difference the
-// form can introduce without meaning a change.
+// Form can introduce without meaning a change.
 function sameCatalogEntry(
   left: Partial<CatalogEntry> | null | undefined,
   right: Partial<CatalogEntry> | null | undefined,
@@ -624,8 +624,8 @@ function sameCatalogEntry(
 }
 
 // Mark one Note owned or not owned everywhere the tree shows it: its note
-// leaves. The flag is the library record's, so one change repaints every card
-// in every Showcase that displays the same note.
+// Leaves. The flag is the library record's, so one change repaints every card
+// In every Showcase that displays the same note.
 // Returns the same tree when the note is absent or already carries the flag.
 function setNoteOwned(
   nodes: ShowcaseNode[] | null | undefined,
@@ -659,8 +659,8 @@ function setNoteOwned(
 }
 
 // The Note's owned flag as the tree currently holds it. An ownership write
-// reads this, not the render-time Note, so a second write (Undo) reverts from
-// the live value rather than from the value before the first write.
+// Reads this, not the render-time Note, so a second write (Undo) reverts from
+// The live value rather than from the value before the first write.
 function noteOwnedInTree(
   nodes: ShowcaseNode[],
   noteId: number,
@@ -683,8 +683,8 @@ function noteOwnedInTree(
 }
 
 // The showcase list row's sidebar count. A catalog showcase prints owned over
-// total entries; a presentation-only showcase keeps its note count. `null`
-// lets the sidebar fall back to initials when the payload has no count yet.
+// Total entries; a presentation-only showcase keeps its note count. `null`
+// Lets the sidebar fall back to initials when the payload has no count yet.
 function showcaseCountLabel(
   showcase:
     | Pick<

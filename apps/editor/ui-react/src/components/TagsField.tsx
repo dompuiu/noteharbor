@@ -27,9 +27,9 @@ import { TagSuggestionsToggle } from "./TagSuggestionsToggle";
 
 const TAG_SEARCH_DEBOUNCE_MS = 250,
   // Controlled tags field in the Table screen filter's visual language:
-  // chips + inline input in one box, portal dropdown anchored under it.
+  // Chips + inline input in one box, portal dropdown anchored under it.
   // No data fetching inside — the parent owns `vocabulary` and can refilter
-  // it from a server via `onSearch`.
+  // It from a server via `onSearch`.
   TagsField = forwardRef<TagsFieldHandle, TagsFieldProps>(function TagsField(
     {
       ariaLabel = "Tags",
@@ -129,7 +129,7 @@ const TAG_SEARCH_DEBOUNCE_MS = 250,
 
             // The deferred focus returns from a click whose control may unmount.
             // If the click already moved focus elsewhere, leave it there instead of
-            // pulling it back into this field.
+            // Pulling it back into this field.
             if (
               !active ||
               active === document.body ||
@@ -206,7 +206,7 @@ const TAG_SEARCH_DEBOUNCE_MS = 250,
             focus: () => inputRef.current?.focus(),
             select: () => inputRef.current?.select(),
             // Commit from outside (e.g. a suggestion cloud below the field)
-            // through the same dedupe/limit path as typing.
+            // Through the same dedupe/limit path as typing.
             add: (raw) => commitRaw(raw),
           }));
 
@@ -249,15 +249,15 @@ const TAG_SEARCH_DEBOUNCE_MS = 250,
                 (!isOpen || navList.length === 0)
               ) {
                 // Suggestion dropdown is closed (or has nothing to suggest): let the
-                // parent move focus elsewhere (e.g. into table rows) instead of
-                // opening the dropdown. While open with suggestions, ArrowDown keeps
-                // navigating them (handled below).
+                // Parent move focus elsewhere (e.g. into table rows) instead of
+                // Opening the dropdown. While open with suggestions, ArrowDown keeps
+                // Navigating them (handled below).
                 onArrowDown(event);
                 return;
               }
               if (event.key === "Escape" && isOpen) {
                 // Escape dismisses the list first and must not reach the surface
-                // around the field (the bulk Tag panel), or one key would close both.
+                // Around the field (the bulk Tag panel), or one key would close both.
                 closeSuggestions();
                 event.stopPropagation();
                 return;
@@ -269,7 +269,7 @@ const TAG_SEARCH_DEBOUNCE_MS = 250,
                 navList[highlighted]
               ) {
                 // A dismissed list can leave a highlight on the suggestion the user
-                // walked to; Enter commits that, not the raw draft.
+                // Walked to; Enter commits that, not the raw draft.
                 event.preventDefault();
                 pick(navList[highlighted]);
                 return;
@@ -283,7 +283,7 @@ const TAG_SEARCH_DEBOUNCE_MS = 250,
                 return;
               }
               // Tab is intentionally not intercepted: it moves focus to the next
-              // element, and the blur handler below closes the dropdown.
+              // Element, and the blur handler below closes the dropdown.
             }
 
             function handlePaste(event: ReactClipboardEvent<HTMLInputElement>) {
@@ -317,7 +317,7 @@ const TAG_SEARCH_DEBOUNCE_MS = 250,
                     {value.length > 0 ? (
                       value.map((tag) => (
                         // Same chip as the table filter's, but the value is not an
-                        // in-place editor here: the drawn cross is the only control.
+                        // In-place editor here: the drawn cross is the only control.
                         <span
                           className="tags-filter-chip table-filter-chip"
                           key={tag}
@@ -365,7 +365,7 @@ const TAG_SEARCH_DEBOUNCE_MS = 250,
                       onDoubleClick={() => setIsOpen(true)}
                       onBlur={(event) => {
                         // Focus moving into the portaled dropdown (clicking a
-                        // suggestion) keeps it open; anything else closes it.
+                        // Suggestion) keeps it open; anything else closes it.
                         if (
                           dropdownRef.current?.contains(event.relatedTarget)
                         ) {

@@ -11,7 +11,7 @@ import type { CatalogEntry } from "../types/domain";
 import { textValue } from "../lib/text";
 
 // ShowcaseCatalogWell is still untyped; the form passes it the preview's
-// identity and the card grid passes no identity.
+// Identity and the card grid passes no identity.
 const ShowcaseCatalogWellView =
   ShowcaseCatalogWell as unknown as ComponentType<{
     identity?: string | null;
@@ -26,8 +26,8 @@ interface ShowcaseCatalogShellFormProps {
 }
 
 // Shared by the merged Add dialog and the Edit details dialog. A catalog shell
-// is only a planned position: catalog metadata and its own reminder, never a
-// library note. Commas split several shells that share the remaining fields.
+// Is only a planned position: catalog metadata and its own reminder, never a
+// Library note. Commas split several shells that share the remaining fields.
 function parseCatalogNumbers(raw: unknown): string[] {
   return textValue(raw ?? "")
     .split(",")

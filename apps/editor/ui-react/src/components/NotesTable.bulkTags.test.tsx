@@ -289,8 +289,8 @@ describe("bulk Tag editing from the selection bar", () => {
       expect(tagRow(panel, "For sale")).toHaveTextContent("1/3");
 
       // Focusing the add field no longer dumps the vocabulary open: the list
-      // waits for the chevron (or typing) and then shows coverage for a Tag
-      // only some selected notes carry.
+      // Waits for the chevron (or typing) and then shows coverage for a Tag
+      // Only some selected notes carry.
       {
         const input = within(panel).getByRole("combobox", {
           name: "Add a tag",

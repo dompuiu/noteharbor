@@ -21,8 +21,8 @@ interface ShowcaseFilterRailProps {
 }
 
 // The view rail belongs to every Showcase: the card filter chips, the one
-// ownership reading for the level, and the layout, photo size and slideshow
-// controls.
+// Ownership reading for the level, and the layout, photo size and slideshow
+// Controls.
 export function ShowcaseFilterRail({
   cardFilter,
   catalogLayout,

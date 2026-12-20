@@ -29,7 +29,7 @@ describe("sidebar pin preference", () => {
   });
 
   // A bare `true` from another writer, a stale value, or a cleared store must
-  // never leave the rail pinned by accident.
+  // Never leave the rail pinned by accident.
   test("anything but the stored true value reads as unpinned", () => {
     expect.hasAssertions();
 

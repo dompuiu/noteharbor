@@ -29,8 +29,8 @@ interface UseShowcaseViewOptions {
 }
 
 // What the URL and the filter make of the tree: the drilled level, its cards,
-// the counts and meter, and the live-region sentence. The keyboard hand-off
-// after a level jump lives here too, because both read the same path.
+// The counts and meter, and the live-region sentence. The keyboard hand-off
+// After a level jump lives here too, because both read the same path.
 export function useShowcaseView({
   nodes,
   loading,
@@ -59,7 +59,7 @@ export function useShowcaseView({
       : displayChildren,
     isRootExpanded = displayNode == null,
     // An empty Showcase already has its own invitation; a filter on it must not
-    // stack a second empty box on top.
+    // Stack a second empty box on top.
     filterEmpty =
       filterActive &&
       filteredDisplayChildren.length === 0 &&
@@ -68,13 +68,13 @@ export function useShowcaseView({
       CARD_FILTERS.find((filter) => filter.value === cardFilter) ??
       CARD_FILTERS[0],
     // One slide per owned card: a catalog entry uses its primary, a note leaf
-    // its own Note. Seen and unseen cards are skipped. A presentation-only
+    // Its own Note. Seen and unseen cards are skipped. A presentation-only
     // Showcase reads note leaves through the same owned flag.
     levelTotals = catalogCounts(displayChildren),
     meterAria = showcaseMeterAria(levelTotals),
     // The chips and the meter describe the level on screen, never the whole
     // Showcase: drilled into a Grouping, "All 3" has to agree with the three
-    // cards beneath it. At the root the two readings are the same.
+    // Cards beneath it. At the root the two readings are the same.
     announcedCount = filterActive
       ? catalogCounts(filteredDisplayChildren).total
       : levelTotals.total,
@@ -101,7 +101,7 @@ export function useShowcaseView({
   }
 
   // The hub-owned `new` draft route is retired: a showcase row exists before
-  // its view opens, so a non-numeric id can only be a stale bookmark.
+  // Its view opens, so a non-numeric id can only be a stale bookmark.
   useEffect(() => {
     if (!Number.isInteger(showcaseId) || showcaseId <= 0) {
       void navigate(SHOWCASE_ROUTES.showcases, { replace: true });
@@ -109,7 +109,7 @@ export function useShowcaseView({
   }, [navigate, showcaseId]);
 
   // A `?node=` that no longer resolves falls back to the root, keeping the
-  // editor hash beside it.
+  // Editor hash beside it.
   useEffect(() => {
     if (loading || !entryNode) {
       return;
@@ -148,7 +148,7 @@ export function useShowcaseView({
     const name = displayNode ? displayNode.name : showcaseName,
       noun = announcedCount === 1 ? "card" : "cards",
       // A filter change re-announces on purpose: the count is the answer to the
-      // filter, so the live region names the filter it counted.
+      // Filter, so the live region names the filter it counted.
       filterSuffix =
         cardFilter !== "all"
           ? `, ${activeFilter.label.toLowerCase()} filter`

@@ -13,8 +13,8 @@ interface TableEmptyContentProps {
 }
 
 // The one body row the screen still owns: the empty view. It says which kind
-// of empty this is, because a failed filter and a fresh collection need
-// different recoveries.
+// Of empty this is, because a failed filter and a fresh collection need
+// Different recoveries.
 export function TableEmptyContent({
   hasActiveFilters,
   isCollectionEditing,
@@ -30,8 +30,8 @@ export function TableEmptyContent({
 
   if (notesCount) {
     // A filter that matches nothing is the most travelled error path in the
-    // screen: say the view is empty, not the collection, and put a recovery
-    // next to it.
+    // Screen: say the view is empty, not the collection, and put a recovery
+    // Next to it.
     return (
       <div className="table-empty-state">
         <p className="table-empty-title">No notes match the active filters.</p>
@@ -51,9 +51,9 @@ export function TableEmptyContent({
   }
 
   // An empty collection is a first-run moment, not a failed query: it names
-  // itself, offers both ways a note can arrive, and says where the new note
-  // will land. The filtered-empty state above explains the filter model
-  // instead, so the two never read alike.
+  // Itself, offers both ways a note can arrive, and says where the new note
+  // Will land. The filtered-empty state above explains the filter model
+  // Instead, so the two never read alike.
   return (
     <div className="table-empty-state">
       <p className="table-empty-title">No notes in this collection yet.</p>

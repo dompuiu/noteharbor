@@ -222,7 +222,7 @@ describe("useListboxNavigation", () => {
     expect(nav.press("Escape").handled).toBe(true);
     expect(nav.onEscape).toHaveBeenCalledTimes(1);
     // A field that wants Escape not to reach the surface adds the stop in its
-    // own callback; the hook only prevents the default.
+    // Own callback; the hook only prevents the default.
     expect(nav.press("Escape").event.stopPropagation).not.toHaveBeenCalled();
 
     expect(nav.press("Tab").handled).toBe(true);

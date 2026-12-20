@@ -1,11 +1,11 @@
 // Roving focus for a menu panel: Arrow Down/Up move through the items and
-// wrap at the ends, Home/End jump to the first and last. The menu is
-// portalled, so the key would otherwise bubble through the component tree
-// into the table's roving-cursor shortcuts; claiming it here keeps menu
-// navigation self-contained.
+// Wrap at the ends, Home/End jump to the first and last. The menu is
+// Portalled, so the key would otherwise bubble through the component tree
+// Into the table's roving-cursor shortcuts; claiming it here keeps menu
+// Navigation self-contained.
 //
 // `itemSelector` is the menu's item role (`menuitem`, `menuitemradio`), so
-// every menu caller shares one implementation of the traversal.
+// Every menu caller shares one implementation of the traversal.
 
 type MenuItem = HTMLElement & { disabled?: boolean };
 
@@ -15,7 +15,7 @@ export function handleMenuNavigation(
   itemSelector: string,
 ): void {
   // A disabled item is not a stop: native focus() refuses it, which would
-  // otherwise leave the arrow key stuck on its neighbour.
+  // Otherwise leave the arrow key stuck on its neighbour.
   const items = [
     ...(panel?.querySelectorAll<MenuItem>(itemSelector) ?? []),
   ].filter(

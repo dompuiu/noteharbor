@@ -7,7 +7,7 @@ interface ShowcaseDragDockProps {
 }
 
 // The canvas-level drag readout and the ancestor rail. The rail is the only
-// outdent gesture when the target level's cards are not on screen.
+// Outdent gesture when the target level's cards are not on screen.
 export function ShowcaseDragDock({
   displayPath,
   outcomeLabel,

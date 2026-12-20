@@ -127,8 +127,8 @@ function NotesTable({
         resetColumnScrollRef,
       }),
       // Table structure — sort and visible columns — is one saved, per-collection
-      // preference. Filters, search and selection are not: they are seeded from a
-      // slideshow URL when it carries context and otherwise start empty.
+      // Preference. Filters, search and selection are not: they are seeded from a
+      // Slideshow URL when it carries context and otherwise start empty.
       {
         resetSort,
         sortDirection,
@@ -162,26 +162,26 @@ function NotesTable({
       }),
       [actionError, setActionError] = useState(""),
       // The toast owns its message and timer; the table only tells it when to
-      // show one. Messages go through the shell's host, so the sidebar and every
-      // other chrome surface share the same card. A table rendered on its own
-      // mounts its own host instead; the shell's presence removes the local one,
-      // so the app never shows two.
+      // Show one. Messages go through the shell's host, so the sidebar and every
+      // Other chrome surface share the same card. A table rendered on its own
+      // Mounts its own host instead; the shell's presence removes the local one,
+      // So the app never shows two.
       shellToastRef = useToastHost(),
       localToastRef = useRef<ToastHandle | null>(null),
       // The shell host's ref may be a ref object or a callback; the table only
-      // reads `.current`, so narrow it at the boundary.
+      // Reads `.current`, so narrow it at the boundary.
       toastRef: RefObject<ToastHandle | null> =
         (shellToastRef as RefObject<ToastHandle | null> | null) ??
         localToastRef,
       // A hand-off from another table (a move or create that redirected here):
-      // the notes to reveal, in the order the move saw them, once this table's
-      // own list has landed. The first id is the one that takes focus.
+      // The notes to reveal, in the order the move saw them, once this table's
+      // Own list has landed. The first id is the one that takes focus.
       pendingHighlightNoteIdsRef = useRef<number[] | null>(null),
       // A move or a create that switched collections lands here with a one-shot
-      // hand-off: the toast to show on this table, and the notes to reveal. It
-      // also reopens the destination fresh: default sort, no filters, no search.
+      // Hand-off: the toast to show on this table, and the notes to reveal. It
+      // Also reopens the destination fresh: default sort, no filters, no search.
       // The route state is cleared at once so a refresh or a back-navigation does
-      // not replay it.
+      // Not replay it.
       handoffState = location.state as {
         toast?: ReactNode;
         highlightNoteIds?: number[];
@@ -304,13 +304,13 @@ function NotesTable({
 
         function focusTableAnchor() {
           // With no rows left there is no row to land on. Keeping focus on the
-          // anchor rather than letting it fall to <body> preserves the table's
+          // Anchor rather than letting it fall to <body> preserves the table's
           // Escape and Tab behaviour.
           tableFocusAnchorRef.current?.focus({ preventScroll: true });
         }
 
         // Reset view only undoes view state; the column choice is structure and
-        // stays put.
+        // Stays put.
         function resetTableState() {
           clearFiltersAndResetDraft();
           resetSort();
@@ -318,7 +318,7 @@ function NotesTable({
         }
 
         // The table controller is shared with the All notes screen: cursor, find,
-        // column geometry, the pan gesture and the row models all live in one hook.
+        // Column geometry, the pan gesture and the row models all live in one hook.
         {
           const table = useNotesTable({
               allRows: notes,
@@ -330,8 +330,8 @@ function NotesTable({
               onFocusAnchor: focusTableAnchor,
               onPanEnd: () => {
                 // A pan captures the pointer to the scroller, so the row's mouseup may
-                // never run. Reset here so a stale press flag cannot suppress a later
-                // keyboard paint.
+                // Never run. Reset here so a stale press flag cannot suppress a later
+                // Keyboard paint.
                 mouseFocusSuppressRef.current = false;
               },
               onSearchAll: clearFiltersAndResetDraft,
@@ -370,9 +370,9 @@ function NotesTable({
               } = useThumbPreview({ tableScrollRef }),
               clearRowCursor = useCallback(() => {
                 // The keyboard cursor is focus memory plus paint: both must drop
-                // together so the highlight can never outlive its focus target or
-                // vice versa. The last-focused-row memory is deliberately left alone —
-                // it is what lets the editor overlay hand the cursor back on close.
+                // Together so the highlight can never outlive its focus target or
+                // Vice versa. The last-focused-row memory is deliberately left alone —
+                // It is what lets the editor overlay hand the cursor back on close.
                 focusedRowIdRef.current = null;
                 setActiveNoteId(null);
               }, [focusedRowIdRef, setActiveNoteId]),
@@ -557,8 +557,8 @@ function NotesTable({
                 setNotes,
               }),
               // The bulk bar and Alt+Up/Down share one unit: the whole selection when it
-              // is contiguous, nothing when it has gaps. The run stays computed while an
-              // order save is in flight so the bar's arrows never unmount under focus.
+              // Is contiguous, nothing when it has gaps. The run stays computed while an
+              // Order save is in flight so the bar's arrows never unmount under focus.
               selectionReorderRun = useMemo(
                 () =>
                   reorderRail ? selectedRunFor(notes, selectedIdSet) : null,
@@ -619,7 +619,7 @@ function NotesTable({
             });
 
             // The window-level shortcuts live in one hook: the screen passes the view it
-            // owns, the handler decides which surface a key belongs to.
+            // Owns, the handler decides which surface a key belongs to.
             useTableShortcuts({
               activeNoteId,
               announceReorderBlock,
@@ -852,8 +852,8 @@ function NotesTable({
                             onClose: () => setMoveRequest(null),
                             onMoved: (destinationId, movedCount) => {
                               // Both sides of the move: this table drops the rows and the
-                              // destination gains them, whether the move stays here or
-                              // opens the destination's table next.
+                              // Destination gains them, whether the move stays here or
+                              // Opens the destination's table next.
                               onNoteCountChange?.(
                                 collectionId,
                                 Math.max(0, notes.length - movedCount),

@@ -2,10 +2,10 @@
 //
 // Every managed image URL the editor builds is versioned with the note's
 // `updated_at`, so a URL's bytes never change. A speculative load therefore
-// only has to happen once per URL; the browser's HTTP cache serves every later
-// paint. A small bounded set of `Image` objects is kept alive so the decoded
-// frame survives too, and speculative loads are marked low priority so they
-// never compete with the image the collector is looking at.
+// Only has to happen once per URL; the browser's HTTP cache serves every later
+// Paint. A small bounded set of `Image` objects is kept alive so the decoded
+// Frame survives too, and speculative loads are marked low priority so they
+// Never compete with the image the collector is looking at.
 import { useEffect, useEffectEvent } from "react";
 
 type CacheKind = "full" | "thumbnail";
@@ -26,9 +26,9 @@ interface ImageSource {
 }
 
 // Full-size plate scans run to several megabytes, and a decoded frame is much
-// larger than the file. Thumbnails are tiny by comparison, so the two sizes
-// get their own budgets: a walk over slides can hold a window of thumbnails
-// without evicting the full plate the popover is about to show.
+// Larger than the file. Thumbnails are tiny by comparison, so the two sizes
+// Get their own budgets: a walk over slides can hold a window of thumbnails
+// Without evicting the full plate the popover is about to show.
 const CACHE_LIMITS: Record<CacheKind, number> = { full: 4, thumbnail: 8 },
   preloadedImages: Record<CacheKind, Map<string, HTMLImageElement>> = {
     full: new Map(),
@@ -99,7 +99,7 @@ function preloadImage(
     }
 
     // A failed speculative load must not poison the cache: drop it so a later
-    // open retries instead of reusing a dead image element.
+    // Open retries instead of reusing a dead image element.
     image.onerror = () => {
       if (images.get(src) === image) {
         images.delete(src);
@@ -125,7 +125,7 @@ function preloadImages(
 }
 
 // The live element for an already-warmed URL, so a caller can skip a second
-// probe and decode when the frame is ready to paint.
+// Probe and decode when the frame is ready to paint.
 function getPreloadedImage(
   src: unknown,
   { cache = "full" }: { cache?: CacheKind } = {},
@@ -146,8 +146,8 @@ function getPreloadedImage(
 }
 
 // The previous/next sources in a wrapping image sequence, skipping a
-// neighbour that is the same image as the open one (a note with only one
-// side) and any missing source.
+// Neighbour that is the same image as the open one (a note with only one
+// Side) and any missing source.
 function neighbouringImageSources(
   items: readonly ImageSource[] | null | undefined,
   index: number,
@@ -172,8 +172,8 @@ function neighbouringImageSources(
 }
 
 // Preloads a changing set of URLs after the current paint. A non-zero `delay`
-// waits that long before asking for an idle slot, so a held arrow key does not
-// queue a fetch for every note it skips past.
+// Waits that long before asking for an idle slot, so a held arrow key does not
+// Queue a fetch for every note it skips past.
 function useImagePreload(
   srcs: readonly unknown[] | null | undefined,
   {
@@ -187,7 +187,7 @@ function useImagePreload(
       (src): src is string => typeof src === "string" && src.length > 0,
     ),
     // The callers build fresh arrays each render; the joined key is what tells
-    // the effect whether the set actually changed.
+    // The effect whether the set actually changed.
     key = urls.join("\n"),
     preloadCurrentUrls = useEffectEvent(() => {
       preloadImages(urls, { cache, decode, priority });
@@ -236,7 +236,7 @@ function useImagePreload(
       }
     };
     // The callers pass fresh arrays each render; `key` is what says whether
-    // the set of sources actually changed.
+    // The set of sources actually changed.
   }, [cache, decode, delay, key, priority]);
 }
 

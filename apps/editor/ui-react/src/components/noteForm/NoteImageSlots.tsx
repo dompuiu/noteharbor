@@ -59,8 +59,8 @@ function NoteImageSlotCard({
 }: NoteImageSlotCardProps) {
   const inputRefs = useRef<Record<string, HTMLInputElement | null>>({}),
     // Whether the card was already focused when the pointer went down: a click
-    // on an unfocused card only selects it, while a click on the selected card
-    // opens its file picker.
+    // On an unfocused card only selects it, while a click on the selected card
+    // Opens its file picker.
     openPickerOnClickRef = useRef(false),
     currentImage = pickImage(images.currentImages, slot.type, slot.variant),
     pendingPreview = images.imagePreviews[slot.key],
@@ -83,7 +83,7 @@ function NoteImageSlotCard({
     headerId = `${imagesGroupId}-${slot.key}-label`,
     isPasteTarget = images.activePasteSlot === slot.key,
     // Provenance and pending state are plain meta text, never a status chip:
-    // that hue belongs to a message.
+    // That hue belongs to a message.
     metaText = slotMetaText({
       hasExistingImage,
       hasPendingImage,
@@ -170,13 +170,13 @@ function NoteImageSlotCard({
         }
         onClick={(event) => {
           // `detail` is 0 for keyboard and assistive activation, which opens
-          // the picker on the already-selected card.
+          // The picker on the already-selected card.
           const opensPicker =
             event.detail === 0 || openPickerOnClickRef.current;
           openPickerOnClickRef.current = false;
           images.setActivePasteSlot(slot.key);
           // Clicking a button does not focus it on every platform, and paste
-          // needs the card to hold focus.
+          // Needs the card to hold focus.
           event.currentTarget.focus();
           if (opensPicker) {
             inputRefs.current[slot.key]?.click();

@@ -1,7 +1,7 @@
 // Stringify a JSON-ish value for a label, a filter, or a search key.
 //
 // Strings pass through unchanged; other primitives use String. Arrays and
-// objects use JSON so a value never renders as "[object Object]".
+// Objects use JSON so a value never renders as "[object Object]".
 export function textValue(value: unknown): string {
   if (value == null) {
     return "";

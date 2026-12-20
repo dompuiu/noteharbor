@@ -12,9 +12,9 @@ const TRANSFER_POLL_INTERVAL_MS = 500,
   };
 
 // The server reports one long operation at a time. A transfer in flight polls
-// faster so the progress overlay follows it; otherwise a slow poll is enough
-// to notice an operation started elsewhere. A failed poll keeps the last known
-// status rather than blanking the screen.
+// Faster so the progress overlay follows it; otherwise a slow poll is enough
+// To notice an operation started elsewhere. A failed poll keeps the last known
+// Status rather than blanking the screen.
 export function useOperationStatus(isTransferring: boolean): OperationStatus {
   const [operationStatus, setOperationStatus] =
     useState<OperationStatus>(IDLE_STATUS);

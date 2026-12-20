@@ -9,8 +9,8 @@ const CHAR_WIDTH_PX = 8,
   MEDIUM_COLUMN_WIDTH = 80,
   NARROW_COLUMN_WIDTH = 10;
 
-// jsdom has no canvas backend, so the plan's text measure needs a stand-in
-// whose widths are predictable (CHAR_WIDTH_PX per character).
+// `jsdom` has no canvas backend, so the plan's text measure needs a stand-in
+// Whose widths are predictable (CHAR_WIDTH_PX per character).
 let measureText: Mock<(text: string) => { width: number }>;
 
 beforeEach(() => {

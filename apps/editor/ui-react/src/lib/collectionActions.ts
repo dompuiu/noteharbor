@@ -1,6 +1,6 @@
 // Deleting a collection is offered in two places — the table header's inline
-// actions on the view screen and the edit mode's buttons — so the destructive
-// confirmation lives here and cannot drift between them.
+// Actions on the view screen and the edit mode's buttons — so the destructive
+// Confirmation lives here and cannot drift between them.
 export function collectionDeleteConfirmation(name: string): {
   body: string;
   confirmLabel: string;

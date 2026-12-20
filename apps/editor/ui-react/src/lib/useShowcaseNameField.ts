@@ -10,7 +10,7 @@ interface UseShowcaseNameFieldOptions {
 }
 
 // The Showcase title as a field. The row owns the name; the draft exists only
-// while the field is open, and Save/Cancel close it.
+// While the field is open, and Save/Cancel close it.
 export function useShowcaseNameField({
   showcase,
   showcaseName,
@@ -23,8 +23,8 @@ export function useShowcaseNameField({
     nameFieldRef = useRef<HTMLInputElement | null>(null),
     nameTitleButtonRef = useRef<HTMLButtonElement | null>(null),
     // Keep the local draft in step with the provider row. The draft only exists
-    // while the title is a field; opening the field seeds it from the row and
-    // closing it drops back to the row's name.
+    // While the title is a field; opening the field seeds it from the row and
+    // Closing it drops back to the row's name.
     [syncedShowcaseName, setSyncedShowcaseName] = useState(showcaseName);
   if (!renamingName && syncedShowcaseName !== showcaseName) {
     setSyncedShowcaseName(showcaseName);
@@ -32,7 +32,7 @@ export function useShowcaseNameField({
   }
 
   // Entering the rename lands the cursor in the title field, selected, so the
-  // name can be retyped at once.
+  // Name can be retyped at once.
   useEffect(() => {
     if (!renamingName) {
       return;

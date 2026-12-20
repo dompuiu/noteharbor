@@ -14,7 +14,7 @@ interface ShowcaseNotePickerHeaderProps {
 }
 
 // The picker's visual table header. The accessible name carries the sort
-// state, because the header is not a real table with aria-sort.
+// State, because the header is not a real table with aria-sort.
 export function ShowcaseNotePickerHeader({
   allVisibleSelected,
   catalogFinder,

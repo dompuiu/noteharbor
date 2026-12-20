@@ -22,8 +22,8 @@ interface UseShowcaseTreeOptions {
 }
 
 // The tree the canvas renders, plus the writes every action shares: one place
-// reports a failure to the banner and the toast, one place patches a server
-// node into the tree, and one place puts a created batch after its anchor.
+// Reports a failure to the banner and the toast, one place patches a server
+// Node into the tree, and one place puts a created batch after its anchor.
 export function useShowcaseTree({
   showcaseId,
   refreshShowcases,
@@ -39,7 +39,7 @@ export function useShowcaseTree({
       [loading, setLoading] = useState(true),
       [loadError, setLoadError] = useState(""),
       // Bumping this re-runs the load effect: the failed-load card's Try again
-      // pill asks for the same fetch again instead of a page reload.
+      // Pill asks for the same fetch again instead of a page reload.
       [loadAttempt, setLoadAttempt] = useState(0),
       [actionError, setActionError] = useState(""),
       [announcement, setAnnouncement] = useState(""),
@@ -109,8 +109,8 @@ export function useShowcaseTree({
     }
 
     // Put freshly created nodes immediately after the item the menu named, or at
-    // the end of the parent. The server appends on create, so an insert-after is
-    // a follow-up reorder of the whole sibling list.
+    // The end of the parent. The server appends on create, so an insert-after is
+    // A follow-up reorder of the whole sibling list.
     async function placeCreated(
       parentId: number | null,
       afterId: number | null,
@@ -143,7 +143,7 @@ export function useShowcaseTree({
           reportActionError(error, "Could not place the new item.");
 
           // The server created the nodes but kept them at the end. Refetch so
-          // the canvas never claims an order the server did not accept.
+          // The canvas never claims an order the server did not accept.
           try {
             const tree = await getShowcaseTree(showcaseId);
             setNodes(tree.nodes);
@@ -181,7 +181,7 @@ export function useShowcaseTree({
     }
 
     // An unused pool label can be deleted straight from the suggestion list; the
-    // dialog keeps itself open and the row disappears once the write lands.
+    // Dialog keeps itself open and the row disappears once the write lands.
     async function handleDeleteSuggestion(category: Category) {
       await deleteCategory(category.id);
       setCategories((current) =>

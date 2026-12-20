@@ -120,7 +120,7 @@ describe("NotesTable orders a column by its value, not by its text", () => {
 
     await waitFor(() => {
       // `07/12/1877` sorts as text after `1917` and `12/21/1938`, which is
-      // how the column used to read.
+      // How the column used to read.
       expect(columnValues(container, "denomination")).toEqual([
         "Oldest",
         "Year only",
@@ -223,7 +223,7 @@ describe("NotesTable orders a column by its value, not by its text", () => {
     });
 
     // The bands are visible while scanning: uncirculated 65+, choice 50–64,
-    // circulated below.
+    // Circulated below.
     {
       const badges = [...container.querySelectorAll(".table-grade")];
 

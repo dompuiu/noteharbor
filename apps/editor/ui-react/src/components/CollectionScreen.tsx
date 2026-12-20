@@ -11,8 +11,8 @@ import { TablePerfBoundary } from "./TablePerfBoundary";
 import { useToastHost } from "./Toast";
 
 // The table is the expensive part of this screen, so the opt-in dev readout
-// wraps it here rather than inside NotesTable. With the flag off the boundary
-// hands the table through untouched.
+// Wraps it here rather than inside NotesTable. With the flag off the boundary
+// Hands the table through untouched.
 function TableWithPerfReadout(props: ComponentProps<typeof NotesTable>) {
   return (
     <TablePerfBoundary>
@@ -22,7 +22,7 @@ function TableWithPerfReadout(props: ComponentProps<typeof NotesTable>) {
 }
 
 // The same panel serves a bad id and a deleted collection: the id resolves to
-// no row, so there is nothing to show but the way back.
+// No row, so there is nothing to show but the way back.
 function CollectionNotFoundPanel() {
   return (
     <div className="panel">
@@ -50,7 +50,7 @@ interface CollectionScreenProps {
 // Edit mode swaps the title for a text field with Cancel/Save beside it and
 // Delete in the rail. The notes table stays visible in both. The name draft,
 // Save and Delete live in useCollectionEditing; this component picks the
-// shape that matches the route and the record.
+// Shape that matches the route and the record.
 function CollectionScreen({ mode }: CollectionScreenProps) {
   const { id } = useParams(),
     {
@@ -103,8 +103,8 @@ function CollectionScreen({ mode }: CollectionScreenProps) {
     });
 
   // A not-yet-saved collection renders the same notes-table view as a saved
-  // one: the title is the draft text field (focused) with its Cancel/Save pair
-  // above an empty table. Save POSTs the draft; Cancel discards it.
+  // One: the title is the draft text field (focused) with its Cancel/Save pair
+  // Above an empty table. Save POSTs the draft; Cancel discards it.
   if (isNew) {
     return (
       <section className="screen-stack showcase-screen collection-screen collection-screen--edit">
@@ -129,8 +129,8 @@ function CollectionScreen({ mode }: CollectionScreenProps) {
 
   // The collection view is the notes table for that collection, so
   // `/catalog/collections/:id/view` reads the notes directly. The table owns
-  // the inline collection rename next to its title; the table already shows
-  // the loading and error states.
+  // The inline collection rename next to its title; the table already shows
+  // The loading and error states.
   if (!editMode) {
     return (
       <section className="screen-stack showcase-screen collection-screen collection-screen--view">
@@ -153,8 +153,8 @@ function CollectionScreen({ mode }: CollectionScreenProps) {
   }
 
   // Edit mode is the normal table container with the title as a text field
-  // carrying Cancel/Save, with Delete in the rail in place of the view's
-  // title controls. There is no second panel: one container, same table below.
+  // Carrying Cancel/Save, with Delete in the rail in place of the view's
+  // Title controls. There is no second panel: one container, same table below.
   if (notFound) {
     return (
       <section className="screen-stack showcase-screen collection-screen collection-screen--edit">

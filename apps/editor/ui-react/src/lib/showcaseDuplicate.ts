@@ -12,9 +12,9 @@ export interface DuplicateTreeState {
 }
 
 // The list already carries each Showcase's placed pool labels, so a target
-// that cannot take this category is disabled without reading every other
-// tree. A stale list still meets the server's own one-placement-per-label
-// rule.
+// That cannot take this category is disabled without reading every other
+// Tree. A stale list still meets the server's own one-placement-per-label
+// Rule.
 export function placesCategory(
   showcase: Showcase,
   categoryId: number | null | undefined,

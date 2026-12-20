@@ -12,8 +12,8 @@ function renderField(props: Partial<ComponentProps<typeof TagsField>> = {}) {
 
 describe("HighlightMatch", () => {
   // Suggestion rows are flex containers with a gap, so returning the match as
-  // loose text nodes would space the unhighlighted halves away from the
-  // highlighted one ("or ange tint"). The whole label must stay one item.
+  // Loose text nodes would space the unhighlighted halves away from the
+  // Highlighted one ("or ange tint"). The whole label must stay one item.
   test("keeps the matched and unmatched text in one flow", () => {
     expect.hasAssertions();
 
@@ -35,7 +35,7 @@ describe("HighlightMatch", () => {
 
 describe("TagsField chips", () => {
   // The note editor's tags must read as the same chips as the table filter's,
-  // so the two places never drift into separate visual languages.
+  // So the two places never drift into separate visual languages.
   test("chips reuse the table filter chip and remove affordances", () => {
     expect.hasAssertions();
 
@@ -55,7 +55,7 @@ describe("TagsField chips", () => {
   });
 
   // The filter lets you edit a value in place. The note editor does not: the
-  // tag label is text, and only the drawn cross removes it.
+  // Tag label is text, and only the drawn cross removes it.
   test("the tag value is not an in-place editor", () => {
     expect.hasAssertions();
 
@@ -98,7 +98,7 @@ describe("TagsField chips", () => {
   });
 
   // The filter shows Clear all as soon as one chip is present; the editor
-  // follows it instead of waiting for a second tag.
+  // Follows it instead of waiting for a second tag.
   test("Clear all is offered with a single tag", () => {
     expect.hasAssertions();
 

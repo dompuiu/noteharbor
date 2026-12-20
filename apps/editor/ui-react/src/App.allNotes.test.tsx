@@ -21,8 +21,8 @@ vi.mock("./lib/api", () => ({
 }));
 
 // The All notes table is virtualized now, so the app test needs the same
-// windowing stand-in the Table screen's tests use; the real virtualizer sees
-// no layout in jsdom and would render no rows.
+// Windowing stand-in the Table screen's tests use; the real virtualizer sees
+// No layout in `jsdom` and would render no rows.
 vi.mock("./lib/useVirtualizer", async () => {
   const { makeWindowedVirtualizer } =
     await import("./test/windowedVirtualizer");
@@ -530,7 +530,7 @@ describe("All notes screen", () => {
     );
 
     // The projected list carries no scraped details, so the slideshow asks for
-    // the full note of the row it opens.
+    // The full note of the row it opens.
     await waitFor(() => {
       expect(getNote).toHaveBeenCalledWith(THIRD_NOTE_ID, 2);
     });

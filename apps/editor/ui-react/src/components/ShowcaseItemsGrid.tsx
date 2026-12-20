@@ -26,10 +26,10 @@ function isContainer(node: ShowcaseNode): boolean {
 }
 
 // One level's cards in the always-editable canvas. Every item is draggable and
-// carries the same actions menu; the card body keeps its own presentation
-// interaction (open, preview, ownership). A Category level renders this same
-// grid under its header, so the drilled Grouping level and every Category
-// section never drift.
+// Carries the same actions menu; the card body keeps its own presentation
+// Interaction (open, preview, ownership). A Category level renders this same
+// Grid under its header, so the drilled Grouping level and every Category
+// Section never drift.
 function ShowcaseItemsGrid({
   parent,
   items,

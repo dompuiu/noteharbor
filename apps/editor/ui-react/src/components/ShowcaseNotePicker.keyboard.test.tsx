@@ -164,7 +164,7 @@ describe("ShowcaseNotePicker keyboard navigation", () => {
     within(dialog).getByRole("searchbox").focus();
     await user.keyboard("{ArrowDown}");
 
-    // jsdom has no layout, so the picker falls back to a five-row page.
+    // `jsdom` has no layout, so the picker falls back to a five-row page.
     await user.keyboard("{PageDown}");
 
     expect(boxes[FALLBACK_PAGE_SIZE]).toHaveFocus();

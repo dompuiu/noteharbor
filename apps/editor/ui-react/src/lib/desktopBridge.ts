@@ -2,7 +2,7 @@ import type { MouseEvent } from "react";
 import type { NoteHarborDesktop } from "../types/desktop";
 
 // The browser build has no bridge. The scrape launcher and the editor's text
-// menu both check the two methods they call before using it.
+// Menu both check the two methods they call before using it.
 export function getDesktopBridge(): NoteHarborDesktop | null {
   if (typeof window === "undefined") {
     return null;

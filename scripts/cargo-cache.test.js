@@ -1,7 +1,7 @@
 // Exercise the gate cache directories, the cargo wrapper, and sccache mode.
 //
 // `pnpm test:scripts` runs this suite. The directory tests pass env, platform,
-// and home explicitly so they never read or write the real cache.
+// And home explicitly so they never read or write the real cache.
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { join, resolve } from "node:path";
@@ -108,8 +108,8 @@ function testDefaultDirs(resolveDir, leaf) {
       join(HOME, "AppData", "Local", "noteharbor", leaf),
     ],
   ])) {
-    // node:test owns the returned promise; void satisfies no-floating-promises
-    // without changing how the runner schedules the case.
+    // `node:test` owns the returned promise; void satisfies no-floating-promises
+    // Without changing how the runner schedules the case.
     void test(name, () => assert.equal(resolveDir(options), expected));
   }
 }

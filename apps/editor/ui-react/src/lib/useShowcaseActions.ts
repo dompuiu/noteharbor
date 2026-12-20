@@ -71,9 +71,9 @@ interface UseShowcaseActionsOptions {
 }
 
 // Every write the canvas makes to the tree, grouped by the card it operates
-// on. The tree hook owns loading and shared patches; the dialogs hook owns what
-// is open; this hook turns a menu or dialog choice into one request and one
-// toast.
+// On. The tree hook owns loading and shared patches; the dialogs hook owns what
+// Is open; this hook turns a menu or dialog choice into one request and one
+// Toast.
 export function useShowcaseActions(options: UseShowcaseActionsOptions) {
   const {
       showcaseId,
@@ -170,8 +170,8 @@ export function useShowcaseActions(options: UseShowcaseActionsOptions) {
   }
 
   // Client-side mirror of the move endpoint's placement rules. It keeps an
-  // impossible move from touching the canvas at all; the server stays the
-  // authority for anything this cannot see.
+  // Impossible move from touching the canvas at all; the server stays the
+  // Authority for anything this cannot see.
   function movePlacementError(sourceId: number, parentId: number | null) {
     const source = findNodeById(nodesRef.current, sourceId);
 
@@ -209,8 +209,8 @@ export function useShowcaseActions(options: UseShowcaseActionsOptions) {
   }
 
   // Reparent one card. The optimistic tree move lands first; a failed write
-  // restores the previous tree so the canvas never claims an order the server
-  // did not accept. `position` is the final zero-based sibling index.
+  // Restores the previous tree so the canvas never claims an order the server
+  // Did not accept. `position` is the final zero-based sibling index.
   {
     const handleMoveNode = async (
       sourceId: number,
@@ -291,9 +291,9 @@ export function useShowcaseActions(options: UseShowcaseActionsOptions) {
     };
 
     // The menu's one-level step out. A card inside a grouping lands at the end
-    // of its grandparent (the grouping's category, or the grouping above it);
-    // categories and cards already on a level have nothing to step out of, so
-    // their menu never offers it.
+    // Of its grandparent (the grouping's category, or the grouping above it);
+    // Categories and cards already on a level have nothing to step out of, so
+    // Their menu never offers it.
     function handleMoveOut(node: ShowcaseNode) {
       const { current } = nodesRef,
         parentId: number | null = findParentId(current, node.id);
@@ -413,7 +413,7 @@ export function useShowcaseActions(options: UseShowcaseActionsOptions) {
       }
 
       // The dialog owns the error line for a failed rename; adding a banner or
-      // toast here would show the same message twice.
+      // Toast here would show the same message twice.
       {
         const { node } = await updateNode(target.id, { name: trimmed });
         replaceServerNode(node);
@@ -567,9 +567,9 @@ export function useShowcaseActions(options: UseShowcaseActionsOptions) {
     }
 
     // A shell converts to a note; a note card swaps the note it presents. Both
-    // keep the node's id, parent, and position. A write that answers 200 without
-    // converting the node is not a success: adopt the server's tree so the canvas
-    // shows what the server actually holds before the mismatch is reported.
+    // Keep the node's id, parent, and position. A write that answers 200 without
+    // Converting the node is not a success: adopt the server's tree so the canvas
+    // Shows what the server actually holds before the mismatch is reported.
     async function swapNodeNote(
       nodeId: number,
       noteId: number,

@@ -161,7 +161,7 @@ export function pickImage(
 }
 
 // The editor's card descriptor for a type and variant. It is the slot the
-// reader sees, not the image row the slot paints.
+// Reader sees, not the image row the slot paints.
 export function pickSlot(
   slots: ImageSlot[],
   type: string,
@@ -209,9 +209,9 @@ export function slotOriginLabel(origin: string | undefined): string {
 }
 
 // Everything that makes the form "changed": the text fields and tags plus
-// the parts that are not in `form` (images, scrape results, position, and the
-// destination Collection). Focus, blur, opening pickers, and async loads
-// finishing are absent on purpose, so they never arm the unsaved prompt.
+// The parts that are not in `form` (images, scrape results, position, and the
+// Destination Collection). Focus, blur, opening pickers, and async loads
+// Finishing are absent on purpose, so they never arm the unsaved prompt.
 export function serializeEditorState(state: EditorState): string {
   const deletedSlots = Object.keys(state.deletedSlots)
     .filter((key) => state.deletedSlots[key])
@@ -362,8 +362,8 @@ interface SaveNoteDraftResult {
 }
 
 // The submit path behind the editor's form. It owns every write a save makes
-// and returns what happened, so the screen can decide where to land without
-// repeating any of it.
+// And returns what happened, so the screen can decide where to land without
+// Repeating any of it.
 export async function saveNoteDraft({
   destinationCollectionId,
   draft,

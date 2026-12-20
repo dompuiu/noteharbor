@@ -145,7 +145,7 @@ interface AddNoteButtonProps {
 }
 
 // The shared table view, the select and the add button are still untyped JS
-// modules; give this file the prop contract it feeds them.
+// Modules; give this file the prop contract it feeds them.
 const TypedNotesTableView =
     NotesTableView as unknown as ComponentType<NotesTableViewProps>,
   TypedSelectField = SelectField as unknown as ComponentType<SelectFieldProps>,
@@ -237,7 +237,7 @@ export function AllNotesTable({
   visibleColumnKeys,
 }: AllNotesTableProps) {
   // The filter bar keeps the urgent conditions; the rows and their marks land
-  // one deferred step later. Without a deferred copy the two are the same.
+  // One deferred step later. Without a deferred copy the two are the same.
   const paintedConditions = paintedConditionsProp ?? conditions,
     filterBarRef = useRef<HTMLElement | null>(null),
     tableFocusAnchorRef = useRef<HTMLElement | null>(null),
@@ -274,7 +274,7 @@ export function AllNotesTable({
   }
 
   // Callback refs attach during layout, before any parent layout effect runs,
-  // so mirror the handlers during mutation to be ready for the first rows.
+  // So mirror the handlers during mutation to be ready for the first rows.
   useInsertionEffect(() => {
     rowHandlerImplRef.current = {
       onApplyTagFilter,
@@ -304,8 +304,8 @@ export function AllNotesTable({
   });
 
   // One stable handlers object keeps the memoized rows from re-rendering when
-  // only find or the cursor changed; every member reads the latest render
-  // through the ref above.
+  // Only find or the cursor changed; every member reads the latest render
+  // Through the ref above.
   {
     const rowHandlers = useMemo<RowHandlers>(() => {
         const noop = () => {};
@@ -344,8 +344,8 @@ export function AllNotesTable({
 
     useEffect(() => {
       // A filter, sort or column change produces a new row order: drop a
-      // not-yet-landed virtualized focus so the next arrow starts from the new
-      // first row. The painted conditions land with the rows they mark.
+      // Not-yet-landed virtualized focus so the next arrow starts from the new
+      // First row. The painted conditions land with the rows they mark.
       resetStaleCursor();
     }, [paintedConditions, sortDirection, sortKey, visibleColumnKeys]);
 
@@ -373,8 +373,8 @@ export function AllNotesTable({
 
       useEffect(() => {
         // Focus moving out of a row and the table's own chrome drops the painted
-        // cursor. The sidebar keeps it lit while the rail is open, matching the
-        // collection table.
+        // Cursor. The sidebar keeps it lit while the rail is open, matching the
+        // Collection table.
         document.addEventListener("focusin", handleDocumentFocusIn);
         return () =>
           document.removeEventListener("focusin", handleDocumentFocusIn);
@@ -409,7 +409,7 @@ export function AllNotesTable({
 
       useEffect(
         // Returning from the slideshow hands the cursor back to the row that
-        // opened it, so Esc lands on the All notes page exactly where it left.
+        // Opened it, so Esc lands on the All notes page exactly where it left.
         () => restoreCursorAfterSlideshow(),
         [notes, slideshowActive],
       );

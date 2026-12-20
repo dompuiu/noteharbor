@@ -1,6 +1,6 @@
-// jsdom does not implement `HTMLImageElement.decode`, and the popover only
-// paints a source it has decoded. Define a resolving stand-in and hand back a
-// restore function so each test can put the host state back.
+// `jsdom` does not implement `HTMLImageElement.decode`, and the popover only
+// Paints a source it has decoded. Define a resolving stand-in and hand back a
+// Restore function so each test can put the host state back.
 export function stubImageDecode(): () => void {
   const proto = window.HTMLImageElement.prototype,
     original = Object.getOwnPropertyDescriptor(proto, "decode");

@@ -168,13 +168,13 @@ const {
   }
 
   // Replace clears the rail, so any commit that must keep the earlier chips
-  // latches Add first.
+  // Latches Add first.
   async function latchAdd(user: UserEvent): Promise<void> {
     await user.keyboard("{Shift>}{Enter}{/Shift}");
   }
 
   // The mode control's name gains a `Flip:` prefix while the field has a draft,
-  // so both states are found by the part that names the target mode.
+  // So both states are found by the part that names the target mode.
   function filterModeButton(target: string): HTMLElement {
     return screen.getByRole("button", {
       name: new RegExp(`switch commit mode to ${target} \\(currently`, "i"),
@@ -415,10 +415,10 @@ const {
     });
 
     // The chip line wraps between units, so the connector and the field label
-    // have to travel with the chip they introduce: a wrapped line may begin with
+    // Have to travel with the chip they introduce: a wrapped line may begin with
     // "AND Company PM" but the previous line never ends on a bare "and". One chip
-    // per unit is also what lets a long ORed run wrap between chips rather than
-    // overflow past the chip block.
+    // Per unit is also what lets a long ORed run wrap between chips rather than
+    // Overflow past the chip block.
     test("a connector and a label are welded to their chip", async () => {
       expect.hasAssertions();
 
@@ -436,7 +436,7 @@ const {
         const chips = filterChips();
 
         // Three chips, three wrapping units: the OR run and the ANDed field each
-        // break between chips.
+        // Break between chips.
         {
           const units = chips.querySelectorAll(".table-filter-unit");
 
@@ -445,7 +445,7 @@ const {
           expect(chips.querySelector(":scope > .table-filter-or")).toBeNull();
 
           // The second value of a field leads with "or", the first with its label,
-          // and the next field leads with "and" plus its label.
+          // And the next field leads with "and" plus its label.
           {
             const [first, second, third] = units;
 
@@ -495,7 +495,7 @@ const {
       await chooseField(user, "Tags");
 
       // Picking the field only lands the caret in it: the list waits for an
-      // explicit open (typing or Down) rather than popping over the table.
+      // Explicit open (typing or Down) rather than popping over the table.
       expect(filterInput("Tags")).toHaveFocus();
       expect(
         screen.queryByRole("listbox", { name: "Tag suggestions" }),
@@ -685,7 +685,7 @@ const {
       await commitChip(user, "Catalog", "22-25");
 
       // The rail states exactly what is filtered: one chip per value, just as
-      // a comma list would have produced.
+      // A comma list would have produced.
       for (const value of ["22", "23", "24", "25"]) {
         expect(
           screen.getByRole("button", { name: `Edit Catalog filter ${value}` }),
@@ -725,11 +725,11 @@ const {
       const hash = "#slideshow/1?f_catalog_number=M1-M8";
       window.location.hash = hash;
       // The cold-open chips come from the real hash; the live route reads the
-      // router's, so the link has to seed both.
+      // Router's, so the link has to seed both.
       renderTable(hash);
 
       // The table behind the slideshow states the same filter the link asked
-      // for, one chip per value.
+      // For, one chip per value.
       expect(
         await screen.findByRole("button", { name: "Edit Catalog filter M1" }),
       ).toBeInTheDocument();
@@ -820,7 +820,7 @@ const {
       expect(screen.getByText("CCCC")).toBeInTheDocument();
 
       // Editing keeps the negation tint, so the chip still reads as "not" while
-      // its value is being changed.
+      // Its value is being changed.
       await user.click(
         screen.getByRole("button", { name: "Edit Company filter PCGS" }),
       );
@@ -841,7 +841,7 @@ const {
       await screen.findByText("AAAA");
       await commitChip(user, "Company", "PMG");
       // Duplicate suppression is an Add-mode concern: Replace would swap the
-      // chip out and back in even if dedupe were broken.
+      // Chip out and back in even if dedupe were broken.
       await latchAdd(user);
       await commitChip(user, "Company", "PMG");
 
@@ -912,7 +912,7 @@ const {
         expect(editor.selectionStart).toBe(0);
         expect(editor.selectionEnd).toBe("PMG".length);
         // The editor stays inside a chip, so the field keeps its frame while the
-        // value is being changed instead of collapsing to a bare input.
+        // Value is being changed instead of collapsing to a bare input.
         expect(editor.closest(".table-filter-chip")).not.toBeNull();
 
         await user.clear(editor);
@@ -1136,7 +1136,7 @@ const {
         });
 
         // The chips stay on their line while find holds the field: find is scoped
-        // to the current view, and clearing a condition re-runs the query.
+        // To the current view, and clearing a condition re-runs the query.
         await user.click(screen.getByRole("button", { name: "Clear all" }));
 
         await waitFor(() => {
@@ -1172,8 +1172,8 @@ const {
   });
 
   // Replace is the default commit mode: a value clears every existing chip and
-  // commits only the new one. Shift+Enter or a click on the field's mode control
-  // latches Add without committing.
+  // Commits only the new one. Shift+Enter or a click on the field's mode control
+  // Latches Add without committing.
   describe("NotesTable filter commit mode", () => {
     const numberedNotes = [
       note(1, {
@@ -1714,8 +1714,8 @@ const {
   });
 
   // The filters describe only the table, so they live on the card instead of a
-  // toolbar band above it: inside `.table-shell` and ahead of the scrollport, so
-  // they never pan with the columns and never scroll away with the rows.
+  // Toolbar band above it: inside `.table-shell` and ahead of the scrollport, so
+  // They never pan with the columns and never scroll away with the rows.
   describe("NotesTable filter rail", () => {
     function shell(): HTMLElement {
       return requireElement(
@@ -1836,8 +1836,8 @@ const {
     });
 
     // The chips start on the filter field's own line and take a line of their
-    // own only when that line cannot hold them. The rail's trailing cluster
-    // decides how much room is left, so both tests state its measured width.
+    // Own only when that line cannot hold them. The rail's trailing cluster
+    // Decides how much room is left, so both tests state its measured width.
     function mockRailWidths(railWidth: number, actionsWidth: number): void {
       rectMock.mockImplementation(function boundingRect(this: HTMLElement) {
         const width = this.classList.contains("table-rail-actions")
@@ -1862,7 +1862,7 @@ const {
       expect.hasAssertions();
 
       // 1200 − 20 of padding − 400 of field − 200 of controls − two 12px gaps
-      // leaves 556px: one short unit fits with its Clear all.
+      // Leaves 556px: one short unit fits with its Clear all.
       mockRailWidths(WIDE_RAIL_WIDTH, WIDE_ACTIONS_WIDTH);
       renderTable();
       const user = userEvent.setup();
@@ -1896,8 +1896,8 @@ const {
       expect.hasAssertions();
 
       // 900 − 20 − 400 of field − 380 of controls − the gaps leaves 76px. A
-      // single condition never needs a count, so it has nothing to gain from
-      // moving down: it stays and truncates.
+      // Single condition never needs a count, so it has nothing to gain from
+      // Moving down: it stays and truncates.
       mockRailWidths(MEDIUM_RAIL_WIDTH, MEDIUM_ACTIONS_WIDTH);
       renderTable();
       const user = userEvent.setup();
@@ -1912,9 +1912,9 @@ const {
       expect.hasAssertions();
 
       // The 76px gap is enough for one chip, not two: the inline line would need
-      // a `+1`, and a count belongs to a row with room to name what it hides.
+      // A `+1`, and a count belongs to a row with room to name what it hides.
       // The chips move down; the long row holds both, so no count is needed
-      // there either.
+      // There either.
       mockRailWidths(MEDIUM_RAIL_WIDTH, MEDIUM_ACTIONS_WIDTH);
       renderTable();
       const user = userEvent.setup();
@@ -1930,7 +1930,7 @@ const {
         const chips = filterChips();
 
         // The full row holds both, so there is no count to show: `+N` is only a
-        // row problem, never the reason for moving down.
+        // Row problem, never the reason for moving down.
         expect(
           within(chips).getByRole("button", {
             name: "Edit Catalog filter Fr. 2300",
@@ -1951,7 +1951,7 @@ const {
       expect.hasAssertions();
 
       // 640 − 20 − 400 of field − 260 of controls − the gaps leaves nothing, so
-      // the chips take the full 620px row whatever they hold.
+      // The chips take the full 620px row whatever they hold.
       mockRailWidths(NARROW_RAIL_WIDTH, NARROW_ACTIONS_WIDTH);
       renderTable();
       const user = userEvent.setup();
@@ -1973,7 +1973,7 @@ const {
       expect.hasAssertions();
 
       // Same zero-room rail, 620px of row. Five short filters need more than it
-      // has, so the row keeps what fits and names the rest in `+N`.
+      // Has, so the row keeps what fits and names the rest in `+N`.
       mockRailWidths(NARROW_RAIL_WIDTH, NARROW_ACTIONS_WIDTH);
       renderTable();
       const user = userEvent.setup();
@@ -2002,8 +2002,8 @@ const {
   });
 
   // The chips are the filter field's own continuation: Tab reaches them before
-  // it reaches the rail's trailing cluster, and Shift+Tab walks back the same
-  // way. Only the DOM order decides this, so the assertions are plain tabs.
+  // It reaches the rail's trailing cluster, and Shift+Tab walks back the same
+  // Way. Only the DOM order decides this, so the assertions are plain tabs.
   describe("NotesTable filter bar tab order", () => {
     function addNoteButton() {
       return screen.getByRole("button", { name: "Add note" });
@@ -2025,7 +2025,7 @@ const {
       expect(filterInput("Catalog")).toHaveFocus();
 
       // The mode control is the field's own trailing hint, so it is the next
-      // stop; the idle rail sentence is prose, not a stop.
+      // Stop; the idle rail sentence is prose, not a stop.
       await user.tab();
 
       expect(filterModeButton("Add")).toHaveFocus();

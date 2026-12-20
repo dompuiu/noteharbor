@@ -589,7 +589,7 @@ describe("Image popover over the slideshow", () => {
       );
 
     // The slideshow keeps both flat slots even though the note has one image,
-    // so the missing back is still a page the counter and arrows reach.
+    // So the missing back is still a page the counter and arrows reach.
     expect(document.querySelector(".note-counter-value")).toHaveTextContent(
       "1 / 2",
     );
@@ -974,7 +974,7 @@ describe("Slideshow catalogue page", () => {
 
     expect(await screen.findByText("Note fields copied")).toBeInTheDocument();
     // Success confirms with the toast; it must not clear an earlier failure
-    // banner behind the room.
+    // Banner behind the room.
     expect(onCopy).not.toHaveBeenCalled();
   });
 

@@ -26,18 +26,18 @@ interface ActionsMenuProps {
 }
 
 // A row's (or a Note image card's) three-dot button and its menu. The shared
-// popover shell owns the trigger's aria, the portal, positioning, focus return
-// and every dismissal rule; this file supplies only the trigger's look, the
-// caller's label, and the menu items it hands in (label, handler, optional
-// href and icon). The ref exposes `{ open }` for the table's `o` shortcut.
+// Popover shell owns the trigger's aria, the portal, positioning, focus return
+// And every dismissal rule; this file supplies only the trigger's look, the
+// Caller's label, and the menu items it hands in (label, handler, optional
+// Href and icon). The ref exposes `{ open }` for the table's `o` shortcut.
 export const ActionsMenu = forwardRef<ActionsMenuHandle, ActionsMenuProps>(
   function ActionsMenu({ items, label, shortcut }, ref) {
     return (
       <AnchoredPopover
         // In the table, the actions column is the last, unpinned column, so on
-        // a narrow window its button can be scrolled out of view. Opening from
-        // the keyboard has to bring it back first, or the menu anchors to a
-        // button the collector cannot see.
+        // A narrow window its button can be scrolled out of view. Opening from
+        // The keyboard has to bring it back first, or the menu anchors to a
+        // Button the collector cannot see.
         align="end"
         className="row-actions-menu"
         closeOnRouteChange
@@ -56,8 +56,8 @@ export const ActionsMenu = forwardRef<ActionsMenuHandle, ActionsMenuProps>(
             aria-label={label}
             className={`row-menu-btn${open ? " is-open" : ""}`}
             // In the table, the trigger sits inside the row, whose click opens
-            // the note slideshow. The shell's toggle stays the open path; the
-            // row just must not also see the press.
+            // The note slideshow. The shell's toggle stays the open path; the
+            // Row just must not also see the press.
             onClick={(event) => {
               event.stopPropagation();
               triggerProps.onClick(event);
@@ -107,8 +107,8 @@ export const ActionsMenu = forwardRef<ActionsMenuHandle, ActionsMenuProps>(
                     disabled={item.disabled}
                     onClick={(event) => {
                       // React portals bubble through the component tree, so
-                      // the menu item's click would otherwise reach the row
-                      // that owns this button and open the slideshow.
+                      // The menu item's click would otherwise reach the row
+                      // That owns this button and open the slideshow.
                       event.stopPropagation();
                       close();
                       item.onSelect?.();

@@ -1,12 +1,12 @@
 import { textValue } from "./text";
 // Shared showcase note label parts. A note's caption shows the denomination,
-// the catalog number, and the issue date in that order; the catalog number
-// renders with its Pick prefix (`17` -> `Pick 17`, `22a` -> `Pick 22a`).
+// The catalog number, and the issue date in that order; the catalog number
+// Renders with its Pick prefix (`17` -> `Pick 17`, `22a` -> `Pick 22a`).
 // Values already carrying a `P`/`Pick` prefix are normalized so stored `P17`
-// or `Pick17` never becomes `Pick Pick 17`.
+// Or `Pick17` never becomes `Pick Pick 17`.
 //
 // `compact` shortens the prefix to `P` (`P17`) for a small card's title bar,
-// where the whole line has to survive in about 130px.
+// Where the whole line has to survive in about 130px.
 interface ShowcaseNoteLabelSource {
   catalog_number?: string | null;
   denomination?: string | null;
@@ -48,8 +48,8 @@ function showcaseNoteDisplayParts(
 }
 
 // A showcase card's title, in the order the bar reads: the catalog number is
-// the position's identifier and leads, the issue date follows, and the
-// denomination closes the line.
+// The position's identifier and leads, the issue date follows, and the
+// Denomination closes the line.
 function showcaseNoteTitleParts(
   note: ShowcaseNoteLabelSource | null | undefined,
   { compact = false }: { compact?: boolean } = {},

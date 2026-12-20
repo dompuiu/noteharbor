@@ -1,8 +1,8 @@
 // Exercise format-staged against a throwaway Git repository.
 //
 // Each case builds a small repo, runs the exported `main` with that root, and
-// checks the working tree, the index, and the exit code. The commit hook does
-// not run this suite, so `pnpm test:scripts` is the entry point.
+// Checks the working tree, the index, and the exit code. The commit hook does
+// Not run this suite, so `pnpm test:scripts` is the entry point.
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -14,7 +14,7 @@ import { hasStagedTargets, main, run } from "./format-staged.js";
 /** @typedef {import("node:test").TestContext} TestContext */
 
 // The commit hook exports the real repository's Git environment. Clear it so
-// every case builds and inspects its own throwaway repository instead.
+// Every case builds and inspects its own throwaway repository instead.
 for (const key of [
   "GIT_DIR",
   "GIT_WORK_TREE",
@@ -98,8 +98,8 @@ function logger() {
   };
 }
 
-// node:test owns the returned promise; void satisfies no-floating-promises
-// without changing how the runner schedules the case.
+// `node:test` owns the returned promise; void satisfies no-floating-promises
+// Without changing how the runner schedules the case.
 for (const [name, file, source, formatted] of [
   [
     "formats a staged TypeScript file and re-stages the formatted bytes",

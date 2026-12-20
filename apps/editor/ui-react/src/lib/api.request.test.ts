@@ -36,7 +36,7 @@ afterEach(() => {
 });
 
 // Every request carries the reason it failed for, not just the collections
-// load: a notes request is how a dead server is usually discovered after boot.
+// Load: a notes request is how a dead server is usually discovered after boot.
 describe("request connection reason", () => {
   test("an unreachable server flags a load as the server", async () => {
     expect.hasAssertions();
@@ -87,8 +87,8 @@ describe("request connection reason", () => {
 });
 
 // Attaching a reason is the API's job; promoting it is the load's. A failed
-// save must keep its form and inline error instead of being replaced by the
-// shell card mid-edit.
+// Save must keep its form and inline error instead of being replaced by the
+// Shell card mid-edit.
 describe("connection failure promotion", () => {
   test("a failed load is left for the screen to promote", async () => {
     expect.hasAssertions();

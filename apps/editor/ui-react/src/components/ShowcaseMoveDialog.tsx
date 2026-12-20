@@ -81,9 +81,9 @@ function destinationRows(
 }
 
 // The keyboard and single-pointer path for nesting. It lists every container
-// in the tree, disables the destinations the server would refuse, and appends
-// to the chosen level. Dragging can only reach the cards on screen; this dialog
-// reaches the rest.
+// In the tree, disables the destinations the server would refuse, and appends
+// To the chosen level. Dragging can only reach the cards on screen; this dialog
+// Reaches the rest.
 function ShowcaseMoveDialog({
   nodes,
   onClose,

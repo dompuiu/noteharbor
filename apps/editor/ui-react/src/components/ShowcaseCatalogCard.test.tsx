@@ -399,7 +399,7 @@ describe("ShowcaseCatalogCard placeholder notes", () => {
       "Note",
     );
     // The block is the note card's block: a sibling under the metadata row,
-    // never inside it.
+    // Never inside it.
     expect(block.parentElement).toBe(card);
     expect(block.previousElementSibling?.className).toBe(
       "showcase-catalog-meta",

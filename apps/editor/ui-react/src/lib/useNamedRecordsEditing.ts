@@ -15,9 +15,9 @@ interface UseNamedRecordsEditingOptions<T extends NamedRecord> {
 }
 
 // The in-place editing half of the records table: the add row, a row's name
-// field, the default star and delete, plus the error line they share. Each
-// change goes to the caller's callback; the hook only parks the cursor where
-// the change left it.
+// Field, the default star and delete, plus the error line they share. Each
+// Change goes to the caller's callback; the hook only parks the cursor where
+// The change left it.
 export function useNamedRecordsEditing<T extends NamedRecord>({
   confirm,
   onCreate,
@@ -34,7 +34,7 @@ export function useNamedRecordsEditing<T extends NamedRecord>({
     [saving, setSaving] = useState(false),
     [error, setError] = useState("");
   // The trimmed draft, or null after reporting a missing name. Both commit
-  // paths (a row edit and the add row) open with the same guard.
+  // Paths (a row edit and the add row) open with the same guard.
   function readDraftName(): string | null {
     const name = draftName.trim();
 
@@ -55,8 +55,8 @@ export function useNamedRecordsEditing<T extends NamedRecord>({
 
   // Cancel an edit. `refocus` is true for the deliberate paths (Escape, the
   // Cancel button, an unchanged name) where the row should get the cursor
-  // back; it stays false when the edit is abandoned because focus left the
-  // row, so a click elsewhere is not undone by a jump back to the row.
+  // Back; it stays false when the edit is abandoned because focus left the
+  // Row, so a click elsewhere is not undone by a jump back to the row.
   function cancelEdit({ refocus = false }: { refocus?: boolean } = {}) {
     setEditingId(null);
     setDraftName("");
@@ -172,8 +172,8 @@ export function useNamedRecordsEditing<T extends NamedRecord>({
     record: T,
   ) {
     // Only the row itself edits. Tab can move focus onto a control inside the
-    // row (star, rename, delete), and those must activate themselves instead
-    // of the row swallowing Enter/Space as it bubbles up.
+    // Row (star, rename, delete), and those must activate themselves instead
+    // Of the row swallowing Enter/Space as it bubbles up.
     if (event.target !== event.currentTarget) {
       return;
     }

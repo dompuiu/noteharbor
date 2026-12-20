@@ -84,7 +84,7 @@ describe("computeFilterChipBudget", () => {
   test("keeps the chips on the field's line while every condition fits there", () => {
     expect.hasAssertions();
     // 1160 card: 1140 inside, minus a 400px field, 260px of controls and the
-    // two 12px gaps, leaves 456px for the chips; one short unit fits whole.
+    // Two 12px gaps, leaves 456px for the chips; one short unit fits whole.
     expect(
       computeFilterChipBudget({
         actionsWidth: 260,
@@ -97,8 +97,8 @@ describe("computeFilterChipBudget", () => {
   test("moves the chips down as soon as the line would need a +N", () => {
     expect.hasAssertions();
     // 900 card: 880 inside leaves 76px beside the field, which cannot hold
-    // both units whole. A count chip is not wanted up there, so the chips take
-    // the full 880px row instead.
+    // Both units whole. A count chip is not wanted up there, so the chips take
+    // The full 880px row instead.
     expect(
       computeFilterChipBudget({
         actionsWidth: 380,
@@ -111,7 +111,7 @@ describe("computeFilterChipBudget", () => {
   test("moves the chips down when the field's line has nothing left at all", () => {
     expect.hasAssertions();
     // 640 card: 620 inside cannot also hold the 400px field, 260px of controls
-    // and the gaps, so the chip row takes the full 620px.
+    // And the gaps, so the chip row takes the full 620px.
     expect(
       computeFilterChipBudget({
         actionsWidth: 260,
@@ -124,8 +124,8 @@ describe("computeFilterChipBudget", () => {
   test("keeps a lone condition on the line even when it truncates", () => {
     expect.hasAssertions();
     // 900 card: 880 inside, minus the 400px field, 380px of controls and the
-    // gaps, leaves 76px. There is no `+N` to show — the one chip truncates
-    // instead of hiding behind a count, so it stays where it is.
+    // Gaps, leaves 76px. There is no `+N` to show — the one chip truncates
+    // Instead of hiding behind a count, so it stays where it is.
     expect(
       computeFilterChipBudget({
         actionsWidth: 380,
@@ -138,8 +138,8 @@ describe("computeFilterChipBudget", () => {
   test("leaves the answer open until the controls are measured", () => {
     expect.hasAssertions();
     // Without a measured cluster the line break belongs to the stylesheet,
-    // which wraps the block when its content cannot fit; the plan shows every
-    // chip meanwhile.
+    // Which wraps the block when its content cannot fit; the plan shows every
+    // Chip meanwhile.
     expect(
       computeFilterChipBudget({
         actionsWidth: null,

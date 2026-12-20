@@ -1,8 +1,8 @@
 import type { Tag } from "../types/domain";
 
 // The class every tag chip wears. The chip plan below measures text with a
-// probe wearing it, so the component that renders chips and the plan that
-// sizes them have to agree on it — it lives here, next to the measurement.
+// Probe wearing it, so the component that renders chips and the plan that
+// Sizes them have to agree on it — it lives here, next to the measurement.
 const tableTagClass = "tag table-tag",
   tagChipHorizontalPadding = 16,
   tagMoreChipHorizontalPadding = 14,
@@ -44,8 +44,8 @@ function getTagTextMeasureContext(): CanvasRenderingContext2D | null {
 }
 
 // Text measurement is the expensive part of a chip plan, and the same tag
-// names repeat across rows. Cache the widths in a bounded map so a screen of
-// notes with many shared tags measures each name and padding pair once.
+// Names repeat across rows. Cache the widths in a bounded map so a screen of
+// Notes with many shared tags measures each name and padding pair once.
 function measureTagChipWidth(
   text: string,
   horizontalPadding = tagChipHorizontalPadding,
@@ -112,7 +112,7 @@ export function computeVisibleTagPlan(
     }
 
     // At visibleCount 0 we always accept, so the "+N" counter is never
-    // itself pushed out of view with no indicator left behind.
+    // Itself pushed out of view with no indicator left behind.
     if (width <= availableWidth || visibleCount === 0) {
       return {
         visibleTags: tags.slice(0, visibleCount),

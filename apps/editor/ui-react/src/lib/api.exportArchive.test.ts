@@ -31,8 +31,8 @@ let download: MockInstance<() => void>;
 beforeEach(() => {
   window.URL.createObjectURL = vi.fn(() => "blob:mock");
   window.URL.revokeObjectURL = vi.fn();
-  // The browser download path clicks a real anchor; jsdom would otherwise
-  // try to navigate the document on every export.
+  // The browser download path clicks a real anchor; `jsdom` would otherwise
+  // Try to navigate the document on every export.
   download = vi
     .spyOn(HTMLAnchorElement.prototype, "click")
     .mockImplementation(() => {});

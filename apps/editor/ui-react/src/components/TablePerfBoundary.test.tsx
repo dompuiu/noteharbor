@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
 import { TablePerfBoundary } from "./TablePerfBoundary";
 
 // Counts how many times the lazy overlay module is actually imported. The
-// boundary must not pull in the Profiler when the flag is off.
+// Boundary must not pull in the Profiler when the flag is off.
 const overlayModule = vi.hoisted(() => ({ loads: 0 }));
 
 vi.mock("./TablePerfOverlay", () => {
@@ -41,7 +41,7 @@ test("renders the table untouched and imports no profiler without the flag", () 
   expect(screen.getByTestId("table-body")).toBeInTheDocument();
   expect(screen.queryByTestId("table-perf-overlay")).toBeNull();
   // The overlay module, and with it React's Profiler wrapper, was never
-  // imported at all.
+  // Imported at all.
   expect(overlayModule.loads).toBe(0);
 });
 

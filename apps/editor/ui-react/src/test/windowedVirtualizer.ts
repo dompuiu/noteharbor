@@ -1,21 +1,23 @@
 import { useEffect, useEffectEvent, useReducer, useRef } from "react";
 
 // Every call to the mocked hook is one Table screen commit. Budget tests reset
-// this before an interaction to prove a scroll tick commits once.
+// This before an interaction to prove a scroll tick commits once.
 const virtualizerStats: {
     renders: number;
     measureElementCalls: number;
   } = { renders: 0, measureElementCalls: 0 },
-  // A virtualizer stand-in that renders only the rows inside a real window and
-  // re-renders on the scroller's `scroll` event, like @tanstack/react-virtual.
-  // The suite's older mock renders every note, which hides both the row-render
-  // budget and the windowing under test.
-  //
-  // Usage:
-  //   vi.mock("../lib/useVirtualizer", async () => {
-  //     const { makeWindowedVirtualizer } = await import("../test/windowedVirtualizer");
-  //     return { useVirtualizer: makeWindowedVirtualizer({ rowHeight: 45 }) };
-  //   });
+  /*
+   * A virtualizer stand-in that renders only the rows inside a real window and
+   * re-renders on the scroller's `scroll` event, like @tanstack/react-virtual.
+   * The suite's older mock renders every note, which hides both the row-render
+   * budget and the windowing under test.
+   *
+   * Usage:
+   *   vi.mock("../lib/useVirtualizer", async () => {
+   *     const { makeWindowedVirtualizer } = await import("../test/windowedVirtualizer");
+   *     return { useVirtualizer: makeWindowedVirtualizer({ rowHeight: 45 }) };
+   *   });
+   */
   DEFAULT_VIEWPORT_HEIGHT = 600,
   DEFAULT_ROW_HEIGHT = 45,
   DEFAULT_OVERSCAN = 5;
@@ -101,7 +103,7 @@ export function makeWindowedVirtualizer({
       );
       useEffect(() => {
         // The ref is attached after the first render, so read the element here
-        // rather than trusting the render-time snapshot.
+        // Rather than trusting the render-time snapshot.
         const element = readScrollElement();
 
         if (!element) {
@@ -114,7 +116,7 @@ export function makeWindowedVirtualizer({
           return () => element.removeEventListener("scroll", onScroll);
         }
         // The scroller mounts only once the notes load, so re-attach when the
-        // list size changes; the ref is read inside the effect.
+        // List size changes; the ref is read inside the effect.
       }, [count]);
 
       {
@@ -147,8 +149,8 @@ export function makeWindowedVirtualizer({
           stateRef.current = state;
 
           // The React Compiler memoizes method calls on a stable object identity, so
-          // return a fresh handle when the window changes; otherwise getVirtualItems
-          // stays frozen at its first result.
+          // Return a fresh handle when the window changes; otherwise getVirtualItems
+          // Stays frozen at its first result.
           if (!apiRef.current) {
             apiRef.current = {
               getVirtualItems: () => stateRef.current?.virtualItems ?? [],

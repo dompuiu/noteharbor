@@ -1,7 +1,7 @@
 // Placement for the Editor's floating option lists. The list opens below its
-// field when it fits, flips above when the field sits near the bottom of the
-// window, and always clamps its height to the space that remains so the menu
-// can never be cropped by the viewport.
+// Field when it fits, flips above when the field sits near the bottom of the
+// Window, and always clamps its height to the space that remains so the menu
+// Can never be cropped by the viewport.
 const LIST_GAP = 4,
   VIEWPORT_MARGIN = 8,
   FLOATING_LIST_MAX_HEIGHT = 220,

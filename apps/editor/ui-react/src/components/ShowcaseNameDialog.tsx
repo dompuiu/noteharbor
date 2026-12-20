@@ -18,7 +18,7 @@ interface ShowcaseNameDialogProps {
 }
 
 // The one name form used to create a category or grouping and to rename either
-// in place. Both actions write immediately, so there is no draft Save; the
+// In place. Both actions write immediately, so there is no draft Save; the
 // `suggestions` pool turns the field into a pool picker for a new category.
 function ShowcaseNameDialog({
   initialValue = "",

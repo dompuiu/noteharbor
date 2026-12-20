@@ -39,8 +39,8 @@ import {
 
 // The sidebar's destinations: one link per loaded collection, then
 // Import / Export, plus one link per loaded showcase. The `+ New collection`
-// and `+ New showcase` rows are buttons, not links, so they are asserted
-// separately.
+// And `+ New showcase` rows are buttons, not links, so they are asserted
+// Separately.
 const EDITED_NOTE_ID = 7,
   CREATED_SHOWCASE_ID = 9,
   LANDED_NOTE_COUNT = 12,
@@ -78,7 +78,7 @@ function requireHtmlElement(element: Element | null): HTMLElement {
 }
 
 // Mirrors App's shell: the sidebar sits beside a main region whose first
-// child is the inert focus anchor that Escape hands focus to.
+// Child is the inert focus anchor that Escape hands focus to.
 async function renderSidebar(path: string) {
   const pageFocusRef = createRef<HTMLSpanElement>(),
     view = render(
@@ -118,8 +118,8 @@ function newCollectionButton() {
 
 beforeEach(() => {
   vi.clearAllMocks();
-  // clearAllMocks keeps implementations; a rejected reorder set by one test
-  // must not outlive it.
+  // `clearAllMocks` keeps implementations; a rejected reorder set by one test
+  // Must not outlive it.
   vi.mocked(reorderCollections).mockReset();
   vi.mocked(reorderShowcases).mockReset();
   window.localStorage.clear();
@@ -168,7 +168,7 @@ describe("Sidebar navigation groups", () => {
     }
 
     // Every destination and create action carries its own icon; the grip is
-    // an extra icon in reorderable rows, not a replacement.
+    // An extra icon in reorderable rows, not a replacement.
     expect(
       container.querySelectorAll(
         ".sidebar-link .sidebar-ic:not(.sidebar-ic--grip) svg",
@@ -183,7 +183,7 @@ describe("Sidebar navigation groups", () => {
 
     const { container } = await renderSidebar(CATALOG_ROUTES.collection(1)),
       // Two section markers, one per category, kept out of the link list so a
-      // category never reads as a destination.
+      // Category never reads as a destination.
       markers = container.querySelectorAll(
         ".sidebar-group-label .sidebar-group-ic svg",
       );
@@ -360,7 +360,7 @@ describe("Sidebar navigation groups", () => {
 
     const { container } = await renderSidebar(CATALOG_ROUTES.collection(1)),
       // Display-only footer: centered text, not a link or button, so it never
-      // joins the keyboard cursor stops.
+      // Joins the keyboard cursor stops.
       version = screen.getByText(`v${APP_VERSION}`);
 
     expect(version).toBeInTheDocument();
@@ -387,7 +387,7 @@ describe("Sidebar navigation groups", () => {
       { container } = await renderSidebar(CATALOG_ROUTES.collection(1));
 
     // Reproduces the report: click a destination, then press ↓. Focus is now
-    // in the page, so the sidebar must not claim the key and open its cursor.
+    // In the page, so the sidebar must not claim the key and open its cursor.
     await user.click(screen.getByRole("link", { name: "Archive" }));
     await user.keyboard("{ArrowDown}");
 
@@ -402,8 +402,8 @@ describe("Sidebar collapsed identity", () => {
 
     const { container } = await renderSidebar(CATALOG_ROUTES.collection(1)),
       // Default (2), Archive (0), Summer (7), then Vienna, whose fixture carries
-      // no count and so falls back to its initials. All notes, Import / Export
-      // and the create actions stay plain icons.
+      // No count and so falls back to its initials. All notes, Import / Export
+      // And the create actions stay plain icons.
       marks = [...container.querySelectorAll(".sidebar-link-mark")];
 
     expect(marks.map((mark) => mark.textContent)).toEqual([
@@ -453,8 +453,8 @@ describe("Sidebar collapsed identity", () => {
     expect.hasAssertions();
 
     // A screen that owns a collection's notes reports its landed count back
-    // through the provider; the rail must repaint from that one row rather than
-    // keep the boot-time number.
+    // Through the provider; the rail must repaint from that one row rather than
+    // Keep the boot-time number.
     function CountWriter() {
       const { setCollectionNoteCount } = useCollections();
       return (
@@ -649,7 +649,7 @@ describe("Sidebar keyboard cursor", () => {
 
     expect(document.activeElement).toHaveTextContent("Archive");
 
-    await user.keyboard("{k}"); // back to Default
+    await user.keyboard("{k}"); // Back to Default
 
     expect(document.activeElement).toHaveTextContent("Default");
   });
@@ -707,9 +707,9 @@ describe("Sidebar keyboard cursor", () => {
     expect.hasAssertions();
 
     // The open class is React-owned, so it cannot flicker between key
-    // presses the way `:has(:focus-visible)` can: the labels keep one
-    // steady computed style while navigating and never replay their
-    // entrance.
+    // Presses the way `:has(:focus-visible)` can: the labels keep one
+    // Steady computed style while navigating and never replay their
+    // Entrance.
     const user = userEvent.setup(),
       { container } = await renderSidebar(CATALOG_ROUTES.collection(1));
 
@@ -747,7 +747,7 @@ describe("Sidebar keyboard cursor", () => {
     await user.keyboard("{Tab}");
 
     // Tab stays in the rail and wraps, matching ArrowDown. The first stop is
-    // now the pin in the head.
+    // Now the pin in the head.
     expect(
       container.querySelector(".sidebar-link--cursor, .sidebar-pin--cursor"),
     ).not.toBeNull();
@@ -786,7 +786,7 @@ describe("Sidebar keyboard cursor", () => {
     await user.keyboard("{b}");
 
     // "b" lands on the active row link; one step back is All notes, then the
-    // sequence wraps to the last stop because no group toggle interrupts it.
+    // Sequence wraps to the last stop because no group toggle interrupts it.
     expect(document.activeElement).toHaveTextContent("Default");
 
     await user.keyboard("{ArrowUp}");
@@ -913,8 +913,8 @@ describe("Sidebar keyboard cursor", () => {
     const user = userEvent.setup(),
       { container } = await renderSidebar(CATALOG_ROUTES.collection(1)),
       // The notes table's rows are focusable <tr>s inside the table shell. The
-      // row is the keyboard cursor, not a control that consumes text, so "b"
-      // must reach the rail exactly as it does with no row focused.
+      // Row is the keyboard cursor, not a control that consumes text, so "b"
+      // Must reach the rail exactly as it does with no row focused.
       shell = document.createElement("div");
     shell.className = "table-shell";
     shell.innerHTML =
@@ -939,7 +939,7 @@ describe("Sidebar keyboard cursor", () => {
     const user = userEvent.setup(),
       { container } = await renderSidebar(CATALOG_ROUTES.collection(1)),
       // The selection actions bar and a row's own actions button are focusable
-      // controls, but "b" is still global and reaches the rail.
+      // Controls, but "b" is still global and reaches the rail.
       shell = document.createElement("div");
     shell.className = "table-shell";
     shell.innerHTML =
@@ -964,7 +964,7 @@ describe("Sidebar keyboard cursor", () => {
     const user = userEvent.setup(),
       { container } = await renderSidebar(CATALOG_ROUTES.collection(1)),
       // A text field needs the letter for typing, so it keeps "b" even though
-      // the shortcut is otherwise global.
+      // The shortcut is otherwise global.
       field = document.createElement("input");
     field.type = "text";
     document.body.append(field);
@@ -1024,7 +1024,7 @@ describe("Sidebar keyboard cursor", () => {
     const user = userEvent.setup(),
       { container } = await renderSidebar(CATALOG_ROUTES.collection(1)),
       // The Note editor is a full-screen overlay, not a role="dialog", but it
-      // owns its keys until closed.
+      // Owns its keys until closed.
       overlay = document.createElement("section");
     overlay.className = "edit-note-overlay";
     overlay.innerHTML = "<button type='button'>Save</button>";
@@ -1084,7 +1084,7 @@ describe("Sidebar keyboard cursor", () => {
     const user = userEvent.setup(),
       { container } = await renderSidebar(CATALOG_ROUTES.collection(1)),
       // A row checkbox holds no text, so "b" must still open the rail even
-      // though the control sits inside the table.
+      // Though the control sits inside the table.
       shell = document.createElement("div");
     shell.className = "table-shell";
     shell.innerHTML =
@@ -1109,8 +1109,8 @@ describe("Sidebar keyboard cursor", () => {
     const user = userEvent.setup(),
       { container } = await renderSidebar(CATALOG_ROUTES.collection(1)),
       // Pressing Escape on a focused row parks focus on an inert anchor inside
-      // the table shell. Visually nothing is focused, so "b" must still open
-      // the rail exactly as it does on a fresh page load.
+      // The table shell. Visually nothing is focused, so "b" must still open
+      // The rail exactly as it does on a fresh page load.
       shell = document.createElement("div");
     shell.className = "table-shell";
     shell.innerHTML = '<span class="table-focus-anchor" tabindex="-1"></span>';
@@ -1387,7 +1387,7 @@ describe("Sidebar collection reordering", () => {
     {
       const { container } = await renderSidebar(CATALOG_ROUTES.collection(1)),
         // The visible label truncates via CSS; the full name survives on hover
-        // and as the link's accessible name.
+        // And as the link's accessible name.
         link = screen.getByRole("link", { name: longName });
 
       expect(link).toHaveAttribute("title", longName);
@@ -1411,7 +1411,7 @@ describe("Sidebar collection reordering", () => {
 
     const { container } = await renderSidebar(CATALOG_ROUTES.collection(1)),
       // Every reorderable row carries both the item icon and the grip; CSS
-      // shows one or the other in the same 22px box, so nothing shifts.
+      // Shows one or the other in the same 22px box, so nothing shifts.
       catalogGroup = requireElement(
         container.querySelector(
           '.sidebar-group[aria-labelledby="sidebar-group-catalog"]',
@@ -1454,11 +1454,11 @@ describe("Sidebar collection reordering", () => {
 
     expect(defaultRow.classList.contains("sidebar-row--dragging")).toBe(true);
     // The dock holds the open layout for the whole gesture, so the drop
-    // targets and grips never vanish under the pointer.
+    // Targets and grips never vanish under the pointer.
     expect(container.querySelector(".sidebar-dock--open")).not.toBeNull();
 
     // Dispatched natively — it does not bubble, so only a real dock exit
-    // delivers it, with the true outside target attached.
+    // Delivers it, with the true outside target attached.
     await act(async () => {
       requireElement(container.querySelector(".sidebar-dock")).dispatchEvent(
         new MouseEvent("mouseleave", { relatedTarget: document.body }),
@@ -1828,7 +1828,7 @@ describe("Sidebar showcase reordering", () => {
     });
     await act(async () => {
       // A negative clientY is above the (all-zero) rect midpoint, so the
-      // placement is "before" — Summer stays immediately ahead of Vienna.
+      // Placement is "before" — Summer stays immediately ahead of Vienna.
       viennaRow.dispatchEvent(
         dragEvent("dragover", { clientY: -5, dataTransfer }),
       );
@@ -1882,7 +1882,7 @@ describe("Sidebar reorder failures", () => {
       );
 
       // One failed request, one message (findByRole refuses a second match),
-      // and focus lands on the moved row's link rather than a dead button.
+      // And focus lands on the moved row's link rather than a dead button.
       expect(await screen.findByRole("alert")).toHaveTextContent(FAILURE);
 
       await waitFor(() => {
@@ -1994,7 +1994,7 @@ describe("Sidebar reorder failures", () => {
     });
 
     // The request hangs; the collector moves on to the page. The rejection
-    // must report without yanking focus back into the rail.
+    // Must report without yanking focus back into the rail.
     screen.getByTestId("page-anchor").focus();
     await act(async () => {
       rejectMove?.(new Error("The server is unreachable."));
@@ -2026,7 +2026,7 @@ describe("Sidebar reorder failures", () => {
 
     await user.click(screen.getByRole("button", { name: "Move Archive up" }));
     // The first request is still in flight, so this second move is skipped
-    // and must not report a failure of its own.
+    // And must not report a failure of its own.
     await user.click(screen.getByRole("button", { name: "Move Default down" }));
 
     expect(reorderCollections).toHaveBeenCalledTimes(1);
@@ -2066,7 +2066,7 @@ describe("Sidebar reorder failures", () => {
 
       expect(screen.queryByRole("alert")).not.toBeInTheDocument();
       // The LocationProbe's <output> is the only status role here; no toast
-      // card joined it.
+      // Card joined it.
       expect(container.querySelector(".toast")).toBeNull();
     }
   });

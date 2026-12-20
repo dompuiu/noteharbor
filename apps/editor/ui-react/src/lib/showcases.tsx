@@ -50,9 +50,9 @@ function showcaseErrorMessage(error: unknown): string {
 }
 
 // The workspace's showcases, shared by the sidebar (the showcase list) and the
-// showcase screens. It follows the collections provider: load once on mount,
-// then reconcile from a single server row after a mutation instead of
-// refetching the whole list.
+// Showcase screens. It follows the collections provider: load once on mount,
+// Then reconcile from a single server row after a mutation instead of
+// Refetching the whole list.
 function ShowcasesProvider({ children }: { children: ReactNode }) {
   const [showcases, setShowcases] = useState<Showcase[]>([]),
     [loadingShowcases, setLoadingShowcases] = useState(true),
@@ -102,7 +102,7 @@ function ShowcasesProvider({ children }: { children: ReactNode }) {
                   createdShowcase = payload.showcase as Showcase | undefined;
 
                 if (createdShowcase) {
-                  // A new showcase has the highest display_order, so it appends.
+                  // A new showcase has the highest `display_order`, so it appends.
                   setShowcases((current) => [...current, createdShowcase]);
                 }
 
@@ -111,8 +111,8 @@ function ShowcasesProvider({ children }: { children: ReactNode }) {
               [],
             ),
             // Reconcile the list from a single server row after a mutation, rather than
-            // refetching every showcase. A full refresh flips `loadingShowcases`, which
-            // would blank the sidebar and the screen mid-edit.
+            // Refetching every showcase. A full refresh flips `loadingShowcases`, which
+            // Would blank the sidebar and the screen mid-edit.
             applyShowcaseRow = useCallback(
               (updatedShowcase: Showcase | null | undefined): void => {
                 if (!updatedShowcase) {
@@ -144,15 +144,15 @@ function ShowcasesProvider({ children }: { children: ReactNode }) {
                     nextShowcases =
                       (payload.showcases as Showcase[] | undefined) ?? [];
                   // Apply the server's order directly instead of refetching: a reorder is
-                  // not a load, and flipping the loading flag would blank the list mid-drag.
+                  // Not a load, and flipping the loading flag would blank the list mid-drag.
                   setShowcases(nextShowcases);
                   return nextShowcases;
                 },
                 [],
               ),
               // Deleting hands back the showcase that follows in display order so the
-              // caller can open it; when the deleted showcase was last, there is none and
-              // the caller falls back to the collections home.
+              // Caller can open it; when the deleted showcase was last, there is none and
+              // The caller falls back to the collections home.
               handleDeleteShowcase = useCallback(
                 async (
                   showcaseId: number,
@@ -185,7 +185,7 @@ function ShowcasesProvider({ children }: { children: ReactNode }) {
                   reorderShowcases: handleReorderShowcases,
                 }),
                 // The handlers close over the state above, so keying the value on that
-                // state keeps the context stable when nothing has changed.
+                // State keeps the context stable when nothing has changed.
                 [
                   showcases,
                   loadingShowcases,

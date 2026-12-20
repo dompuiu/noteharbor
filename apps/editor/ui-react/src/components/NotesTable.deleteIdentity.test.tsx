@@ -55,7 +55,7 @@ class FakeResizeObserver {
 }
 
 // Three notes that all answer to "1 Leu" — the shape a real collection has,
-// and the reason a denomination is not an identity.
+// And the reason a denomination is not an identity.
 function note(
   id: number,
   catalog: string,
@@ -208,7 +208,7 @@ describe("a delete confirmation names the note", () => {
       ).toBeInTheDocument();
 
       // The bar's pill reports progress only once the work starts, so an
-      // unanswered confirmation must not read as if the delete already ran.
+      // Unanswered confirmation must not read as if the delete already ran.
       {
         const bulkDelete = container.querySelector(".table-bulk-bar-delete");
 

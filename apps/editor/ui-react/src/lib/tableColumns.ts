@@ -1,16 +1,16 @@
 // The Table screen's column model. Every column the table renders — including
-// the non-data ones — is described once here, so filtering, sorting, slideshow
-// context, rendering and (later) sizing/pinning all read the same list instead
-// of keeping parallel key lists.
+// The non-data ones — is described once here, so filtering, sorting, slideshow
+// Context, rendering and (later) sizing/pinning all read the same list instead
+// Of keeping parallel key lists.
 //
 // The model is applied at HEAD: the table renders from this list, and
-// filtering, sorting, alignment, sizing, sticky pinning and the column picker
-// all read the metadata below instead of keeping parallel key lists.
+// Filtering, sorting, alignment, sizing, sticky pinning and the column picker
+// All read the metadata below instead of keeping parallel key lists.
 //
 // `width` is exact for the non-data control columns (drag handle, selection,
-// display order, thumbnail, row actions). For a data column it is the flex
-// weight: tableColumnWidths() shares the viewport leftover between the data
-// columns in those proportions, so only the control columns are fixed.
+// Display order, thumbnail, row actions). For a data column it is the flex
+// Weight: tableColumnWidths() shares the viewport leftover between the data
+// Columns in those proportions, so only the control columns are fixed.
 
 import type { Note, TableColumn } from "../types/domain";
 
@@ -19,7 +19,7 @@ function addThousandsSeparators(value: string): string {
 }
 
 // Denominations are stored with thousands separators (`$1,000`), so a filter
-// typed as `1000` has to be normalised before it can match.
+// Typed as `1000` has to be normalised before it can match.
 export function normalizeDenominationFilterValue(
   value: string | null | undefined,
 ): string {
@@ -42,11 +42,11 @@ export function normalizeDenominationFilterValue(
 
 // ── Sort values ──────────────────────────────────────────────────────────
 // Filters and search read the printed text, but ordering must not: `1917`
-// and `01/01/1917` are the same year yet compare as unrelated strings, and
+// And `01/01/1917` are the same year yet compare as unrelated strings, and
 // `1,000 Lei` sorts before `100 Lei`. A column that reads as a number or a
-// date declares `sortValue`, and the table orders on that instead of on the
-// rendered string. Null means "cannot be read" and always sorts last, so a
-// missing field never floats to the top of a view labelled "sorted by date".
+// Date declares `sortValue`, and the table orders on that instead of on the
+// Rendered string. Null means "cannot be read" and always sorts last, so a
+// Missing field never floats to the top of a view labelled "sorted by date".
 
 const MONTH_FIRST_DATE = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/,
   ISO_DATE = /^(\d{4})-(\d{1,2})-(\d{1,2})$/,
@@ -62,9 +62,9 @@ const MONTH_FIRST_DATE = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/,
   DENOMINATION_PATTERN = /^(\d[\d.,]*)\s*(.*)$/,
   GRADE_NUMBER = /(\d+(?:\.\d+)?)/,
   // For data columns `width` is a preferred share of the viewport rather than a
-  // pixel width: the shares are close to the space each field needs, so the
-  // table stretches evenly instead of one short-code column swallowing the
-  // slack. The whole row still fills the viewport at every width.
+  // Pixel width: the shares are close to the space each field needs, so the
+  // Table stretches evenly instead of one short-code column swallowing the
+  // Slack. The whole row still fills the viewport at every width.
   scalarColumn = <K extends string>(
     key: K,
     label: string,
@@ -85,7 +85,7 @@ const MONTH_FIRST_DATE = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/,
     isTags: false,
     slideshowFilter: true,
     // Optional `(note) => number | null`: the ordering value, when the printed
-    // text is not the sort the collector means (see parseNoteDate).
+    // Text is not the sort the collector means (see parseNoteDate).
     sortValue: null,
     ...overrides,
   }),
@@ -95,13 +95,13 @@ const MONTH_FIRST_DATE = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/,
       label: "",
       kind: "reorder",
       // The drag handle is 12px of dots; 6px of breathing room on each side
-      // keeps the target at the 24px accessibility minimum.
+      // Keeps the target at the 24px accessibility minimum.
       width: 24,
       align: "center",
       sortable: false,
       // The drag cell is the row's outer left edge, so it pins with the
-      // identity block: the selection border then stays at that edge instead
-      // of sliding under the pinned columns when the table is panned.
+      // Identity block: the selection border then stays at that edge instead
+      // Of sliding under the pinned columns when the table is panned.
       sticky: true,
       hideable: false,
       filterable: false,
@@ -130,17 +130,17 @@ const MONTH_FIRST_DATE = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/,
     {
       key: "id",
       // Display order, not the note id: the `#` label keeps collectors from
-      // reading this column as a database identifier.
+      // Reading this column as a database identifier.
       label: "#",
       kind: "order",
       // Sized for four tabular digits in the body and the active sort chevron
-      // in the header, with 4px of horizontal cell padding.
+      // In the header, with 4px of horizontal cell padding.
       width: 48,
       align: "right",
       sortable: true,
       // Display order is part of the row's identity: pin it with the selection
-      // and thumbnail cells so panning the data columns can never slide it
-      // under the pinned block.
+      // And thumbnail cells so panning the data columns can never slide it
+      // Under the pinned block.
       sticky: true,
       hideable: true,
       filterable: false,
@@ -155,8 +155,8 @@ const MONTH_FIRST_DATE = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/,
       label: "Front",
       kind: "thumbnail",
       // The 56px front image and the FRONT header both fit, with 6px of
-      // padding on each side. A note is identified by its picture, so the
-      // image gets the size of a field, not of an icon.
+      // Padding on each side. A note is identified by its picture, so the
+      // Image gets the size of a field, not of an icon.
       width: 68,
       align: "center",
       sortable: false,
@@ -178,7 +178,7 @@ const MONTH_FIRST_DATE = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/,
     }),
     scalarColumn("denomination", "Denomination", {
       // The row's primary label: it holds a collector's eye, so it carries the
-      // largest share of the leftover viewport.
+      // Largest share of the leftover viewport.
       width: 200,
       multiple: true,
       normalize: normalizeDenominationFilterValue,
@@ -202,26 +202,26 @@ const MONTH_FIRST_DATE = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/,
     }),
     scalarColumn("tags", "Tags", {
       // A flex weight rather than a fixed width: every data column scales with
-      // the viewport, while the control columns keep their exact width. The
-      // chip strip is the second-widest share, so a couple of tags fit before
-      // the overflow marker has to stand in for them.
+      // The viewport, while the control columns keep their exact width. The
+      // Chip strip is the second-widest share, so a couple of tags fit before
+      // The overflow marker has to stand in for them.
       width: 180,
       isTags: true,
     }),
     {
       key: "actions",
       // The header renders no visible label (the three-dot button explains
-      // itself); the string is only the column's accessible name.
+      // Itself); the string is only the column's accessible name.
       label: "ACTIONS",
       kind: "actions",
       // The 30px row menu button plus 4px of compact padding each side, with a
-      // little breathing room so it does not touch the tags column.
+      // Little breathing room so it does not touch the tags column.
       width: 54,
       align: "center",
       sortable: false,
       // The row menu is the row's only way to Open, Edit, Copy, Insert or
       // Delete, so it pins to the card's right edge: panning the data columns
-      // must never take it off screen. `pin` is the end-pinned twin of
+      // Must never take it off screen. `pin` is the end-pinned twin of
       // `sticky`; a column never has both.
       sticky: false,
       pin: "end",
@@ -243,7 +243,7 @@ const MONTH_FIRST_DATE = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/,
   hideableColumns = tableColumns.filter((column) => column.hideable),
   hideableColumnKeys = hideableColumns.map((column) => column.key),
   // Hiding is only a choice for field columns; at least one of these must stay
-  // visible so the table is never reduced to identity columns alone.
+  // Visible so the table is never reduced to identity columns alone.
   hideableDataColumns = hideableColumns.filter(
     (column) => column.kind === "data",
   ),
@@ -256,7 +256,7 @@ const MONTH_FIRST_DATE = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/,
     "The Table model has no display-order column.",
   ),
   // Display order is the table's default sort and still sorts under the `id`
-  // key, exactly as it did before the column model.
+  // Key, exactly as it did before the column model.
   defaultSortKey = displayOrderColumn.key,
   tagsColumn = findColumn(
     (column) => column.isTags,
@@ -289,8 +289,8 @@ export {
 
 // Returns a YYYYMMDD-shaped number. The stored dates are month-first
 // (`12/21/1938`, `05/13/1893`), so the first group is the month. A year-only
-// value is a year, not a missing date: it sorts as the first day of that
-// year instead of being pushed to the end of the list.
+// Value is a year, not a missing date: it sorts as the first day of that
+// Year instead of being pushed to the end of the list.
 export function parseNoteDate(value: string | null | undefined): number | null {
   const raw = String(value ?? "").trim();
 
@@ -343,7 +343,7 @@ export function parseNoteDate(value: string | null | undefined): number | null {
 
 // Returns the denomination in the smallest unit the catalogue uses, so
 // `25 Bani` (25) sorts below `1 Leu` (100) and `1,000 Lei` (100000) sorts
-// above `100 Lei` (10000). The unit is part of the value, not a label.
+// Above `100 Lei` (10000). The unit is part of the value, not a label.
 export function parseDenominationValue(
   value: string | null | undefined,
 ): number | null {
@@ -375,8 +375,8 @@ export function parseDenominationValue(
 }
 
 // Returns the grade's numeric part. The suffix (EPQ, PL, a star) is a
-// qualifier on the same grade, so a `66 EPQ` and a `66` tie and are broken
-// by the display string rather than by the alphabet.
+// Qualifier on the same grade, so a `66 EPQ` and a `66` tie and are broken
+// By the display string rather than by the alphabet.
 export function parseGradeValue(
   value: string | null | undefined,
 ): number | null {
@@ -394,7 +394,7 @@ export function parseGradeValue(
 }
 
 // The three bands the catalogue trade uses: uncirculated (65+), choice (50–64),
-// and circulated below that. A readable grade with no match reads as `none`.
+// And circulated below that. A readable grade with no match reads as `none`.
 export function gradeTier(
   value: string | null | undefined,
 ): "none" | "unc" | "choice" | "circulated" {
@@ -416,7 +416,7 @@ export function getTableColumn(key: string): TableColumn | null {
 }
 
 // Permanent columns always render; a hideable column renders only while the
-// collector's per-collection choice includes it.
+// Collector's per-collection choice includes it.
 export function columnsVisibleIn(
   columns: readonly TableColumn[],
   visibleColumnKeys: string[],
@@ -427,7 +427,7 @@ export function columnsVisibleIn(
 }
 
 // The All-fields search sees only the columns the collector has not hidden,
-// so a hidden column can never keep hiding rows.
+// So a hidden column can never keep hiding rows.
 export function searchColumnsFor(visibleColumnKeys: string[]): TableColumn[] {
   return columnsVisibleIn(dataColumns, visibleColumnKeys);
 }
@@ -465,7 +465,7 @@ export function columnSearchMatches(
     const value = columnSearchValue(note, column);
 
     // Denominations are stored with thousands separators, so the query goes
-    // through the same normaliser as the column filter: `1000` finds `$1,000`.
+    // Through the same normaliser as the column filter: `1000` finds `$1,000`.
     if (column.normalize) {
       return String(column.normalize(value))
         .toLowerCase()
@@ -498,9 +498,9 @@ export function matchesSearchQuery(
 
 // Computes the rendered width of every visible column for a table of
 // `tableWidth` px. Control columns keep their declared width exactly; the data
-// columns share the leftover in proportion to their declared width, so they
-// flex with the viewport while the identity columns stay put. `reservedWidth`
-// covers cells outside the model, such as the scrollbar gutter.
+// Columns share the leftover in proportion to their declared width, so they
+// Flex with the viewport while the identity columns stay put. `reservedWidth`
+// Covers cells outside the model, such as the scrollbar gutter.
 export function tableColumnWidths(
   visibleColumns: readonly Pick<TableColumn, "key" | "kind" | "width">[],
   tableWidth: number,
@@ -524,8 +524,8 @@ export function tableColumnWidths(
   }
 
   // Give the last flexible column whatever rounding is left, so the columns
-  // always add up to the table width and the browser has no leftover to
-  // spread across — and thereby stretch — the fixed columns.
+  // Always add up to the table width and the browser has no leftover to
+  // Spread across — and thereby stretch — the fixed columns.
   let remaining = available;
 
   flexibleColumns.forEach((column, index) => {
@@ -544,10 +544,10 @@ export function tableColumnWidths(
 }
 
 // Pinned columns stay put while the table pans, so each needs the sum of the
-// declared widths of the pinned columns that come before it. Only *visible*
-// pinned columns count: a hidden column must leave no gap in the pinned block.
+// Declared widths of the pinned columns that come before it. Only *visible*
+// Pinned columns count: a hidden column must leave no gap in the pinned block.
 // A pinned data column flexes, so the caller may pass the rendered widths
-// instead of the model's preferred widths.
+// Instead of the model's preferred widths.
 function findColumn(
   predicate: (column: TableColumn) => boolean,
   missing: string,
@@ -584,8 +584,8 @@ export function stickyOffsets(
 }
 
 // The right-most pinned column carries the pan shadow. It is derived from the
-// visible set rather than document order so a hidden column moves the marker
-// with the block.
+// Visible set rather than document order so a hidden column moves the marker
+// With the block.
 export function lastStickyKey(
   visibleColumns: readonly Pick<TableColumn, "key" | "sticky">[] = tableColumns,
 ): string | null {
@@ -599,8 +599,8 @@ export function lastStickyKey(
 }
 
 // Pinned-end columns stay put against the card's right edge while the data
-// columns pan underneath them. Each needs the sum of the declared widths of
-// the end-pinned columns *after* it, so the block stacks from the right.
+// Columns pan underneath them. Each needs the sum of the declared widths of
+// The end-pinned columns *after* it, so the block stacks from the right.
 export function stickyRightOffsets(
   visibleColumns: readonly (Pick<TableColumn, "key" | "width"> & {
     pin?: TableColumn["pin"];
@@ -625,8 +625,8 @@ export function stickyRightOffsets(
 }
 
 // The left-most end-pinned column carries the mirrored pan shadow: it is the
-// edge the panned data slides under. With one pinned-end column this is that
-// column; the helper keeps the rule honest if the model ever pins two.
+// Edge the panned data slides under. With one pinned-end column this is that
+// Column; the helper keeps the rule honest if the model ever pins two.
 export function firstPinnedEndKey(
   visibleColumns: readonly (Pick<TableColumn, "key"> & {
     pin?: TableColumn["pin"];

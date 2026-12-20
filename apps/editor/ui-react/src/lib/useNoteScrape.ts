@@ -80,7 +80,7 @@ export function useNoteScrape({
   }
 
   // The undo targets and the provenance marks are the same set: every field a
-  // scrape wrote has an entry until the user edits it or undoes the scrape.
+  // Scrape wrote has an entry until the user edits it or undoes the scrape.
   function scrapedFieldSource(fieldName: string): string {
     return scrapeUndo && Object.hasOwn(scrapeUndo, fieldName)
       ? scrapeProgress.source
@@ -88,8 +88,8 @@ export function useNoteScrape({
   }
 
   // Every value a scrape writes is recorded with the value it replaced, so the
-  // summary can undo the whole scrape in one step. The field marks live in the
-  // form, not in the saved note: provenance is for this editing session.
+  // Summary can undo the whole scrape in one step. The field marks live in the
+  // Form, not in the saved note: provenance is for this editing session.
   function applyScrapedValues(updates: Record<string, string>): number {
     const fieldNames = Object.keys(updates);
 
@@ -209,7 +209,7 @@ export function useNoteScrape({
   async function refreshScrapeBrowserAvailability(): Promise<boolean> {
     if (!desktopBridge) {
       // Web build: there is no launchable browser to wait for, so scraping
-      // proceeds against whatever CDP endpoint the server is pointed at.
+      // Proceeds against whatever CDP endpoint the server is pointed at.
       scrapeBrowserAvailable.current = true;
       return true;
     }
@@ -264,7 +264,7 @@ export function useNoteScrape({
     // No stale-cache shortcut: a cached `available === true` can outlive the
     // Chrome process (user closed the window), so every call re-probes via
     // `refreshScrapeBrowserAvailability()` inside the shared promise below
-    // and relaunches when the endpoint is gone.
+    // And relaunches when the endpoint is gone.
     if (!desktopBridge) {
       showScrapeToast("The desktop bridge is not available in this window.");
       return false;
@@ -272,7 +272,7 @@ export function useNoteScrape({
 
     const readyPromise = (async (): Promise<boolean> => {
       // Re-check against a fresh status: the cached flag can lag behind a
-      // browser that is already up (e.g. a previous launch that just finished).
+      // Browser that is already up (e.g. a previous launch that just finished).
       if (await refreshScrapeBrowserAvailability()) {
         return true;
       }
@@ -329,8 +329,8 @@ export function useNoteScrape({
       });
     } catch (scrapeError) {
       // The browser may have been closed between the readiness probe and
-      // the scrape (or the cached flag went stale). Relaunch once and
-      // retry so a closed Chrome reopens instead of surfacing the raw
+      // The scrape (or the cached flag went stale). Relaunch once and
+      // Retry so a closed Chrome reopens instead of surfacing the raw
       // CDP-unreachable error.
       if (!isCdpUnreachableError(scrapeError) || !hasDesktopScrapeLauncher) {
         throw scrapeError;
@@ -363,7 +363,7 @@ export function useNoteScrape({
     setPendingScrapedImages(plan.pendingImages);
 
     // The grading company is inferred from the URL. It stays in the form
-    // update, but it alone is not evidence that the page yielded a field.
+    // Update, but it alone is not evidence that the page yielded a field.
     if (plan.pageFieldNames.length === 0) {
       showScrapeToast(NO_FIELDS_MESSAGE);
       return;
@@ -379,7 +379,7 @@ export function useNoteScrape({
     }
 
     // A successful scrape always says what it did, even when every scraped
-    // value already matched: no fill is ever silent.
+    // Value already matched: no fill is ever silent.
     reportScrapeResult(autoFilledCount ? "filled" : "match");
   }
 
@@ -410,7 +410,7 @@ export function useNoteScrape({
   }
 
   // Pure state reset so the note form can call it while adjusting state during
-  // render for a new note; the form's load effect cleanup stops browser polls.
+  // Render for a new note; the form's load effect cleanup stops browser polls.
   function reset(): void {
     setScraping(false);
     setScrapeToast(null);

@@ -310,7 +310,7 @@ import { defaultTableState } from "../lib/notesTableState";
 
       await screen.findByText("AAAA");
       // Tick the later row first: the dialog must follow the table, not the
-      // order the checkboxes were clicked.
+      // Order the checkboxes were clicked.
       await user.click(screen.getByRole("checkbox", { name: "Select CCCC" }));
       await user.click(screen.getByRole("checkbox", { name: "Select AAAA" }));
       await user.click(screen.getByRole("button", { name: "Move to…" }));
@@ -350,7 +350,7 @@ import { defaultTableState } from "../lib/notesTableState";
 
       const user = userEvent.setup();
       // This harness keeps the same NotesTable props across the redirect, so the
-      // reset lands on the collection it is showing.
+      // Reset lands on the collection it is showing.
       window.localStorage.setItem(
         "noteharbor.notesTableState.1",
         JSON.stringify({

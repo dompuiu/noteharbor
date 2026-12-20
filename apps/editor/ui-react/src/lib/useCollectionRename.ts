@@ -23,8 +23,8 @@ interface UseCollectionRenameOptions {
 }
 
 // The heading's own state: the inline rename draft, the new-collection form
-// and their focus hand-offs. The screen under it only renders what this
-// returns.
+// And their focus hand-offs. The screen under it only renders what this
+// Returns.
 export function useCollectionRename({
   collection,
   collectionId,
@@ -37,7 +37,7 @@ export function useCollectionRename({
 }: UseCollectionRenameOptions) {
   const collectionNameFieldRef = useRef<HTMLInputElement | null>(null),
     // Inline collection rename in the view header. Edit mode keeps its own
-    // draft and form props; this state is only ever used from the view route.
+    // Draft and form props; this state is only ever used from the view route.
     [renamingCollection, setRenamingCollection] = useState(false),
     [collectionRenameDraft, setCollectionRenameDraft] = useState(""),
     [collectionActionError, setCollectionActionError] = useState(""),
@@ -47,7 +47,7 @@ export function useCollectionRename({
     collectionRenameErrorId = useId(),
     wasRenamingCollectionRef = useRef<boolean>(false),
     // A not-yet-saved collection has no view to rename: its header is the
-    // draft form from the start, focused so the name can be typed at once.
+    // Draft form from the start, focused so the name can be typed at once.
     showingNewCollectionForm = isNewCollection;
   useEffect(() => {
     if (!showingNewCollectionForm) {
@@ -78,7 +78,7 @@ export function useCollectionRename({
   }
 
   // Inline rename lands the cursor in the title field, selected, so the name
-  // can be retyped at once. `e` from the table opens this same state.
+  // Can be retyped at once. `e` from the table opens this same state.
   useEffect(() => {
     if (!renamingCollection) {
       return;
@@ -93,7 +93,7 @@ export function useCollectionRename({
   }, [renamingCollection]);
 
   // Closing the field hands focus back to the title: saving, cancelling and a
-  // dismissed confirm all unmount the control that had focus.
+  // Dismissed confirm all unmount the control that had focus.
   useEffect(() => {
     if (wasRenamingCollectionRef.current && !renamingCollection) {
       collectionTitleButtonRef.current?.focus();
@@ -103,7 +103,7 @@ export function useCollectionRename({
   }, [renamingCollection]);
 
   // A collection switch abandons an open rename: its draft belongs to the
-  // collection that was on screen.
+  // Collection that was on screen.
   {
     const [renderedCollectionId, setRenderedCollectionId] =
       useState(collectionId);

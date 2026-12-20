@@ -1,12 +1,12 @@
 // Check Markdown formatting with Oxfmt and lint it with the repo's
-// markdownlint configuration.
+// Markdownlint configuration.
 //
 // `pnpm lint:docs` checks every tracked Markdown file. `--staged` checks the
 // Markdown blobs in the index, which is what the pre-commit hook checks, so an
-// unstaged edit cannot hide a staged problem. `pnpm fix:docs` formats tracked
-// files with Oxfmt and then applies markdownlint's automatic fixes, leaving
-// both unstaged; the hook never passes --fix, so a commit cannot rewrite the
-// working tree.
+// Unstaged edit cannot hide a staged problem. `pnpm fix:docs` formats tracked
+// Files with Oxfmt and then applies markdownlint's automatic fixes, leaving
+// Both unstaged; the hook never passes --fix, so a commit cannot rewrite the
+// Working tree.
 // `node scripts/check-docs.js <file>...` checks just those files on disk.
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
@@ -179,7 +179,7 @@ const repoRoot = resolve(import.meta.dirname, ".."),
             const contents = {};
             for (const [file, source] of stagedBlobs) {
               // Keys are absolute and POSIX-style so markdownlint-cli2 prints the
-              // repo-relative path and resolves each file under the repo root.
+              // Repo-relative path and resolves each file under the repo root.
               contents[resolve(repoRoot, file).replaceAll("\\", "/")] = source;
             }
             {

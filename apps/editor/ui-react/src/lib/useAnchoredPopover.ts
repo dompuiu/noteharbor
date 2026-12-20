@@ -8,7 +8,7 @@ import {
 import { useLocation } from "react-router-dom";
 
 // Gap between the anchor button and the floating menu, and the margin the
-// menu keeps from the viewport edges when it flips or slides into view.
+// Menu keeps from the viewport edges when it flips or slides into view.
 const menuOffset = 6,
   viewportMargin = 12,
   // Breathing room the reveal leaves between the anchor and the scrollport edge.
@@ -17,9 +17,9 @@ const menuOffset = 6,
   revealMargin = 32;
 
 // `scrollIntoView` is only guaranteed to bring the anchor flush with the
-// scrollport, which the table's floating scrollbar then covers. Pan any
-// horizontal scroller further until the anchor keeps `revealMargin` on the
-// side it landed closest to (clamped by the scroller's own scroll range).
+// Scrollport, which the table's floating scrollbar then covers. Pan any
+// Horizontal scroller further until the anchor keeps `revealMargin` on the
+// Side it landed closest to (clamped by the scroller's own scroll range).
 function addRevealMargin(anchor: HTMLElement, ancestors: HTMLElement[]): void {
   const anchorBox = anchor.getBoundingClientRect();
 
@@ -47,9 +47,9 @@ function addRevealMargin(anchor: HTMLElement, ancestors: HTMLElement[]): void {
 }
 
 // Scrolls an off-screen anchor into view and returns the scroll targets that
-// actually moved. Their scroll events arrive after this call, so while the
-// menu opens they record the reveal rather than the collector panning away
-// from it.
+// Actually moved. Their scroll events arrive after this call, so while the
+// Menu opens they record the reveal rather than the collector panning away
+// From it.
 function moveAnchorIntoView(anchor: HTMLElement | null): Set<EventTarget> {
   const targets = new Set<EventTarget>();
 
@@ -79,7 +79,7 @@ function moveAnchorIntoView(anchor: HTMLElement | null): Set<EventTarget> {
           targets.add(node);
 
           // A document scroll dispatches its event with the document as target,
-          // not its scrolling element.
+          // Not its scrolling element.
           if (node === document.scrollingElement) {
             targets.add(document);
           }
@@ -92,10 +92,10 @@ function moveAnchorIntoView(anchor: HTMLElement | null): Set<EventTarget> {
 }
 
 // Shared open state, positioning and dismissal for a button-anchored popover
-// that is portalled into <body>. `align` chooses which button edge the menu
-// lines up with; `closeOnRouteChange` closes it when navigation would leave it
-// floating over a new screen; `revealOnOpen` scrolls the anchor into view
-// first, for anchors that can sit outside the viewport when it opens.
+// That is portalled into <body>. `align` chooses which button edge the menu
+// Lines up with; `closeOnRouteChange` closes it when navigation would leave it
+// Floating over a new screen; `revealOnOpen` scrolls the anchor into view
+// First, for anchors that can sit outside the viewport when it opens.
 interface UseAnchoredPopoverOptions {
   align?: "start" | "end";
   closeOnRouteChange?: boolean;
@@ -124,7 +124,7 @@ export function useAnchoredPopover({
     location = useLocation(),
     locationKey = `${location.pathname}${location.search}${location.hash}`;
   // Every open path goes through here so the anchor is in view before the
-  // menu measures and positions itself against it.
+  // Menu measures and positions itself against it.
   {
     const openPopover = useCallback(() => {
         revealScrollTargetsRef.current = revealOnOpen
@@ -159,9 +159,9 @@ export function useAnchoredPopover({
 
       function closeOnMove(event: Event): void {
         // The reveal that opened this menu moved these targets; ignore their
-        // scroll events so the menu is not dismissed the moment it appears.
+        // Scroll events so the menu is not dismissed the moment it appears.
         // Each target is dropped on its first event, so a later scroll by the
-        // collector still closes the menu.
+        // Collector still closes the menu.
         if (
           isNode(event.target) &&
           revealScrollTargetsRef.current.has(event.target)

@@ -3,9 +3,9 @@ import type { Dispatch, SetStateAction } from "react";
 import type { NoteHarborDesktop } from "../types/desktop";
 
 // The per-browser catalog card layout. It is a display preference only: the
-// two layouts are the Library label (identity above the photo, grade in a
-// data row) and the Auction rail (identity and grade on a fixed rail beside
-// the photo). It never touches the stored Showcase, mirroring the photo size.
+// Two layouts are the Library label (identity above the photo, grade in a
+// Data row) and the Auction rail (identity and grade on a fixed rail beside
+// The photo). It never touches the stored Showcase, mirroring the photo size.
 const SHOWCASE_CATALOG_LAYOUT_STORAGE_KEY = "noteharbor.showcaseCatalogLayout",
   CATALOG_LAYOUT_OPTIONS = [
     { value: "labels", label: "Library label", icon: "labels" },
@@ -78,15 +78,15 @@ function getDesktopCatalogLayoutBridge(): DesktopCatalogLayoutBridge | null {
 }
 
 // Read the remembered layout once, then persist every change, so the choice
-// survives a reload and applies in both view and edit mode.
+// Survives a reload and applies in both view and edit mode.
 function useCatalogLayout(): [
   CatalogLayout,
   Dispatch<SetStateAction<CatalogLayout>>,
 ] {
   const [catalogLayout, setCatalogLayout] = useState(readStoredCatalogLayout),
     // The desktop app serves the web UI from an embedded server on a random
-    // port, so each launch is a fresh localStorage origin. Hydrate from the
-    // file-backed desktop preference so the choice survives restarts.
+    // Port, so each launch is a fresh `localStorage` origin. Hydrate from the
+    // File-backed desktop preference so the choice survives restarts.
     desktopReadyRef = useRef(false),
     initialCatalogLayoutRef = useRef(catalogLayout),
     catalogLayoutRef = useRef(catalogLayout);

@@ -2,13 +2,13 @@ import { useEffect, useRef, useState } from "react";
 import type { KeyboardEvent as ReactKeyboardEvent } from "react";
 
 // The previous/next arrows plus the position counter, shared by the Note
-// editor and the Note slideshow. It is deliberately dumb about routing: the
-// caller passes the position, the total, the labels, and what should happen
-// when a control is used. The first number can be typed into to jump, which
-// is the only state the component keeps: whether the value is being edited,
-// and the digits typed so far. A caller counting something other than notes
+// Editor and the Note slideshow. It is deliberately dumb about routing: the
+// Caller passes the position, the total, the labels, and what should happen
+// When a control is used. The first number can be typed into to jump, which
+// Is the only state the component keeps: whether the value is being edited,
+// And the digits typed so far. A caller counting something other than notes
 // (the Image popover counts images) passes the counted noun so the pill names
-// its domain.
+// Its domain.
 interface NoteCounterProps {
   addMode?: boolean;
   canGoNext?: boolean;
@@ -106,7 +106,7 @@ function NoteCounter({
     }
 
     // While the number has focus the arrows move the caret instead of
-    // navigating; keep the key away from the screen-level handlers.
+    // Navigating; keep the key away from the screen-level handlers.
     if (
       event.key.startsWith("Arrow") ||
       event.key === "Home" ||
@@ -129,9 +129,9 @@ function NoteCounter({
         .filter(Boolean)
         .join(" "),
       // The number alone is the editable value; the total stays beside it so a
-      // textbox never exposes "3 / 12" as its value. A positional caller (the
+      // Textbox never exposes "3 / 12" as its value. A positional caller (the
       // Image popover's page counter) asks for a spinbutton instead, so assistive
-      // tech hears a position rather than an anonymous text field.
+      // Tech hears a position rather than an anonymous text field.
       spinbuttonProps =
         valueRole === "spinbutton"
           ? {

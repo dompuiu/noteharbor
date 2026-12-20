@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, test, vi } from "vitest";
 
 // The photo-size tests render the real shell at a showcase route with the web
 // API mocked. The other screens are stubbed so the assertions land on the
-// showcase header control and its shared grid.
+// Showcase header control and its shared grid.
 vi.mock("./lib/api", () => ({
   createCatalogEntry: vi.fn(),
   createCategory: vi.fn(),

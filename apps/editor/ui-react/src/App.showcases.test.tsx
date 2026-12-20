@@ -4,9 +4,9 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 
 // The showcase shell tests render the real sidebar and routes with the web API
-// mocked. A showcase is one always-editable view now, so these tests cover the
-// header actions, immediate creation, and deletion rather than the retired
-// draft canvas.
+// Mocked. A showcase is one always-editable view now, so these tests cover the
+// Header actions, immediate creation, and deletion rather than the retired
+// Draft canvas.
 vi.mock("./lib/api", () => ({
   createCatalogEntry: vi.fn(),
   createCategory: vi.fn(),

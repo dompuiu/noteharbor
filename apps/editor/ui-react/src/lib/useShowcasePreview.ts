@@ -27,8 +27,8 @@ interface UseShowcasePreviewOptions {
 }
 
 // The Image popover over the note leaves, and the presentation room over the
-// owned cards. Both ride the URL or a local index; this hook keeps their
-// request parsing, neighbour preload and focus return in one place.
+// Owned cards. Both ride the URL or a local index; this hook keeps their
+// Request parsing, neighbour preload and focus return in one place.
 export function useShowcasePreview({
   loading,
   nodes,
@@ -71,7 +71,7 @@ export function useShowcasePreview({
       const restorePreviewFocusNodeIdRef = useRef<number | null>(null),
         wasPreviewOpenRef = useRef(false),
         // One slide per owned card: a catalog entry uses its primary, a note leaf
-        // its own Note. Seen and unseen cards are skipped. A presentation-only
+        // Its own Note. Seen and unseen cards are skipped. A presentation-only
         // Showcase reads note leaves through the same owned flag.
         presentationNotes = useMemo<PresentationNote[]>(
           () => catalogPresentationNotes(nodes),
@@ -269,7 +269,7 @@ export function useShowcasePreview({
 
           if (nodeId != null && siblingTrayNodeId != null) {
             // The current Note's photo in the tray opened this preview, so the
-            // popover returns focus there, not to the card behind the tray.
+            // Popover returns focus there, not to the card behind the tray.
             requestAnimationFrame(() => {
               sectionRef.current
                 ?.querySelector<HTMLElement>(".showcase-tray-current-photo")
@@ -284,7 +284,7 @@ export function useShowcasePreview({
       }, [previewOpen, sectionRef, siblingTrayNodeId]);
 
       // A `?preview=` that no longer resolves falls back to the same level without
-      // the popover, so a stale link never leaves a blank overlay.
+      // The popover, so a stale link never leaves a blank overlay.
       useEffect(() => {
         if (loading || previewParamRaw == null || previewOpen) {
           return;

@@ -33,13 +33,13 @@ interface UseColumnPanOptions {
 }
 
 // The Table screen hides the horizontal scrollbar and reaches off-screen
-// columns by dragging the table or pressing the arrow keys. The gesture and
-// its geometry are the same on every screen that paints the table, so they
-// live here instead of being copied into each one.
+// Columns by dragging the table or pressing the arrow keys. The gesture and
+// Its geometry are the same on every screen that paints the table, so they
+// Live here instead of being copied into each one.
 //
 // `measureDeps` names the values that change the rendered column widths (the
-// table's measured width, the visible columns, the scrollbar gutter); the hook
-// re-checks whether the columns overflow whenever one of them changes.
+// Table's measured width, the visible columns, the scrollbar gutter); the hook
+// Re-checks whether the columns overflow whenever one of them changes.
 export function useColumnPan({
   measureDeps = [],
   onPanEnd,
@@ -51,7 +51,7 @@ export function useColumnPan({
     [columnPanAvailable, setColumnPanAvailable] = useState<boolean>(false);
 
   // Returns the table scroller when the columns actually overflow, so
-  // panning is a no-op on a wide window.
+  // Panning is a no-op on a wide window.
   function columnScroller(): HTMLDivElement | null {
     const scroller = scrollRef.current;
 
@@ -63,15 +63,15 @@ export function useColumnPan({
   }
 
   // The pinned blocks' edge shadows and the pan's grabbing cursor are painted
-  // on the scroller itself (see .is-scrolled-x, .is-scrolled-end and
+  // On the scroller itself (see .is-scrolled-x, .is-scrolled-end and
   // .is-panning in the table stylesheets). `is-scrolled-x` marks content
-  // hidden under the left pin; `is-scrolled-end` marks the far edge, where the
-  // right pin has no content left to cover. `is-overflowing` lets the right
-  // pin's shadow stay off when the columns fit and nothing scrolls under it.
+  // Hidden under the left pin; `is-scrolled-end` marks the far edge, where the
+  // Right pin has no content left to cover. `is-overflowing` lets the right
+  // Pin's shadow stay off when the columns fit and nothing scrolls under it.
   // They are pure scroll and gesture state, so writing the class directly
-  // keeps a pan from rebuilding the note rows or the header. They are also
-  // kept in sync from the scroller's scroll event, because a scroll can arrive
-  // from a wheel, a trackpad or a keyboard pan without passing through here.
+  // Keeps a pan from rebuilding the note rows or the header. They are also
+  // Kept in sync from the scroller's scroll event, because a scroll can arrive
+  // From a wheel, a trackpad or a keyboard pan without passing through here.
   function syncColumnScroll(scroller: HTMLDivElement | null): boolean {
     if (!scroller) {
       return false;
@@ -95,8 +95,8 @@ export function useColumnPan({
   }
 
   function scrollColumnsTo(scroller: HTMLDivElement, left: number): void {
-    // Chromium animates the pan; jsdom (tests) has no scrollTo, so fall back
-    // to a direct assignment there.
+    // Chromium animates the pan; `jsdom` (tests) has no scrollTo, so fall back
+    // To a direct assignment there.
     if (typeof scroller.scrollTo === "function") {
       scroller.scrollTo({ behavior: "smooth", left });
       return;
@@ -148,7 +148,7 @@ export function useColumnPan({
     event: ReactPointerEvent<HTMLDivElement>,
   ): void {
     // Clear first so a missed pointerup cannot leave a stale pending pan
-    // that would suppress focus on a later, unrelated press.
+    // That would suppress focus on a later, unrelated press.
     columnPanRef.current = null;
     const scroller = columnScroller();
 
@@ -173,10 +173,10 @@ export function useColumnPan({
     event: ReactMouseEvent<HTMLDivElement>,
   ): void {
     // Pointerdown fires before mousedown and already armed the pan, so a
-    // press that can start a pan must stay focus-neutral: cancelling the
-    // press's default focus action keeps the active row's DOM focus, focus
-    // memory, and highlight intact. The follow-up click is unaffected, so
-    // ordinary clicks still fire; a completed pan swallows its own click.
+    // Press that can start a pan must stay focus-neutral: cancelling the
+    // Press's default focus action keeps the active row's DOM focus, focus
+    // Memory, and highlight intact. The follow-up click is unaffected, so
+    // Ordinary clicks still fire; a completed pan swallows its own click.
     if (columnPanRef.current) {
       event.preventDefault();
     }
@@ -235,8 +235,8 @@ export function useColumnPan({
 
     if (pan.active) {
       // The drag finishes with a click on whatever was under the pointer;
-      // swallow that one click so a pan ending on a row does not open the
-      // note. The timer clears the flag if no click follows.
+      // Swallow that one click so a pan ending on a row does not open the
+      // Note. The timer clears the flag if no click follows.
       suppressColumnPanClickRef.current = true;
       window.setTimeout(() => {
         suppressColumnPanClickRef.current = false;
@@ -245,7 +245,7 @@ export function useColumnPan({
 
     columnPanRef.current = null;
     // A pan captures the pointer to the scroller, so the row's mouseup may
-    // never run. Let the screen reset any press flag it keeps.
+    // Never run. Let the screen reset any press flag it keeps.
     onPanEnd?.();
     scrollRef.current?.classList.remove("is-panning");
   }
@@ -263,9 +263,9 @@ export function useColumnPan({
   }
 
   // A window switch mid-pan never delivers pointerup to the scroller, and the
-  // capture can outlive the gesture. End the pan on blur so the grabbing
-  // cursor and the suppressed text selection cannot stick. The handler only
-  // touches refs, so the first render's copy stays correct.
+  // Capture can outlive the gesture. End the pan on blur so the grabbing
+  // Cursor and the suppressed text selection cannot stick. The handler only
+  // Touches refs, so the first render's copy stays correct.
   {
     const endPanOnBlur = useEffectEvent(() => {
       if (columnPanRef.current) {
@@ -280,11 +280,11 @@ export function useColumnPan({
   }
 
   // The scroller's content width is the sum of the rendered <col> widths, so
-  // the columns only need re-checking when those widths change (a resize, a
-  // column toggle, or the scrollbar's gutter) or when the scroller remounts
-  // with the rows. `syncColumnScroll` returns the same overflow fact the pan
-  // gesture reads, and paints the pins' state before the first scroll (the
-  // initial paint shows content under the right pin).
+  // The columns only need re-checking when those widths change (a resize, a
+  // Column toggle, or the scrollbar's gutter) or when the scroller remounts
+  // With the rows. `syncColumnScroll` returns the same overflow fact the pan
+  // Gesture reads, and paints the pins' state before the first scroll (the
+  // Initial paint shows content under the right pin).
   useLayoutEffect(() => {
     const scroller = scrollRef.current;
 

@@ -248,7 +248,7 @@ describe("ImportScreen showcase export", () => {
 
 describe("ImportScreen import mode", () => {
   // The navigation seam is a module mock, so no window mutation (and no
-  // restore) is needed. The top-level beforeEach clears calls between tests.
+  // Restore) is needed. The top-level beforeEach clears calls between tests.
   function stubNavigation() {
     return assignLocation;
   }
@@ -334,7 +334,7 @@ describe("ImportScreen import mode", () => {
     }
 
     // Merge deletes and re-inserts the collections it matches by name, so
-    // their ids change too.
+    // Their ids change too.
     expect(
       window.localStorage.getItem("noteharbor.notesTableState.1"),
     ).toBeNull();
@@ -368,7 +368,7 @@ describe("ImportScreen import mode", () => {
     await user.click(screen.getByRole("button", { name: "Import" }));
 
     // Import renumbers collections, so every id-keyed payload is meaningless
-    // afterwards and must not be applied to whatever lands on that id.
+    // Afterwards and must not be applied to whatever lands on that id.
     expect(
       window.localStorage.getItem("noteharbor.notesTableState.1"),
     ).toBeNull();

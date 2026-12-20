@@ -30,8 +30,8 @@ const ADD_CATEGORY_DIALOG: NameDialogBase = {
 };
 
 // Every overlay the canvas can open, and the return refs that restore focus
-// when it closes. The writes stay with the tree actions; this hook only owns
-// what is open and what the dialog needs to render.
+// When it closes. The writes stay with the tree actions; this hook only owns
+// What is open and what the dialog needs to render.
 export function useShowcaseDialogs({
   categories,
   nodes,
@@ -41,10 +41,10 @@ export function useShowcaseDialogs({
   onDeleteSuggestion,
 }: UseShowcaseDialogsOptions) {
   // The merged add dialog's insertion point. `parent` is the container whose
-  // grid the add tile or item menu belongs to; `afterId` null means append.
+  // Grid the add tile or item menu belongs to; `afterId` null means append.
   const [addTarget, setAddTarget] = useState<AddTarget | null>(null),
     // A catalog shell or note card waiting for the one library note that
-    // replaces it in place.
+    // Replaces it in place.
     [replaceNodeId, setReplaceNodeId] = useState<number | null>(null),
     // The Note card whose Compare tray is open.
     [siblingTrayNodeId, setSiblingTrayNodeId] = useState<number | null>(null),
@@ -81,7 +81,7 @@ export function useShowcaseDialogs({
   }
 
   // The item menu's three "add … after" actions share this: one dialog, each
-  // on its own tab, anchored after the item the menu was opened from.
+  // On its own tab, anchored after the item the menu was opened from.
   {
     const addAfter =
       (mode: AddMode) =>
@@ -139,7 +139,7 @@ export function useShowcaseDialogs({
       }
 
       // Closing the duplicate dialog returns focus to the menu trigger that opened
-      // it, so keyboard flow is not lost with the overlay.
+      // It, so keyboard flow is not lost with the overlay.
       useEffect(() => {
         if (duplicateSourceId != null) {
           return;
@@ -167,9 +167,9 @@ export function useShowcaseDialogs({
       }, [duplicateSourceId, sectionRef]);
 
       // Closing the tray returns focus to the chip that opened it. After a
-      // replacement the chip is still there (the old Note became a sibling), but a
-      // count that dropped to zero falls back to the card itself. Browse all notes
-      // clears the return id so the picker keeps focus.
+      // Replacement the chip is still there (the old Note became a sibling), but a
+      // Count that dropped to zero falls back to the card itself. Browse all notes
+      // Clears the return id so the picker keeps focus.
       useEffect(() => {
         if (siblingTrayNodeId != null) {
           return;
@@ -229,7 +229,7 @@ export function useShowcaseDialogs({
               !placedCategoryNames.has(String(category.name).toLowerCase()),
           ),
           // A category name field is a pool picker, whether it creates or renames; a
-          // grouping name field has no pool. Read live so the delete action updates it.
+          // Grouping name field has no pool. Read live so the delete action updates it.
           nameDialogSuggestions = !nameDialog
             ? []
             : nameDialog.kind === "add-category" ||

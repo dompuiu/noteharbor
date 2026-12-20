@@ -12,7 +12,7 @@ function noteCaption(note: Note): string {
 }
 
 // A note's grading as one quiet value: a bare `66 EPQ` is ambiguous across
-// companies, so the company that graded the note leads its grade.
+// Companies, so the company that graded the note leads its grade.
 function noteGrading(note: Note | null | undefined): string {
   const company = String(note?.grading_company ?? "").trim(),
     grade = String(note?.grade ?? "").trim();
@@ -36,7 +36,7 @@ interface ShowcaseNotePickerRowProps {
 }
 
 // One picker row: the aligned grid of checkbox, thumbnail, caption, catalog
-// number, grading, collection and Owned/Seen state, plus the hover preview.
+// Number, grading, collection and Owned/Seen state, plus the hover preview.
 export function ShowcaseNotePickerRow({
   added,
   catalogFinder,

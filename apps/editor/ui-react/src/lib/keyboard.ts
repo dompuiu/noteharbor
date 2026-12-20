@@ -1,9 +1,9 @@
 export type Direction = "left" | "right" | "up" | "down";
 
-// The arrow keys with h/j/k/l aliased onto them. A held Shift (or Caps Lock)
-// spells the letters uppercase ("H", "L", …), so callers resolve the key
-// through directionOf, which lowercases a single-character key before the
-// lookup.
+// The arrow keys with `h/j/k/l` aliased onto them. A held Shift (or Caps Lock)
+// Spells the letters uppercase ("H", "L", …), so callers resolve the key
+// Through directionOf, which lowercases a single-character key before the
+// Lookup.
 const arrowDirections: Record<string, Direction> = {
     ArrowLeft: "left",
     ArrowRight: "right",
@@ -15,7 +15,7 @@ const arrowDirections: Record<string, Direction> = {
     l: "right",
   },
   // The controls that already activate on Enter/Space must receive those
-  // presses instead of the room's global shortcuts.
+  // Presses instead of the room's global shortcuts.
   NATIVE_CONTROL_SELECTOR =
     "button, a[href], input, select, textarea, summary, [role='button']";
 

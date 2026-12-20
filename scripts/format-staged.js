@@ -1,19 +1,19 @@
 // Format the staged files Oxfmt supports and re-stage them, so the commit
-// carries the formatted bytes and the gates that follow read the final content.
+// Carries the formatted bytes and the gates that follow read the final content.
 //
 // `pnpm format:staged` reads the index. `node scripts/format-staged.js
 // <file>...` formats those paths on disk for hand-running and leaves the index
-// alone.
+// Alone.
 //
 // `pnpm format:staged -- --check-staged` only answers whether any staged file
-// is an Oxfmt target, so the commit hook can decide whether to run this script
-// at all. It prints nothing, exits 0 when a file matches, 1 when none does, and
+// Is an Oxfmt target, so the commit hook can decide whether to run this script
+// At all. It prints nothing, exits 0 when a file matches, 1 when none does, and
 // 2 when the check cannot run.
 //
 // Staged mode refuses a file that also has unstaged changes. Formatting reads
-// the working copy, including the unstaged edit, and `git add` would then
-// swallow that edit into the commit. Stage the whole file or stash the edit
-// first.
+// The working copy, including the unstaged edit, and `git add` would then
+// Swallow that edit into the commit. Stage the whole file or stash the edit
+// First.
 import { execFileSync } from "node:child_process";
 import { readFileSync, realpathSync, statSync, writeFileSync } from "node:fs";
 import { isAbsolute, relative, resolve, sep } from "node:path";

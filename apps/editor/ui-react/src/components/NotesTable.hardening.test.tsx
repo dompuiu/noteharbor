@@ -152,7 +152,7 @@ describe("NotesTable hardening: a failed load", () => {
       }),
     ).toBeInTheDocument();
     // The raw message stays visible: it is the only diagnostic a local user
-    // has when the server is the thing that is down.
+    // Has when the server is the thing that is down.
     expect(screen.getByText("Failed to fetch")).toBeInTheDocument();
     expect(
       screen.getByText("Your notes stay on this device and aren’t affected."),
@@ -174,7 +174,7 @@ describe("NotesTable hardening: a failed load", () => {
     );
 
     // The heading above the card holds while the body failed: the screen still
-    // names the collection it could not load.
+    // Names the collection it could not load.
     expect(
       within(
         requireElement(
@@ -333,7 +333,7 @@ describe("NotesTable hardening: degenerate rows", () => {
   });
 
   // An archive moved between machines can reference an image file that is no
-  // longer on disk. A broken-image glyph with its alt text spilling out of the
+  // Longer on disk. A broken-image glyph with its alt text spilling out of the
   // 56px cell is noise; the dash every other empty cell shows is the truth.
   test("a thumbnail that fails to load falls back to the empty-cell dash", async () => {
     expect.hasAssertions();
@@ -364,7 +364,7 @@ describe("NotesTable hardening: degenerate rows", () => {
   });
 
   // The cell clips to one line, so the whole value has to survive somewhere:
-  // the title carries it to the pointer.
+  // The title carries it to the pointer.
   test("a long value keeps its full text in the cell's title", async () => {
     expect.hasAssertions();
 
@@ -408,7 +408,7 @@ describe("NotesTable hardening: a long filter chip", () => {
       );
 
       // The chip clips to the rail, so the tooltip is the only place the whole
-      // value survives — and it must not lose the hint that the chip is a button.
+      // Value survives — and it must not lose the hint that the chip is a button.
       {
         const chip = screen.getByRole("button", {
           name: `Edit Denomination filter ${longValue}`,

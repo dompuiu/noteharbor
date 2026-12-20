@@ -26,8 +26,8 @@ interface UseShowcaseShortcutsOptions {
 }
 
 // The canvas's key map as one table: the order of the checks is the shortcut
-// precedence, so the walk, the page jumps, the add key and Escape cannot
-// disagree with the help sheet.
+// Precedence, so the walk, the page jumps, the add key and Escape cannot
+// Disagree with the help sheet.
 function cardShortcut(event: KeyboardEvent): CardShortcut | null {
   if (event.key === "ArrowDown" || event.key === "j") {
     return "next";
@@ -94,7 +94,7 @@ function pageStep(cards: HTMLElement[]) {
 
 // ── Keyboard navigation ─────────────────────────────────────────────────
 // The canvas owns one window-level key map. Overlays and editable fields take
-// the keys first, then the map walks the card stops the way the screen reads.
+// The keys first, then the map walks the card stops the way the screen reads.
 export function useShowcaseShortcuts({
   sectionRef,
   nodesRef,

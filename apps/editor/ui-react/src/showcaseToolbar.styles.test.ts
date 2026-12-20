@@ -1,14 +1,14 @@
 import { describe, expect, test } from "vitest";
 import { styles } from "./test/stylesSource";
 
-// jsdom cannot lay a flex row out, so the toolbar's wrapping contract is
-// pinned here over the stylesheet source: the three clusters wrap as whole
-// groups, each cluster wraps its own controls, and the bar never asks for more
-// width than its canvas has.
+// `jsdom` cannot lay a flex row out, so the toolbar's wrapping contract is
+// Pinned here over the stylesheet source: the three clusters wrap as whole
+// Groups, each cluster wraps its own controls, and the bar never asks for more
+// Width than its canvas has.
 
 // Returns the whole at-rule body (nested rules included) that starts at
 // `header`, so a container query's contents can be asserted without trusting
-// where the file happens to end it.
+// Where the file happens to end it.
 function atRule(source: string, header: string): string | null {
   const start = source.indexOf(header);
 
@@ -68,7 +68,7 @@ describe("showcase toolbar styles", () => {
 
     expect(actions).not.toBeNull();
     // `none` keeps CARD LAYOUT / PHOTO SIZE / Slideshow from squeezing each
-    // other; the cap is what lets the cluster wrap at the canvas edge.
+    // Other; the cap is what lets the cluster wrap at the canvas edge.
     expect(actions[1]).toMatch(/flex:\s*none/);
     expect(actions[1]).toMatch(/flex-wrap:\s*wrap/);
     expect(actions[1]).toMatch(/max-width:\s*100%/);
@@ -84,7 +84,7 @@ describe("showcase toolbar styles", () => {
 
     expect(chips).not.toBeNull();
     // Growth here is what keeps the rail and the view controls at the far
-    // end: it spends the free space before either auto margin can split it.
+    // End: it spends the free space before either auto margin can split it.
     expect(chips[1]).toMatch(/flex:\s*1 1 auto/);
     expect(chips[1]).toMatch(/flex-wrap:\s*wrap/);
     expect(chips[1]).toMatch(/max-width:\s*100%/);
@@ -159,9 +159,9 @@ describe("showcase toolbar styles", () => {
   });
 
   // The toolbar follows the canvas (`showcase-shell`), not the window: a
-  // pinned rail narrows it while the viewport stays wide. The old phone rule
-  // lived on `@media (max-width: 560px)`, which measured the wrong box, so no
-  // viewport media block may touch the toolbar.
+  // Pinned rail narrows it while the viewport stays wide. The old phone rule
+  // Lived on `@media (max-width: 560px)`, which measured the wrong box, so no
+  // Viewport media block may touch the toolbar.
   test("no viewport media query sizes the toolbar", () => {
     expect.hasAssertions();
 

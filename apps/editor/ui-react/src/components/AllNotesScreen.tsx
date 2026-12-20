@@ -97,14 +97,14 @@ export function AllNotesScreen() {
         [visibleColumnKeys],
       ),
       // The All-fields chip and Find only search the columns the collector can
-      // see, so a hidden column can never keep hiding rows.
+      // See, so a hidden column can never keep hiding rows.
       searchColumns = useMemo<TableColumn[]>(
         () => searchColumnsFor(visibleColumnKeys),
         [visibleColumnKeys],
       );
     // The sort/filter pass over the whole library is the expensive part of a
-    // commit, so it runs against deferred inputs: the chip, sort and collection
-    // controls paint first, and the new row set lands in a background render.
+    // Commit, so it runs against deferred inputs: the chip, sort and collection
+    // Controls paint first, and the new row set lands in a background render.
     {
       const viewInputs = useMemo<ViewInputs>(
           () => ({
@@ -146,11 +146,11 @@ export function AllNotesScreen() {
         loading = loadingCollections || notesLoading,
         displayError = collectionsError || loadError,
         // A library with no notes anywhere is empty even when a stale link carries
-        // filters: the empty state must not claim the filters hid things that never
-        // existed.
+        // Filters: the empty state must not claim the filters hid things that never
+        // Existed.
         emptyLibrary = totalCount === 0,
         // The heading's subtitle: the counts and the scope, as they read above the
-        // card.
+        // Card.
         subtitle = `${countText(hasActiveFilters)} ${scopeText}`,
         canResetView = hasActiveFilters || sortKey != null,
         lastVisibleDataColumnKey =
@@ -160,7 +160,7 @@ export function AllNotesScreen() {
             ? -1
             : visibleNotes.findIndex((note) => note.id === slideshowNoteId),
         // A collections refresh replaces the rows the detail cache was filled from,
-        // so the cache key covers both the reload counter and the collection set.
+        // So the cache key covers both the reload counter and the collection set.
         collectionsKey = collections.map((entry) => entry.id).join(","),
         { slideshowNotes, slideshowOpen } = useAllNotesSlideshow({
           loading,
@@ -206,7 +206,7 @@ export function AllNotesScreen() {
           }
 
           // The sorted column is about to disappear: fall back to the screen's
-          // default collection order so the active sort always names a header.
+          // Default collection order so the active sort always names a header.
           if (sortKey === key) {
             setSavedSort({ sortKey: null, sortDirection: "asc" });
             route.clearSortParam();

@@ -207,7 +207,7 @@ const shortcutGroups = [
     },
   ],
   // Three balanced columns: the long Table and Showcase groups each get their
-  // own column, while the middle holds the editor, slideshow and image preview.
+  // Own column, while the middle holds the editor, slideshow and image preview.
   SHORTCUT_COLUMN_COUNT = 3,
   shortcutColumns = Array.from(
     { length: SHORTCUT_COLUMN_COUNT },

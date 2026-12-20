@@ -35,8 +35,8 @@ interface UseShowcaseNoteEditorOptions {
 }
 
 // The shared Note editor over the canvas, named by `#edit/<noteId>` so a reload
-// lands back in it. The tree supplies the Collection the form scopes to and
-// the card that takes focus when the overlay closes.
+// Lands back in it. The tree supplies the Collection the form scopes to and
+// The card that takes focus when the overlay closes.
 export function useShowcaseNoteEditor({
   nodes,
   sectionRef,
@@ -109,7 +109,7 @@ export function useShowcaseNoteEditor({
   }
 
   // Closing discards the form, so an edited Note asks first, with Keep editing
-  // as the safe default, exactly like the Table screen's editor overlay.
+  // As the safe default, exactly like the Table screen's editor overlay.
   function guardNoteEditorExit(action: () => void) {
     if (confirmOpen) {
       return;
@@ -140,7 +140,7 @@ export function useShowcaseNoteEditor({
   ) {
     // Save and stay keeps the editor open on the saved Note, matching the
     // Table screen; the form's own live region reports that save. Only a
-    // return closes the overlay and adds the toast.
+    // Return closes the overlay and adds the toast.
     if (intent !== "stay") {
       closeNoteEditor();
       toastHost?.current?.show("Note saved", "success");
@@ -154,15 +154,15 @@ export function useShowcaseNoteEditor({
     }
 
     // A save can change what the showcase list row counts: a catalog showcase
-    // prints owned over total entries, so toggling a note's ownership here has
-    // to reach the rail's badge as well as the canvas. The tree above repaints
-    // the cards; this keeps the collapsed row in step with them.
+    // Prints owned over total entries, so toggling a note's ownership here has
+    // To reach the rail's badge as well as the canvas. The tree above repaints
+    // The cards; this keeps the collapsed row in step with them.
     refreshShowcases?.().catch(() => {});
   }
 
   // Closing returns focus to the card the menu belonged to, so the canvas
-  // picks up where the collector left it. Opening from a `#edit/<noteId>` URL
-  // has no menu hand-off, so the tree-resolved card fills the gap.
+  // Picks up where the collector left it. Opening from a `#edit/<noteId>` URL
+  // Has no menu hand-off, so the tree-resolved card fills the gap.
   useEffect(() => {
     if (editingNote != null) {
       if (noteEditorReturnNodeIdRef.current == null) {
@@ -188,8 +188,8 @@ export function useShowcaseNoteEditor({
   }, [editingNote, sectionRef]);
 
   // A `#edit/<noteId>` whose Note is not in this Showcase (deleted, or a stale
-  // bookmark) falls back to the canvas, matching a `?node=` that no longer
-  // resolves.
+  // Bookmark) falls back to the canvas, matching a `?node=` that no longer
+  // Resolves.
   useEffect(() => {
     if (loading || loadError || editingNoteId == null || editingNote != null) {
       return;
@@ -214,8 +214,8 @@ export function useShowcaseNoteEditor({
   ]);
 
   // Escape belongs to the editor while it is open: a focused field gets the
-  // first press (blur keeps the collector in the editor), and a second press
-  // asks to discard or closes an untouched form.
+  // First press (blur keeps the collector in the editor), and a second press
+  // Asks to discard or closes an untouched form.
   {
     const handleEditorKeyDown = useEffectEvent((event: KeyboardEvent) => {
       if (event.key !== "Escape" || confirmOpen) {

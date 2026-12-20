@@ -1,7 +1,7 @@
 // Exercise the pinned sccache download, checksum check, and tar extraction.
 //
 // Tests use a synthetic archive and temp binary path, so they never touch the
-// network or the real user cache.
+// Network or the real user cache.
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import {

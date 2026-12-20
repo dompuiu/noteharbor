@@ -14,12 +14,12 @@ import { HighlightMatch } from "./TagsField";
 import { TagSuggestionsToggle } from "./TagSuggestionsToggle";
 
 // The Editor's one select: the same combobox the "Add a tag" field draws —
-// one 36px box, hairline, surface, 10px radius, accent focus ring, accent
-// chevron and floating option list. By default it is a single-choice combobox,
-// so typing filters a closed set. `freeText` turns it into a create-or-pick
-// field where the typed text is the value (and Enter submits the surrounding
-// form when nothing is highlighted); `renderOptionAction` adds a per-option
-// control such as the category pool's delete.
+// One 36px box, hairline, surface, 10px radius, accent focus ring, accent
+// Chevron and floating option list. By default it is a single-choice combobox,
+// So typing filters a closed set. `freeText` turns it into a create-or-pick
+// Field where the typed text is the value (and Enter submits the surrounding
+// Form when nothing is highlighted); `renderOptionAction` adds a per-option
+// Control such as the category pool's delete.
 export interface SelectOption {
   value: string | number;
   label: string;
@@ -91,7 +91,7 @@ export function SelectField({
     ),
     // A closed field always shows the current choice, however the value moved
     // (a URL restore, a parent reset, or the choice just made). A free-text
-    // field is driven by `value` directly, so there is nothing to restore.
+    // Field is driven by `value` directly, so there is nothing to restore.
     [fieldSyncKey, setFieldSyncKey] = useState({
       freeText,
       isOpen,
@@ -212,7 +212,7 @@ export function SelectField({
           event.preventDefault();
         }
         // A free-text field falls through so Enter submits the surrounding form
-        // when no suggestion is highlighted.
+        // When no suggestion is highlighted.
       }
     }
 

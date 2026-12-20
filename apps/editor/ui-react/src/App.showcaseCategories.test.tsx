@@ -4,8 +4,8 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 
 // The showcase category tests render the real shell (sidebar + routes) with the
-// web API mocked. The other screens are stubbed so the assertions land on the
-// showcase canvas, not their unrelated data loads.
+// Web API mocked. The other screens are stubbed so the assertions land on the
+// Showcase canvas, not their unrelated data loads.
 vi.mock("./lib/api", () => ({
   createCatalogEntry: vi.fn(),
   createCategory: vi.fn(),
@@ -418,7 +418,7 @@ describe("the showcase category canvas", () => {
       const listbox = await screen.findByRole("listbox");
 
       // Portaled to the body with fixed positioning, so opening it never
-      // shifts the Add/Cancel actions below the field.
+      // Shifts the Add/Cancel actions below the field.
       expect(listbox.parentElement).toBe(document.body);
       expect(listbox).toHaveStyle({ position: "fixed" });
     }
@@ -434,7 +434,7 @@ describe("the showcase category canvas", () => {
       await screen.findByRole("button", { name: "New category" }),
     );
     // The list is open; Esc skips dismissing just the list and closes
-    // the whole tile instead.
+    // The whole tile instead.
     await user.keyboard("{ArrowDown}");
 
     expect(
@@ -497,7 +497,7 @@ describe("the showcase category canvas", () => {
     await user.click(screen.getByLabelText("Name"));
 
     // The pool is the same list the New category dialog offers; the label this
-    // showcase already places is not a choice.
+    // Showcase already places is not a choice.
     expect(
       await screen.findByRole("option", { name: "Vienna" }),
     ).toBeInTheDocument();

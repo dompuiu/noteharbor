@@ -74,10 +74,10 @@ interface TableSurfaceProps {
 }
 
 // The table card's viewport: the optional find bar floating over the rows,
-// the single scroller that owns both axes, the sticky header, the virtualized
-// body, and the custom vertical scrollbar. Every screen that paints the notes
-// table uses this one composition, so a column, a header cell or a scroll
-// affordance can never drift between screens.
+// The single scroller that owns both axes, the sticky header, the virtualized
+// Body, and the custom vertical scrollbar. Every screen that paints the notes
+// Table uses this one composition, so a column, a header cell or a scroll
+// Affordance can never drift between screens.
 export function TableSurface({
   activeNoteId,
   allVisibleSelected,
@@ -127,7 +127,7 @@ export function TableSurface({
   const scrollId = useId();
 
   // The selection header cell is the select-all hit target; a click on the box
-  // itself lands on the input's own change.
+  // Itself lands on the input's own change.
   function handleSelectAllClick(event: ReactMouseEvent<HTMLTableCellElement>) {
     event.stopPropagation();
 
@@ -201,8 +201,8 @@ export function TableSurface({
 
                   if (!column.sortable) {
                     // The actions column carries no visible label: the
-                    // three-dot button explains itself. Keep the name for
-                    // assistive tech so the column is not anonymous.
+                    // Three-dot button explains itself. Keep the name for
+                    // Assistive tech so the column is not anonymous.
                     const isActions = column.kind === "actions";
 
                     return (

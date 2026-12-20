@@ -238,7 +238,7 @@ describe("NotesTable header controls", () => {
 
     // The title is the screen's head, outside the card it names, and the
     // Catalog eyebrow stays gone: the sidebar already says which section this
-    // is, and a caption above the name only pushes the rows down.
+    // Is, and a caption above the name only pushes the rows down.
     expect(container.querySelector(".collection-eyebrow")).toBeNull();
 
     {
@@ -319,7 +319,7 @@ describe("NotesTable header controls", () => {
 
 describe("NotesTable header emphasis", () => {
   // Uppercasing is the stylesheet's job. Doing it in markup would make a
-  // screen reader shout "CATALOG #" for a column named "Catalog #".
+  // Screen reader shout "CATALOG #" for a column named "Catalog #".
   test("sort button labels keep sentence case for assistive tech", async () => {
     expect.hasAssertions();
 

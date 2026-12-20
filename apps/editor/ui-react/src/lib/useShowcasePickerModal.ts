@@ -11,8 +11,8 @@ interface UseShowcasePickerModalOptions {
 }
 
 // The picker's window-level keys: `/` reaches the one filter input from
-// anywhere in the popup; standalone, Escape dismisses the modal and Tab stays
-// inside it. Embedded, the Add dialog owns both.
+// Anywhere in the popup; standalone, Escape dismisses the modal and Tab stays
+// Inside it. Embedded, the Add dialog owns both.
 export function useShowcasePickerModal({
   embedded,
   filterBarRef,
@@ -27,7 +27,7 @@ export function useShowcasePickerModal({
 
   useWindowShortcuts([
     // The picker filter bar owns the only filter input, so `/` focuses it from
-    // anywhere in the popup except a field the user is already typing in.
+    // Anywhere in the popup except a field the user is already typing in.
     (event) => {
       const typing = isEditableElement(event.target);
 

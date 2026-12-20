@@ -345,7 +345,7 @@ import type { Note } from "../types/domain";
         },
       });
       // PMG cert 2268927-003: the note reference is the region code (ROM)
-      // plus the catalog number (M8), so the catalog is M8, not 8.
+      // Plus the catalog number (M8), so the catalog is M8, not 8.
       vi.mocked(scrapePreview).mockResolvedValue({
         scraped_data: {
           pmg_cert: "2268927-003",
@@ -649,7 +649,7 @@ import type { Note } from "../types/domain";
           );
 
           // The report shares the label row instead of adding a row under the URL
-          // input, so the paired cell beside it is never stretched.
+          // Input, so the paired cell beside it is never stretched.
           expect(labelRow).toContainElement(scrapeReport());
           expect(
             within(labelRow).getByRole("button", { name: "Undo" }),

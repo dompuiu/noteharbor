@@ -21,7 +21,7 @@ interface ShowcaseGroupingCardProps {
 }
 
 // The spring's progress bar is drawn inside the photo well, not on the cell:
-// the hold fills under the picture, the same place the prototype puts it.
+// The hold fills under the picture, the same place the prototype puts it.
 function SpringMeter() {
   return <span aria-hidden="true" className="showcase-spring-meter" />;
 }
@@ -39,7 +39,7 @@ function countContents(children: ShowcaseNode[]): GroupingContents {
 }
 
 // The footer states what sits directly inside the Grouping. Notes, catalog
-// placeholders and nested Groupings each get their own count; an empty
+// Placeholders and nested Groupings each get their own count; an empty
 // Grouping says so instead of printing three zeroes.
 function groupingContents({ notes, entries, groupings }: GroupingContents) {
   if (notes + entries + groupings === 0) {
@@ -77,16 +77,16 @@ function FolderIcon({ className }: { className: string }) {
 }
 
 // The Grouping card. The reveal chrome is folded into the card rather than
-// sitting in a second bar above it: the grip lives in the header's left
-// gutter, the actions menu in its right gutter, and both are siblings of the
-// card button because the menu trigger is its own button.
+// Sitting in a second bar above it: the grip lives in the header's left
+// Gutter, the actions menu in its right gutter, and both are siblings of the
+// Card button because the menu trigger is its own button.
 //
 // - `folio` (labels layout): one header, a hairline photo well, a contents row
-//   and an action row. The four rows match a catalog card's header, photo,
-//   metadata and ownership rows, so the cards line up in one grid row.
+//   And an action row. The four rows match a catalog card's header, photo,
+//   Metadata and ownership rows, so the cards line up in one grid row.
 // - `rail` (Auction rail): the rail-label composition — photo left, the
-//   identity rail right with the folder-led GROUPING kicker, name, contents and
-//   the large count, and the same action row under both columns.
+//   Identity rail right with the folder-led GROUPING kicker, name, contents and
+//   The large count, and the same action row under both columns.
 function ShowcaseGroupingCard({
   grip = null,
   layout = "labels",

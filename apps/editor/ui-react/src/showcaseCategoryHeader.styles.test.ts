@@ -2,9 +2,9 @@ import { describe, expect, test } from "vitest";
 import { styles } from "./test/stylesSource";
 
 // The section header reserves a gutter on the right for its `⋯` menu, but the
-// rule that closes the title block belongs to the whole section: it crosses
-// that gutter instead of stopping at the menu. The gutter is one custom
-// property so the header and the rule can never drift apart.
+// Rule that closes the title block belongs to the whole section: it crosses
+// That gutter instead of stopping at the menu. The gutter is one custom
+// Property so the header and the rule can never drift apart.
 
 function requireMatch(source: string, pattern: RegExp): RegExpMatchArray {
   const match = source.match(pattern);

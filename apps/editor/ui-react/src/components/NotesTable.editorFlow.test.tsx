@@ -129,7 +129,7 @@ function railAddButton() {
 
 function slideshowAddButton() {
   // The rail and the slideshow top bar both read "Add note"; the rail button
-  // has no title, so the slideshow's own tooltip distinguishes it.
+  // Has no title, so the slideshow's own tooltip distinguishes it.
   return screen.getByTitle(/Add note/);
 }
 
@@ -326,9 +326,9 @@ describe("Adding from the Note slideshow", () => {
       expect(counter).toHaveTextContent("? / 3");
     }
     // The slideshow stays rendered behind the editor. Its controls are inert
-    // while the overlay is open (out of the tab order and the accessibility
-    // tree), so pin the survival on a DOM attribute that outlives `inert`: the
-    // slideshow's own "Previous note" tooltip, and the inert backdrop itself.
+    // While the overlay is open (out of the tab order and the accessibility
+    // Tree), so pin the survival on a DOM attribute that outlives `inert`: the
+    // Slideshow's own "Previous note" tooltip, and the inert backdrop itself.
     {
       const slideshowSurvivor = screen.getByTitle("Previous note (←)");
 
@@ -337,7 +337,7 @@ describe("Adding from the Note slideshow", () => {
     }
 
     // The table behind is inert too, so a Tab cannot reach a row's actions
-    // menu (or the toolbar) and silently drop the new Note.
+    // Menu (or the toolbar) and silently drop the new Note.
     expect(
       screen
         .getByRole("button", { name: "Actions for AAAA" })
@@ -360,7 +360,7 @@ describe("Adding from the Note slideshow", () => {
       expect(currentHash()).toContain("overlay=create");
 
       // Not in a field: if the slideshow still owned the keyboard, `e` would
-      // switch to editing the note on screen and drop the new Note.
+      // Switch to editing the note on screen and drop the new Note.
       act(() => {
         field.blur();
       });
@@ -455,7 +455,7 @@ describe("Adding from the Note slideshow", () => {
     });
 
     // The create form focuses Denomination, so the first Escape only blurs
-    // the field; the second dismisses the overlay.
+    // The field; the second dismisses the overlay.
     act(() => {
       screen.getByLabelText("Denomination").blur();
     });
@@ -577,7 +577,7 @@ describe("Leaving a changed Note editor", () => {
         screen.queryByRole("dialog", { name: "AAAA" }),
       ).not.toBeInTheDocument();
       // The draft stays open under the layer it opened, and focus returns to
-      // the action that enlarged the scan.
+      // The action that enlarged the scan.
       expect(currentHash()).toContain("edit/1");
       expect(screen.getByLabelText("Denomination")).toHaveValue("AAAA");
       expect(trigger).toHaveFocus();
@@ -605,7 +605,7 @@ describe("Leaving a changed Note editor", () => {
     expect(screen.getByRole("dialog", { name: "AAAA" })).toBeInTheDocument();
 
     // Nothing behind the popover may close the draft when the layer, not its
-    // inner focus, is what still owns the key.
+    // Inner focus, is what still owns the key.
     act(() => {
       const active = document.activeElement;
 
@@ -887,10 +887,10 @@ describe("Leaving a changed Note editor", () => {
 });
 
 describe("Focus returning to the Table when the Note editor closes", () => {
-  // jsdom cannot enforce `inert`, so the regression is a timing one: record
-  // whether the row was still inside the inert subtree when the app asked for
-  // focus. A request made from `closeEditor` itself sees the overlay mounted
-  // and the table inert; a request deferred until the overlay is gone sees
+  // `jsdom` cannot enforce `inert`, so the regression is a timing one: record
+  // Whether the row was still inside the inert subtree when the app asked for
+  // Focus. A request made from `closeEditor` itself sees the overlay mounted
+  // And the table inert; a request deferred until the overlay is gone sees
   // `null`.
   function trackRowFocus(row: HTMLElement): (Element | null)[] {
     const inertAncestors: (Element | null)[] = [],
@@ -1276,8 +1276,8 @@ describe("The editor's collection actions", () => {
       ).toHaveAttribute("data-shortcut", "Ctrl+D");
 
       // The hierarchy the reduction settles: Save closes the action row, Add
-      // before sits with the position counter, and Delete stands at the foot of
-      // the panel, outside the header.
+      // Before sits with the position counter, and Delete stands at the foot of
+      // The panel, outside the header.
       expect(
         requireElement(save.closest(".inline-actions"), "inline actions")
           .lastElementChild,

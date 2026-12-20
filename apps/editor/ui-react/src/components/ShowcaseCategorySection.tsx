@@ -4,8 +4,8 @@ import type { ShowcaseNode } from "../types/domain";
 import type { ShowcaseGridActionProps } from "../types/showcase";
 
 // One top-level Category rendered always expanded: a section header plus the
-// inline grid of its direct children. Groupings inside still drill (they nest);
-// only the Category level is expanded, so a Category never needs an `onOpen`.
+// Inline grid of its direct children. Groupings inside still drill (they nest);
+// Only the Category level is expanded, so a Category never needs an `onOpen`.
 interface ShowcaseCategorySectionProps extends ShowcaseGridActionProps {
   category: ShowcaseNode;
   onRename: (node: ShowcaseNode) => void;

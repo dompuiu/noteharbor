@@ -14,7 +14,7 @@ interface UseTableNotesOptions {
 }
 
 // The Table screen's rows: the fetch, its retry, the owner marker that says
-// which collection the list belongs to, and the count the rail's badge reads.
+// Which collection the list belongs to, and the count the rail's badge reads.
 export function useTableNotes({
   collectionId,
   collections,
@@ -23,26 +23,26 @@ export function useTableNotes({
 }: UseTableNotesOptions) {
   const [notes, setNotes] = useState<Note[]>([]),
     // Synchronous mirror of the painted list for a key repeat that lands before
-    // the state update has committed.
+    // The state update has committed.
     notesRef: RefObject<Note[]> = useRef(notes);
   useEffect(() => {
     notesRef.current = notes;
   }, [notes]);
   // The collection the `notes` state belongs to. A route change renders once
-  // with the new id and the previous collection's rows still in state, so the
-  // hand-off reveal waits for this to name the destination before it looks
-  // for the moved notes.
+  // With the new id and the previous collection's rows still in state, so the
+  // Hand-off reveal waits for this to name the destination before it looks
+  // For the moved notes.
   {
     const notesCollectionIdRef = useRef<number | null>(null),
       [loading, setLoading] = useState(true),
       [loadError, setLoadError] = useState(""),
       // Bumped by the load-error panel's Try again. It is the effect's only
-      // manual trigger: collection switches and the first mount change the other
-      // dependencies.
+      // Manual trigger: collection switches and the first mount change the other
+      // Dependencies.
       [loadAttempt, setLoadAttempt] = useState(0);
 
     // The one place notes state is committed, so the "which collection do these
-    // rows belong to" marker can never drift from the rows themselves.
+    // Rows belong to" marker can never drift from the rows themselves.
     function showNotes(nextNotes: Note[], ownerCollectionId: number | null) {
       notesCollectionIdRef.current = ownerCollectionId;
       setNotes(nextNotes);
@@ -88,8 +88,8 @@ export function useTableNotes({
 
       let active = true;
       // The new collection's list has not landed yet. A route change renders
-      // once with the new id and the previous collection's notes, and a reveal
-      // must not read that stale list as the destination's.
+      // Once with the new id and the previous collection's notes, and a reveal
+      // Must not read that stale list as the destination's.
       notesCollectionIdRef.current = null;
 
       getNotes(collectionId)
@@ -104,8 +104,8 @@ export function useTableNotes({
           }
 
           // An unreachable server or database is the shell's card, not this
-          // table's: hand it up and paint no second "Couldn't load" panel, which
-          // would hide the one recovery that also reconnects every other screen.
+          // Table's: hand it up and paint no second "Couldn't load" panel, which
+          // Would hide the one recovery that also reconnects every other screen.
           const error = fetchError as ApiError;
 
           if (reportConnectionFailure(error.reason)) {
@@ -130,11 +130,11 @@ export function useTableNotes({
     }
 
     // The rail's collection badge is painted from the collections list, which is
-    // only read at boot. This table owns the authoritative rows for the open
-    // collection, so each landed list reports its size back: adding, deleting or
-    // moving a note otherwise left the badge on its boot-time count. The owner
-    // marker keeps a list left over from the previous collection from landing on
-    // the new one during a switch.
+    // Only read at boot. This table owns the authoritative rows for the open
+    // Collection, so each landed list reports its size back: adding, deleting or
+    // Moving a note otherwise left the badge on its boot-time count. The owner
+    // Marker keeps a list left over from the previous collection from landing on
+    // The new one during a switch.
     useEffect(() => {
       if (
         collectionId == null ||
@@ -148,8 +148,8 @@ export function useTableNotes({
     }, [collectionId, notes, onNoteCountChange]);
 
     // A note that lands in another collection never appears in this table's
-    // list, so the destination's badge is raised from the count the rail already
-    // shows. The destination's own table reports the exact number when it loads.
+    // List, so the destination's badge is raised from the count the rail already
+    // Shows. The destination's own table reports the exact number when it loads.
     function bumpCollectionNoteCount(
       destinationCollectionId: number,
       delta: number,

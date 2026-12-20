@@ -157,7 +157,7 @@ interface NotesTableBodyProps {
 }
 
 // The card's own body: one card in every state, so the rail and the
-// collection's name stay mounted while the rows load or fail.
+// Collection's name stay mounted while the rows load or fail.
 function TableCardBody({
   container,
   loadingNotes,
@@ -185,7 +185,7 @@ function TableCardBody({
 }
 
 // A loading or failed card puts its own body in place of the rows; a loaded
-// one leaves the slot empty so the rail and the table render normally.
+// One leaves the slot empty so the rail and the table render normally.
 function tableCardBodyFor(container: ContainerModel, loadingNotes: boolean) {
   if (!loadingNotes && !container.loadError) {
     return null;
@@ -195,8 +195,8 @@ function tableCardBodyFor(container: ContainerModel, loadingNotes: boolean) {
 }
 
 // The screen's body under the overlays: the card's errors, the Move dialog,
-// the bulk panels, the collection heading and the one table view. The screen
-// owns the state; this file owns the arrangement.
+// The bulk panels, the collection heading and the one table view. The screen
+// Owns the state; this file owns the arrangement.
 export function NotesTableBody({
   actionError,
   bulk,
@@ -229,7 +229,7 @@ export function NotesTableBody({
       table.sortDirection !== "asc" ||
       table.selectedIdSet.size > 0,
     // The empty view is the one body row the card still owns: it is not a note
-    // and it only exists while the list is empty.
+    // And it only exists while the list is empty.
     emptyContent =
       table.rowsCount === 0 ? (
         <TableEmptyContent

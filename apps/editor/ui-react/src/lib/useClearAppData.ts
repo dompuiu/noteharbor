@@ -14,8 +14,8 @@ interface UseClearAppDataOptions {
 }
 
 // The danger zone: delete every collection, showcase and picture. It asks
-// first, then reloads the collections list; a failure reports on the same
-// error line as the import and export panels.
+// First, then reloads the collections list; a failure reports on the same
+// Error line as the import and export panels.
 export function useClearAppData({
   busyMessage,
   isBusy,

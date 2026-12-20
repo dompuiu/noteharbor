@@ -14,15 +14,15 @@ interface UseListboxNavigationOptions {
   setHighlighted: Dispatch<SetStateAction<number>>;
   isOpen: boolean;
   // What a closed list does with an arrow. The Select opens on the current
-  // value, the tag field opens on the arrow's first option, and the Table's
-  // filter opens downward only.
+  // Value, the tag field opens on the arrow's first option, and the Table's
+  // Filter opens downward only.
   closedArrow?: "openAtValue" | "openAndMove" | "downOnly";
   // Select opts in; the tag fields leave Home/End alone.
   homeEnd?: boolean;
   onOpen?: (key: ListboxArrowKey) => void;
   onPick?: (index: number) => void;
   // Called after Escape's default is prevented, so each field keeps its own
-  // propagation rule.
+  // Propagation rule.
   onEscape?: (event: ReactKeyboardEvent<HTMLElement>) => void;
   onTab?: () => void;
 }
@@ -33,11 +33,11 @@ interface ListboxNavigation {
 }
 
 // The combobox key map the three suggestion lists share: ArrowUp/Down walk
-// the options and wrap, a closed list opens on the arrow the caller allows,
+// The options and wrap, a closed list opens on the arrow the caller allows,
 // Home/End jump to an end when opted in, Enter picks the highlighted option,
 // Escape dismisses the list, and Tab closes it behind the focus move. The
-// caller keeps the keys around the map — the tag field's Backspace and comma,
-// the filter's Shift+Enter and its row hand-off — and its own Enter fallback.
+// Caller keeps the keys around the map — the tag field's Backspace and comma,
+// The filter's Shift+Enter and its row hand-off — and its own Enter fallback.
 export function useListboxNavigation({
   optionCount,
   highlighted,

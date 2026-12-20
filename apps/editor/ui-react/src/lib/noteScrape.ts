@@ -358,8 +358,8 @@ export interface ScrapePlan {
 }
 
 // One scrape preview in, everything the editor needs out: the fields it can
-// fill, the conflicts that need a decision, the raw details it shows, the
-// images it staged, and the source name its report uses.
+// Fill, the conflicts that need a decision, the raw details it shows, the
+// Images it staged, and the source name its report uses.
 export function planScrapeResult({
   currentForm,
   result,

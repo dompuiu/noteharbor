@@ -3,8 +3,8 @@ import path from "node:path";
 
 const stylesDir = path.join(process.cwd(), "src", "styles"),
   // The feature files concatenate in the order main.tsx imports them, so a
-  // static assertion searches the same cascade the app ships. Reading the order
-  // from main.tsx keeps the two lists from drifting apart.
+  // Static assertion searches the same cascade the app ships. Reading the order
+  // From main.tsx keeps the two lists from drifting apart.
   main = readFileSync(path.join(process.cwd(), "src", "main.tsx"), "utf8"),
   STYLE_FILES = [
     ...main.matchAll(/^import ['"]\.\/styles\/(.+\.css)['"];$/gm),

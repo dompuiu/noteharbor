@@ -19,8 +19,8 @@ function getScrapePanelTitle(note: Note | null | undefined): string {
 }
 
 // The scraped labels that are worth a place on the slide itself. Each group
-// lists the spellings the three graders use so one value is shown once, never
-// repeated under two labels.
+// Lists the spellings the three graders use so one value is shown once, never
+// Repeated under two labels.
 const scrapedDetailCuration = [
   { label: "Country", keys: ["country", "region"] },
   {
@@ -63,7 +63,7 @@ function getScrapedDetailSections(entries: [string, JsonValue][]): {
       curated.push([label, value]);
 
       // Hide the spellings that repeat the chosen value, but keep a synonym
-      // that carries something different for the disclosure.
+      // That carries something different for the disclosure.
       keys.forEach((candidate) => {
         if (
           values.has(candidate) &&

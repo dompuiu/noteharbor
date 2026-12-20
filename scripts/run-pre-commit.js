@@ -2,10 +2,10 @@
 // Run the commit gates that match the staged paths.
 //
 // The manifest lives in scripts/gates.js. This runner asks Git which staged
-// paths match each gate, checks that gate's tools, runs its package.json script
-// with pnpm, and prints the manifest's failure message and hints on a failure.
+// Paths match each gate, checks that gate's tools, runs its `package.json` script
+// With pnpm, and prints the manifest's failure message and hints on a failure.
 // It imports only Node builtins so a Rust-only commit does not need packages
-// from node_modules to start the runner.
+// From node_modules to start the runner.
 import { spawnSync } from "node:child_process";
 import { accessSync, constants, realpathSync, statSync } from "node:fs";
 import { join, resolve } from "node:path";

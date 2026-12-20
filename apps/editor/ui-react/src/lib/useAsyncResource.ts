@@ -7,17 +7,17 @@ interface UseAsyncResourceOptions<T> {
   // The value the resource holds before its first load and after a reset.
   initial: T;
   // False leaves the resource exactly as it was: no request runs while the
-  // caller is not ready (its collection list is still loading).
+  // Caller is not ready (its collection list is still loading).
   ready?: boolean;
   // The message when the error has none of its own.
   errorFallback?: string;
   onStart?: () => void;
   // Map a failure to a message, or leave it to the error's own message and
   // `errorFallback`. Returning true suppresses it entirely: a shell-owned
-  // connection failure must not be painted by this screen too.
+  // Connection failure must not be painted by this screen too.
   suppressError?: (error: unknown) => boolean;
   // A failed request that leaves nothing to show, such as the Compare tray,
-  // drops back to `initial` instead of keeping the previous list.
+  // Drops back to `initial` instead of keeping the previous list.
   clearOnError?: boolean;
 }
 
@@ -31,9 +31,9 @@ export interface AsyncResource<T> {
 }
 
 // The fetch/loading/error/cancel shape the screens repeat: start clean, cancel
-// the in-flight request when the dependencies change, and let the last reply
-// win. A loader that returns null says there is nothing to fetch at all, so
-// the resource clears instead of asking an empty collection list for notes.
+// The in-flight request when the dependencies change, and let the last reply
+// Win. A loader that returns null says there is nothing to fetch at all, so
+// The resource clears instead of asking an empty collection list for notes.
 export function useAsyncResource<T>(
   load: () => Promise<T> | null,
   deps: DependencyList,
@@ -101,7 +101,7 @@ export function useAsyncResource<T>(
       active = false;
     };
     // The caller names the values its request depends on; the options ref
-    // keeps the callbacks out of the re-run decision.
+    // Keeps the callbacks out of the re-run decision.
   }, [dependencyVersion, ready, reloadToken]);
 
   return {

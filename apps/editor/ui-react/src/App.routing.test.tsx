@@ -5,9 +5,9 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 
 // The routing tests assert where each path lands, not what the screens render,
-// so the screens are stubbed out. The collections mock drives the shell's
-// connection state and the empty-library state; health serves the retry button
-// and the route/focus probes.
+// So the screens are stubbed out. The collections mock drives the shell's
+// Connection state and the empty-library state; health serves the retry button
+// And the route/focus probes.
 vi.mock("./lib/api", () => ({
   createCatalogEntry: vi.fn(),
   createCategory: vi.fn(),
@@ -90,8 +90,8 @@ function renderAt(path: string) {
 }
 
 // Mirrors main.jsx, which mounts the app inside StrictMode. StrictMode runs the
-// mount effect, its cleanup, then the effect again, which is exactly what used
-// to strand the shell in the "Connecting..." state.
+// Mount effect, its cleanup, then the effect again, which is exactly what used
+// To strand the shell in the "Connecting..." state.
 function renderAtInStrictMode(path: string) {
   return render(
     <StrictMode>
@@ -354,7 +354,7 @@ describe("Connection state", () => {
     expect.hasAssertions();
 
     // The load never settles: the page must still paint (and no probe run),
-    // which is the regression that gating the shell on /api/health introduced.
+    // Which is the regression that gating the shell on /api/health introduced.
     vi.mocked(getCollections).mockReturnValue(
       new Promise<CollectionsPayload>(() => {}),
     );

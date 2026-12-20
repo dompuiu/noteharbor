@@ -44,13 +44,13 @@ export function useNoteEditorShortcuts({
 
   useWindowShortcuts([
     // Note navigation runs first, exactly as its effect ran before the save
-    // keys: Alt+Left/Right while an image is open only blocks the WebView's
-    // history move.
+    // Keys: Alt+Left/Right while an image is open only blocks the WebView's
+    // History move.
     (event) => {
       // The Image popover is a layer of its own: while it is open the editor's
-      // note walk would swap the note behind the scan the reader is
-      // inspecting. The press still belongs to the WebView, so Alt+Left/Right
-      // stays blocked from history navigation the same way it is below.
+      // Note walk would swap the note behind the scan the reader is
+      // Inspecting. The press still belongs to the WebView, so Alt+Left/Right
+      // Stays blocked from history navigation the same way it is below.
       if (imagePreviewOpen) {
         if (
           event.altKey &&
@@ -67,9 +67,9 @@ export function useNoteEditorShortcuts({
 
       // Note navigation is Alt+Arrow only. Everything else (typing, including
       // Shift+h/l capitals, caret movement, text selection) belongs to the
-      // field, so Alt+arrows work with focus anywhere — inside a field too.
-      // preventDefault also blocks the desktop WebView's Alt+Left/Right
-      // history navigation while the editor is open.
+      // Field, so Alt+arrows work with focus anywhere — inside a field too.
+      // `preventDefault` also blocks the desktop WebView's Alt+Left/Right
+      // History navigation while the editor is open.
       if (!event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) {
         return;
       }
@@ -99,11 +99,11 @@ export function useNoteEditorShortcuts({
       onNavigatePrevious?.();
     },
     // The editor owns Ctrl/Cmd+S (save and stay), Ctrl/Cmd+Shift+S (save and
-    // close), Ctrl/Cmd+D (delete), and Ctrl/Cmd+A (add before). The save keys
-    // are the browser's "save page"; delete and add-before are pressed with no
-    // field focused (inside a field Ctrl+A belongs to the text, as select-all).
+    // Close), Ctrl/Cmd+D (delete), and Ctrl/Cmd+A (add before). The save keys
+    // Are the browser's "save page"; delete and add-before are pressed with no
+    // Field focused (inside a field Ctrl+A belongs to the text, as select-all).
     // The confirmation dialog, the scrape-conflict overlay, and the Image
-    // popover take priority: while any is open the shortcuts are ignored.
+    // Popover take priority: while any is open the shortcuts are ignored.
     (event) => {
       if (event.altKey || !(event.ctrlKey || event.metaKey)) {
         return;

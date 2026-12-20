@@ -10,7 +10,7 @@ interface UseShowcasePickerSelectionOptions {
 }
 
 // The picker's accumulated selection. It survives a filter change, while the
-// header checkbox mirrors only the visible window.
+// Header checkbox mirrors only the visible window.
 export function useShowcasePickerSelection({
   addedIds,
   singleSelect,
@@ -19,8 +19,8 @@ export function useShowcasePickerSelection({
 }: UseShowcasePickerSelectionOptions) {
   const [selectedIds, setSelectedIds] = useState<Set<number>>(() => new Set()),
     // The header's select-all checkbox mirrors the visible window, not the
-    // accumulated selection: a filter change can leave picks from another view
-    // selected while the rows on screen are all clear.
+    // Accumulated selection: a filter change can leave picks from another view
+    // Selected while the rows on screen are all clear.
     selectableVisible = useMemo<Note[]>(
       () => visible.filter((note) => !addedIds.has(note.id)),
       [addedIds, visible],
@@ -62,9 +62,9 @@ export function useShowcasePickerSelection({
   }
 
   // Select all adds every currently filtered row that is not already in the
-  // node; Deselect all removes the currently filtered rows from the selection.
+  // Node; Deselect all removes the currently filtered rows from the selection.
   // Neither touches picks made under another filter, so the selection
-  // accumulates across filter changes.
+  // Accumulates across filter changes.
   function selectAll() {
     setSelectedIds((current) => {
       const next = new Set(current);
@@ -92,7 +92,7 @@ export function useShowcasePickerSelection({
   }
 
   // The header checkbox is the picker's only bulk control: checked selects
-  // every visible pickable note, unchecked (or indeterminate) clears them.
+  // Every visible pickable note, unchecked (or indeterminate) clears them.
   function toggleSelectAllVisible() {
     if (allVisibleSelected) {
       deselectAll();

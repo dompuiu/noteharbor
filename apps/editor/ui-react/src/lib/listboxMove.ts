@@ -1,9 +1,9 @@
 import { directionOf } from "./keyboard";
 
 // One keyboard move over a list of rows. A combobox moves a highlight and
-// owns Enter/Escape/Tab; a row list moves focus and can page. They do not
-// share a hook, but they do share the four directions and the Home/End and
-// page keys, so that key table lives here once.
+// Owns Enter/Escape/Tab; a row list moves focus and can page. They do not
+// Share a hook, but they do share the four directions and the Home/End and
+// Page keys, so that key table lives here once.
 export type ListboxMove =
   | { type: "step"; delta: -1 | 1 }
   | { type: "page"; delta: -1 | 1 }
@@ -48,8 +48,8 @@ export function resolveListboxMove(
   }
 
   // A shifted letter is not one of the aliases here: the sites that accept
-  // h/j/k/l bind the unshifted key, and Shift+J was never a step. Caps Lock
-  // spells the same key uppercase, and that was never a step either.
+  // `h/j/k/l` bind the unshifted key, and Shift+J was never a step. Caps Lock
+  // Spells the same key uppercase, and that was never a step either.
   if (event.key.length === 1 && event.key !== event.key.toLowerCase()) {
     return null;
   }

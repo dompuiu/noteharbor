@@ -34,8 +34,8 @@ interface ArchiveDropHandlers {
 
 // The import half of the Import screen. It owns the chosen archive, the mode
 // (replace or merge), the upload progress and the drop-zone state, and runs
-// the confirmed import. The screen owns the error line so an import failure
-// and an export failure share one place on the panel.
+// The confirmed import. The screen owns the error line so an import failure
+// And an export failure share one place on the panel.
 export function useArchiveImport({
   isBusy,
   busyMessage,
@@ -109,8 +109,8 @@ export function useArchiveImport({
     try {
       await importArchive(archiveSource, setArchiveUploadProgress, importMode);
       // Import renumbers collections, so the saved per-collection table
-      // structure no longer names the same collections. Drop it before the
-      // reload picks the new ids up.
+      // Structure no longer names the same collections. Drop it before the
+      // Reload picks the new ids up.
       clearAllTableStates();
       onImported();
     } catch (importError: unknown) {
@@ -132,7 +132,7 @@ export function useArchiveImport({
 
   function handleDragLeave(event: ReactDragEvent<HTMLDivElement>) {
     // Moving between the zone's own children fires a leave; the pointer is
-    // still inside, so the highlight stays.
+    // Still inside, so the highlight stays.
     if (
       event.relatedTarget instanceof Node &&
       event.currentTarget.contains(event.relatedTarget)

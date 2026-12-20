@@ -965,7 +965,7 @@ import { getNotes, reorderNotes } from "../lib/api";
     }
 
     // The table keeps its own h1 behind the full-screen slideshow, so scope the
-    // heading query to the overlay rather than matching either document title.
+    // Heading query to the overlay rather than matching either document title.
     function slideshowHeading() {
       const slideshow = requireElement(
         document.querySelector<HTMLElement>(".slideshow-screen"),
@@ -1387,7 +1387,7 @@ import { getNotes, reorderNotes } from "../lib/api";
     test("modified arrows pan the zoomed image while Alt stays inert", async () => {
       expect.hasAssertions();
 
-      // jsdom never loads images; let the popover's off-screen decode settle.
+      // `jsdom` never loads images; let the popover's off-screen decode settle.
       const restoreDecode = stubImageDecode();
       onTestFinished(restoreDecode);
       {
@@ -1461,7 +1461,7 @@ import { getNotes, reorderNotes } from "../lib/api";
 
             expect(image.style.transform).toBe("translate(-12.5px, 0px)");
 
-            // h/j/k/l alias the arrows, including the Shift-held spelling.
+            // `h/j/k/l` alias the arrows, including the Shift-held spelling.
             await user.keyboard("{Shift>}l{/Shift}");
 
             expect(image.style.transform).toBe("translate(-25px, 0px)");
@@ -1545,7 +1545,7 @@ import { getNotes, reorderNotes } from "../lib/api";
         ]);
 
         // The image preview advertises its zoom, pan, wheel and double-click
-        // controls.
+        // Controls.
         expect(keysOf("Zoom in / out")).toEqual(["+", "−"]);
         expect(keysOf("Pan the zoomed image")).toEqual([
           "Ctrl/Cmd/Shift",
@@ -1698,7 +1698,7 @@ import { getNotes, reorderNotes } from "../lib/api";
       }
 
       // A mouse selection leaves no live row cursor, so the exit targets the
-      // row selected most recently.
+      // Row selected most recently.
       await user.tab();
 
       expect(checkbox("AAAA")).toHaveFocus();
@@ -1841,7 +1841,7 @@ import { getNotes, reorderNotes } from "../lib/api";
       }
 
       // With no cursor, the exit is the row selected most recently, which for
-      // select-all is the last row in the current view.
+      // Select-all is the last row in the current view.
       await user.tab();
 
       expect(checkbox("CCCC")).toHaveFocus();
@@ -1953,7 +1953,7 @@ import { getNotes, reorderNotes } from "../lib/api";
           expect(row).toHaveClass("table-row-link--active");
 
           // The cursor is still a level below the selection: a second Escape
-          // sends it to the anchor, exactly as it did before.
+          // Sends it to the anchor, exactly as it did before.
           await user.keyboard("{Escape}");
 
           expect(container.querySelector(".table-focus-anchor")).toHaveFocus();
@@ -2089,7 +2089,7 @@ import { getNotes, reorderNotes } from "../lib/api";
           expect(selectionBar()).toBeInTheDocument();
 
           // Clicking the page chrome above the table leaves focus on <body>, not
-          // in the table. Escape must still clear the selection from there.
+          // In the table. Escape must still clear the selection from there.
           await user.click(screen.getByRole("heading", { name: "Test" }));
 
           expect(document.body).toHaveFocus();
@@ -2483,7 +2483,7 @@ import { getNotes, reorderNotes } from "../lib/api";
           await user.click(thumbnail);
 
           // The room and its nested lightbox share the note's name; scope the
-          // popover to the room's own subtree.
+          // Popover to the room's own subtree.
           {
             const popover = await within(room).findByRole("dialog", {
               name: "AAAA",

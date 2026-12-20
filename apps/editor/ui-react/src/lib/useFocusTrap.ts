@@ -12,10 +12,10 @@ interface UseFocusTrapOptions {
 }
 
 // The dialog keyboard contract as one handler for useWindowShortcuts, so the
-// dialog still owns a single listener. Enter and Space belong to the focused
-// control; Escape runs the caller's dismiss rule; Tab stays inside the panel
-// through the shared trap. A dialog that handles other keys as well lists
-// this handler beside its own in the same registry call.
+// Dialog still owns a single listener. Enter and Space belong to the focused
+// Control; Escape runs the caller's dismiss rule; Tab stays inside the panel
+// Through the shared trap. A dialog that handles other keys as well lists
+// This handler beside its own in the same registry call.
 export function useFocusTrap(
   containerRef: RefObject<HTMLElement | null>,
   {

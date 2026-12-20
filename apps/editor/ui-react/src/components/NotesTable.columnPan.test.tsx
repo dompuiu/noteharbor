@@ -224,8 +224,8 @@ describe("NotesTable column keyboard panning", () => {
     expect.hasAssertions();
 
     // The real observer is replaced by a capturing one so the test can fire the
-    // table's re-measure itself: jsdom reports no layout, and the pan hint is
-    // driven by the same measurement the pan gesture reads.
+    // Table's re-measure itself: `jsdom` reports no layout, and the pan hint is
+    // Driven by the same measurement the pan gesture reads.
     const observers: (() => void)[] = [];
 
     vi.stubGlobal(
@@ -257,7 +257,7 @@ describe("NotesTable column keyboard panning", () => {
           const scroller = armHorizontalOverflow(container);
 
           // A narrower window makes the table re-measure, which re-checks whether the
-          // columns still overflow.
+          // Columns still overflow.
           rectMock.mockReturnValue({
             width: 900,
             height: 600,
@@ -277,7 +277,7 @@ describe("NotesTable column keyboard panning", () => {
           expect(keys().textContent).toContain("to pan");
 
           // Once the columns fit, the hint stops offering a gesture that would do
-          // nothing.
+          // Nothing.
           Object.defineProperty(scroller, "scrollWidth", {
             configurable: true,
             value: 900,
@@ -312,7 +312,7 @@ describe("NotesTable column keyboard panning", () => {
     await screen.findByText("ZZTEST");
 
     // The mocked scroller reports no horizontal overflow, so the edge jump
-    // and the one-step pan both decline to consume the key.
+    // And the one-step pan both decline to consume the key.
     expect(
       fireEvent.keyDown(window, { key: "ArrowRight", shiftKey: true }),
     ).toBe(true);
@@ -406,7 +406,7 @@ describe("NotesTable column panning", () => {
     expect(secondRow).not.toHaveClass("table-row-link--active");
 
     // The pan captured the pointer, so the dragged row's own mouseup never
-    // ran: keyboard focus after the pan must still paint the cursor.
+    // Ran: keyboard focus after the pan must still paint the cursor.
     await act(async () => {
       secondRow.focus();
     });
@@ -418,8 +418,8 @@ describe("NotesTable column panning", () => {
   });
 
   // A window switch mid-pan never delivers pointerup to the scroller, and the
-  // capture can outlive the gesture. Blur ends the pan so the grabbing cursor
-  // does not stick, and the next gesture starts clean.
+  // Capture can outlive the gesture. Blur ends the pan so the grabbing cursor
+  // Does not stick, and the next gesture starts clean.
   test("switching windows mid-pan ends the pan", async () => {
     expect.hasAssertions();
 
@@ -508,7 +508,7 @@ describe("NotesTable column panning", () => {
 
       expect(body.className).toContain("table-actions-cell");
       // It is still the row's last cell, so the row's focus ring and selection
-      // edge keep landing on it.
+      // Edge keep landing on it.
       expect(body.cellIndex).toBe(
         requireElement(body.closest<HTMLTableRowElement>("tr"), "actions row")
           .cells.length - 1,

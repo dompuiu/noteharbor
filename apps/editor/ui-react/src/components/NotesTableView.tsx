@@ -41,9 +41,9 @@ export type {
 const rowHeightEstimate = 45,
   tableGutterWidth = 14,
   // The rail's controls stop trying to keep their words below this card width
-  // and slide into the one overflow menu. It mirrors the stylesheet's
+  // And slide into the one overflow menu. It mirrors the stylesheet's
   // `@container table-shell (max-width: 959px)` check, the same content box, so
-  // the menu mounts exactly when the standalone view controls hide.
+  // The menu mounts exactly when the standalone view controls hide.
   compactRailWidth = 959;
 
 export type NotesTableController = ReturnType<typeof useNotesTable>;
@@ -115,9 +115,9 @@ export interface NotesTableViewProps {
 }
 
 // The one notes table view: the card, its rail, the find bar, the virtualized
-// surface and the footer. Both the Table screen and the All notes screen
-// render this; they differ only in the controller data, the chrome above the
-// card, and the status they report.
+// Surface and the footer. Both the Table screen and the All notes screen
+// Render this; they differ only in the controller data, the chrome above the
+// Card, and the status they report.
 export function NotesTableView({
   ariaLabel,
   body = null,
@@ -156,11 +156,11 @@ export function NotesTableView({
     railWidth = table.tableWidth ?? null,
     compactRail = railWidth != null && railWidth <= compactRailWidth,
     // The rail's chrome (field, find, controls) belongs to a loaded table; the
-    // loading and failed states put their own body in the card instead.
+    // Loading and failed states put their own body in the card instead.
     railChrome = showToolbar && !body,
     // The trailing cluster's own width decides whether the chips can share the
-    // field's line or have to take one of their own. It changes with the
-    // container query (words, icons, the one menu), so it is measured.
+    // Field's line or have to take one of their own. It changes with the
+    // Container query (words, icons, the one menu), so it is measured.
     railActionsRef = useRef<HTMLDivElement | null>(null),
     [railActionsWidth, setRailActionsWidth] = useState<number | null>(null),
     emptyRow = emptyView ? (
@@ -196,8 +196,8 @@ export function NotesTableView({
   }, [railChrome]);
 
   // One unit per committed condition: the chips stay beside the field only
-  // while every one of them fits there. The first `+N` the inline line would
-  // need sends them to their own row.
+  // While every one of them fits there. The first `+N` the inline line would
+  // Need sends them to their own row.
   {
     const chipUnits = useMemo(
         () => filterChipUnits(filterBar.conditions),

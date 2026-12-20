@@ -2,9 +2,9 @@ import { useEffect, useRef } from "react";
 import type { ConnectionReason } from "../types/api";
 
 // The shell-level failure state shown in place of the page whenever the editor
-// server or its database can't be reached. Kept in one component so every
-// route reports the same problem the same way, with the sidebar still around
-// to navigate with.
+// Server or its database can't be reached. Kept in one component so every
+// Route reports the same problem the same way, with the sidebar still around
+// To navigate with.
 const COPY = {
     server: {
       label: "Connection",
@@ -23,7 +23,7 @@ const COPY = {
     },
   },
   // The reassurance sits under a rule so the screen answers the question a
-  // local-first catalog has to answer at a failure: are my notes still here?
+  // Local-first catalog has to answer at a failure: are my notes still here?
   REASSURANCE = "Your notes stay on this device and aren't affected.";
 
 interface ConnectionErrorProps {
@@ -42,7 +42,7 @@ function ConnectionError({
     { label, heading, body } = copy ?? COPY.generic;
 
   // The message replaces the page, so move focus to it; otherwise a keyboard
-  // or screen-reader user is left on an element that no longer exists.
+  // Or screen-reader user is left on an element that no longer exists.
   useEffect(() => {
     headingRef.current?.focus();
   }, [reason]);

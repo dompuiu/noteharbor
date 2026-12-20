@@ -5,7 +5,7 @@ import { Slideshow } from "./Slideshow";
 import type { Collection, FilterCondition, Note } from "../types/domain";
 
 // The floating preview's classes never change; keeping them in one constant
-// stops the line drifting past the file's 80-column wrap.
+// Stops the line drifting past the file's 80-column wrap.
 const floatingThumbClass =
   "table-thumb-preview table-thumb-preview--floating is-visible";
 
@@ -66,7 +66,7 @@ interface NotesTableLayersProps {
 }
 
 // The two overlay layers above the table (the slideshow and the Note editor)
-// plus the header's floating thumbnail preview and the confirmation dialog.
+// Plus the header's floating thumbnail preview and the confirmation dialog.
 export function NotesTableLayers({
   changeSlideshowIndex,
   closePreview,

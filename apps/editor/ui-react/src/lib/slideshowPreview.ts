@@ -17,15 +17,15 @@ export interface PreviewSequenceItem extends PreviewItem {
 }
 
 // The slide asks for a right-sized WebP preview (the server caches it), not
-// the multi-MB original the popover opens. The width also makes the preview a
-// distinct cache entry from the full scan.
+// The multi-MB original the popover opens. The width also makes the preview a
+// Distinct cache entry from the full scan.
 const SLIDE_PREVIEW_WIDTH = 1600;
 
 // The final segment of an image URL, for naming a file to the reader. Plates
-// and popover scans both carry version and preview queries, and the full path
-// is noise: the file name is the one detail that helps a collector find the
-// scan on disk. An unknown name stays empty; callers that must name something
-// pass their own fallback.
+// And popover scans both carry version and preview queries, and the full path
+// Is noise: the file name is the one detail that helps a collector find the
+// Scan on disk. An unknown name stays empty; callers that must name something
+// Pass their own fallback.
 export function fileNameFromPath(path: string | null | undefined): string {
   const segments = String(path ?? "")
       .split(/[?#]/)[0]
@@ -96,7 +96,7 @@ export function getPreviewItems(
       kind: "front",
       label: "Front",
       // `src` stays the full scan for the popover; `slide` is the right-sized
-      // plate the room paints.
+      // Plate the room paints.
       src: frontFull || frontThumb,
       slide: frontSlide || frontFull,
       thumb: frontThumb || frontFull,
@@ -133,8 +133,8 @@ export function getPreviewItems(
 }
 
 // The popover always names the note's own collection: the row's own name when
-// the source carries one (All notes), the caller's id map next (a Showcase),
-// and the screen's set label last.
+// The source carries one (All notes), the caller's id map next (a Showcase),
+// And the screen's set label last.
 export function resolveNoteCollectionName(
   note: Note | null | undefined,
   collectionNames: Record<number, string> | null,
@@ -162,9 +162,9 @@ export function resolveNoteCollectionName(
 }
 
 // The flattened image sequence the popover pages through: front/back for every
-// note, in slide order. It is only built while a preview is open: a walk over
-// the room must not rebuild an entry for every note each time a note detail
-// arrives.
+// Note, in slide order. It is only built while a preview is open: a walk over
+// The room must not rebuild an entry for every note each time a note detail
+// Arrives.
 export function getPreviewSequence(
   notes: Note[],
   previewKind: string | null,
@@ -199,7 +199,7 @@ export function findPreviewIndex(
 }
 
 // The next/previous slides are what a held arrow key reaches for. The walk
-// stops at the ends, so an edge warms only the neighbour it can actually reach.
+// Stops at the ends, so an edge warms only the neighbour it can actually reach.
 export function getNeighbouringThumbs(
   notes: Note[],
   currentIndex: number,

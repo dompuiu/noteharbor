@@ -1,9 +1,9 @@
 import { ShowcaseGhostAdd } from "./ShowcaseGhostAdd";
 
 // The one add action at the end of a level. It closes the grid as a slim bar
-// rather than a card-sized empty tile: a giant placeholder looked like a
-// missing specimen. The label names the things the collector adds, never the
-// screen's internal "level".
+// Rather than a card-sized empty tile: a giant placeholder looked like a
+// Missing specimen. The label names the things the collector adds, never the
+// Screen's internal "level".
 interface ShowcaseAddCardProps {
   onAdd: () => void;
 }

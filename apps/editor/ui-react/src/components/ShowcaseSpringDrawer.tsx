@@ -52,9 +52,9 @@ interface ShowcaseSpringDrawerProps {
 }
 
 // The spring-opened drawer under a container card. It is a drop surface, not a
-// second card grid: each direct child is one row whose top and bottom halves
-// are insertion targets, so a drop lands exactly where the collector points
-// without reading a line between cards.
+// Second card grid: each direct child is one row whose top and bottom halves
+// Are insertion targets, so a drop lands exactly where the collector points
+// Without reading a line between cards.
 function ShowcaseSpringDrawer({
   drawerTarget,
   draggedId,

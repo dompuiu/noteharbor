@@ -38,7 +38,7 @@ interface NoteEditorDestinationProps {
 }
 
 // The note editor can't open onto a collection that doesn't exist, so an empty
-// library explains the two ways to get data instead of showing a dead form.
+// Library explains the two ways to get data instead of showing a dead form.
 function NoteEditorDestination({
   emptyLibrary,
   selectedCollectionId,
@@ -66,9 +66,9 @@ function NoteEditorDestination({
 }
 
 // The collections home has no canvas of its own: it resolves to the first
-// collection in sidebar order, or to the empty-library prompt when there is
-// nothing to show yet. This is also where `/`, unknown paths, and the
-// retired `/catalog/banknotes` address land.
+// Collection in sidebar order, or to the empty-library prompt when there is
+// Nothing to show yet. This is also where `/`, unknown paths, and the
+// Retired `/catalog/banknotes` address land.
 function CollectionHomeRedirect() {
   const { collections, loadingCollections } = useCollections();
 
@@ -110,8 +110,8 @@ function CollectionHomeRedirect() {
 }
 
 // A bare `/portfolio/showcases/:id` URL (the pre-`view`-segment shape, and any
-// hand-typed mode-less link) lands on the showcase view with the query kept, so
-// a `?node=` deep link still drills.
+// Hand-typed mode-less link) lands on the showcase view with the query kept, so
+// A `?node=` deep link still drills.
 function LegacyShowcaseRedirect() {
   const { id = "" } = useParams(),
     location = useLocation();
@@ -157,23 +157,23 @@ function ShellContent() {
     { showcases, showcasesError, loadingShowcases } = showcasesApi,
     location = useLocation(),
     // The connection state is read from the collections load the provider already
-    // performs on mount, so no health probe sits in front of the first paint.
+    // Performs on mount, so no health probe sits in front of the first paint.
     // A failed manual retry can pin its own reason until the next successful load.
     [retryReason, setRetryReason] = useState<ConnectionReason | null>(null),
     [checkingConnection, setCheckingConnection] = useState(false),
     // The sidebar's Escape/Tab-out hands focus here, so it lands inside the page
-    // rather than on <body>. Inert and visually hidden; Tab skips past it.
+    // Rather than on <body>. Inert and visually hidden; Tab skips past it.
     pageFocusRef = useRef<HTMLSpanElement | null>(null),
     // A pinned retry reason is the most recent check, so it wins over the reason
-    // recorded by the collections load; a connection failure reported after boot
-    // fills in when the load itself succeeded.
+    // Recorded by the collections load; a connection failure reported after boot
+    // Fills in when the load itself succeeded.
     loadReason = collectionsError
       ? (collectionsErrorReason ?? "generic")
       : null,
     disconnectedReason = retryReason ?? loadReason ?? connectionLostReason,
     // Route changes and regaining focus are the two cheap moments to ask
     // /api/health whether the server is still there; neither polls it. The ref
-    // lets the probe read the latest card without resubscribing the listener.
+    // Lets the probe read the latest card without resubscribing the listener.
     disconnectedRef = useRef<ConnectionReason | null>(disconnectedReason);
   useEffect(() => {
     disconnectedRef.current = disconnectedReason;
@@ -185,7 +185,7 @@ function ShellContent() {
 
         if (result.connected) {
           // Only a shell already showing a failure reloads: a healthy shell must
-          // not refetch, or every navigation would blank the table twice.
+          // Not refetch, or every navigation would blank the table twice.
           if (disconnectedRef.current) {
             await refreshCollections();
           }
@@ -214,7 +214,7 @@ function ShellContent() {
     }, [probeConnection]);
 
     // A failed retry pins its reason; a collections load that later succeeds
-    // proves the connection is back, so drop the pin.
+    // Proves the connection is back, so drop the pin.
     if (retryReason !== null && !collectionsError && !loadingCollections) {
       setRetryReason(null);
     }
@@ -244,8 +244,8 @@ function ShellContent() {
           loadingCollections,
         }),
         // The standalone note editor URL names no collection, so scope it to the
-        // first collection in sidebar order — the same destination the home
-        // resolves to.
+        // First collection in sidebar order — the same destination the home
+        // Resolves to.
         noteEditorCollection =
           (collections[0] as Collection | undefined) ?? null;
 
@@ -359,7 +359,7 @@ function Shell() {
 
 function App() {
   // Desktop auto-hide menu bar parity: the shell starts the native menu
-  // hidden on Windows/Linux, and solitary Alt presses toggle it back.
+  // Hidden on Windows/Linux, and solitary Alt presses toggle it back.
   useEffect(() => {
     if (!isDesktopRuntime) {
       return;
@@ -368,8 +368,8 @@ function App() {
   }, []);
 
   // In the desktop WebView Alt+Left/Right would move through the page
-  // history (previous/next screen). Claim it so Alt+arrows never leave the
-  // current screen; the Note editor reuses it for previous/next note.
+  // History (previous/next screen). Claim it so Alt+arrows never leave the
+  // Current screen; the Note editor reuses it for previous/next note.
   useEffect(() => {
     if (!isDesktopRuntime) {
       return;

@@ -13,15 +13,15 @@ interface UseAllNotesSlideshowOptions {
 }
 
 // The slideshow prefetches the open note and its two neighbours; a small cache
-// keeps a walk from re-fetching a row the collector steps back to. The fetch
-// waits for the last move: the projected list already carries the images, and
-// only the scraped details are missing.
+// Keeps a walk from re-fetching a row the collector steps back to. The fetch
+// Waits for the last move: the projected list already carries the images, and
+// Only the scraped details are missing.
 const noteDetailCacheLimit = 12,
   noteDetailPrefetchDelayMs = 250;
 
 // The All notes slideshow's data: the scraped details the projected rows lack,
-// the merged list the room walks, and the redirect that closes a hash naming a
-// row the view no longer shows.
+// The merged list the room walks, and the redirect that closes a hash naming a
+// Row the view no longer shows.
 export function useAllNotesSlideshow({
   loading,
   onMissingNote,
@@ -43,7 +43,7 @@ export function useAllNotesSlideshow({
   }, [noteDetails]);
 
   // A reload replaces every row, so a detail cached from the old list may be
-  // stale and its request marker would suppress the new one.
+  // Stale and its request marker would suppress the new one.
   {
     const [previousResetKey, setPreviousResetKey] = useState(resetKey);
     if (previousResetKey !== resetKey) {
@@ -70,9 +70,9 @@ export function useAllNotesSlideshow({
     }
 
     // A held arrow key changes the index faster than the full note can
-    // arrive. Wait for the walk to settle; the projected row already has the
-    // images, so only the scraped details are delayed. The room's walk stops
-    // at the ends, so only the reachable neighbour is warmed.
+    // Arrive. Wait for the walk to settle; the projected row already has the
+    // Images, so only the scraped details are delayed. The room's walk stops
+    // At the ends, so only the reachable neighbour is warmed.
     const timer = setTimeout(() => {
       // Warm the open note and the neighbours the walk can actually reach.
       const targets = [
@@ -105,8 +105,8 @@ export function useAllNotesSlideshow({
               const next = new Map(current).set(target.id, note);
 
               // Bound the cache: only the open note and its neighbours are
-              // needed, so a long slideshow walk cannot hold the whole
-              // library.
+              // Needed, so a long slideshow walk cannot hold the whole
+              // Library.
               while (next.size > noteDetailCacheLimit) {
                 const oldest = next.keys().next().value;
                 if (oldest !== undefined) {
@@ -140,13 +140,13 @@ export function useAllNotesSlideshow({
         });
       }, [noteDetails, visibleNotes]),
       // The room only exists once the note resolves in the visible list. The page
-      // behind it is inert on the same condition, so a cold link or a list still
-      // loading can never leave a dead, inert screen.
+      // Behind it is inert on the same condition, so a cold link or a list still
+      // Loading can never leave a dead, inert screen.
       slideshowOpen = slideshowActive && slideshowIndex >= 0;
 
     useEffect(() => {
       // The deferred view can still be one render behind the hash: wait for it
-      // to land before deciding a deep link names no row.
+      // To land before deciding a deep link names no row.
       if (!slideshowActive || loading || rowsPending) {
         return;
       }

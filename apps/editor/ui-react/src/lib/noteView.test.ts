@@ -200,7 +200,7 @@ describe("sortNotesBySort", () => {
     sortNotesBySort(notes, "denomination", "asc");
 
     // The text and the column's parsed value are read once per note. A
-    // comparator that reads them instead would run O(n log n) times.
+    // Comparator that reads them instead would run O(n log n) times.
     expect(reads).toBe(notes.length * 2);
   });
 });

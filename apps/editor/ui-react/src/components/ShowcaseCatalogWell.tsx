@@ -1,8 +1,8 @@
 // The recessed "no specimen yet" well a catalog position shows before its first
-// note: the unseen eyebrow, a faint banknote glyph, and optionally the catalog
-// identity when the well is not already titled from elsewhere (the shell form's
-// preview). The card grid passes no identity because the cell's title bar
-// carries it.
+// Note: the unseen eyebrow, a faint banknote glyph, and optionally the catalog
+// Identity when the well is not already titled from elsewhere (the shell form's
+// Preview). The card grid passes no identity because the cell's title bar
+// Carries it.
 function ShowcaseCatalogWell({
   identity = null,
 }: {

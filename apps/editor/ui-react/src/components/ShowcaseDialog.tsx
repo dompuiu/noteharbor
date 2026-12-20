@@ -13,8 +13,8 @@ interface ShowcaseDialogProps {
 }
 
 // A small modal shell for the showcase's one-off forms (rename, catalog shell
-// details). The Add dialog has its own richer shell; this one is the plain
-// headed dialog both share the backdrop and Escape behaviour with.
+// Details). The Add dialog has its own richer shell; this one is the plain
+// Headed dialog both share the backdrop and Escape behaviour with.
 function ShowcaseDialog({
   children,
   className = "",
@@ -28,7 +28,7 @@ function ShowcaseDialog({
   useWindowShortcuts([focusTrap]);
 
   // A dialog with no autofocused control would otherwise leave focus on the
-  // trigger behind the backdrop, outside the Tab trap.
+  // Trigger behind the backdrop, outside the Tab trap.
   useEffect(() => {
     const panel = panelRef.current;
 

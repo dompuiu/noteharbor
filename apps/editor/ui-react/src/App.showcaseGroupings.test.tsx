@@ -4,8 +4,8 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 
 // The showcase grouping tests render the real shell (sidebar + routes) with the
-// web API mocked. The drill, the grouping card, and the derived/manual cover are
-// observed through the route, not through a component's internals.
+// Web API mocked. The drill, the grouping card, and the derived/manual cover are
+// Observed through the route, not through a component's internals.
 vi.mock("./lib/api", () => ({
   createCatalogEntry: vi.fn(),
   createCategory: vi.fn(),
@@ -141,9 +141,9 @@ function groupingNode({
 }
 
 // A category placement "Summer" holding a "Sub" grouping. The grouping has a
-// note member (which fixes its derived cover) and a deeper "Deep" grouping
-// that also holds a note so drill navigation can reach it in view mode (empty
-// groupings stay hidden there).
+// Note member (which fixes its derived cover) and a deeper "Deep" grouping
+// That also holds a note so drill navigation can reach it in view mode (empty
+// Groupings stay hidden there).
 function summerTree({
   coverNote = null,
 }: { coverNote?: Note | null } = {}): ShowcaseNode {
@@ -329,7 +329,7 @@ describe("grouping drill navigation", () => {
     });
 
     // The category has no level of its own, so it renders as text, not a
-    // control — clicking it must not leave the grouping.
+    // Control — clicking it must not leave the grouping.
     expect(
       within(breadcrumb).queryByRole("button", { name: "Summer" }),
     ).not.toBeInTheDocument();
@@ -713,7 +713,7 @@ describe("setting a grouping cover from the canvas", () => {
 });
 
 // A category placement "Winter" holding a "Proofs" grouping with a nested
-// grouping, so the destination picker has three path-labelled choices.
+// Grouping, so the destination picker has three path-labelled choices.
 function winterTree(): ShowcaseNode {
   return makeShowcaseNode({
     id: 40,

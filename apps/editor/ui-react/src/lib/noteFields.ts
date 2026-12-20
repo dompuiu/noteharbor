@@ -1,12 +1,12 @@
 // The two list projections the screens ask for. The server builds its SELECT
-// from the requested names, so a field listed here is the only kind of note
-// data that travels with a list. Both lists keep the full image array (the
-// table paints a thumbnail from it and the showcase picker previews from it);
-// the scraped payload never travels with either.
+// From the requested names, so a field listed here is the only kind of note
+// Data that travels with a list. Both lists keep the full image array (the
+// Table paints a thumbnail from it and the showcase picker previews from it);
+// The scraped payload never travels with either.
 
-// The All notes table paints these columns, sorts on display_order, and its
-// slideshow reads watermark. The note text stays behind too: the slideshow
-// fetches the full note when a row is opened.
+// The All notes table paints these columns, sorts on `display_order`, and its
+// Slideshow reads watermark. The note text stays behind too: the slideshow
+// Fetches the full note when a row is opened.
 export const allNotesListFields = [
     "id",
     "collection_id",
@@ -24,8 +24,8 @@ export const allNotesListFields = [
     "tags",
   ],
   // The showcase picker paints a card per note: image, label, description and
-  // tags, and filters/sorts on the same fields the Table's filter bar offers. It
-  // never reads the scraped payload.
+  // Tags, and filters/sorts on the same fields the Table's filter bar offers. It
+  // Never reads the scraped payload.
   showcasePickerFields = [
     "id",
     "collection_id",

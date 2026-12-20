@@ -104,7 +104,7 @@ function rowLabels(dialog: HTMLElement): (string | null)[] {
 }
 
 // The mode control's name gains a `Flip:` prefix while the field has a draft,
-// so both states are found by the part that names the target mode.
+// So both states are found by the part that names the target mode.
 function filterModeButton(target: string): HTMLElement {
   return screen.getByRole("button", {
     name: new RegExp(`switch commit mode to ${target} \\(currently`, "i"),
@@ -125,8 +125,8 @@ beforeEach(() => {
 
 describe("ShowcaseNotePicker filter bar", () => {
   // The picker opens inside the Add dialog's scrim. Its filter surfaces are
-  // portalled to <body>, so each one carries the raised layer class that keeps
-  // it clickable above that scrim.
+  // Portalled to <body>, so each one carries the raised layer class that keeps
+  // It clickable above that scrim.
   test("its filter menus carry the raised layer class", async () => {
     expect.hasAssertions();
 
@@ -172,7 +172,7 @@ describe("ShowcaseNotePicker filter bar", () => {
       ]);
 
       // Replace is the default: the new field's chip clears the catalog chip
-      // instead of joining it.
+      // Instead of joining it.
       await commitChip(user, "Denomination", "1 leu");
 
       expect(dialog.querySelector(".table-filter-chips")).not.toHaveTextContent(
@@ -199,7 +199,7 @@ describe("ShowcaseNotePicker filter bar", () => {
 
       await commitChip(user, "Catalog", "22");
       // Replace clears the rail, so keep the first chip with Add before the
-      // second field joins it.
+      // Second field joins it.
       await user.click(filterModeButton("Add"));
       await commitChip(user, "Denomination", "1 leu");
       await commitChip(user, "Catalog", "220");
@@ -289,7 +289,7 @@ describe("ShowcaseNotePicker filter bar", () => {
       ]);
 
       // Replace clears the rail, so the tag narrows the collection only after
-      // the Add latch.
+      // The Add latch.
       await user.click(filterModeButton("Add"));
       await commitChip(user, "Tags", "Rare");
 

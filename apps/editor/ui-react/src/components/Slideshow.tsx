@@ -83,7 +83,7 @@ function Slideshow({
     ),
     screenRef = useRef<HTMLElement | null>(null),
     // Plates whose image file failed to load, keyed by the versioned source, so
-    // a replaced file gets its own attempt instead of inheriting the failure.
+    // A replaced file gets its own attempt instead of inheriting the failure.
     [failedPlateSources, setFailedPlateSources] = useState<Set<string>>(
       () => new Set(),
     );
@@ -95,11 +95,11 @@ function Slideshow({
       }, []),
       shellToastRef = useToastHost(),
       // The thumbnail the popover was opened from, so closing it returns the
-      // keyboard to that control rather than the room's section.
+      // Keyboard to that control rather than the room's section.
       previewTriggerRef = useRef<HTMLButtonElement | null>(null),
       wasPreviewRef = useRef(Boolean(previewKind)),
       // The room walk and the popover paging keep separate budgets: opening the
-      // preview right after a note move must not defer the first page.
+      // Preview right after a note move must not defer the first page.
       {
         cancelPendingMove: cancelRoomMove,
         requestMove: requestRoomMove,
@@ -110,7 +110,7 @@ function Slideshow({
         requestMove: requestPreviewMove,
       } = usePacedMove(),
       // The open note's two faces, used by the slide plates, the popover, and the
-      // keyboard hand-off. One derivation per note change.
+      // Keyboard hand-off. One derivation per note change.
       previewItems = useMemo(
         () =>
           notes.length > 0
@@ -119,8 +119,8 @@ function Slideshow({
         [note, notes.length],
       ),
       // The flattened image sequence the popover pages through. One memo drives
-      // the counters and the neighbour prefetches instead of recomputing the walk
-      // per render.
+      // The counters and the neighbour prefetches instead of recomputing the walk
+      // Per render.
       previewSequence = useMemo(
         () => getPreviewSequence(notes, previewKind),
         [notes, previewKind],
@@ -128,8 +128,8 @@ function Slideshow({
       previewIndex = findPreviewIndex(previewSequence, note, previewKind),
       previewItem = previewIndex >= 0 ? previewSequence[previewIndex] : null,
       // The next/previous slides are what a held arrow key reaches for. Preload
-      // their 500px thumbnails at idle: cheap enough that a walk is instant, and
-      // the visible slide never waits behind them.
+      // Their 500px thumbnails at idle: cheap enough that a walk is instant, and
+      // The visible slide never waits behind them.
       neighbouringThumbs = useMemo(
         () => getNeighbouringThumbs(notes, currentIndex),
         [currentIndex, notes],
@@ -137,15 +137,15 @@ function Slideshow({
     useImagePreload(neighbouringThumbs, { cache: "thumbnail" });
 
     // The slide plates warm their own full scans after the thumbnails paint, so
-    // there is no separate full-plate prefetch here: it would decode the same
-    // two images a second time and compete with the plate the reader is looking
-    // at. Hovering or focusing a plate still warms the face Enter will open.
+    // There is no separate full-plate prefetch here: it would decode the same
+    // Two images a second time and compete with the plate the reader is looking
+    // At. Hovering or focusing a plate still warms the face Enter will open.
 
     // While the popover is open, warm and decode the previous/next plate in its
-    // sequence. The delay outlasts the paging interval, so a held arrow key
-    // never queues a download for a page it is about to skip; the current page
-    // still probes at high priority. The idle decode is what makes a normal
-    // arrow press swap a frame that is ready.
+    // Sequence. The delay outlasts the paging interval, so a held arrow key
+    // Never queues a download for a page it is about to skip; the current page
+    // Still probes at high priority. The idle decode is what makes a normal
+    // Arrow press swap a frame that is ready.
     {
       const neighbouringPreviewImages = useMemo(
         () => neighbouringImageSources(previewSequence, previewIndex),
@@ -166,9 +166,9 @@ function Slideshow({
 
     // The walk stops at the ends; it never wraps to the other end of the set.
     // The bound check runs now for the two turns and the arrow keys, while the
-    // index clamp inside the updater keeps a move queued by the pacing window
-    // from overshooting the last note. Typed jumps still go through
-    // changeSlideshowIndex and keep their modulo clamp.
+    // Index clamp inside the updater keeps a move queued by the pacing window
+    // From overshooting the last note. Typed jumps still go through
+    // `changeSlideshowIndex` and keep their modulo clamp.
     function moveSlideshow(offset: number): void {
       const target = currentIndex + offset;
 
@@ -184,7 +184,7 @@ function Slideshow({
     }
 
     // Closing the popover and stepping out of it to the editor take the same
-    // route: drop any queued page, then strip the preview from the address.
+    // Route: drop any queued page, then strip the preview from the address.
     function leavePreview() {
       cancelPreviewMove();
       onClosePreview?.(note.id);
@@ -196,7 +196,7 @@ function Slideshow({
       try {
         await copyTextToClipboard(clipboardValue);
         // Success confirms with the toast alone: an earlier copy failure's
-        // danger line stays until its own retry clears it.
+        // Danger line stays until its own retry clears it.
         shellToastRef?.current?.show("Note fields copied");
       } catch {
         onCopy?.("Could not copy note details to clipboard.");
@@ -213,8 +213,8 @@ function Slideshow({
 
       // Focus moves into the room when it opens, and again when a nested layer
       // (the Image popover or the Note editor) hands the keyboard back. Closing
-      // the popover returns to the thumbnail that opened it when that control is
-      // still on screen.
+      // The popover returns to the thumbnail that opened it when that control is
+      // Still on screen.
       {
         const screen = screenRef.current,
           active = document.activeElement;
@@ -273,16 +273,16 @@ function Slideshow({
           notes.length,
         ),
         // The walk does not wrap, so an edge has no neighbour to name: the turn is
-        // inert and says the set ends there.
+        // Inert and says the set ends there.
         previousNote = getNeighbourNote(notes, currentIndex, -1),
         nextNote = getNeighbourNote(notes, currentIndex, 1),
         progressPercent = ((currentIndex + 1) / notes.length) * PERCENT_SCALE,
         walkingCopy = getWalkProgressCopy(notes.length);
 
       // While an editor overlay is open the slideshow is a backdrop: it keeps
-      // rendering, but `inert` takes its controls out of the tab order and stops
-      // clicks, so a stray Tab cannot reach behind the modal and act (closing the
-      // slideshow or typing a counter jump) while the editor holds unsaved work.
+      // Rendering, but `inert` takes its controls out of the tab order and stops
+      // Clicks, so a stray Tab cannot reach behind the modal and act (closing the
+      // Slideshow or typing a counter jump) while the editor holds unsaved work.
       // The section is the room's dialog; the panel steps aside (but the nested
       // Image popover does not) while a plate is enlarged.
       return (

@@ -2,10 +2,10 @@ import "@testing-library/jest-dom/vitest";
 import { cleanup } from "@testing-library/react";
 import { afterEach } from "vitest";
 
-// jsdom has no canvas. The table measures chip text through a 2D context, so
-// give every test the same deterministic metric instead of letting jsdom log a
+// `jsdom` has no canvas. The table measures chip text through a 2D context, so
+// Give every test the same deterministic metric instead of letting `jsdom` log a
 // "not implemented" line for each measurement. Tests that need different
-// metrics still spy on `getContext` and restore back to this stand-in.
+// Metrics still spy on `getContext` and restore back to this stand-in.
 const FALLBACK_CHAR_WIDTH = 8,
   textContext = {
     font: "",

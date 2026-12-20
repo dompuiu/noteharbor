@@ -12,9 +12,9 @@ import {
 } from "./noteView";
 
 // The Showcase note picker's own column model: the Table's filterable fields
-// plus the cross-collection scope the picker owns. Sharing the condition model
-// with the Table keeps Add/Replace, ranges, commas and negation identical,
-// while the picker reads notes that only carry this projection.
+// Plus the cross-collection scope the picker owns. Sharing the condition model
+// With the Table keeps Add/Replace, ranges, commas and negation identical,
+// While the picker reads notes that only carry this projection.
 const PICKER_COLUMN_BASE: TableColumn = {
     key: "",
     label: "",
@@ -82,8 +82,8 @@ interface PickerColumnOverrides {
 }
 
 // Default order is the collection order from `getAllNotes`, then each
-// collection's own display order. Reversing it flips both levels; the
-// direction control stays live so the default list can be reversed too.
+// Collection's own display order. Reversing it flips both levels; the
+// Direction control stays live so the default list can be reversed too.
 function compareDefaultOrder(left: Note, right: Note): number {
   const leftCollection = Number(left.collection_order),
     rightCollection = Number(right.collection_order),
@@ -102,8 +102,8 @@ function compareDefaultOrder(left: Note, right: Note): number {
 }
 
 // Choosing a field replaces the default order, so an explicit Date sort reads
-// as a date sort rather than "owned, then date". Owned-first belongs to the
-// default order only; a chosen field takes over completely.
+// As a date sort rather than "owned, then date". Owned-first belongs to the
+// Default order only; a chosen field takes over completely.
 export function applyPickerView(
   noteList: Note[],
   {

@@ -1,7 +1,7 @@
 // Wire shapes for the Editor UI. The Rust structs under
-// apps/editor/server-rust/src are the source of truth: a serde `Option<T>` is
+// `apps/editor/server-rust/src` are the source of truth: a serde `Option<T>` is
 // `T | null`, and every collection field (tags, images, children, ids) is an
-// array, never nullable.
+// Array, never nullable.
 
 export type JsonValue =
   | string

@@ -32,8 +32,8 @@ interface NoteEditorOverlayProps {
 }
 
 // The Note editor as a modal overlay over the table or the slideshow. The
-// screen owns the navigation and the save; the overlay only mounts the form
-// in the frame every Editor overlay uses.
+// Screen owns the navigation and the save; the overlay only mounts the form
+// In the frame every Editor overlay uses.
 export function NoteEditorOverlay({
   collectionId,
   currentNotePosition,

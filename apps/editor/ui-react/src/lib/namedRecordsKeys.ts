@@ -18,7 +18,7 @@ interface NamedRecordsKeyContext<T extends NamedRecord> {
 }
 
 // Editable fields keep their own keys, and the sidebar owns its keys while it
-// holds focus.
+// Holds focus.
 function ownsKeyTarget(event: KeyboardEvent): boolean {
   return (
     isEditableElement(event.target) ||
@@ -34,7 +34,7 @@ function focusedRow<T extends NamedRecord>(
 }
 
 // Row focus only moves for the plain keys: a held Shift rests the cursor
-// where it is, matching the banknote table.
+// Where it is, matching the banknote table.
 function handleVerticalKey<T extends NamedRecord>(
   event: KeyboardEvent,
   context: NamedRecordsKeyContext<T>,
@@ -86,7 +86,7 @@ function handleEdgeKey<T extends NamedRecord>(
 
   if (!target) {
     // Home and End still belong to the table when it has no rows, so the page
-    // does not scroll under it.
+    // Does not scroll under it.
     return (
       context.records.length === 0 &&
       (event.key === "Home" || event.key === "End")
@@ -98,7 +98,7 @@ function handleEdgeKey<T extends NamedRecord>(
 }
 
 // Escape parks the cursor on the table anchor and hands focus back, so the
-// page can pick the keys up again.
+// Page can pick the keys up again.
 function handleEscapeKey<T extends NamedRecord>(
   event: KeyboardEvent,
   context: NamedRecordsKeyContext<T>,
@@ -130,8 +130,8 @@ function handleAddKey<T extends NamedRecord>(
   return true;
 }
 
-// e/d only fire on the focused row itself; a control inside the row keeps its
-// own keys.
+// `e/d` only fire on the focused row itself; a control inside the row keeps its
+// Own keys.
 function handleRowActionKey<T extends NamedRecord>(
   event: KeyboardEvent,
   context: NamedRecordsKeyContext<T>,
@@ -166,8 +166,8 @@ function handleRowActionKey<T extends NamedRecord>(
 }
 
 // The banknote table's window-level key handling, scaled to a list that never
-// virtualizes. Editable fields keep their own keys; nested controls hold focus
-// so their Enter/Space wins.
+// Virtualizes. Editable fields keep their own keys; nested controls hold focus
+// So their Enter/Space wins.
 export function handleNamedRecordsKey<T extends NamedRecord>(
   event: KeyboardEvent,
   context: NamedRecordsKeyContext<T>,

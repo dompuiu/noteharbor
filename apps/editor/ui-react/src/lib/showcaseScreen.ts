@@ -8,7 +8,7 @@ import type { NoteInput } from "../types/api";
 
 // ── Local view-model types ────────────────────────────────────────────────
 // The Showcase screen owns these shapes; the shared tree helpers and the
-// untyped presentational components are annotated at this boundary instead.
+// Untyped presentational components are annotated at this boundary instead.
 
 export type PreviewKind = "front" | "back";
 export type CardFilter = "all" | "owned" | "seen" | "unseen";
@@ -116,7 +116,7 @@ export function findNodeById(
 }
 
 // The grid's drag snapshot is handed over as `unknown`; accept only the shape
-// the canvas reads.
+// The canvas reads.
 export function isDragState(value: unknown): value is DragState {
   return (
     typeof value === "object" &&
@@ -127,16 +127,16 @@ export function isDragState(value: unknown): value is DragState {
 }
 
 // A caught value is `unknown` in strict mode; the API rejects with an Error,
-// so read its message and otherwise fall back to the caller's copy.
+// So read its message and otherwise fall back to the caller's copy.
 export function errorText(error: unknown, fallback: string): string {
   return error instanceof Error && error.message ? error.message : fallback;
 }
 
 // Focus a control inside the showcase canvas on the next frame. Closers and
-// state flips remount the trigger, so the lookup waits for the committed DOM.
+// State flips remount the trigger, so the lookup waits for the committed DOM.
 // The frame can also carry the collector somewhere else first — opening a
-// card's actions menu, say — so the hand-off only fires while focus is still
-// where the change left it, or on the body once the old control is gone.
+// Card's actions menu, say — so the hand-off only fires while focus is still
+// Where the change left it, or on the body once the old control is gone.
 export function focusShowcaseControl(
   sectionRef: RefObject<HTMLElement | null>,
   selector: string,
@@ -155,8 +155,8 @@ export function focusShowcaseControl(
 }
 
 // One selector for the canvas's focusable card stops: real cards plus the
-// ghost add cards at each level. Keeping it in one place stops the keyboard
-// walk and the click target from drifting apart.
+// Ghost add cards at each level. Keeping it in one place stops the keyboard
+// Walk and the click target from drifting apart.
 export const SHOWCASE_CARD_SELECTOR = ".showcase-card, .showcase-ghost-add",
   CARD_FILTERS: CardFilterOption[] = [
     { value: "all", label: "All" },
@@ -181,13 +181,13 @@ export const SHOWCASE_CARD_SELECTOR = ".showcase-card, .showcase-ghost-add",
   ];
 
 // The card stop for one tree node. Focus hand-offs build this in several
-// places, so the selector shape lives with the constant above.
+// Places, so the selector shape lives with the constant above.
 export function showcaseCardSelector(nodeId: number) {
   return `.showcase-card[data-showcase-node-id="${nodeId}"]`;
 }
 
 // The canvas-level outcome line for an in-flight drag. It reads the tree that
-// is on screen, so a level that vanished mid-drag falls back to a plain label.
+// Is on screen, so a level that vanished mid-drag falls back to a plain label.
 export function dragOutcomeLabel(
   state: DragState | null,
   nodes: ShowcaseNode[],
@@ -233,7 +233,7 @@ export function dragOutcomeLabel(
 }
 
 // The meter's ARIA is a progressbar only when the level has cards. A zero-range
-// bar is decoration, so it hides itself instead of reporting 0 of 0.
+// Bar is decoration, so it hides itself instead of reporting 0 of 0.
 export function showcaseMeterAria(levelTotals: {
   total: number;
   owned: number;
@@ -253,7 +253,7 @@ export function showcaseMeterAria(levelTotals: {
 }
 
 // The ownership write carries every editable field back, because the notes
-// endpoint replaces the record rather than patching one flag.
+// Endpoint replaces the record rather than patching one flag.
 export function noteOwnershipPayload(note: Note, owned: boolean): NoteInput {
   return {
     catalog_number: note.catalog_number ?? "",

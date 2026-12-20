@@ -45,18 +45,18 @@ interface ShowcaseReorderableCellProps {
 }
 
 // One grid cell in the always-editable showcase canvas. The whole item is the
-// drag source (the grip is only an affordance), and the cell is also the drop
-// target. The top bar is the item's window chrome: the grip on the left, the
-// actions menu on the right, and — when the card has no footer of its own —
-// the item's caption as the title in between. A `menu` node renders in the
-// corner, so reorder and per-item actions live on the same item without a
-// separate edit mode.
+// Drag source (the grip is only an affordance), and the cell is also the drop
+// Target. The top bar is the item's window chrome: the grip on the left, the
+// Actions menu on the right, and — when the card has no footer of its own —
+// The item's caption as the title in between. A `menu` node renders in the
+// Corner, so reorder and per-item actions live on the same item without a
+// Separate edit mode.
 //
 // Catalog cards bring their own rail, so `embedded` suppresses the generic bar
-// and hands the grip to the card. The menu stays a sibling of the card button
+// And hands the grip to the card. The menu stays a sibling of the card button
 // (a button cannot contain another button), but the render function also
-// receives it, so the card can place it between the card and its ownership
-// footer: Tab walks the card body, then the dots, then the ownership label.
+// Receives it, so the card can place it between the card and its ownership
+// Footer: Tab walks the card body, then the dots, then the ownership label.
 function ShowcaseReorderableCell({
   nodeId,
   label,
@@ -145,7 +145,7 @@ function ShowcaseReorderableCell({
       ) : null}
       {embedded ? (
         // An embedded card draws its own frame, so it places the menu itself:
-        // the render function receives it and decides where it sits.
+        // The render function receives it and decides where it sits.
         typeof children === "function" ? (
           children({ grip, menu })
         ) : (

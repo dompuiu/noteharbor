@@ -4,9 +4,9 @@ import type { Note } from "../types/domain";
 import { BulkPanel } from "./BulkPanel";
 
 // The bulk Ownership panel. It stages one state for the whole selection, so the
-// bar carries a single action instead of a pair of buttons that both write the
-// moment they are clicked. The Table screen owns the write and its refetch;
-// this panel only holds the staged choice.
+// Bar carries a single action instead of a pair of buttons that both write the
+// Moment they are clicked. The Table screen owns the write and its refetch;
+// This panel only holds the staged choice.
 interface BulkOwnershipPanelProps {
   anchorRef: RefObject<Element | null>;
   error?: string;

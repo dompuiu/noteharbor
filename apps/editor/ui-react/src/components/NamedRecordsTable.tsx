@@ -34,8 +34,8 @@ interface NamedRecordsTableProps<T extends NamedRecord> {
 }
 
 // The line that marks where a dragged row will land. It is a sibling row of
-// the records, which is why a row's drag-leave must not clear a target that
-// moved onto it.
+// The records, which is why a row's drag-leave must not clear a target that
+// Moved onto it.
 function DropPlaceholder({ columnCount }: { columnCount: number }) {
   return (
     <tr aria-hidden="true" className="table-drop-placeholder-row">
@@ -47,14 +47,14 @@ function DropPlaceholder({ columnCount }: { columnCount: number }) {
 }
 
 // A table of named records: one row per record, a name field, and a default
-// flag. Each row carries a default star and rename / delete actions. The
-// component owns the keyboard cursor and in-place editing, and reports every
-// change through callbacks so the caller keeps owning the record list. Its
-// keyboard model mirrors the banknote table — a window-level cursor with
+// Flag. Each row carries a default star and rename / delete actions. The
+// Component owns the keyboard cursor and in-place editing, and reports every
+// Change through callbacks so the caller keeps owning the record list. Its
+// Keyboard model mirrors the banknote table — a window-level cursor with
 // ↑/↓/j/k, Home/End, PgUp/PgDn, `a` to add, `e` to rename, `d` to delete,
 // Enter/Space to edit, and Escape to drop the cursor to the table anchor. It
-// is deliberately free of any domain coupling — Categories and Groupings can
-// pass their own records and verbs.
+// Is deliberately free of any domain coupling — Categories and Groupings can
+// Pass their own records and verbs.
 function NamedRecordsTable<T extends NamedRecord = NamedRecord>({
   ariaLabel = "Named records",
   emptyText = "No records yet.",
@@ -74,18 +74,18 @@ function NamedRecordsTable<T extends NamedRecord = NamedRecord>({
     rowRefs = useRef(new Map<number, HTMLTableRowElement>()),
     tableWrapRef = useRef<HTMLDivElement>(null),
     // The cursor id lives in a ref as well as state: the global key handler
-    // reads it without re-subscribing on every keystroke, and a mouse press
+    // Reads it without re-subscribing on every keystroke, and a mouse press
     // (which must not paint the highlight) still records where the keyboard
-    // would resume.
+    // Would resume.
     focusedIdRef = useRef<number | null>(null),
     // True between a row's mousedown and mouseup, so clicking a row focuses it
-    // without claiming the keyboard cursor highlight.
+    // Without claiming the keyboard cursor highlight.
     mouseFocusSuppressRef = useRef(false),
     [focusedId, setFocusedId] = useState<number | null>(null),
     { confirm, dialog, isOpen: confirmOpen } = useConfirmation(),
     // A focus intent that has to wait for `records` to reflect the change that
-    // produced it (a created row, a deleted row's neighbour). A missing row
-    // means "not yet", not "give up", so the request survives until it lands.
+    // Produced it (a created row, a deleted row's neighbour). A missing row
+    // Means "not yet", not "give up", so the request survives until it lands.
     [focusRequest, setFocusRequest] = useState<FocusRequest | null>(null),
     editing = useNamedRecordsEditing({
       confirm,
@@ -126,7 +126,7 @@ function NamedRecordsTable<T extends NamedRecord = NamedRecord>({
       onReorder,
       records,
       // The window mouseup listener below covers most releases; a drag that ends
-      // on its own must clear the latch as well.
+      // On its own must clear the latch as well.
       releaseFocusLatch: () => {
         mouseFocusSuppressRef.current = false;
       },
@@ -185,8 +185,8 @@ function NamedRecordsTable<T extends NamedRecord = NamedRecord>({
       }, [focusRequest, records]);
 
       // Release the mouse-press latch even when the release happens outside the
-      // row (or outside the window) — otherwise the next focus would silently
-      // skip painting the cursor once.
+      // Row (or outside the window) — otherwise the next focus would silently
+      // Skip painting the cursor once.
       useEffect(() => {
         function releaseMouseFocusSuppression() {
           mouseFocusSuppressRef.current = false;
@@ -313,8 +313,8 @@ function NamedRecordsTable<T extends NamedRecord = NamedRecord>({
               <tbody
                 onMouseDown={() => {
                   // A press anywhere in the table (drag handle included) records
-                  // that the coming focus is mouse-driven, so it focuses a row
-                  // without claiming the keyboard-cursor highlight.
+                  // That the coming focus is mouse-driven, so it focuses a row
+                  // Without claiming the keyboard-cursor highlight.
                   mouseFocusSuppressRef.current = true;
                 }}
                 onDragOver={drag.handleBodyDragOver}

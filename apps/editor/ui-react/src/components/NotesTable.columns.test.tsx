@@ -437,7 +437,7 @@ import { getNotes } from "../lib/api";
       ).not.toBeInTheDocument();
 
       // The old sort key is no longer rendered, so the table falls back to the
-      // first visible sortable column instead of sorting by a hidden one.
+      // First visible sortable column instead of sorting by a hidden one.
       {
         const catalogHeader = screen.getByRole("columnheader", {
           name: "Catalog #",

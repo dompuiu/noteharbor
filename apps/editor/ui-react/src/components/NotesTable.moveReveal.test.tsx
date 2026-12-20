@@ -20,7 +20,7 @@ const {
 }));
 
 // The reveal only matters with real windowing: a moved note outside the
-// rendered window has to be scrolled in before it can take focus.
+// Rendered window has to be scrolled in before it can take focus.
 vi.mock("../lib/useVirtualizer", async () => {
   const { makeWindowedVirtualizer } =
     await import("../test/windowedVirtualizer");
@@ -67,7 +67,7 @@ import { getNotes, moveNotes } from "../lib/api";
   }
 
   // The table reads its collection from the route, as CollectionScreen does, so
-  // a redirect really swaps the notes load the way the app does.
+  // A redirect really swaps the notes load the way the app does.
   function RoutedTable() {
     const location = useLocation();
     {
@@ -171,7 +171,7 @@ import { getNotes, moveNotes } from "../lib/api";
     });
 
     // A move keeps the ids and appends the group to the destination, so the
-    // redirected table really has to travel to the bottom to show it.
+    // Redirected table really has to travel to the bottom to show it.
     vi.mocked(moveNotes).mockImplementation(async (ids, from, to) => {
       const moving = notesByCollection[from].filter((note) =>
         ids.includes(note.id),
@@ -212,7 +212,7 @@ import { getNotes, moveNotes } from "../lib/api";
         }
 
         // Move two neighbouring rows to the end of a list that is longer than the
-        // window, so the reveal cannot be satisfied without scrolling.
+        // Window, so the reveal cannot be satisfied without scrolling.
         await user.click(
           screen.getByRole("checkbox", { name: "Select NOTE-3" }),
         );
@@ -236,8 +236,8 @@ import { getNotes, moveNotes } from "../lib/api";
           const destinationScroller = scrollerFor(container);
 
           // The fresh table opened at the top, and the moved notes sit at the end
-          // of the destination: the reveal has to scroll down to them (a real
-          // browser clamps that request to the last screen of rows).
+          // Of the destination: the reveal has to scroll down to them (a real
+          // Browser clamps that request to the last screen of rows).
           await waitFor(() => {
             expect(destinationScroller.scrollTop).toBeGreaterThan(0);
           });

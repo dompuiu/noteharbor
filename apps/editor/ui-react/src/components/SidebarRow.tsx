@@ -27,7 +27,7 @@ type SidebarRowShapeProps = Omit<SidebarRowProps, "pathname"> & {
 };
 
 // The link classes for one row: the active route, the keyboard cursor, the
-// create actions and a pending draft each add their own marker.
+// Create actions and a pending draft each add their own marker.
 function linkClass(
   item: SidebarItem,
   active: boolean,
@@ -118,7 +118,7 @@ function SidebarReorderableRow({
       onDragEnd={clearDrag}
       onDragLeave={(event) => {
         // The pointer stays inside the row while it crosses a child; only a
-        // real exit clears the edge marker.
+        // Real exit clears the edge marker.
         if (
           event.relatedTarget instanceof Node &&
           event.currentTarget.contains(event.relatedTarget)

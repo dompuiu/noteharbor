@@ -25,7 +25,7 @@ interface ShowcaseCanvasProps {
 }
 
 // The canvas below the rail: the empty invitations, the drill breadcrumb, and
-// the level's cards. A Category level expands inline; a Grouping level drills.
+// The level's cards. A Category level expands inline; a Grouping level drills.
 export function ShowcaseCanvas({
   activeFilter,
   displayNode,

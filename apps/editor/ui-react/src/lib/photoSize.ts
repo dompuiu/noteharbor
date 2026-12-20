@@ -3,7 +3,7 @@ import type { Dispatch, SetStateAction } from "react";
 import type { NoteHarborDesktop } from "../types/desktop";
 
 // The per-browser note photo size. It is a display preference only: it sets the
-// grid's minimum card width and never touches the stored Showcase, mirroring the
+// Grid's minimum card width and never touches the stored Showcase, mirroring the
 // Banknotes table state and the active collection id.
 const SHOWCASE_PHOTO_SIZE_STORAGE_KEY = "noteharbor.showcasePhotoSize",
   // Small is the default; the pixel values are the grid's minmax() minimum.
@@ -89,12 +89,12 @@ function getDesktopPhotoSizeBridge(): PhotoSizeBridge | null {
 }
 
 // Read the remembered size once, then persist every change, so the choice
-// survives a reload and applies in both view and edit mode.
+// Survives a reload and applies in both view and edit mode.
 function usePhotoSize(): [PhotoSize, Dispatch<SetStateAction<PhotoSize>>] {
   const [photoSize, setPhotoSize] = useState<PhotoSize>(readStoredPhotoSize),
     // The desktop app serves the web UI from an embedded server on a random
-    // port, so each launch is a fresh localStorage origin. Hydrate from the
-    // file-backed desktop preference so the choice survives restarts.
+    // Port, so each launch is a fresh `localStorage` origin. Hydrate from the
+    // File-backed desktop preference so the choice survives restarts.
     desktopReadyRef = useRef(false),
     initialPhotoSizeRef = useRef(photoSize),
     photoSizeRef = useRef(photoSize);

@@ -1,7 +1,7 @@
 import type { MouseEventHandler } from "react";
 
 // The chevron that says a tag field is a combobox. It leaves focus where it
-// was so the field's own arrow-key handling keeps working after a click.
+// Was so the field's own arrow-key handling keeps working after a click.
 interface TagSuggestionsToggleProps {
   className?: string;
   controlsId: string;

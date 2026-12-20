@@ -12,8 +12,8 @@ interface FloatingListPosition {
 }
 
 // Keeps a portalled option list attached to its field. `contentHeight` is the
-// list's natural height, so a menu that would run off the bottom flips above
-// the field instead of being cropped by the viewport.
+// List's natural height, so a menu that would run off the bottom flips above
+// The field instead of being cropped by the viewport.
 export function useFloatingList(
   isOpen: boolean,
   anchorRef: RefObject<HTMLElement | null>,

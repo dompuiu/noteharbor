@@ -37,7 +37,7 @@ const INITIAL_CREATED_RECORD_ID = 100,
   ];
 
 // A controlled parent: the table is stateless, so CRUD tests need a host that
-// applies each callback to the record list and feeds it back in.
+// Applies each callback to the record list and feeds it back in.
 function Harness({
   initialRecords = baseRecords,
   onCreate = vi.fn(),
@@ -692,7 +692,7 @@ describe("NamedRecordsTable reordering", () => {
     await user.tab();
 
     // Alpha is already the default, so its star is disabled and the rename
-    // button is the row's first stop after the handle.
+    // Button is the row's first stop after the handle.
     expect(screen.getByRole("button", { name: "Rename Alpha" })).toHaveFocus();
   });
 
@@ -757,7 +757,7 @@ describe("NamedRecordsTable reordering", () => {
       });
       await act(async () => {
         // A negative clientY is above the row's (all-zero) rect midpoint, so
-        // the computed placement is "before" — which leaves the order unchanged.
+        // The computed placement is "before" — which leaves the order unchanged.
         targetRow.dispatchEvent(
           dragEvent("dragover", { clientY: -5, dataTransfer }),
         );

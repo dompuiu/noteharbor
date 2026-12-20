@@ -1,8 +1,8 @@
 import type { MouseEventHandler } from "react";
 
 // The drawn cross shared by the table filter chips and the note editor's tag
-// chips. The SVG beats the × glyph because it centres exactly in the 17px hit
-// box (the glyph sits on the font's math axis).
+// Chips. The SVG beats the × glyph because it centres exactly in the 17px hit
+// Box (the glyph sits on the font's math axis).
 interface ChipRemoveButtonProps {
   label: string;
   onClick: MouseEventHandler<HTMLButtonElement>;

@@ -22,8 +22,8 @@ interface UseShowcasePickerListOptions {
 }
 
 // The picker's listbox: virtualization, the row cursor, the keyboard map and
-// the thumbnail preview bubble. The shell owns filtering and selection; this
-// hook owns what the list paints and where focus lands.
+// The thumbnail preview bubble. The shell owns filtering and selection; this
+// Hook owns what the list paints and where focus lands.
 export function useShowcasePickerList({
   visible,
   addedIds,
@@ -47,8 +47,8 @@ export function useShowcasePickerList({
     totalSize = rowVirtualizer.getTotalSize();
 
   // The header sits outside the scrolling list, so it has to reserve the same
-  // scrollbar gutter the rows lose. Measuring it keeps every column on the
-  // row's own x position whether or not the list overflows.
+  // Scrollbar gutter the rows lose. Measuring it keeps every column on the
+  // Row's own x position whether or not the list overflows.
   useEffect(() => {
     function measure() {
       const list = listRef.current;
@@ -69,7 +69,7 @@ export function useShowcasePickerList({
   }, [listRef, visible.length]);
 
   // A new filter or sort is a new list: jump back to the top so the window
-  // never opens mid-list on stale scroll, and drop the old row cursor.
+  // Never opens mid-list on stale scroll, and drop the old row cursor.
   {
     const resetPickerScroll = useEffectEvent(() => {
       rowVirtualizer.scrollToOffset(0);
@@ -91,9 +91,9 @@ export function useShowcasePickerList({
   }
 
   // Keep the preview bubble inside the scrolling list: measure the hovered
-  // thumbnail against the list viewport and shift the bubble so it never
-  // bleeds past the top or bottom edge. Re-clamps on scroll and resize, and
-  // drops the preview when its row scrolls out of the virtual window.
+  // Thumbnail against the list viewport and shift the bubble so it never
+  // Bleeds past the top or bottom edge. Re-clamps on scroll and resize, and
+  // Drops the preview when its row scrolls out of the virtual window.
   useEffect(() => {
     if (!thumbPreview) {
       return;
@@ -147,8 +147,8 @@ export function useShowcasePickerList({
   }
 
   // The focused row is the cursor. Moving it scrolls the row into the list
-  // viewport; a row that the virtualizer has not mounted yet is remembered and
-  // focused by its ref callback once it mounts.
+  // Viewport; a row that the virtualizer has not mounted yet is remembered and
+  // Focused by its ref callback once it mounts.
   function ensureRowVisible(element: HTMLElement): void {
     const shell = listRef.current;
 
@@ -254,7 +254,7 @@ export function useShowcasePickerList({
   }
 
   // Notes already on the entry are disabled, so walking the list steps over
-  // them instead of parking the cursor on a row that cannot be picked.
+  // Them instead of parking the cursor on a row that cannot be picked.
   function selectableIndex(from: number, direction: number): number {
     let index = from;
 
@@ -337,7 +337,7 @@ export function useShowcasePickerList({
   }
 
   // One key handler for the whole list: rows hold the checkbox, so every
-  // navigation key arrives here by bubbling.
+  // Navigation key arrives here by bubbling.
   function handleListKeyDown(event: ReactKeyboardEvent<HTMLDivElement>): void {
     if (event.metaKey || event.ctrlKey || event.altKey) {
       return;
@@ -373,7 +373,7 @@ export function useShowcasePickerList({
 
     if (event.key === "Enter") {
       // Space is the native checkbox toggle; Enter is offered as the same
-      // action so the list needs no modifier to pick a note.
+      // Action so the list needs no modifier to pick a note.
       event.preventDefault();
 
       if (!target.disabled) {
@@ -382,9 +382,9 @@ export function useShowcasePickerList({
     }
   }
 
-  // jsdom (and the first paint before the scroll element is measured) yields
-  // no virtual rows; fall back to the plain list so the notes are still
-  // visible and selectable. A measured browser always takes the virtual path.
+  // `jsdom` (and the first paint before the scroll element is measured) yields
+  // No virtual rows; fall back to the plain list so the notes are still
+  // Visible and selectable. A measured browser always takes the virtual path.
   {
     const useVirtualList = virtualRows.length > 0;
 

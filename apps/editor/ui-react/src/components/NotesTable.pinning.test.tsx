@@ -156,7 +156,7 @@ describe("NotesTable pinned identity columns", () => {
     {
       const widths = columnGroupWidths(container);
 
-      // reorder, selection, id, thumbnail
+      // Reorder, selection, id, thumbnail
       expect(widths.slice(0, LEADING_COLUMN_COUNT)).toEqual([
         "24px",
         "44px",
@@ -169,7 +169,7 @@ describe("NotesTable pinned identity columns", () => {
         ),
       ).toBe(true);
       // Every column, including the scrollbar gutter, adds up to the table width
-      // so the browser has no leftover to spread across the fixed columns.
+      // So the browser has no leftover to spread across the fixed columns.
       expect(
         widths.reduce((total, width) => total + Number.parseFloat(width), 0),
       ).toBeCloseTo(WIDE_SCROLLER_WIDTH);
@@ -216,7 +216,7 @@ describe("NotesTable pinned identity columns", () => {
 
     // The stylesheet turns this offset into `left` (plus the pan offset).
     // The drag cell is the row's outer left edge, so it pins at 0 and holds
-    // the selection border while the table is panned.
+    // The selection border while the table is panned.
     expect(reorder.style.getPropertyValue("--table-sticky-left")).toBe("0px");
     expect(selection.style.getPropertyValue("--table-sticky-left")).toBe(
       "24px",
@@ -281,7 +281,7 @@ describe("NotesTable pinned identity columns", () => {
 
       expect(scroller.classList.contains("is-scrolled-x")).toBe(true);
       // Pinned alignment is native sticky now, so no per-frame scroll offset is
-      // written back to the scroller.
+      // Written back to the scroller.
       expect(scroller.style.getPropertyValue("--table-sticky-scroll-x")).toBe(
         "",
       );

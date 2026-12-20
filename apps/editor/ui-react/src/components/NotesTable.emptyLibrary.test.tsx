@@ -88,7 +88,7 @@ describe("NotesTable with no collections", () => {
   });
 
   // Nothing stored means nothing to reorder, so the footer drops the hint
-  // instead of pointing at handles that are not on screen.
+  // Instead of pointing at handles that are not on screen.
   test("the footer names no reorder instruction with an empty library", async () => {
     expect.hasAssertions();
 

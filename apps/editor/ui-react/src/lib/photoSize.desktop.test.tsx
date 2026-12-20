@@ -25,8 +25,8 @@ describe("usePhotoSize in the desktop app", () => {
   test("hydrates from the file-backed desktop preference when localStorage is empty", async () => {
     expect.hasAssertions();
 
-    // Every desktop launch is a fresh localStorage origin (random port),
-    // so the remembered size must come from the main-process preference.
+    // Every desktop launch is a fresh `localStorage` origin (random port),
+    // So the remembered size must come from the main-process preference.
     const bridge = {
       getShowcasePhotoSize: vi.fn().mockResolvedValue("large"),
       setShowcasePhotoSize: vi.fn().mockResolvedValue("large"),

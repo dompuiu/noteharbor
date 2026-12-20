@@ -2,8 +2,8 @@ import { useId } from "react";
 import type { RefObject } from "react";
 
 // The Table screen's transient find bar. It floats over the current view so
-// opening it never reflows the rows, and it only ever moves a cursor over the
-// list — filters, sort, selection and the URL stay exactly where they were.
+// Opening it never reflows the rows, and it only ever moves a cursor over the
+// List — filters, sort, selection and the URL stay exactly where they were.
 interface TableFindBarProps {
   canSearchAll: boolean;
   currentIndex: number;
@@ -57,7 +57,7 @@ export function TableFindBar({
     if (event.key === "Escape") {
       event.preventDefault();
       // The table's own Escape order starts with closing find, so stop the
-      // press here rather than letting the window handler run it twice.
+      // Press here rather than letting the window handler run it twice.
       event.stopPropagation();
       onClose();
     }

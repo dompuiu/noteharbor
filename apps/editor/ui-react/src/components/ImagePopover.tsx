@@ -86,14 +86,14 @@ function ImagePopover({
   });
 
   // The popover is the nested dialog: focus moves into it on open, and the
-  // slideshow behind it is inert (see the panel in Slideshow).
+  // Slideshow behind it is inert (see the panel in Slideshow).
   useLayoutEffect(() => {
     overlayRef.current?.focus({ preventScroll: true });
   }, []);
 
   // Paging onto a side with no image removes the zoom cluster. If one of its
-  // buttons held focus, the dialog would be left with focus on <body>: pull it
-  // back to the overlay instead. Controls that survive the switch keep focus.
+  // Buttons held focus, the dialog would be left with focus on <body>: pull it
+  // Back to the overlay instead. Controls that survive the switch keep focus.
   useLayoutEffect(() => {
     const overlay = overlayRef.current;
 
@@ -118,7 +118,7 @@ function ImagePopover({
           ? `image ${counterPosition} of ${counterTotal}`
           : null;
     // A page with nothing to paint says so: the empty state is static content,
-    // and the position alone would read as if a scan were there.
+    // And the position alone would read as if a scan were there.
     let availability: string | null = "no image";
 
     if (image.imageFailed) {
@@ -140,7 +140,7 @@ function ImagePopover({
           .join(", ");
 
       // The scrim steps back to Fit first, exactly like the first Escape, and only
-      // closes the preview when there is no zoom left to unwind.
+      // Closes the preview when there is no zoom left to unwind.
       function clickScrim() {
         if (panZoom.zoomed) {
           panZoom.resetZoom();

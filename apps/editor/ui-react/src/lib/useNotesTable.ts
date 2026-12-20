@@ -34,8 +34,8 @@ interface UseNotesTableOptions {
 }
 
 // The controller both note tables share: the virtualized cursor, find, column
-// geometry, the pan gesture and the row models. The screen supplies the rows,
-// the visible columns and the focus/search callbacks; the module owns the rest.
+// Geometry, the pan gesture and the row models. The screen supplies the rows,
+// The visible columns and the focus/search callbacks; the module owns the rest.
 function createRowModelLookup({
   columnWidths,
   columns,
@@ -163,8 +163,8 @@ export function useNotesTable({
       });
 
     // The data columns need the space the table can occupy, not the table's own
-    // rendered width: once the columns are wide, a fixed-layout table refuses to
-    // shrink below their total.
+    // Rendered width: once the columns are wide, a fixed-layout table refuses to
+    // Shrink below their total.
     useLayoutEffect(() => {
       const scroller = cursor.scrollRef.current;
 
@@ -191,7 +191,7 @@ export function useNotesTable({
     }, [cursor.scrollRef, measureVersion]);
 
     // The lazy model cache answers by note id, so it needs an id lookup. That
-    // one pass is cheap next to a row model and survives a geometry change.
+    // One pass is cheap next to a row model and survives a geometry change.
     {
       const notesById = useMemo(
         () =>
@@ -201,10 +201,10 @@ export function useNotesTable({
         [rows],
       );
       // Per-note row models are built on demand, when a row first paints, and then
-      // cached for the life of this list and geometry. Building all N up front was
+      // Cached for the life of this list and geometry. Building all N up front was
       // O(N) on every filter or sort even though the virtualizer paints only the
-      // window; the cache keeps each model's identity stable across scroll, so a
-      // row that stays in the window does not re-render.
+      // Window; the cache keeps each model's identity stable across scroll, so a
+      // Row that stays in the window does not re-render.
       {
         const rowModelsByNoteId = useMemo(
           () =>

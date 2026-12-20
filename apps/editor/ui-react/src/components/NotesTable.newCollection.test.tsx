@@ -167,7 +167,7 @@ describe("NotesTable new collection draft", () => {
       screen.getByText(/No notes in this collection yet/),
     ).toBeInTheDocument();
     // The draft has no Add note: the actions mirror the collection edit
-    // view, without Delete since there is nothing saved yet.
+    // View, without Delete since there is nothing saved yet.
     expect(
       screen.queryByRole("button", { name: "Add note" }),
     ).not.toBeInTheDocument();

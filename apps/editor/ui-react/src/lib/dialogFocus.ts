@@ -26,11 +26,11 @@ function focusableWithin(
 }
 
 // Keep Tab inside an open dialog. A control elsewhere on the page (a sibling
-// dialog, for instance) keeps its own Tab walk; the app behind the room is
-// inert, so focus only needs pulling back when it fell to <body> or when the
-// walk reached the room's own first/last control. `visibleOnly` keeps a
+// Dialog, for instance) keeps its own Tab walk; the app behind the room is
+// Inert, so focus only needs pulling back when it fell to <body> or when the
+// Walk reached the room's own first/last control. `visibleOnly` keeps a
 // CSS-hidden control out of the walk, for the dialogs that used to check it
-// themselves.
+// Themselves.
 export function trapTabKey(
   event: KeyboardEvent,
   container: HTMLElement | null,

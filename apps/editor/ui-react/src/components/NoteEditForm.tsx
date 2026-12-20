@@ -82,11 +82,11 @@ function NoteEditForm({
     imagesGroupId = useId(),
     tagsFieldRef = useRef<TagsFieldHandle | null>(null),
     // An explicit null noteId means "create a new note" (the table overlay
-    // passes null for create, a note id for edit). Only fall back to the route
-    // param when no prop was given at all (the standalone /catalog/notes/:id
-    // route). Using `??` here would mistake the collection id in
+    // Passes null for create, a note id for edit). Only fall back to the route
+    // Param when no prop was given at all (the standalone /catalog/notes/:id
+    // Route). Using `??` here would mistake the collection id in
     // /catalog/collections/:id/view for a note id and open the first note for
-    // edit instead of a blank form.
+    // Edit instead of a blank form.
     noteId: number | string | null =
       noteIdProp !== undefined ? noteIdProp : (routeNoteId ?? null),
     editor = useNoteForm({
@@ -171,8 +171,8 @@ function NoteEditForm({
     canNavigateNext = Boolean(nextNoteId) && !saving,
     canScrapeUrl = !scraping && Boolean(form.url.trim()),
     // Create mode titles the screen with the mode's own wording; edit mode
-    // titles it with the note's denomination, falling back the same way the
-    // slideshow does when the note has none.
+    // Titles it with the note's denomination, falling back the same way the
+    // Slideshow does when the note has none.
     screenTitle = isCreateMode
       ? "Add note"
       : form.denomination.trim() || "Untitled note",
@@ -302,7 +302,7 @@ function NoteEditForm({
           <NoteTagsSection
             inputProps={
               // TS's InputHTMLAttributes has no data-* index of its own,
-              // though JSX allows the attribute.
+              // Though JSX allows the attribute.
               {
                 "data-note-editor-context-field": "true",
                 onContextMenu: handleNoteEditorTextContextMenu,

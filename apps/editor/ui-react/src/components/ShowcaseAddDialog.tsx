@@ -29,7 +29,7 @@ interface ShowcaseAddDialogProps {
 }
 
 // ShowcaseNotePicker is still untyped; the Add dialog's Notes tab only passes
-// these props.
+// These props.
 const ShowcaseNotePickerView = ShowcaseNotePicker as unknown as ComponentType<{
   collections?: Collection[];
   embedded?: boolean;
@@ -44,9 +44,9 @@ const ShowcaseNotePickerView = ShowcaseNotePicker as unknown as ComponentType<{
 }>;
 
 // One add surface for a showcase level. Notes, catalog shells, and groupings
-// used to be separate edit-mode flows; they are one dialog with tabs now
-// because all three add a card to the same place. The caller passes the
-// insertion point: `afterId` names the item the menu was opened on, or null for
+// Used to be separate edit-mode flows; they are one dialog with tabs now
+// Because all three add a card to the same place. The caller passes the
+// Insertion point: `afterId` names the item the menu was opened on, or null for
 // "at the end".
 function GroupingNameForm({ onAdd, onClose }: GroupingNameFormProps) {
   const [name, setName] = useState(""),

@@ -6,8 +6,8 @@ interface Identified {
 
 // The order a list takes after one row is dropped above or below another.
 // Returns null when the drop changes nothing: an unknown row, a drop on the
-// row's own edge, or an order that lands the same. The caller hands the ids to
-// the provider and lets the server's order paint.
+// Row's own edge, or an order that lands the same. The caller hands the ids to
+// The provider and lets the server's order paint.
 export function droppedOrder<T extends Identified>(
   records: T[],
   draggedId: T["id"] | null | undefined,
@@ -29,7 +29,7 @@ export function droppedOrder<T extends Identified>(
     const rawInsertIndex = targetIndex + (placement === "after" ? 1 : 0);
 
     // Dropping on your own top or bottom edge is a no-op the pointer cannot see
-    // any other way.
+    // Any other way.
     if (
       (placement === "before" && startIndex === targetIndex) ||
       (placement === "after" && startIndex === targetIndex + 1)
@@ -96,7 +96,7 @@ export function steppedOrder<T extends Identified>(
 }
 
 // Which edge of a row the pointer sits on. The caller passes the dragging
-// event and the element it hovers.
+// Event and the element it hovers.
 export function dropPlacementAt(
   event: { clientY: number },
   element: { getBoundingClientRect: () => { height: number; top: number } },

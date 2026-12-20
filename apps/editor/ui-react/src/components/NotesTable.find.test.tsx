@@ -10,8 +10,8 @@ import { makeCollection, makeNote } from "../test/fixtures";
 import type { Note } from "../types/domain";
 
 // A configurable virtualizer: tests that need an off-screen match shrink the
-// window, and every scroll request is recorded so the align contract is
-// visible.
+// Window, and every scroll request is recorded so the align contract is
+// Visible.
 const {
   virtualizerCalls,
   ROW_HEIGHT,
@@ -258,7 +258,7 @@ import { getNotes } from "../lib/api";
             await openFind(user);
 
             // Find is a card over the rows, not a rail mode: the field keeps its slot
-            // and the bar rides the viewport's own corner.
+            // And the bar rides the viewport's own corner.
             {
               const bar = findBar();
 
@@ -516,7 +516,7 @@ import { getNotes } from "../lib/api";
       );
 
       // The fallback is the only thing find may change: the chip disappears so
-      // the kept query can land on the first match.
+      // The kept query can land on the first match.
       await waitFor(() => {
         expect(
           screen.queryByRole("button", { name: "Edit Company filter PMG" }),
@@ -731,7 +731,7 @@ import { getNotes } from "../lib/api";
         );
 
         // The view is cleared, the query stays, and find lands on the note it
-        // was looking for.
+        // Was looking for.
         await expectFindCount("1 of 1");
 
         expect(findInput()).toHaveValue("Gamma");

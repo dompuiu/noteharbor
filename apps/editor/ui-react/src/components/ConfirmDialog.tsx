@@ -3,10 +3,10 @@ import type { ReactNode } from "react";
 import type { ConfirmationOptions } from "../types/ui";
 
 // The app's own confirmation dialog, used for every destructive action and
-// for the Note editor's unsaved-changes prompt. It takes a title, an optional
-// body, and a confirm/cancel label pair, and reports which was chosen. The
-// cancel choice is focused on open, so a stray Enter (or Tab to it) is the
-// safe one; Escape always abandons.
+// For the Note editor's unsaved-changes prompt. It takes a title, an optional
+// Body, and a confirm/cancel label pair, and reports which was chosen. The
+// Cancel choice is focused on open, so a stray Enter (or Tab to it) is the
+// Safe one; Escape always abandons.
 interface ConfirmDialogProps {
   body?: string;
   cancelLabel?: string;
@@ -129,8 +129,8 @@ interface ConfirmationApi {
 }
 
 // Pairs the dialog with the promise-shaped call sites: `confirm(options)`
-// resolves true when the user confirms and false when they cancel or
-// dismiss. Render `dialog` somewhere in the tree.
+// Resolves true when the user confirms and false when they cancel or
+// Dismiss. Render `dialog` somewhere in the tree.
 function useConfirmation(): ConfirmationApi {
   const [request, setRequest] = useState<ConfirmationRequest | null>(null),
     requestRef = useRef<ConfirmationRequest | null>(null),
@@ -141,7 +141,7 @@ function useConfirmation(): ConfirmationApi {
       (options: ConfirmationOptions) =>
         new Promise<boolean>((resolve) => {
           // A second request must never strand the first promise: settle it as
-          // a cancel before replacing it.
+          // A cancel before replacing it.
           const previousRequest = requestRef.current;
           restoreFocusRef.current =
             document.activeElement instanceof HTMLElement

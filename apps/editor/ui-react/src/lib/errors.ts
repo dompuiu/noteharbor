@@ -1,7 +1,7 @@
 import { textValue } from "./text";
 // Error objects reach the UI from the API layer, from the desktop bridge, and
-// from stores that throw plain objects. The note editor paths unwrap them here;
-// older screens still carry their own copy.
+// From stores that throw plain objects. The note editor paths unwrap them here;
+// Older screens still carry their own copy.
 export function errorDetail(error: unknown): string {
   if (error instanceof Error) {
     return error.message;

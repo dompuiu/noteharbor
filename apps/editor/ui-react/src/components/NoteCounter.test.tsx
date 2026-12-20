@@ -85,7 +85,7 @@ describe("NoteCounter", () => {
       "Image",
     );
     // The gap after the noun is the label's margin, not a space: the raw text
-    // runs together and still reads "Image 3 / 9".
+    // Runs together and still reads "Image 3 / 9".
     expect(renderedValue(container)).toHaveTextContent("Image3 / 9");
   });
 

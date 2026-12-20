@@ -12,8 +12,8 @@ import type {
 } from "../types/domain";
 
 // Typed factories for test fixtures. Every field has a real default so a test
-// states only the values it cares about, and the object still matches the wire
-// shape the Rust server sends.
+// States only the values it cares about, and the object still matches the wire
+// Shape the Rust server sends.
 
 export function makeTag(overrides: Partial<Tag> = {}): Tag {
   return { id: 1, name: "tag", ...overrides };

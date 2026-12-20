@@ -43,7 +43,7 @@ interface UseTableSlideshowOptions {
 }
 
 // The slideshow's route side: the frozen list it walks, the URL that names the
-// open note and its preview, and the route writes every entry point shares.
+// Open note and its preview, and the route writes every entry point shares.
 export function useTableSlideshow({
   collectionId,
   conditions,
@@ -60,16 +60,16 @@ export function useTableSlideshow({
   sortKey,
 }: UseTableSlideshowOptions) {
   // A delete from the Notes editor records the slide it should land on before
-  // it removes the note. The route-sync effect is the single place that reacts
-  // to a route whose note has left the list, so it consumes this intent and
-  // moves the slideshow on rather than bouncing to the Table.
+  // It removes the note. The route-sync effect is the single place that reacts
+  // To a route whose note has left the list, so it consumes this intent and
+  // Moves the slideshow on rather than bouncing to the Table.
   const pendingSlideshowLandingRef = useRef<PendingSlideshowLanding | null>(
       null,
     ),
     // The note list encoded in a slideshow URL (filter + sort snapshot taken
-    // when the slideshow was opened). Recomputed live so a cold-opened tab
+    // When the slideshow was opened). Recomputed live so a cold-opened tab
     // (new tab, refresh, bookmark) rebuilds the same 1/6-style list instead
-    // of falling back to the unfiltered collection order.
+    // Of falling back to the unfiltered collection order.
     slideshowContextNotes = useMemo(() => {
       if (currentRoute.kind !== "slideshow") {
         return null;
@@ -108,8 +108,8 @@ export function useTableSlideshow({
           )
         : -1,
     // The open slideshow walks the live rows in the route's own order, so an
-    // edit updates the note in place and a note that left the collection drops
-    // out without a second copied list to keep in step.
+    // Edit updates the note in place and a note that left the collection drops
+    // Out without a second copied list to keep in step.
     slideshowNotes =
       !loading &&
       currentRoute.kind === "slideshow" &&
@@ -122,13 +122,13 @@ export function useTableSlideshow({
       ? slideshowNotes.findIndex((note) => note.id === currentRoute.noteId)
       : -1,
     // The header chip names the filter the walk is actually using: the route's
-    // snapshot, not the live chips the table may have edited behind the room.
+    // Snapshot, not the live chips the table may have edited behind the room.
     slideshowFilterConditions = slideshowRouteActive
       ? conditionsFromRoute(currentRoute)
       : conditions,
     // The room only exists once both the route and its frozen list have landed.
     // Everything that hides the page behind it keys off the same condition, so a
-    // cold link or a list still settling can never leave a dead, inert screen.
+    // Cold link or a list still settling can never leave a dead, inert screen.
     slideshowOpen =
       slideshowRouteActive && slideshowNotes.length > 0 && slideshowIndex >= 0;
 
@@ -142,8 +142,8 @@ export function useTableSlideshow({
   }
 
   // Context carried on every slideshow URL: the filter+sort snapshot the
-  // list was opened with. In-slideshow moves reuse the route's snapshot so
-  // the list stays frozen; a fresh open snapshots the live table instead.
+  // List was opened with. In-slideshow moves reuse the route's snapshot so
+  // The list stays frozen; a fresh open snapshots the live table instead.
   function slideshowRouteContext(): TableSlideshowContext {
     if (
       currentRoute.kind === "slideshow" &&
@@ -168,8 +168,8 @@ export function useTableSlideshow({
   }
 
   // One shape for every slideshow URL: the context snapshot the list was
-  // opened with, plus the optional overlay/preview state. Callers vary only
-  // the Note and those flags, so the route is built in one place.
+  // Opened with, plus the optional overlay/preview state. Callers vary only
+  // The Note and those flags, so the route is built in one place.
   function slideshowRoute(
     noteId: number | null,
     overrides: Partial<TableRoute> = {},
@@ -186,8 +186,8 @@ export function useTableSlideshow({
   }
 
   // Keep the route and the slideshow list in step: a route naming a note the
-  // list no longer holds goes back to the table. The list itself is derived
-  // above from the live rows and the route's own context.
+  // List no longer holds goes back to the table. The list itself is derived
+  // Above from the live rows and the route's own context.
   {
     const syncSlideshowNavigation = useEffectEvent(() => {
       if (loading) {
@@ -227,9 +227,9 @@ export function useTableSlideshow({
         const pendingLanding = pendingSlideshowLandingRef.current;
 
         // A delete that removed this route's note recorded where to land. The
-        // route itself is intentionally still on the removed note for the render
-        // this effect runs for, so consume the intent instead of treating the
-        // hand-off as a vanished slide.
+        // Route itself is intentionally still on the removed note for the render
+        // This effect runs for, so consume the intent instead of treating the
+        // Hand-off as a vanished slide.
         if (
           pendingLanding &&
           pendingLanding.removedId === currentRoute.noteId
@@ -393,8 +393,8 @@ export function useTableSlideshow({
   }
 
   // The absolute sibling of movePreview: jump straight to the Nth page of the
-  // preview sequence (front/back across every note), so the popover's counter
-  // can be typed into. `position` is 1-based, matching how the counter reads.
+  // Preview sequence (front/back across every note), so the popover's counter
+  // Can be typed into. `position` is 1-based, matching how the counter reads.
   function jumpToPreview(position: number) {
     if (
       !slideshowRouteActive ||
@@ -433,9 +433,9 @@ export function useTableSlideshow({
   }
 
   // The absolute sibling of movePreview: jump straight to the first or last
-  // page of the same positional sequence, without counting steps. Returns
-  // whether the preview moved, so its key handler only suppresses the key's
-  // native behaviour when there was somewhere to go.
+  // Page of the same positional sequence, without counting steps. Returns
+  // Whether the preview moved, so its key handler only suppresses the key's
+  // Native behaviour when there was somewhere to go.
   function jumpPreview(edge: "start" | "end"): boolean {
     if (
       !slideshowRouteActive ||

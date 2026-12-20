@@ -23,8 +23,8 @@ interface ShowcaseNotePickerListProps {
 }
 
 // The scrolling listbox under the picker header. It paints the virtual window
-// when the browser has measured the scroll element, and the plain list in
-// jsdom or on the first paint.
+// When the browser has measured the scroll element, and the plain list in
+// `jsdom` or on the first paint.
 export function ShowcaseNotePickerList({
   addedIds,
   availableCount,
@@ -69,7 +69,7 @@ export function ShowcaseNotePickerList({
       className="showcase-picker-list"
       onBlur={(event) => {
         // Tab or a click outside the list drops the keyboard cursor
-        // memory; moving between rows keeps it.
+        // Memory; moving between rows keeps it.
         if (!event.currentTarget.contains(event.relatedTarget)) {
           onSetActiveRow(null);
         }
@@ -109,9 +109,9 @@ export function ShowcaseNotePickerList({
               }
 
               // Each virtual row is translated, which creates its own
-              // stacking context: without a lift, a later sibling row
-              // paints above this row's preview bubble. Raise the row
-              // carrying the open preview so the bubble stays on top.
+              // Stacking context: without a lift, a later sibling row
+              // Paints above this row's preview bubble. Raise the row
+              // Carrying the open preview so the bubble stays on top.
               {
                 const isPreviewOpen = list.thumbPreview?.noteId === note.id;
 

@@ -9,8 +9,8 @@ interface ColumnChoicesProps {
 }
 
 // One checkbox per hideable column, with the last visible data column disabled
-// so the table can never lose every value. Shared by the rail's Columns
-// popover and the compact rail's one menu.
+// So the table can never lose every value. Shared by the rail's Columns
+// Popover and the compact rail's one menu.
 function ColumnChoices({
   columns,
   disabledColumnKey,
@@ -31,7 +31,7 @@ function ColumnChoices({
 }
 
 // The heading plus the choices: the content both column menus render, so the
-// two cannot drift apart.
+// Two cannot drift apart.
 export function ColumnMenuBody({
   columns,
   disabledColumnKey,
@@ -52,8 +52,8 @@ export function ColumnMenuBody({
 }
 
 // The Columns toolbar control and its checkbox menu. The shared popover shell
-// portals the menu into <body> so the table's scroll containers cannot clip
-// it; the caller owns which columns are visible and what toggling one means.
+// Portals the menu into <body> so the table's scroll containers cannot clip
+// It; the caller owns which columns are visible and what toggling one means.
 export function ColumnPicker({
   columns,
   disabledColumnKey,
@@ -64,8 +64,8 @@ export function ColumnPicker({
     <AnchoredPopover
       className="table-columns-menu"
       // Land keyboard focus on the first choice, so Escape and Space work
-      // without a Tab. The shell falls back to the panel itself when every
-      // column is somehow disabled.
+      // Without a Tab. The shell falls back to the panel itself when every
+      // Column is somehow disabled.
       initialFocus={(panel) =>
         panel.querySelector('input[type="checkbox"]:not(:disabled)')
       }

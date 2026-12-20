@@ -1,9 +1,9 @@
 // Showcase-wide image preview helpers (view mode only). The preview is a
-// flattened slideshow over every visible note in the showcase, in the order
-// the notes appear: top-level categories in position order, then each level's
-// children recursively. Empty groupings/categories (no notes beneath them)
-// are skipped, matching `visibleChildNodes` view semantics. Notes without
-// any image produce no items and are excluded entirely.
+// Flattened slideshow over every visible note in the showcase, in the order
+// The notes appear: top-level categories in position order, then each level's
+// Children recursively. Empty groupings/categories (no notes beneath them)
+// Are skipped, matching `visibleChildNodes` view semantics. Notes without
+// Any image produce no items and are excluded entirely.
 import type { Note, ShowcaseNode } from "../types/domain";
 import { countNoteNodes, findNodeById, findNodeIdPath } from "./showcaseTree";
 import { pickNoteImage } from "./showcaseImages";
@@ -69,7 +69,7 @@ function thumbSrc(note: Note, type: string): string {
 }
 
 // Flattened front/back items over the whole showcase. Missing sides are
-// skipped (no `includeMissingSides`): imageless notes yield zero items.
+// Skipped (no `includeMissingSides`): imageless notes yield zero items.
 function getShowcasePreviewItems(
   nodes: ShowcaseNode[] | null | undefined,
 ): ShowcasePreviewItem[] {
@@ -83,7 +83,7 @@ function getShowcasePreviewItems(
 }
 
 // The tray's sibling filmstrip: the same front/back queue over a plain Note
-// list, because siblings need not be Showcase nodes and never enter the URL.
+// List, because siblings need not be Showcase nodes and never enter the URL.
 function getSiblingPreviewItems(
   notes: Note[] | null | undefined,
 ): ShowcasePreviewItem[] {
@@ -139,8 +139,8 @@ function previewItemsForNote(
 }
 
 // Index of the requested card face. Falls back to the node's first item when
-// the kind is missing (e.g. front requested on a back-only note); -1 when the
-// node has no items at all.
+// The kind is missing (e.g. front requested on a back-only note); -1 when the
+// Node has no items at all.
 function findShowcasePreviewIndex(
   items: ShowcasePreviewItem[],
   nodeId: number,
@@ -186,8 +186,8 @@ function formatShowcasePreviewParam(nodeId: number, kind: string): string {
 }
 
 // Search string preserving the drill `node` alongside `preview`. `node` is
-// the raw string from the URL (kept verbatim so category deep links survive);
-// null clears that parameter.
+// The raw string from the URL (kept verbatim so category deep links survive);
+// Null clears that parameter.
 function buildShowcasePreviewSearch({
   node,
   previewNodeId,
@@ -217,8 +217,8 @@ function buildShowcasePreviewSearch({
 }
 
 // The drilled level containing the preview node: the deepest grouping
-// ancestor, or null for the expanded root (top-level notes and notes under a
-// category). Categories never have their own level.
+// Ancestor, or null for the expanded root (top-level notes and notes under a
+// Category). Categories never have their own level.
 function getShowcasePreviewContainingLevelId(
   nodes: ShowcaseNode[],
   previewNodeId: number,

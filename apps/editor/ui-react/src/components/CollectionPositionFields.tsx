@@ -11,19 +11,20 @@ export type { PositionMode } from "../lib/noteForm";
 
 // SelectField is still untyped, so its `options` default narrows that prop to
 // `never[]`. Keep the real option shapes here and pin the boundary until the
-// field itself carries types.
+// Field itself carries types.
 interface SelectFieldOption {
   label: string;
   value: number | string;
 }
 
-// The destination Collection, the position inside it, and the "show it after
-// saving/moving" choice. Both surfaces that put a note somewhere else — the
-// Note editor and the Table screen's Move dialog — read and write the same
-// three decisions, so they share one field group instead of drifting apart.
+// The destination Collection, the position inside it, and the
+// "show it after saving/moving" choice. Both surfaces that put a note
+// Somewhere else — the Note editor and the Table screen's Move dialog —
+// Read and write the same three decisions, so they share one field group
+// Instead of drifting apart.
 //
 // The component owns no state: the caller decides when the surface opens (and
-// therefore when the checkbox's default returns).
+// Therefore when the checkbox's default returns).
 interface CollectionPositionFieldsProps {
   collections: Collection[];
   currentCollectionId: number | null;

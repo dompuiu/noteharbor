@@ -45,8 +45,8 @@ interface UseTableNoteDeletionOptions {
 }
 
 // Row and bulk deletion, plus the copy that shares the row menu with them. The
-// two paths land focus the same way and repaint from the server when the write
-// asks for it.
+// Two paths land focus the same way and repaint from the server when the write
+// Asks for it.
 export function useTableNoteDeletion({
   collectionId,
   deferredRowFocusNoteIdRef,
@@ -73,7 +73,7 @@ export function useTableNoteDeletion({
     try {
       // Name the rows being destroyed, in the order they appear on screen.
       // "Delete 3 selected notes?" asks the collector to trust a count; the
-      // first identities prove the selection is the one they meant.
+      // First identities prove the selection is the one they meant.
       const selectedNotesToDelete = orderedNotes.filter((note) =>
           selectedIdSet.has(note.id),
         ),
@@ -116,8 +116,8 @@ export function useTableNoteDeletion({
       reportWorkStarted?.();
 
       // Land the cursor where the selection started: the row that takes
-      // the topmost deleted slot, or the new last row when the selection
-      // ran to the end.
+      // The topmost deleted slot, or the new last row when the selection
+      // Ran to the end.
       {
         const removal = deleteFocusAfterRemoval(orderedNotes, selectedIds);
 
@@ -125,14 +125,14 @@ export function useTableNoteDeletion({
           selectedIds.map((id) => deleteNote(id, collectionId)),
         );
         // Request the landing focus before the refetch sets the list, so the
-        // request can never be flushed after the render it belongs to.
+        // Request can never be flushed after the render it belongs to.
         landFocusAfterDelete(removal);
       }
       await loadNotes();
       setSelectedIds([]);
     } catch (actionError) {
       // A failed bulk action must not leave a focus request behind for the
-      // next list change to pick up.
+      // Next list change to pick up.
       deferredRowFocusNoteIdRef.current = null;
       setActionError((actionError as ApiError).message);
     }
@@ -147,8 +147,8 @@ export function useTableNoteDeletion({
         slideshowNotes.find((entry) => entry.id === noteId) ??
         null,
       // The row model carries this for every note in the painted list, but a
-      // delete opened from the slideshow can name a note a filter has hidden
-      // from the table, so the confirmation asks the shared derivation.
+      // Delete opened from the slideshow can name a note a filter has hidden
+      // From the table, so the confirmation asks the shared derivation.
       thumbnail = note ? noteThumbnailPath(note) : null,
       details = note ? noteIdentityDetails(note) : "",
       confirmed = await requestConfirmation({
@@ -156,7 +156,7 @@ export function useTableNoteDeletion({
         body: "This cannot be undone.",
         confirmLabel: "Delete",
         // The title names the note; this shows it, so a collector confirms the
-        // object rather than a word three other rows also answer to.
+        // Object rather than a word three other rows also answer to.
         children: note ? (
           <div className="confirm-note">
             {thumbnail ? (
@@ -164,8 +164,8 @@ export function useTableNoteDeletion({
                 alt=""
                 className="confirm-note-thumb"
                 // The note's picture is a convenience in a confirmation; a
-                // missing file should leave the identity text alone rather than
-                // a broken-image glyph.
+                // Missing file should leave the identity text alone rather than
+                // A broken-image glyph.
                 onError={(event) => {
                   event.currentTarget.hidden = true;
                 }}
@@ -187,8 +187,8 @@ export function useTableNoteDeletion({
 
     // Work out where the screen lands before the note leaves the list: for the
     // Table, the row that slips into the deleted note's slot (or the new last
-    // row when the deleted note was last); for the slideshow, the note that
-    // takes its place.
+    // Row when the deleted note was last); for the slideshow, the note that
+    // Takes its place.
     {
       const removal = fromSlideshow
           ? null
@@ -202,9 +202,9 @@ export function useTableNoteDeletion({
 
         if (fromSlideshow) {
           // The route-sync effect is the single place that reacts to a route
-          // whose note has left the list, so record the landing intent and let
-          // it move the slideshow on rather than race it with a second route
-          // write here.
+          // Whose note has left the list, so record the landing intent and let
+          // It move the slideshow on rather than race it with a second route
+          // Write here.
           pendingSlideshowLandingRef.current = {
             removedId: noteId,
             landingId: slideshowLanding ?? null,

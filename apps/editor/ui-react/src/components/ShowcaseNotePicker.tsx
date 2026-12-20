@@ -28,44 +28,44 @@ import type {
 
 // One picker surface for every "pick a library note" task: the Add dialog's
 // Notes tab, the standalone finder a catalog entry opens, and the Replace
-// finder a card's menu opens. The Table filter bar sits over a virtualized
-// thumbnail list; committed chips, Add/Replace, ranges and negation behave as
-// they do in the Table, and a sort control orders the list by any picker field.
+// Finder a card's menu opens. The Table filter bar sits over a virtualized
+// Thumbnail list; committed chips, Add/Replace, ranges and negation behave as
+// They do in the Table, and a sort control orders the list by any picker field.
 //
 // Every row is one aligned grid: the checkbox, the thumbnail, the note's
-// caption, its catalog number, its grading, its collection and its Owned/Seen
+// Caption, its catalog number, its grading, its collection and its Owned/Seen
 // (or Added) state. The columns keep their x positions from row to row, so the
-// list reads as a compact table even though it is not one.
+// List reads as a compact table even though it is not one.
 //
 // The list carries the Table's keyboard niceties at its own size: Down/j and
 // Up/k walk the rows, Home/End jump to the ends, PageDown/PageUp page, Space
 // (or Enter) toggles the focused note, and Up from the first row hands focus
-// back to the filter. Down from the filter lands on the first selectable row.
+// Back to the filter. Down from the filter lands on the first selectable row.
 // A row outside the virtual window scrolls in before it takes focus.
 //
 // Hovering a thumbnail shows the full-size image in a preview bubble. Keyboard
-// navigation keeps the list quiet: the row cursor paints, but no preview opens
-// under the pointer-less user. The selection accumulates across filter
-// changes, so a user can pull notes from several collections into one batch.
+// Navigation keeps the list quiet: the row cursor paints, but no preview opens
+// Under the pointer-less user. The selection accumulates across filter
+// Changes, so a user can pull notes from several collections into one batch.
 // "Add selected (N)" adds and keeps the popup open; "Add & close" adds and
-// closes it.
+// Closes it.
 //
 // Data loading: there is no global notes endpoint, so `getAllNotes` is the one
-// seam that fans out to the per-collection `GET /api/collections/:id/notes`
-// for every collection the collections provider already loaded, and tags each
-// note with its collection name so the cross-collection list stays legible.
+// Seam that fans out to the per-collection `GET /api/collections/:id/notes`
+// For every collection the collections provider already loaded, and tags each
+// Note with its collection name so the cross-collection list stays legible.
 //
 // Embedded is the Add dialog's Notes tab: the finder sits inline below the
-// dialog's tabs instead of owning a second modal shell. It hides notes already
-// attached (`excludeNoteIds`), chips each row Owned/Seen, and leads with owned
-// matches in the default order so a library record is one click away.
+// Dialog's tabs instead of owning a second modal shell. It hides notes already
+// Attached (`excludeNoteIds`), chips each row Owned/Seen, and leads with owned
+// Matches in the default order so a library record is one click away.
 // Selection, filtering, and virtualization are the same as the standalone
-// picker.
+// Picker.
 //
 // Edit mode passes `mode`/`onModeChange`/`notice` to add the Notes ↔ Catalog
-// entries switch and the inline skipped-notes line; `onAdd` then receives the
-// active mode as its third argument. The Add dialog's Notes tab leaves all
-// three out.
+// Entries switch and the inline skipped-notes line; `onAdd` then receives the
+// Active mode as its third argument. The Add dialog's Notes tab leaves all
+// Three out.
 
 interface ShowcaseNotePickerProps {
   node: ShowcaseNode | null;
@@ -128,8 +128,8 @@ function ShowcaseNotePicker({
   });
 
   // The picker opens with its one filter input focused, whether it owns the
-  // modal (Replace) or sits inside the Add dialog's Notes tab. The Add dialog
-  // has no focus of its own, so this is also what moves focus into the modal.
+  // Modal (Replace) or sits inside the Add dialog's Notes tab. The Add dialog
+  // Has no focus of its own, so this is also what moves focus into the modal.
   useEffect(() => {
     filterBarRef.current?.focus();
   }, []);
@@ -147,7 +147,7 @@ function ShowcaseNotePicker({
       [node],
     );
     // The replacement finder hides the note the card already presents instead of
-    // showing it disabled: there is nothing to pick on a note already attached.
+    // Showing it disabled: there is nothing to pick on a note already attached.
     // A missing list keeps the standalone finder unchanged.
     {
       const excludedIds = useMemo<Set<number>>(
@@ -160,16 +160,16 @@ function ShowcaseNotePicker({
             [excludedIds, notes],
           ),
           // Tag names offered as suggestions by the filter bar. The picker only
-          // suggests tags that some note already carries, exactly like the Table.
+          // Suggests tags that some note already carries, exactly like the Table.
           tagNames = useMemo(() => collectTagNames(notes), [notes]),
           // The catalog finder (the Add dialog and a replacement finder) treats owned
-          // records as the likely pick: their rows chip Owned/Seen and owned matches
-          // lead. The batch add finder keeps its plain collection order.
+          // Records as the likely pick: their rows chip Owned/Seen and owned matches
+          // Lead. The batch add finder keeps its plain collection order.
           catalogFinder =
             embedded || singleSelect || node?.node_type === "catalog_entry";
         // Filter chips use the Table's condition model; the sort control replaces
-        // the picker's default collection order once a field is chosen. Owned-first
-        // stays a default-order affordance, not a competing sort.
+        // The picker's default collection order once a field is chosen. Owned-first
+        // Stays a default-order affordance, not a competing sort.
         {
           const visible = useMemo<Note[]>(
               () =>
@@ -203,8 +203,8 @@ function ShowcaseNotePicker({
             });
 
           // A header click cycles the column: ascending, descending, then back to the
-          // picker's default collection order. The chevron disappears in the last
-          // state, so "no arrow" always means "default order".
+          // Picker's default collection order. The chevron disappears in the last
+          // State, so "no arrow" always means "default order".
           function toggleSort(key: string): void {
             if (sortKey !== key) {
               setSortKey(key);

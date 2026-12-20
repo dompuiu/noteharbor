@@ -11,8 +11,8 @@ interface SavedSort {
 }
 
 // The All notes screen's saved structure: the visible columns and the sort a
-// plain visit opens with. The URL's sort overrides the saved one for a visit
-// that carries it, but never overwrites it.
+// Plain visit opens with. The URL's sort overrides the saved one for a visit
+// That carries it, but never overwrites it.
 export function useAllNotesTableState() {
   const [visibleColumnKeys, setVisibleColumnKeys] = useState<string[]>(
       () => loadAllNotesTableState().visibleColumnKeys,

@@ -3,15 +3,15 @@ import type { Note, TableColumn } from "../types/domain";
 import { textValue } from "./text";
 
 // Alignment travels with the column model (`align`: text left, display order
-// right, selection/thumbnail/actions centered) and is emitted as a class on
-// every header and body cell. The stylesheet owns the actual text-align, so
-// hidden and reordered columns cannot drift out of alignment.
+// Right, selection/thumbnail/actions centered) and is emitted as a class on
+// Every header and body cell. The stylesheet owns the actual text-align, so
+// Hidden and reordered columns cannot drift out of alignment.
 function alignmentClass(column: TableColumn | null | undefined): string {
   return `align-${column?.align ?? "left"}`;
 }
 
 // Header and body cells build their classes from the same column model, so a
-// compact column keeps one content box and one alignment in both places.
+// Compact column keeps one content box and one alignment in both places.
 export function cellClass(column: TableColumn): string {
   return [
     alignmentClass(column),
@@ -32,11 +32,11 @@ function escapeRegExp(value: string): string {
 }
 
 // A pinned column keeps its identity block in place while the columns scrolled
-// under it carry the shadow that marks the end of that block. The row model
-// needs the class alone, a header needs the class and the offset together, and
-// both read the same pinning data, so the composition lives in one place.
+// Under it carry the shadow that marks the end of that block. The row model
+// Needs the class alone, a header needs the class and the offset together, and
+// Both read the same pinning data, so the composition lives in one place.
 // Columns pinned to the end (`pin: "end"`, the row actions) read the mirrored
-// names so the stylesheet can treat the two edges separately.
+// Names so the stylesheet can treat the two edges separately.
 function stickyCellClass(
   column: TableColumn,
   baseClassName: string,
@@ -126,10 +126,10 @@ export function stickyCellAttributes(
 
 const highlightPatternCacheLimit = 200,
   // A filter query is one set of terms, and every visible row marks it in every
-  // cell that matched. Compiling the expression per cell is the expensive part,
-  // so compiled patterns are kept here, bounded, and shared by every cell of
-  // the same query. Insertion order is the eviction order: a cleared cache only
-  // costs a recompile on the next row.
+  // Cell that matched. Compiling the expression per cell is the expensive part,
+  // So compiled patterns are kept here, bounded, and shared by every cell of
+  // The same query. Insertion order is the eviction order: a cleared cache only
+  // Costs a recompile on the next row.
   highlightPatternCache = new Map<string, RegExp>(),
   tableThumbnailSlots: readonly (readonly [string, string])[] = [
     ["front", "thumbnail"],
@@ -139,7 +139,7 @@ const highlightPatternCacheLimit = 200,
   ];
 
 // The matcher for a query, or null when there is nothing to mark — the empty
-// case returns before any allocation so an unfiltered table pays nothing.
+// Case returns before any allocation so an unfiltered table pays nothing.
 export function compileHighlightTerms(
   terms: readonly string[] | null | undefined,
 ): RegExp | null {
@@ -176,9 +176,9 @@ export function compileHighlightTerms(
 }
 
 // Marks the terms a row matched, so a result set explains itself instead of
-// leaving the collector to guess which field matched. The row model memoizes
-// the marks and the compiled matcher, so this runs when a filter changes rather
-// than on every parent commit.
+// Leaving the collector to guess which field matched. The row model memoizes
+// The marks and the compiled matcher, so this runs when a filter changes rather
+// Than on every parent commit.
 export function highlightTerms(
   text: unknown,
   terms: readonly string[] | null | undefined,
@@ -225,7 +225,7 @@ function pickImage(note: Note, type: string, variant = "full"): string | null {
 }
 
 // The first image that exists in the order the table prefers: front thumbnail,
-// then front full, then back thumbnail, then back full.
+// Then front full, then back thumbnail, then back full.
 function pickFirstAvailableImage(
   note: Note,
   slots: readonly (readonly [string, string])[],
@@ -242,9 +242,9 @@ function pickFirstAvailableImage(
 }
 
 // The one derivation of a note's table picture. The row model carries it for
-// every note in the painted list; the screens that can talk about a note
-// outside that list (a delete confirmation opened from the slideshow) ask for
-// it directly instead of keeping a second copy of the preference order.
+// Every note in the painted list; the screens that can talk about a note
+// Outside that list (a delete confirmation opened from the slideshow) ask for
+// It directly instead of keeping a second copy of the preference order.
 export function noteThumbnailPath(note: Note): string | null {
   return pickFirstAvailableImage(note, tableThumbnailSlots)?.path ?? null;
 }

@@ -46,8 +46,8 @@ import {
 const TAG_SUGGESTION_GAP = 6,
   TAG_SUGGESTION_MIN_WIDTH = 220,
   // The filter bar owns its draft. Typing, the field picker, tag suggestions and
-  // inline chip editing are local state, so a keystroke never re-renders the
-  // table body; only a committed chip reaches the table through
+  // Inline chip editing are local state, so a keystroke never re-renders the
+  // Table body; only a committed chip reaches the table through
   // `onConditionsChange`.
   TableFilterBar = forwardRef<TableFilterBarHandle, TableFilterBarProps>(
     function TableFilterBar(
@@ -86,18 +86,18 @@ const TAG_SUGGESTION_GAP = 6,
         fieldRef = useRef<HTMLDivElement | null>(null),
         tagSuggestionListRef = useRef<HTMLDivElement | null>(null),
         // Browsers (and their autofill heuristics) want a field to carry an id or a
-        // name; two filter bars can be mounted at once — the table's and the
-        // showcase picker's — so the id has to be per instance.
+        // Name; two filter bars can be mounted at once — the table's and the
+        // Showcase picker's — so the id has to be per instance.
         filterInputId = useId(),
         tagMatches = useMemo(
           () => rankTagSuggestions(tagNames, new Set(), filterDraft),
           [filterDraft, tagNames],
         );
       // Commit is explicit: Enter turns the field text into chips through the
-      // latched mode. Replace (the default) clears every existing chip and commits
-      // only the new values; Add widens the same-field OR and keeps the other
-      // fields. A range wider than the cap refuses the commit and keeps the draft,
-      // so the reader can shorten it instead of losing it.
+      // Latched mode. Replace (the default) clears every existing chip and commits
+      // Only the new values; Add widens the same-field OR and keeps the other
+      // Fields. A range wider than the cap refuses the commit and keeps the draft,
+      // So the reader can shorten it instead of losing it.
       function commitFilterDraft(raw: string = filterDraft) {
         const { conditions: parsed, tooWide } = parseFilterInput(
           filterField,
@@ -123,7 +123,7 @@ const TAG_SUGGESTION_GAP = 6,
       }
 
       // Flipping is sticky and does not commit: the draft and the tag list stay,
-      // and focus returns to the input so typing can continue without a click.
+      // And focus returns to the input so typing can continue without a click.
       function toggleCommitMode() {
         const nextMode = otherCommitMode(commitMode);
         setCommitMode(nextMode);
@@ -143,12 +143,12 @@ const TAG_SUGGESTION_GAP = 6,
       }
 
       // A suggestion fills the Tags chip directly. Unknown tags are not offered
-      // here: creating one is the note editor's job.
+      // Here: creating one is the note editor's job.
       function pickTagSuggestion(tag: string) {
         commitFilterDraft(tag);
         // The option that was clicked unmounts with the list, so focus falls to
-        // the body; hand it back to the field. If the click already moved focus
-        // to another control (the field menu, say), leave it there.
+        // The body; hand it back to the field. If the click already moved focus
+        // To another control (the field menu, say), leave it there.
         requestAnimationFrame(() => {
           const active = document.activeElement;
 
@@ -177,7 +177,7 @@ const TAG_SUGGESTION_GAP = 6,
           }),
           trimmedTagDraft = filterDraft.trim(),
           // The filter only suggests tags that some note already carries. Creating a
-          // tag belongs to the note editor, so the filter list has no create arm.
+          // Tag belongs to the note editor, so the filter list has no create arm.
           tagListVisible =
             filterField === tagsColumnKey &&
             tagSuggestionOpen &&
@@ -186,8 +186,8 @@ const TAG_SUGGESTION_GAP = 6,
             ? tagSuggestionPosition
             : null,
           // The chips are one line. Each unit is one connector (or field label) plus
-          // its chip, in table order. The Table screen hands the list down so the row
-          // it plans and the row it paints are the same list; a caller without a rail
+          // Its chip, in table order. The Table screen hands the list down so the row
+          // It plans and the row it paints are the same list; a caller without a rail
           // (the showcase picker) builds its own.
           chipUnits = useMemo<FilterChipUnit[]>(
             () => chipUnitsProp ?? filterChipUnits(conditions),
@@ -286,7 +286,7 @@ const TAG_SUGGESTION_GAP = 6,
           }
 
           // A hidden column must not keep filtering: the table drops its chips, and
-          // the field picker falls back to the default field.
+          // The field picker falls back to the default field.
           {
             const visibleFieldKeys = searchColumns
               .map((column) => column.key)
@@ -373,16 +373,16 @@ const TAG_SUGGESTION_GAP = 6,
             ) {
               if (!tagNavigation.handleKeyDown(event)) {
                 // A closed list only opens downward; the upward press still stays in
-                // the field.
+                // The field.
                 event.preventDefault();
               }
               return;
             }
 
             // Shift+Enter latches the other mode on every field, including while the
-            // tag list is open: it must never be mistaken for a suggestion pick. The
-            // latch keeps the draft and does not commit. Auto-repeat would flip the
-            // mode many times while the key is held, so it is swallowed.
+            // Tag list is open: it must never be mistaken for a suggestion pick. The
+            // Latch keeps the draft and does not commit. Auto-repeat would flip the
+            // Mode many times while the key is held, so it is swallowed.
             if (event.key === "Enter" && event.shiftKey) {
               event.preventDefault();
 
@@ -424,7 +424,7 @@ const TAG_SUGGESTION_GAP = 6,
 
             if (event.key === "Escape") {
               // A dialog-owned bar dismisses the dialog from its own field; the Table
-              // hands the cursor to the first row instead.
+              // Hands the cursor to the first row instead.
               if (onEscape) {
                 event.preventDefault();
                 event.stopPropagation();
@@ -433,8 +433,8 @@ const TAG_SUGGESTION_GAP = 6,
               }
 
               // Escape leaves the field without clearing the draft or reaching the
-              // table's row/anchor Escape handling. Like ArrowDown, it lands on the
-              // first row so the table has a visible cursor to continue from.
+              // Table's row/anchor Escape handling. Like ArrowDown, it lands on the
+              // First row so the table has a visible cursor to continue from.
               event.stopPropagation();
               handOffToRows(event);
             }
@@ -443,11 +443,11 @@ const TAG_SUGGESTION_GAP = 6,
           {
             const filterPlaceholder = filterPlaceholderFor(filterField),
               // The mode control's accessible name states both ends; the title names the
-              // pointer and keyboard routes to the same flip.
+              // Pointer and keyboard routes to the same flip.
               nextModeLabel = commitModeLabel(otherCommitMode(commitMode)),
               modeButtonName = `Switch commit mode to ${nextModeLabel} (currently ${commitModeLabel(commitMode)})`,
               // While typing the visible word is `flip`, so the name has to contain it too:
-              // speech input can only find the control by what it reads.
+              // Speech input can only find the control by what it reads.
               flipButtonName = `Flip: switch commit mode to ${nextModeLabel} (currently ${commitModeLabel(commitMode)})`,
               modeButtonTitle = `Click or Shift+Enter to switch to ${nextModeLabel}`,
               modeButtonProps: ButtonHTMLAttributes<HTMLButtonElement> = {
@@ -459,9 +459,9 @@ const TAG_SUGGESTION_GAP = 6,
               };
 
             // One chip plus the prefix that names it: the field label for a field's
-            // first chip, "or" after it, and "and" ahead of a new field. The prefix
-            // travels with the chip, so the popover's list still reads as groups and a
-            // chip is never separated from the word that introduces it.
+            // First chip, "or" after it, and "and" ahead of a new field. The prefix
+            // Travels with the chip, so the popover's list still reads as groups and a
+            // Chip is never separated from the word that introduces it.
             function renderChipUnit({
               condition,
               field,
@@ -603,7 +603,7 @@ const TAG_SUGGESTION_GAP = 6,
                   />
                   {filterField === tagsColumnKey ? (
                     // The list opens on demand: this chevron sits before the shortcut
-                    // and says "press Down to see the suggestions".
+                    // And says "press Down to see the suggestions".
                     <TagSuggestionsToggle
                       className="table-filter-tags-toggle"
                       controlsId="table-filter-tag-suggestions"
@@ -621,13 +621,13 @@ const TAG_SUGGESTION_GAP = 6,
                   ) : null}
                   {rangeRefused ? (
                     // The refusal takes the commit hint's slot and height, so a rejected
-                    // range says why without moving the table.
+                    // Range says why without moving the table.
                     <span className="table-filter-note" role="status">
                       Up to {maxRangeValues} values per range
                     </span>
                   ) : filterDraft.trim() ? (
                     // While typing the hint names the commit and the latch together: the
-                    // mode word stays plain and `flip` is the button.
+                    // Mode word stays plain and `flip` is the button.
                     <span className="table-filter-enter">
                       <kbd className="table-search-hint">⏎</kbd> {commitMode}
                       <span aria-hidden="true">·</span>
@@ -638,7 +638,7 @@ const TAG_SUGGESTION_GAP = 6,
                     </span>
                   ) : (
                     // At rest the mode reads before the `/` keycap, so the field states
-                    // what ⏎ will do before anything is typed.
+                    // What ⏎ will do before anything is typed.
                     <>
                       <button aria-label={modeButtonName} {...modeButtonProps}>
                         <svg
@@ -719,7 +719,7 @@ const TAG_SUGGESTION_GAP = 6,
                   : null}
                 {chipUnits.length > 0 ? null : (
                   // The idle rail teaches the commit model in the slot the chips will
-                  // take: Replace clears every chip, Add ORs the same field.
+                  // Take: Replace clears every chip, Add ORs the same field.
                   <p className="table-filter-hint">
                     {commitMode === "add" ? (
                       <span>
@@ -788,7 +788,7 @@ interface FilterChipUnit {
 }
 
 // Column keys are arbitrary strings; the filter helpers index a field-label
-// map, so a key is read as a filter field exactly as it was before strictness.
+// Map, so a key is read as a filter field exactly as it was before strictness.
 function asFilterField(value: string): FilterField {
   return value as FilterField;
 }

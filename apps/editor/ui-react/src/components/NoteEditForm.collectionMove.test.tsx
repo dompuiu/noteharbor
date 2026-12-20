@@ -185,7 +185,7 @@ import {
       expect(route()).toContain("/catalog/collections/2/view");
       expect(route()).toContain('"toast":"Note added to Other."');
       // The destination's rail badge learns about the note even though this
-      // screen leaves for it; the source keeps its count, untouched.
+      // Screen leaves for it; the source keeps its count, untouched.
       expect(setCollectionNoteCount).toHaveBeenCalledWith(
         2,
         INCREMENTED_DESTINATION_COUNT,

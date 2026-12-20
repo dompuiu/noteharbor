@@ -114,7 +114,7 @@ describe("NotesTable zebra striping", () => {
     await screen.findByLabelText("Reorder AAAA");
 
     // Two clicks on Denomination: first selects the column (asc), second
-    // flips to desc, reversing the visual order to CCCC, BBBB, AAAA.
+    // Flips to desc, reversing the visual order to CCCC, BBBB, AAAA.
     await user.click(screen.getByRole("button", { name: /Denomination/ }));
     await user.click(screen.getByRole("button", { name: /Denomination/ }));
 
@@ -133,7 +133,7 @@ describe("NotesTable zebra striping", () => {
         expect.stringContaining("AAAA"),
       ]);
       // The CCCC row is now first (even position): no zebra despite having
-      // been odd before the sort.
+      // Been odd before the sort.
       expect(rows[0].classList.contains("table-row-link--zebra")).toBe(false);
       expect(rows[1].classList.contains("table-row-link--zebra")).toBe(true);
       expect(rows[2].classList.contains("table-row-link--zebra")).toBe(false);

@@ -12,7 +12,7 @@ export async function chooseFilterField(
 ): Promise<void> {
   await user.click(filterFieldButton());
   // The full suite runs many files in parallel; the menu can mount after the
-  // default one-second find timeout under that load.
+  // Default one-second find timeout under that load.
   const menu = await screen.findByRole(
     "menu",
     { name: "Filter field" },

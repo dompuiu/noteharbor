@@ -2,20 +2,20 @@
 //
 // `pnpm lint:editor:rust` and `pnpm test:editor:rust` run cargo through
 // `scripts/cargo-gate.js`. When sccache is on PATH or in the cached binary
-// from `pnpm setup:sccache`, the gate wraps rustc with it, sets SCCACHE_DIR
-// here, and leaves each worktree on its own `./target` with incremental
-// compilation enabled. Without a usable sccache, it falls back to the shared
+// From `pnpm setup:sccache`, the gate wraps rustc with it, sets SCCACHE_DIR
+// Here, and leaves each worktree on its own `./target` with incremental
+// Compilation enabled. Without a usable sccache, it falls back to the shared
 // CARGO_TARGET_DIR here and removes the workspace members before every run:
-// cargo keys a path package's artifacts by name and version, not by path, so
-// their artifacts must never come from another worktree. Plain `cargo run`,
+// Cargo keys a path package's artifacts by name and version, not by path, so
+// Their artifacts must never come from another worktree. Plain `cargo run`,
 // `tauri dev`, and rust-analyzer keep the worktree's own `./target`.
 //
 // `node scripts/cargo-cache.js --print` prints the target directory and
 // `--print-sccache` prints the sccache directory so each can be deleted by
-// hand. NOTE_HARBOR_CARGO_TARGET, NOTE_HARBOR_SCCACHE_DIR, and
+// Hand. NOTE_HARBOR_CARGO_TARGET, NOTE_HARBOR_SCCACHE_DIR, and
 // NOTE_HARBOR_SCCACHE_BIN override a pre-set CARGO_TARGET_DIR and SCCACHE_DIR,
-// the cached sccache binary path, and the platform defaults; README documents
-// the defaults.
+// The cached sccache binary path, and the platform defaults; README documents
+// The defaults.
 import { spawnSync } from "node:child_process";
 import { existsSync, realpathSync } from "node:fs";
 import { homedir } from "node:os";
@@ -237,7 +237,7 @@ export function workspaceMembers(env = process.env, spawn = defaultSpawn) {
 }
 
 // `cargo clean -p` waits on cargo's build lock, so a parallel gate cannot
-// delete artifacts from under a running build.
+// Delete artifacts from under a running build.
 /**
  * @param {NodeJS.ProcessEnv} [env]
  * @param {{ spawn?: Spawn, members?: string[] | null }} [options]

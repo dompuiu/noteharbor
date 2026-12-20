@@ -17,7 +17,7 @@ interface ActionMenuItem {
 }
 
 // The save/cancel pair under every collection name form. One component keeps
-// the three drafts (edit, new, rename) reading alike.
+// The three drafts (edit, new, rename) reading alike.
 function CollectionCommitPair({
   cancelDisabled,
   onCancel,
@@ -224,7 +224,7 @@ function RenameCollectionForm({
 }
 
 // The resting heading: the name as a rename button, plus the collection
-// actions menu.
+// Actions menu.
 function CollectionTitleRow({
   collection,
   collectionTitleButtonRef,
@@ -259,7 +259,7 @@ function CollectionTitleRow({
     <div className="collection-title-row">
       {collection && onRenameCollection && !isNewCollection ? (
         // The heading keeps the plain collection name; the button inside it
-        // owns the rename action and its fuller label.
+        // Owns the rename action and its fuller label.
         <h1 aria-label={collection.name}>
           <button
             aria-label={`Rename collection: ${collection.name}`}
@@ -285,7 +285,7 @@ function CollectionTitleRow({
 }
 
 // The collection's name, its rename and new-collection forms, and the notice
-// under them. The card's rail carries only the view controls.
+// Under them. The card's rail carries only the view controls.
 export function CollectionHeading(props: CollectionHeadingProps) {
   const {
       collectionActionError,
@@ -321,8 +321,8 @@ export function CollectionHeading(props: CollectionHeadingProps) {
       </div>
     ) : null,
     // The error a collection form owns, computed once: only one of the three
-    // drafts can be open, and the line under the heading is absent when there is
-    // nothing to say.
+    // Drafts can be open, and the line under the heading is absent when there is
+    // Nothing to say.
     headingErrorText = showingNewCollectionForm
       ? newCollectionError
       : isCollectionEditing

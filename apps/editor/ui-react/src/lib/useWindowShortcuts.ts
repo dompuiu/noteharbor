@@ -3,13 +3,13 @@ import { useEffect, useRef } from "react";
 export type WindowKeyHandler = (event: KeyboardEvent) => void;
 
 // One window keydown listener for the handlers a component opts into, run in
-// the order they are listed. Ordering that used to depend on which effect ran
-// first is now the array's order, which makes a precedence rule visible at the
-// call site instead of implied by hook order. No handler cancels the press for
-// the next one; each guards its own keys, exactly as separate listeners did.
+// The order they are listed. Ordering that used to depend on which effect ran
+// First is now the array's order, which makes a precedence rule visible at the
+// Call site instead of implied by hook order. No handler cancels the press for
+// The next one; each guards its own keys, exactly as separate listeners did.
 //
 // The listener is attached once and reads the latest handlers through a ref,
-// so a re-render with new closures does not detach and re-attach it.
+// So a re-render with new closures does not detach and re-attach it.
 export function useWindowShortcuts(handlers: WindowKeyHandler[]): void {
   const handlersRef = useRef(handlers);
 

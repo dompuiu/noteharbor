@@ -19,7 +19,7 @@ function markElements(node: ReactNode): MarkElement[] {
 }
 
 // The table marks the terms a row matched in every cell of every row, so the
-// pattern has to be built once per query rather than once per cell.
+// Pattern has to be built once per query rather than once per cell.
 describe("highlight terms", () => {
   test("one query compiles one pattern for every cell that marks it", () => {
     expect.hasAssertions();

@@ -165,7 +165,7 @@ describe("NotesTable semantics", () => {
     }
 
     // No row is exposed under its text as a button; the only buttons that
-    // mention a note are the per-row actions buttons.
+    // Mention a note are the per-row actions buttons.
     expect(
       screen.queryAllByRole("button", { name: /^(AAAA|BBBB|CCCC)$/ }),
     ).toHaveLength(0);
@@ -202,8 +202,8 @@ describe("NotesTable semantics", () => {
       expect(link).toHaveAttribute("target", "_blank");
       expect(link).toHaveAttribute("rel", "noreferrer");
 
-      // Stop jsdom from attempting the new-tab navigation; the click must still
-      // bubble so this proves the row's slideshow handler is suppressed.
+      // Stop `jsdom` from attempting the new-tab navigation; the click must still
+      // Bubble so this proves the row's slideshow handler is suppressed.
       link.addEventListener("click", (event) => event.preventDefault(), {
         once: true,
       });
@@ -333,7 +333,7 @@ describe("NotesTable semantics", () => {
     }
 
     // The cell's own click still stops at the selection: it must not open
-    // the note the way the rest of the row does.
+    // The note the way the rest of the row does.
     expect(currentHash()).not.toContain("slideshow");
   });
 

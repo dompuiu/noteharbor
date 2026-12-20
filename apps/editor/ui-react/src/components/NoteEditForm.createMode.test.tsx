@@ -58,8 +58,8 @@ describe("Note editor create mode over the table", () => {
     expect.hasAssertions();
 
     // The table overlay passes noteId={null} for create while the URL holds
-    // the collection id (/catalog/collections/:id/view). The form must not
-    // mistake that route param for a note id and load the first note.
+    // The collection id (/catalog/collections/:id/view). The form must not
+    // Mistake that route param for a note id and load the first note.
     render(
       <MemoryRouter initialEntries={["/catalog/collections/1/view"]}>
         <Routes>
@@ -81,7 +81,7 @@ describe("Note editor create mode over the table", () => {
     expect(getNote).not.toHaveBeenCalled();
     expect(await screen.findByLabelText("Denomination")).toHaveValue("");
     // The destination Collection is part of creating a note too, not just
-    // editing one.
+    // Editing one.
     expect(screen.getByRole("combobox", { name: "Collection" })).toHaveValue(
       "Test",
     );

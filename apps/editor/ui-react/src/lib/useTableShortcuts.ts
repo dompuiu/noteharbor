@@ -10,9 +10,9 @@ import type { Collection, FilterCondition, Note } from "../types/domain";
 import type { ActionsMenuHandle } from "../types/tableView";
 
 // The window-level shortcut handler for the Table screen. It owns no state: the
-// screen passes the current view, refs and handlers, and the module decides
-// which key belongs to which surface. Decomposed into one function per key
-// group so each rule stays readable.
+// Screen passes the current view, refs and handlers, and the module decides
+// Which key belongs to which surface. Decomposed into one function per key
+// Group so each rule stays readable.
 interface UseTableShortcutsOptions {
   activeNoteId: number | null;
   announceReorderBlock: (message: string | null) => void;
@@ -93,8 +93,8 @@ function isPageBackgroundTarget(target: EventTarget | null): boolean {
 
 function overlayOwnsReorderKeys(target: EventTarget | null): boolean {
   // A row menu or any other open menu/listbox claims the arrows while it is on
-  // screen, even if focus has returned to its trigger. Modal surfaces (row
-  // menu dialogs, the editor, the slideshow) already stop the table through
+  // Screen, even if focus has returned to its trigger. Modal surfaces (row
+  // Menu dialogs, the editor, the slideshow) already stop the table through
   // `tableKeysActive`; this also covers the panel's own focused items.
   return (
     (target instanceof Element &&
@@ -161,13 +161,13 @@ export function useTableShortcuts(options: UseTableShortcutsOptions) {
     } = options,
     runGlobalKeyDown = useEffectEvent((event: KeyboardEvent) => {
       // The row-navigation keys share one meaning whether the row itself or a
-      // checkbox inside it holds focus: arrows/j/k move the cursor, Page and
+      // Checkbox inside it holds focus: arrows/j/k move the cursor, Page and
       // Home/End jump, and a held Shift rests where it is. Returns whether the
-      // key was one of them.
+      // Key was one of them.
       function armSelectionTabForRowMove(noteId: number | null) {
         // With a selection on screen, moving the row cursor makes the bar the
-        // next Tab stop again. The cursor calls this after the target row has
-        // focus, including a virtualized row that had to mount first.
+        // Next Tab stop again. The cursor calls this after the target row has
+        // Focus, including a virtualized row that had to mount first.
         if (noteId == null || selectedIdsRef.current.length === 0) {
           return;
         }
@@ -177,11 +177,11 @@ export function useTableShortcuts(options: UseTableShortcutsOptions) {
 
       function isScreenChromeTarget(target: EventTarget | null): boolean {
         // Escape above the table must still reach the table's state. The page
-        // background counts, and so does the screen's own chrome (title row,
-        // toolbar, footer) outside the table card. Controls inside the card
-        // keep their own keys, and modal surfaces own every key. The rail is
-        // chrome too: it holds the view controls, not row content, so Escape
-        // there keeps reaching the table even though it lives on the card.
+        // Background counts, and so does the screen's own chrome (title row,
+        // Toolbar, footer) outside the table card. Controls inside the card
+        // Keep their own keys, and modal surfaces own every key. The rail is
+        // Chrome too: it holds the view controls, not row content, so Escape
+        // There keeps reaching the table even though it lives on the card.
         if (isPageBackgroundTarget(target)) {
           return true;
         }
@@ -197,8 +197,8 @@ export function useTableShortcuts(options: UseTableShortcutsOptions) {
 
       function handleRowNavigation(event: KeyboardEvent): boolean {
         // After Escape dropped a mouse-only selection to the anchor, the
-        // first arrow press paints the row the pointer last touched rather
-        // than walking from the top of the table.
+        // First arrow press paints the row the pointer last touched rather
+        // Than walking from the top of the table.
         if (
           escapeResumeNoteIdRef.current != null &&
           document.activeElement === tableFocusAnchorRef.current &&
@@ -257,11 +257,11 @@ export function useTableShortcuts(options: UseTableShortcutsOptions) {
 
       function handleRowEscape(event: KeyboardEvent): boolean {
         // Escape anywhere in a row — the row itself or a control inside it,
-        // such as the checkbox, the denomination link or the actions button —
-        // drops the row cursor and returns focus to the table anchor. Menus
-        // and popovers that own Escape stop the event before it reaches here,
-        // so they still close first. The anchor is focused explicitly (rather
-        // than just blurring) so a following Tab press lands on the header's
+        // Such as the checkbox, the denomination link or the actions button —
+        // Drops the row cursor and returns focus to the table anchor. Menus
+        // And popovers that own Escape stop the event before it reaches here,
+        // So they still close first. The anchor is focused explicitly (rather
+        // Than just blurring) so a following Tab press lands on the header's
         // "select all" checkbox, and a further Escape can still clear filters.
         if (
           event.key !== "Escape" ||
@@ -279,10 +279,10 @@ export function useTableShortcuts(options: UseTableShortcutsOptions) {
 
       function focusBulkBarExitTarget(mouseOnlyResumeId: number | null) {
         // The bar unmounts with the selection, so hand focus back before it
-        // goes. With a live row cursor (the painted highlight, not just the
-        // focus memory a mouse click leaves) the cursor survives and the next
+        // Goes. With a live row cursor (the painted highlight, not just the
+        // Focus memory a mouse click leaves) the cursor survives and the next
         // Escape drops it; without one (select-all, then Tab) the anchor is the
-        // only sensible place left.
+        // Only sensible place left.
         const cursorId =
           activeNoteId != null &&
           orderedNotes.some((note) => note.id === activeNoteId)
@@ -303,11 +303,11 @@ export function useTableShortcuts(options: UseTableShortcutsOptions) {
 
       function handleSelectionEscape(event: KeyboardEvent): boolean {
         // Selection is a level above the row cursor. Escape with a selection
-        // on screen drops the selection and leaves focus (and the cursor)
-        // alone, so a second Escape is what sends the cursor to the anchor.
+        // On screen drops the selection and leaves focus (and the cursor)
+        // Alone, so a second Escape is what sends the cursor to the anchor.
         // Only surfaces that belong to the table's selection respond: rows,
-        // the selection bar, the header's select-all checkbox, the anchor,
-        // and the screen chrome above the table. Text fields keep their own
+        // The selection bar, the header's select-all checkbox, the anchor,
+        // And the screen chrome above the table. Text fields keep their own
         // Escape.
         if (
           event.key !== "Escape" ||
@@ -345,8 +345,8 @@ export function useTableShortcuts(options: UseTableShortcutsOptions) {
           }
 
           // A mouse-made selection has no painted row cursor, but the last
-          // clicked checkbox still holds focus. Remember that row so the next
-          // arrow press can paint it once the user is back on the keyboard.
+          // Clicked checkbox still holds focus. Remember that row so the next
+          // Arrow press can paint it once the user is back on the keyboard.
           {
             const mouseOnlyResumeId =
               activeNoteId == null
@@ -367,13 +367,13 @@ export function useTableShortcuts(options: UseTableShortcutsOptions) {
 
             if (pageBackgroundFocused) {
               // A click above the table dropped focus to <body>. Land on the
-              // anchor so the next Escape can clear filters and the remembered
-              // mouse row is still there for the arrow keys.
+              // Anchor so the next Escape can clear filters and the remembered
+              // Mouse row is still there for the arrow keys.
               focusTableAnchor();
             } else if (inRow && mouseOnlyResumeId != null) {
               // No painted cursor to keep, so drop the focus ring too: a
-              // keyboard Escape would otherwise make the mouse-focused
-              // checkbox focus-visible and repaint the row.
+              // Keyboard Escape would otherwise make the mouse-focused
+              // Checkbox focus-visible and repaint the row.
               focusTableAnchor();
             }
           }
@@ -388,9 +388,9 @@ export function useTableShortcuts(options: UseTableShortcutsOptions) {
         tableKeysActive,
       }: KeyContext): boolean {
         // Alt+Up/Down reorders the focused row (or its contiguous selected
-        // run). It sits above the column jump because both are modified arrows
-        // that must be read before the modifier guard below swallows them. A
-        // menu, popover or modal surface owns the keys while it is open.
+        // Run). It sits above the column jump because both are modified arrows
+        // That must be read before the modifier guard below swallows them. A
+        // Menu, popover or modal surface owns the keys while it is open.
         const reorderDirection =
           event.key === "ArrowUp" ? -1 : event.key === "ArrowDown" ? 1 : null;
 
@@ -415,7 +415,7 @@ export function useTableShortcuts(options: UseTableShortcutsOptions) {
           announceReorderBlock(reorderHint);
         } else if (canReorder || reorderSaveInFlightRef.current) {
           // A keyboard burst may queue behind its own save; a drag save keeps
-          // the table closed to reordering until it lands.
+          // The table closed to reordering until it lands.
           handleKeyboardReorder(reorderDirection);
         }
 
@@ -427,7 +427,7 @@ export function useTableShortcuts(options: UseTableShortcutsOptions) {
         pointsToStart: boolean;
       } {
         // Cmd/Ctrl/Shift + Left/Right (or h/l) jumps to the first/last column,
-        // like the Viewer. The uppercase spellings cover a held Shift and Caps
+        // Like the Viewer. The uppercase spellings cover a held Shift and Caps
         // Lock.
         return {
           pointsToEnd:
@@ -493,9 +493,9 @@ export function useTableShortcuts(options: UseTableShortcutsOptions) {
         }
 
         // A fresh selection (or a row-cursor move while one exists) puts the
-        // selection bar at the front of the table's tab cycle: the next Tab
-        // enters its first enabled control instead of walking the row's
-        // checkbox and links.
+        // Selection bar at the front of the table's tab cycle: the next Tab
+        // Enters its first enabled control instead of walking the row's
+        // Checkbox and links.
         const firstBarItem = bulkBarRef.current?.querySelector(
           "button:not([disabled]):not([tabindex='-1'])",
         );
@@ -526,9 +526,9 @@ export function useTableShortcuts(options: UseTableShortcutsOptions) {
 
         event.preventDefault();
         // Leave the filter (or the select-all checkbox) and land straight on the
-        // first row (Esc behaves like ArrowDown here). With no rows to land on,
-        // fall back to the focus anchor so a further Escape can still clear the
-        // filters.
+        // First row (Esc behaves like ArrowDown here). With no rows to land on,
+        // Fall back to the focus anchor so a further Escape can still clear the
+        // Filters.
         if (orderedNotes[0]) {
           focusRowByNoteId(orderedNotes[0].id);
         } else {
@@ -568,8 +568,8 @@ export function useTableShortcuts(options: UseTableShortcutsOptions) {
         }
 
         // Deselected-row state (see above): one more Escape clears the filters,
-        // if any are set. Focus stays where the press came from, except on the
-        // page background, where it lands on the anchor.
+        // If any are set. Focus stays where the press came from, except on the
+        // Page background, where it lands on the anchor.
         if (hasActiveFilters) {
           event.preventDefault();
           setConditions([]);
@@ -591,8 +591,8 @@ export function useTableShortcuts(options: UseTableShortcutsOptions) {
         }
 
         // An empty library has no collection to create a note in. The Add note
-        // button is disabled; the shortcut has to match it. A not-yet-saved
-        // collection has no id to create a note in either.
+        // Button is disabled; the shortcut has to match it. A not-yet-saved
+        // Collection has no id to create a note in either.
         if (noCollections || isNewCollection) {
           return true;
         }
@@ -601,9 +601,9 @@ export function useTableShortcuts(options: UseTableShortcutsOptions) {
 
         // "a" opens the create form after the focused row when the cursor is on
         // (or inside) one, otherwise it falls back to the rail's Add note action
-        // so the shortcut still works from an empty focus state or right after
-        // the row cursor was cleared. This matches the row menu's "Insert note
-        // below" item, which advertises the same shortcut.
+        // So the shortcut still works from an empty focus state or right after
+        // The row cursor was cleared. This matches the row menu's
+        // "Insert note below" item, which advertises the same shortcut.
         if (focusWithinFocusedRow && focusedRowIdRef.current != null) {
           openCreateNoteAfter(focusedRowIdRef.current);
         } else {
@@ -626,9 +626,9 @@ export function useTableShortcuts(options: UseTableShortcutsOptions) {
         }
 
         // "o" opens the focused row's actions menu through the menu's own
-        // imperative handle, so it shares the button's open path. Focus may sit
-        // on the row or on a control inside it — after Escape returns focus to
-        // the actions button, pressing `o` must still reopen the menu.
+        // Imperative handle, so it shares the button's open path. Focus may sit
+        // On the row or on a control inside it — after Escape returns focus to
+        // The actions button, pressing `o` must still reopen the menu.
         const actionsMenu = rowActionsMenuMapRef.current.get(
           focusedRowIdRef.current,
         );
@@ -647,9 +647,9 @@ export function useTableShortcuts(options: UseTableShortcutsOptions) {
         focusWithinFocusedRow: boolean,
       ): boolean {
         // No row cursor: Esc leaves the collection edit mode (the title field
-        // itself handles this with its own key handler), and `e` opens it
-        // instead of a note. A not-yet-saved collection already shows its name
-        // field.
+        // Itself handles this with its own key handler), and `e` opens it
+        // Instead of a note. A not-yet-saved collection already shows its name
+        // Field.
         if (
           event.key === "Escape" &&
           !focusWithinFocusedRow &&
@@ -692,7 +692,7 @@ export function useTableShortcuts(options: UseTableShortcutsOptions) {
         }
 
         // Enter on a row checkbox opens the note, matching Enter on the row
-        // itself. The checkbox's own Space keeps toggling the selection.
+        // Itself. The checkbox's own Space keeps toggling the selection.
         if (rowCheckboxFocused && event.key === "Enter") {
           event.preventDefault();
           openSlideshow(focusedNote.id);
@@ -718,7 +718,7 @@ export function useTableShortcuts(options: UseTableShortcutsOptions) {
       }
 
       // Only an arrow press may consume the post-Escape resume intent; anything
-      // else means the user moved on.
+      // Else means the user moved on.
       function resetEscapeResume(event: KeyboardEvent) {
         if (
           event.key !== "ArrowDown" &&
@@ -731,9 +731,9 @@ export function useTableShortcuts(options: UseTableShortcutsOptions) {
       }
 
       // A checkbox is a form control but has no caret or text of its own, so it
-      // must not swallow the table's single-key shortcuts. Scope this to
-      // checkboxes inside the table: checkboxes in dialogs and other screens
-      // keep their existing behaviour.
+      // Must not swallow the table's single-key shortcuts. Scope this to
+      // Checkboxes inside the table: checkboxes in dialogs and other screens
+      // Keep their existing behaviour.
       function buildKeyContext(event: KeyboardEvent): KeyContext {
         const tableCheckboxFocused =
           event.target instanceof HTMLInputElement &&
@@ -749,7 +749,7 @@ export function useTableShortcuts(options: UseTableShortcutsOptions) {
       }
 
       // Find, the sidebar, the reorder keys and a modifier answer before the
-      // single-key handling below; a modifier press belongs to the browser.
+      // Single-key handling below; a modifier press belongs to the browser.
       function handleOwnedKeys(
         context: KeyContext,
         direction: { pointsToEnd: boolean; pointsToStart: boolean },
@@ -757,7 +757,7 @@ export function useTableShortcuts(options: UseTableShortcutsOptions) {
         const { event, tableKeysActive } = context;
 
         // Find owns its shortcuts from anywhere on the screen, including the
-        // sidebar and the filter field. Menus, dialogs and the editor still win.
+        // Sidebar and the filter field. Menus, dialogs and the editor still win.
         if (
           tableKeysActive &&
           !overlayOwnsReorderKeys(event.target) &&
@@ -767,7 +767,7 @@ export function useTableShortcuts(options: UseTableShortcutsOptions) {
         }
 
         // The sidebar owns its keys while it holds focus. Bail before any of the
-        // table's single-key handling so the rail's cursor and navigation win.
+        // Table's single-key handling so the rail's cursor and navigation win.
         if (
           event.target instanceof Element &&
           event.target.closest("#app-sidebar")
@@ -810,7 +810,7 @@ export function useTableShortcuts(options: UseTableShortcutsOptions) {
       }
 
       // Escape and Tab first: they move focus out of a field, a checkbox or a
-      // selected row before a single-key shortcut can claim the press.
+      // Selected row before a single-key shortcut can claim the press.
       function handleFocusEscapes(context: KeyContext): boolean {
         return (
           handleRenameEscape(context.event) ||
@@ -822,8 +822,8 @@ export function useTableShortcuts(options: UseTableShortcutsOptions) {
       }
 
       // Cursor movement, the column pan and the anchor's Escape. A text field
-      // keeps its own keys: caret movement, dropdowns and native editing must win
-      // over the table's single-key shortcuts.
+      // Keeps its own keys: caret movement, dropdowns and native editing must win
+      // Over the table's single-key shortcuts.
       function handleTableNavigation(
         context: KeyContext,
         direction: { pointsToEnd: boolean; pointsToStart: boolean },
@@ -845,23 +845,23 @@ export function useTableShortcuts(options: UseTableShortcutsOptions) {
       }
 
       // The keys that need a row: create, the actions menu, the collection keys
-      // when no row has focus, and the focused row's own shortcuts.
+      // When no row has focus, and the focused row's own shortcuts.
       function handleRowKeys(event: KeyboardEvent, context: KeyContext): void {
         const focusedRowElement = focusedRowIdRef.current
             ? rowElementMapRef.current.get(focusedRowIdRef.current)
             : null,
           { activeElement } = document,
           // A row checkbox is a nested control with no text of its own. Treat it
-          // like the row for the single-key shortcuts, while Space keeps toggling
-          // the selection and the arrow keys keep walking the table.
+          // Like the row for the single-key shortcuts, while Space keeps toggling
+          // The selection and the arrow keys keep walking the table.
           rowCheckboxFocused =
             context.tableCheckboxFocused &&
             focusedRowElement != null &&
             focusedRowElement.contains(activeElement),
           // Focusing any control inside a row bubbles focus to the row, so the
-          // row cursor can still be "on" a row while a nested button holds focus.
+          // Row cursor can still be "on" a row while a nested button holds focus.
           // `contains` keeps `a` inserting after that row instead of treating it
-          // as no row at all.
+          // As no row at all.
           focusWithinFocusedRow =
             focusedRowElement != null &&
             focusedRowElement.contains(activeElement),

@@ -11,7 +11,7 @@ export async function openSelect(
 }
 
 // Pick one of a select's listed options by its visible label. The combobox
-// never accepts a typed value that is not in this list.
+// Never accepts a typed value that is not in this list.
 export async function chooseSelectOption(
   user: UserEvent,
   label: string,

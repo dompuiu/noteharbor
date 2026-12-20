@@ -30,10 +30,10 @@ import { ShowcaseStatus } from "./ShowcaseStatus";
 import type { ShowcaseNode } from "../types/domain";
 
 // One showcase, one always-editable canvas. Adds, renames, removals, and drag
-// reorders write immediately (with a toast when a write fails); there is no
-// draft, Save, Cancel, or separate edit route. A Catalog shell is a planned
-// card: it carries its catalog metadata and notes only and becomes a real note
-// in place when the collector picks one.
+// Reorders write immediately (with a toast when a write fails); there is no
+// Draft, Save, Cancel, or separate edit route. A Catalog shell is a planned
+// Card: it carries its catalog metadata and notes only and becomes a real note
+// In place when the collector picks one.
 function ShowcaseScreen() {
   const { id } = useParams(),
     navigate = useNavigate(),

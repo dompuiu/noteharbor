@@ -15,10 +15,10 @@ const SCROLLBAR_BOTTOM_GAP = 4,
   };
 
 // The vertical scrollbar is custom-drawn so its track spans only the rows
-// area below the sticky header (a native scrollbar would always run the full
-// height of the scroll container, header included). It owns its metrics and
-// thumb drag, so a scroll tick updates this component alone; the table only
-// hears about a visibility change, which changes the gutter width.
+// Area below the sticky header (a native scrollbar would always run the full
+// Height of the scroll container, header included). It owns its metrics and
+// Thumb drag, so a scroll tick updates this component alone; the table only
+// Hears about a visibility change, which changes the gutter width.
 interface TableScrollbarProps {
   ariaControls: string;
   loading: boolean;
@@ -74,7 +74,7 @@ export function TableScrollbar({
             const headerHeight =
                 scroller.querySelector("thead")?.offsetHeight ?? 0,
               // Both native scrollbars are hidden, so the custom track runs to the
-              // bottom edge instead of stopping above a bar.
+              // Bottom edge instead of stopping above a bar.
               bottom = SCROLLBAR_BOTTOM_GAP,
               top = headerHeight + bottom,
               trackHeight = Math.max(0, scroller.clientHeight - top - bottom);
@@ -243,7 +243,7 @@ export function TableScrollbar({
       } else if (event.key === "PageDown") {
         event.preventDefault();
         // Stop the key from reaching the table's global handler, which would
-        // page a second time.
+        // Page a second time.
         event.stopPropagation();
         onPage?.(1);
       } else if (event.key === "PageUp") {

@@ -4,10 +4,10 @@ import type { SelectOption } from "./SelectField";
 import type { Category } from "../types/domain";
 
 // The name field shared by the showcase's create and rename dialogs. It is the
-// app's one select in free-text mode: the same box and chevron, the pool ranked
-// as options, and an option list that never traps a typed name. An unplaced
-// pool label also carries a delete action, so the pool can be pruned from the
-// same list that offers it.
+// App's one select in free-text mode: the same box and chevron, the pool ranked
+// As options, and an option list that never traps a typed name. An unplaced
+// Pool label also carries a delete action, so the pool can be pruned from the
+// Same list that offers it.
 interface ShowcaseNameOption extends SelectOption {
   ariaLabel: string;
   label: string;
@@ -55,13 +55,13 @@ function ShowcaseNameField({
 
   function canDelete(suggestion: Category) {
     // Older payloads may omit the count; treat an unknown count as unused so
-    // the action stays reachable, and let the server reject a used label.
+    // The action stays reachable, and let the server reject a used label.
     return Boolean(onDelete) && suggestion.showcase_count === 0;
   }
 
   function suggestionFor(option: SelectOption): Category | undefined {
     // SelectField hands back the option object it was given, so the category
-    // it was built from is still attached.
+    // It was built from is still attached.
     return (option as ShowcaseNameOption).suggestion;
   }
 

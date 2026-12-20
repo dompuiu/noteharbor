@@ -2,12 +2,12 @@
 // Download the pinned sccache binary when the local cache does not have it.
 //
 // `pnpm setup:sccache` calls this directly. `scripts/cargo-gate.js` also calls
-// it when neither sccache on PATH nor the cached binary is usable, so the
-// first Rust gate run in a checkout can install sccache on its own.
+// It when neither sccache on PATH nor the cached binary is usable, so the
+// First Rust gate run in a checkout can install sccache on its own.
 //
 // The release is pinned by version and SHA-256 for each supported platform
-// and architecture. A failed download or unsupported platform logs a reason
-// and returns null so the gate keeps its shared target fallback.
+// And architecture. A failed download or unsupported platform logs a reason
+// And returns null so the gate keeps its shared target fallback.
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import {

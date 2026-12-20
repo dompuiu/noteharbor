@@ -20,8 +20,8 @@ type CompatibleVirtualizerOptions<
 >;
 
 // TanStack Virtual's hooks and class both default to their own observers and
-// scroll functions. The wrapper supplies the same built-ins for the initial
-// options and every update so both paths stay identical.
+// Scroll functions. The wrapper supplies the same built-ins for the initial
+// Options and every update so both paths stay identical.
 function virtualizerOptions<
   TScrollElement extends Element,
   TItemElement extends Element,
@@ -46,9 +46,9 @@ function virtualizerOptions<
 }
 
 // The React Compiler skips components and hooks that call TanStack Virtual's
-// useVirtualizer(), because the returned instance has mutable methods. This
-// hook drives the Virtualizer class directly, keeping the same options and
-// lifecycle without exposing the incompatible hook API to the compiler.
+// `useVirtualizer()`, because the returned instance has mutable methods. This
+// Hook drives the Virtualizer class directly, keeping the same options and
+// Lifecycle without exposing the incompatible hook API to the compiler.
 export function useVirtualizer<
   TScrollElement extends Element,
   TItemElement extends Element,
@@ -71,9 +71,9 @@ export function useVirtualizer<
   useIsomorphicLayoutEffect(() => instance._willUpdate());
 
   // Return a fresh handle whenever the options or the virtualizer's own
-  // render version change. The React Compiler memoizes method calls on a
-  // stable object identity, which would freeze getVirtualItems() at its first
-  // result; a new handle per snapshot keeps callers reading live rows.
+  // Render version change. The React Compiler memoizes method calls on a
+  // Stable object identity, which would freeze getVirtualItems() at its first
+  // Result; a new handle per snapshot keeps callers reading live rows.
   return {
     getVirtualItems: () => instance.getVirtualItems(),
     getTotalSize: () => instance.getTotalSize(),

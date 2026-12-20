@@ -15,8 +15,8 @@ import type { Note } from "../types/domain";
 import type { ComponentType } from "react";
 
 // The move toast used to be table state, so showing or dismissing it re-rendered
-// the whole Table screen. It now owns its message and its timer, and this suite
-// keeps it that way: the toast's own lifecycle must not reach the table.
+// The whole Table screen. It now owns its message and its timer, and this suite
+// Keeps it that way: the toast's own lifecycle must not reach the table.
 vi.mock("../lib/useVirtualizer", async () => {
   const { makeWindowedVirtualizer } =
     await import("../test/windowedVirtualizer");
@@ -69,8 +69,8 @@ const DEFAULT_SCROLLER_HEIGHT = 600,
     makeCollection({ id: 2, name: "Other" }),
   ],
   // The toast clears itself on a four-second timer. Rather than wait it out,
-  // the test captures that one timeout and fires it: the assertion is about the
-  // dismissal path, not about wall-clock time. Every other timer passes through.
+  // The test captures that one timeout and fires it: the assertion is about the
+  // Dismissal path, not about wall-clock time. Every other timer passes through.
   realSetTimeout = setTimeout,
   dismissTimers: ((...args: unknown[]) => void)[] = [];
 
@@ -153,8 +153,8 @@ async function flushFrame() {
 }
 
 // The move's own renders include a deferred list commit that trails the one
-// that drops the note. Wait until the table has stopped committing before
-// measuring what the toast's dismissal does.
+// That drops the note. Wait until the table has stopped committing before
+// Measuring what the toast's dismissal does.
 async function settleTable() {
   let previous = -1;
 
@@ -254,7 +254,7 @@ describe("moving a note to another collection", () => {
     await settleTable();
 
     // Dismissal is the toast's own timer, so the table must not commit and no
-    // note row may render for it.
+    // Note row may render for it.
     resetNoteRowRenders();
     virtualizerStats.renders = 0;
 
@@ -293,13 +293,13 @@ describe("moving a note to another collection", () => {
     await user.click(screen.getByRole("button", { name: "Save & close" }));
 
     // One card: findByRole refuses a second. The shell's host replaced the
-    // table's local one.
+    // Table's local one.
     expect(await screen.findByRole("status")).toHaveTextContent(
       "Moved to Other.",
     );
 
     // The production path keeps the same promise as the local host: showing
-    // and dismissing the message never commits the table.
+    // And dismissing the message never commits the table.
     await settleTable();
     resetNoteRowRenders();
     virtualizerStats.renders = 0;

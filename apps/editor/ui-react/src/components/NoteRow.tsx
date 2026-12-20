@@ -16,39 +16,39 @@ import { noteRowLabel } from "../lib/noteRowModel";
 import { textValue } from "../lib/text";
 
 // One note row. The memo boundary lives here: props are plain values plus one
-// stable `handlers` object, so moving the cursor, ticking a checkbox or
-// hovering a thumbnail re-renders only the rows whose props changed.
+// Stable `handlers` object, so moving the cursor, ticking a checkbox or
+// Hovering a thumbnail re-renders only the rows whose props changed.
 //
 // The contract, and what must stay true of it:
 //
 // - `note`: the server object itself. Its identity is stable until a refetch,
-//   so a parent commit cannot make a row render by rebuilding a copy of it.
+//   So a parent commit cannot make a row render by rebuilding a copy of it.
 // - `index`: the note's position in the filtered list. Zebra parity reads it,
-//   and it only changes when the list does.
+//   And it only changes when the list does.
 // - `isSelected`, `isActive`, `isDragging`, `isFindCurrent`, `dropPlacement`:
-//   the row-level facts the table owns. `isFindCurrent` marks the note the
-//   transient find bar is on.
+//   The row-level facts the table owns. `isFindCurrent` marks the note the
+//   Transient find bar is on.
 // - `findMarks`: the terms the find query matched in this row, or null. It is
-//   kept outside `model` so a find keystroke only reaches the rows whose marks
-//   changed; the row merges it with the filter marks before painting cells.
+//   Kept outside `model` so a find keystroke only reaches the rows whose marks
+//   Changed; the row merges it with the filter marks before painting cells.
 // - `model`: everything derived from the note and the table geometry — filter
-//   marks, each cell's class and pinned offset, the thumbnail, the tags plan.
+//   Marks, each cell's class and pinned offset, the thumbnail, the tags plan.
 //   It is bundled because all of it is rebuilt together when the note, the
-//   columns or the filter change, and a row must never recompute any of it.
+//   Columns or the filter change, and a row must never recompute any of it.
 // - `columns`, `showGutter`, `totalColumnCount`, `canReorder`: the table's
-//   structure at this commit. `canMove` hides the menu's Move to… when the
-//   workspace has one collection.
+//   Structure at this commit. `canMove` hides the menu's Move to… when the
+//   Workspace has one collection.
 // - `reorderRail`: whether this view paints the reorder rail at all. It stays
-//   true while an order save is in flight, so the rail never blanks mid-save;
+//   True while an order save is in flight, so the rail never blanks mid-save;
 //   `canReorder` is what gates the drop, not the paint.
 // - `canMoveUp`, `canMoveDown`: the menu's Move up / Move down state. The menu
-//   moves this row alone; a selection is moved from the bulk bar.
+//   Moves this row alone; a selection is moved from the bulk bar.
 // - `handlers`: one object with a stable identity; every member reads live
-//   state through a ref instead of closing over it.
+//   State through a ref instead of closing over it.
 //
 // Nothing here may become a fresh object, array or function per parent render:
-// a new `columns` array or an inline handler re-renders every row, which is the
-// cost this boundary exists to avoid.
+// A new `columns` array or an inline handler re-renders every row, which is the
+// Cost this boundary exists to avoid.
 interface ActionsMenuItem {
   key: string;
   icon: string;
@@ -104,8 +104,8 @@ export const NoteRow = memo(function NoteRow({
 }: NoteRowProps) {
   // The dev readout counts the distinct rows that ran in the current commit.
   // Its set lives on a global that exists only while the readout is mounted,
-  // so the optional call costs nothing when the readout is off and the whole
-  // branch is dropped from production builds.
+  // So the optional call costs nothing when the readout is off and the whole
+  // Branch is dropped from production builds.
   if (import.meta.env.DEV) {
     const perfRows = (
       globalThis as typeof globalThis & {
@@ -119,8 +119,8 @@ export const NoteRow = memo(function NoteRow({
   const zebra = index % 2 === 1,
     noteLabel = noteRowLabel(note),
     // Filter and find marks share one cell treatment: a term found by either
-    // should read the same way, and merging keeps a term matched by both from
-    // being marked twice.
+    // Should read the same way, and merging keeps a term matched by both from
+    // Being marked twice.
     rowMarks = useMemo(() => {
       if (!findMarks || Object.keys(findMarks).length === 0) {
         return model.marks;
@@ -135,8 +135,8 @@ export const NoteRow = memo(function NoteRow({
       return merged;
     }, [findMarks, model.marks]),
     // An image file can be missing — an archive moved between machines, a scrape
-    // whose file never landed — and a broken-image glyph with alt text spilling
-    // out of a 56px box is worse than the dash every other empty cell shows.
+    // Whose file never landed — and a broken-image glyph with alt text spilling
+    // Out of a 56px box is worse than the dash every other empty cell shows.
     // Remembering the failed source instead of a boolean lets a refetched note
     // (whose image path carries a new version) try again.
     [failedThumbSrc, setFailedThumbSrc] = useState<string | null>(null),
@@ -158,7 +158,7 @@ export const NoteRow = memo(function NoteRow({
     );
 
   // The row model already carries every cell's class, pinned offset and
-  // derived content; the row only spreads it onto the <td>.
+  // Derived content; the row only spreads it onto the <td>.
   function cellAttributes(column: TableColumn) {
     return model.cells.get(column.key) ?? {};
   }
@@ -197,7 +197,7 @@ export const NoteRow = memo(function NoteRow({
 
   function renderSelectionCell(column: TableColumn) {
     // The 44px cell toggles its row's selection; a pointer on the box itself
-    // lands on the input's own change. See the stylesheet for the geometry.
+    // Lands on the input's own change. See the stylesheet for the geometry.
     function handleClick(event: ReactMouseEvent<HTMLTableCellElement>) {
       event.stopPropagation();
 
@@ -263,13 +263,13 @@ export const NoteRow = memo(function NoteRow({
 
   function renderDataCell(column: TableColumn) {
     // The cell clips to one line (see the stylesheet), so a long value cannot
-    // grow the row past the virtualizer's fixed height. The title carries the
-    // whole value to a pointer; an empty field gets no tooltip.
+    // Grow the row past the virtualizer's fixed height. The title carries the
+    // Whole value to a pointer; an empty field gets no tooltip.
     const value = noteField(note, column.key),
       title = textValue(value ?? "").trim() || undefined,
       // An empty field reads as the same muted dash the tags, grade and
-      // thumbnail cells use, so one absence never looks like two different
-      // things across a row.
+      // Thumbnail cells use, so one absence never looks like two different
+      // Things across a row.
       empty = !textValue(value ?? "").trim();
 
     if (column.isTags) {
@@ -286,9 +286,9 @@ export const NoteRow = memo(function NoteRow({
 
     if (column.key === "grade") {
       // Grade is the first attribute a collector compares across a row, and
-      // the one the catalogue is bought and sold on. It reads as a value, not
-      // as more body text: tabular figures so columns of grades line up, and
-      // a tint that separates the uncirculated band from the rest.
+      // The one the catalogue is bought and sold on. It reads as a value, not
+      // As more body text: tabular figures so columns of grades line up, and
+      // A tint that separates the uncirculated band from the rest.
       const gradeValue = String(note.grade ?? "").trim();
 
       if (!gradeValue) {
@@ -314,9 +314,9 @@ export const NoteRow = memo(function NoteRow({
 
     if (column.key === "denomination") {
       // The denomination is the note's source link: collectors expect it to
-      // open the page the note came from, not the slideshow. The row itself
-      // and the row menu's Open item still reach the Note slideshow. A note
-      // without a source URL renders as plain text.
+      // Open the page the note came from, not the slideshow. The row itself
+      // And the row menu's Open item still reach the Note slideshow. A note
+      // Without a source URL renders as plain text.
       return (
         <td {...cellAttributes(column)} title={title}>
           {empty ? (
@@ -400,7 +400,7 @@ export const NoteRow = memo(function NoteRow({
 
     if (canReorder) {
       // This menu is row-scoped: it moves this row alone, even when other
-      // rows are selected. Moving a selection is the bulk bar's job.
+      // Rows are selected. Moving a selection is the bulk bar's job.
       items.push(
         {
           key: "move-up",
@@ -426,7 +426,7 @@ export const NoteRow = memo(function NoteRow({
       onSelect: () => handlers.onDeleteNote(note.id),
       danger: true,
       // Delete is destructive and always closes the menu: the rule sets it
-      // apart, whether Move to… precedes it or not.
+      // Apart, whether Move to… precedes it or not.
       separated: true,
       shortcut: "d",
     });

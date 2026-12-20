@@ -11,8 +11,8 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 
 // The catalog checklist tests drive the real shell (sidebar + routes) with the
-// web API mocked. The other screens are stubbed so the assertions land on the
-// showcase canvas, the ownership menu, the finder, and Slideshow.
+// Web API mocked. The other screens are stubbed so the assertions land on the
+// Showcase canvas, the ownership menu, the finder, and Slideshow.
 vi.mock("./lib/api", () => ({
   createCatalogEntry: vi.fn(),
   createCategory: vi.fn(),
@@ -214,7 +214,7 @@ function catalogTree(): ShowcaseNode[] {
   return [
     categoryNode([
       // Two owned note leaves, one seen reference, and one planned shell: the
-      // three card states the checklist paints.
+      // Three card states the checklist paints.
       noteNode(OWNED_NOTE_NODE_ID, OWNED_NOTE, 1),
       noteNode(SECOND_NOTE_NODE_ID, SECOND_OWNED_ENTRY_NOTE, 2),
       noteNode(THIRD_CHILD_NODE_ID, SEEN_NOTE, THIRD_POSITION),
@@ -337,7 +337,7 @@ describe("a presentation-only showcase", () => {
     expect(screen.getByRole("button", { name: "Slideshow" })).toBeEnabled();
     expect(noteCard("Pick 22a · 1917 · 1 leu")).toBeInTheDocument();
     // A note leaf reads as a catalog card even without a placeholder in the
-    // tree: same compact code line and the same ownership footer.
+    // Tree: same compact code line and the same ownership footer.
     expect(
       container.querySelector(".showcase-card--catalog.showcase-card--labels"),
     ).not.toBeNull();
@@ -548,7 +548,7 @@ describe("a presentation-only showcase", () => {
       screen.getByRole("group", { name: "Card layout" }),
     ).toBeInTheDocument();
     // The chips and meter keep their slots so the trailing controls never
-    // slide left on an empty showcase.
+    // Slide left on an empty showcase.
     expect(
       screen.getByRole("group", { name: "Card filters" }),
     ).toBeInTheDocument();
@@ -605,7 +605,7 @@ describe("the catalog card layouts", () => {
 
     expect(grid()).toHaveAttribute("data-catalog-layout", "rail");
     // The rail sizes its cards by column count; the photo size still feeds
-    // the labels grid and the grid's data attribute.
+    // The labels grid and the grid's data attribute.
     expect(grid()).toHaveAttribute("data-photo-size", "small");
     expect(grid().style.getPropertyValue("--showcase-card-min")).toBe("200px");
     expect(
@@ -751,8 +751,8 @@ describe("the catalog card layouts", () => {
 
 describe("the keyboard path through a catalog card", () => {
   // Tab walks the card body first (the slideshow opener), then the dots, then
-  // the ownership footer; arrow keys already move the card focus, so the
-  // picture is never a dead end. Focus never lands on the drag grip.
+  // The ownership footer; arrow keys already move the card focus, so the
+  // Picture is never a dead end. Focus never lands on the drag grip.
   test("the card body leads, then the actions menu, then the ownership label", async () => {
     expect.hasAssertions();
 
@@ -910,7 +910,7 @@ describe("the catalog checklist", () => {
     await user.click(screen.getByRole("button", { name: "Open grouping Sub" }));
 
     // Drilled into Sub the same chips count the two owned cards and the one
-    // unseen position under it, so the numbers agree with the grid.
+    // Unseen position under it, so the numbers agree with the grid.
     expect(
       await screen.findByRole("button", { name: "All (3)" }),
     ).toBeInTheDocument();
@@ -993,7 +993,7 @@ describe("the catalog checklist", () => {
       screen.getByRole("progressbar", { name: "Owned cards" }),
     ).toHaveAttribute("aria-valuemax", "4");
     // The filter chips are the one place the three counts appear; the rail
-    // beside them adds only the owned share.
+    // Beside them adds only the owned share.
     expect(screen.getByRole("button", { name: "All (4)" })).toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: "Owned (2)" }),
@@ -1030,9 +1030,9 @@ describe("the catalog checklist", () => {
     expect(screen.queryByText("Mark owned")).not.toBeInTheDocument();
     expect(screen.queryByText(/Add notes/)).not.toBeInTheDocument();
     // The identity lives on the card's rail, not in the cell's old window bar:
-    // the compact catalog code leads the photo and the metadata row carries
-    // denomination · date. The default grid is Small, which always uses the
-    // compact `P22a` catalog prefix.
+    // The compact catalog code leads the photo and the metadata row carries
+    // Denomination · date. The default grid is Small, which always uses the
+    // Compact `P22a` catalog prefix.
     expect(
       [...container.querySelectorAll(".showcase-catalog-code")].map(
         (code) => code.textContent,
@@ -1304,7 +1304,7 @@ describe("the catalog checklist", () => {
 
     const user = userEvent.setup();
     // A server that ignores the conversion answers 200 with the unchanged
-    // shell; the canvas must not claim the shell became a note.
+    // Shell; the canvas must not claim the shell became a note.
     vi.mocked(replaceCatalogEntryWithNote).mockResolvedValue({
       node: entryNode(
         ENTRY_NODE_ID,

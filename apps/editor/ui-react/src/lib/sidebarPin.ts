@@ -1,11 +1,11 @@
 // The sidebar rail expands on hover or keyboard focus and collapses again
-// when both leave. The pin holds it at the expanded width with neither, so it
-// becomes part of the layout instead of an overlay. One app-wide preference,
-// so it lives under its own key, like the filter commit mode.
+// When both leave. The pin holds it at the expanded width with neither, so it
+// Becomes part of the layout instead of an overlay. One app-wide preference,
+// So it lives under its own key, like the filter commit mode.
 export const sidebarPinStorageKey = "noteharbor.sidebarPinned";
 
 // A missing, invalid or unreadable value resolves to unpinned, which keeps
-// today's hover and focus behaviour.
+// Today's hover and focus behaviour.
 export function loadSidebarPinned(): boolean {
   if (typeof window === "undefined") {
     return false;
@@ -19,7 +19,7 @@ export function loadSidebarPinned(): boolean {
 }
 
 // A storage failure leaves the in-memory state in charge; it never blocks the
-// toggle.
+// Toggle.
 export function saveSidebarPinned(pinned: boolean): void {
   if (typeof window === "undefined") {
     return;

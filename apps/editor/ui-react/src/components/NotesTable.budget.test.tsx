@@ -15,9 +15,9 @@ import type { Note } from "../types/domain";
 import type { ComponentType } from "react";
 
 // The shared budget harness: a windowed virtualizer (only the rows in the
-// viewport render) and a per-commit note-row render counter. The counter wraps
-// the real memoized row, so a parent commit that leaves a row's props alone
-// does not count it.
+// Viewport render) and a per-commit note-row render counter. The counter wraps
+// The real memoized row, so a parent commit that leaves a row's props alone
+// Does not count it.
 vi.mock("../lib/useVirtualizer", async () => {
   const { makeWindowedVirtualizer } =
     await import("../test/windowedVirtualizer");
@@ -161,8 +161,8 @@ function makeDataTransfer() {
   };
 }
 
-// jsdom has no real horizontal overflow, so the pan helpers are told the
-// scroller is 1600 wide inside a 1000 viewport.
+// `jsdom` has no real horizontal overflow, so the pan helpers are told the
+// Scroller is 1600 wide inside a 1000 viewport.
 function armHorizontalOverflow(scroller: Element): Element {
   Object.defineProperty(scroller, "scrollWidth", {
     configurable: true,
@@ -182,8 +182,8 @@ beforeEach(() => {
   virtualizerStats.renders = 0;
   resetNoteRowRenders();
   // A drag preview is a clone appended to the document body, outside React's
-  // tree, so it outlives the table that made it. Drop any before the next
-  // render so queries only ever see the mounted table.
+  // Tree, so it outlives the table that made it. Drop any before the next
+  // Render so queries only ever see the mounted table.
   document
     .querySelectorAll(".table-drag-preview")
     .forEach((preview) => preview.remove());
@@ -203,9 +203,9 @@ beforeEach(() => {
 
 describe("NotesTable render budget", () => {
   // The budget from the performance spec, written down so a regression fails
-  // here instead of being felt as a stutter: one cursor move paints at most two
-  // note rows, a filter draft keystroke paints none, and a scroll tick commits
-  // the table body exactly once. Break any of these and this block goes red.
+  // Here instead of being felt as a stutter: one cursor move paints at most two
+  // Note rows, a filter draft keystroke paints none, and a scroll tick commits
+  // The table body exactly once. Break any of these and this block goes red.
   describe("performance guard rail", () => {
     test("a cursor move renders at most two note rows", async () => {
       expect.hasAssertions();
@@ -228,7 +228,7 @@ describe("NotesTable render budget", () => {
       }
 
       // Moving the highlight from one note to the next changes the two rows
-      // that carry it; every other row keeps its props and does not render.
+      // That carry it; every other row keeps its props and does not render.
       expect(noteRowRenderCount()).toBeLessThanOrEqual(2);
       expect(noteRowRenderCount()).toBeGreaterThan(0);
       // Stable row refs mean no detach/attach cycle per commit.
@@ -259,7 +259,7 @@ describe("NotesTable render budget", () => {
       }
 
       // The draft lives in the filter bar, so the table body never sees the
-      // keystroke.
+      // Keystroke.
       expect(noteRowRenderCount()).toBe(0);
     });
 
@@ -299,14 +299,14 @@ describe("NotesTable render budget", () => {
       }
 
       // Find defers its query like the filter draft: the urgent keystroke
-      // commits without touching the rows, and the deferred match update is
-      // the only extra commit. A remount would detach every row.
+      // Commits without touching the rows, and the deferred match update is
+      // The only extra commit. A remount would detach every row.
       expect(virtualizerStats.measureElementCalls).toBe(0);
       expect(virtualizerStats.renders).toBeLessThanOrEqual(
         MAX_DEFERRED_RENDERS,
       );
       // Only visible rows whose marks changed paint again: the `SER-1`
-      // matches on screen, not the whole window.
+      // Matches on screen, not the whole window.
       expect(noteRowRenderCount()).toBeLessThanOrEqual(MAX_FIND_ROW_RENDERS);
     });
 
@@ -332,11 +332,11 @@ describe("NotesTable render budget", () => {
       }
 
       // Two rows scrolled out at the top, two entered at the bottom; the rows
-      // that stayed in the window did not re-render.
+      // That stayed in the window did not re-render.
       expect(noteRowRenderCount()).toBeLessThanOrEqual(2);
       expect(noteRowRenderCount()).toBeGreaterThan(0);
       // One table commit per wheel tick: the custom scrollbar keeps its metrics
-      // to itself.
+      // To itself.
       expect(virtualizerStats.renders).toBe(1);
     });
   });
@@ -374,7 +374,7 @@ describe("NotesTable render budget", () => {
     });
 
     // Every visible row rendered once; a second commit for the same row set
-    // would push the count past the number of rows on screen.
+    // Would push the count past the number of rows on screen.
     {
       const visibleRows = container.querySelectorAll(
         "tbody tr.table-row-link",
@@ -426,7 +426,7 @@ describe("NotesTable render budget", () => {
 
         expect(scroller.scrollLeft).toBe(PAN_SCROLL_LEFT);
         // The shadow and the grabbing cursor are painted on the scroller itself,
-        // so the pan paints no row and does not commit the table body.
+        // So the pan paints no row and does not commit the table body.
         expect(scroller.classList.contains("is-panning")).toBe(true);
         expect(scroller.classList.contains("is-scrolled-x")).toBe(true);
         expect(noteRowRenderCount()).toBe(0);
@@ -713,8 +713,8 @@ describe("NotesTable render budget", () => {
         });
 
         // Hovering a drop target repaints exactly two rows: the dragged row, which
-        // gives up its own placeholder, and the row that takes it. The rest of the
-        // table body does not commit.
+        // Gives up its own placeholder, and the row that takes it. The rest of the
+        // Table body does not commit.
         expect(new Set(noteRowRenders.ids)).toEqual(
           new Set([1, DROP_TARGET_ROW_ID]),
         );
@@ -738,7 +738,7 @@ describe("NotesTable render budget", () => {
         });
 
         // Leaving the row for its own placeholder must not remove it, and must
-        // not repaint anything.
+        // Not repaint anything.
         expect(
           container.querySelectorAll(".table-drop-placeholder-row"),
         ).toHaveLength(1);

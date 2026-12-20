@@ -13,7 +13,7 @@ interface ShowcaseDuplicateChoicesProps {
 }
 
 // The target Showcase list. A Category copy disables a target that already
-// places the same category label.
+// Places the same category label.
 export function ShowcaseDuplicateChoices({
   busy,
   headingId,
@@ -75,7 +75,7 @@ interface ShowcaseDuplicateParentsProps {
 }
 
 // A Grouping copy is not top-level, so it asks for the container that will
-// hold it in the chosen Showcase.
+// Hold it in the chosen Showcase.
 export function ShowcaseDuplicateParents({
   busy,
   headingId,

@@ -1,9 +1,9 @@
 import { describe, expect, test } from "vitest";
 import { styles } from "./test/stylesSource";
 
-// jsdom cannot evaluate `prefers-reduced-motion`, so the note card's swap
-// motion is pinned here over the stylesheet source: the two faces cross-fade,
-// and the reduced-motion block drops that transition (presentation spec §8).
+// `jsdom` cannot evaluate `prefers-reduced-motion`, so the note card's swap
+// Motion is pinned here over the stylesheet source: the two faces cross-fade,
+// And the reduced-motion block drops that transition (presentation spec §8).
 
 function requireMatch(source: string, pattern: RegExp): RegExpMatchArray {
   const match = source.match(pattern);
@@ -170,7 +170,7 @@ describe("showcase note/grouping card heights", () => {
     expect(fill).not.toBeNull();
     expect(fill[1]).toMatch(/flex:\s*1/);
     // One frame per item: the cell owns the border, the card inside never
-    // paints a second one.
+    // Paints a second one.
     expect(fill[1]).toMatch(/border-color:\s*transparent/);
     expect(fill[1]).toMatch(/background:\s*transparent/);
   });
@@ -179,7 +179,7 @@ describe("showcase note/grouping card heights", () => {
     expect.hasAssertions();
 
     // A card-sized empty tile read as a missing specimen; the add action is a
-    // one-line bar spanning the whole row instead.
+    // One-line bar spanning the whole row instead.
     const bar = requireMatch(
       styles,
       /\n\.showcase-grid > \.showcase-ghost-add--bar\s*\{([^}]*)\}/,
@@ -262,7 +262,7 @@ describe("showcase note/grouping card heights", () => {
   });
 
   // The identity column is a share of the card, not a fixed strip: a wide
-  // card's photo gives the extra width to the text instead of keeping it.
+  // Card's photo gives the extra width to the text instead of keeping it.
   test("the rail's identity column grows with a wide card", () => {
     expect.hasAssertions();
 
@@ -274,7 +274,7 @@ describe("showcase note/grouping card heights", () => {
     );
 
     // Every rail card reads the one value, so groupings and catalog cards keep
-    // a single identity line in a row.
+    // A single identity line in a row.
     {
       const catalog = requireMatch(
           styles,
@@ -297,7 +297,7 @@ describe("showcase note/grouping card heights", () => {
   });
 
   // The rail stack has the vertical room the folio's fixed row lacks, so the
-  // contents list breaks across lines instead of ending in an ellipsis.
+  // Contents list breaks across lines instead of ending in an ellipsis.
   test("the rail contents list wraps instead of truncating", () => {
     expect.hasAssertions();
 

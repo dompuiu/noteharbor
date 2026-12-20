@@ -21,9 +21,9 @@ import { matchesCatalogFamily } from "./catalogFamily";
 import { textValue } from "./text";
 
 // Filtering, sorting, and URL-condition helpers shared by the Table screen,
-// the All notes screen, and the Showcase note picker. The logic used to live
-// in NotesTable.jsx; it moved here unchanged so every screen reads one
-// definition of filter and sort semantics.
+// The All notes screen, and the Showcase note picker. The logic used to live
+// In NotesTable.jsx; it moved here unchanged so every screen reads one
+// Definition of filter and sort semantics.
 
 type ColumnLookup = (key: string) => TableColumn | null;
 
@@ -115,9 +115,9 @@ function parseScalarFilters(
 }
 
 // The table's catalog filter is a prefix filter, not the catalog-family rule:
-// it accepts any non-digit suffix (`22-3` matches `22`), which keeps separator
-// notations searchable. A letters-only filter still has to reach letter-prefixed
-// numbers (`M` matches `M1`), so it skips the digit guard entirely.
+// It accepts any non-digit suffix (`22-3` matches `22`), which keeps separator
+// Notations searchable. A letters-only filter still has to reach letter-prefixed
+// Numbers (`M` matches `M1`), so it skips the digit guard entirely.
 function matchesCatalogFilterValue(
   noteValue: string,
   filterValue: string,
@@ -232,14 +232,14 @@ export function noteOrderValue(note: Note): number {
 }
 
 // One shared collator: same result as String.localeCompare with these
-// options, without rebuilding the collator on every comparison.
+// Options, without rebuilding the collator on every comparison.
 const rowSortCollator = new Intl.Collator(undefined, {
   numeric: true,
   sensitivity: "base",
 });
 
 // Filter chips: one field, one value, optionally negated. Values inside a
-// field are ORed; different fields are ANDed; a negation must not match.
+// Field are ORed; different fields are ANDed; a negation must not match.
 function groupConditions(
   conditions: readonly FilterCondition[] | null | undefined,
 ): Map<FilterField, FilterCondition[]> {
@@ -324,7 +324,7 @@ export function filterNotesByConditions(
 }
 
 // Which columns each row matched, so the table can mark the terms instead of
-// leaving the collector to guess why a row is there.
+// Leaving the collector to guess why a row is there.
 export function marksForNote(
   note: Note,
   conditions: readonly FilterCondition[] | null | undefined,
@@ -407,10 +407,10 @@ export function sortNotesBySort(
   {
     const sortValue = getColumn(sortKey)?.sortValue ?? null,
       // Ordering on the printed text is wrong the moment a column carries a
-      // number or a date (`1917` vs `01/01/1917`, `1,000 Lei` vs `100 Lei`), so
-      // a column that can be read declares its own comparable value. Read both
-      // once per note: a comparator would run the column's parser O(n log n)
-      // times instead of n.
+      // Number or a date (`1917` vs `01/01/1917`, `1,000 Lei` vs `100 Lei`), so
+      // A column that can be read declares its own comparable value. Read both
+      // Once per note: a comparator would run the column's parser O(n log n)
+      // Times instead of n.
       decorated = noteList.map((note) => ({
         note,
         text: valueToString(note, sortKey, getColumn).toLowerCase(),
@@ -432,13 +432,13 @@ export function sortNotesBySort(
 
         if (leftMissing && rightMissing) {
           // Both unreadable: fall back to the printed text, in the same
-          // direction, so a column of free-form values still reverses.
+          // Direction, so a column of free-form values still reverses.
           const result = rowSortCollator.compare(left.text, right.text);
           return sortDirection === "asc" ? result : -result;
         }
 
         // An unreadable value is an absence, not a smallest value: it sits at
-        // the end in both directions instead of leading "sorted by date".
+        // The end in both directions instead of leading "sorted by date".
         return leftMissing ? 1 : -1;
       }
 
@@ -456,9 +456,9 @@ export function sortNotesBySort(
 }
 
 // One composition for both note tables: optional collection scope, then the
-// filter chips, then the order. `collectionSortKey` names the key that means
+// Filter chips, then the order. `collectionSortKey` names the key that means
 // "group by collection" on the All notes screen; the Table screen leaves it
-// null and sorts by its own display order.
+// Null and sorts by its own display order.
 export function applyNoteView(
   noteList: Note[],
   {
@@ -494,8 +494,8 @@ export function applyNoteView(
 }
 
 // The All notes screen's collection sort: collection sidebar order, then each
-// collection's own note order. Direction reverses only the collection blocks,
-// so descending still reads naturally inside a collection.
+// Collection's own note order. Direction reverses only the collection blocks,
+// So descending still reads naturally inside a collection.
 function sortNotesByCollection(
   noteList: Note[],
   direction: SortDirection,
@@ -521,7 +521,7 @@ function sortNotesByCollection(
 }
 
 // Clicking a tag in either table applies it as a Tags chip. A plain click adds
-// to the current Tags chips; Shift replaces them.
+// To the current Tags chips; Shift replaces them.
 export function addTagCondition(
   conditions: FilterCondition[],
   tagName: string,

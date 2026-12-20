@@ -11,8 +11,8 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 
 // The sibling chip and Compare tray drive the real shell with the web API
-// mocked, following the other Showcase app tests. The server owns the sibling
-// key, so the tray's list is a mocked endpoint response.
+// Mocked, following the other Showcase app tests. The server owns the sibling
+// Key, so the tray's list is a mocked endpoint response.
 vi.mock("./lib/api", () => ({
   createCatalogEntry: vi.fn(),
   createCategory: vi.fn(),
@@ -472,7 +472,7 @@ describe("the compare tray", () => {
     await waitFor(() => expect(replace).toHaveFocus());
 
     // Arrows from the footer return to the selected card without losing the
-    // pick, then keep walking from there.
+    // Pick, then keep walking from there.
     await user.keyboard("{ArrowRight}");
     {
       const picked = within(tray).getByRole("button", {

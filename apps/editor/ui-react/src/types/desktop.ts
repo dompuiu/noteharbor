@@ -1,6 +1,6 @@
 // The desktop bridge the Tauri shell injects as `window.noteHarborDesktop`.
 // Every method is optional: the browser build has no bridge at all, and the
-// callers probe `typeof bridge.method === "function"` before using one.
+// Callers probe `typeof bridge.method === "function"` before using one.
 
 export interface TableStateRecord {
   sortKey?: string | null;

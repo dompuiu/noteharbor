@@ -11,7 +11,7 @@ interface ShowcaseNotePickerActionsProps {
 }
 
 // The picker footer: the count (with the selection carried across filters)
-// and the add buttons.
+// And the add buttons.
 export function ShowcaseNotePickerActions({
   addError,
   availableCount,

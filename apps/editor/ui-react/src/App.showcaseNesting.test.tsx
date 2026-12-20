@@ -389,7 +389,7 @@ describe("showcase nesting", () => {
         expect(drawer).not.toBeNull();
 
         // The card ends above its drawer and a gap separates them; the browser
-        // fires a leave on the cell there, which must not unmount the rows.
+        // Fires a leave on the cell there, which must not unmount the rows.
         await act(async () => {
           target.dispatchEvent(
             dragEvent("dragleave", {
@@ -404,7 +404,7 @@ describe("showcase nesting", () => {
         ).not.toBeNull();
 
         // The drawer's own surface (its title and padding) is a drop target too:
-        // releasing there appends to the grouping rather than doing nothing.
+        // Releasing there appends to the grouping rather than doing nothing.
         mockRect(drawer, DRAWER_WIDTH, DRAWER_HEIGHT);
         act(() => {
           drawer.dispatchEvent(
@@ -471,7 +471,7 @@ describe("showcase nesting", () => {
     }
 
     // The new spring is still filling; the rows already open must not unmount
-    // until the 450 ms swap.
+    // Until the 450 ms swap.
     expect(document.querySelector(".showcase-spring-drawer")).toHaveAttribute(
       "data-showcase-spring",
       "21",

@@ -4,9 +4,9 @@ import { createPortal } from "react-dom";
 
 // The shared shell for the panels the selection bar opens (Tags, Ownership).
 // They hang above the bar instead of covering the table as a modal: the rows
-// the change will touch stay visible and the bar underneath stays in place.
+// The change will touch stay visible and the bar underneath stays in place.
 // The shell owns placement, the close button, Escape and the Tab trap; each
-// panel owns only its staged value and the Table screen owns the write.
+// Panel owns only its staged value and the Table screen owns the write.
 const panelGap = 6,
   viewportMargin = 12,
   maxPanelHeight = 560,
@@ -16,8 +16,8 @@ const panelGap = 6,
   viewportHeightShare = 0.7;
 
 // Anchors the panel's bottom edge just above the selection bar, centred over
-// it and clamped to the viewport. Using `bottom` rather than a measured `top`
-// keeps the panel attached when its content grows or shrinks.
+// It and clamped to the viewport. Using `bottom` rather than a measured `top`
+// Keeps the panel attached when its content grows or shrinks.
 function panelLayout(anchor: Element | null, width: number) {
   const clampedWidth = Math.min(width, window.innerWidth - viewportMargin * 2),
     barBox = anchor?.getBoundingClientRect() ?? null,
@@ -108,8 +108,8 @@ export function BulkPanel({
   }, [focusRef]);
 
   // A failed write leaves the panel open for a retry, but the disabled Apply
-  // button that had focus is now gone (or re-enabled unfocused). Move focus to
-  // the panel itself so Escape and the Tab trap work again.
+  // Button that had focus is now gone (or re-enabled unfocused). Move focus to
+  // The panel itself so Escape and the Tab trap work again.
   useEffect(() => {
     if (error) {
       panelRef.current?.focus();

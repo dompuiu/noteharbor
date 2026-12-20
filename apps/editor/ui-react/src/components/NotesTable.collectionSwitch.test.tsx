@@ -100,7 +100,7 @@ describe("NotesTable collection switch scroll reset", () => {
       }
 
       // Simulate the user having panned right and scrolled down in the first
-      // collection. One scroller owns both axes.
+      // Collection. One scroller owns both axes.
       scroller.scrollLeft = SCROLL_LEFT_OFFSET;
       scroller.scrollTop = SCROLL_TOP_OFFSET;
 
@@ -135,8 +135,8 @@ describe("NotesTable collection switch scroll reset", () => {
     });
 
     // The virtualized rows render through the table scroller, so its offset
-    // has to reset too — otherwise the new collection opens part-way down its
-    // rows.
+    // Has to reset too — otherwise the new collection opens part-way down its
+    // Rows.
     expect(scrollToOffsetMock).toHaveBeenCalledWith(0);
   });
 

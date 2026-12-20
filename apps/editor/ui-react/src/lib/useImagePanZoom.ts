@@ -103,17 +103,17 @@ export function useImagePanZoom({
     [zoomScale, setZoomScale] = useState(0);
 
   // Panning updates the offset on every pointer move; the key handler reads
-  // it through a ref so its window listener is not torn down and re-added for
-  // each of those renders. The zoom scale is mirrored because a measurement
-  // queued by the previous render can arrive after the reader has left the
-  // zoom: it must read the scale in hand, not the one it was scheduled with.
+  // It through a ref so its window listener is not torn down and re-added for
+  // Each of those renders. The zoom scale is mirrored because a measurement
+  // Queued by the previous render can arrive after the reader has left the
+  // Zoom: it must read the scale in hand, not the one it was scheduled with.
   useLayoutEffect(() => {
     zoomScaleRef.current = zoomScale;
   }, [zoomScale]);
 
   // An axis with no overflow has nothing to pan, so it keeps the image
-  // centred. Without this a zoomed plate smaller than the well would snap to
-  // the top-left corner on its first step.
+  // Centred. Without this a zoomed plate smaller than the well would snap to
+  // The top-left corner on its first step.
   function clampOffset(
     nextOffset: Offset,
     scale = zoomScale,
@@ -152,7 +152,7 @@ export function useImagePanZoom({
     {
       const maxZoomScale = getMaxZoomScale(fitScale),
         // A broken scan still shows the instrument, but every control in it is
-        // inert: there are no pixels to step through.
+        // Inert: there are no pixels to step through.
         canZoomIn = canZoomInFrom({
           fitScale,
           fullLoaded,
@@ -178,12 +178,12 @@ export function useImagePanZoom({
         });
 
       // The fitted box is what the plate occupies in the fit view. While the
-      // popover is zoomed the image is lifted out of the flow and sized inline, so
-      // lifting that inline size for one synchronous read measures the fit again.
+      // Popover is zoomed the image is lifted out of the flow and sized inline, so
+      // Lifting that inline size for one synchronous read measures the fit again.
       // Without this, switching from one face to the other would keep the old
-      // face's fit, and with it a wrong zoom ladder and 1:1 stop. Only the image is
-      // touched, so a measurement that arrives after the reader has left the zoom
-      // cannot leave the well itself in the zoomed layout.
+      // Face's fit, and with it a wrong zoom ladder and 1:1 stop. Only the image is
+      // Touched, so a measurement that arrives after the reader has left the zoom
+      // Cannot leave the well itself in the zoomed layout.
       function measureFitBox(image: HTMLImageElement, natural: Size): void {
         const zoomedNow = zoomScaleRef.current > 0,
           inlineStyle = image.getAttribute("style") || "";
@@ -210,9 +210,9 @@ export function useImagePanZoom({
               height: imageRect.height,
             },
             // A face whose fit is larger than the retained zoom would leave the
-            // plate below its own fit. The zoom view is never smaller than the fit,
-            // so clamp the retained scale up to this face's fit rather than dropping
-            // the zoom: the front/back switch keeps it.
+            // Plate below its own fit. The zoom view is never smaller than the fit,
+            // So clamp the retained scale up to this face's fit rather than dropping
+            // The zoom: the front/back switch keeps it.
             faceFitScale = natural.width > 0 ? fitted.width / natural.width : 0;
 
           if (
@@ -332,7 +332,7 @@ export function useImagePanZoom({
         }
 
         // A step up needs this scan's measured fit; a step back only needs the
-        // zoom already held, so it still works while the next scan loads.
+        // Zoom already held, so it still works while the next scan loads.
         if (!fullLoaded || !fitScale) {
           return;
         }
@@ -431,7 +431,7 @@ export function useImagePanZoom({
       }
 
       // A modified arrow moves the plate by a fraction of the overflow on that
-      // axis, so the step gets shorter near an edge.
+      // Axis, so the step gets shorter near an edge.
       function panStep(direction: Direction): void {
         if (direction === "left") {
           panBy(overflowX * PAN_OVERFLOW_FRACTION, 0);
@@ -496,8 +496,8 @@ export function useImagePanZoom({
       }
 
       // A wheel over the plate zooms at the pointer. The overlay is a fixed room,
-      // so scrolling it would only walk the page behind: the wheel belongs to the
-      // image, and the native non-passive listener is what cancels the default.
+      // So scrolling it would only walk the page behind: the wheel belongs to the
+      // Image, and the native non-passive listener is what cancels the default.
       {
         const onImageWheel = useEffectEvent((event: WheelEvent) => {
           event.preventDefault();
@@ -511,9 +511,9 @@ export function useImagePanZoom({
 
         // React delegates `wheel` through a passive root listener, where
         // `preventDefault()` is a no-op (and warns). The image owns a native,
-        // non-passive listener instead so zooming does not also scroll the overlay.
+        // Non-passive listener instead so zooming does not also scroll the overlay.
         // The listener is attached once per painted image and reads the latest
-        // handler, so it is never torn down and re-added while zooming.
+        // Handler, so it is never torn down and re-added while zooming.
         useEffect(() => {
           const image = imageRef.current;
 
@@ -528,7 +528,7 @@ export function useImagePanZoom({
       }
 
       // The zoom belongs to the note, not the face: a note's front and back keep
-      // the chosen scale, while opening another note returns the popover to Fit.
+      // The chosen scale, while opening another note returns the popover to Fit.
       {
         const [zoomedNoteKey, setZoomedNoteKey] = useState(noteKey);
         if (zoomedNoteKey !== noteKey) {
@@ -543,10 +543,10 @@ export function useImagePanZoom({
       }, [noteKey]);
 
       // Measuring is only needed for zoom and the level readout, so let the new
-      // plate paint first. A layout effect here forced a rect read and a second
-      // synchronous render before every page could appear. The overlay is watched
-      // beside the well: zooming pins the well's height, and the observer catches
-      // any size change after a face switch or a window resize.
+      // Plate paint first. A layout effect here forced a rect read and a second
+      // Synchronous render before every page could appear. The overlay is watched
+      // Beside the well: zooming pins the well's height, and the observer catches
+      // Any size change after a face switch or a window resize.
       {
         const lastMeasuredSrcRef = useRef<string | null>(null),
           measurePlate = useEffectEvent((includeImage: boolean) => {

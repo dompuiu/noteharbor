@@ -11,8 +11,8 @@ interface ImportArchivePanelProps {
 
 // The import card: the mode choice, the drop zone and the archive picker.
 // `busy` is the server's own operation state, which freezes every control;
-// the panel's own `submittingArchive` freezes the same controls during the
-// upload.
+// The panel's own `submittingArchive` freezes the same controls during the
+// Upload.
 export function ImportArchivePanel({
   busy,
   transfer,

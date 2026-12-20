@@ -2,14 +2,14 @@ import { Profiler, useEffect, useMemo, useRef } from "react";
 import type { CSSProperties, ReactNode } from "react";
 
 // The note rows add their id here while they render (see NoteRow.jsx), and the
-// profiler callback drains the set after each commit. A dev-only global means
-// the row does not import the overlay (or React's Profiler) unless the readout
-// is switched on.
+// Profiler callback drains the set after each commit. A dev-only global means
+// The row does not import the overlay (or React's Profiler) unless the readout
+// Is switched on.
 const PERF_ROWS_KEY = "__noteHarborPerfRows",
   // Commits from one interaction can land in a burst: a data update, then a
-  // nested layout update or a passive reset with no row renders. Keep the burst
-  // together so a trailing empty commit cannot overwrite the rows the burst did
-  // render. A pause longer than this starts a new burst.
+  // Nested layout update or a passive reset with no row renders. Keep the burst
+  // Together so a trailing empty commit cannot overwrite the rows the burst did
+  // Render. A pause longer than this starts a new burst.
   burstGapMs = 200,
   panelStyle: CSSProperties = {
     position: "fixed",
@@ -33,7 +33,7 @@ const PERF_ROWS_KEY = "__noteHarborPerfRows",
 export { PERF_ROWS_KEY };
 
 // The dev readout's row set is optional: it exists only while the overlay is
-// mounted, so the global carries it as an optional property.
+// Mounted, so the global carries it as an optional property.
 type PerfGlobal = typeof globalThis & {
   __noteHarborPerfRows?: Set<number>;
 };
@@ -43,10 +43,10 @@ function perfGlobal(): PerfGlobal {
 }
 
 // Called from a lazy state initializer, before any row renders, and again from
-// the mount effect. The effect re-registers after StrictMode's simulated
-// unmount deletes the global; keeping the creation in a hook plus effect (not
-// a bare render-time call) stops the compiler from caching the lookup across
-// that cleanup.
+// The mount effect. The effect re-registers after StrictMode's simulated
+// Unmount deletes the global; keeping the creation in a hook plus effect (not
+// A bare render-time call) stops the compiler from caching the lookup across
+// That cleanup.
 function registerRowSet(rows: Set<number>): Set<number> {
   const globals = perfGlobal();
 
@@ -68,8 +68,8 @@ function newRowSet(): Set<number> {
 }
 
 // Wrap the Table screen when the URL carries the `perf` flag. React's commit
-// time is the number that matters for this work, and the row count tells you
-// how much of the table the commit actually touched.
+// Time is the number that matters for this work, and the row count tells you
+// How much of the table the commit actually touched.
 interface TablePerfOverlayProps {
   children: ReactNode;
 }
@@ -85,7 +85,7 @@ export default function TablePerfOverlay({ children }: TablePerfOverlayProps) {
     durationRef = useRef<HTMLSpanElement | null>(null),
     rowsRef = useRef<HTMLSpanElement | null>(null),
     // The profiler callback can run before the panel's refs are attached on the
-    // first commit, so keep the latest numbers here and paint them after mount.
+    // First commit, so keep the latest numbers here and paint them after mount.
     latestRef = useRef({ duration: "-", rows: "- rows" }),
     burstRef = useRef<CommitBurst | null>(null);
 
@@ -109,7 +109,7 @@ export default function TablePerfOverlay({ children }: TablePerfOverlayProps) {
       }
     };
     // The panel is painted once on mount; later commits paint from the
-    // profiler callback itself, before re-rendering anything.
+    // Profiler callback itself, before re-rendering anything.
   }, [rows]);
 
   function handleRender(
@@ -161,7 +161,7 @@ export default function TablePerfOverlay({ children }: TablePerfOverlayProps) {
       });
     } catch {
       // User Timing options are missing in older engines; the panel still
-      // reports the same numbers.
+      // Reports the same numbers.
     }
   }
 

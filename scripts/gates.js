@@ -1,13 +1,13 @@
 // Commit gates driven by staged paths.
 //
-// Each gate names the Git paths that trigger it, the package.json script to
-// run, the tools it needs, and the message and fix hints printed on failure.
+// Each gate names the Git paths that trigger it, the `package.json` script to
+// Run, the tools it needs, and the message and fix hints printed on failure.
 // `scripts/run-pre-commit.js` reads this list, and `scripts/gates.test.js`
-// checks that the package.json scripts stay covered.
+// Checks that the `package.json` scripts stay covered.
 //
 // Paths are Git pathspecs, matched by `git diff --cached`. A pathspec without a
-// positive match selects everything except its patterned paths, which is how
-// the format gate skips Rust files and Cargo.lock.
+// Positive match selects everything except its patterned paths, which is how
+// The format gate skips Rust files and Cargo.lock.
 
 /**
  * @typedef {{ message: string, install?: string }} MissingTool
@@ -344,8 +344,8 @@ const PATH_TOOLS = new Set(["cargo", "cargo-deny", "flutter"]),
             "node_modules is missing; skipping the duplication gate for this commit.",
           ),
           // Rust-only commits must still run before pnpm install. UI, Dart, and
-          // other non-Rust source paths fail earlier on their own node_modules
-          // gate, so only the duplication gate can be reached without it.
+          // Other non-Rust source paths fail earlier on their own node_modules
+          // Gate, so only the duplication gate can be reached without it.
           optional: true,
         },
       ],

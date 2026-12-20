@@ -36,9 +36,9 @@ interface UseTableCommandsOptions {
 }
 
 // The filter, focus and paging commands the screen's chrome calls. Each one
-// keeps its existing contract: Reset view leaves the column choice alone, a
-// delete asks the next list to land the cursor, and a bar exit falls back to
-// the selection when no row cursor is painted.
+// Keeps its existing contract: Reset view leaves the column choice alone, a
+// Delete asks the next list to land the cursor, and a bar exit falls back to
+// The selection when no row cursor is painted.
 export function useTableCommands({
   activeNoteId,
   cursor,
@@ -60,8 +60,8 @@ export function useTableCommands({
   }
 
   // The row a bar exit returns to: the live keyboard cursor when it still
-  // exists, otherwise the row selected most recently (the end of the
-  // selection array, which is also the checkbox the user touched last).
+  // Exists, otherwise the row selected most recently (the end of the
+  // Selection array, which is also the checkbox the user touched last).
   function bulkBarExitNoteId() {
     if (
       activeNoteId != null &&
@@ -85,7 +85,7 @@ export function useTableCommands({
     }
 
     // A mounted row focuses its control at once; a virtualized one scrolls in
-    // and lets the row ref callback finish the focus when it mounts.
+    // And lets the row ref callback finish the focus when it mounts.
     cursor.requestFocus(noteId, { after, selector });
   }
 

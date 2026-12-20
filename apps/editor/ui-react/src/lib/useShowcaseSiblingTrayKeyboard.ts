@@ -7,8 +7,8 @@ import { useWindowShortcuts } from "./useWindowShortcuts";
 import type { Note } from "../types/domain";
 
 // The Compare tray's focus stops: every enabled control, and the arrow walk
-// over the pinned photo and each selectable sibling. Disabled cards (already
-// in this Showcase) are not stops, so the arrows never land on a dead control.
+// Over the pinned photo and each selectable sibling. Disabled cards (already
+// In this Showcase) are not stops, so the arrows never land on a dead control.
 const TRAY_STOP = "[data-showcase-tray-stop]:not(:disabled)";
 
 interface UseShowcaseSiblingTrayKeyboardOptions {
@@ -54,8 +54,8 @@ function focusTrayStopAt(panel: HTMLElement | null, index: number) {
 }
 
 // Clamped, not wrapped, matching the Showcase canvas walk. Arrows pressed in
-// the footer jump back to the filmstrip, so the selected sibling stays one key
-// away after focus moves to Replace note.
+// The footer jump back to the filmstrip, so the selected sibling stays one key
+// Away after focus moves to Replace note.
 function moveTrayFocus(panel: HTMLElement | null, offset: number) {
   const stops = trayStops(panel);
 
@@ -72,8 +72,8 @@ function moveTrayFocus(panel: HTMLElement | null, offset: number) {
 
     if (currentIndex < 0) {
       // Enter hands focus to Replace note; an arrow brings it back to the pick
-      // instead of restarting the filmstrip. With no pick yet, the walking
-      // direction still decides which end to enter from.
+      // Instead of restarting the filmstrip. With no pick yet, the walking
+      // Direction still decides which end to enter from.
       const selectedStop = panel?.querySelector<HTMLElement>(
         `.showcase-tray-card.is-selected ${TRAY_STOP}`,
       );
@@ -130,10 +130,10 @@ export function useShowcaseSiblingTrayKeyboard({
   }, [panelRef]);
 
   // The tray opens with the first available sibling focused, so the arrows
-  // and a quick Enter work without a Tab. A reload (Try again) lands here too:
-  // its button unmounts, so focus would otherwise fall to the page behind the
-  // scrim. A user already moving inside the tray keeps their place. With no
-  // available sibling, or on an error, the panel takes focus and still owns
+  // And a quick Enter work without a Tab. A reload (Try again) lands here too:
+  // Its button unmounts, so focus would otherwise fall to the page behind the
+  // Scrim. A user already moving inside the tray keeps their place. With no
+  // Available sibling, or on an error, the panel takes focus and still owns
   // Esc and the Tab trap.
   useEffect(() => {
     if (loading) {

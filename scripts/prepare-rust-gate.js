@@ -2,15 +2,15 @@
 // Prepare the native inputs the workspace Rust gate needs.
 //
 // On Linux, `cargo clippy --workspace` and `cargo test --workspace` compile
-// editor_desktop_tauri. Its GTK, WebKit, and DBus dependencies build through
-// pkg-config, and without the development packages the first error is a wall
-// of output from a dependency build script. Check the modules first and name
-// the apt packages to install.
+// `editor_desktop_tauri`. Its GTK, WebKit, and DBus dependencies build through
+// `pkg-config`, and without the development packages the first error is a wall
+// Of output from a dependency build script. Check the modules first and name
+// The apt packages to install.
 //
 // The Tauri build script also copies bundle.resources, which points at the
-// gitignored apps/editor/ui-react/dist. That directory only exists after a UI
-// build, so create a placeholder when it is missing. The Rust gate must not
-// need the UI toolchain, and a real UI build replaces the placeholder.
+// Gitignored apps/editor/ui-react/dist. That directory only exists after a UI
+// Build, so create a placeholder when it is missing. The Rust gate must not
+// Need the UI toolchain, and a real UI build replaces the placeholder.
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";

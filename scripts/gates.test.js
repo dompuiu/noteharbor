@@ -1,6 +1,6 @@
 // Keep the commit gate manifest honest: every script a gate runs exists in
-// package.json, and every leaf lint, test, or gate script is covered by a gate,
-// the pre-push hook, or a written exemption.
+// `package.json`, and every leaf lint, test, or gate script is covered by a gate,
+// The pre-push hook, or a written exemption.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";

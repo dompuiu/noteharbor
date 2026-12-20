@@ -1,9 +1,9 @@
 import { describe, expect, test } from "vitest";
 import { styles } from "./test/stylesSource";
 
-// jsdom cannot place a fixed element over a scrolling canvas, so the drag
-// dock's contract is pinned over the stylesheet source: it floats, it never
-// joins the flow, and only its chips take the pointer.
+// `jsdom` cannot place a fixed element over a scrolling canvas, so the drag
+// Dock's contract is pinned over the stylesheet source: it floats, it never
+// Joins the flow, and only its chips take the pointer.
 
 function rule(selector: string): string {
   const start = styles.indexOf(`${selector} {`);

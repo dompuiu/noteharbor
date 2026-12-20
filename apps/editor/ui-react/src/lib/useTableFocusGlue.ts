@@ -44,8 +44,8 @@ interface UseTableFocusGlueOptions {
 }
 
 // The table's focus and scroll glue: every effect that decides where the cursor
-// lands after a load, a delete, a create, a slide closes, or a click leaves the
-// rows. Kept in one hook because they share the same refs and run in one order.
+// Lands after a load, a delete, a create, a slide closes, or a click leaves the
+// Rows. Kept in one hook because they share the same refs and run in one order.
 export function useTableFocusGlue({
   allVisibleSelected,
   clearRowCursor,
@@ -94,9 +94,9 @@ export function useTableFocusGlue({
   }, [conditions, sortDirection, sortKey]);
 
   // Switching collections opens a fresh table view at its first fields and
-  // first rows, not where the previous collection was left. The notes load
-  // unmounts the scrollers, so a reset issued before the remount is lost —
-  // reset again once the new table has mounted (loading false).
+  // First rows, not where the previous collection was left. The notes load
+  // Unmounts the scrollers, so a reset issued before the remount is lost —
+  // Reset again once the new table has mounted (loading false).
   {
     const resetCollectionScroll = useEffectEvent(() => {
       resetColumnScroll();
@@ -118,12 +118,12 @@ export function useTableFocusGlue({
   }
 
   // A changed filter or sort produces a new row order: drop any keyboard
-  // focus target from the previous order (including a not-yet-landed
-  // virtualized focus) so the next ArrowDown starts at the first row of
-  // the new order. The active-row cue belongs to the old order too, and so
-  // do the last-focused-row memory and any focus still waiting on a list
-  // change: they name rows of the old order. A collection switch is a new
-  // order too.
+  // Focus target from the previous order (including a not-yet-landed
+  // Virtualized focus) so the next ArrowDown starts at the first row of
+  // The new order. The active-row cue belongs to the old order too, and so
+  // Do the last-focused-row memory and any focus still waiting on a list
+  // Change: they name rows of the old order. A collection switch is a new
+  // Order too.
   {
     const clearOrderScopedFocus = useEffectEvent(() => {
       cursor.cancelPendingFocus();
@@ -142,8 +142,8 @@ export function useTableFocusGlue({
 
   // Land a focus request that was made while the list was still settling.
   // The note is looked up instead of focused at request time because a
-  // create appends it and a delete removes a neighbour, and neither is in
-  // the list on the render that started the request.
+  // Create appends it and a delete removes a neighbour, and neither is in
+  // The list on the render that started the request.
   {
     const landDeferredFocus = useEffectEvent(() => {
       const noteId = deferredRowFocusNoteIdRef.current;
@@ -155,16 +155,16 @@ export function useTableFocusGlue({
           focusRowByNoteId(noteId);
         } else if (orderedNotes.length === 0) {
           // The request named a note that left the view (moved to another
-          // collection, fell out of the filter) and took the last row with it:
-          // there is no row to land on, so use the anchor rather than <body>.
+          // Collection, fell out of the filter) and took the last row with it:
+          // There is no row to land on, so use the anchor rather than <body>.
           focusTableAnchor();
         }
         return;
       }
 
       // A delete that emptied the view asked for the anchor, but the editor
-      // overlay was still mounted (and inert) when it made the request; land it
-      // now that the list has settled.
+      // Overlay was still mounted (and inert) when it made the request; land it
+      // Now that the list has settled.
       if (deferredAnchorFocusRef.current) {
         deferredAnchorFocusRef.current = false;
         focusTableAnchor();
@@ -176,9 +176,9 @@ export function useTableFocusGlue({
     }, [orderedNotes]);
 
     // Reveal the notes handed over by a move or a create in another collection
-    // once this table's own rows have landed. It deliberately runs after the
-    // collection-switch reset above: that reset is how the new collection opens
-    // at the top, and a reveal issued earlier is undone before its row mounts.
+    // Once this table's own rows have landed. It deliberately runs after the
+    // Collection-switch reset above: that reset is how the new collection opens
+    // At the top, and a reveal issued earlier is undone before its row mounts.
     {
       const revealHandedOverNotes = useEffectEvent(() => {
         const pendingIds = pendingHighlightNoteIdsRef.current;
@@ -199,8 +199,8 @@ export function useTableFocusGlue({
 
           if (presentIds.length === 0) {
             // The destination settled without these notes (deleted by someone else,
-            // or moved on again). Drop the hand-off rather than let a later reload
-            // in this collection scroll to rows the collector did not just move.
+            // Or moved on again). Drop the hand-off rather than let a later reload
+            // In this collection scroll to rows the collector did not just move.
             pendingHighlightNoteIdsRef.current = null;
             return undefined;
           }
@@ -208,9 +208,9 @@ export function useTableFocusGlue({
           pendingHighlightNoteIdsRef.current = null;
 
           // Pinning the first moved note to the top shows the whole moved block;
-          // scrolling just far enough would stop with the first row at the bottom
-          // edge and the rest below it. Near the end of the list the scroller
-          // clamps, which still leaves the block in view.
+          // Scrolling just far enough would stop with the first row at the bottom
+          // Edge and the rest below it. Near the end of the list the scroller
+          // Clamps, which still leaves the block in view.
           {
             const frameId = window.requestAnimationFrame(() => {
               focusRowByNoteId(presentIds[0], { pinToTop: true });
@@ -262,8 +262,8 @@ export function useTableFocusGlue({
     useLayoutEffect(() => {
       // The close hand-off waits for the commit that unmounts the overlay
       // (and clears the table's `inert`): a focus call made while `closeEditor`
-      // is still running lands in the inert subtree and is refused, which would
-      // leave the painted cursor without real focus and swallow the next Space.
+      // Is still running lands in the inert subtree and is refused, which would
+      // Leave the painted cursor without real focus and swallow the next Space.
       if (editorOverlayOpen || slideshowRouteActive) {
         return;
       }
@@ -274,11 +274,11 @@ export function useTableFocusGlue({
 
   useEffect(() => {
     // Unmounting a focused row fires no blur event: the browser drops focus
-    // to <body> and the keyboard cursor would silently die. When focus lands
-    // anywhere that is not a table row, drop the active-row cue and its
-    // focus memory so the highlight cannot go stale. Focus on <body> (the
-    // unmount case) is deliberately ignored here — the row ref callback
-    // reclaims focus when the active row remounts.
+    // To <body> and the keyboard cursor would silently die. When focus lands
+    // Anywhere that is not a table row, drop the active-row cue and its
+    // Focus memory so the highlight cannot go stale. Focus on <body> (the
+    // Unmount case) is deliberately ignored here — the row ref callback
+    // Reclaims focus when the active row remounts.
     function handleFocusIn(event: FocusEvent) {
       if (!(event.target instanceof HTMLElement)) {
         return;
@@ -286,19 +286,19 @@ export function useTableFocusGlue({
 
       if (event.target.closest(".table-bulk-bar")) {
         // The selection bar is part of the row's tab cycle: focusing it
-        // must keep the row cursor (and the remembered exit target) alive.
+        // Must keep the row cursor (and the remembered exit target) alive.
         return;
       }
 
       if (event.target.closest("#app-sidebar")) {
         // The sidebar is opened with "b" from the row cursor. Keep that
-        // cursor lit while the rail is on screen; focus moving anywhere else
-        // still clears it below.
+        // Cursor lit while the rail is on screen; focus moving anywhere else
+        // Still clears it below.
         return;
       }
 
       // Any focus move that is not one of the arming actions (a selection
-      // change or a keyboard row move) cancels a pending Tab-to-bar jump.
+      // Change or a keyboard row move) cancels a pending Tab-to-bar jump.
       selectionTabArmedRef.current = false;
 
       if (event.target !== tableFocusAnchorRef.current) {

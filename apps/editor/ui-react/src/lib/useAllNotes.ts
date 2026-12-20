@@ -12,7 +12,7 @@ interface UseAllNotesOptions {
 }
 
 // The All notes list: one fetch across every collection, its retry token, and
-// the connection failure the shell owns instead of this screen.
+// The connection failure the shell owns instead of this screen.
 export function useAllNotes({
   collections,
   collectionsError,
@@ -35,12 +35,12 @@ export function useAllNotes({
     {
       initial: [],
       // A collections failure owns the screen's error card; the notes it
-      // loaded before stay in place, so the table returns with the retry.
+      // Loaded before stay in place, so the table returns with the retry.
       ready: !loadingCollections && !collectionsError,
       errorFallback: "Request failed.",
       suppressError: (error) =>
         // An unreachable server is the shell's card, not this screen's: skip
-        // the local message so the one recovery stays visible.
+        // The local message so the one recovery stays visible.
         reportConnectionFailure((error as Partial<ApiError> | null)?.reason),
     },
   );

@@ -23,7 +23,7 @@ afterEach(() => {
 });
 
 // The shell reads its connection state from this load, so the reason it carries
-// on failure is what decides which connection error the user sees.
+// On failure is what decides which connection error the user sees.
 describe("getCollections connection reason", () => {
   test("flags an unreachable server when fetch rejects", async () => {
     expect.hasAssertions();

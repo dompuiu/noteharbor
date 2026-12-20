@@ -11,10 +11,10 @@ import {
 } from "./tableViewState";
 
 // The All notes screen's read-only column model. It borrows every note
-// column's label, kind, alignment, sorting, filtering and width metadata from
-// the shared Table model, then overrides only this screen's geometry: a sticky
+// Column's label, kind, alignment, sorting, filtering and width metadata from
+// The shared Table model, then overrides only this screen's geometry: a sticky
 // Collection column and no pinned identity block. Editing columns (reorder,
-// selection, actions) do not exist here.
+// Selection, actions) do not exist here.
 const noteColumn = (
     key: string,
     overrides: Partial<TableColumn> = {},
@@ -103,7 +103,7 @@ function normalizeAllNotesSortKey(
   const column = allNotesColumns.find((entry) => entry.key === value);
 
   // A fixed column is always on screen; a hideable one must still be visible
-  // for its header to carry the sort.
+  // For its header to carry the sort.
   if (
     !column?.sortable ||
     (column.hideable && !visibleColumnKeys.includes(value))
@@ -115,9 +115,9 @@ function normalizeAllNotesSortKey(
 }
 
 // Columns and sort are the All notes screen's own structure. The collection
-// scope, filter chips and find query stay view state; collection scope and
-// filters live in the URL, and the sort is remembered here until a URL names
-// its own (a bookmark or slideshow link).
+// Scope, filter chips and find query stay view state; collection scope and
+// Filters live in the URL, and the sort is remembered here until a URL names
+// Its own (a bookmark or slideshow link).
 export function loadAllNotesTableState(): VisibleTableState {
   const parsedValue = readStoredTableState(allNotesTableStateStorageKey);
 
@@ -150,8 +150,8 @@ export function saveAllNotesTableState(tableState: VisibleTableState): void {
 }
 
 // Runs once before the app mounts, like the per-collection hydrater: the
-// desktop shell's origin changes every launch, so its file-backed copy fills
-// localStorage first. A key already present wins.
+// Desktop shell's origin changes every launch, so its file-backed copy fills
+// `localStorage` first. A key already present wins.
 export async function hydrateDesktopAllNotesTableState(): Promise<void> {
   if (typeof window === "undefined") {
     return;
@@ -176,7 +176,7 @@ export async function hydrateDesktopAllNotesTableState(): Promise<void> {
 }
 
 // The one field column that must stay visible: once it is alone, its checkbox
-// is disabled so the table cannot be reduced to identity columns only.
+// Is disabled so the table cannot be reduced to identity columns only.
 export function lastVisibleAllNotesDataColumnKey(
   visibleColumnKeys: readonly string[],
 ): string | null {

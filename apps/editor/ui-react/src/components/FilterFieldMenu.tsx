@@ -14,10 +14,10 @@ interface FilterFieldMenuProps {
 }
 
 // The field picker inside the table's filter bar. It reads as a small pill in
-// the field, but opens a menu instead of the native <select> so the arrow,
-// type scale and selected state match the rest of the toolbar. The shared
-// popover shell owns Escape, dismissal and positioning, and menuNavigation
-// owns the roving focus; this file picks which items the traversal walks.
+// The field, but opens a menu instead of the native <select> so the arrow,
+// Type scale and selected state match the rest of the toolbar. The shared
+// Popover shell owns Escape, dismissal and positioning, and menuNavigation
+// Owns the roving focus; this file picks which items the traversal walks.
 export function FilterFieldMenu({
   onChange,
   options,
@@ -30,7 +30,7 @@ export function FilterFieldMenu({
     <AnchoredPopover
       className={`table-filter-menu${popoverClassName ? ` ${popoverClassName}` : ""}`}
       // Land keyboard focus on the checked field, so arrows move from the
-      // current choice rather than the top of the list.
+      // Current choice rather than the top of the list.
       initialFocus={(panel) =>
         panel.querySelector('[role="menuitemradio"][aria-checked="true"]')
       }

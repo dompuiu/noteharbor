@@ -24,7 +24,7 @@ function note(id: number, overrides: Partial<Note> = {}): Note {
 }
 
 // The pressed key and its `preventDefault` spy kept apart, so an assertion
-// names the mock instead of reaching it through the KeyboardEvent method.
+// Names the mock instead of reaching it through the KeyboardEvent method.
 function shortcut(overrides: Partial<KeyboardEvent> = {}): {
   event: KeyboardEvent;
   preventDefault: ReturnType<typeof vi.fn>;

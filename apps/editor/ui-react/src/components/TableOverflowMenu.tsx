@@ -13,9 +13,9 @@ interface TableOverflowMenuProps {
 }
 
 // The compact rail's one menu (container < 960px): Reset view and the column
-// choices travel together once the trailing cluster is out of words. The two
-// controls are the same components the wide rail shows, so nothing about
-// resetting a view or toggling a column changes with the width.
+// Choices travel together once the trailing cluster is out of words. The two
+// Controls are the same components the wide rail shows, so nothing about
+// Resetting a view or toggling a column changes with the width.
 export function TableOverflowMenu({
   canResetView,
   columns,

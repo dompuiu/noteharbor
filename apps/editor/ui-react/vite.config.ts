@@ -17,8 +17,8 @@ export default defineConfig({
   plugins: [react({ compiler: true })],
   build: {
     // Tauri serves dist from disk, so splitting node_modules into separate
-    // chunks only silences the >500 kB warning and improves caching. Vite
-    // injects all chunks into index.html automatically; no lazy() or
+    // Chunks only silences the >500 kB warning and improves caching. Vite
+    // Injects all chunks into index.html automatically; no lazy() or
     // Suspense changes, so runtime behavior is identical.
     rolldownOptions: {
       output: {

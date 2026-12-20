@@ -56,14 +56,14 @@ async function renderForm(props = {}) {
   const denomination = await screen.findByLabelText("Denomination");
   // The editor focuses the first field in an effect after the form mounts.
   // Wait for that to settle so it cannot steal focus from a control a test
-  // focuses next.
+  // Focuses next.
   await waitFor(() => expect(denomination).toHaveFocus());
 }
 
 beforeEach(() => {
   vi.clearAllMocks();
-  // Pending files get an object URL for the dropzone preview; jsdom has no
-  // implementation of either half of that pair.
+  // Pending files get an object URL for the dropzone preview; `jsdom` has no
+  // Implementation of either half of that pair.
   URL.createObjectURL = vi.fn(() => "blob:mock");
   URL.revokeObjectURL = vi.fn();
   vi.mocked(getNote).mockResolvedValue({ note: notePayload() });
@@ -115,7 +115,7 @@ describe("Note editor image slots", () => {
       screen.queryByRole("button", { name: "Choose file" }),
     ).not.toBeInTheDocument();
     // Empty slots have nothing to clear, delete, or undo, so they carry no
-    // menu at all; only the slot with a stored image does.
+    // Menu at all; only the slot with a stored image does.
     expect(
       screen.getAllByRole("button", { name: / image actions$/ }),
     ).toHaveLength(1);
@@ -508,7 +508,7 @@ describe("Note editor image viewing", () => {
           within(dialog).getByText("FIRSTNOTE, Test, Front, image 1 of 1"),
         ).toBeInTheDocument();
         // The popover covers the editor's own collection caption, so it carries
-        // the note's collection itself.
+        // The note's collection itself.
         expect(
           dialog.querySelector(".image-popover-collection-name"),
         ).toHaveTextContent("Test");
@@ -611,8 +611,8 @@ describe("Note editor image viewing", () => {
     vi.mocked(getNote).mockResolvedValue({
       note: noteWithFullScans(["front"]),
     });
-    // jsdom never decodes an image, and the popover only paints a source it
-    // has decoded, so stand in for the decode.
+    // `jsdom` never decodes an image, and the popover only paints a source it
+    // Has decoded, so stand in for the decode.
     {
       const restoreDecode = stubImageDecode();
 
@@ -648,7 +648,7 @@ describe("Note editor image viewing", () => {
     );
 
     // The press is swallowed, so the desktop WebView cannot read it as
-    // history navigation behind the scan.
+    // History navigation behind the scan.
     expect(fireEvent.keyDown(window, { key: "ArrowRight", altKey: true })).toBe(
       false,
     );

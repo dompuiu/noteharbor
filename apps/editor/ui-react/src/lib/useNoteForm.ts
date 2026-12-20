@@ -133,7 +133,7 @@ export function useNoteForm({
         currentSignature !== baselineSignature;
 
       // The scrape resolves asynchronously, so it reads the latest form from a
-      // mirror rather than from the state captured when it started.
+      // Mirror rather than from the state captured when it started.
       useEffect(() => {
         formRef.current = form;
       }, [form]);
@@ -145,8 +145,8 @@ export function useNoteForm({
       useEffect(() => () => onDirtyChange?.(false), [onDirtyChange]);
 
       // The editor overlay keys its Escape handling off this: the Image popover
-      // layers above the editor, so the press that closes it must not also close
-      // the screen (and its draft) underneath.
+      // Layers above the editor, so the press that closes it must not also close
+      // The screen (and its draft) underneath.
       useEffect(() => {
         onImagePreviewChange?.(images.imagePreviewKey != null);
       }, [images.imagePreviewKey, onImagePreviewChange]);
@@ -268,7 +268,7 @@ export function useNoteForm({
         setForm((current) => ({ ...current, [name]: value }));
 
         // Editing a harvested field makes the value the user's, not the page's:
-        // dropping it from the undo also drops its provenance mark.
+        // Dropping it from the undo also drops its provenance mark.
         scrape.handleFieldEdited(name);
       }
 
@@ -292,8 +292,8 @@ export function useNoteForm({
             const value = formData.get(name);
             return typeof value === "string" ? value : fallback;
           },
-          // noteClipboard is typed against a full Note, but this row is the draft
-          // form's field subset (the helper reads only those fields).
+          // `noteClipboard` is typed against a full Note, but this row is the draft
+          // Form's field subset (the helper reads only those fields).
           clipboardValue = formatNoteAsTsvRow({
             denomination: fieldValue("denomination", form.denomination),
             issue_date: fieldValue("issue_date", form.issue_date),
@@ -357,8 +357,8 @@ export function useNoteForm({
       }
 
       // Landing in another collection: the default is to show it there, while the
-      // checkbox's opt-out reports the change here. The edit-move and
-      // create-into-another paths both end here, so the two cannot drift.
+      // Checkbox's opt-out reports the change here. The edit-move and
+      // Create-into-another paths both end here, so the two cannot drift.
       function landInCollection({
         collection,
         collectionId,
@@ -390,11 +390,11 @@ export function useNoteForm({
       }
 
       // A cross-collection save leaves the rail behind: with "show after" on, this
-      // screen navigates away before the source table can report the note leaving,
-      // and the showcase editor's table knows nothing about either collection.
+      // Screen navigates away before the source table can report the note leaving,
+      // And the showcase editor's table knows nothing about either collection.
       // One note is worth one either way, so the rows move by one from the counts
-      // the rail already carries. The destination's own table confirms the exact
-      // number when it loads.
+      // The rail already carries. The destination's own table confirms the exact
+      // Number when it loads.
       function reportLandedCounts(
         collectionId: number,
         { removing }: { removing: boolean },
@@ -496,15 +496,15 @@ export function useNoteForm({
           }
 
           // Saving an edit keeps the same note loaded, so the snapshot has to be
-          // re-taken here; a create reloads the new note (and re-snapshots on
-          // load) because the overlay switches into edit mode.
+          // Re-taken here; a create reloads the new note (and re-snapshots on
+          // Load) because the overlay switches into edit mode.
           if (!isCreateMode) {
             setBaselineSignature(editorSnapshot());
           }
 
           // A create can pick another collection: the note was written straight
-          // into it, so the destination is either shown (default) or reported
-          // with a toast while the table stays put.
+          // Into it, so the destination is either shown (default) or reported
+          // With a toast while the table stays put.
           if (isCreateMode && placement.destinationDiffers) {
             landInCollection({
               collection: placement.targetCollection,
@@ -524,9 +524,9 @@ export function useNoteForm({
               intent,
             );
             // Staying on an edited Note leaves no other signal that the save
-            // finished — the button only says it started and the route stays put.
+            // Finished — the button only says it started and the route stays put.
             // A create switches into edit mode (a new route and title), so it
-            // already reports itself; this keeps the live region honest.
+            // Already reports itself; this keeps the live region honest.
             if (intent === "stay" && !isCreateMode) {
               setSaveAnnouncement("Note saved.");
             }

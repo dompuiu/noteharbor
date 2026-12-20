@@ -2,9 +2,9 @@ import { Link } from "react-router-dom";
 import { CATALOG_ROUTES, NEW_COLLECTION_ID } from "../lib/routes";
 
 // An empty library, not an outage: there is nothing to show yet, and a note
-// can't exist without a collection. So the two ways forward are the two ways
-// data can arrive. Uses the shared dashed empty-state box so the collections
-// home, the note editor, and the table's empty cell all read as one pattern.
+// Can't exist without a collection. So the two ways forward are the two ways
+// Data can arrive. Uses the shared dashed empty-state box so the collections
+// Home, the note editor, and the table's empty cell all read as one pattern.
 function NoCollectionsPrompt() {
   return (
     <div className="showcase-empty-box no-collections-prompt">

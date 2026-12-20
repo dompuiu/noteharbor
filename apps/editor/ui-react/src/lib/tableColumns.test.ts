@@ -183,7 +183,7 @@ describe("table column model", () => {
       "tags",
     ]);
     // The permanent catalog column is data but not a choice; the one-column
-    // floor applies to the field columns the collector can hide.
+    // Floor applies to the field columns the collector can hide.
     expect(hideableDataColumns.map((column) => column.key)).toEqual([
       "denomination",
       "issue_date",
@@ -202,7 +202,7 @@ describe("table column model", () => {
   });
 
   // The actions header has no visible label, so the column only has to fit
-  // the 30px row menu button plus the compact 8px of cell padding.
+  // The 30px row menu button plus the compact 8px of cell padding.
   test("sizes the actions column for the row menu button", () => {
     expect.hasAssertions();
     expect(column("actions").width).toBe(ACTIONS_COLUMN_WIDTH);
@@ -281,7 +281,7 @@ describe("tableColumnWidths", () => {
     );
     expect(widths.tags).toBeCloseTo((available * TAGS_WEIGHT) / weightTotal);
     // The row's primary label earns the largest share, so the wide value sits
-    // where the eye lands first instead of in the narrowest data column.
+    // Where the eye lands first instead of in the narrowest data column.
     expect(widths.denomination).toBeGreaterThan(widths.tags);
     expect(widths.denomination).toBeGreaterThan(widths.serial);
 

@@ -2,8 +2,8 @@ import type { DragEvent as ReactDragEvent } from "react";
 import type { ExportArchiveResult } from "../types/api";
 
 // An archive is a .zip, and the browser's MIME guess is not reliable enough to
-// trust alone: a file dragged from a file manager can arrive with an empty
-// type, and the extension is what the import expects.
+// Trust alone: a file dragged from a file manager can arrive with an empty
+// Type, and the extension is what the import expects.
 export function isArchiveFile(file: File | null | undefined): boolean {
   return Boolean(
     file &&
@@ -13,7 +13,7 @@ export function isArchiveFile(file: File | null | undefined): boolean {
 }
 
 // A drop can carry several files; the first archive among them is the one the
-// import takes. Anything else on the drop is ignored.
+// Import takes. Anything else on the drop is ignored.
 export function getDroppedArchiveFile(
   event: ReactDragEvent<HTMLDivElement>,
 ): File | null {
@@ -30,8 +30,8 @@ const BYTES_PER_KILOBYTE = 1024,
   BYTES_PER_MEGABYTE = BYTES_PER_KILOBYTE * BYTES_PER_KILOBYTE;
 
 // Sizes below a megabyte read in whole kilobytes, with a floor of 1 so a
-// non-empty file never reads "0 KB". A negative or non-numeric size has no
-// label at all.
+// Non-empty file never reads "0 KB". A negative or non-numeric size has no
+// Label at all.
 export function formatFileSize(bytes: number | null | undefined): string {
   if (typeof bytes !== "number" || !Number.isFinite(bytes) || bytes < 0) {
     return "";

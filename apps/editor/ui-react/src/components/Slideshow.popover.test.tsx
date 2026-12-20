@@ -326,7 +326,7 @@ describe("ImagePopover image loading", () => {
       expect(element).toHaveAttribute("src", FRONT_1);
 
       // Page to the back while its scan is still decoding: the front stays on
-      // screen, so its element can report a late error for the old URL.
+      // Screen, so its element can report a late error for the old URL.
       rerender(popover({ src: BACK_1, thumb: BACK_THUMB_1 }));
       fireEvent.error(element);
     }
@@ -465,7 +465,7 @@ describe("ImagePopover zoom", () => {
     measurePopoverWrap({ width: 800, height: 250 });
 
     // The ladder crops inside the well the reader already sees: the well keeps
-    // the fit height instead of stretching to the room.
+    // The fit height instead of stretching to the room.
     expect(imageWrap().style.height).toBe("250px");
     expect(imageWrap()).toHaveClass("image-popover-image-wrap--zoomed");
     expect(image.style.position).toBe("absolute");
@@ -476,7 +476,7 @@ describe("ImagePopover zoom", () => {
     measurePopoverWrap({ width: 800, height: 250 });
 
     // The reported bug: pressing 1:1 grew the panel. It now paints the scan at
-    // its own pixels inside the same well.
+    // Its own pixels inside the same well.
     expect(imageWrap().style.height).toBe("250px");
     expect(image.style.width).toBe("2000px");
     expect(image.style.height).toBe("1000px");
@@ -508,8 +508,8 @@ describe("ImagePopover zoom", () => {
     measurePopoverWrap({ width: 800, height: 250 });
 
     // A later load (the face switch, or a resize) measures the fit while the
-    // plate is lifted. The read drops the inline plate for a moment; the well's
-    // class stays React's to change.
+    // Plate is lifted. The read drops the inline plate for a moment; the well's
+    // Class stays React's to change.
     let classDuringRead = null,
       styleDuringRead = null;
     image.getBoundingClientRect = () => {
@@ -525,8 +525,8 @@ describe("ImagePopover zoom", () => {
     expect(image.getAttribute("style")).toContain("width: 625px");
 
     // The failure behind the reported collapse: a measurement landing after the
-    // reader has left the zoom used to lift the well again and squeeze the
-    // panel. It must leave the well exactly as React rendered it.
+    // Reader has left the zoom used to lift the well again and squeeze the
+    // Panel. It must leave the well exactly as React rendered it.
     fireEvent.click(screen.getByRole("button", { name: "Fit" }));
     fireEvent.load(image);
 
@@ -556,7 +556,7 @@ describe("ImagePopover zoom", () => {
       expect(image.style.width).toBe("625px");
 
       // The back face is square and fits at 250px, so the ladder must step from
-      // that fit (1.5x = 375px), not from the front's stale 500px fit.
+      // That fit (1.5x = 375px), not from the front's stale 500px fit.
       rerender(popover({ src: BACK_1, thumb: BACK_THUMB_1 }));
       await finishDecode(BACK_1);
       measureImageBox(image, {
@@ -598,8 +598,8 @@ describe("ImagePopover zoom", () => {
       expect(image.style.width).toBe("625px");
 
       // This back already fits at 80% of its natural pixels, so the front's 31%
-      // zoom would paint it below its own fit. Clamping up to the back's fit
-      // keeps the zoom across the face switch instead of dropping to Fit.
+      // Zoom would paint it below its own fit. Clamping up to the back's fit
+      // Keeps the zoom across the face switch instead of dropping to Fit.
       rerender(popover({ src: BACK_1, thumb: BACK_THUMB_1 }));
       await finishDecode(BACK_1);
       measureImageBox(image, {
@@ -649,7 +649,7 @@ describe("ImagePopover zoom", () => {
       expect(image.style.width).toBe("625px");
 
       // The next scan is not decoded yet, so the front stays on screen. Stepping
-      // back needs only the retained zoom, not the incoming page's pixels.
+      // Back needs only the retained zoom, not the incoming page's pixels.
       rerender(popover({ src: BACK_1, thumb: BACK_THUMB_1 }));
 
       expect(zoomButton("Zoom out")).toBeEnabled();
@@ -758,7 +758,7 @@ describe("ImagePopover zoom", () => {
     measurePopoverWrap({ width: 800, height: 600 });
 
     // Click the centre of the fitted image. The first zoom is 1.25x fit, so
-    // the image is 875px wide and its centre must sit at the plate centre.
+    // The image is 875px wide and its centre must sit at the plate centre.
     fireEvent.doubleClick(image, { clientX: 400, clientY: 300 });
 
     expect(image.style.width).toBe("875px");
@@ -787,7 +787,7 @@ describe("ImagePopover zoom", () => {
       const actualSize = screen.getByRole("button", { name: "1:1" });
 
       // Fit is already one image pixel per screen pixel, so the stop is inert:
-      // it stays a choice (aria-disabled, not disabled) and says why.
+      // It stays a choice (`aria-disabled`, not disabled) and says why.
       expect(actualSize).toHaveAttribute("aria-pressed", "false");
       expect(actualSize).toHaveAttribute("aria-disabled", "true");
       expect(actualSize).toHaveAttribute(
@@ -807,7 +807,7 @@ describe("ImagePopover zoom", () => {
       expect(zoomLevel()).toHaveTextContent("125%");
 
       // Zoomed past the 1:1 fit, the stop has work again: it returns to actual
-      // size, and its title stops claiming the image already sits there.
+      // Size, and its title stops claiming the image already sits there.
       expect(actualSize).not.toHaveAttribute("aria-disabled");
       expect(actualSize).toHaveAttribute(
         "title",
@@ -887,7 +887,7 @@ describe("ImagePopover zoom", () => {
     });
     measurePopoverWrap({ width: 800, height: 600 });
 
-    // dispatchEvent returns false only when a listener prevented the default;
+    // `dispatchEvent` returns false only when a listener prevented the default;
     // React's delegated wheel listener is passive, so it cannot.
     {
       const notCanceled = fireEvent.wheel(image, {
@@ -922,8 +922,8 @@ describe("ImagePopover zoom", () => {
     expect(zoomButton("Zoom in")).toBeDisabled();
 
     // At the 1:1 stop (100%) the ladder's top rung (4x fit, 80%) is below the
-    // current scale; a further zoom-in must hold still rather than step
-    // backwards.
+    // Current scale; a further zoom-in must hold still rather than step
+    // Backwards.
     fireEvent.keyDown(window, { key: "+" });
 
     expect(image.style.width).toBe("5000px");
@@ -1090,7 +1090,7 @@ describe("ImagePopover side and naming", () => {
     {
       const back = screen.getByRole("button", { name: "Back" });
 
-      // aria-disabled, not disabled: the pressed state stays readable.
+      // `aria-disabled`, not disabled: the pressed state stays readable.
       expect(back).toHaveAttribute("aria-pressed", "true");
       expect(back).toHaveAttribute("aria-disabled", "true");
       expect(
@@ -1158,7 +1158,7 @@ describe("ImagePopover side and naming", () => {
     expect(document.querySelector(".image-popover-empty-state")).not.toBeNull();
     expect(screen.getByText("front-full.jpg")).toBeInTheDocument();
     // The note still claims the scan, so the zoom instrument stays on screen,
-    // but there are no pixels to step through: the segments stay choices, the
+    // But there are no pixels to step through: the segments stay choices, the
     // 1:1 stop names the missing file, and the readout shows no scale.
     expect(
       screen.getByRole("group", { name: "Image zoom" }),
@@ -1222,7 +1222,7 @@ describe("ImagePopover side and naming", () => {
     );
 
     // The gap after the noun is CSS margin, so the label and the numbers are
-    // separate text runs.
+    // Separate text runs.
     expect(counter.querySelector(".note-counter-label")).toHaveTextContent(
       "Image",
     );

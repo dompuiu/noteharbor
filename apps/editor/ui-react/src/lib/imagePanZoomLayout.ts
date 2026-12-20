@@ -28,8 +28,8 @@ const ZOOM_ONE_AND_QUARTER = 1.25,
   ZOOM_TRIPLE = 3,
   ZOOM_QUADRUPLE = 4,
   // Zoom stops as multiples of the fitted image, not of its natural pixels. A
-  // scan that arrives much larger than the plate therefore steps up from the
-  // size the reader already sees instead of jumping straight to 1:1.
+  // Scan that arrives much larger than the plate therefore steps up from the
+  // Size the reader already sees instead of jumping straight to 1:1.
   POPOVER_ZOOM_LEVELS = [
     1,
     ZOOM_ONE_AND_QUARTER,
@@ -42,7 +42,7 @@ const ZOOM_ONE_AND_QUARTER = 1.25,
 export { POPOVER_ZOOM_LEVELS, ZOOM_EPSILON };
 
 // Measurements mostly repeat the size already in state, so returning the
-// current object keeps React from re-rendering for an unchanged rect.
+// Current object keeps React from re-rendering for an unchanged rect.
 export function sameSize(left: Size, right: Size): boolean {
   return left.width === right.width && left.height === right.height;
 }
@@ -117,8 +117,8 @@ export function canZoomInFrom({
 }
 
 // Until the target full scan is ready, show its thumbnail over the plate
-// already on screen. Paging then answers the key immediately instead of
-// holding a stale image while a multi-MB decode runs.
+// Already on screen. Paging then answers the key immediately instead of
+// Holding a stale image while a multi-MB decode runs.
 export function shouldShowThumb({
   fullLoaded,
   hasImage,
@@ -184,9 +184,9 @@ export function getImageWrapClassName({
 }
 
 // The zoomed plate keeps the well at the fit box the reader already sees, so
-// choosing 1:1 or stepping the ladder crops inside the same frame instead of
-// resizing the room. The well sets only that height; the stage keeps supplying
-// its width.
+// Choosing 1:1 or stepping the ladder crops inside the same frame instead of
+// Resizing the room. The well sets only that height; the stage keeps supplying
+// Its width.
 export function getImageWrapStyle(
   zoomed: boolean,
   fitSize: Size,
@@ -199,8 +199,8 @@ export function getImageWrapStyle(
 }
 
 // The lifted plate is sized and placed from state, so the fit measurement can
-// strip the lift for one read and put the same attribute back before it
-// returns.
+// Strip the lift for one read and put the same attribute back before it
+// Returns.
 export function getImageStyle(
   zoomed: boolean,
   scaledSize: Size,
@@ -223,9 +223,9 @@ export function getImageStyle(
 }
 
 // The 1:1 segment asks one question in four names: has the scan a measured
-// fit, is that fit already actual size, has the reader zoomed off it, and what
-// should the segment say. One state keeps its pressed mark, its inert case and
-// its title in step.
+// Fit, is that fit already actual size, has the reader zoomed off it, and what
+// Should the segment say. One state keeps its pressed mark, its inert case and
+// Its title in step.
 export function getActualSizeState({
   fitScale,
   fullLoaded,
@@ -260,7 +260,7 @@ export function getActualSizeState({
   {
     const atFit = fitScale >= 1 - ZOOM_EPSILON,
       // A fit that is already 1:1 leaves the stop nothing to do until the reader
-      // zooms past it; then it returns to actual size instead of sitting dead.
+      // Zooms past it; then it returns to actual size instead of sitting dead.
       inert = atFit && !zoomed;
 
     return {

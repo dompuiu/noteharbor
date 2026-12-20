@@ -1,14 +1,14 @@
 // Leading+trailing throttle for a walk through a list.
 //
 // A held arrow key repeats faster than the slideshow can paint a new note. The
-// first press moves immediately; presses that arrive inside the interval wait
-// for the remaining time and then apply only the newest one. The result is at
-// most one move per interval, with the last press never lost.
+// First press moves immediately; presses that arrive inside the interval wait
+// For the remaining time and then apply only the newest one. The result is at
+// Most one move per interval, with the last press never lost.
 //
 // `walking` stays true for a short while after the last applied move so
-// callers can defer expensive work (large image scans). A single tap settles
-// quickly; a burst of presses keeps it true for longer, because that is when
-// the next key is likely to arrive and throw the work away.
+// Callers can defer expensive work (large image scans). A single tap settles
+// Quickly; a burst of presses keeps it true for longer, because that is when
+// The next key is likely to arrive and throw the work away.
 import { useCallback, useEffect, useRef, useState } from "react";
 
 const DEFAULT_INTERVAL_MS = 200,
@@ -89,7 +89,7 @@ function usePacedMove({
           }
 
           // Only the newest press in this window matters; earlier ones would move
-          // through notes the collector never sees.
+          // Through notes the collector never sees.
           pendingMoveRef.current = { continuous, move };
 
           if (!moveTimerRef.current) {

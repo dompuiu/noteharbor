@@ -36,10 +36,10 @@ interface UseTableCursorOptions {
 }
 
 // The virtualized row cursor both note tables share: the scroller, the
-// virtualizer window, the row-element registry, pending focus for rows that
-// have not mounted yet, and the move/page/reveal helpers. Screen-specific
-// focus behaviour arrives as `after` callbacks so the cursor stays one
-// mechanism.
+// Virtualizer window, the row-element registry, pending focus for rows that
+// Have not mounted yet, and the move/page/reveal helpers. Screen-specific
+// Focus behaviour arrives as `after` callbacks so the cursor stays one
+// Mechanism.
 export function useTableCursor({
   indexRows = null,
   overscan = DEFAULT_OVERSCAN,
@@ -56,8 +56,8 @@ export function useTableCursor({
     rowVirtualizer = useVirtualizer<HTMLDivElement, HTMLTableRowElement>({
       count: rows.length,
       // Rows are one line and never wrap, so their height is fixed. Without
-      // dynamic measurement the offsets are pure arithmetic, which lets the
-      // virtualizer skip the synchronous render on every scroll tick.
+      // Dynamic measurement the offsets are pure arithmetic, which lets the
+      // Virtualizer skip the synchronous render on every scroll tick.
       estimateSize: () => rowHeight,
       getScrollElement: () => scrollRef.current,
       overscan,
@@ -222,8 +222,8 @@ export function useTableCursor({
       document.activeElement === document.body
     ) {
       // The active row was scrolled out of the virtualized window (unmounting
-      // drops focus to <body> with no blur event) and has now remounted:
-      // reclaim focus without scrolling, since the user put it here.
+      // Drops focus to <body> with no blur event) and has now remounted:
+      // Reclaim focus without scrolling, since the user put it here.
       element.focus({ preventScroll: true });
     }
   }
@@ -294,7 +294,7 @@ export function useTableCursor({
           (note) => note.id === focusedRowIdRef.current,
         ),
         // No focus yet (fresh load, Esc to the anchor): anchor on the current
-        // first visible row so the first press already jumps a full page.
+        // First visible row so the first press already jumps a full page.
         firstVisibleIndex = rowVirtualizer.getVirtualItems()[0]?.index ?? 0,
         baseIndex =
           currentIndex !== -1
@@ -310,8 +310,8 @@ export function useTableCursor({
         target = navigationRows.at(targetIndex);
 
       // Focus drives the scrolling (scrollToIndex for virtualized rows, top-pin
-      // for mounted ones) so the target lands as the first row below the sticky
-      // header.
+      // For mounted ones) so the target lands as the first row below the sticky
+      // Header.
       if (target) {
         focusRowByNoteId(target.id, {
           after: onAfterFocus ? () => onAfterFocus(target.id) : undefined,

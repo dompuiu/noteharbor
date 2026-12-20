@@ -218,7 +218,7 @@ async function focusRow(
 }
 
 // The server echoes the reordered notes back in these tests, so the rows stay
-// mounted and focus can follow the moved row.
+// Mounted and focus can follow the moved row.
 function echoReorderedNotes(
   notes: Note[],
   { failOnCall = 0 }: { failOnCall?: number } = {},
@@ -252,8 +252,8 @@ describe("NotesTable row reordering", () => {
     await user.tab();
 
     // The handle sits first in the row, so Tab must step over it straight to
-    // the selection checkbox; keyboard focus never lands on a control the
-    // keys cannot operate.
+    // The selection checkbox; keyboard focus never lands on a control the
+    // Keys cannot operate.
     expect(screen.getByLabelText("Select AAAA")).toHaveFocus();
   });
 
@@ -274,7 +274,7 @@ describe("NotesTable row reordering", () => {
       });
 
       // Hover the lower half of the target row: the placeholder should be
-      // inserted into the gap right below it.
+      // Inserted into the gap right below it.
       await act(async () => {
         targetRow.dispatchEvent(
           dragEvent("dragover", { clientY: 400, dataTransfer }),
@@ -289,8 +289,8 @@ describe("NotesTable row reordering", () => {
         expect(placeholder).not.toBeNull();
 
         // The placeholder now sits under the pointer. Leaving the row for the
-        // placeholder must NOT clear the target, otherwise the placeholder
-        // unmounts and remounts in a loop (the flicker this fixes).
+        // Placeholder must NOT clear the target, otherwise the placeholder
+        // Unmounts and remounts in a loop (the flicker this fixes).
         await act(async () => {
           targetRow.dispatchEvent(
             dragEvent("dragleave", {
@@ -328,8 +328,8 @@ describe("NotesTable row reordering", () => {
       scroller = requireElement(container.querySelector(".table-scroll-x"));
 
     // The rail is 48px tall, so the scrollport starts that far below the
-    // card's top edge. This is the geometry that used to make the rail a
-    // scroll hot zone.
+    // Card's top edge. This is the geometry that used to make the rail a
+    // Scroll hot zone.
     getBoundingClientRectSpy.mockImplementation(function mockedRect(
       this: HTMLElement,
     ) {
@@ -351,7 +351,7 @@ describe("NotesTable row reordering", () => {
       });
 
       // The pointer is in the rail's band: inside the old top hot zone but
-      // above the rows, so nothing should move.
+      // Above the rows, so nothing should move.
       await act(async () => {
         shell.dispatchEvent(
           dragEvent("dragover", { clientY: 120, dataTransfer }),
@@ -411,7 +411,7 @@ describe("NotesTable row reordering", () => {
     });
 
     // The optimistic order is rolled back, so the collector never keeps a
-    // position the server rejected.
+    // Position the server rejected.
     {
       const rows = [
         ...container.querySelectorAll("tbody tr.table-row-link"),
@@ -621,7 +621,7 @@ describe("NotesTable row reordering", () => {
         ).toBeInTheDocument();
       });
       // The rejected move rolled back to the order the previous undo belongs
-      // to, so that offer is still the one the server can honour.
+      // To, so that offer is still the one the server can honour.
       await waitFor(() => {
         expect(rowDenominations(container)).toEqual(["BBBB", "AAAA", "CCCC"]);
       });
@@ -805,7 +805,7 @@ describe("NotesTable row reordering", () => {
       const dataTransfer = makeDataTransfer();
 
       // Real drags start with a mouse press on the handle, which must not
-      // select the row by itself — selection happens on drop below.
+      // Select the row by itself — selection happens on drop below.
       await act(async () => {
         handle.dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
       });
@@ -909,7 +909,7 @@ describe("NotesTable row reordering", () => {
 
       await screen.findByText("AAAA");
       // BBBB and DDDD have CCCC between them: no unambiguous whole-selection
-      // move, so the shortcut refuses instead of moving only one of them.
+      // Move, so the shortcut refuses instead of moving only one of them.
       await user.click(screen.getByLabelText("Select BBBB"));
       await user.click(screen.getByLabelText("Select DDDD"));
       await focusRow(container, "BBBB");
@@ -1181,7 +1181,7 @@ describe("NotesTable row reordering", () => {
     expect(screen.getByLabelText("Select CCCC")).toBeChecked();
 
     // Moving CCCC alone leaves the selection gapped, so the bulk bar now
-    // refuses both whole-selection moves.
+    // Refuses both whole-selection moves.
     {
       const bar = screen.getByRole("region", { name: "Selection actions" });
 
@@ -1225,7 +1225,7 @@ describe("NotesTable row reordering", () => {
           name: "Actions for EEEE",
         });
         // EEEE is not in the selection, so the count-free label is the contract:
-        // the menu acts on the row it was opened from, not the far-away run.
+        // The menu acts on the row it was opened from, not the far-away run.
         await user.click(
           within(menu).getByRole("menuitem", { name: "Move up" }),
         );
@@ -1327,7 +1327,7 @@ describe("NotesTable row reordering", () => {
         await user.click(moveDown);
 
         // The arrow keeps its node and its focus; it reports the save instead of
-        // vanishing or accepting a second press.
+        // Vanishing or accepting a second press.
         await waitFor(() => {
           expect(moveDown).toHaveAttribute("aria-disabled", "true");
         });
@@ -1521,7 +1521,7 @@ describe("NotesTable row reordering", () => {
         const row = await focusRow(container, "AAAA");
 
         // Fire the repeats synchronously, before the debounce window closes: one
-        // request must carry the whole burst.
+        // Request must carry the whole burst.
         await act(async () => {
           fireEvent.keyDown(row, { altKey: true, key: "ArrowDown" });
           fireEvent.keyDown(row, { altKey: true, key: "ArrowDown" });
@@ -1579,7 +1579,7 @@ describe("NotesTable row reordering", () => {
         );
       });
       // The first save is still open; this repeat queues behind it instead of
-      // being dropped by the save-in-flight gate.
+      // Being dropped by the save-in-flight gate.
       await user.keyboard("{Alt>}{ArrowDown}{/Alt}");
 
       expect(rowDenominations(container)).toEqual([

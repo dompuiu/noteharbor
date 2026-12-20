@@ -49,9 +49,9 @@ function renderApp() {
   );
 }
 
-// The desktop shell's localStorage origin changes with the embedded server's
-// port, so the saved table structures are restored from the file-backed
-// preferences before the first render reads them.
+// The desktop shell's `localStorage` origin changes with the embedded server's
+// Port, so the saved table structures are restored from the file-backed
+// Preferences before the first render reads them.
 try {
   await Promise.all([
     hydrateDesktopTableStates(),

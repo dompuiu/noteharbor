@@ -30,7 +30,7 @@ interface UseBulkNoteEditingOptions {
 }
 
 // The bulk surfaces above the rows: the Move dialog and the Tag and Ownership
-// panels. Each one stages a change against the selection and makes one write.
+// Panels. Each one stages a change against the selection and makes one write.
 export function useBulkNoteEditing({
   canMoveNotes,
   clearSelection,
@@ -47,13 +47,13 @@ export function useBulkNoteEditing({
   showToast,
 }: UseBulkNoteEditingOptions) {
   // The one Move dialog, opened by the bulk bar or a row menu. It holds the
-  // notes as an ordered list, because a bulk move keeps the order the
-  // collector sees in the table.
+  // Notes as an ordered list, because a bulk move keeps the order the
+  // Collector sees in the table.
   const [moveRequest, setMoveRequest] = useState<{ noteIds: number[] } | null>(
       null,
     ),
     // The bulk Tag panel. The Table owns the open state, the vocabulary fetch and
-    // the write; the panel only stages an add/remove set against the selection.
+    // The write; the panel only stages an add/remove set against the selection.
     [tagsOpen, setTagsOpen] = useState(false),
     [tagVocabulary, setTagVocabulary] = useState<string[]>([]),
     [tagVocabularyLoading, setTagVocabularyLoading] = useState(false),
@@ -62,13 +62,13 @@ export function useBulkNoteEditing({
     [tagsError, setTagsError] = useState(""),
     bulkTagsButtonRef = useRef<HTMLButtonElement | null>(null),
     // The bulk Ownership panel follows the same shape: one panel, one staged
-    // choice, one write. It replaces the old Mark owned / Mark unowned pair.
+    // Choice, one write. It replaces the old Mark owned / Mark unowned pair.
     [ownershipOpen, setOwnershipOpen] = useState(false),
     [ownershipSaving, setOwnershipSaving] = useState(false),
     [ownershipError, setOwnershipError] = useState(""),
     bulkOwnershipButtonRef = useRef<HTMLButtonElement | null>(null),
     // A staged change belongs to the selection it was built against: any row
-    // checkbox or Select all change closes the open panel and discards it.
+    // Checkbox or Select all change closes the open panel and discards it.
     [previousSelectedIds, setPreviousSelectedIds] = useState(selectedIds);
   if (previousSelectedIds !== selectedIds) {
     setPreviousSelectedIds(selectedIds);
@@ -112,7 +112,7 @@ export function useBulkNoteEditing({
         .catch((fetchError) => {
           if (active) {
             // The panel merges the selection's own Tags in, so a failed fetch
-            // degrades the suggestions instead of blocking the edit.
+            // Degrades the suggestions instead of blocking the edit.
             setTagVocabulary([]);
             setTagVocabularyError(errorMessage(fetchError));
           }
@@ -140,7 +140,7 @@ export function useBulkNoteEditing({
 
   function openMoveForSelection() {
     // The dialog moves the selection in the order the table shows it, not in
-    // the order the checkboxes were ticked.
+    // The order the checkboxes were ticked.
     const selected = new Set(selectedIdsRef.current);
     openMoveDialog(
       orderedNotes
@@ -158,7 +158,7 @@ export function useBulkNoteEditing({
     setTagVocabularyError("");
     setTagsError("");
     // One anchored panel at a time: the bar can carry two now, and stacking
-    // them would hide the table they both describe.
+    // Them would hide the table they both describe.
     setOwnershipOpen(false);
     setOwnershipError("");
     setTagsOpen(true);
@@ -225,7 +225,7 @@ export function useBulkNoteEditing({
       await updateNotesTags(collectionId, noteIds, add, remove);
     } catch (actionError) {
       // Keep the panel and its staged lists so the collector can retry without
-      // rebuilding the change.
+      // Rebuilding the change.
       setTagsError((actionError as ApiError).message);
       setTagsSaving(false);
       return;
@@ -233,7 +233,7 @@ export function useBulkNoteEditing({
 
     try {
       // Repaint from the server rather than patching the rows locally: the
-      // request may have created Tags this table has never seen.
+      // Request may have created Tags this table has never seen.
       await loadNotes();
     } catch (error) {
       // The write landed; a failed repaint must not read as a failed write.
@@ -274,7 +274,7 @@ export function useBulkNoteEditing({
 
     try {
       // Repaint from the server so the rows carry the flag the write landed,
-      // not just the one the panel asked for.
+      // Not just the one the panel asked for.
       await loadNotes();
     } catch (error) {
       // The write landed; a failed repaint must not read as a failed write.
@@ -295,8 +295,8 @@ export function useBulkNoteEditing({
     }
 
     // The dialog is modal but the selection that opened it is not frozen:
-    // abort if it changed underneath, rather than wiping Tags from rows the
-    // collector no longer has selected.
+    // Abort if it changed underneath, rather than wiping Tags from rows the
+    // Collector no longer has selected.
     const expectedIds = selectedNotes.map((note) => note.id).join(","),
       confirmed = await requestConfirmation({
         title: `Remove all tags from ${selectedNotes.length} note${selectedNotes.length === 1 ? "" : "s"}?`,
@@ -310,15 +310,15 @@ export function useBulkNoteEditing({
   }
 
   // A move that stays on this table: the rows are gone, so the selection goes
-  // with them, and the toast names the destination. A same-collection no-op
-  // passes no ids, so nothing leaves the table.
+  // With them, and the toast names the destination. A same-collection no-op
+  // Passes no ids, so nothing leaves the table.
   function handleMoveStayed(
     message: ReactNode | null,
     movedIds: number[] = [],
   ) {
     if (movedIds.length > 0) {
       // Renumber like a delete: the backend closes the source gap, so the ID
-      // column must not keep stale values.
+      // Column must not keep stale values.
       setNotes((current) => dropNotesAndRenumber(current, movedIds));
       onNotesRemoved?.(movedIds);
     }

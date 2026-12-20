@@ -52,7 +52,7 @@ export function collectionName(
 }
 
 // One sibling card, and the pinned current Note in the same anatomy. The
-// current card has no select action; it names itself instead.
+// Current card has no select action; it names itself instead.
 export function TrayNoteCard({
   collections,
   current = false,

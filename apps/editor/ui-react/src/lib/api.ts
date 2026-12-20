@@ -132,13 +132,13 @@ function buildNoteRequestOptions(
 
 // The one translation from an HTTP status to the shell's connection vocabulary.
 // A 503 is the database-aware health signal (/api/health and the DB error
-// handler); anything else the server answered is reported generically.
+// Handler); anything else the server answered is reported generically.
 function reasonForStatus(status: number): ConnectionReason {
   return status === HTTP_SERVICE_UNAVAILABLE ? "database" : "generic";
 }
 
 // A failed request carries why it failed so the shell can show the right
-// connection message; the message itself falls back to the generic copy.
+// Connection message; the message itself falls back to the generic copy.
 function isAbortError(error: unknown): boolean {
   return (
     typeof error === "object" &&
@@ -155,8 +155,8 @@ function connectionError(reason: ConnectionReason, message?: string): ApiError {
 }
 
 // Every fetch goes through here, so a dead server reads the same whether it is
-// found at boot, on a route change, or inside a screen's own load. An abort is
-// the caller's own timeout and stays a plain abort.
+// Found at boot, on a route change, or inside a screen's own load. An abort is
+// The caller's own timeout and stays a plain abort.
 async function request(url: string, options?: RequestInit): Promise<Response> {
   try {
     // Keep a plain GET a one-argument fetch call, the shape the API tests read.
@@ -270,12 +270,12 @@ function notesBasePath(collectionId?: number | null): string {
 }
 
 // A projected list asks for just the fields a screen paints. The server builds
-// its SELECT from this list, so an omitted field is never read or transferred.
+// Its SELECT from this list, so an omitted field is never read or transferred.
 function fieldsQuery(fields?: string[] | null): string {
   const names = (fields ?? []).filter(Boolean);
 
   // Field names are a fixed `[a-z_]` set, so a plain comma list needs no
-  // encoding and matches the server's `fields=a,b` parsing exactly.
+  // Encoding and matches the server's `fields=a,b` parsing exactly.
   return names.length > 0 ? `?fields=${names.join(",")}` : "";
 }
 
@@ -291,8 +291,8 @@ async function getCollections(): Promise<CollectionsPayload> {
 }
 
 // Distils `/api/health` into the shell's connection state. A thrown fetch means
-// the editor server itself is unreachable; a 503 means the server answered but
-// its database did not; anything else unexpected is reported generically.
+// The editor server itself is unreachable; a 503 means the server answered but
+// Its database did not; anything else unexpected is reported generically.
 async function getHealth(): Promise<HealthResult> {
   let response: Response;
 
@@ -366,10 +366,10 @@ async function getNotes(
 }
 
 // The All notes screen's single data seam. There is no cross-collection server
-// endpoint yet, so this fans out one request per collection and flattens the
-// results in sidebar order. Each note carries the collection it came from, so
-// the screen never has to join the two lists itself. `fields` narrows every
-// per-collection request (see `allNotesListFields`). A future
+// Endpoint yet, so this fans out one request per collection and flattens the
+// Results in sidebar order. Each note carries the collection it came from, so
+// The screen never has to join the two lists itself. `fields` narrows every
+// Per-collection request (see `allNotesListFields`). A future
 // `GET /api/notes?scope=all` replaces only this function.
 async function getAllNotes(
   collections: Collection[],
@@ -415,7 +415,7 @@ async function getNote(
 }
 
 // The Compare tray's fresh sibling list. The server owns the key; the client
-// never re-derives sibling identity.
+// Never re-derives sibling identity.
 async function getNoteSiblings(id: number): Promise<Note[]> {
   const response = await request(`/api/notes/${id}/siblings`),
     data = await handleResponse<SiblingPayload>(response);
@@ -568,9 +568,9 @@ async function importArchive(
 }
 
 // The desktop shell owns a real file system: it asks for a destination with
-// the OS save dialog and writes the archive there, so no browser download
-// happens. `null` means the save dialog was cancelled and nothing was
-// written; the browser build keeps the blob download and never returns null.
+// The OS save dialog and writes the archive there, so no browser download
+// Happens. `null` means the save dialog was cancelled and nothing was
+// Written; the browser build keeps the blob download and never returns null.
 async function exportArchive(
   collectionIds: number[] | null = null,
   showcaseIds?: number[],
@@ -589,7 +589,7 @@ async function exportArchive(
     }
 
     // An explicit showcase selection always travels (even when empty, as an
-    // empty `showcaseIds` value meaning "no showcases") so the server can tell
+    // Empty `showcaseIds` value meaning "no showcases") so the server can tell
     // "export no showcases" apart from the legacy "no showcase filter".
     if (Array.isArray(showcaseIds)) {
       searchParams.set("showcaseIds", showcaseIds.join(","));
@@ -627,8 +627,8 @@ async function exportArchive(
         );
 
         // A filtered export reports the showcases it could not include because they
-        // reached notes outside the selection. The header is JSON, percent-encoded
-        // by the server so a name stays header-safe.
+        // Reached notes outside the selection. The header is JSON, percent-encoded
+        // By the server so a name stays header-safe.
         {
           const omittedHeader = response.headers.get(
             "x-noteharbor-omitted-showcases",
@@ -745,8 +745,8 @@ async function createShowcaseNode(
 }
 
 // Copy a category placement or grouping subtree into another showcase. A
-// category stays top-level; a grouping appends under `parentId`. The server
-// returns the new root node.
+// Category stays top-level; a grouping appends under `parentId`. The server
+// Returns the new root node.
 async function duplicateNode(
   id: number,
   showcaseId: number,
@@ -783,7 +783,7 @@ async function updateNode(
 }
 
 // Create a catalog shell: its own catalog metadata and free-text notes, never a
-// library note. Picking a note later converts this same node with
+// Library note. Picking a note later converts this same node with
 // `replaceCatalogEntryWithNote`.
 async function createCatalogEntry(
   showcaseId: number,
@@ -805,7 +805,7 @@ async function updateCatalogEntry(
 }
 
 // Turn a planned catalog shell into a real note card in place. The server keeps
-// the node's parent and position; the shell stops being a catalog entry.
+// The node's parent and position; the shell stops being a catalog entry.
 async function replaceCatalogEntryWithNote(
   id: number,
   noteId: number,
@@ -871,7 +871,7 @@ async function reorderNodes(
 }
 
 // Reparent one node. `position` is the final zero-based index in the target
-// sibling list; the server renumbers both lists in one transaction.
+// Sibling list; the server renumbers both lists in one transaction.
 async function moveNode(
   id: number,
   parentNodeId: number | null,

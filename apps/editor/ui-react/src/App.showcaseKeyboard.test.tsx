@@ -14,8 +14,8 @@ import { beforeEach, describe, expect, test, vi } from "vitest";
 configure({ asyncUtilTimeout: 5000 });
 
 // The keyboard tests drive the real shell (sidebar + routes) with the web API
-// mocked. A showcase is one editable view now, so the shortcuts only move focus,
-// open cards, and open the same merged Add dialog a click would.
+// Mocked. A showcase is one editable view now, so the shortcuts only move focus,
+// Open cards, and open the same merged Add dialog a click would.
 vi.mock("./lib/api", () => ({
   createCatalogEntry: vi.fn(),
   createCategory: vi.fn(),

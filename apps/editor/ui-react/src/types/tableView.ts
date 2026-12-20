@@ -8,8 +8,8 @@ import type {
 import type { FilterCondition, Note } from "./domain";
 
 // The table view's shared shapes. They live here rather than beside the
-// component so the lib hooks can use them without importing a component back
-// into the lib, which would make the two folders depend on each other.
+// Component so the lib hooks can use them without importing a component back
+// Into the lib, which would make the two folders depend on each other.
 
 export type DropPlacement = "before" | "after";
 

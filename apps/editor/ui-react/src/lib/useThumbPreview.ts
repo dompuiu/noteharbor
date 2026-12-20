@@ -15,8 +15,8 @@ interface UseThumbPreviewOptions {
 }
 
 // The one preview bubble the table hosts in a portal. Rows register their
-// thumbnail element here; the bubble follows the pointer row and is repositioned
-// against the scrollport so it never runs under the header or past the last row.
+// Thumbnail element here; the bubble follows the pointer row and is repositioned
+// Against the scrollport so it never runs under the header or past the last row.
 export function useThumbPreview({ tableScrollRef }: UseThumbPreviewOptions) {
   const thumbPreviewElementMapRef = useRef(new Map<number, HTMLElement>()),
     [thumbPreviewState, setThumbPreviewState] =
@@ -38,9 +38,9 @@ export function useThumbPreview({ tableScrollRef }: UseThumbPreviewOptions) {
       const scrollerElement = scroller;
 
       // The preview hangs beside the thumbnail. It is 138px tall against a 45px
-      // row, so it is nudged up or down to stay inside the rows area instead of
-      // running under the header or past the last row. It is one portal-hosted
-      // bubble for the whole table, not a hidden node in every row.
+      // Row, so it is nudged up or down to stay inside the rows area instead of
+      // Running under the header or past the last row. It is one portal-hosted
+      // Bubble for the whole table, not a hidden node in every row.
       function updateThumbPreviewPosition() {
         const thumbElement =
           thumbPreviewElementMapRef.current.get(previewNoteId);

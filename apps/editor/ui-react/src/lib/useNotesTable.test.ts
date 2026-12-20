@@ -84,7 +84,7 @@ describe("useNotesTable row models", () => {
       expect(vi.mocked(buildNoteRowModel)).toHaveBeenCalledTimes(1);
 
       // A row that stays in the window gets its model back by identity, so its
-      // memoized component does not re-render.
+      // Memoized component does not re-render.
       expect(result.current.rowModelsByNoteId.get(1)).toBe(first);
     }
 

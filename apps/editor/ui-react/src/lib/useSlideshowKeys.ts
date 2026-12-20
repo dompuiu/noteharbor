@@ -150,7 +150,7 @@ function openPreviewRule(
   }
 
   // A focused control owns Enter/Space: the browser activates it instead of
-  // the slideshow opening the preview.
+  // The slideshow opening the preview.
   if (isNativeControl(event.target)) {
     return true;
   }
@@ -176,10 +176,10 @@ function openPreviewRule(
 }
 
 // The room's global shortcuts. A modified arrow is inert and left for the
-// platform; the editable counter and a focused control keep their own keys.
+// Platform; the editable counter and a focused control keep their own keys.
 export function useSlideshowKeys(options: SlideshowKeyOptions): void {
   // The listener subscribes once and reads the latest options through a ref,
-  // so a note move or a pan re-render does not tear down the window handler.
+  // So a note move or a pan re-render does not tear down the window handler.
   const optionsRef = useRef(options);
 
   useLayoutEffect(() => {
@@ -207,8 +207,8 @@ export function useSlideshowKeys(options: SlideshowKeyOptions): void {
       {
         const direction = directionOf(event);
 
-        // A modified arrow (or h/j/k/l alias) is inert and left for the
-        // platform. Only the arrows are affected: a bare Shift must not swallow
+        // A modified arrow (or `h/j/k/l` alias) is inert and left for the
+        // Platform. Only the arrows are affected: a bare Shift must not swallow
         // Shift+Enter/Space/Home/End, which keep their own meaning.
         if (direction && (hasModifierPressed(event) || event.shiftKey)) {
           return;

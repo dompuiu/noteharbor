@@ -4,8 +4,8 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 
 // The merged Add dialog is one surface for notes and catalog shells. These tests
-// drive the real shell with the web API mocked and check that picking notes
-// writes immediately, with no draft Save.
+// Drive the real shell with the web API mocked and check that picking notes
+// Writes immediately, with no draft Save.
 vi.mock("./lib/api", () => ({
   createCatalogEntry: vi.fn(),
   createCategory: vi.fn(),

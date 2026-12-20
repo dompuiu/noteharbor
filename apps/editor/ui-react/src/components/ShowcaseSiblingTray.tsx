@@ -59,11 +59,11 @@ function traySubtitle({
 }
 
 // The Compare tray: a bottom sheet with the current Note pinned on the left
-// and its siblings in a filmstrip. It fetches its own fresh list when it opens
+// And its siblings in a filmstrip. It fetches its own fresh list when it opens
 // (the tree's count can be stale), marks siblings already presented by another
 // Note card in this Showcase, and replaces the pinned Note in place through the
 // Showcase screen. A pinned Note and a sibling share one card anatomy; only the
-// pinned state and the select action differ. Sibling photos open the shared
+// Pinned state and the select action differ. Sibling photos open the shared
 // Image popover over the sibling set; the current Note's photo keeps the
 // Showcase preview.
 function ShowcaseSiblingTray({
@@ -123,8 +123,8 @@ function ShowcaseSiblingTray({
     setSelectedId(sibling.id);
 
     // A keyboard or screen-reader activation (detail 0) hands focus to the
-    // now-enabled Replace note, so the two-step swap needs no Tab walk. A
-    // pointer click keeps focus where the pointer left it.
+    // Now-enabled Replace note, so the two-step swap needs no Tab walk. A
+    // Pointer click keeps focus where the pointer left it.
     if (event.detail === 0) {
       requestAnimationFrame(() => replaceButtonRef.current?.focus());
     }

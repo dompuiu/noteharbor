@@ -450,7 +450,7 @@ describe("Row actions menu", () => {
     await openMenu(user, "AAAA");
 
     // Moving focus back to the button keeps the menu open (see the next
-    // test); Escape there must close it, as it does for the other two menus.
+    // Test); Escape there must close it, as it does for the other two menus.
     actionsButton("AAAA").focus();
     await user.keyboard("{Escape}");
 
@@ -564,8 +564,8 @@ describe("Row actions menu", () => {
     {
       const button = actionsButton("BBBB"),
         reveal = vi.fn();
-      // jsdom does not implement scrolling; hand the button its own spy so the
-      // test can prove the reveal targets this row's actions button.
+      // `jsdom` does not implement scrolling; hand the button its own spy so the
+      // Test can prove the reveal targets this row's actions button.
       button.scrollIntoView = reveal;
 
       requireElement(
@@ -672,8 +672,8 @@ describe("Row actions menu", () => {
           "table scroller",
         );
       // The button sits in the table's last, unpinned column: on a narrow
-      // window the reveal has to pan the table to reach it, and the browser
-      // dispatches that scroll after the reveal returns.
+      // Window the reveal has to pan the table to reach it, and the browser
+      // Dispatches that scroll after the reveal returns.
       button.scrollIntoView = vi.fn(() => {
         scroller.scrollLeft = 120;
       });
@@ -701,7 +701,7 @@ describe("Row actions menu", () => {
       }
 
       // The next scroll is the collector panning the table: the menu follows
-      // the usual rule and closes.
+      // The usual rule and closes.
       await act(async () => {
         scroller.dispatchEvent(new Event("scroll"));
       });

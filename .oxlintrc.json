@@ -87,10 +87,11 @@
       "error",
       { "fn": "test", "withinDescribe": "test" }
     ],
+    // Comment lines start with a capital letter or a non-letter character in
+    // UI source, tests, and scripts.
+    "capitalized-comments": "error",
     // Style category rules turned off because they conflict with Oxfmt, the
     // app conventions, or a more precise sibling rule.
-    // Comments in this tree are technical prose; capitalization is not enforced.
-    "capitalized-comments": "off",
     // One declaration statement per block for each declaration kind, in UI
     // source, tests, and scripts alike.
     "one-var": "error",

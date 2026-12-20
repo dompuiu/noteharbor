@@ -127,8 +127,8 @@ const anchorBox = rect({
     width: 160,
   });
 
-// jsdom lays nothing out, so the positioning tests hand the trigger and panel
-// their own viewport boxes.
+// `jsdom` lays nothing out, so the positioning tests hand the trigger and panel
+// Their own viewport boxes.
 function mockRects(anchor: DOMRect, panel: DOMRect) {
   return vi
     .spyOn(HTMLElement.prototype, "getBoundingClientRect")
@@ -337,7 +337,7 @@ describe("AnchoredPopover", () => {
 
     expect(panel()).toBeNull();
     // Dismissing from inside the panel does not yank focus back to the
-    // trigger; the caller decides where focus goes next.
+    // Trigger; the caller decides where focus goes next.
     expect(trigger()).not.toHaveFocus();
   });
 

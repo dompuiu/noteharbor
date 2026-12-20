@@ -1,10 +1,10 @@
 import type { DragEventHandler, ReactNode, Ref } from "react";
 
 // The notes table's card shell: the bordered white card, its focus anchor, the
-// rail at the top when a loaded view has controls to put in it, and whatever
-// body the screen puts under it. Every state of the Table screen — loaded,
-// loading, failed, empty — is this same card, so the footprint holds from the
-// first frame while the collection's name stays above it.
+// Rail at the top when a loaded view has controls to put in it, and whatever
+// Body the screen puts under it. Every state of the Table screen — loaded,
+// Loading, failed, empty — is this same card, so the footprint holds from the
+// First frame while the collection's name stays above it.
 export interface TableCardProps {
   cardClassName?: string;
   children: ReactNode;

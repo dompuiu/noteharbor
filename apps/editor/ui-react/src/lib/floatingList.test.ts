@@ -71,7 +71,7 @@ describe("floatingListLayout", () => {
   });
 
   // A field near the bottom flips the list above it instead of letting the
-  // viewport crop the menu.
+  // Viewport crop the menu.
   test("flips above a field near the bottom", () => {
     expect.hasAssertions();
 

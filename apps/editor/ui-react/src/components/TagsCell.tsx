@@ -4,8 +4,8 @@ import { tableTagClass } from "../lib/tagChipPlan";
 import type { Tag } from "../types/domain";
 
 // The popover's size and its hover delays. They size the box the position
-// maths works against and pace opening so a pointer passing over the chip
-// does not flash a tag list.
+// Maths works against and pace opening so a pointer passing over the chip
+// Does not flash a tag list.
 const tagsPopoverWidth = 280,
   tagsPopoverMaxHeight = 320,
   tagsPopoverOpenDelay = 300,
@@ -14,7 +14,7 @@ const tagsPopoverWidth = 280,
   tagsPopoverEdge = 8;
 
 // Anchors the popover under `bounds` (the trigger's rect), flipping above it
-// when there isn't room below, given the popover's (real or estimated) height.
+// When there isn't room below, given the popover's (real or estimated) height.
 function computePopoverTop(bounds: DOMRect, height: number) {
   const spaceBelow = window.innerHeight - bounds.bottom - tagsPopoverGap,
     spaceAbove = bounds.top - tagsPopoverGap;
@@ -70,8 +70,8 @@ export function TagsCell({ onApplyFilter, tagPlan, tags }: TagsCellProps) {
           maxLeft = window.innerWidth - tagsPopoverWidth - tagsPopoverEdge,
           left = Math.max(tagsPopoverEdge, Math.min(bounds.left, maxLeft)),
           // Before the popover has mounted (and given us a real height to
-          // measure), fall back to its max possible height so the first paint
-          // still avoids running off-screen; the layout effect below corrects
+          // Measure), fall back to its max possible height so the first paint
+          // Still avoids running off-screen; the layout effect below corrects
           // `top` using the real height as soon as it's known.
           height =
             popoverHeightRef.current ??
@@ -96,8 +96,8 @@ export function TagsCell({ onApplyFilter, tagPlan, tags }: TagsCellProps) {
   }, [isOpen]);
 
   // The first pass above has to guess the popover's height, since it hasn't
-  // rendered yet. Once it has, re-derive `top` from its actual height so a
-  // short tag list doesn't get positioned as if it were the max height.
+  // Rendered yet. Once it has, re-derive `top` from its actual height so a
+  // Short tag list doesn't get positioned as if it were the max height.
   useLayoutEffect(() => {
     if (!isOpen || !popoverPosition || !popoverRef.current) {
       return;
@@ -185,7 +185,7 @@ export function TagsCell({ onApplyFilter, tagPlan, tags }: TagsCellProps) {
   function handleTriggerMouseDown(event: React.MouseEvent<HTMLButtonElement>) {
     // Clicking an unfocused button fires a native focus event before click.
     // Without this, handleTriggerFocus's setIsOpen(true) and this same
-    // click's toggle in handleTriggerClick cancel each other out.
+    // Click's toggle in handleTriggerClick cancel each other out.
     event.preventDefault();
   }
 

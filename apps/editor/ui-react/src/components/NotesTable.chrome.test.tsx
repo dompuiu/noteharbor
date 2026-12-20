@@ -184,7 +184,7 @@ describe("NotesTable chrome", () => {
     );
 
     // The hint is a list of segments sharing one band: each instruction keeps
-    // its own node so a narrow window can stack them without clipping.
+    // Its own node so a narrow window can stack them without clipping.
     {
       const keys = requireElement(
         hint.closest<HTMLElement>(".table-footer-keys"),
@@ -192,7 +192,7 @@ describe("NotesTable chrome", () => {
       );
 
       // The footer names all three key groups: the row keys, the pan pair and
-      // the shortcuts key.
+      // The shortcuts key.
       expect(keys).toHaveTextContent("to browse");
       expect(keys).toHaveTextContent("shortcuts");
       expect(within(keys).getByText("?")).toBeInTheDocument();
@@ -220,7 +220,7 @@ describe("NotesTable chrome", () => {
       );
 
       // No rows means no arrow targets, so the hint keeps the one key that can
-      // still do something.
+      // Still do something.
       expect(keys.textContent).not.toContain("to browse");
       expect(keys.textContent).toContain("shortcuts");
       expect(within(keys).getByText("?")).toBeInTheDocument();
@@ -235,7 +235,7 @@ describe("NotesTable chrome", () => {
     await screen.findByText("AAAA");
 
     // The sentence is the visible line again, in the band below the card, with
-    // the keys on the right; the rail carries the controls only.
+    // The keys on the right; the rail carries the controls only.
     {
       const summary = screen.getByText(/^Showing /);
 
@@ -296,8 +296,8 @@ describe("NotesTable chrome", () => {
   });
 
   // A filtered or re-sorted view has no manual order to show, so the grips are
-  // gone. The footer must say what is in the way instead of pointing at
-  // handles that are not on screen.
+  // Gone. The footer must say what is in the way instead of pointing at
+  // Handles that are not on screen.
   test("the footer names the blocker when the grips are hidden", async () => {
     expect.hasAssertions();
 
@@ -322,8 +322,8 @@ describe("NotesTable chrome", () => {
   });
 
   // Reset sits to the left of Columns so the pair grows leftwards: Columns
-  // keeps the card's right edge, and no empty slot has to hold a space for a
-  // control that may not exist.
+  // Keeps the card's right edge, and no empty slot has to hold a space for a
+  // Control that may not exist.
   test("Reset view sits before Columns in the rail", async () => {
     expect.hasAssertions();
 
@@ -347,7 +347,7 @@ describe("NotesTable chrome", () => {
           Node.DOCUMENT_POSITION_FOLLOWING,
       ).not.toBe(0);
       // It pairs with Columns' icon rather than reading as plain text, and the
-      // tooltip states what it leaves alone.
+      // Tooltip states what it leaves alone.
       expect(reset.querySelector("svg")).not.toBeNull();
       expect(reset).toHaveAttribute(
         "title",
@@ -357,7 +357,7 @@ describe("NotesTable chrome", () => {
   });
 
   // A filtered view with nothing left has no reorder to point at, so the
-  // footer must drop the blocker instead of instructing a no-op.
+  // Footer must drop the blocker instead of instructing a no-op.
   test("the footer drops the reorder blocker when no row is left", async () => {
     expect.hasAssertions();
 
@@ -379,7 +379,7 @@ describe("NotesTable chrome", () => {
     ).not.toBeInTheDocument();
 
     // The table stretches to centre the message only once both the urgent and
-    // deferred row lists are empty, so stale deferred rows are never stretched.
+    // Deferred row lists are empty, so stale deferred rows are never stretched.
     await waitFor(() =>
       expect(document.querySelector(".table-scroll-content")).toHaveClass(
         "is-empty-view",
@@ -437,7 +437,7 @@ describe("NotesTable chrome", () => {
       ).toBeGreaterThan(0);
 
       // The long Table and Showcase groups each hold a column of their own,
-      // instead of stacking every section on one side.
+      // Instead of stacking every section on one side.
       {
         const columns = dialog.querySelectorAll(".shortcuts-column");
 
@@ -593,8 +593,8 @@ describe("NotesTable chrome", () => {
     ).toBeInTheDocument();
 
     // The rail stays painted for the length of the save: the grips are still
-    // on screen, they have only stopped accepting a drop. Unmounting them here
-    // would blank the reorder rail on every reorder.
+    // On screen, they have only stopped accepting a drop. Unmounting them here
+    // Would blank the reorder rail on every reorder.
     {
       const handles = container.querySelectorAll(".drag-handle");
 
@@ -640,8 +640,8 @@ describe("NotesTable chrome", () => {
     renderTable();
 
     // The table's own shape is on screen from the first frame: the card holds
-    // the loading body, the heading above it names the collection, and the
-    // controls that need rows stay off.
+    // The loading body, the heading above it names the collection, and the
+    // Controls that need rows stay off.
     const card = requireElement(
       document.querySelector<HTMLElement>(".table-shell.table-loading"),
       "loading table shell",
@@ -696,7 +696,7 @@ describe("NotesTable chrome", () => {
       const row = rowFor(container, "AAAA");
 
       // Serial, grade and tags are all absent on this note, and all three read
-      // the same way instead of leaving a hole beside a dash.
+      // The same way instead of leaving a hole beside a dash.
       for (const key of ["serial", "grade", "tags"]) {
         const cell = row.querySelector(`td.table-col-${key}`);
 

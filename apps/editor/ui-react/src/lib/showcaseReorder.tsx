@@ -4,9 +4,9 @@ import type { ShowcaseNode } from "../types/domain";
 import { appendPositionFor } from "./showcaseTree";
 
 // A grid cell has no single before/after edge, so compare the pointer to the
-// cell centre horizontally: the edges reorder, and the middle of a container
-// opens it for nesting. The order indicator stays a vertical line in the
-// column gap, never above or below a card.
+// Cell centre horizontally: the edges reorder, and the middle of a container
+// Opens it for nesting. The order indicator stays a vertical line in the
+// Column gap, never above or below a card.
 const EDGE_RATIO = 0.24,
   SPRING_DELAY_MS = 450,
   AUTO_SCROLL_STEP = 18;
@@ -52,13 +52,13 @@ function placementForEvent(
 }
 
 // A drop that leaves the order untouched has no visible target: the gap
-// between two adjacent cards otherwise offers two indicators (`after` on the
-// earlier card, `before` on the later one) that both resolve to the same
-// no-op move. For the same reason only one edge per gap is active: `before`
-// on every card plus `after` on the last card for the end position. An
+// Between two adjacent cards otherwise offers two indicators (`after` on the
+// Earlier card, `before` on the later one) that both resolve to the same
+// No-op move. For the same reason only one edge per gap is active: `before`
+// On every card plus `after` on the last card for the end position. An
 // `after` on any other card duplicates the next card's `before` (same
-// insertion index), so dragging the 1st note between the 2nd and 3rd would
-// otherwise offer two drop lines for one destination.
+// Insertion index), so dragging the 1st note between the 2nd and 3rd would
+// Otherwise offer two drop lines for one destination.
 function isNoopMove(
   nodes: ShowcaseNode[],
   sourceId: number | null,
@@ -80,8 +80,8 @@ function isNoopMove(
 }
 
 // Index the source would take in a sibling list after it is removed and the
-// target edge is resolved. Keeps both the order and the drawer drops on the
-// server's final-index contract.
+// Target edge is resolved. Keeps both the order and the drawer drops on the
+// Server's final-index contract.
 function indexForDrop(
   children: ShowcaseNode[],
   sourceId: number | null,
@@ -99,8 +99,8 @@ function indexForDrop(
 }
 
 // Drag state for one level. HTML5 `draggable`, `dataTransfer`, and the order
-// targets mirror the old reorder hook; a container's middle adds a spring that
-// opens its children as precise drop rows, and the owner applies the move.
+// Targets mirror the old reorder hook; a container's middle adds a spring that
+// Opens its children as precise drop rows, and the owner applies the move.
 function useShowcaseReorder({
   nodes,
   onDragState,
@@ -137,7 +137,7 @@ function useShowcaseReorder({
   );
 
   // The screen owns the ancestor rail and the outcome line; one small snapshot
-  // is enough for both, and idle grids stay silent.
+  // Is enough for both, and idle grids stay silent.
   useEffect(() => {
     onDragState?.({
       sourceId: draggedId,
@@ -165,8 +165,8 @@ function useShowcaseReorder({
   }
 
   // Escape steps out one layer at a time: the open drawer first (the drag goes
-  // on), then the drag itself. The browser still ends the native drag, but
-  // nothing is left armed in the canvas.
+  // On), then the drag itself. The browser still ends the native drag, but
+  // Nothing is left armed in the canvas.
   useEffect(() => {
     if (draggedId == null) {
       return;
@@ -194,8 +194,8 @@ function useShowcaseReorder({
   }, [draggedId, drawerId]);
 
   // The canvas scrolls inside `.screen-body`, not in the window: the columns
-  // are a viewport and the page never grows. Autoscroll therefore has to find
-  // the scrollable ancestor under the pointer instead of asking `window`.
+  // Are a viewport and the page never grows. Autoscroll therefore has to find
+  // The scrollable ancestor under the pointer instead of asking `window`.
   function scrollableAncestor(element: HTMLElement | null): HTMLElement | null {
     let node: HTMLElement | null = element;
 
@@ -216,7 +216,7 @@ function useShowcaseReorder({
   }
 
   // A drag near a scroller's edge nudges it so a destination above or below the
-  // viewport is reachable without letting go.
+  // Viewport is reachable without letting go.
   function nudgeScroller(
     scroller: HTMLElement | Window,
     clientY: number,
@@ -267,8 +267,8 @@ function useShowcaseReorder({
       clearTimeout(springTimer.current);
     }
     // The open drawer stays put while the new spring fills. Swapping it the
-    // moment the pointer touches another card unmounts the rows the collector
-    // may still be aiming at; the 450 ms timer is the only swap point.
+    // Moment the pointer touches another card unmounts the rows the collector
+    // May still be aiming at; the 450 ms timer is the only swap point.
     setDrawerTarget(null);
     setSpringId(nodeId);
     springTimer.current = setTimeout(() => {
@@ -305,9 +305,9 @@ function useShowcaseReorder({
     }
 
     // Moving off the middle cancels a pending spring, but an open drawer stays
-    // open: the pointer has to cross the card's edge and the gap above the
-    // drawer to reach its rows, and that path is not the middle. The drawer
-    // closes when another spring completes, on Escape, or when the drag ends.
+    // Open: the pointer has to cross the card's edge and the gap above the
+    // Drawer to reach its rows, and that path is not the middle. The drawer
+    // Closes when another spring completes, on Escape, or when the drag ends.
     if (springId === nodeId) {
       clearSpring();
     }
@@ -317,7 +317,7 @@ function useShowcaseReorder({
     {
       const placement = placementForEvent(event, bounds),
         // One indicator per gap: `after` is only active on the last card (the
-        // end position). Any other `after` duplicates the next card's `before`.
+        // End position). Any other `after` duplicates the next card's `before`.
         targetIndex = latestNodes.current.findIndex(
           (node) => node.id === nodeId,
         );
@@ -361,9 +361,9 @@ function useShowcaseReorder({
     }
 
     // A drawer outlives this leave: the pointer crosses the gap between the
-    // card and its rows, and a leave fired there must not unmount the list the
-    // collector is aiming at. The bridge pseudo-element keeps that gap inside
-    // the drawer, so a real leave only clears this cell's highlight.
+    // Card and its rows, and a leave fired there must not unmount the list the
+    // Collector is aiming at. The bridge pseudo-element keeps that gap inside
+    // The drawer, so a real leave only clears this cell's highlight.
     setDrawerTarget(null);
     setDropTarget((current) => (current?.nodeId === nodeId ? null : current));
   }
@@ -416,7 +416,7 @@ function useShowcaseReorder({
 
     if (placement === "into") {
       // A container's middle appends at the end; the drawer rows place
-      // precisely, and the card can be opened afterwards to fine-tune.
+      // Precisely, and the card can be opened afterwards to fine-tune.
       onMove?.(sourceId, targetId, appendPositionFor(children, sourceId));
       return;
     }
@@ -505,8 +505,8 @@ function useShowcaseReorder({
   }
 
   // The drawer's own surface (title, padding, gaps between rows): dropping here
-  // appends to the open grouping, the same promise an early release on the card
-  // makes. Rows stop propagation, so they keep their precise before/after.
+  // Appends to the open grouping, the same promise an early release on the card
+  // Makes. Rows stop propagation, so they keep their precise before/after.
   function handleDrawerSurfaceDragOver(
     event: DragEvent<HTMLElement>,
     _options: { children?: ShowcaseNode[] } = {},
@@ -583,7 +583,7 @@ function useShowcaseReorder({
 
     clear();
     // "Into" always appends, both on the card and on a nested grouping's row,
-    // so the gesture means one thing at every depth.
+    // So the gesture means one thing at every depth.
     onMove?.(sourceId, parentId, appendPositionFor(children, sourceId));
   }
 

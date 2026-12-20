@@ -38,7 +38,7 @@ function initialShowcaseId(
 }
 
 // Copy the chosen Category or Grouping subtree into another Showcase. The copy
-// is independent: notes are referenced, and the source stays untouched. A
+// Is independent: notes are referenced, and the source stays untouched. A
 // Grouping is not top-level, so it also asks for the parent that will hold it.
 function ShowcaseDuplicateDialog({
   source,

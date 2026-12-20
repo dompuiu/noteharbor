@@ -66,18 +66,18 @@ export function useNotePlacement({
           (collection) => collection.id === targetCollectionId,
         ) ?? null,
       // The caption names the note's Collection. In edit mode that stays the one
-      // the note was loaded from until a save actually moves it; a new note has no
-      // home yet, so its chosen destination is the honest caption.
+      // The note was loaded from until a save actually moves it; a new note has no
+      // Home yet, so its chosen destination is the honest caption.
       captionCollection = isCreateMode
         ? targetCollection
         : (collections.find(
             (collection) => collection.id === selectedCollectionId,
           ) ?? null),
       // While moving to a different collection, the position picker reflects that
-      // collection's notes instead of the ones the form originally loaded.
+      // Collection's notes instead of the ones the form originally loaded.
       positionSourceNotes = destinationNotesOverride ?? allNotes,
       // Notes other than the one being edited — used for both the visibility guard
-      // and the picker list.
+      // And the picker list.
       otherNotes = positionSourceNotes.filter(
         (note) => note.id !== Number(noteId),
       ),
@@ -103,7 +103,7 @@ export function useNotePlacement({
       }
 
       // The picker must not fall back to the notes the form started with while
-      // the destination's own list loads: those belong to another collection.
+      // The destination's own list loads: those belong to another collection.
       setDestinationNotesOverride([]);
       setDestinationNotesLoading(true);
       setDestinationNotesError("");
@@ -130,8 +130,8 @@ export function useNotePlacement({
         });
 
       // Only the collection-less create form steers tag suggestions: its first
-      // collection is chosen here. Moving an existing Note keeps the suggestions
-      // it loaded with its own collection.
+      // Collection is chosen here. Moving an existing Note keeps the suggestions
+      // It loaded with its own collection.
       if (!sourceCollectionSelected) {
         getTags(nextCollectionId)
           .then((payload) => {

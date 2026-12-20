@@ -42,8 +42,8 @@ export interface ShowcaseItemMenuActionsInput {
 }
 
 // The card's own actions: ownership, editing the note, its siblings and a
-// replacement note. Each line is one capability; a missing callback means the
-// action does not exist.
+// Replacement note. Each line is one capability; a missing callback means the
+// Action does not exist.
 function noteActions(input: ShowcaseItemMenuActionsInput) {
   return [
     input.owned != null && input.onToggleOwned
@@ -244,7 +244,7 @@ function removeAction(input: ShowcaseItemMenuActionsInput) {
 }
 
 // The per-item actions menu, in display order: the card's own note actions,
-// the add entries, container and shell actions, movement, cover and removal.
+// The add entries, container and shell actions, movement, cover and removal.
 export function buildShowcaseItemActions(
   props: ShowcaseItemMenuActionsInput,
 ): ShowcaseMenuItemAction[] {

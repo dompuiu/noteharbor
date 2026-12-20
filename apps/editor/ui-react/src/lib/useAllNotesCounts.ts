@@ -21,7 +21,7 @@ function collectionCountLabel(count: number): string {
 }
 
 // The counts above the card and the collection picker's options, both derived
-// from the fetched library.
+// From the fetched library.
 export function useAllNotesCounts({
   collections,
   notes,

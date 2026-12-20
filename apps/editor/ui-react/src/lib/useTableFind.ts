@@ -30,9 +30,9 @@ interface ShortcutImpl {
 }
 
 // Find is a cursor over the painted view, not a filter: it owns an open flag,
-// a deferred query, the matching notes and the current match. Both the Table
-// screen and the All notes screen use this one implementation; only the rows
-// it walks and the wider scope for "Search all" differ.
+// A deferred query, the matching notes and the current match. Both the Table
+// Screen and the All notes screen use this one implementation; only the rows
+// It walks and the wider scope for "Search all" differ.
 export function useTableFind({
   allRows,
   hasActiveFilters = false,
@@ -48,7 +48,7 @@ export function useTableFind({
     [query, setQuery] = useState<string>(""),
     [currentId, setCurrentId] = useState<number | null>(null),
     // Defer the query like the painted view: typing must not rebuild every row
-    // model or the virtualizer in the urgent render.
+    // Model or the virtualizer in the urgent render.
     deferredQuery = useDeferredValue(query),
     queryActive = isOpen && deferredQuery.trim().length > 0,
     pending = isOpen && query.trim() !== deferredQuery.trim(),
@@ -75,7 +75,7 @@ export function useTableFind({
       currentIndex = matches.length > 0 ? Math.max(currentPosition, 0) : -1,
       currentMatchId = currentIndex >= 0 ? matches[currentIndex].id : null;
     // Keep the marks apart from the row models: an unmatchable row keeps its
-    // model and identity, so typing in find only repaints the marks that changed.
+    // Model and identity, so typing in find only repaints the marks that changed.
     {
       const marksByNoteId = useMemo(() => {
           const map = new Map<number, ReturnType<typeof marksForNote>>();
@@ -92,8 +92,8 @@ export function useTableFind({
           return map;
         }, [condition, matches, searchColumns]),
         // The fallback only makes sense when clearing the filters would reveal a
-        // match. The wider scope is a parameter because the two screens clear to
-        // different lists.
+        // Match. The wider scope is a parameter because the two screens clear to
+        // Different lists.
         canSearchAll = useMemo(() => {
           if (!hasActiveFilters || !queryActive || matches.length > 0) {
             return false;
@@ -124,7 +124,7 @@ export function useTableFind({
       function open(): void {
         if (isOpen) {
           // A second Ctrl/Cmd+F is "find again": keep the query and let the
-          // collector replace or step it from the input.
+          // Collector replace or step it from the input.
           focusInput();
           return;
         }
@@ -140,8 +140,8 @@ export function useTableFind({
         reset();
 
         // Hand focus to the row find was last on, or to the table anchor when
-        // there is no row to land on. The screen owns that focus target because
-        // it owns the table's anchor and cursor.
+        // There is no row to land on. The screen owns that focus target because
+        // It owns the table's anchor and cursor.
         onCloseFocus?.(noteId);
       }
 
@@ -158,15 +158,15 @@ export function useTableFind({
 
       function searchAll(): void {
         // The fallback deliberately changes the view: the screen clears whatever
-        // hid the match, keeps the query, and lets the reconcile effect land on
-        // the first match. Focus returns to the bar at once.
+        // Hid the match, keeps the query, and lets the reconcile effect land on
+        // The first match. Focus returns to the bar at once.
         onSearchAll?.();
         setCurrentId(null);
         focusInput();
       }
 
       // The window key handler re-subscribes on many unrelated state changes, so
-      // keep this stable and read the latest render through the ref.
+      // Keep this stable and read the latest render through the ref.
       {
         const shortcutImplRef = useRef<ShortcutImpl | null>(null);
         useEffect(() => {
@@ -213,7 +213,7 @@ export function useTableFind({
           );
 
           // Keep the stored current match honest: a filter, sort or column change
-          // can remove it, in which case find falls back to the first match.
+          // Can remove it, in which case find falls back to the first match.
           if (isOpen && matches.length === 0 && currentId !== null) {
             setCurrentId(null);
           } else if (
@@ -231,14 +231,14 @@ export function useTableFind({
 
             useEffect(() => {
               // Reveal the current match after it lands. Focus stays in the input, so no
-              // row cursor is painted and typing is never interrupted.
+              // Row cursor is painted and typing is never interrupted.
               if (!isOpen || currentMatchId == null) {
                 return;
               }
 
               revealMatch(currentMatchId);
               // The index is a dependency because a filter or sort change can re-order
-              // the matches while the current note stays the same.
+              // The matches while the current note stays the same.
             }, [currentIndex, currentMatchId, isOpen]);
           }
 
@@ -256,7 +256,7 @@ export function useTableFind({
           }, [isOpen]);
 
           // Find belongs to one view. The Table screen resets it on a collection
-          // switch; All notes passes no key and keeps it across scope changes.
+          // Switch; All notes passes no key and keeps it across scope changes.
           {
             const [previousResetKey, setPreviousResetKey] = useState(resetKey);
             if (previousResetKey !== resetKey) {

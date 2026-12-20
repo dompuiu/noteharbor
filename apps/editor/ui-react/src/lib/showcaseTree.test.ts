@@ -399,7 +399,7 @@ function noteLeaf(id: number, owned: boolean): ShowcaseNode {
 }
 
 // Category 1 > grouping 2 > shells 20 and 21; shell 22 and owned note leaf 3
-// under category 1; category 5 > grouping 6 > shell 23, seen note leaf 4.
+// Under category 1; category 5 > grouping 6 > shell 23, seen note leaf 4.
 function catalogTree(): ShowcaseNode[] {
   return [
     category(1, [

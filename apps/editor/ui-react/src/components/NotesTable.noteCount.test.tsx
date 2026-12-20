@@ -200,7 +200,7 @@ describe("The collection badge follows the table's notes", () => {
     {
       const dialog = await screen.findByRole("dialog", { name: "Move note" });
       // Staying on this table is the path where the destination's badge has no
-      // table load of its own to learn the note from.
+      // Table load of its own to learn the note from.
       await user.click(
         within(dialog).getByRole("checkbox", {
           name: "Show Archive after moving",

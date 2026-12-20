@@ -5,7 +5,7 @@ import { buildShowcaseItemActions } from "../lib/showcaseItemMenuActions";
 import type { ShowcaseItemMenuActionsInput } from "../lib/showcaseItemMenuActions";
 
 // The per-item actions menu that replaces edit mode's icon row. Every card
-// owns one; the items only depend on what the item is:
+// Owns one; the items only depend on what the item is:
 //
 // - every item: add a note, a grouping, or a catalog shell after it, remove it
 // - note: mark it owned or not
@@ -18,7 +18,7 @@ import type { ShowcaseItemMenuActionsInput } from "../lib/showcaseItemMenuAction
 // - catalog shell: replace it with a library note, edit its details
 //
 // The trigger is a quiet `⋯` at the far end of the cell's title bar, opposite
-// the drag grip. The panel uses the app's shared anchored popover (portal,
+// The drag grip. The panel uses the app's shared anchored popover (portal,
 // Escape, outside press, focus return).
 
 interface ShowcaseItemMenuProps extends ShowcaseItemMenuActionsInput {
@@ -54,7 +54,7 @@ function ShowcaseItemMenu({ label, ...props }: ShowcaseItemMenuProps) {
             }
 
             // Forward Tab moves into the photo's Show back control before the
-            // ownership footer, so Item actions always leads the card.
+            // Ownership footer, so Item actions always leads the card.
             if (
               event.key === "Tab" &&
               !event.shiftKey &&

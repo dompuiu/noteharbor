@@ -46,8 +46,8 @@ export function ImagePopoverChrome({
   }
 
   // A side with no image keeps its toggle visible but inert: `aria-disabled`
-  // rather than `disabled` so the pressed state stays readable to assistive
-  // tech. The caller owns how the switch moves through its sequence.
+  // Rather than `disabled` so the pressed state stays readable to assistive
+  // Tech. The caller owns how the switch moves through its sequence.
   function selectSide(kind: string): void {
     if (kind === side || !sideAvailable(kind) || !onSelectSide) {
       return;

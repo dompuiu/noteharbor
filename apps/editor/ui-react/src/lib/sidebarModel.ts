@@ -14,24 +14,24 @@ const ICONS = {
     list: '<path d="M8 6h13M8 12h13M8 18h13"/><path d="M3 6h.01M3 12h.01M3 18h.01"/>',
     plus: '<path d="M12 5v14M5 12h14"/>',
     // The grip shown on a reorderable row's hover or focus. Three horizontal
-    // strokes read as "grab these rows".
+    // Strokes read as "grab these rows".
     reorder: '<path d="M4 6h16M4 12h16M4 18h16"/>',
     // Section markers for the two sidebar categories. They read as hubs, not
-    // as destinations: a stack of books for Catalog, a grid for Showcases. Both
-    // are Lucide glyphs, matching the destination icons. Individual showcases
-    // use the pile-of-pictures glyph so each row reads as a showcase.
+    // As destinations: a stack of books for Catalog, a grid for Showcases. Both
+    // Are Lucide glyphs, matching the destination icons. Individual showcases
+    // Use the pile-of-pictures glyph so each row reads as a showcase.
     catalog:
       '<rect width="8" height="18" x="3" y="3" rx="1"/><path d="M7 3v18"/><path d="M20.4 18.9c.2.5-.1 1.1-.6 1.3l-1.9.7c-.5.2-1.1-.1-1.3-.6L11.1 5.1c-.2-.5.1-1.1.6-1.3l1.9-.7c.5-.2 1.1.1 1.3.6Z"/>',
     showcases:
       '<path d="m22 11-1.296-1.296a2.4 2.4 0 0 0-3.408 0L11 16"/><path d="M4 8a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2"/><circle cx="13" cy="7" r="1" fill="currentColor"/><rect x="8" y="2" width="14" height="14" rx="2"/>',
     // The pin holds the rail open without hover or focus. One glyph for both
-    // states; the pressed state is the accent tint, not a second icon.
+    // States; the pressed state is the accent tint, not a second icon.
     pin: '<path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/>',
   } as const,
   SIDEBAR_PIN_STOP = "pin",
   // Every reorder path hands the new id order to the provider, which paints the
-  // server's order. A rejection therefore leaves the visible rows where they
-  // were, and one message reports that instead of letting the revert pass as
+  // Server's order. A rejection therefore leaves the visible rows where they
+  // Were, and one message reports that instead of letting the revert pass as
   // "the app ignored me".
   REORDER_FAILURE_MESSAGE = "Couldn't save the new order — it was restored.",
   ALL_NOTES_ITEM: SidebarItem = {
@@ -124,7 +124,7 @@ export function isItemActive(item: SidebarItem, pathname: string): boolean {
 }
 
 // One reorderable row, named by the provider's own id, in the shape both the
-// parked focus and the failure hand-back use.
+// Parked focus and the failure hand-back use.
 export function rowTarget(item: SidebarItem): RowTarget {
   return item.showcaseId != null
     ? { scope: "showcase", id: item.showcaseId }
@@ -140,9 +140,9 @@ export function sameRow(
 }
 
 // The collapsed rail's second line of identity. A collection or showcase row
-// shows its loaded note count, in tabular figures so the marks line up; a row
-// with no count (a draft, or a list payload without the field) falls back to
-// the name's two-character initials so no row is anonymous.
+// Shows its loaded note count, in tabular figures so the marks line up; a row
+// With no count (a draft, or a list payload without the field) falls back to
+// The name's two-character initials so no row is anonymous.
 export function initialsOf(name: string | null | undefined): string {
   const words = String(name ?? "")
     .trim()
@@ -179,9 +179,9 @@ export function railIdentity(item: SidebarItem): string {
   }
 
   // A catalog row counts owned over total entries; the collapsed mark drops
-  // the spaces so the fraction fits the same slot as a note count. Only a
-  // showcase label is a string here; a collection's count stays numeric (or
-  // falls back to initials when its payload omitted one).
+  // The spaces so the fraction fits the same slot as a note count. Only a
+  // Showcase label is a string here; a collection's count stays numeric (or
+  // Falls back to initials when its payload omitted one).
   if (
     item.showcaseId != null &&
     typeof item.count === "string" &&
@@ -194,7 +194,7 @@ export function railIdentity(item: SidebarItem): string {
 }
 
 // A saved collection or showcase row is the only reorderable unit. Drafts are
-// display-only; destinations and actions are not part of an order.
+// Display-only; destinations and actions are not part of an order.
 export function isReorderableItem(item: SidebarItem): boolean {
   if (item.pending) {
     return false;
@@ -205,8 +205,8 @@ export function isReorderableItem(item: SidebarItem): boolean {
 
 // The collection rows sit inside the Catalog group, above Import / Export.
 // A collection row stays highlighted in both of its modes: view and edit are
-// siblings under the collection. A pending (not-yet-saved) collection renders
-// as a draft row that vanishes on Cancel or on leaving its route.
+// Siblings under the collection. A pending (not-yet-saved) collection renders
+// As a draft row that vanishes on Cancel or on leaving its route.
 function collectionSidebarItems(
   collections: Collection[],
   pendingCollection: { name: string } | null,
@@ -250,8 +250,8 @@ function showcaseSidebarItems(showcases: Showcase[]): SidebarItem[] {
     label: showcase.name,
     to: SHOWCASE_ROUTES.showcase(showcase.id),
     // No new fetch from the rail: only a count the list payload already
-    // carries reaches the collapsed mark. A catalog showcase paints
-    // owned / entry_count; a presentation-only one keeps its note count.
+    // Carries reaches the collapsed mark. A catalog showcase paints
+    // Owned / entry_count; a presentation-only one keeps its note count.
     count: showcaseCountLabel(showcase),
     matches: (pathname) => pathname === SHOWCASE_ROUTES.showcase(showcase.id),
     showcaseId: showcase.id,
@@ -289,8 +289,8 @@ export function sidebarGroups({
 }
 
 // Keyboard cursor stops in DOM order: the pin in the head, then each row
-// link/action. Move buttons stay out of the sequence: Shift+↑/↓ moves the
-// focused row without walking into a second control per row.
+// Link/action. Move buttons stay out of the sequence: Shift+↑/↓ moves the
+// Focused row without walking into a second control per row.
 export function cursorStopsFor(groups: SidebarGroup[]): CursorStop[] {
   const stops: CursorStop[] = [{ kind: "pin", key: SIDEBAR_PIN_STOP }];
 
@@ -304,7 +304,7 @@ export function cursorStopsFor(groups: SidebarGroup[]): CursorStop[] {
 }
 
 // The cursor opens on the current route's own row, or on the first stop when
-// the route is not one of the rail's destinations.
+// The route is not one of the rail's destinations.
 export function activeStopIndex(stops: CursorStop[], pathname: string): number {
   const index = stops.findIndex(
     (stop) =>

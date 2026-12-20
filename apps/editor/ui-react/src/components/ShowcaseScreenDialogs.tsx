@@ -56,7 +56,7 @@ interface ShowcaseScreenDialogsProps {
 }
 
 // The six forms a card or the rail can open. Each one closes itself on a
-// successful write; the screen keeps only which one is open.
+// Successful write; the screen keeps only which one is open.
 export function ShowcaseScreenDialogs({
   addTarget,
   collections,

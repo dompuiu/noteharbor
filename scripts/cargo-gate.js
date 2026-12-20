@@ -5,12 +5,12 @@
 //
 // When sccache 0.21.0 or newer is on PATH or in the cached binary from
 // `pnpm setup:sccache`, the gate sets RUSTC_WRAPPER and points SCCACHE_DIR at
-// the shared cache from `cargo-cache.js`. It runs the setup script once when
-// neither binary is usable. Each sccache worktree keeps its own `./target` and
-// cargo's incremental compilation. Without sccache, the gate falls back to the
-// shared CARGO_TARGET_DIR and removes the workspace members before every run:
-// cargo keys their artifacts by name and version, not by path, so a shared
-// dir would otherwise reuse another worktree's test binaries.
+// The shared cache from `cargo-cache.js`. It runs the setup script once when
+// Neither binary is usable. Each sccache worktree keeps its own `./target` and
+// Cargo's incremental compilation. Without sccache, the gate falls back to the
+// Shared CARGO_TARGET_DIR and removes the workspace members before every run:
+// Cargo keys their artifacts by name and version, not by path, so a shared
+// Dir would otherwise reuse another worktree's test binaries.
 import { spawnSync } from "node:child_process";
 import { realpathSync } from "node:fs";
 import { fileURLToPath } from "node:url";

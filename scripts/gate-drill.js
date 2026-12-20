@@ -2,17 +2,17 @@
 // Break one commit gate on purpose, stage the change, then restore it.
 //
 // Each case touches a single file so the hook stops at the expected gate
-// instead of tripping an earlier one on the way. Format-only cases expect
-// format:staged to rewrite the file and let the commit pass.
+// Instead of tripping an earlier one on the way. Format-only cases expect
+// `format:staged` to rewrite the file and let the commit pass.
 //
 // The original bytes are saved under the Git directory before editing and
-// written back by `reset`, which also unstages only that file. Nothing else in
-// the tree is touched, so a worktree keeps unrelated work.
+// Written back by `reset`, which also unstages only that file. Nothing else in
+// The tree is touched, so a worktree keeps unrelated work.
 //
 // Usage:
-//   node scripts/gate-drill.js            list the cases
-//   node scripts/gate-drill.js rust-test  apply one case and stage it
-//   node scripts/gate-drill.js reset      restore the original bytes
+//   $ node scripts/gate-drill.js           list the cases
+//   $ node scripts/gate-drill.js rust-test apply one case and stage it
+//   $ node scripts/gate-drill.js reset     restore the original bytes
 //
 // The commit fails in most cases. After a drill commit, drop it yourself;
 // `reset` restores the original bytes either way.
@@ -58,10 +58,10 @@ const ROOT = resolve(import.meta.dirname, ".."),
   VIEWER_DEPS = "apps/viewer/flutter/.dart_tool",
   DOCS_DEPS = "node_modules",
   // One file, one broken check. `gate` names the manifest gate the hook stops
-  // at. `expect` is the gate line the hook prints, or what format:staged does
-  // for a pass case. `expected: "pass"` marks an Oxfmt formatting edit that
-  // format:staged rewrites and re-stages, so the hook commits instead of
-  // refusing; every other case expects a refusal.
+  // At. `expect` is the gate line the hook prints, or what `format:staged` does
+  // For a pass case. `expected: "pass"` marks an Oxfmt formatting edit that
+  // `format:staged` rewrites and re-stages, so the hook commits instead of
+  // Refusing; every other case expects a refusal.
   CASES = /** @type {DrillCase[]} */ ([
     {
       name: "rust-fmt",

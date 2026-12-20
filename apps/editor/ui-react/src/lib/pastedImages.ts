@@ -2,7 +2,7 @@ import { textValue } from "./text";
 // Clipboard pastes of web images arrive as decoded `image/png` bitmaps
 // (the original JPEG bytes are lost), so a 1.7 MB JPEG photo can become an
 // ~8 MB PNG. Converting pasted PNGs back to JPEG keeps uploads small while
-// leaving explicit file uploads and scraped URLs untouched.
+// Leaving explicit file uploads and scraped URLs untouched.
 
 const PASTED_IMAGE_JPEG_QUALITY = 0.92,
   PASTED_IMAGE_FALLBACK_NAME = "pasted-image.jpg";
@@ -98,7 +98,7 @@ async function normalizePastedImageFile(
             return file;
           }
           // JPEG has no alpha channel: flatten onto white so transparent
-          // clipboard PNGs do not turn black.
+          // Clipboard PNGs do not turn black.
           context.fillStyle = "#ffffff";
           context.fillRect(0, 0, canvas.width, canvas.height);
           context.drawImage(bitmap, 0, 0);

@@ -16,8 +16,8 @@ const DATE_JAN_1_1917 = 19_170_101,
   GRADE_58 = 58;
 
 // The printed text is what the collector reads; these values are what the
-// table orders on. A column that reads as a date or a number must never be
-// sorted as a string: `1917` and `01/01/1917` are the same year, and
+// Table orders on. A column that reads as a date or a number must never be
+// Sorted as a string: `1917` and `01/01/1917` are the same year, and
 // `1,000 Lei` is ten times `100 Lei`, not a word beginning with "1,0".
 function numberOrFail(value: number | null): number {
   if (value == null) {
@@ -62,7 +62,7 @@ describe("parseDenominationValue", () => {
     expect.hasAssertions();
 
     // Bani are a hundredth of a leu: comparing printed amounts alone would
-    // put 25 Bani above 1 Leu.
+    // Put 25 Bani above 1 Leu.
     const ascending = ["25 Bani", "1 Leu", "5 Lei", "100 Lei", "1,000 Lei"],
       values = ascending.map(parseDenominationValue).map(numberOrFail);
 

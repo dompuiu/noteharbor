@@ -11,8 +11,8 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 
 // The read-only presentation tests drive the real shell (sidebar + routes) with
-// the web API mocked. The other screens are stubbed so the assertions land on
-// the browse canvas, not on their unrelated data loads.
+// The web API mocked. The other screens are stubbed so the assertions land on
+// The browse canvas, not on their unrelated data loads.
 vi.mock("./lib/api", () => ({
   createCatalogEntry: vi.fn(),
   createCategory: vi.fn(),
@@ -320,7 +320,7 @@ describe("browsing a showcase read-only", () => {
     // One view keeps empty categories visible so they can be filled.
     expect(screen.getByRole("heading", { name: "Vienna" })).toBeInTheDocument();
     // A category always shows its contents: the child grouping and note are
-    // visible without opening anything.
+    // Visible without opening anything.
     expect(
       screen.getByRole("button", { name: "Open grouping Sub" }),
     ).toBeInTheDocument();
@@ -790,7 +790,7 @@ describe("the note card in view mode", () => {
     await screen.findByRole("heading", { name: "1 leu, 1917" });
 
     // Front then back of the first note, then the nested sub note: the
-    // slideshow is showcase-wide in display order, not per level.
+    // Slideshow is showcase-wide in display order, not per level.
     fireEvent.click(screen.getByRole("button", { name: "Show next image" }));
     await waitFor(() => {
       expect(screen.getByRole("button", { name: "Back" })).toHaveAttribute(
@@ -803,7 +803,7 @@ describe("the note card in view mode", () => {
     expect(currentSearch()).toBe("?preview=400%3Aback");
 
     // The sub note lives inside grouping 20: paging to it drills the
-    // address to its containing level instead of leaving a stale level.
+    // Address to its containing level instead of leaving a stale level.
     fireEvent.click(screen.getByRole("button", { name: "Show next image" }));
     await screen.findByRole("heading", { name: "10 lei, 1930" });
     await waitFor(() => {
@@ -835,7 +835,7 @@ describe("the note card in view mode", () => {
     expect(currentSearch()).toBe("?node=20&preview=410%3Afront");
 
     // The previous image is the root note's back: the drill follows it to
-    // the expanded root instead of naming a level it is not on.
+    // The expanded root instead of naming a level it is not on.
     fireEvent.click(
       screen.getByRole("button", { name: "Show previous image" }),
     );

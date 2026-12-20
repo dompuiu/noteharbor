@@ -26,8 +26,8 @@ export function useNoteImages({ denomination }: UseNoteImagesOptions) {
     >(emptyGeneratedThumbnails),
     [activePasteSlot, setActivePasteSlot] = useState<string | null>(null),
     // The slot whose full scan the Image popover has open, or null. The popover
-    // is the editor's read-only way to inspect an image: it never writes, so the
-    // slot preview underneath stays the place edits are made.
+    // Is the editor's read-only way to inspect an image: it never writes, so the
+    // Slot preview underneath stays the place edits are made.
     [imagePreviewKey, setImagePreviewKey] = useState<string | null>(null),
     [pendingScrapedImages, setPendingScrapedImages] = useState<
       Record<string, string | null | undefined>
@@ -54,8 +54,8 @@ export function useNoteImages({ denomination }: UseNoteImagesOptions) {
   );
 
   // What a slot currently paints: a pending file, a scraped image, or the
-  // stored scan. An empty string means there is nothing to show (the slot is
-  // empty or marked for deletion), which is the same test the card applies.
+  // Stored scan. An empty string means there is nothing to show (the slot is
+  // Empty or marked for deletion), which is the same test the card applies.
   function slotPreviewSrc(slot: ImageSlot | null): string {
     if (!slot || deletedSlots[slot.key]) {
       return "";
@@ -73,9 +73,9 @@ export function useNoteImages({ denomination }: UseNoteImagesOptions) {
   }
 
   // The Image popover pages are the note's two full scans — the same domain
-  // its Front | Back toggle and "Image n of m" counter name in the slideshow.
+  // Its Front | Back toggle and "Image n of m" counter name in the slideshow.
   // A thumbnail is derived convenience, not a scan to inspect at 1:1, so it
-  // gets no page.
+  // Gets no page.
   {
     const previewNoteLabel = denomination.trim() || "Untitled note",
       imagePreviewItems = imageSlots
@@ -92,7 +92,7 @@ export function useNoteImages({ denomination }: UseNoteImagesOptions) {
             key: slot.key,
             src,
             // A pending upload has no stored thumbnail yet; painting the note's
-            // old one while the new file loads would show a different scan.
+            // Old one while the new file loads would show a different scan.
             thumb: (pendingFull ? "" : slotPreviewSrc(thumbSlot)) || src,
             type: slot.type,
           };
@@ -106,15 +106,15 @@ export function useNoteImages({ denomination }: UseNoteImagesOptions) {
       canPageImagePreview = imagePreviewItems.length > 1;
 
     // A slot edit can remove the image the popover was showing; the key then
-    // names no page. The layer is gone, so its guard on the editor's shortcuts
-    // must go with it.
+    // Names no page. The layer is gone, so its guard on the editor's shortcuts
+    // Must go with it.
     if (imagePreviewKey != null && imagePreviewIndex === -1) {
       setImagePreviewKey(null);
     }
 
     // Closing the popover hands focus back to the View action that opened it,
-    // so keyboard work continues where it left off instead of dropping to the
-    // page.
+    // So keyboard work continues where it left off instead of dropping to the
+    // Page.
     useEffect(() => {
       if (imagePreviewKey != null) {
         return;
@@ -142,7 +142,7 @@ export function useNoteImages({ denomination }: UseNoteImagesOptions) {
     }
 
     // The Image popover only reads the slots, so opening it never touches the
-    // draft; its trigger is kept so closing can hand focus back.
+    // Draft; its trigger is kept so closing can hand focus back.
     function openImagePreview(
       slot: ImageSlot,
       trigger: HTMLButtonElement,
@@ -152,7 +152,7 @@ export function useNoteImages({ denomination }: UseNoteImagesOptions) {
     }
 
     // The popover speaks in one-based positions ("image 2 of 2"); the items
-    // array is zero-based, and this is the single place the two meet.
+    // Array is zero-based, and this is the single place the two meet.
     function showImagePreview(itemPosition: number): boolean {
       const item = imagePreviewItems.at(itemPosition);
 
@@ -165,7 +165,7 @@ export function useNoteImages({ denomination }: UseNoteImagesOptions) {
     }
 
     // Paging wraps, so the two scans keep both arrows live; a note with one
-    // scan disables them, exactly like a slideshow with one note.
+    // Scan disables them, exactly like a slideshow with one note.
     function moveImagePreview(offset: number): void {
       if (imagePreviewItems.length === 0) {
         return;

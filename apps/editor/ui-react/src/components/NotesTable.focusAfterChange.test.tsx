@@ -62,8 +62,8 @@ import {
 } from "../lib/api";
 
 // The collection the table reads from. The CRUD mocks below mutate it so a
-// post-save refetch (the create flow reorders the note into place) sees the
-// same collection the table is about to show.
+// Post-save refetch (the create flow reorders the note into place) sees the
+// Same collection the table is about to show.
 let notesDb: Note[];
 
 function note(id: number, denomination: string): Note {
@@ -136,7 +136,7 @@ async function confirmDelete(user: UserEvent) {
 }
 
 // The four row actions live behind one button now; open its menu and pick the
-// item by its accessible name.
+// Item by its accessible name.
 async function chooseRowAction(
   user: UserEvent,
   noteLabel: string,
@@ -167,7 +167,7 @@ beforeEach(() => {
 
   vi.mocked(getNotes).mockImplementation(async (collectionId) => ({
     // The destination collection (2) is empty, so the move form does not
-    // demand a reference note to position against.
+    // Demand a reference note to position against.
     notes: collectionId === 2 ? [] : notesDb.map((entry) => ({ ...entry })),
   }));
   vi.mocked(getNote).mockImplementation(async (id) => ({
@@ -402,10 +402,10 @@ describe("The note editor hands the cursor back", () => {
     await chooseRowAction(user, "AAAA", "Edit");
 
     // Move the edited note away while other rows remain: the target is gone
-    // but the view is not empty, so the cursor must not jump to another row.
+    // But the view is not empty, so the cursor must not jump to another row.
     await chooseSelectOption(user, "Collection", "Archive");
     // Redirecting to the destination is the default now; staying is the
-    // deliberate opt-out these tests are about.
+    // Deliberate opt-out these tests are about.
     await user.click(
       screen.getByRole("checkbox", { name: "Show Archive after saving" }),
     );
@@ -436,10 +436,10 @@ describe("The note editor hands the cursor back", () => {
     await chooseRowAction(user, "AAAA", "Edit");
 
     // Move the only note to the other collection: the save takes the last
-    // visible row with it, leaving nothing to focus.
+    // Visible row with it, leaving nothing to focus.
     await chooseSelectOption(user, "Collection", "Archive");
     // Redirecting to the destination is the default now; staying is the
-    // deliberate opt-out these tests are about.
+    // Deliberate opt-out these tests are about.
     await user.click(
       screen.getByRole("checkbox", { name: "Show Archive after saving" }),
     );

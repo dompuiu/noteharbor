@@ -1,23 +1,23 @@
 // Shared constants and pure helpers for panning the Table screen's columns
-// horizontally. Mirrors the Viewer's Flutter table (notes_table_screen.dart):
-// the horizontal scrollbar is hidden, so off-screen columns are reached by
-// dragging the table with the mouse or by pressing Left/Right.
+// Horizontally. Mirrors the Viewer's Flutter table (notes_table_screen.dart):
+// The horizontal scrollbar is hidden, so off-screen columns are reached by
+// Dragging the table with the mouse or by pressing Left/Right.
 
 // How far one Left/Right arrow press pans the table's hidden columns.
 const COLUMN_SCROLL_STEP = 200,
   // Flutter arms a mouse pan after its "precise pointer" slop of 2 logical
-  // pixels, so the first couple of pixels of movement start the drag without
-  // turning an ordinary click into a pan.
+  // Pixels, so the first couple of pixels of movement start the drag without
+  // Turning an ordinary click into a pan.
   COLUMN_PAN_THRESHOLD_PX = 2,
   // Presses that must keep their own gesture instead of starting a column pan:
-  // filter fields keep text selection, and the reorder handle keeps its native
+  // Filter fields keep text selection, and the reorder handle keeps its native
   // HTML5 drag. Every other surface (rows, header, sort buttons, links, tag
-  // chips) can be dragged to pan, matching the Flutter table.
+  // Chips) can be dragged to pan, matching the Flutter table.
   nonPanTargetSelector =
     "input, textarea, select, [contenteditable='true'], [draggable='true'], .drag-handle",
   // How far the table must pan before the pinned identity block shows its edge
-  // shadow. Sub-pixel offsets left over from a smooth scroll at rest must not
-  // paint a shadow, matching the prototype's 2px guard.
+  // Shadow. Sub-pixel offsets left over from a smooth scroll at rest must not
+  // Paint a shadow, matching the prototype's 2px guard.
   COLUMN_PAN_SHADOW_THRESHOLD_PX = 2;
 export { COLUMN_SCROLL_STEP, COLUMN_PAN_THRESHOLD_PX };
 
@@ -26,8 +26,8 @@ export function isColumnPanTarget(target: EventTarget | null): boolean {
 }
 
 // Clamps a horizontal scroll target to the scroller's real range. Kept pure so
-// the drag handler and the arrow-key panner share one definition of how far
-// the table can actually scroll.
+// The drag handler and the arrow-key panner share one definition of how far
+// The table can actually scroll.
 export function clampColumnScrollLeft(
   current: number,
   delta: number,
@@ -40,7 +40,7 @@ export function clampColumnScrollLeft(
 }
 
 // Where a drag lands: dragging the pointer right (positive dx) pulls the
-// table back toward its start, so the scroll offset moves the other way.
+// Table back toward its start, so the scroll offset moves the other way.
 export function columnPanScrollLeft({
   startScrollLeft,
   startX,

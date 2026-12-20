@@ -14,9 +14,9 @@ export interface NamedRecordsColumn<T extends NamedRecord> {
   render: (record: T) => ReactNode;
 }
 
-// Where the cursor has to land once a change has been applied: on a row by id,
-// back on the Add button, or on the table anchor. A missing row means "not
-// yet", so the request survives until it lands.
+// Where the cursor has to land once a change has been applied: on a row by
+// `id`, back on the Add button, or on the table anchor. A missing row means
+// "not yet", so the request survives until it lands.
 export interface FocusRequest {
   add?: boolean;
   anchor?: boolean;
@@ -31,14 +31,14 @@ export interface NamedRecordDropTarget {
 
 // The banknote table's page keys land on the first row of the next screenful.
 // A records table is short enough not to need virtualization, so paging is a
-// plain offset of one viewport of rows; this is the fallback when the viewport
-// cannot be measured (notably jsdom).
+// Plain offset of one viewport of rows; this is the fallback when the viewport
+// Cannot be measured (notably `jsdom`).
 const PAGE_FALLBACK_ROWS = 10,
   DEFAULT_ROW_HEIGHT = 43;
 
 // The index the cursor lands on after moving `offset` places from `focusedId`.
 // A cursor that sits nowhere starts at the first row going down, and at the
-// last row going up, so the first press is never a no-op.
+// Last row going up, so the first press is never a no-op.
 export function nextFocusIndex(
   recordIds: number[],
   focusedId: number | null,
@@ -56,8 +56,8 @@ export function nextFocusIndex(
 }
 
 // PgUp/PgDn move one viewport of rows. The viewport is the scroll region
-// minus its (sticky) header, measured in rows; when it cannot be measured (a
-// zero-height box) a fixed page keeps the keys useful.
+// Minus its (sticky) header, measured in rows; when it cannot be measured (a
+// Zero-height box) a fixed page keeps the keys useful.
 export function pageRowCount(wrap: HTMLElement | null): number {
   const headerHeight =
       wrap?.querySelector<HTMLElement>("thead")?.offsetHeight ?? 0,
@@ -80,7 +80,7 @@ export function placeholderSide(
 }
 
 // The table shows its empty line only when it has nothing to show at all: not
-// loading, not adding, and no records.
+// Loading, not adding, and no records.
 export function showsEmptyRow({
   count,
   isAdding,

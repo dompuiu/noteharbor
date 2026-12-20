@@ -1,13 +1,13 @@
 import { describe, expect, test } from "vitest";
 import { styles } from "./test/stylesSource";
 
-// jsdom cannot resolve the shared grid's computed columns, so the photo-size
-// grid contract is pinned here over the stylesheet source: the auto-fill grid
-// reads its minimum card width from the custom property the control sets.
+// `jsdom` cannot resolve the shared grid's computed columns, so the photo-size
+// Grid contract is pinned here over the stylesheet source: the auto-fill grid
+// Reads its minimum card width from the custom property the control sets.
 
 // Returns the whole at-rule body (nested rules included) that starts at
 // `header`, so the rail's container query contents can be asserted without
-// trusting where the file happens to end them.
+// Trusting where the file happens to end them.
 function atRule(source: string, header: string): string | null {
   const start = source.indexOf(header);
 
@@ -61,8 +61,8 @@ describe("showcase photo size styles", () => {
   });
 
   // Auto-fill picks the same column count for two rail minimums at many
-  // widths, so the rail names a count per size: the row fills, and each size
-  // keeps a width of its own.
+  // Widths, so the rail names a count per size: the row fills, and each size
+  // Keeps a width of its own.
   test("the Auction rail fills its row with a column count per size", () => {
     expect.hasAssertions();
 
@@ -129,7 +129,7 @@ describe("showcase photo size styles", () => {
 
   // The photo well sets the card's height from its width, exactly like the
   // Library label, so a wider rail card also gives the plate more room. The
-  // centring is shared with the placeholder's plate.
+  // Centring is shared with the placeholder's plate.
   test("the rail photo sets the card height from its own width", () => {
     expect.hasAssertions();
 
@@ -150,8 +150,8 @@ describe("showcase photo size styles", () => {
   });
 
   // An unseen placeholder has no photo to size the card, so its well takes the
-  // photo's 2/1 plate instead of filling the body's 148px floor. In the rail it
-  // then stands exactly as tall as the note cards.
+  // Photo's 2/1 plate instead of filling the body's 148px floor. In the rail it
+  // Then stands exactly as tall as the note cards.
   test("the rail placeholder well keeps the photo's shape", () => {
     expect.hasAssertions();
 
@@ -186,8 +186,8 @@ describe("showcase photo size styles", () => {
   });
 
   // Below 560px of canvas there is no room for a photo and an identity rail
-  // side by side: the rail card becomes one column with the scan on top, and
-  // its catalog line wraps instead of clipping to a fragment.
+  // Side by side: the rail card becomes one column with the scan on top, and
+  // Its catalog line wraps instead of clipping to a fragment.
   test("a narrow canvas stacks the Auction rail under the photo", () => {
     expect.hasAssertions();
 
@@ -238,7 +238,7 @@ describe("showcase photo size styles", () => {
   });
 
   // A Small card is 200px wide at its narrowest, so its title bar has to give
-  // the caption more of that width or the denomination falls off the end.
+  // The caption more of that width or the denomination falls off the end.
   test("tightens the card title's inset on a Small grid", () => {
     expect.hasAssertions();
 

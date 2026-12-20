@@ -21,8 +21,8 @@ export function getNoteTitle(note: Note | null | undefined): string {
 }
 
 // A neighbour turn names the note the way a catalogue page does: the
-// denomination and its issue year, not the internal index or the catalog
-// number the entry column already carries.
+// Denomination and its issue year, not the internal index or the catalog
+// Number the entry column already carries.
 export function getNeighbourLabel(note: Note | null | undefined): string {
   const denomination = noteText(note?.denomination),
     issueDate = noteText(note?.issue_date);

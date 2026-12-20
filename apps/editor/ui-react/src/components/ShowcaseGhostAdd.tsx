@@ -8,9 +8,9 @@ const VARIANT_CLASS: Record<GhostAddVariant, string> = {
 };
 
 // One flat add affordance shared by every showcase level. The bar variant
-// closes a grid; the centered variant sits inside the empty-state box. Keeping
-// the markup here means the label, hint, and plus never drift between the two
-// entry points.
+// Closes a grid; the centered variant sits inside the empty-state box. Keeping
+// The markup here means the label, hint, and plus never drift between the two
+// Entry points.
 interface ShowcaseGhostAddProps {
   ariaLabel: string;
   hint?: string | null;

@@ -1,7 +1,7 @@
 import { ShowcaseGhostAdd } from "./ShowcaseGhostAdd";
 
 // The `+ New category` control. It opens the shared name dialog, which offers
-// the label pool as suggestions and creates a new label from a typed name.
+// The label pool as suggestions and creates a new label from a typed name.
 // `centered` constrains the control inside the empty-state dashed box.
 interface ShowcaseCategoryTileProps {
   centered?: boolean;

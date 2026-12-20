@@ -75,9 +75,9 @@ export function BulkTagPanel({
     selectedCount = notes.length,
     selectedNoun = `${selectedCount} selected note${selectedCount === 1 ? "" : "s"}`;
   // The add combobox only suggests Tags that are not already on every selected
-  // note: adding one of those would change nothing. It still merges the
-  // selection's own Tags in when the vocabulary fetch failed, so the panel
-  // remains usable offline-ish.
+  // Note: adding one of those would change nothing. It still merges the
+  // Selection's own Tags in when the vocabulary fetch failed, so the panel
+  // Remains usable offline-ish.
   {
     const suggestions = useMemo(() => {
         const everyNoteKeys = new Set(

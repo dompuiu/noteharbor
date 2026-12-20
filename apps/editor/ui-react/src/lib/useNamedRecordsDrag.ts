@@ -17,8 +17,8 @@ interface UseNamedRecordsDragOptions<T extends NamedRecord> {
 }
 
 // The row drag: which row is lifted, which edge the pointer hovers, and the
-// floating clone under the pointer. A drop hands the caller the new id order
-// and clears the gesture; the caller owns the record list.
+// Floating clone under the pointer. A drop hands the caller the new id order
+// And clears the gesture; the caller owns the record list.
 export function useNamedRecordsDrag<T extends NamedRecord>({
   canReorder,
   onError,
@@ -44,8 +44,8 @@ export function useNamedRecordsDrag<T extends NamedRecord>({
     setDraggedId(null);
     setDropTarget(null);
     // A drag can end without a mouseup over the row (Escape, a release
-    // outside the window), so release the press-suppresses-highlight latch
-    // here too.
+    // Outside the window), so release the press-suppresses-highlight latch
+    // Here too.
     releaseFocusLatch();
   }
 
@@ -99,8 +99,8 @@ export function useNamedRecordsDrag<T extends NamedRecord>({
   }
 
   // The placeholder is a sibling row in the tbody, so moving onto it (or a
-  // neighbour) must not clear the target — that would unmount the placeholder
-  // and loop.
+  // Neighbour) must not clear the target — that would unmount the placeholder
+  // And loop.
   function leaveRow(
     recordId: number,
     event: ReactDragEvent<HTMLTableRowElement>,
@@ -120,7 +120,7 @@ export function useNamedRecordsDrag<T extends NamedRecord>({
   }
 
   // Commit a drop by handing the new id order to the caller. The row keeps
-  // its key and React moves the same DOM node (and its focus) to the new slot.
+  // Its key and React moves the same DOM node (and its focus) to the new slot.
   async function reorderAt(targetRecordId: number, placement: DropPlacement) {
     if (!canReorder || !onReorder || draggedId == null) {
       clearDrag();
@@ -137,7 +137,7 @@ export function useNamedRecordsDrag<T extends NamedRecord>({
     clearDrag();
 
     // A drop on the row's own edge, or one that lands the order where it
-    // started, must not persist a no-op.
+    // Started, must not persist a no-op.
     if (!nextOrder) {
       return;
     }
@@ -152,7 +152,7 @@ export function useNamedRecordsDrag<T extends NamedRecord>({
   }
 
   // A row's own drop already handled this, so only a drop on the placeholder
-  // reaches the tbody handler.
+  // Reaches the tbody handler.
   function handleBodyDrop(event: ReactDragEvent<HTMLTableSectionElement>) {
     if (
       event.defaultPrevented ||

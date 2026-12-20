@@ -55,7 +55,7 @@ function editorNeighbours(
     }
 
     // The incoming Note would sit at `createSlotIndex`; "next" is the note
-    // it lands before, or the first Note when it lands at the end.
+    // It lands before, or the first Note when it lands at the end.
     return {
       previous: noteAtWrappedIndex(list, createSlotIndex - 1).id,
       next: noteAtWrappedIndex(list, createSlotIndex).id,
@@ -89,7 +89,7 @@ interface UseNoteEditorControllerOptions {
     options?: { replace?: boolean },
   ) => void;
   // The unfiltered list: a create link's reference note may be filtered out of
-  // the table and still have to keep its placement.
+  // The table and still have to keep its placement.
   notes: Note[];
   orderedNotes: Note[];
   requestConfirmation: (options: ConfirmOptions) => Promise<boolean>;
@@ -106,8 +106,8 @@ interface UseNoteEditorControllerOptions {
 }
 
 // The Note editor's navigation: which URL opens which note, the discard guard
-// every exit shares, where focus returns on close, and how a save lands back on
-// the table or the slideshow.
+// Every exit shares, where focus returns on close, and how a save lands back on
+// The table or the slideshow.
 export function useNoteEditorController({
   confirmOpenRef,
   currentRoute,
@@ -132,7 +132,7 @@ export function useNoteEditorController({
   const creatingNote = isCreateRoute(currentRoute),
     editingNoteId = isEditNoteRoute(currentRoute) ? currentRoute.noteId : null,
     // The editor is a modal overlay: while it is open, the table and the
-    // slideshow behind it must not be reachable, so a stray Tab cannot click
+    // Slideshow behind it must not be reachable, so a stray Tab cannot click
     // "Edit note", the toolbar, or a row and discard unsaved work silently.
     editorOverlayOpen = Boolean(editingNoteId || creatingNote),
     createAfterId =
@@ -161,8 +161,8 @@ export function useNoteEditorController({
         ? "before"
         : "end",
     // The Note editor counts and navigates within the list it was opened from:
-    // the slideshow's frozen list when opened over it, the current table view
-    // otherwise. This is what makes "5" mean the same thing in both places.
+    // The slideshow's frozen list when opened over it, the current table view
+    // Otherwise. This is what makes "5" mean the same thing in both places.
     editorList =
       slideshowRouteActive && slideshowNotes.length > 0
         ? slideshowNotes
@@ -171,12 +171,12 @@ export function useNoteEditorController({
       ? editorList.findIndex((note) => note.id === editingNoteId)
       : -1,
     // Where the incoming Note will sit: before or after the reference Note, or
-    // at the end of the list.
+    // At the end of the list.
     createSlotIndex = creatingNote
       ? createSlotFor(editorList, createPositionReferenceId, createPositionMode)
       : -1,
     // The arrows and typed jumps move relative to that slot, wrapping around the
-    // ends exactly as edit mode does.
+    // Ends exactly as edit mode does.
     editorNavigation = editorNeighbours(
       editorList,
       createSlotIndex,
@@ -236,7 +236,7 @@ export function useNoteEditorController({
     // The create route carries the exact placement the user picked: "after" for
     // Insert note below (and the `a` shortcut), "before" for Add before. The
     // Position selector in the Note editor shows that same relationship rather
-    // than translating it into a different reference note.
+    // Than translating it into a different reference note.
     function openCreateNoteAfter(referenceNoteId: number) {
       if (isNewCollection) {
         return;
@@ -258,9 +258,9 @@ export function useNoteEditorController({
     }
 
     // Guarded exits share one prompt: navigating to another Note and closing
-    // the editor both throw away whatever the form holds, so both ask the same
-    // question. "Keep editing" is the default, and the copy names what is
-    // about to be lost.
+    // The editor both throw away whatever the form holds, so both ask the same
+    // Question. "Keep editing" is the default, and the copy names what is
+    // About to be lost.
     function guardEditorExit(action: () => void) {
       if (confirmOpenRef.current) {
         return;
@@ -322,10 +322,10 @@ export function useNoteEditorController({
 
     function editorCloseFocusNoteId() {
       // An edit shows the note it is acting on, including after stepping
-      // through notes with the previous/next arrows. A create has no note of
-      // its own, so it returns to the row the user was on. Either way, a
-      // target that no longer exists (moved to another collection, filtered
-      // out) falls back to the first row.
+      // Through notes with the previous/next arrows. A create has no note of
+      // Its own, so it returns to the row the user was on. Either way, a
+      // Target that no longer exists (moved to another collection, filtered
+      // Out) falls back to the first row.
       const preferred = editingNoteId ?? lastRowFocusNoteIdRef.current;
 
       if (
@@ -352,8 +352,8 @@ export function useNoteEditorController({
       }
 
       // The overlay is about to unmount, so the cursor has to be handed back:
-      // record the row now and let the overlay effect focus it once the table is
-      // no longer inert. Focusing here would be refused and leave <body> active.
+      // Record the row now and let the overlay effect focus it once the table is
+      // No longer inert. Focusing here would be refused and leave <body> active.
       editorCloseFocusRef.current = { noteId: editorCloseFocusNoteId() };
       navigateToTableRoute(emptyTableRoute(), { replace: true });
     }
@@ -380,12 +380,12 @@ export function useNoteEditorController({
         }
 
         // A focused field gets the first Escape: blurring it keeps the user in
-        // the editor, so closing the screen takes a second press.
+        // The editor, so closing the screen takes a second press.
         const { activeElement } = document;
 
         // The editor's Image popover is a layer above the editor and owns
         // Escape while it is open, whoever holds focus: the press must close
-        // the preview rather than the draft underneath.
+        // The preview rather than the draft underneath.
         if (editorImagePreviewOpenRef.current) {
           return;
         }
@@ -442,9 +442,9 @@ export function useNoteEditorController({
 
       if (movedToCollection) {
         // The note now belongs to a different collection — it no longer
-        // belongs in this view, so drop it instead of merging it in.
+        // Belongs in this view, so drop it instead of merging it in.
         // Renumber like a delete: the backend closes the source gap the same
-        // way, so the ID column must not keep stale values.
+        // Way, so the ID column must not keep stale values.
         setNotes((current) => dropNoteAndRenumber(current, updatedNote.id));
         setSelectedIds((current) =>
           current.filter((id) => id !== updatedNote.id),
@@ -467,8 +467,8 @@ export function useNoteEditorController({
       }
 
       // Save and stay keeps the editor open on the saved Note: a create
-      // switches into edit mode on the Note it just made, rather than clearing
-      // the form, so another Note is one "Add" away.
+      // Switches into edit mode on the Note it just made, rather than clearing
+      // The form, so another Note is one "Add" away.
       if (intent === "stay" && !movedToCollection) {
         if (slideshowRouteActive) {
           navigateToTableRoute(
@@ -498,26 +498,26 @@ export function useNoteEditorController({
       }
 
       // A saved note is the row to return to: a create appends it, an edit
-      // replaces it in place (possibly at a new sort position). When the save
-      // took the note out of this view — moved to another collection, or it
-      // fell out of the filter — the request is dropped, unless it emptied the
-      // view, in which case the deferred focus falls back to the anchor.
+      // Replaces it in place (possibly at a new sort position). When the save
+      // Took the note out of this view — moved to another collection, or it
+      // Fell out of the filter — the request is dropped, unless it emptied the
+      // View, in which case the deferred focus falls back to the anchor.
       deferredRowFocusNoteIdRef.current = updatedNote.id;
 
       navigateToTableRoute(emptyTableRoute(), { replace: true });
     }
 
     // The editor's Delete removes the note it is showing. The landing is owned by
-    // handleDeleteNote: it records the intended slide and lets the route-sync
-    // effect move there, so the delete never races the effect with a second
-    // route write.
+    // `handleDeleteNote`: it records the intended slide and lets the route-sync
+    // Effect move there, so the delete never races the effect with a second
+    // Route write.
     async function handleDeleteEditingNote() {
       if (editingNoteId == null) {
         return;
       }
 
       // Clear the dirty flag for the hand-off so closing the editor cannot trip
-      // the discard guard; restore it if the delete is cancelled or fails.
+      // The discard guard; restore it if the delete is cancelled or fails.
       const wasDirty = editorDirtyRef.current;
       editorDirtyRef.current = false;
 
@@ -533,9 +533,9 @@ export function useNoteEditorController({
     }
 
     // The editor's Add before opens create mode positioned ahead of the note
-    // being edited, in whichever screen the editor was opened over. Opening the
-    // form discards unsaved changes, so it goes through the same guard as the
-    // other exits.
+    // Being edited, in whichever screen the editor was opened over. Opening the
+    // Form discards unsaved changes, so it goes through the same guard as the
+    // Other exits.
     function handleAddBeforeEditingNote() {
       if (editingNoteId == null) {
         return;

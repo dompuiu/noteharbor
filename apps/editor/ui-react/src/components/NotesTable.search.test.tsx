@@ -397,7 +397,7 @@ describe("NotesTable search", () => {
       );
 
       // The message lives in the frame that pins to the visible scrollport, not
-      // directly in the cell that spans the table's off-screen width.
+      // Directly in the cell that spans the table's off-screen width.
       expect(
         emptyCell.querySelector(":scope > .table-empty-frame"),
       ).not.toBeNull();
@@ -427,7 +427,7 @@ describe("NotesTable search", () => {
       screen.queryByText("No notes match the active filters."),
     ).not.toBeInTheDocument();
     // Both ways a note can arrive are next to the sentence that says there are
-    // none: adding one here, or bringing a list in through Import / Export.
+    // None: adding one here, or bringing a list in through Import / Export.
     expect(
       within(emptyCell).getByRole("button", { name: "Add the first note" }),
     ).toBeInTheDocument();

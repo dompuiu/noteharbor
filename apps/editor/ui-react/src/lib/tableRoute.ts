@@ -10,8 +10,8 @@ import type {
 import { textValue } from "./text";
 
 // The Table screen's URL: what the hash names, and how a route becomes a hash
-// again. Parsing and building live together so a link the screen writes always
-// reads back to the route it came from.
+// Again. Parsing and building live together so a link the screen writes always
+// Reads back to the route it came from.
 
 const PREVIEW_KIND_SEGMENT_INDEX = 3,
   // The two sides a preview can show, in walk order.
@@ -81,7 +81,7 @@ export function isEditNoteRoute(route: TableRoute): boolean {
 }
 
 // Whether a slideshow URL carries the filter and sort snapshot it was opened
-// with. A plain slideshow link walks the table's own order instead.
+// With. A plain slideshow link walks the table's own order instead.
 export function hasSlideshowContext(route: TableRoute | null): boolean {
   return Boolean(
     route &&
@@ -109,8 +109,8 @@ export function conditionsFromRoute(route: TableRoute): FilterCondition[] {
       { conditions, tooWide } = parseFilterInput(field, raw);
 
     // A hand-written link can only carry a range past the cap by accident;
-    // there is no field to keep the draft in, so keep its text as written
-    // rather than opening to no filter at all.
+    // There is no field to keep the draft in, so keep its text as written
+    // Rather than opening to no filter at all.
     parsed.push(
       ...(tooWide
         ? parseFilterInput(field, raw, { expandRanges: false }).conditions

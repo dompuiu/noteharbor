@@ -28,7 +28,7 @@ type Rule = (
 ) => boolean;
 
 // Ctrl, Cmd and Shift are interchangeable for the arrow intents, so the pan
-// rule runs before the modifier guard below. Alt is left for the platform.
+// Rule runs before the modifier guard below. Alt is left for the platform.
 function panRule(
   event: KeyboardEvent,
   direction: Direction | undefined,
@@ -47,7 +47,7 @@ function panRule(
   }
 
   // Not pannable: horizontal presses fall back to paging, vertical ones are
-  // inert.
+  // Inert.
   if (direction === "left") {
     options.pageWithKey(event, options.onPrevious);
   } else if (direction === "right") {
@@ -58,7 +58,7 @@ function panRule(
 }
 
 // The first Escape steps back to Fit and only the next one closes, the same
-// two-stage unwind the scrim uses.
+// Two-stage unwind the scrim uses.
 function escapeRule(
   event: KeyboardEvent,
   _direction: Direction | undefined,
@@ -133,7 +133,7 @@ function jumpRule(
   }
 
   // A jump across notes resets through the noteKey effect; a jump to the same
-  // note's other face keeps the zoom like paging does.
+  // Note's other face keeps the zoom like paging does.
   const moved =
     event.key === "Home"
       ? options.onPreviewStart?.()
@@ -156,7 +156,7 @@ const imagePopoverRules: Rule[] = [
 
 export function useImagePopoverKeys(options: ImagePopoverKeyOptions): void {
   // The listener subscribes once and reads the latest options through a ref,
-  // so a pointer-move re-render does not tear down the window handler.
+  // So a pointer-move re-render does not tear down the window handler.
   const optionsRef = useRef(options);
 
   useLayoutEffect(() => {
@@ -183,7 +183,7 @@ export function useImagePopoverKeys(options: ImagePopoverKeyOptions): void {
         }
 
         // Ctrl, Cmd and Shift are interchangeable for the arrow intents. The pan
-        // rule runs before the modifier guard below so those presses land.
+        // Rule runs before the modifier guard below so those presses land.
         if (panRule(event, direction, current)) {
           return;
         }

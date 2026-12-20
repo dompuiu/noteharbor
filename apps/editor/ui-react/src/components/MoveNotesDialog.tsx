@@ -25,9 +25,9 @@ function errorMessage(error: unknown): string {
 }
 
 // The Table screen's one way of moving notes to another collection: the bulk
-// bar and a row's actions menu both open it. It always calls the scoped bulk
-// endpoint (one note travels as a list of one), so the row menu and the bulk
-// bar move notes through the same all-or-nothing path.
+// Bar and a row's actions menu both open it. It always calls the scoped bulk
+// Endpoint (one note travels as a list of one), so the row menu and the bulk
+// Bar move notes through the same all-or-nothing path.
 function firstOtherCollection(
   collections: Collection[],
   currentCollectionId: number,
@@ -73,8 +73,8 @@ function MoveNotesDialog({
       needsPositionReference(positionMode) && positionReferenceId === null,
     title = noteIds.length === 1 ? "Move note" : `Move ${noteIds.length} notes`,
     // The position picker names notes in the destination, so a collection change
-    // loads that collection's list. The source collection needs none: choosing
-    // it is the no-op the dialog closes on.
+    // Loads that collection's list. The source collection needs none: choosing
+    // It is the no-op the dialog closes on.
     requestKey = `${destinationCollectionId ?? "none"}:${sameCollection ? "same" : "other"}:${noteIds.join(",")}`,
     [preparedRequestKey, setPreparedRequestKey] = useState<string | null>(null);
   if (preparedRequestKey !== requestKey) {
@@ -146,7 +146,7 @@ function MoveNotesDialog({
     setError("");
 
     // Moving to the collection the notes already live in is a no-op: no
-    // request, no toast and no navigation, only the selection clears.
+    // Request, no toast and no navigation, only the selection clears.
     if (sameCollection || destinationCollectionId == null) {
       onStayed?.(null, []);
       onClose();
@@ -168,15 +168,15 @@ function MoveNotesDialog({
             : `Moved ${noteIds.length} notes to ${collectionName}.`;
 
       // The badge counts a move on both sides: this table drops the rows (its
-      // own list reports that), while the destination's badge only learns about
-      // them here when the table stays put instead of following the move.
+      // Own list reports that), while the destination's badge only learns about
+      // Them here when the table stays put instead of following the move.
       onMoved?.(destinationCollectionId, noteIds.length);
 
       onClose();
 
       if (showCollectionAfter) {
         // The destination table shows the moved note and the toast; it opens
-        // fresh because the collection switch owns the filter and view reset.
+        // Fresh because the collection switch owns the filter and view reset.
         void navigate(CATALOG_ROUTES.collection(destinationCollectionId), {
           state: { highlightNoteIds: noteIds, toast: message },
         });

@@ -1,8 +1,8 @@
 import type { Note } from "../types/domain";
 
 // One run of adjacent rows: the unit a reorder moves. A single row and the
-// whole selection both resolve to this shape, so the bar and the keyboard
-// shortcuts speak the same unit.
+// Whole selection both resolve to this shape, so the bar and the keyboard
+// Shortcuts speak the same unit.
 
 export interface NoteRun {
   start: number;
@@ -24,8 +24,8 @@ export function rowRunAt(notes: Note[], index: number): NoteRun {
 }
 
 // The whole selection as one run, but only when it is contiguous. A gapped
-// selection has no unambiguous bulk move, so it is refused rather than
-// partially moving. This is the one unit the bulk bar and the shortcut share.
+// Selection has no unambiguous bulk move, so it is refused rather than
+// Partially moving. This is the one unit the bulk bar and the shortcut share.
 export function selectedRunFor(
   notes: Note[],
   selectedIdSet: Set<number>,
@@ -62,7 +62,7 @@ export function selectedRunFor(
 
 // One step of a run: past its predecessor for up, past its successor for down.
 // A run at the boundary has nowhere to go and returns null, which the callers
-// read as a no-op (no save, no request).
+// Read as a no-op (no save, no request).
 export function moveNotesRun(
   notes: Note[],
   run: NoteRun | null,
@@ -98,7 +98,7 @@ export function moveNotesRun(
 }
 
 // The display order follows the painted row order, and the backend closes the
-// gap the same way after a delete or a move.
+// Gap the same way after a delete or a move.
 export function withDisplayOrder(notes: Note[]): Note[] {
   return notes.map((note, index) => ({
     ...note,

@@ -2,22 +2,22 @@
 // Line coverage for the Rust editor server.
 //
 // Instrumented builds need their own target dir, so coverage never runs from
-// the pre-commit hook. Run it before handing off Rust changes:
+// The pre-commit hook. Run it before handing off Rust changes:
 //
-//   pnpm test:editor:rust:cov           run the suite, check floors and the baseline
-//   pnpm test:editor:rust:cov:status    is the last green run still valid for this tree?
-//   pnpm clean:editor:rust:cov          drop this worktree's coverage target and the stamp
+//   $ pnpm test:editor:rust:cov        run the suite, check floors and the baseline
+//   $ pnpm test:editor:rust:cov:status is the last green run still valid for this tree?
+//   $ pnpm clean:editor:rust:cov       drop this worktree's coverage target and the stamp
 //
 // The overall floor catches broad regressions. The modules below take
-// untrusted input, so each one carries its own floor: a high global number
-// must not hide a drop there. Files over PER_FILE_MIN_LINES need their own
-// floor too, so a large file cannot ride the aggregate.
+// Untrusted input, so each one carries its own floor: a high global number
+// Must not hide a drop there. Files over PER_FILE_MIN_LINES need their own
+// Floor too, so a large file cannot ride the aggregate.
 //
 // Floors are the backstop. A green run also records each row in
-// coverage-baseline.json, and a later run fails when a row falls more than
+// `coverage-baseline.json`, and a later run fails when a row falls more than
 // RATCHET_TOLERANCE points below its recorded value. The baseline only
-// moves up. To pin a row lower on purpose, edit coverage-baseline.json in the
-// same commit that drops the row and say why in the commit message.
+// Moves up. To pin a row lower on purpose, edit `coverage-baseline.json` in the
+// Same commit that drops the row and say why in the commit message.
 
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -57,10 +57,10 @@ const PACKAGE = "editor_server_rust",
   ROOT = fileURLToPath(new URL("..", import.meta.url)),
   BASELINE_PATH = new URL("coverage-baseline.json", import.meta.url),
   STAMP_PATH = new URL("../target/coverage-stamp.json", import.meta.url),
-  // cargo-llvm-cov deletes and merges every profraw under one target dir, so two
-  // worktrees running coverage from a shared dir corrupt each other's profiles.
+  // `cargo-llvm-cov` deletes and merges every profraw under one target dir, so two
+  // Worktrees running coverage from a shared dir corrupt each other's profiles.
   // Give each worktree its own instrumented dir under the cache; the plain gate
-  // build still shares dependency artifacts.
+  // Build still shares dependency artifacts.
   WORKTREE_KEY_LENGTH = 12,
   PERCENT_SCALE = 100,
   DECIMAL_ROUNDING_SCALE = 10,
@@ -82,7 +82,7 @@ const PACKAGE = "editor_server_rust",
     "rust-toolchain.toml",
   ],
   // Files that cannot be measured by this suite, with the reason each one is
-  // left out of the aggregate and the per-file rule.
+  // Left out of the aggregate and the per-file rule.
   EXEMPTIONS = [
     {
       suffix: "/src/scrape/browser.rs",
@@ -102,8 +102,8 @@ const PACKAGE = "editor_server_rust",
  */
 function coverageEnv(targetDir = COVERAGE_TARGET_PATH) {
   const env = cargoEnv(process.env, targetDir);
-  // An exported cargo-llvm-cov target dir would send artifacts outside the one
-  // this script cleans and reads.
+  // An exported `cargo-llvm-cov` target dir would send artifacts outside the one
+  // This script cleans and reads.
   delete env.CARGO_LLVM_COV_TARGET_DIR;
   return env;
 }
@@ -221,7 +221,7 @@ function missingExemptions(files) {
 }
 
 // The stamp answers one question: did the last green run measure this tree?
-// Hash the working tree, not the index, because that is what llvm-cov read.
+// Hash the working tree, not the index, because that is what `llvm-cov` read.
 /**
  * @returns {string}
  */
@@ -366,7 +366,7 @@ function run() {
   let reportJson;
   try {
     // Members must rebuild here too: their instrumented binaries embed this
-    // worktree's paths.
+    // Worktree's paths.
     const cleaned = cleanWorkspaceMembers(coverageEnv(LLVM_TARGET_PATH));
     if (cleaned !== 0) {
       throw new Error("could not clean workspace members");
@@ -472,9 +472,9 @@ function status() {
 
 function clean() {
   rmSync(STAMP_PATH, { force: true });
-  // llvm-cov clean --workspace keeps the dependency artifacts, so drop the
-  // whole instrumented target to reclaim the space. This worktree's dir only:
-  // other worktrees have their own.
+  // `llvm-cov clean --workspace` keeps the dependency artifacts, so drop the
+  // Whole instrumented target to reclaim the space. This worktree's dir only:
+  // Other worktrees have their own.
   cargo(
     ["llvm-cov", "clean", "--workspace"],
     ["inherit", "inherit", "inherit"],
