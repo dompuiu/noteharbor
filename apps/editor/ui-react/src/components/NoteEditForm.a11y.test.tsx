@@ -48,6 +48,7 @@ beforeEach(() => {
 describe("Note editor save announcements", () => {
   test("a rejected save is announced as an alert", async () => {
     expect.hasAssertions();
+
     vi.mocked(updateNote).mockRejectedValueOnce(
       new Error("The note could not be saved."),
     );
@@ -58,12 +59,14 @@ describe("Note editor save announcements", () => {
 
     {
       const alert = await screen.findByRole("alert");
+
       expect(alert).toHaveTextContent("The note could not be saved.");
     }
   });
 
   test("the form is busy while a save is in flight", async () => {
     expect.hasAssertions();
+
     let resolveSave: ((value: { note: Note }) => void) | undefined;
     vi.mocked(updateNote).mockImplementationOnce(
       () =>
@@ -90,6 +93,7 @@ describe("Note editor save announcements", () => {
 
   test("a save that stays on the note is announced", async () => {
     expect.hasAssertions();
+
     const onSaveSuccess = vi.fn(),
       user = userEvent.setup();
     await renderLoadedForm({ onSaveSuccess });
@@ -99,6 +103,7 @@ describe("Note editor save announcements", () => {
     await waitFor(() => expect(onSaveSuccess).toHaveBeenCalledTimes(1));
     {
       const announcer = document.querySelector(".note-editor-announcer");
+
       expect(announcer).toHaveAttribute("aria-live", "polite");
       expect(announcer).toHaveTextContent("Note saved.");
     }

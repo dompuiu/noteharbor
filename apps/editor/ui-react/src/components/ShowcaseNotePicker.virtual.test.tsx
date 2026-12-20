@@ -127,6 +127,7 @@ import type { Note } from "../types/domain";
   describe("ShowcaseNotePicker thumbnails and virtualization", () => {
     test("renders a thumbnail per note and a placeholder when there is no image", async () => {
       expect.hasAssertions();
+
       vi.mocked(getAllNotes).mockResolvedValue({
         notes: [note(1), note(2, { images: [] })],
       });
@@ -146,6 +147,7 @@ import type { Note } from "../types/domain";
         );
         expect(images[0]).toHaveAttribute("loading", "lazy");
       }
+
       expect(
         dialog.querySelector(".showcase-note-row-thumb-empty")?.textContent,
       ).toBe("No image");
@@ -157,6 +159,7 @@ import type { Note } from "../types/domain";
 
     test("only mounts the virtual window for a large list", async () => {
       expect.hasAssertions();
+
       const notes = Array.from({ length: LARGE_LIST_SIZE }, (_, index) =>
         note(FIRST_LARGE_NOTE_ID + index),
       );
@@ -178,6 +181,7 @@ import type { Note } from "../types/domain";
           const virtual = dialog.querySelector<HTMLElement>(
             ".showcase-picker-virtual",
           );
+
           expect(virtual?.style.height).toBe(
             `${LARGE_LIST_SIZE * ROW_HEIGHT}px`,
           );
@@ -190,6 +194,7 @@ import type { Note } from "../types/domain";
 
     test("selection accumulates and Add selected stays enabled in the virtual window", async () => {
       expect.hasAssertions();
+
       const notes = Array.from({ length: 12 }, (_, index) =>
         note(SELECTION_TEST_NOTE_ID + index),
       );
@@ -219,6 +224,7 @@ import type { Note } from "../types/domain";
 
     test("hovering a thumbnail shows the full-size preview and hides it after", async () => {
       expect.hasAssertions();
+
       vi.mocked(getAllNotes).mockResolvedValue({
         notes: [
           note(1, {
@@ -243,17 +249,21 @@ import type { Note } from "../types/domain";
 
       {
         const dialog = await screen.findByRole("dialog", { name: "Add notes" });
+
         expect(dialog.querySelector(".showcase-thumb-preview img")).toBeNull();
 
         {
           const thumb = requireHtmlElement(
             dialog.querySelector(".showcase-note-row-thumb"),
           );
+
           expect(thumb).not.toBeNull();
+
           await user.hover(thumb);
 
           {
             const preview = dialog.querySelector(".showcase-thumb-preview img");
+
             expect(preview).toHaveAttribute(
               "src",
               "/api/images/notes/1/front-full.jpg?v=rev1",
@@ -262,12 +272,14 @@ import type { Note } from "../types/domain";
 
           await user.unhover(thumb);
         }
+
         expect(dialog.querySelector(".showcase-thumb-preview img")).toBeNull();
       }
     });
 
     test("keyboard focus does not open the thumbnail preview", async () => {
       expect.hasAssertions();
+
       vi.mocked(getAllNotes).mockResolvedValue({
         notes: [
           note(1, {
@@ -307,6 +319,7 @@ import type { Note } from "../types/domain";
 
     test("the row with the open preview lifts above sibling rows", async () => {
       expect.hasAssertions();
+
       const withFull = (id: number) =>
         note(id, {
           images: [
@@ -343,6 +356,7 @@ import type { Note } from "../types/domain";
             const rows = dialog.querySelectorAll<HTMLElement>(
               ".showcase-picker-virtual-row",
             );
+
             expect(rows).toHaveLength(PREVIEW_ROW_COUNT);
             expect(rows[0].style.zIndex).toBe("10");
             expect(rows[1].style.zIndex).toBe("");
@@ -354,6 +368,7 @@ import type { Note } from "../types/domain";
 
     test("a note without images has no hover preview", async () => {
       expect.hasAssertions();
+
       vi.mocked(getAllNotes).mockResolvedValue({
         notes: [note(2, { images: [] })],
       });
@@ -376,6 +391,7 @@ import type { Note } from "../types/domain";
 
     test("End scrolls an unmounted row into the virtual window", async () => {
       expect.hasAssertions();
+
       const notes = Array.from({ length: LARGE_LIST_SIZE }, (_, index) =>
         note(FIRST_LARGE_NOTE_ID + index),
       );
@@ -404,6 +420,7 @@ import type { Note } from "../types/domain";
 
     test("Escape dismisses the picker", async () => {
       expect.hasAssertions();
+
       vi.mocked(getAllNotes).mockResolvedValue({ notes: [note(1)] });
       const onClose = vi.fn();
       {
@@ -420,6 +437,7 @@ import type { Note } from "../types/domain";
 
     test("clicking the backdrop dismisses the picker but clicking inside does not", async () => {
       expect.hasAssertions();
+
       vi.mocked(getAllNotes).mockResolvedValue({ notes: [note(1)] });
       const onClose = vi.fn();
       {
@@ -436,11 +454,13 @@ import type { Note } from "../types/domain";
               name: "Select all visible notes",
             }),
           );
+
           expect(onClose).not.toHaveBeenCalled();
 
           await user.click(requireHtmlElement(dialog.parentElement));
         }
       }
+
       expect(onClose).toHaveBeenCalledTimes(1);
     });
   });

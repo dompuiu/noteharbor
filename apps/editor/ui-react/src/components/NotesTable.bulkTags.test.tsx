@@ -190,10 +190,12 @@ beforeEach(() => {
 describe("bulk Tag editing from the selection bar", () => {
   test("Tags… appears only with a selection, between Move to… and Delete", async () => {
     expect.hasAssertions();
+
     const user = userEvent.setup(),
       { unmount } = renderTable();
 
     await screen.findByText("AAAA");
+
     expect(
       screen.queryByRole("button", { name: "Tags…" }),
     ).not.toBeInTheDocument();
@@ -219,6 +221,7 @@ describe("bulk Tag editing from the selection bar", () => {
 
       {
         const tagsButton = within(bar).getByRole("button", { name: "Tags…" });
+
         expect(tagsButton).toHaveAttribute("aria-haspopup", "dialog");
         expect(tagsButton).toHaveAttribute("aria-expanded", "false");
       }
@@ -229,6 +232,7 @@ describe("bulk Tag editing from the selection bar", () => {
 
   test("the panel centres over the selection bar, not its Tags button", async () => {
     expect.hasAssertions();
+
     const user = userEvent.setup();
     renderTable();
     await selectRows(user, ["AAAA"]);
@@ -259,6 +263,7 @@ describe("bulk Tag editing from the selection bar", () => {
 
   test("shows coverage counts and the all-notes pill", async () => {
     expect.hasAssertions();
+
     const user = userEvent.setup();
     renderTable();
     await selectRows(user, ["AAAA", "BBBB", "CCCC"]);
@@ -274,6 +279,7 @@ describe("bulk Tag editing from the selection bar", () => {
 
       {
         const hoard = tagRow(panel, "Hoard");
+
         expect(hoard).toHaveTextContent("Hoard");
         expect(hoard).toHaveTextContent("3/3");
         expect(within(hoard).getByText("3/3")).toHaveClass("is-all");
@@ -289,8 +295,10 @@ describe("bulk Tag editing from the selection bar", () => {
         const input = within(panel).getByRole("combobox", {
           name: "Add a tag",
         });
+
         expect(input).toHaveFocus();
       }
+
       expect(
         screen.queryByRole("listbox", { name: "Tag suggestions" }),
       ).not.toBeInTheDocument();
@@ -303,8 +311,10 @@ describe("bulk Tag editing from the selection bar", () => {
         const silverOption = await screen.findByRole("option", {
           name: /Silver/,
         });
+
         expect(silverOption).toHaveTextContent("1/3");
       }
+
       expect(
         await screen.findByRole("option", { name: /Gold/ }),
       ).toBeInTheDocument();
@@ -316,6 +326,7 @@ describe("bulk Tag editing from the selection bar", () => {
 
   test("stages adds and removes, keeps them mutually exclusive, and disables Apply until one exists", async () => {
     expect.hasAssertions();
+
     const user = userEvent.setup();
     renderTable();
     await selectRows(user, ["AAAA"]);
@@ -325,6 +336,7 @@ describe("bulk Tag editing from the selection bar", () => {
         apply = within(panel).getByRole("button", {
           name: "Apply to 1 note",
         });
+
       expect(apply).toBeDisabled();
 
       {
@@ -347,6 +359,7 @@ describe("bulk Tag editing from the selection bar", () => {
             name: "Remove Hoard from the selected notes",
           }),
         );
+
         expect(
           within(panel).getByRole("button", { name: "Undo removal of Hoard" }),
         ).toBeInTheDocument();
@@ -359,6 +372,7 @@ describe("bulk Tag editing from the selection bar", () => {
         // Adding it back clears the staged removal instead.
         await user.type(input, "Hoard");
         await user.keyboard("{Enter}");
+
         expect(
           within(panel).queryByRole("button", {
             name: "Undo removal of Hoard",
@@ -371,6 +385,7 @@ describe("bulk Tag editing from the selection bar", () => {
       await user.click(
         await screen.findByRole("option", { name: /\+ Create “Brand New”/ }),
       );
+
       expect(
         within(panel).getByText("Brand New", {
           selector: ".table-filter-chip-value",
@@ -381,6 +396,7 @@ describe("bulk Tag editing from the selection bar", () => {
 
   test("Apply sends one request with the selection's ids and both lists, refetches, keeps the selection and toasts", async () => {
     expect.hasAssertions();
+
     const user = userEvent.setup(),
       { container } = renderTable();
     await selectRows(user, ["AAAA", "CCCC"]);
@@ -407,6 +423,7 @@ describe("bulk Tag editing from the selection bar", () => {
     await waitFor(() => {
       expect(updateNotesTags).toHaveBeenCalledTimes(1);
     });
+
     expect(updateNotesTags).toHaveBeenCalledWith(
       1,
       [1, THIRD_NOTE_ID],
@@ -427,6 +444,7 @@ describe("bulk Tag editing from the selection bar", () => {
       const row = [
         ...container.querySelectorAll("tbody tr.table-row-link"),
       ].find((entry) => entry.textContent.includes("AAAA"));
+
       expect(row).toBeDefined();
 
       if (!row) {
@@ -444,6 +462,7 @@ describe("bulk Tag editing from the selection bar", () => {
 
   test("a failed Apply keeps the panel and its staged lists with an inline error", async () => {
     expect.hasAssertions();
+
     const user = userEvent.setup();
     vi.mocked(updateNotesTags).mockRejectedValueOnce(
       new Error("Tags could not be saved."),
@@ -490,6 +509,7 @@ describe("bulk Tag editing from the selection bar", () => {
 
   test("Clear all tags… asks first and then removes every tag on the selection", async () => {
     expect.hasAssertions();
+
     const user = userEvent.setup();
     renderTable();
     await selectRows(user, ["AAAA", "BBBB"]);
@@ -508,6 +528,7 @@ describe("bulk Tag editing from the selection bar", () => {
           within(confirm).getByRole("button", { name: "Cancel" }),
         );
       }
+
       expect(updateNotesTags).not.toHaveBeenCalled();
       expect(screen.getByRole("dialog", { name: "Tags" })).toBeInTheDocument();
 
@@ -524,10 +545,12 @@ describe("bulk Tag editing from the selection bar", () => {
     });
     {
       const [, ids, add, remove] = vi.mocked(updateNotesTags).mock.calls[0];
+
       expect(ids).toEqual([1, 2]);
       expect(add).toEqual([]);
       expect(remove).toEqual(["Hoard", "Silver"]);
     }
+
     expect(
       await screen.findByText("Tags updated on 2 notes"),
     ).toBeInTheDocument();
@@ -535,6 +558,7 @@ describe("bulk Tag editing from the selection bar", () => {
 
   test("Escape dismisses the suggestion list before the panel", async () => {
     expect.hasAssertions();
+
     const user = userEvent.setup();
     renderTable();
     await selectRows(user, ["AAAA"]);
@@ -544,6 +568,7 @@ describe("bulk Tag editing from the selection bar", () => {
       await user.click(
         within(panel).getByRole("button", { name: "Show tag suggestions" }),
       );
+
       expect(
         await screen.findByRole("listbox", { name: "Tag suggestions" }),
       ).toBeInTheDocument();
@@ -565,6 +590,7 @@ describe("bulk Tag editing from the selection bar", () => {
     expect(
       screen.queryByRole("dialog", { name: "Tags" }),
     ).not.toBeInTheDocument();
+
     await waitFor(() => {
       expect(screen.getByRole("button", { name: "Tags…" })).toHaveFocus();
     });
@@ -572,6 +598,7 @@ describe("bulk Tag editing from the selection bar", () => {
 
   test("Escape closes and restores focus, Tab stays inside the panel, and the keyboard stages and un-stages", async () => {
     expect.hasAssertions();
+
     const user = userEvent.setup();
     renderTable();
     await selectRows(user, ["AAAA"]);
@@ -579,18 +606,22 @@ describe("bulk Tag editing from the selection bar", () => {
     {
       const panel = await openTagsPanel(user),
         input = within(panel).getByRole("combobox", { name: "Add a tag" });
+
       expect(input).toHaveFocus();
 
       // Type, move through the suggestions, stage with Enter, un-stage with
       // Backspace on the empty input.
       await user.type(input, "Go");
       await user.keyboard("{ArrowDown}{Enter}");
+
       expect(
         within(panel).getByText("Gold", {
           selector: ".table-filter-chip-value",
         }),
       ).toBeInTheDocument();
+
       await user.type(input, "{Backspace}");
+
       expect(
         within(panel).queryByText("Gold", {
           selector: ".table-filter-chip-value",
@@ -608,17 +639,22 @@ describe("bulk Tag editing from the selection bar", () => {
         fireEvent.keyDown(apply, { key: "Tab" });
         {
           const close = within(panel).getByRole("button", { name: "Close" });
+
           expect(close).toHaveFocus();
+
           fireEvent.keyDown(close, { key: "Tab", shiftKey: true });
         }
+
         expect(apply).toHaveFocus();
       }
     }
 
     await user.keyboard("{Escape}");
+
     expect(
       screen.queryByRole("dialog", { name: "Tags" }),
     ).not.toBeInTheDocument();
+
     await waitFor(() => {
       expect(screen.getByRole("button", { name: "Tags…" })).toHaveFocus();
     });
@@ -626,6 +662,7 @@ describe("bulk Tag editing from the selection bar", () => {
 
   test("a selection change closes the panel and discards its staged set", async () => {
     expect.hasAssertions();
+
     const user = userEvent.setup();
     renderTable();
     await selectRows(user, ["AAAA"]);
@@ -636,16 +673,19 @@ describe("bulk Tag editing from the selection bar", () => {
       "Gold",
     );
     await user.keyboard("{Enter}");
+
     expect(
       within(panel).getByText("Gold", { selector: ".table-filter-chip-value" }),
     ).toBeInTheDocument();
 
     await user.click(screen.getByRole("checkbox", { name: "Select BBBB" }));
+
     expect(
       screen.queryByRole("dialog", { name: "Tags" }),
     ).not.toBeInTheDocument();
 
     panel = await openTagsPanel(user);
+
     expect(
       within(panel).getByRole("button", { name: "Apply to 2 notes" }),
     ).toBeDisabled();
@@ -653,6 +693,7 @@ describe("bulk Tag editing from the selection bar", () => {
 
   test("a failed vocabulary load still shows the selection's own tags", async () => {
     expect.hasAssertions();
+
     const user = userEvent.setup();
     vi.mocked(getTags).mockRejectedValueOnce(new Error("offline"));
     renderTable();
@@ -667,6 +708,7 @@ describe("bulk Tag editing from the selection bar", () => {
       expect(tagRow(panel, "Hoard")).toHaveTextContent("1/1");
       expect(tagRow(panel, "Silver")).toHaveTextContent("1/1");
     }
+
     expect(tagNames(notesDb[0])).toEqual(["Hoard", "Silver"]);
   });
 });

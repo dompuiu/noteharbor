@@ -22,6 +22,7 @@ function renderDialog(props = {}) {
 describe("ConfirmDialog", () => {
   test("renders the title, body, and both labels", () => {
     expect.hasAssertions();
+
     renderDialog({ body: "Your changes will be lost." });
 
     expect(
@@ -36,6 +37,7 @@ describe("ConfirmDialog", () => {
 
   test("the safe choice is focused by default", () => {
     expect.hasAssertions();
+
     renderDialog();
 
     expect(screen.getByRole("button", { name: "Keep editing" })).toHaveFocus();
@@ -43,6 +45,7 @@ describe("ConfirmDialog", () => {
 
   test("confirm reports the confirm choice", async () => {
     expect.hasAssertions();
+
     const { onCancel, onConfirm } = renderDialog(),
       user = userEvent.setup();
 
@@ -54,6 +57,7 @@ describe("ConfirmDialog", () => {
 
   test("cancel reports the cancel choice", async () => {
     expect.hasAssertions();
+
     const { onCancel, onConfirm } = renderDialog(),
       user = userEvent.setup();
 
@@ -65,6 +69,7 @@ describe("ConfirmDialog", () => {
 
   test("Escape abandons without confirming", async () => {
     expect.hasAssertions();
+
     const { onCancel, onConfirm } = renderDialog(),
       user = userEvent.setup();
 
@@ -76,18 +81,22 @@ describe("ConfirmDialog", () => {
 
   test("Tab keeps focus inside the dialog", async () => {
     expect.hasAssertions();
+
     renderDialog();
     const user = userEvent.setup(),
       cancel = screen.getByRole("button", { name: "Keep editing" }),
       confirm = screen.getByRole("button", { name: "Discard" });
 
     await user.tab();
+
     expect(confirm).toHaveFocus();
 
     await user.tab();
+
     expect(cancel).toHaveFocus();
 
     await user.tab({ shift: true });
+
     expect(confirm).toHaveFocus();
   });
 });

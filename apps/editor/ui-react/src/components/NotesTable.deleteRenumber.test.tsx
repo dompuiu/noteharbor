@@ -129,9 +129,11 @@ beforeEach(() => {
 describe("deleting a note renumbers the ID column", () => {
   test("row delete closes the gap", async () => {
     expect.hasAssertions();
+
     const user = userEvent.setup();
     renderTable();
     await screen.findByText("BBBB");
+
     expect(idCells()).toEqual(["1", "2", "3"]);
 
     await openRowMenu(user, "BBBB");
@@ -145,11 +147,13 @@ describe("deleting a note renumbers the ID column", () => {
     await waitFor(() => {
       expect(screen.queryByText("BBBB")).not.toBeInTheDocument();
     });
+
     expect(idCells()).toEqual(["1", "2"]);
   });
 
   test("editor delete closes the gap", async () => {
     expect.hasAssertions();
+
     const user = userEvent.setup();
     renderTable();
     await screen.findByText("BBBB");
@@ -167,6 +171,7 @@ describe("deleting a note renumbers the ID column", () => {
     await waitFor(() => {
       expect(screen.queryByText("BBBB")).not.toBeInTheDocument();
     });
+
     expect(idCells()).toEqual(["1", "2"]);
   });
 });

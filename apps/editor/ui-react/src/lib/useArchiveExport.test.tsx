@@ -47,6 +47,7 @@ beforeEach(() => {
 describe("useArchiveExport selection", () => {
   test("starts with every collection and showcase selected", () => {
     expect.hasAssertions();
+
     const { result } = renderHook(() => useArchiveExport(options()));
 
     expect(result.current.selectedExportCollectionIds).toEqual([1, 2]);
@@ -58,6 +59,7 @@ describe("useArchiveExport selection", () => {
 
   test("keeps the ids that survive a reload of the lists", () => {
     expect.hasAssertions();
+
     const { result, rerender } = renderHook(
       (props: Parameters<typeof useArchiveExport>[0]) =>
         useArchiveExport(props),
@@ -83,6 +85,7 @@ describe("useArchiveExport selection", () => {
 
   test("selecting a showcase pulls in the collections it needs", () => {
     expect.hasAssertions();
+
     const { result } = renderHook(() =>
       useArchiveExport(
         options({
@@ -101,6 +104,7 @@ describe("useArchiveExport selection", () => {
       result.current.handleCollectionToggle(1, false);
       result.current.handleCollectionToggle(2, false);
     });
+
     expect(result.current.isExportBlocked).toBe(true);
 
     act(() => {
@@ -116,6 +120,7 @@ describe("useArchiveExport selection", () => {
 
   test("blocks the export while a selected showcase misses a collection", () => {
     expect.hasAssertions();
+
     const { result } = renderHook(() => useArchiveExport(options()));
 
     act(() => {
@@ -132,6 +137,7 @@ describe("useArchiveExport selection", () => {
 describe("useArchiveExport run", () => {
   test("hands the selected ids to the api and reports the saved file", async () => {
     expect.hasAssertions();
+
     const onExported = vi.fn();
     vi.mocked(exportArchive).mockResolvedValue({
       filename: "archive.zip",
@@ -160,6 +166,7 @@ describe("useArchiveExport run", () => {
 
   test("reports nothing when the save dialog is dismissed", async () => {
     expect.hasAssertions();
+
     const onExported = vi.fn();
     vi.mocked(exportArchive).mockResolvedValue(null);
     {
@@ -177,6 +184,7 @@ describe("useArchiveExport run", () => {
 
   test("refuses to run while the server is busy", async () => {
     expect.hasAssertions();
+
     const setError = vi.fn(),
       { result } = renderHook(() =>
         useArchiveExport(
@@ -194,6 +202,7 @@ describe("useArchiveExport run", () => {
 
   test("refuses to run while a showcase misses a collection", async () => {
     expect.hasAssertions();
+
     const setError = vi.fn(),
       { result } = renderHook(() => useArchiveExport(options({ setError })));
 
@@ -212,6 +221,7 @@ describe("useArchiveExport run", () => {
 
   test("reports a failed export", async () => {
     expect.hasAssertions();
+
     const setError = vi.fn();
     vi.mocked(exportArchive).mockRejectedValue(new Error("disk full"));
     {

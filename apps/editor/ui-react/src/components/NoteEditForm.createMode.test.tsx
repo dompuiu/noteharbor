@@ -56,6 +56,7 @@ beforeEach(() => {
 describe("Note editor create mode over the table", () => {
   test("an explicit null noteId stays a blank form under a collection route", async () => {
     expect.hasAssertions();
+
     // The table overlay passes noteId={null} for create while the URL holds
     // the collection id (/catalog/collections/:id/view). The form must not
     // mistake that route param for a note id and load the first note.
@@ -73,6 +74,7 @@ describe("Note editor create mode over the table", () => {
     );
 
     await screen.findByLabelText("Denomination");
+
     expect(
       await screen.findByRole("heading", { level: 1, name: "Add note" }),
     ).toBeInTheDocument();
@@ -87,6 +89,7 @@ describe("Note editor create mode over the table", () => {
 
   test("an explicit note id still edits that note under a collection route", async () => {
     expect.hasAssertions();
+
     render(
       <MemoryRouter initialEntries={["/catalog/collections/1/view"]}>
         <Routes>
@@ -111,6 +114,7 @@ describe("Note editor create mode over the table", () => {
 
   test("captions the Display title with the Collection", async () => {
     expect.hasAssertions();
+
     const { container } = render(
       <MemoryRouter initialEntries={["/catalog/collections/1/view"]}>
         <Routes>
@@ -130,12 +134,15 @@ describe("Note editor create mode over the table", () => {
       const eyebrow = requireElement(
         container.querySelector(".note-editor-title .collection-eyebrow"),
       );
+
       expect(eyebrow).toHaveTextContent("Test");
+
       {
         const title = screen.getByRole("heading", {
           level: 1,
           name: "Add note",
         });
+
         expect(
           eyebrow.compareDocumentPosition(title) &
             Node.DOCUMENT_POSITION_FOLLOWING,
@@ -146,6 +153,7 @@ describe("Note editor create mode over the table", () => {
 
   test("an existing note without a denomination titles as Untitled note", async () => {
     expect.hasAssertions();
+
     vi.mocked(getNote).mockResolvedValue({
       note: { ...firstNotePayload(), denomination: "" },
     });
@@ -171,6 +179,7 @@ describe("Note editor create mode over the table", () => {
 
   test("no noteId prop still resolves the standalone note route", async () => {
     expect.hasAssertions();
+
     render(
       <MemoryRouter initialEntries={["/catalog/notes/1/edit"]}>
         <Routes>
@@ -190,6 +199,7 @@ describe("Note editor create mode over the table", () => {
 
   test("a new note with no collection waits for one before it saves", async () => {
     expect.hasAssertions();
+
     const user = userEvent.setup();
     vi.mocked(getNotes).mockResolvedValue({
       notes: [{ ...firstNotePayload(), id: 9, display_order: 1 }],
@@ -207,6 +217,7 @@ describe("Note editor create mode over the table", () => {
     );
 
     await screen.findByLabelText("Denomination");
+
     expect(screen.getByRole("combobox", { name: "Collection" })).toHaveValue(
       "",
     );
@@ -228,6 +239,7 @@ describe("Note editor create mode over the table", () => {
     await waitFor(() => {
       expect(getNotes).toHaveBeenCalledWith(2);
     });
+
     expect(
       await screen.findByRole("combobox", { name: "Position in collection" }),
     ).toBeInTheDocument();
@@ -237,6 +249,7 @@ describe("Note editor create mode over the table", () => {
 
   test("submitting without a collection reports what is missing", async () => {
     expect.hasAssertions();
+
     const { container } = render(
       <MemoryRouter initialEntries={["/catalog/notes/new/edit"]}>
         <Routes>
@@ -261,6 +274,7 @@ describe("Note editor create mode over the table", () => {
 
   test("a collection-less new note reports its save to the host", async () => {
     expect.hasAssertions();
+
     const user = userEvent.setup(),
       onSaveSuccess = vi.fn(),
       savedNote = {
@@ -301,6 +315,7 @@ describe("Note editor create mode over the table", () => {
     await user.click(screen.getByRole("button", { name: "Add & close" }));
 
     expect(createNote).toHaveBeenCalledWith(expect.anything(), 2);
+
     await waitFor(() => {
       expect(onSaveSuccess).toHaveBeenCalledWith(
         savedNote,

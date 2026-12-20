@@ -23,6 +23,7 @@ function markElements(node: ReactNode): MarkElement[] {
 describe("highlight terms", () => {
   test("one query compiles one pattern for every cell that marks it", () => {
     expect.hasAssertions();
+
     const terms = ["silver", "proof"],
       compiled = compileHighlightTerms(terms),
       cells = Array.from({ length: 200 }, (_, index) => `NOTE-${index}`);
@@ -45,6 +46,7 @@ describe("highlight terms", () => {
 
   test("marks every matching term, longest first and case-insensitively", () => {
     expect.hasAssertions();
+
     const markedParts = markElements(
       highlightTerms("Silver Proof silver", ["silver", "proof"]),
     );
@@ -58,6 +60,7 @@ describe("highlight terms", () => {
 
   test("a term with regex punctuation is matched literally", () => {
     expect.hasAssertions();
+
     const markedParts = markElements(highlightTerms("A.1773 0862", ["A.1773"]));
 
     expect(markedParts).toHaveLength(1);

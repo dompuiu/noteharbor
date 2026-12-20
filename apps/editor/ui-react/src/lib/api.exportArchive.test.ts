@@ -47,6 +47,7 @@ afterEach(() => {
 describe("exportArchive", () => {
   test("saves through the desktop shell without a browser download", async () => {
     expect.hasAssertions();
+
     const saveArchive = vi.fn(
       async (_collectionIds: number[] | null, _showcaseIds?: number[]) => ({
         filename: "noteharbor-archive-2026-01-01.zip",
@@ -69,11 +70,13 @@ describe("exportArchive", () => {
       expect(saveArchive).toHaveBeenCalledWith([1, 2], [FIRST_SHOWCASE_ID]);
       expect(fetchMock).not.toHaveBeenCalled();
     }
+
     expect(download).not.toHaveBeenCalled();
   });
 
   test("passes a cancelled save dialog through as null", async () => {
     expect.hasAssertions();
+
     window.noteHarborDesktop = {
       exportArchive: vi.fn(
         async (_collectionIds: number[] | null, _showcaseIds?: number[]) =>
@@ -87,6 +90,7 @@ describe("exportArchive", () => {
 
   test("falls back to the browser download when the bridge is absent", async () => {
     expect.hasAssertions();
+
     vi.stubGlobal(
       "fetch",
       vi.fn(async (_url: string, _options?: RequestInit) => archiveResponse()),
@@ -101,6 +105,7 @@ describe("exportArchive", () => {
 
   test("parses the omitted-showcases response header", async () => {
     expect.hasAssertions();
+
     const header = encodeURIComponent(
       JSON.stringify(["Outside", "Ünicode, name"]),
     );
@@ -119,6 +124,7 @@ describe("exportArchive", () => {
 
   test("sends the selected showcase ids", async () => {
     expect.hasAssertions();
+
     vi.stubGlobal(
       "fetch",
       vi.fn(async (_url: string, _options?: RequestInit) => archiveResponse()),
@@ -129,6 +135,7 @@ describe("exportArchive", () => {
 
     {
       const url = fetchMock.mock.calls[0][0];
+
       expect(url).toContain("collectionIds=1%2C2");
       expect(url).toContain("showcaseIds=10%2C11");
     }
@@ -136,6 +143,7 @@ describe("exportArchive", () => {
 
   test("sends an explicit empty showcase selection apart from no filter", async () => {
     expect.hasAssertions();
+
     vi.stubGlobal(
       "fetch",
       vi.fn(async (_url: string, _options?: RequestInit) => archiveResponse()),
@@ -146,12 +154,14 @@ describe("exportArchive", () => {
 
     {
       const url = fetchMock.mock.calls[0][0];
+
       expect(url).toContain("showcaseIds=");
     }
   });
 
   test("omits the showcase filter when no selection is given", async () => {
     expect.hasAssertions();
+
     vi.stubGlobal(
       "fetch",
       vi.fn(async (_url: string, _options?: RequestInit) => archiveResponse()),
@@ -162,6 +172,7 @@ describe("exportArchive", () => {
 
     {
       const url = fetchMock.mock.calls[0][0];
+
       expect(url).not.toContain("showcaseIds");
     }
   });

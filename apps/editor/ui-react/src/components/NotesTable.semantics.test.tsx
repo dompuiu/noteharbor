@@ -147,6 +147,7 @@ beforeEach(() => {
 describe("NotesTable semantics", () => {
   test("announces body rows as rows, not as buttons", async () => {
     expect.hasAssertions();
+
     const { container } = renderTable();
     await screen.findByText("AAAA");
 
@@ -154,6 +155,7 @@ describe("NotesTable semantics", () => {
       const bodyRows = within(
         requireElement(container.querySelector("tbody")),
       ).getAllByRole("row");
+
       expect(bodyRows).toHaveLength(INITIAL_NOTE_COUNT);
 
       for (const row of bodyRows) {
@@ -171,11 +173,13 @@ describe("NotesTable semantics", () => {
 
   test("every header cell is a column header", async () => {
     expect.hasAssertions();
+
     const { container } = renderTable();
     await screen.findByText("AAAA");
 
     {
       const headerCells = [...container.querySelectorAll("thead th")];
+
       expect(headerCells.length).toBeGreaterThan(0);
 
       for (const cell of headerCells) {
@@ -186,12 +190,14 @@ describe("NotesTable semantics", () => {
 
   test("the denomination links to the note's source URL, not the note", async () => {
     expect.hasAssertions();
+
     const user = userEvent.setup();
     renderTable();
     await screen.findByText("AAAA");
 
     {
       const link = screen.getByRole("link", { name: "AAAA" });
+
       expect(link).toHaveAttribute("href", "https://example.test/aaaa");
       expect(link).toHaveAttribute("target", "_blank");
       expect(link).toHaveAttribute("rel", "noreferrer");
@@ -209,6 +215,7 @@ describe("NotesTable semantics", () => {
 
   test("a note without a source URL renders its denomination as text", async () => {
     expect.hasAssertions();
+
     renderTable();
     await screen.findByText("BBBB");
 
@@ -219,6 +226,7 @@ describe("NotesTable semantics", () => {
 
   test("the source URL stays reachable from the row menu", async () => {
     expect.hasAssertions();
+
     const user = userEvent.setup();
     renderTable();
     await screen.findByText("AAAA");
@@ -229,17 +237,20 @@ describe("NotesTable semantics", () => {
       const source = await screen.findByRole("menuitem", {
         name: "Open source",
       });
+
       expect(source).toHaveAttribute("href", "https://example.test/aaaa");
     }
   });
 
   test("arrow keys still move the row cursor", async () => {
     expect.hasAssertions();
+
     const user = userEvent.setup();
     renderTable();
     await screen.findByText("AAAA");
 
     rowFor("AAAA").focus();
+
     expect(rowFor("AAAA")).toHaveFocus();
 
     await user.keyboard("{ArrowDown}");
@@ -247,11 +258,13 @@ describe("NotesTable semantics", () => {
     await waitFor(() => {
       expect(rowFor("BBBB")).toHaveFocus();
     });
+
     expect(rowFor("BBBB")).toHaveClass("table-row-link--active");
   });
 
   test("Enter on the focused row still opens the note", async () => {
     expect.hasAssertions();
+
     const user = userEvent.setup();
     renderTable();
     await screen.findByText("AAAA");
@@ -266,6 +279,7 @@ describe("NotesTable semantics", () => {
 
   test("clicking the row still opens the note", async () => {
     expect.hasAssertions();
+
     const user = userEvent.setup();
     renderTable();
     await screen.findByText("AAAA");
@@ -279,6 +293,7 @@ describe("NotesTable semantics", () => {
 
   test("focus returns to the replacement row after a delete", async () => {
     expect.hasAssertions();
+
     const user = userEvent.setup();
     renderTable();
     await screen.findByText("BBBB");
@@ -297,11 +312,13 @@ describe("NotesTable semantics", () => {
     await waitFor(() => {
       expect(rowFor("CCCC")).toHaveFocus();
     });
+
     expect(rowFor("CCCC")).toHaveClass("table-row-link--active");
   });
 
   test("a click on the selection cell toggles the checkbox", async () => {
     expect.hasAssertions();
+
     const user = userEvent.setup();
     renderTable();
     await screen.findByText("AAAA");
@@ -314,6 +331,7 @@ describe("NotesTable semantics", () => {
 
       expect(checkbox).toBeChecked();
     }
+
     // The cell's own click still stops at the selection: it must not open
     // the note the way the rest of the row does.
     expect(currentHash()).not.toContain("slideshow");
@@ -321,6 +339,7 @@ describe("NotesTable semantics", () => {
 
   test("a click on the selection header cell selects every visible row", async () => {
     expect.hasAssertions();
+
     const user = userEvent.setup();
     renderTable();
     await screen.findByText("AAAA");

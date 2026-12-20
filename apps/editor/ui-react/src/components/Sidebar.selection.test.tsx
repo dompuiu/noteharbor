@@ -116,6 +116,7 @@ async function renderApp() {
 
 test("b opens the rail without dropping the selection or the row focus", async () => {
   expect.hasAssertions();
+
   const user = userEvent.setup();
   await renderApp();
 
@@ -132,6 +133,7 @@ test("b opens the rail without dropping the selection or the row focus", async (
 
       row.focus();
       await user.keyboard(" ");
+
       expect(checkbox).toBeChecked();
       expect(row).toHaveClass("table-row-link--active");
 
@@ -150,6 +152,7 @@ test("b opens the rail without dropping the selection or the row focus", async (
       await waitFor(() => {
         expect(row).toHaveFocus();
       });
+
       expect(row).toHaveClass("table-row-link--active");
       expect(checkbox).toBeChecked();
     }
@@ -164,6 +167,7 @@ test("b opens the rail without dropping the selection or the row focus", async (
 
 test("mouse selection survives b and Escape returns to its checkbox", async () => {
   expect.hasAssertions();
+
   const user = userEvent.setup();
   await renderApp();
 
@@ -173,9 +177,11 @@ test("mouse selection survives b and Escape returns to its checkbox", async () =
     });
 
     await user.click(checkbox);
+
     expect(checkbox).toBeChecked();
 
     await user.keyboard("{b}");
+
     expect(
       screen.getByRole("region", { name: "Selection actions" }),
     ).toBeInTheDocument();
@@ -186,6 +192,7 @@ test("mouse selection survives b and Escape returns to its checkbox", async () =
     await waitFor(() => {
       expect(checkbox).toHaveFocus();
     });
+
     expect(checkbox).toBeChecked();
   }
 });

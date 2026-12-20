@@ -311,6 +311,7 @@ async function openSub() {
 describe("browsing a showcase read-only", () => {
   test("lands on expanded Categories with their contents inline", async () => {
     expect.hasAssertions();
+
     renderAt(SHOWCASE_ROUTES.showcase(1));
 
     expect(
@@ -330,6 +331,7 @@ describe("browsing a showcase read-only", () => {
 
   test("a Category shows its direct children in manual order", async () => {
     expect.hasAssertions();
+
     renderAt(SHOWCASE_ROUTES.showcase(1));
 
     const noteCard = await screen.findByRole("button", {
@@ -340,11 +342,13 @@ describe("browsing a showcase read-only", () => {
       }),
       section = screen.getByRole("region", { name: "Category Summer" }),
       cards = within(section).getAllByRole("button");
+
     expect(cards.indexOf(noteCard)).toBeLessThan(cards.indexOf(groupingCard));
   });
 
   test("opening a Grouping shows its direct children", async () => {
     expect.hasAssertions();
+
     renderAt(SHOWCASE_ROUTES.showcase(1));
     await openSub();
 
@@ -355,6 +359,7 @@ describe("browsing a showcase read-only", () => {
 
   test("an empty showcase shows its message", async () => {
     expect.hasAssertions();
+
     vi.mocked(getShowcaseTree).mockResolvedValue({ showcase_id: 1, nodes: [] });
     renderAt(SHOWCASE_ROUTES.showcase(1));
 
@@ -365,12 +370,15 @@ describe("browsing a showcase read-only", () => {
 
   test("an empty category stays visible so it can be filled", async () => {
     expect.hasAssertions();
+
     renderAt(SHOWCASE_ROUTES.showcase(1));
 
     expect(
       await screen.findByRole("heading", { name: "Vienna" }),
     ).toBeInTheDocument();
+
     const section = screen.getByRole("region", { name: "Category Vienna" });
+
     expect(
       within(section).getByRole("button", {
         name: "Add a note or placeholder",
@@ -382,19 +390,23 @@ describe("browsing a showcase read-only", () => {
 describe("view-mode URL sync", () => {
   test("the root has no node parameter and drilling a grouping adds one", async () => {
     expect.hasAssertions();
+
     renderAt(SHOWCASE_ROUTES.showcase(1));
     await screen.findByRole("heading", { name: "Summer" });
 
     expect(currentSearch()).toBe("");
 
     await openSub();
+
     expect(currentSearch()).toBe("?node=20");
   });
 
   test("the breadcrumb moves back to the expanded root", async () => {
     expect.hasAssertions();
+
     renderAt(SHOWCASE_ROUTES.showcase(1));
     await openSub();
+
     expect(currentSearch()).toBe("?node=20");
 
     expect(
@@ -405,11 +417,13 @@ describe("view-mode URL sync", () => {
       name: "Showcase breadcrumb",
     });
     await userEvent.click(within(breadcrumb).getByText("My showcase"));
+
     expect(currentSearch()).toBe("");
   });
 
   test("a deep link opens the node named in the URL", async () => {
     expect.hasAssertions();
+
     renderAt(`${SHOWCASE_ROUTES.showcase(1)}?node=20`);
 
     expect(
@@ -419,6 +433,7 @@ describe("view-mode URL sync", () => {
 
   test("a category deep link shows the expanded root", async () => {
     expect.hasAssertions();
+
     renderAt(`${SHOWCASE_ROUTES.showcase(1)}?node=10`);
 
     expect(
@@ -431,6 +446,7 @@ describe("view-mode URL sync", () => {
 
   test("each drill is a history entry so the browser Back button works", async () => {
     expect.hasAssertions();
+
     window.history.replaceState(null, "", SHOWCASE_ROUTES.showcase(1));
     render(<BrowserRouter>{shell()}</BrowserRouter>);
     await screen.findByRole("button", { name: "Open grouping Sub" });
@@ -449,6 +465,7 @@ describe("view-mode URL sync", () => {
     await waitFor(() => {
       expect(window.location.search).toBe("");
     });
+
     expect(
       await screen.findByRole("heading", { name: "Summer" }),
     ).toBeInTheDocument();
@@ -456,6 +473,7 @@ describe("view-mode URL sync", () => {
 
   test("edit mode keeps the drill state out of the URL", async () => {
     expect.hasAssertions();
+
     renderAt(SHOWCASE_ROUTES.showcaseEdit(1));
 
     expect(
@@ -472,11 +490,13 @@ describe("view/edit mode switching", () => {
 
   test("a bare showcase URL redirects to the view mode with the drill kept", async () => {
     expect.hasAssertions();
+
     renderAt("/portfolio/showcases/1?node=20");
 
     await waitFor(() => {
       expect(currentPath()).toBe(SHOWCASE_ROUTES.showcase(1));
     });
+
     expect(currentSearch()).toBe("?node=20");
     expect(
       await screen.findByRole("button", { name: "1930 · 10 lei" }),
@@ -485,15 +505,19 @@ describe("view/edit mode switching", () => {
 
   test("a drilled edit URL redirects to the view at the same level", async () => {
     expect.hasAssertions();
+
     renderAt(`${SHOWCASE_ROUTES.showcaseEdit(1)}?node=20`);
 
     await waitFor(() => {
       expect(currentPath()).toBe(SHOWCASE_ROUTES.showcase(1));
     });
+
     expect(currentSearch()).toBe("?node=20");
+
     const breadcrumb = await screen.findByRole("navigation", {
       name: "Showcase breadcrumb",
     });
+
     expect(within(breadcrumb).getByText("Sub")).toBeInTheDocument();
     expect(
       await screen.findByRole("button", { name: "1930 · 10 lei" }),
@@ -502,9 +526,11 @@ describe("view/edit mode switching", () => {
 
   test("the one view has no Save or Cancel", async () => {
     expect.hasAssertions();
+
     renderAt(SHOWCASE_ROUTES.showcase(1));
 
     await screen.findByRole("heading", { name: "Summer" });
+
     expect(
       screen.queryByRole("button", { name: "Save" }),
     ).not.toBeInTheDocument();
@@ -515,11 +541,13 @@ describe("view/edit mode switching", () => {
 
   test("an unresolvable edit entry falls back to the root", async () => {
     expect.hasAssertions();
+
     renderAt(`${SHOWCASE_ROUTES.showcaseEdit(1)}?node=999`);
 
     expect(
       await screen.findByRole("heading", { name: "Summer" }),
     ).toBeInTheDocument();
+
     await waitFor(() => {
       expect(currentSearch()).toBe("");
     });
@@ -529,8 +557,10 @@ describe("view/edit mode switching", () => {
 describe("entering a node", () => {
   test("announces the showcase and the drilled grouping in a polite live region", async () => {
     expect.hasAssertions();
+
     renderAt(SHOWCASE_ROUTES.showcase(1));
     const status = await screen.findByRole("status");
+
     expect(status).toHaveAttribute("aria-live", "polite");
 
     await waitFor(() => {
@@ -554,11 +584,13 @@ describe("the note card in view mode", () => {
 
   test("hovering reveals the flip control but keeps the front", async () => {
     expect.hasAssertions();
+
     const card = await openWithNote();
 
     expect(card.querySelector(".showcase-card-flip")).toBeNull();
 
     await userEvent.hover(card);
+
     expect(card.querySelector(".showcase-card-flip")).not.toBeNull();
     expect(within(card).getByRole("img")).toHaveAttribute(
       "src",
@@ -566,6 +598,7 @@ describe("the note card in view mode", () => {
     );
 
     await userEvent.unhover(card);
+
     expect(within(card).getByRole("img")).toHaveAttribute(
       "src",
       "/api/images/notes/100/front.jpg?v=rev-100",
@@ -574,15 +607,18 @@ describe("the note card in view mode", () => {
 
   test("clicking the flip control shows the back until focus leaves", async () => {
     expect.hasAssertions();
+
     const card = await openWithNote();
 
     await userEvent.hover(card);
     {
       const flip = card.querySelector(".showcase-card-flip");
+
       expect(flip).not.toBeNull();
 
       await userEvent.click(required(flip));
     }
+
     expect(card).toHaveAttribute("aria-pressed", "true");
     expect(within(card).getByRole("img")).toHaveAttribute(
       "src",
@@ -591,6 +627,7 @@ describe("the note card in view mode", () => {
 
     // Moving the pointer out returns to the front as well.
     await userEvent.unhover(card);
+
     expect(card).toHaveAttribute("aria-pressed", "false");
     expect(within(card).getByRole("img")).toHaveAttribute(
       "src",
@@ -601,9 +638,11 @@ describe("the note card in view mode", () => {
     await userEvent.click(
       required(card.querySelector<HTMLElement>(".showcase-card-flip")),
     );
+
     expect(card).toHaveAttribute("aria-pressed", "true");
 
     act(() => card.blur());
+
     expect(card).toHaveAttribute("aria-pressed", "false");
     expect(within(card).getByRole("img")).toHaveAttribute(
       "src",
@@ -613,9 +652,11 @@ describe("the note card in view mode", () => {
 
   test("focusing never flips; Shift/Ctrl + arrows flip and blur returns", async () => {
     expect.hasAssertions();
+
     const card = await openWithNote();
 
     act(() => card.focus());
+
     // Focus reveals the control but the front stays showing.
     expect(card.querySelector(".showcase-card-flip")).not.toBeNull();
     expect(card).toHaveAttribute("aria-pressed", "false");
@@ -625,6 +666,7 @@ describe("the note card in view mode", () => {
     );
 
     fireEvent.keyDown(card, { key: "ArrowRight", shiftKey: true });
+
     expect(card).toHaveAttribute("aria-pressed", "true");
     expect(within(card).getByRole("img")).toHaveAttribute(
       "src",
@@ -634,10 +676,12 @@ describe("the note card in view mode", () => {
     expect(card).toHaveFocus();
 
     fireEvent.keyDown(card, { key: "ArrowLeft", ctrlKey: true });
+
     expect(card).toHaveAttribute("aria-pressed", "false");
 
     fireEvent.keyDown(card, { key: "ArrowRight", shiftKey: true });
     act(() => card.blur());
+
     expect(card).toHaveAttribute("aria-pressed", "false");
     expect(within(card).getByRole("img")).toHaveAttribute(
       "src",
@@ -647,6 +691,7 @@ describe("the note card in view mode", () => {
 
   test("a tap opens the showcase-wide image preview at the front", async () => {
     expect.hasAssertions();
+
     const card = await openWithNote();
 
     fireEvent.click(card);
@@ -654,6 +699,7 @@ describe("the note card in view mode", () => {
     await waitFor(() => {
       expect(currentSearch()).toContain("preview=400%3Afront");
     });
+
     // The popover names the note; the side lives in the Front | Back toggle.
     expect(
       screen.getByRole("heading", { name: "1 leu, 1917" }),
@@ -672,6 +718,7 @@ describe("the note card in view mode", () => {
 
   test("a reload with ?preview= opens the popover", async () => {
     expect.hasAssertions();
+
     renderAt(`${SHOWCASE_ROUTES.showcase(1)}?preview=400%3Afront`);
 
     expect(
@@ -682,6 +729,7 @@ describe("the note card in view mode", () => {
 
   test("the side toggle switches faces inside the note", async () => {
     expect.hasAssertions();
+
     const card = await openWithNote();
     fireEvent.click(card);
 
@@ -692,6 +740,7 @@ describe("the note card in view mode", () => {
     await waitFor(() => {
       expect(currentSearch()).toBe("?preview=400%3Aback");
     });
+
     expect(screen.getByRole("button", { name: "Back" })).toHaveAttribute(
       "aria-pressed",
       "true",
@@ -700,6 +749,7 @@ describe("the note card in view mode", () => {
 
   test("a note without a back offers no back side", async () => {
     expect.hasAssertions();
+
     vi.mocked(getShowcaseTree).mockResolvedValue({
       showcase_id: 1,
       nodes: [
@@ -733,6 +783,7 @@ describe("the note card in view mode", () => {
 
   test("the preview pages over the whole showcase and closes back to the level", async () => {
     expect.hasAssertions();
+
     const card = await openWithNote();
     fireEvent.click(card);
 
@@ -747,6 +798,7 @@ describe("the note card in view mode", () => {
         "true",
       );
     });
+
     // Both faces live at the root, so the drill stays empty.
     expect(currentSearch()).toBe("?preview=400%3Aback");
 
@@ -764,6 +816,7 @@ describe("the note card in view mode", () => {
     await waitFor(() => {
       expect(currentSearch()).toBe("?node=20");
     });
+
     expect(
       screen.getByRole("button", { name: "1930 · 10 lei" }),
     ).toBeInTheDocument();
@@ -771,12 +824,14 @@ describe("the note card in view mode", () => {
 
   test("paging from a drilled level back to a root note drops the drill", async () => {
     expect.hasAssertions();
+
     renderAt(`${SHOWCASE_ROUTES.showcase(1)}?node=20`);
     const subNote = await screen.findByRole("button", {
       name: "1930 · 10 lei",
     });
     fireEvent.click(subNote);
     await screen.findByRole("heading", { name: "10 lei, 1930" });
+
     expect(currentSearch()).toBe("?node=20&preview=410%3Afront");
 
     // The previous image is the root note's back: the drill follows it to
@@ -799,8 +854,10 @@ describe("the note card in view mode", () => {
 
   test("a grouping card still drills instead of opening the preview", async () => {
     expect.hasAssertions();
+
     renderAt(SHOWCASE_ROUTES.showcase(1));
     await openSub();
+
     expect(currentSearch()).toBe("?node=20");
     expect(
       screen.queryByRole("button", { name: "Close preview" }),
@@ -809,6 +866,7 @@ describe("the note card in view mode", () => {
 
   test("a card is focusable and reports its label and pressed state", async () => {
     expect.hasAssertions();
+
     const card = await openWithNote();
 
     expect(card.tagName).toBe("BUTTON");
@@ -818,6 +876,7 @@ describe("the note card in view mode", () => {
 
   test("the item menu edits the note", async () => {
     expect.hasAssertions();
+
     await openWithNote();
 
     await userEvent.click(
@@ -844,6 +903,7 @@ describe("the note card in view mode", () => {
 
   test("a reload lands back in the note editor, and closing clears it", async () => {
     expect.hasAssertions();
+
     renderAt(`${SHOWCASE_ROUTES.showcase(1)}#edit/100`);
 
     expect(await screen.findByText("Note editor screen")).toHaveAttribute(
@@ -855,7 +915,9 @@ describe("the note card in view mode", () => {
     await userEvent.click(screen.getByRole("button", { name: "Close" }));
 
     await waitFor(() => expect(currentHash()).toBe(""));
+
     expect(screen.queryByText("Note editor screen")).not.toBeInTheDocument();
+
     await waitFor(() =>
       expect(
         screen.getByRole("button", { name: "1917 · 1 leu" }),
@@ -865,6 +927,7 @@ describe("the note card in view mode", () => {
 
   test("saving and returning clears the #edit hash", async () => {
     expect.hasAssertions();
+
     renderAt(`${SHOWCASE_ROUTES.showcase(1)}#edit/100`);
     await screen.findByText("Note editor screen");
 
@@ -873,11 +936,13 @@ describe("the note card in view mode", () => {
     );
 
     await waitFor(() => expect(currentHash()).toBe(""));
+
     expect(screen.queryByText("Note editor screen")).not.toBeInTheDocument();
   });
 
   test("saving the note refreshes the showcase row behind the rail count", async () => {
     expect.hasAssertions();
+
     renderAt(`${SHOWCASE_ROUTES.showcase(1)}#edit/100`);
     await screen.findByText("Note editor screen");
 
@@ -895,18 +960,22 @@ describe("the note card in view mode", () => {
 
   test("a stale ?node= keeps the reloaded #edit editor open", async () => {
     expect.hasAssertions();
+
     renderAt(`${SHOWCASE_ROUTES.showcase(1)}?node=999#edit/100`);
 
     expect(await screen.findByText("Note editor screen")).toHaveAttribute(
       "data-note-id",
       "100",
     );
+
     await waitFor(() => expect(currentSearch()).toBe(""));
+
     expect(currentHash()).toBe("#edit/100");
   });
 
   test("a reload keeps the node drill beside the #edit hash", async () => {
     expect.hasAssertions();
+
     renderAt(`${SHOWCASE_ROUTES.showcase(1)}?node=20#edit/300`);
 
     expect(await screen.findByText("Note editor screen")).toHaveAttribute(
@@ -919,20 +988,24 @@ describe("the note card in view mode", () => {
     await userEvent.click(screen.getByRole("button", { name: "Close" }));
 
     await waitFor(() => expect(currentHash()).toBe(""));
+
     expect(currentSearch()).toBe("?node=20");
   });
 
   test("a #edit hash for a note outside the showcase falls back to the canvas", async () => {
     expect.hasAssertions();
+
     renderAt(`${SHOWCASE_ROUTES.showcase(1)}#edit/999`);
 
     await screen.findByRole("heading", { name: "Summer" });
     await waitFor(() => expect(currentHash()).toBe(""));
+
     expect(screen.queryByText("Note editor screen")).not.toBeInTheDocument();
   });
 
   test("edit mode always shows the front, whatever the pointer does", async () => {
     expect.hasAssertions();
+
     renderAt(SHOWCASE_ROUTES.showcaseEdit(1));
 
     const card = await screen.findByRole("button", { name: "1917 · 1 leu" });

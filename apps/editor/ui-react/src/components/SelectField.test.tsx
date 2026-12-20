@@ -36,6 +36,7 @@ function field() {
 describe("SelectField", () => {
   test("shows the current choice and opens the tag-style option list", async () => {
     expect.hasAssertions();
+
     const user = userEvent.setup();
     render(<Harness />);
 
@@ -46,9 +47,12 @@ describe("SelectField", () => {
       const listbox = await screen.findByRole("listbox", {
         name: "Position in collection options",
       });
+
       expect(listbox).toHaveClass("tags-filter-dropdown");
+
       {
         const rows = within(listbox).getAllByRole("option");
+
         expect(rows).toHaveLength(2);
         expect(rows[0]).toHaveClass("tags-filter-option");
       }
@@ -57,6 +61,7 @@ describe("SelectField", () => {
 
   test("focusing the field does not open the list", async () => {
     expect.hasAssertions();
+
     const user = userEvent.setup();
     render(<Harness />);
 
@@ -70,6 +75,7 @@ describe("SelectField", () => {
     ).toBeNull();
 
     await user.keyboard("{Enter}");
+
     expect(
       await screen.findByRole("listbox", {
         name: "Position in collection options",
@@ -79,6 +85,7 @@ describe("SelectField", () => {
 
   test("choosing a listed option commits its value", async () => {
     expect.hasAssertions();
+
     const user = userEvent.setup(),
       onChange = vi.fn();
     render(<Harness onChange={onChange} />);
@@ -94,6 +101,7 @@ describe("SelectField", () => {
 
   test("the arrows walk the list and Enter chooses", async () => {
     expect.hasAssertions();
+
     const user = userEvent.setup(),
       onChange = vi.fn();
     render(<Harness onChange={onChange} />);
@@ -106,6 +114,7 @@ describe("SelectField", () => {
 
   test("a typed value that is not listed is never committed", async () => {
     expect.hasAssertions();
+
     const user = userEvent.setup(),
       onChange = vi.fn();
     render(<Harness onChange={onChange} />);
@@ -115,7 +124,9 @@ describe("SelectField", () => {
     await user.type(field(), "middle{Enter}");
 
     expect(onChange).not.toHaveBeenCalled();
+
     await user.tab();
+
     expect(field()).toHaveValue("Start of collection");
   });
 });

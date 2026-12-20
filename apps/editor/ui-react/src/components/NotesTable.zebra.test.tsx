@@ -90,12 +90,14 @@ beforeEach(() => {
 describe("NotesTable zebra striping", () => {
   test("odd visual positions carry the zebra class, even positions do not", async () => {
     expect.hasAssertions();
+
     const { container } = renderTable();
 
     await screen.findByLabelText("Reorder AAAA");
 
     {
       const rows = rowsInOrder(container);
+
       expect(rows).toHaveLength(NOTE_ROW_COUNT);
       expect(rows[0].classList.contains("table-row-link--zebra")).toBe(false);
       expect(rows[1].classList.contains("table-row-link--zebra")).toBe(true);
@@ -105,6 +107,7 @@ describe("NotesTable zebra striping", () => {
 
   test("re-sorting re-stripes by visual position, not note identity", async () => {
     expect.hasAssertions();
+
     const { container } = renderTable(),
       user = userEvent.setup();
 
@@ -117,11 +120,13 @@ describe("NotesTable zebra striping", () => {
 
     await waitFor(() => {
       const first = rowsInOrder(container)[0];
+
       expect(first.textContent).toContain("CCCC");
     });
 
     {
       const rows = rowsInOrder(container);
+
       expect(rows.map((row) => row.textContent)).toEqual([
         expect.stringContaining("CCCC"),
         expect.stringContaining("BBBB"),
@@ -137,6 +142,7 @@ describe("NotesTable zebra striping", () => {
 
   test("spacer, empty, and drop-placeholder rows are never striped", async () => {
     expect.hasAssertions();
+
     const { container } = renderTable();
 
     await screen.findByLabelText("Reorder AAAA");
@@ -147,6 +153,7 @@ describe("NotesTable zebra striping", () => {
           "tbody tr.table-spacer-row, tbody tr.table-empty-row, tbody tr.table-drop-placeholder-row",
         ),
       ];
+
       expect(
         nonDataRows.every(
           (row) => !row.classList.contains("table-row-link--zebra"),

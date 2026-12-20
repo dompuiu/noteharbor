@@ -186,6 +186,7 @@ beforeEach(() => {
 describe("Row actions menu", () => {
   test("each row exposes one actions button and no inline action buttons", async () => {
     expect.hasAssertions();
+
     renderTable();
     await screen.findByText("AAAA");
 
@@ -215,6 +216,7 @@ describe("Row actions menu", () => {
 
   test("lists the row actions in order and marks the button expanded", async () => {
     expect.hasAssertions();
+
     const user = userEvent.setup();
     renderTable();
     {
@@ -235,6 +237,7 @@ describe("Row actions menu", () => {
         "Delete",
       ]);
     }
+
     expect(actionsButton("AAAA")).toHaveAttribute("aria-expanded", "true");
     // Opening the menu is not a row activation.
     expect(currentHash()).not.toContain("slideshow");
@@ -242,6 +245,7 @@ describe("Row actions menu", () => {
 
   test("pairs each action with a decorative icon", async () => {
     expect.hasAssertions();
+
     const user = userEvent.setup();
     renderTable();
     {
@@ -251,10 +255,12 @@ describe("Row actions menu", () => {
           .map((item) => item.querySelector("svg.row-actions-menu-icon"));
 
       expect(icons).toHaveLength(ROW_ACTION_COUNT);
+
       for (const icon of icons) {
         expect(icon).not.toBeNull();
         expect(icon).toHaveAttribute("aria-hidden", "true");
       }
+
       // Each action gets its own glyph rather than a repeated placeholder.
       expect(new Set(icons.map((icon) => icon?.innerHTML)).size).toBe(
         ROW_ACTION_COUNT,
@@ -264,6 +270,7 @@ describe("Row actions menu", () => {
 
   test("Open opens the note slideshow", async () => {
     expect.hasAssertions();
+
     const user = userEvent.setup();
     renderTable();
     {
@@ -279,6 +286,7 @@ describe("Row actions menu", () => {
 
   test("Edit opens the note editor", async () => {
     expect.hasAssertions();
+
     const user = userEvent.setup();
     renderTable();
     {
@@ -293,6 +301,7 @@ describe("Row actions menu", () => {
 
   test("Copy details copies the note's fields", async () => {
     expect.hasAssertions();
+
     const user = userEvent.setup(),
       writeText = vi.spyOn(navigator.clipboard, "writeText");
     renderTable();
@@ -307,6 +316,7 @@ describe("Row actions menu", () => {
     await waitFor(() => {
       expect(writeText).toHaveBeenCalledTimes(1);
     });
+
     expect(writeText.mock.calls[0][0].split("\t")).toEqual([
       "AAAA",
       "",
@@ -323,6 +333,7 @@ describe("Row actions menu", () => {
 
   test("Insert note below positions the new note after this one", async () => {
     expect.hasAssertions();
+
     const user = userEvent.setup();
     renderTable();
     {
@@ -341,6 +352,7 @@ describe("Row actions menu", () => {
 
   test("Insert note below on the last row inserts after it", async () => {
     expect.hasAssertions();
+
     const user = userEvent.setup();
     renderTable();
     {
@@ -359,6 +371,7 @@ describe("Row actions menu", () => {
 
   test("Delete still asks for confirmation before removing the note", async () => {
     expect.hasAssertions();
+
     const user = userEvent.setup();
     renderTable();
     {
@@ -369,9 +382,11 @@ describe("Row actions menu", () => {
 
     {
       const dialog = await screen.findByRole("dialog");
+
       expect(
         within(dialog).getByRole("heading", { name: "Delete CCCC?" }),
       ).toBeInTheDocument();
+
       await user.click(within(dialog).getByRole("button", { name: "Delete" }));
     }
 
@@ -382,6 +397,7 @@ describe("Row actions menu", () => {
 
   test("Open source is offered only when the note has a URL", async () => {
     expect.hasAssertions();
+
     const user = userEvent.setup();
     renderTable();
 
@@ -390,6 +406,7 @@ describe("Row actions menu", () => {
         source = within(withUrl).getByRole("menuitem", {
           name: "Open source",
         });
+
       expect(source).toHaveAttribute("href", "https://example.test/aaaa");
       expect(source).toHaveAttribute("target", "_blank");
     }
@@ -398,6 +415,7 @@ describe("Row actions menu", () => {
 
     {
       const withoutUrl = await openMenu(user, "BBBB");
+
       expect(
         within(withoutUrl).queryByRole("menuitem", { name: "Open source" }),
       ).not.toBeInTheDocument();
@@ -406,6 +424,7 @@ describe("Row actions menu", () => {
 
   test("Escape closes the menu and returns focus to the actions button", async () => {
     expect.hasAssertions();
+
     const user = userEvent.setup();
     renderTable();
     {
@@ -425,6 +444,7 @@ describe("Row actions menu", () => {
 
   test("Escape on the actions button closes an open menu", async () => {
     expect.hasAssertions();
+
     const user = userEvent.setup();
     renderTable();
     await openMenu(user, "AAAA");
@@ -441,6 +461,7 @@ describe("Row actions menu", () => {
 
   test("focus moving from the menu back to its button leaves the menu open", async () => {
     expect.hasAssertions();
+
     const user = userEvent.setup();
     renderTable();
     {
@@ -450,11 +471,13 @@ describe("Row actions menu", () => {
 
       expect(screen.getByRole("menu", { name: "Actions for AAAA" })).toBe(menu);
     }
+
     expect(actionsButton("AAAA")).toHaveAttribute("aria-expanded", "true");
   });
 
   test("arrow keys move between menu items and Enter activates one", async () => {
     expect.hasAssertions();
+
     const user = userEvent.setup();
     renderTable();
     await screen.findByText("BBBB");
@@ -467,30 +490,38 @@ describe("Row actions menu", () => {
           name: "Actions for BBBB",
         }),
         items = within(menu).getAllByRole("menuitem");
+
       expect(items[0]).toHaveFocus();
 
       await user.keyboard("{ArrowDown}");
+
       expect(items[1]).toHaveFocus();
 
       await user.keyboard("{ArrowUp}");
+
       expect(items[0]).toHaveFocus();
 
       await user.keyboard("{End}");
+
       expect(items.at(-1)).toHaveFocus();
 
       await user.keyboard("{Home}");
+
       expect(items[0]).toHaveFocus();
 
       await user.keyboard("{ArrowDown}");
+
       expect(items[1]).toHaveFocus();
     }
 
     await user.keyboard("{Enter}");
+
     expect(await screen.findByLabelText("Denomination")).toBeInTheDocument();
   });
 
   test("the actions button announces its o shortcut", async () => {
     expect.hasAssertions();
+
     renderTable();
     await screen.findByText("AAAA");
 
@@ -499,6 +530,7 @@ describe("Row actions menu", () => {
 
   test("o opens the focused row's actions menu", async () => {
     expect.hasAssertions();
+
     const user = userEvent.setup();
     renderTable();
     await screen.findByText("BBBB");
@@ -513,15 +545,18 @@ describe("Row actions menu", () => {
       const menu = await screen.findByRole("menu", {
         name: "Actions for BBBB",
       });
+
       expect(
         within(menu).getByRole("menuitem", { name: "Open" }),
       ).toHaveFocus();
     }
+
     expect(currentHash()).not.toContain("slideshow");
   });
 
   test("o brings the actions button into view before opening its menu", async () => {
     expect.hasAssertions();
+
     const user = userEvent.setup();
     renderTable();
     await screen.findByText("BBBB");
@@ -540,12 +575,14 @@ describe("Row actions menu", () => {
       await user.keyboard("o");
 
       await screen.findByRole("menu", { name: "Actions for BBBB" });
+
       expect(reveal).toHaveBeenCalledTimes(1);
     }
   });
 
   test("clicking the actions button also brings it into view", async () => {
     expect.hasAssertions();
+
     const user = userEvent.setup();
     renderTable();
     await screen.findByText("AAAA");
@@ -558,12 +595,14 @@ describe("Row actions menu", () => {
       await user.click(button);
 
       await screen.findByRole("menu", { name: "Actions for AAAA" });
+
       expect(reveal).toHaveBeenCalledTimes(1);
     }
   });
 
   test("the reveal leaves space between the button and the table's edge", async () => {
     expect.hasAssertions();
+
     const user = userEvent.setup();
     renderTable();
     await screen.findByText("BBBB");
@@ -621,6 +660,7 @@ describe("Row actions menu", () => {
 
   test("the reveal's own scroll does not close the menu it just opened", async () => {
     expect.hasAssertions();
+
     const user = userEvent.setup();
     renderTable();
     await screen.findByText("BBBB");
@@ -651,6 +691,7 @@ describe("Row actions menu", () => {
         await act(async () => {
           scroller.dispatchEvent(new Event("scroll"));
         });
+
         expect(screen.getByRole("menu", { name: "Actions for BBBB" })).toBe(
           menu,
         );
@@ -672,6 +713,7 @@ describe("Row actions menu", () => {
 
   test("o reopens the menu after Escape returns focus to the actions button", async () => {
     expect.hasAssertions();
+
     const user = userEvent.setup();
     renderTable();
     await screen.findByText("AAAA");
@@ -684,9 +726,11 @@ describe("Row actions menu", () => {
     await screen.findByRole("menu", { name: "Actions for AAAA" });
 
     await user.keyboard("{Escape}");
+
     expect(actionsButton("AAAA")).toHaveFocus();
 
     await user.keyboard("o");
+
     expect(
       await screen.findByRole("menu", { name: "Actions for AAAA" }),
     ).toBeInTheDocument();
@@ -694,6 +738,7 @@ describe("Row actions menu", () => {
 
   test("Enter on the actions button opens the menu instead of the slideshow", async () => {
     expect.hasAssertions();
+
     const user = userEvent.setup();
     renderTable();
     await screen.findByText("AAAA");
@@ -709,6 +754,7 @@ describe("Row actions menu", () => {
 
   test("arrow keys from the actions button move to the next or previous row", async () => {
     expect.hasAssertions();
+
     const user = userEvent.setup();
     renderTable();
     await screen.findByText("BBBB");
@@ -732,11 +778,13 @@ describe("Row actions menu", () => {
 
   test("clicking outside or scrolling the table closes the menu", async () => {
     expect.hasAssertions();
+
     const user = userEvent.setup();
     renderTable();
 
     await openMenu(user, "AAAA");
     await user.click(document.body);
+
     expect(screen.queryByRole("menu")).not.toBeInTheDocument();
 
     await openMenu(user, "AAAA");

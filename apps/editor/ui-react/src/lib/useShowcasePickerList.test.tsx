@@ -175,18 +175,22 @@ import { useShowcasePickerList } from "./useShowcasePickerList";
   describe("useShowcasePickerList measurements", () => {
     test("handles a missing scroll shell and missing row checkboxes", () => {
       expect.hasAssertions();
+
       const { result } = setup({ list: null });
       {
         const { row, checkbox } = makeRow();
 
         expect(result.current.scrollbarWidth).toBe(0);
+
         act(() => result.current.focusFirstRow());
+
         expect(result.current.useVirtualList).toBe(false);
         expect(virtual.scrollToIndex).toHaveBeenCalledWith(0, {
           align: "auto",
         });
 
         act(() => result.current.registerRowElement(1, row));
+
         expect(checkbox).toHaveFocus();
 
         {
@@ -199,26 +203,31 @@ import { useShowcasePickerList } from "./useShowcasePickerList";
             keyEvent("ArrowDown", { target: checkbox }),
           );
         });
+
         expect(checkbox).toHaveFocus();
       }
     });
 
     test("measures the scrollbar gutter on resize", () => {
       expect.hasAssertions();
+
       const list = makeShell({ offsetWidth: DEFAULT_SHELL_OFFSET_WIDTH });
       {
         const { result } = setup({ list });
 
         expect(result.current.scrollbarWidth).toBe(SCROLLBAR_GUTTER_WIDTH);
+
         act(() => {
           window.dispatchEvent(new Event("resize"));
         });
+
         expect(result.current.scrollbarWidth).toBe(SCROLLBAR_GUTTER_WIDTH);
       }
     });
 
     test("focuses pending rows, scrolls above and below the viewport, and moves with keys", () => {
       expect.hasAssertions();
+
       const list = makeShell({ bounds: rect({ top: 100, bottom: 300 }) });
       {
         const firstRow = makeRow(rect({ top: 50, bottom: 90 }));
@@ -228,11 +237,13 @@ import { useShowcasePickerList } from "./useShowcasePickerList";
             const { result } = setup({ list });
 
             act(() => result.current.focusFirstRow());
+
             expect(virtual.scrollToIndex).toHaveBeenCalledWith(0, {
               align: "auto",
             });
 
             act(() => result.current.registerRowElement(1, firstRow.row));
+
             expect(firstRow.checkbox).toHaveFocus();
             expect(list.scrollTop).toBe(SCROLL_OFFSET_ABOVE_VIEWPORT);
 
@@ -243,19 +254,23 @@ import { useShowcasePickerList } from "./useShowcasePickerList";
               );
             });
           }
+
           expect(secondRow.checkbox).toHaveFocus();
         }
       }
+
       expect(list.scrollTop).toBe(SCROLL_OFFSET_BELOW_VIEWPORT);
     });
 
     test("drops a thumbnail preview whose element or shell is missing", () => {
       expect.hasAssertions();
+
       const list = makeShell();
       {
         const { result, listRef } = setup({ list });
 
         act(() => result.current.showThumbPreview(1));
+
         expect(result.current.thumbPreview).toBeNull();
 
         {
@@ -263,24 +278,28 @@ import { useShowcasePickerList } from "./useShowcasePickerList";
           thumb.getBoundingClientRect = () => rect({ top: 0, bottom: 40 });
           act(() => result.current.registerThumbElement(1, thumb));
           act(() => result.current.showThumbPreview(1));
+
           expect(result.current.thumbPreview).toEqual({
             noteId: 1,
             offsetY: 81,
           });
 
           act(() => result.current.hideThumbPreview(2));
+
           expect(result.current.thumbPreview).toEqual({
             noteId: 1,
             offsetY: 81,
           });
 
           act(() => result.current.hideThumbPreview(1));
+
           expect(result.current.thumbPreview).toBeNull();
 
           listRef.current = null;
           act(() => result.current.registerThumbElement(1, thumb));
         }
         act(() => result.current.showThumbPreview(1));
+
         expect(result.current.thumbPreview).toBeNull();
       }
     });
@@ -289,6 +308,7 @@ import { useShowcasePickerList } from "./useShowcasePickerList";
   describe("useShowcasePickerList keyboard guards", () => {
     test("ignores modified keys and non-row controls", () => {
       expect.hasAssertions();
+
       const { row, checkbox } = makeRow();
       row.append(checkbox);
       {
@@ -306,11 +326,13 @@ import { useShowcasePickerList } from "./useShowcasePickerList";
           );
         });
       }
+
       expect(row).not.toHaveFocus();
     });
 
     test("handles empty lists and all-added lists without moving focus", () => {
       expect.hasAssertions();
+
       const empty = setup({ visible: [] });
       {
         const { checkbox } = makeRow();
@@ -323,6 +345,7 @@ import { useShowcasePickerList } from "./useShowcasePickerList";
           );
         });
       }
+
       expect(virtual.scrollToIndex).not.toHaveBeenCalled();
 
       {
@@ -333,19 +356,23 @@ import { useShowcasePickerList } from "./useShowcasePickerList";
             result.current.registerRowElement(1, firstRow.row);
             result.current.focusFirstRow();
           });
+
           expect(firstRow.checkbox).toHaveFocus();
+
           act(() => {
             result.current.handleListKeyDown(
               keyEvent("ArrowUp", { target: firstRow.checkbox }),
             );
           });
         }
+
         expect(filterBarRef.current.focus).toHaveBeenCalled();
       }
     });
 
     test("skips disabled added rows and empty edge jumps", () => {
       expect.hasAssertions();
+
       const added = setup({ addedIds: new Set([1, 2]) });
       {
         const { row, checkbox } = makeRow();
@@ -360,11 +387,13 @@ import { useShowcasePickerList } from "./useShowcasePickerList";
           );
         });
       }
+
       expect(virtual.scrollToIndex).not.toHaveBeenCalled();
     });
 
     test("pages through rows and activates a checkbox with Enter", () => {
       expect.hasAssertions();
+
       const list = makeShell({ clientHeight: DEFAULT_SHELL_CLIENT_HEIGHT });
       {
         const first = makeRow(rect({ top: 120, bottom: 160 }));
@@ -386,7 +415,9 @@ import { useShowcasePickerList } from "./useShowcasePickerList";
                   keyEvent("PageDown", { target: first.checkbox }),
                 );
               });
+
               expect(second.checkbox).toHaveFocus();
+
               act(() => {
                 result.current.handleListKeyDown(
                   keyEvent("Home", { target: second.checkbox }),
@@ -396,6 +427,7 @@ import { useShowcasePickerList } from "./useShowcasePickerList";
                 );
               });
             }
+
             expect(first.checkbox).toHaveFocus();
             expect(click).toHaveBeenCalled();
           }
@@ -405,6 +437,7 @@ import { useShowcasePickerList } from "./useShowcasePickerList";
 
     test("removes registered rows and thumbs", () => {
       expect.hasAssertions();
+
       const { result } = setup();
       {
         const { row } = makeRow();
@@ -415,6 +448,7 @@ import { useShowcasePickerList } from "./useShowcasePickerList";
           result.current.registerThumbElement(1, null);
         });
       }
+
       expect(result.current.thumbPreview).toBeNull();
     });
   });

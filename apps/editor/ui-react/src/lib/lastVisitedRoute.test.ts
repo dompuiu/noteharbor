@@ -103,7 +103,9 @@ describe("stored last visited route", () => {
   test("round-trips through localStorage", () => {
     expect.hasAssertions();
     expect(readStoredLastVisitedRoute()).toBeNull();
+
     writeStoredLastVisitedRoute("/catalog/collections/1/view");
+
     expect(readStoredLastVisitedRoute()).toBe("/catalog/collections/1/view");
     expect(window.localStorage.getItem(LAST_VISITED_ROUTE_STORAGE_KEY)).toBe(
       "/catalog/collections/1/view",
@@ -112,8 +114,10 @@ describe("stored last visited route", () => {
 
   test("an invalid write clears the stored route", () => {
     expect.hasAssertions();
+
     writeStoredLastVisitedRoute("/catalog/collections/1/view");
     writeStoredLastVisitedRoute("/");
+
     expect(readStoredLastVisitedRoute()).toBeNull();
   });
 

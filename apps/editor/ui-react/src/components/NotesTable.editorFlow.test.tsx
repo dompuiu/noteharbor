@@ -229,6 +229,7 @@ beforeEach(() => {
 describe("The counter in create mode", () => {
   test("adding a Note shows ? / N in place of a number", async () => {
     expect.hasAssertions();
+
     const user = userEvent.setup();
     renderTable();
     await screen.findByText("AAAA");
@@ -237,6 +238,7 @@ describe("The counter in create mode", () => {
 
     {
       const counter = await screen.findByTitle(ADD_MODE_COUNTER_TITLE);
+
       expect(counter).toHaveTextContent("? / 3");
       expect(counter).not.toHaveTextContent("1 / 3");
     }
@@ -244,6 +246,7 @@ describe("The counter in create mode", () => {
 
   test("an arrow while adding opens the neighbouring Note for editing", async () => {
     expect.hasAssertions();
+
     const user = userEvent.setup();
     renderTable();
     await screen.findByText("AAAA");
@@ -260,6 +263,7 @@ describe("The counter in create mode", () => {
 
   test("a typed jump while adding opens that Note for editing", async () => {
     expect.hasAssertions();
+
     const user = userEvent.setup();
     renderTable();
     await screen.findByText("AAAA");
@@ -284,6 +288,7 @@ describe("The counter in create mode", () => {
 
   test("an empty view shows ? / 0 with no arrows", async () => {
     expect.hasAssertions();
+
     notesDb = [];
     const user = userEvent.setup();
     renderTable();
@@ -305,6 +310,7 @@ describe("The counter in create mode", () => {
 describe("Adding from the Note slideshow", () => {
   test("Add note opens create mode over the slideshow with the current count", async () => {
     expect.hasAssertions();
+
     const user = userEvent.setup();
     renderTable();
     await openSlideshowOn(user, "BBBB");
@@ -313,8 +319,10 @@ describe("Adding from the Note slideshow", () => {
 
     expect(currentHash()).toContain("slideshow/2");
     expect(currentHash()).toContain("overlay=create");
+
     {
       const counter = await screen.findByTitle(ADD_MODE_COUNTER_TITLE);
+
       expect(counter).toHaveTextContent("? / 3");
     }
     // The slideshow stays rendered behind the editor. Its controls are inert
@@ -323,9 +331,11 @@ describe("Adding from the Note slideshow", () => {
     // slideshow's own "Previous note" tooltip, and the inert backdrop itself.
     {
       const slideshowSurvivor = screen.getByTitle("Previous note (←)");
+
       expect(slideshowSurvivor).toBeInTheDocument();
       expect(slideshowSurvivor.closest("[inert]")).not.toBeNull();
     }
+
     // The table behind is inert too, so a Tab cannot reach a row's actions
     // menu (or the toolbar) and silently drop the new Note.
     expect(
@@ -337,6 +347,7 @@ describe("Adding from the Note slideshow", () => {
 
   test("the slideshow's shortcuts are inactive while the create overlay is open", async () => {
     expect.hasAssertions();
+
     const user = userEvent.setup();
     renderTable();
     await openSlideshowOn(user, "BBBB");
@@ -344,6 +355,7 @@ describe("Adding from the Note slideshow", () => {
     await user.keyboard("a");
     {
       const field = await screen.findByLabelText("Denomination");
+
       expect(currentHash()).toContain("slideshow/2");
       expect(currentHash()).toContain("overlay=create");
 
@@ -361,6 +373,7 @@ describe("Adding from the Note slideshow", () => {
 
   test("Add & close returns to the slideshow on the new Note", async () => {
     expect.hasAssertions();
+
     const user = userEvent.setup();
     renderTable();
     await openSlideshowOn(user, "BBBB");
@@ -372,6 +385,7 @@ describe("Adding from the Note slideshow", () => {
     await waitFor(() => {
       expect(currentHash()).toContain("slideshow/99");
     });
+
     expect(currentHash()).not.toContain("overlay");
     // The slideshow keeps the frozen list it was opened with: the context
     // (collection + filter/sort snapshot) survives the save-and-return.
@@ -385,6 +399,7 @@ describe("Adding from the Note slideshow", () => {
 
   test("the slideshow's own counter jumps to a typed Note", async () => {
     expect.hasAssertions();
+
     const user = userEvent.setup();
     renderTable();
     await openSlideshowOn(user, "AAAA");
@@ -402,6 +417,7 @@ describe("Adding from the Note slideshow", () => {
 
   test("the image preview's counter jumps to a typed page", async () => {
     expect.hasAssertions();
+
     const user = userEvent.setup();
     renderTable();
     await openSlideshowOn(user, "AAAA");
@@ -427,6 +443,7 @@ describe("Adding from the Note slideshow", () => {
 
   test("a starts adding and e opens the note on screen", async () => {
     expect.hasAssertions();
+
     const user = userEvent.setup();
     renderTable();
     await openSlideshowOn(user, "BBBB");
@@ -456,6 +473,7 @@ describe("Adding from the Note slideshow", () => {
 
   test("Add stays in the editor over the slideshow", async () => {
     expect.hasAssertions();
+
     const user = userEvent.setup();
     renderTable();
     await openSlideshowOn(user, "BBBB");
@@ -468,6 +486,7 @@ describe("Adding from the Note slideshow", () => {
       expect(currentHash()).toContain("slideshow/99");
       expect(currentHash()).toContain("overlay=edit");
     });
+
     expect(await screen.findByLabelText("Denomination")).toHaveValue("NEW");
   });
 });
@@ -475,6 +494,7 @@ describe("Adding from the Note slideshow", () => {
 describe("Leaving a changed Note editor", () => {
   test("navigating away from a changed Note asks first", async () => {
     expect.hasAssertions();
+
     const user = userEvent.setup();
     renderTable();
     {
@@ -486,6 +506,7 @@ describe("Leaving a changed Note editor", () => {
 
     {
       const dialog = await screen.findByRole("dialog");
+
       expect(
         within(dialog).getByRole("heading", { name: "Discard changes?" }),
       ).toBeInTheDocument();
@@ -495,6 +516,7 @@ describe("Leaving a changed Note editor", () => {
         within(dialog).getByRole("button", { name: "Keep editing" }),
       );
     }
+
     expect(currentHash()).toContain("edit/1");
     expect(await screen.findByLabelText("Denomination")).toHaveValue("AAAA!");
 
@@ -513,6 +535,7 @@ describe("Leaving a changed Note editor", () => {
 
   test("an unchanged Note navigates with no prompt", async () => {
     expect.hasAssertions();
+
     const user = userEvent.setup();
     renderTable();
     await openEditorOn(user, "AAAA");
@@ -522,11 +545,13 @@ describe("Leaving a changed Note editor", () => {
     await waitFor(() => {
       expect(currentHash()).toContain("edit/2");
     });
+
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
   test("Escape closes the Image popover, not the editor behind it", async () => {
     expect.hasAssertions();
+
     const user = userEvent.setup();
     notesDb = [
       {
@@ -543,6 +568,7 @@ describe("Leaving a changed Note editor", () => {
         name: "View Front full image",
       });
       await user.click(trigger);
+
       expect(screen.getByRole("dialog", { name: "AAAA" })).toBeInTheDocument();
 
       await user.keyboard("{Escape}");
@@ -560,6 +586,7 @@ describe("Leaving a changed Note editor", () => {
 
   test("Escape belongs to the popover even when focus has left it", async () => {
     expect.hasAssertions();
+
     const user = userEvent.setup();
     notesDb = [
       {
@@ -574,6 +601,7 @@ describe("Leaving a changed Note editor", () => {
     await user.click(
       screen.getByRole("button", { name: "View Front full image" }),
     );
+
     expect(screen.getByRole("dialog", { name: "AAAA" })).toBeInTheDocument();
 
     // Nothing behind the popover may close the draft when the layer, not its
@@ -596,6 +624,7 @@ describe("Leaving a changed Note editor", () => {
 
   test("stepping through unchanged notes never prompts", async () => {
     expect.hasAssertions();
+
     const user = userEvent.setup();
     renderTable();
     await openEditorOn(user, "AAAA");
@@ -616,6 +645,7 @@ describe("Leaving a changed Note editor", () => {
 
   test("a typed jump is gated the same way", async () => {
     expect.hasAssertions();
+
     const user = userEvent.setup();
     renderTable();
     {
@@ -645,6 +675,7 @@ describe("Leaving a changed Note editor", () => {
 
   test("a keyboard arrow is gated the same way", async () => {
     expect.hasAssertions();
+
     const user = userEvent.setup();
     renderTable();
     {
@@ -663,6 +694,7 @@ describe("Leaving a changed Note editor", () => {
         within(dialog).getByRole("button", { name: "Keep editing" }),
       );
     }
+
     expect(currentHash()).toContain("edit/1");
 
     await user.keyboard("{Alt>}{ArrowRight}{/Alt}");
@@ -679,6 +711,7 @@ describe("Leaving a changed Note editor", () => {
 
   test("an unchanged typed jump navigates with no prompt", async () => {
     expect.hasAssertions();
+
     const user = userEvent.setup();
     renderTable();
     await openEditorOn(user, "BBBB");
@@ -696,11 +729,13 @@ describe("Leaving a changed Note editor", () => {
     await waitFor(() => {
       expect(currentHash()).toContain("edit/1");
     });
+
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
   test("an unchanged Note closes with no prompt from Close or Escape", async () => {
     expect.hasAssertions();
+
     const user = userEvent.setup();
     renderTable();
     await openEditorOn(user, "AAAA");
@@ -710,6 +745,7 @@ describe("Leaving a changed Note editor", () => {
     await waitFor(() => {
       expect(screen.queryByLabelText("Denomination")).not.toBeInTheDocument();
     });
+
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
 
     await openEditorOn(user, "AAAA");
@@ -724,11 +760,13 @@ describe("Leaving a changed Note editor", () => {
     await waitFor(() => {
       expect(screen.queryByLabelText("Denomination")).not.toBeInTheDocument();
     });
+
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
   test("a changed new Note names what will be lost", async () => {
     expect.hasAssertions();
+
     const user = userEvent.setup();
     renderTable();
     await screen.findByText("AAAA");
@@ -739,6 +777,7 @@ describe("Leaving a changed Note editor", () => {
 
     {
       const dialog = await screen.findByRole("dialog");
+
       expect(
         within(dialog).getByRole("heading", { name: "Discard new note?" }),
       ).toBeInTheDocument();
@@ -747,6 +786,7 @@ describe("Leaving a changed Note editor", () => {
 
   test("changing a value back to what it was does not arm the prompt", async () => {
     expect.hasAssertions();
+
     const user = userEvent.setup();
     renderTable();
     {
@@ -761,11 +801,13 @@ describe("Leaving a changed Note editor", () => {
     await waitFor(() => {
       expect(currentHash()).toContain("edit/2");
     });
+
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
   test("Close confirms, and Escape dismisses the confirmation only", async () => {
     expect.hasAssertions();
+
     const user = userEvent.setup();
     renderTable();
     {
@@ -785,6 +827,7 @@ describe("Leaving a changed Note editor", () => {
     await waitFor(() => {
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     });
+
     expect(currentHash()).toContain("edit/1");
 
     await user.click(screen.getByRole("button", { name: "Close" }));
@@ -802,6 +845,7 @@ describe("Leaving a changed Note editor", () => {
 
   test("saving never prompts", async () => {
     expect.hasAssertions();
+
     const user = userEvent.setup();
     renderTable();
     {
@@ -814,11 +858,13 @@ describe("Leaving a changed Note editor", () => {
     await waitFor(() => {
       expect(currentHash()).not.toContain("edit");
     });
+
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
   test("Escape on a changed Note asks before closing", async () => {
     expect.hasAssertions();
+
     const user = userEvent.setup();
     renderTable();
     {
@@ -860,6 +906,7 @@ describe("Focus returning to the Table when the Note editor closes", () => {
 
   function expectRealFocus(calls: (Element | null)[]): void {
     expect(calls.length).toBeGreaterThan(0);
+
     for (const inertAncestor of calls) {
       expect(inertAncestor).toBeNull();
     }
@@ -867,6 +914,7 @@ describe("Focus returning to the Table when the Note editor closes", () => {
 
   test("Close only focuses the row once the table is no longer inert", async () => {
     expect.hasAssertions();
+
     const user = userEvent.setup();
     renderTable();
     {
@@ -885,12 +933,14 @@ describe("Focus returning to the Table when the Note editor closes", () => {
         });
         expectRealFocus(focusCalls);
       }
+
       expect(row).toHaveFocus();
     }
   });
 
   test("Escape only focuses the row once the table is no longer inert", async () => {
     expect.hasAssertions();
+
     const user = userEvent.setup();
     renderTable();
     {
@@ -912,12 +962,14 @@ describe("Focus returning to the Table when the Note editor closes", () => {
         });
         expectRealFocus(focusCalls);
       }
+
       expect(row).toHaveFocus();
     }
   });
 
   test("Space selects the returned row without an arrow press first", async () => {
     expect.hasAssertions();
+
     const user = userEvent.setup();
     renderTable();
     {
@@ -935,6 +987,7 @@ describe("Focus returning to the Table when the Note editor closes", () => {
       await waitFor(() => {
         expect(screen.queryByLabelText("Denomination")).not.toBeInTheDocument();
       });
+
       expect(row).toHaveFocus();
     }
 
@@ -948,6 +1001,7 @@ describe("Focus returning to the Table when the Note editor closes", () => {
 
   test("discarding a changed Note lands focus on a row, never <body>", async () => {
     expect.hasAssertions();
+
     const user = userEvent.setup();
     renderTable();
     {
@@ -972,12 +1026,14 @@ describe("Focus returning to the Table when the Note editor closes", () => {
     await waitFor(() => {
       expect(screen.queryByLabelText("Denomination")).not.toBeInTheDocument();
     });
+
     expect(document.activeElement).not.toBe(document.body);
     expect(document.activeElement?.closest("tr")).not.toBeNull();
   });
 
   test("an editor opened over the slideshow still returns to the slideshow", async () => {
     expect.hasAssertions();
+
     const user = userEvent.setup();
     renderTable();
     await openSlideshowOn(user, "AAAA");
@@ -994,6 +1050,7 @@ describe("Focus returning to the Table when the Note editor closes", () => {
     await waitFor(() => {
       expect(currentHash()).toContain("slideshow/1");
     });
+
     expect(currentHash()).not.toContain("overlay");
     expect(
       screen.getByTitle("Previous note (←)").closest("[inert]"),
@@ -1005,6 +1062,7 @@ describe("Focus returning to the Table when the Note editor closes", () => {
 describe("The counter's editable number in the editor", () => {
   test("arrows move the caret instead of changing notes", async () => {
     expect.hasAssertions();
+
     const user = userEvent.setup();
     renderTable();
     await openEditorOn(user, "BBBB");
@@ -1028,6 +1086,7 @@ describe("The counter's editable number in the editor", () => {
 describe("Two save actions", () => {
   test("Add stays in the editor on the new Note", async () => {
     expect.hasAssertions();
+
     const user = userEvent.setup();
     renderTable();
     await screen.findByText("AAAA");
@@ -1039,11 +1098,13 @@ describe("Two save actions", () => {
     await waitFor(() => {
       expect(currentHash()).toContain("edit/99");
     });
+
     expect(await screen.findByLabelText("Denomination")).toHaveValue("NEW");
   });
 
   test("Add & close returns to the table on the new Note", async () => {
     expect.hasAssertions();
+
     const user = userEvent.setup();
     renderTable();
     await screen.findByText("AAAA");
@@ -1058,11 +1119,13 @@ describe("Two save actions", () => {
         expect(newRow).toHaveFocus();
       });
     }
+
     expect(currentHash()).not.toContain("edit");
   });
 
   test("Save keeps the editor open on the edited Note", async () => {
     expect.hasAssertions();
+
     const user = userEvent.setup();
     renderTable();
     {
@@ -1075,6 +1138,7 @@ describe("Two save actions", () => {
     await waitFor(() => {
       expect(updateNote).toHaveBeenCalled();
     });
+
     expect(currentHash()).toContain("edit/1");
     expect(await screen.findByLabelText("Denomination")).toHaveValue("AAAA!");
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
@@ -1082,6 +1146,7 @@ describe("Two save actions", () => {
 
   test("the two save actions have distinct accessible names", async () => {
     expect.hasAssertions();
+
     const user = userEvent.setup();
     renderTable();
     await openEditorOn(user, "AAAA");
@@ -1094,6 +1159,7 @@ describe("Two save actions", () => {
 
   test("Save keeps the editor open over the slideshow on the edited Note", async () => {
     expect.hasAssertions();
+
     const user = userEvent.setup();
     renderTable();
     await openSlideshowOn(user, "AAAA");
@@ -1109,6 +1175,7 @@ describe("Two save actions", () => {
       expect(currentHash()).toContain("slideshow/1");
       expect(currentHash()).toContain("overlay=edit");
     });
+
     expect(await screen.findByLabelText("Denomination")).toHaveValue("AAAA!");
     expect(
       screen.queryByRole("dialog", { name: "Discard changes?" }),
@@ -1117,6 +1184,7 @@ describe("Two save actions", () => {
 
   test("Save & close returns to the slideshow on the edited Note", async () => {
     expect.hasAssertions();
+
     const user = userEvent.setup();
     renderTable();
     await openSlideshowOn(user, "AAAA");
@@ -1132,6 +1200,7 @@ describe("Two save actions", () => {
       expect(currentHash()).toContain("slideshow/1");
       expect(currentHash()).not.toContain("overlay");
     });
+
     expect(
       screen.queryByRole("dialog", { name: "Discard changes?" }),
     ).not.toBeInTheDocument();
@@ -1139,6 +1208,7 @@ describe("Two save actions", () => {
 
   test("Ctrl+S keeps the editor open on the edited Note", async () => {
     expect.hasAssertions();
+
     const user = userEvent.setup();
     renderTable();
     {
@@ -1151,6 +1221,7 @@ describe("Two save actions", () => {
     await waitFor(() => {
       expect(updateNote).toHaveBeenCalled();
     });
+
     expect(currentHash()).toContain("edit/1");
     expect(await screen.findByLabelText("Denomination")).toHaveValue("AAAA!");
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
@@ -1158,6 +1229,7 @@ describe("Two save actions", () => {
 
   test("Ctrl+Shift+S closes the editor on the edited Note", async () => {
     expect.hasAssertions();
+
     const user = userEvent.setup();
     renderTable();
     {
@@ -1170,6 +1242,7 @@ describe("Two save actions", () => {
     await waitFor(() => {
       expect(currentHash()).not.toContain("edit");
     });
+
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 });
@@ -1177,6 +1250,7 @@ describe("Two save actions", () => {
 describe("The editor's collection actions", () => {
   test("Save is the primary action; every editor action shows its shortcut", async () => {
     expect.hasAssertions();
+
     const user = userEvent.setup();
     renderTable();
     await openEditorOn(user, "AAAA");
@@ -1209,13 +1283,16 @@ describe("The editor's collection actions", () => {
           .lastElementChild,
       ).toBe(save);
     }
+
     expect(
       screen
         .getByRole("button", { name: "Add before" })
         .closest(".note-editor-position"),
     ).not.toBeNull();
+
     {
       const deleteNote = screen.getByRole("button", { name: "Delete note" });
+
       expect(deleteNote.closest(".note-editor-danger-zone")).not.toBeNull();
       expect(deleteNote.closest(".panel-heading")).toBeNull();
     }
@@ -1223,6 +1300,7 @@ describe("The editor's collection actions", () => {
 
   test("Add before opens create mode ahead of the edited note", async () => {
     expect.hasAssertions();
+
     const user = userEvent.setup();
     renderTable();
     await openEditorOn(user, "BBBB");
@@ -1243,6 +1321,7 @@ describe("The editor's collection actions", () => {
 
   test("Delete removes the edited note and closes the editor", async () => {
     expect.hasAssertions();
+
     const user = userEvent.setup();
     renderTable();
     await openEditorOn(user, "BBBB");
@@ -1256,12 +1335,14 @@ describe("The editor's collection actions", () => {
     await waitFor(() => {
       expect(screen.queryByText("BBBB")).not.toBeInTheDocument();
     });
+
     expect(currentHash()).not.toContain("edit");
     expect(screen.queryByLabelText("Denomination")).not.toBeInTheDocument();
   });
 
   test("cancelling Delete keeps the note and the editor", async () => {
     expect.hasAssertions();
+
     const user = userEvent.setup();
     renderTable();
     await openEditorOn(user, "BBBB");
@@ -1278,6 +1359,7 @@ describe("The editor's collection actions", () => {
 
   test("Ctrl+A opens create mode ahead of the edited note", async () => {
     expect.hasAssertions();
+
     const user = userEvent.setup();
     renderTable();
     {
@@ -1303,6 +1385,7 @@ describe("The editor's collection actions", () => {
 
   test("Ctrl+D deletes the edited note", async () => {
     expect.hasAssertions();
+
     const user = userEvent.setup();
     renderTable();
     await openEditorOn(user, "BBBB");
@@ -1317,11 +1400,13 @@ describe("The editor's collection actions", () => {
     await waitFor(() => {
       expect(screen.queryByText("BBBB")).not.toBeInTheDocument();
     });
+
     expect(currentHash()).not.toContain("edit");
   });
 
   test("Ctrl+A in a field keeps select-all and does not add a note", async () => {
     expect.hasAssertions();
+
     const user = userEvent.setup();
     renderTable();
     await openEditorOn(user, "BBBB");
@@ -1335,6 +1420,7 @@ describe("The editor's collection actions", () => {
 
   test("the save shortcut is ignored while the delete dialog is open", async () => {
     expect.hasAssertions();
+
     vi.mocked(updateNote).mockClear();
     const user = userEvent.setup();
     renderTable();
@@ -1354,6 +1440,7 @@ describe("The editor's collection actions", () => {
 
       await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
     }
+
     expect(await screen.findByLabelText("Denomination")).toHaveValue("BBBB!");
   });
 });
@@ -1373,6 +1460,7 @@ describe("Deleting the Note being edited from the slideshow", () => {
 
   test("moves to the next note", async () => {
     expect.hasAssertions();
+
     const user = userEvent.setup();
     renderTable();
     await screen.findByText("AAAA");
@@ -1382,11 +1470,13 @@ describe("Deleting the Note being edited from the slideshow", () => {
     await waitFor(() => {
       expect(currentHash()).toContain("slideshow/3");
     });
+
     expect(screen.queryByLabelText("Denomination")).not.toBeInTheDocument();
   });
 
   test("moves to the previous note when it was the last", async () => {
     expect.hasAssertions();
+
     const user = userEvent.setup();
     renderTable();
     await screen.findByText("AAAA");
@@ -1400,6 +1490,7 @@ describe("Deleting the Note being edited from the slideshow", () => {
 
   test("moves to the next note when it was the first", async () => {
     expect.hasAssertions();
+
     const user = userEvent.setup();
     renderTable();
     await screen.findByText("AAAA");
@@ -1413,6 +1504,7 @@ describe("Deleting the Note being edited from the slideshow", () => {
 
   test("returns to the Table when it was the only note", async () => {
     expect.hasAssertions();
+
     notesDb = [note(1, "AAAA")];
     const user = userEvent.setup();
     renderTable();
@@ -1423,6 +1515,7 @@ describe("Deleting the Note being edited from the slideshow", () => {
     await waitFor(() => {
       expect(currentHash()).not.toContain("slideshow");
     });
+
     expect(screen.queryByText("AAAA")).not.toBeInTheDocument();
   });
 });
@@ -1430,6 +1523,7 @@ describe("Deleting the Note being edited from the slideshow", () => {
 describe("The a shortcut in the Table", () => {
   test("with no row focused it opens the create form", async () => {
     expect.hasAssertions();
+
     const user = userEvent.setup();
     renderTable();
     await screen.findByText("AAAA");
@@ -1439,11 +1533,13 @@ describe("The a shortcut in the Table", () => {
     await waitFor(() => {
       expect(currentHash()).toContain("#new");
     });
+
     expect(await screen.findByLabelText("Denomination")).toBeInTheDocument();
   });
 
   test("with a row focused it inserts after that row", async () => {
     expect.hasAssertions();
+
     const user = userEvent.setup();
     renderTable();
     {
@@ -1461,6 +1557,7 @@ describe("The a shortcut in the Table", () => {
 
   test("with focus inside a row's control it still inserts after that row", async () => {
     expect.hasAssertions();
+
     const user = userEvent.setup();
     renderTable();
     await screen.findByText("BBBB");
@@ -1477,6 +1574,7 @@ describe("The a shortcut in the Table", () => {
 
   test("with a row's checkbox focused it still inserts after that row", async () => {
     expect.hasAssertions();
+
     const user = userEvent.setup();
     renderTable();
     await screen.findByText("BBBB");
@@ -1495,6 +1593,7 @@ describe("The a shortcut in the Table", () => {
 describe("Table shortcuts from a row checkbox", () => {
   test("e opens the focused note's editor", async () => {
     expect.hasAssertions();
+
     const user = userEvent.setup();
     renderTable();
     await screen.findByText("BBBB");
@@ -1506,6 +1605,7 @@ describe("Table shortcuts from a row checkbox", () => {
     await waitFor(() => {
       expect(currentHash()).toContain("edit/2");
     });
+
     expect(await screen.findByLabelText("Denomination")).toBeInTheDocument();
   });
 });
@@ -1513,6 +1613,7 @@ describe("Table shortcuts from a row checkbox", () => {
 describe("Shortcut tooltips", () => {
   test("the row actions menu and Add note expose their shortcuts", async () => {
     expect.hasAssertions();
+
     const user = userEvent.setup();
     renderTable();
     await screen.findByText("AAAA");
@@ -1540,6 +1641,7 @@ describe("Shortcut tooltips", () => {
 describe("Destructive confirmations use the app dialog", () => {
   test("cancelling a delete keeps the Note", async () => {
     expect.hasAssertions();
+
     const user = userEvent.setup();
     renderTable();
     await screen.findByText("BBBB");
@@ -1556,6 +1658,7 @@ describe("Destructive confirmations use the app dialog", () => {
 
   test("confirming a delete removes the Note", async () => {
     expect.hasAssertions();
+
     const user = userEvent.setup();
     renderTable();
     await screen.findByText("BBBB");
@@ -1564,9 +1667,11 @@ describe("Destructive confirmations use the app dialog", () => {
     await user.click(screen.getByRole("menuitem", { name: "Delete" }));
     {
       const dialog = await screen.findByRole("dialog");
+
       expect(
         within(dialog).getByRole("heading", { name: "Delete BBBB?" }),
       ).toBeInTheDocument();
+
       await user.click(within(dialog).getByRole("button", { name: "Delete" }));
     }
 
@@ -1579,6 +1684,7 @@ describe("Destructive confirmations use the app dialog", () => {
 describe("Table shortcuts behind the note editor", () => {
   test("slash and e stay in the overlay instead of reaching the table", async () => {
     expect.hasAssertions();
+
     const user = userEvent.setup();
     renderTable();
     await openEditorOn(user, "AAAA");
@@ -1586,6 +1692,7 @@ describe("Table shortcuts behind the note editor", () => {
     {
       const close = screen.getByRole("button", { name: "Close" });
       close.focus();
+
       expect(close).toHaveFocus();
 
       await user.keyboard("/");

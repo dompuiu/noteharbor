@@ -22,6 +22,7 @@ afterEach(() => {
 describe("updateNotesTags", () => {
   test("posts the ids and both lists to the scoped bulk route", async () => {
     expect.hasAssertions();
+
     const fetchMock = vi.fn(async (_url: string, _options?: RequestInit) =>
       jsonResponse(HTTP_OK, { notes: [{ id: BULK_NOTE_ID }, { id: 1 }] }),
     );
@@ -38,6 +39,7 @@ describe("updateNotesTags", () => {
 
     {
       const [url, options] = fetchMock.mock.calls[0] as [string, RequestInit];
+
       expect(url).toBe(`/api/collections/${COLLECTION_ID}/notes/tags`);
       expect(options.method).toBe("POST");
       expect(JSON.parse(textValue(options.body ?? "{}"))).toEqual({

@@ -189,6 +189,7 @@ beforeEach(() => {
 describe("the merged add dialog", () => {
   test("lists notes across collections and keeps the catalog family rule", async () => {
     expect.hasAssertions();
+
     const { user, dialog } = await openAddDialog();
 
     expect(await screen.findByText("1 leu · 1917")).toBeInTheDocument();
@@ -207,6 +208,7 @@ describe("the merged add dialog", () => {
 
   test("a letter catalog filter finds letter-prefixed numbers", async () => {
     expect.hasAssertions();
+
     const { user, dialog } = await openAddDialog();
 
     await user.type(
@@ -221,6 +223,7 @@ describe("the merged add dialog", () => {
 
   test("selections accumulate across filters, then Add selected writes at once", async () => {
     expect.hasAssertions();
+
     vi.mocked(createShowcaseNode).mockResolvedValue({
       nodes: [
         makeShowcaseNode({ id: 201, note_id: NOTE_A_ID, note: NOTE_A }),
@@ -260,6 +263,7 @@ describe("the merged add dialog", () => {
     await waitFor(() => {
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     });
+
     expect(
       await screen.findByRole("button", { name: "Pick 22 · 1917 · 1 leu" }),
     ).toBeInTheDocument();
@@ -268,6 +272,7 @@ describe("the merged add dialog", () => {
 
   test("Deselect all removes only the currently filtered picks", async () => {
     expect.hasAssertions();
+
     vi.mocked(createShowcaseNode).mockResolvedValue({
       nodes: [
         makeShowcaseNode({ id: 201, note_id: NOTE_A_ID, note: NOTE_A }),
@@ -291,6 +296,7 @@ describe("the merged add dialog", () => {
     await user.click(
       within(dialog).getByRole("checkbox", { name: /2 lei · 1920/ }),
     );
+
     expect(
       within(dialog).getByRole("button", { name: "Add selected (3)" }),
     ).toBeInTheDocument();
@@ -300,6 +306,7 @@ describe("the merged add dialog", () => {
         name: "Select all visible notes",
       }),
     );
+
     expect(
       within(dialog).getByRole("button", { name: "Add selected (2)" }),
     ).toBeInTheDocument();
@@ -319,6 +326,7 @@ describe("the merged add dialog", () => {
 
   test("the Placeholder tab creates planned placeholders with no note", async () => {
     expect.hasAssertions();
+
     vi.mocked(createCatalogEntry).mockResolvedValue({
       node: makeShowcaseNode({
         id: 301,
@@ -352,6 +360,7 @@ describe("the merged add dialog", () => {
         },
       });
     });
+
     expect(
       await screen.findByRole("button", {
         name: /is unseen\. Replace with note/,
@@ -387,6 +396,7 @@ describe("per-item add actions", () => {
 
   test("orders the add actions notes, placeholder, then grouping", async () => {
     expect.hasAssertions();
+
     await openItemMenu();
 
     const labels = within(await screen.findByRole("menu"))
@@ -405,6 +415,7 @@ describe("per-item add actions", () => {
     "$action opens the dialog on the $tab tab",
     async ({ action, tab }) => {
       expect.hasAssertions();
+
       const user = await openItemMenu();
 
       await user.click(await screen.findByRole("menuitem", { name: action }));
@@ -419,6 +430,7 @@ describe("per-item add actions", () => {
             String(name === tab),
           );
         }
+
         expect(
           within(dialog).getByText(/after the chosen item/),
         ).toBeInTheDocument();
@@ -430,6 +442,7 @@ describe("per-item add actions", () => {
 describe("the add dialog's focus", () => {
   test("opening the dialog moves focus to the filter", async () => {
     expect.hasAssertions();
+
     const { dialog } = await openAddDialog();
 
     expect(
@@ -441,6 +454,7 @@ describe("the add dialog's focus", () => {
 describe("a note already in the node", () => {
   test("shows added and its checkbox is disabled", async () => {
     expect.hasAssertions();
+
     vi.mocked(getShowcaseTree).mockResolvedValue({
       showcase_id: 1,
       nodes: [
@@ -454,6 +468,7 @@ describe("a note already in the node", () => {
       checkbox = within(dialog).getByRole("checkbox", {
         name: /1 leu · 1917/,
       });
+
     expect(checkbox).toBeDisabled();
     expect(within(dialog).getByText("Added")).toBeInTheDocument();
   });

@@ -21,6 +21,7 @@ afterEach(() => {
 describe("getHealth", () => {
   test("reports the server as unreachable when fetch rejects", async () => {
     expect.hasAssertions();
+
     stubFetch(() => Promise.reject(new Error("connection refused")));
 
     await expect(getHealth()).resolves.toEqual({
@@ -31,6 +32,7 @@ describe("getHealth", () => {
 
   test("reports the database when the server answers 503", async () => {
     expect.hasAssertions();
+
     stubFetch(async () =>
       jsonResponse(HTTP_SERVICE_UNAVAILABLE, { ok: false }),
     );
@@ -43,6 +45,7 @@ describe("getHealth", () => {
 
   test("reports a generic problem for other non-200 responses", async () => {
     expect.hasAssertions();
+
     stubFetch(async () =>
       jsonResponse(HTTP_INTERNAL_SERVER_ERROR, { ok: false }),
     );
@@ -55,6 +58,7 @@ describe("getHealth", () => {
 
   test("reports connected on a clean 200 with ok:true", async () => {
     expect.hasAssertions();
+
     stubFetch(async () => jsonResponse(HTTP_OK, { ok: true }));
 
     await expect(getHealth()).resolves.toEqual({ connected: true });
@@ -62,6 +66,7 @@ describe("getHealth", () => {
 
   test("reports a generic problem when a 200 lacks ok:true", async () => {
     expect.hasAssertions();
+
     stubFetch(async () => jsonResponse(HTTP_OK, {}));
 
     await expect(getHealth()).resolves.toEqual({
@@ -72,6 +77,7 @@ describe("getHealth", () => {
 
   test("does not treat another 2xx as connected", async () => {
     expect.hasAssertions();
+
     stubFetch(async () => jsonResponse(HTTP_CREATED, { ok: true }));
 
     await expect(getHealth()).resolves.toEqual({

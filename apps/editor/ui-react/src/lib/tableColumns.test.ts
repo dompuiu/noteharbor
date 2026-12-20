@@ -162,6 +162,7 @@ describe("table column model", () => {
   test("shares the slideshow filter parameters with the filter columns", () => {
     expect.hasAssertions();
     expect(slideshowFilterKeys).toEqual(filterColumnKeys);
+
     for (const key of slideshowFilterKeys) {
       expect(column(key).slideshowFilter).toBe(true);
     }
@@ -209,6 +210,7 @@ describe("table column model", () => {
 
   test("gives every data column a positive flex weight", () => {
     expect.hasAssertions();
+
     for (const column of tableColumns.filter(
       (entry) => entry.kind === "data",
     )) {
@@ -241,6 +243,7 @@ describe("table column model", () => {
 describe("tableColumnWidths", () => {
   test("keeps control columns exact and scales data columns by weight", () => {
     expect.hasAssertions();
+
     const widths = tableColumnWidths(
         tableColumns,
         TABLE_WIDTH,
@@ -287,12 +290,14 @@ describe("tableColumnWidths", () => {
         (sum, column) => sum + widths[column.key],
         0,
       );
+
       expect(total).toBeCloseTo(TABLE_WIDTH - SCROLLBAR_GUTTER_WIDTH);
     }
   });
 
   test("shrinks the data columns but not the control columns on a narrow table", () => {
     expect.hasAssertions();
+
     const wide = tableColumnWidths(
         tableColumns,
         TABLE_WIDTH,
@@ -311,6 +316,7 @@ describe("tableColumnWidths", () => {
 
   test("gives a hidden column's share to the remaining data columns", () => {
     expect.hasAssertions();
+
     const withoutTags = tableColumns.filter((column) => column.key !== "tags"),
       withTags = tableColumnWidths(
         tableColumns,
@@ -343,6 +349,7 @@ describe("stickyOffsets", () => {
 
   test("skips a scrolling column between pinned columns, so the offsets leave no gap", () => {
     expect.hasAssertions();
+
     const interleaved = [
       { key: "first", sticky: true, width: 10 },
       { key: "middle", sticky: false, width: 20 },
@@ -354,6 +361,7 @@ describe("stickyOffsets", () => {
 
   test("leaves no gap when a middle pinned column is hidden", () => {
     expect.hasAssertions();
+
     const withoutThumbnail = tableColumns.filter(
         (column) => column.key !== "thumbnail",
       ),
@@ -370,6 +378,7 @@ describe("stickyOffsets", () => {
 
   test("gives no offset to scrolling columns", () => {
     expect.hasAssertions();
+
     const offsets = stickyOffsets();
 
     expect(offsets.denomination).toBeUndefined();
@@ -378,6 +387,7 @@ describe("stickyOffsets", () => {
 
   test("uses rendered widths when the pinned columns flex", () => {
     expect.hasAssertions();
+
     const offsets = stickyOffsets(tableColumns, {
       selection: 50,
       thumbnail: 60,
@@ -406,6 +416,7 @@ describe("lastStickyKey", () => {
 
   test("moves the end marker when the right-most pinned column is hidden", () => {
     expect.hasAssertions();
+
     const withoutCatalog = tableColumns.filter(
       (column) => column.key !== "catalog_number",
     );
@@ -427,6 +438,7 @@ describe("stickyRightOffsets", () => {
 
   test("stacks end-pinned columns from the right", () => {
     expect.hasAssertions();
+
     const columns = [
       { key: "actions", pin: "end" as const, width: 54 },
       { key: "trailing", pin: "end" as const, width: 20 },
@@ -437,6 +449,7 @@ describe("stickyRightOffsets", () => {
 
   test("ignores left-pinned and scrolling columns", () => {
     expect.hasAssertions();
+
     const offsets = stickyRightOffsets(tableColumns);
 
     expect(offsets.reorder).toBeUndefined();
@@ -525,6 +538,7 @@ describe("matchesSearchQuery", () => {
 
   test("normalises the denomination so 1000 finds a stored $1,000", () => {
     expect.hasAssertions();
+
     const note = { ...searchNote, denomination: "$1,000" };
 
     expect(matchesSearchQuery(note, "1000")).toBe(true);

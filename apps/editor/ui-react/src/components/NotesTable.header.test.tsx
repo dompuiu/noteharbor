@@ -105,6 +105,7 @@ beforeEach(() => {
 describe("NotesTable header controls", () => {
   test("keeps Add note in the table rail without a collection selector", async () => {
     expect.hasAssertions();
+
     renderTable();
 
     const addNote = await screen.findByRole("button", { name: "Add note" }),
@@ -123,6 +124,7 @@ describe("NotesTable header controls", () => {
 
   test("keeps Add note out of the rail while the collection is edited", async () => {
     expect.hasAssertions();
+
     renderTable({ isCollectionEditing: true, collectionEditName: "Test" });
 
     await screen.findByRole("button", { name: "Delete collection" });
@@ -135,6 +137,7 @@ describe("NotesTable header controls", () => {
 
   test("offers one commit pair beside the name field while the collection is edited", async () => {
     expect.hasAssertions();
+
     renderTable({ isCollectionEditing: true, collectionEditName: "Test" });
 
     const deleteButton = await screen.findByRole("button", {
@@ -144,6 +147,7 @@ describe("NotesTable header controls", () => {
     // Cancel/Save sit right after the field; Delete stays in the rail.
     expect(screen.getAllByRole("button", { name: "Save" })).toHaveLength(1);
     expect(screen.getAllByRole("button", { name: "Cancel" })).toHaveLength(1);
+
     {
       const formLabels = [
         ...requireElement(
@@ -153,6 +157,7 @@ describe("NotesTable header controls", () => {
           "collection form",
         ).querySelectorAll("button"),
       ].map((button) => button.textContent.trim());
+
       expect(formLabels).toEqual(["Save", "Cancel"]);
     }
 
@@ -163,12 +168,14 @@ describe("NotesTable header controls", () => {
           "collection actions",
         ).querySelectorAll("button"),
       ].map((button) => button.textContent.trim());
+
       expect(railLabels).toEqual(["Delete collection"]);
     }
   });
 
   test("the inline Cancel leaves collection edit without saving", async () => {
     expect.hasAssertions();
+
     const user = userEvent.setup(),
       onCancelCollectionEdit = vi.fn();
     renderTable({
@@ -184,6 +191,7 @@ describe("NotesTable header controls", () => {
 
   test("the commit pair disables and shows progress while the edit saves", async () => {
     expect.hasAssertions();
+
     renderTable({
       isCollectionEditing: true,
       collectionEditName: "Changed",
@@ -199,6 +207,7 @@ describe("NotesTable header controls", () => {
 
   test("no longer shows the Import / Export link", async () => {
     expect.hasAssertions();
+
     renderTable();
 
     await screen.findByRole("button", { name: "Add note" });
@@ -210,6 +219,7 @@ describe("NotesTable header controls", () => {
 
   test("no longer links to the collection edit route", async () => {
     expect.hasAssertions();
+
     renderTable();
 
     await screen.findByRole("button", { name: "Add note" });
@@ -221,6 +231,7 @@ describe("NotesTable header controls", () => {
 
   test("heads the screen with the collection title above the card", async () => {
     expect.hasAssertions();
+
     const { container } = renderTable();
 
     await screen.findByRole("button", { name: "Add note" });
@@ -233,6 +244,7 @@ describe("NotesTable header controls", () => {
     {
       const title = screen.getByRole("heading", { name: "Test" }),
         heading = document.querySelector(".panel-heading");
+
       expect(heading).toContainElement(title);
       expect(document.querySelector(".table-shell")).not.toContainElement(
         title,
@@ -242,6 +254,7 @@ describe("NotesTable header controls", () => {
 
   test("shows the collection title as its rename control", async () => {
     expect.hasAssertions();
+
     renderTable({ onRenameCollection: vi.fn() });
 
     await screen.findByRole("button", { name: "Add note" });
@@ -257,10 +270,12 @@ describe("NotesTable header controls", () => {
 
   test("pressing e opens an inline rename without leaving the view", async () => {
     expect.hasAssertions();
+
     const user = userEvent.setup();
     renderTable({ onRenameCollection: vi.fn() });
 
     await screen.findByRole("button", { name: "Add note" });
+
     expect(screen.getByTestId("pathname")).toHaveTextContent(
       "/catalog/collections/1/view",
     );
@@ -277,6 +292,7 @@ describe("NotesTable header controls", () => {
 
   test("pressing Escape in edit mode without row focus cancels the edit", async () => {
     expect.hasAssertions();
+
     const user = userEvent.setup(),
       onCancelCollectionEdit = vi.fn();
     render(
@@ -306,6 +322,7 @@ describe("NotesTable header emphasis", () => {
   // screen reader shout "CATALOG #" for a column named "Catalog #".
   test("sort button labels keep sentence case for assistive tech", async () => {
     expect.hasAssertions();
+
     const { container } = renderTable();
 
     await screen.findByLabelText("Reorder AAAA");
@@ -314,6 +331,7 @@ describe("NotesTable header emphasis", () => {
       const labels = [
         ...container.querySelectorAll("thead tr:first-child .sort-button"),
       ].map((button) => button.textContent.trim());
+
       expect(labels.length).toBeGreaterThan(0);
       expect(labels).toContain("Denomination");
       expect(labels).toContain("Catalog #");
@@ -321,14 +339,17 @@ describe("NotesTable header emphasis", () => {
       expect(labels).not.toContain("CATALOG #");
     }
   });
+
   test("only the sorted column carries the active sort class", async () => {
     expect.hasAssertions();
+
     renderTable();
     const user = userEvent.setup(),
       idButton = await screen.findByRole("button", { name: /^#/ }),
       denominationButton = screen.getByRole("button", {
         name: /Denomination/,
       });
+
     expect(idButton.classList.contains("sort-button--active")).toBe(true);
     expect(denominationButton.classList.contains("sort-button--active")).toBe(
       false,
@@ -344,6 +365,7 @@ describe("NotesTable header emphasis", () => {
 
   test("a committed chip carries the active state", async () => {
     expect.hasAssertions();
+
     renderTable();
     const user = userEvent.setup();
 

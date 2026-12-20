@@ -32,6 +32,7 @@ function note(id: number, overrides: Partial<Note> = {}): Note {
 describe("applyNoteView", () => {
   test("scopes to one collection before filtering", () => {
     expect.hasAssertions();
+
     const notes = [
         note(1, { collection_id: 1, denomination: "alpha" }),
         note(2, { collection_id: 2, denomination: "alpha" }),
@@ -48,6 +49,7 @@ describe("applyNoteView", () => {
 
   test("keeps letter-prefixed catalog numbers under the catalog filter", () => {
     expect.hasAssertions();
+
     const notes = [
         note(1, { catalog_number: "M1" }),
         note(2, { catalog_number: "M2" }),
@@ -72,6 +74,7 @@ describe("applyNoteView", () => {
 
   test("still excludes a longer number under a numeric catalog filter", () => {
     expect.hasAssertions();
+
     const notes = [
         note(1, { catalog_number: "22" }),
         note(2, { catalog_number: "22a" }),
@@ -87,6 +90,7 @@ describe("applyNoteView", () => {
 
   test("keeps separator notation under the catalog filter", () => {
     expect.hasAssertions();
+
     const notes = [
         note(1, { catalog_number: "22" }),
         note(2, { catalog_number: "22-3" }),
@@ -102,6 +106,7 @@ describe("applyNoteView", () => {
 
   test("applies the filter chips before sorting", () => {
     expect.hasAssertions();
+
     const notes = [
         note(1, { denomination: "beta" }),
         note(2, { denomination: "alpha" }),
@@ -122,6 +127,7 @@ describe("applyNoteView", () => {
 
   test("uses the collection order when asked for the collection sort", () => {
     expect.hasAssertions();
+
     const notes = [
         note(1, { collection_id: 2, collection_order: 2, display_order: 1 }),
         note(2, { collection_id: 1, collection_order: 1, display_order: 2 }),
@@ -141,6 +147,7 @@ describe("applyNoteView", () => {
 
   test("falls back to the collection order when no sort is chosen", () => {
     expect.hasAssertions();
+
     const notes = [
         note(1, { collection_order: 2 }),
         note(2, { collection_order: 1 }),
@@ -155,6 +162,7 @@ describe("applyNoteView", () => {
 
   test("sorts by a field when the collection sort is not selected", () => {
     expect.hasAssertions();
+
     const notes = [
         note(1, { collection_order: 2, denomination: "zeta" }),
         note(2, { collection_order: 1, denomination: "alpha" }),
@@ -172,6 +180,7 @@ describe("applyNoteView", () => {
 describe("sortNotesBySort", () => {
   test("reads each note's sort text and value once", () => {
     expect.hasAssertions();
+
     let reads = 0;
     const notes = Array.from({ length: NOTE_COUNT }, (_, index) => {
       const entry = note(index + 1);

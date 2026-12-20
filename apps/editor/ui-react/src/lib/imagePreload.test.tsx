@@ -64,6 +64,7 @@ afterEach(() => {
 describe("preloadImage", () => {
   test("starts one speculative load per URL and dedupes repeats", () => {
     expect.hasAssertions();
+
     module.preloadImage("/api/images/notes/1/front-full.jpg?v=1");
     module.preloadImage("/api/images/notes/1/front-full.jpg?v=1");
     module.preloadImage("/api/images/notes/2/front-full.jpg?v=1");
@@ -77,6 +78,7 @@ describe("preloadImage", () => {
 
   test("marks speculative loads async and low priority", () => {
     expect.hasAssertions();
+
     module.preloadImage("/api/images/notes/1/back-full.jpg?v=1");
 
     expect(createdImages[0].decoding).toBe("async");
@@ -85,6 +87,7 @@ describe("preloadImage", () => {
 
   test("ignores empty and non-string sources", () => {
     expect.hasAssertions();
+
     module.preloadImage(null);
     module.preloadImage("");
     module.preloadImage(NON_STRING_SOURCE);
@@ -94,25 +97,30 @@ describe("preloadImage", () => {
 
   test("decodes a warmed image in the background when asked", () => {
     expect.hasAssertions();
+
     const src = "/api/images/notes/1/front-full.jpg?v=1",
       image = requireImage(module.preloadImage(src, { decode: true }));
 
     expect(image.decodeCalls).toBe(1);
 
     module.preloadImage(src, { decode: true });
+
     expect(image.decodeCalls).toBe(2);
   });
 
   test("drops a failed speculative load so a later open retries", () => {
     expect.hasAssertions();
+
     const src = "/api/images/notes/1/front-full.jpg?v=1";
 
     module.preloadImage(src);
+
     expect(createdImages).toHaveLength(1);
 
     createdImages[0].onerror?.();
 
     module.preloadImage(src);
+
     expect(createdImages).toHaveLength(2);
   });
 });
@@ -120,6 +128,7 @@ describe("preloadImage", () => {
 describe("getPreloadedImage", () => {
   test("returns the warmed element only for its own cache and URL", () => {
     expect.hasAssertions();
+
     const src = "/api/images/notes/1/front-full.jpg?v=1",
       image = module.preloadImage(src);
 
@@ -132,6 +141,7 @@ describe("getPreloadedImage", () => {
 describe("preloadImages", () => {
   test("preloads every source once", () => {
     expect.hasAssertions();
+
     module.preloadImages([
       "/api/images/notes/1/front-thumbnail.jpg?v=1",
       "/api/images/notes/1/back-thumbnail.jpg?v=1",
@@ -209,6 +219,7 @@ describe("useImagePreload", () => {
 
   test("a delayed preload waits before starting a speculative load", () => {
     expect.hasAssertions();
+
     render(
       <PreloadHarness
         srcs={["/api/images/notes/1/front-full.jpg?v=1"]}
@@ -221,6 +232,7 @@ describe("useImagePreload", () => {
     act(() => {
       vi.advanceTimersByTime(PRELOAD_DELAY_MS - 1);
     });
+
     expect(createdImages).toHaveLength(0);
 
     act(() => {
@@ -235,6 +247,7 @@ describe("useImagePreload", () => {
 
   test("passes the requested priority to the speculative load", () => {
     expect.hasAssertions();
+
     render(
       <PreloadHarness
         srcs={["/api/images/notes/1/front-full.jpg?v=1"]}

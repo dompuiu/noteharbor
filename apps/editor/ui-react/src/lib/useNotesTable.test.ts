@@ -70,6 +70,7 @@ beforeEach(() => {
 describe("useNotesTable row models", () => {
   test("builds a model only when a row asks for it, then reuses it", () => {
     expect.hasAssertions();
+
     const rows = notes(LARGE_ROW_COUNT),
       { result } = renderTable(rows);
 
@@ -86,9 +87,11 @@ describe("useNotesTable row models", () => {
       // memoized component does not re-render.
       expect(result.current.rowModelsByNoteId.get(1)).toBe(first);
     }
+
     expect(vi.mocked(buildNoteRowModel)).toHaveBeenCalledTimes(1);
 
     result.current.rowModelsByNoteId.get(2);
+
     expect(vi.mocked(buildNoteRowModel)).toHaveBeenCalledTimes(2);
     expect(vi.mocked(buildNoteRowModel).mock.calls.length).toBeLessThan(
       rows.length,
@@ -97,6 +100,7 @@ describe("useNotesTable row models", () => {
 
   test("returns no model for a note outside the painted list", () => {
     expect.hasAssertions();
+
     const rows = notes(2),
       { result } = renderTable(rows);
 

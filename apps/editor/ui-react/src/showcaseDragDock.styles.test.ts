@@ -36,6 +36,7 @@ function rule(selector: string): string {
 describe("showcase drag dock", () => {
   test("floats over the canvas instead of reserving a band in the flow", () => {
     expect.hasAssertions();
+
     const dock = rule(".showcase-drag-dock");
 
     expect(dock).toMatch(/position:\s*fixed/);
@@ -51,6 +52,7 @@ describe("showcase drag dock", () => {
 
   test("the drawer bridges the gap under its card", () => {
     expect.hasAssertions();
+
     const bridge = rule(".showcase-spring-drawer::before");
 
     expect(bridge).toMatch(/bottom:\s*100%/);

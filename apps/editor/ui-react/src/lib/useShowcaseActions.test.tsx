@@ -194,6 +194,7 @@ import { useShowcaseActions } from "./useShowcaseActions";
   describe("useShowcaseActions categories and reorder", () => {
     test("validates and adds categories", async () => {
       expect.hasAssertions();
+
       const { result, tree, refreshShowcases } = setup();
 
       await expect(
@@ -221,6 +222,7 @@ import { useShowcaseActions } from "./useShowcaseActions";
 
     test("reports a reorder failure and restores the previous tree", async () => {
       expect.hasAssertions();
+
       const { result, tree, nodes } = setup();
       api.reorderNodes.mockRejectedValueOnce(new Error("boom"));
 
@@ -241,6 +243,7 @@ import { useShowcaseActions } from "./useShowcaseActions";
 
     test("rejects out-of-range category reorders", async () => {
       expect.hasAssertions();
+
       const { result } = setup();
 
       await act(async () => {
@@ -258,6 +261,7 @@ import { useShowcaseActions } from "./useShowcaseActions";
   describe("useShowcaseActions moves and adds", () => {
     test("validates move placements and reports the refusal", async () => {
       expect.hasAssertions();
+
       const { result, tree, toastShow } = setup();
       {
         const [category, grouping, note] = buildNodes();
@@ -310,6 +314,7 @@ import { useShowcaseActions } from "./useShowcaseActions";
           ),
         ).toBe(false);
       }
+
       expect(tree.setActionError).toHaveBeenLastCalledWith(
         "A grouping can't move inside itself.",
       );
@@ -318,6 +323,7 @@ import { useShowcaseActions } from "./useShowcaseActions";
 
     test("reports a failed node move and restores the tree", async () => {
       expect.hasAssertions();
+
       const { result, tree, nodes } = setup();
       api.moveNode.mockRejectedValueOnce(new Error("move failed"));
 
@@ -334,6 +340,7 @@ import { useShowcaseActions } from "./useShowcaseActions";
 
     test("steps out of groupings only when a destination level exists", async () => {
       expect.hasAssertions();
+
       const underCategory = makeShowcaseNode({
         id: 8,
         node_type: "note",
@@ -388,9 +395,11 @@ import { useShowcaseActions } from "./useShowcaseActions";
 
     test("validates add targets and reports failed adds", async () => {
       expect.hasAssertions();
+
       const notes = [note30, note31];
       {
         const noTarget = setup({ dialogs: { addTarget: null } });
+
         await expect(
           noTarget.result.current.actions.handleAddNotes([note30.id], notes),
         ).rejects.toThrow("Notes need a category or grouping.");
@@ -400,6 +409,7 @@ import { useShowcaseActions } from "./useShowcaseActions";
         await expect(
           noTarget.result.current.actions.handleAddGrouping("Group"),
         ).rejects.toThrow("A grouping needs a category or grouping.");
+
         noTarget.unmount();
       }
 
@@ -408,9 +418,11 @@ import { useShowcaseActions } from "./useShowcaseActions";
         await act(async () => {
           await result.current.actions.handleAddNotes([UNKNOWN_NOTE_ID], notes);
         });
+
         expect(api.createShowcaseNode).not.toHaveBeenCalled();
 
         api.createShowcaseNode.mockRejectedValueOnce(new Error("add failed"));
+
         await expect(
           result.current.actions.handleAddNotes([note30.id], notes),
         ).rejects.toThrow("add failed");
@@ -420,6 +432,7 @@ import { useShowcaseActions } from "./useShowcaseActions";
         );
 
         api.createCatalogEntry.mockRejectedValueOnce(new Error("shell failed"));
+
         await expect(
           result.current.actions.handleAddShells([makeCatalogEntry()]),
         ).rejects.toThrow("shell failed");
@@ -434,6 +447,7 @@ import { useShowcaseActions } from "./useShowcaseActions";
   describe("useShowcaseActions dialogs and removal", () => {
     test("submits name dialogs only for real changes", async () => {
       expect.hasAssertions();
+
       const { result, dialogs } = setup();
       await act(async () => {
         await result.current.actions.submitNameDialog("New");
@@ -464,6 +478,7 @@ import { useShowcaseActions } from "./useShowcaseActions";
 
     test("duplicates only existing source nodes", async () => {
       expect.hasAssertions();
+
       const { result } = setup();
 
       await expect(
@@ -473,6 +488,7 @@ import { useShowcaseActions } from "./useShowcaseActions";
 
     test("removes nodes only after confirmation and navigates off drilled paths", async () => {
       expect.hasAssertions();
+
       const { result, dialogs, tree } = setup();
 
       await act(async () => {
@@ -486,7 +502,9 @@ import { useShowcaseActions } from "./useShowcaseActions";
           await act(async () => {
             await declined.result.current.actions.handleRemove(node);
           });
+
           expect(api.deleteNode).not.toHaveBeenCalled();
+
           declined.unmount();
         }
 
@@ -494,6 +512,7 @@ import { useShowcaseActions } from "./useShowcaseActions";
         await act(async () => {
           await result.current.actions.handleRemove(node);
         });
+
         expect(result.current.location.search).toBe("");
 
         dialogs.nameDialog = null;
@@ -507,6 +526,7 @@ import { useShowcaseActions } from "./useShowcaseActions";
             await drilled.result.current.actions.handleRemove(node);
           });
         }
+
         expect(api.deleteNode).toHaveBeenCalledWith(node.id);
 
         api.deleteNode.mockRejectedValueOnce(new Error("remove failed"));
@@ -514,6 +534,7 @@ import { useShowcaseActions } from "./useShowcaseActions";
           await result.current.actions.handleRemove(node);
         });
       }
+
       expect(tree.reportActionError).toHaveBeenCalledWith(
         expect.any(Error),
         "Could not remove the item.",
@@ -522,11 +543,14 @@ import { useShowcaseActions } from "./useShowcaseActions";
 
     test("covers, clears, and edits shells report failures", async () => {
       expect.hasAssertions();
+
       const none = setup({ displayNode: null });
       await act(async () => {
         await none.result.current.actions.handleSetCover(buildNodes()[2]);
       });
+
       expect(api.updateNode).not.toHaveBeenCalled();
+
       none.unmount();
 
       {
@@ -535,6 +559,7 @@ import { useShowcaseActions } from "./useShowcaseActions";
         await act(async () => {
           await result.current.actions.handleSetCover(buildNodes()[2]);
         });
+
         expect(tree.reportActionError).toHaveBeenLastCalledWith(
           expect.any(Error),
           "Could not set the cover.",
@@ -544,6 +569,7 @@ import { useShowcaseActions } from "./useShowcaseActions";
         await act(async () => {
           await result.current.actions.handleClearCover(buildNodes()[1]);
         });
+
         expect(tree.reportActionError).toHaveBeenLastCalledWith(
           expect.any(Error),
           "Could not clear the cover.",
@@ -557,6 +583,7 @@ import { useShowcaseActions } from "./useShowcaseActions";
       {
         const editing = setup({ dialogs: { editShellId: 3 } });
         api.updateCatalogEntry.mockRejectedValueOnce(new Error("save failed"));
+
         await expect(
           editing.result.current.actions.handleEditShell([makeCatalogEntry()]),
         ).rejects.toThrow("save failed");
@@ -571,6 +598,7 @@ import { useShowcaseActions } from "./useShowcaseActions";
   describe("useShowcaseActions note ownership and replacement", () => {
     test("rolls back ownership and shows the API error", async () => {
       expect.hasAssertions();
+
       const { result, tree, toastShow } = setup();
       api.updateNote.mockRejectedValueOnce(new Error("owned failed"));
 
@@ -589,6 +617,7 @@ import { useShowcaseActions } from "./useShowcaseActions";
 
     test("replace requires a target and a note", async () => {
       expect.hasAssertions();
+
       const { result } = setup();
       await act(async () => {
         await result.current.actions.handleReplaceNode([note31.id]);
@@ -606,6 +635,7 @@ import { useShowcaseActions } from "./useShowcaseActions";
 
     test("replace refetches the tree when the write does not convert the node", async () => {
       expect.hasAssertions();
+
       const { result, tree, toastShow } = setup({
         dialogs: { replaceNodeId: 3 },
       });
@@ -637,16 +667,20 @@ import { useShowcaseActions } from "./useShowcaseActions";
           expect(tree.replaceServerNode).toHaveBeenCalledWith(correct);
         }
       }
+
       expect(toastShow).toHaveBeenCalledWith("Note replaced.", "success");
     });
 
     test("sibling replace ignores missing targets and reports write failures", async () => {
       expect.hasAssertions();
+
       const none = setup();
       await act(async () => {
         await none.result.current.actions.handleSiblingReplace(note31);
       });
+
       expect(api.updateNode).not.toHaveBeenCalled();
+
       none.unmount();
 
       {
@@ -655,6 +689,7 @@ import { useShowcaseActions } from "./useShowcaseActions";
         await act(async () => {
           await failing.result.current.actions.handleSiblingReplace(note31);
         });
+
         expect(failing.tree.reportActionError).toHaveBeenCalledWith(
           expect.any(Error),
           "Could not replace the note.",
@@ -664,6 +699,7 @@ import { useShowcaseActions } from "./useShowcaseActions";
 
     test("sibling replace offers undo and reports a failed undo", async () => {
       expect.hasAssertions();
+
       const { result, dialogs, toastShow } = setup({
         dialogs: { siblingTrayNodeId: 3 },
       });
@@ -682,11 +718,14 @@ import { useShowcaseActions } from "./useShowcaseActions";
       });
 
       expect(dialogs.setSiblingTrayNodeId).toHaveBeenCalledWith(null);
+
       {
         const toastCall = toastShow.mock.calls.find(
           ([, kind]) => kind === "success",
         );
+
         expect(toastCall?.[0]).toContain("Replaced");
+
         {
           const undo = toastCall?.[2] as { onClick: () => void };
 
@@ -697,6 +736,7 @@ import { useShowcaseActions } from "./useShowcaseActions";
           });
         }
       }
+
       expect(toastShow).toHaveBeenCalledWith("undo failed", "danger");
     });
   });

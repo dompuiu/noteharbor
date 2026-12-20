@@ -141,6 +141,7 @@ beforeEach(() => {
 describe("NotesTable search", () => {
   test("All fields finds the same rows for 2300 and Fr. 2300", async () => {
     expect.hasAssertions();
+
     const user = userEvent.setup();
     renderTable();
 
@@ -150,6 +151,7 @@ describe("NotesTable search", () => {
     await waitFor(() => {
       expect(screen.queryByText("BBBB")).not.toBeInTheDocument();
     });
+
     expect(screen.getByText("AAAA")).toBeInTheDocument();
     expect(screen.getByText("CCCC")).toBeInTheDocument();
 
@@ -165,12 +167,14 @@ describe("NotesTable search", () => {
     await waitFor(() => {
       expect(screen.queryByText("BBBB")).not.toBeInTheDocument();
     });
+
     expect(screen.getByText("AAAA")).toBeInTheDocument();
     expect(screen.getByText("CCCC")).toBeInTheDocument();
   });
 
   test("All fields ANDs the words of one query", async () => {
     expect.hasAssertions();
+
     const user = userEvent.setup();
     renderTable();
 
@@ -180,12 +184,14 @@ describe("NotesTable search", () => {
     await waitFor(() => {
       expect(screen.queryByText("AAAA")).not.toBeInTheDocument();
     });
+
     expect(screen.queryByText("BBBB")).not.toBeInTheDocument();
     expect(screen.getByText("CCCC")).toBeInTheDocument();
   });
 
   test("All fields normalises denominations: 1000 finds $1,000", async () => {
     expect.hasAssertions();
+
     vi.mocked(getNotes).mockResolvedValue({
       notes: [
         note(1, { denomination: "$1,000", catalog_number: "Fr. 1" }),
@@ -201,11 +207,13 @@ describe("NotesTable search", () => {
     await waitFor(() => {
       expect(screen.queryByText("$5")).not.toBeInTheDocument();
     });
+
     expect(screen.getByText("$1,000")).toBeInTheDocument();
   });
 
   test("Catalog scope matches a catalog prefix, not a substring", async () => {
     expect.hasAssertions();
+
     const user = userEvent.setup();
     renderTable();
 
@@ -223,12 +231,14 @@ describe("NotesTable search", () => {
     await waitFor(() => {
       expect(screen.queryByText("BBBB")).not.toBeInTheDocument();
     });
+
     expect(screen.getByText("AAAA")).toBeInTheDocument();
     expect(screen.getByText("CCCC")).toBeInTheDocument();
   });
 
   test("matched text is marked in the cells", async () => {
     expect.hasAssertions();
+
     const user = userEvent.setup();
     renderTable();
 
@@ -237,12 +247,14 @@ describe("NotesTable search", () => {
 
     {
       const marks = await screen.findAllByText("2300", { selector: "mark" });
+
       expect(marks.length).toBeGreaterThan(0);
     }
   });
 
   test("the / key focuses the filter field and the dialog says so", async () => {
     expect.hasAssertions();
+
     const user = userEvent.setup();
     renderTable();
 
@@ -256,6 +268,7 @@ describe("NotesTable search", () => {
         row = requireElement(
           within(dialog).getByText("Focus the filter field").closest("li"),
         );
+
       expect(
         Array.from(row.querySelectorAll("kbd"), (key) => key.textContent),
       ).toEqual(["/"]);
@@ -275,6 +288,7 @@ describe("NotesTable search", () => {
 
   test("Escape inside the field lands on the first row without clearing the draft", async () => {
     expect.hasAssertions();
+
     const user = userEvent.setup();
     renderTable();
 
@@ -282,6 +296,7 @@ describe("NotesTable search", () => {
     {
       const input = filterInput("Catalog");
       await user.type(input, "2300");
+
       expect(input).toHaveFocus();
 
       await user.keyboard("{Escape}");
@@ -289,11 +304,13 @@ describe("NotesTable search", () => {
       expect(input).not.toHaveFocus();
       expect(input).toHaveValue("2300");
     }
+
     expect(document.querySelector("tbody tr.table-row-link")).toHaveFocus();
   });
 
   test("the count sentence follows the chips", async () => {
     expect.hasAssertions();
+
     const user = userEvent.setup();
     renderTable();
 
@@ -308,6 +325,7 @@ describe("NotesTable search", () => {
 
   test("two fields AND together", async () => {
     expect.hasAssertions();
+
     const user = userEvent.setup();
     renderTable();
 
@@ -325,6 +343,7 @@ describe("NotesTable search", () => {
       await waitFor(() => {
         expect(within(table).queryByText("CCCC")).not.toBeInTheDocument();
       });
+
       expect(within(table).getByText("AAAA")).toBeInTheDocument();
       expect(within(table).queryByText("BBBB")).not.toBeInTheDocument();
     }
@@ -332,6 +351,7 @@ describe("NotesTable search", () => {
 
   test("Clear all restores the full collection", async () => {
     expect.hasAssertions();
+
     const user = userEvent.setup();
     renderTable();
 
@@ -345,6 +365,7 @@ describe("NotesTable search", () => {
     await user.click(screen.getByRole("button", { name: "Clear all" }));
 
     await screen.findByText("BBBB");
+
     expect(screen.getByText("AAAA")).toBeInTheDocument();
     expect(screen.getByText("CCCC")).toBeInTheDocument();
     expect(
@@ -354,6 +375,7 @@ describe("NotesTable search", () => {
 
   test("no matches says the view is empty and offers the recovery", async () => {
     expect.hasAssertions();
+
     const user = userEvent.setup();
     renderTable();
 
@@ -373,20 +395,24 @@ describe("NotesTable search", () => {
           .getByText("No notes match the active filters.")
           .closest(".table-empty-cell"),
       );
+
       // The message lives in the frame that pins to the visible scrollport, not
       // directly in the cell that spans the table's off-screen width.
       expect(
         emptyCell.querySelector(":scope > .table-empty-frame"),
       ).not.toBeNull();
+
       await user.click(
         within(emptyCell).getByRole("button", { name: "Clear filters" }),
       );
     }
+
     expect(await screen.findByText("AAAA")).toBeInTheDocument();
   });
 
   test("an empty collection still says the collection is empty", async () => {
     expect.hasAssertions();
+
     vi.mocked(getNotes).mockResolvedValue({ notes: [] });
     renderTable();
 
@@ -396,6 +422,7 @@ describe("NotesTable search", () => {
       emptyCell = requireElement<HTMLElement>(
         emptyText.closest(".table-empty-cell"),
       );
+
     expect(
       screen.queryByText("No notes match the active filters."),
     ).not.toBeInTheDocument();
@@ -411,6 +438,7 @@ describe("NotesTable search", () => {
 
   test("switching collections clears the chips and a reload does not restore them", async () => {
     expect.hasAssertions();
+
     const user = userEvent.setup();
     vi.mocked(getNotes).mockImplementation((collectionId) =>
       Promise.resolve({
@@ -454,6 +482,7 @@ describe("NotesTable search", () => {
       );
 
       await screen.findByText("DDDD");
+
       expect(screen.queryByRole("button", { name: /^Edit / })).toBeNull();
       expect(filterFieldButton()).toHaveTextContent("Catalog");
       expect(
@@ -465,12 +494,14 @@ describe("NotesTable search", () => {
 
     renderTable();
     await screen.findByText("AAAA");
+
     expect(screen.queryByRole("button", { name: /^Edit / })).toBeNull();
     expect(screen.getByText("BBBB")).toBeInTheDocument();
   });
 
   test("opening a note from a filtered view snapshots the chips and keeps next/previous in the matches", async () => {
     expect.hasAssertions();
+
     const user = userEvent.setup();
     renderTable();
 
@@ -486,6 +517,7 @@ describe("NotesTable search", () => {
     await waitFor(async () => {
       expect(await currentHash()).toContain("slideshow/1");
     });
+
     expect(await currentHash()).toContain("fc=all%3A2300");
 
     // BBBB (id 2) is filtered out, so Next lands on the next match.
@@ -493,6 +525,7 @@ describe("NotesTable search", () => {
 
     await waitFor(async () => {
       const hash = await currentHash();
+
       expect(hash).toContain("slideshow/3");
       expect(hash).toContain("fc=all%3A2300");
     });
@@ -501,6 +534,7 @@ describe("NotesTable search", () => {
 
     await waitFor(async () => {
       const hash = await currentHash();
+
       expect(hash).toContain("slideshow/1");
       expect(hash).toContain("fc=all%3A2300");
     });
@@ -510,6 +544,7 @@ describe("NotesTable search", () => {
     await waitFor(async () => {
       expect(await currentHash()).toBe("");
     });
+
     expect(
       await screen.findByRole("button", {
         name: "Edit All fields filter 2300",

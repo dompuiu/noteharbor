@@ -11,6 +11,7 @@ function press() {
 describe("useWindowShortcuts", () => {
   test("runs the handlers in order for one key", () => {
     expect.hasAssertions();
+
     const calls: string[] = [];
     renderHook(() =>
       useWindowShortcuts([
@@ -26,6 +27,7 @@ describe("useWindowShortcuts", () => {
 
   test("a re-render keeps one dispatch and runs the newest handlers", () => {
     expect.hasAssertions();
+
     const seen: string[] = [],
       { rerender } = renderHook(
         ({ label }) => useWindowShortcuts([() => seen.push(label)]),
@@ -40,6 +42,7 @@ describe("useWindowShortcuts", () => {
 
   test("stops listening on unmount", () => {
     expect.hasAssertions();
+
     const handler = vi.fn(),
       { unmount } = renderHook(() => useWindowShortcuts([handler]));
 

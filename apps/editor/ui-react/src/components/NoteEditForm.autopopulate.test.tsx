@@ -81,7 +81,9 @@ import type { Note } from "../types/domain";
 
   async function findScrapeStatus(text: string): Promise<HTMLElement> {
     const status = requireElement(scrapeReport(), "scrape report");
+
     expect(status).toHaveAttribute("aria-live", "polite");
+
     await waitFor(() => expect(status).toHaveTextContent(text));
     return status;
   }
@@ -120,6 +122,7 @@ import type { Note } from "../types/domain";
   describe("Note editor Autopopulate browser handling", () => {
     test("uses an already-available browser without launching Chrome", async () => {
       expect.hasAssertions();
+
       const user = userEvent.setup();
       {
         const button = await renderForm();
@@ -131,6 +134,7 @@ import type { Note } from "../types/domain";
       }
 
       await waitFor(() => expect(scrapePreview).toHaveBeenCalledTimes(1));
+
       expect(scrapePreview).toHaveBeenCalledWith(
         NOTE_URL,
         expect.objectContaining({ timeoutMs: 45_000 }),
@@ -140,6 +144,7 @@ import type { Note } from "../types/domain";
 
     test("launches Chrome when it is not available, then scrapes", async () => {
       expect.hasAssertions();
+
       const user = userEvent.setup();
       bridge.getScrapeBrowserStatus.mockResolvedValue(unavailableStatus);
       {
@@ -159,6 +164,7 @@ import type { Note } from "../types/domain";
 
     test("keeps waiting for Chrome past the old 10-second gate", async () => {
       expect.hasAssertions();
+
       const button = await renderForm();
       await waitFor(() =>
         expect(bridge.getScrapeBrowserStatus).toHaveBeenCalled(),
@@ -189,6 +195,7 @@ import type { Note } from "../types/domain";
 
     test("does not scrape when Chrome fails to launch", async () => {
       expect.hasAssertions();
+
       const user = userEvent.setup();
       bridge.getScrapeBrowserStatus.mockResolvedValue(unavailableStatus);
       bridge.openScrapeBrowser.mockResolvedValue({
@@ -209,11 +216,13 @@ import type { Note } from "../types/domain";
       await waitFor(() =>
         expect(bridge.openScrapeBrowser).toHaveBeenCalledTimes(1),
       );
+
       expect(scrapePreview).not.toHaveBeenCalled();
     });
 
     test("names the action and shows progress on the control while scraping", async () => {
       expect.hasAssertions();
+
       const user = userEvent.setup();
       let resolvePreview: ((value: ScrapePreviewResult) => void) | undefined;
       vi.mocked(scrapePreview).mockReturnValue(
@@ -240,6 +249,7 @@ import type { Note } from "../types/domain";
         const busyButton = await screen.findByRole("button", {
           name: "Scraping grading page…",
         });
+
         expect(busyButton).toBeDisabled();
         expect(busyButton).toHaveAttribute("aria-busy", "true");
         expect(busyButton.querySelector(".scrape-spinner")).toHaveAttribute(
@@ -255,6 +265,7 @@ import type { Note } from "../types/domain";
 
     test("reports a filled scrape with its source and count, and marks each field", async () => {
       expect.hasAssertions();
+
       const user = userEvent.setup();
       vi.mocked(getNote).mockResolvedValue({
         note: {
@@ -283,6 +294,7 @@ import type { Note } from "../types/domain";
       }
 
       await findScrapeStatus("Filled 3 fields from PMG.");
+
       expect(screen.getByLabelText("Grade")).toHaveValue("65 EPQ");
       expect(screen.getByLabelText("Serial")).toHaveValue("123456");
       expect(screen.getByLabelText("Watermark")).toHaveValue("ABC");
@@ -297,9 +309,11 @@ import type { Note } from "../types/domain";
             screen.getByLabelText("Serial").closest(".field-block"),
             "Serial block",
           );
+
           expect(within(gradeBlock).getByText("Scraped")).toBeInTheDocument();
           expect(within(serialBlock).getByText("Scraped")).toBeInTheDocument();
         }
+
         expect(screen.getByLabelText("Grade")).toHaveAccessibleDescription(
           "Scraped from PMG",
         );
@@ -318,6 +332,7 @@ import type { Note } from "../types/domain";
 
     test("keeps a PMG catalog prefix that follows the region code", async () => {
       expect.hasAssertions();
+
       const user = userEvent.setup();
       vi.mocked(getNote).mockResolvedValue({
         note: {
@@ -353,11 +368,13 @@ import type { Note } from "../types/domain";
       }
 
       await findScrapeStatus("Filled 5 fields from PMG.");
+
       expect(screen.getByLabelText("Catalog #")).toHaveValue("M8");
     });
 
     test("marks a scraped Notes field too", async () => {
       expect.hasAssertions();
+
       const user = userEvent.setup();
       vi.mocked(getNote).mockResolvedValue({
         note: {
@@ -382,18 +399,22 @@ import type { Note } from "../types/domain";
       }
 
       await findScrapeStatus("Filled 2 fields from PCGS.");
+
       expect(screen.getByLabelText("Notes")).toHaveValue("Toning");
+
       {
         const notesBlock = requireElement(
           screen.getByLabelText("Notes").closest(".field-block"),
           "Notes block",
         );
+
         expect(within(notesBlock).getByText("Scraped")).toBeInTheDocument();
       }
     });
 
     test("reports the total after conflict decisions and undoes every scraped field", async () => {
       expect.hasAssertions();
+
       const user = userEvent.setup();
       vi.mocked(getNote).mockResolvedValue({
         note: { ...notePayload(), grade: "" },
@@ -426,6 +447,7 @@ import type { Note } from "../types/domain";
       );
 
       await findScrapeStatus("Filled 2 fields from PMG.");
+
       expect(screen.getByLabelText("Denomination")).toHaveValue("1 Dollar");
       expect(screen.getByLabelText("Grade")).toHaveValue("65 EPQ");
 
@@ -434,6 +456,7 @@ import type { Note } from "../types/domain";
           screen.getByLabelText("Denomination").closest(".field-block"),
           "denomination block",
         );
+
         expect(
           within(denominationBlock).getByText("Scraped"),
         ).toBeInTheDocument();
@@ -447,6 +470,7 @@ import type { Note } from "../types/domain";
 
     test("announces a scrape that changes nothing instead of staying silent", async () => {
       expect.hasAssertions();
+
       const user = userEvent.setup();
       vi.mocked(getNote).mockResolvedValue({
         note: { ...notePayload(), grade: "65 EPQ" },
@@ -471,6 +495,7 @@ import type { Note } from "../types/domain";
 
     test("reports keeping the current values when every conflict is kept", async () => {
       expect.hasAssertions();
+
       const user = userEvent.setup();
       vi.mocked(scrapePreview).mockResolvedValue({
         scraped_data: { denomination: "1 Dollar" },
@@ -493,6 +518,7 @@ import type { Note } from "../types/domain";
       await findScrapeStatus(
         "No fields changed; the current values were kept.",
       );
+
       expect(screen.getByLabelText("Denomination")).toHaveValue("TWOTEST");
       expect(
         screen.queryByRole("button", { name: "Undo" }),
@@ -501,6 +527,7 @@ import type { Note } from "../types/domain";
 
     test("cancelling the conflict review keeps the filled fields and reports them", async () => {
       expect.hasAssertions();
+
       const user = userEvent.setup();
       vi.mocked(getNote).mockResolvedValue({
         note: { ...notePayload(), grade: "" },
@@ -522,6 +549,7 @@ import type { Note } from "../types/domain";
       await user.click(screen.getByRole("button", { name: "Cancel" }));
 
       await findScrapeStatus("Filled 1 field from PMG.");
+
       expect(screen.getByLabelText("Grade")).toHaveValue("65 EPQ");
       expect(screen.getByLabelText("Denomination")).toHaveValue("TWOTEST");
       expect(screen.getByRole("button", { name: "Undo" })).toBeInTheDocument();
@@ -529,6 +557,7 @@ import type { Note } from "../types/domain";
 
     test("keeps the zero-updates guidance when only the URL infers a company", async () => {
       expect.hasAssertions();
+
       const user = userEvent.setup();
       vi.mocked(getNote).mockResolvedValue({
         note: { ...notePayload(), grading_company: "" },
@@ -556,6 +585,7 @@ import type { Note } from "../types/domain";
 
     test("keeps scraped images when the page yields no text fields", async () => {
       expect.hasAssertions();
+
       const user = userEvent.setup();
       vi.mocked(getNote).mockResolvedValue({
         note: { ...notePayload(), grading_company: "" },
@@ -587,6 +617,7 @@ import type { Note } from "../types/domain";
 
     test("keeps the scrape report inside the URL field's label row", async () => {
       expect.hasAssertions();
+
       const user = userEvent.setup();
       vi.mocked(getNote).mockResolvedValue({
         note: { ...notePayload(), grade: "" },
@@ -616,6 +647,7 @@ import type { Note } from "../types/domain";
             within(urlBlock).getByText("URL").closest(".field-label-row"),
             "url label row",
           );
+
           // The report shares the label row instead of adding a row under the URL
           // input, so the paired cell beside it is never stretched.
           expect(labelRow).toContainElement(scrapeReport());
@@ -628,6 +660,7 @@ import type { Note } from "../types/domain";
 
     test("a field edited after the scrape drops its scraped mark", async () => {
       expect.hasAssertions();
+
       const user = userEvent.setup();
       vi.mocked(getNote).mockResolvedValue({
         note: { ...notePayload(), grade: "" },
@@ -651,6 +684,7 @@ import type { Note } from "../types/domain";
           screen.getByLabelText("Grade").closest(".field-block"),
           "Grade block",
         );
+
         expect(within(gradeBlock).getByText("Scraped")).toBeInTheDocument();
         expect(
           screen.getByRole("button", { name: "Undo" }),
@@ -663,6 +697,7 @@ import type { Note } from "../types/domain";
           within(gradeBlock).queryByText("Scraped"),
         ).not.toBeInTheDocument();
       }
+
       // The only scraped value is now the user's, so there is nothing to undo.
       expect(
         screen.queryByRole("button", { name: "Undo" }),

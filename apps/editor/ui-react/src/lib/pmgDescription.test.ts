@@ -72,6 +72,7 @@ describe("extractPmgDescriptionFields", () => {
       ),
     ).toEqual({ denomination: "10 Centi", issueDate: "ca. 1970s" });
   });
+
   test("keeps a spaced date range instead of treating it as a qualifier", () => {
     expect.hasAssertions();
     expect(

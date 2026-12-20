@@ -74,6 +74,7 @@ describe("firstAvailableNoteImage", () => {
 
   test("falls back to the back when there is no front", () => {
     expect.hasAssertions();
+
     const backOnly = makeNote({
       updated_at: "v1",
       images: [
@@ -101,6 +102,7 @@ describe("firstAvailableNoteImage", () => {
 describe("pickBackImage", () => {
   test("prefers the back thumbnail and falls back to full", () => {
     expect.hasAssertions();
+
     const withBack = makeNote({
       updated_at: "rev-2",
       images: [

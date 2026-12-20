@@ -19,10 +19,12 @@ function requireMatch(source: string, pattern: RegExp): RegExpMatchArray {
 describe("showcase category header", () => {
   test("the title rule reaches the section's right edge across the menu gutter", () => {
     expect.hasAssertions();
+
     const gutter = requireMatch(
       styles,
       /--showcase-category-menu-gutter:\s*36px/,
     );
+
     expect(gutter).not.toBeNull();
     expect(styles).toMatch(
       /padding-right:\s*var\(--showcase-category-menu-gutter\)/,
@@ -33,6 +35,7 @@ describe("showcase category header", () => {
         styles,
         /\.showcase-category-rule\s*\{([^}]*)\}/,
       );
+
       expect(rule).not.toBeNull();
       expect(rule[1]).toMatch(/align-self:\s*stretch/);
       expect(rule[1]).toMatch(

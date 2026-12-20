@@ -28,6 +28,7 @@ afterEach(() => {
 describe("usePacedMove", () => {
   test("the first press moves immediately and later presses wait", () => {
     expect.hasAssertions();
+
     const { result } = renderHook(() => usePacedMove()),
       moves: number[] = [];
 
@@ -42,17 +43,20 @@ describe("usePacedMove", () => {
     act(() => {
       vi.advanceTimersByTime(DEFAULT_INTERVAL_MS - 1);
     });
+
     expect(moves).toEqual([1]);
 
     act(() => {
       vi.advanceTimersByTime(1);
     });
+
     // Only the newest press in the window survives.
     expect(moves).toEqual([1, LATEST_MOVE]);
   });
 
   test("a press after the interval moves without waiting", () => {
     expect.hasAssertions();
+
     const { result } = renderHook(() => usePacedMove()),
       moves: number[] = [];
 
@@ -70,26 +74,31 @@ describe("usePacedMove", () => {
 
   test("a single tap settles quickly", () => {
     expect.hasAssertions();
+
     const { result } = renderHook(() => usePacedMove());
 
     act(() => {
       result.current.requestMove(() => {});
     });
+
     expect(result.current.walking).toBe(true);
 
     act(() => {
       vi.advanceTimersByTime(DEFAULT_DISCRETE_SETTLE_MS - 1);
     });
+
     expect(result.current.walking).toBe(true);
 
     act(() => {
       vi.advanceTimersByTime(1);
     });
+
     expect(result.current.walking).toBe(false);
   });
 
   test("taps inside the continuous window keep the longer settle", () => {
     expect.hasAssertions();
+
     const { result } = renderHook(() => usePacedMove());
 
     act(() => {
@@ -103,16 +112,19 @@ describe("usePacedMove", () => {
     act(() => {
       vi.advanceTimersByTime(DEFAULT_SETTLE_MS - 1);
     });
+
     expect(result.current.walking).toBe(true);
 
     act(() => {
       vi.advanceTimersByTime(1);
     });
+
     expect(result.current.walking).toBe(false);
   });
 
   test("a tap just inside the interval still settles like a single tap", () => {
     expect.hasAssertions();
+
     const { result } = renderHook(() =>
       usePacedMove({
         intervalMs: CUSTOM_INTERVAL_MS,
@@ -132,16 +144,19 @@ describe("usePacedMove", () => {
     act(() => {
       vi.advanceTimersByTime(REMAINING_INTERVAL_MS);
     });
+
     expect(result.current.walking).toBe(true);
 
     act(() => {
       vi.advanceTimersByTime(CUSTOM_DISCRETE_SETTLE_MS);
     });
+
     expect(result.current.walking).toBe(false);
   });
 
   test("a burst keeps walking true for the longer settle window", () => {
     expect.hasAssertions();
+
     const { result } = renderHook(() =>
       usePacedMove({
         intervalMs: DEFAULT_INTERVAL_MS,
@@ -160,21 +175,25 @@ describe("usePacedMove", () => {
     act(() => {
       vi.advanceTimersByTime(DEFAULT_HALF_INTERVAL_MS);
     });
+
     expect(result.current.walking).toBe(true);
 
     act(() => {
       vi.advanceTimersByTime(DEFAULT_SETTLE_MS - 1);
     });
+
     expect(result.current.walking).toBe(true);
 
     act(() => {
       vi.advanceTimersByTime(1);
     });
+
     expect(result.current.walking).toBe(false);
   });
 
   test("walking stays true until the settle window ends", () => {
     expect.hasAssertions();
+
     const { result } = renderHook(() =>
       usePacedMove({
         intervalMs: DEFAULT_INTERVAL_MS,
@@ -186,21 +205,25 @@ describe("usePacedMove", () => {
     act(() => {
       result.current.requestMove(() => {});
     });
+
     expect(result.current.walking).toBe(true);
 
     act(() => {
       vi.advanceTimersByTime(DEFAULT_SETTLE_MS - 1);
     });
+
     expect(result.current.walking).toBe(true);
 
     act(() => {
       vi.advanceTimersByTime(1);
     });
+
     expect(result.current.walking).toBe(false);
   });
 
   test("another move restarts the settle window", () => {
     expect.hasAssertions();
+
     const { result } = renderHook(() =>
       usePacedMove({
         intervalMs: DEFAULT_INTERVAL_MS,
@@ -221,16 +244,19 @@ describe("usePacedMove", () => {
     act(() => {
       vi.advanceTimersByTime(DEFAULT_SETTLE_MS - 1);
     });
+
     expect(result.current.walking).toBe(true);
 
     act(() => {
       vi.advanceTimersByTime(1);
     });
+
     expect(result.current.walking).toBe(false);
   });
 
   test("cancelling drops the pending move without disturbing the next press", () => {
     expect.hasAssertions();
+
     const { result } = renderHook(() => usePacedMove()),
       moves: number[] = [];
 
@@ -243,16 +269,19 @@ describe("usePacedMove", () => {
     act(() => {
       vi.advanceTimersByTime(DEFAULT_INTERVAL_MS);
     });
+
     expect(moves).toEqual([1]);
 
     act(() => {
       result.current.requestMove(() => moves.push(LATEST_MOVE));
     });
+
     expect(moves).toEqual([1, LATEST_MOVE]);
   });
 
   test("unmounting drops a pending move", () => {
     expect.hasAssertions();
+
     const { result, unmount } = renderHook(() => usePacedMove()),
       moves: number[] = [];
 

@@ -94,6 +94,7 @@ import { useTableReorder } from "./useTableReorder";
   describe("useTableReorder guards", () => {
     test("ignores invalid row reorders, selections, keyboard moves, and notches", async () => {
       expect.hasAssertions();
+
       const { result, options } = setup();
 
       act(() => {
@@ -102,6 +103,7 @@ import { useTableReorder } from "./useTableReorder";
         result.current.handleSelectionReorder(1);
         result.current.handleUndoReorder();
       });
+
       expect(api.reorderNotes).not.toHaveBeenCalled();
       expect(options.setNotes).not.toHaveBeenCalled();
 
@@ -111,18 +113,22 @@ import { useTableReorder } from "./useTableReorder";
         void result.current.handleReorder(1, 1, "before");
         void result.current.handleReorder(2, 1, "after");
       });
+
       expect(api.reorderNotes).not.toHaveBeenCalled();
     });
 
     test("does nothing for keyboard moves without a collection or focused row", () => {
       expect.hasAssertions();
+
       const noCollection = setup({ collectionId: null });
       act(() => {
         noCollection.result.current.handleKeyboardReorder(1);
         noCollection.result.current.handleRowReorder(1, 1);
         void noCollection.result.current.handleReorder(1, 2, "before");
       });
+
       expect(api.reorderNotes).not.toHaveBeenCalled();
+
       noCollection.unmount();
 
       {
@@ -132,11 +138,13 @@ import { useTableReorder } from "./useTableReorder";
           noFocus.result.current.handleKeyboardReorder(1);
         });
       }
+
       expect(api.reorderNotes).not.toHaveBeenCalled();
     });
 
     test("blocks selection and drag reorders while a save is in flight", async () => {
       expect.hasAssertions();
+
       let resolve!: (value: unknown) => void;
       api.reorderNotes.mockReturnValueOnce(
         new Promise((res) => {
@@ -154,6 +162,7 @@ import { useTableReorder } from "./useTableReorder";
         result.current.handleSelectionReorder(1);
         void result.current.handleReorder(1, 2, "before");
       });
+
       expect(api.reorderNotes).toHaveBeenCalledTimes(1);
 
       await act(async () => {
@@ -166,6 +175,7 @@ import { useTableReorder } from "./useTableReorder";
         });
       });
       await waitFor(() => expect(result.current.reorderLoading).toBe(false));
+
       expect(options.setNotes).toHaveBeenCalled();
     });
   });
@@ -173,12 +183,14 @@ import { useTableReorder } from "./useTableReorder";
   describe("useTableReorder persistence", () => {
     test("saves a keyboard burst on unmount", () => {
       expect.hasAssertions();
+
       vi.useFakeTimers();
       const { result, unmount, notesRef } = setup();
 
       act(() => {
         result.current.handleKeyboardReorder(1);
       });
+
       expect(notesRef.current.map((note) => note.id)).toEqual([
         2,
         1,
@@ -186,11 +198,13 @@ import { useTableReorder } from "./useTableReorder";
       ]);
 
       unmount();
+
       expect(api.reorderNotes).toHaveBeenCalledWith([2, 1, LAST_NOTE_ID], 1);
     });
 
     test("flushes a keyboard burst after the debounce and records undo", async () => {
       expect.hasAssertions();
+
       vi.useFakeTimers();
       const { result, options } = setup();
 
@@ -208,6 +222,7 @@ import { useTableReorder } from "./useTableReorder";
       await act(async () => {
         vi.advanceTimersByTime(0);
       });
+
       expect(result.current.reorderAnnouncement).toBe(
         "Moved to position 2 of 3",
       );
@@ -215,6 +230,7 @@ import { useTableReorder } from "./useTableReorder";
 
     test("rolls back a failed keyboard save and drops queued moves", async () => {
       expect.hasAssertions();
+
       vi.useFakeTimers();
       const error = new Error("save failed");
       api.reorderNotes.mockRejectedValueOnce(error);
@@ -240,12 +256,15 @@ import { useTableReorder } from "./useTableReorder";
 
     test("commits a dragged order immediately", async () => {
       expect.hasAssertions();
+
       const { result } = setup();
 
       await act(async () => {
         await result.current.handleReorder(1, LAST_NOTE_ID, "after");
       });
+
       expect(api.reorderNotes).toHaveBeenCalledWith([2, LAST_NOTE_ID, 1], 1);
+
       await act(async () => {
         await Promise.resolve();
       });
@@ -253,6 +272,7 @@ import { useTableReorder } from "./useTableReorder";
       await act(async () => {
         await result.current.handleReorder(LAST_NOTE_ID, 1, "after");
       });
+
       expect(api.reorderNotes).toHaveBeenLastCalledWith(
         [2, 1, LAST_NOTE_ID],
         1,
@@ -261,12 +281,14 @@ import { useTableReorder } from "./useTableReorder";
 
     test("moves selection runs and skips blocked runs", async () => {
       expect.hasAssertions();
+
       const { result, selectedIdsRef } = setup();
 
       selectedIdsRef.current = [1, 2];
       await act(async () => {
         result.current.handleSelectionReorder(1);
       });
+
       expect(api.reorderNotes).toHaveBeenCalledWith([LAST_NOTE_ID, 1, 2], 1);
 
       api.reorderNotes.mockClear();
@@ -274,6 +296,7 @@ import { useTableReorder } from "./useTableReorder";
       await act(async () => {
         result.current.handleSelectionReorder(-1);
       });
+
       expect(api.reorderNotes).not.toHaveBeenCalled();
     });
   });

@@ -190,6 +190,7 @@ import { defaultTableState } from "../lib/notesTableState";
   describe("moving notes from the table", () => {
     test("the bulk bar puts Move to… before Delete, and hides it with one collection", async () => {
       expect.hasAssertions();
+
       const user = userEvent.setup();
       {
         const { unmount } = renderTable();
@@ -206,6 +207,7 @@ import { defaultTableState } from "../lib/notesTableState";
                 (button) =>
                   button.getAttribute("aria-label") ?? button.textContent,
               );
+
             expect(labels).toEqual([
               "Move 1 selected note up",
               "Move 1 selected note down",
@@ -229,6 +231,7 @@ import { defaultTableState } from "../lib/notesTableState";
         const singleBar = screen.getByRole("region", {
           name: "Selection actions",
         });
+
         expect(
           within(singleBar).queryByRole("button", { name: "Move to…" }),
         ).not.toBeInTheDocument();
@@ -240,6 +243,7 @@ import { defaultTableState } from "../lib/notesTableState";
 
     test("the row menu keeps Move to… above the rule that sets Delete apart", async () => {
       expect.hasAssertions();
+
       const user = userEvent.setup();
       {
         const { unmount } = renderTable();
@@ -266,6 +270,7 @@ import { defaultTableState } from "../lib/notesTableState";
               const separatorIndex = children.findIndex(
                 (child) => child.className === "row-actions-menu-separator",
               );
+
               expect(separatorIndex).toBeGreaterThan(0);
               expect(children[separatorIndex - 1].textContent).toContain(
                 "Move down",
@@ -287,6 +292,7 @@ import { defaultTableState } from "../lib/notesTableState";
       renderTable({ collectionList: [collections[0]] });
       {
         const singleMenu = await openRowMenu(user, "AAAA");
+
         expect(
           within(singleMenu).queryByRole("menuitem", { name: "Move to…" }),
         ).not.toBeInTheDocument();
@@ -298,6 +304,7 @@ import { defaultTableState } from "../lib/notesTableState";
 
     test("a bulk move keeps the table's order and redirects by default", async () => {
       expect.hasAssertions();
+
       const user = userEvent.setup();
       renderTable();
 
@@ -312,6 +319,7 @@ import { defaultTableState } from "../lib/notesTableState";
         const dialog = await screen.findByRole("dialog", {
           name: "Move 2 notes",
         });
+
         expect(
           within(dialog).getByRole("combobox", { name: "Collection" }),
         ).toHaveValue("Other");
@@ -331,6 +339,7 @@ import { defaultTableState } from "../lib/notesTableState";
         });
         expect(currentRoute()).toBe("/catalog/collections/2/view");
       });
+
       expect(await screen.findByRole("status")).toHaveTextContent(
         "Moved 2 notes to Other.",
       );
@@ -338,6 +347,7 @@ import { defaultTableState } from "../lib/notesTableState";
 
     test("a redirect reopens the table with the default sort", async () => {
       expect.hasAssertions();
+
       const user = userEvent.setup();
       // This harness keeps the same NotesTable props across the redirect, so the
       // reset lands on the collection it is showing.
@@ -368,6 +378,7 @@ import { defaultTableState } from "../lib/notesTableState";
 
     test("a row menu move of one note sends a list of one", async () => {
       expect.hasAssertions();
+
       const user = userEvent.setup();
       renderTable();
 
@@ -393,6 +404,7 @@ import { defaultTableState } from "../lib/notesTableState";
 
     test("before a note picks that note from the destination", async () => {
       expect.hasAssertions();
+
       const user = userEvent.setup();
       renderTable();
 
@@ -423,6 +435,7 @@ import { defaultTableState } from "../lib/notesTableState";
 
     test("Before/After cannot be confirmed without a reference note", async () => {
       expect.hasAssertions();
+
       const user = userEvent.setup();
       renderTable();
 
@@ -449,6 +462,7 @@ import { defaultTableState } from "../lib/notesTableState";
             requireElement(picker.closest("button"), "note picker button"),
           );
         }
+
         expect(
           within(dialog).getByRole("button", { name: "Move" }),
         ).toBeEnabled();
@@ -457,6 +471,7 @@ import { defaultTableState } from "../lib/notesTableState";
 
     test("choosing the same collection does nothing and clears the selection", async () => {
       expect.hasAssertions();
+
       const user = userEvent.setup();
       renderTable();
 
@@ -469,6 +484,7 @@ import { defaultTableState } from "../lib/notesTableState";
       await waitFor(() => {
         expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
       });
+
       expect(moveNotes).not.toHaveBeenCalled();
       expect(screen.queryByRole("status")).not.toBeInTheDocument();
       expect(currentRoute()).toBe("/catalog/collections/1/view");
@@ -480,6 +496,7 @@ import { defaultTableState } from "../lib/notesTableState";
 
     test("turning the redirect off stays on this table with a toast", async () => {
       expect.hasAssertions();
+
       const user = userEvent.setup();
       renderTable();
 

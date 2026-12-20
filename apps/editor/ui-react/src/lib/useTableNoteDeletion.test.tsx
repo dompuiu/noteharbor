@@ -70,10 +70,12 @@ import { useTableNoteDeletion } from "./useTableNoteDeletion";
   describe("useTableNoteDeletion bulk delete", () => {
     test("ignores empty selection and declined confirmation", async () => {
       expect.hasAssertions();
+
       const empty = setup({ selectedIds: [] });
       await act(async () => {
         await empty.result.current.handleBulkDelete();
       });
+
       expect(api.deleteNote).not.toHaveBeenCalled();
 
       {
@@ -84,15 +86,18 @@ import { useTableNoteDeletion } from "./useTableNoteDeletion";
           await declined.result.current.handleBulkDelete();
         });
       }
+
       expect(api.deleteNote).not.toHaveBeenCalled();
     });
 
     test("deletes selected notes and clears the selection", async () => {
       expect.hasAssertions();
+
       const { result, options } = setup();
       await act(async () => {
         await result.current.handleBulkDelete();
       });
+
       expect(api.deleteNote).toHaveBeenCalledWith(1, 1);
       expect(options.landFocusAfterDelete).toHaveBeenCalled();
       expect(options.setSelectedIds).toHaveBeenCalledWith([]);
@@ -101,6 +106,7 @@ import { useTableNoteDeletion } from "./useTableNoteDeletion";
       await act(async () => {
         await result.current.handleBulkDelete();
       });
+
       expect(options.deferredRowFocusNoteIdRef.current).toBeNull();
       expect(options.setActionError).toHaveBeenCalledWith("bulk failed");
     });
@@ -109,6 +115,7 @@ import { useTableNoteDeletion } from "./useTableNoteDeletion";
   describe("useTableNoteDeletion single delete and copy", () => {
     test("finds a slideshow-only note and hides a broken thumbnail", async () => {
       expect.hasAssertions();
+
       const requestConfirmation = vi.fn(async (_options: unknown) => false);
       {
         const { result } = setup({
@@ -119,6 +126,7 @@ import { useTableNoteDeletion } from "./useTableNoteDeletion";
           await result.current.handleDeleteNote(1, { fromSlideshow: true });
         });
       }
+
       expect(requestConfirmation).toHaveBeenCalled();
       expect(api.deleteNote).not.toHaveBeenCalled();
 
@@ -137,6 +145,7 @@ import { useTableNoteDeletion } from "./useTableNoteDeletion";
             {
               const image = view.container.querySelector("img")!;
               fireEvent.error(image);
+
               expect(image).toHaveProperty("hidden", true);
             }
           }
@@ -144,6 +153,7 @@ import { useTableNoteDeletion } from "./useTableNoteDeletion";
         {
           const filterSelected = confirming.options.setSelectedIds.mock
             .calls[0]?.[0] as (ids: number[]) => number[];
+
           expect(filterSelected([1, 2])).toEqual([2]);
         }
       }
@@ -151,13 +161,16 @@ import { useTableNoteDeletion } from "./useTableNoteDeletion";
 
     test("reports delete and clipboard failures", async () => {
       expect.hasAssertions();
+
       api.deleteNote.mockRejectedValueOnce(new Error("delete failed"));
       const { result, options } = setup();
 
       await act(async () => {
         const deleted = await result.current.handleDeleteNote(1);
+
         expect(deleted).toBe(false);
       });
+
       expect(options.setActionError).toHaveBeenCalledWith("delete failed");
 
       Object.defineProperty(navigator, "clipboard", {
@@ -171,6 +184,7 @@ import { useTableNoteDeletion } from "./useTableNoteDeletion";
       await act(async () => {
         await result.current.handleCopyNoteDetails(note);
       });
+
       expect(options.setActionError).toHaveBeenCalledWith(
         "Could not copy note details to clipboard.",
       );

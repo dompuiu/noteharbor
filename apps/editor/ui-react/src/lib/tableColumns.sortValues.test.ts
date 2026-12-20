@@ -60,10 +60,12 @@ describe("parseNoteDate", () => {
 describe("parseDenominationValue", () => {
   test("compares denominations in the same unit", () => {
     expect.hasAssertions();
+
     // Bani are a hundredth of a leu: comparing printed amounts alone would
     // put 25 Bani above 1 Leu.
     const ascending = ["25 Bani", "1 Leu", "5 Lei", "100 Lei", "1,000 Lei"],
       values = ascending.map(parseDenominationValue).map(numberOrFail);
+
     expect(values).toEqual([...values].sort((left, right) => left - right));
   });
 

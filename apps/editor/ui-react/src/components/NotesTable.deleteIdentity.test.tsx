@@ -145,6 +145,7 @@ beforeEach(() => {
 describe("a delete confirmation names the note", () => {
   test("the title carries the catalog number, not just the shared denomination", async () => {
     expect.hasAssertions();
+
     const user = userEvent.setup();
     renderTable();
     await screen.findByText("M2");
@@ -164,6 +165,7 @@ describe("a delete confirmation names the note", () => {
 
   test("the dialog shows the note's own picture", async () => {
     expect.hasAssertions();
+
     const user = userEvent.setup();
     renderTable();
     await screen.findByText("M1");
@@ -174,6 +176,7 @@ describe("a delete confirmation names the note", () => {
           dialog.querySelector(".confirm-note-thumb"),
           "confirm note thumbnail",
         );
+
       expect(thumbnail).not.toBeNull();
       expect(thumbnail.getAttribute("src")).toContain("front-thumbnail.webp");
     }
@@ -181,6 +184,7 @@ describe("a delete confirmation names the note", () => {
 
   test("a bulk delete lists the notes it is about to remove", async () => {
     expect.hasAssertions();
+
     const user = userEvent.setup(),
       { container } = renderTable();
     await screen.findByText("M1");
@@ -198,6 +202,7 @@ describe("a delete confirmation names the note", () => {
 
     {
       const dialog = await screen.findByRole("dialog");
+
       expect(
         within(dialog).getByText("Delete 3 selected notes?"),
       ).toBeInTheDocument();
@@ -206,20 +211,24 @@ describe("a delete confirmation names the note", () => {
       // unanswered confirmation must not read as if the delete already ran.
       {
         const bulkDelete = container.querySelector(".table-bulk-bar-delete");
+
         expect(bulkDelete).toBeEnabled();
         expect(bulkDelete).toHaveTextContent("Delete");
       }
+
       expect(screen.queryByRole("button", { name: "Working..." })).toBeNull();
 
       {
         const listed = [...dialog.querySelectorAll("li")].map(
           (item) => item.textContent,
         );
+
         expect(listed).toHaveLength(SELECTED_NOTE_COUNT);
         expect(listed[0]).toContain("M1");
         expect(listed[1]).toContain("M2");
         expect(listed[2]).toContain("M3");
       }
+
       expect(dialog.textContent).not.toContain("more");
     }
   });

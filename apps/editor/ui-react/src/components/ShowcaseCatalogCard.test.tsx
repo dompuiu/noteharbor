@@ -77,11 +77,13 @@ function visibleImage(card: HTMLElement): HTMLElement {
 describe("ShowcaseCatalogCard face flip", () => {
   test("hover reveals the flip control but keeps the front", () => {
     expect.hasAssertions();
+
     render(<ShowcaseCatalogCard node={noteNode(note())} />);
 
     const card = screen.getByRole("button", {
       name: "Pick 22a · 1917 · 1 leu",
     });
+
     expect(card).toHaveAttribute("aria-pressed", "false");
     expect(card.querySelector(".showcase-card-flip")).toBeNull();
     expect(visibleImage(card)).toHaveAttribute(
@@ -92,17 +94,20 @@ describe("ShowcaseCatalogCard face flip", () => {
     {
       const cell = requireElement(card.closest(".showcase-cell"));
       fireEvent.mouseEnter(cell);
+
       expect(card.querySelector(".showcase-card-flip")).not.toBeNull();
       expect(card).toHaveAttribute("aria-pressed", "false");
 
       fireEvent.mouseLeave(cell);
     }
+
     expect(card.querySelector(".showcase-card-flip")).toBeNull();
     expect(card).toHaveAttribute("aria-pressed", "false");
   });
 
   test("focus reveals the control without swapping", () => {
     expect.hasAssertions();
+
     render(<ShowcaseCatalogCard node={noteNode(note())} />);
 
     const card = screen.getByRole("button", {
@@ -116,6 +121,7 @@ describe("ShowcaseCatalogCard face flip", () => {
 
   test("the whole cell reveals the control, including the ownership footer", () => {
     expect.hasAssertions();
+
     render(<ShowcaseCatalogCard node={noteNode(note())} />);
 
     const card = screen.getByRole("button", {
@@ -127,18 +133,25 @@ describe("ShowcaseCatalogCard face flip", () => {
       });
 
     fireEvent.mouseEnter(cell);
+
     expect(card.querySelector(".showcase-card-flip")).not.toBeNull();
+
     fireEvent.mouseLeave(cell);
+
     expect(card.querySelector(".showcase-card-flip")).toBeNull();
 
     act(() => footer.focus());
+
     expect(card.querySelector(".showcase-card-flip")).not.toBeNull();
+
     act(() => footer.blur());
+
     expect(card.querySelector(".showcase-card-flip")).toBeNull();
   });
 
   test("the flip control shows the back and never opens the card", async () => {
     expect.hasAssertions();
+
     const onOpenNote = vi.fn();
     render(
       <ShowcaseCatalogCard node={noteNode(note())} onOpenNote={onOpenNote} />,
@@ -163,6 +176,7 @@ describe("ShowcaseCatalogCard face flip", () => {
       await userEvent.click(
         requireElement(card.querySelector(".showcase-card-flip")),
       );
+
       expect(card).toHaveAttribute("aria-pressed", "false");
       expect(visibleImage(card)).toHaveAttribute(
         "src",
@@ -173,6 +187,7 @@ describe("ShowcaseCatalogCard face flip", () => {
 
   test("clicking the card body while back opens the note at that face", async () => {
     expect.hasAssertions();
+
     const onOpenNote = vi.fn();
     render(
       <ShowcaseCatalogCard node={noteNode(note())} onOpenNote={onOpenNote} />,
@@ -188,6 +203,7 @@ describe("ShowcaseCatalogCard face flip", () => {
       );
 
       await userEvent.click(card);
+
       expect(onOpenNote).toHaveBeenCalledWith(
         expect.objectContaining({ id: 20 }),
         "back",
@@ -198,6 +214,7 @@ describe("ShowcaseCatalogCard face flip", () => {
 
   test("leaving the card returns to the front", async () => {
     expect.hasAssertions();
+
     render(<ShowcaseCatalogCard node={noteNode(note())} />);
 
     const card = screen.getByRole("button", {
@@ -207,9 +224,11 @@ describe("ShowcaseCatalogCard face flip", () => {
     await userEvent.click(
       requireElement(card.querySelector(".showcase-card-flip")),
     );
+
     expect(card).toHaveAttribute("aria-pressed", "true");
 
     fireEvent.mouseLeave(requireElement(card.closest(".showcase-cell")));
+
     expect(card).toHaveAttribute("aria-pressed", "false");
     expect(card.querySelector(".showcase-card-flip")).toBeNull();
     expect(card).not.toHaveFocus();
@@ -221,6 +240,7 @@ describe("ShowcaseCatalogCard face flip", () => {
 
   test("blurring the card returns to the front", async () => {
     expect.hasAssertions();
+
     render(<ShowcaseCatalogCard node={noteNode(note())} />);
 
     const card = screen.getByRole("button", {
@@ -228,14 +248,17 @@ describe("ShowcaseCatalogCard face flip", () => {
     });
     act(() => card.focus());
     fireEvent.keyDown(card, { key: "ArrowRight", shiftKey: true });
+
     expect(card).toHaveAttribute("aria-pressed", "true");
 
     act(() => card.blur());
+
     expect(card).toHaveAttribute("aria-pressed", "false");
   });
 
   test("Shift or Ctrl plus an arrow flips; a plain arrow does not", () => {
     expect.hasAssertions();
+
     render(<ShowcaseCatalogCard node={noteNode(note())} />);
 
     const card = screen.getByRole("button", {
@@ -244,18 +267,22 @@ describe("ShowcaseCatalogCard face flip", () => {
     act(() => card.focus());
 
     fireEvent.keyDown(card, { key: "ArrowRight" });
+
     expect(card).toHaveAttribute("aria-pressed", "false");
 
     fireEvent.keyDown(card, { key: "ArrowRight", shiftKey: true });
+
     expect(card).toHaveAttribute("aria-pressed", "true");
     expect(card).toHaveFocus();
 
     fireEvent.keyDown(card, { key: "ArrowLeft", ctrlKey: true });
+
     expect(card).toHaveAttribute("aria-pressed", "false");
   });
 
   test("a front-only note has no flip control and never swaps", () => {
     expect.hasAssertions();
+
     render(<ShowcaseCatalogCard node={noteNode(note({ images: [FRONT] }))} />);
 
     const card = screen.getByRole("button", {
@@ -266,12 +293,15 @@ describe("ShowcaseCatalogCard face flip", () => {
 
     expect(card.querySelector(".showcase-card-flip")).toBeNull();
     expect(card).not.toHaveAttribute("aria-pressed");
+
     fireEvent.keyDown(card, { key: "ArrowRight", shiftKey: true });
+
     expect(card).not.toHaveAttribute("aria-pressed");
   });
 
   test("a back-only note shows the back and has no flip control", () => {
     expect.hasAssertions();
+
     render(<ShowcaseCatalogCard node={noteNode(note({ images: [BACK] }))} />);
 
     const card = screen.getByRole("button", {
@@ -290,6 +320,7 @@ describe("ShowcaseCatalogCard face flip", () => {
 
   test("the auction rail layout flips the same way", async () => {
     expect.hasAssertions();
+
     render(<ShowcaseCatalogCard layout="rail" node={noteNode(note())} />);
 
     const card = screen.getByRole("button", {
@@ -309,6 +340,7 @@ describe("ShowcaseCatalogCard face flip", () => {
 
   test("an entry card draws the well, not a note's notes", () => {
     expect.hasAssertions();
+
     render(<ShowcaseCatalogCard node={entryNode()} />);
 
     const card = screen.getByRole("button", {
@@ -322,6 +354,7 @@ describe("ShowcaseCatalogCard face flip", () => {
 
   test("the auction rail says a shell holds no specimen", () => {
     expect.hasAssertions();
+
     render(<ShowcaseCatalogCard layout="rail" node={entryNode()} />);
 
     const card = screen.getByRole("button", {
@@ -351,6 +384,7 @@ describe("ShowcaseCatalogCard placeholder notes", () => {
 
   test("the library label reads the placeholder's notes in the shared block", () => {
     expect.hasAssertions();
+
     render(<ShowcaseCatalogCard node={unseenEntry("Hunt the overprint.")} />);
 
     const card = screen.getByRole("button", {
@@ -375,6 +409,7 @@ describe("ShowcaseCatalogCard placeholder notes", () => {
 
   test("the auction rail reads the placeholder's notes under the date", () => {
     expect.hasAssertions();
+
     render(
       <ShowcaseCatalogCard
         layout="rail"

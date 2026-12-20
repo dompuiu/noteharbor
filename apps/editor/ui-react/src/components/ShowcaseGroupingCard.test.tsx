@@ -87,6 +87,7 @@ function renderCard(node: ShowcaseNode, options: RenderCardOptions = {}) {
 describe("ShowcaseGroupingCard folio", () => {
   test("one header carries the grip, name and actions menu", () => {
     expect.hasAssertions();
+
     const { container } = renderCard(groupingNode([noteNode()])),
       card = screen.getByRole("button", {
         name: "Open grouping 1 leu - Tip 1 (1915-1938)",
@@ -113,9 +114,11 @@ describe("ShowcaseGroupingCard folio", () => {
     expect(
       container.querySelector(".showcase-grouping-action"),
     ).toHaveTextContent("Open");
+
     // The card is tabbed before the actions menu, matching catalog cards.
     {
       const buttons = container.querySelectorAll("button");
+
       expect(buttons[0]).toBe(card);
       expect(buttons[1]).toBe(menu);
     }
@@ -123,6 +126,7 @@ describe("ShowcaseGroupingCard folio", () => {
 
   test("the footer summarizes direct children and no count sits in the header", () => {
     expect.hasAssertions();
+
     const node = groupingNode([
         noteNode(FIRST_NOTE_NODE_ID),
         noteNode(SECOND_NOTE_NODE_ID),
@@ -142,6 +146,7 @@ describe("ShowcaseGroupingCard folio", () => {
       ]),
       { container } = renderCard(node),
       summary = container.querySelector(".showcase-grouping-summary");
+
     expect(summary).toHaveTextContent("2 notes · 1 placeholder · 1 grouping");
     expect(
       container.querySelector(".showcase-grouping-head"),
@@ -155,6 +160,7 @@ describe("ShowcaseGroupingCard folio", () => {
 
   test("an empty grouping says so in the footer and shows a neutral cover", () => {
     expect.hasAssertions();
+
     const { container } = renderCard(groupingNode([]));
 
     expect(screen.getByText("No items yet")).toBeInTheDocument();
@@ -165,6 +171,7 @@ describe("ShowcaseGroupingCard folio", () => {
 
   test("the resolved cover is the image and the button opens the grouping", async () => {
     expect.hasAssertions();
+
     const onOpen = vi.fn(),
       cover = note(DEFAULT_NOTE_ID),
       { container } = renderCard(
@@ -184,6 +191,7 @@ describe("ShowcaseGroupingCard folio", () => {
     );
 
     await userEvent.click(card);
+
     expect(onOpen).toHaveBeenCalledTimes(1);
     expect(container.querySelector(".showcase-card--grouping")).toBe(card);
   });
@@ -192,6 +200,7 @@ describe("ShowcaseGroupingCard folio", () => {
 describe("ShowcaseGroupingCard rail label", () => {
   test("the Auction rail turns the grouping into a cover/identity split", () => {
     expect.hasAssertions();
+
     const { container } = renderCard(
         groupingNode([
           noteNode(FIRST_NOTE_NODE_ID),
@@ -210,9 +219,11 @@ describe("ShowcaseGroupingCard rail label", () => {
     expect(card).toHaveClass("showcase-card--grouping-rail");
     expect(rail).not.toBeNull();
     expect(rail).toHaveTextContent("Grouping");
+
     // The folder leads the kicker, as it leads the folio header.
     {
       const kickerIcon = rail.querySelector(".showcase-grouping-kicker svg");
+
       expect(kickerIcon).not.toBeNull();
       expect(kickerIcon).toHaveClass("showcase-grouping-kicker-icon");
     }
@@ -220,9 +231,11 @@ describe("ShowcaseGroupingCard rail label", () => {
       const nameText = requireElement(
         rail.querySelector(".showcase-grouping-name-text"),
       );
+
       expect(nameText).not.toBeNull();
       expect(nameText.querySelector("svg")).toBeNull();
     }
+
     expect(rail).toHaveTextContent("3 notes");
     expect(
       rail.querySelector(".showcase-grouping-rail-count"),
@@ -238,6 +251,7 @@ describe("ShowcaseGroupingCard rail label", () => {
 
   test("the rail label still carries the grip and menu outside the button", () => {
     expect.hasAssertions();
+
     const { container } = renderCard(
         groupingNode([noteNode(FIRST_NOTE_NODE_ID)]),
         {
@@ -255,6 +269,7 @@ describe("ShowcaseGroupingCard rail label", () => {
 
   test("the rail count counts records, not nested containers", () => {
     expect.hasAssertions();
+
     const { container } = renderCard(
         groupingNode([
           noteNode(FIRST_NOTE_NODE_ID),
@@ -268,6 +283,7 @@ describe("ShowcaseGroupingCard rail label", () => {
         { layout: "rail" },
       ),
       count = container.querySelector(".showcase-grouping-rail-count");
+
     expect(count).toHaveTextContent("2");
     expect(
       container.querySelector(".showcase-grouping-summary"),
@@ -276,6 +292,7 @@ describe("ShowcaseGroupingCard rail label", () => {
 
   test("an empty rail label skips the zero count", () => {
     expect.hasAssertions();
+
     const { container } = renderCard(groupingNode([]), { layout: "rail" });
 
     expect(

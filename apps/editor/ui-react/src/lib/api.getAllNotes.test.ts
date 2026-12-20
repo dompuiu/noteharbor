@@ -21,6 +21,7 @@ afterEach(() => {
 describe("getAllNotes", () => {
   test("fans out per collection and flattens in sidebar order with collection context", async () => {
     expect.hasAssertions();
+
     const fetchMock = vi.fn(async (url: string) =>
       url === "/api/collections/2/notes"
         ? jsonResponse(HTTP_OK_STATUS, {
@@ -68,6 +69,7 @@ describe("getAllNotes", () => {
         },
       ]);
     }
+
     expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([
       "/api/collections/1/notes",
       "/api/collections/2/notes",
@@ -76,6 +78,7 @@ describe("getAllNotes", () => {
 
   test("rejects the whole list when one collection fails", async () => {
     expect.hasAssertions();
+
     vi.stubGlobal(
       "fetch",
       vi.fn(async (url: string) =>
@@ -95,6 +98,7 @@ describe("getAllNotes", () => {
 
   test("an empty collection list makes no requests", async () => {
     expect.hasAssertions();
+
     const fetchMock = vi.fn();
     vi.stubGlobal("fetch", fetchMock);
 
@@ -104,6 +108,7 @@ describe("getAllNotes", () => {
 
   test("a field projection narrows every per-collection request", async () => {
     expect.hasAssertions();
+
     const fetchMock = vi.fn(async (_url: string, _options?: RequestInit) =>
       jsonResponse(HTTP_OK_STATUS, { notes: [] }),
     );

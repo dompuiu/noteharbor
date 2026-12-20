@@ -63,6 +63,7 @@ beforeEach(() => {
 describe("LastVisitedRouteSync in the desktop app", () => {
   test("persists page changes to localStorage and the desktop preference", async () => {
     expect.hasAssertions();
+
     const setLastVisitedRoute = vi
       .fn()
       .mockResolvedValue("/catalog/collections/1/view");
@@ -87,6 +88,7 @@ describe("LastVisitedRouteSync in the desktop app", () => {
 
   test("a hash-only walk does not rewrite the persisted route", async () => {
     expect.hasAssertions();
+
     const setLastVisitedRoute = vi.fn().mockResolvedValue(null);
     window.noteHarborDesktop = {
       getLastVisitedRoute: vi.fn().mockResolvedValue(null),
@@ -98,6 +100,7 @@ describe("LastVisitedRouteSync in the desktop app", () => {
     await waitFor(() =>
       expect(setLastVisitedRoute).toHaveBeenCalledWith("/catalog/all-notes"),
     );
+
     expect(setLastVisitedRoute).toHaveBeenCalledTimes(1);
 
     fireEvent.click(screen.getByRole("button", { name: "note 2" }));
@@ -108,11 +111,13 @@ describe("LastVisitedRouteSync in the desktop app", () => {
         "/catalog/all-notes#slideshow/3",
       ),
     );
+
     expect(setLastVisitedRoute).toHaveBeenCalledTimes(1);
   });
 
   test("restores the remembered page when booting on /", async () => {
     expect.hasAssertions();
+
     const getLastVisitedRoute = vi
       .fn()
       .mockResolvedValue("/catalog/import-export");
@@ -128,11 +133,13 @@ describe("LastVisitedRouteSync in the desktop app", () => {
         "/catalog/import-export",
       ),
     );
+
     expect(getLastVisitedRoute).toHaveBeenCalledTimes(1);
   });
 
   test("restores from localStorage when no desktop bridge exists", async () => {
     expect.hasAssertions();
+
     window.localStorage.setItem(
       LAST_VISITED_ROUTE_STORAGE_KEY,
       "/portfolio/showcases/2/view",
@@ -149,6 +156,7 @@ describe("LastVisitedRouteSync in the desktop app", () => {
 
   test("stays on / without a remembered page", async () => {
     expect.hasAssertions();
+
     renderWithSync(["/"]);
 
     await waitFor(() =>

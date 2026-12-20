@@ -129,6 +129,7 @@ describe("ShowcaseNotePicker filter bar", () => {
   // it clickable above that scrim.
   test("its filter menus carry the raised layer class", async () => {
     expect.hasAssertions();
+
     const user = userEvent.setup();
 
     renderPicker();
@@ -137,6 +138,7 @@ describe("ShowcaseNotePicker filter bar", () => {
     await user.click(filterFieldButton());
     {
       const menu = await screen.findByRole("menu", { name: "Filter field" });
+
       expect(menu).toHaveClass("showcase-picker-popover");
     }
 
@@ -148,12 +150,14 @@ describe("ShowcaseNotePicker filter bar", () => {
       const suggestions = await screen.findByRole("listbox", {
         name: "Tag suggestions",
       });
+
       expect(suggestions).toHaveClass("showcase-picker-popover");
     }
   });
 
   test("commits chips with Replace and clears another field's chips", async () => {
     expect.hasAssertions();
+
     const user = userEvent.setup();
 
     renderPicker();
@@ -186,6 +190,7 @@ describe("ShowcaseNotePicker filter bar", () => {
 
   test("Add mode widens the same field's OR run", async () => {
     expect.hasAssertions();
+
     const user = userEvent.setup();
 
     renderPicker();
@@ -208,6 +213,7 @@ describe("ShowcaseNotePicker filter bar", () => {
 
   test("ranges and negation reach the picker like the Table", async () => {
     expect.hasAssertions();
+
     const user = userEvent.setup();
 
     renderPicker();
@@ -215,12 +221,14 @@ describe("ShowcaseNotePicker filter bar", () => {
       const dialog = await screen.findByRole("dialog", { name: "Add notes" });
 
       await user.type(filterInput("Catalog"), "22-25{Enter}");
+
       expect(rowLabels(dialog)).toEqual([
         "1 leu · 1917 22 Kingdom",
         "2 lei · 1950 22a Kingdom",
       ]);
 
       await commitChip(user, "Denomination", "!2 lei");
+
       expect(rowLabels(dialog)).toEqual([
         "1 leu · 1917 22 Kingdom",
         "1 leu · 1920 220 Inflation",
@@ -231,6 +239,7 @@ describe("ShowcaseNotePicker filter bar", () => {
 
   test("sorts from the header and reverses the direction", async () => {
     expect.hasAssertions();
+
     const user = userEvent.setup();
 
     renderPicker();
@@ -257,6 +266,7 @@ describe("ShowcaseNotePicker filter bar", () => {
         "1 leu · 1920 220 Inflation",
       ]);
     }
+
     expect(
       screen.getByRole("button", { name: "Sort by Note, descending" }),
     ).toBeInTheDocument();
@@ -264,6 +274,7 @@ describe("ShowcaseNotePicker filter bar", () => {
 
   test("filters by collection and tags", async () => {
     expect.hasAssertions();
+
     const user = userEvent.setup();
 
     renderPicker();
@@ -271,6 +282,7 @@ describe("ShowcaseNotePicker filter bar", () => {
       const dialog = await screen.findByRole("dialog", { name: "Add notes" });
 
       await commitChip(user, "Collection", "Kingdom");
+
       expect(rowLabels(dialog)).toEqual([
         "1 leu · 1917 22 Kingdom",
         "2 lei · 1950 22a Kingdom",
@@ -280,12 +292,14 @@ describe("ShowcaseNotePicker filter bar", () => {
       // the Add latch.
       await user.click(filterModeButton("Add"));
       await commitChip(user, "Tags", "Rare");
+
       expect(rowLabels(dialog)).toEqual(["2 lei · 1950 22a Kingdom"]);
     }
   });
 
   test("sorts by collection order and a third click restores the default order", async () => {
     expect.hasAssertions();
+
     const user = userEvent.setup();
 
     renderPicker();
@@ -323,6 +337,7 @@ describe("ShowcaseNotePicker filter bar", () => {
         "5 lei · 1943 M1 Inflation",
       ]);
     }
+
     expect(
       screen.getByRole("button", { name: "Sort by Collection" }),
     ).toBeInTheDocument();

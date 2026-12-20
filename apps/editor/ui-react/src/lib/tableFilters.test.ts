@@ -102,6 +102,7 @@ describe("dedupe", () => {
 
   test("appending keeps the chips already in the rail", () => {
     expect.hasAssertions();
+
     const current = [makeCondition("grade", "PMG")],
       incoming = [
         makeCondition("grade", "pmg"),
@@ -129,6 +130,7 @@ describe("commit modes", () => {
 
   test("Replace clears every field's chips", () => {
     expect.hasAssertions();
+
     const current = [
         chip("grading_company", "PMG"),
         chip("catalog_number", "22"),
@@ -143,6 +145,7 @@ describe("commit modes", () => {
 
   test("Replace drops every field, including a negated chip", () => {
     expect.hasAssertions();
+
     const current = [
         chip("catalog_number", "22"),
         chip("grading_company", "PMG"),
@@ -157,6 +160,7 @@ describe("commit modes", () => {
 
   test("Add keeps the field's existing chips", () => {
     expect.hasAssertions();
+
     const current = [chip("catalog_number", "22")],
       incoming = parseFilterInput("catalog_number", "23").conditions;
 
@@ -170,6 +174,7 @@ describe("commit modes", () => {
 describe("the 100 value cap", () => {
   test("a range of exactly 100 values commits", () => {
     expect.hasAssertions();
+
     const parsed = parseFilterInput("catalog_number", "1-100");
 
     expect(parsed.tooWide).toBe(false);

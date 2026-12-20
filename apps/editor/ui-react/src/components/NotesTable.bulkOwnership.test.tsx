@@ -141,6 +141,7 @@ async function chooseOwnership(
 describe("bulk ownership from the selection bar", () => {
   test("one Ownership… action opens a panel and writes only after Apply", async () => {
     expect.hasAssertions();
+
     const user = userEvent.setup();
     renderTable();
 
@@ -150,6 +151,7 @@ describe("bulk ownership from the selection bar", () => {
 
     {
       const bar = screen.getByRole("region", { name: "Selection actions" });
+
       expect(within(bar).getByText("3 selected")).toBeInTheDocument();
       // The pair of write-on-click buttons is gone: one panel stages the state.
       expect(
@@ -163,11 +165,13 @@ describe("bulk ownership from the selection bar", () => {
         const ownershipButton = within(bar).getByRole("button", {
           name: "Ownership…",
         });
+
         expect(ownershipButton).toHaveAttribute("aria-haspopup", "dialog");
         expect(ownershipButton).toHaveAttribute("aria-expanded", "false");
 
         {
           const panel = await openOwnershipPanel(user);
+
           expect(ownershipButton).toHaveAttribute("aria-expanded", "true");
           expect(updateNotesOwned).not.toHaveBeenCalled();
 
@@ -183,6 +187,7 @@ describe("bulk ownership from the selection bar", () => {
         true,
       );
     });
+
     expect(
       await screen.findByText("Marked 3 notes as owned"),
     ).toBeInTheDocument();
@@ -195,6 +200,7 @@ describe("bulk ownership from the selection bar", () => {
 
   test("Unowned writes only the selected rows, in table order", async () => {
     expect.hasAssertions();
+
     notesDb = [
       note(1, "AAAA", true),
       note(2, "BBBB", true),
@@ -207,6 +213,7 @@ describe("bulk ownership from the selection bar", () => {
 
     {
       const panel = await openOwnershipPanel(user);
+
       expect(
         within(panel).getByText("2 of 2 currently owned"),
       ).toBeInTheDocument();
@@ -221,11 +228,13 @@ describe("bulk ownership from the selection bar", () => {
         false,
       );
     });
+
     expect(notesDb.map((entry) => entry.owned)).toEqual([false, true, false]);
   });
 
   test("Escape closes the panel without writing", async () => {
     expect.hasAssertions();
+
     const user = userEvent.setup();
     renderTable();
 
@@ -233,6 +242,7 @@ describe("bulk ownership from the selection bar", () => {
 
     {
       const panel = await openOwnershipPanel(user);
+
       expect(within(panel).getByRole("radio", { name: "Owned" })).toHaveFocus();
     }
 
@@ -242,6 +252,7 @@ describe("bulk ownership from the selection bar", () => {
       screen.queryByRole("dialog", { name: "Ownership" }),
     ).not.toBeInTheDocument();
     expect(updateNotesOwned).not.toHaveBeenCalled();
+
     await waitFor(() => {
       expect(screen.getByRole("button", { name: "Ownership…" })).toHaveFocus();
     });
@@ -249,6 +260,7 @@ describe("bulk ownership from the selection bar", () => {
 
   test("a failed write keeps the panel and names the failure", async () => {
     expect.hasAssertions();
+
     vi.mocked(updateNotesOwned).mockRejectedValueOnce(
       new Error("Ownership could not be saved."),
     );
@@ -265,6 +277,7 @@ describe("bulk ownership from the selection bar", () => {
         await within(panel).findByText("Ownership could not be saved."),
       ).toBeInTheDocument();
     }
+
     expect(screen.getByRole("dialog", { name: "Ownership" })).toHaveFocus();
     expect(
       screen.getByRole("region", { name: "Selection actions" }),

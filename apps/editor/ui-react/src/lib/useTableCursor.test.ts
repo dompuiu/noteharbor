@@ -53,6 +53,7 @@ describe("useTableCursor", () => {
 
   test("focuses a mounted row and paints the cursor", () => {
     expect.hasAssertions();
+
     const rows = [note(1), note(2)],
       { result } = renderHook(() => useTableCursor({ rows })),
       row = rowElement();
@@ -67,6 +68,7 @@ describe("useTableCursor", () => {
 
   test("queues focus for a row that has not mounted yet", () => {
     expect.hasAssertions();
+
     const rows = [note(1), note(2)],
       after = vi.fn(),
       { result } = renderHook(() => useTableCursor({ rows }));
@@ -85,11 +87,13 @@ describe("useTableCursor", () => {
 
       expect(document.activeElement).toBe(row);
     }
+
     expect(after).toHaveBeenCalledTimes(1);
   });
 
   test("moves the cursor and hands off before the first row", () => {
     expect.hasAssertions();
+
     const rows = [note(1), note(2), note(THIRD_NOTE_ID)],
       { result } = renderHook(() => useTableCursor({ rows })),
       first = rowElement(),
@@ -121,11 +125,13 @@ describe("useTableCursor", () => {
       expect(targetId).toBeNull();
       expect(onBeforeFirst).toHaveBeenCalledTimes(1);
     }
+
     expect(result.current.activeNoteId).toBeNull();
   });
 
   test("pages from the focused row and pins the target to the top", () => {
     expect.hasAssertions();
+
     const rows = Array.from({ length: 10 }, (_, index) => note(index + 1)),
       { result } = renderHook(() => useTableCursor({ rows })),
       scroller = document.createElement("div");
@@ -154,6 +160,7 @@ describe("useTableCursor", () => {
 
   test("reveals an off-screen row by centering it", () => {
     expect.hasAssertions();
+
     const rows = Array.from({ length: 10 }, (_, index) => note(index + 1)),
       { result } = renderHook(() => useTableCursor({ rows }));
 
@@ -169,14 +176,17 @@ describe("useTableCursor", () => {
 
   test("marks and clears the cursor", () => {
     expect.hasAssertions();
+
     const rows = [note(1)],
       { result } = renderHook(() => useTableCursor({ rows }));
 
     act(() => result.current.markActiveNote(1));
+
     expect(result.current.activeNoteId).toBe(1);
     expect(result.current.lastActiveNoteIdRef.current).toBe(1);
 
     act(() => result.current.clearRowCursor());
+
     expect(result.current.activeNoteId).toBeNull();
     expect(result.current.focusedRowIdRef.current).toBeNull();
   });

@@ -29,6 +29,7 @@ afterEach(() => {
 describe("useOperationStatus", () => {
   test("polls slowly when nothing is transferring", async () => {
     expect.hasAssertions();
+
     vi.useFakeTimers();
     renderHook(() => useOperationStatus(false));
 
@@ -37,16 +38,19 @@ describe("useOperationStatus", () => {
     await act(async () => {
       await vi.advanceTimersByTimeAsync(SLOW_POLL_JUST_BEFORE_TICK_MS);
     });
+
     expect(getOperationStatus).toHaveBeenCalledTimes(1);
 
     await act(async () => {
       await vi.advanceTimersByTimeAsync(1);
     });
+
     expect(getOperationStatus).toHaveBeenCalledTimes(2);
   });
 
   test("polls fast while a transfer runs", async () => {
     expect.hasAssertions();
+
     vi.useFakeTimers();
     renderHook(() => useOperationStatus(true));
 
@@ -59,6 +63,7 @@ describe("useOperationStatus", () => {
 
   test("keeps the last status when a poll fails", async () => {
     expect.hasAssertions();
+
     vi.useFakeTimers();
     vi.mocked(getOperationStatus)
       .mockResolvedValueOnce({
@@ -73,6 +78,7 @@ describe("useOperationStatus", () => {
     await act(async () => {
       await vi.advanceTimersByTimeAsync(0);
     });
+
     expect(result.current.currentOperation).toBe("export_archive");
 
     await act(async () => {

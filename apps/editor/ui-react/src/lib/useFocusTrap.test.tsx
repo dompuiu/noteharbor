@@ -29,6 +29,7 @@ function setup(options: Parameters<typeof useFocusTrap>[1] = {}) {
 describe("useFocusTrap", () => {
   test("wraps Tab from the last control to the first", () => {
     expect.hasAssertions();
+
     const trap = setup();
 
     trap.last.focus();
@@ -42,6 +43,7 @@ describe("useFocusTrap", () => {
 
   test("wraps Shift+Tab from the first control to the last", () => {
     expect.hasAssertions();
+
     const trap = setup();
 
     trap.first.focus();
@@ -57,6 +59,7 @@ describe("useFocusTrap", () => {
 
   test("dismisses on Escape and keeps the press off the surface", () => {
     expect.hasAssertions();
+
     const onDismiss = vi.fn(),
       trap = setup({ onDismiss }),
       event = new KeyboardEvent("keydown", {
@@ -74,6 +77,7 @@ describe("useFocusTrap", () => {
 
   test("holds Escape back while the dialog is not dismissible", () => {
     expect.hasAssertions();
+
     const onDismiss = vi.fn(),
       trap = setup({ dismissible: false, onDismiss }),
       event = new KeyboardEvent("keydown", {
@@ -91,6 +95,7 @@ describe("useFocusTrap", () => {
 
   test("skips controls hidden from the accessibility tree", () => {
     expect.hasAssertions();
+
     const { container, first, last } = panel(),
       hidden = document.createElement("button");
 
@@ -116,6 +121,7 @@ describe("useFocusTrap", () => {
 
   test("keeps Tab on a panel with no focusable control", () => {
     expect.hasAssertions();
+
     const container = document.createElement("div");
     document.body.append(container);
     {
@@ -139,6 +145,7 @@ describe("useFocusTrap", () => {
 
   test("does nothing while disabled", () => {
     expect.hasAssertions();
+
     const onDismiss = vi.fn(),
       trap = setup({ enabled: false, onDismiss });
 

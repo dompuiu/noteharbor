@@ -196,6 +196,7 @@ import { getNotes, moveNotes } from "../lib/api";
   describe("arriving in the destination collection after a move", () => {
     test("the moved notes are scrolled into view and the first one takes focus", async () => {
       expect.hasAssertions();
+
       const user = userEvent.setup();
       {
         const { container } = renderTable();
@@ -258,11 +259,13 @@ import { getNotes, moveNotes } from "../lib/api";
           });
         }
       }
+
       expect(screen.getByText("NOTE-4")).toBeInTheDocument();
     });
 
     test("a single note from the row menu lands in view and takes focus too", async () => {
       expect.hasAssertions();
+
       const user = userEvent.setup();
       {
         const { container } = renderTable();

@@ -50,6 +50,7 @@ function setup(
 describe("useTableSlideshow route guards", () => {
   test("returns early from navigation and preview helpers when inactive", () => {
     expect.hasAssertions();
+
     const table = setup(route()),
       { result, navigate } = table;
 
@@ -58,12 +59,14 @@ describe("useTableSlideshow route guards", () => {
     act(() => result.current.openPreview(1, "unknown"));
     act(() => result.current.movePreview(1));
     act(() => result.current.jumpToPreview(1));
+
     expect(result.current.jumpPreview("start")).toBe(false);
     expect(navigate).not.toHaveBeenCalled();
   });
 
   test("repairs a create route whose reference disappeared", () => {
     expect.hasAssertions();
+
     const { navigate } = setup(
       route({ kind: "create", afterId: 999, beforeId: null }),
     );
@@ -75,6 +78,7 @@ describe("useTableSlideshow route guards", () => {
 
   test("drops an invalid preview kind from a slideshow route", () => {
     expect.hasAssertions();
+
     const { navigate } = setup(
       route({ kind: "slideshow", noteId: 1, previewKind: "side" }),
     );
@@ -87,6 +91,7 @@ describe("useTableSlideshow route guards", () => {
 
   test("ignores preview moves when the route note is not in the slideshow", () => {
     expect.hasAssertions();
+
     const { result, navigate } = setup(
       route({ kind: "slideshow", noteId: 999, previewKind: "front" }),
     );
@@ -99,21 +104,25 @@ describe("useTableSlideshow route guards", () => {
 
   test("moves previews across notes and wraps to the other side", () => {
     expect.hasAssertions();
+
     const { result, navigate } = setup(
       route({ kind: "slideshow", noteId: 1, previewKind: "side" }),
     );
     navigate.mockClear();
 
     act(() => result.current.movePreview(1));
+
     expect(navigate).toHaveBeenCalled();
 
     act(() => result.current.openSlideshow(2));
+
     expect(navigate).toHaveBeenLastCalledWith(
       expect.stringContaining("#slideshow/2"),
       { replace: false },
     );
 
     act(() => result.current.closePreview(2));
+
     expect(navigate).toHaveBeenLastCalledWith(
       expect.stringContaining("#slideshow/2"),
       { replace: true },

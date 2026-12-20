@@ -22,6 +22,7 @@ describe("tableColumns edge cases", () => {
 
   test("columnSearchMatches rejects a blank needle", () => {
     expect.hasAssertions();
+
     const column = dataColumns.find((entry) => entry.key === "denomination")!;
 
     expect(

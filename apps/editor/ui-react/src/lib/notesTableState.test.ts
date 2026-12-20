@@ -62,6 +62,7 @@ describe("notes table state storage", () => {
 
   test("round-trips sort and columns", () => {
     expect.hasAssertions();
+
     saveTableState(collectionId, {
       sortKey: "denomination",
       sortDirection: "desc",
@@ -77,6 +78,7 @@ describe("notes table state storage", () => {
 
   test("ignores a sort key that no column sorts by", () => {
     expect.hasAssertions();
+
     window.localStorage.setItem(
       storageKey,
       savedState({ sortKey: "not_a_column" }),
@@ -87,6 +89,7 @@ describe("notes table state storage", () => {
 
   test("normalises an unknown sort direction to ascending", () => {
     expect.hasAssertions();
+
     window.localStorage.setItem(
       storageKey,
       savedState({ sortDirection: "sideways" }),
@@ -97,6 +100,7 @@ describe("notes table state storage", () => {
 
   test("drops column keys the picker cannot show", () => {
     expect.hasAssertions();
+
     window.localStorage.setItem(
       storageKey,
       savedState({
@@ -112,6 +116,7 @@ describe("notes table state storage", () => {
 
   test("falls back to every column when none of the saved ones is a field", () => {
     expect.hasAssertions();
+
     window.localStorage.setItem(
       storageKey,
       savedState({ visibleColumnKeys: ["id"] }),
@@ -124,6 +129,7 @@ describe("notes table state storage", () => {
 
   test("removes a corrupt payload instead of failing", () => {
     expect.hasAssertions();
+
     window.localStorage.setItem(storageKey, "{not json");
 
     expect(loadTableState(collectionId).sortKey).toBe(defaultSortKey);
@@ -132,6 +138,7 @@ describe("notes table state storage", () => {
 
   test("keeps filters, query and selection out of the payload", () => {
     expect.hasAssertions();
+
     saveTableState(collectionId, {
       sortKey: "denomination",
       sortDirection: "desc",
@@ -147,6 +154,7 @@ describe("notes table state storage", () => {
 
   test("does nothing without a saved collection id", () => {
     expect.hasAssertions();
+
     const missingCollectionId = null as unknown as number;
 
     saveTableState(missingCollectionId, {
@@ -161,6 +169,7 @@ describe("notes table state storage", () => {
 
   test("prunes the saved state of a deleted collection", () => {
     expect.hasAssertions();
+
     saveTableState(1, defaultTableState());
     saveTableState(2, defaultTableState());
     window.localStorage.setItem(
@@ -179,6 +188,7 @@ describe("notes table state storage", () => {
 
   test("clears every saved table state for an import", () => {
     expect.hasAssertions();
+
     saveTableState(1, defaultTableState());
     saveTableState(2, defaultTableState());
     window.localStorage.setItem(
@@ -204,6 +214,7 @@ describe("notes table state storage", () => {
 
   test("sweeps the legacy global and per-collection keys", () => {
     expect.hasAssertions();
+
     window.localStorage.setItem(
       "noteharbor.notesTableState",
       JSON.stringify({ filters: { denomination: "AAA" } }),
@@ -243,6 +254,7 @@ describe("desktop-backed table states", () => {
 
   test("restores every collection's saved structure before the first read", async () => {
     expect.hasAssertions();
+
     installBridge({
       getTableStates: vi.fn().mockResolvedValue({
         1: {
@@ -279,6 +291,7 @@ describe("desktop-backed table states", () => {
 
   test("a structure already in localStorage wins over the file", async () => {
     expect.hasAssertions();
+
     window.localStorage.setItem(
       storageKey,
       savedState({ sortKey: "grade", sortDirection: "asc" }),
@@ -300,6 +313,7 @@ describe("desktop-backed table states", () => {
 
   test("writes every saved change through the desktop bridge", () => {
     expect.hasAssertions();
+
     const bridge = installBridge();
 
     saveTableState(collectionId, defaultTableState());
@@ -312,6 +326,7 @@ describe("desktop-backed table states", () => {
 
   test("prunes the desktop copy of a deleted collection", () => {
     expect.hasAssertions();
+
     const bridge = installBridge();
     saveTableState(1, defaultTableState());
     saveTableState(2, defaultTableState());
@@ -325,6 +340,7 @@ describe("desktop-backed table states", () => {
 
   test("clears the desktop copy after an import", () => {
     expect.hasAssertions();
+
     const bridge = installBridge();
 
     clearAllTableStates();

@@ -63,11 +63,13 @@ beforeEach(() => {
 describe("ShowcaseNotePicker append mode", () => {
   test("embeds inline without its own modal shell or closing actions", async () => {
     expect.hasAssertions();
+
     vi.mocked(getAllNotes).mockResolvedValue({ notes: [note(1)] });
 
     renderEmbedded();
 
     const region = await screen.findByRole("region", { name: "Add notes" });
+
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     expect(region.querySelector(".showcase-picker-backdrop")).toBeNull();
     expect(
@@ -80,6 +82,7 @@ describe("ShowcaseNotePicker append mode", () => {
 
   test("excludes the entry's attached notes from the list and the count", async () => {
     expect.hasAssertions();
+
     vi.mocked(getAllNotes).mockResolvedValue({
       notes: [note(1), note(2), note(THIRD_NOTE_ID)],
     });
@@ -87,12 +90,14 @@ describe("ShowcaseNotePicker append mode", () => {
     renderEmbedded({ excludeNoteIds: [2] });
 
     const region = await screen.findByRole("region", { name: "Add notes" });
+
     expect(await within(region).findByText("2 notes")).toBeInTheDocument();
 
     {
       const boxes = within(region)
         .getAllByRole("checkbox")
         .filter((box) => box.closest(".showcase-note-row"));
+
       expect(boxes).toHaveLength(2);
       expect(boxes.map((box) => box.getAttribute("aria-label"))).toEqual([
         "Note 1 · 1917 22 Kingdom",
@@ -103,6 +108,7 @@ describe("ShowcaseNotePicker append mode", () => {
 
   test("chips each row Owned or Seen and sorts owned notes first", async () => {
     expect.hasAssertions();
+
     vi.mocked(getAllNotes).mockResolvedValue({
       notes: [
         note(1, { owned: false }),
@@ -128,6 +134,7 @@ describe("ShowcaseNotePicker append mode", () => {
 
   test("keeps multi-select and appends every picked note in one call", async () => {
     expect.hasAssertions();
+
     const notes = [note(1), note(2), note(THIRD_NOTE_ID)];
     vi.mocked(getAllNotes).mockResolvedValue({ notes });
     {
@@ -157,11 +164,13 @@ describe("ShowcaseNotePicker append mode", () => {
 
   test("says the list is exhausted when every note is already attached", async () => {
     expect.hasAssertions();
+
     vi.mocked(getAllNotes).mockResolvedValue({ notes: [note(1)] });
 
     renderEmbedded({ excludeNoteIds: [1] });
 
     const region = await screen.findByRole("region", { name: "Add notes" });
+
     expect(
       await within(region).findByText("Every note is already on this entry."),
     ).toBeInTheDocument();
@@ -169,6 +178,7 @@ describe("ShowcaseNotePicker append mode", () => {
 
   test("the standalone finder closes from the scrim but not from its panel", async () => {
     expect.hasAssertions();
+
     vi.mocked(getAllNotes).mockResolvedValue({ notes: [note(1)] });
     const onClose = vi.fn();
 
@@ -194,16 +204,19 @@ describe("ShowcaseNotePicker append mode", () => {
         within(dialog).getByRole("heading", { name: /Add notes/ }),
       );
     }
+
     expect(onClose).not.toHaveBeenCalled();
 
     fireEvent.click(
       requireElement(document.querySelector(".showcase-manager-backdrop")),
     );
+
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
   test("the unseen entry's standalone finder also chips and sorts owned first", async () => {
     expect.hasAssertions();
+
     vi.mocked(getAllNotes).mockResolvedValue({
       notes: [note(1, { owned: false }), note(2, { owned: true })],
     });
@@ -238,11 +251,13 @@ describe("ShowcaseNotePicker append mode", () => {
 
   test("still loads with the picker fields the draft finder uses", async () => {
     expect.hasAssertions();
+
     vi.mocked(getAllNotes).mockResolvedValue({ notes: [] });
 
     renderEmbedded();
 
     await screen.findByRole("region", { name: "Add notes" });
+
     expect(getAllNotes).toHaveBeenCalledWith(collections, showcasePickerFields);
   });
 });

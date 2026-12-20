@@ -6,9 +6,11 @@ import { ShowcaseCategoryTile } from "./ShowcaseCategoryTile";
 describe("ShowcaseCategoryTile", () => {
   test("the closed card explains the shared category pool", () => {
     expect.hasAssertions();
+
     render(<ShowcaseCategoryTile onOpen={vi.fn()} />);
 
     const card = screen.getByRole("button", { name: "New category" });
+
     expect(card).toHaveTextContent("New category");
     expect(card).toHaveTextContent(
       "Reuse a category from the pool or type a new name",
@@ -17,6 +19,7 @@ describe("ShowcaseCategoryTile", () => {
 
   test("delegates opening instead of rendering an inline form", async () => {
     expect.hasAssertions();
+
     const user = userEvent.setup(),
       onOpen = vi.fn();
     render(<ShowcaseCategoryTile onOpen={onOpen} />);

@@ -72,6 +72,7 @@ function renderTable() {
 
 function armHorizontalOverflow(container: HTMLElement): HTMLElement {
   const scroller = container.querySelector<HTMLElement>(".table-scroll-x");
+
   expect(scroller).not.toBeNull();
 
   {
@@ -148,6 +149,7 @@ beforeEach(() => {
 describe("NotesTable pinned identity columns", () => {
   test("keeps the control widths exact and gives every data column a width", async () => {
     expect.hasAssertions();
+
     const { container } = renderTable();
     await screen.findByText("Fr. 2300");
 
@@ -176,6 +178,7 @@ describe("NotesTable pinned identity columns", () => {
 
   test("keeps the control widths when tags is hidden", async () => {
     expect.hasAssertions();
+
     window.localStorage.setItem(
       "noteharbor.notesTableState.1",
       JSON.stringify({
@@ -195,6 +198,7 @@ describe("NotesTable pinned identity columns", () => {
 
   test("pins the drag cell, selection, display order, thumbnail and catalog at accumulated left offsets", async () => {
     expect.hasAssertions();
+
     renderTable();
     await screen.findByText("Fr. 2300");
 
@@ -231,6 +235,7 @@ describe("NotesTable pinned identity columns", () => {
 
   test("pins the matching header cells at the same offsets", async () => {
     expect.hasAssertions();
+
     const { container } = renderTable();
     await screen.findByText("Fr. 2300");
 
@@ -238,10 +243,12 @@ describe("NotesTable pinned identity columns", () => {
       const reorderHeader = requireElement(
         container.querySelector<HTMLElement>("thead th.drag-cell"),
       );
+
       expect(reorderHeader.style.getPropertyValue("--table-sticky-left")).toBe(
         "0px",
       );
     }
+
     expect(
       requireElement(
         screen.getByText("#").closest("th"),
@@ -261,6 +268,7 @@ describe("NotesTable pinned identity columns", () => {
 
   test("shows the pan shadow only while the columns are scrolled", async () => {
     expect.hasAssertions();
+
     const { container } = renderTable();
     await screen.findByText("Fr. 2300");
     {
@@ -270,6 +278,7 @@ describe("NotesTable pinned identity columns", () => {
 
       scroller.scrollLeft = 120;
       fireEvent.scroll(scroller);
+
       expect(scroller.classList.contains("is-scrolled-x")).toBe(true);
       // Pinned alignment is native sticky now, so no per-frame scroll offset is
       // written back to the scroller.
@@ -279,12 +288,14 @@ describe("NotesTable pinned identity columns", () => {
 
       scroller.scrollLeft = 0;
       fireEvent.scroll(scroller);
+
       expect(scroller.classList.contains("is-scrolled-x")).toBe(false);
     }
   });
 
   test("keeps the shadow state in sync when the keyboard pans", async () => {
     expect.hasAssertions();
+
     const { container } = renderTable(),
       user = userEvent.setup();
     await screen.findByText("Fr. 2300");
@@ -292,10 +303,12 @@ describe("NotesTable pinned identity columns", () => {
       const scroller = armHorizontalOverflow(container);
 
       await user.keyboard("l");
+
       expect(scroller.scrollLeft).toBe(PAN_STEP);
       expect(scroller.classList.contains("is-scrolled-x")).toBe(true);
 
       await user.keyboard("h");
+
       expect(scroller.scrollLeft).toBe(0);
       expect(scroller.classList.contains("is-scrolled-x")).toBe(false);
     }
@@ -303,6 +316,7 @@ describe("NotesTable pinned identity columns", () => {
 
   test("a pinned cell stays a pan surface", async () => {
     expect.hasAssertions();
+
     const { container } = renderTable(),
       catalog = await screen.findByText("Fr. 2300"),
       scroller = armHorizontalOverflow(container);
@@ -329,6 +343,7 @@ describe("NotesTable pinned identity columns", () => {
     await waitFor(() => {
       expect(scroller.scrollLeft).toBe(DRAG_PAN_SCROLL_LEFT);
     });
+
     expect(scroller.classList.contains("is-scrolled-x")).toBe(true);
   });
 });

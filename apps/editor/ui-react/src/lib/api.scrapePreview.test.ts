@@ -13,6 +13,7 @@ afterEach(() => {
 describe("scrapePreview timeout", () => {
   test("aborts the request and reports a friendly error when it outlives the timeout", async () => {
     expect.hasAssertions();
+
     vi.useFakeTimers();
     vi.stubGlobal(
       "fetch",
@@ -39,6 +40,7 @@ describe("scrapePreview timeout", () => {
 
   test("forwards the timeout to the server and does not abort a fast response", async () => {
     expect.hasAssertions();
+
     const fetchMock = vi.fn().mockResolvedValue({
       ok: true,
       json: async () => ({ scraped_data: {}, images: [] }),
@@ -50,8 +52,10 @@ describe("scrapePreview timeout", () => {
     });
 
     expect(fetchMock).toHaveBeenCalledTimes(1);
+
     {
       const [, options] = fetchMock.mock.calls[0] as [string, RequestInit];
+
       expect(JSON.parse(textValue(options.body ?? "{}"))).toEqual({
         url: "https://www.pmgnotes.com/certlookup/123",
         timeoutMs: 45_000,
@@ -62,6 +66,7 @@ describe("scrapePreview timeout", () => {
 
   test("turns a server navigation timeout into the friendly message", async () => {
     expect.hasAssertions();
+
     vi.stubGlobal(
       "fetch",
       vi.fn().mockResolvedValue({

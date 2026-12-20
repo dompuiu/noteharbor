@@ -38,42 +38,50 @@ function setup(overrides: Record<string, unknown> = {}) {
 describe("useNamedRecordsEditing validation", () => {
   test("rejects blank row edits and adds", async () => {
     expect.hasAssertions();
+
     const { result } = setup();
 
     act(() => result.current.setDraftName("   "));
     await act(async () => {
       await result.current.commitEdit(records[0]);
     });
+
     expect(result.current.error).toBe("A name is required.");
 
     act(() => result.current.beginAdd());
     await act(async () => {
       await result.current.commitAdd();
     });
+
     expect(result.current.error).toBe("A name is required.");
   });
 
   test("cancelling an edit refocuses the row and cancelling add focuses add", () => {
     expect.hasAssertions();
+
     const { result, options } = setup();
 
     act(() => result.current.beginEdit(records[0]));
     act(() => result.current.cancelEdit({ refocus: true }));
+
     expect(options.requestFocus).toHaveBeenCalledWith({ id: 1 });
     expect(result.current.editingId).toBeNull();
 
     act(() => result.current.cancelAdd());
+
     expect(options.requestFocus).toHaveBeenCalledWith({ add: true });
     expect(result.current.isAdding).toBe(false);
   });
 
   test("an unchanged name cancels the edit with focus", async () => {
     expect.hasAssertions();
+
     const { result, options } = setup();
     act(() => result.current.beginEdit(records[0]));
     await act(async () => {
       await result.current.commitEdit(records[0]);
     });
+
     expect(options.onUpdate).not.toHaveBeenCalled();
     expect(options.requestFocus).toHaveBeenCalledWith({ id: 1 });
   });
@@ -82,6 +90,7 @@ describe("useNamedRecordsEditing validation", () => {
 describe("useNamedRecordsEditing failures and guards", () => {
   test("reports update, create, delete, and default failures", async () => {
     expect.hasAssertions();
+
     const { result } = setup({
       onUpdate: vi.fn(async () => {
         throw new Error("update failed");
@@ -101,33 +110,39 @@ describe("useNamedRecordsEditing failures and guards", () => {
     await act(async () => {
       await result.current.commitEdit(records[1]);
     });
+
     expect(result.current.error).toBe("update failed");
 
     act(() => result.current.setDraftName("New"));
     await act(async () => {
       await result.current.commitAdd();
     });
+
     expect(result.current.error).toBe("create failed");
 
     await act(async () => {
       await result.current.requestDelete(records[0]);
     });
+
     expect(result.current.error).toBe("delete failed");
 
     await act(async () => {
       await result.current.setDefault(records[1]);
     });
+
     expect(result.current.error).toBe("default failed");
   });
 
   test("ignores deleting a default record and keyboard events from inner controls", async () => {
     expect.hasAssertions();
+
     const { result, options } = setup();
 
     await act(async () => {
       await result.current.requestDelete(records[0]);
       await result.current.setDefault(records[0]);
     });
+
     expect(options.onSetDefault).not.toHaveBeenCalled();
 
     act(() => {
@@ -141,21 +156,25 @@ describe("useNamedRecordsEditing failures and guards", () => {
         records[0],
       );
     });
+
     expect(result.current.editingId).toBeNull();
   });
 
   test("deletes with focus on the neighbour or anchor", async () => {
     expect.hasAssertions();
+
     const { result, options } = setup();
 
     await act(async () => {
       await result.current.requestDelete(records[0]);
     });
+
     expect(options.requestFocus).toHaveBeenCalledWith({ id: 2 });
 
     await act(async () => {
       await result.current.requestDelete(records[1]);
     });
+
     expect(options.requestFocus).toHaveBeenCalledWith({ anchor: true });
   });
 });

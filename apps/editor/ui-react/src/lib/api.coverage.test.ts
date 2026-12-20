@@ -124,6 +124,7 @@ class FakeXMLHttpRequest {
 describe("note form payloads", () => {
   test("builds multipart form data for file and url payloads", async () => {
     expect.hasAssertions();
+
     const fetchMock = stubJson({ note: { id: 1 } }),
       file = new File(["front"], "front.png", { type: "image/png" }),
       back = new Blob(["back"], { type: "image/png" }),
@@ -146,11 +147,14 @@ describe("note form payloads", () => {
 
     {
       const [url, options] = fetchMock.mock.calls[0] as [string, RequestInit];
+
       expect(url).toBe("/api/collections/7/notes");
       expect(options.method).toBe("POST");
       expect(options.headers).toBeUndefined();
+
       {
         const form = options.body as FormData;
+
         expect(form.getAll("tags")).toEqual(["silver", "rare"]);
         expect(form.get("image_front_full")).toBeInstanceOf(File);
         expect((form.get("image_front_full") as File).name).toBe("front.png");
@@ -178,6 +182,7 @@ describe("note form payloads", () => {
 
   test("ignores non-file image fields and uses JSON without file fields", async () => {
     expect.hasAssertions();
+
     const fetchMock = stubJson({ note: { id: 1 } }),
       payload = {
         ...makeNoteInput({ denomination: "20 lei" }),
@@ -189,6 +194,7 @@ describe("note form payloads", () => {
 
     {
       const [url, options] = fetchMock.mock.calls[0] as [string, RequestInit];
+
       expect(url).toBe("/api/notes/3");
       expect(options.method).toBe("PUT");
       expect(options.body).toBeInstanceOf(FormData);
@@ -207,6 +213,7 @@ describe("note form payloads", () => {
           string,
           RequestInit,
         ];
+
         expect(jsonUrl).toBe("/api/collections/9/notes/3");
         expect(JSON.parse(textValue(jsonOptions.body))).toMatchObject({
           denomination: "20 lei",
@@ -219,6 +226,7 @@ describe("note form payloads", () => {
 describe("collection API calls", () => {
   test("create, rename, delete, and reorder collections", async () => {
     expect.hasAssertions();
+
     const fetchMock = stubJson({ collection: { id: 1 }, collections: [] });
 
     await createCollection();
@@ -267,6 +275,7 @@ describe("collection API calls", () => {
 
   test("getNotes and getNote hit the scoped or global route", async () => {
     expect.hasAssertions();
+
     const fetchMock = stubJson({ notes: [], note: { id: 1 } });
 
     await getNotes();
@@ -284,6 +293,7 @@ describe("collection API calls", () => {
 
   test("notes mutations send the expected route and body", async () => {
     expect.hasAssertions();
+
     const fetchMock = stubJson({ notes: [], note: { id: 1 } });
 
     await reorderNotes(REORDERED_NOTE_IDS, COLLECTION_ID);
@@ -350,6 +360,7 @@ describe("collection API calls", () => {
 describe("misc API calls", () => {
   test("siblings and tags default missing arrays to empty", async () => {
     expect.hasAssertions();
+
     const fetchMock = stubJson({});
 
     await expect(getNoteSiblings(NOTE_ID)).resolves.toEqual([]);
@@ -365,6 +376,7 @@ describe("misc API calls", () => {
 
   test("operation status, categories, and showcase tree routes", async () => {
     expect.hasAssertions();
+
     const fetchMock = stubJson({ ok: true });
 
     await getOperationStatus();
@@ -393,6 +405,7 @@ describe("misc API calls", () => {
 
   test("showcase nodes create, update, replace, delete, and reorder", async () => {
     expect.hasAssertions();
+
     const fetchMock = stubJson({ node: { id: 1 }, nodes: [] });
 
     await createShowcaseNode(2, { node_type: "note" });
@@ -451,6 +464,7 @@ describe("misc API calls", () => {
 describe("archive import", () => {
   test("rejects a non-file value", async () => {
     expect.hasAssertions();
+
     vi.stubGlobal("XMLHttpRequest", FakeXMLHttpRequest);
 
     await expect(importArchive("not-a-file" as never)).rejects.toThrow(
@@ -460,6 +474,7 @@ describe("archive import", () => {
 
   test("uploads with progress, success, and error callbacks", async () => {
     expect.hasAssertions();
+
     FakeXMLHttpRequest.instances = [];
     vi.stubGlobal("XMLHttpRequest", FakeXMLHttpRequest);
     const progressEvents: unknown[] = [],
@@ -469,8 +484,10 @@ describe("archive import", () => {
       promise = importArchive(new File(["zip"], "backup.zip"), onProgress);
 
     expect(FakeXMLHttpRequest.instances).toHaveLength(1);
+
     {
       const xhr = FakeXMLHttpRequest.instances[0];
+
       expect(xhr.open).toHaveBeenCalledWith(
         "POST",
         "/api/archive/import?mode=replace",
@@ -488,6 +505,7 @@ describe("archive import", () => {
         total: 0,
       } as ProgressEvent);
       xhr.upload.onload?.();
+
       expect(progressEvents).toEqual([
         { loaded: 50, total: 100, percent: 50, phase: "uploading" },
         { loaded: 10, total: null, percent: null, phase: "uploading" },
@@ -498,20 +516,25 @@ describe("archive import", () => {
       xhr.responseText = JSON.stringify({ success: true });
       xhr.onload?.();
     }
+
     await expect(promise).resolves.toEqual({ success: true });
   });
 
   test("handles an error status and a transport error", async () => {
     expect.hasAssertions();
+
     FakeXMLHttpRequest.instances = [];
     vi.stubGlobal("XMLHttpRequest", FakeXMLHttpRequest);
 
     const first = importArchive(new Blob(["zip"]), undefined, ""),
       xhr = FakeXMLHttpRequest.instances[0];
+
     expect(xhr.open).toHaveBeenCalledWith("POST", "/api/archive/import");
+
     xhr.status = 503;
     xhr.responseText = JSON.stringify({ error: "Database unavailable." });
     xhr.onload?.();
+
     await expect(first).rejects.toMatchObject({ reason: "database" });
 
     {
@@ -520,12 +543,14 @@ describe("archive import", () => {
       secondXhr.status = 500;
       secondXhr.responseText = "not json";
       secondXhr.onload?.();
+
       await expect(second).rejects.toMatchObject({ reason: "generic" });
     }
   });
 
   test("rejects when the upload transport fails", async () => {
     expect.hasAssertions();
+
     FakeXMLHttpRequest.instances = [];
     vi.stubGlobal("XMLHttpRequest", FakeXMLHttpRequest);
 
@@ -540,6 +565,7 @@ describe("archive import", () => {
 describe("export archive edge cases", () => {
   test("passes a failed response through handleResponse", async () => {
     expect.hasAssertions();
+
     vi.stubGlobal(
       "fetch",
       vi.fn(async () =>
@@ -555,6 +581,7 @@ describe("export archive edge cases", () => {
 
   test("ignores an invalid omitted header and falls back to the default filename", async () => {
     expect.hasAssertions();
+
     window.URL.createObjectURL = vi.fn(() => "blob:mock");
     window.URL.revokeObjectURL = vi.fn();
     vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
@@ -586,6 +613,7 @@ describe("export archive edge cases", () => {
 describe("scrapePreview", () => {
   test("clamps oversized timeouts and rethrows non-timeout failures", async () => {
     expect.hasAssertions();
+
     vi.useFakeTimers();
     const fetchMock = vi.fn(async (_url: string, _options: RequestInit) => ({
       ok: true,
@@ -596,6 +624,7 @@ describe("scrapePreview", () => {
     await scrapePreview("https://example.invalid", { timeoutMs: 999_999 });
     {
       const options = fetchMock.mock.calls[0]?.[1];
+
       expect(JSON.parse(textValue(options.body))).toEqual({
         url: "https://example.invalid",
         timeoutMs: 120_000,
@@ -611,6 +640,7 @@ describe("scrapePreview", () => {
         json: async () => ({ error: "network down" }),
       }),
     );
+
     await expect(scrapePreview("https://example.invalid")).rejects.toThrow(
       "network down",
     );

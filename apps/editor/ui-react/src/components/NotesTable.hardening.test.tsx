@@ -141,6 +141,7 @@ beforeEach(() => {
 describe("NotesTable hardening: a failed load", () => {
   test("names the failure and offers the one recovery instead of a bare error line", async () => {
     expect.hasAssertions();
+
     vi.mocked(getNotes).mockRejectedValue(new Error("Failed to fetch"));
 
     renderTable();
@@ -161,10 +162,12 @@ describe("NotesTable hardening: a failed load", () => {
 
   test("the failure is announced, but the retry control is not part of the alert", async () => {
     expect.hasAssertions();
+
     vi.mocked(getNotes).mockRejectedValue(new Error("Failed to fetch"));
 
     const { container } = renderTable(),
       alert = await screen.findByRole("alert");
+
     expect(alert).toHaveTextContent("Couldn’t load this collection’s notes.");
     expect(alert).not.toContainElement(
       screen.getByRole("button", { name: "Try again" }),
@@ -184,6 +187,7 @@ describe("NotesTable hardening: a failed load", () => {
 
   test("Try again refetches the collection and puts the table back", async () => {
     expect.hasAssertions();
+
     const user = userEvent.setup();
     vi.mocked(getNotes)
       .mockRejectedValueOnce(new Error("Failed to fetch"))
@@ -205,6 +209,7 @@ describe("NotesTable hardening: a failed load", () => {
 
   test("a retry that fails again keeps the panel and its recovery", async () => {
     expect.hasAssertions();
+
     const user = userEvent.setup();
     vi.mocked(getNotes)
       .mockRejectedValueOnce(new Error("Failed to fetch"))
@@ -224,6 +229,7 @@ describe("NotesTable hardening: a failed load", () => {
     "a %s failure is left to the shell card instead of a second load panel",
     async (reason) => {
       expect.hasAssertions();
+
       const error = connectionError("Request failed.", reason);
       vi.mocked(getNotes).mockRejectedValue(error);
       {
@@ -246,6 +252,7 @@ describe("NotesTable hardening: a failed load", () => {
 
         expect(reported).toEqual([reason]);
       }
+
       expect(
         screen.queryByRole("heading", {
           name: "Couldn’t load this collection’s notes.",
@@ -256,6 +263,7 @@ describe("NotesTable hardening: a failed load", () => {
 
   test("a generic failure keeps the table's own panel", async () => {
     expect.hasAssertions();
+
     const error = connectionError("The query failed.", "generic");
     vi.mocked(getNotes).mockRejectedValue(error);
 
@@ -271,6 +279,7 @@ describe("NotesTable hardening: a failed load", () => {
 
   test("a notes load that loses the server reaches the shell's live state", async () => {
     expect.hasAssertions();
+
     const error = connectionError("Request failed.", "server");
     vi.mocked(getNotes).mockRejectedValue(error);
 
@@ -288,6 +297,7 @@ describe("NotesTable hardening: a failed load", () => {
 describe("NotesTable hardening: degenerate rows", () => {
   test("a note without a denomination still names itself in every control", async () => {
     expect.hasAssertions();
+
     vi.mocked(getNotes).mockResolvedValue({
       notes: [
         note(CATALOG_ONLY_NOTE_ID, {
@@ -310,6 +320,7 @@ describe("NotesTable hardening: degenerate rows", () => {
 
   test("a note with no name at all falls back to its id", async () => {
     expect.hasAssertions();
+
     vi.mocked(getNotes).mockResolvedValue({
       notes: [note(UNNAMED_NOTE_ID, { denomination: "", catalog_number: "" })],
     });
@@ -326,6 +337,7 @@ describe("NotesTable hardening: degenerate rows", () => {
   // 56px cell is noise; the dash every other empty cell shows is the truth.
   test("a thumbnail that fails to load falls back to the empty-cell dash", async () => {
     expect.hasAssertions();
+
     vi.mocked(getNotes).mockResolvedValue({
       notes: [
         note(1, {
@@ -355,6 +367,7 @@ describe("NotesTable hardening: degenerate rows", () => {
   // the title carries it to the pointer.
   test("a long value keeps its full text in the cell's title", async () => {
     expect.hasAssertions();
+
     const longDenomination =
       "1,000,000,000 Lei — provisional issue overprinted with a very long descriptive denomination";
 
@@ -367,6 +380,7 @@ describe("NotesTable hardening: degenerate rows", () => {
     {
       const cellText = await screen.findByText(longDenomination),
         cell = cellText.closest("td");
+
       expect(cell).toHaveAttribute("title", longDenomination);
     }
   });
@@ -377,6 +391,7 @@ describe("NotesTable hardening: a long filter chip", () => {
     "keeps the whole value in the chip's tooltip and still reads as a control",
     async () => {
       expect.hasAssertions();
+
       const user = userEvent.setup(),
         longValue = `denomination ${"x".repeat(LONG_CHIP_VALUE_LENGTH)}`;
       vi.mocked(getNotes).mockResolvedValue({
@@ -398,6 +413,7 @@ describe("NotesTable hardening: a long filter chip", () => {
         const chip = screen.getByRole("button", {
           name: `Edit Denomination filter ${longValue}`,
         });
+
         expect(chip).toHaveAttribute(
           "title",
           `Edit Denomination filter: ${longValue}`,
@@ -411,6 +427,7 @@ describe("NotesTable hardening: a long filter chip", () => {
 describe("NotesTable hardening: the result count", () => {
   test("announces the filtered count politely and counts one note in the singular", async () => {
     expect.hasAssertions();
+
     vi.mocked(getNotes).mockResolvedValue({
       notes: [note(1, { denomination: "AAAA" })],
     });
@@ -420,12 +437,14 @@ describe("NotesTable hardening: the result count", () => {
     const summary = await screen.findByText(
       "Showing 1 of 1 note · sorted by # ascending",
     );
+
     expect(summary).toHaveAttribute("aria-live", "polite");
     expect(summary).toHaveAttribute("aria-atomic", "true");
   });
 
   test("keeps the plural once the collection holds more than one note", async () => {
     expect.hasAssertions();
+
     vi.mocked(getNotes).mockResolvedValue({
       notes: [note(1), note(2)],
     });

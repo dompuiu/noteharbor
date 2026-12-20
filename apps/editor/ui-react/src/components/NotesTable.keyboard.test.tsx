@@ -164,12 +164,14 @@ import { getNotes, reorderNotes } from "../lib/api";
   describe("NotesTable keyboard focus inside a row", () => {
     test("Enter on the focused row opens the note", async () => {
       expect.hasAssertions();
+
       renderTable();
       const user = userEvent.setup();
       {
         const row = await findRow();
 
         row.focus();
+
         expect(row).toHaveFocus();
       }
 
@@ -182,6 +184,7 @@ import { getNotes, reorderNotes } from "../lib/api";
 
     test("Space on the focused row toggles its selection instead of opening the note", async () => {
       expect.hasAssertions();
+
       renderTable();
       const user = userEvent.setup();
       {
@@ -192,6 +195,7 @@ import { getNotes, reorderNotes } from "../lib/api";
           });
 
           row.focus();
+
           expect(row).toHaveFocus();
 
           await user.keyboard(" ");
@@ -204,11 +208,13 @@ import { getNotes, reorderNotes } from "../lib/api";
           expect(checkbox).not.toBeChecked();
         }
       }
+
       expect(currentHash()).not.toContain("slideshow");
     });
 
     test("Space on the denomination link toggles selection instead of scrolling", async () => {
       expect.hasAssertions();
+
       renderTable();
       const user = userEvent.setup();
       {
@@ -222,6 +228,7 @@ import { getNotes, reorderNotes } from "../lib/api";
 
             row.focus();
             link.focus();
+
             expect(link).toHaveFocus();
 
             // Space's browser default scrolls the table when focus is on a link.
@@ -240,6 +247,7 @@ import { getNotes, reorderNotes } from "../lib/api";
 
     test("Space on the actions button toggles selection instead of opening its menu", async () => {
       expect.hasAssertions();
+
       renderTable();
       const user = userEvent.setup();
       {
@@ -255,6 +263,7 @@ import { getNotes, reorderNotes } from "../lib/api";
 
             row.focus();
             actionsButton.focus();
+
             expect(actionsButton).toHaveFocus();
           }
 
@@ -272,6 +281,7 @@ import { getNotes, reorderNotes } from "../lib/api";
 
     test("ArrowDown from a focused row checkbox moves focus to the next row", async () => {
       expect.hasAssertions();
+
       vi.mocked(getNotes).mockResolvedValue({
         notes: [notePayload(1, "AAAA"), notePayload(2, "BBBB")],
       });
@@ -283,6 +293,7 @@ import { getNotes, reorderNotes } from "../lib/api";
         });
 
         checkbox.focus();
+
         expect(checkbox).toHaveFocus();
       }
 
@@ -298,12 +309,14 @@ import { getNotes, reorderNotes } from "../lib/api";
 
     test("Enter on a nested action button runs its own action, not the row's", async () => {
       expect.hasAssertions();
+
       renderTable();
       const user = userEvent.setup();
       {
         const row = await findRow();
 
         row.focus();
+
         expect(row).toHaveFocus();
       }
 
@@ -312,6 +325,7 @@ import { getNotes, reorderNotes } from "../lib/api";
           name: "Actions for ZZTEST",
         });
         actionsButton.focus();
+
         expect(actionsButton).toHaveFocus();
       }
 
@@ -322,6 +336,7 @@ import { getNotes, reorderNotes } from "../lib/api";
           name: "Delete",
         });
         deleteItem.focus();
+
         expect(deleteItem).toHaveFocus();
       }
 
@@ -329,18 +344,22 @@ import { getNotes, reorderNotes } from "../lib/api";
 
       {
         const dialog = await screen.findByRole("dialog");
+
         expect(
           within(dialog).getByRole("heading", { name: "Delete ZZTEST?" }),
         ).toBeInTheDocument();
+
         await user.click(
           within(dialog).getByRole("button", { name: "Cancel" }),
         );
       }
+
       expect(currentHash()).not.toContain("slideshow");
     });
 
     test("Space on the nested checkbox toggles selection instead of opening the note", async () => {
       expect.hasAssertions();
+
       renderTable();
       const user = userEvent.setup();
       {
@@ -358,11 +377,13 @@ import { getNotes, reorderNotes } from "../lib/api";
 
         expect(checkbox).toBeChecked();
       }
+
       expect(currentHash()).not.toContain("slideshow");
     });
 
     test("Escape on the row checkbox drops the row cursor to the table anchor", async () => {
       expect.hasAssertions();
+
       const user = userEvent.setup();
       {
         const { container } = renderTable();
@@ -374,6 +395,7 @@ import { getNotes, reorderNotes } from "../lib/api";
             });
 
             checkbox.focus();
+
             expect(checkbox).toHaveFocus();
           }
           await waitFor(() => {
@@ -383,6 +405,7 @@ import { getNotes, reorderNotes } from "../lib/api";
           await user.keyboard("{Escape}");
 
           expect(container.querySelector(".table-focus-anchor")).toHaveFocus();
+
           await waitFor(() => {
             expect(row).not.toHaveClass("table-row-link--active");
           });
@@ -392,6 +415,7 @@ import { getNotes, reorderNotes } from "../lib/api";
 
     test("Escape on the denomination link drops the row cursor to the table anchor", async () => {
       expect.hasAssertions();
+
       const user = userEvent.setup();
       {
         const { container } = renderTable();
@@ -401,6 +425,7 @@ import { getNotes, reorderNotes } from "../lib/api";
             const link = screen.getByRole("link", { name: "ZZTEST" });
 
             link.focus();
+
             expect(link).toHaveFocus();
           }
           await waitFor(() => {
@@ -410,6 +435,7 @@ import { getNotes, reorderNotes } from "../lib/api";
           await user.keyboard("{Escape}");
 
           expect(container.querySelector(".table-focus-anchor")).toHaveFocus();
+
           await waitFor(() => {
             expect(row).not.toHaveClass("table-row-link--active");
           });
@@ -419,6 +445,7 @@ import { getNotes, reorderNotes } from "../lib/api";
 
     test("Escape on the actions button drops the row cursor to the table anchor", async () => {
       expect.hasAssertions();
+
       const user = userEvent.setup();
       {
         const { container } = renderTable();
@@ -430,6 +457,7 @@ import { getNotes, reorderNotes } from "../lib/api";
             });
 
             actionsButton.focus();
+
             expect(actionsButton).toHaveFocus();
           }
           await waitFor(() => {
@@ -439,16 +467,19 @@ import { getNotes, reorderNotes } from "../lib/api";
           await user.keyboard("{Escape}");
 
           expect(container.querySelector(".table-focus-anchor")).toHaveFocus();
+
           await waitFor(() => {
             expect(row).not.toHaveClass("table-row-link--active");
           });
         }
       }
+
       expect(screen.queryByRole("menu")).not.toBeInTheDocument();
     });
 
     test("Escape closes an open actions menu before dropping the row cursor", async () => {
       expect.hasAssertions();
+
       const user = userEvent.setup();
       {
         const { container } = renderTable();
@@ -461,6 +492,7 @@ import { getNotes, reorderNotes } from "../lib/api";
 
             actionsButton.focus();
             await user.keyboard("{Enter}");
+
             expect(
               await screen.findByRole("menu", { name: "Actions for ZZTEST" }),
             ).toBeInTheDocument();
@@ -469,7 +501,9 @@ import { getNotes, reorderNotes } from "../lib/api";
 
             expect(actionsButton).toHaveFocus();
           }
+
           expect(screen.queryByRole("menu")).not.toBeInTheDocument();
+
           await waitFor(() => {
             expect(row).toHaveClass("table-row-link--active");
           });
@@ -477,6 +511,7 @@ import { getNotes, reorderNotes } from "../lib/api";
           await user.keyboard("{Escape}");
 
           expect(container.querySelector(".table-focus-anchor")).toHaveFocus();
+
           await waitFor(() => {
             expect(row).not.toHaveClass("table-row-link--active");
           });
@@ -491,7 +526,9 @@ import { getNotes, reorderNotes } from "../lib/api";
         name: /select BBBB/i,
       });
       checkbox.focus();
+
       expect(checkbox).toHaveFocus();
+
       return checkbox;
     }
 
@@ -501,6 +538,7 @@ import { getNotes, reorderNotes } from "../lib/api";
 
     test("/ focuses the search field", async () => {
       expect.hasAssertions();
+
       const user = userEvent.setup();
       renderTable();
       await focusRowCheckbox();
@@ -514,6 +552,7 @@ import { getNotes, reorderNotes } from "../lib/api";
 
     test("o opens the focused row's actions menu", async () => {
       expect.hasAssertions();
+
       const user = userEvent.setup();
       renderTable();
       await focusRowCheckbox();
@@ -527,6 +566,7 @@ import { getNotes, reorderNotes } from "../lib/api";
 
     test("? opens the keyboard shortcut help", async () => {
       expect.hasAssertions();
+
       const user = userEvent.setup();
       renderTable();
       await focusRowCheckbox();
@@ -540,6 +580,7 @@ import { getNotes, reorderNotes } from "../lib/api";
 
     test("Enter opens the focused note", async () => {
       expect.hasAssertions();
+
       const user = userEvent.setup();
       renderTable();
       await focusRowCheckbox();
@@ -575,6 +616,7 @@ import { getNotes, reorderNotes } from "../lib/api";
 
     test("Close button highlights the returned row", async () => {
       expect.hasAssertions();
+
       const user = userEvent.setup();
       {
         const { firstRow } = await openSlideshowOnFirstRow(user);
@@ -592,12 +634,14 @@ import { getNotes, reorderNotes } from "../lib/api";
         await waitFor(() => {
           expect(firstRow).toHaveFocus();
         });
+
         expect(firstRow).toHaveClass("table-row-link--active");
       }
     });
 
     test("Escape highlights the returned row", async () => {
       expect.hasAssertions();
+
       const user = userEvent.setup();
       {
         const { firstRow } = await openSlideshowOnFirstRow(user);
@@ -610,12 +654,14 @@ import { getNotes, reorderNotes } from "../lib/api";
         await waitFor(() => {
           expect(firstRow).toHaveFocus();
         });
+
         expect(firstRow).toHaveClass("table-row-link--active");
       }
     });
 
     test("moving focus to another row moves the active highlight", async () => {
       expect.hasAssertions();
+
       const user = userEvent.setup();
       {
         const { firstRow } = await openSlideshowOnFirstRow(user);
@@ -649,6 +695,7 @@ import { getNotes, reorderNotes } from "../lib/api";
 
     test("focus entering the sidebar keeps the active highlight", async () => {
       expect.hasAssertions();
+
       renderTable();
       const row = closestRow(await screen.findByText("ZZTEST"));
       await act(async () => {
@@ -696,6 +743,7 @@ import { getNotes, reorderNotes } from "../lib/api";
 
     test("moving to another note then closing highlights that note's row", async () => {
       expect.hasAssertions();
+
       const user = userEvent.setup();
       await openSlideshowOnFirstRow(user);
 
@@ -724,6 +772,7 @@ import { getNotes, reorderNotes } from "../lib/api";
           await waitFor(() => {
             expect(secondRow).toHaveFocus();
           });
+
           expect(secondRow).toHaveClass("table-row-link--active");
         }
       }
@@ -731,6 +780,7 @@ import { getNotes, reorderNotes } from "../lib/api";
 
     test("scrolling the returned row out of view keeps the active highlight", async () => {
       expect.hasAssertions();
+
       const user = userEvent.setup();
       {
         const { firstRow, rerender } = await openSlideshowOnFirstRow(user);
@@ -766,6 +816,7 @@ import { getNotes, reorderNotes } from "../lib/api";
           await waitFor(() => {
             expect(restoredRow).toHaveFocus();
           });
+
           expect(restoredRow).toHaveClass("table-row-link--active");
         }
       }
@@ -773,6 +824,7 @@ import { getNotes, reorderNotes } from "../lib/api";
 
     test("focusing a filter clears the active row highlight", async () => {
       expect.hasAssertions();
+
       vi.mocked(getNotes).mockResolvedValue({
         notes: [notePayload(1, "AAAA"), notePayload(2, "BBBB")],
       });
@@ -806,6 +858,7 @@ import { getNotes, reorderNotes } from "../lib/api";
 
     test("mouse press does not paint the cursor; keyboard still claims it", async () => {
       expect.hasAssertions();
+
       const user = userEvent.setup();
       vi.mocked(getNotes).mockResolvedValue({
         notes: [notePayload(1, "AAAA"), notePayload(2, "BBBB")],
@@ -837,6 +890,7 @@ import { getNotes, reorderNotes } from "../lib/api";
           await waitFor(() => {
             expect(secondRow).toHaveFocus();
           });
+
           expect(secondRow).toHaveClass("table-row-link--active");
         }
       }
@@ -844,6 +898,7 @@ import { getNotes, reorderNotes } from "../lib/api";
 
     test("ArrowDown cursor survives scrolling out of view and back", async () => {
       expect.hasAssertions();
+
       const user = userEvent.setup();
       vi.mocked(getNotes).mockResolvedValue({
         notes: [notePayload(1, "AAAA"), notePayload(2, "BBBB")],
@@ -889,6 +944,7 @@ import { getNotes, reorderNotes } from "../lib/api";
           await waitFor(() => {
             expect(restoredRow).toHaveFocus();
           });
+
           expect(restoredRow).toHaveClass("table-row-link--active");
         }
       }
@@ -920,6 +976,7 @@ import { getNotes, reorderNotes } from "../lib/api";
 
     test("End moves the slideshow to the last note and Home back to the first", async () => {
       expect.hasAssertions();
+
       const user = userEvent.setup();
       await openSlideshowOnFirstNote(user);
 
@@ -928,6 +985,7 @@ import { getNotes, reorderNotes } from "../lib/api";
       await waitFor(() => {
         expect(currentHash()).toContain("slideshow/3");
       });
+
       expect(slideshowHeading()).toHaveTextContent("CCCC");
 
       await user.keyboard("{Home}");
@@ -935,11 +993,13 @@ import { getNotes, reorderNotes } from "../lib/api";
       await waitFor(() => {
         expect(currentHash()).toContain("slideshow/1");
       });
+
       expect(slideshowHeading()).toHaveTextContent("AAAA");
     });
 
     test("End and Home move the image preview to the last and first page", async () => {
       expect.hasAssertions();
+
       const user = userEvent.setup();
       await openSlideshowOnFirstNote(user);
 
@@ -953,6 +1013,7 @@ import { getNotes, reorderNotes } from "../lib/api";
       await waitFor(() => {
         expect(currentHash()).toContain("slideshow/3/preview/back");
       });
+
       expect(
         screen.getByRole("heading", { level: 2, name: "CCCC" }),
       ).toBeInTheDocument();
@@ -967,6 +1028,7 @@ import { getNotes, reorderNotes } from "../lib/api";
       await waitFor(() => {
         expect(currentHash()).toContain("slideshow/1/preview/front");
       });
+
       expect(
         screen.getByRole("heading", { level: 2, name: "AAAA" }),
       ).toBeInTheDocument();
@@ -979,6 +1041,7 @@ import { getNotes, reorderNotes } from "../lib/api";
 
     test("Ctrl+arrows page in fit view while modified Home stays put", async () => {
       expect.hasAssertions();
+
       const user = userEvent.setup();
       await openSlideshowOnFirstNote(user);
 
@@ -1000,6 +1063,7 @@ import { getNotes, reorderNotes } from "../lib/api";
 
       // Ctrl+Home does not jump back to the first page.
       await user.keyboard("{Control>}{Home}{/Control}");
+
       expect(currentHash()).toContain("slideshow/3/preview/back");
       expect(
         screen.getByRole("heading", { level: 2, name: "CCCC" }),
@@ -1008,6 +1072,7 @@ import { getNotes, reorderNotes } from "../lib/api";
 
     test("Home and End change nothing in a Collection with a single note", async () => {
       expect.hasAssertions();
+
       const user = userEvent.setup();
       vi.mocked(getNotes).mockResolvedValue({
         notes: [notePayload(1, "AAAA")],
@@ -1030,6 +1095,7 @@ import { getNotes, reorderNotes } from "../lib/api";
 
     test("Home and End suppress the browser default only when they move the slideshow", async () => {
       expect.hasAssertions();
+
       const user = userEvent.setup();
       await openSlideshowOnFirstNote(user);
 
@@ -1042,6 +1108,7 @@ import { getNotes, reorderNotes } from "../lib/api";
 
     test("the image preview suppresses the browser default only when it moves", async () => {
       expect.hasAssertions();
+
       const user = userEvent.setup();
       await openSlideshowOnFirstNote(user);
 
@@ -1061,6 +1128,7 @@ import { getNotes, reorderNotes } from "../lib/api";
   describe("Arrow modifiers and h/j/k/l aliases", () => {
     test("table row focus moves on plain j/k while a held Shift leaves it alone", async () => {
       expect.hasAssertions();
+
       const user = userEvent.setup();
       vi.mocked(getNotes).mockResolvedValue({
         notes: [notePayload(1, "AAAA"), notePayload(2, "BBBB")],
@@ -1083,11 +1151,13 @@ import { getNotes, reorderNotes } from "../lib/api";
 
           await user.keyboard("{Shift>}{ArrowUp}{/Shift}");
           await user.keyboard("{Shift>}k{/Shift}");
+
           expect(firstRow).not.toHaveFocus();
           expect(secondRow).toHaveFocus();
 
           await user.keyboard("{Shift>}{ArrowDown}{/Shift}");
           await user.keyboard("{Shift>}j{/Shift}");
+
           expect(secondRow).toHaveFocus();
         }
 
@@ -1100,6 +1170,7 @@ import { getNotes, reorderNotes } from "../lib/api";
 
     test("Alt+Down reorders the focused row while Shift+Down leaves it alone", async () => {
       expect.hasAssertions();
+
       const user = userEvent.setup();
       {
         const notes = [
@@ -1124,6 +1195,7 @@ import { getNotes, reorderNotes } from "../lib/api";
 
         // Shift stays reserved for range selection: it must not move the row.
         await user.keyboard("{Shift>}{ArrowDown}{/Shift}");
+
         expect(firstRow).toHaveFocus();
         expect(reorderNotes).not.toHaveBeenCalled();
 
@@ -1135,12 +1207,14 @@ import { getNotes, reorderNotes } from "../lib/api";
         await waitFor(() => {
           expect(firstRow).toHaveFocus();
         });
+
         expect(firstRow).toHaveClass("table-row-link--active");
       }
     });
 
     test("Shift+Down in a filter field does not pull focus into the table", async () => {
       expect.hasAssertions();
+
       const user = userEvent.setup();
       vi.mocked(getNotes).mockResolvedValue({
         notes: [notePayload(1, "AAAA"), notePayload(2, "BBBB")],
@@ -1159,8 +1233,10 @@ import { getNotes, reorderNotes } from "../lib/api";
           });
 
           await user.keyboard("{Shift>}{ArrowDown}{/Shift}");
+
           expect(filter).toHaveFocus();
         }
+
         expect(firstRow).not.toHaveFocus();
 
         // Plain Down still jumps from the filter to the first row.
@@ -1173,6 +1249,7 @@ import { getNotes, reorderNotes } from "../lib/api";
 
     test("h/l change notes and j/k scroll the Note slideshow", async () => {
       expect.hasAssertions();
+
       const user = userEvent.setup();
       vi.mocked(getNotes).mockResolvedValue({ notes: threeNotes });
       {
@@ -1211,14 +1288,17 @@ import { getNotes, reorderNotes } from "../lib/api";
             slideScreen.scrollBy = scrollBy;
 
             await user.keyboard("j");
+
             expect(scrollBy).toHaveBeenLastCalledWith({ top: 80 });
 
             await user.keyboard("k");
+
             expect(scrollBy).toHaveBeenLastCalledWith({ top: -80 });
 
             scrollBy.mockClear();
             await user.keyboard("{Shift>}{ArrowDown}{/Shift}");
             await user.keyboard("{Shift>}{ArrowUp}{/Shift}");
+
             expect(scrollBy).not.toHaveBeenCalled();
           }
         }
@@ -1227,6 +1307,7 @@ import { getNotes, reorderNotes } from "../lib/api";
 
     test("Shift keeps its own keys in the Note slideshow", async () => {
       expect.hasAssertions();
+
       const user = userEvent.setup();
       vi.mocked(getNotes).mockResolvedValue({ notes: threeNotes });
       renderTable();
@@ -1256,6 +1337,7 @@ import { getNotes, reorderNotes } from "../lib/api";
 
     test("Shift/Ctrl/Cmd + Left/Right and h/l page images in fit view", async () => {
       expect.hasAssertions();
+
       const user = userEvent.setup();
       vi.mocked(getNotes).mockResolvedValue({ notes: threeNotes });
       renderTable();
@@ -1298,11 +1380,13 @@ import { getNotes, reorderNotes } from "../lib/api";
       // Modified vertical arrows do nothing in fit view.
       await user.keyboard("{Shift>}{ArrowDown}{/Shift}");
       await user.keyboard("{Control>}{ArrowUp}{/Control}");
+
       expect(currentHash()).toContain("slideshow/1/preview/back");
     });
 
     test("modified arrows pan the zoomed image while Alt stays inert", async () => {
       expect.hasAssertions();
+
       // jsdom never loads images; let the popover's off-screen decode settle.
       const restoreDecode = stubImageDecode();
       onTestFinished(restoreDecode);
@@ -1347,7 +1431,9 @@ import { getNotes, reorderNotes } from "../lib/api";
               const full = overlay.querySelector<HTMLImageElement>(
                 ".image-popover-full",
               );
+
               expect(full).not.toBeNull();
+
               return requireElement(full, "full image");
             });
             Object.defineProperty(image, "naturalWidth", {
@@ -1364,28 +1450,35 @@ import { getNotes, reorderNotes } from "../lib/api";
             expect(image.style.transform).toBe("translate(0px, 0px)");
 
             await user.keyboard("{Shift>}{ArrowRight}{/Shift}");
+
             expect(image.style.transform).toBe("translate(-12.5px, 0px)");
 
             await user.keyboard("{Control>}{ArrowRight}{/Control}");
+
             expect(image.style.transform).toBe("translate(-25px, 0px)");
 
             await user.keyboard("{Meta>}{ArrowLeft}{/Meta}");
+
             expect(image.style.transform).toBe("translate(-12.5px, 0px)");
 
             // h/j/k/l alias the arrows, including the Shift-held spelling.
             await user.keyboard("{Shift>}l{/Shift}");
+
             expect(image.style.transform).toBe("translate(-25px, 0px)");
 
             await user.keyboard("{Control>}{ArrowDown}{/Control}");
+
             expect(image.style.transform).toMatch(
               /^translate\(-25px, -11\.66\d*px\)$/,
             );
 
             await user.keyboard("{Shift>}k{/Shift}");
+
             expect(image.style.transform).toBe("translate(-25px, 0px)");
 
             // Alt+arrow is inert even while the image is pannable.
             await user.keyboard("{Alt>}{ArrowRight}{/Alt}");
+
             expect(image.style.transform).toBe("translate(-25px, 0px)");
           }
         }
@@ -1394,6 +1487,7 @@ import { getNotes, reorderNotes } from "../lib/api";
 
     test("the shortcut help lists the new modifiers and aliases", async () => {
       expect.hasAssertions();
+
       const user = userEvent.setup();
       vi.mocked(getNotes).mockResolvedValue({ notes: threeNotes });
       renderTable();
@@ -1469,6 +1563,7 @@ import { getNotes, reorderNotes } from "../lib/api";
 
     test("the shortcut help notes Shift+Up/Down is inert without advertising it", async () => {
       expect.hasAssertions();
+
       const user = userEvent.setup();
       vi.mocked(getNotes).mockResolvedValue({ notes: threeNotes });
       renderTable();
@@ -1515,6 +1610,7 @@ import { getNotes, reorderNotes } from "../lib/api";
 
     test("Tab after a checkbox selection lands on the bar's first action", async () => {
       expect.hasAssertions();
+
       const user = userEvent.setup();
       vi.mocked(getNotes).mockResolvedValue({ notes: threeNotes });
       renderTable();
@@ -1541,6 +1637,7 @@ import { getNotes, reorderNotes } from "../lib/api";
 
     test("Tab walks Move down, Tags, Ownership, Delete, Clear, then the last selected row's checkbox", async () => {
       expect.hasAssertions();
+
       const user = userEvent.setup();
       vi.mocked(getNotes).mockResolvedValue({ notes: threeNotes });
       renderTable();
@@ -1575,18 +1672,23 @@ import { getNotes, reorderNotes } from "../lib/api";
                   });
 
                   await user.tab();
+
                   expect(moveDown).toHaveFocus();
 
                   await user.tab();
+
                   expect(tagsButton).toHaveFocus();
 
                   await user.tab();
+
                   expect(ownershipButton).toHaveFocus();
 
                   await user.tab();
+
                   expect(deleteButton).toHaveFocus();
 
                   await user.tab();
+
                   expect(clearButton).toHaveFocus();
                 }
               }
@@ -1598,11 +1700,13 @@ import { getNotes, reorderNotes } from "../lib/api";
       // A mouse selection leaves no live row cursor, so the exit targets the
       // row selected most recently.
       await user.tab();
+
       expect(checkbox("AAAA")).toHaveFocus();
     });
 
     test("moving the row cursor while a selection exists re-arms the bar", async () => {
       expect.hasAssertions();
+
       const user = userEvent.setup();
       vi.mocked(getNotes).mockResolvedValue({ notes: threeNotes });
       renderTable();
@@ -1613,6 +1717,7 @@ import { getNotes, reorderNotes } from "../lib/api";
       }
 
       await user.keyboard(" ");
+
       expect(checkbox("AAAA")).toBeChecked();
 
       await user.keyboard("{ArrowDown}");
@@ -1633,8 +1738,10 @@ import { getNotes, reorderNotes } from "../lib/api";
             });
 
             await user.tab();
+
             expect(moveDown).toHaveFocus();
           }
+
           expect(secondRow).toHaveClass("table-row-link--active");
 
           // After the bar, focus returns to the row the cursor now sits on.
@@ -1655,12 +1762,19 @@ import { getNotes, reorderNotes } from "../lib/api";
                     name: "Clear selection",
                   });
                   await user.tab();
+
                   expect(tagsButton).toHaveFocus();
+
                   await user.tab();
+
                   expect(ownershipButton).toHaveFocus();
+
                   await user.tab();
+
                   expect(deleteButton).toHaveFocus();
+
                   await user.tab();
+
                   expect(clearButton).toHaveFocus();
                 }
               }
@@ -1669,11 +1783,13 @@ import { getNotes, reorderNotes } from "../lib/api";
         }
       }
       await user.tab();
+
       expect(checkbox("BBBB")).toHaveFocus();
     });
 
     test("select-all also puts the bar first in the tab cycle", async () => {
       expect.hasAssertions();
+
       const user = userEvent.setup();
       vi.mocked(getNotes).mockResolvedValue({ notes: threeNotes });
       renderTable();
@@ -1704,15 +1820,19 @@ import { getNotes, reorderNotes } from "../lib/api";
                 });
 
                 await user.tab();
+
                 expect(tagsButton).toHaveFocus();
 
                 await user.tab();
+
                 expect(ownershipButton).toHaveFocus();
 
                 await user.tab();
+
                 expect(deleteButton).toHaveFocus();
 
                 await user.tab();
+
                 expect(clearButton).toHaveFocus();
               }
             }
@@ -1723,11 +1843,13 @@ import { getNotes, reorderNotes } from "../lib/api";
       // With no cursor, the exit is the row selected most recently, which for
       // select-all is the last row in the current view.
       await user.tab();
+
       expect(checkbox("CCCC")).toHaveFocus();
     });
 
     test("Shift+Tab from the first bar action goes to the cursor row's actions button", async () => {
       expect.hasAssertions();
+
       const user = userEvent.setup();
       vi.mocked(getNotes).mockResolvedValue({ notes: threeNotes });
       renderTable();
@@ -1748,6 +1870,7 @@ import { getNotes, reorderNotes } from "../lib/api";
           });
 
           await user.tab();
+
           expect(moveDown).toHaveFocus();
         }
       }
@@ -1760,6 +1883,7 @@ import { getNotes, reorderNotes } from "../lib/api";
 
     test("focus moving outside the table disarms the jump to the bar", async () => {
       expect.hasAssertions();
+
       const user = userEvent.setup();
       vi.mocked(getNotes).mockResolvedValue({ notes: threeNotes });
       renderTable();
@@ -1780,6 +1904,7 @@ import { getNotes, reorderNotes } from "../lib/api";
           {
             const search = screen.getByRole("searchbox");
             await user.click(search);
+
             expect(search).toHaveFocus();
           }
 
@@ -1806,6 +1931,7 @@ import { getNotes, reorderNotes } from "../lib/api";
 
     test("Escape on a selected row clears the selection and keeps the cursor", async () => {
       expect.hasAssertions();
+
       const user = userEvent.setup();
       {
         const { container } = renderTable();
@@ -1831,6 +1957,7 @@ import { getNotes, reorderNotes } from "../lib/api";
           await user.keyboard("{Escape}");
 
           expect(container.querySelector(".table-focus-anchor")).toHaveFocus();
+
           await waitFor(() => {
             expect(row).not.toHaveClass("table-row-link--active");
           });
@@ -1840,6 +1967,7 @@ import { getNotes, reorderNotes } from "../lib/api";
 
     test("a mouse-only selection drops focus on Escape and the next Down repaints the last row", async () => {
       expect.hasAssertions();
+
       const user = userEvent.setup();
       {
         const { container } = renderTable();
@@ -1851,6 +1979,7 @@ import { getNotes, reorderNotes } from "../lib/api";
             // Pointer selection focuses the checkbox but paints no row cursor.
             await user.click(checkbox("AAAA"));
             await user.click(checkbox("BBBB"));
+
             expect(selectionBar()).toBeInTheDocument();
             expect(rowA).not.toHaveClass("table-row-link--active");
             expect(rowB).not.toHaveClass("table-row-link--active");
@@ -1869,6 +1998,7 @@ import { getNotes, reorderNotes } from "../lib/api";
             expect(rowB).toHaveFocus();
             expect(rowB).toHaveClass("table-row-link--active");
           }
+
           expect(rowA).not.toHaveClass("table-row-link--active");
         }
       }
@@ -1876,6 +2006,7 @@ import { getNotes, reorderNotes } from "../lib/api";
 
     test("Escape in the bar after a mouse-only selection resumes on the last row", async () => {
       expect.hasAssertions();
+
       const user = userEvent.setup();
       {
         const { container } = renderTable();
@@ -1891,6 +2022,7 @@ import { getNotes, reorderNotes } from "../lib/api";
               name: "Selection actions",
             });
             await user.tab();
+
             expect(
               within(bar).getByRole("button", {
                 name: "Move 2 selected notes down",
@@ -1914,12 +2046,14 @@ import { getNotes, reorderNotes } from "../lib/api";
 
     test("Escape on the table anchor clears the selection", async () => {
       expect.hasAssertions();
+
       const user = userEvent.setup();
       {
         const { container } = renderTable();
         await screen.findByText("AAAA");
 
         await user.click(checkbox("AAAA"));
+
         expect(selectionBar()).toBeInTheDocument();
 
         {
@@ -1942,6 +2076,7 @@ import { getNotes, reorderNotes } from "../lib/api";
 
     test("Escape after clicking above the table clears the selection", async () => {
       expect.hasAssertions();
+
       const user = userEvent.setup();
       {
         const { container } = renderTable();
@@ -1950,11 +2085,13 @@ import { getNotes, reorderNotes } from "../lib/api";
           await screen.findByText("BBBB");
 
           await user.click(checkbox("AAAA"));
+
           expect(selectionBar()).toBeInTheDocument();
 
           // Clicking the page chrome above the table leaves focus on <body>, not
           // in the table. Escape must still clear the selection from there.
           await user.click(screen.getByRole("heading", { name: "Test" }));
+
           expect(document.body).toHaveFocus();
 
           await user.keyboard("{Escape}");
@@ -1974,12 +2111,14 @@ import { getNotes, reorderNotes } from "../lib/api";
 
     test("Escape from a control above the table clears the selection", async () => {
       expect.hasAssertions();
+
       const user = userEvent.setup();
       {
         const { container } = renderTable();
         await screen.findByText("AAAA");
 
         await user.click(checkbox("AAAA"));
+
         expect(selectionBar()).toBeInTheDocument();
 
         {
@@ -1994,6 +2133,7 @@ import { getNotes, reorderNotes } from "../lib/api";
           expect(checkbox("AAAA")).not.toBeChecked();
           expect(columnsButton).toHaveFocus();
         }
+
         expect(
           container.querySelector(".table-focus-anchor"),
         ).not.toHaveFocus();
@@ -2002,6 +2142,7 @@ import { getNotes, reorderNotes } from "../lib/api";
 
     test("Escape in the search field keeps the selection", async () => {
       expect.hasAssertions();
+
       const user = userEvent.setup();
       renderTable();
       await screen.findByText("AAAA");
@@ -2017,12 +2158,14 @@ import { getNotes, reorderNotes } from "../lib/api";
 
         expect(search).not.toHaveFocus();
       }
+
       expect(selectionBar()).toBeInTheDocument();
       expect(checkbox("AAAA")).toBeChecked();
     });
 
     test("Tab after clearing the selection enters the row's checkbox", async () => {
       expect.hasAssertions();
+
       const user = userEvent.setup();
       renderTable();
       {
@@ -2030,9 +2173,11 @@ import { getNotes, reorderNotes } from "../lib/api";
 
         row.focus();
         await user.keyboard(" ");
+
         expect(checkbox("AAAA")).toBeChecked();
 
         await user.keyboard("{Escape}");
+
         expect(selectionBar()).not.toBeInTheDocument();
         expect(row).toHaveFocus();
       }
@@ -2044,6 +2189,7 @@ import { getNotes, reorderNotes } from "../lib/api";
 
     test("Escape in the bar clears the selection and returns to the cursor row", async () => {
       expect.hasAssertions();
+
       const user = userEvent.setup();
       renderTable();
       {
@@ -2062,6 +2208,7 @@ import { getNotes, reorderNotes } from "../lib/api";
             });
 
             await user.tab();
+
             expect(moveDown).toHaveFocus();
           }
         }
@@ -2072,11 +2219,13 @@ import { getNotes, reorderNotes } from "../lib/api";
         expect(row).toHaveFocus();
         expect(row).toHaveClass("table-row-link--active");
       }
+
       expect(checkbox("AAAA")).not.toBeChecked();
     });
 
     test("Escape in the bar without a cursor returns to the table anchor", async () => {
       expect.hasAssertions();
+
       const user = userEvent.setup();
       {
         const { container } = renderTable();
@@ -2092,18 +2241,23 @@ import { getNotes, reorderNotes } from "../lib/api";
             name: "Selection actions",
           });
           await user.tab();
+
           expect(
             within(bar).getByRole("button", {
               name: "Tags…",
             }),
           ).toHaveFocus();
+
           await user.tab();
+
           expect(
             within(bar).getByRole("button", {
               name: "Ownership…",
             }),
           ).toHaveFocus();
+
           await user.tab();
+
           expect(
             within(bar).getByRole("button", {
               name: "Delete",
@@ -2120,6 +2274,7 @@ import { getNotes, reorderNotes } from "../lib/api";
 
     test("Escape on select-all clears the selection before leaving the header", async () => {
       expect.hasAssertions();
+
       const user = userEvent.setup();
       renderTable();
       {
@@ -2130,6 +2285,7 @@ import { getNotes, reorderNotes } from "../lib/api";
           const firstRow = closestRow(await screen.findByText("AAAA"));
 
           await user.click(selectAll);
+
           expect(selectAll).toBeChecked();
           expect(selectionBar()).toBeInTheDocument();
 
@@ -2151,6 +2307,7 @@ import { getNotes, reorderNotes } from "../lib/api";
 
     test("the actions menu closes before the selection clears", async () => {
       expect.hasAssertions();
+
       const user = userEvent.setup();
       renderTable();
       {
@@ -2165,6 +2322,7 @@ import { getNotes, reorderNotes } from "../lib/api";
           });
           actionsButton.focus();
           await user.keyboard("{Enter}");
+
           expect(
             await screen.findByRole("menu", { name: "Actions for AAAA" }),
           ).toBeInTheDocument();
@@ -2182,6 +2340,7 @@ import { getNotes, reorderNotes } from "../lib/api";
           expect(checkbox("AAAA")).not.toBeChecked();
           expect(actionsButton).toHaveFocus();
         }
+
         expect(row).toHaveClass("table-row-link--active");
       }
     });
@@ -2204,6 +2363,7 @@ import { getNotes, reorderNotes } from "../lib/api";
 
     test("is a named modal dialog, takes focus, and makes the table inert", async () => {
       expect.hasAssertions();
+
       const user = userEvent.setup();
       {
         const dialog = await openSlideshow(user);
@@ -2219,6 +2379,7 @@ import { getNotes, reorderNotes } from "../lib/api";
 
     test("Tab stays inside the room and wraps at both ends", async () => {
       expect.hasAssertions();
+
       const user = userEvent.setup();
       {
         const dialog = await openSlideshow(user);
@@ -2227,6 +2388,7 @@ import { getNotes, reorderNotes } from "../lib/api";
 
         {
           const next = screen.getByRole("button", { name: /^Next note/ });
+
           expect(next).toHaveFocus();
 
           await user.tab();
@@ -2239,6 +2401,7 @@ import { getNotes, reorderNotes } from "../lib/api";
 
     test("Space on a focused control activates it instead of scrolling on", async () => {
       expect.hasAssertions();
+
       const user = userEvent.setup();
       await openSlideshow(user);
 
@@ -2251,11 +2414,13 @@ import { getNotes, reorderNotes } from "../lib/api";
       await waitFor(() => {
         expect(currentHash()).toContain("slideshow/2");
       });
+
       expect(currentHash()).not.toContain("preview");
     });
 
     test("Enter on a focused control activates it instead of opening the preview", async () => {
       expect.hasAssertions();
+
       const user = userEvent.setup();
       await openSlideshow(user);
 
@@ -2268,11 +2433,13 @@ import { getNotes, reorderNotes } from "../lib/api";
       await waitFor(() => {
         expect(currentHash()).toContain("slideshow/2");
       });
+
       expect(currentHash()).not.toContain("preview");
     });
 
     test("arrow navigation still works while a control has focus", async () => {
       expect.hasAssertions();
+
       const user = userEvent.setup();
       await openSlideshow(user);
 
@@ -2286,6 +2453,7 @@ import { getNotes, reorderNotes } from "../lib/api";
 
     test("the image popover is a nested dialog that returns focus to its thumbnail", async () => {
       expect.hasAssertions();
+
       const user = userEvent.setup();
       {
         const notesWithImages: Note[] = threeNotes.map((entry) => ({
@@ -2322,6 +2490,7 @@ import { getNotes, reorderNotes } from "../lib/api";
             });
 
             expect(popover).toHaveAttribute("aria-modal", "true");
+
             await waitFor(() => {
               expect(popover).toHaveFocus();
             });
@@ -2341,6 +2510,7 @@ import { getNotes, reorderNotes } from "../lib/api";
 
     test("announces the note number and denomination on each index change", async () => {
       expect.hasAssertions();
+
       const user = userEvent.setup();
       {
         const dialog = await openSlideshow(user);

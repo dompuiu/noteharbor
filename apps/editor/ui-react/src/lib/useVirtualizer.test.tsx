@@ -28,6 +28,7 @@ function scrollElement(): HTMLDivElement {
 describe("useVirtualizer", () => {
   test("returns a fresh handle per render, updates options, and cleans up", () => {
     expect.hasAssertions();
+
     const element = scrollElement(),
       removeListener = vi.spyOn(element, "removeEventListener"),
       mounted = renderHook(
@@ -41,19 +42,23 @@ describe("useVirtualizer", () => {
         { initialProps: { count: INITIAL_COUNT } },
       ),
       firstHandle = mounted.result.current;
+
     expect(firstHandle.options.count).toBe(INITIAL_COUNT);
     expect(firstHandle.getVirtualItems().length).toBeGreaterThan(0);
 
     mounted.rerender({ count: NEXT_COUNT });
+
     expect(mounted.result.current).not.toBe(firstHandle);
     expect(mounted.result.current.options.count).toBe(NEXT_COUNT);
 
     act(() => {
       mounted.result.current.scrollToIndex(2);
     });
+
     expect(mounted.result.current.getTotalSize()).toBe(NEXT_COUNT * ROW_HEIGHT);
 
     mounted.unmount();
+
     expect(removeListener).toHaveBeenCalled();
   });
 });

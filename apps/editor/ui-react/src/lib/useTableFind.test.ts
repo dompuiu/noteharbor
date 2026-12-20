@@ -91,9 +91,11 @@ describe("useTableFind", () => {
 
   test("opens, searches the painted rows and marks the matches", async () => {
     expect.hasAssertions();
+
     const { result, input } = setup();
 
     act(() => result.current.open());
+
     expect(result.current.isOpen).toBe(true);
 
     await waitFor(() => expect(input).toHaveFocus());
@@ -106,6 +108,7 @@ describe("useTableFind", () => {
         ALPHABET_NOTE_ID,
       ]),
     );
+
     expect(result.current.currentMatchId).toBe(1);
     expect(result.current.marksByNoteId.get(1)).toEqual({
       denomination: ["alpha"],
@@ -116,6 +119,7 @@ describe("useTableFind", () => {
 
   test("steps through matches with wrap-around", async () => {
     expect.hasAssertions();
+
     const { result } = setup();
 
     act(() => result.current.open());
@@ -123,14 +127,17 @@ describe("useTableFind", () => {
     await waitFor(() => expect(result.current.matches).toHaveLength(2));
 
     act(() => result.current.step(1));
+
     expect(result.current.currentMatchId).toBe(ALPHABET_NOTE_ID);
 
     act(() => result.current.step(1));
+
     expect(result.current.currentMatchId).toBe(1);
   });
 
   test("falls back to the first match when the current one disappears", async () => {
     expect.hasAssertions();
+
     const { result, rerender, props } = setup();
 
     act(() => result.current.open());
@@ -150,6 +157,7 @@ describe("useTableFind", () => {
 
   test("close clears the query and hands the match id to the screen", async () => {
     expect.hasAssertions();
+
     const { result, onCloseFocus } = setup();
 
     act(() => result.current.open());
@@ -166,6 +174,7 @@ describe("useTableFind", () => {
 
   test("offers Search all only when the wider scope has a match", async () => {
     expect.hasAssertions();
+
     const rows = [note(2, { denomination: "beta" })],
       allRows = [...rows, note(1, { denomination: "alpha" })],
       { result, input, onSearchAll } = setup({
@@ -187,6 +196,7 @@ describe("useTableFind", () => {
 
   test("does not offer Search all for a query nothing can match", async () => {
     expect.hasAssertions();
+
     const rows = [note(2, { denomination: "beta" })],
       { result } = setup({ hasActiveFilters: true, rows });
 
@@ -194,11 +204,13 @@ describe("useTableFind", () => {
     act(() => result.current.setQuery("nonsense"));
 
     await waitFor(() => expect(result.current.pending).toBe(false));
+
     expect(result.current.canSearchAll).toBe(false);
   });
 
   test("handles Ctrl+F, F3 and Escape", async () => {
     expect.hasAssertions();
+
     const { result, onCloseFocus } = setup(),
       { event: openEvent, preventDefault: openPreventDefault } = shortcut({
         ctrlKey: true,
@@ -209,6 +221,7 @@ describe("useTableFind", () => {
     act(() => {
       handled = result.current.handleShortcut(openEvent);
     });
+
     expect(handled).toBe(true);
     expect(openPreventDefault).toHaveBeenCalled();
     expect(result.current.isOpen).toBe(true);
@@ -226,9 +239,11 @@ describe("useTableFind", () => {
       act(() => {
         handled = result.current.handleShortcut(nextEvent);
       });
+
       expect(handled).toBe(true);
       expect(nextPreventDefault).toHaveBeenCalled();
     }
+
     expect(result.current.currentMatchId).toBe(ALPHABET_NOTE_ID);
 
     {
@@ -238,15 +253,18 @@ describe("useTableFind", () => {
       act(() => {
         handled = result.current.handleShortcut(closeEvent);
       });
+
       expect(handled).toBe(true);
       expect(closePreventDefault).toHaveBeenCalled();
     }
+
     expect(result.current.isOpen).toBe(false);
     expect(onCloseFocus).toHaveBeenCalledWith(ALPHABET_NOTE_ID);
   });
 
   test("ignores keys it does not own", () => {
     expect.hasAssertions();
+
     const { result } = setup();
 
     expect(result.current.handleShortcut(shortcut({ key: "a" }).event)).toBe(
@@ -262,6 +280,7 @@ describe("useTableFind", () => {
 
   test("resets when the reset key changes", async () => {
     expect.hasAssertions();
+
     const { result, rerender, props } = setup({ resetKey: 1 });
 
     act(() => result.current.open());

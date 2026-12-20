@@ -76,6 +76,7 @@ afterEach(() => {
 
 test("reports the last commit duration and the rows that commit rendered", async () => {
   expect.hasAssertions();
+
   const user = userEvent.setup(),
     { container } = render(
       <TablePerfOverlay>
@@ -90,6 +91,7 @@ test("reports the last commit duration and the rows that commit rendered", async
   await waitFor(() => {
     expect(durationValue(container)).toMatch(/^\d+\.\d ms$/);
   });
+
   expect(rowsValue(container)).toBe("1 rows");
 
   // A pause separates the click into its own burst; the new commit rendered
@@ -103,6 +105,7 @@ test("reports the last commit duration and the rows that commit rendered", async
 
 test("a zero-row follow-up commit does not hide rows rendered in its burst", async () => {
   expect.hasAssertions();
+
   const user = userEvent.setup(),
     { container } = render(
       <TablePerfOverlay>
@@ -113,6 +116,7 @@ test("a zero-row follow-up commit does not hide rows rendered in its burst", asy
   await waitFor(() => {
     expect(rowsValue(container)).toBe("1 rows");
   });
+
   expect(durationValue(container)).toMatch(/^\d+\.\d ms$/);
 
   await wait(BURST_SEPARATION_MS);
@@ -123,11 +127,13 @@ test("a zero-row follow-up commit does not hide rows rendered in its burst", asy
   await waitFor(() => {
     expect(screen.getByText("extra")).toBeInTheDocument();
   });
+
   expect(rowsValue(container)).toBe("1 rows");
 });
 
 test("keeps its row counter registered across StrictMode effect reruns", async () => {
   expect.hasAssertions();
+
   const user = userEvent.setup(),
     { container } = render(
       <StrictMode>
@@ -138,6 +144,7 @@ test("keeps its row counter registered across StrictMode effect reruns", async (
     );
 
   expect(globalThis[PERF_ROWS_KEY]).toBeInstanceOf(Set);
+
   await waitFor(() => {
     expect(rowsValue(container)).toBe("1 rows");
   });
@@ -151,6 +158,7 @@ test("keeps its row counter registered across StrictMode effect reruns", async (
 
 test("removes its row counter global when it unmounts", () => {
   expect.hasAssertions();
+
   const { unmount } = render(
     <TablePerfOverlay>
       <Probe />
@@ -158,6 +166,8 @@ test("removes its row counter global when it unmounts", () => {
   );
 
   expect(globalThis[PERF_ROWS_KEY]).toBeInstanceOf(Set);
+
   unmount();
+
   expect(globalThis[PERF_ROWS_KEY]).toBeUndefined();
 });

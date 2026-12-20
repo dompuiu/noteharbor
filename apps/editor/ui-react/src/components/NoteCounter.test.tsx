@@ -21,6 +21,7 @@ function renderedValue(container: HTMLElement) {
 describe("NoteCounter", () => {
   test("renders the position and total as visible text", () => {
     expect.hasAssertions();
+
     const { container } = renderCounter();
 
     expect(renderedValue(container)).toHaveTextContent("3 / 9");
@@ -28,6 +29,7 @@ describe("NoteCounter", () => {
 
   test("the separator joins the two numbers as a caller spells it", () => {
     expect.hasAssertions();
+
     const { container } = renderCounter({ separator: " of " });
 
     expect(renderedValue(container)).toHaveTextContent("3 of 9");
@@ -35,6 +37,7 @@ describe("NoteCounter", () => {
 
   test("the previous and next controls fire their callbacks", async () => {
     expect.hasAssertions();
+
     const onPrevious = vi.fn(),
       onNext = vi.fn(),
       user = userEvent.setup();
@@ -51,6 +54,7 @@ describe("NoteCounter", () => {
 
   test("the arrow controls use the supplied accessible names", () => {
     expect.hasAssertions();
+
     renderCounter({
       nextLabel: "Next slide",
       previousLabel: "Previous slide",
@@ -66,6 +70,7 @@ describe("NoteCounter", () => {
 
   test("an empty list drops the arrows", () => {
     expect.hasAssertions();
+
     renderCounter({ position: null, showArrows: true, total: 0 });
 
     expect(screen.queryByRole("button")).not.toBeInTheDocument();
@@ -73,6 +78,7 @@ describe("NoteCounter", () => {
 
   test("an optional count noun names what the numbers count", () => {
     expect.hasAssertions();
+
     const { container } = renderCounter({ countNoun: "Image" });
 
     expect(container.querySelector(".note-counter-label")).toHaveTextContent(
@@ -85,6 +91,7 @@ describe("NoteCounter", () => {
 
   test("no count noun is rendered by default", () => {
     expect.hasAssertions();
+
     const { container } = renderCounter();
 
     expect(
@@ -94,6 +101,7 @@ describe("NoteCounter", () => {
 
   test("the add variant renders ? / N and never a number", () => {
     expect.hasAssertions();
+
     const { container } = renderCounter({
         addMode: true,
         position: null,
@@ -122,6 +130,7 @@ describe("NoteCounter's editable number", () => {
 
   test("Enter jumps to the typed position", async () => {
     expect.hasAssertions();
+
     const { onJump, user } = await openEditable(),
       input = screen.getByRole<HTMLInputElement>("textbox", {
         name: "Note position",
@@ -133,6 +142,7 @@ describe("NoteCounter's editable number", () => {
 
   test("only digits can be typed", async () => {
     expect.hasAssertions();
+
     const { onJump, user } = await openEditable({ total: 200 }),
       input = screen.getByRole<HTMLInputElement>("textbox", {
         name: "Note position",
@@ -144,6 +154,7 @@ describe("NoteCounter's editable number", () => {
 
   test("the textbox exposes the number alone, not the total", async () => {
     expect.hasAssertions();
+
     renderCounter({ onJump: vi.fn(), total: 9 });
 
     const field = screen.getByRole("textbox", { name: "Note position" });
@@ -154,6 +165,7 @@ describe("NoteCounter's editable number", () => {
 
   test("an out-of-range value clamps to the nearest position", async () => {
     expect.hasAssertions();
+
     const { onJump, user } = await openEditable({ total: SHORT_TOTAL }),
       input = screen.getByRole<HTMLInputElement>("textbox", {
         name: "Note position",
@@ -165,6 +177,7 @@ describe("NoteCounter's editable number", () => {
 
   test("Escape restores the current number and blurs without jumping", async () => {
     expect.hasAssertions();
+
     const { onJump, user } = await openEditable(),
       input = screen.getByRole<HTMLInputElement>("textbox", {
         name: "Note position",
@@ -183,6 +196,7 @@ describe("NoteCounter's editable number", () => {
 
   test("? cannot be typed", async () => {
     expect.hasAssertions();
+
     const { onJump, user } = await openEditable({
         addMode: true,
         position: null,
@@ -193,17 +207,21 @@ describe("NoteCounter's editable number", () => {
     await user.type(input, "?");
 
     expect(input).toHaveValue("");
+
     await user.keyboard("{Enter}");
+
     expect(onJump).not.toHaveBeenCalled();
   });
 
   test("left/right arrows move the caret instead of committing", async () => {
     expect.hasAssertions();
+
     const { onJump, user } = await openEditable(),
       input = screen.getByRole<HTMLInputElement>("textbox", {
         name: "Note position",
       });
     await user.type(input, "12");
+
     expect(input.selectionStart).toBe(2);
 
     await user.keyboard("{ArrowLeft}");

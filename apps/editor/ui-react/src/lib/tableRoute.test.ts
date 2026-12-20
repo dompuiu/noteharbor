@@ -53,6 +53,7 @@ describe("parseTableHash", () => {
 
   test("reads a slideshow link with its context and overlays", () => {
     expect.hasAssertions();
+
     const hash =
         "#slideshow/7/preview/back?overlay=edit" +
         "&collection=3&fc=grade%3AUNC&sort=grade&dir=desc",
@@ -73,6 +74,7 @@ describe("parseTableHash", () => {
 
   test("reads the older f_ and q link parameters", () => {
     expect.hasAssertions();
+
     const route = parseTableHash("#slideshow/7?f_grade=UNC&q=specimen");
 
     expect(route.slideshowFilters).toEqual({ grade: "UNC" });
@@ -93,6 +95,7 @@ describe("buildTableHash", () => {
 
   test("round-trips a create hash", () => {
     expect.hasAssertions();
+
     const hash = buildTableHash({ kind: "create", afterId: 4 });
 
     expect(hash).toBe("#new?after=4");
@@ -104,6 +107,7 @@ describe("buildTableHash", () => {
 
   test("round-trips a create hash before a note", () => {
     expect.hasAssertions();
+
     const hash = buildTableHash({ kind: "create", beforeId: 9 });
 
     expect(hash).toBe("#new?before=9");
@@ -115,6 +119,7 @@ describe("buildTableHash", () => {
 
   test("round-trips an edit hash", () => {
     expect.hasAssertions();
+
     const hash = buildTableHash({ kind: "edit", noteId: 12 });
 
     expect(parseTableHash(hash)).toMatchObject({ kind: "edit", noteId: 12 });
@@ -122,6 +127,7 @@ describe("buildTableHash", () => {
 
   test("round-trips a slideshow hash with its snapshot", () => {
     expect.hasAssertions();
+
     const route = {
         kind: "slideshow" as const,
         noteId: 7,
@@ -150,6 +156,7 @@ describe("buildTableHash", () => {
 
   test("keeps the overlay flag on a slideshow hash", () => {
     expect.hasAssertions();
+
     const hash = buildTableHash({
         kind: "slideshow",
         noteId: 7,

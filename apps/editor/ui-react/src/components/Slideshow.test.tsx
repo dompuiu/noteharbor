@@ -70,6 +70,7 @@ afterEach(() => {
 describe("Slideshow slide card", () => {
   test("a note without images gets one empty state, not two placeholders", () => {
     expect.hasAssertions();
+
     slideshow();
 
     expect(document.querySelectorAll(".slide-empty-state")).toHaveLength(1);
@@ -80,6 +81,7 @@ describe("Slideshow slide card", () => {
 
   test("an empty denomination reads as Untitled note", () => {
     expect.hasAssertions();
+
     slideshow({ denomination: "" });
 
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
@@ -89,6 +91,7 @@ describe("Slideshow slide card", () => {
 
   test("the curated scraped details sit on the slide and the rest in the disclosure", () => {
     expect.hasAssertions();
+
     slideshow({
       scraped_data: {
         country: "Romania",
@@ -103,6 +106,7 @@ describe("Slideshow slide card", () => {
     });
 
     const curated = document.querySelector(".scraped-details-grid--curated");
+
     expect(curated).toHaveTextContent("Country: Romania");
     expect(curated).toHaveTextContent("Catalog: P-1");
     expect(curated).toHaveTextContent("Date: 1920");
@@ -112,6 +116,7 @@ describe("Slideshow slide card", () => {
 
     {
       const more = required(document.querySelector(".scraped-details-more"));
+
       expect(more.querySelector("summary")).toHaveTextContent(
         "Scraped details · 3",
       );
@@ -126,6 +131,7 @@ describe("Slideshow slide card", () => {
 
   test("a PCGS banknote detail is the curated comment", () => {
     expect.hasAssertions();
+
     slideshow({
       grading_company: "PCGS",
       scraped_data: {
@@ -136,6 +142,7 @@ describe("Slideshow slide card", () => {
     });
 
     const curated = document.querySelector(".scraped-details-grid--curated");
+
     expect(curated).toHaveTextContent("Comment: Crisp, bright paper.");
     expect(document.querySelector(".scraped-details-more")).toHaveTextContent(
       "Scraped details · 1",
@@ -144,6 +151,7 @@ describe("Slideshow slide card", () => {
 
   test("a synonym with a different value stays in the disclosure", () => {
     expect.hasAssertions();
+
     slideshow({
       scraped_data: {
         country: "Romania",
@@ -153,11 +161,13 @@ describe("Slideshow slide card", () => {
     });
 
     const curated = document.querySelector(".scraped-details-grid--curated");
+
     expect(curated).toHaveTextContent("Country: Romania");
     expect(curated).not.toHaveTextContent("Wallachia");
 
     {
       const more = document.querySelector(".scraped-details-more");
+
       expect(more).toHaveTextContent("Region: Wallachia");
       expect(more).toHaveTextContent("Scraped details · 2");
     }
@@ -165,6 +175,7 @@ describe("Slideshow slide card", () => {
 
   test("a note without scraped data shows neither panel nor disclosure", () => {
     expect.hasAssertions();
+
     slideshow();
 
     expect(document.querySelector(".scraped-details-panel")).toBeNull();
@@ -173,6 +184,7 @@ describe("Slideshow slide card", () => {
 
   test("a front plate paints its thumbnail before the full scan loads", () => {
     expect.hasAssertions();
+
     slideshow({
       images: [
         makeImage({
@@ -193,6 +205,7 @@ describe("Slideshow slide card", () => {
     ).toHaveAttribute("src", "/front-thumb.jpg?v=2026-01-01T00%3A00%3A00Z");
 
     const full = required(document.querySelector(".slide-plate-full"));
+
     expect(full).toHaveAttribute(
       "src",
       "/front-full.jpg?v=2026-01-01T00%3A00%3A00Z&w=1600",
@@ -201,6 +214,7 @@ describe("Slideshow slide card", () => {
     expect(document.querySelector(".image-loading-spinner")).not.toBeNull();
 
     fireEvent.load(full);
+
     expect(full).toHaveClass("slide-plate-full--loaded");
     expect(document.querySelector(".image-loading-spinner")).toBeNull();
 
@@ -210,6 +224,7 @@ describe("Slideshow slide card", () => {
 
   test("switching notes returns to the new thumbnail until its full scan loads", () => {
     expect.hasAssertions();
+
     const first = note({
         id: 1,
         images: [
@@ -263,6 +278,7 @@ describe("Slideshow slide card", () => {
 
     {
       const nextFull = required(document.querySelector(".slide-plate-full"));
+
       expect(nextFull).not.toBe(firstFull);
       expect(nextFull).toHaveAttribute(
         "src",
@@ -271,12 +287,14 @@ describe("Slideshow slide card", () => {
       expect(nextFull).not.toHaveClass("slide-plate-full--loaded");
 
       fireEvent.load(nextFull);
+
       expect(nextFull).toHaveClass("slide-plate-full--loaded");
     }
   });
 
   test("the popover keeps the full scan while the room paints a preview", async () => {
     expect.hasAssertions();
+
     const decode = vi.fn(() => Promise.resolve());
     window.HTMLImageElement.prototype.decode = decode;
 
@@ -312,6 +330,7 @@ describe("Slideshow slide card", () => {
 
   test("an unloaded full plate pauses while the preview covers the room", () => {
     expect.hasAssertions();
+
     slideshow(
       {
         images: [
@@ -337,6 +356,7 @@ describe("Slideshow slide card", () => {
 
   test("Enter on the scraped-details summary does not open the preview", () => {
     expect.hasAssertions();
+
     const onOpenPreview = vi.fn();
 
     slideshow(
@@ -389,6 +409,7 @@ describe("Image popover over the slideshow", () => {
 
   test("keeps the zoom across a note's faces and resets on the next note", async () => {
     expect.hasAssertions();
+
     const decode = vi.fn(() => Promise.resolve());
     window.HTMLImageElement.prototype.decode = decode;
 
@@ -440,7 +461,9 @@ describe("Image popover over the slideshow", () => {
               const full = document.querySelector<HTMLImageElement>(
                 ".image-popover-full",
               );
+
               expect(full).not.toBeNull();
+
               return full;
             }),
           );
@@ -473,6 +496,7 @@ describe("Image popover over the slideshow", () => {
 
   test("the side toggle pages to the note's other face", async () => {
     expect.hasAssertions();
+
     const onMovePreview = vi.fn(),
       entries = [
         note({
@@ -535,6 +559,7 @@ describe("Image popover over the slideshow", () => {
 
   test("a missing side shows the empty state and an inert side toggle", () => {
     expect.hasAssertions();
+
     const onClosePreview = vi.fn(),
       onEdit = vi.fn(),
       onMovePreview = vi.fn(),
@@ -568,11 +593,13 @@ describe("Image popover over the slideshow", () => {
     expect(document.querySelector(".note-counter-value")).toHaveTextContent(
       "1 / 2",
     );
+
     fireEvent.click(
       within(
         required(document.querySelector<HTMLElement>(".image-popover-overlay")),
       ).getByRole("button", { name: "Show next image" }),
     );
+
     expect(onMovePreview).toHaveBeenCalledWith(1);
 
     rerender(
@@ -617,6 +644,7 @@ describe("Image popover over the slideshow", () => {
 describe("Slideshow catalogue page", () => {
   test("the header names the set, the filter and the walk", () => {
     expect.hasAssertions();
+
     const entries = [
       note({ id: 1 }),
       note({ id: 2, denomination: "5 Lei", issue_date: "1900" }),
@@ -654,6 +682,7 @@ describe("Slideshow catalogue page", () => {
 
   test("All notes' header names the note's own collection over its set label", () => {
     expect.hasAssertions();
+
     const entries = [
         note({ id: 1, collection_id: 7, collection_name: "Vault" }),
         note({ id: 2, collection_id: 8, collection_name: "Inflation" }),
@@ -687,6 +716,7 @@ describe("Slideshow catalogue page", () => {
 
   test("a Showcase's header keeps its set label instead of a note's collection", () => {
     expect.hasAssertions();
+
     const entries = [
       note({ id: 1, collection_id: 7, collection_name: "Vault" }),
     ];
@@ -707,6 +737,7 @@ describe("Slideshow catalogue page", () => {
 
   test("All notes' header falls back to the caller's collection-name map", () => {
     expect.hasAssertions();
+
     const entries = [note({ id: 1, collection_id: 7 })];
 
     slideshow(
@@ -726,6 +757,7 @@ describe("Slideshow catalogue page", () => {
 
   test("the popover names the note's own collection over the screen's set", () => {
     expect.hasAssertions();
+
     const entries = [
       note({
         id: 1,
@@ -759,6 +791,7 @@ describe("Slideshow catalogue page", () => {
 
   test("the popover falls back to the caller's collection-name map", () => {
     expect.hasAssertions();
+
     const entries = [
       note({
         id: 1,
@@ -792,6 +825,7 @@ describe("Slideshow catalogue page", () => {
 
   test("the foot names the neighbours", () => {
     expect.hasAssertions();
+
     const entries = [
       note({ id: 1, denomination: "1 Leu", issue_date: "1914" }),
       note({ id: 2, denomination: "5 Lei", issue_date: "1920" }),
@@ -802,6 +836,7 @@ describe("Slideshow catalogue page", () => {
 
     {
       const turns = document.querySelectorAll(".slideshow-turn-name");
+
       expect(turns[0]).toHaveTextContent("1 Leu 1914");
       expect(turns[1]).toHaveTextContent("10 Lei 1930");
     }
@@ -809,6 +844,7 @@ describe("Slideshow catalogue page", () => {
 
   test("the last note's next turn is inert and the arrow does not wrap", () => {
     expect.hasAssertions();
+
     const onChangeIndex = vi.fn(),
       entries = [note({ id: 1 }), note({ id: 2 })];
 
@@ -823,20 +859,24 @@ describe("Slideshow catalogue page", () => {
 
     {
       const next = screen.getByRole("button", { name: /^Next note/ });
+
       expect(next).toBeDisabled();
       expect(next).toHaveTextContent("End of set");
     }
 
     fireEvent.keyDown(window, { key: "ArrowRight" });
+
     expect(onChangeIndex).not.toHaveBeenCalled();
 
     // Home still reaches the other edge of the set.
     fireEvent.keyDown(window, { key: "Home" });
+
     expect(onChangeIndex).toHaveBeenCalledWith(0);
   });
 
   test("the first note's previous turn is inert and says the set starts", () => {
     expect.hasAssertions();
+
     slideshow(
       {},
       {
@@ -845,12 +885,14 @@ describe("Slideshow catalogue page", () => {
     );
 
     const previous = screen.getByRole("button", { name: /^Previous note/ });
+
     expect(previous).toBeDisabled();
     expect(previous).toHaveTextContent("Start of set");
   });
 
   test("End reaches the last note even though the turns stop there", () => {
     expect.hasAssertions();
+
     const onChangeIndex = vi.fn();
 
     slideshow(
@@ -862,11 +904,13 @@ describe("Slideshow catalogue page", () => {
     );
 
     fireEvent.keyDown(window, { key: "End" });
+
     expect(onChangeIndex).toHaveBeenCalledWith(2);
   });
 
   test("Enter skips a failed plate and opens the face that still loads", () => {
     expect.hasAssertions();
+
     const onOpenPreview = vi.fn();
 
     slideshow(
@@ -895,6 +939,7 @@ describe("Slideshow catalogue page", () => {
 
   test("a read-only room keeps the set header but drops Add and Edit", () => {
     expect.hasAssertions();
+
     slideshow({}, { collectionName: "All notes", readOnly: true });
 
     expect(screen.getByText("All notes")).toBeInTheDocument();
@@ -909,6 +954,7 @@ describe("Slideshow catalogue page", () => {
 
   test("Copy fields raises the success toast", async () => {
     expect.hasAssertions();
+
     const user = userEvent.setup(),
       onCopy = vi.fn();
 
@@ -925,6 +971,7 @@ describe("Slideshow catalogue page", () => {
     );
 
     await user.click(screen.getByRole("button", { name: "Copy fields" }));
+
     expect(await screen.findByText("Note fields copied")).toBeInTheDocument();
     // Success confirms with the toast; it must not clear an earlier failure
     // banner behind the room.
@@ -933,6 +980,7 @@ describe("Slideshow catalogue page", () => {
 
   test("a failed copy keeps the danger line", async () => {
     expect.hasAssertions();
+
     const user = userEvent.setup(),
       onCopy = vi.fn(),
       writeText = vi
@@ -964,6 +1012,7 @@ describe("Slideshow catalogue page", () => {
 
   test("a plate whose image failed keeps its geometry and cannot be previewed", () => {
     expect.hasAssertions();
+
     slideshow({
       images: [
         makeImage({
@@ -987,6 +1036,7 @@ describe("Slideshow catalogue page", () => {
 
   test("an empty value reads as the table's muted dash", () => {
     expect.hasAssertions();
+
     slideshow({
       catalog_number: "",
       grade: "",
@@ -996,11 +1046,13 @@ describe("Slideshow catalogue page", () => {
     });
 
     const values = document.querySelectorAll(".detail-grid p");
+
     expect(values).toHaveLength(DETAIL_VALUE_COUNT);
 
     values.forEach((value) => {
       expect(value.querySelector(".muted")).toHaveTextContent("-");
     });
+
     expect(document.querySelector(".slide-issue .muted")).toHaveTextContent(
       "-",
     );
@@ -1008,6 +1060,7 @@ describe("Slideshow catalogue page", () => {
 
   test("a note without a body renders no body line", () => {
     expect.hasAssertions();
+
     slideshow({ notes: "" });
 
     expect(document.querySelector(".slide-notes")).toBeNull();
@@ -1017,6 +1070,7 @@ describe("Slideshow catalogue page", () => {
 describe("Slideshow walking", () => {
   test("a held arrow key moves at most once per pacing interval", () => {
     expect.hasAssertions();
+
     vi.useFakeTimers();
     const onChangeIndex = vi.fn();
 
@@ -1039,17 +1093,20 @@ describe("Slideshow walking", () => {
     act(() => {
       vi.advanceTimersByTime(PACED_MOVE_INTERVAL_MS - 1);
     });
+
     expect(onChangeIndex).toHaveBeenCalledTimes(1);
 
     act(() => {
       vi.advanceTimersByTime(1);
     });
+
     // The newest press in the window still runs.
     expect(onChangeIndex).toHaveBeenCalledTimes(2);
   });
 
   test("Home cancels a pending walk move", () => {
     expect.hasAssertions();
+
     vi.useFakeTimers();
     const onChangeIndex = vi.fn(),
       entries = [note({ id: 1 }), note({ id: 2 }), note({ id: 3 })],
@@ -1091,6 +1148,7 @@ describe("Slideshow walking", () => {
 
   test("a full plate waits for the walk to settle", () => {
     expect.hasAssertions();
+
     vi.useFakeTimers();
     const first = note({
         id: 1,

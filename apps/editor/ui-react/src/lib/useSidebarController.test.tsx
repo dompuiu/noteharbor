@@ -91,6 +91,7 @@ function key(
 describe("useSidebarController cursor", () => {
   test("opens once, navigates stops, and leaves with focus restoration", () => {
     expect.hasAssertions();
+
     const pageButton = document.createElement("button");
     document.body.append(pageButton);
     pageButton.focus();
@@ -102,16 +103,19 @@ describe("useSidebarController cursor", () => {
       act(() => {
         key("b");
       });
+
       expect(result.current.cursorIndex).not.toBeNull();
 
       act(() => {
         key("b");
       });
+
       expect(result.current.cursorIndex).not.toBeNull();
 
       act(() => {
         key("Escape", nav);
       });
+
       expect(result.current.cursorIndex).toBeNull();
       expect(pageButton).toHaveFocus();
 
@@ -123,6 +127,7 @@ describe("useSidebarController cursor", () => {
 
   test("clamps a cursor left past the last stop", () => {
     expect.hasAssertions();
+
     const { result, options, rerender } = setup();
 
     act(() => {
@@ -130,6 +135,7 @@ describe("useSidebarController cursor", () => {
     });
     options.collections = [options.collections[0]];
     act(() => rerender());
+
     expect(result.current.cursorIndex).toBe(
       result.current.stopIndexByKey.size - 1,
     );
@@ -137,8 +143,10 @@ describe("useSidebarController cursor", () => {
 
   test("activates an action stop and runs a new collection action", () => {
     expect.hasAssertions();
+
     const { result, nav, options } = setup(),
       actionIndex = result.current.stopIndexByKey.get("new-collection");
+
     expect(actionIndex).toBeDefined();
 
     act(() => {
@@ -153,22 +161,26 @@ describe("useSidebarController cursor", () => {
 
   test("Enter without an open cursor is ignored", () => {
     expect.hasAssertions();
+
     const { result, nav } = setup();
 
     act(() => {
       key("Enter", nav);
     });
+
     expect(result.current.cursorIndex).toBeNull();
   });
 
   test("leaves and blurs when no page focus target exists", () => {
     expect.hasAssertions();
+
     const { result } = setup(),
       blur = vi.spyOn(document.body, "blur").mockImplementation(() => {});
 
     act(() => {
       result.current.handleLinkClick("/elsewhere");
     });
+
     expect(blur).toHaveBeenCalled();
   });
 });
@@ -176,6 +188,7 @@ describe("useSidebarController cursor", () => {
 describe("useSidebarController drag and reorder", () => {
   test("starts drags, ignores other scopes, and leaves drop targets", () => {
     expect.hasAssertions();
+
     const { result } = setup();
     act(() => {
       result.current.updateDropTarget("collection", 2, dragEvent());
@@ -185,11 +198,13 @@ describe("useSidebarController drag and reorder", () => {
     act(() => {
       result.current.startDrag("collection", 1, dragEvent());
     });
+
     expect(result.current.draggedRow).toEqual({ scope: "collection", id: 1 });
 
     act(() => {
       result.current.updateDropTarget("showcase", 1, dragEvent());
     });
+
     expect(result.current.dropTarget).toEqual({
       scope: "collection",
       id: 1,
@@ -200,21 +215,25 @@ describe("useSidebarController drag and reorder", () => {
       result.current.updateDropTarget("collection", 2, dragEvent());
       result.current.leaveDropTarget("collection", 1);
     });
+
     expect(result.current.dropTarget?.id).toBe(2);
 
     act(() => {
       result.current.leaveDropTarget("collection", 2);
     });
+
     expect(result.current.dropTarget).toBeNull();
   });
 
   test("drops only a dragged row from the same scope", async () => {
     expect.hasAssertions();
+
     const { result, options } = setup();
 
     await act(async () => {
       await result.current.dropRow("collection", 2, "before");
     });
+
     expect(options.reorderCollections).not.toHaveBeenCalled();
 
     act(() => {
@@ -223,12 +242,14 @@ describe("useSidebarController drag and reorder", () => {
     await act(async () => {
       await result.current.dropRow("showcase", 2, "before");
     });
+
     expect(options.reorderCollections).not.toHaveBeenCalled();
     expect(result.current.draggedRow).toBeNull();
   });
 
   test("commits a drop and skips a second request while one is in flight", async () => {
     expect.hasAssertions();
+
     let resolve!: () => void;
     const reorderCollections = vi.fn(
         () =>
@@ -252,6 +273,7 @@ describe("useSidebarController drag and reorder", () => {
       await act(async () => {
         await result.current.dropRow("collection", 1, "before");
       });
+
       expect(reorderCollections).toHaveBeenCalledTimes(1);
 
       await act(async () => {
@@ -263,6 +285,7 @@ describe("useSidebarController drag and reorder", () => {
 
   test("moveRow refuses no-op steps and ignores a second move in flight", async () => {
     expect.hasAssertions();
+
     const { result, options } = setup(),
       catalog = result.current.groups.find((group) => group.id === "catalog"),
       collectionItem = sidebarItem(
@@ -272,6 +295,7 @@ describe("useSidebarController drag and reorder", () => {
     await act(async () => {
       await result.current.moveRow(collectionItem, -1);
     });
+
     expect(options.reorderCollections).not.toHaveBeenCalled();
 
     let resolve!: () => void;
@@ -289,7 +313,9 @@ describe("useSidebarController drag and reorder", () => {
       await act(async () => {
         await result.current.moveRow(collectionItem, 1);
       });
+
       expect(options.reorderCollections).toHaveBeenCalledTimes(1);
+
       await act(async () => {
         resolve();
         await first;
@@ -299,17 +325,20 @@ describe("useSidebarController drag and reorder", () => {
 
   test("Shift+arrow outside the rail finds no keyboard reorder stop", () => {
     expect.hasAssertions();
+
     const { result, nav } = setup();
     document.body.focus();
 
     act(() => {
       key("ArrowDown", nav, { shiftKey: true });
     });
+
     expect(result.current.cursorIndex).toBeNull();
   });
 
   test("pointer down inside the rail does not cancel an active drag", () => {
     expect.hasAssertions();
+
     const { result, nav } = setup(),
       child = document.createElement("button");
     nav.append(child);
@@ -322,6 +351,7 @@ describe("useSidebarController drag and reorder", () => {
         new MouseEvent("pointerdown", { bubbles: true, cancelable: true }),
       );
     });
+
     expect(result.current.dragActive).toBe(true);
 
     act(() => {
@@ -329,11 +359,13 @@ describe("useSidebarController drag and reorder", () => {
         new MouseEvent("pointerdown", { bubbles: true, cancelable: true }),
       );
     });
+
     expect(result.current.dragActive).toBe(false);
   });
 
   test("reports failed reorders and new showcase errors", async () => {
     expect.hasAssertions();
+
     const reorderShowcases = vi.fn(async () => {
         throw new Error("failed");
       }),
@@ -353,6 +385,7 @@ describe("useSidebarController drag and reorder", () => {
     await act(async () => {
       await result.current.moveRow(showItem, 1);
     });
+
     expect(options.toastHost.current.show).toHaveBeenCalled();
 
     await act(async () => {
@@ -365,6 +398,7 @@ describe("useSidebarController drag and reorder", () => {
       });
       await Promise.resolve();
     });
+
     expect(options.toastHost.current.show).toHaveBeenCalledWith(
       "create failed",
       "danger",

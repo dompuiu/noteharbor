@@ -23,9 +23,11 @@ function setup(overrides: Record<string, unknown> = {}) {
 describe("useShowcaseNameField guards and failures", () => {
   test("ignores rename start and submit without a showcase", async () => {
     expect.hasAssertions();
+
     const { result, options } = setup({ showcase: null });
 
     act(() => result.current.startRename());
+
     expect(result.current.renamingName).toBe(false);
 
     await act(async () => {
@@ -33,11 +35,13 @@ describe("useShowcaseNameField guards and failures", () => {
         preventDefault: vi.fn(),
       } as never);
     });
+
     expect(options.renameShowcase).not.toHaveBeenCalled();
   });
 
   test("requires a non-blank name", async () => {
     expect.hasAssertions();
+
     const { result, options } = setup();
     act(() => result.current.startRename());
     act(() => result.current.setNameDraft("  "));
@@ -47,12 +51,14 @@ describe("useShowcaseNameField guards and failures", () => {
         preventDefault: vi.fn(),
       } as never);
     });
+
     expect(result.current.nameError).toBe("A showcase name is required.");
     expect(options.renameShowcase).not.toHaveBeenCalled();
   });
 
   test("reports rename failures and blocks cancel while saving", async () => {
     expect.hasAssertions();
+
     let rejectRename!: (error: unknown) => void;
     const rename = vi.fn(
         () =>
@@ -71,8 +77,11 @@ describe("useShowcaseNameField guards and failures", () => {
           preventDefault: vi.fn(),
         } as never);
       });
+
       expect(result.current.savingName).toBe(true);
+
       act(() => result.current.cancelRename());
+
       expect(result.current.renamingName).toBe(true);
 
       await act(async () => {
@@ -80,12 +89,14 @@ describe("useShowcaseNameField guards and failures", () => {
         await submit;
       });
     }
+
     expect(result.current.nameError).toBe("rename failed");
     expect(result.current.savingName).toBe(false);
   });
 
   test("cancels an unchanged rename", async () => {
     expect.hasAssertions();
+
     const { result, options } = setup();
     act(() => result.current.startRename());
     await act(async () => {
@@ -93,6 +104,7 @@ describe("useShowcaseNameField guards and failures", () => {
         preventDefault: vi.fn(),
       } as never);
     });
+
     expect(options.renameShowcase).not.toHaveBeenCalled();
     expect(result.current.renamingName).toBe(false);
   });

@@ -153,6 +153,7 @@ describe("rowTarget and sameRow", () => {
 
   test("matches both the scope and the id", () => {
     expect.hasAssertions();
+
     const target = { scope: "collection" as const, id: 2 };
 
     expect(sameRow(target, "collection", 2)).toBe(true);
@@ -165,6 +166,7 @@ describe("rowTarget and sameRow", () => {
 describe("sidebarGroups", () => {
   test("puts All notes, collections, the create action and Import / Export in Catalog", () => {
     expect.hasAssertions();
+
     const [catalog] = sidebarGroups({
       collections,
       pendingCollection: null,
@@ -182,6 +184,7 @@ describe("sidebarGroups", () => {
 
   test("adds a pending collection as a draft row and lists showcases after", () => {
     expect.hasAssertions();
+
     const groups = sidebarGroups({
       collections,
       pendingCollection: { name: "  " },
@@ -203,6 +206,7 @@ describe("sidebarGroups", () => {
 describe("cursorStopsFor", () => {
   test("starts at the pin and then walks every row in order", () => {
     expect.hasAssertions();
+
     const stops = cursorStopsFor(
       sidebarGroups({ collections, pendingCollection: null, showcases }),
     );
@@ -226,6 +230,7 @@ describe("cursorStopsFor", () => {
 
   test("opens on the current route and falls back to the first stop", () => {
     expect.hasAssertions();
+
     const stops = cursorStopsFor(
       sidebarGroups({ collections, pendingCollection: null, showcases }),
     );
@@ -238,6 +243,7 @@ describe("cursorStopsFor", () => {
 
   test("finds a row's stop by id and scope", () => {
     expect.hasAssertions();
+
     const stops = cursorStopsFor(
       sidebarGroups({ collections, pendingCollection: null, showcases }),
     );
@@ -255,6 +261,7 @@ describe("cursorStopsFor", () => {
 describe("dropPlacementFor", () => {
   test("shows the edge only on the hovered row", () => {
     expect.hasAssertions();
+
     const target = {
       scope: "collection" as const,
       id: 2,

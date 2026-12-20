@@ -219,6 +219,7 @@ beforeEach(() => {
 describe("moving a note to another collection", () => {
   test("the toast shows the destination and dismisses without touching the table", async () => {
     expect.hasAssertions();
+
     const user = userEvent.setup(),
       { container } = renderTable();
 
@@ -234,6 +235,7 @@ describe("moving a note to another collection", () => {
 
     // The Collection field is the select that starts on this collection.
     expect(screen.getByDisplayValue("Test")).toBeInTheDocument();
+
     await chooseSelectOption(user, "Collection", "Other");
     // A move has to say where the note lands in the destination collection.
     await chooseSelectOption(
@@ -245,6 +247,7 @@ describe("moving a note to another collection", () => {
 
     {
       const toast = await screen.findByRole("status");
+
       expect(toast).toHaveTextContent("Moved to Other.");
     }
 
@@ -256,6 +259,7 @@ describe("moving a note to another collection", () => {
     virtualizerStats.renders = 0;
 
     expect(dismissTimers).toHaveLength(1);
+
     act(() => {
       dismissTimers[0]();
     });
@@ -267,6 +271,7 @@ describe("moving a note to another collection", () => {
 
   test("under the shell's host the table raises no second toast", async () => {
     expect.hasAssertions();
+
     const user = userEvent.setup(),
       { container } = renderTable({ shellHost: true });
 
@@ -300,6 +305,7 @@ describe("moving a note to another collection", () => {
     virtualizerStats.renders = 0;
 
     expect(dismissTimers).toHaveLength(1);
+
     act(() => {
       dismissTimers[0]();
     });

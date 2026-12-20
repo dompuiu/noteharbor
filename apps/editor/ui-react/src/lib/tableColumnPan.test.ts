@@ -41,6 +41,7 @@ afterEach(() => {
 describe("isColumnPanTarget", () => {
   test("lets rows, sort buttons and links start a pan", () => {
     expect.hasAssertions();
+
     const host = mount(
       '<table><tbody><tr class="table-row-link"><td>note</td>' +
         '<td><button class="sort-button">sort</button></td>' +
@@ -54,6 +55,7 @@ describe("isColumnPanTarget", () => {
 
   test("keeps filter fields and the reorder handle out of the pan", () => {
     expect.hasAssertions();
+
     const host = mount(
       '<div><input class="filter-input" />' +
         "<textarea></textarea>" +

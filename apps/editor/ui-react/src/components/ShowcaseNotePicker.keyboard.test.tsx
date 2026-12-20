@@ -71,6 +71,7 @@ beforeEach(() => {
 describe("ShowcaseNotePicker keyboard navigation", () => {
   test("opens with the filter focused", async () => {
     expect.hasAssertions();
+
     const { dialog } = await openPicker();
 
     expect(within(dialog).getByRole("searchbox")).toHaveFocus();
@@ -78,69 +79,86 @@ describe("ShowcaseNotePicker keyboard navigation", () => {
 
   test("Down from the filter lands on the first row and Up returns to it", async () => {
     expect.hasAssertions();
+
     const { boxes, dialog, user } = await openPicker(),
       filter = within(dialog).getByRole("searchbox");
 
     filter.focus();
     await user.keyboard("{ArrowDown}");
+
     expect(boxes[0]).toHaveFocus();
 
     await user.keyboard("{ArrowDown}");
+
     expect(boxes[1]).toHaveFocus();
 
     await user.keyboard("{ArrowUp}");
+
     expect(boxes[0]).toHaveFocus();
 
     await user.keyboard("{ArrowUp}");
+
     expect(filter).toHaveFocus();
   });
 
   test("j/k walk the rows like the Table", async () => {
     expect.hasAssertions();
+
     const { boxes, dialog, user } = await openPicker();
 
     within(dialog).getByRole("searchbox").focus();
     await user.keyboard("{ArrowDown}j");
+
     expect(boxes[1]).toHaveFocus();
 
     await user.keyboard("k");
+
     expect(boxes[0]).toHaveFocus();
   });
 
   test("Space and Enter toggle the focused note", async () => {
     expect.hasAssertions();
+
     const { boxes, dialog, user } = await openPicker();
 
     within(dialog).getByRole("searchbox").focus();
     await user.keyboard("{ArrowDown}");
 
     await user.keyboard(" ");
+
     expect(boxes[0]).toBeChecked();
 
     await user.keyboard(" ");
+
     expect(boxes[0]).not.toBeChecked();
 
     await user.keyboard("{Enter}");
+
     expect(boxes[0]).toBeChecked();
   });
 
   test("Home and End jump to the first and last rows", async () => {
     expect.hasAssertions();
+
     const { boxes, dialog, user } = await openPicker();
 
     within(dialog).getByRole("searchbox").focus();
     await user.keyboard("{ArrowDown}");
+
     expect(boxes[0]).toHaveFocus();
 
     await user.keyboard("{End}");
+
     expect(boxes.at(-1)).toHaveFocus();
 
     await user.keyboard("{Home}");
+
     expect(boxes[0]).toHaveFocus();
   });
 
   test("PageDown and PageUp move by the visible page", async () => {
     expect.hasAssertions();
+
     const { boxes, dialog, user } = await openPicker();
 
     within(dialog).getByRole("searchbox").focus();
@@ -148,14 +166,17 @@ describe("ShowcaseNotePicker keyboard navigation", () => {
 
     // jsdom has no layout, so the picker falls back to a five-row page.
     await user.keyboard("{PageDown}");
+
     expect(boxes[FALLBACK_PAGE_SIZE]).toHaveFocus();
 
     await user.keyboard("{PageUp}");
+
     expect(boxes[0]).toHaveFocus();
   });
 
   test("skips rows that are already attached when walking", async () => {
     expect.hasAssertions();
+
     vi.mocked(getAllNotes).mockResolvedValue({
       notes: [note(1), note(2), note(THIRD_NOTE_ID)],
     });
@@ -187,9 +208,11 @@ describe("ShowcaseNotePicker keyboard navigation", () => {
 
       within(region).getByRole("searchbox").focus();
       await user.keyboard("{ArrowDown}");
+
       expect(boxes[0]).toHaveFocus();
 
       await user.keyboard("{ArrowDown}");
+
       // The middle note is disabled ("Added"), so the cursor lands on the third.
       expect(boxes[1]).toBeDisabled();
       expect(boxes[2]).toHaveFocus();
@@ -200,22 +223,28 @@ describe("ShowcaseNotePicker keyboard navigation", () => {
 describe("ShowcaseNotePicker table header", () => {
   test("the header checkbox selects and clears the visible window", async () => {
     expect.hasAssertions();
+
     const { boxes, dialog, user } = await openPicker(),
       selectAll = within(dialog).getByRole("checkbox", {
         name: "Select all visible notes",
       });
 
     await user.click(selectAll);
+
     expect(selectAll).toBeChecked();
+
     boxes.forEach((box) => expect(box).toBeChecked());
 
     await user.click(selectAll);
+
     expect(selectAll).not.toBeChecked();
+
     boxes.forEach((box) => expect(box).not.toBeChecked());
   });
 
   test("a partial pick leaves the header checkbox indeterminate", async () => {
     expect.hasAssertions();
+
     const { boxes, dialog, user } = await openPicker(),
       selectAll = within(dialog).getByRole("checkbox", {
         name: "Select all visible notes",
@@ -226,6 +255,7 @@ describe("ShowcaseNotePicker table header", () => {
     await waitFor(() =>
       expect((selectAll as HTMLInputElement).indeterminate).toBe(true),
     );
+
     expect(selectAll).not.toBeChecked();
   });
 });
@@ -233,6 +263,7 @@ describe("ShowcaseNotePicker table header", () => {
 describe("ShowcaseNotePicker shell", () => {
   test("the replace finder wears the Add dialog's shell and closes with X", async () => {
     expect.hasAssertions();
+
     const onClose = vi.fn(),
       user = userEvent.setup();
 
@@ -250,6 +281,7 @@ describe("ShowcaseNotePicker shell", () => {
       const dialog = await screen.findByRole("dialog", {
         name: "Replace note",
       });
+
       expect(dialog).toHaveClass(
         "showcase-manager",
         "showcase-add-dialog",
@@ -271,11 +303,13 @@ describe("ShowcaseNotePicker shell", () => {
         within(dialog).getByRole("button", { name: "Close note picker" }),
       );
     }
+
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
   test("rows keep their columns aligned in the catalog finder", async () => {
     expect.hasAssertions();
+
     const { dialog } = await openPicker(
         {
           singleSelect: true,
@@ -290,6 +324,7 @@ describe("ShowcaseNotePicker shell", () => {
       rows = dialog.querySelectorAll(".showcase-note-row");
 
     expect(rows).toHaveLength(notes.length);
+
     rows.forEach((row) => {
       expect(row).toHaveClass("showcase-note-row--catalog");
       expect(row.querySelector(".showcase-note-row-catalog")).not.toBeNull();

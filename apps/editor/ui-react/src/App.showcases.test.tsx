@@ -116,6 +116,7 @@ beforeEach(() => {
 describe("Showcases sidebar section", () => {
   test("lists one item per showcase and a New showcase action", async () => {
     expect.hasAssertions();
+
     renderAt(CATALOG_ROUTES.collection(1));
 
     expect(
@@ -130,9 +131,11 @@ describe("Showcases sidebar section", () => {
 
   test("marks the open showcase as the current page", async () => {
     expect.hasAssertions();
+
     renderAt(SHOWCASE_ROUTES.showcase(2));
 
     const vienna = await screen.findByRole("link", { name: "Vienna" });
+
     expect(vienna).toHaveAttribute("aria-current", "page");
     expect(screen.getByRole("link", { name: "Summer" })).not.toHaveAttribute(
       "aria-current",
@@ -143,6 +146,7 @@ describe("Showcases sidebar section", () => {
 describe("Creating a showcase", () => {
   test("New showcase posts immediately and opens the one editable view", async () => {
     expect.hasAssertions();
+
     const user = userEvent.setup();
     renderAt(CATALOG_ROUTES.collection(1));
 
@@ -156,6 +160,7 @@ describe("Creating a showcase", () => {
     await waitFor(() => {
       expect(currentPath()).toBe(SHOWCASE_ROUTES.showcase(CREATED_SHOWCASE_ID));
     });
+
     expect(
       await screen.findByRole("link", { name: "Showcase" }),
     ).toBeInTheDocument();
@@ -168,6 +173,7 @@ describe("Creating a showcase", () => {
 describe("Showcase view", () => {
   test("renders the empty-showcase message and create-category tile", async () => {
     expect.hasAssertions();
+
     renderAt(SHOWCASE_ROUTES.showcase(1));
 
     expect(
@@ -183,11 +189,13 @@ describe("Showcase view", () => {
 
   test("the retired edit route redirects to the same always-editable view", async () => {
     expect.hasAssertions();
+
     renderAt(`${SHOWCASE_ROUTES.showcaseEdit(1)}?node=20`);
 
     await waitFor(() => {
       expect(currentPath()).toBe(SHOWCASE_ROUTES.showcase(1));
     });
+
     expect(
       await screen.findByRole("button", { name: "Rename showcase: Summer" }),
     ).toBeInTheDocument();
@@ -201,6 +209,7 @@ describe("Showcase view", () => {
 
   test("the toolbar counts the notes in the loaded tree", async () => {
     expect.hasAssertions();
+
     vi.mocked(getShowcaseTree).mockResolvedValue({
       showcase_id: 1,
       nodes: [
@@ -259,6 +268,7 @@ describe("Showcase view", () => {
 describe("Renaming a showcase", () => {
   test("the title opens the rename form and Save updates the sidebar", async () => {
     expect.hasAssertions();
+
     const user = userEvent.setup();
     vi.mocked(renameShowcase).mockResolvedValue({
       showcase: makeShowcase({ id: 1, name: "Winter" }),
@@ -279,6 +289,7 @@ describe("Renaming a showcase", () => {
     await waitFor(() => {
       expect(renameShowcase).toHaveBeenCalledWith(1, "Winter");
     });
+
     expect(
       await screen.findByRole("link", { name: "Winter" }),
     ).toBeInTheDocument();
@@ -289,6 +300,7 @@ describe("Renaming a showcase", () => {
 
   test("Enter also saves the name", async () => {
     expect.hasAssertions();
+
     const user = userEvent.setup();
     vi.mocked(renameShowcase).mockResolvedValue({
       showcase: makeShowcase({ id: 1, name: "Spring" }),
@@ -312,6 +324,7 @@ describe("Renaming a showcase", () => {
 
   test("Cancel closes the form without renaming", async () => {
     expect.hasAssertions();
+
     const user = userEvent.setup();
     renderAt(SHOWCASE_ROUTES.showcase(1));
 
@@ -349,6 +362,7 @@ describe("Deleting a showcase", () => {
 
   test("confirms, deletes, and opens the next showcase in order", async () => {
     expect.hasAssertions();
+
     const user = userEvent.setup();
     vi.mocked(deleteShowcase).mockResolvedValue({
       showcase: makeShowcase({ id: 1 }),
@@ -370,6 +384,7 @@ describe("Deleting a showcase", () => {
 
   test("deleting the last remaining showcase goes to the first collection", async () => {
     expect.hasAssertions();
+
     const user = userEvent.setup();
     vi.mocked(getShowcases).mockResolvedValue({
       showcases: [makeShowcase({ id: 1, name: "Only" })],
@@ -391,6 +406,7 @@ describe("Deleting a showcase", () => {
 
   test("cancelling the confirmation keeps the showcase", async () => {
     expect.hasAssertions();
+
     const user = userEvent.setup();
     renderAt(SHOWCASE_ROUTES.showcase(1));
 
@@ -407,21 +423,25 @@ describe("Deleting a showcase", () => {
 describe("Retired routes", () => {
   test("/portfolio/categories falls through to the first collection", async () => {
     expect.hasAssertions();
+
     renderAt("/portfolio/categories");
 
     await waitFor(() => {
       expect(currentPath()).toBe(CATALOG_ROUTES.collection(1));
     });
+
     expect(await screen.findByText("Collection screen")).toBeInTheDocument();
   });
 
   test("/portfolio/groupings falls through to the first collection", async () => {
     expect.hasAssertions();
+
     renderAt("/portfolio/groupings");
 
     await waitFor(() => {
       expect(currentPath()).toBe(CATALOG_ROUTES.collection(1));
     });
+
     expect(await screen.findByText("Collection screen")).toBeInTheDocument();
   });
 });

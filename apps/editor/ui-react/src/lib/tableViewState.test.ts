@@ -88,6 +88,7 @@ describe("tableViewState", () => {
 
   test("round-trips a stored record and removes invalid JSON", () => {
     expect.hasAssertions();
+
     writeStoredTableState("test.table", { visibleColumnKeys: ["catalog"] });
 
     expect(readStoredTableState("test.table")).toEqual({

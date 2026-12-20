@@ -140,10 +140,12 @@
     "vitest/no-hooks": "off",
     "vitest/require-hook": "off",
     "vitest/max-expects": "off",
-    // Oxfmt owns spacing; padding rules duplicate its layout decisions.
+    // Vitest style: blank-line padding around test blocks and assertions.
+    // The umbrella rule activates every padding check; the individual rules
+    // stay off so each missing blank line is reported once.
+    "vitest/padding-around-all": "error",
     "vitest/padding-around-after-all-blocks": "off",
     "vitest/padding-around-after-each-blocks": "off",
-    "vitest/padding-around-all": "off",
     "vitest/padding-around-before-all-blocks": "off",
     "vitest/padding-around-before-each-blocks": "off",
     "vitest/padding-around-describe-blocks": "off",

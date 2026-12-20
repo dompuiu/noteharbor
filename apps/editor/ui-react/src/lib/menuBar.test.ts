@@ -62,48 +62,62 @@ function stubTarget(): StubTarget {
 describe("createMenuBarToggle", () => {
   test("a solitary Alt press arms and toggles on release", () => {
     expect.hasAssertions();
+
     const toggle = createMenuBarToggle();
     toggle.keyDown(keyEvent("Alt"));
+
     expect(toggle.keyUp(keyEvent("Alt"))).toBe(true);
   });
 
   test("Alt plus another key never toggles", () => {
     expect.hasAssertions();
+
     const toggle = createMenuBarToggle();
     toggle.keyDown(keyEvent("Alt"));
     toggle.keyDown(keyEvent("x"));
     toggle.keyUp(keyEvent("x"));
+
     expect(toggle.keyUp(keyEvent("Alt"))).toBe(false);
   });
 
   test("key repeat does not arm the toggle", () => {
     expect.hasAssertions();
+
     const toggle = createMenuBarToggle();
     toggle.keyDown(keyEvent("Alt", { repeat: true }));
+
     expect(toggle.keyUp(keyEvent("Alt"))).toBe(false);
   });
 
   test("Alt with a modifier held does not arm the toggle", () => {
     expect.hasAssertions();
+
     const toggle = createMenuBarToggle();
     toggle.keyDown(keyEvent("Alt", { ctrlKey: true }));
+
     expect(toggle.keyUp(keyEvent("Alt"))).toBe(false);
   });
 
   test("losing focus disarms a held Alt", () => {
     expect.hasAssertions();
+
     const toggle = createMenuBarToggle();
     toggle.keyDown(keyEvent("Alt"));
     toggle.blur();
+
     expect(toggle.keyUp(keyEvent("Alt"))).toBe(false);
   });
 
   test("a second solitary press toggles again", () => {
     expect.hasAssertions();
+
     const toggle = createMenuBarToggle();
     toggle.keyDown(keyEvent("Alt"));
+
     expect(toggle.keyUp(keyEvent("Alt"))).toBe(true);
+
     toggle.keyDown(keyEvent("Alt"));
+
     expect(toggle.keyUp(keyEvent("Alt"))).toBe(true);
   });
 });
@@ -130,20 +144,26 @@ describe("menuToggleSupportedOnPlatform", () => {
 describe("getMenuBarToggleBridge", () => {
   test("returns null without a desktop bridge", () => {
     expect.hasAssertions();
+
     delete window.noteHarborDesktop;
+
     expect(getMenuBarToggleBridge()).toBeNull();
   });
 
   test("returns null when the bridge has no toggle", () => {
     expect.hasAssertions();
+
     window.noteHarborDesktop = {};
+
     expect(getMenuBarToggleBridge()).toBeNull();
   });
 
   test("returns the bridge when it can toggle", () => {
     expect.hasAssertions();
+
     const bridge = { toggleMenuBar: vi.fn() };
     window.noteHarborDesktop = bridge;
+
     expect(getMenuBarToggleBridge()).toBe(bridge);
   });
 });
@@ -151,17 +171,21 @@ describe("getMenuBarToggleBridge", () => {
 describe("attachMenuBarToggle", () => {
   test("does nothing without a bridge", () => {
     expect.hasAssertions();
+
     const target = stubTarget(),
       detach = attachMenuBarToggle(target as unknown as Window, {
         bridge: null,
         platformLabel: "Windows",
       });
+
     expect(target.listeners.get("keydown")?.length ?? 0).toBe(0);
+
     detach();
   });
 
   test("does nothing on macOS", () => {
     expect.hasAssertions();
+
     const target = stubTarget(),
       bridge = { toggleMenuBar: vi.fn() },
       detach = attachMenuBarToggle(target as unknown as Window, {
@@ -170,12 +194,15 @@ describe("attachMenuBarToggle", () => {
       });
     target.emit("keydown", keyEvent("Alt"));
     target.emit("keyup", keyEvent("Alt"));
+
     expect(bridge.toggleMenuBar).not.toHaveBeenCalled();
+
     detach();
   });
 
   test("a solitary Alt press invokes the toggle and detach removes listeners", () => {
     expect.hasAssertions();
+
     const target = stubTarget(),
       bridge = { toggleMenuBar: vi.fn().mockResolvedValue(true) },
       detach = attachMenuBarToggle(target as unknown as Window, {
@@ -185,14 +212,17 @@ describe("attachMenuBarToggle", () => {
 
     target.emit("keydown", keyEvent("Alt"));
     target.emit("keyup", keyEvent("Alt"));
+
     expect(bridge.toggleMenuBar).toHaveBeenCalledTimes(1);
 
     target.emit("keydown", keyEvent("Alt"));
     target.emit("keydown", keyEvent("x"));
     target.emit("keyup", keyEvent("Alt"));
+
     expect(bridge.toggleMenuBar).toHaveBeenCalledTimes(1);
 
     detach();
+
     expect(target.listeners.get("keydown")?.length ?? 0).toBe(0);
     expect(target.listeners.get("keyup")?.length ?? 0).toBe(0);
     expect(target.listeners.get("blur")?.length ?? 0).toBe(0);

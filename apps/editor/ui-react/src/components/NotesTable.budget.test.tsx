@@ -209,6 +209,7 @@ describe("NotesTable render budget", () => {
   describe("performance guard rail", () => {
     test("a cursor move renders at most two note rows", async () => {
       expect.hasAssertions();
+
       vi.mocked(getNotes).mockResolvedValue({
         notes: manyNotes(RENDER_BUDGET_ROWS),
       });
@@ -236,6 +237,7 @@ describe("NotesTable render budget", () => {
 
     test("a filter keystroke renders no note row", async () => {
       expect.hasAssertions();
+
       vi.mocked(getNotes).mockResolvedValue({
         notes: manyNotes(RENDER_BUDGET_ROWS),
       });
@@ -263,6 +265,7 @@ describe("NotesTable render budget", () => {
 
     test("a find keystroke remounts no rows and commits once per deferred update", async () => {
       expect.hasAssertions();
+
       vi.mocked(getNotes).mockResolvedValue({
         notes: manyNotes(RENDER_BUDGET_ROWS).map((item) => ({
           ...item,
@@ -309,6 +312,7 @@ describe("NotesTable render budget", () => {
 
     test("a scroll tick commits the table body once", async () => {
       expect.hasAssertions();
+
       vi.mocked(getNotes).mockResolvedValue({
         notes: manyNotes(RENDER_BUDGET_ROWS),
       });
@@ -339,6 +343,7 @@ describe("NotesTable render budget", () => {
 
   test("committing a filter renders each visible row once", async () => {
     expect.hasAssertions();
+
     vi.mocked(getNotes).mockResolvedValue({
       notes: manyNotes(RENDER_BUDGET_ROWS).map((item, index) => ({
         ...item,
@@ -374,12 +379,14 @@ describe("NotesTable render budget", () => {
       const visibleRows = container.querySelectorAll(
         "tbody tr.table-row-link",
       ).length;
+
       expect(noteRowRenderCount()).toBeLessThanOrEqual(visibleRows);
     }
   });
 
   test("panning the columns renders no note rows and no table commit", async () => {
     expect.hasAssertions();
+
     vi.mocked(getNotes).mockResolvedValue({
       notes: manyNotes(RENDER_BUDGET_ROWS),
     });
@@ -456,12 +463,14 @@ describe("NotesTable render budget", () => {
 
       expect(scroller.classList.contains("is-panning")).toBe(false);
     }
+
     expect(noteRowRenderCount()).toBe(0);
     expect(virtualizerStats.renders).toBe(0);
   });
 
   test("fixed row height keeps the rendered window near 22 rows", async () => {
     expect.hasAssertions();
+
     vi.mocked(getNotes).mockResolvedValue({
       notes: manyNotes(LARGE_TABLE_ROWS),
     });
@@ -479,6 +488,7 @@ describe("NotesTable render budget", () => {
 
     {
       const rows = container.querySelectorAll("tbody tr.table-row-link").length;
+
       // 14 rows fit the viewport; the overscan is four above and four below.
       expect(rows).toBeGreaterThanOrEqual(MIN_VISIBLE_ROWS);
       expect(rows).toBeLessThanOrEqual(MAX_WINDOW_ROWS);
@@ -487,6 +497,7 @@ describe("NotesTable render budget", () => {
 
   test("a scroll tick creates only the rows that enter the window", async () => {
     expect.hasAssertions();
+
     vi.mocked(getNotes).mockResolvedValue({
       notes: manyNotes(LARGE_TABLE_ROWS),
     });
@@ -532,6 +543,7 @@ describe("NotesTable render budget", () => {
 
   test("ticking a checkbox renders one row", async () => {
     expect.hasAssertions();
+
     vi.mocked(getNotes).mockResolvedValue({
       notes: manyNotes(RENDER_BUDGET_ROWS),
     });
@@ -553,6 +565,7 @@ describe("NotesTable render budget", () => {
 
   test("opening a row's actions menu renders one row", async () => {
     expect.hasAssertions();
+
     vi.mocked(getNotes).mockResolvedValue({
       notes: manyNotes(RENDER_BUDGET_ROWS),
     });
@@ -579,6 +592,7 @@ describe("NotesTable render budget", () => {
 
   test("hovering a thumbnail renders its row only", async () => {
     expect.hasAssertions();
+
     vi.mocked(getNotes).mockResolvedValue({
       notes: manyNotes(RENDER_BUDGET_ROWS).map((item, index) =>
         index === 0
@@ -613,12 +627,14 @@ describe("NotesTable render budget", () => {
         document.querySelector(".table-thumb-preview.is-visible"),
       ).not.toBeNull();
     });
+
     // The preview is one table-level bubble, so hovering repaints no rows.
     expect(new Set(noteRowRenders.ids).size).toBeLessThanOrEqual(1);
   });
 
   test("starting a drag renders the dragged row only", async () => {
     expect.hasAssertions();
+
     vi.mocked(getNotes).mockResolvedValue({
       notes: manyNotes(RENDER_BUDGET_ROWS),
     });
@@ -650,6 +666,7 @@ describe("NotesTable render budget", () => {
 
   test("dragging a note repaints only the rows that change", async () => {
     expect.hasAssertions();
+
     vi.mocked(getNotes).mockResolvedValue({
       notes: manyNotes(RENDER_BUDGET_ROWS),
     });
@@ -666,7 +683,9 @@ describe("NotesTable render budget", () => {
         ),
         "target row",
       );
+
       expect(targetRow).not.toBeNull();
+
       {
         const dataTransfer = makeDataTransfer();
 
@@ -748,6 +767,7 @@ describe("NotesTable render budget", () => {
 
   test("zebra parity follows the row's list position while scrolling", async () => {
     expect.hasAssertions();
+
     vi.mocked(getNotes).mockResolvedValue({
       notes: manyNotes(RENDER_BUDGET_ROWS),
     });
@@ -788,6 +808,7 @@ describe("NotesTable render budget", () => {
       "tbody tr.table-row-link",
     )) {
       const index = Number(row.dataset.index);
+
       expect(row.classList.contains("table-row-link--zebra")).toBe(
         index % 2 === 1,
       );
@@ -796,6 +817,7 @@ describe("NotesTable render budget", () => {
 
   test("the custom scrollbar hides on a short list and tracks a long one", async () => {
     expect.hasAssertions();
+
     vi.mocked(getNotes).mockResolvedValue({
       notes: manyNotes(SHORT_TABLE_ROWS),
     });
@@ -806,6 +828,7 @@ describe("NotesTable render budget", () => {
     await flushFrame();
 
     expect(screen.queryByRole("scrollbar")).not.toBeInTheDocument();
+
     unmount();
 
     vi.mocked(getNotes).mockResolvedValue({
@@ -832,6 +855,7 @@ describe("NotesTable render budget", () => {
           const scrollbar = await screen.findByRole("scrollbar", {
             name: "Scroll notes table vertically",
           });
+
           expect(scrollbar).toHaveAttribute("aria-valuenow", "0");
         }
 

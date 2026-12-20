@@ -130,6 +130,7 @@ beforeEach(() => {
 describe("NotesTable scanning", () => {
   test("the # header sorts by display order", async () => {
     expect.hasAssertions();
+
     const user = userEvent.setup(),
       { container } = renderTable();
     await screen.findByText("AAAA");
@@ -147,6 +148,7 @@ describe("NotesTable scanning", () => {
 
   test("exposes the sort state through aria-sort, not arrow text", async () => {
     expect.hasAssertions();
+
     const user = userEvent.setup(),
       { container } = renderTable();
     await screen.findByText("AAAA");
@@ -176,6 +178,7 @@ describe("NotesTable scanning", () => {
 
   test("keeps the active column accent and a chevron on every sortable header", async () => {
     expect.hasAssertions();
+
     renderTable();
     await screen.findByText("AAAA");
 
@@ -219,6 +222,7 @@ describe("NotesTable scanning", () => {
 
   test("aligns text left and the display order right", async () => {
     expect.hasAssertions();
+
     const { container } = renderTable();
     await screen.findByText("AAAA");
 
@@ -229,6 +233,7 @@ describe("NotesTable scanning", () => {
     {
       const row = rowFor("AAAA"),
         orderCell = within(row).getByText("1");
+
       expect(orderCell).toHaveClass("align-right");
 
       expect(within(row).getByText("SER-1")).toHaveClass("align-left");

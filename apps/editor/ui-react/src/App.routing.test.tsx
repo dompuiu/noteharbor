@@ -124,11 +124,13 @@ beforeEach(() => {
 describe("Catalog route prefixes", () => {
   test("the collections home resolves to the first collection view", async () => {
     expect.hasAssertions();
+
     renderAt(CATALOG_ROUTES.collections);
 
     await waitFor(() => {
       expect(currentPath()).toBe(CATALOG_ROUTES.collection(1));
     });
+
     expect(
       await screen.findByText("Collection view screen"),
     ).toBeInTheDocument();
@@ -136,6 +138,7 @@ describe("Catalog route prefixes", () => {
 
   test("serves a collection view at /catalog/collections/:id/view", async () => {
     expect.hasAssertions();
+
     renderAt(CATALOG_ROUTES.collection(1));
 
     expect(
@@ -146,6 +149,7 @@ describe("Catalog route prefixes", () => {
 
   test("serves a collection edit canvas at /catalog/collections/:id/edit", async () => {
     expect.hasAssertions();
+
     renderAt(CATALOG_ROUTES.collectionEdit(1));
 
     expect(
@@ -156,11 +160,13 @@ describe("Catalog route prefixes", () => {
 
   test("the retired /catalog/banknotes address lands on the first collection", async () => {
     expect.hasAssertions();
+
     renderAt("/catalog/banknotes");
 
     await waitFor(() => {
       expect(currentPath()).toBe(CATALOG_ROUTES.collection(1));
     });
+
     expect(
       await screen.findByText("Collection view screen"),
     ).toBeInTheDocument();
@@ -168,6 +174,7 @@ describe("Catalog route prefixes", () => {
 
   test("serves import and export at /catalog/import-export", async () => {
     expect.hasAssertions();
+
     renderAt(CATALOG_ROUTES.importExport);
 
     expect(
@@ -178,6 +185,7 @@ describe("Catalog route prefixes", () => {
 
   test("serves the note editor at /catalog/notes/:id/edit", async () => {
     expect.hasAssertions();
+
     renderAt(CATALOG_ROUTES.noteEdit(EDITED_NOTE_ID));
 
     expect(await screen.findByText("Note editor screen")).toBeInTheDocument();
@@ -188,11 +196,13 @@ describe("Catalog route prefixes", () => {
 describe("Root redirect", () => {
   test("/ lands on the first collection", async () => {
     expect.hasAssertions();
+
     renderAt("/");
 
     await waitFor(() => {
       expect(currentPath()).toBe(CATALOG_ROUTES.collection(1));
     });
+
     expect(
       await screen.findByText("Collection view screen"),
     ).toBeInTheDocument();
@@ -200,6 +210,7 @@ describe("Root redirect", () => {
 
   test("/ lands on the top sidebar collection when several exist", async () => {
     expect.hasAssertions();
+
     vi.mocked(getCollections).mockResolvedValue({
       collections: [
         makeCollection({ id: 2, name: "Archive" }),
@@ -211,6 +222,7 @@ describe("Root redirect", () => {
     await waitFor(() => {
       expect(currentPath()).toBe(CATALOG_ROUTES.collection(2));
     });
+
     expect(
       await screen.findByText("Collection view screen"),
     ).toBeInTheDocument();
@@ -220,11 +232,13 @@ describe("Root redirect", () => {
 describe("Unknown routes", () => {
   test("an unknown path lands on the first collection", async () => {
     expect.hasAssertions();
+
     renderAt("/catalog/banknotes3");
 
     await waitFor(() => {
       expect(currentPath()).toBe(CATALOG_ROUTES.collection(1));
     });
+
     expect(
       await screen.findByText("Collection view screen"),
     ).toBeInTheDocument();
@@ -234,11 +248,13 @@ describe("Unknown routes", () => {
 describe("Retired destinations", () => {
   test("/portfolio/categories falls through to the first collection", async () => {
     expect.hasAssertions();
+
     renderAt("/portfolio/categories");
 
     await waitFor(() => {
       expect(currentPath()).toBe(CATALOG_ROUTES.collection(1));
     });
+
     expect(
       await screen.findByText("Collection view screen"),
     ).toBeInTheDocument();
@@ -246,11 +262,13 @@ describe("Retired destinations", () => {
 
   test("/portfolio/groupings falls through to the first collection", async () => {
     expect.hasAssertions();
+
     renderAt("/portfolio/groupings");
 
     await waitFor(() => {
       expect(currentPath()).toBe(CATALOG_ROUTES.collection(1));
     });
+
     expect(
       await screen.findByText("Collection view screen"),
     ).toBeInTheDocument();
@@ -258,6 +276,7 @@ describe("Retired destinations", () => {
 
   test("renders the sidebar navigation on every route", async () => {
     expect.hasAssertions();
+
     renderAt(CATALOG_ROUTES.collection(1));
 
     expect(
@@ -270,6 +289,7 @@ describe("Retired destinations", () => {
 describe("Empty library", () => {
   test("an empty library shows the empty-library prompt on the collections home", async () => {
     expect.hasAssertions();
+
     vi.mocked(getCollections).mockResolvedValue({ collections: [] });
     renderAt(CATALOG_ROUTES.collections);
 
@@ -279,6 +299,7 @@ describe("Empty library", () => {
 
   test("the note editor shows the empty-library prompt, not a dead form", async () => {
     expect.hasAssertions();
+
     vi.mocked(getCollections).mockResolvedValue({ collections: [] });
     renderAt(CATALOG_ROUTES.noteEdit(EDITED_NOTE_ID));
 
@@ -295,6 +316,7 @@ describe("Connection state", () => {
 
   test("a missing editor server reports the server problem", async () => {
     expect.hasAssertions();
+
     vi.mocked(getCollections).mockRejectedValue(connectionError("server"));
     renderAt(CATALOG_ROUTES.collection(1));
 
@@ -308,6 +330,7 @@ describe("Connection state", () => {
 
   test("a database that does not answer reports the database problem", async () => {
     expect.hasAssertions();
+
     vi.mocked(getCollections).mockRejectedValue(connectionError("database"));
     renderAt(CATALOG_ROUTES.collection(1));
 
@@ -318,6 +341,7 @@ describe("Connection state", () => {
 
   test("an unexpected load failure reports a generic problem", async () => {
     expect.hasAssertions();
+
     vi.mocked(getCollections).mockRejectedValue(connectionError("generic"));
     renderAt(CATALOG_ROUTES.collection(1));
 
@@ -328,6 +352,7 @@ describe("Connection state", () => {
 
   test("renders the page without waiting for a separate health probe", async () => {
     expect.hasAssertions();
+
     // The load never settles: the page must still paint (and no probe run),
     // which is the regression that gating the shell on /api/health introduced.
     vi.mocked(getCollections).mockReturnValue(
@@ -343,6 +368,7 @@ describe("Connection state", () => {
 
   test("retrying after the server returns loads the page", async () => {
     expect.hasAssertions();
+
     const user = userEvent.setup();
     vi.mocked(getCollections).mockRejectedValueOnce(connectionError("server"));
     vi.mocked(getHealth).mockResolvedValue({ connected: true });
@@ -357,6 +383,7 @@ describe("Connection state", () => {
 
   test("a retry that still cannot reach the database keeps that problem", async () => {
     expect.hasAssertions();
+
     const user = userEvent.setup();
     vi.mocked(getCollections).mockRejectedValue(connectionError("server"));
     vi.mocked(getHealth).mockResolvedValue({
@@ -374,6 +401,7 @@ describe("Connection state", () => {
 
   test("paints the page under StrictMode without a health probe", async () => {
     expect.hasAssertions();
+
     vi.mocked(getCollections).mockReturnValue(
       new Promise<CollectionsPayload>(() => {}),
     );
@@ -387,6 +415,7 @@ describe("Connection state", () => {
 
   test("a failure reported by a screen after boot replaces the page with the card", async () => {
     expect.hasAssertions();
+
     renderAt(CATALOG_ROUTES.collection(1));
     await screen.findByText("Collection view screen");
 
@@ -404,6 +433,7 @@ describe("Connection state", () => {
 
   test("a route change probes health and surfaces a dead server", async () => {
     expect.hasAssertions();
+
     const user = userEvent.setup();
     renderAt(CATALOG_ROUTES.importExport);
     await screen.findByText("Import and export screen");
@@ -421,6 +451,7 @@ describe("Connection state", () => {
 
   test("regaining focus probes health and surfaces a dead database", async () => {
     expect.hasAssertions();
+
     renderAt(CATALOG_ROUTES.collection(1));
     await screen.findByText("Collection view screen");
 
@@ -439,6 +470,7 @@ describe("Connection state", () => {
 
   test("a focus probe that finds the server back reloads the page", async () => {
     expect.hasAssertions();
+
     renderAt(CATALOG_ROUTES.collection(1));
     await screen.findByText("Collection view screen");
 
@@ -459,6 +491,7 @@ describe("Connection state", () => {
 
   test("a route change in a healthy shell does not refetch collections", async () => {
     expect.hasAssertions();
+
     const user = userEvent.setup();
     renderAt(CATALOG_ROUTES.importExport);
     await screen.findByText("Import and export screen");
@@ -476,6 +509,7 @@ describe("Connection state", () => {
 
   test("a focus probe in a healthy shell does not refetch collections", async () => {
     expect.hasAssertions();
+
     renderAt(CATALOG_ROUTES.collection(1));
     await screen.findByText("Collection view screen");
 
@@ -489,6 +523,7 @@ describe("Connection state", () => {
 
   test("a healthy probe clears a card pinned by a generic load failure", async () => {
     expect.hasAssertions();
+
     vi.mocked(getCollections).mockRejectedValueOnce(connectionError("generic"));
     renderAt(CATALOG_ROUTES.collection(1));
     await screen.findByText("Can't check the connection.");
@@ -507,6 +542,7 @@ describe("Connection state", () => {
 describe("Shell chrome", () => {
   test("a failed sidebar reorder reaches the shell's single toast host", async () => {
     expect.hasAssertions();
+
     const user = userEvent.setup();
     vi.mocked(getCollections).mockResolvedValue({
       collections: [

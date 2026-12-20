@@ -108,6 +108,7 @@ describe("scraped field mapping", () => {
 describe("scrape conflict decisions", () => {
   test("fills empty fields and reports the ones that already have a value", () => {
     expect.hasAssertions();
+
     const result = resolveScrapeUpdates(
       {
         ...emptyNoteForm,
@@ -134,6 +135,7 @@ describe("scrape conflict decisions", () => {
 
   test("plans one scrape preview into fills, conflicts, details and images", () => {
     expect.hasAssertions();
+
     const plan = planScrapeResult({
       currentForm: {
         ...emptyNoteForm,
@@ -172,6 +174,7 @@ describe("scrape conflict decisions", () => {
 
   test("plans an empty page as no fields", () => {
     expect.hasAssertions();
+
     const plan = planScrapeResult({
       currentForm: emptyNoteForm,
       result: { scraped_data: {}, images: [] },

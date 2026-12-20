@@ -63,6 +63,7 @@ afterEach(() => {
 describe("Note editor clipboard actions", () => {
   test("copies the current draft fields as a tab-separated row", async () => {
     expect.hasAssertions();
+
     const user = userEvent.setup(),
       writeText = vi.fn().mockResolvedValue(undefined);
     setClipboard({ writeText });
@@ -95,6 +96,7 @@ describe("Note editor clipboard actions", () => {
 
   test("reports a clipboard write failure", async () => {
     expect.hasAssertions();
+
     const user = userEvent.setup();
     setClipboard({
       writeText: vi.fn().mockRejectedValue(new Error("denied")),
@@ -110,6 +112,7 @@ describe("Note editor clipboard actions", () => {
 
   test("pastes details and tags into the draft", async () => {
     expect.hasAssertions();
+
     const row = [
         "20 lei",
         "1917",
@@ -133,6 +136,7 @@ describe("Note editor clipboard actions", () => {
     await waitFor(() => {
       expect(screen.getByLabelText("Denomination")).toHaveValue("20 lei");
     });
+
     expect(screen.getByLabelText("Catalog #")).toHaveValue("Fr. 2");
     expect(screen.getByLabelText("Serial")).toHaveValue("SER-2");
     expect(screen.getByLabelText("Notes")).toHaveValue("pasted note");
@@ -144,6 +148,7 @@ describe("Note editor clipboard actions", () => {
 
   test("reports clipboard text in the wrong format", async () => {
     expect.hasAssertions();
+
     const user = userEvent.setup();
     setClipboard({ readText: vi.fn().mockResolvedValue("not a note row") });
     await renderLoadedForm();
@@ -159,6 +164,7 @@ describe("Note editor clipboard actions", () => {
 
   test("reports an unreadable clipboard", async () => {
     expect.hasAssertions();
+
     const user = userEvent.setup();
     setClipboard({
       readText: vi.fn().mockRejectedValue(new Error("denied")),

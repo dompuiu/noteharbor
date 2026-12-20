@@ -233,6 +233,7 @@ import { getNotes } from "../lib/api";
 
   test("find floats over the view and leaves the field in place", async () => {
     expect.hasAssertions();
+
     const user = userEvent.setup();
     {
       const { container } = renderTable();
@@ -260,9 +261,11 @@ import { getNotes } from "../lib/api";
             // and the bar rides the viewport's own corner.
             {
               const bar = findBar();
+
               expect(viewport.contains(bar)).toBe(true);
               expect(rail.contains(bar)).toBe(false);
             }
+
             expect(filterField()).not.toBeNull();
 
             await user.keyboard("{Escape}");
@@ -272,6 +275,7 @@ import { getNotes } from "../lib/api";
                 screen.queryByRole("search", { name: "Find in this view" }),
               ).toBeNull(),
             );
+
             expect(filterField()).not.toBeNull();
           }
         }
@@ -282,6 +286,7 @@ import { getNotes } from "../lib/api";
   describe("NotesTable find", () => {
     test("Ctrl/Cmd+F opens an empty find bar and focuses its input", async () => {
       expect.hasAssertions();
+
       const user = userEvent.setup();
       {
         const { container } = renderTable();
@@ -299,6 +304,7 @@ import { getNotes } from "../lib/api";
 
     test("the rail's Find button opens the bar too", async () => {
       expect.hasAssertions();
+
       const user = userEvent.setup();
       renderTable();
 
@@ -312,6 +318,7 @@ import { getNotes } from "../lib/api";
 
     test("counts notes, marks every match and tints the current one", async () => {
       expect.hasAssertions();
+
       const user = userEvent.setup();
       {
         const { container } = renderTable();
@@ -321,6 +328,7 @@ import { getNotes } from "../lib/api";
         await user.type(findInput(), "2300");
 
         await expectFindCount("1 of 3");
+
         expect(
           container.querySelector(".table-footer-summary")?.textContent,
         ).toContain("Find 1 of 3");
@@ -337,12 +345,14 @@ import { getNotes } from "../lib/api";
           "true",
         );
       }
+
       // A mounted match is revealed in place, not by asking the virtualizer.
       expect(virtualizerCalls.scrollToIndex).not.toHaveBeenCalled();
     });
 
     test("Enter and Shift+Enter step and wrap the current match", async () => {
       expect.hasAssertions();
+
       const user = userEvent.setup();
       {
         const { container } = renderTable();
@@ -355,18 +365,21 @@ import { getNotes } from "../lib/api";
           await expectFindCount("1 of 3");
 
           await user.type(input, "{Enter}");
+
           expect(within(findBar()).getByText("2 of 3")).toBeInTheDocument();
           expect(currentFindRow(container)?.textContent).toContain(
             "Fr. 2,300 Gamma",
           );
 
           await user.type(input, "{Enter}");
+
           expect(within(findBar()).getByText("3 of 3")).toBeInTheDocument();
           expect(currentFindRow(container)?.textContent).toContain(
             "Fr. 2,300 Omega",
           );
 
           await user.type(input, "{Enter}");
+
           expect(within(findBar()).getByText("1 of 3")).toBeInTheDocument();
           expect(currentFindRow(container)?.textContent).toContain(
             "Fr. 2,300 Alpha",
@@ -374,6 +387,7 @@ import { getNotes } from "../lib/api";
 
           await user.type(input, "{Shift>}{Enter}{/Shift}");
         }
+
         expect(within(findBar()).getByText("3 of 3")).toBeInTheDocument();
         expect(currentFindRow(container)?.textContent).toContain(
           "Fr. 2,300 Omega",
@@ -383,6 +397,7 @@ import { getNotes } from "../lib/api";
 
     test("F3 and Shift+F3 step matches while the input keeps focus", async () => {
       expect.hasAssertions();
+
       const user = userEvent.setup();
       {
         const { container } = renderTable();
@@ -395,14 +410,17 @@ import { getNotes } from "../lib/api";
           await expectFindCount("1 of 3");
 
           await user.keyboard("{F3}");
+
           expect(within(findBar()).getByText("2 of 3")).toBeInTheDocument();
           expect(input).toHaveFocus();
         }
+
         expect(currentFindRow(container)?.textContent).toContain(
           "Fr. 2,300 Gamma",
         );
 
         await user.keyboard("{Shift>}{F3}{/Shift}");
+
         expect(within(findBar()).getByText("1 of 3")).toBeInTheDocument();
         expect(currentFindRow(container)?.textContent).toContain(
           "Fr. 2,300 Alpha",
@@ -410,12 +428,14 @@ import { getNotes } from "../lib/api";
 
         // Both directions wrap.
         await user.keyboard("{Shift>}{F3}{/Shift}");
+
         expect(within(findBar()).getByText("3 of 3")).toBeInTheDocument();
         expect(currentFindRow(container)?.textContent).toContain(
           "Fr. 2,300 Omega",
         );
 
         await user.keyboard("{F3}");
+
         expect(within(findBar()).getByText("1 of 3")).toBeInTheDocument();
         expect(currentFindRow(container)?.textContent).toContain(
           "Fr. 2,300 Alpha",
@@ -425,6 +445,7 @@ import { getNotes } from "../lib/api";
 
     test("one match keeps the arrows disabled", async () => {
       expect.hasAssertions();
+
       const user = userEvent.setup();
       renderTable();
 
@@ -433,6 +454,7 @@ import { getNotes } from "../lib/api";
       await user.type(findInput(), "Omega");
 
       await expectFindCount("1 of 1");
+
       expect(
         screen.getByRole("button", { name: "Previous match" }),
       ).toBeDisabled();
@@ -441,6 +463,7 @@ import { getNotes } from "../lib/api";
 
     test("centers a match that is outside the virtualized window", async () => {
       expect.hasAssertions();
+
       virtualizerCalls.windowed = Array.from(
         { length: 10 },
         (_, index) => index,
@@ -458,6 +481,7 @@ import { getNotes } from "../lib/api";
       await user.type(findInput(), "SER-100");
 
       await expectFindCount("1 of 1");
+
       expect(virtualizerCalls.scrollToIndex).toHaveBeenCalledWith(
         OFFSCREEN_MATCH_INDEX,
         {
@@ -468,6 +492,7 @@ import { getNotes } from "../lib/api";
 
     test("offers to search all notes when filters hide every match", async () => {
       expect.hasAssertions();
+
       const user = userEvent.setup();
       renderTable();
 
@@ -497,12 +522,15 @@ import { getNotes } from "../lib/api";
           screen.queryByRole("button", { name: "Edit Company filter PMG" }),
         ).not.toBeInTheDocument();
       });
+
       expect(findInput()).toHaveValue("Omega");
+
       await expectFindCount("1 of 1");
     });
 
     test("says no notes match without filters and offers no fallback", async () => {
       expect.hasAssertions();
+
       const user = userEvent.setup();
       {
         const { container } = renderTable();
@@ -512,10 +540,12 @@ import { getNotes } from "../lib/api";
         await user.type(findInput(), "nothing-like-this");
 
         await expectFindCount("No notes match");
+
         expect(
           container.querySelector(".table-footer-summary")?.textContent,
         ).toContain("Find no matches");
       }
+
       expect(
         screen.queryByRole("button", { name: "Search all notes" }),
       ).not.toBeInTheDocument();
@@ -523,6 +553,7 @@ import { getNotes } from "../lib/api";
 
     test("Esc clears the query and hands focus to the current match row", async () => {
       expect.hasAssertions();
+
       const user = userEvent.setup();
       {
         const { container } = renderTable();
@@ -535,6 +566,7 @@ import { getNotes } from "../lib/api";
           await expectFindCount("1 of 3");
 
           await user.type(input, "{Enter}");
+
           expect(within(findBar()).getByText("2 of 3")).toBeInTheDocument();
 
           await user.type(input, "{Escape}");
@@ -552,11 +584,13 @@ import { getNotes } from "../lib/api";
 
       // Reopening starts empty; the closed query is not remembered.
       await openFind(user);
+
       expect(findInput()).toHaveValue("");
     });
 
     test("leaves filters, sort, selection and the URL untouched", async () => {
       expect.hasAssertions();
+
       const user = userEvent.setup();
       {
         const { container } = renderTable();
@@ -580,6 +614,7 @@ import { getNotes } from "../lib/api";
             await user.type(findInput(), "2300");
 
             await expectFindCount("1 of 2");
+
             expect(
               screen.getByRole("button", { name: "Edit Company filter PMG" }),
             ).toBeInTheDocument();
@@ -587,6 +622,7 @@ import { getNotes } from "../lib/api";
               sortedHeader,
             );
           }
+
           expect(
             within(rowFor(container, "Fr. 2,300 Alpha")).getByRole("checkbox"),
           ).toBeChecked();
@@ -597,6 +633,7 @@ import { getNotes } from "../lib/api";
 
     test("searches only the visible columns", async () => {
       expect.hasAssertions();
+
       window.localStorage.setItem(
         "noteharbor.notesTableState.1",
         JSON.stringify({
@@ -623,6 +660,7 @@ import { getNotes } from "../lib/api";
 
     test("narrows to the committed filter and finds again inside it", async () => {
       expect.hasAssertions();
+
       const user = userEvent.setup();
       {
         const { container } = renderTable();
@@ -635,6 +673,7 @@ import { getNotes } from "../lib/api";
         await user.type(findInput(), "2300");
 
         await expectFindCount("1 of 1");
+
         expect(currentFindRow(container)?.textContent).toContain(
           "Fr. 2,300 Gamma",
         );
@@ -643,6 +682,7 @@ import { getNotes } from "../lib/api";
 
     test("ANDs whitespace-split terms like the All-fields filter", async () => {
       expect.hasAssertions();
+
       const user = userEvent.setup();
       renderTable();
 
@@ -655,6 +695,7 @@ import { getNotes } from "../lib/api";
 
     test("a whitespace-only query stays idle", async () => {
       expect.hasAssertions();
+
       const user = userEvent.setup();
       {
         const { container } = renderTable();
@@ -666,11 +707,13 @@ import { getNotes } from "../lib/api";
         expect(within(findBar()).getByText("Type to find")).toBeInTheDocument();
         expect(container.querySelectorAll("tbody mark")).toHaveLength(0);
       }
+
       expect(virtualizerCalls.scrollToIndex).not.toHaveBeenCalled();
     });
 
     test("the fallback clears the view and lands on the first match", async () => {
       expect.hasAssertions();
+
       const user = userEvent.setup();
       {
         const { container } = renderTable();
@@ -690,6 +733,7 @@ import { getNotes } from "../lib/api";
         // The view is cleared, the query stays, and find lands on the note it
         // was looking for.
         await expectFindCount("1 of 1");
+
         expect(findInput()).toHaveValue("Gamma");
         expect(currentFindRow(container)?.textContent).toContain(
           "Fr. 2,300 Gamma",
@@ -699,6 +743,7 @@ import { getNotes } from "../lib/api";
 
     test("does not offer Search all notes when no note matches at all", async () => {
       expect.hasAssertions();
+
       const user = userEvent.setup();
       renderTable();
 
@@ -708,6 +753,7 @@ import { getNotes } from "../lib/api";
       await user.type(findInput(), "nothing-in-this-collection");
 
       await expectFindCount("No matches in this view");
+
       expect(
         screen.queryByRole("button", { name: "Search all notes" }),
       ).not.toBeInTheDocument();
@@ -715,6 +761,7 @@ import { getNotes } from "../lib/api";
 
     test("merges find marks with the marks already painted by filters", async () => {
       expect.hasAssertions();
+
       const user = userEvent.setup();
       {
         const { container } = renderTable();
@@ -729,6 +776,7 @@ import { getNotes } from "../lib/api";
           const marks = [
             ...(currentFindRow(container)?.querySelectorAll("mark") ?? []),
           ].map((mark) => mark.textContent);
+
           expect(marks).toContain("PMG");
           expect(marks).toContain("2300");
         }
@@ -737,6 +785,7 @@ import { getNotes } from "../lib/api";
 
     test("Meta+F opens find as well", async () => {
       expect.hasAssertions();
+
       const user = userEvent.setup();
       renderTable();
 
@@ -748,6 +797,7 @@ import { getNotes } from "../lib/api";
 
     test("does not intercept Ctrl/Cmd+F in the slideshow or a row menu", async () => {
       expect.hasAssertions();
+
       const user = userEvent.setup();
       {
         const { container } = renderTable();
@@ -760,6 +810,7 @@ import { getNotes } from "../lib/api";
       });
 
       await user.keyboard("{Control>}f{/Control}");
+
       expect(
         screen.queryByRole("search", { name: "Find in this view" }),
       ).not.toBeInTheDocument();
@@ -767,6 +818,7 @@ import { getNotes } from "../lib/api";
 
     test("a row menu keeps Ctrl/Cmd+F to the browser", async () => {
       expect.hasAssertions();
+
       const user = userEvent.setup();
       {
         const { container } = renderTable();
@@ -780,6 +832,7 @@ import { getNotes } from "../lib/api";
       }
 
       await user.keyboard("{Control>}f{/Control}");
+
       expect(
         screen.queryByRole("search", { name: "Find in this view" }),
       ).not.toBeInTheDocument();
@@ -787,6 +840,7 @@ import { getNotes } from "../lib/api";
 
     test("never writes find state to saved table state", async () => {
       expect.hasAssertions();
+
       const user = userEvent.setup();
       renderTable();
 

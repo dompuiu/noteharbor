@@ -27,6 +27,7 @@ describe.each(cases)(
   ({ Control, groupName, value, optionLabel, changedValue }) => {
     test("changes on radio selection and handles ArrowDown and ArrowUp", () => {
       expect.hasAssertions();
+
       const onChange = vi.fn(),
         onArrowDown = vi.fn();
       render(
@@ -36,6 +37,7 @@ describe.each(cases)(
         const group = screen.getByRole("group", { name: groupName });
 
         fireEvent.click(screen.getByRole("radio", { name: optionLabel }));
+
         expect(onChange).toHaveBeenCalledWith(changedValue);
 
         expect(fireEvent.keyDown(group, { key: "ArrowDown" })).toBe(false);

@@ -57,9 +57,11 @@ import { useNotePlacement } from "./useNotePlacement";
   describe("useNotePlacement destination changes", () => {
     test("switching back to the source collection restores the initial position", () => {
       expect.hasAssertions();
+
       const { result } = setup();
 
       act(() => result.current.handleDestinationCollectionChange(1));
+
       expect(result.current.destinationNotesLoading).toBe(false);
       expect(result.current.destinationNotesError).toBe("");
       expect(result.current.positionMode).toBe("before");
@@ -68,6 +70,7 @@ import { useNotePlacement } from "./useNotePlacement";
 
     test("loads another collection's notes and ignores stale replies", async () => {
       expect.hasAssertions();
+
       const first = deferred<{ notes: ReturnType<typeof makeNote>[] }>();
       {
         const second = deferred<{ notes: ReturnType<typeof makeNote>[] }>();
@@ -83,6 +86,7 @@ import { useNotePlacement } from "./useNotePlacement";
               THIRD_COLLECTION_ID,
             ),
           );
+
           expect(result.current.destinationNotesLoading).toBe(true);
 
           await act(async () => {
@@ -94,6 +98,7 @@ import { useNotePlacement } from "./useNotePlacement";
           await waitFor(() =>
             expect(result.current.destinationNotesLoading).toBe(false),
           );
+
           expect(result.current.otherNotes.map((note) => note.id)).toEqual([
             CURRENT_DESTINATION_NOTE_ID,
           ]);
@@ -102,6 +107,7 @@ import { useNotePlacement } from "./useNotePlacement";
             first.resolve({ notes: [makeNote({ id: 8 })] });
             await Promise.resolve();
           });
+
           expect(result.current.otherNotes.map((note) => note.id)).toEqual([
             CURRENT_DESTINATION_NOTE_ID,
           ]);
@@ -112,6 +118,7 @@ import { useNotePlacement } from "./useNotePlacement";
 
     test("reports the current failure and ignores a stale rejection", async () => {
       expect.hasAssertions();
+
       const stale = deferred<{ notes: ReturnType<typeof makeNote>[] }>();
       {
         const current = deferred<{ notes: ReturnType<typeof makeNote>[] }>();
@@ -136,12 +143,14 @@ import { useNotePlacement } from "./useNotePlacement";
               "Could not load this collection’s notes.",
             ),
           );
+
           expect(setError).toHaveBeenCalledWith("load failed");
 
           await act(async () => {
             stale.reject(new Error("stale failure"));
             await Promise.resolve();
           });
+
           expect(setError).toHaveBeenCalledTimes(1);
         }
       }
@@ -149,6 +158,7 @@ import { useNotePlacement } from "./useNotePlacement";
 
     test("loads tag suggestions for a collection-less create form and ignores stale ones", async () => {
       expect.hasAssertions();
+
       const firstTags = deferred<{ tags: { name: string }[] }>();
       {
         const secondTags = deferred<{ tags: { name: string }[] }>();
@@ -178,6 +188,7 @@ import { useNotePlacement } from "./useNotePlacement";
             firstTags.resolve({ tags: [makeTag({ name: "stale" })] });
             await Promise.resolve();
           });
+
           expect(setSuggestions).toHaveBeenCalledTimes(1);
         }
       }

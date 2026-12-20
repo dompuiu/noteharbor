@@ -64,6 +64,7 @@ describe("note form state", () => {
 
   test("ignores focus and async UI state when comparing drafts", () => {
     expect.hasAssertions();
+
     const state: EditorState = {
       ...draftImages(),
       destinationCollectionId: 1,
@@ -97,6 +98,7 @@ describe("note form state", () => {
 describe("note payload", () => {
   test("adds deleted, scraped, pending and generated image fields", () => {
     expect.hasAssertions();
+
     const pendingFile = new File(["bytes"], "back.jpg", {
         type: "image/jpeg",
       }),
@@ -138,6 +140,7 @@ describe("saving a note draft", () => {
 
   test("creates a note and returns the reordered list", async () => {
     expect.hasAssertions();
+
     const saved = makeNote({ id: 4, denomination: "5 Lei" });
     vi.mocked(createNote).mockResolvedValue({ note: saved });
     vi.mocked(getNotes).mockResolvedValue({ notes: [saved] });
@@ -170,6 +173,7 @@ describe("saving a note draft", () => {
 
   test("moves an edited note without reordering the source", async () => {
     expect.hasAssertions();
+
     const saved = makeNote({ id: 1, denomination: "5 Lei" }),
       moved = makeNote({
         id: 1,
@@ -222,6 +226,7 @@ describe("ordering after a save", () => {
 
   test("inserts before the reference note", async () => {
     expect.hasAssertions();
+
     vi.mocked(getNotes).mockResolvedValue({
       notes: [makeNote({ id: 1 }), makeNote({ id: 2 }), makeNote({ id: 3 })],
     });

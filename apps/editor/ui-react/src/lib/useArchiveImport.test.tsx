@@ -56,29 +56,36 @@ afterEach(() => {
 describe("useArchiveImport guards", () => {
   test("opens the picker only when idle and clears the input", () => {
     expect.hasAssertions();
+
     const input = document.createElement("input"),
       click = vi.spyOn(input, "click").mockImplementation(() => {}),
       busy = renderHook(() => useArchiveImport(options({ isBusy: true })));
     busy.result.current.archiveInputRef.current = input;
     act(() => busy.result.current.openFilePicker());
+
     expect(click).not.toHaveBeenCalled();
+
     busy.unmount();
 
     {
       const idle = renderHook(() => useArchiveImport(options()));
       idle.result.current.archiveInputRef.current = input;
       act(() => idle.result.current.openFilePicker());
+
       expect(click).toHaveBeenCalled();
 
       input.value = "chosen.zip";
       act(() => idle.result.current.clearArchive());
+
       expect(idle.result.current.archiveSource).toBeNull();
     }
+
     expect(input.value).toBe("");
   });
 
   test("asks for a file before importing", async () => {
     expect.hasAssertions();
+
     const setError = vi.fn(),
       { result } = renderHook(() => useArchiveImport(options({ setError })));
 
@@ -94,6 +101,7 @@ describe("useArchiveImport guards", () => {
 
   test("refuses to import while the server is busy", async () => {
     expect.hasAssertions();
+
     const setError = vi.fn(),
       { result } = renderHook(() =>
         useArchiveImport(options({ isBusy: true, setError })),
@@ -110,6 +118,7 @@ describe("useArchiveImport guards", () => {
 
   test("keeps a non-zip file out of the picker", () => {
     expect.hasAssertions();
+
     const { result } = renderHook(() => useArchiveImport(options()));
 
     act(() => pick(result.current, new File(["x"], "notes.txt")));
@@ -121,6 +130,7 @@ describe("useArchiveImport guards", () => {
 describe("useArchiveImport run", () => {
   test("imports the chosen file in the chosen mode and reports success", async () => {
     expect.hasAssertions();
+
     const onImported = vi.fn(),
       setSubmittingArchive = vi.fn(),
       onClearResult = vi.fn();
@@ -150,6 +160,7 @@ describe("useArchiveImport run", () => {
         "merge",
       );
     }
+
     // The old per-collection table state names ids the import renumbers.
     expect(clearAllTableStates).toHaveBeenCalled();
     expect(onImported).toHaveBeenCalled();
@@ -159,6 +170,7 @@ describe("useArchiveImport run", () => {
 
   test("does nothing when the confirmation is refused", async () => {
     expect.hasAssertions();
+
     const onImported = vi.fn(),
       { result } = renderHook(() =>
         useArchiveImport(
@@ -181,6 +193,7 @@ describe("useArchiveImport run", () => {
 
   test("reports a failed import and still releases the transfer flag", async () => {
     expect.hasAssertions();
+
     const setError = vi.fn(),
       setSubmittingArchive = vi.fn();
     vi.mocked(importArchive).mockRejectedValue(
@@ -214,6 +227,7 @@ describe("useArchiveImport drop zone", () => {
 
   test("highlights while a drag is over the zone and stops on leave", () => {
     expect.hasAssertions();
+
     const { result } = renderHook(() => useArchiveImport(options()));
 
     act(() => {
@@ -223,16 +237,19 @@ describe("useArchiveImport drop zone", () => {
         >[0],
       );
     });
+
     expect(result.current.archiveDropActive).toBe(true);
 
     act(() => {
       result.current.dropHandlers.onFocus();
     });
+
     expect(result.current.archiveDropActive).toBe(true);
 
     act(() => {
       result.current.dropHandlers.onBlur();
     });
+
     expect(result.current.archiveDropActive).toBe(false);
 
     act(() => {
@@ -242,6 +259,7 @@ describe("useArchiveImport drop zone", () => {
         typeof result.current.dropHandlers.onDragOver
       >[0]);
     });
+
     expect(result.current.archiveDropActive).toBe(true);
 
     {
@@ -257,6 +275,7 @@ describe("useArchiveImport drop zone", () => {
         >[0]);
       });
     }
+
     expect(result.current.archiveDropActive).toBe(true);
 
     act(() => {
@@ -266,11 +285,13 @@ describe("useArchiveImport drop zone", () => {
         >[0],
       );
     });
+
     expect(result.current.archiveDropActive).toBe(false);
   });
 
   test("takes the first archive in a drop and ignores other files", () => {
     expect.hasAssertions();
+
     const { result } = renderHook(() => useArchiveImport(options())),
       archive = zipFile();
 
@@ -291,6 +312,7 @@ describe("useArchiveImport drop zone", () => {
 
   test("ignores a drop while the server is busy", () => {
     expect.hasAssertions();
+
     const { result } = renderHook(() =>
       useArchiveImport(options({ isBusy: true })),
     );

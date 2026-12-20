@@ -96,10 +96,12 @@ function setup(
 describe("useShowcasePreview navigation", () => {
   test("opens previews only for note cards with images", () => {
     expect.hasAssertions();
+
     const { result } = setup(),
       nodes = buildNodes();
 
     act(() => result.current.preview.openShowcasePreview(nodes[0], "front"));
+
     expect(result.current.location.search).toBe("");
 
     act(() =>
@@ -112,6 +114,7 @@ describe("useShowcasePreview navigation", () => {
         "front",
       ),
     );
+
     expect(result.current.location.search).toBe("");
 
     act(() =>
@@ -124,69 +127,83 @@ describe("useShowcasePreview navigation", () => {
         "back",
       ),
     );
+
     expect(result.current.location.search).toBe("?preview=10%3Aback");
   });
 
   test("moves, selects sides, and jumps in an open preview", () => {
     expect.hasAssertions();
+
     const { result } = setup("/showcases/1?preview=10:front");
 
     expect(result.current.preview.previewIndex).toBe(0);
     expect(result.current.preview.previewOpen).toBe(true);
 
     act(() => result.current.preview.moveShowcasePreview(1));
+
     expect(result.current.location.search).toBe("?node=5&preview=10%3Aback");
 
     act(() => result.current.preview.selectShowcaseSide("front"));
+
     expect(result.current.location.search).toBe("?node=5&preview=10%3Afront");
 
     let moved = false;
     act(() => {
       moved = result.current.preview.jumpShowcasePreview(2);
     });
+
     expect(moved).toBe(true);
     expect(result.current.location.search).toBe("?node=5&preview=10%3Aback");
 
     act(() => {
       moved = result.current.preview.jumpShowcasePreview(OUT_OF_RANGE_INDEX);
     });
+
     expect(moved).toBe(false);
 
     act(() => result.current.preview.moveShowcasePreview(1));
+
     expect(result.current.location.search).toBe("?preview=11%3Afront");
   });
 
   test("starts and ends at the first and last preview items", () => {
     expect.hasAssertions();
+
     const { result } = setup("/showcases/1?preview=10:back");
 
     expect(result.current.preview.previewIndex).toBe(1);
+
     let moved = false;
     act(() => {
       moved = result.current.preview.startShowcasePreview();
     });
+
     expect(moved).toBe(true);
     expect(result.current.location.search).toBe("?node=5&preview=10%3Afront");
 
     act(() => {
       moved = result.current.preview.startShowcasePreview();
     });
+
     expect(moved).toBe(false);
 
     act(() => {
       moved = result.current.preview.endShowcasePreview();
     });
+
     expect(moved).toBe(true);
     expect(result.current.location.search).toBe("?preview=12%3Afront");
 
     act(() => {
       moved = result.current.preview.endShowcasePreview();
     });
+
     expect(moved).toBe(false);
   });
 
   test("ignores preview moves and jumps when no preview is open, then ends on the last item", () => {
     expect.hasAssertions();
+
     const { result } = setup();
 
     act(() => {
@@ -197,42 +214,51 @@ describe("useShowcasePreview navigation", () => {
     act(() => {
       moved = result.current.preview.endShowcasePreview();
     });
+
     expect(moved).toBe(true);
     expect(result.current.location.search).toBe("?preview=12%3Afront");
   });
 
   test("closes a preview and falls back to the containing level", () => {
     expect.hasAssertions();
+
     const { result } = setup("/showcases/1?node=5&preview=10:front");
 
     act(() => result.current.preview.closeShowcasePreview());
+
     expect(result.current.location.search).toBe("?node=5");
   });
 
   test("closes a valid preview over an unresolved node to its level", () => {
     expect.hasAssertions();
+
     const { result } = setup("/showcases/1?node=999&preview=10:front");
 
     act(() => result.current.preview.closeShowcasePreview());
+
     expect(result.current.location.search).toBe("?node=5");
   });
 
   test("closes a preview with an invalid side and unresolved node", () => {
     expect.hasAssertions();
+
     const { result } = setup("/showcases/1?node=999&preview=10:wat");
 
     act(() => result.current.preview.closeShowcasePreview());
+
     expect(result.current.location.search).toBe("");
   });
 
   test("ends the preview with nothing to show", () => {
     expect.hasAssertions();
+
     const { result } = setup("/showcases/1", []);
 
     let moved = true;
     act(() => {
       moved = result.current.preview.endShowcasePreview();
     });
+
     expect(moved).toBe(false);
   });
 });
@@ -240,28 +266,36 @@ describe("useShowcasePreview navigation", () => {
 describe("useShowcasePreview presentation", () => {
   test("opens, pages, and closes presentation over owned notes", () => {
     expect.hasAssertions();
+
     const { result } = setup();
 
     expect(result.current.preview.presentationNotes).toHaveLength(2);
+
     act(() => result.current.preview.openPresentation(SECOND_NOTE_NODE_ID));
+
     expect(result.current.preview.presentIndex).toBe(1);
 
     act(() => result.current.preview.changePresentIndex((index) => index + 1));
+
     expect(result.current.preview.presentIndex).toBe(2);
 
     act(() => result.current.preview.changePresentIndex(0));
+
     expect(result.current.preview.presentIndex).toBe(0);
 
     act(() => result.current.preview.openPresentation(UNKNOWN_NODE_ID));
+
     expect(result.current.preview.presentIndex).toBe(0);
 
     act(() => result.current.preview.changePresentIndex((index) => index + 1));
     act(() => result.current.preview.closePresentation());
+
     expect(result.current.preview.presentIndex).toBeNull();
   });
 
   test("does not open presentation when the tree has no notes", () => {
     expect.hasAssertions();
+
     const { result } = setup("/showcases/1", []);
     act(() => result.current.preview.openPresentation(1));
 
@@ -270,6 +304,7 @@ describe("useShowcasePreview presentation", () => {
 
   test("clamps a functional presentation update from a closed state", () => {
     expect.hasAssertions();
+
     const { result } = setup();
     act(() => result.current.preview.changePresentIndex((index) => index + 2));
 
@@ -280,6 +315,7 @@ describe("useShowcasePreview presentation", () => {
 describe("useShowcasePreview stale links", () => {
   test("drops an unresolvable preview parameter while keeping other params", async () => {
     expect.hasAssertions();
+
     const { result } = setup("/showcases/1?node=5&preview=999:front&extra=1");
 
     await waitFor(() => {
@@ -289,6 +325,7 @@ describe("useShowcasePreview stale links", () => {
 
   test("drops a malformed preview parameter too", async () => {
     expect.hasAssertions();
+
     const { result } = setup("/showcases/1?preview=bad");
 
     await waitFor(() => {

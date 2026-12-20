@@ -33,6 +33,7 @@ describe("nextFocusIndex", () => {
 
   test("steps past a page", () => {
     expect.hasAssertions();
+
     const ids = Array.from({ length: RECORD_COUNT }, (_, index) => index + 1);
 
     expect(nextFocusIndex(ids, 1, PAGE_SIZE)).toBe(PAGE_SIZE);
@@ -52,6 +53,7 @@ describe("pageRowCount", () => {
 describe("placeholderSide", () => {
   test("names the edge under the pointer for the hovered row only", () => {
     expect.hasAssertions();
+
     const target = { recordId: 2, placement: "after" as const };
 
     expect(placeholderSide(target, 2)).toBe("after");

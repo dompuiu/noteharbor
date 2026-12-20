@@ -35,6 +35,7 @@ function renderBar(props: Partial<FilterBarProps> = {}) {
 
 function findUpdater(fn: unknown): FilterCondition[] {
   expect(fn).toBeTypeOf("function");
+
   return (fn as (current: FilterCondition[]) => FilterCondition[])([]);
 }
 
@@ -53,12 +54,14 @@ afterEach(() => {
 describe("TableFilterBar tag suggestions", () => {
   test("opens on typing, picks a suggestion, and stays queryable", () => {
     expect.hasAssertions();
+
     const { onConditionsChange } = renderBar({
         defaultField: tagsField,
       }),
       input = screen.getByLabelText("Filter Tags");
 
     fireEvent.change(input, { target: { value: "si" } });
+
     expect(
       screen.getByRole("listbox", { name: "Tag suggestions" }),
     ).toBeInTheDocument();
@@ -67,10 +70,13 @@ describe("TableFilterBar tag suggestions", () => {
     fireEvent.keyDown(input, { key: "Enter" });
 
     expect(onConditionsChange).toHaveBeenCalled();
+
     {
       const parsed = findUpdater(onConditionsChange.mock.calls[0][0]);
+
       expect(parsed[0].value).toBe("Silver");
     }
+
     expect(
       screen.queryByRole("listbox", { name: "Tag suggestions" }),
     ).toBeNull();
@@ -78,14 +84,17 @@ describe("TableFilterBar tag suggestions", () => {
 
   test("Escape closes suggestions without clearing the draft", () => {
     expect.hasAssertions();
+
     renderBar({ defaultField: tagsField });
     const input = screen.getByLabelText("Filter Tags");
     fireEvent.change(input, { target: { value: "si" } });
 
     {
       const notCancelled = fireEvent.keyDown(input, { key: "Escape" });
+
       expect(notCancelled).toBe(false);
     }
+
     expect(
       screen.queryByRole("listbox", { name: "Tag suggestions" }),
     ).toBeNull();
@@ -94,22 +103,27 @@ describe("TableFilterBar tag suggestions", () => {
 
   test("ArrowUp on a closed tag list stays in the field", () => {
     expect.hasAssertions();
+
     renderBar({ defaultField: tagsField });
     const input = screen.getByLabelText("Filter Tags"),
       notCancelled = fireEvent.keyDown(input, { key: "ArrowUp" });
+
     expect(notCancelled).toBe(false);
   });
 
   test("outside presses close suggestions", () => {
     expect.hasAssertions();
+
     renderBar({ defaultField: tagsField });
     const input = screen.getByLabelText("Filter Tags");
     fireEvent.change(input, { target: { value: "si" } });
+
     expect(
       screen.getByRole("listbox", { name: "Tag suggestions" }),
     ).toBeInTheDocument();
 
     fireEvent.mouseDown(document.body);
+
     expect(
       screen.queryByRole("listbox", { name: "Tag suggestions" }),
     ).toBeNull();
@@ -117,18 +131,21 @@ describe("TableFilterBar tag suggestions", () => {
 
   test("the chevron toggles suggestions open and closed", () => {
     expect.hasAssertions();
+
     renderBar({ defaultField: tagsField });
     const toggle = screen.getByRole("button", {
       name: "Show tag suggestions",
     });
 
     fireEvent.click(toggle);
+
     expect(
       screen.getByRole("listbox", { name: "Tag suggestions" }),
     ).toBeInTheDocument();
     expect(toggle).toHaveAttribute("aria-expanded", "true");
 
     fireEvent.click(toggle);
+
     expect(
       screen.queryByRole("listbox", { name: "Tag suggestions" }),
     ).toBeNull();
@@ -138,6 +155,7 @@ describe("TableFilterBar tag suggestions", () => {
 describe("TableFilterBar chips and keys", () => {
   test("editing a chip cancels on Escape", () => {
     expect.hasAssertions();
+
     const condition = makeCondition("denomination", "20");
     renderBar({ conditions: [condition] });
 
@@ -148,15 +166,18 @@ describe("TableFilterBar chips and keys", () => {
     );
     {
       const editor = screen.getByLabelText("Edit Denomination filter");
+
       expect(editor).toHaveFocus();
 
       fireEvent.keyDown(editor, { key: "Escape" });
     }
+
     expect(screen.queryByLabelText("Edit Denomination filter")).toBeNull();
   });
 
   test("ArrowDown blurs the field when there are no rows", () => {
     expect.hasAssertions();
+
     const blur = vi
       .spyOn(HTMLInputElement.prototype, "blur")
       .mockImplementation(() => {});
@@ -166,18 +187,22 @@ describe("TableFilterBar chips and keys", () => {
 
       fireEvent.keyDown(input, { key: "ArrowDown" });
     }
+
     expect(blur).toHaveBeenCalled();
   });
 
   test("ArrowDown still prevents default and hands off when rows exist", () => {
     expect.hasAssertions();
+
     const onFirstRow = vi.fn();
     renderBar({ hasRows: true, onFirstRow });
     {
       const input = screen.getByLabelText("Filter Catalog"),
         notCancelled = fireEvent.keyDown(input, { key: "ArrowDown" });
+
       expect(notCancelled).toBe(false);
     }
+
     expect(onFirstRow).toHaveBeenCalled();
   });
 });

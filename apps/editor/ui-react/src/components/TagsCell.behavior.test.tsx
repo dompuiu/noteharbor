@@ -40,22 +40,26 @@ afterEach(() => {
 describe("TagsCell interactions", () => {
   test("click toggles the popover and cancels scheduled open and close", () => {
     expect.hasAssertions();
+
     renderTagsCell();
     const more = screen.getByRole("button", { name: "2 more tags" });
 
     fireEvent.mouseEnter(more);
     fireEvent.mouseDown(more);
     fireEvent.click(more);
+
     expect(document.querySelector(".tag-popover")).not.toBeNull();
 
     fireEvent.mouseLeave(more);
     fireEvent.mouseEnter(more);
     fireEvent.click(more);
+
     expect(document.querySelector(".tag-popover")).toBeNull();
   });
 
   test("mouse re-enter on the popover cancels the close timer", () => {
     expect.hasAssertions();
+
     renderTagsCell();
     const more = screen.getByRole("button", { name: "2 more tags" });
 
@@ -67,21 +71,25 @@ describe("TagsCell interactions", () => {
       fireEvent.mouseEnter(preview);
     }
     advance(CLOSE_TIMER_WAIT_MS);
+
     expect(document.querySelector(".tag-popover")).not.toBeNull();
   });
 
   test("Tab on an open trigger focuses the first popover button", () => {
     expect.hasAssertions();
+
     renderTagsCell();
     const more = screen.getByRole("button", { name: "2 more tags" });
 
     fireEvent.focus(more);
     fireEvent.keyDown(more, { key: "Tab" });
+
     expect(screen.getByRole("button", { name: "proof" })).toHaveFocus();
   });
 
   test("Escape returns focus to the trigger", () => {
     expect.hasAssertions();
+
     renderTagsCell();
     const more = screen.getByRole("button", { name: "2 more tags" });
 
@@ -96,6 +104,7 @@ describe("TagsCell interactions", () => {
 
   test("Tab moves out of the last popover button", () => {
     expect.hasAssertions();
+
     renderTagsCell();
     const more = screen.getByRole("button", { name: "2 more tags" });
 
@@ -106,16 +115,19 @@ describe("TagsCell interactions", () => {
 
       first.focus();
       fireEvent.keyDown(first, { key: "Tab" });
+
       expect(first).toHaveFocus();
 
       second.focus();
       fireEvent.keyDown(second, { key: "Tab" });
     }
+
     expect(more).toHaveFocus();
   });
 
   test("Shift+Tab at the first popover button focuses the trigger", () => {
     expect.hasAssertions();
+
     renderTagsCell();
     const more = screen.getByRole("button", { name: "2 more tags" });
 
@@ -131,8 +143,10 @@ describe("TagsCell interactions", () => {
 
   test("closes when the trigger disappears under an open popover", () => {
     expect.hasAssertions();
+
     const { rerender } = renderTagsCell();
     fireEvent.focus(screen.getByRole("button", { name: "2 more tags" }));
+
     expect(document.querySelector(".tag-popover")).not.toBeNull();
 
     rerender(
@@ -151,11 +165,15 @@ describe("TagsCell interactions", () => {
 
   test("clears pending timers on unmount", () => {
     expect.hasAssertions();
+
     const first = renderTagsCell(),
       more = screen.getByRole("button", { name: "2 more tags" });
     fireEvent.mouseEnter(more);
+
     expect(vi.getTimerCount()).toBe(1);
+
     first.unmount();
+
     expect(vi.getTimerCount()).toBe(0);
 
     {
@@ -163,9 +181,12 @@ describe("TagsCell interactions", () => {
         secondMore = screen.getByRole("button", { name: "2 more tags" });
       fireEvent.focus(secondMore);
       fireEvent.mouseLeave(secondMore);
+
       expect(vi.getTimerCount()).toBe(1);
+
       second.unmount();
     }
+
     expect(vi.getTimerCount()).toBe(0);
   });
 });

@@ -126,6 +126,7 @@ function armHorizontalOverflow(container: HTMLElement): HTMLElement {
 describe("NotesTable column keyboard panning", () => {
   test("Shift/Ctrl/Cmd + Left/Right jump to the first and last column", async () => {
     expect.hasAssertions();
+
     const { container } = renderTable(),
       user = userEvent.setup();
     await screen.findByText("ZZTEST");
@@ -135,21 +136,26 @@ describe("NotesTable column keyboard panning", () => {
       scroller.scrollLeft = 400;
 
       await user.keyboard("{Shift>}{ArrowRight}{/Shift}");
+
       expect(scroller.scrollLeft).toBe(SCROLL_CONTENT_WIDTH);
 
       await user.keyboard("{Shift>}{ArrowLeft}{/Shift}");
+
       expect(scroller.scrollLeft).toBe(0);
 
       await user.keyboard("{Control>}{ArrowRight}{/Control}");
+
       expect(scroller.scrollLeft).toBe(SCROLL_CONTENT_WIDTH);
 
       await user.keyboard("{Meta>}{ArrowLeft}{/Meta}");
+
       expect(scroller.scrollLeft).toBe(0);
     }
   });
 
   test("keyboard pans use the smooth scroll path when the platform has one", async () => {
     expect.hasAssertions();
+
     const { container } = renderTable(),
       user = userEvent.setup();
     await screen.findByText("ZZTEST");
@@ -163,12 +169,14 @@ describe("NotesTable column keyboard panning", () => {
       });
 
       await user.keyboard("{Control>}{ArrowRight}{/Control}");
+
       expect(scrollTo).toHaveBeenLastCalledWith({
         behavior: "smooth",
         left: 1600,
       });
 
       await user.keyboard("{ArrowRight}");
+
       expect(scrollTo).toHaveBeenLastCalledWith({
         behavior: "smooth",
         left: 200,
@@ -178,6 +186,7 @@ describe("NotesTable column keyboard panning", () => {
 
   test("h/l pan one step and with a modifier jump to the edge", async () => {
     expect.hasAssertions();
+
     const { container } = renderTable(),
       user = userEvent.setup();
     await screen.findByText("ZZTEST");
@@ -185,28 +194,35 @@ describe("NotesTable column keyboard panning", () => {
       const scroller = armHorizontalOverflow(container);
 
       await user.keyboard("l");
+
       expect(scroller.scrollLeft).toBe(PAN_STEP);
 
       await user.keyboard("h");
+
       expect(scroller.scrollLeft).toBe(0);
 
       await user.keyboard("{Control>}l{/Control}");
+
       expect(scroller.scrollLeft).toBe(SCROLL_CONTENT_WIDTH);
 
       await user.keyboard("{Shift>}h{/Shift}");
+
       expect(scroller.scrollLeft).toBe(0);
 
       // Caps Lock spells the alias uppercase without a held Shift; it still pans.
       fireEvent.keyDown(window, { key: "L" });
+
       expect(scroller.scrollLeft).toBe(PAN_STEP);
 
       fireEvent.keyDown(window, { key: "H" });
+
       expect(scroller.scrollLeft).toBe(0);
     }
   });
 
   test("the footer offers the arrow keys only while the columns overflow", async () => {
     expect.hasAssertions();
+
     // The real observer is replaced by a capturing one so the test can fire the
     // table's re-measure itself: jsdom reports no layout, and the pan hint is
     // driven by the same measurement the pan gesture reads.
@@ -234,6 +250,7 @@ describe("NotesTable column keyboard panning", () => {
             container.querySelector<HTMLElement>(".table-footer-keys"),
             "footer keys",
           );
+
         expect(keys().textContent).not.toContain("to pan");
 
         {
@@ -290,6 +307,7 @@ describe("NotesTable column keyboard panning", () => {
 
   test("column keys are left for the platform when the columns fit the window", async () => {
     expect.hasAssertions();
+
     renderTable();
     await screen.findByText("ZZTEST");
 
@@ -305,6 +323,7 @@ describe("NotesTable column keyboard panning", () => {
 describe("NotesTable column panning", () => {
   test("dragging a row pans the table instead of selecting text", async () => {
     expect.hasAssertions();
+
     const { container } = renderTable(),
       cell = await screen.findByText("ZZTEST"),
       scroller = armHorizontalOverflow(container);
@@ -345,6 +364,7 @@ describe("NotesTable column panning", () => {
 
   test("panning from another row keeps the active row's focus and highlight", async () => {
     expect.hasAssertions();
+
     vi.mocked(getNotes).mockResolvedValue({
       notes: [notePayload(1, "AAAA"), notePayload(2, "BBBB")],
     });
@@ -379,6 +399,7 @@ describe("NotesTable column panning", () => {
     await waitFor(() => {
       expect(scroller.scrollLeft).toBe(DRAG_PAN_SCROLL_LEFT);
     });
+
     expect(firstRow).toHaveFocus();
     expect(firstRow).toHaveClass("table-row-link--active");
     expect(secondRow).not.toHaveFocus();
@@ -392,6 +413,7 @@ describe("NotesTable column panning", () => {
     await waitFor(() => {
       expect(secondRow).toHaveClass("table-row-link--active");
     });
+
     expect(firstRow).not.toHaveClass("table-row-link--active");
   });
 
@@ -400,6 +422,7 @@ describe("NotesTable column panning", () => {
   // does not stick, and the next gesture starts clean.
   test("switching windows mid-pan ends the pan", async () => {
     expect.hasAssertions();
+
     const { container } = renderTable(),
       cell = await screen.findByText("ZZTEST"),
       scroller = armHorizontalOverflow(container);
@@ -457,6 +480,7 @@ describe("NotesTable column panning", () => {
 
   test("pins the row actions to the right edge, header and body", async () => {
     expect.hasAssertions();
+
     const { container } = renderTable();
 
     await screen.findByText("ZZTEST");
@@ -468,6 +492,7 @@ describe("NotesTable column panning", () => {
         ),
         "sticky header cell",
       );
+
       expect(header.style.getPropertyValue("--table-sticky-right")).toBe("0px");
       // The header cell stays anonymous: the row menu explains itself.
       expect(header.textContent).toBe("");
@@ -480,6 +505,7 @@ describe("NotesTable column panning", () => {
         ),
         "sticky actions cell",
       );
+
       expect(body.className).toContain("table-actions-cell");
       // It is still the row's last cell, so the row's focus ring and selection
       // edge keep landing on it.
@@ -492,6 +518,7 @@ describe("NotesTable column panning", () => {
 
   test("shows the right pin's shadow only while content is panned under it", async () => {
     expect.hasAssertions();
+
     const { container } = renderTable();
 
     await screen.findByText("ZZTEST");
@@ -512,6 +539,7 @@ describe("NotesTable column panning", () => {
 
   test("reserves the bulk pill's height in the scroll range", async () => {
     expect.hasAssertions();
+
     const user = userEvent.setup(),
       { container } = renderTable();
 
@@ -522,6 +550,7 @@ describe("NotesTable column panning", () => {
         container.querySelector(".table-scroll-content"),
         "scroll content",
       );
+
       expect(content.classList.contains("has-bulk-bar")).toBe(false);
     }
 
@@ -536,6 +565,7 @@ describe("NotesTable column panning", () => {
 
   test("folds the view controls into one menu on a narrow card", async () => {
     expect.hasAssertions();
+
     rectMock.mockReturnValue({
       width: 900,
       height: 600,
@@ -554,6 +584,7 @@ describe("NotesTable column panning", () => {
 
     {
       const overflow = screen.getByRole("button", { name: "View options" });
+
       expect(
         container.querySelector(".table-rail-actions .table-overflow-toggle"),
       ).not.toBeNull();
@@ -562,6 +593,7 @@ describe("NotesTable column panning", () => {
     }
     {
       const menu = screen.getByRole("dialog", { name: "View options" });
+
       // The same column choices the wide rail shows, inside the one menu.
       expect(
         within(menu).getByRole("checkbox", { name: "Tags" }),

@@ -213,6 +213,7 @@ const {
   describe("NotesTable filter chips", () => {
     test("the table opens with one filter field and no chips", async () => {
       expect.hasAssertions();
+
       renderTable();
 
       await screen.findByText("AAAA");
@@ -231,17 +232,20 @@ const {
 
     test("the filter field carries an id and a name the browser can see", async () => {
       expect.hasAssertions();
+
       renderTable();
 
       await screen.findByText("AAAA");
 
       const input = screen.getByRole("searchbox", { name: "Filter Catalog" });
+
       expect(input.id).not.toBe("");
       expect(input).toHaveAttribute("name", "filter");
     });
 
     test("the field menu marks the current field and focuses the input after a pick", async () => {
       expect.hasAssertions();
+
       renderTable();
       const user = userEvent.setup();
 
@@ -250,6 +254,7 @@ const {
 
       {
         const menu = screen.getByRole("menu", { name: "Filter field" });
+
         expect(
           within(menu).getByRole("menuitemradio", { name: "Catalog" }),
         ).toHaveAttribute("aria-checked", "true");
@@ -268,6 +273,7 @@ const {
 
     test("arrow keys walk the field menu and Home/End jump to the ends", async () => {
       expect.hasAssertions();
+
       renderTable();
       const user = userEvent.setup();
 
@@ -285,24 +291,29 @@ const {
               ),
               "checked field choice",
             );
+
             expect(checked).toHaveFocus();
 
             {
               const checkedIndex = choices.indexOf(checked);
               await user.keyboard("{ArrowDown}");
+
               expect(
                 choices[(checkedIndex + 1) % choices.length],
               ).toHaveFocus();
             }
 
             await user.keyboard("{ArrowUp}");
+
             expect(checked).toHaveFocus();
           }
 
           await user.keyboard("{End}");
+
           expect(choices.at(-1)).toHaveFocus();
 
           await user.keyboard("{Home}");
+
           expect(choices[0]).toHaveFocus();
         }
       }
@@ -310,6 +321,7 @@ const {
 
     test("Enter commits a chip and filters the rows", async () => {
       expect.hasAssertions();
+
       renderTable();
       const user = userEvent.setup();
 
@@ -325,15 +337,18 @@ const {
       // The first chip replaces the idle hint.
       expect(screen.queryByText(/^Pick a field/)).toBeNull();
       expect(filterInput("Company")).toHaveValue("");
+
       await waitFor(() => {
         expect(screen.queryByText("BBBB")).not.toBeInTheDocument();
       });
+
       expect(screen.getByText("AAAA")).toBeInTheDocument();
       expect(screen.getByText("CCCC")).toBeInTheDocument();
     });
 
     test("typing alone does not filter until Enter", async () => {
       expect.hasAssertions();
+
       renderTable();
       const user = userEvent.setup();
 
@@ -352,14 +367,17 @@ const {
       expect(
         await screen.findByRole("button", { name: "Edit Company filter PCGS" }),
       ).toBeInTheDocument();
+
       await waitFor(() => {
         expect(screen.queryByText("AAAA")).not.toBeInTheDocument();
       });
+
       expect(screen.getByText("BBBB")).toBeInTheDocument();
     });
 
     test("Add mode keeps two chips on one field ORed", async () => {
       expect.hasAssertions();
+
       renderTable();
       const user = userEvent.setup();
 
@@ -376,6 +394,7 @@ const {
 
     test("chips on different fields are ANDed", async () => {
       expect.hasAssertions();
+
       renderTable();
       const user = userEvent.setup();
 
@@ -386,9 +405,11 @@ const {
       await commitChip(user, "Serial", "SER-3");
 
       expect(screen.getByText("and")).toBeInTheDocument();
+
       await waitFor(() => {
         expect(screen.queryByText("AAAA")).not.toBeInTheDocument();
       });
+
       expect(screen.queryByText("BBBB")).not.toBeInTheDocument();
       expect(screen.getByText("CCCC")).toBeInTheDocument();
     });
@@ -400,6 +421,7 @@ const {
     // overflow past the chip block.
     test("a connector and a label are welded to their chip", async () => {
       expect.hasAssertions();
+
       renderTable();
       const user = userEvent.setup();
 
@@ -417,6 +439,7 @@ const {
         // break between chips.
         {
           const units = chips.querySelectorAll(".table-filter-unit");
+
           expect(units).toHaveLength(WRAPPING_UNIT_COUNT);
           expect(chips.querySelector(":scope > .table-filter-and")).toBeNull();
           expect(chips.querySelector(":scope > .table-filter-or")).toBeNull();
@@ -425,6 +448,7 @@ const {
           // and the next field leads with "and" plus its label.
           {
             const [first, second, third] = units;
+
             expect(
               first.querySelector(".table-filter-facet-label"),
             ).toHaveTextContent("Company");
@@ -445,6 +469,7 @@ const {
 
     test("the Tags field opens its list only on typing or Down", async () => {
       expect.hasAssertions();
+
       vi.mocked(getNotes).mockResolvedValue({
         notes: [
           note(1, {
@@ -462,6 +487,7 @@ const {
       const user = userEvent.setup();
 
       await screen.findByText("AAAA");
+
       expect(
         screen.queryByRole("listbox", { name: "Tag suggestions" }),
       ).toBeNull();
@@ -484,6 +510,7 @@ const {
         const list = await screen.findByRole("listbox", {
           name: "Tag suggestions",
         });
+
         expect(
           within(list).getByRole("option", { name: "2 digits" }),
         ).toBeInTheDocument();
@@ -506,6 +533,7 @@ const {
 
     test("picking a tag suggestion commits its chip", async () => {
       expect.hasAssertions();
+
       vi.mocked(getNotes).mockResolvedValue({
         notes: [
           note(1, {
@@ -545,6 +573,7 @@ const {
 
     test("a tag pick follows Replace and clears every chip", async () => {
       expect.hasAssertions();
+
       vi.mocked(getNotes).mockResolvedValue({
         notes: [
           note(1, {
@@ -589,6 +618,7 @@ const {
 
     test("an unknown tag has no create row but still commits on Enter", async () => {
       expect.hasAssertions();
+
       vi.mocked(getNotes).mockResolvedValue({
         notes: [
           note(1, {
@@ -623,6 +653,7 @@ const {
 
     test("commas split one input into ORed chips", async () => {
       expect.hasAssertions();
+
       renderTable();
       const user = userEvent.setup();
 
@@ -639,6 +670,7 @@ const {
 
     test("a range commits one chip per value and filters by them", async () => {
       expect.hasAssertions();
+
       vi.mocked(getNotes).mockResolvedValue({
         notes: [
           note(1, { denomination: "AAAA", catalog_number: "23" }),
@@ -659,10 +691,13 @@ const {
           screen.getByRole("button", { name: `Edit Catalog filter ${value}` }),
         ).toBeInTheDocument();
       }
+
       expect(filterInput("Catalog")).toHaveValue("");
+
       await waitFor(() => {
         expect(screen.queryByText("BBBB")).not.toBeInTheDocument();
       });
+
       expect(screen.getByText("AAAA")).toBeInTheDocument();
       // Matching is unchanged, so the catalog prefix arm still matches 25a.
       expect(screen.getByText("CCCC")).toBeInTheDocument();
@@ -670,6 +705,7 @@ const {
 
     test("a prefixed range commits prefixed chips", async () => {
       expect.hasAssertions();
+
       renderTable();
       const user = userEvent.setup();
 
@@ -685,6 +721,7 @@ const {
 
     test("a slideshow link carrying a range opens with expanded chips", async () => {
       expect.hasAssertions();
+
       const hash = "#slideshow/1?f_catalog_number=M1-M8";
       window.location.hash = hash;
       // The cold-open chips come from the real hash; the live route reads the
@@ -703,6 +740,7 @@ const {
 
     test("a range wider than 100 refuses the commit and keeps the draft", async () => {
       expect.hasAssertions();
+
       renderTable();
       const user = userEvent.setup();
 
@@ -725,17 +763,20 @@ const {
 
       // The next keystroke clears it; the note is about that one draft.
       await user.type(filterInput("Catalog"), "0");
+
       expect(screen.queryByRole("status")).toBeNull();
     });
 
     test("the refusal note clears on a successful commit and on reset", async () => {
       expect.hasAssertions();
+
       renderTable();
       const user = userEvent.setup();
 
       await screen.findByText("AAAA");
       await chooseField(user, "Catalog");
       await user.type(filterInput("Catalog"), "1-500{Enter}");
+
       expect(screen.getByRole("status")).toBeInTheDocument();
 
       await user.clear(filterInput("Catalog"));
@@ -749,7 +790,9 @@ const {
 
       // Reset view drops the draft and its note together.
       await user.type(filterInput("Catalog"), "1-500{Enter}");
+
       expect(screen.getByRole("status")).toBeInTheDocument();
+
       await user.click(screen.getByRole("button", { name: "Reset view" }));
 
       expect(screen.queryByRole("status")).toBeNull();
@@ -758,6 +801,7 @@ const {
 
     test("a leading ! negates a chip", async () => {
       expect.hasAssertions();
+
       renderTable();
       const user = userEvent.setup();
 
@@ -767,9 +811,11 @@ const {
       expect(
         screen.getByRole("button", { name: "Edit Company filter PCGS" }),
       ).toBeInTheDocument();
+
       await waitFor(() => {
         expect(screen.queryByText("BBBB")).not.toBeInTheDocument();
       });
+
       expect(screen.getByText("AAAA")).toBeInTheDocument();
       expect(screen.getByText("CCCC")).toBeInTheDocument();
 
@@ -778,6 +824,7 @@ const {
       await user.click(
         screen.getByRole("button", { name: "Edit Company filter PCGS" }),
       );
+
       expect(
         screen
           .getByLabelText("Edit Company filter")
@@ -787,6 +834,7 @@ const {
 
     test("a duplicate value is not added twice", async () => {
       expect.hasAssertions();
+
       renderTable();
       const user = userEvent.setup();
 
@@ -804,6 +852,7 @@ const {
 
     test("removing a chip restores the rows", async () => {
       expect.hasAssertions();
+
       renderTable();
       const user = userEvent.setup();
 
@@ -825,6 +874,7 @@ const {
 
     test("Clear all removes every chip", async () => {
       expect.hasAssertions();
+
       renderTable();
       const user = userEvent.setup();
 
@@ -842,6 +892,7 @@ const {
 
     test("a chip value can be edited in place", async () => {
       expect.hasAssertions();
+
       renderTable();
       const user = userEvent.setup();
 
@@ -856,12 +907,14 @@ const {
         const editor = screen.getByLabelText<HTMLInputElement>(
           "Edit Company filter",
         );
+
         expect(editor).toHaveFocus();
         expect(editor.selectionStart).toBe(0);
         expect(editor.selectionEnd).toBe("PMG".length);
         // The editor stays inside a chip, so the field keeps its frame while the
         // value is being changed instead of collapsing to a bare input.
         expect(editor.closest(".table-filter-chip")).not.toBeNull();
+
         await user.clear(editor);
         await user.type(editor, "PCGS{Enter}");
       }
@@ -869,14 +922,17 @@ const {
       expect(
         await screen.findByRole("button", { name: "Edit Company filter PCGS" }),
       ).toBeInTheDocument();
+
       await waitFor(() => {
         expect(screen.queryByText("AAAA")).not.toBeInTheDocument();
       });
+
       expect(screen.getByText("BBBB")).toBeInTheDocument();
     });
 
     test("editing a chip to empty removes it", async () => {
       expect.hasAssertions();
+
       renderTable();
       const user = userEvent.setup();
 
@@ -899,11 +955,13 @@ const {
           screen.queryByRole("button", { name: /^Edit Company/ }),
         ).toBeNull();
       });
+
       expect(await screen.findByText("BBBB")).toBeInTheDocument();
     });
 
     test("an uncommitted draft survives a chip removal", async () => {
       expect.hasAssertions();
+
       renderTable();
       const user = userEvent.setup();
 
@@ -921,6 +979,7 @@ const {
 
     test("Enter on an empty field adds nothing", async () => {
       expect.hasAssertions();
+
       renderTable();
       const user = userEvent.setup();
 
@@ -933,6 +992,7 @@ const {
 
     test("hiding a filtered column drops its chips", async () => {
       expect.hasAssertions();
+
       renderTable();
       const user = userEvent.setup();
 
@@ -950,6 +1010,7 @@ const {
 
     test("Escape above the table clears the chips", async () => {
       expect.hasAssertions();
+
       renderTable();
       const user = userEvent.setup();
 
@@ -958,6 +1019,7 @@ const {
 
       // Clicking the page chrome above the table leaves focus on <body>.
       await user.click(screen.getByRole("heading", { name: "Test" }));
+
       expect(document.body).toHaveFocus();
 
       await user.keyboard("{Escape}");
@@ -970,6 +1032,7 @@ const {
 
     test("Escape on a header sort control keeps the chips", async () => {
       expect.hasAssertions();
+
       renderTable();
       const user = userEvent.setup();
 
@@ -983,6 +1046,7 @@ const {
 
         expect(sort).toHaveFocus();
       }
+
       expect(
         screen.getByRole("button", { name: "Edit Company filter PMG" }),
       ).toBeInTheDocument();
@@ -990,6 +1054,7 @@ const {
 
     test("Reset view clears the chips", async () => {
       expect.hasAssertions();
+
       renderTable();
       const user = userEvent.setup();
 
@@ -1006,6 +1071,7 @@ const {
 
     test("the / key focuses the filter field", async () => {
       expect.hasAssertions();
+
       renderTable();
       const user = userEvent.setup();
 
@@ -1019,6 +1085,7 @@ const {
 
     test("filters are never written to saved table state", async () => {
       expect.hasAssertions();
+
       renderTable();
       const user = userEvent.setup();
 
@@ -1035,12 +1102,14 @@ const {
 
       await waitFor(() => {
         const savedState = readSavedTableState(1);
+
         expect(Object.keys(savedState).sort()).toEqual([
           "sortDirection",
           "sortKey",
           "visibleColumnKeys",
         ]);
       });
+
       expect(
         window.localStorage.getItem("noteharbor.notesTableState.1"),
       ).not.toContain("PMG");
@@ -1048,6 +1117,7 @@ const {
 
     test("find recomputes when filters change and survives their clear", async () => {
       expect.hasAssertions();
+
       renderTable();
       const user = userEvent.setup();
 
@@ -1072,12 +1142,14 @@ const {
         await waitFor(() => {
           expect(screen.getByText("1 of 3")).toBeInTheDocument();
         });
+
         expect(input).toHaveValue("SER-");
       }
     });
 
     test("a saved filter does not come back on a reload", async () => {
       expect.hasAssertions();
+
       window.localStorage.setItem(
         "noteharbor.notesTableState.1",
         JSON.stringify({
@@ -1091,6 +1163,7 @@ const {
       renderTable();
 
       await screen.findByText("AAAA");
+
       expect(screen.getByText("BBBB")).toBeInTheDocument();
       expect(
         screen.queryByRole("button", { name: /^Edit Company/ }),
@@ -1122,12 +1195,14 @@ const {
 
     test("Replace swaps the field's earlier chip", async () => {
       expect.hasAssertions();
+
       vi.mocked(getNotes).mockResolvedValue({ notes: numberedNotes });
       renderTable();
       const user = userEvent.setup();
 
       await screen.findByText("AAAA");
       await commitChip(user, "Catalog", "22");
+
       expect(
         screen.getByRole("button", { name: "Edit Catalog filter 22" }),
       ).toBeInTheDocument();
@@ -1140,14 +1215,17 @@ const {
       expect(
         screen.getByRole("button", { name: "Edit Catalog filter 23" }),
       ).toBeInTheDocument();
+
       await waitFor(() => {
         expect(screen.queryByText("AAAA")).not.toBeInTheDocument();
       });
+
       expect(screen.getByText("BBBB")).toBeInTheDocument();
     });
 
     test("Replace clears another field's chips too", async () => {
       expect.hasAssertions();
+
       vi.mocked(getNotes).mockResolvedValue({ notes: numberedNotes });
       renderTable();
       const user = userEvent.setup();
@@ -1171,6 +1249,7 @@ const {
 
     test("one Replace commit may still carry an OR run", async () => {
       expect.hasAssertions();
+
       vi.mocked(getNotes).mockResolvedValue({ notes: numberedNotes });
       renderTable();
       const user = userEvent.setup();
@@ -1193,6 +1272,7 @@ const {
 
     test("a later value replaces an expanded range", async () => {
       expect.hasAssertions();
+
       vi.mocked(getNotes).mockResolvedValue({ notes: numberedNotes });
       renderTable();
       const user = userEvent.setup();
@@ -1214,6 +1294,7 @@ const {
 
     test("a negated value replaces the earlier chip", async () => {
       expect.hasAssertions();
+
       vi.mocked(getNotes).mockResolvedValue({ notes: numberedNotes });
       renderTable();
       const user = userEvent.setup();
@@ -1234,6 +1315,7 @@ const {
 
     test("Shift+Enter flips to Add, keeps the draft and does not commit", async () => {
       expect.hasAssertions();
+
       vi.mocked(getNotes).mockResolvedValue({ notes: numberedNotes });
       renderTable();
       const user = userEvent.setup();
@@ -1266,6 +1348,7 @@ const {
 
     test("Shift+Enter with the tag list open flips instead of committing", async () => {
       expect.hasAssertions();
+
       vi.mocked(getNotes).mockResolvedValue({ notes: tagNotes });
       renderTable();
       const user = userEvent.setup();
@@ -1296,6 +1379,7 @@ const {
 
     test("a click on the mode control keeps the tag list open", async () => {
       expect.hasAssertions();
+
       vi.mocked(getNotes).mockResolvedValue({ notes: tagNotes });
       renderTable();
       const user = userEvent.setup();
@@ -1303,6 +1387,7 @@ const {
       await screen.findByText("AAAA");
       await chooseField(user, "Tags");
       await user.type(filterInput("Tags"), "2");
+
       expect(
         screen.getByRole("listbox", { name: "Tag suggestions" }),
       ).toBeInTheDocument();
@@ -1319,6 +1404,7 @@ const {
 
     test("clicking the mode control flips, keeps the draft and returns focus", async () => {
       expect.hasAssertions();
+
       vi.mocked(getNotes).mockResolvedValue({ notes: numberedNotes });
       renderTable();
       const user = userEvent.setup();
@@ -1345,6 +1431,7 @@ const {
 
     test("a tag suggestion pick follows Replace", async () => {
       expect.hasAssertions();
+
       vi.mocked(getNotes).mockResolvedValue({ notes: tagNotes });
       renderTable();
       const user = userEvent.setup();
@@ -1386,6 +1473,7 @@ const {
 
     test("a refused range keeps the draft, the chips and the latched mode", async () => {
       expect.hasAssertions();
+
       vi.mocked(getNotes).mockResolvedValue({ notes: numberedNotes });
       renderTable();
       const user = userEvent.setup();
@@ -1417,6 +1505,7 @@ const {
 
     test("hiding a filtered column drops its chips and keeps the mode", async () => {
       expect.hasAssertions();
+
       renderTable();
       const user = userEvent.setup();
 
@@ -1436,6 +1525,7 @@ const {
 
     test("the latched mode survives a remount", async () => {
       expect.hasAssertions();
+
       const { unmount } = renderTable();
       {
         const user = userEvent.setup();
@@ -1443,17 +1533,21 @@ const {
         await screen.findByText("AAAA");
         await user.click(filterModeButton("Add"));
       }
+
       expect(filterModeButton("Replace")).toBeInTheDocument();
+
       unmount();
 
       renderTable();
 
       await screen.findByText("AAAA");
+
       expect(filterModeButton("Replace")).toBeInTheDocument();
     });
 
     test("the mode control flips from the keyboard and returns focus", async () => {
       expect.hasAssertions();
+
       renderTable();
       const user = userEvent.setup();
 
@@ -1462,6 +1556,7 @@ const {
       await user.tab();
 
       expect(filterModeButton("Add")).toHaveFocus();
+
       await user.keyboard("{Enter}");
 
       expect(filterModeButton("Replace")).toBeInTheDocument();
@@ -1469,7 +1564,9 @@ const {
 
       // Space latches Replace again, the same way a click would.
       await user.tab();
+
       expect(filterModeButton("Replace")).toHaveFocus();
+
       await user.keyboard(" ");
 
       expect(filterModeButton("Add")).toBeInTheDocument();
@@ -1478,6 +1575,7 @@ const {
 
     test("at rest the mode control leads the / keycap", async () => {
       expect.hasAssertions();
+
       renderTable();
 
       await screen.findByText("AAAA");
@@ -1509,6 +1607,7 @@ const {
 
     test("typing names the commit and the flip key beside it", async () => {
       expect.hasAssertions();
+
       renderTable();
       const user = userEvent.setup();
 
@@ -1531,6 +1630,7 @@ const {
           expect(keycaps[0]).toHaveTextContent("⏎");
           expect(keycaps[1]).toHaveTextContent("⇧⏎");
         }
+
         expect(hint.querySelector("button")).toHaveTextContent("flip");
         // The visible word leads the name, so speech input can find it.
         expect(hint.querySelector("button")).toHaveAccessibleName(
@@ -1552,6 +1652,7 @@ const {
 
       test("the idle rail states the Replace default beside the field", async () => {
         expect.hasAssertions();
+
         renderTable();
 
         await screen.findByText("AAAA");
@@ -1563,6 +1664,7 @@ const {
           expect(hint).toHaveTextContent(replaceHint);
           expect(rail).toContainElement(hint);
         }
+
         expect(hint).toHaveClass("table-filter-hint");
         // The Replace sentence names no key: the field's own hint carries ⏎.
         expect(hint.querySelector("kbd")).toBeNull();
@@ -1573,6 +1675,7 @@ const {
 
       test("Add mode restores the OR/AND sentence", async () => {
         expect.hasAssertions();
+
         renderTable();
         const user = userEvent.setup();
 
@@ -1587,6 +1690,7 @@ const {
 
       test("the first chip takes the hint's slot, and Clear all puts it back", async () => {
         expect.hasAssertions();
+
         renderTable();
         const user = userEvent.setup();
 
@@ -1603,6 +1707,7 @@ const {
         await waitFor(() =>
           expect(filterHint()).toHaveTextContent(replaceHint),
         );
+
         expect(document.querySelector(".table-filter-chips")).toBeNull();
       });
     }
@@ -1628,6 +1733,7 @@ const {
 
     test("the filter bar is the card's rail, above the rows", async () => {
       expect.hasAssertions();
+
       renderTable();
 
       await screen.findByText("AAAA");
@@ -1642,6 +1748,7 @@ const {
         expect(children.indexOf(rail())).toBeGreaterThan(0);
         expect(children.indexOf(rail())).toBeLessThan(viewportIndex);
       }
+
       expect(
         within(rail()).getByRole("searchbox", { name: "Filter Catalog" }),
       ).toBeInTheDocument();
@@ -1657,6 +1764,7 @@ const {
 
     test("a committed filter adds its chips to the rail", async () => {
       expect.hasAssertions();
+
       renderTable();
       const user = userEvent.setup();
 
@@ -1673,6 +1781,7 @@ const {
 
     test("the count chip carries the conditions the line cannot show", async () => {
       expect.hasAssertions();
+
       // A narrow card forces the plan to hide the last condition.
       rectMock.mockReturnValue({
         width: 320,
@@ -1698,6 +1807,7 @@ const {
         const more = await screen.findByRole("button", {
           name: /^\+\d+ more filters?$/,
         });
+
         expect(more.textContent).toMatch(/^\+\d+$/);
         // The hidden chip is not on the line; it lives in the count's panel.
         expect(
@@ -1716,6 +1826,7 @@ const {
             name: "Edit Denomination filter 100",
           }),
         );
+
         expect(
           within(panel).getByRole("textbox", {
             name: "Edit Denomination filter",
@@ -1749,6 +1860,7 @@ const {
 
     test("the chips share the field's line while they fit beside it", async () => {
       expect.hasAssertions();
+
       // 1200 − 20 of padding − 400 of field − 200 of controls − two 12px gaps
       // leaves 556px: one short unit fits with its Clear all.
       mockRailWidths(WIDE_RAIL_WIDTH, WIDE_ACTIONS_WIDTH);
@@ -1760,24 +1872,29 @@ const {
 
       {
         const chips = filterChips();
+
         expect(rail()).not.toHaveClass("table-rail--chips-own-line");
+
         // Same line as the field, before the trailing cluster in the DOM.
         {
           const field = requireElement(
             rail().querySelector<HTMLElement>(".table-search--scoped"),
             "filter field",
           );
+
           expect(
             field.compareDocumentPosition(chips) &
               Node.DOCUMENT_POSITION_FOLLOWING,
           ).not.toBe(0);
         }
+
         expect(chips.nextElementSibling).toHaveClass("table-rail-actions");
       }
     });
 
     test("a lone chip stays on the line even when it truncates", async () => {
       expect.hasAssertions();
+
       // 900 − 20 − 400 of field − 380 of controls − the gaps leaves 76px. A
       // single condition never needs a count, so it has nothing to gain from
       // moving down: it stays and truncates.
@@ -1793,6 +1910,7 @@ const {
 
     test("a second chip that would need a +N sends the whole row down", async () => {
       expect.hasAssertions();
+
       // The 76px gap is enough for one chip, not two: the inline line would need
       // a `+1`, and a count belongs to a row with room to name what it hides.
       // The chips move down; the long row holds both, so no count is needed
@@ -1807,8 +1925,10 @@ const {
       await commitChip(user, "Serial", "SER-1");
 
       expect(rail()).toHaveClass("table-rail--chips-own-line");
+
       {
         const chips = filterChips();
+
         // The full row holds both, so there is no count to show: `+N` is only a
         // row problem, never the reason for moving down.
         expect(
@@ -1829,6 +1949,7 @@ const {
 
     test("the row drops when the field's line has no room at all", async () => {
       expect.hasAssertions();
+
       // 640 − 20 − 400 of field − 260 of controls − the gaps leaves nothing, so
       // the chips take the full 620px row whatever they hold.
       mockRailWidths(NARROW_RAIL_WIDTH, NARROW_ACTIONS_WIDTH);
@@ -1840,6 +1961,7 @@ const {
 
       {
         const chips = filterChips();
+
         expect(rail()).toHaveClass("table-rail--chips-own-line");
         expect(
           within(chips).getByRole("button", { name: "Clear all" }),
@@ -1849,6 +1971,7 @@ const {
 
     test("the count appears on the own row only when that row is full too", async () => {
       expect.hasAssertions();
+
       // Same zero-room rail, 620px of row. Five short filters need more than it
       // has, so the row keeps what fits and names the rest in `+N`.
       mockRailWidths(NARROW_RAIL_WIDTH, NARROW_ACTIONS_WIDTH);
@@ -1865,6 +1988,7 @@ const {
 
       {
         const chips = filterChips();
+
         expect(rail()).toHaveClass("table-rail--chips-own-line");
         expect(
           within(chips).getByRole("button", { name: /more filters?$/ }),
@@ -1891,16 +2015,19 @@ const {
 
     test("Tab leaves the field for the mode control, then Add note", async () => {
       expect.hasAssertions();
+
       renderTable();
       const user = userEvent.setup();
 
       await screen.findByText("AAAA");
       await user.click(filterInput("Catalog"));
+
       expect(filterInput("Catalog")).toHaveFocus();
 
       // The mode control is the field's own trailing hint, so it is the next
       // stop; the idle rail sentence is prose, not a stop.
       await user.tab();
+
       expect(filterModeButton("Add")).toHaveFocus();
 
       await user.tab();
@@ -1910,6 +2037,7 @@ const {
 
     test("Tab walks the chips before Add note, Find, Reset view and Columns", async () => {
       expect.hasAssertions();
+
       renderTable();
       const user = userEvent.setup();
 
@@ -1945,33 +2073,42 @@ const {
 
                   await user.click(filterInput("Serial"));
                   await user.tab();
+
                   // The setup latched Add, so the next flip targets Replace.
                   expect(filterModeButton("Replace")).toHaveFocus();
 
                   await user.tab();
+
                   expect(firstValue).toHaveFocus();
 
                   await user.tab();
+
                   expect(firstRemove).toHaveFocus();
 
                   await user.tab();
+
                   expect(secondValue).toHaveFocus();
 
                   await user.tab();
+
                   expect(secondRemove).toHaveFocus();
 
                   await user.tab();
+
                   expect(clearAll).toHaveFocus();
 
                   await user.tab();
+
                   expect(addNoteButton()).toHaveFocus();
 
                   await user.tab();
+
                   expect(
                     screen.getByRole("button", { name: "Find in this view" }),
                   ).toHaveFocus();
 
                   await user.tab();
+
                   expect(resetView).toHaveFocus();
                 }
               }
@@ -1981,11 +2118,13 @@ const {
       }
 
       await user.tab();
+
       expect(columnsButton()).toHaveFocus();
     });
 
     test("Shift+Tab walks the chips back to the filter field", async () => {
       expect.hasAssertions();
+
       renderTable();
       const user = userEvent.setup();
 
@@ -2005,34 +2144,42 @@ const {
 
             columnsButton().focus();
             await user.tab({ shift: true });
+
             expect(
               screen.getByRole("button", { name: "Reset view" }),
             ).toHaveFocus();
 
             await user.tab({ shift: true });
+
             expect(
               screen.getByRole("button", { name: "Find in this view" }),
             ).toHaveFocus();
 
             await user.tab({ shift: true });
+
             expect(addNoteButton()).toHaveFocus();
 
             await user.tab({ shift: true });
+
             expect(clearAll).toHaveFocus();
 
             await user.tab({ shift: true });
+
             expect(firstRemove).toHaveFocus();
           }
 
           await user.tab({ shift: true });
+
           expect(firstValue).toHaveFocus();
         }
       }
 
       await user.tab({ shift: true });
+
       expect(filterModeButton("Add")).toHaveFocus();
 
       await user.tab({ shift: true });
+
       expect(filterInput("Company")).toHaveFocus();
     });
   });

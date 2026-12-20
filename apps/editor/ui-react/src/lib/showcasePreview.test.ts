@@ -75,6 +75,7 @@ function category(id: number, children: ShowcaseNode[] = []): ShowcaseNode {
 describe("collectShowcasePreviewNotes", () => {
   test("walks depth-first in display order", () => {
     expect.hasAssertions();
+
     const nodes = [
       category(ROOT_CATEGORY_ID, [
         noteNode(FIRST_NOTE_NODE_ID, note(FIRST_NOTE_ID)),
@@ -94,6 +95,7 @@ describe("collectShowcasePreviewNotes", () => {
 
   test("skips empty groupings and categories", () => {
     expect.hasAssertions();
+
     const nodes = [
       category(ROOT_CATEGORY_ID, [
         grouping(GROUPING_NODE_ID, [grouping(NESTED_GROUPING_NODE_ID, [])]),
@@ -111,6 +113,7 @@ describe("collectShowcasePreviewNotes", () => {
 describe("getShowcasePreviewItems", () => {
   test("expands front then back and drops imageless notes", () => {
     expect.hasAssertions();
+
     const both = note(1, ["front", "back"]),
       frontOnly = note(2, ["front"]),
       imageless = makeNote({ id: 3, denomination: "x", images: [] }),
@@ -122,6 +125,7 @@ describe("getShowcasePreviewItems", () => {
         ]),
       ],
       items = getShowcasePreviewItems(nodes);
+
     expect(items.map((i) => `${i.nodeId}:${i.kind}`)).toEqual([
       "400:front",
       "400:back",
@@ -134,6 +138,7 @@ describe("getShowcasePreviewItems", () => {
 
   test("prefers the full image over the thumbnail", () => {
     expect.hasAssertions();
+
     const noteValue = makeNote({
         id: 1,
         denomination: "1",
@@ -150,6 +155,7 @@ describe("getShowcasePreviewItems", () => {
       items = getShowcasePreviewItems([
         noteNode(FIRST_NOTE_NODE_ID, noteValue),
       ]);
+
     expect(items[0].src).toContain("/f.jpg");
   });
 });
@@ -157,9 +163,11 @@ describe("getShowcasePreviewItems", () => {
 describe("findShowcasePreviewIndex", () => {
   test("finds the exact face and falls back to the node's first item", () => {
     expect.hasAssertions();
+
     const items = getShowcasePreviewItems([
       noteNode(FIRST_NOTE_NODE_ID, note(1, ["back"])),
     ]);
+
     expect(findShowcasePreviewIndex(items, FIRST_NOTE_NODE_ID, "back")).toBe(0);
     expect(findShowcasePreviewIndex(items, FIRST_NOTE_NODE_ID, "front")).toBe(
       0,
@@ -197,6 +205,7 @@ describe("preview param", () => {
 describe("containing level", () => {
   test("returns the deepest grouping ancestor or null at root", () => {
     expect.hasAssertions();
+
     const nodes = [
       category(ROOT_CATEGORY_ID, [
         noteNode(FIRST_NOTE_NODE_ID, note(1)),
@@ -207,6 +216,7 @@ describe("containing level", () => {
         ]),
       ]),
     ];
+
     expect(
       getShowcasePreviewContainingLevelId(nodes, NESTED_NOTE_NODE_ID),
     ).toBe(NESTED_GROUPING_NODE_ID);

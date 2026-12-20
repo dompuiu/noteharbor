@@ -41,15 +41,18 @@ afterEach(() => {
 describe("the +N tags chip", () => {
   test("hovering it opens the popover and leaving closes it", () => {
     expect.hasAssertions();
+
     renderTagsCell();
 
     const more = screen.getByRole("button", { name: "2 more tags" });
 
     fireEvent.mouseEnter(more);
+
     // The chip waits out the pointer before it commits to opening.
     expect(popover()).toBeNull();
 
     advance(HOVER_OPEN_DELAY_MS);
+
     expect(popover()).not.toBeNull();
     expect(screen.getByRole("button", { name: "proof" })).toBeInTheDocument();
 
@@ -61,11 +64,13 @@ describe("the +N tags chip", () => {
 
   test("keyboard focus opens it at once and blur closes it", () => {
     expect.hasAssertions();
+
     renderTagsCell();
 
     const more = screen.getByRole("button", { name: "2 more tags" });
 
     fireEvent.focus(more);
+
     expect(popover()).not.toBeNull();
 
     fireEvent.blur(more);
@@ -76,6 +81,7 @@ describe("the +N tags chip", () => {
 
   test("a chip inside the popover applies a filter and closes it", () => {
     expect.hasAssertions();
+
     const onApplyFilter = vi.fn();
     render(
       <TagsCell

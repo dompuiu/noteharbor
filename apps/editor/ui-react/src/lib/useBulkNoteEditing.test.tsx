@@ -63,39 +63,52 @@ import { useBulkNoteEditing } from "./useBulkNoteEditing";
   describe("useBulkNoteEditing panels and move dialog", () => {
     test("guards move dialog opening and slices the selection in table order", () => {
       expect.hasAssertions();
+
       const blocked = setup({ canMoveNotes: false });
       act(() => blocked.result.current.openMoveForSelection());
+
       expect(blocked.result.current.moveRequest).toBeNull();
+
       blocked.unmount();
 
       {
         const { result, selectedIdsRef } = setup();
         act(() => result.current.openMoveForNote(1));
+
         expect(result.current.moveRequest).toEqual({ noteIds: [1] });
 
         selectedIdsRef.current = [2, 1];
         act(() => result.current.openMoveForSelection());
+
         expect(result.current.moveRequest).toEqual({ noteIds: [1, 2] });
       }
     });
 
     test("toggles tag and ownership panels closed", () => {
       expect.hasAssertions();
+
       const { result } = setup();
 
       act(() => result.current.toggleTagsPanel());
+
       expect(result.current.tagsOpen).toBe(true);
+
       act(() => result.current.toggleTagsPanel());
+
       expect(result.current.tagsOpen).toBe(false);
 
       act(() => result.current.toggleOwnershipPanel());
+
       expect(result.current.ownershipOpen).toBe(true);
+
       act(() => result.current.toggleOwnershipPanel());
+
       expect(result.current.ownershipOpen).toBe(false);
     });
 
     test("loads tag vocabulary and clears panel state when selection changes", async () => {
       expect.hasAssertions();
+
       api.getTags.mockResolvedValueOnce({
         tags: [
           { id: 1, name: "silver" },
@@ -108,15 +121,18 @@ import { useBulkNoteEditing } from "./useBulkNoteEditing";
       await waitFor(() =>
         expect(result.current.tagVocabulary).toEqual(["silver"]),
       );
+
       expect(api.getTags).toHaveBeenCalledWith(1);
 
       act(() => result.current.openOwnershipPanel());
+
       expect(result.current.tagsOpen).toBe(false);
       expect(result.current.ownershipOpen).toBe(true);
 
       options.selectedIds = [1];
       act(() => result.current.openTagsPanel());
       act(() => result.current.closeOwnershipPanel());
+
       expect(result.current.tagsOpen).toBe(false);
     });
   });
@@ -124,13 +140,16 @@ import { useBulkNoteEditing } from "./useBulkNoteEditing";
   describe("useBulkNoteEditing writes", () => {
     test("ignores empty writes and reports refresh failures after success", async () => {
       expect.hasAssertions();
+
       const noCollection = setup({ collectionId: null });
       await act(async () => {
         await noCollection.result.current.applyTags({ add: ["a"], remove: [] });
         await noCollection.result.current.applyOwnership(true);
       });
+
       expect(api.updateNotesTags).not.toHaveBeenCalled();
       expect(api.updateNotesOwned).not.toHaveBeenCalled();
+
       noCollection.unmount();
 
       {
@@ -138,7 +157,9 @@ import { useBulkNoteEditing } from "./useBulkNoteEditing";
         await act(async () => {
           await emptySelection.result.current.applyOwnership(true);
         });
+
         expect(api.updateNotesOwned).not.toHaveBeenCalled();
+
         emptySelection.unmount();
       }
 
@@ -152,6 +173,7 @@ import { useBulkNoteEditing } from "./useBulkNoteEditing";
         await act(async () => {
           await result.current.applyTags({ add: ["a"], remove: [] });
         });
+
         expect(options.setActionError).toHaveBeenCalledWith(
           "tags repaint failed",
         );
@@ -160,6 +182,7 @@ import { useBulkNoteEditing } from "./useBulkNoteEditing";
         await act(async () => {
           await result.current.applyOwnership(true);
         });
+
         expect(options.setActionError).toHaveBeenCalledWith(
           "ownership repaint failed",
         );
@@ -168,23 +191,28 @@ import { useBulkNoteEditing } from "./useBulkNoteEditing";
 
     test("ignores empty tag writes", async () => {
       expect.hasAssertions();
+
       const { result } = setup();
       await act(async () => {
         await result.current.applyTags({ add: [], remove: [] });
         await result.current.handleClearAllTags([]);
       });
+
       expect(api.updateNotesTags).not.toHaveBeenCalled();
     });
 
     test("handles moved rows, clears selection, and announces", () => {
       expect.hasAssertions();
+
       const { result, options } = setup();
 
       act(() => result.current.handleMoveStayed(null));
+
       expect(options.clearSelection).toHaveBeenCalledTimes(1);
       expect(options.showToast).not.toHaveBeenCalled();
 
       act(() => result.current.handleMoveStayed("Moved.", [1]));
+
       expect(options.onNotesRemoved).toHaveBeenCalledWith([1]);
       expect(options.setNotes).toHaveBeenCalled();
       expect(options.showToast).toHaveBeenCalledWith("Moved.");
@@ -192,18 +220,21 @@ import { useBulkNoteEditing } from "./useBulkNoteEditing";
 
     test("clears all tags only when confirmation leaves the selection unchanged", async () => {
       expect.hasAssertions();
+
       const { result, selectedIdsRef } = setup();
 
       selectedIdsRef.current = [2];
       await act(async () => {
         await result.current.handleClearAllTags(["silver"]);
       });
+
       expect(api.updateNotesTags).not.toHaveBeenCalled();
 
       selectedIdsRef.current = [1, 2];
       await act(async () => {
         await result.current.handleClearAllTags(["silver"]);
       });
+
       expect(api.updateNotesTags).toHaveBeenCalledWith(
         1,
         [1, 2],

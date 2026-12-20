@@ -114,6 +114,7 @@ import {
   describe("changing a note's collection in the editor", () => {
     test("a changed collection redirects to the destination by default", async () => {
       expect.hasAssertions();
+
       const user = userEvent.setup();
       renderEditor();
 
@@ -125,12 +126,14 @@ import {
       await waitFor(() => {
         expect(route()).toContain("/catalog/collections/2/view");
       });
+
       expect(route()).toContain('"toast":"Moved to Other."');
       expect(route()).toContain('"highlightNoteIds":[1]');
     });
 
     test("turning the checkbox off keeps the save on this screen", async () => {
       expect.hasAssertions();
+
       const user = userEvent.setup();
       {
         const onSaveSuccess = vi.fn();
@@ -147,6 +150,7 @@ import {
         await waitFor(() => {
           expect(onSaveSuccess).toHaveBeenCalledTimes(1);
         });
+
         expect(onSaveSuccess.mock.calls[0][2]).toMatchObject({
           id: 2,
           name: "Other",
@@ -155,11 +159,13 @@ import {
           "Moved to Other.",
         );
       }
+
       expect(route()).toContain("/catalog/collections/1/view");
     });
 
     test("creating into another collection names it in the redirect", async () => {
       expect.hasAssertions();
+
       const user = userEvent.setup();
       renderEditor({ noteId: null });
 
@@ -173,6 +179,7 @@ import {
       await waitFor(() => {
         expect(createNote).toHaveBeenCalledTimes(1);
       });
+
       expect(vi.mocked(createNote).mock.calls[0][1]).toBe(2);
       expect(moveNote).not.toHaveBeenCalled();
       expect(route()).toContain("/catalog/collections/2/view");
@@ -188,6 +195,7 @@ import {
 
     test("a move to another collection moves both rail counts", async () => {
       expect.hasAssertions();
+
       const user = userEvent.setup();
       renderEditor();
 
@@ -199,6 +207,7 @@ import {
       await waitFor(() => {
         expect(route()).toContain("/catalog/collections/2/view");
       });
+
       expect(setCollectionNoteCount).toHaveBeenCalledWith(1, 2);
       expect(setCollectionNoteCount).toHaveBeenCalledWith(
         2,
@@ -208,6 +217,7 @@ import {
 
     test("creating in the current collection stays silent", async () => {
       expect.hasAssertions();
+
       const user = userEvent.setup();
       {
         const onSaveSuccess = vi.fn();
@@ -222,11 +232,13 @@ import {
         await waitFor(() => {
           expect(onSaveSuccess).toHaveBeenCalledTimes(1);
         });
+
         expect(vi.mocked(createNote).mock.calls[0][1]).toBe(1);
         expect(onSaveSuccess.mock.calls[0]).toHaveLength(
           SAVE_SUCCESS_ARGUMENT_COUNT,
         );
       }
+
       expect(route()).toContain("/catalog/collections/1/view");
     });
   });

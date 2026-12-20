@@ -48,6 +48,7 @@ describe("isArchiveFile", () => {
 describe("getDroppedArchiveFile", () => {
   test("takes the first archive in the drop", () => {
     expect.hasAssertions();
+
     const dropped = file("archive.zip");
 
     expect(

@@ -60,6 +60,7 @@ beforeEach(() => {
 describe("Note editor ownership toggle", () => {
   test("create mode starts unowned and submits the toggle value", async () => {
     expect.hasAssertions();
+
     const onSaveSuccess = vi.fn(),
       user = userEvent.setup();
     renderForm({ noteId: null, onSaveSuccess });
@@ -68,15 +69,18 @@ describe("Note editor ownership toggle", () => {
       const toggle = await screen.findByRole("checkbox", {
         name: "I own this note",
       });
+
       expect(toggle).not.toBeChecked();
 
       await user.click(toggle);
+
       expect(toggle).toBeChecked();
     }
 
     await user.click(screen.getByRole("button", { name: "Add" }));
 
     await waitFor(() => expect(onSaveSuccess).toHaveBeenCalledTimes(1));
+
     expect(createNote).toHaveBeenCalledWith(
       expect.objectContaining({ owned: true }),
       1,
@@ -85,6 +89,7 @@ describe("Note editor ownership toggle", () => {
 
   test("create mode without a change submits unowned", async () => {
     expect.hasAssertions();
+
     const onSaveSuccess = vi.fn(),
       user = userEvent.setup();
     renderForm({ noteId: null, onSaveSuccess });
@@ -93,6 +98,7 @@ describe("Note editor ownership toggle", () => {
     await user.click(screen.getByRole("button", { name: "Add" }));
 
     await waitFor(() => expect(onSaveSuccess).toHaveBeenCalledTimes(1));
+
     expect(createNote).toHaveBeenCalledWith(
       expect.objectContaining({ owned: false }),
       1,
@@ -101,6 +107,7 @@ describe("Note editor ownership toggle", () => {
 
   test("edit mode loads the note's owned flag and saves a flip", async () => {
     expect.hasAssertions();
+
     vi.mocked(getNote).mockResolvedValue({
       note: notePayload({ owned: false }),
     });
@@ -112,6 +119,7 @@ describe("Note editor ownership toggle", () => {
       const toggle = await screen.findByRole("checkbox", {
         name: "I own this note",
       });
+
       expect(toggle).not.toBeChecked();
 
       await user.click(toggle);
@@ -119,6 +127,7 @@ describe("Note editor ownership toggle", () => {
     await user.click(screen.getByRole("button", { name: "Save" }));
 
     await waitFor(() => expect(updateNote).toHaveBeenCalledTimes(1));
+
     expect(updateNote).toHaveBeenCalledWith(
       1,
       expect.objectContaining({ owned: true }),

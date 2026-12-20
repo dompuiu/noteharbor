@@ -32,6 +32,7 @@ describe("tag chip plan", () => {
 
   test("a wide column shows every chip", () => {
     expect.hasAssertions();
+
     const plan = computeVisibleTagPlan(tags, WIDE_COLUMN_WIDTH);
 
     expect(plan.visibleTags).toEqual(tags);
@@ -40,6 +41,7 @@ describe("tag chip plan", () => {
 
   test("a medium column keeps what fits and counts the rest", () => {
     expect.hasAssertions();
+
     const plan = computeVisibleTagPlan(tags, MEDIUM_COLUMN_WIDTH);
 
     expect(plan.visibleTags.map((tag) => tag.name)).toEqual(["aaa"]);
@@ -48,6 +50,7 @@ describe("tag chip plan", () => {
 
   test("a narrow column keeps the +N counter even with no chip shown", () => {
     expect.hasAssertions();
+
     const plan = computeVisibleTagPlan(tags, NARROW_COLUMN_WIDTH);
 
     expect(plan.visibleTags).toEqual([]);
@@ -56,6 +59,7 @@ describe("tag chip plan", () => {
 
   test("repeated names reuse the cached measurement", () => {
     expect.hasAssertions();
+
     const first: Tag[] = [
       makeTag({ id: 1, name: "cache-alpha" }),
       makeTag({ id: 2, name: "cache-beta" }),
@@ -65,6 +69,7 @@ describe("tag chip plan", () => {
       const callsAfterFirst = measureText.mock.calls.length;
 
       computeVisibleTagPlan(first, WIDE_COLUMN_WIDTH);
+
       expect(measureText).toHaveBeenCalledTimes(callsAfterFirst);
     }
   });

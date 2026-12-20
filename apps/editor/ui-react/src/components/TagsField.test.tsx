@@ -16,6 +16,7 @@ describe("HighlightMatch", () => {
   // highlighted one ("or ange tint"). The whole label must stay one item.
   test("keeps the matched and unmatched text in one flow", () => {
     expect.hasAssertions();
+
     const { container } = render(
         <HighlightMatch text="orange tint" query="ang" />,
       ),
@@ -37,6 +38,7 @@ describe("TagsField chips", () => {
   // so the two places never drift into separate visual languages.
   test("chips reuse the table filter chip and remove affordances", () => {
     expect.hasAssertions();
+
     const { container } = renderField();
 
     expect(container.querySelectorAll(".table-filter-chip")).toHaveLength(2);
@@ -46,6 +48,7 @@ describe("TagsField chips", () => {
 
     {
       const cross = screen.getByRole("button", { name: "Remove alpha" });
+
       expect(cross).toHaveClass("table-filter-chip-remove");
       expect(cross.querySelector("svg")).not.toBeNull();
     }
@@ -55,6 +58,7 @@ describe("TagsField chips", () => {
   // tag label is text, and only the drawn cross removes it.
   test("the tag value is not an in-place editor", () => {
     expect.hasAssertions();
+
     renderField();
 
     expect(screen.queryByRole("button", { name: "alpha" })).toBeNull();
@@ -64,6 +68,7 @@ describe("TagsField chips", () => {
 
   test("a chip cross removes exactly that tag", async () => {
     expect.hasAssertions();
+
     const onChange = vi.fn(),
       user = userEvent.setup();
     renderField({ onChange });
@@ -76,12 +81,14 @@ describe("TagsField chips", () => {
   // Same affordance as the filter row, label and look included.
   test("Clear all reuses the table filter's clear affordance", async () => {
     expect.hasAssertions();
+
     const onChange = vi.fn(),
       user = userEvent.setup();
     renderField({ onChange });
 
     {
       const clear = screen.getByRole("button", { name: "Clear all tags" });
+
       expect(clear).toHaveClass("table-filter-clear-all");
 
       await user.click(clear);
@@ -94,6 +101,7 @@ describe("TagsField chips", () => {
   // follows it instead of waiting for a second tag.
   test("Clear all is offered with a single tag", () => {
     expect.hasAssertions();
+
     renderField({ value: ["alpha"] });
 
     expect(
@@ -105,6 +113,7 @@ describe("TagsField chips", () => {
 describe("TagsField suggestions toggle", () => {
   test("the chevron is always offered", () => {
     expect.hasAssertions();
+
     renderField();
 
     expect(
@@ -114,6 +123,7 @@ describe("TagsField suggestions toggle", () => {
 
   test("the chevron opens and closes the suggestion list in place", async () => {
     expect.hasAssertions();
+
     const user = userEvent.setup();
     renderField({ vocabulary: ["alpha", "gamma"] });
 
@@ -121,6 +131,7 @@ describe("TagsField suggestions toggle", () => {
       const toggle = screen.getByRole("button", {
         name: "Show tag suggestions",
       });
+
       expect(toggle).toHaveAttribute("aria-expanded", "false");
       expect(
         screen.queryByRole("listbox", { name: "Tag suggestions" }),

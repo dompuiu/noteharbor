@@ -15,12 +15,15 @@ afterEach(() => {
 describe("HighlightMatch edge cases", () => {
   test("returns plain text when the query is empty or does not match", () => {
     expect.hasAssertions();
+
     const { container, rerender } = render(
       <HighlightMatch text="silver" query="" />,
     );
+
     expect(container.textContent).toBe("silver");
 
     rerender(<HighlightMatch text="silver" query="gold" />);
+
     expect(container.textContent).toBe("silver");
     expect(container.querySelector("span span")).toBeNull();
   });
@@ -29,6 +32,7 @@ describe("HighlightMatch edge cases", () => {
 describe("TagsField behaviors", () => {
   test("exposes focus, select, and add through its ref", () => {
     expect.hasAssertions();
+
     const onChange = vi.fn(),
       onCreate = vi.fn(),
       ref = {
@@ -52,9 +56,11 @@ describe("TagsField behaviors", () => {
 
     ref.current?.focus();
     ref.current?.select();
+
     expect(select).toHaveBeenCalled();
 
     act(() => ref.current?.add("gamma, delta"));
+
     expect(onChange).toHaveBeenCalledWith(["gamma", "delta"]);
     expect(onCreate).toHaveBeenCalledWith(["gamma", "delta"]);
     expect(screen.getByRole("combobox")).toHaveFocus();
@@ -62,6 +68,7 @@ describe("TagsField behaviors", () => {
 
   test("reports height on layout and observer updates", () => {
     expect.hasAssertions();
+
     FakeResizeObserver.instances = [];
     vi.stubGlobal("ResizeObserver", FakeResizeObserver);
     const onHeightChange = vi.fn(),
@@ -78,6 +85,7 @@ describe("TagsField behaviors", () => {
     }
 
     expect(onHeightChange).toHaveBeenCalledWith(0);
+
     Object.defineProperty(box, "offsetHeight", {
       configurable: true,
       value: MEASURED_HEIGHT,
@@ -86,11 +94,13 @@ describe("TagsField behaviors", () => {
       const observer = FakeResizeObserver.instances[0];
       observer.notify();
     }
+
     expect(onHeightChange).toHaveBeenLastCalledWith(MEASURED_HEIGHT);
   });
 
   test("debounces onSearch with the normalized draft", () => {
     expect.hasAssertions();
+
     vi.useFakeTimers();
     const onSearch = vi.fn();
     render(<TagsField onChange={() => {}} onSearch={onSearch} value={[]} />);
@@ -107,6 +117,7 @@ describe("TagsField behaviors", () => {
 
   test("reports too-long, duplicate, and limit notices", () => {
     expect.hasAssertions();
+
     const onChange = vi.fn();
     render(
       <TagsField
@@ -121,24 +132,29 @@ describe("TagsField behaviors", () => {
 
       fireEvent.change(input, { target: { value: "toolong" } });
       fireEvent.keyDown(input, { key: "Enter" });
+
       expect(screen.getByText(/too long/)).toBeInTheDocument();
 
       fireEvent.change(input, { target: { value: "alpha" } });
       fireEvent.keyDown(input, { key: "Enter" });
+
       expect(screen.getByText(/already attached/)).toBeInTheDocument();
 
       fireEvent.change(input, { target: { value: "gamma" } });
       fireEvent.keyDown(input, { key: "Enter" });
+
       expect(screen.getByText(/Limit reached/)).toBeInTheDocument();
 
       fireEvent.change(input, { target: { value: "   " } });
       fireEvent.keyDown(input, { key: "Enter" });
     }
+
     expect(onChange).not.toHaveBeenCalled();
   });
 
   test("handles paste with commas and comma/enter commits", () => {
     expect.hasAssertions();
+
     const onChange = vi.fn();
     render(<TagsField onChange={onChange} value={["alpha"]} />);
     {
@@ -147,19 +163,23 @@ describe("TagsField behaviors", () => {
       fireEvent.paste(input, {
         clipboardData: { getData: () => "one, two" },
       });
+
       expect(onChange).toHaveBeenCalledWith(["alpha", "one", "two"]);
 
       fireEvent.change(input, { target: { value: "solo" } });
       fireEvent.keyDown(input, { key: "," });
+
       expect(onChange).toHaveBeenLastCalledWith(["alpha", "solo"]);
 
       fireEvent.keyDown(input, { key: "Backspace" });
     }
+
     expect(onChange).toHaveBeenLastCalledWith([]);
   });
 
   test("opens suggestions on ArrowDown and picks or creates tags", () => {
     expect.hasAssertions();
+
     const onChange = vi.fn(),
       onCreate = vi.fn();
     render(
@@ -174,23 +194,27 @@ describe("TagsField behaviors", () => {
       const input = screen.getByRole("combobox");
 
       fireEvent.keyDown(input, { key: "ArrowDown" });
+
       expect(
         screen.getByRole("listbox", { name: "Tag suggestions" }),
       ).toBeInTheDocument();
 
       fireEvent.mouseEnter(screen.getByRole("option", { name: "gamma" }));
       fireEvent.click(screen.getByRole("option", { name: "gamma" }));
+
       expect(onChange).toHaveBeenCalledWith(["gamma"]);
 
       fireEvent.change(input, { target: { value: "new" } });
     }
     fireEvent.click(screen.getByRole("option", { name: /Create/ }));
+
     expect(onChange).toHaveBeenLastCalledWith(["new"]);
     expect(onCreate).toHaveBeenCalledWith(["new"]);
   });
 
   test("handles Enter from a closed list with a retained highlight", () => {
     expect.hasAssertions();
+
     const onChange = vi.fn();
     render(
       <TagsField
@@ -205,31 +229,37 @@ describe("TagsField behaviors", () => {
       fireEvent.change(input, { target: { value: "g" } });
       fireEvent.keyDown(input, { key: "ArrowDown" });
       fireEvent.mouseDown(document.body);
+
       expect(
         screen.queryByRole("listbox", { name: "Tag suggestions" }),
       ).toBeNull();
 
       fireEvent.keyDown(input, { key: "Enter" });
     }
+
     expect(onChange).toHaveBeenCalledWith(["gamma"]);
   });
 
   test("closes on Escape and opens on double click", () => {
     expect.hasAssertions();
+
     render(<TagsField onChange={() => {}} value={[]} vocabulary={["gamma"]} />);
     const input = screen.getByRole("combobox");
 
     fireEvent.change(input, { target: { value: "g" } });
+
     expect(
       screen.getByRole("listbox", { name: "Tag suggestions" }),
     ).toBeInTheDocument();
 
     fireEvent.keyDown(input, { key: "Escape" });
+
     expect(
       screen.queryByRole("listbox", { name: "Tag suggestions" }),
     ).toBeNull();
 
     fireEvent.doubleClick(input);
+
     expect(
       screen.getByRole("listbox", { name: "Tag suggestions" }),
     ).toBeInTheDocument();
@@ -237,6 +267,7 @@ describe("TagsField behaviors", () => {
 
   test("hands ArrowDown to the parent when the list cannot open", () => {
     expect.hasAssertions();
+
     const onArrowDown = vi.fn();
     render(
       <TagsField
@@ -248,6 +279,7 @@ describe("TagsField behaviors", () => {
     );
 
     fireEvent.keyDown(screen.getByRole("combobox"), { key: "ArrowDown" });
+
     expect(onArrowDown).toHaveBeenCalled();
   });
 });

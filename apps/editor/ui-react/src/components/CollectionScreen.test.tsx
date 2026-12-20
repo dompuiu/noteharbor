@@ -240,6 +240,7 @@ beforeEach(() => {
 describe("CollectionScreen view mode", () => {
   test("skips its own header copy since the banknotes table shows the name", () => {
     expect.hasAssertions();
+
     const { container } = renderView(1);
 
     // The table owns the title now; the view keeps no panel of its own.
@@ -250,6 +251,7 @@ describe("CollectionScreen view mode", () => {
 
   test("hands the table the route collection id for its notes", () => {
     expect.hasAssertions();
+
     renderView(2);
 
     expect(screen.getByTestId("notes-table")).toHaveAttribute(
@@ -260,6 +262,7 @@ describe("CollectionScreen view mode", () => {
 
   test("hands the table the provider's note-count writer", async () => {
     expect.hasAssertions();
+
     const user = userEvent.setup(),
       context = collectionsContext();
     vi.mocked(useCollections).mockReturnValue(context);
@@ -275,6 +278,7 @@ describe("CollectionScreen view mode", () => {
 
   test("hands the table the collection editing state in edit mode", () => {
     expect.hasAssertions();
+
     renderEdit(2);
 
     expect(screen.getByTestId("notes-table")).toHaveAttribute(
@@ -291,6 +295,7 @@ describe("CollectionScreen view mode", () => {
 
   test("renames the route collection from the table's inline control", async () => {
     expect.hasAssertions();
+
     const user = userEvent.setup(),
       context = collectionsContext();
     vi.mocked(useCollections).mockReturnValue(context);
@@ -303,6 +308,7 @@ describe("CollectionScreen view mode", () => {
 
   test("deletes the route collection and lands on the next one", async () => {
     expect.hasAssertions();
+
     const user = userEvent.setup(),
       context = collectionsContext();
     vi.mocked(context.deleteCollection).mockResolvedValue({
@@ -325,6 +331,7 @@ describe("CollectionScreen view mode", () => {
 
   test("deleting the last collection goes back to the collections home", async () => {
     expect.hasAssertions();
+
     const user = userEvent.setup(),
       context = collectionsContext();
     vi.mocked(context.deleteCollection).mockResolvedValue({
@@ -344,6 +351,7 @@ describe("CollectionScreen view mode", () => {
 
   test("an unknown collection shows the not-found state", () => {
     expect.hasAssertions();
+
     renderView(UNKNOWN_COLLECTION_ID);
 
     expect(screen.getByText("Collection not found.")).toBeInTheDocument();
@@ -353,14 +361,17 @@ describe("CollectionScreen view mode", () => {
 describe("CollectionScreen edit mode", () => {
   test("focuses the title field on entering edit mode", async () => {
     expect.hasAssertions();
+
     renderEdit(2);
 
     const input = screen.getByRole("textbox", { name: "Collection name" });
+
     expect(document.activeElement).toBe(input);
   });
 
   test("Escape in the title leaves edit mode without saving", async () => {
     expect.hasAssertions();
+
     const user = userEvent.setup(),
       renameCollection = vi.fn();
     vi.mocked(useCollections).mockReturnValue(
@@ -370,11 +381,13 @@ describe("CollectionScreen edit mode", () => {
 
     {
       const input = screen.getByRole("textbox", { name: "Collection name" });
+
       expect(document.activeElement).toBe(input);
     }
     await user.keyboard("{Escape}");
 
     expect(renameCollection).not.toHaveBeenCalled();
+
     await waitFor(() => {
       expect(screen.getByTestId("pathname")).toHaveTextContent(
         CATALOG_ROUTES.collection(2),
@@ -384,11 +397,13 @@ describe("CollectionScreen edit mode", () => {
 
   test("Save stays disabled until the name changes", async () => {
     expect.hasAssertions();
+
     const user = userEvent.setup();
     renderEdit(2);
 
     {
       const save = screen.getByRole("button", { name: "Save" });
+
       expect(save).toBeDisabled();
     }
 
@@ -405,6 +420,7 @@ describe("CollectionScreen edit mode", () => {
 
   test("saving a rename goes through the context", async () => {
     expect.hasAssertions();
+
     const user = userEvent.setup(),
       renameCollection = vi.fn().mockResolvedValue({ id: 2, name: "Renamed" });
     vi.mocked(useCollections).mockReturnValue(
@@ -426,6 +442,7 @@ describe("CollectionScreen edit mode", () => {
 
   test("offers no default-collection control", async () => {
     expect.hasAssertions();
+
     renderEdit(2);
 
     expect(
@@ -436,6 +453,7 @@ describe("CollectionScreen edit mode", () => {
 
   test("Cancel returns to view without saving", async () => {
     expect.hasAssertions();
+
     const user = userEvent.setup(),
       renameCollection = vi.fn();
     vi.mocked(useCollections).mockReturnValue(
@@ -451,6 +469,7 @@ describe("CollectionScreen edit mode", () => {
     await user.click(screen.getByRole("button", { name: "Cancel" }));
 
     expect(renameCollection).not.toHaveBeenCalled();
+
     await waitFor(() => {
       expect(screen.getByTestId("pathname")).toHaveTextContent(
         CATALOG_ROUTES.collection(2),
@@ -460,6 +479,7 @@ describe("CollectionScreen edit mode", () => {
 
   test("deleting goes through the context after confirmation", async () => {
     expect.hasAssertions();
+
     const user = userEvent.setup(),
       deleteCollection = vi.fn().mockResolvedValue({ nextCollectionId: 1 });
     vi.mocked(useCollections).mockReturnValue(
@@ -481,6 +501,7 @@ describe("CollectionScreen edit mode", () => {
 describe("CollectionScreen new draft", () => {
   test("renders the view-like draft table with a focused title field", () => {
     expect.hasAssertions();
+
     vi.mocked(useCollections).mockReturnValue(
       collectionsContext({
         pendingCollection: { id: "new", name: "Collection" },
@@ -489,6 +510,7 @@ describe("CollectionScreen new draft", () => {
     renderEdit("new");
 
     const table = screen.getByTestId("notes-table");
+
     expect(table).toHaveAttribute("data-new-collection", "true");
     // View parity: an (empty) table and a disabled Add note, like the view.
     expect(table.querySelector("table")).not.toBeNull();
@@ -497,8 +519,10 @@ describe("CollectionScreen new draft", () => {
       screen.getByRole("textbox", { name: "Collection name" }),
     ).toHaveValue("Collection");
   });
+
   test("a direct load stages a pending draft so the sidebar agrees", () => {
     expect.hasAssertions();
+
     const beginPendingCollection = vi.fn();
     vi.mocked(useCollections).mockReturnValue(
       collectionsContext({ pendingCollection: null, beginPendingCollection }),
@@ -510,6 +534,7 @@ describe("CollectionScreen new draft", () => {
 
   test("an untouched default name omits the name so the server picks a unique one", async () => {
     expect.hasAssertions();
+
     const user = userEvent.setup(),
       createCollection = vi
         .fn()
@@ -532,6 +557,7 @@ describe("CollectionScreen new draft", () => {
 
   test("a typed draft name posts that name", async () => {
     expect.hasAssertions();
+
     const user = userEvent.setup(),
       createCollection = vi.fn().mockResolvedValue({ id: 9, name: "Third" }),
       discardPendingCollection = vi.fn().mockReturnValue(true);
@@ -554,6 +580,7 @@ describe("CollectionScreen new draft", () => {
     await waitFor(() => {
       expect(createCollection).toHaveBeenCalledWith("Third");
     });
+
     // Saving a draft is not a discard: no "discarded" message follows.
     expect(discardPendingCollection).not.toHaveBeenCalled();
     expect(
@@ -563,6 +590,7 @@ describe("CollectionScreen new draft", () => {
 
   test("typing a draft name updates the staged rail row before Save", async () => {
     expect.hasAssertions();
+
     const user = userEvent.setup(),
       createCollection = vi.fn(),
       updatePendingCollectionName = vi.fn();
@@ -588,6 +616,7 @@ describe("CollectionScreen new draft", () => {
 
   test("Cancel on a draft discards it without posting", async () => {
     expect.hasAssertions();
+
     const user = userEvent.setup(),
       createCollection = vi.fn(),
       discardPendingCollection = vi.fn().mockReturnValue(true);

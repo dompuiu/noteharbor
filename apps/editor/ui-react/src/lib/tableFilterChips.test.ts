@@ -49,6 +49,7 @@ describe("computeFilterChipPlan", () => {
 
   test("gives the units that do not fit to the count chip", () => {
     expect.hasAssertions();
+
     const units = [
         unit("PMG"),
         unit("PCGS", { index: 1 }),
@@ -64,6 +65,7 @@ describe("computeFilterChipPlan", () => {
 
   test("always keeps one chip on the line, even when it is wider than the budget", () => {
     expect.hasAssertions();
+
     const plan = computeFilterChipPlan([unit("A")], NARROW_LINE_WIDTH);
 
     expect(plan).toEqual({ hiddenCount: 0, visibleCount: 1 });
@@ -71,6 +73,7 @@ describe("computeFilterChipPlan", () => {
 
   test("adds the AND connector's cost to a new field group", () => {
     expect.hasAssertions();
+
     const group = [unit("PMG"), unit("PCGS", { groupIndex: 1, index: 0 })];
 
     expect(computeFilterChipPlan(group, GROUP_LINE_WIDTH).hiddenCount).toBe(0);

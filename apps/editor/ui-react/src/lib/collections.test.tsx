@@ -79,6 +79,7 @@ beforeEach(() => {
 describe("CollectionsProvider mutations", () => {
   test("creating a collection appends it without refetching the whole list", async () => {
     expect.hasAssertions();
+
     renderProvider();
     await screen.findByText("Default,Archive");
 
@@ -99,6 +100,7 @@ describe("CollectionsProvider mutations", () => {
 
   test("renaming patches the row in place without refetching", async () => {
     expect.hasAssertions();
+
     renderProvider();
     await screen.findByText("Default,Archive");
 
@@ -117,6 +119,7 @@ describe("CollectionsProvider mutations", () => {
 
   test("exposes no default-collection control", async () => {
     expect.hasAssertions();
+
     renderProvider();
     await screen.findByText("Default,Archive");
 
@@ -125,6 +128,7 @@ describe("CollectionsProvider mutations", () => {
 
   test("deleting removes the row without refetching and reports the neighbour", async () => {
     expect.hasAssertions();
+
     renderProvider();
     await screen.findByText("Default,Archive");
 
@@ -149,6 +153,7 @@ describe("CollectionsProvider mutations", () => {
 describe("CollectionsProvider note counts", () => {
   test("takes the landed count from the screen that owns the rows", async () => {
     expect.hasAssertions();
+
     renderProvider();
     await screen.findByText("Default,Archive");
 
@@ -164,6 +169,7 @@ describe("CollectionsProvider note counts", () => {
 
   test("leaves the row alone for an unknown collection", async () => {
     expect.hasAssertions();
+
     renderProvider();
     await screen.findByText("Default,Archive");
 
@@ -178,17 +184,20 @@ describe("CollectionsProvider note counts", () => {
 describe("CollectionsProvider pending draft", () => {
   test("stages blank, follows the typed name, and discards once", async () => {
     expect.hasAssertions();
+
     renderProvider();
     await screen.findByText("Default,Archive");
 
     await act(async () => {
       context.beginPendingCollection();
     });
+
     expect(screen.getByTestId("pending")).toHaveTextContent("Collection");
 
     await act(async () => {
       context.updatePendingCollectionName("Winter");
     });
+
     expect(screen.getByTestId("pending")).toHaveTextContent("Winter");
     // Nothing POSTs while the draft name changes.
     expect(createCollection).not.toHaveBeenCalled();
@@ -197,6 +206,7 @@ describe("CollectionsProvider pending draft", () => {
     await act(async () => {
       discarded = context.discardPendingCollection();
     });
+
     expect(discarded).toBe(true);
     expect(screen.getByTestId("pending")).toHaveTextContent("");
 
@@ -205,6 +215,7 @@ describe("CollectionsProvider pending draft", () => {
     await act(async () => {
       discarded = context.discardPendingCollection();
     });
+
     expect(discarded).toBe(false);
   });
 });
@@ -212,6 +223,7 @@ describe("CollectionsProvider pending draft", () => {
 describe("CollectionsProvider connection reason", () => {
   test("records why a failed load failed so the shell can report it", async () => {
     expect.hasAssertions();
+
     const error = Object.assign(new Error("Request failed."), {
       reason: "database",
     });
@@ -222,12 +234,14 @@ describe("CollectionsProvider connection reason", () => {
     await waitFor(() => {
       expect(screen.getByTestId("reason")).toHaveTextContent("database");
     });
+
     expect(screen.getByTestId("connection")).toHaveTextContent("database");
     expect(screen.getByTestId("names")).toHaveTextContent("");
   });
 
   test("clears the reason once a load succeeds", async () => {
     expect.hasAssertions();
+
     const error = Object.assign(new Error("Request failed."), {
       reason: "server",
     });
@@ -251,6 +265,7 @@ describe("CollectionsProvider connection reason", () => {
 describe("CollectionsProvider live connection state", () => {
   test("picks up a connection failure reported by any request after boot", async () => {
     expect.hasAssertions();
+
     renderProvider();
     await screen.findByText("Default,Archive");
 
@@ -263,6 +278,7 @@ describe("CollectionsProvider live connection state", () => {
 
   test("keeps a database outage apart from a server outage", async () => {
     expect.hasAssertions();
+
     renderProvider();
     await screen.findByText("Default,Archive");
 
@@ -275,6 +291,7 @@ describe("CollectionsProvider live connection state", () => {
 
   test("ignores a generic failure that belongs to one screen", async () => {
     expect.hasAssertions();
+
     renderProvider();
     await screen.findByText("Default,Archive");
 
@@ -287,6 +304,7 @@ describe("CollectionsProvider live connection state", () => {
 
   test("a successful refresh clears the reported failure", async () => {
     expect.hasAssertions();
+
     renderProvider();
     await screen.findByText("Default,Archive");
 

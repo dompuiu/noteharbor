@@ -129,6 +129,7 @@ function translation(style: { transform?: string } | undefined) {
 describe("useImagePanZoom", () => {
   test("zooms to a pannable plate and toggles back to fit", () => {
     expect.hasAssertions();
+
     const rendered = setupPanZoom(),
       { result } = rendered;
 
@@ -149,6 +150,7 @@ describe("useImagePanZoom", () => {
 
   test("drags a pannable image and ignores other pointers", () => {
     expect.hasAssertions();
+
     const rendered = setupPanZoom(),
       { result } = rendered;
     attachAndLoad(rendered);
@@ -156,6 +158,7 @@ describe("useImagePanZoom", () => {
     {
       const beforeZoom = pointerTarget();
       act(() => result.current.onImagePointerDown(pointerEvent(beforeZoom)));
+
       expect(beforeZoom.setPointerCapture).not.toHaveBeenCalled();
     }
     act(() => result.current.panStep("left"));
@@ -166,14 +169,17 @@ describe("useImagePanZoom", () => {
       act(() => result.current.panStep("left"));
       {
         const initial = translation(result.current.imageStyle);
+
         expect(initial).toEqual({
           x: beforePan.x + PAN_STEP_PX,
           y: beforePan.y,
         });
+
         {
           const target = pointerTarget();
 
           act(() => result.current.onImagePointerDown(pointerEvent(target)));
+
           expect(target.setPointerCapture).toHaveBeenCalledWith(1);
           expect(result.current.imageWrapClassName).toContain(
             "image-popover-image-wrap--dragging",
@@ -184,6 +190,7 @@ describe("useImagePanZoom", () => {
               pointerEvent(target, { clientX: 60, clientY: 80 }),
             ),
           );
+
           expect(translation(result.current.imageStyle)).toEqual({
             x: initial.x - DRAG_OFFSET_X,
             y: initial.y - DRAG_OFFSET_Y,
@@ -199,6 +206,7 @@ describe("useImagePanZoom", () => {
               pointerEvent(target, { pointerId: 2 }),
             ),
           );
+
           expect(translation(result.current.imageStyle)).toEqual({
             x: initial.x - DRAG_OFFSET_X,
             y: initial.y - DRAG_OFFSET_Y,
@@ -208,10 +216,12 @@ describe("useImagePanZoom", () => {
           );
 
           act(() => result.current.onImagePointerUp(pointerEvent(target)));
+
           expect(target.releasePointerCapture).toHaveBeenCalledWith(1);
         }
       }
     }
+
     expect(result.current.imageWrapClassName).not.toContain(
       "image-popover-image-wrap--dragging",
     );
@@ -219,9 +229,11 @@ describe("useImagePanZoom", () => {
 
   test("ignores zoom without an image or a measured, loaded fit", () => {
     expect.hasAssertions();
+
     const { result, rerender } = setupPanZoom();
 
     act(() => result.current.zoomTo(1));
+
     expect(result.current.zoomed).toBe(false);
 
     rerender({
@@ -230,6 +242,7 @@ describe("useImagePanZoom", () => {
       hasImage: true,
     });
     act(() => result.current.zoomTo(1));
+
     expect(result.current.zoomed).toBe(false);
 
     rerender({
@@ -245,6 +258,7 @@ describe("useImagePanZoom", () => {
 
   test("ignores a wheel before the full image loads", () => {
     expect.hasAssertions();
+
     const rendered = setupPanZoom(),
       { result, image } = rendered;
     attachAndLoad(rendered, false);
@@ -260,6 +274,7 @@ describe("useImagePanZoom", () => {
 
       expect(wheel.defaultPrevented).toBe(true);
     }
+
     expect(result.current.zoomed).toBe(false);
   });
 });

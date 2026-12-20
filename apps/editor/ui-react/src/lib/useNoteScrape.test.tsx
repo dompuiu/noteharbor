@@ -89,6 +89,7 @@ import type { NoteFormState } from "./noteForm";
   describe("useNoteScrape web flows", () => {
     test("reports no fields and manages the toast timer", async () => {
       expect.hasAssertions();
+
       vi.useFakeTimers();
       api.scrapePreview.mockResolvedValue({ scraped_data: {}, images: [] });
       const { result } = setup();
@@ -96,6 +97,7 @@ import type { NoteFormState } from "./noteForm";
       await act(async () => {
         await result.current.handleAutoPopulate("https://example.com/x");
       });
+
       expect(result.current.scrapeToast).toMatch("No fields were found");
       expect(result.current.scraping).toBe(false);
 
@@ -105,11 +107,13 @@ import type { NoteFormState } from "./noteForm";
       await act(async () => {
         vi.advanceTimersByTime(SCRAPE_TOAST_MS);
       });
+
       expect(result.current.scrapeToast).toBeNull();
     });
 
     test("warns when the scrape maps only a grading company", async () => {
       expect.hasAssertions();
+
       api.scrapePreview.mockResolvedValueOnce({
         scraped_data: {},
         images: [],
@@ -126,6 +130,7 @@ import type { NoteFormState } from "./noteForm";
 
     test("fills fields, opens conflicts, edits undo entries, and applies selections", async () => {
       expect.hasAssertions();
+
       api.scrapePreview.mockResolvedValueOnce({
         scraped_data: {
           denomination: "10 lei",
@@ -155,28 +160,41 @@ import type { NoteFormState } from "./noteForm";
       act(() =>
         result.current.handleScrapeConflictSelection("denomination", "replace"),
       );
+
       expect(result.current.scrapeConflictSelections.denomination).toBe(
         "replace",
       );
+
       act(() => result.current.handleKeepAllScrapedConflictsCurrent());
+
       expect(result.current.scrapeConflictSelections.denomination).toBe("keep");
+
       act(() => result.current.handleUseAllScrapedConflicts());
+
       expect(result.current.scrapeConflictSelections.denomination).toBe(
         "replace",
       );
+
       act(() => result.current.handleApplyScrapeConflictSelections());
+
       expect(result.current.scrapeConflictOverlayOpen).toBe(false);
       expect(result.current.scrapeSummary).toEqual({ reason: "filled" });
 
       act(() => result.current.handleFieldEdited("serial"));
+
       expect(result.current.scrapeUndo).not.toHaveProperty("serial");
       expect(result.current.scrapeUndo).toHaveProperty("issue_date");
 
       act(() => result.current.handleFieldEdited("issue_date"));
+
       expect(result.current.scrapeUndo).toHaveProperty("grading_company");
+
       act(() => result.current.handleFieldEdited("grading_company"));
+
       expect(result.current.scrapeUndo).toHaveProperty("denomination");
+
       act(() => result.current.handleFieldEdited("denomination"));
+
       expect(result.current.scrapeUndo).toBeNull();
       expect(result.current.scrapeSummary).toBeNull();
 
@@ -185,6 +203,7 @@ import type { NoteFormState } from "./noteForm";
 
     test("keeps conflicts without replacing values", async () => {
       expect.hasAssertions();
+
       api.scrapePreview.mockResolvedValueOnce({
         scraped_data: { denomination: "10 lei" },
         images: [],
@@ -203,11 +222,13 @@ import type { NoteFormState } from "./noteForm";
       expect(result.current.scrapeConflictOverlayOpen).toBe(false);
 
       act(() => result.current.handleApplyScrapeConflictSelections());
+
       expect(result.current.scrapeSummary).toEqual({ reason: "kept" });
     });
 
     test("reports timed-out and generic scrape failures", async () => {
       expect.hasAssertions();
+
       api.scrapePreview
         .mockRejectedValueOnce(
           new Error("page.goto: Timeout 30000ms exceeded."),
@@ -218,11 +239,13 @@ import type { NoteFormState } from "./noteForm";
       await act(async () => {
         await result.current.handleAutoPopulate("https://example.com");
       });
+
       expect(result.current.scrapeToast).toBe("Autopopulate timed out.");
 
       await act(async () => {
         await result.current.handleAutoPopulate("https://example.com");
       });
+
       expect(result.current.scrapeToast).toBe("boom");
     });
   });
@@ -232,6 +255,7 @@ import type { NoteFormState } from "./noteForm";
 
     test("reports a missing desktop bridge", async () => {
       expect.hasAssertions();
+
       state.desktop = true;
       state.bridge = null;
       const { result } = setup();
@@ -248,6 +272,7 @@ import type { NoteFormState } from "./noteForm";
 
     test("reports status probe, launch, and generic launch failures", async () => {
       expect.hasAssertions();
+
       state.desktop = true;
       state.bridge = {
         getScrapeBrowserStatus: vi
@@ -262,7 +287,9 @@ import type { NoteFormState } from "./noteForm";
       await act(async () => {
         await first.result.current.handleAutoPopulate("https://example.com");
       });
+
       expect(first.result.current.scrapeToast).toBe("No Chrome");
+
       first.unmount();
 
       state.bridge = {
@@ -276,7 +303,9 @@ import type { NoteFormState } from "./noteForm";
         await act(async () => {
           await second.result.current.handleAutoPopulate("https://example.com");
         });
+
         expect(second.result.current.scrapeToast).toBe("launch died");
+
         second.unmount();
       }
 
@@ -289,6 +318,7 @@ import type { NoteFormState } from "./noteForm";
         await act(async () => {
           await third.result.current.handleAutoPopulate("https://example.com");
         });
+
         expect(third.result.current.scrapeToast).toBe(
           "Could not open Chrome for scraping.",
         );
@@ -297,6 +327,7 @@ import type { NoteFormState } from "./noteForm";
 
     test("reuses one readiness probe for concurrent scrapes", async () => {
       expect.hasAssertions();
+
       const status = deferred<{ available: boolean }>();
       state.desktop = true;
       state.bridge = {
@@ -314,19 +345,23 @@ import type { NoteFormState } from "./noteForm";
             first = result.current.handleAutoPopulate("https://example.com/a");
             second = result.current.handleAutoPopulate("https://example.com/b");
           });
+
           // One call from the mount probe, one shared by both scrapes.
           expect(state.bridge.getScrapeBrowserStatus).toHaveBeenCalledTimes(2);
+
           await act(async () => {
             status.resolve({ available: true });
             await Promise.all([first, second]);
           });
         }
       }
+
       expect(api.scrapePreview).toHaveBeenCalledTimes(2);
     });
 
     test("polls until the browser ready timeout", async () => {
       expect.hasAssertions();
+
       vi.useFakeTimers();
       state.desktop = true;
       state.bridge = {
@@ -352,6 +387,7 @@ import type { NoteFormState } from "./noteForm";
 
     test("relaunches once when scraping finds a dead CDP browser", async () => {
       expect.hasAssertions();
+
       state.desktop = true;
       const getScrapeBrowserStatus = vi
         .fn()
@@ -379,6 +415,7 @@ import type { NoteFormState } from "./noteForm";
 
     test("stops when the relaunched browser is not ready", async () => {
       expect.hasAssertions();
+
       state.desktop = true;
       const getScrapeBrowserStatus = vi
         .fn()
@@ -403,11 +440,13 @@ import type { NoteFormState } from "./noteForm";
 
         expect(result.current.scrapeToast).toBe("No browser available");
       }
+
       expect(api.scrapePreview).toHaveBeenCalledTimes(1);
     });
 
     test("reset clears pending scrape state", async () => {
       expect.hasAssertions();
+
       state.desktop = true;
       state.bridge = {
         getScrapeBrowserStatus: vi.fn().mockResolvedValue({ available: true }),

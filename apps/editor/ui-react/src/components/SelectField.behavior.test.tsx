@@ -14,6 +14,7 @@ afterEach(() => {
 describe("SelectField behaviors", () => {
   test("the chevron toggles the list closed and open", () => {
     expect.hasAssertions();
+
     render(
       <SelectField
         ariaLabel="Position"
@@ -27,11 +28,13 @@ describe("SelectField behaviors", () => {
     });
 
     fireEvent.click(toggle);
+
     expect(
       screen.getByRole("listbox", { name: "Position options" }),
     ).toBeInTheDocument();
 
     fireEvent.click(toggle);
+
     expect(
       screen.queryByRole("listbox", { name: "Position options" }),
     ).toBeNull();
@@ -39,6 +42,7 @@ describe("SelectField behaviors", () => {
 
   test("outside press closes the list, and blur inside the list keeps it open", () => {
     expect.hasAssertions();
+
     render(
       <SelectField
         ariaLabel="Position"
@@ -54,17 +58,20 @@ describe("SelectField behaviors", () => {
       const option = screen.getByRole("option", { name: "End of collection" });
       fireEvent.blur(input, { relatedTarget: option });
     }
+
     expect(
       screen.getByRole("listbox", { name: "Position options" }),
     ).toBeInTheDocument();
 
     fireEvent.mouseDown(document.body);
+
     expect(
       screen.queryByRole("listbox", { name: "Position options" }),
     ).toBeNull();
 
     fireEvent.click(input);
     fireEvent.blur(input);
+
     expect(
       screen.queryByRole("listbox", { name: "Position options" }),
     ).toBeNull();
@@ -72,6 +79,7 @@ describe("SelectField behaviors", () => {
 
   test("free text accepts typed values and Escape closes without stopping propagation", () => {
     expect.hasAssertions();
+
     const onChange = vi.fn();
     render(
       <SelectField
@@ -86,6 +94,7 @@ describe("SelectField behaviors", () => {
       const input = screen.getByRole("combobox", { name: "Category" });
 
       fireEvent.change(input, { target: { value: "End of" } });
+
       expect(onChange).toHaveBeenCalledWith("End of");
       expect(
         screen.getByRole("listbox", { name: "Category options" }),
@@ -93,14 +102,17 @@ describe("SelectField behaviors", () => {
 
       {
         const notCancelled = fireEvent.keyDown(input, { key: "Escape" });
+
         expect(notCancelled).toBe(false);
       }
+
       expect(
         screen.queryByRole("listbox", { name: "Category options" }),
       ).toBeNull();
 
       fireEvent.change(input, { target: { value: "no match" } });
     }
+
     expect(
       screen.queryByRole("listbox", { name: "Category options" }),
     ).toBeNull();
@@ -108,6 +120,7 @@ describe("SelectField behaviors", () => {
 
   test("Enter chooses the only matching free-text option and leaves plain Enter for forms", () => {
     expect.hasAssertions();
+
     const onChange = vi.fn(),
       { rerender } = render(
         <SelectField
@@ -123,6 +136,7 @@ describe("SelectField behaviors", () => {
     fireEvent.click(input);
     fireEvent.change(input, { target: { value: "Rom" } });
     fireEvent.keyDown(input, { key: "Enter" });
+
     expect(onChange).toHaveBeenLastCalledWith("ro");
 
     rerender(
@@ -139,10 +153,12 @@ describe("SelectField behaviors", () => {
     );
     fireEvent.change(input, { target: { value: "a" } });
     fireEvent.keyDown(input, { key: "Enter" });
+
     expect(onChange).toHaveBeenLastCalledWith("a");
 
     fireEvent.click(input);
     fireEvent.keyDown(input, { key: "Escape" });
+
     expect(
       screen.queryByRole("listbox", { name: "Category options" }),
     ).toBeNull();
@@ -150,6 +166,7 @@ describe("SelectField behaviors", () => {
 
   test("Delete removes a highlighted free-text option", () => {
     expect.hasAssertions();
+
     const onChange = vi.fn(),
       onDeleteOption = vi.fn();
     render(
@@ -175,6 +192,7 @@ describe("SelectField behaviors", () => {
 
   test("renders an option action wrapper and no-match copy", () => {
     expect.hasAssertions();
+
     render(
       <SelectField
         ariaLabel="Category"
@@ -187,6 +205,7 @@ describe("SelectField behaviors", () => {
       />,
     );
     fireEvent.click(screen.getByRole("combobox", { name: "Category" }));
+
     expect(
       screen.getByRole("button", { name: "Delete Start of collection" }),
     ).toBeInTheDocument();
@@ -194,6 +213,7 @@ describe("SelectField behaviors", () => {
     fireEvent.change(screen.getByRole("combobox", { name: "Category" }), {
       target: { value: "zzz" },
     });
+
     expect(screen.getByText("No matches.")).toBeInTheDocument();
   });
 });

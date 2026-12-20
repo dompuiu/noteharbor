@@ -50,7 +50,9 @@ function requireMatch(source: string, pattern: RegExp): RegExpMatchArray {
 describe("showcase toolbar styles", () => {
   test("the toolbar wraps whole clusters and spaces them by column", () => {
     expect.hasAssertions();
+
     const bar = requireMatch(styles, /\n\.showcase-filter-bar\s*\{([^}]*)\}/);
+
     expect(bar).not.toBeNull();
     expect(bar[1]).toMatch(/flex-wrap:\s*wrap/);
     expect(bar[1]).toMatch(/gap:\s*8px 12px/);
@@ -58,10 +60,12 @@ describe("showcase toolbar styles", () => {
 
   test("the view controls keep their own width and wrap inside it", () => {
     expect.hasAssertions();
+
     const actions = requireMatch(
       styles,
       /\n\.showcase-filter-actions\s*\{([^}]*)\}/,
     );
+
     expect(actions).not.toBeNull();
     // `none` keeps CARD LAYOUT / PHOTO SIZE / Slideshow from squeezing each
     // other; the cap is what lets the cluster wrap at the canvas edge.
@@ -72,10 +76,12 @@ describe("showcase toolbar styles", () => {
 
   test("the chips absorb the row's spare width", () => {
     expect.hasAssertions();
+
     const chips = requireMatch(
       styles,
       /\n\.showcase-filter-chips\s*\{([^}]*)\}/,
     );
+
     expect(chips).not.toBeNull();
     // Growth here is what keeps the rail and the view controls at the far
     // end: it spends the free space before either auto margin can split it.
@@ -86,10 +92,12 @@ describe("showcase toolbar styles", () => {
 
   test("the owned reading shrinks its meter before it wraps", () => {
     expect.hasAssertions();
+
     const progress = requireMatch(
       styles,
       /\n\.showcase-filter-progress\s*\{([^}]*)\}/,
     );
+
     expect(progress).not.toBeNull();
     expect(progress[1]).toMatch(/flex-wrap:\s*wrap/);
     expect(progress[1]).toMatch(/min-width:\s*0/);
@@ -97,6 +105,7 @@ describe("showcase toolbar styles", () => {
 
     {
       const meter = requireMatch(styles, /\n\.showcase-progress\s*\{([^}]*)\}/);
+
       expect(meter).not.toBeNull();
       expect(meter[1]).toMatch(/flex:\s*0 1 auto/);
       expect(meter[1]).toMatch(/width:\s*120px/);
@@ -106,6 +115,7 @@ describe("showcase toolbar styles", () => {
 
   test("each labeled control can stack its caption over its pill", () => {
     expect.hasAssertions();
+
     for (const selector of [
       "showcase-layout-control",
       "showcase-photo-size-control",
@@ -114,6 +124,7 @@ describe("showcase toolbar styles", () => {
         styles,
         new RegExp(`\\n\\.${selector}\\s*\\{([^}]*)\\}`),
       );
+
       expect(rule).not.toBeNull();
       expect(rule[1]).toMatch(/flex-wrap:\s*wrap/);
     }
@@ -121,10 +132,12 @@ describe("showcase toolbar styles", () => {
 
   test("a wrapped view-control row keeps the bar's right edge", () => {
     expect.hasAssertions();
+
     const wrapped = atRule(
       styles,
       "@container showcase-shell (max-width: 1322px)",
     );
+
     expect(wrapped).not.toBeNull();
     expect(wrapped).toMatch(
       /\.showcase-filter-actions\s*\{[^}]*margin-left:\s*auto/,
@@ -133,10 +146,12 @@ describe("showcase toolbar styles", () => {
 
   test("a phone-width canvas left-aligns every stacked row", () => {
     expect.hasAssertions();
+
     const narrow = atRule(
       styles,
       "@container showcase-shell (max-width: 600px)",
     );
+
     expect(narrow).not.toBeNull();
     expect(narrow).toMatch(
       /\.showcase-filter-progress,\s*\.showcase-filter-actions\s*\{[^}]*margin-left:\s*0/,
@@ -149,9 +164,11 @@ describe("showcase toolbar styles", () => {
   // viewport media block may touch the toolbar.
   test("no viewport media query sizes the toolbar", () => {
     expect.hasAssertions();
+
     const mediaBlocks = [...styles.matchAll(/@media[^{]*\{/g)].map((match) =>
       atRule(styles.slice(match.index), match[0].replace(/\{$/, "")),
     );
+
     expect(mediaBlocks.length).toBeGreaterThan(0);
 
     for (const block of mediaBlocks) {

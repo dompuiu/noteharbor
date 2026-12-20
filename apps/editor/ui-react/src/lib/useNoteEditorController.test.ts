@@ -59,6 +59,7 @@ function setup(
 describe("useNoteEditorController navigation", () => {
   test("blocks create actions in a new collection", () => {
     expect.hasAssertions();
+
     const { result, options } = setup(route(), { isNewCollection: true });
     act(() => {
       result.current.openCreateNote();
@@ -66,25 +67,30 @@ describe("useNoteEditorController navigation", () => {
       result.current.openCreateNoteAfter(1);
       result.current.openCreateNoteOverSlideshow(1);
     });
+
     expect(options.navigateToTableRoute).not.toHaveBeenCalled();
   });
 
   test("ignores exits when confirmation is open or nothing is dirty", () => {
     expect.hasAssertions();
+
     const { result, options } = setup(route(), {
         confirmOpenRef: { current: true },
       }),
       action = vi.fn();
     act(() => result.current.guardEditorExit(action));
+
     expect(action).not.toHaveBeenCalled();
 
     options.confirmOpenRef.current = false;
     act(() => result.current.guardEditorExit(action));
+
     expect(action).toHaveBeenCalledTimes(1);
   });
 
   test("asks before discarding dirty edits and only runs on confirm", async () => {
     expect.hasAssertions();
+
     const { result, options } = setup(route()),
       action = vi.fn();
     options.requestConfirmation.mockResolvedValueOnce(false);
@@ -95,6 +101,7 @@ describe("useNoteEditorController navigation", () => {
     await act(async () => {
       await Promise.resolve();
     });
+
     expect(action).not.toHaveBeenCalled();
 
     options.requestConfirmation.mockResolvedValueOnce(true);
@@ -102,19 +109,23 @@ describe("useNoteEditorController navigation", () => {
     await act(async () => {
       await Promise.resolve();
     });
+
     expect(action).toHaveBeenCalled();
   });
 
   test("moves between adjacent edits in the table and slideshow", () => {
     expect.hasAssertions();
+
     const { result, options } = setup(route({ kind: "edit", noteId: 1 }), {
       slideshowRouteActive: true,
     });
 
     act(() => result.current.navigateToAdjacentEdit(null));
+
     expect(options.navigateToTableRoute).not.toHaveBeenCalled();
 
     act(() => result.current.navigateToAdjacentEdit(2));
+
     expect(options.slideshowRoute).toHaveBeenCalled();
     expect(options.navigateToTableRoute).toHaveBeenCalledWith(
       expect.objectContaining({ noteId: 2, overlayEdit: true }),
@@ -124,19 +135,23 @@ describe("useNoteEditorController navigation", () => {
 
   test("jumps to a valid position and ignores out-of-range ones", () => {
     expect.hasAssertions();
+
     const { result, options } = setup(route({ kind: "edit", noteId: 1 }));
 
     act(() =>
       result.current.jumpEditorToPosition(OUT_OF_RANGE_EDITOR_POSITION),
     );
+
     expect(options.navigateToTableRoute).not.toHaveBeenCalled();
 
     act(() => result.current.jumpEditorToPosition(1));
+
     expect(options.navigateToTableRoute).toHaveBeenCalled();
   });
 
   test("resolves a create slot whose reference left the filtered order", () => {
     expect.hasAssertions();
+
     const { result } = setup(
       route({ kind: "create", afterId: 1, beforeId: null }),
       { orderedNotes: [] },
@@ -150,19 +165,23 @@ describe("useNoteEditorController navigation", () => {
 describe("useNoteEditorController effects and saves", () => {
   test("Escape is ignored while a confirmation is open", () => {
     expect.hasAssertions();
+
     const { result, options } = setup(route({ kind: "edit", noteId: 1 }), {
       confirmOpenRef: { current: true },
     });
+
     expect(result.current.editorOverlayOpen).toBe(true);
 
     act(() => {
       window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
     });
+
     expect(options.requestConfirmation).not.toHaveBeenCalled();
   });
 
   test("saves with a moved collection, a reordered list, and appended rows", () => {
     expect.hasAssertions();
+
     const { result, options } = setup(route({ kind: "edit", noteId: 1 })),
       updated = makeNote({ id: 1, collection_id: 2 }),
       reordered = makeNote({ id: 2, collection_id: 1 });
@@ -178,13 +197,16 @@ describe("useNoteEditorController effects and saves", () => {
       const filterSelection = options.setSelectedIds.mock.calls[0][0] as (
         ids: number[],
       ) => number[];
+
       expect(filterSelection([1, 2])).toEqual([2]);
     }
+
     expect(options.showToast).toHaveBeenCalledWith("Moved to Other.");
 
     act(() => {
       result.current.handleSaveEditedNote(reordered, [reordered], null);
     });
+
     expect(options.setNotes).toHaveBeenLastCalledWith([reordered]);
 
     act(() => {
@@ -194,6 +216,7 @@ describe("useNoteEditorController effects and saves", () => {
       const appendNotes = options.setNotes.mock.calls.at(-1)?.[0] as (
         notes: Note[],
       ) => Note[];
+
       expect(appendNotes([makeNote({ id: 9 })])).toEqual([
         makeNote({ id: 9 }),
         reordered,
@@ -203,23 +226,27 @@ describe("useNoteEditorController effects and saves", () => {
 
   test("editor shortcut actions need an editing note", async () => {
     expect.hasAssertions();
+
     const { result, options } = setup(route());
 
     await act(async () => {
       await result.current.handleDeleteEditingNote();
       result.current.handleAddBeforeEditingNote();
     });
+
     expect(options.handleDeleteNote).not.toHaveBeenCalled();
     expect(options.navigateToTableRoute).not.toHaveBeenCalled();
   });
 
   test("Add before opens create over the slideshow when editing over it", () => {
     expect.hasAssertions();
+
     const { result, options } = setup(route({ kind: "edit", noteId: 1 }), {
       slideshowRouteActive: true,
     });
 
     act(() => result.current.handleAddBeforeEditingNote());
+
     expect(options.navigateToTableRoute).toHaveBeenCalledWith(
       expect.objectContaining({ kind: "slideshow", overlayCreate: true }),
     );

@@ -88,6 +88,7 @@ function setup(overrides: Record<string, unknown> = {}) {
 describe("useNamedRecordsDrag", () => {
   test("ignores drag-over handlers before a drag and for missing rows", () => {
     expect.hasAssertions();
+
     const { result } = setup();
 
     act(() => {
@@ -102,17 +103,20 @@ describe("useNamedRecordsDrag", () => {
       result.current.handleRowDragOver(MISSING_ROW_ID, dragEvent() as never);
       result.current.leaveRow(1, dragEvent() as never);
     });
+
     expect(result.current.draggedId).toBe(1);
   });
 
   test("clones the row as a drag preview and clears it on drag end", () => {
     expect.hasAssertions();
+
     const { result, row, releaseFocusLatch } = setup(),
       event = dragEvent();
 
     act(() => {
       result.current.beginDrag(1, event as never);
     });
+
     expect(document.body.querySelectorAll(".table-drag-preview")).toHaveLength(
       1,
     );
@@ -134,17 +138,20 @@ describe("useNamedRecordsDrag", () => {
           );
         });
       }
+
       expect(result.current.dropTarget).not.toBeNull();
 
       act(() => {
         result.current.leaveRow(1, dragEvent({ currentTarget: body }) as never);
       });
     }
+
     expect(result.current.dropTarget).toBeNull();
 
     act(() => {
       result.current.clearDrag();
     });
+
     expect(result.current.draggedId).toBeNull();
     expect(releaseFocusLatch).toHaveBeenCalled();
     expect(document.body.querySelectorAll(".table-drag-preview")).toHaveLength(
@@ -154,6 +161,7 @@ describe("useNamedRecordsDrag", () => {
 
   test("drops through the body handler and reports reorder failures", async () => {
     expect.hasAssertions();
+
     const onReorder = vi.fn(async () => {
         throw new Error("reorder failed");
       }),
@@ -172,9 +180,11 @@ describe("useNamedRecordsDrag", () => {
         const { preventDefault } = bodyEvent as unknown as {
           preventDefault: ReturnType<typeof vi.fn>;
         };
+
         expect(preventDefault).toHaveBeenCalled();
       }
     }
+
     expect(onReorder).not.toHaveBeenCalled();
     expect(onError).not.toHaveBeenCalled();
 
@@ -189,13 +199,17 @@ describe("useNamedRecordsDrag", () => {
       );
       await Promise.resolve();
     });
+
     expect(onReorder).toHaveBeenCalledWith([2, 1]);
+
     await Promise.resolve();
+
     expect(onError).toHaveBeenCalledWith("reorder failed");
   });
 
   test("drops without a reorder callback without throwing", async () => {
     expect.hasAssertions();
+
     const { result } = setup({ onReorder: undefined });
 
     act(() => {
@@ -204,6 +218,7 @@ describe("useNamedRecordsDrag", () => {
     await act(async () => {
       result.current.handleRowDrop(2, dragEvent() as never);
     });
+
     expect(result.current.draggedId).toBeNull();
   });
 });

@@ -72,6 +72,7 @@ beforeEach(() => {
 describe("NotesTable collection switch scroll reset", () => {
   test("switching collections resets horizontal and vertical scroll to the start", async () => {
     expect.hasAssertions();
+
     const { container, rerender } = render(
       <MemoryRouter>
         <NotesTable
@@ -91,6 +92,7 @@ describe("NotesTable collection switch scroll reset", () => {
 
     {
       const scroller = container.querySelector<HTMLElement>(".table-scroll-x");
+
       expect(scroller).not.toBeNull();
 
       if (!scroller) {
@@ -101,6 +103,7 @@ describe("NotesTable collection switch scroll reset", () => {
       // collection. One scroller owns both axes.
       scroller.scrollLeft = SCROLL_LEFT_OFFSET;
       scroller.scrollTop = SCROLL_TOP_OFFSET;
+
       expect(scroller.scrollLeft).toBe(SCROLL_LEFT_OFFSET);
       expect(scroller.scrollTop).toBe(SCROLL_TOP_OFFSET);
     }
@@ -126,6 +129,7 @@ describe("NotesTable collection switch scroll reset", () => {
 
     await waitFor(() => {
       const next = container.querySelector(".table-scroll-x");
+
       expect(next?.scrollLeft).toBe(0);
       expect(next?.scrollTop).toBe(0);
     });
@@ -138,6 +142,7 @@ describe("NotesTable collection switch scroll reset", () => {
 
   test("switching collections closes and clears the find bar", async () => {
     expect.hasAssertions();
+
     const { container, rerender } = render(
       <MemoryRouter>
         <NotesTable
@@ -185,6 +190,7 @@ describe("NotesTable collection switch scroll reset", () => {
       );
 
       await screen.findByText("C2-N201");
+
       expect(
         screen.queryByRole("search", { name: "Find in this view" }),
       ).not.toBeInTheDocument();
@@ -193,6 +199,7 @@ describe("NotesTable collection switch scroll reset", () => {
       // The new collection opens with an empty find, not the last query.
       await user.keyboard("{Control>}f{/Control}");
     }
+
     expect(
       await screen.findByRole("searchbox", { name: "Find notes in this view" }),
     ).toHaveValue("");
@@ -200,6 +207,7 @@ describe("NotesTable collection switch scroll reset", () => {
 
   test("a deleted collection drops its saved table structure", async () => {
     expect.hasAssertions();
+
     const savedStructure = JSON.stringify({
       sortKey: "id",
       sortDirection: "asc",
@@ -237,6 +245,7 @@ describe("NotesTable collection switch scroll reset", () => {
         window.localStorage.getItem("noteharbor.notesTableState.2"),
       ).toBeNull();
     });
+
     expect(
       window.localStorage.getItem("noteharbor.notesTableState.1"),
     ).not.toBeNull();

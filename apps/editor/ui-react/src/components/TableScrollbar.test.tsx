@@ -84,6 +84,7 @@ afterEach(() => {
 describe("TableScrollbar visibility", () => {
   test("reports visibility, observes the header, and cleans up", () => {
     expect.hasAssertions();
+
     const { scroller, header } = makeScroller(),
       { onVisibleChange, unmount } = renderScrollbar(scroller),
       thumb = screen.getByRole("scrollbar", {
@@ -99,22 +100,27 @@ describe("TableScrollbar visibility", () => {
     ]);
 
     unmount();
+
     expect(FakeResizeObserver.instances[0].disconnected).toBe(true);
   });
 
   test("stays hidden with no scroller, no overflow, or a short track", () => {
     expect.hasAssertions();
+
     const noScroller = renderScrollbar(null);
+
     expect(noScroller.container.firstChild).toBeNull();
 
     {
       const short = makeScroller({ clientHeight: 60, scrollHeight: 600 }),
         first = renderScrollbar(short.scroller);
+
       expect(screen.queryByRole("scrollbar")).toBeNull();
 
       {
         const { scroller } = makeScroller(),
           second = renderScrollbar(scroller);
+
         expect(screen.getByRole("scrollbar")).toBeInTheDocument();
 
         Object.defineProperty(scroller, "clientHeight", {
@@ -126,6 +132,7 @@ describe("TableScrollbar visibility", () => {
           value: 600,
         });
         second.rerender(<TableScrollbar {...second.props} loading />);
+
         expect(screen.queryByRole("scrollbar")).toBeNull();
         expect(second.onVisibleChange).toHaveBeenLastCalledWith(false);
       }
@@ -135,6 +142,7 @@ describe("TableScrollbar visibility", () => {
 
   test("updates on scroll, resize, and observer events", () => {
     expect.hasAssertions();
+
     const { scroller } = makeScroller(),
       { onVisibleChange } = renderScrollbar(scroller),
       thumb = screen.getByRole("scrollbar");
@@ -156,6 +164,7 @@ describe("TableScrollbar visibility", () => {
 describe("TableScrollbar pointer and keyboard controls", () => {
   test("drags the thumb and ends the drag", () => {
     expect.hasAssertions();
+
     const { scroller } = makeScroller();
     renderScrollbar(scroller);
     {
@@ -168,20 +177,25 @@ describe("TableScrollbar pointer and keyboard controls", () => {
 
       fireEvent.pointerMove(thumb, { clientY: 10 });
       fireEvent.pointerDown(thumb, { clientY: 50, pointerId: DRAG_POINTER_ID });
+
       expect(setPointerCapture).toHaveBeenCalledWith(DRAG_POINTER_ID);
 
       fireEvent.pointerMove(thumb, { clientY: 100 });
+
       expect(scroller.scrollTop).toBeGreaterThan(0);
 
       {
         const afterDrag = scroller.scrollTop;
         fireEvent.pointerMove(thumb, { clientY: 200 });
+
         expect(scroller.scrollTop).toBeGreaterThan(afterDrag);
 
         fireEvent.pointerUp(thumb);
         fireEvent.pointerMove(thumb, { clientY: 300 });
+
         expect(scroller.scrollTop).toBeGreaterThan(afterDrag);
       }
+
       expect(scroller.scrollTop).toBeLessThan(MAX_SCROLL_TOP);
 
       fireEvent.pointerDown(thumb, { clientY: 50, pointerId: 5 });
@@ -192,6 +206,7 @@ describe("TableScrollbar pointer and keyboard controls", () => {
 
   test("ignores a thumb press or move without a scroller", () => {
     expect.hasAssertions();
+
     const { scroller } = makeScroller(),
       { scrollRef } = renderScrollbar(scroller),
       thumb = screen.getByRole("scrollbar");
@@ -199,6 +214,7 @@ describe("TableScrollbar pointer and keyboard controls", () => {
     scrollRef.current = null;
     {
       const notCancelled = fireEvent.pointerDown(thumb, { clientY: 50 });
+
       expect(notCancelled).toBe(false);
     }
     fireEvent.pointerMove(thumb, { clientY: 60 });
@@ -207,6 +223,7 @@ describe("TableScrollbar pointer and keyboard controls", () => {
 
   test("moves the thumb with keys and pages the table", () => {
     expect.hasAssertions();
+
     const { scroller } = makeScroller(),
       onFirstRow = vi.fn(),
       onLastRow = vi.fn(),
@@ -216,9 +233,13 @@ describe("TableScrollbar pointer and keyboard controls", () => {
       const thumb = screen.getByRole("scrollbar");
 
       fireEvent.keyDown(thumb, { key: "ArrowDown" });
+
       expect(scroller.scrollTop).toBe(DEFAULT_ROW_HEIGHT);
+
       fireEvent.keyDown(thumb, { key: "ArrowUp" });
+
       expect(scroller.scrollTop).toBe(0);
+
       fireEvent.keyDown(thumb, { key: "PageDown" });
       fireEvent.keyDown(thumb, { key: "PageUp" });
       fireEvent.keyDown(thumb, { key: "Home" });
@@ -232,6 +253,7 @@ describe("TableScrollbar pointer and keyboard controls", () => {
 
   test("jumps when the track is pressed and ignores child-target presses", () => {
     expect.hasAssertions();
+
     const { scroller } = makeScroller();
     renderScrollbar(scroller);
     {
@@ -250,6 +272,7 @@ describe("TableScrollbar pointer and keyboard controls", () => {
         }) as DOMRect;
 
       fireEvent.pointerDown(track, { clientY: 250 });
+
       expect(scroller.scrollTop).toBeGreaterThan(0);
 
       Object.defineProperty(scroller, "scrollHeight", {
