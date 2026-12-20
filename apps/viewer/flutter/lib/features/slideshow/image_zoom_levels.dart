@@ -1,8 +1,9 @@
 /// Zoom stops for the Image popover, as multiples of the fitted image.
 ///
-/// Mirrors the Editor's ladder (`apps/editor/ui-react/src/components/
-/// Slideshow.jsx`): the first step above fit grows the image by a quarter, so a
-/// large scan is not thrown straight to 1:1. Actual size is not on the ladder;
+/// Mirrors the Editor's ladder
+/// (`apps/editor/ui-react/src/lib/image-pan-zoom-layout.ts`): the first step
+/// above fit grows the image by a quarter, so a large scan is not thrown
+/// straight to 1:1. Actual size is not on the ladder;
 /// the header's 1:1 stop lands on the scan's real size from any rung.
 const List<double> kImageZoomLevels = <double>[1, 1.25, 1.5, 2, 3, 4];
 

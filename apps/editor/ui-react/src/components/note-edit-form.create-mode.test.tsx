@@ -1,0 +1,360 @@
+import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { beforeEach, describe, expect, test, vi } from "vitest";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import NoteEditForm from "./note-edit-form";
+import selectFieldModule from "../test/select-field";
+import userEvent from "@testing-library/user-event";
+
+let { chooseSelectOption } = selectFieldModule,
+  { createNote, getNote, getNotes, getTags, reorderNotes } = apiModule,
+  { makeNote } = fixturesModule;
+
+vi.mock("../lib/api", () => ({
+  default: {
+    createNote: vi.fn(),
+    getNote: vi.fn(),
+    getNotes: vi.fn(),
+    getTags: vi.fn(),
+    moveNote: vi.fn(),
+    reorderNotes: vi.fn(),
+    scrapePreview: vi.fn(),
+    updateNote: vi.fn(),
+  },
+}));
+
+vi.mock("../lib/collections", () => ({
+  default: {
+    useCollections: () => ({
+      collections: [
+        { id: 1, name: "Test" },
+        { id: 2, name: "Second" },
+      ],
+    }),
+  },
+}));
+
+import type { Note } from "../types/domain";
+import apiModule from "../lib/api";
+import fixturesModule from "../test/fixtures";
+
+const requireElement = function requireElement<T extends Element>(
+    value: T | null | undefined,
+  ): T {
+    if (!value) {
+      throw new Error("Expected element to exist");
+    }
+    return value;
+  },
+  firstNotePayload = function firstNotePayload(): Note {
+    return makeNote({ denomination: "FIRSTNOTE", id: 1 });
+  },
+  NoteEditorRoute = function NoteEditorRoute({
+    noteId,
+    onSaveSuccess,
+    overlay,
+    path,
+    selectedCollectionId,
+  }: {
+    noteId: number | string | undefined;
+    onSaveSuccess?: (note: Note) => void;
+    overlay?: boolean;
+    path: string;
+    selectedCollectionId: number | undefined;
+  }) {
+    return (
+      <Routes>
+        <Route
+          element={
+            <NoteEditForm
+              noteId={noteId}
+              onSaveSuccess={onSaveSuccess}
+              overlay={overlay}
+              selectedCollectionId={selectedCollectionId}
+            />
+          }
+          path={path}
+        />
+      </Routes>
+    );
+  },
+  renderNewNoteEditor = function renderNewNoteEditor(
+    onSaveSuccess?: (note: Note) => void,
+  ) {
+    return render(
+      <MemoryRouter initialEntries={["/catalog/notes/new/edit"]}>
+        <NoteEditorRoute
+          noteId={undefined}
+          onSaveSuccess={onSaveSuccess}
+          path="/catalog/notes/new/edit"
+          selectedCollectionId={undefined}
+        />
+      </MemoryRouter>,
+    );
+  },
+  expectAddBlockedWithoutCollection =
+    function expectAddBlockedWithoutCollection(): void {
+      expect(screen.getByRole("combobox", { name: "Collection" })).toHaveValue(
+        "",
+      );
+      expect(screen.getByRole("button", { name: "Add" })).toBeDisabled();
+      expect(
+        screen.getByRole("button", { name: "Add & close" }),
+      ).toBeDisabled();
+      expect(
+        screen.queryByRole("combobox", { name: "Position in collection" }),
+      ).not.toBeInTheDocument();
+      expect(
+        screen.getByText(
+          "Select a collection to set the note’s position and save.",
+        ),
+      ).toBeInTheDocument();
+    },
+  expectAddBlockedSkipsLoads = function expectAddBlockedSkipsLoads(): void {
+    expect(getNotes).not.toHaveBeenCalled();
+    expect(getTags).not.toHaveBeenCalled();
+  },
+  expectAddEnabledWithPosition = function expectAddEnabledWithPosition(): void {
+    expect(
+      screen.getByRole("combobox", { name: "Position in collection" }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Add" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Add & close" })).toBeEnabled();
+  },
+  chooseSecondCollectionAndPosition =
+    async function chooseSecondCollectionAndPosition(
+      user: ReturnType<typeof userEvent.setup>,
+    ): Promise<void> {
+      await chooseSelectOption(user, "Collection", "Second");
+      await screen.findByRole("combobox", { name: "Position in collection" });
+    },
+  stubCollectionlessNoteSave = function stubCollectionlessNoteSave(
+    savedNote: Note,
+  ): void {
+    vi.mocked(getNotes).mockResolvedValue({
+      notes: [{ ...firstNotePayload(), display_order: 1, id: 8 }],
+    });
+    vi.mocked(createNote).mockResolvedValue({ note: savedNote });
+    vi.mocked(reorderNotes).mockResolvedValue({ notes: [savedNote] });
+  };
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  vi.mocked(getNote).mockResolvedValue({ note: firstNotePayload() });
+  vi.mocked(getNotes).mockResolvedValue({ notes: [] });
+  vi.mocked(getTags).mockResolvedValue({ tags: [] });
+});
+
+describe("Note editor create mode over the table", () => {
+  test("an explicit undefined noteId stays a blank form under a collection route", async () => {
+    expect.hasAssertions();
+
+    // The table overlay passes noteId={undefined} for create while the URL holds
+    // The collection id (/catalog/collections/:id/view). The form must not
+    // Mistake that route param for a note id and load the first note.
+    render(
+      <MemoryRouter initialEntries={["/catalog/collections/1/view"]}>
+        <NoteEditorRoute
+          noteId={undefined}
+          overlay
+          path="/catalog/collections/:id/view"
+          selectedCollectionId={1}
+        />
+      </MemoryRouter>,
+    );
+
+    await screen.findByLabelText("Denomination");
+
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "Add note" }),
+    ).toBeInTheDocument();
+    expect(getNote).not.toHaveBeenCalled();
+    expect(await screen.findByLabelText("Denomination")).toHaveValue("");
+    // The destination Collection is part of creating a note too, not just
+    // Editing one.
+    expect(screen.getByRole("combobox", { name: "Collection" })).toHaveValue(
+      "Test",
+    );
+  });
+
+  test("an explicit note id still edits that note under a collection route", async () => {
+    expect.hasAssertions();
+
+    render(
+      <MemoryRouter initialEntries={["/catalog/collections/1/view"]}>
+        <NoteEditorRoute
+          noteId={1}
+          overlay
+          path="/catalog/collections/:id/view"
+          selectedCollectionId={1}
+        />
+      </MemoryRouter>,
+    );
+
+    expect(await screen.findByLabelText("Denomination")).toHaveValue(
+      "FIRSTNOTE",
+    );
+    expect(
+      screen.getByRole("heading", { level: 1, name: "FIRSTNOTE" }),
+    ).toBeInTheDocument();
+    expect(getNote).toHaveBeenCalledWith(1, 1);
+  });
+
+  test("captions the Display title with the Collection", async () => {
+    expect.hasAssertions();
+
+    const { container } = render(
+      <MemoryRouter initialEntries={["/catalog/collections/1/view"]}>
+        <NoteEditorRoute
+          noteId={undefined}
+          overlay
+          path="/catalog/collections/:id/view"
+          selectedCollectionId={1}
+        />
+      </MemoryRouter>,
+    );
+
+    await screen.findByLabelText("Denomination");
+
+    {
+      const eyebrow = requireElement(
+        container.querySelector(".note-editor-title .collection-eyebrow"),
+      );
+
+      expect(eyebrow).toHaveTextContent("Test");
+
+      {
+        const title = screen.getByRole("heading", {
+          level: 1,
+          name: "Add note",
+        });
+
+        expect(
+          eyebrow.compareDocumentPosition(title) &
+            Node.DOCUMENT_POSITION_FOLLOWING,
+        ).not.toBe(0);
+      }
+    }
+  });
+
+  test("an existing note without a denomination titles as Untitled note", async () => {
+    expect.hasAssertions();
+
+    vi.mocked(getNote).mockResolvedValue({
+      note: { ...firstNotePayload(), denomination: "" },
+    });
+
+    render(
+      <MemoryRouter initialEntries={["/catalog/collections/1/view"]}>
+        <NoteEditorRoute
+          noteId={1}
+          overlay
+          path="/catalog/collections/:id/view"
+          selectedCollectionId={1}
+        />
+      </MemoryRouter>,
+    );
+
+    expect(await screen.findByLabelText("Denomination")).toHaveValue("");
+    expect(
+      screen.getByRole("heading", { level: 1, name: "Untitled note" }),
+    ).toBeInTheDocument();
+  });
+
+  test("a route note id string loads that note", async () => {
+    expect.hasAssertions();
+
+    render(
+      <MemoryRouter initialEntries={["/catalog/collections/1/view"]}>
+        <NoteEditForm noteId="1" selectedCollectionId={1} />
+      </MemoryRouter>,
+    );
+
+    expect(await screen.findByLabelText("Denomination")).toHaveValue(
+      "FIRSTNOTE",
+    );
+    expect(getNote).toHaveBeenCalledWith(1, 1);
+  });
+
+  test("a new note with no collection waits for one before it saves", async () => {
+    expect.hasAssertions();
+
+    const user = userEvent.setup();
+    vi.mocked(getNotes).mockResolvedValue({
+      notes: [{ ...firstNotePayload(), display_order: 1, id: 9 }],
+    });
+
+    renderNewNoteEditor();
+
+    await screen.findByLabelText("Denomination");
+
+    expectAddBlockedWithoutCollection();
+    expectAddBlockedSkipsLoads();
+
+    await chooseSelectOption(user, "Collection", "Second");
+
+    await waitFor(() => {
+      expect(getNotes).toHaveBeenCalledWith(2);
+    });
+
+    expectAddEnabledWithPosition();
+  });
+
+  test("submitting without a collection reports what is missing", async () => {
+    expect.hasAssertions();
+
+    const { container } = render(
+      <MemoryRouter initialEntries={["/catalog/notes/new/edit"]}>
+        <NoteEditorRoute
+          noteId={undefined}
+          path="/catalog/notes/new/edit"
+          selectedCollectionId={undefined}
+        />
+      </MemoryRouter>,
+    );
+
+    await screen.findByLabelText("Denomination");
+    fireEvent.submit(
+      requireElement(container.querySelector("#edit-note-form")),
+    );
+
+    expect(
+      await screen.findByText("Select a collection before saving the note."),
+    ).toBeInTheDocument();
+    expect(createNote).not.toHaveBeenCalled();
+  });
+
+  test("a collection-less new note reports its save to the host", async () => {
+    expect.hasAssertions();
+
+    const user = userEvent.setup(),
+      onSaveSuccess = vi.fn(),
+      savedNote = {
+        ...firstNotePayload(),
+        collection_id: 2,
+        display_order: 1,
+        id: 9,
+      };
+    stubCollectionlessNoteSave(savedNote);
+
+    renderNewNoteEditor(onSaveSuccess);
+
+    await screen.findByLabelText("Denomination");
+    await chooseSecondCollectionAndPosition(user);
+    await user.click(
+      screen.getByRole("checkbox", { name: "Show Second after saving" }),
+    );
+    await user.click(screen.getByRole("button", { name: "Add & close" }));
+
+    expect(createNote).toHaveBeenCalledWith(expect.anything(), 2);
+
+    await waitFor(() => {
+      expect(onSaveSuccess).toHaveBeenCalledWith(
+        savedNote,
+        undefined,
+        expect.objectContaining({ id: 2, name: "Second" }),
+        expect.any(String),
+        "Note added to Second.",
+      );
+    });
+  });
+});

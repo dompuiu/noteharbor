@@ -1,0 +1,487 @@
+import type { KeyboardEvent as ReactKeyboardEvent, RefObject } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
+import type { ListboxMove } from "./listbox-move";
+import type { Note } from "../types/domain";
+import resolveListboxMove from "./listbox-move";
+import useVirtualizer from "./use-virtualizer";
+
+let ROW_ESTIMATE = 64,
+  PREVIEW_MARGIN = 8,
+  DEFAULT_VISIBLE_ROWS = 5;
+
+// The picker's listbox: virtualization, the row cursor, the keyboard map and
+// The thumbnail preview bubble. The shell owns filtering and selection; this
+// Hook owns what the list paints and where focus lands.
+const useShowcasePickerList = function useShowcasePickerList({
+  visible,
+  addedIds,
+  filterBarRef,
+  listRef,
+  resetKey,
+}: UseShowcasePickerListOptions) {
+  const [thumbPreview, setThumbPreview] = useState<ThumbPreview | undefined>(
+      undefined,
+    ),
+    [scrollbarWidth, setScrollbarWidth] = useState(0),
+    rowElementsRef = useRef<Map<number, HTMLDivElement>>(new Map()),
+    thumbElementsRef = useRef<Map<number, HTMLElement>>(new Map()),
+    pendingFocusRef = useRef<number | undefined>(undefined),
+    activeNoteIdRef = useRef<number | undefined>(undefined),
+    rowVirtualizer = useVirtualizer({
+      count: visible.length,
+      estimateSize: () => ROW_ESTIMATE,
+      getScrollElement: () => listRef.current,
+      overscan: 10,
+    }),
+    virtualRows = rowVirtualizer.getVirtualItems(),
+    totalSize = rowVirtualizer.getTotalSize();
+
+  // The header sits outside the scrolling list, so it has to reserve the same
+  // Scrollbar gutter the rows lose. Measuring it keeps every column on the
+  // Row's own x position whether or not the list overflows.
+  useEffect(() => {
+    const measure = function measure() {
+      const list = listRef.current;
+
+      if (!list) {
+        return;
+      }
+
+      {
+        const width = Math.max(0, list.offsetWidth - list.clientWidth);
+        setScrollbarWidth((current) => {
+          if (current === width) {
+            return current;
+          }
+          return width;
+        });
+      }
+    };
+
+    measure();
+    window.addEventListener("resize", measure);
+    return () => window.removeEventListener("resize", measure);
+  }, [listRef, visible.length]);
+
+  // A new filter or sort is a new list: jump back to the top so the window
+  // Never opens mid-list on stale scroll, and drop the old row cursor.
+  {
+    const resetPickerScroll = useEffectEvent(() => {
+      rowVirtualizer.scrollToOffset(0);
+      pendingFocusRef.current = undefined;
+      activeNoteIdRef.current = undefined;
+    });
+
+    useEffect(() => {
+      resetPickerScroll();
+    }, [resetKey]);
+  }
+
+  let showThumbPreview = function showThumbPreview(noteId: number): void {
+      setThumbPreview({ noteId, offsetY: 0 });
+    },
+    hideThumbPreview = function hideThumbPreview(noteId: number): void {
+      setThumbPreview((current) => {
+        if (current?.noteId === noteId) {
+          return undefined;
+        }
+        return current;
+      });
+    },
+    setActiveRow = function setActiveRow(noteId: number | undefined): void {
+      activeNoteIdRef.current = noteId;
+    },
+    // The focused row is the cursor. Moving it scrolls the row into the list
+    // Viewport; a row that the virtualizer has not mounted yet is remembered and
+    // Focused by its ref callback once it mounts.
+    ensureRowVisible = function ensureRowVisible(element: HTMLElement): void {
+      const shell = listRef.current;
+
+      if (!shell) {
+        return;
+      }
+
+      {
+        const shellBounds = shell.getBoundingClientRect(),
+          rowBounds = element.getBoundingClientRect();
+
+        if (rowBounds.top < shellBounds.top) {
+          shell.scrollTop -= shellBounds.top - rowBounds.top;
+        } else if (rowBounds.bottom > shellBounds.bottom) {
+          shell.scrollTop += rowBounds.bottom - shellBounds.bottom;
+        }
+      }
+    },
+    activateRow = function activateRow(
+      noteId: number,
+      element: HTMLDivElement,
+    ): boolean {
+      const checkbox = element.querySelector<HTMLInputElement>(
+        'input[type="checkbox"]:not(:disabled)',
+      );
+
+      if (!checkbox) {
+        return false;
+      }
+
+      checkbox.focus({ preventScroll: true });
+      setActiveRow(noteId);
+      ensureRowVisible(element);
+      return true;
+    },
+    markPendingRow = function markPendingRow(
+      noteId: number,
+      index: number,
+    ): void {
+      pendingFocusRef.current = noteId;
+      setActiveRow(noteId);
+      rowVirtualizer.scrollToIndex(index, { align: "auto" });
+    },
+    focusRow = function focusRow(noteId: number): void {
+      const index = visible.findIndex((note) => note.id === noteId),
+        element = rowElementsRef.current.get(noteId);
+
+      if (index === -1) {
+        return;
+      }
+
+      if (!element) {
+        markPendingRow(noteId, index);
+        return;
+      }
+
+      activateRow(noteId, element);
+    },
+    registerRowElement = function registerRowElement(
+      noteId: number,
+      element: HTMLDivElement | null | undefined,
+    ): void {
+      if (!element) {
+        rowElementsRef.current.delete(noteId);
+        return;
+      }
+
+      rowElementsRef.current.set(noteId, element);
+
+      if (pendingFocusRef.current !== noteId) {
+        return;
+      }
+
+      pendingFocusRef.current = undefined;
+      activateRow(noteId, element);
+    },
+    registerThumbElement = function registerThumbElement(
+      noteId: number,
+      element: HTMLElement | null | undefined,
+    ): void {
+      if (!element) {
+        thumbElementsRef.current.delete(noteId);
+        return;
+      }
+
+      thumbElementsRef.current.set(noteId, element);
+    },
+    firstSelectableNote = function firstSelectableNote() {
+      return visible.find((note) => !addedIds.has(note.id));
+    },
+    // Hand the filter bar's Down/Escape off to the first row, matching the Table.
+    focusFirstRow = function focusFirstRow() {
+      const first = firstSelectableNote();
+
+      if (first) {
+        focusRow(first.id);
+      }
+    },
+    // Notes already on the entry are disabled, so walking the list steps over
+    // Them instead of parking the cursor on a row that cannot be picked.
+    selectableIndex = function selectableIndex(
+      from: number,
+      direction: number,
+    ): number {
+      let index = from;
+
+      while (index >= 0 && index < visible.length) {
+        if (!addedIds.has(visible[index].id)) {
+          return index;
+        }
+
+        index += direction;
+      }
+
+      return -1;
+    },
+    stepDirection = function stepDirection(offset: number): 1 | -1 {
+      if (offset > 0) {
+        return 1;
+      }
+      return -1;
+    },
+    moveBaseIndex = function moveBaseIndex(
+      currentIndex: number,
+      offset: number,
+    ): number {
+      if (currentIndex !== -1) {
+        return currentIndex;
+      }
+
+      if (offset > 0) {
+        return -1;
+      }
+      return 0;
+    },
+    pageBaseIndex = function pageBaseIndex(currentIndex: number): number {
+      if (currentIndex !== -1) {
+        return currentIndex;
+      }
+      return 0;
+    },
+    pageSizeFor = function pageSizeFor(
+      shell: HTMLDivElement | null | undefined,
+    ): number {
+      return Math.max(
+        1,
+        Math.floor(
+          (shell?.clientHeight || ROW_ESTIMATE * DEFAULT_VISIBLE_ROWS) /
+            ROW_ESTIMATE,
+        ),
+      );
+    },
+    focusVisibleRowAt = function focusVisibleRowAt(index: number): void {
+      if (index >= 0) {
+        focusRow(visible[index].id);
+      }
+    },
+    focusRowByOffset = function focusRowByOffset(
+      currentIndex: number,
+      offset: number,
+    ): void {
+      const nextIndex = selectableIndex(
+        moveBaseIndex(currentIndex, offset) + offset,
+        stepDirection(offset),
+      );
+      focusVisibleRowAt(nextIndex);
+    },
+    moveRowFocus = function moveRowFocus(offset: number): void {
+      if (visible.length === 0) {
+        return;
+      }
+
+      const currentIndex = visible.findIndex(
+        (note) => note.id === activeNoteIdRef.current,
+      );
+
+      // Up from the first row hands focus back to the filter, like the Table.
+      if (offset < 0 && currentIndex === 0) {
+        setActiveRow(undefined);
+        filterBarRef.current?.focus();
+        return;
+      }
+
+      focusRowByOffset(currentIndex, offset);
+    },
+    pageRows = function pageRows(direction: number): void {
+      if (visible.length === 0) {
+        return;
+      }
+
+      const pageSize = pageSizeFor(listRef.current),
+        currentIndex = visible.findIndex(
+          (note) => note.id === activeNoteIdRef.current,
+        ),
+        pageTarget = Math.max(
+          pageBaseIndex(currentIndex) + direction * pageSize,
+          0,
+        ),
+        boundedTarget = Math.min(pageTarget, visible.length - 1),
+        nextIndex = selectableIndex(boundedTarget, stepDirection(direction));
+
+      focusVisibleRowAt(nextIndex);
+    },
+    applyListboxMove = function applyListboxMove(move: ListboxMove): void {
+      if (move.type === "step") {
+        moveRowFocus(move.delta);
+        return;
+      }
+
+      if (move.type === "page") {
+        pageRows(move.delta);
+        return;
+      }
+
+      focusEdgeRow(move.edge === "end");
+    },
+    isRowCheckboxTarget = function isRowCheckboxTarget(
+      target: EventTarget | null,
+    ): target is HTMLInputElement {
+      if (!(target instanceof HTMLInputElement)) {
+        return false;
+      }
+
+      return (
+        target.type === "checkbox" &&
+        target.closest(".showcase-note-row") !== null
+      );
+    },
+    handleRowMove = function handleRowMove(
+      event: ReactKeyboardEvent<HTMLDivElement>,
+    ): boolean {
+      const move = resolveListboxMove(event, { page: true });
+
+      if (!move) {
+        return false;
+      }
+
+      event.preventDefault();
+      applyListboxMove(move);
+      return true;
+    },
+    handleRowEnter = function handleRowEnter(
+      event: ReactKeyboardEvent<HTMLDivElement>,
+      target: HTMLInputElement,
+    ): void {
+      if (event.key !== "Enter") {
+        return;
+      }
+
+      // Space is the native checkbox toggle; Enter is offered as the same
+      // Action so the list needs no modifier to pick a note.
+      event.preventDefault();
+
+      if (!target.disabled) {
+        target.click();
+      }
+    },
+    focusEdgeRow = function focusEdgeRow(last: boolean): void {
+      const selectable = visible.filter((note) => !addedIds.has(note.id));
+
+      if (selectable.length === 0) {
+        return;
+      }
+
+      let value;
+      if (last) {
+        value = selectable.length - 1;
+      } else {
+        value = 0;
+      }
+      focusRow(selectable[value].id);
+    },
+    // One key handler for the whole list: rows hold the checkbox, so every
+    // Navigation key arrives here by bubbling.
+    handleListKeyDown = function handleListKeyDown(
+      event: ReactKeyboardEvent<HTMLDivElement>,
+    ): void {
+      if (event.metaKey || event.ctrlKey || event.altKey) {
+        return;
+      }
+
+      const { target } = event;
+
+      if (!isRowCheckboxTarget(target)) {
+        return;
+      }
+
+      if (handleRowMove(event)) {
+        return;
+      }
+
+      handleRowEnter(event, target);
+    };
+
+  // Keep the preview bubble inside the scrolling list: measure the hovered
+  // Thumbnail against the list viewport and shift the bubble so it never
+  // Bleeds past the top or bottom edge. Re-clamps on scroll and resize, and
+  // Drops the preview when its row scrolls out of the virtual window.
+  useEffect(() => {
+    if (!thumbPreview) {
+      return;
+    }
+
+    const preview = thumbPreview,
+      shell = listRef.current;
+
+    let updatePreviewPosition = function updatePreviewPosition() {
+      const shellElement = listRef.current,
+        thumbElement = thumbElementsRef.current.get(preview.noteId);
+
+      if (!shellElement || !thumbElement) {
+        setThumbPreview(undefined);
+        return;
+      }
+
+      {
+        const shellBounds = shellElement.getBoundingClientRect(),
+          thumbBounds = thumbElement.getBoundingClientRect(),
+          previewHeight = 186,
+          desiredTop =
+            thumbBounds.top + thumbBounds.height / 2 - previewHeight / 2,
+          minTop = shellBounds.top + PREVIEW_MARGIN,
+          maxTop = shellBounds.bottom - previewHeight - PREVIEW_MARGIN,
+          clampedTop = Math.min(Math.max(desiredTop, minTop), maxTop),
+          offsetY = Math.round(clampedTop - desiredTop);
+
+        setThumbPreview((current) => {
+          if (current && current.noteId === preview.noteId) {
+            if (current.offsetY === offsetY) {
+              return current;
+            }
+            return { ...current, offsetY };
+          }
+          return current;
+        });
+      }
+    };
+
+    updatePreviewPosition();
+    shell?.addEventListener("scroll", updatePreviewPosition, {
+      passive: true,
+    });
+    window.addEventListener("resize", updatePreviewPosition);
+
+    return () => {
+      shell?.removeEventListener("scroll", updatePreviewPosition);
+      window.removeEventListener("resize", updatePreviewPosition);
+    };
+  }, [listRef, thumbPreview]);
+
+  // `jsdom` (and the first paint before the scroll element is measured) yields
+  // No virtual rows; fall back to the plain list so the notes are still
+  // Visible and selectable. A measured browser always takes the virtual path.
+  {
+    const useVirtualList = virtualRows.length > 0;
+
+    return {
+      focusFirstRow,
+      handleListKeyDown,
+      hideThumbPreview,
+      registerRowElement,
+      registerThumbElement,
+      rowVirtualizer,
+      scrollbarWidth,
+      setActiveRow,
+      showThumbPreview,
+      thumbPreview,
+      totalSize,
+      useVirtualList,
+      virtualRows,
+    };
+  }
+};
+
+interface ThumbPreview {
+  noteId: number;
+  offsetY: number;
+}
+
+interface UseShowcasePickerListOptions {
+  visible: Note[];
+  addedIds: Set<number>;
+  filterBarRef: RefObject<{ focus: () => void } | null>;
+  listRef: RefObject<HTMLDivElement | null>;
+  resetKey: string;
+}
+
+// eslint-disable-next-line import/no-named-export -- Named type export: the module default is its runtime value.
+export type ShowcasePickerList = ReturnType<typeof useShowcasePickerList>;
+
+export default useShowcasePickerList;

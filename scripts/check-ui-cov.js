@@ -41,7 +41,7 @@ import { fileURLToPath } from "node:url";
 const OVERALL_FLOOR = 95,
   DIRECTORIES = [
     { floor: 87, name: "components", path: "/src/components/" },
-    { floor: 94, name: "noteForm", path: "/src/components/noteForm/" },
+    { floor: 94, name: "note-form", path: "/src/components/note-form/" },
     { floor: 88.5, name: "lib", path: "/src/lib/" },
   ],
   PER_FILE_MIN_LINES = 100,

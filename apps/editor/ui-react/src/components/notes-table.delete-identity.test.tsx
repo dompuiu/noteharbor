@@ -1,0 +1,252 @@
+import type { ImageRecord, Note } from "../types/domain";
+import { beforeEach, describe, expect, test, vi } from "vitest";
+import { render, screen, within } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
+import NotesTable from "./notes-table";
+import type { UserEvent } from "@testing-library/user-event";
+import fixturesModule from "../test/fixtures";
+import userEvent from "@testing-library/user-event";
+
+var { makeCollection, makeImage, makeNote } = fixturesModule,
+  { deleteNote, getNotes, getTags } = apiModule;
+
+vi.mock("../lib/api", () => ({
+  default: {
+    createNote: vi.fn(),
+    deleteNote: vi.fn(),
+    getNote: vi.fn(),
+    getNotes: vi.fn(),
+    getTags: vi.fn(),
+    moveNote: vi.fn(),
+    reorderNotes: vi.fn(),
+    scrapePreview: vi.fn(),
+    updateNote: vi.fn(),
+  },
+}));
+
+vi.mock("../lib/collections", () => ({
+  default: {
+    useCollections: () => ({
+      collections: [{ id: 1, is_default: 1, name: "Test" }],
+    }),
+  },
+}));
+
+const ROW_HEIGHT = 43,
+  THIRD_NOTE_ID = 3,
+  SELECTED_NOTE_COUNT = 3,
+  // Three notes that all answer to "1 Leu" — the shape a real collection has,
+  // And the reason a denomination is not an identity.
+  note = function note(
+    id: number,
+    catalog: string,
+    grade: string,
+    serial: string,
+    images: ImageRecord[] = [],
+  ): Note {
+    return makeNote({
+      catalog_number: catalog,
+      denomination: "1 Leu",
+      display_order: id,
+      grade,
+      grading_company: "PMG",
+      id,
+      images,
+      issue_date: "03/12/1915",
+      serial,
+    });
+  },
+  requireElement = function requireElement<T extends Element>(
+    element: T | null | undefined,
+    label: string,
+  ): T {
+    if (element == undefined) {
+      throw new Error(`missing ${label}`);
+    }
+
+    return element;
+  },
+  renderTable = function renderTable() {
+    return render(
+      <MemoryRouter>
+        <NotesTable
+          collection={makeCollection({ id: 1, name: "Test" })}
+          collectionId={1}
+          collections={[makeCollection({ id: 1, name: "Test" })]}
+          collectionsError=""
+          loadingCollections={false}
+        />
+      </MemoryRouter>,
+    );
+  },
+  openDeleteFor = async function openDeleteFor(
+    user: UserEvent,
+    catalog: string,
+  ) {
+    const row = requireElement(
+      screen.getByText(catalog).closest("tr"),
+      `row for ${catalog}`,
+    );
+    await user.click(within(row).getByRole("button", { name: /Actions for/ }));
+    await user.click(screen.getByRole("menuitem", { name: "Delete" }));
+    return screen.findByRole("dialog");
+  };
+
+let selectAllRows = async function selectAllRows(
+    container: HTMLElement,
+    user: UserEvent,
+  ): Promise<void> {
+    const rowChecks = [
+      ...container.querySelectorAll('tbody input[type="checkbox"]'),
+    ];
+
+    for (const check of rowChecks) {
+      await user.click(check);
+    }
+  },
+  expectBulkDeleteNotStarted = function expectBulkDeleteNotStarted(
+    container: HTMLElement,
+  ): void {
+    const bulkDelete = container.querySelector(".table-bulk-bar-delete");
+
+    expect(bulkDelete).toBeEnabled();
+    expect(bulkDelete).toHaveTextContent("Delete");
+    expect(screen.queryByRole("button", { name: "Working..." })).toBeNull();
+  },
+  expectBulkDeleteListedNotes = function expectBulkDeleteListedNotes(
+    dialog: HTMLElement,
+  ): void {
+    expect(
+      within(dialog).getByText("Delete 3 selected notes?"),
+    ).toBeInTheDocument();
+
+    // The bar's pill reports progress only once the work starts, so an
+    // Unanswered confirmation must not read as if the delete already ran.
+    const listed = [...dialog.querySelectorAll("li")].map(
+      (item) => item.textContent,
+    );
+
+    expect(listed).toHaveLength(SELECTED_NOTE_COUNT);
+    expect(listed[0]).toContain("M1");
+    expect(listed[1]).toContain("M2");
+    expect(listed[2]).toContain("M3");
+  },
+  expectBulkDeleteListingHasNoMore = function expectBulkDeleteListingHasNoMore(
+    dialog: HTMLElement,
+  ): void {
+    expect(dialog.textContent).not.toContain("more");
+  };
+
+vi.mock("../lib/use-virtualizer", () => ({
+  default: ({ count }: { count: number }) => ({
+    getTotalSize: () => count * ROW_HEIGHT,
+    getVirtualItems: () =>
+      Array.from({ length: count }, (_, index) => ({
+        end: (index + 1) * ROW_HEIGHT,
+        index,
+        key: index,
+        size: ROW_HEIGHT,
+        start: index * ROW_HEIGHT,
+      })),
+    measureElement: () => {},
+    scrollToIndex: () => {},
+    scrollToOffset: () => {},
+  }),
+}));
+
+import apiModule from "../lib/api";
+
+class FakeResizeObserver {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+}
+
+beforeEach(() => {
+  window.localStorage.clear();
+  vi.stubGlobal("ResizeObserver", FakeResizeObserver);
+  vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({
+    bottom: 600,
+    height: 600,
+    left: 0,
+    right: 1000,
+    toJSON: () => ({}),
+    top: 0,
+    width: 1000,
+    x: 0,
+    y: 0,
+  });
+  vi.mocked(getNotes).mockResolvedValue({
+    notes: [
+      note(1, "M1", "66 EPQ", "F23003895", [
+        makeImage({
+          localPath: "/api/images/notes/1/front-thumbnail.webp",
+          type: "front",
+          variant: "thumbnail",
+        }),
+      ]),
+      note(2, "M2", "65 EPQ", "A.1773 0862"),
+      note(THIRD_NOTE_ID, "M3", "55", "N.983 0026"),
+    ],
+  });
+  vi.mocked(getTags).mockResolvedValue({ tags: [] });
+  vi.mocked(deleteNote).mockResolvedValue({ note: note(1, "M1", "", "") });
+});
+
+describe("a delete confirmation names the note", () => {
+  test("the title carries the catalog number, not just the shared denomination", async () => {
+    expect.hasAssertions();
+
+    const user = userEvent.setup();
+    renderTable();
+    await screen.findByText("M2");
+
+    {
+      const dialog = await openDeleteFor(user, "M2");
+
+      expect(
+        within(dialog).getByText("Delete M2 · 1 Leu?"),
+      ).toBeInTheDocument();
+      expect(within(dialog).getByText(/A\.1773 0862/)).toBeInTheDocument();
+      expect(
+        within(dialog).getByText("This cannot be undone."),
+      ).toBeInTheDocument();
+    }
+  });
+
+  test("the dialog shows the note's own picture", async () => {
+    expect.hasAssertions();
+
+    const user = userEvent.setup();
+    renderTable();
+    await screen.findByText("M1");
+
+    {
+      const dialog = await openDeleteFor(user, "M1"),
+        thumbnail = requireElement(
+          dialog.querySelector(".confirm-note-thumb"),
+          "confirm note thumbnail",
+        );
+
+      expect(thumbnail).not.toBeNull();
+      expect(thumbnail.getAttribute("src")).toContain("front-thumbnail.webp");
+    }
+  });
+
+  test("a bulk delete lists the notes it is about to remove", async () => {
+    expect.hasAssertions();
+
+    const user = userEvent.setup(),
+      { container } = renderTable();
+
+    await screen.findByText("M1");
+    await selectAllRows(container, user);
+    await user.click(screen.getByRole("button", { name: "Delete" }));
+
+    let dialog = await screen.findByRole("dialog");
+
+    expectBulkDeleteNotStarted(container);
+    expectBulkDeleteListedNotes(dialog);
+    expectBulkDeleteListingHasNoMore(dialog);
+  });
+});

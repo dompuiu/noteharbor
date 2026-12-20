@@ -1,8 +1,8 @@
 import React from "react";
 import ReactDOM from "react-dom/client";
-import allNotesColumnsModule from "./lib/allNotesColumns";
-import appModule from "./App";
-import notesTableStateModule from "./lib/notesTableState";
+import allNotesColumnsModule from "./lib/all-notes-columns";
+import appModule from "./app";
+import notesTableStateModule from "./lib/notes-table-state";
 
 import "./styles/tokens.css";
 import "./styles/layout.css";

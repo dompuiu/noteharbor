@@ -1,0 +1,136 @@
+import { beforeEach, describe, expect, test, vi } from "vitest";
+import { render, screen, waitFor } from "@testing-library/react";
+import type { ComponentProps } from "react";
+import { MemoryRouter } from "react-router-dom";
+import NoteEditForm from "./note-edit-form";
+import userEvent from "@testing-library/user-event";
+
+let { createNote, getNote, getNotes, getTags, reorderNotes, updateNote } =
+    apiModule,
+  { makeNote } = fixturesModule;
+
+vi.mock("../lib/api", () => ({
+  default: {
+    createNote: vi.fn(),
+    getNote: vi.fn(),
+    getNotes: vi.fn(),
+    getTags: vi.fn(),
+    moveNote: vi.fn(),
+    reorderNotes: vi.fn(),
+    scrapePreview: vi.fn(),
+    updateNote: vi.fn(),
+  },
+}));
+
+vi.mock("../lib/collections", () => ({
+  default: {
+    useCollections: () => ({ collections: [{ id: 1, name: "Test" }] }),
+  },
+}));
+
+import type { Note } from "../types/domain";
+import apiModule from "../lib/api";
+import fixturesModule from "../test/fixtures";
+
+const notePayload = function notePayload(overrides: Partial<Note> = {}): Note {
+    return makeNote({ denomination: "5 Lei", id: 1, ...overrides });
+  },
+  renderForm = function renderForm(
+    props: Partial<ComponentProps<typeof NoteEditForm>>,
+  ) {
+    return render(
+      <MemoryRouter initialEntries={["/catalog/collections/1/view"]}>
+        <NoteEditForm overlay selectedCollectionId={1} {...props} />
+      </MemoryRouter>,
+    );
+  },
+  toggleOwnership = async function toggleOwnership(
+    user: ReturnType<typeof userEvent.setup>,
+    assertChecked: boolean,
+  ) {
+    const toggle = await screen.findByRole("checkbox", {
+      name: "I own this note",
+    });
+
+    expect(toggle).not.toBeChecked();
+
+    await user.click(toggle);
+
+    if (assertChecked) {
+      expect(toggle).toBeChecked();
+    }
+  };
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  vi.mocked(getNote).mockResolvedValue({ note: notePayload() });
+  vi.mocked(getNotes).mockResolvedValue({ notes: [] });
+  vi.mocked(getTags).mockResolvedValue({ tags: [] });
+  vi.mocked(reorderNotes).mockResolvedValue({ notes: [] });
+  vi.mocked(createNote).mockImplementation(async (payload) => ({
+    note: notePayload({ ...payload, id: 2, tags: [] }),
+  }));
+  vi.mocked(updateNote).mockImplementation(async (_id, payload) => ({
+    note: notePayload({ ...payload, id: 1, tags: [] }),
+  }));
+});
+
+describe("Note editor ownership toggle", () => {
+  test("create mode starts unowned and submits the toggle value", async () => {
+    expect.hasAssertions();
+
+    const onSaveSuccess = vi.fn(),
+      user = userEvent.setup();
+    renderForm({ noteId: undefined, onSaveSuccess });
+
+    await toggleOwnership(user, true);
+    await user.click(screen.getByRole("button", { name: "Add" }));
+
+    await waitFor(() => expect(onSaveSuccess).toHaveBeenCalledTimes(1));
+
+    expect(createNote).toHaveBeenCalledWith(
+      expect.objectContaining({ owned: true }),
+      1,
+    );
+  });
+
+  test("create mode without a change submits unowned", async () => {
+    expect.hasAssertions();
+
+    const onSaveSuccess = vi.fn(),
+      user = userEvent.setup();
+    renderForm({ noteId: undefined, onSaveSuccess });
+
+    await screen.findByRole("checkbox", { name: "I own this note" });
+    await user.click(screen.getByRole("button", { name: "Add" }));
+
+    await waitFor(() => expect(onSaveSuccess).toHaveBeenCalledTimes(1));
+
+    expect(createNote).toHaveBeenCalledWith(
+      expect.objectContaining({ owned: false }),
+      1,
+    );
+  });
+
+  test("edit mode loads the note's owned flag and saves a flip", async () => {
+    expect.hasAssertions();
+
+    vi.mocked(getNote).mockResolvedValue({
+      note: notePayload({ owned: false }),
+    });
+    const onSaveSuccess = vi.fn(),
+      user = userEvent.setup();
+    renderForm({ noteId: 1, onSaveSuccess });
+
+    await toggleOwnership(user, false);
+    await user.click(screen.getByRole("button", { name: "Save" }));
+
+    await waitFor(() => expect(updateNote).toHaveBeenCalledTimes(1));
+
+    expect(updateNote).toHaveBeenCalledWith(
+      1,
+      expect.objectContaining({ owned: true }),
+      1,
+    );
+  });
+});

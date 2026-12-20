@@ -721,7 +721,7 @@
 }
 
 /* Active filters take one line under the field, never a second row: the plan
-   in tableFilterChips.js keeps whole units that fit and gives the rest to the
+   in table-filter-chips.ts keeps whole units that fit and gives the rest to the
    `+N` chip. The line is 24px, so a view with conditions is 32px taller than
    an idle one and that is the rail's only height change. */
 /* The idle rail states the commit model in the slot the chips will take. It

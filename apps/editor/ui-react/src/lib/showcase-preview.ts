@@ -1,0 +1,271 @@
+// Showcase-wide image preview helpers (view mode only). The preview is a
+// Flattened slideshow over every visible note in the showcase, in the order
+// The notes appear: top-level categories in position order, then each level's
+// Children recursively. Empty groupings/categories (no notes beneath them)
+// Are skipped, matching `visibleChildNodes` view semantics. Notes without
+// Any image produce no items and are excluded entirely.
+import type { Note, ShowcaseNode } from "../types/domain";
+import showcaseImagesModule from "./showcase-images";
+import showcaseNoteLabelsModule from "./showcase-note-labels";
+import showcaseTreeModule from "./showcase-tree";
+import textValue from "./text";
+
+let { countNoteNodes, findNodeById, findNodeIdPath } = showcaseTreeModule,
+  { pickNoteImage } = showcaseImagesModule,
+  { showcaseNoteDisplayParts } = showcaseNoteLabelsModule;
+
+interface ShowcasePreviewNote {
+  nodeId: number;
+  note: Note;
+}
+
+interface ShowcasePreviewItem {
+  alt: string;
+  kind: "front" | "back";
+  label: string;
+  nodeId: number;
+  note: Note;
+  noteId: number;
+  noteLabel: string;
+  src: string;
+  thumb: string;
+}
+
+// Depth-first visible notes. Returns [{ nodeId, note }] in display order.
+const collectShowcasePreviewNotes = function collectShowcasePreviewNotes(
+    nodes: ShowcaseNode[] | undefined,
+  ): ShowcasePreviewNote[] {
+    const out: ShowcasePreviewNote[] = [];
+
+    let walk = function walk(list: ShowcaseNode[] | undefined) {
+      for (const node of list ?? []) {
+        if (node.node_type === "note") {
+          if (node.note) {
+            out.push({ nodeId: node.id, note: node.note });
+          }
+          continue;
+        }
+
+        if (node.node_type === "grouping" || node.node_type === "category") {
+          if (countNoteNodes([node]) === 0) {
+            continue;
+          }
+          walk(node.children);
+          continue;
+        }
+      }
+    };
+
+    walk(nodes);
+    return out;
+  },
+  fullSrc = function fullSrc(note: Note, type: string): string {
+    return (
+      pickNoteImage(note, type, "full") ||
+      pickNoteImage(note, type, "thumbnail")
+    );
+  },
+  thumbSrc = function thumbSrc(note: Note, type: string): string {
+    return (
+      pickNoteImage(note, type, "thumbnail") ||
+      pickNoteImage(note, type, "full")
+    );
+  },
+  // Flattened front/back items over the whole showcase. Missing sides are
+  // Skipped (no `includeMissingSides`): imageless notes yield zero items.
+  getShowcasePreviewItems = function getShowcasePreviewItems(
+    nodes: ShowcaseNode[] | undefined,
+  ): ShowcasePreviewItem[] {
+    const items: ShowcasePreviewItem[] = [];
+
+    for (const { nodeId, note } of collectShowcasePreviewNotes(nodes)) {
+      items.push(...previewItemsForNote(nodeId, note));
+    }
+
+    return items;
+  },
+  // The tray's sibling filmstrip: the same front/back queue over a plain Note
+  // List, because siblings need not be Showcase nodes and never enter the URL.
+  getSiblingPreviewItems = function getSiblingPreviewItems(
+    notes: Note[] | undefined,
+  ): ShowcasePreviewItem[] {
+    const items: ShowcasePreviewItem[] = [];
+
+    for (const note of notes ?? []) {
+      items.push(...previewItemsForNote(note.id, note));
+    }
+
+    return items;
+  },
+  previewItemsForNote = function previewItemsForNote(
+    nodeId: number,
+    note: Note,
+  ): ShowcasePreviewItem[] {
+    const items: ShowcasePreviewItem[] = [],
+      frontSrc = fullSrc(note, "front"),
+      backSrc = fullSrc(note, "back"),
+      frontThumb = thumbSrc(note, "front"),
+      backThumb = thumbSrc(note, "back"),
+      noteLabel = showcasePreviewLabel(note);
+
+    if (frontSrc) {
+      items.push({
+        alt: `${noteLabel}, Front`,
+        kind: "front",
+        label: "Front",
+        nodeId,
+        note,
+        noteId: note.id,
+        noteLabel,
+        src: frontSrc,
+        thumb: frontThumb,
+      });
+    }
+
+    if (backSrc) {
+      items.push({
+        alt: `${noteLabel}, Back`,
+        kind: "back",
+        label: "Back",
+        nodeId,
+        note,
+        noteId: note.id,
+        noteLabel,
+        src: backSrc,
+        thumb: backThumb,
+      });
+    }
+
+    return items;
+  },
+  // Index of the requested card face. Falls back to the node's first item when
+  // The kind is missing (e.g. front requested on a back-only note); -1 when the
+  // Node has no items at all.
+  findShowcasePreviewIndex = function findShowcasePreviewIndex(
+    items: ShowcasePreviewItem[],
+    nodeId: number,
+    kind: string,
+  ): number {
+    const exact = items.findIndex(
+      (item) => item.nodeId === nodeId && item.kind === kind,
+    );
+
+    if (exact !== -1) {
+      return exact;
+    }
+
+    return items.findIndex((item) => item.nodeId === nodeId);
+  },
+  parseShowcasePreviewParam = function parseShowcasePreviewParam(
+    value: unknown,
+  ): { kind: "front" | "back"; nodeId: number } | undefined {
+    if (typeof value !== "string" || !value.trim()) {
+      return undefined;
+    }
+
+    const [rawId, rawKind] = value.split(":");
+
+    if (rawKind !== "front" && rawKind !== "back") {
+      return undefined;
+    }
+
+    {
+      const nodeId = Number(rawId);
+
+      if (!Number.isInteger(nodeId)) {
+        return undefined;
+      }
+
+      return { kind: rawKind, nodeId };
+    }
+  },
+  formatShowcasePreviewParam = function formatShowcasePreviewParam(
+    nodeId: number,
+    kind: string,
+  ): string {
+    return `${nodeId}:${kind}`;
+  },
+  // Search string preserving the drill `node` alongside `preview`. `node` is
+  // The raw string from the URL (kept verbatim so category deep links survive);
+  // Null clears that parameter.
+  buildShowcasePreviewSearch = function buildShowcasePreviewSearch({
+    node,
+    previewNodeId,
+    previewKind,
+  }: {
+    node?: unknown;
+    previewNodeId?: number;
+    previewKind?: string;
+  }): string {
+    const params = new URLSearchParams();
+
+    if (node != undefined && textValue(node).trim() !== "") {
+      params.set("node", textValue(node).trim());
+    }
+
+    if (previewNodeId != undefined && previewKind != undefined) {
+      params.set(
+        "preview",
+        formatShowcasePreviewParam(previewNodeId, previewKind),
+      );
+    }
+
+    {
+      const text = params.toString();
+      if (text) {
+        return `?${text}`;
+      }
+      return "";
+    }
+  },
+  // The drilled level containing the preview node: the deepest grouping
+  // Ancestor, or undefined for the expanded root (top-level notes and notes under a
+  // Category). Categories never have their own level.
+  getShowcasePreviewContainingLevelId =
+    function getShowcasePreviewContainingLevelId(
+      nodes: ShowcaseNode[],
+      previewNodeId: number,
+    ): number | undefined {
+      const path = findNodeIdPath(nodes, previewNodeId);
+
+      if (path.length === 0) {
+        return undefined;
+      }
+
+      {
+        const ancestors = path.slice(0, -1);
+
+        for (let index = ancestors.length - 1; index >= 0; index -= 1) {
+          const ancestor = findNodeById(nodes, ancestors[index]);
+
+          if (ancestor?.node_type === "grouping") {
+            return ancestor.id;
+          }
+        }
+      }
+
+      return undefined;
+    },
+  // The note's identity for the popover's visible heading: the side lives in the
+  // Front | Back toggle beside it, never in this string.
+  showcasePreviewLabel = function showcasePreviewLabel(
+    note: Note | undefined,
+  ): string {
+    const parts = showcaseNoteDisplayParts(note);
+    if (parts.length > 0) {
+      return parts.join(", ");
+    }
+    return "Untitled note";
+  },
+  showcasePreviewModule = {
+    buildShowcasePreviewSearch,
+    collectShowcasePreviewNotes,
+    findShowcasePreviewIndex,
+    getShowcasePreviewContainingLevelId,
+    getShowcasePreviewItems,
+    getSiblingPreviewItems,
+    parseShowcasePreviewParam,
+    showcasePreviewLabel,
+  };
+
+export default showcasePreviewModule;

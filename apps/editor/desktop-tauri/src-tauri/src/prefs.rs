@@ -135,7 +135,7 @@ fn collapse_child_path(pathname: &str, prefix: &str, template: &str) -> Option<S
 /// Slideshow / preview hashes, `?node=` drills, edit canvases, and the
 /// standalone note editor have no first-level restore of their own. Keep in
 /// sync with `collapseLastVisitedPathname` in
-/// `ui-react/src/lib/lastVisitedRoute.ts`.
+/// `ui-react/src/lib/last-visited-route.ts`.
 pub fn collapse_last_visited_pathname(pathname: &str) -> Option<String> {
     if let Some(route) = FIRST_LEVEL_ROUTES
         .iter()

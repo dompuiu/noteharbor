@@ -1,0 +1,278 @@
+import type { NamedRecord, NamedRecordsColumn } from "../lib/named-records";
+import type {
+  DragEvent as ReactDragEvent,
+  FocusEvent as ReactFocusEvent,
+  KeyboardEvent as ReactKeyboardEvent,
+  ReactNode,
+} from "react";
+
+interface NamedRecordRowProps<T extends NamedRecord> {
+  canReorder: boolean;
+  draftName: string;
+  extraColumns: NamedRecordsColumn<T>[];
+  isBusy: boolean;
+  isDragging: boolean;
+  isEditing: boolean;
+  isFocused: boolean;
+  onBeginEdit: () => void;
+  onCancelEdit: () => void;
+  onCommitEdit: () => void;
+  onDelete: () => void;
+  onDraftNameChange: (name: string) => void;
+  onDragEnd: () => void;
+  onDragLeave: (event: ReactDragEvent<HTMLTableRowElement>) => void;
+  onDragOver: (event: ReactDragEvent<HTMLTableRowElement>) => void;
+  onDragStart: (event: ReactDragEvent<HTMLButtonElement>) => void;
+  onDrop: (event: ReactDragEvent<HTMLTableRowElement>) => void;
+  onEditKeyDown: (event: ReactKeyboardEvent<HTMLInputElement>) => void;
+  onFocus: () => void;
+  onMouseDown: () => void;
+  onMouseUp: () => void;
+  onRowBlur: (event: ReactFocusEvent<HTMLTableRowElement>) => void;
+  onRowKeyDown: (event: ReactKeyboardEvent<HTMLTableRowElement>) => void;
+  onSetDefault: () => void;
+  record: T;
+  registerRow: (element: HTMLTableRowElement | null) => void;
+}
+
+let modifierClass = function modifierClass(
+    active: boolean,
+    modifier: string,
+  ): string {
+    if (active) {
+      return ` ${modifier}`;
+    }
+    return "";
+  },
+  recordNameContent = function recordNameContent<T extends NamedRecord>(
+    props: NamedRecordRowProps<T>,
+  ): ReactNode {
+    if (props.isEditing) {
+      return (
+        <input
+          aria-label={`Rename ${props.record.name}`}
+          className="named-records-name-input"
+          disabled={props.isBusy}
+          onKeyDown={props.onEditKeyDown}
+          onChange={(event) => props.onDraftNameChange(event.target.value)}
+          value={props.draftName}
+        />
+      );
+    }
+    return props.record.name;
+  },
+  recordStarLabel = function recordStarLabel(record: NamedRecord): string {
+    if (record.isDefault) {
+      return `${record.name} is the default`;
+    }
+    return `Mark ${record.name} as default`;
+  },
+  recordStarContent = function recordStarContent(
+    record: NamedRecord,
+  ): ReactNode {
+    if (record.isDefault) {
+      return "★";
+    }
+    return "☆";
+  },
+  RenameRecordIcon = function RenameRecordIcon() {
+    return (
+      <svg aria-hidden="true" height="16" viewBox="0 0 24 24" width="16">
+        <path
+          d="M4 20h4l10-10-4-4L4 16v4z"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+        />
+        <path d="M12 6l4 4" fill="none" stroke="currentColor" strokeWidth="2" />
+      </svg>
+    );
+  },
+  DeleteRecordIcon = function DeleteRecordIcon() {
+    return (
+      <svg aria-hidden="true" height="16" viewBox="0 0 24 24" width="16">
+        <path d="M5 7h14" fill="none" stroke="currentColor" strokeWidth="2" />
+        <path
+          d="M9 7V5h6v2"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+        />
+        <path
+          d="M8 7l1 12h6l1-12"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+        />
+      </svg>
+    );
+  },
+  recordActionContent = function recordActionContent<T extends NamedRecord>(
+    props: NamedRecordRowProps<T>,
+  ): ReactNode {
+    if (props.isEditing) {
+      return (
+        <div className="inline-actions">
+          <button
+            className="button button-primary"
+            disabled={props.isBusy}
+            onClick={props.onCommitEdit}
+            type="button"
+          >
+            Save
+          </button>
+          <button
+            className="button"
+            disabled={props.isBusy}
+            onClick={props.onCancelEdit}
+            type="button"
+          >
+            Cancel
+          </button>
+        </div>
+      );
+    }
+    return (
+      <div className="inline-actions">
+        <button
+          aria-label={`Rename ${props.record.name}`}
+          className="icon-link"
+          data-shortcut="e"
+          disabled={props.isBusy}
+          onClick={props.onBeginEdit}
+          type="button"
+        >
+          <RenameRecordIcon />
+        </button>
+        <button
+          aria-label={`Delete ${props.record.name}`}
+          className="icon-link"
+          data-shortcut="d"
+          disabled={props.isBusy}
+          onClick={props.onDelete}
+          type="button"
+        >
+          <DeleteRecordIcon />
+        </button>
+      </div>
+    );
+  },
+  DragHandleDots = function DragHandleDots() {
+    return (
+      <span aria-hidden="true" className="drag-handle-dots">
+        <span />
+        <span />
+        <span />
+        <span />
+        <span />
+        <span />
+      </span>
+    );
+  },
+  DragHandleButton = function DragHandleButton({
+    onDragEnd,
+    onDragStart,
+    recordName,
+  }: {
+    onDragEnd: () => void;
+    onDragStart: (event: ReactDragEvent<HTMLButtonElement>) => void;
+    recordName: string;
+  }) {
+    return (
+      <button
+        aria-label={`Reorder ${recordName}`}
+        className="drag-handle"
+        draggable
+        tabIndex={-1}
+        onClick={(event) => event.stopPropagation()}
+        onDragEnd={onDragEnd}
+        onDragStart={onDragStart}
+        type="button"
+      >
+        <DragHandleDots />
+      </button>
+    );
+  };
+
+/* One saved record: its drag grip when the caller allows reordering, the name
+   (or the field that edits it), the caller's extra columns, the default star,
+   and the rename/delete pair. The table owns the state and passes it down. */
+const NamedRecordRow = function NamedRecordRow<T extends NamedRecord>(
+  props: NamedRecordRowProps<T>,
+) {
+  const {
+      canReorder,
+      extraColumns,
+      isBusy,
+      isDragging,
+      isEditing,
+      isFocused,
+      onDragEnd,
+      onDragLeave,
+      onDragOver,
+      onDragStart,
+      onDrop,
+      onFocus,
+      onMouseDown,
+      onMouseUp,
+      onRowBlur,
+      onRowKeyDown,
+      onSetDefault,
+      record,
+      registerRow,
+    } = props,
+    focusedClass = modifierClass(isFocused, "named-record-row--focused"),
+    editingClass = modifierClass(isEditing, "named-record-row--editing"),
+    draggingClass = modifierClass(isDragging, "named-record-row--dragging"),
+    starClass = modifierClass(record.isDefault, "named-record-star--on"),
+    content = recordNameContent(props),
+    starLabel = recordStarLabel(record),
+    starContent = recordStarContent(record),
+    actionContent = recordActionContent(props);
+  return (
+    <tr
+      className={`named-record-row${focusedClass}${editingClass}${draggingClass}`}
+      onBlur={onRowBlur}
+      onDragLeave={onDragLeave}
+      onDragOver={onDragOver}
+      onDrop={onDrop}
+      onFocus={onFocus}
+      onKeyDown={onRowKeyDown}
+      onMouseDown={onMouseDown}
+      onMouseUp={onMouseUp}
+      ref={registerRow}
+      tabIndex={0}
+    >
+      {Boolean(canReorder) && (
+        <td className="named-records-drag-cell">
+          <DragHandleButton
+            onDragEnd={onDragEnd}
+            onDragStart={onDragStart}
+            recordName={record.name}
+          />
+        </td>
+      )}
+      <td className="named-records-name-cell">{content}</td>
+      {extraColumns.map((column) => (
+        <td className={column.className} key={column.key}>
+          {column.render(record)}
+        </td>
+      ))}
+      <td className="named-records-default-cell">
+        <button
+          aria-label={starLabel}
+          aria-pressed={record.isDefault}
+          className={`named-record-star${starClass}`}
+          disabled={record.isDefault || isBusy}
+          onClick={onSetDefault}
+          type="button"
+        >
+          {starContent}
+        </button>
+      </td>
+      <td className="named-records-actions-cell">{actionContent}</td>
+    </tr>
+  );
+};
+
+export default NamedRecordRow;

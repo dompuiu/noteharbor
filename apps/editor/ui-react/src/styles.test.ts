@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
 import path from "node:path";
 import { readFileSync } from "node:fs";
-import stylesSourceModule from "./test/stylesSource";
+import stylesSourceModule from "./test/styles-source";
 
 let { STYLE_FILES, styles } = stylesSourceModule;
 
@@ -4346,11 +4346,11 @@ describe("primary buttons", () => {
     expect(styles).not.toMatch(/\.table-add-note/);
 
     const table = readFileSync(
-        path.join(process.cwd(), "src", "components", "NotesTable.tsx"),
+        path.join(process.cwd(), "src", "components", "notes-table.tsx"),
         "utf8",
       ),
       button = readFileSync(
-        path.join(process.cwd(), "src", "components", "AddNoteButton.tsx"),
+        path.join(process.cwd(), "src", "components", "add-note-button.tsx"),
         "utf8",
       );
 

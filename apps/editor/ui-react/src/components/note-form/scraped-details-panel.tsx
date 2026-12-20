@@ -1,0 +1,58 @@
+import type { JsonValue } from "../../types/domain";
+import noteFormModule from "../../lib/note-form";
+import textValue from "../../lib/text";
+
+interface ScrapedDetailsPanelProps {
+  scrapeDetails: JsonValue | undefined;
+}
+
+let { jsonObjectEntries } = noteFormModule,
+  ScrapedDetailRow = function ScrapedDetailRow({
+    detailKey,
+    value,
+  }: {
+    detailKey: string;
+    value: JsonValue;
+  }) {
+    let content;
+    if (detailKey === "source_url" && typeof value === "string") {
+      content = (
+        <a href={value} rel="noreferrer" target="_blank">
+          {value}
+        </a>
+      );
+    } else {
+      content = textValue(value);
+    }
+    return (
+      <div className="scraped-detail-row">
+        <dt>{detailKey.replaceAll("_", " ")}</dt>
+        <dd>{content}</dd>
+      </div>
+    );
+  };
+
+const ScrapedDetailsPanel = function ScrapedDetailsPanel({
+  scrapeDetails,
+}: ScrapedDetailsPanelProps) {
+  if (!scrapeDetails) {
+    return undefined;
+  }
+
+  const scrapedDetailEntries = jsonObjectEntries(scrapeDetails);
+
+  return (
+    <div className="scraped-details-panel scraped-details-panel--form">
+      <h2 className="scraped-details-title">Scraped details</h2>
+      <dl className="scraped-details-grid scraped-details-grid--form">
+        {scrapedDetailEntries
+          .filter(([, value]) => value != undefined && value !== "")
+          .map(([key, value]) => (
+            <ScrapedDetailRow detailKey={key} key={key} value={value} />
+          ))}
+      </dl>
+    </div>
+  );
+};
+
+export default ScrapedDetailsPanel;

@@ -44,7 +44,7 @@ import { execFileSync } from "node:child_process";
 
 const ROOT = resolve(import.meta.dirname, ".."),
   RUST_TESTS = "apps/editor/server-rust/src/error.rs",
-  NOTE_TEST = "apps/editor/ui-react/src/components/NoteCounter.test.tsx",
+  NOTE_TEST = "apps/editor/ui-react/src/components/note-counter.test.tsx",
   APP_VERSION = "apps/editor/ui-react/src/lib/version.ts",
   DEV_SCRIPT = "scripts/dev.js",
   AGENTS = "AGENTS.md",

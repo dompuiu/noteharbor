@@ -1,0 +1,471 @@
+import type {
+  DragState,
+  DropPlacement,
+  NoteRowModel,
+  RowHandlers,
+} from "../types/table-view";
+import type {
+  HTMLAttributes,
+  MouseEvent as ReactMouseEvent,
+  ReactNode,
+  Ref,
+  RefObject,
+  ThHTMLAttributes,
+  UIEventHandler,
+} from "react";
+import type { Note, SortDirection, TableColumn } from "../types/domain";
+import TableRows from "./table-rows";
+import TableScrollbar from "./table-scrollbar";
+import { useId } from "react";
+
+interface TableSurfaceProps {
+  activeNoteId: number | undefined;
+  allVisibleSelected: boolean;
+  ariaBusy: boolean;
+  ariaLabel?: string;
+  bottomSpacerHeight: number;
+  bulkBarOpen?: boolean;
+  canMove: boolean;
+  canReorder: boolean;
+  columnWidths: Record<string, number>;
+  columns: TableColumn[];
+  dragStateRef: RefObject<DragState>;
+  emptyContent: ReactNode;
+  emptyView: boolean;
+  findBar?: ReactNode;
+  findCurrentNoteId: number | undefined;
+  findMarksByNoteId: {
+    get: (noteId: number) => Record<string, string[]> | undefined;
+  };
+  gutterWidth: number;
+  handlers: RowHandlers;
+  loading: boolean;
+  notes: Note[];
+  onFirstRow: () => void;
+  onLastRow: () => void;
+  onPage: (direction: number) => void;
+  onReorder: (
+    draggedNoteId: number | undefined,
+    targetNoteId: number,
+    placement: DropPlacement,
+  ) => void | Promise<void>;
+  onScroll: UIEventHandler<HTMLDivElement>;
+  onVisibleChange: (visible: boolean) => void;
+  reorderRail: boolean;
+  rowCount: number;
+  rowElementFor: (noteId: number) => HTMLTableRowElement | undefined;
+  rowHeight: number;
+  rowModelsByNoteId: { get: (noteId: number) => NoteRowModel | undefined };
+  scrollHandlers: HTMLAttributes<HTMLDivElement>;
+  scrollRef: RefObject<HTMLDivElement | null>;
+  selectAllRef?: Ref<HTMLInputElement>;
+  selectedIdSet: { has: (noteId: number) => boolean };
+  showGutter: boolean;
+  sortDirection: SortDirection;
+  sortKey: string | undefined;
+  tableCellAttributes: (
+    column: TableColumn,
+  ) => ThHTMLAttributes<HTMLTableCellElement>;
+  toggleAllVisible: () => void;
+  toggleSort: (key: string) => void;
+  topSpacerHeight: number;
+  totalColumnCount: number;
+  virtualRows: { index: number }[];
+}
+
+interface TableHeaderContext {
+  allVisibleSelected: boolean;
+  handleSelectAllClick: (event: ReactMouseEvent<HTMLTableCellElement>) => void;
+  selectAllRef: Ref<HTMLInputElement> | undefined;
+  sortDirection: SortDirection;
+  sortKey: string | undefined;
+  toggleAllVisible: () => void;
+  toggleSort: (key: string) => void;
+}
+
+interface TableHeaderProps {
+  columns: TableColumn[];
+  headerContext: TableHeaderContext;
+  showGutter: boolean;
+  tableCellAttributes: TableSurfaceProps["tableCellAttributes"];
+}
+
+interface TableContentsProps extends TableSurfaceProps {
+  contentClassName: string;
+  headerContext: TableHeaderContext;
+}
+
+let tableViewportRole = function tableViewportRole(
+    ariaLabel: string | undefined,
+  ): "region" | undefined {
+    if (ariaLabel) {
+      return "region";
+    }
+    return undefined;
+  },
+  tableScrollContentClassName = function tableScrollContentClassName(
+    emptyView: boolean,
+    bulkBarOpen: boolean,
+  ): string {
+    let emptyClass, bulkClass;
+    if (emptyView) {
+      emptyClass = " is-empty-view";
+    } else {
+      emptyClass = "";
+    }
+
+    if (bulkBarOpen) {
+      bulkClass = " has-bulk-bar";
+    } else {
+      bulkClass = "";
+    }
+    return `table-scroll-content${emptyClass}${bulkClass}`;
+  },
+  createSelectAllClickHandler = function createSelectAllClickHandler(
+    toggleAllVisible: () => void,
+  ): (event: ReactMouseEvent<HTMLTableCellElement>) => void {
+    return function handleSelectAllClick(
+      event: ReactMouseEvent<HTMLTableCellElement>,
+    ) {
+      event.stopPropagation();
+
+      if (event.target === event.currentTarget) {
+        toggleAllVisible();
+      }
+    };
+  },
+  sortAriaValue = function sortAriaValue(
+    isSorted: boolean,
+    sortDirection: SortDirection,
+  ): "ascending" | "descending" | "none" {
+    if (!isSorted) {
+      return "none";
+    }
+
+    if (sortDirection === "asc") {
+      return "ascending";
+    }
+    return "descending";
+  },
+  sortButtonClassName = function sortButtonClassName(
+    isSorted: boolean,
+  ): string {
+    if (isSorted) {
+      return " sort-button--active";
+    }
+    return "";
+  },
+  plainHeaderAriaLabel = function plainHeaderAriaLabel(
+    column: TableColumn,
+  ): string | undefined {
+    if (column.kind === "actions") {
+      return column.label;
+    }
+    return undefined;
+  },
+  renderReorderHeaderCell = function renderReorderHeaderCell(
+    column: TableColumn,
+    tableCellAttributes: TableSurfaceProps["tableCellAttributes"],
+  ): ReactNode {
+    return <th key={column.key} scope="col" {...tableCellAttributes(column)} />;
+  },
+  renderSelectionHeaderCell = function renderSelectionHeaderCell(
+    column: TableColumn,
+    tableCellAttributes: TableSurfaceProps["tableCellAttributes"],
+    context: TableHeaderContext,
+  ): ReactNode {
+    return (
+      <th
+        key={column.key}
+        onClick={context.handleSelectAllClick}
+        scope="col"
+        {...tableCellAttributes(column)}
+      >
+        <input
+          aria-label="Select all visible rows"
+          checked={context.allVisibleSelected}
+          onChange={context.toggleAllVisible}
+          ref={context.selectAllRef}
+          type="checkbox"
+        />
+      </th>
+    );
+  },
+  renderPlainHeaderCell = function renderPlainHeaderCell(
+    column: TableColumn,
+    tableCellAttributes: TableSurfaceProps["tableCellAttributes"],
+  ): ReactNode {
+    const isActions = column.kind === "actions",
+      ariaLabel = plainHeaderAriaLabel(column);
+
+    return (
+      <th
+        aria-label={ariaLabel}
+        key={column.key}
+        scope="col"
+        {...tableCellAttributes(column)}
+      >
+        {!isActions && column.label}
+      </th>
+    );
+  },
+  SortChevron = function SortChevron() {
+    return (
+      <svg
+        aria-hidden="true"
+        className="sort-chevron"
+        focusable="false"
+        viewBox="0 0 24 24"
+      >
+        <path
+          d="m6 15 6-6 6 6"
+          fill="none"
+          stroke="currentColor"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          strokeWidth="2.4"
+        />
+      </svg>
+    );
+  },
+  renderSortableHeaderCell = function renderSortableHeaderCell(
+    column: TableColumn,
+    tableCellAttributes: TableSurfaceProps["tableCellAttributes"],
+    context: TableHeaderContext,
+  ): ReactNode {
+    const isSorted = context.sortKey === column.key,
+      resolvedAriaSort = sortAriaValue(isSorted, context.sortDirection),
+      resolvedClassName = sortButtonClassName(isSorted);
+
+    return (
+      <th
+        aria-sort={resolvedAriaSort}
+        key={column.key}
+        scope="col"
+        {...tableCellAttributes(column)}
+      >
+        <button
+          className={`sort-button${resolvedClassName}`}
+          onClick={() => context.toggleSort(column.key)}
+          type="button"
+        >
+          {column.label}
+          {/* Drawn on every sortable header: the stylesheet keeps
+            it hidden until hover and lets the sorted column
+            keep it visible. */}
+          <SortChevron />
+        </button>
+      </th>
+    );
+  },
+  renderColumnHeaderCell = function renderColumnHeaderCell(
+    column: TableColumn,
+    tableCellAttributes: TableSurfaceProps["tableCellAttributes"],
+    context: TableHeaderContext,
+  ): ReactNode {
+    if (column.kind === "reorder") {
+      return renderReorderHeaderCell(column, tableCellAttributes);
+    }
+
+    if (column.kind === "selection") {
+      return renderSelectionHeaderCell(column, tableCellAttributes, context);
+    }
+
+    if (!column.sortable) {
+      return renderPlainHeaderCell(column, tableCellAttributes);
+    }
+
+    return renderSortableHeaderCell(column, tableCellAttributes, context);
+  },
+  TableHeader = function TableHeader({
+    columns,
+    headerContext,
+    showGutter,
+    tableCellAttributes,
+  }: TableHeaderProps) {
+    return (
+      <thead>
+        <tr>
+          {columns.map((column) =>
+            renderColumnHeaderCell(column, tableCellAttributes, headerContext),
+          )}
+          {Boolean(showGutter) && (
+            <th aria-hidden="true" className="table-gutter-cell" scope="col" />
+          )}
+        </tr>
+      </thead>
+    );
+  },
+  TableColumnGroup = function TableColumnGroup({
+    columnWidths,
+    columns,
+    gutterWidth,
+    showGutter,
+  }: {
+    columnWidths: Record<string, number>;
+    columns: TableColumn[];
+    gutterWidth: number;
+    showGutter: boolean;
+  }) {
+    return (
+      <colgroup>
+        {columns.map((column) => (
+          <col
+            key={column.key}
+            style={{
+              width: `${columnWidths[column.key] ?? 0}px`,
+            }}
+          />
+        ))}
+        {Boolean(showGutter) && <col style={{ width: `${gutterWidth}px` }} />}
+      </colgroup>
+    );
+  },
+  TableContents = function TableContents({
+    activeNoteId,
+    ariaBusy,
+    bottomSpacerHeight,
+    canMove,
+    canReorder,
+    columnWidths,
+    columns,
+    contentClassName,
+    dragStateRef,
+    emptyContent,
+    findCurrentNoteId,
+    findMarksByNoteId,
+    gutterWidth,
+    handlers,
+    headerContext,
+    notes,
+    onReorder,
+    reorderRail,
+    rowElementFor,
+    rowModelsByNoteId,
+    selectedIdSet,
+    showGutter,
+    tableCellAttributes,
+    topSpacerHeight,
+    totalColumnCount,
+    virtualRows,
+  }: TableContentsProps) {
+    return (
+      <div className={contentClassName}>
+        <table aria-busy={ariaBusy || undefined}>
+          <TableColumnGroup
+            columnWidths={columnWidths}
+            columns={columns}
+            gutterWidth={gutterWidth}
+            showGutter={showGutter}
+          />
+          <TableHeader
+            columns={columns}
+            headerContext={headerContext}
+            showGutter={showGutter}
+            tableCellAttributes={tableCellAttributes}
+          />
+          <TableRows
+            activeNoteId={activeNoteId}
+            canMove={canMove}
+            canReorder={canReorder}
+            columns={columns}
+            dragStateRef={dragStateRef}
+            emptyContent={emptyContent}
+            findCurrentNoteId={findCurrentNoteId}
+            findMarksByNoteId={findMarksByNoteId}
+            handlers={handlers}
+            notes={notes}
+            onReorder={onReorder}
+            reorderRail={reorderRail}
+            rowElementFor={rowElementFor}
+            rowModelsByNoteId={rowModelsByNoteId}
+            selectedIdSet={selectedIdSet}
+            showGutter={showGutter}
+            topSpacerHeight={topSpacerHeight}
+            bottomSpacerHeight={bottomSpacerHeight}
+            totalColumnCount={totalColumnCount}
+            virtualRows={virtualRows}
+          />
+        </table>
+      </div>
+    );
+  };
+
+// The table card's viewport: the optional find bar floating over the rows,
+// The single scroller that owns both axes, the sticky header, the virtualized
+// Body, and the custom vertical scrollbar. Every screen that paints the notes
+// Table uses this one composition, so a column, a header cell or a scroll
+// Affordance can never drift between screens.
+const TableSurface = function TableSurface(surfaceProps: TableSurfaceProps) {
+  const {
+      allVisibleSelected,
+      ariaLabel,
+      bulkBarOpen = false,
+      emptyView,
+      findBar,
+      loading,
+      onFirstRow,
+      onLastRow,
+      onPage,
+      onScroll,
+      onVisibleChange,
+      rowCount,
+      rowHeight,
+      scrollHandlers,
+      scrollRef,
+      selectAllRef,
+      sortDirection,
+      sortKey,
+      toggleAllVisible,
+      toggleSort,
+    } = surfaceProps,
+    scrollId = useId(),
+    // The selection header cell is the select-all hit target; a click on the box
+    // Itself lands on the input's own change.
+    handleSelectAllClick = createSelectAllClickHandler(toggleAllVisible),
+    resolvedRole = tableViewportRole(ariaLabel),
+    contentClassName = tableScrollContentClassName(emptyView, bulkBarOpen),
+    headerContext: TableHeaderContext = {
+      allVisibleSelected,
+      handleSelectAllClick,
+      selectAllRef,
+      sortDirection,
+      sortKey,
+      toggleAllVisible,
+      toggleSort,
+    };
+
+  return (
+    <div className="table-viewport">
+      {findBar}
+      <div
+        aria-label={ariaLabel}
+        className="table-scroll-x"
+        id={scrollId}
+        role={resolvedRole}
+        {...scrollHandlers}
+        onScroll={onScroll}
+        ref={scrollRef}
+      >
+        <TableContents
+          {...surfaceProps}
+          contentClassName={contentClassName}
+          headerContext={headerContext}
+        />
+      </div>
+      <TableScrollbar
+        ariaControls={scrollId}
+        loading={loading}
+        onFirstRow={onFirstRow}
+        onLastRow={onLastRow}
+        onPage={onPage}
+        onVisibleChange={onVisibleChange}
+        rowCount={rowCount}
+        rowHeight={rowHeight}
+        scrollRef={scrollRef}
+      />
+    </div>
+  );
+};
+
+export default TableSurface;

@@ -7,7 +7,8 @@ use serde_json::Value;
 use super::parsers::ScraperKind;
 
 pub const DEFAULT_BROWSER_CDP_URL: &str = "http://localhost:9222";
-/// Keep in sync with SCRAPE_NAVIGATION_TIMEOUT_MS in ui-react/src/components/NoteEditForm.jsx.
+/// Keep in sync with SCRAPE_NAVIGATION_TIMEOUT_MS in
+/// ui-react/src/lib/use-note-scrape.ts.
 pub const DEFAULT_NAVIGATION_TIMEOUT_MS: u64 = 45_000;
 pub const MIN_NAVIGATION_TIMEOUT_MS: u64 = 5_000;
 pub const MAX_NAVIGATION_TIMEOUT_MS: u64 = 120_000;

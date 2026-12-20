@@ -1,0 +1,334 @@
+import { beforeEach, describe, expect, test, vi } from "vitest";
+import { render, screen, waitFor, within } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
+import type { Note } from "../types/domain";
+import NotesTable from "./notes-table";
+import type { UserEvent } from "@testing-library/user-event";
+import fixturesModule from "../test/fixtures";
+import userEvent from "@testing-library/user-event";
+
+var { makeCollection, makeNote } = fixturesModule,
+  { getNotes, updateNotesOwned } = apiModule;
+
+vi.mock("../lib/api", () => ({
+  default: {
+    deleteNote: vi.fn(),
+    getNotes: vi.fn(),
+    getTags: vi.fn(),
+    reorderNotes: vi.fn(),
+    updateNotesOwned: vi.fn(),
+    updateNotesTags: vi.fn(),
+  },
+}));
+
+const ROW_HEIGHT = 43,
+  CHAR_WIDTH_PX = 7,
+  THIRD_NOTE_ID = 3,
+  SELECTED_NOTE_COUNT = 3,
+  collections = [
+    makeCollection({ id: 1, name: "Test" }),
+    makeCollection({ id: 2, name: "Other" }),
+  ],
+  note = function note(id: number, denomination: string, owned = false): Note {
+    return makeNote({ denomination, display_order: id, id, owned });
+  },
+  renderTable = function renderTable() {
+    return render(
+      <MemoryRouter initialEntries={["/catalog/collections/1/view"]}>
+        <NotesTable
+          collection={collections[0]}
+          collectionId={1}
+          collections={collections}
+          collectionsError=""
+          loadingCollections={false}
+        />
+      </MemoryRouter>,
+    );
+  },
+  selectRows = async function selectRows(
+    user: UserEvent,
+    denominations: string[],
+  ): Promise<void> {
+    await screen.findByText(denominations[0]);
+
+    for (const denomination of denominations) {
+      await user.click(
+        screen.getByRole("checkbox", { name: `Select ${denomination}` }),
+      );
+    }
+  },
+  openOwnershipPanel = async function openOwnershipPanel(
+    user: UserEvent,
+  ): Promise<HTMLElement> {
+    await user.click(screen.getByRole("button", { name: "Ownership…" }));
+    return screen.findByRole("dialog", { name: "Ownership" });
+  },
+  chooseOwnership = async function chooseOwnership(
+    user: UserEvent,
+    panel: HTMLElement,
+    label: string,
+    count: number,
+  ): Promise<void> {
+    await user.click(within(panel).getByRole("radio", { name: label }));
+    let nameText;
+    if (count === 1) {
+      nameText = "";
+    } else {
+      nameText = "s";
+    }
+    await user.click(
+      within(panel).getByRole("button", {
+        name: `Apply to ${count} note${nameText}`,
+      }),
+    );
+  },
+  setupOwnershipUser = function setupOwnershipUser(): UserEvent {
+    const user = userEvent.setup();
+    renderTable();
+    return user;
+  },
+  selectAllRows = async function selectAllRows(
+    user: UserEvent,
+  ): Promise<HTMLElement> {
+    await user.click(
+      await screen.findByRole("checkbox", { name: "Select all visible rows" }),
+    );
+    return screen.getByRole("region", { name: "Selection actions" });
+  },
+  expectNoLegacyOwnershipButtons = function expectNoLegacyOwnershipButtons(
+    bar: HTMLElement,
+  ): void {
+    // The pair of write-on-click buttons is gone: one panel stages the state.
+    expect(
+      within(bar).queryByRole("button", { name: "Mark owned" }),
+    ).not.toBeInTheDocument();
+    expect(
+      within(bar).queryByRole("button", { name: "Mark unowned" }),
+    ).not.toBeInTheDocument();
+  },
+  expectOwnershipActionOpensPanel =
+    async function expectOwnershipActionOpensPanel(
+      user: UserEvent,
+      bar: HTMLElement,
+    ): Promise<void> {
+      const ownershipButton = within(bar).getByRole("button", {
+        name: "Ownership…",
+      });
+
+      expect(ownershipButton).toHaveAttribute("aria-haspopup", "dialog");
+      expect(ownershipButton).toHaveAttribute("aria-expanded", "false");
+
+      {
+        const panel = await openOwnershipPanel(user);
+
+        expect(ownershipButton).toHaveAttribute("aria-expanded", "true");
+        expect(updateNotesOwned).not.toHaveBeenCalled();
+
+        await chooseOwnership(user, panel, "Owned", SELECTED_NOTE_COUNT);
+      }
+    },
+  expectOwnedWriteResults =
+    async function expectOwnedWriteResults(): Promise<void> {
+      expect(
+        await screen.findByText("Marked 3 notes as owned"),
+      ).toBeInTheDocument();
+      expect(getNotes).toHaveBeenCalledTimes(2);
+      expect(notesDb.every((entry) => entry.owned)).toBe(true);
+      expect(
+        screen.queryByRole("dialog", { name: "Ownership" }),
+      ).not.toBeInTheDocument();
+    },
+  applyUnownedToSelectedRows = async function applyUnownedToSelectedRows(
+    user: UserEvent,
+  ): Promise<void> {
+    const panel = await openOwnershipPanel(user);
+
+    expect(
+      within(panel).getByText("2 of 2 currently owned"),
+    ).toBeInTheDocument();
+
+    await chooseOwnership(user, panel, "Unowned", 2);
+  },
+  expectOwnedRadioFocused = async function expectOwnedRadioFocused(
+    user: UserEvent,
+  ): Promise<void> {
+    const panel = await openOwnershipPanel(user);
+
+    expect(within(panel).getByRole("radio", { name: "Owned" })).toHaveFocus();
+  },
+  applySingleOwnedAndExpectFailure =
+    async function applySingleOwnedAndExpectFailure(
+      user: UserEvent,
+    ): Promise<void> {
+      const panel = await openOwnershipPanel(user);
+
+      await chooseOwnership(user, panel, "Owned", 1);
+
+      expect(
+        await within(panel).findByText("Ownership could not be saved."),
+      ).toBeInTheDocument();
+    };
+
+vi.mock("../lib/use-virtualizer", () => ({
+  default: ({ count }: { count: number }) => ({
+    getTotalSize: () => count * ROW_HEIGHT,
+    getVirtualItems: () =>
+      Array.from({ length: count }, (_, index) => ({
+        end: (index + 1) * ROW_HEIGHT,
+        index,
+        key: index,
+        size: ROW_HEIGHT,
+        start: index * ROW_HEIGHT,
+      })),
+    measureElement: () => {},
+    scrollToIndex: () => {},
+    scrollToOffset: () => {},
+  }),
+}));
+
+import apiModule from "../lib/api";
+
+let notesDb: Note[] = [];
+
+class FakeResizeObserver {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+}
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  window.localStorage.clear();
+  vi.stubGlobal("ResizeObserver", FakeResizeObserver);
+  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue({
+    font: "",
+    measureText: (text: string) => ({ width: text.length * CHAR_WIDTH_PX }),
+  } as unknown as CanvasRenderingContext2D);
+  vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({
+    bottom: 600,
+    height: 600,
+    left: 0,
+    right: 1000,
+    toJSON: () => ({}),
+    top: 0,
+    width: 1000,
+    x: 0,
+    y: 0,
+  });
+
+  notesDb = [note(1, "AAAA"), note(2, "BBBB"), note(THIRD_NOTE_ID, "CCCC")];
+
+  vi.mocked(getNotes).mockImplementation(async () => ({ notes: [...notesDb] }));
+  vi.mocked(updateNotesOwned).mockImplementation(
+    async (collectionId: number, ids: number[], owned: boolean) => {
+      notesDb = notesDb.map((entry) => {
+        if (ids.includes(entry.id)) {
+          return { ...entry, owned };
+        }
+        return entry;
+      });
+
+      return {
+        notes: ids.flatMap((id) => notesDb.filter((entry) => entry.id === id)),
+      };
+    },
+  );
+});
+
+describe("bulk ownership from the selection bar", () => {
+  test("one Ownership… action opens a panel and writes only after Apply", async () => {
+    expect.hasAssertions();
+
+    const user = setupOwnershipUser(),
+      bar = await selectAllRows(user);
+
+    expect(within(bar).getByText("3 selected")).toBeInTheDocument();
+
+    expectNoLegacyOwnershipButtons(bar);
+
+    await expectOwnershipActionOpensPanel(user, bar);
+
+    await waitFor(() => {
+      expect(updateNotesOwned).toHaveBeenCalledWith(
+        1,
+        [1, 2, THIRD_NOTE_ID],
+        true,
+      );
+    });
+
+    await expectOwnedWriteResults();
+  });
+
+  test("Unowned writes only the selected rows, in table order", async () => {
+    expect.hasAssertions();
+
+    notesDb = [
+      note(1, "AAAA", true),
+      note(2, "BBBB", true),
+      note(THIRD_NOTE_ID, "CCCC", true),
+    ];
+    const user = setupOwnershipUser();
+
+    await selectRows(user, ["AAAA", "CCCC"]);
+    await applyUnownedToSelectedRows(user);
+
+    await waitFor(() => {
+      expect(updateNotesOwned).toHaveBeenCalledWith(
+        1,
+        [1, THIRD_NOTE_ID],
+        false,
+      );
+    });
+
+    expect(notesDb.map((entry) => entry.owned)).toStrictEqual([
+      false,
+      true,
+      false,
+    ]);
+  });
+
+  test("Escape closes the panel without writing", async () => {
+    expect.hasAssertions();
+
+    const user = setupOwnershipUser();
+
+    await selectRows(user, ["AAAA"]);
+    await expectOwnedRadioFocused(user);
+
+    await user.keyboard("{Escape}");
+
+    expect(
+      screen.queryByRole("dialog", { name: "Ownership" }),
+    ).not.toBeInTheDocument();
+    expect(updateNotesOwned).not.toHaveBeenCalled();
+
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: "Ownership…" })).toHaveFocus();
+    });
+  });
+
+  test("a failed write keeps the panel and names the failure", async () => {
+    expect.hasAssertions();
+
+    vi.mocked(updateNotesOwned).mockRejectedValueOnce(
+      new Error("Ownership could not be saved."),
+    );
+    const user = setupOwnershipUser();
+
+    await selectRows(user, ["AAAA"]);
+    await applySingleOwnedAndExpectFailure(user);
+
+    expect(screen.getByRole("dialog", { name: "Ownership" })).toHaveFocus();
+    expect(
+      screen.getByRole("region", { name: "Selection actions" }),
+    ).toBeInTheDocument();
+
+    // The failed write keeps the panel dismissible: Escape still reaches it.
+    await user.keyboard("{Escape}");
+
+    expect(
+      screen.queryByRole("dialog", { name: "Ownership" }),
+    ).not.toBeInTheDocument();
+    expect(updateNotesOwned).toHaveBeenCalledTimes(1);
+  });
+});

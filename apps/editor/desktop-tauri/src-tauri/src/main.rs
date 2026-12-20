@@ -7,7 +7,7 @@
 // WebView.
 //
 // Navigation stays inside the WebView at the embedded http:// URL, so the
-// UI's `assignLocation` seam (`ui-react/src/lib/navigation.js`) keeps working
+// UI's `assignLocation` seam (`ui-react/src/lib/navigation.ts`) keeps working
 // unchanged: same-origin `window.location.assign()` calls never leave the
 // page and are never intercepted. Only cross-origin navigations are
 // cancelled and opened in the system browser.
@@ -26,9 +26,9 @@ use tauri_plugin_dialog::DialogExt;
 use tauri_plugin_opener::OpenerExt;
 
 /// JS bridge injected before any page script runs. Defines the
-/// `window.noteHarborDesktop` surface the UI reads (`appMode.js`,
-/// `photoSize.js`, `catalogLayout.js`, `lastVisitedRoute.js`,
-/// `notesTableState.js`, `NoteEditForm.jsx`), backed by Tauri `invoke`.
+/// `window.noteHarborDesktop` surface the UI reads (`app-mode.ts`,
+/// `photo-size.ts`, `catalog-layout.ts`, `last-visited-route.ts`,
+/// `notes-table-state.ts`, `note-edit-form.tsx`), backed by Tauri `invoke`.
 /// `showNoteEditorTextMenu` is intentionally absent: without it
 /// the UI keeps the WebView's native context menu (see ticket resolution).
 /// A solitary Alt press is cancelled because the shell has no menu bar: on

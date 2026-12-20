@@ -1,0 +1,653 @@
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
+import { beforeEach, describe, expect, test, vi } from "vitest";
+import { MemoryRouter } from "react-router-dom";
+import type { MockInstance } from "vitest";
+import type { Note } from "../types/domain";
+import NotesTable from "./notes-table";
+import type { UserEvent } from "@testing-library/user-event";
+import fixturesModule from "../test/fixtures";
+import userEvent from "@testing-library/user-event";
+
+var { makeCollection, makeNote } = fixturesModule,
+  { getNotes } = apiModule;
+
+vi.mock("../lib/api", () => ({
+  default: {
+    deleteNote: vi.fn(),
+    getNotes: vi.fn(),
+    reorderNotes: vi.fn(),
+  },
+}));
+
+const ROW_HEIGHT = 43,
+  SCROLL_CONTENT_WIDTH = 1600,
+  PAN_STEP = 200,
+  DRAG_PAN_SCROLL_LEFT = 100,
+  RESUME_PAN_SCROLL_LEFT = 150,
+  OVERFLOW_WINDOW_WIDTH = 900,
+  FITTED_WINDOW_WIDTH = 950,
+  pointerEvent = function pointerEvent(
+    type: string,
+    props: Record<string, unknown>,
+  ): Event {
+    const event = new Event(type, { bubbles: true, cancelable: true });
+    Object.assign(event, props);
+    return event;
+  },
+  requireElement = function requireElement<T extends Element>(
+    element: T | null | undefined,
+    what: string,
+  ): T {
+    if (!element) {
+      throw new Error(`missing ${what}`);
+    }
+
+    return element;
+  },
+  renderTable = function renderTable() {
+    return render(
+      <MemoryRouter>
+        <NotesTable
+          collection={makeCollection({ id: 1, name: "Test" })}
+          collectionId={1}
+          collections={[makeCollection({ id: 1, name: "Test" })]}
+          collectionsError=""
+          loadingCollections={false}
+        />
+      </MemoryRouter>,
+    );
+  },
+  notePayload = function notePayload(id: number, denomination: string): Note {
+    return makeNote({ denomination, display_order: id, id });
+  },
+  armHorizontalOverflow = function armHorizontalOverflow(
+    container: HTMLElement,
+  ): HTMLElement {
+    const scroller = requireElement(
+      container.querySelector<HTMLElement>(".table-scroll-x"),
+      "table scroller",
+    );
+
+    Object.defineProperty(scroller, "scrollWidth", {
+      configurable: true,
+      value: 1600,
+    });
+    Object.defineProperty(scroller, "clientWidth", {
+      configurable: true,
+      value: 1000,
+    });
+    scroller.scrollLeft = 0;
+    return scroller;
+  },
+  verifyEdgePanKeys = async function verifyEdgePanKeys(
+    user: UserEvent,
+    scroller: HTMLElement,
+  ): Promise<void> {
+    await user.keyboard("{Shift>}{ArrowRight}{/Shift}");
+
+    expect(scroller.scrollLeft).toBe(SCROLL_CONTENT_WIDTH);
+
+    await user.keyboard("{Shift>}{ArrowLeft}{/Shift}");
+
+    expect(scroller.scrollLeft).toBe(0);
+
+    await user.keyboard("{Control>}{ArrowRight}{/Control}");
+
+    expect(scroller.scrollLeft).toBe(SCROLL_CONTENT_WIDTH);
+
+    await user.keyboard("{Meta>}{ArrowLeft}{/Meta}");
+
+    expect(scroller.scrollLeft).toBe(0);
+  },
+  verifyLetterPanKeys = async function verifyLetterPanKeys(
+    user: UserEvent,
+    scroller: HTMLElement,
+  ): Promise<void> {
+    await user.keyboard("l");
+
+    expect(scroller.scrollLeft).toBe(PAN_STEP);
+
+    await user.keyboard("h");
+
+    expect(scroller.scrollLeft).toBe(0);
+
+    await user.keyboard("{Control>}l{/Control}");
+
+    expect(scroller.scrollLeft).toBe(SCROLL_CONTENT_WIDTH);
+
+    await user.keyboard("{Shift>}h{/Shift}");
+
+    expect(scroller.scrollLeft).toBe(0);
+  },
+  stubCapturingResizeObserver = function stubCapturingResizeObserver() {
+    const observers: (() => void)[] = [];
+
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        constructor(callback: () => void) {
+          observers.push(callback);
+        }
+        observe() {}
+        unobserve() {}
+        disconnect() {}
+      },
+    );
+
+    return observers;
+  },
+  stubWindowWidth = function stubWindowWidth(width: number): void {
+    rectMock.mockReturnValue({
+      bottom: 600,
+      height: 600,
+      left: 0,
+      right: width,
+      toJSON: () => ({}),
+      top: 0,
+      width,
+      x: 0,
+      y: 0,
+    });
+  },
+  notifyResizeObservers = async function notifyResizeObservers(
+    observers: (() => void)[],
+  ): Promise<void> {
+    await act(async () => {
+      observers.forEach((callback) => callback());
+    });
+  },
+  footerKeysElement = function footerKeysElement(
+    container: HTMLElement,
+  ): HTMLElement {
+    return requireElement(
+      container.querySelector<HTMLElement>(".table-footer-keys"),
+      "footer keys",
+    );
+  },
+  verifyPanHintShowsOnOverflow = async function verifyPanHintShowsOnOverflow(
+    container: HTMLElement,
+    observers: (() => void)[],
+  ): Promise<HTMLElement> {
+    const scroller = armHorizontalOverflow(container);
+
+    // A narrower window makes the table re-measure, which re-checks whether the
+    // Columns still overflow.
+    stubWindowWidth(OVERFLOW_WINDOW_WIDTH);
+    await notifyResizeObservers(observers);
+
+    expect(footerKeysElement(container).textContent).toContain("to pan");
+
+    return scroller;
+  },
+  verifyPanHintClearsWhenColumnsFit =
+    async function verifyPanHintClearsWhenColumnsFit(
+      container: HTMLElement,
+      observers: (() => void)[],
+    ): Promise<void> {
+      stubWindowWidth(FITTED_WINDOW_WIDTH);
+      await notifyResizeObservers(observers);
+
+      expect(footerKeysElement(container).textContent).not.toContain("to pan");
+    },
+  pointerDragToPan = async function pointerDragToPan(
+    user: UserEvent,
+    target: HTMLElement,
+    scroller: HTMLElement,
+  ): Promise<void> {
+    await user.pointer([
+      {
+        coords: { clientX: 900, clientY: 300 },
+        keys: "[MouseLeft>]",
+        target,
+      },
+      { coords: { clientX: 800, clientY: 300 }, target },
+      { keys: "[/MouseLeft]" },
+    ]);
+
+    await waitFor(() => {
+      expect(scroller.scrollLeft).toBe(DRAG_PAN_SCROLL_LEFT);
+    });
+  },
+  focusRowAndWaitActive = async function focusRowAndWaitActive(
+    row: HTMLElement,
+  ): Promise<void> {
+    await act(async () => {
+      row.focus();
+    });
+    await waitFor(() => {
+      expect(row).toHaveClass("table-row-link--active");
+    });
+  },
+  assertFirstRowKeepsPanFocus = function assertFirstRowKeepsPanFocus(
+    firstRow: HTMLElement,
+    secondRow: HTMLElement,
+  ): void {
+    expect(firstRow).toHaveFocus();
+    expect(firstRow).toHaveClass("table-row-link--active");
+    expect(secondRow).not.toHaveFocus();
+    expect(secondRow).not.toHaveClass("table-row-link--active");
+  },
+  assertStickyHeaderCell = function assertStickyHeaderCell(
+    container: HTMLElement,
+  ): void {
+    const header = requireElement(
+      container.querySelector<HTMLTableCellElement>(
+        "thead th.table-sticky-cell--end.table-sticky-end-right",
+      ),
+      "sticky header cell",
+    );
+
+    expect(header.style.getPropertyValue("--table-sticky-right")).toBe("0px");
+    // The header cell stays anonymous: the row menu explains itself.
+    expect(header.textContent).toBe("");
+  },
+  assertStickyBodyCell = function assertStickyBodyCell(
+    container: HTMLElement,
+  ): void {
+    const body = requireElement(
+      container.querySelector<HTMLTableCellElement>(
+        "tbody td.table-sticky-cell--end",
+      ),
+      "sticky actions cell",
+    );
+
+    expect(body.className).toContain("table-actions-cell");
+    // It is still the row's last cell, so the row's focus ring and selection
+    // Edge keep landing on it.
+    expect(body.cellIndex).toBe(
+      requireElement(body.closest<HTMLTableRowElement>("tr"), "actions row")
+        .cells.length - 1,
+    );
+  },
+  assertRightPinShadow = function assertRightPinShadow(
+    container: HTMLElement,
+  ): void {
+    const scroller = armHorizontalOverflow(container);
+
+    fireEvent.scroll(scroller);
+
+    expect(scroller.classList.contains("is-overflowing")).toBe(true);
+    expect(scroller.classList.contains("is-scrolled-end")).toBe(false);
+
+    scroller.scrollLeft = 600;
+    fireEvent.scroll(scroller);
+
+    expect(scroller.classList.contains("is-scrolled-end")).toBe(true);
+  },
+  verifyNarrowViewMenu = async function verifyNarrowViewMenu(
+    container: HTMLElement,
+    user: UserEvent,
+  ): Promise<void> {
+    const overflow = screen.getByRole("button", { name: "View options" });
+    let menu;
+
+    expect(
+      container.querySelector(".table-rail-actions .table-overflow-toggle"),
+    ).not.toBeNull();
+
+    await user.click(overflow);
+
+    menu = screen.getByRole("dialog", { name: "View options" });
+
+    // The same column choices the wide rail shows, inside the one menu.
+    expect(
+      within(menu).getByRole("checkbox", { name: "Tags" }),
+    ).toBeInTheDocument();
+    expect(
+      within(menu).getByRole("checkbox", { name: "Serial" }),
+    ).toBeInTheDocument();
+  };
+
+vi.mock("../lib/use-virtualizer", () => ({
+  default: ({ count }: { count: number }) => ({
+    getTotalSize: () => count * ROW_HEIGHT,
+    getVirtualItems: () =>
+      Array.from({ length: count }, (_, index) => ({
+        end: (index + 1) * ROW_HEIGHT,
+        index,
+        key: index,
+        size: ROW_HEIGHT,
+        start: index * ROW_HEIGHT,
+      })),
+    measureElement: () => {},
+    scrollToIndex: () => {},
+    scrollToOffset: () => {},
+  }),
+}));
+
+import apiModule from "../lib/api";
+
+class FakeResizeObserver {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+}
+
+let rectMock: MockInstance<() => DOMRect>;
+
+beforeEach(() => {
+  vi.stubGlobal("ResizeObserver", FakeResizeObserver);
+  rectMock = vi
+    .spyOn(HTMLElement.prototype, "getBoundingClientRect")
+    .mockReturnValue({
+      bottom: 600,
+      height: 600,
+      left: 0,
+      right: 1000,
+      toJSON: () => ({}),
+      top: 0,
+      width: 1000,
+      x: 0,
+      y: 0,
+    });
+  vi.mocked(getNotes).mockResolvedValue({
+    notes: [makeNote({ denomination: "ZZTEST", display_order: 1, id: 1 })],
+  });
+});
+
+describe("NotesTable column keyboard panning", () => {
+  test("Shift/Ctrl/Cmd + Left/Right jump to the first and last column", async () => {
+    expect.hasAssertions();
+
+    let { container } = renderTable(),
+      user = userEvent.setup();
+    await screen.findByText("ZZTEST");
+
+    const scroller = armHorizontalOverflow(container);
+
+    scroller.scrollLeft = 400;
+
+    await verifyEdgePanKeys(user, scroller);
+  });
+
+  test("keyboard pans use the smooth scroll path when the platform has one", async () => {
+    expect.hasAssertions();
+
+    const { container } = renderTable(),
+      user = userEvent.setup();
+    await screen.findByText("ZZTEST");
+    {
+      const scroller = armHorizontalOverflow(container),
+        scrollTo = vi.fn();
+
+      Object.defineProperty(scroller, "scrollTo", {
+        configurable: true,
+        value: scrollTo,
+      });
+
+      await user.keyboard("{Control>}{ArrowRight}{/Control}");
+
+      expect(scrollTo).toHaveBeenLastCalledWith({
+        behavior: "smooth",
+        left: 1600,
+      });
+
+      await user.keyboard("{ArrowRight}");
+
+      expect(scrollTo).toHaveBeenLastCalledWith({
+        behavior: "smooth",
+        left: 200,
+      });
+    }
+  });
+
+  test("h/l pan one step and with a modifier jump to the edge", async () => {
+    expect.hasAssertions();
+
+    let { container } = renderTable(),
+      user = userEvent.setup();
+    await screen.findByText("ZZTEST");
+
+    const scroller = armHorizontalOverflow(container);
+
+    await verifyLetterPanKeys(user, scroller);
+
+    // Caps Lock spells the alias uppercase without a held Shift; it still pans.
+    fireEvent.keyDown(window, { key: "L" });
+
+    expect(scroller.scrollLeft).toBe(PAN_STEP);
+
+    fireEvent.keyDown(window, { key: "H" });
+
+    expect(scroller.scrollLeft).toBe(0);
+  });
+
+  test("the footer offers the arrow keys only while the columns overflow", async () => {
+    expect.hasAssertions();
+
+    const observers = stubCapturingResizeObserver();
+
+    // The real observer is replaced by a capturing one so the test can fire the
+    // Table's re-measure itself: `jsdom` reports no layout, and the pan hint is
+    // Driven by the same measurement the pan gesture reads.
+    let { container } = renderTable(),
+      scroller: HTMLElement;
+
+    await screen.findByText("ZZTEST");
+
+    expect(footerKeysElement(container).textContent).not.toContain("to pan");
+
+    scroller = await verifyPanHintShowsOnOverflow(container, observers);
+
+    // Once the columns fit, the hint stops offering a gesture that would do
+    // Nothing.
+    Object.defineProperty(scroller, "scrollWidth", {
+      configurable: true,
+      value: 900,
+    });
+
+    await verifyPanHintClearsWhenColumnsFit(container, observers);
+  });
+
+  test("column keys are left for the platform when the columns fit the window", async () => {
+    expect.hasAssertions();
+
+    renderTable();
+    await screen.findByText("ZZTEST");
+
+    // The mocked scroller reports no horizontal overflow, so the edge jump
+    // And the one-step pan both decline to consume the key.
+    expect(
+      fireEvent.keyDown(window, { key: "ArrowRight", shiftKey: true }),
+    ).toBe(true);
+    expect(fireEvent.keyDown(window, { ctrlKey: true, key: "l" })).toBe(true);
+  });
+});
+
+describe("NotesTable column panning", () => {
+  test("dragging a row pans the table instead of selecting text", async () => {
+    expect.hasAssertions();
+
+    const { container } = renderTable(),
+      cell = await screen.findByText("ZZTEST"),
+      scroller = armHorizontalOverflow(container);
+
+    cell.dispatchEvent(
+      pointerEvent("pointerdown", {
+        button: 0,
+        clientX: 900,
+        clientY: 300,
+        pointerId: 7,
+        pointerType: "mouse",
+      }),
+    );
+    cell.dispatchEvent(
+      pointerEvent("pointermove", {
+        button: -1,
+        clientX: 800,
+        clientY: 300,
+        pointerId: 7,
+        pointerType: "mouse",
+      }),
+    );
+
+    await waitFor(() => {
+      expect(scroller.scrollLeft).toBe(DRAG_PAN_SCROLL_LEFT);
+    });
+
+    cell.dispatchEvent(
+      pointerEvent("pointerup", {
+        button: 0,
+        clientX: 800,
+        clientY: 300,
+        pointerId: 7,
+        pointerType: "mouse",
+      }),
+    );
+  });
+
+  test("panning from another row keeps the active row's focus and highlight", async () => {
+    expect.hasAssertions();
+
+    vi.mocked(getNotes).mockResolvedValue({
+      notes: [notePayload(1, "AAAA"), notePayload(2, "BBBB")],
+    });
+    const { container } = renderTable(),
+      user = userEvent.setup(),
+      first = await screen.findByText("AAAA"),
+      firstRow = requireElement(first.closest<HTMLElement>("tr"), "first row"),
+      second = await screen.findByText("BBBB"),
+      secondRow = requireElement(
+        second.closest<HTMLElement>("tr"),
+        "second row",
+      ),
+      scroller = armHorizontalOverflow(container);
+
+    await focusRowAndWaitActive(firstRow);
+    await pointerDragToPan(user, second, scroller);
+    assertFirstRowKeepsPanFocus(firstRow, secondRow);
+
+    // The pan captured the pointer, so the dragged row's own mouseup never
+    // Ran: keyboard focus after the pan must still paint the cursor.
+    await focusRowAndWaitActive(secondRow);
+
+    expect(firstRow).not.toHaveClass("table-row-link--active");
+  });
+
+  // A window switch mid-pan never delivers pointerup to the scroller, and the
+  // Capture can outlive the gesture. Blur ends the pan so the grabbing cursor
+  // Does not stick, and the next gesture starts clean.
+  test("switching windows mid-pan ends the pan", async () => {
+    expect.hasAssertions();
+
+    const { container } = renderTable(),
+      cell = await screen.findByText("ZZTEST"),
+      scroller = armHorizontalOverflow(container);
+
+    cell.dispatchEvent(
+      pointerEvent("pointerdown", {
+        button: 0,
+        clientX: 900,
+        clientY: 300,
+        pointerId: 7,
+        pointerType: "mouse",
+      }),
+    );
+    cell.dispatchEvent(
+      pointerEvent("pointermove", {
+        button: -1,
+        clientX: 800,
+        clientY: 300,
+        pointerId: 7,
+        pointerType: "mouse",
+      }),
+    );
+
+    await waitFor(() => {
+      expect(scroller).toHaveClass("is-panning");
+    });
+
+    fireEvent.blur(window);
+
+    expect(scroller).not.toHaveClass("is-panning");
+
+    cell.dispatchEvent(
+      pointerEvent("pointerdown", {
+        button: 0,
+        clientX: 900,
+        clientY: 300,
+        pointerId: 8,
+        pointerType: "mouse",
+      }),
+    );
+    cell.dispatchEvent(
+      pointerEvent("pointermove", {
+        button: -1,
+        clientX: 850,
+        clientY: 300,
+        pointerId: 8,
+        pointerType: "mouse",
+      }),
+    );
+
+    await waitFor(() => {
+      expect(scroller.scrollLeft).toBe(RESUME_PAN_SCROLL_LEFT);
+    });
+  });
+
+  test("pins the row actions to the right edge, header and body", async () => {
+    expect.hasAssertions();
+
+    const { container } = renderTable();
+
+    await screen.findByText("ZZTEST");
+
+    assertStickyHeaderCell(container);
+    assertStickyBodyCell(container);
+  });
+
+  test("shows the right pin's shadow only while content is panned under it", async () => {
+    expect.hasAssertions();
+
+    const { container } = renderTable();
+
+    await screen.findByText("ZZTEST");
+
+    assertRightPinShadow(container);
+  });
+
+  test("reserves the bulk pill's height in the scroll range", async () => {
+    expect.hasAssertions();
+
+    const user = userEvent.setup(),
+      { container } = renderTable();
+
+    await screen.findByText("ZZTEST");
+
+    {
+      const content = requireElement(
+        container.querySelector(".table-scroll-content"),
+        "scroll content",
+      );
+
+      expect(content.classList.contains("has-bulk-bar")).toBe(false);
+    }
+
+    await user.click(screen.getByRole("checkbox", { name: "Select ZZTEST" }));
+
+    expect(
+      container
+        .querySelector(".table-scroll-content")
+        ?.classList.contains("has-bulk-bar"),
+    ).toBe(true);
+  });
+
+  test("folds the view controls into one menu on a narrow card", async () => {
+    expect.hasAssertions();
+
+    stubWindowWidth(OVERFLOW_WINDOW_WIDTH);
+    const user = userEvent.setup(),
+      { container } = renderTable();
+
+    await screen.findByText("ZZTEST");
+
+    await verifyNarrowViewMenu(container, user);
+  });
+});

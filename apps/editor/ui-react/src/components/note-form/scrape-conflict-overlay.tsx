@@ -1,0 +1,209 @@
+import type { ConflictDecision, ScrapeConflict } from "../../lib/note-scrape";
+import type { NoteScrapeController } from "../../lib/use-note-scrape";
+import type { ReactNode } from "react";
+
+interface ScrapeControllerProps {
+  scrape: NoteScrapeController;
+}
+
+interface ScrapeConflictCardProps {
+  conflict: ScrapeConflict;
+  scrape: NoteScrapeController;
+}
+
+interface ConflictChoice {
+  label: string;
+  value: ConflictDecision;
+}
+
+interface ScrapeConflictChoiceProps {
+  checked: boolean;
+  inputName: string;
+  label: string;
+  onSelect: () => void;
+}
+
+interface ScrapeConflictFrameProps {
+  children: ReactNode;
+}
+
+interface ScrapeConflictValueProps {
+  label: string;
+  value: string;
+}
+
+let conflictChoices: ConflictChoice[] = [
+    { label: "Keep current", value: "keep" },
+    { label: "Use scraped", value: "replace" },
+  ],
+  ScrapeConflictHeader = function ScrapeConflictHeader({
+    scrape,
+  }: ScrapeControllerProps) {
+    let filledSuffix;
+    if (scrape.scrapeProgress.count === 1) {
+      filledSuffix = " was";
+    } else {
+      filledSuffix = "s were";
+    }
+    return (
+      <div className="panel-heading">
+        <div>
+          <p className="eyebrow">Scrape review</p>
+          <h1>Review scraped conflicts</h1>
+          <p>
+            {scrape.scrapeConflicts.length} conflicting field
+            {scrape.scrapeConflicts.length !== 1 && "s"} need a decision.
+          </p>
+          {Boolean(scrape.scrapeProgress.count) && (
+            <p className="muted">
+              {scrape.scrapeProgress.count} empty field
+              {filledSuffix} filled automatically.
+            </p>
+          )}
+        </div>
+        <div className="inline-actions">
+          <button
+            className="button"
+            onClick={scrape.handleKeepAllScrapedConflictsCurrent}
+            type="button"
+          >
+            Keep all current
+          </button>
+          <button
+            className="button"
+            onClick={scrape.handleUseAllScrapedConflicts}
+            type="button"
+          >
+            Use all scraped
+          </button>
+        </div>
+      </div>
+    );
+  },
+  ScrapeConflictValue = function ScrapeConflictValue({
+    label,
+    value,
+  }: ScrapeConflictValueProps) {
+    return (
+      <div className="scrape-conflict-value-block">
+        <span className="eyebrow">{label}</span>
+        <p>{value}</p>
+      </div>
+    );
+  },
+  ScrapeConflictChoice = function ScrapeConflictChoice({
+    checked,
+    inputName,
+    label,
+    onSelect,
+  }: ScrapeConflictChoiceProps) {
+    return (
+      <label className="scrape-conflict-choice">
+        <input
+          checked={checked}
+          name={inputName}
+          onChange={onSelect}
+          type="radio"
+        />
+        <span>{label}</span>
+      </label>
+    );
+  },
+  ScrapeConflictCard = function ScrapeConflictCard({
+    conflict,
+    scrape,
+  }: ScrapeConflictCardProps) {
+    const inputName = `scrape-conflict-${conflict.fieldName}`,
+      selection = scrape.scrapeConflictSelections[conflict.fieldName] ?? "keep";
+
+    return (
+      <div className="scrape-conflict-card">
+        <div className="scrape-conflict-card-header">
+          <h2>{conflict.label}</h2>
+        </div>
+        <div className="scrape-conflict-values">
+          <ScrapeConflictValue label="Current" value={conflict.currentValue} />
+          <ScrapeConflictValue label="Scraped" value={conflict.scrapedValue} />
+        </div>
+        <div
+          className="scrape-conflict-choice-row"
+          role="radiogroup"
+          aria-label={`${conflict.label} scrape decision`}
+        >
+          {conflictChoices.map((choice) => (
+            <ScrapeConflictChoice
+              checked={selection === choice.value}
+              inputName={inputName}
+              key={choice.value}
+              label={choice.label}
+              onSelect={() =>
+                scrape.handleScrapeConflictSelection(
+                  conflict.fieldName,
+                  choice.value,
+                )
+              }
+            />
+          ))}
+        </div>
+      </div>
+    );
+  },
+  ScrapeConflictPanel = function ScrapeConflictPanel({
+    scrape,
+  }: ScrapeControllerProps) {
+    return (
+      <div className="panel scrape-conflict-panel">
+        <ScrapeConflictHeader scrape={scrape} />
+
+        <div className="scrape-conflict-list">
+          {scrape.scrapeConflicts.map((conflict) => (
+            <ScrapeConflictCard
+              conflict={conflict}
+              key={conflict.fieldName}
+              scrape={scrape}
+            />
+          ))}
+        </div>
+
+        <div className="scrape-conflict-footer">
+          <button
+            className="button"
+            onClick={scrape.handleCancelScrapeConflicts}
+            type="button"
+          >
+            Cancel
+          </button>
+          <button
+            className="button button-primary"
+            onClick={scrape.handleApplyScrapeConflictSelections}
+            type="button"
+          >
+            Apply selected changes
+          </button>
+        </div>
+      </div>
+    );
+  },
+  ScrapeConflictFrame = function ScrapeConflictFrame({
+    children,
+  }: ScrapeConflictFrameProps) {
+    return (
+      <div className="edit-note-overlay-frame">
+        <div className="edit-note-overlay-content">{children}</div>
+      </div>
+    );
+  };
+
+const ScrapeConflictOverlay = function ScrapeConflictOverlay({
+  scrape,
+}: ScrapeControllerProps) {
+  return (
+    <section className="edit-note-overlay scrape-conflict-overlay">
+      <ScrapeConflictFrame>
+        <ScrapeConflictPanel scrape={scrape} />
+      </ScrapeConflictFrame>
+    </section>
+  );
+};
+
+export default ScrapeConflictOverlay;

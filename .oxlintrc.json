@@ -236,8 +236,8 @@
     "unicorn/escape-case": "error",
     "unicorn/explicit-length-check": "error",
     "unicorn/explicit-timer-delay": "error",
-    // React components use PascalCase and tests use dotted names.
-    "unicorn/filename-case": "off",
+    // Files and directories use kebab-case.
+    "unicorn/filename-case": "error",
     "unicorn/import-style": "error",
     "unicorn/new-for-builtins": "error",
     "unicorn/no-abusive-eslint-disable": "error",

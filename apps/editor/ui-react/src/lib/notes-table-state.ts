@@ -1,0 +1,270 @@
+import type { SortDirection, VisibleTableState } from "../types/domain";
+import tableColumnsModule from "./table-columns";
+import tableViewStateModule from "./table-view-state";
+
+// Table *structure* is a per-collection preference: how the rows are ordered
+// And which columns are on screen. Filters, the search query and the selected
+// Rows are view state that dies with the view, so they never reach storage.
+//
+// One key per collection keeps every structural setting together and lets the
+// Shape grow. The two older keys are dropped on load: the global table state
+// (sort + filters) and the per-collection column list.
+let {
+    clearDesktopCollectionTableStates,
+    defaultVisibleColumnKeysFor,
+    keepsADataColumnIn,
+    normalizeVisibleColumnKeysFor,
+    readDesktopTableStates,
+    readStoredTableState,
+    removeDesktopTableState,
+    writeDesktopTableState,
+    writeStoredTableState,
+  } = tableViewStateModule,
+  { defaultSortKey, tableColumns, validSortKeys } = tableColumnsModule,
+  tableStateStorageKeyPrefix = "noteharbor.notesTableState",
+  legacyColumnsStorageKeyPrefix = "noteharbor.notesTableColumns",
+  isPersistableCollectionId = function isPersistableCollectionId(
+    collectionId: number,
+  ): boolean {
+    return Number.isInteger(collectionId) && collectionId > 0;
+  },
+  normalizeVisibleColumnKeys = function normalizeVisibleColumnKeys(
+    value: unknown,
+  ): string[] {
+    return normalizeVisibleColumnKeysFor(tableColumns, value);
+  },
+  storedTableStateKeys = function storedTableStateKeys(): string[] {
+    const keys: string[] = [];
+
+    for (let index = 0; index < window.localStorage.length; index += 1) {
+      const key = window.localStorage.key(index);
+
+      if (key?.startsWith(`${tableStateStorageKeyPrefix}.`)) {
+        keys.push(key);
+      }
+    }
+
+    return keys;
+  },
+  hydrateStoredTableState = function hydrateStoredTableState(
+    rawCollectionId: string,
+    storedTableState: unknown,
+  ): void {
+    const collectionId = Number.parseInt(rawCollectionId, 10),
+      tableState: unknown = storedTableState,
+      storageKey = tableStateStorageKey(collectionId);
+
+    if (
+      String(collectionId) !== rawCollectionId ||
+      !isPersistableCollectionId(collectionId) ||
+      !tableState ||
+      typeof tableState !== "object" ||
+      Array.isArray(tableState)
+    ) {
+      return;
+    }
+
+    if (window.localStorage.getItem(storageKey) != undefined) {
+      return;
+    }
+
+    window.localStorage.setItem(storageKey, JSON.stringify(tableState));
+  },
+  parseStoredSortKey = function parseStoredSortKey(value: unknown): string {
+    if (typeof value === "string" && validSortKeys.has(value)) {
+      return value;
+    }
+    return defaultSortKey;
+  },
+  parseStoredSortDirection = function parseStoredSortDirection(
+    value: unknown,
+  ): SortDirection {
+    if (value === "desc") {
+      return "desc";
+    }
+    return "asc";
+  },
+  readTableState = function readTableState(
+    collectionId: number,
+  ): VisibleTableState | undefined {
+    const parsedValue = readStoredTableState(
+      tableStateStorageKey(collectionId),
+    );
+
+    if (!parsedValue) {
+      return undefined;
+    }
+
+    return {
+      sortDirection: parseStoredSortDirection(parsedValue.sortDirection),
+      sortKey: parseStoredSortKey(parsedValue.sortKey),
+      visibleColumnKeys: normalizeVisibleColumnKeys(
+        parsedValue.visibleColumnKeys,
+      ),
+    };
+  };
+
+const tableStateStorageKey = function tableStateStorageKey(
+    collectionId: number,
+  ): string {
+    return `${tableStateStorageKeyPrefix}.${collectionId}`;
+  },
+  // Runs once before the app mounts. A `localStorage` key already present wins,
+  // Because it belongs to the current session and is at least as new as the
+  // File.
+  hydrateDesktopTableStates =
+    async function hydrateDesktopTableStates(): Promise<void> {
+      if (typeof window === "undefined") {
+        return;
+      }
+
+      const storedStates = await readDesktopTableStates();
+
+      if (!storedStates) {
+        return;
+      }
+
+      for (const [rawCollectionId, storedTableState] of Object.entries(
+        storedStates,
+      )) {
+        hydrateStoredTableState(rawCollectionId, storedTableState);
+      }
+    },
+  defaultVisibleColumnKeys = function defaultVisibleColumnKeys(): string[] {
+    return defaultVisibleColumnKeysFor(tableColumns);
+  },
+  defaultTableState = function defaultTableState(): VisibleTableState {
+    return {
+      sortDirection: "asc",
+      sortKey: defaultSortKey,
+      visibleColumnKeys: defaultVisibleColumnKeys(),
+    };
+  },
+  // Hiding is only a choice for field columns; at least one of them must stay
+  // Visible so the table is never reduced to identity columns alone.
+  keepsADataColumn = function keepsADataColumn(
+    columnKeys: readonly string[],
+  ): boolean {
+    return keepsADataColumnIn(tableColumns, columnKeys);
+  },
+  loadTableState = function loadTableState(
+    collectionId: number,
+  ): VisibleTableState {
+    if (
+      !isPersistableCollectionId(collectionId) ||
+      typeof window === "undefined"
+    ) {
+      return defaultTableState();
+    }
+
+    const storedState = readTableState(collectionId);
+
+    if (!storedState) {
+      return defaultTableState();
+    }
+
+    return storedState;
+  },
+  saveTableState = function saveTableState(
+    collectionId: number,
+    tableState: VisibleTableState,
+  ): void {
+    if (
+      !isPersistableCollectionId(collectionId) ||
+      typeof window === "undefined"
+    ) {
+      return;
+    }
+
+    const storedState = {
+      sortDirection: tableState.sortDirection,
+      sortKey: tableState.sortKey,
+      visibleColumnKeys: tableState.visibleColumnKeys,
+    };
+
+    writeStoredTableState(tableStateStorageKey(collectionId), storedState);
+    writeDesktopTableState(String(collectionId), storedState);
+  },
+  // A deleted collection cannot be visited again, so its saved structure would
+  // Only leak. Pruning against the live collection list keeps one key per
+  // Collection and no more.
+  pruneTableStates = function pruneTableStates(collectionIds: number[]): void {
+    if (!Array.isArray(collectionIds) || typeof window === "undefined") {
+      return;
+    }
+
+    const liveKeys = new Set(collectionIds.map(tableStateStorageKey));
+
+    for (const key of storedTableStateKeys()) {
+      if (liveKeys.has(key)) {
+        continue;
+      }
+
+      window.localStorage.removeItem(key);
+
+      const collectionId = Number.parseInt(
+        key.slice(`${tableStateStorageKeyPrefix}.`.length),
+        10,
+      );
+
+      if (isPersistableCollectionId(collectionId)) {
+        removeDesktopTableState(String(collectionId));
+      }
+    }
+  },
+  // An import renumbers collections (and the archive itself renumbers them on
+  // Export), so an id-keyed payload would attach to whatever collection lands on
+  // That id next. Every collection's table structure starts fresh after a
+  // Successful import; the All notes screen's own entry is not id-keyed and is
+  // Left alone.
+  clearAllTableStates = function clearAllTableStates(): void {
+    if (typeof window === "undefined") {
+      return;
+    }
+
+    for (const key of storedTableStateKeys()) {
+      window.localStorage.removeItem(key);
+    }
+
+    clearDesktopCollectionTableStates();
+    clearLegacyTableState();
+  },
+  // The state this module replaces was written under a global key (with filters
+  // And selection in it) and a per-collection column key. Nothing reads them any
+  // More, so a single sweep keeps `localStorage` free of dead settings.
+  clearLegacyTableState = function clearLegacyTableState(): void {
+    if (typeof window === "undefined") {
+      return;
+    }
+
+    const legacyKeys: string[] = [];
+
+    for (let index = 0; index < window.localStorage.length; index += 1) {
+      const key = window.localStorage.key(index);
+
+      if (
+        key === tableStateStorageKeyPrefix ||
+        key?.startsWith(`${legacyColumnsStorageKeyPrefix}.`)
+      ) {
+        legacyKeys.push(key);
+      }
+    }
+
+    for (const key of legacyKeys) {
+      window.localStorage.removeItem(key);
+    }
+  },
+  notesTableStateModule = {
+    clearAllTableStates,
+    clearLegacyTableState,
+    defaultTableState,
+    defaultVisibleColumnKeys,
+    hydrateDesktopTableStates,
+    keepsADataColumn,
+    loadTableState,
+    pruneTableStates,
+    saveTableState,
+    tableStateStorageKey,
+  };
+
+export default notesTableStateModule;
