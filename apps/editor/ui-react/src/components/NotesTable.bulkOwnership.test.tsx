@@ -140,6 +140,7 @@ async function chooseOwnership(
 
 describe("bulk ownership from the selection bar", () => {
   test("one Ownership… action opens a panel and writes only after Apply", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     renderTable();
 
@@ -193,6 +194,7 @@ describe("bulk ownership from the selection bar", () => {
   });
 
   test("Unowned writes only the selected rows, in table order", async () => {
+    expect.hasAssertions();
     notesDb = [
       note(1, "AAAA", true),
       note(2, "BBBB", true),
@@ -223,6 +225,7 @@ describe("bulk ownership from the selection bar", () => {
   });
 
   test("Escape closes the panel without writing", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     renderTable();
 
@@ -245,6 +248,7 @@ describe("bulk ownership from the selection bar", () => {
   });
 
   test("a failed write keeps the panel and names the failure", async () => {
+    expect.hasAssertions();
     vi.mocked(updateNotesOwned).mockRejectedValueOnce(
       new Error("Ownership could not be saved."),
     );

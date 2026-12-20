@@ -37,6 +37,7 @@ afterEach(() => {
 
 describe("formatNoteAsTsvRow", () => {
   test("joins fields with tabs and flattens whitespace", () => {
+    expect.hasAssertions();
     const row = formatNoteAsTsvRow(
       makeNote({
         denomination: "  20\tlei ",
@@ -72,6 +73,7 @@ describe("formatNoteAsTsvRow", () => {
   });
 
   test("normalizes mixed tag shapes and skips empty ones", () => {
+    expect.hasAssertions();
     const row = formatNoteAsTsvRow(
         makeNote({
           tags: [
@@ -88,6 +90,7 @@ describe("formatNoteAsTsvRow", () => {
   });
 
   test("writes an empty tags cell when the value is not an array", () => {
+    expect.hasAssertions();
     const row = formatNoteAsTsvRow(
       makeNote({
         tags: "silver" as unknown as Note["tags"],
@@ -100,6 +103,7 @@ describe("formatNoteAsTsvRow", () => {
 
 describe("parseNoteDetailsFromClipboardText", () => {
   test("parses a single tab-separated row and trims fields", () => {
+    expect.hasAssertions();
     const parsed = parseNoteDetailsFromClipboardText(
       " 20 lei \t1877\tFr. 1\tPMG\t65\t\t123\turl\tone, two , ,three\t note \r\n",
     );
@@ -119,6 +123,7 @@ describe("parseNoteDetailsFromClipboardText", () => {
   });
 
   test("rejects empty, multi-line, and wrong-width text", () => {
+    expect.hasAssertions();
     expect(() => parseNoteDetailsFromClipboardText("")).toThrow(
       "expected format",
     );
@@ -134,6 +139,7 @@ describe("parseNoteDetailsFromClipboardText", () => {
   });
 
   test("parses an empty tags cell as an empty list", () => {
+    expect.hasAssertions();
     const parsed = parseNoteDetailsFromClipboardText("\t\t\t\t\t\t\t\t\t");
 
     expect(parsed.tags).toEqual([]);
@@ -142,6 +148,7 @@ describe("parseNoteDetailsFromClipboardText", () => {
 
 describe("clipboard helpers", () => {
   test("copyTextToClipboard uses the async clipboard when available", async () => {
+    expect.hasAssertions();
     const writeText = vi.fn(async () => {});
     setClipboard({ writeText });
 
@@ -151,6 +158,7 @@ describe("clipboard helpers", () => {
   });
 
   test("copyTextToClipboard falls back to a hidden textarea and execCommand", async () => {
+    expect.hasAssertions();
     const execCommand = vi.fn(() => true);
     Object.defineProperty(document, "execCommand", {
       configurable: true,
@@ -176,6 +184,7 @@ describe("clipboard helpers", () => {
   });
 
   test("readTextFromClipboard reads when supported and throws otherwise", async () => {
+    expect.hasAssertions();
     const readText = vi.fn(async () => "clip");
     setClipboard({ readText });
 

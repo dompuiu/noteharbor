@@ -5,6 +5,7 @@ import { ShowcaseAddCard } from "./ShowcaseAddCard";
 
 describe("ShowcaseAddCard", () => {
   test("names the things a card adds, not the screen's level", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup(),
       onAdd = vi.fn();
     render(<ShowcaseAddCard onAdd={onAdd} />);

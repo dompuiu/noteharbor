@@ -53,6 +53,7 @@ function atRule(source: string, header: string): string | null {
 // concatenates it. Check every file closes its last top-level rule.
 describe("style feature files", () => {
   test("each file ends a complete rule and balances its braces", () => {
+    expect.hasAssertions();
     for (const file of STYLE_FILES) {
       const source = readFileSync(
         path.join(process.cwd(), "src", "styles", file),
@@ -77,10 +78,12 @@ describe("style feature files", () => {
 
 describe("table styles", () => {
   test("defines the zebra row tint token", () => {
+    expect.hasAssertions();
     expect(styles).toMatch(/--row-zebra:\s*rgba\(37,\s*40,\s*43,\s*0\.035\)/);
   });
 
   test("odd rows carry the zebra tint", () => {
+    expect.hasAssertions();
     expect(styles).toMatch(
       /\.table-row-link--zebra\s*\{\s*background:\s*var\(--row-zebra\)/,
     );
@@ -89,6 +92,7 @@ describe("table styles", () => {
   // Selected rows sit a shade stronger than the hover wash (0.09 against
   // 0.07). The accent edge and the checkbox still carry the selection state.
   test("the selected row tint is darker than the hover tint", () => {
+    expect.hasAssertions();
     expect(styles).toMatch(/--row-selected:\s*rgba\(184,\s*0,\s*0,\s*0\.09\)/);
     expect(styles).toMatch(/--accent-soft:\s*rgba\(184,\s*0,\s*0,\s*0\.07\)/);
   });
@@ -96,6 +100,7 @@ describe("table styles", () => {
   // Selection is painted on the cells and outranks the zebra stripe and the
   // hover/focus/active wash.
   test("a selected row carries the accent tint", () => {
+    expect.hasAssertions();
     expect(styles).toMatch(
       /\.table-row-link--selected > td\s*\{\s*background-color:\s*var\(--row-selected\)/,
     );
@@ -105,6 +110,7 @@ describe("table styles", () => {
   // hovered or focused striped row matches a plain one and its pinned columns.
   // Selection is one of those states.
   test("hover, focus, the cursor and selection drop the zebra stripe", () => {
+    expect.hasAssertions();
     const states = requireMatch(
       styles,
       /\.table-row-link--zebra:hover,\s*\n[\s\S]*?\{([^}]*)\}/,
@@ -120,6 +126,7 @@ describe("table styles", () => {
   // A selected row must not lose its wash when the pointer or keyboard cursor
   // arrives: the selection tint stays, while the cursor adds its own ring.
   test("a selected row keeps its tint on hover, focus and the keyboard cursor", () => {
+    expect.hasAssertions();
     const tint = requireMatch(
       styles,
       /\.table-row-link--selected:hover > td,[\s\S]*?\{([^}]*)\}/,
@@ -147,6 +154,7 @@ describe("table styles", () => {
   // pinned cells only lay the accent wash over the opaque surface. A stripe
   // repeated here would make hovered striped rows darker than plain ones.
   test("hover, focus and the cursor paint one tint on every cell", () => {
+    expect.hasAssertions();
     const pinned = requireMatch(
       styles,
       /\.table-row-link:hover > \.table-sticky-cell,[\s\S]*?\{([^}]*)\}/,
@@ -175,6 +183,7 @@ describe("table styles", () => {
   // Keeping it off `::after` leaves the end-of-block divider untouched on
   // selected rows.
   test("the selected edge sits on the pinned drag cell above the handle", () => {
+    expect.hasAssertions();
     const cell = requireMatch(styles, /td\.drag-cell\s*\{([^}]*)\}/);
     expect(cell).not.toBeNull();
     expect(cell[1]).toMatch(/position:\s*sticky/);
@@ -224,6 +233,7 @@ describe("table styles", () => {
   // the halo; clipping the control removes them, and the halo is painted on
   // the cell because `clip-path` would clip a shadow on the input.
   test("the row checkbox draws focus as a clipped halo on the cell", () => {
+    expect.hasAssertions();
     const clipped = requireMatch(
       styles,
       /\.table-sticky-cell\.align-center > input\[type="checkbox"\]\s*\{([^}]*)\}/,
@@ -270,6 +280,7 @@ describe("table styles", () => {
   // so showing it never pushes the scroller or leaves a gap below the table.
   // The shell is its containing block, so the pill stays inside the card.
   test("the bulk bar floats over the rows inside the table shell", () => {
+    expect.hasAssertions();
     expect(styles).toMatch(/\.table-shell\s*\{[^}]*position:\s*relative/);
     expect(styles).toMatch(
       /\.table-shell\s*\{[^}]*display:\s*flex;[^}]*flex-direction:\s*column/,
@@ -303,6 +314,7 @@ describe("table styles", () => {
   });
 
   test("the overlay scrollbar stays inside the rows viewport", () => {
+    expect.hasAssertions();
     expect(styles).toMatch(/\.table-viewport\s*\{[^}]*position:\s*relative/);
   });
 
@@ -312,6 +324,7 @@ describe("table styles", () => {
   // only appears from measured heights, which jsdom reports as zero), so the
   // contract lives in the stylesheet instead of a rendered assertion.
   test("the scrollbar gutter keeps one cell size for header and body", () => {
+    expect.hasAssertions();
     const gutter = requireMatch(styles, /\.table-gutter-cell\s*\{([^}]*)\}/);
 
     expect(gutter).not.toBeNull();
@@ -324,6 +337,7 @@ describe("table styles", () => {
   // The gutter removes the pale strip before the scrollbar, not the scrollbar
   // itself: the track stays opaque behind the thumb.
   test("the overlay scrollbar keeps an opaque track and thumb", () => {
+    expect.hasAssertions();
     const track = requireMatch(styles, /\.table-vtrack\s*\{([^}]*)\}/),
       thumb = requireMatch(styles, /\.table-vthumb\s*\{([^}]*)\}/);
 
@@ -336,6 +350,7 @@ describe("table styles", () => {
   // The footer is a band below the table card, not an overlay and not part of
   // the bordered shell: it keeps its own fixed-size slot, on one line.
   test("the footer hint sits outside the table shell", () => {
+    expect.hasAssertions();
     const hint = requireMatch(styles, /\.table-footer-hint\s*\{([^}]*)\}/);
     expect(hint).not.toBeNull();
     expect(hint[1]).toMatch(/flex:\s*0\s+0\s+auto/);
@@ -374,6 +389,7 @@ describe("table styles", () => {
   });
 
   test("sort buttons tint with accent-soft on hover", () => {
+    expect.hasAssertions();
     expect(styles).toMatch(
       /\.sort-button:hover\s*\{\s*background:\s*var\(--accent-soft\)/,
     );
@@ -387,6 +403,7 @@ describe("table styles", () => {
   // sorts before activation, and sits outside the hover guard because a touch
   // screen with a physical keyboard never matches :hover.
   test("sort buttons tint with accent-soft on keyboard focus", () => {
+    expect.hasAssertions();
     const focus = requireMatch(
       styles,
       /\.sort-button:focus-visible\s*\{([^}]*)\}/,
@@ -421,6 +438,7 @@ describe("table styles", () => {
   // head: it hugs the text and is pulled 6px left so the label still lines up
   // with the cell padding.
   test("sort buttons hug their label instead of filling the cell", () => {
+    expect.hasAssertions();
     const button = requireMatch(styles, /\.sort-button\s*\{([^}]*)\}/);
     expect(button).not.toBeNull();
     expect(button[1]).toMatch(/display:\s*inline-flex/);
@@ -430,6 +448,7 @@ describe("table styles", () => {
   });
 
   test("sort bubbles leave breathing room around the label", () => {
+    expect.hasAssertions();
     expect(styles).toMatch(
       /\.sort-button\s*\{[^}]*padding:\s*4px 6px[^}]*border-radius:\s*7px/,
     );
@@ -440,6 +459,7 @@ describe("table styles", () => {
   // and its 2px ring past the cell's right edge, where the next pinned header
   // paints over the ring.
   test("the compact order header keeps its sort ring inside the cell", () => {
+    expect.hasAssertions();
     expect(styles).toMatch(
       /\.table-shell thead th\.table-order-cell\s*\{[^}]*padding-left:\s*4px[^}]*padding-right:\s*4px/,
     );
@@ -454,12 +474,14 @@ describe("table styles", () => {
   });
 
   test("the sorted column stands out in accent-strong", () => {
+    expect.hasAssertions();
     expect(styles).toMatch(
       /\.sort-button--active\s*\{\s*color:\s*var\(--accent-strong\)/,
     );
   });
 
   test("a filled column filter stands out with the accent border", () => {
+    expect.hasAssertions();
     expect(styles).toMatch(/\.filter-input--active/);
     expect(styles).toMatch(/\.tags-filter-combobox:has\(\.tags-filter-chip\)/);
   });
@@ -469,6 +491,7 @@ describe("table styles", () => {
   // fixed 400px: the rail's primary control, so neither the hint's length nor
   // the trailing cluster decides its width.
   test("the scoped field matches the column filters' height and flex basis", () => {
+    expect.hasAssertions();
     const search = requireMatch(styles, /^\.table-search-input\s*\{([^}]*)\}/m);
     expect(search).not.toBeNull();
     expect(search[1]).toMatch(/height:\s*36px/);
@@ -520,6 +543,7 @@ describe("table styles", () => {
   // Editor share one box, one chevron and one option list — never a native
   // control or a second, drifting menu style.
   test("every select wears the tag field's combobox chrome", () => {
+    expect.hasAssertions();
     const wrap = requireMatch(styles, /^\.select-wrap\s*\{([^}]*)\}/m);
     expect(wrap).not.toBeNull();
     expect(wrap[1]).toMatch(/display:\s*flex/);
@@ -550,6 +574,7 @@ describe("table styles", () => {
   // The placeholder takes the same AA tone as every other quiet field. The
   // prototype's lighter hint tone measured 2.34:1 on this ground.
   test("the filter input placeholder uses the AA-safe tone", () => {
+    expect.hasAssertions();
     const placeholder = requireMatch(
       styles,
       /^\.table-search-input::placeholder\s*\{([^}]*)\}/m,
@@ -566,6 +591,7 @@ describe("table styles", () => {
   // The idle rule teaches the commit model in the chips' own slot and keeps
   // the rail to one line by truncating. The connectors stay one role.
   test("the idle hint takes the chips' cell and the connectors keep one voice", () => {
+    expect.hasAssertions();
     const hint = requireMatch(styles, /^\.table-filter-hint\s*\{([^}]*)\}/m);
     expect(hint).not.toBeNull();
     expect(hint[1]).toMatch(/grid-area:\s*chips/);
@@ -598,6 +624,7 @@ describe("table styles", () => {
   // The commit mode lives inside the field as a pointer button, not a chip:
   // hover turns it accent red and keyboard focus repeats the app's 2px ring.
   test("the filter mode control is a pointer button with a hover and focus ring", () => {
+    expect.hasAssertions();
     const mode = requireMatch(styles, /^\.table-filter-mode\s*\{([^}]*)\}/m);
     expect(mode).not.toBeNull();
     expect(mode[1]).toMatch(/cursor:\s*pointer/);
@@ -642,6 +669,7 @@ describe("table styles", () => {
   // stays above the field's focus glow, which `.table-shell { overflow:
   // hidden }` would otherwise crop.
   test("the filter bar rides in the table card's rail", () => {
+    expect.hasAssertions();
     const rail = requireMatch(styles, /^\.table-rail\s*\{([^}]*)\}/m);
     expect(rail).not.toBeNull();
     // A three-cell grid, so a line break can never move the controls: the
@@ -743,6 +771,7 @@ describe("table styles", () => {
   // their words, then their controls, rather than wrapping; the chip line is
   // outside these queries because it is always its own row.
   test("a narrow card sheds words before it wraps", () => {
+    expect.hasAssertions();
     const shell = requireMatch(styles, /^\.table-shell\s*\{([^}]*)\}/m);
     expect(shell).not.toBeNull();
     expect(shell[1]).toMatch(/container-type:\s*inline-size/);
@@ -791,6 +820,7 @@ describe("table styles", () => {
   });
 
   test("the row actions pin to the right edge with a mirrored shadow", () => {
+    expect.hasAssertions();
     const pin = requireMatch(
       styles,
       /^\.table-sticky-cell--end\s*\{([^}]*)\}/m,
@@ -826,6 +856,7 @@ describe("table styles", () => {
   });
 
   test("the bulk pill extends the scroll range instead of hiding the last row", () => {
+    expect.hasAssertions();
     const reserve = requireMatch(
       styles,
       /^\.table-scroll-content\.has-bulk-bar\s*\{([^}]*)\}/m,
@@ -836,6 +867,7 @@ describe("table styles", () => {
   });
 
   test("find floats over the view instead of taking the rail", () => {
+    expect.hasAssertions();
     const find = requireMatch(styles, /^\.table-find-bar\s*\{([^}]*)\}/m);
     expect(find).not.toBeNull();
     // A card in the viewport's corner: absolutely placed, capped at 560px and
@@ -853,6 +885,7 @@ describe("table styles", () => {
   // "and". One chip per unit is also what lets a long run of ORed values wrap
   // between chips instead of overflowing under the rail's controls.
   test("a connector travels with its chip", () => {
+    expect.hasAssertions();
     const unit = requireMatch(styles, /^\.table-filter-unit\s*\{([^}]*)\}/m);
     expect(unit).not.toBeNull();
     expect(unit[1]).toMatch(/display:\s*inline-flex/);
@@ -865,6 +898,7 @@ describe("table styles", () => {
   // the view is dirty, and the rail never shows a hole for a control that is
   // not there.
   test("the rail reserves no slot for the reset control", () => {
+    expect.hasAssertions();
     expect(styles).not.toMatch(/\.table-reset-slot/);
 
     // Reset carries no class or rule of its own: the cluster's shared gap
@@ -879,6 +913,7 @@ describe("table styles", () => {
   // wider than the card, so the frame pins to the visible scrollport instead of
   // centring somewhere past the card's right edge.
   test("the empty state centres in the rows region", () => {
+    expect.hasAssertions();
     expect(styles).toMatch(
       /\.table-scroll-content\.is-empty-view\s*\{\s*height:\s*100%/,
     );
@@ -907,6 +942,7 @@ describe("table styles", () => {
   // row past its own slot and shift every row below it. The cell clips with an
   // ellipsis instead; the full value travels in the cell's title.
   test("body cells clip a long value to one line", () => {
+    expect.hasAssertions();
     const cells = requireMatch(styles, /^\.table-row-link > td\s*\{([^}]*)\}/m);
     expect(cells).not.toBeNull();
     expect(cells[1]).toMatch(/overflow:\s*hidden/);
@@ -928,6 +964,7 @@ describe("table styles", () => {
   // truncate. The 56px image overflows the 55px content box by a pixel, and
   // Chrome would paint the ellipsis as a lone dot against the cell's edge.
   test("the thumbnail cell clips without a truncation ellipsis", () => {
+    expect.hasAssertions();
     const thumb = requireMatch(
       styles,
       /^\.table-row-link > \.table-thumb-cell\s*\{([^}]*)\}/m,
@@ -940,6 +977,7 @@ describe("table styles", () => {
   // unit caps itself at the chip line, the chip gives way, and the value ends
   // in an ellipsis so its remove cross stays on the card.
   test("a long filter value clips inside its chip", () => {
+    expect.hasAssertions();
     const unit = requireMatch(styles, /^\.table-filter-unit\s*\{([^}]*)\}/m);
     expect(unit).not.toBeNull();
     expect(unit[1]).toMatch(/max-width:\s*100%/);
@@ -975,6 +1013,7 @@ describe("table styles", () => {
   // A failed load keeps the table's footprint instead of leaving the page as a
   // single red line, and its message can carry an unbroken server path.
   test("the load-error panel keeps the card and wraps its detail", () => {
+    expect.hasAssertions();
     // The shell is the card and keeps the rail at the top; the body centres
     // itself in the space the rail leaves, so the shell must not recentre or
     // shrink that rail.
@@ -1010,6 +1049,7 @@ describe("table styles", () => {
   // The editor's tag row and the filter row share one Clear all, so the hover
   // stays in the warm accent family and no second, drifting rule exists.
   test("clear-all hover stays in the accent family", () => {
+    expect.hasAssertions();
     const rule = requireMatch(
       styles,
       /\.table-filter-clear-all:hover\s*\{([^}]*)\}/,
@@ -1024,6 +1064,7 @@ describe("table styles", () => {
   // carrying a second set that can drift. Only the value's cursor and weight
   // differ, because it is not an in-place editor inside `.field-block`.
   test("the editor's tag chips defer to the filter chip rules", () => {
+    expect.hasAssertions();
     expect(styles).not.toMatch(/\.tags-filter-chip\s*\{/);
     const value = requireMatch(
       styles,
@@ -1038,6 +1079,7 @@ describe("table styles", () => {
   // chip. It wears the app's normal 2px accent ring with a clear gap, the same
   // way a focused tag reads in the table.
   test("keyboard focus rings the whole tag chip with a gap", () => {
+    expect.hasAssertions();
     const ring = requireMatch(
       styles,
       /\.tags-filter-chip:has\(:focus-visible\)\s*\{([^}]*)\}/,
@@ -1056,6 +1098,7 @@ describe("table styles", () => {
   // The ring sits 2px off the chip, so the scroll row has to leave it room or
   // `overflow-y` shaves the outer edge and the gap reads as a tight border.
   test("the chips row leaves room for the offset ring", () => {
+    expect.hasAssertions();
     const scroll = requireMatch(
       styles,
       /\.tags-filter-chips-scroll\s*\{([^}]*)\}/,
@@ -1068,6 +1111,7 @@ describe("table styles", () => {
   // above it: the button carries `.table-filter-chip` for the surface, and
   // this rule only adds the padding the chip's inner value would supply.
   test("tag suggestions use the filter chip surface", () => {
+    expect.hasAssertions();
     const chip = requireMatch(styles, /\.table-filter-chip\s*\{([^}]*)\}/);
     expect(chip).not.toBeNull();
     expect(chip[1]).toMatch(/height:\s*24px/);
@@ -1091,6 +1135,7 @@ describe("table styles", () => {
   // the accent border marks it filled, and the field never changes colour as
   // the user types. Locking this in stops the tint from creeping back.
   test("a filled column filter marks itself with the border only", () => {
+    expect.hasAssertions();
     const rule = requireMatch(styles, /\.filter-input--active[^{]*\{([^}]*)\}/);
     expect(rule).not.toBeNull();
     // The tags combobox keys off the same rule.
@@ -1101,6 +1146,7 @@ describe("table styles", () => {
   });
 
   test("label-row headers use wide-tracked caps", () => {
+    expect.hasAssertions();
     const head = requireMatch(styles, /\.table-shell thead th\s*\{([^}]*)\}/);
     expect(head).not.toBeNull();
     expect(head[1]).toMatch(/font-weight:\s*700/);
@@ -1117,6 +1163,7 @@ describe("table styles", () => {
   // header and the centred thumbnail header. The same goes for tracking: the
   // older first-child rule outranks the band, so it must not declare any.
   test("the header band leaves alignment and tracking to their owners", () => {
+    expect.hasAssertions();
     const head = requireMatch(styles, /\.table-shell thead th\s*\{([^}]*)\}/);
     expect(head).not.toBeNull();
     expect(head[1]).not.toMatch(/text-align:/);
@@ -1136,6 +1183,7 @@ describe("table styles", () => {
   // value chip carries the tag family whether it names a catalogue number or a
   // tag, and a negation stays in the danger family.
   test("filter chips wear the tag family", () => {
+    expect.hasAssertions();
     const chip = requireMatch(styles, /\.table-filter-chip\s*\{([^}]*)\}/);
     expect(chip).not.toBeNull();
     expect(chip[1]).toMatch(/background:\s*var\(--tag-bg\)/);
@@ -1170,6 +1218,7 @@ describe("table styles", () => {
   // labels and an 11px "and" separator. A wrapped chip line is therefore the
   // 24px row plus the chips' 8px row-gap, matching the ADR's 32px.
   test("the chip row's metrics", () => {
+    expect.hasAssertions();
     const unit = requireMatch(styles, /\.table-filter-unit\s*\{([^}]*)\}/);
     expect(unit).not.toBeNull();
     expect(unit[1]).toMatch(/height:\s*24px/);
@@ -1233,6 +1282,7 @@ describe("table styles", () => {
   // mouse hover: the same round Ochre wash. It is its own target, so it gets
   // its own ring, separate from the value's ring beside it.
   test("keyboard focus on a chip cross matches its hover state", () => {
+    expect.hasAssertions();
     const button = requireMatch(
       styles,
       /^\.table-filter-chip-remove\s*\{([^}]*)\}/m,
@@ -1264,6 +1314,7 @@ describe("table styles", () => {
   // chip: a 2px Ochre outline, 2px off the border, that a focused tag in the
   // table wears. The cross keeps its own ring of the same tone.
   test("editing a filter chip rings the whole chip", () => {
+    expect.hasAssertions();
     const value = requireMatch(
       styles,
       /^\.table-filter-chip-value\s*\{([^}]*)\}/m,
@@ -1292,6 +1343,7 @@ describe("table styles", () => {
   // Tag suggestions float on their own surface, and the create arm is split
   // off by a dashed rule.
   test("tag suggestions keep the floating list look", () => {
+    expect.hasAssertions();
     const dropdown = requireMatch(
       styles,
       /\.tags-filter-dropdown\s*\{([^}]*)\}/,
@@ -1324,6 +1376,7 @@ describe("table styles", () => {
   // A long tag list must not fall back to the platform's chunky bar: the
   // dropdown draws a slim rounded thumb, and Firefox gets the thin variant.
   test("tag suggestion lists scroll with a slim custom bar", () => {
+    expect.hasAssertions();
     const dropdown = requireMatch(
       styles,
       /\.tags-filter-dropdown\s*\{([^}]*)\}/,
@@ -1356,6 +1409,7 @@ describe("table styles", () => {
   // A matched substring is marked in place: the row explains itself without
   // changing cell metrics.
   test("matched text is marked without moving the cell", () => {
+    expect.hasAssertions();
     const mark = requireMatch(styles, /\.table-shell mark\s*\{([^}]*)\}/);
     expect(mark).not.toBeNull();
     expect(mark[1]).toMatch(/background:/);
@@ -1365,6 +1419,7 @@ describe("table styles", () => {
   // The column picker is portalled so the table's scroll containers cannot
   // clip it, exactly like the row actions menu.
   test("the column picker floats above the table in a portal", () => {
+    expect.hasAssertions();
     const menu = requireMatch(styles, /\.table-columns-menu\s*\{([^}]*)\}/);
     expect(menu).not.toBeNull();
     expect(menu[1]).toMatch(/position:\s*fixed/);
@@ -1375,6 +1430,7 @@ describe("table styles", () => {
   // portalled to <body>, so it has to clear the opaque edit-note overlay or
   // the card's Delete/Undo items would paint underneath it.
   test("the actions menu clears the edit-note overlay", () => {
+    expect.hasAssertions();
     const menu = requireMatch(styles, /\.row-actions-menu\s*\{([^}]*)\}/),
       overlay = requireMatch(styles, /\.edit-note-overlay\s*\{([^}]*)\}/),
       menuZ = Number(/z-index:\s*(\d+)/.exec(menu[1])?.[1]),
@@ -1386,6 +1442,7 @@ describe("table styles", () => {
   // menu undiscoverable at rest. jsdom cannot resolve :hover, so the contract
   // is pinned here as a static check over the stylesheet.
   test("row actions stay visible without hover", () => {
+    expect.hasAssertions();
     const base = requireMatch(styles, /\.row-menu-btn\s*\{([^}]*)\}/);
     expect(base).not.toBeNull();
     expect(base[1]).not.toMatch(/opacity:\s*0/);
@@ -1397,6 +1454,7 @@ describe("table styles", () => {
   // widths: the left offsets are computed from the model, so the table must
   // not stretch a pinned column when the viewport has space to spare.
   test("the table uses fixed column widths so pinned offsets stay exact", () => {
+    expect.hasAssertions();
     expect(styles).toMatch(/table-layout:\s*fixed/);
     expect(styles).toMatch(/table\s*\{[^}]*width:\s*100cqw/);
     // The renderer's minimum mirrors these two values; keep the CSS side
@@ -1413,6 +1471,7 @@ describe("table styles", () => {
   // pinned cells' scrollport away from .table-scroll-x and reintroduce the
   // per-frame JavaScript offset.
   test("one scroller owns both axes and the wrapper does not scroll", () => {
+    expect.hasAssertions();
     expect(styles).toMatch(/\.table-scroll-x\s*\{[^}]*overflow:\s*auto/);
 
     const wrapper = requireMatch(
@@ -1427,6 +1486,7 @@ describe("table styles", () => {
   // A CSS width on a first-row cell would override that <col> and restart the
   // proportional stretch of the fixed identity columns.
   test("the tags column never fixes its own width", () => {
+    expect.hasAssertions();
     const tags = requireMatch(styles, /\.tags-column\s*\{([^}]*)\}/);
     expect(tags).not.toBeNull();
     expect(tags[1]).not.toMatch(/(?:^|[^a-z-])(?:max-)?width:/i);
@@ -1437,6 +1497,7 @@ describe("table styles", () => {
   // the ring's reach (outline width plus offset) as padding and cancel it with
   // an equal negative margin so the chips keep their planned width.
   test("the tags list reserves room for the chip focus ring", () => {
+    expect.hasAssertions();
     const ring = requireMatch(styles, /^:focus-visible\s*\{([^}]*)\}/m),
       list = requireMatch(styles, /\.tag-list-clip\s*\{([^}]*)\}/),
       cell = requireMatch(styles, /tbody td\s*\{([^}]*)\}/);
@@ -1461,6 +1522,7 @@ describe("table styles", () => {
   });
 
   test("the compact control columns use a few pixels of horizontal padding", () => {
+    expect.hasAssertions();
     const order = requireMatch(styles, /\.table-order-cell\s*\{([^}]*)\}/);
     expect(order).not.toBeNull();
     expect(order[1]).toMatch(/padding-left:\s*4px/);
@@ -1488,6 +1550,7 @@ describe("table styles", () => {
   });
 
   test("the drag handle column is 24px wide", () => {
+    expect.hasAssertions();
     const drag = requireMatch(styles, /\.drag-cell\s*\{([^}]*)\}/);
     expect(drag).not.toBeNull();
     expect(drag[1]).toMatch(/width:\s*24px/);
@@ -1498,6 +1561,7 @@ describe("table styles", () => {
   // Pinned identity cells: sticky against the pan, opaque so the columns
   // sliding underneath never show through.
   test("pins identity cells with an opaque background", () => {
+    expect.hasAssertions();
     const cell = requireMatch(styles, /\.table-sticky-cell\s*\{([^}]*)\}/);
     expect(cell).not.toBeNull();
     expect(cell[1]).toMatch(/position:\s*sticky/);
@@ -1513,6 +1577,7 @@ describe("table styles", () => {
   // The sticky header owns the top of the table: pinned body cells stay
   // underneath it even though they stack above the scrolling columns.
   test("pinned header cells stack above the pinned body cells", () => {
+    expect.hasAssertions();
     const head = requireMatch(
       styles,
       /thead \.table-sticky-cell\s*\{([^}]*)\}/,
@@ -1533,6 +1598,7 @@ describe("table styles", () => {
   });
 
   test("the table header sits on the darker prototype surface", () => {
+    expect.hasAssertions();
     const head = requireMatch(styles, /\.table-shell thead th\s*\{([^}]*)\}/);
     expect(head).not.toBeNull();
     expect(head[1]).toMatch(/background:\s*var\(--surface-3\)/);
@@ -1547,6 +1613,7 @@ describe("table styles", () => {
   // The bubble hangs off the pinned thumbnail cell, so it needs the cell's
   // stacking context lifted above the pinned cells of the rows below it.
   test("the thumbnail preview clears the pinned columns but not the header", () => {
+    expect.hasAssertions();
     const cell = requireMatch(
       styles,
       /\.table-row-link:has\(\.table-thumb-preview\.is-visible\) > \.table-thumb-cell\s*\{([^}]*)\}/,
@@ -1571,6 +1638,7 @@ describe("table styles", () => {
   // The edge shadow marks the pinned block while it is panned; at rest the
   // permanent hairline on the last pinned cell is the only separator.
   test("the pan shadow only exists while the table is horizontally scrolled", () => {
+    expect.hasAssertions();
     const rules = requireMatch(
         styles,
         /[^{}]*\.table-sticky-end::after[^{]*\{[^}]*\}/g,
@@ -1583,6 +1651,7 @@ describe("table styles", () => {
   });
 
   test("only the last pinned cell carries a resting hairline", () => {
+    expect.hasAssertions();
     const hairline = requireMatch(
       styles,
       /\.table-sticky-cell\.table-sticky-end::after\s*\{([^}]*)\}/,
@@ -1599,6 +1668,7 @@ describe("table styles", () => {
   // Row tints are layered over an opaque surface so a hovered or selected
   // pinned cell still blocks the columns panning beneath it.
   test("row tints keep the pinned cells opaque", () => {
+    expect.hasAssertions();
     for (const rule of [
       /\.table-row-link:hover > \.table-sticky-cell[^{]*\{([^}]*)\}/,
       /\.table-row-link--selected > \.table-sticky-cell\s*\{([^}]*)\}/,
@@ -1614,6 +1684,7 @@ describe("table styles", () => {
   // The row's keyboard ring is drawn inside each cell; pinning must not turn
   // it into an outline or clip it at the sticky cell's edge.
   test("pinned cells keep the row's inset focus ring", () => {
+    expect.hasAssertions();
     const ring = requireMatch(
       styles,
       /\.table-row-link--active > td[^{]*\{([^}]*box-shadow[^}]*)\}/,
@@ -1632,6 +1703,7 @@ describe("table styles", () => {
   // used to inset and round it, which made it narrower and shorter than the
   // handle on the rows around it.
   test("the drag handle keeps its full size and square shape when a row is focused", () => {
+    expect.hasAssertions();
     // The base handle fills the cell and stays square; no row state may
     // override that with an inset or a rounded corner.
     const base = requireMatch(styles, /^\.drag-handle\s*\{([^}]*)\}/m);
@@ -1656,6 +1728,7 @@ describe("table styles", () => {
   // selection across the row before the browser claims the gesture, which
   // paints a blue smear over the grip the user is holding.
   test("the handle never starts a text selection", () => {
+    expect.hasAssertions();
     const base = requireMatch(styles, /^\.drag-handle\s*\{([^}]*)\}/m);
     expect(base).not.toBeNull();
     expect(base[1]).toMatch(/user-select:\s*none/);
@@ -1666,6 +1739,7 @@ describe("table styles", () => {
   // its own mark: pressing the handle takes the grip to the accent instead of
   // leaving it on the resting tone.
   test("pressing the handle marks the grip", () => {
+    expect.hasAssertions();
     const active = requireMatch(styles, /\.drag-handle:active\s*\{([^}]*)\}/);
     expect(active).not.toBeNull();
     expect(active[1]).toMatch(/cursor:\s*grabbing/);
@@ -1686,6 +1760,7 @@ describe("table styles", () => {
   // on the base row rule and the table row carries it on its dragging rule
   // (the plain row has no transition, so pruning a stripe stays instant).
   test("a lifted row fades rather than blinking", () => {
+    expect.hasAssertions();
     const table = requireMatch(
       styles,
       /\.table-row-link--dragging\s*\{([^}]*)\}/,
@@ -1713,6 +1788,7 @@ describe("table styles", () => {
   // The grip is the same control in both tables, so it is the same size in
   // both: one 24px column, expressed once per table and kept equal here.
   test("both tables give the reorder rail the same 24px column", () => {
+    expect.hasAssertions();
     const table = requireMatch(styles, /\.drag-cell\s*\{([^}]*)\}/);
     expect(table).not.toBeNull();
     for (const property of ["width", "min-width", "max-width"]) {
@@ -1735,6 +1811,7 @@ describe("table styles", () => {
   // Decoration, not state: under a reduced-motion preference the grip's tone
   // and the dragged row's fade land in a single frame.
   test("the new table motion respects reduced-motion", () => {
+    expect.hasAssertions();
     const reduce = requireMatch(
       styles,
       /@media \(prefers-reduced-motion: reduce\)\s*\{([\s\S]*?)\n\}/,
@@ -1754,6 +1831,7 @@ describe("table styles", () => {
   // The insertion line is the row's edge, not a dash floating in the middle of
   // the handle: no side margin, so it starts where the row starts.
   test("the drop marker starts at the row edge", () => {
+    expect.hasAssertions();
     const line = requireMatch(
       styles,
       /\.table-drop-placeholder-line\s*\{([^}]*)\}/,
@@ -1765,6 +1843,7 @@ describe("table styles", () => {
   // The handle's opaque fill hides the drag cell's own inset shadow, so the
   // cell's share of the row ring has to be painted above the handle.
   test("the drag cell repaints the row ring above the handle", () => {
+    expect.hasAssertions();
     const ring = requireMatch(
       styles,
       /\.table-row-link:focus-visible > td\.drag-cell::before,[^{]*\{([^}]*box-shadow[^}]*)\}/,
@@ -1780,6 +1859,7 @@ describe("table styles", () => {
   // The collections table has the same reorder handle and needs the same
   // treatment; keep the two from drifting apart.
   test("the named-records drag cell repaints its row ring above the handle", () => {
+    expect.hasAssertions();
     const ring = requireMatch(
       styles,
       /\.named-record-row:focus-visible > td\.named-records-drag-cell::before,[\s\S]*?\{([^}]*)\}/,
@@ -1801,6 +1881,7 @@ describe("table styles", () => {
   // the three hooks and the cells carry the model's choice. Numbers line up
   // through tabular figures rather than centred text.
   test("text aligns left, numbers right and control columns centre", () => {
+    expect.hasAssertions();
     const base = requireMatch(styles, /th,\s*td\s*\{([^}]*)\}/);
     expect(base).not.toBeNull();
     expect(base[1]).toMatch(/text-align:\s*left/);
@@ -1821,6 +1902,7 @@ describe("table styles", () => {
   // column keeps the grid legible; the drag handle shares the selection
   // cell's control group, and the pinned block draws its own end divider.
   test("hairlines divide every field column", () => {
+    expect.hasAssertions();
     const rules = requireMatch(
       styles,
       /th:is\([\s\S]*?\)\s*,\s*td:is\([\s\S]*?\)\s*\{([^}]*)\}/,
@@ -1849,6 +1931,7 @@ describe("table styles", () => {
   });
 
   test("body rows are 45px at 13.5px text", () => {
+    expect.hasAssertions();
     const bodyCells = requireMatch(styles, /tbody td\s*\{([^}]*)\}/);
     expect(bodyCells).not.toBeNull();
     expect(bodyCells[1]).toMatch(/height:\s*45px/);
@@ -1857,6 +1940,7 @@ describe("table styles", () => {
   });
 
   test("the drop placeholder stays a thin gap, not a body row", () => {
+    expect.hasAssertions();
     const placeholder = requireMatch(
       styles,
       /\.table-drop-placeholder-row td\s*\{([^}]*)\}/,
@@ -1866,6 +1950,7 @@ describe("table styles", () => {
   });
 
   test("thumbnails are 56x32 with a hairline ring", () => {
+    expect.hasAssertions();
     const thumb = requireMatch(styles, /\.table-thumb\s*\{([^}]*)\}/);
     expect(thumb).not.toBeNull();
     expect(thumb[1]).toMatch(/width:\s*56px/);
@@ -1882,6 +1967,7 @@ describe("table styles", () => {
   });
 
   test("catalog and denomination read as strong text, serial as a code", () => {
+    expect.hasAssertions();
     expect(styles).toMatch(
       /td\.table-col-catalog_number\s*\{[^}]*font-weight:\s*600/,
     );
@@ -1908,6 +1994,7 @@ describe("table styles", () => {
   // keeps the shapes from drifting. The values are opaque so a row's hover or
   // selection tint never shows through a chip.
   test("table tags and filter chips keep one geometry and one family", () => {
+    expect.hasAssertions();
     const filterChip = requireMatch(
         styles,
         /\.table-filter-chip\s*\{([^}]*)\}/,
@@ -1953,6 +2040,7 @@ describe("table styles", () => {
   // actions around it — the focus ring, the cross's hover, "Clear all" — stay
   // in the accent family.
   test("filter chip labels carry the tag tones", () => {
+    expect.hasAssertions();
     const value = requireMatch(
       styles,
       /^\.table-filter-chip-value\s*\{([^}]*)\}/m,
@@ -1985,6 +2073,7 @@ describe("table styles", () => {
   });
 
   test("the chevron appears on hover and marks the sorted direction", () => {
+    expect.hasAssertions();
     const chevron = requireMatch(styles, /\.sort-chevron\s*\{([^}]*)\}/);
     expect(chevron).not.toBeNull();
     expect(chevron[1]).toMatch(/flex:\s*0\s+0\s+auto/);
@@ -2013,6 +2102,7 @@ describe("table control focus and motion", () => {
   }
 
   test("the find bar rings itself while its field has focus", () => {
+    expect.hasAssertions();
     const ring = requireMatch(
       styles,
       /^\.table-find-bar:has\(\.table-find-input:focus-visible\)\s*\{([^}]*)\}/m,
@@ -2025,6 +2115,7 @@ describe("table control focus and motion", () => {
   });
 
   test("the scoped field takes the true ring instead of a soft glow", () => {
+    expect.hasAssertions();
     const ring = requireMatch(
       styles,
       /^\.table-search--scoped:has\(\.table-search-input:focus-visible\)\s*\{([^}]*)\}/m,
@@ -2037,6 +2128,7 @@ describe("table control focus and motion", () => {
   });
 
   test("the filter field and the menu rows share the 2px offset", () => {
+    expect.hasAssertions();
     const field = requireMatch(
       styles,
       /^\.table-filter-field:focus-visible\s*\{([^}]*)\}/m,
@@ -2056,6 +2148,7 @@ describe("table control focus and motion", () => {
   });
 
   test("the checkbox rows ring the whole row, not the 15px control", () => {
+    expect.hasAssertions();
     for (const name of ["table-columns-option", "bulk-ownership-option"]) {
       const row = requireMatch(
         styles,
@@ -2081,6 +2174,7 @@ describe("table control focus and motion", () => {
   // The grip rests in a tone that clears 4.5:1 on the rail's own ground; its
   // row state still strengthens to ink, and hovering the row is that state.
   test("the drag handle rests readable and strengthens with its row", () => {
+    expect.hasAssertions();
     const base = requireMatch(styles, /^\.drag-handle\s*\{([^}]*)\}/m);
     expect(base).not.toBeNull();
     expect(base[1]).toMatch(/color:\s*var\(--text-muted\)/);
@@ -2097,6 +2191,7 @@ describe("table control focus and motion", () => {
   });
 
   test("the sort, tag and row-menu motion stops under reduced motion", () => {
+    expect.hasAssertions();
     // The media block that owns the table's grip is the one checked: the exact
     // selector list and its `transition: none` cannot be satisfied by a
     // mention in a comment or by another screen's block.
@@ -2111,6 +2206,7 @@ describe("table control focus and motion", () => {
 // rule here may reintroduce them.
 describe("table micro-type", () => {
   test("the / keycap borrows its look from the frame, not from tracking", () => {
+    expect.hasAssertions();
     const hint = requireMatch(
       styles,
       /^\.table-search--scoped \.table-search-hint\s*\{([^}]*)\}/m,
@@ -2121,6 +2217,7 @@ describe("table micro-type", () => {
   });
 
   test("the bulk panel label speaks in sentence case", () => {
+    expect.hasAssertions();
     const label = requireMatch(styles, /^\.bulk-panel-label\s*\{([^}]*)\}/m);
     expect(label).not.toBeNull();
     expect(label[1]).toMatch(/font-size:\s*0\.78rem/);
@@ -2135,6 +2232,7 @@ describe("sidebar styles", () => {
   // token set so the treatment can be retoned in one place; the rules must
   // never hardcode a wash or a surface of their own.
   test("the rail reads its colours from the rail palette tokens", () => {
+    expect.hasAssertions();
     expect(styles).toMatch(/--rail-bg:\s*#2c3a45/);
     const rail = requireMatch(styles, /\.sidebar\s*\{([^}]*)\}/);
     expect(rail).not.toBeNull();
@@ -2150,6 +2248,7 @@ describe("sidebar styles", () => {
   });
 
   test("defines the collapsed rail and expanded widths", () => {
+    expect.hasAssertions();
     expect(styles).toMatch(/--sidebar-rail-width:\s*64px/);
     expect(styles).toMatch(/--sidebar-expanded-width:\s*288px/);
     expect(styles).toMatch(
@@ -2158,6 +2257,7 @@ describe("sidebar styles", () => {
   });
 
   test("expands on hover and on keyboard focus entering the rail", () => {
+    expect.hasAssertions();
     // A pinned rail is already expanded, so the overlay widths skip it.
     expect(styles).toMatch(
       /\.sidebar-dock:hover:not\(\.sidebar-dock--pinned\)\s+\.sidebar/,
@@ -2168,6 +2268,7 @@ describe("sidebar styles", () => {
   });
 
   test("hangs the links off an indented rule under each group label", () => {
+    expect.hasAssertions();
     const links = requireMatch(styles, /\.sidebar-group-links\s*\{([^}]*)\}/);
     expect(links).not.toBeNull();
     expect(links[1]).toMatch(/margin-left:/);
@@ -2176,12 +2277,14 @@ describe("sidebar styles", () => {
   });
 
   test("separates the groups with a rule", () => {
+    expect.hasAssertions();
     expect(styles).toMatch(
       /\.sidebar-group\s*\+\s*\.sidebar-group\s*\{[^}]*border-top:/,
     );
   });
 
   test("hides the link labels and names on the collapsed rail", () => {
+    expect.hasAssertions();
     expect(styles).toMatch(
       /\.sidebar-dock \.sidebar-link-label,\s*\n?\s*\.sidebar-dock \.sidebar-group-name\s*\{[^}]*display:\s*none/,
     );
@@ -2193,6 +2296,7 @@ describe("sidebar styles", () => {
   // The collapsed rail keeps each category's marker while the name drops away,
   // so the sections stay readable as categories rather than anonymous glyphs.
   test("keeps the category marker visible on the quiet rail when collapsed", () => {
+    expect.hasAssertions();
     const marker = requireMatch(styles, /\.sidebar-group-ic\s*\{([^}]*)\}/);
     expect(marker).not.toBeNull();
     expect(marker[1]).toMatch(/background:\s*var\(--rail-marker\)/);
@@ -2210,6 +2314,7 @@ describe("sidebar styles", () => {
   // Opening the rail must not shift the marker. The label's padding is fixed
   // across states, and only the name toggles, so hover never moves the icon.
   test("the category marker does not jump when the rail expands", () => {
+    expect.hasAssertions();
     const label = requireMatch(styles, /\.sidebar-group-label\s*\{([^}]*)\}/);
     expect(label).not.toBeNull();
     expect(label[1]).toMatch(/padding:\s*10px 9px 6px/);
@@ -2221,6 +2326,7 @@ describe("sidebar styles", () => {
   });
 
   test("the move buttons hide only on the truly collapsed rail", () => {
+    expect.hasAssertions();
     // Hover, keyboard-open and pin must keep the row's move pair in flow; the
     // collapsed-state rule excludes all three, so it cannot win in expanded
     // states (and needs no later display re-enable).
@@ -2234,6 +2340,7 @@ describe("sidebar styles", () => {
   });
 
   test("the move buttons reserve space but reveal on row hover or focus", () => {
+    expect.hasAssertions();
     const moves = requireMatch(styles, /\.sidebar-row-moves\s*\{([^}]*)\}/);
     expect(moves).not.toBeNull();
     expect(moves[1]).toMatch(/display:\s*inline-flex/);
@@ -2255,6 +2362,7 @@ describe("sidebar styles", () => {
   });
 
   test("the grip appears on row hover or focus in the item icon's slot", () => {
+    expect.hasAssertions();
     expect(styles).toMatch(/\.sidebar-ic--grip\s*\{[^}]*display:\s*none/);
     expect(styles).toMatch(
       /\.sidebar-row:is\(:hover, :focus-within\) \.sidebar-ic--item\s*\{[^}]*display:\s*none/,
@@ -2265,6 +2373,7 @@ describe("sidebar styles", () => {
   });
 
   test("reorderable rows mark the drop edge like the links do", () => {
+    expect.hasAssertions();
     expect(styles).toMatch(
       /\.sidebar-row--drop-before\s*\{[^}]*box-shadow:\s*inset 0 2px 0 0 var\(--rail-accent\)/,
     );
@@ -2274,6 +2383,7 @@ describe("sidebar styles", () => {
   });
 
   test("names beyond the fixed rail still truncate with an ellipsis", () => {
+    expect.hasAssertions();
     // The expanded rail never grows past 288px, so a long name ellipsises
     // inside the row. Every level of the flex chain into the label must be
     // allowed to shrink — a flex item keeps `min-width: auto` (content-sized,
@@ -2292,6 +2402,7 @@ describe("sidebar styles", () => {
   });
 
   test("long names never widen the expanded rail", () => {
+    expect.hasAssertions();
     // The overlay rail is fixed at 288px: a long name ellipsises inside its
     // row rather than widening the overlay over the table.
     const expanded = requireMatch(
@@ -2303,6 +2414,7 @@ describe("sidebar styles", () => {
   });
 
   test("no rail rule sizes to content or past the token", () => {
+    expect.hasAssertions();
     // `--sidebar-expanded-width` is the single width knob at every rail
     // state, so a reintroduced intrinsic size or 480px cap fails here even
     // if it lands on a different selector.
@@ -2313,12 +2425,14 @@ describe("sidebar styles", () => {
   });
 
   test("reorderable rows grab the cursor for dragging", () => {
+    expect.hasAssertions();
     const row = requireMatch(styles, /\.sidebar-row\s*\{([^}]*)\}/);
     expect(row).not.toBeNull();
     expect(row[1]).toMatch(/cursor:\s*grab/);
   });
 
   test("row wrappers span the links block like the links do", () => {
+    expect.hasAssertions();
     // The links block keeps the collapsed rail's `align-items: center`.
     // Plain links are immune via their own `width: 100%`; the row wrapper
     // needs the same, or it shrink-wraps and centres itself instead of
@@ -2329,6 +2443,7 @@ describe("sidebar styles", () => {
   });
 
   test("the rail width transition carries no interpolate-size hint", () => {
+    expect.hasAssertions();
     // Both ends of the transition are pixel lengths now, so WebKit animates
     // the rail like every other WebView. `interpolate-size` is a Chromium-only
     // crutch for keyword widths and must not come back.
@@ -2339,6 +2454,7 @@ describe("sidebar styles", () => {
   });
 
   test("the expanding labels fade and slide in", () => {
+    expect.hasAssertions();
     // The rail's width is fixed, so the labels carry the expand motion.
     expect(styles).toMatch(/@keyframes\s+sidebar-label-in/);
     const expandedLabels = requireMatch(
@@ -2350,6 +2466,7 @@ describe("sidebar styles", () => {
   });
 
   test("the keyboard-open class expands the rail like hover and focus", () => {
+    expect.hasAssertions();
     // Keyboard navigation holds the rail open through a React-owned class,
     // not through `:has(:focus-visible)` alone: the class cannot flicker
     // between key presses, so the labels keep one steady computed style.
@@ -2362,6 +2479,7 @@ describe("sidebar styles", () => {
   });
 
   test("the keyboard-open class shows the labels with the entrance", () => {
+    expect.hasAssertions();
     const labels = requireMatch(
       styles,
       /\.sidebar-dock\.sidebar-dock--open \.sidebar-link-label,[\s\S]*?\{([^}]*)\}/,
@@ -2372,6 +2490,7 @@ describe("sidebar styles", () => {
   });
 
   test("the collapsed-rail rules yield to the keyboard-open class", () => {
+    expect.hasAssertions();
     // The centred collapsed-rail rules must not match while keyboard-open
     // (or pinned), or they would fight the open layout whenever focus
     // visibility flickers between key presses.
@@ -2381,12 +2500,14 @@ describe("sidebar styles", () => {
   });
 
   test("the cursor link is ringed so focus is visible", () => {
+    expect.hasAssertions();
     expect(styles).toMatch(
       /\.sidebar-link--cursor\s*\{[^}]*box-shadow:\s*inset 0 0 0 1\.5px var\(--rail-accent\)/,
     );
   });
 
   test("the cursor ring replaces the default focus outline", () => {
+    expect.hasAssertions();
     // Every cursor stop already draws its own ring, so the global
     // :focus-visible outline would double it. The outline is dropped only on
     // cursor stops; a plain Tab focus keeps the browser outline.
@@ -2396,6 +2517,7 @@ describe("sidebar styles", () => {
   });
 
   test("the reduced-motion block drops the sidebar transition", () => {
+    expect.hasAssertions();
     const block = requireMatch(
       styles,
       /@media \(prefers-reduced-motion: reduce\)\s*\{([\s\S]*?)\n\}/,
@@ -2406,6 +2528,7 @@ describe("sidebar styles", () => {
   });
 
   test("the reduced-motion block drops the pinned label entrance too", () => {
+    expect.hasAssertions();
     const block = requireMatch(
       styles,
       /@media \(prefers-reduced-motion: reduce\)\s*\{([\s\S]*?)\n\}/,
@@ -2418,6 +2541,7 @@ describe("sidebar styles", () => {
   // identity under its shared glyph: the note count in tabular figures, or
   // the name's initials. The expanding rail swaps it for the readable name.
   test("the collapsed identity mark uses tabular figures and yields to the name", () => {
+    expect.hasAssertions();
     const mark = requireMatch(styles, /\.sidebar-link-mark\s*\{([^}]*)\}/);
     expect(mark).not.toBeNull();
     expect(mark[1]).toMatch(/font-variant-numeric:\s*tabular-nums/);
@@ -2448,6 +2572,7 @@ describe("sidebar styles", () => {
   // rows keep one height and never jump as hover or focus swaps the mark for
   // the name.
   test("the collapsed mark overlays the glyph instead of growing the row", () => {
+    expect.hasAssertions();
     const mark = requireMatch(styles, /\.sidebar-link-mark\s*\{([^}]*)\}/);
     expect(mark).not.toBeNull();
     expect(mark[1]).toMatch(/position:\s*absolute/);
@@ -2464,6 +2589,7 @@ describe("sidebar styles", () => {
   // The pin holds the expanded rail in flow: the dock and the rail take the
   // 288px width, so the table reflows beside them instead of being overlaid.
   test("the pin holds the rail in flow at the expanded width", () => {
+    expect.hasAssertions();
     expect(styles).toMatch(
       /\.sidebar-dock--pinned\s*\{[^}]*width:\s*var\(--sidebar-expanded-width\)/,
     );
@@ -2473,6 +2599,7 @@ describe("sidebar styles", () => {
   });
 
   test("a pinned rail shows the labels without hover or focus", () => {
+    expect.hasAssertions();
     const labels = requireMatch(
       styles,
       /\.sidebar-dock--pinned \.sidebar-link-label,[\s\S]*?\{([^}]*)\}/,
@@ -2486,6 +2613,7 @@ describe("sidebar styles", () => {
   });
 
   test("the pin toggle appears with the labels, never on the bare rail", () => {
+    expect.hasAssertions();
     const pin = requireMatch(styles, /\.sidebar-pin\s*\{([^}]*)\}/);
     expect(pin).not.toBeNull();
     expect(pin[1]).toMatch(/display:\s*none/);
@@ -2499,6 +2627,7 @@ describe("sidebar styles", () => {
   // editor's form grids do stack at a narrow width (see the note editor
   // suite); no width-based query may reach the shell.
   test("width-based queries never reshape the shell", () => {
+    expect.hasAssertions();
     const headers = requireMatch(styles, /@media[^{]*\bwidth\b[^{]*\{/g);
 
     // The Note editor's one query exists; the shell stays out of all of them.
@@ -2511,6 +2640,7 @@ describe("sidebar styles", () => {
   });
 
   test("has no drawer, hamburger, or backdrop selectors", () => {
+    expect.hasAssertions();
     expect(styles).not.toMatch(/drawer-open/);
     expect(styles).not.toMatch(/\.sidebar-hamburger/);
     expect(styles).not.toMatch(/\.sidebar-backdrop/);
@@ -2523,12 +2653,14 @@ describe("app viewport width", () => {
   // horizontal scroller reaches every column; the Tauri shell keeps its
   // minimum window width, so this only changes the web build.
   test("the body does not hold a fixed-width floor", () => {
+    expect.hasAssertions();
     const body = requireMatch(styles, /body\s*\{([^}]*)\}/);
     expect(body).not.toBeNull();
     expect(body[1]).not.toMatch(/min-width:\s*\d+px/);
   });
 
   test("the body still crops the page scrollbar", () => {
+    expect.hasAssertions();
     const body = requireMatch(styles, /body\s*\{([^}]*)\}/);
     expect(body).not.toBeNull();
     expect(body[1]).toMatch(/overflow:\s*hidden/);
@@ -2536,6 +2668,7 @@ describe("app viewport width", () => {
   });
 
   test("the app shell follows the viewport width", () => {
+    expect.hasAssertions();
     const shell = requireMatch(styles, /\.app-shell\s*\{([^}]*)\}/);
     expect(shell).not.toBeNull();
     expect(shell[1]).toMatch(/width:\s*100%/);
@@ -2555,6 +2688,7 @@ describe("slideshow overlay styles", () => {
   // scrim with the slideshow panel on top, so the sidebar stays visible and
   // hoverable behind it instead of being covered by an opaque panel.
   test("scrims the viewport with the image-preview tint", () => {
+    expect.hasAssertions();
     const overlay = requireMatch(
       styles,
       /\.slideshow-screen--overlay\s*\{([^}]*)\}/,
@@ -2571,6 +2705,7 @@ describe("slideshow overlay styles", () => {
   // The panel fills the scrim so the slideshow keeps the estate the old
   // near-full-viewport panel had.
   test("the slideshow panel fills the scrim", () => {
+    expect.hasAssertions();
     const panel = requireMatch(
       styles,
       /\.slideshow-screen--overlay \.slideshow-panel\s*\{([^}]*)\}/,
@@ -2584,6 +2719,7 @@ describe("slideshow overlay styles", () => {
   // Wide, two-column pages shrink the plates to fit; only the stacked page
   // scrolls, and it scrolls as one card.
   test("the wide room fits and the stacked page scrolls once", () => {
+    expect.hasAssertions();
     const panel = requireMatch(
       styles,
       /\.slideshow-screen--overlay \.slideshow-panel\s*\{([^}]*)\}/,
@@ -2617,6 +2753,7 @@ describe("slideshow overlay styles", () => {
   // The slideshow is fluid: it has no floor, so a 1024px window keeps the
   // page and both turns reachable instead of scrolling the overlay sideways.
   test("the slideshow panel is fluid instead of holding a floor", () => {
+    expect.hasAssertions();
     const panel = requireMatch(
       styles,
       /\.slideshow-screen--overlay \.slideshow-panel\s*\{([^}]*)\}/,
@@ -2630,6 +2767,7 @@ describe("slideshow overlay styles", () => {
   // Below the card's two-column width the entry leads and the plates follow,
   // so the catalogue values stay readable before the images take the width.
   test("the slide card stacks the entry above the plates when narrow", () => {
+    expect.hasAssertions();
     const narrow = requireMatch(
       styles,
       /@media \(max-width: 1100px\)\s*\{([\s\S]*?)\n\}/,
@@ -2643,6 +2781,7 @@ describe("slideshow overlay styles", () => {
 
   // The top bar gives way instead of widening the room: both its halves wrap.
   test("the slideshow top bar wraps", () => {
+    expect.hasAssertions();
     const topbar = requireMatch(styles, /\.slideshow-topbar\s*\{([^}]*)\}/);
     expect(topbar).not.toBeNull();
     expect(topbar[1]).toMatch(/flex-wrap:\s*wrap/);
@@ -2659,6 +2798,7 @@ describe("slideshow overlay styles", () => {
 
   // Both turns stay reachable at a short window: the foot sticks to the room.
   test("the neighbour turns stay pinned to the room", () => {
+    expect.hasAssertions();
     const foot = requireMatch(styles, /\.slideshow-foot\s*\{([^}]*)\}/);
     expect(foot).not.toBeNull();
     expect(foot[1]).toMatch(/position:\s*sticky/);
@@ -2669,6 +2809,7 @@ describe("slideshow overlay styles", () => {
   // steps, so the catalogue page's new rules must not introduce their own
   // 1/2/5/10/20px rhythm.
   test("the catalogue page's spacing snaps to the documented steps", () => {
+    expect.hasAssertions();
     const progress = requireMatch(styles, /\.slideshow-progress\s*\{([^}]*)\}/);
     expect(progress).not.toBeNull();
     expect(progress[1]).toMatch(/gap:\s*4px/);
@@ -2701,6 +2842,7 @@ describe("slideshow overlay styles", () => {
   // The turn's direction reads as the presentation room label — 600 weight at
   // 0.68rem with 0.12em tracking — instead of an invented third label step.
   test("the turn direction wears the presentation room label", () => {
+    expect.hasAssertions();
     const direction = requireMatch(
       styles,
       /\.slideshow-turn-direction\s*\{([^}]*)\}/,
@@ -2712,6 +2854,7 @@ describe("slideshow overlay styles", () => {
   });
 
   test("the edit-note overlay keeps its own vertical scroll", () => {
+    expect.hasAssertions();
     const overlay = requireMatch(styles, /\.edit-note-overlay\s*\{([^}]*)\}/);
     expect(overlay).not.toBeNull();
     expect(overlay[1]).toMatch(/overflow:\s*auto/);
@@ -2719,6 +2862,7 @@ describe("slideshow overlay styles", () => {
   });
 
   test("the edit-note frame is fluid instead of holding a floor", () => {
+    expect.hasAssertions();
     const frame = requireMatch(
       styles,
       /\.edit-note-overlay-frame\s*\{([^}]*)\}/,
@@ -2731,6 +2875,7 @@ describe("slideshow overlay styles", () => {
   });
 
   test("the edit-note content fills the note editor's column", () => {
+    expect.hasAssertions();
     const content = requireMatch(
       styles,
       /\.edit-note-overlay-content\s*\{([^}]*)\}/,
@@ -2742,6 +2887,7 @@ describe("slideshow overlay styles", () => {
   });
 
   test("the note editor's routed screen matches the overlay width", () => {
+    expect.hasAssertions();
     const screen = requireMatch(styles, /\.note-editor-screen\s*\{([^}]*)\}/);
     expect(screen).not.toBeNull();
     expect(screen[1]).toMatch(/width:\s*auto/);
@@ -2761,6 +2907,7 @@ describe("slideshow overlay styles", () => {
   });
 
   test("the routed note editor scrolls like the collection overlay", () => {
+    expect.hasAssertions();
     const screen = requireMatch(styles, /\.note-editor-screen\s*\{([^}]*)\}/);
     expect(screen).not.toBeNull();
     expect(screen[1]).toMatch(/overflow-y:\s*auto/);
@@ -2778,6 +2925,7 @@ describe("slideshow overlay styles", () => {
   });
 
   test("the note editor's action row wraps and Delete stands apart", () => {
+    expect.hasAssertions();
     const actions = requireMatch(
       styles,
       /\.note-editor-heading > \.inline-actions\s*\{([^}]*)\}/,
@@ -2796,6 +2944,7 @@ describe("slideshow overlay styles", () => {
   });
 
   test("the note editor's title takes the Display voice", () => {
+    expect.hasAssertions();
     const title = requireMatch(
       styles,
       /\.collection-title-row h1,\s*\n\.note-editor-title h1\s*\{([^}]*)\}/,
@@ -2814,6 +2963,7 @@ describe("slideshow overlay styles", () => {
   });
 
   test("the note editor's fields grow with the wider panel", () => {
+    expect.hasAssertions();
     const fields = requireMatch(
       styles,
       /#edit-note-form \.field-block > input,\s*#edit-note-form \.url-field-row > input\s*\{([^}]*)\}/,
@@ -2824,6 +2974,7 @@ describe("slideshow overlay styles", () => {
   });
 
   test("the note editor's textarea keeps its taller floor", () => {
+    expect.hasAssertions();
     const textarea = requireMatch(
       styles,
       /#edit-note-form \.field-block > textarea\s*\{([^}]*)\}/,
@@ -2834,6 +2985,7 @@ describe("slideshow overlay styles", () => {
   });
 
   test("the scrape-conflict overlay shares the fluid frame", () => {
+    expect.hasAssertions();
     // No rule reintroduces the editor's old 1200px floor, on the conflict
     // overlay or anywhere else.
     expect(styles).not.toMatch(/calc\(1200px - 48px\)/);
@@ -2843,6 +2995,7 @@ describe("slideshow overlay styles", () => {
   });
 
   test("the note editor's grids stay two columns above the breakpoint", () => {
+    expect.hasAssertions();
     for (const selector of ["form-grid", "image-slot-grid"]) {
       const grid = requireMatch(
         styles,
@@ -2856,6 +3009,7 @@ describe("slideshow overlay styles", () => {
   });
 
   test("a narrow window stacks the note editor's grids and actions", () => {
+    expect.hasAssertions();
     const narrow = atRule(styles, "@media (max-width: 900px)");
     expect(narrow).not.toBeNull();
     expect(narrow).toContain("#edit-note-form");
@@ -2868,6 +3022,7 @@ describe("slideshow overlay styles", () => {
   });
 
   test("the image popover scrolls instead of squeezing", () => {
+    expect.hasAssertions();
     const overlay = requireMatch(
       styles,
       /\.image-popover-overlay\s*\{([^}]*)\}/,
@@ -2877,6 +3032,7 @@ describe("slideshow overlay styles", () => {
   });
 
   test("the image popover keeps one room size across Fit and zoom", () => {
+    expect.hasAssertions();
     // The panel's height follows the plate. A viewport-tall room for the zoom
     // view grew the panel on 1:1, and the fast wheel back to Fit could leave
     // the well collapsed around a crop of the lifted plate.
@@ -2898,6 +3054,7 @@ describe("slideshow overlay styles", () => {
   });
 
   test("the image popover content fits a narrow window", () => {
+    expect.hasAssertions();
     const content = requireMatch(
       styles,
       /\.image-popover-content\s*\{([^}]*)\}/,
@@ -2921,6 +3078,7 @@ describe("slideshow overlay styles", () => {
   });
 
   test("the image popover zoom is one 36px scale instrument", () => {
+    expect.hasAssertions();
     expect(styles).toMatch(/\.image-popover-zoom\s*\{[^}]*height:\s*36px/);
 
     // The known scales are one segmented block, split by a hairline, and the
@@ -2937,6 +3095,7 @@ describe("slideshow overlay styles", () => {
   });
 
   test("the image popover side toggle holds its pressed state", () => {
+    expect.hasAssertions();
     const sides = requireMatch(
       styles,
       /\.image-popover-sides,[^{]*\{([^}]*)\}/,
@@ -2966,6 +3125,7 @@ describe("slideshow overlay styles", () => {
   });
 
   test("the image popover empty state is a smaller frame", () => {
+    expect.hasAssertions();
     const empty = requireMatch(
       styles,
       /\.image-popover-empty-state\s*\{([^}]*)\}/,
@@ -2985,6 +3145,7 @@ describe("slideshow overlay styles", () => {
   });
 
   test("the image popover content owns the on-dark text colour", () => {
+    expect.hasAssertions();
     // The popover mounts standalone in the showcase, outside the slideshow
     // scrim that used to supply the text colour: without its own colour the
     // arrows, counter, and note label inherit the host's dark text and fade
@@ -3001,6 +3162,7 @@ describe("slideshow overlay styles", () => {
   // neutral ladder and deep-red action ramp, so the two presentation screens
   // read as the same app as the Table and the rest of the Editor is untouched.
   test("both overlay roots map the room to the app's neutral ladder", () => {
+    expect.hasAssertions();
     const palette = roomPalette();
     expect(palette).not.toBeNull();
     expect(palette[1]).toMatch(/--on-dark-bg:\s*var\(--surface-3\)/);
@@ -3021,6 +3183,7 @@ describe("slideshow overlay styles", () => {
   // The room tokens are new names shared by both directions, so the seam is
   // the same whichever palette wins.
   test("the room defines its wash, plate and inset tokens", () => {
+    expect.hasAssertions();
     const palette = roomPalette();
     expect(palette).not.toBeNull();
     expect(palette[1]).toMatch(
@@ -3036,6 +3199,7 @@ describe("slideshow overlay styles", () => {
   // The warm paper world is gone: no glow token, no warm focus exception, and
   // no separate plate ring. The overlays use the app's standard red ring.
   test("the room carries no warm glow or separate focus colour", () => {
+    expect.hasAssertions();
     expect(styles).not.toMatch(/--on-dark-glow/);
     expect(styles).not.toMatch(/--on-dark-focus/);
     expect(styles).not.toMatch(/\.slide-images::before/);
@@ -3048,6 +3212,7 @@ describe("slideshow overlay styles", () => {
   // red wash rather than the platform blue, and the caret follows the app's
   // accent. The overlay's scrollbar is inked from the neutral hairline too.
   test("the room owns selection, caret and scrollbar colour", () => {
+    expect.hasAssertions();
     const selection = requireMatch(
       styles,
       /\.slideshow-screen--overlay ::selection,\s*\n\.image-popover-overlay ::selection\s*\{([^}]*)\}/,
@@ -3081,6 +3246,7 @@ describe("slideshow overlay styles", () => {
   // reads as uncirculated in both surfaces. The tints are the same semantic
   // pair, not a new room hue.
   test("the slideshow grade wears the Table's catalogue bands", () => {
+    expect.hasAssertions();
     const base = requireMatch(styles, /\.slide-grade\s*\{([^}]*)\}/);
     expect(base).not.toBeNull();
     expect(base[1]).toMatch(/border-radius:\s*var\(--radius-pill\)/);
@@ -3116,6 +3282,7 @@ describe("slideshow overlay styles", () => {
   // On paper a tag is just a tag: the slideshow takes the ordinary Ochre
   // family instead of a dark-room wash.
   test("the slideshow tags wear the ordinary tag family", () => {
+    expect.hasAssertions();
     const tag = requireMatch(styles, /\.slideshow-screen \.tag\s*\{([^}]*)\}/);
     expect(tag).not.toBeNull();
     expect(tag[1]).toMatch(/background:\s*var\(--tag-bg\)/);
@@ -3127,6 +3294,7 @@ describe("slideshow overlay styles", () => {
   // The shared chrome uses the app's own control surfaces: white buttons on the
   // grey ground, a white image mat, and neutral washes for empty states.
   test("the overlay chrome uses the app's control surfaces", () => {
+    expect.hasAssertions();
     const rules = [
       [/\.counter-pill\s*\{([^}]*)\}/, /background:\s*var\(--surface\)/],
       [/\.note-counter-label\s*\{([^}]*)\}/, /color:\s*var\(--text-muted\)/],
@@ -3157,6 +3325,7 @@ describe("slideshow overlay styles", () => {
   });
 
   test("the overlay hover states use the red action wash", () => {
+    expect.hasAssertions();
     const rules = [
       [
         /\.arrow-button:hover:not\(:disabled\)\s*\{([^}]*)\}/,
@@ -3180,6 +3349,7 @@ describe("slideshow overlay styles", () => {
   });
 
   test("no hardcoded neutral white wash remains in the two screens", () => {
+    expect.hasAssertions();
     const start = styles.indexOf(".slideshow-screen--overlay {"),
       end = styles.indexOf(".url-field-row {");
     expect(start).toBeGreaterThan(-1);
@@ -3188,6 +3358,7 @@ describe("slideshow overlay styles", () => {
   });
 
   test("the slideshow panel keeps its deep floating shadow tokens", () => {
+    expect.hasAssertions();
     expect(styles).toMatch(
       /--shadow-room:\s*0 30px 80px rgba\(0,\s*0,\s*0,\s*0\.36\)/,
     );
@@ -3210,6 +3381,7 @@ describe("slideshow overlay styles", () => {
   });
 
   test("the room remap stays scoped and leaves the global ink room alone", () => {
+    expect.hasAssertions();
     expect(styles).toMatch(/--on-dark-bg:\s*#25282b/);
     expect(styles).toMatch(/--on-dark-text:\s*#ffffff/);
 
@@ -3220,6 +3392,7 @@ describe("slideshow overlay styles", () => {
   });
 
   test("focus inside the overlays uses the app's red ring", () => {
+    expect.hasAssertions();
     // The overlays no longer carry their own focus colour: the global 2px red
     // ring applies, so focus reads the same as the table, menus and fields.
     expect(styles).not.toMatch(
@@ -3232,6 +3405,7 @@ describe("slideshow overlay styles", () => {
   });
 
   test("the counter keeps a visible focus ring inside the overlays", () => {
+    expect.hasAssertions();
     // The shared counter zeroes the browser outline on :focus, so the overlays
     // must put a ring back on the field where typing lands.
     const ring = requireMatch(
@@ -3245,6 +3419,7 @@ describe("slideshow overlay styles", () => {
   // The shortcut bubble keeps its own dark ground; its label must stay white
   // rather than inheriting the app's ink.
   test("the shortcut bubble stays white inside the light overlays", () => {
+    expect.hasAssertions();
     const bubble = requireMatch(
       styles,
       /\.slideshow-screen--overlay \[data-shortcut\]::after,\s*\n\.image-popover-overlay \[data-shortcut\]::after\s*\{([^}]*)\}/,
@@ -3256,6 +3431,7 @@ describe("slideshow overlay styles", () => {
   // The prototype's catalogue-page details are part of the look: a large
   // uppercase title, muted issue and notes, and rules around the data grid.
   test("the slideshow metadata keeps the prototype hierarchy", () => {
+    expect.hasAssertions();
     const title = requireMatch(styles, /\.slide-meta h1\s*\{([^}]*)\}/);
     expect(title).not.toBeNull();
     expect(title[1]).toMatch(/font-size:\s*2\.1rem/);
@@ -3277,6 +3453,7 @@ describe("slideshow overlay styles", () => {
   });
 
   test("the detail grid is framed by room hairlines", () => {
+    expect.hasAssertions();
     const grid = requireMatch(styles, /\.detail-grid\s*\{([^}]*)\}/);
     expect(grid).not.toBeNull();
     expect(grid[1]).toMatch(/border-top:\s*1px solid var\(--on-dark-border\)/);
@@ -3295,6 +3472,7 @@ describe("slideshow overlay styles", () => {
   });
 
   test("the scraped details keep their muted and ink hierarchy", () => {
+    expect.hasAssertions();
     const copy = requireMatch(styles, /\.scraped-details-grid p\s*\{([^}]*)\}/);
     expect(copy).not.toBeNull();
     expect(copy[1]).toMatch(/color:\s*var\(--on-dark-muted\)/);
@@ -3315,6 +3493,7 @@ describe("slideshow overlay styles", () => {
   // meta column two, and a plate scales with the viewport instead of the old
   // 220px cap.
   test("the slide card gives the plates the larger share and the room's height", () => {
+    expect.hasAssertions();
     const card = requireMatch(styles, /\.slide-card\s*\{([^}]*)\}/);
     expect(card).not.toBeNull();
     expect(card[1]).toMatch(
@@ -3334,6 +3513,7 @@ describe("slideshow overlay styles", () => {
   // The curated scrape keeps its narrow two-column grid, and the source URL
   // stays on one line as a host link rather than wrapping as a raw address.
   test("the curated scrape keeps a compact grid and a one-line source", () => {
+    expect.hasAssertions();
     const curated = requireMatch(
       styles,
       /\.slide-meta \.scraped-details-grid--curated\s*\{([^}]*)\}/,
@@ -3353,6 +3533,7 @@ describe("slideshow overlay styles", () => {
   });
 
   test("the slideshow tags keep the prototype chip type", () => {
+    expect.hasAssertions();
     const tag = requireMatch(styles, /\.slideshow-screen \.tag\s*\{([^}]*)\}/);
     expect(tag).not.toBeNull();
     expect(tag[1]).toMatch(/padding:\s*3px 11px/);
@@ -3372,6 +3553,7 @@ describe("slideshow overlay styles", () => {
   // The room has a distinct ochre label role in the prototype (6.2:1 on the
   // paper panel), so eyebrows and plate labels are not the grey muted text.
   test("the room label roles use the ochre label token", () => {
+    expect.hasAssertions();
     const eyebrow = requireMatch(
       styles,
       /\.slideshow-screen \.eyebrow,\s*\n\.image-popover-content \.eyebrow\s*\{([^}]*)\}/,
@@ -3387,6 +3569,7 @@ describe("slideshow overlay styles", () => {
   });
 
   test("the slide label and popover meta keep the prototype type", () => {
+    expect.hasAssertions();
     const label = requireMatch(styles, /\.slide-thumb-label\s*\{([^}]*)\}/);
     expect(label).not.toBeNull();
     expect(label[1]).toMatch(/font-size:\s*0\.68rem/);
@@ -3412,6 +3595,7 @@ describe("slideshow overlay styles", () => {
   // the stage's own centring instead of the note page's sticky offset. The
   // shared arrow stays sticky, so only the popover is released.
   test("the popover arrows are not sticky, and the shared arrow still is", () => {
+    expect.hasAssertions();
     const arrow = requireMatch(styles, /\.image-popover-arrow\s*\{([^}]*)\}/);
     expect(arrow).not.toBeNull();
     expect(arrow[1]).toMatch(/position:\s*static/);
@@ -3432,6 +3616,7 @@ describe("slideshow overlay styles", () => {
   // the pill's ground and edge go, so the popover close reads exactly like the
   // slideshow's, hover included.
   test("the popover close matches the slideshow close", () => {
+    expect.hasAssertions();
     const close = requireMatch(
       styles,
       /\.slideshow-close,\n\.image-popover-close\s*\{([^}]*)\}/,
@@ -3450,6 +3635,7 @@ describe("slideshow overlay styles", () => {
   // The plate hover is the app's red interaction edge, the same wash and
   // hairline a table row or an outline pill takes.
   test("the thumbnail hover edge follows the app's red action colour", () => {
+    expect.hasAssertions();
     const hover = requireMatch(
       styles,
       /\.slide-thumb-btn:hover\s*\{([^}]*border-color:[^}]*)\}/,
@@ -3460,6 +3646,7 @@ describe("slideshow overlay styles", () => {
   });
 
   test("the showcase panel scrolls vertically instead of cropping", () => {
+    expect.hasAssertions();
     const panel = requireMatch(
       styles,
       /\.screen-stack\.showcase-screen > \.screen-body\s*\{([^}]*)\}/,
@@ -3473,6 +3660,7 @@ describe("slideshow overlay styles", () => {
   // is the proof frame's top and bottom rules. Moving to the menu or the
   // ownership footer clears them there, so only one focus plane shows.
   test("the showcase cell owns the only focus cue", () => {
+    expect.hasAssertions();
     expect(styles).toMatch(
       /\.showcase-reorder-cell:has\(\.showcase-card:focus-visible\)::after\s*\{[^}]*clip-path:\s*inset\(0 0 0 0\)/,
     );
@@ -3488,6 +3676,7 @@ describe("slideshow overlay styles", () => {
   // single one. `:has()` needs no ref-counting, so stacked overlays stay
   // locked until the last one closes.
   test("the body locks horizontal scrolling while an overlay is open", () => {
+    expect.hasAssertions();
     const lock = requireMatch(styles, /body:has\(([^)]*)\)\s*\{([^}]*)\}/);
     expect(lock).not.toBeNull();
     expect(lock[1]).toMatch(/\.edit-note-overlay/);
@@ -3504,6 +3693,7 @@ describe("catalog header", () => {
   // The descendant selector is the point: a bare `.collection-eyebrow` ties
   // with the shared `.eyebrow` rule and loses the size, weight and tone to it.
   test("the Catalog eyebrow uses the caption size and the brand label voice", () => {
+    expect.hasAssertions();
     const eyebrow = requireMatch(
       styles,
       /\.panel-heading-copy \.collection-eyebrow\s*\{([^}]*)\}/,
@@ -3517,6 +3707,7 @@ describe("catalog header", () => {
   });
 
   test("the collection title wears the uppercase display voice at 21px", () => {
+    expect.hasAssertions();
     const title = requireMatch(
       styles,
       /\.collection-title-row h1[^{]*\{([^}]*)\}/,
@@ -3533,6 +3724,7 @@ describe("catalog header", () => {
   // the field fills it. The shared showcase field's 18px type and 8px of
   // vertical padding used to make the form taller than the heading.
   test("the inline rename form keeps the title's line box", () => {
+    expect.hasAssertions();
     const form = requireMatch(
       styles,
       /\.panel-heading-copy \.collection-rename-form\s*\{([^}]*)\}/,
@@ -3566,6 +3758,7 @@ describe("catalog header", () => {
   // scrolling body outgrew the screen it clips at and the native scrollbar
   // lost its outer half.
   test("the page head leaves room for the title's focus ring", () => {
+    expect.hasAssertions();
     const clip = requireMatch(
       styles,
       /\.collection-screen,\s*\.collection-screen > \.screen-stack,\s*\.collection-screen \.screen-body,\s*\.showcase-screen,\s*\.showcase-screen \.screen-body\s*\{([^}]*)\}/,
@@ -3585,6 +3778,7 @@ describe("showcase canvas", () => {
   // card's bottom border, rounded corners and focus ring were clipped when the
   // page was scrolled to the end.
   test("the scroller leaves a frame under the last row", () => {
+    expect.hasAssertions();
     const panel = requireMatch(
       styles,
       /\.screen-stack\.showcase-screen > \.screen-body\s*\{([^}]*)\}/,
@@ -3619,6 +3813,7 @@ describe("showcase picker filter popovers", () => {
   }
 
   test("the field menu, tag list and more-filters menu clear the scrim", () => {
+    expect.hasAssertions();
     const scrim = zIndex(".showcase-manager-backdrop");
 
     for (const selector of [
@@ -3637,6 +3832,7 @@ describe("showcase picker filter popovers", () => {
 // offset) beyond the toolbar; a padding-only fix would shift the content.
 describe("showcase picker scroll bodies", () => {
   test("both scrolling bodies reserve the filter field's ring reach", () => {
+    expect.hasAssertions();
     const ring = requireMatch(
       styles,
       /^\.table-search--scoped:has\(\.table-search-input:focus-visible\)\s*\{([^}]*)\}/m,
@@ -3702,6 +3898,7 @@ describe("showcase picker scroll bodies", () => {
 // every other primary call site on the same red.
 describe("primary buttons", () => {
   test("the deep red ramp defines rest, hover and pressed steps", () => {
+    expect.hasAssertions();
     expect(styles).toMatch(/--accent-strong:\s*#b80000/);
     expect(styles).toMatch(/--accent-strong-hover:\s*#cc0000/);
     expect(styles).toMatch(/--accent-strong-active:\s*#990000/);
@@ -3732,6 +3929,7 @@ describe("primary buttons", () => {
 
   // Navigation moved with the app accent: the active edge is deep red too.
   test("an active nav link wears the app accent", () => {
+    expect.hasAssertions();
     const navActive = requireMatch(
       styles,
       /^\.nav-link\.active\s*\{([^}]*)\}/m,
@@ -3744,6 +3942,7 @@ describe("primary buttons", () => {
   // Outside the rail, the accent itself is the deep red, so focus rings,
   // selection, search and the bulk bar all match the primary pill.
   test("the app accent is the deep red and the rail keeps brand red", () => {
+    expect.hasAssertions();
     expect(styles).toMatch(/--accent:\s*var\(--accent-strong\)/);
     expect(styles).toMatch(/--rail-accent:\s*#e60000/);
     expect(styles).toMatch(
@@ -3757,6 +3956,7 @@ describe("primary buttons", () => {
   // The rail's own rules read only the rail tokens, so retinting the app
   // accent can never drag the sidebar along with it.
   test("no sidebar rule borrows the app accent", () => {
+    expect.hasAssertions();
     const sidebarRules = [...styles.matchAll(/^\.sidebar[^{]*\{([^}]*)\}/gm)];
     expect(sidebarRules.length).toBeGreaterThan(0);
     for (const rule of sidebarRules) {
@@ -3770,6 +3970,7 @@ describe("primary buttons", () => {
   // A draft row must stay distinguishable from a saved one, and its dashed
   // hairline shares the outline slot, so keyboard focus needs its ring back.
   test("a pending draft keeps its hairline and a visible focus ring", () => {
+    expect.hasAssertions();
     const pending = requireMatch(
       styles,
       /\.sidebar-link--pending\s*\{([^}]*)\}/,
@@ -3798,6 +3999,7 @@ describe("primary buttons", () => {
   // Add note is just another primary button now: no bespoke class survives in
   // the CSS or in the markup.
   test("Add note wears the shared primary class", () => {
+    expect.hasAssertions();
     expect(styles).not.toMatch(/\.table-add-note/);
 
     const table = readFileSync(
@@ -3819,6 +4021,7 @@ describe("message styles", () => {
   // A toast floats over the screen, so it earns the lifted shadow the design
   // reserves for chrome that leaves the page.
   test("a toast floats on the lifted shadow", () => {
+    expect.hasAssertions();
     const toast = styles.slice(
       styles.indexOf(".toast {"),
       styles.indexOf(".toast--success"),
@@ -3834,6 +4037,7 @@ describe("message styles", () => {
   // Floating and inline messages wear the same semantic edge: the tone is
   // named by one token, never by a second colour written at the call site.
   test("toasts and inline messages share the semantic edge", () => {
+    expect.hasAssertions();
     expect(styles).toMatch(
       /\.toast--danger\s*\{[^}]*--toast-accent:\s*var\(--danger\)/,
     );
@@ -3857,6 +4061,7 @@ describe("image popover styles", () => {
   // plate paints the well in the panel colour instead of showing the previous
   // note around the incoming image.
   test("the thumbnail's veil matches the popover panel", () => {
+    expect.hasAssertions();
     const veil = requireMatch(
       styles,
       /\.image-popover-image-wrap--warming::after\s*\{([^}]*)\}/,
@@ -3872,6 +4077,7 @@ describe("image popover styles", () => {
   // the thumbnail and the settled plate wear the same shadow and it does not
   // blink on every switch.
   test("the plate shadow follows the drawn image, not the element box", () => {
+    expect.hasAssertions();
     const rule = requireMatch(
       styles,
       /\.image-popover-image-wrap img\s*\{([^}]*)\}/,
@@ -3933,6 +4139,7 @@ describe("image popover styles", () => {
   // targets step down to 40px and the stage's gutter tightens, while the
   // layout at 900px and above keeps the roomy targets where space allows.
   test("the arrows give way below 900px", () => {
+    expect.hasAssertions();
     const base = requireMatch(styles, /^\.image-popover-stage\s*\{([^}]*)\}/m);
     expect(base).not.toBeNull();
     expect(base[1]).toMatch(/gap:\s*20px/);
@@ -3969,6 +4176,7 @@ describe("image popover styles", () => {
   // panel's full width; the stage collapses to one column and nothing
   // re-clips the plate.
   test("below 700px the arrows overlay the plate", () => {
+    expect.hasAssertions();
     const { arrow, narrow } = narrowPopoverRules("@media (max-width: 700px)");
     expect(narrow).toMatch(
       /\.image-popover-stage\s*\{[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\)/,
@@ -3997,6 +4205,7 @@ describe("image popover styles", () => {
 // ring towered over a 14px box.
 describe("note editor image slot styles", () => {
   test("the Generate thumbnail checkbox keeps the field's floor and padding off", () => {
+    expect.hasAssertions();
     const checkbox = requireMatch(
       styles,
       /\.image-generate-toggle input\[type="checkbox"\]\s*\{([^}]*)\}/,

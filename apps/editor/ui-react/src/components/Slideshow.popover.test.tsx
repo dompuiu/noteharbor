@@ -170,6 +170,7 @@ function measurePopoverWrap({
 
 describe("ImagePopover image loading", () => {
   test("shows the thumbnail on first open until the full image is decoded", async () => {
+    expect.hasAssertions();
     render(popover());
 
     expect(thumbImage()).toHaveAttribute("src", THUMB_1);
@@ -186,12 +187,14 @@ describe("ImagePopover image loading", () => {
   });
 
   test("does not paint a thumbnail when it is the full image", () => {
+    expect.hasAssertions();
     render(popover({ thumb: FRONT_1 }));
 
     expect(thumbImage()).toBeNull();
   });
 
   test("shows the next thumbnail while the previous full plate is held", async () => {
+    expect.hasAssertions();
     const { rerender } = render(popover());
     await finishDecode(FRONT_1);
     {
@@ -214,6 +217,7 @@ describe("ImagePopover image loading", () => {
   });
 
   test("keeps showing images that finish while the user is still moving", async () => {
+    expect.hasAssertions();
     const { rerender } = render(popover());
     await finishDecode(FRONT_1);
 
@@ -230,6 +234,7 @@ describe("ImagePopover image loading", () => {
   });
 
   test("never steps back to an older image that finishes late", async () => {
+    expect.hasAssertions();
     const { rerender } = render(popover());
     await finishDecode(FRONT_1);
 
@@ -242,6 +247,7 @@ describe("ImagePopover image loading", () => {
   });
 
   test("drops images still decoding when the arrow key is released", async () => {
+    expect.hasAssertions();
     const { rerender } = render(popover());
     await finishDecode(FRONT_1);
 
@@ -259,6 +265,7 @@ describe("ImagePopover image loading", () => {
   });
 
   test("holds key repeats until the current image is decoded", async () => {
+    expect.hasAssertions();
     const onNext = vi.fn(),
       { rerender } = render(popover({ onNext }));
     await finishDecode(FRONT_1);
@@ -276,6 +283,7 @@ describe("ImagePopover image loading", () => {
   });
 
   test("shows a cached full image straight away", () => {
+    expect.hasAssertions();
     const proto = window.HTMLImageElement.prototype,
       completeSpy = vi.spyOn(proto, "complete", "get").mockReturnValue(true),
       widthSpy = vi
@@ -294,6 +302,7 @@ describe("ImagePopover image loading", () => {
   });
 
   test("a late error from the previous page does not mark the new image missing", async () => {
+    expect.hasAssertions();
     const { rerender } = render(popover());
     await finishDecode(FRONT_1);
 
@@ -319,6 +328,7 @@ describe("ImagePopover image loading", () => {
   });
 
   test("reuses a warmed full image instead of probing it again", () => {
+    expect.hasAssertions();
     const src = "/api/images/notes/9/front-full.jpg?v=1",
       warmed = preloadImage(src);
     Object.defineProperty(warmed, "complete", {
@@ -344,6 +354,7 @@ describe("ImagePopover image loading", () => {
 
 describe("ImagePopover zoom", () => {
   test("keeps Fit enabled and pressed while the image sits at fit", async () => {
+    expect.hasAssertions();
     render(popover());
     await finishDecode(FRONT_1);
 
@@ -373,6 +384,7 @@ describe("ImagePopover zoom", () => {
   });
 
   test("keeps the zoom across a note's faces and resets on another note", async () => {
+    expect.hasAssertions();
     const { rerender } = render(popover());
     await finishDecode(FRONT_1);
 
@@ -414,6 +426,7 @@ describe("ImagePopover zoom", () => {
   });
 
   test("keeps the room and the plate at the fit size while zoomed", async () => {
+    expect.hasAssertions();
     render(popover());
     await finishDecode(FRONT_1);
 
@@ -458,6 +471,7 @@ describe("ImagePopover zoom", () => {
   });
 
   test("measures a zoomed fit without repainting the well", async () => {
+    expect.hasAssertions();
     render(popover());
     await finishDecode(FRONT_1);
 
@@ -501,6 +515,7 @@ describe("ImagePopover zoom", () => {
   });
 
   test("re-measures the next face's fit before stepping the ladder", async () => {
+    expect.hasAssertions();
     const { rerender } = render(popover());
     await finishDecode(FRONT_1);
 
@@ -541,6 +556,7 @@ describe("ImagePopover zoom", () => {
   });
 
   test("clamps the retained zoom up to a larger face's fit instead of resetting", async () => {
+    expect.hasAssertions();
     const { rerender } = render(popover());
     await finishDecode(FRONT_1);
 
@@ -589,6 +605,7 @@ describe("ImagePopover zoom", () => {
   });
 
   test("steps a retained zoom back while the next scan is still loading", async () => {
+    expect.hasAssertions();
     const { rerender } = render(popover());
     await finishDecode(FRONT_1);
 
@@ -629,6 +646,7 @@ describe("ImagePopover zoom", () => {
   });
 
   test("a same-note Home jump keeps the zoom", async () => {
+    expect.hasAssertions();
     render(popover({ onPreviewStart: () => true }));
 
     await finishDecode(FRONT_1);
@@ -651,6 +669,7 @@ describe("ImagePopover zoom", () => {
   });
 
   test("steps from the fitted size and marks the 1:1 stop", async () => {
+    expect.hasAssertions();
     render(popover());
     await finishDecode(FRONT_1);
 
@@ -696,6 +715,7 @@ describe("ImagePopover zoom", () => {
   });
 
   test("centres the double-clicked point on the first zoom", async () => {
+    expect.hasAssertions();
     render(popover());
     await finishDecode(FRONT_1);
 
@@ -720,6 +740,7 @@ describe("ImagePopover zoom", () => {
   });
 
   test("does not shrink a scan that already fits the plate", async () => {
+    expect.hasAssertions();
     render(popover());
     await finishDecode(FRONT_1);
 
@@ -772,6 +793,7 @@ describe("ImagePopover zoom", () => {
   });
 
   test("wheel zooms in, and Escape unwinds the zoom before closing", async () => {
+    expect.hasAssertions();
     const onClose = vi.fn();
 
     render(popover({ onClose }));
@@ -819,6 +841,7 @@ describe("ImagePopover zoom", () => {
   });
 
   test("a wheel zoom cancels the wheel event so the overlay stays put", async () => {
+    expect.hasAssertions();
     render(popover());
     await finishDecode(FRONT_1);
 
@@ -846,6 +869,7 @@ describe("ImagePopover zoom", () => {
   });
 
   test("keeps 1:1 as the top stop when the ladder ends below it", async () => {
+    expect.hasAssertions();
     render(popover());
     await finishDecode(FRONT_1);
 
@@ -874,6 +898,7 @@ describe("ImagePopover zoom", () => {
   });
 
   test("the scrim steps back to Fit before it closes", async () => {
+    expect.hasAssertions();
     const onClose = vi.fn();
 
     render(popover({ onClose }));
@@ -909,6 +934,7 @@ describe("ImagePopover zoom", () => {
 
 describe("ImagePopover side and naming", () => {
   test("names the dialog with the note and announces side and position", async () => {
+    expect.hasAssertions();
     const { rerender } = render(popover());
     await finishDecode(FRONT_1);
 
@@ -943,6 +969,7 @@ describe("ImagePopover side and naming", () => {
   });
 
   test("the collection sits beneath the title and joins the announcement", () => {
+    expect.hasAssertions();
     render(popover({ collectionName: "Vault" }));
 
     const dialog = screen.getByRole("dialog", { name: "1 leu - 100" }),
@@ -955,6 +982,7 @@ describe("ImagePopover side and naming", () => {
   });
 
   test("no collection line is painted when the source has none", () => {
+    expect.hasAssertions();
     render(popover({ collectionName: "  " }));
 
     expect(document.querySelector(".image-popover-collection-name")).toBeNull();
@@ -964,6 +992,7 @@ describe("ImagePopover side and naming", () => {
   });
 
   test("describes the dialog with the two-stage Escape rule", async () => {
+    expect.hasAssertions();
     render(popover());
     await finishDecode(FRONT_1);
 
@@ -977,6 +1006,7 @@ describe("ImagePopover side and naming", () => {
   });
 
   test("the Front | Back toggle marks the open side and asks for the other", () => {
+    expect.hasAssertions();
     const onSelectSide = vi.fn();
 
     render(popover({ onSelectSide }));
@@ -1000,6 +1030,7 @@ describe("ImagePopover side and naming", () => {
   });
 
   test("a missing side shows the empty state without a zoom cluster", () => {
+    expect.hasAssertions();
     const onEdit = vi.fn(),
       onSelectSide = vi.fn();
 
@@ -1036,6 +1067,7 @@ describe("ImagePopover side and naming", () => {
   });
 
   test("a present side stays reachable from a missing one", () => {
+    expect.hasAssertions();
     const onSelectSide = vi.fn();
 
     render(
@@ -1056,6 +1088,7 @@ describe("ImagePopover side and naming", () => {
   });
 
   test("the announcement says when a page has no image", () => {
+    expect.hasAssertions();
     render(
       popover({
         availableSides: ["front"],
@@ -1071,6 +1104,7 @@ describe("ImagePopover side and naming", () => {
   });
 
   test("a scan whose file is gone shows the missing state with its file name", async () => {
+    expect.hasAssertions();
     render(popover({ onEdit: () => {} }));
     await finishDecode(FRONT_1);
 
@@ -1107,6 +1141,7 @@ describe("ImagePopover side and naming", () => {
   });
 
   test("a broken warming thumbnail also shows the missing state", () => {
+    expect.hasAssertions();
     render(popover());
 
     fireEvent.error(thumbImage());
@@ -1117,6 +1152,7 @@ describe("ImagePopover side and naming", () => {
   });
 
   test("the image counter is a spinbutton so the position reads as one", () => {
+    expect.hasAssertions();
     render(popover());
 
     const counter = screen.getByRole("spinbutton", { name: "Image position" });
@@ -1128,6 +1164,7 @@ describe("ImagePopover side and naming", () => {
   });
 
   test("the image counter names the image domain in the pill", () => {
+    expect.hasAssertions();
     render(popover());
 
     const counter = required(

@@ -144,6 +144,7 @@ beforeEach(() => {
 
 describe("a delete confirmation names the note", () => {
   test("the title carries the catalog number, not just the shared denomination", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     renderTable();
     await screen.findByText("M2");
@@ -162,6 +163,7 @@ describe("a delete confirmation names the note", () => {
   });
 
   test("the dialog shows the note's own picture", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     renderTable();
     await screen.findByText("M1");
@@ -178,6 +180,7 @@ describe("a delete confirmation names the note", () => {
   });
 
   test("a bulk delete lists the notes it is about to remove", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup(),
       { container } = renderTable();
     await screen.findByText("M1");

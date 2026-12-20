@@ -22,6 +22,7 @@ function markElements(node: ReactNode): MarkElement[] {
 // pattern has to be built once per query rather than once per cell.
 describe("highlight terms", () => {
   test("one query compiles one pattern for every cell that marks it", () => {
+    expect.hasAssertions();
     const terms = ["silver", "proof"],
       compiled = compileHighlightTerms(terms),
       cells = Array.from({ length: 200 }, (_, index) => `NOTE-${index}`);
@@ -35,6 +36,7 @@ describe("highlight terms", () => {
   });
 
   test("empty marks short-circuit without compiling a pattern", () => {
+    expect.hasAssertions();
     expect(compileHighlightTerms([])).toBeNull();
     expect(compileHighlightTerms(undefined)).toBeNull();
     expect(highlightTerms("NOTE-1", [])).toBe("NOTE-1");
@@ -42,6 +44,7 @@ describe("highlight terms", () => {
   });
 
   test("marks every matching term, longest first and case-insensitively", () => {
+    expect.hasAssertions();
     const markedParts = markElements(
       highlightTerms("Silver Proof silver", ["silver", "proof"]),
     );
@@ -54,6 +57,7 @@ describe("highlight terms", () => {
   });
 
   test("a term with regex punctuation is matched literally", () => {
+    expect.hasAssertions();
     const markedParts = markElements(highlightTerms("A.1773 0862", ["A.1773"]));
 
     expect(markedParts).toHaveLength(1);
@@ -61,6 +65,7 @@ describe("highlight terms", () => {
   });
 
   test("a cell with no match comes back as its plain text", () => {
+    expect.hasAssertions();
     expect(highlightTerms("PMG 66", ["PCGS"])).toBe("PMG 66");
   });
 });

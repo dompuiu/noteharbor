@@ -60,6 +60,7 @@ beforeEach(() => {
 
 describe("Note editor keyboard navigation", () => {
   test("Alt+ArrowRight and Alt+ArrowLeft change notes outside a field", async () => {
+    expect.hasAssertions();
     const onNavigateNext = vi.fn(),
       onNavigatePrevious = vi.fn(),
       input = await renderLoadedForm({
@@ -77,6 +78,7 @@ describe("Note editor keyboard navigation", () => {
   });
 
   test("Alt+ArrowRight and Alt+ArrowLeft change notes from inside a field", async () => {
+    expect.hasAssertions();
     const onNavigateNext = vi.fn(),
       onNavigatePrevious = vi.fn(),
       input = await renderLoadedForm({
@@ -94,6 +96,7 @@ describe("Note editor keyboard navigation", () => {
   });
 
   test("plain arrows, h/l and Shift/Ctrl/Cmd variants do not change notes", async () => {
+    expect.hasAssertions();
     const onNavigateNext = vi.fn(),
       onNavigatePrevious = vi.fn(),
       input = await renderLoadedForm({
@@ -122,6 +125,7 @@ describe("Note editor keyboard navigation", () => {
   });
 
   test("plain arrows and h/l keep their text behaviour inside a field", async () => {
+    expect.hasAssertions();
     const onNavigateNext = vi.fn(),
       onNavigatePrevious = vi.fn(),
       input = await renderLoadedForm({
@@ -139,6 +143,7 @@ describe("Note editor keyboard navigation", () => {
   });
 
   test("Ctrl/Cmd+arrows keep the field's own caret handling and do not change notes", async () => {
+    expect.hasAssertions();
     const onNavigateNext = vi.fn(),
       onNavigatePrevious = vi.fn(),
       input = await renderLoadedForm({
@@ -168,6 +173,7 @@ describe("Note editor keyboard navigation", () => {
   });
 
   test("Shift+Arrow keeps the field's selection handling and does not change notes", async () => {
+    expect.hasAssertions();
     const onNavigateNext = vi.fn(),
       onNavigatePrevious = vi.fn();
     await renderLoadedForm({ onNavigateNext, onNavigatePrevious });
@@ -183,6 +189,7 @@ describe("Note editor keyboard navigation", () => {
   });
 
   test("Shift+h and Shift+l type capitals inside a field instead of changing notes", async () => {
+    expect.hasAssertions();
     const onNavigateNext = vi.fn(),
       onNavigatePrevious = vi.fn(),
       input = await renderLoadedForm({
@@ -201,6 +208,7 @@ describe("Note editor keyboard navigation", () => {
   });
 
   test("navigation stops at the ends of the collection", async () => {
+    expect.hasAssertions();
     const onNavigateNext = vi.fn(),
       onNavigatePrevious = vi.fn(),
       input = await renderLoadedForm({
@@ -220,6 +228,7 @@ describe("Note editor keyboard navigation", () => {
   });
 
   test("Alt+h/l do not change notes from a field or outside it", async () => {
+    expect.hasAssertions();
     const onNavigateNext = vi.fn(),
       onNavigatePrevious = vi.fn(),
       input = await renderLoadedForm({
@@ -240,6 +249,7 @@ describe("Note editor keyboard navigation", () => {
   });
 
   test("Ctrl+S saves and keeps editing", async () => {
+    expect.hasAssertions();
     const onSaveSuccess = vi.fn(),
       input = await renderLoadedForm({ onSaveSuccess }),
       user = userEvent.setup();
@@ -253,6 +263,7 @@ describe("Note editor keyboard navigation", () => {
   });
 
   test("Ctrl+Shift+S saves and closes", async () => {
+    expect.hasAssertions();
     const onSaveSuccess = vi.fn(),
       input = await renderLoadedForm({ onSaveSuccess }),
       user = userEvent.setup();
@@ -265,6 +276,7 @@ describe("Note editor keyboard navigation", () => {
   });
 
   test("Cmd+S saves and keeps editing", async () => {
+    expect.hasAssertions();
     const onSaveSuccess = vi.fn(),
       input = await renderLoadedForm({ onSaveSuccess }),
       user = userEvent.setup();
@@ -277,6 +289,7 @@ describe("Note editor keyboard navigation", () => {
   });
 
   test("note fields disable browser autocomplete", async () => {
+    expect.hasAssertions();
     await renderLoadedForm();
 
     for (const label of [

@@ -39,6 +39,7 @@ afterEach(() => {
 
 describe("category API calls", () => {
   test("getCategories reads the label pool", async () => {
+    expect.hasAssertions();
     const fetchMock = stubFetch(async () =>
       jsonResponse(HTTP_OK_STATUS, { categories: [] }),
     );
@@ -48,6 +49,7 @@ describe("category API calls", () => {
   });
 
   test("createCategory posts the name", async () => {
+    expect.hasAssertions();
     const fetchMock = stubFetch(async () =>
       jsonResponse(HTTP_CREATED_STATUS, {
         category: { id: 1, name: "Themes" },
@@ -64,6 +66,7 @@ describe("category API calls", () => {
   });
 
   test("renameCategory puts the new name", async () => {
+    expect.hasAssertions();
     const fetchMock = stubFetch(async () =>
       jsonResponse(HTTP_OK_STATUS, { category: { id: 2, name: "Renamed" } }),
     );
@@ -80,6 +83,7 @@ describe("category API calls", () => {
 
 describe("showcase tree API calls", () => {
   test("getShowcaseTree reads one showcase's tree", async () => {
+    expect.hasAssertions();
     const fetchMock = stubFetch(async () =>
       jsonResponse(HTTP_OK_STATUS, { showcase_id: 3, nodes: [] }),
     );
@@ -92,6 +96,7 @@ describe("showcase tree API calls", () => {
   });
 
   test("createShowcaseNode posts the node descriptor", async () => {
+    expect.hasAssertions();
     const fetchMock = stubFetch(async () =>
       jsonResponse(HTTP_CREATED_STATUS, { node: { id: 5 } }),
     );
@@ -109,6 +114,7 @@ describe("showcase tree API calls", () => {
   });
 
   test("updateNode puts the rename", async () => {
+    expect.hasAssertions();
     const fetchMock = stubFetch(async () =>
       jsonResponse(HTTP_OK_STATUS, { node: { id: 5 } }),
     );
@@ -123,6 +129,7 @@ describe("showcase tree API calls", () => {
   });
 
   test("deleteNode deletes the placement", async () => {
+    expect.hasAssertions();
     const fetchMock = stubFetch(async () =>
       jsonResponse(HTTP_OK_STATUS, { success: true }),
     );
@@ -134,6 +141,7 @@ describe("showcase tree API calls", () => {
   });
 
   test("reorderNodes PUTs the parent and the full child order", async () => {
+    expect.hasAssertions();
     const fetchMock = stubFetch(async () =>
       jsonResponse(HTTP_OK_STATUS, { nodes: [] }),
     );
@@ -156,6 +164,7 @@ describe("showcase tree API calls", () => {
   });
 
   test("reorderNodes sends a null parent for the top level", async () => {
+    expect.hasAssertions();
     const fetchMock = stubFetch(async () =>
       jsonResponse(HTTP_OK_STATUS, { nodes: [] }),
     );

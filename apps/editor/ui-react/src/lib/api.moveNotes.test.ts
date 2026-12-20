@@ -21,6 +21,7 @@ afterEach(() => {
 
 describe("moveNotes", () => {
   test("posts the group to the scoped bulk route in the caller's order", async () => {
+    expect.hasAssertions();
     const fetchMock = vi.fn(async (_url: string, _options?: RequestInit) =>
       jsonResponse(HTTP_OK_STATUS, { notes: [{ id: 2 }, { id: 1 }] }),
     );
@@ -47,6 +48,7 @@ describe("moveNotes", () => {
   });
 
   test("sends no reference for a start/end position", async () => {
+    expect.hasAssertions();
     const fetchMock = vi.fn(async (_url: string, _options?: RequestInit) =>
       jsonResponse(HTTP_OK_STATUS, { notes: [] }),
     );

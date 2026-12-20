@@ -27,6 +27,7 @@ afterEach(() => {
 
 describe("usePacedMove", () => {
   test("the first press moves immediately and later presses wait", () => {
+    expect.hasAssertions();
     const { result } = renderHook(() => usePacedMove()),
       moves: number[] = [];
 
@@ -51,6 +52,7 @@ describe("usePacedMove", () => {
   });
 
   test("a press after the interval moves without waiting", () => {
+    expect.hasAssertions();
     const { result } = renderHook(() => usePacedMove()),
       moves: number[] = [];
 
@@ -67,6 +69,7 @@ describe("usePacedMove", () => {
   });
 
   test("a single tap settles quickly", () => {
+    expect.hasAssertions();
     const { result } = renderHook(() => usePacedMove());
 
     act(() => {
@@ -86,6 +89,7 @@ describe("usePacedMove", () => {
   });
 
   test("taps inside the continuous window keep the longer settle", () => {
+    expect.hasAssertions();
     const { result } = renderHook(() => usePacedMove());
 
     act(() => {
@@ -108,6 +112,7 @@ describe("usePacedMove", () => {
   });
 
   test("a tap just inside the interval still settles like a single tap", () => {
+    expect.hasAssertions();
     const { result } = renderHook(() =>
       usePacedMove({
         intervalMs: CUSTOM_INTERVAL_MS,
@@ -136,6 +141,7 @@ describe("usePacedMove", () => {
   });
 
   test("a burst keeps walking true for the longer settle window", () => {
+    expect.hasAssertions();
     const { result } = renderHook(() =>
       usePacedMove({
         intervalMs: DEFAULT_INTERVAL_MS,
@@ -168,6 +174,7 @@ describe("usePacedMove", () => {
   });
 
   test("walking stays true until the settle window ends", () => {
+    expect.hasAssertions();
     const { result } = renderHook(() =>
       usePacedMove({
         intervalMs: DEFAULT_INTERVAL_MS,
@@ -193,6 +200,7 @@ describe("usePacedMove", () => {
   });
 
   test("another move restarts the settle window", () => {
+    expect.hasAssertions();
     const { result } = renderHook(() =>
       usePacedMove({
         intervalMs: DEFAULT_INTERVAL_MS,
@@ -222,6 +230,7 @@ describe("usePacedMove", () => {
   });
 
   test("cancelling drops the pending move without disturbing the next press", () => {
+    expect.hasAssertions();
     const { result } = renderHook(() => usePacedMove()),
       moves: number[] = [];
 
@@ -243,6 +252,7 @@ describe("usePacedMove", () => {
   });
 
   test("unmounting drops a pending move", () => {
+    expect.hasAssertions();
     const { result, unmount } = renderHook(() => usePacedMove()),
       moves: number[] = [];
 

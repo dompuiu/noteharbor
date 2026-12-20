@@ -34,6 +34,7 @@ function renderAt(entry: string) {
 }
 
 test("renders the table untouched and imports no profiler without the flag", () => {
+  expect.hasAssertions();
   renderAt("/catalog/collections/1/view");
 
   expect(screen.getByTestId("table-body")).toBeInTheDocument();
@@ -44,6 +45,7 @@ test("renders the table untouched and imports no profiler without the flag", () 
 });
 
 test("wraps the table in the readout when the URL carries ?perf", async () => {
+  expect.hasAssertions();
   renderAt("/catalog/collections/1/view?perf");
 
   expect(await screen.findByTestId("table-perf-overlay")).toBeInTheDocument();
@@ -52,6 +54,7 @@ test("wraps the table in the readout when the URL carries ?perf", async () => {
 });
 
 test("a query value other than the perf flag does not switch it on", () => {
+  expect.hasAssertions();
   renderAt("/catalog/collections/1/view?performance=1");
 
   expect(screen.queryByTestId("table-perf-overlay")).toBeNull();

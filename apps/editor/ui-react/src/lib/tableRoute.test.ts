@@ -13,20 +13,24 @@ import { defaultSortKey } from "./tableColumns";
 
 describe("parseTableHash", () => {
   test("an empty hash is the table route", () => {
+    expect.hasAssertions();
     expect(parseTableHash("")).toEqual(emptyTableRoute());
     expect(parseTableHash("#")).toEqual(emptyTableRoute());
   });
 
   test("an unknown path falls back to the table route", () => {
+    expect.hasAssertions();
     expect(parseTableHash("#something/else")).toEqual(emptyTableRoute());
   });
 
   test("a slideshow link without a note id is the table route", () => {
+    expect.hasAssertions();
     expect(parseTableHash("#slideshow")).toEqual(emptyTableRoute());
     expect(parseTableHash("#slideshow/nope")).toEqual(emptyTableRoute());
   });
 
   test("reads the create route with its position", () => {
+    expect.hasAssertions();
     expect(parseTableHash("#new?after=4")).toMatchObject({
       afterId: 4,
       beforeId: null,
@@ -40,6 +44,7 @@ describe("parseTableHash", () => {
   });
 
   test("reads the edit route from the note editor hash", () => {
+    expect.hasAssertions();
     expect(parseTableHash("#edit/12")).toMatchObject({
       kind: "edit",
       noteId: 12,
@@ -47,6 +52,7 @@ describe("parseTableHash", () => {
   });
 
   test("reads a slideshow link with its context and overlays", () => {
+    expect.hasAssertions();
     const hash =
         "#slideshow/7/preview/back?overlay=edit" +
         "&collection=3&fc=grade%3AUNC&sort=grade&dir=desc",
@@ -66,6 +72,7 @@ describe("parseTableHash", () => {
   });
 
   test("reads the older f_ and q link parameters", () => {
+    expect.hasAssertions();
     const route = parseTableHash("#slideshow/7?f_grade=UNC&q=specimen");
 
     expect(route.slideshowFilters).toEqual({ grade: "UNC" });
@@ -79,11 +86,13 @@ describe("parseTableHash", () => {
 
 describe("buildTableHash", () => {
   test("the table route has no hash", () => {
+    expect.hasAssertions();
     expect(buildTableHash(null)).toBe("");
     expect(buildTableHash({ kind: "table" })).toBe("");
   });
 
   test("round-trips a create hash", () => {
+    expect.hasAssertions();
     const hash = buildTableHash({ kind: "create", afterId: 4 });
 
     expect(hash).toBe("#new?after=4");
@@ -94,6 +103,7 @@ describe("buildTableHash", () => {
   });
 
   test("round-trips a create hash before a note", () => {
+    expect.hasAssertions();
     const hash = buildTableHash({ kind: "create", beforeId: 9 });
 
     expect(hash).toBe("#new?before=9");
@@ -104,12 +114,14 @@ describe("buildTableHash", () => {
   });
 
   test("round-trips an edit hash", () => {
+    expect.hasAssertions();
     const hash = buildTableHash({ kind: "edit", noteId: 12 });
 
     expect(parseTableHash(hash)).toMatchObject({ kind: "edit", noteId: 12 });
   });
 
   test("round-trips a slideshow hash with its snapshot", () => {
+    expect.hasAssertions();
     const route = {
         kind: "slideshow" as const,
         noteId: 7,
@@ -137,6 +149,7 @@ describe("buildTableHash", () => {
   });
 
   test("keeps the overlay flag on a slideshow hash", () => {
+    expect.hasAssertions();
     const hash = buildTableHash({
         kind: "slideshow",
         noteId: 7,
@@ -150,18 +163,21 @@ describe("buildTableHash", () => {
   });
 
   test("a slideshow hash with no note id is empty", () => {
+    expect.hasAssertions();
     expect(buildTableHash({ kind: "slideshow", noteId: null })).toBe("");
   });
 });
 
 describe("hasSlideshowContext", () => {
   test("is false for the table route and a plain slideshow", () => {
+    expect.hasAssertions();
     expect(hasSlideshowContext(emptyTableRoute())).toBe(false);
     expect(hasSlideshowContext(null)).toBe(false);
     expect(hasSlideshowContext(parseTableHash("#slideshow/7"))).toBe(false);
   });
 
   test("is true once the link carries a sort or a filter", () => {
+    expect.hasAssertions();
     expect(hasSlideshowContext(parseTableHash("#slideshow/7?sort=grade"))).toBe(
       true,
     );

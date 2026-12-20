@@ -7,6 +7,7 @@ const THIRD_ROW_ID = 3,
 
 describe("droppedOrder", () => {
   test("moves a row down past its target", () => {
+    expect.hasAssertions();
     expect(droppedOrder(rows, 1, THIRD_ROW_ID, "after")).toEqual([
       2,
       THIRD_ROW_ID,
@@ -21,6 +22,7 @@ describe("droppedOrder", () => {
   });
 
   test("moves a row up before its target", () => {
+    expect.hasAssertions();
     expect(droppedOrder(rows, THIRD_ROW_ID, 1, "before")).toEqual([
       THIRD_ROW_ID,
       1,
@@ -30,11 +32,13 @@ describe("droppedOrder", () => {
   });
 
   test("refuses a drop on the row's own edge", () => {
+    expect.hasAssertions();
     expect(droppedOrder(rows, 2, 2, "before")).toBeNull();
     expect(droppedOrder(rows, 2, 2, "after")).toBeNull();
   });
 
   test("refuses a drop that lands the same order", () => {
+    expect.hasAssertions();
     // Moving 1 after 2 is a real move; moving 1 after 1 is not.
     expect(droppedOrder([{ id: 1 }, { id: 2 }], 2, 1, "before")).toEqual([
       2, 1,
@@ -43,6 +47,7 @@ describe("droppedOrder", () => {
   });
 
   test("refuses unknown rows and a missing dragged row", () => {
+    expect.hasAssertions();
     expect(droppedOrder(rows, MISSING_ROW_ID, 1, "before")).toBeNull();
     expect(droppedOrder(rows, 1, MISSING_ROW_ID, "after")).toBeNull();
     expect(droppedOrder(rows, null, 1, "before")).toBeNull();
@@ -51,11 +56,13 @@ describe("droppedOrder", () => {
 
 describe("steppedOrder", () => {
   test("moves one place in either direction", () => {
+    expect.hasAssertions();
     expect(steppedOrder(rows, 1, 1)).toEqual([2, 1, THIRD_ROW_ID]);
     expect(steppedOrder(rows, THIRD_ROW_ID, -1)).toEqual([1, THIRD_ROW_ID, 2]);
   });
 
   test("jumps to the matching edge", () => {
+    expect.hasAssertions();
     expect(steppedOrder(rows, THIRD_ROW_ID, -1, { jump: true })).toEqual([
       THIRD_ROW_ID,
       1,
@@ -69,12 +76,14 @@ describe("steppedOrder", () => {
   });
 
   test("refuses a move past either edge", () => {
+    expect.hasAssertions();
     expect(steppedOrder(rows, 1, -1)).toBeNull();
     expect(steppedOrder(rows, THIRD_ROW_ID, 1)).toBeNull();
     expect(steppedOrder(rows, 1, -1, { jump: true })).toBeNull();
   });
 
   test("refuses an unknown or missing row", () => {
+    expect.hasAssertions();
     expect(steppedOrder(rows, MISSING_ROW_ID, 1)).toBeNull();
     expect(steppedOrder(rows, null, 1)).toBeNull();
   });
@@ -84,6 +93,7 @@ describe("dropPlacementAt", () => {
   const row = { getBoundingClientRect: () => ({ top: 100, height: 40 }) };
 
   test("puts the line above the row's midpoint and below the rest", () => {
+    expect.hasAssertions();
     expect(dropPlacementAt({ clientY: 110 }, row)).toBe("before");
     expect(dropPlacementAt({ clientY: 120 }, row)).toBe("after");
     expect(dropPlacementAt({ clientY: 121 }, row)).toBe("after");

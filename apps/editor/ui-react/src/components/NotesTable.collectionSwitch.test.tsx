@@ -71,6 +71,7 @@ beforeEach(() => {
 
 describe("NotesTable collection switch scroll reset", () => {
   test("switching collections resets horizontal and vertical scroll to the start", async () => {
+    expect.hasAssertions();
     const { container, rerender } = render(
       <MemoryRouter>
         <NotesTable
@@ -136,6 +137,7 @@ describe("NotesTable collection switch scroll reset", () => {
   });
 
   test("switching collections closes and clears the find bar", async () => {
+    expect.hasAssertions();
     const { container, rerender } = render(
       <MemoryRouter>
         <NotesTable
@@ -197,6 +199,7 @@ describe("NotesTable collection switch scroll reset", () => {
   });
 
   test("a deleted collection drops its saved table structure", async () => {
+    expect.hasAssertions();
     const savedStructure = JSON.stringify({
       sortKey: "id",
       sortDirection: "asc",

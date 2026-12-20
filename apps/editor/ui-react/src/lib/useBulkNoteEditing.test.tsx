@@ -62,6 +62,7 @@ import { useBulkNoteEditing } from "./useBulkNoteEditing";
 
   describe("useBulkNoteEditing panels and move dialog", () => {
     test("guards move dialog opening and slices the selection in table order", () => {
+      expect.hasAssertions();
       const blocked = setup({ canMoveNotes: false });
       act(() => blocked.result.current.openMoveForSelection());
       expect(blocked.result.current.moveRequest).toBeNull();
@@ -79,6 +80,7 @@ import { useBulkNoteEditing } from "./useBulkNoteEditing";
     });
 
     test("toggles tag and ownership panels closed", () => {
+      expect.hasAssertions();
       const { result } = setup();
 
       act(() => result.current.toggleTagsPanel());
@@ -93,6 +95,7 @@ import { useBulkNoteEditing } from "./useBulkNoteEditing";
     });
 
     test("loads tag vocabulary and clears panel state when selection changes", async () => {
+      expect.hasAssertions();
       api.getTags.mockResolvedValueOnce({
         tags: [
           { id: 1, name: "silver" },
@@ -120,6 +123,7 @@ import { useBulkNoteEditing } from "./useBulkNoteEditing";
 
   describe("useBulkNoteEditing writes", () => {
     test("ignores empty writes and reports refresh failures after success", async () => {
+      expect.hasAssertions();
       const noCollection = setup({ collectionId: null });
       await act(async () => {
         await noCollection.result.current.applyTags({ add: ["a"], remove: [] });
@@ -163,6 +167,7 @@ import { useBulkNoteEditing } from "./useBulkNoteEditing";
     });
 
     test("ignores empty tag writes", async () => {
+      expect.hasAssertions();
       const { result } = setup();
       await act(async () => {
         await result.current.applyTags({ add: [], remove: [] });
@@ -172,6 +177,7 @@ import { useBulkNoteEditing } from "./useBulkNoteEditing";
     });
 
     test("handles moved rows, clears selection, and announces", () => {
+      expect.hasAssertions();
       const { result, options } = setup();
 
       act(() => result.current.handleMoveStayed(null));
@@ -185,6 +191,7 @@ import { useBulkNoteEditing } from "./useBulkNoteEditing";
     });
 
     test("clears all tags only when confirmation leaves the selection unchanged", async () => {
+      expect.hasAssertions();
       const { result, selectedIdsRef } = setup();
 
       selectedIdsRef.current = [2];

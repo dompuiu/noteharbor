@@ -17,6 +17,7 @@ function requireMatch(source: string, pattern: RegExp): RegExpMatchArray {
 
 describe("showcase empty-state styles", () => {
   test("the empty box is a dashed container with centered copy", () => {
+    expect.hasAssertions();
     const box = requireMatch(styles, /\n\.showcase-empty-box\s*\{([^}]*)\}/);
     expect(box).not.toBeNull();
     expect(box[1]).toMatch(/border:\s*2px\s+dashed/);
@@ -24,6 +25,7 @@ describe("showcase empty-state styles", () => {
   });
 
   test("the empty box middle-centers its copy and action", () => {
+    expect.hasAssertions();
     const box = requireMatch(styles, /\n\.showcase-empty-box\s*\{([^}]*)\}/);
     expect(box).not.toBeNull();
     expect(box[1]).toMatch(/display:\s*flex/);
@@ -34,6 +36,7 @@ describe("showcase empty-state styles", () => {
   });
 
   test("a filtered empty level is a quiet notice, not a dashed drop zone", () => {
+    expect.hasAssertions();
     const quiet = requireMatch(
       styles,
       /\n\.showcase-empty-box--quiet\s*\{([^}]*)\}/,
@@ -44,6 +47,7 @@ describe("showcase empty-state styles", () => {
   });
 
   test("the add affordances are flat ghost surfaces, not dashed placeholders", () => {
+    expect.hasAssertions();
     const ghost = requireMatch(styles, /\n\.showcase-ghost-add\s*\{([^}]*)\}/);
     expect(ghost).not.toBeNull();
     expect(ghost[1]).toMatch(/border:\s*1px solid var\(--border-soft\)/);
@@ -53,6 +57,7 @@ describe("showcase empty-state styles", () => {
   });
 
   test("the ghost plus sits in a circle and fills red on hover", () => {
+    expect.hasAssertions();
     const plus = requireMatch(
       styles,
       /\n\.showcase-ghost-add-plus\s*\{([^}]*)\}/,
@@ -67,6 +72,7 @@ describe("showcase empty-state styles", () => {
   });
 
   test("the root and empty-state variants read as one-line bars", () => {
+    expect.hasAssertions();
     const bars = requireMatch(
       styles,
       /\.showcase-ghost-add--bar,\s*\n\.showcase-ghost-add--centered\s*\{([^}]*)\}/,
@@ -78,6 +84,7 @@ describe("showcase empty-state styles", () => {
   });
 
   test("the centered ghost bar matches the empty-state button width", () => {
+    expect.hasAssertions();
     const centered = [
       ...styles.matchAll(/\n\.showcase-ghost-add--centered\s*\{([^}]*)\}/g),
     ].at(-1);
@@ -95,6 +102,7 @@ describe("showcase empty-state styles", () => {
 
 describe("showcase note/grouping card heights", () => {
   test("the folio header takes the catalog card's top-line metrics", () => {
+    expect.hasAssertions();
     const head = requireMatch(
         styles,
         /\n\.showcase-grouping-head\s*\{([^}]*)\}/,
@@ -117,6 +125,7 @@ describe("showcase note/grouping card heights", () => {
   });
 
   test("the reorder cell is a window: a bar, then the photo, one frame", () => {
+    expect.hasAssertions();
     const cell = requireMatch(
         styles,
         /\n\.showcase-reorder-cell\s*\{([^}]*)\}/,
@@ -134,6 +143,7 @@ describe("showcase note/grouping card heights", () => {
   });
 
   test("the card fills its reorder cell so cell and content end together", () => {
+    expect.hasAssertions();
     const fill = requireMatch(
       styles,
       /\.showcase-reorder-cell > \.showcase-card,[\s\S]*?\.showcase-reorder-cell > \.showcase-cell > \.showcase-card\s*\{([^}]*)\}/,
@@ -147,6 +157,7 @@ describe("showcase note/grouping card heights", () => {
   });
 
   test("the level's add action closes the grid as one slim row", () => {
+    expect.hasAssertions();
     // A card-sized empty tile read as a missing specimen; the add action is a
     // one-line bar spanning the whole row instead.
     const bar = requireMatch(
@@ -159,6 +170,7 @@ describe("showcase note/grouping card heights", () => {
   });
 
   test("the grouping cover sits on the catalog photo plate", () => {
+    expect.hasAssertions();
     const well = requireMatch(
       styles,
       /\n\.showcase-grouping-well\s*\{([^}]*)\}/,
@@ -172,6 +184,7 @@ describe("showcase note/grouping card heights", () => {
   });
 
   test("the contents and action rows mirror catalog metadata and ownership", () => {
+    expect.hasAssertions();
     const meta = requireMatch(
         styles,
         /\n\.showcase-grouping-meta\s*\{([^}]*)\}/,
@@ -194,6 +207,7 @@ describe("showcase note/grouping card heights", () => {
   });
 
   test("the auction rail uses the rail-label split", () => {
+    expect.hasAssertions();
     const rail = requireMatch(
         styles,
         /\n\.showcase-card--grouping-rail\s*\{([^}]*)\}/,
@@ -223,6 +237,7 @@ describe("showcase note/grouping card heights", () => {
   // The identity column is a share of the card, not a fixed strip: a wide
   // card's photo gives the extra width to the text instead of keeping it.
   test("the rail's identity column grows with a wide card", () => {
+    expect.hasAssertions();
     const grid = requireMatch(styles, /\n\.showcase-grid\s*\{([^}]*)\}/);
     expect(grid).not.toBeNull();
     expect(grid[1]).toMatch(
@@ -254,6 +269,7 @@ describe("showcase note/grouping card heights", () => {
   // The rail stack has the vertical room the folio's fixed row lacks, so the
   // contents list breaks across lines instead of ending in an ellipsis.
   test("the rail contents list wraps instead of truncating", () => {
+    expect.hasAssertions();
     const summary = requireMatch(
       styles,
       /\.showcase-grouping--rail \.showcase-grouping-summary\s*\{([^}]*)\}/,
@@ -267,6 +283,7 @@ describe("showcase note/grouping card heights", () => {
 
 describe("showcase note-card flip control", () => {
   test("the flip control pins to the image's bottom-right corner", () => {
+    expect.hasAssertions();
     const flip = requireMatch(styles, /\n\.showcase-card-flip\s*\{([^}]*)\}/);
     expect(flip).not.toBeNull();
     expect(flip[1]).toMatch(/position:\s*absolute/);
@@ -277,6 +294,7 @@ describe("showcase note-card flip control", () => {
 
 describe("showcase focus: proof frame", () => {
   test("keyboard focus rules the item instead of drawing a frame ring", () => {
+    expect.hasAssertions();
     expect(styles).not.toMatch(
       /\.showcase-reorder-cell:has\(:focus-visible\)\s*\{[^}]*box-shadow:\s*inset 0 0 0 2px var\(--accent\)/,
     );
@@ -297,6 +315,7 @@ describe("showcase focus: proof frame", () => {
   });
 
   test("the top rule follows the cell's rounded corners", () => {
+    expect.hasAssertions();
     const rule = requireMatch(
         styles,
         /\n\.showcase-reorder-cell::before\s*\{([^}]*)\}/,
@@ -315,6 +334,7 @@ describe("showcase focus: proof frame", () => {
   });
 
   test("the bottom rule mirrors the corner radius and sweeps the other way", () => {
+    expect.hasAssertions();
     const bottom = requireMatch(
       styles,
       /\n\.showcase-reorder-cell::after\s*\{([^}]*)\}/,
@@ -328,6 +348,7 @@ describe("showcase focus: proof frame", () => {
   });
 
   test("card focus holds the top rule and completes the bottom rule", () => {
+    expect.hasAssertions();
     const frame = requireMatch(
       styles,
       /\.showcase-reorder-cell:has\(\.showcase-card:focus-visible\)::before,\s*\n?\.showcase-reorder-cell:has\(\.showcase-card:focus-visible\)::after\s*\{([^}]*)\}/,
@@ -337,12 +358,14 @@ describe("showcase focus: proof frame", () => {
   });
 
   test("the frame belongs to the card body, not the cell's other controls", () => {
+    expect.hasAssertions();
     expect(styles).not.toMatch(
       /\.showcase-reorder-cell:has\(:focus-visible\)::/,
     );
   });
 
   test("the catalog code turns accent while the card holds focus", () => {
+    expect.hasAssertions();
     const code = requireMatch(
       styles,
       /\.showcase-reorder-cell:has\(\.showcase-card:focus-visible\)\s+\.showcase-catalog-code\s*\{([^}]*)\}/,
@@ -352,6 +375,7 @@ describe("showcase focus: proof frame", () => {
   });
 
   test("the inner card never paints a second ring or wash", () => {
+    expect.hasAssertions();
     const rule = requireMatch(
       styles,
       /\.showcase-reorder-cell \.showcase-card:focus-visible\s*\{([^}]*)\}/,
@@ -362,6 +386,7 @@ describe("showcase focus: proof frame", () => {
   });
 
   test("the grouping keeps the cell's single frame, never a spine", () => {
+    expect.hasAssertions();
     expect(styles).not.toMatch(
       /\.showcase-card--grouping\s*\{[^}]*box-shadow:\s*inset 3px 0 0/,
     );
@@ -371,6 +396,7 @@ describe("showcase focus: proof frame", () => {
   });
 
   test("the ownership footer marks its row instead of tracing a second edge", () => {
+    expect.hasAssertions();
     const rule = requireMatch(
       styles,
       /\n\.showcase-card-state--footer:focus-visible\s*\{([^}]*)\}/,
@@ -386,6 +412,7 @@ describe("showcase focus: proof frame", () => {
   });
 
   test("the owned footer keeps its state colour while focused", () => {
+    expect.hasAssertions();
     const rule = requireMatch(
       styles,
       /\n\.showcase-card-state--owned\.showcase-card-state--footer:focus-visible\s*\{([^}]*)\}/,
@@ -399,12 +426,14 @@ describe("showcase focus: proof frame", () => {
 
 describe("showcase note-card motion", () => {
   test("the front and back faces cross-fade", () => {
+    expect.hasAssertions();
     const face = requireMatch(styles, /\n\.showcase-card-face\s*\{([^}]*)\}/);
     expect(face).not.toBeNull();
     expect(face[1]).toMatch(/transition:\s*opacity/);
   });
 
   test("reduced motion stops the swap cross-fade", () => {
+    expect.hasAssertions();
     const block = requireMatch(
       styles,
       /@media \(prefers-reduced-motion: reduce\)\s*\{([\s\S]*?)\n\}/,
@@ -416,6 +445,7 @@ describe("showcase note-card motion", () => {
   });
 
   test("reduced motion lands the proof frame without the sweep", () => {
+    expect.hasAssertions();
     const block = requireMatch(
       styles,
       /@media \(prefers-reduced-motion: reduce\)\s*\{([\s\S]*?)\n\}/,
@@ -429,6 +459,7 @@ describe("showcase note-card motion", () => {
 
 describe("showcase drill breadcrumb", () => {
   test("the trail keeps a gap from the filter bar's rule", () => {
+    expect.hasAssertions();
     const breadcrumb = requireMatch(
       styles,
       /\n\.showcase-breadcrumb\s*\{([^}]*)\}/,

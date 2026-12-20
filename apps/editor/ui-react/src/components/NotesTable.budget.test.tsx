@@ -208,6 +208,7 @@ describe("NotesTable render budget", () => {
   // the table body exactly once. Break any of these and this block goes red.
   describe("performance guard rail", () => {
     test("a cursor move renders at most two note rows", async () => {
+      expect.hasAssertions();
       vi.mocked(getNotes).mockResolvedValue({
         notes: manyNotes(RENDER_BUDGET_ROWS),
       });
@@ -234,6 +235,7 @@ describe("NotesTable render budget", () => {
     });
 
     test("a filter keystroke renders no note row", async () => {
+      expect.hasAssertions();
       vi.mocked(getNotes).mockResolvedValue({
         notes: manyNotes(RENDER_BUDGET_ROWS),
       });
@@ -260,6 +262,7 @@ describe("NotesTable render budget", () => {
     });
 
     test("a find keystroke remounts no rows and commits once per deferred update", async () => {
+      expect.hasAssertions();
       vi.mocked(getNotes).mockResolvedValue({
         notes: manyNotes(RENDER_BUDGET_ROWS).map((item) => ({
           ...item,
@@ -305,6 +308,7 @@ describe("NotesTable render budget", () => {
     });
 
     test("a scroll tick commits the table body once", async () => {
+      expect.hasAssertions();
       vi.mocked(getNotes).mockResolvedValue({
         notes: manyNotes(RENDER_BUDGET_ROWS),
       });
@@ -334,6 +338,7 @@ describe("NotesTable render budget", () => {
   });
 
   test("committing a filter renders each visible row once", async () => {
+    expect.hasAssertions();
     vi.mocked(getNotes).mockResolvedValue({
       notes: manyNotes(RENDER_BUDGET_ROWS).map((item, index) => ({
         ...item,
@@ -374,6 +379,7 @@ describe("NotesTable render budget", () => {
   });
 
   test("panning the columns renders no note rows and no table commit", async () => {
+    expect.hasAssertions();
     vi.mocked(getNotes).mockResolvedValue({
       notes: manyNotes(RENDER_BUDGET_ROWS),
     });
@@ -455,6 +461,7 @@ describe("NotesTable render budget", () => {
   });
 
   test("fixed row height keeps the rendered window near 22 rows", async () => {
+    expect.hasAssertions();
     vi.mocked(getNotes).mockResolvedValue({
       notes: manyNotes(LARGE_TABLE_ROWS),
     });
@@ -479,6 +486,7 @@ describe("NotesTable render budget", () => {
   });
 
   test("a scroll tick creates only the rows that enter the window", async () => {
+    expect.hasAssertions();
     vi.mocked(getNotes).mockResolvedValue({
       notes: manyNotes(LARGE_TABLE_ROWS),
     });
@@ -523,6 +531,7 @@ describe("NotesTable render budget", () => {
   });
 
   test("ticking a checkbox renders one row", async () => {
+    expect.hasAssertions();
     vi.mocked(getNotes).mockResolvedValue({
       notes: manyNotes(RENDER_BUDGET_ROWS),
     });
@@ -543,6 +552,7 @@ describe("NotesTable render budget", () => {
   });
 
   test("opening a row's actions menu renders one row", async () => {
+    expect.hasAssertions();
     vi.mocked(getNotes).mockResolvedValue({
       notes: manyNotes(RENDER_BUDGET_ROWS),
     });
@@ -568,6 +578,7 @@ describe("NotesTable render budget", () => {
   });
 
   test("hovering a thumbnail renders its row only", async () => {
+    expect.hasAssertions();
     vi.mocked(getNotes).mockResolvedValue({
       notes: manyNotes(RENDER_BUDGET_ROWS).map((item, index) =>
         index === 0
@@ -607,6 +618,7 @@ describe("NotesTable render budget", () => {
   });
 
   test("starting a drag renders the dragged row only", async () => {
+    expect.hasAssertions();
     vi.mocked(getNotes).mockResolvedValue({
       notes: manyNotes(RENDER_BUDGET_ROWS),
     });
@@ -637,6 +649,7 @@ describe("NotesTable render budget", () => {
   });
 
   test("dragging a note repaints only the rows that change", async () => {
+    expect.hasAssertions();
     vi.mocked(getNotes).mockResolvedValue({
       notes: manyNotes(RENDER_BUDGET_ROWS),
     });
@@ -734,6 +747,7 @@ describe("NotesTable render budget", () => {
   });
 
   test("zebra parity follows the row's list position while scrolling", async () => {
+    expect.hasAssertions();
     vi.mocked(getNotes).mockResolvedValue({
       notes: manyNotes(RENDER_BUDGET_ROWS),
     });
@@ -781,6 +795,7 @@ describe("NotesTable render budget", () => {
   });
 
   test("the custom scrollbar hides on a short list and tracks a long one", async () => {
+    expect.hasAssertions();
     vi.mocked(getNotes).mockResolvedValue({
       notes: manyNotes(SHORT_TABLE_ROWS),
     });

@@ -48,6 +48,7 @@ function requireMatch(source: string, pattern: RegExp): RegExpMatchArray {
 
 describe("showcase photo size styles", () => {
   test("the grid auto-fills from the photo-size custom property with a 16px gap", () => {
+    expect.hasAssertions();
     const rule = requireMatch(styles, /\n\.showcase-grid\s*\{([^}]*)\}/);
     expect(rule).not.toBeNull();
     expect(rule[1]).toMatch(/display:\s*grid/);
@@ -61,6 +62,7 @@ describe("showcase photo size styles", () => {
   // widths, so the rail names a count per size: the row fills, and each size
   // keeps a width of its own.
   test("the Auction rail fills its row with a column count per size", () => {
+    expect.hasAssertions();
     const small = requireMatch(
       styles,
       /\.showcase-grid\[data-catalog-layout="rail"\]\[data-photo-size="small"\]\s*\{([^}]*)\}/,
@@ -83,6 +85,7 @@ describe("showcase photo size styles", () => {
   });
 
   test("the rail's column counts step up with the canvas width", () => {
+    expect.hasAssertions();
     const wide = atRule(
       styles,
       "@container showcase-shell (min-width: 1320px)",
@@ -120,6 +123,7 @@ describe("showcase photo size styles", () => {
   // Library label, so a wider rail card also gives the plate more room. The
   // centring is shared with the placeholder's plate.
   test("the rail photo sets the card height from its own width", () => {
+    expect.hasAssertions();
     const plates = requireMatch(
         styles,
         /\.showcase-card--rail \.showcase-catalog-photo,\s*\.showcase-card--rail \.showcase-catalog-wellshot\s*\{([^}]*)\}/,
@@ -139,6 +143,7 @@ describe("showcase photo size styles", () => {
   // photo's 2/1 plate instead of filling the body's 148px floor. In the rail it
   // then stands exactly as tall as the note cards.
   test("the rail placeholder well keeps the photo's shape", () => {
+    expect.hasAssertions();
     const plates = requireMatch(
         styles,
         /\.showcase-card--rail \.showcase-catalog-photo,\s*\.showcase-card--rail \.showcase-catalog-wellshot\s*\{([^}]*)\}/,
@@ -156,6 +161,7 @@ describe("showcase photo size styles", () => {
   });
 
   test("the rail's column queries measure the canvas, not the viewport", () => {
+    expect.hasAssertions();
     const body = requireMatch(
       styles,
       /\.screen-stack\.showcase-screen > \.screen-body\s*\{([^}]*)\}/,
@@ -169,6 +175,7 @@ describe("showcase photo size styles", () => {
   // side by side: the rail card becomes one column with the scan on top, and
   // its catalog line wraps instead of clipping to a fragment.
   test("a narrow canvas stacks the Auction rail under the photo", () => {
+    expect.hasAssertions();
     const narrow = atRule(
       styles,
       "@container showcase-shell (max-width: 560px)",
@@ -186,6 +193,7 @@ describe("showcase photo size styles", () => {
   });
 
   test("marks the chosen size with the surface disc and its own ring", () => {
+    expect.hasAssertions();
     const rule = requireMatch(
       styles,
       /\.showcase-photo-size-option:has\(input:checked\)\s*\{([^}]*)\}/,
@@ -198,6 +206,7 @@ describe("showcase photo size styles", () => {
   });
 
   test("draws each option as a pill-sized disc in one pill", () => {
+    expect.hasAssertions();
     const rule = requireMatch(
       styles,
       /\n\.showcase-photo-size-option\s*\{([^}]*)\}/,
@@ -211,6 +220,7 @@ describe("showcase photo size styles", () => {
   // A Small card is 200px wide at its narrowest, so its title bar has to give
   // the caption more of that width or the denomination falls off the end.
   test("tightens the card title's inset on a Small grid", () => {
+    expect.hasAssertions();
     const rule = requireMatch(
       styles,
       /\.showcase-grid\[data-photo-size="small"\] \.showcase-reorder-title\s*\{([^}]*)\}/,

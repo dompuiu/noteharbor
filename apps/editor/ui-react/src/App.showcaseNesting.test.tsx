@@ -262,6 +262,7 @@ beforeEach(() => {
 
 describe("showcase nesting", () => {
   test("dropping a note on a grouping's middle moves it inside", async () => {
+    expect.hasAssertions();
     renderAt(SHOWCASE_ROUTES.showcase(1));
     await screen.findByRole("button", { name: "Open grouping Empty" });
 
@@ -291,6 +292,7 @@ describe("showcase nesting", () => {
   });
 
   test("holding a grouping's middle opens its children as precise drop rows", async () => {
+    expect.hasAssertions();
     renderAt(SHOWCASE_ROUTES.showcase(1));
     await screen.findByRole("button", { name: "Open grouping Gold" });
 
@@ -355,6 +357,7 @@ describe("showcase nesting", () => {
   });
 
   test("the open spring drawer survives the pointer crossing its card's edge", async () => {
+    expect.hasAssertions();
     renderAt(SHOWCASE_ROUTES.showcase(1));
     await screen.findByRole("button", { name: "Open grouping Gold" });
 
@@ -421,6 +424,7 @@ describe("showcase nesting", () => {
   });
 
   test("the open drawer survives a pass over another container's middle", async () => {
+    expect.hasAssertions();
     renderAt(SHOWCASE_ROUTES.showcase(1));
     await screen.findByRole("button", { name: "Open grouping Gold" });
 
@@ -465,6 +469,7 @@ describe("showcase nesting", () => {
   });
 
   test("Escape closes the open drawer before it ends the drag", async () => {
+    expect.hasAssertions();
     renderAt(SHOWCASE_ROUTES.showcase(1));
     await screen.findByRole("button", { name: "Open grouping Gold" });
 
@@ -488,6 +493,7 @@ describe("showcase nesting", () => {
   });
 
   test("a nested grouping's Into row appends to the end of that grouping", async () => {
+    expect.hasAssertions();
     const tree = summerTree(),
       gold = requireElement(
         tree.children.find((node) => node.id === GOLD_GROUP_NODE_ID),
@@ -555,6 +561,7 @@ describe("showcase nesting", () => {
   });
 
   test("the menu moves an item out of its grouping in one level", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     renderAt(SHOWCASE_ROUTES.showcase(1));
     await screen.findByRole("button", { name: "Open grouping Gold" });
@@ -579,6 +586,7 @@ describe("showcase nesting", () => {
   });
 
   test("a card already on its level has no Move out action", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     renderAt(SHOWCASE_ROUTES.showcase(1));
     await screen.findByRole("button", { name: "Open grouping Gold" });
@@ -593,6 +601,7 @@ describe("showcase nesting", () => {
   });
 
   test("the item menu moves a card into another grouping", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     renderAt(SHOWCASE_ROUTES.showcase(1));
     await screen.findByRole("button", { name: "Open grouping Gold" });
@@ -633,6 +642,7 @@ describe("showcase nesting", () => {
   });
 
   test("the move dialog defaults to the current level", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     renderAt(SHOWCASE_ROUTES.showcase(1));
     await screen.findByRole("button", { name: "Open grouping Gold" });
@@ -662,6 +672,7 @@ describe("showcase nesting", () => {
   });
 
   test("the success toast offers Undo for the previous position", async () => {
+    expect.hasAssertions();
     renderAt(SHOWCASE_ROUTES.showcase(1));
     await screen.findByRole("button", { name: "Open grouping Empty" });
 
@@ -695,6 +706,7 @@ describe("showcase nesting", () => {
   });
 
   test("the ancestor rail moves a nested note out to its category", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     renderAt(SHOWCASE_ROUTES.showcase(1));
     await screen.findByRole("button", { name: "Open grouping Gold" });
@@ -743,6 +755,7 @@ describe("showcase nesting", () => {
   });
 
   test("a grouping's move dialog enables ancestors and refuses its own subtree", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     renderAt(SHOWCASE_ROUTES.showcase(1));
     await screen.findByRole("button", { name: "Open grouping Gold" });
@@ -780,6 +793,7 @@ describe("showcase nesting", () => {
   });
 
   test("a failed move restores the card and reports the error", async () => {
+    expect.hasAssertions();
     vi.mocked(moveNode).mockRejectedValueOnce(
       new Error("Parent node not found."),
     );

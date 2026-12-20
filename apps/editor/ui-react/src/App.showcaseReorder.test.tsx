@@ -227,6 +227,7 @@ beforeEach(() => {
 
 describe("showcase child reordering", () => {
   test("every card sits in a draggable cell with an actions menu", async () => {
+    expect.hasAssertions();
     renderAt(SHOWCASE_ROUTES.showcase(1));
     await openSummer();
 
@@ -244,6 +245,7 @@ describe("showcase child reordering", () => {
   });
 
   test("tabbing through the canvas never lands on the drag grip", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     renderAt(SHOWCASE_ROUTES.showcase(1));
     await openSummer();
@@ -271,6 +273,7 @@ describe("showcase child reordering", () => {
   });
 
   test("dragging a grouping past its notes persists the order immediately", async () => {
+    expect.hasAssertions();
     renderAt(SHOWCASE_ROUTES.showcase(1));
     await openSummer();
 
@@ -307,6 +310,7 @@ describe("showcase child reordering", () => {
   });
 
   test("a drag that lands a card back where it started persists nothing", async () => {
+    expect.hasAssertions();
     renderAt(SHOWCASE_ROUTES.showcase(1));
     await openSummer();
 

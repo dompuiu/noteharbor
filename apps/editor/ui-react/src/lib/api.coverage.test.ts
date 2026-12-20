@@ -123,6 +123,7 @@ class FakeXMLHttpRequest {
 
 describe("note form payloads", () => {
   test("builds multipart form data for file and url payloads", async () => {
+    expect.hasAssertions();
     const fetchMock = stubJson({ note: { id: 1 } }),
       file = new File(["front"], "front.png", { type: "image/png" }),
       back = new Blob(["back"], { type: "image/png" }),
@@ -176,6 +177,7 @@ describe("note form payloads", () => {
   });
 
   test("ignores non-file image fields and uses JSON without file fields", async () => {
+    expect.hasAssertions();
     const fetchMock = stubJson({ note: { id: 1 } }),
       payload = {
         ...makeNoteInput({ denomination: "20 lei" }),
@@ -216,6 +218,7 @@ describe("note form payloads", () => {
 
 describe("collection API calls", () => {
   test("create, rename, delete, and reorder collections", async () => {
+    expect.hasAssertions();
     const fetchMock = stubJson({ collection: { id: 1 }, collections: [] });
 
     await createCollection();
@@ -263,6 +266,7 @@ describe("collection API calls", () => {
   });
 
   test("getNotes and getNote hit the scoped or global route", async () => {
+    expect.hasAssertions();
     const fetchMock = stubJson({ notes: [], note: { id: 1 } });
 
     await getNotes();
@@ -279,6 +283,7 @@ describe("collection API calls", () => {
   });
 
   test("notes mutations send the expected route and body", async () => {
+    expect.hasAssertions();
     const fetchMock = stubJson({ notes: [], note: { id: 1 } });
 
     await reorderNotes(REORDERED_NOTE_IDS, COLLECTION_ID);
@@ -344,6 +349,7 @@ describe("collection API calls", () => {
 
 describe("misc API calls", () => {
   test("siblings and tags default missing arrays to empty", async () => {
+    expect.hasAssertions();
     const fetchMock = stubJson({});
 
     await expect(getNoteSiblings(NOTE_ID)).resolves.toEqual([]);
@@ -358,6 +364,7 @@ describe("misc API calls", () => {
   });
 
   test("operation status, categories, and showcase tree routes", async () => {
+    expect.hasAssertions();
     const fetchMock = stubJson({ ok: true });
 
     await getOperationStatus();
@@ -385,6 +392,7 @@ describe("misc API calls", () => {
   });
 
   test("showcase nodes create, update, replace, delete, and reorder", async () => {
+    expect.hasAssertions();
     const fetchMock = stubJson({ node: { id: 1 }, nodes: [] });
 
     await createShowcaseNode(2, { node_type: "note" });
@@ -442,6 +450,7 @@ describe("misc API calls", () => {
 
 describe("archive import", () => {
   test("rejects a non-file value", async () => {
+    expect.hasAssertions();
     vi.stubGlobal("XMLHttpRequest", FakeXMLHttpRequest);
 
     await expect(importArchive("not-a-file" as never)).rejects.toThrow(
@@ -450,6 +459,7 @@ describe("archive import", () => {
   });
 
   test("uploads with progress, success, and error callbacks", async () => {
+    expect.hasAssertions();
     FakeXMLHttpRequest.instances = [];
     vi.stubGlobal("XMLHttpRequest", FakeXMLHttpRequest);
     const progressEvents: unknown[] = [],
@@ -492,6 +502,7 @@ describe("archive import", () => {
   });
 
   test("handles an error status and a transport error", async () => {
+    expect.hasAssertions();
     FakeXMLHttpRequest.instances = [];
     vi.stubGlobal("XMLHttpRequest", FakeXMLHttpRequest);
 
@@ -514,6 +525,7 @@ describe("archive import", () => {
   });
 
   test("rejects when the upload transport fails", async () => {
+    expect.hasAssertions();
     FakeXMLHttpRequest.instances = [];
     vi.stubGlobal("XMLHttpRequest", FakeXMLHttpRequest);
 
@@ -527,6 +539,7 @@ describe("archive import", () => {
 
 describe("export archive edge cases", () => {
   test("passes a failed response through handleResponse", async () => {
+    expect.hasAssertions();
     vi.stubGlobal(
       "fetch",
       vi.fn(async () =>
@@ -541,6 +554,7 @@ describe("export archive edge cases", () => {
   });
 
   test("ignores an invalid omitted header and falls back to the default filename", async () => {
+    expect.hasAssertions();
     window.URL.createObjectURL = vi.fn(() => "blob:mock");
     window.URL.revokeObjectURL = vi.fn();
     vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
@@ -571,6 +585,7 @@ describe("export archive edge cases", () => {
 
 describe("scrapePreview", () => {
   test("clamps oversized timeouts and rethrows non-timeout failures", async () => {
+    expect.hasAssertions();
     vi.useFakeTimers();
     const fetchMock = vi.fn(async (_url: string, _options: RequestInit) => ({
       ok: true,

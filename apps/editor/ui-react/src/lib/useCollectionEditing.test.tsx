@@ -45,6 +45,7 @@ function setup(overrides: Record<string, unknown> = {}) {
 
 describe("useCollectionEditing name draft", () => {
   test("validates, commits, and cancels the name field", () => {
+    expect.hasAssertions();
     const { result, options } = setup(),
       preventDefault = vi.fn(),
       blur = vi.fn();
@@ -90,6 +91,7 @@ describe("useCollectionEditing name draft", () => {
   });
 
   test("commitName is a no-op without a collection or draft", () => {
+    expect.hasAssertions();
     const { result } = setup({
       collection: null,
       isNew: false,
@@ -100,6 +102,7 @@ describe("useCollectionEditing name draft", () => {
   });
 
   test("tracks draft collection names through the provider", () => {
+    expect.hasAssertions();
     const { result, options } = setup({
       isNew: true,
       collection: null,
@@ -116,6 +119,7 @@ describe("useCollectionEditing name draft", () => {
 
 describe("useCollectionEditing save and delete", () => {
   test("ignores save outside edit and with a blank name", async () => {
+    expect.hasAssertions();
     const view = setup({ editMode: false, isNew: false });
     await act(async () => {
       await view.result.current.editing.handleSave();
@@ -136,6 +140,7 @@ describe("useCollectionEditing save and delete", () => {
   });
 
   test("renames an existing collection and catches a blank save error", async () => {
+    expect.hasAssertions();
     const { result, options } = setup();
     act(() => result.current.editing.changeName("Renamed"));
     await act(async () => {
@@ -152,6 +157,7 @@ describe("useCollectionEditing save and delete", () => {
   });
 
   test("creates a draft collection and reports a missing created id", async () => {
+    expect.hasAssertions();
     const view = setup({ isNew: true, collection: null });
     await act(async () => {
       await view.result.current.editing.handleSave();
@@ -175,6 +181,7 @@ describe("useCollectionEditing save and delete", () => {
   });
 
   test("cancel while saving is ignored until the save finishes", async () => {
+    expect.hasAssertions();
     const pending = deferred<ReturnType<typeof makeCollection>>(),
       { result, options } = setup({
         isNew: true,
@@ -199,6 +206,7 @@ describe("useCollectionEditing save and delete", () => {
   });
 
   test("cancelling a draft collection discards it and navigates", () => {
+    expect.hasAssertions();
     const view = setup({
       isNew: true,
       collection: null,
@@ -227,6 +235,7 @@ describe("useCollectionEditing save and delete", () => {
   });
 
   test("requires a collection for inline rename and delete", async () => {
+    expect.hasAssertions();
     const { result } = setup({ collection: null, isNew: false });
     await expect(
       result.current.editing.handleInlineRename("Name"),
@@ -237,6 +246,7 @@ describe("useCollectionEditing save and delete", () => {
   });
 
   test("inline delete lands on the returned neighbour", async () => {
+    expect.hasAssertions();
     const { result, options } = setup({
       deleteCollection: vi.fn(async () => ({ nextCollectionId: 7 })),
     });
@@ -250,6 +260,7 @@ describe("useCollectionEditing save and delete", () => {
   });
 
   test("delete skips without a collection or confirmation and reports failures", async () => {
+    expect.hasAssertions();
     const none = setup({ collection: null, isNew: false });
     await act(async () => {
       await none.result.current.editing.handleDelete();
@@ -281,6 +292,7 @@ describe("useCollectionEditing save and delete", () => {
   });
 
   test("a second delete while one is running is ignored", async () => {
+    expect.hasAssertions();
     const pending = deferred<{ nextCollectionId: number | null }>(),
       { result, options } = setup({
         deleteCollection: vi.fn(() => pending.promise),

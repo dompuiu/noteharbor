@@ -19,6 +19,7 @@ afterEach(() => {
 
 describe("toast presentation", () => {
   test("a confirmation is a polite status card with its tone's class", () => {
+    expect.hasAssertions();
     render(<Toast>Tags updated on 2 notes</Toast>);
 
     const toast = screen.getByRole("status");
@@ -27,6 +28,7 @@ describe("toast presentation", () => {
   });
 
   test("a failure is an assertive alert card", () => {
+    expect.hasAssertions();
     render(<Toast tone="danger">Could not save the note.</Toast>);
 
     const toast = screen.getByRole("alert");
@@ -37,6 +39,7 @@ describe("toast presentation", () => {
 
 describe("toast host", () => {
   test("shows the message and tone it is handed, then clears itself", () => {
+    expect.hasAssertions();
     vi.useFakeTimers();
     const toastRef = createRef<ToastHandle>();
     render(<ToastHost toastRef={toastRef} />);
@@ -58,6 +61,7 @@ describe("toast host", () => {
 
   // A replacement message restarts the clock instead of stacking cards.
   test("a second message replaces the first and restarts its timer", () => {
+    expect.hasAssertions();
     vi.useFakeTimers();
     const toastRef = createRef<ToastHandle>();
     render(<ToastHost toastRef={toastRef} />);
@@ -91,6 +95,7 @@ describe("toast host", () => {
 
 describe("toast provider", () => {
   test("one host serves every surface under it", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
 
     function Raiser() {

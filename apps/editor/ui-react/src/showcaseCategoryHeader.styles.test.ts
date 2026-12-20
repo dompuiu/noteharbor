@@ -18,6 +18,7 @@ function requireMatch(source: string, pattern: RegExp): RegExpMatchArray {
 
 describe("showcase category header", () => {
   test("the title rule reaches the section's right edge across the menu gutter", () => {
+    expect.hasAssertions();
     const gutter = requireMatch(
       styles,
       /--showcase-category-menu-gutter:\s*36px/,

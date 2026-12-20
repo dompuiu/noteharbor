@@ -13,6 +13,7 @@ afterEach(() => {
 
 describe("SelectField behaviors", () => {
   test("the chevron toggles the list closed and open", () => {
+    expect.hasAssertions();
     render(
       <SelectField
         ariaLabel="Position"
@@ -37,6 +38,7 @@ describe("SelectField behaviors", () => {
   });
 
   test("outside press closes the list, and blur inside the list keeps it open", () => {
+    expect.hasAssertions();
     render(
       <SelectField
         ariaLabel="Position"
@@ -69,6 +71,7 @@ describe("SelectField behaviors", () => {
   });
 
   test("free text accepts typed values and Escape closes without stopping propagation", () => {
+    expect.hasAssertions();
     const onChange = vi.fn();
     render(
       <SelectField
@@ -104,6 +107,7 @@ describe("SelectField behaviors", () => {
   });
 
   test("Enter chooses the only matching free-text option and leaves plain Enter for forms", () => {
+    expect.hasAssertions();
     const onChange = vi.fn(),
       { rerender } = render(
         <SelectField
@@ -145,6 +149,7 @@ describe("SelectField behaviors", () => {
   });
 
   test("Delete removes a highlighted free-text option", () => {
+    expect.hasAssertions();
     const onChange = vi.fn(),
       onDeleteOption = vi.fn();
     render(
@@ -169,6 +174,7 @@ describe("SelectField behaviors", () => {
   });
 
   test("renders an option action wrapper and no-match copy", () => {
+    expect.hasAssertions();
     render(
       <SelectField
         ariaLabel="Category"

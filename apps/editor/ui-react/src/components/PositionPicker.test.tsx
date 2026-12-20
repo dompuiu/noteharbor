@@ -23,6 +23,7 @@ const notes = [
 
 describe("PositionPicker", () => {
   test("the filter input has an accessible name", () => {
+    expect.hasAssertions();
     render(
       <PositionPicker notes={notes} onSelect={vi.fn()} selectedId={null} />,
     );
@@ -35,6 +36,7 @@ describe("PositionPicker", () => {
   });
 
   test("typing filters the note list", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     render(
       <PositionPicker notes={notes} onSelect={vi.fn()} selectedId={null} />,

@@ -193,6 +193,7 @@ import { useShowcaseActions } from "./useShowcaseActions";
 
   describe("useShowcaseActions categories and reorder", () => {
     test("validates and adds categories", async () => {
+      expect.hasAssertions();
       const { result, tree, refreshShowcases } = setup();
 
       await expect(
@@ -219,6 +220,7 @@ import { useShowcaseActions } from "./useShowcaseActions";
     });
 
     test("reports a reorder failure and restores the previous tree", async () => {
+      expect.hasAssertions();
       const { result, tree, nodes } = setup();
       api.reorderNodes.mockRejectedValueOnce(new Error("boom"));
 
@@ -238,6 +240,7 @@ import { useShowcaseActions } from "./useShowcaseActions";
     });
 
     test("rejects out-of-range category reorders", async () => {
+      expect.hasAssertions();
       const { result } = setup();
 
       await act(async () => {
@@ -254,6 +257,7 @@ import { useShowcaseActions } from "./useShowcaseActions";
 
   describe("useShowcaseActions moves and adds", () => {
     test("validates move placements and reports the refusal", async () => {
+      expect.hasAssertions();
       const { result, tree, toastShow } = setup();
       {
         const [category, grouping, note] = buildNodes();
@@ -313,6 +317,7 @@ import { useShowcaseActions } from "./useShowcaseActions";
     });
 
     test("reports a failed node move and restores the tree", async () => {
+      expect.hasAssertions();
       const { result, tree, nodes } = setup();
       api.moveNode.mockRejectedValueOnce(new Error("move failed"));
 
@@ -328,6 +333,7 @@ import { useShowcaseActions } from "./useShowcaseActions";
     });
 
     test("steps out of groupings only when a destination level exists", async () => {
+      expect.hasAssertions();
       const underCategory = makeShowcaseNode({
         id: 8,
         node_type: "note",
@@ -381,6 +387,7 @@ import { useShowcaseActions } from "./useShowcaseActions";
     });
 
     test("validates add targets and reports failed adds", async () => {
+      expect.hasAssertions();
       const notes = [note30, note31];
       {
         const noTarget = setup({ dialogs: { addTarget: null } });
@@ -426,6 +433,7 @@ import { useShowcaseActions } from "./useShowcaseActions";
 
   describe("useShowcaseActions dialogs and removal", () => {
     test("submits name dialogs only for real changes", async () => {
+      expect.hasAssertions();
       const { result, dialogs } = setup();
       await act(async () => {
         await result.current.actions.submitNameDialog("New");
@@ -455,6 +463,7 @@ import { useShowcaseActions } from "./useShowcaseActions";
     });
 
     test("duplicates only existing source nodes", async () => {
+      expect.hasAssertions();
       const { result } = setup();
 
       await expect(
@@ -463,6 +472,7 @@ import { useShowcaseActions } from "./useShowcaseActions";
     });
 
     test("removes nodes only after confirmation and navigates off drilled paths", async () => {
+      expect.hasAssertions();
       const { result, dialogs, tree } = setup();
 
       await act(async () => {
@@ -511,6 +521,7 @@ import { useShowcaseActions } from "./useShowcaseActions";
     });
 
     test("covers, clears, and edits shells report failures", async () => {
+      expect.hasAssertions();
       const none = setup({ displayNode: null });
       await act(async () => {
         await none.result.current.actions.handleSetCover(buildNodes()[2]);
@@ -559,6 +570,7 @@ import { useShowcaseActions } from "./useShowcaseActions";
 
   describe("useShowcaseActions note ownership and replacement", () => {
     test("rolls back ownership and shows the API error", async () => {
+      expect.hasAssertions();
       const { result, tree, toastShow } = setup();
       api.updateNote.mockRejectedValueOnce(new Error("owned failed"));
 
@@ -576,6 +588,7 @@ import { useShowcaseActions } from "./useShowcaseActions";
     });
 
     test("replace requires a target and a note", async () => {
+      expect.hasAssertions();
       const { result } = setup();
       await act(async () => {
         await result.current.actions.handleReplaceNode([note31.id]);
@@ -592,6 +605,7 @@ import { useShowcaseActions } from "./useShowcaseActions";
     });
 
     test("replace refetches the tree when the write does not convert the node", async () => {
+      expect.hasAssertions();
       const { result, tree, toastShow } = setup({
         dialogs: { replaceNodeId: 3 },
       });
@@ -627,6 +641,7 @@ import { useShowcaseActions } from "./useShowcaseActions";
     });
 
     test("sibling replace ignores missing targets and reports write failures", async () => {
+      expect.hasAssertions();
       const none = setup();
       await act(async () => {
         await none.result.current.actions.handleSiblingReplace(note31);
@@ -648,6 +663,7 @@ import { useShowcaseActions } from "./useShowcaseActions";
     });
 
     test("sibling replace offers undo and reports a failed undo", async () => {
+      expect.hasAssertions();
       const { result, dialogs, toastShow } = setup({
         dialogs: { siblingTrayNodeId: 3 },
       });

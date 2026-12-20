@@ -26,6 +26,7 @@ describe.each(cases)(
   "$name",
   ({ Control, groupName, value, optionLabel, changedValue }) => {
     test("changes on radio selection and handles ArrowDown and ArrowUp", () => {
+      expect.hasAssertions();
       const onChange = vi.fn(),
         onArrowDown = vi.fn();
       render(

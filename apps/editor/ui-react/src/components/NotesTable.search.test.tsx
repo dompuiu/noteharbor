@@ -140,6 +140,7 @@ beforeEach(() => {
 
 describe("NotesTable search", () => {
   test("All fields finds the same rows for 2300 and Fr. 2300", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     renderTable();
 
@@ -169,6 +170,7 @@ describe("NotesTable search", () => {
   });
 
   test("All fields ANDs the words of one query", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     renderTable();
 
@@ -183,6 +185,7 @@ describe("NotesTable search", () => {
   });
 
   test("All fields normalises denominations: 1000 finds $1,000", async () => {
+    expect.hasAssertions();
     vi.mocked(getNotes).mockResolvedValue({
       notes: [
         note(1, { denomination: "$1,000", catalog_number: "Fr. 1" }),
@@ -202,6 +205,7 @@ describe("NotesTable search", () => {
   });
 
   test("Catalog scope matches a catalog prefix, not a substring", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     renderTable();
 
@@ -224,6 +228,7 @@ describe("NotesTable search", () => {
   });
 
   test("matched text is marked in the cells", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     renderTable();
 
@@ -237,6 +242,7 @@ describe("NotesTable search", () => {
   });
 
   test("the / key focuses the filter field and the dialog says so", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     renderTable();
 
@@ -268,6 +274,7 @@ describe("NotesTable search", () => {
   });
 
   test("Escape inside the field lands on the first row without clearing the draft", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     renderTable();
 
@@ -286,6 +293,7 @@ describe("NotesTable search", () => {
   });
 
   test("the count sentence follows the chips", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     renderTable();
 
@@ -299,6 +307,7 @@ describe("NotesTable search", () => {
   });
 
   test("two fields AND together", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     renderTable();
 
@@ -322,6 +331,7 @@ describe("NotesTable search", () => {
   });
 
   test("Clear all restores the full collection", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     renderTable();
 
@@ -343,6 +353,7 @@ describe("NotesTable search", () => {
   });
 
   test("no matches says the view is empty and offers the recovery", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     renderTable();
 
@@ -375,6 +386,7 @@ describe("NotesTable search", () => {
   });
 
   test("an empty collection still says the collection is empty", async () => {
+    expect.hasAssertions();
     vi.mocked(getNotes).mockResolvedValue({ notes: [] });
     renderTable();
 
@@ -398,6 +410,7 @@ describe("NotesTable search", () => {
   });
 
   test("switching collections clears the chips and a reload does not restore them", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     vi.mocked(getNotes).mockImplementation((collectionId) =>
       Promise.resolve({
@@ -457,6 +470,7 @@ describe("NotesTable search", () => {
   });
 
   test("opening a note from a filtered view snapshots the chips and keeps next/previous in the matches", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     renderTable();
 

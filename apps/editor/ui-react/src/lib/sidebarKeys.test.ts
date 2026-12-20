@@ -21,11 +21,13 @@ function key(
 
 describe("shouldIgnoreSidebarKey", () => {
   test("ignores shortcuts the browser or the page owns", () => {
+    expect.hasAssertions();
     expect(shouldIgnoreSidebarKey(key("b", { metaKey: true }))).toBe(true);
     expect(shouldIgnoreSidebarKey(key("b", { shiftKey: true }))).toBe(true);
   });
 
   test("lets the rail's own shifted keys through", () => {
+    expect.hasAssertions();
     expect(shouldIgnoreSidebarKey(key("Tab", { shiftKey: true }))).toBe(false);
     expect(shouldIgnoreSidebarKey(key("ArrowUp", { shiftKey: true }))).toBe(
       false,
@@ -36,11 +38,13 @@ describe("shouldIgnoreSidebarKey", () => {
 
 describe("shiftArrowDirection", () => {
   test("reads a shifted arrow as a jump direction", () => {
+    expect.hasAssertions();
     expect(shiftArrowDirection(key("ArrowDown", { shiftKey: true }))).toBe(1);
     expect(shiftArrowDirection(key("ArrowUp", { shiftKey: true }))).toBe(-1);
   });
 
   test("ignores unshifted arrows and other shifted keys", () => {
+    expect.hasAssertions();
     expect(shiftArrowDirection(key("ArrowDown"))).toBeNull();
     expect(shiftArrowDirection(key("Tab", { shiftKey: true }))).toBeNull();
   });
@@ -51,11 +55,13 @@ describe("sidebarKeyCommand", () => {
     outside = { cursorOpen: false, inSidebar: false };
 
   test("opens the rail on b from the page", () => {
+    expect.hasAssertions();
     expect(sidebarKeyCommand(key("b"), outside)).toBe("open");
     expect(sidebarKeyCommand(key("x"), outside)).toBe("none");
   });
 
   test("moves the cursor through its stops", () => {
+    expect.hasAssertions();
     expect(sidebarKeyCommand(key("ArrowDown"), inside)).toBe("next");
     expect(sidebarKeyCommand(key("j"), inside)).toBe("next");
     expect(sidebarKeyCommand(key("ArrowUp"), inside)).toBe("previous");
@@ -65,6 +71,7 @@ describe("sidebarKeyCommand", () => {
   });
 
   test("takes Tab over only once the cursor is open", () => {
+    expect.hasAssertions();
     expect(sidebarKeyCommand(key("Tab"), inside)).toBe("next");
     expect(sidebarKeyCommand(key("Tab", { shiftKey: true }), inside)).toBe(
       "previous",
@@ -75,6 +82,7 @@ describe("sidebarKeyCommand", () => {
   });
 
   test("activates the cursor stop on Enter or Space", () => {
+    expect.hasAssertions();
     expect(sidebarKeyCommand(key("Enter"), inside)).toBe("activate");
     expect(sidebarKeyCommand(key(" "), inside)).toBe("activate");
   });

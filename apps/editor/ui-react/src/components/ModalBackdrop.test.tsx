@@ -29,6 +29,7 @@ function renderBackdrop(props = {}) {
 
 describe("ModalBackdrop", () => {
   test("renders a named dialog inside its scrim", () => {
+    expect.hasAssertions();
     const { container } = renderBackdrop(),
       dialog = screen.getByRole("dialog", { name: "Test dialog" });
 
@@ -39,6 +40,7 @@ describe("ModalBackdrop", () => {
   });
 
   test("forwards a label and description instead of a labelledby", () => {
+    expect.hasAssertions();
     renderBackdrop({
       ariaDescribedBy: "modal-description",
       ariaLabel: "Direct label",
@@ -52,6 +54,7 @@ describe("ModalBackdrop", () => {
   });
 
   test("clicking the scrim closes the dialog", () => {
+    expect.hasAssertions();
     const { container, onClose } = renderBackdrop();
 
     fireEvent.click(requireElement(container.firstChild));
@@ -60,6 +63,7 @@ describe("ModalBackdrop", () => {
   });
 
   test("clicking the panel does not close the dialog", () => {
+    expect.hasAssertions();
     const { onClose } = renderBackdrop();
 
     fireEvent.click(screen.getByRole("button", { name: "Inside" }));
@@ -68,6 +72,7 @@ describe("ModalBackdrop", () => {
   });
 
   test("onBackdropClick overrides the close handler", () => {
+    expect.hasAssertions();
     const onBackdropClick = vi.fn(),
       { container, onClose } = renderBackdrop({ onBackdropClick });
 
@@ -78,6 +83,7 @@ describe("ModalBackdrop", () => {
   });
 
   test("can render the panel as a section and exposes its ref", () => {
+    expect.hasAssertions();
     const panelRef = createRef();
     renderBackdrop({ panelAs: "section", panelRef });
 

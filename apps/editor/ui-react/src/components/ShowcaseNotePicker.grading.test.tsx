@@ -83,6 +83,7 @@ beforeEach(() => {
 
 describe("ShowcaseNotePicker grading column", () => {
   test("shows each note's company and grade, and a dash for an ungraded note", async () => {
+    expect.hasAssertions();
     const dialog = await openPicker(),
       [graded, ungraded, other] = rows(dialog);
 
@@ -93,6 +94,7 @@ describe("ShowcaseNotePicker grading column", () => {
   });
 
   test("sorts by grade, leaving an ungraded note last", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup(),
       dialog = await openPicker();
     await user.click(gradingSortButton(dialog));
@@ -105,6 +107,7 @@ describe("ShowcaseNotePicker grading column", () => {
   });
 
   test("keeps a partial grading legible", async () => {
+    expect.hasAssertions();
     vi.mocked(getAllNotes).mockResolvedValue({
       notes: [
         note(PARTIAL_COMPANY_NOTE_ID, { grading_company: "PMG" }),
@@ -134,6 +137,7 @@ describe("ShowcaseNotePicker grading column", () => {
   });
 
   test("announces the grading with the row's checkbox", async () => {
+    expect.hasAssertions();
     vi.mocked(getAllNotes).mockResolvedValue({ notes: [gradedNotes[0]] });
 
     const dialog = await openPicker();

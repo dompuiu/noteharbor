@@ -134,6 +134,7 @@ beforeEach(() => {
 
 describe("the showcase category canvas", () => {
   test("shows an expanded section per top-level category", async () => {
+    expect.hasAssertions();
     renderAt(SHOWCASE_ROUTES.showcase(1));
 
     expect(
@@ -146,6 +147,7 @@ describe("the showcase category canvas", () => {
   });
 
   test("shows the expanded section and the add tile", async () => {
+    expect.hasAssertions();
     vi.mocked(getShowcaseTree).mockResolvedValue({
       showcase_id: 1,
       nodes: [
@@ -177,6 +179,7 @@ describe("the showcase category canvas", () => {
   });
 
   test("view mode prints the direct entry and grouping counts under the title", async () => {
+    expect.hasAssertions();
     const note = makeShowcaseNode({
         id: 40,
         parent_node_id: 10,
@@ -216,6 +219,7 @@ describe("the showcase category canvas", () => {
   });
 
   test("drops a count that is zero from the section meta", async () => {
+    expect.hasAssertions();
     vi.mocked(getShowcaseTree).mockResolvedValue({
       showcase_id: 1,
       nodes: [
@@ -243,6 +247,7 @@ describe("the showcase category canvas", () => {
   });
 
   test("keeps an empty category visible so it can be filled", async () => {
+    expect.hasAssertions();
     renderAt(SHOWCASE_ROUTES.showcase(1));
 
     expect(
@@ -251,6 +256,7 @@ describe("the showcase category canvas", () => {
   });
 
   test("adding a typed name creates the placement immediately", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     vi.mocked(createShowcaseNode).mockResolvedValue({
       node: makeShowcaseNode({
@@ -290,6 +296,7 @@ describe("the showcase category canvas", () => {
   });
 
   test("keyboard navigates suggestions and Enter fills the field", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     renderAt(SHOWCASE_ROUTES.showcaseEdit(1));
 
@@ -311,6 +318,7 @@ describe("the showcase category canvas", () => {
   });
 
   test("deleting an unused suggestion removes it from the pool list", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     vi.mocked(deleteCategory).mockResolvedValue({
       category: makeCategory({ id: 2, name: "Vienna" }),
@@ -336,6 +344,7 @@ describe("the showcase category canvas", () => {
   });
 
   test("a refused delete keeps the suggestion and shows the message", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     vi.mocked(deleteCategory).mockRejectedValue(
       new Error("This category is placed in 2 showcases."),
@@ -361,6 +370,7 @@ describe("the showcase category canvas", () => {
   });
 
   test("suggestions stay hidden until ArrowDown opens them", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     renderAt(SHOWCASE_ROUTES.showcaseEdit(1));
 
@@ -379,6 +389,7 @@ describe("the showcase category canvas", () => {
   });
 
   test("suggestions float above the page instead of pushing content", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     renderAt(SHOWCASE_ROUTES.showcaseEdit(1));
 
@@ -397,6 +408,7 @@ describe("the showcase category canvas", () => {
   });
 
   test("Escape in the field closes the tile like Cancel", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     renderAt(SHOWCASE_ROUTES.showcaseEdit(1));
 
@@ -418,6 +430,7 @@ describe("the showcase category canvas", () => {
     ).toBeInTheDocument();
   });
   test("renaming a category writes immediately from its menu", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     renderAt(SHOWCASE_ROUTES.showcase(1));
 
@@ -445,6 +458,7 @@ describe("the showcase category canvas", () => {
   });
 
   test("the rename dialog offers the category pool and adopts a picked label", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     vi.mocked(updateNode).mockResolvedValueOnce({
       node: { ...SUMMER_NODE, name: "Vienna", category_id: 2 },
@@ -482,6 +496,7 @@ describe("the showcase category canvas", () => {
   });
 
   test("a rename failure shows once, inside the dialog", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     vi.mocked(updateNode).mockRejectedValueOnce(
       new Error("This category is already in the showcase."),
@@ -510,6 +525,7 @@ describe("the showcase category canvas", () => {
   });
 
   test("removing a category confirms and deletes immediately", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     renderAt(SHOWCASE_ROUTES.showcase(1));
 
@@ -533,6 +549,7 @@ describe("the showcase category canvas", () => {
   });
 
   test("moving a category down persists the root order immediately", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     vi.mocked(getShowcaseTree).mockResolvedValue({
       showcase_id: 1,
@@ -570,6 +587,7 @@ describe("the showcase category canvas", () => {
   });
 
   test("a category section exposes its own actions menu", async () => {
+    expect.hasAssertions();
     vi.mocked(getShowcaseTree).mockResolvedValue({
       showcase_id: 1,
       nodes: [
@@ -598,6 +616,7 @@ describe("the showcase category canvas", () => {
   });
 
   test("the duplicate item is disabled when there is no other showcase", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     renderAt(SHOWCASE_ROUTES.showcase(1));
 
@@ -611,6 +630,7 @@ describe("the showcase category canvas", () => {
   });
 
   test("duplicates a category into another showcase and confirms with a toast", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     vi.mocked(getShowcases).mockResolvedValue({
       showcases: [
@@ -694,6 +714,7 @@ describe("the showcase category canvas", () => {
   });
 
   test("a refused duplicate keeps the dialog open and shows the message", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     vi.mocked(getShowcases).mockResolvedValue({
       showcases: [

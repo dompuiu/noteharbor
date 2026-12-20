@@ -56,6 +56,7 @@ import { useNotePlacement } from "./useNotePlacement";
 
   describe("useNotePlacement destination changes", () => {
     test("switching back to the source collection restores the initial position", () => {
+      expect.hasAssertions();
       const { result } = setup();
 
       act(() => result.current.handleDestinationCollectionChange(1));
@@ -66,6 +67,7 @@ import { useNotePlacement } from "./useNotePlacement";
     });
 
     test("loads another collection's notes and ignores stale replies", async () => {
+      expect.hasAssertions();
       const first = deferred<{ notes: ReturnType<typeof makeNote>[] }>();
       {
         const second = deferred<{ notes: ReturnType<typeof makeNote>[] }>();
@@ -109,6 +111,7 @@ import { useNotePlacement } from "./useNotePlacement";
     });
 
     test("reports the current failure and ignores a stale rejection", async () => {
+      expect.hasAssertions();
       const stale = deferred<{ notes: ReturnType<typeof makeNote>[] }>();
       {
         const current = deferred<{ notes: ReturnType<typeof makeNote>[] }>();
@@ -145,6 +148,7 @@ import { useNotePlacement } from "./useNotePlacement";
     });
 
     test("loads tag suggestions for a collection-less create form and ignores stale ones", async () => {
+      expect.hasAssertions();
       const firstTags = deferred<{ tags: { name: string }[] }>();
       {
         const secondTags = deferred<{ tags: { name: string }[] }>();

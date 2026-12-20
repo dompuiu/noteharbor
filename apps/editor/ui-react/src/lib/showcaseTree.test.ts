@@ -100,12 +100,14 @@ function tree(): ShowcaseNode[] {
 
 describe("findNodePath", () => {
   test("returns the nodes along an id chain", () => {
+    expect.hasAssertions();
     const path = findNodePath(tree(), [1, 2, SEEN_NOTE_ID]);
 
     expect(path.map((node) => node.id)).toEqual([1, 2, SEEN_NOTE_ID]);
   });
 
   test("stops at the last resolvable level when an id is stale", () => {
+    expect.hasAssertions();
     const path = findNodePath(tree(), [1, MISSING_ID]);
 
     expect(path.map((node) => node.id)).toEqual([1]);
@@ -114,26 +116,31 @@ describe("findNodePath", () => {
 
 describe("findNodeIdPath", () => {
   test("returns the id chain to a nested node", () => {
+    expect.hasAssertions();
     expect(findNodeIdPath(tree(), SEEN_NOTE_ID)).toEqual([1, 2, SEEN_NOTE_ID]);
   });
 
   test("returns empty for an id not in the tree", () => {
+    expect.hasAssertions();
     expect(findNodeIdPath(tree(), MISSING_ID)).toEqual([]);
   });
 });
 
 describe("findNodeById", () => {
   test("finds a node at any depth", () => {
+    expect.hasAssertions();
     expect(findNodeById(tree(), SEEN_NOTE_ID)?.id).toBe(SEEN_NOTE_ID);
   });
 
   test("returns null for a missing node", () => {
+    expect.hasAssertions();
     expect(findNodeById(tree(), MISSING_ID)).toBeNull();
   });
 });
 
 describe("updateNodeTree", () => {
   test("replaces one nested node and keeps untouched references", () => {
+    expect.hasAssertions();
     const before = tree(),
       after = updateNodeTree(before, SEEN_NOTE_ID, (node) => ({
         ...node,
@@ -146,6 +153,7 @@ describe("updateNodeTree", () => {
   });
 
   test("returns the same array when nothing changed", () => {
+    expect.hasAssertions();
     const before = tree();
 
     expect(updateNodeTree(before, MISSING_ID, (node) => node)).toBe(before);
@@ -154,6 +162,7 @@ describe("updateNodeTree", () => {
 
 describe("removeNodeTree", () => {
   test("removes a nested node and its subtree", () => {
+    expect.hasAssertions();
     const after = removeNodeTree(tree(), 2);
 
     expect(findNodeById(after, 2)).toBeNull();
@@ -164,6 +173,7 @@ describe("removeNodeTree", () => {
 
 describe("appendChildren", () => {
   test("appends to the matching parent anywhere in the tree", () => {
+    expect.hasAssertions();
     const after = appendChildren(tree(), 2, [noteNode(APPENDED_NOTE_ID)]);
 
     expect(requireNode(after, 2).children.map((node) => node.id)).toEqual([
@@ -175,6 +185,7 @@ describe("appendChildren", () => {
 
 describe("applyChildOrder", () => {
   test("orders the known ids and keeps the omitted ones at the end", () => {
+    expect.hasAssertions();
     const children = [noteNode(1), noteNode(2), noteNode(NOTE_ID)];
 
     expect(
@@ -185,12 +196,14 @@ describe("applyChildOrder", () => {
 
 describe("reorderNodeTree", () => {
   test("reorders the top level when the parent is null", () => {
+    expect.hasAssertions();
     const after = reorderNodeTree(tree(), null, [TOP_CATEGORY_ID, 1]);
 
     expect(after.map((node) => node.id)).toEqual([TOP_CATEGORY_ID, 1]);
   });
 
   test("reorders a nested parent's children", () => {
+    expect.hasAssertions();
     const after = reorderNodeTree(tree(), 1, [NOTE_ID, 2]);
 
     expect(requireNode(after, 1).children.map((node) => node.id)).toEqual([
@@ -202,6 +215,7 @@ describe("reorderNodeTree", () => {
 
 describe("appendPositionFor", () => {
   test("counts the list as it stands after the source leaves", () => {
+    expect.hasAssertions();
     const children = [grouping(2), noteNode(NOTE_ID), noteNode(SEEN_NOTE_ID)];
 
     expect(appendPositionFor(children, NOTE_ID)).toBe(2);
@@ -211,10 +225,12 @@ describe("appendPositionFor", () => {
 
 describe("showcaseNodeLabel", () => {
   test("names a grouping by its own name", () => {
+    expect.hasAssertions();
     expect(showcaseNodeLabel(grouping(2))).toBe("Group 2");
   });
 
   test("names a note by its display parts", () => {
+    expect.hasAssertions();
     const node = makeShowcaseNode({
       id: 3,
       node_type: "note",
@@ -227,6 +243,7 @@ describe("showcaseNodeLabel", () => {
 
 describe("moveNodeTree", () => {
   test("reparents a note into a grouping at the requested index", () => {
+    expect.hasAssertions();
     const before = tree(),
       after = moveNodeTree(before, NOTE_ID, 2, 1);
 
@@ -242,6 +259,7 @@ describe("moveNodeTree", () => {
   });
 
   test("moves a grouping to the top level", () => {
+    expect.hasAssertions();
     const after = moveNodeTree(tree(), 2, null, 0);
 
     expect(after.map((node) => node.id)).toEqual([2, 1, TOP_CATEGORY_ID]);
@@ -251,6 +269,7 @@ describe("moveNodeTree", () => {
   });
 
   test("clamps the index to the target list", () => {
+    expect.hasAssertions();
     const after = moveNodeTree(tree(), NOTE_ID, 2, OUT_OF_RANGE_INDEX);
 
     expect(requireNode(after, 2).children.map((node) => node.id)).toEqual([
@@ -260,12 +279,14 @@ describe("moveNodeTree", () => {
   });
 
   test("refuses a target inside the moved subtree", () => {
+    expect.hasAssertions();
     const before = tree();
 
     expect(moveNodeTree(before, 1, 2, 0)).toBe(before);
   });
 
   test("returns the tree unchanged for a missing node", () => {
+    expect.hasAssertions();
     const before = tree();
 
     expect(moveNodeTree(before, MISSING_ID, 2, 0)).toBe(before);
@@ -274,22 +295,26 @@ describe("moveNodeTree", () => {
 
 describe("countNoteNodes", () => {
   test("counts note nodes at every depth", () => {
+    expect.hasAssertions();
     expect(countNoteNodes(tree())).toBe(2);
   });
 
   test("is zero for an empty tree", () => {
+    expect.hasAssertions();
     expect(countNoteNodes([])).toBe(0);
   });
 });
 
 describe("visibleChildNodes", () => {
   test("keeps everything in edit mode", () => {
+    expect.hasAssertions();
     const children = [grouping(2), noteNode(NOTE_ID)];
 
     expect(visibleChildNodes(children, true)).toBe(children);
   });
 
   test("hides empty groupings in view mode but keeps notes", () => {
+    expect.hasAssertions();
     const children = [grouping(2), noteNode(NOTE_ID)];
 
     expect(visibleChildNodes(children, false).map((node) => node.id)).toEqual([
@@ -298,6 +323,7 @@ describe("visibleChildNodes", () => {
   });
 
   test("keeps a grouping with a nested note in view mode", () => {
+    expect.hasAssertions();
     const children = [
       grouping(2, [grouping(NESTED_GROUP_ID, [noteNode(NESTED_NOTE_ID)])]),
     ];
@@ -308,12 +334,14 @@ describe("visibleChildNodes", () => {
   });
 
   test("hides a grouping holding only empty groupings in view mode", () => {
+    expect.hasAssertions();
     const children = [grouping(2, [grouping(NESTED_GROUP_ID)])];
 
     expect(visibleChildNodes(children, false)).toEqual([]);
   });
 
   test("keeps a grouping that holds a catalog entry", () => {
+    expect.hasAssertions();
     const children = [grouping(2, [entryNode(CHILD_ENTRY_ID)])];
 
     expect(visibleChildNodes(children, false).map((node) => node.id)).toEqual([
@@ -367,6 +395,7 @@ function catalogTree(): ShowcaseNode[] {
 
 describe("catalogEntryState", () => {
   test("a planned shell is always unseen", () => {
+    expect.hasAssertions();
     expect(catalogEntryState()).toBe("unseen");
     expect(nodeCatalogState(entryNode(FIRST_SHELL_ID))).toBe("unseen");
     expect(nodeCatalogState(entryNode(SECOND_SHELL_ID))).toBe("unseen");
@@ -375,6 +404,7 @@ describe("catalogEntryState", () => {
 
 describe("showcaseNoteState", () => {
   test("a note leaf follows the note's owned flag", () => {
+    expect.hasAssertions();
     expect(showcaseNoteState(noteLeaf(NOTE_ID, true))).toBe("owned");
     expect(showcaseNoteState(noteLeaf(SEEN_NOTE_ID, false))).toBe("seen");
   });
@@ -382,6 +412,7 @@ describe("showcaseNoteState", () => {
 
 describe("nodeCatalogState", () => {
   test("answers for entries and note leaves but not containers", () => {
+    expect.hasAssertions();
     expect(nodeCatalogState(entryNode(FIRST_SHELL_ID))).toBe("unseen");
     expect(nodeCatalogState(noteLeaf(NOTE_ID, true))).toBe("owned");
     expect(nodeCatalogState(category(1))).toBeNull();
@@ -391,6 +422,7 @@ describe("nodeCatalogState", () => {
 
 describe("normalizeCatalogEntry and sameCatalogEntry", () => {
   test("normalizes the five metadata fields to trimmed strings", () => {
+    expect.hasAssertions();
     expect(
       normalizeCatalogEntry({
         catalog_number: " 22a ",
@@ -408,6 +440,7 @@ describe("normalizeCatalogEntry and sameCatalogEntry", () => {
   });
 
   test("compares metadata ignoring surrounding whitespace", () => {
+    expect.hasAssertions();
     expect(
       sameCatalogEntry(
         { catalog_number: " 22a", denomination: "20 lei" },
@@ -422,6 +455,7 @@ describe("normalizeCatalogEntry and sameCatalogEntry", () => {
 
 describe("catalogPresentationNotes", () => {
   test("keeps one slide per owned note leaf and skips seen notes and shells", () => {
+    expect.hasAssertions();
     const tree = [
       category(1, [
         grouping(2, [
@@ -439,6 +473,7 @@ describe("catalogPresentationNotes", () => {
   });
 
   test("a slide carries the leaf's own note", () => {
+    expect.hasAssertions();
     const tree = [entryNode(EXTRA_SHELL_ID), noteLeaf(NESTED_NOTE_ID, true)];
 
     expect(catalogPresentationNotes(tree)).toEqual([
@@ -449,6 +484,7 @@ describe("catalogPresentationNotes", () => {
 
 describe("catalogCounts", () => {
   test("counts entries and note leaves by state at every depth", () => {
+    expect.hasAssertions();
     expect(catalogCounts(catalogTree())).toEqual({
       owned: 1,
       seen: 1,
@@ -459,6 +495,7 @@ describe("catalogCounts", () => {
   });
 
   test("is complete only when nothing is seen or unseen", () => {
+    expect.hasAssertions();
     const tree = [
       category(1, [
         noteLeaf(NOTE_ID, true),
@@ -475,6 +512,7 @@ describe("catalogCounts", () => {
   });
 
   test("an empty tree is not complete", () => {
+    expect.hasAssertions();
     expect(catalogCounts([])).toMatchObject({
       total: 0,
       complete: false,
@@ -484,12 +522,14 @@ describe("catalogCounts", () => {
 
 describe("filterCatalogTree", () => {
   test("all hands the tree back untouched", () => {
+    expect.hasAssertions();
     const tree = catalogTree();
 
     expect(filterCatalogTree(tree, "all")).toBe(tree);
   });
 
   test("keeps owned note leaves and drops the groupings around them", () => {
+    expect.hasAssertions();
     const filtered = filterCatalogTree(catalogTree(), "owned");
 
     expect(findNodeById(filtered, NOTE_ID)?.id).toBe(NOTE_ID);
@@ -499,6 +539,7 @@ describe("filterCatalogTree", () => {
   });
 
   test("keeps every shell and drops the note leaves", () => {
+    expect.hasAssertions();
     const filtered = filterCatalogTree(catalogTree(), "unseen");
 
     expect(findNodeById(filtered, THIRD_SHELL_ID)?.id).toBe(THIRD_SHELL_ID);
@@ -511,6 +552,7 @@ describe("filterCatalogTree", () => {
   });
 
   test("keeps seen note leaves", () => {
+    expect.hasAssertions();
     const filtered = filterCatalogTree(catalogTree(), "seen");
 
     expect(findNodeById(filtered, SEEN_NOTE_ID)?.id).toBe(SEEN_NOTE_ID);
@@ -519,12 +561,14 @@ describe("filterCatalogTree", () => {
   });
 
   test("returns an empty tree when nothing matches", () => {
+    expect.hasAssertions();
     expect(
       filterCatalogTree([category(1, [noteLeaf(NOTE_ID, true)])], "unseen"),
     ).toEqual([]);
   });
 
   test("drops an empty sibling grouping but keeps the matching branch", () => {
+    expect.hasAssertions();
     const tree = [
         category(1, [
           grouping(2, [noteLeaf(APPENDED_NOTE_ID, false)]),
@@ -542,6 +586,7 @@ describe("filterCatalogTree", () => {
 
 describe("catalogEntryIdentity", () => {
   test("keeps only the catalog value, with the denomination as fallback", () => {
+    expect.hasAssertions();
     expect(catalogEntryIdentity({ catalog_number: "P22a" })).toBe("Pick 22a");
     expect(catalogEntryIdentity({ denomination: "20 lei" })).toBe("20 lei");
     expect(catalogEntryIdentity({})).toBe("Unidentified");
@@ -550,6 +595,7 @@ describe("catalogEntryIdentity", () => {
 
 describe("catalogEntryCaption", () => {
   test("reads catalog · date · denomination, with the compact form on request", () => {
+    expect.hasAssertions();
     const entry = {
       catalog_number: "17",
       denomination: "1 Leu",
@@ -563,6 +609,7 @@ describe("catalogEntryCaption", () => {
   });
 
   test("falls back to the identity when the entry carries no details", () => {
+    expect.hasAssertions();
     expect(catalogEntryCaption({})).toBe("Unidentified");
     expect(catalogEntryCaption(null)).toBe("Unidentified");
   });
@@ -570,6 +617,7 @@ describe("catalogEntryCaption", () => {
 
 describe("catalogEntryLabel", () => {
   test("names the entry by catalog value, denomination, and date", () => {
+    expect.hasAssertions();
     expect(
       catalogEntryLabel({
         catalog_number: "22a",
@@ -581,10 +629,12 @@ describe("catalogEntryLabel", () => {
   });
 
   test("normalizes an existing Pick prefix", () => {
+    expect.hasAssertions();
     expect(catalogEntryLabel({ catalog_number: "P22a" })).toBe("Pick 22a");
   });
 
   test("falls back to the denomination and then to Unidentified", () => {
+    expect.hasAssertions();
     expect(catalogEntryLabel({ denomination: "20 lei" })).toBe("20 lei");
     expect(catalogEntryLabel({})).toBe("Unidentified");
   });
@@ -592,6 +642,7 @@ describe("catalogEntryLabel", () => {
 
 describe("showcaseCountLabel", () => {
   test("a catalog showcase prints owned over entry count", () => {
+    expect.hasAssertions();
     expect(
       showcaseCountLabel({
         note_count: 3,
@@ -603,6 +654,7 @@ describe("showcaseCountLabel", () => {
   });
 
   test("a presentation-only showcase keeps the note count", () => {
+    expect.hasAssertions();
     expect(
       showcaseCountLabel({
         note_count: 12,
@@ -614,6 +666,7 @@ describe("showcaseCountLabel", () => {
   });
 
   test("a payload without counts falls back", () => {
+    expect.hasAssertions();
     expect(showcaseCountLabel({ name: "Draft" })).toBeNull();
     expect(showcaseCountLabel(null)).toBeNull();
   });
@@ -621,6 +674,7 @@ describe("showcaseCountLabel", () => {
 
 describe("findNodeIdForNote", () => {
   test("finds the note leaf that shows the note", () => {
+    expect.hasAssertions();
     const tree = [
       category(1, [entryNode(FIRST_SHELL_ID), noteLeaf(NOTE_ID, true)]),
     ];
@@ -632,6 +686,7 @@ describe("findNodeIdForNote", () => {
 
 describe("noteOwnedInTree", () => {
   test("reads the live flag from the note leaf", () => {
+    expect.hasAssertions();
     const tree = [
       category(1, [entryNode(FIRST_SHELL_ID), noteLeaf(NOTE_ID, true)]),
     ];
@@ -643,6 +698,7 @@ describe("noteOwnedInTree", () => {
 
 describe("setNoteOwned", () => {
   test("marks every note leaf that shows the note", () => {
+    expect.hasAssertions();
     const tree = [
         category(1, [entryNode(FIRST_SHELL_ID), noteLeaf(NOTE_ID, false)]),
       ],
@@ -656,6 +712,7 @@ describe("setNoteOwned", () => {
   });
 
   test("marks a note leaf by the Note's own id", () => {
+    expect.hasAssertions();
     const tree = [category(1, [noteLeaf(NOTE_ID, true)])],
       next = setNoteOwned(tree, NOTE_RECORD_ID, false);
 
@@ -665,6 +722,7 @@ describe("setNoteOwned", () => {
   });
 
   test("keeps the same tree when nothing carries the flag", () => {
+    expect.hasAssertions();
     const tree = [category(1, [noteLeaf(NOTE_ID, true)])];
 
     expect(setNoteOwned(tree, MISSING_ID, false)).toBe(tree);

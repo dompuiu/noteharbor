@@ -128,6 +128,7 @@ function translation(style: { transform?: string } | undefined) {
 
 describe("useImagePanZoom", () => {
   test("zooms to a pannable plate and toggles back to fit", () => {
+    expect.hasAssertions();
     const rendered = setupPanZoom(),
       { result } = rendered;
 
@@ -147,6 +148,7 @@ describe("useImagePanZoom", () => {
   });
 
   test("drags a pannable image and ignores other pointers", () => {
+    expect.hasAssertions();
     const rendered = setupPanZoom(),
       { result } = rendered;
     attachAndLoad(rendered);
@@ -216,6 +218,7 @@ describe("useImagePanZoom", () => {
   });
 
   test("ignores zoom without an image or a measured, loaded fit", () => {
+    expect.hasAssertions();
     const { result, rerender } = setupPanZoom();
 
     act(() => result.current.zoomTo(1));
@@ -241,6 +244,7 @@ describe("useImagePanZoom", () => {
   });
 
   test("ignores a wheel before the full image loads", () => {
+    expect.hasAssertions();
     const rendered = setupPanZoom(),
       { result, image } = rendered;
     attachAndLoad(rendered, false);

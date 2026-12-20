@@ -10,6 +10,7 @@ const SOURCE_BITMAP_WIDTH = 10,
 
 describe("shouldConvertPastedImage", () => {
   test("converts clipboard PNGs, keeps JPEGs as-is", () => {
+    expect.hasAssertions();
     expect(
       shouldConvertPastedImage(
         new File(["x"], "image.png", { type: "image/png" }),
@@ -26,6 +27,7 @@ describe("shouldConvertPastedImage", () => {
 
 describe("pastedFileNameToJpeg", () => {
   test("swaps extension to .jpg", () => {
+    expect.hasAssertions();
     expect(pastedFileNameToJpeg("image.png")).toBe("image.jpg");
     expect(pastedFileNameToJpeg("photo.PNG")).toBe("photo.jpg");
     expect(pastedFileNameToJpeg("")).toBe("pasted-image.jpg");
@@ -35,11 +37,13 @@ describe("pastedFileNameToJpeg", () => {
 
 describe("normalizePastedImageFile", () => {
   test("returns non-PNG files untouched", async () => {
+    expect.hasAssertions();
     const file = new File(["abc"], "photo.jpg", { type: "image/jpeg" });
     await expect(normalizePastedImageFile(file)).resolves.toBe(file);
   });
 
   test("converts PNG clipboard bitmap to smaller JPEG", async () => {
+    expect.hasAssertions();
     const png = new File(["png-bytes-0123456789"], "image.png", {
         type: "image/png",
       }),
@@ -71,6 +75,7 @@ describe("normalizePastedImageFile", () => {
   });
 
   test("keeps PNG when JPEG output is not smaller", async () => {
+    expect.hasAssertions();
     const png = new File(["0123456789"], "image.png", { type: "image/png" }),
       bigJpeg = new Blob(["0123456789abcdef"], { type: "image/jpeg" }),
       bitmap = { width: 4, height: 4, close: vi.fn() },
@@ -91,6 +96,7 @@ describe("normalizePastedImageFile", () => {
   });
 
   test("returns original PNG when decoder is unavailable or fails", async () => {
+    expect.hasAssertions();
     const png = new File(["png"], "image.png", { type: "image/png" });
     await expect(
       normalizePastedImageFile(png, { createImageBitmap: null }),

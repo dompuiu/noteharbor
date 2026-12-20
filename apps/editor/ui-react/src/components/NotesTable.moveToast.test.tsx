@@ -218,6 +218,7 @@ beforeEach(() => {
 
 describe("moving a note to another collection", () => {
   test("the toast shows the destination and dismisses without touching the table", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup(),
       { container } = renderTable();
 
@@ -265,6 +266,7 @@ describe("moving a note to another collection", () => {
   });
 
   test("under the shell's host the table raises no second toast", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup(),
       { container } = renderTable({ shellHost: true });
 

@@ -102,6 +102,7 @@ beforeEach(() => {
 
 describe("NotesTable selection tint", () => {
   test("ticking a row tints it and unticking clears the tint", async () => {
+    expect.hasAssertions();
     const { container } = renderTable(),
       user = userEvent.setup();
     await screen.findByText("AAAA");
@@ -127,6 +128,7 @@ describe("NotesTable selection tint", () => {
   });
 
   test("the keyboard cursor keeps its own highlight on a row that is not selected", async () => {
+    expect.hasAssertions();
     const { container } = renderTable(),
       user = userEvent.setup();
     await screen.findByText("AAAA");
@@ -151,6 +153,7 @@ describe("NotesTable selection tint", () => {
 
 describe("NotesTable bulk bar", () => {
   test("is absent until a row is selected", async () => {
+    expect.hasAssertions();
     renderTable();
     await screen.findByText("AAAA");
 
@@ -160,6 +163,7 @@ describe("NotesTable bulk bar", () => {
   });
 
   test("a saved selection is not restored on a reload", async () => {
+    expect.hasAssertions();
     window.localStorage.setItem(
       "noteharbor.notesTableState.1",
       JSON.stringify({
@@ -182,6 +186,7 @@ describe("NotesTable bulk bar", () => {
   });
 
   test("shows the count, keeps gapped moves disabled, and puts Delete before the clear icon", async () => {
+    expect.hasAssertions();
     renderTable();
     const user = userEvent.setup();
     await screen.findByText("AAAA");
@@ -218,6 +223,7 @@ describe("NotesTable bulk bar", () => {
   });
 
   test("reports the selected count in the footer summary, not above the table", async () => {
+    expect.hasAssertions();
     renderTable();
     const user = userEvent.setup();
     await screen.findByText("AAAA");
@@ -236,6 +242,7 @@ describe("NotesTable bulk bar", () => {
   });
 
   test("Delete asks for confirmation and deletes every selected note", async () => {
+    expect.hasAssertions();
     renderTable();
     const user = userEvent.setup();
     await screen.findByText("AAAA");
@@ -268,6 +275,7 @@ describe("NotesTable bulk bar", () => {
   });
 
   test("Clear empties the selection and removes the bar", async () => {
+    expect.hasAssertions();
     const { container } = renderTable(),
       user = userEvent.setup();
     await screen.findByText("AAAA");
@@ -301,6 +309,7 @@ describe("NotesTable bulk bar", () => {
   });
 
   test("pressing `b` keeps the selection", async () => {
+    expect.hasAssertions();
     renderTable();
     const user = userEvent.setup();
     await screen.findByText("AAAA");
@@ -324,6 +333,7 @@ describe("NotesTable bulk bar", () => {
   });
 
   test("the bar leaves the last row in the document", async () => {
+    expect.hasAssertions();
     const { container } = renderTable(),
       user = userEvent.setup();
     await screen.findByText("AAAA");
@@ -340,6 +350,7 @@ describe("NotesTable bulk bar", () => {
 
 describe("NotesTable select-all", () => {
   test("reports indeterminate when only some visible rows are selected", async () => {
+    expect.hasAssertions();
     renderTable();
     const user = userEvent.setup();
     await screen.findByText("AAAA");

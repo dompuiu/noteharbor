@@ -50,6 +50,7 @@ function viewport(height: number, width = DEFAULT_VIEWPORT_WIDTH): void {
 
 describe("floatingListLayout", () => {
   test("opens below the field when the list fits", () => {
+    expect.hasAssertions();
     viewport(VIEWPORT_HEIGHT);
 
     const layout = floatingListLayout(
@@ -71,6 +72,7 @@ describe("floatingListLayout", () => {
   // A field near the bottom flips the list above it instead of letting the
   // viewport crop the menu.
   test("flips above a field near the bottom", () => {
+    expect.hasAssertions();
     viewport(VIEWPORT_HEIGHT);
 
     const layout = floatingListLayout(
@@ -89,6 +91,7 @@ describe("floatingListLayout", () => {
   });
 
   test("clamps the height to the space on the chosen side", () => {
+    expect.hasAssertions();
     viewport(VIEWPORT_HEIGHT);
 
     const layout = floatingListLayout(
@@ -107,6 +110,7 @@ describe("floatingListLayout", () => {
   });
 
   test("keeps the list inside the right edge", () => {
+    expect.hasAssertions();
     viewport(VIEWPORT_HEIGHT, DEFAULT_VIEWPORT_WIDTH);
 
     const layout = floatingListLayout(

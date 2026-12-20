@@ -302,6 +302,7 @@ async function firstContentCards() {
 
 describe("moving card focus", () => {
   test("the arrow keys walk the cards in grid order", async () => {
+    expect.hasAssertions();
     renderAt(SHOWCASE_ROUTES.showcase(1));
     const { note, sub } = await firstContentCards();
 
@@ -316,6 +317,7 @@ describe("moving card focus", () => {
   });
 
   test("h/j/k/l move the focus like the arrow keys", async () => {
+    expect.hasAssertions();
     renderAt(SHOWCASE_ROUTES.showcase(1));
     const { note, sub } = await firstContentCards();
 
@@ -330,6 +332,7 @@ describe("moving card focus", () => {
   });
 
   test("Home and End focus the first card and the last add tile", async () => {
+    expect.hasAssertions();
     renderAt(SHOWCASE_ROUTES.showcase(1));
     const { note } = await firstContentCards();
 
@@ -341,6 +344,7 @@ describe("moving card focus", () => {
   });
 
   test("PageDown and PageUp move by a screen of rows", async () => {
+    expect.hasAssertions();
     vi.mocked(getShowcaseTree).mockResolvedValue({
       showcase_id: 1,
       nodes: [
@@ -377,6 +381,7 @@ describe("moving card focus", () => {
 
 describe("opening the focused card", () => {
   test("Enter opens a focused grouping card", async () => {
+    expect.hasAssertions();
     renderAt(SHOWCASE_ROUTES.showcase(1));
     const sub = await screen.findByRole("button", {
       name: "Open grouping Sub",
@@ -389,6 +394,7 @@ describe("opening the focused card", () => {
   });
 
   test("Enter and Space open the preview on a note card", async () => {
+    expect.hasAssertions();
     renderAt(SHOWCASE_ROUTES.showcase(1));
 
     const card = await screen.findByRole("button", { name: "1917 · 1 leu" });
@@ -414,6 +420,7 @@ describe("opening the focused card", () => {
 
 describe("Escape and focus restoration", () => {
   test("Escape clears the card focus, then goes up a level", async () => {
+    expect.hasAssertions();
     renderAt(SHOWCASE_ROUTES.showcase(1));
 
     await userEvent.click(
@@ -436,6 +443,7 @@ describe("Escape and focus restoration", () => {
   });
 
   test("the breadcrumb restores focus to the card you left", async () => {
+    expect.hasAssertions();
     renderAt(SHOWCASE_ROUTES.showcase(1));
 
     await userEvent.click(
@@ -458,6 +466,7 @@ describe("Escape and focus restoration", () => {
 
 describe("keyboard add and menus", () => {
   test("a opens the merged add dialog after the focused card", async () => {
+    expect.hasAssertions();
     renderAt(SHOWCASE_ROUTES.showcase(1));
     const sub = await screen.findByRole("button", {
       name: "Open grouping Sub",
@@ -475,6 +484,7 @@ describe("keyboard add and menus", () => {
   });
 
   test("an open dialog disables the card shortcuts", async () => {
+    expect.hasAssertions();
     renderAt(SHOWCASE_ROUTES.showcase(1));
     const { note } = await firstContentCards();
     act(() => note.focus());
@@ -497,6 +507,7 @@ describe("keyboard add and menus", () => {
   });
 
   test("/ focuses the picker's filter field inside the add dialog", async () => {
+    expect.hasAssertions();
     renderAt(SHOWCASE_ROUTES.showcase(1));
     await screen.findByRole("button", { name: "Open grouping Sub" });
 
@@ -522,6 +533,7 @@ describe("keyboard add and menus", () => {
   });
 
   test("the item menu opens by keyboard and returns focus to its trigger", async () => {
+    expect.hasAssertions();
     renderAt(SHOWCASE_ROUTES.showcase(1));
     const trigger = await screen.findByRole("button", {
       name: "Actions for Sub",
@@ -541,6 +553,7 @@ describe("keyboard add and menus", () => {
 
 describe("header focus", () => {
   test("Down arrow in the showcase name moves focus to the first card", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     renderAt(SHOWCASE_ROUTES.showcase(1));
     {
@@ -561,6 +574,7 @@ describe("header focus", () => {
   });
 
   test("an unchanged name cancels without renaming the showcase", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     renderAt(SHOWCASE_ROUTES.showcase(1));
 

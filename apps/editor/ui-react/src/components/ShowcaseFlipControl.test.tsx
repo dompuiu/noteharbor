@@ -4,6 +4,7 @@ import { ShowcaseFlipControl } from "./ShowcaseFlipControl";
 
 describe("ShowcaseFlipControl", () => {
   test("reports pointer and keyboard toggles", () => {
+    expect.hasAssertions();
     const onToggle = vi.fn();
     render(<ShowcaseFlipControl onToggle={onToggle} swapped={false} />);
     {
@@ -19,6 +20,7 @@ describe("ShowcaseFlipControl", () => {
   });
 
   test("shows the front label when swapped", () => {
+    expect.hasAssertions();
     render(<ShowcaseFlipControl swapped />);
 
     expect(screen.getByRole("button", { name: "Show front" })).toHaveAttribute(
@@ -28,6 +30,7 @@ describe("ShowcaseFlipControl", () => {
   });
 
   test("Tab moves between the card controls", () => {
+    expect.hasAssertions();
     const { container } = render(
         <div className="showcase-catalog-cell">
           <ShowcaseFlipControl swapped={false} />
@@ -55,6 +58,7 @@ describe("ShowcaseFlipControl", () => {
   });
 
   test("Tab falls back to ownership or check, and ignores missing targets", () => {
+    expect.hasAssertions();
     const first = render(
         <div className="showcase-catalog-cell">
           <ShowcaseFlipControl swapped={false} />

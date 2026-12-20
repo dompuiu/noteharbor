@@ -87,6 +87,7 @@ function setup(overrides: Record<string, unknown> = {}) {
 
 describe("useNamedRecordsDrag", () => {
   test("ignores drag-over handlers before a drag and for missing rows", () => {
+    expect.hasAssertions();
     const { result } = setup();
 
     act(() => {
@@ -105,6 +106,7 @@ describe("useNamedRecordsDrag", () => {
   });
 
   test("clones the row as a drag preview and clears it on drag end", () => {
+    expect.hasAssertions();
     const { result, row, releaseFocusLatch } = setup(),
       event = dragEvent();
 
@@ -151,6 +153,7 @@ describe("useNamedRecordsDrag", () => {
   });
 
   test("drops through the body handler and reports reorder failures", async () => {
+    expect.hasAssertions();
     const onReorder = vi.fn(async () => {
         throw new Error("reorder failed");
       }),
@@ -192,6 +195,7 @@ describe("useNamedRecordsDrag", () => {
   });
 
   test("drops without a reorder callback without throwing", async () => {
+    expect.hasAssertions();
     const { result } = setup({ onReorder: undefined });
 
     act(() => {

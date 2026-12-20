@@ -22,6 +22,7 @@ function setup(overrides: Record<string, unknown> = {}) {
 
 describe("useShowcaseNameField guards and failures", () => {
   test("ignores rename start and submit without a showcase", async () => {
+    expect.hasAssertions();
     const { result, options } = setup({ showcase: null });
 
     act(() => result.current.startRename());
@@ -36,6 +37,7 @@ describe("useShowcaseNameField guards and failures", () => {
   });
 
   test("requires a non-blank name", async () => {
+    expect.hasAssertions();
     const { result, options } = setup();
     act(() => result.current.startRename());
     act(() => result.current.setNameDraft("  "));
@@ -50,6 +52,7 @@ describe("useShowcaseNameField guards and failures", () => {
   });
 
   test("reports rename failures and blocks cancel while saving", async () => {
+    expect.hasAssertions();
     let rejectRename!: (error: unknown) => void;
     const rename = vi.fn(
         () =>
@@ -82,6 +85,7 @@ describe("useShowcaseNameField guards and failures", () => {
   });
 
   test("cancels an unchanged rename", async () => {
+    expect.hasAssertions();
     const { result, options } = setup();
     act(() => result.current.startRename());
     await act(async () => {

@@ -29,12 +29,14 @@ function numberOrFail(value: number | null): number {
 
 describe("parseNoteDate", () => {
   test("reads the stored month-first dates", () => {
+    expect.hasAssertions();
     expect(parseNoteDate("01/01/1917")).toBe(DATE_JAN_1_1917);
     expect(parseNoteDate("12/21/1938")).toBe(DATE_DEC_21_1938);
     expect(parseNoteDate("05/13/1893")).toBe(DATE_MAY_13_1893);
   });
 
   test("places a year-only value at the start of that year", () => {
+    expect.hasAssertions();
     expect(parseNoteDate("1917")).toBe(DATE_JAN_1_1917);
     expect(numberOrFail(parseNoteDate("1917"))).toBeLessThan(
       numberOrFail(parseNoteDate("12/21/1917")),
@@ -42,10 +44,12 @@ describe("parseNoteDate", () => {
   });
 
   test("accepts ISO dates", () => {
+    expect.hasAssertions();
     expect(parseNoteDate("1938-12-21")).toBe(DATE_DEC_21_1938);
   });
 
   test("returns null for what it cannot read", () => {
+    expect.hasAssertions();
     expect(parseNoteDate("")).toBeNull();
     expect(parseNoteDate("circa 1917")).toBeNull();
     expect(parseNoteDate("13/45/1917")).toBeNull();
@@ -55,6 +59,7 @@ describe("parseNoteDate", () => {
 
 describe("parseDenominationValue", () => {
   test("compares denominations in the same unit", () => {
+    expect.hasAssertions();
     // Bani are a hundredth of a leu: comparing printed amounts alone would
     // put 25 Bani above 1 Leu.
     const ascending = ["25 Bani", "1 Leu", "5 Lei", "100 Lei", "1,000 Lei"],
@@ -63,11 +68,13 @@ describe("parseDenominationValue", () => {
   });
 
   test("reads a thousands separator as a thousands separator", () => {
+    expect.hasAssertions();
     expect(parseDenominationValue("1,000 Lei")).toBe(DENOMINATION_1000_LEI);
     expect(parseDenominationValue("100 Lei")).toBe(DENOMINATION_100_LEI);
   });
 
   test("returns null for something that is not a denomination", () => {
+    expect.hasAssertions();
     expect(parseDenominationValue("")).toBeNull();
     expect(parseDenominationValue("Uncut sheet")).toBeNull();
   });
@@ -75,6 +82,7 @@ describe("parseDenominationValue", () => {
 
 describe("parseGradeValue", () => {
   test("reads the numeric part of a grade", () => {
+    expect.hasAssertions();
     expect(parseGradeValue("66 EPQ")).toBe(GRADE_66);
     expect(parseGradeValue("65")).toBe(GRADE_65);
     expect(parseGradeValue("Choice UNC 63")).toBe(GRADE_63);
@@ -82,6 +90,7 @@ describe("parseGradeValue", () => {
   });
 
   test("returns null when a grade carries no number", () => {
+    expect.hasAssertions();
     expect(parseGradeValue("")).toBeNull();
     expect(parseGradeValue("Uncirculated")).toBeNull();
   });

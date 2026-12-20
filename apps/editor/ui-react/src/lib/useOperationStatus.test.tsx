@@ -28,6 +28,7 @@ afterEach(() => {
 
 describe("useOperationStatus", () => {
   test("polls slowly when nothing is transferring", async () => {
+    expect.hasAssertions();
     vi.useFakeTimers();
     renderHook(() => useOperationStatus(false));
 
@@ -45,6 +46,7 @@ describe("useOperationStatus", () => {
   });
 
   test("polls fast while a transfer runs", async () => {
+    expect.hasAssertions();
     vi.useFakeTimers();
     renderHook(() => useOperationStatus(true));
 
@@ -56,6 +58,7 @@ describe("useOperationStatus", () => {
   });
 
   test("keeps the last status when a poll fails", async () => {
+    expect.hasAssertions();
     vi.useFakeTimers();
     vi.mocked(getOperationStatus)
       .mockResolvedValueOnce({

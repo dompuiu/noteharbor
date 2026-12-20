@@ -122,6 +122,7 @@ beforeEach(() => {
 
 describe("the showcase photo size control", () => {
   test("offers Small, Medium, and Large with Small the default", async () => {
+    expect.hasAssertions();
     renderAt(SHOWCASE_ROUTES.showcase(1));
 
     const group = await screen.findByRole("group", { name: "Photo size" });
@@ -136,6 +137,7 @@ describe("the showcase photo size control", () => {
   });
 
   test("resizes the grid and is remembered across a reload", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup(),
       view = renderAt(SHOWCASE_ROUTES.showcase(1));
 
@@ -157,6 +159,7 @@ describe("the showcase photo size control", () => {
   });
 
   test("resizes the grid in edit mode too", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     renderAt(SHOWCASE_ROUTES.showcaseEdit(1));
 
@@ -167,6 +170,7 @@ describe("the showcase photo size control", () => {
   });
 
   test("an unknown remembered value falls back to Small", async () => {
+    expect.hasAssertions();
     window.localStorage.setItem(PHOTO_SIZE_STORAGE_KEY, "gigantic");
     renderAt(SHOWCASE_ROUTES.showcase(1));
 
@@ -178,6 +182,7 @@ describe("the showcase photo size control", () => {
   });
 
   test("prints each size as the S / M / L letter in the pill", async () => {
+    expect.hasAssertions();
     renderAt(SHOWCASE_ROUTES.showcase(1));
 
     const group = await screen.findByRole("group", { name: "Photo size" });

@@ -8,6 +8,7 @@ import {
 
 describe("showcaseTree labels", () => {
   test("handles missing nodes and catalog entries", () => {
+    expect.hasAssertions();
     expect(containerNodes(null)).toEqual([]);
     expect(
       containerNodes([makeShowcaseNode({ id: 1, node_type: "note" })]),

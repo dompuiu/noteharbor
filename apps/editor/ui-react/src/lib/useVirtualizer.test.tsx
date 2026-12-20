@@ -27,6 +27,7 @@ function scrollElement(): HTMLDivElement {
 
 describe("useVirtualizer", () => {
   test("returns a fresh handle per render, updates options, and cleans up", () => {
+    expect.hasAssertions();
     const element = scrollElement(),
       removeListener = vi.spyOn(element, "removeEventListener"),
       mounted = renderHook(

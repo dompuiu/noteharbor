@@ -13,11 +13,13 @@ beforeEach(() => {
 
 describe("filter commit mode storage", () => {
   test("defaults to Replace", () => {
+    expect.hasAssertions();
     expect(defaultFilterCommitMode).toBe("replace");
     expect(loadFilterCommitMode()).toBe("replace");
   });
 
   test("round-trips the latched mode", () => {
+    expect.hasAssertions();
     saveFilterCommitMode("add");
 
     expect(window.localStorage.getItem(filterCommitModeStorageKey)).toBe("add");
@@ -25,12 +27,14 @@ describe("filter commit mode storage", () => {
   });
 
   test("an invalid stored value loads Replace", () => {
+    expect.hasAssertions();
     window.localStorage.setItem(filterCommitModeStorageKey, "sideways");
 
     expect(loadFilterCommitMode()).toBe("replace");
   });
 
   test("an unreadable store falls back to Replace", () => {
+    expect.hasAssertions();
     const getItem = vi
       .spyOn(Storage.prototype, "getItem")
       .mockImplementation(() => {
@@ -43,6 +47,7 @@ describe("filter commit mode storage", () => {
   });
 
   test("a failed write keeps the in-memory mode usable", () => {
+    expect.hasAssertions();
     const setItem = vi
       .spyOn(Storage.prototype, "setItem")
       .mockImplementation(() => {
@@ -55,6 +60,7 @@ describe("filter commit mode storage", () => {
   });
 
   test("flipping swaps the two modes", () => {
+    expect.hasAssertions();
     expect(otherCommitMode("replace")).toBe("add");
     expect(otherCommitMode("add")).toBe("replace");
   });

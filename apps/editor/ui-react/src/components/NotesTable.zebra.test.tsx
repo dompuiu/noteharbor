@@ -89,6 +89,7 @@ beforeEach(() => {
 
 describe("NotesTable zebra striping", () => {
   test("odd visual positions carry the zebra class, even positions do not", async () => {
+    expect.hasAssertions();
     const { container } = renderTable();
 
     await screen.findByLabelText("Reorder AAAA");
@@ -103,6 +104,7 @@ describe("NotesTable zebra striping", () => {
   });
 
   test("re-sorting re-stripes by visual position, not note identity", async () => {
+    expect.hasAssertions();
     const { container } = renderTable(),
       user = userEvent.setup();
 
@@ -134,6 +136,7 @@ describe("NotesTable zebra striping", () => {
   });
 
   test("spacer, empty, and drop-placeholder rows are never striped", async () => {
+    expect.hasAssertions();
     const { container } = renderTable();
 
     await screen.findByLabelText("Reorder AAAA");

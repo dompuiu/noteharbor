@@ -49,6 +49,7 @@ function requireMatch(source: string, pattern: RegExp): RegExpMatchArray {
 
 describe("showcase toolbar styles", () => {
   test("the toolbar wraps whole clusters and spaces them by column", () => {
+    expect.hasAssertions();
     const bar = requireMatch(styles, /\n\.showcase-filter-bar\s*\{([^}]*)\}/);
     expect(bar).not.toBeNull();
     expect(bar[1]).toMatch(/flex-wrap:\s*wrap/);
@@ -56,6 +57,7 @@ describe("showcase toolbar styles", () => {
   });
 
   test("the view controls keep their own width and wrap inside it", () => {
+    expect.hasAssertions();
     const actions = requireMatch(
       styles,
       /\n\.showcase-filter-actions\s*\{([^}]*)\}/,
@@ -69,6 +71,7 @@ describe("showcase toolbar styles", () => {
   });
 
   test("the chips absorb the row's spare width", () => {
+    expect.hasAssertions();
     const chips = requireMatch(
       styles,
       /\n\.showcase-filter-chips\s*\{([^}]*)\}/,
@@ -82,6 +85,7 @@ describe("showcase toolbar styles", () => {
   });
 
   test("the owned reading shrinks its meter before it wraps", () => {
+    expect.hasAssertions();
     const progress = requireMatch(
       styles,
       /\n\.showcase-filter-progress\s*\{([^}]*)\}/,
@@ -101,6 +105,7 @@ describe("showcase toolbar styles", () => {
   });
 
   test("each labeled control can stack its caption over its pill", () => {
+    expect.hasAssertions();
     for (const selector of [
       "showcase-layout-control",
       "showcase-photo-size-control",
@@ -115,6 +120,7 @@ describe("showcase toolbar styles", () => {
   });
 
   test("a wrapped view-control row keeps the bar's right edge", () => {
+    expect.hasAssertions();
     const wrapped = atRule(
       styles,
       "@container showcase-shell (max-width: 1322px)",
@@ -126,6 +132,7 @@ describe("showcase toolbar styles", () => {
   });
 
   test("a phone-width canvas left-aligns every stacked row", () => {
+    expect.hasAssertions();
     const narrow = atRule(
       styles,
       "@container showcase-shell (max-width: 600px)",
@@ -141,6 +148,7 @@ describe("showcase toolbar styles", () => {
   // lived on `@media (max-width: 560px)`, which measured the wrong box, so no
   // viewport media block may touch the toolbar.
   test("no viewport media query sizes the toolbar", () => {
+    expect.hasAssertions();
     const mediaBlocks = [...styles.matchAll(/@media[^{]*\{/g)].map((match) =>
       atRule(styles.slice(match.index), match[0].replace(/\{$/, "")),
     );

@@ -189,6 +189,7 @@ beforeEach(() => {
 
 describe("bulk Tag editing from the selection bar", () => {
   test("Tags… appears only with a selection, between Move to… and Delete", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup(),
       { unmount } = renderTable();
 
@@ -227,6 +228,7 @@ describe("bulk Tag editing from the selection bar", () => {
   });
 
   test("the panel centres over the selection bar, not its Tags button", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     renderTable();
     await selectRows(user, ["AAAA"]);
@@ -256,6 +258,7 @@ describe("bulk Tag editing from the selection bar", () => {
   });
 
   test("shows coverage counts and the all-notes pill", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     renderTable();
     await selectRows(user, ["AAAA", "BBBB", "CCCC"]);
@@ -312,6 +315,7 @@ describe("bulk Tag editing from the selection bar", () => {
   });
 
   test("stages adds and removes, keeps them mutually exclusive, and disables Apply until one exists", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     renderTable();
     await selectRows(user, ["AAAA"]);
@@ -376,6 +380,7 @@ describe("bulk Tag editing from the selection bar", () => {
   });
 
   test("Apply sends one request with the selection's ids and both lists, refetches, keeps the selection and toasts", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup(),
       { container } = renderTable();
     await selectRows(user, ["AAAA", "CCCC"]);
@@ -438,6 +443,7 @@ describe("bulk Tag editing from the selection bar", () => {
   });
 
   test("a failed Apply keeps the panel and its staged lists with an inline error", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     vi.mocked(updateNotesTags).mockRejectedValueOnce(
       new Error("Tags could not be saved."),
@@ -483,6 +489,7 @@ describe("bulk Tag editing from the selection bar", () => {
   });
 
   test("Clear all tags… asks first and then removes every tag on the selection", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     renderTable();
     await selectRows(user, ["AAAA", "BBBB"]);
@@ -527,6 +534,7 @@ describe("bulk Tag editing from the selection bar", () => {
   });
 
   test("Escape dismisses the suggestion list before the panel", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     renderTable();
     await selectRows(user, ["AAAA"]);
@@ -563,6 +571,7 @@ describe("bulk Tag editing from the selection bar", () => {
   });
 
   test("Escape closes and restores focus, Tab stays inside the panel, and the keyboard stages and un-stages", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     renderTable();
     await selectRows(user, ["AAAA"]);
@@ -616,6 +625,7 @@ describe("bulk Tag editing from the selection bar", () => {
   });
 
   test("a selection change closes the panel and discards its staged set", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     renderTable();
     await selectRows(user, ["AAAA"]);
@@ -642,6 +652,7 @@ describe("bulk Tag editing from the selection bar", () => {
   });
 
   test("a failed vocabulary load still shows the selection's own tags", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     vi.mocked(getTags).mockRejectedValueOnce(new Error("offline"));
     renderTable();

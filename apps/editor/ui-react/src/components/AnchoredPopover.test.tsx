@@ -157,6 +157,7 @@ function requirePanel(): HTMLElement {
 
 describe("AnchoredPopover", () => {
   test("wires the trigger's aria to the panel while it is open", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     render(<Harness />);
 
@@ -178,6 +179,7 @@ describe("AnchoredPopover", () => {
   });
 
   test("names the trigger's popup after the panel's role", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     render(<Harness role="menu" />);
 
@@ -191,6 +193,7 @@ describe("AnchoredPopover", () => {
   });
 
   test("portals the panel out of the trigger's ancestors", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     render(<Harness />);
 
@@ -200,6 +203,7 @@ describe("AnchoredPopover", () => {
   });
 
   test("focuses the panel itself when the caller names no target", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     render(<Harness />);
 
@@ -209,6 +213,7 @@ describe("AnchoredPopover", () => {
   });
 
   test("focuses the caller's target inside the panel", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     render(
       <Harness
@@ -222,6 +227,7 @@ describe("AnchoredPopover", () => {
   });
 
   test("falls back to the panel when the target is missing", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     render(<Harness initialFocus={() => null} />);
 
@@ -231,6 +237,7 @@ describe("AnchoredPopover", () => {
   });
 
   test("closes on Escape and returns focus to the trigger", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     render(<Harness />);
 
@@ -243,6 +250,7 @@ describe("AnchoredPopover", () => {
   });
 
   test("closes on Escape from the trigger while the panel is open", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup(),
       onOuterKeyDown = vi.fn();
     render(<Harness onOuterKeyDown={onOuterKeyDown} />);
@@ -258,6 +266,7 @@ describe("AnchoredPopover", () => {
   });
 
   test("leaves Escape alone while closed", async () => {
+    expect.hasAssertions();
     const onOuterKeyDown = vi.fn();
     render(<Harness onOuterKeyDown={onOuterKeyDown} />);
 
@@ -268,6 +277,7 @@ describe("AnchoredPopover", () => {
   });
 
   test("hands non-Escape keys to the caller's panel handler", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup(),
       onKeyDown = vi.fn();
     render(<Harness onKeyDown={onKeyDown} />);
@@ -282,6 +292,7 @@ describe("AnchoredPopover", () => {
   });
 
   test("keeps Escape out of the caller's panel handler", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup(),
       onKeyDown = vi.fn();
     render(<Harness onKeyDown={onKeyDown} />);
@@ -295,6 +306,7 @@ describe("AnchoredPopover", () => {
   });
 
   test("gives function children a close that leaves focus alone", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     render(
       <Harness>
@@ -318,6 +330,7 @@ describe("AnchoredPopover", () => {
   });
 
   test("closes on a press outside the trigger and panel", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     render(<Harness />);
 
@@ -328,6 +341,7 @@ describe("AnchoredPopover", () => {
   });
 
   test("stays open when focus moves back to the trigger", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     render(<Harness />);
 
@@ -338,6 +352,7 @@ describe("AnchoredPopover", () => {
   });
 
   test("closes when focus leaves the trigger and panel", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     render(<Harness />);
 
@@ -350,6 +365,7 @@ describe("AnchoredPopover", () => {
   });
 
   test("closes on a window scroll or resize", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     render(<Harness />);
 
@@ -363,6 +379,7 @@ describe("AnchoredPopover", () => {
   });
 
   test("aligns the panel's left edge with the trigger's by default", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     mockRects(anchorBox, panelBox);
     render(<Harness />);
@@ -373,6 +390,7 @@ describe("AnchoredPopover", () => {
   });
 
   test("aligns the panel's right edge with the trigger's", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     mockRects(anchorBox, panelBox);
     render(<Harness align="end" />);
@@ -384,6 +402,7 @@ describe("AnchoredPopover", () => {
   });
 
   test("closes when focus leaves the trigger with the panel open", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     render(<Harness />);
 
@@ -396,6 +415,7 @@ describe("AnchoredPopover", () => {
   });
 
   test("opens from the ref and reveals the trigger first", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup(),
       popoverRef = createRef<{ open: () => void }>();
     render(<Harness popoverRef={popoverRef} revealOnOpen />);
@@ -416,6 +436,7 @@ describe("AnchoredPopover", () => {
   });
 
   test("closes when navigation leaves the screen", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     render(<Harness closeOnRouteChange routeChanger />);
 

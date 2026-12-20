@@ -55,6 +55,7 @@ beforeEach(() => {
 
 describe("Note editor create mode over the table", () => {
   test("an explicit null noteId stays a blank form under a collection route", async () => {
+    expect.hasAssertions();
     // The table overlay passes noteId={null} for create while the URL holds
     // the collection id (/catalog/collections/:id/view). The form must not
     // mistake that route param for a note id and load the first note.
@@ -85,6 +86,7 @@ describe("Note editor create mode over the table", () => {
   });
 
   test("an explicit note id still edits that note under a collection route", async () => {
+    expect.hasAssertions();
     render(
       <MemoryRouter initialEntries={["/catalog/collections/1/view"]}>
         <Routes>
@@ -108,6 +110,7 @@ describe("Note editor create mode over the table", () => {
   });
 
   test("captions the Display title with the Collection", async () => {
+    expect.hasAssertions();
     const { container } = render(
       <MemoryRouter initialEntries={["/catalog/collections/1/view"]}>
         <Routes>
@@ -142,6 +145,7 @@ describe("Note editor create mode over the table", () => {
   });
 
   test("an existing note without a denomination titles as Untitled note", async () => {
+    expect.hasAssertions();
     vi.mocked(getNote).mockResolvedValue({
       note: { ...firstNotePayload(), denomination: "" },
     });
@@ -166,6 +170,7 @@ describe("Note editor create mode over the table", () => {
   });
 
   test("no noteId prop still resolves the standalone note route", async () => {
+    expect.hasAssertions();
     render(
       <MemoryRouter initialEntries={["/catalog/notes/1/edit"]}>
         <Routes>
@@ -184,6 +189,7 @@ describe("Note editor create mode over the table", () => {
   });
 
   test("a new note with no collection waits for one before it saves", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     vi.mocked(getNotes).mockResolvedValue({
       notes: [{ ...firstNotePayload(), id: 9, display_order: 1 }],
@@ -230,6 +236,7 @@ describe("Note editor create mode over the table", () => {
   });
 
   test("submitting without a collection reports what is missing", async () => {
+    expect.hasAssertions();
     const { container } = render(
       <MemoryRouter initialEntries={["/catalog/notes/new/edit"]}>
         <Routes>
@@ -253,6 +260,7 @@ describe("Note editor create mode over the table", () => {
   });
 
   test("a collection-less new note reports its save to the host", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup(),
       onSaveSuccess = vi.fn(),
       savedNote = {

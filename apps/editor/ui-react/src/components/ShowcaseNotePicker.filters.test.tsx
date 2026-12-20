@@ -128,6 +128,7 @@ describe("ShowcaseNotePicker filter bar", () => {
   // portalled to <body>, so each one carries the raised layer class that keeps
   // it clickable above that scrim.
   test("its filter menus carry the raised layer class", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
 
     renderPicker();
@@ -152,6 +153,7 @@ describe("ShowcaseNotePicker filter bar", () => {
   });
 
   test("commits chips with Replace and clears another field's chips", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
 
     renderPicker();
@@ -183,6 +185,7 @@ describe("ShowcaseNotePicker filter bar", () => {
   });
 
   test("Add mode widens the same field's OR run", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
 
     renderPicker();
@@ -204,6 +207,7 @@ describe("ShowcaseNotePicker filter bar", () => {
   });
 
   test("ranges and negation reach the picker like the Table", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
 
     renderPicker();
@@ -226,6 +230,7 @@ describe("ShowcaseNotePicker filter bar", () => {
   });
 
   test("sorts from the header and reverses the direction", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
 
     renderPicker();
@@ -258,6 +263,7 @@ describe("ShowcaseNotePicker filter bar", () => {
   });
 
   test("filters by collection and tags", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
 
     renderPicker();
@@ -279,6 +285,7 @@ describe("ShowcaseNotePicker filter bar", () => {
   });
 
   test("sorts by collection order and a third click restores the default order", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
 
     renderPicker();

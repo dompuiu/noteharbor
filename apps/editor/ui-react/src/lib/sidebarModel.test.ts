@@ -30,12 +30,14 @@ const MISMATCHED_COLLECTION_ID = 3,
 
 describe("initialsOf", () => {
   test("reads one word as its first two letters and two as the initials", () => {
+    expect.hasAssertions();
     expect(initialsOf("Default")).toBe("DE");
     expect(initialsOf("World Notes")).toBe("WN");
     expect(initialsOf("Bank of England")).toBe("BE");
   });
 
   test("gives a blank name a mark instead of nothing", () => {
+    expect.hasAssertions();
     expect(initialsOf("")).toBe("?");
     expect(initialsOf(null)).toBe("?");
     expect(initialsOf("   ")).toBe("?");
@@ -44,6 +46,7 @@ describe("initialsOf", () => {
 
 describe("railIdentity", () => {
   test("prefers a count, then a showcase's fraction, then initials", () => {
+    expect.hasAssertions();
     expect(
       railIdentity({ icon: "banknote", key: "a", label: "Default", count: 4 }),
     ).toBe("4");
@@ -76,12 +79,14 @@ describe("isItemActive", () => {
   };
 
   test("matches the route and its children, not a sibling route", () => {
+    expect.hasAssertions();
     expect(isItemActive(item, "/catalog/collections/1/view")).toBe(true);
     expect(isItemActive(item, "/catalog/collections/1/view/extra")).toBe(true);
     expect(isItemActive(item, "/catalog/collections/10/view")).toBe(false);
   });
 
   test("uses a custom matcher when the item has one", () => {
+    expect.hasAssertions();
     expect(
       isItemActive(
         {
@@ -94,6 +99,7 @@ describe("isItemActive", () => {
   });
 
   test("never matches an item without a route", () => {
+    expect.hasAssertions();
     expect(
       isItemActive({ icon: "plus", key: "new", label: "New" }, "/anything"),
     ).toBe(false);
@@ -102,6 +108,7 @@ describe("isItemActive", () => {
 
 describe("isReorderableItem", () => {
   test("accepts saved collection and showcase rows only", () => {
+    expect.hasAssertions();
     expect(
       isReorderableItem({
         icon: "banknote",
@@ -135,6 +142,7 @@ describe("isReorderableItem", () => {
 
 describe("rowTarget and sameRow", () => {
   test("names a row by scope and provider id", () => {
+    expect.hasAssertions();
     expect(
       rowTarget({ icon: "showcases", key: "a", label: "A", showcaseId: 10 }),
     ).toEqual({ scope: "showcase", id: 10 });
@@ -144,6 +152,7 @@ describe("rowTarget and sameRow", () => {
   });
 
   test("matches both the scope and the id", () => {
+    expect.hasAssertions();
     const target = { scope: "collection" as const, id: 2 };
 
     expect(sameRow(target, "collection", 2)).toBe(true);
@@ -155,6 +164,7 @@ describe("rowTarget and sameRow", () => {
 
 describe("sidebarGroups", () => {
   test("puts All notes, collections, the create action and Import / Export in Catalog", () => {
+    expect.hasAssertions();
     const [catalog] = sidebarGroups({
       collections,
       pendingCollection: null,
@@ -171,6 +181,7 @@ describe("sidebarGroups", () => {
   });
 
   test("adds a pending collection as a draft row and lists showcases after", () => {
+    expect.hasAssertions();
     const groups = sidebarGroups({
       collections,
       pendingCollection: { name: "  " },
@@ -191,6 +202,7 @@ describe("sidebarGroups", () => {
 
 describe("cursorStopsFor", () => {
   test("starts at the pin and then walks every row in order", () => {
+    expect.hasAssertions();
     const stops = cursorStopsFor(
       sidebarGroups({ collections, pendingCollection: null, showcases }),
     );
@@ -213,6 +225,7 @@ describe("cursorStopsFor", () => {
   });
 
   test("opens on the current route and falls back to the first stop", () => {
+    expect.hasAssertions();
     const stops = cursorStopsFor(
       sidebarGroups({ collections, pendingCollection: null, showcases }),
     );
@@ -224,6 +237,7 @@ describe("cursorStopsFor", () => {
   });
 
   test("finds a row's stop by id and scope", () => {
+    expect.hasAssertions();
     const stops = cursorStopsFor(
       sidebarGroups({ collections, pendingCollection: null, showcases }),
     );
@@ -240,6 +254,7 @@ describe("cursorStopsFor", () => {
 
 describe("dropPlacementFor", () => {
   test("shows the edge only on the hovered row", () => {
+    expect.hasAssertions();
     const target = {
       scope: "collection" as const,
       id: 2,

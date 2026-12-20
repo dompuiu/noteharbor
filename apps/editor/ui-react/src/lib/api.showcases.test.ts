@@ -40,6 +40,7 @@ afterEach(() => {
 
 describe("showcase API calls", () => {
   test("getShowcases reads the list", async () => {
+    expect.hasAssertions();
     const fetchMock = vi.fn(async (_url: string, _options?: RequestInit) =>
       jsonResponse(HTTP_OK, { showcases: [] }),
     );
@@ -50,6 +51,7 @@ describe("showcase API calls", () => {
   });
 
   test("createShowcase posts without a name so the server picks the default", async () => {
+    expect.hasAssertions();
     const fetchMock = vi.fn(async (_url: string, _options?: RequestInit) =>
       jsonResponse(HTTP_CREATED, { showcase: { id: 4, name: "Showcase" } }),
     );
@@ -66,6 +68,7 @@ describe("showcase API calls", () => {
   });
 
   test("createShowcase sends a name when one is given", async () => {
+    expect.hasAssertions();
     const fetchMock = vi.fn(async (_url: string, _options?: RequestInit) =>
       jsonResponse(HTTP_CREATED, { showcase: { id: 5, name: "Summer" } }),
     );
@@ -81,6 +84,7 @@ describe("showcase API calls", () => {
   });
 
   test("renameShowcase PUTs the new name to the showcase", async () => {
+    expect.hasAssertions();
     const fetchMock = vi.fn(async (_url: string, _options?: RequestInit) =>
       jsonResponse(HTTP_OK, { showcase: { id: 2, name: "Winter" } }),
     );
@@ -97,6 +101,7 @@ describe("showcase API calls", () => {
   });
 
   test("deleteShowcase DELETEs the showcase", async () => {
+    expect.hasAssertions();
     const fetchMock = vi.fn(async (_url: string, _options?: RequestInit) =>
       jsonResponse(HTTP_OK, { success: true }),
     );
@@ -111,6 +116,7 @@ describe("showcase API calls", () => {
   });
 
   test("reorderShowcases PUTs the full id order", async () => {
+    expect.hasAssertions();
     const fetchMock = vi.fn(async (_url: string, _options?: RequestInit) =>
       jsonResponse(HTTP_OK, { showcases: [] }),
     );
@@ -126,6 +132,7 @@ describe("showcase API calls", () => {
   });
 
   test("moveNode PUTs the new parent and final position", async () => {
+    expect.hasAssertions();
     const fetchMock = vi.fn(async (_url: string, _options?: RequestInit) =>
       jsonResponse(HTTP_OK, { node: { id: 7, parent_node_id: 3 } }),
     );
@@ -141,6 +148,7 @@ describe("showcase API calls", () => {
   });
 
   test("moveNode sends a null parent for the top level", async () => {
+    expect.hasAssertions();
     const fetchMock = vi.fn(async (_url: string, _options?: RequestInit) =>
       jsonResponse(HTTP_OK, { node: { id: 7, parent_node_id: null } }),
     );
@@ -158,6 +166,7 @@ describe("showcase API calls", () => {
 
 describe("catalog entry API calls", () => {
   test("createCatalogEntry posts catalog metadata including notes", async () => {
+    expect.hasAssertions();
     const fetchMock = stubFetch(async () =>
         jsonResponse(HTTP_CREATED, {
           node: { id: 9, node_type: "catalog_entry" },
@@ -188,6 +197,7 @@ describe("catalog entry API calls", () => {
 
 describe("duplicateNode", () => {
   test("a category copy sends only the target showcase", async () => {
+    expect.hasAssertions();
     const fetchMock = stubFetch(async () =>
       jsonResponse(HTTP_CREATED, { node: { id: 8 } }),
     );
@@ -202,6 +212,7 @@ describe("duplicateNode", () => {
   });
 
   test("a grouping copy sends the destination parent", async () => {
+    expect.hasAssertions();
     const fetchMock = stubFetch(async () =>
       jsonResponse(HTTP_CREATED, { node: { id: 9 } }),
     );

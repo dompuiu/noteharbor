@@ -12,10 +12,12 @@ const base = {
 
 describe("collectionRouteNotFound", () => {
   test("never reports the draft route", () => {
+    expect.hasAssertions();
     expect(collectionRouteNotFound({ ...base, isNew: true })).toBe(false);
   });
 
   test("reports an id that is not a positive integer", () => {
+    expect.hasAssertions();
     expect(collectionRouteNotFound({ ...base, collectionId: 0 })).toBe(true);
     expect(collectionRouteNotFound({ ...base, collectionId: 1.5 })).toBe(true);
     expect(collectionRouteNotFound({ ...base, collectionId: Number.NaN })).toBe(
@@ -24,6 +26,7 @@ describe("collectionRouteNotFound", () => {
   });
 
   test("waits while the list is loading and stays quiet on a list error", () => {
+    expect.hasAssertions();
     expect(collectionRouteNotFound({ ...base, loadingCollections: true })).toBe(
       false,
     );
@@ -33,6 +36,7 @@ describe("collectionRouteNotFound", () => {
   });
 
   test("reports a missing row once the list is there", () => {
+    expect.hasAssertions();
     expect(collectionRouteNotFound(base)).toBe(true);
     expect(
       collectionRouteNotFound({

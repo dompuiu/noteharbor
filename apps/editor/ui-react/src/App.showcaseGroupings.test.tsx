@@ -224,6 +224,7 @@ beforeEach(() => {
 
 describe("grouping drill navigation", () => {
   test("categories expand inline but groupings still drill", async () => {
+    expect.hasAssertions();
     renderAt(SHOWCASE_ROUTES.showcase(1));
 
     expect(
@@ -237,6 +238,7 @@ describe("grouping drill navigation", () => {
   });
 
   test("the expanded root shows its grouping cards", async () => {
+    expect.hasAssertions();
     renderAt(SHOWCASE_ROUTES.showcase(1));
 
     expect(
@@ -246,6 +248,7 @@ describe("grouping drill navigation", () => {
   });
 
   test("a grouping merges its reorder chrome into one folio header", async () => {
+    expect.hasAssertions();
     renderAt(SHOWCASE_ROUTES.showcase(1));
 
     const card = await screen.findByRole("button", {
@@ -273,6 +276,7 @@ describe("grouping drill navigation", () => {
   });
 
   test("clicking a grouping drills in; the breadcrumb goes back", async () => {
+    expect.hasAssertions();
     renderAt(SHOWCASE_ROUTES.showcase(1));
 
     await userEvent.click(
@@ -308,6 +312,7 @@ describe("grouping drill navigation", () => {
   });
 
   test("the category segment is plain text and never navigates", async () => {
+    expect.hasAssertions();
     renderAt(SHOWCASE_ROUTES.showcase(1));
     await userEvent.click(
       await screen.findByRole("button", { name: "Open grouping Sub" }),
@@ -325,6 +330,7 @@ describe("grouping drill navigation", () => {
   });
 
   test("the breadcrumb jumps straight to an ancestor grouping level", async () => {
+    expect.hasAssertions();
     renderAt(SHOWCASE_ROUTES.showcase(1));
     await userEvent.click(
       await screen.findByRole("button", { name: "Open grouping Sub" }),
@@ -344,6 +350,7 @@ describe("grouping drill navigation", () => {
   });
 
   test("the showcase breadcrumb returns to the top level", async () => {
+    expect.hasAssertions();
     renderAt(SHOWCASE_ROUTES.showcase(1));
     await userEvent.click(
       await screen.findByRole("button", { name: "Open grouping Sub" }),
@@ -360,6 +367,7 @@ describe("grouping drill navigation", () => {
   });
 
   test("a retired edit URL redirects to the view and keeps the drill", async () => {
+    expect.hasAssertions();
     renderAt(SHOWCASE_ROUTES.showcaseEdit(1));
     await userEvent.click(
       await screen.findByRole("button", { name: "Open grouping Sub" }),
@@ -377,6 +385,7 @@ describe("grouping drill navigation", () => {
 
 describe("grouping cover", () => {
   test("a grouping card shows the first note beneath it as its cover", async () => {
+    expect.hasAssertions();
     renderAt(SHOWCASE_ROUTES.showcase(1));
 
     const groupButton = await screen.findByRole("button", {
@@ -390,6 +399,7 @@ describe("grouping cover", () => {
   });
 
   test("the manual cover wins over the derived note", async () => {
+    expect.hasAssertions();
     vi.mocked(getShowcaseTree).mockResolvedValue({
       showcase_id: 1,
       nodes: [summerTree({ coverNote: MANUAL_NOTE })],
@@ -407,6 +417,7 @@ describe("grouping cover", () => {
   });
 
   test("an empty grouping shows its name and a placeholder", async () => {
+    expect.hasAssertions();
     const emptyGrouping = groupingNode({ id: 20, name: "Sub" });
     vi.mocked(getShowcaseTree).mockResolvedValue({
       showcase_id: 1,
@@ -429,6 +440,7 @@ describe("grouping cover", () => {
   });
 
   test("an empty grouping stays visible in the one view", async () => {
+    expect.hasAssertions();
     const emptyGrouping = groupingNode({ id: 20, name: "Sub" });
     vi.mocked(getShowcaseTree).mockResolvedValue({
       showcase_id: 1,
@@ -448,6 +460,7 @@ describe("grouping cover", () => {
   });
 
   test("an empty nested grouping stays visible on its drilled level", async () => {
+    expect.hasAssertions();
     vi.mocked(getShowcaseTree).mockResolvedValue({
       showcase_id: 1,
       nodes: [
@@ -476,6 +489,7 @@ describe("grouping cover", () => {
   });
 
   test("a grouping holding only empty groupings stays visible", async () => {
+    expect.hasAssertions();
     const nestedEmpty = groupingNode({
         id: 30,
         name: "Deep",
@@ -509,6 +523,7 @@ describe("grouping cover", () => {
 
 describe("editing groupings on the canvas", () => {
   test("creating a grouping from the add dialog writes immediately", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     vi.mocked(createShowcaseNode).mockResolvedValue({
       node: groupingNode({ id: 40, name: "New group" }),
@@ -542,6 +557,7 @@ describe("editing groupings on the canvas", () => {
   });
 
   test("renaming a grouping writes immediately from its menu", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     vi.mocked(updateNode).mockResolvedValue({
       node: groupingNode({ id: 20, name: "Renamed" }),
@@ -569,6 +585,7 @@ describe("editing groupings on the canvas", () => {
   });
 
   test("removing a grouping confirms and deletes immediately", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     renderAt(SHOWCASE_ROUTES.showcase(1));
     await screen.findByRole("button", { name: "Open grouping Sub" });
@@ -591,6 +608,7 @@ describe("editing groupings on the canvas", () => {
   });
 
   test("drills one level at a time and never renders grandchildren inline", async () => {
+    expect.hasAssertions();
     renderAt(SHOWCASE_ROUTES.showcase(1));
     await screen.findByRole("button", { name: "Open grouping Sub" });
 
@@ -615,6 +633,7 @@ describe("editing groupings on the canvas", () => {
 
 describe("setting a grouping cover from the canvas", () => {
   test("the note menu makes a note the grouping's cover immediately", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     vi.mocked(updateNode).mockResolvedValue({
       node: groupingNode({ id: 20, name: "Sub", coverNote: DERIVED_NOTE }),
@@ -638,6 +657,7 @@ describe("setting a grouping cover from the canvas", () => {
   });
 
   test("the grouping menu clears a manual cover immediately", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     vi.mocked(getShowcaseTree).mockResolvedValue({
       showcase_id: 1,
@@ -700,6 +720,7 @@ function twoShowcases() {
 
 describe("duplicating a grouping into another showcase", () => {
   test("the duplicate item is disabled when there is no other showcase", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     renderAt(SHOWCASE_ROUTES.showcase(1));
     await screen.findByRole("button", { name: "Open grouping Sub" });
@@ -712,6 +733,7 @@ describe("duplicating a grouping into another showcase", () => {
   });
 
   test("picks a target and parent, then confirms with a toast", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     vi.mocked(getShowcases).mockResolvedValue(twoShowcases());
     vi.mocked(getShowcaseTree).mockImplementation((id) =>
@@ -777,6 +799,7 @@ describe("duplicating a grouping into another showcase", () => {
   });
 
   test("explains a target with nowhere to put the copy", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     vi.mocked(getShowcases).mockResolvedValue(twoShowcases());
     vi.mocked(getShowcaseTree).mockImplementation((id) =>
@@ -806,6 +829,7 @@ describe("duplicating a grouping into another showcase", () => {
   });
 
   test("a failed tree load shows an error that can be retried", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     let failed = false;
     vi.mocked(getShowcases).mockResolvedValue(twoShowcases());
@@ -845,6 +869,7 @@ describe("duplicating a grouping into another showcase", () => {
   });
 
   test("a refused duplicate keeps the dialog open and shows the message", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     vi.mocked(getShowcases).mockResolvedValue(twoShowcases());
     vi.mocked(getShowcaseTree).mockImplementation((id) =>

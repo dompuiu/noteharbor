@@ -185,6 +185,7 @@ beforeEach(() => {
 
 describe("Row actions menu", () => {
   test("each row exposes one actions button and no inline action buttons", async () => {
+    expect.hasAssertions();
     renderTable();
     await screen.findByText("AAAA");
 
@@ -213,6 +214,7 @@ describe("Row actions menu", () => {
   });
 
   test("lists the row actions in order and marks the button expanded", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     renderTable();
     {
@@ -239,6 +241,7 @@ describe("Row actions menu", () => {
   });
 
   test("pairs each action with a decorative icon", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     renderTable();
     {
@@ -260,6 +263,7 @@ describe("Row actions menu", () => {
   });
 
   test("Open opens the note slideshow", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     renderTable();
     {
@@ -274,6 +278,7 @@ describe("Row actions menu", () => {
   });
 
   test("Edit opens the note editor", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     renderTable();
     {
@@ -287,6 +292,7 @@ describe("Row actions menu", () => {
   });
 
   test("Copy details copies the note's fields", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup(),
       writeText = vi.spyOn(navigator.clipboard, "writeText");
     renderTable();
@@ -316,6 +322,7 @@ describe("Row actions menu", () => {
   });
 
   test("Insert note below positions the new note after this one", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     renderTable();
     {
@@ -333,6 +340,7 @@ describe("Row actions menu", () => {
   });
 
   test("Insert note below on the last row inserts after it", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     renderTable();
     {
@@ -350,6 +358,7 @@ describe("Row actions menu", () => {
   });
 
   test("Delete still asks for confirmation before removing the note", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     renderTable();
     {
@@ -372,6 +381,7 @@ describe("Row actions menu", () => {
   });
 
   test("Open source is offered only when the note has a URL", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     renderTable();
 
@@ -395,6 +405,7 @@ describe("Row actions menu", () => {
   });
 
   test("Escape closes the menu and returns focus to the actions button", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     renderTable();
     {
@@ -413,6 +424,7 @@ describe("Row actions menu", () => {
   });
 
   test("Escape on the actions button closes an open menu", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     renderTable();
     await openMenu(user, "AAAA");
@@ -428,6 +440,7 @@ describe("Row actions menu", () => {
   });
 
   test("focus moving from the menu back to its button leaves the menu open", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     renderTable();
     {
@@ -441,6 +454,7 @@ describe("Row actions menu", () => {
   });
 
   test("arrow keys move between menu items and Enter activates one", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     renderTable();
     await screen.findByText("BBBB");
@@ -476,6 +490,7 @@ describe("Row actions menu", () => {
   });
 
   test("the actions button announces its o shortcut", async () => {
+    expect.hasAssertions();
     renderTable();
     await screen.findByText("AAAA");
 
@@ -483,6 +498,7 @@ describe("Row actions menu", () => {
   });
 
   test("o opens the focused row's actions menu", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     renderTable();
     await screen.findByText("BBBB");
@@ -505,6 +521,7 @@ describe("Row actions menu", () => {
   });
 
   test("o brings the actions button into view before opening its menu", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     renderTable();
     await screen.findByText("BBBB");
@@ -528,6 +545,7 @@ describe("Row actions menu", () => {
   });
 
   test("clicking the actions button also brings it into view", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     renderTable();
     await screen.findByText("AAAA");
@@ -545,6 +563,7 @@ describe("Row actions menu", () => {
   });
 
   test("the reveal leaves space between the button and the table's edge", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     renderTable();
     await screen.findByText("BBBB");
@@ -601,6 +620,7 @@ describe("Row actions menu", () => {
   });
 
   test("the reveal's own scroll does not close the menu it just opened", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     renderTable();
     await screen.findByText("BBBB");
@@ -651,6 +671,7 @@ describe("Row actions menu", () => {
   });
 
   test("o reopens the menu after Escape returns focus to the actions button", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     renderTable();
     await screen.findByText("AAAA");
@@ -672,6 +693,7 @@ describe("Row actions menu", () => {
   });
 
   test("Enter on the actions button opens the menu instead of the slideshow", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     renderTable();
     await screen.findByText("AAAA");
@@ -686,6 +708,7 @@ describe("Row actions menu", () => {
   });
 
   test("arrow keys from the actions button move to the next or previous row", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     renderTable();
     await screen.findByText("BBBB");
@@ -708,6 +731,7 @@ describe("Row actions menu", () => {
   });
 
   test("clicking outside or scrolling the table closes the menu", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     renderTable();
 

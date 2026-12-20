@@ -41,10 +41,12 @@ function grouping(
 
 describe("resolveGroupingCover", () => {
   test("returns null when the grouping has no notes beneath it", () => {
+    expect.hasAssertions();
     expect(resolveGroupingCover(grouping(1))).toBeNull();
   });
 
   test("returns the first own note", () => {
+    expect.hasAssertions();
     const node = grouping(1, [
       noteNode(2, FIRST_NOTE_ID),
       noteNode(THIRD_NODE_ID, SECOND_NOTE_ID),
@@ -54,6 +56,7 @@ describe("resolveGroupingCover", () => {
   });
 
   test("descends depth-first in manual order", () => {
+    expect.hasAssertions();
     const node = grouping(1, [
       grouping(2, [noteNode(NESTED_NOTE_NODE_ID, FIRST_NOTE_ID)]),
       noteNode(THIRD_NODE_ID, SECOND_NOTE_ID),
@@ -63,6 +66,7 @@ describe("resolveGroupingCover", () => {
   });
 
   test("recurses past an empty grouping to the next note", () => {
+    expect.hasAssertions();
     const node = grouping(1, [
       grouping(2),
       grouping(THIRD_NODE_ID, [noteNode(DEEP_NOTE_NODE_ID, THIRD_NOTE_ID)]),
@@ -72,6 +76,7 @@ describe("resolveGroupingCover", () => {
   });
 
   test("the manual cover wins over the derived note", () => {
+    expect.hasAssertions();
     const node = grouping(1, [noteNode(2, FIRST_NOTE_ID)], {
       cover_note: note(MANUAL_COVER_NOTE_ID),
       cover_note_id: MANUAL_COVER_NOTE_ID,
@@ -81,6 +86,7 @@ describe("resolveGroupingCover", () => {
   });
 
   test("clearing the manual cover returns to the derived note", () => {
+    expect.hasAssertions();
     const node = grouping(1, [noteNode(2, FIRST_NOTE_ID)], {
       cover_note: null,
     });

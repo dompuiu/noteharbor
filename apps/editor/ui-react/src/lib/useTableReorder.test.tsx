@@ -93,6 +93,7 @@ import { useTableReorder } from "./useTableReorder";
 
   describe("useTableReorder guards", () => {
     test("ignores invalid row reorders, selections, keyboard moves, and notches", async () => {
+      expect.hasAssertions();
       const { result, options } = setup();
 
       act(() => {
@@ -114,6 +115,7 @@ import { useTableReorder } from "./useTableReorder";
     });
 
     test("does nothing for keyboard moves without a collection or focused row", () => {
+      expect.hasAssertions();
       const noCollection = setup({ collectionId: null });
       act(() => {
         noCollection.result.current.handleKeyboardReorder(1);
@@ -134,6 +136,7 @@ import { useTableReorder } from "./useTableReorder";
     });
 
     test("blocks selection and drag reorders while a save is in flight", async () => {
+      expect.hasAssertions();
       let resolve!: (value: unknown) => void;
       api.reorderNotes.mockReturnValueOnce(
         new Promise((res) => {
@@ -169,6 +172,7 @@ import { useTableReorder } from "./useTableReorder";
 
   describe("useTableReorder persistence", () => {
     test("saves a keyboard burst on unmount", () => {
+      expect.hasAssertions();
       vi.useFakeTimers();
       const { result, unmount, notesRef } = setup();
 
@@ -186,6 +190,7 @@ import { useTableReorder } from "./useTableReorder";
     });
 
     test("flushes a keyboard burst after the debounce and records undo", async () => {
+      expect.hasAssertions();
       vi.useFakeTimers();
       const { result, options } = setup();
 
@@ -209,6 +214,7 @@ import { useTableReorder } from "./useTableReorder";
     });
 
     test("rolls back a failed keyboard save and drops queued moves", async () => {
+      expect.hasAssertions();
       vi.useFakeTimers();
       const error = new Error("save failed");
       api.reorderNotes.mockRejectedValueOnce(error);
@@ -233,6 +239,7 @@ import { useTableReorder } from "./useTableReorder";
     });
 
     test("commits a dragged order immediately", async () => {
+      expect.hasAssertions();
       const { result } = setup();
 
       await act(async () => {
@@ -253,6 +260,7 @@ import { useTableReorder } from "./useTableReorder";
     });
 
     test("moves selection runs and skips blocked runs", async () => {
+      expect.hasAssertions();
       const { result, selectedIdsRef } = setup();
 
       selectedIdsRef.current = [1, 2];

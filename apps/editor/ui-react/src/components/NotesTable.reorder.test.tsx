@@ -238,6 +238,7 @@ function echoReorderedNotes(
 
 describe("NotesTable row reordering", () => {
   test("tabbing from a row skips the pointer-only drag handle", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup(),
       { container } = renderTable();
 
@@ -255,6 +256,7 @@ describe("NotesTable row reordering", () => {
   });
 
   test("hovering the gap between rows keeps the drop placeholder steady", async () => {
+    expect.hasAssertions();
     const { container } = renderTable(),
       handle = await screen.findByLabelText("Reorder AAAA"),
       targetRow = rowFor(container, "CCCC");
@@ -313,6 +315,7 @@ describe("NotesTable row reordering", () => {
   });
 
   test("a drag over the filter rail leaves the rows where they are", async () => {
+    expect.hasAssertions();
     const { container } = renderTable(),
       handle = await screen.findByLabelText("Reorder AAAA"),
       shell = requireElement(container.querySelector(".table-shell")),
@@ -366,6 +369,7 @@ describe("NotesTable row reordering", () => {
   });
 
   test("a failed reorder restores the old order and says why", async () => {
+    expect.hasAssertions();
     vi.mocked(reorderNotes).mockRejectedValue(
       new Error("Order could not be saved"),
     );
@@ -410,6 +414,7 @@ describe("NotesTable row reordering", () => {
   });
 
   test("the drag grip names both ways to reorder", async () => {
+    expect.hasAssertions();
     renderTable();
 
     const handle = await screen.findByLabelText("Reorder AAAA");
@@ -421,6 +426,7 @@ describe("NotesTable row reordering", () => {
   });
 
   test("the drag preview is a table wrapping the cloned row", async () => {
+    expect.hasAssertions();
     renderTable();
 
     const handle = await screen.findByLabelText("Reorder AAAA"),
@@ -452,6 +458,7 @@ describe("NotesTable row reordering", () => {
   });
 
   test("a committed drag announces its landed position and offers undo", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup(),
       notes = sampleNotes();
     vi.mocked(getNotes).mockResolvedValue({ notes });
@@ -509,6 +516,7 @@ describe("NotesTable row reordering", () => {
   });
 
   test("a committed keyboard move announces the same position and offers undo", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup(),
       notes = sampleNotes();
     vi.mocked(getNotes).mockResolvedValue({ notes });
@@ -533,6 +541,7 @@ describe("NotesTable row reordering", () => {
   });
 
   test("a second reorder replaces the one undo target", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup(),
       notes = sampleNotes();
     vi.mocked(getNotes).mockResolvedValue({ notes });
@@ -568,6 +577,7 @@ describe("NotesTable row reordering", () => {
   });
 
   test("a failed save leaves the previous undo offer alone", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup(),
       notes = sampleNotes();
     vi.mocked(getNotes).mockResolvedValue({ notes });
@@ -605,6 +615,7 @@ describe("NotesTable row reordering", () => {
   });
 
   test("changing the sort hides undo instead of saving an order it cannot show", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup(),
       notes = sampleNotes();
     vi.mocked(getNotes).mockResolvedValue({ notes });
@@ -629,6 +640,7 @@ describe("NotesTable row reordering", () => {
   });
 
   test("a failed undo keeps the offer and restores the committed order", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup(),
       notes = sampleNotes();
     vi.mocked(getNotes).mockResolvedValue({ notes });
@@ -660,6 +672,7 @@ describe("NotesTable row reordering", () => {
   });
 
   test("deleting a row withdraws the undo offer", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup(),
       notes = sampleNotes();
     vi.mocked(getNotes).mockResolvedValue({ notes });
@@ -697,6 +710,7 @@ describe("NotesTable row reordering", () => {
   });
 
   test("undo is not offered while an order save is in flight", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup(),
       notes = sampleNotes(),
       byId = new Map(notes.map((item) => [item.id, item]));
@@ -743,6 +757,7 @@ describe("NotesTable row reordering", () => {
   });
 
   test("dropping a row moves the keyboard cursor to its new place", async () => {
+    expect.hasAssertions();
     // The server echoes the reordered notes back; the rows stay mounted.
     vi.mocked(reorderNotes).mockResolvedValue({
       notes: [note(2, "BBBB"), note(THIRD_NOTE_ID, "CCCC"), note(1, "AAAA")],
@@ -792,6 +807,7 @@ describe("NotesTable row reordering", () => {
   });
 
   test("Alt+Down saves the new order and focus follows the moved row", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup(),
       notes = sampleNotes();
     vi.mocked(getNotes).mockResolvedValue({ notes });
@@ -824,6 +840,7 @@ describe("NotesTable row reordering", () => {
   });
 
   test("Alt+Up saves the new order and keeps the cursor on the moved row", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup(),
       { container } = renderTable();
 
@@ -842,6 +859,7 @@ describe("NotesTable row reordering", () => {
   });
 
   test("a gapped selection refuses the keyboard move and announces why", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup(),
       notes = sampleFiveNotes();
     vi.mocked(getNotes).mockResolvedValue({ notes });
@@ -875,6 +893,7 @@ describe("NotesTable row reordering", () => {
   });
 
   test("the run moves past a neighbour as one block", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup(),
       notes = sampleFiveNotes();
     vi.mocked(getNotes).mockResolvedValue({ notes });
@@ -908,6 +927,7 @@ describe("NotesTable row reordering", () => {
   });
 
   test("a run at either edge is a no-op with no request", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup(),
       { container } = renderTable();
 
@@ -923,6 +943,7 @@ describe("NotesTable row reordering", () => {
   });
 
   test("a filtered view refuses the move and announces why", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup(),
       { container } = renderTable();
 
@@ -946,6 +967,7 @@ describe("NotesTable row reordering", () => {
   });
 
   test("a non-default sort refuses the move and announces the sort hint", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup(),
       { container } = renderTable();
 
@@ -965,6 +987,7 @@ describe("NotesTable row reordering", () => {
   });
 
   test("a failed keyboard save rolls the order back and says why", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     let rejectSave: (error: Error) => void = () => {
       throw new Error("save was never started");
@@ -1008,6 +1031,7 @@ describe("NotesTable row reordering", () => {
   });
 
   test("Shift+Up/Down still leaves the order alone", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup(),
       { container } = renderTable();
 
@@ -1023,6 +1047,7 @@ describe("NotesTable row reordering", () => {
   });
 
   test("the row menu hides the move items when the view cannot reorder", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     renderTable();
 
@@ -1044,6 +1069,7 @@ describe("NotesTable row reordering", () => {
   });
 
   test("the row menu disables the edge moves and moves only its row", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup(),
       notes = sampleFiveNotes();
     vi.mocked(getNotes).mockResolvedValue({ notes });
@@ -1120,6 +1146,7 @@ describe("NotesTable row reordering", () => {
   });
 
   test("the menu on a row outside the selection moves that row alone", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup(),
       notes = sampleFiveNotes();
     vi.mocked(getNotes).mockResolvedValue({ notes });
@@ -1163,6 +1190,7 @@ describe("NotesTable row reordering", () => {
   });
 
   test("the bulk bar moves a contiguous selection as one block", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup(),
       notes = sampleFiveNotes();
     vi.mocked(getNotes).mockResolvedValue({ notes });
@@ -1205,6 +1233,7 @@ describe("NotesTable row reordering", () => {
   });
 
   test("the bulk move stays mounted and focused while the save is in flight", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup(),
       notes = sampleFiveNotes(),
       byId = new Map(notes.map((item) => [item.id, item]));
@@ -1260,6 +1289,7 @@ describe("NotesTable row reordering", () => {
   });
 
   test("the bulk bar refuses a gapped selection", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup(),
       notes = sampleFiveNotes();
     vi.mocked(getNotes).mockResolvedValue({ notes });
@@ -1302,6 +1332,7 @@ describe("NotesTable row reordering", () => {
   });
 
   test("the bulk bar disables the move that is already at the edge", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup(),
       { container } = renderTable();
 
@@ -1329,6 +1360,7 @@ describe("NotesTable row reordering", () => {
   });
 
   test("the bulk bar disables the move at the bottom edge", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup(),
       notes = sampleFiveNotes();
     vi.mocked(getNotes).mockResolvedValue({ notes });
@@ -1362,6 +1394,7 @@ describe("NotesTable row reordering", () => {
   });
 
   test("the bulk bar hides its move buttons when the view cannot reorder", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     renderTable();
 
@@ -1378,6 +1411,7 @@ describe("NotesTable row reordering", () => {
   });
 
   test("an open row menu keeps its keys instead of reordering the row", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup(),
       { container } = renderTable();
 
@@ -1399,6 +1433,7 @@ describe("NotesTable row reordering", () => {
   });
 
   test("a burst of key presses saves once after the last move", async () => {
+    expect.hasAssertions();
     const notes = sampleFiveNotes();
     vi.mocked(getNotes).mockResolvedValue({ notes });
     echoReorderedNotes(notes);
@@ -1435,6 +1470,7 @@ describe("NotesTable row reordering", () => {
   });
 
   test("a move queued behind an in-flight save still lands", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup(),
       notes = [
         note(1, "AAAA"),

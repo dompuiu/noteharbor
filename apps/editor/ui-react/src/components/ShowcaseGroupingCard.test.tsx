@@ -86,6 +86,7 @@ function renderCard(node: ShowcaseNode, options: RenderCardOptions = {}) {
 
 describe("ShowcaseGroupingCard folio", () => {
   test("one header carries the grip, name and actions menu", () => {
+    expect.hasAssertions();
     const { container } = renderCard(groupingNode([noteNode()])),
       card = screen.getByRole("button", {
         name: "Open grouping 1 leu - Tip 1 (1915-1938)",
@@ -121,6 +122,7 @@ describe("ShowcaseGroupingCard folio", () => {
   });
 
   test("the footer summarizes direct children and no count sits in the header", () => {
+    expect.hasAssertions();
     const node = groupingNode([
         noteNode(FIRST_NOTE_NODE_ID),
         noteNode(SECOND_NOTE_NODE_ID),
@@ -152,6 +154,7 @@ describe("ShowcaseGroupingCard folio", () => {
   });
 
   test("an empty grouping says so in the footer and shows a neutral cover", () => {
+    expect.hasAssertions();
     const { container } = renderCard(groupingNode([]));
 
     expect(screen.getByText("No items yet")).toBeInTheDocument();
@@ -161,6 +164,7 @@ describe("ShowcaseGroupingCard folio", () => {
   });
 
   test("the resolved cover is the image and the button opens the grouping", async () => {
+    expect.hasAssertions();
     const onOpen = vi.fn(),
       cover = note(DEFAULT_NOTE_ID),
       { container } = renderCard(
@@ -187,6 +191,7 @@ describe("ShowcaseGroupingCard folio", () => {
 
 describe("ShowcaseGroupingCard rail label", () => {
   test("the Auction rail turns the grouping into a cover/identity split", () => {
+    expect.hasAssertions();
     const { container } = renderCard(
         groupingNode([
           noteNode(FIRST_NOTE_NODE_ID),
@@ -232,6 +237,7 @@ describe("ShowcaseGroupingCard rail label", () => {
   });
 
   test("the rail label still carries the grip and menu outside the button", () => {
+    expect.hasAssertions();
     const { container } = renderCard(
         groupingNode([noteNode(FIRST_NOTE_NODE_ID)]),
         {
@@ -248,6 +254,7 @@ describe("ShowcaseGroupingCard rail label", () => {
   });
 
   test("the rail count counts records, not nested containers", () => {
+    expect.hasAssertions();
     const { container } = renderCard(
         groupingNode([
           noteNode(FIRST_NOTE_NODE_ID),
@@ -268,6 +275,7 @@ describe("ShowcaseGroupingCard rail label", () => {
   });
 
   test("an empty rail label skips the zero count", () => {
+    expect.hasAssertions();
     const { container } = renderCard(groupingNode([]), { layout: "rail" });
 
     expect(

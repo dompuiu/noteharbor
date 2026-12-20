@@ -126,6 +126,7 @@ import type { Note } from "../types/domain";
 
   describe("ShowcaseNotePicker thumbnails and virtualization", () => {
     test("renders a thumbnail per note and a placeholder when there is no image", async () => {
+      expect.hasAssertions();
       vi.mocked(getAllNotes).mockResolvedValue({
         notes: [note(1), note(2, { images: [] })],
       });
@@ -155,6 +156,7 @@ import type { Note } from "../types/domain";
     });
 
     test("only mounts the virtual window for a large list", async () => {
+      expect.hasAssertions();
       const notes = Array.from({ length: LARGE_LIST_SIZE }, (_, index) =>
         note(FIRST_LARGE_NOTE_ID + index),
       );
@@ -187,6 +189,7 @@ import type { Note } from "../types/domain";
     });
 
     test("selection accumulates and Add selected stays enabled in the virtual window", async () => {
+      expect.hasAssertions();
       const notes = Array.from({ length: 12 }, (_, index) =>
         note(SELECTION_TEST_NOTE_ID + index),
       );
@@ -215,6 +218,7 @@ import type { Note } from "../types/domain";
     });
 
     test("hovering a thumbnail shows the full-size preview and hides it after", async () => {
+      expect.hasAssertions();
       vi.mocked(getAllNotes).mockResolvedValue({
         notes: [
           note(1, {
@@ -263,6 +267,7 @@ import type { Note } from "../types/domain";
     });
 
     test("keyboard focus does not open the thumbnail preview", async () => {
+      expect.hasAssertions();
       vi.mocked(getAllNotes).mockResolvedValue({
         notes: [
           note(1, {
@@ -301,6 +306,7 @@ import type { Note } from "../types/domain";
     });
 
     test("the row with the open preview lifts above sibling rows", async () => {
+      expect.hasAssertions();
       const withFull = (id: number) =>
         note(id, {
           images: [
@@ -347,6 +353,7 @@ import type { Note } from "../types/domain";
     });
 
     test("a note without images has no hover preview", async () => {
+      expect.hasAssertions();
       vi.mocked(getAllNotes).mockResolvedValue({
         notes: [note(2, { images: [] })],
       });
@@ -368,6 +375,7 @@ import type { Note } from "../types/domain";
     });
 
     test("End scrolls an unmounted row into the virtual window", async () => {
+      expect.hasAssertions();
       const notes = Array.from({ length: LARGE_LIST_SIZE }, (_, index) =>
         note(FIRST_LARGE_NOTE_ID + index),
       );
@@ -395,6 +403,7 @@ import type { Note } from "../types/domain";
     });
 
     test("Escape dismisses the picker", async () => {
+      expect.hasAssertions();
       vi.mocked(getAllNotes).mockResolvedValue({ notes: [note(1)] });
       const onClose = vi.fn();
       {
@@ -410,6 +419,7 @@ import type { Note } from "../types/domain";
     });
 
     test("clicking the backdrop dismisses the picker but clicking inside does not", async () => {
+      expect.hasAssertions();
       vi.mocked(getAllNotes).mockResolvedValue({ notes: [note(1)] });
       const onClose = vi.fn();
       {

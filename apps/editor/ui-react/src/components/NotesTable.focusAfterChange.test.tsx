@@ -204,6 +204,7 @@ beforeEach(() => {
 
 describe("Delete keeps the cursor on the table", () => {
   test("deleting a row moves focus to the row that replaces it", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     renderTable();
     await screen.findByText("AAAA");
@@ -225,6 +226,7 @@ describe("Delete keeps the cursor on the table", () => {
   });
 
   test("deleting the last row moves focus to the new last row", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     renderTable();
     await screen.findByText("AAAA");
@@ -245,6 +247,7 @@ describe("Delete keeps the cursor on the table", () => {
   });
 
   test("bulk delete moves focus to the row in the first deleted slot", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     renderTable();
     await screen.findByText("AAAA");
@@ -273,6 +276,7 @@ describe("Delete keeps the cursor on the table", () => {
   });
 
   test("deleting the only row keeps focus on the table anchor", async () => {
+    expect.hasAssertions();
     notesDb = [note(1, "AAAA")];
     const user = userEvent.setup(),
       { container } = renderTable();
@@ -295,6 +299,7 @@ describe("Delete keeps the cursor on the table", () => {
 
 describe("The note editor hands the cursor back", () => {
   test("saving a new note focuses its row", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     renderTable();
     await screen.findByText("AAAA");
@@ -315,6 +320,7 @@ describe("The note editor hands the cursor back", () => {
   });
 
   test("closing the add form returns focus to the remembered row", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     renderTable();
 
@@ -336,6 +342,7 @@ describe("The note editor hands the cursor back", () => {
   });
 
   test("closing the add form with no remembered row focuses the first row", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     renderTable();
     await screen.findByText("AAAA");
@@ -352,6 +359,7 @@ describe("The note editor hands the cursor back", () => {
   });
 
   test("closing the add form on an empty table focuses the table anchor", async () => {
+    expect.hasAssertions();
     notesDb = [];
     const user = userEvent.setup(),
       { container } = renderTable();
@@ -372,6 +380,7 @@ describe("The note editor hands the cursor back", () => {
   });
 
   test("a save that leaves the note out of view is a no-op", async () => {
+    expect.hasAssertions();
     notesDb = [note(1, "AAAA"), note(2, "BBBB")];
     const user = userEvent.setup();
     renderTable();
@@ -403,6 +412,7 @@ describe("The note editor hands the cursor back", () => {
   });
 
   test("a save that empties the view focuses the table anchor", async () => {
+    expect.hasAssertions();
     notesDb = [note(1, "AAAA")];
     const user = userEvent.setup(),
       { container } = renderTable();
@@ -435,6 +445,7 @@ describe("The note editor hands the cursor back", () => {
   });
 
   test("closing the edit form focuses the note being edited", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     renderTable();
 
@@ -457,6 +468,7 @@ describe("The note editor hands the cursor back", () => {
   });
 
   test("closing after stepping to the next note focuses that note", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     renderTable();
 
@@ -482,6 +494,7 @@ describe("The note editor hands the cursor back", () => {
   });
 
   test("saving an edit focuses the edited note", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     renderTable();
 
@@ -520,6 +533,7 @@ describe("Note editor Escape", () => {
   }
 
   test("Escape blurs a focused field before it closes the editor", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup(),
       field = await openEditorOn(user);
 
@@ -536,6 +550,7 @@ describe("Note editor Escape", () => {
   });
 
   test("Escape closes the editor in one press when no field is focused", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup(),
       field = await openEditorOn(user);
 

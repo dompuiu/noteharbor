@@ -83,6 +83,7 @@ afterEach(() => {
 
 describe("TableScrollbar visibility", () => {
   test("reports visibility, observes the header, and cleans up", () => {
+    expect.hasAssertions();
     const { scroller, header } = makeScroller(),
       { onVisibleChange, unmount } = renderScrollbar(scroller),
       thumb = screen.getByRole("scrollbar", {
@@ -102,6 +103,7 @@ describe("TableScrollbar visibility", () => {
   });
 
   test("stays hidden with no scroller, no overflow, or a short track", () => {
+    expect.hasAssertions();
     const noScroller = renderScrollbar(null);
     expect(noScroller.container.firstChild).toBeNull();
 
@@ -132,6 +134,7 @@ describe("TableScrollbar visibility", () => {
   });
 
   test("updates on scroll, resize, and observer events", () => {
+    expect.hasAssertions();
     const { scroller } = makeScroller(),
       { onVisibleChange } = renderScrollbar(scroller),
       thumb = screen.getByRole("scrollbar");
@@ -152,6 +155,7 @@ describe("TableScrollbar visibility", () => {
 
 describe("TableScrollbar pointer and keyboard controls", () => {
   test("drags the thumb and ends the drag", () => {
+    expect.hasAssertions();
     const { scroller } = makeScroller();
     renderScrollbar(scroller);
     {
@@ -187,6 +191,7 @@ describe("TableScrollbar pointer and keyboard controls", () => {
   });
 
   test("ignores a thumb press or move without a scroller", () => {
+    expect.hasAssertions();
     const { scroller } = makeScroller(),
       { scrollRef } = renderScrollbar(scroller),
       thumb = screen.getByRole("scrollbar");
@@ -201,6 +206,7 @@ describe("TableScrollbar pointer and keyboard controls", () => {
   });
 
   test("moves the thumb with keys and pages the table", () => {
+    expect.hasAssertions();
     const { scroller } = makeScroller(),
       onFirstRow = vi.fn(),
       onLastRow = vi.fn(),
@@ -225,6 +231,7 @@ describe("TableScrollbar pointer and keyboard controls", () => {
   });
 
   test("jumps when the track is pressed and ignores child-target presses", () => {
+    expect.hasAssertions();
     const { scroller } = makeScroller();
     renderScrollbar(scroller);
     {

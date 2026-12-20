@@ -149,6 +149,7 @@ beforeEach(() => {
 
 describe("Sidebar navigation groups", () => {
   test("exposes a labelled navigation landmark", async () => {
+    expect.hasAssertions();
     await renderSidebar(CATALOG_ROUTES.collection(1));
 
     expect(
@@ -157,6 +158,7 @@ describe("Sidebar navigation groups", () => {
   });
 
   test("renders one link and one icon per destination", async () => {
+    expect.hasAssertions();
     const { container } = await renderSidebar(CATALOG_ROUTES.collection(1));
 
     for (const label of LINKS) {
@@ -175,6 +177,7 @@ describe("Sidebar navigation groups", () => {
   });
 
   test("gives each category a marker icon beside its name", async () => {
+    expect.hasAssertions();
     const { container } = await renderSidebar(CATALOG_ROUTES.collection(1)),
       // Two section markers, one per category, kept out of the link list so a
       // category never reads as a destination.
@@ -208,12 +211,14 @@ describe("Sidebar navigation groups", () => {
   });
 
   test("the collections home is the default route", async () => {
+    expect.hasAssertions();
     await renderSidebar(CATALOG_ROUTES.collection(1));
 
     expect(DEFAULT_DESTINATION).toBe(CATALOG_ROUTES.collections);
   });
 
   test("marks the open collection as the current page", async () => {
+    expect.hasAssertions();
     await renderSidebar(CATALOG_ROUTES.collection(2));
 
     expect(screen.getByRole("link", { name: "Archive" })).toHaveAttribute(
@@ -226,6 +231,7 @@ describe("Sidebar navigation groups", () => {
   });
 
   test("highlights the open collection in edit mode too", async () => {
+    expect.hasAssertions();
     await renderSidebar(CATALOG_ROUTES.collectionEdit(2));
 
     expect(screen.getByRole("link", { name: "Archive" })).toHaveAttribute(
@@ -235,6 +241,7 @@ describe("Sidebar navigation groups", () => {
   });
 
   test("marks no collection current while the note editor is open", async () => {
+    expect.hasAssertions();
     await renderSidebar(CATALOG_ROUTES.noteEdit(EDITED_NOTE_ID));
 
     // The note editor URL names no collection, so no row claims it.
@@ -244,6 +251,7 @@ describe("Sidebar navigation groups", () => {
   });
 
   test("puts All notes first in Catalog and marks it current only on its route", async () => {
+    expect.hasAssertions();
     const { container } = await renderSidebar(CATALOG_ROUTES.allNotes),
       allNotes = screen.getByRole("link", { name: "All notes" });
     expect(allNotes).toHaveAttribute("aria-current", "page");
@@ -254,6 +262,7 @@ describe("Sidebar navigation groups", () => {
   });
 
   test("highlights the open showcase, in view and edit mode", async () => {
+    expect.hasAssertions();
     await renderSidebar(SHOWCASE_ROUTES.showcase(2));
 
     expect(screen.getByRole("link", { name: "Vienna" })).toHaveAttribute(
@@ -266,6 +275,7 @@ describe("Sidebar navigation groups", () => {
   });
 
   test("links navigate to the prefixed destinations", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     await renderSidebar(CATALOG_ROUTES.collection(1));
 
@@ -277,6 +287,7 @@ describe("Sidebar navigation groups", () => {
   });
 
   test("`+ New showcase` creates the showcase and opens its view", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     await renderSidebar(CATALOG_ROUTES.collection(1));
 
@@ -297,6 +308,7 @@ describe("Sidebar navigation groups", () => {
   });
 
   test("a failed showcase create reports it without leaving the rail", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     vi.mocked(createShowcase).mockRejectedValue(
       new Error("The server is unreachable."),
@@ -314,6 +326,7 @@ describe("Sidebar navigation groups", () => {
   });
 
   test("a link click moves focus into the page, off the rail", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup(),
       { container } = await renderSidebar(CATALOG_ROUTES.collection(1));
 
@@ -325,6 +338,7 @@ describe("Sidebar navigation groups", () => {
   });
 
   test("renders the app version pinned at the bottom of the sidebar", async () => {
+    expect.hasAssertions();
     const { container } = await renderSidebar(CATALOG_ROUTES.collection(1)),
       // Display-only footer: centered text, not a link or button, so it never
       // joins the keyboard cursor stops.
@@ -345,6 +359,7 @@ describe("Sidebar navigation groups", () => {
   });
 
   test("after a link click, an arrow key does not reopen the rail", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup(),
       { container } = await renderSidebar(CATALOG_ROUTES.collection(1));
 
@@ -360,6 +375,7 @@ describe("Sidebar navigation groups", () => {
 
 describe("Sidebar collapsed identity", () => {
   test("collection and showcase rows show their note count under the glyph", async () => {
+    expect.hasAssertions();
     const { container } = await renderSidebar(CATALOG_ROUTES.collection(1)),
       // Default (2), Archive (0), Summer (7), then Vienna, whose fixture carries
       // no count and so falls back to its initials. All notes, Import / Export
@@ -380,6 +396,7 @@ describe("Sidebar collapsed identity", () => {
   });
 
   test("a row without a loaded count falls back to two-character initials", async () => {
+    expect.hasAssertions();
     vi.mocked(getCollections).mockResolvedValue({
       collections: [
         makeCollection({
@@ -405,6 +422,7 @@ describe("Sidebar collapsed identity", () => {
   });
 
   test("a landed count from the table repaints the row's badge", async () => {
+    expect.hasAssertions();
     // A screen that owns a collection's notes reports its landed count back
     // through the provider; the rail must repaint from that one row rather than
     // keep the boot-time number.
@@ -448,6 +466,7 @@ describe("Sidebar collapsed identity", () => {
 
 describe("Sidebar pin", () => {
   test("pins the rail open and remembers it across reloads", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup(),
       { container, unmount } = await renderSidebar(
         CATALOG_ROUTES.collection(1),
@@ -479,6 +498,7 @@ describe("Sidebar pin", () => {
   });
 
   test("unpinning returns the rail to hover and focus expansion", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     window.localStorage.setItem(sidebarPinStorageKey, "true");
     {
@@ -492,6 +512,7 @@ describe("Sidebar pin", () => {
   });
 
   test("restoring the pin does not move keyboard focus", async () => {
+    expect.hasAssertions();
     window.localStorage.setItem(sidebarPinStorageKey, "true");
     await renderSidebar(CATALOG_ROUTES.collection(1));
 
@@ -501,6 +522,7 @@ describe("Sidebar pin", () => {
   });
 
   test("the pin is a keyboard cursor stop that toggles on Enter", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup(),
       { container } = await renderSidebar(CATALOG_ROUTES.collection(1));
 
@@ -531,6 +553,7 @@ describe("Sidebar pin", () => {
   });
 
   test("a pinned rail shows saved rows and their grips without hover", async () => {
+    expect.hasAssertions();
     window.localStorage.setItem(sidebarPinStorageKey, "true");
     const { container } = await renderSidebar(CATALOG_ROUTES.collection(1));
 
@@ -546,6 +569,7 @@ describe("Sidebar pin", () => {
 
 describe("Sidebar keyboard cursor", () => {
   test("`b` opens the rail on the active option", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     await renderSidebar(CATALOG_ROUTES.collection(2));
 
@@ -560,6 +584,7 @@ describe("Sidebar keyboard cursor", () => {
   });
 
   test("`/` is left for the table filter, not the sidebar", async () => {
+    expect.hasAssertions();
     const { container } = await renderSidebar(CATALOG_ROUTES.collection(1));
 
     // `/` stays with the table filter; firing it must not open the rail.
@@ -571,6 +596,7 @@ describe("Sidebar keyboard cursor", () => {
   });
 
   test("j/k and arrows move the cursor between options", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     await renderSidebar(CATALOG_ROUTES.collection(1));
 
@@ -583,6 +609,7 @@ describe("Sidebar keyboard cursor", () => {
   });
 
   test("Home and End jump to the ends", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     await renderSidebar(CATALOG_ROUTES.collection(1));
 
@@ -597,6 +624,7 @@ describe("Sidebar keyboard cursor", () => {
   });
 
   test("Enter follows the focused option", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     await renderSidebar(CATALOG_ROUTES.collection(1));
 
@@ -610,6 +638,7 @@ describe("Sidebar keyboard cursor", () => {
   });
 
   test("Escape clears the cursor and returns control to the page", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup(),
       { container } = await renderSidebar(CATALOG_ROUTES.collection(1));
 
@@ -623,6 +652,7 @@ describe("Sidebar keyboard cursor", () => {
   });
 
   test("the dock holds the open class while the cursor is active", async () => {
+    expect.hasAssertions();
     // The open class is React-owned, so it cannot flicker between key
     // presses the way `:has(:focus-visible)` can: the labels keep one
     // steady computed style while navigating and never replay their
@@ -646,6 +676,7 @@ describe("Sidebar keyboard cursor", () => {
   });
 
   test("Tab off the last option wraps to the first, like ArrowDown", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup(),
       { container } = await renderSidebar(CATALOG_ROUTES.collection(1));
 
@@ -666,6 +697,7 @@ describe("Sidebar keyboard cursor", () => {
   });
 
   test("Shift+Tab off the first option wraps to the last, like ArrowUp", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup(),
       { container } = await renderSidebar(CATALOG_ROUTES.collection(1));
 
@@ -684,6 +716,7 @@ describe("Sidebar keyboard cursor", () => {
   });
 
   test("arrows walk every stop in DOM order and wrap off the ends", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     await renderSidebar(CATALOG_ROUTES.collection(1));
 
@@ -709,6 +742,7 @@ describe("Sidebar keyboard cursor", () => {
   });
 
   test("Shift+↑/↓ jumps the focused row to either end of its group", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     vi.mocked(reorderCollections).mockResolvedValue({
       collections: [
@@ -730,6 +764,7 @@ describe("Sidebar keyboard cursor", () => {
   });
 
   test("Shift+↑/↓ works from a row focused with Tab", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     vi.mocked(reorderCollections).mockResolvedValue({
       collections: [
@@ -752,6 +787,7 @@ describe("Sidebar keyboard cursor", () => {
   });
 
   test("Shift+↑/↓ does nothing on a row that cannot reorder", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     await renderSidebar(CATALOG_ROUTES.collection(1));
 
@@ -766,6 +802,7 @@ describe("Sidebar keyboard cursor", () => {
   });
 
   test("Tab keeps its native order until the cursor is active", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup(),
       { container } = await renderSidebar(CATALOG_ROUTES.collection(1));
 
@@ -779,6 +816,7 @@ describe("Sidebar keyboard cursor", () => {
   });
 
   test("`b` opens the rail from any focusable control", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup(),
       { container } = await renderSidebar(CATALOG_ROUTES.collection(1)),
       // "b" is global: a focused button does not own the letter.
@@ -793,6 +831,7 @@ describe("Sidebar keyboard cursor", () => {
   });
 
   test("`b` opens the rail while a table row has focus", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup(),
       { container } = await renderSidebar(CATALOG_ROUTES.collection(1)),
       // The notes table's rows are focusable <tr>s inside the table shell. The
@@ -816,6 +855,7 @@ describe("Sidebar keyboard cursor", () => {
   });
 
   test("`b` opens the rail from a control inside a table row", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup(),
       { container } = await renderSidebar(CATALOG_ROUTES.collection(1)),
       // The selection actions bar and a row's own actions button are focusable
@@ -838,6 +878,7 @@ describe("Sidebar keyboard cursor", () => {
   });
 
   test("`b` does nothing while a text field has focus", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup(),
       { container } = await renderSidebar(CATALOG_ROUTES.collection(1)),
       // A text field needs the letter for typing, so it keeps "b" even though
@@ -854,6 +895,7 @@ describe("Sidebar keyboard cursor", () => {
   });
 
   test("`b` does nothing while a dialog has focus", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup(),
       { container } = await renderSidebar(CATALOG_ROUTES.collection(1)),
       // Dialogs own their keys until dismissed.
@@ -873,6 +915,7 @@ describe("Sidebar keyboard cursor", () => {
   });
 
   test("`b` does nothing while an alert dialog has focus", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup(),
       { container } = await renderSidebar(CATALOG_ROUTES.collection(1)),
       dialog = document.createElement("div");
@@ -891,6 +934,7 @@ describe("Sidebar keyboard cursor", () => {
   });
 
   test("`b` does nothing inside the note editor overlay", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup(),
       { container } = await renderSidebar(CATALOG_ROUTES.collection(1)),
       // The Note editor is a full-screen overlay, not a role="dialog", but it
@@ -911,6 +955,7 @@ describe("Sidebar keyboard cursor", () => {
   });
 
   test("`b` does nothing inside the note slideshow", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup(),
       { container } = await renderSidebar(CATALOG_ROUTES.collection(1)),
       slideshow = document.createElement("div");
@@ -929,6 +974,7 @@ describe("Sidebar keyboard cursor", () => {
   });
 
   test("`b` opens the rail from a checkbox outside a table", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup(),
       { container } = await renderSidebar(CATALOG_ROUTES.collection(1)),
       // A checkbox holds no text, so it keeps the global shortcut too.
@@ -944,6 +990,7 @@ describe("Sidebar keyboard cursor", () => {
   });
 
   test("`b` opens the rail when a table row checkbox has focus", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup(),
       { container } = await renderSidebar(CATALOG_ROUTES.collection(1)),
       // A row checkbox holds no text, so "b" must still open the rail even
@@ -966,6 +1013,7 @@ describe("Sidebar keyboard cursor", () => {
   });
 
   test("`b` opens the rail when focus rests on the table's empty-row anchor", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup(),
       { container } = await renderSidebar(CATALOG_ROUTES.collection(1)),
       // Pressing Escape on a focused row parks focus on an inert anchor inside
@@ -990,6 +1038,7 @@ describe("Sidebar keyboard cursor", () => {
   });
 
   test("Escape returns focus off the rail, not onto a hidden link", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     await renderSidebar(CATALOG_ROUTES.collection(1));
 
@@ -1007,6 +1056,7 @@ describe("Sidebar keyboard cursor", () => {
   });
 
   test("Escape returns focus to the control that opened the rail", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     await renderSidebar(CATALOG_ROUTES.collection(1));
 
@@ -1026,6 +1076,7 @@ describe("Sidebar keyboard cursor", () => {
   });
 
   test("Escape hands focus to the page content", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     await renderSidebar(CATALOG_ROUTES.importExport);
 
@@ -1080,6 +1131,7 @@ function collectionLabels(container: Element): (string | null)[] {
 
 describe("Sidebar collection rows", () => {
   test("`+ New collection` stages a draft without posting and opens its edit route", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     await renderSidebar(CATALOG_ROUTES.collection(1));
 
@@ -1119,6 +1171,7 @@ describe("Sidebar collection rows", () => {
   });
 
   test("leaving the draft route discards the pending collection", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     await renderSidebar(CATALOG_ROUTES.collection(1));
 
@@ -1142,6 +1195,7 @@ describe("Sidebar collection rows", () => {
 
 describe("Sidebar collection reordering", () => {
   test("saved rows are always draggable and grow a grip without a toggle", async () => {
+    expect.hasAssertions();
     const { container } = await renderSidebar(CATALOG_ROUTES.collection(1));
 
     // Reordering has no mode: no per-group toggle exists.
@@ -1182,6 +1236,7 @@ describe("Sidebar collection reordering", () => {
   });
 
   test("a pending collection draft is never draggable or a drop target", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup(),
       { container } = await renderSidebar(CATALOG_ROUTES.collection(1));
 
@@ -1207,6 +1262,7 @@ describe("Sidebar collection reordering", () => {
   });
 
   test("a very long name keeps its full text in the title while it truncates", async () => {
+    expect.hasAssertions();
     const longName = `${"Showcase ".repeat(LONG_NAME_WORD_REPEAT_COUNT).trim()}`;
     vi.mocked(getCollections).mockResolvedValue({
       collections: [
@@ -1234,6 +1290,7 @@ describe("Sidebar collection reordering", () => {
   });
 
   test("grips take the icon slot so every icon shares one column", async () => {
+    expect.hasAssertions();
     const { container } = await renderSidebar(CATALOG_ROUTES.collection(1)),
       // Every reorderable row carries both the item icon and the grip; CSS
       // shows one or the other in the same 22px box, so nothing shifts.
@@ -1261,6 +1318,7 @@ describe("Sidebar collection reordering", () => {
   });
 
   test("the pointer leaving the rail does not end a drag", async () => {
+    expect.hasAssertions();
     const { container } = await renderSidebar(CATALOG_ROUTES.collection(1)),
       defaultRow = requireElement(
         screen.getByRole("link", { name: "Default" }).closest(".sidebar-row"),
@@ -1290,6 +1348,7 @@ describe("Sidebar collection reordering", () => {
   });
 
   test("blur does not end a drag", async () => {
+    expect.hasAssertions();
     const { container } = await renderSidebar(CATALOG_ROUTES.collection(1)),
       defaultRow = requireElement(
         screen.getByRole("link", { name: "Default" }).closest(".sidebar-row"),
@@ -1311,6 +1370,7 @@ describe("Sidebar collection reordering", () => {
   });
 
   test("Escape ends an active drag but keeps the rail usable", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup(),
       { container } = await renderSidebar(CATALOG_ROUTES.collection(1)),
       defaultRow = requireElement(
@@ -1334,6 +1394,7 @@ describe("Sidebar collection reordering", () => {
   });
 
   test("a click outside the rail ends an active drag", async () => {
+    expect.hasAssertions();
     const { container } = await renderSidebar(CATALOG_ROUTES.collection(1)),
       defaultRow = requireElement(
         screen.getByRole("link", { name: "Default" }).closest(".sidebar-row"),
@@ -1354,6 +1415,7 @@ describe("Sidebar collection reordering", () => {
   });
 
   test("the first row cannot move up and the last cannot move down", async () => {
+    expect.hasAssertions();
     await renderSidebar(CATALOG_ROUTES.collection(1));
 
     expect(
@@ -1368,6 +1430,7 @@ describe("Sidebar collection reordering", () => {
   });
 
   test("the move buttons hand the provider the swapped order", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     vi.mocked(reorderCollections).mockResolvedValue({
       collections: [
@@ -1396,6 +1459,7 @@ describe("Sidebar collection reordering", () => {
   });
 
   test("a second reorder is ignored while a request is in flight", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     let resolveReorder: ((payload: CollectionsPayload) => void) | undefined;
     vi.mocked(reorderCollections).mockReturnValue(
@@ -1426,6 +1490,7 @@ describe("Sidebar collection reordering", () => {
   });
 
   test("Shift+↓ jumps the focused row to the bottom of the group", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     vi.mocked(getCollections).mockResolvedValue({
       collections: [
@@ -1459,6 +1524,7 @@ describe("Sidebar collection reordering", () => {
   });
 
   test("dropping one collection onto another hands the provider the new order", async () => {
+    expect.hasAssertions();
     vi.mocked(reorderCollections).mockResolvedValue({
       collections: [
         makeCollection({ id: 2, name: "Archive" }),
@@ -1503,6 +1569,7 @@ describe("Sidebar collection reordering", () => {
   });
 
   test("a failed reorder leaves the visible order untouched", async () => {
+    expect.hasAssertions();
     vi.mocked(reorderCollections).mockRejectedValue(new Error("offline"));
     const { container } = await renderSidebar(CATALOG_ROUTES.collection(1)),
       defRow = requireElement(
@@ -1540,6 +1607,7 @@ describe("Sidebar collection reordering", () => {
 
 describe("Sidebar showcase reordering", () => {
   test("dropping one showcase onto another hands the provider the new order", async () => {
+    expect.hasAssertions();
     vi.mocked(reorderShowcases).mockResolvedValue({
       showcases: [
         makeShowcase({ id: 2, name: "Vienna" }),
@@ -1582,6 +1650,7 @@ describe("Sidebar showcase reordering", () => {
   });
 
   test("the move buttons hand the provider the swapped order", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     vi.mocked(reorderShowcases).mockResolvedValue({
       showcases: [
@@ -1608,6 +1677,7 @@ describe("Sidebar showcase reordering", () => {
   });
 
   test("a drop that lands a showcase back where it started persists nothing", async () => {
+    expect.hasAssertions();
     const { container } = await renderSidebar(CATALOG_ROUTES.collection(1)),
       summerRow = requireElement(
         screen.getByRole("link", { name: "Summer" }).closest(".sidebar-row"),
@@ -1643,6 +1713,7 @@ describe("Sidebar showcase reordering", () => {
   });
 
   test("a newly created showcase appears as a normal draggable row", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     await renderSidebar(CATALOG_ROUTES.collection(1));
 
@@ -1660,6 +1731,7 @@ describe("Sidebar reorder failures", () => {
   const FAILURE = "Couldn't save the new order — it was restored.";
 
   test("a failed move reports it and returns focus to the row", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     vi.mocked(reorderCollections).mockRejectedValue(
       new Error("The server is unreachable."),
@@ -1688,6 +1760,7 @@ describe("Sidebar reorder failures", () => {
   });
 
   test("a failed Shift+↑/↓ jump reports it and keeps focus on the row", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     vi.mocked(reorderCollections).mockRejectedValue(
       new Error("The server is unreachable."),
@@ -1704,6 +1777,7 @@ describe("Sidebar reorder failures", () => {
   });
 
   test("a failed showcase drop reports it and returns focus to the row", async () => {
+    expect.hasAssertions();
     vi.mocked(reorderShowcases).mockRejectedValue(
       new Error("The server is unreachable."),
     );
@@ -1742,6 +1816,7 @@ describe("Sidebar reorder failures", () => {
   });
 
   test("a late failure leaves focus where the collector moved it", async () => {
+    expect.hasAssertions();
     let rejectMove: ((error: Error) => void) | undefined;
     vi.mocked(reorderCollections).mockImplementation(
       () =>
@@ -1791,6 +1866,7 @@ describe("Sidebar reorder failures", () => {
   });
 
   test("a reorder skipped while one is in flight reports nothing", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     let rejectMove: ((error: Error) => void) | undefined;
     vi.mocked(reorderCollections).mockImplementation(
@@ -1817,6 +1893,7 @@ describe("Sidebar reorder failures", () => {
   });
 
   test("a successful move raises no message", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     vi.mocked(reorderCollections).mockResolvedValue({
       collections: [

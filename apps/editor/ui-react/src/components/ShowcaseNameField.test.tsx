@@ -33,6 +33,7 @@ function Harness({ onDelete, suggestions = [] }: HarnessProps) {
 
 describe("ShowcaseNameField", () => {
   test("a plain field has no suggestion list", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     render(<Harness />);
 
@@ -46,6 +47,7 @@ describe("ShowcaseNameField", () => {
   });
 
   test("the pool ranks starts-with first and Enter fills the field", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     render(<Harness suggestions={CATEGORIES} />);
 
@@ -69,6 +71,7 @@ describe("ShowcaseNameField", () => {
   });
 
   test("an unused suggestion carries a delete action that does not pick it", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup(),
       onDelete = vi.fn();
     render(<Harness onDelete={onDelete} suggestions={CATEGORIES} />);
@@ -93,6 +96,7 @@ describe("ShowcaseNameField", () => {
   });
 
   test("Delete removes the highlighted unused suggestion", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup(),
       onDelete = vi.fn();
     render(<Harness onDelete={onDelete} suggestions={CATEGORIES} />);
@@ -108,6 +112,7 @@ describe("ShowcaseNameField", () => {
   });
 
   test("a placed suggestion shows its showcase count instead of delete", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup(),
       onDelete = vi.fn();
     render(

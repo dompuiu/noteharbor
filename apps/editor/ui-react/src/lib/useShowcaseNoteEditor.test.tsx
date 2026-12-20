@@ -84,6 +84,7 @@ import { useShowcaseNoteEditor } from "./useShowcaseNoteEditor";
 
   describe("useShowcaseNoteEditor", () => {
     test("opens only real notes and reports dirty state", () => {
+      expect.hasAssertions();
       const { result } = setup();
 
       act(() => result.current.editor.openNoteEditor(null));
@@ -103,6 +104,7 @@ import { useShowcaseNoteEditor } from "./useShowcaseNoteEditor";
     });
 
     test("asks before discarding dirty edits and respects confirmOpen", async () => {
+      expect.hasAssertions();
       const confirm = vi.fn(async () => true);
       {
         const { result } = setup({
@@ -143,6 +145,7 @@ import { useShowcaseNoteEditor } from "./useShowcaseNoteEditor";
     });
 
     test("saves return and refreshes the tree, reporting failures", async () => {
+      expect.hasAssertions();
       const { result, options, toastShow } = setup();
       {
         const saved: Note = makeNote({ id: 30 });
@@ -177,6 +180,7 @@ import { useShowcaseNoteEditor } from "./useShowcaseNoteEditor";
     });
 
     test("returns focus to the card when the editor closes", async () => {
+      expect.hasAssertions();
       const frame = vi
         .spyOn(window, "requestAnimationFrame")
         .mockImplementation((callback) => {
@@ -206,6 +210,7 @@ import { useShowcaseNoteEditor } from "./useShowcaseNoteEditor";
     });
 
     test("handles Escape by blurring a field, then asking to close", async () => {
+      expect.hasAssertions();
       const confirm = vi.fn(async () => true);
       {
         const { result } = setup({
@@ -243,6 +248,7 @@ import { useShowcaseNoteEditor } from "./useShowcaseNoteEditor";
     });
 
     test("ignores Escape while confirm is open", () => {
+      expect.hasAssertions();
       const confirm = vi.fn(async () => true);
       setup({
         hash: "#edit/30",
@@ -256,6 +262,7 @@ import { useShowcaseNoteEditor } from "./useShowcaseNoteEditor";
     });
 
     test("clears a stale edit hash after loading", async () => {
+      expect.hasAssertions();
       const { result } = setup({
         hash: "#edit/999",
         nodes: [],

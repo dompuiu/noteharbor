@@ -76,6 +76,7 @@ function visibleImage(card: HTMLElement): HTMLElement {
 
 describe("ShowcaseCatalogCard face flip", () => {
   test("hover reveals the flip control but keeps the front", () => {
+    expect.hasAssertions();
     render(<ShowcaseCatalogCard node={noteNode(note())} />);
 
     const card = screen.getByRole("button", {
@@ -101,6 +102,7 @@ describe("ShowcaseCatalogCard face flip", () => {
   });
 
   test("focus reveals the control without swapping", () => {
+    expect.hasAssertions();
     render(<ShowcaseCatalogCard node={noteNode(note())} />);
 
     const card = screen.getByRole("button", {
@@ -113,6 +115,7 @@ describe("ShowcaseCatalogCard face flip", () => {
   });
 
   test("the whole cell reveals the control, including the ownership footer", () => {
+    expect.hasAssertions();
     render(<ShowcaseCatalogCard node={noteNode(note())} />);
 
     const card = screen.getByRole("button", {
@@ -135,6 +138,7 @@ describe("ShowcaseCatalogCard face flip", () => {
   });
 
   test("the flip control shows the back and never opens the card", async () => {
+    expect.hasAssertions();
     const onOpenNote = vi.fn();
     render(
       <ShowcaseCatalogCard node={noteNode(note())} onOpenNote={onOpenNote} />,
@@ -168,6 +172,7 @@ describe("ShowcaseCatalogCard face flip", () => {
   });
 
   test("clicking the card body while back opens the note at that face", async () => {
+    expect.hasAssertions();
     const onOpenNote = vi.fn();
     render(
       <ShowcaseCatalogCard node={noteNode(note())} onOpenNote={onOpenNote} />,
@@ -192,6 +197,7 @@ describe("ShowcaseCatalogCard face flip", () => {
   });
 
   test("leaving the card returns to the front", async () => {
+    expect.hasAssertions();
     render(<ShowcaseCatalogCard node={noteNode(note())} />);
 
     const card = screen.getByRole("button", {
@@ -214,6 +220,7 @@ describe("ShowcaseCatalogCard face flip", () => {
   });
 
   test("blurring the card returns to the front", async () => {
+    expect.hasAssertions();
     render(<ShowcaseCatalogCard node={noteNode(note())} />);
 
     const card = screen.getByRole("button", {
@@ -228,6 +235,7 @@ describe("ShowcaseCatalogCard face flip", () => {
   });
 
   test("Shift or Ctrl plus an arrow flips; a plain arrow does not", () => {
+    expect.hasAssertions();
     render(<ShowcaseCatalogCard node={noteNode(note())} />);
 
     const card = screen.getByRole("button", {
@@ -247,6 +255,7 @@ describe("ShowcaseCatalogCard face flip", () => {
   });
 
   test("a front-only note has no flip control and never swaps", () => {
+    expect.hasAssertions();
     render(<ShowcaseCatalogCard node={noteNode(note({ images: [FRONT] }))} />);
 
     const card = screen.getByRole("button", {
@@ -262,6 +271,7 @@ describe("ShowcaseCatalogCard face flip", () => {
   });
 
   test("a back-only note shows the back and has no flip control", () => {
+    expect.hasAssertions();
     render(<ShowcaseCatalogCard node={noteNode(note({ images: [BACK] }))} />);
 
     const card = screen.getByRole("button", {
@@ -279,6 +289,7 @@ describe("ShowcaseCatalogCard face flip", () => {
   });
 
   test("the auction rail layout flips the same way", async () => {
+    expect.hasAssertions();
     render(<ShowcaseCatalogCard layout="rail" node={noteNode(note())} />);
 
     const card = screen.getByRole("button", {
@@ -297,6 +308,7 @@ describe("ShowcaseCatalogCard face flip", () => {
   });
 
   test("an entry card draws the well, not a note's notes", () => {
+    expect.hasAssertions();
     render(<ShowcaseCatalogCard node={entryNode()} />);
 
     const card = screen.getByRole("button", {
@@ -309,6 +321,7 @@ describe("ShowcaseCatalogCard face flip", () => {
   });
 
   test("the auction rail says a shell holds no specimen", () => {
+    expect.hasAssertions();
     render(<ShowcaseCatalogCard layout="rail" node={entryNode()} />);
 
     const card = screen.getByRole("button", {
@@ -337,6 +350,7 @@ describe("ShowcaseCatalogCard placeholder notes", () => {
   }
 
   test("the library label reads the placeholder's notes in the shared block", () => {
+    expect.hasAssertions();
     render(<ShowcaseCatalogCard node={unseenEntry("Hunt the overprint.")} />);
 
     const card = screen.getByRole("button", {
@@ -360,6 +374,7 @@ describe("ShowcaseCatalogCard placeholder notes", () => {
   });
 
   test("the auction rail reads the placeholder's notes under the date", () => {
+    expect.hasAssertions();
     render(
       <ShowcaseCatalogCard
         layout="rail"

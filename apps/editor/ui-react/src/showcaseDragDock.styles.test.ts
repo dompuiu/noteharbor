@@ -35,6 +35,7 @@ function rule(selector: string): string {
 
 describe("showcase drag dock", () => {
   test("floats over the canvas instead of reserving a band in the flow", () => {
+    expect.hasAssertions();
     const dock = rule(".showcase-drag-dock");
 
     expect(dock).toMatch(/position:\s*fixed/);
@@ -43,11 +44,13 @@ describe("showcase drag dock", () => {
   });
 
   test("lets the pointer through the text but not the level chips", () => {
+    expect.hasAssertions();
     expect(rule(".showcase-drag-dock")).toMatch(/pointer-events:\s*none/);
     expect(rule(".showcase-drag-levels")).toMatch(/pointer-events:\s*auto/);
   });
 
   test("the drawer bridges the gap under its card", () => {
+    expect.hasAssertions();
     const bridge = rule(".showcase-spring-drawer::before");
 
     expect(bridge).toMatch(/bottom:\s*100%/);

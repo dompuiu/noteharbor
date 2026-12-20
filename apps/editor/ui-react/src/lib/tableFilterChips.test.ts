@@ -34,6 +34,7 @@ function unit(
 
 describe("computeFilterChipPlan", () => {
   test("keeps every unit when the line has room or no width is known", () => {
+    expect.hasAssertions();
     expect(computeFilterChipPlan([unit("PMG")], WIDE_LINE_WIDTH)).toEqual({
       hiddenCount: 0,
       visibleCount: 1,
@@ -47,6 +48,7 @@ describe("computeFilterChipPlan", () => {
   });
 
   test("gives the units that do not fit to the count chip", () => {
+    expect.hasAssertions();
     const units = [
         unit("PMG"),
         unit("PCGS", { index: 1 }),
@@ -61,12 +63,14 @@ describe("computeFilterChipPlan", () => {
   });
 
   test("always keeps one chip on the line, even when it is wider than the budget", () => {
+    expect.hasAssertions();
     const plan = computeFilterChipPlan([unit("A")], NARROW_LINE_WIDTH);
 
     expect(plan).toEqual({ hiddenCount: 0, visibleCount: 1 });
   });
 
   test("adds the AND connector's cost to a new field group", () => {
+    expect.hasAssertions();
     const group = [unit("PMG"), unit("PCGS", { groupIndex: 1, index: 0 })];
 
     expect(computeFilterChipPlan(group, GROUP_LINE_WIDTH).hiddenCount).toBe(0);
@@ -75,6 +79,7 @@ describe("computeFilterChipPlan", () => {
 
 describe("computeFilterChipBudget", () => {
   test("keeps the chips on the field's line while every condition fits there", () => {
+    expect.hasAssertions();
     // 1160 card: 1140 inside, minus a 400px field, 260px of controls and the
     // two 12px gaps, leaves 456px for the chips; one short unit fits whole.
     expect(
@@ -87,6 +92,7 @@ describe("computeFilterChipBudget", () => {
   });
 
   test("moves the chips down as soon as the line would need a +N", () => {
+    expect.hasAssertions();
     // 900 card: 880 inside leaves 76px beside the field, which cannot hold
     // both units whole. A count chip is not wanted up there, so the chips take
     // the full 880px row instead.
@@ -100,6 +106,7 @@ describe("computeFilterChipBudget", () => {
   });
 
   test("moves the chips down when the field's line has nothing left at all", () => {
+    expect.hasAssertions();
     // 640 card: 620 inside cannot also hold the 400px field, 260px of controls
     // and the gaps, so the chip row takes the full 620px.
     expect(
@@ -112,6 +119,7 @@ describe("computeFilterChipBudget", () => {
   });
 
   test("keeps a lone condition on the line even when it truncates", () => {
+    expect.hasAssertions();
     // 900 card: 880 inside, minus the 400px field, 380px of controls and the
     // gaps, leaves 76px. There is no `+N` to show — the one chip truncates
     // instead of hiding behind a count, so it stays where it is.
@@ -125,6 +133,7 @@ describe("computeFilterChipBudget", () => {
   });
 
   test("leaves the answer open until the controls are measured", () => {
+    expect.hasAssertions();
     // Without a measured cluster the line break belongs to the stylesheet,
     // which wraps the block when its content cannot fit; the plan shows every
     // chip meanwhile.
@@ -138,6 +147,7 @@ describe("computeFilterChipBudget", () => {
   });
 
   test("plans nothing against an unknown rail", () => {
+    expect.hasAssertions();
     expect(
       computeFilterChipBudget({
         actionsWidth: 200,
@@ -156,6 +166,7 @@ describe("filterChipUnits", () => {
   ];
 
   test("walks the conditions in table order, one unit per chip", () => {
+    expect.hasAssertions();
     expect(filterChipUnits(conditions)).toEqual([
       {
         condition: conditions[0],
@@ -182,6 +193,7 @@ describe("filterChipUnits", () => {
   });
 
   test("is empty without conditions", () => {
+    expect.hasAssertions();
     expect(filterChipUnits([])).toEqual([]);
   });
 });

@@ -28,12 +28,14 @@ function dropEvent(files: File[]): Parameters<typeof getDroppedArchiveFile>[0] {
 
 describe("isArchiveFile", () => {
   test("accepts a zip by MIME type or by extension, in any case", () => {
+    expect.hasAssertions();
     expect(isArchiveFile(file("archive", "application/zip"))).toBe(true);
     expect(isArchiveFile(file("archive.zip"))).toBe(true);
     expect(isArchiveFile(file("ARCHIVE.ZIP"))).toBe(true);
   });
 
   test("rejects other files and a missing file", () => {
+    expect.hasAssertions();
     expect(isArchiveFile(file("archive.rar", "application/vnd.rar"))).toBe(
       false,
     );
@@ -45,6 +47,7 @@ describe("isArchiveFile", () => {
 
 describe("getDroppedArchiveFile", () => {
   test("takes the first archive in the drop", () => {
+    expect.hasAssertions();
     const dropped = file("archive.zip");
 
     expect(
@@ -55,6 +58,7 @@ describe("getDroppedArchiveFile", () => {
   });
 
   test("returns null when the drop holds no archive", () => {
+    expect.hasAssertions();
     expect(getDroppedArchiveFile(dropEvent([file("photo.png")]))).toBeNull();
     expect(getDroppedArchiveFile(dropEvent([]))).toBeNull();
   });
@@ -62,28 +66,33 @@ describe("getDroppedArchiveFile", () => {
 
 describe("formatOperationLabel", () => {
   test("reads a server operation as words", () => {
+    expect.hasAssertions();
     expect(formatOperationLabel("import_archive")).toBe("import archive");
     expect(formatOperationLabel("idle")).toBe("idle");
   });
 
   test("falls back to idle for an empty operation", () => {
+    expect.hasAssertions();
     expect(formatOperationLabel("")).toBe("idle");
   });
 });
 
 describe("formatFileSize", () => {
   test("reads whole kilobytes under a megabyte, with a 1 KB floor", () => {
+    expect.hasAssertions();
     expect(formatFileSize(SUB_KILOBYTE_SAMPLE_BYTES)).toBe("1 KB");
     expect(formatFileSize(TWO_KILOBYTE_SAMPLE_BYTES)).toBe("2 KB");
     expect(formatFileSize(LARGE_KILOBYTE_SAMPLE_BYTES)).toBe("900 KB");
   });
 
   test("reads megabytes to one decimal", () => {
+    expect.hasAssertions();
     expect(formatFileSize(MEGABYTE_BYTES)).toBe("1.0 MB");
     expect(formatFileSize(ONE_AND_HALF_MEGABYTE_SAMPLE_BYTES)).toBe("1.5 MB");
   });
 
   test("has no label for a missing or impossible size", () => {
+    expect.hasAssertions();
     expect(formatFileSize(null)).toBe("");
     expect(formatFileSize(undefined)).toBe("");
     expect(formatFileSize(-1)).toBe("");
@@ -93,6 +102,7 @@ describe("formatFileSize", () => {
 
 describe("exportedPath", () => {
   test("reports the saved path when there is one and an empty string otherwise", () => {
+    expect.hasAssertions();
     expect(
       exportedPath({
         filename: "archive.zip",

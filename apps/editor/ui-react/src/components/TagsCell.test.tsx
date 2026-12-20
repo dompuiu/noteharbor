@@ -40,6 +40,7 @@ afterEach(() => {
 
 describe("the +N tags chip", () => {
   test("hovering it opens the popover and leaving closes it", () => {
+    expect.hasAssertions();
     renderTagsCell();
 
     const more = screen.getByRole("button", { name: "2 more tags" });
@@ -59,6 +60,7 @@ describe("the +N tags chip", () => {
   });
 
   test("keyboard focus opens it at once and blur closes it", () => {
+    expect.hasAssertions();
     renderTagsCell();
 
     const more = screen.getByRole("button", { name: "2 more tags" });
@@ -73,6 +75,7 @@ describe("the +N tags chip", () => {
   });
 
   test("a chip inside the popover applies a filter and closes it", () => {
+    expect.hasAssertions();
     const onApplyFilter = vi.fn();
     render(
       <TagsCell

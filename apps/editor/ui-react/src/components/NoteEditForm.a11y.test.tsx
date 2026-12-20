@@ -47,6 +47,7 @@ beforeEach(() => {
 
 describe("Note editor save announcements", () => {
   test("a rejected save is announced as an alert", async () => {
+    expect.hasAssertions();
     vi.mocked(updateNote).mockRejectedValueOnce(
       new Error("The note could not be saved."),
     );
@@ -62,6 +63,7 @@ describe("Note editor save announcements", () => {
   });
 
   test("the form is busy while a save is in flight", async () => {
+    expect.hasAssertions();
     let resolveSave: ((value: { note: Note }) => void) | undefined;
     vi.mocked(updateNote).mockImplementationOnce(
       () =>
@@ -87,6 +89,7 @@ describe("Note editor save announcements", () => {
   });
 
   test("a save that stays on the note is announced", async () => {
+    expect.hasAssertions();
     const onSaveSuccess = vi.fn(),
       user = userEvent.setup();
     await renderLoadedForm({ onSaveSuccess });

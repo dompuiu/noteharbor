@@ -46,12 +46,14 @@ beforeEach(() => {
 
 describe("the note editor position counter", () => {
   test("sits in the header by default", async () => {
+    expect.hasAssertions();
     const { container } = await renderLoadedForm();
 
     expect(container.querySelector(".note-counter")).not.toBeNull();
   });
 
   test("can be hidden where there is no table sequence", async () => {
+    expect.hasAssertions();
     const { container } = await renderLoadedForm({ showCounter: false });
 
     expect(container.querySelector(".note-counter")).toBeNull();

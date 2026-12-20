@@ -160,6 +160,7 @@ beforeEach(() => {
 
 describe("The collection badge follows the table's notes", () => {
   test("a loaded list reports its size", async () => {
+    expect.hasAssertions();
     const { onNoteCountChange } = renderTable();
 
     await screen.findByText("AAAA");
@@ -168,6 +169,7 @@ describe("The collection badge follows the table's notes", () => {
   });
 
   test("a new note raises the reported count", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup(),
       { onNoteCountChange } = renderTable();
     await screen.findByText("AAAA");
@@ -185,6 +187,7 @@ describe("The collection badge follows the table's notes", () => {
   });
 
   test("a move raises the destination and lowers this collection", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup(),
       { onNoteCountChange } = renderTable();
     await screen.findByText("AAAA");
@@ -210,6 +213,7 @@ describe("The collection badge follows the table's notes", () => {
   });
 
   test("a deleted note lowers the reported count", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup(),
       { onNoteCountChange } = renderTable(),
       menu = await openRowMenu(user, "CCCC");

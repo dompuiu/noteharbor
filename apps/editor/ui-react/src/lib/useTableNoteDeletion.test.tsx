@@ -69,6 +69,7 @@ import { useTableNoteDeletion } from "./useTableNoteDeletion";
 
   describe("useTableNoteDeletion bulk delete", () => {
     test("ignores empty selection and declined confirmation", async () => {
+      expect.hasAssertions();
       const empty = setup({ selectedIds: [] });
       await act(async () => {
         await empty.result.current.handleBulkDelete();
@@ -87,6 +88,7 @@ import { useTableNoteDeletion } from "./useTableNoteDeletion";
     });
 
     test("deletes selected notes and clears the selection", async () => {
+      expect.hasAssertions();
       const { result, options } = setup();
       await act(async () => {
         await result.current.handleBulkDelete();
@@ -106,6 +108,7 @@ import { useTableNoteDeletion } from "./useTableNoteDeletion";
 
   describe("useTableNoteDeletion single delete and copy", () => {
     test("finds a slideshow-only note and hides a broken thumbnail", async () => {
+      expect.hasAssertions();
       const requestConfirmation = vi.fn(async (_options: unknown) => false);
       {
         const { result } = setup({
@@ -147,6 +150,7 @@ import { useTableNoteDeletion } from "./useTableNoteDeletion";
     });
 
     test("reports delete and clipboard failures", async () => {
+      expect.hasAssertions();
       api.deleteNote.mockRejectedValueOnce(new Error("delete failed"));
       const { result, options } = setup();
 

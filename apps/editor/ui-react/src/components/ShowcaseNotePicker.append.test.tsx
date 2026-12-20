@@ -62,6 +62,7 @@ beforeEach(() => {
 
 describe("ShowcaseNotePicker append mode", () => {
   test("embeds inline without its own modal shell or closing actions", async () => {
+    expect.hasAssertions();
     vi.mocked(getAllNotes).mockResolvedValue({ notes: [note(1)] });
 
     renderEmbedded();
@@ -78,6 +79,7 @@ describe("ShowcaseNotePicker append mode", () => {
   });
 
   test("excludes the entry's attached notes from the list and the count", async () => {
+    expect.hasAssertions();
     vi.mocked(getAllNotes).mockResolvedValue({
       notes: [note(1), note(2), note(THIRD_NOTE_ID)],
     });
@@ -100,6 +102,7 @@ describe("ShowcaseNotePicker append mode", () => {
   });
 
   test("chips each row Owned or Seen and sorts owned notes first", async () => {
+    expect.hasAssertions();
     vi.mocked(getAllNotes).mockResolvedValue({
       notes: [
         note(1, { owned: false }),
@@ -124,6 +127,7 @@ describe("ShowcaseNotePicker append mode", () => {
   });
 
   test("keeps multi-select and appends every picked note in one call", async () => {
+    expect.hasAssertions();
     const notes = [note(1), note(2), note(THIRD_NOTE_ID)];
     vi.mocked(getAllNotes).mockResolvedValue({ notes });
     {
@@ -152,6 +156,7 @@ describe("ShowcaseNotePicker append mode", () => {
   });
 
   test("says the list is exhausted when every note is already attached", async () => {
+    expect.hasAssertions();
     vi.mocked(getAllNotes).mockResolvedValue({ notes: [note(1)] });
 
     renderEmbedded({ excludeNoteIds: [1] });
@@ -163,6 +168,7 @@ describe("ShowcaseNotePicker append mode", () => {
   });
 
   test("the standalone finder closes from the scrim but not from its panel", async () => {
+    expect.hasAssertions();
     vi.mocked(getAllNotes).mockResolvedValue({ notes: [note(1)] });
     const onClose = vi.fn();
 
@@ -197,6 +203,7 @@ describe("ShowcaseNotePicker append mode", () => {
   });
 
   test("the unseen entry's standalone finder also chips and sorts owned first", async () => {
+    expect.hasAssertions();
     vi.mocked(getAllNotes).mockResolvedValue({
       notes: [note(1, { owned: false }), note(2, { owned: true })],
     });
@@ -230,6 +237,7 @@ describe("ShowcaseNotePicker append mode", () => {
   });
 
   test("still loads with the picker fields the draft finder uses", async () => {
+    expect.hasAssertions();
     vi.mocked(getAllNotes).mockResolvedValue({ notes: [] });
 
     renderEmbedded();

@@ -26,12 +26,14 @@ afterEach(() => {
 // on failure is what decides which connection error the user sees.
 describe("getCollections connection reason", () => {
   test("flags an unreachable server when fetch rejects", async () => {
+    expect.hasAssertions();
     stubFetch(() => Promise.reject(new Error("connection refused")));
 
     await expect(getCollections()).rejects.toMatchObject({ reason: "server" });
   });
 
   test("flags a database outage from a 503", async () => {
+    expect.hasAssertions();
     stubFetch(async () =>
       jsonResponse(HTTP_SERVICE_UNAVAILABLE, {
         error: "Database unavailable.",
@@ -44,6 +46,7 @@ describe("getCollections connection reason", () => {
   });
 
   test("flags any other failure as generic", async () => {
+    expect.hasAssertions();
     stubFetch(async () =>
       jsonResponse(HTTP_INTERNAL_SERVER_ERROR, { error: "boom" }),
     );
@@ -52,6 +55,7 @@ describe("getCollections connection reason", () => {
   });
 
   test("resolves the payload on success", async () => {
+    expect.hasAssertions();
     stubFetch(async () => jsonResponse(HTTP_OK, { collections: [] }));
 
     await expect(getCollections()).resolves.toEqual({ collections: [] });

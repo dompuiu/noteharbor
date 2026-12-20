@@ -161,6 +161,7 @@ beforeEach(() => {
 
 describe("NotesTable chrome", () => {
   test("moves the reorder and shortcut instructions from the toolbar to the table foot", async () => {
+    expect.hasAssertions();
     renderTable();
 
     await screen.findByText("AAAA");
@@ -196,6 +197,7 @@ describe("NotesTable chrome", () => {
   });
 
   test("the footer stops offering the arrow keys when nothing matched", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup(),
       { container } = renderTable();
 
@@ -221,6 +223,7 @@ describe("NotesTable chrome", () => {
   });
 
   test("the footer carries the view summary and the keys", async () => {
+    expect.hasAssertions();
     const { container } = renderTable();
 
     await screen.findByText("AAAA");
@@ -260,6 +263,7 @@ describe("NotesTable chrome", () => {
   });
 
   test("the footer summary follows the filter and the sort", async () => {
+    expect.hasAssertions();
     renderTable();
 
     await screen.findByText("AAAA");
@@ -284,6 +288,7 @@ describe("NotesTable chrome", () => {
   // gone. The footer must say what is in the way instead of pointing at
   // handles that are not on screen.
   test("the footer names the blocker when the grips are hidden", async () => {
+    expect.hasAssertions();
     renderTable();
 
     await screen.findByText("AAAA");
@@ -308,6 +313,7 @@ describe("NotesTable chrome", () => {
   // keeps the card's right edge, and no empty slot has to hold a space for a
   // control that may not exist.
   test("Reset view sits before Columns in the rail", async () => {
+    expect.hasAssertions();
     renderTable();
 
     await screen.findByText("AAAA");
@@ -340,6 +346,7 @@ describe("NotesTable chrome", () => {
   // A filtered view with nothing left has no reorder to point at, so the
   // footer must drop the blocker instead of instructing a no-op.
   test("the footer drops the reorder blocker when no row is left", async () => {
+    expect.hasAssertions();
     renderTable();
 
     await screen.findByText("AAAA");
@@ -366,6 +373,7 @@ describe("NotesTable chrome", () => {
   });
 
   test("the footer names the sort when the grips are hidden", async () => {
+    expect.hasAssertions();
     renderTable();
 
     await screen.findByText("AAAA");
@@ -383,6 +391,7 @@ describe("NotesTable chrome", () => {
   });
 
   test("the shortcuts dialog still lists the full set", async () => {
+    expect.hasAssertions();
     renderTable();
 
     await screen.findByText("AAAA");
@@ -423,6 +432,7 @@ describe("NotesTable chrome", () => {
   });
 
   test("Reset view stays hidden on a default view", async () => {
+    expect.hasAssertions();
     renderTable();
 
     await screen.findByText("AAAA");
@@ -469,6 +479,7 @@ describe("NotesTable chrome", () => {
       },
     ],
   ])("Reset view appears after %s", async (_label, change) => {
+    expect.hasAssertions();
     renderTable();
 
     await screen.findByText("AAAA");
@@ -483,6 +494,7 @@ describe("NotesTable chrome", () => {
   });
 
   test("Reset view clears the query, filters, sort and selection but keeps the columns", async () => {
+    expect.hasAssertions();
     renderTable();
 
     await screen.findByText("AAAA");
@@ -526,6 +538,7 @@ describe("NotesTable chrome", () => {
   });
 
   test("the footer surfaces the manual-order save while reordering", async () => {
+    expect.hasAssertions();
     let resolveSave: ((payload: NotesPayload) => void) | undefined;
     vi.mocked(reorderNotes).mockImplementation(
       () =>
@@ -589,6 +602,7 @@ describe("NotesTable chrome", () => {
   });
 
   test("the card holds its footprint while the notes load", async () => {
+    expect.hasAssertions();
     let resolveNotes: ((payload: NotesPayload) => void) | undefined;
     vi.mocked(getNotes).mockImplementation(
       () =>
@@ -641,6 +655,7 @@ describe("NotesTable chrome", () => {
   });
 
   test("an empty field reads as the same muted dash everywhere in the row", async () => {
+    expect.hasAssertions();
     vi.mocked(getNotes).mockResolvedValue({
       notes: [note(1, { denomination: "AAAA", serial: "", tags: [] })],
     });

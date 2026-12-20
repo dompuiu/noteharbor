@@ -15,6 +15,7 @@ beforeEach(() => {
 
 describe("normalizeLastVisitedRoute", () => {
   test("collapses to the first-level screen and drops query and hash", () => {
+    expect.hasAssertions();
     expect(normalizeLastVisitedRoute("/catalog/collections")).toBe(
       "/catalog/collections",
     );
@@ -59,6 +60,7 @@ describe("normalizeLastVisitedRoute", () => {
   });
 
   test("rejects the root, unknown, note-editor, and draft addresses", () => {
+    expect.hasAssertions();
     expect(normalizeLastVisitedRoute(null)).toBeNull();
     expect(normalizeLastVisitedRoute("")).toBeNull();
     expect(normalizeLastVisitedRoute("/")).toBeNull();
@@ -85,6 +87,7 @@ describe("normalizeLastVisitedRoute", () => {
   });
 
   test("rejects absolute urls and suspicious values", () => {
+    expect.hasAssertions();
     expect(normalizeLastVisitedRoute("https://example.com/")).toBeNull();
     expect(normalizeLastVisitedRoute("//catalog/x")).toBeNull();
     expect(normalizeLastVisitedRoute("/catalog/x with space")).toBeNull();
@@ -98,6 +101,7 @@ describe("normalizeLastVisitedRoute", () => {
 
 describe("stored last visited route", () => {
   test("round-trips through localStorage", () => {
+    expect.hasAssertions();
     expect(readStoredLastVisitedRoute()).toBeNull();
     writeStoredLastVisitedRoute("/catalog/collections/1/view");
     expect(readStoredLastVisitedRoute()).toBe("/catalog/collections/1/view");
@@ -107,12 +111,14 @@ describe("stored last visited route", () => {
   });
 
   test("an invalid write clears the stored route", () => {
+    expect.hasAssertions();
     writeStoredLastVisitedRoute("/catalog/collections/1/view");
     writeStoredLastVisitedRoute("/");
     expect(readStoredLastVisitedRoute()).toBeNull();
   });
 
   test("routeFromLocation collapses to the first level", () => {
+    expect.hasAssertions();
     expect(
       routeFromLocation({
         pathname: "/portfolio/showcases/2/view",

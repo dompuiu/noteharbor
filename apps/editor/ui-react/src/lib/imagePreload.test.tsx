@@ -63,6 +63,7 @@ afterEach(() => {
 
 describe("preloadImage", () => {
   test("starts one speculative load per URL and dedupes repeats", () => {
+    expect.hasAssertions();
     module.preloadImage("/api/images/notes/1/front-full.jpg?v=1");
     module.preloadImage("/api/images/notes/1/front-full.jpg?v=1");
     module.preloadImage("/api/images/notes/2/front-full.jpg?v=1");
@@ -75,6 +76,7 @@ describe("preloadImage", () => {
   });
 
   test("marks speculative loads async and low priority", () => {
+    expect.hasAssertions();
     module.preloadImage("/api/images/notes/1/back-full.jpg?v=1");
 
     expect(createdImages[0].decoding).toBe("async");
@@ -82,6 +84,7 @@ describe("preloadImage", () => {
   });
 
   test("ignores empty and non-string sources", () => {
+    expect.hasAssertions();
     module.preloadImage(null);
     module.preloadImage("");
     module.preloadImage(NON_STRING_SOURCE);
@@ -90,6 +93,7 @@ describe("preloadImage", () => {
   });
 
   test("decodes a warmed image in the background when asked", () => {
+    expect.hasAssertions();
     const src = "/api/images/notes/1/front-full.jpg?v=1",
       image = requireImage(module.preloadImage(src, { decode: true }));
 
@@ -100,6 +104,7 @@ describe("preloadImage", () => {
   });
 
   test("drops a failed speculative load so a later open retries", () => {
+    expect.hasAssertions();
     const src = "/api/images/notes/1/front-full.jpg?v=1";
 
     module.preloadImage(src);
@@ -114,6 +119,7 @@ describe("preloadImage", () => {
 
 describe("getPreloadedImage", () => {
   test("returns the warmed element only for its own cache and URL", () => {
+    expect.hasAssertions();
     const src = "/api/images/notes/1/front-full.jpg?v=1",
       image = module.preloadImage(src);
 
@@ -125,6 +131,7 @@ describe("getPreloadedImage", () => {
 
 describe("preloadImages", () => {
   test("preloads every source once", () => {
+    expect.hasAssertions();
     module.preloadImages([
       "/api/images/notes/1/front-thumbnail.jpg?v=1",
       "/api/images/notes/1/back-thumbnail.jpg?v=1",
@@ -146,6 +153,7 @@ describe("neighbouringImageSources", () => {
     lastItemIndex = items.length - 1;
 
   test("returns the previous and next source, wrapping at both edges", () => {
+    expect.hasAssertions();
     expect(module.neighbouringImageSources(items, 0)).toEqual([
       "/back?v=1",
       "/next-back?v=1",
@@ -157,6 +165,7 @@ describe("neighbouringImageSources", () => {
   });
 
   test("skips a missing source and a neighbour identical to the open image", () => {
+    expect.hasAssertions();
     expect(
       module.neighbouringImageSources(
         [{ src: "/only?v=1" }, { src: null }, { src: "/only?v=1" }],
@@ -166,6 +175,7 @@ describe("neighbouringImageSources", () => {
   });
 
   test("returns nothing for a single image or a missing index", () => {
+    expect.hasAssertions();
     expect(module.neighbouringImageSources([{ src: "/only" }], 0)).toEqual([]);
     expect(module.neighbouringImageSources(items, -1)).toEqual([]);
   });
@@ -198,6 +208,7 @@ describe("useImagePreload", () => {
   });
 
   test("a delayed preload waits before starting a speculative load", () => {
+    expect.hasAssertions();
     render(
       <PreloadHarness
         srcs={["/api/images/notes/1/front-full.jpg?v=1"]}
@@ -223,6 +234,7 @@ describe("useImagePreload", () => {
   });
 
   test("passes the requested priority to the speculative load", () => {
+    expect.hasAssertions();
     render(
       <PreloadHarness
         srcs={["/api/images/notes/1/front-full.jpg?v=1"]}

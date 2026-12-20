@@ -11,18 +11,22 @@ describe("shouldHandOffToFilters", () => {
     };
 
   test("hands off going up from the focused first row", () => {
+    expect.hasAssertions();
     expect(shouldHandOffToFilters(base)).toBe(true);
   });
 
   test("stays in the rows when moving down", () => {
+    expect.hasAssertions();
     expect(shouldHandOffToFilters({ ...base, offset: 1 })).toBe(false);
   });
 
   test("stays in the rows from any row below the first", () => {
+    expect.hasAssertions();
     expect(shouldHandOffToFilters({ ...base, currentIndex: 2 })).toBe(false);
   });
 
   test("stays in the rows when no row is focused", () => {
+    expect.hasAssertions();
     expect(
       shouldHandOffToFilters({
         ...base,
@@ -33,6 +37,7 @@ describe("shouldHandOffToFilters", () => {
   });
 
   test("stays in the rows when focus moved off the first row", () => {
+    expect.hasAssertions();
     expect(
       shouldHandOffToFilters({
         ...base,

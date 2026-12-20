@@ -40,6 +40,7 @@ afterEach(() => {
 
 describe("isColumnPanTarget", () => {
   test("lets rows, sort buttons and links start a pan", () => {
+    expect.hasAssertions();
     const host = mount(
       '<table><tbody><tr class="table-row-link"><td>note</td>' +
         '<td><button class="sort-button">sort</button></td>' +
@@ -52,6 +53,7 @@ describe("isColumnPanTarget", () => {
   });
 
   test("keeps filter fields and the reorder handle out of the pan", () => {
+    expect.hasAssertions();
     const host = mount(
       '<div><input class="filter-input" />' +
         "<textarea></textarea>" +
@@ -70,6 +72,7 @@ describe("isColumnPanTarget", () => {
 
 describe("clampColumnScrollLeft", () => {
   test("pans within the scrollable range", () => {
+    expect.hasAssertions();
     expect(
       clampColumnScrollLeft(
         START_SCROLL_LEFT,
@@ -80,6 +83,7 @@ describe("clampColumnScrollLeft", () => {
   });
 
   test("clamps at both ends", () => {
+    expect.hasAssertions();
     expect(
       clampColumnScrollLeft(
         START_SCROLL_LEFT,
@@ -97,6 +101,7 @@ describe("clampColumnScrollLeft", () => {
   });
 
   test("treats a non-positive range as no movement", () => {
+    expect.hasAssertions();
     expect(clampColumnScrollLeft(0, COLUMN_SCROLL_STEP, 0)).toBe(0);
     expect(
       clampColumnScrollLeft(0, -COLUMN_SCROLL_STEP, NEGATIVE_SCROLL_RANGE),
@@ -106,6 +111,7 @@ describe("clampColumnScrollLeft", () => {
 
 describe("columnPanScrollLeft", () => {
   test("dragging left advances the scroll offset", () => {
+    expect.hasAssertions();
     expect(
       columnPanScrollLeft({
         startScrollLeft: START_SCROLL_LEFT,
@@ -117,6 +123,7 @@ describe("columnPanScrollLeft", () => {
   });
 
   test("dragging right pulls the offset back and clamps at zero", () => {
+    expect.hasAssertions();
     expect(
       columnPanScrollLeft({
         startScrollLeft: START_SCROLL_LEFT,
@@ -128,6 +135,7 @@ describe("columnPanScrollLeft", () => {
   });
 
   test("never scrolls past the table's maximum", () => {
+    expect.hasAssertions();
     expect(
       columnPanScrollLeft({
         startScrollLeft: NEAR_MAX_SCROLL_LEFT,
@@ -141,6 +149,7 @@ describe("columnPanScrollLeft", () => {
 
 describe("table column pan constants", () => {
   test("match the Viewer's pan step and pointer slop", () => {
+    expect.hasAssertions();
     expect(COLUMN_SCROLL_STEP).toBe(EXPECTED_COLUMN_SCROLL_STEP);
     expect(COLUMN_PAN_THRESHOLD_PX).toBe(2);
   });
@@ -148,15 +157,18 @@ describe("table column pan constants", () => {
 
 describe("isColumnPanShadowVisible", () => {
   test("draws nothing at the start of the table", () => {
+    expect.hasAssertions();
     expect(isColumnPanShadowVisible(0)).toBe(false);
     expect(isColumnPanShadowVisible(1)).toBe(false);
   });
 
   test("draws the pinned block's shadow once the columns have moved", () => {
+    expect.hasAssertions();
     expect(isColumnPanShadowVisible(SHADOW_SCROLL_OFFSET)).toBe(true);
   });
 
   test("treats a missing offset as not scrolled", () => {
+    expect.hasAssertions();
     expect(isColumnPanShadowVisible(undefined)).toBe(false);
     expect(isColumnPanShadowVisible(null)).toBe(false);
   });

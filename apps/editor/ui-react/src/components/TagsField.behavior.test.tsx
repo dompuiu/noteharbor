@@ -14,6 +14,7 @@ afterEach(() => {
 
 describe("HighlightMatch edge cases", () => {
   test("returns plain text when the query is empty or does not match", () => {
+    expect.hasAssertions();
     const { container, rerender } = render(
       <HighlightMatch text="silver" query="" />,
     );
@@ -27,6 +28,7 @@ describe("HighlightMatch edge cases", () => {
 
 describe("TagsField behaviors", () => {
   test("exposes focus, select, and add through its ref", () => {
+    expect.hasAssertions();
     const onChange = vi.fn(),
       onCreate = vi.fn(),
       ref = {
@@ -59,6 +61,7 @@ describe("TagsField behaviors", () => {
   });
 
   test("reports height on layout and observer updates", () => {
+    expect.hasAssertions();
     FakeResizeObserver.instances = [];
     vi.stubGlobal("ResizeObserver", FakeResizeObserver);
     const onHeightChange = vi.fn(),
@@ -87,6 +90,7 @@ describe("TagsField behaviors", () => {
   });
 
   test("debounces onSearch with the normalized draft", () => {
+    expect.hasAssertions();
     vi.useFakeTimers();
     const onSearch = vi.fn();
     render(<TagsField onChange={() => {}} onSearch={onSearch} value={[]} />);
@@ -102,6 +106,7 @@ describe("TagsField behaviors", () => {
   });
 
   test("reports too-long, duplicate, and limit notices", () => {
+    expect.hasAssertions();
     const onChange = vi.fn();
     render(
       <TagsField
@@ -133,6 +138,7 @@ describe("TagsField behaviors", () => {
   });
 
   test("handles paste with commas and comma/enter commits", () => {
+    expect.hasAssertions();
     const onChange = vi.fn();
     render(<TagsField onChange={onChange} value={["alpha"]} />);
     {
@@ -153,6 +159,7 @@ describe("TagsField behaviors", () => {
   });
 
   test("opens suggestions on ArrowDown and picks or creates tags", () => {
+    expect.hasAssertions();
     const onChange = vi.fn(),
       onCreate = vi.fn();
     render(
@@ -183,6 +190,7 @@ describe("TagsField behaviors", () => {
   });
 
   test("handles Enter from a closed list with a retained highlight", () => {
+    expect.hasAssertions();
     const onChange = vi.fn();
     render(
       <TagsField
@@ -207,6 +215,7 @@ describe("TagsField behaviors", () => {
   });
 
   test("closes on Escape and opens on double click", () => {
+    expect.hasAssertions();
     render(<TagsField onChange={() => {}} value={[]} vocabulary={["gamma"]} />);
     const input = screen.getByRole("combobox");
 
@@ -227,6 +236,7 @@ describe("TagsField behaviors", () => {
   });
 
   test("hands ArrowDown to the parent when the list cannot open", () => {
+    expect.hasAssertions();
     const onArrowDown = vi.fn();
     render(
       <TagsField

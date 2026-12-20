@@ -22,6 +22,7 @@ afterEach(() => {
 
 describe("useNoteImages previews", () => {
   test("clears scraped images only when present", () => {
+    expect.hasAssertions();
     const { result } = renderHook(() =>
       useNoteImages({ denomination: "20 lei" }),
     );
@@ -44,6 +45,7 @@ describe("useNoteImages previews", () => {
   });
 
   test("shows, moves, and selects image preview pages", () => {
+    expect.hasAssertions();
     const { result } = renderHook(() =>
       useNoteImages({ denomination: "20 lei" }),
     );
@@ -76,6 +78,7 @@ describe("useNoteImages previews", () => {
   });
 
   test("removing the previewed image clears the preview key", () => {
+    expect.hasAssertions();
     const trigger = document.createElement("button");
     document.body.append(trigger);
     {
@@ -108,6 +111,7 @@ describe("useNoteImages previews", () => {
 
 describe("useNoteImages slot edits", () => {
   test("ignores invalid files and tracks thumbnail uploads and deletes", () => {
+    expect.hasAssertions();
     const { result } = renderHook(() =>
         useNoteImages({ denomination: "20 lei" }),
       ),
@@ -132,6 +136,7 @@ describe("useNoteImages slot edits", () => {
   });
 
   test("resets every draft image field", () => {
+    expect.hasAssertions();
     const { result } = renderHook(() =>
       useNoteImages({ denomination: "20 lei" }),
     );

@@ -30,26 +30,32 @@ function seq(prefix: string, from: number, to: number): string[] {
 
 describe("range expansion", () => {
   test("a numeric range becomes one chip per value", () => {
+    expect.hasAssertions();
     expect(values("catalog_number", "22-25")).toEqual(["22", "23", "24", "25"]);
   });
 
   test.each(["M1-M8", "M1-8"])("%s keeps the prefix on every value", (raw) => {
+    expect.hasAssertions();
     expect(values("catalog_number", raw)).toEqual(seq("M", 1, RANGE_END));
   });
 
   test("a descending pair swaps", () => {
+    expect.hasAssertions();
     expect(values("catalog_number", "25-22")).toEqual(["22", "23", "24", "25"]);
   });
 
   test("zero padding is kept", () => {
+    expect.hasAssertions();
     expect(values("catalog_number", "M01-M03")).toEqual(["M01", "M02", "M03"]);
   });
 
   test("one padded side pads the other to the wider width", () => {
+    expect.hasAssertions();
     expect(values("catalog_number", "M01-3")).toEqual(["M01", "M02", "M03"]);
   });
 
   test("a range rides beside comma-separated values", () => {
+    expect.hasAssertions();
     expect(values("grade", "65, 67-69")).toEqual(["65", "67", "68", "69"]);
   });
 });
@@ -64,10 +70,12 @@ describe("literal fallbacks", () => {
     ["-5", ["-5"]],
     ["1-", ["1-"]],
   ])("%s stays one literal value", (raw, expected) => {
+    expect.hasAssertions();
     expect(values("catalog_number", raw)).toEqual(expected);
   });
 
   test("a caller that cannot refuse gets the text verbatim", () => {
+    expect.hasAssertions();
     expect(values("catalog_number", "1-500", { expandRanges: false })).toEqual([
       "1-500",
     ]);
@@ -76,20 +84,24 @@ describe("literal fallbacks", () => {
 
 describe("negation", () => {
   test("! applies to every value of the range", () => {
+    expect.hasAssertions();
     expect(values("catalog_number", "!M1-M3")).toEqual(["!M1", "!M2", "!M3"]);
   });
 });
 
 describe("dedupe", () => {
   test("a value already in the range is not added twice", () => {
+    expect.hasAssertions();
     expect(values("catalog_number", "M1-M3, M2")).toEqual(["M1", "M2", "M3"]);
   });
 
   test("dedupe is case-insensitive", () => {
+    expect.hasAssertions();
     expect(values("catalog_number", "M1-M2, m2")).toEqual(["M1", "M2"]);
   });
 
   test("appending keeps the chips already in the rail", () => {
+    expect.hasAssertions();
     const current = [makeCondition("grade", "PMG")],
       incoming = [
         makeCondition("grade", "pmg"),
@@ -116,6 +128,7 @@ describe("commit modes", () => {
   }
 
   test("Replace clears every field's chips", () => {
+    expect.hasAssertions();
     const current = [
         chip("grading_company", "PMG"),
         chip("catalog_number", "22"),
@@ -129,6 +142,7 @@ describe("commit modes", () => {
   });
 
   test("Replace drops every field, including a negated chip", () => {
+    expect.hasAssertions();
     const current = [
         chip("catalog_number", "22"),
         chip("grading_company", "PMG"),
@@ -142,6 +156,7 @@ describe("commit modes", () => {
   });
 
   test("Add keeps the field's existing chips", () => {
+    expect.hasAssertions();
     const current = [chip("catalog_number", "22")],
       incoming = parseFilterInput("catalog_number", "23").conditions;
 
@@ -154,6 +169,7 @@ describe("commit modes", () => {
 
 describe("the 100 value cap", () => {
   test("a range of exactly 100 values commits", () => {
+    expect.hasAssertions();
     const parsed = parseFilterInput("catalog_number", "1-100");
 
     expect(parsed.tooWide).toBe(false);
@@ -161,6 +177,7 @@ describe("the 100 value cap", () => {
   });
 
   test("a wider range refuses the whole commit", () => {
+    expect.hasAssertions();
     expect(parseFilterInput("catalog_number", "1-101, M1")).toEqual({
       conditions: [],
       tooWide: true,
@@ -168,12 +185,14 @@ describe("the 100 value cap", () => {
   });
 
   test("a wide numeric range is refused rather than read literally", () => {
+    expect.hasAssertions();
     expect(parseFilterInput("serial", "1000-2000").tooWide).toBe(true);
   });
 });
 
 describe("parseFilterInput", () => {
   test("an empty input parses to nothing", () => {
+    expect.hasAssertions();
     expect(parseFilterInput("tags", "  ,  ")).toEqual({
       conditions: [],
       tooWide: false,

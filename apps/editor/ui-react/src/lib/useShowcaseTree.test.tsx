@@ -22,6 +22,7 @@ beforeEach(() => {
 
 describe("useShowcaseTree loading", () => {
   test("stops loading without fetching for an invalid showcase id", () => {
+    expect.hasAssertions();
     const { result } = renderHook(() =>
       useShowcaseTree({ showcaseId: 0, toastHost: null }),
     );
@@ -32,6 +33,7 @@ describe("useShowcaseTree loading", () => {
   });
 
   test("loads nodes and categories and ignores a load that finishes after unmount", async () => {
+    expect.hasAssertions();
     const node = makeShowcaseNode({ id: 2 });
     api.getShowcaseTree.mockResolvedValueOnce({
       showcase_id: 1,
@@ -70,6 +72,7 @@ describe("useShowcaseTree loading", () => {
   });
 
   test("reports load failures with the fallback message", async () => {
+    expect.hasAssertions();
     api.getShowcaseTree.mockRejectedValueOnce("offline");
     const { result } = renderHook(() =>
       useShowcaseTree({ showcaseId: 1, toastHost: null }),
@@ -83,6 +86,7 @@ describe("useShowcaseTree loading", () => {
 
 describe("useShowcaseTree writes", () => {
   test("ignores a server node without an id and patches a real one", async () => {
+    expect.hasAssertions();
     const child = makeShowcaseNode({ id: 6, node_type: "note" });
     api.getShowcaseTree.mockResolvedValueOnce({
       showcase_id: 1,
@@ -113,6 +117,7 @@ describe("useShowcaseTree writes", () => {
   });
 
   test("placeCreated ignores empty batches and appends at the top level", async () => {
+    expect.hasAssertions();
     const { result } = renderHook(() =>
       useShowcaseTree({ showcaseId: 1, toastHost: null }),
     );
@@ -133,6 +138,7 @@ describe("useShowcaseTree writes", () => {
   });
 
   test("placeCreated refetches after a failed reorder and reports the error", async () => {
+    expect.hasAssertions();
     const toastShow = vi.fn(),
       current = makeShowcaseNode({ id: 2 }),
       created = makeShowcaseNode({ id: 7 });
@@ -165,6 +171,7 @@ describe("useShowcaseTree writes", () => {
   });
 
   test("placeCreated keeps the action error when the refetch also fails", async () => {
+    expect.hasAssertions();
     const created = makeShowcaseNode({ id: 7 });
     api.reorderNodes.mockRejectedValueOnce(new Error("reorder failed"));
     api.getShowcaseTree
@@ -184,6 +191,7 @@ describe("useShowcaseTree writes", () => {
   });
 
   test("refreshCategoryPool keeps the current pool on failure", async () => {
+    expect.hasAssertions();
     api.getCategories
       .mockResolvedValueOnce({ categories: [] })
       .mockRejectedValueOnce(new Error("pool down"));

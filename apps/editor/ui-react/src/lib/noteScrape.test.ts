@@ -12,6 +12,7 @@ import { emptyNoteForm } from "./noteForm";
 
 describe("scraped field mapping", () => {
   test("maps a PMG certificate, including its description fields", () => {
+    expect.hasAssertions();
     expect(
       mapScrapedFields(
         {
@@ -37,6 +38,7 @@ describe("scraped field mapping", () => {
   });
 
   test("reads a watermark out of PMG signatures when the field is absent", () => {
+    expect.hasAssertions();
     expect(
       mapScrapedFields(
         { signatures_vignettes: "Wmk: 1000; Sg: A" },
@@ -46,6 +48,7 @@ describe("scraped field mapping", () => {
   });
 
   test("normalizes a PCGS display grade and keeps its details as notes", () => {
+    expect.hasAssertions();
     expect(
       mapScrapedFields(
         {
@@ -71,6 +74,7 @@ describe("scraped field mapping", () => {
   });
 
   test("maps the TQG field names", () => {
+    expect.hasAssertions();
     expect(
       mapScrapedFields(
         {
@@ -94,6 +98,7 @@ describe("scraped field mapping", () => {
   });
 
   test("keeps the scraped identity separate from the page URL", () => {
+    expect.hasAssertions();
     expect(inferGradingCompany("https://example.com/note")).toBeNull();
     expect(urlHostname("https://www.example.com/note")).toBe("example.com");
     expect(urlHostname("not a url")).toBe("");
@@ -102,6 +107,7 @@ describe("scraped field mapping", () => {
 
 describe("scrape conflict decisions", () => {
   test("fills empty fields and reports the ones that already have a value", () => {
+    expect.hasAssertions();
     const result = resolveScrapeUpdates(
       {
         ...emptyNoteForm,
@@ -127,6 +133,7 @@ describe("scrape conflict decisions", () => {
   });
 
   test("plans one scrape preview into fills, conflicts, details and images", () => {
+    expect.hasAssertions();
     const plan = planScrapeResult({
       currentForm: {
         ...emptyNoteForm,
@@ -164,6 +171,7 @@ describe("scrape conflict decisions", () => {
   });
 
   test("plans an empty page as no fields", () => {
+    expect.hasAssertions();
     const plan = planScrapeResult({
       currentForm: emptyNoteForm,
       result: { scraped_data: {}, images: [] },
@@ -176,6 +184,7 @@ describe("scrape conflict decisions", () => {
   });
 
   test("turns preview images into slot URLs", () => {
+    expect.hasAssertions();
     expect(
       pendingScrapedImagesFromPreview([
         { type: "front", variant: "full", sourceUrl: "front.jpg" },
@@ -188,6 +197,7 @@ describe("scrape conflict decisions", () => {
   });
 
   test("names the source and the field count in the scrape report", () => {
+    expect.hasAssertions();
     expect(
       formatScrapeSummary({ count: 1, reason: "filled", source: "PMG" }),
     ).toBe("Filled 1 field from PMG.");

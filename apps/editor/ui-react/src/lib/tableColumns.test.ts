@@ -52,6 +52,7 @@ function column(key: string): TableColumn {
 
 describe("table column model", () => {
   test("describes every column once, in render order", () => {
+    expect.hasAssertions();
     expect(tableColumns.map((column) => column.key)).toEqual([
       "reorder",
       "selection",
@@ -91,6 +92,7 @@ describe("table column model", () => {
   });
 
   test("keeps today's filter columns and their match modes", () => {
+    expect.hasAssertions();
     expect(filterColumnKeys).toEqual([
       "catalog_number",
       "denomination",
@@ -139,6 +141,7 @@ describe("table column model", () => {
   });
 
   test("sorts by the display-order id plus the data columns", () => {
+    expect.hasAssertions();
     expect(sortableColumnKeys).toEqual([
       "id",
       "catalog_number",
@@ -157,6 +160,7 @@ describe("table column model", () => {
   });
 
   test("shares the slideshow filter parameters with the filter columns", () => {
+    expect.hasAssertions();
     expect(slideshowFilterKeys).toEqual(filterColumnKeys);
     for (const key of slideshowFilterKeys) {
       expect(column(key).slideshowFilter).toBe(true);
@@ -164,6 +168,7 @@ describe("table column model", () => {
   });
 
   test("derives the picker's choices from hideable metadata", () => {
+    expect.hasAssertions();
     expect(hideableColumns).toEqual(
       tableColumns.filter((column) => column.hideable),
     );
@@ -189,6 +194,7 @@ describe("table column model", () => {
   });
 
   test("keeps the control columns at their compact, content-sized widths", () => {
+    expect.hasAssertions();
     expect(column("reorder")).toMatchObject({ width: 24 });
     expect(column("id")).toMatchObject({ width: 48 });
     expect(column("thumbnail")).toMatchObject({ width: 68 });
@@ -197,10 +203,12 @@ describe("table column model", () => {
   // The actions header has no visible label, so the column only has to fit
   // the 30px row menu button plus the compact 8px of cell padding.
   test("sizes the actions column for the row menu button", () => {
+    expect.hasAssertions();
     expect(column("actions").width).toBe(ACTIONS_COLUMN_WIDTH);
   });
 
   test("gives every data column a positive flex weight", () => {
+    expect.hasAssertions();
     for (const column of tableColumns.filter(
       (entry) => entry.kind === "data",
     )) {
@@ -210,6 +218,7 @@ describe("table column model", () => {
   });
 
   test("marks which columns pin and which stay permanent", () => {
+    expect.hasAssertions();
     expect(
       tableColumns
         .filter((column) => column.sticky)
@@ -231,6 +240,7 @@ describe("table column model", () => {
 
 describe("tableColumnWidths", () => {
   test("keeps control columns exact and scales data columns by weight", () => {
+    expect.hasAssertions();
     const widths = tableColumnWidths(
         tableColumns,
         TABLE_WIDTH,
@@ -282,6 +292,7 @@ describe("tableColumnWidths", () => {
   });
 
   test("shrinks the data columns but not the control columns on a narrow table", () => {
+    expect.hasAssertions();
     const wide = tableColumnWidths(
         tableColumns,
         TABLE_WIDTH,
@@ -299,6 +310,7 @@ describe("tableColumnWidths", () => {
   });
 
   test("gives a hidden column's share to the remaining data columns", () => {
+    expect.hasAssertions();
     const withoutTags = tableColumns.filter((column) => column.key !== "tags"),
       withTags = tableColumnWidths(
         tableColumns,
@@ -319,6 +331,7 @@ describe("tableColumnWidths", () => {
 
 describe("stickyOffsets", () => {
   test("accumulates the declared widths of the pinned columns in table order", () => {
+    expect.hasAssertions();
     expect(stickyOffsets()).toEqual({
       reorder: 0,
       selection: 24,
@@ -329,6 +342,7 @@ describe("stickyOffsets", () => {
   });
 
   test("skips a scrolling column between pinned columns, so the offsets leave no gap", () => {
+    expect.hasAssertions();
     const interleaved = [
       { key: "first", sticky: true, width: 10 },
       { key: "middle", sticky: false, width: 20 },
@@ -339,6 +353,7 @@ describe("stickyOffsets", () => {
   });
 
   test("leaves no gap when a middle pinned column is hidden", () => {
+    expect.hasAssertions();
     const withoutThumbnail = tableColumns.filter(
         (column) => column.key !== "thumbnail",
       ),
@@ -354,6 +369,7 @@ describe("stickyOffsets", () => {
   });
 
   test("gives no offset to scrolling columns", () => {
+    expect.hasAssertions();
     const offsets = stickyOffsets();
 
     expect(offsets.denomination).toBeUndefined();
@@ -361,6 +377,7 @@ describe("stickyOffsets", () => {
   });
 
   test("uses rendered widths when the pinned columns flex", () => {
+    expect.hasAssertions();
     const offsets = stickyOffsets(tableColumns, {
       selection: 50,
       thumbnail: 60,
@@ -383,10 +400,12 @@ describe("stickyOffsets", () => {
 
 describe("lastStickyKey", () => {
   test("marks the right-most pinned column as the end of the block", () => {
+    expect.hasAssertions();
     expect(lastStickyKey(tableColumns)).toBe("catalog_number");
   });
 
   test("moves the end marker when the right-most pinned column is hidden", () => {
+    expect.hasAssertions();
     const withoutCatalog = tableColumns.filter(
       (column) => column.key !== "catalog_number",
     );
@@ -395,16 +414,19 @@ describe("lastStickyKey", () => {
   });
 
   test("has no end marker when nothing pins", () => {
+    expect.hasAssertions();
     expect(lastStickyKey([])).toBeNull();
   });
 });
 
 describe("stickyRightOffsets", () => {
   test("pins the row actions to the right edge", () => {
+    expect.hasAssertions();
     expect(stickyRightOffsets()).toEqual({ actions: 0 });
   });
 
   test("stacks end-pinned columns from the right", () => {
+    expect.hasAssertions();
     const columns = [
       { key: "actions", pin: "end" as const, width: 54 },
       { key: "trailing", pin: "end" as const, width: 20 },
@@ -414,6 +436,7 @@ describe("stickyRightOffsets", () => {
   });
 
   test("ignores left-pinned and scrolling columns", () => {
+    expect.hasAssertions();
     const offsets = stickyRightOffsets(tableColumns);
 
     expect(offsets.reorder).toBeUndefined();
@@ -422,6 +445,7 @@ describe("stickyRightOffsets", () => {
   });
 
   test("uses rendered widths when the end pin flexes", () => {
+    expect.hasAssertions();
     expect(stickyRightOffsets(tableColumns, { actions: 44 })).toEqual({
       actions: 0,
     });
@@ -430,10 +454,12 @@ describe("stickyRightOffsets", () => {
 
 describe("firstPinnedEndKey", () => {
   test("marks the left edge of the right-pinned block", () => {
+    expect.hasAssertions();
     expect(firstPinnedEndKey(tableColumns)).toBe("actions");
   });
 
   test("has no right-pinned edge when nothing pins to the end", () => {
+    expect.hasAssertions();
     expect(
       firstPinnedEndKey(
         tableColumns.filter(
@@ -461,6 +487,7 @@ describe("matchesSearchQuery", () => {
   });
 
   test("searches every data column and tag names", () => {
+    expect.hasAssertions();
     expect(searchColumnKeys).toEqual([
       "catalog_number",
       "denomination",
@@ -485,16 +512,19 @@ describe("matchesSearchQuery", () => {
   });
 
   test("is case-insensitive and substring-based", () => {
+    expect.hasAssertions();
     expect(matchesSearchQuery(searchNote, "fr. 2300")).toBe(true);
     expect(matchesSearchQuery(searchNote, "2300")).toBe(true);
     expect(matchesSearchQuery(searchNote, "  2300  ")).toBe(true);
   });
 
   test("rejects a note that matches none of the fields", () => {
+    expect.hasAssertions();
     expect(matchesSearchQuery(searchNote, "silver certificate")).toBe(false);
   });
 
   test("normalises the denomination so 1000 finds a stored $1,000", () => {
+    expect.hasAssertions();
     const note = { ...searchNote, denomination: "$1,000" };
 
     expect(matchesSearchQuery(note, "1000")).toBe(true);
@@ -504,12 +534,14 @@ describe("matchesSearchQuery", () => {
   });
 
   test("an empty query keeps every note", () => {
+    expect.hasAssertions();
     expect(matchesSearchQuery(searchNote, "")).toBe(true);
     expect(matchesSearchQuery(searchNote, "   ")).toBe(true);
     expect(matchesSearchQuery(searchNote, null)).toBe(true);
   });
 
   test("matches tag names without matching tag ids", () => {
+    expect.hasAssertions();
     expect(matchesSearchQuery(searchNote, "star")).toBe(true);
     expect(matchesSearchQuery(searchNote, "large size")).toBe(true);
     expect(matchesSearchQuery(searchNote, "1,2")).toBe(false);
@@ -518,12 +550,14 @@ describe("matchesSearchQuery", () => {
 
 describe("normalizeDenominationFilterValue", () => {
   test("adds the thousands separators the stored values carry", () => {
+    expect.hasAssertions();
     expect(normalizeDenominationFilterValue("2300")).toBe("2,300");
     expect(normalizeDenominationFilterValue("1234567.50")).toBe("1,234,567.50");
     expect(normalizeDenominationFilterValue(" 1000 ")).toBe("1,000");
   });
 
   test("leaves values it cannot normalise alone", () => {
+    expect.hasAssertions();
     expect(normalizeDenominationFilterValue("$5")).toBe("$5");
     expect(normalizeDenominationFilterValue("")).toBe("");
     expect(normalizeDenominationFilterValue(null)).toBe("");

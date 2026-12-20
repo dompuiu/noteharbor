@@ -98,6 +98,7 @@ beforeEach(() => {
 
 describe("NotesTable orders a column by its value, not by its text", () => {
   test("Date sorts chronologically across mixed date formats", async () => {
+    expect.hasAssertions();
     vi.mocked(getNotes).mockResolvedValue({
       notes: [
         note(1, { denomination: "Year only", issue_date: "1917" }),
@@ -129,6 +130,7 @@ describe("NotesTable orders a column by its value, not by its text", () => {
   });
 
   test("an unreadable date stays at the end in both directions", async () => {
+    expect.hasAssertions();
     vi.mocked(getNotes).mockResolvedValue({
       notes: [
         note(1, { denomination: "Year only", issue_date: "1917" }),
@@ -162,6 +164,7 @@ describe("NotesTable orders a column by its value, not by its text", () => {
   });
 
   test("Denomination sorts by value across Bani and Lei", async () => {
+    expect.hasAssertions();
     vi.mocked(getNotes).mockResolvedValue({
       notes: [
         note(1, { denomination: "1,000 Lei" }),
@@ -190,6 +193,7 @@ describe("NotesTable orders a column by its value, not by its text", () => {
   });
 
   test("Grade sorts numerically and reads as a graded value", async () => {
+    expect.hasAssertions();
     vi.mocked(getNotes).mockResolvedValue({
       notes: [
         note(1, { denomination: "A", grade: "66 EPQ" }),

@@ -74,6 +74,7 @@ beforeEach(() => {
 
 describe("NotesTable with no collections", () => {
   test("shows the empty-library prompt instead of a plain empty table", async () => {
+    expect.hasAssertions();
     renderEmptyLibrary();
 
     expect(await screen.findByText(/No collections yet/)).toBeInTheDocument();
@@ -88,6 +89,7 @@ describe("NotesTable with no collections", () => {
   // Nothing stored means nothing to reorder, so the footer drops the hint
   // instead of pointing at handles that are not on screen.
   test("the footer names no reorder instruction with an empty library", async () => {
+    expect.hasAssertions();
     renderEmptyLibrary();
 
     await screen.findByText(/No collections yet/);
@@ -99,6 +101,7 @@ describe("NotesTable with no collections", () => {
   });
 
   test("shows no collection selector and disables Add note", async () => {
+    expect.hasAssertions();
     renderEmptyLibrary();
 
     await screen.findByText(/No collections yet/);
@@ -110,6 +113,7 @@ describe("NotesTable with no collections", () => {
   });
 
   test("the a shortcut does not open the create form", async () => {
+    expect.hasAssertions();
     renderEmptyLibrary();
 
     await screen.findByText(/No collections yet/);

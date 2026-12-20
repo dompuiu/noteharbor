@@ -113,6 +113,7 @@ import {
 
   describe("changing a note's collection in the editor", () => {
     test("a changed collection redirects to the destination by default", async () => {
+      expect.hasAssertions();
       const user = userEvent.setup();
       renderEditor();
 
@@ -129,6 +130,7 @@ import {
     });
 
     test("turning the checkbox off keeps the save on this screen", async () => {
+      expect.hasAssertions();
       const user = userEvent.setup();
       {
         const onSaveSuccess = vi.fn();
@@ -157,6 +159,7 @@ import {
     });
 
     test("creating into another collection names it in the redirect", async () => {
+      expect.hasAssertions();
       const user = userEvent.setup();
       renderEditor({ noteId: null });
 
@@ -184,6 +187,7 @@ import {
     });
 
     test("a move to another collection moves both rail counts", async () => {
+      expect.hasAssertions();
       const user = userEvent.setup();
       renderEditor();
 
@@ -203,6 +207,7 @@ import {
     });
 
     test("creating in the current collection stays silent", async () => {
+      expect.hasAssertions();
       const user = userEvent.setup();
       {
         const onSaveSuccess = vi.fn();

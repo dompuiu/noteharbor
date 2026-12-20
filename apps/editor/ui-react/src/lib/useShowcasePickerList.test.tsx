@@ -174,6 +174,7 @@ import { useShowcasePickerList } from "./useShowcasePickerList";
 
   describe("useShowcasePickerList measurements", () => {
     test("handles a missing scroll shell and missing row checkboxes", () => {
+      expect.hasAssertions();
       const { result } = setup({ list: null });
       {
         const { row, checkbox } = makeRow();
@@ -203,6 +204,7 @@ import { useShowcasePickerList } from "./useShowcasePickerList";
     });
 
     test("measures the scrollbar gutter on resize", () => {
+      expect.hasAssertions();
       const list = makeShell({ offsetWidth: DEFAULT_SHELL_OFFSET_WIDTH });
       {
         const { result } = setup({ list });
@@ -216,6 +218,7 @@ import { useShowcasePickerList } from "./useShowcasePickerList";
     });
 
     test("focuses pending rows, scrolls above and below the viewport, and moves with keys", () => {
+      expect.hasAssertions();
       const list = makeShell({ bounds: rect({ top: 100, bottom: 300 }) });
       {
         const firstRow = makeRow(rect({ top: 50, bottom: 90 }));
@@ -247,6 +250,7 @@ import { useShowcasePickerList } from "./useShowcasePickerList";
     });
 
     test("drops a thumbnail preview whose element or shell is missing", () => {
+      expect.hasAssertions();
       const list = makeShell();
       {
         const { result, listRef } = setup({ list });
@@ -284,6 +288,7 @@ import { useShowcasePickerList } from "./useShowcasePickerList";
 
   describe("useShowcasePickerList keyboard guards", () => {
     test("ignores modified keys and non-row controls", () => {
+      expect.hasAssertions();
       const { row, checkbox } = makeRow();
       row.append(checkbox);
       {
@@ -305,6 +310,7 @@ import { useShowcasePickerList } from "./useShowcasePickerList";
     });
 
     test("handles empty lists and all-added lists without moving focus", () => {
+      expect.hasAssertions();
       const empty = setup({ visible: [] });
       {
         const { checkbox } = makeRow();
@@ -339,6 +345,7 @@ import { useShowcasePickerList } from "./useShowcasePickerList";
     });
 
     test("skips disabled added rows and empty edge jumps", () => {
+      expect.hasAssertions();
       const added = setup({ addedIds: new Set([1, 2]) });
       {
         const { row, checkbox } = makeRow();
@@ -357,6 +364,7 @@ import { useShowcasePickerList } from "./useShowcasePickerList";
     });
 
     test("pages through rows and activates a checkbox with Enter", () => {
+      expect.hasAssertions();
       const list = makeShell({ clientHeight: DEFAULT_SHELL_CLIENT_HEIGHT });
       {
         const first = makeRow(rect({ top: 120, bottom: 160 }));
@@ -396,6 +404,7 @@ import { useShowcasePickerList } from "./useShowcasePickerList";
     });
 
     test("removes registered rows and thumbs", () => {
+      expect.hasAssertions();
       const { result } = setup();
       {
         const { row } = makeRow();

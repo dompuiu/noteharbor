@@ -32,6 +32,7 @@ beforeEach(() => {
 
 describe("useClearAppData", () => {
   test("deletes every record after the confirmation and reloads the list", async () => {
+    expect.hasAssertions();
     const onClearResult = vi.fn();
     vi.mocked(clearAppData).mockResolvedValue(undefined);
     {
@@ -50,6 +51,7 @@ describe("useClearAppData", () => {
   });
 
   test("keeps the data when the confirmation is refused", async () => {
+    expect.hasAssertions();
     const requestConfirmation = vi.fn().mockResolvedValue(false),
       { result } = renderHook(() =>
         useClearAppData(options({ requestConfirmation })),
@@ -64,6 +66,7 @@ describe("useClearAppData", () => {
   });
 
   test("refuses to run while the server is busy", async () => {
+    expect.hasAssertions();
     const setError = vi.fn(),
       { result } = renderHook(() =>
         useClearAppData(options({ isBusy: true, setError })),
@@ -78,6 +81,7 @@ describe("useClearAppData", () => {
   });
 
   test("reports a failed clear and stops the spinner", async () => {
+    expect.hasAssertions();
     const setError = vi.fn();
     vi.mocked(clearAppData).mockRejectedValue(new Error("disk is read-only"));
     {

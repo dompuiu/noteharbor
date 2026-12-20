@@ -36,6 +36,7 @@ function Harness({ registerRowElement }: { registerRowElement: () => void }) {
 
 describe("useTableRowHandlers", () => {
   test("registers a row from its initial commit callback ref", () => {
+    expect.hasAssertions();
     const registerRowElement = vi.fn();
     render(<Harness registerRowElement={registerRowElement} />);
 

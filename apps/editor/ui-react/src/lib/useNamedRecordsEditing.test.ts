@@ -37,6 +37,7 @@ function setup(overrides: Record<string, unknown> = {}) {
 
 describe("useNamedRecordsEditing validation", () => {
   test("rejects blank row edits and adds", async () => {
+    expect.hasAssertions();
     const { result } = setup();
 
     act(() => result.current.setDraftName("   "));
@@ -53,6 +54,7 @@ describe("useNamedRecordsEditing validation", () => {
   });
 
   test("cancelling an edit refocuses the row and cancelling add focuses add", () => {
+    expect.hasAssertions();
     const { result, options } = setup();
 
     act(() => result.current.beginEdit(records[0]));
@@ -66,6 +68,7 @@ describe("useNamedRecordsEditing validation", () => {
   });
 
   test("an unchanged name cancels the edit with focus", async () => {
+    expect.hasAssertions();
     const { result, options } = setup();
     act(() => result.current.beginEdit(records[0]));
     await act(async () => {
@@ -78,6 +81,7 @@ describe("useNamedRecordsEditing validation", () => {
 
 describe("useNamedRecordsEditing failures and guards", () => {
   test("reports update, create, delete, and default failures", async () => {
+    expect.hasAssertions();
     const { result } = setup({
       onUpdate: vi.fn(async () => {
         throw new Error("update failed");
@@ -117,6 +121,7 @@ describe("useNamedRecordsEditing failures and guards", () => {
   });
 
   test("ignores deleting a default record and keyboard events from inner controls", async () => {
+    expect.hasAssertions();
     const { result, options } = setup();
 
     await act(async () => {
@@ -140,6 +145,7 @@ describe("useNamedRecordsEditing failures and guards", () => {
   });
 
   test("deletes with focus on the neighbour or anchor", async () => {
+    expect.hasAssertions();
     const { result, options } = setup();
 
     await act(async () => {

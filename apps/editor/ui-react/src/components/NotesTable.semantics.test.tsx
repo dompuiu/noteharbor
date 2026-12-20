@@ -146,6 +146,7 @@ beforeEach(() => {
 
 describe("NotesTable semantics", () => {
   test("announces body rows as rows, not as buttons", async () => {
+    expect.hasAssertions();
     const { container } = renderTable();
     await screen.findByText("AAAA");
 
@@ -169,6 +170,7 @@ describe("NotesTable semantics", () => {
   });
 
   test("every header cell is a column header", async () => {
+    expect.hasAssertions();
     const { container } = renderTable();
     await screen.findByText("AAAA");
 
@@ -183,6 +185,7 @@ describe("NotesTable semantics", () => {
   });
 
   test("the denomination links to the note's source URL, not the note", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     renderTable();
     await screen.findByText("AAAA");
@@ -205,6 +208,7 @@ describe("NotesTable semantics", () => {
   });
 
   test("a note without a source URL renders its denomination as text", async () => {
+    expect.hasAssertions();
     renderTable();
     await screen.findByText("BBBB");
 
@@ -214,6 +218,7 @@ describe("NotesTable semantics", () => {
   });
 
   test("the source URL stays reachable from the row menu", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     renderTable();
     await screen.findByText("AAAA");
@@ -229,6 +234,7 @@ describe("NotesTable semantics", () => {
   });
 
   test("arrow keys still move the row cursor", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     renderTable();
     await screen.findByText("AAAA");
@@ -245,6 +251,7 @@ describe("NotesTable semantics", () => {
   });
 
   test("Enter on the focused row still opens the note", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     renderTable();
     await screen.findByText("AAAA");
@@ -258,6 +265,7 @@ describe("NotesTable semantics", () => {
   });
 
   test("clicking the row still opens the note", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     renderTable();
     await screen.findByText("AAAA");
@@ -270,6 +278,7 @@ describe("NotesTable semantics", () => {
   });
 
   test("focus returns to the replacement row after a delete", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     renderTable();
     await screen.findByText("BBBB");
@@ -292,6 +301,7 @@ describe("NotesTable semantics", () => {
   });
 
   test("a click on the selection cell toggles the checkbox", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     renderTable();
     await screen.findByText("AAAA");
@@ -310,6 +320,7 @@ describe("NotesTable semantics", () => {
   });
 
   test("a click on the selection header cell selects every visible row", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     renderTable();
     await screen.findByText("AAAA");

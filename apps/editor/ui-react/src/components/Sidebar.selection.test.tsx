@@ -115,6 +115,7 @@ async function renderApp() {
 }
 
 test("b opens the rail without dropping the selection or the row focus", async () => {
+  expect.hasAssertions();
   const user = userEvent.setup();
   await renderApp();
 
@@ -162,6 +163,7 @@ test("b opens the rail without dropping the selection or the row focus", async (
 });
 
 test("mouse selection survives b and Escape returns to its checkbox", async () => {
+  expect.hasAssertions();
   const user = userEvent.setup();
   await renderApp();
 

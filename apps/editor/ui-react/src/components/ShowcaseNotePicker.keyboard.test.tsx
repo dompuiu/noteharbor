@@ -70,12 +70,14 @@ beforeEach(() => {
 
 describe("ShowcaseNotePicker keyboard navigation", () => {
   test("opens with the filter focused", async () => {
+    expect.hasAssertions();
     const { dialog } = await openPicker();
 
     expect(within(dialog).getByRole("searchbox")).toHaveFocus();
   });
 
   test("Down from the filter lands on the first row and Up returns to it", async () => {
+    expect.hasAssertions();
     const { boxes, dialog, user } = await openPicker(),
       filter = within(dialog).getByRole("searchbox");
 
@@ -94,6 +96,7 @@ describe("ShowcaseNotePicker keyboard navigation", () => {
   });
 
   test("j/k walk the rows like the Table", async () => {
+    expect.hasAssertions();
     const { boxes, dialog, user } = await openPicker();
 
     within(dialog).getByRole("searchbox").focus();
@@ -105,6 +108,7 @@ describe("ShowcaseNotePicker keyboard navigation", () => {
   });
 
   test("Space and Enter toggle the focused note", async () => {
+    expect.hasAssertions();
     const { boxes, dialog, user } = await openPicker();
 
     within(dialog).getByRole("searchbox").focus();
@@ -121,6 +125,7 @@ describe("ShowcaseNotePicker keyboard navigation", () => {
   });
 
   test("Home and End jump to the first and last rows", async () => {
+    expect.hasAssertions();
     const { boxes, dialog, user } = await openPicker();
 
     within(dialog).getByRole("searchbox").focus();
@@ -135,6 +140,7 @@ describe("ShowcaseNotePicker keyboard navigation", () => {
   });
 
   test("PageDown and PageUp move by the visible page", async () => {
+    expect.hasAssertions();
     const { boxes, dialog, user } = await openPicker();
 
     within(dialog).getByRole("searchbox").focus();
@@ -149,6 +155,7 @@ describe("ShowcaseNotePicker keyboard navigation", () => {
   });
 
   test("skips rows that are already attached when walking", async () => {
+    expect.hasAssertions();
     vi.mocked(getAllNotes).mockResolvedValue({
       notes: [note(1), note(2), note(THIRD_NOTE_ID)],
     });
@@ -192,6 +199,7 @@ describe("ShowcaseNotePicker keyboard navigation", () => {
 
 describe("ShowcaseNotePicker table header", () => {
   test("the header checkbox selects and clears the visible window", async () => {
+    expect.hasAssertions();
     const { boxes, dialog, user } = await openPicker(),
       selectAll = within(dialog).getByRole("checkbox", {
         name: "Select all visible notes",
@@ -207,6 +215,7 @@ describe("ShowcaseNotePicker table header", () => {
   });
 
   test("a partial pick leaves the header checkbox indeterminate", async () => {
+    expect.hasAssertions();
     const { boxes, dialog, user } = await openPicker(),
       selectAll = within(dialog).getByRole("checkbox", {
         name: "Select all visible notes",
@@ -223,6 +232,7 @@ describe("ShowcaseNotePicker table header", () => {
 
 describe("ShowcaseNotePicker shell", () => {
   test("the replace finder wears the Add dialog's shell and closes with X", async () => {
+    expect.hasAssertions();
     const onClose = vi.fn(),
       user = userEvent.setup();
 
@@ -265,6 +275,7 @@ describe("ShowcaseNotePicker shell", () => {
   });
 
   test("rows keep their columns aligned in the catalog finder", async () => {
+    expect.hasAssertions();
     const { dialog } = await openPicker(
         {
           singleSelect: true,

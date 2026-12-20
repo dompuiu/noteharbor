@@ -13,6 +13,7 @@ function deferred<T>() {
 
 describe("useAsyncResource", () => {
   test("loads, reports done, and holds the data", async () => {
+    expect.hasAssertions();
     const request = deferred<string[]>(),
       { result } = renderHook(() =>
         useAsyncResource(() => request.promise, [], { initial: [] }),
@@ -30,6 +31,7 @@ describe("useAsyncResource", () => {
   });
 
   test("shows the error's own message and falls back when it has none", async () => {
+    expect.hasAssertions();
     const withMessage = deferred<string[]>(),
       plain = renderHook(() =>
         useAsyncResource(() => withMessage.promise, [], { initial: [] }),
@@ -63,6 +65,7 @@ describe("useAsyncResource", () => {
   });
 
   test("can suppress a failure the shell owns", async () => {
+    expect.hasAssertions();
     const request = deferred<string[]>(),
       { result } = renderHook(() =>
         useAsyncResource(() => request.promise, [], {
@@ -80,6 +83,7 @@ describe("useAsyncResource", () => {
   });
 
   test("runs onStart before the request and only for a real request", async () => {
+    expect.hasAssertions();
     const onStart = vi.fn(),
       { rerender } = renderHook(
         ({ ready }) =>
@@ -99,6 +103,7 @@ describe("useAsyncResource", () => {
   });
 
   test("keeps the old data on failure unless clearOnError is set", async () => {
+    expect.hasAssertions();
     const load = vi
         .fn()
         .mockResolvedValueOnce(["kept"])
@@ -118,6 +123,7 @@ describe("useAsyncResource", () => {
   });
 
   test("clears the old data on failure when clearOnError is set", async () => {
+    expect.hasAssertions();
     const load = vi
         .fn()
         .mockResolvedValueOnce(["kept"])
@@ -136,6 +142,7 @@ describe("useAsyncResource", () => {
   });
 
   test("reload runs the request again and bumps the token", async () => {
+    expect.hasAssertions();
     const load = vi.fn(() => Promise.resolve("done")),
       { result } = renderHook(() =>
         useAsyncResource(load, [], { initial: "" }),
@@ -154,6 +161,7 @@ describe("useAsyncResource", () => {
   });
 
   test("a null request clears the resource and stops loading", async () => {
+    expect.hasAssertions();
     const load = vi.fn(() => null),
       { result } = renderHook(() =>
         useAsyncResource<string[]>(load, [], { initial: [] }),
@@ -165,6 +173,7 @@ describe("useAsyncResource", () => {
   });
 
   test("a resource that is not ready keeps its state and asks for nothing", () => {
+    expect.hasAssertions();
     const load = vi.fn(() => Promise.resolve(["ignored"])),
       { result } = renderHook(() =>
         useAsyncResource(load, [], { initial: [], ready: false }),
@@ -176,6 +185,7 @@ describe("useAsyncResource", () => {
   });
 
   test("a dependency change cancels the reply that is still in flight", async () => {
+    expect.hasAssertions();
     const first = deferred<string[]>(),
       second = deferred<string[]>(),
       loads = [first, second],

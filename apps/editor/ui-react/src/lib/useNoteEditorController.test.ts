@@ -58,6 +58,7 @@ function setup(
 
 describe("useNoteEditorController navigation", () => {
   test("blocks create actions in a new collection", () => {
+    expect.hasAssertions();
     const { result, options } = setup(route(), { isNewCollection: true });
     act(() => {
       result.current.openCreateNote();
@@ -69,6 +70,7 @@ describe("useNoteEditorController navigation", () => {
   });
 
   test("ignores exits when confirmation is open or nothing is dirty", () => {
+    expect.hasAssertions();
     const { result, options } = setup(route(), {
         confirmOpenRef: { current: true },
       }),
@@ -82,6 +84,7 @@ describe("useNoteEditorController navigation", () => {
   });
 
   test("asks before discarding dirty edits and only runs on confirm", async () => {
+    expect.hasAssertions();
     const { result, options } = setup(route()),
       action = vi.fn();
     options.requestConfirmation.mockResolvedValueOnce(false);
@@ -103,6 +106,7 @@ describe("useNoteEditorController navigation", () => {
   });
 
   test("moves between adjacent edits in the table and slideshow", () => {
+    expect.hasAssertions();
     const { result, options } = setup(route({ kind: "edit", noteId: 1 }), {
       slideshowRouteActive: true,
     });
@@ -119,6 +123,7 @@ describe("useNoteEditorController navigation", () => {
   });
 
   test("jumps to a valid position and ignores out-of-range ones", () => {
+    expect.hasAssertions();
     const { result, options } = setup(route({ kind: "edit", noteId: 1 }));
 
     act(() =>
@@ -131,6 +136,7 @@ describe("useNoteEditorController navigation", () => {
   });
 
   test("resolves a create slot whose reference left the filtered order", () => {
+    expect.hasAssertions();
     const { result } = setup(
       route({ kind: "create", afterId: 1, beforeId: null }),
       { orderedNotes: [] },
@@ -143,6 +149,7 @@ describe("useNoteEditorController navigation", () => {
 
 describe("useNoteEditorController effects and saves", () => {
   test("Escape is ignored while a confirmation is open", () => {
+    expect.hasAssertions();
     const { result, options } = setup(route({ kind: "edit", noteId: 1 }), {
       confirmOpenRef: { current: true },
     });
@@ -155,6 +162,7 @@ describe("useNoteEditorController effects and saves", () => {
   });
 
   test("saves with a moved collection, a reordered list, and appended rows", () => {
+    expect.hasAssertions();
     const { result, options } = setup(route({ kind: "edit", noteId: 1 })),
       updated = makeNote({ id: 1, collection_id: 2 }),
       reordered = makeNote({ id: 2, collection_id: 1 });
@@ -194,6 +202,7 @@ describe("useNoteEditorController effects and saves", () => {
   });
 
   test("editor shortcut actions need an editing note", async () => {
+    expect.hasAssertions();
     const { result, options } = setup(route());
 
     await act(async () => {
@@ -205,6 +214,7 @@ describe("useNoteEditorController effects and saves", () => {
   });
 
   test("Add before opens create over the slideshow when editing over it", () => {
+    expect.hasAssertions();
     const { result, options } = setup(route({ kind: "edit", noteId: 1 }), {
       slideshowRouteActive: true,
     });

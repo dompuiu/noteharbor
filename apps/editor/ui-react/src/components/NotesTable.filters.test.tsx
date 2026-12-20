@@ -212,6 +212,7 @@ const {
 
   describe("NotesTable filter chips", () => {
     test("the table opens with one filter field and no chips", async () => {
+      expect.hasAssertions();
       renderTable();
 
       await screen.findByText("AAAA");
@@ -229,6 +230,7 @@ const {
     });
 
     test("the filter field carries an id and a name the browser can see", async () => {
+      expect.hasAssertions();
       renderTable();
 
       await screen.findByText("AAAA");
@@ -239,6 +241,7 @@ const {
     });
 
     test("the field menu marks the current field and focuses the input after a pick", async () => {
+      expect.hasAssertions();
       renderTable();
       const user = userEvent.setup();
 
@@ -264,6 +267,7 @@ const {
     });
 
     test("arrow keys walk the field menu and Home/End jump to the ends", async () => {
+      expect.hasAssertions();
       renderTable();
       const user = userEvent.setup();
 
@@ -305,6 +309,7 @@ const {
     });
 
     test("Enter commits a chip and filters the rows", async () => {
+      expect.hasAssertions();
       renderTable();
       const user = userEvent.setup();
 
@@ -328,6 +333,7 @@ const {
     });
 
     test("typing alone does not filter until Enter", async () => {
+      expect.hasAssertions();
       renderTable();
       const user = userEvent.setup();
 
@@ -353,6 +359,7 @@ const {
     });
 
     test("Add mode keeps two chips on one field ORed", async () => {
+      expect.hasAssertions();
       renderTable();
       const user = userEvent.setup();
 
@@ -368,6 +375,7 @@ const {
     });
 
     test("chips on different fields are ANDed", async () => {
+      expect.hasAssertions();
       renderTable();
       const user = userEvent.setup();
 
@@ -391,6 +399,7 @@ const {
     // per unit is also what lets a long ORed run wrap between chips rather than
     // overflow past the chip block.
     test("a connector and a label are welded to their chip", async () => {
+      expect.hasAssertions();
       renderTable();
       const user = userEvent.setup();
 
@@ -435,6 +444,7 @@ const {
     });
 
     test("the Tags field opens its list only on typing or Down", async () => {
+      expect.hasAssertions();
       vi.mocked(getNotes).mockResolvedValue({
         notes: [
           note(1, {
@@ -495,6 +505,7 @@ const {
     });
 
     test("picking a tag suggestion commits its chip", async () => {
+      expect.hasAssertions();
       vi.mocked(getNotes).mockResolvedValue({
         notes: [
           note(1, {
@@ -533,6 +544,7 @@ const {
     });
 
     test("a tag pick follows Replace and clears every chip", async () => {
+      expect.hasAssertions();
       vi.mocked(getNotes).mockResolvedValue({
         notes: [
           note(1, {
@@ -576,6 +588,7 @@ const {
     });
 
     test("an unknown tag has no create row but still commits on Enter", async () => {
+      expect.hasAssertions();
       vi.mocked(getNotes).mockResolvedValue({
         notes: [
           note(1, {
@@ -609,6 +622,7 @@ const {
     });
 
     test("commas split one input into ORed chips", async () => {
+      expect.hasAssertions();
       renderTable();
       const user = userEvent.setup();
 
@@ -624,6 +638,7 @@ const {
     });
 
     test("a range commits one chip per value and filters by them", async () => {
+      expect.hasAssertions();
       vi.mocked(getNotes).mockResolvedValue({
         notes: [
           note(1, { denomination: "AAAA", catalog_number: "23" }),
@@ -654,6 +669,7 @@ const {
     });
 
     test("a prefixed range commits prefixed chips", async () => {
+      expect.hasAssertions();
       renderTable();
       const user = userEvent.setup();
 
@@ -668,6 +684,7 @@ const {
     });
 
     test("a slideshow link carrying a range opens with expanded chips", async () => {
+      expect.hasAssertions();
       const hash = "#slideshow/1?f_catalog_number=M1-M8";
       window.location.hash = hash;
       // The cold-open chips come from the real hash; the live route reads the
@@ -685,6 +702,7 @@ const {
     });
 
     test("a range wider than 100 refuses the commit and keeps the draft", async () => {
+      expect.hasAssertions();
       renderTable();
       const user = userEvent.setup();
 
@@ -711,6 +729,7 @@ const {
     });
 
     test("the refusal note clears on a successful commit and on reset", async () => {
+      expect.hasAssertions();
       renderTable();
       const user = userEvent.setup();
 
@@ -738,6 +757,7 @@ const {
     });
 
     test("a leading ! negates a chip", async () => {
+      expect.hasAssertions();
       renderTable();
       const user = userEvent.setup();
 
@@ -766,6 +786,7 @@ const {
     });
 
     test("a duplicate value is not added twice", async () => {
+      expect.hasAssertions();
       renderTable();
       const user = userEvent.setup();
 
@@ -782,6 +803,7 @@ const {
     });
 
     test("removing a chip restores the rows", async () => {
+      expect.hasAssertions();
       renderTable();
       const user = userEvent.setup();
 
@@ -802,6 +824,7 @@ const {
     });
 
     test("Clear all removes every chip", async () => {
+      expect.hasAssertions();
       renderTable();
       const user = userEvent.setup();
 
@@ -818,6 +841,7 @@ const {
     });
 
     test("a chip value can be edited in place", async () => {
+      expect.hasAssertions();
       renderTable();
       const user = userEvent.setup();
 
@@ -852,6 +876,7 @@ const {
     });
 
     test("editing a chip to empty removes it", async () => {
+      expect.hasAssertions();
       renderTable();
       const user = userEvent.setup();
 
@@ -878,6 +903,7 @@ const {
     });
 
     test("an uncommitted draft survives a chip removal", async () => {
+      expect.hasAssertions();
       renderTable();
       const user = userEvent.setup();
 
@@ -894,6 +920,7 @@ const {
     });
 
     test("Enter on an empty field adds nothing", async () => {
+      expect.hasAssertions();
       renderTable();
       const user = userEvent.setup();
 
@@ -905,6 +932,7 @@ const {
     });
 
     test("hiding a filtered column drops its chips", async () => {
+      expect.hasAssertions();
       renderTable();
       const user = userEvent.setup();
 
@@ -921,6 +949,7 @@ const {
     });
 
     test("Escape above the table clears the chips", async () => {
+      expect.hasAssertions();
       renderTable();
       const user = userEvent.setup();
 
@@ -940,6 +969,7 @@ const {
     });
 
     test("Escape on a header sort control keeps the chips", async () => {
+      expect.hasAssertions();
       renderTable();
       const user = userEvent.setup();
 
@@ -959,6 +989,7 @@ const {
     });
 
     test("Reset view clears the chips", async () => {
+      expect.hasAssertions();
       renderTable();
       const user = userEvent.setup();
 
@@ -974,6 +1005,7 @@ const {
     });
 
     test("the / key focuses the filter field", async () => {
+      expect.hasAssertions();
       renderTable();
       const user = userEvent.setup();
 
@@ -986,6 +1018,7 @@ const {
     });
 
     test("filters are never written to saved table state", async () => {
+      expect.hasAssertions();
       renderTable();
       const user = userEvent.setup();
 
@@ -1014,6 +1047,7 @@ const {
     });
 
     test("find recomputes when filters change and survives their clear", async () => {
+      expect.hasAssertions();
       renderTable();
       const user = userEvent.setup();
 
@@ -1043,6 +1077,7 @@ const {
     });
 
     test("a saved filter does not come back on a reload", async () => {
+      expect.hasAssertions();
       window.localStorage.setItem(
         "noteharbor.notesTableState.1",
         JSON.stringify({
@@ -1086,6 +1121,7 @@ const {
     ];
 
     test("Replace swaps the field's earlier chip", async () => {
+      expect.hasAssertions();
       vi.mocked(getNotes).mockResolvedValue({ notes: numberedNotes });
       renderTable();
       const user = userEvent.setup();
@@ -1111,6 +1147,7 @@ const {
     });
 
     test("Replace clears another field's chips too", async () => {
+      expect.hasAssertions();
       vi.mocked(getNotes).mockResolvedValue({ notes: numberedNotes });
       renderTable();
       const user = userEvent.setup();
@@ -1133,6 +1170,7 @@ const {
     });
 
     test("one Replace commit may still carry an OR run", async () => {
+      expect.hasAssertions();
       vi.mocked(getNotes).mockResolvedValue({ notes: numberedNotes });
       renderTable();
       const user = userEvent.setup();
@@ -1154,6 +1192,7 @@ const {
     });
 
     test("a later value replaces an expanded range", async () => {
+      expect.hasAssertions();
       vi.mocked(getNotes).mockResolvedValue({ notes: numberedNotes });
       renderTable();
       const user = userEvent.setup();
@@ -1174,6 +1213,7 @@ const {
     });
 
     test("a negated value replaces the earlier chip", async () => {
+      expect.hasAssertions();
       vi.mocked(getNotes).mockResolvedValue({ notes: numberedNotes });
       renderTable();
       const user = userEvent.setup();
@@ -1193,6 +1233,7 @@ const {
     });
 
     test("Shift+Enter flips to Add, keeps the draft and does not commit", async () => {
+      expect.hasAssertions();
       vi.mocked(getNotes).mockResolvedValue({ notes: numberedNotes });
       renderTable();
       const user = userEvent.setup();
@@ -1224,6 +1265,7 @@ const {
     });
 
     test("Shift+Enter with the tag list open flips instead of committing", async () => {
+      expect.hasAssertions();
       vi.mocked(getNotes).mockResolvedValue({ notes: tagNotes });
       renderTable();
       const user = userEvent.setup();
@@ -1253,6 +1295,7 @@ const {
     });
 
     test("a click on the mode control keeps the tag list open", async () => {
+      expect.hasAssertions();
       vi.mocked(getNotes).mockResolvedValue({ notes: tagNotes });
       renderTable();
       const user = userEvent.setup();
@@ -1275,6 +1318,7 @@ const {
     });
 
     test("clicking the mode control flips, keeps the draft and returns focus", async () => {
+      expect.hasAssertions();
       vi.mocked(getNotes).mockResolvedValue({ notes: numberedNotes });
       renderTable();
       const user = userEvent.setup();
@@ -1300,6 +1344,7 @@ const {
     });
 
     test("a tag suggestion pick follows Replace", async () => {
+      expect.hasAssertions();
       vi.mocked(getNotes).mockResolvedValue({ notes: tagNotes });
       renderTable();
       const user = userEvent.setup();
@@ -1340,6 +1385,7 @@ const {
     });
 
     test("a refused range keeps the draft, the chips and the latched mode", async () => {
+      expect.hasAssertions();
       vi.mocked(getNotes).mockResolvedValue({ notes: numberedNotes });
       renderTable();
       const user = userEvent.setup();
@@ -1370,6 +1416,7 @@ const {
     });
 
     test("hiding a filtered column drops its chips and keeps the mode", async () => {
+      expect.hasAssertions();
       renderTable();
       const user = userEvent.setup();
 
@@ -1388,6 +1435,7 @@ const {
     });
 
     test("the latched mode survives a remount", async () => {
+      expect.hasAssertions();
       const { unmount } = renderTable();
       {
         const user = userEvent.setup();
@@ -1405,6 +1453,7 @@ const {
     });
 
     test("the mode control flips from the keyboard and returns focus", async () => {
+      expect.hasAssertions();
       renderTable();
       const user = userEvent.setup();
 
@@ -1428,6 +1477,7 @@ const {
     });
 
     test("at rest the mode control leads the / keycap", async () => {
+      expect.hasAssertions();
       renderTable();
 
       await screen.findByText("AAAA");
@@ -1458,6 +1508,7 @@ const {
     });
 
     test("typing names the commit and the flip key beside it", async () => {
+      expect.hasAssertions();
       renderTable();
       const user = userEvent.setup();
 
@@ -1500,6 +1551,7 @@ const {
       }
 
       test("the idle rail states the Replace default beside the field", async () => {
+        expect.hasAssertions();
         renderTable();
 
         await screen.findByText("AAAA");
@@ -1520,6 +1572,7 @@ const {
       });
 
       test("Add mode restores the OR/AND sentence", async () => {
+        expect.hasAssertions();
         renderTable();
         const user = userEvent.setup();
 
@@ -1533,6 +1586,7 @@ const {
       });
 
       test("the first chip takes the hint's slot, and Clear all puts it back", async () => {
+        expect.hasAssertions();
         renderTable();
         const user = userEvent.setup();
 
@@ -1573,6 +1627,7 @@ const {
     }
 
     test("the filter bar is the card's rail, above the rows", async () => {
+      expect.hasAssertions();
       renderTable();
 
       await screen.findByText("AAAA");
@@ -1601,6 +1656,7 @@ const {
     });
 
     test("a committed filter adds its chips to the rail", async () => {
+      expect.hasAssertions();
       renderTable();
       const user = userEvent.setup();
 
@@ -1616,6 +1672,7 @@ const {
     });
 
     test("the count chip carries the conditions the line cannot show", async () => {
+      expect.hasAssertions();
       // A narrow card forces the plan to hide the last condition.
       rectMock.mockReturnValue({
         width: 320,
@@ -1691,6 +1748,7 @@ const {
     }
 
     test("the chips share the field's line while they fit beside it", async () => {
+      expect.hasAssertions();
       // 1200 − 20 of padding − 400 of field − 200 of controls − two 12px gaps
       // leaves 556px: one short unit fits with its Clear all.
       mockRailWidths(WIDE_RAIL_WIDTH, WIDE_ACTIONS_WIDTH);
@@ -1719,6 +1777,7 @@ const {
     });
 
     test("a lone chip stays on the line even when it truncates", async () => {
+      expect.hasAssertions();
       // 900 − 20 − 400 of field − 380 of controls − the gaps leaves 76px. A
       // single condition never needs a count, so it has nothing to gain from
       // moving down: it stays and truncates.
@@ -1733,6 +1792,7 @@ const {
     });
 
     test("a second chip that would need a +N sends the whole row down", async () => {
+      expect.hasAssertions();
       // The 76px gap is enough for one chip, not two: the inline line would need
       // a `+1`, and a count belongs to a row with room to name what it hides.
       // The chips move down; the long row holds both, so no count is needed
@@ -1768,6 +1828,7 @@ const {
     });
 
     test("the row drops when the field's line has no room at all", async () => {
+      expect.hasAssertions();
       // 640 − 20 − 400 of field − 260 of controls − the gaps leaves nothing, so
       // the chips take the full 620px row whatever they hold.
       mockRailWidths(NARROW_RAIL_WIDTH, NARROW_ACTIONS_WIDTH);
@@ -1787,6 +1848,7 @@ const {
     });
 
     test("the count appears on the own row only when that row is full too", async () => {
+      expect.hasAssertions();
       // Same zero-room rail, 620px of row. Five short filters need more than it
       // has, so the row keeps what fits and names the rest in `+N`.
       mockRailWidths(NARROW_RAIL_WIDTH, NARROW_ACTIONS_WIDTH);
@@ -1828,6 +1890,7 @@ const {
     }
 
     test("Tab leaves the field for the mode control, then Add note", async () => {
+      expect.hasAssertions();
       renderTable();
       const user = userEvent.setup();
 
@@ -1846,6 +1909,7 @@ const {
     });
 
     test("Tab walks the chips before Add note, Find, Reset view and Columns", async () => {
+      expect.hasAssertions();
       renderTable();
       const user = userEvent.setup();
 
@@ -1921,6 +1985,7 @@ const {
     });
 
     test("Shift+Tab walks the chips back to the filter field", async () => {
+      expect.hasAssertions();
       renderTable();
       const user = userEvent.setup();
 

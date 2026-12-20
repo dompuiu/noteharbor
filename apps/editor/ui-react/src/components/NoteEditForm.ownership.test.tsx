@@ -59,6 +59,7 @@ beforeEach(() => {
 
 describe("Note editor ownership toggle", () => {
   test("create mode starts unowned and submits the toggle value", async () => {
+    expect.hasAssertions();
     const onSaveSuccess = vi.fn(),
       user = userEvent.setup();
     renderForm({ noteId: null, onSaveSuccess });
@@ -83,6 +84,7 @@ describe("Note editor ownership toggle", () => {
   });
 
   test("create mode without a change submits unowned", async () => {
+    expect.hasAssertions();
     const onSaveSuccess = vi.fn(),
       user = userEvent.setup();
     renderForm({ noteId: null, onSaveSuccess });
@@ -98,6 +100,7 @@ describe("Note editor ownership toggle", () => {
   });
 
   test("edit mode loads the note's owned flag and saves a flip", async () => {
+    expect.hasAssertions();
     vi.mocked(getNote).mockResolvedValue({
       note: notePayload({ owned: false }),
     });

@@ -39,6 +39,7 @@ afterEach(() => {
 
 describe("TagsCell interactions", () => {
   test("click toggles the popover and cancels scheduled open and close", () => {
+    expect.hasAssertions();
     renderTagsCell();
     const more = screen.getByRole("button", { name: "2 more tags" });
 
@@ -54,6 +55,7 @@ describe("TagsCell interactions", () => {
   });
 
   test("mouse re-enter on the popover cancels the close timer", () => {
+    expect.hasAssertions();
     renderTagsCell();
     const more = screen.getByRole("button", { name: "2 more tags" });
 
@@ -69,6 +71,7 @@ describe("TagsCell interactions", () => {
   });
 
   test("Tab on an open trigger focuses the first popover button", () => {
+    expect.hasAssertions();
     renderTagsCell();
     const more = screen.getByRole("button", { name: "2 more tags" });
 
@@ -78,6 +81,7 @@ describe("TagsCell interactions", () => {
   });
 
   test("Escape returns focus to the trigger", () => {
+    expect.hasAssertions();
     renderTagsCell();
     const more = screen.getByRole("button", { name: "2 more tags" });
 
@@ -91,6 +95,7 @@ describe("TagsCell interactions", () => {
   });
 
   test("Tab moves out of the last popover button", () => {
+    expect.hasAssertions();
     renderTagsCell();
     const more = screen.getByRole("button", { name: "2 more tags" });
 
@@ -110,6 +115,7 @@ describe("TagsCell interactions", () => {
   });
 
   test("Shift+Tab at the first popover button focuses the trigger", () => {
+    expect.hasAssertions();
     renderTagsCell();
     const more = screen.getByRole("button", { name: "2 more tags" });
 
@@ -124,6 +130,7 @@ describe("TagsCell interactions", () => {
   });
 
   test("closes when the trigger disappears under an open popover", () => {
+    expect.hasAssertions();
     const { rerender } = renderTagsCell();
     fireEvent.focus(screen.getByRole("button", { name: "2 more tags" }));
     expect(document.querySelector(".tag-popover")).not.toBeNull();
@@ -143,6 +150,7 @@ describe("TagsCell interactions", () => {
   });
 
   test("clears pending timers on unmount", () => {
+    expect.hasAssertions();
     const first = renderTagsCell(),
       more = screen.getByRole("button", { name: "2 more tags" });
     fireEvent.mouseEnter(more);

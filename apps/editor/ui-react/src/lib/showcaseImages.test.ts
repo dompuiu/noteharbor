@@ -25,18 +25,21 @@ const note = makeNote({
 
 describe("versionedImagePath", () => {
   test("appends the note version to cache-bust", () => {
+    expect.hasAssertions();
     expect(versionedImagePath("/api/images/x.jpg", "7")).toBe(
       "/api/images/x.jpg?v=7",
     );
   });
 
   test("uses & when the path already has a query", () => {
+    expect.hasAssertions();
     expect(versionedImagePath("/api/images/x.jpg?a=1", "7")).toBe(
       "/api/images/x.jpg?a=1&v=7",
     );
   });
 
   test("returns an empty string for a missing path", () => {
+    expect.hasAssertions();
     expect(versionedImagePath(null, "7")).toBe("");
     expect(versionedImagePath("", "7")).toBe("");
   });
@@ -44,6 +47,7 @@ describe("versionedImagePath", () => {
 
 describe("pickNoteImage", () => {
   test("prefers the thumbnail and falls back to full", () => {
+    expect.hasAssertions();
     expect(pickNoteImage(note, "front", "thumbnail")).toBe(
       "/api/images/notes/1/front-thumb.jpg?v=rev-1",
     );
@@ -53,12 +57,14 @@ describe("pickNoteImage", () => {
   });
 
   test("returns an empty string when the slot is missing", () => {
+    expect.hasAssertions();
     expect(pickNoteImage(note, "back")).toBe("");
   });
 });
 
 describe("firstAvailableNoteImage", () => {
   test("prefers front thumbnail, then front full, then the back", () => {
+    expect.hasAssertions();
     expect(firstAvailableNoteImage(note)).toEqual({
       path: "/api/images/notes/1/front-thumb.jpg?v=rev-1",
       type: "front",
@@ -67,6 +73,7 @@ describe("firstAvailableNoteImage", () => {
   });
 
   test("falls back to the back when there is no front", () => {
+    expect.hasAssertions();
     const backOnly = makeNote({
       updated_at: "v1",
       images: [
@@ -86,12 +93,14 @@ describe("firstAvailableNoteImage", () => {
   });
 
   test("returns null when the note has no images", () => {
+    expect.hasAssertions();
     expect(firstAvailableNoteImage(makeNote({ images: [] }))).toBeNull();
   });
 });
 
 describe("pickBackImage", () => {
   test("prefers the back thumbnail and falls back to full", () => {
+    expect.hasAssertions();
     const withBack = makeNote({
       updated_at: "rev-2",
       images: [

@@ -108,6 +108,7 @@ afterEach(() => {
 
 describe("useShowcaseReorder drag lifecycle", () => {
   test("ignores drops and drawer handlers before a drag starts", async () => {
+    expect.hasAssertions();
     const onMove = vi.fn(),
       onReorder = vi.fn(),
       { result } = renderHook(() =>
@@ -136,6 +137,7 @@ describe("useShowcaseReorder drag lifecycle", () => {
   });
 
   test("starts a drag, cancels it with Escape twice, and reports drag state", () => {
+    expect.hasAssertions();
     const onDragState = vi.fn(),
       { result } = renderHook(() => useShowcaseReorder({ nodes, onDragState }));
 
@@ -155,6 +157,7 @@ describe("useShowcaseReorder drag lifecycle", () => {
   });
 
   test("closes an open drawer on Escape before cancelling the drag", () => {
+    expect.hasAssertions();
     vi.useFakeTimers();
     const { result } = renderHook(() => useShowcaseReorder({ nodes }));
 
@@ -186,6 +189,7 @@ describe("useShowcaseReorder drag lifecycle", () => {
   });
 
   test("handles edge drops, non-last after drops, and no-op leaves", () => {
+    expect.hasAssertions();
     const onReorder = vi.fn(),
       { result } = renderHook(() => useShowcaseReorder({ nodes, onReorder }));
 
@@ -224,6 +228,7 @@ describe("useShowcaseReorder drag lifecycle", () => {
   });
 
   test("springs into a container, clears on leave, and restarts on another", () => {
+    expect.hasAssertions();
     vi.useFakeTimers();
     const { result } = renderHook(() =>
       useShowcaseReorder({
@@ -293,6 +298,7 @@ describe("useShowcaseReorder drag lifecycle", () => {
 
 describe("useShowcaseReorder drawers and drops", () => {
   test("tracks drawer row targets, appends on surface, and moves into a container", () => {
+    expect.hasAssertions();
     vi.useFakeTimers();
     const onMove = vi.fn(),
       grouping = node(FIFTH_NODE_ID, {
@@ -366,6 +372,7 @@ describe("useShowcaseReorder drawers and drops", () => {
   });
 
   test("drops drawer rows, rejects missing rows, and appends on the drawer surface", () => {
+    expect.hasAssertions();
     vi.useFakeTimers();
     const onMove = vi.fn(),
       grouping = node(FIFTH_NODE_ID, {
@@ -425,6 +432,7 @@ describe("useShowcaseReorder drawers and drops", () => {
   });
 
   test("drops into a container on the card middle", () => {
+    expect.hasAssertions();
     const onMove = vi.fn(),
       grouping = node(FIFTH_NODE_ID, {
         node_type: "grouping",
@@ -456,6 +464,7 @@ describe("useShowcaseReorder drawers and drops", () => {
   });
 
   test("auto-scrolls a scrollable ancestor and falls back to window scroll", () => {
+    expect.hasAssertions();
     const scrollBy = vi.fn(),
       scroller = document.createElement("div");
     Object.defineProperty(scroller, "scrollHeight", {

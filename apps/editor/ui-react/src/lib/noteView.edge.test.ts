@@ -14,6 +14,7 @@ const tagsField = tagsColumnKey as FilterField;
 
 describe("noteView edge cases", () => {
   test("reads tag names as sortable text", () => {
+    expect.hasAssertions();
     const notes = [
       makeNote({ id: 1, tags: [makeTag({ name: "zeta" })] }),
       makeNote({ id: 2, tags: [makeTag({ name: "alpha" })] }),
@@ -25,6 +26,7 @@ describe("noteView edge cases", () => {
   });
 
   test("parses negated conditions and skips malformed encodings", () => {
+    expect.hasAssertions();
     const parsed = parseConditionsParam(
       "denomination:!%E0%A4%A;catalog_number:!20;invalid;serial:%ZZ",
     );
@@ -39,6 +41,7 @@ describe("noteView edge cases", () => {
   });
 
   test("empty filters match, tag filters without values match, and unknown fields pass", () => {
+    expect.hasAssertions();
     const notes = [
       makeNote({ id: 1, tags: [makeTag({ name: "silver" })] }),
       makeNote({ id: 2, tags: [] }),
@@ -75,6 +78,7 @@ describe("noteView edge cases", () => {
   });
 
   test("negated filters exclude matches", () => {
+    expect.hasAssertions();
     const notes = [
         makeNote({ id: 1, denomination: "20 lei" }),
         makeNote({ id: 2, denomination: "5 lei" }),
@@ -89,6 +93,7 @@ describe("noteView edge cases", () => {
   });
 
   test("does not add a duplicate tag chip", () => {
+    expect.hasAssertions();
     const current = [makeCondition(tagsField, "Silver")],
       next = addTagCondition(current, "silver");
     expect(next).toHaveLength(1);

@@ -74,6 +74,7 @@ function category(id: number, children: ShowcaseNode[] = []): ShowcaseNode {
 
 describe("collectShowcasePreviewNotes", () => {
   test("walks depth-first in display order", () => {
+    expect.hasAssertions();
     const nodes = [
       category(ROOT_CATEGORY_ID, [
         noteNode(FIRST_NOTE_NODE_ID, note(FIRST_NOTE_ID)),
@@ -92,6 +93,7 @@ describe("collectShowcasePreviewNotes", () => {
   });
 
   test("skips empty groupings and categories", () => {
+    expect.hasAssertions();
     const nodes = [
       category(ROOT_CATEGORY_ID, [
         grouping(GROUPING_NODE_ID, [grouping(NESTED_GROUPING_NODE_ID, [])]),
@@ -108,6 +110,7 @@ describe("collectShowcasePreviewNotes", () => {
 
 describe("getShowcasePreviewItems", () => {
   test("expands front then back and drops imageless notes", () => {
+    expect.hasAssertions();
     const both = note(1, ["front", "back"]),
       frontOnly = note(2, ["front"]),
       imageless = makeNote({ id: 3, denomination: "x", images: [] }),
@@ -130,6 +133,7 @@ describe("getShowcasePreviewItems", () => {
   });
 
   test("prefers the full image over the thumbnail", () => {
+    expect.hasAssertions();
     const noteValue = makeNote({
         id: 1,
         denomination: "1",
@@ -152,6 +156,7 @@ describe("getShowcasePreviewItems", () => {
 
 describe("findShowcasePreviewIndex", () => {
   test("finds the exact face and falls back to the node's first item", () => {
+    expect.hasAssertions();
     const items = getShowcasePreviewItems([
       noteNode(FIRST_NOTE_NODE_ID, note(1, ["back"])),
     ]);
@@ -165,6 +170,7 @@ describe("findShowcasePreviewIndex", () => {
 
 describe("preview param", () => {
   test("parses and builds the search string", () => {
+    expect.hasAssertions();
     expect(parseShowcasePreviewParam("410:back")).toEqual({
       kind: "back",
       nodeId: 410,
@@ -190,6 +196,7 @@ describe("preview param", () => {
 
 describe("containing level", () => {
   test("returns the deepest grouping ancestor or null at root", () => {
+    expect.hasAssertions();
     const nodes = [
       category(ROOT_CATEGORY_ID, [
         noteNode(FIRST_NOTE_NODE_ID, note(1)),
@@ -214,6 +221,7 @@ describe("containing level", () => {
 
 describe("showcasePreviewLabel", () => {
   test("names the note without the side", () => {
+    expect.hasAssertions();
     expect(
       showcasePreviewLabel(
         makeNote({

@@ -64,6 +64,7 @@ beforeEach(() => {
 
 describe("ShowcasesProvider", () => {
   test("loads the showcases on mount", async () => {
+    expect.hasAssertions();
     renderProvider();
 
     expect(await screen.findByText("Summer,Vienna")).toBeInTheDocument();
@@ -71,6 +72,7 @@ describe("ShowcasesProvider", () => {
   });
 
   test("creating a showcase appends it without refetching the whole list", async () => {
+    expect.hasAssertions();
     renderProvider();
     await screen.findByText("Summer,Vienna");
 
@@ -91,6 +93,7 @@ describe("ShowcasesProvider", () => {
   });
 
   test("renaming updates the row and the sidebar without refetching", async () => {
+    expect.hasAssertions();
     renderProvider();
     await screen.findByText("Summer,Vienna");
 
@@ -109,6 +112,7 @@ describe("ShowcasesProvider", () => {
   });
 
   test("deleting removes the row and hands back the next showcase", async () => {
+    expect.hasAssertions();
     renderProvider();
     await screen.findByText("Summer,Vienna");
 
@@ -129,6 +133,7 @@ describe("ShowcasesProvider", () => {
   });
 
   test("deleting the last showcase hands back no next showcase", async () => {
+    expect.hasAssertions();
     renderProvider();
     await screen.findByText("Summer,Vienna");
 
@@ -147,6 +152,7 @@ describe("ShowcasesProvider", () => {
   });
 
   test("reordering applies the server order without refetching", async () => {
+    expect.hasAssertions();
     renderProvider();
     await screen.findByText("Summer,Vienna");
 
@@ -168,6 +174,7 @@ describe("ShowcasesProvider", () => {
   });
 
   test("creating appends the server row", async () => {
+    expect.hasAssertions();
     renderProvider();
     await screen.findByText("Summer,Vienna");
     vi.mocked(createShowcase).mockResolvedValue({

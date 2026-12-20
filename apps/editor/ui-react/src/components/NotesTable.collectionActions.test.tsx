@@ -88,6 +88,7 @@ beforeEach(() => {
 
 describe("collection actions in the table header", () => {
   test("the collection title renames in place", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup(),
       onRenameCollection = vi.fn().mockResolvedValue(undefined);
     renderTable({ onRenameCollection });
@@ -123,6 +124,7 @@ describe("collection actions in the table header", () => {
   });
 
   test("the inline rename commits from the Save button beside the name field", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup(),
       onRenameCollection = vi.fn().mockResolvedValue(undefined);
     renderTable({ onRenameCollection });
@@ -156,6 +158,7 @@ describe("collection actions in the table header", () => {
   });
 
   test("the inline rename's Cancel discards the draft without saving", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup(),
       onRenameCollection = vi.fn();
     renderTable({ onRenameCollection });
@@ -181,6 +184,7 @@ describe("collection actions in the table header", () => {
   });
 
   test("Escape cancels an inline rename without saving", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup(),
       onRenameCollection = vi.fn();
     renderTable({ onRenameCollection });
@@ -203,6 +207,7 @@ describe("collection actions in the table header", () => {
   });
 
   test("an empty collection name is refused", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup(),
       onRenameCollection = vi.fn();
     renderTable({ onRenameCollection });
@@ -228,6 +233,7 @@ describe("collection actions in the table header", () => {
   });
 
   test("Escape cannot abandon a rename that is already saving", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     let finishRename: (() => void) | undefined;
     {
@@ -270,6 +276,7 @@ describe("collection actions in the table header", () => {
   });
 
   test("a rejected rename keeps the field and shows the server's message", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup(),
       onRenameCollection = vi
         .fn()
@@ -295,6 +302,7 @@ describe("collection actions in the table header", () => {
   });
 
   test("the collection menu offers rename and delete", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     renderTable({
       onRenameCollection: vi.fn(),
@@ -320,6 +328,7 @@ describe("collection actions in the table header", () => {
   });
 
   test("delete asks first, then runs the action", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup(),
       onDeleteCollection = vi.fn().mockResolvedValue(undefined);
     renderTable({
@@ -343,6 +352,7 @@ describe("collection actions in the table header", () => {
   });
 
   test("cancelling the delete dialog leaves the collection alone", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup(),
       onDeleteCollection = vi.fn();
     renderTable({
@@ -362,6 +372,7 @@ describe("collection actions in the table header", () => {
   });
 
   test("pressing e starts an inline rename instead of opening a route", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     renderTable({ onRenameCollection: vi.fn() });
 
@@ -377,6 +388,7 @@ describe("collection actions in the table header", () => {
   });
 
   test("switching collections closes an open rename", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup(),
       { rerender } = renderTable({ onRenameCollection: vi.fn() });
 

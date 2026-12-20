@@ -90,6 +90,7 @@ function key(
 
 describe("useSidebarController cursor", () => {
   test("opens once, navigates stops, and leaves with focus restoration", () => {
+    expect.hasAssertions();
     const pageButton = document.createElement("button");
     document.body.append(pageButton);
     pageButton.focus();
@@ -121,6 +122,7 @@ describe("useSidebarController cursor", () => {
   });
 
   test("clamps a cursor left past the last stop", () => {
+    expect.hasAssertions();
     const { result, options, rerender } = setup();
 
     act(() => {
@@ -134,6 +136,7 @@ describe("useSidebarController cursor", () => {
   });
 
   test("activates an action stop and runs a new collection action", () => {
+    expect.hasAssertions();
     const { result, nav, options } = setup(),
       actionIndex = result.current.stopIndexByKey.get("new-collection");
     expect(actionIndex).toBeDefined();
@@ -149,6 +152,7 @@ describe("useSidebarController cursor", () => {
   });
 
   test("Enter without an open cursor is ignored", () => {
+    expect.hasAssertions();
     const { result, nav } = setup();
 
     act(() => {
@@ -158,6 +162,7 @@ describe("useSidebarController cursor", () => {
   });
 
   test("leaves and blurs when no page focus target exists", () => {
+    expect.hasAssertions();
     const { result } = setup(),
       blur = vi.spyOn(document.body, "blur").mockImplementation(() => {});
 
@@ -170,6 +175,7 @@ describe("useSidebarController cursor", () => {
 
 describe("useSidebarController drag and reorder", () => {
   test("starts drags, ignores other scopes, and leaves drop targets", () => {
+    expect.hasAssertions();
     const { result } = setup();
     act(() => {
       result.current.updateDropTarget("collection", 2, dragEvent());
@@ -203,6 +209,7 @@ describe("useSidebarController drag and reorder", () => {
   });
 
   test("drops only a dragged row from the same scope", async () => {
+    expect.hasAssertions();
     const { result, options } = setup();
 
     await act(async () => {
@@ -221,6 +228,7 @@ describe("useSidebarController drag and reorder", () => {
   });
 
   test("commits a drop and skips a second request while one is in flight", async () => {
+    expect.hasAssertions();
     let resolve!: () => void;
     const reorderCollections = vi.fn(
         () =>
@@ -254,6 +262,7 @@ describe("useSidebarController drag and reorder", () => {
   });
 
   test("moveRow refuses no-op steps and ignores a second move in flight", async () => {
+    expect.hasAssertions();
     const { result, options } = setup(),
       catalog = result.current.groups.find((group) => group.id === "catalog"),
       collectionItem = sidebarItem(
@@ -289,6 +298,7 @@ describe("useSidebarController drag and reorder", () => {
   });
 
   test("Shift+arrow outside the rail finds no keyboard reorder stop", () => {
+    expect.hasAssertions();
     const { result, nav } = setup();
     document.body.focus();
 
@@ -299,6 +309,7 @@ describe("useSidebarController drag and reorder", () => {
   });
 
   test("pointer down inside the rail does not cancel an active drag", () => {
+    expect.hasAssertions();
     const { result, nav } = setup(),
       child = document.createElement("button");
     nav.append(child);
@@ -322,6 +333,7 @@ describe("useSidebarController drag and reorder", () => {
   });
 
   test("reports failed reorders and new showcase errors", async () => {
+    expect.hasAssertions();
     const reorderShowcases = vi.fn(async () => {
         throw new Error("failed");
       }),

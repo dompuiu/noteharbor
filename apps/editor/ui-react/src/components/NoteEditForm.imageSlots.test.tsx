@@ -73,6 +73,7 @@ beforeEach(() => {
 
 describe("Note editor image slots", () => {
   test("names the Note images group and gives each slot one dropzone action", async () => {
+    expect.hasAssertions();
     await renderForm();
 
     expect(
@@ -90,6 +91,7 @@ describe("Note editor image slots", () => {
   });
 
   test("keeps the four secondary actions behind a menu named for its slot", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     vi.mocked(getNote).mockResolvedValue({
       note: notePayload({
@@ -134,6 +136,7 @@ describe("Note editor image slots", () => {
   });
 
   test("deletes and undoes a stored image from the slot menu", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     vi.mocked(getNote).mockResolvedValue({
       note: notePayload({
@@ -182,6 +185,7 @@ describe("Note editor image slots", () => {
   });
 
   test("Enter, Space, and a click on the already-selected dropzone open its file picker", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup(),
       click = vi
         .spyOn(HTMLInputElement.prototype, "click")
@@ -209,6 +213,7 @@ describe("Note editor image slots", () => {
   });
 
   test("a first click selects a dropzone for pasting and a second opens its file picker", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup(),
       click = vi
         .spyOn(HTMLInputElement.prototype, "click")
@@ -253,6 +258,7 @@ describe("Note editor image slots", () => {
   });
 
   test("a first click selects a slot that already has a picture", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     vi.mocked(getNote).mockResolvedValue({
       note: notePayload({
@@ -280,6 +286,7 @@ describe("Note editor image slots", () => {
   });
 
   test("a click on another slot selects it without opening its picker", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup(),
       click = vi
         .spyOn(HTMLInputElement.prototype, "click")
@@ -306,6 +313,7 @@ describe("Note editor image slots", () => {
   });
 
   test("dragging a file over a slot does not arm its next click", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup(),
       click = vi
         .spyOn(HTMLInputElement.prototype, "click")
@@ -330,6 +338,7 @@ describe("Note editor image slots", () => {
   });
 
   test("leaving a selected dropzone drops the selection", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup(),
       click = vi
         .spyOn(HTMLInputElement.prototype, "click")
@@ -358,6 +367,7 @@ describe("Note editor image slots", () => {
   });
 
   test("a dropped file becomes the slot's pending image", async () => {
+    expect.hasAssertions();
     await renderForm();
 
     fireEvent.drop(
@@ -373,6 +383,7 @@ describe("Note editor image slots", () => {
   });
 
   test("a pasted screenshot becomes the slot's pending image", async () => {
+    expect.hasAssertions();
     await renderForm();
 
     fireEvent.paste(
@@ -394,6 +405,7 @@ describe("Note editor image slots", () => {
   });
 
   test("the Generate thumbnail checkbox stays inline and toggles", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     vi.mocked(getNote).mockResolvedValue({
       note: notePayload({
@@ -430,6 +442,7 @@ describe("Note editor image viewing", () => {
   }
 
   test("offers View only for a full scan that is there", async () => {
+    expect.hasAssertions();
     vi.mocked(getNote).mockResolvedValue({
       note: noteWithFullScans(["front"]),
     });
@@ -448,6 +461,7 @@ describe("Note editor image viewing", () => {
   });
 
   test("opens the Image popover on the scan and returns focus on close", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     vi.mocked(getNote).mockResolvedValue({
       note: noteWithFullScans(["front"]),
@@ -486,6 +500,7 @@ describe("Note editor image viewing", () => {
   });
 
   test("pages between the two full scans and switches side", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     vi.mocked(getNote).mockResolvedValue({
       note: noteWithFullScans(["front", "back"]),
@@ -512,6 +527,7 @@ describe("Note editor image viewing", () => {
   });
 
   test("a back-only note names its one page and leaves Front inert", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     vi.mocked(getNote).mockResolvedValue({ note: noteWithFullScans(["back"]) });
     await renderForm();
@@ -533,6 +549,7 @@ describe("Note editor image viewing", () => {
   });
 
   test("a pending upload opens as the note's back scan", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     await renderForm();
 
@@ -558,6 +575,7 @@ describe("Note editor image viewing", () => {
   });
 
   test("the popover paints the stored full scan", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     vi.mocked(getNote).mockResolvedValue({
       note: noteWithFullScans(["front"]),
@@ -585,6 +603,7 @@ describe("Note editor image viewing", () => {
   });
 
   test("the editor's note walk stays still while the popover is open", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup(),
       onNavigateNext = vi.fn();
     vi.mocked(getNote).mockResolvedValue({
@@ -610,6 +629,7 @@ describe("Note editor image viewing", () => {
   });
 
   test("the editor's save shortcut waits while the popover is open", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     vi.mocked(getNote).mockResolvedValue({
       note: noteWithFullScans(["front"]),

@@ -232,6 +232,7 @@ import { getNotes } from "../lib/api";
   });
 
   test("find floats over the view and leaves the field in place", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     {
       const { container } = renderTable();
@@ -280,6 +281,7 @@ import { getNotes } from "../lib/api";
 
   describe("NotesTable find", () => {
     test("Ctrl/Cmd+F opens an empty find bar and focuses its input", async () => {
+      expect.hasAssertions();
       const user = userEvent.setup();
       {
         const { container } = renderTable();
@@ -296,6 +298,7 @@ import { getNotes } from "../lib/api";
     });
 
     test("the rail's Find button opens the bar too", async () => {
+      expect.hasAssertions();
       const user = userEvent.setup();
       renderTable();
 
@@ -308,6 +311,7 @@ import { getNotes } from "../lib/api";
     });
 
     test("counts notes, marks every match and tints the current one", async () => {
+      expect.hasAssertions();
       const user = userEvent.setup();
       {
         const { container } = renderTable();
@@ -338,6 +342,7 @@ import { getNotes } from "../lib/api";
     });
 
     test("Enter and Shift+Enter step and wrap the current match", async () => {
+      expect.hasAssertions();
       const user = userEvent.setup();
       {
         const { container } = renderTable();
@@ -377,6 +382,7 @@ import { getNotes } from "../lib/api";
     });
 
     test("F3 and Shift+F3 step matches while the input keeps focus", async () => {
+      expect.hasAssertions();
       const user = userEvent.setup();
       {
         const { container } = renderTable();
@@ -418,6 +424,7 @@ import { getNotes } from "../lib/api";
     });
 
     test("one match keeps the arrows disabled", async () => {
+      expect.hasAssertions();
       const user = userEvent.setup();
       renderTable();
 
@@ -433,6 +440,7 @@ import { getNotes } from "../lib/api";
     });
 
     test("centers a match that is outside the virtualized window", async () => {
+      expect.hasAssertions();
       virtualizerCalls.windowed = Array.from(
         { length: 10 },
         (_, index) => index,
@@ -459,6 +467,7 @@ import { getNotes } from "../lib/api";
     });
 
     test("offers to search all notes when filters hide every match", async () => {
+      expect.hasAssertions();
       const user = userEvent.setup();
       renderTable();
 
@@ -493,6 +502,7 @@ import { getNotes } from "../lib/api";
     });
 
     test("says no notes match without filters and offers no fallback", async () => {
+      expect.hasAssertions();
       const user = userEvent.setup();
       {
         const { container } = renderTable();
@@ -512,6 +522,7 @@ import { getNotes } from "../lib/api";
     });
 
     test("Esc clears the query and hands focus to the current match row", async () => {
+      expect.hasAssertions();
       const user = userEvent.setup();
       {
         const { container } = renderTable();
@@ -545,6 +556,7 @@ import { getNotes } from "../lib/api";
     });
 
     test("leaves filters, sort, selection and the URL untouched", async () => {
+      expect.hasAssertions();
       const user = userEvent.setup();
       {
         const { container } = renderTable();
@@ -584,6 +596,7 @@ import { getNotes } from "../lib/api";
     });
 
     test("searches only the visible columns", async () => {
+      expect.hasAssertions();
       window.localStorage.setItem(
         "noteharbor.notesTableState.1",
         JSON.stringify({
@@ -609,6 +622,7 @@ import { getNotes } from "../lib/api";
     });
 
     test("narrows to the committed filter and finds again inside it", async () => {
+      expect.hasAssertions();
       const user = userEvent.setup();
       {
         const { container } = renderTable();
@@ -628,6 +642,7 @@ import { getNotes } from "../lib/api";
     });
 
     test("ANDs whitespace-split terms like the All-fields filter", async () => {
+      expect.hasAssertions();
       const user = userEvent.setup();
       renderTable();
 
@@ -639,6 +654,7 @@ import { getNotes } from "../lib/api";
     });
 
     test("a whitespace-only query stays idle", async () => {
+      expect.hasAssertions();
       const user = userEvent.setup();
       {
         const { container } = renderTable();
@@ -654,6 +670,7 @@ import { getNotes } from "../lib/api";
     });
 
     test("the fallback clears the view and lands on the first match", async () => {
+      expect.hasAssertions();
       const user = userEvent.setup();
       {
         const { container } = renderTable();
@@ -681,6 +698,7 @@ import { getNotes } from "../lib/api";
     });
 
     test("does not offer Search all notes when no note matches at all", async () => {
+      expect.hasAssertions();
       const user = userEvent.setup();
       renderTable();
 
@@ -696,6 +714,7 @@ import { getNotes } from "../lib/api";
     });
 
     test("merges find marks with the marks already painted by filters", async () => {
+      expect.hasAssertions();
       const user = userEvent.setup();
       {
         const { container } = renderTable();
@@ -717,6 +736,7 @@ import { getNotes } from "../lib/api";
     });
 
     test("Meta+F opens find as well", async () => {
+      expect.hasAssertions();
       const user = userEvent.setup();
       renderTable();
 
@@ -727,6 +747,7 @@ import { getNotes } from "../lib/api";
     });
 
     test("does not intercept Ctrl/Cmd+F in the slideshow or a row menu", async () => {
+      expect.hasAssertions();
       const user = userEvent.setup();
       {
         const { container } = renderTable();
@@ -745,6 +766,7 @@ import { getNotes } from "../lib/api";
     });
 
     test("a row menu keeps Ctrl/Cmd+F to the browser", async () => {
+      expect.hasAssertions();
       const user = userEvent.setup();
       {
         const { container } = renderTable();
@@ -764,6 +786,7 @@ import { getNotes } from "../lib/api";
     });
 
     test("never writes find state to saved table state", async () => {
+      expect.hasAssertions();
       const user = userEvent.setup();
       renderTable();
 

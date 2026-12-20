@@ -11,6 +11,7 @@ const LONG_DENOMINATION_DIGITS = 400;
 
 describe("tableColumns edge cases", () => {
   test("denomination parsing and grade tiers handle unreadable values", () => {
+    expect.hasAssertions();
     expect(
       parseDenominationValue("9".repeat(LONG_DENOMINATION_DIGITS)),
     ).toBeNull();
@@ -20,6 +21,7 @@ describe("tableColumns edge cases", () => {
   });
 
   test("columnSearchMatches rejects a blank needle", () => {
+    expect.hasAssertions();
     const column = dataColumns.find((entry) => entry.key === "denomination")!;
 
     expect(

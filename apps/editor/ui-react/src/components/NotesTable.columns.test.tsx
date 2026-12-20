@@ -149,6 +149,7 @@ import { getNotes } from "../lib/api";
 
   describe("NotesTable columns", () => {
     test("every cell carries its column's class, so one CSS rule reaches every column", async () => {
+      expect.hasAssertions();
       const { container } = renderTable();
       await screen.findByText("AAAA");
 
@@ -201,6 +202,7 @@ import { getNotes } from "../lib/api";
     });
 
     test("the Columns control opens the hideable columns as checkboxes", async () => {
+      expect.hasAssertions();
       renderTable();
 
       await screen.findByText("AAAA");
@@ -245,6 +247,7 @@ import { getNotes } from "../lib/api";
     });
 
     test("unchecking a column hides its header and every cell", async () => {
+      expect.hasAssertions();
       renderTable();
 
       await screen.findByText("AAAA");
@@ -270,6 +273,7 @@ import { getNotes } from "../lib/api";
     });
 
     test("the last visible data column cannot be hidden", async () => {
+      expect.hasAssertions();
       renderTable();
 
       await screen.findByText("AAAA");
@@ -298,6 +302,7 @@ import { getNotes } from "../lib/api";
     });
 
     test("permanent columns stay rendered when every hideable column is hidden", async () => {
+      expect.hasAssertions();
       renderTable();
 
       await screen.findByText("AAAA");
@@ -333,6 +338,7 @@ import { getNotes } from "../lib/api";
     });
 
     test("hiding a filtered column clears its filter and chip", async () => {
+      expect.hasAssertions();
       renderTable();
 
       await screen.findByText("AAAA");
@@ -367,6 +373,7 @@ import { getNotes } from "../lib/api";
     });
 
     test("hiding the sorted column returns the table to # ascending", async () => {
+      expect.hasAssertions();
       renderTable();
 
       await screen.findByText("AAAA");
@@ -392,6 +399,7 @@ import { getNotes } from "../lib/api";
     });
 
     test("hiding the # column moves the sort to a rendered sortable column", async () => {
+      expect.hasAssertions();
       renderTable();
 
       await screen.findByText("AAAA");
@@ -421,6 +429,7 @@ import { getNotes } from "../lib/api";
     });
 
     test("the choice is saved per collection and survives a reload", async () => {
+      expect.hasAssertions();
       const { unmount } = renderTable(1);
 
       await screen.findByText("AAAA");
@@ -455,6 +464,7 @@ import { getNotes } from "../lib/api";
     });
 
     test("each collection keeps its own column choice", async () => {
+      expect.hasAssertions();
       const { rerender } = renderTable(1);
 
       await screen.findByText("AAAA");
@@ -493,6 +503,7 @@ import { getNotes } from "../lib/api";
     });
 
     test("sort is saved per collection", async () => {
+      expect.hasAssertions();
       const { rerender } = renderTable(1);
 
       await screen.findByText("AAAA");
@@ -538,6 +549,7 @@ import { getNotes } from "../lib/api";
     });
 
     test("clicking outside or scrolling closes the picker", async () => {
+      expect.hasAssertions();
       renderTable();
 
       await screen.findByText("AAAA");
@@ -561,6 +573,7 @@ import { getNotes } from "../lib/api";
     });
 
     test("Escape closes the picker and returns focus to Columns", async () => {
+      expect.hasAssertions();
       renderTable();
 
       await screen.findByText("AAAA");
@@ -586,6 +599,7 @@ import { getNotes } from "../lib/api";
     });
 
     test("Reset view leaves the column choice alone", async () => {
+      expect.hasAssertions();
       renderTable();
 
       await screen.findByText("AAAA");

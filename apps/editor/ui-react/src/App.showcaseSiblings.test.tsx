@@ -293,6 +293,7 @@ beforeEach(() => {
 
 describe("the sibling chip", () => {
   test("reads 3 siblings and sits outside the card's primary button", async () => {
+    expect.hasAssertions();
     await openShowcase();
 
     expect(chip()).toHaveTextContent("3 siblings");
@@ -300,6 +301,7 @@ describe("the sibling chip", () => {
   });
 
   test("reads 1 sibling in the singular", async () => {
+    expect.hasAssertions();
     await openShowcase(siblingTree(1));
 
     expect(
@@ -308,6 +310,7 @@ describe("the sibling chip", () => {
   });
 
   test("is absent when the count is zero or missing", async () => {
+    expect.hasAssertions();
     await openShowcase([
       categoryNode([
         noteNode(CURRENT_NOTE_NODE_ID, CURRENT, 1, 0),
@@ -323,6 +326,7 @@ describe("the sibling chip", () => {
 
 describe("the compare tray", () => {
   test("opens from the chip with the current note and fresh siblings", async () => {
+    expect.hasAssertions();
     const { tray } = await openTray();
 
     expect(getNoteSiblings).toHaveBeenCalledWith(CURRENT_NOTE_ID);
@@ -348,6 +352,7 @@ describe("the compare tray", () => {
   });
 
   test("the header count comes from the fetched list, not the tree", async () => {
+    expect.hasAssertions();
     vi.mocked(getNoteSiblings).mockResolvedValue([OWNED_SIBLING, SEEN_SIBLING]);
 
     const { tray } = await openTray();
@@ -358,6 +363,7 @@ describe("the compare tray", () => {
   });
 
   test("marks a sibling already in this showcase and disables it", async () => {
+    expect.hasAssertions();
     const { tray } = await openTray(),
       here = within(tray).getByRole("button", {
         name: "Pick 24c · 1920 · 5 lei is in this showcase",
@@ -367,12 +373,14 @@ describe("the compare tray", () => {
   });
 
   test("opens with focus on the first available sibling", async () => {
+    expect.hasAssertions();
     const { tray } = await openTray();
 
     await waitForFirstSiblingFocus(tray);
   });
 
   test("arrows walk the available siblings, skip in-showcase cards, and reach the pinned note", async () => {
+    expect.hasAssertions();
     const { tray, user } = await openTray(),
       owned = within(tray).getByRole("button", {
         name: "Select Pick 23b · 1919 · 2 lei",
@@ -405,6 +413,7 @@ describe("the compare tray", () => {
   });
 
   test("arrows enter the filmstrip from the footer at the walking end", async () => {
+    expect.hasAssertions();
     const { tray, user } = await openTray(),
       cancel = within(tray).getByRole("button", { name: "Cancel" }),
       currentPhoto = within(tray).getByRole("button", {
@@ -426,6 +435,7 @@ describe("the compare tray", () => {
   });
 
   test("Enter selects the focused sibling, then Replace note commits it", async () => {
+    expect.hasAssertions();
     const { tray, user } = await openTray(),
       replace = within(tray).getByRole("button", { name: "Replace note" });
 
@@ -468,6 +478,7 @@ describe("the compare tray", () => {
   });
 
   test("Space selects the focused sibling too", async () => {
+    expect.hasAssertions();
     const { tray, user } = await openTray(),
       replace = within(tray).getByRole("button", { name: "Replace note" });
 
@@ -479,6 +490,7 @@ describe("the compare tray", () => {
   });
 
   test("replaces in place with the selected sibling and undoes it", async () => {
+    expect.hasAssertions();
     const { tray, user } = await openTray();
 
     await user.click(
@@ -514,6 +526,7 @@ describe("the compare tray", () => {
   });
 
   test("Browse all notes closes the tray and opens the existing picker", async () => {
+    expect.hasAssertions();
     const { tray, user } = await openTray();
 
     await user.click(
@@ -531,6 +544,7 @@ describe("the compare tray", () => {
   });
 
   test("the item menu keeps Replace with a note… and adds Siblings (3)…", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     await openShowcase();
 
@@ -556,6 +570,7 @@ describe("the compare tray", () => {
   });
 
   test("shows an inline error and retries the sibling fetch", async () => {
+    expect.hasAssertions();
     vi.mocked(getNoteSiblings).mockRejectedValueOnce(
       new Error("Siblings are offline."),
     );
@@ -580,6 +595,7 @@ describe("the compare tray", () => {
   });
 
   test("all siblings already in the showcase leaves focus on the tray", async () => {
+    expect.hasAssertions();
     vi.mocked(getNoteSiblings).mockResolvedValue([IN_SHOWCASE_SIBLING]);
 
     const { tray } = await openTray();
@@ -595,6 +611,7 @@ describe("the compare tray", () => {
   });
 
   test("Enter on the pinned note opens its preview and returns focus to it", async () => {
+    expect.hasAssertions();
     const { tray, user } = await openTray(),
       currentPhoto = within(tray).getByRole("button", {
         name: "View images of the current note",
@@ -615,6 +632,7 @@ describe("the compare tray", () => {
   });
 
   test("a sibling photo opens the image popover and returns focus on close", async () => {
+    expect.hasAssertions();
     const { tray, user } = await openTray(),
       photo = within(tray).getByRole("button", {
         name: "View images of Pick 23b · 1919 · 2 lei",
@@ -637,6 +655,7 @@ describe("the compare tray", () => {
   });
 
   test("a sibling preview steps, switches sides, and jumps across the sibling images", async () => {
+    expect.hasAssertions();
     const { tray, user } = await openTray(),
       photo = within(tray).getByRole("button", {
         name: "View images of Pick 23b · 1919 · 2 lei",
@@ -683,6 +702,7 @@ describe("the compare tray", () => {
   });
 
   test("Tab visits Item actions, then Show back, then the chip and ownership", async () => {
+    expect.hasAssertions();
     await openShowcase();
     const user = userEvent.setup(),
       card = cardButton("Pick 22a · 1917 · 1 leu");
@@ -708,6 +728,7 @@ describe("the compare tray", () => {
   });
 
   test("Esc, Cancel, and the backdrop close the tray and return focus to the chip", async () => {
+    expect.hasAssertions();
     const { tray, user } = await openTray();
 
     await user.keyboard("{Escape}");

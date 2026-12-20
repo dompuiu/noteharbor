@@ -11,6 +11,7 @@ function renderError(props = {}) {
 
 describe("ConnectionError", () => {
   test("each reason names the part that failed", () => {
+    expect.hasAssertions();
     const { unmount } = render(
       <ConnectionError onRetry={vi.fn()} reason="server" />,
     );
@@ -26,6 +27,7 @@ describe("ConnectionError", () => {
   });
 
   test("an unknown reason falls back to the generic copy", () => {
+    expect.hasAssertions();
     renderError({ reason: "unexpected" });
 
     expect(
@@ -34,6 +36,7 @@ describe("ConnectionError", () => {
   });
 
   test("focus moves to the message and the alert excludes the retry button", () => {
+    expect.hasAssertions();
     renderError();
 
     const heading = screen.getByRole("heading", {
@@ -53,6 +56,7 @@ describe("ConnectionError", () => {
   });
 
   test("the message says the notes are unaffected", () => {
+    expect.hasAssertions();
     renderError();
 
     expect(
@@ -61,6 +65,7 @@ describe("ConnectionError", () => {
   });
 
   test("retry reports the click", async () => {
+    expect.hasAssertions();
     const { onRetry } = renderError(),
       user = userEvent.setup();
 
@@ -70,6 +75,7 @@ describe("ConnectionError", () => {
   });
 
   test("checking disables retry and announces the state", () => {
+    expect.hasAssertions();
     renderError({ checking: true });
 
     const retry = screen.getByRole("button", { name: "Checking…" });

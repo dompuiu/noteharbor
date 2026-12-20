@@ -79,6 +79,9 @@
         ]
       }
     ],
+    // Every Vitest test starts with expect.hasAssertions(), so a test that
+    // stops asserting cannot pass silently.
+    "vitest/prefer-expect-assertions": "error",
     // Style category rules turned off because they conflict with Oxfmt, the
     // app conventions, or a more precise sibling rule.
     // Comments in this tree are technical prose; capitalization is not enforced.
@@ -133,7 +136,6 @@
     "vitest/no-hooks": "off",
     "vitest/require-hook": "off",
     "vitest/max-expects": "off",
-    "vitest/prefer-expect-assertions": "off",
     // Oxfmt owns spacing; padding rules duplicate its layout decisions.
     "vitest/padding-around-after-all-blocks": "off",
     "vitest/padding-around-after-each-blocks": "off",

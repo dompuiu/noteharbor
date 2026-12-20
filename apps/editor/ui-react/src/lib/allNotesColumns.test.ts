@@ -38,6 +38,7 @@ beforeEach(() => {
 
 describe("all notes table state", () => {
   test("defaults to collection order with every column visible", () => {
+    expect.hasAssertions();
     expect(loadAllNotesTableState()).toEqual({
       sortKey: null,
       sortDirection: "asc",
@@ -47,6 +48,7 @@ describe("all notes table state", () => {
   });
 
   test("round-trips the sort and columns", () => {
+    expect.hasAssertions();
     saveAllNotesTableState({
       sortKey: "issue_date",
       sortDirection: "asc",
@@ -61,6 +63,7 @@ describe("all notes table state", () => {
   });
 
   test("keeps the collection sort and drops a sort on a hidden column", () => {
+    expect.hasAssertions();
     window.localStorage.setItem(
       allNotesTableStateStorageKey,
       JSON.stringify({
@@ -86,6 +89,7 @@ describe("all notes table state", () => {
   });
 
   test("ignores an unknown sort key", () => {
+    expect.hasAssertions();
     window.localStorage.setItem(
       allNotesTableStateStorageKey,
       JSON.stringify({
@@ -102,6 +106,7 @@ describe("all notes table state", () => {
   });
 
   test("mirrors every save through the desktop bridge", () => {
+    expect.hasAssertions();
     const setTableState = vi.fn().mockResolvedValue(null);
     installBridge({ setTableState });
 
@@ -118,6 +123,7 @@ describe("all notes table state", () => {
   });
 
   test("hydrates the saved sort from the desktop bridge", async () => {
+    expect.hasAssertions();
     installBridge({
       getTableStates: vi.fn().mockResolvedValue({
         allNotes: {
@@ -137,6 +143,7 @@ describe("all notes table state", () => {
   });
 
   test("a local value wins over the desktop copy", async () => {
+    expect.hasAssertions();
     saveAllNotesTableState({
       sortKey: "grade",
       sortDirection: "desc",

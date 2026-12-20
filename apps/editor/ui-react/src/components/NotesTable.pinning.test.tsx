@@ -147,6 +147,7 @@ beforeEach(() => {
 
 describe("NotesTable pinned identity columns", () => {
   test("keeps the control widths exact and gives every data column a width", async () => {
+    expect.hasAssertions();
     const { container } = renderTable();
     await screen.findByText("Fr. 2300");
 
@@ -174,6 +175,7 @@ describe("NotesTable pinned identity columns", () => {
   });
 
   test("keeps the control widths when tags is hidden", async () => {
+    expect.hasAssertions();
     window.localStorage.setItem(
       "noteharbor.notesTableState.1",
       JSON.stringify({
@@ -192,6 +194,7 @@ describe("NotesTable pinned identity columns", () => {
   });
 
   test("pins the drag cell, selection, display order, thumbnail and catalog at accumulated left offsets", async () => {
+    expect.hasAssertions();
     renderTable();
     await screen.findByText("Fr. 2300");
 
@@ -227,6 +230,7 @@ describe("NotesTable pinned identity columns", () => {
   });
 
   test("pins the matching header cells at the same offsets", async () => {
+    expect.hasAssertions();
     const { container } = renderTable();
     await screen.findByText("Fr. 2300");
 
@@ -256,6 +260,7 @@ describe("NotesTable pinned identity columns", () => {
   });
 
   test("shows the pan shadow only while the columns are scrolled", async () => {
+    expect.hasAssertions();
     const { container } = renderTable();
     await screen.findByText("Fr. 2300");
     {
@@ -279,6 +284,7 @@ describe("NotesTable pinned identity columns", () => {
   });
 
   test("keeps the shadow state in sync when the keyboard pans", async () => {
+    expect.hasAssertions();
     const { container } = renderTable(),
       user = userEvent.setup();
     await screen.findByText("Fr. 2300");
@@ -296,6 +302,7 @@ describe("NotesTable pinned identity columns", () => {
   });
 
   test("a pinned cell stays a pan surface", async () => {
+    expect.hasAssertions();
     const { container } = renderTable(),
       catalog = await screen.findByText("Fr. 2300"),
       scroller = armHorizontalOverflow(container);

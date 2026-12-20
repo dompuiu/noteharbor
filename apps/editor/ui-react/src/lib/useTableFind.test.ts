@@ -90,6 +90,7 @@ describe("useTableFind", () => {
   });
 
   test("opens, searches the painted rows and marks the matches", async () => {
+    expect.hasAssertions();
     const { result, input } = setup();
 
     act(() => result.current.open());
@@ -114,6 +115,7 @@ describe("useTableFind", () => {
   });
 
   test("steps through matches with wrap-around", async () => {
+    expect.hasAssertions();
     const { result } = setup();
 
     act(() => result.current.open());
@@ -128,6 +130,7 @@ describe("useTableFind", () => {
   });
 
   test("falls back to the first match when the current one disappears", async () => {
+    expect.hasAssertions();
     const { result, rerender, props } = setup();
 
     act(() => result.current.open());
@@ -146,6 +149,7 @@ describe("useTableFind", () => {
   });
 
   test("close clears the query and hands the match id to the screen", async () => {
+    expect.hasAssertions();
     const { result, onCloseFocus } = setup();
 
     act(() => result.current.open());
@@ -161,6 +165,7 @@ describe("useTableFind", () => {
   });
 
   test("offers Search all only when the wider scope has a match", async () => {
+    expect.hasAssertions();
     const rows = [note(2, { denomination: "beta" })],
       allRows = [...rows, note(1, { denomination: "alpha" })],
       { result, input, onSearchAll } = setup({
@@ -181,6 +186,7 @@ describe("useTableFind", () => {
   });
 
   test("does not offer Search all for a query nothing can match", async () => {
+    expect.hasAssertions();
     const rows = [note(2, { denomination: "beta" })],
       { result } = setup({ hasActiveFilters: true, rows });
 
@@ -192,6 +198,7 @@ describe("useTableFind", () => {
   });
 
   test("handles Ctrl+F, F3 and Escape", async () => {
+    expect.hasAssertions();
     const { result, onCloseFocus } = setup(),
       { event: openEvent, preventDefault: openPreventDefault } = shortcut({
         ctrlKey: true,
@@ -239,6 +246,7 @@ describe("useTableFind", () => {
   });
 
   test("ignores keys it does not own", () => {
+    expect.hasAssertions();
     const { result } = setup();
 
     expect(result.current.handleShortcut(shortcut({ key: "a" }).event)).toBe(
@@ -253,6 +261,7 @@ describe("useTableFind", () => {
   });
 
   test("resets when the reset key changes", async () => {
+    expect.hasAssertions();
     const { result, rerender, props } = setup({ resetKey: 1 });
 
     act(() => result.current.open());

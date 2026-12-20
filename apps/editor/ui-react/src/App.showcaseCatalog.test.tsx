@@ -304,6 +304,7 @@ describe("a presentation-only showcase", () => {
   }
 
   test("keeps the full view toolbar without placeholders", async () => {
+    expect.hasAssertions();
     const { container } = await openShowcase(presentationOnlyTree());
 
     expect(container.querySelector(".showcase-filter-bar")).not.toBeNull();
@@ -344,6 +345,7 @@ describe("a presentation-only showcase", () => {
   });
 
   test("filters note cards by ownership", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     await openShowcase(presentationOnlyTree());
 
@@ -356,6 +358,7 @@ describe("a presentation-only showcase", () => {
   });
 
   test("switches the note cards between the two layouts", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup(),
       { container } = await openShowcase(presentationOnlyTree());
 
@@ -381,6 +384,7 @@ describe("a presentation-only showcase", () => {
   });
 
   test("a presentation note's footer toggles ownership", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     await openShowcase(presentationOnlyTree());
 
@@ -396,6 +400,7 @@ describe("a presentation-only showcase", () => {
   });
 
   test("a complete presentation showcase wears the Complete chip", async () => {
+    expect.hasAssertions();
     const { container } = await openShowcase([
       categoryNode([noteNode(PRESENTATION_NOTE_NODE_ID, OWNED_NOTE, 1)]),
     ]);
@@ -404,6 +409,7 @@ describe("a presentation-only showcase", () => {
   });
 
   test("reads the note text on the card, with no info tooltip", async () => {
+    expect.hasAssertions();
     const detailed = {
         ...OWNED_NOTE,
         notes: "A printer's mark in the margin.",
@@ -423,6 +429,7 @@ describe("a presentation-only showcase", () => {
   });
 
   test("a note with no catalog metadata still renders", async () => {
+    expect.hasAssertions();
     const bare = makeNote({ id: 150 });
     await openShowcase([categoryNode([noteNode(BARE_NOTE_NODE_ID, bare, 1)])]);
 
@@ -430,6 +437,7 @@ describe("a presentation-only showcase", () => {
   });
 
   test("uses the neutral empty copy without owned cards", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     await openShowcase([
       categoryNode([noteNode(SECOND_PRESENTATION_NODE_ID, SEEN_NOTE, 1)]),
@@ -443,6 +451,7 @@ describe("a presentation-only showcase", () => {
   });
 
   test("presents only the owned notes, like a checklist", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     await openShowcase(presentationOnlyTree());
 
@@ -460,6 +469,7 @@ describe("a presentation-only showcase", () => {
   });
 
   test("a note card can be replaced with another library note in place", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     vi.mocked(getAllNotes).mockResolvedValue({
       notes: [OWNED_NOTE, PICKER_NOTE],
@@ -506,6 +516,7 @@ describe("a presentation-only showcase", () => {
   });
 
   test("keeps the view toolbar on an empty showcase", async () => {
+    expect.hasAssertions();
     vi.mocked(getShowcaseTree).mockResolvedValue({ showcase_id: 1, nodes: [] });
     const { container } = renderAt(SHOWCASE_ROUTES.showcase(1));
 
@@ -544,6 +555,7 @@ describe("the catalog card layouts", () => {
   }
 
   test("offers Library label and Auction rail with Library label by default", async () => {
+    expect.hasAssertions();
     const { container } = await openShowcase(),
       group = await screen.findByRole("group", { name: "Card layout" });
     expect(
@@ -563,6 +575,7 @@ describe("the catalog card layouts", () => {
   });
 
   test("switches layouts, keeps the photo size, and remembers the choice", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup(),
       view = await openShowcase();
 
@@ -619,6 +632,7 @@ describe("the catalog card layouts", () => {
   });
 
   test("an unknown remembered layout falls back to Library label", async () => {
+    expect.hasAssertions();
     window.localStorage.setItem("noteharbor.showcaseCatalogLayout", "gallery");
     await openShowcase();
 
@@ -630,6 +644,7 @@ describe("the catalog card layouts", () => {
   });
 
   test("the Auction rail gives a grouping a rail identity", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup(),
       group = makeShowcaseNode({
         id: 50,
@@ -671,6 +686,7 @@ describe("the catalog card layouts", () => {
   });
 
   test("prints the note's grade in both layouts", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup(),
       graded = note(CATALOG_26_NOTE_ID, {
         catalog_number: "26e",
@@ -707,6 +723,7 @@ describe("the keyboard path through a catalog card", () => {
   // the ownership footer; arrow keys already move the card focus, so the
   // picture is never a dead end. Focus never lands on the drag grip.
   test("the card body leads, then the actions menu, then the ownership label", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup(),
       { container } = await openShowcase(),
       cell = requireElement(
@@ -742,6 +759,7 @@ describe("the keyboard path through a catalog card", () => {
   });
 
   test("the rail layout walks the same path", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup(),
       { container } = await openShowcase();
 
@@ -776,6 +794,7 @@ describe("the keyboard path through a catalog card", () => {
   });
 
   test("an unseen shell walks its body, then its dots", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup(),
       { container } = await openShowcase(),
       cell = requireElement(
@@ -799,6 +818,7 @@ describe("the keyboard path through a catalog card", () => {
 
 describe("the catalog checklist", () => {
   test("prints the owned share beside the meter, not just a percentage", async () => {
+    expect.hasAssertions();
     await openShowcase();
 
     // The meter never needs a hover to say what it measures.
@@ -807,6 +827,7 @@ describe("the catalog checklist", () => {
   });
 
   test("the chips and the meter describe the level you stand in", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup(),
       group = makeShowcaseNode({
         id: 50,
@@ -857,6 +878,7 @@ describe("the catalog checklist", () => {
   });
 
   test("an empty filter at this level offers a way back to every card", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup(),
       group = makeShowcaseNode({
         id: 50,
@@ -885,6 +907,7 @@ describe("the catalog checklist", () => {
   });
 
   test("a failed load names the problem and offers Try again", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     vi.mocked(getShowcaseTree)
       .mockRejectedValueOnce(new Error("The store is offline."))
@@ -905,6 +928,7 @@ describe("the catalog checklist", () => {
   });
 
   test("paints the three card states and the header counts", async () => {
+    expect.hasAssertions();
     const { container } = await openShowcase();
 
     expect(
@@ -981,6 +1005,7 @@ describe("the catalog checklist", () => {
   });
 
   test("the flip chord flips without moving card focus", async () => {
+    expect.hasAssertions();
     const first = note(CATALOG_26_NOTE_ID, {
         catalog_number: "26a",
         denomination: "2 lei",
@@ -1017,6 +1042,7 @@ describe("the catalog checklist", () => {
   });
 
   test("keeps the compact catalog code across photo sizes and moves the width", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup(),
       { container } = await openShowcase(),
       firstCode = () => container.querySelector(".showcase-catalog-code"),
@@ -1038,6 +1064,7 @@ describe("the catalog checklist", () => {
   });
 
   test("the sidebar counts owned over total entries", async () => {
+    expect.hasAssertions();
     const { container } = await openShowcase(),
       marks = [...container.querySelectorAll(".sidebar-link-mark")];
 
@@ -1045,6 +1072,7 @@ describe("the catalog checklist", () => {
   });
 
   test("filters narrow the grid and keep an empty filter calm", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup(),
       tree = [
         categoryNode([
@@ -1087,6 +1115,7 @@ describe("the catalog checklist", () => {
   });
 
   test("the owned label marks the displayed note not owned and Undo restores it", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     await openShowcase();
 
@@ -1127,6 +1156,7 @@ describe("the catalog checklist", () => {
   });
 
   test("clicking a seen card opens the note instead of marking it owned", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup(),
       tree = [
         categoryNode([
@@ -1155,6 +1185,7 @@ describe("the catalog checklist", () => {
   });
 
   test("an unseen shell opens the finder and a picked note replaces it", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     vi.mocked(replaceCatalogEntryWithNote).mockResolvedValue({
       node: noteNode(ENTRY_NODE_ID, PICKER_NOTE, THIRD_POSITION),
@@ -1195,6 +1226,7 @@ describe("the catalog checklist", () => {
   });
 
   test("a reply that leaves the shell is reported instead of toasted as replaced", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     // A server that ignores the conversion answers 200 with the unchanged
     // shell; the canvas must not claim the shell became a note.
@@ -1245,6 +1277,7 @@ describe("the catalog checklist", () => {
   });
 
   test("the item menu offers ownership alongside the item actions, all with icons", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     await openShowcase();
 
@@ -1280,6 +1313,7 @@ describe("the catalog checklist", () => {
   });
 
   test("the item menu edits the displayed note", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     await openShowcase();
 
@@ -1299,6 +1333,7 @@ describe("the catalog checklist", () => {
   });
 
   test("a reload reopens the catalog entry's note editor", async () => {
+    expect.hasAssertions();
     await openShowcase(catalogTree(), "#edit/101");
 
     expect(await screen.findByText("Note editor screen")).toBeInTheDocument();
@@ -1306,6 +1341,7 @@ describe("the catalog checklist", () => {
   });
 
   test("Slideshow lists only owned notes", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     await openShowcase();
 
@@ -1336,6 +1372,7 @@ describe("the catalog checklist", () => {
   });
 
   test("a complete catalog wears the Complete chip", async () => {
+    expect.hasAssertions();
     const tree = [
         categoryNode([noteNode(FIRST_ROOT_CHILD_NODE_ID, OWNED_NOTE, 1)]),
       ],
@@ -1345,6 +1382,7 @@ describe("the catalog checklist", () => {
   });
 
   test("a note leaf in a catalog gets the state treatment but no manager", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup(),
       tree = [
         categoryNode([
@@ -1385,6 +1423,7 @@ describe("the catalog checklist", () => {
 
 describe("placeholders in the one view", () => {
   test("the merged Add dialog creates placeholders with metadata and notes", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     vi.mocked(getShowcaseTree).mockResolvedValue({
       showcase_id: 1,
@@ -1466,6 +1505,7 @@ describe("placeholders in the one view", () => {
   });
 
   test("a shell shows no specimen manager or notes-on-entry affordance", async () => {
+    expect.hasAssertions();
     await openShowcase([
       categoryNode([
         entryNode(
@@ -1489,6 +1529,7 @@ describe("placeholders in the one view", () => {
   });
 
   test("editing shell details writes immediately from its menu", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup(),
       { container } = await openShowcase([
         categoryNode([
@@ -1549,6 +1590,7 @@ describe("placeholders in the one view", () => {
   });
 
   test("removing a shell confirms and deletes immediately", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     await openShowcase([
       categoryNode([

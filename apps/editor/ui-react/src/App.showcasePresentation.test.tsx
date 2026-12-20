@@ -310,6 +310,7 @@ async function openSub() {
 
 describe("browsing a showcase read-only", () => {
   test("lands on expanded Categories with their contents inline", async () => {
+    expect.hasAssertions();
     renderAt(SHOWCASE_ROUTES.showcase(1));
 
     expect(
@@ -328,6 +329,7 @@ describe("browsing a showcase read-only", () => {
   });
 
   test("a Category shows its direct children in manual order", async () => {
+    expect.hasAssertions();
     renderAt(SHOWCASE_ROUTES.showcase(1));
 
     const noteCard = await screen.findByRole("button", {
@@ -342,6 +344,7 @@ describe("browsing a showcase read-only", () => {
   });
 
   test("opening a Grouping shows its direct children", async () => {
+    expect.hasAssertions();
     renderAt(SHOWCASE_ROUTES.showcase(1));
     await openSub();
 
@@ -351,6 +354,7 @@ describe("browsing a showcase read-only", () => {
   });
 
   test("an empty showcase shows its message", async () => {
+    expect.hasAssertions();
     vi.mocked(getShowcaseTree).mockResolvedValue({ showcase_id: 1, nodes: [] });
     renderAt(SHOWCASE_ROUTES.showcase(1));
 
@@ -360,6 +364,7 @@ describe("browsing a showcase read-only", () => {
   });
 
   test("an empty category stays visible so it can be filled", async () => {
+    expect.hasAssertions();
     renderAt(SHOWCASE_ROUTES.showcase(1));
 
     expect(
@@ -376,6 +381,7 @@ describe("browsing a showcase read-only", () => {
 
 describe("view-mode URL sync", () => {
   test("the root has no node parameter and drilling a grouping adds one", async () => {
+    expect.hasAssertions();
     renderAt(SHOWCASE_ROUTES.showcase(1));
     await screen.findByRole("heading", { name: "Summer" });
 
@@ -386,6 +392,7 @@ describe("view-mode URL sync", () => {
   });
 
   test("the breadcrumb moves back to the expanded root", async () => {
+    expect.hasAssertions();
     renderAt(SHOWCASE_ROUTES.showcase(1));
     await openSub();
     expect(currentSearch()).toBe("?node=20");
@@ -402,6 +409,7 @@ describe("view-mode URL sync", () => {
   });
 
   test("a deep link opens the node named in the URL", async () => {
+    expect.hasAssertions();
     renderAt(`${SHOWCASE_ROUTES.showcase(1)}?node=20`);
 
     expect(
@@ -410,6 +418,7 @@ describe("view-mode URL sync", () => {
   });
 
   test("a category deep link shows the expanded root", async () => {
+    expect.hasAssertions();
     renderAt(`${SHOWCASE_ROUTES.showcase(1)}?node=10`);
 
     expect(
@@ -421,6 +430,7 @@ describe("view-mode URL sync", () => {
   });
 
   test("each drill is a history entry so the browser Back button works", async () => {
+    expect.hasAssertions();
     window.history.replaceState(null, "", SHOWCASE_ROUTES.showcase(1));
     render(<BrowserRouter>{shell()}</BrowserRouter>);
     await screen.findByRole("button", { name: "Open grouping Sub" });
@@ -445,6 +455,7 @@ describe("view-mode URL sync", () => {
   });
 
   test("edit mode keeps the drill state out of the URL", async () => {
+    expect.hasAssertions();
     renderAt(SHOWCASE_ROUTES.showcaseEdit(1));
 
     expect(
@@ -460,6 +471,7 @@ describe("view/edit mode switching", () => {
   }
 
   test("a bare showcase URL redirects to the view mode with the drill kept", async () => {
+    expect.hasAssertions();
     renderAt("/portfolio/showcases/1?node=20");
 
     await waitFor(() => {
@@ -472,6 +484,7 @@ describe("view/edit mode switching", () => {
   });
 
   test("a drilled edit URL redirects to the view at the same level", async () => {
+    expect.hasAssertions();
     renderAt(`${SHOWCASE_ROUTES.showcaseEdit(1)}?node=20`);
 
     await waitFor(() => {
@@ -488,6 +501,7 @@ describe("view/edit mode switching", () => {
   });
 
   test("the one view has no Save or Cancel", async () => {
+    expect.hasAssertions();
     renderAt(SHOWCASE_ROUTES.showcase(1));
 
     await screen.findByRole("heading", { name: "Summer" });
@@ -500,6 +514,7 @@ describe("view/edit mode switching", () => {
   });
 
   test("an unresolvable edit entry falls back to the root", async () => {
+    expect.hasAssertions();
     renderAt(`${SHOWCASE_ROUTES.showcaseEdit(1)}?node=999`);
 
     expect(
@@ -513,6 +528,7 @@ describe("view/edit mode switching", () => {
 
 describe("entering a node", () => {
   test("announces the showcase and the drilled grouping in a polite live region", async () => {
+    expect.hasAssertions();
     renderAt(SHOWCASE_ROUTES.showcase(1));
     const status = await screen.findByRole("status");
     expect(status).toHaveAttribute("aria-live", "polite");
@@ -537,6 +553,7 @@ describe("the note card in view mode", () => {
   }
 
   test("hovering reveals the flip control but keeps the front", async () => {
+    expect.hasAssertions();
     const card = await openWithNote();
 
     expect(card.querySelector(".showcase-card-flip")).toBeNull();
@@ -556,6 +573,7 @@ describe("the note card in view mode", () => {
   });
 
   test("clicking the flip control shows the back until focus leaves", async () => {
+    expect.hasAssertions();
     const card = await openWithNote();
 
     await userEvent.hover(card);
@@ -594,6 +612,7 @@ describe("the note card in view mode", () => {
   });
 
   test("focusing never flips; Shift/Ctrl + arrows flip and blur returns", async () => {
+    expect.hasAssertions();
     const card = await openWithNote();
 
     act(() => card.focus());
@@ -627,6 +646,7 @@ describe("the note card in view mode", () => {
   });
 
   test("a tap opens the showcase-wide image preview at the front", async () => {
+    expect.hasAssertions();
     const card = await openWithNote();
 
     fireEvent.click(card);
@@ -651,6 +671,7 @@ describe("the note card in view mode", () => {
   });
 
   test("a reload with ?preview= opens the popover", async () => {
+    expect.hasAssertions();
     renderAt(`${SHOWCASE_ROUTES.showcase(1)}?preview=400%3Afront`);
 
     expect(
@@ -660,6 +681,7 @@ describe("the note card in view mode", () => {
   });
 
   test("the side toggle switches faces inside the note", async () => {
+    expect.hasAssertions();
     const card = await openWithNote();
     fireEvent.click(card);
 
@@ -677,6 +699,7 @@ describe("the note card in view mode", () => {
   });
 
   test("a note without a back offers no back side", async () => {
+    expect.hasAssertions();
     vi.mocked(getShowcaseTree).mockResolvedValue({
       showcase_id: 1,
       nodes: [
@@ -709,6 +732,7 @@ describe("the note card in view mode", () => {
   });
 
   test("the preview pages over the whole showcase and closes back to the level", async () => {
+    expect.hasAssertions();
     const card = await openWithNote();
     fireEvent.click(card);
 
@@ -746,6 +770,7 @@ describe("the note card in view mode", () => {
   });
 
   test("paging from a drilled level back to a root note drops the drill", async () => {
+    expect.hasAssertions();
     renderAt(`${SHOWCASE_ROUTES.showcase(1)}?node=20`);
     const subNote = await screen.findByRole("button", {
       name: "1930 · 10 lei",
@@ -773,6 +798,7 @@ describe("the note card in view mode", () => {
   });
 
   test("a grouping card still drills instead of opening the preview", async () => {
+    expect.hasAssertions();
     renderAt(SHOWCASE_ROUTES.showcase(1));
     await openSub();
     expect(currentSearch()).toBe("?node=20");
@@ -782,6 +808,7 @@ describe("the note card in view mode", () => {
   });
 
   test("a card is focusable and reports its label and pressed state", async () => {
+    expect.hasAssertions();
     const card = await openWithNote();
 
     expect(card.tagName).toBe("BUTTON");
@@ -790,6 +817,7 @@ describe("the note card in view mode", () => {
   });
 
   test("the item menu edits the note", async () => {
+    expect.hasAssertions();
     await openWithNote();
 
     await userEvent.click(
@@ -815,6 +843,7 @@ describe("the note card in view mode", () => {
   });
 
   test("a reload lands back in the note editor, and closing clears it", async () => {
+    expect.hasAssertions();
     renderAt(`${SHOWCASE_ROUTES.showcase(1)}#edit/100`);
 
     expect(await screen.findByText("Note editor screen")).toHaveAttribute(
@@ -835,6 +864,7 @@ describe("the note card in view mode", () => {
   });
 
   test("saving and returning clears the #edit hash", async () => {
+    expect.hasAssertions();
     renderAt(`${SHOWCASE_ROUTES.showcase(1)}#edit/100`);
     await screen.findByText("Note editor screen");
 
@@ -847,6 +877,7 @@ describe("the note card in view mode", () => {
   });
 
   test("saving the note refreshes the showcase row behind the rail count", async () => {
+    expect.hasAssertions();
     renderAt(`${SHOWCASE_ROUTES.showcase(1)}#edit/100`);
     await screen.findByText("Note editor screen");
 
@@ -863,6 +894,7 @@ describe("the note card in view mode", () => {
   });
 
   test("a stale ?node= keeps the reloaded #edit editor open", async () => {
+    expect.hasAssertions();
     renderAt(`${SHOWCASE_ROUTES.showcase(1)}?node=999#edit/100`);
 
     expect(await screen.findByText("Note editor screen")).toHaveAttribute(
@@ -874,6 +906,7 @@ describe("the note card in view mode", () => {
   });
 
   test("a reload keeps the node drill beside the #edit hash", async () => {
+    expect.hasAssertions();
     renderAt(`${SHOWCASE_ROUTES.showcase(1)}?node=20#edit/300`);
 
     expect(await screen.findByText("Note editor screen")).toHaveAttribute(
@@ -890,6 +923,7 @@ describe("the note card in view mode", () => {
   });
 
   test("a #edit hash for a note outside the showcase falls back to the canvas", async () => {
+    expect.hasAssertions();
     renderAt(`${SHOWCASE_ROUTES.showcase(1)}#edit/999`);
 
     await screen.findByRole("heading", { name: "Summer" });
@@ -898,6 +932,7 @@ describe("the note card in view mode", () => {
   });
 
   test("edit mode always shows the front, whatever the pointer does", async () => {
+    expect.hasAssertions();
     renderAt(SHOWCASE_ROUTES.showcaseEdit(1));
 
     const card = await screen.findByRole("button", { name: "1917 · 1 leu" });

@@ -46,6 +46,7 @@ function setup({
 
 describe("useAllNotesRoute filters and sort", () => {
   test("reads collection, conditions, and route sort from the URL", () => {
+    expect.hasAssertions();
     const { result } = setup({
       initialEntry:
         "/all-notes?collection=7&fc=denomination%3A20%20lei&sort=catalog_number&dir=desc",
@@ -59,6 +60,7 @@ describe("useAllNotesRoute filters and sort", () => {
   });
 
   test("falls back to saved sort when the URL has none", () => {
+    expect.hasAssertions();
     const { result } = setup({
       initialEntry: "/all-notes?collection=7",
       savedSort: { sortKey: "owned", sortDirection: "desc" },
@@ -69,6 +71,7 @@ describe("useAllNotesRoute filters and sort", () => {
   });
 
   test("normalizes an unknown route sort and clears collection when empty", () => {
+    expect.hasAssertions();
     const { result } = setup({
       initialEntry: "/all-notes?collection=7&sort=not-a-column",
       savedSort: { sortKey: "owned", sortDirection: "desc" },
@@ -96,6 +99,7 @@ describe("useAllNotesRoute filters and sort", () => {
   });
 
   test("updates conditions, applies tag filters, clears and resets the view", () => {
+    expect.hasAssertions();
     const { result, setSavedSort } = setup({
       initialEntry:
         "/all-notes?collection=4&fc=denomination%3A20&sort=grade&dir=desc",
@@ -140,6 +144,7 @@ describe("useAllNotesRoute filters and sort", () => {
 
 describe("useAllNotesRoute slideshow and previews", () => {
   test("opens, indexes, and closes the slideshow", () => {
+    expect.hasAssertions();
     const { result } = setup();
 
     act(() => result.current.route.openSlideshow(SECOND_NOTE_ID));
@@ -172,6 +177,7 @@ describe("useAllNotesRoute slideshow and previews", () => {
   });
 
   test("opens and closes a preview page", () => {
+    expect.hasAssertions();
     const { result } = setup({ initialEntry: "/all-notes#slideshow/20" });
 
     act(() => result.current.route.handleOpenPreview(SECOND_NOTE_ID, "back"));
@@ -183,6 +189,7 @@ describe("useAllNotesRoute slideshow and previews", () => {
   });
 
   test("moving a preview wraps across pages and notes, and ignores no-ops", () => {
+    expect.hasAssertions();
     const { result } = setup({
       initialEntry: "/all-notes#slideshow/20/preview/front",
       previewKinds: ["front", "back"],
@@ -202,6 +209,7 @@ describe("useAllNotesRoute slideshow and previews", () => {
   });
 
   test("moving a preview handles an unknown preview kind and a missing note", () => {
+    expect.hasAssertions();
     const { result } = setup({
       initialEntry: "/all-notes#slideshow/20/preview/back",
       previewKinds: ["front"],
@@ -215,6 +223,7 @@ describe("useAllNotesRoute slideshow and previews", () => {
   });
 
   test("preview actions return early when no preview is open", () => {
+    expect.hasAssertions();
     const { result } = setup({ initialEntry: "/all-notes" });
 
     act(() => result.current.route.movePreview(1, notes));
@@ -228,6 +237,7 @@ describe("useAllNotesRoute slideshow and previews", () => {
   });
 
   test("jumps to a preview position clamped to the available pages", () => {
+    expect.hasAssertions();
     const { result } = setup({
       initialEntry: "/all-notes#slideshow/20/preview/front",
       previewKinds: ["front", "back"],
@@ -243,6 +253,7 @@ describe("useAllNotesRoute slideshow and previews", () => {
   });
 
   test("jumps a preview to the start or end and reports whether it moved", () => {
+    expect.hasAssertions();
     const { result } = setup({
       initialEntry: "/all-notes#slideshow/20/preview/back",
       previewKinds: ["front", "back"],

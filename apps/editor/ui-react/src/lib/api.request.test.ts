@@ -39,6 +39,7 @@ afterEach(() => {
 // load: a notes request is how a dead server is usually discovered after boot.
 describe("request connection reason", () => {
   test("an unreachable server flags a load as the server", async () => {
+    expect.hasAssertions();
     stubFetch(() => Promise.reject(new TypeError("Failed to fetch")));
 
     await expect(getNotes(COLLECTION_ID)).rejects.toMatchObject({
@@ -47,6 +48,7 @@ describe("request connection reason", () => {
   });
 
   test("a database outage flags the database", async () => {
+    expect.hasAssertions();
     stubFetch(async () =>
       jsonResponse(HTTP_SERVICE_UNAVAILABLE, {
         error: "Database unavailable.",
@@ -59,6 +61,7 @@ describe("request connection reason", () => {
   });
 
   test("any other server answer stays a screen-local generic failure", async () => {
+    expect.hasAssertions();
     stubFetch(async () =>
       jsonResponse(HTTP_INTERNAL_SERVER_ERROR, { error: "boom" }),
     );
@@ -70,6 +73,7 @@ describe("request connection reason", () => {
   });
 
   test("the caller's own abort stays an abort", async () => {
+    expect.hasAssertions();
     const abort = new Error("aborted");
     abort.name = "AbortError";
     stubFetch(() => Promise.reject(abort));
@@ -83,6 +87,7 @@ describe("request connection reason", () => {
 // shell card mid-edit.
 describe("connection failure promotion", () => {
   test("a failed load is left for the screen to promote", async () => {
+    expect.hasAssertions();
     stubFetch(() => Promise.reject(new TypeError("Failed to fetch")));
 
     await expect(getNotes(COLLECTION_ID)).rejects.toMatchObject({
@@ -93,6 +98,7 @@ describe("connection failure promotion", () => {
   });
 
   test("a failed mutation never replaces the screen that made it", async () => {
+    expect.hasAssertions();
     stubFetch(() => Promise.reject(new TypeError("Failed to fetch")));
 
     await expect(

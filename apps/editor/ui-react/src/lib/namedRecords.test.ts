@@ -15,20 +15,24 @@ const THIRD_RECORD_ID = 3,
 
 describe("nextFocusIndex", () => {
   test("has nowhere to go in an empty table", () => {
+    expect.hasAssertions();
     expect(nextFocusIndex([], null, 1)).toBe(-1);
   });
 
   test("starts at the first row from either direction", () => {
+    expect.hasAssertions();
     expect(nextFocusIndex(SAMPLE_RECORD_IDS, null, 1)).toBe(0);
     expect(nextFocusIndex(SAMPLE_RECORD_IDS, null, -1)).toBe(0);
   });
 
   test("stops at the ends instead of wrapping", () => {
+    expect.hasAssertions();
     expect(nextFocusIndex(SAMPLE_RECORD_IDS, 1, -1)).toBe(0);
     expect(nextFocusIndex(SAMPLE_RECORD_IDS, THIRD_RECORD_ID, 1)).toBe(2);
   });
 
   test("steps past a page", () => {
+    expect.hasAssertions();
     const ids = Array.from({ length: RECORD_COUNT }, (_, index) => index + 1);
 
     expect(nextFocusIndex(ids, 1, PAGE_SIZE)).toBe(PAGE_SIZE);
@@ -40,12 +44,14 @@ describe("nextFocusIndex", () => {
 
 describe("pageRowCount", () => {
   test("falls back to a fixed page when the viewport cannot be measured", () => {
+    expect.hasAssertions();
     expect(pageRowCount(null)).toBe(PAGE_SIZE);
   });
 });
 
 describe("placeholderSide", () => {
   test("names the edge under the pointer for the hovered row only", () => {
+    expect.hasAssertions();
     const target = { recordId: 2, placement: "after" as const };
 
     expect(placeholderSide(target, 2)).toBe("after");
@@ -56,6 +62,7 @@ describe("placeholderSide", () => {
 
 describe("showsEmptyRow", () => {
   test("shows only when there is nothing else in the table", () => {
+    expect.hasAssertions();
     expect(showsEmptyRow({ count: 0, isAdding: false, loading: false })).toBe(
       true,
     );

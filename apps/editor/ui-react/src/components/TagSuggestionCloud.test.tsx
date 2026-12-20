@@ -7,6 +7,7 @@ describe("TagSuggestionCloud", () => {
   // The suggestions sit directly under the tags field, so they are the same
   // chip as the ones the field renders, minus the cross.
   test("suggestions reuse the table filter chip surface", () => {
+    expect.hasAssertions();
     render(
       <TagSuggestionCloud
         onSelect={() => {}}
@@ -22,6 +23,7 @@ describe("TagSuggestionCloud", () => {
   });
 
   test("clicking a suggestion adds that tag", async () => {
+    expect.hasAssertions();
     const onSelect = vi.fn(),
       user = userEvent.setup();
     render(
@@ -38,6 +40,7 @@ describe("TagSuggestionCloud", () => {
   });
 
   test("already-selected tags are not suggested", () => {
+    expect.hasAssertions();
     render(
       <TagSuggestionCloud
         onSelect={() => {}}

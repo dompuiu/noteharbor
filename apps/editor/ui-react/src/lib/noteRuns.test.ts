@@ -26,6 +26,7 @@ function note(id: number, displayOrder: number | null = id): Note {
 
 describe("rowRunAt", () => {
   test("bounds a single row by the list edges", () => {
+    expect.hasAssertions();
     expect(rowRunAt(notes, 0)).toEqual({
       start: 0,
       end: 0,
@@ -40,11 +41,13 @@ describe("rowRunAt", () => {
 
 describe("selectedRunFor", () => {
   test("is null for an empty or gapped selection", () => {
+    expect.hasAssertions();
     expect(selectedRunFor(notes, new Set())).toBeNull();
     expect(selectedRunFor(notes, new Set([1, THIRD_NOTE_ID]))).toBeNull();
   });
 
   test("is the whole selection when contiguous", () => {
+    expect.hasAssertions();
     expect(selectedRunFor(notes, new Set([2, THIRD_NOTE_ID]))).toEqual({
       start: 1,
       end: 2,
@@ -57,6 +60,7 @@ describe("selectedRunFor", () => {
 
 describe("moveNotesRun", () => {
   test("moves a row past its neighbour", () => {
+    expect.hasAssertions();
     expect(ids(moveNotesRun(notes, rowRunAt(notes, 1), -1) ?? [])).toEqual([
       2,
       1,
@@ -72,6 +76,7 @@ describe("moveNotesRun", () => {
   });
 
   test("moves a contiguous run as one block", () => {
+    expect.hasAssertions();
     expect(
       ids(
         moveNotesRun(
@@ -84,6 +89,7 @@ describe("moveNotesRun", () => {
   });
 
   test("refuses a move past the edge", () => {
+    expect.hasAssertions();
     expect(moveNotesRun(notes, rowRunAt(notes, 0), -1)).toBeNull();
     expect(moveNotesRun(notes, rowRunAt(notes, LAST_ROW_INDEX), 1)).toBeNull();
     expect(moveNotesRun(notes, null, 1)).toBeNull();
@@ -92,6 +98,7 @@ describe("moveNotesRun", () => {
 
 describe("withDisplayOrder", () => {
   test("renumbers the rows from one", () => {
+    expect.hasAssertions();
     expect(
       withDisplayOrder([
         note(UNSET_DISPLAY_ORDER_NOTE_ID, null),

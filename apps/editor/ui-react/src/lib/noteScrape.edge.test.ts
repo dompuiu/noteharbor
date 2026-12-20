@@ -3,6 +3,7 @@ import { mapScrapedFields } from "./noteScrape";
 
 describe("noteScrape edge cases", () => {
   test("PCGS grades handle missing, non-numeric, and PPQ values", () => {
+    expect.hasAssertions();
     expect(
       mapScrapedFields({}, "https://www.pcgs.com/banknotes/cert/1"),
     ).not.toHaveProperty("grade");
@@ -21,6 +22,7 @@ describe("noteScrape edge cases", () => {
   });
 
   test("issue dates fall back to year and then date fields", () => {
+    expect.hasAssertions();
     expect(
       mapScrapedFields({ year: "1877" }, "https://example.com").issue_date,
     ).toBe("1877");

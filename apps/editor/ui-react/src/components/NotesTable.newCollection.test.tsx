@@ -74,6 +74,7 @@ beforeEach(() => {
 
 describe("NotesTable new collection draft", () => {
   test("focuses the title field and offers exactly one Save and Cancel", async () => {
+    expect.hasAssertions();
     renderNewCollection();
 
     const input = await screen.findByRole("textbox", {
@@ -93,6 +94,7 @@ describe("NotesTable new collection draft", () => {
   });
 
   test("typing reports the draft name and submitting saves it", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup(),
       onNewCollectionNameChange = vi.fn(),
       onSaveNewCollection = vi.fn();
@@ -112,6 +114,7 @@ describe("NotesTable new collection draft", () => {
   });
 
   test("Enter in the draft name saves it like the Save button", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup(),
       onSaveNewCollection = vi.fn();
     renderNewCollection({ onSaveNewCollection });
@@ -127,6 +130,7 @@ describe("NotesTable new collection draft", () => {
   });
 
   test("Escape cancels the draft like Cancel", async () => {
+    expect.hasAssertions();
     const onCancelNewCollection = vi.fn();
     renderNewCollection({ onCancelNewCollection });
 
@@ -141,6 +145,7 @@ describe("NotesTable new collection draft", () => {
   });
 
   test("shows the same empty table without Add note", async () => {
+    expect.hasAssertions();
     const { getNotes } = await import("../lib/api");
     renderNewCollection();
 
@@ -165,6 +170,7 @@ describe("NotesTable new collection draft", () => {
   });
 
   test("surfaces the draft error under the title", async () => {
+    expect.hasAssertions();
     renderNewCollection({
       newCollectionError: "A collection name is required.",
     });

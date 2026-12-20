@@ -44,6 +44,7 @@ function draftImages(
 
 describe("note form state", () => {
   test("turns a note into the editable form and defaults null fields", () => {
+    expect.hasAssertions();
     expect(
       noteToForm(
         makeNote({
@@ -62,6 +63,7 @@ describe("note form state", () => {
   });
 
   test("ignores focus and async UI state when comparing drafts", () => {
+    expect.hasAssertions();
     const state: EditorState = {
       ...draftImages(),
       destinationCollectionId: 1,
@@ -81,6 +83,7 @@ describe("note form state", () => {
   });
 
   test("accepts only a real collection id as the save target", () => {
+    expect.hasAssertions();
     expect(validateNoteDraft({ targetCollectionId: null })).toBe(
       "Select a collection before saving the note.",
     );
@@ -93,6 +96,7 @@ describe("note form state", () => {
 
 describe("note payload", () => {
   test("adds deleted, scraped, pending and generated image fields", () => {
+    expect.hasAssertions();
     const pendingFile = new File(["bytes"], "back.jpg", {
         type: "image/jpeg",
       }),
@@ -133,6 +137,7 @@ describe("saving a note draft", () => {
   };
 
   test("creates a note and returns the reordered list", async () => {
+    expect.hasAssertions();
     const saved = makeNote({ id: 4, denomination: "5 Lei" });
     vi.mocked(createNote).mockResolvedValue({ note: saved });
     vi.mocked(getNotes).mockResolvedValue({ notes: [saved] });
@@ -164,6 +169,7 @@ describe("saving a note draft", () => {
   });
 
   test("moves an edited note without reordering the source", async () => {
+    expect.hasAssertions();
     const saved = makeNote({ id: 1, denomination: "5 Lei" }),
       moved = makeNote({
         id: 1,
@@ -202,6 +208,7 @@ describe("saving a note draft", () => {
 
 describe("ordering after a save", () => {
   test("keeps the server order when the mode is keep", async () => {
+    expect.hasAssertions();
     await expect(
       orderNotesAfterSave({
         collectionId: 1,
@@ -214,6 +221,7 @@ describe("ordering after a save", () => {
   });
 
   test("inserts before the reference note", async () => {
+    expect.hasAssertions();
     vi.mocked(getNotes).mockResolvedValue({
       notes: [makeNote({ id: 1 }), makeNote({ id: 2 }), makeNote({ id: 3 })],
     });

@@ -75,6 +75,7 @@ afterEach(() => {
 });
 
 test("reports the last commit duration and the rows that commit rendered", async () => {
+  expect.hasAssertions();
   const user = userEvent.setup(),
     { container } = render(
       <TablePerfOverlay>
@@ -101,6 +102,7 @@ test("reports the last commit duration and the rows that commit rendered", async
 });
 
 test("a zero-row follow-up commit does not hide rows rendered in its burst", async () => {
+  expect.hasAssertions();
   const user = userEvent.setup(),
     { container } = render(
       <TablePerfOverlay>
@@ -125,6 +127,7 @@ test("a zero-row follow-up commit does not hide rows rendered in its burst", asy
 });
 
 test("keeps its row counter registered across StrictMode effect reruns", async () => {
+  expect.hasAssertions();
   const user = userEvent.setup(),
     { container } = render(
       <StrictMode>
@@ -147,6 +150,7 @@ test("keeps its row counter registered across StrictMode effect reruns", async (
 });
 
 test("removes its row counter global when it unmounts", () => {
+  expect.hasAssertions();
   const { unmount } = render(
     <TablePerfOverlay>
       <Probe />

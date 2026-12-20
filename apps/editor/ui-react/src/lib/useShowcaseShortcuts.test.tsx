@@ -52,6 +52,7 @@ afterEach(() => {
 
 describe("useShowcaseShortcuts", () => {
   test("handles navigation keys with cards and page steps", () => {
+    expect.hasAssertions();
     const section = document.createElement("section"),
       first = makeCard(NOTE_NODE_ID, 0),
       second = makeCard(SECOND_NODE_ID, SECOND_CARD_TOP);
@@ -99,6 +100,7 @@ describe("useShowcaseShortcuts", () => {
   });
 
   test("ignores navigation when there are no cards or no section", () => {
+    expect.hasAssertions();
     const empty = document.createElement("section");
     document.body.append(empty);
     {
@@ -124,6 +126,7 @@ describe("useShowcaseShortcuts", () => {
   });
 
   test("adds after the focused card only when it has a parent", () => {
+    expect.hasAssertions();
     const section = document.createElement("section"),
       card = makeCard(NOTE_NODE_ID);
     section.append(card);
@@ -166,6 +169,7 @@ describe("useShowcaseShortcuts", () => {
   });
 
   test("Escape blurs a focused card, steps up a drilled level, and ignores global guards", () => {
+    expect.hasAssertions();
     const section = document.createElement("section"),
       card = makeCard(NOTE_NODE_ID);
     section.append(card);
@@ -212,6 +216,7 @@ describe("useShowcaseShortcuts", () => {
   });
 
   test("does nothing while disabled or while typing in an editable field", () => {
+    expect.hasAssertions();
     const section = document.createElement("section"),
       card = makeCard(NOTE_NODE_ID);
     section.append(card);
@@ -246,6 +251,7 @@ describe("useShowcaseShortcuts", () => {
   });
 
   test("handles a missing section root", () => {
+    expect.hasAssertions();
     const { result } = renderHook(() =>
       useShowcaseShortcuts({
         sectionRef: { current: null },

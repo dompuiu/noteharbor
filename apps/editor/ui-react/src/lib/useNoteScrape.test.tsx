@@ -88,6 +88,7 @@ import type { NoteFormState } from "./noteForm";
 
   describe("useNoteScrape web flows", () => {
     test("reports no fields and manages the toast timer", async () => {
+      expect.hasAssertions();
       vi.useFakeTimers();
       api.scrapePreview.mockResolvedValue({ scraped_data: {}, images: [] });
       const { result } = setup();
@@ -108,6 +109,7 @@ import type { NoteFormState } from "./noteForm";
     });
 
     test("warns when the scrape maps only a grading company", async () => {
+      expect.hasAssertions();
       api.scrapePreview.mockResolvedValueOnce({
         scraped_data: {},
         images: [],
@@ -123,6 +125,7 @@ import type { NoteFormState } from "./noteForm";
     });
 
     test("fills fields, opens conflicts, edits undo entries, and applies selections", async () => {
+      expect.hasAssertions();
       api.scrapePreview.mockResolvedValueOnce({
         scraped_data: {
           denomination: "10 lei",
@@ -181,6 +184,7 @@ import type { NoteFormState } from "./noteForm";
     });
 
     test("keeps conflicts without replacing values", async () => {
+      expect.hasAssertions();
       api.scrapePreview.mockResolvedValueOnce({
         scraped_data: { denomination: "10 lei" },
         images: [],
@@ -203,6 +207,7 @@ import type { NoteFormState } from "./noteForm";
     });
 
     test("reports timed-out and generic scrape failures", async () => {
+      expect.hasAssertions();
       api.scrapePreview
         .mockRejectedValueOnce(
           new Error("page.goto: Timeout 30000ms exceeded."),
@@ -226,6 +231,7 @@ import type { NoteFormState } from "./noteForm";
     const okResult = { scraped_data: { denomination: "1 leu" }, images: [] };
 
     test("reports a missing desktop bridge", async () => {
+      expect.hasAssertions();
       state.desktop = true;
       state.bridge = null;
       const { result } = setup();
@@ -241,6 +247,7 @@ import type { NoteFormState } from "./noteForm";
     });
 
     test("reports status probe, launch, and generic launch failures", async () => {
+      expect.hasAssertions();
       state.desktop = true;
       state.bridge = {
         getScrapeBrowserStatus: vi
@@ -289,6 +296,7 @@ import type { NoteFormState } from "./noteForm";
     });
 
     test("reuses one readiness probe for concurrent scrapes", async () => {
+      expect.hasAssertions();
       const status = deferred<{ available: boolean }>();
       state.desktop = true;
       state.bridge = {
@@ -318,6 +326,7 @@ import type { NoteFormState } from "./noteForm";
     });
 
     test("polls until the browser ready timeout", async () => {
+      expect.hasAssertions();
       vi.useFakeTimers();
       state.desktop = true;
       state.bridge = {
@@ -342,6 +351,7 @@ import type { NoteFormState } from "./noteForm";
     });
 
     test("relaunches once when scraping finds a dead CDP browser", async () => {
+      expect.hasAssertions();
       state.desktop = true;
       const getScrapeBrowserStatus = vi
         .fn()
@@ -368,6 +378,7 @@ import type { NoteFormState } from "./noteForm";
     });
 
     test("stops when the relaunched browser is not ready", async () => {
+      expect.hasAssertions();
       state.desktop = true;
       const getScrapeBrowserStatus = vi
         .fn()
@@ -396,6 +407,7 @@ import type { NoteFormState } from "./noteForm";
     });
 
     test("reset clears pending scrape state", async () => {
+      expect.hasAssertions();
       state.desktop = true;
       state.bridge = {
         getScrapeBrowserStatus: vi.fn().mockResolvedValue({ available: true }),

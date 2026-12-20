@@ -93,6 +93,7 @@ function key(
 
 describe("useTableShortcuts row navigation and selection escapes", () => {
   test("pages and jumps to the first and last row", () => {
+    expect.hasAssertions();
     const options = makeOptions({
       selectedIdsRef: { current: [1] },
     });
@@ -126,6 +127,7 @@ describe("useTableShortcuts row navigation and selection escapes", () => {
   });
 
   test("selection Escape ignores editable fields and unrelated elements", () => {
+    expect.hasAssertions();
     const input = document.createElement("input"),
       row = document.createElement("tr");
     row.className = "table-row-link";
@@ -153,6 +155,7 @@ describe("useTableShortcuts row navigation and selection escapes", () => {
   });
 
   test("header Escape falls back to the anchor without rows", () => {
+    expect.hasAssertions();
     const table = document.createElement("table"),
       thead = document.createElement("thead"),
       input = document.createElement("input");
@@ -174,6 +177,7 @@ describe("useTableShortcuts row navigation and selection escapes", () => {
 
 describe("useTableShortcuts collection and row shortcuts", () => {
   test("Escape cancels an inline rename while not saving", () => {
+    expect.hasAssertions();
     const options = makeOptions({
       renamingCollection: true,
       savingCollectionRename: false,
@@ -187,6 +191,7 @@ describe("useTableShortcuts collection and row shortcuts", () => {
   });
 
   test("Tab does nothing when the bulk bar has no focusable item", () => {
+    expect.hasAssertions();
     const shell = document.createElement("div"),
       target = document.createElement("button");
     shell.append(target);
@@ -208,6 +213,7 @@ describe("useTableShortcuts collection and row shortcuts", () => {
   });
 
   test("row shortcuts ignore missing menu handles and missing notes, and run delete and copy", () => {
+    expect.hasAssertions();
     const row = document.createElement("tr");
     row.tabIndex = 0;
     row.className = "table-row-link";

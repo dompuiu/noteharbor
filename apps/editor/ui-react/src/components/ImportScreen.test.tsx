@@ -83,6 +83,7 @@ beforeEach(() => {
 
 describe("ImportScreen CSV removal", () => {
   test("offers no CSV import option or text", async () => {
+    expect.hasAssertions();
     renderImportScreen();
 
     await screen.findByText("Archive Import and Export");
@@ -94,6 +95,7 @@ describe("ImportScreen CSV removal", () => {
   });
 
   test("no longer offers create, rename, delete, or set-default controls", async () => {
+    expect.hasAssertions();
     renderImportScreen();
 
     await screen.findByText("Archive Import and Export");
@@ -108,6 +110,7 @@ describe("ImportScreen CSV removal", () => {
 
 describe("ImportScreen export reporting", () => {
   test("reports the showcases a filtered export omitted", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     vi.mocked(exportArchive).mockResolvedValue({
       filename: "noteharbor-archive-2026-01-01.zip",
@@ -126,6 +129,7 @@ describe("ImportScreen export reporting", () => {
 
 describe("ImportScreen showcase export", () => {
   test("selecting a showcase auto-selects the collections it needs", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     renderImportScreen();
 
@@ -157,6 +161,7 @@ describe("ImportScreen showcase export", () => {
   });
 
   test("the export carries the selected showcase ids", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     vi.mocked(exportArchive).mockResolvedValue({
       filename: "noteharbor-archive-2026-01-01.zip",
@@ -175,6 +180,7 @@ describe("ImportScreen showcase export", () => {
   });
 
   test("a cancelled save dialog leaves no result card", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     vi.mocked(exportArchive).mockResolvedValue(null);
     renderImportScreen();
@@ -188,6 +194,7 @@ describe("ImportScreen showcase export", () => {
   });
 
   test("reports where the desktop shell saved the archive", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     vi.mocked(exportArchive).mockResolvedValue({
       filename: "noteharbor-archive-2026-01-01.zip",
@@ -207,6 +214,7 @@ describe("ImportScreen showcase export", () => {
   });
 
   test("deselecting a needed collection blocks the export", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     vi.mocked(exportArchive).mockResolvedValue({
       filename: "noteharbor-archive-2026-01-01.zip",
@@ -244,6 +252,7 @@ describe("ImportScreen import mode", () => {
   }
 
   test("defaults to replacing all current data", async () => {
+    expect.hasAssertions();
     renderImportScreen();
 
     await screen.findByText("Archive Import and Export");
@@ -253,6 +262,7 @@ describe("ImportScreen import mode", () => {
   });
 
   test("a replace import passes the replace mode", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup(),
       assign = stubNavigation();
     vi.mocked(importArchive).mockResolvedValue({
@@ -277,6 +287,7 @@ describe("ImportScreen import mode", () => {
   });
 
   test("a merge import passes the merge mode and also forgets the saved table structure", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     stubNavigation();
     vi.mocked(importArchive).mockResolvedValue({
@@ -314,6 +325,7 @@ describe("ImportScreen import mode", () => {
   });
 
   test("a successful import forgets the saved table structure", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup(),
       assign = stubNavigation();
     vi.mocked(importArchive).mockResolvedValue({
@@ -353,6 +365,7 @@ describe("ImportScreen import mode", () => {
   });
 
   test("a cancelled import keeps the saved table structure", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     stubNavigation();
     vi.mocked(importArchive).mockResolvedValue({
@@ -382,6 +395,7 @@ describe("ImportScreen import mode", () => {
   });
 
   test("a failed import keeps the saved table structure", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     stubNavigation();
     vi.mocked(importArchive).mockRejectedValue(
@@ -412,6 +426,7 @@ describe("ImportScreen import mode", () => {
 
 describe("ImportScreen navigation affordances", () => {
   test("no longer shows a Back to table link", async () => {
+    expect.hasAssertions();
     renderImportScreen();
 
     await screen.findByText("Archive Import and Export");
@@ -420,6 +435,7 @@ describe("ImportScreen navigation affordances", () => {
   });
 
   test("Escape stays on the import screen", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     renderImportScreen();
 

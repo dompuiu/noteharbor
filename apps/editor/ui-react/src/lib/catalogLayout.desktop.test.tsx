@@ -23,6 +23,7 @@ beforeEach(() => {
 
 describe("useCatalogLayout in the desktop app", () => {
   test("hydrates from the file-backed desktop preference when localStorage is empty", async () => {
+    expect.hasAssertions();
     const bridge = {
       getShowcaseCatalogLayout: vi.fn().mockResolvedValue("rail"),
       setShowcaseCatalogLayout: vi.fn().mockResolvedValue("rail"),
@@ -38,6 +39,7 @@ describe("useCatalogLayout in the desktop app", () => {
   });
 
   test("persists changes to the desktop preference", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup(),
       bridge = {
         getShowcaseCatalogLayout: vi.fn().mockResolvedValue("labels"),
@@ -61,6 +63,7 @@ describe("useCatalogLayout in the desktop app", () => {
   });
 
   test("keeps working with localStorage only when no desktop bridge exists", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     render(<TestHarness />);
 

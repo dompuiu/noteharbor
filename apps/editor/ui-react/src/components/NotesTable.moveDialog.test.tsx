@@ -189,6 +189,7 @@ import { defaultTableState } from "../lib/notesTableState";
 
   describe("moving notes from the table", () => {
     test("the bulk bar puts Move to… before Delete, and hides it with one collection", async () => {
+      expect.hasAssertions();
       const user = userEvent.setup();
       {
         const { unmount } = renderTable();
@@ -238,6 +239,7 @@ import { defaultTableState } from "../lib/notesTableState";
     });
 
     test("the row menu keeps Move to… above the rule that sets Delete apart", async () => {
+      expect.hasAssertions();
       const user = userEvent.setup();
       {
         const { unmount } = renderTable();
@@ -295,6 +297,7 @@ import { defaultTableState } from "../lib/notesTableState";
     });
 
     test("a bulk move keeps the table's order and redirects by default", async () => {
+      expect.hasAssertions();
       const user = userEvent.setup();
       renderTable();
 
@@ -334,6 +337,7 @@ import { defaultTableState } from "../lib/notesTableState";
     });
 
     test("a redirect reopens the table with the default sort", async () => {
+      expect.hasAssertions();
       const user = userEvent.setup();
       // This harness keeps the same NotesTable props across the redirect, so the
       // reset lands on the collection it is showing.
@@ -363,6 +367,7 @@ import { defaultTableState } from "../lib/notesTableState";
     });
 
     test("a row menu move of one note sends a list of one", async () => {
+      expect.hasAssertions();
       const user = userEvent.setup();
       renderTable();
 
@@ -387,6 +392,7 @@ import { defaultTableState } from "../lib/notesTableState";
     });
 
     test("before a note picks that note from the destination", async () => {
+      expect.hasAssertions();
       const user = userEvent.setup();
       renderTable();
 
@@ -416,6 +422,7 @@ import { defaultTableState } from "../lib/notesTableState";
     });
 
     test("Before/After cannot be confirmed without a reference note", async () => {
+      expect.hasAssertions();
       const user = userEvent.setup();
       renderTable();
 
@@ -449,6 +456,7 @@ import { defaultTableState } from "../lib/notesTableState";
     });
 
     test("choosing the same collection does nothing and clears the selection", async () => {
+      expect.hasAssertions();
       const user = userEvent.setup();
       renderTable();
 
@@ -471,6 +479,7 @@ import { defaultTableState } from "../lib/notesTableState";
     });
 
     test("turning the redirect off stays on this table with a toast", async () => {
+      expect.hasAssertions();
       const user = userEvent.setup();
       renderTable();
 

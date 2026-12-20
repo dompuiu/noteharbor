@@ -266,6 +266,7 @@ function findNote(id: number): Note {
 
 describe("All notes screen", () => {
   test("renders every collection's notes with the collection named on each row", async () => {
+    expect.hasAssertions();
     renderAllNotes();
 
     expect(await screen.findByText("Fr. 2300")).toBeInTheDocument();
@@ -291,6 +292,7 @@ describe("All notes screen", () => {
   });
 
   test("Add note opens a blank Note editor over All notes", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     renderAllNotes();
     await screen.findByText("Fr. 2300");
@@ -307,6 +309,7 @@ describe("All notes screen", () => {
   });
 
   test("the All notes slideshow opens the Note editor for the note on screen", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     renderAllNotes();
     await screen.findByText("Fr. 2300");
@@ -333,6 +336,7 @@ describe("All notes screen", () => {
   });
 
   test("pressing e edits the note on screen in the All notes slideshow", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     renderAllNotes();
     await screen.findByText("Fr. 2300");
@@ -348,6 +352,7 @@ describe("All notes screen", () => {
   });
 
   test("Catalog is the default filter field and finds a note by catalog number", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     renderAllNotes();
     await screen.findByText("Fr. 2300");
@@ -371,6 +376,7 @@ describe("All notes screen", () => {
   });
 
   test("a field chip narrows to one column", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     renderAllNotes();
     await screen.findByText("Fr. 2300");
@@ -388,6 +394,7 @@ describe("All notes screen", () => {
   });
 
   test("the collection picker narrows and combines with chips, and Clear filters restores everything", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     renderAllNotes();
     await screen.findByText("Fr. 2300");
@@ -430,6 +437,7 @@ describe("All notes screen", () => {
   });
 
   test("collection and note headers sort and a third click restores the untouched order", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     renderAllNotes();
     await screen.findByText("Fr. 2300");
@@ -457,6 +465,7 @@ describe("All notes screen", () => {
   });
 
   test("remembers the last sorted column across remounts", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup(),
       { unmount } = renderAllNotes();
     await screen.findByText("Fr. 2300");
@@ -475,6 +484,7 @@ describe("All notes screen", () => {
   });
 
   test("the catalog cell opens the note in the All notes slideshow", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     renderAllNotes();
     await screen.findByText("P-22a");
@@ -491,6 +501,7 @@ describe("All notes screen", () => {
   });
 
   test("clicking a row opens the note, but a tag click filters the page instead", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     renderAllNotes();
     await screen.findByText("Fr. 2300");
@@ -502,6 +513,7 @@ describe("All notes screen", () => {
   });
 
   test("a tag click adds a Tags chip without navigating", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     renderAllNotes();
     await screen.findByText("Fr. 2300");
@@ -518,6 +530,7 @@ describe("All notes screen", () => {
   });
 
   test("URL state restores the collection, sort and chips, and malformed values fall back", async () => {
+    expect.hasAssertions();
     renderAllNotes(
       "/catalog/all-notes?collection=2&sort=serial&dir=desc&fc=tags%3Arare",
     );
@@ -533,6 +546,7 @@ describe("All notes screen", () => {
   });
 
   test("unknown ids and malformed chips fall back without crashing", async () => {
+    expect.hasAssertions();
     renderAllNotes(
       "/catalog/all-notes?collection=999&sort=unknown&dir=sideways&fc=%3A%3A%3A",
     );
@@ -545,6 +559,7 @@ describe("All notes screen", () => {
   });
 
   test("changing filters replaces the URL entry instead of stacking history", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     renderAllNotes();
     await screen.findByText("Fr. 2300");
@@ -558,6 +573,7 @@ describe("All notes screen", () => {
   });
 
   test("loading and a failed load both keep the card shape, and Try again recovers", async () => {
+    expect.hasAssertions();
     let resolveNotes: (payload: NotesPayload) => void = () => {};
     vi.mocked(getAllNotes).mockReturnValueOnce(
       new Promise<NotesPayload>((resolve) => {
@@ -579,6 +595,7 @@ describe("All notes screen", () => {
   });
 
   test("a failed load explains itself and offers a retry", async () => {
+    expect.hasAssertions();
     vi.mocked(getAllNotes).mockRejectedValueOnce(new Error("network down"));
     const user = userEvent.setup();
     renderAllNotes();
@@ -595,6 +612,7 @@ describe("All notes screen", () => {
   });
 
   test("an empty library shows the two ways to add notes", async () => {
+    expect.hasAssertions();
     vi.mocked(getCollections).mockResolvedValue({ collections: [] });
     renderAllNotes();
 
@@ -619,6 +637,7 @@ describe("All notes screen", () => {
   });
 
   test("collections with no notes still offer Add note", async () => {
+    expect.hasAssertions();
     vi.mocked(getAllNotes).mockResolvedValue({ notes: [] });
     renderAllNotes();
 
@@ -627,6 +646,7 @@ describe("All notes screen", () => {
   });
 
   test("no matches names the filters, not an empty library, and clears in one action", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     renderAllNotes();
     await screen.findByText("Fr. 2300");
@@ -654,6 +674,7 @@ describe("All notes screen", () => {
   });
 
   test("grade sorts numerically, not as printed text", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     renderAllNotes();
     await screen.findByText("Fr. 2300");
@@ -666,6 +687,7 @@ describe("All notes screen", () => {
   });
 
   test("a one-collection library still offers the All collections choice and says so", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     vi.mocked(getCollections).mockResolvedValue({
       collections: [COLLECTIONS[0]],
@@ -690,6 +712,7 @@ describe("All notes screen", () => {
   });
 
   test("the Collection header is sticky and the active sort is announced", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup(),
       { container } = renderAllNotes();
     await screen.findByText("Fr. 2300");
@@ -720,6 +743,7 @@ describe("All notes screen", () => {
   });
 
   test("Ctrl/Cmd+F opens Find over the current view and Esc hands focus back to the match", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     renderAllNotes();
     await screen.findByText("Fr. 2300");
@@ -751,6 +775,7 @@ describe("All notes screen", () => {
   });
 
   test("the Columns control hides and restores a column, and remembers the choice", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     renderAllNotes();
     await screen.findByText("Fr. 2300");
@@ -787,6 +812,7 @@ describe("All notes screen", () => {
   });
 
   test("arrow keys focus rows and Enter opens the All notes slideshow", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     renderAllNotes();
     await screen.findByText("Fr. 2300");
@@ -817,6 +843,7 @@ describe("All notes screen", () => {
   });
 
   test("? opens shortcut help, and / focuses the filter field", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     renderAllNotes();
     await screen.findByText("Fr. 2300");
@@ -841,6 +868,7 @@ describe("All notes screen", () => {
   });
 
   test("paging and edge keys walk rows, and ArrowUp at the first row focuses the filter", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     renderAllNotes();
     await screen.findByText("Fr. 2300");
@@ -867,6 +895,7 @@ describe("All notes screen", () => {
   });
 
   test("Escape clears the row cursor, then clears the active filters", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     renderAllNotes("/catalog/all-notes?collection=2");
     await screen.findByText("25 Bani");
@@ -885,6 +914,7 @@ describe("All notes screen", () => {
   });
 
   test("ArrowRight and ArrowLeft pan the table columns", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup(),
       { container } = renderAllNotes();
     await screen.findByText("Fr. 2300");
@@ -910,6 +940,7 @@ describe("All notes screen", () => {
   });
 
   test("the slideshow walks the filtered All notes list, not a collection", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     renderAllNotes();
     await screen.findByText("Fr. 2300");
@@ -934,6 +965,7 @@ describe("All notes screen", () => {
   });
 
   test("walking the slideshow replaces the URL entry instead of stacking history", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     renderAllNotes();
     await screen.findByText("Fr. 2300");
@@ -954,6 +986,7 @@ describe("All notes screen", () => {
   });
 
   test("a fast walk does not fetch details for notes it passes through", async () => {
+    expect.hasAssertions();
     const many = Array.from({ length: 6 }, (_, index) =>
       note(index + 1, COLLECTIONS[0]),
     );
@@ -997,6 +1030,7 @@ describe("All notes screen", () => {
   });
 
   test("the slideshow names the open note's real collection, not All notes", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     renderAllNotes();
     await screen.findByText("Fr. 2300");
@@ -1014,6 +1048,7 @@ describe("All notes screen", () => {
   });
 
   test("the slideshow grade wears the Table's catalogue band", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     renderAllNotes();
     await screen.findByText("Fr. 2300");
@@ -1029,6 +1064,7 @@ describe("All notes screen", () => {
   });
 
   test("the image preview opens from the All notes slideshow and Esc steps back", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     renderAllNotes();
     await screen.findByText("Fr. 2300");
@@ -1070,6 +1106,7 @@ describe("All notes slideshow editor", () => {
   }
 
   test("closing a pristine editor closes immediately, by button or Escape", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup(),
       editor = await openSlideshowEditor(user);
 
@@ -1090,6 +1127,7 @@ describe("All notes slideshow editor", () => {
   });
 
   test("closing a dirty editor asks before discarding, and Keep editing keeps it open", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup(),
       editor = await openSlideshowEditor(user);
     await user.click(
@@ -1139,6 +1177,7 @@ describe("All notes slideshow editor", () => {
   });
 
   test("Escape guards a dirty editor before closing", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup(),
       editor = await openSlideshowEditor(user);
 
@@ -1154,6 +1193,7 @@ describe("All notes slideshow editor", () => {
   });
 
   test("the image preview, menus, and focused fields consume Escape first", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup(),
       editor = await openSlideshowEditor(user);
 
@@ -1198,6 +1238,7 @@ describe("All notes slideshow editor", () => {
   });
 
   test("the slideshow keyboard handler stays off while the editor is open", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     await openSlideshowEditor(user);
 
@@ -1213,6 +1254,7 @@ describe("All notes slideshow editor", () => {
   });
 
   test("saving with return closes the editor, reloads, and shows the saved toast", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup(),
       editor = await openSlideshowEditor(user);
 
@@ -1228,6 +1270,7 @@ describe("All notes slideshow editor", () => {
   });
 
   test("saving with stay keeps the editor open, reloads, and skips the toast", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup(),
       editor = await openSlideshowEditor(user);
 
@@ -1245,6 +1288,7 @@ describe("All notes slideshow editor", () => {
 
 describe("All notes slideshow modal", () => {
   test("is a named dialog that focuses itself and makes the table inert", async () => {
+    expect.hasAssertions();
     const user = userEvent.setup();
     renderAllNotes();
     await screen.findByText("Fr. 2300");

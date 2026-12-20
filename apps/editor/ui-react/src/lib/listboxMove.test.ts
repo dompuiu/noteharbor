@@ -7,6 +7,7 @@ function key(name: string, shiftKey = false) {
 
 describe("resolveListboxMove", () => {
   test("maps arrows and their letter aliases to one step", () => {
+    expect.hasAssertions();
     expect(resolveListboxMove(key("ArrowDown"))).toEqual({
       type: "step",
       delta: 1,
@@ -20,6 +21,7 @@ describe("resolveListboxMove", () => {
   });
 
   test("leaves the horizontal aliases to lists that opt in", () => {
+    expect.hasAssertions();
     expect(resolveListboxMove(key("ArrowRight"))).toBeNull();
     expect(resolveListboxMove(key("h"))).toBeNull();
     expect(resolveListboxMove(key("ArrowRight"), { horizontal: true })).toEqual(
@@ -32,6 +34,7 @@ describe("resolveListboxMove", () => {
   });
 
   test("jumps to an edge on Home and End", () => {
+    expect.hasAssertions();
     expect(resolveListboxMove(key("Home"))).toEqual({
       type: "edge",
       edge: "start",
@@ -47,6 +50,7 @@ describe("resolveListboxMove", () => {
   });
 
   test("pages only when the list asks for it", () => {
+    expect.hasAssertions();
     expect(resolveListboxMove(key("PageDown"))).toBeNull();
     expect(resolveListboxMove(key("PageDown"), { page: true })).toEqual({
       type: "page",
@@ -59,6 +63,7 @@ describe("resolveListboxMove", () => {
   });
 
   test("keeps Shift+Arrow for a caller that uses it, but still pages", () => {
+    expect.hasAssertions();
     expect(resolveListboxMove(key("ArrowDown", true))).toEqual({
       type: "step",
       delta: 1,
@@ -78,12 +83,14 @@ describe("resolveListboxMove", () => {
   });
 
   test("ignores every other key", () => {
+    expect.hasAssertions();
     expect(resolveListboxMove(key("Enter"))).toBeNull();
     expect(resolveListboxMove(key("Tab"))).toBeNull();
     expect(resolveListboxMove(key("a"))).toBeNull();
   });
 
   test("reads only the lowercase letter as its alias", () => {
+    expect.hasAssertions();
     expect(resolveListboxMove(key("J", true))).toBeNull();
     expect(resolveListboxMove(key("J"))).toBeNull();
     expect(resolveListboxMove(key("j"))).toEqual({ type: "step", delta: 1 });
