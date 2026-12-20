@@ -1,15 +1,20 @@
 import { act, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, test, vi } from "vitest";
-import { makeCollection, makeNote } from "../test/fixtures";
 import { MemoryRouter } from "react-router-dom";
 import type { Note } from "../types/domain";
-import { NotesTable } from "./NotesTable";
+import NotesTable from "./NotesTable";
+import fixturesModule from "../test/fixtures";
 import userEvent from "@testing-library/user-event";
 
+var { makeCollection, makeNote } = fixturesModule,
+  { deleteNote, getNotes } = apiModule;
+
 vi.mock("../lib/api", () => ({
-  deleteNote: vi.fn(),
-  getNotes: vi.fn(),
-  reorderNotes: vi.fn(),
+  default: {
+    deleteNote: vi.fn(),
+    getNotes: vi.fn(),
+    reorderNotes: vi.fn(),
+  },
 }));
 
 const ROW_HEIGHT = 43,
@@ -158,7 +163,7 @@ let selectRows = async function selectRows(
   };
 
 vi.mock("../lib/useVirtualizer", () => ({
-  useVirtualizer: ({ count }: { count: number }) => ({
+  default: ({ count }: { count: number }) => ({
     getTotalSize: () => count * ROW_HEIGHT,
     getVirtualItems: () =>
       Array.from({ length: count }, (_, index) => ({
@@ -174,7 +179,7 @@ vi.mock("../lib/useVirtualizer", () => ({
   }),
 }));
 
-import { deleteNote, getNotes } from "../lib/api";
+import apiModule from "../lib/api";
 
 class FakeResizeObserver {
   observe() {}

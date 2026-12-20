@@ -4,38 +4,44 @@ import { beforeEach, describe, expect, test, vi } from "vitest";
 import { createRef } from "react";
 import userEvent from "@testing-library/user-event";
 
+let { CATALOG_ROUTES, DEFAULT_DESTINATION, SHOWCASE_ROUTES } = routesModule,
+  { CollectionsProvider, useCollections } = collectionsModule,
+  {
+    createCollection,
+    createShowcase,
+    getCollections,
+    getShowcases,
+    reorderCollections,
+    reorderShowcases,
+  } = apiModule,
+  { makeCollection, makeShowcase } = fixturesModule,
+  { ShowcasesProvider } = showcasesModule,
+  { ToastProvider } = toastModule,
+  { sidebarPinStorageKey } = sidebarPinModule;
+
 vi.mock("../lib/api", () => ({
-  createCollection: vi.fn(),
-  createShowcase: vi.fn(),
-  deleteShowcase: vi.fn(),
-  getCollections: vi.fn(),
-  getShowcases: vi.fn(),
-  renameShowcase: vi.fn(),
-  reorderCollections: vi.fn(),
-  reorderShowcases: vi.fn(),
+  default: {
+    createCollection: vi.fn(),
+    createShowcase: vi.fn(),
+    deleteShowcase: vi.fn(),
+    getCollections: vi.fn(),
+    getShowcases: vi.fn(),
+    renameShowcase: vi.fn(),
+    reorderCollections: vi.fn(),
+    reorderShowcases: vi.fn(),
+  },
 }));
 
-import {
-  CATALOG_ROUTES,
-  DEFAULT_DESTINATION,
-  SHOWCASE_ROUTES,
-} from "../lib/routes";
-import { CollectionsProvider, useCollections } from "../lib/collections";
-import {
-  createCollection,
-  createShowcase,
-  getCollections,
-  getShowcases,
-  reorderCollections,
-  reorderShowcases,
-} from "../lib/api";
-import { makeCollection, makeShowcase } from "../test/fixtures";
-import { APP_VERSION } from "../lib/version";
+import APP_VERSION from "../lib/version";
 import type { CollectionsPayload } from "../types/api";
-import { ShowcasesProvider } from "../lib/showcases";
-import { Sidebar } from "./Sidebar";
-import { ToastProvider } from "./Toast";
-import { sidebarPinStorageKey } from "../lib/sidebarPin";
+import Sidebar from "./Sidebar";
+import apiModule from "../lib/api";
+import collectionsModule from "../lib/collections";
+import fixturesModule from "../test/fixtures";
+import routesModule from "../lib/routes";
+import showcasesModule from "../lib/showcases";
+import sidebarPinModule from "../lib/sidebarPin";
+import toastModule from "./Toast";
 
 // The sidebar's destinations: one link per loaded collection, then
 // Import / Export, plus one link per loaded showcase. The `+ New collection`

@@ -137,4 +137,4 @@ const pruneSelectedIds = function pruneSelectedIds(
     }
   };
 
-export { useTableSelection };
+export default useTableSelection;

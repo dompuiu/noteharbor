@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { shouldHandOffToFilters } from "./filterFocusMemory";
+import shouldHandOffToFilters from "./filterFocusMemory";
 
 describe("shouldHandOffToFilters", () => {
   const rowElement = document.createElement("input"),

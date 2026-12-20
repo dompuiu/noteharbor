@@ -1,7 +1,9 @@
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, describe, expect, test, vi } from "vitest";
-import { makeShowcase } from "../test/fixtures";
-import { useShowcaseNameField } from "./useShowcaseNameField";
+import fixturesModule from "../test/fixtures";
+import useShowcaseNameField from "./useShowcaseNameField";
+
+let { makeShowcase } = fixturesModule;
 
 const startRenameWithDraft = function startRenameWithDraft(
     result: { current: ReturnType<typeof useShowcaseNameField> },

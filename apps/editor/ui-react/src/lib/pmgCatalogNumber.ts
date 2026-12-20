@@ -1,4 +1,4 @@
-import { textValue } from "./text";
+import textValue from "./text";
 
 // Reads the catalog number out of PMG's note reference. PMG lists the note
 // As the region code followed by the catalog number ("ROMM8" is Romanian
@@ -48,4 +48,4 @@ const catalogNumberWithoutRegion = function catalogNumberWithoutRegion(
     );
   };
 
-export { extractCatalogNumberFromPmNote };
+export default extractCatalogNumberFromPmNote;

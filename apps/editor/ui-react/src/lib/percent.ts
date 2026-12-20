@@ -1,2 +1,4 @@
 // Percentage values use a 0-100 scale.
-export const PERCENT_SCALE = 100;
+const PERCENT_SCALE = 100;
+
+export default PERCENT_SCALE;

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { extractPmgDescriptionFields } from "./pmgDescription";
+import extractPmgDescriptionFields from "./pmgDescription";
 
 describe("extractPmgDescriptionFields", () => {
   test("keeps thousands separators in the denomination", () => {

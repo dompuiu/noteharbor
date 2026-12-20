@@ -121,8 +121,8 @@
     "no-continue": "off",
     // Standalone function expressions are used with this and spies.
     "prefer-arrow-callback": "off",
-    // Named exports at declaration sites are the app convention.
-    "import/no-named-export": "off",
+    // Default exports are the app convention: each module has one default.
+    "import/no-named-export": "error",
     "import/group-exports": "off",
     "import/exports-last": "off",
     "import/prefer-default-export": "off",
@@ -764,6 +764,14 @@
   // use node:test and the modules export helpers for the gate tests.
   "overrides": [
     {
+      // Type-only modules live in the bottom types layer; a module has one
+      // default export and these modules carry several named types.
+      "files": ["apps/editor/ui-react/src/types/**"],
+      "rules": {
+        "import/no-named-export": "off"
+      }
+    },
+    {
       // Function expressions and mixed export groups use let so one-var and
       // React Compiler both stay happy; those bindings are never reassigned.
       "files": ["apps/editor/ui-react/src/**"],
@@ -774,6 +782,8 @@
     {
       "files": ["scripts/**"],
       "rules": {
+        // Scripts export helpers as named exports for node:test and gate tests.
+        "import/no-named-export": "off",
         // Ternaries stay allowed in Node scripts; no-ternary is a UI policy.
         "no-ternary": "off",
         // Node CLI scripts keep declarations; func-style targets editor UI.

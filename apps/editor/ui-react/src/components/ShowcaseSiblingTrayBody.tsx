@@ -1,7 +1,9 @@
 import type { Collection, Note } from "../types/domain";
 import type { NoteImage } from "./ShowcaseTrayNoteCard";
 import type { MouseEvent as ReactMouseEvent } from "react";
-import { TrayNoteCard } from "./ShowcaseTrayNoteCard";
+import showcaseTrayNoteCardModule from "./ShowcaseTrayNoteCard";
+
+let { TrayNoteCard } = showcaseTrayNoteCardModule;
 
 interface ShowcaseSiblingTrayBodyProps {
   collections: Collection[];
@@ -23,7 +25,7 @@ interface ShowcaseSiblingTrayBodyProps {
 
 // The pinned current Note and the filmstrip of its siblings, with the tray's
 // Three quiet states.
-export const ShowcaseSiblingTrayBody = function ShowcaseSiblingTrayBody({
+const ShowcaseSiblingTrayBody = function ShowcaseSiblingTrayBody({
   collections,
   error,
   inShowcase,
@@ -83,3 +85,5 @@ export const ShowcaseSiblingTrayBody = function ShowcaseSiblingTrayBody({
     </div>
   );
 };
+
+export default ShowcaseSiblingTrayBody;

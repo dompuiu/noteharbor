@@ -1,4 +1,4 @@
-import { textValue } from "./text";
+import textValue from "./text";
 // Parses the PMG note description (e.g. "Romania, Banca Nationala,
 // 500,000 Lei 2000-04 - Wmk: A. Vlaicu") into denomination and issue date.
 const normalizePmgDescription = function normalizePmgDescription(
@@ -99,4 +99,4 @@ const normalizePmgDescription = function normalizePmgDescription(
     };
   };
 
-export { extractPmgDescriptionFields };
+export default extractPmgDescriptionFields;

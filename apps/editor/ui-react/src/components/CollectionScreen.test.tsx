@@ -2,8 +2,14 @@ import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import type { ComponentProps } from "react";
-import type { NotesTable } from "./NotesTable";
+import type NotesTable from "./NotesTable";
 import userEvent from "@testing-library/user-event";
+
+let { CATALOG_ROUTES } = routesModule,
+  { ToastProvider } = toastModule,
+  { makeCollection } = fixturesModule,
+  { useCollections } = collectionsModule,
+  { useConfirmation } = confirmDialogModule;
 
 const UPDATED_NOTE_COUNT = 4,
   UNKNOWN_COLLECTION_ID = 99,
@@ -85,17 +91,21 @@ const UPDATED_NOTE_COUNT = 4,
   };
 
 vi.mock("../lib/collections", () => ({
-  useCollections: vi.fn(),
+  default: {
+    useCollections: vi.fn(),
+  },
 }));
 
 vi.mock("./ConfirmDialog", () => ({
-  useConfirmation: vi.fn(),
+  default: {
+    useConfirmation: vi.fn(),
+  },
 }));
 
 type NotesTableProps = ComponentProps<typeof NotesTable>;
 
 vi.mock("./NotesTable", () => ({
-  NotesTable: ({
+  default: ({
     collectionId,
     isNewCollection,
     newCollectionName,
@@ -241,12 +251,12 @@ vi.mock("./NotesTable", () => ({
   },
 }));
 
-import { CATALOG_ROUTES } from "../lib/routes";
-import { CollectionScreen } from "./CollectionScreen";
-import { ToastProvider } from "./Toast";
-import { makeCollection } from "../test/fixtures";
-import { useCollections } from "../lib/collections";
-import { useConfirmation } from "./ConfirmDialog";
+import CollectionScreen from "./CollectionScreen";
+import collectionsModule from "../lib/collections";
+import confirmDialogModule from "./ConfirmDialog";
+import fixturesModule from "../test/fixtures";
+import routesModule from "../lib/routes";
+import toastModule from "./Toast";
 
 type CollectionsContextValue = ReturnType<typeof useCollections>;
 type ConfirmationApi = ReturnType<typeof useConfirmation>;

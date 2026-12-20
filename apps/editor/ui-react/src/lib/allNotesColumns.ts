@@ -3,16 +3,19 @@ import type {
   TableColumn,
   VisibleTableState,
 } from "../types/domain";
-import {
-  defaultVisibleColumnKeysFor,
-  lastVisibleDataColumnKeyIn,
-  normalizeVisibleColumnKeysFor,
-  readDesktopTableStates,
-  readStoredTableState,
-  writeDesktopTableState,
-  writeStoredTableState,
-} from "./tableViewState";
-import { getTableColumn, validSortKeys } from "./tableColumns";
+import tableColumnsModule from "./tableColumns";
+import tableViewStateModule from "./tableViewState";
+
+let {
+    defaultVisibleColumnKeysFor,
+    lastVisibleDataColumnKeyIn,
+    normalizeVisibleColumnKeysFor,
+    readDesktopTableStates,
+    readStoredTableState,
+    writeDesktopTableState,
+    writeStoredTableState,
+  } = tableViewStateModule,
+  { getTableColumn, validSortKeys } = tableColumnsModule;
 
 // The All notes screen's read-only column model. It borrows every note
 // Column's label, kind, alignment, sorting, filtering and width metadata from
@@ -196,20 +199,19 @@ const noteColumn = (
     visibleColumnKeys: readonly string[],
   ): string | undefined {
     return lastVisibleDataColumnKeyIn(allNotesColumns, visibleColumnKeys);
+  },
+  allNotesColumnsModule = {
+    allNotesColumns,
+    allNotesDefaultSortKey,
+    allNotesTableStateStorageKey,
+    defaultAllNotesTableState,
+    defaultAllNotesVisibleColumnKeys,
+    hideableAllNotesColumnKeys,
+    hideableAllNotesColumns,
+    hydrateDesktopAllNotesTableState,
+    lastVisibleAllNotesDataColumnKey,
+    loadAllNotesTableState,
+    saveAllNotesTableState,
   };
-export {
-  allNotesColumns,
-  hideableAllNotesColumns,
-  hideableAllNotesColumnKeys,
-  allNotesDefaultSortKey,
-  allNotesTableStateStorageKey,
-};
 
-export {
-  defaultAllNotesTableState,
-  defaultAllNotesVisibleColumnKeys,
-  hydrateDesktopAllNotesTableState,
-  lastVisibleAllNotesDataColumnKey,
-  loadAllNotesTableState,
-  saveAllNotesTableState,
-};
+export default allNotesColumnsModule;

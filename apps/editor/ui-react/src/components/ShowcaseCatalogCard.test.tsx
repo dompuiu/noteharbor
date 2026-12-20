@@ -1,15 +1,13 @@
 import type { Note, ShowcaseNode } from "../types/domain";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, test, vi } from "vitest";
-import {
-  makeCatalogEntry,
-  makeImage,
-  makeNote,
-  makeShowcaseNode,
-} from "../test/fixtures";
 import type { ComponentProps } from "react";
-import { ShowcaseCatalogCard } from "./ShowcaseCatalogCard";
+import ShowcaseCatalogCard from "./ShowcaseCatalogCard";
+import fixturesModule from "../test/fixtures";
 import userEvent from "@testing-library/user-event";
+
+var { makeCatalogEntry, makeImage, makeNote, makeShowcaseNode } =
+  fixturesModule;
 
 const NOTE_NODE_ID = 20,
   ENTRY_NODE_ID = 21,

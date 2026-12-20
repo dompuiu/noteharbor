@@ -1,4 +1,4 @@
-import { textValue } from "./text";
+import textValue from "./text";
 
 const parseBooleanEnv = function parseBooleanEnv(value: unknown): boolean {
     const normalized = textValue(value ?? "")
@@ -20,4 +20,4 @@ const parseBooleanEnv = function parseBooleanEnv(value: unknown): boolean {
   },
   isDesktopRuntime = detectDesktopRuntime();
 
-export { isDesktopRuntime };
+export default isDesktopRuntime;

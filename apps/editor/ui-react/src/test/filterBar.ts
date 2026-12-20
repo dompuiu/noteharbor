@@ -1,7 +1,7 @@
 import { screen, within } from "@testing-library/react";
 import type { UserEvent } from "@testing-library/user-event";
 
-export const filterFieldButton = function filterFieldButton(): HTMLElement {
+const filterFieldButton = function filterFieldButton(): HTMLElement {
     return screen.getByRole("button", { name: /^Filter field/ });
   },
   // Open the field menu and pick one of its options by its visible label.
@@ -18,4 +18,10 @@ export const filterFieldButton = function filterFieldButton(): HTMLElement {
       { timeout: 3000 },
     );
     await user.click(within(menu).getByRole("menuitemradio", { name: label }));
+  },
+  filterBarModule = {
+    chooseFilterField,
+    filterFieldButton,
   };
+
+export default filterBarModule;

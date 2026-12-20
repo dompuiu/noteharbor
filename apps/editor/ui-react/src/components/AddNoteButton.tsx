@@ -6,7 +6,7 @@ interface AddNoteButtonProps {
 
 // The rail's one create action. The Table screen and the All notes screen
 // Both offer it, so the label, icon and advertised shortcut stay one thing.
-export const AddNoteButton = function AddNoteButton({
+const AddNoteButton = function AddNoteButton({
   disabled = false,
   onClick,
   shortcut,
@@ -37,3 +37,5 @@ export const AddNoteButton = function AddNoteButton({
     </button>
   );
 };
+
+export default AddNoteButton;

@@ -1,10 +1,8 @@
 import { describe, expect, test } from "vitest";
-import {
-  nextFocusIndex,
-  pageRowCount,
-  placeholderSide,
-  showsEmptyRow,
-} from "./namedRecords";
+import namedRecordsModule from "./namedRecords";
+
+let { nextFocusIndex, pageRowCount, placeholderSide, showsEmptyRow } =
+  namedRecordsModule;
 
 const THIRD_RECORD_ID = 3,
   SAMPLE_RECORD_IDS = [1, 2, THIRD_RECORD_ID],

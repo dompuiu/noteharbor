@@ -1,6 +1,8 @@
-import { showcaseNodeLabel, showcaseNodeTypeLabel } from "../lib/showcaseTree";
 import type { DragEvent as ReactDragEvent } from "react";
 import type { ShowcaseNode } from "../types/domain";
+import showcaseTreeModule from "../lib/showcaseTree";
+
+let { showcaseNodeLabel, showcaseNodeTypeLabel } = showcaseTreeModule;
 
 type DrawerPlacement = "before" | "after" | "into";
 
@@ -334,4 +336,4 @@ const isDrawerEmptyTarget = function isDrawerEmptyTarget(
     );
   };
 
-export { ShowcaseSpringDrawer };
+export default ShowcaseSpringDrawer;

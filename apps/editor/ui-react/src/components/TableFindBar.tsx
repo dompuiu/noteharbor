@@ -193,4 +193,4 @@ const stepDirection = function stepDirection(shiftKey: boolean) {
     );
   };
 
-export { TableFindBar };
+export default TableFindBar;

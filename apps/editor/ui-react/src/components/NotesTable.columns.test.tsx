@@ -1,21 +1,27 @@
 import { beforeEach, describe, expect, test, vi } from "vitest";
-import { makeCollection, makeNote } from "../test/fixtures";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import type { Note } from "../types/domain";
-import { NotesTable } from "./NotesTable";
+import NotesTable from "./NotesTable";
 import type { UserEvent } from "@testing-library/user-event";
-import { chooseFilterField } from "../test/filterBar";
+import filterBarModule from "../test/filterBar";
+import fixturesModule from "../test/fixtures";
 import userEvent from "@testing-library/user-event";
 
+let { makeCollection, makeNote } = fixturesModule,
+  { chooseFilterField } = filterBarModule,
+  { getNotes } = apiModule;
+
 vi.mock("../lib/api", () => ({
-  deleteNote: vi.fn(),
-  getNotes: vi.fn(),
-  reorderNotes: vi.fn(),
+  default: {
+    deleteNote: vi.fn(),
+    getNotes: vi.fn(),
+    reorderNotes: vi.fn(),
+  },
 }));
 
 vi.mock("../lib/useVirtualizer", () => ({
-  useVirtualizer: ({ count }: { count: number }) => ({
+  default: ({ count }: { count: number }) => ({
     getTotalSize: () => count * ROW_HEIGHT,
     getVirtualItems: () =>
       Array.from({ length: count }, (_, index) => ({
@@ -33,7 +39,7 @@ vi.mock("../lib/useVirtualizer", () => ({
 
 const { ROW_HEIGHT } = vi.hoisted(() => ({ ROW_HEIGHT: 43 }));
 
-import { getNotes } from "../lib/api";
+import apiModule from "../lib/api";
 
 {
   class FakeResizeObserver {

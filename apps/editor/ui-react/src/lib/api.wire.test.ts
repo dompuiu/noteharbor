@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, test, vi } from "vitest";
-import { getNote, getOperationStatus } from "./api";
+import apiModule from "./api";
+
+let { getNote, getOperationStatus } = apiModule;
 
 const HTTP_OK = 200,
   HTTP_MULTIPLE_CHOICES = 300,

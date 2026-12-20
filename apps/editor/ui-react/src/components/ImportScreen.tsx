@@ -1,20 +1,25 @@
 import type { Collection, Showcase } from "../types/domain";
 import { useEffect, useRef, useState } from "react";
-import { ArchiveGlyph } from "./ArchiveGlyphs";
 import type { ArchiveResult } from "../lib/useArchiveExport";
-import { CATALOG_ROUTES } from "../lib/routes";
-import { ExportArchivePanel } from "./ExportArchivePanel";
-import { ImportArchivePanel } from "./ImportArchivePanel";
-import { ImportStatusLines } from "./ImportStatusLines";
+import ExportArchivePanel from "./ExportArchivePanel";
+import ImportArchivePanel from "./ImportArchivePanel";
+import ImportStatusLines from "./ImportStatusLines";
 import type { ReactNode } from "react";
-import { assignLocation } from "../lib/navigation";
-import { chooseLazy } from "../lib/chooseLazy";
-import { formatOperationLabel } from "../lib/archiveFiles";
-import { useArchiveExport } from "../lib/useArchiveExport";
-import { useArchiveImport } from "../lib/useArchiveImport";
-import { useClearAppData } from "../lib/useClearAppData";
-import { useConfirmation } from "./ConfirmDialog";
-import { useOperationStatus } from "../lib/useOperationStatus";
+import archiveFilesModule from "../lib/archiveFiles";
+import archiveGlyphsModule from "./ArchiveGlyphs";
+import assignLocation from "../lib/navigation";
+import chooseLazy from "../lib/chooseLazy";
+import confirmDialogModule from "./ConfirmDialog";
+import routesModule from "../lib/routes";
+import useArchiveExport from "../lib/useArchiveExport";
+import useArchiveImport from "../lib/useArchiveImport";
+import useClearAppData from "../lib/useClearAppData";
+import useOperationStatus from "../lib/useOperationStatus";
+
+let { ArchiveGlyph } = archiveGlyphsModule,
+  { CATALOG_ROUTES } = routesModule,
+  { formatOperationLabel } = archiveFilesModule,
+  { useConfirmation } = confirmDialogModule;
 
 interface ImportScreenProps {
   collections: Collection[];
@@ -397,4 +402,4 @@ interface TransferProgressOverlayProps {
   uploadProgress: { percent: number | undefined; phase: string } | undefined;
 }
 
-export { ImportScreen };
+export default ImportScreen;

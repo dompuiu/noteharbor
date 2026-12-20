@@ -1,11 +1,13 @@
 import { beforeEach, describe, expect, test, vi } from "vitest";
-import {
+import filterCommitModeModule from "./filterCommitMode";
+
+const {
   defaultFilterCommitMode,
   filterCommitModeStorageKey,
   loadFilterCommitMode,
   otherCommitMode,
   saveFilterCommitMode,
-} from "./filterCommitMode";
+} = filterCommitModeModule;
 
 beforeEach(() => {
   window.localStorage.clear();

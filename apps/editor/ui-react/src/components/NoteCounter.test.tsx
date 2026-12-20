@@ -1,7 +1,7 @@
 import { describe, expect, test, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import type { ComponentProps } from "react";
-import { NoteCounter } from "./NoteCounter";
+import NoteCounter from "./NoteCounter";
 import userEvent from "@testing-library/user-event";
 
 const ENTERED_POSITION = 7,

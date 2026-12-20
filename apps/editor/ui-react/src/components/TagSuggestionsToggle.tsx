@@ -39,7 +39,7 @@ let resolveAriaControls = function resolveAriaControls(
     return `tag-suggestions-toggle${openClass}${extraClass}`;
   };
 
-export const TagSuggestionsToggle = function TagSuggestionsToggle({
+const TagSuggestionsToggle = function TagSuggestionsToggle({
   className = "",
   controlsId,
   expanded,
@@ -76,3 +76,5 @@ export const TagSuggestionsToggle = function TagSuggestionsToggle({
     </button>
   );
 };
+
+export default TagSuggestionsToggle;

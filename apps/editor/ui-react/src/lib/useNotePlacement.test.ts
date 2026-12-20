@@ -1,7 +1,9 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, test, vi } from "vitest";
-import { makeCollection, makeNote, makeTag } from "../test/fixtures";
-import { deferred } from "../test/deferred";
+import deferred from "../test/deferred";
+import fixturesModule from "../test/fixtures";
+
+let { makeCollection, makeNote, makeTag } = fixturesModule;
 
 const { api, THIRD_COLLECTION_ID, CURRENT_DESTINATION_NOTE_ID } = vi.hoisted(
   () => ({
@@ -14,9 +16,9 @@ const { api, THIRD_COLLECTION_ID, CURRENT_DESTINATION_NOTE_ID } = vi.hoisted(
   }),
 );
 
-vi.mock("./api", () => api);
+vi.mock("./api", () => ({ default: api }));
 
-import { useNotePlacement } from "./useNotePlacement";
+import useNotePlacement from "./useNotePlacement";
 
 {
   beforeEach(() => {

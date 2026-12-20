@@ -1,6 +1,9 @@
 import { describe, expect, test } from "vitest";
-import { getPreviewItems } from "./slideshowPreview";
-import { makeNote } from "../test/fixtures";
+import fixturesModule from "../test/fixtures";
+import slideshowPreviewModule from "./slideshowPreview";
+
+const { getPreviewItems } = slideshowPreviewModule,
+  { makeNote } = fixturesModule;
 
 describe("getPreviewItems", () => {
   test("names a missing image fallback with the note display label", () => {

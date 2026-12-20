@@ -1,7 +1,8 @@
 import type { FilterCondition, FilterField } from "../types/domain";
-import { filterFieldLabel, groupConditions } from "./tableFilters";
+import tableFiltersModule from "./tableFilters";
 
-let chipTextMeasureContexts = new Map<
+let { filterFieldLabel, groupConditions } = tableFiltersModule,
+  chipTextMeasureContexts = new Map<
     string,
     CanvasRenderingContext2D | undefined
   >(),
@@ -247,7 +248,7 @@ let chipTextMeasureContexts = new Map<
 // Order, carrying the connector it follows ("and" for a new field, "or" for
 // The next value of the same one). The rail and the budget plan the same list,
 // So the count a `+N` promises can never drift from the chips on the line.
-export const filterChipUnits = function filterChipUnits(
+const filterChipUnits = function filterChipUnits(
     conditions: readonly FilterCondition[],
   ): FilterChipUnit[] {
     return groupConditions(conditions).flatMap(({ field, items }, groupIndex) =>
@@ -314,6 +315,11 @@ export const filterChipUnits = function filterChipUnits(
     }
 
     return fitChipPlan(widths, budget);
+  },
+  tableFilterChipsModule = {
+    computeFilterChipBudget,
+    computeFilterChipPlan,
+    filterChipUnits,
   };
 
 interface FilterChipUnit {
@@ -323,3 +329,5 @@ interface FilterChipUnit {
   index: number;
   label: string;
 }
+
+export default tableFilterChipsModule;

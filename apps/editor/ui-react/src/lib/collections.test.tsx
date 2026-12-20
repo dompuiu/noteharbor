@@ -3,28 +3,30 @@ import { beforeEach, describe, expect, test, vi } from "vitest";
 import { useEffect } from "react";
 
 vi.mock("./api", () => ({
-  createCollection: vi.fn(),
-  deleteCollection: vi.fn(),
-  getCollections: vi.fn(),
-  renameCollection: vi.fn(),
-  reorderCollections: vi.fn(),
+  default: {
+    createCollection: vi.fn(),
+    deleteCollection: vi.fn(),
+    getCollections: vi.fn(),
+    renameCollection: vi.fn(),
+    reorderCollections: vi.fn(),
+  },
 }));
 
-import { CollectionsProvider, useCollections } from "./collections";
-import {
-  createCollection,
-  deleteCollection,
-  getCollections,
-  renameCollection,
-} from "./api";
-import { makeCollection } from "../test/fixtures";
-import { reportConnectionFailure } from "./connection";
+import apiModule from "./api";
+import collectionsModule from "./collections";
+import connectionModule from "./connection";
+import fixturesModule from "../test/fixtures";
 
 // A tiny consumer that surfaces the context controls so tests can drive them
 // And read back the state the provider hands out.
-let context: ReturnType<typeof useCollections> & {
-  setDefaultCollection?: unknown;
-};
+let { CollectionsProvider, useCollections } = collectionsModule,
+  { createCollection, deleteCollection, getCollections, renameCollection } =
+    apiModule,
+  { makeCollection } = fixturesModule,
+  { reportConnectionFailure } = connectionModule,
+  context: ReturnType<typeof useCollections> & {
+    setDefaultCollection?: unknown;
+  };
 
 const LANDED_NOTE_COUNT = 5,
   UNKNOWN_COLLECTION_ID = 99,

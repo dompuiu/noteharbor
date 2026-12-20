@@ -1,8 +1,9 @@
 import type { CSSProperties, ReactNode } from "react";
-import { firstAvailableNoteImage, pickNoteImage } from "../lib/showcaseImages";
 import type { Note } from "../types/domain";
+import showcaseImagesModule from "../lib/showcaseImages";
 
-let noteCaption = function noteCaption(note: Note): string {
+let { firstAvailableNoteImage, pickNoteImage } = showcaseImagesModule,
+  noteCaption = function noteCaption(note: Note): string {
     return [
       String(note.denomination ?? "").trim(),
       String(note.issue_date ?? "").trim(),
@@ -98,7 +99,7 @@ let noteCaption = function noteCaption(note: Note): string {
 
 // One picker row: the aligned grid of checkbox, thumbnail, caption, catalog
 // Number, grading, collection and Owned/Seen state, plus the hover preview.
-export const ShowcaseNotePickerRow = function ShowcaseNotePickerRow({
+const ShowcaseNotePickerRow = function ShowcaseNotePickerRow({
   added,
   catalogFinder,
   note,
@@ -194,3 +195,5 @@ interface ShowcaseNotePickerRowProps {
   onToggle: () => void;
   registerThumb: (element: HTMLElement | null) => void;
 }
+
+export default ShowcaseNotePickerRow;

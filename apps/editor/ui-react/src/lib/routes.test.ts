@@ -1,5 +1,7 @@
 import { describe, expect, test } from "vitest";
-import { noteEditorHash, parseNoteEditorHash } from "./routes";
+import routesModule from "./routes";
+
+let { noteEditorHash, parseNoteEditorHash } = routesModule;
 
 const NOTE_ID = 7;
 

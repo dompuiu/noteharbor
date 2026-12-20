@@ -1,4 +1,4 @@
-export class FakeResizeObserver {
+export default class FakeResizeObserver {
   static instances: FakeResizeObserver[] = [];
   callback: ResizeObserverCallback;
   observed: Element[] = [];

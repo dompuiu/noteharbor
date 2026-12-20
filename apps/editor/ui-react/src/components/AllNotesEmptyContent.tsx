@@ -1,5 +1,7 @@
-import { CATALOG_ROUTES } from "../lib/routes";
 import { Link } from "react-router-dom";
+import routesModule from "../lib/routes";
+
+let { CATALOG_ROUTES } = routesModule;
 
 interface AllNotesEmptyContentProps {
   collectionName: string | undefined;
@@ -9,7 +11,7 @@ interface AllNotesEmptyContentProps {
 
 // The All notes empty view: a library with no notes reads differently from a
 // Filter that hid them, so each names its own recovery.
-export const AllNotesEmptyContent = function AllNotesEmptyContent({
+const AllNotesEmptyContent = function AllNotesEmptyContent({
   collectionName,
   emptyLibrary,
   onClearFilters,
@@ -50,3 +52,5 @@ export const AllNotesEmptyContent = function AllNotesEmptyContent({
     </div>
   );
 };
+
+export default AllNotesEmptyContent;

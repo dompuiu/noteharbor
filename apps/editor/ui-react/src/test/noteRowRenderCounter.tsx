@@ -12,9 +12,11 @@ import { memo } from "react";
  * own shallow comparison decides when to count:
  *
  *   vi.mock("./NoteRow", async (importOriginal) => {
- *     const actual = await importOriginal();
- *     const { trackNoteRows } = await import("../test/noteRowRenderCounter");
- *     return { NoteRow: trackNoteRows(actual.NoteRow) };
+ *     const actual = await importOriginal(),
+ *       {
+ *         default: { trackNoteRows },
+ *       } = await import("../test/noteRowRenderCounter");
+ *     return { default: trackNoteRows(actual.default) };
  *   });
  */
 let recordRowRender = function recordRowRender(noteId: number): void {
@@ -22,7 +24,7 @@ let recordRowRender = function recordRowRender(noteId: number): void {
   noteRowRenders.ids.push(noteId);
 };
 
-export const noteRowRenders: { count: number; ids: number[] } = {
+const noteRowRenders: { count: number; ids: number[] } = {
     count: 0,
     ids: [],
   },
@@ -42,4 +44,12 @@ export const noteRowRenders: { count: number; ids: number[] } = {
       recordRowRender(props.note.id);
       return <NoteRowComponent {...props} />;
     });
+  },
+  noteRowRenderCounterModule = {
+    noteRowRenderCount,
+    noteRowRenders,
+    resetNoteRowRenders,
+    trackNoteRows,
   };
+
+export default noteRowRenderCounterModule;

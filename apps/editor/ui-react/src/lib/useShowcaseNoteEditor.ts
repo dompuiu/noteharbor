@@ -1,33 +1,38 @@
 import type { Collection, Note, ShowcaseNode } from "../types/domain";
-import {
-  SHOWCASE_CARD_SELECTOR,
-  findNodeById,
-  focusShowcaseControl,
-  showcaseCardSelector,
-} from "./showcaseScreen";
-import { noteEditorHash, parseNoteEditorHash } from "./routes";
 import { useCallback, useEffect, useEffectEvent, useMemo, useRef } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import type { EditingNote } from "./showcaseScreen";
 import type { RefObject } from "react";
 import type { ToastHandle } from "../types/ui";
-import { findNodeIdForNote } from "./showcaseTree";
-import { getShowcaseTree } from "./api";
-import { isEditableElement } from "./editableElement";
+import apiModule from "./api";
+import editableElementModule from "./editableElement";
+import routesModule from "./routes";
+import showcaseScreenModule from "./showcaseScreen";
+import showcaseTreeModule from "./showcaseTree";
 
-let restoreShowcaseCardFocus = function restoreShowcaseCardFocus(
-  sectionRef: RefObject<HTMLElement | null>,
-  nodeId: number,
-): void {
-  const cardSelector = showcaseCardSelector(nodeId);
-  let selector;
-  if (sectionRef.current?.querySelector(cardSelector)) {
-    selector = cardSelector;
-  } else {
-    selector = SHOWCASE_CARD_SELECTOR;
-  }
-  focusShowcaseControl(sectionRef, selector);
-};
+let {
+    SHOWCASE_CARD_SELECTOR,
+    findNodeById,
+    focusShowcaseControl,
+    showcaseCardSelector,
+  } = showcaseScreenModule,
+  { noteEditorHash, parseNoteEditorHash } = routesModule,
+  { findNodeIdForNote } = showcaseTreeModule,
+  { getShowcaseTree } = apiModule,
+  { isEditableElement } = editableElementModule,
+  restoreShowcaseCardFocus = function restoreShowcaseCardFocus(
+    sectionRef: RefObject<HTMLElement | null>,
+    nodeId: number,
+  ): void {
+    const cardSelector = showcaseCardSelector(nodeId);
+    let selector;
+    if (sectionRef.current?.querySelector(cardSelector)) {
+      selector = cardSelector;
+    } else {
+      selector = SHOWCASE_CARD_SELECTOR;
+    }
+    focusShowcaseControl(sectionRef, selector);
+  };
 
 interface UseShowcaseNoteEditorOptions {
   nodes: ShowcaseNode[];
@@ -51,7 +56,7 @@ interface UseShowcaseNoteEditorOptions {
 // The shared Note editor over the canvas, named by `#edit/<noteId>` so a reload
 // Lands back in it. The tree supplies the Collection the form scopes to and
 // The card that takes focus when the overlay closes.
-export const useShowcaseNoteEditor = function useShowcaseNoteEditor({
+const useShowcaseNoteEditor = function useShowcaseNoteEditor({
   nodes,
   sectionRef,
   confirmOpen,
@@ -280,3 +285,5 @@ export const useShowcaseNoteEditor = function useShowcaseNoteEditor({
     openNoteEditor,
   };
 };
+
+export default useShowcaseNoteEditor;

@@ -1,8 +1,11 @@
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import type { Mock } from "vitest";
 import type { Tag } from "../types/domain";
-import { computeVisibleTagPlan } from "./tagChipPlan";
-import { makeTag } from "../test/fixtures";
+import fixturesModule from "../test/fixtures";
+import tagChipPlanModule from "./tagChipPlan";
+
+var { computeVisibleTagPlan } = tagChipPlanModule,
+  { makeTag } = fixturesModule;
 
 const CHAR_WIDTH_PX = 8,
   WIDE_COLUMN_WIDTH = 10_000,
@@ -11,6 +14,7 @@ const CHAR_WIDTH_PX = 8,
 
 // `jsdom` has no canvas backend, so the plan's text measure needs a stand-in
 // Whose widths are predictable (CHAR_WIDTH_PX per character).
+
 let measureText: Mock<(text: string) => { width: number }>;
 
 beforeEach(() => {

@@ -1,6 +1,8 @@
 import type { FilterCondition, Note } from "../types/domain";
-import { NoteCounter } from "./NoteCounter";
-import { filterFieldLabel } from "../lib/tableFilters";
+import NoteCounter from "./NoteCounter";
+import tableFiltersModule from "../lib/tableFilters";
+
+let { filterFieldLabel } = tableFiltersModule;
 
 interface SlideshowTopbarProps {
   collectionName: string;
@@ -20,7 +22,7 @@ interface SlideshowTopbarProps {
   walkingCopy: string;
 }
 
-export const SlideshowTopbar = function SlideshowTopbar({
+const SlideshowTopbar = function SlideshowTopbar({
   collectionName,
   currentIndex,
   filterConditions,
@@ -149,3 +151,5 @@ export const SlideshowTopbar = function SlideshowTopbar({
     </header>
   );
 };
+
+export default SlideshowTopbar;

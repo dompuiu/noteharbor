@@ -166,8 +166,14 @@ const TOAST_DURATION_MS = 4000,
   // And mounts its own otherwise, so the app never renders two at once.
   useToastHost = function useToastHost() {
     return useContext(ToastContext);
+  },
+  toastModule = {
+    TOAST_DURATION_MS,
+    Toast,
+    ToastHost,
+    ToastProvider,
+    useToastHost,
   };
-export { TOAST_DURATION_MS };
 
 interface ToastProps {
   action?: ToastAction;
@@ -185,4 +191,4 @@ interface StoredToast {
   tone: ToastTone;
 }
 
-export { Toast, ToastHost, ToastProvider, useToastHost };
+export default toastModule;

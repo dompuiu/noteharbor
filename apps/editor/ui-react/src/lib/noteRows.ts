@@ -5,7 +5,7 @@ import type { Note } from "../types/domain";
 // The ID renumbering that mirrors the backend.
 
 // Never `note.denomination`.
-export const noteDisplayName = function noteDisplayName(
+const noteDisplayName = function noteDisplayName(
     note: Note | undefined,
   ): string {
     const catalog = String(note?.catalog_number ?? "").trim(),
@@ -137,4 +137,14 @@ export const noteDisplayName = function noteDisplayName(
     removedId: number,
   ): Note[] {
     return dropNotesAndRenumber(noteList, [removedId]);
+  },
+  noteRowsModule = {
+    deleteFocusAfterRemoval,
+    dropNoteAndRenumber,
+    dropNotesAndRenumber,
+    noteDisplayName,
+    noteIdentityDetails,
+    slideshowLandingNoteId,
   };
+
+export default noteRowsModule;

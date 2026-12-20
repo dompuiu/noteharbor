@@ -2,34 +2,35 @@ import { beforeEach, describe, expect, test, vi } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import type { ComponentProps } from "react";
 import { MemoryRouter } from "react-router-dom";
-import { NoteEditForm } from "./NoteEditForm";
+import NoteEditForm from "./NoteEditForm";
 import userEvent from "@testing-library/user-event";
 
+let { createNote, getNote, getNotes, getTags, reorderNotes, updateNote } =
+    apiModule,
+  { makeNote } = fixturesModule;
+
 vi.mock("../lib/api", () => ({
-  createNote: vi.fn(),
-  getNote: vi.fn(),
-  getNotes: vi.fn(),
-  getTags: vi.fn(),
-  moveNote: vi.fn(),
-  reorderNotes: vi.fn(),
-  scrapePreview: vi.fn(),
-  updateNote: vi.fn(),
+  default: {
+    createNote: vi.fn(),
+    getNote: vi.fn(),
+    getNotes: vi.fn(),
+    getTags: vi.fn(),
+    moveNote: vi.fn(),
+    reorderNotes: vi.fn(),
+    scrapePreview: vi.fn(),
+    updateNote: vi.fn(),
+  },
 }));
 
 vi.mock("../lib/collections", () => ({
-  useCollections: () => ({ collections: [{ id: 1, name: "Test" }] }),
+  default: {
+    useCollections: () => ({ collections: [{ id: 1, name: "Test" }] }),
+  },
 }));
 
-import {
-  createNote,
-  getNote,
-  getNotes,
-  getTags,
-  reorderNotes,
-  updateNote,
-} from "../lib/api";
 import type { Note } from "../types/domain";
-import { makeNote } from "../test/fixtures";
+import apiModule from "../lib/api";
+import fixturesModule from "../test/fixtures";
 
 const notePayload = function notePayload(overrides: Partial<Note> = {}): Note {
     return makeNote({ denomination: "5 Lei", id: 1, ...overrides });

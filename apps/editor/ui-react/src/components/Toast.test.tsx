@@ -1,15 +1,12 @@
-import {
-  TOAST_DURATION_MS,
-  Toast,
-  ToastHost,
-  ToastProvider,
-  useToastHost,
-} from "./Toast";
 import { act, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import type { ToastHandle } from "../types/ui";
 import { createRef } from "react";
+import toastModule from "./Toast";
 import userEvent from "@testing-library/user-event";
+
+var { TOAST_DURATION_MS, Toast, ToastHost, ToastProvider, useToastHost } =
+  toastModule;
 
 const ONE_SECOND_MS = 1000;
 

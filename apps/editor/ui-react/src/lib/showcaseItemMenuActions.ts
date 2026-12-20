@@ -1,4 +1,4 @@
-export interface ShowcaseMenuItemAction {
+interface ShowcaseMenuItemAction {
   key: string;
   label: string;
   icon: string;
@@ -7,6 +7,7 @@ export interface ShowcaseMenuItemAction {
   danger?: boolean;
 }
 
+// eslint-disable-next-line import/no-named-export -- Named type export: the module default is its runtime value.
 export interface ShowcaseItemMenuActionsInput {
   onAddNote?: () => void;
   onAddGrouping?: () => void;
@@ -320,7 +321,7 @@ let compactActions = function compactActions(
 
 // The per-item actions menu, in display order: the card's own note actions,
 // The add entries, container and shell actions, movement, cover and removal.
-export const buildShowcaseItemActions = function buildShowcaseItemActions(
+const buildShowcaseItemActions = function buildShowcaseItemActions(
   props: ShowcaseItemMenuActionsInput,
 ): ShowcaseMenuItemAction[] {
   return [
@@ -332,3 +333,5 @@ export const buildShowcaseItemActions = function buildShowcaseItemActions(
     ...removeAction(props),
   ];
 };
+
+export default buildShowcaseItemActions;

@@ -83,4 +83,4 @@ const ModalBackdrop = function ModalBackdrop({
   );
 };
 
-export { ModalBackdrop };
+export default ModalBackdrop;

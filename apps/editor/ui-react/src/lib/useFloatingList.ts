@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import type { RefObject } from "react";
-import { floatingListLayout } from "./floatingList";
+import floatingListModule from "./floatingList";
+
+let { floatingListLayout } = floatingListModule;
 
 // The placement floatingListLayout picks in either of its two orientations.
 interface FloatingListPosition {
@@ -14,7 +16,7 @@ interface FloatingListPosition {
 // Keeps a portalled option list attached to its field. `contentHeight` is the
 // List's natural height, so a menu that would run off the bottom flips above
 // The field instead of being cropped by the viewport.
-export const useFloatingList = function useFloatingList(
+const useFloatingList = function useFloatingList(
   isOpen: boolean,
   anchorRef: RefObject<HTMLElement | null>,
   contentHeight: number,
@@ -48,3 +50,5 @@ export const useFloatingList = function useFloatingList(
   }
   return undefined;
 };
+
+export default useFloatingList;

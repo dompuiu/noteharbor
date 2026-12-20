@@ -1,5 +1,7 @@
 import { describe, expect, test } from "vitest";
-import { styles } from "./test/stylesSource";
+import stylesSourceModule from "./test/stylesSource";
+
+let { styles } = stylesSourceModule;
 
 // The section header reserves a gutter on the right for its `⋯` menu, but the
 // Rule that closes the title block belongs to the whole section: it crosses

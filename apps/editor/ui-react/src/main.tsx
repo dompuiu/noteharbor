@@ -1,8 +1,8 @@
-import App from "./App";
 import React from "react";
 import ReactDOM from "react-dom/client";
-import { hydrateDesktopAllNotesTableState } from "./lib/allNotesColumns";
-import { hydrateDesktopTableStates } from "./lib/notesTableState";
+import allNotesColumnsModule from "./lib/allNotesColumns";
+import appModule from "./App";
+import notesTableStateModule from "./lib/notesTableState";
 
 import "./styles/tokens.css";
 import "./styles/layout.css";
@@ -30,6 +30,10 @@ import "./styles/position-picker.css";
 import "./styles/named-records.css";
 import "./styles/all-notes.css";
 import "./styles/showcase-canvas.css";
+
+let { App } = appModule,
+  { hydrateDesktopAllNotesTableState } = allNotesColumnsModule,
+  { hydrateDesktopTableStates } = notesTableStateModule;
 
 const requireRootElement = function requireRootElement(
     element: Element | undefined,

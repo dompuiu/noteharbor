@@ -137,6 +137,13 @@ const SHOWCASE_CATALOG_LAYOUT_STORAGE_KEY = "noteharbor.showcaseCatalogLayout",
     }, [catalogLayout]);
 
     return [catalogLayout, setCatalogLayout];
+  },
+  catalogLayoutModule = {
+    CATALOG_LAYOUT_OPTIONS,
+    DEFAULT_CATALOG_LAYOUT,
+    isCatalogLayout,
+    normalizeCatalogLayout,
+    useCatalogLayout,
   };
 
 type CatalogLayout = (typeof CATALOG_LAYOUT_OPTIONS)[number]["value"];
@@ -150,10 +157,4 @@ interface DesktopCatalogLayoutBridge {
   >;
 }
 
-export {
-  CATALOG_LAYOUT_OPTIONS,
-  DEFAULT_CATALOG_LAYOUT,
-  isCatalogLayout,
-  normalizeCatalogLayout,
-  useCatalogLayout,
-};
+export default catalogLayoutModule;

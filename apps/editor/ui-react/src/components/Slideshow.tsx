@@ -1,32 +1,18 @@
 import type { FilterCondition, Note } from "../types/domain";
-import { copyTextToClipboard, formatNoteAsTsvRow } from "../lib/noteClipboard";
-import {
-  findPreviewIndex,
-  getNeighbourNote,
-  getNeighbouringThumbs,
-  getNoteAnnouncement,
-  getPreviewItems,
-  getPreviewSequence,
-  getSlideshowTitle,
-  getWalkProgressCopy,
-  resolveNoteCollectionName,
-} from "../lib/slideshowPreview";
-import {
-  neighbouringImageSources,
-  preloadImage,
-  useImagePreload,
-} from "../lib/imagePreload";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { PERCENT_SCALE } from "../lib/percent";
+import PERCENT_SCALE from "../lib/percent";
 import type { PreviewItem } from "../lib/slideshowPreview";
-import { SlideImages } from "./SlideImages";
-import { SlideMeta } from "./SlideMeta";
-import { SlideshowPreview } from "./SlideshowPreview";
-import { SlideshowTopbar } from "./SlideshowTopbar";
-import { SlideshowTurn } from "./SlideshowTurn";
-import { usePacedMove } from "../lib/usePacedMove";
-import { useSlideshowKeys } from "../lib/useSlideshowKeys";
-import { useToastHost } from "./Toast";
+import SlideImages from "./SlideImages";
+import SlideMeta from "./SlideMeta";
+import SlideshowPreview from "./SlideshowPreview";
+import SlideshowTopbar from "./SlideshowTopbar";
+import SlideshowTurn from "./SlideshowTurn";
+import imagePreloadModule from "../lib/imagePreload";
+import noteClipboardModule from "../lib/noteClipboard";
+import slideshowPreviewModule from "../lib/slideshowPreview";
+import toastModule from "./Toast";
+import usePacedMove from "../lib/usePacedMove";
+import useSlideshowKeys from "../lib/useSlideshowKeys";
 
 interface SlideshowProps {
   collectionName?: string;
@@ -52,15 +38,30 @@ interface SlideshowProps {
   readOnly?: boolean;
 }
 
-let itemAt = function itemAt<T>(
-  items: readonly T[],
-  index: number,
-): T | undefined {
-  if (index >= 0) {
-    return items[index];
-  }
-  return undefined;
-};
+let { copyTextToClipboard, formatNoteAsTsvRow } = noteClipboardModule,
+  {
+    findPreviewIndex,
+    getNeighbourNote,
+    getNeighbouringThumbs,
+    getNoteAnnouncement,
+    getPreviewItems,
+    getPreviewSequence,
+    getSlideshowTitle,
+    getWalkProgressCopy,
+    resolveNoteCollectionName,
+  } = slideshowPreviewModule,
+  { neighbouringImageSources, preloadImage, useImagePreload } =
+    imagePreloadModule,
+  { useToastHost } = toastModule,
+  itemAt = function itemAt<T>(
+    items: readonly T[],
+    index: number,
+  ): T | undefined {
+    if (index >= 0) {
+      return items[index];
+    }
+    return undefined;
+  };
 
 const rememberWasPreview = function rememberWasPreview(
     wasPreviewRef: { current: boolean },
@@ -532,5 +533,4 @@ const rememberWasPreview = function rememberWasPreview(
     );
   };
 
-export { ImagePopover } from "./ImagePopover";
-export { Slideshow };
+export default Slideshow;

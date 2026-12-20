@@ -168,9 +168,12 @@ const tableTagClass = "tag table-tag",
         visibleTags: tags.slice(0, visibleCount),
       };
     }
+  },
+  tagChipPlanModule = {
+    computeVisibleTagPlan,
+    tableTagClass,
   };
-export { tableTagClass };
 
 let tagTextMeasureContext: CanvasRenderingContext2D | undefined = undefined;
 
-export { computeVisibleTagPlan };
+export default tagChipPlanModule;

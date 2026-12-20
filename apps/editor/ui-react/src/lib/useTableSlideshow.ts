@@ -4,18 +4,11 @@ import type {
   TableRouteInput,
   TableSlideshowContext,
 } from "./tableRoute";
-import {
-  buildTableHash,
-  conditionsFromRoute,
-  emptyTableRoute,
-  hasSlideshowContext,
-  previewKinds,
-  validPreviewKinds,
-} from "./tableRoute";
-import { dataColumns, defaultSortKey, validSortKeys } from "./tableColumns";
 import { useEffect, useEffectEvent, useMemo, useRef } from "react";
 import type { RefObject } from "react";
-import { applyNoteView } from "./noteView";
+import noteViewModule from "./noteView";
+import tableColumnsModule from "./tableColumns";
+import tableRouteModule from "./tableRoute";
 
 type SlideshowRoute = TableRoute;
 
@@ -82,7 +75,17 @@ interface SlideshowActiveSyncContext {
   ) => TableRouteInput;
 }
 
-let EMPTY_SLIDESHOW_NOTES: Note[] = [],
+let {
+    buildTableHash,
+    conditionsFromRoute,
+    emptyTableRoute,
+    hasSlideshowContext,
+    previewKinds,
+    validPreviewKinds,
+  } = tableRouteModule,
+  { dataColumns, defaultSortKey, validSortKeys } = tableColumnsModule,
+  { applyNoteView } = noteViewModule,
+  EMPTY_SLIDESHOW_NOTES: Note[] = [],
   resolveSlideshowContextSortKey = function resolveSlideshowContextSortKey(
     route: TableRoute,
   ): string {
@@ -479,7 +482,7 @@ let EMPTY_SLIDESHOW_NOTES: Note[] = [],
 
 // The slideshow's route side: the frozen list it walks, the URL that names the
 // Open note and its preview, and the route writes every entry point shares.
-export const useTableSlideshow = function useTableSlideshow({
+const useTableSlideshow = function useTableSlideshow({
   collectionId,
   conditions,
   currentRoute,
@@ -757,6 +760,7 @@ export const useTableSlideshow = function useTableSlideshow({
   };
 };
 
+// eslint-disable-next-line import/no-named-export -- Named type export: the module default is its runtime value.
 export interface PendingSlideshowLanding {
   removedId: number;
   landingId: number | undefined;
@@ -777,3 +781,5 @@ interface UseTableSlideshowOptions {
   sortDirection: SortDirection;
   sortKey: string | undefined;
 }
+
+export default useTableSlideshow;

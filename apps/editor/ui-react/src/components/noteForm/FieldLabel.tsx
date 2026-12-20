@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-export interface FieldLabelProps {
+interface FieldLabelProps {
   children?: ReactNode;
   htmlFor: string;
   label: string;
@@ -8,7 +8,7 @@ export interface FieldLabelProps {
   sourceId?: string;
 }
 
-export const FieldLabel = function FieldLabel({
+const FieldLabel = function FieldLabel({
   children,
   htmlFor,
   label,
@@ -34,3 +34,5 @@ export const FieldLabel = function FieldLabel({
     </div>
   );
 };
+
+export default FieldLabel;

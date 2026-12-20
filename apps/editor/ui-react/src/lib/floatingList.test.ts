@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, test } from "vitest";
-import { floatingListLayout } from "./floatingList";
+import floatingListModule from "./floatingList";
+
+let { floatingListLayout } = floatingListModule;
 
 const LIST_GAP = 4,
   VIEWPORT_MARGIN = 8,

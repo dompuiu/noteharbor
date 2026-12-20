@@ -1,39 +1,41 @@
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { NoteEditForm } from "./NoteEditForm";
-import { chooseSelectOption } from "../test/selectField";
+import NoteEditForm from "./NoteEditForm";
+import selectFieldModule from "../test/selectField";
 import userEvent from "@testing-library/user-event";
 
+let { chooseSelectOption } = selectFieldModule,
+  { createNote, getNote, getNotes, getTags, reorderNotes } = apiModule,
+  { makeNote } = fixturesModule;
+
 vi.mock("../lib/api", () => ({
-  createNote: vi.fn(),
-  getNote: vi.fn(),
-  getNotes: vi.fn(),
-  getTags: vi.fn(),
-  moveNote: vi.fn(),
-  reorderNotes: vi.fn(),
-  scrapePreview: vi.fn(),
-  updateNote: vi.fn(),
+  default: {
+    createNote: vi.fn(),
+    getNote: vi.fn(),
+    getNotes: vi.fn(),
+    getTags: vi.fn(),
+    moveNote: vi.fn(),
+    reorderNotes: vi.fn(),
+    scrapePreview: vi.fn(),
+    updateNote: vi.fn(),
+  },
 }));
 
 vi.mock("../lib/collections", () => ({
-  useCollections: () => ({
-    collections: [
-      { id: 1, name: "Test" },
-      { id: 2, name: "Second" },
-    ],
-  }),
+  default: {
+    useCollections: () => ({
+      collections: [
+        { id: 1, name: "Test" },
+        { id: 2, name: "Second" },
+      ],
+    }),
+  },
 }));
 
-import {
-  createNote,
-  getNote,
-  getNotes,
-  getTags,
-  reorderNotes,
-} from "../lib/api";
 import type { Note } from "../types/domain";
-import { makeNote } from "../test/fixtures";
+import apiModule from "../lib/api";
+import fixturesModule from "../test/fixtures";
 
 const requireElement = function requireElement<T extends Element>(
     value: T | null | undefined,

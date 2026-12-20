@@ -1,6 +1,6 @@
 import type { Collection } from "../../types/domain";
 import { Link } from "react-router-dom";
-import { NoteCounter } from "../NoteCounter";
+import NoteCounter from "../NoteCounter";
 import type { SaveIntent } from "../../lib/noteForm";
 
 interface NoteEditorHeaderProps {
@@ -147,7 +147,7 @@ let resolveCounterTitle = function resolveCounterTitle(
     );
   };
 
-export const NoteEditorHeader = function NoteEditorHeader({
+const NoteEditorHeader = function NoteEditorHeader({
   canNavigateNext,
   canNavigatePrevious,
   cancelHref,
@@ -309,3 +309,5 @@ export const NoteEditorHeader = function NoteEditorHeader({
     </div>
   );
 };
+
+export default NoteEditorHeader;

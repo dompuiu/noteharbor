@@ -1,6 +1,6 @@
 import type { Category } from "../types/domain";
-import { MenuIcon } from "./MenuIcon";
-import { SelectField } from "./SelectField";
+import MenuIcon from "./MenuIcon";
+import SelectField from "./SelectField";
 import type { SelectOption } from "./SelectField";
 
 // The name field shared by the showcase's create and rename dialogs. It is the
@@ -154,4 +154,4 @@ const showcaseUsage = function showcaseUsage(suggestion: Category) {
     );
   };
 
-export { ShowcaseNameField };
+export default ShowcaseNameField;

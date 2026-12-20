@@ -4,11 +4,12 @@ import type {
   PresentationNote,
   ShowcasePreviewItem,
 } from "../lib/showcaseScreen";
-import { ImagePopover, Slideshow } from "./Slideshow";
 import type { ReactNode, RefObject } from "react";
-import { KeyboardShortcutsHelp } from "./KeyboardShortcutsHelp";
-import { NoteEditForm } from "./NoteEditForm";
-import { ShowcaseSiblingTray } from "./ShowcaseSiblingTray";
+import ImagePopover from "./ImagePopover";
+import KeyboardShortcutsHelp from "./KeyboardShortcutsHelp";
+import NoteEditForm from "./NoteEditForm";
+import ShowcaseSiblingTray from "./ShowcaseSiblingTray";
+import Slideshow from "./Slideshow";
 
 interface ShowcaseScreenOverlaysProps {
   activePreviewItem: ShowcasePreviewItem | undefined;
@@ -54,7 +55,7 @@ interface ShowcaseScreenOverlaysProps {
 // Every full-screen layer above the canvas: the slideshow, the shared Note
 // Editor, the shortcut sheet, the Compare tray, the Image popover and the
 // Confirmation dialog.
-export const ShowcaseScreenOverlays = function ShowcaseScreenOverlays({
+const ShowcaseScreenOverlays = function ShowcaseScreenOverlays({
   activePreviewItem,
   collectionNames,
   collections,
@@ -176,3 +177,5 @@ export const ShowcaseScreenOverlays = function ShowcaseScreenOverlays({
     </>
   );
 };
+
+export default ShowcaseScreenOverlays;

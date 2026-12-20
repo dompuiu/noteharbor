@@ -1,13 +1,14 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import type { RefObject } from "react";
-import { fileNameFromPath } from "./slideshowPreview";
-import { getPreloadedImage } from "./imagePreload";
+import imagePreloadModule from "./imagePreload";
+import slideshowPreviewModule from "./slideshowPreview";
 
 interface FailedImage {
   file: string;
   src: string | undefined;
 }
 
+// eslint-disable-next-line import/no-named-export -- Named type export: the module default is its runtime value.
 export interface PopoverImage {
   displayedSrc: string | undefined;
   failImage: (source: string | undefined) => void;
@@ -27,7 +28,9 @@ interface ShowSequenceContext {
   shownSeqRef: RefObject<number>;
 }
 
-let showIfLatestSource = function showIfLatestSource(
+let { fileNameFromPath } = slideshowPreviewModule,
+  { getPreloadedImage } = imagePreloadModule,
+  showIfLatestSource = function showIfLatestSource(
     context: ShowSequenceContext,
     seq: number,
     src: string | undefined,
@@ -92,7 +95,7 @@ let showIfLatestSource = function showIfLatestSource(
 // The visible scan only ever switches to a source that is already decoded.
 // Paging and the failure state share the source refs so the popover can name a
 // Missing file and keep the plates flowing under a held arrow key.
-export const usePopoverImage = function usePopoverImage({
+const usePopoverImage = function usePopoverImage({
   src,
   thumb,
 }: {
@@ -166,7 +169,10 @@ export const usePopoverImage = function usePopoverImage({
         return;
       }
 
-      setFailedImage({ file: fileNameFromPath(source), src: src || undefined });
+      setFailedImage({
+        file: fileNameFromPath(source),
+        src: src || undefined,
+      });
     },
     // A held key repeats faster than slow machines decode, so repeats wait for
     // The current image. Otherwise the queued repeats keep paging after release.
@@ -205,3 +211,5 @@ export const usePopoverImage = function usePopoverImage({
     pageWithKey,
   };
 };
+
+export default usePopoverImage;

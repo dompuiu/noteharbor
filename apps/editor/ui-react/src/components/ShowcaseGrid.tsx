@@ -1,6 +1,9 @@
 import type { CSSProperties, ReactNode } from "react";
-import { minWidthForPhotoSize, normalizePhotoSize } from "../lib/photoSize";
-import { normalizeCatalogLayout } from "../lib/catalogLayout";
+import catalogLayoutModule from "../lib/catalogLayout";
+import photoSizeModule from "../lib/photoSize";
+
+let { minWidthForPhotoSize, normalizePhotoSize } = photoSizeModule,
+  { normalizeCatalogLayout } = catalogLayoutModule;
 
 // The shared card grid for a Showcase. It is presentation only: the photo size
 // (Small / Medium / Large) arrives as a prop and sets the grid's minimum card
@@ -54,4 +57,4 @@ const ShowcaseGrid = function ShowcaseGrid({
   );
 };
 
-export { ShowcaseGrid };
+export default ShowcaseGrid;

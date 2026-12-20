@@ -1,7 +1,9 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import type { Note } from "../types/domain";
-import { makeNote } from "../test/fixtures";
+import fixturesModule from "../test/fixtures";
+
+let { makeNote } = fixturesModule;
 
 const { api, MISSING_NOTE_ID, LAST_NOTE_ID, REORDER_SAVE_DEBOUNCE_MS } =
   vi.hoisted(() => ({
@@ -14,10 +16,12 @@ const { api, MISSING_NOTE_ID, LAST_NOTE_ID, REORDER_SAVE_DEBOUNCE_MS } =
   }));
 
 vi.mock("./api", () => ({
-  reorderNotes: api.reorderNotes,
+  default: {
+    reorderNotes: api.reorderNotes,
+  },
 }));
 
-import { useTableReorder } from "./useTableReorder";
+import useTableReorder from "./useTableReorder";
 
 {
   const notes = function notes() {

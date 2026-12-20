@@ -1,10 +1,13 @@
 import { MemoryRouter, useLocation } from "react-router-dom";
 import { act, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, test, vi } from "vitest";
-import { makeCollection, makeNote } from "../test/fixtures";
 import type { Note } from "../types/domain";
-import { NotesTable } from "./NotesTable";
+import NotesTable from "./NotesTable";
+import fixturesModule from "../test/fixtures";
 import userEvent from "@testing-library/user-event";
+
+let { makeCollection, makeNote } = fixturesModule,
+  { getNotes, moveNotes } = apiModule;
 
 // Layout numbers shared by the hoisted virtualizer mock and the assertions.
 const {
@@ -22,28 +25,31 @@ const {
 // The reveal only matters with real windowing: a moved note outside the
 // Rendered window has to be scrolled in before it can take focus.
 vi.mock("../lib/useVirtualizer", async () => {
-  const { makeWindowedVirtualizer } =
-    await import("../test/windowedVirtualizer");
+  const {
+    default: { makeWindowedVirtualizer },
+  } = await import("../test/windowedVirtualizer");
 
   return {
-    useVirtualizer: makeWindowedVirtualizer({ overscan: 5, rowHeight }),
+    default: makeWindowedVirtualizer({ overscan: 5, rowHeight }),
   };
 });
 
 vi.mock("../lib/api", () => ({
-  createNote: vi.fn(),
-  deleteNote: vi.fn(),
-  getNote: vi.fn(),
-  getNotes: vi.fn(),
-  getTags: vi.fn(),
-  moveNote: vi.fn(),
-  moveNotes: vi.fn(),
-  reorderNotes: vi.fn(),
-  scrapePreview: vi.fn(),
-  updateNote: vi.fn(),
+  default: {
+    createNote: vi.fn(),
+    deleteNote: vi.fn(),
+    getNote: vi.fn(),
+    getNotes: vi.fn(),
+    getTags: vi.fn(),
+    moveNote: vi.fn(),
+    moveNotes: vi.fn(),
+    reorderNotes: vi.fn(),
+    scrapePreview: vi.fn(),
+    updateNote: vi.fn(),
+  },
 }));
 
-import { getNotes, moveNotes } from "../lib/api";
+import apiModule from "../lib/api";
 
 {
   const collections = [

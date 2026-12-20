@@ -1,6 +1,8 @@
-import { AnchoredPopover } from "./AnchoredPopover";
-import { ColumnMenuBody } from "./ColumnPicker";
+import AnchoredPopover from "./AnchoredPopover";
 import type { TableColumn } from "../types/domain";
+import columnPickerModule from "./ColumnPicker";
+
+let { ColumnMenuBody } = columnPickerModule;
 
 interface TableOverflowMenuProps {
   canResetView: boolean;
@@ -16,7 +18,7 @@ interface TableOverflowMenuProps {
 // Choices travel together once the trailing cluster is out of words. The two
 // Controls are the same components the wide rail shows, so nothing about
 // Resetting a view or toggling a column changes with the width.
-export const TableOverflowMenu = function TableOverflowMenu({
+const TableOverflowMenu = function TableOverflowMenu({
   canResetView,
   columns,
   disabledColumnKey,
@@ -93,3 +95,5 @@ export const TableOverflowMenu = function TableOverflowMenu({
     </AnchoredPopover>
   );
 };
+
+export default TableOverflowMenu;

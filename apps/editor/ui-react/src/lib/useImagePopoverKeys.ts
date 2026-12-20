@@ -1,10 +1,10 @@
-import { directionOf, hasModifierPressed } from "./keyboard";
 import { useEffect, useLayoutEffect, useRef } from "react";
 import type { Direction } from "./keyboard";
 import type { RefObject } from "react";
-import { trapTabKey } from "./dialogFocus";
+import keyboardModule from "./keyboard";
+import trapTabKey from "./dialogFocus";
 
-export interface ImagePopoverKeyOptions {
+interface ImagePopoverKeyOptions {
   keyHeldRef: RefObject<boolean>;
   onClose: () => void;
   onNext: () => void;
@@ -29,7 +29,8 @@ type Rule = (
 
 // Ctrl, Cmd and Shift are interchangeable for the arrow intents, so the pan
 // Rule runs before the modifier guard below. Alt is left for the platform.
-let pageWithPanDirection = function pageWithPanDirection(
+let { directionOf, hasModifierPressed } = keyboardModule,
+  pageWithPanDirection = function pageWithPanDirection(
     event: KeyboardEvent,
     direction: Direction,
     options: ImagePopoverKeyOptions,
@@ -183,7 +184,7 @@ let pageWithPanDirection = function pageWithPanDirection(
     }
   };
 
-export const useImagePopoverKeys = function useImagePopoverKeys(
+const useImagePopoverKeys = function useImagePopoverKeys(
   options: ImagePopoverKeyOptions,
 ): void {
   // The listener subscribes once and reads the latest options through a ref,
@@ -214,3 +215,5 @@ export const useImagePopoverKeys = function useImagePopoverKeys(
     return () => window.removeEventListener("keydown", onKeyDown);
   }, []);
 };
+
+export default useImagePopoverKeys;

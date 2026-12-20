@@ -2,7 +2,7 @@
 // The All notes screen wrap them in their own card, but the loading and failed
 // States read and behave the same in both places.
 
-export const TableLoadingBody = function TableLoadingBody({
+const TableLoadingBody = function TableLoadingBody({
     detail,
   }: {
     detail: string;
@@ -41,4 +41,10 @@ export const TableLoadingBody = function TableLoadingBody({
         </button>
       </div>
     );
+  },
+  tableLoadBodiesModule = {
+    TableLoadErrorBody,
+    TableLoadingBody,
   };
+
+export default tableLoadBodiesModule;

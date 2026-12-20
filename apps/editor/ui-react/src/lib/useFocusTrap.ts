@@ -1,6 +1,6 @@
 import type { RefObject } from "react";
 import type { WindowKeyHandler } from "./useWindowShortcuts";
-import { trapTabKey } from "./dialogFocus";
+import trapTabKey from "./dialogFocus";
 
 interface UseFocusTrapOptions {
   enabled?: boolean;
@@ -16,7 +16,7 @@ interface UseFocusTrapOptions {
 // Control; Escape runs the caller's dismiss rule; Tab stays inside the panel
 // Through the shared trap. A dialog that handles other keys as well lists
 // This handler beside its own in the same registry call.
-export const useFocusTrap = function useFocusTrap(
+const useFocusTrap = function useFocusTrap(
   containerRef: RefObject<HTMLElement | null>,
   {
     enabled = true,
@@ -44,3 +44,5 @@ export const useFocusTrap = function useFocusTrap(
     trapTabKey(event, containerRef.current ?? undefined, { visibleOnly });
   };
 };
+
+export default useFocusTrap;

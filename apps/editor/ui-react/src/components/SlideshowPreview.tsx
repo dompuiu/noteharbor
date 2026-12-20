@@ -1,7 +1,9 @@
 import type { PreviewItem, PreviewSequenceItem } from "../lib/slideshowPreview";
-import { ImagePopover } from "./ImagePopover";
+import ImagePopover from "./ImagePopover";
 import type { Note } from "../types/domain";
-import { getNoteDisplayLabel } from "../lib/noteLabels";
+import noteLabelsModule from "../lib/noteLabels";
+
+let { getNoteDisplayLabel } = noteLabelsModule;
 
 interface SlideshowPreviewProps {
   cancelPreviewMove: () => void;
@@ -26,7 +28,7 @@ interface SlideshowPreviewProps {
 
 // The nested image popover and the paging it drives. It renders nothing when
 // No preview is open, so the room can always mount it.
-export const SlideshowPreview = function SlideshowPreview({
+const SlideshowPreview = function SlideshowPreview({
   cancelPreviewMove,
   canGoNext,
   canGoPrevious,
@@ -113,3 +115,5 @@ export const SlideshowPreview = function SlideshowPreview({
     />
   );
 };
+
+export default SlideshowPreview;

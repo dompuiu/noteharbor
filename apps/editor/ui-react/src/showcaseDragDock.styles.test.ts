@@ -1,5 +1,7 @@
 import { describe, expect, test } from "vitest";
-import { styles } from "./test/stylesSource";
+import stylesSourceModule from "./test/stylesSource";
+
+const { styles } = stylesSourceModule;
 
 // `jsdom` cannot place a fixed element over a scrolling canvas, so the drag
 // Dock's contract is pinned over the stylesheet source: it floats, it never

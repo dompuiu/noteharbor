@@ -1,15 +1,17 @@
 import { MemoryRouter, useLocation } from "react-router-dom";
 import { act, renderHook } from "@testing-library/react";
 import { beforeEach, describe, expect, test, vi } from "vitest";
-import {
+import type { ReactNode } from "react";
+import type { ShowcaseNode } from "../types/domain";
+import fixturesModule from "../test/fixtures";
+
+let {
   makeCatalogEntry,
   makeCategory,
   makeNote,
   makeShowcase,
   makeShowcaseNode,
-} from "../test/fixtures";
-import type { ReactNode } from "react";
-import type { ShowcaseNode } from "../types/domain";
+} = fixturesModule;
 
 const {
   api,
@@ -39,9 +41,9 @@ const {
   },
 }));
 
-vi.mock("./api", () => api);
+vi.mock("./api", () => ({ default: api }));
 
-import { useShowcaseActions } from "./useShowcaseActions";
+import useShowcaseActions from "./useShowcaseActions";
 
 interface ShowcaseSetupOverrides {
   confirm?: () => Promise<boolean>;

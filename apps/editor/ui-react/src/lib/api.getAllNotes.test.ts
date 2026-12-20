@@ -1,6 +1,9 @@
 import { afterEach, describe, expect, test, vi } from "vitest";
-import { getAllNotes } from "./api";
-import { makeCollection } from "../test/fixtures";
+import apiModule from "./api";
+import fixturesModule from "../test/fixtures";
+
+let { getAllNotes } = apiModule,
+  { makeCollection } = fixturesModule;
 
 const HTTP_OK_STATUS = 200,
   HTTP_REDIRECT_STATUS = 300,

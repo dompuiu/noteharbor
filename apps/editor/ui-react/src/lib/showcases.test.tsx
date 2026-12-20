@@ -2,24 +2,30 @@ import { act, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { useEffect } from "react";
 
+var { ShowcasesProvider, useShowcases } = showcasesModule,
+  {
+    createShowcase,
+    deleteShowcase,
+    getShowcases,
+    renameShowcase,
+    reorderShowcases,
+  } = apiModule,
+  { makeShowcase } = fixturesModule;
+
 vi.mock("./api", () => ({
-  createShowcase: vi.fn(),
-  deleteShowcase: vi.fn(),
-  getShowcases: vi.fn(),
-  renameShowcase: vi.fn(),
-  reorderShowcases: vi.fn(),
+  default: {
+    createShowcase: vi.fn(),
+    deleteShowcase: vi.fn(),
+    getShowcases: vi.fn(),
+    renameShowcase: vi.fn(),
+    reorderShowcases: vi.fn(),
+  },
 }));
 
-import { ShowcasesProvider, useShowcases } from "./showcases";
-import {
-  createShowcase,
-  deleteShowcase,
-  getShowcases,
-  renameShowcase,
-  reorderShowcases,
-} from "./api";
 import type { Showcase } from "../types/domain";
-import { makeShowcase } from "../test/fixtures";
+import apiModule from "./api";
+import fixturesModule from "../test/fixtures";
+import showcasesModule from "./showcases";
 
 type TestShowcasesContext = ReturnType<typeof useShowcases> & {
   // The provider forwards the optional name to `createShowcase`'s API, which
@@ -49,6 +55,7 @@ const Probe = function Probe() {
   };
 // A tiny consumer that surfaces the context controls so tests can drive them
 // And read back the state the provider hands out.
+
 let context: TestShowcasesContext;
 
 beforeEach(() => {

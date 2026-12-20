@@ -43,4 +43,4 @@ const ShowcaseCatalogWell = function ShowcaseCatalogWell({
   );
 };
 
-export { ShowcaseCatalogWell };
+export default ShowcaseCatalogWell;

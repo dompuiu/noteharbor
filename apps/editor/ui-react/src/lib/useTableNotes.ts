@@ -2,9 +2,13 @@ import type { Collection, Note } from "../types/domain";
 import type { Dispatch, RefObject, SetStateAction } from "react";
 import { useEffect, useRef, useState } from "react";
 import type { ApiError } from "../types/api";
-import { errorMessage } from "./errors";
-import { getNotes } from "./api";
-import { reportConnectionFailure } from "./connection";
+import apiModule from "./api";
+import connectionModule from "./connection";
+import errorsModule from "./errors";
+
+let { errorMessage } = errorsModule,
+  { getNotes } = apiModule,
+  { reportConnectionFailure } = connectionModule;
 
 interface UseTableNotesOptions {
   collectionId: number | undefined;
@@ -250,4 +254,4 @@ const useNotesState = function useNotesState({
     };
   };
 
-export { useTableNotes };
+export default useTableNotes;

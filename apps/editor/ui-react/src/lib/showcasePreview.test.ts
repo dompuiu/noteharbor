@@ -1,15 +1,18 @@
 import type { Note, ShowcaseNode } from "../types/domain";
-import {
-  buildShowcasePreviewSearch,
-  collectShowcasePreviewNotes,
-  findShowcasePreviewIndex,
-  getShowcasePreviewContainingLevelId,
-  getShowcasePreviewItems,
-  parseShowcasePreviewParam,
-  showcasePreviewLabel,
-} from "./showcasePreview";
 import { describe, expect, test } from "vitest";
-import { makeImage, makeNote, makeShowcaseNode } from "../test/fixtures";
+import fixturesModule from "../test/fixtures";
+import showcasePreviewModule from "./showcasePreview";
+
+let {
+    buildShowcasePreviewSearch,
+    collectShowcasePreviewNotes,
+    findShowcasePreviewIndex,
+    getShowcasePreviewContainingLevelId,
+    getShowcasePreviewItems,
+    parseShowcasePreviewParam,
+    showcasePreviewLabel,
+  } = showcasePreviewModule,
+  { makeImage, makeNote, makeShowcaseNode } = fixturesModule;
 
 const ROOT_CATEGORY_ID = 10,
   SIBLING_CATEGORY_ID = 11,

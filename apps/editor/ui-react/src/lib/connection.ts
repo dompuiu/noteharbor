@@ -31,10 +31,11 @@ const CONNECTION_REASONS = new Set<string>(["server", "database"]),
   ): () => void {
     listeners.add(listener);
     return () => listeners.delete(listener);
+  },
+  connectionModule = {
+    isConnectionReason,
+    reportConnectionFailure,
+    subscribeConnectionFailure,
   };
 
-export {
-  isConnectionReason,
-  reportConnectionFailure,
-  subscribeConnectionFailure,
-};
+export default connectionModule;

@@ -376,4 +376,4 @@ const clampPosition = function clampPosition(
     );
   };
 
-export { NoteCounter };
+export default NoteCounter;

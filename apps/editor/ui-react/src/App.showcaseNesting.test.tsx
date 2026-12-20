@@ -2,64 +2,69 @@ import { MemoryRouter, useLocation } from "react-router-dom";
 import type { Note, ShowcaseNode } from "./types/domain";
 import { act, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, test, vi } from "vitest";
-import {
-  makeCollection,
-  makeNote,
-  makeShowcase,
-  makeShowcaseNode,
-} from "./test/fixtures";
-import { SHOWCASE_ROUTES } from "./lib/routes";
 import type { UserEvent } from "@testing-library/user-event";
+import fixturesModule from "./test/fixtures";
+import routesModule from "./lib/routes";
 import userEvent from "@testing-library/user-event";
 
+let { makeCollection, makeNote, makeShowcase, makeShowcaseNode } =
+    fixturesModule,
+  { SHOWCASE_ROUTES } = routesModule,
+  {
+    getCategories,
+    getCollections,
+    getHealth,
+    getShowcaseTree,
+    getShowcases,
+    moveNode,
+  } = apiModule,
+  { CollectionsProvider } = collectionsModule,
+  { ShellContent } = appModule,
+  { ShowcasesProvider } = showcasesModule;
+
 vi.mock("./lib/api", () => ({
-  createCatalogEntry: vi.fn(),
-  createCategory: vi.fn(),
-  createCollection: vi.fn(),
-  createShowcase: vi.fn(),
-  createShowcaseNode: vi.fn(),
-  deleteCategory: vi.fn(),
-  deleteCollection: vi.fn(),
-  deleteNode: vi.fn(),
-  getCategories: vi.fn(),
-  getCollections: vi.fn(),
-  getHealth: vi.fn(),
-  getShowcaseTree: vi.fn(),
-  getShowcases: vi.fn(),
-  moveNode: vi.fn(),
-  renameCategory: vi.fn(),
-  renameCollection: vi.fn(),
-  reorderCollections: vi.fn(),
-  reorderNodes: vi.fn(),
-  replaceCatalogEntryWithNote: vi.fn(),
-  updateCatalogEntry: vi.fn(),
-  updateNode: vi.fn(),
+  default: {
+    createCatalogEntry: vi.fn(),
+    createCategory: vi.fn(),
+    createCollection: vi.fn(),
+    createShowcase: vi.fn(),
+    createShowcaseNode: vi.fn(),
+    deleteCategory: vi.fn(),
+    deleteCollection: vi.fn(),
+    deleteNode: vi.fn(),
+    getCategories: vi.fn(),
+    getCollections: vi.fn(),
+    getHealth: vi.fn(),
+    getShowcaseTree: vi.fn(),
+    getShowcases: vi.fn(),
+    moveNode: vi.fn(),
+    renameCategory: vi.fn(),
+    renameCollection: vi.fn(),
+    reorderCollections: vi.fn(),
+    reorderNodes: vi.fn(),
+    replaceCatalogEntryWithNote: vi.fn(),
+    updateCatalogEntry: vi.fn(),
+    updateNode: vi.fn(),
+  },
 }));
 
 vi.mock("./components/NotesTable", () => ({
-  NotesTable: () => <div>Banknotes screen</div>,
+  default: () => <div>Banknotes screen</div>,
 }));
 vi.mock("./components/CollectionScreen", () => ({
-  CollectionScreen: () => <div>Collection screen</div>,
+  default: () => <div>Collection screen</div>,
 }));
 vi.mock("./components/ImportScreen", () => ({
-  ImportScreen: () => <div>Import and export screen</div>,
+  default: () => <div>Import and export screen</div>,
 }));
 vi.mock("./components/NoteEditForm", () => ({
-  NoteEditForm: () => <div>Note editor screen</div>,
+  default: () => <div>Note editor screen</div>,
 }));
 
-import {
-  getCategories,
-  getCollections,
-  getHealth,
-  getShowcaseTree,
-  getShowcases,
-  moveNode,
-} from "./lib/api";
-import { CollectionsProvider } from "./lib/collections";
-import { ShellContent } from "./App";
-import { ShowcasesProvider } from "./lib/showcases";
+import apiModule from "./lib/api";
+import appModule from "./App";
+import collectionsModule from "./lib/collections";
+import showcasesModule from "./lib/showcases";
 
 const CATEGORY_NODE_ID = 10,
   NOTE_A_NODE_ID = 11,

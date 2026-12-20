@@ -1,6 +1,6 @@
 import type { PreviewItem } from "../lib/slideshowPreview";
-import { SlidePlate } from "./SlidePlate";
-import { fileNameFromPath } from "../lib/slideshowPreview";
+import SlidePlate from "./SlidePlate";
+import slideshowPreviewModule from "../lib/slideshowPreview";
 
 interface SlideImagesProps {
   failedSources: Set<string>;
@@ -12,7 +12,8 @@ interface SlideImagesProps {
   readOnly: boolean;
 }
 
-let plateDetailsFor = function plateDetailsFor(
+let { fileNameFromPath } = slideshowPreviewModule,
+  plateDetailsFor = function plateDetailsFor(
     item: PreviewItem,
     failedSources: Set<string>,
   ): {
@@ -133,7 +134,7 @@ let plateDetailsFor = function plateDetailsFor(
 // The room's plate strip. Each face is a button that enlarges the image in the
 // Popover; the trigger element is handed back so closing the popover can
 // Return focus to it.
-export const SlideImages = function SlideImages({
+const SlideImages = function SlideImages({
   failedSources,
   holdFull,
   items,
@@ -161,3 +162,5 @@ export const SlideImages = function SlideImages({
   }
   return <div className="slide-images">{content}</div>;
 };
+
+export default SlideImages;

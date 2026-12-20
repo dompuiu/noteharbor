@@ -1,7 +1,9 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { deferred } from "../test/deferred";
-import { emptyNoteForm } from "./noteForm";
+import deferred from "../test/deferred";
+import noteFormModule from "./noteForm";
+
+let { emptyNoteForm } = noteFormModule;
 
 const { state, api, SCRAPE_TOAST_MS, BROWSER_READY_TIMEOUT_PAST_MS } =
   vi.hoisted(() => {
@@ -25,22 +27,26 @@ const { state, api, SCRAPE_TOAST_MS, BROWSER_READY_TIMEOUT_PAST_MS } =
   });
 
 vi.mock("./appMode", () => ({
-  get isDesktopRuntime() {
+  get default() {
     return state.desktop;
   },
 }));
 
 vi.mock("./desktopBridge", () => ({
-  getDesktopBridge: () => state.bridge,
+  default: {
+    getDesktopBridge: () => state.bridge,
+  },
 }));
 
 vi.mock("./api", () => ({
-  scrapePreview: api.scrapePreview,
-  scrapeTimeoutMessage: "Autopopulate timed out.",
+  default: {
+    scrapePreview: api.scrapePreview,
+    scrapeTimeoutMessage: "Autopopulate timed out.",
+  },
 }));
 
 import type { NoteFormState } from "./noteForm";
-import { useNoteScrape } from "./useNoteScrape";
+import useNoteScrape from "./useNoteScrape";
 
 {
   const setup = function setup(form: Partial<NoteFormState> = {}) {

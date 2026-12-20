@@ -5,10 +5,10 @@ import type {
   NameDialogState,
 } from "./showcaseScreen";
 import type { Category, Showcase, ShowcaseNode } from "../types/domain";
-import { findNodeById, showcaseCardSelector } from "./showcaseScreen";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { RefObject } from "react";
-import { isNoteNode } from "./showcaseTree";
+import showcaseScreenModule from "./showcaseScreen";
+import showcaseTreeModule from "./showcaseTree";
 
 interface UseShowcaseDialogsOptions {
   categories: Category[];
@@ -40,7 +40,9 @@ interface UseShowcaseDialogDerivedOptions {
   siblingTrayNodeId: number | undefined;
 }
 
-let ADD_CATEGORY_DIALOG: NameDialogBase = {
+let { findNodeById, showcaseCardSelector } = showcaseScreenModule,
+  { isNoteNode } = showcaseTreeModule,
+  ADD_CATEGORY_DIALOG: NameDialogBase = {
     initialValue: "",
     label: "Category name",
     submitLabel: "Add category",
@@ -347,7 +349,7 @@ let ADD_CATEGORY_DIALOG: NameDialogBase = {
 // Every overlay the canvas can open, and the return refs that restore focus
 // When it closes. The writes stay with the tree actions; this hook only owns
 // What is open and what the dialog needs to render.
-export const useShowcaseDialogs = function useShowcaseDialogs(
+const useShowcaseDialogs = function useShowcaseDialogs(
   options: UseShowcaseDialogsOptions,
 ) {
   const state = useShowcaseDialogState(options.onDeleteSuggestion);
@@ -409,4 +411,7 @@ export const useShowcaseDialogs = function useShowcaseDialogs(
   }
 };
 
+// eslint-disable-next-line import/no-named-export -- Named type export: the module default is its runtime value.
 export type ShowcaseDialogs = ReturnType<typeof useShowcaseDialogs>;
+
+export default useShowcaseDialogs;

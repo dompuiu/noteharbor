@@ -4,23 +4,10 @@ import type {
   SortDirection,
 } from "../types/domain";
 import type { Dispatch, SetStateAction } from "react";
-import {
-  clearLegacyTableState,
-  defaultTableState,
-  keepsADataColumn,
-  loadTableState,
-  pruneTableStates,
-  saveTableState,
-} from "./notesTableState";
-import {
-  defaultSortKey,
-  getTableColumn,
-  hideableColumnKeys,
-  tableColumns,
-  validSortKeys,
-} from "./tableColumns";
 import { useEffect, useRef, useState } from "react";
 import type { TableRoute } from "./tableRoute";
+import notesTableStateModule from "./notesTableState";
+import tableColumnsModule from "./tableColumns";
 
 interface TableView {
   sortKey: string | undefined;
@@ -65,7 +52,22 @@ interface CreateTableViewActionsOptions {
 
 // A slideshow URL that carries sort context owns the sort for the render it
 // Opens on; a plain visit uses the collection's saved structure.
-let loadSavedTableView = function loadSavedTableView(
+let {
+    clearLegacyTableState,
+    defaultTableState,
+    keepsADataColumn,
+    loadTableState,
+    pruneTableStates,
+    saveTableState,
+  } = notesTableStateModule,
+  {
+    defaultSortKey,
+    getTableColumn,
+    hideableColumnKeys,
+    tableColumns,
+    validSortKeys,
+  } = tableColumnsModule,
+  loadSavedTableView = function loadSavedTableView(
     collectionId: number | undefined,
   ): TableView {
     // No saved structure exists for the unsaved-collection draft route, so it
@@ -319,7 +321,7 @@ let loadSavedTableView = function loadSavedTableView(
 // The saved per-collection table structure: sort and visible columns. A
 // Collection switch adopts that collection's saved structure during the same
 // Render, so no commit paints the previous collection's sort or columns.
-export const useTableViewState = function useTableViewState({
+const useTableViewState = function useTableViewState({
   collectionId,
   collections,
   collectionsError,
@@ -343,3 +345,5 @@ export const useTableViewState = function useTableViewState({
 
   return createTableViewActions({ setConditions, setTableView, tableView });
 };
+
+export default useTableViewState;

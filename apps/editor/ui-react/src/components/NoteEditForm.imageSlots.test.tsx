@@ -7,29 +7,36 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
-import { NoteEditForm } from "./NoteEditForm";
+import NoteEditForm from "./NoteEditForm";
 import type { UserEvent } from "@testing-library/user-event";
 import userEvent from "@testing-library/user-event";
 
+let { getNote, getNotes, getTags, updateNote } = apiModule,
+  { makeImage, makeNote } = fixturesModule;
+
 vi.mock("../lib/api", () => ({
-  createNote: vi.fn(),
-  getNote: vi.fn(),
-  getNotes: vi.fn(),
-  getTags: vi.fn(),
-  moveNote: vi.fn(),
-  reorderNotes: vi.fn(),
-  scrapePreview: vi.fn(),
-  updateNote: vi.fn(),
+  default: {
+    createNote: vi.fn(),
+    getNote: vi.fn(),
+    getNotes: vi.fn(),
+    getTags: vi.fn(),
+    moveNote: vi.fn(),
+    reorderNotes: vi.fn(),
+    scrapePreview: vi.fn(),
+    updateNote: vi.fn(),
+  },
 }));
 
 vi.mock("../lib/collections", () => ({
-  useCollections: () => ({ collections: [{ id: 1, name: "Test" }] }),
+  default: {
+    useCollections: () => ({ collections: [{ id: 1, name: "Test" }] }),
+  },
 }));
 
-import { getNote, getNotes, getTags, updateNote } from "../lib/api";
-import { makeImage, makeNote } from "../test/fixtures";
 import type { Note } from "../types/domain";
-import { stubImageDecode } from "../test/imageDecode";
+import apiModule from "../lib/api";
+import fixturesModule from "../test/fixtures";
+import stubImageDecode from "../test/imageDecode";
 
 const SLOT_LABELS = [
     "Front full",

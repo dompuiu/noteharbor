@@ -1,27 +1,31 @@
 import type { CSSProperties } from "react";
 
+// eslint-disable-next-line import/no-named-export -- Named type export: the module default is its runtime value.
 export interface Size {
   width: number;
   height: number;
 }
 
+// eslint-disable-next-line import/no-named-export -- Named type export: the module default is its runtime value.
 export interface Offset {
   x: number;
   y: number;
 }
 
+// eslint-disable-next-line import/no-named-export -- Named type export: the module default is its runtime value.
 export interface ViewportPoint {
   clientX: number;
   clientY: number;
 }
 
+// eslint-disable-next-line import/no-named-export -- Named type export: the module default is its runtime value.
 export interface ActualSizeState {
   inert: boolean;
   pressed: boolean;
   title: string;
 }
 
-import { PERCENT_SCALE } from "./percent";
+import PERCENT_SCALE from "./percent";
 
 const ZOOM_ONE_AND_QUARTER = 1.25,
   ZOOM_ONE_AND_HALF = 1.5,
@@ -273,22 +277,24 @@ const ZOOM_ONE_AND_QUARTER = 1.25,
     }
 
     return getActualSizeStateAtFit(pressed, fitScale, zoomed);
+  },
+  imagePanZoomLayoutModule = {
+    POPOVER_ZOOM_LEVELS,
+    ZOOM_EPSILON,
+    canZoomInFrom,
+    getActualSizeState,
+    getFitScale,
+    getImageStyle,
+    getImageWrapClassName,
+    getImageWrapStyle,
+    getMaxZoomScale,
+    getOverflow,
+    getScaledSize,
+    getShownScale,
+    getZoomPercent,
+    isPannable,
+    sameSize,
+    shouldShowThumb,
   };
-export { POPOVER_ZOOM_LEVELS, ZOOM_EPSILON };
 
-export {
-  canZoomInFrom,
-  getActualSizeState,
-  getFitScale,
-  getImageStyle,
-  getImageWrapClassName,
-  getImageWrapStyle,
-  getMaxZoomScale,
-  getOverflow,
-  getScaledSize,
-  getShownScale,
-  getZoomPercent,
-  isPannable,
-  sameSize,
-  shouldShowThumb,
-};
+export default imagePanZoomLayoutModule;

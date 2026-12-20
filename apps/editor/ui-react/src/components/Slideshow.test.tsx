@@ -7,12 +7,15 @@ import {
   within,
 } from "@testing-library/react";
 import { afterEach, describe, expect, test, vi } from "vitest";
-import { makeImage, makeNote } from "../test/fixtures";
 import type { ComponentProps } from "react";
 import type { Note } from "../types/domain";
-import { Slideshow } from "./Slideshow";
-import { ToastProvider } from "./Toast";
+import Slideshow from "./Slideshow";
+import fixturesModule from "../test/fixtures";
+import toastModule from "./Toast";
 import userEvent from "@testing-library/user-event";
+
+var { makeImage, makeNote } = fixturesModule,
+  { ToastProvider } = toastModule;
 
 const NATURAL_WIDTH = 2000,
   NATURAL_HEIGHT = 1000,

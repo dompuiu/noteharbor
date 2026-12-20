@@ -139,6 +139,13 @@ const SHOWCASE_PHOTO_SIZE_STORAGE_KEY = "noteharbor.showcasePhotoSize",
     }, [photoSize]);
 
     return [photoSize, setPhotoSize];
+  },
+  photoSizeModule = {
+    PHOTO_SIZE_OPTIONS,
+    isPhotoSize,
+    minWidthForPhotoSize,
+    normalizePhotoSize,
+    usePhotoSize,
   };
 
 type PhotoSize = "small" | "medium" | "large";
@@ -155,10 +162,4 @@ type PhotoSizeBridge = NoteHarborDesktop & {
   setShowcasePhotoSize: NonNullable<NoteHarborDesktop["setShowcasePhotoSize"]>;
 };
 
-export {
-  PHOTO_SIZE_OPTIONS,
-  isPhotoSize,
-  minWidthForPhotoSize,
-  normalizePhotoSize,
-  usePhotoSize,
-};
+export default photoSizeModule;

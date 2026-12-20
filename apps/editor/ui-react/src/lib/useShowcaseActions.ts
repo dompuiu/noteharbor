@@ -6,49 +6,17 @@ import type {
   ShowcaseNode,
 } from "../types/domain";
 import type { ShowcaseNodePayload, ShowcaseNodesPayload } from "../types/api";
-import {
-  appendPositionFor,
-  findNodeIdForNote,
-  findNodeIdPath,
-  findParentId,
-  isCatalogEntry,
-  moveNodeTree,
-  noteOwnedInTree,
-  removeNodeTree,
-  reorderNodeTree,
-  setNoteOwned,
-  showcaseNodeLabel,
-} from "./showcaseTree";
-import {
-  createCatalogEntry,
-  createShowcaseNode,
-  deleteNode,
-  duplicateNode,
-  getShowcaseTree,
-  moveNode,
-  reorderNodes,
-  replaceCatalogEntryWithNote,
-  updateCatalogEntry,
-  updateNode,
-  updateNote,
-} from "./api";
-import {
-  errorText,
-  findNodeById,
-  focusShowcaseControl,
-  noteOwnershipPayload,
-} from "./showcaseScreen";
-import {
-  showcaseNoteDisplayParts,
-  showcaseNoteTitleParts,
-} from "./showcaseNoteLabels";
 import { useEffect, useRef } from "react";
 import type { CardFilter } from "./showcaseScreen";
 import type { RefObject } from "react";
 import type { ShowcaseDialogs } from "./useShowcaseDialogs";
 import type { ShowcaseTree } from "./useShowcaseTree";
 import type { ToastHandle } from "../types/ui";
-import { showcaseNodeSearch } from "./routes";
+import apiModule from "./api";
+import routesModule from "./routes";
+import showcaseNoteLabelsModule from "./showcaseNoteLabels";
+import showcaseScreenModule from "./showcaseScreen";
+import showcaseTreeModule from "./showcaseTree";
 import { useNavigate } from "react-router-dom";
 
 interface UseShowcaseActionsOptions {
@@ -116,27 +84,58 @@ interface SiblingLabels {
   oldLabel: string;
 }
 
-let resolveOwnershipFocusSelector = function resolveOwnershipFocusSelector(
-  target: OwnershipFocusTarget,
-  section: RefObject<HTMLElement | null>,
-  cardFilter: CardFilter,
-): string {
-  const targetSelector =
-    `.showcase-catalog-cell[data-showcase-node-id="${target.nodeId}"] ` +
-    `[data-showcase-focus="${target.role}"]`;
+let {
+    appendPositionFor,
+    findNodeIdForNote,
+    findNodeIdPath,
+    findParentId,
+    isCatalogEntry,
+    moveNodeTree,
+    noteOwnedInTree,
+    removeNodeTree,
+    reorderNodeTree,
+    setNoteOwned,
+    showcaseNodeLabel,
+  } = showcaseTreeModule,
+  {
+    createCatalogEntry,
+    createShowcaseNode,
+    deleteNode,
+    duplicateNode,
+    getShowcaseTree,
+    moveNode,
+    reorderNodes,
+    replaceCatalogEntryWithNote,
+    updateCatalogEntry,
+    updateNode,
+    updateNote,
+  } = apiModule,
+  { errorText, findNodeById, focusShowcaseControl, noteOwnershipPayload } =
+    showcaseScreenModule,
+  { showcaseNoteDisplayParts, showcaseNoteTitleParts } =
+    showcaseNoteLabelsModule,
+  { showcaseNodeSearch } = routesModule,
+  resolveOwnershipFocusSelector = function resolveOwnershipFocusSelector(
+    target: OwnershipFocusTarget,
+    section: RefObject<HTMLElement | null>,
+    cardFilter: CardFilter,
+  ): string {
+    const targetSelector =
+      `.showcase-catalog-cell[data-showcase-node-id="${target.nodeId}"] ` +
+      `[data-showcase-focus="${target.role}"]`;
 
-  if (section.current?.querySelector(targetSelector)) {
-    return targetSelector;
-  }
+    if (section.current?.querySelector(targetSelector)) {
+      return targetSelector;
+    }
 
-  return `[data-showcase-filter="${cardFilter}"]`;
-};
+    return `[data-showcase-filter="${cardFilter}"]`;
+  };
 
 // Every write the canvas makes to the tree, grouped by the card it operates
 // On. The tree hook owns loading and shared patches; the dialogs hook owns what
 // Is open; this hook turns a menu or dialog choice into one request and one
 // Toast.
-export const useShowcaseActions = function useShowcaseActions(
+const useShowcaseActions = function useShowcaseActions(
   options: UseShowcaseActionsOptions,
 ) {
   const {
@@ -1190,3 +1189,5 @@ export const useShowcaseActions = function useShowcaseActions(
     }
   }
 };
+
+export default useShowcaseActions;

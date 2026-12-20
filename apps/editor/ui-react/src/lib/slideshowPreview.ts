@@ -1,8 +1,9 @@
-import { getNoteDisplayLabel, getNoteTitle } from "./noteLabels";
 import type { Note } from "../types/domain";
+import noteLabelsModule from "./noteLabels";
 
 type PreviewItemKind = "front" | "back" | "missing";
 
+// eslint-disable-next-line import/no-named-export -- Named type export: the module default is its runtime value.
 export interface PreviewItem {
   alt: string;
   kind: PreviewItemKind;
@@ -12,6 +13,7 @@ export interface PreviewItem {
   thumb: string | undefined;
 }
 
+// eslint-disable-next-line import/no-named-export -- Named type export: the module default is its runtime value.
 export interface PreviewSequenceItem extends PreviewItem {
   note: Note;
 }
@@ -19,7 +21,8 @@ export interface PreviewSequenceItem extends PreviewItem {
 // The slide asks for a right-sized WebP preview (the server caches it), not
 // The multi-MB original the popover opens. The width also makes the preview a
 // Distinct cache entry from the full scan.
-let SLIDE_PREVIEW_WIDTH = 1600,
+let { getNoteDisplayLabel, getNoteTitle } = noteLabelsModule,
+  SLIDE_PREVIEW_WIDTH = 1600,
   imageQuerySeparator = function imageQuerySeparator(path: string): string {
     if (path.includes("?")) {
       return "&";
@@ -90,7 +93,7 @@ let SLIDE_PREVIEW_WIDTH = 1600,
 // Is noise: the file name is the one detail that helps a collector find the
 // Scan on disk. An unknown name stays empty; callers that must name something
 // Pass their own fallback.
-export const fileNameFromPath = function fileNameFromPath(
+const fileNameFromPath = function fileNameFromPath(
     path: string | undefined,
   ): string {
     const segments = String(path ?? "")
@@ -277,4 +280,18 @@ export const fileNameFromPath = function fileNameFromPath(
       text = "notes";
     }
     return `Collection · walking ${total} ${text}`;
+  },
+  slideshowPreviewModule = {
+    fileNameFromPath,
+    findPreviewIndex,
+    getNeighbourNote,
+    getNeighbouringThumbs,
+    getNoteAnnouncement,
+    getPreviewItems,
+    getPreviewSequence,
+    getSlideshowTitle,
+    getWalkProgressCopy,
+    resolveNoteCollectionName,
   };
+
+export default slideshowPreviewModule;

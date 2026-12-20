@@ -1,28 +1,35 @@
 import type { ImageRecord, Note } from "../types/domain";
 import { beforeEach, describe, expect, test, vi } from "vitest";
-import { makeCollection, makeImage, makeNote } from "../test/fixtures";
 import { render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
-import { NotesTable } from "./NotesTable";
+import NotesTable from "./NotesTable";
 import type { UserEvent } from "@testing-library/user-event";
+import fixturesModule from "../test/fixtures";
 import userEvent from "@testing-library/user-event";
 
+var { makeCollection, makeImage, makeNote } = fixturesModule,
+  { deleteNote, getNotes, getTags } = apiModule;
+
 vi.mock("../lib/api", () => ({
-  createNote: vi.fn(),
-  deleteNote: vi.fn(),
-  getNote: vi.fn(),
-  getNotes: vi.fn(),
-  getTags: vi.fn(),
-  moveNote: vi.fn(),
-  reorderNotes: vi.fn(),
-  scrapePreview: vi.fn(),
-  updateNote: vi.fn(),
+  default: {
+    createNote: vi.fn(),
+    deleteNote: vi.fn(),
+    getNote: vi.fn(),
+    getNotes: vi.fn(),
+    getTags: vi.fn(),
+    moveNote: vi.fn(),
+    reorderNotes: vi.fn(),
+    scrapePreview: vi.fn(),
+    updateNote: vi.fn(),
+  },
 }));
 
 vi.mock("../lib/collections", () => ({
-  useCollections: () => ({
-    collections: [{ id: 1, is_default: 1, name: "Test" }],
-  }),
+  default: {
+    useCollections: () => ({
+      collections: [{ id: 1, is_default: 1, name: "Test" }],
+    }),
+  },
 }));
 
 const ROW_HEIGHT = 43,
@@ -131,7 +138,7 @@ let selectAllRows = async function selectAllRows(
   };
 
 vi.mock("../lib/useVirtualizer", () => ({
-  useVirtualizer: ({ count }: { count: number }) => ({
+  default: ({ count }: { count: number }) => ({
     getTotalSize: () => count * ROW_HEIGHT,
     getVirtualItems: () =>
       Array.from({ length: count }, (_, index) => ({
@@ -147,7 +154,7 @@ vi.mock("../lib/useVirtualizer", () => ({
   }),
 }));
 
-import { deleteNote, getNotes, getTags } from "../lib/api";
+import apiModule from "../lib/api";
 
 class FakeResizeObserver {
   observe() {}

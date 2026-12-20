@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 
+// eslint-disable-next-line import/no-named-export -- Named type export: the module default is its runtime value.
 export type WindowKeyHandler = (event: KeyboardEvent) => void;
 
 // One window keydown listener for the handlers a component opts into, run in
@@ -10,7 +11,7 @@ export type WindowKeyHandler = (event: KeyboardEvent) => void;
 //
 // The listener is attached once and reads the latest handlers through a ref,
 // So a re-render with new closures does not detach and re-attach it.
-export const useWindowShortcuts = function useWindowShortcuts(
+const useWindowShortcuts = function useWindowShortcuts(
   handlers: WindowKeyHandler[],
 ): void {
   const handlersRef = useRef(handlers);
@@ -30,3 +31,5 @@ export const useWindowShortcuts = function useWindowShortcuts(
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, []);
 };
+
+export default useWindowShortcuts;

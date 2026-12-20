@@ -7,7 +7,10 @@ import { useLocation } from "react-router-dom";
 // The readout therefore cannot ship in a production bundle even by accident.
 let TablePerfOverlay, perfReadoutRequested;
 if (import.meta.env.DEV) {
-  TablePerfOverlay = lazy(() => import("./TablePerfOverlay"));
+  TablePerfOverlay = lazy(async () => {
+    const overlayNamespace = await import("./TablePerfOverlay");
+    return { default: overlayNamespace.default.TablePerfOverlay };
+  });
 } else {
   TablePerfOverlay = undefined;
 }
@@ -19,7 +22,7 @@ perfReadoutRequested = function perfReadoutRequested(search: string): boolean {
 // The Table screen is wrapped only when the developer asks for the readout
 // With `?perf`; otherwise this component hands the table straight through, so
 // There is no Profiler subtree and the overlay module is never imported.
-export const TablePerfBoundary = function TablePerfBoundary({
+const TablePerfBoundary = function TablePerfBoundary({
   children,
 }: TablePerfBoundaryProps) {
   const { search } = useLocation();
@@ -38,3 +41,5 @@ export const TablePerfBoundary = function TablePerfBoundary({
 interface TablePerfBoundaryProps {
   children: ReactNode;
 }
+
+export default TablePerfBoundary;

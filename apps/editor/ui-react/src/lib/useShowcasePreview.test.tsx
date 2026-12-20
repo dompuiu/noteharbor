@@ -1,10 +1,12 @@
 import { MemoryRouter, useLocation } from "react-router-dom";
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { describe, expect, test } from "vitest";
-import { makeImage, makeNote, makeShowcaseNode } from "../test/fixtures";
 import type { ReactNode } from "react";
 import type { ShowcaseNode } from "../types/domain";
-import { useShowcasePreview } from "./useShowcasePreview";
+import fixturesModule from "../test/fixtures";
+import useShowcasePreview from "./useShowcasePreview";
+
+let { makeImage, makeNote, makeShowcaseNode } = fixturesModule;
 
 const OUT_OF_RANGE_INDEX = 99,
   SECOND_NOTE_NODE_ID = 11,

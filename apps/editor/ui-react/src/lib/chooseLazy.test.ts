@@ -1,5 +1,5 @@
 import { expect, test, vi } from "vitest";
-import { chooseLazy } from "./chooseLazy";
+import chooseLazy from "./chooseLazy";
 
 test("chooseLazy runs only the chosen branch", () => {
   expect.hasAssertions();

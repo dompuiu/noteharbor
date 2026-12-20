@@ -1,4 +1,4 @@
-import { AnchoredPopover } from "./AnchoredPopover";
+import AnchoredPopover from "./AnchoredPopover";
 import type { TableColumn } from "../types/domain";
 
 interface ColumnChoicesProps {
@@ -32,7 +32,7 @@ let ColumnChoices = function ColumnChoices({
 
 // The heading plus the choices: the content both column menus render, so the
 // Two cannot drift apart.
-export const ColumnMenuBody = function ColumnMenuBody({
+const ColumnMenuBody = function ColumnMenuBody({
     columns,
     disabledColumnKey,
     onToggle,
@@ -112,4 +112,10 @@ export const ColumnMenuBody = function ColumnMenuBody({
         />
       </AnchoredPopover>
     );
+  },
+  columnPickerModule = {
+    ColumnMenuBody,
+    ColumnPicker,
   };
+
+export default columnPickerModule;

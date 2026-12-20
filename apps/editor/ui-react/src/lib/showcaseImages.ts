@@ -6,7 +6,7 @@
 // Cache-busts with the note's `updated_at`.
 
 import type { Note } from "../types/domain";
-import { textValue } from "./text";
+import textValue from "./text";
 
 const IMAGE_SLOTS: [string, string][] = [
     ["front", "thumbnail"],
@@ -69,11 +69,12 @@ const IMAGE_SLOTS: [string, string][] = [
       pickNoteImage(note, "back", "thumbnail") ||
       pickNoteImage(note, "back", "full")
     );
+  },
+  showcaseImagesModule = {
+    firstAvailableNoteImage,
+    pickBackImage,
+    pickNoteImage,
+    versionedImagePath,
   };
 
-export {
-  firstAvailableNoteImage,
-  pickBackImage,
-  pickNoteImage,
-  versionedImagePath,
-};
+export default showcaseImagesModule;

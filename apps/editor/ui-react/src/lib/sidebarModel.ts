@@ -1,7 +1,10 @@
-import { CATALOG_ROUTES, NEW_COLLECTION_ID, SHOWCASE_ROUTES } from "./routes";
 import type { Collection, Showcase } from "../types/domain";
 import type { DropPlacement } from "./reorderIds";
-import { showcaseCountLabel } from "./showcaseTree";
+import routesModule from "./routes";
+import showcaseTreeModule from "./showcaseTree";
+
+let { CATALOG_ROUTES, NEW_COLLECTION_ID, SHOWCASE_ROUTES } = routesModule,
+  { showcaseCountLabel } = showcaseTreeModule;
 
 // Per-destination icons, lifted from the settled layout-D prototype.
 const ICONS = {
@@ -298,17 +301,35 @@ const ICONS = {
       return target.placement;
     }
     return undefined;
+  },
+  sidebarModelModule = {
+    REORDER_FAILURE_MESSAGE,
+    activeStopIndex,
+    cursorStopsFor,
+    dropPlacementFor,
+    iconSvg,
+    initialsOf,
+    isItemActive,
+    isReorderableItem,
+    railIdentity,
+    rowTarget,
+    sameRow,
+    sidebarGroups,
+    stopIndexForRow,
   };
-export { REORDER_FAILURE_MESSAGE };
 
+// eslint-disable-next-line import/no-named-export -- Named type export: the module default is its runtime value.
 export type IconName = keyof typeof ICONS;
+// eslint-disable-next-line import/no-named-export -- Named type export: the module default is its runtime value.
 export type RowScope = "collection" | "showcase";
 
+// eslint-disable-next-line import/no-named-export -- Named type export: the module default is its runtime value.
 export interface RowTarget {
   scope: RowScope;
   id: number | string;
 }
 
+// eslint-disable-next-line import/no-named-export -- Named type export: the module default is its runtime value.
 export interface SidebarItem {
   icon: IconName;
   key: string;
@@ -331,6 +352,7 @@ interface SidebarGroup {
   items: SidebarItem[];
 }
 
+// eslint-disable-next-line import/no-named-export -- Named type export: the module default is its runtime value.
 export interface CursorItemStop {
   kind: "item";
   item: SidebarItem;
@@ -342,23 +364,12 @@ interface CursorPinStop {
   key: string;
 }
 
+// eslint-disable-next-line import/no-named-export -- Named type export: the module default is its runtime value.
 export type CursorStop = CursorItemStop | CursorPinStop;
 
+// eslint-disable-next-line import/no-named-export -- Named type export: the module default is its runtime value.
 export interface SidebarDropTarget extends RowTarget {
   placement: DropPlacement;
 }
 
-export {
-  activeStopIndex,
-  cursorStopsFor,
-  dropPlacementFor,
-  iconSvg,
-  initialsOf,
-  isItemActive,
-  isReorderableItem,
-  railIdentity,
-  rowTarget,
-  sameRow,
-  sidebarGroups,
-  stopIndexForRow,
-};
+export default sidebarModelModule;

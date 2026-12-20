@@ -1,14 +1,19 @@
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { makeCollection, makeImage, makeNote } from "../test/fixtures";
 import { MemoryRouter } from "react-router-dom";
-import { NotesTable } from "./NotesTable";
+import NotesTable from "./NotesTable";
+import fixturesModule from "../test/fixtures";
 import userEvent from "@testing-library/user-event";
 
+var { makeCollection, makeImage, makeNote } = fixturesModule,
+  { getNotes } = apiModule;
+
 vi.mock("../lib/api", () => ({
-  deleteNote: vi.fn(),
-  getNotes: vi.fn(),
-  reorderNotes: vi.fn(),
+  default: {
+    deleteNote: vi.fn(),
+    getNotes: vi.fn(),
+    reorderNotes: vi.fn(),
+  },
 }));
 
 const ROW_HEIGHT = 43,
@@ -153,7 +158,7 @@ let expectPinnedOffsets = function expectPinnedOffsets({
   };
 
 vi.mock("../lib/useVirtualizer", () => ({
-  useVirtualizer: ({ count }: { count: number }) => ({
+  default: ({ count }: { count: number }) => ({
     getTotalSize: () => count * ROW_HEIGHT,
     getVirtualItems: () =>
       Array.from({ length: count }, (_, index) => ({
@@ -169,7 +174,7 @@ vi.mock("../lib/useVirtualizer", () => ({
   }),
 }));
 
-import { getNotes } from "../lib/api";
+import apiModule from "../lib/api";
 
 class FakeResizeObserver {
   observe() {}

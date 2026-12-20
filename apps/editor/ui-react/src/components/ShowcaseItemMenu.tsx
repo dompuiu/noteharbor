@@ -1,8 +1,8 @@
-import { AnchoredPopover } from "./AnchoredPopover";
-import { MenuIcon } from "./MenuIcon";
+import AnchoredPopover from "./AnchoredPopover";
+import MenuIcon from "./MenuIcon";
 import type { ShowcaseItemMenuActionsInput } from "../lib/showcaseItemMenuActions";
-import { buildShowcaseItemActions } from "../lib/showcaseItemMenuActions";
-import { handleMenuNavigation } from "../lib/menuNavigation";
+import buildShowcaseItemActions from "../lib/showcaseItemMenuActions";
+import handleMenuNavigation from "../lib/menuNavigation";
 
 // The per-item actions menu that replaces edit mode's icon row. Every card
 // Owns one; the items only depend on what the item is:
@@ -124,4 +124,4 @@ const ShowcaseItemMenu = function ShowcaseItemMenu({
   );
 };
 
-export { ShowcaseItemMenu };
+export default ShowcaseItemMenu;

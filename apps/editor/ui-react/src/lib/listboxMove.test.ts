@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { resolveListboxMove } from "./listboxMove";
+import resolveListboxMove from "./listboxMove";
 
 const key = function key(name: string, shiftKey = false) {
   return { key: name, shiftKey };

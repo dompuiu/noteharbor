@@ -14,8 +14,10 @@ const virtualizerStats: {
    *
    * Usage:
    *   vi.mock("../lib/useVirtualizer", async () => {
-   *     const { makeWindowedVirtualizer } = await import("../test/windowedVirtualizer");
-   *     return { useVirtualizer: makeWindowedVirtualizer({ rowHeight: 45 }) };
+   *     const {
+   *       default: { makeWindowedVirtualizer },
+   *     } = await import("../test/windowedVirtualizer");
+   *     return { default: makeWindowedVirtualizer({ rowHeight: 45 }) };
    *   });
    */
   DEFAULT_VIEWPORT_HEIGHT = 600,
@@ -167,8 +169,11 @@ const virtualizerStats: {
         scrollToOffset: api.scrollToOffset,
       };
     };
+  },
+  windowedVirtualizerModule = {
+    makeWindowedVirtualizer,
+    virtualizerStats,
   };
-export { virtualizerStats };
 
 interface WindowedVirtualItem {
   index: number;
@@ -206,4 +211,4 @@ interface MakeWindowedVirtualizerOptions {
   viewportHeight?: number;
 }
 
-export { makeWindowedVirtualizer };
+export default windowedVirtualizerModule;

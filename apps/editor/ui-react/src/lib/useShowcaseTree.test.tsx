@@ -1,6 +1,8 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, test, vi } from "vitest";
-import { makeCategory, makeShowcaseNode } from "../test/fixtures";
+import fixturesModule from "../test/fixtures";
+
+var { makeCategory, makeShowcaseNode } = fixturesModule;
 
 const api = vi.hoisted(() => ({
   deleteCategory: vi.fn(),
@@ -9,9 +11,9 @@ const api = vi.hoisted(() => ({
   reorderNodes: vi.fn(),
 }));
 
-vi.mock("./api", () => api);
+vi.mock("./api", () => ({ default: api }));
 
-import { useShowcaseTree } from "./useShowcaseTree";
+import useShowcaseTree from "./useShowcaseTree";
 
 let expectLoadedShowcaseTree = async function expectLoadedShowcaseTree(
     node: ReturnType<typeof makeShowcaseNode>,

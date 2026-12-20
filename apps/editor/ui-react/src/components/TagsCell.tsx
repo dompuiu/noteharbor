@@ -2,7 +2,7 @@ import type { Dispatch, SetStateAction } from "react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { Tag } from "../types/domain";
 import { createPortal } from "react-dom";
-import { tableTagClass } from "../lib/tagChipPlan";
+import tagChipPlanModule from "../lib/tagChipPlan";
 
 interface PopoverPosition {
   left: number;
@@ -12,7 +12,8 @@ interface PopoverPosition {
 // The popover's size and its hover delays. They size the box the position
 // Maths works against and pace opening so a pointer passing over the chip
 // Does not flash a tag list.
-let tagsPopoverWidth = 280,
+let { tableTagClass } = tagChipPlanModule,
+  tagsPopoverWidth = 280,
   tagsPopoverMaxHeight = 320,
   tagsPopoverOpenDelay = 300,
   tagsPopoverCloseDelay = 150,
@@ -183,7 +184,7 @@ let tagsPopoverWidth = 280,
     }
   };
 
-export const TagsCell = function TagsCell({
+const TagsCell = function TagsCell({
   onApplyFilter,
   tagPlan,
   tags,
@@ -426,3 +427,5 @@ interface TagsCellProps {
   tagPlan: TagPlan | undefined;
   tags: Tag[];
 }
+
+export default TagsCell;

@@ -2,7 +2,9 @@ import { act, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import type { Note } from "../types/domain";
 import type { RefObject } from "react";
-import { makeNote } from "../test/fixtures";
+import fixturesModule from "../test/fixtures";
+
+let { makeNote } = fixturesModule;
 
 const {
   virtual,
@@ -40,7 +42,7 @@ const {
 });
 
 vi.mock("./useVirtualizer", () => ({
-  useVirtualizer: () => ({
+  default: () => ({
     getTotalSize: () => 0,
     getVirtualItems: () => [],
     scrollToIndex: virtual.scrollToIndex,
@@ -48,7 +50,7 @@ vi.mock("./useVirtualizer", () => ({
   }),
 }));
 
-import { useShowcasePickerList } from "./useShowcasePickerList";
+import useShowcasePickerList from "./useShowcasePickerList";
 
 {
   const rect = function rect({

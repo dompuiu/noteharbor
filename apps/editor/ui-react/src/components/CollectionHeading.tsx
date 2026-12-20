@@ -4,7 +4,7 @@ import type {
   ReactNode,
   RefObject,
 } from "react";
-import { ActionsMenu } from "./ActionsMenu";
+import ActionsMenu from "./ActionsMenu";
 import type { Collection } from "../types/domain";
 
 interface ActionMenuItem {
@@ -366,7 +366,7 @@ let CollectionCommitPair = function CollectionCommitPair({
 
 // The collection's name, its rename and new-collection forms, and the notice
 // Under them. The card's rail carries only the view controls.
-export const CollectionHeading = function CollectionHeading(
+const CollectionHeading = function CollectionHeading(
   props: CollectionHeadingProps,
 ) {
   return (
@@ -380,6 +380,7 @@ export const CollectionHeading = function CollectionHeading(
   );
 };
 
+// eslint-disable-next-line import/no-named-export -- Named type export: the module default is its runtime value.
 export interface CollectionHeadingProps {
   canSaveCollectionEdit: boolean;
   collection: Collection | undefined;
@@ -430,3 +431,5 @@ export interface CollectionHeadingProps {
   submitCollectionRename: (event: FormEvent<HTMLFormElement>) => void;
   cancelCollectionRename: () => void;
 }
+
+export default CollectionHeading;

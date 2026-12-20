@@ -1,4 +1,4 @@
-import { textValue } from "./text";
+import textValue from "./text";
 // Shared showcase note label parts. A note's caption shows the denomination,
 // The catalog number, and the issue date in that order; the catalog number
 // Renders with its Pick prefix (`17` -> `Pick 17`, `22a` -> `Pick 22a`).
@@ -62,10 +62,11 @@ const formatShowcaseCatalogNumber = function formatShowcaseCatalogNumber(
       denomination = String(note?.denomination ?? "").trim();
 
     return [catalogNumber, issueDate, denomination].filter(Boolean);
+  },
+  showcaseNoteLabelsModule = {
+    formatShowcaseCatalogNumber,
+    showcaseNoteDisplayParts,
+    showcaseNoteTitleParts,
   };
 
-export {
-  formatShowcaseCatalogNumber,
-  showcaseNoteDisplayParts,
-  showcaseNoteTitleParts,
-};
+export default showcaseNoteLabelsModule;

@@ -2,7 +2,7 @@ import { expect, test, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import type { ReactNode } from "react";
-import { TablePerfBoundary } from "./TablePerfBoundary";
+import TablePerfBoundary from "./TablePerfBoundary";
 
 // Counts how many times the lazy overlay module is actually imported. The
 // Boundary must not pull in the Profiler when the flag is off.
@@ -21,13 +21,15 @@ vi.mock("./TablePerfOverlay", () => {
   overlayModule.loads += 1;
 
   return {
-    // eslint-disable-next-line func-name-matching -- named mock keeps stack traces readable
-    default: function FakeTablePerfOverlay({
-      children,
-    }: {
-      children?: ReactNode;
-    }) {
-      return <div data-testid="table-perf-overlay">{children}</div>;
+    default: {
+      // eslint-disable-next-line func-name-matching -- named mock keeps stack traces readable
+      TablePerfOverlay: function FakeTablePerfOverlay({
+        children,
+      }: {
+        children?: ReactNode;
+      }) {
+        return <div data-testid="table-perf-overlay">{children}</div>;
+      },
     },
   };
 });

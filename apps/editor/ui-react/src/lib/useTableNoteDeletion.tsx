@@ -1,18 +1,22 @@
 import type { Dispatch, ReactNode, RefObject, SetStateAction } from "react";
-import { copyTextToClipboard, formatNoteAsTsvRow } from "./noteClipboard";
-import {
-  deleteFocusAfterRemoval,
-  dropNoteAndRenumber,
-  noteDisplayName,
-  noteIdentityDetails,
-  slideshowLandingNoteId,
-} from "./noteRows";
 import type { ApiError } from "../types/api";
 import type { Note } from "../types/domain";
-import { deleteNote } from "./api";
-import { noteThumbnailPath } from "./tableCells";
+import apiModule from "./api";
+import noteClipboardModule from "./noteClipboard";
+import noteRowsModule from "./noteRows";
+import tableCellsModule from "./tableCells";
 
-let LISTED_DELETE_PREVIEW_COUNT = 3,
+let { copyTextToClipboard, formatNoteAsTsvRow } = noteClipboardModule,
+  {
+    deleteFocusAfterRemoval,
+    dropNoteAndRenumber,
+    noteDisplayName,
+    noteIdentityDetails,
+    slideshowLandingNoteId,
+  } = noteRowsModule,
+  { deleteNote } = apiModule,
+  { noteThumbnailPath } = tableCellsModule,
+  LISTED_DELETE_PREVIEW_COUNT = 3,
   bulkDeleteConfirmationOptions = function bulkDeleteConfirmationOptions(
     selectedIds: number[],
     orderedNotes: Note[],
@@ -204,7 +208,7 @@ let LISTED_DELETE_PREVIEW_COUNT = 3,
 // Row and bulk deletion, plus the copy that shares the row menu with them. The
 // Two paths land focus the same way and repaint from the server when the write
 // Asks for it.
-export const useTableNoteDeletion = function useTableNoteDeletion({
+const useTableNoteDeletion = function useTableNoteDeletion({
   collectionId,
   deferredRowFocusNoteIdRef,
   landFocusAfterDelete,
@@ -369,3 +373,5 @@ interface UseTableNoteDeletionOptions {
   setSelectedIds: Dispatch<SetStateAction<number[]>>;
   slideshowNotes: Note[];
 }
+
+export default useTableNoteDeletion;

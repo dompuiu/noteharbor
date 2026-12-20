@@ -1,9 +1,8 @@
 import { describe, expect, test } from "vitest";
-import {
-  parseDenominationValue,
-  parseGradeValue,
-  parseNoteDate,
-} from "./tableColumns";
+import tableColumnsModule from "./tableColumns";
+
+let { parseDenominationValue, parseGradeValue, parseNoteDate } =
+  tableColumnsModule;
 
 const DATE_JAN_1_1917 = 19_170_101,
   DATE_DEC_21_1938 = 19_381_221,

@@ -1,8 +1,8 @@
 import { useEffect, useId, useRef } from "react";
-import { ModalBackdrop } from "./ModalBackdrop";
+import ModalBackdrop from "./ModalBackdrop";
 import type { ReactNode } from "react";
-import { useFocusTrap } from "../lib/useFocusTrap";
-import { useWindowShortcuts } from "../lib/useWindowShortcuts";
+import useFocusTrap from "../lib/useFocusTrap";
+import useWindowShortcuts from "../lib/useWindowShortcuts";
 
 interface ShowcaseDialogProps {
   children: ReactNode;
@@ -64,4 +64,4 @@ const ShowcaseDialog = function ShowcaseDialog({
   );
 };
 
-export { ShowcaseDialog };
+export default ShowcaseDialog;

@@ -1,5 +1,7 @@
-import { TableLoadErrorBody, TableLoadingBody } from "./TableLoadBodies";
-import { TableCard } from "./TableCard";
+import TableCard from "./TableCard";
+import tableLoadBodiesModule from "./TableLoadBodies";
+
+let { TableLoadErrorBody, TableLoadingBody } = tableLoadBodiesModule;
 
 interface AllNotesLoadStateProps {
   error: string;
@@ -9,7 +11,7 @@ interface AllNotesLoadStateProps {
 
 // The All notes card while the library loads or when it fails. A failure
 // Names the device's data as unaffected and offers the one retry.
-export const AllNotesLoadState = function AllNotesLoadState({
+const AllNotesLoadState = function AllNotesLoadState({
   error,
   loading,
   onRetry,
@@ -36,3 +38,5 @@ export const AllNotesLoadState = function AllNotesLoadState({
     </TableCard>
   );
 };
+
+export default AllNotesLoadState;

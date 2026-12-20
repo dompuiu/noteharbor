@@ -45,7 +45,7 @@ virtualizerOptions = function virtualizerOptions<
 // `useVirtualizer()`, because the returned instance has mutable methods. This
 // Hook drives the Virtualizer class directly, keeping the same options and
 // Lifecycle without exposing the incompatible hook API to the compiler.
-export const useVirtualizer = function useVirtualizer<
+const useVirtualizer = function useVirtualizer<
   TScrollElement extends Element,
   TItemElement extends Element,
 >(options: CompatibleVirtualizerOptions<TScrollElement, TItemElement>) {
@@ -89,3 +89,5 @@ type CompatibleVirtualizerOptions<
   ReactVirtualizerOptions<TScrollElement, TItemElement>,
   "observeElementRect" | "observeElementOffset" | "scrollToFn"
 >;
+
+export default useVirtualizer;

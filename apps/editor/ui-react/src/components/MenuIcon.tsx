@@ -416,4 +416,4 @@ interface MenuIconProps {
   name: string;
 }
 
-export { MenuIcon };
+export default MenuIcon;

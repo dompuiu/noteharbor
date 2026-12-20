@@ -3,71 +3,75 @@ import { beforeEach, describe, expect, test, vi } from "vitest";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
+let { CATALOG_ROUTES, SHOWCASE_ROUTES } = routesModule,
+  {
+    createShowcase,
+    deleteShowcase,
+    getCategories,
+    getCollections,
+    getHealth,
+    getShowcaseTree,
+    getShowcases,
+    renameShowcase,
+  } = apiModule,
+  { makeCollection, makeNote, makeShowcase, makeShowcaseNode } = fixturesModule,
+  { CollectionsProvider } = collectionsModule,
+  { ShellContent } = appModule,
+  { ShowcasesProvider } = showcasesModule;
+
 // The showcase shell tests render the real sidebar and routes with the web API
 // Mocked. A showcase is one always-editable view now, so these tests cover the
 // Header actions, immediate creation, and deletion rather than the retired
 // Draft canvas.
 vi.mock("./lib/api", () => ({
-  createCatalogEntry: vi.fn(),
-  createCategory: vi.fn(),
-  createCollection: vi.fn(),
-  createShowcase: vi.fn(),
-  createShowcaseNode: vi.fn(),
-  deleteCategory: vi.fn(),
-  deleteCollection: vi.fn(),
-  deleteNode: vi.fn(),
-  deleteShowcase: vi.fn(),
-  getCategories: vi.fn(),
-  getCollections: vi.fn(),
-  getHealth: vi.fn(),
-  getShowcaseTree: vi.fn(),
-  getShowcases: vi.fn(),
-  renameCollection: vi.fn(),
-  renameShowcase: vi.fn(),
-  reorderCollections: vi.fn(),
-  reorderNodes: vi.fn(),
-  reorderShowcases: vi.fn(),
-  replaceCatalogEntryWithNote: vi.fn(),
-  updateCatalogEntry: vi.fn(),
-  updateNode: vi.fn(),
+  default: {
+    createCatalogEntry: vi.fn(),
+    createCategory: vi.fn(),
+    createCollection: vi.fn(),
+    createShowcase: vi.fn(),
+    createShowcaseNode: vi.fn(),
+    deleteCategory: vi.fn(),
+    deleteCollection: vi.fn(),
+    deleteNode: vi.fn(),
+    deleteShowcase: vi.fn(),
+    getCategories: vi.fn(),
+    getCollections: vi.fn(),
+    getHealth: vi.fn(),
+    getShowcaseTree: vi.fn(),
+    getShowcases: vi.fn(),
+    renameCollection: vi.fn(),
+    renameShowcase: vi.fn(),
+    reorderCollections: vi.fn(),
+    reorderNodes: vi.fn(),
+    reorderShowcases: vi.fn(),
+    replaceCatalogEntryWithNote: vi.fn(),
+    updateCatalogEntry: vi.fn(),
+    updateNode: vi.fn(),
+  },
 }));
 
 vi.mock("./components/NotesTable", () => ({
-  NotesTable: () => <div>Banknotes screen</div>,
+  default: () => <div>Banknotes screen</div>,
 }));
 
 vi.mock("./components/CollectionScreen", () => ({
-  CollectionScreen: () => <div>Collection screen</div>,
+  default: () => <div>Collection screen</div>,
 }));
 
 vi.mock("./components/ImportScreen", () => ({
-  ImportScreen: () => <div>Import and export screen</div>,
+  default: () => <div>Import and export screen</div>,
 }));
 
 vi.mock("./components/NoteEditForm", () => ({
-  NoteEditForm: () => <div>Note editor screen</div>,
+  default: () => <div>Note editor screen</div>,
 }));
 
-import { CATALOG_ROUTES, SHOWCASE_ROUTES } from "./lib/routes";
-import {
-  createShowcase,
-  deleteShowcase,
-  getCategories,
-  getCollections,
-  getHealth,
-  getShowcaseTree,
-  getShowcases,
-  renameShowcase,
-} from "./lib/api";
-import {
-  makeCollection,
-  makeNote,
-  makeShowcase,
-  makeShowcaseNode,
-} from "./test/fixtures";
-import { CollectionsProvider } from "./lib/collections";
-import { ShellContent } from "./App";
-import { ShowcasesProvider } from "./lib/showcases";
+import apiModule from "./lib/api";
+import appModule from "./App";
+import collectionsModule from "./lib/collections";
+import fixturesModule from "./test/fixtures";
+import routesModule from "./lib/routes";
+import showcasesModule from "./lib/showcases";
 
 const CREATED_SHOWCASE_ID = 9,
   LocationProbe = function LocationProbe() {

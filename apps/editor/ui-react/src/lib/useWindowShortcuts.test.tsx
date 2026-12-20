@@ -1,6 +1,6 @@
 import { act, renderHook } from "@testing-library/react";
 import { describe, expect, test, vi } from "vitest";
-import { useWindowShortcuts } from "./useWindowShortcuts";
+import useWindowShortcuts from "./useWindowShortcuts";
 
 const press = function press() {
   act(() => {

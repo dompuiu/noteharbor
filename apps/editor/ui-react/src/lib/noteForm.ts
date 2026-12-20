@@ -1,16 +1,15 @@
 import type { ImageRecord, JsonValue, Note } from "../types/domain";
-import {
-  createNote,
-  getNotes,
-  moveNote,
-  reorderNotes,
-  updateNote,
-} from "./api";
 import type { NoteInput } from "../types/api";
+import apiModule from "./api";
 
+let { createNote, getNotes, moveNote, reorderNotes, updateNote } = apiModule;
+
+// eslint-disable-next-line import/no-named-export -- Named type export: the module default is its runtime value.
 export type PositionMode = "keep" | "start" | "end" | "before" | "after";
+// eslint-disable-next-line import/no-named-export -- Named type export: the module default is its runtime value.
 export type ThumbSide = "front" | "back";
 type ImageVariant = "full" | "thumbnail";
+// eslint-disable-next-line import/no-named-export -- Named type export: the module default is its runtime value.
 export type SaveIntent = "stay" | "return";
 
 const NOTE_FIELD_LABELS = {
@@ -409,11 +408,33 @@ const NOTE_FIELD_LABELS = {
   ): Promise<SaveNoteDraftResult> {
     const saved = await writeSavedNote(input);
     return finishSavedNote(input, saved);
+  },
+  noteFormModule = {
+    NOTE_FIELD_LABELS,
+    NOTE_TEXT_FIELD_NAMES,
+    buildNotePayload,
+    emptyNoteForm,
+    fieldInputId,
+    hasEffectiveImage,
+    imageSlots,
+    isCollectionId,
+    isTextFieldName,
+    jsonObjectEntries,
+    needsPositionReference,
+    noteToForm,
+    orderNotesAfterSave,
+    pickImage,
+    pickSlot,
+    saveNoteDraft,
+    serializeEditorState,
+    slotOriginLabel,
+    validateNoteDraft,
   };
-export { NOTE_FIELD_LABELS, NOTE_TEXT_FIELD_NAMES, emptyNoteForm, imageSlots };
 
+// eslint-disable-next-line import/no-named-export -- Named type export: the module default is its runtime value.
 export type TextFieldName = keyof typeof NOTE_FIELD_LABELS;
 
+// eslint-disable-next-line import/no-named-export -- Named type export: the module default is its runtime value.
 export interface NoteFormState {
   denomination: string;
   issue_date: string;
@@ -429,6 +450,7 @@ export interface NoteFormState {
   [field: string]: string | boolean | string[];
 }
 
+// eslint-disable-next-line import/no-named-export -- Named type export: the module default is its runtime value.
 export interface ImageSlot {
   key: string;
   type: ThumbSide;
@@ -436,6 +458,7 @@ export interface ImageSlot {
   label: string;
 }
 
+// eslint-disable-next-line import/no-named-export -- Named type export: the module default is its runtime value.
 export interface NoteDraftImages {
   currentImages: ImageRecord[];
   deletedSlots: Record<string, boolean | undefined>;
@@ -444,6 +467,7 @@ export interface NoteDraftImages {
   pendingScrapedImages: Record<string, string | undefined>;
 }
 
+// eslint-disable-next-line import/no-named-export -- Named type export: the module default is its runtime value.
 export interface EditorState extends NoteDraftImages {
   destinationCollectionId: number | undefined;
   form: NoteFormState;
@@ -473,20 +497,4 @@ interface SaveNoteDraftResult {
   reorderedNotes: Note[] | undefined;
 }
 
-export {
-  buildNotePayload,
-  fieldInputId,
-  hasEffectiveImage,
-  isCollectionId,
-  isTextFieldName,
-  jsonObjectEntries,
-  needsPositionReference,
-  noteToForm,
-  orderNotesAfterSave,
-  pickImage,
-  pickSlot,
-  saveNoteDraft,
-  serializeEditorState,
-  slotOriginLabel,
-  validateNoteDraft,
-};
+export default noteFormModule;

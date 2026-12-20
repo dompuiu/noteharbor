@@ -1,8 +1,12 @@
 import { beforeEach, describe, expect, test, vi } from "vitest";
-import type { buildNoteRowModel as BuildNoteRowModelType } from "./noteRowModel";
 import type { Note } from "../types/domain";
-import { makeNote } from "../test/fixtures";
+import type NoteRowModelModule from "./noteRowModel";
+import fixturesModule from "../test/fixtures";
 import { renderHook } from "@testing-library/react";
+
+let { makeNote } = fixturesModule,
+  { dataColumns, tableColumns } = tableColumnsModule,
+  { buildNoteRowModel } = noteRowModelModule;
 
 const ROW_HEIGHT = 45,
   LARGE_ROW_COUNT = 500,
@@ -45,7 +49,7 @@ const ROW_HEIGHT = 45,
   };
 
 vi.mock("./useVirtualizer", () => ({
-  useVirtualizer: ({ count }: { count: number }) => ({
+  default: ({ count }: { count: number }) => ({
     getTotalSize: () => count * ROW_HEIGHT,
     getVirtualItems: () => [],
     measureElement: () => {},
@@ -56,14 +60,19 @@ vi.mock("./useVirtualizer", () => ({
 
 vi.mock("./noteRowModel", async (importOriginal) => {
   const actual = await importOriginal<{
-    buildNoteRowModel: typeof BuildNoteRowModelType;
+    default: typeof NoteRowModelModule;
   }>();
-  return { ...actual, buildNoteRowModel: vi.fn(actual.buildNoteRowModel) };
+  return {
+    default: {
+      ...actual.default,
+      buildNoteRowModel: vi.fn(actual.default.buildNoteRowModel),
+    },
+  };
 });
 
-import { dataColumns, tableColumns } from "./tableColumns";
-import { buildNoteRowModel } from "./noteRowModel";
-import { useNotesTable } from "./useNotesTable";
+import noteRowModelModule from "./noteRowModel";
+import tableColumnsModule from "./tableColumns";
+import useNotesTable from "./useNotesTable";
 
 class FakeResizeObserver {
   observe() {}

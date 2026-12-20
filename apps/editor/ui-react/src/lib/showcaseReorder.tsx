@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import type { DragEvent } from "react";
 import type { ShowcaseNode } from "../types/domain";
-import { appendPositionFor } from "./showcaseTree";
+import showcaseTreeModule from "./showcaseTree";
+
+let { appendPositionFor } = showcaseTreeModule;
 
 // A grid cell has no single before/after edge, so compare the pointer to the
 // Cell centre horizontally: the edges reorder, and the middle of a container
@@ -749,4 +751,4 @@ interface ShowcaseDragState {
   springId: number | undefined;
 }
 
-export { useShowcaseReorder };
+export default useShowcaseReorder;

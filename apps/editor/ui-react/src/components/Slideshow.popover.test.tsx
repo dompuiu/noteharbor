@@ -1,8 +1,10 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import type { ComponentProps } from "react";
-import { ImagePopover } from "./Slideshow";
-import { preloadImage } from "../lib/imagePreload";
+import ImagePopover from "./ImagePopover";
+import imagePreloadModule from "../lib/imagePreload";
+
+var { preloadImage } = imagePreloadModule;
 
 const FRONT_1 = "/api/images/notes/1/front-full.jpg?v=1",
   THUMB_1 = "/api/images/notes/1/front-thumbnail.jpg?v=1",
@@ -643,6 +645,7 @@ const FRONT_1 = "/api/images/notes/1/front-full.jpg?v=1",
   };
 
 // Off-screen decodes stay pending until the test settles them by source.
+
 let pendingDecodes: Map<string | null, () => void>;
 
 beforeEach(() => {

@@ -11,51 +11,81 @@ import { beforeEach, describe, expect, test, vi } from "vitest";
 import type { UserEvent } from "@testing-library/user-event";
 import userEvent from "@testing-library/user-event";
 
+var {
+    createCatalogEntry,
+    deleteNode,
+    getAllNotes,
+    getCategories,
+    getCollections,
+    getHealth,
+    getShowcaseTree,
+    getShowcases,
+    replaceCatalogEntryWithNote,
+    updateCatalogEntry,
+    updateNode,
+    updateNote,
+  } = apiModule,
+  {
+    makeCatalogEntry,
+    makeCollection,
+    makeImage,
+    makeNote,
+    makeShowcase,
+    makeShowcaseNode,
+    makeTag,
+  } = fixturesModule,
+  { CollectionsProvider } = collectionsModule,
+  { SHOWCASE_ROUTES } = routesModule,
+  { ShellContent } = appModule,
+  { ShowcasesProvider } = showcasesModule;
+
 // The catalog checklist tests drive the real shell (sidebar + routes) with the
 // Web API mocked. The other screens are stubbed so the assertions land on the
 // Showcase canvas, the ownership menu, the finder, and Slideshow.
 vi.mock("./lib/api", () => ({
-  createCatalogEntry: vi.fn(),
-  createCategory: vi.fn(),
-  createCollection: vi.fn(),
-  createShowcase: vi.fn(),
-  createShowcaseNode: vi.fn(),
-  deleteCategory: vi.fn(),
-  deleteCollection: vi.fn(),
-  deleteNode: vi.fn(),
-  deleteShowcase: vi.fn(),
-  getAllNotes: vi.fn(),
-  getCategories: vi.fn(),
-  getCollections: vi.fn(),
-  getHealth: vi.fn(),
-  getShowcaseTree: vi.fn(),
-  getShowcases: vi.fn(),
-  renameCategory: vi.fn(),
-  renameCollection: vi.fn(),
-  renameShowcase: vi.fn(),
-  reorderCollections: vi.fn(),
-  reorderNodes: vi.fn(),
-  reorderShowcases: vi.fn(),
-  replaceCatalogEntryWithNote: vi.fn(),
-  updateCatalogEntry: vi.fn(),
-  updateNode: vi.fn(),
-  updateNote: vi.fn(),
+  default: {
+    createCatalogEntry: vi.fn(),
+    createCategory: vi.fn(),
+    createCollection: vi.fn(),
+    createShowcase: vi.fn(),
+    createShowcaseNode: vi.fn(),
+    deleteCategory: vi.fn(),
+    deleteCollection: vi.fn(),
+    deleteNode: vi.fn(),
+    deleteShowcase: vi.fn(),
+    getAllNotes: vi.fn(),
+    getCategories: vi.fn(),
+    getCollections: vi.fn(),
+    getHealth: vi.fn(),
+    getShowcaseTree: vi.fn(),
+    getShowcases: vi.fn(),
+    renameCategory: vi.fn(),
+    renameCollection: vi.fn(),
+    renameShowcase: vi.fn(),
+    reorderCollections: vi.fn(),
+    reorderNodes: vi.fn(),
+    reorderShowcases: vi.fn(),
+    replaceCatalogEntryWithNote: vi.fn(),
+    updateCatalogEntry: vi.fn(),
+    updateNode: vi.fn(),
+    updateNote: vi.fn(),
+  },
 }));
 
 vi.mock("./components/NotesTable", () => ({
-  NotesTable: () => <div>Banknotes screen</div>,
+  default: () => <div>Banknotes screen</div>,
 }));
 
 vi.mock("./components/CollectionScreen", () => ({
-  CollectionScreen: () => <div>Collection screen</div>,
+  default: () => <div>Collection screen</div>,
 }));
 
 vi.mock("./components/ImportScreen", () => ({
-  ImportScreen: () => <div>Import and export screen</div>,
+  default: () => <div>Import and export screen</div>,
 }));
 
 vi.mock("./components/NoteEditForm", () => ({
-  NoteEditForm: ({
+  default: ({
     noteId,
     selectedCollectionId,
     showCounter,
@@ -75,33 +105,12 @@ vi.mock("./components/NoteEditForm", () => ({
 }));
 
 import type { CatalogEntry, Note, ShowcaseNode } from "./types/domain";
-import {
-  createCatalogEntry,
-  deleteNode,
-  getAllNotes,
-  getCategories,
-  getCollections,
-  getHealth,
-  getShowcaseTree,
-  getShowcases,
-  replaceCatalogEntryWithNote,
-  updateCatalogEntry,
-  updateNode,
-  updateNote,
-} from "./lib/api";
-import {
-  makeCatalogEntry,
-  makeCollection,
-  makeImage,
-  makeNote,
-  makeShowcase,
-  makeShowcaseNode,
-  makeTag,
-} from "./test/fixtures";
-import { CollectionsProvider } from "./lib/collections";
-import { SHOWCASE_ROUTES } from "./lib/routes";
-import { ShellContent } from "./App";
-import { ShowcasesProvider } from "./lib/showcases";
+import apiModule from "./lib/api";
+import appModule from "./App";
+import collectionsModule from "./lib/collections";
+import fixturesModule from "./test/fixtures";
+import routesModule from "./lib/routes";
+import showcasesModule from "./lib/showcases";
 
 const requireElement = function requireElement<E extends Element>(
     element: E | null | undefined,

@@ -1,17 +1,18 @@
 import type { Collection, Note, ShowcaseNode } from "../types/domain";
-import { collectionName, noteLabel } from "./ShowcaseTrayNoteCard";
-import {
-  findShowcasePreviewIndex,
-  getSiblingPreviewItems,
-} from "../lib/showcasePreview";
 import { useId, useMemo, useRef, useState } from "react";
-import { ImagePopover } from "./Slideshow";
-import { ModalBackdrop } from "./ModalBackdrop";
+import ImagePopover from "./ImagePopover";
+import ModalBackdrop from "./ModalBackdrop";
 import type { MouseEvent as ReactMouseEvent } from "react";
-import { ShowcaseSiblingTrayBody } from "./ShowcaseSiblingTrayBody";
-import { getNoteSiblings } from "../lib/api";
-import { useAsyncResource } from "../lib/useAsyncResource";
-import { useShowcaseSiblingTrayKeyboard } from "../lib/useShowcaseSiblingTrayKeyboard";
+import ShowcaseSiblingTrayBody from "./ShowcaseSiblingTrayBody";
+import apiModule from "../lib/api";
+import showcasePreviewModule from "../lib/showcasePreview";
+import showcaseTrayNoteCardModule from "./ShowcaseTrayNoteCard";
+import useAsyncResource from "../lib/useAsyncResource";
+import useShowcaseSiblingTrayKeyboard from "../lib/useShowcaseSiblingTrayKeyboard";
+
+let { collectionName, noteLabel } = showcaseTrayNoteCardModule,
+  { findShowcasePreviewIndex, getSiblingPreviewItems } = showcasePreviewModule,
+  { getNoteSiblings } = apiModule;
 
 type SiblingPreviewItem = ReturnType<typeof getSiblingPreviewItems>[number];
 
@@ -367,4 +368,4 @@ const siblingNoun = function siblingNoun(count: number): string {
     }
   };
 
-export { ShowcaseSiblingTray };
+export default ShowcaseSiblingTray;

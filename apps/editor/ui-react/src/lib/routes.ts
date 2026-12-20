@@ -1,6 +1,6 @@
-import { textValue } from "./text";
+import textValue from "./text";
 
-export const CATALOG_ROUTES = {
+const CATALOG_ROUTES = {
     allNotes: "/catalog/all-notes",
     collection: (id: number | string) => `/catalog/collections/${id}/view`,
     collectionEdit: (id: number | string) => `/catalog/collections/${id}/edit`,
@@ -65,4 +65,16 @@ export const CATALOG_ROUTES = {
       return noteId;
     }
     return undefined;
+  },
+  routesModule = {
+    CATALOG_ROUTES,
+    DEFAULT_DESTINATION,
+    NEW_COLLECTION_ID,
+    NEW_SHOWCASE_ID,
+    SHOWCASE_ROUTES,
+    noteEditorHash,
+    parseNoteEditorHash,
+    showcaseNodeSearch,
   };
+
+export default routesModule;

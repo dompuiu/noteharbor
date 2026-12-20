@@ -27,7 +27,7 @@ let DEFAULT_GLYPH_STROKE_WIDTH = 1.7,
     );
   };
 
-export const ImportGlyph = function ImportGlyph() {
+const ImportGlyph = function ImportGlyph() {
     return (
       <Glyph>
         <path d="M12 3v10.5" />
@@ -53,4 +53,11 @@ export const ImportGlyph = function ImportGlyph() {
         <path d="M10 12h4" />
       </Glyph>
     );
+  },
+  archiveGlyphsModule = {
+    ArchiveGlyph,
+    ExportGlyph,
+    ImportGlyph,
   };
+
+export default archiveGlyphsModule;

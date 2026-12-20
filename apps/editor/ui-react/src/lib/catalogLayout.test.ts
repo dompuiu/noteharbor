@@ -1,8 +1,7 @@
-import {
-  DEFAULT_CATALOG_LAYOUT,
-  normalizeCatalogLayout,
-} from "./catalogLayout";
 import { describe, expect, test } from "vitest";
+import catalogLayoutModule from "./catalogLayout";
+
+const { DEFAULT_CATALOG_LAYOUT, normalizeCatalogLayout } = catalogLayoutModule;
 
 describe("the catalog layout preference", () => {
   test("defaults to the Library label and rejects unknown values", () => {

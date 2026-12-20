@@ -3,7 +3,7 @@ import { useEffect } from "react";
 
 // Closes a floating option list when a mousedown lands outside both the field
 // And its portalled dropdown, while the list is open.
-export const useDismissOnOutsideClick = function useDismissOnOutsideClick(
+const useDismissOnOutsideClick = function useDismissOnOutsideClick(
   isOpen: boolean,
   containerRef: RefObject<HTMLElement | null>,
   dropdownRef: RefObject<HTMLElement | null>,
@@ -31,3 +31,5 @@ export const useDismissOnOutsideClick = function useDismissOnOutsideClick(
     return () => document.removeEventListener("mousedown", handleMouseDown);
   }, [containerRef, dropdownRef, isOpen, setOpen]);
 };
+
+export default useDismissOnOutsideClick;

@@ -54,11 +54,12 @@ const NON_TEXT_INPUT_TYPES = new Set([
     }
 
     return element.isContentEditable;
+  },
+  editableElementModule = {
+    MODAL_SURFACE_SELECTOR,
+    TABLE_RAIL_SELECTOR,
+    isEditableElement,
+    ownsPrintableShortcut,
   };
 
-export {
-  isEditableElement,
-  MODAL_SURFACE_SELECTOR,
-  ownsPrintableShortcut,
-  TABLE_RAIL_SELECTOR,
-};
+export default editableElementModule;

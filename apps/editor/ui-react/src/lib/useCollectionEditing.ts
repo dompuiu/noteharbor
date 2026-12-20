@@ -1,13 +1,13 @@
-import { CATALOG_ROUTES, DEFAULT_DESTINATION } from "./routes";
 import type { ConfirmationOptions, ToastHandle } from "../types/ui";
 import type { KeyboardEvent as ReactKeyboardEvent, RefObject } from "react";
 import { useEffect, useRef, useState } from "react";
-import { COLLECTION_DRAFT_DISCARDED } from "./draftMessages";
+import COLLECTION_DRAFT_DISCARDED from "./draftMessages";
 import type { Collection } from "../types/domain";
 import type { CollectionsContextValue } from "./collections";
-import { chooseLazy } from "./chooseLazy";
-import { collectionDeleteConfirmation } from "./collectionActions";
-import { errorMessage } from "./errors";
+import chooseLazy from "./chooseLazy";
+import collectionDeleteConfirmation from "./collectionActions";
+import errorsModule from "./errors";
+import routesModule from "./routes";
 import { useNavigate } from "react-router-dom";
 
 interface UseCollectionEditingOptions {
@@ -136,7 +136,9 @@ interface CollectionDirtyOptions {
   nameDraft: string;
 }
 
-let commitCollectionName = function commitCollectionName({
+let { CATALOG_ROUTES, DEFAULT_DESTINATION } = routesModule,
+  { errorMessage } = errorsModule,
+  commitCollectionName = function commitCollectionName({
     collection,
     isNew,
     nameDraft,
@@ -441,7 +443,7 @@ let commitCollectionName = function commitCollectionName({
 // And its field, Save, Cancel, Delete, and the two rename/delete paths the
 // Notes table's own header drives in view mode. The screen keeps only the
 // Routing between its three shapes (draft, view, edit).
-export const useCollectionEditing = function useCollectionEditing(
+const useCollectionEditing = function useCollectionEditing(
   options: UseCollectionEditingOptions,
 ) {
   const {
@@ -610,3 +612,5 @@ export const useCollectionEditing = function useCollectionEditing(
     saving,
   };
 };
+
+export default useCollectionEditing;

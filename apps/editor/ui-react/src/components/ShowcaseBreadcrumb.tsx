@@ -87,4 +87,4 @@ const ShowcaseBreadcrumb = function ShowcaseBreadcrumb({
   );
 };
 
-export { ShowcaseBreadcrumb };
+export default ShowcaseBreadcrumb;

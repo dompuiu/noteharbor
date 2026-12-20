@@ -1,5 +1,5 @@
 import type { NamedRecord } from "./namedRecords";
-import { isEditableElement } from "./editableElement";
+import editableElementModule from "./editableElement";
 
 interface NamedRecordsKeyContext<T extends NamedRecord> {
   anchor: HTMLElement | undefined;
@@ -19,7 +19,8 @@ interface NamedRecordsKeyContext<T extends NamedRecord> {
 
 // Editable fields keep their own keys, and the sidebar owns its keys while it
 // Holds focus.
-let ownsKeyTarget = function ownsKeyTarget(event: KeyboardEvent): boolean {
+let { isEditableElement } = editableElementModule,
+  ownsKeyTarget = function ownsKeyTarget(event: KeyboardEvent): boolean {
     return (
       isEditableElement(event.target) ||
       (event.target instanceof Element &&
@@ -176,7 +177,7 @@ let ownsKeyTarget = function ownsKeyTarget(event: KeyboardEvent): boolean {
 // The banknote table's window-level key handling, scaled to a list that never
 // Virtualizes. Editable fields keep their own keys; nested controls hold focus
 // So their Enter/Space wins.
-export const handleNamedRecordsKey = function handleNamedRecordsKey<
+const handleNamedRecordsKey = function handleNamedRecordsKey<
   T extends NamedRecord,
 >(event: KeyboardEvent, context: NamedRecordsKeyContext<T>): void {
   if (context.confirmOpen) {
@@ -199,3 +200,5 @@ export const handleNamedRecordsKey = function handleNamedRecordsKey<
     event.preventDefault();
   }
 };
+
+export default handleNamedRecordsKey;

@@ -7,17 +7,21 @@ import type {
   ScrapeSummaryReason,
 } from "./noteScrape";
 import type { Dispatch, MutableRefObject, SetStateAction } from "react";
-import { isCdpUnreachableError, planScrapeResult } from "./noteScrape";
-import { scrapePreview, scrapeTimeoutMessage } from "./api";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import type { JsonValue } from "../types/domain";
 import type { NoteFormState } from "./noteForm";
 import type { ScrapePreviewResult } from "../types/api";
-import { errorMessage } from "./errors";
-import { getDesktopBridge } from "./desktopBridge";
-import { isDesktopRuntime } from "./appMode";
+import apiModule from "./api";
+import desktopBridgeModule from "./desktopBridge";
+import errorsModule from "./errors";
+import isDesktopRuntime from "./appMode";
+import noteScrapeModule from "./noteScrape";
 
-let SCRAPE_BROWSER_POLL_INTERVAL_MS = 500,
+let { isCdpUnreachableError, planScrapeResult } = noteScrapeModule,
+  { scrapePreview, scrapeTimeoutMessage } = apiModule,
+  { errorMessage } = errorsModule,
+  { getDesktopBridge } = desktopBridgeModule,
+  SCRAPE_BROWSER_POLL_INTERVAL_MS = 500,
   SCRAPE_BROWSER_READY_TIMEOUT_MS = 30_000,
   // Keep in sync with DEFAULT_NAVIGATION_TIMEOUT_MS in server-rust/src/scrape/urls.rs.
   SCRAPE_NAVIGATION_TIMEOUT_MS = 45_000,
@@ -182,7 +186,7 @@ let SCRAPE_BROWSER_POLL_INTERVAL_MS = 500,
     return scrapePreviewWithTimeout(url);
   };
 
-export const useNoteScrape = function useNoteScrape({
+const useNoteScrape = function useNoteScrape({
   formRef,
   setForm,
   setPendingScrapedImages,
@@ -617,4 +621,7 @@ interface ScrapePlanActions {
   setScrapeProgress: (progress: ScrapeProgress) => void;
 }
 
+// eslint-disable-next-line import/no-named-export -- Named type export: the module default is its runtime value.
 export type NoteScrapeController = ReturnType<typeof useNoteScrape>;
+
+export default useNoteScrape;

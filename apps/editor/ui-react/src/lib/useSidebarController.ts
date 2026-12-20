@@ -1,4 +1,3 @@
-import { CATALOG_ROUTES, NEW_COLLECTION_ID, SHOWCASE_ROUTES } from "./routes";
 import type { Collection, Showcase } from "../types/domain";
 import type {
   CursorItemStop,
@@ -8,29 +7,17 @@ import type {
   SidebarDropTarget,
   SidebarItem,
 } from "./sidebarModel";
-import {
-  REORDER_FAILURE_MESSAGE,
-  activeStopIndex,
-  cursorStopsFor,
-  isReorderableItem,
-  rowTarget,
-  sameRow,
-  sidebarGroups,
-  stopIndexForRow,
-} from "./sidebarModel";
 import type { DragEvent as ReactDragEvent, RefObject } from "react";
-import { dropPlacementAt, droppedOrder, steppedOrder } from "./reorderIds";
-import {
-  shiftArrowDirection,
-  shouldIgnoreSidebarKey,
-  sidebarKeyCommand,
-} from "./sidebarKeys";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import { COLLECTION_DRAFT_DISCARDED } from "./draftMessages";
+import COLLECTION_DRAFT_DISCARDED from "./draftMessages";
 import type { ToastHandle } from "../types/ui";
-import { ownsPrintableShortcut } from "./editableElement";
-import { useSidebarPin } from "./useSidebarPin";
+import editableElementModule from "./editableElement";
+import reorderIdsModule from "./reorderIds";
+import routesModule from "./routes";
+import sidebarKeysModule from "./sidebarKeys";
+import sidebarModelModule from "./sidebarModel";
+import useSidebarPin from "./useSidebarPin";
 
 interface UseSidebarControllerOptions {
   beginPendingCollection: () => void;
@@ -45,7 +32,22 @@ interface UseSidebarControllerOptions {
   toastHost: RefObject<ToastHandle | null> | undefined;
 }
 
-let takeReturnFocus = function takeReturnFocus(
+let { CATALOG_ROUTES, NEW_COLLECTION_ID, SHOWCASE_ROUTES } = routesModule,
+  {
+    REORDER_FAILURE_MESSAGE,
+    activeStopIndex,
+    cursorStopsFor,
+    isReorderableItem,
+    rowTarget,
+    sameRow,
+    sidebarGroups,
+    stopIndexForRow,
+  } = sidebarModelModule,
+  { dropPlacementAt, droppedOrder, steppedOrder } = reorderIdsModule,
+  { shiftArrowDirection, shouldIgnoreSidebarKey, sidebarKeyCommand } =
+    sidebarKeysModule,
+  { ownsPrintableShortcut } = editableElementModule,
+  takeReturnFocus = function takeReturnFocus(
     restoreFocus: boolean,
     returnFocusRef: { current: HTMLElement | undefined },
   ): HTMLElement | undefined {
@@ -326,7 +328,7 @@ let takeReturnFocus = function takeReturnFocus(
 // The rail's behaviour: the keyboard cursor, the drag-to-reorder state and the
 // Two order requests. The component below only paints groups and rows from
 // What this returns.
-export const useSidebarController = function useSidebarController({
+const useSidebarController = function useSidebarController({
   beginPendingCollection,
   collections,
   createShowcase,
@@ -894,3 +896,5 @@ export const useSidebarController = function useSidebarController({
     updateDropTarget,
   };
 };
+
+export default useSidebarController;

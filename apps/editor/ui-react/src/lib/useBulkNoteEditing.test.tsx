@@ -1,6 +1,8 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { makeNote } from "../test/fixtures";
+import fixturesModule from "../test/fixtures";
+
+let { makeNote } = fixturesModule;
 
 const { api } = vi.hoisted(() => ({
   api: {
@@ -10,9 +12,9 @@ const { api } = vi.hoisted(() => ({
   },
 }));
 
-vi.mock("./api", () => api);
+vi.mock("./api", () => ({ default: api }));
 
-import { useBulkNoteEditing } from "./useBulkNoteEditing";
+import useBulkNoteEditing from "./useBulkNoteEditing";
 
 {
   const selectedNotes = [makeNote({ id: 1 }), makeNote({ id: 2 })];

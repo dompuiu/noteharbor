@@ -1,7 +1,11 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { createNote, getNotes } from "./api";
-import { makeNoteInput } from "../test/fixtures";
-import { subscribeConnectionFailure } from "./connection";
+import apiModule from "./api";
+import connectionModule from "./connection";
+import fixturesModule from "../test/fixtures";
+
+var { createNote, getNotes } = apiModule,
+  { makeNoteInput } = fixturesModule,
+  { subscribeConnectionFailure } = connectionModule;
 
 const HTTP_OK = 200,
   HTTP_REDIRECT = 300,

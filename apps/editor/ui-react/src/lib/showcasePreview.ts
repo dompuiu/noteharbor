@@ -5,10 +5,14 @@
 // Are skipped, matching `visibleChildNodes` view semantics. Notes without
 // Any image produce no items and are excluded entirely.
 import type { Note, ShowcaseNode } from "../types/domain";
-import { countNoteNodes, findNodeById, findNodeIdPath } from "./showcaseTree";
-import { pickNoteImage } from "./showcaseImages";
-import { showcaseNoteDisplayParts } from "./showcaseNoteLabels";
-import { textValue } from "./text";
+import showcaseImagesModule from "./showcaseImages";
+import showcaseNoteLabelsModule from "./showcaseNoteLabels";
+import showcaseTreeModule from "./showcaseTree";
+import textValue from "./text";
+
+let { countNoteNodes, findNodeById, findNodeIdPath } = showcaseTreeModule,
+  { pickNoteImage } = showcaseImagesModule,
+  { showcaseNoteDisplayParts } = showcaseNoteLabelsModule;
 
 interface ShowcasePreviewNote {
   nodeId: number;
@@ -252,15 +256,16 @@ const collectShowcasePreviewNotes = function collectShowcasePreviewNotes(
       return parts.join(", ");
     }
     return "Untitled note";
+  },
+  showcasePreviewModule = {
+    buildShowcasePreviewSearch,
+    collectShowcasePreviewNotes,
+    findShowcasePreviewIndex,
+    getShowcasePreviewContainingLevelId,
+    getShowcasePreviewItems,
+    getSiblingPreviewItems,
+    parseShowcasePreviewParam,
+    showcasePreviewLabel,
   };
 
-export {
-  buildShowcasePreviewSearch,
-  collectShowcasePreviewNotes,
-  findShowcasePreviewIndex,
-  getShowcasePreviewContainingLevelId,
-  getShowcasePreviewItems,
-  getSiblingPreviewItems,
-  parseShowcasePreviewParam,
-  showcasePreviewLabel,
-};
+export default showcasePreviewModule;

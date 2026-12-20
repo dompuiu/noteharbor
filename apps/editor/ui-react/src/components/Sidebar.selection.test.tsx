@@ -4,18 +4,25 @@ import { MemoryRouter } from "react-router-dom";
 import { createRef } from "react";
 import userEvent from "@testing-library/user-event";
 
+var { getCollections, getNotes, getShowcases } = apiModule,
+  { makeCollection, makeNote } = fixturesModule,
+  { CollectionsProvider } = collectionsModule,
+  { ShowcasesProvider } = showcasesModule;
+
 vi.mock("../lib/api", () => ({
-  createCollection: vi.fn(),
-  createShowcase: vi.fn(),
-  deleteNote: vi.fn(),
-  deleteShowcase: vi.fn(),
-  getCollections: vi.fn(),
-  getNotes: vi.fn(),
-  getShowcases: vi.fn(),
-  renameShowcase: vi.fn(),
-  reorderCollections: vi.fn(),
-  reorderNotes: vi.fn(),
-  reorderShowcases: vi.fn(),
+  default: {
+    createCollection: vi.fn(),
+    createShowcase: vi.fn(),
+    deleteNote: vi.fn(),
+    deleteShowcase: vi.fn(),
+    getCollections: vi.fn(),
+    getNotes: vi.fn(),
+    getShowcases: vi.fn(),
+    renameShowcase: vi.fn(),
+    reorderCollections: vi.fn(),
+    reorderNotes: vi.fn(),
+    reorderShowcases: vi.fn(),
+  },
 }));
 
 const ROW_HEIGHT = 43,
@@ -46,7 +53,7 @@ const ROW_HEIGHT = 43,
   };
 
 vi.mock("../lib/useVirtualizer", () => ({
-  useVirtualizer: ({ count }: { count: number }) => ({
+  default: ({ count }: { count: number }) => ({
     getTotalSize: () => count * ROW_HEIGHT,
     getVirtualItems: () =>
       Array.from({ length: count }, (_, index) => ({
@@ -62,12 +69,12 @@ vi.mock("../lib/useVirtualizer", () => ({
   }),
 }));
 
-import { getCollections, getNotes, getShowcases } from "../lib/api";
-import { makeCollection, makeNote } from "../test/fixtures";
-import { CollectionsProvider } from "../lib/collections";
-import { NotesTable } from "./NotesTable";
-import { ShowcasesProvider } from "../lib/showcases";
-import { Sidebar } from "./Sidebar";
+import NotesTable from "./NotesTable";
+import Sidebar from "./Sidebar";
+import apiModule from "../lib/api";
+import collectionsModule from "../lib/collections";
+import fixturesModule from "../test/fixtures";
+import showcasesModule from "../lib/showcases";
 
 let selectRowAndOpenRail = async function selectRowAndOpenRail(
     user: ReturnType<typeof userEvent.setup>,

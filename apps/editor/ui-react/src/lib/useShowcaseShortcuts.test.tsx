@@ -1,7 +1,9 @@
 import { afterEach, describe, expect, test, vi } from "vitest";
-import { makeShowcaseNode } from "../test/fixtures";
+import fixturesModule from "../test/fixtures";
 import { renderHook } from "@testing-library/react";
-import { useShowcaseShortcuts } from "./useShowcaseShortcuts";
+import useShowcaseShortcuts from "./useShowcaseShortcuts";
+
+let { makeShowcaseNode } = fixturesModule;
 
 type ShortcutOptions = Parameters<typeof useShowcaseShortcuts>[0];
 

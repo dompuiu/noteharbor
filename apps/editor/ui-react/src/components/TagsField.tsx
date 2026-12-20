@@ -9,11 +9,6 @@ import type {
   SetStateAction,
 } from "react";
 import {
-  ariaControlsFor,
-  highlightedClassName,
-  optionRefFor,
-} from "../lib/listboxChrome";
-import {
   forwardRef,
   useEffect,
   useId,
@@ -23,15 +18,21 @@ import {
   useRef,
   useState,
 } from "react";
-import { normalizeTag, splitTagInput, tagKey } from "../lib/tags";
-import { ChipRemoveButton } from "./ChipRemoveButton";
-import { DEFAULT_SUGGESTION_LIMIT } from "../lib/tagSuggestions";
-import { TagSuggestionsToggle } from "./TagSuggestionsToggle";
+import ChipRemoveButton from "./ChipRemoveButton";
+import DEFAULT_SUGGESTION_LIMIT from "../lib/tagSuggestions";
+import TagSuggestionsToggle from "./TagSuggestionsToggle";
 import { createPortal } from "react-dom";
-import { estimatedListHeight } from "../lib/floatingList";
-import { useDismissOnOutsideClick } from "../lib/useDismissOnOutsideClick";
-import { useFloatingList } from "../lib/useFloatingList";
-import { useListboxNavigation } from "../lib/useListboxNavigation";
+import floatingListModule from "../lib/floatingList";
+import listboxChromeModule from "../lib/listboxChrome";
+import tagsModule from "../lib/tags";
+import useDismissOnOutsideClick from "../lib/useDismissOnOutsideClick";
+import useFloatingList from "../lib/useFloatingList";
+import useListboxNavigation from "../lib/useListboxNavigation";
+
+let { ariaControlsFor, highlightedClassName, optionRefFor } =
+    listboxChromeModule,
+  { normalizeTag, splitTagInput, tagKey } = tagsModule,
+  { estimatedListHeight } = floatingListModule;
 
 type TagPartAction = "accept" | "continue" | "stop";
 
@@ -1047,8 +1048,12 @@ const tagNavList = function tagNavList(
         <TagsFieldNoticeView notice={core.notice} />
       </div>
     );
-  });
-export { TagsField };
+  }),
+  tagsFieldModule = {
+    HighlightMatch,
+    TagsField,
+    rankTagSuggestions,
+  };
 
 interface HighlightMatchProps {
   text: string;
@@ -1082,4 +1087,4 @@ interface TagsFieldProps {
   vocabulary?: string[];
 }
 
-export { HighlightMatch, rankTagSuggestions };
+export default tagsFieldModule;

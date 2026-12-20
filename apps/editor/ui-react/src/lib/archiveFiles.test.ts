@@ -1,11 +1,13 @@
 import { describe, expect, test } from "vitest";
-import {
+import archiveFilesModule from "./archiveFiles";
+
+let {
   exportedPath,
   formatFileSize,
   formatOperationLabel,
   getDroppedArchiveFile,
   isArchiveFile,
-} from "./archiveFiles";
+} = archiveFilesModule;
 
 const KILOBYTE_BYTES = 1024,
   MEGABYTE_BYTES = KILOBYTE_BYTES * KILOBYTE_BYTES,

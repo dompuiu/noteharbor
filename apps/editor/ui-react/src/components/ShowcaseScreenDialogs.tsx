@@ -7,19 +7,15 @@ import type {
   Showcase,
   ShowcaseNode,
 } from "../types/domain";
-import {
-  catalogEntryIdentity,
-  isCatalogEntry,
-  isNoteNode,
-} from "../lib/showcaseTree";
-import { ShowcaseAddDialog } from "./ShowcaseAddDialog";
-import { ShowcaseCatalogShellForm } from "./ShowcaseCatalogShellForm";
-import { ShowcaseDialog } from "./ShowcaseDialog";
-import { ShowcaseDuplicateDialog } from "./ShowcaseDuplicateDialog";
-import { ShowcaseMoveDialog } from "./ShowcaseMoveDialog";
-import { ShowcaseNameDialog } from "./ShowcaseNameDialog";
-import { ShowcaseNotePicker } from "./ShowcaseNotePicker";
-import { showcaseNoteTitleParts } from "../lib/showcaseNoteLabels";
+import ShowcaseAddDialog from "./ShowcaseAddDialog";
+import ShowcaseCatalogShellForm from "./ShowcaseCatalogShellForm";
+import ShowcaseDialog from "./ShowcaseDialog";
+import ShowcaseDuplicateDialog from "./ShowcaseDuplicateDialog";
+import ShowcaseMoveDialog from "./ShowcaseMoveDialog";
+import ShowcaseNameDialog from "./ShowcaseNameDialog";
+import ShowcaseNotePicker from "./ShowcaseNotePicker";
+import showcaseNoteLabelsModule from "../lib/showcaseNoteLabels";
+import showcaseTreeModule from "../lib/showcaseTree";
 
 interface ShowcaseScreenDialogsProps {
   addTarget: AddTarget | undefined;
@@ -59,44 +55,46 @@ interface ShowcaseReplacePickerProps {
   replaceNode: ShowcaseNode;
 }
 
-let ShowcaseReplacePicker = function ShowcaseReplacePicker({
-  collections,
-  onCloseReplace,
-  onReplaceNode,
-  replaceNode,
-}: ShowcaseReplacePickerProps) {
-  let excludeNoteIds, nameValue;
-  if (isNoteNode(replaceNode) && replaceNode.note_id != undefined) {
-    excludeNoteIds = [replaceNode.note_id];
-  } else {
-    excludeNoteIds = undefined;
-  }
+let { catalogEntryIdentity, isCatalogEntry, isNoteNode } = showcaseTreeModule,
+  { showcaseNoteTitleParts } = showcaseNoteLabelsModule,
+  ShowcaseReplacePicker = function ShowcaseReplacePicker({
+    collections,
+    onCloseReplace,
+    onReplaceNode,
+    replaceNode,
+  }: ShowcaseReplacePickerProps) {
+    let excludeNoteIds, nameValue;
+    if (isNoteNode(replaceNode) && replaceNode.note_id != undefined) {
+      excludeNoteIds = [replaceNode.note_id];
+    } else {
+      excludeNoteIds = undefined;
+    }
 
-  if (isCatalogEntry(replaceNode)) {
-    nameValue = catalogEntryIdentity(replaceNode.entry);
-  } else {
-    nameValue =
-      showcaseNoteTitleParts(replaceNode.note ?? {}).join(" · ") || "note";
-  }
+    if (isCatalogEntry(replaceNode)) {
+      nameValue = catalogEntryIdentity(replaceNode.entry);
+    } else {
+      nameValue =
+        showcaseNoteTitleParts(replaceNode.note ?? {}).join(" · ") || "note";
+    }
 
-  return (
-    <ShowcaseNotePicker
-      collections={collections}
-      excludeNoteIds={excludeNoteIds}
-      node={{
-        ...replaceNode,
-        name: nameValue,
-      }}
-      onAdd={onReplaceNode}
-      onClose={onCloseReplace}
-      singleSelect
-    />
-  );
-};
+    return (
+      <ShowcaseNotePicker
+        collections={collections}
+        excludeNoteIds={excludeNoteIds}
+        node={{
+          ...replaceNode,
+          name: nameValue,
+        }}
+        onAdd={onReplaceNode}
+        onClose={onCloseReplace}
+        singleSelect
+      />
+    );
+  };
 
 // The six forms a card or the rail can open. Each one closes itself on a
 // Successful write; the screen keeps only which one is open.
-export const ShowcaseScreenDialogs = function ShowcaseScreenDialogs({
+const ShowcaseScreenDialogs = function ShowcaseScreenDialogs({
   addTarget,
   collections,
   duplicateSourceNode,
@@ -198,3 +196,5 @@ export const ShowcaseScreenDialogs = function ShowcaseScreenDialogs({
     </>
   );
 };
+
+export default ShowcaseScreenDialogs;

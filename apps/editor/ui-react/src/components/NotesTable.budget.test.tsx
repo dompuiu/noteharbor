@@ -1,51 +1,59 @@
 import { act, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, test, vi } from "vitest";
-import { makeCollection, makeImage, makeNote } from "../test/fixtures";
-import {
-  noteRowRenderCount,
-  noteRowRenders,
-  resetNoteRowRenders,
-} from "../test/noteRowRenderCounter";
 import type { ComponentType } from "react";
 import { MemoryRouter } from "react-router-dom";
 import type { Note } from "../types/domain";
-import { NotesTable } from "./NotesTable";
+import NotesTable from "./NotesTable";
 import type { UserEvent } from "@testing-library/user-event";
-import { chooseFilterField } from "../test/filterBar";
+import filterBarModule from "../test/filterBar";
+import fixturesModule from "../test/fixtures";
+import noteRowRenderCounterModule from "../test/noteRowRenderCounter";
 import userEvent from "@testing-library/user-event";
-import { virtualizerStats } from "../test/windowedVirtualizer";
+import windowedVirtualizerModule from "../test/windowedVirtualizer";
+
+let { makeCollection, makeImage, makeNote } = fixturesModule,
+  { noteRowRenderCount, noteRowRenders, resetNoteRowRenders } =
+    noteRowRenderCounterModule,
+  { chooseFilterField } = filterBarModule,
+  { virtualizerStats } = windowedVirtualizerModule,
+  { getNotes } = apiModule;
 
 // The shared budget harness: a windowed virtualizer (only the rows in the
 // Viewport render) and a per-commit note-row render counter. The counter wraps
 // The real memoized row, so a parent commit that leaves a row's props alone
 // Does not count it.
 vi.mock("../lib/useVirtualizer", async () => {
-  const { makeWindowedVirtualizer } =
-    await import("../test/windowedVirtualizer");
+  const {
+    default: { makeWindowedVirtualizer },
+  } = await import("../test/windowedVirtualizer");
 
   return {
-    useVirtualizer: makeWindowedVirtualizer({ overscan: 5, rowHeight: 45 }),
+    default: makeWindowedVirtualizer({ overscan: 5, rowHeight: 45 }),
   };
 });
 
 vi.mock("./NoteRow", async (importOriginal) => {
-  const actual = await importOriginal<{ NoteRow: unknown }>(),
-    { trackNoteRows } = await import("../test/noteRowRenderCounter");
+  const actual = await importOriginal<{ default: unknown }>(),
+    {
+      default: { trackNoteRows },
+    } = await import("../test/noteRowRenderCounter");
 
   return {
-    NoteRow: trackNoteRows(
-      actual.NoteRow as unknown as ComponentType<{ note: Note }>,
+    default: trackNoteRows(
+      actual.default as unknown as ComponentType<{ note: Note }>,
     ),
   };
 });
 
 vi.mock("../lib/api", () => ({
-  deleteNote: vi.fn(),
-  getNotes: vi.fn(),
-  reorderNotes: vi.fn(),
+  default: {
+    deleteNote: vi.fn(),
+    getNotes: vi.fn(),
+    reorderNotes: vi.fn(),
+  },
 }));
 
-import { getNotes } from "../lib/api";
+import apiModule from "../lib/api";
 
 class FakeResizeObserver {
   observe() {}

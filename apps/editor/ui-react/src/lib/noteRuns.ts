@@ -4,6 +4,7 @@ import type { Note } from "../types/domain";
 // Whole selection both resolve to this shape, so the bar and the keyboard
 // Shortcuts speak the same unit.
 
+// eslint-disable-next-line import/no-named-export -- Named type export: the module default is its runtime value.
 export interface NoteRun {
   start: number;
   end: number;
@@ -13,10 +14,7 @@ export interface NoteRun {
 }
 
 // A single row's run: one step up or down, bounded by the table's edges.
-export const rowRunAt = function rowRunAt(
-    notes: Note[],
-    index: number,
-  ): NoteRun {
+const rowRunAt = function rowRunAt(notes: Note[], index: number): NoteRun {
     return {
       canMoveDown: index < notes.length - 1,
       canMoveUp: index > 0,
@@ -104,4 +102,12 @@ export const rowRunAt = function rowRunAt(
       ...note,
       display_order: index + 1,
     }));
+  },
+  noteRunsModule = {
+    moveNotesRun,
+    rowRunAt,
+    selectedRunFor,
+    withDisplayOrder,
   };
+
+export default noteRunsModule;

@@ -1,13 +1,14 @@
 import type { Collection, Showcase } from "../types/domain";
 import type { Dispatch, SetStateAction } from "react";
 import type { ExportArchiveResult } from "../types/api";
-import { errorMessage } from "./errors";
-import { exportArchive } from "./api";
-import { exportedPath } from "./archiveFiles";
+import apiModule from "./api";
+import archiveFilesModule from "./archiveFiles";
+import errorsModule from "./errors";
 import { useState } from "react";
 
 // What the result card reports: the exported file, where the desktop shell
 // Saved it, and what the export left out.
+// eslint-disable-next-line import/no-named-export -- Named type export: the module default is its runtime value.
 export interface ArchiveResult {
   exported?: string;
   path?: string;
@@ -66,7 +67,10 @@ interface ArchiveExportRun {
 // Keep a selection in step with the records the screen currently has: drop
 // Ids that vanished, keep the caller's array when nothing changed, and select
 // Everything when the last selected id went away.
-let retainIds = function retainIds(
+let { errorMessage } = errorsModule,
+  { exportArchive } = apiModule,
+  { exportedPath } = archiveFilesModule,
+  retainIds = function retainIds(
     validIds: number[],
     current: number[],
   ): number[] {
@@ -288,7 +292,7 @@ let retainIds = function retainIds(
 // Showcases travel in the archive, the rule that a selected showcase pulls in
 // The collections it needs, and the confirmed export itself. The screen owns
 // The error line and the result card.
-export const useArchiveExport = function useArchiveExport({
+const useArchiveExport = function useArchiveExport({
   collections,
   showcases,
   isBusy,
@@ -372,3 +376,5 @@ export const useArchiveExport = function useArchiveExport({
     summary: `${selectedExportCollectionIds.length} of ${collections.length} collections · ${selectedExportShowcaseIds.length} of ${showcases.length} showcases`,
   };
 };
+
+export default useArchiveExport;

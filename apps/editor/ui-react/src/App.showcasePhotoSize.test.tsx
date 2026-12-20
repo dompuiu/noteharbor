@@ -3,66 +3,70 @@ import { render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import userEvent from "@testing-library/user-event";
 
+let {
+    getCategories,
+    getCollections,
+    getHealth,
+    getShowcaseTree,
+    getShowcases,
+  } = apiModule,
+  { makeCollection, makeNote, makeShowcase, makeShowcaseNode } = fixturesModule,
+  { CollectionsProvider } = collectionsModule,
+  { SHOWCASE_ROUTES } = routesModule,
+  { ShellContent } = appModule,
+  { ShowcasesProvider } = showcasesModule;
+
 // The photo-size tests render the real shell at a showcase route with the web
 // API mocked. The other screens are stubbed so the assertions land on the
 // Showcase header control and its shared grid.
 vi.mock("./lib/api", () => ({
-  createCatalogEntry: vi.fn(),
-  createCategory: vi.fn(),
-  createCollection: vi.fn(),
-  createShowcase: vi.fn(),
-  createShowcaseNode: vi.fn(),
-  deleteCategory: vi.fn(),
-  deleteCollection: vi.fn(),
-  deleteNode: vi.fn(),
-  deleteShowcase: vi.fn(),
-  getCategories: vi.fn(),
-  getCollections: vi.fn(),
-  getHealth: vi.fn(),
-  getShowcaseTree: vi.fn(),
-  getShowcases: vi.fn(),
-  renameCollection: vi.fn(),
-  renameShowcase: vi.fn(),
-  reorderCollections: vi.fn(),
-  reorderNodes: vi.fn(),
-  reorderShowcases: vi.fn(),
-  updateCatalogEntry: vi.fn(),
-  updateNode: vi.fn(),
+  default: {
+    createCatalogEntry: vi.fn(),
+    createCategory: vi.fn(),
+    createCollection: vi.fn(),
+    createShowcase: vi.fn(),
+    createShowcaseNode: vi.fn(),
+    deleteCategory: vi.fn(),
+    deleteCollection: vi.fn(),
+    deleteNode: vi.fn(),
+    deleteShowcase: vi.fn(),
+    getCategories: vi.fn(),
+    getCollections: vi.fn(),
+    getHealth: vi.fn(),
+    getShowcaseTree: vi.fn(),
+    getShowcases: vi.fn(),
+    renameCollection: vi.fn(),
+    renameShowcase: vi.fn(),
+    reorderCollections: vi.fn(),
+    reorderNodes: vi.fn(),
+    reorderShowcases: vi.fn(),
+    updateCatalogEntry: vi.fn(),
+    updateNode: vi.fn(),
+  },
 }));
 
 vi.mock("./components/NotesTable", () => ({
-  NotesTable: () => <div>Banknotes screen</div>,
+  default: () => <div>Banknotes screen</div>,
 }));
 
 vi.mock("./components/CollectionScreen", () => ({
-  CollectionScreen: () => <div>Collection screen</div>,
+  default: () => <div>Collection screen</div>,
 }));
 
 vi.mock("./components/ImportScreen", () => ({
-  ImportScreen: () => <div>Import and export screen</div>,
+  default: () => <div>Import and export screen</div>,
 }));
 
 vi.mock("./components/NoteEditForm", () => ({
-  NoteEditForm: () => <div>Note editor screen</div>,
+  default: () => <div>Note editor screen</div>,
 }));
 
-import {
-  getCategories,
-  getCollections,
-  getHealth,
-  getShowcaseTree,
-  getShowcases,
-} from "./lib/api";
-import {
-  makeCollection,
-  makeNote,
-  makeShowcase,
-  makeShowcaseNode,
-} from "./test/fixtures";
-import { CollectionsProvider } from "./lib/collections";
-import { SHOWCASE_ROUTES } from "./lib/routes";
-import { ShellContent } from "./App";
-import { ShowcasesProvider } from "./lib/showcases";
+import apiModule from "./lib/api";
+import appModule from "./App";
+import collectionsModule from "./lib/collections";
+import fixturesModule from "./test/fixtures";
+import routesModule from "./lib/routes";
+import showcasesModule from "./lib/showcases";
 
 const PHOTO_SIZE_STORAGE_KEY = "noteharbor.showcasePhotoSize",
   renderAt = function renderAt(path: string) {

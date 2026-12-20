@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 
-import { extractCatalogNumberFromPmNote } from "./pmgCatalogNumber";
+import extractCatalogNumberFromPmNote from "./pmgCatalogNumber";
 
 describe("extractCatalogNumberFromPmNote", () => {
   test("keeps a catalog prefix that follows the region code", () => {

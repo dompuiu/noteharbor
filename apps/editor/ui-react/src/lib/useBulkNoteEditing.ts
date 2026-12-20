@@ -1,11 +1,11 @@
 import type { Dispatch, ReactNode, RefObject, SetStateAction } from "react";
-import { getTags, updateNotesOwned, updateNotesTags } from "./api";
 import { useEffect, useRef, useState } from "react";
 import type { ApiError } from "../types/api";
 import type { Note } from "../types/domain";
-import { chooseLazy } from "./chooseLazy";
-import { dropNotesAndRenumber } from "./noteRows";
-import { errorMessage } from "./errors";
+import apiModule from "./api";
+import chooseLazy from "./chooseLazy";
+import errorsModule from "./errors";
+import noteRowsModule from "./noteRows";
 
 interface ConfirmOptions {
   body?: string;
@@ -86,7 +86,10 @@ interface OwnershipStart {
   noteIds: number[];
 }
 
-let resetPanelsForSelectionChange = function resetPanelsForSelectionChange({
+let { getTags, updateNotesOwned, updateNotesTags } = apiModule,
+  { dropNotesAndRenumber } = noteRowsModule,
+  { errorMessage } = errorsModule,
+  resetPanelsForSelectionChange = function resetPanelsForSelectionChange({
     setOwnershipError,
     setOwnershipOpen,
     setTagsError,
@@ -370,7 +373,7 @@ let resetPanelsForSelectionChange = function resetPanelsForSelectionChange({
 
 // The bulk surfaces above the rows: the Move dialog and the Tag and Ownership
 // Panels. Each one stages a change against the selection and makes one write.
-export const useBulkNoteEditing = function useBulkNoteEditing({
+const useBulkNoteEditing = function useBulkNoteEditing({
   canMoveNotes,
   clearSelection,
   collectionId,
@@ -573,3 +576,5 @@ export const useBulkNoteEditing = function useBulkNoteEditing({
     toggleTagsPanel,
   };
 };
+
+export default useBulkNoteEditing;

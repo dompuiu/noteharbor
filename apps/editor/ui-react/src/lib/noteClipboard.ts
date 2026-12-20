@@ -1,6 +1,8 @@
 import type { Note } from "../types/domain";
-import { noteField } from "./tableColumns";
-import { textValue } from "./text";
+import tableColumnsModule from "./tableColumns";
+import textValue from "./text";
+
+let { noteField } = tableColumnsModule;
 
 const NOTE_CLIPBOARD_FIELD_NAMES = [
     "denomination",
@@ -148,11 +150,12 @@ const NOTE_CLIPBOARD_FIELD_NAMES = [
       }
 
       return clipboard.readText();
-    };
+    },
+  noteClipboardModule = {
+    copyTextToClipboard,
+    formatNoteAsTsvRow,
+    parseNoteDetailsFromClipboardText,
+    readTextFromClipboard,
+  };
 
-export {
-  copyTextToClipboard,
-  formatNoteAsTsvRow,
-  parseNoteDetailsFromClipboardText,
-  readTextFromClipboard,
-};
+export default noteClipboardModule;

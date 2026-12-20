@@ -1,21 +1,25 @@
 import type { FilterCondition, Note, TableColumn } from "../types/domain";
-import { cellClass, stickyCellAttributes } from "./tableCells";
-import {
-  firstPinnedEndKey,
-  lastStickyKey,
-  stickyOffsets,
-  stickyRightOffsets,
-  tableColumnWidths,
-} from "./tableColumns";
 import { useLayoutEffect, useMemo, useState } from "react";
-import { buildNoteRowModel } from "./noteRowModel";
-import { marksForNote } from "./noteView";
-import { useColumnPan } from "./useColumnPan";
-import { useDependencyVersion } from "./useDependencyVersion";
-import { useTableCursor } from "./useTableCursor";
-import { useTableFind } from "./useTableFind";
+import noteRowModelModule from "./noteRowModel";
+import noteViewModule from "./noteView";
+import tableCellsModule from "./tableCells";
+import tableColumnsModule from "./tableColumns";
+import useColumnPan from "./useColumnPan";
+import useDependencyVersion from "./useDependencyVersion";
+import useTableCursor from "./useTableCursor";
+import useTableFind from "./useTableFind";
 
-let minTableWidth = 1200,
+let { cellClass, stickyCellAttributes } = tableCellsModule,
+  {
+    firstPinnedEndKey,
+    lastStickyKey,
+    stickyOffsets,
+    stickyRightOffsets,
+    tableColumnWidths,
+  } = tableColumnsModule,
+  { buildNoteRowModel } = noteRowModelModule,
+  { marksForNote } = noteViewModule,
+  minTableWidth = 1200,
   tableGutterWidth = 14,
   // The controller both note tables share: the virtualized cursor, find, column
   // Geometry, the pan gesture and the row models. The screen supplies the rows,
@@ -89,7 +93,7 @@ let minTableWidth = 1200,
     };
   };
 
-export const useNotesTable = function useNotesTable({
+const useNotesTable = function useNotesTable({
   allRows,
   columns,
   conditions,
@@ -276,3 +280,5 @@ interface UseNotesTableOptions {
   rows: readonly Note[];
   searchColumns: readonly TableColumn[];
 }
+
+export default useNotesTable;

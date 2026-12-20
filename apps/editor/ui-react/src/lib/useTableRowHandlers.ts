@@ -256,4 +256,4 @@ const isRowSpaceToggleTarget = function isRowSpaceToggleTarget(
     }
   };
 
-export { useTableRowHandlers };
+export default useTableRowHandlers;

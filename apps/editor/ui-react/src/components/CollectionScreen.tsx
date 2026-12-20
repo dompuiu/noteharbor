@@ -1,15 +1,20 @@
 import type { ComponentProps, Ref } from "react";
-import { DEFAULT_DESTINATION, NEW_COLLECTION_ID } from "../lib/routes";
 import { Link, useParams } from "react-router-dom";
-import { NotesTable } from "./NotesTable";
-import { TablePerfBoundary } from "./TablePerfBoundary";
+import NotesTable from "./NotesTable";
+import TablePerfBoundary from "./TablePerfBoundary";
 import type { ToastHandle } from "../types/ui";
-import { chooseLazy } from "../lib/chooseLazy";
-import { collectionRouteNotFound } from "../lib/collectionRoute";
-import { useCollectionEditing } from "../lib/useCollectionEditing";
-import { useCollections } from "../lib/collections";
-import { useConfirmation } from "./ConfirmDialog";
-import { useToastHost } from "./Toast";
+import chooseLazy from "../lib/chooseLazy";
+import collectionRouteNotFound from "../lib/collectionRoute";
+import collectionsModule from "../lib/collections";
+import confirmDialogModule from "./ConfirmDialog";
+import routesModule from "../lib/routes";
+import toastModule from "./Toast";
+import useCollectionEditing from "../lib/useCollectionEditing";
+
+let { DEFAULT_DESTINATION, NEW_COLLECTION_ID } = routesModule,
+  { useCollections } = collectionsModule,
+  { useConfirmation } = confirmDialogModule,
+  { useToastHost } = toastModule;
 
 // The table is the expensive part of this screen, so the opt-in dev readout
 // Wraps it here rather than inside NotesTable. With the flag off the boundary
@@ -200,4 +205,4 @@ interface CollectionScreenProps {
   mode: "view" | "edit";
 }
 
-export { CollectionScreen };
+export default CollectionScreen;

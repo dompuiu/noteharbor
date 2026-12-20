@@ -8,12 +8,12 @@ import type {
 import { Fragment, memo, useCallback, useMemo, useState } from "react";
 import type { Note, TableColumn } from "../types/domain";
 import type { MouseEvent as ReactMouseEvent, ReactNode } from "react";
-import { gradeTier, noteField } from "../lib/tableColumns";
-import { ActionsMenu } from "./ActionsMenu";
-import { TagsCell } from "./TagsCell";
-import { highlightTerms } from "../lib/tableCells";
-import { noteRowLabel } from "../lib/noteRowModel";
-import { textValue } from "../lib/text";
+import ActionsMenu from "./ActionsMenu";
+import TagsCell from "./TagsCell";
+import noteRowModelModule from "../lib/noteRowModel";
+import tableCellsModule from "../lib/tableCells";
+import tableColumnsModule from "../lib/tableColumns";
+import textValue from "../lib/text";
 
 // One note row. The memo boundary lives here: props are plain values plus one
 // Stable `handlers` object, so moving the cursor, ticking a checkbox or
@@ -82,7 +82,10 @@ interface NoteRowProps {
   totalColumnCount: number;
 }
 
-let resolveRowStateClass = function resolveRowStateClass(
+let { gradeTier, noteField } = tableColumnsModule,
+  { highlightTerms } = tableCellsModule,
+  { noteRowLabel } = noteRowModelModule,
+  resolveRowStateClass = function resolveRowStateClass(
     active: boolean,
     className: string,
   ): string | undefined {
@@ -121,7 +124,7 @@ let resolveRowStateClass = function resolveRowStateClass(
     return highlightTerms(value, marks);
   };
 
-export const NoteRow = memo(function NoteRow({
+const NoteRow = memo(function NoteRow({
   canMove,
   canMoveDown,
   canMoveUp,
@@ -592,3 +595,5 @@ export const NoteRow = memo(function NoteRow({
     </>
   );
 });
+
+export default NoteRow;

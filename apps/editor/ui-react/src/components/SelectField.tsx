@@ -4,20 +4,16 @@ import type {
   KeyboardEvent as ReactKeyboardEvent,
   ReactNode,
 } from "react";
-import {
-  ariaControlsFor,
-  highlightedClassName,
-  optionRefFor,
-} from "../lib/listboxChrome";
 import { useId, useRef, useState } from "react";
-import { HighlightMatch } from "./TagsField";
-import { TagSuggestionsToggle } from "./TagSuggestionsToggle";
-import { chooseLazy } from "../lib/chooseLazy";
+import TagSuggestionsToggle from "./TagSuggestionsToggle";
+import chooseLazy from "../lib/chooseLazy";
 import { createPortal } from "react-dom";
-import { estimatedListHeight } from "../lib/floatingList";
-import { useDismissOnOutsideClick } from "../lib/useDismissOnOutsideClick";
-import { useFloatingList } from "../lib/useFloatingList";
-import { useListboxNavigation } from "../lib/useListboxNavigation";
+import floatingListModule from "../lib/floatingList";
+import listboxChromeModule from "../lib/listboxChrome";
+import tagsFieldModule from "./TagsField";
+import useDismissOnOutsideClick from "../lib/useDismissOnOutsideClick";
+import useFloatingList from "../lib/useFloatingList";
+import useListboxNavigation from "../lib/useListboxNavigation";
 
 // The Editor's one select: the same combobox the "Add a tag" field draws —
 // One 36px box, hairline, surface, 10px radius, accent focus ring, accent
@@ -26,6 +22,7 @@ import { useListboxNavigation } from "../lib/useListboxNavigation";
 // Field where the typed text is the value (and Enter submits the surrounding
 // Form when nothing is highlighted); `renderOptionAction` adds a per-option
 // Control such as the category pool's delete.
+// eslint-disable-next-line import/no-named-export -- Named type export: the module default is its runtime value.
 export interface SelectOption {
   value: string | number;
   label: string;
@@ -50,7 +47,11 @@ interface SelectFieldProps {
 
 type ListboxNavigation = ReturnType<typeof useListboxNavigation>;
 
-let labelFor = function labelFor(options: SelectOption[], value: SelectValue) {
+let { ariaControlsFor, highlightedClassName, optionRefFor } =
+    listboxChromeModule,
+  { HighlightMatch } = tagsFieldModule,
+  { estimatedListHeight } = floatingListModule,
+  labelFor = function labelFor(options: SelectOption[], value: SelectValue) {
     const match = options.find(
       (option) => String(option.value) === String(value ?? ""),
     );
@@ -336,7 +337,7 @@ let labelFor = function labelFor(options: SelectOption[], value: SelectValue) {
     handleEnterKey({ choose, event, filtered, freeText, isOpen });
   };
 
-export const SelectField = function SelectField({
+const SelectField = function SelectField({
   ariaLabel = "Select",
   autoFocus = false,
   freeText = false,
@@ -568,3 +569,5 @@ export const SelectField = function SelectField({
     );
   }
 };
+
+export default SelectField;

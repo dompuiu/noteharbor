@@ -1,10 +1,14 @@
 import type { Collection, Note } from "../types/domain";
-import { getNotes, getTags } from "./api";
-import { isCollectionId, needsPositionReference } from "./noteForm";
 import { useEffect, useRef, useState } from "react";
 import type { PositionMode } from "./noteForm";
-import { chooseLazy } from "./chooseLazy";
-import { errorMessage } from "./errors";
+import apiModule from "./api";
+import chooseLazy from "./chooseLazy";
+import errorsModule from "./errors";
+import noteFormModule from "./noteForm";
+
+let { getNotes, getTags } = apiModule,
+  { isCollectionId, needsPositionReference } = noteFormModule,
+  { errorMessage } = errorsModule;
 
 interface UseNotePlacementOptions {
   collections: Collection[];
@@ -17,7 +21,7 @@ interface UseNotePlacementOptions {
   setSuggestions: (tags: string[]) => void;
 }
 
-export const useNotePlacement = function useNotePlacement({
+const useNotePlacement = function useNotePlacement({
   collections,
   initialPositionMode,
   initialPositionReferenceId,
@@ -304,3 +308,5 @@ export const useNotePlacement = function useNotePlacement({
     };
   }
 };
+
+export default useNotePlacement;

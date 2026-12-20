@@ -1,11 +1,15 @@
 import { MemoryRouter, useLocation } from "react-router-dom";
 import { beforeEach, describe, expect, test, vi } from "vitest";
-import { makeCollection, makeNote } from "../test/fixtures";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import type { Note } from "../types/domain";
-import { NotesTable } from "./NotesTable";
-import type { NotesTableProps } from "./NotesTable";
+import NotesTable from "./NotesTable";
+import type NotesTableProps from "./NotesTable.types";
+import fixturesModule from "../test/fixtures";
 import userEvent from "@testing-library/user-event";
+
+var { makeCollection, makeNote } = fixturesModule,
+  { chooseFilterField, filterFieldButton } = filterBarModule,
+  { getNotes } = apiModule;
 
 const note = function note(id: number, overrides: Partial<Note> = {}): Note {
     return makeNote({
@@ -196,13 +200,15 @@ const note = function note(id: number, overrides: Partial<Note> = {}): Note {
   ];
 
 vi.mock("../lib/api", () => ({
-  deleteNote: vi.fn(),
-  getNotes: vi.fn(),
-  reorderNotes: vi.fn(),
+  default: {
+    deleteNote: vi.fn(),
+    getNotes: vi.fn(),
+    reorderNotes: vi.fn(),
+  },
 }));
 
 vi.mock("../lib/useVirtualizer", () => ({
-  useVirtualizer: ({ count }: { count: number }) => ({
+  default: ({ count }: { count: number }) => ({
     getTotalSize: () => count * ROW_HEIGHT,
     getVirtualItems: () =>
       Array.from({ length: count }, (_, index) => ({
@@ -218,8 +224,8 @@ vi.mock("../lib/useVirtualizer", () => ({
   }),
 }));
 
-import { chooseFilterField, filterFieldButton } from "../test/filterBar";
-import { getNotes } from "../lib/api";
+import apiModule from "../lib/api";
+import filterBarModule from "../test/filterBar";
 
 class FakeResizeObserver {
   observe() {}

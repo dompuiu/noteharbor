@@ -128,4 +128,4 @@ const resolveFullSrc = function resolveFullSrc(
     );
   };
 
-export { SlidePlate };
+export default SlidePlate;

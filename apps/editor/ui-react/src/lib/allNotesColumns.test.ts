@@ -1,4 +1,7 @@
-import {
+import { beforeEach, describe, expect, test, vi } from "vitest";
+import allNotesColumnsModule from "./allNotesColumns";
+
+let {
   allNotesDefaultSortKey,
   allNotesTableStateStorageKey,
   defaultAllNotesTableState,
@@ -6,8 +9,7 @@ import {
   hydrateDesktopAllNotesTableState,
   loadAllNotesTableState,
   saveAllNotesTableState,
-} from "./allNotesColumns";
-import { beforeEach, describe, expect, test, vi } from "vitest";
+} = allNotesColumnsModule;
 
 const installBridge = function installBridge(overrides = {}) {
     window.noteHarborDesktop = {

@@ -1,6 +1,6 @@
 import { act, renderHook } from "@testing-library/react";
 import { describe, expect, test, vi } from "vitest";
-import { useVirtualizer } from "./useVirtualizer";
+import useVirtualizer from "./useVirtualizer";
 
 const ROW_HEIGHT = 40,
   INITIAL_COUNT = 3,

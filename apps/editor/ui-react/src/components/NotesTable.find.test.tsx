@@ -1,13 +1,17 @@
 import { MemoryRouter, useLocation } from "react-router-dom";
 import { beforeEach, describe, expect, test, vi } from "vitest";
-import { makeCollection, makeNote } from "../test/fixtures";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import type { Note } from "../types/domain";
-import { NotesTable } from "./NotesTable";
-import type { NotesTableProps } from "./NotesTable";
+import NotesTable from "./NotesTable";
+import type NotesTableProps from "./NotesTable.types";
 import type { UserEvent } from "@testing-library/user-event";
-import { chooseFilterField } from "../test/filterBar";
+import filterBarModule from "../test/filterBar";
+import fixturesModule from "../test/fixtures";
 import userEvent from "@testing-library/user-event";
+
+let { makeCollection, makeNote } = fixturesModule,
+  { chooseFilterField } = filterBarModule,
+  { getNotes } = apiModule;
 
 // A configurable virtualizer: tests that need an off-screen match shrink the
 // Window, and every scroll request is recorded so the align contract is
@@ -42,7 +46,7 @@ const {
 });
 
 vi.mock("../lib/useVirtualizer", () => ({
-  useVirtualizer: ({ count }: { count: number }) => ({
+  default: ({ count }: { count: number }) => ({
     getTotalSize: () => count * ROW_HEIGHT,
     getVirtualItems: () => {
       const indices =
@@ -67,12 +71,14 @@ vi.mock("../lib/useVirtualizer", () => ({
 }));
 
 vi.mock("../lib/api", () => ({
-  deleteNote: vi.fn(),
-  getNotes: vi.fn(),
-  reorderNotes: vi.fn(),
+  default: {
+    deleteNote: vi.fn(),
+    getNotes: vi.fn(),
+    reorderNotes: vi.fn(),
+  },
 }));
 
-import { getNotes } from "../lib/api";
+import apiModule from "../lib/api";
 
 {
   class FakeResizeObserver {

@@ -31,4 +31,4 @@ const ShowcaseCardNotes = function ShowcaseCardNotes({
   );
 };
 
-export { ShowcaseCardNotes };
+export default ShowcaseCardNotes;

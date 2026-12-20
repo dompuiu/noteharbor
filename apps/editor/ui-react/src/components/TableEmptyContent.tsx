@@ -1,6 +1,8 @@
-import { CATALOG_ROUTES } from "../lib/routes";
 import { Link } from "react-router-dom";
-import { NoCollectionsPrompt } from "./NoCollectionsPrompt";
+import NoCollectionsPrompt from "./NoCollectionsPrompt";
+import routesModule from "../lib/routes";
+
+let { CATALOG_ROUTES } = routesModule;
 
 interface TableEmptyContentProps {
   hasActiveFilters: boolean;
@@ -15,7 +17,7 @@ interface TableEmptyContentProps {
 // The one body row the screen still owns: the empty view. It says which kind
 // Of empty this is, because a failed filter and a fresh collection need
 // Different recoveries.
-export const TableEmptyContent = function TableEmptyContent({
+const TableEmptyContent = function TableEmptyContent({
   hasActiveFilters,
   isCollectionEditing,
   isNewCollection,
@@ -77,3 +79,5 @@ export const TableEmptyContent = function TableEmptyContent({
     </div>
   );
 };
+
+export default TableEmptyContent;

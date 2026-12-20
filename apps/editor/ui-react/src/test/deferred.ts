@@ -1,4 +1,4 @@
-export const deferred = function deferred<T>() {
+const deferred = function deferred<T>() {
   let resolve!: (value: T) => void, reject!: (error: unknown) => void;
   const promise = new Promise<T>((res, rej) => {
     resolve = res;
@@ -6,3 +6,5 @@ export const deferred = function deferred<T>() {
   });
   return { promise, reject, resolve };
 };
+
+export default deferred;

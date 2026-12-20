@@ -4,42 +4,52 @@ import { beforeEach, describe, expect, test, vi } from "vitest";
 import { StrictMode } from "react";
 import userEvent from "@testing-library/user-event";
 
+var { getCollections, getHealth, getShowcases, reorderCollections } = apiModule,
+  { CATALOG_ROUTES } = routesModule,
+  { CollectionsProvider } = collectionsModule,
+  { ShellContent } = appModule,
+  { ShowcasesProvider } = showcasesModule,
+  { makeCollection } = fixturesModule,
+  { reportConnectionFailure } = connectionModule;
+
 // The routing tests assert where each path lands, not what the screens render,
 // So the screens are stubbed out. The collections mock drives the shell's
 // Connection state and the empty-library state; health serves the retry button
 // And the route/focus probes.
 vi.mock("./lib/api", () => ({
-  createCatalogEntry: vi.fn(),
-  createCategory: vi.fn(),
-  createCollection: vi.fn(),
-  createShowcase: vi.fn(),
-  createShowcaseNode: vi.fn(),
-  deleteCategory: vi.fn(),
-  deleteCollection: vi.fn(),
-  deleteNode: vi.fn(),
-  getCategories: vi.fn(),
-  getCollections: vi.fn(),
-  getHealth: vi.fn(),
-  getShowcaseTree: vi.fn(),
-  getShowcases: vi.fn(),
-  renameCollection: vi.fn(),
-  reorderCollections: vi.fn(),
-  updateCatalogEntry: vi.fn(),
-  updateNode: vi.fn(),
+  default: {
+    createCatalogEntry: vi.fn(),
+    createCategory: vi.fn(),
+    createCollection: vi.fn(),
+    createShowcase: vi.fn(),
+    createShowcaseNode: vi.fn(),
+    deleteCategory: vi.fn(),
+    deleteCollection: vi.fn(),
+    deleteNode: vi.fn(),
+    getCategories: vi.fn(),
+    getCollections: vi.fn(),
+    getHealth: vi.fn(),
+    getShowcaseTree: vi.fn(),
+    getShowcases: vi.fn(),
+    renameCollection: vi.fn(),
+    reorderCollections: vi.fn(),
+    updateCatalogEntry: vi.fn(),
+    updateNode: vi.fn(),
+  },
 }));
 
 vi.mock("./components/CollectionScreen", () => ({
-  CollectionScreen: ({ mode }: { mode: string }) => (
+  default: ({ mode }: { mode: string }) => (
     <div>{`Collection ${mode} screen`}</div>
   ),
 }));
 
 vi.mock("./components/ImportScreen", () => ({
-  ImportScreen: () => <div>Import and export screen</div>,
+  default: () => <div>Import and export screen</div>,
 }));
 
 vi.mock("./components/NoteEditForm", () => ({
-  NoteEditForm: ({
+  default: ({
     noteId,
     selectedCollectionId,
   }: {
@@ -63,19 +73,14 @@ vi.mock("./components/NoteEditForm", () => ({
   },
 }));
 
-import {
-  getCollections,
-  getHealth,
-  getShowcases,
-  reorderCollections,
-} from "./lib/api";
-import { CATALOG_ROUTES } from "./lib/routes";
 import type { CollectionsPayload } from "./types/api";
-import { CollectionsProvider } from "./lib/collections";
-import { ShellContent } from "./App";
-import { ShowcasesProvider } from "./lib/showcases";
-import { makeCollection } from "./test/fixtures";
-import { reportConnectionFailure } from "./lib/connection";
+import apiModule from "./lib/api";
+import appModule from "./App";
+import collectionsModule from "./lib/collections";
+import connectionModule from "./lib/connection";
+import fixturesModule from "./test/fixtures";
+import routesModule from "./lib/routes";
+import showcasesModule from "./lib/showcases";
 
 const EDITED_NOTE_ID = 7,
   LocationProbe = function LocationProbe() {

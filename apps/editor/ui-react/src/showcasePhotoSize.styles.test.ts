@@ -1,5 +1,7 @@
 import { describe, expect, test } from "vitest";
-import { styles } from "./test/stylesSource";
+import stylesSourceModule from "./test/stylesSource";
+
+let { styles } = stylesSourceModule;
 
 // `jsdom` cannot resolve the shared grid's computed columns, so the photo-size
 // Grid contract is pinned here over the stylesheet source: the auto-fill grid

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Note } from "../types/domain";
 import type { RefObject } from "react";
-import { noteThumbnailPath } from "../lib/tableCells";
+import tableCellsModule from "../lib/tableCells";
 
 interface PositionPickerProps {
   notes: Note[];
@@ -16,7 +16,8 @@ interface PositionPickerItemProps {
   selectedId: number | undefined;
 }
 
-let resolveItemClassName = function resolveItemClassName(
+let { noteThumbnailPath } = tableCellsModule,
+  resolveItemClassName = function resolveItemClassName(
     isSelected: boolean,
   ): string {
     if (isSelected) {
@@ -158,4 +159,4 @@ const PositionPicker = function PositionPicker({
   );
 };
 
-export { PositionPicker };
+export default PositionPicker;

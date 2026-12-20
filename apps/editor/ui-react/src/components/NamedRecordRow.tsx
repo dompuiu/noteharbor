@@ -161,7 +161,7 @@ let modifierClass = function modifierClass(
 /* One saved record: its drag grip when the caller allows reordering, the name
    (or the field that edits it), the caller's extra columns, the default star,
    and the rename/delete pair. The table owns the state and passes it down. */
-export const NamedRecordRow = function NamedRecordRow<T extends NamedRecord>(
+const NamedRecordRow = function NamedRecordRow<T extends NamedRecord>(
   props: NamedRecordRowProps<T>,
 ) {
   const {
@@ -252,3 +252,5 @@ export const NamedRecordRow = function NamedRecordRow<T extends NamedRecord>(
     </tr>
   );
 };
+
+export default NamedRecordRow;

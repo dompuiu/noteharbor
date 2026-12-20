@@ -1,19 +1,18 @@
 import type { Note, TableColumn } from "../types/domain";
-import {
-  cellClass,
-  noteThumbnailPath,
-  stickyCellAttributes,
-} from "./tableCells";
-import { computeVisibleTagPlan } from "./tagChipPlan";
-import { tagsColumnKey } from "./tableColumns";
+import tableCellsModule from "./tableCells";
+import tableColumnsModule from "./tableColumns";
+import tagChipPlanModule from "./tagChipPlan";
 
 // A row's spoken identity. The denomination is the name a collector uses, but
 // A note scraped without one is still a note: the catalog number or the id
 // Keeps every control from reading "Select " or "Reorder " with nothing after
 // It.
-let TAGS_CELL_HORIZONTAL_PADDING = 24;
+let { cellClass, noteThumbnailPath, stickyCellAttributes } = tableCellsModule,
+  { computeVisibleTagPlan } = tagChipPlanModule,
+  { tagsColumnKey } = tableColumnsModule,
+  TAGS_CELL_HORIZONTAL_PADDING = 24;
 
-export const noteRowLabel = function noteRowLabel(note: Note): string {
+const noteRowLabel = function noteRowLabel(note: Note): string {
     return (
       String(note.denomination ?? "").trim() ||
       String(note.catalog_number ?? "").trim() ||
@@ -86,4 +85,10 @@ export const noteRowLabel = function noteRowLabel(note: Note): string {
         tagPlan: tagPlanValue,
       };
     }
+  },
+  noteRowModelModule = {
+    buildNoteRowModel,
+    noteRowLabel,
   };
+
+export default noteRowModelModule;

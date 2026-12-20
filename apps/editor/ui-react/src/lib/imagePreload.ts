@@ -273,12 +273,13 @@ const resolveCacheKind = function resolveCacheKind(
       // The callers pass fresh arrays each render; `key` is what says whether
       // The set of sources actually changed.
     }, [cache, decode, delay, key, priority]);
+  },
+  imagePreloadModule = {
+    getPreloadedImage,
+    neighbouringImageSources,
+    preloadImage,
+    preloadImages,
+    useImagePreload,
   };
 
-export {
-  getPreloadedImage,
-  neighbouringImageSources,
-  preloadImage,
-  preloadImages,
-  useImagePreload,
-};
+export default imagePreloadModule;

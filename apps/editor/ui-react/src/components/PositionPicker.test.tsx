@@ -1,8 +1,10 @@
 import { describe, expect, test, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
-import { PositionPicker } from "./PositionPicker";
-import { makeNote } from "../test/fixtures";
+import PositionPicker from "./PositionPicker";
+import fixturesModule from "../test/fixtures";
 import userEvent from "@testing-library/user-event";
+
+let { makeNote } = fixturesModule;
 
 const notes = [
   makeNote({

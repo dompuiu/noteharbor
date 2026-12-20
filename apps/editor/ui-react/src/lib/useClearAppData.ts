@@ -1,8 +1,8 @@
-import { CATALOG_ROUTES } from "./routes";
 import type { ConfirmationOptions } from "../types/ui";
-import { assignLocation } from "./navigation";
-import { clearAppData } from "./api";
-import { errorMessage } from "./errors";
+import apiModule from "./api";
+import assignLocation from "./navigation";
+import errorsModule from "./errors";
+import routesModule from "./routes";
 import { useState } from "react";
 
 interface UseClearAppDataOptions {
@@ -19,28 +19,31 @@ interface PerformClearOptions {
   setError: (message: string) => void;
 }
 
-let performClear = async function performClear({
-  onClearResult,
-  setClearingData,
-  setError,
-}: PerformClearOptions) {
-  setClearingData(true);
-  setError("");
-  onClearResult();
+let { CATALOG_ROUTES } = routesModule,
+  { clearAppData } = apiModule,
+  { errorMessage } = errorsModule,
+  performClear = async function performClear({
+    onClearResult,
+    setClearingData,
+    setError,
+  }: PerformClearOptions) {
+    setClearingData(true);
+    setError("");
+    onClearResult();
 
-  try {
-    await clearAppData();
-    assignLocation(CATALOG_ROUTES.collections);
-  } catch (clearError: unknown) {
-    setError(errorMessage(clearError));
-  }
-  setClearingData(false);
-};
+    try {
+      await clearAppData();
+      assignLocation(CATALOG_ROUTES.collections);
+    } catch (clearError: unknown) {
+      setError(errorMessage(clearError));
+    }
+    setClearingData(false);
+  };
 
 // The danger zone: delete every collection, showcase and picture. It asks
 // First, then reloads the collections list; a failure reports on the same
 // Error line as the import and export panels.
-export const useClearAppData = function useClearAppData({
+const useClearAppData = function useClearAppData({
   busyMessage,
   isBusy,
   onClearResult,
@@ -70,3 +73,5 @@ export const useClearAppData = function useClearAppData({
 
   return { clearData, clearingData };
 };
+
+export default useClearAppData;

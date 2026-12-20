@@ -36,4 +36,4 @@ const firstNoteBeneath = function firstNoteBeneath(
     return firstNoteBeneath(node);
   };
 
-export { resolveGroupingCover };
+export default resolveGroupingCover;

@@ -1,12 +1,14 @@
 import type { FilterCondition, FilterField } from "../types/domain";
-import {
+import { describe, expect, test } from "vitest";
+import tableFiltersModule from "./tableFilters";
+
+let {
   appendConditions,
   commitConditions,
   conditionIdentity,
   makeCondition,
   parseFilterInput,
-} from "./tableFilters";
-import { describe, expect, test } from "vitest";
+} = tableFiltersModule;
 
 const RANGE_END = 8,
   VALUE_CAP = 100,

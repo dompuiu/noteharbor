@@ -1,9 +1,12 @@
 import type { ReactNode } from "react";
 import type { ShowcaseNode } from "../types/domain";
-import { firstAvailableNoteImage } from "../lib/showcaseImages";
-import { isCatalogEntry } from "../lib/showcaseTree";
-import { resolveGroupingCover } from "../lib/showcaseCovers";
+import resolveGroupingCover from "../lib/showcaseCovers";
+import showcaseImagesModule from "../lib/showcaseImages";
+import showcaseTreeModule from "../lib/showcaseTree";
 import { useId } from "react";
+
+let { firstAvailableNoteImage } = showcaseImagesModule,
+  { isCatalogEntry } = showcaseTreeModule;
 
 interface GroupingContents {
   notes: number;
@@ -303,4 +306,4 @@ const SpringMeter = function SpringMeter() {
     );
   };
 
-export { ShowcaseGroupingCard };
+export default ShowcaseGroupingCard;

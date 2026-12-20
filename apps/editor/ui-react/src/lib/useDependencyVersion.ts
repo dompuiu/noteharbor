@@ -13,7 +13,7 @@ let sameDependencies = function sameDependencies(
 // Bumps a render version whenever the named dependencies change, replacing an
 // Effect that mirrored them into state. Callers push the version into the
 // Dependencies of the measurement effect they want re-run.
-export const useDependencyVersion = function useDependencyVersion(
+const useDependencyVersion = function useDependencyVersion(
   dependencies: readonly unknown[],
 ): number {
   const [snapshot, setSnapshot] = useState(dependencies),
@@ -26,3 +26,5 @@ export const useDependencyVersion = function useDependencyVersion(
 
   return version;
 };
+
+export default useDependencyVersion;

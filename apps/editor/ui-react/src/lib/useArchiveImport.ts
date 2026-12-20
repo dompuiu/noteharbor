@@ -2,13 +2,13 @@ import type {
   DragEvent as ReactDragEvent,
   FormEvent as ReactFormEvent,
 } from "react";
-import { getDroppedArchiveFile, isArchiveFile } from "./archiveFiles";
 import { useRef, useState } from "react";
 import type { ConfirmationOptions } from "../types/ui";
 import type { UploadProgressEvent } from "../types/api";
-import { clearAllTableStates } from "./notesTableState";
-import { errorMessage } from "./errors";
-import { importArchive } from "./api";
+import apiModule from "./api";
+import archiveFilesModule from "./archiveFiles";
+import errorsModule from "./errors";
+import notesTableStateModule from "./notesTableState";
 
 interface UseArchiveImportOptions {
   busyMessage: string;
@@ -37,7 +37,11 @@ interface ConfirmedArchiveImportRun extends ArchiveImportRun {
   requestConfirmation: (options: ConfirmationOptions) => Promise<boolean>;
 }
 
-let archiveImportConfirmation = function archiveImportConfirmation(
+let { getDroppedArchiveFile, isArchiveFile } = archiveFilesModule,
+  { clearAllTableStates } = notesTableStateModule,
+  { errorMessage } = errorsModule,
+  { importArchive } = apiModule,
+  archiveImportConfirmation = function archiveImportConfirmation(
     importMode: string,
   ): { body: string; title: string } {
     if (importMode === "replace") {
@@ -119,7 +123,7 @@ interface ArchiveDropHandlers {
 // (replace or merge), the upload progress and the drop-zone state, and runs
 // The confirmed import. The screen owns the error line so an import failure
 // And an export failure share one place on the panel.
-export const useArchiveImport = function useArchiveImport({
+const useArchiveImport = function useArchiveImport({
   isBusy,
   busyMessage,
   onClearResult,
@@ -256,3 +260,5 @@ export const useArchiveImport = function useArchiveImport({
     };
   }
 };
+
+export default useArchiveImport;

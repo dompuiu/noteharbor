@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, test, vi } from "vitest";
-import { getHealth } from "./api";
+import apiModule from "./api";
+
+let { getHealth } = apiModule;
 
 const HTTP_OK = 200,
   HTTP_CREATED = 201,

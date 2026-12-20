@@ -1,11 +1,11 @@
 import type { Collection, Note } from "../types/domain";
 import type { Dispatch, ReactNode, RefObject, SetStateAction } from "react";
 import type { TableRoute, TableRouteInput } from "./tableRoute";
-import { emptyTableRoute, isCreateRoute, isEditNoteRoute } from "./tableRoute";
 import { useCallback, useEffect, useEffectEvent, useRef } from "react";
-import { chooseLazy } from "./chooseLazy";
-import { dropNoteAndRenumber } from "./noteRows";
-import { isEditableElement } from "./editableElement";
+import chooseLazy from "./chooseLazy";
+import editableElementModule from "./editableElement";
+import noteRowsModule from "./noteRows";
+import tableRouteModule from "./tableRoute";
 
 interface ConfirmOptions {
   body?: string;
@@ -15,7 +15,10 @@ interface ConfirmOptions {
   title: string;
 }
 
-let createSlotFor = function createSlotFor(
+let { emptyTableRoute, isCreateRoute, isEditNoteRoute } = tableRouteModule,
+  { dropNoteAndRenumber } = noteRowsModule,
+  { isEditableElement } = editableElementModule,
+  createSlotFor = function createSlotFor(
     list: Note[],
     referenceId: number | undefined,
     mode: "after" | "before" | "end",
@@ -222,7 +225,7 @@ let createSlotFor = function createSlotFor(
 // The Note editor's navigation: which URL opens which note, the discard guard
 // Every exit shares, where focus returns on close, and how a save lands back on
 // The table or the slideshow.
-export const useNoteEditorController = function useNoteEditorController({
+const useNoteEditorController = function useNoteEditorController({
   confirmOpenRef,
   currentRoute,
   deferredRowFocusNoteIdRef,
@@ -715,3 +718,5 @@ interface EditorEscapeContext {
   editorOverlayRef: RefObject<HTMLElement | null>;
   guardEditorExit: (action: () => void) => void;
 }
+
+export default useNoteEditorController;

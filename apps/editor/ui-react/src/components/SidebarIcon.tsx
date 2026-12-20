@@ -1,7 +1,9 @@
 import type { IconName, SidebarItem } from "../lib/sidebarModel";
-import { iconSvg, railIdentity } from "../lib/sidebarModel";
+import sidebarModelModule from "../lib/sidebarModel";
 
-export const ItemIcon = function ItemIcon({
+let { iconSvg, railIdentity } = sidebarModelModule;
+
+const ItemIcon = function ItemIcon({
     className = "sidebar-ic",
     icon,
   }: {
@@ -34,4 +36,10 @@ export const ItemIcon = function ItemIcon({
         {railIdentity(item)}
       </span>
     );
+  },
+  sidebarIconModule = {
+    ItemIcon,
+    RailMark,
   };
+
+export default sidebarIconModule;

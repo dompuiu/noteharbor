@@ -1,10 +1,10 @@
-import { ImagePopoverChrome, POPOVER_SIDES } from "./ImagePopoverChrome";
 import { useId, useLayoutEffect, useRef } from "react";
-import { ImagePopoverSurface } from "./ImagePopoverSurface";
-import { ModalBackdrop } from "./ModalBackdrop";
-import { useImagePanZoom } from "../lib/useImagePanZoom";
-import { useImagePopoverKeys } from "../lib/useImagePopoverKeys";
-import { usePopoverImage } from "../lib/usePopoverImage";
+import ImagePopoverSurface from "./ImagePopoverSurface";
+import ModalBackdrop from "./ModalBackdrop";
+import imagePopoverChromeModule from "./ImagePopoverChrome";
+import useImagePanZoom from "../lib/useImagePanZoom";
+import useImagePopoverKeys from "../lib/useImagePopoverKeys";
+import usePopoverImage from "../lib/usePopoverImage";
 
 interface ImagePopoverProps {
   alt: string;
@@ -30,7 +30,8 @@ interface ImagePopoverProps {
   thumb: string | undefined;
 }
 
-let popoverAvailability = function popoverAvailability(image: {
+let { ImagePopoverChrome, POPOVER_SIDES } = imagePopoverChromeModule,
+  popoverAvailability = function popoverAvailability(image: {
     hasSource: boolean;
     imageFailed: boolean;
   }): string | undefined {
@@ -227,4 +228,4 @@ const ImagePopover = function ImagePopover({
   );
 };
 
-export { ImagePopover };
+export default ImagePopover;

@@ -10,30 +10,6 @@ import type {
   FilterField,
   TableColumn,
 } from "../types/domain";
-import { HighlightMatch, rankTagSuggestions } from "./TagsField";
-import {
-  ariaControlsFor,
-  highlightedClassName,
-  optionRefFor,
-} from "../lib/listboxChrome";
-import {
-  commitConditions,
-  defaultFilterField,
-  filterFieldLabel,
-  filterPlaceholderFor,
-  maxRangeValues,
-  parseFilterInput,
-} from "../lib/tableFilters";
-import {
-  commitModeLabel,
-  loadFilterCommitMode,
-  otherCommitMode,
-  saveFilterCommitMode,
-} from "../lib/filterCommitMode";
-import {
-  computeFilterChipPlan,
-  filterChipUnits,
-} from "../lib/tableFilterChips";
 import {
   forwardRef,
   useEffect,
@@ -43,14 +19,19 @@ import {
   useRef,
   useState,
 } from "react";
-import { AnchoredPopover } from "./AnchoredPopover";
-import { ChipRemoveButton } from "./ChipRemoveButton";
-import { FilterFieldMenu } from "./FilterFieldMenu";
-import { TagSuggestionsToggle } from "./TagSuggestionsToggle";
-import { chooseLazy } from "../lib/chooseLazy";
+import AnchoredPopover from "./AnchoredPopover";
+import ChipRemoveButton from "./ChipRemoveButton";
+import FilterFieldMenu from "./FilterFieldMenu";
+import TagSuggestionsToggle from "./TagSuggestionsToggle";
+import chooseLazy from "../lib/chooseLazy";
 import { createPortal } from "react-dom";
-import { tagsColumnKey } from "../lib/tableColumns";
-import { useListboxNavigation } from "../lib/useListboxNavigation";
+import filterCommitModeModule from "../lib/filterCommitMode";
+import listboxChromeModule from "../lib/listboxChrome";
+import tableColumnsModule from "../lib/tableColumns";
+import tableFilterChipsModule from "../lib/tableFilterChips";
+import tableFiltersModule from "../lib/tableFilters";
+import tagsFieldModule from "./TagsField";
+import useListboxNavigation from "../lib/useListboxNavigation";
 
 interface TagSuggestionPosition {
   left: number;
@@ -207,7 +188,25 @@ interface TagSuggestionDropdownProps {
   visibleTagSuggestionPosition: TagSuggestionPosition | undefined;
 }
 
-let negatedPrefix = function negatedPrefix(negated: boolean): string {
+let { HighlightMatch, rankTagSuggestions } = tagsFieldModule,
+  { ariaControlsFor, highlightedClassName, optionRefFor } = listboxChromeModule,
+  {
+    commitConditions,
+    defaultFilterField,
+    filterFieldLabel,
+    filterPlaceholderFor,
+    maxRangeValues,
+    parseFilterInput,
+  } = tableFiltersModule,
+  {
+    commitModeLabel,
+    loadFilterCommitMode,
+    otherCommitMode,
+    saveFilterCommitMode,
+  } = filterCommitModeModule,
+  { computeFilterChipPlan, filterChipUnits } = tableFilterChipsModule,
+  { tagsColumnKey } = tableColumnsModule,
+  negatedPrefix = function negatedPrefix(negated: boolean): string {
     if (negated) {
       return "!";
     }
@@ -1360,8 +1359,8 @@ const asFilterField = function asFilterField(value: string): FilterField {
       );
     },
   );
-export { TableFilterBar };
 
+// eslint-disable-next-line import/no-named-export -- Named type export: the module default is its runtime value.
 export interface TableFilterBarHandle {
   focus: () => void;
   reset: () => void;
@@ -1395,3 +1394,5 @@ interface TableFilterBarProps {
   searchColumns: readonly TableColumn[];
   tagNames: string[];
 }
+
+export default TableFilterBar;

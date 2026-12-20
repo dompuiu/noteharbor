@@ -8,7 +8,7 @@ import {
 } from "@testing-library/react";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { useRef, useState } from "react";
-import { NamedRecordsTable } from "./NamedRecordsTable";
+import NamedRecordsTable from "./NamedRecordsTable";
 import userEvent from "@testing-library/user-event";
 
 interface NamedRecord {

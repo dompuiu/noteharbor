@@ -14,7 +14,7 @@ let normalizeFilterCommitMode = function normalizeFilterCommitMode(
   return defaultFilterCommitMode;
 };
 
-export const filterCommitModeStorageKey = "noteharbor.filterCommitMode",
+const filterCommitModeStorageKey = "noteharbor.filterCommitMode",
   defaultFilterCommitMode: FilterCommitMode = "replace",
   commitModeLabel = function commitModeLabel(mode: FilterCommitMode): string {
     if (mode === "add") {
@@ -62,6 +62,16 @@ export const filterCommitModeStorageKey = "noteharbor.filterCommitMode",
     } catch {
       // The mode is already set in memory; there is nothing else to do.
     }
+  },
+  filterCommitModeModule = {
+    commitModeLabel,
+    defaultFilterCommitMode,
+    filterCommitModeStorageKey,
+    loadFilterCommitMode,
+    otherCommitMode,
+    saveFilterCommitMode,
   };
 
-export type FilterCommitMode = "replace" | "add";
+type FilterCommitMode = "replace" | "add";
+
+export default filterCommitModeModule;

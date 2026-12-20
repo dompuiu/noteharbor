@@ -1,12 +1,14 @@
-import {
+import { afterEach, describe, expect, test } from "vitest";
+import tableColumnPanModule from "./tableColumnPan";
+
+let {
   COLUMN_PAN_THRESHOLD_PX,
   COLUMN_SCROLL_STEP,
   clampColumnScrollLeft,
   columnPanScrollLeft,
   isColumnPanShadowVisible,
   isColumnPanTarget,
-} from "./tableColumnPan";
-import { afterEach, describe, expect, test } from "vitest";
+} = tableColumnPanModule;
 
 const TABLE_MAX_SCROLL = 1000,
   START_SCROLL_LEFT = 100,

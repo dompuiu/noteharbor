@@ -1,11 +1,13 @@
-import {
+import { beforeEach, describe, expect, test } from "vitest";
+import lastVisitedRouteModule from "./lastVisitedRoute";
+
+let {
   LAST_VISITED_ROUTE_STORAGE_KEY,
   normalizeLastVisitedRoute,
   readStoredLastVisitedRoute,
   routeFromLocation,
   writeStoredLastVisitedRoute,
-} from "./lastVisitedRoute";
-import { beforeEach, describe, expect, test } from "vitest";
+} = lastVisitedRouteModule;
 
 const OVERSIZED_ROUTE_LENGTH = 3000,
   expectNormalizedRoutes = function expectNormalizedRoutes(

@@ -2,7 +2,7 @@ import { screen, within } from "@testing-library/react";
 import type { UserEvent } from "@testing-library/user-event";
 
 // Open the Editor's select combobox and return its portalled option list.
-export const openSelect = async function openSelect(
+const openSelect = async function openSelect(
     user: UserEvent,
     label: string,
   ): Promise<HTMLElement> {
@@ -20,4 +20,10 @@ export const openSelect = async function openSelect(
     await user.click(
       within(listbox).getByRole("option", { name: optionLabel }),
     );
+  },
+  selectFieldModule = {
+    chooseSelectOption,
+    openSelect,
   };
+
+export default selectFieldModule;

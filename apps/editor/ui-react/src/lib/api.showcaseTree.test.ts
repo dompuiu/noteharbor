@@ -1,5 +1,8 @@
 import { afterEach, describe, expect, test, vi } from "vitest";
-import {
+import apiModule from "./api";
+import textValue from "./text";
+
+let {
   createCategory,
   createShowcaseNode,
   deleteNode,
@@ -8,8 +11,7 @@ import {
   renameCategory,
   reorderNodes,
   updateNode,
-} from "./api";
-import { textValue } from "./text";
+} = apiModule;
 
 const HTTP_OK_STATUS = 200,
   HTTP_CREATED_STATUS = 201,

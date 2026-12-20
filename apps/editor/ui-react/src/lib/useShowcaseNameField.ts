@@ -1,7 +1,9 @@
 import type { FormEvent, RefObject } from "react";
 import { useEffect, useRef, useState } from "react";
 import type { Showcase } from "../types/domain";
-import { errorText } from "./showcaseScreen";
+import showcaseScreenModule from "./showcaseScreen";
+
+let { errorText } = showcaseScreenModule;
 
 interface UseShowcaseNameFieldOptions {
   showcase: Showcase | undefined;
@@ -190,4 +192,4 @@ const focusOnNextFrame = function focusOnNextFrame(
     };
   };
 
-export { useShowcaseNameField };
+export default useShowcaseNameField;

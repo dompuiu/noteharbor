@@ -1,5 +1,5 @@
 import type { JsonValue, Note } from "../types/domain";
-import { textValue } from "../lib/text";
+import textValue from "../lib/text";
 
 // The scraped labels that are worth a place on the slide itself. Each group
 // Lists the spellings the three graders use so one value is shown once, never
@@ -249,7 +249,7 @@ let scrapedDetailCuration = [
 
 // The slide's scraped fields, curated first and the rest behind a disclosure.
 // A note with no scraped data renders nothing here.
-export const ScrapedDetailsPanel = function ScrapedDetailsPanel({
+const ScrapedDetailsPanel = function ScrapedDetailsPanel({
   note,
 }: {
   note: Note;
@@ -270,3 +270,5 @@ export const ScrapedDetailsPanel = function ScrapedDetailsPanel({
     </div>
   );
 };
+
+export default ScrapedDetailsPanel;

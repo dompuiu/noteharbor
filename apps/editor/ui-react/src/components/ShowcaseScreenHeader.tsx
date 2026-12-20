@@ -4,7 +4,7 @@ import type {
   RefObject,
 } from "react";
 import type { ActionMenuItem } from "../lib/showcaseScreen";
-import { ActionsMenu } from "./ActionsMenu";
+import ActionsMenu from "./ActionsMenu";
 import type { Showcase } from "../types/domain";
 
 interface ShowcaseScreenHeaderProps {
@@ -79,7 +79,7 @@ let saveLabel = function saveLabel(savingName: boolean): string {
 // The Showcase title. The title becomes a field while renaming, matching the
 // Collection table header: Rename in the actions menu opens it, Save/Cancel
 // Close it.
-export const ShowcaseScreenHeader = function ShowcaseScreenHeader({
+const ShowcaseScreenHeader = function ShowcaseScreenHeader({
   actionItems,
   nameDraft,
   nameError,
@@ -150,3 +150,5 @@ export const ShowcaseScreenHeader = function ShowcaseScreenHeader({
     </div>
   );
 };
+
+export default ShowcaseScreenHeader;

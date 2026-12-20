@@ -1,7 +1,10 @@
 import type { InputHTMLAttributes, RefObject } from "react";
-import { TagSuggestionCloud } from "./TagSuggestionCloud";
-import { TagsField } from "../TagsField";
+import TagSuggestionCloud from "./TagSuggestionCloud";
+import tagsFieldModule from "../TagsField";
 
+let { TagsField } = tagsFieldModule;
+
+// eslint-disable-next-line import/no-named-export -- Named type export: the module default is its runtime value.
 export interface TagsFieldHandle {
   add: (tag: string) => void;
   focus: () => void;
@@ -18,7 +21,7 @@ interface NoteTagsSectionProps {
   tagsFieldRef: RefObject<TagsFieldHandle | null>;
 }
 
-export const NoteTagsSection = function NoteTagsSection({
+const NoteTagsSection = function NoteTagsSection({
   inputProps,
   onChange,
   onSearch,
@@ -48,3 +51,5 @@ export const NoteTagsSection = function NoteTagsSection({
     </div>
   );
 };
+
+export default NoteTagsSection;

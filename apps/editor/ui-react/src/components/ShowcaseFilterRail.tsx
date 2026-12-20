@@ -1,8 +1,10 @@
 import type { CardFilter, MeterAria } from "../lib/showcaseScreen";
-import { CARD_FILTERS } from "../lib/showcaseScreen";
 import type { CatalogCounts } from "../lib/showcaseTree";
-import { ShowcaseLayoutControl } from "./ShowcaseLayoutControl";
-import { ShowcasePhotoSizeControl } from "./ShowcasePhotoSizeControl";
+import ShowcaseLayoutControl from "./ShowcaseLayoutControl";
+import ShowcasePhotoSizeControl from "./ShowcasePhotoSizeControl";
+import showcaseScreenModule from "../lib/showcaseScreen";
+
+let { CARD_FILTERS } = showcaseScreenModule;
 
 interface ShowcaseFilterRailProps {
   cardFilter: CardFilter;
@@ -23,7 +25,7 @@ interface ShowcaseFilterRailProps {
 // The view rail belongs to every Showcase: the card filter chips, the one
 // Ownership reading for the level, and the layout, photo size and slideshow
 // Controls.
-export const ShowcaseFilterRail = function ShowcaseFilterRail({
+const ShowcaseFilterRail = function ShowcaseFilterRail({
   cardFilter,
   catalogLayout,
   levelTotals,
@@ -124,3 +126,5 @@ export const ShowcaseFilterRail = function ShowcaseFilterRail({
     </div>
   );
 };
+
+export default ShowcaseFilterRail;

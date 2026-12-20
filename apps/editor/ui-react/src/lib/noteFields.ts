@@ -7,7 +7,7 @@
 // The All notes table paints these columns, sorts on `display_order`, and its
 // Slideshow reads watermark. The note text stays behind too: the slideshow
 // Fetches the full note when a row is opened.
-export const allNotesListFields = [
+const allNotesListFields = [
     "id",
     "collection_id",
     "display_order",
@@ -41,4 +41,10 @@ export const allNotesListFields = [
     "updated_at",
     "notes",
     "tags",
-  ];
+  ],
+  noteFieldsModule = {
+    allNotesListFields,
+    showcasePickerFields,
+  };
+
+export default noteFieldsModule;

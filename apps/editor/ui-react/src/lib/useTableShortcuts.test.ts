@@ -1,7 +1,9 @@
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, describe, expect, test, vi } from "vitest";
-import { makeCollection, makeNote } from "../test/fixtures";
-import { useTableShortcuts } from "./useTableShortcuts";
+import fixturesModule from "../test/fixtures";
+import useTableShortcuts from "./useTableShortcuts";
+
+let { makeCollection, makeNote } = fixturesModule;
 
 afterEach(() => {
   document.body.innerHTML = "";

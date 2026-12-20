@@ -1,23 +1,13 @@
-import {
-  CARD_FILTERS,
-  findNodeById,
-  showcaseCardSelector,
-  showcaseMeterAria,
-} from "./showcaseScreen";
 import type { CardFilter, CardFilterOption } from "./showcaseScreen";
-import { SHOWCASE_ROUTES, showcaseNodeSearch } from "./routes";
-import {
-  catalogCounts,
-  filterCatalogTree,
-  findNodeIdPath,
-  findNodePath,
-} from "./showcaseTree";
 import { useEffect, useRef } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import { PERCENT_SCALE } from "./percent";
+import PERCENT_SCALE from "./percent";
 import type { RefObject } from "react";
 import type { ShowcaseNode } from "../types/domain";
-import { chooseLazy } from "./chooseLazy";
+import chooseLazy from "./chooseLazy";
+import routesModule from "./routes";
+import showcaseScreenModule from "./showcaseScreen";
+import showcaseTreeModule from "./showcaseTree";
 
 interface UseShowcaseViewOptions {
   nodes: ShowcaseNode[];
@@ -29,7 +19,12 @@ interface UseShowcaseViewOptions {
   setAnnouncement: (message: string) => void;
 }
 
-let resolveNavigateTargetId = function resolveNavigateTargetId(
+let { CARD_FILTERS, findNodeById, showcaseCardSelector, showcaseMeterAria } =
+    showcaseScreenModule,
+  { SHOWCASE_ROUTES, showcaseNodeSearch } = routesModule,
+  { catalogCounts, filterCatalogTree, findNodeIdPath, findNodePath } =
+    showcaseTreeModule,
+  resolveNavigateTargetId = function resolveNavigateTargetId(
     nodes: ShowcaseNode[],
     urlDrillIds: number[],
     targetIndex: number,
@@ -108,7 +103,7 @@ let resolveNavigateTargetId = function resolveNavigateTargetId(
 // What the URL and the filter make of the tree: the drilled level, its cards,
 // The counts and meter, and the live-region sentence. The keyboard hand-off
 // After a level jump lives here too, because both read the same path.
-export const useShowcaseView = function useShowcaseView({
+const useShowcaseView = function useShowcaseView({
   nodes,
   loading,
   cardFilter,
@@ -294,3 +289,5 @@ export const useShowcaseView = function useShowcaseView({
     urlDrillIds,
   };
 };
+
+export default useShowcaseView;

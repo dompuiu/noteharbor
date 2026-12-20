@@ -1,15 +1,19 @@
-import {
-  buildTableHash,
-  conditionsFromRoute,
-  emptyTableRoute,
-  hasSlideshowContext,
-  isCreateRoute,
-  isEditNoteRoute,
-  parseTableHash,
-} from "./tableRoute";
 import { describe, expect, test } from "vitest";
-import { defaultSortKey } from "./tableColumns";
-import { makeCondition } from "./tableFilters";
+import tableColumnsModule from "./tableColumns";
+import tableFiltersModule from "./tableFilters";
+import tableRouteModule from "./tableRoute";
+
+const {
+    buildTableHash,
+    conditionsFromRoute,
+    emptyTableRoute,
+    hasSlideshowContext,
+    isCreateRoute,
+    isEditNoteRoute,
+    parseTableHash,
+  } = tableRouteModule,
+  { defaultSortKey } = tableColumnsModule,
+  { makeCondition } = tableFiltersModule;
 
 describe("parseTableHash", () => {
   test("an empty hash is the table route", () => {

@@ -1,12 +1,5 @@
 import type { Dispatch, ReactNode, SetStateAction } from "react";
 import {
-  createCollection,
-  deleteCollection,
-  getCollections,
-  renameCollection,
-  reorderCollections,
-} from "./api";
-import {
   createContext,
   useCallback,
   useContext,
@@ -15,15 +8,26 @@ import {
   useRef,
   useState,
 } from "react";
-import { isConnectionReason, subscribeConnectionFailure } from "./connection";
 import type { Collection } from "../types/domain";
 import type { ConnectionReason } from "../types/api";
+import apiModule from "./api";
+import connectionModule from "./connection";
+
+let {
+    createCollection,
+    deleteCollection,
+    getCollections,
+    renameCollection,
+    reorderCollections,
+  } = apiModule,
+  { isConnectionReason, subscribeConnectionFailure } = connectionModule;
 
 interface PendingCollection {
   id: "new";
   name: string;
 }
 
+// eslint-disable-next-line import/no-named-export -- Named type export: the module default is its runtime value.
 export interface CollectionsContextValue {
   collections: Collection[];
   collectionsError: string;
@@ -578,10 +582,14 @@ const CollectionsContext = createContext<CollectionsContextValue | undefined>(
     }
 
     return context;
+  },
+  collectionsModule = {
+    CollectionsProvider,
+    useCollections,
   };
 
 type CollectionsLoad =
   | { ok: true; collections: Collection[] }
   | { ok: false; error: unknown };
 
-export { CollectionsProvider, useCollections };
+export default collectionsModule;

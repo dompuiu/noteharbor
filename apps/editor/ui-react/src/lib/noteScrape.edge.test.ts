@@ -1,5 +1,7 @@
 import { describe, expect, test } from "vitest";
-import { mapScrapedFields } from "./noteScrape";
+import noteScrapeModule from "./noteScrape";
+
+const { mapScrapedFields } = noteScrapeModule;
 
 describe("noteScrape edge cases", () => {
   test("PCGS grades handle missing, non-numeric, and PPQ values", () => {

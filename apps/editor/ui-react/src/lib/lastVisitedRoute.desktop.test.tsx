@@ -1,8 +1,4 @@
 import {
-  LAST_VISITED_ROUTE_STORAGE_KEY,
-  LastVisitedRouteSync,
-} from "./lastVisitedRoute";
-import {
   MemoryRouter,
   Route,
   Routes,
@@ -11,6 +7,10 @@ import {
 } from "react-router-dom";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import lastVisitedRouteModule from "./lastVisitedRoute";
+
+let { LAST_VISITED_ROUTE_STORAGE_KEY, LastVisitedRouteSync } =
+  lastVisitedRouteModule;
 
 const LocationProbe = function LocationProbe() {
     const location = useLocation();

@@ -386,7 +386,7 @@ let useTableSelectionAndScrollReset = function useTableSelectionAndScrollReset({
 // The table's focus and scroll glue: every effect that decides where the cursor
 // Lands after a load, a delete, a create, a slide closes, or a click leaves the
 // Rows. Kept in one hook because they share the same refs and run in one order.
-export const useTableFocusGlue = function useTableFocusGlue(
+const useTableFocusGlue = function useTableFocusGlue(
   options: UseTableFocusGlueOptions,
 ): void {
   useTableSelectionAndScrollReset(options);
@@ -398,3 +398,5 @@ export const useTableFocusGlue = function useTableFocusGlue(
   useTableEditorCloseFocus(options);
   useTableFocusInReset(options);
 };
+
+export default useTableFocusGlue;

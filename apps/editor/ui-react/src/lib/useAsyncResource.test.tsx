@@ -1,6 +1,6 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { describe, expect, test, vi } from "vitest";
-import { useAsyncResource } from "./useAsyncResource";
+import useAsyncResource from "./useAsyncResource";
 
 const deferred = function deferred<T>() {
   let resolve!: (value: T) => void, reject!: (reason: unknown) => void;

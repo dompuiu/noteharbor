@@ -1,26 +1,33 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
-import { NoteEditForm } from "./NoteEditForm";
+import NoteEditForm from "./NoteEditForm";
 import userEvent from "@testing-library/user-event";
 
+let { getNote, getNotes, getTags } = apiModule,
+  { makeNote } = fixturesModule;
+
 vi.mock("../lib/api", () => ({
-  createNote: vi.fn(),
-  getNote: vi.fn(),
-  getNotes: vi.fn(),
-  getTags: vi.fn(),
-  moveNote: vi.fn(),
-  reorderNotes: vi.fn(),
-  scrapePreview: vi.fn(),
-  updateNote: vi.fn(),
+  default: {
+    createNote: vi.fn(),
+    getNote: vi.fn(),
+    getNotes: vi.fn(),
+    getTags: vi.fn(),
+    moveNote: vi.fn(),
+    reorderNotes: vi.fn(),
+    scrapePreview: vi.fn(),
+    updateNote: vi.fn(),
+  },
 }));
 
 vi.mock("../lib/collections", () => ({
-  useCollections: () => ({ collections: [] }),
+  default: {
+    useCollections: () => ({ collections: [] }),
+  },
 }));
 
-import { getNote, getNotes, getTags } from "../lib/api";
-import { makeNote } from "../test/fixtures";
+import apiModule from "../lib/api";
+import fixturesModule from "../test/fixtures";
 
 const NOTE = makeNote({
     catalog_number: "Fr. 1",

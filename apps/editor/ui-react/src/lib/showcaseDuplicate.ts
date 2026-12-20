@@ -5,6 +5,7 @@ interface DuplicateTreeChoice {
   path: string[];
 }
 
+// eslint-disable-next-line import/no-named-export -- Named type export: the module default is its runtime value.
 export interface DuplicateTreeState {
   status: "loading" | "ready" | "failed";
   choices: DuplicateTreeChoice[];
@@ -15,7 +16,7 @@ export interface DuplicateTreeState {
 // That cannot take this category is disabled without reading every other
 // Tree. A stale list still meets the server's own one-placement-per-label
 // Rule.
-export const placesCategory = function placesCategory(
+const placesCategory = function placesCategory(
     showcase: Showcase,
     categoryId: number | undefined,
   ) {
@@ -37,4 +38,10 @@ export const placesCategory = function placesCategory(
       text = "entries";
     }
     return `${count} ${text}`;
+  },
+  showcaseDuplicateModule = {
+    entryCountLabel,
+    placesCategory,
   };
+
+export default showcaseDuplicateModule;

@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, test, vi } from "vitest";
-import { scrapePreview } from "./api";
-import { textValue } from "./text";
+import apiModule from "./api";
+import textValue from "./text";
+
+let { scrapePreview } = apiModule;
 
 // The client aborts after timeoutMs plus its buffer.
 const CLIENT_TIMEOUT_BUFFER_MS = 6000;

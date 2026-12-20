@@ -1,19 +1,22 @@
 import type { Category, Note, ShowcaseNode } from "../types/domain";
-import {
-  findNodeById as findNodeByIdRaw,
-  showcaseNodeLabel,
-} from "./showcaseTree";
 import type { NoteInput } from "../types/api";
 import type { RefObject } from "react";
+import showcaseTreeModule from "./showcaseTree";
 
 // ── Local view-model types ────────────────────────────────────────────────
 // The Showcase screen owns these shapes; the shared tree helpers and the
 // Untyped presentational components are annotated at this boundary instead.
 
+var { findNodeById: findNodeByIdRaw, showcaseNodeLabel } = showcaseTreeModule;
+
+// eslint-disable-next-line import/no-named-export -- Named type export: the module default is its runtime value.
 export type PreviewKind = "front" | "back";
+// eslint-disable-next-line import/no-named-export -- Named type export: the module default is its runtime value.
 export type CardFilter = "all" | "owned" | "seen" | "unseen";
+// eslint-disable-next-line import/no-named-export -- Named type export: the module default is its runtime value.
 export type AddMode = "notes" | "grouping" | "catalog";
 
+// eslint-disable-next-line import/no-named-export -- Named type export: the module default is its runtime value.
 export interface CardFilterOption {
   value: CardFilter;
   label: string;
@@ -30,6 +33,7 @@ interface DragTarget {
   childId?: number;
 }
 
+// eslint-disable-next-line import/no-named-export -- Named type export: the module default is its runtime value.
 export interface DragState {
   sourceId: number;
   springId?: number;
@@ -38,12 +42,14 @@ export interface DragState {
   target?: DragTarget;
 }
 
+// eslint-disable-next-line import/no-named-export -- Named type export: the module default is its runtime value.
 export interface AddTarget {
   parent: ShowcaseNode;
   afterId: number | undefined;
   mode: AddMode;
 }
 
+// eslint-disable-next-line import/no-named-export -- Named type export: the module default is its runtime value.
 export interface NameDialogBase {
   title: string;
   subtitle: string;
@@ -54,6 +60,7 @@ export interface NameDialogBase {
   onDeleteSuggestion?: (category: Category) => Promise<void>;
 }
 
+// eslint-disable-next-line import/no-named-export -- Named type export: the module default is its runtime value.
 export type NameDialogState =
   | (NameDialogBase & { kind: "add-category" })
   | (NameDialogBase & {
@@ -62,17 +69,20 @@ export type NameDialogState =
       suggestions?: Category[];
     });
 
+// eslint-disable-next-line import/no-named-export -- Named type export: the module default is its runtime value.
 export interface EditingNote {
   id: number;
   collectionId: number | undefined;
   nodeId: number;
 }
 
+// eslint-disable-next-line import/no-named-export -- Named type export: the module default is its runtime value.
 export interface PresentationNote {
   nodeId: number;
   note: Note;
 }
 
+// eslint-disable-next-line import/no-named-export -- Named type export: the module default is its runtime value.
 export interface ShowcasePreviewItem {
   alt: string;
   kind: PreviewKind;
@@ -85,6 +95,7 @@ export interface ShowcasePreviewItem {
   thumb: string;
 }
 
+// eslint-disable-next-line import/no-named-export -- Named type export: the module default is its runtime value.
 export interface MeterAria {
   role?: "progressbar";
   "aria-label"?: string;
@@ -95,6 +106,7 @@ export interface MeterAria {
   "aria-hidden"?: "true";
 }
 
+// eslint-disable-next-line import/no-named-export -- Named type export: the module default is its runtime value.
 export interface ActionMenuItem {
   key: string;
   label: string;
@@ -110,7 +122,7 @@ export interface ActionMenuItem {
 // One selector for the canvas's focusable card stops: real cards plus the
 // Ghost add cards at each level. Keeping it in one place stops the keyboard
 // Walk and the click target from drifting apart.
-export const SHOWCASE_CARD_SELECTOR = ".showcase-card, .showcase-ghost-add",
+const SHOWCASE_CARD_SELECTOR = ".showcase-card, .showcase-ghost-add",
   CARD_FILTERS: CardFilterOption[] = [
     { label: "All", value: "all" },
     {
@@ -264,6 +276,18 @@ export const SHOWCASE_CARD_SELECTOR = ".showcase-card, .showcase-ghost-add",
       url: note.url ?? "",
       watermark: note.watermark ?? "",
     };
+  },
+  showcaseScreenModule = {
+    CARD_FILTERS,
+    SHOWCASE_CARD_SELECTOR,
+    dragOutcomeLabel,
+    errorText,
+    findNodeById,
+    focusShowcaseControl,
+    isDragState,
+    noteOwnershipPayload,
+    showcaseCardSelector,
+    showcaseMeterAria,
   };
 
 let placementWord = function placementWord(
@@ -347,3 +371,5 @@ let placementWord = function placementWord(
 
     return `Moving “${nodeLabelById(nodes, state.sourceId)}” · edges reorder, middle nests`;
   };
+
+export default showcaseScreenModule;

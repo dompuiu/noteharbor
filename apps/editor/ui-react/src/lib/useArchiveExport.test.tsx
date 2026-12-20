@@ -1,13 +1,18 @@
 import { act, renderHook } from "@testing-library/react";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 
+let { makeCollection, makeShowcase } = fixturesModule,
+  { exportArchive } = apiModule;
+
 vi.mock("./api", () => ({
-  exportArchive: vi.fn(),
+  default: {
+    exportArchive: vi.fn(),
+  },
 }));
 
-import { makeCollection, makeShowcase } from "../test/fixtures";
-import { exportArchive } from "./api";
-import { useArchiveExport } from "./useArchiveExport";
+import apiModule from "./api";
+import fixturesModule from "../test/fixtures";
+import useArchiveExport from "./useArchiveExport";
 
 const SHOWCASE_ID = 10,
   RELOADED_COLLECTION_ID = 3,

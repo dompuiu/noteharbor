@@ -1,5 +1,5 @@
 import type { Note } from "../types/domain";
-import { getNeighbourLabel } from "../lib/noteLabels";
+import noteLabelsModule from "../lib/noteLabels";
 
 interface SlideshowTurnProps {
   direction: "previous" | "next";
@@ -8,7 +8,8 @@ interface SlideshowTurnProps {
   onTurn: () => void;
 }
 
-let resolveDirectionLabel = function resolveDirectionLabel(
+let { getNeighbourLabel } = noteLabelsModule,
+  resolveDirectionLabel = function resolveDirectionLabel(
     next: boolean,
   ): string {
     if (next) {
@@ -34,7 +35,7 @@ let resolveDirectionLabel = function resolveDirectionLabel(
 
 // One foot turn. The direction decides the arrow side and the label; the
 // Caller supplies the edge copy and the handler.
-export const SlideshowTurn = function SlideshowTurn({
+const SlideshowTurn = function SlideshowTurn({
   direction,
   edgeCopy,
   note,
@@ -70,3 +71,5 @@ export const SlideshowTurn = function SlideshowTurn({
     </button>
   );
 };
+
+export default SlideshowTurn;

@@ -1,7 +1,9 @@
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
-import { usePhotoSize } from "./photoSize";
+import photoSizeModule from "./photoSize";
 import userEvent from "@testing-library/user-event";
+
+let { usePhotoSize } = photoSizeModule;
 
 const TestHarness = function TestHarness() {
   const [photoSize, setPhotoSize] = usePhotoSize();

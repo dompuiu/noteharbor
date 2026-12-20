@@ -1,6 +1,6 @@
 import type { CSSProperties, ReactNode, RefObject } from "react";
 import type { Note } from "../types/domain";
-import { ShowcaseNotePickerRow } from "./ShowcaseNotePickerRow";
+import ShowcaseNotePickerRow from "./ShowcaseNotePickerRow";
 import type { ShowcasePickerList } from "../lib/useShowcasePickerList";
 
 let PREVIEW_OVERLAY_Z_INDEX = 10;
@@ -214,8 +214,6 @@ const pickerEmptyContent = function pickerEmptyContent(options: {
     );
   };
 
-export { ShowcaseNotePickerList };
-
 interface ShowcaseNotePickerListProps {
   addedIds: Set<number>;
   availableCount: number;
@@ -232,3 +230,5 @@ interface ShowcaseNotePickerListProps {
   onShowPreview: (noteId: number) => void;
   onToggle: (noteId: number) => void;
 }
+
+export default ShowcaseNotePickerList;

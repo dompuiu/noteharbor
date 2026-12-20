@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, test, vi } from "vitest";
-import { moveNotes } from "./api";
-import { textValue } from "./text";
+import apiModule from "./api";
+import textValue from "./text";
+
+let { moveNotes } = apiModule;
 
 const HTTP_OK_STATUS = 200,
   HTTP_MULTIPLE_CHOICES_STATUS = 300,

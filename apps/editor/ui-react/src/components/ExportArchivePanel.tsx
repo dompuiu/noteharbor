@@ -1,6 +1,6 @@
 import type { Collection, Showcase } from "../types/domain";
-import { ExportGlyph } from "./ArchiveGlyphs";
-import type { useArchiveExport } from "../lib/useArchiveExport";
+import archiveGlyphsModule from "./ArchiveGlyphs";
+import type useArchiveExport from "../lib/useArchiveExport";
 
 type ArchiveExportController = ReturnType<typeof useArchiveExport>;
 
@@ -18,55 +18,56 @@ interface ExportSelectionListProps {
    control over different data, so the label, the count and the chip row are
    written once. `onToggle` owns the selection rules, including the showcase's
    pull on its collections. */
-let ExportSelectionList = function ExportSelectionList({
-  disabled,
-  emptyText,
-  items,
-  label,
-  onToggle,
-  selectedIds,
-  help,
-}: ExportSelectionListProps) {
-  let content;
-  if (items.length > 0) {
-    content = items.map((item) => {
-      const id = Number(item.id);
+let { ExportGlyph } = archiveGlyphsModule,
+  ExportSelectionList = function ExportSelectionList({
+    disabled,
+    emptyText,
+    items,
+    label,
+    onToggle,
+    selectedIds,
+    help,
+  }: ExportSelectionListProps) {
+    let content;
+    if (items.length > 0) {
+      content = items.map((item) => {
+        const id = Number(item.id);
 
-      return (
-        <label className="export-collection-option" key={item.id}>
-          <input
-            checked={selectedIds.includes(id)}
-            disabled={disabled}
-            onChange={(event) => onToggle(id, event.target.checked)}
-            type="checkbox"
-          />
-          <span>{item.name}</span>
-        </label>
-      );
-    });
-  } else {
-    content = <p className="import-empty">{emptyText}</p>;
-  }
-  return (
-    <div className="field-block">
-      <span>
-        {label}
-        <span className="import-count" aria-hidden="true">
-          {selectedIds.length}/{items.length}
+        return (
+          <label className="export-collection-option" key={item.id}>
+            <input
+              checked={selectedIds.includes(id)}
+              disabled={disabled}
+              onChange={(event) => onToggle(id, event.target.checked)}
+              type="checkbox"
+            />
+            <span>{item.name}</span>
+          </label>
+        );
+      });
+    } else {
+      content = <p className="import-empty">{emptyText}</p>;
+    }
+    return (
+      <div className="field-block">
+        <span>
+          {label}
+          <span className="import-count" aria-hidden="true">
+            {selectedIds.length}/{items.length}
+          </span>
         </span>
-      </span>
-      <div className="export-collection-list" role="group" aria-label={label}>
-        {content}
+        <div className="export-collection-list" role="group" aria-label={label}>
+          {content}
+        </div>
+        {Boolean(help) && <p className="field-help">{help}</p>}
       </div>
-      {Boolean(help) && <p className="field-help">{help}</p>}
-    </div>
-  );
-};
+    );
+  };
 
 // The export card: the two record pickers, what the .zip holds, and the
 // Download action. A selected showcase blocks the export until every
 // Collection it needs is selected too.
-export const ExportArchivePanel = function ExportArchivePanel({
+const ExportArchivePanel = function ExportArchivePanel({
   busy,
   collections,
   showcases,
@@ -166,3 +167,5 @@ interface ExportArchivePanelProps {
   showcases: Showcase[];
   transfer: ArchiveExportController;
 }
+
+export default ExportArchivePanel;

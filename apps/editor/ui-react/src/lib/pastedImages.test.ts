@@ -1,9 +1,11 @@
 import { describe, expect, test, vi } from "vitest";
-import {
+import pastedImagesModule from "./pastedImages";
+
+let {
   normalizePastedImageFile,
   pastedFileNameToJpeg,
   shouldConvertPastedImage,
-} from "./pastedImages";
+} = pastedImagesModule;
 
 const SOURCE_BITMAP_WIDTH = 10,
   SOURCE_BITMAP_HEIGHT = 8,

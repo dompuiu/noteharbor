@@ -1,6 +1,8 @@
 import { act, renderHook } from "@testing-library/react";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 
+var { makeNote } = fixturesModule;
+
 const ROW_HEIGHT = 45,
   THIRD_NOTE_ID = 3,
   VIEWPORT_HEIGHT = 200,
@@ -21,7 +23,7 @@ const ROW_HEIGHT = 45,
   };
 
 vi.mock("./useVirtualizer", () => ({
-  useVirtualizer: ({ count }: { count: number }) => ({
+  default: ({ count }: { count: number }) => ({
     getTotalSize: () => count * ROW_HEIGHT,
     getVirtualItems: () =>
       Array.from({ length: count }, (_, index) => ({
@@ -40,8 +42,8 @@ vi.mock("./useVirtualizer", () => ({
 }));
 
 import type { Note } from "../types/domain";
-import { makeNote } from "../test/fixtures";
-import { useTableCursor } from "./useTableCursor";
+import fixturesModule from "../test/fixtures";
+import useTableCursor from "./useTableCursor";
 
 interface CursorHarness {
   current: ReturnType<typeof useTableCursor>;

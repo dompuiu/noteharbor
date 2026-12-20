@@ -2,7 +2,7 @@
 // When both leave. The pin holds it at the expanded width with neither, so it
 // Becomes part of the layout instead of an overlay. One app-wide preference,
 // So it lives under its own key, like the filter commit mode.
-export const sidebarPinStorageKey = "noteharbor.sidebarPinned",
+const sidebarPinStorageKey = "noteharbor.sidebarPinned",
   // A missing, invalid or unreadable value resolves to unpinned, which keeps
   // Today's hover and focus behaviour.
   loadSidebarPinned = function loadSidebarPinned(): boolean {
@@ -34,4 +34,11 @@ export const sidebarPinStorageKey = "noteharbor.sidebarPinned",
     } catch {
       // The pin is already set in memory; there is nothing else to do.
     }
+  },
+  sidebarPinModule = {
+    loadSidebarPinned,
+    saveSidebarPinned,
+    sidebarPinStorageKey,
   };
+
+export default sidebarPinModule;

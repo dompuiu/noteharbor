@@ -1,3 +1,4 @@
+// eslint-disable-next-line import/no-named-export -- Named type export: the module default is its runtime value.
 export type Direction = "left" | "right" | "up" | "down";
 
 // The arrow keys with `h/j/k/l` aliased onto them. A held Shift (or Caps Lock)
@@ -19,7 +20,7 @@ let arrowDirections: Record<string, Direction> = {
   NATIVE_CONTROL_SELECTOR =
     "button, a[href], input, select, textarea, summary, [role='button']";
 
-export const directionOf = function directionOf(event: {
+const directionOf = function directionOf(event: {
     key: string;
   }): Direction | undefined {
     let key;
@@ -45,4 +46,11 @@ export const directionOf = function directionOf(event: {
       target instanceof Element &&
       target.closest(NATIVE_CONTROL_SELECTOR) != undefined
     );
+  },
+  keyboardModule = {
+    directionOf,
+    hasModifierPressed,
+    isNativeControl,
   };
+
+export default keyboardModule;

@@ -9,8 +9,8 @@ import {
   useState,
 } from "react";
 import type { RefObject } from "react";
-import { marksForNote } from "./noteView";
-import { matchesSearchQuery } from "./tableColumns";
+import noteViewModule from "./noteView";
+import tableColumnsModule from "./tableColumns";
 
 interface UseTableFindOptions {
   allRows: readonly Note[];
@@ -66,7 +66,9 @@ interface UseReconcileFindOptions {
   setCurrentId: (id: number | undefined) => void;
 }
 
-let resolveCurrentIndex = function resolveCurrentIndex(
+let { marksForNote } = noteViewModule,
+  { matchesSearchQuery } = tableColumnsModule,
+  resolveCurrentIndex = function resolveCurrentIndex(
     matches: readonly Note[],
     currentPosition: number,
   ): number {
@@ -334,7 +336,7 @@ let resolveCurrentIndex = function resolveCurrentIndex(
 // A deferred query, the matching notes and the current match. Both the Table
 // Screen and the All notes screen use this one implementation; only the rows
 // It walks and the wider scope for "Search all" differ.
-export const useTableFind = function useTableFind({
+const useTableFind = function useTableFind({
   allRows,
   hasActiveFilters = false,
   onCloseFocus,
@@ -472,3 +474,5 @@ export const useTableFind = function useTableFind({
     };
   }
 };
+
+export default useTableFind;

@@ -1,28 +1,35 @@
 import { MemoryRouter, useLocation } from "react-router-dom";
 import { beforeEach, describe, expect, test, vi } from "vitest";
-import { makeCollection, makeNote } from "../test/fixtures";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import type { Note } from "../types/domain";
-import { NotesTable } from "./NotesTable";
+import NotesTable from "./NotesTable";
 import type { UserEvent } from "@testing-library/user-event";
-import { chooseSelectOption } from "../test/selectField";
+import fixturesModule from "../test/fixtures";
+import selectFieldModule from "../test/selectField";
 import userEvent from "@testing-library/user-event";
 
+let { makeCollection, makeNote } = fixturesModule,
+  { chooseSelectOption } = selectFieldModule,
+  { getNotes, moveNotes } = apiModule,
+  { defaultTableState } = notesTableStateModule;
+
 vi.mock("../lib/api", () => ({
-  createNote: vi.fn(),
-  deleteNote: vi.fn(),
-  getNote: vi.fn(),
-  getNotes: vi.fn(),
-  getTags: vi.fn(),
-  moveNote: vi.fn(),
-  moveNotes: vi.fn(),
-  reorderNotes: vi.fn(),
-  scrapePreview: vi.fn(),
-  updateNote: vi.fn(),
+  default: {
+    createNote: vi.fn(),
+    deleteNote: vi.fn(),
+    getNote: vi.fn(),
+    getNotes: vi.fn(),
+    getTags: vi.fn(),
+    moveNote: vi.fn(),
+    moveNotes: vi.fn(),
+    reorderNotes: vi.fn(),
+    scrapePreview: vi.fn(),
+    updateNote: vi.fn(),
+  },
 }));
 
 vi.mock("../lib/useVirtualizer", () => ({
-  useVirtualizer: ({ count }: { count: number }) => ({
+  default: ({ count }: { count: number }) => ({
     getTotalSize: () => count * ROW_HEIGHT,
     getVirtualItems: () =>
       Array.from({ length: count }, (_, index) => ({
@@ -54,8 +61,8 @@ const {
   TRAILING_MENU_ITEM_COUNT: 4,
 }));
 
-import { getNotes, moveNotes } from "../lib/api";
-import { defaultTableState } from "../lib/notesTableState";
+import apiModule from "../lib/api";
+import notesTableStateModule from "../lib/notesTableState";
 
 {
   const collections = [

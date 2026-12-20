@@ -1,7 +1,7 @@
 import type { Dispatch, SetStateAction } from "react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Note } from "../types/domain";
-import { getNote } from "./api";
+import apiModule from "./api";
 
 interface UseAllNotesSlideshowOptions {
   loading: boolean;
@@ -27,7 +27,8 @@ interface SlideshowOutputOptions {
 // Keeps a walk from re-fetching a row the collector steps back to. The fetch
 // Waits for the last move: the projected list already carries the images, and
 // Only the scraped details are missing.
-let noteDetailCacheLimit = 12,
+let { getNote } = apiModule,
+  noteDetailCacheLimit = 12,
   noteDetailPrefetchDelayMs = 250;
 
 const useResetDetailsOnKeyChange = function useResetDetailsOnKeyChange(
@@ -202,4 +203,4 @@ const useResetDetailsOnKeyChange = function useResetDetailsOnKeyChange(
     });
   };
 
-export { useAllNotesSlideshow };
+export default useAllNotesSlideshow;

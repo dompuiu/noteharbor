@@ -1,12 +1,14 @@
 import type { DropPlacement } from "./reorderIds";
 import type { ReactNode } from "react";
 
+// eslint-disable-next-line import/no-named-export -- Named type export: the module default is its runtime value.
 export interface NamedRecord {
   id: number;
   name: string;
   isDefault: boolean;
 }
 
+// eslint-disable-next-line import/no-named-export -- Named type export: the module default is its runtime value.
 export interface NamedRecordsColumn<T extends NamedRecord> {
   key: string;
   header: ReactNode;
@@ -17,6 +19,7 @@ export interface NamedRecordsColumn<T extends NamedRecord> {
 // Where the cursor has to land once a change has been applied: on a row by
 // `id`, back on the Add button, or on the table anchor. A missing row means
 // "not yet", so the request survives until it lands.
+// eslint-disable-next-line import/no-named-export -- Named type export: the module default is its runtime value.
 export interface FocusRequest {
   add?: boolean;
   anchor?: boolean;
@@ -24,6 +27,7 @@ export interface FocusRequest {
 }
 
 // The edge a drag hovers on one record row.
+// eslint-disable-next-line import/no-named-export -- Named type export: the module default is its runtime value.
 export interface NamedRecordDropTarget {
   recordId: number;
   placement: DropPlacement;
@@ -39,7 +43,7 @@ let PAGE_FALLBACK_ROWS = 10,
 // The index the cursor lands on after moving `offset` places from `focusedId`.
 // A cursor that sits nowhere starts at the first row going down, and at the
 // Last row going up, so the first press is never a no-op.
-export const nextFocusIndex = function nextFocusIndex(
+const nextFocusIndex = function nextFocusIndex(
     recordIds: number[],
     focusedId: number | undefined,
     offset: number,
@@ -98,4 +102,12 @@ export const nextFocusIndex = function nextFocusIndex(
     loading: boolean;
   }): boolean {
     return count === 0 && !isAdding && !loading;
+  },
+  namedRecordsModule = {
+    nextFocusIndex,
+    pageRowCount,
+    placeholderSide,
+    showsEmptyRow,
   };
+
+export default namedRecordsModule;

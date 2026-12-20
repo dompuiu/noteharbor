@@ -1,4 +1,4 @@
-import { ModalBackdrop } from "./ModalBackdrop";
+import ModalBackdrop from "./ModalBackdrop";
 import { useEffect } from "react";
 
 const shortcutGroups = [
@@ -279,4 +279,4 @@ interface KeyboardShortcutsHelpProps {
   onClose: () => void;
 }
 
-export { KeyboardShortcutsHelp };
+export default KeyboardShortcutsHelp;

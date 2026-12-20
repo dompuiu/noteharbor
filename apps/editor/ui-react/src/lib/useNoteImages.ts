@@ -1,15 +1,17 @@
 import type { Dispatch, RefObject, SetStateAction } from "react";
 import type { ImageRecord, Note } from "../types/domain";
 import type { ImageSlot, ThumbSide } from "./noteForm";
-import { imageSlots, pickImage, pickSlot } from "./noteForm";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { versionedImagePath } from "./tableCells";
+import noteFormModule from "./noteForm";
+import tableCellsModule from "./tableCells";
 
 interface UseNoteImagesOptions {
   denomination: string;
 }
 
-let emptyGeneratedThumbnails = function emptyGeneratedThumbnails(): Record<
+let { imageSlots, pickImage, pickSlot } = noteFormModule,
+  { versionedImagePath } = tableCellsModule,
+  emptyGeneratedThumbnails = function emptyGeneratedThumbnails(): Record<
     ThumbSide,
     boolean
   > {
@@ -236,7 +238,7 @@ let emptyGeneratedThumbnails = function emptyGeneratedThumbnails(): Record<
     context.setPendingScrapedImages({});
   };
 
-export const useNoteImages = function useNoteImages({
+const useNoteImages = function useNoteImages({
   denomination,
 }: UseNoteImagesOptions) {
   const [currentImages, setCurrentImages] = useState<ImageRecord[]>([]),
@@ -450,4 +452,7 @@ interface ImageActionContext {
   >;
 }
 
+// eslint-disable-next-line import/no-named-export -- Named type export: the module default is its runtime value.
 export type NoteImagesController = ReturnType<typeof useNoteImages>;
+
+export default useNoteImages;

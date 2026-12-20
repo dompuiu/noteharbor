@@ -10,24 +10,6 @@ import type {
   RefObject,
 } from "react";
 import {
-  POPOVER_ZOOM_LEVELS,
-  ZOOM_EPSILON,
-  canZoomInFrom,
-  getActualSizeState,
-  getFitScale,
-  getImageStyle,
-  getImageWrapClassName,
-  getImageWrapStyle,
-  getMaxZoomScale,
-  getOverflow,
-  getScaledSize,
-  getShownScale,
-  getZoomPercent,
-  isPannable,
-  sameSize,
-  shouldShowThumb,
-} from "./imagePanZoomLayout";
-import {
   useEffect,
   useEffectEvent,
   useLayoutEffect,
@@ -35,8 +17,27 @@ import {
   useState,
 } from "react";
 import type { Direction } from "./keyboard";
+import imagePanZoomLayoutModule from "./imagePanZoomLayout";
 
-let PAN_OVERFLOW_FRACTION = 0.05,
+let {
+    POPOVER_ZOOM_LEVELS,
+    ZOOM_EPSILON,
+    canZoomInFrom,
+    getActualSizeState,
+    getFitScale,
+    getImageStyle,
+    getImageWrapClassName,
+    getImageWrapStyle,
+    getMaxZoomScale,
+    getOverflow,
+    getScaledSize,
+    getShownScale,
+    getZoomPercent,
+    isPannable,
+    sameSize,
+    shouldShowThumb,
+  } = imagePanZoomLayoutModule,
+  PAN_OVERFLOW_FRACTION = 0.05,
   measureBoxRect = function measureBoxRect(
     image: HTMLImageElement,
     zoomedNow: boolean,
@@ -206,7 +207,7 @@ let PAN_OVERFLOW_FRACTION = 0.05,
     }, [displayedSrc, imageWrapRef, overlayRef]);
   };
 
-export const useImagePanZoom = function useImagePanZoom({
+const useImagePanZoom = function useImagePanZoom({
   displayedSrc,
   fullLoaded,
   hasImage,
@@ -700,6 +701,7 @@ export const useImagePanZoom = function useImagePanZoom({
   };
 };
 
+// eslint-disable-next-line import/no-named-export -- Named type export: the module default is its runtime value.
 export interface ImagePanZoom {
   actualSize: ActualSizeState;
   canZoomIn: boolean;
@@ -734,3 +736,5 @@ interface Options {
   src: string | undefined;
   thumb: string | undefined;
 }
+
+export default useImagePanZoom;

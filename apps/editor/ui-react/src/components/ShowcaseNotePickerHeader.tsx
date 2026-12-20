@@ -65,7 +65,7 @@ let withLeadingSpace = function withLeadingSpace(value: string): string {
 
 // The picker's visual table header. The accessible name carries the sort
 // State, because the header is not a real table with aria-sort.
-export const ShowcaseNotePickerHeader = function ShowcaseNotePickerHeader({
+const ShowcaseNotePickerHeader = function ShowcaseNotePickerHeader({
   allVisibleSelected,
   catalogFinder,
   scrollbarWidth,
@@ -164,3 +164,5 @@ export const ShowcaseNotePickerHeader = function ShowcaseNotePickerHeader({
     </div>
   );
 };
+
+export default ShowcaseNotePickerHeader;

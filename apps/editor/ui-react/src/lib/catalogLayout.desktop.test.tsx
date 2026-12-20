@@ -1,7 +1,9 @@
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
-import { useCatalogLayout } from "./catalogLayout";
+import catalogLayoutModule from "./catalogLayout";
 import userEvent from "@testing-library/user-event";
+
+let { useCatalogLayout } = catalogLayoutModule;
 
 const TestHarness = function TestHarness() {
   const [catalogLayout, setCatalogLayout] = useCatalogLayout();

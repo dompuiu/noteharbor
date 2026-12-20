@@ -1,26 +1,29 @@
-import {
-  defaultSortKey,
-  filterColumnKeys,
-  firstPinnedEndKey,
-  getTableColumn,
-  hideableColumnKeys,
-  hideableColumns,
-  hideableDataColumns,
-  lastStickyKey,
-  matchesSearchQuery,
-  normalizeDenominationFilterValue,
-  searchColumnKeys,
-  slideshowFilterKeys,
-  sortableColumnKeys,
-  stickyOffsets,
-  stickyRightOffsets,
-  tableColumnWidths,
-  tableColumns,
-  validSortKeys,
-} from "./tableColumns";
 import { describe, expect, test } from "vitest";
 import type { TableColumn } from "../types/domain";
-import { makeNote } from "../test/fixtures";
+import fixturesModule from "../test/fixtures";
+import tableColumnsModule from "./tableColumns";
+
+let {
+    defaultSortKey,
+    filterColumnKeys,
+    firstPinnedEndKey,
+    getTableColumn,
+    hideableColumnKeys,
+    hideableColumns,
+    hideableDataColumns,
+    lastStickyKey,
+    matchesSearchQuery,
+    normalizeDenominationFilterValue,
+    searchColumnKeys,
+    slideshowFilterKeys,
+    sortableColumnKeys,
+    stickyOffsets,
+    stickyRightOffsets,
+    tableColumnWidths,
+    tableColumns,
+    validSortKeys,
+  } = tableColumnsModule,
+  { makeNote } = fixturesModule;
 
 const ACTIONS_COLUMN_WIDTH = 54,
   TABLE_WIDTH = 1600,

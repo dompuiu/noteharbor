@@ -1,10 +1,9 @@
-import {
-  computeFilterChipBudget,
-  computeFilterChipPlan,
-  filterChipUnits,
-} from "./tableFilterChips";
 import { describe, expect, test } from "vitest";
 import type { FilterCondition } from "../types/domain";
+import tableFilterChipsModule from "./tableFilterChips";
+
+let { computeFilterChipBudget, computeFilterChipPlan, filterChipUnits } =
+  tableFilterChipsModule;
 
 const WIDE_LINE_WIDTH = 800,
   CONSTRAINED_LINE_WIDTH = 220,

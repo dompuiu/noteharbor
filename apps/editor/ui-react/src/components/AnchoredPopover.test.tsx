@@ -8,7 +8,7 @@ import {
   within,
 } from "@testing-library/react";
 import { afterEach, describe, expect, test, vi } from "vitest";
-import { AnchoredPopover } from "./AnchoredPopover";
+import AnchoredPopover from "./AnchoredPopover";
 import type { ComponentProps } from "react";
 import { createRef } from "react";
 import userEvent from "@testing-library/user-event";

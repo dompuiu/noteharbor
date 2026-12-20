@@ -1,13 +1,15 @@
 import { beforeEach, describe, expect, test } from "vitest";
-import {
+import type { TableColumn } from "../types/domain";
+import tableViewStateModule from "./tableViewState";
+
+let {
   defaultVisibleColumnKeysFor,
   keepsADataColumnIn,
   lastVisibleDataColumnKeyIn,
   normalizeVisibleColumnKeysFor,
   readStoredTableState,
   writeStoredTableState,
-} from "./tableViewState";
-import type { TableColumn } from "../types/domain";
+} = tableViewStateModule;
 
 const column = function column(
     overrides: Partial<TableColumn> & { key: string },

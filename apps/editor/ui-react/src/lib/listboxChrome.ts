@@ -1,6 +1,6 @@
 // Shared combobox chrome for the Select, Tags field, and the table filter tag
 // List.
-export const ariaControlsFor = function ariaControlsFor(
+const ariaControlsFor = function ariaControlsFor(
     isOpen: boolean,
     listboxId: string,
   ): string | undefined {
@@ -25,4 +25,11 @@ export const ariaControlsFor = function ariaControlsFor(
       return scrollOptionIntoView;
     }
     return undefined;
+  },
+  listboxChromeModule = {
+    ariaControlsFor,
+    highlightedClassName,
+    optionRefFor,
   };
+
+export default listboxChromeModule;

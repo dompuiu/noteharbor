@@ -1,15 +1,20 @@
 import { MemoryRouter, useLocation } from "react-router-dom";
 import { beforeEach, describe, expect, test, vi } from "vitest";
-import { makeCollection, makeNote } from "../test/fixtures";
 import { render, screen, waitFor } from "@testing-library/react";
-import { NotesTable } from "./NotesTable";
-import type { NotesTableProps } from "./NotesTable";
+import NotesTable from "./NotesTable";
+import type NotesTableProps from "./NotesTable.types";
+import fixturesModule from "../test/fixtures";
 import userEvent from "@testing-library/user-event";
 
+let { makeCollection, makeNote } = fixturesModule,
+  { getNotes } = apiModule;
+
 vi.mock("../lib/api", () => ({
-  deleteNote: vi.fn(),
-  getNotes: vi.fn(),
-  reorderNotes: vi.fn(),
+  default: {
+    deleteNote: vi.fn(),
+    getNotes: vi.fn(),
+    reorderNotes: vi.fn(),
+  },
 }));
 
 const ROW_HEIGHT = 43,
@@ -221,7 +226,7 @@ const ROW_HEIGHT = 43,
     };
 
 vi.mock("../lib/useVirtualizer", () => ({
-  useVirtualizer: ({ count }: { count: number }) => ({
+  default: ({ count }: { count: number }) => ({
     getTotalSize: () => count * ROW_HEIGHT,
     getVirtualItems: () =>
       Array.from({ length: count }, (_, index) => ({
@@ -237,7 +242,7 @@ vi.mock("../lib/useVirtualizer", () => ({
   }),
 }));
 
-import { getNotes } from "../lib/api";
+import apiModule from "../lib/api";
 
 class FakeResizeObserver {
   observe() {}

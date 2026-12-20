@@ -1,5 +1,5 @@
 import { useId, useRef, useState } from "react";
-import { BulkPanel } from "./BulkPanel";
+import BulkPanel from "./BulkPanel";
 import type { Note } from "../types/domain";
 import type { RefObject } from "react";
 
@@ -46,7 +46,7 @@ let pluralSuffix = function pluralSuffix(count: number): string {
     return undefined;
   };
 
-export const BulkOwnershipPanel = function BulkOwnershipPanel({
+const BulkOwnershipPanel = function BulkOwnershipPanel({
   anchorRef,
   error = "",
   notes = [],
@@ -127,3 +127,5 @@ export const BulkOwnershipPanel = function BulkOwnershipPanel({
     </BulkPanel>
   );
 };
+
+export default BulkOwnershipPanel;

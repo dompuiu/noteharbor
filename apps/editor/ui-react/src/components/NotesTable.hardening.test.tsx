@@ -6,19 +6,27 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
-import { makeCollection, makeImage, makeNote } from "../test/fixtures";
 import type { ConnectionReason } from "../types/api";
 import { MemoryRouter } from "react-router-dom";
 import type { Note } from "../types/domain";
-import { NotesTable } from "./NotesTable";
-import { chooseFilterField } from "../test/filterBar";
+import NotesTable from "./NotesTable";
+import filterBarModule from "../test/filterBar";
+import fixturesModule from "../test/fixtures";
 import userEvent from "@testing-library/user-event";
 
+let { makeCollection, makeImage, makeNote } = fixturesModule,
+  { chooseFilterField } = filterBarModule,
+  { CollectionsProvider, useCollections } = collectionsModule,
+  { getCollections, getNotes } = apiModule,
+  { subscribeConnectionFailure } = connectionModule;
+
 vi.mock("../lib/api", () => ({
-  deleteNote: vi.fn(),
-  getCollections: vi.fn(),
-  getNotes: vi.fn(),
-  reorderNotes: vi.fn(),
+  default: {
+    deleteNote: vi.fn(),
+    getCollections: vi.fn(),
+    getNotes: vi.fn(),
+    reorderNotes: vi.fn(),
+  },
 }));
 
 const { ROW_HEIGHT } = vi.hoisted(() => ({ ROW_HEIGHT: 43 })),
@@ -108,7 +116,7 @@ const { ROW_HEIGHT } = vi.hoisted(() => ({ ROW_HEIGHT: 43 })),
     };
 
 vi.mock("../lib/useVirtualizer", () => ({
-  useVirtualizer: ({ count }: { count: number }) => ({
+  default: ({ count }: { count: number }) => ({
     getTotalSize: () => count * ROW_HEIGHT,
     getVirtualItems: () =>
       Array.from({ length: count }, (_, index) => ({
@@ -124,9 +132,9 @@ vi.mock("../lib/useVirtualizer", () => ({
   }),
 }));
 
-import { CollectionsProvider, useCollections } from "../lib/collections";
-import { getCollections, getNotes } from "../lib/api";
-import { subscribeConnectionFailure } from "../lib/connection";
+import apiModule from "../lib/api";
+import collectionsModule from "../lib/collections";
+import connectionModule from "../lib/connection";
 
 class FakeResizeObserver {
   observe() {}

@@ -211,6 +211,14 @@ const LAST_VISITED_ROUTE_STORAGE_KEY = "noteharbor.lastVisitedRoute",
     }, [location.pathname, navigate]);
 
     return undefined;
+  },
+  lastVisitedRouteModule = {
+    LAST_VISITED_ROUTE_STORAGE_KEY,
+    LastVisitedRouteSync,
+    normalizeLastVisitedRoute,
+    readStoredLastVisitedRoute,
+    routeFromLocation,
+    writeStoredLastVisitedRoute,
   };
 
 interface VisitedLocation {
@@ -224,11 +232,4 @@ type LastVisitedRouteBridge = NoteHarborDesktop & {
   setLastVisitedRoute: NonNullable<NoteHarborDesktop["setLastVisitedRoute"]>;
 };
 
-export {
-  LAST_VISITED_ROUTE_STORAGE_KEY,
-  LastVisitedRouteSync,
-  normalizeLastVisitedRoute,
-  readStoredLastVisitedRoute,
-  routeFromLocation,
-  writeStoredLastVisitedRoute,
-};
+export default lastVisitedRouteModule;

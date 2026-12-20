@@ -1,65 +1,76 @@
 import { act, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, test, vi } from "vitest";
-import { makeCollection, makeNote, makeTag } from "../test/fixtures";
-import {
-  noteRowRenderCount,
-  resetNoteRowRenders,
-} from "../test/noteRowRenderCounter";
 import type { ComponentType } from "react";
 import { MemoryRouter } from "react-router-dom";
 import type { Note } from "../types/domain";
-import { NotesTable } from "./NotesTable";
-import { ToastProvider } from "./Toast";
-import { chooseSelectOption } from "../test/selectField";
+import NotesTable from "./NotesTable";
+import fixturesModule from "../test/fixtures";
+import noteRowRenderCounterModule from "../test/noteRowRenderCounter";
+import selectFieldModule from "../test/selectField";
+import toastModule from "./Toast";
 import userEvent from "@testing-library/user-event";
-import { virtualizerStats } from "../test/windowedVirtualizer";
+import windowedVirtualizerModule from "../test/windowedVirtualizer";
+
+var { makeCollection, makeNote, makeTag } = fixturesModule,
+  { noteRowRenderCount, resetNoteRowRenders } = noteRowRenderCounterModule,
+  { ToastProvider } = toastModule,
+  { chooseSelectOption } = selectFieldModule,
+  { virtualizerStats } = windowedVirtualizerModule,
+  { getNote, getNotes, getTags, moveNote, updateNote } = apiModule;
 
 // The move toast used to be table state, so showing or dismissing it re-rendered
 // The whole Table screen. It now owns its message and its timer, and this suite
 // Keeps it that way: the toast's own lifecycle must not reach the table.
 vi.mock("../lib/useVirtualizer", async () => {
-  const { makeWindowedVirtualizer } =
-    await import("../test/windowedVirtualizer");
+  const {
+    default: { makeWindowedVirtualizer },
+  } = await import("../test/windowedVirtualizer");
 
   return {
-    useVirtualizer: makeWindowedVirtualizer({ overscan: 5, rowHeight: 45 }),
+    default: makeWindowedVirtualizer({ overscan: 5, rowHeight: 45 }),
   };
 });
 
 vi.mock("./NoteRow", async (importOriginal) => {
-  const actual = await importOriginal<{ NoteRow: unknown }>(),
-    { trackNoteRows } = await import("../test/noteRowRenderCounter");
+  const actual = await importOriginal<{ default: unknown }>(),
+    {
+      default: { trackNoteRows },
+    } = await import("../test/noteRowRenderCounter");
 
   return {
-    NoteRow: trackNoteRows(
-      actual.NoteRow as unknown as ComponentType<{ note: Note }>,
+    default: trackNoteRows(
+      actual.default as unknown as ComponentType<{ note: Note }>,
     ),
   };
 });
 
 vi.mock("../lib/api", () => ({
-  createNote: vi.fn(),
-  deleteNote: vi.fn(),
-  getNote: vi.fn(),
-  getNotes: vi.fn(),
-  getTags: vi.fn(),
-  moveNote: vi.fn(),
-  reorderNotes: vi.fn(),
-  scrapePreview: vi.fn(),
-  scrapeTimeoutMessage: vi.fn(),
-  updateNote: vi.fn(),
+  default: {
+    createNote: vi.fn(),
+    deleteNote: vi.fn(),
+    getNote: vi.fn(),
+    getNotes: vi.fn(),
+    getTags: vi.fn(),
+    moveNote: vi.fn(),
+    reorderNotes: vi.fn(),
+    scrapePreview: vi.fn(),
+    scrapeTimeoutMessage: vi.fn(),
+    updateNote: vi.fn(),
+  },
 }));
 
 vi.mock("../lib/collections", () => ({
-  useCollections: () => ({
-    collections: [
-      { id: 1, is_default: 1, name: "Test" },
-      { id: 2, is_default: 0, name: "Other" },
-    ],
-  }),
+  default: {
+    useCollections: () => ({
+      collections: [
+        { id: 1, is_default: 1, name: "Test" },
+        { id: 2, is_default: 0, name: "Other" },
+      ],
+    }),
+  },
 }));
 
-import { getNote, getNotes, getTags, moveNote, updateNote } from "../lib/api";
+import apiModule from "../lib/api";
 
 const DEFAULT_SCROLLER_HEIGHT = 600,
   MOVE_TOAST_DURATION_MS = 4000,

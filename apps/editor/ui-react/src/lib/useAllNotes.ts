@@ -1,9 +1,13 @@
 import type { Collection, Note } from "../types/domain";
 import type { ApiError } from "../types/api";
-import { allNotesListFields } from "./noteFields";
-import { getAllNotes } from "./api";
-import { reportConnectionFailure } from "./connection";
-import { useAsyncResource } from "./useAsyncResource";
+import apiModule from "./api";
+import connectionModule from "./connection";
+import noteFieldsModule from "./noteFields";
+import useAsyncResource from "./useAsyncResource";
+
+let { allNotesListFields } = noteFieldsModule,
+  { getAllNotes } = apiModule,
+  { reportConnectionFailure } = connectionModule;
 
 interface UseAllNotesOptions {
   collections: Collection[];
@@ -13,7 +17,7 @@ interface UseAllNotesOptions {
 
 // The All notes list: one fetch across every collection, its retry token, and
 // The connection failure the shell owns instead of this screen.
-export const useAllNotes = function useAllNotes({
+const useAllNotes = function useAllNotes({
   collections,
   collectionsError,
   loadingCollections,
@@ -51,3 +55,5 @@ export const useAllNotes = function useAllNotes({
 
   return { loadError, notes, notesLoading, reload, reloadToken };
 };
+
+export default useAllNotes;

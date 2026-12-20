@@ -7,23 +7,23 @@ import type {
 import type {
   ConditionsUpdater,
   DragState,
-  NotesTableController,
   RowHandlers,
-} from "./NotesTableView";
+} from "../types/tableView";
 import type { ReactNode, RefObject } from "react";
-import { TableLoadErrorBody, TableLoadingBody } from "./TableLoadBodies";
-import { defaultSortKey, getTableColumn } from "../lib/tableColumns";
-import { BulkOwnershipPanel } from "./BulkOwnershipPanel";
-import { BulkTagPanel } from "./BulkTagPanel";
-import { CollectionHeading } from "./CollectionHeading";
+import BulkOwnershipPanel from "./BulkOwnershipPanel";
+import BulkTagPanel from "./BulkTagPanel";
+import CollectionHeading from "./CollectionHeading";
 import type { CollectionHeadingProps } from "./CollectionHeading";
-import { MoveNotesDialog } from "./MoveNotesDialog";
-import { NotesTableView } from "./NotesTableView";
-import { TableBulkBar } from "./TableBulkBar";
-import { TableEmptyContent } from "./TableEmptyContent";
+import MoveNotesDialog from "./MoveNotesDialog";
+import type { NotesTableController } from "./NotesTableView";
+import NotesTableView from "./NotesTableView";
+import TableBulkBar from "./TableBulkBar";
+import TableEmptyContent from "./TableEmptyContent";
 import type { ToastHandle } from "../types/ui";
-import { ToastHost } from "./Toast";
-import { collectTagNames } from "../lib/tagNames";
+import collectTagNames from "../lib/tagNames";
+import tableColumnsModule from "../lib/tableColumns";
+import tableLoadBodiesModule from "./TableLoadBodies";
+import toastModule from "./Toast";
 
 interface BulkBarModel {
   barRef: RefObject<HTMLDivElement | null>;
@@ -158,7 +158,10 @@ interface NotesTableBodyProps {
 
 // The card's own body: one card in every state, so the rail and the
 // Collection's name stay mounted while the rows load or fail.
-let TableCardBody = function TableCardBody({
+let { TableLoadErrorBody, TableLoadingBody } = tableLoadBodiesModule,
+  { defaultSortKey, getTableColumn } = tableColumnsModule,
+  { ToastHost } = toastModule,
+  TableCardBody = function TableCardBody({
     container,
     loadingNotes,
   }: {
@@ -300,7 +303,7 @@ let TableCardBody = function TableCardBody({
 // The screen's body under the overlays: the card's errors, the Move dialog,
 // The bulk panels, the collection heading and the one table view. The screen
 // Owns the state; this file owns the arrangement.
-export const NotesTableBody = function NotesTableBody({
+const NotesTableBody = function NotesTableBody({
   actionError,
   bulk,
   collectionsError,
@@ -449,3 +452,5 @@ export const NotesTableBody = function NotesTableBody({
     </div>
   );
 };
+
+export default NotesTableBody;

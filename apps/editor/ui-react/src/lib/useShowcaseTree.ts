@@ -1,19 +1,14 @@
 import type { Category, ShowcaseNode } from "../types/domain";
 import type { Dispatch, RefObject, SetStateAction } from "react";
-import {
-  appendChildren,
-  reorderNodeTree,
-  updateNodeTree,
-} from "./showcaseTree";
-import {
-  deleteCategory,
-  getCategories,
-  getShowcaseTree,
-  reorderNodes,
-} from "./api";
-import { errorText, findNodeById } from "./showcaseScreen";
 import { useEffect, useRef, useState } from "react";
 import type { ToastHandle } from "../types/ui";
+import apiModule from "./api";
+import showcaseScreenModule from "./showcaseScreen";
+import showcaseTreeModule from "./showcaseTree";
+
+let { appendChildren, reorderNodeTree, updateNodeTree } = showcaseTreeModule,
+  { deleteCategory, getCategories, getShowcaseTree, reorderNodes } = apiModule,
+  { errorText, findNodeById } = showcaseScreenModule;
 
 interface UseShowcaseTreeOptions {
   showcaseId: number;
@@ -308,6 +303,7 @@ const prepareLoadState = function prepareLoadState({
     };
   };
 
-export { useShowcaseTree };
-
+// eslint-disable-next-line import/no-named-export -- Named type export: the module default is its runtime value.
 export type ShowcaseTree = ReturnType<typeof useShowcaseTree>;
+
+export default useShowcaseTree;

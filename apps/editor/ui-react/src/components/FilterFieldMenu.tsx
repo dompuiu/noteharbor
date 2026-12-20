@@ -1,5 +1,5 @@
-import { AnchoredPopover } from "./AnchoredPopover";
-import { handleMenuNavigation } from "../lib/menuNavigation";
+import AnchoredPopover from "./AnchoredPopover";
+import handleMenuNavigation from "../lib/menuNavigation";
 
 interface FilterFieldOption {
   key: string;
@@ -18,7 +18,7 @@ interface FilterFieldMenuProps {
 // Type scale and selected state match the rest of the toolbar. The shared
 // Popover shell owns Escape, dismissal and positioning, and menuNavigation
 // Owns the roving focus; this file picks which items the traversal walks.
-export const FilterFieldMenu = function FilterFieldMenu({
+const FilterFieldMenu = function FilterFieldMenu({
   onChange,
   options,
   popoverClassName = "",
@@ -102,3 +102,5 @@ export const FilterFieldMenu = function FilterFieldMenu({
     </AnchoredPopover>
   );
 };
+
+export default FilterFieldMenu;

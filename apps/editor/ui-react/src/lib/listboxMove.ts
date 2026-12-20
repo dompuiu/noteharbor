@@ -1,9 +1,10 @@
-import { directionOf } from "./keyboard";
+import keyboardModule from "./keyboard";
 
 // One keyboard move over a list of rows. A combobox moves a highlight and
 // Owns Enter/Escape/Tab; a row list moves focus and can page. They do not
 // Share a hook, but they do share the four directions and the Home/End and
 // Page keys, so that key table lives here once.
+// eslint-disable-next-line import/no-named-export -- Named type export: the module default is its runtime value.
 export type ListboxMove =
   | { type: "step"; delta: -1 | 1 }
   | { type: "page"; delta: -1 | 1 }
@@ -19,7 +20,8 @@ interface ResolveListboxMoveOptions {
   shiftSteps?: boolean;
 }
 
-let edgeMove = function edgeMove(key: string): ListboxMove | undefined {
+let { directionOf } = keyboardModule,
+  edgeMove = function edgeMove(key: string): ListboxMove | undefined {
     if (key === "Home") {
       return { edge: "start", type: "edge" };
     }
@@ -65,7 +67,7 @@ let edgeMove = function edgeMove(key: string): ListboxMove | undefined {
     return undefined;
   };
 
-export const resolveListboxMove = function resolveListboxMove(
+const resolveListboxMove = function resolveListboxMove(
   event: { key: string; shiftKey: boolean },
   {
     horizontal = false,
@@ -97,3 +99,5 @@ export const resolveListboxMove = function resolveListboxMove(
 
   return stepMove(event, horizontal);
 };
+
+export default resolveListboxMove;

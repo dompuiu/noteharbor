@@ -1,27 +1,23 @@
 import type { Collection, Note } from "../types/domain";
-import {
-  NoteIdentityFields,
-  NoteNotesField,
-  NoteUrlField,
-} from "./noteForm/NoteIdentityFields";
 import type { PositionMode, SaveIntent } from "../lib/noteForm";
 import type { ScrapeProgress, ScrapeSummary } from "../lib/noteScrape";
 import { useId, useRef } from "react";
-import { CollectionPositionFields } from "./CollectionPositionFields";
-import { ImagePopover } from "./Slideshow";
+import ImagePopover from "./ImagePopover";
 import type { InputHTMLAttributes } from "react";
-import { NoteEditorHeader } from "./noteForm/NoteEditorHeader";
-import { NoteImageSlots } from "./noteForm/NoteImageSlots";
-import { NoteOwnershipField } from "./noteForm/NoteOwnershipField";
-import { NoteTagsSection } from "./noteForm/NoteTagsSection";
-import { ScrapeConflictOverlay } from "./noteForm/ScrapeConflictOverlay";
-import { ScrapedDetailsPanel } from "./noteForm/ScrapedDetailsPanel";
+import NoteEditorHeader from "./noteForm/NoteEditorHeader";
+import NoteImageSlots from "./noteForm/NoteImageSlots";
+import NoteOwnershipField from "./noteForm/NoteOwnershipField";
+import NoteTagsSection from "./noteForm/NoteTagsSection";
+import ScrapeConflictOverlay from "./noteForm/ScrapeConflictOverlay";
+import ScrapedDetailsPanel from "./noteForm/ScrapedDetailsPanel";
 import type { TagsFieldHandle } from "./noteForm/NoteTagsSection";
-import { Toast } from "./Toast";
-import { formatScrapeSummary } from "../lib/noteScrape";
-import { handleNoteEditorTextContextMenu } from "../lib/desktopBridge";
-import { useNoteEditorShortcuts } from "../lib/useNoteEditorShortcuts";
-import { useNoteForm } from "../lib/useNoteForm";
+import collectionPositionFieldsModule from "./CollectionPositionFields";
+import desktopBridgeModule from "../lib/desktopBridge";
+import noteIdentityFieldsModule from "./noteForm/NoteIdentityFields";
+import noteScrapeModule from "../lib/noteScrape";
+import toastModule from "./Toast";
+import useNoteEditorShortcuts from "../lib/useNoteEditorShortcuts";
+import useNoteForm from "../lib/useNoteForm";
 
 interface NoteEditFormProps {
   cancelLabel?: string;
@@ -54,7 +50,13 @@ interface NoteEditFormProps {
   totalNotesInView?: number;
 }
 
-let resolveWrapperClassName = function resolveWrapperClassName(
+let { NoteIdentityFields, NoteNotesField, NoteUrlField } =
+    noteIdentityFieldsModule,
+  { CollectionPositionFields } = collectionPositionFieldsModule,
+  { Toast } = toastModule,
+  { formatScrapeSummary } = noteScrapeModule,
+  { handleNoteEditorTextContextMenu } = desktopBridgeModule,
+  resolveWrapperClassName = function resolveWrapperClassName(
     overlay: boolean,
   ): string {
     if (overlay) {
@@ -435,4 +437,4 @@ const NoteEditForm = function NoteEditForm({
   );
 };
 
-export { NoteEditForm };
+export default NoteEditForm;

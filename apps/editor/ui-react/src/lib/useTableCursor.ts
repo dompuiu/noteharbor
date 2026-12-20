@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import type { Note } from "../types/domain";
-import { shouldHandOffToFilters } from "./filterFocusMemory";
-import { useVirtualizer } from "./useVirtualizer";
+import shouldHandOffToFilters from "./filterFocusMemory";
+import useVirtualizer from "./useVirtualizer";
 
 let DEFAULT_OVERSCAN = 4,
   DEFAULT_ROW_HEIGHT = 45,
@@ -89,7 +89,7 @@ let DEFAULT_OVERSCAN = 4,
 // Have not mounted yet, and the move/page/reveal helpers. Screen-specific
 // Focus behaviour arrives as `after` callbacks so the cursor stays one
 // Mechanism.
-export const useTableCursor = function useTableCursor({
+const useTableCursor = function useTableCursor({
   indexRows,
   overscan = DEFAULT_OVERSCAN,
   rowHeight = DEFAULT_ROW_HEIGHT,
@@ -471,3 +471,5 @@ interface UseTableCursorOptions {
   rowHeight?: number;
   rows: readonly Note[];
 }
+
+export default useTableCursor;

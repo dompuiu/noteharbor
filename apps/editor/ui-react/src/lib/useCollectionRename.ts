@@ -6,7 +6,7 @@ import type {
 import { useEffect, useId, useRef, useState } from "react";
 import type { ApiError } from "../types/api";
 import type { Collection } from "../types/domain";
-import { collectionDeleteConfirmation } from "./collectionActions";
+import collectionDeleteConfirmation from "./collectionActions";
 
 interface ConfirmOptions {
   body?: string;
@@ -255,4 +255,4 @@ const useRenameFieldFocus = function useRenameFieldFocus(
     };
   };
 
-export { useCollectionRename };
+export default useCollectionRename;

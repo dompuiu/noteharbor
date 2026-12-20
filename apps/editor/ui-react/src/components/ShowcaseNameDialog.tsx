@@ -1,7 +1,7 @@
 import type { Category } from "../types/domain";
 import type { FormEvent } from "react";
-import { ShowcaseDialog } from "./ShowcaseDialog";
-import { ShowcaseNameField } from "./ShowcaseNameField";
+import ShowcaseDialog from "./ShowcaseDialog";
+import ShowcaseNameField from "./ShowcaseNameField";
 import { useState } from "react";
 
 interface ShowcaseNameDialogProps {
@@ -132,4 +132,4 @@ const errorMessageOf = function errorMessageOf(
     );
   };
 
-export { ShowcaseNameDialog };
+export default ShowcaseNameDialog;

@@ -1,5 +1,7 @@
 import { describe, expect, test } from "vitest";
-import { styles } from "./test/stylesSource";
+import stylesSourceModule from "./test/stylesSource";
+
+let { styles } = stylesSourceModule;
 
 // `jsdom` cannot evaluate `prefers-reduced-motion`, so the note card's swap
 // Motion is pinned here over the stylesheet source: the two faces cross-fade,

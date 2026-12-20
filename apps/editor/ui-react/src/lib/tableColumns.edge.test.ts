@@ -1,11 +1,10 @@
-import {
-  columnSearchMatches,
-  dataColumns,
-  gradeTier,
-  parseDenominationValue,
-} from "./tableColumns";
 import { describe, expect, test } from "vitest";
-import { makeNote } from "../test/fixtures";
+import fixturesModule from "../test/fixtures";
+import tableColumnsModule from "./tableColumns";
+
+let { columnSearchMatches, dataColumns, gradeTier, parseDenominationValue } =
+    tableColumnsModule,
+  { makeNote } = fixturesModule;
 
 const LONG_DENOMINATION_DIGITS = 400;
 

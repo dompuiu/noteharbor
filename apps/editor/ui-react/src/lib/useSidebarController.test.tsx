@@ -1,10 +1,12 @@
 import type { DragEvent, ReactNode } from "react";
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { makeCollection, makeShowcase } from "../test/fixtures";
 import { MemoryRouter } from "react-router-dom";
 import type { SidebarItem } from "./sidebarModel";
-import { useSidebarController } from "./useSidebarController";
+import fixturesModule from "../test/fixtures";
+import useSidebarController from "./useSidebarController";
+
+var { makeCollection, makeShowcase } = fixturesModule;
 
 const OUT_OF_RANGE_CURSOR_INDEX = 99,
   dragEvent = function dragEvent(

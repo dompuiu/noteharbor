@@ -1,8 +1,8 @@
-import { textValue } from "./text";
+import textValue from "./text";
 // Tag name rules shared by every Tag surface: trim and collapse whitespace,
 // Compare case-insensitively, and split a pasted comma list into names. The
 // Server's `normalize_tag_name` mirrors this; keep the two in step.
-export const normalizeTag = (value: unknown): string =>
+const normalizeTag = (value: unknown): string =>
     textValue(value ?? "")
       .replaceAll(/\s+/g, " ")
       .trim(),
@@ -11,4 +11,11 @@ export const normalizeTag = (value: unknown): string =>
     textValue(raw ?? "")
       .split(",")
       .map(normalizeTag)
-      .filter(Boolean);
+      .filter(Boolean),
+  tagsModule = {
+    normalizeTag,
+    splitTagInput,
+    tagKey,
+  };
+
+export default tagsModule;

@@ -1,6 +1,6 @@
 import type { Dispatch, RefObject, SetStateAction } from "react";
 import { useEffect, useRef, useState } from "react";
-import { PERCENT_SCALE } from "../lib/percent";
+import PERCENT_SCALE from "../lib/percent";
 
 let SCROLLBAR_BOTTOM_GAP = 4,
   MIN_SCROLLBAR_TRACK_HEIGHT = 40,
@@ -198,7 +198,7 @@ let SCROLLBAR_BOTTOM_GAP = 4,
     return false;
   };
 
-export const TableScrollbar = function TableScrollbar({
+const TableScrollbar = function TableScrollbar({
   ariaControls,
   loading,
   onFirstRow,
@@ -386,3 +386,5 @@ interface TableScrollbarProps {
   rowHeight: number;
   scrollRef: RefObject<HTMLDivElement | null>;
 }
+
+export default TableScrollbar;

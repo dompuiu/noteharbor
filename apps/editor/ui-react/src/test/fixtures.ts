@@ -15,7 +15,7 @@ import type { NoteInput } from "../types/api";
 // States only the values it cares about, and the object still matches the wire
 // Shape the Rust server sends.
 
-export const makeTag = function makeTag(overrides: Partial<Tag> = {}): Tag {
+const makeTag = function makeTag(overrides: Partial<Tag> = {}): Tag {
     return { id: 1, name: "tag", ...overrides };
   },
   makeImage = function makeImage(
@@ -154,4 +154,18 @@ export const makeTag = function makeTag(overrides: Partial<Tag> = {}): Tag {
       watermark: "",
       ...overrides,
     };
+  },
+  fixturesModule = {
+    makeCatalogEntry,
+    makeCategory,
+    makeCollection,
+    makeCondition,
+    makeImage,
+    makeNote,
+    makeNoteInput,
+    makeShowcase,
+    makeShowcaseNode,
+    makeTag,
   };
+
+export default fixturesModule;

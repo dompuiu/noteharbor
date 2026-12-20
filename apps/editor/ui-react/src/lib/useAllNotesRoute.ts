@@ -1,13 +1,9 @@
 import type { FilterCondition, SortDirection } from "../types/domain";
-import {
-  addTagCondition,
-  parseConditionsParam,
-  serializeConditions,
-} from "./noteView";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
-import { allNotesDefaultSortKey } from "./allNotesColumns";
+import allNotesColumnsModule from "./allNotesColumns";
+import noteViewModule from "./noteView";
+import tableColumnsModule from "./tableColumns";
 import { useMemo } from "react";
-import { validSortKeys } from "./tableColumns";
 
 interface SavedSort {
   sortKey: string | undefined;
@@ -20,7 +16,11 @@ interface UseAllNotesRouteOptions {
   setSavedSort: (sort: SavedSort) => void;
 }
 
-let slideshowHashPattern = /^#slideshow\/(\d+)(?:\/preview\/(front|back))?$/,
+let { addTagCondition, parseConditionsParam, serializeConditions } =
+    noteViewModule,
+  { allNotesDefaultSortKey } = allNotesColumnsModule,
+  { validSortKeys } = tableColumnsModule,
+  slideshowHashPattern = /^#slideshow\/(\d+)(?:\/preview\/(front|back))?$/,
   normalizeSortKey = function normalizeSortKey(
     raw: string | undefined,
   ): string | undefined {
@@ -218,7 +218,7 @@ let slideshowHashPattern = /^#slideshow\/(\d+)(?:\/preview\/(front|back))?$/,
 // The All notes screen's URL: the filter chips, the collection scope, the sort
 // And the slideshow hash. Every control writes here and the view is read back
 // From it, so a reload or a shared link opens the same screen.
-export const useAllNotesRoute = function useAllNotesRoute({
+const useAllNotesRoute = function useAllNotesRoute({
   previewKinds,
   savedSort,
   setSavedSort,
@@ -566,3 +566,5 @@ export const useAllNotesRoute = function useAllNotesRoute({
     };
   }
 };
+
+export default useAllNotesRoute;

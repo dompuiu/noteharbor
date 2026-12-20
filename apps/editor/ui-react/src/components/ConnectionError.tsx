@@ -86,4 +86,4 @@ interface ConnectionErrorProps {
   reason: ConnectionReason;
 }
 
-export { ConnectionError };
+export default ConnectionError;

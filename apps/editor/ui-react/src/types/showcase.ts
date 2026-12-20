@@ -3,7 +3,7 @@ import type { Note, ShowcaseNode } from "./domain";
 // The callbacks and display options every showcase card grid shares. A Category
 // Section passes them through to its inline grid, so both levels keep one
 // Contract.
-export interface ShowcaseGridActionProps {
+export default interface ShowcaseGridActionProps {
   catalogLayout?: string;
   photoSize: string;
   reorderEnabled?: boolean;

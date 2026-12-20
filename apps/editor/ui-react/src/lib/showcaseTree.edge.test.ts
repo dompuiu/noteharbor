@@ -1,10 +1,10 @@
-import {
-  containerNodes,
-  showcaseNodeLabel,
-  showcaseNodeTypeLabel,
-} from "./showcaseTree";
 import { describe, expect, test } from "vitest";
-import { makeCatalogEntry, makeNote, makeShowcaseNode } from "../test/fixtures";
+import fixturesModule from "../test/fixtures";
+import showcaseTreeModule from "./showcaseTree";
+
+const { containerNodes, showcaseNodeLabel, showcaseNodeTypeLabel } =
+    showcaseTreeModule,
+  { makeCatalogEntry, makeNote, makeShowcaseNode } = fixturesModule;
 
 describe("showcaseTree labels", () => {
   test("handles missing nodes and labels", () => {

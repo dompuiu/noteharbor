@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import type { MockInstance } from "vitest";
-import { exportArchive } from "./api";
+import apiModule from "./api";
+
+var { exportArchive } = apiModule;
 
 const FIRST_SHOWCASE_ID = 10,
   SECOND_SHOWCASE_ID = 11,

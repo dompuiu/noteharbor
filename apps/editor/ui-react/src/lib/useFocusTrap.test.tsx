@@ -1,7 +1,7 @@
 import { act, renderHook } from "@testing-library/react";
 import { describe, expect, test, vi } from "vitest";
 import { createRef } from "react";
-import { useFocusTrap } from "./useFocusTrap";
+import useFocusTrap from "./useFocusTrap";
 
 const panel = function panel() {
     const container = document.createElement("div"),

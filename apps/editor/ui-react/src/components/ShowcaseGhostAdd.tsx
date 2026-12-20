@@ -59,4 +59,4 @@ interface ShowcaseGhostAddProps {
   variant?: GhostAddVariant;
 }
 
-export { ShowcaseGhostAdd };
+export default ShowcaseGhostAdd;

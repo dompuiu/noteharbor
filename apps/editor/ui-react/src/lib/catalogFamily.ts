@@ -1,4 +1,4 @@
-import { textValue } from "./text";
+import textValue from "./text";
 // The Catalog-family rule (CONTEXT.md): a base number and an optional single
 // Trailing letter. `22` matches `22`, `22a`, `22b`, and `22s`, but never `220`
 // Or `221` — the trailing character must be a letter, not a digit. A base made
@@ -55,4 +55,4 @@ const normalizedCatalogText = function normalizedCatalogText(
     return matchesCatalogForBase(catalogNumber, base);
   };
 
-export { matchesCatalogFamily };
+export default matchesCatalogFamily;

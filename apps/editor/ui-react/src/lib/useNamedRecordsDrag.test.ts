@@ -1,7 +1,7 @@
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import type { DragEvent } from "react";
-import { useNamedRecordsDrag } from "./useNamedRecordsDrag";
+import useNamedRecordsDrag from "./useNamedRecordsDrag";
 
 interface DragRecord {
   id: number;

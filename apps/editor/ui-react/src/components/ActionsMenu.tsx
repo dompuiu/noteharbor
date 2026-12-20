@@ -1,7 +1,7 @@
 import { Fragment, forwardRef } from "react";
-import { AnchoredPopover } from "./AnchoredPopover";
-import { MenuIcon } from "./MenuIcon";
-import { handleMenuNavigation } from "../lib/menuNavigation";
+import AnchoredPopover from "./AnchoredPopover";
+import MenuIcon from "./MenuIcon";
+import handleMenuNavigation from "../lib/menuNavigation";
 
 interface ActionsMenuItem {
   key: string;
@@ -30,7 +30,7 @@ interface ActionsMenuProps {
 // And every dismissal rule; this file supplies only the trigger's look, the
 // Caller's label, and the menu items it hands in (label, handler, optional
 // Href and icon). The ref exposes `{ open }` for the table's `o` shortcut.
-export const ActionsMenu = forwardRef<ActionsMenuHandle, ActionsMenuProps>(
+const ActionsMenu = forwardRef<ActionsMenuHandle, ActionsMenuProps>(
   function ActionsMenu({ items, label, shortcut }, ref) {
     return (
       <AnchoredPopover
@@ -155,3 +155,5 @@ export const ActionsMenu = forwardRef<ActionsMenuHandle, ActionsMenuProps>(
     );
   },
 );
+
+export default ActionsMenu;

@@ -1,9 +1,8 @@
 import { describe, expect, test } from "vitest";
-import {
-  shiftArrowDirection,
-  shouldIgnoreSidebarKey,
-  sidebarKeyCommand,
-} from "./sidebarKeys";
+import sidebarKeysModule from "./sidebarKeys";
+
+let { shiftArrowDirection, shouldIgnoreSidebarKey, sidebarKeyCommand } =
+  sidebarKeysModule;
 
 const key = function key(
   keyName: string,

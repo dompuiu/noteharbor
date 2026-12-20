@@ -13,12 +13,14 @@ import type {
   Showcase,
   ShowcaseNode,
 } from "../types/domain";
-import {
+import showcaseNoteLabelsModule from "./showcaseNoteLabels";
+import textValue from "./text";
+
+let {
   formatShowcaseCatalogNumber,
   showcaseNoteDisplayParts,
   showcaseNoteTitleParts,
-} from "./showcaseNoteLabels";
-import { textValue } from "./text";
+} = showcaseNoteLabelsModule;
 
 // Walk the tree by the drilled node ids. A stale id (e.g. a node removed in
 // Another tab) stops the walk at the last resolvable level.
@@ -711,6 +713,42 @@ const findNodePath = function findNodePath(
       return String(showcase.note_count);
     }
     return undefined;
+  },
+  showcaseTreeModule = {
+    appendChildren,
+    appendPositionFor,
+    applyChildOrder,
+    catalogCounts,
+    catalogEntryCaption,
+    catalogEntryIdentity,
+    catalogEntryLabel,
+    catalogEntryState,
+    catalogPresentationNotes,
+    collectShowcaseNoteIds,
+    containerNodes,
+    countNoteNodes,
+    filterCatalogTree,
+    findNodeById,
+    findNodeIdForNote,
+    findNodeIdPath,
+    findNodePath,
+    findParentId,
+    isCatalogEntry,
+    isNoteNode,
+    moveNodeTree,
+    nodeCatalogState,
+    normalizeCatalogEntry,
+    noteOwnedInTree,
+    removeNodeTree,
+    reorderNodeTree,
+    sameCatalogEntry,
+    setNoteOwned,
+    showcaseCountLabel,
+    showcaseNodeLabel,
+    showcaseNodeTypeLabel,
+    showcaseNoteState,
+    updateNodeTree,
+    visibleChildNodes,
   };
 
 // ── Catalog state ─────────────────────────────────────────────────────────
@@ -718,6 +756,7 @@ const findNodePath = function findNodePath(
 // Header and filter counts over every card in the tree: Catalog entries and
 // Note leaves. `complete` means nothing is missing (no seen and no unseen).
 // The sidebar row is entry-based instead (see `showcaseCountLabel`).
+// eslint-disable-next-line import/no-named-export -- Named type export: the module default is its runtime value.
 export interface CatalogCounts {
   owned: number;
   seen: number;
@@ -726,39 +765,4 @@ export interface CatalogCounts {
   complete: boolean;
 }
 
-export {
-  appendChildren,
-  appendPositionFor,
-  applyChildOrder,
-  catalogCounts,
-  catalogEntryCaption,
-  catalogEntryIdentity,
-  catalogEntryLabel,
-  catalogEntryState,
-  catalogPresentationNotes,
-  collectShowcaseNoteIds,
-  containerNodes,
-  countNoteNodes,
-  filterCatalogTree,
-  findNodeById,
-  findNodeIdForNote,
-  findNodeIdPath,
-  findNodePath,
-  findParentId,
-  isCatalogEntry,
-  isNoteNode,
-  moveNodeTree,
-  nodeCatalogState,
-  normalizeCatalogEntry,
-  noteOwnedInTree,
-  removeNodeTree,
-  reorderNodeTree,
-  sameCatalogEntry,
-  setNoteOwned,
-  showcaseCountLabel,
-  showcaseNodeLabel,
-  showcaseNodeTypeLabel,
-  showcaseNoteState,
-  updateNodeTree,
-  visibleChildNodes,
-};
+export default showcaseTreeModule;

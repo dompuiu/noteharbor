@@ -1,10 +1,13 @@
 import type { NamedRecord, NamedRecordDropTarget } from "./namedRecords";
 import type { DragEvent as ReactDragEvent, RefObject } from "react";
-import { dropPlacementAt, droppedOrder } from "./reorderIds";
 import { useRef, useState } from "react";
-import { DRAG_PREVIEW_OFFSET } from "./dragPreview";
+import DRAG_PREVIEW_OFFSET from "./dragPreview";
 import type { DropPlacement } from "./reorderIds";
-import { errorMessage } from "./errors";
+import errorsModule from "./errors";
+import reorderIdsModule from "./reorderIds";
+
+let { dropPlacementAt, droppedOrder } = reorderIdsModule,
+  { errorMessage } = errorsModule;
 
 interface UseNamedRecordsDragOptions<T extends NamedRecord> {
   canReorder: boolean;
@@ -19,7 +22,7 @@ interface UseNamedRecordsDragOptions<T extends NamedRecord> {
 // The row drag: which row is lifted, which edge the pointer hovers, and the
 // Floating clone under the pointer. A drop hands the caller the new id order
 // And clears the gesture; the caller owns the record list.
-export const useNamedRecordsDrag = function useNamedRecordsDrag<
+const useNamedRecordsDrag = function useNamedRecordsDrag<
   T extends NamedRecord,
 >({
   canReorder,
@@ -235,3 +238,5 @@ export const useNamedRecordsDrag = function useNamedRecordsDrag<
     leaveRow,
   };
 };
+
+export default useNamedRecordsDrag;

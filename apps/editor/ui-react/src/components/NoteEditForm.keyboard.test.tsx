@@ -1,28 +1,35 @@
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
-import { NoteEditForm } from "./NoteEditForm";
+import NoteEditForm from "./NoteEditForm";
 import type { UserEvent } from "@testing-library/user-event";
 import userEvent from "@testing-library/user-event";
 
+var { getNote, getNotes, getTags, updateNote } = apiModule,
+  { makeNote } = fixturesModule;
+
 vi.mock("../lib/api", () => ({
-  createNote: vi.fn(),
-  getNote: vi.fn(),
-  getNotes: vi.fn(),
-  getTags: vi.fn(),
-  moveNote: vi.fn(),
-  reorderNotes: vi.fn(),
-  scrapePreview: vi.fn(),
-  updateNote: vi.fn(),
+  default: {
+    createNote: vi.fn(),
+    getNote: vi.fn(),
+    getNotes: vi.fn(),
+    getTags: vi.fn(),
+    moveNote: vi.fn(),
+    reorderNotes: vi.fn(),
+    scrapePreview: vi.fn(),
+    updateNote: vi.fn(),
+  },
 }));
 
 vi.mock("../lib/collections", () => ({
-  useCollections: () => ({ collections: [] }),
+  default: {
+    useCollections: () => ({ collections: [] }),
+  },
 }));
 
-import { getNote, getNotes, getTags, updateNote } from "../lib/api";
 import type { Note } from "../types/domain";
-import { makeNote } from "../test/fixtures";
+import apiModule from "../lib/api";
+import fixturesModule from "../test/fixtures";
 
 const CARET_POSITION = 3,
   CARET_POSITION_AFTER_RIGHT = CARET_POSITION + 1,

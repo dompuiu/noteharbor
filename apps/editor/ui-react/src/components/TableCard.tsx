@@ -5,7 +5,7 @@ import type { DragEventHandler, ReactNode, Ref } from "react";
 // Body the screen puts under it. Every state of the Table screen — loaded,
 // Loading, failed, empty — is this same card, so the footprint holds from the
 // First frame while the collection's name stays above it.
-export interface TableCardProps {
+interface TableCardProps {
   cardClassName?: string;
   children: ReactNode;
   chipsOwnLine?: boolean;
@@ -65,7 +65,7 @@ let tableShellClassName = function tableShellClassName(
     );
   };
 
-export const TableCard = function TableCard({
+const TableCard = function TableCard({
   cardClassName = "",
   children,
   focusAnchorRef,
@@ -107,3 +107,5 @@ export const TableCard = function TableCard({
     </>
   );
 };
+
+export default TableCard;

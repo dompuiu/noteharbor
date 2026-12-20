@@ -1,10 +1,13 @@
-import { findNodeById, isDragState } from "./showcaseScreen";
 import { useCallback, useState } from "react";
 import type { DragState } from "./showcaseScreen";
 import type { RefObject } from "react";
 import type { ShowcaseNode } from "../types/domain";
-import { appendPositionFor } from "./showcaseTree";
-import { chooseLazy } from "./chooseLazy";
+import chooseLazy from "./chooseLazy";
+import showcaseScreenModule from "./showcaseScreen";
+import showcaseTreeModule from "./showcaseTree";
+
+let { findNodeById, isDragState } = showcaseScreenModule,
+  { appendPositionFor } = showcaseTreeModule;
 
 interface UseShowcaseDndOptions {
   nodesRef: RefObject<ShowcaseNode[]>;
@@ -18,7 +21,7 @@ interface UseShowcaseDndOptions {
 // Drag state for the canvas. The grids own the move itself; this hook keeps
 // The one snapshot the outcome line and the ancestor rail read, and resolves
 // The rail's drop into an append at the chosen level.
-export const useShowcaseDnd = function useShowcaseDnd({
+const useShowcaseDnd = function useShowcaseDnd({
   nodesRef,
   onMoveNode,
 }: UseShowcaseDndOptions) {
@@ -63,3 +66,5 @@ export const useShowcaseDnd = function useShowcaseDnd({
     return { dragState, handleDragState, handleDropAtLevel };
   }
 };
+
+export default useShowcaseDnd;

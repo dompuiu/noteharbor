@@ -3,7 +3,7 @@ import type {
   KeyboardEvent as ReactKeyboardEvent,
   SetStateAction,
 } from "react";
-import { scrollIntoViewIfSupported } from "./scrollIntoView";
+import scrollIntoViewIfSupported from "./scrollIntoView";
 
 type ListboxArrowKey = "ArrowDown" | "ArrowUp";
 
@@ -45,7 +45,7 @@ interface ListboxNavigation {
 // Escape dismisses the list, and Tab closes it behind the focus move. The
 // Caller keeps the keys around the map — the tag field's Backspace and comma,
 // The filter's Shift+Enter and its row hand-off — and its own Enter fallback.
-export const useListboxNavigation = function useListboxNavigation({
+const useListboxNavigation = function useListboxNavigation({
   optionCount,
   highlighted,
   setHighlighted,
@@ -183,3 +183,5 @@ export const useListboxNavigation = function useListboxNavigation({
     },
   };
 };
+
+export default useListboxNavigation;

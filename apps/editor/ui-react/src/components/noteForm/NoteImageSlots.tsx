@@ -1,14 +1,9 @@
-import {
-  hasEffectiveImage,
-  imageSlots,
-  pickImage,
-  slotOriginLabel,
-} from "../../lib/noteForm";
-import { ActionsMenu } from "../ActionsMenu";
+import ActionsMenu from "../ActionsMenu";
 import type { ClipboardEvent } from "react";
 import type { ImageSlot } from "../../lib/noteForm";
 import type { NoteImagesController } from "../../lib/useNoteImages";
-import { normalizePastedImageFile } from "../../lib/pastedImages";
+import noteFormModule from "../../lib/noteForm";
+import pastedImagesModule from "../../lib/pastedImages";
 import { useRef } from "react";
 
 interface NoteImageSlotsProps {
@@ -50,7 +45,10 @@ interface SlotContentOptions {
   slotName: string;
 }
 
-let getPastedImageFile = function getPastedImageFile(
+let { hasEffectiveImage, imageSlots, pickImage, slotOriginLabel } =
+    noteFormModule,
+  { normalizePastedImageFile } = pastedImagesModule,
+  getPastedImageFile = function getPastedImageFile(
     event: ClipboardEvent<HTMLButtonElement>,
   ): File | undefined {
     const items = [...event.clipboardData.items],
@@ -349,7 +347,7 @@ let getPastedImageFile = function getPastedImageFile(
     );
   };
 
-export const NoteImageSlots = function NoteImageSlots({
+const NoteImageSlots = function NoteImageSlots({
   images,
   imagesGroupId,
 }: NoteImageSlotsProps) {
@@ -375,3 +373,5 @@ export const NoteImageSlots = function NoteImageSlots({
     </div>
   );
 };
+
+export default NoteImageSlots;

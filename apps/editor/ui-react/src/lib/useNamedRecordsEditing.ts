@@ -1,7 +1,7 @@
 import type { FocusRequest, NamedRecord } from "./namedRecords";
 import type { ConfirmationOptions } from "../types/ui";
 import type { KeyboardEvent as ReactKeyboardEvent } from "react";
-import { errorMessage } from "./errors";
+import errorsModule from "./errors";
 import { useState } from "react";
 
 interface UseNamedRecordsEditingOptions<T extends NamedRecord> {
@@ -14,7 +14,8 @@ interface UseNamedRecordsEditingOptions<T extends NamedRecord> {
   requestFocus: (request: FocusRequest) => void;
 }
 
-let focusRequestForCreated = function focusRequestForCreated(
+let { errorMessage } = errorsModule,
+  focusRequestForCreated = function focusRequestForCreated(
     created: { id: number } | undefined,
   ): FocusRequest {
     if (created) {
@@ -35,7 +36,7 @@ let focusRequestForCreated = function focusRequestForCreated(
 // Field, the default star and delete, plus the error line they share. Each
 // Change goes to the caller's callback; the hook only parks the cursor where
 // The change left it.
-export const useNamedRecordsEditing = function useNamedRecordsEditing<
+const useNamedRecordsEditing = function useNamedRecordsEditing<
   T extends NamedRecord,
 >({
   confirm,
@@ -256,3 +257,5 @@ export const useNamedRecordsEditing = function useNamedRecordsEditing<
     setError,
   };
 };
+
+export default useNamedRecordsEditing;

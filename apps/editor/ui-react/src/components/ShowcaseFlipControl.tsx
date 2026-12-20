@@ -124,4 +124,4 @@ const focusElement = function focusElement(
     );
   };
 
-export { ShowcaseFlipControl };
+export default ShowcaseFlipControl;

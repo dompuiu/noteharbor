@@ -2,9 +2,11 @@ import { MemoryRouter, useLocation } from "react-router-dom";
 import { act, renderHook } from "@testing-library/react";
 import { describe, expect, test, vi } from "vitest";
 import type { ReactNode } from "react";
-import { deferred } from "../test/deferred";
-import { makeCollection } from "../test/fixtures";
-import { useCollectionEditing } from "./useCollectionEditing";
+import deferred from "../test/deferred";
+import fixturesModule from "../test/fixtures";
+import useCollectionEditing from "./useCollectionEditing";
+
+var { makeCollection } = fixturesModule;
 
 const setup = function setup(overrides: Record<string, unknown> = {}) {
   const collection = makeCollection({ id: 1, name: "Vault" }),

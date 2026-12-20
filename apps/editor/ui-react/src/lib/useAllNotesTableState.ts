@@ -1,9 +1,8 @@
-import {
-  loadAllNotesTableState,
-  saveAllNotesTableState,
-} from "./allNotesColumns";
 import { useEffect, useState } from "react";
 import type { SortDirection } from "../types/domain";
+import allNotesColumnsModule from "./allNotesColumns";
+
+let { loadAllNotesTableState, saveAllNotesTableState } = allNotesColumnsModule;
 
 interface SavedSort {
   sortKey: string | undefined;
@@ -13,7 +12,7 @@ interface SavedSort {
 // The All notes screen's saved structure: the visible columns and the sort a
 // Plain visit opens with. The URL's sort overrides the saved one for a visit
 // That carries it, but never overwrites it.
-export const useAllNotesTableState = function useAllNotesTableState() {
+const useAllNotesTableState = function useAllNotesTableState() {
   const [visibleColumnKeys, setVisibleColumnKeys] = useState<string[]>(
       () => loadAllNotesTableState().visibleColumnKeys,
     ),
@@ -35,3 +34,5 @@ export const useAllNotesTableState = function useAllNotesTableState() {
 
   return { savedSort, setSavedSort, setVisibleColumnKeys, visibleColumnKeys };
 };
+
+export default useAllNotesTableState;

@@ -1,17 +1,15 @@
 import type { Dispatch, RefObject, SetStateAction } from "react";
-import {
-  moveNotesRun,
-  rowRunAt,
-  selectedRunFor,
-  withDisplayOrder,
-} from "./noteRuns";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { ApiError } from "../types/api";
 import type { Note } from "../types/domain";
 import type { NoteRun } from "./noteRuns";
-import { reorderNotes as saveNotesOrder } from "./api";
+import apiModule from "./api";
+import noteRunsModule from "./noteRuns";
 
-let REORDER_SAVE_DEBOUNCE_MS = 250,
+let { moveNotesRun, rowRunAt, selectedRunFor, withDisplayOrder } =
+    noteRunsModule,
+  { reorderNotes: saveNotesOrder } = apiModule,
+  REORDER_SAVE_DEBOUNCE_MS = 250,
   clearTimer = function clearTimer(timer: number | undefined): void {
     if (timer != undefined) {
       window.clearTimeout(timer);
@@ -22,7 +20,7 @@ let REORDER_SAVE_DEBOUNCE_MS = 250,
 // Single rollback, the keyboard burst queue, the drag commit and Undo. The
 // Screen supplies the list, the cursor and the focus callback; the module owns
 // The timers and the refs that outlive a render.
-export const useTableReorder = function useTableReorder({
+const useTableReorder = function useTableReorder({
   collectionId,
   focusRowByNoteId,
   focusedRowIdRef,
@@ -695,3 +693,5 @@ interface UseTableReorderOptions {
   setActionError: (message: string) => void;
   setNotes: Dispatch<SetStateAction<Note[]>>;
 }
+
+export default useTableReorder;

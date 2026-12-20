@@ -7,9 +7,7 @@ let BYTES_PER_KILOBYTE = 1024,
 // An archive is a .zip, and the browser's MIME guess is not reliable enough to
 // Trust alone: a file dragged from a file manager can arrive with an empty
 // Type, and the extension is what the import expects.
-export const isArchiveFile = function isArchiveFile(
-    file: File | undefined,
-  ): boolean {
+const isArchiveFile = function isArchiveFile(file: File | undefined): boolean {
     return Boolean(
       file &&
       (file.type === "application/zip" ||
@@ -47,4 +45,13 @@ export const isArchiveFile = function isArchiveFile(
   // The desktop shell reports the file it saved; a browser download has no path.
   exportedPath = function exportedPath(result: ExportArchiveResult): string {
     return result.path ?? "";
+  },
+  archiveFilesModule = {
+    exportedPath,
+    formatFileSize,
+    formatOperationLabel,
+    getDroppedArchiveFile,
+    isArchiveFile,
   };
+
+export default archiveFilesModule;

@@ -2,8 +2,8 @@ import type { KeyboardEvent as ReactKeyboardEvent, RefObject } from "react";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import type { ListboxMove } from "./listboxMove";
 import type { Note } from "../types/domain";
-import { resolveListboxMove } from "./listboxMove";
-import { useVirtualizer } from "./useVirtualizer";
+import resolveListboxMove from "./listboxMove";
+import useVirtualizer from "./useVirtualizer";
 
 let ROW_ESTIMATE = 64,
   PREVIEW_MARGIN = 8,
@@ -12,7 +12,7 @@ let ROW_ESTIMATE = 64,
 // The picker's listbox: virtualization, the row cursor, the keyboard map and
 // The thumbnail preview bubble. The shell owns filtering and selection; this
 // Hook owns what the list paints and where focus lands.
-export const useShowcasePickerList = function useShowcasePickerList({
+const useShowcasePickerList = function useShowcasePickerList({
   visible,
   addedIds,
   filterBarRef,
@@ -481,4 +481,7 @@ interface UseShowcasePickerListOptions {
   resetKey: string;
 }
 
+// eslint-disable-next-line import/no-named-export -- Named type export: the module default is its runtime value.
 export type ShowcasePickerList = ReturnType<typeof useShowcasePickerList>;
+
+export default useShowcasePickerList;

@@ -11,28 +11,41 @@ import { beforeEach, describe, expect, test, vi } from "vitest";
 import type { UserEvent } from "@testing-library/user-event";
 import userEvent from "@testing-library/user-event";
 
+let { chooseFilterField, filterFieldButton } = filterBarModule,
+  { chooseSelectOption, openSelect } = selectFieldModule,
+  { getAllNotes, getCollections, getHealth, getNote, getNotes, getShowcases } =
+    apiModule,
+  { makeCollection, makeNote } = fixturesModule,
+  { CollectionsProvider } = collectionsModule,
+  { ShellContent } = appModule,
+  { ShowcasesProvider } = showcasesModule,
+  { allNotesListFields } = noteFieldsModule;
+
 vi.mock("./lib/api", () => ({
-  deleteCategory: vi.fn(),
-  getAllNotes: vi.fn(),
-  getCollections: vi.fn(),
-  getHealth: vi.fn(),
-  getNote: vi.fn(),
-  getNotes: vi.fn(),
-  getShowcases: vi.fn(),
+  default: {
+    deleteCategory: vi.fn(),
+    getAllNotes: vi.fn(),
+    getCollections: vi.fn(),
+    getHealth: vi.fn(),
+    getNote: vi.fn(),
+    getNotes: vi.fn(),
+    getShowcases: vi.fn(),
+  },
 }));
 
 // The All notes table is virtualized now, so the app test needs the same
 // Windowing stand-in the Table screen's tests use; the real virtualizer sees
 // No layout in `jsdom` and would render no rows.
 vi.mock("./lib/useVirtualizer", async () => {
-  const { makeWindowedVirtualizer } =
-    await import("./test/windowedVirtualizer");
+  const {
+    default: { makeWindowedVirtualizer },
+  } = await import("./test/windowedVirtualizer");
 
-  return { useVirtualizer: makeWindowedVirtualizer({ rowHeight: 45 }) };
+  return { default: makeWindowedVirtualizer({ rowHeight: 45 }) };
 });
 
 vi.mock("./components/NoteEditForm", () => ({
-  NoteEditForm: (props: {
+  default: (props: {
     cancelLabel?: string;
     noteId?: number;
     onCancel?: () => void;
@@ -103,22 +116,15 @@ vi.mock("./components/NoteEditForm", () => ({
 }));
 
 import type { Collection, Note } from "./types/domain";
-import { chooseFilterField, filterFieldButton } from "./test/filterBar";
-import { chooseSelectOption, openSelect } from "./test/selectField";
-import {
-  getAllNotes,
-  getCollections,
-  getHealth,
-  getNote,
-  getNotes,
-  getShowcases,
-} from "./lib/api";
-import { makeCollection, makeNote } from "./test/fixtures";
-import { CollectionsProvider } from "./lib/collections";
 import type { NotesPayload } from "./types/api";
-import { ShellContent } from "./App";
-import { ShowcasesProvider } from "./lib/showcases";
-import { allNotesListFields } from "./lib/noteFields";
+import apiModule from "./lib/api";
+import appModule from "./App";
+import collectionsModule from "./lib/collections";
+import filterBarModule from "./test/filterBar";
+import fixturesModule from "./test/fixtures";
+import noteFieldsModule from "./lib/noteFields";
+import selectFieldModule from "./test/selectField";
+import showcasesModule from "./lib/showcases";
 
 const required = function required<T>(value: T | null | undefined): T {
     if (value == undefined) {

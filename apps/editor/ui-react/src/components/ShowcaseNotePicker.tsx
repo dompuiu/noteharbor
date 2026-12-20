@@ -8,24 +8,25 @@ import type {
   ShowcaseNode,
   SortDirection,
 } from "../types/domain";
-import {
-  applyPickerView,
-  defaultPickerSortKey,
-  pickerColumns,
-} from "../lib/showcasePickerView";
-import { ModalBackdrop } from "./ModalBackdrop";
-import { ShowcaseNotePickerActions } from "./ShowcaseNotePickerActions";
-import { ShowcaseNotePickerHeader } from "./ShowcaseNotePickerHeader";
-import { ShowcaseNotePickerList } from "./ShowcaseNotePickerList";
-import { TableFilterBar } from "./TableFilterBar";
+import ModalBackdrop from "./ModalBackdrop";
+import ShowcaseNotePickerActions from "./ShowcaseNotePickerActions";
+import ShowcaseNotePickerHeader from "./ShowcaseNotePickerHeader";
+import ShowcaseNotePickerList from "./ShowcaseNotePickerList";
+import TableFilterBar from "./TableFilterBar";
 import type { TableFilterBarHandle } from "./TableFilterBar";
-import { collectTagNames } from "../lib/tagNames";
-import { getAllNotes } from "../lib/api";
-import { showcasePickerFields } from "../lib/noteFields";
-import { useAsyncResource } from "../lib/useAsyncResource";
-import { useShowcasePickerList } from "../lib/useShowcasePickerList";
-import { useShowcasePickerModal } from "../lib/useShowcasePickerModal";
-import { useShowcasePickerSelection } from "../lib/useShowcasePickerSelection";
+import apiModule from "../lib/api";
+import collectTagNames from "../lib/tagNames";
+import noteFieldsModule from "../lib/noteFields";
+import showcasePickerViewModule from "../lib/showcasePickerView";
+import useAsyncResource from "../lib/useAsyncResource";
+import useShowcasePickerList from "../lib/useShowcasePickerList";
+import useShowcasePickerModal from "../lib/useShowcasePickerModal";
+import useShowcasePickerSelection from "../lib/useShowcasePickerSelection";
+
+let { applyPickerView, defaultPickerSortKey, pickerColumns } =
+    showcasePickerViewModule,
+  { getAllNotes } = apiModule,
+  { showcasePickerFields } = noteFieldsModule;
 
 // One picker surface for every "pick a library note" task: the Add dialog's
 // Notes tab, the standalone finder a catalog entry opens, and the Replace
@@ -624,4 +625,4 @@ const pickerAddErrorMessage = function pickerAddErrorMessage(
     }
   };
 
-export { ShowcaseNotePicker };
+export default ShowcaseNotePicker;

@@ -1,5 +1,7 @@
 import { describe, expect, test } from "vitest";
-import { minWidthForPhotoSize, normalizePhotoSize } from "./photoSize";
+import photoSizeModule from "./photoSize";
+
+let { minWidthForPhotoSize, normalizePhotoSize } = photoSizeModule;
 
 const SMALL_MIN_WIDTH = 200,
   MEDIUM_MIN_WIDTH = 320,

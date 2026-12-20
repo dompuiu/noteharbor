@@ -72,7 +72,7 @@ let SHIFT_ARROW_DIRECTIONS: Record<string, number> = {
   };
 
 // Shift+↑/↓ jumps a reorderable row to the matching edge of its group.
-export const shiftArrowDirection = function shiftArrowDirection(
+const shiftArrowDirection = function shiftArrowDirection(
     event: KeyboardEvent,
   ): number | undefined {
     if (event.shiftKey) {
@@ -107,6 +107,11 @@ export const shiftArrowDirection = function shiftArrowDirection(
     }
 
     return insideSidebarCommand(event, cursorOpen);
+  },
+  sidebarKeysModule = {
+    shiftArrowDirection,
+    shouldIgnoreSidebarKey,
+    sidebarKeyCommand,
   };
 
 type SidebarKeyCommand =
@@ -122,3 +127,5 @@ interface SidebarKeyState {
   cursorOpen: boolean;
   inSidebar: boolean;
 }
+
+export default sidebarKeysModule;

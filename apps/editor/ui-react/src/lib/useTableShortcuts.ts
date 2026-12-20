@@ -1,13 +1,9 @@
 import type { Collection, FilterCondition, Note } from "../types/domain";
 import type { Dispatch, RefObject, SetStateAction } from "react";
-import {
-  MODAL_SURFACE_SELECTOR,
-  TABLE_RAIL_SELECTOR,
-  isEditableElement,
-} from "./editableElement";
 import { useEffect, useEffectEvent } from "react";
 import type { ActionsMenuHandle } from "../types/tableView";
-import { COLUMN_SCROLL_STEP } from "./tableColumnPan";
+import editableElementModule from "./editableElement";
+import tableColumnPanModule from "./tableColumnPan";
 
 // The window-level shortcut handler for the Table screen. It owns no state: the
 // Screen passes the current view, refs and handlers, and the module decides
@@ -180,7 +176,10 @@ interface DispatchGlobalTableKeyOptions {
   ) => boolean;
 }
 
-let isPageBackgroundTarget = function isPageBackgroundTarget(
+let { MODAL_SURFACE_SELECTOR, TABLE_RAIL_SELECTOR, isEditableElement } =
+    editableElementModule,
+  { COLUMN_SCROLL_STEP } = tableColumnPanModule,
+  isPageBackgroundTarget = function isPageBackgroundTarget(
     target: EventTarget | undefined,
   ): boolean {
     // A click on non-focusable chrome leaves the document's active element on
@@ -551,7 +550,7 @@ let isPageBackgroundTarget = function isPageBackgroundTarget(
     handleRowKeys(event, context);
   };
 
-export const useTableShortcuts = function useTableShortcuts(
+const useTableShortcuts = function useTableShortcuts(
   options: UseTableShortcutsOptions,
 ) {
   const {
@@ -1284,3 +1283,5 @@ export const useTableShortcuts = function useTableShortcuts(
     return () => window.removeEventListener("keydown", runGlobalKeyDown);
   }, []);
 };
+
+export default useTableShortcuts;

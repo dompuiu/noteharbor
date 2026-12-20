@@ -1,22 +1,28 @@
 import { beforeEach, describe, expect, test, vi } from "vitest";
-import { chooseFilterField, filterFieldButton } from "../test/filterBar";
-import { makeCollection, makeNote, makeTag } from "../test/fixtures";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import type { MockInstance } from "vitest";
 import type { Note } from "../types/domain";
-import { NotesTable } from "./NotesTable";
+import NotesTable from "./NotesTable";
 import type { UserEvent } from "@testing-library/user-event";
+import filterBarModule from "../test/filterBar";
+import fixturesModule from "../test/fixtures";
 import userEvent from "@testing-library/user-event";
 
+let { chooseFilterField, filterFieldButton } = filterBarModule,
+  { makeCollection, makeNote, makeTag } = fixturesModule,
+  { getNotes } = apiModule;
+
 vi.mock("../lib/api", () => ({
-  deleteNote: vi.fn(),
-  getNotes: vi.fn(),
-  reorderNotes: vi.fn(),
+  default: {
+    deleteNote: vi.fn(),
+    getNotes: vi.fn(),
+    reorderNotes: vi.fn(),
+  },
 }));
 
 vi.mock("../lib/useVirtualizer", () => ({
-  useVirtualizer: ({ count }: { count: number }) => ({
+  default: ({ count }: { count: number }) => ({
     getTotalSize: () => count * ROW_HEIGHT,
     getVirtualItems: () =>
       Array.from({ length: count }, (_, index) => ({
@@ -32,7 +38,7 @@ vi.mock("../lib/useVirtualizer", () => ({
   }),
 }));
 
-import { getNotes } from "../lib/api";
+import apiModule from "../lib/api";
 
 const {
   ROW_HEIGHT,

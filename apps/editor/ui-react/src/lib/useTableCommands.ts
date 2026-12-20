@@ -39,7 +39,7 @@ interface UseTableCommandsOptions {
 // Keeps its existing contract: Reset view leaves the column choice alone, a
 // Delete asks the next list to land the cursor, and a bar exit falls back to
 // The selection when no row cursor is painted.
-export const useTableCommands = function useTableCommands({
+const useTableCommands = function useTableCommands({
   activeNoteId,
   cursor,
   deferredAnchorFocusRef,
@@ -127,3 +127,5 @@ export const useTableCommands = function useTableCommands({
     pageTable,
   };
 };
+
+export default useTableCommands;

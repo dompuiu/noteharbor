@@ -75,7 +75,7 @@ let FOCUSABLE_SELECTOR = [
 // Walk reached the room's own first/last control. `visibleOnly` keeps a
 // CSS-hidden control out of the walk, for the dialogs that used to check it
 // Themselves.
-export const trapTabKey = function trapTabKey(
+const trapTabKey = function trapTabKey(
   event: KeyboardEvent,
   container: HTMLElement | undefined,
   { visibleOnly = false }: { visibleOnly?: boolean } = {},
@@ -92,3 +92,5 @@ export const trapTabKey = function trapTabKey(
 
   return focusTarget(event, target);
 };
+
+export default trapTabKey;

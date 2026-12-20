@@ -285,7 +285,7 @@ let menuOffset = 6,
     }, [align, buttonRef, menuRef, open, setPosition]);
   };
 
-export const useAnchoredPopover = function useAnchoredPopover({
+const useAnchoredPopover = function useAnchoredPopover({
   align = "start",
   closeOnRouteChange = false,
   revealOnOpen = false,
@@ -361,3 +361,5 @@ interface PopoverPositioningOptions {
   open: boolean;
   setPosition: Dispatch<SetStateAction<PopoverPosition | undefined>>;
 }
+
+export default useAnchoredPopover;

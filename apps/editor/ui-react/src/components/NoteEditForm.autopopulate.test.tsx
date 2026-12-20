@@ -11,19 +11,26 @@ import { MemoryRouter } from "react-router-dom";
 import type { ScrapePreviewResult } from "../types/api";
 import userEvent from "@testing-library/user-event";
 
+let { getNote, getNotes, getTags, scrapePreview } = apiModule,
+  { makeNote } = fixturesModule;
+
 vi.mock("../lib/api", () => ({
-  createNote: vi.fn(),
-  getNote: vi.fn(),
-  getNotes: vi.fn(),
-  getTags: vi.fn(),
-  moveNote: vi.fn(),
-  reorderNotes: vi.fn(),
-  scrapePreview: vi.fn(),
-  updateNote: vi.fn(),
+  default: {
+    createNote: vi.fn(),
+    getNote: vi.fn(),
+    getNotes: vi.fn(),
+    getTags: vi.fn(),
+    moveNote: vi.fn(),
+    reorderNotes: vi.fn(),
+    scrapePreview: vi.fn(),
+    updateNote: vi.fn(),
+  },
 }));
 
 vi.mock("../lib/collections", () => ({
-  useCollections: () => ({ collections: [] }),
+  default: {
+    useCollections: () => ({ collections: [] }),
+  },
 }));
 
 // Runs before module imports, so appMode detects the desktop runtime.
@@ -43,10 +50,10 @@ const { bridge, NOTE_URL, BROWSER_READY_DELAY_MS, SCRAPE_WAIT_ADVANCE_MS } =
     };
   });
 
-import { getNote, getNotes, getTags, scrapePreview } from "../lib/api";
 import type { Note } from "../types/domain";
-import { NoteEditForm } from "./NoteEditForm";
-import { makeNote } from "../test/fixtures";
+import NoteEditForm from "./NoteEditForm";
+import apiModule from "../lib/api";
+import fixturesModule from "../test/fixtures";
 
 {
   let requireElement = function requireElement(

@@ -103,7 +103,7 @@ let panelGap = 6,
     }
   };
 
-export const BulkPanel = function BulkPanel({
+const BulkPanel = function BulkPanel({
   anchorRef,
   announcer = "",
   children,
@@ -280,3 +280,5 @@ interface BulkPanelProps {
   title: string;
   width?: number;
 }
+
+export default BulkPanel;

@@ -1,9 +1,11 @@
 import { describe, expect, test } from "vitest";
-import {
+import showcaseNoteLabelsModule from "./showcaseNoteLabels";
+
+const {
   formatShowcaseCatalogNumber,
   showcaseNoteDisplayParts,
   showcaseNoteTitleParts,
-} from "./showcaseNoteLabels";
+} = showcaseNoteLabelsModule;
 
 describe("formatShowcaseCatalogNumber", () => {
   test("prefixes a bare number with Pick", () => {

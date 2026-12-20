@@ -6,12 +6,15 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
-import { makeCollection, makeNote, makeTag } from "../test/fixtures";
 import { MemoryRouter } from "react-router-dom";
 import type { Note } from "../types/domain";
-import { NotesTable } from "./NotesTable";
+import NotesTable from "./NotesTable";
 import type { UserEvent } from "@testing-library/user-event";
+import fixturesModule from "../test/fixtures";
 import userEvent from "@testing-library/user-event";
+
+var { makeCollection, makeNote, makeTag } = fixturesModule,
+  { getNotes, getTags, updateNotesTags } = apiModule;
 
 const ROW_HEIGHT = 43,
   TAG_ID_STRIDE = 10,
@@ -681,15 +684,17 @@ const ROW_HEIGHT = 43,
   };
 
 vi.mock("../lib/api", () => ({
-  deleteNote: vi.fn(),
-  getNotes: vi.fn(),
-  getTags: vi.fn(),
-  reorderNotes: vi.fn(),
-  updateNotesTags: vi.fn(),
+  default: {
+    deleteNote: vi.fn(),
+    getNotes: vi.fn(),
+    getTags: vi.fn(),
+    reorderNotes: vi.fn(),
+    updateNotesTags: vi.fn(),
+  },
 }));
 
 vi.mock("../lib/useVirtualizer", () => ({
-  useVirtualizer: ({ count }: { count: number }) => ({
+  default: ({ count }: { count: number }) => ({
     getTotalSize: () => count * ROW_HEIGHT,
     getVirtualItems: () =>
       Array.from({ length: count }, (_, index) => ({
@@ -705,7 +710,7 @@ vi.mock("../lib/useVirtualizer", () => ({
   }),
 }));
 
-import { getNotes, getTags, updateNotesTags } from "../lib/api";
+import apiModule from "../lib/api";
 
 let notesDb: Note[] = [];
 

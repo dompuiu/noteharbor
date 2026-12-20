@@ -1,6 +1,6 @@
 import { act, renderHook } from "@testing-library/react";
 import { describe, expect, test, vi } from "vitest";
-import { useNamedRecordsEditing } from "./useNamedRecordsEditing";
+import useNamedRecordsEditing from "./useNamedRecordsEditing";
 
 interface NamedRecord {
   id: number;

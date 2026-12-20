@@ -1,5 +1,7 @@
 import { describe, expect, test } from "vitest";
-import { styles } from "./test/stylesSource";
+import stylesSourceModule from "./test/stylesSource";
+
+let { styles } = stylesSourceModule;
 
 // `jsdom` cannot lay a flex row out, so the toolbar's wrapping contract is
 // Pinned here over the stylesheet source: the three clusters wrap as whole

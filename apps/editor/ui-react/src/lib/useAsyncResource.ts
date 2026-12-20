@@ -1,7 +1,7 @@
 import type { DependencyList, Dispatch, SetStateAction } from "react";
 import { useEffect, useRef, useState } from "react";
-import { errorDetail } from "./errors";
-import { useDependencyVersion } from "./useDependencyVersion";
+import errorsModule from "./errors";
+import useDependencyVersion from "./useDependencyVersion";
 
 interface UseAsyncResourceOptions<T> {
   // The value the resource holds before its first load and after a reset.
@@ -21,7 +21,7 @@ interface UseAsyncResourceOptions<T> {
   clearOnError?: boolean;
 }
 
-export interface AsyncResource<T> {
+interface AsyncResource<T> {
   data: T;
   error: string;
   loading: boolean;
@@ -44,7 +44,8 @@ interface ResourceState<T> {
   setLoading: Dispatch<SetStateAction<boolean>>;
 }
 
-let resourceFailureMessage = function resourceFailureMessage<T>(
+let { errorDetail } = errorsModule,
+  resourceFailureMessage = function resourceFailureMessage<T>(
     error_: unknown,
     runtime: ResourceRuntime<T>,
   ): string {
@@ -107,7 +108,7 @@ let resourceFailureMessage = function resourceFailureMessage<T>(
     return watchResourceRequest(request, runtime, state);
   };
 
-export const useAsyncResource = function useAsyncResource<T>(
+const useAsyncResource = function useAsyncResource<T>(
   load: () => Promise<T> | undefined,
   deps: DependencyList,
   options: UseAsyncResourceOptions<T>,
@@ -145,3 +146,5 @@ export const useAsyncResource = function useAsyncResource<T>(
     reloadToken,
   };
 };
+
+export default useAsyncResource;

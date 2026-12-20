@@ -14,8 +14,8 @@ import type {
   UIEventHandler,
 } from "react";
 import type { Note, SortDirection, TableColumn } from "../types/domain";
-import { TableRows } from "./TableRows";
-import { TableScrollbar } from "./TableScrollbar";
+import TableRows from "./TableRows";
+import TableScrollbar from "./TableScrollbar";
 import { useId } from "react";
 
 interface TableSurfaceProps {
@@ -266,7 +266,7 @@ let tableViewportRole = function tableViewportRole(
 // Body, and the custom vertical scrollbar. Every screen that paints the notes
 // Table uses this one composition, so a column, a header cell or a scroll
 // Affordance can never drift between screens.
-export const TableSurface = function TableSurface({
+const TableSurface = function TableSurface({
   activeNoteId,
   allVisibleSelected,
   ariaBusy,
@@ -412,3 +412,5 @@ export const TableSurface = function TableSurface({
     </div>
   );
 };
+
+export default TableSurface;

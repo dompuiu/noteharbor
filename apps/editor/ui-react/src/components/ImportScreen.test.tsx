@@ -2,24 +2,29 @@ import { MemoryRouter, useLocation } from "react-router-dom";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import type { ComponentProps } from "react";
-import { ImportScreen } from "./ImportScreen";
+import ImportScreen from "./ImportScreen";
 import type { UserEvent } from "@testing-library/user-event";
 import userEvent from "@testing-library/user-event";
 
+let { exportArchive, getOperationStatus, importArchive } = apiModule,
+  { makeCollection, makeShowcase } = fixturesModule;
+
 vi.mock("../lib/api", () => ({
-  clearAppData: vi.fn(),
-  exportArchive: vi.fn(),
-  getOperationStatus: vi.fn(),
-  importArchive: vi.fn(),
+  default: {
+    clearAppData: vi.fn(),
+    exportArchive: vi.fn(),
+    getOperationStatus: vi.fn(),
+    importArchive: vi.fn(),
+  },
 }));
 
 vi.mock("../lib/navigation", () => ({
-  assignLocation: vi.fn(),
+  default: vi.fn(),
 }));
 
-import { exportArchive, getOperationStatus, importArchive } from "../lib/api";
-import { makeCollection, makeShowcase } from "../test/fixtures";
-import { assignLocation } from "../lib/navigation";
+import apiModule from "../lib/api";
+import assignLocation from "../lib/navigation";
+import fixturesModule from "../test/fixtures";
 
 const EXPORTED_SHOWCASE_ID = 10,
   collections = [

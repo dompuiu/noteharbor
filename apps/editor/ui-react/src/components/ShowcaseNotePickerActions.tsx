@@ -40,7 +40,7 @@ let pickerCountText = function pickerCountText(
 
 // The picker footer: the count (with the selection carried across filters)
 // And the add buttons.
-export const ShowcaseNotePickerActions = function ShowcaseNotePickerActions({
+const ShowcaseNotePickerActions = function ShowcaseNotePickerActions({
   addError,
   availableCount,
   busy,
@@ -102,3 +102,5 @@ export const ShowcaseNotePickerActions = function ShowcaseNotePickerActions({
     </div>
   );
 };
+
+export default ShowcaseNotePickerActions;

@@ -1,16 +1,11 @@
-import { ItemIcon, RailMark } from "./SidebarIcon";
 import type { RowScope, SidebarItem } from "../lib/sidebarModel";
-import {
-  dropPlacementFor,
-  isItemActive,
-  isReorderableItem,
-  sameRow,
-} from "../lib/sidebarModel";
 import { Link } from "react-router-dom";
 import type { DragEvent as ReactDragEvent } from "react";
-import { chooseLazy } from "../lib/chooseLazy";
-import { dropPlacementAt } from "../lib/reorderIds";
-import type { useSidebarController } from "../lib/useSidebarController";
+import chooseLazy from "../lib/chooseLazy";
+import reorderIdsModule from "../lib/reorderIds";
+import sidebarIconModule from "./SidebarIcon";
+import sidebarModelModule from "../lib/sidebarModel";
+import type useSidebarController from "../lib/useSidebarController";
 
 type SidebarController = ReturnType<typeof useSidebarController>;
 
@@ -29,7 +24,11 @@ type SidebarRowShapeProps = Omit<SidebarRowProps, "pathname"> & {
 
 // The link classes for one row: the active route, the keyboard cursor, the
 // Create actions and a pending draft each add their own marker.
-let linkClass = function linkClass(
+let { ItemIcon, RailMark } = sidebarIconModule,
+  { dropPlacementFor, isItemActive, isReorderableItem, sameRow } =
+    sidebarModelModule,
+  { dropPlacementAt } = reorderIdsModule,
+  linkClass = function linkClass(
     item: SidebarItem,
     active: boolean,
     cursorIndex: number | undefined,
@@ -247,7 +246,7 @@ shift for reordering. */
   };
 
 /* One rail row, in whichever of the three shapes the item calls for. */
-export const SidebarRow = function SidebarRow({
+const SidebarRow = function SidebarRow({
   controller,
   item,
   pathname,
@@ -290,3 +289,5 @@ export const SidebarRow = function SidebarRow({
     />
   );
 };
+
+export default SidebarRow;

@@ -19,15 +19,15 @@ import {
   useRef,
   useState,
 } from "react";
-import { AddNoteButton } from "./AddNoteButton";
-import { COLUMN_SCROLL_STEP } from "../lib/tableColumnPan";
-import { NotesTableView } from "./NotesTableView";
-import { SelectField } from "./SelectField";
-import { allNotesDefaultSortKey } from "../lib/allNotesColumns";
-import { getTableColumn } from "../lib/tableColumns";
-import { isEditableElement } from "../lib/editableElement";
-import { resolveListboxMove } from "../lib/listboxMove";
-import { useNotesTable } from "../lib/useNotesTable";
+import AddNoteButton from "./AddNoteButton";
+import NotesTableView from "./NotesTableView";
+import SelectField from "./SelectField";
+import allNotesColumnsModule from "../lib/allNotesColumns";
+import editableElementModule from "../lib/editableElement";
+import resolveListboxMove from "../lib/listboxMove";
+import tableColumnPanModule from "../lib/tableColumnPan";
+import tableColumnsModule from "../lib/tableColumns";
+import useNotesTable from "../lib/useNotesTable";
 
 interface CollectionOption {
   label: string;
@@ -161,7 +161,11 @@ interface AddNoteButtonProps {
 
 // The shared table view, the select and the add button are still untyped JS
 // Modules; give this file the prop contract it feeds them.
-let TypedNotesTableView =
+let { COLUMN_SCROLL_STEP } = tableColumnPanModule,
+  { allNotesDefaultSortKey } = allNotesColumnsModule,
+  { getTableColumn } = tableColumnsModule,
+  { isEditableElement } = editableElementModule,
+  TypedNotesTableView =
     NotesTableView as unknown as ComponentType<NotesTableViewProps>,
   TypedSelectField = SelectField as unknown as ComponentType<SelectFieldProps>,
   TypedAddNoteButton =
@@ -889,8 +893,6 @@ const useAllNotesRowHandlers = function useAllNotesRowHandlers({
     );
   };
 
-export { AllNotesTable };
-
 interface AllNotesTableProps {
   allNotes: Note[];
   canResetView: boolean;
@@ -925,3 +927,5 @@ interface AllNotesTableProps {
   totalCount: number;
   visibleColumnKeys: string[];
 }
+
+export default AllNotesTable;

@@ -47,7 +47,7 @@ let menuItems = function menuItems(
     return undefined;
   };
 
-export const handleMenuNavigation = function handleMenuNavigation(
+const handleMenuNavigation = function handleMenuNavigation(
   event: KeyboardEvent,
   panel: Element | undefined,
   itemSelector: string,
@@ -68,3 +68,5 @@ export const handleMenuNavigation = function handleMenuNavigation(
   event.stopPropagation();
   items[(target + items.length) % items.length].focus();
 };
+
+export default handleMenuNavigation;

@@ -1,20 +1,19 @@
-import {
-  isCatalogEntry,
-  isNoteNode,
-  nodeCatalogState,
-  showcaseNodeLabel,
-} from "../lib/showcaseTree";
-import { ShowcaseAddCard } from "./ShowcaseAddCard";
-import { ShowcaseCatalogCard } from "./ShowcaseCatalogCard";
-import { ShowcaseGrid } from "./ShowcaseGrid";
-import type { ShowcaseGridActionProps } from "../types/showcase";
-import { ShowcaseGroupingCard } from "./ShowcaseGroupingCard";
-import { ShowcaseItemMenu } from "./ShowcaseItemMenu";
+import ShowcaseAddCard from "./ShowcaseAddCard";
+import ShowcaseCatalogCard from "./ShowcaseCatalogCard";
+import ShowcaseGrid from "./ShowcaseGrid";
+import type ShowcaseGridActionProps from "../types/showcase";
+import ShowcaseGroupingCard from "./ShowcaseGroupingCard";
+import ShowcaseItemMenu from "./ShowcaseItemMenu";
 import type { ShowcaseNode } from "../types/domain";
-import { ShowcaseReorderableCell } from "./ShowcaseReorderableCell";
-import { ShowcaseSpringDrawer } from "./ShowcaseSpringDrawer";
-import { useShowcaseReorder } from "../lib/showcaseReorder";
+import ShowcaseReorderableCell from "./ShowcaseReorderableCell";
+import ShowcaseSpringDrawer from "./ShowcaseSpringDrawer";
+import showcaseTreeModule from "../lib/showcaseTree";
+import useShowcaseReorder from "../lib/showcaseReorder";
 
+let { isCatalogEntry, isNoteNode, nodeCatalogState, showcaseNodeLabel } =
+  showcaseTreeModule;
+
+// eslint-disable-next-line import/no-named-export -- Named type export: the module default is its runtime value.
 export interface ShowcaseItemsGridProps extends ShowcaseGridActionProps {
   parent: ShowcaseNode | undefined;
   items: ShowcaseNode[];
@@ -414,4 +413,4 @@ const isContainer = function isContainer(node: ShowcaseNode): boolean {
     );
   };
 
-export { ShowcaseItemsGrid };
+export default ShowcaseItemsGrid;

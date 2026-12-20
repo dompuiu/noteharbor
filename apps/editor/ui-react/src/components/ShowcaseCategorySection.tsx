@@ -1,6 +1,6 @@
-import type { ShowcaseGridActionProps } from "../types/showcase";
-import { ShowcaseItemMenu } from "./ShowcaseItemMenu";
-import { ShowcaseItemsGrid } from "./ShowcaseItemsGrid";
+import type ShowcaseGridActionProps from "../types/showcase";
+import ShowcaseItemMenu from "./ShowcaseItemMenu";
+import ShowcaseItemsGrid from "./ShowcaseItemsGrid";
 import type { ShowcaseNode } from "../types/domain";
 
 // One top-level Category rendered always expanded: a section header plus the
@@ -142,4 +142,4 @@ const countLabel = function countLabel(
     );
   };
 
-export { ShowcaseCategorySection };
+export default ShowcaseCategorySection;

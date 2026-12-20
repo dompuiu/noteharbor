@@ -1,16 +1,19 @@
 import type { NoteFormState, TextFieldName } from "./noteForm";
 import type { ScrapePreviewImage, ScrapePreviewResult } from "../types/api";
 import type { JsonValue } from "../types/domain";
-import { NOTE_FIELD_LABELS } from "./noteForm";
-import { chooseLazy } from "./chooseLazy";
-import { errorMessage } from "./errors";
-import { extractCatalogNumberFromPmNote } from "./pmgCatalogNumber";
-import { extractPmgDescriptionFields } from "./pmgDescription";
-import { textValue } from "./text";
+import chooseLazy from "./chooseLazy";
+import errorsModule from "./errors";
+import extractCatalogNumberFromPmNote from "./pmgCatalogNumber";
+import extractPmgDescriptionFields from "./pmgDescription";
+import noteFormModule from "./noteForm";
+import textValue from "./text";
 
+// eslint-disable-next-line import/no-named-export -- Named type export: the module default is its runtime value.
 export type ConflictDecision = "keep" | "replace";
+// eslint-disable-next-line import/no-named-export -- Named type export: the module default is its runtime value.
 export type ScrapeSummaryReason = "filled" | "match" | "kept";
 
+// eslint-disable-next-line import/no-named-export -- Named type export: the module default is its runtime value.
 export interface ScrapeConflict {
   fieldName: string;
   label: string;
@@ -18,11 +21,13 @@ export interface ScrapeConflict {
   scrapedValue: string;
 }
 
+// eslint-disable-next-line import/no-named-export -- Named type export: the module default is its runtime value.
 export interface ScrapeProgress {
   source: string;
   count: number;
 }
 
+// eslint-disable-next-line import/no-named-export -- Named type export: the module default is its runtime value.
 export interface ScrapeSummary {
   reason: ScrapeSummaryReason;
 }
@@ -39,7 +44,9 @@ interface ResolveScrapeFieldUpdateOptions {
   result: ScrapeResolution;
 }
 
-let formatPcgsGrade = function formatPcgsGrade(
+let { NOTE_FIELD_LABELS } = noteFormModule,
+  { errorMessage } = errorsModule,
+  formatPcgsGrade = function formatPcgsGrade(
     grade: string,
     hasPpq: boolean,
   ): string {
@@ -269,7 +276,7 @@ let formatPcgsGrade = function formatPcgsGrade(
     return data.banknote_details ?? data.details ?? undefined;
   };
 
-export const inferGradingCompany = function inferGradingCompany(
+const inferGradingCompany = function inferGradingCompany(
     url: string,
   ): "PMG" | "PCGS" | "TQG" | undefined {
     const lower = url.toLowerCase();
@@ -439,8 +446,19 @@ export const inferGradingCompany = function inferGradingCompany(
     return /Unable to reach the configured CDP|CDP browser .* unavailable|json\/version|Received no response from the chromium|Browser tab vanished/i.test(
       message,
     );
+  },
+  noteScrapeModule = {
+    formatScrapeSummary,
+    inferGradingCompany,
+    isCdpUnreachableError,
+    mapScrapedFields,
+    pendingScrapedImagesFromPreview,
+    planScrapeResult,
+    resolveScrapeUpdates,
+    urlHostname,
   };
 
+// eslint-disable-next-line import/no-named-export -- Named type export: the module default is its runtime value.
 export interface ScrapePlan {
   autoFillUpdates: Record<string, string>;
   conflicts: ScrapeConflict[];
@@ -450,3 +468,5 @@ export interface ScrapePlan {
   pendingImages: Record<string, string | undefined>;
   source: string;
 }
+
+export default noteScrapeModule;

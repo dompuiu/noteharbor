@@ -1,5 +1,7 @@
 import { describe, expect, test } from "vitest";
-import { dropPlacementAt, droppedOrder, steppedOrder } from "./reorderIds";
+import reorderIdsModule from "./reorderIds";
+
+let { dropPlacementAt, droppedOrder, steppedOrder } = reorderIdsModule;
 
 const THIRD_ROW_ID = 3,
   MISSING_ROW_ID = 9,

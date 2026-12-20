@@ -4,16 +4,19 @@ import type {
   SortDirection,
   TableColumn,
 } from "../types/domain";
-import {
-  columnsVisibleIn,
-  defaultSortKey,
-  getTableColumn,
-  hideableDataColumns,
-  searchColumnsFor,
-  tableColumns,
-} from "./tableColumns";
 import { useDeferredValue, useMemo } from "react";
-import { applyNoteView } from "./noteView";
+import noteViewModule from "./noteView";
+import tableColumnsModule from "./tableColumns";
+
+let {
+    columnsVisibleIn,
+    defaultSortKey,
+    getTableColumn,
+    hideableDataColumns,
+    searchColumnsFor,
+    tableColumns,
+  } = tableColumnsModule,
+  { applyNoteView } = noteViewModule;
 
 interface UseNoteViewOptions {
   conditions: FilterCondition[];
@@ -187,4 +190,4 @@ const useNoteViewColumns = function useNoteViewColumns(
     }
   };
 
-export { useNoteView };
+export default useNoteView;

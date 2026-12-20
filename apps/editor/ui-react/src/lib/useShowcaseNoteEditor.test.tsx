@@ -2,8 +2,10 @@ import { MemoryRouter, useLocation } from "react-router-dom";
 import type { Note, ShowcaseNode } from "../types/domain";
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { makeNote, makeShowcaseNode } from "../test/fixtures";
 import type { ReactNode } from "react";
+import fixturesModule from "../test/fixtures";
+
+let { makeNote, makeShowcaseNode } = fixturesModule;
 
 const { api, SHOWCASE_NODE_ID } = vi.hoisted(() => ({
   SHOWCASE_NODE_ID: 5,
@@ -12,9 +14,9 @@ const { api, SHOWCASE_NODE_ID } = vi.hoisted(() => ({
   },
 }));
 
-vi.mock("./api", () => api);
+vi.mock("./api", () => ({ default: api }));
 
-import { useShowcaseNoteEditor } from "./useShowcaseNoteEditor";
+import useShowcaseNoteEditor from "./useShowcaseNoteEditor";
 
 {
   const setup = function setup({

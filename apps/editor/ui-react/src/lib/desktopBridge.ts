@@ -3,7 +3,7 @@ import type { NoteHarborDesktop } from "../types/desktop";
 
 // The browser build has no bridge. The scrape launcher and the editor's text
 // Menu both check the two methods they call before using it.
-export const getDesktopBridge = function getDesktopBridge():
+const getDesktopBridge = function getDesktopBridge():
     | NoteHarborDesktop
     | undefined {
     if (typeof window === "undefined") {
@@ -35,4 +35,10 @@ export const getDesktopBridge = function getDesktopBridge():
       hasSelection:
         event.currentTarget.selectionStart !== event.currentTarget.selectionEnd,
     });
+  },
+  desktopBridgeModule = {
+    getDesktopBridge,
+    handleNoteEditorTextContextMenu,
   };
+
+export default desktopBridgeModule;

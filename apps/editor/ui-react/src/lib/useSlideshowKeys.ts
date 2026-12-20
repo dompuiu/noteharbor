@@ -1,13 +1,15 @@
-import { directionOf, hasModifierPressed, isNativeControl } from "./keyboard";
 import { useEffect, useLayoutEffect, useRef } from "react";
 import type { Direction } from "./keyboard";
 import type { Note } from "../types/domain";
 import type { PreviewItem } from "./slideshowPreview";
 import type { RefObject } from "react";
-import { isEditableElement } from "./editableElement";
-import { trapTabKey } from "./dialogFocus";
+import editableElementModule from "./editableElement";
+import keyboardModule from "./keyboard";
+import trapTabKey from "./dialogFocus";
 
-let runOptionalNoteAction = function runOptionalNoteAction(
+let { directionOf, hasModifierPressed, isNativeControl } = keyboardModule,
+  { isEditableElement } = editableElementModule,
+  runOptionalNoteAction = function runOptionalNoteAction(
     event: KeyboardEvent,
     action: ((noteId: number) => void) | undefined,
     noteId: number,
@@ -202,7 +204,7 @@ let runOptionalNoteAction = function runOptionalNoteAction(
 
 // The room's global shortcuts. A modified arrow is inert and left for the
 // Platform; the editable counter and a focused control keep their own keys.
-export const useSlideshowKeys = function useSlideshowKeys(
+const useSlideshowKeys = function useSlideshowKeys(
   options: SlideshowKeyOptions,
 ): void {
   // The listener subscribes once and reads the latest options through a ref,
@@ -240,7 +242,7 @@ export const useSlideshowKeys = function useSlideshowKeys(
   }, []);
 };
 
-export interface SlideshowKeyOptions {
+interface SlideshowKeyOptions {
   cancelMove: () => void;
   currentIndex: number;
   enabled: boolean;
@@ -264,3 +266,5 @@ type Rule = (
   direction: Direction | undefined,
   options: SlideshowKeyOptions,
 ) => boolean;
+
+export default useSlideshowKeys;

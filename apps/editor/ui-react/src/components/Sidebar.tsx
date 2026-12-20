@@ -1,12 +1,12 @@
-import { APP_VERSION } from "../lib/version";
-import { ItemIcon } from "./SidebarIcon";
+import APP_VERSION from "../lib/version";
 import type { RefObject } from "react";
-import { SidebarRow } from "./SidebarRow";
-import { useCollections } from "../lib/collections";
+import SidebarRow from "./SidebarRow";
+import collectionsModule from "../lib/collections";
+import showcasesModule from "../lib/showcases";
+import sidebarIconModule from "./SidebarIcon";
+import toastModule from "./Toast";
 import { useLocation } from "react-router-dom";
-import { useShowcases } from "../lib/showcases";
-import { useSidebarController } from "../lib/useSidebarController";
-import { useToastHost } from "./Toast";
+import useSidebarController from "../lib/useSidebarController";
 
 // The Editor's persistent chrome. It renders on every route beside the main
 // Region: a 64px rail of destination icons that expands to 288px on hover or
@@ -49,7 +49,11 @@ import { useToastHost } from "./Toast";
 // `useSidebarController`; this component paints the head, the groups and the
 // Footer.
 
-let sidebarDockClassName = function sidebarDockClassName(
+let { ItemIcon } = sidebarIconModule,
+  { useCollections } = collectionsModule,
+  { useShowcases } = showcasesModule,
+  { useToastHost } = toastModule,
+  sidebarDockClassName = function sidebarDockClassName(
     pinned: boolean,
     open: boolean,
   ): string {
@@ -225,4 +229,4 @@ const Sidebar = function Sidebar({ pageFocusRef }: SidebarProps) {
   );
 };
 
-export { Sidebar };
+export default Sidebar;

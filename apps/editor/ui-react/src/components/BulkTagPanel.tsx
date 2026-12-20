@@ -1,9 +1,9 @@
 import type { ComponentRef, RefObject } from "react";
-import { normalizeTag, tagKey } from "../lib/tags";
 import { useMemo, useRef, useState } from "react";
-import { BulkPanel } from "./BulkPanel";
+import BulkPanel from "./BulkPanel";
 import type { Note } from "../types/domain";
-import { TagsField } from "./TagsField";
+import tagsFieldModule from "./TagsField";
+import tagsModule from "../lib/tags";
 
 interface TagUnionRow {
   key: string;
@@ -29,7 +29,9 @@ interface BulkTagListSectionProps {
   stagedRemove: string[];
 }
 
-let selectedNotesNoun = function selectedNotesNoun(
+let { normalizeTag, tagKey } = tagsModule,
+  { TagsField } = tagsFieldModule,
+  selectedNotesNoun = function selectedNotesNoun(
     selectedCount: number,
   ): string {
     if (selectedCount === 1) {
@@ -252,7 +254,7 @@ let selectedNotesNoun = function selectedNotesNoun(
     );
   };
 
-export const BulkTagPanel = function BulkTagPanel({
+const BulkTagPanel = function BulkTagPanel({
   anchorRef,
   error = "",
   notes = [],
@@ -388,3 +390,5 @@ interface BulkTagPanelProps {
   vocabularyError?: string;
   vocabularyLoading?: boolean;
 }
+
+export default BulkTagPanel;

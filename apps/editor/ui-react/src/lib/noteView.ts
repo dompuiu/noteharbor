@@ -6,19 +6,10 @@ import type {
   SortDirection,
   TableColumn,
 } from "../types/domain";
-import {
-  columnSearchMatches,
-  dataColumns,
-  defaultSortKey,
-  getTableColumn,
-  matchesSearchQuery,
-  noteField,
-  tagsColumnKey,
-  validSortKeys,
-} from "./tableColumns";
-import { makeCondition } from "./tableFilters";
-import { matchesCatalogFamily } from "./catalogFamily";
-import { textValue } from "./text";
+import matchesCatalogFamily from "./catalogFamily";
+import tableColumnsModule from "./tableColumns";
+import tableFiltersModule from "./tableFilters";
+import textValue from "./text";
 
 // Filtering, sorting, and URL-condition helpers shared by the Table screen,
 // The All notes screen, and the Showcase note picker. The logic used to live
@@ -74,7 +65,18 @@ interface MarkAllConditionOptions {
 
 // One shared collator: same result as String.localeCompare with these
 // Options, without rebuilding the collator on every comparison.
-let rowSortCollator = new Intl.Collator(undefined, {
+let {
+    columnSearchMatches,
+    dataColumns,
+    defaultSortKey,
+    getTableColumn,
+    matchesSearchQuery,
+    noteField,
+    tagsColumnKey,
+    validSortKeys,
+  } = tableColumnsModule,
+  { makeCondition } = tableFiltersModule,
+  rowSortCollator = new Intl.Collator(undefined, {
     numeric: true,
     sensitivity: "base",
   }),
@@ -601,7 +603,7 @@ let rowSortCollator = new Intl.Collator(undefined, {
     return compareResolvedSortValues(left, right, sortDirection);
   };
 
-export const serializeConditions = function serializeConditions(
+const serializeConditions = function serializeConditions(
     conditions: readonly FilterCondition[] | undefined,
   ): string {
     return (conditions ?? [])
@@ -795,4 +797,16 @@ export const serializeConditions = function serializeConditions(
     }
 
     return [...others, makeCondition(tagsColumnKey as FilterField, tagName)];
+  },
+  noteViewModule = {
+    addTagCondition,
+    applyNoteView,
+    filterNotesByConditions,
+    marksForNote,
+    noteOrderValue,
+    parseConditionsParam,
+    serializeConditions,
+    sortNotesBySort,
   };
+
+export default noteViewModule;

@@ -1,6 +1,8 @@
 import type { Showcase, ShowcaseNode } from "../types/domain";
-import { entryCountLabel, placesCategory } from "../lib/showcaseDuplicate";
 import type { DuplicateTreeState } from "../lib/showcaseDuplicate";
+import showcaseDuplicateModule from "../lib/showcaseDuplicate";
+
+let { entryCountLabel, placesCategory } = showcaseDuplicateModule;
 
 interface ShowcaseDuplicateChoicesProps {
   busy: boolean;
@@ -14,7 +16,7 @@ interface ShowcaseDuplicateChoicesProps {
 
 // The target Showcase list. A Category copy disables a target that already
 // Places the same category label.
-export const ShowcaseDuplicateChoices = function ShowcaseDuplicateChoices({
+const ShowcaseDuplicateChoices = function ShowcaseDuplicateChoices({
     busy,
     headingId,
     isGrouping,
@@ -141,6 +143,10 @@ export const ShowcaseDuplicateChoices = function ShowcaseDuplicateChoices({
         )}
       </div>
     );
+  },
+  showcaseDuplicateChoicesModule = {
+    ShowcaseDuplicateChoices,
+    ShowcaseDuplicateParents,
   };
 
 interface ShowcaseDuplicateParentsProps {
@@ -152,3 +158,5 @@ interface ShowcaseDuplicateParentsProps {
   onRetry: () => void;
   onSelect: (parentId: number) => void;
 }
+
+export default showcaseDuplicateChoicesModule;

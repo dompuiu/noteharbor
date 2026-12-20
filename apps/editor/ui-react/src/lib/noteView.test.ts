@@ -1,9 +1,14 @@
-import { applyNoteView, sortNotesBySort } from "./noteView";
 import { describe, expect, test } from "vitest";
 import type { Note } from "../types/domain";
-import { dataColumns } from "./tableColumns";
-import { makeCondition } from "./tableFilters";
-import { makeNote } from "../test/fixtures";
+import fixturesModule from "../test/fixtures";
+import noteViewModule from "./noteView";
+import tableColumnsModule from "./tableColumns";
+import tableFiltersModule from "./tableFilters";
+
+let { applyNoteView, sortNotesBySort } = noteViewModule,
+  { dataColumns } = tableColumnsModule,
+  { makeCondition } = tableFiltersModule,
+  { makeNote } = fixturesModule;
 
 const THIRD_NOTE_ID = 3,
   FOURTH_NOTE_ID = 4,

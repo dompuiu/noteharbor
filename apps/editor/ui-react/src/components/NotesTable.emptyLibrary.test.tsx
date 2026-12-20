@@ -1,13 +1,17 @@
-import { CATALOG_ROUTES, NEW_COLLECTION_ID } from "../lib/routes";
 import { MemoryRouter, useLocation } from "react-router-dom";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
-import { NotesTable } from "./NotesTable";
+import NotesTable from "./NotesTable";
+import routesModule from "../lib/routes";
+
+let { CATALOG_ROUTES, NEW_COLLECTION_ID } = routesModule;
 
 vi.mock("../lib/api", () => ({
-  deleteNote: vi.fn(),
-  getNotes: vi.fn(),
-  reorderNotes: vi.fn(),
+  default: {
+    deleteNote: vi.fn(),
+    getNotes: vi.fn(),
+    reorderNotes: vi.fn(),
+  },
 }));
 
 const ROW_HEIGHT = 43,
@@ -31,7 +35,7 @@ const ROW_HEIGHT = 43,
   };
 
 vi.mock("../lib/useVirtualizer", () => ({
-  useVirtualizer: ({ count }: { count: number }) => ({
+  default: ({ count }: { count: number }) => ({
     getTotalSize: () => count * ROW_HEIGHT,
     getVirtualItems: () =>
       Array.from({ length: count }, (_, index) => ({

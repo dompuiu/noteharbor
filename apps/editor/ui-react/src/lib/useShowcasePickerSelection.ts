@@ -11,7 +11,7 @@ interface UseShowcasePickerSelectionOptions {
 
 // The picker's accumulated selection. It survives a filter change, while the
 // Header checkbox mirrors only the visible window.
-export const useShowcasePickerSelection = function useShowcasePickerSelection({
+const useShowcasePickerSelection = function useShowcasePickerSelection({
   addedIds,
   singleSelect,
   visible,
@@ -110,3 +110,5 @@ export const useShowcasePickerSelection = function useShowcasePickerSelection({
     toggleSelectAllVisible,
   };
 };
+
+export default useShowcasePickerSelection;

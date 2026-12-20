@@ -1,5 +1,8 @@
 import { afterEach, describe, expect, test, vi } from "vitest";
-import {
+import apiModule from "./api";
+import textValue from "./text";
+
+let {
   createCatalogEntry,
   createShowcase,
   deleteShowcase,
@@ -8,8 +11,7 @@ import {
   moveNode,
   renameShowcase,
   reorderShowcases,
-} from "./api";
-import { textValue } from "./text";
+} = apiModule;
 
 const HTTP_OK = 200,
   HTTP_CREATED = 201,

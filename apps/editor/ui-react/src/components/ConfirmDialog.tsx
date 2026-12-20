@@ -200,6 +200,10 @@ const handleConfirmEscapeKey = function handleConfirmEscapeKey(
         };
       }
     }
+  },
+  confirmDialogModule = {
+    ConfirmDialog,
+    useConfirmation,
   };
 
 interface ConfirmationRequest {
@@ -213,4 +217,4 @@ interface ConfirmationApi {
   isOpen: boolean;
 }
 
-export { ConfirmDialog, useConfirmation };
+export default confirmDialogModule;

@@ -1,32 +1,49 @@
 import { MemoryRouter, useLocation } from "react-router-dom";
 import { act, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, test, vi } from "vitest";
-import { makeCollection, makeNote, makeTag } from "../test/fixtures";
 import type { Note } from "../types/domain";
-import { NotesTable } from "./NotesTable";
+import NotesTable from "./NotesTable";
 import type { UserEvent } from "@testing-library/user-event";
-import { chooseSelectOption } from "../test/selectField";
+import fixturesModule from "../test/fixtures";
+import selectFieldModule from "../test/selectField";
 import userEvent from "@testing-library/user-event";
 
+var { makeCollection, makeNote, makeTag } = fixturesModule,
+  { chooseSelectOption } = selectFieldModule,
+  {
+    createNote,
+    deleteNote,
+    getNote,
+    getNotes,
+    getTags,
+    moveNote,
+    reorderNotes,
+    updateNote,
+  } = apiModule;
+
 vi.mock("../lib/api", () => ({
-  createNote: vi.fn(),
-  deleteNote: vi.fn(),
-  getNote: vi.fn(),
-  getNotes: vi.fn(),
-  getTags: vi.fn(),
-  moveNote: vi.fn(),
-  reorderNotes: vi.fn(),
-  scrapePreview: vi.fn(),
-  updateNote: vi.fn(),
+  default: {
+    createNote: vi.fn(),
+    deleteNote: vi.fn(),
+    getNote: vi.fn(),
+    getNotes: vi.fn(),
+    getTags: vi.fn(),
+    moveNote: vi.fn(),
+    reorderNotes: vi.fn(),
+    scrapePreview: vi.fn(),
+    updateNote: vi.fn(),
+  },
 }));
 
 vi.mock("../lib/collections", () => ({
-  useCollections: () => ({
-    collections: [
-      { id: 1, is_default: 1, name: "Test" },
-      { id: 2, is_default: 0, name: "Archive" },
-    ],
-  }),
+  default: {
+    useCollections: () => ({
+      collections: [
+        { id: 1, is_default: 1, name: "Test" },
+        { id: 2, is_default: 0, name: "Archive" },
+      ],
+    }),
+  },
 }));
 
 const { ROW_HEIGHT } = vi.hoisted(() => ({ ROW_HEIGHT: 43 })),
@@ -246,7 +263,7 @@ const { ROW_HEIGHT } = vi.hoisted(() => ({ ROW_HEIGHT: 43 })),
   };
 
 vi.mock("../lib/useVirtualizer", () => ({
-  useVirtualizer: ({ count }: { count: number }) => ({
+  default: ({ count }: { count: number }) => ({
     getTotalSize: () => count * ROW_HEIGHT,
     getVirtualItems: () =>
       Array.from({ length: count }, (_, index) => ({
@@ -262,20 +279,12 @@ vi.mock("../lib/useVirtualizer", () => ({
   }),
 }));
 
-import {
-  createNote,
-  deleteNote,
-  getNote,
-  getNotes,
-  getTags,
-  moveNote,
-  reorderNotes,
-  updateNote,
-} from "../lib/api";
+import apiModule from "../lib/api";
 
 // The collection the table reads from. The CRUD mocks below mutate it so a
 // Post-save refetch (the create flow reorders the note into place) sees the
 // Same collection the table is about to show.
+
 let notesDb: Note[];
 
 class FakeResizeObserver {

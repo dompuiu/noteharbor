@@ -33,7 +33,7 @@ let noteCountLabel = function noteCountLabel(count: number): string {
 
 // The counts above the card and the collection picker's options, both derived
 // From the fetched library.
-export const useAllNotesCounts = function useAllNotesCounts({
+const useAllNotesCounts = function useAllNotesCounts({
   collections,
   notes,
   shownCount,
@@ -87,3 +87,5 @@ export const useAllNotesCounts = function useAllNotesCounts({
     };
   }
 };
+
+export default useAllNotesCounts;

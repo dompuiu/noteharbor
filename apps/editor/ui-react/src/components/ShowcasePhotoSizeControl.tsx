@@ -1,6 +1,8 @@
-import { PHOTO_SIZE_OPTIONS } from "../lib/photoSize";
 import type { KeyboardEvent as ReactKeyboardEvent } from "react";
+import photoSizeModule from "../lib/photoSize";
 import { useId } from "react";
+
+let { PHOTO_SIZE_OPTIONS } = photoSizeModule;
 
 interface ShowcasePhotoSizeControlProps {
   onArrowDown?: () => void;
@@ -79,4 +81,4 @@ const ShowcasePhotoSizeControl = function ShowcasePhotoSizeControl({
   );
 };
 
-export { ShowcasePhotoSizeControl };
+export default ShowcasePhotoSizeControl;

@@ -152,4 +152,4 @@ interface UsePacedMoveResult {
   walking: boolean;
 }
 
-export { usePacedMove };
+export default usePacedMove;

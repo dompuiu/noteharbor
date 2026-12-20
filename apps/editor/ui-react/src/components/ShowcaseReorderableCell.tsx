@@ -323,4 +323,4 @@ const reorderDropPlacement = function reorderDropPlacement(
     );
   };
 
-export { ShowcaseReorderableCell };
+export default ShowcaseReorderableCell;

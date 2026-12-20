@@ -1,7 +1,7 @@
 import type { Dispatch, RefObject, SetStateAction } from "react";
 import { useEffect, useRef, useState } from "react";
 
-export interface ThumbPreviewState {
+interface ThumbPreviewState {
   noteId: number;
   top: number | undefined;
   left: number | undefined;
@@ -113,7 +113,7 @@ let THUMB_PREVIEW_MARGIN = 8,
 // The one preview bubble the table hosts in a portal. Rows register their
 // Thumbnail element here; the bubble follows the pointer row and is repositioned
 // Against the scrollport so it never runs under the header or past the last row.
-export const useThumbPreview = function useThumbPreview({
+const useThumbPreview = function useThumbPreview({
   tableScrollRef,
 }: UseThumbPreviewOptions) {
   const thumbPreviewElementMapRef = useRef(new Map<number, HTMLElement>()),
@@ -160,3 +160,5 @@ export const useThumbPreview = function useThumbPreview({
 interface UseThumbPreviewOptions {
   tableScrollRef: RefObject<HTMLElement | null>;
 }
+
+export default useThumbPreview;

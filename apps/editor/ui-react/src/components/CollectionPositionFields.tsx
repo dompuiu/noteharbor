@@ -1,13 +1,13 @@
 import type { Collection, Note } from "../types/domain";
 import type { ChangeEvent as ReactChangeEvent, ReactNode } from "react";
 import type { PositionMode } from "../lib/noteForm";
-import { PositionPicker } from "./PositionPicker";
-import { SelectField } from "./SelectField";
+import PositionPicker from "./PositionPicker";
+import SelectField from "./SelectField";
 import { useId } from "react";
 // eslint-disable-next-line unicorn/prefer-export-from -- needsPositionReference is used locally and re-exported
-import { needsPositionReference } from "../lib/noteForm";
+import noteFormModule from "../lib/noteForm";
 
-export type { PositionMode } from "../lib/noteForm";
+let { needsPositionReference } = noteFormModule;
 
 // SelectField is still untyped, so its `options` default narrows that prop to
 // `never[]`. Keep the real option shapes here and pin the boundary until the
@@ -232,6 +232,10 @@ const positionOptionsFor = function positionOptionsFor(
         </label>
       </>
     );
+  },
+  collectionPositionFieldsModule = {
+    CollectionPositionFields,
+    needsPositionReference,
   };
 
-export { CollectionPositionFields, needsPositionReference };
+export default collectionPositionFieldsModule;

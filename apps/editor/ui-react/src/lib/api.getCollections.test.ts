@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, test, vi } from "vitest";
-import { getCollections } from "./api";
+import apiModule from "./api";
+
+let { getCollections } = apiModule;
 
 const HTTP_OK = 200,
   HTTP_REDIRECT = 300,

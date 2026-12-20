@@ -3,7 +3,7 @@
 // A row above to move to. Requiring the row element to actually hold focus
 // Keeps stale focus memory (e.g. after clicking a button) from hijacking the
 // Key, and a missing row focus keeps the old clamp-to-first-row behaviour.
-export const shouldHandOffToFilters = function shouldHandOffToFilters({
+const shouldHandOffToFilters = function shouldHandOffToFilters({
   activeElement,
   currentIndex,
   offset,
@@ -21,3 +21,5 @@ export const shouldHandOffToFilters = function shouldHandOffToFilters({
     rowElement === activeElement
   );
 };
+
+export default shouldHandOffToFilters;

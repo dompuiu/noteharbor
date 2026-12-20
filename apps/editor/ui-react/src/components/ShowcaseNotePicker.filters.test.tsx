@@ -4,20 +4,21 @@ import { MemoryRouter } from "react-router-dom";
 import type { UserEvent } from "@testing-library/user-event";
 import userEvent from "@testing-library/user-event";
 
+var { chooseFilterField, filterFieldButton } = filterBarModule,
+  { makeCollection, makeNote, makeShowcaseNode, makeTag } = fixturesModule,
+  { getAllNotes } = apiModule;
+
 vi.mock("../lib/api", () => ({
-  getAllNotes: vi.fn(),
+  default: {
+    getAllNotes: vi.fn(),
+  },
 }));
 
-import { chooseFilterField, filterFieldButton } from "../test/filterBar";
-import {
-  makeCollection,
-  makeNote,
-  makeShowcaseNode,
-  makeTag,
-} from "../test/fixtures";
 import type { Note } from "../types/domain";
-import { ShowcaseNotePicker } from "./ShowcaseNotePicker";
-import { getAllNotes } from "../lib/api";
+import ShowcaseNotePicker from "./ShowcaseNotePicker";
+import apiModule from "../lib/api";
+import filterBarModule from "../test/filterBar";
+import fixturesModule from "../test/fixtures";
 
 const note = function note(id: number, overrides: Partial<Note> = {}): Note {
     return makeNote({

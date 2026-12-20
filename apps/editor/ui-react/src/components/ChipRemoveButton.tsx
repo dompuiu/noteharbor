@@ -9,7 +9,7 @@ interface ChipRemoveButtonProps {
   title?: string;
 }
 
-export const ChipRemoveButton = function ChipRemoveButton({
+const ChipRemoveButton = function ChipRemoveButton({
   label,
   onClick,
   title,
@@ -35,3 +35,5 @@ export const ChipRemoveButton = function ChipRemoveButton({
     </button>
   );
 };
+
+export default ChipRemoveButton;

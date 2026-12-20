@@ -1,9 +1,8 @@
 import { beforeEach, describe, expect, test } from "vitest";
-import {
-  loadSidebarPinned,
-  saveSidebarPinned,
-  sidebarPinStorageKey,
-} from "./sidebarPin";
+import sidebarPinModule from "./sidebarPin";
+
+const { loadSidebarPinned, saveSidebarPinned, sidebarPinStorageKey } =
+  sidebarPinModule;
 
 beforeEach(() => {
   window.localStorage.clear();

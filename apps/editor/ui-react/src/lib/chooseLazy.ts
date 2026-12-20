@@ -1,5 +1,5 @@
 // Evaluate one of two lazy branches without a ternary expression.
-export const chooseLazy = function chooseLazy<T>(
+const chooseLazy = function chooseLazy<T>(
   condition: unknown,
   whenTrue: () => T,
   whenFalse: () => T,
@@ -9,3 +9,5 @@ export const chooseLazy = function chooseLazy<T>(
   }
   return whenFalse();
 };
+
+export default chooseLazy;

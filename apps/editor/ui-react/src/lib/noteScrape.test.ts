@@ -1,14 +1,17 @@
 import { describe, expect, test } from "vitest";
-import {
-  formatScrapeSummary,
-  inferGradingCompany,
-  mapScrapedFields,
-  pendingScrapedImagesFromPreview,
-  planScrapeResult,
-  resolveScrapeUpdates,
-  urlHostname,
-} from "./noteScrape";
-import { emptyNoteForm } from "./noteForm";
+import noteFormModule from "./noteForm";
+import noteScrapeModule from "./noteScrape";
+
+let {
+    formatScrapeSummary,
+    inferGradingCompany,
+    mapScrapedFields,
+    pendingScrapedImagesFromPreview,
+    planScrapeResult,
+    resolveScrapeUpdates,
+    urlHostname,
+  } = noteScrapeModule,
+  { emptyNoteForm } = noteFormModule;
 
 const planExampleScrape = function planExampleScrape() {
   return planScrapeResult({

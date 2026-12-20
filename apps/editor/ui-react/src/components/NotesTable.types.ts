@@ -5,7 +5,7 @@ import type {
 } from "react";
 import type { Collection } from "../types/domain";
 
-export interface NotesTableProps {
+export default interface NotesTableProps {
   collection: Collection | undefined;
   /** Null on the unsaved-collection draft route. */
   collectionId: number | undefined;

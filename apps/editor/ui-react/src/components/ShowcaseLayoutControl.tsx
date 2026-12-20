@@ -1,6 +1,8 @@
-import { CATALOG_LAYOUT_OPTIONS } from "../lib/catalogLayout";
 import type { KeyboardEvent as ReactKeyboardEvent } from "react";
+import catalogLayoutModule from "../lib/catalogLayout";
 import { useId } from "react";
+
+let { CATALOG_LAYOUT_OPTIONS } = catalogLayoutModule;
 
 interface ShowcaseLayoutControlProps {
   onArrowDown?: () => void;
@@ -157,4 +159,4 @@ const LayoutIcon = function LayoutIcon({ name }: LayoutIconProps) {
     );
   };
 
-export { ShowcaseLayoutControl };
+export default ShowcaseLayoutControl;

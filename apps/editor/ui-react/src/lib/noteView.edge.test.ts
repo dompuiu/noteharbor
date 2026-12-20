@@ -1,14 +1,19 @@
 import type { FilterCondition, FilterField } from "../types/domain";
-import {
-  addTagCondition,
-  filterNotesByConditions,
-  parseConditionsParam,
-  sortNotesBySort,
-} from "./noteView";
-import { dataColumns, tagsColumnKey } from "./tableColumns";
 import { describe, expect, test } from "vitest";
-import { makeNote, makeTag } from "../test/fixtures";
-import { makeCondition } from "./tableFilters";
+import fixturesModule from "../test/fixtures";
+import noteViewModule from "./noteView";
+import tableColumnsModule from "./tableColumns";
+import tableFiltersModule from "./tableFilters";
+
+let {
+    addTagCondition,
+    filterNotesByConditions,
+    parseConditionsParam,
+    sortNotesBySort,
+  } = noteViewModule,
+  { dataColumns, tagsColumnKey } = tableColumnsModule,
+  { makeNote, makeTag } = fixturesModule,
+  { makeCondition } = tableFiltersModule;
 
 const tagsField = tagsColumnKey as FilterField;
 

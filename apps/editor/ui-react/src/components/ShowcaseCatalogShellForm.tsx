@@ -1,14 +1,13 @@
 import type { ComponentType, FormEvent } from "react";
-import {
-  catalogEntryCaption,
-  catalogEntryIdentity,
-  normalizeCatalogEntry,
-} from "../lib/showcaseTree";
 import { useRef, useState } from "react";
 import type { CatalogEntry } from "../types/domain";
-import { ShowcaseCardNotes } from "./ShowcaseCardNotes";
-import { ShowcaseCatalogWell } from "./ShowcaseCatalogWell";
-import { textValue } from "../lib/text";
+import ShowcaseCardNotes from "./ShowcaseCardNotes";
+import ShowcaseCatalogWell from "./ShowcaseCatalogWell";
+import showcaseTreeModule from "../lib/showcaseTree";
+import textValue from "../lib/text";
+
+let { catalogEntryCaption, catalogEntryIdentity, normalizeCatalogEntry } =
+  showcaseTreeModule;
 
 // ShowcaseCatalogWell is still untyped; the form passes it the preview's
 // Identity and the card grid passes no identity.
@@ -328,4 +327,4 @@ interface ShowcaseCatalogShellFormProps {
   submitLabel?: string;
 }
 
-export { ShowcaseCatalogShellForm };
+export default ShowcaseCatalogShellForm;

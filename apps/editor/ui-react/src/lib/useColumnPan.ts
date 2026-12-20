@@ -1,10 +1,3 @@
-import {
-  COLUMN_PAN_THRESHOLD_PX,
-  clampColumnScrollLeft,
-  columnPanScrollLeft,
-  isColumnPanShadowVisible,
-  isColumnPanTarget,
-} from "./tableColumnPan";
 import type {
   MouseEvent as ReactMouseEvent,
   PointerEvent as ReactPointerEvent,
@@ -17,7 +10,16 @@ import {
   useRef,
   useState,
 } from "react";
-import { useDependencyVersion } from "./useDependencyVersion";
+import tableColumnPanModule from "./tableColumnPan";
+import useDependencyVersion from "./useDependencyVersion";
+
+let {
+  COLUMN_PAN_THRESHOLD_PX,
+  clampColumnScrollLeft,
+  columnPanScrollLeft,
+  isColumnPanShadowVisible,
+  isColumnPanTarget,
+} = tableColumnPanModule;
 
 interface ColumnPanState {
   active: boolean;
@@ -40,7 +42,7 @@ interface UseColumnPanOptions {
 // `measureDeps` names the values that change the rendered column widths (the
 // Table's measured width, the visible columns, the scrollbar gutter); the hook
 // Re-checks whether the columns overflow whenever one of them changes.
-export const useColumnPan = function useColumnPan({
+const useColumnPan = function useColumnPan({
   measureDeps = [],
   onPanEnd,
   scrollRef,
@@ -340,3 +342,5 @@ export const useColumnPan = function useColumnPan({
     syncColumnScroll,
   };
 };
+
+export default useColumnPan;

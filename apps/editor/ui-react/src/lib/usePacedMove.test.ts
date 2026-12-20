@@ -1,6 +1,6 @@
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { usePacedMove } from "./usePacedMove";
+import usePacedMove from "./usePacedMove";
 
 const DEFAULT_INTERVAL_MS = 200,
   DEFAULT_SETTLE_MS = 300,

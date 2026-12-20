@@ -1,13 +1,11 @@
 import type { CSSProperties, FormEvent } from "react";
-import {
-  findNodeById,
-  findNodeIdPath,
-  findParentId,
-  showcaseNodeLabel,
-} from "../lib/showcaseTree";
-import { ShowcaseDialog } from "./ShowcaseDialog";
+import ShowcaseDialog from "./ShowcaseDialog";
 import type { ShowcaseNode } from "../types/domain";
+import showcaseTreeModule from "../lib/showcaseTree";
 import { useState } from "react";
+
+let { findNodeById, findNodeIdPath, findParentId, showcaseNodeLabel } =
+  showcaseTreeModule;
 
 interface MoveDestinationRow {
   id: number | undefined;
@@ -309,4 +307,4 @@ const destinationRowKind = function destinationRowKind(
     );
   };
 
-export { ShowcaseMoveDialog };
+export default ShowcaseMoveDialog;

@@ -1,7 +1,9 @@
 import type { RefObject } from "react";
-import { isEditableElement } from "./editableElement";
-import { useFocusTrap } from "./useFocusTrap";
-import { useWindowShortcuts } from "./useWindowShortcuts";
+import editableElementModule from "./editableElement";
+import useFocusTrap from "./useFocusTrap";
+import useWindowShortcuts from "./useWindowShortcuts";
+
+let { isEditableElement } = editableElementModule;
 
 interface UseShowcasePickerModalOptions {
   embedded: boolean;
@@ -13,7 +15,7 @@ interface UseShowcasePickerModalOptions {
 // The picker's window-level keys: `/` reaches the one filter input from
 // Anywhere in the popup; standalone, Escape dismisses the modal and Tab stays
 // Inside it. Embedded, the Add dialog owns both.
-export const useShowcasePickerModal = function useShowcasePickerModal({
+const useShowcasePickerModal = function useShowcasePickerModal({
   embedded,
   filterBarRef,
   onClose,
@@ -47,3 +49,5 @@ export const useShowcasePickerModal = function useShowcasePickerModal({
     focusTrap,
   ]);
 };
+
+export default useShowcasePickerModal;

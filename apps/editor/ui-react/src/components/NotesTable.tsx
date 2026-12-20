@@ -1,10 +1,5 @@
 import type { ReactNode, RefObject } from "react";
 import {
-  conditionsFromRoute,
-  emptyTableRoute,
-  parseTableHash,
-} from "../lib/tableRoute";
-import {
   useCallback,
   useEffect,
   useEffectEvent,
@@ -14,40 +9,45 @@ import {
   useState,
 } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import { AddNoteButton } from "./AddNoteButton";
-import { NotesTableBody } from "./NotesTableBody";
+import AddNoteButton from "./AddNoteButton";
+import NotesTableBody from "./NotesTableBody";
 import type { NotesTableController } from "./NotesTableView";
-import { NotesTableLayers } from "./NotesTableLayers";
+import NotesTableLayers from "./NotesTableLayers";
 import type { TableRoute } from "../lib/tableRoute";
 import type { ToastHandle } from "../types/ui";
-import { hideableColumns } from "../lib/tableColumns";
-import { isEmptyLibrary } from "../lib/libraryState";
-import { selectedRunFor } from "../lib/noteRuns";
-import { useBulkNoteEditing } from "../lib/useBulkNoteEditing";
-import { useCollectionRename } from "../lib/useCollectionRename";
-import { useConfirmation } from "./ConfirmDialog";
-import { useNoteEditorController } from "../lib/useNoteEditorController";
-import { useNoteView } from "../lib/useNoteView";
-import { useNotesTable } from "../lib/useNotesTable";
-import { useTableCommands } from "../lib/useTableCommands";
-import { useTableDragScroll } from "../lib/useTableDragScroll";
-import { useTableFilters } from "../lib/useTableFilters";
-import { useTableFocusGlue } from "../lib/useTableFocusGlue";
-import { useTableNoteDeletion } from "../lib/useTableNoteDeletion";
-import { useTableNotes } from "../lib/useTableNotes";
-import { useTableRefs } from "../lib/useTableRefs";
-import { useTableReorder } from "../lib/useTableReorder";
-import { useTableRowHandlers } from "../lib/useTableRowHandlers";
-import { useTableSelection } from "../lib/useTableSelection";
-import { useTableShortcuts } from "../lib/useTableShortcuts";
-import { useTableSlideshow } from "../lib/useTableSlideshow";
-import { useTableViewState } from "../lib/useTableViewState";
-import { useThumbPreview } from "../lib/useThumbPreview";
-import { useToastHost } from "./Toast";
+import confirmDialogModule from "./ConfirmDialog";
+import isEmptyLibrary from "../lib/libraryState";
+import noteRunsModule from "../lib/noteRuns";
+import tableColumnsModule from "../lib/tableColumns";
+import tableRouteModule from "../lib/tableRoute";
+import toastModule from "./Toast";
+import useBulkNoteEditing from "../lib/useBulkNoteEditing";
+import useCollectionRename from "../lib/useCollectionRename";
+import useNoteEditorController from "../lib/useNoteEditorController";
+import useNoteView from "../lib/useNoteView";
+import useNotesTable from "../lib/useNotesTable";
+import useTableCommands from "../lib/useTableCommands";
+import useTableDragScroll from "../lib/useTableDragScroll";
+import useTableFilters from "../lib/useTableFilters";
+import useTableFocusGlue from "../lib/useTableFocusGlue";
+import useTableNoteDeletion from "../lib/useTableNoteDeletion";
+import useTableNotes from "../lib/useTableNotes";
+import useTableRefs from "../lib/useTableRefs";
+import useTableReorder from "../lib/useTableReorder";
+import useTableRowHandlers from "../lib/useTableRowHandlers";
+import useTableSelection from "../lib/useTableSelection";
+import useTableShortcuts from "../lib/useTableShortcuts";
+import useTableSlideshow from "../lib/useTableSlideshow";
+import useTableViewState from "../lib/useTableViewState";
+import useThumbPreview from "../lib/useThumbPreview";
 
-import type { NotesTableProps } from "./NotesTable.types";
+import type NotesTableProps from "./NotesTable.types";
 
-export type { NotesTableProps } from "./NotesTable.types";
+let { conditionsFromRoute, emptyTableRoute, parseTableHash } = tableRouteModule,
+  { hideableColumns } = tableColumnsModule,
+  { selectedRunFor } = noteRunsModule,
+  { useConfirmation } = confirmDialogModule,
+  { useToastHost } = toastModule;
 
 const clearCursorSelection = function clearCursorSelection(
     focusedRowIdRef: NotesTableController["cursor"]["focusedRowIdRef"],
@@ -1523,4 +1523,4 @@ const clearCursorSelection = function clearCursorSelection(
     );
   };
 
-export { NotesTable };
+export default NotesTable;

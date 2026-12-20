@@ -6,14 +6,6 @@ import type {
   TableColumn,
 } from "../types/domain";
 import {
-  allNotesColumns,
-  allNotesDefaultSortKey,
-  hideableAllNotesColumnKeys,
-  hideableAllNotesColumns,
-  lastVisibleAllNotesDataColumnKey,
-} from "../lib/allNotesColumns";
-import { columnsVisibleIn, searchColumnsFor } from "../lib/tableColumns";
-import {
   useCallback,
   useDeferredValue,
   useEffect,
@@ -21,23 +13,25 @@ import {
   useRef,
   useState,
 } from "react";
-import { AllNotesEmptyContent } from "./AllNotesEmptyContent";
-import { AllNotesLoadState } from "./AllNotesLoadState";
-import { AllNotesTable } from "./AllNotesTable";
-import { NoteEditForm } from "./NoteEditForm";
-import { Slideshow } from "./Slideshow";
-import { applyNoteView } from "../lib/noteView";
-import { collectTagNames } from "../lib/tagNames";
-import { isEditableElement } from "../lib/editableElement";
-import { previewKinds } from "../lib/tableRoute";
-import { useAllNotes } from "../lib/useAllNotes";
-import { useAllNotesCounts } from "../lib/useAllNotesCounts";
-import { useAllNotesRoute } from "../lib/useAllNotesRoute";
-import { useAllNotesSlideshow } from "../lib/useAllNotesSlideshow";
-import { useAllNotesTableState } from "../lib/useAllNotesTableState";
-import { useCollections } from "../lib/collections";
-import { useConfirmation } from "./ConfirmDialog";
-import { useToastHost } from "./Toast";
+import AllNotesEmptyContent from "./AllNotesEmptyContent";
+import AllNotesLoadState from "./AllNotesLoadState";
+import AllNotesTable from "./AllNotesTable";
+import NoteEditForm from "./NoteEditForm";
+import Slideshow from "./Slideshow";
+import allNotesColumnsModule from "../lib/allNotesColumns";
+import collectTagNames from "../lib/tagNames";
+import collectionsModule from "../lib/collections";
+import confirmDialogModule from "./ConfirmDialog";
+import editableElementModule from "../lib/editableElement";
+import noteViewModule from "../lib/noteView";
+import tableColumnsModule from "../lib/tableColumns";
+import tableRouteModule from "../lib/tableRoute";
+import toastModule from "./Toast";
+import useAllNotes from "../lib/useAllNotes";
+import useAllNotesCounts from "../lib/useAllNotesCounts";
+import useAllNotesRoute from "../lib/useAllNotesRoute";
+import useAllNotesSlideshow from "../lib/useAllNotesSlideshow";
+import useAllNotesTableState from "../lib/useAllNotesTableState";
 
 interface ViewInputs {
   collectionId: number | undefined;
@@ -49,7 +43,21 @@ interface ViewInputs {
   sortKey: string | undefined;
 }
 
-let isOverlayKeyEventTarget = function isOverlayKeyEventTarget(
+let {
+    allNotesColumns,
+    allNotesDefaultSortKey,
+    hideableAllNotesColumnKeys,
+    hideableAllNotesColumns,
+    lastVisibleAllNotesDataColumnKey,
+  } = allNotesColumnsModule,
+  { columnsVisibleIn, searchColumnsFor } = tableColumnsModule,
+  { applyNoteView } = noteViewModule,
+  { isEditableElement } = editableElementModule,
+  { previewKinds } = tableRouteModule,
+  { useCollections } = collectionsModule,
+  { useConfirmation } = confirmDialogModule,
+  { useToastHost } = toastModule,
+  isOverlayKeyEventTarget = function isOverlayKeyEventTarget(
     event: KeyboardEvent,
   ): boolean {
     return (
@@ -76,7 +84,7 @@ let isOverlayKeyEventTarget = function isOverlayKeyEventTarget(
     return true;
   };
 
-export const AllNotesScreen = function AllNotesScreen() {
+const AllNotesScreen = function AllNotesScreen() {
   const {
       collections,
       collectionsError,
@@ -503,3 +511,5 @@ export const AllNotesScreen = function AllNotesScreen() {
     );
   }
 };
+
+export default AllNotesScreen;

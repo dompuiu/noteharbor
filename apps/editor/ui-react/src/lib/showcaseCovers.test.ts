@@ -1,7 +1,9 @@
 import type { Note, ShowcaseNode } from "../types/domain";
 import { describe, expect, test } from "vitest";
-import { makeNote, makeShowcaseNode } from "../test/fixtures";
-import { resolveGroupingCover } from "./showcaseCovers";
+import fixturesModule from "../test/fixtures";
+import resolveGroupingCover from "./showcaseCovers";
+
+let { makeNote, makeShowcaseNode } = fixturesModule;
 
 const THIRD_NODE_ID = 3,
   NESTED_NOTE_NODE_ID = 20,

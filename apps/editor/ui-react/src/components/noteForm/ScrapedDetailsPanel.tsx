@@ -1,12 +1,14 @@
 import type { JsonValue } from "../../types/domain";
-import { jsonObjectEntries } from "../../lib/noteForm";
-import { textValue } from "../../lib/text";
+import noteFormModule from "../../lib/noteForm";
+import textValue from "../../lib/text";
+
+let { jsonObjectEntries } = noteFormModule;
 
 interface ScrapedDetailsPanelProps {
   scrapeDetails: JsonValue | undefined;
 }
 
-export const ScrapedDetailsPanel = function ScrapedDetailsPanel({
+const ScrapedDetailsPanel = function ScrapedDetailsPanel({
   scrapeDetails,
 }: ScrapedDetailsPanelProps) {
   if (!scrapeDetails) {
@@ -43,3 +45,5 @@ export const ScrapedDetailsPanel = function ScrapedDetailsPanel({
     </div>
   );
 };
+
+export default ScrapedDetailsPanel;

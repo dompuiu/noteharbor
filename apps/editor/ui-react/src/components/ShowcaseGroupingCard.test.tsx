@@ -1,14 +1,12 @@
 import type { Note, ShowcaseNode } from "../types/domain";
 import { describe, expect, test, vi } from "vitest";
-import {
-  makeCatalogEntry,
-  makeImage,
-  makeNote,
-  makeShowcaseNode,
-} from "../test/fixtures";
 import { render, screen, within } from "@testing-library/react";
-import { ShowcaseGroupingCard } from "./ShowcaseGroupingCard";
+import ShowcaseGroupingCard from "./ShowcaseGroupingCard";
+import fixturesModule from "../test/fixtures";
 import userEvent from "@testing-library/user-event";
+
+let { makeCatalogEntry, makeImage, makeNote, makeShowcaseNode } =
+  fixturesModule;
 
 const DEFAULT_NOTE_ID = 100,
   FIRST_NOTE_NODE_ID = 11,

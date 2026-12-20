@@ -21,8 +21,11 @@ const stylesDir = path.join(process.cwd(), "src", "styles"),
 
     return source;
   }),
-  styles = sources.join("");
-export { STYLE_FILES, styles };
+  styles = sources.join(""),
+  stylesSourceModule = {
+    STYLE_FILES,
+    styles,
+  };
 
 if (STYLE_FILES.length === 0) {
   throw new Error("Expected main.tsx to import the styles feature files");
@@ -33,3 +36,5 @@ if (notImported.length > 0 || missing.length > 0) {
     `src/styles and main.tsx disagree: not imported ${notImported.join(", ")}; missing ${missing.join(", ")}`,
   );
 }
+
+export default stylesSourceModule;

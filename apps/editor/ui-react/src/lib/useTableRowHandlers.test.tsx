@@ -1,6 +1,6 @@
 import { describe, expect, test, vi } from "vitest";
 import { render } from "@testing-library/react";
-import { useTableRowHandlers } from "./useTableRowHandlers";
+import useTableRowHandlers from "./useTableRowHandlers";
 
 const Harness = function Harness({
   registerRowElement,

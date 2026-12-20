@@ -1,8 +1,10 @@
-import { HighlightMatch, TagsField } from "./TagsField";
 import { describe, expect, test, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import type { ComponentProps } from "react";
+import tagsFieldModule from "./TagsField";
 import userEvent from "@testing-library/user-event";
+
+var { HighlightMatch, TagsField } = tagsFieldModule;
 
 const renderField = function renderField(
   props: Partial<ComponentProps<typeof TagsField>> = {},

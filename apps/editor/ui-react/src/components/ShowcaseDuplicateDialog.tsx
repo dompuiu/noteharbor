@@ -1,17 +1,21 @@
 import type { Dispatch, FormEvent, SetStateAction } from "react";
 import type { Showcase, ShowcaseNode } from "../types/domain";
-import {
-  ShowcaseDuplicateChoices,
-  ShowcaseDuplicateParents,
-} from "./ShowcaseDuplicateChoices";
 import { useEffect, useId, useState } from "react";
 import type { DuplicateTreeState } from "../lib/showcaseDuplicate";
-import { ShowcaseDialog } from "./ShowcaseDialog";
-import { chooseLazy } from "../lib/chooseLazy";
-import { containerNodes } from "../lib/showcaseTree";
-import { errorMessage } from "../lib/errors";
-import { getShowcaseTree } from "../lib/api";
-import { placesCategory } from "../lib/showcaseDuplicate";
+import ShowcaseDialog from "./ShowcaseDialog";
+import apiModule from "../lib/api";
+import chooseLazy from "../lib/chooseLazy";
+import errorsModule from "../lib/errors";
+import showcaseDuplicateChoicesModule from "./ShowcaseDuplicateChoices";
+import showcaseDuplicateModule from "../lib/showcaseDuplicate";
+import showcaseTreeModule from "../lib/showcaseTree";
+
+let { ShowcaseDuplicateChoices, ShowcaseDuplicateParents } =
+    showcaseDuplicateChoicesModule,
+  { containerNodes } = showcaseTreeModule,
+  { errorMessage } = errorsModule,
+  { getShowcaseTree } = apiModule,
+  { placesCategory } = showcaseDuplicateModule;
 
 interface ShowcaseDuplicateDialogProps {
   source: ShowcaseNode;
@@ -287,4 +291,4 @@ const initialShowcaseId = function initialShowcaseId(
     }
   };
 
-export { ShowcaseDuplicateDialog };
+export default ShowcaseDuplicateDialog;

@@ -1,21 +1,23 @@
 import type { Note } from "../types/domain";
-import { ScrapedDetailsPanel } from "./ScrapedDetailsPanel";
-import { getNoteTitle } from "../lib/noteLabels";
-import { gradeTier } from "../lib/tableColumns";
+import ScrapedDetailsPanel from "./ScrapedDetailsPanel";
+import noteLabelsModule from "../lib/noteLabels";
+import tableColumnsModule from "../lib/tableColumns";
 
 // A missing value reads as the table's muted dash, so an absent field never
 // Looks like a different kind of thing in the room than it does in a row.
-let NoteValue = function NoteValue({
-  value,
-}: {
-  value: string | number | undefined;
-}) {
-  const text = String(value ?? "").trim();
+let { getNoteTitle } = noteLabelsModule,
+  { gradeTier } = tableColumnsModule,
+  NoteValue = function NoteValue({
+    value,
+  }: {
+    value: string | number | undefined;
+  }) {
+    const text = String(value ?? "").trim();
 
-  return text || <span className="muted">-</span>;
-};
+    return text || <span className="muted">-</span>;
+  };
 
-export const SlideMeta = function SlideMeta({ note }: { note: Note }) {
+const SlideMeta = function SlideMeta({ note }: { note: Note }) {
   let content;
   if (note.grade) {
     content = (
@@ -65,3 +67,5 @@ export const SlideMeta = function SlideMeta({ note }: { note: Note }) {
     </div>
   );
 };
+
+export default SlideMeta;

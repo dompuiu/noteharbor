@@ -2,11 +2,23 @@ import { MemoryRouter, useLocation } from "react-router-dom";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import type { Note } from "../types/domain";
-import { NoteEditForm } from "./NoteEditForm";
+import NoteEditForm from "./NoteEditForm";
 import type { UserEvent } from "@testing-library/user-event";
-import { chooseSelectOption } from "../test/selectField";
-import { makeNote } from "../test/fixtures";
+import fixturesModule from "../test/fixtures";
+import selectFieldModule from "../test/selectField";
 import userEvent from "@testing-library/user-event";
+
+let { chooseSelectOption } = selectFieldModule,
+  { makeNote } = fixturesModule,
+  {
+    createNote,
+    getNote,
+    getNotes,
+    getTags,
+    moveNote,
+    reorderNotes,
+    updateNote,
+  } = apiModule;
 
 const {
   setCollectionNoteCount,
@@ -21,35 +33,31 @@ const {
 }));
 
 vi.mock("../lib/api", () => ({
-  createNote: vi.fn(),
-  getNote: vi.fn(),
-  getNotes: vi.fn(),
-  getTags: vi.fn(),
-  moveNote: vi.fn(),
-  reorderNotes: vi.fn(),
-  scrapePreview: vi.fn(),
-  updateNote: vi.fn(),
+  default: {
+    createNote: vi.fn(),
+    getNote: vi.fn(),
+    getNotes: vi.fn(),
+    getTags: vi.fn(),
+    moveNote: vi.fn(),
+    reorderNotes: vi.fn(),
+    scrapePreview: vi.fn(),
+    updateNote: vi.fn(),
+  },
 }));
 
 vi.mock("../lib/collections", () => ({
-  useCollections: () => ({
-    collections: [
-      { id: 1, is_default: 1, name: "Test", note_count: 3 },
-      { id: 2, is_default: 0, name: "Other", note_count: 2 },
-    ],
-    setCollectionNoteCount,
-  }),
+  default: {
+    useCollections: () => ({
+      collections: [
+        { id: 1, is_default: 1, name: "Test", note_count: 3 },
+        { id: 2, is_default: 0, name: "Other", note_count: 2 },
+      ],
+      setCollectionNoteCount,
+    }),
+  },
 }));
 
-import {
-  createNote,
-  getNote,
-  getNotes,
-  getTags,
-  moveNote,
-  reorderNotes,
-  updateNote,
-} from "../lib/api";
+import apiModule from "../lib/api";
 
 {
   const noteOne = makeNote({

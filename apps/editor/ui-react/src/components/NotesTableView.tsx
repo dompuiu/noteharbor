@@ -18,27 +18,20 @@ import type {
   SortDirection,
   TableColumn,
 } from "../types/domain";
-import {
-  computeFilterChipBudget,
-  filterChipUnits,
-} from "../lib/tableFilterChips";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ColumnPicker } from "./ColumnPicker";
-import { KeyboardShortcutsHelp } from "./KeyboardShortcutsHelp";
-import { TableCard } from "./TableCard";
-import { TableFilterBar } from "./TableFilterBar";
-import { TableFindBar } from "./TableFindBar";
-import { TableOverflowMenu } from "./TableOverflowMenu";
-import { TableSurface } from "./TableSurface";
-import type { useNotesTable } from "../lib/useNotesTable";
+import KeyboardShortcutsHelp from "./KeyboardShortcutsHelp";
+import TableCard from "./TableCard";
+import TableFilterBar from "./TableFilterBar";
+import TableFindBar from "./TableFindBar";
+import TableOverflowMenu from "./TableOverflowMenu";
+import TableSurface from "./TableSurface";
+import columnPickerModule from "./ColumnPicker";
+import tableFilterChipsModule from "../lib/tableFilterChips";
+import type useNotesTable from "../lib/useNotesTable";
 
-export type {
-  ConditionsUpdater,
-  DragState,
-  RowHandlers,
-} from "../types/tableView";
-
-let rowHeightEstimate = 45,
+let { computeFilterChipBudget, filterChipUnits } = tableFilterChipsModule,
+  { ColumnPicker } = columnPickerModule,
+  rowHeightEstimate = 45,
   tableGutterWidth = 14,
   // The rail's controls stop trying to keep their words below this card width
   // And slide into the one overflow menu. It mirrors the stylesheet's
@@ -237,9 +230,7 @@ let rowHeightEstimate = 45,
 // Surface and the footer. Both the Table screen and the All notes screen
 // Render this; they differ only in the controller data, the chrome above the
 // Card, and the status they report.
-export const NotesTableView = function NotesTableView(
-  props: NotesTableViewProps,
-) {
+const NotesTableView = function NotesTableView(props: NotesTableViewProps) {
   const { body, showToolbar, table } = props,
     railWidth = table.tableWidth ?? undefined,
     compactRail = railWidth != undefined && railWidth <= compactRailWidth,
@@ -382,6 +373,7 @@ export const NotesTableView = function NotesTableView(
   }
 };
 
+// eslint-disable-next-line import/no-named-export -- Named type export: the module default is its runtime value.
 export type NotesTableController = ReturnType<typeof useNotesTable>;
 
 interface TableSurfaceView {
@@ -425,7 +417,7 @@ interface TableViewExtras extends ChipLayoutData {
   railChrome: boolean;
 }
 
-export interface NotesTableViewProps {
+interface NotesTableViewProps {
   ariaLabel?: string;
   body?: ReactNode;
   bulkBar?: ReactNode;
@@ -459,3 +451,5 @@ export interface NotesTableViewProps {
   table: NotesTableController;
   visibleColumnKeys: string[];
 }
+
+export default NotesTableView;

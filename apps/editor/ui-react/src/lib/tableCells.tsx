@@ -1,6 +1,6 @@
 import type { CSSProperties, ReactNode } from "react";
 import type { Note, TableColumn } from "../types/domain";
-import { textValue } from "./text";
+import textValue from "./text";
 
 type StickyStyle = CSSProperties & Record<string, string>;
 
@@ -174,7 +174,7 @@ let highlightPatternCacheLimit = 200,
 
 // Header and body cells build their classes from the same column model, so a
 // Compact column keeps one content box and one alignment in both places.
-export const cellClass = function cellClass(column: TableColumn): string {
+const cellClass = function cellClass(column: TableColumn): string {
     const classes = [
       alignmentClass(column),
       optionalClass(Boolean(column.key), `table-col-${column.key}`),
@@ -290,4 +290,14 @@ export const cellClass = function cellClass(column: TableColumn): string {
     return (
       pickFirstAvailableImage(note, tableThumbnailSlots)?.path ?? undefined
     );
+  },
+  tableCellsModule = {
+    cellClass,
+    compileHighlightTerms,
+    highlightTerms,
+    noteThumbnailPath,
+    stickyCellAttributes,
+    versionedImagePath,
   };
+
+export default tableCellsModule;

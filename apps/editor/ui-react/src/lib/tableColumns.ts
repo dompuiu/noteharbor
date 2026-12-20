@@ -13,7 +13,7 @@
 // Columns in those proportions, so only the control columns are fixed.
 
 import type { Note, TableColumn } from "../types/domain";
-import { textValue } from "./text";
+import textValue from "./text";
 
 // ── Sort values ──────────────────────────────────────────────────────────
 // Filters and search read the printed text, but ordering must not: `1917`
@@ -652,37 +652,36 @@ const addThousandsSeparators = function addThousandsSeparators(
   slideshowFilterKeys = slideshowFilterColumns.map((column) => column.key),
   sortableColumns = tableColumns.filter((column) => column.sortable),
   sortableColumnKeys = sortableColumns.map((column) => column.key),
-  validSortKeys: ReadonlySet<string> = new Set(sortableColumnKeys);
-export {
-  tableColumns,
-  dataColumns,
-  hideableColumns,
-  hideableColumnKeys,
-  hideableDataColumns,
-  searchColumnKeys,
-  defaultSortKey,
-  tagsColumnKey,
-  filterColumnKeys,
-  slideshowFilterKeys,
-  sortableColumnKeys,
-  validSortKeys,
-};
+  validSortKeys: ReadonlySet<string> = new Set(sortableColumnKeys),
+  tableColumnsModule = {
+    columnSearchMatches,
+    columnsVisibleIn,
+    dataColumns,
+    defaultSortKey,
+    filterColumnKeys,
+    firstPinnedEndKey,
+    getTableColumn,
+    gradeTier,
+    hideableColumnKeys,
+    hideableColumns,
+    hideableDataColumns,
+    lastStickyKey,
+    matchesSearchQuery,
+    normalizeDenominationFilterValue,
+    noteField,
+    parseDenominationValue,
+    parseGradeValue,
+    parseNoteDate,
+    searchColumnKeys,
+    searchColumnsFor,
+    slideshowFilterKeys,
+    sortableColumnKeys,
+    stickyOffsets,
+    stickyRightOffsets,
+    tableColumnWidths,
+    tableColumns,
+    tagsColumnKey,
+    validSortKeys,
+  };
 
-export {
-  columnSearchMatches,
-  columnsVisibleIn,
-  firstPinnedEndKey,
-  getTableColumn,
-  gradeTier,
-  lastStickyKey,
-  matchesSearchQuery,
-  normalizeDenominationFilterValue,
-  noteField,
-  parseDenominationValue,
-  parseGradeValue,
-  parseNoteDate,
-  searchColumnsFor,
-  stickyOffsets,
-  stickyRightOffsets,
-  tableColumnWidths,
-};
+export default tableColumnsModule;

@@ -2,8 +2,10 @@ import { act, renderHook } from "@testing-library/react";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import type { DragEvent } from "react";
 import type { ShowcaseNode } from "../types/domain";
-import { makeShowcaseNode } from "../test/fixtures";
-import { useShowcaseReorder } from "./showcaseReorder";
+import fixturesModule from "../test/fixtures";
+import useShowcaseReorder from "./showcaseReorder";
+
+let { makeShowcaseNode } = fixturesModule;
 
 const rect = function rect({
     left = 0,

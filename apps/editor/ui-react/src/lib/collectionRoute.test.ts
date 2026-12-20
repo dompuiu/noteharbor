@@ -1,6 +1,8 @@
 import { describe, expect, test } from "vitest";
-import { collectionRouteNotFound } from "./collectionRoute";
-import { makeCollection } from "../test/fixtures";
+import collectionRouteNotFound from "./collectionRoute";
+import fixturesModule from "../test/fixtures";
+
+let { makeCollection } = fixturesModule;
 
 const base = {
   collection: undefined,

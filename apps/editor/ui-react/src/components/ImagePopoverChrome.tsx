@@ -1,5 +1,5 @@
 import type { ImagePanZoom } from "../lib/useImagePanZoom";
-import { NoteCounter } from "./NoteCounter";
+import NoteCounter from "./NoteCounter";
 
 interface SidePickerProps {
   availableSides: string[];
@@ -148,7 +148,7 @@ let renderSidePicker = function renderSidePicker({
     return "Esc";
   };
 
-export const POPOVER_SIDES = [
+const POPOVER_SIDES = [
     { kind: "front", label: "Front" },
     { kind: "back", label: "Back" },
   ],
@@ -229,6 +229,10 @@ export const POPOVER_SIDES = [
         </div>
       </>
     );
+  },
+  imagePopoverChromeModule = {
+    ImagePopoverChrome,
+    POPOVER_SIDES,
   };
 
 interface ImagePopoverChromeProps {
@@ -247,3 +251,5 @@ interface ImagePopoverChromeProps {
   statusId: string;
   titleId: string;
 }
+
+export default imagePopoverChromeModule;

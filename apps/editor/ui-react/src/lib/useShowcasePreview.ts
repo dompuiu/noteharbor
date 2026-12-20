@@ -3,21 +3,15 @@ import type {
   PreviewKind,
   ShowcasePreviewItem,
 } from "./showcaseScreen";
-import {
-  buildShowcasePreviewSearch,
-  findShowcasePreviewIndex,
-  getShowcasePreviewContainingLevelId,
-  getShowcasePreviewItems,
-  parseShowcasePreviewParam,
-} from "./showcasePreview";
-import { catalogPresentationNotes, findNodeIdPath } from "./showcaseTree";
-import { focusShowcaseControl, showcaseCardSelector } from "./showcaseScreen";
-import { neighbouringImageSources, useImagePreload } from "./imagePreload";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import type { RefObject } from "react";
 import type { ShowcaseNode } from "../types/domain";
-import { showcaseNodeSearch } from "./routes";
+import imagePreloadModule from "./imagePreload";
+import routesModule from "./routes";
+import showcasePreviewModule from "./showcasePreview";
+import showcaseScreenModule from "./showcaseScreen";
+import showcaseTreeModule from "./showcaseTree";
 
 interface UseShowcasePreviewOptions {
   loading: boolean;
@@ -49,7 +43,18 @@ interface ShowcasePreviewControlsOptions {
 
 type PreviewRequest = ReturnType<typeof parseShowcasePreviewParam>;
 
-let resolvePreviewRequest = function resolvePreviewRequest(
+let {
+    buildShowcasePreviewSearch,
+    findShowcasePreviewIndex,
+    getShowcasePreviewContainingLevelId,
+    getShowcasePreviewItems,
+    parseShowcasePreviewParam,
+  } = showcasePreviewModule,
+  { catalogPresentationNotes, findNodeIdPath } = showcaseTreeModule,
+  { focusShowcaseControl, showcaseCardSelector } = showcaseScreenModule,
+  { neighbouringImageSources, useImagePreload } = imagePreloadModule,
+  { showcaseNodeSearch } = routesModule,
+  resolvePreviewRequest = function resolvePreviewRequest(
     previewParamRaw: string | null,
   ): PreviewRequest {
     if (previewParamRaw) {
@@ -423,7 +428,7 @@ let resolvePreviewRequest = function resolvePreviewRequest(
 // The Image popover over the note leaves, and the presentation room over the
 // Owned cards. Both ride the URL or a local index; this hook keeps their
 // Request parsing, neighbour preload and focus return in one place.
-export const useShowcasePreview = function useShowcasePreview({
+const useShowcasePreview = function useShowcasePreview({
   loading,
   nodes,
   sectionRef,
@@ -483,3 +488,5 @@ export const useShowcasePreview = function useShowcasePreview({
     startShowcasePreview,
   };
 };
+
+export default useShowcasePreview;

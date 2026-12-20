@@ -1,8 +1,11 @@
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { makeImage, makeNote } from "../test/fixtures";
-import { imageSlots } from "./noteForm";
-import { useNoteImages } from "./useNoteImages";
+import fixturesModule from "../test/fixtures";
+import noteFormModule from "./noteForm";
+import useNoteImages from "./useNoteImages";
+
+var { makeImage, makeNote } = fixturesModule,
+  { imageSlots } = noteFormModule;
 
 const frontFull = imageSlots.find((slot) => slot.key === "image_front_full")!,
   frontThumb = imageSlots.find((slot) => slot.key === "image_front_thumbnail")!;

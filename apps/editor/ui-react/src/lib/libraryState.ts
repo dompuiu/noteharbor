@@ -16,4 +16,4 @@ const isEmptyLibrary = function isEmptyLibrary({
   return !loadingCollections && !collectionsError && collections.length === 0;
 };
 
-export { isEmptyLibrary };
+export default isEmptyLibrary;

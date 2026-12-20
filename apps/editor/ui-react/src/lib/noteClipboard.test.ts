@@ -1,12 +1,15 @@
 import { afterEach, describe, expect, test, vi } from "vitest";
-import {
-  copyTextToClipboard,
-  formatNoteAsTsvRow,
-  parseNoteDetailsFromClipboardText,
-  readTextFromClipboard,
-} from "./noteClipboard";
 import type { Note } from "../types/domain";
-import { makeNote } from "../test/fixtures";
+import fixturesModule from "../test/fixtures";
+import noteClipboardModule from "./noteClipboard";
+
+let {
+    copyTextToClipboard,
+    formatNoteAsTsvRow,
+    parseNoteDetailsFromClipboardText,
+    readTextFromClipboard,
+  } = noteClipboardModule,
+  { makeNote } = fixturesModule;
 
 const TAGS_CELL_INDEX = 8,
   originalExecCommandDescriptor = Object.getOwnPropertyDescriptor(

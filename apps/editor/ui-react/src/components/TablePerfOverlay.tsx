@@ -206,8 +206,11 @@ const updateCommitBurst = function updateCommitBurst({
         </aside>
       </>
     );
-  };
-export { PERF_ROWS_KEY };
+  },
+  tablePerfOverlayModule = {
+    PERF_ROWS_KEY,
+    TablePerfOverlay,
+  } as const;
 
 interface CommitBurstUpdate {
   actualDuration: number;
@@ -243,4 +246,4 @@ interface CommitBurst {
   lastCommitAt: number;
 }
 
-export default TablePerfOverlay;
+export default tablePerfOverlayModule;

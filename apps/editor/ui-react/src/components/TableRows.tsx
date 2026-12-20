@@ -8,8 +8,8 @@ import type {
 import type { Note, TableColumn } from "../types/domain";
 import type { DragEvent as ReactDragEvent, ReactNode, RefObject } from "react";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { DRAG_PREVIEW_OFFSET } from "../lib/dragPreview";
-import { NoteRow } from "./NoteRow";
+import DRAG_PREVIEW_OFFSET from "../lib/dragPreview";
+import NoteRow from "./NoteRow";
 
 interface TableRowsProps {
   activeNoteId: number | undefined;
@@ -84,7 +84,7 @@ let placementForEvent = function placementForEvent(
 // Re-rendering. The shell listener stays on the shell: it is the only place
 // That sees a drag over the sticky header, which is exactly where a drag pauses
 // To scroll up.
-export const TableRows = function TableRows({
+const TableRows = function TableRows({
   activeNoteId,
   canMove,
   canReorder,
@@ -385,3 +385,5 @@ export const TableRows = function TableRows({
     }
   }
 };
+
+export default TableRows;

@@ -1,15 +1,5 @@
 import type { ChangeEvent, Dispatch, FormEvent, SetStateAction } from "react";
 import type { Collection, Note } from "../types/domain";
-import {
-  NOTE_TEXT_FIELD_NAMES,
-  emptyNoteForm,
-  isCollectionId,
-  isTextFieldName,
-  noteToForm,
-  saveNoteDraft,
-  serializeEditorState,
-  validateNoteDraft,
-} from "./noteForm";
 import type {
   NoteDraftImages,
   NoteFormState,
@@ -17,21 +7,17 @@ import type {
   SaveIntent,
   TextFieldName,
 } from "./noteForm";
-import {
-  copyTextToClipboard,
-  formatNoteAsTsvRow,
-  parseNoteDetailsFromClipboardText,
-  readTextFromClipboard,
-} from "./noteClipboard";
-import { getNote, getNotes, getTags } from "./api";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
-import { CATALOG_ROUTES } from "./routes";
-import { errorMessage } from "./errors";
-import { useCollections } from "./collections";
+import apiModule from "./api";
+import collectionsModule from "./collections";
+import errorsModule from "./errors";
+import noteClipboardModule from "./noteClipboard";
+import noteFormModule from "./noteForm";
+import routesModule from "./routes";
 import { useNavigate } from "react-router-dom";
-import { useNoteImages } from "./useNoteImages";
-import { useNotePlacement } from "./useNotePlacement";
-import { useNoteScrape } from "./useNoteScrape";
+import useNoteImages from "./useNoteImages";
+import useNotePlacement from "./useNotePlacement";
+import useNoteScrape from "./useNoteScrape";
 
 type SaveSuccessHandler = (
   note: Note,
@@ -110,7 +96,27 @@ interface CompleteSavedNoteOptions {
   targetCollectionId: number;
 }
 
-let collectionCancelHref = function collectionCancelHref(
+let {
+    NOTE_TEXT_FIELD_NAMES,
+    emptyNoteForm,
+    isCollectionId,
+    isTextFieldName,
+    noteToForm,
+    saveNoteDraft,
+    serializeEditorState,
+    validateNoteDraft,
+  } = noteFormModule,
+  {
+    copyTextToClipboard,
+    formatNoteAsTsvRow,
+    parseNoteDetailsFromClipboardText,
+    readTextFromClipboard,
+  } = noteClipboardModule,
+  { getNote, getNotes, getTags } = apiModule,
+  { CATALOG_ROUTES } = routesModule,
+  { errorMessage } = errorsModule,
+  { useCollections } = collectionsModule,
+  collectionCancelHref = function collectionCancelHref(
     selectedCollectionId: number | undefined,
   ): string {
     if (isCollectionId(selectedCollectionId)) {
@@ -352,7 +358,7 @@ let collectionCancelHref = function collectionCancelHref(
     }, [firstFieldRef, loading, noteId]);
   };
 
-export const useNoteForm = function useNoteForm({
+const useNoteForm = function useNoteForm({
   initialPositionMode,
   initialPositionReferenceId,
   noteId,
@@ -806,3 +812,5 @@ export const useNoteForm = function useNoteForm({
     tagCloudQuery,
   };
 };
+
+export default useNoteForm;

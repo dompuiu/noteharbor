@@ -1,16 +1,6 @@
 import type { SortDirection, VisibleTableState } from "../types/domain";
-import {
-  clearDesktopCollectionTableStates,
-  defaultVisibleColumnKeysFor,
-  keepsADataColumnIn,
-  normalizeVisibleColumnKeysFor,
-  readDesktopTableStates,
-  readStoredTableState,
-  removeDesktopTableState,
-  writeDesktopTableState,
-  writeStoredTableState,
-} from "./tableViewState";
-import { defaultSortKey, tableColumns, validSortKeys } from "./tableColumns";
+import tableColumnsModule from "./tableColumns";
+import tableViewStateModule from "./tableViewState";
 
 // Table *structure* is a per-collection preference: how the rows are ordered
 // And which columns are on screen. Filters, the search query and the selected
@@ -19,7 +9,19 @@ import { defaultSortKey, tableColumns, validSortKeys } from "./tableColumns";
 // One key per collection keeps every structural setting together and lets the
 // Shape grow. The two older keys are dropped on load: the global table state
 // (sort + filters) and the per-collection column list.
-let tableStateStorageKeyPrefix = "noteharbor.notesTableState",
+let {
+    clearDesktopCollectionTableStates,
+    defaultVisibleColumnKeysFor,
+    keepsADataColumnIn,
+    normalizeVisibleColumnKeysFor,
+    readDesktopTableStates,
+    readStoredTableState,
+    removeDesktopTableState,
+    writeDesktopTableState,
+    writeStoredTableState,
+  } = tableViewStateModule,
+  { defaultSortKey, tableColumns, validSortKeys } = tableColumnsModule,
+  tableStateStorageKeyPrefix = "noteharbor.notesTableState",
   legacyColumnsStorageKeyPrefix = "noteharbor.notesTableColumns",
   isPersistableCollectionId = function isPersistableCollectionId(
     collectionId: number,
@@ -102,7 +104,7 @@ let tableStateStorageKeyPrefix = "noteharbor.notesTableState",
     };
   };
 
-export const tableStateStorageKey = function tableStateStorageKey(
+const tableStateStorageKey = function tableStateStorageKey(
     collectionId: number,
   ): string {
     return `${tableStateStorageKeyPrefix}.${collectionId}`;
@@ -251,4 +253,18 @@ export const tableStateStorageKey = function tableStateStorageKey(
     for (const key of legacyKeys) {
       window.localStorage.removeItem(key);
     }
+  },
+  notesTableStateModule = {
+    clearAllTableStates,
+    clearLegacyTableState,
+    defaultTableState,
+    defaultVisibleColumnKeys,
+    hydrateDesktopTableStates,
+    keepsADataColumn,
+    loadTableState,
+    pruneTableStates,
+    saveTableState,
+    tableStateStorageKey,
   };
+
+export default notesTableStateModule;

@@ -4,15 +4,21 @@ import type { ComponentProps } from "react";
 import { MemoryRouter } from "react-router-dom";
 import userEvent from "@testing-library/user-event";
 
+let { makeCollection, makeNote, makeShowcaseNode } = fixturesModule,
+  { getAllNotes } = apiModule,
+  { showcasePickerFields } = noteFieldsModule;
+
 vi.mock("../lib/api", () => ({
-  getAllNotes: vi.fn(),
+  default: {
+    getAllNotes: vi.fn(),
+  },
 }));
 
-import { makeCollection, makeNote, makeShowcaseNode } from "../test/fixtures";
 import type { Note } from "../types/domain";
-import { ShowcaseNotePicker } from "./ShowcaseNotePicker";
-import { getAllNotes } from "../lib/api";
-import { showcasePickerFields } from "../lib/noteFields";
+import ShowcaseNotePicker from "./ShowcaseNotePicker";
+import apiModule from "../lib/api";
+import fixturesModule from "../test/fixtures";
+import noteFieldsModule from "../lib/noteFields";
 
 const THIRD_NOTE_ID = 3,
   collections = [makeCollection({ id: 1, name: "Kingdom" })],

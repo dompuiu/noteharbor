@@ -1,17 +1,20 @@
 import { beforeEach, describe, expect, test, vi } from "vitest";
-import {
-  clearAllTableStates,
-  clearLegacyTableState,
-  defaultTableState,
-  defaultVisibleColumnKeys,
-  hydrateDesktopTableStates,
-  loadTableState,
-  pruneTableStates,
-  saveTableState,
-  tableStateStorageKey,
-} from "./notesTableState";
 import type { StoredTableState } from "../types/domain";
-import { defaultSortKey } from "./tableColumns";
+import notesTableStateModule from "./notesTableState";
+import tableColumnsModule from "./tableColumns";
+
+var {
+    clearAllTableStates,
+    clearLegacyTableState,
+    defaultTableState,
+    defaultVisibleColumnKeys,
+    hydrateDesktopTableStates,
+    loadTableState,
+    pruneTableStates,
+    saveTableState,
+    tableStateStorageKey,
+  } = notesTableStateModule,
+  { defaultSortKey } = tableColumnsModule;
 
 const collectionId = 7,
   otherCollectionId = 12,

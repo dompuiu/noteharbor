@@ -1,3 +1,4 @@
+// eslint-disable-next-line import/no-named-export -- Named type export: the module default is its runtime value.
 export type DropPlacement = "before" | "after";
 
 interface Identified {
@@ -126,7 +127,7 @@ let resolveSteppedTarget = function resolveSteppedTarget(
 // Returns undefined when the drop changes nothing: an unknown row, a drop on the
 // Row's own edge, or an order that lands the same. The caller hands the ids to
 // The provider and lets the server's order paint.
-export const droppedOrder = function droppedOrder<T extends Identified>(
+const droppedOrder = function droppedOrder<T extends Identified>(
     records: T[],
     draggedId: T["id"] | undefined,
     targetId: T["id"],
@@ -167,4 +168,11 @@ export const droppedOrder = function droppedOrder<T extends Identified>(
       return "before";
     }
     return "after";
+  },
+  reorderIdsModule = {
+    dropPlacementAt,
+    droppedOrder,
+    steppedOrder,
   };
+
+export default reorderIdsModule;

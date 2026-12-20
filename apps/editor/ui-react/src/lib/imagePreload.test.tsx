@@ -1,12 +1,6 @@
 import { act, render } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import type {
-  getPreloadedImage,
-  neighbouringImageSources,
-  preloadImage,
-  preloadImages,
-  useImagePreload,
-} from "./imagePreload";
+import type imagePreloadModule from "./imagePreload";
 
 const NON_STRING_SOURCE = 42,
   PRELOAD_DELAY_MS = 200,
@@ -20,13 +14,7 @@ const NON_STRING_SOURCE = 42,
     return image as unknown as FakeImage;
   };
 
-interface ImagePreloadModule {
-  getPreloadedImage: typeof getPreloadedImage;
-  neighbouringImageSources: typeof neighbouringImageSources;
-  preloadImage: typeof preloadImage;
-  preloadImages: typeof preloadImages;
-  useImagePreload: typeof useImagePreload;
-}
+type ImagePreloadModule = typeof imagePreloadModule;
 type PreloadHookOptions = NonNullable<
   Parameters<ImagePreloadModule["useImagePreload"]>[1]
 >;
@@ -55,7 +43,8 @@ beforeEach(async () => {
   vi.resetModules();
   createdImages = [];
   vi.stubGlobal("Image", FakeImage);
-  module = await import("./imagePreload");
+  const imagePreloadNamespace = await import("./imagePreload");
+  module = imagePreloadNamespace.default;
 });
 
 afterEach(() => {

@@ -1,9 +1,9 @@
-import { SHOWCASE_CARD_SELECTOR, findNodeById } from "./showcaseScreen";
 import { useEffect, useEffectEvent } from "react";
 import type { RefObject } from "react";
 import type { ShowcaseNode } from "../types/domain";
-import { findParentId } from "./showcaseTree";
-import { isEditableElement } from "./editableElement";
+import editableElementModule from "./editableElement";
+import showcaseScreenModule from "./showcaseScreen";
+import showcaseTreeModule from "./showcaseTree";
 
 type CardShortcut =
   | "next"
@@ -28,7 +28,10 @@ interface UseShowcaseShortcutsOptions {
 // The canvas's key map as one table: the order of the checks is the shortcut
 // Precedence, so the walk, the page jumps, the add key and Escape cannot
 // Disagree with the help sheet.
-let cardShortcutByKey = new Map<string, CardShortcut>([
+let { SHOWCASE_CARD_SELECTOR, findNodeById } = showcaseScreenModule,
+  { findParentId } = showcaseTreeModule,
+  { isEditableElement } = editableElementModule,
+  cardShortcutByKey = new Map<string, CardShortcut>([
     ["ArrowDown", "next"],
     ["ArrowLeft", "previous"],
     ["ArrowRight", "next"],
@@ -165,7 +168,7 @@ let cardShortcutByKey = new Map<string, CardShortcut>([
 // ── Keyboard navigation ─────────────────────────────────────────────────
 // The canvas owns one window-level key map. Overlays and editable fields take
 // The keys first, then the map walks the card stops the way the screen reads.
-export const useShowcaseShortcuts = function useShowcaseShortcuts({
+const useShowcaseShortcuts = function useShowcaseShortcuts({
   sectionRef,
   nodesRef,
   enabled,
@@ -335,3 +338,5 @@ export const useShowcaseShortcuts = function useShowcaseShortcuts({
 
   return { focusCardAt };
 };
+
+export default useShowcaseShortcuts;

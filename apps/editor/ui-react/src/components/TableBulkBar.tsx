@@ -329,7 +329,7 @@ let selectedNotesNoun = function selectedNotesNoun(
     );
   };
 
-export const TableBulkBar = function TableBulkBar({
+const TableBulkBar = function TableBulkBar({
   barRef,
   canMove = false,
   canMoveSelectionDown = false,
@@ -482,3 +482,5 @@ export const TableBulkBar = function TableBulkBar({
     </div>
   );
 };
+
+export default TableBulkBar;

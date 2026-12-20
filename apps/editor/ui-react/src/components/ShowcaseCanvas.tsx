@@ -1,8 +1,8 @@
 import type { CardFilterOption } from "../lib/showcaseScreen";
-import { ShowcaseBreadcrumb } from "./ShowcaseBreadcrumb";
-import { ShowcaseCategorySection } from "./ShowcaseCategorySection";
-import { ShowcaseCategoryTile } from "./ShowcaseCategoryTile";
-import { ShowcaseItemsGrid } from "./ShowcaseItemsGrid";
+import ShowcaseBreadcrumb from "./ShowcaseBreadcrumb";
+import ShowcaseCategorySection from "./ShowcaseCategorySection";
+import ShowcaseCategoryTile from "./ShowcaseCategoryTile";
+import ShowcaseItemsGrid from "./ShowcaseItemsGrid";
 import type { ShowcaseItemsGridProps } from "./ShowcaseItemsGrid";
 import type { ShowcaseNode } from "../types/domain";
 
@@ -26,7 +26,7 @@ interface ShowcaseCanvasProps {
 
 // The canvas below the rail: the empty invitations, the drill breadcrumb, and
 // The level's cards. A Category level expands inline; a Grouping level drills.
-export const ShowcaseCanvas = function ShowcaseCanvas({
+const ShowcaseCanvas = function ShowcaseCanvas({
   activeFilter,
   displayNode,
   displayPath,
@@ -119,3 +119,5 @@ export const ShowcaseCanvas = function ShowcaseCanvas({
     </>
   );
 };
+
+export default ShowcaseCanvas;

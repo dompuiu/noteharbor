@@ -68,12 +68,14 @@ const COLUMN_SCROLL_STEP = 200,
     scrollLeft: number | undefined,
   ): boolean {
     return Number(scrollLeft) > COLUMN_PAN_SHADOW_THRESHOLD_PX;
+  },
+  tableColumnPanModule = {
+    COLUMN_PAN_THRESHOLD_PX,
+    COLUMN_SCROLL_STEP,
+    clampColumnScrollLeft,
+    columnPanScrollLeft,
+    isColumnPanShadowVisible,
+    isColumnPanTarget,
   };
-export { COLUMN_SCROLL_STEP, COLUMN_PAN_THRESHOLD_PX };
 
-export {
-  clampColumnScrollLeft,
-  columnPanScrollLeft,
-  isColumnPanShadowVisible,
-  isColumnPanTarget,
-};
+export default tableColumnPanModule;

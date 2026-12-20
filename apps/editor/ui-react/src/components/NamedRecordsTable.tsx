@@ -10,19 +10,14 @@ import type {
   NamedRecordsColumn,
 } from "../lib/namedRecords";
 import { Fragment, useEffect, useEffectEvent, useRef, useState } from "react";
-import {
-  nextFocusIndex,
-  pageRowCount,
-  placeholderSide,
-  showsEmptyRow,
-} from "../lib/namedRecords";
-import { NamedRecordRow } from "./NamedRecordRow";
-import { NamedRecordsAddRow } from "./NamedRecordsAddRow";
-import { NamedRecordsToolbar } from "./NamedRecordsToolbar";
-import { handleNamedRecordsKey } from "../lib/namedRecordsKeys";
-import { useConfirmation } from "./ConfirmDialog";
-import { useNamedRecordsDrag } from "../lib/useNamedRecordsDrag";
-import { useNamedRecordsEditing } from "../lib/useNamedRecordsEditing";
+import NamedRecordRow from "./NamedRecordRow";
+import NamedRecordsAddRow from "./NamedRecordsAddRow";
+import NamedRecordsToolbar from "./NamedRecordsToolbar";
+import confirmDialogModule from "./ConfirmDialog";
+import handleNamedRecordsKey from "../lib/namedRecordsKeys";
+import namedRecordsModule from "../lib/namedRecords";
+import useNamedRecordsDrag from "../lib/useNamedRecordsDrag";
+import useNamedRecordsEditing from "../lib/useNamedRecordsEditing";
 
 interface NamedRecordsTableProps<T extends NamedRecord> {
   ariaLabel?: string;
@@ -71,7 +66,10 @@ interface NamedRecordsCursorOptions<T extends NamedRecord> {
   tableWrapRef: RefObject<HTMLDivElement | null>;
 }
 
-let namedRecordsColumnCount = function namedRecordsColumnCount(
+let { nextFocusIndex, pageRowCount, placeholderSide, showsEmptyRow } =
+    namedRecordsModule,
+  { useConfirmation } = confirmDialogModule,
+  namedRecordsColumnCount = function namedRecordsColumnCount(
     canReorder: boolean,
     extraColumnCount: number,
   ): number {
@@ -575,4 +573,4 @@ const DropPlaceholder = function DropPlaceholder({
     }
   };
 
-export { NamedRecordsTable };
+export default NamedRecordsTable;

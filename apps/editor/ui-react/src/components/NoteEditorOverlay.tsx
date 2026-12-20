@@ -1,5 +1,5 @@
 import type { Collection, Note } from "../types/domain";
-import { NoteEditForm } from "./NoteEditForm";
+import NoteEditForm from "./NoteEditForm";
 import type { RefObject } from "react";
 
 interface NoteEditorOverlayProps {
@@ -34,7 +34,7 @@ interface NoteEditorOverlayProps {
 // The Note editor as a modal overlay over the table or the slideshow. The
 // Screen owns the navigation and the save; the overlay only mounts the form
 // In the frame every Editor overlay uses.
-export const NoteEditorOverlay = function NoteEditorOverlay({
+const NoteEditorOverlay = function NoteEditorOverlay({
   collectionId,
   currentNotePosition,
   editorOverlayRef,
@@ -86,3 +86,5 @@ export const NoteEditorOverlay = function NoteEditorOverlay({
     </section>
   );
 };
+
+export default NoteEditorOverlay;

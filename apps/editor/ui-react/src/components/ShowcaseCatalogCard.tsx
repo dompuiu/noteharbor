@@ -6,21 +6,20 @@ import type {
   ReactNode,
   Ref,
 } from "react";
-import {
-  catalogEntryCaption,
-  isCatalogEntry,
-  nodeCatalogState,
-} from "../lib/showcaseTree";
-import { firstAvailableNoteImage, pickBackImage } from "../lib/showcaseImages";
-import {
-  formatShowcaseCatalogNumber,
-  showcaseNoteTitleParts,
-} from "../lib/showcaseNoteLabels";
 import { useId, useRef, useState } from "react";
-import { ShowcaseCardNotes } from "./ShowcaseCardNotes";
-import { ShowcaseCatalogWell } from "./ShowcaseCatalogWell";
-import { ShowcaseFlipControl } from "./ShowcaseFlipControl";
-import { textValue } from "../lib/text";
+import ShowcaseCardNotes from "./ShowcaseCardNotes";
+import ShowcaseCatalogWell from "./ShowcaseCatalogWell";
+import ShowcaseFlipControl from "./ShowcaseFlipControl";
+import showcaseImagesModule from "../lib/showcaseImages";
+import showcaseNoteLabelsModule from "../lib/showcaseNoteLabels";
+import showcaseTreeModule from "../lib/showcaseTree";
+import textValue from "../lib/text";
+
+let { catalogEntryCaption, isCatalogEntry, nodeCatalogState } =
+    showcaseTreeModule,
+  { firstAvailableNoteImage, pickBackImage } = showcaseImagesModule,
+  { formatShowcaseCatalogNumber, showcaseNoteTitleParts } =
+    showcaseNoteLabelsModule;
 
 interface CatalogCardImage {
   path: string;
@@ -906,4 +905,4 @@ const noteLabel = function noteLabel(
     );
   };
 
-export { ShowcaseCatalogCard };
+export default ShowcaseCatalogCard;

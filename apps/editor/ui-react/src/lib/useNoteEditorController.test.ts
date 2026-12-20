@@ -1,10 +1,13 @@
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, describe, expect, test, vi } from "vitest";
-import { makeCollection, makeNote } from "../test/fixtures";
 import type { Note } from "../types/domain";
 import type { TableRoute } from "./tableRoute";
-import { emptyTableRoute } from "./tableRoute";
-import { useNoteEditorController } from "./useNoteEditorController";
+import fixturesModule from "../test/fixtures";
+import tableRouteModule from "./tableRoute";
+import useNoteEditorController from "./useNoteEditorController";
+
+var { makeCollection, makeNote } = fixturesModule,
+  { emptyTableRoute } = tableRouteModule;
 
 const OUT_OF_RANGE_EDITOR_POSITION = 99,
   route = function route(overrides: Partial<TableRoute> = {}): TableRoute {

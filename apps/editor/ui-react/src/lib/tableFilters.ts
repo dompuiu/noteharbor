@@ -1,5 +1,5 @@
 import type { FilterCondition, FilterField } from "../types/domain";
-import { textValue } from "./text";
+import textValue from "./text";
 
 // The filter bar's chip model, shared by the Table screen and the filter bar
 // Component. A condition is one chip: a field, a value, and an optional
@@ -214,18 +214,20 @@ const defaultFilterField: FilterField = "catalog_number",
     }
 
     return Array.from(groups, ([field, items]) => ({ field, items }));
+  },
+  tableFiltersModule = {
+    appendConditions,
+    commitConditions,
+    conditionIdentity,
+    defaultFilterField,
+    filterFieldLabel,
+    filterPlaceholderFor,
+    groupConditions,
+    makeCondition,
+    maxRangeValues,
+    parseFilterInput,
   };
-export { defaultFilterField, maxRangeValues };
 
 let conditionSeq = 0;
 
-export {
-  appendConditions,
-  commitConditions,
-  conditionIdentity,
-  filterFieldLabel,
-  filterPlaceholderFor,
-  groupConditions,
-  makeCondition,
-  parseFilterInput,
-};
+export default tableFiltersModule;

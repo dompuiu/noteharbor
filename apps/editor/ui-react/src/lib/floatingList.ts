@@ -9,7 +9,7 @@ let LIST_GAP = 4,
   LIST_PADDING = 12;
 
 // The natural height passed to `useFloatingList` by the tag and select fields.
-export const estimatedListHeight = function estimatedListHeight(
+const estimatedListHeight = function estimatedListHeight(
     optionCount: number,
   ): number {
     return Math.max(1, optionCount) * OPTION_ROW_HEIGHT + LIST_PADDING;
@@ -59,4 +59,10 @@ export const estimatedListHeight = function estimatedListHeight(
       top: bottom + LIST_GAP,
       width,
     };
+  },
+  floatingListModule = {
+    estimatedListHeight,
+    floatingListLayout,
   };
+
+export default floatingListModule;

@@ -1,11 +1,13 @@
-import { fieldInputId } from "../../lib/noteForm";
+import noteFormModule from "../../lib/noteForm";
+
+let { fieldInputId } = noteFormModule;
 
 interface NoteOwnershipFieldProps {
   owned: boolean;
   onChange: (owned: boolean) => void;
 }
 
-export const NoteOwnershipField = function NoteOwnershipField({
+const NoteOwnershipField = function NoteOwnershipField({
   owned,
   onChange,
 }: NoteOwnershipFieldProps) {
@@ -33,3 +35,5 @@ export const NoteOwnershipField = function NoteOwnershipField({
     </div>
   );
 };
+
+export default NoteOwnershipField;

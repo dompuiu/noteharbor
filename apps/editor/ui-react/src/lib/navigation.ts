@@ -2,6 +2,8 @@
 // Tests mock this module instead of redefining window.location, which shared
 // Test environments forbid. A future shell (e.g. Tauri) can also intercept
 // Here instead of letting every screen hard-navigate the WebView.
-export const assignLocation = function assignLocation(url: string): void {
+const assignLocation = function assignLocation(url: string): void {
   window.location.assign(url);
 };
+
+export default assignLocation;

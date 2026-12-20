@@ -1,16 +1,17 @@
 import type { Collection, Note } from "../types/domain";
 import type { MouseEvent as ReactMouseEvent } from "react";
-import { firstAvailableNoteImage } from "../lib/showcaseImages";
-import { showcaseNoteTitleParts } from "../lib/showcaseNoteLabels";
-import { textValue } from "../lib/text";
+import showcaseImagesModule from "../lib/showcaseImages";
+import showcaseNoteLabelsModule from "../lib/showcaseNoteLabels";
+import textValue from "../lib/text";
 
+// eslint-disable-next-line import/no-named-export -- Named type export: the module default is its runtime value.
 export interface NoteImage {
   path: string;
   type: string;
   variant: string;
 }
 
-export interface TrayNoteCardProps {
+interface TrayNoteCardProps {
   collections: Collection[];
   current?: boolean;
   inShowcase?: boolean;
@@ -40,7 +41,9 @@ interface TraySelectAreaProps {
   selected: boolean;
 }
 
-let text = function text(value: unknown) {
+let { firstAvailableNoteImage } = showcaseImagesModule,
+  { showcaseNoteTitleParts } = showcaseNoteLabelsModule,
+  text = function text(value: unknown) {
     return textValue(value ?? "").trim();
   },
   gradeLabel = function gradeLabel(note: Note | undefined) {
@@ -236,7 +239,7 @@ let text = function text(value: unknown) {
     );
   };
 
-export const noteLabel = function noteLabel(note: Note | undefined) {
+const noteLabel = function noteLabel(note: Note | undefined) {
     return showcaseNoteTitleParts(note).join(" · ") || "Untitled note";
   },
   collectionName = function collectionName(
@@ -290,4 +293,11 @@ export const noteLabel = function noteLabel(note: Note | undefined) {
         />
       </article>
     );
+  },
+  showcaseTrayNoteCardModule = {
+    TrayNoteCard,
+    collectionName,
+    noteLabel,
   };
+
+export default showcaseTrayNoteCardModule;

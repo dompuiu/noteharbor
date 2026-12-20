@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { TagsCell } from "./TagsCell";
+import TagsCell from "./TagsCell";
 
 const CLOSE_TIMER_WAIT_MS = 200,
   tags = [

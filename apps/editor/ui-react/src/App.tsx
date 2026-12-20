@@ -6,32 +6,36 @@ import {
   useLocation,
   useParams,
 } from "react-router-dom";
-import {
-  CATALOG_ROUTES,
-  DEFAULT_DESTINATION,
-  NEW_SHOWCASE_ID,
-  SHOWCASE_ROUTES,
-} from "./lib/routes";
-import { CollectionsProvider, useCollections } from "./lib/collections";
-import { ShowcasesProvider, useShowcases } from "./lib/showcases";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { AllNotesScreen } from "./components/AllNotesScreen";
+import AllNotesScreen from "./components/AllNotesScreen";
 import type { Collection } from "./types/domain";
-import { CollectionScreen } from "./components/CollectionScreen";
-import { ConnectionError } from "./components/ConnectionError";
+import CollectionScreen from "./components/CollectionScreen";
+import ConnectionError from "./components/ConnectionError";
 import type { ConnectionReason } from "./types/api";
-import { ImportScreen } from "./components/ImportScreen";
-import { LastVisitedRouteSync } from "./lib/lastVisitedRoute";
-import { NoCollectionsPrompt } from "./components/NoCollectionsPrompt";
-import { NoteEditForm } from "./components/NoteEditForm";
-import { ShowcaseScreen } from "./components/ShowcaseScreen";
-import { Sidebar } from "./components/Sidebar";
-import { ToastProvider } from "./components/Toast";
-import { attachMenuBarToggle } from "./lib/menuBar";
-import { chooseLazy } from "./lib/chooseLazy";
-import { getHealth } from "./lib/api";
-import { isDesktopRuntime } from "./lib/appMode";
-import { isEmptyLibrary } from "./lib/libraryState";
+import ImportScreen from "./components/ImportScreen";
+import NoCollectionsPrompt from "./components/NoCollectionsPrompt";
+import NoteEditForm from "./components/NoteEditForm";
+import ShowcaseScreen from "./components/ShowcaseScreen";
+import Sidebar from "./components/Sidebar";
+import apiModule from "./lib/api";
+import chooseLazy from "./lib/chooseLazy";
+import collectionsModule from "./lib/collections";
+import isDesktopRuntime from "./lib/appMode";
+import isEmptyLibrary from "./lib/libraryState";
+import lastVisitedRouteModule from "./lib/lastVisitedRoute";
+import menuBarModule from "./lib/menuBar";
+import routesModule from "./lib/routes";
+import showcasesModule from "./lib/showcases";
+import toastModule from "./components/Toast";
+
+let { CATALOG_ROUTES, DEFAULT_DESTINATION, NEW_SHOWCASE_ID, SHOWCASE_ROUTES } =
+    routesModule,
+  { CollectionsProvider, useCollections } = collectionsModule,
+  { ShowcasesProvider, useShowcases } = showcasesModule,
+  { LastVisitedRouteSync } = lastVisitedRouteModule,
+  { ToastProvider } = toastModule,
+  { attachMenuBarToggle } = menuBarModule,
+  { getHealth } = apiModule;
 
 interface NoteEditorDestinationProps {
   emptyLibrary: boolean;
@@ -429,7 +433,10 @@ const useShellConnection = function useShellConnection() {
         <Shell />
       </BrowserRouter>
     );
+  },
+  appModule = {
+    App,
+    ShellContent,
   };
 
-export { ShellContent };
-export default App;
+export default appModule;

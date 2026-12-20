@@ -1,29 +1,29 @@
 import type { EditorState, NoteDraftImages } from "./noteForm";
-import {
-  buildNotePayload,
-  emptyNoteForm,
-  noteToForm,
-  orderNotesAfterSave,
-  saveNoteDraft,
-  serializeEditorState,
-  validateNoteDraft,
-} from "./noteForm";
-import {
-  createNote,
-  getNotes,
-  moveNote,
-  reorderNotes,
-  updateNote,
-} from "./api";
 import { describe, expect, test, vi } from "vitest";
-import { makeNote } from "../test/fixtures";
+import apiModule from "./api";
+import fixturesModule from "../test/fixtures";
+import noteFormModule from "./noteForm";
+
+let {
+    buildNotePayload,
+    emptyNoteForm,
+    noteToForm,
+    orderNotesAfterSave,
+    saveNoteDraft,
+    serializeEditorState,
+    validateNoteDraft,
+  } = noteFormModule,
+  { createNote, getNotes, moveNote, reorderNotes, updateNote } = apiModule,
+  { makeNote } = fixturesModule;
 
 vi.mock("./api", () => ({
-  createNote: vi.fn(),
-  getNotes: vi.fn(),
-  moveNote: vi.fn(),
-  reorderNotes: vi.fn(),
-  updateNote: vi.fn(),
+  default: {
+    createNote: vi.fn(),
+    getNotes: vi.fn(),
+    moveNote: vi.fn(),
+    reorderNotes: vi.fn(),
+    updateNote: vi.fn(),
+  },
 }));
 
 const REFERENCE_NOTE_ID = 3,

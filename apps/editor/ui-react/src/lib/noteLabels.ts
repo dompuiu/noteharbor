@@ -1,11 +1,11 @@
 import type { Note } from "../types/domain";
-import { textValue } from "./text";
+import textValue from "./text";
 
 let noteText = function noteText(value: unknown): string {
   return textValue(value ?? "").trim();
 };
 
-export const getNoteDisplayLabel = function getNoteDisplayLabel(
+const getNoteDisplayLabel = function getNoteDisplayLabel(
     note: Note | undefined,
   ): string {
     const denomination = noteText(note?.denomination),
@@ -34,4 +34,11 @@ export const getNoteDisplayLabel = function getNoteDisplayLabel(
     }
 
     return denomination || issueDate || "Untitled note";
+  },
+  noteLabelsModule = {
+    getNeighbourLabel,
+    getNoteDisplayLabel,
+    getNoteTitle,
   };
+
+export default noteLabelsModule;

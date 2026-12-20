@@ -1,4 +1,4 @@
-import { ShowcaseGhostAdd } from "./ShowcaseGhostAdd";
+import ShowcaseGhostAdd from "./ShowcaseGhostAdd";
 
 // The `+ New category` control. It opens the shared name dialog, which offers
 // The label pool as suggestions and creates a new label from a typed name.
@@ -29,4 +29,4 @@ const ShowcaseCategoryTile = function ShowcaseCategoryTile({
   );
 };
 
-export { ShowcaseCategoryTile };
+export default ShowcaseCategoryTile;

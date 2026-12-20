@@ -8,17 +8,22 @@ import {
   within,
 } from "@testing-library/react";
 import { beforeEach, describe, expect, onTestFinished, test, vi } from "vitest";
-import { makeCollection, makeImage, makeNote } from "../test/fixtures";
 import type { Note } from "../types/domain";
-import { NotesTable } from "./NotesTable";
+import NotesTable from "./NotesTable";
 import type { UserEvent } from "@testing-library/user-event";
-import { stubImageDecode } from "../test/imageDecode";
+import fixturesModule from "../test/fixtures";
+import stubImageDecode from "../test/imageDecode";
 import userEvent from "@testing-library/user-event";
 
+let { makeCollection, makeImage, makeNote } = fixturesModule,
+  { getNotes, reorderNotes } = apiModule;
+
 vi.mock("../lib/api", () => ({
-  deleteNote: vi.fn(),
-  getNotes: vi.fn(),
-  reorderNotes: vi.fn(),
+  default: {
+    deleteNote: vi.fn(),
+    getNotes: vi.fn(),
+    reorderNotes: vi.fn(),
+  },
 }));
 
 const { ROW_HEIGHT, THIRD_NOTE_ID, virtualWindow } = vi.hoisted(() => ({
@@ -31,7 +36,7 @@ const { ROW_HEIGHT, THIRD_NOTE_ID, virtualWindow } = vi.hoisted(() => ({
 }));
 
 vi.mock("../lib/useVirtualizer", () => ({
-  useVirtualizer: ({ count }: { count: number }) => ({
+  default: ({ count }: { count: number }) => ({
     getTotalSize: () => count * ROW_HEIGHT,
     getVirtualItems: () =>
       Array.from({ length: count }, (_, index) => ({
@@ -50,7 +55,7 @@ vi.mock("../lib/useVirtualizer", () => ({
   }),
 }));
 
-import { getNotes, reorderNotes } from "../lib/api";
+import apiModule from "../lib/api";
 
 {
   class FakeResizeObserver {

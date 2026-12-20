@@ -1,16 +1,18 @@
 import type { Collection, Note } from "../types/domain";
-import {
-  CollectionPositionFields,
-  needsPositionReference,
-} from "./CollectionPositionFields";
-import { getNotes, moveNotes } from "../lib/api";
 import { useEffect, useId, useRef, useState } from "react";
-import { CATALOG_ROUTES } from "../lib/routes";
-import type { PositionMode } from "./CollectionPositionFields";
-import { chooseLazy } from "../lib/chooseLazy";
-import { useFocusTrap } from "../lib/useFocusTrap";
+import type { PositionMode } from "../lib/noteForm";
+import apiModule from "../lib/api";
+import chooseLazy from "../lib/chooseLazy";
+import collectionPositionFieldsModule from "./CollectionPositionFields";
+import routesModule from "../lib/routes";
+import useFocusTrap from "../lib/useFocusTrap";
 import { useNavigate } from "react-router-dom";
-import { useWindowShortcuts } from "../lib/useWindowShortcuts";
+import useWindowShortcuts from "../lib/useWindowShortcuts";
+
+let { CollectionPositionFields, needsPositionReference } =
+    collectionPositionFieldsModule,
+  { getNotes, moveNotes } = apiModule,
+  { CATALOG_ROUTES } = routesModule;
 
 interface MoveNotesDialogProps {
   collections: Collection[];
@@ -318,4 +320,4 @@ const errorMessage = function errorMessage(error: unknown): string {
     );
   };
 
-export { MoveNotesDialog };
+export default MoveNotesDialog;

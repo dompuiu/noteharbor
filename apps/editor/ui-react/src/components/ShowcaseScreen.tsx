@@ -1,40 +1,49 @@
 import type { ActionMenuItem, CardFilter } from "../lib/showcaseScreen";
-import { DEFAULT_DESTINATION, SHOWCASE_ROUTES } from "../lib/routes";
 import type { Showcase, ShowcaseNode } from "../types/domain";
-import { dragOutcomeLabel, errorText } from "../lib/showcaseScreen";
-import { isCatalogLayout, useCatalogLayout } from "../lib/catalogLayout";
-import { isPhotoSize, usePhotoSize } from "../lib/photoSize";
 import { useMemo, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import type { KeyboardEvent as ReactKeyboardEvent } from "react";
-import { ShowcaseCanvas } from "./ShowcaseCanvas";
-import { ShowcaseDragDock } from "./ShowcaseDragDock";
-import { ShowcaseFilterRail } from "./ShowcaseFilterRail";
-import { ShowcaseScreenDialogs } from "./ShowcaseScreenDialogs";
-import { ShowcaseScreenHeader } from "./ShowcaseScreenHeader";
-import { ShowcaseScreenOverlays } from "./ShowcaseScreenOverlays";
-import { ShowcaseStatus } from "./ShowcaseStatus";
-import { collectShowcaseNoteIds } from "../lib/showcaseTree";
-import { useCollections } from "../lib/collections";
-import { useConfirmation } from "./ConfirmDialog";
-import { useShowcaseActions } from "../lib/useShowcaseActions";
-import { useShowcaseDialogs } from "../lib/useShowcaseDialogs";
-import { useShowcaseDnd } from "../lib/useShowcaseDnd";
-import { useShowcaseNameField } from "../lib/useShowcaseNameField";
-import { useShowcaseNoteEditor } from "../lib/useShowcaseNoteEditor";
-import { useShowcasePreview } from "../lib/useShowcasePreview";
-import { useShowcaseShortcuts } from "../lib/useShowcaseShortcuts";
-import { useShowcaseTree } from "../lib/useShowcaseTree";
-import { useShowcaseView } from "../lib/useShowcaseView";
-import { useShowcases } from "../lib/showcases";
-import { useToastHost } from "./Toast";
+import ShowcaseCanvas from "./ShowcaseCanvas";
+import ShowcaseDragDock from "./ShowcaseDragDock";
+import ShowcaseFilterRail from "./ShowcaseFilterRail";
+import ShowcaseScreenDialogs from "./ShowcaseScreenDialogs";
+import ShowcaseScreenHeader from "./ShowcaseScreenHeader";
+import ShowcaseScreenOverlays from "./ShowcaseScreenOverlays";
+import ShowcaseStatus from "./ShowcaseStatus";
+import catalogLayoutModule from "../lib/catalogLayout";
+import collectionsModule from "../lib/collections";
+import confirmDialogModule from "./ConfirmDialog";
+import photoSizeModule from "../lib/photoSize";
+import routesModule from "../lib/routes";
+import showcaseScreenModule from "../lib/showcaseScreen";
+import showcaseTreeModule from "../lib/showcaseTree";
+import showcasesModule from "../lib/showcases";
+import toastModule from "./Toast";
+import useShowcaseActions from "../lib/useShowcaseActions";
+import useShowcaseDialogs from "../lib/useShowcaseDialogs";
+import useShowcaseDnd from "../lib/useShowcaseDnd";
+import useShowcaseNameField from "../lib/useShowcaseNameField";
+import useShowcaseNoteEditor from "../lib/useShowcaseNoteEditor";
+import useShowcasePreview from "../lib/useShowcasePreview";
+import useShowcaseShortcuts from "../lib/useShowcaseShortcuts";
+import useShowcaseTree from "../lib/useShowcaseTree";
+import useShowcaseView from "../lib/useShowcaseView";
 
 // One showcase, one always-editable canvas. Adds, renames, removals, and drag
 // Reorders write immediately (with a toast when a write fails); there is no
 // Draft, Save, Cancel, or separate edit route. A Catalog shell is a planned
 // Card: it carries its catalog metadata and notes only and becomes a real note
 // In place when the collector picks one.
-let showcaseActionItemsFor = function showcaseActionItemsFor({
+let { DEFAULT_DESTINATION, SHOWCASE_ROUTES } = routesModule,
+  { dragOutcomeLabel, errorText } = showcaseScreenModule,
+  { isCatalogLayout, useCatalogLayout } = catalogLayoutModule,
+  { isPhotoSize, usePhotoSize } = photoSizeModule,
+  { collectShowcaseNoteIds } = showcaseTreeModule,
+  { useCollections } = collectionsModule,
+  { useConfirmation } = confirmDialogModule,
+  { useShowcases } = showcasesModule,
+  { useToastHost } = toastModule,
+  showcaseActionItemsFor = function showcaseActionItemsFor({
     deleting,
     onDelete,
     onRename,
@@ -434,4 +443,4 @@ const ShowcaseScreen = function ShowcaseScreen() {
   }
 };
 
-export { ShowcaseScreen };
+export default ShowcaseScreen;

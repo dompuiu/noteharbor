@@ -1,4 +1,4 @@
-import { ShowcaseGhostAdd } from "./ShowcaseGhostAdd";
+import ShowcaseGhostAdd from "./ShowcaseGhostAdd";
 
 // The one add action at the end of a level. It closes the grid as a slim bar
 // Rather than a card-sized empty tile: a giant placeholder looked like a
@@ -21,4 +21,4 @@ const ShowcaseAddCard = function ShowcaseAddCard({
   );
 };
 
-export { ShowcaseAddCard };
+export default ShowcaseAddCard;

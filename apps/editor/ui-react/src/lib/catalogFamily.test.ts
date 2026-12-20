@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { matchesCatalogFamily } from "./catalogFamily";
+import matchesCatalogFamily from "./catalogFamily";
 
 describe("matchesCatalogFamily", () => {
   test("matches the base number and a single trailing letter", () => {

@@ -1,4 +1,4 @@
-import { DEFAULT_SUGGESTION_LIMIT } from "../../lib/tagSuggestions";
+import DEFAULT_SUGGESTION_LIMIT from "../../lib/tagSuggestions";
 import { useMemo } from "react";
 
 interface TagSuggestionProps {
@@ -9,7 +9,7 @@ interface TagSuggestionProps {
   vocabulary?: string[];
 }
 
-export const TagSuggestionCloud = function TagSuggestionCloud({
+const TagSuggestionCloud = function TagSuggestionCloud({
   limit = DEFAULT_SUGGESTION_LIMIT,
   onSelect,
   query = "",
@@ -47,3 +47,5 @@ export const TagSuggestionCloud = function TagSuggestionCloud({
     </div>
   );
 };
+
+export default TagSuggestionCloud;

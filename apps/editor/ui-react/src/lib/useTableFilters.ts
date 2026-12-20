@@ -3,8 +3,8 @@ import type { ConditionsUpdater } from "../types/tableView";
 import type { FilterCondition } from "../types/domain";
 import type { RefObject } from "react";
 import type { TableRoute } from "./tableRoute";
-import { addTagCondition } from "./noteView";
-import { hasSlideshowContext } from "./tableRoute";
+import noteViewModule from "./noteView";
+import tableRouteModule from "./tableRoute";
 
 interface UseTableFiltersOptions {
   collectionId: number | undefined;
@@ -21,30 +21,32 @@ interface TableRouteResetOptions {
   resetColumnScrollRef: UseTableFiltersOptions["resetColumnScrollRef"];
 }
 
-let useTableRouteReset = function useTableRouteReset({
-  collectionId,
-  currentRoute,
-  filterBarRef,
-  resetColumnScrollRef,
-}: TableRouteResetOptions) {
-  const readCurrentRoute = useEffectEvent(() => currentRoute);
+let { addTagCondition } = noteViewModule,
+  { hasSlideshowContext } = tableRouteModule,
+  useTableRouteReset = function useTableRouteReset({
+    collectionId,
+    currentRoute,
+    filterBarRef,
+    resetColumnScrollRef,
+  }: TableRouteResetOptions) {
+    const readCurrentRoute = useEffectEvent(() => currentRoute);
 
-  useEffect(() => {
-    resetColumnScrollRef.current?.();
+    useEffect(() => {
+      resetColumnScrollRef.current?.();
 
-    const route = readCurrentRoute();
+      const route = readCurrentRoute();
 
-    if (route.kind === "slideshow" && hasSlideshowContext(route)) {
-      return;
-    }
+      if (route.kind === "slideshow" && hasSlideshowContext(route)) {
+        return;
+      }
 
-    filterBarRef.current?.reset();
-  }, [collectionId, filterBarRef, resetColumnScrollRef]);
-};
+      filterBarRef.current?.reset();
+    }, [collectionId, filterBarRef, resetColumnScrollRef]);
+  };
 
 // The Table screen's filter chips: the state, the two resets they answer to,
 // And the updaters the chip rail and the rows call.
-export const useTableFilters = function useTableFilters({
+const useTableFilters = function useTableFilters({
   collectionId,
   currentRoute,
   filterBarRef,
@@ -121,3 +123,5 @@ export const useTableFilters = function useTableFilters({
     setConditions,
   };
 };
+
+export default useTableFilters;

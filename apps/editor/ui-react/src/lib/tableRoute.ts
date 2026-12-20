@@ -3,11 +3,16 @@ import type {
   FilterField,
   SortDirection,
 } from "../types/domain";
-import { makeCondition, parseFilterInput } from "./tableFilters";
-import { noteEditorHash, parseNoteEditorHash } from "./routes";
-import { parseConditionsParam, serializeConditions } from "./noteView";
-import { slideshowFilterKeys, validSortKeys } from "./tableColumns";
-import { textValue } from "./text";
+import noteViewModule from "./noteView";
+import routesModule from "./routes";
+import tableColumnsModule from "./tableColumns";
+import tableFiltersModule from "./tableFilters";
+import textValue from "./text";
+
+let { makeCondition, parseFilterInput } = tableFiltersModule,
+  { noteEditorHash, parseNoteEditorHash } = routesModule,
+  { parseConditionsParam, serializeConditions } = noteViewModule,
+  { slideshowFilterKeys, validSortKeys } = tableColumnsModule;
 
 // The Table screen's URL: what the hash names, and how a route becomes a hash
 // Again. Parsing and building live together so a link the screen writes always
@@ -364,11 +369,22 @@ const PREVIEW_KIND_SEGMENT_INDEX = 3,
     }
 
     return "";
+  },
+  tableRouteModule = {
+    buildTableHash,
+    conditionsFromRoute,
+    emptyTableRoute,
+    hasSlideshowContext,
+    isCreateRoute,
+    isEditNoteRoute,
+    parseTableHash,
+    previewKinds,
+    validPreviewKinds,
   };
-export { previewKinds, validPreviewKinds };
 
 type TableRouteKind = "table" | "create" | "edit" | "slideshow";
 
+// eslint-disable-next-line import/no-named-export -- Named type export: the module default is its runtime value.
 export interface TableRoute {
   afterId: number | undefined;
   beforeId: number | undefined;
@@ -386,8 +402,10 @@ export interface TableRoute {
 }
 
 /** A route input: any subset of the full route plus the one required kind. */
+// eslint-disable-next-line import/no-named-export -- Named type export: the module default is its runtime value.
 export type TableRouteInput = Partial<TableRoute> & Pick<TableRoute, "kind">;
 
+// eslint-disable-next-line import/no-named-export -- Named type export: the module default is its runtime value.
 export type TableSlideshowContext = Pick<
   TableRoute,
   | "slideshowCollectionId"
@@ -396,12 +414,4 @@ export type TableSlideshowContext = Pick<
   | "slideshowSortKey"
 >;
 
-export {
-  buildTableHash,
-  conditionsFromRoute,
-  emptyTableRoute,
-  hasSlideshowContext,
-  isCreateRoute,
-  isEditNoteRoute,
-  parseTableHash,
-};
+export default tableRouteModule;

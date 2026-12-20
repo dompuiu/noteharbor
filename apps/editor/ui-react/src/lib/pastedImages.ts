@@ -1,4 +1,4 @@
-import { textValue } from "./text";
+import textValue from "./text";
 // Clipboard pastes of web images arrive as decoded `image/png` bitmaps
 // (the original JPEG bytes are lost), so a 1.7 MB JPEG photo can become an
 // ~8 MB PNG. Converting pasted PNGs back to JPEG keeps uploads small while
@@ -158,6 +158,11 @@ const PASTED_IMAGE_JPEG_QUALITY = 0.92,
     }
 
     return tryConvertPastedImage(file, createImageBitmapFn, createCanvas);
+  },
+  pastedImagesModule = {
+    normalizePastedImageFile,
+    pastedFileNameToJpeg,
+    shouldConvertPastedImage,
   };
 
 interface CanvasWithConvert extends HTMLCanvasElement {
@@ -172,8 +177,4 @@ interface PastedImageDependencies {
   createCanvas?: () => HTMLCanvasElement | undefined;
 }
 
-export {
-  normalizePastedImageFile,
-  pastedFileNameToJpeg,
-  shouldConvertPastedImage,
-};
+export default pastedImagesModule;

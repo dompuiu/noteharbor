@@ -1,7 +1,7 @@
 import type { Collection, FilterCondition, Note } from "../types/domain";
 import type { ReactNode, RefObject } from "react";
-import { NoteEditorOverlay } from "./NoteEditorOverlay";
-import { Slideshow } from "./Slideshow";
+import NoteEditorOverlay from "./NoteEditorOverlay";
+import Slideshow from "./Slideshow";
 import { createPortal } from "react-dom";
 
 // The floating preview's classes never change; keeping them in one constant
@@ -11,7 +11,7 @@ let floatingThumbClass =
 
 // The two overlay layers above the table (the slideshow and the Note editor)
 // Plus the header's floating thumbnail preview and the confirmation dialog.
-export const NotesTableLayers = function NotesTableLayers({
+const NotesTableLayers = function NotesTableLayers({
   changeSlideshowIndex,
   closePreview,
   closeSlideshow,
@@ -185,3 +185,5 @@ interface NotesTableLayersProps {
     | undefined;
   totalNotesInEditorList: number;
 }
+
+export default NotesTableLayers;

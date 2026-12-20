@@ -1,29 +1,37 @@
 import { MemoryRouter, useLocation } from "react-router-dom";
 import { act, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, test, vi } from "vitest";
-import { makeCollection, makeImage, makeNote, makeTag } from "../test/fixtures";
 import type { Note } from "../types/domain";
 import type { NoteInput } from "../types/api";
-import { NotesTable } from "./NotesTable";
+import NotesTable from "./NotesTable";
 import type { UserEvent } from "@testing-library/user-event";
+import fixturesModule from "../test/fixtures";
 import userEvent from "@testing-library/user-event";
 
+var { makeCollection, makeImage, makeNote, makeTag } = fixturesModule,
+  { createNote, getNote, getNotes, getTags, reorderNotes, updateNote } =
+    apiModule;
+
 vi.mock("../lib/api", () => ({
-  createNote: vi.fn(),
-  deleteNote: vi.fn(),
-  getNote: vi.fn(),
-  getNotes: vi.fn(),
-  getTags: vi.fn(),
-  moveNote: vi.fn(),
-  reorderNotes: vi.fn(),
-  scrapePreview: vi.fn(),
-  updateNote: vi.fn(),
+  default: {
+    createNote: vi.fn(),
+    deleteNote: vi.fn(),
+    getNote: vi.fn(),
+    getNotes: vi.fn(),
+    getTags: vi.fn(),
+    moveNote: vi.fn(),
+    reorderNotes: vi.fn(),
+    scrapePreview: vi.fn(),
+    updateNote: vi.fn(),
+  },
 }));
 
 vi.mock("../lib/collections", () => ({
-  useCollections: () => ({
-    collections: [makeCollection({ id: 1, name: "Test" })],
-  }),
+  default: {
+    useCollections: () => ({
+      collections: [makeCollection({ id: 1, name: "Test" })],
+    }),
+  },
 }));
 
 const ROW_HEIGHT = 43,
@@ -127,7 +135,7 @@ const ROW_HEIGHT = 43,
   };
 
 vi.mock("../lib/useVirtualizer", () => ({
-  useVirtualizer: ({ count }: { count: number }) => ({
+  default: ({ count }: { count: number }) => ({
     getTotalSize: () => count * ROW_HEIGHT,
     getVirtualItems: () =>
       Array.from({ length: count }, (_, index) => ({
@@ -143,14 +151,7 @@ vi.mock("../lib/useVirtualizer", () => ({
   }),
 }));
 
-import {
-  createNote,
-  getNote,
-  getNotes,
-  getTags,
-  reorderNotes,
-  updateNote,
-} from "../lib/api";
+import apiModule from "../lib/api";
 
 let notesDb: Note[] = [],
   openChangedEditor = async function openChangedEditor(

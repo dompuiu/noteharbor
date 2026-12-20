@@ -4,7 +4,7 @@ interface ScrapeConflictOverlayProps {
   scrape: NoteScrapeController;
 }
 
-export const ScrapeConflictOverlay = function ScrapeConflictOverlay({
+const ScrapeConflictOverlay = function ScrapeConflictOverlay({
   scrape,
 }: ScrapeConflictOverlayProps) {
   let content;
@@ -143,3 +143,5 @@ export const ScrapeConflictOverlay = function ScrapeConflictOverlay({
     </section>
   );
 };
+
+export default ScrapeConflictOverlay;

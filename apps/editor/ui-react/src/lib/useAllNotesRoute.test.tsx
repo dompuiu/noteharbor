@@ -3,7 +3,7 @@ import { act, renderHook } from "@testing-library/react";
 import { describe, expect, test, vi } from "vitest";
 import type { FilterCondition } from "../types/domain";
 import type { ReactNode } from "react";
-import { useAllNotesRoute } from "./useAllNotesRoute";
+import useAllNotesRoute from "./useAllNotesRoute";
 
 interface JumpOutcome {
   edge: "end" | "start";

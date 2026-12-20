@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 import type { SaveIntent } from "./noteForm";
-import { isEditableElement } from "./editableElement";
-import { useWindowShortcuts } from "./useWindowShortcuts";
+import editableElementModule from "./editableElement";
+import useWindowShortcuts from "./useWindowShortcuts";
 
 interface UseNoteEditorShortcutsOptions {
   canNavigateNext: boolean;
@@ -41,7 +41,8 @@ interface EditorShortcutContext {
   shortcutsDisabled: boolean;
 }
 
-let blockImagePreviewArrow = function blockImagePreviewArrow(
+let { isEditableElement } = editableElementModule,
+  blockImagePreviewArrow = function blockImagePreviewArrow(
     event: KeyboardEvent,
   ): void {
     // The Image popover is a layer of its own: while it is open the editor's
@@ -195,7 +196,7 @@ let blockImagePreviewArrow = function blockImagePreviewArrow(
     handleNonSaveShortcut(key, context);
   };
 
-export const useNoteEditorShortcuts = function useNoteEditorShortcuts({
+const useNoteEditorShortcuts = function useNoteEditorShortcuts({
   canNavigateNext,
   canNavigatePrevious,
   imagePreviewOpen,
@@ -252,3 +253,5 @@ export const useNoteEditorShortcuts = function useNoteEditorShortcuts({
     },
   ]);
 };
+
+export default useNoteEditorShortcuts;

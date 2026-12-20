@@ -1,13 +1,10 @@
 import type { ChangeEventHandler, MouseEventHandler, RefObject } from "react";
-import {
-  NOTE_FIELD_LABELS,
-  NOTE_TEXT_FIELD_NAMES,
-  fieldInputId,
-} from "../../lib/noteForm";
 import type { NoteFormState, TextFieldName } from "../../lib/noteForm";
-import { FieldLabel } from "./FieldLabel";
+import FieldLabel from "./FieldLabel";
+import noteFormModule from "../../lib/noteForm";
 
-let IDENTITY_FIELDS = NOTE_TEXT_FIELD_NAMES.filter(
+let { NOTE_FIELD_LABELS, NOTE_TEXT_FIELD_NAMES, fieldInputId } = noteFormModule,
+  IDENTITY_FIELDS = NOTE_TEXT_FIELD_NAMES.filter(
     (name) => name !== "url" && name !== "notes",
   ).map((name) => [name, NOTE_FIELD_LABELS[name]] as [TextFieldName, string]),
   scrapeResultClassName = function scrapeResultClassName(
@@ -37,7 +34,7 @@ let IDENTITY_FIELDS = NOTE_TEXT_FIELD_NAMES.filter(
     return "Scrape page";
   };
 
-export const NoteIdentityFields = function NoteIdentityFields({
+const NoteIdentityFields = function NoteIdentityFields({
     firstFieldRef,
     form,
     onChange,
@@ -194,6 +191,11 @@ export const NoteIdentityFields = function NoteIdentityFields({
         />
       </div>
     );
+  },
+  noteIdentityFieldsModule = {
+    NoteIdentityFields,
+    NoteNotesField,
+    NoteUrlField,
   };
 
 interface NoteIdentityFieldsProps {
@@ -222,3 +224,5 @@ interface NoteNotesFieldProps {
   onContextMenu: MouseEventHandler<HTMLInputElement | HTMLTextAreaElement>;
   scrapedFieldSource: (fieldName: string) => string;
 }
+
+export default noteIdentityFieldsModule;

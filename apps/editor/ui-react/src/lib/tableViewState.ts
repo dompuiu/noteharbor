@@ -43,7 +43,7 @@ let getDesktopTableStateBridge = function getDesktopTableStateBridge():
     return parsedValue as StoredTableState;
   };
 
-export const defaultVisibleColumnKeysFor = function defaultVisibleColumnKeysFor(
+const defaultVisibleColumnKeysFor = function defaultVisibleColumnKeysFor(
     columns: readonly TableColumn[],
   ): string[] {
     return columns
@@ -173,7 +173,19 @@ export const defaultVisibleColumnKeysFor = function defaultVisibleColumnKeysFor(
       getDesktopTableStateBridge()
         ?.clearCollectionTableStates()
         .catch(() => {});
-    };
+    },
+  tableViewStateModule = {
+    clearDesktopCollectionTableStates,
+    defaultVisibleColumnKeysFor,
+    keepsADataColumnIn,
+    lastVisibleDataColumnKeyIn,
+    normalizeVisibleColumnKeysFor,
+    readDesktopTableStates,
+    readStoredTableState,
+    removeDesktopTableState,
+    writeDesktopTableState,
+    writeStoredTableState,
+  };
 
 // The desktop shell serves the UI from an embedded server on a random port,
 // So every launch is a fresh `localStorage` origin. These bridge calls mirror
@@ -188,3 +200,5 @@ interface DesktopTableStateBridge {
     NoteHarborDesktop["clearCollectionTableStates"]
   >;
 }
+
+export default tableViewStateModule;

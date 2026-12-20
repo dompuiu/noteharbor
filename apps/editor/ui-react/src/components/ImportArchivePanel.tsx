@@ -1,6 +1,6 @@
-import { ArchiveGlyph, ImportGlyph } from "./ArchiveGlyphs";
-import { formatFileSize } from "../lib/archiveFiles";
-import type { useArchiveImport } from "../lib/useArchiveImport";
+import archiveFilesModule from "../lib/archiveFiles";
+import archiveGlyphsModule from "./ArchiveGlyphs";
+import type useArchiveImport from "../lib/useArchiveImport";
 
 type ArchiveImportController = ReturnType<typeof useArchiveImport>;
 
@@ -9,7 +9,9 @@ interface ImportArchivePanelProps {
   transfer: ArchiveImportController;
 }
 
-let resolveDropzoneClassName = function resolveDropzoneClassName(
+let { ArchiveGlyph, ImportGlyph } = archiveGlyphsModule,
+  { formatFileSize } = archiveFilesModule,
+  resolveDropzoneClassName = function resolveDropzoneClassName(
     archiveDropActive: boolean,
     archiveSource: unknown,
   ): string {
@@ -39,7 +41,7 @@ let resolveDropzoneClassName = function resolveDropzoneClassName(
 // `busy` is the server's own operation state, which freezes every control;
 // The panel's own `submittingArchive` freezes the same controls during the
 // Upload.
-export const ImportArchivePanel = function ImportArchivePanel({
+const ImportArchivePanel = function ImportArchivePanel({
   busy,
   transfer,
 }: ImportArchivePanelProps) {
@@ -194,3 +196,5 @@ export const ImportArchivePanel = function ImportArchivePanel({
     </form>
   );
 };
+
+export default ImportArchivePanel;

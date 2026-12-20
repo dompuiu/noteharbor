@@ -7,14 +7,16 @@ import {
   useMemo,
   useState,
 } from "react";
-import {
-  createShowcase as createShowcaseRequest,
-  deleteShowcase as deleteShowcaseRequest,
-  getShowcases,
-  renameShowcase as renameShowcaseRequest,
-  reorderShowcases as reorderShowcasesRequest,
-} from "./api";
 import type { Showcase } from "../types/domain";
+import apiModule from "./api";
+
+let {
+  createShowcase: createShowcaseRequest,
+  deleteShowcase: deleteShowcaseRequest,
+  getShowcases,
+  renameShowcase: renameShowcaseRequest,
+  reorderShowcases: reorderShowcasesRequest,
+} = apiModule;
 
 interface ShowcasesContextValue {
   showcases: Showcase[];
@@ -261,10 +263,14 @@ const ShowcasesContext = createContext<ShowcasesContextValue | undefined>(
     }
 
     return context;
+  },
+  showcasesModule = {
+    ShowcasesProvider,
+    useShowcases,
   };
 
 type ShowcasesLoad =
   | { ok: true; showcases: Showcase[] }
   | { ok: false; error: unknown };
 
-export { ShowcasesProvider, useShowcases };
+export default showcasesModule;

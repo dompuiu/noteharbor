@@ -4,7 +4,7 @@
 // (whose menu is global) never toggle.
 
 import type { NoteHarborDesktop } from "../types/desktop";
-import { textValue } from "./text";
+import textValue from "./text";
 
 type MenuBarBridge = Omit<NoteHarborDesktop, "toggleMenuBar"> & {
   toggleMenuBar: () => unknown;
@@ -138,6 +138,12 @@ const isUnmodifiedAltPress = function isUnmodifiedAltPress(
     }
 
     return attachMenuBarListeners(target, resolvedBridge);
+  },
+  menuBarModule = {
+    attachMenuBarToggle,
+    createMenuBarToggle,
+    getMenuBarToggleBridge,
+    menuToggleSupportedOnPlatform,
   };
 
 // `Navigator.userAgentData` is not in the DOM lib yet; the desktop shell and
@@ -146,9 +152,4 @@ interface NavigatorUADataLike {
   platform?: string;
 }
 
-export {
-  attachMenuBarToggle,
-  createMenuBarToggle,
-  getMenuBarToggleBridge,
-  menuToggleSupportedOnPlatform,
-};
+export default menuBarModule;

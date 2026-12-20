@@ -1,10 +1,12 @@
-import { loadSidebarPinned, saveSidebarPinned } from "./sidebarPin";
+import sidebarPinModule from "./sidebarPin";
 import { useState } from "react";
+
+let { loadSidebarPinned, saveSidebarPinned } = sidebarPinModule;
 
 // The pin holds the rail open with neither hover nor focus, so it becomes part
 // Of the layout instead of an overlay. It survives reload through `localStorage`
 // And loading it never focuses the toggle.
-export const useSidebarPin = function useSidebarPin() {
+const useSidebarPin = function useSidebarPin() {
   const [pinned, setPinned] = useState(loadSidebarPinned);
 
   // Pinning never moves focus: the toggle is only reachable while the rail is
@@ -19,3 +21,5 @@ export const useSidebarPin = function useSidebarPin() {
 
   return { pinned, togglePinned };
 };
+
+export default useSidebarPin;

@@ -4,12 +4,12 @@ import type {
   SortDirection,
   TableColumn,
 } from "../types/domain";
-import {
-  filterNotesByConditions,
-  noteOrderValue,
-  sortNotesBySort,
-} from "./noteView";
-import { getTableColumn } from "./tableColumns";
+import noteViewModule from "./noteView";
+import tableColumnsModule from "./tableColumns";
+
+let { filterNotesByConditions, noteOrderValue, sortNotesBySort } =
+    noteViewModule,
+  { getTableColumn } = tableColumnsModule;
 
 // The Showcase note picker's own column model: the Table's filterable fields
 // Plus the cross-collection scope the picker owns. Sharing the condition model
@@ -145,12 +145,16 @@ const PICKER_COLUMN_BASE: TableColumn = {
           Number(Boolean(right.owned)) - Number(Boolean(left.owned)),
       );
     }
+  },
+  showcasePickerViewModule = {
+    applyPickerView,
+    defaultPickerSortKey,
+    pickerColumns,
   };
-export { pickerColumns, defaultPickerSortKey };
 
 interface PickerColumnOverrides {
   matchMode?: TableColumn["matchMode"];
   sortValue?: (note: Note) => number | undefined;
 }
 
-export { applyPickerView };
+export default showcasePickerViewModule;
