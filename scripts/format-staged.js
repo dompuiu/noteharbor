@@ -159,11 +159,11 @@ const functions = {
     },
     /**
     @param {string} root
-    @param {string[]} args
+    @param {string[]} arguments_
     @returns {string[]}
     */
-    git: function git(root, args) {
-      return execFileSync("git", args, {
+    git: function git(root, arguments_) {
+      return execFileSync("git", arguments_, {
         cwd: root,
         encoding: "utf8",
         stdio: ["ignore", "pipe", "pipe"],
@@ -196,7 +196,7 @@ const functions = {
     @returns {Promise<boolean>}
     */
     hasStagedTargets: async function hasStagedTargets({
-      root = repoRoot,
+      root = repositoryRoot,
     } = {}) {
       const { targets } = await oxfmtTargets(root, stagedFiles(root));
       return targets.length > 0;
@@ -249,7 +249,7 @@ const functions = {
     @returns {Promise<number>}
     */
     main: async function main({
-      root = repoRoot,
+      root = repositoryRoot,
       explicit = [],
       log = console,
     } = {}) {
@@ -287,7 +287,7 @@ const functions = {
       if (explicit.length === 0) {
         return stagedFiles(root);
       }
-      return explicit.map((input) => repoPath(root, input));
+      return explicit.map((input) => repositoryPath(root, input));
     },
     /**
     @param {string} root
@@ -323,11 +323,16 @@ const functions = {
     @param {string[]} argv
     @returns {{ check: boolean, explicit: string[], unknown: string[] }}
     */
-    parseArgs: function parseArgs(argv) {
+    parseArguments: function parseArguments(argv) {
       const isCheck = argv.includes(CHECK_STAGED),
-        explicit = argv.filter((arg) => arg !== "--" && arg !== CHECK_STAGED),
+        explicit = argv.filter(
+          (argument) => argument !== "--" && argument !== CHECK_STAGED,
+        ),
         unknown = argv.filter(
-          (arg) => arg.startsWith("--") && arg !== "--" && arg !== CHECK_STAGED,
+          (argument) =>
+            argument.startsWith("--") &&
+            argument !== "--" &&
+            argument !== CHECK_STAGED,
         );
       return { check: isCheck, explicit, unknown };
     },
@@ -357,18 +362,18 @@ const functions = {
     @param {string} input
     @returns {string}
     */
-    repoPath: function repoPath(root, input) {
+    repositoryPath: function repositoryPath(root, input) {
       const path = resolve(input),
-        rel = relative(root, path);
+        related = relative(root, path);
       if (
-        rel === "" ||
-        rel === ".." ||
-        rel.startsWith(`..${sep}`) ||
-        isAbsolute(rel)
+        related === "" ||
+        related === ".." ||
+        related.startsWith(`..${sep}`) ||
+        isAbsolute(related)
       ) {
         throw new Error(`${input} is outside ${root}`);
       }
-      return rel.split(sep).join("/");
+      return related.split(sep).join("/");
     },
     /**
     @param {string[]} [argv]
@@ -377,9 +382,9 @@ const functions = {
     */
     run: async function run(
       argv = [],
-      { root = repoRoot, log = console } = {},
+      { root = repositoryRoot, log = console } = {},
     ) {
-      const parsed = parseArgs(argv),
+      const parsed = parseArguments(argv),
         invalid = argumentError(parsed, log);
       if (invalid !== 0) {
         return invalid;
@@ -442,9 +447,9 @@ const functions = {
     main,
     mainFiles,
     oxfmtTargets,
-    parseArgs,
+    parseArguments,
     prepareFile,
-    repoPath,
+    repositoryPath,
     run,
     setExitCode,
     stagedFiles,
@@ -453,8 +458,8 @@ const functions = {
   { isOxfmtSupported, readOxfmtConfig } = oxfmtConfig,
   { isAbsolute, relative, resolve, sep } = nodePath,
   CHECK_STAGED = "--check-staged",
-  args = process.argv.slice(2),
-  repoRoot = resolve(import.meta.dirname, ".."),
+  arguments_ = process.argv.slice(2),
+  repositoryRoot = resolve(import.meta.dirname, ".."),
   entry = entryPath(process.argv[1]),
   moduleExports = {
     hasStagedTargets,
@@ -474,13 +479,13 @@ try {
 
 if (entry === realpathSync(import.meta.filename)) {
   if (isOxfmtMissing) {
-    if (args.includes(CHECK_STAGED)) {
+    if (arguments_.includes(CHECK_STAGED)) {
       setExitCode(2);
     } else {
       setExitCode(1);
     }
   } else {
-    setExitCode(await run(args));
+    setExitCode(await run(arguments_));
   }
 }
 

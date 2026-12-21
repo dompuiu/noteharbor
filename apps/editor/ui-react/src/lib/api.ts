@@ -655,8 +655,8 @@ const HTTP_OK = 200,
     if (!mode) {
       return "/api/archive/import";
     }
-    const searchParams = new URLSearchParams({ mode });
-    return `/api/archive/import?${searchParams.toString()}`;
+    const searchParameters = new URLSearchParams({ mode });
+    return `/api/archive/import?${searchParameters.toString()}`;
   },
   importArchive = async function importArchive(
     file: File | Blob,
@@ -681,25 +681,25 @@ const HTTP_OK = 200,
   // Happens. An undefined result means the save dialog was cancelled and
   // Nothing was written; the browser build keeps the blob download and always
   // Returns a result.
-  exportArchiveSearchParams = function exportArchiveSearchParams(
+  exportArchiveSearchParameters = function exportArchiveSearchParameters(
     collectionIds?: number[],
     showcaseIds?: number[],
   ): string {
-    const searchParams = new URLSearchParams();
+    const searchParameters = new URLSearchParams();
 
     if (Array.isArray(collectionIds) && collectionIds.length > 0) {
-      searchParams.set("collectionIds", collectionIds.join(","));
+      searchParameters.set("collectionIds", collectionIds.join(","));
     }
 
     // An explicit showcase selection always travels (even when empty, as an
     // Empty `showcaseIds` value meaning "no showcases") so the server can tell
     // "export no showcases" apart from the legacy "no showcase filter".
     if (Array.isArray(showcaseIds)) {
-      searchParams.set("showcaseIds", showcaseIds.join(","));
+      searchParameters.set("showcaseIds", showcaseIds.join(","));
     }
 
-    searchParams.set("_ts", String(Date.now()));
-    return searchParams.toString();
+    searchParameters.set("_ts", String(Date.now()));
+    return searchParameters.toString();
   },
   triggerArchiveDownload = function triggerArchiveDownload(
     blob: Blob,
@@ -753,7 +753,7 @@ const HTTP_OK = 200,
     collectionIds?: number[],
     showcaseIds?: number[],
   ): Promise<ApiTypes.ExportArchiveResult> {
-    const query = exportArchiveSearchParams(collectionIds, showcaseIds),
+    const query = exportArchiveSearchParameters(collectionIds, showcaseIds),
       response = await request(`/api/archive/export?${query}`, {
         cache: "no-store",
       });

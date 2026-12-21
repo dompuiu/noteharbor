@@ -192,9 +192,12 @@ const {
       </CollectionsProvider>
     );
   },
-  dragEvent = function dragEvent(type: string, props: Record<string, unknown>) {
+  dragEvent = function dragEvent(
+    type: string,
+    properties: Record<string, unknown>,
+  ) {
     const event = new Event(type, { bubbles: true, cancelable: true });
-    Object.assign(event, props);
+    Object.assign(event, properties);
     return event;
   },
   makeDataTransfer = function makeDataTransfer(): DataTransfer {

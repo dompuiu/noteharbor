@@ -9,7 +9,7 @@ import useFocusTrap from "../lib/use-focus-trap";
 import { useNavigate } from "react-router-dom";
 import useWindowShortcuts from "../lib/use-window-shortcuts";
 
-interface MoveNotesDialogProps {
+interface MoveNotesDialogProperties {
   collections: DomainTypes.Collection[];
   currentCollectionId: number;
   noteIds: number[];
@@ -27,7 +27,7 @@ interface UseMoveNotesTargetOptions {
   setPositionReferenceId: (id: number | undefined) => void;
 }
 
-interface MoveNotesDialogFormProps {
+interface MoveNotesDialogFormProperties {
   cancelRef: RefObject<HTMLButtonElement | null>;
   collections: DomainTypes.Collection[];
   currentCollectionId: number;
@@ -102,7 +102,7 @@ const { CollectionPositionFields, needsPositionReference } =
     setError,
     setPositionReferenceId,
   }: UseMoveNotesTargetOptions) {
-    const targetRequestRef = useRef(0),
+    const targetRequestReference = useRef(0),
       [targetNotes, setTargetNotes] = useState<DomainTypes.Note[]>([]),
       [preparedRequestKey, setPreparedRequestKey] = useState<
         string | undefined
@@ -117,17 +117,17 @@ const { CollectionPositionFields, needsPositionReference } =
     }
 
     useEffect(() => {
-      const requestId = ++targetRequestRef.current;
+      const requestId = ++targetRequestReference.current;
 
       if (destinationCollectionId == undefined || sameCollection) {
         return () => {
-          targetRequestRef.current += 1;
+          targetRequestReference.current += 1;
         };
       }
 
       getNotes(destinationCollectionId)
         .then((payload) => {
-          if (requestId !== targetRequestRef.current) {
+          if (requestId !== targetRequestReference.current) {
             return;
           }
 
@@ -139,7 +139,7 @@ const { CollectionPositionFields, needsPositionReference } =
           );
         })
         .catch((fetchError: unknown) => {
-          if (requestId !== targetRequestRef.current) {
+          if (requestId !== targetRequestReference.current) {
             return;
           }
 
@@ -147,7 +147,7 @@ const { CollectionPositionFields, needsPositionReference } =
         });
 
       return () => {
-        targetRequestRef.current += 1;
+        targetRequestReference.current += 1;
       };
     }, [destinationCollectionId, noteIds, sameCollection, setError]);
 
@@ -172,7 +172,7 @@ const { CollectionPositionFields, needsPositionReference } =
     saving,
     selectedCollectionId,
     showCollectionAfter,
-  }: MoveNotesDialogFormProps) {
+  }: MoveNotesDialogFormProperties) {
     return (
       <form
         className="move-dialog-form"
@@ -245,11 +245,11 @@ const { CollectionPositionFields, needsPositionReference } =
     onClose,
     onMoved,
     onStayed,
-  }: MoveNotesDialogProps) {
+  }: MoveNotesDialogProperties) {
     const navigate = useNavigate(),
       titleId = useId(),
-      cancelRef = useRef<HTMLButtonElement>(null),
-      dialogRef = useRef<HTMLDivElement>(null),
+      cancelReference = useRef<HTMLButtonElement>(null),
+      dialogReference = useRef<HTMLDivElement>(null),
       initialTarget = firstOtherCollection(collections, currentCollectionId),
       [destinationCollectionId, setDestinationCollectionId] = useState<
         number | undefined
@@ -292,11 +292,11 @@ const { CollectionPositionFields, needsPositionReference } =
       });
 
     useEffect(() => {
-      cancelRef.current?.focus();
+      cancelReference.current?.focus();
     }, []);
 
     {
-      const focusTrap = useFocusTrap(dialogRef, {
+      const focusTrap = useFocusTrap(dialogReference, {
         dismissible: !saving,
         onDismiss: onClose,
       });
@@ -374,14 +374,14 @@ const { CollectionPositionFields, needsPositionReference } =
             aria-labelledby={titleId}
             aria-modal="true"
             className="confirm-dialog move-dialog"
-            ref={dialogRef}
+            ref={dialogReference}
             role="dialog"
           >
             <h2 className="confirm-dialog-title" id={titleId}>
               {title}
             </h2>
             <MoveNotesDialogForm
-              cancelRef={cancelRef}
+              cancelRef={cancelReference}
               collections={collections}
               currentCollectionId={currentCollectionId}
               emptyPositionMessage={resolveEmptyPositionMessage(noteIds.length)}

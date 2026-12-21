@@ -368,7 +368,7 @@ const { catalogEntryCaption, catalogEntryIdentity, normalizeCatalogEntry } =
     onClose,
     parentLabel = "this Category or Grouping",
     submitLabel = "Add placeholders",
-  }: ShowcaseCatalogShellFormProps) {
+  }: ShowcaseCatalogShellFormProperties) {
     const isEditing = entry != undefined,
       [catalogs, setCatalogs] = useState(entry?.catalog_number ?? ""),
       [denomination, setDenomination] = useState(entry?.denomination ?? ""),
@@ -377,7 +377,7 @@ const { catalogEntryCaption, catalogEntryIdentity, normalizeCatalogEntry } =
       [notes, setNotes] = useState(entry?.notes ?? ""),
       [busy, setBusy] = useState(false),
       [error, setError] = useState(""),
-      firstFieldRef = useRef<HTMLInputElement | null>(null),
+      firstFieldReference = useRef<HTMLInputElement | null>(null),
       catalogNumbers = resolveCatalogNumbers(isEditing, catalogs),
       entryCount = catalogNumbers.length,
       preview = normalizeCatalogEntry({
@@ -418,7 +418,7 @@ const { catalogEntryCaption, catalogEntryIdentity, normalizeCatalogEntry } =
             catalogs={catalogs}
             denomination={denomination}
             editing={isEditing}
-            firstFieldRef={firstFieldRef}
+            firstFieldRef={firstFieldReference}
             issueDate={issueDate}
             notes={notes}
             source={source}
@@ -462,7 +462,7 @@ const { catalogEntryCaption, catalogEntryIdentity, normalizeCatalogEntry } =
     );
   };
 
-interface ShowcaseCatalogShellFormProps {
+interface ShowcaseCatalogShellFormProperties {
   entry?: DomainTypes.CatalogEntry;
   onAdd?: (entries: DomainTypes.CatalogEntry[]) => Promise<void> | void;
   onClose?: () => void;

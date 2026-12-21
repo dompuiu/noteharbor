@@ -11,25 +11,25 @@
 // The next key is likely to arrive and throw the work away.
 import { useEffect, useRef, useState } from "react";
 
-const clearMoveTimer = function clearMoveTimer(timerRef: {
+const clearMoveTimer = function clearMoveTimer(timerReference: {
     current: ReturnType<typeof setTimeout> | undefined;
   }): void {
-    if (!timerRef.current) {
+    if (!timerReference.current) {
       return;
     }
 
-    clearTimeout(timerRef.current);
-    timerRef.current = undefined;
+    clearTimeout(timerReference.current);
+    timerReference.current = undefined;
   },
   flushPendingMove = function flushPendingMove(
-    moveTimerRef: { current: ReturnType<typeof setTimeout> | undefined },
-    pendingMoveRef: { current: PendingMove | undefined },
+    moveTimerReference: { current: ReturnType<typeof setTimeout> | undefined },
+    pendingMoveReference: { current: PendingMove | undefined },
     runMove: (move: () => void, isContinuous: boolean) => void,
   ): void {
-    moveTimerRef.current = undefined;
-    const pending = pendingMoveRef.current;
+    moveTimerReference.current = undefined;
+    const pending = pendingMoveReference.current;
 
-    pendingMoveRef.current = undefined;
+    pendingMoveReference.current = undefined;
 
     if (pending) {
       runMove(pending.move, pending.continuous);
@@ -45,13 +45,13 @@ const clearMoveTimer = function clearMoveTimer(timerRef: {
     discreteSettleMs = DEFAULT_DISCRETE_SETTLE_MS,
     continuousWindowMs = DEFAULT_CONTINUOUS_WINDOW_MS,
   }: UsePacedMoveOptions = {}): UsePacedMoveResult {
-    const lastMoveAtRef = useRef<number>(Number.NEGATIVE_INFINITY),
-      lastRequestAtRef = useRef<number>(Number.NEGATIVE_INFINITY),
-      pendingMoveRef = useRef<PendingMove | undefined>(undefined),
-      moveTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(
+    const lastMoveAtReference = useRef<number>(Number.NEGATIVE_INFINITY),
+      lastRequestAtReference = useRef<number>(Number.NEGATIVE_INFINITY),
+      pendingMoveReference = useRef<PendingMove | undefined>(undefined),
+      moveTimerReference = useRef<ReturnType<typeof setTimeout> | undefined>(
         undefined,
       ),
-      settleTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(
+      settleTimerReference = useRef<ReturnType<typeof setTimeout> | undefined>(
         undefined,
       ),
       [walking, setWalking] = useState<boolean>(false);
@@ -60,12 +60,12 @@ const clearMoveTimer = function clearMoveTimer(timerRef: {
         move: () => void,
         isContinuous: boolean,
       ): void {
-        lastMoveAtRef.current = Date.now();
+        lastMoveAtReference.current = Date.now();
         move();
         setWalking(true);
 
-        if (settleTimerRef.current) {
-          clearTimeout(settleTimerRef.current);
+        if (settleTimerReference.current) {
+          clearTimeout(settleTimerReference.current);
         }
 
         let value;
@@ -74,56 +74,61 @@ const clearMoveTimer = function clearMoveTimer(timerRef: {
         } else {
           value = discreteSettleMs;
         }
-        settleTimerRef.current = setTimeout(() => {
-          settleTimerRef.current = undefined;
+        settleTimerReference.current = setTimeout(() => {
+          settleTimerReference.current = undefined;
           setWalking(false);
         }, value);
       };
       {
         const requestMove = function requestMove(move: () => void): void {
           const now = Date.now(),
-            isContinuous = now - lastRequestAtRef.current <= continuousWindowMs,
-            remaining = intervalMs - (now - lastMoveAtRef.current);
+            isContinuous =
+              now - lastRequestAtReference.current <= continuousWindowMs,
+            remaining = intervalMs - (now - lastMoveAtReference.current);
 
-          lastRequestAtRef.current = now;
+          lastRequestAtReference.current = now;
 
           if (remaining <= 0) {
-            pendingMoveRef.current = undefined;
-            clearMoveTimer(moveTimerRef);
+            pendingMoveReference.current = undefined;
+            clearMoveTimer(moveTimerReference);
             runMove(move, isContinuous);
             return;
           }
 
           // Only the newest press in this window matters; earlier ones would move
           // Through notes the collector never sees.
-          pendingMoveRef.current = { continuous: isContinuous, move };
+          pendingMoveReference.current = { continuous: isContinuous, move };
 
-          if (!moveTimerRef.current) {
-            moveTimerRef.current = setTimeout(() => {
-              flushPendingMove(moveTimerRef, pendingMoveRef, runMove);
+          if (!moveTimerReference.current) {
+            moveTimerReference.current = setTimeout(() => {
+              flushPendingMove(
+                moveTimerReference,
+                pendingMoveReference,
+                runMove,
+              );
             }, remaining);
           }
         };
         {
           const cancelPendingMove = function cancelPendingMove(): void {
-            pendingMoveRef.current = undefined;
+            pendingMoveReference.current = undefined;
 
-            if (!moveTimerRef.current) {
+            if (!moveTimerReference.current) {
               return;
             }
 
-            clearTimeout(moveTimerRef.current);
-            moveTimerRef.current = undefined;
+            clearTimeout(moveTimerReference.current);
+            moveTimerReference.current = undefined;
           };
 
           useEffect(
             () => () => {
-              if (moveTimerRef.current) {
-                clearTimeout(moveTimerRef.current);
+              if (moveTimerReference.current) {
+                clearTimeout(moveTimerReference.current);
               }
 
-              if (settleTimerRef.current) {
-                clearTimeout(settleTimerRef.current);
+              if (settleTimerReference.current) {
+                clearTimeout(settleTimerReference.current);
               }
             },
             [],

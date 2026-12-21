@@ -12,7 +12,10 @@ const CATEGORIES: DomainTypes.Category[] = [
     makeCategory({ id: 1, name: "Summer", showcase_count: 0 }),
     makeCategory({ id: 2, name: "Vienna", showcase_count: 0 }),
   ],
-  Harness = function Harness({ onDelete, suggestions = [] }: HarnessProps) {
+  Harness = function Harness({
+    onDelete,
+    suggestions = [],
+  }: HarnessProperties) {
     const [value, setValue] = useState("");
 
     return (
@@ -37,7 +40,7 @@ const CATEGORIES: DomainTypes.Category[] = [
     return input;
   };
 
-interface HarnessProps {
+interface HarnessProperties {
   onDelete?: (suggestion: DomainTypes.Category) => void;
   suggestions?: DomainTypes.Category[];
 }

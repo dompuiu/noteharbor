@@ -80,7 +80,7 @@ const functions = {
     */
     ensureSccache: async function ensureSccache(options = {}) {
       const {
-          env = process.env,
+          env: environment = process.env,
           platform = process.platform,
           arch = process.arch,
           home = homedir(),
@@ -89,9 +89,9 @@ const functions = {
           release: providedRelease,
           spawn = defaultSpawn,
         } = options,
-        binary = resolveSccacheBinary({ env, home, platform }),
+        binary = resolveSccacheBinary({ env: environment, home, platform }),
         release = providedRelease ?? sccacheRelease(platform, arch);
-      if (isCachedSccacheAvailable(env, spawn, binary)) {
+      if (isCachedSccacheAvailable(environment, spawn, binary)) {
         return binary;
       }
       if (!release) {
@@ -215,14 +215,14 @@ const functions = {
     @returns {void}
     */
     replaceBinary: function replaceBinary(binary, executable) {
-      const temp = `${binary}.${process.pid}.tmp`;
+      const temporary = `${binary}.${process.pid}.tmp`;
       try {
-        writeFileSync(temp, executable);
-        chmodSync(temp, EXECUTABLE_FILE_MODE);
+        writeFileSync(temporary, executable);
+        chmodSync(temporary, EXECUTABLE_FILE_MODE);
         rmSync(binary, { force: true });
-        renameSync(temp, binary);
+        renameSync(temporary, binary);
       } finally {
-        rmSync(temp, { force: true });
+        rmSync(temporary, { force: true });
       }
     },
     /**

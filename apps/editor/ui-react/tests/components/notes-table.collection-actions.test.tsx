@@ -2,7 +2,7 @@ import { MemoryRouter, useLocation } from "react-router-dom";
 import { describe, expect, test, vi } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import NotesTable from "../../src/components/notes-table";
-import type NotesTableProps from "../../src/components/notes-table.types";
+import type NotesTableProperties from "../../src/components/notes-table.types";
 import apiModule from "../../src/lib/api";
 import fixturesModule from "../support/fixtures";
 import runWithSetupModule from "../support/run-with-setup";
@@ -50,7 +50,9 @@ const { makeCollection, makeNote } = fixturesModule,
     const { pathname } = useLocation();
     return <output data-testid="pathname">{pathname}</output>;
   },
-  renderTable = function renderTable(overrides: Partial<NotesTableProps> = {}) {
+  renderTable = function renderTable(
+    overrides: Partial<NotesTableProperties> = {},
+  ) {
     return render(
       <MemoryRouter initialEntries={["/catalog/collections/1/view"]}>
         <PathnameProbe />

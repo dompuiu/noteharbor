@@ -69,7 +69,7 @@ const CollectionCommitPair = function CollectionCommitPair({
     onCollectionEditNameKeyDown,
     onSaveCollectionEdit,
     savingCollectionEdit,
-  }: CollectionHeadingProps) {
+  }: CollectionHeadingProperties) {
     return (
       <form
         className="collection-rename-form"
@@ -108,7 +108,7 @@ const CollectionCommitPair = function CollectionCommitPair({
     onCancelNewCollection,
     onNewCollectionNameChange,
     savingNewCollection,
-  }: CollectionHeadingProps) {
+  }: CollectionHeadingProperties) {
     return (
       <form
         className="collection-rename-form"
@@ -146,7 +146,7 @@ const CollectionCommitPair = function CollectionCommitPair({
     setCollectionActionError,
     setCollectionRenameDraft,
     submitCollectionRename,
-  }: CollectionHeadingProps) {
+  }: CollectionHeadingProperties) {
     let resolvedAriaDescribedby, resolvedAriaInvalid;
     if (collectionActionError) {
       resolvedAriaDescribedby = collectionRenameErrorId;
@@ -190,7 +190,7 @@ const CollectionCommitPair = function CollectionCommitPair({
   // The resting heading: the name as a rename button, plus the collection
   // Actions menu.
   collectionRenameItem = function collectionRenameItem(
-    onRenameCollection: CollectionHeadingProps["onRenameCollection"],
+    onRenameCollection: CollectionHeadingProperties["onRenameCollection"],
     startCollectionRename: () => void,
   ): ActionMenuItem | undefined {
     if (!onRenameCollection) {
@@ -204,9 +204,9 @@ const CollectionCommitPair = function CollectionCommitPair({
     };
   },
   collectionDeleteItem = function collectionDeleteItem(
-    onDeleteCollection: CollectionHeadingProps["onDeleteCollection"],
+    onDeleteCollection: CollectionHeadingProperties["onDeleteCollection"],
     handleDeleteCollectionAction: () => void | Promise<void>,
-    onRenameCollection: CollectionHeadingProps["onRenameCollection"],
+    onRenameCollection: CollectionHeadingProperties["onRenameCollection"],
   ): ActionMenuItem | undefined {
     if (!onDeleteCollection) {
       return undefined;
@@ -221,32 +221,32 @@ const CollectionCommitPair = function CollectionCommitPair({
     };
   },
   collectionTitleContent = function collectionTitleContent(
-    props: CollectionHeadingProps,
+    properties: CollectionHeadingProperties,
   ): ReactNode {
     if (
-      props.collection &&
-      props.onRenameCollection &&
-      !props.isNewCollection
+      properties.collection &&
+      properties.onRenameCollection &&
+      !properties.isNewCollection
     ) {
       return (
-        <h1 aria-label={props.collection.name}>
+        <h1 aria-label={properties.collection.name}>
           <button
-            aria-label={`Rename collection: ${props.collection.name}`}
+            aria-label={`Rename collection: ${properties.collection.name}`}
             className="collection-title-button"
-            onClick={props.startCollectionRename}
-            ref={props.collectionTitleButtonRef}
+            onClick={properties.startCollectionRename}
+            ref={properties.collectionTitleButtonRef}
             title="Rename collection (e)"
             type="button"
           >
-            {props.collection.name}
+            {properties.collection.name}
           </button>
         </h1>
       );
     }
-    return <h1>{props.collection?.name ?? "Notes"}</h1>;
+    return <h1>{properties.collection?.name ?? "Notes"}</h1>;
   },
   CollectionTitleRow = function CollectionTitleRow(
-    props: CollectionHeadingProps,
+    properties: CollectionHeadingProperties,
   ) {
     const {
         collection,
@@ -255,7 +255,7 @@ const CollectionCommitPair = function CollectionCommitPair({
         onDeleteCollection,
         onRenameCollection,
         startCollectionRename,
-      } = props,
+      } = properties,
       actionItems = [
         collectionRenameItem(onRenameCollection, startCollectionRename),
         collectionDeleteItem(
@@ -264,7 +264,7 @@ const CollectionCommitPair = function CollectionCommitPair({
           onRenameCollection,
         ),
       ].filter((item): item is ActionMenuItem => item != undefined),
-      content = collectionTitleContent(props);
+      content = collectionTitleContent(properties);
     return (
       <div className="collection-title-row">
         {content}
@@ -277,31 +277,31 @@ const CollectionCommitPair = function CollectionCommitPair({
     );
   },
   headingContent = function headingContent(
-    props: CollectionHeadingProps,
+    properties: CollectionHeadingProperties,
   ): ReactNode {
-    if (props.isCollectionEditing) {
-      return <CollectionEditForm {...props} />;
+    if (properties.isCollectionEditing) {
+      return <CollectionEditForm {...properties} />;
     }
-    if (props.showingNewCollectionForm) {
-      return <NewCollectionForm {...props} />;
+    if (properties.showingNewCollectionForm) {
+      return <NewCollectionForm {...properties} />;
     }
-    if (props.renamingCollection) {
-      return <RenameCollectionForm {...props} />;
+    if (properties.renamingCollection) {
+      return <RenameCollectionForm {...properties} />;
     }
-    return <CollectionTitleRow {...props} />;
+    return <CollectionTitleRow {...properties} />;
   },
   headingActionsFor = function headingActionsFor(
-    props: CollectionHeadingProps,
+    properties: CollectionHeadingProperties,
   ): ReactNode {
-    if (!props.isCollectionEditing) {
+    if (!properties.isCollectionEditing) {
       return undefined;
     }
     return (
       <div className="inline-actions">
         <button
           className="button button-danger"
-          disabled={props.deletingCollectionEdit}
-          onClick={props.onDeleteCollectionEdit ?? undefined}
+          disabled={properties.deletingCollectionEdit}
+          onClick={properties.onDeleteCollectionEdit ?? undefined}
           type="button"
         >
           Delete collection
@@ -310,26 +310,26 @@ const CollectionCommitPair = function CollectionCommitPair({
     );
   },
   headingErrorFor = function headingErrorFor(
-    props: CollectionHeadingProps,
+    properties: CollectionHeadingProperties,
   ): string {
-    if (props.showingNewCollectionForm) {
-      return props.newCollectionError;
+    if (properties.showingNewCollectionForm) {
+      return properties.newCollectionError;
     }
-    if (props.isCollectionEditing) {
-      return props.collectionEditError;
+    if (properties.isCollectionEditing) {
+      return properties.collectionEditError;
     }
-    return props.collectionActionError;
+    return properties.collectionActionError;
   },
   headingErrorNotice = function headingErrorNotice(
-    props: CollectionHeadingProps,
+    properties: CollectionHeadingProperties,
     errorText: string,
   ): ReactNode {
     if (!errorText) {
       return undefined;
     }
     let resolvedId;
-    if (props.renamingCollection) {
-      resolvedId = props.collectionRenameErrorId;
+    if (properties.renamingCollection) {
+      resolvedId = properties.collectionRenameErrorId;
     } else {
       resolvedId = undefined;
     }
@@ -340,25 +340,26 @@ const CollectionCommitPair = function CollectionCommitPair({
     );
   },
   headingNoticeFor = function headingNoticeFor(
-    props: CollectionHeadingProps,
+    properties: CollectionHeadingProperties,
   ): ReactNode {
-    const errorText = headingErrorFor(props);
+    const errorText = headingErrorFor(properties);
     if (!(
-      (props.isCollectionEditing && props.collectionEditDialog) ||
+      (properties.isCollectionEditing && properties.collectionEditDialog) ||
       errorText
     )) {
       return undefined;
     }
     let content;
     if (errorText) {
-      content = headingErrorNotice(props, errorText);
+      content = headingErrorNotice(properties, errorText);
     } else {
       content = undefined;
     }
     return (
       <>
-        {Boolean(props.isCollectionEditing && props.collectionEditDialog) &&
-          props.collectionEditDialog}
+        {Boolean(
+          properties.isCollectionEditing && properties.collectionEditDialog,
+        ) && properties.collectionEditDialog}
         {content}
       </>
     );
@@ -366,21 +367,21 @@ const CollectionCommitPair = function CollectionCommitPair({
   // The collection's name, its rename and new-collection forms, and the notice
   // Under them. The card's rail carries only the view controls.
   CollectionHeading = function CollectionHeading(
-    props: CollectionHeadingProps,
+    properties: CollectionHeadingProperties,
   ) {
     return (
       <div className="panel-heading panel-heading--compact">
         <div className="panel-heading-copy">
-          {headingContent(props)}
-          {headingNoticeFor(props)}
+          {headingContent(properties)}
+          {headingNoticeFor(properties)}
         </div>
-        {headingActionsFor(props)}
+        {headingActionsFor(properties)}
       </div>
     );
   };
 
 // eslint-disable-next-line import/no-named-export -- Named type export: the module default is its runtime value.
-export interface CollectionHeadingProps {
+export interface CollectionHeadingProperties {
   canSaveCollectionEdit: boolean;
   collection: DomainTypes.Collection | undefined;
   collectionActionError: string;

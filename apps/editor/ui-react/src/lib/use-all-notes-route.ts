@@ -227,15 +227,17 @@ const { addTagCondition, parseConditionsParam, serializeConditions } =
   }: UseAllNotesRouteOptions) {
     const location = useLocation(),
       navigate = useNavigate(),
-      [searchParams, setSearchParams] = useSearchParams(),
-      conditionsParam = searchParams.get("fc") ?? "",
+      [searchParameters, setSearchParameters] = useSearchParams(),
+      conditionsParameter = searchParameters.get("fc") ?? "",
       conditions: DomainTypes.FilterCondition[] =
-        parseConditionsParam(conditionsParam),
-      rawCollection = Number(searchParams.get("collection") ?? Number.NaN),
-      routeSortKey = normalizeSortKey(searchParams.get("sort") ?? undefined),
-      hasRouteSort = searchParams.has("sort"),
+        parseConditionsParam(conditionsParameter),
+      rawCollection = Number(searchParameters.get("collection") ?? Number.NaN),
+      routeSortKey = normalizeSortKey(
+        searchParameters.get("sort") ?? undefined,
+      ),
+      hasRouteSort = searchParameters.has("sort"),
       { sortDirection, sortKey } = resolveSortState({
-        dirParam: searchParams.get("dir"),
+        dirParam: searchParameters.get("dir"),
         hasRouteSort,
         routeSortKey,
         savedSort,
@@ -251,11 +253,11 @@ const { addTagCondition, parseConditionsParam, serializeConditions } =
           search: location.search,
         };
       },
-      updateParam = function updateParam(
+      updateParameter = function updateParameter(
         name: string,
         value: string | number | undefined,
       ) {
-        setSearchParams(
+        setSearchParameters(
           (current) => {
             const next = new URLSearchParams(current);
 
@@ -277,7 +279,7 @@ const { addTagCondition, parseConditionsParam, serializeConditions } =
               current: DomainTypes.FilterCondition[],
             ) => DomainTypes.FilterCondition[]),
       ) {
-        setSearchParams(
+        setSearchParameters(
           (current) => {
             const currentConditions = parseConditionsParam(
                 current.get("fc") ?? "",
@@ -318,7 +320,7 @@ const { addTagCondition, parseConditionsParam, serializeConditions } =
           sortDirection: nextSortDirection,
           sortKey: nextSortKey,
         });
-        setSearchParams(
+        setSearchParameters(
           (current) => {
             const next = new URLSearchParams(current);
 
@@ -336,7 +338,7 @@ const { addTagCondition, parseConditionsParam, serializeConditions } =
         );
       },
       handleClearFilters = function handleClearFilters() {
-        setSearchParams(
+        setSearchParameters(
           (current) => {
             const next = new URLSearchParams(current);
             next.delete("collection");
@@ -346,8 +348,8 @@ const { addTagCondition, parseConditionsParam, serializeConditions } =
           { replace: true },
         );
       },
-      clearSortParam = function clearSortParam() {
-        setSearchParams(
+      clearSortParameter = function clearSortParameter() {
+        setSearchParameters(
           (current) => {
             const next = new URLSearchParams(current);
             next.delete("sort");
@@ -359,7 +361,7 @@ const { addTagCondition, parseConditionsParam, serializeConditions } =
       },
       handleResetView = function handleResetView() {
         setSavedSort({ sortDirection: "asc", sortKey: undefined });
-        setSearchParams(
+        setSearchParameters(
           (current) => {
             const next = new URLSearchParams(current);
             next.delete("collection");
@@ -372,7 +374,7 @@ const { addTagCondition, parseConditionsParam, serializeConditions } =
         );
       },
       handleCollectionChange = function handleCollectionChange(value: string) {
-        updateParam("collection", value);
+        updateParameter("collection", value);
       },
       handleApplyTagFilter = function handleApplyTagFilter(
         tagName: string,
@@ -541,7 +543,7 @@ const { addTagCondition, parseConditionsParam, serializeConditions } =
         };
 
       return {
-        clearSortParam,
+        clearSortParam: clearSortParameter,
         conditions,
         handleApplyTagFilter,
         handleChangeSlideshowIndex,

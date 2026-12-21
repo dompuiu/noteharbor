@@ -15,7 +15,7 @@ import toastModule from "./toast";
 import usePacedMove from "../lib/use-paced-move";
 import useSlideshowKeys from "../lib/use-slideshow-keys";
 
-interface SlideshowProps {
+interface SlideshowProperties {
   collectionName?: string;
   collectionNames?: Record<number, string>;
   currentIndex: number;
@@ -64,24 +64,24 @@ const { copyTextToClipboard, formatNoteAsTsvRow } = noteClipboardModule,
     return;
   },
   wasPreviewOpen = function wasPreviewOpen(
-    previewOpenRef: { current: boolean },
+    previewOpenReference: { current: boolean },
     previewKind: string | undefined,
   ): boolean {
-    const wasPreview = previewOpenRef.current;
-    previewOpenRef.current = Boolean(previewKind);
+    const wasPreview = previewOpenReference.current;
+    previewOpenReference.current = Boolean(previewKind);
     return wasPreview;
   },
   resolvePreviewTrigger = function resolvePreviewTrigger(
-    previewTriggerRef: { current: HTMLButtonElement | undefined },
+    previewTriggerReference: { current: HTMLButtonElement | undefined },
     wasPreview: boolean,
   ): HTMLButtonElement | undefined {
     let trigger;
     if (wasPreview) {
-      trigger = previewTriggerRef.current;
+      trigger = previewTriggerReference.current;
     } else {
       trigger = undefined;
     }
-    previewTriggerRef.current = undefined;
+    previewTriggerReference.current = undefined;
     if (trigger?.isConnected) {
       return trigger;
     }
@@ -141,15 +141,17 @@ const { copyTextToClipboard, formatNoteAsTsvRow } = noteClipboardModule,
   useSlideshowFoundation = function useSlideshowFoundation(
     previewKind: string | undefined,
   ) {
-    const screenRef = useRef<HTMLElement | null>(null),
+    const screenReference = useRef<HTMLElement | null>(null),
       [failedPlateSources, setFailedPlateSources] = useState<Set<string>>(
         () => new Set(),
       ),
-      shellToastRef = useToastHost(),
+      shellToastReference = useToastHost(),
       // The thumbnail the popover was opened from, so closing it returns the
       // Keyboard to that control rather than the room's section.
-      previewTriggerRef = useRef<HTMLButtonElement | undefined>(undefined),
-      previewOpenRef = useRef(Boolean(previewKind));
+      previewTriggerReference = useRef<HTMLButtonElement | undefined>(
+        undefined,
+      ),
+      previewOpenReference = useRef(Boolean(previewKind));
     {
       const markPlateFailed = function markPlateFailed(source: string) {
         setFailedPlateSources((current) => {
@@ -163,10 +165,10 @@ const { copyTextToClipboard, formatNoteAsTsvRow } = noteClipboardModule,
       return {
         failedPlateSources,
         markPlateFailed,
-        previewOpenRef,
-        previewTriggerRef,
-        screenRef,
-        shellToastRef,
+        previewOpenRef: previewOpenReference,
+        previewTriggerRef: previewTriggerReference,
+        screenRef: screenReference,
+        shellToastRef: shellToastReference,
       };
     }
   },
@@ -203,9 +205,9 @@ const { copyTextToClipboard, formatNoteAsTsvRow } = noteClipboardModule,
     currentIndex: number;
     note: DomainTypes.Note;
     notesLength: number;
-    onChangeIndex: SlideshowProps["onChangeIndex"];
-    onClosePreview: SlideshowProps["onClosePreview"];
-    onCopy: SlideshowProps["onCopy"];
+    onChangeIndex: SlideshowProperties["onChangeIndex"];
+    onClosePreview: SlideshowProperties["onClosePreview"];
+    onCopy: SlideshowProperties["onCopy"];
     requestRoomMove: (move: () => void) => void;
     shellToastRef: ReturnType<typeof useToastHost>;
   }) {
@@ -368,7 +370,7 @@ const { copyTextToClipboard, formatNoteAsTsvRow } = noteClipboardModule,
     perNoteCollection = false,
     previewKind,
     readOnly = false,
-  }: SlideshowProps) {
+  }: SlideshowProperties) {
     const note = notes[currentIndex],
       noteCollectionName = resolveNoteCollectionName(
         note,

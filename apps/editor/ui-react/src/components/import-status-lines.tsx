@@ -1,4 +1,4 @@
-interface ImportStatusLinesProps {
+interface ImportStatusLinesProperties {
   busyMessage: string;
   collectionsError: string;
   error: string;
@@ -21,7 +21,7 @@ const ImportStatusLines = function ImportStatusLines({
   loadingCollections,
   loadingShowcases,
   showcasesError,
-}: ImportStatusLinesProps) {
+}: ImportStatusLinesProperties) {
   return (
     <>
       {Boolean(loadingCollections) && (

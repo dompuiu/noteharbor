@@ -47,20 +47,20 @@ const { moveNotesRun, rowRunAt, selectedRunFor, withDisplayOrder } =
       // Reorder feedback — a landed position or a blocked move — explains itself
       // Through this polite live region instead of failing silently.
       [reorderAnnouncement, setReorderAnnouncement] = useState(""),
-      reorderAnnouncementTimerRef = useRef<
+      reorderAnnouncementTimerReference = useRef<
         ReturnType<typeof setTimeout> | undefined
       >(undefined),
       // Keyboard moves apply locally at once and save once the burst settles.
       // `pendingReorderRef` holds the order still to post, so a move that lands
       // While a save is in flight queues behind it instead of being dropped.
-      reorderSaveTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(
-        undefined,
-      ),
-      reorderSaveInFlightRef = useRef<boolean>(false),
-      pendingReorderRef = useRef<PendingReorder | undefined>(undefined),
+      reorderSaveTimerReference = useRef<
+        ReturnType<typeof setTimeout> | undefined
+      >(undefined),
+      reorderSaveInFlightReference = useRef<boolean>(false),
+      pendingReorderReference = useRef<PendingReorder | undefined>(undefined),
       // The order before a keyboard burst began: the one rollback restores when
       // Any save in the burst fails.
-      reorderRollbackRef = useRef<ReorderRollback | undefined>(undefined),
+      reorderRollbackReference = useRef<ReorderRollback | undefined>(undefined),
       // A save in flight only stops the grips from taking a drop; it must not
       // Unmount them, or every reorder would blank the whole reorder rail for the
       // Length of the round trip.
@@ -85,20 +85,20 @@ const { moveNotesRun, rowRunAt, selectedRunFor, withDisplayOrder } =
     }
 
     useEffect(() => {
-      clearTimer(reorderSaveTimerRef.current);
-      reorderSaveTimerRef.current = undefined;
-      pendingReorderRef.current = undefined;
-      reorderRollbackRef.current = undefined;
+      clearTimer(reorderSaveTimerReference.current);
+      reorderSaveTimerReference.current = undefined;
+      pendingReorderReference.current = undefined;
+      reorderRollbackReference.current = undefined;
     }, [collectionId]);
 
     useEffect(
       () => () => {
         // Leaving the screen mid-burst still persists the last applied order;
         // There is no state left to roll back into.
-        clearTimer(reorderSaveTimerRef.current);
-        clearTimer(reorderAnnouncementTimerRef.current);
-        const pending = pendingReorderRef.current;
-        pendingReorderRef.current = undefined;
+        clearTimer(reorderSaveTimerReference.current);
+        clearTimer(reorderAnnouncementTimerReference.current);
+        const pending = pendingReorderReference.current;
+        pendingReorderReference.current = undefined;
 
         if (pending) {
           void saveNotesOrder(
@@ -134,9 +134,9 @@ const { moveNotesRun, rowRunAt, selectedRunFor, withDisplayOrder } =
         announceReorder = function announceReorder(message: string) {
           // Clearing first makes a repeated sentence re-announce itself.
           setReorderAnnouncement("");
-          clearTimer(reorderAnnouncementTimerRef.current);
-          reorderAnnouncementTimerRef.current = setTimeout(() => {
-            reorderAnnouncementTimerRef.current = undefined;
+          clearTimer(reorderAnnouncementTimerReference.current);
+          reorderAnnouncementTimerReference.current = setTimeout(() => {
+            reorderAnnouncementTimerReference.current = undefined;
             setReorderAnnouncement(message);
           }, 0);
         },
@@ -229,9 +229,9 @@ const { moveNotesRun, rowRunAt, selectedRunFor, withDisplayOrder } =
           return outcome;
         },
         scheduleReorderSave = function scheduleReorderSave() {
-          clearTimer(reorderSaveTimerRef.current);
-          reorderSaveTimerRef.current = setTimeout(() => {
-            reorderSaveTimerRef.current = undefined;
+          clearTimer(reorderSaveTimerReference.current);
+          reorderSaveTimerReference.current = setTimeout(() => {
+            reorderSaveTimerReference.current = undefined;
             void flushPendingReorder();
           }, REORDER_SAVE_DEBOUNCE_MS);
         },
@@ -240,21 +240,21 @@ const { moveNotesRun, rowRunAt, selectedRunFor, withDisplayOrder } =
         readPendingReorder = function readPendingReorder():
           | PendingReorder
           | undefined {
-          return pendingReorderRef.current;
+          return pendingReorderReference.current;
         },
         flushPendingReorder = async function flushPendingReorder() {
-          if (reorderSaveInFlightRef.current) {
+          if (reorderSaveInFlightReference.current) {
             return;
           }
 
-          const pending = pendingReorderRef.current;
+          const pending = pendingReorderReference.current;
 
           if (!pending) {
             return;
           }
 
-          pendingReorderRef.current = undefined;
-          reorderSaveInFlightRef.current = true;
+          pendingReorderReference.current = undefined;
+          reorderSaveInFlightReference.current = true;
           await finishPendingSave(pending);
         },
         // A drag is one step with its own drop feedback, so it saves at once rather
@@ -272,12 +272,12 @@ const { moveNotesRun, rowRunAt, selectedRunFor, withDisplayOrder } =
           }
 
           const previousNotes =
-            reorderRollbackRef.current?.notes ?? notesRef.current;
+            reorderRollbackReference.current?.notes ?? notesRef.current;
 
-          clearTimer(reorderSaveTimerRef.current);
-          reorderSaveTimerRef.current = undefined;
-          pendingReorderRef.current = undefined;
-          reorderRollbackRef.current = undefined;
+          clearTimer(reorderSaveTimerReference.current);
+          reorderSaveTimerReference.current = undefined;
+          pendingReorderReference.current = undefined;
+          reorderRollbackReference.current = undefined;
 
           {
             const reorderedNotes = applyReorderLocally(nextNotes, movedNoteId);
@@ -294,7 +294,7 @@ const { moveNotesRun, rowRunAt, selectedRunFor, withDisplayOrder } =
         handleUndoReorder = function handleUndoReorder() {
           if (
             reorderLoading ||
-            pendingReorderRef.current ||
+            pendingReorderReference.current ||
             !reorderUndoAvailable
           ) {
             return;
@@ -421,7 +421,7 @@ const { moveNotesRun, rowRunAt, selectedRunFor, withDisplayOrder } =
           // List now; its save will adopt the server's echo instead.
           if (
             notesCollectionIdRef.current !== ownerCollectionId ||
-            pendingReorderRef.current
+            pendingReorderReference.current
           ) {
             return;
           }
@@ -450,13 +450,13 @@ const { moveNotesRun, rowRunAt, selectedRunFor, withDisplayOrder } =
           pending: PendingReorder,
         ): Promise<void> {
           const rollbackNotes =
-              reorderRollbackRef.current?.notes ?? pending.notes,
+              reorderRollbackReference.current?.notes ?? pending.notes,
             result = await persistReorder(pending.notes, rollbackNotes, {
               ownerCollectionId: pending.collectionId,
               positionNoteId: pending.positionNoteId,
             });
 
-          reorderSaveInFlightRef.current = false;
+          reorderSaveInFlightReference.current = false;
           reconcilePendingAfterSave(result, pending);
         },
         reconcilePendingAfterSave = function reconcilePendingAfterSave(
@@ -483,8 +483,8 @@ const { moveNotesRun, rowRunAt, selectedRunFor, withDisplayOrder } =
           // One just rolled back. A different collection's burst can survive — it
           // Did not share this rollback baseline.
           if (!queued || queued.collectionId === pending.collectionId) {
-            pendingReorderRef.current = undefined;
-            reorderRollbackRef.current = undefined;
+            pendingReorderReference.current = undefined;
+            reorderRollbackReference.current = undefined;
             return;
           }
           return queued;
@@ -499,14 +499,14 @@ const { moveNotesRun, rowRunAt, selectedRunFor, withDisplayOrder } =
           queued: PendingReorder | undefined;
         }): void {
           if (!queued) {
-            reorderRollbackRef.current = undefined;
+            reorderRollbackReference.current = undefined;
             return;
           }
           if (queued.collectionId === pending.collectionId) {
             // Move the baseline to what the server just acknowledged, so a later
             // Failure in the same burst cannot discard this save. A queued burst in
             // Another collection keeps its own baseline.
-            reorderRollbackRef.current = {
+            reorderRollbackReference.current = {
               collectionId: pending.collectionId,
               notes,
             };
@@ -585,8 +585,8 @@ const { moveNotesRun, rowRunAt, selectedRunFor, withDisplayOrder } =
             return false;
           }
 
-          if (!reorderRollbackRef.current) {
-            reorderRollbackRef.current = {
+          if (!reorderRollbackReference.current) {
+            reorderRollbackReference.current = {
               collectionId: ownerCollectionId,
               notes: currentNotes,
             };
@@ -594,7 +594,7 @@ const { moveNotesRun, rowRunAt, selectedRunFor, withDisplayOrder } =
 
           {
             const reorderedNotes = applyReorderLocally(nextNotes, focusNoteId);
-            pendingReorderRef.current = {
+            pendingReorderReference.current = {
               collectionId: ownerCollectionId,
               notes: reorderedNotes,
               positionNoteId: currentNotes[run.start].id,
@@ -660,7 +660,7 @@ const { moveNotesRun, rowRunAt, selectedRunFor, withDisplayOrder } =
         handleUndoReorder,
         reorderAnnouncement,
         reorderLoading,
-        reorderSaveInFlightRef,
+        reorderSaveInFlightRef: reorderSaveInFlightReference,
         reorderUndo,
         reorderUndoAvailable,
       };

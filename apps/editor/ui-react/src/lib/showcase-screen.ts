@@ -165,7 +165,7 @@ const SHOWCASE_CARD_SELECTOR = ".showcase-card, .showcase-ghost-add",
   // Card's actions menu, say — so the hand-off only fires while focus is still
   // Where the change left it, or on the body once the old control is gone.
   focusShowcaseControl = function focusShowcaseControl(
-    sectionRef: RefObject<HTMLElement | null>,
+    sectionReference: RefObject<HTMLElement | null>,
     selector: string,
   ) {
     const focusedWhenScheduled = document.activeElement;
@@ -177,7 +177,7 @@ const SHOWCASE_CARD_SELECTOR = ".showcase-card, .showcase-ghost-add",
         return;
       }
 
-      sectionRef.current?.querySelector<HTMLElement>(selector)?.focus();
+      sectionReference.current?.querySelector<HTMLElement>(selector)?.focus();
     });
   },
   // The card stop for one tree node. Focus hand-offs build this in several

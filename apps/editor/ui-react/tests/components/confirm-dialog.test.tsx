@@ -4,7 +4,7 @@ import confirmDialogModule from "../../src/components/confirm-dialog";
 import userEvent from "@testing-library/user-event";
 
 const { ConfirmDialog } = confirmDialogModule,
-  renderDialog = function renderDialog(props = {}) {
+  renderDialog = function renderDialog(properties = {}) {
     const onCancel = vi.fn(),
       onConfirm = vi.fn();
     render(
@@ -14,7 +14,7 @@ const { ConfirmDialog } = confirmDialogModule,
         onCancel={onCancel}
         onConfirm={onConfirm}
         title="Discard changes?"
-        {...props}
+        {...properties}
       />,
     );
     return { onCancel, onConfirm };

@@ -11,7 +11,7 @@ import type useSidebarController from "../lib/use-sidebar-controller";
 
 type SidebarController = ReturnType<typeof useSidebarController>;
 
-interface SidebarRowProps {
+interface SidebarRowProperties {
   controller: SidebarController;
   item: SidebarItem;
   /** The item's position in the rail's cursor sequence. */
@@ -19,7 +19,7 @@ interface SidebarRowProps {
   pathname: string;
 }
 
-type SidebarRowShapeProps = Omit<SidebarRowProps, "pathname"> & {
+type SidebarRowShapeProperties = Omit<SidebarRowProperties, "pathname"> & {
   active: boolean;
   className: string;
 };
@@ -88,7 +88,7 @@ const { ItemIcon, RailMark } = sidebarIconModule,
     controller,
     item,
     stopIndex,
-  }: SidebarRowShapeProps) {
+  }: SidebarRowShapeProperties) {
     return (
       <button
         aria-label={item.label}
@@ -112,7 +112,7 @@ keyboard cursor and the 24px Move up/down pair beside the link. */
     controller,
     item,
     stopIndex,
-  }: SidebarRowShapeProps) {
+  }: SidebarRowShapeProperties) {
     const {
         clearDrag,
         draggedRow,
@@ -221,7 +221,7 @@ shift for reordering. */
     controller,
     item,
     stopIndex,
-  }: SidebarRowShapeProps) {
+  }: SidebarRowShapeProperties) {
     const resolvedAriaCurrent = ariaCurrentFor(active);
     return (
       <Link
@@ -252,7 +252,7 @@ shift for reordering. */
     item,
     pathname,
     stopIndex,
-  }: SidebarRowProps) {
+  }: SidebarRowProperties) {
     const active = item.type !== "action" && isItemActive(item, pathname),
       className = linkClass(item, active, {
         cursorIndex: controller.cursorIndex,

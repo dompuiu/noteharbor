@@ -90,12 +90,12 @@ const SHOWCASE_PHOTO_SIZE_STORAGE_KEY = "noteharbor.showcasePhotoSize",
       // The desktop app serves the web UI from an embedded server on a random
       // Port, so each launch is a fresh `localStorage` origin. Hydrate from the
       // File-backed desktop preference so the choice survives restarts.
-      desktopReadyRef = useRef(false),
-      initialPhotoSizeRef = useRef(photoSize),
-      photoSizeRef = useRef(photoSize);
+      desktopReadyReference = useRef(false),
+      initialPhotoSizeReference = useRef(photoSize),
+      photoSizeReference = useRef(photoSize);
 
     useEffect(() => {
-      photoSizeRef.current = photoSize;
+      photoSizeReference.current = photoSize;
     });
 
     useEffect(() => {
@@ -119,8 +119,8 @@ const SHOWCASE_PHOTO_SIZE_STORAGE_KEY = "noteharbor.showcasePhotoSize",
           const normalized = normalizePhotoSize(value);
 
           if (
-            photoSizeRef.current === initialPhotoSizeRef.current &&
-            normalized !== photoSizeRef.current
+            photoSizeReference.current === initialPhotoSizeReference.current &&
+            normalized !== photoSizeReference.current
           ) {
             setPhotoSize(normalized);
           }
@@ -128,7 +128,7 @@ const SHOWCASE_PHOTO_SIZE_STORAGE_KEY = "noteharbor.showcasePhotoSize",
         .catch(() => {})
         .finally(() => {
           if (!isCancelled) {
-            desktopReadyRef.current = true;
+            desktopReadyReference.current = true;
           }
         });
 
@@ -139,7 +139,7 @@ const SHOWCASE_PHOTO_SIZE_STORAGE_KEY = "noteharbor.showcasePhotoSize",
 
     useEffect(() => {
       writeStoredPhotoSize(photoSize);
-      if (desktopReadyRef.current) {
+      if (desktopReadyReference.current) {
         getDesktopPhotoSizeBridge()
           ?.setShowcasePhotoSize(photoSize)
           .catch(() => {});

@@ -25,7 +25,7 @@ interface SelectFieldOption {
 //
 // The component owns no state: the caller decides when the surface opens (and
 // Therefore when the checkbox's default returns).
-interface CollectionPositionFieldsProps {
+interface CollectionPositionFieldsProperties {
   collections: DomainTypes.Collection[];
   currentCollectionId: number | undefined;
   emptyPositionMessage?: string;
@@ -165,7 +165,7 @@ const { needsPositionReference } = noteFormModule,
     showAfterAction,
     showCollectionAfter,
     showKeepPosition = false,
-  }: CollectionPositionFieldsProps) {
+  }: CollectionPositionFieldsProperties) {
     const checkboxId = useId(),
       targetCollection =
         collections.find(

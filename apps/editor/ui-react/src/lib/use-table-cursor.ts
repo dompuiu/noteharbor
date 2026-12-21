@@ -94,11 +94,11 @@ const DEFAULT_OVERSCAN = 4,
     rowHeight = DEFAULT_ROW_HEIGHT,
     rows,
   }: UseTableCursorOptions) {
-    const scrollRef = useRef<HTMLDivElement | null>(null),
-      rowElementMapRef = useRef<Map<number, HTMLElement>>(new Map()),
-      focusedRowIdRef = useRef<number | undefined>(undefined),
-      lastActiveNoteIdRef = useRef<number | undefined>(undefined),
-      pendingFocusRef = useRef<PendingFocus | undefined>(undefined),
+    const scrollReference = useRef<HTMLDivElement | null>(null),
+      rowElementMapReference = useRef<Map<number, HTMLElement>>(new Map()),
+      focusedRowIdReference = useRef<number | undefined>(undefined),
+      lastActiveNoteIdReference = useRef<number | undefined>(undefined),
+      pendingFocusReference = useRef<PendingFocus | undefined>(undefined),
       [activeNoteId, setActiveNoteId] = useState<number | undefined>(),
       navigationRows = indexRows ?? rows,
       rowVirtualizer = useVirtualizer<HTMLDivElement, HTMLTableRowElement>({
@@ -107,7 +107,7 @@ const DEFAULT_OVERSCAN = 4,
         // Dynamic measurement the offsets are pure arithmetic, which lets the
         // Virtualizer skip the synchronous render on every scroll tick.
         estimateSize: () => rowHeight,
-        getScrollElement: () => scrollRef.current,
+        getScrollElement: () => scrollReference.current,
         overscan,
         useFlushSync: false,
       }),
@@ -119,7 +119,7 @@ const DEFAULT_OVERSCAN = 4,
         rowVirtualizer,
       ),
       ensureRowVisible = function ensureRowVisible(element: HTMLElement): void {
-        const scroller = scrollRef.current;
+        const scroller = scrollReference.current;
 
         if (!scroller) {
           return;
@@ -140,7 +140,7 @@ const DEFAULT_OVERSCAN = 4,
         }
       },
       pinRowToTop = function pinRowToTop(element: HTMLElement): void {
-        const scroller = scrollRef.current;
+        const scroller = scrollReference.current;
 
         if (!scroller) {
           return;
@@ -165,16 +165,16 @@ const DEFAULT_OVERSCAN = 4,
         }
       },
       markActiveNote = function markActiveNote(noteId: number): void {
-        lastActiveNoteIdRef.current = noteId;
+        lastActiveNoteIdReference.current = noteId;
         setActiveNoteId(noteId);
       },
       clearRowCursor = function clearRowCursor(): void {
         // The keyboard cursor is focus memory plus paint: both must drop together.
-        focusedRowIdRef.current = undefined;
+        focusedRowIdReference.current = undefined;
         setActiveNoteId(undefined);
       },
       cancelPendingFocus = function cancelPendingFocus(): void {
-        pendingFocusRef.current = undefined;
+        pendingFocusReference.current = undefined;
       },
       activateRow = function activateRow(
         noteId: number,
@@ -186,8 +186,8 @@ const DEFAULT_OVERSCAN = 4,
         },
       ): void {
         focusElement(element, options.selector);
-        focusedRowIdRef.current = noteId;
-        lastActiveNoteIdRef.current = noteId;
+        focusedRowIdReference.current = noteId;
+        lastActiveNoteIdReference.current = noteId;
         setActiveNoteId(noteId);
         revealElement(element, options.pinToTop);
         options.after?.();
@@ -201,13 +201,13 @@ const DEFAULT_OVERSCAN = 4,
           selector: string | undefined;
         },
       ): void {
-        pendingFocusRef.current = {
+        pendingFocusReference.current = {
           after: request.after,
           noteId,
           pinToTop: request.pinToTop,
           selector: request.selector,
         };
-        lastActiveNoteIdRef.current = noteId;
+        lastActiveNoteIdReference.current = noteId;
         setActiveNoteId(noteId);
         rowVirtualizer.scrollToIndex(index, {
           align: resolveScrollAlign(request.pinToTop),
@@ -234,7 +234,7 @@ const DEFAULT_OVERSCAN = 4,
         element: HTMLElement,
       ): void {
         if (
-          focusedRowIdRef.current === noteId &&
+          focusedRowIdReference.current === noteId &&
           document.activeElement === document.body
         ) {
           // The active row was scrolled out of the virtualized window (unmounting
@@ -251,7 +251,7 @@ const DEFAULT_OVERSCAN = 4,
           return;
         }
 
-        const element = rowElementMapRef.current.get(noteId);
+        const element = rowElementMapReference.current.get(noteId);
 
         if (element) {
           activateRow(noteId, element, { after, pinToTop, selector });
@@ -283,16 +283,16 @@ const DEFAULT_OVERSCAN = 4,
         element: HTMLElement | null | undefined,
       ): void {
         if (!element) {
-          rowElementMapRef.current.delete(noteId);
+          rowElementMapReference.current.delete(noteId);
           return;
         }
 
-        rowElementMapRef.current.set(noteId, element);
+        rowElementMapReference.current.set(noteId, element);
 
-        const pending = pendingFocusRef.current;
+        const pending = pendingFocusReference.current;
 
         if (pending?.noteId === noteId) {
-          pendingFocusRef.current = undefined;
+          pendingFocusReference.current = undefined;
           activateRow(noteId, element, pending);
           return;
         }
@@ -313,12 +313,12 @@ const DEFAULT_OVERSCAN = 4,
           return;
         }
 
-        const focusedRowId = focusedRowIdRef.current,
+        const focusedRowId = focusedRowIdReference.current,
           currentIndex = navigationRows.findIndex(
             (note) => note.id === focusedRowId,
           ),
           currentElement = resolveCurrentRowElement(
-            rowElementMapRef.current,
+            rowElementMapReference.current,
             focusedRowId,
             currentIndex,
           );
@@ -354,7 +354,7 @@ const DEFAULT_OVERSCAN = 4,
         direction: number,
         { onAfterFocus }: PageRowsOptions = {},
       ): number | undefined {
-        const scroller = scrollRef.current;
+        const scroller = scrollReference.current;
 
         if (!scroller || navigationRows.length === 0) {
           return;
@@ -368,7 +368,7 @@ const DEFAULT_OVERSCAN = 4,
               Math.floor((scroller.clientHeight - headerHeight) / rowHeight),
             ),
             currentIndex = navigationRows.findIndex(
-              (note) => note.id === focusedRowIdRef.current,
+              (note) => note.id === focusedRowIdReference.current,
             ),
             // No focus yet (fresh load, Esc to the anchor): anchor on the current
             // First visible row so the first press already jumps a full page.
@@ -406,7 +406,7 @@ const DEFAULT_OVERSCAN = 4,
         }
 
         {
-          const element = rowElementMapRef.current.get(noteId);
+          const element = rowElementMapReference.current.get(noteId);
 
           if (element) {
             ensureRowVisible(element);
@@ -426,8 +426,8 @@ const DEFAULT_OVERSCAN = 4,
       focusFirstRow,
       focusLastRow,
       focusRowByNoteId,
-      focusedRowIdRef,
-      lastActiveNoteIdRef,
+      focusedRowIdRef: focusedRowIdReference,
+      lastActiveNoteIdRef: lastActiveNoteIdReference,
       markActiveNote,
       moveRowFocus,
       pageRows,
@@ -435,9 +435,9 @@ const DEFAULT_OVERSCAN = 4,
       registerRowElement,
       requestFocus,
       revealRow,
-      rowElementMapRef,
+      rowElementMapRef: rowElementMapReference,
       rowVirtualizer,
-      scrollRef,
+      scrollRef: scrollReference,
       setActiveNoteId,
       topSpacerHeight,
       virtualRows,

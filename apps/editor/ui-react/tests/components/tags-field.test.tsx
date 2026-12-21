@@ -7,17 +7,21 @@ import userEvent from "@testing-library/user-event";
 var { HighlightMatch, TagsField } = tagsFieldModule;
 
 const renderField = function renderField(
-    props: Partial<ComponentProps<typeof TagsField>> = {},
+    properties: Partial<ComponentProps<typeof TagsField>> = {},
   ) {
     return render(
-      <TagsField onChange={() => {}} value={["alpha", "beta"]} {...props} />,
+      <TagsField
+        onChange={() => {}}
+        value={["alpha", "beta"]}
+        {...properties}
+      />,
     );
   },
   setupTagsField = function setupTagsField(
-    props: Partial<ComponentProps<typeof TagsField>> = {},
+    properties: Partial<ComponentProps<typeof TagsField>> = {},
   ) {
     const user = userEvent.setup();
-    renderField(props);
+    renderField(properties);
     return user;
   };
 

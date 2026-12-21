@@ -6,7 +6,7 @@ interface FilterFieldOption {
   label: string;
 }
 
-interface FilterFieldMenuProps {
+interface FilterFieldMenuProperties {
   onChange: (key: string) => void;
   options: FilterFieldOption[];
   popoverClassName?: string;
@@ -39,7 +39,7 @@ const FilterFieldChevron = function FilterFieldChevron() {
     options,
     popoverClassName = "",
     value,
-  }: FilterFieldMenuProps) {
+  }: FilterFieldMenuProperties) {
     const current = options.find((option) => option.key === value);
 
     let resolvedClassName;

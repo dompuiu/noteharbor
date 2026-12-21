@@ -4,7 +4,7 @@ import type useArchiveExport from "../lib/use-archive-export";
 
 type ArchiveExportController = ReturnType<typeof useArchiveExport>;
 
-interface ExportSelectionListProps {
+interface ExportSelectionListProperties {
   disabled: boolean;
   emptyText: string;
   items: { id: number | string; name: string }[];
@@ -14,7 +14,7 @@ interface ExportSelectionListProps {
   help?: string;
 }
 
-interface ArchiveContentsItemProps {
+interface ArchiveContentsItemProperties {
   description: string;
   name: string;
 }
@@ -32,7 +32,7 @@ const { ExportGlyph } = archiveGlyphsModule,
     onToggle,
     selectedIds,
     help,
-  }: ExportSelectionListProps) {
+  }: ExportSelectionListProperties) {
     let content;
     if (items.length > 0) {
       content = items.map((item) => {
@@ -71,7 +71,7 @@ const { ExportGlyph } = archiveGlyphsModule,
   ArchiveContentsItem = function ArchiveContentsItem({
     description,
     name,
-  }: ArchiveContentsItemProps) {
+  }: ArchiveContentsItemProperties) {
     return (
       <li>
         <code>{name}</code>
@@ -121,7 +121,7 @@ const { ExportGlyph } = archiveGlyphsModule,
     collections,
     showcases,
     transfer,
-  }: ExportArchivePanelProps) {
+  }: ExportArchivePanelProperties) {
     const {
         blockedExportMessage,
         exportingArchive,
@@ -186,7 +186,7 @@ const { ExportGlyph } = archiveGlyphsModule,
     );
   };
 
-interface ExportArchivePanelProps {
+interface ExportArchivePanelProperties {
   busy: boolean;
   collections: DomainTypes.Collection[];
   showcases: DomainTypes.Showcase[];

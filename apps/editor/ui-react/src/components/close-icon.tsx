@@ -2,7 +2,7 @@ const DEFAULT_CLOSE_ICON_SIZE = 16,
   CloseIcon = function CloseIcon({
     size = DEFAULT_CLOSE_ICON_SIZE,
     strokeLinejoin,
-  }: CloseIconProps) {
+  }: CloseIconProperties) {
     return (
       <svg
         aria-hidden="true"
@@ -23,7 +23,7 @@ const DEFAULT_CLOSE_ICON_SIZE = 16,
     );
   };
 
-interface CloseIconProps {
+interface CloseIconProperties {
   size?: number;
   strokeLinejoin?: "round";
 }

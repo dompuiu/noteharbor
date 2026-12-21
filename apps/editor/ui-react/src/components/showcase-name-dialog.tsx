@@ -3,7 +3,7 @@ import type DomainTypes from "../types/domain";
 import ShowcaseDialog from "./showcase-dialog";
 import ShowcaseNameField from "./showcase-name-field";
 
-interface ShowcaseNameDialogProps {
+interface ShowcaseNameDialogProperties {
   initialValue?: string;
   label?: string;
   onDeleteSuggestion?: (
@@ -18,7 +18,7 @@ interface ShowcaseNameDialogProps {
   title: string;
 }
 
-interface ShowcaseNameFormActionsProps {
+interface ShowcaseNameFormActionsProperties {
   onClose: (() => void) | undefined;
   submitDisabled: boolean;
   submitLabel: string;
@@ -37,7 +37,7 @@ const errorMessageOf = function errorMessageOf(
     onClose,
     submitDisabled,
     submitLabel,
-  }: ShowcaseNameFormActionsProps) {
+  }: ShowcaseNameFormActionsProperties) {
     return (
       <div className="showcase-shell-form-actions">
         <button className="button" onClick={onClose} type="button">
@@ -67,7 +67,7 @@ const errorMessageOf = function errorMessageOf(
     suggestions = [],
     suggestionsLabel,
     title,
-  }: ShowcaseNameDialogProps) {
+  }: ShowcaseNameDialogProperties) {
     const [value, setValue] = useState(initialValue),
       [busy, setBusy] = useState(false),
       [deletingId, setDeletingId] = useState<number | undefined>(),

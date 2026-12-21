@@ -1,6 +1,6 @@
 import noteFormModule from "../../lib/note-form";
 
-interface NoteOwnershipFieldProps {
+interface NoteOwnershipFieldProperties {
   owned: boolean;
   onChange: (isOwned: boolean) => void;
 }
@@ -9,7 +9,7 @@ const { fieldInputId } = noteFormModule,
   NoteOwnershipField = function NoteOwnershipField({
     owned,
     onChange,
-  }: NoteOwnershipFieldProps) {
+  }: NoteOwnershipFieldProperties) {
     const ownedInputId = fieldInputId("owned"),
       ownedHintId = `${ownedInputId}-hint`;
 

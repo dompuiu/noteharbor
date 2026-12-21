@@ -13,7 +13,7 @@ import type UiTypes from "../types/ui";
 // Body, and a confirm/cancel label pair, and reports which was chosen. The
 // Cancel choice is focused on open, so a stray Enter (or Tab to it) is the
 // Safe one; Escape always abandons.
-interface ConfirmDialogProps {
+interface ConfirmDialogProperties {
   body?: string;
   cancelLabel?: string;
   children?: ReactNode;
@@ -96,12 +96,12 @@ const doesHandleConfirmEscapeKey = function doesHandleConfirmEscapeKey(
     onCancel,
     onConfirm,
     title,
-  }: ConfirmDialogProps) {
-    const cancelRef = useRef<HTMLButtonElement>(null),
-      confirmRef = useRef<HTMLButtonElement>(null);
+  }: ConfirmDialogProperties) {
+    const cancelReference = useRef<HTMLButtonElement>(null),
+      confirmReference = useRef<HTMLButtonElement>(null);
 
     useEffect(() => {
-      cancelRef.current?.focus();
+      cancelReference.current?.focus();
     }, []);
 
     useEffect(() => {
@@ -113,8 +113,8 @@ const doesHandleConfirmEscapeKey = function doesHandleConfirmEscapeKey(
           return;
         }
 
-        const first = cancelRef.current,
-          last = confirmRef.current;
+        const first = cancelReference.current,
+          last = confirmReference.current;
 
         if (!first || !last) {
           return;
@@ -162,9 +162,9 @@ const doesHandleConfirmEscapeKey = function doesHandleConfirmEscapeKey(
             )}
             <ConfirmDialogActions
               cancelLabel={cancelLabel}
-              cancelRef={cancelRef}
+              cancelRef={cancelReference}
               confirmLabel={confirmLabel}
-              confirmRef={confirmRef}
+              confirmRef={confirmReference}
               onCancel={onCancel}
               onConfirm={onConfirm}
             />
@@ -178,31 +178,31 @@ const doesHandleConfirmEscapeKey = function doesHandleConfirmEscapeKey(
   // Dismiss. Render `dialog` somewhere in the tree.
   useConfirmation = function useConfirmation(): ConfirmationApi {
     const [request, setRequest] = useState<ConfirmationRequest | undefined>(),
-      requestRef = useRef<ConfirmationRequest | undefined>(undefined),
-      restoreFocusRef = useRef<HTMLElement | undefined>(undefined);
+      requestReference = useRef<ConfirmationRequest | undefined>(undefined),
+      restoreFocusReference = useRef<HTMLElement | undefined>(undefined);
 
     {
       const confirm = function confirm(options: UiTypes.ConfirmationOptions) {
           return new Promise<boolean>((resolve) => {
             // A second request must never strand the first promise: settle it as
             // A cancel before replacing it.
-            const previousRequest = requestRef.current;
+            const previousRequest = requestReference.current;
             if (document.activeElement instanceof HTMLElement) {
-              restoreFocusRef.current = document.activeElement;
+              restoreFocusReference.current = document.activeElement;
             } else {
-              restoreFocusRef.current = undefined;
+              restoreFocusReference.current = undefined;
             }
 
-            requestRef.current = { options, resolve };
-            setRequest(requestRef.current);
+            requestReference.current = { options, resolve };
+            setRequest(requestReference.current);
             previousRequest?.resolve(false);
           });
         },
         settle = function settle(isResult: boolean) {
-          const { current } = requestRef,
-            previousFocus = restoreFocusRef.current;
-          requestRef.current = undefined;
-          restoreFocusRef.current = undefined;
+          const { current } = requestReference,
+            previousFocus = restoreFocusReference.current;
+          requestReference.current = undefined;
+          restoreFocusReference.current = undefined;
           setRequest(undefined);
 
           if (previousFocus?.isConnected) {

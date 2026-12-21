@@ -11,7 +11,7 @@ import type DomainTypes from "../types/domain";
 import NoteRow from "./note-row";
 import type TableViewTypes from "../types/table-view";
 
-interface TableRowsProps {
+interface TableRowsProperties {
   activeNoteId: number | undefined;
   canMove: boolean;
   canReorder: boolean;
@@ -106,32 +106,36 @@ const placementForEvent = function placementForEvent(
     bottomSpacerHeight,
     totalColumnCount,
     virtualRows,
-  }: TableRowsProps) {
+  }: TableRowsProperties) {
     const [drag, setDrag] = useState<TableViewTypes.DragState>(() => ({
         draggedNoteId: undefined,
         dropTarget: undefined,
       })),
-      dragPreviewRef = useRef<HTMLTableElement | undefined>(undefined),
+      dragPreviewReference = useRef<HTMLTableElement | undefined>(undefined),
       // The drag handlers have to keep their identity for the row memo boundary to
       // Hold, so they read the latest props and drag state through refs instead of
       // Closing over them.
-      latestPropsRef = useRef({
+      latestPropertiesReference = useRef({
         canReorder,
         onReorder,
         rowElementFor,
       });
     useEffect(() => {
-      latestPropsRef.current = { canReorder, onReorder, rowElementFor };
+      latestPropertiesReference.current = {
+        canReorder,
+        onReorder,
+        rowElementFor,
+      };
     });
 
     {
       const clearDragPreview = function clearDragPreview() {
-          if (!dragPreviewRef.current) {
+          if (!dragPreviewReference.current) {
             return;
           }
 
-          dragPreviewRef.current.remove();
-          dragPreviewRef.current = undefined;
+          dragPreviewReference.current.remove();
+          dragPreviewReference.current = undefined;
         },
         setDragState = function setDragState(next: TableViewTypes.DragState) {
           dragStateRef.current = next;
@@ -145,7 +149,7 @@ const placementForEvent = function placementForEvent(
           noteId: number,
           event: ReactDragEvent<HTMLTableRowElement>,
         ) {
-          const row = latestPropsRef.current.rowElementFor(noteId);
+          const row = latestPropertiesReference.current.rowElementFor(noteId);
 
           if (!row) {
             return;
@@ -169,7 +173,7 @@ const placementForEvent = function placementForEvent(
           note: DomainTypes.Note,
           event: ReactDragEvent<HTMLButtonElement>,
         ) {
-          const row = latestPropsRef.current.rowElementFor(note.id);
+          const row = latestPropertiesReference.current.rowElementFor(note.id);
 
           clearDragPreview();
           event.stopPropagation();
@@ -179,7 +183,7 @@ const placementForEvent = function placementForEvent(
           if (row) {
             const preview = createDragPreview(row);
 
-            dragPreviewRef.current = preview;
+            dragPreviewReference.current = preview;
             event.dataTransfer.setDragImage(
               preview,
               DRAG_PREVIEW_OFFSET,
@@ -197,7 +201,7 @@ const placementForEvent = function placementForEvent(
           event: ReactDragEvent<HTMLTableRowElement>,
         ) {
           if (
-            !latestPropsRef.current.canReorder ||
+            !latestPropertiesReference.current.canReorder ||
             dragStateRef.current.draggedNoteId == undefined
           ) {
             return;
@@ -240,7 +244,7 @@ const placementForEvent = function placementForEvent(
           const { draggedNoteId } = dragStateRef.current;
 
           clearDrag();
-          void latestPropsRef.current.onReorder(
+          void latestPropertiesReference.current.onReorder(
             draggedNoteId,
             targetNoteId,
             placement,
@@ -273,7 +277,7 @@ const placementForEvent = function placementForEvent(
           event: ReactDragEvent<HTMLTableSectionElement>,
         ) {
           if (
-            !latestPropsRef.current.canReorder ||
+            !latestPropertiesReference.current.canReorder ||
             dragStateRef.current.draggedNoteId == undefined
           ) {
             return;
@@ -289,7 +293,7 @@ const placementForEvent = function placementForEvent(
           // A row or the placeholder already handled this drop.
           if (
             event.defaultPrevented ||
-            !latestPropsRef.current.canReorder ||
+            !latestPropertiesReference.current.canReorder ||
             draggedNoteId == undefined ||
             !dropTarget
           ) {

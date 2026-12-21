@@ -1,7 +1,7 @@
 import TableCard from "./table-card";
 import tableLoadBodiesModule from "./table-load-bodies";
 
-interface AllNotesLoadStateProps {
+interface AllNotesLoadStateProperties {
   error: string;
   loading: boolean;
   onRetry: () => void;
@@ -14,7 +14,7 @@ const { TableLoadErrorBody, TableLoadingBody } = tableLoadBodiesModule,
     error,
     loading,
     onRetry,
-  }: AllNotesLoadStateProps) {
+  }: AllNotesLoadStateProperties) {
     if (error) {
       return (
         <TableCard cardClassName="table-load-error">

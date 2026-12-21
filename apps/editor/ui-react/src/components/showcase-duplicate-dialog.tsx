@@ -17,7 +17,7 @@ import errorsModule from "../lib/errors";
 import showcaseDuplicateChoicesModule from "./showcase-duplicate-choices";
 import showcaseTreeModule from "../lib/showcase-tree";
 
-interface ShowcaseDuplicateDialogProps {
+interface ShowcaseDuplicateDialogProperties {
   source: DomainTypes.ShowcaseNode;
   showcases?: DomainTypes.Showcase[];
   onClose?: () => void;
@@ -162,7 +162,7 @@ const { ShowcaseDuplicateChoices, ShowcaseDuplicateParents } =
     showcases = [],
     onClose,
     onDuplicate,
-  }: ShowcaseDuplicateDialogProps) {
+  }: ShowcaseDuplicateDialogProperties) {
     const headingId = useId(),
       parentHeadingId = useId(),
       isGrouping = source.node_type === "grouping",

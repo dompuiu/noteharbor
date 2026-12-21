@@ -7,7 +7,7 @@ import type { ActionMenuItem } from "../lib/showcase-screen";
 import ActionsMenu from "./actions-menu";
 import type DomainTypes from "../types/domain";
 
-interface ShowcaseScreenHeaderProps {
+interface ShowcaseScreenHeaderProperties {
   actionItems: ActionMenuItem[];
   nameDraft: string;
   nameError: string;
@@ -24,7 +24,7 @@ interface ShowcaseScreenHeaderProps {
   onSubmitName: (event: FormEvent<HTMLFormElement>) => void;
 }
 
-interface TitleRowProps {
+interface TitleRowProperties {
   actionItems: ActionMenuItem[];
   nameTitleButtonRef: RefObject<HTMLButtonElement | null>;
   showcase: DomainTypes.Showcase | undefined;
@@ -48,7 +48,7 @@ const saveLabel = function saveLabel(isSavingName: boolean): string {
     showcase,
     showcaseName,
     onStartRename,
-  }: TitleRowProps) {
+  }: TitleRowProperties) {
     let content;
     if (showcase) {
       content = (
@@ -93,7 +93,7 @@ const saveLabel = function saveLabel(isSavingName: boolean): string {
     onNameKeyDown,
     onStartRename,
     onSubmitName,
-  }: ShowcaseScreenHeaderProps) {
+  }: ShowcaseScreenHeaderProperties) {
     let content;
     if (renamingName) {
       content = (

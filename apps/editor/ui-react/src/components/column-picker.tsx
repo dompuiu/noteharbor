@@ -1,7 +1,7 @@
 import AnchoredPopover from "./anchored-popover";
 import type DomainTypes from "../types/domain";
 
-interface ColumnChoicesProps {
+interface ColumnChoicesProperties {
   columns: DomainTypes.TableColumn[];
   disabledColumnKey: string | undefined;
   onToggle: (key: string) => void;
@@ -16,7 +16,7 @@ const ColumnChoices = function ColumnChoices({
     disabledColumnKey,
     onToggle,
     visibleColumnKeys,
-  }: ColumnChoicesProps) {
+  }: ColumnChoicesProperties) {
     return columns.map((column) => (
       <label className="table-columns-option" key={column.key}>
         <input
@@ -54,7 +54,7 @@ const ColumnChoices = function ColumnChoices({
     disabledColumnKey,
     onToggle,
     visibleColumnKeys,
-  }: ColumnChoicesProps) {
+  }: ColumnChoicesProperties) {
     return (
       <>
         <p className="table-columns-menu-heading">Visible columns</p>
@@ -75,7 +75,7 @@ const ColumnChoices = function ColumnChoices({
     disabledColumnKey,
     onToggle,
     visibleColumnKeys,
-  }: ColumnChoicesProps) {
+  }: ColumnChoicesProperties) {
     return (
       <AnchoredPopover
         className="table-columns-menu"

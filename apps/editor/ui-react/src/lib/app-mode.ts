@@ -1,6 +1,8 @@
 import textValue from "./text";
 
-const isTruthyEnvValue = function isTruthyEnvValue(value: unknown): boolean {
+const isTruthyEnvironmentValue = function isTruthyEnvironmentValue(
+    value: unknown,
+  ): boolean {
     const normalized = textValue(value ?? "")
       .trim()
       .toLowerCase();
@@ -8,7 +10,7 @@ const isTruthyEnvValue = function isTruthyEnvValue(value: unknown): boolean {
     return ["1", "true", "yes", "on"].includes(normalized);
   },
   doesDetectDesktopRuntime = function doesDetectDesktopRuntime(): boolean {
-    if (isTruthyEnvValue(import.meta.env.VITE_DESKTOP_RUNTIME)) {
+    if (isTruthyEnvironmentValue(import.meta.env.VITE_DESKTOP_RUNTIME)) {
       return true;
     }
 

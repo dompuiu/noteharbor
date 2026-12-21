@@ -51,7 +51,7 @@ const NATURAL_WIDTH = 2000,
   },
   slideshow = function slideshow(
     noteOverrides: Partial<DomainTypes.Note> = {},
-    props: Partial<ComponentProps<typeof Slideshow>> = {},
+    properties: Partial<ComponentProps<typeof Slideshow>> = {},
   ) {
     const entry = note(noteOverrides);
 
@@ -61,7 +61,7 @@ const NATURAL_WIDTH = 2000,
         notes={[entry]}
         onChangeIndex={() => {}}
         onClose={() => {}}
-        {...props}
+        {...properties}
       />,
     );
   },

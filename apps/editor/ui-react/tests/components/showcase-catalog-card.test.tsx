@@ -80,9 +80,9 @@ const NOTE_NODE_ID = 20,
     });
   },
   renderNoteCardButton = function renderNoteCardButton(
-    props: Partial<ComponentProps<typeof ShowcaseCatalogCard>> = {},
+    properties: Partial<ComponentProps<typeof ShowcaseCatalogCard>> = {},
   ): HTMLElement {
-    render(<ShowcaseCatalogCard node={noteNode(note())} {...props} />);
+    render(<ShowcaseCatalogCard node={noteNode(note())} {...properties} />);
     return cardButton();
   },
   hoverCardCell = function hoverCardCell(card: HTMLElement) {

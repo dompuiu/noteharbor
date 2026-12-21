@@ -2,7 +2,7 @@ import type DomainTypes from "../../types/domain";
 import noteFormModule from "../../lib/note-form";
 import textValue from "../../lib/text";
 
-interface ScrapedDetailsPanelProps {
+interface ScrapedDetailsPanelProperties {
   scrapeDetails: DomainTypes.JsonValue | undefined;
 }
 
@@ -33,7 +33,7 @@ const { jsonObjectEntries } = noteFormModule,
   },
   ScrapedDetailsPanel = function ScrapedDetailsPanel({
     scrapeDetails,
-  }: ScrapedDetailsPanelProps) {
+  }: ScrapedDetailsPanelProperties) {
     if (!scrapeDetails) {
       return;
     }

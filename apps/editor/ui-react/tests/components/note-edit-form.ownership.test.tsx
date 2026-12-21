@@ -50,11 +50,11 @@ const { createNote, getNote, getNotes, getTags, reorderNotes, updateNote } =
     return makeNote({ denomination: "5 Lei", id: 1, ...overrides });
   },
   renderForm = function renderForm(
-    props: Partial<ComponentProps<typeof NoteEditForm>>,
+    properties: Partial<ComponentProps<typeof NoteEditForm>>,
   ) {
     return render(
       <MemoryRouter initialEntries={["/catalog/collections/1/view"]}>
-        <NoteEditForm overlay selectedCollectionId={1} {...props} />
+        <NoteEditForm overlay selectedCollectionId={1} {...properties} />
       </MemoryRouter>,
     );
   },

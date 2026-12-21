@@ -12,14 +12,14 @@ import { describe, expect, test, vi } from "vitest";
 import AnchoredPopover from "../../src/components/anchored-popover";
 import userEvent from "@testing-library/user-event";
 
-type PopoverProps = ComponentProps<typeof AnchoredPopover>;
+type PopoverProperties = ComponentProps<typeof AnchoredPopover>;
 
-interface HarnessProps {
-  align?: PopoverProps["align"];
-  children?: PopoverProps["children"];
+interface HarnessProperties {
+  align?: PopoverProperties["align"];
+  children?: PopoverProperties["children"];
   closeOnRouteChange?: boolean;
-  initialFocus?: PopoverProps["initialFocus"];
-  onKeyDown?: PopoverProps["onKeyDown"];
+  initialFocus?: PopoverProperties["initialFocus"];
+  onKeyDown?: PopoverProperties["onKeyDown"];
   onOuterKeyDown?: (event: React.KeyboardEvent<HTMLDivElement>) => void;
   popoverRef?: React.Ref<{ open: () => void }>;
   revealOnOpen?: boolean;
@@ -64,7 +64,7 @@ const RouteChanger = function RouteChanger() {
     revealOnOpen,
     role = "dialog",
     routeChanger = false,
-  }: HarnessProps) {
+  }: HarnessProperties) {
     return (
       <div onKeyDown={onOuterKeyDown}>
         <button type="button">Outside</button>
@@ -98,10 +98,10 @@ const RouteChanger = function RouteChanger() {
       </div>
     );
   },
-  Harness = function Harness(props: HarnessProps) {
+  Harness = function Harness(properties: HarnessProperties) {
     return (
       <MemoryRouter>
-        <HarnessContent {...props} />
+        <HarnessContent {...properties} />
       </MemoryRouter>
     );
   },
@@ -463,13 +463,13 @@ const RouteChanger = function RouteChanger() {
         expect.hasAssertions();
 
         const user = userEvent.setup(),
-          popoverRef = createRef<{ open: () => void }>(),
+          popoverReference = createRef<{ open: () => void }>(),
           reveal = vi.fn();
-        render(<Harness popoverRef={popoverRef} revealOnOpen />);
+        render(<Harness popoverRef={popoverReference} revealOnOpen />);
 
         trigger().scrollIntoView = reveal;
 
-        act(() => popoverRef.current?.open());
+        act(() => popoverReference.current?.open());
 
         expect(panel()).toBeInTheDocument();
         expect(trigger()).toHaveAttribute("aria-expanded", "true");

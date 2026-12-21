@@ -12,7 +12,7 @@ interface MoveDestinationRow {
   why?: string;
 }
 
-interface ShowcaseMoveDialogProps {
+interface ShowcaseMoveDialogProperties {
   nodes: DomainTypes.ShowcaseNode[];
   onClose: () => void;
   onMove: (
@@ -292,7 +292,7 @@ const { findNodeById, findNodeIdPath, findParentId, showcaseNodeLabel } =
     onClose,
     onMove,
     source,
-  }: ShowcaseMoveDialogProps) {
+  }: ShowcaseMoveDialogProperties) {
     const [error, setError] = useState(""),
       [saving, setSaving] = useState(false),
       rows = destinationRows(nodes, source),

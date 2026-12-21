@@ -320,15 +320,15 @@ const compactActions = function compactActions(
     ];
   },
   buildShowcaseItemActions = function buildShowcaseItemActions(
-    props: ShowcaseItemMenuActionsInput,
+    properties: ShowcaseItemMenuActionsInput,
   ): ShowcaseMenuItemAction[] {
     return [
-      ...noteActions(props),
-      ...addActions(props),
-      ...containerActions(props),
-      ...moveActions(props),
-      ...coverActions(props),
-      ...removeAction(props),
+      ...noteActions(properties),
+      ...addActions(properties),
+      ...containerActions(properties),
+      ...moveActions(properties),
+      ...coverActions(properties),
+      ...removeAction(properties),
     ];
   };
 

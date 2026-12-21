@@ -194,7 +194,7 @@ const { copyTextToClipboard, formatNoteAsTsvRow } = noteClipboardModule,
     setSelectedIds((current) => current.filter((id) => id !== noteId));
   },
   recordSlideshowLanding = function recordSlideshowLanding(
-    pendingSlideshowLandingRef: UseTableNoteDeletionOptions["pendingSlideshowLandingRef"],
+    pendingSlideshowLandingReference: UseTableNoteDeletionOptions["pendingSlideshowLandingRef"],
     {
       fromSlideshow,
       noteId,
@@ -212,7 +212,7 @@ const { copyTextToClipboard, formatNoteAsTsvRow } = noteClipboardModule,
     // The route-sync effect is the single place that reacts to a route whose
     // Note has left the list, so record the landing intent and let it move the
     // Slideshow on rather than race it with a second route write here.
-    pendingSlideshowLandingRef.current = {
+    pendingSlideshowLandingReference.current = {
       landingId: slideshowLanding ?? undefined,
       removedId: noteId,
     };

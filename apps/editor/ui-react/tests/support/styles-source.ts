@@ -1,7 +1,7 @@
 import { readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 
-const stylesDir = path.join(process.cwd(), "src", "styles"),
+const stylesDirection = path.join(process.cwd(), "src", "styles"),
   // The feature files concatenate in the order main.tsx imports them, so a
   // Static assertion searches the same cascade the app ships. Reading the order
   // From main.tsx keeps the two lists from drifting apart.
@@ -9,11 +9,11 @@ const stylesDir = path.join(process.cwd(), "src", "styles"),
   STYLE_FILES = [
     ...main.matchAll(/^import ['"]\.\/styles\/(?<file>.+\.css)['"];$/gm),
   ].map((match) => match[1]),
-  onDisk = readdirSync(stylesDir).filter((file) => file.endsWith(".css")),
+  onDisk = readdirSync(stylesDirection).filter((file) => file.endsWith(".css")),
   notImported = onDisk.filter((file) => !STYLE_FILES.includes(file)),
   missing = STYLE_FILES.filter((file) => !onDisk.includes(file)),
   sources = STYLE_FILES.map((file) => {
-    const source = readFileSync(path.join(stylesDir, file), "utf8");
+    const source = readFileSync(path.join(stylesDirection, file), "utf8");
 
     if (!source.endsWith("\n")) {
       throw new Error(`Expected src/styles/${file} to end with a newline`);

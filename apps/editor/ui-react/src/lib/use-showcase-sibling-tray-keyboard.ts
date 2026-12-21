@@ -155,14 +155,14 @@ const TRAY_STOP = "[data-showcase-tray-stop]:not(:disabled)",
     return false;
   },
   settleTrayFocus = function settleTrayFocus(
-    panelRef: RefObject<HTMLElement | null>,
+    panelReference: RefObject<HTMLElement | null>,
     isLoading: boolean,
   ) {
     if (isLoading) {
       return;
     }
 
-    const panel = panelRef.current;
+    const panel = panelReference.current;
 
     if (!panel) {
       return;

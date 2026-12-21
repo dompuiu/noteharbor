@@ -14,12 +14,12 @@ import ShowcaseNotePicker from "./showcase-note-picker";
 import useFocusTrap from "../lib/use-focus-trap";
 import useWindowShortcuts from "../lib/use-window-shortcuts";
 
-interface GroupingNameFormProps {
+interface GroupingNameFormProperties {
   onAdd: (name: string) => Promise<void> | void;
   onClose?: () => void;
 }
 
-interface ShowcaseAddDialogProps {
+interface ShowcaseAddDialogProperties {
   collections?: DomainTypes.Collection[];
   parent: DomainTypes.ShowcaseNode | undefined;
   afterId?: number;
@@ -58,7 +58,7 @@ const ShowcaseNotePickerView = ShowcaseNotePicker as unknown as ComponentType<{
   GroupingNameForm = function GroupingNameForm({
     onAdd,
     onClose,
-  }: GroupingNameFormProps) {
+  }: GroupingNameFormProperties) {
     const [name, setName] = useState(""),
       [busy, setBusy] = useState(false),
       [error, setError] = useState(""),
@@ -142,11 +142,11 @@ const ShowcaseNotePickerView = ShowcaseNotePicker as unknown as ComponentType<{
     onAddShells,
     onAddGrouping,
     onClose,
-  }: ShowcaseAddDialogProps) {
+  }: ShowcaseAddDialogProperties) {
     const [mode, setMode] = useState(initialMode),
       titleId = useId(),
-      panelRef = useRef<HTMLDivElement | null>(null),
-      focusTrap = useFocusTrap(panelRef, {
+      panelReference = useRef<HTMLDivElement | null>(null),
+      focusTrap = useFocusTrap(panelReference, {
         onDismiss: onClose,
         visibleOnly: true,
       });
@@ -170,7 +170,7 @@ const ShowcaseNotePickerView = ShowcaseNotePicker as unknown as ComponentType<{
           backdropClassName="showcase-manager-backdrop"
           onClose={onClose}
           panelClassName="showcase-manager showcase-add-dialog"
-          panelRef={panelRef}
+          panelRef={panelReference}
         >
           <div className="showcase-manager-head">
             <h2 className="showcase-manager-title" id={titleId}>

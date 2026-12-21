@@ -101,7 +101,7 @@ const { computeFilterChipBudget, filterChipUnits } = tableFilterChipsModule,
     );
   },
   railActionsFor = function railActionsFor(
-    props: NotesTableViewProps,
+    properties: NotesTableViewProperties,
     extras: TableViewExtras,
   ): ReactNode {
     if (!extras.railChrome) {
@@ -109,24 +109,24 @@ const { computeFilterChipBudget, filterChipUnits } = tableFilterChipsModule,
     }
     return (
       <>
-        {props.railStart}
+        {properties.railStart}
         <button
           aria-label="Find in this view"
           className="button table-find-toggle"
           data-shortcut="Ctrl+F"
-          onClick={props.table.find.open}
+          onClick={properties.table.find.open}
           title="Find in this view (Ctrl/Cmd+F)"
           type="button"
         >
           <FindTableIcon />
           <span className="table-find-toggle-label">Find</span>
         </button>
-        {Boolean(props.canResetView) && (
+        {Boolean(properties.canResetView) && (
           <button
             aria-label="Reset view"
             className="button table-reset-toggle"
-            onClick={props.onResetView}
-            title={props.resetTitle ?? defaultResetTitle}
+            onClick={properties.onResetView}
+            title={properties.resetTitle ?? defaultResetTitle}
             type="button"
           >
             <ResetTableIcon />
@@ -134,34 +134,34 @@ const { computeFilterChipBudget, filterChipUnits } = tableFilterChipsModule,
           </button>
         )}
         <ColumnPicker
-          columns={props.hideableColumns}
-          disabledColumnKey={props.lastVisibleDataColumnKey}
-          onToggle={props.onToggleColumn}
-          visibleColumnKeys={props.visibleColumnKeys}
+          columns={properties.hideableColumns}
+          disabledColumnKey={properties.lastVisibleDataColumnKey}
+          onToggle={properties.onToggleColumn}
+          visibleColumnKeys={properties.visibleColumnKeys}
         />
         {Boolean(extras.compactRail) && (
           <TableOverflowMenu
-            canResetView={props.canResetView ?? false}
-            columns={props.hideableColumns}
-            disabledColumnKey={props.lastVisibleDataColumnKey}
-            onResetView={props.onResetView}
-            onToggleColumn={props.onToggleColumn}
-            resetTitle={props.resetTitle ?? defaultResetTitle}
-            visibleColumnKeys={props.visibleColumnKeys}
+            canResetView={properties.canResetView ?? false}
+            columns={properties.hideableColumns}
+            disabledColumnKey={properties.lastVisibleDataColumnKey}
+            onResetView={properties.onResetView}
+            onToggleColumn={properties.onToggleColumn}
+            resetTitle={properties.resetTitle ?? defaultResetTitle}
+            visibleColumnKeys={properties.visibleColumnKeys}
           />
         )}
       </>
     );
   },
   railControlsFor = function railControlsFor(
-    props: NotesTableViewProps,
+    properties: NotesTableViewProperties,
     extras: TableViewExtras,
   ): ReactNode {
     if (!extras.railChrome) {
       return;
     }
-    const { filterBar, rows } = props,
-      { cursor } = props.table;
+    const { filterBar, rows } = properties,
+      { cursor } = properties.table;
     return (
       <TableFilterBar
         availableWidth={extras.chipLayout.availableWidth}
@@ -171,21 +171,25 @@ const { computeFilterChipBudget, filterChipUnits } = tableFilterChipsModule,
         hasRows={filterBar.hasRows ?? rows.length > 0}
         onConditionsChange={filterBar.onConditionsChange}
         onFirstRow={filterBar.onFirstRow ?? cursor.focusFirstRow}
-        ref={props.filterBarRef}
+        ref={properties.filterBarRef}
         searchColumns={filterBar.searchColumns}
         tagNames={filterBar.tagNames}
       />
     );
   },
-  shortcutsFor = function shortcutsFor(props: NotesTableViewProps): ReactNode {
-    if (props.showShortcutsHelp) {
-      return <KeyboardShortcutsHelp onClose={props.onCloseShortcuts} />;
+  shortcutsFor = function shortcutsFor(
+    properties: NotesTableViewProperties,
+  ): ReactNode {
+    if (properties.showShortcutsHelp) {
+      return <KeyboardShortcutsHelp onClose={properties.onCloseShortcuts} />;
     }
     return;
   },
-  findBarFor = function findBarFor(props: NotesTableViewProps): ReactNode {
-    if (props.table.find.isOpen) {
-      return <TableFindBar {...props.table.find.barProps} />;
+  findBarFor = function findBarFor(
+    properties: NotesTableViewProperties,
+  ): ReactNode {
+    if (properties.table.find.isOpen) {
+      return <TableFindBar {...properties.table.find.barProps} />;
     }
     return;
   },
@@ -222,29 +226,29 @@ const { computeFilterChipBudget, filterChipUnits } = tableFilterChipsModule,
     );
   },
   footerContentFor = function footerContentFor(
-    props: NotesTableViewProps,
+    properties: NotesTableViewProperties,
   ): ReactNode {
-    if (props.body) {
+    if (properties.body) {
       return;
     }
-    const { rows } = props;
+    const { rows } = properties;
     return (
       <div className="table-footer-hint">
-        {props.footerAnnouncer}
+        {properties.footerAnnouncer}
         <span
           aria-atomic="true"
           aria-live="polite"
           className="table-footer-summary"
         >
-          {props.footerSummary}
+          {properties.footerSummary}
         </span>
         <span className="table-footer-right">
-          {props.footerStatus}
+          {properties.footerStatus}
           <TableFooterKeys
-            hint={props.footerHint}
-            showPanKeys={Boolean(props.table.columnPan.columnPanAvailable)}
+            hint={properties.footerHint}
+            showPanKeys={Boolean(properties.table.columnPan.columnPanAvailable)}
             showRowKeys={rows.length > 0}
-            showToolbarShortcuts={props.showToolbarShortcuts ?? true}
+            showToolbarShortcuts={properties.showToolbarShortcuts ?? true}
           />
         </span>
       </div>
@@ -254,7 +258,7 @@ const { computeFilterChipBudget, filterChipUnits } = tableFilterChipsModule,
     props,
     table,
   }: {
-    props: NotesTableViewProps;
+    props: NotesTableViewProperties;
     table: NotesTableController;
   }) {
     const { cursor, find } = table;
@@ -325,8 +329,10 @@ const { computeFilterChipBudget, filterChipUnits } = tableFilterChipsModule,
       </>
     );
   },
-  NotesTableView = function NotesTableView(props: NotesTableViewProps) {
-    const { body, showToolbar, table } = props,
+  NotesTableView = function NotesTableView(
+    properties: NotesTableViewProperties,
+  ) {
+    const { body, showToolbar, table } = properties,
       railWidth = table.tableWidth ?? undefined,
       isCompactRail = railWidth != undefined && railWidth <= compactRailWidth,
       // The rail's chrome (field, find, controls) belongs to a loaded table; the
@@ -335,11 +341,11 @@ const { computeFilterChipBudget, filterChipUnits } = tableFilterChipsModule,
       // The trailing cluster's own width decides whether the chips can share the
       // Field's line or have to take one of their own. It changes with the
       // Container query (words, icons, the one menu), so it is measured.
-      railActionsRef = useRef<HTMLDivElement | null>(null),
+      railActionsReference = useRef<HTMLDivElement | null>(null),
       [railActionsWidth, setRailActionsWidth] = useState<number | undefined>();
 
     useEffect(() => {
-      const node = railActionsRef.current;
+      const node = railActionsReference.current;
 
       if (!node || typeof ResizeObserver === "undefined") {
         return;
@@ -370,7 +376,7 @@ const { computeFilterChipBudget, filterChipUnits } = tableFilterChipsModule,
     // Need sends them to their own row.
     {
       const { chipLayout, chipUnits } = resolveChipLayout(
-          props.filterBar.conditions,
+          properties.filterBar.conditions,
           railWidth,
           railActionsWidth,
         ),
@@ -383,19 +389,21 @@ const { computeFilterChipBudget, filterChipUnits } = tableFilterChipsModule,
       return (
         <>
           <TableCard
-            cardClassName={props.cardClassName ?? ""}
+            cardClassName={properties.cardClassName ?? ""}
             chipsOwnLine={extras.chipLayout.ownLine}
-            focusAnchorRef={props.focusAnchorRef}
-            onDragOver={props.onDragOver}
-            railActions={railActionsFor(props, extras)}
-            railActionsRef={railActionsRef}
-            railControls={railControlsFor(props, extras)}
-            shellRef={props.shellRef}
-            shortcuts={shortcutsFor(props)}
+            focusAnchorRef={properties.focusAnchorRef}
+            onDragOver={properties.onDragOver}
+            railActions={railActionsFor(properties, extras)}
+            railActionsRef={railActionsReference}
+            railControls={railControlsFor(properties, extras)}
+            shellRef={properties.shellRef}
+            shortcuts={shortcutsFor(properties)}
           >
-            {props.body ?? <NotesTableSurface props={props} table={table} />}
+            {properties.body ?? (
+              <NotesTableSurface props={properties} table={table} />
+            )}
           </TableCard>
-          {footerContentFor(props)}
+          {footerContentFor(properties)}
         </>
       );
     }
@@ -444,7 +452,7 @@ interface TableViewExtras extends ChipLayoutData {
   railChrome: boolean;
 }
 
-interface NotesTableViewProps {
+interface NotesTableViewProperties {
   ariaLabel?: string;
   body?: ReactNode;
   bulkBar?: ReactNode;

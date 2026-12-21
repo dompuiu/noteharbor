@@ -77,8 +77,8 @@ vi.mock("../../src/lib/use-virtualizer", () => ({
         start: index * ROW_HEIGHT,
       })),
     measureElement: () => {},
-    scrollToIndex: (...args: unknown[]) => {
-      virtualizerCalls.scrollToIndex(...args);
+    scrollToIndex: (...arguments_: unknown[]) => {
+      virtualizerCalls.scrollToIndex(...arguments_);
     },
     scrollToOffset: () => {},
   }),

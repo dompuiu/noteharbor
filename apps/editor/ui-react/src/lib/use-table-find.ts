@@ -253,14 +253,14 @@ const { marksForNote } = noteViewModule,
     open,
     step,
   }: ShortcutImpl) {
-    const shortcutImplRef = useRef<ShortcutImpl | undefined>(undefined);
+    const shortcutImplReference = useRef<ShortcutImpl | undefined>(undefined);
 
     useEffect(() => {
-      shortcutImplRef.current = { close, isOpen, open, step };
+      shortcutImplReference.current = { close, isOpen, open, step };
     });
 
     return function isHandleShortcut(event: KeyboardEvent): boolean {
-      const impl = shortcutImplRef.current;
+      const impl = shortcutImplReference.current;
 
       if (!impl) {
         return false;
@@ -293,7 +293,7 @@ const { marksForNote } = noteViewModule,
   },
   useFindInputFocus = function useFindInputFocus(
     isOpen: boolean,
-    inputRef: RefObject<HTMLInputElement | null>,
+    inputReference: RefObject<HTMLInputElement | null>,
   ) {
     useEffect(() => {
       if (!isOpen) {
@@ -301,12 +301,12 @@ const { marksForNote } = noteViewModule,
       }
 
       const frameId = requestAnimationFrame(() => {
-        inputRef.current?.focus();
-        inputRef.current?.select();
+        inputReference.current?.focus();
+        inputReference.current?.select();
       });
 
       return () => cancelAnimationFrame(frameId);
-    }, [inputRef, isOpen]);
+    }, [inputReference, isOpen]);
   },
   useFindResetOnKeyChange = function useFindResetOnKeyChange({
     resetKey,
@@ -356,7 +356,7 @@ const { marksForNote } = noteViewModule,
     rows,
     searchColumns,
   }: UseTableFindOptions) {
-    const inputRef = useRef<HTMLInputElement | null>(null),
+    const inputReference = useRef<HTMLInputElement | null>(null),
       [isOpen, setIsOpen] = useState<boolean>(false),
       [query, setQuery] = useState<string>(""),
       [currentId, setCurrentId] = useState<number | undefined>();
@@ -380,8 +380,8 @@ const { marksForNote } = noteViewModule,
           setCurrentId(undefined);
         },
         focusInput = function focusInput(): void {
-          inputRef.current?.focus();
-          inputRef.current?.select();
+          inputReference.current?.focus();
+          inputReference.current?.select();
         },
         open = function open(): void {
           if (isOpen) {
@@ -434,7 +434,7 @@ const { marksForNote } = noteViewModule,
         isOpen,
         onRevealMatch,
       });
-      useFindInputFocus(isOpen, inputRef);
+      useFindInputFocus(isOpen, inputReference);
       // Find belongs to one view. The Table screen resets it on a collection
       // Switch; All notes passes no key and keeps it across scope changes.
       useFindResetOnKeyChange({ resetKey, setCurrentId, setIsOpen, setQuery });
@@ -444,7 +444,7 @@ const { marksForNote } = noteViewModule,
           canSearchAll,
           currentIndex,
           filtersActive: hasActiveFilters,
-          inputRef,
+          inputRef: inputReference,
           matchCount: matches.length,
           onClose: close,
           onQueryChange: setQuery,
@@ -458,7 +458,7 @@ const { marksForNote } = noteViewModule,
         currentIndex,
         currentMatchId,
         handleShortcut,
-        inputRef,
+        inputRef: inputReference,
         isOpen,
         marksByNoteId,
         matches,

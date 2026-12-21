@@ -99,12 +99,12 @@ describe("preloadImage", () => {
     expect.hasAssertions();
 
     await runWithSetupModule(setupImagePreloadModule, async () => {
-      const src = "/api/images/notes/1/front-full.jpg?v=1",
-        image = requireImage(module.preloadImage(src, { decode: true }));
+      const source = "/api/images/notes/1/front-full.jpg?v=1",
+        image = requireImage(module.preloadImage(source, { decode: true }));
 
       expect(image.decodeCalls).toBe(1);
 
-      module.preloadImage(src, { decode: true });
+      module.preloadImage(source, { decode: true });
 
       expect(image.decodeCalls).toBe(2);
     });
@@ -114,15 +114,15 @@ describe("preloadImage", () => {
     expect.hasAssertions();
 
     await runWithSetupModule(setupImagePreloadModule, async () => {
-      const src = "/api/images/notes/1/front-full.jpg?v=1";
+      const source = "/api/images/notes/1/front-full.jpg?v=1";
 
-      module.preloadImage(src);
+      module.preloadImage(source);
 
       expect(createdImages).toHaveLength(1);
 
       createdImages[0].dispatchEvent(new Event("error"));
 
-      module.preloadImage(src);
+      module.preloadImage(source);
 
       expect(createdImages).toHaveLength(2);
     });
@@ -134,12 +134,12 @@ describe("getPreloadedImage", () => {
     expect.hasAssertions();
 
     await runWithSetupModule(setupImagePreloadModule, async () => {
-      const src = "/api/images/notes/1/front-full.jpg?v=1",
-        image = module.preloadImage(src);
+      const source = "/api/images/notes/1/front-full.jpg?v=1",
+        image = module.preloadImage(source);
 
-      expect(module.getPreloadedImage(src)).toBe(image);
+      expect(module.getPreloadedImage(source)).toBe(image);
       expect(
-        module.getPreloadedImage(src, { cache: "thumbnail" }),
+        module.getPreloadedImage(source, { cache: "thumbnail" }),
       ).toBeUndefined();
       expect(module.getPreloadedImage()).toBeUndefined();
     });

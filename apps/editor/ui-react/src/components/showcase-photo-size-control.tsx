@@ -1,7 +1,7 @@
 import { type KeyboardEvent as ReactKeyboardEvent, useId } from "react";
 import photoSizeModule from "../lib/photo-size";
 
-interface ShowcasePhotoSizeControlProps {
+interface ShowcasePhotoSizeControlProperties {
   onArrowDown?: () => void;
   onChange: (value: string) => void;
   value: string;
@@ -56,7 +56,7 @@ const { PHOTO_SIZE_OPTIONS } = photoSizeModule,
     onArrowDown,
     onChange,
     value,
-  }: ShowcasePhotoSizeControlProps) {
+  }: ShowcasePhotoSizeControlProperties) {
     const labelId = useId(),
       handleKeyDown = function handleKeyDown(
         event: ReactKeyboardEvent<HTMLDivElement>,

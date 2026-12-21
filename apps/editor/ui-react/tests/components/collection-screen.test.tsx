@@ -145,7 +145,7 @@ vi.mock("../../src/components/confirm-dialog", () => ({
   },
 }));
 
-type NotesTableProps = ComponentProps<typeof NotesTable>;
+type NotesTableProperties = ComponentProps<typeof NotesTable>;
 
 vi.mock("../../src/components/notes-table", () => ({
   default: ({
@@ -173,7 +173,7 @@ vi.mock("../../src/components/notes-table", () => ({
     onRenameCollection,
     onDeleteCollection,
     onNoteCountChange,
-  }: NotesTableProps) => {
+  }: NotesTableProperties) => {
     if (isNewCollection) {
       return (
         <div data-testid="notes-table" data-new-collection="true">

@@ -60,7 +60,7 @@ const { dataColumns } = tableColumnsModule,
       onCloseFocus = vi.fn(),
       onRevealMatch = vi.fn(),
       onSearchAll = vi.fn(),
-      props: FindOptions = {
+      properties: FindOptions = {
         allRows: rows,
         hasActiveFilters: false,
         onCloseFocus,
@@ -71,7 +71,7 @@ const { dataColumns } = tableColumnsModule,
         ...overrides,
       },
       view = renderHook((next) => useTableFind(next), {
-        initialProps: props,
+        initialProps: properties,
       }),
       input = document.createElement("input");
 
@@ -84,7 +84,7 @@ const { dataColumns } = tableColumnsModule,
       onCloseFocus,
       onRevealMatch,
       onSearchAll,
-      props,
+      props: properties,
     };
   },
   expectAlphaSearchState = function expectAlphaSearchState(

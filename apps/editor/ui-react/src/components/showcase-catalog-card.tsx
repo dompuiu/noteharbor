@@ -28,13 +28,13 @@ interface CatalogGradeValue {
   value: string;
 }
 
-interface SiblingChipProps {
+interface SiblingChipProperties {
   count?: number;
   node: DomainTypes.ShowcaseNode;
   onOpen?: (node: DomainTypes.ShowcaseNode) => void;
 }
 
-interface StateLabelProps {
+interface StateLabelProperties {
   label: string;
   node: DomainTypes.ShowcaseNode;
   note: DomainTypes.Note | undefined;
@@ -46,12 +46,12 @@ interface StateLabelProps {
   state: DomainTypes.OwnershipState;
 }
 
-interface CatalogGradeProps {
+interface CatalogGradeProperties {
   grade: CatalogGradeValue | undefined;
   layout: string;
 }
 
-interface CardPhotoProps {
+interface CardPhotoProperties {
   backPath: string | undefined;
   image: CatalogCardImage | undefined;
   label: string;
@@ -60,7 +60,7 @@ interface CardPhotoProps {
   swapped: boolean;
 }
 
-interface UnseenCatalogRailBodyProps {
+interface UnseenCatalogRailBodyProperties {
   code: string;
   date: string;
   denomination: string;
@@ -69,7 +69,7 @@ interface UnseenCatalogRailBodyProps {
   placeholderNotes: string;
 }
 
-interface CatalogRailBodyProps extends CardPhotoProps {
+interface CatalogRailBodyProperties extends CardPhotoProperties {
   code: string;
   date: string;
   denomination: string;
@@ -79,7 +79,7 @@ interface CatalogRailBodyProps extends CardPhotoProps {
   notesDescriptionId: string | undefined;
 }
 
-interface CatalogRailDetailsProps {
+interface CatalogRailDetailsProperties {
   code: string;
   date: string;
   denomination: string;
@@ -90,7 +90,7 @@ interface CatalogRailDetailsProps {
   showEmptyNotice: boolean;
 }
 
-interface CatalogCardFrameProps {
+interface CatalogCardFrameProperties {
   buttonRef?: Ref<HTMLButtonElement>;
   children: ReactNode;
   describedBy?: string;
@@ -104,7 +104,7 @@ interface CatalogCardFrameProps {
   variant: string;
 }
 
-interface ShowcaseCatalogCardProps {
+interface ShowcaseCatalogCardProperties {
   node: DomainTypes.ShowcaseNode;
   grip?: ReactNode;
   layout?: string;
@@ -220,7 +220,7 @@ const { catalogEntryCaption, isCatalogEntry, nodeCatalogState } =
     return "";
   },
   renderCardFace = function renderCardFace(
-    src: string,
+    source: string,
     alt: string,
     isVisible: boolean,
   ) {
@@ -229,19 +229,19 @@ const { catalogEntryCaption, isCatalogEntry, nodeCatalogState } =
         alt={visibleAlt(isVisible, alt)}
         aria-hidden={visibleAriaHidden(isVisible)}
         className={`showcase-card-face${visibleFaceClass(isVisible)}`}
-        src={src}
+        src={source}
       />
     );
   },
   renderOptionalCardFace = function renderOptionalCardFace(
-    src: string | undefined,
+    source: string | undefined,
     alt: string,
     isVisible: boolean,
   ) {
-    if (!src) {
+    if (!source) {
       return;
     }
-    return renderCardFace(src, alt, isVisible);
+    return renderCardFace(source, alt, isVisible);
   },
   resolveBackFaceAlt = function resolveBackFaceAlt(
     isSwapped: boolean,
@@ -385,7 +385,7 @@ const { catalogEntryCaption, isCatalogEntry, nodeCatalogState } =
     count,
     node,
     onOpen,
-  }: SiblingChipProps) {
+  }: SiblingChipProperties) {
     const value = Number(count) || 0,
       noun = pluralWord(value, "note", "notes"),
       siblingWord = pluralWord(value, "sibling", "siblings");
@@ -421,7 +421,7 @@ const { catalogEntryCaption, isCatalogEntry, nodeCatalogState } =
     note,
     onToggleOwned,
     state,
-  }: StateLabelProps) {
+  }: StateLabelProperties) {
     const isOwned = state === "owned",
       { ariaLabel, content, focus, title } = resolveStateLabelCopy(isOwned);
     return (
@@ -438,7 +438,10 @@ const { catalogEntryCaption, isCatalogEntry, nodeCatalogState } =
       </button>
     );
   },
-  CatalogGrade = function CatalogGrade({ grade, layout }: CatalogGradeProps) {
+  CatalogGrade = function CatalogGrade({
+    grade,
+    layout,
+  }: CatalogGradeProperties) {
     if (!grade) {
       return;
     }
@@ -459,7 +462,7 @@ const { catalogEntryCaption, isCatalogEntry, nodeCatalogState } =
     onFlipToggle,
     showFlip,
     swapped,
-  }: CardPhotoProps) {
+  }: CardPhotoProperties) {
     const frontPath = resolveFrontPath(image),
       isSoleBack = image?.type === "back",
       frontVisible = Boolean(frontPath) && !swapped,
@@ -491,7 +494,7 @@ const { catalogEntryCaption, isCatalogEntry, nodeCatalogState } =
     state,
     toggleable = false,
     variant,
-  }: CatalogCardFrameProps) {
+  }: CatalogCardFrameProperties) {
     let resolvedAriaPressed, resolvedClassName;
     if (state === "unseen" || !toggleable) {
       resolvedAriaPressed = undefined;
@@ -541,8 +544,8 @@ const { catalogEntryCaption, isCatalogEntry, nodeCatalogState } =
       // The card button a pointer click on the flip control parked focus on. On
       // Pointer leave we blur only that button, so a mouse click never leaves the
       // Chip behind, while a keyboard-focused card keeps it.
-      pointerFocusRef = useRef<HTMLButtonElement | undefined>(undefined),
-      cardButtonRef = useRef<HTMLButtonElement | null>(null),
+      pointerFocusReference = useRef<HTMLButtonElement | undefined>(undefined),
+      cardButtonReference = useRef<HTMLButtonElement | null>(null),
       notesId = useId(),
       entry = isCatalogEntry(node),
       // Cards render catalog entries and notes only; a container never reaches
@@ -594,11 +597,11 @@ const { catalogEntryCaption, isCatalogEntry, nodeCatalogState } =
         // Leaving the card returns to the front, however the back was reached.
         setFlipped(false);
 
-        const pointerFocused = pointerFocusRef.current;
+        const pointerFocused = pointerFocusReference.current;
         if (pointerFocused && pointerFocused === document.activeElement) {
           pointerFocused.blur();
         }
-        pointerFocusRef.current = undefined;
+        pointerFocusReference.current = undefined;
       },
       handleFocus = function handleFocus() {
         setFocused(true);
@@ -613,7 +616,7 @@ const { catalogEntryCaption, isCatalogEntry, nodeCatalogState } =
           return;
         }
 
-        pointerFocusRef.current = undefined;
+        pointerFocusReference.current = undefined;
         setFocused(false);
         setFlipped(false);
       },
@@ -628,9 +631,9 @@ const { catalogEntryCaption, isCatalogEntry, nodeCatalogState } =
           return;
         }
 
-        const cardButton = cardButtonRef.current;
+        const cardButton = cardButtonReference.current;
         cardButton?.focus();
-        pointerFocusRef.current = cardButton ?? undefined;
+        pointerFocusReference.current = cardButton ?? undefined;
       },
       handleKeyDown = function handleKeyDown(
         event: ReactKeyboardEvent<HTMLButtonElement>,
@@ -656,7 +659,7 @@ const { catalogEntryCaption, isCatalogEntry, nodeCatalogState } =
 
     return {
       backPath,
-      cardButtonRef,
+      cardButtonRef: cardButtonReference,
       code,
       date,
       denomination,
@@ -691,7 +694,7 @@ const { catalogEntryCaption, isCatalogEntry, nodeCatalogState } =
     notes,
     notesDescriptionId,
     showEmptyNotice,
-  }: CatalogRailDetailsProps) {
+  }: CatalogRailDetailsProperties) {
     return (
       <span className="showcase-catalog-rail">
         <span className="showcase-catalog-railtop">{grip}</span>
@@ -718,7 +721,7 @@ const { catalogEntryCaption, isCatalogEntry, nodeCatalogState } =
     grip,
     notesDescriptionId,
     placeholderNotes,
-  }: UnseenCatalogRailBodyProps) {
+  }: UnseenCatalogRailBodyProperties) {
     return (
       <span className="showcase-catalog-body">
         <span className="showcase-catalog-wellshot">
@@ -751,7 +754,7 @@ const { catalogEntryCaption, isCatalogEntry, nodeCatalogState } =
     onFlipToggle,
     showFlip,
     swapped,
-  }: CatalogRailBodyProps) {
+  }: CatalogRailBodyProperties) {
     return (
       <span className="showcase-catalog-body">
         <CardPhoto
@@ -831,7 +834,7 @@ const { catalogEntryCaption, isCatalogEntry, nodeCatalogState } =
     onOpenSiblings,
     onPresent,
     onToggleOwned,
-  }: ShowcaseCatalogCardProps) {
+  }: ShowcaseCatalogCardProperties) {
     const {
       backPath,
       cardButtonRef,

@@ -11,7 +11,7 @@ const requireElement = function requireElement(
     }
     return value as unknown as HTMLElement;
   },
-  renderBackdrop = function renderBackdrop(props = {}) {
+  renderBackdrop = function renderBackdrop(properties = {}) {
     const onClose = vi.fn(),
       result = render(
         <ModalBackdrop
@@ -19,7 +19,7 @@ const requireElement = function requireElement(
           backdropClassName="test-backdrop"
           onClose={onClose}
           panelClassName="test-panel"
-          {...props}
+          {...properties}
         >
           <h2 id="modal-title">Test dialog</h2>
           <button type="button">Inside</button>
@@ -91,14 +91,14 @@ describe("modal backdrop", () => {
   test("can render the panel as a section and exposes its ref", () => {
     expect.hasAssertions();
 
-    const panelRef = createRef();
-    renderBackdrop({ panelAs: "section", panelRef });
+    const panelReference = createRef();
+    renderBackdrop({ panelAs: "section", panelRef: panelReference });
 
     {
       const dialog = screen.getByRole("dialog", { name: "Test dialog" });
 
       expect(dialog.tagName).toBe("SECTION");
-      expect(panelRef.current).toBe(dialog);
+      expect(panelReference.current).toBe(dialog);
     }
   });
 });

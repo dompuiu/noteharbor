@@ -6,7 +6,7 @@ import type { CatalogCounts } from "../lib/showcase-tree";
 import ShowcaseLayoutControl from "./showcase-layout-control";
 import ShowcasePhotoSizeControl from "./showcase-photo-size-control";
 
-interface ShowcaseFilterRailProps {
+interface ShowcaseFilterRailProperties {
   cardFilter: CardFilter;
   catalogLayout: string;
   levelTotals: CatalogCounts;
@@ -103,7 +103,7 @@ const { CARD_FILTERS } = showcaseScreenModule,
     onChangePhotoSize,
     onFocusFirstCard,
     onOpenPresentation,
-  }: ShowcaseFilterRailProps) {
+  }: ShowcaseFilterRailProperties) {
     return (
       <div className="showcase-filter-bar">
         <div

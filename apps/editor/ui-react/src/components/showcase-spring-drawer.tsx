@@ -19,7 +19,7 @@ interface DrawerSurfaceOptions {
   children?: DomainTypes.ShowcaseNode[];
 }
 
-interface ShowcaseSpringDrawerProps {
+interface ShowcaseSpringDrawerProperties {
   drawerTarget: DrawerTarget | undefined;
   draggedId: number | undefined;
   items: DomainTypes.ShowcaseNode[];
@@ -51,7 +51,7 @@ interface ShowcaseSpringDrawerProps {
   parentId: number;
 }
 
-interface SpringDrawerContentProps {
+interface SpringDrawerContentProperties {
   draggedId: number | undefined;
   drawerTarget: DrawerTarget | undefined;
   empty: boolean;
@@ -76,7 +76,7 @@ interface SpringDrawerContentProps {
   parentId: number;
 }
 
-interface SpringDrawerRowProps {
+interface SpringDrawerRowProperties {
   draggedId: number | undefined;
   drawerTarget: DrawerTarget | undefined;
   items: DomainTypes.ShowcaseNode[];
@@ -100,7 +100,7 @@ interface SpringDrawerRowProps {
   parentId: number;
 }
 
-interface SpringIntoControlProps {
+interface SpringIntoControlProperties {
   drawerTarget: DrawerTarget | undefined;
   node: DomainTypes.ShowcaseNode;
   onDragOverInto?: (event: ReactDragEvent<HTMLElement>, nodeId: number) => void;
@@ -195,7 +195,7 @@ const { showcaseNodeLabel, showcaseNodeTypeLabel } = showcaseTreeModule,
     node,
     onDragOverInto,
     onDropInto,
-  }: SpringIntoControlProps) {
+  }: SpringIntoControlProperties) {
     return (
       <span
         className={`showcase-spring-into${groupingIntoClassName(drawerTarget, node.id)}`}
@@ -218,7 +218,7 @@ const { showcaseNodeLabel, showcaseNodeTypeLabel } = showcaseTreeModule,
     onDropInto,
     onDropRow,
     parentId,
-  }: SpringDrawerRowProps) {
+  }: SpringDrawerRowProperties) {
     const placement = rowPlacement(drawerTarget, node, parentId);
 
     return (
@@ -260,7 +260,7 @@ const { showcaseNodeLabel, showcaseNodeTypeLabel } = showcaseTreeModule,
     onDropInto,
     onDropRow,
     parentId,
-  }: SpringDrawerContentProps) {
+  }: SpringDrawerContentProperties) {
     if (empty) {
       return (
         <p className={`showcase-spring-empty${emptyClassName(emptyTarget)}`}>
@@ -303,7 +303,7 @@ const { showcaseNodeLabel, showcaseNodeTypeLabel } = showcaseTreeModule,
     onDropInto,
     onDropRow,
     parentId,
-  }: ShowcaseSpringDrawerProps) {
+  }: ShowcaseSpringDrawerProperties) {
     const isEmpty = items.length === 0,
       isEmptyTarget = isDrawerEmptyTarget(isEmpty, drawerTarget, parentId),
       isTargetSurface = isSurfaceTarget(isEmpty, drawerTarget, parentId);

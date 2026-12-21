@@ -7,7 +7,7 @@ import type { KeyboardEvent as ReactKeyboardEvent } from "react";
 // Unreachable without a pointer. The card owns the state; this control only
 // Reports a request, with `viaPointer` so the card can decide where focus
 // Lands.
-interface ShowcaseFlipControlProps {
+interface ShowcaseFlipControlProperties {
   onToggle?: (isViaPointer: boolean) => void;
   swapped: boolean;
 }
@@ -53,7 +53,7 @@ const focusElement = function focusElement(
   ShowcaseFlipControl = function ShowcaseFlipControl({
     onToggle,
     swapped,
-  }: ShowcaseFlipControlProps) {
+  }: ShowcaseFlipControlProperties) {
     const handleKeyDown = function handleKeyDown(
       event: ReactKeyboardEvent<HTMLSpanElement>,
     ) {

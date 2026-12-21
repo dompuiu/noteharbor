@@ -91,30 +91,32 @@ const virtualizerStats: {
     return virtualItems;
   },
   resolveVirtualizerApi = function resolveVirtualizerApi(
-    apiRef: { current: VirtualizerApi | undefined },
-    stateRef: { current: VirtualizerState | undefined },
+    apiReference: { current: VirtualizerApi | undefined },
+    stateReference: { current: VirtualizerState | undefined },
   ): VirtualizerApi {
-    if (!apiRef.current) {
-      apiRef.current = {
+    if (!apiReference.current) {
+      apiReference.current = {
         getTotalSize: () => {
-          if (stateRef.current) {
-            return stateRef.current.count * stateRef.current.rowHeight;
+          if (stateReference.current) {
+            return (
+              stateReference.current.count * stateReference.current.rowHeight
+            );
           }
           return 0;
         },
-        getVirtualItems: () => stateRef.current?.virtualItems ?? [],
+        getVirtualItems: () => stateReference.current?.virtualItems ?? [],
         measureElement: () => {
           virtualizerStats.measureElementCalls += 1;
         },
         scrollToIndex: (index: number) => {
-          const current = stateRef.current;
+          const current = stateReference.current;
 
           if (current?.scroller) {
             current.scroller.scrollTop = index * current.rowHeight;
           }
         },
         scrollToOffset: (offset: number) => {
-          const element = stateRef.current?.scroller;
+          const element = stateReference.current?.scroller;
 
           if (element) {
             element.scrollTop = offset;
@@ -123,7 +125,7 @@ const virtualizerStats: {
       };
     }
 
-    return apiRef.current;
+    return apiReference.current;
   },
   makeWindowedVirtualizer = function makeWindowedVirtualizer({
     viewportHeight = DEFAULT_VIEWPORT_HEIGHT,
@@ -137,8 +139,8 @@ const virtualizerStats: {
       overscan,
     }: WindowedVirtualizerOptions): VirtualizerApi {
       const [, forceRender] = useReducer((value: number) => value + 1, 0),
-        stateRef = useRef<VirtualizerState | undefined>(undefined),
-        apiRef = useRef<VirtualizerApi | undefined>(undefined),
+        stateReference = useRef<VirtualizerState | undefined>(undefined),
+        apiReference = useRef<VirtualizerApi | undefined>(undefined),
         scroller = getScrollElement?.() ?? undefined,
         rowHeight = estimateSize?.() ?? fixedRowHeight,
         overscanRows = overscan ?? fixedOverscan,
@@ -158,11 +160,11 @@ const virtualizerStats: {
           scroller,
           virtualItems,
         },
-        api = resolveVirtualizerApi(apiRef, stateRef);
+        api = resolveVirtualizerApi(apiReference, stateReference);
 
       virtualizerStats.renders += 1;
       useWindowedScrollSync(getScrollElement, count, forceRender);
-      stateRef.current = state;
+      stateReference.current = state;
 
       // The React Compiler memoizes method calls on a stable object identity, so
       // Return a fresh handle when the window changes; otherwise getVirtualItems

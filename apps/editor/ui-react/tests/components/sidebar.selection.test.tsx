@@ -106,18 +106,18 @@ const ROW_HEIGHT = 43,
     );
   },
   renderApp = async function renderApp() {
-    const pageFocusRef = createRef<HTMLSpanElement>(),
+    const pageFocusReference = createRef<HTMLSpanElement>(),
       view = render(
         <MemoryRouter initialEntries={["/catalog/collections/1/view"]}>
           <TestProviders>
-            <Sidebar pageFocusRef={pageFocusRef} />
-            <TableRegion pageFocusRef={pageFocusRef} />
+            <Sidebar pageFocusRef={pageFocusReference} />
+            <TableRegion pageFocusRef={pageFocusReference} />
           </TestProviders>
         </MemoryRouter>,
       );
 
     await screen.findByRole("link", { name: "Default" });
-    return { ...view, pageFocusRef };
+    return { ...view, pageFocusRef: pageFocusReference };
   },
   selectRowAndOpenRail = async function selectRowAndOpenRail(
     user: ReturnType<typeof userEvent.setup>,

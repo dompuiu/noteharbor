@@ -107,18 +107,18 @@ const { CATALOG_ROUTES, DEFAULT_DESTINATION, SHOWCASE_ROUTES } = routesModule,
   // Mirrors App's shell: the sidebar sits beside a main region whose first
   // Child is the inert focus anchor that Escape hands focus to.
   renderSidebar = async function renderSidebar(path: string) {
-    const pageFocusRef = createRef<HTMLSpanElement>(),
+    const pageFocusReference = createRef<HTMLSpanElement>(),
       view = render(
         <MemoryRouter initialEntries={[path]}>
           <LocationProbe />
           <SidebarProviders>
-            <Sidebar pageFocusRef={pageFocusRef} />
+            <Sidebar pageFocusRef={pageFocusReference} />
           </SidebarProviders>
           <main>
             <span
               className="page-focus-anchor"
               data-testid="page-anchor"
-              ref={pageFocusRef}
+              ref={pageFocusReference}
               tabIndex={-1}
             />
           </main>
@@ -128,7 +128,7 @@ const { CATALOG_ROUTES, DEFAULT_DESTINATION, SHOWCASE_ROUTES } = routesModule,
     // Wait for the data-driven rows before interacting.
     await screen.findByRole("link", { name: "Summer" });
     await screen.findByRole("link", { name: "Default" });
-    return { ...view, pageFocusRef };
+    return { ...view, pageFocusRef: pageFocusReference };
   },
   newShowcaseButton = function newShowcaseButton() {
     return screen.getByRole("button", { name: "New showcase" });
@@ -138,10 +138,10 @@ const { CATALOG_ROUTES, DEFAULT_DESTINATION, SHOWCASE_ROUTES } = routesModule,
   },
   dragEvent = function dragEvent(
     type: string,
-    props: Record<string, unknown> = {},
+    properties: Record<string, unknown> = {},
   ): Event {
     const event = new Event(type, { bubbles: true, cancelable: true });
-    Object.assign(event, props);
+    Object.assign(event, properties);
     return event;
   },
   makeDataTransfer = function makeDataTransfer(): TestDataTransfer {
@@ -505,12 +505,12 @@ const { CATALOG_ROUTES, DEFAULT_DESTINATION, SHOWCASE_ROUTES } = routesModule,
       };
     },
   dragCollectionReorder = async function dragCollectionReorder(
-    defRow: Element,
+    deferRow: Element,
     archiveRow: Element,
     dataTransfer: TestDataTransfer,
   ): Promise<void> {
     await act(async () => {
-      defRow.dispatchEvent(dragEvent("dragstart", { dataTransfer }));
+      deferRow.dispatchEvent(dragEvent("dragstart", { dataTransfer }));
     });
     await act(async () => {
       archiveRow.dispatchEvent(
@@ -1149,7 +1149,7 @@ const { CATALOG_ROUTES, DEFAULT_DESTINATION, SHOWCASE_ROUTES } = routesModule,
           const { container } = await renderSidebar(
               CATALOG_ROUTES.collection(1),
             ),
-            defRow = requireElement(
+            deferRow = requireElement(
               screen
                 .getByRole("link", { name: "Default" })
                 .closest(".sidebar-row"),
@@ -1162,7 +1162,7 @@ const { CATALOG_ROUTES, DEFAULT_DESTINATION, SHOWCASE_ROUTES } = routesModule,
             dataTransfer = makeDataTransfer();
 
           await act(async () => {
-            defRow.dispatchEvent(dragEvent("dragstart", { dataTransfer }));
+            deferRow.dispatchEvent(dragEvent("dragstart", { dataTransfer }));
           });
           await act(async () => {
             archiveRow.dispatchEvent(
@@ -1198,7 +1198,7 @@ const { CATALOG_ROUTES, DEFAULT_DESTINATION, SHOWCASE_ROUTES } = routesModule,
           const { container } = await renderSidebar(
               CATALOG_ROUTES.collection(1),
             ),
-            defRow = requireElement(
+            deferRow = requireElement(
               screen
                 .getByRole("link", { name: "Default" })
                 .closest(".sidebar-row"),
@@ -1211,7 +1211,7 @@ const { CATALOG_ROUTES, DEFAULT_DESTINATION, SHOWCASE_ROUTES } = routesModule,
             dataTransfer = makeDataTransfer();
 
           await act(async () => {
-            defRow.dispatchEvent(dragEvent("dragstart", { dataTransfer }));
+            deferRow.dispatchEvent(dragEvent("dragstart", { dataTransfer }));
           });
           await act(async () => {
             archiveRow.dispatchEvent(
@@ -2323,7 +2323,7 @@ describe("sidebar reorder failures", () => {
     await runWithSetupModule(setupTest, async () => {
       const rejectMove = mockPendingCollectionReorderFailure(),
         { container } = await renderSidebar(CATALOG_ROUTES.collection(1)),
-        defRow = requireElement(
+        deferRow = requireElement(
           screen.getByRole("link", { name: "Default" }).closest(".sidebar-row"),
         ),
         archiveRow = requireElement(
@@ -2331,7 +2331,7 @@ describe("sidebar reorder failures", () => {
         ),
         dataTransfer = makeDataTransfer();
 
-      await dragCollectionReorder(defRow, archiveRow, dataTransfer);
+      await dragCollectionReorder(deferRow, archiveRow, dataTransfer);
 
       // The request hangs; the collector moves on to the page. The rejection
       // Must report without yanking focus back into the rail.

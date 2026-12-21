@@ -113,7 +113,7 @@ const { firstAvailableNoteImage, pickNoteImage } = showcaseImagesModule,
     onShowPreview,
     onToggle,
     registerThumb,
-  }: ShowcaseNotePickerRowProps) {
+  }: ShowcaseNotePickerRowProperties) {
     const image = firstAvailableNoteImage(note),
       previewPath = previewPathFor(note, image),
       { status, statusTone } = pickerStatus(added, note.owned),
@@ -185,7 +185,7 @@ const { firstAvailableNoteImage, pickNoteImage } = showcaseImagesModule,
       </label>
     );
   };
-interface ShowcaseNotePickerRowProps {
+interface ShowcaseNotePickerRowProperties {
   added: boolean;
   catalogFinder: boolean;
   note: DomainTypes.Note;

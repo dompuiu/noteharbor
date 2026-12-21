@@ -1,6 +1,6 @@
 import { type ReactNode, useState } from "react";
 
-interface SlidePlateProps {
+interface SlidePlateProperties {
   alt: string;
   fileName?: string;
   failed?: boolean;
@@ -21,20 +21,20 @@ interface SlidePlateProps {
 // A file that is gone (an archive moved between machines, a scrape whose image
 // Never landed) keeps the plate's geometry and names what is missing instead
 // Of leaving the browser's broken-image glyph inside a mat.
-const resolveFullSrc = function resolveFullSrc(
-    src: string | undefined,
+const resolveFullSource = function resolveFullSource(
+    source: string | undefined,
     thumb: string | undefined,
   ): string | undefined {
-    if (src && src !== thumb) {
-      return src;
+    if (source && source !== thumb) {
+      return source;
     }
     return;
   },
   fullImageContent = function fullImageContent(options: {
     fullLoaded: boolean;
     fullSrc: string | undefined;
-    setFailedFullSrc: (src: string | undefined) => void;
-    setLoadedFullSrc: (src: string | undefined) => void;
+    setFailedFullSrc: (source: string | undefined) => void;
+    setLoadedFullSrc: (source: string | undefined) => void;
     showFull: boolean;
   }): ReactNode {
     const {
@@ -81,17 +81,20 @@ const resolveFullSrc = function resolveFullSrc(
     onError,
     src,
     thumb,
-  }: SlidePlateProps) {
-    const [loadedFullSrc, setLoadedFullSrc] = useState<string | undefined>(),
-      [failedFullSrc, setFailedFullSrc] = useState<string | undefined>(),
-      fullSrc = resolveFullSrc(src, thumb),
-      fullLoaded = Boolean(fullSrc) && loadedFullSrc === fullSrc,
-      fullBroken = Boolean(fullSrc) && failedFullSrc === fullSrc,
+  }: SlidePlateProperties) {
+    const [loadedFullSource, setLoadedFullSource] = useState<
+        string | undefined
+      >(),
+      [failedFullSource, setFailedFullSource] = useState<string | undefined>(),
+      fullSource = resolveFullSource(src, thumb),
+      fullLoaded = Boolean(fullSource) && loadedFullSource === fullSource,
+      fullBroken = Boolean(fullSource) && failedFullSource === fullSource,
       // The popover covers the room and a walk moves on quickly, so a full scan
       // Still in flight behind either only competes with the plate the reader
       // Opened. Once loaded, keep the layer so closing the preview returns to a
       // Settled plate.
-      showFull = Boolean(fullSrc) && !fullBroken && (fullLoaded || !holdFull);
+      showFull =
+        Boolean(fullSource) && !fullBroken && (fullLoaded || !holdFull);
 
     if (failed) {
       return (
@@ -114,9 +117,9 @@ const resolveFullSrc = function resolveFullSrc(
         />
         {fullImageContent({
           fullLoaded,
-          fullSrc,
-          setFailedFullSrc,
-          setLoadedFullSrc,
+          fullSrc: fullSource,
+          setFailedFullSrc: setFailedFullSource,
+          setLoadedFullSrc: setLoadedFullSource,
           showFull,
         })}
       </span>

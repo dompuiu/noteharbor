@@ -163,7 +163,7 @@ const {
         placeCreated,
         refreshCategoryPool,
       } = tree,
-      ownershipFocusRef = useRef<
+      ownershipFocusReference = useRef<
         | {
             nodeId: number | undefined;
             role: "check" | "ownership";
@@ -888,7 +888,7 @@ const {
             const context = ownershipContext(note, options);
 
             setNodes((current) => setNoteOwned(current, note.id, isOwned));
-            ownershipFocusRef.current = {
+            ownershipFocusReference.current = {
               nodeId: context.targetNodeId,
               role: noteOwnershipRole(isOwned),
             };
@@ -971,13 +971,13 @@ const {
           };
 
         useEffect(() => {
-          const target = ownershipFocusRef.current;
+          const target = ownershipFocusReference.current;
 
           if (!target || target.nodeId == undefined || loading) {
             return;
           }
 
-          ownershipFocusRef.current = undefined;
+          ownershipFocusReference.current = undefined;
           focusShowcaseControl(
             sectionRef,
             resolveOwnershipFocusSelector(target, sectionRef, cardFilter),

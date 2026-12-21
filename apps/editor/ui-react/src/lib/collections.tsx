@@ -108,7 +108,7 @@ const {
       >(),
       // Each reported connection failure outranks an older in-flight load's
       // Success: only a load started after the last failure may clear it.
-      connectionFailureVersionRef = useRef(0);
+      connectionFailureVersionReference = useRef(0);
     {
       const markDisconnected = function markDisconnected(
         reason: unknown,
@@ -120,7 +120,7 @@ const {
           return;
         }
 
-        connectionFailureVersionRef.current += 1;
+        connectionFailureVersionReference.current += 1;
         setConnectionLostReason(reason);
       };
 
@@ -128,7 +128,7 @@ const {
         collections,
         collectionsError,
         collectionsErrorReason,
-        connectionFailureVersionRef,
+        connectionFailureVersionRef: connectionFailureVersionReference,
         connectionLostReason,
         loadingCollections,
         markDisconnected,
@@ -336,19 +336,21 @@ const {
       // One batch, so the route-change effect still sees a stale `pendingCollection`;
       // This ref lets it tell "saved" from "discarded" and announce only the real
       // Discard.
-      pendingCollectionRef = useRef<PendingCollection | undefined>(undefined);
+      pendingCollectionReference = useRef<PendingCollection | undefined>(
+        undefined,
+      );
     {
       // One writer for the staged row: the ref answers synchronously (a discard is
       // One-shot) and the state is what the rail renders, so they never drift.
       const stagePendingCollection = function stagePendingCollection(
         next?: PendingCollection,
       ): void {
-        pendingCollectionRef.current = next;
+        pendingCollectionReference.current = next;
         setPendingCollection(next);
       };
       {
         const beginPendingCollection = function beginPendingCollection(): void {
-          if (!pendingCollectionRef.current) {
+          if (!pendingCollectionReference.current) {
             stagePendingCollection({ id: "new", name: "Collection" });
           }
         };
@@ -358,9 +360,9 @@ const {
           // With. Nothing POSTs.
           const updatePendingCollectionName =
             function updatePendingCollectionName(name: string): void {
-              if (pendingCollectionRef.current) {
+              if (pendingCollectionReference.current) {
                 stagePendingCollection({
-                  ...pendingCollectionRef.current,
+                  ...pendingCollectionReference.current,
                   name,
                 });
               }
@@ -370,7 +372,7 @@ const {
             // Only a real discard and a Save's clear is never mistaken for one.
             const doesDiscardPendingCollection =
               function doesDiscardPendingCollection(): boolean {
-                if (!pendingCollectionRef.current) {
+                if (!pendingCollectionReference.current) {
                   return false;
                 }
 

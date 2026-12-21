@@ -36,10 +36,10 @@ const { emptyTableRoute } = tableRouteModule,
         ...overrides,
       },
       { result, rerender, unmount } = renderHook(
-        (props: { currentRoute: TableRoute }) =>
+        (properties: { currentRoute: TableRoute }) =>
           useTableSlideshow({
             ...options,
-            currentRoute: props.currentRoute,
+            currentRoute: properties.currentRoute,
           }),
         { initialProps: { currentRoute: initialRoute } },
       );

@@ -2,13 +2,13 @@ import type { ImagePanZoom } from "../lib/use-image-pan-zoom";
 import NoteCounter from "./note-counter";
 import type { ReactNode } from "react";
 
-interface SidePickerProps {
+interface SidePickerProperties {
   availableSides: string[];
   onSelectSide?: (kind: string) => void;
   side: string | undefined;
 }
 
-interface ImagePopoverIdentityProps {
+interface ImagePopoverIdentityProperties {
   children: ReactNode;
   noteLabel: string;
   titleId: string;
@@ -18,7 +18,7 @@ const renderSidePicker = function renderSidePicker({
     availableSides,
     onSelectSide,
     side,
-  }: SidePickerProps) {
+  }: SidePickerProperties) {
     const isSideAvailable = function isSideAvailable(kind: string): boolean {
         return availableSides.includes(kind);
       },
@@ -158,7 +158,7 @@ const renderSidePicker = function renderSidePicker({
     children,
     noteLabel,
     titleId,
-  }: ImagePopoverIdentityProps) {
+  }: ImagePopoverIdentityProperties) {
     return (
       <div className="image-popover-identity">
         <h2 className="image-popover-note-label" id={titleId}>
@@ -254,7 +254,7 @@ const renderSidePicker = function renderSidePicker({
     side,
     statusId,
     titleId,
-  }: ImagePopoverChromeProps) {
+  }: ImagePopoverChromeProperties) {
     let content, content2;
 
     if (side) {
@@ -298,7 +298,7 @@ const renderSidePicker = function renderSidePicker({
     POPOVER_SIDES,
   };
 
-interface ImagePopoverChromeProps {
+interface ImagePopoverChromeProperties {
   announcement: string;
   availableSides: string[];
   collection: string;

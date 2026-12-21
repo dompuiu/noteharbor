@@ -1,7 +1,7 @@
 import type { ImagePanZoom } from "../lib/use-image-pan-zoom";
 import type { PopoverImage } from "../lib/use-popover-image";
 
-interface ImagePopoverSurfaceProps {
+interface ImagePopoverSurfaceProperties {
   alt: string;
   canGoNext: boolean;
   canGoPrevious: boolean;
@@ -27,7 +27,7 @@ const ImagePopoverSurface = function ImagePopoverSurface({
   placeholderText,
   src,
   thumb,
-}: ImagePopoverSurfaceProps) {
+}: ImagePopoverSurfaceProperties) {
   const { displayedSrc, failImage, fileName, fullLoaded, hasImage } = image,
     {
       imageRef,

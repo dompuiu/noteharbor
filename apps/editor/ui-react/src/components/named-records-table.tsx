@@ -22,7 +22,7 @@ import handleNamedRecordsKey from "../lib/named-records-keys";
 import useNamedRecordsDrag from "../lib/use-named-records-drag";
 import useNamedRecordsEditing from "../lib/use-named-records-editing";
 
-interface NamedRecordsTableProps<T extends NamedRecord> {
+interface NamedRecordsTableProperties<T extends NamedRecord> {
   ariaLabel?: string;
   emptyText?: string;
   extraColumns?: NamedRecordsColumn<T>[];
@@ -69,7 +69,7 @@ interface NamedRecordsCursorOptions<T extends NamedRecord> {
   tableWrapRef: RefObject<HTMLDivElement | null>;
 }
 
-interface NamedRecordsTableGridProps<T extends NamedRecord> {
+interface NamedRecordsTableGridProperties<T extends NamedRecord> {
   addInputRef: RefObject<HTMLInputElement | null>;
   canReorder: boolean;
   drag: ReturnType<typeof useNamedRecordsDrag<T>>;
@@ -108,7 +108,7 @@ const { nextFocusIndex, pageRowCount, placeholderSide, showsEmptyRow } =
   },
   resolveFocusTarget = function resolveFocusTarget(
     focusRequest: FocusRequest,
-    rowRefs: Map<number, HTMLTableRowElement>,
+    rowReferences: Map<number, HTMLTableRowElement>,
     anchors: {
       addButton: HTMLButtonElement | undefined;
       anchor: HTMLSpanElement | undefined;
@@ -126,7 +126,7 @@ const { nextFocusIndex, pageRowCount, placeholderSide, showsEmptyRow } =
       return { element: undefined, handled: false };
     }
 
-    const element = rowRefs.get(focusRequest.id);
+    const element = rowReferences.get(focusRequest.id);
 
     if (!element) {
       return { element: undefined, handled: false };
@@ -147,7 +147,9 @@ const { nextFocusIndex, pageRowCount, placeholderSide, showsEmptyRow } =
     records,
     rowRefs,
   }: NamedRecordsFocusEffectsOptions<T>): void {
-    const handledFocusRequestRef = useRef<FocusRequest | undefined>(undefined);
+    const handledFocusRequestReference = useRef<FocusRequest | undefined>(
+      undefined,
+    );
 
     useEffect(() => {
       if (isAdding) {
@@ -169,7 +171,10 @@ const { nextFocusIndex, pageRowCount, placeholderSide, showsEmptyRow } =
     }, [editingId, rowRefs]);
 
     useEffect(() => {
-      if (!focusRequest || handledFocusRequestRef.current === focusRequest) {
+      if (
+        !focusRequest ||
+        handledFocusRequestReference.current === focusRequest
+      ) {
         return;
       }
 
@@ -182,7 +187,7 @@ const { nextFocusIndex, pageRowCount, placeholderSide, showsEmptyRow } =
         return;
       }
 
-      handledFocusRequestRef.current = focusRequest;
+      handledFocusRequestReference.current = focusRequest;
       result.element?.focus();
     }, [addButtonRef, anchorRef, focusRequest, records, rowRefs]);
 
@@ -340,7 +345,7 @@ const { nextFocusIndex, pageRowCount, placeholderSide, showsEmptyRow } =
     rowRefs,
     setFocusedId,
     totalColumnCount,
-  }: NamedRecordsTableGridProps<T>) {
+  }: NamedRecordsTableGridProperties<T>) {
     return (
       <tbody
         onMouseDown={() => {
@@ -449,17 +454,17 @@ const { nextFocusIndex, pageRowCount, placeholderSide, showsEmptyRow } =
     );
   },
   NamedRecordsTableGrid = function NamedRecordsTableGrid<T extends NamedRecord>(
-    props: NamedRecordsTableGridProps<T>,
+    properties: NamedRecordsTableGridProperties<T>,
   ) {
     return (
       <table className="named-records-table">
         <thead>
           <NamedRecordsHeaderRow
-            canReorder={props.canReorder}
-            extraColumns={props.extraColumns}
+            canReorder={properties.canReorder}
+            extraColumns={properties.extraColumns}
           />
         </thead>
-        <NamedRecordsTableBody {...props} />
+        <NamedRecordsTableBody {...properties} />
       </table>
     );
   },
@@ -499,20 +504,20 @@ const { nextFocusIndex, pageRowCount, placeholderSide, showsEmptyRow } =
     onSetDefault,
     onUpdate,
     records,
-  }: NamedRecordsTableProps<T>) {
-    const anchorRef = useRef<HTMLSpanElement>(null),
-      addButtonRef = useRef<HTMLButtonElement>(null),
-      addInputRef = useRef<HTMLInputElement>(null),
-      rowRefs = useRef(new Map<number, HTMLTableRowElement>()),
-      tableWrapRef = useRef<HTMLDivElement>(null),
+  }: NamedRecordsTableProperties<T>) {
+    const anchorReference = useRef<HTMLSpanElement>(null),
+      addButtonReference = useRef<HTMLButtonElement>(null),
+      addInputReference = useRef<HTMLInputElement>(null),
+      rowReferences = useRef(new Map<number, HTMLTableRowElement>()),
+      tableWrapReference = useRef<HTMLDivElement>(null),
       // The cursor id lives in a ref as well as state: the global key handler
       // Reads it without re-subscribing on every keystroke, and a mouse press
       // (which must not paint the highlight) still records where the keyboard
       // Would resume.
-      focusedIdRef = useRef<number | undefined>(undefined),
+      focusedIdReference = useRef<number | undefined>(undefined),
       // True between a row's mousedown and mouseup, so clicking a row focuses it
       // Without claiming the keyboard cursor highlight.
-      mouseFocusSuppressRef = useRef(false),
+      mouseFocusSuppressReference = useRef(false),
       [focusedId, setFocusedId] = useState<number | undefined>(),
       { confirm, dialog, isOpen: confirmOpen } = useConfirmation(),
       // A focus intent that has to wait for `records` to reflect the change that
@@ -555,45 +560,45 @@ const { nextFocusIndex, pageRowCount, placeholderSide, showsEmptyRow } =
         // The window mouseup listener below covers most releases; a drag that ends
         // On its own must clear the latch as well.
         releaseFocusLatch: () => {
-          mouseFocusSuppressRef.current = false;
+          mouseFocusSuppressReference.current = false;
         },
-        rowRefs,
+        rowRefs: rowReferences,
       });
 
       useNamedRecordsFocusEffects({
-        addButtonRef,
-        addInputRef,
-        anchorRef,
+        addButtonRef: addButtonReference,
+        addInputRef: addInputReference,
+        anchorRef: anchorReference,
         editingId,
         focusRequest,
         isAdding,
-        mouseFocusSuppressRef,
+        mouseFocusSuppressRef: mouseFocusSuppressReference,
         records,
-        rowRefs,
+        rowRefs: rowReferences,
       });
 
       {
         const { handleRowBlur } = useNamedRecordsCursorState({
-          anchorRef,
+          anchorRef: anchorReference,
           beginAdd,
           beginEdit,
           cancelEdit,
           confirmOpen,
           editingId,
-          focusedIdRef,
+          focusedIdRef: focusedIdReference,
           isAdding,
           records,
           requestDelete,
-          rowRefs,
+          rowRefs: rowReferences,
           setFocusedId,
-          tableWrapRef,
+          tableWrapRef: tableWrapReference,
         });
 
         return (
           <section className="named-records" aria-label={ariaLabel}>
             {dialog}
             <NamedRecordsToolbar
-              addButtonRef={addButtonRef}
+              addButtonRef={addButtonReference}
               busy={saving || Boolean(busyId)}
               confirmOpen={confirmOpen}
               isAdding={isAdding}
@@ -601,28 +606,28 @@ const { nextFocusIndex, pageRowCount, placeholderSide, showsEmptyRow } =
               onAdd={beginAdd}
             />
 
-            <div className="named-records-table-wrap" ref={tableWrapRef}>
+            <div className="named-records-table-wrap" ref={tableWrapReference}>
               <span
                 aria-hidden="true"
                 className="table-focus-anchor"
-                ref={anchorRef}
+                ref={anchorReference}
                 tabIndex={-1}
               />
               <NamedRecordsTableGrid
-                addInputRef={addInputRef}
+                addInputRef={addInputReference}
                 canReorder={canReorder}
                 drag={drag}
                 editing={editing}
                 emptyText={emptyText}
                 extraColumns={extraColumns}
                 focusedId={focusedId}
-                focusedIdRef={focusedIdRef}
+                focusedIdRef={focusedIdReference}
                 handleRowBlur={handleRowBlur}
                 itemLabel={itemLabel}
                 loading={loading}
-                mouseFocusSuppressRef={mouseFocusSuppressRef}
+                mouseFocusSuppressRef={mouseFocusSuppressReference}
                 records={records}
-                rowRefs={rowRefs}
+                rowRefs={rowReferences}
                 setFocusedId={setFocusedId}
                 totalColumnCount={totalColumnCount}
               />

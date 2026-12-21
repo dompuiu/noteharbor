@@ -1,12 +1,12 @@
 import type DomainTypes from "../types/domain";
-import type ShowcaseGridActionProps from "../types/showcase";
+import type ShowcaseGridActionProperties from "../types/showcase";
 import ShowcaseItemMenu from "./showcase-item-menu";
 import ShowcaseItemsGrid from "./showcase-items-grid";
 
 // One top-level Category rendered always expanded: a section header plus the
 // Inline grid of its direct children. Groupings inside still drill (they nest);
 // Only the Category level is expanded, so a Category never needs an `onOpen`.
-interface ShowcaseCategorySectionProps extends ShowcaseGridActionProps {
+interface ShowcaseCategorySectionProperties extends ShowcaseGridActionProperties {
   category: DomainTypes.ShowcaseNode;
   onRename: (node: DomainTypes.ShowcaseNode) => void;
   onMoveUp?: (node: DomainTypes.ShowcaseNode) => void;
@@ -80,7 +80,7 @@ const countLabel = function countLabel(
     canMoveDown = false,
     onSetCover,
     onClearCover,
-  }: ShowcaseCategorySectionProps) {
+  }: ShowcaseCategorySectionProperties) {
     const { children } = category,
       meta = categoryMeta(children);
 

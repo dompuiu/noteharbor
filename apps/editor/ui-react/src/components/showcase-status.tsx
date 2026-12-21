@@ -1,4 +1,4 @@
-interface ShowcaseStatusProps {
+interface ShowcaseStatusProperties {
   actionError: string;
   announcement: string;
   loadError: string;
@@ -47,7 +47,7 @@ const ShowcaseLoadErrorCopy = function ShowcaseLoadErrorCopy({
     loadError,
     loading,
     onRetry,
-  }: ShowcaseStatusProps) {
+  }: ShowcaseStatusProperties) {
     return (
       <>
         <p aria-live="polite" className="showcase-announcer" role="status">

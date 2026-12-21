@@ -41,7 +41,7 @@ const IMAGE_FIT_WIDTH = 500,
       plate(IMAGE_FIT_WIDTH, IMAGE_FIT_HEIGHT);
     wrapper.getBoundingClientRect = () => plate(WRAPPER_WIDTH, WRAPPER_HEIGHT);
     {
-      const overlayRef = { current: overlay },
+      const overlayReference = { current: overlay },
         rendered = renderHook(
           ({
             displayedSrc,
@@ -57,7 +57,7 @@ const IMAGE_FIT_WIDTH = 500,
               fullLoaded,
               hasImage,
               noteKey: 1,
-              overlayRef,
+              overlayRef: overlayReference,
               src: displayedSrc,
               thumb: undefined,
             }),
@@ -223,9 +223,13 @@ const IMAGE_FIT_WIDTH = 500,
   },
   zoomWithImageState = function zoomWithImageState(
     rendered: ReturnType<typeof setupPanZoom>,
-    props: { displayedSrc: string; fullLoaded: boolean; hasImage: boolean },
+    properties: {
+      displayedSrc: string;
+      fullLoaded: boolean;
+      hasImage: boolean;
+    },
   ): void {
-    rendered.rerender(props);
+    rendered.rerender(properties);
     act(() => rendered.result.current.zoomTo(1));
   };
 

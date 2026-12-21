@@ -41,18 +41,18 @@ const resolveCacheKind = function resolveCacheKind(
     return "full";
   },
   cachedPreloadedImage = function cachedPreloadedImage(
-    src: string,
+    source: string,
     kind: CacheKind,
     isDecode: boolean,
   ): HTMLImageElement | undefined {
     const images = cacheFor(kind),
-      cached = images.get(src);
+      cached = images.get(source);
 
     if (!cached) {
       return;
     }
 
-    rememberImage(src, cached, kind);
+    rememberImage(source, cached, kind);
 
     if (isDecode) {
       decodeInBackground(cached);
@@ -112,22 +112,22 @@ const resolveCacheKind = function resolveCacheKind(
     return preloadedImages.full;
   },
   rememberImage = function rememberImage(
-    src: string,
+    source: string,
     image: HTMLImageElement,
     kind: CacheKind,
   ): void {
     const cache = cacheFor(kind);
 
     // Re-inserting moves the URL to the young end of the LRU.
-    cache.delete(src);
-    cache.set(src, image);
+    cache.delete(source);
+    cache.set(source, image);
 
     while (cache.size > CACHE_LIMITS[kind]) {
-      const oldestSrc = cache.keys().next().value;
+      const oldestSource = cache.keys().next().value;
       // Dropping the reference lets the browser reclaim the decoded frame.
       // Clearing `src` would risk firing another request for the current page.
-      if (oldestSrc != undefined) {
-        cache.delete(oldestSrc);
+      if (oldestSource != undefined) {
+        cache.delete(oldestSource);
       }
     }
   },
@@ -139,44 +139,44 @@ const resolveCacheKind = function resolveCacheKind(
     }
   },
   preloadImage = function preloadImage(
-    src?: unknown,
+    source?: unknown,
     { cache = "full", decode = false, priority = "low" }: PreloadOptions = {},
   ): HTMLImageElement | undefined {
-    if (!src || typeof src !== "string" || typeof Image === "undefined") {
+    if (!source || typeof source !== "string" || typeof Image === "undefined") {
       return;
     }
 
     const kind = resolveCacheKind(cache),
-      cached = cachedPreloadedImage(src, kind, decode);
+      cached = cachedPreloadedImage(source, kind, decode);
 
     if (cached) {
       return cached;
     }
 
-    return createPreloadedImage({ decode, kind, priority, src });
+    return createPreloadedImage({ decode, kind, priority, src: source });
   },
   preloadImages = function preloadImages(
     srcs: readonly unknown[] | undefined,
     options?: PreloadOptions,
   ): void {
-    (srcs ?? []).forEach((src) => preloadImage(src, options));
+    (srcs ?? []).forEach((source) => preloadImage(source, options));
   },
   // The live element for an already-warmed URL, so a caller can skip a second
   // Probe and decode when the frame is ready to paint.
   getPreloadedImage = function getPreloadedImage(
-    src?: unknown,
+    source?: unknown,
     { cache = "full" }: { cache?: CacheKind } = {},
   ): HTMLImageElement | undefined {
-    if (!src || typeof src !== "string") {
+    if (!source || typeof source !== "string") {
       return;
     }
 
     const kind = resolveCacheKind(cache),
       images = cacheFor(kind),
-      image = images.get(src);
+      image = images.get(source);
 
     if (image) {
-      rememberImage(src, image, kind);
+      rememberImage(source, image, kind);
     }
 
     return image ?? undefined;
@@ -219,7 +219,8 @@ const resolveCacheKind = function resolveCacheKind(
     }: PreloadHookOptions = {},
   ): void {
     const urls = (srcs ?? []).filter(
-        (src): src is string => typeof src === "string" && src.length > 0,
+        (source): source is string =>
+          typeof source === "string" && source.length > 0,
       ),
       // The callers build fresh arrays each render; the joined key is what tells
       // The effect whether the set actually changed.

@@ -390,7 +390,7 @@ const MENU_ICONS: Record<string, ReactElement> = {
   MenuIcon = function MenuIcon({
     className = "row-actions-menu-icon",
     name,
-  }: MenuIconProps) {
+  }: MenuIconProperties) {
     const glyph = MENU_ICONS[name] as ReactElement | undefined;
 
     if (!glyph) {
@@ -411,7 +411,7 @@ const MENU_ICONS: Record<string, ReactElement> = {
     );
   };
 
-interface MenuIconProps {
+interface MenuIconProperties {
   className?: string;
   name: string;
 }

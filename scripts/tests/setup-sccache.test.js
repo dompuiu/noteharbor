@@ -256,8 +256,8 @@ describe("sccache setup", () => {
   test("ensureSccache downloads, verifies, and writes the binary", async () => {
     expect.hasAssertions();
 
-    const dir = mkdtempSync(join(tmpdir(), "noteharbor-sccache-")),
-      binary = join(dir, "sccache"),
+    const directory = mkdtempSync(join(tmpdir(), "noteharbor-sccache-")),
+      binary = join(directory, "sccache"),
       archive = tarGz([
         tarEntry("sccache-v0.21.0/sccache", Buffer.from("#!/bin/sh\n")),
       ]),
@@ -281,7 +281,7 @@ describe("sccache setup", () => {
             status: 200,
           };
         },
-        home: dir,
+        home: directory,
         log: (line) => logs.push(line),
         platform: "linux",
         release,
@@ -289,15 +289,15 @@ describe("sccache setup", () => {
 
       assertDownloadedBinary({ binary, logs, release, requested, result });
     } finally {
-      rmSync(dir, { force: true, recursive: true });
+      rmSync(directory, { force: true, recursive: true });
     }
   });
 
   test("ensureSccache reuses a usable binary without fetching", async () => {
     expect.hasAssertions();
 
-    const dir = mkdtempSync(join(tmpdir(), "noteharbor-sccache-")),
-      binary = join(dir, "sccache");
+    const directory = mkdtempSync(join(tmpdir(), "noteharbor-sccache-")),
+      binary = join(directory, "sccache");
     writeFileSync(binary, "existing");
     let probed;
     try {
@@ -307,7 +307,7 @@ describe("sccache setup", () => {
         fetchImpl: async () => {
           throw new Error("fetch should not run");
         },
-        home: dir,
+        home: directory,
         log: () => {},
         platform: "linux",
         spawn: (command) => {
@@ -319,15 +319,15 @@ describe("sccache setup", () => {
       expect(result).toBe(binary);
       expect(probed).toBe(binary);
     } finally {
-      rmSync(dir, { force: true, recursive: true });
+      rmSync(directory, { force: true, recursive: true });
     }
   });
 
   test("ensureSccache replaces an unusable cached binary", async () => {
     expect.hasAssertions();
 
-    const dir = mkdtempSync(join(tmpdir(), "noteharbor-sccache-")),
-      binary = join(dir, "sccache"),
+    const directory = mkdtempSync(join(tmpdir(), "noteharbor-sccache-")),
+      binary = join(directory, "sccache"),
       archive = tarGz([
         tarEntry("sccache-v0.21.0/sccache", Buffer.from("replacement")),
       ]),
@@ -342,7 +342,7 @@ describe("sccache setup", () => {
           ok: true,
           status: 200,
         }),
-        home: dir,
+        home: directory,
         log: (line) => logs.push(line),
         platform: "linux",
         release: {
@@ -358,7 +358,7 @@ describe("sccache setup", () => {
       expect(readFileSync(binary, "utf8")).toBe("replacement");
       expect(logs[0]).toMatch(/downloading sccache/);
     } finally {
-      rmSync(dir, { force: true, recursive: true });
+      rmSync(directory, { force: true, recursive: true });
     }
   });
 });
@@ -367,8 +367,8 @@ describe("sccache setup 2", () => {
   test("ensureSccache rejects a checksum mismatch", async () => {
     expect.hasAssertions();
 
-    const dir = mkdtempSync(join(tmpdir(), "noteharbor-sccache-")),
-      binary = join(dir, "sccache"),
+    const directory = mkdtempSync(join(tmpdir(), "noteharbor-sccache-")),
+      binary = join(directory, "sccache"),
       archive = tarGz([tarEntry("pkg/sccache", Buffer.from("binary"))]),
       logs = /** @type {string[]} */ ([]);
     try {
@@ -380,7 +380,7 @@ describe("sccache setup 2", () => {
           ok: true,
           status: 200,
         }),
-        home: dir,
+        home: directory,
         log: (line) => logs.push(line),
         platform: "linux",
         release: {
@@ -395,15 +395,15 @@ describe("sccache setup 2", () => {
       expect(existsSync(binary)).toBe(false);
       expect(logs.at(-1)).toMatch(/checksum mismatch/);
     } finally {
-      rmSync(dir, { force: true, recursive: true });
+      rmSync(directory, { force: true, recursive: true });
     }
   });
 
   test("ensureSccache reports a failed download", async () => {
     expect.hasAssertions();
 
-    const dir = mkdtempSync(join(tmpdir(), "noteharbor-sccache-")),
-      binary = join(dir, "sccache"),
+    const directory = mkdtempSync(join(tmpdir(), "noteharbor-sccache-")),
+      binary = join(directory, "sccache"),
       logs = /** @type {string[]} */ ([]);
     try {
       const result = await ensureSccache({
@@ -414,7 +414,7 @@ describe("sccache setup 2", () => {
           ok: false,
           status: 404,
         }),
-        home: dir,
+        home: directory,
         log: (line) => logs.push(line),
         platform: "linux",
         release: {
@@ -428,7 +428,7 @@ describe("sccache setup 2", () => {
       expect(result).toBeUndefined();
       expect(logs.at(-1)).toMatch(/HTTP 404/);
     } finally {
-      rmSync(dir, { force: true, recursive: true });
+      rmSync(directory, { force: true, recursive: true });
     }
   });
 });

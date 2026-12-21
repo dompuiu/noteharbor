@@ -13,7 +13,7 @@ import photoSizeModule from "../lib/photo-size";
 // `data-catalog-layout`, so the card chrome and the rail's column counts can
 // Respond without reading the preference again. Presentation-only showcases
 // Leave it undefined and keep the plain photo-size grid.
-interface ShowcaseGridProps {
+interface ShowcaseGridProperties {
   catalogLayout?: string;
   children: ReactNode;
   className?: string;
@@ -27,7 +27,7 @@ const { minWidthForPhotoSize, normalizePhotoSize } = photoSizeModule,
     children,
     className = "",
     size = "small",
-  }: ShowcaseGridProps) {
+  }: ShowcaseGridProperties) {
     let layout, resolvedClassName;
     if (catalogLayout) {
       layout = normalizeCatalogLayout(catalogLayout);

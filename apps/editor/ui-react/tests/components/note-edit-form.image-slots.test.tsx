@@ -65,11 +65,11 @@ const { getNote, getNotes, getTags, updateNote } = apiModule,
     );
   },
   renderForm = async function renderForm(
-    props: Partial<Parameters<typeof NoteEditForm>[0]> = {},
+    properties: Partial<Parameters<typeof NoteEditForm>[0]> = {},
   ) {
     render(
       <MemoryRouter initialEntries={["/catalog/notes/1"]}>
-        <NoteEditorRoute formProps={props} />
+        <NoteEditorRoute formProps={properties} />
       </MemoryRouter>,
     );
 

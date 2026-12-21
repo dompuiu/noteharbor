@@ -232,8 +232,8 @@ const OUT_OF_RANGE_CURSOR_INDEX = 99,
 
     options.reorderCollections.mockImplementationOnce(
       () =>
-        new Promise<void>((res) => {
-          resolve = res;
+        new Promise<void>((resource) => {
+          resolve = resource;
         }),
     );
 
@@ -379,8 +379,8 @@ describe("useSidebarController drag and reorder", () => {
       let resolve!: () => void;
       const reorderCollections = vi.fn(
           () =>
-            new Promise<void>((res) => {
-              resolve = res;
+            new Promise<void>((resource) => {
+              resolve = resource;
             }),
         ),
         { result } = setup({ reorderCollections });

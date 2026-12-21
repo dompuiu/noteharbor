@@ -143,13 +143,13 @@ const { getTags, updateNotesOwned, updateNotesTags } = apiModule,
       [tagVocabularyError, setTagVocabularyError] = useState(""),
       [tagsSaving, setTagsSaving] = useState(false),
       [tagsError, setTagsError] = useState(""),
-      bulkTagsButtonRef = useRef<HTMLButtonElement | null>(null),
+      bulkTagsButtonReference = useRef<HTMLButtonElement | null>(null),
       // The bulk Ownership panel follows the same shape: one panel, one staged
       // Choice, one write. It replaces the old Mark owned / Mark unowned pair.
       [ownershipOpen, setOwnershipOpen] = useState(false),
       [ownershipSaving, setOwnershipSaving] = useState(false),
       [ownershipError, setOwnershipError] = useState(""),
-      bulkOwnershipButtonRef = useRef<HTMLButtonElement | null>(null),
+      bulkOwnershipButtonReference = useRef<HTMLButtonElement | null>(null),
       // A staged change belongs to the selection it was built against: any row
       // Checkbox or Select all change closes the open panel and discards it.
       [previousSelectedIds, setPreviousSelectedIds] = useState(selectedIds),
@@ -220,8 +220,8 @@ const { getTags, updateNotesOwned, updateNotesTags } = apiModule,
     }, [collectionId, tagFetchKey]);
 
     return {
-      bulkOwnershipButtonRef,
-      bulkTagsButtonRef,
+      bulkOwnershipButtonRef: bulkOwnershipButtonReference,
+      bulkTagsButtonRef: bulkTagsButtonReference,
       moveRequest,
       ownershipError,
       ownershipOpen,

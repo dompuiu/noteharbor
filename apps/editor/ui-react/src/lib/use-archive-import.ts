@@ -139,7 +139,7 @@ const { getDroppedArchiveFile, isArchiveFile } = archiveFilesModule,
     setSubmittingArchive,
     submittingArchive,
   }: UseArchiveImportOptions) {
-    const archiveInputRef = useRef<HTMLInputElement>(null),
+    const archiveInputReference = useRef<HTMLInputElement>(null),
       [archiveSource, setArchiveSource] = useState<File | undefined>(),
       [importMode, setImportMode] = useState("replace"),
       [archiveDropActive, setArchiveDropActive] = useState(false),
@@ -153,14 +153,14 @@ const { getDroppedArchiveFile, isArchiveFile } = archiveFilesModule,
       },
       openFilePicker = function openFilePicker() {
         if (!isBusy) {
-          archiveInputRef.current?.click();
+          archiveInputReference.current?.click();
         }
       },
       clearArchive = function clearArchive() {
         chooseArchive();
 
-        if (archiveInputRef.current) {
-          archiveInputRef.current.value = "";
+        if (archiveInputReference.current) {
+          archiveInputReference.current.value = "";
         }
       },
       submitImport = async function submitImport(
@@ -251,7 +251,7 @@ const { getDroppedArchiveFile, isArchiveFile } = archiveFilesModule,
 
       return {
         archiveDropActive,
-        archiveInputRef,
+        archiveInputRef: archiveInputReference,
         archiveSource,
         archiveUploadProgress,
         clearArchive,

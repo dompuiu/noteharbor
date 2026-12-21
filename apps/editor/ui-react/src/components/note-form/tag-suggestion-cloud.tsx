@@ -1,6 +1,6 @@
 import DEFAULT_SUGGESTION_LIMIT from "../../lib/tag-suggestions";
 
-interface TagSuggestionProps {
+interface TagSuggestionProperties {
   limit?: number;
   onSelect: (tag: string) => void;
   query?: string;
@@ -14,7 +14,7 @@ const TagSuggestionCloud = function TagSuggestionCloud({
   query = "",
   selected = [],
   vocabulary = [],
-}: TagSuggestionProps) {
+}: TagSuggestionProperties) {
   const selectedKeys = new Set(selected.map((tag) => tag.toLowerCase())),
     searchValue = query.trim().toLowerCase(),
     items = vocabulary

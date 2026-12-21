@@ -3,7 +3,7 @@ import ModalBackdrop from "./modal-backdrop";
 import useFocusTrap from "../lib/use-focus-trap";
 import useWindowShortcuts from "../lib/use-window-shortcuts";
 
-interface ShowcaseDialogProps {
+interface ShowcaseDialogProperties {
   children: ReactNode;
   className?: string;
   onClose?: () => void;
@@ -20,16 +20,16 @@ const ShowcaseDialog = function ShowcaseDialog({
   onClose,
   subtitle = "",
   title,
-}: ShowcaseDialogProps) {
+}: ShowcaseDialogProperties) {
   const titleId = useId(),
-    panelRef = useRef<HTMLDivElement | null>(null),
-    focusTrap = useFocusTrap(panelRef, { onDismiss: onClose });
+    panelReference = useRef<HTMLDivElement | null>(null),
+    focusTrap = useFocusTrap(panelReference, { onDismiss: onClose });
   useWindowShortcuts([focusTrap]);
 
   // A dialog with no autofocused control would otherwise leave focus on the
   // Trigger behind the backdrop, outside the Tab trap.
   useEffect(() => {
-    const panel = panelRef.current;
+    const panel = panelReference.current;
 
     if (panel && !panel.contains(document.activeElement)) {
       panel.focus();
@@ -48,7 +48,7 @@ const ShowcaseDialog = function ShowcaseDialog({
       backdropClassName="showcase-manager-backdrop"
       onClose={onClose}
       panelClassName={`showcase-manager showcase-dialog${resolvedPanelClassName}`}
-      panelRef={panelRef}
+      panelRef={panelReference}
     >
       <div className="showcase-manager-head">
         <h2 className="showcase-manager-title" id={titleId}>

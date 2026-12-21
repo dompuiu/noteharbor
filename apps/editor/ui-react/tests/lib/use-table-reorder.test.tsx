@@ -14,7 +14,9 @@ const { api, MISSING_NOTE_ID, LAST_NOTE_ID, REORDER_SAVE_DEBOUNCE_MS } =
         reorderNotes: vi.fn(),
       },
     })),
-  createPanelRefs = function createPanelRefs(initial: DomainTypes.Note[]) {
+  createPanelReferences = function createPanelReferences(
+    initial: DomainTypes.Note[],
+  ) {
     return {
       focusedRowIdRef: { current: 1 as number | undefined },
       notesCollectionIdRef: { current: 1 as number | undefined },
@@ -47,7 +49,7 @@ vi.mock("../../src/lib/api", () => ({
           notesCollectionIdRef,
           notesRef,
           selectedIdsRef,
-        } = createPanelRefs(initial),
+        } = createPanelReferences(initial),
         options = {
           collectionId: 1 as number | undefined,
           focusRowByNoteId: vi.fn(),
@@ -108,8 +110,8 @@ vi.mock("../../src/lib/api", () => ({
     deferReorderResponse = function deferReorderResponse() {
       let resolve!: (value: unknown) => void;
       api.reorderNotes.mockReturnValueOnce(
-        new Promise((res) => {
-          resolve = res;
+        new Promise((resource) => {
+          resolve = resource;
         }),
       );
       return resolve;

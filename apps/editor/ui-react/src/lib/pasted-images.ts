@@ -17,8 +17,8 @@ const PASTED_IMAGE_JPEG_QUALITY = 0.92,
       return PASTED_IMAGE_FALLBACK_NAME;
     }
     {
-      const withoutExt = base.replace(/\.[^.]*$/, ""),
-        stem = withoutExt.trim() || "pasted-image";
+      const withoutExtension = base.replace(/\.[^.]*$/, ""),
+        stem = withoutExtension.trim() || "pasted-image";
       return `${stem}.jpg`;
     }
   },
@@ -120,11 +120,11 @@ const PASTED_IMAGE_JPEG_QUALITY = 0.92,
   },
   tryConvertPastedImage = async function tryConvertPastedImage(
     file: File,
-    createImageBitmapFn: typeof createImageBitmap,
+    createImageBitmapFunction: typeof createImageBitmap,
     createCanvas: () => HTMLCanvasElement | undefined,
   ): Promise<File> {
     try {
-      const bitmap = await createImageBitmapFn(file);
+      const bitmap = await createImageBitmapFunction(file);
 
       try {
         return await convertBitmapToFile(bitmap, file, createCanvas);
@@ -143,14 +143,14 @@ const PASTED_IMAGE_JPEG_QUALITY = 0.92,
       return file;
     }
 
-    const createImageBitmapFn = resolveCreateImageBitmap(dependencies),
+    const createImageBitmapFunction = resolveCreateImageBitmap(dependencies),
       createCanvas = dependencies.createCanvas ?? defaultCreateCanvas;
 
-    if (typeof createImageBitmapFn !== "function") {
+    if (typeof createImageBitmapFunction !== "function") {
       return file;
     }
 
-    return tryConvertPastedImage(file, createImageBitmapFn, createCanvas);
+    return tryConvertPastedImage(file, createImageBitmapFunction, createCanvas);
   },
   pastedImagesModule = {
     normalizePastedImageFile,

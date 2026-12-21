@@ -10,7 +10,7 @@ import ShowcaseNotePicker from "./showcase-note-picker";
 import showcaseNoteLabelsModule from "../lib/showcase-note-labels";
 import showcaseTreeModule from "../lib/showcase-tree";
 
-interface ShowcaseScreenDialogsProps {
+interface ShowcaseScreenDialogsProperties {
   addTarget: AddTarget | undefined;
   collections?: DomainTypes.Collection[];
   duplicateSourceNode: DomainTypes.ShowcaseNode | undefined;
@@ -44,7 +44,7 @@ interface ShowcaseScreenDialogsProps {
   onSubmitName: (name: string) => Promise<void> | void;
 }
 
-interface ShowcaseReplacePickerProps {
+interface ShowcaseReplacePickerProperties {
   collections: DomainTypes.Collection[] | undefined;
   onCloseReplace: () => void;
   onReplaceNode: (noteIds: number[]) => Promise<void> | void;
@@ -60,7 +60,7 @@ const { catalogEntryIdentity, isCatalogEntry, isNoteNode } = showcaseTreeModule,
     onCloseReplace,
     onReplaceNode,
     replaceNode,
-  }: ShowcaseReplacePickerProps) {
+  }: ShowcaseReplacePickerProperties) {
     let excludeNoteIds, nameValue;
     if (isNoteNode(replaceNode) && replaceNode.note_id != undefined) {
       excludeNoteIds = [replaceNode.note_id];
@@ -114,7 +114,7 @@ const { catalogEntryIdentity, isCatalogEntry, isNoteNode } = showcaseTreeModule,
     onMove,
     onReplaceNode,
     onSubmitName,
-  }: ShowcaseScreenDialogsProps) {
+  }: ShowcaseScreenDialogsProperties) {
     return (
       <>
         {addTarget && (

@@ -11,9 +11,9 @@ var { TOAST_DURATION_MS, Toast, ToastHost, ToastProvider, useToastHost } =
 const ONE_SECOND_MS = 1000,
   setupTimedToastHost = function setupTimedToastHost() {
     vi.useFakeTimers();
-    const toastRef = createRef<UiTypes.ToastHandle>();
-    render(<ToastHost toastRef={toastRef} />);
-    return toastRef;
+    const toastReference = createRef<UiTypes.ToastHandle>();
+    render(<ToastHost toastRef={toastReference} />);
+    return toastReference;
   },
   advanceTimers = function advanceTimers(ms: number): void {
     act(() => {
@@ -67,11 +67,11 @@ describe("toast host", () => {
     expect.hasAssertions();
 
     vi.useFakeTimers();
-    const toastRef = createRef<UiTypes.ToastHandle>();
-    render(<ToastHost toastRef={toastRef} />);
+    const toastReference = createRef<UiTypes.ToastHandle>();
+    render(<ToastHost toastRef={toastReference} />);
 
     act(() => {
-      toastRef.current?.show("Could not delete the notes.", "danger");
+      toastReference.current?.show("Could not delete the notes.", "danger");
     });
 
     expect(screen.getByRole("alert")).toHaveTextContent(
@@ -89,14 +89,14 @@ describe("toast host", () => {
   test("a second message replaces the first and restarts its timer", () => {
     expect.hasAssertions();
 
-    const toastRef = setupTimedToastHost();
+    const toastReference = setupTimedToastHost();
 
     act(() => {
-      toastRef.current?.show("Moved to Other.");
+      toastReference.current?.show("Moved to Other.");
     });
     act(() => {
       advanceTimers(TOAST_DURATION_MS - ONE_SECOND_MS);
-      toastRef.current?.show("Tags updated on 2 notes", "success");
+      toastReference.current?.show("Tags updated on 2 notes", "success");
     });
 
     expect(screen.getAllByRole("status")).toHaveLength(1);

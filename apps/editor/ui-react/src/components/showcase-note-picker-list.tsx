@@ -143,7 +143,7 @@ const PREVIEW_OVERLAY_Z_INDEX = 10,
     onSetActiveRow,
     onShowPreview,
     onToggle,
-  }: ShowcaseNotePickerListProps) {
+  }: ShowcaseNotePickerListProperties) {
     const row = function row(note: DomainTypes.Note) {
         const isAdded = addedIds.has(note.id),
           isPreviewOpen = list.thumbPreview?.noteId === note.id;
@@ -213,7 +213,7 @@ const PREVIEW_OVERLAY_Z_INDEX = 10,
     );
   };
 
-interface ShowcaseNotePickerListProps {
+interface ShowcaseNotePickerListProperties {
   addedIds: Set<number>;
   availableCount: number;
   catalogFinder: boolean;

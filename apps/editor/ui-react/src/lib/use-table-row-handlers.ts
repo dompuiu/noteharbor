@@ -75,10 +75,10 @@ const isRowSpaceToggleTarget = function isRowSpaceToggleTarget(
     thumbPreviewElementMapRef,
     toggleNote,
   }: UseTableRowHandlersOptions) {
-    const rowActionsMenuMapRef = useRef(
+    const rowActionsMenuMapReference = useRef(
         new Map<number, TableViewTypes.ActionsMenuHandle>(),
       ),
-      rowHandlerImplRef = useRef<TableViewTypes.RowHandlers | undefined>(
+      rowHandlerImplReference = useRef<TableViewTypes.RowHandlers | undefined>(
         undefined,
       ),
       handleRowFocus = function handleRowFocus(note: DomainTypes.Note) {
@@ -178,48 +178,51 @@ const isRowSpaceToggleTarget = function isRowSpaceToggleTarget(
     {
       const rowHandlers: TableViewTypes.RowHandlers = {
         onActionsRef: (noteId, instance) =>
-          rowHandlerImplRef.current?.onActionsRef(noteId, instance),
+          rowHandlerImplReference.current?.onActionsRef(noteId, instance),
         onApplyTagFilter: (tagName, options) =>
-          rowHandlerImplRef.current?.onApplyTagFilter(tagName, options),
-        onCopyNote: (note) => rowHandlerImplRef.current?.onCopyNote(note),
+          rowHandlerImplReference.current?.onApplyTagFilter(tagName, options),
+        onCopyNote: (note) => rowHandlerImplReference.current?.onCopyNote(note),
         onDeleteNote: (noteId) =>
-          rowHandlerImplRef.current?.onDeleteNote(noteId),
-        onEditNote: (noteId) => rowHandlerImplRef.current?.onEditNote(noteId),
+          rowHandlerImplReference.current?.onDeleteNote(noteId),
+        onEditNote: (noteId) =>
+          rowHandlerImplReference.current?.onEditNote(noteId),
         onInsertNoteAfter: (noteId) =>
-          rowHandlerImplRef.current?.onInsertNoteAfter(noteId),
-        onMoveNote: (noteId) => rowHandlerImplRef.current?.onMoveNote(noteId),
-        onOpenNote: (noteId) => rowHandlerImplRef.current?.onOpenNote(noteId),
+          rowHandlerImplReference.current?.onInsertNoteAfter(noteId),
+        onMoveNote: (noteId) =>
+          rowHandlerImplReference.current?.onMoveNote(noteId),
+        onOpenNote: (noteId) =>
+          rowHandlerImplReference.current?.onOpenNote(noteId),
         onReorderNote: (noteId, direction) =>
-          rowHandlerImplRef.current?.onReorderNote(noteId, direction),
+          rowHandlerImplReference.current?.onReorderNote(noteId, direction),
         onRowBlur: (note, event) =>
-          rowHandlerImplRef.current?.onRowBlur(note, event),
+          rowHandlerImplReference.current?.onRowBlur(note, event),
         onRowClick: (note, event) =>
-          rowHandlerImplRef.current?.onRowClick(note, event),
+          rowHandlerImplReference.current?.onRowClick(note, event),
         onRowElement: (noteId, element) =>
-          rowHandlerImplRef.current?.onRowElement(noteId, element),
-        onRowFocus: (note) => rowHandlerImplRef.current?.onRowFocus(note),
+          rowHandlerImplReference.current?.onRowElement(noteId, element),
+        onRowFocus: (note) => rowHandlerImplReference.current?.onRowFocus(note),
         onRowKeyDown: (note, event) =>
-          rowHandlerImplRef.current?.onRowKeyDown(note, event),
-        onRowMouseDown: () => rowHandlerImplRef.current?.onRowMouseDown(),
-        onRowMouseUp: () => rowHandlerImplRef.current?.onRowMouseUp(),
+          rowHandlerImplReference.current?.onRowKeyDown(note, event),
+        onRowMouseDown: () => rowHandlerImplReference.current?.onRowMouseDown(),
+        onRowMouseUp: () => rowHandlerImplReference.current?.onRowMouseUp(),
         onThumbElement: (noteId, element) =>
-          rowHandlerImplRef.current?.onThumbElement(noteId, element),
+          rowHandlerImplReference.current?.onThumbElement(noteId, element),
         onThumbEnter: (noteId) =>
-          rowHandlerImplRef.current?.onThumbEnter(noteId),
+          rowHandlerImplReference.current?.onThumbEnter(noteId),
         onThumbLeave: (noteId) =>
-          rowHandlerImplRef.current?.onThumbLeave(noteId),
+          rowHandlerImplReference.current?.onThumbLeave(noteId),
         onToggleSelection: (noteId) =>
-          rowHandlerImplRef.current?.onToggleSelection(noteId),
+          rowHandlerImplReference.current?.onToggleSelection(noteId),
       };
       // Callback refs attach during layout, before any parent layout effect runs,
       // So mirror the handlers during mutation to be ready for the first rows.
       useInsertionEffect(() => {
-        rowHandlerImplRef.current = {
+        rowHandlerImplReference.current = {
           onActionsRef(noteId, instance) {
             if (instance) {
-              rowActionsMenuMapRef.current.set(noteId, instance);
+              rowActionsMenuMapReference.current.set(noteId, instance);
             } else {
-              rowActionsMenuMapRef.current.delete(noteId);
+              rowActionsMenuMapReference.current.delete(noteId);
             }
           },
           onApplyTagFilter: applyTagFilter,
@@ -258,7 +261,7 @@ const isRowSpaceToggleTarget = function isRowSpaceToggleTarget(
         };
       });
 
-      return { rowActionsMenuMapRef, rowHandlers };
+      return { rowActionsMenuMapRef: rowActionsMenuMapReference, rowHandlers };
     }
   };
 

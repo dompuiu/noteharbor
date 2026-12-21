@@ -1,5 +1,5 @@
 import ShowcaseItemsGrid, {
-  type ShowcaseItemsGridProps,
+  type ShowcaseItemsGridProps as ShowcaseItemsGridProperties,
 } from "./showcase-items-grid";
 import type { CardFilterOption } from "../lib/showcase-screen";
 import type DomainTypes from "../types/domain";
@@ -7,13 +7,13 @@ import ShowcaseBreadcrumb from "./showcase-breadcrumb";
 import ShowcaseCategorySection from "./showcase-category-section";
 import ShowcaseCategoryTile from "./showcase-category-tile";
 
-interface ShowcaseCanvasProps {
+interface ShowcaseCanvasProperties {
   activeFilter: CardFilterOption;
   displayNode: DomainTypes.ShowcaseNode | undefined;
   displayPath: DomainTypes.ShowcaseNode[];
   filterEmpty: boolean;
   filteredDisplayChildren: DomainTypes.ShowcaseNode[];
-  gridProps: Omit<ShowcaseItemsGridProps, "parent" | "items">;
+  gridProps: Omit<ShowcaseItemsGridProperties, "parent" | "items">;
   isRootExpanded: boolean;
   nodes: DomainTypes.ShowcaseNode[];
   showcaseName: string;
@@ -43,7 +43,7 @@ const ShowcaseCanvas = function ShowcaseCanvas({
   onShowAllCards,
   onMoveCategory,
   onRename,
-}: ShowcaseCanvasProps) {
+}: ShowcaseCanvasProperties) {
   if (showEmpty) {
     return (
       <div className="showcase-empty-box">

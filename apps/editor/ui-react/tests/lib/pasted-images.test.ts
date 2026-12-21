@@ -18,10 +18,10 @@ const {
         height: SOURCE_BITMAP_HEIGHT,
         width: SOURCE_BITMAP_WIDTH,
       },
-      ctx = { drawImage: vi.fn(), fillRect: vi.fn(), fillStyle: "" },
+      context = { drawImage: vi.fn(), fillRect: vi.fn(), fillStyle: "" },
       canvas = {
         convertToBlob: vi.fn(async () => jpegBlob),
-        getContext: vi.fn(() => ctx),
+        getContext: vi.fn(() => context),
         height: 0,
         width: 0,
       },
@@ -30,7 +30,7 @@ const {
         createImageBitmap: async () => bitmap,
       });
 
-    return { bitmap, canvas, converted, ctx };
+    return { bitmap, canvas, converted, ctx: context };
   };
 
 describe("shouldConvertPastedImage", () => {
@@ -96,10 +96,10 @@ describe("normalizePastedImageFile", () => {
     const png = new File(["0123456789"], "image.png", { type: "image/png" }),
       bigJpeg = new Blob(["0123456789abcdef"], { type: "image/jpeg" }),
       bitmap = { close: vi.fn(), height: 4, width: 4 },
-      ctx = { drawImage: vi.fn(), fillRect: vi.fn(), fillStyle: "" },
+      context = { drawImage: vi.fn(), fillRect: vi.fn(), fillStyle: "" },
       canvas = {
         convertToBlob: vi.fn(async () => bigJpeg),
-        getContext: vi.fn(() => ctx),
+        getContext: vi.fn(() => context),
         height: 0,
         width: 0,
       };
@@ -134,9 +134,9 @@ describe("normalizePastedImageFile", () => {
 
     const png = new File(["png"], "image.png", { type: "image/png" }),
       bitmap = { close: vi.fn(), height: 4, width: 4 },
-      ctx = { drawImage: vi.fn(), fillRect: vi.fn(), fillStyle: "" },
+      context = { drawImage: vi.fn(), fillRect: vi.fn(), fillStyle: "" },
       canvas = {
-        getContext: vi.fn(() => ctx),
+        getContext: vi.fn(() => context),
         height: 0,
         toBlob: vi.fn(() => {
           throw new Error("encode failed");

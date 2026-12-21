@@ -60,13 +60,19 @@ const { countNoteNodes, findNodeById, findNodeIdPath } = showcaseTreeModule,
     walk(nodes);
     return out;
   },
-  fullSrc = function fullSrc(note: DomainTypes.Note, type: string): string {
+  fullSource = function fullSource(
+    note: DomainTypes.Note,
+    type: string,
+  ): string {
     return (
       pickNoteImage(note, type, "full") ||
       pickNoteImage(note, type, "thumbnail")
     );
   },
-  thumbSrc = function thumbSrc(note: DomainTypes.Note, type: string): string {
+  thumbSource = function thumbSource(
+    note: DomainTypes.Note,
+    type: string,
+  ): string {
     return (
       pickNoteImage(note, type, "thumbnail") ||
       pickNoteImage(note, type, "full")
@@ -103,13 +109,13 @@ const { countNoteNodes, findNodeById, findNodeIdPath } = showcaseTreeModule,
     note: DomainTypes.Note,
   ): ShowcasePreviewItem[] {
     const items: ShowcasePreviewItem[] = [],
-      frontSrc = fullSrc(note, "front"),
-      backSrc = fullSrc(note, "back"),
-      frontThumb = thumbSrc(note, "front"),
-      backThumb = thumbSrc(note, "back"),
+      frontSource = fullSource(note, "front"),
+      backSource = fullSource(note, "back"),
+      frontThumb = thumbSource(note, "front"),
+      backThumb = thumbSource(note, "back"),
       noteLabel = showcasePreviewLabel(note);
 
-    if (frontSrc) {
+    if (frontSource) {
       items.push({
         alt: `${noteLabel}, Front`,
         kind: "front",
@@ -118,12 +124,12 @@ const { countNoteNodes, findNodeById, findNodeIdPath } = showcaseTreeModule,
         note,
         noteId: note.id,
         noteLabel,
-        src: frontSrc,
+        src: frontSource,
         thumb: frontThumb,
       });
     }
 
-    if (backSrc) {
+    if (backSource) {
       items.push({
         alt: `${noteLabel}, Back`,
         kind: "back",
@@ -132,7 +138,7 @@ const { countNoteNodes, findNodeById, findNodeIdPath } = showcaseTreeModule,
         note,
         noteId: note.id,
         noteLabel,
-        src: backSrc,
+        src: backSource,
         thumb: backThumb,
       });
     }
@@ -157,7 +163,7 @@ const { countNoteNodes, findNodeById, findNodeIdPath } = showcaseTreeModule,
 
     return items.findIndex((item) => item.nodeId === nodeId);
   },
-  parseShowcasePreviewParam = function parseShowcasePreviewParam(
+  parseShowcasePreviewParameter = function parseShowcasePreviewParameter(
     value?: unknown,
   ): { kind: "front" | "back"; nodeId: number } | undefined {
     if (typeof value !== "string" || !value.trim()) {
@@ -180,7 +186,7 @@ const { countNoteNodes, findNodeById, findNodeIdPath } = showcaseTreeModule,
       return { kind: rawKind, nodeId };
     }
   },
-  formatShowcasePreviewParam = function formatShowcasePreviewParam(
+  formatShowcasePreviewParameter = function formatShowcasePreviewParameter(
     nodeId: number,
     kind: string,
   ): string {
@@ -198,21 +204,21 @@ const { countNoteNodes, findNodeById, findNodeIdPath } = showcaseTreeModule,
     previewNodeId?: number;
     previewKind?: string;
   }): string {
-    const params = new URLSearchParams();
+    const parameters = new URLSearchParams();
 
     if (node != undefined && textValue(node).trim() !== "") {
-      params.set("node", textValue(node).trim());
+      parameters.set("node", textValue(node).trim());
     }
 
     if (previewNodeId != undefined && previewKind != undefined) {
-      params.set(
+      parameters.set(
         "preview",
-        formatShowcasePreviewParam(previewNodeId, previewKind),
+        formatShowcasePreviewParameter(previewNodeId, previewKind),
       );
     }
 
     {
-      const text = params.toString();
+      const text = parameters.toString();
       if (text) {
         return `?${text}`;
       }
@@ -265,7 +271,7 @@ const { countNoteNodes, findNodeById, findNodeIdPath } = showcaseTreeModule,
     getShowcasePreviewContainingLevelId,
     getShowcasePreviewItems,
     getSiblingPreviewItems,
-    parseShowcasePreviewParam,
+    parseShowcasePreviewParam: parseShowcasePreviewParameter,
     showcasePreviewLabel,
   };
 

@@ -1,7 +1,7 @@
 import { Link } from "react-router-dom";
 import routesModule from "../lib/routes";
 
-interface AllNotesEmptyContentProps {
+interface AllNotesEmptyContentProperties {
   collectionName: string | undefined;
   emptyLibrary: boolean;
   onClearFilters: () => void;
@@ -14,7 +14,7 @@ const { CATALOG_ROUTES } = routesModule,
     collectionName,
     emptyLibrary,
     onClearFilters,
-  }: AllNotesEmptyContentProps) {
+  }: AllNotesEmptyContentProperties) {
     if (emptyLibrary) {
       return (
         <div className="table-empty-state">

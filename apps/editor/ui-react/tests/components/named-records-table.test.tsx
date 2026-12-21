@@ -18,7 +18,7 @@ interface NamedRecord {
   isDefault: boolean;
 }
 
-interface HarnessProps {
+interface HarnessProperties {
   initialRecords?: NamedRecord[];
   onCreate?: (name: string) => void | Promise<void>;
   onDelete?: (id: number) => void | Promise<void>;
@@ -45,7 +45,7 @@ const INITIAL_CREATED_RECORD_ID = 100,
     onReorder,
     onSetDefault = vi.fn(),
     onUpdate = vi.fn(),
-  }: HarnessProps) {
+  }: HarnessProperties) {
     const [records, setRecords] = useState(initialRecords),
       nextId = useRef(INITIAL_CREATED_RECORD_ID);
 
@@ -120,10 +120,10 @@ const INITIAL_CREATED_RECORD_ID = 100,
   },
   dragEvent = function dragEvent(
     type: string,
-    props: Record<string, unknown>,
+    properties: Record<string, unknown>,
   ): Event {
     const event = new Event(type, { bubbles: true, cancelable: true });
-    Object.assign(event, props);
+    Object.assign(event, properties);
     return event;
   },
   makeDataTransfer = function makeDataTransfer() {

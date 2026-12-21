@@ -127,8 +127,8 @@ const { errorText } = showcaseScreenModule,
       [nameError, setNameError] = useState(""),
       [renamingName, setRenamingName] = useState(false),
       [savingName, setSavingName] = useState(false),
-      nameFieldRef = useRef<HTMLInputElement | null>(null),
-      nameTitleButtonRef = useRef<HTMLButtonElement | null>(null),
+      nameFieldReference = useRef<HTMLInputElement | null>(null),
+      nameTitleButtonReference = useRef<HTMLButtonElement | null>(null),
       // Keep the local draft in step with the provider row. The draft only exists
       // While the title is a field; opening the field seeds it from the row and
       // Closing it drops back to the row's name.
@@ -145,7 +145,7 @@ const { errorText } = showcaseScreenModule,
         return;
       }
 
-      const field = nameFieldRef.current;
+      const field = nameFieldReference.current;
 
       if (!field) {
         return;
@@ -173,7 +173,7 @@ const { errorText } = showcaseScreenModule,
           setRenamingName(false);
           setNameDraft(showcaseName);
           setNameError("");
-          focusOnNextFrame(nameTitleButtonRef);
+          focusOnNextFrame(nameTitleButtonReference);
         },
         submitRename = async function submitRename(
           event: FormEvent<HTMLFormElement>,
@@ -182,7 +182,7 @@ const { errorText } = showcaseScreenModule,
           await applyShowcaseRename({
             cancelRename,
             nameDraft,
-            onDone: () => focusOnNextFrame(nameTitleButtonRef),
+            onDone: () => focusOnNextFrame(nameTitleButtonReference),
             renameShowcase,
             savingName,
             setNameDraft,
@@ -197,8 +197,8 @@ const { errorText } = showcaseScreenModule,
         cancelRename,
         nameDraft,
         nameError,
-        nameFieldRef,
-        nameTitleButtonRef,
+        nameFieldRef: nameFieldReference,
+        nameTitleButtonRef: nameTitleButtonReference,
         renamingName,
         savingName,
         setNameDraft,

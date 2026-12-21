@@ -17,7 +17,7 @@ interface UseFocusTrapOptions {
 // Through the shared trap. A dialog that handles other keys as well lists
 // This handler beside its own in the same registry call.
 const useFocusTrap = function useFocusTrap(
-  containerRef: RefObject<HTMLElement | null>,
+  containerReference: RefObject<HTMLElement | null>,
   {
     enabled = true,
     dismissible = true,
@@ -41,7 +41,7 @@ const useFocusTrap = function useFocusTrap(
       return;
     }
 
-    trapTabKey(event, containerRef.current ?? undefined, { visibleOnly });
+    trapTabKey(event, containerReference.current ?? undefined, { visibleOnly });
   };
 };
 

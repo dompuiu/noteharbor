@@ -53,7 +53,7 @@ const floatingThumbClass =
     slideshowOpen,
     thumbPreview,
     totalNotesInEditorList,
-  }: NotesTableLayersProps) {
+  }: NotesTableLayersProperties) {
     return (
       <>
         {confirmDialog}
@@ -128,7 +128,7 @@ const floatingThumbClass =
     );
   };
 
-interface NotesTableLayersProps {
+interface NotesTableLayersProperties {
   changeSlideshowIndex: (
     updater: number | ((currentIndex: number) => number),
   ) => void;

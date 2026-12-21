@@ -136,7 +136,11 @@ const ROW_HEIGHT = 43,
   },
   setupTest = function setupTest(): void {
     localStorage.clear();
-    notesDb = [note(1, "AAAA"), note(2, "BBBB"), note(THIRD_NOTE_ID, "CCCC")];
+    notesDatabase = [
+      note(1, "AAAA"),
+      note(2, "BBBB"),
+      note(THIRD_NOTE_ID, "CCCC"),
+    ];
 
     vi.stubGlobal("ResizeObserver", FakeResizeObserver);
     vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({
@@ -152,11 +156,11 @@ const ROW_HEIGHT = 43,
     });
 
     vi.mocked(getNotes).mockImplementation(async () => ({
-      notes: notesDb.map((entry) => ({ ...entry })),
+      notes: notesDatabase.map((entry) => ({ ...entry })),
     }));
     vi.mocked(getNote).mockImplementation(async (id: number) => ({
       note: requireElement(
-        notesDb.find((entry) => entry.id === id),
+        notesDatabase.find((entry) => entry.id === id),
         `note ${id}`,
       ),
     }));
@@ -164,14 +168,14 @@ const ROW_HEIGHT = 43,
     vi.mocked(createNote).mockImplementation(
       async (payload: ApiTypes.NoteInput) => {
         const created = note(NEW_NOTE_ID, payload.denomination || "NEW");
-        notesDb = [...notesDb, created];
+        notesDatabase = [...notesDatabase, created];
         return { note: created };
       },
     );
     vi.mocked(updateNote).mockImplementation(
       async (id: number, payload: ApiTypes.NoteInput) => {
         const existing = requireElement(
-            notesDb.find((entry) => entry.id === id),
+            notesDatabase.find((entry) => entry.id === id),
             `note ${id}`,
           ),
           updated: DomainTypes.Note = makeNote({
@@ -190,7 +194,7 @@ const ROW_HEIGHT = 43,
             url: payload.url,
             watermark: payload.watermark,
           });
-        notesDb = notesDb.map((entry) => {
+        notesDatabase = notesDatabase.map((entry) => {
           if (entry.id === id) {
             return updated;
           }
@@ -200,10 +204,10 @@ const ROW_HEIGHT = 43,
       },
     );
     vi.mocked(reorderNotes).mockImplementation(async (order: number[]) => {
-      notesDb = order.flatMap((id) =>
-        notesDb.filter((entry) => entry.id === id),
+      notesDatabase = order.flatMap((id) =>
+        notesDatabase.filter((entry) => entry.id === id),
       );
-      return { notes: notesDb.map((entry) => ({ ...entry })) };
+      return { notes: notesDatabase.map((entry) => ({ ...entry })) };
     });
   },
   openChangedEditor = async function openChangedEditor(
@@ -375,8 +379,8 @@ const ROW_HEIGHT = 43,
       expect(currentHash()).not.toContain("overlay");
     });
   },
-  setFrontImageNotesDb = function setFrontImageNotesDb(): void {
-    notesDb = [
+  setFrontImageNotesDatabase = function setFrontImageNotesDatabase(): void {
+    notesDatabase = [
       {
         ...note(1, "AAAA"),
         images: [makeImage({ localPath: "/images/front.jpg" })],
@@ -634,7 +638,7 @@ const ROW_HEIGHT = 43,
 
       await runWithSetupModule(setupTest, async () => {
         const user = userEvent.setup();
-        setFrontImageNotesDb();
+        setFrontImageNotesDatabase();
         {
           const trigger = await openFrontImagePreviewInEditor(user);
 
@@ -657,7 +661,7 @@ const ROW_HEIGHT = 43,
 
       await runWithSetupModule(setupTest, async () => {
         const user = userEvent.setup();
-        setFrontImageNotesDb();
+        setFrontImageNotesDatabase();
         await openFrontImagePreviewInEditor(user);
 
         // Nothing behind the popover may close the draft when the layer, not its
@@ -765,7 +769,7 @@ vi.mock("../../src/lib/use-virtualizer", () => ({
   }),
 }));
 
-let notesDb: DomainTypes.Note[] = [];
+let notesDatabase: DomainTypes.Note[] = [];
 
 class FakeResizeObserver {
   observe() {}
@@ -831,7 +835,7 @@ describe("the counter in create mode", () => {
     expect.hasAssertions();
 
     await runWithSetupModule(setupTest, async () => {
-      notesDb = [];
+      notesDatabase = [];
       const user = userEvent.setup();
       renderTable();
 
@@ -1681,7 +1685,7 @@ describe("deleting the Note being edited from the slideshow", () => {
     expect.hasAssertions();
 
     await runWithSetupModule(setupTest, async () => {
-      notesDb = [note(1, "AAAA")];
+      notesDatabase = [note(1, "AAAA")];
       const user = userEvent.setup();
       renderTable();
       await screen.findByText("AAAA");

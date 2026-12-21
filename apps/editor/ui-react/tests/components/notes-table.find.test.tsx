@@ -4,7 +4,7 @@ import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent, { type UserEvent } from "@testing-library/user-event";
 import type DomainTypes from "../../src/types/domain";
 import NotesTable from "../../src/components/notes-table";
-import type NotesTableProps from "../../src/components/notes-table.types";
+import type NotesTableProperties from "../../src/components/notes-table.types";
 import apiModule from "../../src/lib/api";
 import filterBarModule from "../support/filter-bar";
 import fixturesModule from "../support/fixtures";
@@ -136,9 +136,9 @@ vi.mock("../../src/lib/api", () => ({
         ...overrides,
       });
     },
-    tableProps = function tableProps(
-      overrides: Partial<NotesTableProps> = {},
-    ): NotesTableProps {
+    tableProperties = function tableProperties(
+      overrides: Partial<NotesTableProperties> = {},
+    ): NotesTableProperties {
       return {
         collection: makeCollection({ id: 1, name: "Test" }),
         collectionId: 1,
@@ -149,12 +149,12 @@ vi.mock("../../src/lib/api", () => ({
       };
     },
     renderTable = function renderTable(
-      overrides: Partial<NotesTableProps> = {},
+      overrides: Partial<NotesTableProperties> = {},
     ) {
       return render(
         <MemoryRouter initialEntries={["/catalog/collections/1/view"]}>
           <HashProbe />
-          <NotesTable {...tableProps(overrides)} />
+          <NotesTable {...tableProperties(overrides)} />
         </MemoryRouter>,
       );
     },

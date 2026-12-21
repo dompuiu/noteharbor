@@ -2,10 +2,10 @@
 // Paints a source it has decoded. Define a resolving stand-in and hand back a
 // Restore function so each test can put the host state back.
 const stubImageDecode = function stubImageDecode(): () => void {
-  const proto = HTMLImageElement.prototype,
-    original = Object.getOwnPropertyDescriptor(proto, "decode");
+  const prototype = HTMLImageElement.prototype,
+    original = Object.getOwnPropertyDescriptor(prototype, "decode");
 
-  Object.defineProperty(proto, "decode", {
+  Object.defineProperty(prototype, "decode", {
     configurable: true,
     value: () => Promise.resolve(),
     writable: true,
@@ -13,11 +13,11 @@ const stubImageDecode = function stubImageDecode(): () => void {
 
   return () => {
     if (original) {
-      Object.defineProperty(proto, "decode", original);
+      Object.defineProperty(prototype, "decode", original);
       return;
     }
 
-    delete (proto as { decode?: unknown }).decode;
+    delete (prototype as { decode?: unknown }).decode;
   };
 };
 

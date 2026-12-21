@@ -1,6 +1,6 @@
 import type { CSSProperties, RefObject } from "react";
 
-interface ShowcaseNotePickerHeaderProps {
+interface ShowcaseNotePickerHeaderProperties {
   allVisibleSelected: boolean;
   catalogFinder: boolean;
   scrollbarWidth: number;
@@ -94,7 +94,7 @@ const withLeadingSpace = function withLeadingSpace(value: string): string {
     sortKey,
     onToggleSelectAll,
     onToggleSort,
-  }: ShowcaseNotePickerHeaderProps) {
+  }: ShowcaseNotePickerHeaderProperties) {
     const sortHeader = function sortHeader(
       key: string,
       label: string,

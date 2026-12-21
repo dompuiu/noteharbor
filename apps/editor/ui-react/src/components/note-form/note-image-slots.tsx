@@ -4,12 +4,12 @@ import ActionsMenu from "../actions-menu";
 import type { NoteImagesController } from "../../lib/use-note-images";
 import pastedImagesModule from "../../lib/pasted-images";
 
-interface NoteImageSlotsProps {
+interface NoteImageSlotsProperties {
   images: NoteImagesController;
   imagesGroupId: string;
 }
 
-interface NoteImageSlotCardProps {
+interface NoteImageSlotCardProperties {
   images: NoteImagesController;
   imagesGroupId: string;
   slot: ImageSlot;
@@ -36,7 +36,7 @@ interface BuildSlotActionsOptions {
   slotName: string;
 }
 
-interface ImageSlotHeaderMetaProps {
+interface ImageSlotHeaderMetaProperties {
   hasSlotAction: boolean;
   images: NoteImagesController;
   metaText: string;
@@ -194,7 +194,7 @@ const { hasEffectiveImage, imageSlots, pickImage, slotOriginLabel } =
     slot,
     slotActions,
     slotName,
-  }: ImageSlotHeaderMetaProps) {
+  }: ImageSlotHeaderMetaProperties) {
     return (
       <div className="image-slot-header-meta">
         {Boolean(metaText) && <p className="image-slot-meta">{metaText}</p>}
@@ -222,12 +222,12 @@ const { hasEffectiveImage, imageSlots, pickImage, slotOriginLabel } =
     images,
     imagesGroupId,
     slot,
-  }: NoteImageSlotCardProps) {
-    const inputRefs = useRef<Record<string, HTMLInputElement | null>>({}),
+  }: NoteImageSlotCardProperties) {
+    const inputReferences = useRef<Record<string, HTMLInputElement | null>>({}),
       // Whether the card was already focused when the pointer went down: a click
       // On an unfocused card only selects it, while a click on the selected card
       // Opens its file picker.
-      openPickerOnClickRef = useRef(false),
+      openPickerOnClickReference = useRef(false),
       currentImage = pickImage(images.currentImages, slot.type, slot.variant),
       pendingPreview = images.imagePreviews[slot.key],
       isDeleted = Boolean(images.deletedSlots[slot.key]),
@@ -240,7 +240,7 @@ const { hasEffectiveImage, imageSlots, pickImage, slotOriginLabel } =
         pendingImage: pendingFullImage,
       }),
       scrapedImageUrl = images.pendingScrapedImages[slot.key],
-      previewSrc = images.slotPreviewSrc(slot),
+      previewSource = images.slotPreviewSrc(slot),
       hasPendingFile = Boolean(pendingPreview),
       hasPendingImage = hasPendingFile || Boolean(scrapedImageUrl),
       hasExistingImage = Boolean(currentImage) && !isDeleted,
@@ -271,7 +271,7 @@ const { hasEffectiveImage, imageSlots, pickImage, slotOriginLabel } =
       content = slotContent({
         isDeleted,
         isPasteTarget,
-        previewSrc,
+        previewSrc: previewSource,
         slotName,
       });
 
@@ -287,7 +287,7 @@ const { hasEffectiveImage, imageSlots, pickImage, slotOriginLabel } =
             hasSlotAction={hasSlotAction}
             images={images}
             metaText={metaText}
-            previewSrc={previewSrc}
+            previewSrc={previewSource}
             slot={slot}
             slotActions={slotActions}
             slotName={slotName}
@@ -312,18 +312,18 @@ const { hasEffectiveImage, imageSlots, pickImage, slotOriginLabel } =
             // `detail` is 0 for keyboard and assistive activation, which opens
             // The picker on the already-selected card.
             const opensPicker =
-              event.detail === 0 || openPickerOnClickRef.current;
-            openPickerOnClickRef.current = false;
+              event.detail === 0 || openPickerOnClickReference.current;
+            openPickerOnClickReference.current = false;
             images.setActivePasteSlot(slot.key);
             // Clicking a button does not focus it on every platform, and paste
             // Needs the card to hold focus.
             event.currentTarget.focus();
             if (opensPicker) {
-              inputRefs.current[slot.key]?.click();
+              inputReferences.current[slot.key]?.click();
             }
           }}
           onPointerDown={(event) => {
-            openPickerOnClickRef.current =
+            openPickerOnClickReference.current =
               document.activeElement === event.currentTarget;
           }}
           onDragOver={(event) => {
@@ -368,7 +368,7 @@ const { hasEffectiveImage, imageSlots, pickImage, slotOriginLabel } =
             images.setSlotFile(slot, event.target.files?.[0])
           }
           ref={(element) => {
-            inputRefs.current[slot.key] = element;
+            inputReferences.current[slot.key] = element;
           }}
           type="file"
         />
@@ -378,7 +378,7 @@ const { hasEffectiveImage, imageSlots, pickImage, slotOriginLabel } =
   NoteImageSlots = function NoteImageSlots({
     images,
     imagesGroupId,
-  }: NoteImageSlotsProps) {
+  }: NoteImageSlotsProperties) {
     return (
       <div
         aria-labelledby={`${imagesGroupId}-label`}

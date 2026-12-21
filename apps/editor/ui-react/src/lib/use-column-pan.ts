@@ -40,13 +40,13 @@ const {
     isColumnPanTarget,
   } = tableColumnPanModule,
   useColumnPan = function useColumnPan({
-    measureDeps = [],
+    measureDeps: measureDependencies = [],
     onPanEnd,
     scrollRef,
   }: UseColumnPanOptions) {
-    const columnPanRef = useRef<ColumnPanState | undefined>(undefined),
-      suppressColumnPanClickRef = useRef<boolean>(false),
-      measureVersion = useDependencyVersion(measureDeps),
+    const columnPanReference = useRef<ColumnPanState | undefined>(undefined),
+      suppressColumnPanClickReference = useRef<boolean>(false),
+      measureVersion = useDependencyVersion(measureDependencies),
       [columnPanAvailable, setColumnPanAvailable] = useState<boolean>(false),
       // Returns the table scroller when the columns actually overflow, so
       // Panning is a no-op on a wide window.
@@ -123,7 +123,7 @@ const {
       ): void {
         // Clear first so a missed pointerup cannot leave a stale pending pan
         // That would suppress focus on a later, unrelated press.
-        columnPanRef.current = undefined;
+        columnPanReference.current = undefined;
         const scroller = columnScroller();
 
         if (
@@ -135,7 +135,7 @@ const {
           return;
         }
 
-        columnPanRef.current = {
+        columnPanReference.current = {
           active: false,
           pointerId: event.pointerId,
           startScrollLeft: scroller.scrollLeft,
@@ -150,7 +150,7 @@ const {
         // Press's default focus action keeps the active row's DOM focus, focus
         // Memory, and highlight intact. The follow-up click is unaffected, so
         // Ordinary clicks still fire; a completed pan swallows its own click.
-        if (columnPanRef.current) {
+        if (columnPanReference.current) {
           event.preventDefault();
         }
       },
@@ -180,7 +180,7 @@ const {
       handleColumnPanPointerMove = function handleColumnPanPointerMove(
         event: ReactPointerEvent<HTMLDivElement>,
       ): void {
-        const pan = columnPanRef.current,
+        const pan = columnPanReference.current,
           scroller = scrollRef.current,
           deltaX = event.clientX - (pan?.startX ?? 0);
 
@@ -204,7 +204,7 @@ const {
       handleColumnPanPointerEnd = function handleColumnPanPointerEnd(
         event?: ReactPointerEvent<HTMLDivElement>,
       ): void {
-        const pan = columnPanRef.current;
+        const pan = columnPanReference.current;
 
         if (
           !pan ||
@@ -217,13 +217,13 @@ const {
           // The drag finishes with a click on whatever was under the pointer;
           // Swallow that one click so a pan ending on a row does not open the
           // Note. The timer clears the flag if no click follows.
-          suppressColumnPanClickRef.current = true;
+          suppressColumnPanClickReference.current = true;
           setTimeout(() => {
-            suppressColumnPanClickRef.current = false;
+            suppressColumnPanClickReference.current = false;
           }, 0);
         }
 
-        columnPanRef.current = undefined;
+        columnPanReference.current = undefined;
         // A pan captures the pointer to the scroller, so the row's mouseup may
         // Never run. Let the screen reset any press flag it keeps.
         onPanEnd?.();
@@ -232,11 +232,11 @@ const {
       handleColumnPanClickCapture = function handleColumnPanClickCapture(
         event: ReactMouseEvent<HTMLDivElement>,
       ): void {
-        if (!suppressColumnPanClickRef.current) {
+        if (!suppressColumnPanClickReference.current) {
           return;
         }
 
-        suppressColumnPanClickRef.current = false;
+        suppressColumnPanClickReference.current = false;
         event.preventDefault();
         event.stopPropagation();
       };
@@ -247,7 +247,7 @@ const {
     // Touches refs, so the first render's copy stays correct.
     {
       const endPanOnBlur = useEffectEvent(() => {
-        if (columnPanRef.current) {
+        if (columnPanReference.current) {
           handleColumnPanPointerEnd();
         }
       });

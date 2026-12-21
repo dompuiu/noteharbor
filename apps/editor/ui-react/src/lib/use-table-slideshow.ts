@@ -500,7 +500,7 @@ const {
     // It removes the note. The route-sync effect is the single place that reacts
     // To a route whose note has left the list, so it consumes this intent and
     // Moves the slideshow on rather than bouncing to the Table.
-    const pendingSlideshowLandingRef = useRef<
+    const pendingSlideshowLandingReference = useRef<
         PendingSlideshowLanding | undefined
       >(undefined),
       // The note list encoded in a slideshow URL (filter + sort snapshot taken
@@ -723,7 +723,7 @@ const {
           loading,
           navigateToTableRoute,
           notes,
-          pendingSlideshowLandingRef,
+          pendingSlideshowLandingRef: pendingSlideshowLandingReference,
           slideshowBaseNotes,
           slideshowRoute,
         });
@@ -751,7 +751,7 @@ const {
       navigateToTableRoute,
       openPreview,
       openSlideshow,
-      pendingSlideshowLandingRef,
+      pendingSlideshowLandingRef: pendingSlideshowLandingReference,
       slideshowFilterConditions,
       slideshowIndex,
       slideshowNotes,

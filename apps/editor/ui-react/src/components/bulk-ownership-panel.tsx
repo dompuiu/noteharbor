@@ -6,7 +6,7 @@ import type DomainTypes from "../types/domain";
 // Bar carries a single action instead of a pair of buttons that both write the
 // Moment they are clicked. The Table screen owns the write and its refetch;
 // This panel only holds the staged choice.
-interface BulkOwnershipPanelProps {
+interface BulkOwnershipPanelProperties {
   anchorRef: RefObject<Element | null>;
   error?: string;
   notes?: DomainTypes.Note[];
@@ -15,7 +15,7 @@ interface BulkOwnershipPanelProps {
   saving?: boolean;
 }
 
-interface BulkOwnershipOptionCopyProps {
+interface BulkOwnershipOptionCopyProperties {
   content: string;
   count: number;
   hintId: string;
@@ -23,7 +23,7 @@ interface BulkOwnershipOptionCopyProps {
   selectedCount: number;
 }
 
-interface BulkOwnershipOptionProps {
+interface BulkOwnershipOptionProperties {
   count: number;
   firstOptionRef: RefObject<HTMLInputElement | null>;
   groupId: string;
@@ -57,12 +57,12 @@ const pluralSuffix = function pluralSuffix(count: number): string {
     }
     return `Selected notes will be marked ${ownershipWord(staged)}.`;
   },
-  optionRef = function optionRef(
+  optionReference = function optionReference(
     index: number,
-    firstOptionRef: RefObject<HTMLInputElement | null>,
+    firstOptionReference: RefObject<HTMLInputElement | null>,
   ): RefObject<HTMLInputElement | null> | undefined {
     if (index === 0) {
-      return firstOptionRef;
+      return firstOptionReference;
     }
     return;
   },
@@ -72,7 +72,7 @@ const pluralSuffix = function pluralSuffix(count: number): string {
     hintId,
     label,
     selectedCount,
-  }: BulkOwnershipOptionCopyProps) {
+  }: BulkOwnershipOptionCopyProperties) {
     return (
       <span className="bulk-ownership-option-copy">
         <span className="bulk-ownership-option-label">{label}</span>
@@ -94,9 +94,9 @@ const pluralSuffix = function pluralSuffix(count: number): string {
     selectedCount,
     staged,
     value,
-  }: BulkOwnershipOptionProps) {
+  }: BulkOwnershipOptionProperties) {
     const hintId = `${groupId}-${optionKey}-hint`,
-      resolvedRef = optionRef(index, firstOptionRef),
+      resolvedReference = optionReference(index, firstOptionRef),
       content = ownershipWord(value);
     return (
       <label className="bulk-ownership-option">
@@ -107,7 +107,7 @@ const pluralSuffix = function pluralSuffix(count: number): string {
           disabled={saving}
           name={groupId}
           onChange={() => onChange(value)}
-          ref={resolvedRef}
+          ref={resolvedReference}
           type="radio"
         />
         <BulkOwnershipOptionCopy
@@ -127,8 +127,8 @@ const pluralSuffix = function pluralSuffix(count: number): string {
     onApply,
     onClose,
     saving = false,
-  }: BulkOwnershipPanelProps) {
-    const firstOptionRef = useRef<HTMLInputElement | null>(null),
+  }: BulkOwnershipPanelProperties) {
+    const firstOptionReference = useRef<HTMLInputElement | null>(null),
       groupId = useId(),
       [staged, setStaged] = useState<boolean | undefined>(),
       selectedCount = notes.length,
@@ -147,7 +147,7 @@ const pluralSuffix = function pluralSuffix(count: number): string {
         anchorRef={anchorRef}
         announcer={resolvedAnnouncer}
         error={error}
-        focusRef={firstOptionRef}
+        focusRef={firstOptionReference}
         id="bulk-ownership-panel"
         onClose={onClose}
         onPrimary={() => {
@@ -173,7 +173,7 @@ const pluralSuffix = function pluralSuffix(count: number): string {
           {options.map((option, index) => (
             <BulkOwnershipOption
               count={option.count}
-              firstOptionRef={firstOptionRef}
+              firstOptionRef={firstOptionReference}
               groupId={groupId}
               index={index}
               key={option.key}

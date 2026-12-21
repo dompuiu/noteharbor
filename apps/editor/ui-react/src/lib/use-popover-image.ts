@@ -34,7 +34,7 @@ const { fileNameFromPath } = slideshowPreviewModule,
   showIfLatestSource = function showIfLatestSource(
     context: ShowSequenceContext,
     seq: number,
-    src: string | undefined,
+    source: string | undefined,
   ): void {
     const isLatest = seq === context.requestSeqRef.current;
 
@@ -46,10 +46,10 @@ const { fileNameFromPath } = slideshowPreviewModule,
     }
 
     context.shownSeqRef.current = seq;
-    context.setDisplayedSrc(src || undefined);
+    context.setDisplayedSrc(source || undefined);
   },
   probeImageSource = function probeImageSource(
-    src: string,
+    source: string,
     warmed: HTMLImageElement | undefined,
   ): HTMLImageElement {
     let probe;
@@ -63,7 +63,7 @@ const { fileNameFromPath } = slideshowPreviewModule,
     probe.fetchPriority = "high";
 
     if (probe !== warmed) {
-      probe.src = src;
+      probe.src = source;
     }
 
     return probe;
@@ -87,17 +87,17 @@ const { fileNameFromPath } = slideshowPreviewModule,
     }
   },
   scheduleSourceDisplay = function scheduleSourceDisplay(
-    src: string,
+    source: string,
     show: () => void,
   ): void {
-    const warmed = getPreloadedImage(src);
+    const warmed = getPreloadedImage(source);
 
     if (warmed?.complete && warmed.naturalWidth > 0) {
       show();
       return;
     }
 
-    showWhenProbed(probeImageSource(src, warmed), show);
+    showWhenProbed(probeImageSource(source, warmed), show);
   },
   usePopoverImage = function usePopoverImage({
     src,
@@ -106,13 +106,13 @@ const { fileNameFromPath } = slideshowPreviewModule,
     src: string | undefined;
     thumb: string | undefined;
   }): PopoverImage {
-    const requestSeqRef = useRef(0),
-      shownSeqRef = useRef(0),
-      keyHeldRef = useRef(false),
-      [displayedSrc, setDisplayedSrc] = useState<string | undefined>(),
+    const requestSeqReference = useRef(0),
+      shownSeqReference = useRef(0),
+      keyHeldReference = useRef(false),
+      [displayedSource, setDisplayedSource] = useState<string | undefined>(),
       [failedImage, setFailedImage] = useState<FailedImage | undefined>(),
       hasSource = Boolean(src),
-      fullLoaded = hasSource && displayedSrc === src,
+      fullLoaded = hasSource && displayedSource === src,
       // A scan whose row exists but whose file has gone renders the browser's
       // Broken-image glyph. Folding that into the same missing-image state as an
       // Absent side means the collector sees one honest answer either way. The
@@ -127,13 +127,13 @@ const { fileNameFromPath } = slideshowPreviewModule,
     // But an older one never replaces a newer one. Once the key is released only
     // The latest source may paint, so the plates stop where the user let go.
     useLayoutEffect(() => {
-      requestSeqRef.current += 1;
-      const seq = requestSeqRef.current,
+      requestSeqReference.current += 1;
+      const seq = requestSeqReference.current,
         context: ShowSequenceContext = {
-          keyHeldRef,
-          requestSeqRef,
-          setDisplayedSrc,
-          shownSeqRef,
+          keyHeldRef: keyHeldReference,
+          requestSeqRef: requestSeqReference,
+          setDisplayedSrc: setDisplayedSource,
+          shownSeqRef: shownSeqReference,
         },
         show = () => showIfLatestSource(context, seq, src);
 
@@ -150,7 +150,7 @@ const { fileNameFromPath } = slideshowPreviewModule,
 
     useLayoutEffect(() => {
       const release = function release() {
-        keyHeldRef.current = false;
+        keyHeldReference.current = false;
       };
 
       addEventListener("keyup", release);
@@ -182,7 +182,10 @@ const { fileNameFromPath } = slideshowPreviewModule,
         isStillDecoding = function isStillDecoding(event: {
           repeat: boolean;
         }): boolean {
-          return event.repeat && shownSeqRef.current < requestSeqRef.current;
+          return (
+            event.repeat &&
+            shownSeqReference.current < requestSeqReference.current
+          );
         },
         pageWithKey = function pageWithKey(
           event: KeyboardEvent,
@@ -203,14 +206,14 @@ const { fileNameFromPath } = slideshowPreviewModule,
         fileNameValue = "";
       }
       return {
-        displayedSrc,
+        displayedSrc: displayedSource,
         failImage,
         fileName: fileNameValue,
         fullLoaded,
         hasImage,
         hasSource,
         imageFailed,
-        keyHeldRef,
+        keyHeldRef: keyHeldReference,
         pageWithKey,
       };
     }

@@ -123,7 +123,9 @@ const THUMB_PREVIEW_MARGIN = 8,
   useThumbPreview = function useThumbPreview({
     tableScrollRef,
   }: UseThumbPreviewOptions) {
-    const thumbPreviewElementMapRef = useRef(new Map<number, HTMLElement>()),
+    const thumbPreviewElementMapReference = useRef(
+        new Map<number, HTMLElement>(),
+      ),
       [thumbPreviewState, setThumbPreviewState] = useState<
         ThumbPreviewState | undefined
       >();
@@ -138,7 +140,7 @@ const THUMB_PREVIEW_MARGIN = 8,
           setThumbPreviewState,
           state: thumbPreviewState,
           tableScrollRef,
-          thumbPreviewElementMapRef,
+          thumbPreviewElementMapRef: thumbPreviewElementMapReference,
         }),
       [tableScrollRef, thumbPreviewState],
     );
@@ -160,7 +162,7 @@ const THUMB_PREVIEW_MARGIN = 8,
         hideThumbPreview,
         setThumbPreviewState,
         showThumbPreview,
-        thumbPreviewElementMapRef,
+        thumbPreviewElementMapRef: thumbPreviewElementMapReference,
         thumbPreviewState,
       };
     }

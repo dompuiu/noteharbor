@@ -14,7 +14,7 @@ interface ShowcaseNameOption extends SelectOption {
   value: string;
 }
 
-interface ShowcaseNameFieldProps {
+interface ShowcaseNameFieldProperties {
   deletingSuggestionId?: number;
   label: string;
   onChange: (name: string) => void;
@@ -47,7 +47,7 @@ const showcaseUsage = function showcaseUsage(suggestion: DomainTypes.Category) {
     suggestions = [],
     suggestionsLabel = "Name suggestions",
     value,
-  }: ShowcaseNameFieldProps) {
+  }: ShowcaseNameFieldProperties) {
     const options: ShowcaseNameOption[] = suggestions.map((suggestion) => ({
         ariaLabel: suggestionLabel(suggestion),
         label: suggestion.name,

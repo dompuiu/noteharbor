@@ -15,9 +15,11 @@ const { getTableColumn, tagsColumnKey } = tableColumnsModule,
     getTableColumn("denomination")!,
     getTableColumn(tagsColumnKey)!,
   ],
-  renderBar = function renderBar(props: Partial<FilterBarProps> = {}) {
+  renderBar = function renderBar(
+    properties: Partial<FilterBarProperties> = {},
+  ) {
     const onConditionsChange =
-        vi.fn<NonNullable<FilterBarProps["onConditionsChange"]>>(),
+        vi.fn<NonNullable<FilterBarProperties["onConditionsChange"]>>(),
       view = render(
         <MemoryRouter>
           <TableFilterBar
@@ -26,19 +28,19 @@ const { getTableColumn, tagsColumnKey } = tableColumnsModule,
             onConditionsChange={onConditionsChange}
             searchColumns={searchColumns}
             tagNames={["Silver", "Gold"]}
-            {...props}
+            {...properties}
           />
         </MemoryRouter>,
       );
     return { ...view, onConditionsChange };
   },
   findUpdater = function findUpdater(
-    fn: unknown,
+    function_: unknown,
   ): DomainTypes.FilterCondition[] {
-    expect(fn).toBeTypeOf("function");
+    expect(function_).toBeTypeOf("function");
 
     return (
-      fn as (
+      function_ as (
         current: DomainTypes.FilterCondition[],
       ) => DomainTypes.FilterCondition[]
     )([]);
@@ -67,7 +69,7 @@ const { getTableColumn, tagsColumnKey } = tableColumnsModule,
     });
   };
 
-type FilterBarProps = ComponentProps<typeof TableFilterBar>;
+type FilterBarProperties = ComponentProps<typeof TableFilterBar>;
 
 describe("table filter bar tag suggestions", () => {
   test("opens on typing, picks a suggestion, and stays queryable", async () => {

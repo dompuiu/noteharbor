@@ -7,7 +7,7 @@ interface TagsFieldHandle {
   focus: () => void;
   select: () => void;
 }
-interface NoteTagsSectionProps {
+interface NoteTagsSectionProperties {
   inputProps: InputHTMLAttributes<HTMLInputElement>;
   onChange: (tags: string[]) => void;
   onSearch: (query: string) => void;
@@ -28,7 +28,7 @@ const { TagsField } = tagsFieldModule,
     suggestions,
     tagCloudQuery,
     tagsFieldRef,
-  }: NoteTagsSectionProps) {
+  }: NoteTagsSectionProperties) {
     return (
       <div className="field-block full-span">
         <TagsField

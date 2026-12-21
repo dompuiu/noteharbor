@@ -52,7 +52,7 @@ const { exportArchive, getOperationStatus, importArchive } = apiModule,
   renderImportScreen = function renderImportScreen(
     overrides: Partial<ComponentProps<typeof ImportScreen>> = {},
   ) {
-    const props: ComponentProps<typeof ImportScreen> = {
+    const properties: ComponentProps<typeof ImportScreen> = {
       collections,
       collectionsError: "",
       loadingCollections: false,
@@ -64,12 +64,12 @@ const { exportArchive, getOperationStatus, importArchive } = apiModule,
 
     render(
       <MemoryRouter initialEntries={["/catalog/import-export"]}>
-        <ImportScreen {...props} />
+        <ImportScreen {...properties} />
         <LocationProbe />
       </MemoryRouter>,
     );
 
-    return props;
+    return properties;
   },
   renderReadyImportScreen = async function renderReadyImportScreen() {
     renderImportScreen();

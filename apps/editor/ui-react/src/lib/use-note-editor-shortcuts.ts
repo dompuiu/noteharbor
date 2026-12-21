@@ -211,10 +211,10 @@ const { isEditableElement } = editableElementModule,
     scrapeConflictOpen,
     shortcutsDisabled,
   }: UseNoteEditorShortcutsOptions): void {
-    const saveRequestRef = useRef(onSaveRequest);
+    const saveRequestReference = useRef(onSaveRequest);
 
     useEffect(() => {
-      saveRequestRef.current = onSaveRequest;
+      saveRequestReference.current = onSaveRequest;
     }, [onSaveRequest]);
 
     useWindowShortcuts([
@@ -244,7 +244,7 @@ const { isEditableElement } = editableElementModule,
           onAddBefore,
           onDelete,
           positionInvalid,
-          requestSave: (intent) => saveRequestRef.current(intent),
+          requestSave: (intent) => saveRequestReference.current(intent),
           saving,
           scrapeConflictOpen,
           shortcutsDisabled,

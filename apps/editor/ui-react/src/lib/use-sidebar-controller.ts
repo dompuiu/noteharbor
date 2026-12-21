@@ -57,15 +57,15 @@ const { CATALOG_ROUTES, NEW_COLLECTION_ID, SHOWCASE_ROUTES } = routesModule,
   { ownsPrintableShortcut } = editableElementModule,
   takeReturnFocus = function takeReturnFocus(
     isRestoreFocus: boolean,
-    returnFocusRef: { current: HTMLElement | undefined },
+    returnFocusReference: { current: HTMLElement | undefined },
   ): HTMLElement | undefined {
     let returnFocus;
     if (isRestoreFocus) {
-      returnFocus = returnFocusRef.current;
+      returnFocus = returnFocusReference.current;
     } else {
       returnFocus = undefined;
     }
-    returnFocusRef.current = undefined;
+    returnFocusReference.current = undefined;
     return returnFocus;
   },
   doesRestoreReturnFocus = function doesRestoreReturnFocus(
@@ -80,10 +80,10 @@ const { CATALOG_ROUTES, NEW_COLLECTION_ID, SHOWCASE_ROUTES } = routesModule,
     return false;
   },
   focusPageFallback = function focusPageFallback(
-    pageFocusRef: { current: HTMLElement | null } | undefined,
+    pageFocusReference: { current: HTMLElement | null } | undefined,
   ): void {
-    if (pageFocusRef?.current) {
-      pageFocusRef.current.focus({ preventScroll: true });
+    if (pageFocusReference?.current) {
+      pageFocusReference.current.focus({ preventScroll: true });
       return;
     }
     if (document.activeElement instanceof HTMLElement) {
@@ -133,10 +133,13 @@ const { CATALOG_ROUTES, NEW_COLLECTION_ID, SHOWCASE_ROUTES } = routesModule,
   },
   stopFromActiveElement = function stopFromActiveElement(
     cursorStops: CursorStop[],
-    navRef: { current: HTMLElement | null },
+    navReference: { current: HTMLElement | null },
   ): CursorItemStop | undefined {
     const active = document.activeElement;
-    if (!(active instanceof Element) || !navRef.current?.contains(active)) {
+    if (
+      !(active instanceof Element) ||
+      !navReference.current?.contains(active)
+    ) {
       return;
     }
     {
@@ -357,17 +360,17 @@ const { CATALOG_ROUTES, NEW_COLLECTION_ID, SHOWCASE_ROUTES } = routesModule,
       isDragActive = draggedRow != undefined,
       // One reorder request at a time: a second request built from the same list
       // Would overwrite the first with a stale order when both land.
-      reorderInFlightRef = useRef(false),
-      navRef = useRef<HTMLElement | null>(null),
-      linksRef = useRef<(HTMLElement | null)[]>([]),
+      reorderInFlightReference = useRef(false),
+      navReference = useRef<HTMLElement | null>(null),
+      linksReference = useRef<(HTMLElement | null)[]>([]),
       // The control that held focus when "b" opened the rail. Escape hands focus
       // Back to it so opening the menu never loses the page's place, whether that
       // Was a table row, the selection bar, or another control.
-      returnFocusRef = useRef<HTMLElement | undefined>(undefined),
+      returnFocusReference = useRef<HTMLElement | undefined>(undefined),
       // After a keyboard move or jump the provider reconciles the order, which
       // Rebuilds the stops. Park the moved row so the next render can land the
       // Cursor on that row's link in its new place.
-      pendingMoveFocusRef = useRef<RowTarget | undefined>(undefined),
+      pendingMoveFocusReference = useRef<RowTarget | undefined>(undefined),
       groups = sidebarGroups({ collections, pendingCollection, showcases }),
       cursorStops: CursorStop[] = cursorStopsFor(groups),
       stopIndexByKey = new Map(
@@ -380,7 +383,7 @@ const { CATALOG_ROUTES, NEW_COLLECTION_ID, SHOWCASE_ROUTES } = routesModule,
     useSidebarCursorEffects({
       cursorIndex,
       cursorStops,
-      linksRef,
+      linksRef: linksReference,
       setCursorIndex,
     });
 
@@ -432,7 +435,10 @@ const { CATALOG_ROUTES, NEW_COLLECTION_ID, SHOWCASE_ROUTES } = routesModule,
           restoreFocus = false,
         }: { restoreFocus?: boolean } = {}): void {
           setCursorIndex(undefined);
-          const returnFocus = takeReturnFocus(restoreFocus, returnFocusRef);
+          const returnFocus = takeReturnFocus(
+            restoreFocus,
+            returnFocusReference,
+          );
           if (returnFocus && doesRestoreReturnFocus(returnFocus)) {
             return;
           }
@@ -451,13 +457,13 @@ const { CATALOG_ROUTES, NEW_COLLECTION_ID, SHOWCASE_ROUTES } = routesModule,
         },
         openCursor = function openCursor() {
           const active = document.activeElement;
-          if (isPageFocus(active, navRef.current)) {
-            returnFocusRef.current = active;
+          if (isPageFocus(active, navReference.current)) {
+            returnFocusReference.current = active;
           } else {
-            returnFocusRef.current = undefined;
+            returnFocusReference.current = undefined;
           }
 
-          navRef.current?.focus({ preventScroll: true });
+          navReference.current?.focus({ preventScroll: true });
 
           if (cursorIndex != undefined) {
             return;
@@ -494,7 +500,7 @@ const { CATALOG_ROUTES, NEW_COLLECTION_ID, SHOWCASE_ROUTES } = routesModule,
           }
 
           if (cursorIndex == undefined) {
-            linksRef.current[nextIndex]?.focus({ preventScroll: true });
+            linksReference.current[nextIndex]?.focus({ preventScroll: true });
             return;
           }
 
@@ -511,11 +517,11 @@ const { CATALOG_ROUTES, NEW_COLLECTION_ID, SHOWCASE_ROUTES } = routesModule,
           scope: RowScope,
           rowId: number | string | undefined,
         ): void {
-          pendingMoveFocusRef.current = undefined;
+          pendingMoveFocusReference.current = undefined;
           toast(REORDER_FAILURE_MESSAGE, "danger");
 
           const active = document.activeElement,
-            isFocusIsSettled = isPageFocus(active, navRef.current);
+            isFocusIsSettled = isPageFocus(active, navReference.current);
 
           if (!isFocusIsSettled) {
             focusRowAfterMove(scope, rowId);
@@ -582,11 +588,11 @@ const { CATALOG_ROUTES, NEW_COLLECTION_ID, SHOWCASE_ROUTES } = routesModule,
           ids: number[],
           reorder: (ids: number[]) => Promise<unknown>,
         ): Promise<boolean | undefined> {
-          if (reorderInFlightRef.current) {
+          if (reorderInFlightReference.current) {
             return;
           }
 
-          reorderInFlightRef.current = true;
+          reorderInFlightReference.current = true;
           let isLanded: boolean;
 
           try {
@@ -595,7 +601,7 @@ const { CATALOG_ROUTES, NEW_COLLECTION_ID, SHOWCASE_ROUTES } = routesModule,
           } catch {
             isLanded = false;
           }
-          reorderInFlightRef.current = false;
+          reorderInFlightReference.current = false;
           return isLanded;
         },
         listFor = function listFor(scope: RowScope): { id: number }[] {
@@ -645,7 +651,7 @@ const { CATALOG_ROUTES, NEW_COLLECTION_ID, SHOWCASE_ROUTES } = routesModule,
             return;
           }
 
-          pendingMoveFocusRef.current = undefined;
+          pendingMoveFocusReference.current = undefined;
 
           if (landed === false) {
             reportReorderFailure(scope, id);
@@ -687,7 +693,7 @@ const { CATALOG_ROUTES, NEW_COLLECTION_ID, SHOWCASE_ROUTES } = routesModule,
           direction: number,
           { jump = false }: { jump?: boolean } = {},
         ): Promise<void> {
-          if (reorderInFlightRef.current) {
+          if (reorderInFlightReference.current) {
             return;
           }
 
@@ -699,7 +705,7 @@ const { CATALOG_ROUTES, NEW_COLLECTION_ID, SHOWCASE_ROUTES } = routesModule,
             return;
           }
 
-          pendingMoveFocusRef.current = rowTarget(item);
+          pendingMoveFocusReference.current = rowTarget(item);
           await runMoveOrder({ id, order, scope });
         },
         // The Shift+↑/↓ row comes from the keyboard cursor, or from a row that
@@ -725,7 +731,7 @@ const { CATALOG_ROUTES, NEW_COLLECTION_ID, SHOWCASE_ROUTES } = routesModule,
           if (cursorIndex != undefined) {
             return stopFromCursorIndex(cursorStops, cursorIndex);
           }
-          return stopFromActiveElement(cursorStops, navRef);
+          return stopFromActiveElement(cursorStops, navReference);
         },
         handleEscape = function handleEscape(
           event: KeyboardEvent,
@@ -834,7 +840,7 @@ const { CATALOG_ROUTES, NEW_COLLECTION_ID, SHOWCASE_ROUTES } = routesModule,
       useLandPendingMoveFocus({
         collections,
         focusRowAfterMove,
-        pendingMoveFocusRef,
+        pendingMoveFocusRef: pendingMoveFocusReference,
         showcases,
       });
 
@@ -842,7 +848,7 @@ const { CATALOG_ROUTES, NEW_COLLECTION_ID, SHOWCASE_ROUTES } = routesModule,
         handleCursorKey,
         handleEscape,
         handleJump: doesHandleJump,
-        navRef,
+        navRef: navReference,
       });
 
       // Any route change away from a draft (browser back, typed URL, Cancel's
@@ -868,7 +874,7 @@ const { CATALOG_ROUTES, NEW_COLLECTION_ID, SHOWCASE_ROUTES } = routesModule,
         ) {
           if (
             event.target instanceof Node &&
-            navRef.current?.contains(event.target)
+            navReference.current?.contains(event.target)
           ) {
             return;
           }
@@ -894,10 +900,10 @@ const { CATALOG_ROUTES, NEW_COLLECTION_ID, SHOWCASE_ROUTES } = routesModule,
         handleActionClick,
         handleLinkClick,
         leaveDropTarget,
-        linksRef,
+        linksRef: linksReference,
         moveBounds,
         moveRow,
-        navRef,
+        navRef: navReference,
         pinIndex,
         pinned,
         setCursorIndex,

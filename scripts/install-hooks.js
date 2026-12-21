@@ -15,12 +15,12 @@ import nodePath from "node:path";
 
 const functions = {
     /**
-    @param {string[]} args
+    @param {string[]} arguments_
     @returns {string}
     */
-    git: function git(args) {
-      return execFileSync("git", args, {
-        cwd: repoRoot,
+    git: function git(arguments_) {
+      return execFileSync("git", arguments_, {
+        cwd: repositoryRoot,
         encoding: "utf8",
         stdio: ["ignore", "pipe", "ignore"],
       }).trim();
@@ -28,7 +28,7 @@ const functions = {
   },
   { git } = functions,
   { join, resolve } = nodePath,
-  repoRoot = resolve(import.meta.dirname, ".."),
+  repositoryRoot = resolve(import.meta.dirname, ".."),
   HOOK_FILE_MODE = 0o755;
 
 let isGitCheckout = true;
@@ -50,7 +50,7 @@ if (isGitCheckout) {
     ".githooks/post-checkout",
     ".githooks/pre-push",
   ]) {
-    const path = join(repoRoot, file);
+    const path = join(repositoryRoot, file);
     if (existsSync(path)) {
       chmodSync(path, HOOK_FILE_MODE);
     }

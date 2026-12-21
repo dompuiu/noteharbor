@@ -119,7 +119,7 @@ const { appendChildren, reorderNodeTree, updateNodeTree } = showcaseTreeModule,
     toastHost,
   }: UseShowcaseTreeOptions) {
     const [nodes, setNodes] = useState<DomainTypes.ShowcaseNode[]>([]),
-      nodesRef = useRef(nodes),
+      nodesReference = useRef(nodes),
       [categories, setCategories] = useState<DomainTypes.Category[]>([]),
       [loading, setLoading] = useState(true),
       [loadError, setLoadError] = useState(""),
@@ -132,7 +132,7 @@ const { appendChildren, reorderNodeTree, updateNodeTree } = showcaseTreeModule,
       loadKey = `${showcaseId}:${loadAttempt}`;
 
     useEffect(() => {
-      nodesRef.current = nodes;
+      nodesReference.current = nodes;
     }, [nodes]);
 
     prepareLoadState({
@@ -247,7 +247,7 @@ const { appendChildren, reorderNodeTree, updateNodeTree } = showcaseTreeModule,
             desired = placedIds({
               afterId,
               createdIds,
-              nodes: nodesRef.current,
+              nodes: nodesReference.current,
               parentId,
             });
 
@@ -301,7 +301,7 @@ const { appendChildren, reorderNodeTree, updateNodeTree } = showcaseTreeModule,
         loadError,
         loading,
         nodes,
-        nodesRef,
+        nodesRef: nodesReference,
         placeCreated,
         refreshCategoryPool,
         replaceServerNode,

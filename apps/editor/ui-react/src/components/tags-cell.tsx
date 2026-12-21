@@ -195,14 +195,14 @@ const { tableTagClass } = tagChipPlanModule,
     onApplyFilter,
     tagPlan,
     tags,
-  }: TagsCellProps) {
-    const containerRef = useRef<HTMLDivElement | null>(null),
-      triggerRef = useRef<HTMLButtonElement | null>(null),
-      popoverRef = useRef<HTMLDivElement | null>(null),
-      openTimeoutRef = useRef<ReturnType<typeof setTimeout> | undefined>(
+  }: TagsCellProperties) {
+    const containerReference = useRef<HTMLDivElement | null>(null),
+      triggerReference = useRef<HTMLButtonElement | null>(null),
+      popoverReference = useRef<HTMLDivElement | null>(null),
+      openTimeoutReference = useRef<ReturnType<typeof setTimeout> | undefined>(
         undefined,
       ),
-      closeTimeoutRef = useRef<ReturnType<typeof setTimeout> | undefined>(
+      closeTimeoutReference = useRef<ReturnType<typeof setTimeout> | undefined>(
         undefined,
       ),
       [isOpen, setIsOpen] = useState(false),
@@ -213,16 +213,16 @@ const { tableTagClass } = tagChipPlanModule,
           }
         | undefined
       >(),
-      popoverHeightRef = useRef<number | undefined>(undefined);
+      popoverHeightReference = useRef<number | undefined>(undefined);
 
     useEffect(() => {
       if (!isOpen) {
-        popoverHeightRef.current = undefined;
+        popoverHeightReference.current = undefined;
         return;
       }
 
       const updatePosition = function updatePosition() {
-        const trigger = triggerRef.current;
+        const trigger = triggerReference.current;
 
         if (!trigger) {
           setIsOpen(false);
@@ -238,7 +238,7 @@ const { tableTagClass } = tagChipPlanModule,
             // Still avoids running off-screen; the layout effect below corrects
             // `top` using the real height as soon as it's known.
             height =
-              popoverHeightRef.current ??
+              popoverHeightReference.current ??
               Math.min(
                 tagsPopoverMaxHeight,
                 window.innerHeight - tagsPopoverEdge * 2,
@@ -265,22 +265,22 @@ const { tableTagClass } = tagChipPlanModule,
     useLayoutEffect(() => {
       repositionPopover({
         isOpen,
-        popoverHeightRef,
+        popoverHeightRef: popoverHeightReference,
         popoverPosition,
-        popoverRef,
+        popoverRef: popoverReference,
         setPopoverPosition,
-        triggerRef,
+        triggerRef: triggerReference,
       });
     }, [isOpen, popoverPosition]);
 
     useEffect(
       () => () => {
-        if (openTimeoutRef.current) {
-          clearTimeout(openTimeoutRef.current);
+        if (openTimeoutReference.current) {
+          clearTimeout(openTimeoutReference.current);
         }
 
-        if (closeTimeoutRef.current) {
-          clearTimeout(closeTimeoutRef.current);
+        if (closeTimeoutReference.current) {
+          clearTimeout(closeTimeoutReference.current);
         }
       },
       [],
@@ -288,32 +288,32 @@ const { tableTagClass } = tagChipPlanModule,
 
     {
       const cancelScheduledOpen = function cancelScheduledOpen() {
-          if (!openTimeoutRef.current) {
+          if (!openTimeoutReference.current) {
             return;
           }
 
-          clearTimeout(openTimeoutRef.current);
-          openTimeoutRef.current = undefined;
+          clearTimeout(openTimeoutReference.current);
+          openTimeoutReference.current = undefined;
         },
         cancelScheduledClose = function cancelScheduledClose() {
-          if (!closeTimeoutRef.current) {
+          if (!closeTimeoutReference.current) {
             return;
           }
 
-          clearTimeout(closeTimeoutRef.current);
-          closeTimeoutRef.current = undefined;
+          clearTimeout(closeTimeoutReference.current);
+          closeTimeoutReference.current = undefined;
         },
         handleTriggerMouseEnter = function handleTriggerMouseEnter() {
           cancelScheduledClose();
           cancelScheduledOpen();
-          openTimeoutRef.current = setTimeout(() => {
+          openTimeoutReference.current = setTimeout(() => {
             setIsOpen(true);
           }, tagsPopoverOpenDelay);
         },
         handleMouseLeave = function handleMouseLeave() {
           cancelScheduledOpen();
           cancelScheduledClose();
-          closeTimeoutRef.current = setTimeout(() => {
+          closeTimeoutReference.current = setTimeout(() => {
             setIsOpen(false);
           }, tagsPopoverCloseDelay);
         },
@@ -341,7 +341,9 @@ const { tableTagClass } = tagChipPlanModule,
           }
 
           const firstButton =
-            popoverRef.current?.querySelector<HTMLButtonElement>("button");
+            popoverReference.current?.querySelector<HTMLButtonElement>(
+              "button",
+            );
 
           if (!firstButton) {
             return;
@@ -358,9 +360,9 @@ const { tableTagClass } = tagChipPlanModule,
         ) {
           handlePopoverKeyDownEvent({
             event,
-            popoverRef,
+            popoverRef: popoverReference,
             setIsOpen,
-            triggerRef,
+            triggerRef: triggerReference,
           });
         };
 
@@ -370,7 +372,7 @@ const { tableTagClass } = tagChipPlanModule,
           visibleTags: tags,
         };
         return (
-          <div className="tag-list tag-list-clip" ref={containerRef}>
+          <div className="tag-list tag-list-clip" ref={containerReference}>
             {tags.length === 0 && <span className="muted">-</span>}
             {visibleTags.map((tag) => (
               <button
@@ -398,7 +400,7 @@ const { tableTagClass } = tagChipPlanModule,
                   onMouseDown={handleTriggerMouseDown}
                   onMouseEnter={handleTriggerMouseEnter}
                   onMouseLeave={handleMouseLeave}
-                  ref={triggerRef}
+                  ref={triggerReference}
                   type="button"
                 >
                   +{hiddenTags.length}
@@ -413,7 +415,7 @@ const { tableTagClass } = tagChipPlanModule,
                       onKeyDown={handlePopoverKeyDown}
                       onMouseEnter={handleMouseEnterAgain}
                       onMouseLeave={handleMouseLeave}
-                      ref={popoverRef}
+                      ref={popoverReference}
                       style={{
                         left: popoverPosition.left,
                         top: popoverPosition.top,
@@ -444,7 +446,7 @@ interface TagPlan {
   hiddenTags: DomainTypes.Tag[];
 }
 
-interface TagsCellProps {
+interface TagsCellProperties {
   onApplyFilter: (tagName: string, options: { replace: boolean }) => void;
   tagPlan: TagPlan | undefined;
   tags: DomainTypes.Tag[];

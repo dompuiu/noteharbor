@@ -50,30 +50,30 @@ const pruneSelectedIds = function pruneSelectedIds(
     // A selection exists. The ref tracks whether the next Tab should honour
     // That, and the live selection size so the window-level handler can read it
     // Without re-subscribing on every toggle.
-    const selectionTabArmedRef = useRef<boolean>(false),
-      selectedIdsRef = useRef<number[]>([]),
-      userSelectionChangeRef = useRef<boolean>(false),
-      prevHasSelectionRef = useRef<boolean>(false),
+    const selectionTabArmedReference = useRef<boolean>(false),
+      selectedIdsReference = useRef<number[]>([]),
+      userSelectionChangeReference = useRef<boolean>(false),
+      previousHasSelectionReference = useRef<boolean>(false),
       [selectedIds, setSelectedIds] = useState<number[]>([]);
 
     useEffect(() => {
       // Arming is deliberately tied to user actions: the bar appearing and a
       // Checkbox/select-all toggle. A background refresh that prunes deleted
       // Rows must not make an unrelated Tab jump backwards to the bar.
-      selectedIdsRef.current = selectedIds;
+      selectedIdsReference.current = selectedIds;
       const hasSelection = selectedIds.length > 0;
 
       if (!hasSelection) {
-        selectionTabArmedRef.current = false;
+        selectionTabArmedReference.current = false;
       } else if (
-        userSelectionChangeRef.current ||
-        !prevHasSelectionRef.current
+        userSelectionChangeReference.current ||
+        !previousHasSelectionReference.current
       ) {
-        selectionTabArmedRef.current = true;
+        selectionTabArmedReference.current = true;
       }
 
-      userSelectionChangeRef.current = false;
-      prevHasSelectionRef.current = hasSelection;
+      userSelectionChangeReference.current = false;
+      previousHasSelectionReference.current = hasSelection;
     }, [selectedIds]);
 
     usePrunedSelectedIds(notes, setSelectedIds);
@@ -94,7 +94,7 @@ const pruneSelectedIds = function pruneSelectedIds(
             selectedIdSet.has(note.id),
           ),
           toggleNote = function toggleNote(noteId: number) {
-            userSelectionChangeRef.current = true;
+            userSelectionChangeReference.current = true;
             setSelectedIds((current) => {
               if (current.includes(noteId)) {
                 return current.filter((id) => id !== noteId);
@@ -103,7 +103,7 @@ const pruneSelectedIds = function pruneSelectedIds(
             });
           },
           toggleAllVisible = function toggleAllVisible() {
-            userSelectionChangeRef.current = true;
+            userSelectionChangeReference.current = true;
 
             if (allVisibleSelected) {
               const visibleIds = new Set(orderedNotes.map((note) => note.id));
@@ -126,9 +126,9 @@ const pruneSelectedIds = function pruneSelectedIds(
           clearSelection,
           selectedIdSet,
           selectedIds,
-          selectedIdsRef,
+          selectedIdsRef: selectedIdsReference,
           selectedNotes,
-          selectionTabArmedRef,
+          selectionTabArmedRef: selectionTabArmedReference,
           setSelectedIds,
           someVisibleSelected,
           toggleAllVisible,

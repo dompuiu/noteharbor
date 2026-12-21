@@ -4,7 +4,7 @@ import CloseIcon from "./close-icon";
 // The Table screen's transient find bar. It floats over the current view so
 // Opening it never reflows the rows, and it only ever moves a cursor over the
 // List — filters, sort, selection and the URL stay exactly where they were.
-interface TableFindBarProps {
+interface TableFindBarProperties {
   canSearchAll: boolean;
   currentIndex: number;
   filtersActive: boolean;
@@ -18,7 +18,7 @@ interface TableFindBarProps {
   query: string;
 }
 
-interface TableFindActionsProps {
+interface TableFindActionsProperties {
   onClose: () => void;
   onStep: (direction: number) => void;
   singleMatch: boolean;
@@ -70,7 +70,7 @@ const stepDirection = function stepDirection(isShiftKey: boolean) {
     onClose,
     onStep,
     singleMatch,
-  }: TableFindActionsProps) {
+  }: TableFindActionsProperties) {
     return (
       <span className="table-find-actions">
         <button
@@ -117,7 +117,7 @@ const stepDirection = function stepDirection(isShiftKey: boolean) {
     onStep,
     pending,
     query,
-  }: TableFindBarProps) {
+  }: TableFindBarProperties) {
     const countId = useId(),
       trimmedQuery = query.trim(),
       singleMatch = pending || matchCount < 2,

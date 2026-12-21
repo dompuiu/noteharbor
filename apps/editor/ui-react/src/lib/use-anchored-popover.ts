@@ -298,18 +298,20 @@ const menuOffset = 6,
     // Menu measures and positions itself against it.
     const [open, setOpen] = useState<boolean>(false),
       [position, setPosition] = useState<PopoverPosition | undefined>(),
-      buttonRef = useRef<HTMLButtonElement | null>(null),
-      menuRef = useRef<HTMLDivElement | null>(null),
-      revealScrollTargetsRef = useRef<Set<EventTarget>>(new Set<EventTarget>()),
+      buttonReference = useRef<HTMLButtonElement | null>(null),
+      menuReference = useRef<HTMLDivElement | null>(null),
+      revealScrollTargetsReference = useRef<Set<EventTarget>>(
+        new Set<EventTarget>(),
+      ),
       location = useLocation(),
       locationKey = `${location.pathname}${location.search}${location.hash}`,
       openPopover = function openPopover() {
         if (revealOnOpen) {
-          revealScrollTargetsRef.current = moveAnchorIntoView(
-            buttonRef.current ?? undefined,
+          revealScrollTargetsReference.current = moveAnchorIntoView(
+            buttonReference.current ?? undefined,
           );
         } else {
-          revealScrollTargetsRef.current = new Set<EventTarget>();
+          revealScrollTargetsReference.current = new Set<EventTarget>();
         }
 
         setOpen(true);
@@ -317,17 +319,23 @@ const menuOffset = 6,
 
     useRouteChangeClose(closeOnRouteChange, locationKey, setOpen);
     usePopoverDismiss({
-      buttonRef,
-      menuRef,
+      buttonRef: buttonReference,
+      menuRef: menuReference,
       open,
-      revealScrollTargetsRef,
+      revealScrollTargetsRef: revealScrollTargetsReference,
       setOpen,
     });
-    usePopoverPositioning({ align, buttonRef, menuRef, open, setPosition });
+    usePopoverPositioning({
+      align,
+      buttonRef: buttonReference,
+      menuRef: menuReference,
+      open,
+      setPosition,
+    });
 
     return {
-      buttonRef,
-      menuRef,
+      buttonRef: buttonReference,
+      menuRef: menuReference,
       open,
       openPopover,
       position: positionWhenOpen(open, position),

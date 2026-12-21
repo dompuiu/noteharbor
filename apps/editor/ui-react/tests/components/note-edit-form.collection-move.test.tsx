@@ -27,11 +27,16 @@ const { setCollectionNoteCount, INCREMENTED_DESTINATION_COUNT } = vi.hoisted(
   route = function route() {
     return screen.getByTestId("route").textContent;
   },
-  renderEditor = function renderEditor(props = {}) {
+  renderEditor = function renderEditor(properties = {}) {
     return render(
       <MemoryRouter initialEntries={["/catalog/collections/1/view"]}>
         <LocationProbe />
-        <NoteEditForm noteId={1} overlay selectedCollectionId={1} {...props} />
+        <NoteEditForm
+          noteId={1}
+          overlay
+          selectedCollectionId={1}
+          {...properties}
+        />
       </MemoryRouter>,
     );
   },

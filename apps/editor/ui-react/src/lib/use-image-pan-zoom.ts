@@ -81,12 +81,13 @@ const {
     }
     return () => resizeObserver.disconnect();
   },
-  doesMarkSrcMeasured = function doesMarkSrcMeasured(
-    lastMeasuredSrcRef: { current: string | undefined },
-    displayedSrc: string,
+  doesMarkSourceMeasured = function doesMarkSourceMeasured(
+    lastMeasuredSourceReference: { current: string | undefined },
+    displayedSource: string,
   ): boolean {
-    const isIncludeImage = lastMeasuredSrcRef.current !== displayedSrc;
-    lastMeasuredSrcRef.current = displayedSrc;
+    const isIncludeImage =
+      lastMeasuredSourceReference.current !== displayedSource;
+    lastMeasuredSourceReference.current = displayedSource;
     return isIncludeImage;
   },
   useWheelZoom = function useWheelZoom({
@@ -172,7 +173,7 @@ const {
     measureViewport: () => void;
     overlayRef: RefObject<HTMLElement | null>;
   }) {
-    const lastMeasuredSrcRef = useRef<string | undefined>(undefined),
+    const lastMeasuredSourceReference = useRef<string | undefined>(undefined),
       measurePlate = useEffectEvent((isIncludeImage: boolean) => {
         measureViewport();
         if (isIncludeImage) {
@@ -187,7 +188,7 @@ const {
     // Any size change after a face switch or a window resize.
     useEffect(() => {
       if (!displayedSrc) {
-        lastMeasuredSrcRef.current = undefined;
+        lastMeasuredSourceReference.current = undefined;
         return;
       }
 
@@ -198,8 +199,8 @@ const {
       }
 
       {
-        const isIncludeImage = doesMarkSrcMeasured(
-          lastMeasuredSrcRef,
+        const isIncludeImage = doesMarkSourceMeasured(
+          lastMeasuredSourceReference,
           displayedSrc,
         );
         measurePlate(isIncludeImage);
@@ -278,7 +279,7 @@ const {
         image: HTMLImageElement,
         natural: Size,
       ): void {
-        const isZoomedNow = zoomScaleRef.current > 0,
+        const isZoomedNow = zoomScaleReference.current > 0,
           imageRect = measureBoxRect(image, isZoomedNow);
 
         if (!imageRect.width || !imageRect.height) {
@@ -298,7 +299,7 @@ const {
           if (
             isZoomedNow &&
             faceFitScale > 0 &&
-            zoomScaleRef.current < faceFitScale - ZOOM_EPSILON
+            zoomScaleReference.current < faceFitScale - ZOOM_EPSILON
           ) {
             setZoomScale(faceFitScale);
           }
@@ -312,7 +313,7 @@ const {
         }
       },
       measureImage = function measureImage(): void {
-        const image = imageRef.current;
+        const image = imageReference.current;
 
         if (!image) {
           return;
@@ -333,7 +334,7 @@ const {
         }
       },
       wrapRect = function wrapRect(): DOMRect | undefined {
-        const rect = imageWrapRef.current?.getBoundingClientRect();
+        const rect = imageWrapReference.current?.getBoundingClientRect();
 
         if (rect?.width && rect.height) {
           return rect;
@@ -388,7 +389,7 @@ const {
         setZoomScale(0);
         setOffset({ x: 0, y: 0 });
         setIsDragging(false);
-        dragRef.current = undefined;
+        dragReference.current = undefined;
       },
       getNextZoomScale = function getNextZoomScale(direction: number): number {
         const ladder = POPOVER_ZOOM_LEVELS.map((level) => fitScale * level);
@@ -439,7 +440,7 @@ const {
         point: Offset,
         viewport: Size,
       ): void {
-        const currentOffset = offsetRef.current,
+        const currentOffset = offsetReference.current,
           naturalPoint = {
             x: (point.x - currentOffset.x) / zoomScale,
             y: (point.y - currentOffset.y) / zoomScale,
@@ -558,7 +559,7 @@ const {
 
         event.preventDefault();
         event.currentTarget.setPointerCapture(event.pointerId);
-        dragRef.current = {
+        dragReference.current = {
           offset: effectiveOffset,
           pointerId: event.pointerId,
           x: event.clientX,
@@ -569,7 +570,7 @@ const {
       onImagePointerMove = function onImagePointerMove(
         event: ReactPointerEvent<HTMLImageElement>,
       ): void {
-        const drag = dragRef.current;
+        const drag = dragReference.current;
 
         if (!drag || drag.pointerId !== event.pointerId) {
           return;
@@ -585,7 +586,7 @@ const {
       onImagePointerUp = function onImagePointerUp(
         event: ReactPointerEvent<HTMLImageElement>,
       ): void {
-        const drag = dragRef.current;
+        const drag = dragReference.current;
 
         if (!drag || drag.pointerId !== event.pointerId) {
           return;
@@ -594,12 +595,12 @@ const {
         if (event.currentTarget.hasPointerCapture(event.pointerId)) {
           event.currentTarget.releasePointerCapture(event.pointerId);
         }
-        dragRef.current = undefined;
+        dragReference.current = undefined;
         setIsDragging(false);
       },
-      imageRef = useRef<HTMLImageElement | null>(null),
-      imageWrapRef = useRef<HTMLDivElement | null>(null),
-      dragRef = useRef<
+      imageReference = useRef<HTMLImageElement | null>(null),
+      imageWrapReference = useRef<HTMLDivElement | null>(null),
+      dragReference = useRef<
         | {
             offset: Offset;
             pointerId: number;
@@ -608,8 +609,8 @@ const {
           }
         | undefined
       >(undefined),
-      offsetRef = useRef<Offset>({ x: 0, y: 0 }),
-      zoomScaleRef = useRef(0),
+      offsetReference = useRef<Offset>({ x: 0, y: 0 }),
+      zoomScaleReference = useRef(0),
       [isDragging, setIsDragging] = useState(false),
       [fitSize, setFitSize] = useState<Size>({ height: 0, width: 0 }),
       [naturalSize, setNaturalSize] = useState<Size>({ height: 0, width: 0 }),
@@ -655,14 +656,14 @@ const {
       });
 
     useLayoutEffect(() => {
-      zoomScaleRef.current = zoomScale;
+      zoomScaleReference.current = zoomScale;
     }, [zoomScale]);
 
     // An axis with no overflow has nothing to pan, so it keeps the image
     // Centred. Without this a zoomed plate smaller than the well would snap to
     // The top-left corner on its first step.
     useLayoutEffect(() => {
-      offsetRef.current = effectiveOffset;
+      offsetReference.current = effectiveOffset;
     }, [effectiveOffset]);
 
     useWheelZoom({
@@ -670,12 +671,12 @@ const {
       changeZoom,
       displayedSrc,
       fullLoaded,
-      imageRef,
+      imageRef: imageReference,
     });
     // The zoom belongs to the note, not the face: a note's front and back keep
     // The chosen scale, while opening another note returns the popover to Fit.
     useZoomResetOnNoteChange({
-      dragRef,
+      dragRef: dragReference,
       noteKey,
       setIsDragging,
       setOffset,
@@ -683,7 +684,7 @@ const {
     });
     usePlateMeasurements({
       displayedSrc,
-      imageWrapRef,
+      imageWrapRef: imageWrapReference,
       measureImage,
       measureViewport,
       overlayRef,
@@ -693,7 +694,7 @@ const {
       actualSize,
       canZoomIn,
       canZoomOut,
-      imageRef,
+      imageRef: imageReference,
       imageStyle: getImageStyle(zoomed, scaledSize, effectiveOffset),
       imageWrapClassName: getImageWrapClassName({
         isDragging,
@@ -701,7 +702,7 @@ const {
         showThumb,
         zoomed,
       }),
-      imageWrapRef,
+      imageWrapRef: imageWrapReference,
       imageWrapStyle: getImageWrapStyle(zoomed, fitSize),
       measureImage,
       onImagePointerDown,

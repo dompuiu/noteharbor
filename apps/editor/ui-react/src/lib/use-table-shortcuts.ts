@@ -211,8 +211,8 @@ const { MODAL_SURFACE_SELECTOR, TABLE_RAIL_SELECTOR, isEditableElement } =
   },
   isScreenChromeTarget = function isScreenChromeTarget(
     target: EventTarget | undefined,
-    tableScreenRef: RefObject<HTMLElement | null>,
-    tableShellRef: RefObject<HTMLDivElement | null>,
+    tableScreenReference: RefObject<HTMLElement | null>,
+    tableShellReference: RefObject<HTMLDivElement | null>,
   ): boolean {
     // Escape above the table must still reach the table's state. The page
     // Background counts, and so does the screen's own chrome (title row,
@@ -226,8 +226,8 @@ const { MODAL_SURFACE_SELECTOR, TABLE_RAIL_SELECTOR, isEditableElement } =
 
     return (
       target instanceof Element &&
-      Boolean(tableScreenRef.current?.contains(target)) &&
-      (!tableShellRef.current?.contains(target) ||
+      Boolean(tableScreenReference.current?.contains(target)) &&
+      (!tableShellReference.current?.contains(target) ||
         Boolean(target.closest(TABLE_RAIL_SELECTOR))) &&
       !target.closest(MODAL_SURFACE_SELECTOR)
     );
@@ -385,12 +385,12 @@ const { MODAL_SURFACE_SELECTOR, TABLE_RAIL_SELECTOR, isEditableElement } =
   },
   mouseOnlyResumeNoteId = function mouseOnlyResumeNoteId(
     activeNoteId: number | undefined,
-    selectedIdsRef: RefObject<number[]>,
+    selectedIdsReference: RefObject<number[]>,
   ): number | undefined {
     if (activeNoteId != undefined) {
       return undefined;
     }
-    return selectedIdsRef.current.at(-1) ?? undefined;
+    return selectedIdsReference.current.at(-1) ?? undefined;
   },
   applySelectionEscape = function applySelectionEscape({
     activeNoteId,

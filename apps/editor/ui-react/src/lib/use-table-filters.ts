@@ -60,7 +60,7 @@ const { addTagCondition } = noteViewModule,
     // Chips so closing the slideshow returns to the same filtered table.
     const [conditions, setConditions] =
         useState<DomainTypes.FilterCondition[]>(initialConditions),
-      hadConditionsRef = useRef(conditions.length > 0),
+      hadConditionsReference = useRef(conditions.length > 0),
       hasActiveFilters = conditions.length > 0,
       // Filters reset only when the viewed collection actually changes. Route
       // Changes (opening/closing the slideshow) leave them alone, and while a
@@ -86,11 +86,11 @@ const { addTagCondition } = noteViewModule,
       // Clearing the filters brings the whole table back: return the columns to
       // Their start edge so the collector sees the widest table, not the pan
       // Position that belonged to the filtered view.
-      if (hadConditionsRef.current && conditions.length === 0) {
+      if (hadConditionsReference.current && conditions.length === 0) {
         resetColumnScrollRef.current?.();
       }
 
-      hadConditionsRef.current = conditions.length > 0;
+      hadConditionsReference.current = conditions.length > 0;
     }, [conditions, resetColumnScrollRef]);
 
     {

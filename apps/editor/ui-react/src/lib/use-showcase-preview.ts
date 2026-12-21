@@ -56,10 +56,10 @@ const {
   { neighbouringImageSources, useImagePreload } = imagePreloadModule,
   { showcaseNodeSearch } = routesModule,
   resolvePreviewRequest = function resolvePreviewRequest(
-    previewParamRaw: string | null,
+    previewParameterRaw: string | null,
   ): PreviewRequest {
-    if (previewParamRaw) {
-      return parseShowcasePreviewParam(previewParamRaw);
+    if (previewParameterRaw) {
+      return parseShowcasePreviewParam(previewParameterRaw);
     }
     return;
   },
@@ -108,26 +108,26 @@ const {
     }
     return [];
   },
-  searchFromParams = function searchFromParams(
-    params: URLSearchParams,
+  searchFromParameters = function searchFromParameters(
+    parameters: URLSearchParams,
   ): string {
-    const text = params.toString();
+    const text = parameters.toString();
     if (text) {
       return `?${text}`;
     }
     return "";
   },
-  clearPreviewParam = function clearPreviewParam(
+  clearPreviewParameter = function clearPreviewParameter(
     navigate: ReturnType<typeof useNavigate>,
     location: ShowcasePreviewLocation,
   ) {
-    const params = new URLSearchParams(location.search);
-    params.delete("preview");
+    const parameters = new URLSearchParams(location.search);
+    parameters.delete("preview");
     void navigate(
       {
         hash: location.hash,
         pathname: location.pathname,
-        search: searchFromParams(params),
+        search: searchFromParameters(parameters),
       },
       { replace: true },
     );
@@ -171,12 +171,12 @@ const {
   },
   useShowcasePresentation = function useShowcasePresentation(
     nodes: DomainTypes.ShowcaseNode[],
-    sectionRef: RefObject<HTMLElement | null>,
+    sectionReference: RefObject<HTMLElement | null>,
   ) {
     const presentationNotes: PresentationNote[] =
         catalogPresentationNotes(nodes),
       [presentIndex, setPresentIndex] = useState<number | undefined>(),
-      presentReturnNodeIdRef = useRef<number | undefined>(undefined),
+      presentReturnNodeIdReference = useRef<number | undefined>(undefined),
       openPresentation = function openPresentation(nodeId?: number) {
         if (presentationNotes.length === 0) {
           return;
@@ -185,7 +185,7 @@ const {
         const index = resolvePresentationIndex(presentationNotes, nodeId),
           resolved = Math.max(index, 0);
 
-        presentReturnNodeIdRef.current =
+        presentReturnNodeIdReference.current =
           presentationNotes[resolved]?.nodeId ?? undefined;
         setPresentIndex(resolved);
       },
@@ -208,15 +208,15 @@ const {
         return;
       }
 
-      const nodeId = presentReturnNodeIdRef.current;
+      const nodeId = presentReturnNodeIdReference.current;
 
       if (nodeId == undefined) {
         return;
       }
 
-      presentReturnNodeIdRef.current = undefined;
-      focusShowcaseControl(sectionRef, showcaseCardSelector(nodeId));
-    }, [presentIndex, sectionRef]);
+      presentReturnNodeIdReference.current = undefined;
+      focusShowcaseControl(sectionReference, showcaseCardSelector(nodeId));
+    }, [presentIndex, sectionReference]);
 
     return {
       changePresentIndex,
@@ -240,14 +240,16 @@ const {
     sectionRef,
     siblingTrayNodeId,
   }: ShowcasePreviewControlsOptions) {
-    const restorePreviewFocusNodeIdRef = useRef<number | undefined>(undefined),
-      wasPreviewOpenRef = useRef(false),
+    const restorePreviewFocusNodeIdReference = useRef<number | undefined>(
+        undefined,
+      ),
+      wasPreviewOpenReference = useRef(false),
       navigateOpenPreview = function navigateOpenPreview(
         item: ShowcasePreviewItem,
         nodeId: number,
       ) {
         const nodeRaw = new URLSearchParams(location.search).get("node");
-        restorePreviewFocusNodeIdRef.current = nodeId;
+        restorePreviewFocusNodeIdReference.current = nodeId;
         void navigate({
           search: buildShowcasePreviewSearch({
             node: nodeRaw,
@@ -282,7 +284,7 @@ const {
         item: ShowcasePreviewItem,
       ) {
         const levelId = getShowcasePreviewContainingLevelId(nodes, item.nodeId);
-        restorePreviewFocusNodeIdRef.current = item.nodeId;
+        restorePreviewFocusNodeIdReference.current = item.nodeId;
         void navigate(
           {
             search: buildShowcasePreviewSearch({
@@ -352,16 +354,16 @@ const {
         return false;
       },
       closeShowcasePreview = function closeShowcasePreview() {
-        const params = new URLSearchParams(location.search),
-          nodeRaw = params.get("node"),
+        const parameters = new URLSearchParams(location.search),
+          nodeRaw = parameters.get("node"),
           isNodeResolves =
             nodeRaw == undefined ||
             findNodeIdPath(nodes, Number(nodeRaw)).length > 0;
 
         if (isNodeResolves) {
-          params.delete("preview");
+          parameters.delete("preview");
           void navigate(
-            { search: searchFromParams(params) },
+            { search: searchFromParameters(parameters) },
             { replace: true },
           );
           return;
@@ -377,9 +379,9 @@ const {
       };
 
     useEffect(() => {
-      if (wasPreviewOpenRef.current && !previewOpen) {
-        const nodeId = restorePreviewFocusNodeIdRef.current;
-        restorePreviewFocusNodeIdRef.current = undefined;
+      if (wasPreviewOpenReference.current && !previewOpen) {
+        const nodeId = restorePreviewFocusNodeIdReference.current;
+        restorePreviewFocusNodeIdReference.current = undefined;
 
         if (nodeId != undefined && siblingTrayNodeId != undefined) {
           // The current Note's photo in the tray opened this preview, so the
@@ -394,7 +396,7 @@ const {
         }
       }
 
-      wasPreviewOpenRef.current = previewOpen;
+      wasPreviewOpenReference.current = previewOpen;
     }, [previewOpen, sectionRef, siblingTrayNodeId]);
 
     // A `?preview=` that no longer resolves falls back to the same level without
@@ -405,7 +407,7 @@ const {
       }
 
       if (previewRequest == undefined || previewIndex < 0) {
-        clearPreviewParam(navigate, {
+        clearPreviewParameter(navigate, {
           hash: location.hash,
           pathname: location.pathname,
           search: location.search,
@@ -441,8 +443,8 @@ const {
   }: UseShowcasePreviewOptions) {
     const location = useLocation(),
       navigate = useNavigate(),
-      previewParamRaw = new URLSearchParams(location.search).get("preview"),
-      previewRequest = resolvePreviewRequest(previewParamRaw),
+      previewParameterRaw = new URLSearchParams(location.search).get("preview"),
+      previewRequest = resolvePreviewRequest(previewParameterRaw),
       { activePreviewItem, previewIndex, previewItems, previewOpen } =
         useShowcasePreviewData(nodes, previewRequest),
       {
@@ -469,7 +471,7 @@ const {
         previewIndex,
         previewItems,
         previewOpen,
-        previewParamRaw,
+        previewParamRaw: previewParameterRaw,
         previewRequest,
         sectionRef,
         siblingTrayNodeId,

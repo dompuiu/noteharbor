@@ -116,8 +116,8 @@ const tableTagClass = "tag table-tag",
       tagMoreChipHorizontalPadding,
     );
 
-    for (let i = 0; i < visibleCount; i += 1) {
-      width += chipWidths[i] + tagListGap;
+    for (let index = 0; index < visibleCount; index += 1) {
+      width += chipWidths[index] + tagListGap;
     }
 
     return width;

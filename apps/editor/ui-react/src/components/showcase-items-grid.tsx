@@ -2,7 +2,7 @@ import type DomainTypes from "../types/domain";
 import ShowcaseAddCard from "./showcase-add-card";
 import ShowcaseCatalogCard from "./showcase-catalog-card";
 import ShowcaseGrid from "./showcase-grid";
-import type ShowcaseGridActionProps from "../types/showcase";
+import type ShowcaseGridActionProperties from "../types/showcase";
 import ShowcaseGroupingCard from "./showcase-grouping-card";
 import ShowcaseItemMenu from "./showcase-item-menu";
 import ShowcaseReorderableCell from "./showcase-reorderable-cell";
@@ -10,7 +10,7 @@ import ShowcaseSpringDrawer from "./showcase-spring-drawer";
 import showcaseTreeModule from "../lib/showcase-tree";
 import useShowcaseReorder from "../lib/showcase-reorder";
 
-interface ShowcaseItemsGridProps extends ShowcaseGridActionProps {
+interface ShowcaseItemsGridProperties extends ShowcaseGridActionProperties {
   parent: DomainTypes.ShowcaseNode | undefined;
   items: DomainTypes.ShowcaseNode[];
   onRenameGrouping: (node: DomainTypes.ShowcaseNode) => void;
@@ -20,8 +20,8 @@ interface ReorderActionsOptions {
   isGroupingParent: boolean;
   moveNode: (node: DomainTypes.ShowcaseNode, direction: number) => void;
   node: DomainTypes.ShowcaseNode;
-  onMoveInto: ShowcaseGridActionProps["onMoveInto"];
-  onMoveOut: ShowcaseGridActionProps["onMoveOut"];
+  onMoveInto: ShowcaseGridActionProperties["onMoveInto"];
+  onMoveOut: ShowcaseGridActionProperties["onMoveOut"];
   reorderEnabled: boolean;
 }
 
@@ -29,11 +29,11 @@ interface NoteActionsOptions {
   catalogState: ReturnType<typeof nodeCatalogState>;
   isNote: boolean;
   node: DomainTypes.ShowcaseNode;
-  onDuplicate: ShowcaseGridActionProps["onDuplicate"];
-  onEditNote: ShowcaseGridActionProps["onEditNote"];
-  onOpenSiblings: ShowcaseGridActionProps["onOpenSiblings"];
-  onOwnershipToggle: ShowcaseGridActionProps["onOwnershipToggle"];
-  onReplaceNote: ShowcaseGridActionProps["onReplaceNote"];
+  onDuplicate: ShowcaseGridActionProperties["onDuplicate"];
+  onEditNote: ShowcaseGridActionProperties["onEditNote"];
+  onOpenSiblings: ShowcaseGridActionProperties["onOpenSiblings"];
+  onOwnershipToggle: ShowcaseGridActionProperties["onOwnershipToggle"];
+  onReplaceNote: ShowcaseGridActionProperties["onReplaceNote"];
   ownershipNote: DomainTypes.ShowcaseNode["note"];
 }
 
@@ -62,7 +62,7 @@ const { isCatalogEntry, isNoteNode, nodeCatalogState, showcaseNodeLabel } =
   },
   noteEditAction = function noteEditAction(
     ownershipNote: DomainTypes.ShowcaseNode["note"],
-    onEditNote: ShowcaseGridActionProps["onEditNote"],
+    onEditNote: ShowcaseGridActionProperties["onEditNote"],
     nodeId: number,
   ): (() => void) | undefined {
     if (!ownershipNote || !onEditNote) {
@@ -178,7 +178,7 @@ const { isCatalogEntry, isNoteNode, nodeCatalogState, showcaseNodeLabel } =
     onSetCover,
     onClearCover,
     onMoveInto,
-  }: ShowcaseItemsGridProps) {
+  }: ShowcaseItemsGridProperties) {
     const reorder = useShowcaseReorder({
         nodes: items,
         onDragState,
@@ -418,6 +418,6 @@ const { isCatalogEntry, isNoteNode, nodeCatalogState, showcaseNodeLabel } =
   };
 
 // eslint-disable-next-line import/no-named-export -- Named type export: the module default is its runtime value.
-export type { ShowcaseItemsGridProps };
+export type { ShowcaseItemsGridProperties as ShowcaseItemsGridProps };
 
 export default ShowcaseItemsGrid;

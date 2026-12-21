@@ -86,12 +86,12 @@ const SHOWCASE_CATALOG_LAYOUT_STORAGE_KEY = "noteharbor.showcaseCatalogLayout",
       // The desktop app serves the web UI from an embedded server on a random
       // Port, so each launch is a fresh `localStorage` origin. Hydrate from the
       // File-backed desktop preference so the choice survives restarts.
-      desktopReadyRef = useRef(false),
-      initialCatalogLayoutRef = useRef(catalogLayout),
-      catalogLayoutRef = useRef(catalogLayout);
+      desktopReadyReference = useRef(false),
+      initialCatalogLayoutReference = useRef(catalogLayout),
+      catalogLayoutReference = useRef(catalogLayout);
 
     useEffect(() => {
-      catalogLayoutRef.current = catalogLayout;
+      catalogLayoutReference.current = catalogLayout;
     });
 
     useEffect(() => {
@@ -114,8 +114,9 @@ const SHOWCASE_CATALOG_LAYOUT_STORAGE_KEY = "noteharbor.showcaseCatalogLayout",
 
           const normalized = normalizeCatalogLayout(value);
           if (
-            catalogLayoutRef.current === initialCatalogLayoutRef.current &&
-            normalized !== catalogLayoutRef.current
+            catalogLayoutReference.current ===
+              initialCatalogLayoutReference.current &&
+            normalized !== catalogLayoutReference.current
           ) {
             setCatalogLayout(normalized);
           }
@@ -123,7 +124,7 @@ const SHOWCASE_CATALOG_LAYOUT_STORAGE_KEY = "noteharbor.showcaseCatalogLayout",
         .catch(() => {})
         .finally(() => {
           if (!isCancelled) {
-            desktopReadyRef.current = true;
+            desktopReadyReference.current = true;
           }
         });
 
@@ -134,7 +135,7 @@ const SHOWCASE_CATALOG_LAYOUT_STORAGE_KEY = "noteharbor.showcaseCatalogLayout",
 
     useEffect(() => {
       writeStoredCatalogLayout(catalogLayout);
-      if (desktopReadyRef.current) {
+      if (desktopReadyReference.current) {
         getDesktopCatalogLayoutBridge()
           ?.setShowcaseCatalogLayout(catalogLayout)
           .catch(() => {});

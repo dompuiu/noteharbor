@@ -4,42 +4,42 @@ import { useLocation } from "react-router-dom";
 // `import.meta.env.DEV` is folded to `false` by the production build, which
 // Lets the bundler drop this branch and the lazily imported chunk with it.
 // The readout therefore cannot ship in a production bundle even by accident.
-let TablePerfOverlay;
+let TablePerformanceOverlay;
 if (import.meta.env.DEV) {
-  TablePerfOverlay = lazy(async () => {
-    const overlayNamespace = await import("./table-perf-overlay");
-    return { default: overlayNamespace.default.TablePerfOverlay };
+  TablePerformanceOverlay = lazy(async () => {
+    const overlayNamespace = await import("./table-performance-overlay");
+    return { default: overlayNamespace.default.TablePerformanceOverlay };
   });
 } else {
-  TablePerfOverlay = undefined;
+  TablePerformanceOverlay = undefined;
 }
 
 // The Table screen is wrapped only when the developer asks for the readout
 // With `?perf`; otherwise this component hands the table straight through, so
 // There is no Profiler subtree and the overlay module is never imported.
-const TablePerfBoundary = function TablePerfBoundary({
+const TablePerformanceBoundary = function TablePerformanceBoundary({
     children,
-  }: TablePerfBoundaryProps) {
+  }: TablePerformanceBoundaryProperties) {
     const { search } = useLocation();
 
-    if (!TablePerfOverlay || !isPerfReadoutRequested(search)) {
+    if (!TablePerformanceOverlay || !isPerformanceReadoutRequested(search)) {
       return children;
     }
 
     return (
       <Suspense fallback={children}>
-        <TablePerfOverlay>{children}</TablePerfOverlay>
+        <TablePerformanceOverlay>{children}</TablePerformanceOverlay>
       </Suspense>
     );
   },
-  isPerfReadoutRequested = function isPerfReadoutRequested(
+  isPerformanceReadoutRequested = function isPerformanceReadoutRequested(
     search: string,
   ): boolean {
     return new URLSearchParams(search).has("perf");
   };
 
-interface TablePerfBoundaryProps {
+interface TablePerformanceBoundaryProperties {
   children: ReactNode;
 }
 
-export default TablePerfBoundary;
+export default TablePerformanceBoundary;

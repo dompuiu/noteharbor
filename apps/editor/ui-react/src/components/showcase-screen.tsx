@@ -101,7 +101,7 @@ const { DEFAULT_DESTINATION, SHOWCASE_ROUTES } = routesModule,
       showcase =
         showcases.find((entry) => entry.id === showcaseId) ?? undefined,
       showcaseName = showcase?.name ?? "Showcase",
-      sectionRef = useRef<HTMLElement | null>(null),
+      sectionReference = useRef<HTMLElement | null>(null),
       [deleting, setDeleting] = useState(false),
       [cardFilter, setCardFilter] = useState<CardFilter>("all"),
       [photoSize, setPhotoSize] = usePhotoSize(),
@@ -118,7 +118,7 @@ const { DEFAULT_DESTINATION, SHOWCASE_ROUTES } = routesModule,
         cardFilter,
         loading,
         nodes,
-        sectionRef,
+        sectionRef: sectionReference,
         setAnnouncement: tree.setAnnouncement,
         showcaseId,
         showcaseName,
@@ -127,7 +127,7 @@ const { DEFAULT_DESTINATION, SHOWCASE_ROUTES } = routesModule,
         categories: tree.categories,
         nodes,
         onDeleteSuggestion: tree.handleDeleteSuggestion,
-        sectionRef,
+        sectionRef: sectionReference,
         showcaseId,
         showcases,
       }),
@@ -138,7 +138,7 @@ const { DEFAULT_DESTINATION, SHOWCASE_ROUTES } = routesModule,
         displayNode: view.displayNode,
         loading,
         refreshShowcases,
-        sectionRef,
+        sectionRef: sectionReference,
         showcaseId,
         showcases,
         toastHost,
@@ -148,7 +148,7 @@ const { DEFAULT_DESTINATION, SHOWCASE_ROUTES } = routesModule,
       preview = useShowcasePreview({
         loading,
         nodes,
-        sectionRef,
+        sectionRef: sectionReference,
         siblingTrayNodeId: dialogs.siblingTrayNodeId,
       }),
       noteEditor = useShowcaseNoteEditor({
@@ -160,7 +160,7 @@ const { DEFAULT_DESTINATION, SHOWCASE_ROUTES } = routesModule,
         onTreeLoaded: tree.setNodes,
         refreshShowcases,
         reportActionError: tree.reportActionError,
-        sectionRef,
+        sectionRef: sectionReference,
         showcaseId,
         toastHost,
       }),
@@ -183,7 +183,7 @@ const { DEFAULT_DESTINATION, SHOWCASE_ROUTES } = routesModule,
         onAddAfter: (parent, node) => dialogs.openAdd(parent, node.id, "notes"),
         onNavigateUp: view.navigateTo,
         onShowHelp: () => setShowShortcutsHelp(true),
-        sectionRef,
+        sectionRef: sectionReference,
       }),
       dnd = useShowcaseDnd({
         nodesRef: tree.nodesRef,
@@ -258,7 +258,7 @@ const { DEFAULT_DESTINATION, SHOWCASE_ROUTES } = routesModule,
         showcaseNoteIds: number[] = collectShowcaseNoteIds(nodes),
         isSlideshowReady = preview.presentationNotes.length > 0,
         isReorderEnabled = !view.filterActive,
-        gridProps = {
+        gridProperties = {
           canDuplicate: dialogs.otherShowcases.length > 0,
           catalogLayout,
           onAdd: (parent: DomainTypes.ShowcaseNode | undefined) =>
@@ -292,7 +292,10 @@ const { DEFAULT_DESTINATION, SHOWCASE_ROUTES } = routesModule,
           reorderEnabled: isReorderEnabled,
         };
       return (
-        <section className="screen-stack showcase-screen" ref={sectionRef}>
+        <section
+          className="screen-stack showcase-screen"
+          ref={sectionReference}
+        >
           <div className="screen-body" inert={editingNote != undefined}>
             <ShowcaseScreenHeader
               actionItems={showcaseActionItemsFor({
@@ -355,7 +358,7 @@ const { DEFAULT_DESTINATION, SHOWCASE_ROUTES } = routesModule,
                 displayPath={view.displayPath}
                 filterEmpty={view.filterEmpty}
                 filteredDisplayChildren={view.filteredDisplayChildren}
-                gridProps={gridProps}
+                gridProps={gridProperties}
                 isRootExpanded={view.isRootExpanded}
                 nodes={nodes}
                 showcaseName={showcaseName}

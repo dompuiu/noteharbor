@@ -206,15 +206,15 @@ const { directionOf, hasModifierPressed, isNativeControl } = keyboardModule,
   ): void {
     // The listener subscribes once and reads the latest options through a ref,
     // So a note move or a pan re-render does not tear down the window handler.
-    const optionsRef = useRef(options);
+    const optionsReference = useRef(options);
 
     useLayoutEffect(() => {
-      optionsRef.current = options;
+      optionsReference.current = options;
     });
 
     useEffect(() => {
       const onKeyDown = function onKeyDown(event: KeyboardEvent): void {
-        const { current } = optionsRef;
+        const { current } = optionsReference;
 
         if (!current.enabled || current.previewOpen || event.defaultPrevented) {
           return;

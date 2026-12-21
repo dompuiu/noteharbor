@@ -3,7 +3,7 @@ import { describe, expect, test, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import type DomainTypes from "../../src/types/domain";
 import NotesTable from "../../src/components/notes-table";
-import type NotesTableProps from "../../src/components/notes-table.types";
+import type NotesTableProperties from "../../src/components/notes-table.types";
 import apiModule from "../../src/lib/api";
 import filterBarModule from "../support/filter-bar";
 import fixturesModule from "../support/fixtures";
@@ -36,7 +36,9 @@ const { makeCollection, makeNote } = fixturesModule,
     const { pathname } = useLocation();
     return <output data-testid="pathname">{pathname}</output>;
   },
-  renderTable = function renderTable(overrides: Partial<NotesTableProps> = {}) {
+  renderTable = function renderTable(
+    overrides: Partial<NotesTableProperties> = {},
+  ) {
     return render(
       <MemoryRouter initialEntries={["/catalog/collections/1/view"]}>
         <PathnameProbe />

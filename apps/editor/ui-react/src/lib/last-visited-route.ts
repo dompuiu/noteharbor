@@ -179,8 +179,8 @@ const LAST_VISITED_ROUTE_STORAGE_KEY = "noteharbor.lastVisitedRoute",
   LastVisitedRouteSync = function LastVisitedRouteSync(): undefined {
     const location = useLocation(),
       navigate = useNavigate(),
-      restoredRef = useRef(false),
-      lastWrittenRouteRef = useRef<string | undefined>(undefined),
+      restoredReference = useRef(false),
+      lastWrittenRouteReference = useRef<string | undefined>(undefined),
       route = routeFromLocation(location);
 
     useEffect(() => {
@@ -191,11 +191,11 @@ const LAST_VISITED_ROUTE_STORAGE_KEY = "noteharbor.lastVisitedRoute",
       // A slideshow hash changes on every note, but the persisted route only
       // Keeps the first-level pathname. Skip the `localStorage` write and the
       // Desktop IPC round-trip when the stored value would not change.
-      if (lastWrittenRouteRef.current === route) {
+      if (lastWrittenRouteReference.current === route) {
         return;
       }
 
-      lastWrittenRouteRef.current = route;
+      lastWrittenRouteReference.current = route;
       writeStoredLastVisitedRoute(route);
       getDesktopLastVisitedRouteBridge()
         ?.setLastVisitedRoute(route)
@@ -203,10 +203,10 @@ const LAST_VISITED_ROUTE_STORAGE_KEY = "noteharbor.lastVisitedRoute",
     }, [route]);
 
     useEffect(() => {
-      if (restoredRef.current) {
+      if (restoredReference.current) {
         return;
       }
-      restoredRef.current = true;
+      restoredReference.current = true;
       restoreLastVisitedRoute(location.pathname, navigate);
     }, [location.pathname, navigate]);
   },

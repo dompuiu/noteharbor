@@ -6,7 +6,7 @@ import type {
   ReactNode,
 } from "react";
 
-interface NamedRecordRowProps<T extends NamedRecord> {
+interface NamedRecordRowProperties<T extends NamedRecord> {
   canReorder: boolean;
   draftName: string;
   extraColumns: NamedRecordsColumn<T>[];
@@ -48,21 +48,21 @@ const modifierClass = function modifierClass(
     return "";
   },
   recordNameContent = function recordNameContent<T extends NamedRecord>(
-    props: NamedRecordRowProps<T>,
+    properties: NamedRecordRowProperties<T>,
   ): ReactNode {
-    if (props.isEditing) {
+    if (properties.isEditing) {
       return (
         <input
-          aria-label={`Rename ${props.record.name}`}
+          aria-label={`Rename ${properties.record.name}`}
           className="named-records-name-input"
-          disabled={props.isBusy}
-          onKeyDown={props.onEditKeyDown}
-          onChange={(event) => props.onDraftNameChange(event.target.value)}
-          value={props.draftName}
+          disabled={properties.isBusy}
+          onKeyDown={properties.onEditKeyDown}
+          onChange={(event) => properties.onDraftNameChange(event.target.value)}
+          value={properties.draftName}
         />
       );
     }
-    return props.record.name;
+    return properties.record.name;
   },
   recordStarLabel = function recordStarLabel(record: NamedRecord): string {
     if (record.isDefault) {
@@ -111,23 +111,23 @@ const modifierClass = function modifierClass(
     );
   },
   recordActionContent = function recordActionContent<T extends NamedRecord>(
-    props: NamedRecordRowProps<T>,
+    properties: NamedRecordRowProperties<T>,
   ): ReactNode {
-    if (props.isEditing) {
+    if (properties.isEditing) {
       return (
         <div className="inline-actions">
           <button
             className="button button-primary"
-            disabled={props.isBusy}
-            onClick={props.onCommitEdit}
+            disabled={properties.isBusy}
+            onClick={properties.onCommitEdit}
             type="button"
           >
             Save
           </button>
           <button
             className="button"
-            disabled={props.isBusy}
-            onClick={props.onCancelEdit}
+            disabled={properties.isBusy}
+            onClick={properties.onCancelEdit}
             type="button"
           >
             Cancel
@@ -138,21 +138,21 @@ const modifierClass = function modifierClass(
     return (
       <div className="inline-actions">
         <button
-          aria-label={`Rename ${props.record.name}`}
+          aria-label={`Rename ${properties.record.name}`}
           className="icon-link"
           data-shortcut="e"
-          disabled={props.isBusy}
-          onClick={props.onBeginEdit}
+          disabled={properties.isBusy}
+          onClick={properties.onBeginEdit}
           type="button"
         >
           <RenameRecordIcon />
         </button>
         <button
-          aria-label={`Delete ${props.record.name}`}
+          aria-label={`Delete ${properties.record.name}`}
           className="icon-link"
           data-shortcut="d"
-          disabled={props.isBusy}
-          onClick={props.onDelete}
+          disabled={properties.isBusy}
+          onClick={properties.onDelete}
           type="button"
         >
           <DeleteRecordIcon />
@@ -197,7 +197,7 @@ const modifierClass = function modifierClass(
     );
   },
   NamedRecordRow = function NamedRecordRow<T extends NamedRecord>(
-    props: NamedRecordRowProps<T>,
+    properties: NamedRecordRowProperties<T>,
   ) {
     const {
         canReorder,
@@ -219,15 +219,15 @@ const modifierClass = function modifierClass(
         onSetDefault,
         record,
         registerRow,
-      } = props,
+      } = properties,
       focusedClass = modifierClass(isFocused, "named-record-row--focused"),
       editingClass = modifierClass(isEditing, "named-record-row--editing"),
       draggingClass = modifierClass(isDragging, "named-record-row--dragging"),
       starClass = modifierClass(record.isDefault, "named-record-star--on"),
-      content = recordNameContent(props),
+      content = recordNameContent(properties),
       starLabel = recordStarLabel(record),
       starContent = recordStarContent(record),
-      actionContent = recordActionContent(props);
+      actionContent = recordActionContent(properties);
     return (
       <tr
         className={`named-record-row${focusedClass}${editingClass}${draggingClass}`}

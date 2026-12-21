@@ -35,17 +35,17 @@ import routesModule from "./lib/routes";
 import showcasesModule from "./lib/showcases";
 import toastModule from "./components/toast";
 
-interface NoteEditorDestinationProps {
+interface NoteEditorDestinationProperties {
   emptyLibrary: boolean;
   selectedCollectionId: number | undefined;
 }
 
-interface CatalogPromptHeadingProps {
+interface CatalogPromptHeadingProperties {
   body: string;
   heading: string;
 }
 
-interface AppMainProps {
+interface AppMainProperties {
   children: ReactNode;
   pageFocusRef: RefObject<HTMLSpanElement | null>;
 }
@@ -87,7 +87,7 @@ const {
       [checkingConnection, setCheckingConnection] = useState(false),
       // The sidebar's Escape/Tab-out hands focus here, so it lands inside the page
       // Rather than on <body>. Inert and visually hidden; Tab skips past it.
-      pageFocusRef = useRef<HTMLSpanElement | null>(null),
+      pageFocusReference = useRef<HTMLSpanElement | null>(null),
       // A pinned retry reason is the most recent check, so it wins over the reason
       // Recorded by the collections load; a connection failure reported after boot
       // Fills in when the load itself succeeded.
@@ -100,23 +100,23 @@ const {
       // Route changes and regaining focus are the two cheap moments to ask
       // /api/health whether the server is still there; neither polls it. The ref
       // Lets the probe read the latest card without resubscribing the listener.
-      disconnectedRef = useRef<ApiTypes.ConnectionReason | null>(
+      disconnectedReference = useRef<ApiTypes.ConnectionReason | null>(
         disconnectedReason,
       );
 
     useEffect(() => {
-      disconnectedRef.current = disconnectedReason;
+      disconnectedReference.current = disconnectedReason;
     }, [disconnectedReason]);
 
     {
-      const previousPathRef = useRef(location.pathname),
+      const previousPathReference = useRef(location.pathname),
         probeConnection = useEffectEvent(async () => {
           const result = await getHealth();
 
           if (result.connected) {
             // Only a shell already showing a failure reloads: a healthy shell must
             // Not refetch, or every navigation would blank the table twice.
-            if (disconnectedRef.current) {
+            if (disconnectedReference.current) {
               await refreshCollections();
             }
             return;
@@ -143,11 +143,11 @@ const {
         };
 
       useEffect(() => {
-        if (previousPathRef.current === location.pathname) {
+        if (previousPathReference.current === location.pathname) {
           return;
         }
 
-        previousPathRef.current = location.pathname;
+        previousPathReference.current = location.pathname;
         void probeConnection();
       }, [location.pathname]);
 
@@ -178,7 +178,7 @@ const {
         handleRetry,
         loadingCollections,
         loadingShowcases,
-        pageFocusRef,
+        pageFocusRef: pageFocusReference,
         showcases,
         showcasesError,
       };
@@ -187,7 +187,7 @@ const {
   CatalogPromptHeading = function CatalogPromptHeading({
     body,
     heading,
-  }: CatalogPromptHeadingProps) {
+  }: CatalogPromptHeadingProperties) {
     return (
       <div className="panel-heading">
         <div className="panel-heading-copy">
@@ -201,7 +201,7 @@ const {
   EmptyCatalogPanel = function EmptyCatalogPanel({
     body,
     heading,
-  }: CatalogPromptHeadingProps) {
+  }: CatalogPromptHeadingProperties) {
     return (
       <section className="screen-stack narrow-stack">
         <div className="panel">
@@ -211,7 +211,7 @@ const {
       </section>
     );
   },
-  AppMain = function AppMain({ children, pageFocusRef }: AppMainProps) {
+  AppMain = function AppMain({ children, pageFocusRef }: AppMainProperties) {
     return (
       <div className="app-main">
         <main>
@@ -229,7 +229,7 @@ const {
   NoteEditorDestination = function NoteEditorDestination({
     emptyLibrary,
     selectedCollectionId,
-  }: NoteEditorDestinationProps) {
+  }: NoteEditorDestinationProperties) {
     const { id: noteId } = useParams<{ id: string }>();
 
     if (emptyLibrary) {

@@ -21,90 +21,103 @@ import { spawnSync } from "node:child_process";
 
 const functions = {
     /**
-    @param {NodeJS.ProcessEnv} env
+    @param {NodeJS.ProcessEnv} environment
     @param {Spawn} spawn
     @returns {string | undefined}
     */
-    existingSccache: function existingSccache(env, spawn) {
-      if (env.NOTE_HARBOR_SCCACHE_BIN) {
-        return usableSccache(env, spawn, resolveSccacheBinary({ env }));
+    existingSccache: function existingSccache(environment, spawn) {
+      if (environment.NOTE_HARBOR_SCCACHE_BIN) {
+        return usableSccache(
+          environment,
+          spawn,
+          resolveSccacheBinary({ env: environment }),
+        );
       }
-      if (isSccacheAvailable(env, spawn)) {
+      if (isSccacheAvailable(environment, spawn)) {
         return "sccache";
       }
-      return usableSccache(env, spawn, resolveSccacheBinary({ env }));
+      return usableSccache(
+        environment,
+        spawn,
+        resolveSccacheBinary({ env: environment }),
+      );
     },
     /**
-    @param {NodeJS.ProcessEnv} env
+    @param {NodeJS.ProcessEnv} environment
     @param {Spawn} spawn
-    @param {((env: NodeJS.ProcessEnv) => string | undefined) | undefined} install
+    @param {((environment: NodeJS.ProcessEnv) => string | undefined) | undefined} install
     @returns {string | undefined}
     */
-    findSccache: function findSccache(env, spawn, install) {
-      const existing = existingSccache(env, spawn);
+    findSccache: function findSccache(environment, spawn, install) {
+      const existing = existingSccache(environment, spawn);
       if (existing) {
         return existing;
       }
       if (!install) {
         return;
       }
-      return installSccache(env, spawn, install);
+      return installSccache(environment, spawn, install);
     },
     /**
-    @param {NodeJS.ProcessEnv} env
+    @param {NodeJS.ProcessEnv} environment
     @param {Spawn} spawn
-    @param {((env: NodeJS.ProcessEnv) => string | undefined) | undefined} install
+    @param {((environment: NodeJS.ProcessEnv) => string | undefined) | undefined} install
     @returns {{ command: string | undefined, gate: NodeJS.ProcessEnv }}
     */
-    gateEnv: function gateEnv(env, spawn, install) {
-      const command = findSccache(env, spawn, install);
-      let gate = cargoEnv(env);
+    gateEnvironment: function gateEnvironment(environment, spawn, install) {
+      const command = findSccache(environment, spawn, install);
+      let gate = cargoEnvironment(environment);
       if (command) {
-        gate = sccacheEnv(env, { command });
+        gate = sccacheEnvironment(environment, { command });
       }
       return { command, gate };
     },
     /**
-    @param {NodeJS.ProcessEnv} env
+    @param {NodeJS.ProcessEnv} environment
     @param {Spawn} spawn
-    @param {(env: NodeJS.ProcessEnv) => string | undefined} install
+    @param {(environment: NodeJS.ProcessEnv) => string | undefined} install
     @returns {string | undefined}
     */
-    installSccache: function installSccache(env, spawn, install) {
-      const installed = runInstall(env, install);
+    installSccache: function installSccache(environment, spawn, install) {
+      const installed = runInstall(environment, install);
       if (!installed) {
         return;
       }
-      if (isSccacheAvailable(env, spawn, installed)) {
+      if (isSccacheAvailable(environment, spawn, installed)) {
         return installed;
       }
       return;
     },
     /**
-    @param {string[]} args
+    @param {string[]} arguments_
     @param {MainOptions} [options]
     @returns {number}
     */
     main: function main(
-      args,
-      { env = process.env, spawn = defaultSpawn, members, install } = {},
+      arguments_,
+      {
+        env: environment = process.env,
+        spawn = defaultSpawn,
+        members,
+        install,
+      } = {},
     ) {
-      let installFn = install;
-      if (installFn === undefined) {
-        installFn = runSetupSccache;
+      let installFunction = install;
+      if (installFunction === undefined) {
+        installFunction = runSetupSccache;
       }
-      if (args.length === 0) {
+      if (arguments_.length === 0) {
         console.error(
           "cargo-gate: pass cargo arguments, e.g. test --workspace.",
         );
         return 2;
       }
-      const prepared = gateEnv(env, spawn, installFn),
+      const prepared = gateEnvironment(environment, spawn, installFunction),
         cleaned = prepareGate(prepared, spawn, members);
       if (cleaned !== 0) {
         return cleaned;
       }
-      return runCargo(args, prepared.gate, spawn);
+      return runCargo(arguments_, prepared.gate, spawn);
     },
     /**
     @param {{ command: string | undefined, gate: NodeJS.ProcessEnv }} prepared
@@ -119,13 +132,13 @@ const functions = {
       return cleanWorkspaceMembers(gate, { members, spawn });
     },
     /**
-    @param {string[]} args
+    @param {string[]} arguments_
     @param {NodeJS.ProcessEnv} gate
     @param {Spawn} spawn
     @returns {number}
     */
-    runCargo: function runCargo(args, gate, spawn) {
-      const result = spawn("cargo", args, {
+    runCargo: function runCargo(arguments_, gate, spawn) {
+      const result = spawn("cargo", arguments_, {
         env: gate,
         stdio: "inherit",
       });
@@ -140,13 +153,13 @@ const functions = {
       return result.status ?? 1;
     },
     /**
-    @param {NodeJS.ProcessEnv} env
-    @param {(env: NodeJS.ProcessEnv) => string | undefined} install
+    @param {NodeJS.ProcessEnv} environment
+    @param {(environment: NodeJS.ProcessEnv) => string | undefined} install
     @returns {string | undefined}
     */
-    runInstall: function runInstall(env, install) {
+    runInstall: function runInstall(environment, install) {
       try {
-        return install(env);
+        return install(environment);
       } catch (error) {
         console.error(
           `cargo-gate: sccache setup failed: ${/** @type {Error} */ (error).message}`,
@@ -155,18 +168,18 @@ const functions = {
       }
     },
     /**
-    @param {NodeJS.ProcessEnv} env
+    @param {NodeJS.ProcessEnv} environment
     @returns {string | undefined}
     */
-    runSetupSccache: function runSetupSccache(env) {
+    runSetupSccache: function runSetupSccache(environment) {
       const result = spawnSync(process.execPath, [SETUP_SCRIPT], {
-        env,
+        env: environment,
         stdio: ["ignore", "ignore", "inherit"],
       });
       if (result.error || result.status !== 0) {
         return;
       }
-      return resolveSccacheBinary({ env });
+      return resolveSccacheBinary({ env: environment });
     },
     /**
     @param {number} code
@@ -176,13 +189,13 @@ const functions = {
       process.exitCode = code;
     },
     /**
-    @param {NodeJS.ProcessEnv} env
+    @param {NodeJS.ProcessEnv} environment
     @param {Spawn} spawn
     @param {string} binary
     @returns {string | undefined}
     */
-    usableSccache: function usableSccache(env, spawn, binary) {
-      if (isCachedSccacheAvailable(env, spawn, binary)) {
+    usableSccache: function usableSccache(environment, spawn, binary) {
+      if (isCachedSccacheAvailable(environment, spawn, binary)) {
         return binary;
       }
       return;
@@ -191,7 +204,7 @@ const functions = {
   {
     existingSccache,
     findSccache,
-    gateEnv,
+    gateEnvironment,
     installSccache,
     main,
     prepareGate,
@@ -203,11 +216,11 @@ const functions = {
   } = functions,
   {
     isCachedSccacheAvailable,
-    cargoEnv,
+    cargoEnvironment,
     cleanWorkspaceMembers,
     resolveSccacheBinary,
     isSccacheAvailable,
-    sccacheEnv,
+    sccacheEnvironment,
   } = cargoCache,
   SETUP_SCRIPT = fileURLToPath(new URL("setup-sccache.js", import.meta.url)),
   entry = entryPath(process.argv[1]),

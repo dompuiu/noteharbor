@@ -17,21 +17,21 @@ import nodePath from "node:path";
 import { spawnSync } from "node:child_process";
 
 const functions = {
-    checkLinuxDeps: function checkLinuxDeps() {
+    checkLinuxDependencies: function checkLinuxDependencies() {
       if (process.platform !== "linux") {
         return;
       }
 
-      const hasPkgConfig = pkgConfig("--version").error === undefined,
-        modules = missingModules(hasPkgConfig);
+      const hasPackageConfig = packageConfig("--version").error === undefined,
+        modules = missingModules(hasPackageConfig);
 
-      if (hasPkgConfig && modules.length === 0) {
+      if (hasPackageConfig && modules.length === 0) {
         return;
       }
 
-      reportLinuxDeps(hasPkgConfig, modules);
+      reportLinuxDependencies(hasPackageConfig, modules);
     },
-    ensureWebDist: function ensureWebDist() {
+    ensureWebDistribution: function ensureWebDistribution() {
       mkdirSync(WEB_DIST, { recursive: true });
       const index = join(WEB_DIST, "index.html");
       if (existsSync(index)) {
@@ -47,31 +47,34 @@ const functions = {
       );
     },
     /**
-    @param {boolean} hasPkgConfig
+    @param {boolean} hasPackageConfig
     @returns {string[]}
     */
-    missingModules: function missingModules(hasPkgConfig) {
-      if (!hasPkgConfig) {
+    missingModules: function missingModules(hasPackageConfig) {
+      if (!hasPackageConfig) {
         return [];
       }
       return MODULES.filter(
-        (module) => pkgConfig("--exists", module).status !== 0,
+        (module) => packageConfig("--exists", module).status !== 0,
       );
     },
-    /** @param {...string} args */
-    pkgConfig: function pkgConfig(...args) {
-      return spawnSync("pkg-config", args, { stdio: "ignore" });
+    /** @param {...string} arguments_ */
+    packageConfig: function packageConfig(...arguments_) {
+      return spawnSync("pkg-config", arguments_, { stdio: "ignore" });
     },
     /**
-    @param {boolean} hasPkgConfig
+    @param {boolean} hasPackageConfig
     @param {string[]} modules
     @returns {void}
     */
-    reportLinuxDeps: function reportLinuxDeps(hasPkgConfig, modules) {
+    reportLinuxDependencies: function reportLinuxDependencies(
+      hasPackageConfig,
+      modules,
+    ) {
       console.error(
         "Rust gate: the Tauri crate's Linux build dependencies are missing.",
       );
-      if (hasPkgConfig) {
+      if (hasPackageConfig) {
         console.error(`  Missing pkg-config modules: ${modules.join(", ")}`);
       } else {
         console.error("  pkg-config: not found");
@@ -85,11 +88,11 @@ const functions = {
     },
   },
   {
-    checkLinuxDeps,
-    ensureWebDist,
+    checkLinuxDependencies,
+    ensureWebDistribution,
     missingModules,
-    pkgConfig,
-    reportLinuxDeps,
+    packageConfig,
+    reportLinuxDependencies,
   } = functions,
   { join } = nodePath,
   ROOT = fileURLToPath(new URL("..", import.meta.url)),
@@ -103,5 +106,5 @@ const functions = {
     "build-essential",
   ];
 
-checkLinuxDeps();
-ensureWebDist();
+checkLinuxDependencies();
+ensureWebDistribution();

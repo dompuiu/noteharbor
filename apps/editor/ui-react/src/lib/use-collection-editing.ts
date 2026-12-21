@@ -380,7 +380,7 @@ const { CATALOG_ROUTES, DEFAULT_DESTINATION } = routesModule,
     pendingCollection,
   }: CollectionEditingStateOptions): CollectionEditingState {
     const navigate = useNavigate(),
-      nameFieldRef = useRef<HTMLInputElement>(null),
+      nameFieldReference = useRef<HTMLInputElement>(null),
       nameSource = chooseLazy(
         isNew,
         () => pendingCollection,
@@ -402,7 +402,7 @@ const { CATALOG_ROUTES, DEFAULT_DESTINATION } = routesModule,
         return;
       }
 
-      const field = nameFieldRef.current;
+      const field = nameFieldReference.current;
 
       if (!field) {
         return;
@@ -416,7 +416,7 @@ const { CATALOG_ROUTES, DEFAULT_DESTINATION } = routesModule,
     // Reflected everywhere from one applied server row. Keep the local draft in
     // Step with it, but never clobber text the user is typing.
     useEffect(() => {
-      if (document.activeElement === nameFieldRef.current) {
+      if (document.activeElement === nameFieldReference.current) {
         return;
       }
 
@@ -438,7 +438,7 @@ const { CATALOG_ROUTES, DEFAULT_DESTINATION } = routesModule,
       deleting,
       nameDraft,
       nameError,
-      nameFieldRef,
+      nameFieldRef: nameFieldReference,
       navigate,
       saveError,
       saving,

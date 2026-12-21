@@ -36,7 +36,7 @@ const ROW_HEIGHT = 43,
     return makeNote({ denomination, display_order: id, id });
   },
   requireNotesNote = function requireNotesNote(id: number): DomainTypes.Note {
-    const found = notesDb.find((entry) => entry.id === id);
+    const found = notesDatabase.find((entry) => entry.id === id);
     if (!found) {
       throw new Error(`Missing note ${id}`);
     }
@@ -83,11 +83,15 @@ const ROW_HEIGHT = 43,
       x: 0,
       y: 0,
     });
-    notesDb = [note(1, "AAAA"), note(2, "BBBB"), note(THIRD_NOTE_ID, "CCCC")];
+    notesDatabase = [
+      note(1, "AAAA"),
+      note(2, "BBBB"),
+      note(THIRD_NOTE_ID, "CCCC"),
+    ];
   },
   stubNotesApi = function stubNotesApi() {
     vi.mocked(getNotes).mockImplementation(async () => ({
-      notes: notesDb.map((entry) => ({ ...entry })),
+      notes: notesDatabase.map((entry) => ({ ...entry })),
     }));
     vi.mocked(getNote).mockImplementation(async (id) => ({
       note: { ...requireNotesNote(id) },
@@ -95,22 +99,22 @@ const ROW_HEIGHT = 43,
     vi.mocked(getTags).mockResolvedValue({ tags: [] });
     vi.mocked(createNote).mockImplementation(async (payload) => {
       const created = note(CREATED_NOTE_ID, payload.denomination || "NEW");
-      notesDb = [...notesDb, created];
+      notesDatabase = [...notesDatabase, created];
       return { note: created };
     });
     vi.mocked(deleteNote).mockImplementation(async (id) => {
       const removed = requireNotesNote(id);
-      notesDb = notesDb.filter((entry) => entry.id !== id);
+      notesDatabase = notesDatabase.filter((entry) => entry.id !== id);
       return { note: removed };
     });
     vi.mocked(moveNotes).mockImplementation(async ({ ids }) => {
-      const moved = notesDb.filter((entry) => ids.includes(entry.id));
-      notesDb = notesDb.filter((entry) => !ids.includes(entry.id));
+      const moved = notesDatabase.filter((entry) => ids.includes(entry.id));
+      notesDatabase = notesDatabase.filter((entry) => !ids.includes(entry.id));
       return { notes: moved };
     });
     vi.mocked(reorderNotes).mockImplementation(async (order) => {
-      notesDb = order.map((id) => requireNotesNote(id));
-      return { notes: notesDb.map((entry) => ({ ...entry })) };
+      notesDatabase = order.map((id) => requireNotesNote(id));
+      return { notes: notesDatabase.map((entry) => ({ ...entry })) };
     });
   };
 
@@ -157,7 +161,7 @@ vi.mock("../../src/lib/use-virtualizer", () => ({
   }),
 }));
 
-let notesDb: DomainTypes.Note[];
+let notesDatabase: DomainTypes.Note[];
 
 class FakeResizeObserver {
   observe() {}

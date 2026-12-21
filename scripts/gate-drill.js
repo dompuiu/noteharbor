@@ -37,7 +37,7 @@ const functions = {
       requireNoState();
       requireHooks();
       requireCleanTree();
-      requireDeps(item);
+      requireDependencies(item);
       applyItem(item);
     },
     /**
@@ -131,17 +131,17 @@ const functions = {
       return item;
     },
     /**
-    @param {...string} args
+    @param {...string} arguments_
     @returns {string}
     */
-    git: function git(...args) {
-      return execFileSync("git", args, {
+    git: function git(...arguments_) {
+      return execFileSync("git", arguments_, {
         cwd: ROOT,
         encoding: "utf8",
         stdio: ["ignore", "pipe", "pipe"],
       }).trim();
     },
-    gitDir: function gitDir() {
+    gitDirectory: function gitDirectory() {
       return git("rev-parse", "--absolute-git-dir");
     },
     list: function list() {
@@ -228,7 +228,7 @@ const functions = {
     @param {DrillCase} item
     @returns {void}
     */
-    requireDeps: function requireDeps(item) {
+    requireDependencies: function requireDependencies(item) {
       if (item.deps === undefined) {
         return;
       }
@@ -325,7 +325,7 @@ const functions = {
       git("add", "--", item.file);
     },
     statePath: function statePath() {
-      return join(gitDir(), "gate-drill.json");
+      return join(gitDirectory(), "gate-drill.json");
     },
     usage: function usage() {
       console.log(`usage: node scripts/gate-drill.js [case|reset]
@@ -353,7 +353,7 @@ Cases break one gate each; apply one, try to commit, then reset.`);
     exit,
     findCase,
     git,
-    gitDir,
+    gitDirectory,
     list,
     mutateItem,
     printApplied,
@@ -361,7 +361,7 @@ Cases break one gate each; apply one, try to commit, then reset.`);
     replaceFirst,
     requireChanged,
     requireCleanTree,
-    requireDeps,
+    requireDependencies,
     requireHooks,
     requireNoState,
     reset,
@@ -380,7 +380,7 @@ Cases break one gate each; apply one, try to commit, then reset.`);
   RUST_TESTS = "apps/editor/server-rust/src/error/tests.rs",
   NOTE_TEST = "apps/editor/ui-react/tests/components/note-counter.test.tsx",
   APP_VERSION = "apps/editor/ui-react/src/lib/version.ts",
-  DEV_SCRIPT = "scripts/dev.js",
+  DEV_SCRIPT = "scripts/development.js",
   AGENTS = "AGENTS.md",
   DENY_TOML = "deny.toml",
   VIEWER_INFO = "apps/viewer/flutter/lib/app/app_info.dart",
@@ -649,18 +649,18 @@ fn gate_drill_test_failure() {
 
 if (entry === realpathSync(import.meta.filename)) {
   try {
-    const args = process.argv.slice(2);
-    if (args.length === 0 || args.includes("--list")) {
+    const arguments_ = process.argv.slice(2);
+    if (arguments_.length === 0 || arguments_.includes("--list")) {
       list();
-    } else if (args.length > 1) {
+    } else if (arguments_.length > 1) {
       usage();
       throw exit(2);
-    } else if (args[0] === "reset") {
+    } else if (arguments_[0] === "reset") {
       reset();
-    } else if (args[0] === "--help" || args[0] === "-h") {
+    } else if (arguments_[0] === "--help" || arguments_[0] === "-h") {
       usage();
     } else {
-      apply(args[0]);
+      apply(arguments_[0]);
     }
   } catch (error) {
     const signal = /** @type {{ exitCode?: number }} */ (error);

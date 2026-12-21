@@ -39,10 +39,10 @@ const { getNote, getNotes, getTags, updateNote } = apiModule,
   notePayload = function notePayload(): DomainTypes.Note {
     return makeNote({ denomination: "TWOTEST", id: 2 });
   },
-  renderLoadedForm = async function renderLoadedForm(props = {}) {
+  renderLoadedForm = async function renderLoadedForm(properties = {}) {
     render(
       <MemoryRouter>
-        <NoteEditForm noteId={2} selectedCollectionId={1} {...props} />
+        <NoteEditForm noteId={2} selectedCollectionId={1} {...properties} />
       </MemoryRouter>,
     );
 

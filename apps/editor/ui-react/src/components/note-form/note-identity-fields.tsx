@@ -103,7 +103,7 @@ const { NOTE_FIELD_LABELS, NOTE_TEXT_FIELD_NAMES, fieldInputId } =
     onChange,
     onContextMenu,
     scrapedFieldSource,
-  }: NoteIdentityFieldsProps) {
+  }: NoteIdentityFieldsProperties) {
     return (
       <>
         {IDENTITY_FIELDS.map(([name, label]) => {
@@ -111,7 +111,7 @@ const { NOTE_FIELD_LABELS, NOTE_TEXT_FIELD_NAMES, fieldInputId } =
             sourceId = `${inputId}-source`,
             scrapedFrom = scrapedFieldSource(name);
 
-          let resolvedAriaDescribedby, resolvedRef;
+          let resolvedAriaDescribedby, resolvedReference;
           if (scrapedFrom) {
             resolvedAriaDescribedby = sourceId;
           } else {
@@ -119,9 +119,9 @@ const { NOTE_FIELD_LABELS, NOTE_TEXT_FIELD_NAMES, fieldInputId } =
           }
 
           if (name === "denomination") {
-            resolvedRef = firstFieldRef;
+            resolvedReference = firstFieldRef;
           } else {
-            resolvedRef = undefined;
+            resolvedReference = undefined;
           }
           return (
             <div className="field-block" key={name}>
@@ -139,7 +139,7 @@ const { NOTE_FIELD_LABELS, NOTE_TEXT_FIELD_NAMES, fieldInputId } =
                 name={name}
                 onChange={onChange}
                 onContextMenu={onContextMenu}
-                ref={resolvedRef}
+                ref={resolvedReference}
                 value={form[name]}
               />
             </div>
@@ -158,7 +158,7 @@ const { NOTE_FIELD_LABELS, NOTE_TEXT_FIELD_NAMES, fieldInputId } =
     scrapeSummaryText,
     scraping,
     url,
-  }: NoteUrlFieldProps) {
+  }: NoteUrlFieldProperties) {
     const resultClassName = scrapeResultClassName(scrapeSummaryText),
       ariaLabel = scrapeAriaLabel(scraping),
       buttonLabel = scrapeButtonLabel(scraping);
@@ -203,7 +203,7 @@ const { NOTE_FIELD_LABELS, NOTE_TEXT_FIELD_NAMES, fieldInputId } =
     onChange,
     onContextMenu,
     scrapedFieldSource,
-  }: NoteNotesFieldProps) {
+  }: NoteNotesFieldProperties) {
     const notesInputId = fieldInputId("notes"),
       notesSourceId = `${notesInputId}-source`,
       notesScrapedFrom = scrapedFieldSource("notes");
@@ -243,7 +243,7 @@ const { NOTE_FIELD_LABELS, NOTE_TEXT_FIELD_NAMES, fieldInputId } =
     NoteUrlField,
   };
 
-interface NoteIdentityFieldsProps {
+interface NoteIdentityFieldsProperties {
   firstFieldRef: RefObject<HTMLInputElement | null>;
   form: NoteFormState;
   onChange: ChangeEventHandler<HTMLInputElement | HTMLTextAreaElement>;
@@ -251,7 +251,7 @@ interface NoteIdentityFieldsProps {
   scrapedFieldSource: (fieldName: string) => string;
 }
 
-interface NoteUrlFieldProps {
+interface NoteUrlFieldProperties {
   canScrape: boolean;
   hasUndo: boolean;
   onChange: ChangeEventHandler<HTMLInputElement | HTMLTextAreaElement>;
@@ -263,7 +263,7 @@ interface NoteUrlFieldProps {
   url: string;
 }
 
-interface NoteNotesFieldProps {
+interface NoteNotesFieldProperties {
   form: NoteFormState;
   onChange: ChangeEventHandler<HTMLInputElement | HTMLTextAreaElement>;
   onContextMenu: MouseEventHandler<HTMLInputElement | HTMLTextAreaElement>;

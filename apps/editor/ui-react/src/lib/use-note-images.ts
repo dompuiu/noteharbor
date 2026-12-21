@@ -34,7 +34,7 @@ const { imageSlots, pickImage, pickSlot } = noteFormModule,
     sources: ImagePreviewSources,
     previewNoteLabel: string,
   ): ImagePreviewItem {
-    const src = sources.slotPreviewSrc(slot),
+    const source = sources.slotPreviewSrc(slot),
       pendingFull = Boolean(
         sources.imagePreviews[slot.key] ||
         sources.pendingScrapedImages[slot.key],
@@ -50,10 +50,10 @@ const { imageSlots, pickImage, pickSlot } = noteFormModule,
     return {
       alt: `${previewNoteLabel}, ${altText}`,
       key: slot.key,
-      src,
+      src: source,
       // A pending upload has no stored thumbnail yet; painting the note's
       // Old one while the new file loads would show a different scan.
-      thumb: thumbValue || src,
+      thumb: thumbValue || source,
       type: slot.type,
     };
   },
@@ -269,7 +269,9 @@ const { imageSlots, pickImage, pickSlot } = noteFormModule,
       [pendingScrapedImages, setPendingScrapedImages] = useState<
         Record<string, string | undefined>
       >({}),
-      imagePreviewTriggerRef = useRef<HTMLButtonElement | undefined>(undefined),
+      imagePreviewTriggerReference = useRef<HTMLButtonElement | undefined>(
+        undefined,
+      ),
       imagePreviews = useMemo<Record<string, string>>(() => {
         const nextPreviews: Record<string, string> = {};
 
@@ -294,7 +296,7 @@ const { imageSlots, pickImage, pickSlot } = noteFormModule,
     // Stored scan. An empty string means there is nothing to show (the slot is
     // Empty or marked for deletion), which is the same test the card applies.
     {
-      const slotPreviewSrc = function slotPreviewSrc(
+      const slotPreviewSource = function slotPreviewSource(
         slot: ImageSlot | undefined,
       ): string {
         if (!slot || deletedSlots[slot.key]) {
@@ -316,7 +318,7 @@ const { imageSlots, pickImage, pickSlot } = noteFormModule,
         const previewSources: ImagePreviewSources = {
             imagePreviews,
             pendingScrapedImages,
-            slotPreviewSrc,
+            slotPreviewSrc: slotPreviewSource,
           },
           previewData = buildImagePreviewData(
             denomination,
@@ -324,7 +326,7 @@ const { imageSlots, pickImage, pickSlot } = noteFormModule,
             previewSources,
           ),
           actionContext: ImageActionContext = {
-            imagePreviewTriggerRef,
+            imagePreviewTriggerRef: imagePreviewTriggerReference,
             previewData,
             setActivePasteSlot,
             setCurrentImages,
@@ -353,8 +355,8 @@ const { imageSlots, pickImage, pickSlot } = noteFormModule,
             return;
           }
 
-          const trigger = imagePreviewTriggerRef.current;
-          imagePreviewTriggerRef.current = undefined;
+          const trigger = imagePreviewTriggerReference.current;
+          imagePreviewTriggerReference.current = undefined;
 
           if (!trigger?.isConnected) {
             return;
@@ -423,7 +425,7 @@ const { imageSlots, pickImage, pickSlot } = noteFormModule,
           },
           showImagePreview: (itemPosition: number): boolean =>
             doesShowImagePreviewAction(itemPosition, actionContext),
-          slotPreviewSrc,
+          slotPreviewSrc: slotPreviewSource,
           undoSlotDelete: (slot: ImageSlot): void => {
             undoSlotDeleteAction(slot, actionContext);
           },

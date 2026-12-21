@@ -22,7 +22,7 @@ import handleMenuNavigation from "../lib/menu-navigation";
 // The drag grip. The panel uses the app's shared anchored popover (portal,
 // Escape, outside press, focus return).
 
-interface ShowcaseItemMenuProps extends ShowcaseItemMenuActionsInput {
+interface ShowcaseItemMenuProperties extends ShowcaseItemMenuActionsInput {
   label: string;
 }
 
@@ -69,9 +69,9 @@ const ItemMenuGlyph = function ItemMenuGlyph() {
   },
   ShowcaseItemMenu = function ShowcaseItemMenu({
     label,
-    ...props
-  }: ShowcaseItemMenuProps) {
-    const actions = buildShowcaseItemActions(props);
+    ...properties
+  }: ShowcaseItemMenuProperties) {
+    const actions = buildShowcaseItemActions(properties);
 
     return (
       <AnchoredPopover

@@ -2,7 +2,7 @@ import { Link } from "react-router-dom";
 import NoCollectionsPrompt from "./no-collections-prompt";
 import routesModule from "../lib/routes";
 
-interface TableEmptyContentProps {
+interface TableEmptyContentProperties {
   hasActiveFilters: boolean;
   isCollectionEditing: boolean;
   isNewCollection: boolean;
@@ -24,7 +24,7 @@ const { CATALOG_ROUTES } = routesModule,
     notesCount,
     onClearFilters,
     onCreateNote,
-  }: TableEmptyContentProps) {
+  }: TableEmptyContentProperties) {
     if (noCollections) {
       return <NoCollectionsPrompt />;
     }

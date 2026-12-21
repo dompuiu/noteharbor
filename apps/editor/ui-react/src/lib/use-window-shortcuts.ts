@@ -13,15 +13,15 @@ type WindowKeyHandler = (event: KeyboardEvent) => void;
 const useWindowShortcuts = function useWindowShortcuts(
   handlers: WindowKeyHandler[],
 ): void {
-  const handlersRef = useRef(handlers);
+  const handlersReference = useRef(handlers);
 
   useEffect(() => {
-    handlersRef.current = handlers;
+    handlersReference.current = handlers;
   });
 
   useEffect(() => {
     const handleKeyDown = function handleKeyDown(event: KeyboardEvent) {
-      for (const handler of handlersRef.current) {
+      for (const handler of handlersReference.current) {
         handler(event);
       }
     };

@@ -30,14 +30,18 @@ var { makeCollection, makeNote } = fixturesModule,
       y: 0,
     });
 
-    notesDb = [note(1, "AAAA"), note(2, "BBBB"), note(THIRD_NOTE_ID, "CCCC")];
+    notesDatabase = [
+      note(1, "AAAA"),
+      note(2, "BBBB"),
+      note(THIRD_NOTE_ID, "CCCC"),
+    ];
 
     vi.mocked(getNotes).mockImplementation(async () => ({
-      notes: [...notesDb],
+      notes: [...notesDatabase],
     }));
     vi.mocked(updateNotesOwned).mockImplementation(
       async (collectionId: number, ids: number[], isOwned: boolean) => {
-        notesDb = notesDb.map((entry) => {
+        notesDatabase = notesDatabase.map((entry) => {
           if (ids.includes(entry.id)) {
             return { ...entry, owned: isOwned };
           }
@@ -46,7 +50,7 @@ var { makeCollection, makeNote } = fixturesModule,
 
         return {
           notes: ids.flatMap((id) =>
-            notesDb.filter((entry) => entry.id === id),
+            notesDatabase.filter((entry) => entry.id === id),
           ),
         };
       },
@@ -190,7 +194,7 @@ const ROW_HEIGHT = 43,
         screen.findByText("Marked 3 notes as owned"),
       ).resolves.toBeInTheDocument();
       expect(getNotes).toHaveBeenCalledTimes(2);
-      expect(notesDb.every((entry) => entry.owned)).toBe(true);
+      expect(notesDatabase.every((entry) => entry.owned)).toBe(true);
       expect(
         screen.queryByRole("dialog", { name: "Ownership" }),
       ).not.toBeInTheDocument();
@@ -243,7 +247,7 @@ vi.mock("../../src/lib/use-virtualizer", () => ({
   }),
 }));
 
-let notesDb: DomainTypes.Note[] = [];
+let notesDatabase: DomainTypes.Note[] = [];
 
 class FakeResizeObserver {
   observe() {}
@@ -281,7 +285,7 @@ describe("bulk ownership from the selection bar", () => {
     expect.hasAssertions();
 
     await runWithSetupModule(setupTest, async () => {
-      notesDb = [
+      notesDatabase = [
         note(1, "AAAA", true),
         note(2, "BBBB", true),
         note(THIRD_NOTE_ID, "CCCC", true),
@@ -299,7 +303,7 @@ describe("bulk ownership from the selection bar", () => {
         );
       });
 
-      expect(notesDb.map((entry) => entry.owned)).toStrictEqual([
+      expect(notesDatabase.map((entry) => entry.owned)).toStrictEqual([
         false,
         true,
         false,

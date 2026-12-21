@@ -84,7 +84,7 @@ vi.mock("../src/components/note-edit-form", () => ({
     noteId?: number;
     selectedCollectionId?: number;
     onCancel?: () => void;
-    onSaveSuccess?: (...args: unknown[]) => void;
+    onSaveSuccess?: (...arguments_: unknown[]) => void;
   }) => (
     <div data-collection-id={selectedCollectionId} data-note-id={noteId}>
       Note editor screen

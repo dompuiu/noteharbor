@@ -2,11 +2,11 @@ import type { ConflictDecision, ScrapeConflict } from "../../lib/note-scrape";
 import type { NoteScrapeController } from "../../lib/use-note-scrape";
 import type { ReactNode } from "react";
 
-interface ScrapeControllerProps {
+interface ScrapeControllerProperties {
   scrape: NoteScrapeController;
 }
 
-interface ScrapeConflictCardProps {
+interface ScrapeConflictCardProperties {
   conflict: ScrapeConflict;
   scrape: NoteScrapeController;
 }
@@ -16,18 +16,18 @@ interface ConflictChoice {
   value: ConflictDecision;
 }
 
-interface ScrapeConflictChoiceProps {
+interface ScrapeConflictChoiceProperties {
   checked: boolean;
   inputName: string;
   label: string;
   onSelect: () => void;
 }
 
-interface ScrapeConflictFrameProps {
+interface ScrapeConflictFrameProperties {
   children: ReactNode;
 }
 
-interface ScrapeConflictValueProps {
+interface ScrapeConflictValueProperties {
   label: string;
   value: string;
 }
@@ -38,7 +38,7 @@ const conflictChoices: ConflictChoice[] = [
   ],
   ScrapeConflictHeader = function ScrapeConflictHeader({
     scrape,
-  }: ScrapeControllerProps) {
+  }: ScrapeControllerProperties) {
     let filledSuffix;
     if (scrape.scrapeProgress.count === 1) {
       filledSuffix = " was";
@@ -83,7 +83,7 @@ const conflictChoices: ConflictChoice[] = [
   ScrapeConflictValue = function ScrapeConflictValue({
     label,
     value,
-  }: ScrapeConflictValueProps) {
+  }: ScrapeConflictValueProperties) {
     return (
       <div className="scrape-conflict-value-block">
         <span className="eyebrow">{label}</span>
@@ -96,7 +96,7 @@ const conflictChoices: ConflictChoice[] = [
     inputName,
     label,
     onSelect,
-  }: ScrapeConflictChoiceProps) {
+  }: ScrapeConflictChoiceProperties) {
     return (
       <label className="scrape-conflict-choice">
         <input
@@ -112,7 +112,7 @@ const conflictChoices: ConflictChoice[] = [
   ScrapeConflictCard = function ScrapeConflictCard({
     conflict,
     scrape,
-  }: ScrapeConflictCardProps) {
+  }: ScrapeConflictCardProperties) {
     const inputName = `scrape-conflict-${conflict.fieldName}`,
       selection = scrape.scrapeConflictSelections[conflict.fieldName] ?? "keep";
 
@@ -150,7 +150,7 @@ const conflictChoices: ConflictChoice[] = [
   },
   ScrapeConflictPanel = function ScrapeConflictPanel({
     scrape,
-  }: ScrapeControllerProps) {
+  }: ScrapeControllerProperties) {
     return (
       <div className="panel scrape-conflict-panel">
         <ScrapeConflictHeader scrape={scrape} />
@@ -186,7 +186,7 @@ const conflictChoices: ConflictChoice[] = [
   },
   ScrapeConflictFrame = function ScrapeConflictFrame({
     children,
-  }: ScrapeConflictFrameProps) {
+  }: ScrapeConflictFrameProperties) {
     return (
       <div className="edit-note-overlay-frame">
         <div className="edit-note-overlay-content">{children}</div>
@@ -195,7 +195,7 @@ const conflictChoices: ConflictChoice[] = [
   },
   ScrapeConflictOverlay = function ScrapeConflictOverlay({
     scrape,
-  }: ScrapeControllerProps) {
+  }: ScrapeControllerProperties) {
     return (
       <section className="edit-note-overlay scrape-conflict-overlay">
         <ScrapeConflictFrame>

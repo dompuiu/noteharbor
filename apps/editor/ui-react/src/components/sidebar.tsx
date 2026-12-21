@@ -49,11 +49,11 @@ import useSidebarController from "../lib/use-sidebar-controller";
 // `useSidebarController`; this component paints the head, the groups and the
 // Footer.
 
-interface SidebarProps {
+interface SidebarProperties {
   pageFocusRef?: RefObject<HTMLElement | null>;
 }
 
-interface SidebarPinButtonProps {
+interface SidebarPinButtonProperties {
   active: boolean;
   onClick: () => void;
   pinIndex: number;
@@ -61,7 +61,7 @@ interface SidebarPinButtonProps {
   registerRef: (node: HTMLButtonElement | null) => void;
 }
 
-interface SidebarGroupProps {
+interface SidebarGroupProperties {
   controller: ReturnType<typeof useSidebarController>;
   group: ReturnType<typeof useSidebarController>["groups"][number];
   pathname: string;
@@ -120,7 +120,7 @@ const { ItemIcon } = sidebarIconModule,
     pinIndex,
     pinned,
     registerRef,
-  }: SidebarPinButtonProps) {
+  }: SidebarPinButtonProperties) {
     return (
       <button
         aria-label="Pin sidebar"
@@ -141,7 +141,7 @@ const { ItemIcon } = sidebarIconModule,
     group,
     pathname,
     stopIndexByKey,
-  }: SidebarGroupProps) {
+  }: SidebarGroupProperties) {
     return (
       <div
         aria-labelledby={`sidebar-group-${group.id}`}
@@ -232,7 +232,7 @@ const { ItemIcon } = sidebarIconModule,
       </div>
     );
   },
-  Sidebar = function Sidebar({ pageFocusRef }: SidebarProps) {
+  Sidebar = function Sidebar({ pageFocusRef }: SidebarProperties) {
     const { pathname } = useLocation(),
       { showcases, createShowcase, reorderShowcases } = useShowcases(),
       {

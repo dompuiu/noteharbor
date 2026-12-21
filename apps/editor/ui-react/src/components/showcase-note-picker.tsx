@@ -65,7 +65,7 @@ import useShowcasePickerSelection from "../lib/use-showcase-picker-selection";
 // Active mode as its third argument. The Add dialog's Notes tab leaves all
 // Three out.
 
-interface ShowcaseNotePickerProps {
+interface ShowcaseNotePickerProperties {
   node: DomainTypes.ShowcaseNode | undefined;
   collections?: DomainTypes.Collection[];
   embedded?: boolean;
@@ -82,7 +82,7 @@ interface ShowcaseNotePickerProps {
   onModeChange?: (mode: string) => void;
 }
 
-interface ShowcasePickerBodyProps {
+interface ShowcasePickerBodyProperties {
   add: (isCloseAfter: boolean) => Promise<void>;
   addError: string;
   addedIds: Set<number>;
@@ -113,7 +113,7 @@ interface ShowcasePickerBodyProps {
   visible: DomainTypes.Note[];
 }
 
-interface ShowcasePickerFrameProps {
+interface ShowcasePickerFrameProperties {
   ariaLabel: string;
   children: ReactNode;
   embedded: boolean;
@@ -123,7 +123,7 @@ interface ShowcasePickerFrameProps {
   title: string;
 }
 
-interface ShowcasePickerCloseButtonProps {
+interface ShowcasePickerCloseButtonProperties {
   onClose: () => void;
 }
 
@@ -245,7 +245,7 @@ const { applyPickerView, defaultPickerSortKey, pickerColumns } =
     tagNames,
     toggleSort,
     visible,
-  }: ShowcasePickerBodyProps) {
+  }: ShowcasePickerBodyProperties) {
     return (
       <>
         <div className="showcase-picker-toolbar">
@@ -349,7 +349,7 @@ const { applyPickerView, defaultPickerSortKey, pickerColumns } =
   },
   ShowcasePickerCloseButton = function ShowcasePickerCloseButton({
     onClose,
-  }: ShowcasePickerCloseButtonProps) {
+  }: ShowcasePickerCloseButtonProperties) {
     return (
       <button
         aria-label="Close note picker"
@@ -370,7 +370,7 @@ const { applyPickerView, defaultPickerSortKey, pickerColumns } =
     panelRef,
     subtitle,
     title,
-  }: ShowcasePickerFrameProps) {
+  }: ShowcasePickerFrameProperties) {
     if (embedded) {
       return (
         <section
@@ -434,7 +434,7 @@ const { applyPickerView, defaultPickerSortKey, pickerColumns } =
     onAdd,
     onClose,
     onModeChange,
-  }: ShowcaseNotePickerProps) {
+  }: ShowcaseNotePickerProperties) {
     const [conditions, setConditions] = useState<DomainTypes.FilterCondition[]>(
         [],
       ),
@@ -443,10 +443,10 @@ const { applyPickerView, defaultPickerSortKey, pickerColumns } =
         useState<DomainTypes.SortDirection>("asc"),
       [busy, setBusy] = useState(false),
       [addError, setAddError] = useState(""),
-      filterBarRef = useRef<TableFilterBarHandle | null>(null),
-      listRef = useRef<HTMLDivElement | null>(null),
-      panelRef = useRef<HTMLDivElement | null>(null),
-      selectAllRef = useRef<HTMLInputElement | null>(null),
+      filterBarReference = useRef<TableFilterBarHandle | null>(null),
+      listReference = useRef<HTMLDivElement | null>(null),
+      panelReference = useRef<HTMLDivElement | null>(null),
+      selectAllReference = useRef<HTMLInputElement | null>(null),
       collectionKey = collections.map((collection) => collection.id).join(","),
       {
         data: notes,
@@ -476,9 +476,9 @@ const { applyPickerView, defaultPickerSortKey, pickerColumns } =
 
     useShowcasePickerMount({
       embedded,
-      filterBarRef,
+      filterBarRef: filterBarReference,
       onClose,
-      panelRef,
+      panelRef: panelReference,
     });
 
     // The replacement finder hides the note the card already presents instead of
@@ -510,15 +510,15 @@ const { applyPickerView, defaultPickerSortKey, pickerColumns } =
             }),
             selection = useShowcasePickerSelection({
               addedIds,
-              selectAllRef,
+              selectAllRef: selectAllReference,
               singleSelect,
               visible,
             }),
             resetKey = `${sortKey}|${sortDirection}|${JSON.stringify(conditions)}`,
             list = useShowcasePickerList({
               addedIds,
-              filterBarRef,
-              listRef,
+              filterBarRef: filterBarReference,
+              listRef: listReference,
               resetKey,
               visible,
             }),
@@ -577,9 +577,9 @@ const { applyPickerView, defaultPickerSortKey, pickerColumns } =
                 catalogRule={catalogRule}
                 conditions={conditions}
                 embedded={embedded}
-                filterBarRef={filterBarRef}
+                filterBarRef={filterBarReference}
                 list={list}
-                listRef={listRef}
+                listRef={listReference}
                 loadError={loadError}
                 loading={loading}
                 mode={mode}
@@ -588,7 +588,7 @@ const { applyPickerView, defaultPickerSortKey, pickerColumns } =
                 onClose={onClose}
                 onModeChange={onModeChange}
                 resolvedSortDirection={resolvedSortDirection}
-                selectAllRef={selectAllRef}
+                selectAllRef={selectAllReference}
                 selection={selection}
                 setConditions={setConditions}
                 singleSelect={singleSelect}
@@ -604,7 +604,7 @@ const { applyPickerView, defaultPickerSortKey, pickerColumns } =
               ariaLabel={resolvedAriaLabel}
               embedded={embedded}
               onClose={onClose}
-              panelRef={panelRef}
+              panelRef={panelReference}
               subtitle={pickerSubtitle}
               title={pickerTitle}
             >

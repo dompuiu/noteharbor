@@ -667,7 +667,7 @@ const {
       })
       .join(";");
   },
-  parseConditionsParam = function parseConditionsParam(
+  parseConditionsParameter = function parseConditionsParameter(
     raw: unknown,
   ): DomainTypes.FilterCondition[] {
     const parsed: DomainTypes.FilterCondition[] = [];
@@ -857,7 +857,7 @@ const {
     filterNotesByConditions,
     marksForNote,
     noteOrderValue,
-    parseConditionsParam,
+    parseConditionsParam: parseConditionsParameter,
     serializeConditions,
     sortNotesBySort,
   };

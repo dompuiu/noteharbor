@@ -39,7 +39,7 @@ interface UseFilterBarStateOptions {
 }
 
 interface CreateFilterBarBasicActionsOptions {
-  onConditionsChange: TableFilterBarProps["onConditionsChange"];
+  onConditionsChange: TableFilterBarProperties["onConditionsChange"];
   state: FilterBarState;
 }
 
@@ -84,14 +84,14 @@ interface SearchKeyDownContext {
 interface CreateFilterBarActionsOptions {
   basicActions: FilterBarBasicActions;
   hasRows: boolean;
-  onConditionsChange: TableFilterBarProps["onConditionsChange"];
-  onEscape?: TableFilterBarProps["onEscape"];
+  onConditionsChange: TableFilterBarProperties["onConditionsChange"];
+  onEscape?: TableFilterBarProperties["onEscape"];
   onFirstRow?: () => void;
   state: FilterBarState;
   tagNavigation: ReturnType<typeof useListboxNavigation>;
 }
 
-interface FilterChipUnitViewProps {
+interface FilterChipUnitViewProperties {
   chip: FilterChipUnit;
   conditionDraft: string;
   editingConditionId: string | undefined;
@@ -103,12 +103,12 @@ interface FilterChipUnitViewProps {
   onStartEdit: (condition: DomainTypes.FilterCondition) => void;
 }
 
-interface FilterChipLeadProps {
+interface FilterChipLeadProperties {
   field: DomainTypes.FilterField;
   index: number;
 }
 
-interface FilterChipEditInputProps {
+interface FilterChipEditInputProperties {
   conditionDraft: string;
   field: DomainTypes.FilterField;
   filterInputId: string;
@@ -117,7 +117,7 @@ interface FilterChipEditInputProps {
   onCommitEdit: () => void;
 }
 
-interface FilterChipDisplayProps {
+interface FilterChipDisplayProperties {
   condition: DomainTypes.FilterCondition;
   field: DomainTypes.FilterField;
   onRemove: (id: string) => void;
@@ -135,18 +135,18 @@ interface ResolveModeViewOptions {
   toggleCommitMode: () => void;
 }
 
-interface FilterModeStatusProps {
+interface FilterModeStatusProperties {
   commitMode: ReturnType<typeof loadFilterCommitMode>;
   filterDraft: string;
   modeView: ModeView;
   rangeRefused: boolean;
 }
 
-interface FilterEmptyHintProps {
+interface FilterEmptyHintProperties {
   commitMode: ReturnType<typeof loadFilterCommitMode>;
 }
 
-interface FilterChipRowProps {
+interface FilterChipRowProperties {
   clearAllFilters: () => void;
   hiddenChipUnits: FilterChipUnit[];
   popoverClassName: string;
@@ -154,13 +154,13 @@ interface FilterChipRowProps {
   visibleChipUnits: FilterChipUnit[];
 }
 
-interface FilterHiddenChipsPopoverProps {
+interface FilterHiddenChipsPopoverProperties {
   hiddenChipUnits: FilterChipUnit[];
   popoverClassName: string;
   renderChipUnit: (chip: FilterChipUnit) => ReactNode;
 }
 
-interface TagSuggestionOptionProps {
+interface TagSuggestionOptionProperties {
   highlighted: boolean;
   index: number;
   onHighlight: (index: number) => void;
@@ -170,7 +170,7 @@ interface TagSuggestionOptionProps {
   trimmedTagDraft: string;
 }
 
-interface TagSuggestionDropdownProps {
+interface TagSuggestionDropdownProperties {
   onHighlight: (index: number) => void;
   onPick: (tag: string) => void;
   popoverClassName: string;
@@ -405,7 +405,7 @@ const { HighlightMatch, rankTagSuggestions } = tagsFieldModule,
   FilterChipLead = function FilterChipLead({
     field,
     index,
-  }: FilterChipLeadProps) {
+  }: FilterChipLeadProperties) {
     if (index > 0) {
       return <span className="table-filter-or">or</span>;
     }
@@ -422,7 +422,7 @@ const { HighlightMatch, rankTagSuggestions } = tagsFieldModule,
     onCancelEdit,
     onChangeDraft,
     onCommitEdit,
-  }: FilterChipEditInputProps) {
+  }: FilterChipEditInputProperties) {
     return (
       <input
         aria-label={`Edit ${filterFieldLabel(field)} filter`}
@@ -452,7 +452,7 @@ const { HighlightMatch, rankTagSuggestions } = tagsFieldModule,
     field,
     onRemove,
     onStartEdit,
-  }: FilterChipDisplayProps) {
+  }: FilterChipDisplayProperties) {
     const resolvedLabel = negatedChipLabel(condition.negated);
 
     return (
@@ -487,7 +487,7 @@ const { HighlightMatch, rankTagSuggestions } = tagsFieldModule,
     onCommitEdit,
     onRemove,
     onStartEdit,
-  }: FilterChipUnitViewProps) {
+  }: FilterChipUnitViewProperties) {
     const { condition, field, groupIndex, index } = chip;
 
     return (
@@ -560,7 +560,7 @@ const { HighlightMatch, rankTagSuggestions } = tagsFieldModule,
     filterDraft,
     modeView,
     rangeRefused,
-  }: FilterModeStatusProps) {
+  }: FilterModeStatusProperties) {
     if (rangeRefused) {
       return (
         <span className="table-filter-note" role="status">
@@ -598,7 +598,7 @@ const { HighlightMatch, rankTagSuggestions } = tagsFieldModule,
   },
   FilterEmptyHint = function FilterEmptyHint({
     commitMode,
-  }: FilterEmptyHintProps) {
+  }: FilterEmptyHintProperties) {
     let content;
     if (commitMode === "add") {
       content = (
@@ -616,7 +616,7 @@ const { HighlightMatch, rankTagSuggestions } = tagsFieldModule,
     hiddenChipUnits,
     popoverClassName,
     renderChipUnit,
-  }: FilterHiddenChipsPopoverProps) {
+  }: FilterHiddenChipsPopoverProperties) {
     return (
       <AnchoredPopover
         className={`table-filter-chips--popover${popoverExtraClassName(popoverClassName)}`}
@@ -649,7 +649,7 @@ const { HighlightMatch, rankTagSuggestions } = tagsFieldModule,
     popoverClassName,
     renderChipUnit,
     visibleChipUnits,
-  }: FilterChipRowProps) {
+  }: FilterChipRowProperties) {
     return (
       <div className="table-filter-chips">
         {visibleChipUnits.map((unit) => renderChipUnit(unit))}
@@ -678,7 +678,7 @@ const { HighlightMatch, rankTagSuggestions } = tagsFieldModule,
     scrollOptionIntoView,
     tag,
     trimmedTagDraft,
-  }: TagSuggestionOptionProps) {
+  }: TagSuggestionOptionProperties) {
     return (
       <button
         aria-selected={highlighted}
@@ -704,7 +704,7 @@ const { HighlightMatch, rankTagSuggestions } = tagsFieldModule,
     tagSuggestionListRef,
     trimmedTagDraft,
     visibleTagSuggestionPosition,
-  }: TagSuggestionDropdownProps) {
+  }: TagSuggestionDropdownProperties) {
     return createPortal(
       <div
         aria-label="Tag suggestions"
@@ -761,9 +761,9 @@ const { HighlightMatch, rankTagSuggestions } = tagsFieldModule,
       [conditionDraft, setConditionDraft] = useState(""),
       [commitMode, setCommitMode] = useState(loadFilterCommitMode),
       [modeAnnouncement, setModeAnnouncement] = useState(""),
-      searchInputRef = useRef<HTMLInputElement | null>(null),
-      fieldRef = useRef<HTMLDivElement | null>(null),
-      tagSuggestionListRef = useRef<HTMLDivElement | null>(null),
+      searchInputReference = useRef<HTMLInputElement | null>(null),
+      fieldReference = useRef<HTMLDivElement | null>(null),
+      tagSuggestionListReference = useRef<HTMLDivElement | null>(null),
       // Browsers (and their autofill heuristics) want a field to carry an id or a
       // Name; two filter bars can be mounted at once — the table's and the
       // Showcase picker's — so the id has to be per instance.
@@ -782,13 +782,13 @@ const { HighlightMatch, rankTagSuggestions } = tagsFieldModule,
       commitMode,
       conditionDraft,
       editingConditionId,
-      fieldRef,
+      fieldRef: fieldReference,
       filterDraft,
       filterField,
       filterInputId,
       modeAnnouncement,
       rangeRefused,
-      searchInputRef,
+      searchInputRef: searchInputReference,
       setCommitMode,
       setConditionDraft,
       setEditingConditionId,
@@ -801,7 +801,7 @@ const { HighlightMatch, rankTagSuggestions } = tagsFieldModule,
       setTagSuggestionPosition,
       tagMatches,
       tagSuggestionIndex,
-      tagSuggestionListRef,
+      tagSuggestionListRef: tagSuggestionListReference,
       tagSuggestionOpen,
       tagSuggestionPosition,
     };
@@ -927,7 +927,7 @@ const { HighlightMatch, rankTagSuggestions } = tagsFieldModule,
     };
   },
   useFilterBarChipUnits = function useFilterBarChipUnits({
-    chipUnits: chipUnitsProp,
+    chipUnits: chipUnitsProperty,
     conditions,
   }: UseFilterBarChipUnitsOptions) {
     // The chips are one line. Each unit is one connector (or field label) plus
@@ -935,8 +935,8 @@ const { HighlightMatch, rankTagSuggestions } = tagsFieldModule,
     // It plans and the row it paints are the same list; a caller without a rail
     // (the showcase picker) builds its own.
     const chipUnits = useMemo<FilterChipUnit[]>(
-      () => chipUnitsProp ?? filterChipUnits(conditions),
-      [chipUnitsProp, conditions],
+      () => chipUnitsProperty ?? filterChipUnits(conditions),
+      [chipUnitsProperty, conditions],
     );
 
     return { chipUnits };
@@ -1205,11 +1205,11 @@ const { HighlightMatch, rankTagSuggestions } = tagsFieldModule,
   // Inline chip editing are local state, so a keystroke never re-renders the
   // Table body; only a committed chip reaches the table through
   // `onConditionsChange`.
-  TableFilterBar = forwardRef<TableFilterBarHandle, TableFilterBarProps>(
+  TableFilterBar = forwardRef<TableFilterBarHandle, TableFilterBarProperties>(
     function TableFilterBar(
       {
         availableWidth,
-        chipUnits: chipUnitsProp,
+        chipUnits: chipUnitsProperty,
         conditions,
         defaultField = defaultFilterField,
         hasRows,
@@ -1220,7 +1220,7 @@ const { HighlightMatch, rankTagSuggestions } = tagsFieldModule,
         searchColumns,
         tagNames,
       },
-      ref,
+      reference,
     ) {
       const state = useFilterBarState({ defaultField, tagNames }),
         basicActions = createFilterBarBasicActions({
@@ -1229,7 +1229,7 @@ const { HighlightMatch, rankTagSuggestions } = tagsFieldModule,
         }),
         tagState = useFilterBarTagState({ actions: basicActions, state }),
         chipUnitsState = useFilterBarChipUnits({
-          chipUnits: chipUnitsProp,
+          chipUnits: chipUnitsProperty,
           conditions,
         }),
         chipPlanState = useFilterBarChipPlan({
@@ -1262,7 +1262,7 @@ const { HighlightMatch, rankTagSuggestions } = tagsFieldModule,
 
       useFilterBarEffects({
         defaultField,
-        ref,
+        ref: reference,
         state,
         tagListVisible: tagState.tagListVisible,
       });
@@ -1398,7 +1398,7 @@ type ConditionsUpdater =
 type FilterBarState = ReturnType<typeof useFilterBarState>;
 type FilterBarBasicActions = ReturnType<typeof createFilterBarBasicActions>;
 
-interface TableFilterBarProps {
+interface TableFilterBarProperties {
   availableWidth?: number;
   chipUnits?: FilterChipUnit[];
   conditions: DomainTypes.FilterCondition[];

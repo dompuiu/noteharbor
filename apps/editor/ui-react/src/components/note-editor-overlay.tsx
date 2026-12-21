@@ -2,7 +2,7 @@ import NoteEditForm from "./note-edit-form";
 import type { RefObject } from "react";
 import type { SaveSuccessHandler } from "../lib/note-form";
 
-interface NoteEditorOverlayProps {
+interface NoteEditorOverlayProperties {
   collectionId: number | undefined;
   currentNotePosition: number | undefined;
   editorOverlayRef: RefObject<HTMLElement | null>;
@@ -49,7 +49,7 @@ const NoteEditorOverlay = function NoteEditorOverlay({
   previousNoteId,
   shortcutsDisabled,
   totalNotesInView,
-}: NoteEditorOverlayProps) {
+}: NoteEditorOverlayProperties) {
   return (
     <section className="edit-note-overlay" ref={editorOverlayRef}>
       <div className="edit-note-overlay-frame">

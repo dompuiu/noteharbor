@@ -40,7 +40,7 @@ vi.mock("../../src/lib/api", () => ({
   const { emptyNoteForm } = noteFormModule,
     setup = function setup(form: Partial<NoteFormState> = {}) {
       let currentForm = { ...emptyNoteForm, ...form } as NoteFormState;
-      const formRef = { current: currentForm };
+      const formReference = { current: currentForm };
       {
         const setForm = vi.fn((updater: unknown) => {
           if (typeof updater === "function") {
@@ -51,20 +51,20 @@ vi.mock("../../src/lib/api", () => ({
             currentForm = updater as NoteFormState;
           }
 
-          formRef.current = currentForm;
+          formReference.current = currentForm;
         });
         {
           const setPendingScrapedImages = vi.fn();
           {
             const { result, unmount } = renderHook(() =>
               useNoteScrape({
-                formRef,
+                formRef: formReference,
                 setForm,
                 setPendingScrapedImages,
               }),
             );
             return {
-              formRef,
+              formRef: formReference,
               result,
               setForm,
               setPendingScrapedImages,

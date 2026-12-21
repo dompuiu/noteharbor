@@ -145,8 +145,8 @@ vi.mock("../../src/lib/use-virtualizer", () => ({
       })),
     measureElement: () => {},
     scrollToIndex: () => {},
-    scrollToOffset: (...args: [number]) => {
-      scrollToOffsetMock(...args);
+    scrollToOffset: (...arguments_: [number]) => {
+      scrollToOffsetMock(...arguments_);
     },
   }),
 }));

@@ -214,10 +214,10 @@ const SCROLLBAR_BOTTOM_GAP = 4,
     rowCount,
     rowHeight,
     scrollRef,
-  }: TableScrollbarProps) {
+  }: TableScrollbarProperties) {
     const [scroll, setScroll] = useState(hiddenScroll),
-      metricsRef = useRef({ max: 0, range: 0, thumbHeight: 0 }),
-      thumbDragRef = useRef<
+      metricsReference = useRef({ max: 0, range: 0, thumbHeight: 0 }),
+      thumbDragReference = useRef<
         | {
             startScrollTop: number;
             startY: number;
@@ -232,7 +232,10 @@ const SCROLLBAR_BOTTOM_GAP = 4,
         return;
       }
 
-      return subscribeScrollbar(scroller, { metricsRef, setScroll });
+      return subscribeScrollbar(scroller, {
+        metricsRef: metricsReference,
+        setScroll,
+      });
     }, [loading, rowCount, scrollRef]);
 
     {
@@ -255,7 +258,7 @@ const SCROLLBAR_BOTTOM_GAP = 4,
               return;
             }
 
-            thumbDragRef.current = {
+            thumbDragReference.current = {
               startScrollTop: scroller.scrollTop,
               startY: event.clientY,
             };
@@ -264,9 +267,9 @@ const SCROLLBAR_BOTTOM_GAP = 4,
           handleThumbPointerMove = function handleThumbPointerMove(
             event: React.PointerEvent<HTMLButtonElement>,
           ) {
-            const drag = thumbDragRef.current,
+            const drag = thumbDragReference.current,
               scroller = scrollRef.current,
-              metrics = metricsRef.current;
+              metrics = metricsReference.current;
 
             if (!drag || !scroller || metrics.max <= 0 || metrics.range <= 0) {
               return;
@@ -277,7 +280,7 @@ const SCROLLBAR_BOTTOM_GAP = 4,
               ((event.clientY - drag.startY) * metrics.max) / metrics.range;
           },
           handleThumbPointerEnd = function handleThumbPointerEnd() {
-            thumbDragRef.current = undefined;
+            thumbDragReference.current = undefined;
           },
           handleTrackPointerDown = function handleTrackPointerDown(
             event: React.PointerEvent<HTMLDivElement>,
@@ -287,7 +290,7 @@ const SCROLLBAR_BOTTOM_GAP = 4,
             }
 
             const scroller = scrollRef.current,
-              metrics = metricsRef.current;
+              metrics = metricsReference.current;
 
             if (!scroller || metrics.max <= 0 || metrics.range <= 0) {
               return;
@@ -385,7 +388,7 @@ interface ThumbEdgeCallbacks {
 // Height of the scroll container, header included). It owns its metrics and
 // Thumb drag, so a scroll tick updates this component alone; the table only
 // Hears about a visibility change, which changes the gutter width.
-interface TableScrollbarProps {
+interface TableScrollbarProperties {
   ariaControls: string;
   loading: boolean;
   onFirstRow?: () => void;

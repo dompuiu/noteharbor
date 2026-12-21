@@ -58,7 +58,7 @@ const { ROW_HEIGHT } = vi.hoisted(() => ({ ROW_HEIGHT: 43 })),
     });
   },
   noteById = function noteById(id: number): DomainTypes.Note {
-    const found = notesDb.find((entry) => entry.id === id);
+    const found = notesDatabase.find((entry) => entry.id === id);
     if (!found) {
       throw new Error(`missing note ${id}`);
     }
@@ -123,14 +123,18 @@ const { ROW_HEIGHT } = vi.hoisted(() => ({ ROW_HEIGHT: 43 })),
     // The collection the table reads from. The CRUD mocks below mutate it so a
     // Post-save refetch (the create flow reorders the note into place) sees the
     // Same collection the table is about to show.
-    notesDb = [note(1, "AAAA"), note(2, "BBBB"), note(THIRD_NOTE_ID, "CCCC")];
+    notesDatabase = [
+      note(1, "AAAA"),
+      note(2, "BBBB"),
+      note(THIRD_NOTE_ID, "CCCC"),
+    ];
 
     vi.mocked(getNotes).mockImplementation(async (collectionId) => {
       let notesValue: DomainTypes.Note[];
       if (collectionId === 2) {
         notesValue = [];
       } else {
-        notesValue = notesDb.map((entry) => ({ ...entry }));
+        notesValue = notesDatabase.map((entry) => ({ ...entry }));
       }
       return {
         // The destination collection (2) is empty, so the move form does not
@@ -144,12 +148,12 @@ const { ROW_HEIGHT } = vi.hoisted(() => ({ ROW_HEIGHT: 43 })),
     vi.mocked(getTags).mockResolvedValue({ tags: [] });
     vi.mocked(deleteNote).mockImplementation(async (id) => {
       const deleted = noteById(id);
-      notesDb = notesDb.filter((entry) => entry.id !== id);
+      notesDatabase = notesDatabase.filter((entry) => entry.id !== id);
       return { note: deleted };
     });
     vi.mocked(createNote).mockImplementation(async (payload) => {
       const created = note(CREATED_NOTE_ID, payload.denomination || "NEW");
-      notesDb = [...notesDb, created];
+      notesDatabase = [...notesDatabase, created];
       return { note: created };
     });
     vi.mocked(updateNote).mockImplementation(async (id, payload) => {
@@ -158,7 +162,7 @@ const { ROW_HEIGHT } = vi.hoisted(() => ({ ROW_HEIGHT: 43 })),
         ...payload,
         tags: payload.tags.map((name) => makeTag({ name })),
       };
-      notesDb = notesDb.map((entry) => {
+      notesDatabase = notesDatabase.map((entry) => {
         if (entry.id === id) {
           return updated;
         }
@@ -167,8 +171,8 @@ const { ROW_HEIGHT } = vi.hoisted(() => ({ ROW_HEIGHT: 43 })),
       return { note: updated };
     });
     vi.mocked(reorderNotes).mockImplementation(async (order) => {
-      notesDb = order.map((id) => noteById(id));
-      return { notes: notesDb.map((entry) => ({ ...entry })) };
+      notesDatabase = order.map((id) => noteById(id));
+      return { notes: notesDatabase.map((entry) => ({ ...entry })) };
     });
     vi.mocked(moveNote).mockImplementation(async ({ id }) => ({
       note: { ...noteById(id) },
@@ -314,7 +318,7 @@ vi.mock("../../src/lib/use-virtualizer", () => ({
 // Post-save refetch (the create flow reorders the note into place) sees the
 // Same collection the table is about to show.
 
-let notesDb: DomainTypes.Note[];
+let notesDatabase: DomainTypes.Note[];
 
 class FakeResizeObserver {
   observe() {}
@@ -375,7 +379,7 @@ describe("delete keeps the cursor on the table", () => {
     expect.hasAssertions();
 
     await runWithSetupModule(setupTest, async () => {
-      notesDb = [note(1, "AAAA")];
+      notesDatabase = [note(1, "AAAA")];
       const user = userEvent.setup(),
         { container } = renderTable();
       await screen.findByText("AAAA");
@@ -452,7 +456,7 @@ describe("the note editor hands the cursor back", () => {
     expect.hasAssertions();
 
     await runWithSetupModule(setupTest, async () => {
-      notesDb = [];
+      notesDatabase = [];
       const user = userEvent.setup(),
         { container } = renderTable();
 
@@ -476,7 +480,7 @@ describe("the note editor hands the cursor back", () => {
     expect.hasAssertions();
 
     await runWithSetupModule(setupTest, async () => {
-      notesDb = [note(1, "AAAA"), note(2, "BBBB")];
+      notesDatabase = [note(1, "AAAA"), note(2, "BBBB")];
       const user = await openTable();
 
       await chooseRowAction(user, "AAAA", "Edit");
@@ -496,7 +500,7 @@ describe("the note editor hands the cursor back", () => {
     expect.hasAssertions();
 
     await runWithSetupModule(setupTest, async () => {
-      notesDb = [note(1, "AAAA")];
+      notesDatabase = [note(1, "AAAA")];
       const { container, user } = await openTableWithContainer();
 
       await chooseRowAction(user, "AAAA", "Edit");

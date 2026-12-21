@@ -10,7 +10,7 @@ interface NoteImage {
   variant: string;
 }
 
-interface TrayNoteCardProps {
+interface TrayNoteCardProperties {
   collections: DomainTypes.Collection[];
   current?: boolean;
   inShowcase?: boolean;
@@ -26,7 +26,7 @@ interface TrayNoteCardProps {
   selected?: boolean;
 }
 
-interface TrayBodyProps {
+interface TrayBodyProperties {
   collections: DomainTypes.Collection[];
   note: DomainTypes.Note;
   ownership: string;
@@ -34,8 +34,8 @@ interface TrayBodyProps {
   tags: string[];
 }
 
-interface TraySelectAreaProps {
-  body: TrayBodyProps;
+interface TraySelectAreaProperties {
+  body: TrayBodyProperties;
   current: boolean;
   inShowcase: boolean;
   label: string;
@@ -156,7 +156,7 @@ const { firstAvailableNoteImage } = showcaseImagesModule,
     ownership,
     selection,
     tags,
-  }: TrayBodyProps) {
+  }: TrayBodyProperties) {
     return (
       <>
         <span className="showcase-tray-collection">
@@ -201,7 +201,7 @@ const { firstAvailableNoteImage } = showcaseImagesModule,
     current: boolean;
     image: NoteImage | undefined;
     label: string;
-    onOpenPhoto?: TrayNoteCardProps["onOpenPhoto"];
+    onOpenPhoto?: TrayNoteCardProperties["onOpenPhoto"];
   }) {
     return (
       <button
@@ -223,7 +223,7 @@ const { firstAvailableNoteImage } = showcaseImagesModule,
     label,
     onSelect,
     selected,
-  }: TraySelectAreaProps) {
+  }: TraySelectAreaProperties) {
     if (current) {
       return (
         <div className="showcase-tray-select showcase-tray-select--current">
@@ -267,11 +267,11 @@ const { firstAvailableNoteImage } = showcaseImagesModule,
     onOpenPhoto,
     onSelect,
     selected = false,
-  }: TrayNoteCardProps) {
+  }: TrayNoteCardProperties) {
     const image: NoteImage | undefined = firstAvailableNoteImage(note),
       label = noteLabel(note),
       tags = tagNames(note),
-      body: TrayBodyProps = {
+      body: TrayBodyProperties = {
         collections,
         note,
         ownership: ownershipLabel(note),

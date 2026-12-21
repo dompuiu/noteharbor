@@ -35,47 +35,51 @@ const functions = {
     @param {{ env: NodeJS.ProcessEnv, platform: NodeJS.Platform, home: string }} options
     @returns {string}
     */
-    cacheRoot: function cacheRoot({ env, platform, home }) {
+    cacheRoot: function cacheRoot({ env: environment, platform, home }) {
       if (platform === "win32") {
-        return env.LOCALAPPDATA || join(home, "AppData", "Local");
+        return environment.LOCALAPPDATA || join(home, "AppData", "Local");
       }
-      return env.XDG_CACHE_HOME || join(home, ".cache");
+      return environment.XDG_CACHE_HOME || join(home, ".cache");
     },
     /**
-    @param {NodeJS.ProcessEnv} [env]
-    @param {string} [dir]
+    @param {NodeJS.ProcessEnv} [environment]
+    @param {string} [directory]
     @returns {NodeJS.ProcessEnv}
     */
-    cargoEnv: function cargoEnv(env, dir) {
-      const sourceEnv = env ?? process.env,
-        targetDir = dir ?? resolveTargetDir({ env: sourceEnv });
+    cargoEnvironment: function cargoEnvironment(environment, directory) {
+      const sourceEnvironment = environment ?? process.env,
+        targetDirectory =
+          directory ?? resolveTargetDirectory({ env: sourceEnvironment });
       return {
-        ...sourceEnv,
+        ...sourceEnvironment,
         CARGO_INCREMENTAL: "0",
-        CARGO_TARGET_DIR: targetDir,
+        CARGO_TARGET_DIR: targetDirectory,
       };
     },
     // `cargo clean -p` waits on cargo's build lock, so a parallel gate cannot
     // Delete artifacts from under a running build.
     /**
-    @param {NodeJS.ProcessEnv} [env]
+    @param {NodeJS.ProcessEnv} [environment]
     @param {{ spawn?: Spawn, members?: string[] | null }} [options]
     @returns {number}
     */
     cleanWorkspaceMembers: function cleanWorkspaceMembers(
-      env = process.env,
+      environment = process.env,
       { spawn = defaultSpawn, members } = {},
     ) {
       let memberList = members;
       if (memberList === undefined) {
-        memberList = workspaceMembers(env, spawn);
+        memberList = workspaceMembers(environment, spawn);
       }
       if (!memberList?.length) {
         return 0;
       }
-      const args = ["clean", ...memberList.flatMap((name) => ["-p", name])],
-        result = spawn("cargo", args, {
-          env,
+      const arguments_ = [
+          "clean",
+          ...memberList.flatMap((name) => ["-p", name]),
+        ],
+        result = spawn("cargo", arguments_, {
+          env: environment,
           stdio: ["ignore", "ignore", "inherit"],
         });
       if (result.error) {
@@ -85,38 +89,38 @@ const functions = {
       return result.status ?? 1;
     },
     /**
-    @param {NodeJS.ProcessEnv} [env]
+    @param {NodeJS.ProcessEnv} [environment]
     @param {Spawn} [spawn]
     @param {string} [binary]
     @returns {boolean}
     */
     isCachedSccacheAvailable: function isCachedSccacheAvailable(
-      env,
+      environment,
       spawn,
       binary,
     ) {
-      const sourceEnv = env ?? process.env,
+      const sourceEnvironment = environment ?? process.env,
         spawner = spawn ?? defaultSpawn,
-        binaryPath = binary ?? resolveSccacheBinary({ env: sourceEnv });
+        binaryPath = binary ?? resolveSccacheBinary({ env: sourceEnvironment });
       return (
         existsSync(binaryPath) &&
-        isSccacheAvailable(sourceEnv, spawner, binaryPath)
+        isSccacheAvailable(sourceEnvironment, spawner, binaryPath)
       );
     },
     /**
-    @param {NodeJS.ProcessEnv} [env]
+    @param {NodeJS.ProcessEnv} [environment]
     @param {Spawn} [spawn]
     @param {string} [command]
     @returns {boolean}
     */
     isSccacheAvailable: function isSccacheAvailable(
-      env = process.env,
+      environment = process.env,
       spawn = defaultSpawn,
       command = "sccache",
     ) {
       const result = spawn(command, ["--version"], {
         encoding: "utf8",
-        env,
+        env: environment,
         stdio: ["ignore", "pipe", "ignore"],
       });
       if (result.error || result.status !== 0) {
@@ -139,7 +143,7 @@ const functions = {
       {
         const [, major, minor, patch] = match,
           parts = [Number(major), Number(minor), Number(patch ?? 0)],
-          index = parts.findIndex((part, i) => part !== minimum[i]);
+          index = parts.findIndex((part, index_) => part !== minimum[index_]);
         return index === -1 || parts[index] > minimum[index];
       }
     },
@@ -148,22 +152,26 @@ const functions = {
     @param {CacheOptions} [options]
     @returns {string}
     */
-    resolveCacheDir: function resolveCacheDir(
+    resolveCacheDirectory: function resolveCacheDirectory(
       { name, override, preset },
       options = {},
     ) {
       const {
-        env = process.env,
+        env: environment = process.env,
         platform = process.platform,
         home = homedir(),
       } = options;
-      if (env[override]) {
-        return resolve(env[override]);
+      if (environment[override]) {
+        return resolve(environment[override]);
       }
-      if (env[preset]) {
-        return resolve(env[preset]);
+      if (environment[preset]) {
+        return resolve(environment[preset]);
       }
-      return join(cacheRoot({ env, home, platform }), "noteharbor", name);
+      return join(
+        cacheRoot({ env: environment, home, platform }),
+        "noteharbor",
+        name,
+      );
     },
     /**
     @param {CacheOptions} [options]
@@ -171,15 +179,15 @@ const functions = {
     */
     resolveSccacheBinary: function resolveSccacheBinary(options = {}) {
       const {
-        env = process.env,
+        env: environment = process.env,
         platform = process.platform,
         home = homedir(),
       } = options;
-      if (env.NOTE_HARBOR_SCCACHE_BIN) {
-        return resolve(env.NOTE_HARBOR_SCCACHE_BIN);
+      if (environment.NOTE_HARBOR_SCCACHE_BIN) {
+        return resolve(environment.NOTE_HARBOR_SCCACHE_BIN);
       }
       return join(
-        cacheRoot({ env, home, platform }),
+        cacheRoot({ env: environment, home, platform }),
         "noteharbor",
         "bin",
         sccacheBinaryName(platform),
@@ -189,15 +197,15 @@ const functions = {
     @param {CacheOptions} [options]
     @returns {string}
     */
-    resolveSccacheDir: function resolveSccacheDir(options) {
-      return resolveCacheDir(SCCACHE_CACHE, options);
+    resolveSccacheDirectory: function resolveSccacheDirectory(options) {
+      return resolveCacheDirectory(SCCACHE_CACHE, options);
     },
     /**
     @param {CacheOptions} [options]
     @returns {string}
     */
-    resolveTargetDir: function resolveTargetDir(options) {
-      return resolveCacheDir(TARGET_CACHE, options);
+    resolveTargetDirectory: function resolveTargetDirectory(options) {
+      return resolveCacheDirectory(TARGET_CACHE, options);
     },
     /**
     @param {NodeJS.Platform} [platform]
@@ -210,19 +218,19 @@ const functions = {
       return "sccache";
     },
     /**
-    @param {NodeJS.ProcessEnv} [env]
+    @param {NodeJS.ProcessEnv} [environment]
     @param {{ dir?: string, basedir?: string, command?: string }} [options]
     @returns {NodeJS.ProcessEnv}
     */
-    sccacheEnv: function sccacheEnv(
-      env = process.env,
+    sccacheEnvironment: function sccacheEnvironment(
+      environment = process.env,
       { dir, basedir = WORKTREE_ROOT, command = "sccache" } = {},
     ) {
-      const next = { ...env };
+      const next = { ...environment };
       delete next.CARGO_TARGET_DIR;
       delete next.CARGO_INCREMENTAL;
       next.RUSTC_WRAPPER = command;
-      next.SCCACHE_DIR = dir ?? resolveSccacheDir({ env });
+      next.SCCACHE_DIR = dir ?? resolveSccacheDirectory({ env: environment });
       next.SCCACHE_BASEDIRS = basedir;
       next.SCCACHE_BASEDIRS_VERBATIM_ENV_DEPS =
         "CARGO_MANIFEST_DIR,CARGO_MANIFEST_PATH";
@@ -237,39 +245,43 @@ const functions = {
       process.exitCode = code;
     },
     /**
-    @param {NodeJS.ProcessEnv} [env]
+    @param {NodeJS.ProcessEnv} [environment]
     @param {Spawn} [spawn]
     @returns {string[] | undefined}
     */
     workspaceMembers: function workspaceMembers(
-      env = process.env,
+      environment = process.env,
       spawn = defaultSpawn,
     ) {
       const result = spawn(
         "cargo",
         ["metadata", "--no-deps", "--format-version", "1"],
-        { encoding: "utf8", env, stdio: ["ignore", "pipe", "ignore"] },
+        {
+          encoding: "utf8",
+          env: environment,
+          stdio: ["ignore", "pipe", "ignore"],
+        },
       );
       if (result.error || result.status !== 0) {
         return;
       }
       return /** @type {{ packages: Array<{ name: string }> }} */ (
         JSON.parse(/** @type {string} */ (result.stdout))
-      ).packages.map((pkg) => pkg.name);
+      ).packages.map((package_) => package_.name);
     },
   },
   {
     cacheRoot,
     isCachedSccacheAvailable,
-    cargoEnv,
+    cargoEnvironment,
     cleanWorkspaceMembers,
-    resolveCacheDir,
+    resolveCacheDirectory,
     resolveSccacheBinary,
-    resolveSccacheDir,
-    resolveTargetDir,
+    resolveSccacheDirectory,
+    resolveTargetDirectory,
     isSccacheAvailable,
     sccacheBinaryName,
-    sccacheEnv,
+    sccacheEnvironment,
     setExitCode,
     isVersionAtLeast,
     workspaceMembers,
@@ -297,24 +309,24 @@ const functions = {
   entry = entryPath(process.argv[1]),
   defaultSpawn = /** @type {Spawn} */ (spawnSync),
   moduleExports = {
-    cargoEnv,
+    cargoEnvironment,
     cleanWorkspaceMembers,
     isCachedSccacheAvailable,
     isSccacheAvailable,
     resolveSccacheBinary,
-    resolveSccacheDir,
-    resolveTargetDir,
+    resolveSccacheDirectory,
+    resolveTargetDirectory,
     sccacheBinaryName,
-    sccacheEnv,
+    sccacheEnvironment,
     workspaceMembers,
   };
 
 if (entry === realpathSync(import.meta.filename)) {
-  const args = process.argv.slice(2);
-  if (args.length === 1 && args[0] === "--print") {
-    console.log(resolveTargetDir());
-  } else if (args.length === 1 && args[0] === "--print-sccache") {
-    console.log(resolveSccacheDir());
+  const arguments_ = process.argv.slice(2);
+  if (arguments_.length === 1 && arguments_[0] === "--print") {
+    console.log(resolveTargetDirectory());
+  } else if (arguments_.length === 1 && arguments_[0] === "--print-sccache") {
+    console.log(resolveSccacheDirectory());
   } else {
     console.error("cargo-cache: pass --print or --print-sccache.");
     setExitCode(2);

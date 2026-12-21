@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-interface GlyphProps {
+interface GlyphProperties {
   children?: ReactNode;
   strokeWidth?: number;
 }
@@ -11,7 +11,7 @@ const DEFAULT_GLYPH_STROKE_WIDTH = 1.7,
   Glyph = function Glyph({
     children,
     strokeWidth = DEFAULT_GLYPH_STROKE_WIDTH,
-  }: GlyphProps) {
+  }: GlyphProperties) {
     return (
       <svg
         aria-hidden="true"

@@ -127,7 +127,7 @@ const {
       >(collectionId),
       // The payload the table is currently showing, so the save effect can tell a
       // User change from a collection switch or the initial load.
-      savedTableViewRef = useRef<{
+      savedTableViewReference = useRef<{
         collectionId: number | undefined;
         tableView: TableView;
       }>({ collectionId, tableView });
@@ -137,7 +137,11 @@ const {
       setTableView(loadSavedTableView(collectionId));
     }
 
-    return { savedTableViewRef, setTableView, tableView };
+    return {
+      savedTableViewRef: savedTableViewReference,
+      setTableView,
+      tableView,
+    };
   },
   useTableViewPersistence = function useTableViewPersistence({
     collectionId,

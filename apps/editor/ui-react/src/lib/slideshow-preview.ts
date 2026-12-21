@@ -27,21 +27,21 @@ const { getNoteDisplayLabel, getNoteTitle } = noteLabelsModule,
     }
     return "?";
   },
-  imageVersionParams = function imageVersionParams(
+  imageVersionParameters = function imageVersionParameters(
     version: string | undefined,
     width: number | undefined,
   ): string[] {
-    const params: string[] = [];
+    const parameters: string[] = [];
 
     if (version) {
-      params.push(`v=${encodeURIComponent(version)}`);
+      parameters.push(`v=${encodeURIComponent(version)}`);
     }
 
     if (width) {
-      params.push(`w=${width}`);
+      parameters.push(`w=${width}`);
     }
 
-    return params;
+    return parameters;
   },
   versionedImagePath = function versionedImagePath(
     path: string | undefined,
@@ -53,10 +53,10 @@ const { getNoteDisplayLabel, getNoteTitle } = noteLabelsModule,
     }
 
     const separator = imageQuerySeparator(path),
-      params = imageVersionParams(version, width);
+      parameters = imageVersionParameters(version, width);
 
-    if (params.length > 0) {
-      return `${path}${separator}${params.join("&")}`;
+    if (parameters.length > 0) {
+      return `${path}${separator}${parameters.join("&")}`;
     }
     return path;
   },

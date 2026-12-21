@@ -3,7 +3,7 @@ import slideshowPreviewModule, {
 } from "../lib/slideshow-preview";
 import SlidePlate from "./slide-plate";
 
-interface SlideImagesProps {
+interface SlideImagesProperties {
   failedSources: Set<string>;
   holdFull: boolean;
   items: PreviewItem[];
@@ -142,7 +142,7 @@ const { fileNameFromPath } = slideshowPreviewModule,
     onOpen,
     onPreload,
     readOnly,
-  }: SlideImagesProps) {
+  }: SlideImagesProperties) {
     const hasSlideImages = items.some((item) => item.thumb);
 
     let content;

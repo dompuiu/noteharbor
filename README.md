@@ -58,9 +58,9 @@ pnpm dev
 ```
 
 This starts the Rust API on `127.0.0.1:3002` and Vite on `localhost:5173`.
-When port 3002 is busy, the API binds an ephemeral port and `scripts/dev.js`
-passes the bound port to Vite for the `/api` proxy. An explicitly set `PORT`
-fails instead of falling back when taken.
+When port 3002 is busy, the API binds an ephemeral port and
+`scripts/development.js` passes the bound port to Vite for the `/api` proxy. An
+explicitly set `PORT` fails instead of falling back when taken.
 
 ### Checks
 

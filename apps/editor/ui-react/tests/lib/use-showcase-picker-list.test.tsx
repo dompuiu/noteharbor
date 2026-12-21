@@ -164,7 +164,7 @@ vi.mock("../../src/lib/use-virtualizer", () => ({
           makeNote({ id: 2 }),
         ],
         addedIds = overrides.addedIds ?? new Set<number>(),
-        filterBarRef = { current: { focus: vi.fn() } };
+        filterBarReference = { current: { focus: vi.fn() } };
       let listValue: HTMLDivElement | undefined;
       if (Object.hasOwn(overrides, "list")) {
         listValue = overrides.list;
@@ -172,20 +172,24 @@ vi.mock("../../src/lib/use-virtualizer", () => ({
         listValue = makeShell();
       }
       {
-        const listRef = {
+        const listReference = {
           current: listValue,
         } as RefObject<HTMLDivElement | null>;
         {
           const { result } = renderHook(() =>
             useShowcasePickerList({
               addedIds,
-              filterBarRef,
-              listRef,
+              filterBarRef: filterBarReference,
+              listRef: listReference,
               resetKey: "one",
               visible,
             }),
           );
-          return { filterBarRef, listRef, result };
+          return {
+            filterBarRef: filterBarReference,
+            listRef: listReference,
+            result,
+          };
         }
       }
     },
@@ -247,10 +251,10 @@ vi.mock("../../src/lib/use-virtualizer", () => ({
     registerThumbWithoutShellExpectingMissing =
       function registerThumbWithoutShellExpectingMissing(
         result: ReturnType<typeof setup>["result"],
-        listRef: RefObject<HTMLDivElement | null>,
+        listReference: RefObject<HTMLDivElement | null>,
         thumb: HTMLDivElement,
       ) {
-        listRef.current = undefined as unknown as HTMLDivElement;
+        listReference.current = undefined as unknown as HTMLDivElement;
         act(() => result.current.registerThumbElement(1, thumb));
         act(() => result.current.showThumbPreview(1));
 

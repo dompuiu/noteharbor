@@ -35,7 +35,7 @@ const TOAST_DURATION_MS = 4000,
     onMouseLeave,
     tone = "success",
     children,
-  }: ToastProps) {
+  }: ToastProperties) {
     let resolvedRole;
     if (tone === "danger") {
       resolvedRole = "alert";
@@ -72,18 +72,20 @@ const TOAST_DURATION_MS = 4000,
     toastRef: Ref<UiTypes.ToastHandle>;
   }) {
     const [toast, setToast] = useState<StoredToast | undefined>(),
-      timerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined),
+      timerReference = useRef<ReturnType<typeof setTimeout> | undefined>(
+        undefined,
+      ),
       clearTimer = function clearTimer() {
-        if (!timerRef.current) {
+        if (!timerReference.current) {
           return;
         }
 
-        clearTimeout(timerRef.current);
-        timerRef.current = undefined;
+        clearTimeout(timerReference.current);
+        timerReference.current = undefined;
       },
       startTimer = function startTimer() {
         clearTimer();
-        timerRef.current = setTimeout(
+        timerReference.current = setTimeout(
           () => setToast(undefined),
           TOAST_DURATION_MS,
         );
@@ -159,12 +161,12 @@ const TOAST_DURATION_MS = 4000,
   }: {
     children?: ReactNode;
   }) {
-    const toastRef = useRef<UiTypes.ToastHandle>(null);
+    const toastReference = useRef<UiTypes.ToastHandle>(null);
 
     return (
-      <ToastContext.Provider value={toastRef}>
+      <ToastContext.Provider value={toastReference}>
         {children}
-        <ToastHost toastRef={toastRef} />
+        <ToastHost toastRef={toastReference} />
       </ToastContext.Provider>
     );
   },
@@ -182,7 +184,7 @@ const TOAST_DURATION_MS = 4000,
     useToastHost,
   };
 
-interface ToastProps {
+interface ToastProperties {
   action?: UiTypes.ToastAction;
   onBlur?: () => void;
   onFocus?: () => void;

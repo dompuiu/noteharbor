@@ -1,17 +1,17 @@
 import { type KeyboardEvent as ReactKeyboardEvent, useId } from "react";
 import catalogLayoutModule from "../lib/catalog-layout";
 
-interface ShowcaseLayoutControlProps {
+interface ShowcaseLayoutControlProperties {
   onArrowDown?: () => void;
   onChange: (value: string) => void;
   value: string;
 }
 
-interface LayoutIconProps {
+interface LayoutIconProperties {
   name: string;
 }
 
-interface ShowcaseLayoutOptionProps {
+interface ShowcaseLayoutOptionProperties {
   onChange: (value: string) => void;
   option: (typeof CATALOG_LAYOUT_OPTIONS)[number];
   value: string;
@@ -27,7 +27,7 @@ interface ShowcaseLayoutOptionProps {
 // A `div[role=group]` (not fieldset/legend) keeps the legend out of the flow,
 // Exactly like the photo-size pill beside it.
 const { CATALOG_LAYOUT_OPTIONS } = catalogLayoutModule,
-  LayoutIcon = function LayoutIcon({ name }: LayoutIconProps) {
+  LayoutIcon = function LayoutIcon({ name }: LayoutIconProperties) {
     if (name === "rail") {
       return (
         <svg
@@ -112,7 +112,7 @@ const { CATALOG_LAYOUT_OPTIONS } = catalogLayoutModule,
     onChange,
     option,
     value,
-  }: ShowcaseLayoutOptionProps) {
+  }: ShowcaseLayoutOptionProperties) {
     return (
       <label className="showcase-layout-option" title={option.label}>
         <input
@@ -132,7 +132,7 @@ const { CATALOG_LAYOUT_OPTIONS } = catalogLayoutModule,
     onArrowDown,
     onChange,
     value,
-  }: ShowcaseLayoutControlProps) {
+  }: ShowcaseLayoutControlProperties) {
     const labelId = useId(),
       handleKeyDown = function handleKeyDown(
         event: ReactKeyboardEvent<HTMLDivElement>,

@@ -4,8 +4,8 @@ import useAsyncResource from "../../src/lib/use-async-resource";
 
 const deferred = function deferred<T>() {
   let resolve!: (value: T) => void, reject!: (reason: unknown) => void;
-  const promise = new Promise<T>((res, rej) => {
-    resolve = res;
+  const promise = new Promise<T>((resource, rej) => {
+    resolve = resource;
     reject = rej;
   });
   return { promise, reject, resolve };

@@ -10,7 +10,7 @@ interface GroupingContents {
   groupings: number;
 }
 
-interface GroupingContentProps {
+interface GroupingContentProperties {
   action: ReactNode;
   cover: ReactNode;
   nodeName: string | undefined;
@@ -19,22 +19,22 @@ interface GroupingContentProps {
   total: number;
 }
 
-interface GroupingContentOptions extends GroupingContentProps {
+interface GroupingContentOptions extends GroupingContentProperties {
   rail: boolean;
 }
 
-interface GroupingRailWellProps {
+interface GroupingRailWellProperties {
   cover: ReactNode;
   springing: boolean;
 }
 
-interface GroupingRailBodyProps {
+interface GroupingRailBodyProperties {
   nodeName: string | undefined;
   summary: ReactNode;
   total: number;
 }
 
-interface ShowcaseGroupingCardProps {
+interface ShowcaseGroupingCardProperties {
   grip?: ReactNode;
   layout?: string;
   menu?: ReactNode;
@@ -171,7 +171,7 @@ const { firstAvailableNoteImage } = showcaseImagesModule,
   GroupingRailWell = function GroupingRailWell({
     cover,
     springing,
-  }: GroupingRailWellProps) {
+  }: GroupingRailWellProperties) {
     return (
       <span className="showcase-grouping-well">
         {cover}
@@ -183,7 +183,7 @@ const { firstAvailableNoteImage } = showcaseImagesModule,
     nodeName,
     summary,
     total,
-  }: GroupingRailBodyProps) {
+  }: GroupingRailBodyProperties) {
     return (
       <span className="showcase-grouping-rail-body">
         <span aria-hidden="true" className="showcase-grouping-rail-gutter" />
@@ -201,7 +201,7 @@ const { firstAvailableNoteImage } = showcaseImagesModule,
     springing,
     summary,
     total,
-  }: GroupingContentProps) {
+  }: GroupingContentProperties) {
     return (
       <>
         <span className="showcase-grouping-rail-main">
@@ -222,7 +222,7 @@ const { firstAvailableNoteImage } = showcaseImagesModule,
     nodeName,
     springing,
     summary,
-  }: GroupingContentProps) {
+  }: GroupingContentProperties) {
     return (
       <>
         <span className="showcase-grouping-head">
@@ -240,13 +240,13 @@ const { firstAvailableNoteImage } = showcaseImagesModule,
   },
   GroupingContent = function GroupingContent({
     rail,
-    ...props
+    ...properties
   }: GroupingContentOptions) {
     if (rail) {
-      return <GroupingRailContent {...props} />;
+      return <GroupingRailContent {...properties} />;
     }
 
-    return <GroupingLabelsContent {...props} />;
+    return <GroupingLabelsContent {...properties} />;
   },
   groupingCardClassName = function groupingCardClassName(
     isRail: boolean,
@@ -296,7 +296,7 @@ const { firstAvailableNoteImage } = showcaseImagesModule,
     node,
     onOpen,
     springing = false,
-  }: ShowcaseGroupingCardProps) {
+  }: ShowcaseGroupingCardProperties) {
     const coverImage = firstAvailableNoteImage(resolveGroupingCover(node)),
       counts = countContents(node.children),
       contents = groupingContents(counts),
@@ -311,7 +311,7 @@ const { firstAvailableNoteImage } = showcaseImagesModule,
       ),
       action = <span className="showcase-grouping-action">Open →</span>,
       cover = <GroupingCover coverPath={coverImage?.path} />,
-      contentProps: GroupingContentProps = {
+      contentProperties: GroupingContentProperties = {
         action,
         cover,
         nodeName: node.name,
@@ -330,7 +330,7 @@ const { firstAvailableNoteImage } = showcaseImagesModule,
           onClick={onOpen}
           type="button"
         >
-          <GroupingContent {...contentProps} rail={isRail} />
+          <GroupingContent {...contentProperties} rail={isRail} />
         </button>
         {grip}
         {menu}

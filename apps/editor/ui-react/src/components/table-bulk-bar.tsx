@@ -3,7 +3,7 @@ import { type Ref, type RefObject, useId, useRef, useState } from "react";
 // The selection actions bar. It sits at the bottom of the table and belongs to
 // The row's tab cycle. It owns the progress of the bulk action it starts, so a
 // Running delete repaints the bar alone instead of committing the Table screen.
-interface TableBulkBarProps {
+interface TableBulkBarProperties {
   barRef: RefObject<HTMLDivElement | null>;
   canMove?: boolean;
   canMoveSelectionDown?: boolean;
@@ -29,11 +29,11 @@ interface TableBulkBarProps {
   tagsSaving?: boolean;
 }
 
-interface BulkBarMoveIconProps {
+interface BulkBarMoveIconProperties {
   direction: "up" | "down";
 }
 
-interface BulkBarMoveButtonProps {
+interface BulkBarMoveButtonProperties {
   direction: "up" | "down";
   disabled: boolean;
   onClick: () => void;
@@ -42,7 +42,7 @@ interface BulkBarMoveButtonProps {
   selectedNoun: string;
 }
 
-interface BulkBarMoveControlsProps {
+interface BulkBarMoveControlsProperties {
   moveDownDisabled: boolean;
   moveDownReason: string | undefined;
   moveDownReasonId: string;
@@ -201,7 +201,7 @@ const selectedNotesNoun = function selectedNotesNoun(
   },
   BulkBarMoveIcon = function BulkBarMoveIcon({
     direction,
-  }: BulkBarMoveIconProps) {
+  }: BulkBarMoveIconProperties) {
     if (direction === "up") {
       return (
         <svg
@@ -249,7 +249,7 @@ const selectedNotesNoun = function selectedNotesNoun(
     reason,
     reasonId,
     selectedNoun,
-  }: BulkBarMoveButtonProps) {
+  }: BulkBarMoveButtonProperties) {
     const describedBy = moveButtonDescribedBy(reason, reasonId),
       handleClick = moveButtonOnClick(disabled, onClick),
       tabIndex = moveButtonTabIndex(disabled),
@@ -287,7 +287,7 @@ const selectedNotesNoun = function selectedNotesNoun(
     onMoveSelectionDown,
     onMoveSelectionUp,
     selectedNoun,
-  }: BulkBarMoveControlsProps) {
+  }: BulkBarMoveControlsProperties) {
     return (
       <>
         <BulkBarMoveButton
@@ -353,9 +353,9 @@ const selectedNotesNoun = function selectedNotesNoun(
     tagsButtonRef,
     tagsOpen = false,
     tagsSaving = false,
-  }: TableBulkBarProps) {
+  }: TableBulkBarProperties) {
     const [working, setWorking] = useState(false),
-      workingRef = useRef(false),
+      workingReference = useRef(false),
       busy = working || ownershipSaving,
       moveReasonId = useId(),
       moveUpReasonId = `${moveReasonId}-up`,
@@ -378,7 +378,7 @@ const selectedNotesNoun = function selectedNotesNoun(
       handleDelete = async function handleDelete() {
         // The disabled button already blocks a second click, but the flag makes the
         // Guard true for the rest of the current task too.
-        if (workingRef.current) {
+        if (workingReference.current) {
           return;
         }
 
@@ -386,7 +386,7 @@ const selectedNotesNoun = function selectedNotesNoun(
         // Collector answers: flipping the pill to "Working..." while the dialog is
         // Still open reads as though the deletion already began.
         const reportWorkStarted = function reportWorkStarted() {
-            workingRef.current = true;
+            workingReference.current = true;
             setWorking(true);
           },
           runDelete = async () => onDelete(reportWorkStarted);
@@ -394,7 +394,7 @@ const selectedNotesNoun = function selectedNotesNoun(
         // The delete clears the selection when it finishes, which unmounts this
         // Bar; the reset then lands on an unmounted component and is a no-op.
         await runDelete().finally(() => {
-          workingRef.current = false;
+          workingReference.current = false;
           setWorking(false);
         });
       },

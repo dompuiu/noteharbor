@@ -38,7 +38,7 @@ var { makeCollection, makeNote, makeTag } = fixturesModule,
       y: 0,
     });
 
-    notesDb = [
+    notesDatabase = [
       note(1, "NOTE-1"),
       note(2, "NOTE-2"),
       note(THIRD_NOTE_ID, "NOTE-3"),
@@ -117,7 +117,7 @@ const DEFAULT_SCROLLER_HEIGHT = 600,
   // The test captures that one timeout and fires it: the assertion is about the
   // Dismissal path, not about wall-clock time. Every other timer passes through.
   realSetTimeout = setTimeout,
-  dismissTimers: ((...args: unknown[]) => void)[] = [],
+  dismissTimers: ((...arguments_: unknown[]) => void)[] = [],
   note = function note(id: number, denomination: string): DomainTypes.Note {
     return makeNote({
       denomination,
@@ -126,7 +126,7 @@ const DEFAULT_SCROLLER_HEIGHT = 600,
     });
   },
   noteById = function noteById(id: number): DomainTypes.Note {
-    const found = notesDb.find((entry) => entry.id === id);
+    const found = notesDatabase.find((entry) => entry.id === id);
     if (!found) {
       throw new Error(`missing note ${id}`);
     }
@@ -203,7 +203,9 @@ const DEFAULT_SCROLLER_HEIGHT = 600,
     }
   },
   mockNotesApi = function mockNotesApi(): void {
-    vi.mocked(getNotes).mockImplementation(async () => ({ notes: notesDb }));
+    vi.mocked(getNotes).mockImplementation(async () => ({
+      notes: notesDatabase,
+    }));
     vi.mocked(getNote).mockImplementation(async (id) => ({
       note: noteById(id),
     }));
@@ -277,7 +279,7 @@ class FakeResizeObserver {
   disconnect() {}
 }
 
-let notesDb: DomainTypes.Note[];
+let notesDatabase: DomainTypes.Note[];
 
 describe("moving a note to another collection", () => {
   test("the toast shows the destination and dismisses without touching the table", async () => {

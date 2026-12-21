@@ -50,12 +50,12 @@ const { errorMessage } = errorsModule,
     const [notes, setNotes] = useState<DomainTypes.Note[]>([]),
       // Synchronous mirror of the painted list for a key repeat that lands before
       // The state update has committed.
-      notesRef: RefObject<DomainTypes.Note[]> = useRef(notes),
+      notesReference: RefObject<DomainTypes.Note[]> = useRef(notes),
       // The collection the `notes` state belongs to. A route change renders once
       // With the new id and the previous collection's rows still in state, so the
       // Hand-off reveal waits for this to name the destination before it looks
       // For the moved notes.
-      notesCollectionIdRef = useRef<number | undefined>(undefined),
+      notesCollectionIdReference = useRef<number | undefined>(undefined),
       [loading, setLoading] = useState(true),
       [loadError, setLoadError] = useState(""),
       // Bumped by the load-error panel's Try again. It is the effect's only
@@ -68,7 +68,7 @@ const { errorMessage } = errorsModule,
         nextNotes: DomainTypes.Note[],
         ownerCollectionId?: number,
       ) {
-        notesCollectionIdRef.current = ownerCollectionId;
+        notesCollectionIdReference.current = ownerCollectionId;
         setNotes(nextNotes);
       },
       loadNotes = async function loadNotes() {
@@ -86,7 +86,7 @@ const { errorMessage } = errorsModule,
       };
 
     useEffect(() => {
-      notesRef.current = notes;
+      notesReference.current = notes;
     }, [notes]);
 
     useEffect(() => {
@@ -95,7 +95,7 @@ const { errorMessage } = errorsModule,
       }
 
       if (!Number.isInteger(collectionId)) {
-        notesCollectionIdRef.current = undefined;
+        notesCollectionIdReference.current = undefined;
         return;
       }
 
@@ -103,7 +103,7 @@ const { errorMessage } = errorsModule,
       // The new collection's list has not landed yet. A route change renders
       // Once with the new id and the previous collection's notes, and a reveal
       // Must not read that stale list as the destination's.
-      notesCollectionIdRef.current = undefined;
+      notesCollectionIdReference.current = undefined;
 
       getNotes(collectionId)
         .then((notesPayload) => {
@@ -144,8 +144,8 @@ const { errorMessage } = errorsModule,
       loadNotes,
       loading,
       notes,
-      notesCollectionIdRef,
-      notesRef,
+      notesCollectionIdRef: notesCollectionIdReference,
+      notesRef: notesReference,
       retryNotesLoad,
       setLoadError,
       setLoading,

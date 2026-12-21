@@ -106,7 +106,7 @@ interface NotesTableViewSurface {
   toggleSort: (key: string) => void;
 }
 
-interface NotesTableViewProps {
+interface NotesTableViewProperties {
   ariaLabel: string;
   canResetView: boolean;
   columns: DomainTypes.TableColumn[];
@@ -143,7 +143,7 @@ interface SelectFieldOption {
   value: string;
 }
 
-interface SelectFieldProps {
+interface SelectFieldProperties {
   ariaLabel: string;
   onChange: (value: string) => void;
   options: SelectFieldOption[];
@@ -151,7 +151,7 @@ interface SelectFieldProps {
   wrapperClassName?: string;
 }
 
-interface AddNoteButtonProps {
+interface AddNoteButtonProperties {
   disabled?: boolean;
   onClick: () => void;
   shortcut?: string;
@@ -164,10 +164,11 @@ const { COLUMN_SCROLL_STEP } = tableColumnPanModule,
   { getTableColumn } = tableColumnsModule,
   { isEditableElement } = editableElementModule,
   TypedNotesTableView =
-    NotesTableView as unknown as ComponentType<NotesTableViewProps>,
-  TypedSelectField = SelectField as unknown as ComponentType<SelectFieldProps>,
+    NotesTableView as unknown as ComponentType<NotesTableViewProperties>,
+  TypedSelectField =
+    SelectField as unknown as ComponentType<SelectFieldProperties>,
   TypedAddNoteButton =
-    AddNoteButton as unknown as ComponentType<AddNoteButtonProps>,
+    AddNoteButton as unknown as ComponentType<AddNoteButtonProperties>,
   noteCountLabel = function noteCountLabel(count: number): string {
     let text;
     if (count === 1) {
@@ -200,10 +201,12 @@ const { COLUMN_SCROLL_STEP } = tableColumnPanModule,
     onOpenNote,
   }: {
     cursor: TableCursor;
-    onApplyTagFilter: AllNotesTableProps["onApplyTagFilter"];
+    onApplyTagFilter: AllNotesTableProperties["onApplyTagFilter"];
     onOpenNote: (note: DomainTypes.Note) => void;
   }): RowHandlers {
-    const rowHandlerImplRef = useRef<RowHandlersImpl | undefined>(undefined),
+    const rowHandlerImplReference = useRef<RowHandlersImpl | undefined>(
+        undefined,
+      ),
       openNote = function openNote(note: DomainTypes.Note): void {
         cursor.markActiveNote(note.id);
         onOpenNote(note);
@@ -212,7 +215,7 @@ const { COLUMN_SCROLL_STEP } = tableColumnPanModule,
     // Callback refs attach during layout, before any parent layout effect runs,
     // So mirror the handlers during mutation to be ready for the first rows.
     useInsertionEffect(() => {
-      rowHandlerImplRef.current = {
+      rowHandlerImplReference.current = {
         onApplyTagFilter,
         onOpenNote: openNote,
         onRowClick: (
@@ -254,22 +257,22 @@ const { COLUMN_SCROLL_STEP } = tableColumnPanModule,
       const rowHandlers: RowHandlers = {
         onActionsRef: noop,
         onApplyTagFilter: (tagName, options) =>
-          rowHandlerImplRef.current?.onApplyTagFilter(tagName, options),
+          rowHandlerImplReference.current?.onApplyTagFilter(tagName, options),
         onCopyNote: noop,
         onDeleteNote: noop,
         onEditNote: noop,
         onInsertNoteAfter: noop,
         onMoveNote: noop,
-        onOpenNote: (note) => rowHandlerImplRef.current?.onOpenNote(note),
+        onOpenNote: (note) => rowHandlerImplReference.current?.onOpenNote(note),
         onReorderNote: noop,
         onRowBlur: noop,
         onRowClick: (note, event) =>
-          rowHandlerImplRef.current?.onRowClick(note, event),
+          rowHandlerImplReference.current?.onRowClick(note, event),
         onRowElement: (noteId, element) =>
-          rowHandlerImplRef.current?.onRowElement(noteId, element),
-        onRowFocus: (note) => rowHandlerImplRef.current?.onRowFocus(note),
+          rowHandlerImplReference.current?.onRowElement(noteId, element),
+        onRowFocus: (note) => rowHandlerImplReference.current?.onRowFocus(note),
         onRowKeyDown: (note, event) =>
-          rowHandlerImplRef.current?.onRowKeyDown(note, event),
+          rowHandlerImplReference.current?.onRowKeyDown(note, event),
         onRowMouseDown: noop,
         onRowMouseUp: noop,
         onThumbElement: noop,
@@ -445,11 +448,11 @@ const { COLUMN_SCROLL_STEP } = tableColumnPanModule,
   doesHandleAllNotesFocusShortcut = function doesHandleAllNotesFocusShortcut(
     event: KeyboardEvent,
     isEditable: boolean,
-    filterBarRef: RefObject<HTMLElement | null>,
+    filterBarReference: RefObject<HTMLElement | null>,
   ): boolean {
     if (event.key === "/" && !isEditable) {
       event.preventDefault();
-      filterBarRef.current?.focus();
+      filterBarReference.current?.focus();
       return true;
     }
     return false;
@@ -509,11 +512,11 @@ const { COLUMN_SCROLL_STEP } = tableColumnPanModule,
   applyAllNotesListboxMove = function applyAllNotesListboxMove(
     move: NonNullable<ReturnType<typeof resolveListboxMove>>,
     cursor: TableCursor,
-    filterBarRef: RefObject<HTMLElement | null>,
+    filterBarReference: RefObject<HTMLElement | null>,
   ): void {
     if (move.type === "step") {
       cursor.moveRowFocus(move.delta, {
-        onBeforeFirst: () => filterBarRef.current?.focus(),
+        onBeforeFirst: () => filterBarReference.current?.focus(),
       });
       return;
     }
@@ -533,7 +536,7 @@ const { COLUMN_SCROLL_STEP } = tableColumnPanModule,
   doesHandleAllNotesListboxMove = function doesHandleAllNotesListboxMove(
     event: KeyboardEvent,
     cursor: TableCursor,
-    filterBarRef: RefObject<HTMLElement | null>,
+    filterBarReference: RefObject<HTMLElement | null>,
   ): boolean {
     const move = resolveListboxMove(event, {
       page: true,
@@ -545,7 +548,7 @@ const { COLUMN_SCROLL_STEP } = tableColumnPanModule,
     }
 
     event.preventDefault();
-    applyAllNotesListboxMove(move, cursor, filterBarRef);
+    applyAllNotesListboxMove(move, cursor, filterBarReference);
     return true;
   },
   hasAllNotesModifierState = function hasAllNotesModifierState(
@@ -759,7 +762,7 @@ const { COLUMN_SCROLL_STEP } = tableColumnPanModule,
     onSearchAll,
     onSort,
     onToggleColumn,
-    paintedConditions: paintedConditionsProp,
+    paintedConditions: paintedConditionsProperty,
     rowsPending = false,
     searchColumns,
     selectedCollectionId,
@@ -770,14 +773,14 @@ const { COLUMN_SCROLL_STEP } = tableColumnPanModule,
     tagNames,
     totalCount,
     visibleColumnKeys,
-  }: AllNotesTableProps) {
+  }: AllNotesTableProperties) {
     // The filter bar keeps the urgent conditions; the rows and their marks land
     // One deferred step later. Without a deferred copy the two are the same.
-    const paintedConditions = paintedConditionsProp ?? conditions,
-      filterBarRef = useRef<HTMLElement | null>(null),
-      tableFocusAnchorRef = useRef<HTMLElement | null>(null),
-      previousSlideshowActiveRef = useRef(slideshowActive),
-      dragStateRef = useRef<DragState>({
+    const paintedConditions = paintedConditionsProperty ?? conditions,
+      filterBarReference = useRef<HTMLElement | null>(null),
+      tableFocusAnchorReference = useRef<HTMLElement | null>(null),
+      previousSlideshowActiveReference = useRef(slideshowActive),
+      dragStateReference = useRef<DragState>({
         draggedNoteId: undefined,
         dropTarget: undefined,
       }),
@@ -788,7 +791,7 @@ const { COLUMN_SCROLL_STEP } = tableColumnPanModule,
         conditions: paintedConditions,
         hasActiveFilters,
         onFocusAnchor: () =>
-          tableFocusAnchorRef.current?.focus({ preventScroll: true }),
+          tableFocusAnchorReference.current?.focus({ preventScroll: true }),
         onPanEnd: undefined,
         onSearchAll,
         resetKey: undefined,
@@ -828,21 +831,21 @@ const { COLUMN_SCROLL_STEP } = tableColumnPanModule,
     useAllNotesSlideshowRestore({
       cursor,
       notes,
-      previousSlideshowActiveRef,
+      previousSlideshowActiveRef: previousSlideshowActiveReference,
       slideshowActive,
     });
 
     useAllNotesKeydown({
       columnPan: table.columnPan,
       cursor,
-      filterBarRef,
+      filterBarRef: filterBarReference,
       find,
       hasActiveFilters,
       onClearFilters,
       setShowShortcutsHelp,
       showShortcutsHelp,
       slideshowActive,
-      tableFocusAnchorRef,
+      tableFocusAnchorRef: tableFocusAnchorReference,
     });
 
     return (
@@ -859,8 +862,8 @@ const { COLUMN_SCROLL_STEP } = tableColumnPanModule,
           searchColumns,
           tagNames,
         }}
-        filterBarRef={filterBarRef}
-        focusAnchorRef={tableFocusAnchorRef}
+        filterBarRef={filterBarReference}
+        focusAnchorRef={tableFocusAnchorReference}
         footerSummary={summary}
         handlers={rowHandlers}
         hideableColumns={hideableColumns}
@@ -886,7 +889,7 @@ const { COLUMN_SCROLL_STEP } = tableColumnPanModule,
           ariaBusy: rowsPending,
           canMove: false,
           canReorder: false,
-          dragStateRef,
+          dragStateRef: dragStateReference,
           loading: false,
           onReorder: () => {},
           reorderRail: false,
@@ -903,7 +906,7 @@ const { COLUMN_SCROLL_STEP } = tableColumnPanModule,
   },
   noop = () => {};
 
-interface AllNotesTableProps {
+interface AllNotesTableProperties {
   allNotes: DomainTypes.Note[];
   canResetView: boolean;
   collectionCount: number;

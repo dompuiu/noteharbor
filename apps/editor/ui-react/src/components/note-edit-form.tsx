@@ -20,7 +20,7 @@ import toastModule from "./toast";
 import useNoteEditorShortcuts from "../lib/use-note-editor-shortcuts";
 import useNoteForm from "../lib/use-note-form";
 
-interface NoteEditFormProps {
+interface NoteEditFormProperties {
   cancelLabel?: string;
   currentNotePosition?: number;
   initialPositionMode?: PositionMode;
@@ -302,9 +302,9 @@ const { NoteIdentityFields, NoteNotesField, NoteUrlField } =
     showCounter = true,
     shortcutsDisabled = false,
     totalNotesInView = 0,
-  }: NoteEditFormProps) {
+  }: NoteEditFormProperties) {
     const imagesGroupId = useId(),
-      tagsFieldRef = useRef<TagsFieldHandle | null>(null),
+      tagsFieldReference = useRef<TagsFieldHandle | null>(null),
       editor = useNoteForm({
         initialPositionMode,
         initialPositionReferenceId,
@@ -424,7 +424,7 @@ const { NoteIdentityFields, NoteNotesField, NoteUrlField } =
             editor={editor}
             imagesGroupId={imagesGroupId}
             selectedCollectionId={selectedCollectionId}
-            tagsFieldRef={tagsFieldRef}
+            tagsFieldRef={tagsFieldReference}
           />
 
           <ScrapedDetailsPanel scrapeDetails={scrapeDetails} />

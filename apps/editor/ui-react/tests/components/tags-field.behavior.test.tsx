@@ -115,7 +115,7 @@ describe("tags field behaviors", () => {
 
     const onChange = vi.fn(),
       onCreate = vi.fn(),
-      ref = createRef<{
+      reference = createRef<{
         focus: () => void;
         select: () => void;
         add: (raw: string) => void;
@@ -127,17 +127,17 @@ describe("tags field behaviors", () => {
       <TagsField
         onChange={onChange}
         onCreate={onCreate}
-        ref={ref}
+        ref={reference}
         value={[]}
       />,
     );
 
-    ref.current?.focus();
-    ref.current?.select();
+    reference.current?.focus();
+    reference.current?.select();
 
     expect(select).toHaveBeenCalled();
 
-    act(() => ref.current?.add("gamma, delta"));
+    act(() => reference.current?.add("gamma, delta"));
 
     expect(onChange).toHaveBeenCalledWith(["gamma", "delta"]);
     expect(onCreate).toHaveBeenCalledWith(["gamma", "delta"]);

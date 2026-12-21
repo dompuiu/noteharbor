@@ -45,19 +45,26 @@ const DEFAULT_CLIENT_HEIGHT = 400,
     scroller?: HTMLDivElement,
     overrides: Partial<Parameters<typeof TableScrollbar>[0]> = {},
   ) {
-    const scrollRef = { current: scroller } as RefObject<HTMLDivElement | null>,
+    const scrollReference = {
+        current: scroller,
+      } as RefObject<HTMLDivElement | null>,
       onVisibleChange = vi.fn(),
-      props = {
+      properties = {
         ariaControls: "notes-table",
         loading: false,
         onVisibleChange,
         rowCount: 20,
         rowHeight: DEFAULT_ROW_HEIGHT,
-        scrollRef,
+        scrollRef: scrollReference,
         ...overrides,
       },
-      view = render(<TableScrollbar {...props} />);
-    return { ...view, onVisibleChange, props, scrollRef };
+      view = render(<TableScrollbar {...properties} />);
+    return {
+      ...view,
+      onVisibleChange,
+      props: properties,
+      scrollRef: scrollReference,
+    };
   },
   setupTest = function setupTest(): void {
     FakeResizeObserver.instances = [];

@@ -173,18 +173,18 @@ const { makeCollection, makeImage, makeNote } = fixturesModule,
   },
   pointerEvent = function pointerEvent(
     type: string,
-    props: Record<string, unknown>,
+    properties: Record<string, unknown>,
   ): Event {
     const event = new Event(type, { bubbles: true, cancelable: true });
-    Object.assign(event, props);
+    Object.assign(event, properties);
     return event;
   },
   dragEvent = function dragEvent(
     type: string,
-    props: Record<string, unknown>,
+    properties: Record<string, unknown>,
   ): Event {
     const event = new Event(type, { bubbles: true, cancelable: true });
-    Object.assign(event, props);
+    Object.assign(event, properties);
     return event;
   },
   makeDataTransfer = function makeDataTransfer() {

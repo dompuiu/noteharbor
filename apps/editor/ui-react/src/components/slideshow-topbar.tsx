@@ -2,7 +2,7 @@ import type DomainTypes from "../types/domain";
 import NoteCounter from "./note-counter";
 import tableFiltersModule from "../lib/table-filters";
 
-interface SlideshowTopbarProps {
+interface SlideshowTopbarProperties {
   collectionName: string;
   currentIndex: number;
   filterConditions: DomainTypes.FilterCondition[];
@@ -20,17 +20,17 @@ interface SlideshowTopbarProps {
   walkingCopy: string;
 }
 
-interface SlideshowProgressRailProps {
+interface SlideshowProgressRailProperties {
   progressPercent: number;
 }
 
-interface SlideshowHeadingProps {
+interface SlideshowHeadingProperties {
   content: string;
   filterConditions: DomainTypes.FilterCondition[];
   walkingCopy: string;
 }
 
-interface SlideshowProgressProps {
+interface SlideshowProgressProperties {
   currentIndex: number;
   notesLength: number;
   onJump: ((position: number) => void) | undefined;
@@ -40,7 +40,7 @@ interface SlideshowProgressProps {
 const { filterFieldLabel } = tableFiltersModule,
   SlideshowProgressRail = function SlideshowProgressRail({
     progressPercent,
-  }: SlideshowProgressRailProps) {
+  }: SlideshowProgressRailProperties) {
     return (
       <span aria-hidden="true" className="slideshow-progress-rail">
         <span
@@ -54,7 +54,7 @@ const { filterFieldLabel } = tableFiltersModule,
     content,
     filterConditions,
     walkingCopy,
-  }: SlideshowHeadingProps) {
+  }: SlideshowHeadingProperties) {
     return (
       <div className="slideshow-heading">
         <p className="eyebrow">{walkingCopy}</p>
@@ -96,7 +96,7 @@ const { filterFieldLabel } = tableFiltersModule,
     notesLength,
     onJump,
     progressPercent,
-  }: SlideshowProgressProps) {
+  }: SlideshowProgressProperties) {
     return (
       <div className="slideshow-progress">
         <NoteCounter
@@ -134,7 +134,7 @@ const { filterFieldLabel } = tableFiltersModule,
     progressPercent,
     readOnly,
     walkingCopy,
-  }: SlideshowTopbarProps) {
+  }: SlideshowTopbarProperties) {
     let content;
     if (perNoteCollection) {
       content = noteCollectionName;

@@ -31,7 +31,7 @@ vi.mock("../../src/lib/api", () => ({ default: api }));
       );
     },
     setup = function setup(overrides: Record<string, unknown> = {}) {
-      const selectedIdsRef = { current: [1, 2] as number[] };
+      const selectedIdsReference = { current: [1, 2] as number[] };
       {
         const options = {
           canMoveNotes: true,
@@ -42,7 +42,7 @@ vi.mock("../../src/lib/api", () => ({ default: api }));
           orderedNotes: selectedNotes,
           requestConfirmation: vi.fn(async () => true),
           selectedIds: [1, 2],
-          selectedIdsRef,
+          selectedIdsRef: selectedIdsReference,
           selectedNotes,
           setActionError: vi.fn(),
           setNotes: vi.fn(),
@@ -53,7 +53,12 @@ vi.mock("../../src/lib/api", () => ({ default: api }));
           const { result, unmount } = renderHook(() =>
             useBulkNoteEditing(options as never),
           );
-          return { options, result, selectedIdsRef, unmount };
+          return {
+            options,
+            result,
+            selectedIdsRef: selectedIdsReference,
+            unmount,
+          };
         }
       }
     },

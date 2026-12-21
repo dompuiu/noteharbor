@@ -69,17 +69,17 @@ const {
     }
   },
   restoreShowcaseCardFocus = function restoreShowcaseCardFocus(
-    sectionRef: RefObject<HTMLElement | null>,
+    sectionReference: RefObject<HTMLElement | null>,
     nodeId: number,
   ): void {
     const cardSelector = showcaseCardSelector(nodeId);
     let selector;
-    if (sectionRef.current?.querySelector(cardSelector)) {
+    if (sectionReference.current?.querySelector(cardSelector)) {
       selector = cardSelector;
     } else {
       selector = SHOWCASE_CARD_SELECTOR;
     }
-    focusShowcaseControl(sectionRef, selector);
+    focusShowcaseControl(sectionReference, selector);
   },
   useShowcaseNoteEditor = function useShowcaseNoteEditor({
     nodes,
@@ -97,13 +97,13 @@ const {
     const location = useLocation(),
       navigate = useNavigate(),
       // Card to refocus when the overlay closes; not part of the URL.
-      noteEditorReturnNodeIdRef = useRef<number | undefined>(undefined),
-      noteEditorOverlayRef = useRef<HTMLElement | null>(null),
-      noteEditorDirtyRef = useRef(false),
+      noteEditorReturnNodeIdReference = useRef<number | undefined>(undefined),
+      noteEditorOverlayReference = useRef<HTMLElement | null>(null),
+      noteEditorDirtyReference = useRef(false),
       handleNoteEditorDirtyChange = function handleNoteEditorDirtyChange(
         isDirty: boolean,
       ) {
-        noteEditorDirtyRef.current = isDirty;
+        noteEditorDirtyReference.current = isDirty;
       },
       editingNoteId = parseNoteEditorHash(location.hash),
       editingNote = resolveEditingNote(editingNoteId, nodes),
@@ -135,7 +135,7 @@ const {
           return;
         }
 
-        noteEditorReturnNodeIdRef.current = nodeId;
+        noteEditorReturnNodeIdReference.current = nodeId;
         navigateNoteEditor(note.id);
       },
       closeNoteEditor = function closeNoteEditor() {
@@ -148,7 +148,7 @@ const {
           return;
         }
 
-        if (!noteEditorDirtyRef.current) {
+        if (!noteEditorDirtyReference.current) {
           action();
           return;
         }
@@ -194,19 +194,19 @@ const {
     // Has no menu hand-off, so the tree-resolved card fills the gap.
     useEffect(() => {
       if (editingNote != undefined) {
-        if (noteEditorReturnNodeIdRef.current == undefined) {
-          noteEditorReturnNodeIdRef.current = editingNote.nodeId;
+        if (noteEditorReturnNodeIdReference.current == undefined) {
+          noteEditorReturnNodeIdReference.current = editingNote.nodeId;
         }
         return;
       }
 
-      const nodeId = noteEditorReturnNodeIdRef.current;
+      const nodeId = noteEditorReturnNodeIdReference.current;
 
       if (nodeId == undefined) {
         return;
       }
 
-      noteEditorReturnNodeIdRef.current = undefined;
+      noteEditorReturnNodeIdReference.current = undefined;
       restoreShowcaseCardFocus(sectionRef, nodeId);
     }, [editingNote, sectionRef]);
 
@@ -255,7 +255,7 @@ const {
         if (
           activeElement instanceof HTMLElement &&
           isEditableElement(activeElement) &&
-          noteEditorOverlayRef.current?.contains(activeElement)
+          noteEditorOverlayReference.current?.contains(activeElement)
         ) {
           activeElement.blur();
           return;
@@ -281,7 +281,7 @@ const {
       guardNoteEditorExit,
       handleNoteEditorDirtyChange,
       handleNoteSaved,
-      noteEditorOverlayRef,
+      noteEditorOverlayRef: noteEditorOverlayReference,
       openNoteEditor,
     };
   };

@@ -68,8 +68,8 @@ describe("useArchiveExport selection", () => {
 
     await runWithSetupModule(setupTest, async () => {
       const { result, rerender } = renderHook(
-        (props: Parameters<typeof useArchiveExport>[0]) =>
-          useArchiveExport(props),
+        (properties: Parameters<typeof useArchiveExport>[0]) =>
+          useArchiveExport(properties),
         { initialProps: options() },
       );
 

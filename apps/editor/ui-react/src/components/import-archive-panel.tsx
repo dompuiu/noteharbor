@@ -4,7 +4,7 @@ import type useArchiveImport from "../lib/use-archive-import";
 
 type ArchiveImportController = ReturnType<typeof useArchiveImport>;
 
-interface ImportArchivePanelProps {
+interface ImportArchivePanelProperties {
   busy: boolean;
   transfer: ArchiveImportController;
 }
@@ -227,7 +227,7 @@ const { ArchiveGlyph, ImportGlyph } = archiveGlyphsModule,
   ImportArchivePanel = function ImportArchivePanel({
     busy,
     transfer,
-  }: ImportArchivePanelProps) {
+  }: ImportArchivePanelProperties) {
     const {
         archiveSource,
         importMode,

@@ -46,7 +46,7 @@ vi.mock("../src/lib/use-virtualizer", async () => {
 });
 
 vi.mock("../src/components/note-edit-form", () => ({
-  default: (props: {
+  default: (properties: {
     cancelLabel?: string;
     noteId?: number;
     onCancel?: () => void;
@@ -60,28 +60,34 @@ vi.mock("../src/components/note-edit-form", () => ({
     shortcutsDisabled?: boolean;
   }) => (
     <div
-      data-collection-id={props.selectedCollectionId ?? undefined}
-      data-note-id={props.noteId ?? undefined}
-      data-shortcuts-disabled={String(props.shortcutsDisabled ?? false)}
+      data-collection-id={properties.selectedCollectionId ?? undefined}
+      data-note-id={properties.noteId ?? undefined}
+      data-shortcuts-disabled={String(properties.shortcutsDisabled ?? false)}
     >
       Note editor screen
-      <button onClick={() => props.onDirtyChange?.(true)} type="button">
+      <button onClick={() => properties.onDirtyChange?.(true)} type="button">
         Mark dirty
       </button>
-      <button onClick={() => props.onImagePreviewChange?.(true)} type="button">
+      <button
+        onClick={() => properties.onImagePreviewChange?.(true)}
+        type="button"
+      >
         Preview open
       </button>
-      <button onClick={() => props.onImagePreviewChange?.(false)} type="button">
+      <button
+        onClick={() => properties.onImagePreviewChange?.(false)}
+        type="button"
+      >
         Preview close
       </button>
-      <button onClick={() => props.onCancel?.()} type="button">
-        {props.cancelLabel ?? "Cancel"}
+      <button onClick={() => properties.onCancel?.()} type="button">
+        {properties.cancelLabel ?? "Cancel"}
       </button>
       <button
         onClick={() =>
-          props.onSaveSuccess?.({
+          properties.onSaveSuccess?.({
             intent: "return",
-            note: { id: props.noteId ?? 1 },
+            note: { id: properties.noteId ?? 1 },
           })
         }
         type="button"
@@ -90,9 +96,9 @@ vi.mock("../src/components/note-edit-form", () => ({
       </button>
       <button
         onClick={() =>
-          props.onSaveSuccess?.({
+          properties.onSaveSuccess?.({
             intent: "stay",
-            note: { id: props.noteId ?? 1 },
+            note: { id: properties.noteId ?? 1 },
           })
         }
         type="button"

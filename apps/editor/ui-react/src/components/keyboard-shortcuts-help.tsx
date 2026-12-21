@@ -6,13 +6,13 @@ interface ShortcutItemData {
   keys: string[];
 }
 
-interface ShortcutGroupProps {
+interface ShortcutGroupProperties {
   items: ShortcutItemData[];
   title: string;
 }
 
-interface ShortcutColumnProps {
-  groups: ShortcutGroupProps[];
+interface ShortcutColumnProperties {
+  groups: ShortcutGroupProperties[];
 }
 
 const ShortcutItem = function ShortcutItem({
@@ -30,7 +30,10 @@ const ShortcutItem = function ShortcutItem({
       </li>
     );
   },
-  ShortcutGroup = function ShortcutGroup({ items, title }: ShortcutGroupProps) {
+  ShortcutGroup = function ShortcutGroup({
+    items,
+    title,
+  }: ShortcutGroupProperties) {
     return (
       <div className="shortcuts-group">
         <h3>{title}</h3>
@@ -258,7 +261,9 @@ const ShortcutItem = function ShortcutItem({
     { length: SHORTCUT_COLUMN_COUNT },
     (_, index) => index + 1,
   ).map((column) => shortcutGroups.filter((group) => group.column === column)),
-  ShortcutColumn = function ShortcutColumn({ groups }: ShortcutColumnProps) {
+  ShortcutColumn = function ShortcutColumn({
+    groups,
+  }: ShortcutColumnProperties) {
     return (
       <div className="shortcuts-column">
         {groups.map((group) => (
@@ -273,7 +278,7 @@ const ShortcutItem = function ShortcutItem({
   },
   KeyboardShortcutsHelp = function KeyboardShortcutsHelp({
     onClose,
-  }: KeyboardShortcutsHelpProps) {
+  }: KeyboardShortcutsHelpProperties) {
     useEffect(() => {
       const onKeyDown = function onKeyDown(event: KeyboardEvent) {
         if (!(event.key === "Escape" || event.key === "?")) {
@@ -317,7 +322,7 @@ const ShortcutItem = function ShortcutItem({
     );
   };
 
-interface KeyboardShortcutsHelpProps {
+interface KeyboardShortcutsHelpProperties {
   onClose: () => void;
 }
 

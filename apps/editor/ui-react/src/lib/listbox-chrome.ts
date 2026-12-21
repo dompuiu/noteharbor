@@ -17,7 +17,7 @@ const ariaControlsFor = function ariaControlsFor(
     }
     return "";
   },
-  optionRefFor = function optionRefFor(
+  optionReferenceFor = function optionReferenceFor(
     isHighlighted: boolean,
     scrollOptionIntoView: (element: HTMLElement | null | undefined) => void,
   ): ((element: HTMLElement | null | undefined) => void) | undefined {
@@ -29,7 +29,7 @@ const ariaControlsFor = function ariaControlsFor(
   listboxChromeModule = {
     ariaControlsFor,
     highlightedClassName,
-    optionRefFor,
+    optionRefFor: optionReferenceFor,
   };
 
 export default listboxChromeModule;

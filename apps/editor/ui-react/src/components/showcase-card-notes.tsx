@@ -4,7 +4,7 @@
 // Lines in the identity column, pinned by a margin rule. A card without notes
 // Renders nothing, keeping quiet cards quiet. The clamped text keeps the full
 // String in `title`, so the pointer never loses the rest.
-interface ShowcaseCardNotesProps {
+interface ShowcaseCardNotesProperties {
   id?: string;
   layout?: string;
   text: string | undefined;
@@ -14,7 +14,7 @@ const ShowcaseCardNotes = function ShowcaseCardNotes({
   id,
   layout = "labels",
   text,
-}: ShowcaseCardNotesProps) {
+}: ShowcaseCardNotesProperties) {
   if (!text) {
     return;
   }

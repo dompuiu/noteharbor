@@ -2,7 +2,7 @@ import { describe, expect, test, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import NotesTable from "../../src/components/notes-table";
-import type NotesTableProps from "../../src/components/notes-table.types";
+import type NotesTableProperties from "../../src/components/notes-table.types";
 import fixturesModule from "../support/fixtures";
 import runWithSetupModule from "../support/run-with-setup";
 import userEvent from "@testing-library/user-event";
@@ -31,7 +31,7 @@ const { makeCollection } = fixturesModule,
     return element;
   },
   renderNewCollection = function renderNewCollection(
-    overrides: Partial<NotesTableProps> = {},
+    overrides: Partial<NotesTableProperties> = {},
   ) {
     return render(
       <MemoryRouter>

@@ -8,7 +8,7 @@ const options = [
     { label: "Start of collection", value: "start" },
     { label: "End of collection", value: "end" },
   ],
-  Harness = function Harness({ onChange = () => {} }: HarnessProps) {
+  Harness = function Harness({ onChange = () => {} }: HarnessProperties) {
     const [value, setValue] = useState<string | number>("start");
 
     return (
@@ -35,7 +35,7 @@ const options = [
     });
   };
 
-interface HarnessProps {
+interface HarnessProperties {
   onChange?: (value: string | number) => void;
 }
 

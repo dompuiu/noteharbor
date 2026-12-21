@@ -4,7 +4,7 @@ import showcaseTrayNoteCardModule, {
 import type DomainTypes from "../types/domain";
 import type { MouseEvent as ReactMouseEvent } from "react";
 
-interface ShowcaseSiblingTrayBodyProps {
+interface ShowcaseSiblingTrayBodyProperties {
   collections: DomainTypes.Collection[];
   error: string;
   inShowcase: Set<number>;
@@ -56,7 +56,7 @@ const { TrayNoteCard } = showcaseTrayNoteCardModule,
     onOpenSiblingPhoto,
     onRetry,
     onSelect,
-  }: ShowcaseSiblingTrayBodyProps) {
+  }: ShowcaseSiblingTrayBodyProperties) {
     return (
       <div className="showcase-tray-body">
         <TrayNoteCard

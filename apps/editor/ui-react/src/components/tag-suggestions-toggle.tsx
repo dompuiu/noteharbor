@@ -2,7 +2,7 @@ import type { MouseEventHandler } from "react";
 
 // The chevron that says a tag field is a combobox. It leaves focus where it
 // Was so the field's own arrow-key handling keeps working after a click.
-interface TagSuggestionsToggleProps {
+interface TagSuggestionsToggleProperties {
   className?: string;
   controlsId: string;
   expanded: boolean;
@@ -45,7 +45,7 @@ const resolveAriaControls = function resolveAriaControls(
     label = "Show tag suggestions",
     onClick,
     strokeWidth = 2,
-  }: TagSuggestionsToggleProps) {
+  }: TagSuggestionsToggleProperties) {
     const resolvedAriaControls = resolveAriaControls(expanded, controlsId),
       resolvedClassName = resolveToggleClassName(expanded, className);
     return (

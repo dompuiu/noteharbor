@@ -27,7 +27,7 @@ const COPY = {
   REASSURANCE = "Your notes stay on this device and aren't affected.",
   ConnectionErrorLabel = function ConnectionErrorLabel({
     label,
-  }: ConnectionErrorLabelProps) {
+  }: ConnectionErrorLabelProperties) {
     return (
       <p className="connection-error-label">
         <span aria-hidden="true" className="connection-error-dot" />
@@ -39,7 +39,7 @@ const COPY = {
     body,
     heading,
     headingRef,
-  }: ConnectionErrorMessageProps) {
+  }: ConnectionErrorMessageProperties) {
     return (
       <div className="connection-error-message" role="alert">
         <h1 ref={headingRef} tabIndex={-1}>
@@ -53,7 +53,7 @@ const COPY = {
     checking,
     content,
     onRetry,
-  }: ConnectionErrorActionsProps) {
+  }: ConnectionErrorActionsProperties) {
     return (
       <div className="connection-error-actions">
         <button
@@ -74,8 +74,8 @@ const COPY = {
     checking = false,
     onRetry,
     reason,
-  }: ConnectionErrorProps) {
-    const headingRef = useRef<HTMLHeadingElement>(null),
+  }: ConnectionErrorProperties) {
+    const headingReference = useRef<HTMLHeadingElement>(null),
       copy = COPY[reason] as
         | (typeof COPY)[ApiTypes.ConnectionReason]
         | undefined,
@@ -84,7 +84,7 @@ const COPY = {
     // The message replaces the page, so move focus to it; otherwise a keyboard
     // Or screen-reader user is left on an element that no longer exists.
     useEffect(() => {
-      headingRef.current?.focus();
+      headingReference.current?.focus();
     }, [reason]);
 
     let content;
@@ -102,7 +102,7 @@ const COPY = {
           <ConnectionErrorMessage
             body={body}
             heading={heading}
-            headingRef={headingRef}
+            headingRef={headingReference}
           />
           <p className="connection-error-reassurance">{REASSURANCE}</p>
           <ConnectionErrorActions
@@ -115,23 +115,23 @@ const COPY = {
     );
   };
 
-interface ConnectionErrorProps {
+interface ConnectionErrorProperties {
   checking?: boolean;
   onRetry: () => void;
   reason: ApiTypes.ConnectionReason;
 }
 
-interface ConnectionErrorActionsProps {
+interface ConnectionErrorActionsProperties {
   checking: boolean;
   content: string;
   onRetry: () => void;
 }
 
-interface ConnectionErrorLabelProps {
+interface ConnectionErrorLabelProperties {
   label: string;
 }
 
-interface ConnectionErrorMessageProps {
+interface ConnectionErrorMessageProperties {
   body: string;
   heading: string;
   headingRef: RefObject<HTMLHeadingElement | null>;

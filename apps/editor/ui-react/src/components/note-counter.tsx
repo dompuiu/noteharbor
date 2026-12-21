@@ -14,7 +14,7 @@ import {
 // And the digits typed so far. A caller counting something other than notes
 // (the Image popover counts images) passes the counted noun so the pill names
 // Its domain.
-interface NoteCounterProps {
+interface NoteCounterProperties {
   addMode?: boolean;
   canGoNext?: boolean;
   canGoPrevious?: boolean;
@@ -53,19 +53,19 @@ interface NoteCounterEditing {
   setEditing: (isEditing: boolean) => void;
 }
 
-interface SpinbuttonProps {
+interface SpinbuttonProperties {
   "aria-valuemax": number;
   "aria-valuemin": number;
   "aria-valuenow": number;
   "aria-valuetext": string;
 }
 
-interface EditableCounterPropsOptions {
+interface EditableCounterPropertiesOptions {
   beginEdit: () => void;
   editable: boolean;
   editing: boolean;
   jumpLabel: string;
-  spinbuttonProps: SpinbuttonProps | undefined;
+  spinbuttonProps: SpinbuttonProperties | undefined;
   valueRole: "textbox" | "spinbutton";
 }
 
@@ -121,7 +121,7 @@ const clampPosition = function clampPosition(
   }: NoteCounterEditingOptions): NoteCounterEditing {
     const [editing, setEditing] = useState(false),
       [draft, setDraft] = useState(""),
-      inputRef = useRef<HTMLInputElement>(null),
+      inputReference = useRef<HTMLInputElement>(null),
       isEditable = typeof onJump === "function" && total > 0,
       beginEdit = function beginEdit() {
         if (!isEditable || editing) {
@@ -168,7 +168,7 @@ const clampPosition = function clampPosition(
         return;
       }
 
-      inputRef.current?.focus();
+      inputReference.current?.focus();
     }, [editing]);
 
     return {
@@ -178,7 +178,7 @@ const clampPosition = function clampPosition(
       editable: isEditable,
       editing,
       handleInputKeyDown,
-      inputRef,
+      inputRef: inputReference,
       setDraft,
       setEditing,
     };
@@ -211,11 +211,11 @@ const clampPosition = function clampPosition(
   // Textbox never exposes "3 / 12" as its value. A positional caller (the
   // Image popover's page counter) asks for a spinbutton instead, so assistive
   // Tech hears a position rather than an anonymous text field.
-  resolveSpinbuttonProps = function resolveSpinbuttonProps(
+  resolveSpinbuttonProperties = function resolveSpinbuttonProperties(
     valueRole: "textbox" | "spinbutton",
     total: number,
     position: number | undefined,
-  ): SpinbuttonProps | undefined {
+  ): SpinbuttonProperties | undefined {
     if (valueRole !== "spinbutton") {
       return;
     }
@@ -227,14 +227,14 @@ const clampPosition = function clampPosition(
       "aria-valuetext": `${position ?? 1} of ${total}`,
     };
   },
-  resolveEditableProps = function resolveEditableProps({
+  resolveEditableProperties = function resolveEditableProperties({
     beginEdit,
     editable,
     editing,
     jumpLabel,
     spinbuttonProps,
     valueRole,
-  }: EditableCounterPropsOptions) {
+  }: EditableCounterPropertiesOptions) {
     if (!editable || editing) {
       return;
     }
@@ -307,7 +307,7 @@ const clampPosition = function clampPosition(
     total = 0,
     valueRole = "textbox",
     variant = "light",
-  }: NoteCounterProps) {
+  }: NoteCounterProperties) {
     const {
         beginEdit,
         currentPosition,
@@ -322,13 +322,17 @@ const clampPosition = function clampPosition(
       showArrowControls = showArrows && total > 0,
       rootClassName = noteCounterRootClassName(variant, addMode),
       valueClassName = noteCounterValueClassName(variant, addMode),
-      spinbuttonProps = resolveSpinbuttonProps(valueRole, total, position),
-      editableProps = resolveEditableProps({
+      spinbuttonProperties = resolveSpinbuttonProperties(
+        valueRole,
+        total,
+        position,
+      ),
+      editableProperties = resolveEditableProperties({
         beginEdit,
         editable,
         editing,
         jumpLabel,
-        spinbuttonProps,
+        spinbuttonProps: spinbuttonProperties,
         valueRole,
       }),
       content = renderNoteCounterContent({
@@ -360,7 +364,7 @@ const clampPosition = function clampPosition(
           {Boolean(countNoun) && (
             <span className="note-counter-label">{countNoun}</span>
           )}
-          <span {...editableProps}>{content}</span>
+          <span {...editableProperties}>{content}</span>
           {`${separator}${total}`}
         </span>
         {Boolean(showArrowControls) && (

@@ -38,9 +38,11 @@ const recordRowRender = function recordRowRender(noteId: number): void {
   ) {
     // The wrapper is memoized the same way the real row is, so it is called only
     // When that row's props change rather than on every parent render.
-    return memo(function TrackedNoteRow(props: { note: DomainTypes.Note }) {
-      recordRowRender(props.note.id);
-      return <NoteRowComponent {...props} />;
+    return memo(function TrackedNoteRow(properties: {
+      note: DomainTypes.Note;
+    }) {
+      recordRowRender(properties.note.id);
+      return <NoteRowComponent {...properties} />;
     });
   },
   noteRowRenderCounterModule = {

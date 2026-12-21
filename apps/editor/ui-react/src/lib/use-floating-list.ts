@@ -16,7 +16,7 @@ interface FloatingListPosition {
 const { floatingListLayout } = floatingListModule,
   useFloatingList = function useFloatingList(
     isOpen: boolean,
-    anchorRef: RefObject<HTMLElement | null>,
+    anchorReference: RefObject<HTMLElement | null>,
     contentHeight: number,
   ): FloatingListPosition | undefined {
     const [position, setPosition] = useState<
@@ -28,7 +28,7 @@ const { floatingListLayout } = floatingListModule,
         return;
       }
       const update = (): void => {
-        const element = anchorRef.current;
+        const element = anchorReference.current;
         if (!element) {
           return;
         }
@@ -41,7 +41,7 @@ const { floatingListLayout } = floatingListModule,
         window.removeEventListener("scroll", update, true);
         window.removeEventListener("resize", update);
       };
-    }, [anchorRef, contentHeight, isOpen]);
+    }, [anchorReference, contentHeight, isOpen]);
 
     if (isOpen) {
       return position;

@@ -6,7 +6,7 @@ import type DomainTypes from "../types/domain";
 import ImagePopover from "./image-popover";
 import noteLabelsModule from "../lib/note-labels";
 
-interface SlideshowPreviewProps {
+interface SlideshowPreviewProperties {
   cancelPreviewMove: () => void;
   canGoNext: boolean;
   canGoPrevious: boolean;
@@ -49,7 +49,7 @@ const { getNoteDisplayLabel } = noteLabelsModule,
     previewKind,
     readOnly,
     requestPreviewMove,
-  }: SlideshowPreviewProps) {
+  }: SlideshowPreviewProperties) {
     if (!previewItem || !note) {
       return;
     }

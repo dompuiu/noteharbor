@@ -1,7 +1,7 @@
 import type { NamedRecord, NamedRecordsColumn } from "../lib/named-records";
 import type { KeyboardEvent as ReactKeyboardEvent, RefObject } from "react";
 
-interface NamedRecordsAddRowProps<T extends NamedRecord> {
+interface NamedRecordsAddRowProperties<T extends NamedRecord> {
   canReorder: boolean;
   draftName: string;
   extraColumns: NamedRecordsColumn<T>[];
@@ -14,7 +14,7 @@ interface NamedRecordsAddRowProps<T extends NamedRecord> {
   saving: boolean;
 }
 
-interface NamedRecordsAddActionsProps {
+interface NamedRecordsAddActionsProperties {
   onCancel: () => void;
   onSave: () => void;
   saving: boolean;
@@ -26,7 +26,7 @@ const NamedRecordsAddActions = function NamedRecordsAddActions({
     onCancel,
     onSave,
     saving,
-  }: NamedRecordsAddActionsProps) {
+  }: NamedRecordsAddActionsProperties) {
     return (
       <div className="inline-actions">
         <button
@@ -59,7 +59,7 @@ const NamedRecordsAddActions = function NamedRecordsAddActions({
     onKeyDown,
     onSave,
     saving,
-  }: NamedRecordsAddRowProps<T>) {
+  }: NamedRecordsAddRowProperties<T>) {
     return (
       <tr className="named-record-row named-record-row--editing">
         {Boolean(canReorder) && <td className="named-records-drag-cell" />}

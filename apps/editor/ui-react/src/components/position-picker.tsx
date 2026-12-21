@@ -2,13 +2,13 @@ import { type RefObject, useEffect, useMemo, useRef, useState } from "react";
 import type DomainTypes from "../types/domain";
 import tableCellsModule from "../lib/table-cells";
 
-interface PositionPickerProps {
+interface PositionPickerProperties {
   notes: DomainTypes.Note[];
   onSelect: (id: number) => void;
   selectedId: number | undefined;
 }
 
-interface PositionPickerItemProps {
+interface PositionPickerItemProperties {
   note: DomainTypes.Note;
   onSelect: (id: number) => void;
   selectedButtonRef: RefObject<HTMLButtonElement | null>;
@@ -24,12 +24,12 @@ const { noteThumbnailPath } = tableCellsModule,
     }
     return "";
   },
-  resolveSelectedRef = function resolveSelectedRef(
+  resolveSelectedReference = function resolveSelectedReference(
     isSelected: boolean,
-    selectedButtonRef: RefObject<HTMLButtonElement | null>,
+    selectedButtonReference: RefObject<HTMLButtonElement | null>,
   ): RefObject<HTMLButtonElement | null> | undefined {
     if (isSelected) {
-      return selectedButtonRef;
+      return selectedButtonReference;
     }
     return undefined;
   },
@@ -74,7 +74,7 @@ const { noteThumbnailPath } = tableCellsModule,
     onSelect,
     selectedButtonRef,
     selectedId,
-  }: PositionPickerItemProps) {
+  }: PositionPickerItemProperties) {
     const isSelected = note.id === selectedId,
       thumb = noteThumbnailPath(note);
 
@@ -82,7 +82,7 @@ const { noteThumbnailPath } = tableCellsModule,
       <button
         className={`position-picker-item${resolveItemClassName(isSelected)}`}
         onClick={() => onSelect(note.id)}
-        ref={resolveSelectedRef(isSelected, selectedButtonRef)}
+        ref={resolveSelectedReference(isSelected, selectedButtonRef)}
         type="button"
       >
         <div className="position-picker-thumb">
@@ -102,12 +102,12 @@ const { noteThumbnailPath } = tableCellsModule,
     notes,
     onSelect,
     selectedId,
-  }: PositionPickerProps) {
+  }: PositionPickerProperties) {
     const filterLabel = "Filter by denomination or catalog number",
       [filter, setFilter] = useState(""),
-      listRef = useRef<HTMLDivElement>(null),
-      selectedButtonRef = useRef<HTMLButtonElement | null>(null),
-      hasAutoScrolledRef = useRef(false),
+      listReference = useRef<HTMLDivElement>(null),
+      selectedButtonReference = useRef<HTMLButtonElement | null>(null),
+      hasAutoScrolledReference = useRef(false),
       filteredNotes = useMemo(() => {
         const term = filter.trim().toLowerCase();
         if (!term) {
@@ -121,11 +121,11 @@ const { noteThumbnailPath } = tableCellsModule,
       }, [notes, filter]);
 
     useEffect(() => {
-      const listElement = listRef.current,
-        selectedElement = selectedButtonRef.current;
+      const listElement = listReference.current,
+        selectedElement = selectedButtonReference.current;
 
       if (
-        hasAutoScrolledRef.current ||
+        hasAutoScrolledReference.current ||
         !selectedId ||
         !listElement ||
         !selectedElement
@@ -144,7 +144,7 @@ const { noteThumbnailPath } = tableCellsModule,
         }
       }
 
-      hasAutoScrolledRef.current = true;
+      hasAutoScrolledReference.current = true;
     }, [selectedId]);
 
     let content;
@@ -156,7 +156,7 @@ const { noteThumbnailPath } = tableCellsModule,
           key={note.id}
           note={note}
           onSelect={onSelect}
-          selectedButtonRef={selectedButtonRef}
+          selectedButtonRef={selectedButtonReference}
           selectedId={selectedId}
         />
       ));
@@ -171,7 +171,7 @@ const { noteThumbnailPath } = tableCellsModule,
           type="text"
           value={filter}
         />
-        <div className="position-picker-list" ref={listRef}>
+        <div className="position-picker-list" ref={listReference}>
           {content}
         </div>
       </div>

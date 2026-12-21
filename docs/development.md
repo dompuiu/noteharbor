@@ -33,8 +33,9 @@ This starts:
 - Vite on `http://localhost:5173`, or the next free port, with `/api` proxied
   to the port the API bound
 
-`scripts/dev.js` reads the bound port from the server output and passes it to
-Vite as `NOTE_HARBOR_API_PORT`, so parallel worktrees do not fight over ports.
+`scripts/development.js` reads the bound port from the server output and
+passes it to Vite as `NOTE_HARBOR_API_PORT`, so parallel worktrees do not fight
+over ports.
 A mutating request that loses the write gate answers `409` until the other
 instance's write finishes.
 

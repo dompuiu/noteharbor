@@ -3,9 +3,9 @@ import { render, screen } from "@testing-library/react";
 import ConnectionError from "../../src/components/connection-error";
 import userEvent from "@testing-library/user-event";
 
-const renderError = function renderError(props = {}) {
+const renderError = function renderError(properties = {}) {
   const onRetry = vi.fn();
-  render(<ConnectionError onRetry={onRetry} reason="server" {...props} />);
+  render(<ConnectionError onRetry={onRetry} reason="server" {...properties} />);
   return { onRetry };
 };
 

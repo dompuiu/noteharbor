@@ -209,7 +209,11 @@ const {
         y: 0,
       });
 
-      notesDb = [note(1, "AAAA"), note(2, "BBBB"), note(THIRD_NOTE_ID, "CCCC")];
+      notesDatabase = [
+        note(1, "AAAA"),
+        note(2, "BBBB"),
+        note(THIRD_NOTE_ID, "CCCC"),
+      ];
       targetNotes = [
         note(FIRST_TARGET_NOTE_ID, "TARGET-1"),
         note(SECOND_TARGET_NOTE_ID, "TARGET-2"),
@@ -219,7 +223,7 @@ const {
         if (collectionId === 2) {
           notesValue = [...targetNotes];
         } else {
-          notesValue = [...notesDb];
+          notesValue = [...notesDatabase];
         }
         return {
           notes: notesValue,
@@ -227,7 +231,7 @@ const {
       });
       vi.mocked(moveNotes).mockImplementation(async ({ ids }) => ({
         notes: ids.map((id) => ({
-          ...noteById(notesDb, id),
+          ...noteById(notesDatabase, id),
           collection_id: 2,
         })),
       }));
@@ -347,7 +351,7 @@ const {
         ).not.toBeInTheDocument();
       };
 
-  let notesDb: DomainTypes.Note[], targetNotes: DomainTypes.Note[];
+  let notesDatabase: DomainTypes.Note[], targetNotes: DomainTypes.Note[];
 
   class FakeResizeObserver {
     observe() {}

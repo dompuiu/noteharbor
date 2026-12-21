@@ -41,7 +41,7 @@ const functions = {
     @param {string | undefined} port
     @returns {NodeJS.ProcessEnv}
     */
-    portEnv: function portEnv(port) {
+    portEnvironment: function portEnvironment(port) {
       if (port) {
         return { PORT: port };
       }
@@ -86,15 +86,19 @@ const functions = {
     },
     /**
     @param {string} command
-    @param {string[]} args
+    @param {string[]} arguments_
     @param {StartOptions} [options]
     @returns {ChildProcess}
     */
-    start: function start(command, args, { env = {}, stdio = "inherit" } = {}) {
-      const child = spawn(command, args, {
+    start: function start(
+      command,
+      arguments_,
+      { env: environment = {}, stdio = "inherit" } = {},
+    ) {
+      const child = spawn(command, arguments_, {
         // Own process group on POSIX so the whole tree can be signalled.
         detached: !isWindows,
-        env: { ...process.env, ...env },
+        env: { ...process.env, ...environment },
         // `pnpm` is a .cmd shim on Windows; a shell resolves it.
         shell: isWindows,
         stdio,
@@ -104,7 +108,7 @@ const functions = {
       return child;
     },
   },
-  { killTree, portEnv, shutdown, start } = functions,
+  { killTree, portEnvironment, shutdown, start } = functions,
   /** @typedef {import("node:child_process").ChildProcess} ChildProcess */
   /** @typedef {{ env?: NodeJS.ProcessEnv, stdio?: import("node:child_process").StdioOptions }} StartOptions */
   isWindows = process.platform === "win32",
@@ -116,7 +120,7 @@ const functions = {
   /** @type {Set<ChildProcess>} */
   children = new Set(),
   server = start("cargo", ["run", "-p", "editor_server_rust"], {
-    env: portEnv(pinnedPort),
+    env: portEnvironment(pinnedPort),
     stdio: ["ignore", "pipe", "pipe"],
   }),
   lines = createInterface({

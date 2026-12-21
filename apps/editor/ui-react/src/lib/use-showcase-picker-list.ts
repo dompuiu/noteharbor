@@ -27,10 +27,10 @@ const ROW_ESTIMATE = 64,
         ThumbPreview | undefined
       >(),
       [scrollbarWidth, setScrollbarWidth] = useState(0),
-      rowElementsRef = useRef<Map<number, HTMLDivElement>>(new Map()),
-      thumbElementsRef = useRef<Map<number, HTMLElement>>(new Map()),
-      pendingFocusRef = useRef<number | undefined>(undefined),
-      activeNoteIdRef = useRef<number | undefined>(undefined),
+      rowElementsReference = useRef<Map<number, HTMLDivElement>>(new Map()),
+      thumbElementsReference = useRef<Map<number, HTMLElement>>(new Map()),
+      pendingFocusReference = useRef<number | undefined>(undefined),
+      activeNoteIdReference = useRef<number | undefined>(undefined),
       rowVirtualizer = useVirtualizer({
         count: visible.length,
         estimateSize: () => ROW_ESTIMATE,
@@ -72,8 +72,8 @@ const ROW_ESTIMATE = 64,
     {
       const resetPickerScroll = useEffectEvent(() => {
         rowVirtualizer.scrollToOffset(0);
-        pendingFocusRef.current = undefined;
-        activeNoteIdRef.current = undefined;
+        pendingFocusReference.current = undefined;
+        activeNoteIdReference.current = undefined;
       });
 
       useEffect(() => {
@@ -94,7 +94,7 @@ const ROW_ESTIMATE = 64,
           });
         },
         setActiveRow = function setActiveRow(noteId: number | undefined): void {
-          activeNoteIdRef.current = noteId;
+          activeNoteIdReference.current = noteId;
         },
         // The focused row is the cursor. Moving it scrolls the row into the list
         // Viewport; a row that the virtualizer has not mounted yet is remembered and
@@ -140,13 +140,13 @@ const ROW_ESTIMATE = 64,
           noteId: number,
           index: number,
         ): void {
-          pendingFocusRef.current = noteId;
+          pendingFocusReference.current = noteId;
           setActiveRow(noteId);
           rowVirtualizer.scrollToIndex(index, { align: "auto" });
         },
         focusRow = function focusRow(noteId: number): void {
           const index = visible.findIndex((note) => note.id === noteId),
-            element = rowElementsRef.current.get(noteId);
+            element = rowElementsReference.current.get(noteId);
 
           if (index === -1) {
             return;
@@ -164,17 +164,17 @@ const ROW_ESTIMATE = 64,
           element?: HTMLDivElement | null,
         ): void {
           if (!element) {
-            rowElementsRef.current.delete(noteId);
+            rowElementsReference.current.delete(noteId);
             return;
           }
 
-          rowElementsRef.current.set(noteId, element);
+          rowElementsReference.current.set(noteId, element);
 
-          if (pendingFocusRef.current !== noteId) {
+          if (pendingFocusReference.current !== noteId) {
             return;
           }
 
-          pendingFocusRef.current = undefined;
+          pendingFocusReference.current = undefined;
           doesActivateRow(noteId, element);
         },
         registerThumbElement = function registerThumbElement(
@@ -182,11 +182,11 @@ const ROW_ESTIMATE = 64,
           element?: HTMLElement | null,
         ): void {
           if (!element) {
-            thumbElementsRef.current.delete(noteId);
+            thumbElementsReference.current.delete(noteId);
             return;
           }
 
-          thumbElementsRef.current.set(noteId, element);
+          thumbElementsReference.current.set(noteId, element);
         },
         firstSelectableNote = function firstSelectableNote() {
           return visible.find((note) => !addedIds.has(note.id));
@@ -249,7 +249,7 @@ const ROW_ESTIMATE = 64,
           }
 
           const currentIndex = visible.findIndex(
-            (note) => note.id === activeNoteIdRef.current,
+            (note) => note.id === activeNoteIdReference.current,
           );
 
           // Up from the first row hands focus back to the filter, like the Table.
@@ -268,7 +268,7 @@ const ROW_ESTIMATE = 64,
 
           const pageSize = pageSizeFor(listRef.current),
             currentIndex = visible.findIndex(
-              (note) => note.id === activeNoteIdRef.current,
+              (note) => note.id === activeNoteIdReference.current,
             ),
             pageTarget = Math.max(
               pageBaseIndex(currentIndex) + direction * pageSize,
@@ -358,7 +358,7 @@ const ROW_ESTIMATE = 64,
           shell = listRef.current,
           updatePreviewPosition = function updatePreviewPosition() {
             const shellElement = listRef.current,
-              thumbElement = thumbElementsRef.current.get(preview.noteId);
+              thumbElement = thumbElementsReference.current.get(preview.noteId);
 
             if (!shellElement || !thumbElement) {
               setThumbPreview(undefined);

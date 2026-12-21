@@ -53,8 +53,8 @@ const functions = {
     ) {
       const calls = /** @type {SpawnCall[]} */ ([]),
         spawn = /** @type {Spawn} */ (
-          (command, args, options) => {
-            calls.push({ args, command, options });
+          (command, arguments_, options) => {
+            calls.push({ args: arguments_, command, options });
             if (command === "sccache") {
               return { error: new Error("sccache is not on PATH") };
             }
@@ -70,8 +70,8 @@ const functions = {
     fakeSpawn: function fakeSpawn(result = okSpawnResult) {
       const calls = /** @type {SpawnCall[]} */ ([]),
         spawn = /** @type {Spawn} */ (
-          (command, args, options) => {
-            calls.push({ args, command, options });
+          (command, arguments_, options) => {
+            calls.push({ args: arguments_, command, options });
             return result;
           }
         );
@@ -80,7 +80,7 @@ const functions = {
     /** @returns {undefined} */
     noInstall: function noInstall() {},
     /** @param {string} leaf */
-    testDirCases: function testDirCases(leaf) {
+    testDirectoryCases: function testDirectoryCases(leaf) {
       return /** @type {Array<[string, CacheOptions, string]>} */ ([
         [
           "falls back to XDG_CACHE_HOME on Linux and macOS",
@@ -118,16 +118,16 @@ const functions = {
     fakeMissingSccache,
     fakeSpawn,
     noInstall,
-    testDirCases,
+    testDirectoryCases,
   } = functions,
   {
-    cargoEnv,
+    cargoEnvironment,
     cleanWorkspaceMembers,
     resolveSccacheBinary,
-    resolveSccacheDir,
-    resolveTargetDir,
+    resolveSccacheDirectory,
+    resolveTargetDirectory,
     isSccacheAvailable,
-    sccacheEnv,
+    sccacheEnvironment,
   } = cargoCache,
   { join, resolve } = nodePath,
   HOME = "/home/agent",
@@ -163,13 +163,16 @@ describe("cargo cache defaults", () => {
     ]),
   )("%s", (name, options, expected) => {
     expect.hasAssertions();
-    expect(resolveTargetDir(options)).toBe(expected);
+    expect(resolveTargetDirectory(options)).toBe(expected);
   });
 
-  test.each(testDirCases("cargo-target"))("%s", (name, options, expected) => {
-    expect.hasAssertions();
-    expect(resolveTargetDir(options)).toBe(expected);
-  });
+  test.each(testDirectoryCases("cargo-target"))(
+    "%s",
+    (name, options, expected) => {
+      expect.hasAssertions();
+      expect(resolveTargetDirectory(options)).toBe(expected);
+    },
+  );
 
   test.each(
     /** @type {Array<[string, CacheOptions, string]>} */ ([
@@ -192,12 +195,12 @@ describe("cargo cache defaults", () => {
     ]),
   )("%s", (name, options, expected) => {
     expect.hasAssertions();
-    expect(resolveSccacheDir(options)).toBe(expected);
+    expect(resolveSccacheDirectory(options)).toBe(expected);
   });
 
-  test.each(testDirCases("sccache"))("%s", (name, options, expected) => {
+  test.each(testDirectoryCases("sccache"))("%s", (name, options, expected) => {
     expect.hasAssertions();
-    expect(resolveSccacheDir(options)).toBe(expected);
+    expect(resolveSccacheDirectory(options)).toBe(expected);
   });
 });
 
@@ -231,23 +234,23 @@ describe("cargo cache", () => {
     ).toBe(resolve("/tmp/custom/sccache"));
   });
 
-  test("cargoEnv sets the target dir and turns incremental off", () => {
+  test("cargoEnvironment sets the target dir and turns incremental off", () => {
     expect.hasAssertions();
 
-    const env = cargoEnv(
+    const environment = cargoEnvironment(
       { CARGO_INCREMENTAL: "1", PATH: "/bin" },
       "/tmp/cache",
     );
 
-    expect(env.CARGO_TARGET_DIR).toBe("/tmp/cache");
-    expect(env.CARGO_INCREMENTAL).toBe("0");
-    expect(env.PATH).toBe("/bin");
+    expect(environment.CARGO_TARGET_DIR).toBe("/tmp/cache");
+    expect(environment.CARGO_INCREMENTAL).toBe("0");
+    expect(environment.PATH).toBe("/bin");
   });
 
-  test("sccacheEnv wraps rustc and leaves the worktree target alone", () => {
+  test("sccacheEnvironment wraps rustc and leaves the worktree target alone", () => {
     expect.hasAssertions();
 
-    const env = sccacheEnv(
+    const environment = sccacheEnvironment(
       {
         CARGO_INCREMENTAL: "0",
         CARGO_TARGET_DIR: "/tmp/shared",
@@ -257,15 +260,15 @@ describe("cargo cache", () => {
     );
 
     expect({
-      CARGO_INCREMENTAL: env.CARGO_INCREMENTAL,
-      CARGO_TARGET_DIR: env.CARGO_TARGET_DIR,
-      PATH: env.PATH,
-      RUSTC_WRAPPER: env.RUSTC_WRAPPER,
-      SCCACHE_ALLOW_INCREMENTAL: env.SCCACHE_ALLOW_INCREMENTAL,
-      SCCACHE_BASEDIRS: env.SCCACHE_BASEDIRS,
+      CARGO_INCREMENTAL: environment.CARGO_INCREMENTAL,
+      CARGO_TARGET_DIR: environment.CARGO_TARGET_DIR,
+      PATH: environment.PATH,
+      RUSTC_WRAPPER: environment.RUSTC_WRAPPER,
+      SCCACHE_ALLOW_INCREMENTAL: environment.SCCACHE_ALLOW_INCREMENTAL,
+      SCCACHE_BASEDIRS: environment.SCCACHE_BASEDIRS,
       SCCACHE_BASEDIRS_VERBATIM_ENV_DEPS:
-        env.SCCACHE_BASEDIRS_VERBATIM_ENV_DEPS,
-      SCCACHE_DIR: env.SCCACHE_DIR,
+        environment.SCCACHE_BASEDIRS_VERBATIM_ENV_DEPS,
+      SCCACHE_DIR: environment.SCCACHE_DIR,
     }).toStrictEqual({
       CARGO_INCREMENTAL: undefined,
       CARGO_TARGET_DIR: undefined,
@@ -279,10 +282,10 @@ describe("cargo cache", () => {
     });
   });
 
-  test("sccacheEnv can point RUSTC_WRAPPER at the cached binary", () => {
+  test("sccacheEnvironment can point RUSTC_WRAPPER at the cached binary", () => {
     expect.hasAssertions();
 
-    const env = sccacheEnv(
+    const environment = sccacheEnvironment(
       { PATH: "/bin" },
       {
         basedir: "/work/tree",
@@ -291,7 +294,7 @@ describe("cargo cache", () => {
       },
     );
 
-    expect(env.RUSTC_WRAPPER).toBe("/tmp/bin/sccache");
+    expect(environment.RUSTC_WRAPPER).toBe("/tmp/bin/sccache");
   });
 
   test("sccacheAvailable checks sccache --version", () => {
@@ -450,13 +453,13 @@ describe("cargo cache 3", () => {
     expect.hasAssertions();
 
     const calls = /** @type {SpawnCall[]} */ ([]),
-      env = {
+      environment = {
         ...CACHE_ENV,
         NOTE_HARBOR_SCCACHE_DIR: "/tmp/sccache",
       },
       spawn = /** @type {Spawn} */ (
-        (command, args, options) => {
-          calls.push({ args, command, options });
+        (command, arguments_, options) => {
+          calls.push({ args: arguments_, command, options });
           if (command === "sccache") {
             return { status: 0, stdout: "sccache 0.21.0\n" };
           }
@@ -467,7 +470,7 @@ describe("cargo cache 3", () => {
         }
       ),
       code = main(["test"], {
-        env,
+        env: environment,
         install: () => "/tmp/installed-sccache",
         members: ["a"],
         spawn,
@@ -485,13 +488,13 @@ describe("cargo cache 3", () => {
     expect.hasAssertions();
 
     const calls = /** @type {SpawnCall[]} */ ([]),
-      env = {
+      environment = {
         ...CACHE_ENV,
         NOTE_HARBOR_SCCACHE_DIR: "/tmp/sccache",
       },
       spawn = /** @type {Spawn} */ (
-        (command, args, options) => {
-          calls.push({ args, command, options });
+        (command, arguments_, options) => {
+          calls.push({ args: arguments_, command, options });
           if (command === "/tmp/installed-sccache") {
             return { status: 0, stdout: "sccache 0.21.0\n" };
           }
@@ -501,9 +504,9 @@ describe("cargo cache 3", () => {
     let installedWith;
     {
       const code = main(["test"], {
-        env,
-        install: (installEnv) => {
-          installedWith = installEnv;
+        env: environment,
+        install: (installEnvironment) => {
+          installedWith = installEnvironment;
           return "/tmp/installed-sccache";
         },
         members: ["a"],
@@ -513,7 +516,7 @@ describe("cargo cache 3", () => {
       expect(code).toBe(0);
     }
 
-    expect(installedWith).toBe(env);
+    expect(installedWith).toBe(environment);
     expect(calls.map(({ command, args }) => [command, ...args])).toStrictEqual([
       ["/tmp/installed-sccache", "--version"],
       ["cargo", "test"],
@@ -547,8 +550,8 @@ describe("cargo cache 3", () => {
 
     const calls = /** @type {SpawnCall[]} */ ([]),
       spawn = /** @type {Spawn} */ (
-        (command, args, options) => {
-          calls.push({ args, command, options });
+        (command, arguments_, options) => {
+          calls.push({ args: arguments_, command, options });
           if (command === "sccache") {
             return { status: 0, stdout: "sccache 0.9.1\n" };
           }
@@ -609,8 +612,8 @@ describe("cargo cache 4", () => {
       env: CACHE_ENV,
       install: noInstall,
       members: ["a"],
-      spawn: (command, args, _options) => {
-        if (args[0] === "clean") {
+      spawn: (command, arguments_, _options) => {
+        if (arguments_[0] === "clean") {
           return { status: 0 };
         }
         return { error: new Error("cargo is not on PATH") };
@@ -627,8 +630,8 @@ describe("cargo cache 4", () => {
       env: CACHE_ENV,
       install: noInstall,
       members: ["a"],
-      spawn: (command, args) => {
-        if (args[0] === "clean") {
+      spawn: (command, arguments_) => {
+        if (arguments_[0] === "clean") {
           return { status: 0 };
         }
         return { signal: "SIGTERM", status: undefined };
@@ -645,8 +648,8 @@ describe("cargo cache 4", () => {
       env: CACHE_ENV,
       install: noInstall,
       members: ["a"],
-      spawn: (command, args) => {
-        if (args[0] === "clean") {
+      spawn: (command, arguments_) => {
+        if (arguments_[0] === "clean") {
           return { status: 0 };
         }
         return { status: CARGO_FAILURE_STATUS };

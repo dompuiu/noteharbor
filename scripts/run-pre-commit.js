@@ -55,16 +55,20 @@ const functions = {
     */
     isCommandOnPath: function isCommandOnPath(
       command,
-      { env = process.env, platform = process.platform } = {},
+      { env: environment = process.env, platform = process.platform } = {},
     ) {
-      const value = env.PATH ?? env.Path ?? env.path ?? "",
+      const value =
+          environment.PATH ?? environment.Path ?? environment.path ?? "",
         separator = pathSeparator(platform),
-        extensions = pathExtensions(env, platform),
-        names = [command, ...extensions.map((ext) => `${command}${ext}`)];
+        extensions = pathExtensions(environment, platform),
+        names = [
+          command,
+          ...extensions.map((extension) => `${command}${extension}`),
+        ];
       for (const entry of value.split(separator)) {
-        const dir = pathEntry(entry);
+        const directory = pathEntry(entry);
         for (const name of names) {
-          if (isExecutable(join(dir, name), platform)) {
+          if (isExecutable(join(directory, name), platform)) {
             return true;
           }
         }
@@ -72,22 +76,27 @@ const functions = {
       return false;
     },
     /**
-    @param {GateDep} dep
+    @param {GateDep} dependency
     @param {Context} context
     @returns {boolean}
     */
-    isDepAvailable: function isDepAvailable(dep, context) {
-      if (dep.tool === "node_modules") {
+    isDependencyAvailable: function isDependencyAvailable(dependency, context) {
+      if (dependency.tool === "node_modules") {
         return (
-          statSync(join(context.root, /** @type {string} */ (dep.path)), {
-            throwIfNoEntry: false,
-          })?.isDirectory() === true
+          statSync(
+            join(context.root, /** @type {string} */ (dependency.path)),
+            {
+              throwIfNoEntry: false,
+            },
+          )?.isDirectory() === true
         );
       }
-      if (PATH_TOOLS.has(dep.tool)) {
-        return isCommandOnPath(dep.tool, context);
+      if (PATH_TOOLS.has(dependency.tool)) {
+        return isCommandOnPath(dependency.tool, context);
       }
-      throw new Error(`unknown gate dependency tool: ${String(dep.tool)}`);
+      throw new Error(
+        `unknown gate dependency tool: ${String(dependency.tool)}`,
+      );
     },
     /**
     @param {string} file
@@ -113,12 +122,12 @@ const functions = {
     */
     main: function main({
       root = ROOT,
-      env = process.env,
+      env: environment = process.env,
       platform = process.platform,
       spawn = defaultSpawn,
       output = console,
     } = {}) {
-      const context = { env, platform, root, spawn },
+      const context = { env: environment, platform, root, spawn },
         triggered = findTriggered(context, output);
       if (!triggered) {
         return 1;
@@ -138,7 +147,9 @@ const functions = {
     @returns {number | undefined}
     */
     missingDependency: function missingDependency(gate, context, output) {
-      const missing = gate.deps.find((dep) => !isDepAvailable(dep, context));
+      const missing = gate.deps.find(
+        (dependency) => !isDependencyAvailable(dependency, context),
+      );
       if (!missing) {
         return;
       }
@@ -162,15 +173,17 @@ const functions = {
       return entry;
     },
     /**
-    @param {NodeJS.ProcessEnv} env
+    @param {NodeJS.ProcessEnv} environment
     @param {NodeJS.Platform} platform
     @returns {string[]}
     */
-    pathExtensions: function pathExtensions(env, platform) {
+    pathExtensions: function pathExtensions(environment, platform) {
       if (platform !== "win32") {
         return [];
       }
-      return (env.PATHEXT ?? ".COM;.EXE;.BAT;.CMD").split(";").filter(Boolean);
+      return (environment.PATHEXT ?? ".COM;.EXE;.BAT;.CMD")
+        .split(";")
+        .filter(Boolean);
     },
     /**
     @param {NodeJS.Platform} platform
@@ -217,9 +230,9 @@ const functions = {
     @returns {number}
     */
     runGate: function runGate(gate, context, state) {
-      const dep = missingDependency(gate, context, state.output);
-      if (dep !== undefined) {
-        return dep;
+      const dependency = missingDependency(gate, context, state.output);
+      if (dependency !== undefined) {
+        return dependency;
       }
       return runGateBody(gate, context, state);
     },
@@ -288,16 +301,20 @@ const functions = {
     },
     /**
     @param {Gate} gate
-    @param {string[]} args
+    @param {string[]} arguments_
     @param {Context} context
     @returns {SpawnResult}
     */
-    runScript: function runScript(gate, args, context) {
-      return context.spawn("pnpm", ["run", "--silent", gate.script, ...args], {
-        cwd: context.root,
-        env: context.env,
-        stdio: "inherit",
-      });
+    runScript: function runScript(gate, arguments_, context) {
+      return context.spawn(
+        "pnpm",
+        ["run", "--silent", gate.script, ...arguments_],
+        {
+          cwd: context.root,
+          env: context.env,
+          stdio: "inherit",
+        },
+      );
     },
     /**
     @param {number} code
@@ -360,7 +377,7 @@ const functions = {
   },
   {
     isCommandOnPath,
-    isDepAvailable,
+    isDependencyAvailable,
     findTriggered,
     isExecutable,
     main,

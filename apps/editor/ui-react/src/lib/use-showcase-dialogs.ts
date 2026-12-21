@@ -125,7 +125,7 @@ const { findNodeById, showcaseCardSelector } = showcaseScreenModule,
       [siblingTrayNodeId, setSiblingTrayNodeId] = useState<
         number | undefined
       >(),
-      siblingTrayReturnNodeIdRef = useRef<number | undefined>(undefined),
+      siblingTrayReturnNodeIdReference = useRef<number | undefined>(undefined),
       // The name dialog: adding a grouping after an item, or renaming a node.
       [nameDialog, setNameDialog] = useState<NameDialogState | undefined>(),
       // The catalog shell whose metadata is being edited.
@@ -137,7 +137,7 @@ const { findNodeById, showcaseCardSelector } = showcaseScreenModule,
         number | undefined
       >(),
       // Card whose menu opened the duplicate dialog; it takes focus back on close.
-      duplicateReturnNodeIdRef = useRef<number | undefined>(undefined),
+      duplicateReturnNodeIdReference = useRef<number | undefined>(undefined),
       closeSiblingTray = function closeSiblingTray() {
         setSiblingTrayNodeId(undefined);
       },
@@ -172,7 +172,7 @@ const { findNodeById, showcaseCardSelector } = showcaseScreenModule,
         setNameDialog(resolveRenameDialog(node));
       },
       openDuplicate = function openDuplicate(node: DomainTypes.ShowcaseNode) {
-        duplicateReturnNodeIdRef.current = node.id;
+        duplicateReturnNodeIdReference.current = node.id;
         setDuplicateSourceId(node.id);
       },
       closeDuplicate = function closeDuplicate() {
@@ -190,14 +190,14 @@ const { findNodeById, showcaseCardSelector } = showcaseScreenModule,
           return;
         }
 
-        siblingTrayReturnNodeIdRef.current = node.id;
+        siblingTrayReturnNodeIdReference.current = node.id;
         setSiblingTrayNodeId(node.id);
       },
       browseAllSiblings = function browseAllSiblings(
         node: DomainTypes.ShowcaseNode,
       ) {
         // The picker takes focus, so the tray must not pull it back to the chip.
-        siblingTrayReturnNodeIdRef.current = undefined;
+        siblingTrayReturnNodeIdReference.current = undefined;
         setSiblingTrayNodeId(undefined);
         setReplaceNodeId(node.id);
       };
@@ -208,7 +208,7 @@ const { findNodeById, showcaseCardSelector } = showcaseScreenModule,
       browseAllSiblings,
       closeDuplicate,
       closeSiblingTray,
-      duplicateReturnNodeIdRef,
+      duplicateReturnNodeIdRef: duplicateReturnNodeIdReference,
       duplicateSourceId,
       editShellId,
       moveTargetId,
@@ -227,7 +227,7 @@ const { findNodeById, showcaseCardSelector } = showcaseScreenModule,
       setReplaceNodeId,
       setSiblingTrayNodeId,
       siblingTrayNodeId,
-      siblingTrayReturnNodeIdRef,
+      siblingTrayReturnNodeIdRef: siblingTrayReturnNodeIdReference,
     };
   },
   useShowcaseDialogEffects = function useShowcaseDialogEffects({

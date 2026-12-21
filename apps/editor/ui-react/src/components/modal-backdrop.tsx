@@ -11,7 +11,7 @@ import type {
 // Traps and roving keys stay with each dialog: their semantics differ (the
 // Image popover unwinds zoom first, the sibling tray owns arrow keys, the
 // Shortcuts overlay also closes on "?").
-interface ModalBackdropProps {
+interface ModalBackdropProperties {
   ariaDescribedBy?: string;
   ariaLabel?: string;
   ariaLabelledBy?: string;
@@ -39,7 +39,7 @@ const ModalBackdrop = function ModalBackdrop({
   panelClassName,
   panelRef,
   panelTabIndex = -1,
-}: ModalBackdropProps) {
+}: ModalBackdropProperties) {
   const handleBackdropClick = function handleBackdropClick(
     event: ReactMouseEvent<HTMLDivElement>,
   ) {

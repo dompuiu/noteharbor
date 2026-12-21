@@ -16,7 +16,7 @@ interface TagUnionRow {
   count: number;
 }
 
-interface BulkTagRowProps {
+interface BulkTagRowProperties {
   onStageRemoval: (key: string) => void;
   onUnstageRemoval: (key: string) => void;
   row: TagUnionRow;
@@ -24,7 +24,7 @@ interface BulkTagRowProps {
   staged: boolean;
 }
 
-interface BulkTagListSectionProps {
+interface BulkTagListSectionProperties {
   onStageRemoval: (key: string) => void;
   onUnstageRemoval: (key: string) => void;
   rows: TagUnionRow[];
@@ -160,7 +160,7 @@ const { normalizeTag, tagKey } = tagsModule,
     row,
     selectedCount,
     staged,
-  }: BulkTagRowProps) {
+  }: BulkTagRowProperties) {
     const rowClassName = bulkTagRowClassName(staged),
       countClassName = bulkTagCountClassName(row.count === selectedCount);
 
@@ -202,7 +202,7 @@ const { normalizeTag, tagKey } = tagsModule,
     rows,
     selectedCount,
     stagedRemove,
-  }: BulkTagListSectionProps) {
+  }: BulkTagListSectionProperties) {
     return (
       <section className="bulk-tag-section">
         <div className="bulk-tag-section-heading">
@@ -275,10 +275,10 @@ const { normalizeTag, tagKey } = tagsModule,
     vocabulary = [],
     vocabularyError = "",
     vocabularyLoading = false,
-  }: BulkTagPanelProps) {
+  }: BulkTagPanelProperties) {
     type TagsFieldHandle = ComponentRef<typeof TagsField>;
 
-    const tagsFieldRef = useRef<TagsFieldHandle | null>(null),
+    const tagsFieldReference = useRef<TagsFieldHandle | null>(null),
       [stagedAdd, setStagedAdd] = useState<string[]>([]),
       [stagedRemove, setStagedRemove] = useState<string[]>([]),
       union = useMemo(() => tagUnion(notes), [notes]),
@@ -338,7 +338,7 @@ const { normalizeTag, tagKey } = tagsModule,
           anchorRef={anchorRef}
           announcer={announcer}
           error={error}
-          focusRef={tagsFieldRef}
+          focusRef={tagsFieldReference}
           id="bulk-tag-panel"
           onClose={onClose}
           onPrimary={handleApply}
@@ -365,7 +365,7 @@ const { normalizeTag, tagKey } = tagsModule,
               maxSuggestions={9}
               onChange={handleAddChange}
               placeholder="Type a tag and press Enter"
-              ref={tagsFieldRef}
+              ref={tagsFieldReference}
               showClearAll={false}
               suggestionCounts={suggestionCounts}
               suggestionTotal={selectedCount}
@@ -394,7 +394,7 @@ const { normalizeTag, tagKey } = tagsModule,
       );
     }
   };
-interface BulkTagPanelProps {
+interface BulkTagPanelProperties {
   anchorRef: RefObject<Element | null>;
   error?: string;
   notes?: DomainTypes.Note[];

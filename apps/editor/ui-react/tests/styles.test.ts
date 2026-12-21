@@ -2284,14 +2284,14 @@ const { STYLE_FILES, styles } = stylesSourceModule,
           /\.table-filter-chip\s*\{(?<declarations>[^}]*)\}/,
         ),
         tag = expectCssBlock(/\.table-tag\s*\{(?<declarations>[^}]*)\}/);
-      for (const prop of [
+      for (const property of [
         /border:\s*1px solid var\(--tag-border\)/,
         /border-radius:\s*7px/,
         /background:\s*var\(--tag-bg\)/,
         /color:\s*var\(--tag-text\)/,
       ]) {
-        expect(filterChip[1]).toMatch(prop);
-        expect(tag[1]).toMatch(prop);
+        expect(filterChip[1]).toMatch(property);
+        expect(tag[1]).toMatch(property);
       }
       expectStyleMatches([/--tag-bg:\s*#[0-9a-f]{6}/i]);
       expectValueMatches(tag[1], [

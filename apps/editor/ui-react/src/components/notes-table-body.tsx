@@ -1,5 +1,5 @@
 import CollectionHeading, {
-  type CollectionHeadingProps,
+  type CollectionHeadingProperties,
 } from "./collection-heading";
 import NotesTableView, { type NotesTableController } from "./notes-table-view";
 import type { ReactNode, RefObject } from "react";
@@ -132,13 +132,13 @@ interface ContainerModel {
   onRetryLoad: () => void;
 }
 
-interface NotesTableBodyProps {
+interface NotesTableBodyProperties {
   actionError: string;
   bulk: BulkBarModel;
   collectionsError: string;
   container: ContainerModel;
   handlers: TableViewTypes.RowHandlers;
-  heading: CollectionHeadingProps;
+  heading: CollectionHeadingProperties;
   inert: boolean;
   localToastRef: RefObject<UiTypes.ToastHandle | null>;
   move: MoveModel | undefined;
@@ -308,7 +308,7 @@ const { TableLoadErrorBody, TableLoadingBody } = tableLoadBodiesModule,
     panels,
     showLocalToastHost,
     table,
-  }: NotesTableBodyProps) {
+  }: NotesTableBodyProperties) {
     const loadingNotes = container.loading || container.loadingCollections,
       cardBody = tableCardBodyFor(container, loadingNotes),
       cardClassName = resolveCardClassName(loadingNotes, container.loadError),

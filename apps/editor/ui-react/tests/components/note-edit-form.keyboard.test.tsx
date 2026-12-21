@@ -43,7 +43,7 @@ const CARET_POSITION = 3,
   notePayload = function notePayload(): DomainTypes.Note {
     return makeNote({ denomination: "TWOTEST", id: 2 });
   },
-  renderLoadedForm = async function renderLoadedForm(props = {}) {
+  renderLoadedForm = async function renderLoadedForm(properties = {}) {
     render(
       <MemoryRouter>
         <NoteEditForm
@@ -51,7 +51,7 @@ const CARET_POSITION = 3,
           nextNoteId={3}
           previousNoteId={1}
           selectedCollectionId={1}
-          {...props}
+          {...properties}
         />
       </MemoryRouter>,
     );

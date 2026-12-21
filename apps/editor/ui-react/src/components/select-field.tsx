@@ -32,7 +32,7 @@ interface SelectOption {
 
 type SelectValue = string | number | undefined;
 
-interface SelectFieldProps {
+interface SelectFieldProperties {
   ariaLabel?: string;
   autoFocus?: boolean;
   freeText?: boolean;
@@ -214,7 +214,10 @@ const { ariaControlsFor, highlightedClassName, optionRefFor } =
       key = `${String(option.value)}-${index}`,
       action = renderOptionAction?.(option, index),
       className = optionClassNameFor(index, highlighted, isSelected),
-      resolvedRef = optionRefFor(index === highlighted, scrollOptionIntoView),
+      resolvedReference = optionRefFor(
+        index === highlighted,
+        scrollOptionIntoView,
+      ),
       row = (
         <button
           aria-label={option.ariaLabel ?? option.label}
@@ -224,7 +227,7 @@ const { ariaControlsFor, highlightedClassName, optionRefFor } =
           onClick={() => choose(option)}
           onMouseDown={(event) => event.preventDefault()}
           onMouseEnter={() => setHighlighted(index)}
-          ref={resolvedRef}
+          ref={resolvedReference}
           role="option"
           tabIndex={-1}
           type="button"
@@ -353,15 +356,15 @@ const { ariaControlsFor, highlightedClassName, optionRefFor } =
     renderOptionAction,
     value,
     wrapperClassName = "",
-  }: SelectFieldProps) {
+  }: SelectFieldProperties) {
     const selectedLabel = labelFor(options, value),
       [isOpen, setIsOpen] = useState(false),
       [input, setInput] = useState(selectedLabel),
       [filter, setFilter] = useState(""),
       [highlighted, setHighlighted] = useState(-1),
-      containerRef = useRef<HTMLDivElement | null>(null),
-      dropdownRef = useRef<HTMLDivElement | null>(null),
-      inputRef = useRef<HTMLInputElement | null>(null),
+      containerReference = useRef<HTMLDivElement | null>(null),
+      dropdownReference = useRef<HTMLDivElement | null>(null),
+      inputReference = useRef<HTMLInputElement | null>(null),
       listboxId = useId(),
       optionId = (index: number) => `${listboxId}-option-${index}`,
       filtered = matches(options, filter),
@@ -372,7 +375,7 @@ const { ariaControlsFor, highlightedClassName, optionRefFor } =
       ),
       position: CSSProperties | undefined = useFloatingList(
         isOpen,
-        containerRef,
+        containerReference,
         estimatedListHeight(filtered.length),
       );
     // A closed field always shows the current choice, however the value moved
@@ -387,8 +390,8 @@ const { ariaControlsFor, highlightedClassName, optionRefFor } =
     });
 
     useDismissOnOutsideClick({
-      containerRef,
-      dropdownRef,
+      containerRef: containerReference,
+      dropdownRef: dropdownReference,
       isOpen,
       setOpen: setIsOpen,
     });
@@ -410,9 +413,9 @@ const { ariaControlsFor, highlightedClassName, optionRefFor } =
             ),
           );
           requestAnimationFrame(() => {
-            inputRef.current?.focus();
+            inputReference.current?.focus();
             if (!freeText) {
-              inputRef.current?.select();
+              inputReference.current?.select();
             }
           });
         },
@@ -494,7 +497,10 @@ const { ariaControlsFor, highlightedClassName, optionRefFor } =
           };
 
         return (
-          <div className={`select-wrap${resolvedClassName}`} ref={containerRef}>
+          <div
+            className={`select-wrap${resolvedClassName}`}
+            ref={containerReference}
+          >
             <input
               aria-activedescendant={resolvedAriaActivedescendant}
               aria-autocomplete="list"
@@ -507,7 +513,7 @@ const { ariaControlsFor, highlightedClassName, optionRefFor } =
               onBlur={(event) => {
                 if (
                   event.relatedTarget instanceof Node &&
-                  dropdownRef.current?.contains(event.relatedTarget)
+                  dropdownReference.current?.contains(event.relatedTarget)
                 ) {
                   return;
                 }
@@ -522,7 +528,7 @@ const { ariaControlsFor, highlightedClassName, optionRefFor } =
               onFocus={(event) => event.target.select()}
               onKeyDown={handleKeyDown}
               placeholder={resolvedPlaceholder}
-              ref={inputRef}
+              ref={inputReference}
               role="combobox"
               spellCheck={false}
               value={displayValue}
@@ -547,7 +553,7 @@ const { ariaControlsFor, highlightedClassName, optionRefFor } =
                   aria-label={listboxLabel ?? `${ariaLabel} options`}
                   className="tags-filter-dropdown select-dropdown"
                   id={listboxId}
-                  ref={dropdownRef}
+                  ref={dropdownReference}
                   role="listbox"
                   style={{ position: "fixed", ...position }}
                 >

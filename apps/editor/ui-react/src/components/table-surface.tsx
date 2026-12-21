@@ -13,7 +13,7 @@ import TableRows from "./table-rows";
 import TableScrollbar from "./table-scrollbar";
 import type TableViewTypes from "../types/table-view";
 
-interface TableSurfaceProps {
+interface TableSurfaceProperties {
   activeNoteId: number | undefined;
   allVisibleSelected: boolean;
   ariaBusy: boolean;
@@ -80,14 +80,14 @@ interface TableHeaderContext {
   toggleSort: (key: string) => void;
 }
 
-interface TableHeaderProps {
+interface TableHeaderProperties {
   columns: DomainTypes.TableColumn[];
   headerContext: TableHeaderContext;
   showGutter: boolean;
-  tableCellAttributes: TableSurfaceProps["tableCellAttributes"];
+  tableCellAttributes: TableSurfaceProperties["tableCellAttributes"];
 }
 
-interface TableContentsProps extends TableSurfaceProps {
+interface TableContentsProperties extends TableSurfaceProperties {
   contentClassName: string;
   headerContext: TableHeaderContext;
 }
@@ -167,13 +167,13 @@ const tableViewportRole = function tableViewportRole(
   },
   renderReorderHeaderCell = function renderReorderHeaderCell(
     column: DomainTypes.TableColumn,
-    tableCellAttributes: TableSurfaceProps["tableCellAttributes"],
+    tableCellAttributes: TableSurfaceProperties["tableCellAttributes"],
   ): ReactNode {
     return <th key={column.key} scope="col" {...tableCellAttributes(column)} />;
   },
   renderSelectionHeaderCell = function renderSelectionHeaderCell(
     column: DomainTypes.TableColumn,
-    tableCellAttributes: TableSurfaceProps["tableCellAttributes"],
+    tableCellAttributes: TableSurfaceProperties["tableCellAttributes"],
     context: TableHeaderContext,
   ): ReactNode {
     return (
@@ -195,7 +195,7 @@ const tableViewportRole = function tableViewportRole(
   },
   renderPlainHeaderCell = function renderPlainHeaderCell(
     column: DomainTypes.TableColumn,
-    tableCellAttributes: TableSurfaceProps["tableCellAttributes"],
+    tableCellAttributes: TableSurfaceProperties["tableCellAttributes"],
   ): ReactNode {
     const isActions = column.kind === "actions",
       ariaLabel = plainHeaderAriaLabel(column);
@@ -232,7 +232,7 @@ const tableViewportRole = function tableViewportRole(
   },
   renderSortableHeaderCell = function renderSortableHeaderCell(
     column: DomainTypes.TableColumn,
-    tableCellAttributes: TableSurfaceProps["tableCellAttributes"],
+    tableCellAttributes: TableSurfaceProperties["tableCellAttributes"],
     context: TableHeaderContext,
   ): ReactNode {
     const isSorted = context.sortKey === column.key,
@@ -262,7 +262,7 @@ const tableViewportRole = function tableViewportRole(
   },
   renderColumnHeaderCell = function renderColumnHeaderCell(
     column: DomainTypes.TableColumn,
-    tableCellAttributes: TableSurfaceProps["tableCellAttributes"],
+    tableCellAttributes: TableSurfaceProperties["tableCellAttributes"],
     context: TableHeaderContext,
   ): ReactNode {
     if (column.kind === "reorder") {
@@ -284,7 +284,7 @@ const tableViewportRole = function tableViewportRole(
     headerContext,
     showGutter,
     tableCellAttributes,
-  }: TableHeaderProps) {
+  }: TableHeaderProperties) {
     return (
       <thead>
         <tr>
@@ -350,7 +350,7 @@ const tableViewportRole = function tableViewportRole(
     topSpacerHeight,
     totalColumnCount,
     virtualRows,
-  }: TableContentsProps) {
+  }: TableContentsProperties) {
     return (
       <div className={contentClassName}>
         <table aria-busy={ariaBusy || undefined}>
@@ -392,7 +392,9 @@ const tableViewportRole = function tableViewportRole(
       </div>
     );
   },
-  TableSurface = function TableSurface(surfaceProps: TableSurfaceProps) {
+  TableSurface = function TableSurface(
+    surfaceProperties: TableSurfaceProperties,
+  ) {
     const {
         allVisibleSelected,
         ariaLabel,
@@ -414,7 +416,7 @@ const tableViewportRole = function tableViewportRole(
         sortKey,
         toggleAllVisible,
         toggleSort,
-      } = surfaceProps,
+      } = surfaceProperties,
       scrollId = useId(),
       // The selection header cell is the select-all hit target; a click on the box
       // Itself lands on the input's own change.
@@ -444,7 +446,7 @@ const tableViewportRole = function tableViewportRole(
           ref={scrollRef}
         >
           <TableContents
-            {...surfaceProps}
+            {...surfaceProperties}
             contentClassName={contentClassName}
             headerContext={headerContext}
           />

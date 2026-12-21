@@ -32,7 +32,7 @@ import useTableFilters from "../lib/use-table-filters";
 import useTableFocusGlue from "../lib/use-table-focus-glue";
 import useTableNoteDeletion from "../lib/use-table-note-deletion";
 import useTableNotes from "../lib/use-table-notes";
-import useTableRefs from "../lib/use-table-refs";
+import useTableReferences from "../lib/use-table-references";
 import useTableReorder from "../lib/use-table-reorder";
 import useTableRowHandlers from "../lib/use-table-row-handlers";
 import useTableSelection from "../lib/use-table-selection";
@@ -41,7 +41,7 @@ import useTableSlideshow from "../lib/use-table-slideshow";
 import useTableViewState from "../lib/use-table-view-state";
 import useThumbPreview from "../lib/use-thumb-preview";
 
-import type NotesTableProps from "./notes-table.types";
+import type NotesTableProperties from "./notes-table.types";
 
 const { conditionsFromRoute, emptyTableRoute, parseTableHash } =
     tableRouteModule,
@@ -50,10 +50,10 @@ const { conditionsFromRoute, emptyTableRoute, parseTableHash } =
   { useConfirmation } = confirmDialogModule,
   { useToastHost } = toastModule,
   clearCursorSelection = function clearCursorSelection(
-    focusedRowIdRef: NotesTableController["cursor"]["focusedRowIdRef"],
+    focusedRowIdReference: NotesTableController["cursor"]["focusedRowIdRef"],
     setActiveNoteId: NotesTableController["cursor"]["setActiveNoteId"],
   ): void {
-    focusedRowIdRef.current = undefined;
+    focusedRowIdReference.current = undefined;
     setActiveNoteId(undefined);
   },
   useNotesTableData = function useNotesTableData({
@@ -66,7 +66,7 @@ const { conditionsFromRoute, emptyTableRoute, parseTableHash } =
     location,
     onNoteCountChange,
   }: Pick<
-    NotesTableProps,
+    NotesTableProperties,
     | "collectionId"
     | "collections"
     | "collectionsError"
@@ -93,7 +93,7 @@ const { conditionsFromRoute, emptyTableRoute, parseTableHash } =
         tableFocusAnchorRef,
         tableScreenRef,
         tableShellRef,
-      } = useTableRefs(),
+      } = useTableReferences(),
       navigate = useNavigate(),
       {
         applyTagFilter,
@@ -150,13 +150,15 @@ const { conditionsFromRoute, emptyTableRoute, parseTableHash } =
       // Other chrome surface share the same card. A table rendered on its own
       // Mounts its own host instead; the shell's presence removes the local one,
       // So the app never shows two.
-      shellToastRef = useToastHost(),
-      localToastRef = useRef<UiTypes.ToastHandle | null>(null),
-      toastRef = shellToastRef ?? localToastRef,
+      shellToastReference = useToastHost(),
+      localToastReference = useRef<UiTypes.ToastHandle | null>(null),
+      toastReference = shellToastReference ?? localToastReference,
       // A hand-off from another table (a move or create that redirected here):
       // The notes to reveal, in the order the move saw them, once this table's
       // Own list has landed. The first id is the one that takes focus.
-      pendingHighlightNoteIdsRef = useRef<number[] | undefined>(undefined),
+      pendingHighlightNoteIdsReference = useRef<number[] | undefined>(
+        undefined,
+      ),
       // A move or a create that switched collections lands here with a one-shot
       // Hand-off: the toast to show on this table, and the notes to reveal. It
       // Also reopens the destination fresh: default sort, no filters, no search.
@@ -174,14 +176,14 @@ const { conditionsFromRoute, emptyTableRoute, parseTableHash } =
         }
 
         if (handoffState.toast) {
-          toastRef.current?.show(handoffState.toast);
+          toastReference.current?.show(handoffState.toast);
         }
 
         const highlightedIds = handoffState.highlightNoteIds ?? [];
         if (highlightedIds.length > 0) {
-          pendingHighlightNoteIdsRef.current = highlightedIds;
+          pendingHighlightNoteIdsReference.current = highlightedIds;
         } else {
-          pendingHighlightNoteIdsRef.current = undefined;
+          pendingHighlightNoteIdsReference.current = undefined;
         }
 
         resetSort();
@@ -226,27 +228,27 @@ const { conditionsFromRoute, emptyTableRoute, parseTableHash } =
       loadError,
       loadNotes,
       loading,
-      localToastRef,
+      localToastRef: localToastReference,
       location,
       mouseFocusSuppressRef,
       navigate,
       notes,
       notesCollectionIdRef,
       notesRef,
-      pendingHighlightNoteIdsRef,
+      pendingHighlightNoteIdsRef: pendingHighlightNoteIdsReference,
       resetColumnScrollRef,
       resetSort,
       retryNotesLoad,
       setActionError,
       setConditions,
       setNotes,
-      shellToastRef,
+      shellToastRef: shellToastReference,
       sortDirection,
       sortKey,
       tableFocusAnchorRef,
       tableScreenRef,
       tableShellRef,
-      toastRef,
+      toastRef: toastReference,
       toggleColumnVisibility,
       toggleSort,
       visibleColumnKeys,
@@ -265,7 +267,7 @@ const { conditionsFromRoute, emptyTableRoute, parseTableHash } =
       onRenameCollection,
       onSaveNewCollection,
     }: Pick<
-      NotesTableProps,
+      NotesTableProperties,
       | "collection"
       | "collectionId"
       | "collections"
@@ -281,15 +283,15 @@ const { conditionsFromRoute, emptyTableRoute, parseTableHash } =
   ) {
     const canMoveNotes = Array.isArray(collections) && collections.length > 1,
       [showShortcutsHelp, setShowShortcutsHelp] = useState<boolean>(false),
-      selectAllRef = useRef<HTMLInputElement | null>(null),
-      confirmOpenRef = useRef<boolean>(false),
+      selectAllReference = useRef<HTMLInputElement | null>(null),
+      confirmOpenReference = useRef<boolean>(false),
       {
         confirm: requestConfirmation,
         dialog: confirmDialog,
         isOpen: confirmOpen,
       } = useConfirmation();
     useLayoutEffect(() => {
-      confirmOpenRef.current = confirmOpen;
+      confirmOpenReference.current = confirmOpen;
     }, [confirmOpen]);
 
     {
@@ -388,7 +390,7 @@ const { conditionsFromRoute, emptyTableRoute, parseTableHash } =
         collectionTitleButtonRef,
         confirmDialog,
         confirmOpen,
-        confirmOpenRef,
+        confirmOpenRef: confirmOpenReference,
         deferredConditions,
         deferredOrderedNotes,
         focusTableAnchor,
@@ -407,7 +409,7 @@ const { conditionsFromRoute, emptyTableRoute, parseTableHash } =
         rowsPending,
         savingCollectionRename,
         searchColumns,
-        selectAllRef,
+        selectAllRef: selectAllReference,
         selectedIdSet,
         selectedIds,
         selectedIdsRef,
@@ -430,12 +432,12 @@ const { conditionsFromRoute, emptyTableRoute, parseTableHash } =
     }
   },
   useNotesTableController = function useNotesTableController(
-    { collectionId }: Pick<NotesTableProps, "collectionId">,
+    { collectionId }: Pick<NotesTableProperties, "collectionId">,
     data: ReturnType<typeof useNotesTableData>,
     ui: ReturnType<typeof useNotesTableUiState>,
   ) {
-    const mouseFocusSuppressRef = data.mouseFocusSuppressRef,
-      resetColumnScrollRef = data.resetColumnScrollRef,
+    const mouseFocusSuppressReference = data.mouseFocusSuppressRef,
+      { resetColumnScrollRef } = data,
       table = useNotesTable({
         allRows: data.notes,
         columns: ui.visibleColumns,
@@ -448,7 +450,7 @@ const { conditionsFromRoute, emptyTableRoute, parseTableHash } =
           // A pan captures the pointer to the scroller, so the row's mouseup may
           // Never run. Reset here so a stale press flag cannot suppress a later
           // Keyboard paint.
-          mouseFocusSuppressRef.current = false;
+          mouseFocusSuppressReference.current = false;
         },
         onSearchAll: data.clearFiltersAndResetDraft,
         resetKey: collectionId,
@@ -470,7 +472,7 @@ const { conditionsFromRoute, emptyTableRoute, parseTableHash } =
         pageRows: pageCursor,
         rowElementMapRef,
         rowVirtualizer,
-        scrollRef: tableScrollRef,
+        scrollRef: tableScrollReference,
         setActiveNoteId,
       } = cursor,
       clearRowCursor = useCallback(() => {
@@ -503,7 +505,7 @@ const { conditionsFromRoute, emptyTableRoute, parseTableHash } =
       rowVirtualizer,
       setActiveNoteId,
       table,
-      tableScrollRef,
+      tableScrollRef: tableScrollReference,
     };
   },
   useNotesTableInteractions = function useNotesTableInteractions({
@@ -514,7 +516,7 @@ const { conditionsFromRoute, emptyTableRoute, parseTableHash } =
   }: {
     controller: ReturnType<typeof useNotesTableController>;
     data: ReturnType<typeof useNotesTableData>;
-    props: Pick<NotesTableProps, "collectionId" | "isNewCollection">;
+    props: Pick<NotesTableProperties, "collectionId" | "isNewCollection">;
     ui: ReturnType<typeof useNotesTableUiState>;
   }) {
     const {
@@ -861,11 +863,11 @@ const { conditionsFromRoute, emptyTableRoute, parseTableHash } =
       typeof useTableNotes
     >["bumpCollectionNoteCount"];
     collectionId: number | undefined;
-    collections: NotesTableProps["collections"];
+    collections: NotesTableProperties["collections"];
     handleMoveStayed: ReturnType<typeof useBulkNoteEditing>["handleMoveStayed"];
     moveRequest: ReturnType<typeof useBulkNoteEditing>["moveRequest"];
     notes: ReturnType<typeof useTableNotes>["notes"];
-    onNoteCountChange: NotesTableProps["onNoteCountChange"];
+    onNoteCountChange: NotesTableProperties["onNoteCountChange"];
     setMoveRequest: ReturnType<typeof useBulkNoteEditing>["setMoveRequest"];
   }) {
     if (!moveRequest || collectionId == undefined) {
@@ -989,7 +991,7 @@ const { conditionsFromRoute, emptyTableRoute, parseTableHash } =
     interactions,
     rowState,
     ui,
-  }: NotesTableProps & {
+  }: NotesTableProperties & {
     controller: ReturnType<typeof useNotesTableController>;
     data: ReturnType<typeof useNotesTableData>;
     interactions: ReturnType<typeof useNotesTableInteractions>;
@@ -1385,7 +1387,7 @@ const { conditionsFromRoute, emptyTableRoute, parseTableHash } =
       </section>
     );
   },
-  NotesTable = function NotesTable(props: NotesTableProps) {
+  NotesTable = function NotesTable(properties: NotesTableProperties) {
     const initialRoute = useMemo<TableRoute>(() => {
         if (typeof window === "undefined") {
           return emptyTableRoute();
@@ -1395,17 +1397,17 @@ const { conditionsFromRoute, emptyTableRoute, parseTableHash } =
       location = useLocation(),
       currentRoute = parseTableHash(location.hash),
       data = useNotesTableData({
-        ...props,
+        ...properties,
         currentRoute,
         initialRoute,
         location,
       }),
-      ui = useNotesTableUiState(props, data),
-      controller = useNotesTableController(props, data, ui),
+      ui = useNotesTableUiState(properties, data),
+      controller = useNotesTableController(properties, data, ui),
       interactions = useNotesTableInteractions({
         controller,
         data,
-        props,
+        props: properties,
         ui,
       }),
       rowState = useNotesTableRowState({
@@ -1418,7 +1420,7 @@ const { conditionsFromRoute, emptyTableRoute, parseTableHash } =
     useTableFocusGlue({
       allVisibleSelected: ui.allVisibleSelected,
       clearRowCursor: interactions.clearRowCursor,
-      collectionId: props.collectionId,
+      collectionId: properties.collectionId,
       conditions: data.conditions,
       cursor: controller.cursor,
       deferredAnchorFocusRef: data.deferredAnchorFocusRef,
@@ -1452,13 +1454,13 @@ const { conditionsFromRoute, emptyTableRoute, parseTableHash } =
       activeNoteId: controller.activeNoteId,
       announceReorderBlock: interactions.announceReorderBlock,
       bulkBarRef: data.bulkBarRef,
-      canRenameCollection: Boolean(props.onRenameCollection),
+      canRenameCollection: Boolean(properties.onRenameCollection),
       canReorder: interactions.canReorder,
       cancelCollectionRename: ui.cancelCollectionRename,
       clearRowCursor: interactions.clearRowCursor,
       clearSelection: ui.clearSelection,
-      collection: props.collection,
-      collectionId: props.collectionId,
+      collection: properties.collection,
+      collectionId: properties.collectionId,
       confirmOpenRef: ui.confirmOpenRef,
       editorOverlayOpen: interactions.editorOverlayOpen,
       escapeResumeNoteIdRef: data.escapeResumeNoteIdRef,
@@ -1472,11 +1474,11 @@ const { conditionsFromRoute, emptyTableRoute, parseTableHash } =
       handleDeleteNote: interactions.handleDeleteNote,
       handleKeyboardReorder: interactions.handleKeyboardReorder,
       hasActiveFilters: data.hasActiveFilters,
-      isCollectionEditing: Boolean(props.isCollectionEditing),
-      isNewCollection: Boolean(props.isNewCollection),
+      isCollectionEditing: Boolean(properties.isCollectionEditing),
+      isNewCollection: Boolean(properties.isNewCollection),
       moveRowFocus: interactions.moveRowFocus,
       noCollections: ui.noCollections,
-      onCancelCollectionEdit: props.onCancelCollectionEdit,
+      onCancelCollectionEdit: properties.onCancelCollectionEdit,
       openCreateNote: interactions.openCreateNote,
       openCreateNoteAfter: interactions.openCreateNoteAfter,
       openEditor: interactions.openEditor,
@@ -1507,7 +1509,7 @@ const { conditionsFromRoute, emptyTableRoute, parseTableHash } =
 
     return (
       <NotesTableScreen
-        {...props}
+        {...properties}
         controller={controller}
         data={data}
         interactions={interactions}

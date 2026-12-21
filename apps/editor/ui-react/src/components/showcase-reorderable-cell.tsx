@@ -38,7 +38,7 @@ interface ReorderCellHandlers {
   onDrop: ((event: ReactDragEvent<HTMLDivElement>) => void) | undefined;
 }
 
-interface ShowcaseReorderableCellProps {
+interface ShowcaseReorderableCellProperties {
   nodeId: number;
   label: string | undefined;
   title?: string;
@@ -266,7 +266,7 @@ const reorderDropPlacement = function reorderDropPlacement(
     drawer,
     targetChildren = [],
     springing = false,
-  }: ShowcaseReorderableCellProps) {
+  }: ShowcaseReorderableCellProperties) {
     const isEnabled = reorder != undefined,
       {
         draggedId,

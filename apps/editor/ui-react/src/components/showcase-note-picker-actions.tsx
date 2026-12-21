@@ -1,4 +1,4 @@
-interface ShowcaseNotePickerActionsProps {
+interface ShowcaseNotePickerActionsProperties {
   addError: string;
   availableCount: number;
   busy: boolean;
@@ -49,7 +49,7 @@ const pickerCountText = function pickerCountText(
     singleSelect,
     visibleCount,
     onAdd,
-  }: ShowcaseNotePickerActionsProps) {
+  }: ShowcaseNotePickerActionsProperties) {
     const count = pickerCountText(visibleCount, availableCount),
       resolvedClassName = pickerButtonClassName(singleSelect, embedded),
       content2 = pickerAddLabel(singleSelect, selectedCount);

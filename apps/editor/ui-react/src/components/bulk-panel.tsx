@@ -88,10 +88,10 @@ const panelGap = 6,
   },
   trapPanelTab = function trapPanelTab(
     event: React.KeyboardEvent<HTMLDivElement>,
-    panelRef: RefObject<HTMLDivElement | null>,
+    panelReference: RefObject<HTMLDivElement | null>,
   ): void {
     const items = [
-        ...(panelRef.current?.querySelectorAll<HTMLElement>(
+        ...(panelReference.current?.querySelectorAll<HTMLElement>(
           "button:not([disabled]), input:not([disabled])",
         ) ?? []),
       ],
@@ -159,8 +159,8 @@ const panelGap = 6,
     secondary,
     title,
     width = defaultPanelWidth,
-  }: BulkPanelProps) {
-    const panelRef = useRef<HTMLDivElement | null>(null),
+  }: BulkPanelProperties) {
+    const panelReference = useRef<HTMLDivElement | null>(null),
       titleId = useId(),
       [layout, setLayout] = useState(() => panelLayout(undefined, width)),
       handleKeyDown = function handleKeyDown(
@@ -178,7 +178,7 @@ const panelGap = 6,
         }
 
         if (event.key === "Tab") {
-          trapPanelTab(event, panelRef);
+          trapPanelTab(event, panelReference);
         }
       };
 
@@ -205,7 +205,7 @@ const panelGap = 6,
     // The panel itself so Escape and the Tab trap work again.
     useEffect(() => {
       if (error) {
-        panelRef.current?.focus();
+        panelReference.current?.focus();
       }
     }, [error]);
 
@@ -223,7 +223,7 @@ const panelGap = 6,
         className="bulk-panel"
         id={id}
         onKeyDown={handleKeyDown}
-        ref={panelRef}
+        ref={panelReference}
         role="dialog"
         style={{
           bottom: layout.bottom,
@@ -278,7 +278,7 @@ const panelGap = 6,
     );
   };
 
-interface BulkPanelProps {
+interface BulkPanelProperties {
   anchorRef: RefObject<Element | null>;
   announcer?: string;
   children: ReactNode;

@@ -50,7 +50,7 @@ const { makeCollection, makeNote, makeShowcaseNode } = fixturesModule,
     return element;
   },
   renderEmbedded = function renderEmbedded(
-    props: Partial<ComponentProps<typeof ShowcaseNotePicker>> = {},
+    properties: Partial<ComponentProps<typeof ShowcaseNotePicker>> = {},
   ) {
     return render(
       <MemoryRouter>
@@ -60,7 +60,7 @@ const { makeCollection, makeNote, makeShowcaseNode } = fixturesModule,
           node={makeShowcaseNode({ id: 10, name: "Pick 22a" })}
           onAdd={vi.fn()}
           onClose={vi.fn()}
-          {...props}
+          {...properties}
         />
       </MemoryRouter>,
     );
@@ -176,7 +176,9 @@ describe("showcase note picker append mode", () => {
 
     await runWithSetupModule(setupTest, async () => {
       const notes = [note(1), note(2), note(THIRD_NOTE_ID)],
-        onAdd = vi.fn<(...args: unknown[]) => Promise<void>>(async () => {});
+        onAdd = vi.fn<(...arguments_: unknown[]) => Promise<void>>(
+          async () => {},
+        );
 
       vi.mocked(getAllNotes).mockResolvedValue({ notes });
 

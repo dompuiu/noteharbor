@@ -3,7 +3,7 @@ import { describe, expect, test, vi } from "vitest";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import type DomainTypes from "../../src/types/domain";
 import NotesTable from "../../src/components/notes-table";
-import type NotesTableProps from "../../src/components/notes-table.types";
+import type NotesTableProperties from "../../src/components/notes-table.types";
 import apiModule from "../../src/lib/api";
 import filterBarModule from "../support/filter-bar";
 import fixturesModule from "../support/fixtures";
@@ -54,9 +54,9 @@ const note = function note(
     const location = useLocation();
     return <output data-testid="hash">{location.hash}</output>;
   },
-  tableProps = function tableProps(
-    overrides: Partial<NotesTableProps> = {},
-  ): NotesTableProps {
+  tableProperties = function tableProperties(
+    overrides: Partial<NotesTableProperties> = {},
+  ): NotesTableProperties {
     return {
       collection: makeCollection({ id: 1, name: "Test" }),
       collectionId: 1,
@@ -69,11 +69,13 @@ const note = function note(
       ...overrides,
     };
   },
-  renderTable = function renderTable(overrides: Partial<NotesTableProps> = {}) {
+  renderTable = function renderTable(
+    overrides: Partial<NotesTableProperties> = {},
+  ) {
     return render(
       <MemoryRouter initialEntries={["/catalog/collections/1/view"]}>
         <HashProbe />
-        <NotesTable {...tableProps(overrides)} />
+        <NotesTable {...tableProperties(overrides)} />
       </MemoryRouter>,
     );
   },
@@ -130,7 +132,7 @@ const note = function note(
     const view = render(
       <MemoryRouter initialEntries={["/catalog/collections/1/view"]}>
         <HashProbe />
-        <NotesTable {...tableProps()} />
+        <NotesTable {...tableProperties()} />
       </MemoryRouter>,
     );
 
@@ -153,7 +155,7 @@ const note = function note(
       <MemoryRouter initialEntries={["/catalog/collections/2/view"]}>
         <HashProbe />
         <NotesTable
-          {...tableProps({
+          {...tableProperties({
             collection: makeCollection({ id: 2, name: "Second" }),
             collectionId: 2,
           })}

@@ -335,19 +335,19 @@ const { emptyTableRoute, isCreateRoute, isEditNoteRoute } = tableRouteModule,
         (): undefined => {},
       ),
       totalNotesInEditorList = editorList.length,
-      editorDirtyRef = useRef<boolean>(false),
+      editorDirtyReference = useRef<boolean>(false),
       // Whether the Note editor's Image popover is the layer holding Escape.
-      editorImagePreviewOpenRef = useRef<boolean>(false),
-      closeEditorRef = useRef<(() => void) | undefined>(undefined);
+      editorImagePreviewOpenReference = useRef<boolean>(false),
+      closeEditorReference = useRef<(() => void) | undefined>(undefined);
     {
       const handleEditorDirtyChange = function handleEditorDirtyChange(
           isDirty: boolean,
         ) {
-          editorDirtyRef.current = isDirty;
+          editorDirtyReference.current = isDirty;
         },
         handleEditorImagePreviewChange =
           function handleEditorImagePreviewChange(isOpen: boolean) {
-            editorImagePreviewOpenRef.current = isOpen;
+            editorImagePreviewOpenReference.current = isOpen;
           },
         openEditor = function openEditor(noteId: number) {
           setActionError("");
@@ -417,7 +417,7 @@ const { emptyTableRoute, isCreateRoute, isEditNoteRoute } = tableRouteModule,
             return;
           }
 
-          if (!editorDirtyRef.current) {
+          if (!editorDirtyReference.current) {
             action();
             return;
           }
@@ -443,7 +443,7 @@ const { emptyTableRoute, isCreateRoute, isEditNoteRoute } = tableRouteModule,
             return;
           }
 
-          editorDirtyRef.current = false;
+          editorDirtyReference.current = false;
 
           if (slideshowRouteActive) {
             navigateToTableRoute(
@@ -488,7 +488,7 @@ const { emptyTableRoute, isCreateRoute, isEditNoteRoute } = tableRouteModule,
           return orderedNotes[0]?.id;
         },
         closeEditor = function closeEditor() {
-          editorDirtyRef.current = false;
+          editorDirtyReference.current = false;
 
           if (slideshowRouteActive) {
             navigateToTableRoute(
@@ -528,7 +528,7 @@ const { emptyTableRoute, isCreateRoute, isEditNoteRoute } = tableRouteModule,
             slideshowRoute,
             slideshowRouteActive,
           };
-          editorDirtyRef.current = false;
+          editorDirtyReference.current = false;
           applySavedNoteLists(
             { movedToCollection, reorderedNotes, toastMessage, updatedNote },
             saveContext,
@@ -549,8 +549,8 @@ const { emptyTableRoute, isCreateRoute, isEditNoteRoute } = tableRouteModule,
 
           // Clear the dirty flag for the hand-off so closing the editor cannot trip
           // The discard guard; restore it if the delete is cancelled or fails.
-          const wasDirty = editorDirtyRef.current;
-          editorDirtyRef.current = false;
+          const wasDirty = editorDirtyReference.current;
+          editorDirtyReference.current = false;
 
           {
             const deleted = await handleDeleteNote(editingNoteId, {
@@ -558,7 +558,7 @@ const { emptyTableRoute, isCreateRoute, isEditNoteRoute } = tableRouteModule,
             });
 
             if (!deleted) {
-              editorDirtyRef.current = wasDirty;
+              editorDirtyReference.current = wasDirty;
             }
           }
         },
@@ -582,15 +582,15 @@ const { emptyTableRoute, isCreateRoute, isEditNoteRoute } = tableRouteModule,
         };
 
       useEffect(() => {
-        closeEditorRef.current = closeEditor;
+        closeEditorReference.current = closeEditor;
       });
 
       {
         const handleEditorKeyDown = useEffectEvent((event: KeyboardEvent) => {
           handleEditorEscape(event, {
-            closeEditorRef,
+            closeEditorRef: closeEditorReference,
             confirmOpenRef,
-            editorImagePreviewOpenRef,
+            editorImagePreviewOpenRef: editorImagePreviewOpenReference,
             editorOverlayRef,
             guardEditorExit,
           });
@@ -625,7 +625,7 @@ const { emptyTableRoute, isCreateRoute, isEditNoteRoute } = tableRouteModule,
 
       return {
         closeEditor,
-        closeEditorRef,
+        closeEditorRef: closeEditorReference,
         createPositionMode,
         createPositionReferenceId,
         creatingNote,

@@ -115,7 +115,7 @@ const { errorDetail } = errorsModule,
   },
   useAsyncResource = function useAsyncResource<T>(
     load: () => Promise<T> | undefined,
-    deps: DependencyList,
+    dependencies: DependencyList,
     options: UseAsyncResourceOptions<T>,
   ): AsyncResource<T> {
     const { initial, ready = true } = options,
@@ -123,7 +123,7 @@ const { errorDetail } = errorsModule,
       [error, setError] = useState(""),
       [loading, setLoading] = useState(true),
       [reloadToken, setReloadToken] = useState(0),
-      dependencyVersion = useDependencyVersion(deps),
+      dependencyVersion = useDependencyVersion(dependencies),
       latest = useRef({ ...options, load });
     useEffect(() => {
       latest.current = { ...options, load };

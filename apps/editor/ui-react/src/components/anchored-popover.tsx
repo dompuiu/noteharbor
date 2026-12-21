@@ -49,7 +49,7 @@ interface AnchoredPopoverCloseOptions {
   returnFocus?: boolean;
 }
 
-interface AnchoredPopoverRenderArgs {
+interface AnchoredPopoverRenderArguments {
   open: boolean;
   triggerProps: {
     "aria-controls": string | undefined;
@@ -63,11 +63,11 @@ interface AnchoredPopoverRenderArgs {
   };
 }
 
-interface AnchoredPopoverProps {
+interface AnchoredPopoverProperties {
   align?: "start" | "end";
   children?:
     | ReactNode
-    | ((args: {
+    | ((arguments_: {
         close: (options?: AnchoredPopoverCloseOptions) => void;
       }) => ReactNode);
   className: string;
@@ -78,7 +78,7 @@ interface AnchoredPopoverProps {
     event: ReactKeyboardEvent<HTMLDivElement>,
     panel: HTMLDivElement | undefined,
   ) => void;
-  renderTrigger: (args: AnchoredPopoverRenderArgs) => ReactNode;
+  renderTrigger: (arguments_: AnchoredPopoverRenderArguments) => ReactNode;
   revealOnOpen?: boolean;
   role?: "dialog" | "menu";
 }
@@ -87,7 +87,7 @@ interface AnchoredPopoverHandle {
   open: () => void;
 }
 
-type PanelKeyDownHandler = AnchoredPopoverProps["onKeyDown"];
+type PanelKeyDownHandler = AnchoredPopoverProperties["onKeyDown"];
 type ClosePanelHandler = (options?: AnchoredPopoverCloseOptions) => void;
 type TriggerKeyDownHandler = (
   event: ReactKeyboardEvent<HTMLButtonElement>,
@@ -107,7 +107,7 @@ interface AnchoredPopoverHandlers {
   toggle: () => void;
 }
 
-interface AnchoredPopoverHandlerArgs {
+interface AnchoredPopoverHandlerArguments {
   buttonRef: RefObject<HTMLButtonElement | null>;
   menuRef: RefObject<HTMLDivElement | null>;
   open: boolean;
@@ -117,8 +117,8 @@ interface AnchoredPopoverHandlerArgs {
   triggerId: string;
 }
 
-interface RenderAnchoredPanelArgs {
-  children: AnchoredPopoverProps["children"];
+interface RenderAnchoredPanelArguments {
+  children: AnchoredPopoverProperties["children"];
   className: string;
   closePanel: ClosePanelHandler;
   menuRef: RefObject<HTMLDivElement | null>;
@@ -132,7 +132,7 @@ interface RenderAnchoredPanelArgs {
 }
 
 const focusOpenedPanel = function focusOpenedPanel(
-    initialFocus: AnchoredPopoverProps["initialFocus"],
+    initialFocus: AnchoredPopoverProperties["initialFocus"],
     panel: HTMLDivElement,
   ): void {
     const focusTarget = initialFocus?.(panel) ?? panel;
@@ -150,17 +150,17 @@ const focusOpenedPanel = function focusOpenedPanel(
     onKeyDown,
     open,
   }: {
-    initialFocus: AnchoredPopoverProps["initialFocus"];
+    initialFocus: AnchoredPopoverProperties["initialFocus"];
     menuRef: RefObject<HTMLDivElement | null>;
     onKeyDown: PanelKeyDownHandler;
     open: boolean;
   }): { panelKeyDownRef: RefObject<PanelKeyDownHandler> } {
-    const initialFocusRef = useRef(initialFocus),
-      panelKeyDownRef = useRef(onKeyDown);
+    const initialFocusReference = useRef(initialFocus),
+      panelKeyDownReference = useRef(onKeyDown);
 
     useEffect(() => {
-      initialFocusRef.current = initialFocus;
-      panelKeyDownRef.current = onKeyDown;
+      initialFocusReference.current = initialFocus;
+      panelKeyDownReference.current = onKeyDown;
     });
 
     useEffect(() => {
@@ -176,10 +176,10 @@ const focusOpenedPanel = function focusOpenedPanel(
 
       // Focusing the panel keeps Escape and Tab working before the caller's
       // First control exists or takes focus.
-      focusOpenedPanel(initialFocusRef.current, panel);
+      focusOpenedPanel(initialFocusReference.current, panel);
     }, [menuRef, open]);
 
-    return { panelKeyDownRef };
+    return { panelKeyDownRef: panelKeyDownReference };
   },
   createClosePanel = function createClosePanel(
     setOpen: (isOpen: boolean) => void,
@@ -233,7 +233,7 @@ const focusOpenedPanel = function focusOpenedPanel(
   },
   createTriggerBlurHandler = function createTriggerBlurHandler(
     isOpen: boolean,
-    menuRef: RefObject<HTMLDivElement | null>,
+    menuReference: RefObject<HTMLDivElement | null>,
     setOpen: (isOpen: boolean) => void,
   ): TriggerBlurHandler {
     return function handleTriggerBlur(
@@ -246,7 +246,7 @@ const focusOpenedPanel = function focusOpenedPanel(
       if (
         !isOpen ||
         (event.relatedTarget instanceof Node &&
-          menuRef.current?.contains(event.relatedTarget))
+          menuReference.current?.contains(event.relatedTarget))
       ) {
         return;
       }
@@ -256,8 +256,8 @@ const focusOpenedPanel = function focusOpenedPanel(
   },
   createPanelKeyDownHandler = function createPanelKeyDownHandler(
     closePanel: ClosePanelHandler,
-    menuRef: RefObject<HTMLDivElement | null>,
-    panelKeyDownRef: RefObject<PanelKeyDownHandler>,
+    menuReference: RefObject<HTMLDivElement | null>,
+    panelKeyDownReference: RefObject<PanelKeyDownHandler>,
   ): PanelKeyDownEventListener {
     return function handlePanelKeyDown(
       event: ReactKeyboardEvent<HTMLDivElement>,
@@ -271,12 +271,15 @@ const focusOpenedPanel = function focusOpenedPanel(
 
       // The caller navigates inside the panel it was handed; the shell keeps
       // The ref so the trigger's aria can point at the same element.
-      panelKeyDownRef.current?.(event, menuRef.current ?? undefined);
+      panelKeyDownReference.current?.(
+        event,
+        menuReference.current ?? undefined,
+      );
     };
   },
   createPanelBlurHandler = function createPanelBlurHandler(
-    menuRef: RefObject<HTMLDivElement | null>,
-    buttonRef: RefObject<HTMLButtonElement | null>,
+    menuReference: RefObject<HTMLDivElement | null>,
+    buttonReference: RefObject<HTMLButtonElement | null>,
     setOpen: (isOpen: boolean) => void,
   ): PanelBlurHandler {
     return function handlePanelBlur(event: ReactFocusEvent<HTMLDivElement>) {
@@ -284,8 +287,8 @@ const focusOpenedPanel = function focusOpenedPanel(
       // Or back to the trigger for a second look, stays inside.
       if (
         event.relatedTarget instanceof Node &&
-        (menuRef.current?.contains(event.relatedTarget) ||
-          buttonRef.current?.contains(event.relatedTarget))
+        (menuReference.current?.contains(event.relatedTarget) ||
+          buttonReference.current?.contains(event.relatedTarget))
       ) {
         return;
       }
@@ -301,7 +304,7 @@ const focusOpenedPanel = function focusOpenedPanel(
     panelKeyDownRef,
     setOpen,
     triggerId,
-  }: AnchoredPopoverHandlerArgs): AnchoredPopoverHandlers {
+  }: AnchoredPopoverHandlerArguments): AnchoredPopoverHandlers {
     const closePanel = createClosePanel(setOpen, triggerId),
       toggle = createToggle(open, openPopover, setOpen),
       handleTriggerKeyDown = createTriggerKeyDownHandler(open, closePanel),
@@ -334,7 +337,7 @@ const focusOpenedPanel = function focusOpenedPanel(
     panelLabel,
     position,
     role,
-  }: RenderAnchoredPanelArgs): ReactNode {
+  }: RenderAnchoredPanelArguments): ReactNode {
     if (!open) {
       return undefined;
     }
@@ -376,79 +379,82 @@ const focusOpenedPanel = function focusOpenedPanel(
     }
     return undefined;
   },
-  AnchoredPopover = forwardRef<AnchoredPopoverHandle, AnchoredPopoverProps>(
-    function AnchoredPopover(
-      {
-        align = "start",
+  AnchoredPopover = forwardRef<
+    AnchoredPopoverHandle,
+    AnchoredPopoverProperties
+  >(function AnchoredPopover(
+    {
+      align = "start",
+      children,
+      className,
+      closeOnRouteChange = false,
+      initialFocus,
+      panelLabel,
+      onKeyDown,
+      renderTrigger,
+      revealOnOpen = false,
+      role = "dialog",
+    }: AnchoredPopoverProperties,
+    reference,
+  ) {
+    const { buttonRef, menuRef, open, openPopover, position, setOpen } =
+        useAnchoredPopover({ align, closeOnRouteChange, revealOnOpen }),
+      panelId = useId(),
+      triggerId = useId(),
+      // The callbacks are read when the panel opens, not when it renders, so a
+      // Caller can pass a fresh arrow function without re-running the focus move
+      // On every render.
+      { panelKeyDownRef } = useAnchoredPopoverFocus({
+        initialFocus,
+        menuRef,
+        onKeyDown,
+        open,
+      }),
+      handlers = createAnchoredPopoverHandlers({
+        buttonRef,
+        menuRef,
+        open,
+        openPopover,
+        panelKeyDownRef,
+        setOpen,
+        triggerId,
+      }),
+      content = renderAnchoredPanel({
         children,
         className,
-        closeOnRouteChange = false,
-        initialFocus,
+        closePanel: handlers.closePanel,
+        menuRef,
+        onBlur: handlers.handlePanelBlur,
+        onKeyDown: handlers.handlePanelKeyDown,
+        open,
+        panelId,
         panelLabel,
-        onKeyDown,
-        renderTrigger,
-        revealOnOpen = false,
-        role = "dialog",
-      }: AnchoredPopoverProps,
-      ref,
-    ) {
-      const { buttonRef, menuRef, open, openPopover, position, setOpen } =
-          useAnchoredPopover({ align, closeOnRouteChange, revealOnOpen }),
-        panelId = useId(),
-        triggerId = useId(),
-        // The callbacks are read when the panel opens, not when it renders, so a
-        // Caller can pass a fresh arrow function without re-running the focus move
-        // On every render.
-        { panelKeyDownRef } = useAnchoredPopoverFocus({
-          initialFocus,
-          menuRef,
-          onKeyDown,
-          open,
-        }),
-        handlers = createAnchoredPopoverHandlers({
-          buttonRef,
-          menuRef,
-          open,
-          openPopover,
-          panelKeyDownRef,
-          setOpen,
-          triggerId,
-        }),
-        content = renderAnchoredPanel({
-          children,
-          className,
-          closePanel: handlers.closePanel,
-          menuRef,
-          onBlur: handlers.handlePanelBlur,
-          onKeyDown: handlers.handlePanelKeyDown,
-          open,
-          panelId,
-          panelLabel,
-          position,
-          role,
-        });
+        position,
+        role,
+      });
 
-      useImperativeHandle(ref, () => ({ open: openPopover }), [openPopover]);
+    useImperativeHandle(reference, () => ({ open: openPopover }), [
+      openPopover,
+    ]);
 
-      return (
-        <>
-          {renderTrigger({
-            open,
-            triggerProps: {
-              "aria-controls": triggerControlsId(open, panelId),
-              "aria-expanded": open,
-              "aria-haspopup": role,
-              id: triggerId,
-              onBlur: handlers.handleTriggerBlur,
-              onClick: handlers.toggle,
-              onKeyDown: handlers.handleTriggerKeyDown,
-              ref: buttonRef,
-            },
-          })}
-          {content}
-        </>
-      );
-    },
-  );
+    return (
+      <>
+        {renderTrigger({
+          open,
+          triggerProps: {
+            "aria-controls": triggerControlsId(open, panelId),
+            "aria-expanded": open,
+            "aria-haspopup": role,
+            id: triggerId,
+            onBlur: handlers.handleTriggerBlur,
+            onClick: handlers.toggle,
+            onKeyDown: handlers.handleTriggerKeyDown,
+            ref: buttonRef,
+          },
+        })}
+        {content}
+      </>
+    );
+  });
 
 export default AnchoredPopover;

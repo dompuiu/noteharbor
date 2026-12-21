@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-interface FieldLabelProps {
+interface FieldLabelProperties {
   children?: ReactNode;
   htmlFor: string;
   label: string;
@@ -14,7 +14,7 @@ const FieldLabel = function FieldLabel({
   label,
   scrapedFrom,
   sourceId,
-}: FieldLabelProps) {
+}: FieldLabelProperties) {
   return (
     <div className="field-label-row">
       <label htmlFor={htmlFor}>{label}</label>

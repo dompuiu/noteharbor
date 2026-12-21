@@ -1,7 +1,7 @@
 import type { ComponentProps, Ref } from "react";
 import { Link, useParams } from "react-router-dom";
 import NotesTable from "./notes-table";
-import TablePerfBoundary from "./table-perf-boundary";
+import TablePerformanceBoundary from "./table-performance-boundary";
 import type UiTypes from "../types/ui";
 import chooseLazy from "../lib/choose-lazy";
 import collectionRouteNotFound from "../lib/collection-route";
@@ -18,13 +18,13 @@ const { DEFAULT_DESTINATION, NEW_COLLECTION_ID } = routesModule,
   { useCollections } = collectionsModule,
   { useConfirmation } = confirmDialogModule,
   { useToastHost } = toastModule,
-  TableWithPerfReadout = function TableWithPerfReadout(
-    props: ComponentProps<typeof NotesTable>,
+  TableWithPerformanceReadout = function TableWithPerformanceReadout(
+    properties: ComponentProps<typeof NotesTable>,
   ) {
     return (
-      <TablePerfBoundary>
-        <NotesTable {...props} />
-      </TablePerfBoundary>
+      <TablePerformanceBoundary>
+        <NotesTable {...properties} />
+      </TablePerformanceBoundary>
     );
   },
   // The same panel serves a bad id and a deleted collection: the id resolves to
@@ -59,7 +59,7 @@ const { DEFAULT_DESTINATION, NEW_COLLECTION_ID } = routesModule,
   // Shape that matches the route and the record.
   CollectionScreen = function CollectionScreen({
     mode,
-  }: CollectionScreenProps) {
+  }: CollectionScreenProperties) {
     const { id } = useParams(),
       {
         collections,
@@ -119,7 +119,7 @@ const { DEFAULT_DESTINATION, NEW_COLLECTION_ID } = routesModule,
     if (isNew) {
       return (
         <section className="screen-stack showcase-screen collection-screen collection-screen--edit">
-          <TableWithPerfReadout
+          <TableWithPerformanceReadout
             collection={undefined}
             collectionId={undefined}
             collections={collections}
@@ -152,7 +152,7 @@ const { DEFAULT_DESTINATION, NEW_COLLECTION_ID } = routesModule,
       }
       return (
         <section className="screen-stack showcase-screen collection-screen collection-screen--view">
-          <TableWithPerfReadout
+          <TableWithPerformanceReadout
             collection={collection}
             collectionId={collectionId}
             collections={collections}
@@ -179,7 +179,7 @@ const { DEFAULT_DESTINATION, NEW_COLLECTION_ID } = routesModule,
 
     return (
       <section className="screen-stack showcase-screen collection-screen collection-screen--edit">
-        <TableWithPerfReadout
+        <TableWithPerformanceReadout
           collection={collection}
           collectionId={collectionId}
           collections={collections}
@@ -205,7 +205,7 @@ const { DEFAULT_DESTINATION, NEW_COLLECTION_ID } = routesModule,
     );
   };
 
-interface CollectionScreenProps {
+interface CollectionScreenProperties {
   mode: "view" | "edit";
 }
 

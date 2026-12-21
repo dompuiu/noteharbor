@@ -6,7 +6,7 @@ import useImagePanZoom from "../lib/use-image-pan-zoom";
 import useImagePopoverKeys from "../lib/use-image-popover-keys";
 import usePopoverImage from "../lib/use-popover-image";
 
-interface ImagePopoverProps {
+interface ImagePopoverProperties {
   alt: string;
   availableSides?: string[];
   canGoNext: boolean;
@@ -110,18 +110,18 @@ const { ImagePopoverChrome, POPOVER_SIDES } = imagePopoverChromeModule,
     side,
     src,
     thumb,
-  }: ImagePopoverProps) {
+  }: ImagePopoverProperties) {
     const titleId = useId(),
       statusId = useId(),
       escapeHintId = useId(),
-      overlayRef = useRef<HTMLDivElement | null>(null),
+      overlayReference = useRef<HTMLDivElement | null>(null),
       image = usePopoverImage({ src, thumb }),
       panZoom = useImagePanZoom({
         displayedSrc: image.displayedSrc,
         fullLoaded: image.fullLoaded,
         hasImage: image.hasImage,
         noteKey,
-        overlayRef,
+        overlayRef: overlayReference,
         src,
         thumb,
       }),
@@ -148,7 +148,7 @@ const { ImagePopoverChrome, POPOVER_SIDES } = imagePopoverChromeModule,
       onResetZoom: panZoom.resetZoom,
       onZoomIn: panZoom.zoomIn,
       onZoomOut: panZoom.zoomOut,
-      overlayRef,
+      overlayRef: overlayReference,
       pageWithKey: image.pageWithKey,
       pannable: panZoom.pannable,
       zoomed: panZoom.zoomed,
@@ -157,14 +157,14 @@ const { ImagePopoverChrome, POPOVER_SIDES } = imagePopoverChromeModule,
     // The popover is the nested dialog: focus moves into it on open, and the
     // Slideshow behind it is inert (see the panel in Slideshow).
     useLayoutEffect(() => {
-      overlayRef.current?.focus({ preventScroll: true });
+      overlayReference.current?.focus({ preventScroll: true });
     }, []);
 
     // Paging onto a side with no image removes the zoom cluster. If one of its
     // Buttons held focus, the dialog would be left with focus on <body>: pull it
     // Back to the overlay instead. Controls that survive the switch keep focus.
     useLayoutEffect(() => {
-      const overlay = overlayRef.current;
+      const overlay = overlayReference.current;
 
       if (image.hasImage || !overlay) {
         return;
@@ -186,7 +186,7 @@ const { ImagePopoverChrome, POPOVER_SIDES } = imagePopoverChromeModule,
         backdropClassName="image-popover-overlay"
         onBackdropClick={() => clickPopoverScrim(panZoom, onClose)}
         panelClassName="image-popover-content"
-        panelRef={overlayRef}
+        panelRef={overlayReference}
       >
         {/* The first Escape only steps back to Fit. The Close title says so once
       the button takes focus; the dialog carries the rule from the moment it

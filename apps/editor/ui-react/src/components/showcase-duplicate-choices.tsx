@@ -3,7 +3,7 @@ import showcaseDuplicateModule, {
 } from "../lib/showcase-duplicate";
 import type DomainTypes from "../types/domain";
 
-interface ShowcaseDuplicateChoicesProps {
+interface ShowcaseDuplicateChoicesProperties {
   busy: boolean;
   headingId: string;
   isGrouping: boolean;
@@ -13,14 +13,14 @@ interface ShowcaseDuplicateChoicesProps {
   onSelect: (showcaseId: number) => void;
 }
 
-interface ShowcaseDuplicateParentRowProps {
+interface ShowcaseDuplicateParentRowProperties {
   busy: boolean;
   choice: DuplicateTreeState["choices"][number];
   parentId: number | undefined;
   onSelect: (parentId: number) => void;
 }
 
-interface ShowcaseDuplicateChoiceRowProps {
+interface ShowcaseDuplicateChoiceRowProperties {
   ariaDescribedby: string | undefined;
   busy: boolean;
   placed: boolean;
@@ -41,7 +41,7 @@ const { entryCountLabel, placesCategory } = showcaseDuplicateModule,
     selectedId,
     showcase,
     onSelect,
-  }: ShowcaseDuplicateChoiceRowProps) {
+  }: ShowcaseDuplicateChoiceRowProperties) {
     return (
       <div className="showcase-manager-row">
         <label className="showcase-manager-choice">
@@ -73,7 +73,7 @@ const { entryCountLabel, placesCategory } = showcaseDuplicateModule,
     choice,
     parentId,
     onSelect,
-  }: ShowcaseDuplicateParentRowProps) {
+  }: ShowcaseDuplicateParentRowProperties) {
     return (
       <div className="showcase-manager-row">
         <label className="showcase-manager-choice">
@@ -100,7 +100,7 @@ const { entryCountLabel, placesCategory } = showcaseDuplicateModule,
     showcases,
     source,
     onSelect,
-  }: ShowcaseDuplicateChoicesProps) {
+  }: ShowcaseDuplicateChoicesProperties) {
     return (
       <div
         aria-labelledby={headingId}
@@ -144,7 +144,7 @@ const { entryCountLabel, placesCategory } = showcaseDuplicateModule,
     tree,
     onRetry,
     onSelect,
-  }: ShowcaseDuplicateParentsProps) {
+  }: ShowcaseDuplicateParentsProperties) {
     return (
       <div className="showcase-duplicate-parents">
         <p className="muted" id={headingId}>
@@ -204,7 +204,7 @@ const { entryCountLabel, placesCategory } = showcaseDuplicateModule,
     ShowcaseDuplicateParents,
   };
 
-interface ShowcaseDuplicateParentsProps {
+interface ShowcaseDuplicateParentsProperties {
   busy: boolean;
   headingId: string;
   parentId: number | undefined;

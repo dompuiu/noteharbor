@@ -12,13 +12,13 @@ const functions = {
     @param {import("../gates.js").Gate} gate
     @returns {void}
     */
-    assertGateDeps: function assertGateDeps(gate) {
-      for (const dep of gate.deps) {
-        expect(Boolean(TOOL_KINDS.has(dep.tool))).toBe(true);
-        expect(Boolean(dep.missing.message)).toBe(true);
+    assertGateDependencies: function assertGateDependencies(gate) {
+      for (const dependency of gate.deps) {
+        expect(Boolean(TOOL_KINDS.has(dependency.tool))).toBe(true);
+        expect(Boolean(dependency.missing.message)).toBe(true);
 
-        if (dep.tool === "node_modules") {
-          expect(Boolean(dep.path)).toBe(true);
+        if (dependency.tool === "node_modules") {
+          expect(Boolean(dependency.path)).toBe(true);
         }
       }
     },
@@ -51,7 +51,7 @@ const functions = {
         true,
       );
 
-      assertGateDeps(gate);
+      assertGateDependencies(gate);
       assertGateFailure(gate);
       assertGateProbe(gate);
     },
@@ -92,7 +92,7 @@ const functions = {
     },
   },
   {
-    assertGateDeps,
+    assertGateDependencies,
     assertGateFailure,
     assertGateFields,
     assertGateProbe,

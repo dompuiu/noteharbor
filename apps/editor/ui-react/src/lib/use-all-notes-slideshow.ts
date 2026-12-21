@@ -113,25 +113,25 @@ const { getNote } = apiModule,
     const [noteDetails, setNoteDetails] = useState<
         Map<number, DomainTypes.Note>
       >(() => new Map()),
-      detailRequestsRef = useRef<Set<number>>(new Set()),
-      noteDetailsRef = useRef(noteDetails),
-      detailMountedRef = useRef(true);
+      detailRequestsReference = useRef<Set<number>>(new Set()),
+      noteDetailsReference = useRef(noteDetails),
+      detailMountedReference = useRef(true);
 
     useEffect(() => {
-      noteDetailsRef.current = noteDetails;
+      noteDetailsReference.current = noteDetails;
     }, [noteDetails]);
 
     useResetDetailsOnKeyChange(resetKey, setNoteDetails);
 
     useEffect(() => {
-      detailRequestsRef.current = new Set();
+      detailRequestsReference.current = new Set();
     }, [resetKey]);
 
     useEffect(() => {
-      detailMountedRef.current = true;
+      detailMountedReference.current = true;
 
       return () => {
-        detailMountedRef.current = false;
+        detailMountedReference.current = false;
       };
     }, []);
 
@@ -154,21 +154,21 @@ const { getNote } = apiModule,
 
         targets.forEach((target) => {
           if (
-            noteDetailsRef.current.has(target.id) ||
-            detailRequestsRef.current.has(target.id)
+            noteDetailsReference.current.has(target.id) ||
+            detailRequestsReference.current.has(target.id)
           ) {
             return;
           }
 
-          detailRequestsRef.current.add(target.id);
+          detailRequestsReference.current.add(target.id);
 
           getNote(target.id, target.collection_id)
             .then((payload) => {
-              detailRequestsRef.current.delete(target.id);
+              detailRequestsReference.current.delete(target.id);
 
               const note = payload.note as DomainTypes.Note | undefined;
 
-              if (!detailMountedRef.current || !note) {
+              if (!detailMountedReference.current || !note) {
                 return;
               }
 
@@ -190,7 +190,7 @@ const { getNote } = apiModule,
             })
             .catch(() => {
               // The projected note still paints; a later open retries.
-              detailRequestsRef.current.delete(target.id);
+              detailRequestsReference.current.delete(target.id);
             });
         });
       }, noteDetailPrefetchDelayMs);

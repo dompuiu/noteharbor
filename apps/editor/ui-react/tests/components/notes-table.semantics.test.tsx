@@ -24,7 +24,7 @@ var { makeCollection, makeNote } = fixturesModule,
       x: 0,
       y: 0,
     });
-    notesDb = [
+    notesDatabase = [
       note(1, "AAAA", {
         catalog_number: "Fr. 1",
         url: "https://example.test/aaaa",
@@ -33,14 +33,14 @@ var { makeCollection, makeNote } = fixturesModule,
       note(THIRD_NOTE_ID, "CCCC"),
     ];
     vi.mocked(getNotes).mockImplementation(async () => ({
-      notes: notesDb.map((entry) => ({ ...entry })),
+      notes: notesDatabase.map((entry) => ({ ...entry })),
     }));
     vi.mocked(getNote).mockImplementation(async (id) => ({
       note: { ...requireNotesNote(id) },
     }));
     vi.mocked(deleteNote).mockImplementation(async (id) => {
       const removed = requireNotesNote(id);
-      notesDb = notesDb.filter((entry) => entry.id !== id);
+      notesDatabase = notesDatabase.filter((entry) => entry.id !== id);
       return { note: removed };
     });
     vi.mocked(getTags).mockResolvedValue({ tags: [] });
@@ -57,7 +57,7 @@ const ROW_HEIGHT = 43,
     return makeNote({ denomination, display_order: id, id, ...overrides });
   },
   requireNotesNote = function requireNotesNote(id: number): DomainTypes.Note {
-    const found = notesDb.find((entry) => entry.id === id);
+    const found = notesDatabase.find((entry) => entry.id === id);
     if (!found) {
       throw new Error(`Missing note ${id}`);
     }
@@ -357,7 +357,7 @@ vi.mock("../../src/lib/use-virtualizer", () => ({
   }),
 }));
 
-let notesDb: DomainTypes.Note[];
+let notesDatabase: DomainTypes.Note[];
 
 class FakeResizeObserver {
   observe() {}

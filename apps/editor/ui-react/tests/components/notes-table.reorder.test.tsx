@@ -82,10 +82,10 @@ const { makeCollection, makeNote } = fixturesModule,
   },
   dragEvent = function dragEvent(
     type: string,
-    props: Record<string, unknown>,
+    properties: Record<string, unknown>,
   ): Event {
     const event = new Event(type, { bubbles: true, cancelable: true });
-    Object.assign(event, props);
+    Object.assign(event, properties);
     return event;
   },
   makeDataTransfer = function makeDataTransfer() {
@@ -229,10 +229,10 @@ const { makeCollection, makeNote } = fixturesModule,
   dispatchDrag = async function dispatchDrag(
     element: Element,
     type: string,
-    props: Record<string, unknown>,
+    properties: Record<string, unknown>,
   ) {
     await act(async () => {
-      element.dispatchEvent(dragEvent(type, props));
+      element.dispatchEvent(dragEvent(type, properties));
     });
   },
   dragHandleToTarget = async function dragHandleToTarget(

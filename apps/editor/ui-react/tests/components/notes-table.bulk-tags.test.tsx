@@ -38,14 +38,14 @@ var { makeCollection, makeNote, makeTag } = fixturesModule,
       y: 0,
     });
 
-    notesDb = [
+    notesDatabase = [
       note(1, "AAAA", ["Hoard", "Silver"]),
       note(2, "BBBB", ["Hoard"]),
       note(THIRD_NOTE_ID, "CCCC", ["For sale", "Hoard"]),
     ];
 
     vi.mocked(getNotes).mockImplementation(async () => ({
-      notes: [...notesDb],
+      notes: [...notesDatabase],
     }));
     vi.mocked(getTags).mockResolvedValue({
       tags: [
@@ -57,7 +57,7 @@ var { makeCollection, makeNote, makeTag } = fixturesModule,
       async ({ add, noteIds: ids, remove }) => {
         const removeKeys = new Set(remove.map((name) => name.toLowerCase()));
 
-        notesDb = notesDb.map((entry) => {
+        notesDatabase = notesDatabase.map((entry) => {
           if (!ids.includes(entry.id)) {
             return entry;
           }
@@ -78,7 +78,7 @@ var { makeCollection, makeNote, makeTag } = fixturesModule,
 
         return {
           notes: ids.flatMap((id) =>
-            notesDb.filter((entry) => entry.id === id),
+            notesDatabase.filter((entry) => entry.id === id),
           ),
         };
       },
@@ -772,7 +772,7 @@ const ROW_HEIGHT = 43,
           await expectFallbackTagsWithoutVocabulary(panel);
         }
 
-        expect(tagNames(notesDb[0])).toStrictEqual(["Hoard", "Silver"]);
+        expect(tagNames(notesDatabase[0])).toStrictEqual(["Hoard", "Silver"]);
       });
     });
   };
@@ -804,7 +804,7 @@ vi.mock("../../src/lib/use-virtualizer", () => ({
   }),
 }));
 
-let notesDb: DomainTypes.Note[] = [];
+let notesDatabase: DomainTypes.Note[] = [];
 
 class FakeResizeObserver {
   observe() {}

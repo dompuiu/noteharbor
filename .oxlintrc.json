@@ -407,9 +407,9 @@
     "unicorn-js/expiring-todo-comments": "error",
     "unicorn-js/isolated-functions": "error",
     // The ESLint logical-assignment-operators rule covers this.
-    "unicorn-js/logical-assignment-operators": "off",
+    "unicorn-js/logical-assignment-operators": "error",
     // Renaming existing identifiers is too invasive and breaks public names.
-    "unicorn-js/name-replacements": "off",
+    "unicorn-js/name-replacements": "error",
     "unicorn-js/no-accidental-bitwise-operator": "error",
     "unicorn-js/no-adjacent-block-comments": "error",
     "unicorn-js/no-array-concat-in-loop": "error",

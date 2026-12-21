@@ -3,7 +3,7 @@ import type DomainTypes from "./domain";
 // The callbacks and display options every showcase card grid shares. A Category
 // Section passes them through to its inline grid, so both levels keep one
 // Contract.
-export default interface ShowcaseGridActionProps {
+export default interface ShowcaseGridActionProperties {
   catalogLayout?: string;
   photoSize: string;
   reorderEnabled?: boolean;

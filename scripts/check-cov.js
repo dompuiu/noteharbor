@@ -96,14 +96,14 @@ const functions = {
       return rows.map((row) => coverageRow(row, baseline));
     },
     /**
-    @param {string[]} args
+    @param {string[]} arguments_
     @param {import("node:child_process").StdioOptions} [stdio]
     @returns {string}
     */
-    cargo: function cargo(args, stdio = ["inherit", "pipe", "inherit"]) {
-      return execFileSync("cargo", args, {
+    cargo: function cargo(arguments_, stdio = ["inherit", "pipe", "inherit"]) {
+      return execFileSync("cargo", arguments_, {
         encoding: "utf8",
-        env: coverageEnv(),
+        env: coverageEnvironment(),
         stdio,
       });
     },
@@ -120,15 +120,17 @@ const functions = {
       console.log("Coverage artifacts and stamp removed.");
     },
     /**
-    @param {string} [targetDir]
+    @param {string} [targetDirectory]
     @returns {NodeJS.ProcessEnv}
     */
-    coverageEnv: function coverageEnv(targetDir = COVERAGE_TARGET_PATH) {
-      const env = cargoEnv(process.env, targetDir);
+    coverageEnvironment: function coverageEnvironment(
+      targetDirectory = COVERAGE_TARGET_PATH,
+    ) {
+      const environment = cargoEnvironment(process.env, targetDirectory);
       // An exported `cargo-llvm-cov` target dir would send artifacts outside the one
       // This script cleans and reads.
-      delete env.CARGO_LLVM_COV_TARGET_DIR;
-      return env;
+      delete environment.CARGO_LLVM_COV_TARGET_DIR;
+      return environment;
     },
     /**
     @param {string} reportJson
@@ -272,7 +274,9 @@ const functions = {
     measureReport: function measureReport() {
       // Members must rebuild here too: their instrumented binaries embed this
       // Worktree's paths.
-      const cleaned = cleanWorkspaceMembers(coverageEnv(LLVM_TARGET_PATH));
+      const cleaned = cleanWorkspaceMembers(
+        coverageEnvironment(LLVM_TARGET_PATH),
+      );
       if (cleaned !== 0) {
         throw new Error("could not clean workspace members");
       }
@@ -532,16 +536,16 @@ const functions = {
     },
     /**
     @param {string} path
-    @param {string} dir
+    @param {string} directory
     @returns {string}
     */
-    testOwnerPath: function testOwnerPath(path, dir) {
-      const parent = dir.slice(0, dir.lastIndexOf("/")),
-        name = dir.slice(dir.lastIndexOf("/") + 1),
+    testOwnerPath: function testOwnerPath(path, directory) {
+      const parent = directory.slice(0, directory.lastIndexOf("/")),
+        name = directory.slice(directory.lastIndexOf("/") + 1),
         sibling = normalizePath(join(parent, `${name}.rs`)),
-        root = normalizePath(join(dir, "lib.rs"));
-      if (existsSync(join(dir, "mod.rs"))) {
-        return normalizePath(join(dir, "mod.rs"));
+        root = normalizePath(join(directory, "lib.rs"));
+      if (existsSync(join(directory, "mod.rs"))) {
+        return normalizePath(join(directory, "mod.rs"));
       }
       if (existsSync(sibling)) {
         return sibling;
@@ -627,7 +631,7 @@ const functions = {
     buildRows,
     cargo,
     clean,
-    coverageEnv,
+    coverageEnvironment,
     coverageFiles,
     coverageRow,
     createStamp,
@@ -669,7 +673,8 @@ const functions = {
     writeBaseline,
     writeStamp,
   } = functions,
-  { cargoEnv, cleanWorkspaceMembers, resolveTargetDir } = cargoCache,
+  { cargoEnvironment, cleanWorkspaceMembers, resolveTargetDirectory } =
+    cargoCache,
   { dirname, join, relative } = nodePath,
   PACKAGE = "editor_server_rust",
   OVERALL_FLOOR = 95,
@@ -698,7 +703,11 @@ const functions = {
     .update(ROOT)
     .digest("hex")
     .slice(0, WORKTREE_KEY_LENGTH),
-  COVERAGE_TARGET_PATH = join(resolveTargetDir(), "coverage", WORKTREE_KEY),
+  COVERAGE_TARGET_PATH = join(
+    resolveTargetDirectory(),
+    "coverage",
+    WORKTREE_KEY,
+  ),
   LLVM_TARGET_PATH = join(COVERAGE_TARGET_PATH, "llvm-cov-target"),
   KEY_PATHS = [
     "apps/editor/server-rust/**/*.rs",

@@ -77,7 +77,7 @@ const { makeImage, makeNote, makeShowcaseNode } = fixturesModule,
     siblingTrayNodeId?: number;
   } = {}) {
     const section = document.createElement("section"),
-      sectionRef = { current: section },
+      sectionReference = { current: section },
       wrapper = ({ children }: { children: ReactNode }) => (
         <MemoryRouter initialEntries={[initialEntry]}>{children}</MemoryRouter>
       ),
@@ -87,7 +87,7 @@ const { makeImage, makeNote, makeShowcaseNode } = fixturesModule,
           preview: useShowcasePreview({
             loading,
             nodes,
-            sectionRef,
+            sectionRef: sectionReference,
             siblingTrayNodeId,
           }),
         }),

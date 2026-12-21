@@ -2,10 +2,11 @@ import { StrictMode, memo, useState } from "react";
 import { describe, expect, test } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import runWithSetupModule from "../support/run-with-setup";
-import tablePerfOverlayModule from "../../src/components/table-perf-overlay";
+import tablePerformanceOverlayModule from "../../src/components/table-performance-overlay";
 import userEvent from "@testing-library/user-event";
 
-const { PERF_ROWS_KEY, TablePerfOverlay } = tablePerfOverlayModule,
+const { PERF_ROWS_KEY, TablePerformanceOverlay } =
+    tablePerformanceOverlayModule,
   setupTest = function setupTest(
     registerCleanup: (cleanup: () => void) => void,
   ): void {
@@ -86,9 +87,9 @@ describe("table perf overlay", () => {
     await runWithSetupModule(setupTest, async () => {
       const user = userEvent.setup(),
         { container } = render(
-          <TablePerfOverlay>
+          <TablePerformanceOverlay>
             <Probe />
-          </TablePerfOverlay>,
+          </TablePerformanceOverlay>,
         );
 
       expect(
@@ -117,9 +118,9 @@ describe("table perf overlay", () => {
     await runWithSetupModule(setupTest, async () => {
       const user = userEvent.setup(),
         { container } = render(
-          <TablePerfOverlay>
+          <TablePerformanceOverlay>
             <BurstProbe />
-          </TablePerfOverlay>,
+          </TablePerformanceOverlay>,
         );
 
       await waitFor(() => {
@@ -148,9 +149,9 @@ describe("table perf overlay", () => {
       const user = userEvent.setup(),
         { container } = render(
           <StrictMode>
-            <TablePerfOverlay>
+            <TablePerformanceOverlay>
               <StableProbe />
-            </TablePerfOverlay>
+            </TablePerformanceOverlay>
           </StrictMode>,
         );
 
@@ -173,9 +174,9 @@ describe("table perf overlay", () => {
 
     await runWithSetupModule(setupTest, async () => {
       const { unmount } = render(
-        <TablePerfOverlay>
+        <TablePerformanceOverlay>
           <Probe />
-        </TablePerfOverlay>,
+        </TablePerformanceOverlay>,
       );
 
       expect(globalThis[PERF_ROWS_KEY]).toBeInstanceOf(Set);

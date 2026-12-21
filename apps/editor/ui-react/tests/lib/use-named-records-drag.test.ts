@@ -60,7 +60,7 @@ const DEFAULT_ROW_HEIGHT = 40,
     const row = document.createElement("tr");
     row.getBoundingClientRect = () => rect();
     {
-      const rowRefs = { current: new Map([[1, row]]) },
+      const rowReferences = { current: new Map([[1, row]]) },
         onError = vi.fn(),
         onReorder = vi.fn(async () => {}),
         releaseFocusLatch = vi.fn(),
@@ -71,7 +71,7 @@ const DEFAULT_ROW_HEIGHT = 40,
             onReorder,
             records,
             releaseFocusLatch,
-            rowRefs,
+            rowRefs: rowReferences,
             ...overrides,
           }),
         );

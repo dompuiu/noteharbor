@@ -17,7 +17,7 @@ const { makeCondition, parseFilterInput } = tableFiltersModule,
   // The two sides a preview can show, in walk order.
   previewKinds = ["front", "back"] as const,
   validPreviewKinds = new Set<string>(previewKinds),
-  slideshowFilterParamPrefix = "f_",
+  slideshowFilterParameterPrefix = "f_",
   emptyTableRoute = function emptyTableRoute(): TableRoute {
     return {
       afterId: undefined,
@@ -108,31 +108,31 @@ const { makeCondition, parseFilterInput } = tableFiltersModule,
     }
     return;
   },
-  slideshowFilterParamName = function slideshowFilterParamName(
+  slideshowFilterParameterName = function slideshowFilterParameterName(
     key: string,
   ): string {
-    return `${slideshowFilterParamPrefix}${key}`;
+    return `${slideshowFilterParameterPrefix}${key}`;
   },
   slideshowFilterRawValue = function slideshowFilterRawValue(
-    params: URLSearchParams,
+    parameters: URLSearchParams,
     key: string,
   ): string {
-    return String(params.get(slideshowFilterParamName(key)) ?? "");
+    return String(parameters.get(slideshowFilterParameterName(key)) ?? "");
   },
   parseSlideshowFilters = function parseSlideshowFilters(
-    params: URLSearchParams,
+    parameters: URLSearchParams,
   ): Record<string, string> | undefined {
-    const hasFilterParam = slideshowFilterKeys.some((key) =>
-        params.has(slideshowFilterParamName(key)),
+    const hasFilterParameter = slideshowFilterKeys.some((key) =>
+        parameters.has(slideshowFilterParameterName(key)),
       ),
       filters: Record<string, string> = {};
 
-    if (!hasFilterParam) {
+    if (!hasFilterParameter) {
       return;
     }
 
     for (const key of slideshowFilterKeys) {
-      const value = slideshowFilterRawValue(params, key);
+      const value = slideshowFilterRawValue(parameters, key);
 
       if (value.trim()) {
         filters[key] = value;
@@ -168,12 +168,12 @@ const { makeCondition, parseFilterInput } = tableFiltersModule,
     return normalized || undefined;
   },
   parseCreateHash = function parseCreateHash(
-    params: URLSearchParams,
+    parameters: URLSearchParams,
   ): TableRoute {
     return {
       ...emptyTableRoute(),
-      afterId: parsePositiveInteger(params.get("after")),
-      beforeId: parsePositiveInteger(params.get("before")),
+      afterId: parsePositiveInteger(parameters.get("after")),
+      beforeId: parsePositiveInteger(parameters.get("before")),
       kind: "create",
     };
   },
@@ -186,16 +186,16 @@ const { makeCondition, parseFilterInput } = tableFiltersModule,
     return;
   },
   parseSlideshowConditions = function parseSlideshowConditions(
-    params: URLSearchParams,
+    parameters: URLSearchParams,
   ): DomainTypes.FilterCondition[] | undefined {
-    if (params.has("fc")) {
-      return parseConditionsParam(params.get("fc"));
+    if (parameters.has("fc")) {
+      return parseConditionsParam(parameters.get("fc"));
     }
     return;
   },
   parseSlideshowHash = function parseSlideshowHash(
     segments: string[],
-    params: URLSearchParams,
+    parameters: URLSearchParams,
   ): TableRoute {
     const noteId = parsePositiveInteger(segments[1]);
 
@@ -207,15 +207,17 @@ const { makeCondition, parseFilterInput } = tableFiltersModule,
       ...emptyTableRoute(),
       kind: "slideshow",
       noteId,
-      overlayCreate: params.get("overlay") === "create",
-      overlayEdit: params.get("overlay") === "edit",
+      overlayCreate: parameters.get("overlay") === "create",
+      overlayEdit: parameters.get("overlay") === "edit",
       previewKind: parsePreviewKind(segments),
-      slideshowCollectionId: parsePositiveInteger(params.get("collection")),
-      slideshowConditions: parseSlideshowConditions(params),
-      slideshowFilters: parseSlideshowFilters(params),
-      slideshowQuery: parseSlideshowQuery(params.get("q")),
-      slideshowSortDirection: parseSlideshowSortDirection(params.get("dir")),
-      slideshowSortKey: parseSlideshowSortKey(params.get("sort")),
+      slideshowCollectionId: parsePositiveInteger(parameters.get("collection")),
+      slideshowConditions: parseSlideshowConditions(parameters),
+      slideshowFilters: parseSlideshowFilters(parameters),
+      slideshowQuery: parseSlideshowQuery(parameters.get("q")),
+      slideshowSortDirection: parseSlideshowSortDirection(
+        parameters.get("dir"),
+      ),
+      slideshowSortKey: parseSlideshowSortKey(parameters.get("sort")),
     };
   },
   parseEditedHash = function parseEditedHash(
@@ -237,14 +239,14 @@ const { makeCondition, parseFilterInput } = tableFiltersModule,
   ): TableRoute {
     const [rawPath, rawQuery = ""] = normalizedHash.split("?", 2),
       segments = rawPath.split("/").filter(Boolean),
-      params = new URLSearchParams(rawQuery);
+      parameters = new URLSearchParams(rawQuery);
 
     if (segments[0] === "new") {
-      return parseCreateHash(params);
+      return parseCreateHash(parameters);
     }
 
     if (segments[0] === "slideshow") {
-      return parseSlideshowHash(segments, params);
+      return parseSlideshowHash(segments, parameters);
     }
 
     return emptyTableRoute();
@@ -258,75 +260,77 @@ const { makeCondition, parseFilterInput } = tableFiltersModule,
 
     return parseEditedHash(normalizedHash) ?? parseHashSegments(normalizedHash);
   },
-  hashQuerySuffix = function hashQuerySuffix(params: URLSearchParams): string {
-    const query = params.toString();
+  hashQuerySuffix = function hashQuerySuffix(
+    parameters: URLSearchParams,
+  ): string {
+    const query = parameters.toString();
     if (query) {
       return `?${query}`;
     }
     return "";
   },
   buildCreateHash = function buildCreateHash(route: TableRouteInput): string {
-    const params = new URLSearchParams();
+    const parameters = new URLSearchParams();
 
     if (route.afterId) {
-      params.set("after", String(route.afterId));
+      parameters.set("after", String(route.afterId));
     } else if (route.beforeId) {
-      params.set("before", String(route.beforeId));
+      parameters.set("before", String(route.beforeId));
     }
 
-    return `#new${hashQuerySuffix(params)}`;
+    return `#new${hashQuerySuffix(parameters)}`;
   },
-  setSlideshowOverlayParam = function setSlideshowOverlayParam(
-    params: URLSearchParams,
+  setSlideshowOverlayParameter = function setSlideshowOverlayParameter(
+    parameters: URLSearchParams,
     route: TableRouteInput,
   ): void {
     if (route.overlayEdit) {
-      params.set("overlay", "edit");
+      parameters.set("overlay", "edit");
       return;
     }
     if (route.overlayCreate) {
-      params.set("overlay", "create");
+      parameters.set("overlay", "create");
     }
   },
-  setSlideshowCollectionParam = function setSlideshowCollectionParam(
-    params: URLSearchParams,
+  setSlideshowCollectionParameter = function setSlideshowCollectionParameter(
+    parameters: URLSearchParams,
     route: TableRouteInput,
   ): void {
     if (Number.isInteger(route.slideshowCollectionId)) {
-      params.set("collection", String(route.slideshowCollectionId));
+      parameters.set("collection", String(route.slideshowCollectionId));
     }
   },
-  setSlideshowConditionsParam = function setSlideshowConditionsParam(
-    params: URLSearchParams,
+  setSlideshowConditionsParameter = function setSlideshowConditionsParameter(
+    parameters: URLSearchParams,
     route: TableRouteInput,
   ): void {
     if (route.slideshowConditions) {
-      params.set("fc", serializeConditions(route.slideshowConditions));
+      parameters.set("fc", serializeConditions(route.slideshowConditions));
     }
   },
-  setSlideshowSortParams = function setSlideshowSortParams(
-    params: URLSearchParams,
+  setSlideshowSortParameters = function setSlideshowSortParameters(
+    parameters: URLSearchParams,
     route: TableRouteInput,
   ): void {
     if (route.slideshowSortKey) {
-      params.set("sort", String(route.slideshowSortKey));
+      parameters.set("sort", String(route.slideshowSortKey));
     }
 
     if (route.slideshowSortDirection) {
-      params.set("dir", String(route.slideshowSortDirection));
+      parameters.set("dir", String(route.slideshowSortDirection));
     }
   },
-  buildSlideshowParams = function buildSlideshowParams(
+  buildSlideshowParameters = function buildSlideshowParameters(
     route: TableRouteInput,
   ): URLSearchParams {
-    const params = new URLSearchParams();
+    const parameters = new URLSearchParams();
 
-    setSlideshowOverlayParam(params, route);
-    setSlideshowCollectionParam(params, route);
-    setSlideshowConditionsParam(params, route);
-    setSlideshowSortParams(params, route);
+    setSlideshowOverlayParameter(parameters, route);
+    setSlideshowCollectionParameter(parameters, route);
+    setSlideshowConditionsParameter(parameters, route);
+    setSlideshowSortParameters(parameters, route);
 
-    return params;
+    return parameters;
   },
   buildSlideshowPath = function buildSlideshowPath(
     route: TableRouteInput,
@@ -343,8 +347,8 @@ const { makeCondition, parseFilterInput } = tableFiltersModule,
     route: TableRouteInput,
   ): string {
     const path = buildSlideshowPath(route),
-      params = buildSlideshowParams(route);
-    return `${path}${hashQuerySuffix(params)}`;
+      parameters = buildSlideshowParameters(route);
+    return `${path}${hashQuerySuffix(parameters)}`;
   },
   buildTableHash = function buildTableHash(route?: TableRouteInput): string {
     if (!route || route.kind === "table") {

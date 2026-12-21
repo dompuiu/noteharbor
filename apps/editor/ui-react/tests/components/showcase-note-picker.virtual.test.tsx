@@ -85,8 +85,8 @@ vi.mock("../../src/lib/use-virtualizer", () => ({
           item.index >= virtualWindow.start && item.index < virtualWindow.end,
       ),
     measureElement: () => {},
-    scrollToIndex: (...args: [number, { align?: string }?]) =>
-      virtualWindow.scrollToIndex?.(...args),
+    scrollToIndex: (...arguments_: [number, { align?: string }?]) =>
+      virtualWindow.scrollToIndex?.(...arguments_),
     scrollToOffset: () => {},
   }),
 }));
@@ -117,7 +117,7 @@ vi.mock("../../src/lib/use-virtualizer", () => ({
       });
     },
     renderPicker = function renderPicker(
-      props: Partial<ComponentProps<typeof ShowcaseNotePicker>> = {},
+      properties: Partial<ComponentProps<typeof ShowcaseNotePicker>> = {},
     ) {
       return render(
         <MemoryRouter>
@@ -126,7 +126,7 @@ vi.mock("../../src/lib/use-virtualizer", () => ({
             node={makeShowcaseNode({ children: [], id: 10, name: "Group" })}
             onAdd={vi.fn()}
             onClose={vi.fn()}
-            {...props}
+            {...properties}
           />
         </MemoryRouter>,
       );
@@ -155,9 +155,9 @@ vi.mock("../../src/lib/use-virtualizer", () => ({
       });
     },
     renderAndOpenPicker = async function renderAndOpenPicker(
-      props: Partial<ComponentProps<typeof ShowcaseNotePicker>> = {},
+      properties: Partial<ComponentProps<typeof ShowcaseNotePicker>> = {},
     ): Promise<HTMLElement> {
-      renderPicker(props);
+      renderPicker(properties);
 
       return screen.findByRole("dialog", { name: "Add notes" });
     },

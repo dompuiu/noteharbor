@@ -30,7 +30,7 @@ interface UseCollectionRenameOptions {
 }
 
 const useRenameFieldFocus = function useRenameFieldFocus(
-    fieldRef: RefObject<HTMLInputElement | null>,
+    fieldReference: RefObject<HTMLInputElement | null>,
     isActive: boolean,
   ) {
     useEffect(() => {
@@ -38,7 +38,7 @@ const useRenameFieldFocus = function useRenameFieldFocus(
         return;
       }
 
-      const field = fieldRef.current;
+      const field = fieldReference.current;
 
       if (!field) {
         return;
@@ -46,26 +46,7 @@ const useRenameFieldFocus = function useRenameFieldFocus(
 
       field.focus();
       field.select();
-    }, [isActive, fieldRef]);
-  },
-  useRestoreTitleFocus = function useRestoreTitleFocus(
-    wasRenamingCollectionRef: RefObject<boolean>,
-    isRenamingCollection: boolean,
-    collectionTitleButtonRef: RefObject<HTMLButtonElement | null>,
-  ) {
-    useEffect(() => {
-      // Closing the field hands focus back to the title: saving, cancelling and a
-      // Dismissed confirm all unmount the control that had focus.
-      if (wasRenamingCollectionRef.current && !isRenamingCollection) {
-        collectionTitleButtonRef.current?.focus();
-      }
-
-      wasRenamingCollectionRef.current = isRenamingCollection;
-    }, [
-      collectionTitleButtonRef,
-      isRenamingCollection,
-      wasRenamingCollectionRef,
-    ]);
+    }, [isActive, fieldReference]);
   },
   useCollectionSwitchReset = function useCollectionSwitchReset(
     collectionId: number | undefined,
@@ -95,30 +76,38 @@ const useRenameFieldFocus = function useRenameFieldFocus(
     onRenameCollection,
     onSaveNewCollection,
   }: UseCollectionRenameOptions) {
-    const collectionNameFieldRef = useRef<HTMLInputElement | null>(null),
+    const collectionNameFieldReference = useRef<HTMLInputElement | null>(null),
       // Inline collection rename in the view header. Edit mode keeps its own
       // Draft and form props; this state is only ever used from the view route.
       [renamingCollection, setRenamingCollection] = useState(false),
       [collectionRenameDraft, setCollectionRenameDraft] = useState(""),
       [collectionActionError, setCollectionActionError] = useState(""),
       [savingCollectionRename, setSavingCollectionRename] = useState(false),
-      collectionRenameFieldRef = useRef<HTMLInputElement | null>(null),
-      collectionTitleButtonRef = useRef<HTMLButtonElement | null>(null),
+      collectionRenameFieldReference = useRef<HTMLInputElement | null>(null),
+      collectionTitleButtonReference = useRef<HTMLButtonElement | null>(null),
       collectionRenameErrorId = useId(),
-      wasRenamingCollectionRef = useRef<boolean>(false),
+      wasRenamingCollectionReference = useRef<boolean>(false),
       // A not-yet-saved collection has no view to rename: its header is the
       // Draft form from the start, focused so the name can be typed at once.
       showingNewCollectionForm = isNewCollection;
 
     // Inline rename lands the cursor in the title field, selected, so the name
     // Can be retyped at once. `e` from the table opens this same state.
-    useRenameFieldFocus(collectionNameFieldRef, showingNewCollectionForm);
-    useRenameFieldFocus(collectionRenameFieldRef, renamingCollection);
-    useRestoreTitleFocus(
-      wasRenamingCollectionRef,
+    useRenameFieldFocus(collectionNameFieldReference, showingNewCollectionForm);
+    useRenameFieldFocus(collectionRenameFieldReference, renamingCollection);
+    useEffect(() => {
+      // Closing the field hands focus back to the title: saving, cancelling and a
+      // Dismissed confirm all unmount the control that had focus.
+      if (wasRenamingCollectionReference.current && !renamingCollection) {
+        collectionTitleButtonReference.current?.focus();
+      }
+
+      wasRenamingCollectionReference.current = renamingCollection;
+    }, [
+      collectionTitleButtonReference,
       renamingCollection,
-      collectionTitleButtonRef,
-    );
+      wasRenamingCollectionReference,
+    ]);
     useCollectionSwitchReset(collectionId, () => {
       setRenamingCollection(false);
       setCollectionRenameDraft("");
@@ -238,7 +227,7 @@ const useRenameFieldFocus = function useRenameFieldFocus(
             );
 
             if (!confirmed) {
-              collectionTitleButtonRef.current?.focus();
+              collectionTitleButtonReference.current?.focus();
               return;
             }
 
@@ -255,11 +244,11 @@ const useRenameFieldFocus = function useRenameFieldFocus(
       return {
         cancelCollectionRename,
         collectionActionError,
-        collectionNameFieldRef,
+        collectionNameFieldRef: collectionNameFieldReference,
         collectionRenameDraft,
         collectionRenameErrorId,
-        collectionRenameFieldRef,
-        collectionTitleButtonRef,
+        collectionRenameFieldRef: collectionRenameFieldReference,
+        collectionTitleButtonRef: collectionTitleButtonReference,
         handleCollectionRenameKeyDown,
         handleDeleteCollectionAction,
         handleNewCollectionNameKeyDown,

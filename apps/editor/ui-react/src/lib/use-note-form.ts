@@ -380,13 +380,13 @@ const {
       [saving, setSaving] = useState(false),
       [error, setError] = useState(""),
       [saveAnnouncement, setSaveAnnouncement] = useState(""),
-      formRef = useRef<NoteFormState>(form),
-      firstFieldRef = useRef<HTMLInputElement | null>(null),
-      formElementRef = useRef<HTMLFormElement | null>(null),
-      saveIntentRef = useRef<SaveIntent>("stay"),
+      formReference = useRef<NoteFormState>(form),
+      firstFieldReference = useRef<HTMLInputElement | null>(null),
+      formElementReference = useRef<HTMLFormElement | null>(null),
+      saveIntentReference = useRef<SaveIntent>("stay"),
       images = useNoteImages({ denomination: form.denomination }),
       scrape = useNoteScrape({
-        formRef,
+        formRef: formReference,
         setForm,
         setPendingScrapedImages: images.setPendingScrapedImages,
       }),
@@ -427,7 +427,7 @@ const {
     useDirtyEffects({
       dirty,
       form,
-      formRef,
+      formRef: formReference,
       imagePreviewKey: images.imagePreviewKey,
       onDirtyChange,
       onImagePreviewChange,
@@ -459,7 +459,12 @@ const {
       setSuggestions,
       sourceCollectionSelected,
     });
-    useReadyEffects({ firstFieldRef, loading, noteId, onReady });
+    useReadyEffects({
+      firstFieldRef: firstFieldReference,
+      loading,
+      noteId,
+      onReady,
+    });
 
     {
       const handleFieldChange = function handleFieldChange(
@@ -486,8 +491,8 @@ const {
         handleCopyNoteDetails =
           async function handleCopyNoteDetails(): Promise<void> {
             let formData;
-            if (formElementRef.current) {
-              formData = new FormData(formElementRef.current);
+            if (formElementReference.current) {
+              formData = new FormData(formElementReference.current);
             } else {
               formData = undefined;
             }
@@ -557,7 +562,7 @@ const {
             }
           },
         setSaveIntent = function setSaveIntent(intent: SaveIntent): void {
-          saveIntentRef.current = intent;
+          saveIntentReference.current = intent;
         },
         // Landing in another collection: the default is to show it there, while the
         // Checkbox's opt-out reports the change here. The edit-move and
@@ -587,7 +592,7 @@ const {
           if (onSaveSuccess) {
             onSaveSuccess({
               collection,
-              intent: saveIntentRef.current,
+              intent: saveIntentReference.current,
               message,
               note,
             });
@@ -775,7 +780,7 @@ const {
                 selectedCollectionId,
                 targetCollectionId,
               }),
-              intent = saveIntentRef.current;
+              intent = saveIntentReference.current;
             completeSavedNote({
               destinationName,
               intent,
@@ -813,9 +818,9 @@ const {
         collections,
         dirty,
         error,
-        firstFieldRef,
+        firstFieldRef: firstFieldReference,
         form,
-        formElementRef,
+        formElementRef: formElementReference,
         handleCopyNoteDetails,
         handleFieldChange,
         handleOwnedChange,

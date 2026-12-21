@@ -60,7 +60,7 @@ interface ActionsMenuItem {
   separated?: boolean;
 }
 
-interface NoteRowProps {
+interface NoteRowProperties {
   canMove: boolean;
   canMoveDown: boolean;
   canMoveUp: boolean;
@@ -81,7 +81,7 @@ interface NoteRowProps {
   totalColumnCount: number;
 }
 
-interface TableDropPlaceholderRowProps {
+interface TableDropPlaceholderRowProperties {
   totalColumnCount: number;
 }
 
@@ -156,7 +156,7 @@ const { gradeTier, noteField } = tableColumnsModule,
   },
   TableDropPlaceholderRow = function TableDropPlaceholderRow({
     totalColumnCount,
-  }: TableDropPlaceholderRowProps) {
+  }: TableDropPlaceholderRowProperties) {
     return (
       <tr className="table-drop-placeholder-row" aria-hidden="true">
         <td className="table-drop-placeholder-cell" colSpan={totalColumnCount}>
@@ -184,19 +184,19 @@ const { gradeTier, noteField } = tableColumnsModule,
     reorderRail,
     showGutter,
     totalColumnCount,
-  }: NoteRowProps) {
+  }: NoteRowProperties) {
     // The dev readout counts the distinct rows that ran in the current commit.
     // Its set lives on a global that exists only while the readout is mounted,
     // So the optional call costs nothing when the readout is off and the whole
     // Branch is dropped from production builds.
     if (import.meta.env.DEV) {
-      const perfRows = (
+      const performanceRows = (
         globalThis as typeof globalThis & {
-          __noteHarborPerfRows?: Set<number>;
+          __noteHarborPerformanceRows?: Set<number>;
         }
-      ).__noteHarborPerfRows;
+      ).__noteHarborPerformanceRows;
 
-      perfRows?.add(note.id);
+      performanceRows?.add(note.id);
     }
 
     const isZebra = index % 2 === 1,
@@ -206,16 +206,23 @@ const { gradeTier, noteField } = tableColumnsModule,
       // Out of a 56px box is worse than the dash every other empty cell shows.
       // Remembering the failed source instead of a boolean lets a refetched note
       // (whose image path carries a new version) try again.
-      [failedThumbSrc, setFailedThumbSrc] = useState<string | undefined>(),
+      [failedThumbSource, setFailedThumbSource] = useState<
+        string | undefined
+      >(),
       isThumbFailed =
-        failedThumbSrc != undefined && failedThumbSrc === model.frontThumb,
-      rowRef = function rowRef(element: HTMLTableRowElement | null) {
+        failedThumbSource != undefined &&
+        failedThumbSource === model.frontThumb,
+      rowReference = function rowReference(
+        element: HTMLTableRowElement | null,
+      ) {
         handlers.onRowElement(note.id, element);
       },
-      thumbWrapRef = function thumbWrapRef(element: HTMLSpanElement | null) {
+      thumbWrapReference = function thumbWrapReference(
+        element: HTMLSpanElement | null,
+      ) {
         handlers.onThumbElement(note.id, element);
       },
-      actionsRef = function actionsRef(
+      actionsReference = function actionsReference(
         instance: TableViewTypes.ActionsMenuHandle | null,
       ) {
         handlers.onActionsRef(note.id, instance);
@@ -314,14 +321,14 @@ const { gradeTier, noteField } = tableColumnsModule,
               onFocus={() => handlers.onThumbEnter(note.id)}
               onMouseEnter={() => handlers.onThumbEnter(note.id)}
               onMouseLeave={() => handlers.onThumbLeave(note.id)}
-              ref={thumbWrapRef}
+              ref={thumbWrapReference}
             >
               <img
                 alt={`${noteLabel} front`}
                 className="table-thumb"
                 decoding="async"
                 loading="lazy"
-                onError={() => setFailedThumbSrc(model.frontThumb)}
+                onError={() => setFailedThumbSource(model.frontThumb)}
                 src={model.frontThumb}
               />
             </span>
@@ -534,7 +541,7 @@ const { gradeTier, noteField } = tableColumnsModule,
             <ActionsMenu
               items={items}
               label={`Actions for ${noteLabel}`}
-              ref={actionsRef}
+              ref={actionsReference}
               shortcut="o"
             />
           </td>
@@ -597,7 +604,7 @@ const { gradeTier, noteField } = tableColumnsModule,
           onKeyDown={(event) => handlers.onRowKeyDown(note, event)}
           onMouseDown={() => handlers.onRowMouseDown()}
           onMouseUp={() => handlers.onRowMouseUp()}
-          ref={rowRef}
+          ref={rowReference}
           tabIndex={0}
         >
           {columns.map((column) => (

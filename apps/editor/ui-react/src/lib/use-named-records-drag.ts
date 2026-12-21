@@ -37,14 +37,14 @@ const { dropPlacementAt, droppedOrder } = reorderIdsModule,
         NamedRecordDropTarget | undefined
       >(),
       // The floating clone shown under the pointer while a row is dragged.
-      dragPreviewRef = useRef<HTMLElement | undefined>(undefined),
+      dragPreviewReference = useRef<HTMLElement | undefined>(undefined),
       clearPreview = function clearPreview() {
-        if (!dragPreviewRef.current) {
+        if (!dragPreviewReference.current) {
           return;
         }
 
-        dragPreviewRef.current.remove();
-        dragPreviewRef.current = undefined;
+        dragPreviewReference.current.remove();
+        dragPreviewReference.current = undefined;
       },
       clearDrag = function clearDrag() {
         clearPreview();
@@ -64,7 +64,7 @@ const { dropPlacementAt, droppedOrder } = reorderIdsModule,
         preview.classList.add("table-drag-preview");
         preview.style.width = `${row.getBoundingClientRect().width}px`;
         document.body.append(preview);
-        dragPreviewRef.current = preview;
+        dragPreviewReference.current = preview;
         event.dataTransfer.setDragImage(
           preview,
           DRAG_PREVIEW_OFFSET,

@@ -18,9 +18,9 @@ const panel = function panel() {
     container: HTMLElement,
     options: Parameters<typeof useFocusTrap>[1] = {},
   ) {
-    const ref = createRef<HTMLElement>();
-    ref.current = container;
-    return renderHook(() => useFocusTrap(ref, options));
+    const reference = createRef<HTMLElement>();
+    reference.current = container;
+    return renderHook(() => useFocusTrap(reference, options));
   },
   setup = function setup(options: Parameters<typeof useFocusTrap>[1] = {}) {
     const { container, first, last } = panel(),
@@ -124,10 +124,10 @@ describe("useFocusTrap", () => {
     const container = document.createElement("div");
     document.body.append(container);
     {
-      const ref = createRef<HTMLElement>();
-      ref.current = container;
+      const reference = createRef<HTMLElement>();
+      reference.current = container;
       {
-        const { result } = renderHook(() => useFocusTrap(ref)),
+        const { result } = renderHook(() => useFocusTrap(reference)),
           event = new KeyboardEvent("keydown", {
             cancelable: true,
             key: "Tab",

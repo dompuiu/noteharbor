@@ -12,7 +12,7 @@ const VARIANT_CLASS: Record<GhostAddVariant, string> = {
     label,
     onClick,
     variant = "bar",
-  }: ShowcaseGhostAddProps) {
+  }: ShowcaseGhostAddProperties) {
     const hintId = useId(),
       className = ["showcase-ghost-add", VARIANT_CLASS[variant]]
         .filter(Boolean)
@@ -51,7 +51,7 @@ const VARIANT_CLASS: Record<GhostAddVariant, string> = {
 // Closes a grid; the centered variant sits inside the empty-state box. Keeping
 // The markup here means the label, hint, and plus never drift between the two
 // Entry points.
-interface ShowcaseGhostAddProps {
+interface ShowcaseGhostAddProperties {
   ariaLabel: string;
   hint?: string;
   label: string;

@@ -123,16 +123,16 @@ const {
           }
         | undefined
       >(),
-      imagePreviewOpenRef = useRef(false),
-      editorDirtyRef = useRef(false),
-      toastHostRef = useToastHost(),
+      imagePreviewOpenReference = useRef(false),
+      editorDirtyReference = useRef(false),
+      toastHostReference = useToastHost(),
       {
         confirm,
         dialog: confirmDialog,
         isOpen: confirmOpen,
       } = useConfirmation(),
       handleEditorDirtyChange = useCallback((isDirty: boolean) => {
-        editorDirtyRef.current = isDirty;
+        editorDirtyReference.current = isDirty;
       }, []),
       { savedSort, setSavedSort, setVisibleColumnKeys, visibleColumnKeys } =
         useAllNotesTableState(),
@@ -237,7 +237,7 @@ const {
           visibleNotes,
         }),
         handleCloseEditNote = useCallback(() => {
-          imagePreviewOpenRef.current = false;
+          imagePreviewOpenReference.current = false;
           setEditingNote(undefined);
         }, [setEditingNote]),
         guardEditNoteExit = useCallback(
@@ -246,7 +246,7 @@ const {
               return;
             }
 
-            if (!editorDirtyRef.current) {
+            if (!editorDirtyReference.current) {
               action();
               return;
             }
@@ -324,11 +324,11 @@ const {
             route.openSlideshow(note.id);
           },
           handleAddNote = function handleAddNote() {
-            imagePreviewOpenRef.current = false;
+            imagePreviewOpenReference.current = false;
             setCreatingNote(true);
           },
           handleCloseCreateNote = function handleCloseCreateNote() {
-            imagePreviewOpenRef.current = false;
+            imagePreviewOpenReference.current = false;
             setCreatingNote(false);
           },
           handleEditNote = function handleEditNote(noteId: number) {
@@ -340,7 +340,7 @@ const {
               return;
             }
 
-            imagePreviewOpenRef.current = false;
+            imagePreviewOpenReference.current = false;
             setEditingNote({ collectionId: note.collection_id, id: noteId });
           },
           handleEditNoteSaved = function handleEditNoteSaved({
@@ -348,13 +348,13 @@ const {
           }: SaveSuccessResult) {
             if (intent !== "stay") {
               handleCloseEditNote();
-              toastHostRef?.current?.show("Note saved", "success");
+              toastHostReference?.current?.show("Note saved", "success");
             }
 
             reload();
           },
           handleCreateNoteSaved = function handleCreateNoteSaved() {
-            imagePreviewOpenRef.current = false;
+            imagePreviewOpenReference.current = false;
             setCreatingNote(false);
             reload();
           },
@@ -426,7 +426,7 @@ const {
           }
 
           const handleKeyDown = function handleKeyDown(event: KeyboardEvent) {
-            if (event.key !== "Escape" || imagePreviewOpenRef.current) {
+            if (event.key !== "Escape" || imagePreviewOpenReference.current) {
               return;
             }
 
@@ -476,7 +476,7 @@ const {
                   noteId={undefined}
                   onCancel={handleCloseCreateNote}
                   onImagePreviewChange={(isOpen: boolean) => {
-                    imagePreviewOpenRef.current = isOpen;
+                    imagePreviewOpenReference.current = isOpen;
                   }}
                   onSaveSuccess={handleCreateNoteSaved}
                   overlay
@@ -494,7 +494,7 @@ const {
                   onCancel={() => guardEditNoteExit(handleCloseEditNote)}
                   onDirtyChange={handleEditorDirtyChange}
                   onImagePreviewChange={(isOpen: boolean) => {
-                    imagePreviewOpenRef.current = isOpen;
+                    imagePreviewOpenReference.current = isOpen;
                   }}
                   onSaveSuccess={handleEditNoteSaved}
                   overlay

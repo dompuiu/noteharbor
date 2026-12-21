@@ -55,11 +55,13 @@ const functions = {
         matcher = ignore().add(patterns);
       return {
         isIgnored(file) {
-          const rel = relative(root, resolve(root, file)).split(sep).join("/");
-          if (rel === "" || rel === ".." || rel.startsWith("../")) {
+          const related = relative(root, resolve(root, file))
+            .split(sep)
+            .join("/");
+          if (related === "" || related === ".." || related.startsWith("../")) {
             return false;
           }
-          return matcher.ignores(rel);
+          return matcher.ignores(related);
         },
         options,
       };

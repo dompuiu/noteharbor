@@ -55,11 +55,11 @@ const { getNotes, getTags } = apiModule,
       >(),
       [destinationNotesLoading, setDestinationNotesLoading] = useState(false),
       [destinationNotesError, setDestinationNotesError] = useState(""),
-      destinationRequestRef = useRef(0),
+      destinationRequestReference = useRef(0),
       sourceCollectionSelected = Number.isInteger(selectedCollectionId);
 
     useEffect(() => {
-      destinationRequestRef.current += 1;
+      destinationRequestReference.current += 1;
     }, [
       initialPositionMode,
       initialPositionReferenceId,
@@ -169,7 +169,7 @@ const { getNotes, getTags } = apiModule,
             rawCollectionId: string | number,
           ): void {
             const nextCollectionId = Number(rawCollectionId),
-              requestId = ++destinationRequestRef.current;
+              requestId = ++destinationRequestReference.current;
 
             setDestinationCollectionId(nextCollectionId);
             setPositionReferenceId(undefined);
@@ -191,7 +191,7 @@ const { getNotes, getTags } = apiModule,
             // The picker must not fall back to the notes the form started with while
             // The destination's own list loads: those belong to another collection.
             loadDestinationCollection({
-              destinationRequestRef,
+              destinationRequestRef: destinationRequestReference,
               nextCollectionId,
               requestId,
               setDestinationNotesError,

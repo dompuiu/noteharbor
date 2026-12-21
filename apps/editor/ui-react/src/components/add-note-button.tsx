@@ -1,4 +1,4 @@
-interface AddNoteButtonProps {
+interface AddNoteButtonProperties {
   disabled?: boolean;
   onClick?: () => void;
   shortcut?: string;
@@ -10,7 +10,7 @@ const AddNoteButton = function AddNoteButton({
   disabled = false,
   onClick,
   shortcut,
-}: AddNoteButtonProps) {
+}: AddNoteButtonProperties) {
   return (
     <button
       aria-label="Add note"

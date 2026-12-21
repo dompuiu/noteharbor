@@ -22,7 +22,7 @@ import useArchiveImport from "../lib/use-archive-import";
 import useClearAppData from "../lib/use-clear-app-data";
 import useOperationStatus from "../lib/use-operation-status";
 
-interface ImportScreenProps {
+interface ImportScreenProperties {
   collections: DomainTypes.Collection[];
   collectionsError: string;
   loadingCollections: boolean;
@@ -31,31 +31,31 @@ interface ImportScreenProps {
   loadingShowcases?: boolean;
 }
 
-interface ImportPanelFrameProps {
+interface ImportPanelFrameProperties {
   children: ReactNode;
   onScroll: () => void;
   panelScrollRef: RefObject<HTMLDivElement | null>;
   scrollFadeClass: string;
 }
 
-interface ImportFactsProps {
+interface ImportFactsProperties {
   collectionsValue: ReactNode;
   showcasesValue: ReactNode;
 }
 
-interface ImportHeaderProps {
+interface ImportHeaderProperties {
   collectionsSummary: ReactNode;
   showcasesSummary: ReactNode;
 }
 
-interface ImportDangerCardProps {
+interface ImportDangerCardProperties {
   buttonLabel: string;
   clearingData: boolean;
   isBusy: boolean;
   onClearData: () => void;
 }
 
-interface ImportTransferPanelsProps {
+interface ImportTransferPanelsProperties {
   busy: boolean;
   collections: DomainTypes.Collection[];
   exportTransfer: ReturnType<typeof useArchiveExport>;
@@ -72,7 +72,7 @@ const { ArchiveGlyph } = archiveGlyphsModule,
   ImportFacts = function ImportFacts({
     collectionsValue,
     showcasesValue,
-  }: ImportFactsProps) {
+  }: ImportFactsProperties) {
     return (
       <dl className="import-facts" aria-label="Current catalog">
         <div className="import-fact">
@@ -93,7 +93,7 @@ const { ArchiveGlyph } = archiveGlyphsModule,
   ImportHeader = function ImportHeader({
     collectionsSummary,
     showcasesSummary,
-  }: ImportHeaderProps) {
+  }: ImportHeaderProperties) {
     return (
       <header className="import-head">
         <div className="import-head-copy">
@@ -118,7 +118,7 @@ const { ArchiveGlyph } = archiveGlyphsModule,
     exportTransfer,
     importTransfer,
     showcases,
-  }: ImportTransferPanelsProps) {
+  }: ImportTransferPanelsProperties) {
     return (
       <div className="import-grid">
         <ImportArchivePanel busy={busy} transfer={importTransfer} />
@@ -136,7 +136,7 @@ const { ArchiveGlyph } = archiveGlyphsModule,
     clearingData,
     isBusy,
     onClearData,
-  }: ImportDangerCardProps) {
+  }: ImportDangerCardProperties) {
     return (
       <section className="import-danger-card">
         <div className="import-danger-copy">
@@ -237,7 +237,7 @@ const { ArchiveGlyph } = archiveGlyphsModule,
     onScroll,
     panelScrollRef,
     scrollFadeClass,
-  }: ImportPanelFrameProps) {
+  }: ImportPanelFrameProperties) {
     return (
       <div className="panel import-panel">
         <div
@@ -257,7 +257,7 @@ const { ArchiveGlyph } = archiveGlyphsModule,
     showcases = [],
     showcasesError = "",
     loadingShowcases = false,
-  }: ImportScreenProps) {
+  }: ImportScreenProperties) {
     const [archiveResult, setArchiveResult] = useState<
         ArchiveResult | undefined
       >(),
@@ -309,7 +309,7 @@ const { ArchiveGlyph } = archiveGlyphsModule,
         requestConfirmation,
         setError,
       }),
-      panelScrollRef = useRef<HTMLDivElement>(null),
+      panelScrollReference = useRef<HTMLDivElement>(null),
       [canScrollUp, setCanScrollUp] = useState(false),
       [canScrollDown, setCanScrollDown] = useState(false),
       scrollFadeClass = scrollFadeClassFor(canScrollUp, canScrollDown),
@@ -320,7 +320,7 @@ const { ArchiveGlyph } = archiveGlyphsModule,
       // Scroll region grows a fade on the edge that has more content. A
       // Zero-height box (a hidden panel, or `jsdom`) reports neither fade.
       updatePanelScrollFades = function updatePanelScrollFades() {
-        const element = panelScrollRef.current;
+        const element = panelScrollReference.current;
 
         if (!element) {
           setCanScrollUp(false);
@@ -362,7 +362,7 @@ const { ArchiveGlyph } = archiveGlyphsModule,
         {confirmDialog}
         <ImportPanelFrame
           onScroll={updatePanelScrollFades}
-          panelScrollRef={panelScrollRef}
+          panelScrollRef={panelScrollReference}
           scrollFadeClass={scrollFadeClass}
         >
           <ImportHeader
@@ -419,7 +419,7 @@ const { ArchiveGlyph } = archiveGlyphsModule,
   ArchiveResultCard = function ArchiveResultCard({
     collectionCount,
     result,
-  }: ArchiveResultCardProps) {
+  }: ArchiveResultCardProperties) {
     return (
       <section className="import-result" role="status">
         <span className="import-result-glyph" aria-hidden="true">
@@ -455,7 +455,7 @@ const { ArchiveGlyph } = archiveGlyphsModule,
     importing,
     showcaseCount,
     uploadProgress,
-  }: TransferProgressOverlayProps) {
+  }: TransferProgressOverlayProperties) {
     const uploading =
         importing &&
         uploadProgress?.phase === "uploading" &&
@@ -496,12 +496,12 @@ const { ArchiveGlyph } = archiveGlyphsModule,
     );
   };
 
-interface ArchiveResultCardProps {
+interface ArchiveResultCardProperties {
   collectionCount: number;
   result: ArchiveResult;
 }
 
-interface TransferProgressOverlayProps {
+interface TransferProgressOverlayProperties {
   archiveName: string;
   collectionCount: number;
   exporting: boolean;

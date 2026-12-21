@@ -9,7 +9,7 @@ import type DomainTypes from "../types/domain";
 
 // `onNavigate(targetIndex)` takes the breadcrumb index of the level to open,
 // With `-1` meaning the Showcase root.
-interface ShowcaseBreadcrumbProps {
+interface ShowcaseBreadcrumbProperties {
   showcaseName: string;
   path: DomainTypes.ShowcaseNode[];
   onNavigate: (targetIndex: number) => void;
@@ -93,7 +93,7 @@ const RootBreadcrumbItem = function RootBreadcrumbItem({
     showcaseName,
     path,
     onNavigate,
-  }: ShowcaseBreadcrumbProps) {
+  }: ShowcaseBreadcrumbProperties) {
     return (
       <nav aria-label="Showcase breadcrumb" className="showcase-breadcrumb">
         <ol className="showcase-breadcrumb-list">

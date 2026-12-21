@@ -12,7 +12,7 @@ import type { SaveSuccessHandler } from "../lib/note-form";
 import ShowcaseSiblingTray from "./showcase-sibling-tray";
 import Slideshow from "./slideshow";
 
-interface ShowcaseScreenOverlaysProps {
+interface ShowcaseScreenOverlaysProperties {
   activePreviewItem: ShowcasePreviewItem | undefined;
   collectionNames: Record<number, string>;
   collections?: DomainTypes.Collection[];
@@ -98,7 +98,7 @@ const NoteEditOverlay = function NoteEditOverlay({
     onSetPresentIndex,
     onShowShortcutsHelp,
     onClosePreview,
-  }: ShowcaseScreenOverlaysProps) {
+  }: ShowcaseScreenOverlaysProperties) {
     return (
       <>
         {presentIndex != undefined && presentationNotes[presentIndex] && (

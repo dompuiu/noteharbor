@@ -4,13 +4,13 @@ import ShowcaseGhostAdd from "./showcase-ghost-add";
 // Rather than a card-sized empty tile: a giant placeholder looked like a
 // Missing specimen. The label names the things the collector adds, never the
 // Screen's internal "level".
-interface ShowcaseAddCardProps {
+interface ShowcaseAddCardProperties {
   onAdd: () => void;
 }
 
 const ShowcaseAddCard = function ShowcaseAddCard({
   onAdd,
-}: ShowcaseAddCardProps) {
+}: ShowcaseAddCardProperties) {
   return (
     <ShowcaseGhostAdd
       ariaLabel="Add a note or placeholder"

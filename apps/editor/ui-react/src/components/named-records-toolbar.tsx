@@ -1,6 +1,6 @@
 import type { RefObject } from "react";
 
-interface NamedRecordsToolbarProps {
+interface NamedRecordsToolbarProperties {
   addButtonRef: RefObject<HTMLButtonElement | null>;
   /** A save, a row operation or an open dialog freezes the button. */
   busy: boolean;
@@ -18,7 +18,7 @@ const NamedRecordsToolbar = function NamedRecordsToolbar({
   isAdding,
   itemLabel,
   onAdd,
-}: NamedRecordsToolbarProps) {
+}: NamedRecordsToolbarProperties) {
   return (
     <div className="named-records-toolbar">
       <button

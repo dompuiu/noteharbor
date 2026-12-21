@@ -1,7 +1,7 @@
 import type DomainTypes from "../types/domain";
 import noteLabelsModule from "../lib/note-labels";
 
-interface SlideshowTurnProps {
+interface SlideshowTurnProperties {
   direction: "previous" | "next";
   edgeCopy: string;
   note: DomainTypes.Note | undefined;
@@ -39,7 +39,7 @@ const { getNeighbourLabel } = noteLabelsModule,
     edgeCopy,
     note,
     onTurn,
-  }: SlideshowTurnProps) {
+  }: SlideshowTurnProperties) {
     const isNext = direction === "next",
       directionLabel = resolveDirectionLabel(isNext),
       name = resolveTurnName(note, edgeCopy),

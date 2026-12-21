@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import NoteCounter from "../note-counter";
 import type { SaveIntent } from "../../lib/note-form";
 
-interface NoteEditorHeaderProps {
+interface NoteEditorHeaderProperties {
   canNavigateNext: boolean;
   canNavigatePrevious: boolean;
   cancelHref: string;
@@ -27,7 +27,7 @@ interface NoteEditorHeaderProps {
   totalNotesInView: number;
 }
 
-interface PositionContextProps {
+interface PositionContextProperties {
   canNavigateNext: boolean;
   canNavigatePrevious: boolean;
   currentNotePosition: number | undefined;
@@ -111,7 +111,7 @@ const resolveCounterTitle = function resolveCounterTitle(
     saving,
     showCounter,
     totalNotesInView,
-  }: PositionContextProps) {
+  }: PositionContextProperties) {
     return (
       <div className="note-editor-position">
         {showCounter && (
@@ -284,7 +284,7 @@ const resolveCounterTitle = function resolveCounterTitle(
     screenTitle,
     showCounter,
     totalNotesInView,
-  }: NoteEditorHeaderProps) {
+  }: NoteEditorHeaderProperties) {
     const closeDisabled = saving || positionInvalid || !hasTargetCollection,
       closeLabel = resolveCancelLabel(isCreateMode),
       saveLabel = resolveSaveLabel(saving, isCreateMode),

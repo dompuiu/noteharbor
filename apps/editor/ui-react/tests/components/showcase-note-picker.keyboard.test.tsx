@@ -33,7 +33,7 @@ const { makeCollection, makeNote, makeShowcaseNode } = fixturesModule,
     });
   },
   renderPicker = function renderPicker(
-    props: Partial<ComponentProps<typeof ShowcaseNotePicker>> = {},
+    properties: Partial<ComponentProps<typeof ShowcaseNotePicker>> = {},
   ) {
     return render(
       <MemoryRouter>
@@ -42,17 +42,17 @@ const { makeCollection, makeNote, makeShowcaseNode } = fixturesModule,
           node={makeShowcaseNode({ children: [], id: 10, name: "Group" })}
           onAdd={vi.fn()}
           onClose={vi.fn()}
-          {...props}
+          {...properties}
         />
       </MemoryRouter>,
     );
   },
   openPicker = async function openPicker(
-    props: Partial<ComponentProps<typeof ShowcaseNotePicker>> = {},
+    properties: Partial<ComponentProps<typeof ShowcaseNotePicker>> = {},
     name = "Add notes",
   ) {
     const user = userEvent.setup();
-    renderPicker(props);
+    renderPicker(properties);
     {
       const dialog = await screen.findByRole("dialog", { name }),
         boxes = within(dialog)

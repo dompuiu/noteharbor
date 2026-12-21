@@ -19,13 +19,13 @@ interface ActionsMenuHandle {
   open: () => void;
 }
 
-interface ActionsMenuProps {
+interface ActionsMenuProperties {
   items: ActionsMenuItem[];
   label: string;
   shortcut?: string;
 }
 
-interface ActionsMenuItemProps {
+interface ActionsMenuItemProperties {
   close: () => void;
   item: ActionsMenuItem;
 }
@@ -50,7 +50,7 @@ const ActionsMenuTriggerIcon = function ActionsMenuTriggerIcon() {
   ActionsMenuLink = function ActionsMenuLink({
     close,
     item,
-  }: ActionsMenuItemProps) {
+  }: ActionsMenuItemProperties) {
     return (
       <a
         className="row-actions-menu-item"
@@ -72,7 +72,7 @@ const ActionsMenuTriggerIcon = function ActionsMenuTriggerIcon() {
   ActionsMenuButton = function ActionsMenuButton({
     close,
     item,
-  }: ActionsMenuItemProps) {
+  }: ActionsMenuItemProperties) {
     let resolvedClassName;
     if (item.danger) {
       resolvedClassName = " row-actions-menu-item--danger";
@@ -103,7 +103,7 @@ const ActionsMenuTriggerIcon = function ActionsMenuTriggerIcon() {
   ActionsMenuItemRow = function ActionsMenuItemRow({
     close,
     item,
-  }: ActionsMenuItemProps) {
+  }: ActionsMenuItemProperties) {
     let content;
     if (item.href) {
       content = <ActionsMenuLink close={close} item={item} />;
@@ -117,8 +117,8 @@ const ActionsMenuTriggerIcon = function ActionsMenuTriggerIcon() {
       </>
     );
   },
-  ActionsMenu = forwardRef<ActionsMenuHandle, ActionsMenuProps>(
-    function ActionsMenu({ items, label, shortcut }, ref) {
+  ActionsMenu = forwardRef<ActionsMenuHandle, ActionsMenuProperties>(
+    function ActionsMenu({ items, label, shortcut }, reference) {
       return (
         <AnchoredPopover
           // In the table, the actions column is the last, unpinned column, so on
@@ -135,7 +135,7 @@ const ActionsMenuTriggerIcon = function ActionsMenuTriggerIcon() {
             handleMenuNavigation(event.nativeEvent, panel, '[role="menuitem"]')
           }
           panelLabel={label}
-          ref={ref}
+          ref={reference}
           renderTrigger={({ open, triggerProps }) => {
             let resolvedClassName;
             if (open) {

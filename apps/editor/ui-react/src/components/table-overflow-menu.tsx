@@ -2,7 +2,7 @@ import AnchoredPopover from "./anchored-popover";
 import type DomainTypes from "../types/domain";
 import columnPickerModule from "./column-picker";
 
-interface TableOverflowMenuProps {
+interface TableOverflowMenuProperties {
   canResetView: boolean;
   columns: DomainTypes.TableColumn[];
   disabledColumnKey: string | undefined;
@@ -44,7 +44,7 @@ const { ColumnMenuBody } = columnPickerModule,
     onToggleColumn,
     resetTitle,
     visibleColumnKeys,
-  }: TableOverflowMenuProps) {
+  }: TableOverflowMenuProperties) {
     return (
       <AnchoredPopover
         align="end"

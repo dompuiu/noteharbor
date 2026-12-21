@@ -43,9 +43,9 @@ const FRONT_1 = "/api/images/notes/1/front-full.jpg?v=1",
       />
     );
   },
-  finishDecode = async function finishDecode(src: string) {
+  finishDecode = async function finishDecode(source: string) {
     await act(async () => {
-      pendingDecodes.get(src)?.();
+      pendingDecodes.get(source)?.();
     });
   },
   fullImage = function fullImage(): HTMLImageElement {
@@ -657,8 +657,10 @@ const FRONT_1 = "/api/images/notes/1/front-full.jpg?v=1",
     });
     pendingDecodes = new Map();
     HTMLImageElement.prototype.decode = function decode() {
-      const src = this.getAttribute("src");
-      return new Promise<void>((resolve) => pendingDecodes.set(src, resolve));
+      const source = this.getAttribute("src");
+      return new Promise<void>((resolve) =>
+        pendingDecodes.set(source, resolve),
+      );
     };
   };
 
@@ -778,10 +780,12 @@ describe("image popover image loading", () => {
     expect.hasAssertions();
 
     await runWithSetupModule(setupTest, async () => {
-      const proto = HTMLImageElement.prototype,
-        completeSpy = vi.spyOn(proto, "complete", "get").mockReturnValue(true),
+      const prototype = HTMLImageElement.prototype,
+        completeSpy = vi
+          .spyOn(prototype, "complete", "get")
+          .mockReturnValue(true),
         widthSpy = vi
-          .spyOn(proto, "naturalWidth", "get")
+          .spyOn(prototype, "naturalWidth", "get")
           .mockReturnValue(CACHED_IMAGE_WIDTH);
 
       try {
@@ -820,8 +824,8 @@ describe("image popover image loading", () => {
     expect.hasAssertions();
 
     await runWithSetupModule(setupTest, async () => {
-      const src = "/api/images/notes/9/front-full.jpg?v=1",
-        warmed = preloadImage(src);
+      const source = "/api/images/notes/9/front-full.jpg?v=1",
+        warmed = preloadImage(source);
       Object.defineProperties(warmed, {
         complete: {
           configurable: true,
@@ -835,12 +839,12 @@ describe("image popover image loading", () => {
 
       render(
         popover({
-          src,
+          src: source,
           thumb: "/api/images/notes/9/front-thumbnail.jpg?v=1",
         }),
       );
 
-      expect(fullImage()).toHaveAttribute("src", src);
+      expect(fullImage()).toHaveAttribute("src", source);
       expect(thumbImage()).toBeNull();
     });
   });

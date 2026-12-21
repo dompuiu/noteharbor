@@ -1,6 +1,6 @@
 import type DomainTypes from "../types/domain";
 
-interface ShowcaseDragDockProps {
+interface ShowcaseDragDockProperties {
   displayPath: DomainTypes.ShowcaseNode[];
   outcomeLabel: string;
   onDropAtLevel: (levelId: number | undefined) => void;
@@ -12,7 +12,7 @@ const ShowcaseDragDock = function ShowcaseDragDock({
   displayPath,
   outcomeLabel,
   onDropAtLevel,
-}: ShowcaseDragDockProps) {
+}: ShowcaseDragDockProperties) {
   return (
     <div className="showcase-drag-dock">
       <p aria-hidden="true" className="showcase-drag-outcome">

@@ -19,7 +19,7 @@ import useShowcaseSiblingTrayKeyboard from "../lib/use-showcase-sibling-tray-key
 
 type SiblingPreviewItem = ReturnType<typeof getSiblingPreviewItems>[number];
 
-interface ShowcaseSiblingTrayProps {
+interface ShowcaseSiblingTrayProperties {
   collections: DomainTypes.Collection[];
   inShowcaseNoteIds?: number[];
   node: DomainTypes.ShowcaseNode;
@@ -30,7 +30,7 @@ interface ShowcaseSiblingTrayProps {
   previewOpen?: boolean;
 }
 
-interface TraySubtitleArgs {
+interface TraySubtitleArguments {
   alreadyHere: number;
   available: DomainTypes.Note[];
   error: string;
@@ -63,7 +63,7 @@ const { collectionName, noteLabel } = showcaseTrayNoteCardModule,
     error,
     loading,
     siblings,
-  }: TraySubtitleArgs) {
+  }: TraySubtitleArguments) {
     if (loading) {
       return "Loading siblings…";
     }
@@ -179,11 +179,11 @@ const { collectionName, noteLabel } = showcaseTrayNoteCardModule,
     onOpenCurrentImage,
     onReplace,
     previewOpen = false,
-  }: ShowcaseSiblingTrayProps) {
+  }: ShowcaseSiblingTrayProperties) {
     const titleId = useId(),
-      panelRef = useRef<HTMLElement | null>(null),
-      previewReturnRef = useRef<HTMLElement | undefined>(undefined),
-      replaceButtonRef = useRef<HTMLButtonElement | null>(null),
+      panelReference = useRef<HTMLElement | null>(null),
+      previewReturnReference = useRef<HTMLElement | undefined>(undefined),
+      replaceButtonReference = useRef<HTMLButtonElement | null>(null),
       [selectedId, setSelectedId] = useState<number | undefined>(),
       [previewIndex, setPreviewIndex] = useState<number | undefined>(),
       [replacing, setReplacing] = useState(false),
@@ -224,14 +224,14 @@ const { collectionName, noteLabel } = showcaseTrayNoteCardModule,
         // Now-enabled Replace note, so the two-step swap needs no Tab walk. A
         // Pointer click keeps focus where the pointer left it.
         if (event.detail === 0) {
-          requestAnimationFrame(() => replaceButtonRef.current?.focus());
+          requestAnimationFrame(() => replaceButtonReference.current?.focus());
         }
       };
 
     useShowcaseSiblingTrayKeyboard({
       loading,
       onClose,
-      panelRef,
+      panelRef: panelReference,
       previewIndex,
       previewOpen,
       siblings,
@@ -269,12 +269,12 @@ const { collectionName, noteLabel } = showcaseTrayNoteCardModule,
             return;
           }
 
-          previewReturnRef.current = trigger ?? undefined;
+          previewReturnReference.current = trigger ?? undefined;
           setPreviewIndex(index);
         },
         closePreview = function closePreview() {
           setPreviewIndex(undefined);
-          requestAnimationFrame(() => previewReturnRef.current?.focus());
+          requestAnimationFrame(() => previewReturnReference.current?.focus());
         },
         stepPreview = function stepPreview(offset: number) {
           setPreviewIndex((current) => {
@@ -324,7 +324,7 @@ const { collectionName, noteLabel } = showcaseTrayNoteCardModule,
           onClose={onClose}
           panelAs="section"
           panelClassName="showcase-tray"
-          panelRef={panelRef}
+          panelRef={panelReference}
         >
           <ShowcaseTrayHeader
             note={note}
@@ -366,7 +366,7 @@ const { collectionName, noteLabel } = showcaseTrayNoteCardModule,
             <ShowcaseTrayActions
               onClose={onClose}
               onConfirm={commitReplace}
-              replaceButtonRef={replaceButtonRef}
+              replaceButtonRef={replaceButtonReference}
               replacing={replacing}
               selected={selected}
             />

@@ -8,17 +8,17 @@ const ENTERED_POSITION = 7,
   DIGITS_ONLY_POSITION = 123,
   SHORT_TOTAL = 5,
   renderCounter = function renderCounter(
-    props: Partial<ComponentProps<typeof NoteCounter>> = {},
+    properties: Partial<ComponentProps<typeof NoteCounter>> = {},
   ) {
-    return render(<NoteCounter position={3} total={9} {...props} />);
+    return render(<NoteCounter position={3} total={9} {...properties} />);
   },
   renderedValue = function renderedValue(container: HTMLElement) {
     return container.querySelector(".note-counter-value");
   },
-  openEditable = async function openEditable(props = {}) {
+  openEditable = async function openEditable(properties = {}) {
     const onJump = vi.fn(),
       user = userEvent.setup();
-    renderCounter({ onJump, total: 20, ...props });
+    renderCounter({ onJump, total: 20, ...properties });
 
     {
       const field = screen.getByRole("textbox", { name: "Note position" });

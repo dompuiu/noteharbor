@@ -57,9 +57,9 @@ const { CARD_FILTERS, findNodeById, showcaseCardSelector, showcaseMeterAria } =
     return "";
   },
   searchWithoutNode = function searchWithoutNode(search: string): string {
-    const params = new URLSearchParams(search);
-    params.delete("node");
-    return searchQuerySuffix(params.toString());
+    const parameters = new URLSearchParams(search);
+    parameters.delete("node");
+    return searchQuerySuffix(parameters.toString());
   },
   showcaseDisplayName = function showcaseDisplayName(
     displayNode: DomainTypes.ShowcaseNode | undefined,
@@ -168,18 +168,18 @@ const { CARD_FILTERS, findNodeById, showcaseCardSelector, showcaseMeterAria } =
         () => levelTotals.total,
       ),
       // Card to refocus after a drill or a level jump.
-      restoreFocusNodeIdRef = useRef<number | undefined>(undefined),
+      restoreFocusNodeIdReference = useRef<number | undefined>(undefined),
       drillKey = urlDrillIds.join("/"),
       openNode = function openNode(node: DomainTypes.ShowcaseNode | undefined) {
         if (!node || node.node_type === "category") {
           return;
         }
 
-        restoreFocusNodeIdRef.current = node.id;
+        restoreFocusNodeIdReference.current = node.id;
         void navigate({ search: showcaseNodeSearch(node.id) });
       },
       navigateTo = function navigateTo(targetIndex: number) {
-        restoreFocusNodeIdRef.current = displayNode?.id ?? undefined;
+        restoreFocusNodeIdReference.current = displayNode?.id ?? undefined;
         const targetId = resolveNavigateTargetId(
           nodes,
           urlDrillIds,
@@ -259,13 +259,13 @@ const { CARD_FILTERS, findNodeById, showcaseCardSelector, showcaseMeterAria } =
         return;
       }
 
-      const nodeId = restoreFocusNodeIdRef.current;
+      const nodeId = restoreFocusNodeIdReference.current;
 
       if (nodeId == undefined) {
         return;
       }
 
-      restoreFocusNodeIdRef.current = undefined;
+      restoreFocusNodeIdReference.current = undefined;
 
       {
         const card = sectionRef.current?.querySelector<HTMLElement>(
