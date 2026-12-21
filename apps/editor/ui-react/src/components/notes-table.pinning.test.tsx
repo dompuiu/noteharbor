@@ -1,13 +1,64 @@
-import { beforeEach, describe, expect, test, vi } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import NotesTable from "./notes-table";
 import apiModule from "../lib/api";
 import fixturesModule from "../test/fixtures";
+import runWithSetupModule from "../test/run-with-setup";
 import userEvent from "@testing-library/user-event";
 
 var { makeCollection, makeImage, makeNote } = fixturesModule,
-  { getNotes } = apiModule;
+  { getNotes } = apiModule,
+  setupTest = function setupTest(): void {
+    localStorage.clear();
+    vi.stubGlobal("ResizeObserver", FakeResizeObserver);
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(
+      function mockedRect(this: HTMLElement) {
+        // The scroller stands in for a wide window; the table's width follows it
+        // (clamped to the 1200px minimum). Other elements keep the old 1000px.
+        let width;
+        if (this.classList.contains("table-scroll-x")) {
+          width = WIDE_SCROLLER_WIDTH;
+        } else {
+          width = DEFAULT_ELEMENT_WIDTH;
+        }
+
+        return {
+          bottom: 600,
+          height: 600,
+          left: 0,
+          right: width,
+          toJSON: () => ({}),
+          top: 0,
+          width,
+          x: 0,
+          y: 0,
+        };
+      },
+    );
+    vi.mocked(getNotes).mockResolvedValue({
+      notes: [
+        makeNote({
+          catalog_number: "Fr. 2300",
+          denomination: "$1",
+          display_order: 1,
+          grade: "65",
+          grading_company: "PMG",
+          id: 1,
+          images: [
+            makeImage({
+              localPath: "/images/front-thumb.png",
+              type: "front",
+              variant: "thumbnail",
+            }),
+          ],
+          issue_date: "1928",
+          serial: "A00000001A",
+          url: undefined,
+        }),
+      ],
+    });
+  };
 
 vi.mock("../lib/api", () => ({
   default: {
@@ -182,208 +233,173 @@ class FakeResizeObserver {
 }
 
 describe("notes table pinned identity columns", () => {
-  beforeEach(() => {
-    localStorage.clear();
-    vi.stubGlobal("ResizeObserver", FakeResizeObserver);
-    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(
-      function mockedRect(this: HTMLElement) {
-        // The scroller stands in for a wide window; the table's width follows it
-        // (clamped to the 1200px minimum). Other elements keep the old 1000px.
-        let width;
-        if (this.classList.contains("table-scroll-x")) {
-          width = WIDE_SCROLLER_WIDTH;
-        } else {
-          width = DEFAULT_ELEMENT_WIDTH;
-        }
-
-        return {
-          bottom: 600,
-          height: 600,
-          left: 0,
-          right: width,
-          toJSON: () => ({}),
-          top: 0,
-          width,
-          x: 0,
-          y: 0,
-        };
-      },
-    );
-    vi.mocked(getNotes).mockResolvedValue({
-      notes: [
-        makeNote({
-          catalog_number: "Fr. 2300",
-          denomination: "$1",
-          display_order: 1,
-          grade: "65",
-          grading_company: "PMG",
-          id: 1,
-          images: [
-            makeImage({
-              localPath: "/images/front-thumb.png",
-              type: "front",
-              variant: "thumbnail",
-            }),
-          ],
-          issue_date: "1928",
-          serial: "A00000001A",
-          url: undefined,
-        }),
-      ],
-    });
-  });
-
   test("keeps the control widths exact and gives every data column a width", async () => {
     expect.hasAssertions();
 
-    const { container } = renderTable();
-    await screen.findByText("Fr. 2300");
+    await runWithSetupModule(setupTest, async () => {
+      const { container } = renderTable();
+      await screen.findByText("Fr. 2300");
 
-    {
-      const widths = columnGroupWidths(container);
+      {
+        const widths = columnGroupWidths(container);
 
-      // Reorder, selection, id, thumbnail
-      expect(widths.slice(0, LEADING_COLUMN_COUNT)).toStrictEqual([
-        "24px",
-        "44px",
-        "48px",
-        "68px",
-      ]);
-      expect(
-        widths.every(
-          (width) => width.endsWith("px") && Number.parseFloat(width) > 0,
-        ),
-      ).toBe(true);
-      // Every column, including the scrollbar gutter, adds up to the table width
-      // So the browser has no leftover to spread across the fixed columns.
-      expect(
-        widths.reduce((total, width) => total + Number.parseFloat(width), 0),
-      ).toBeCloseTo(WIDE_SCROLLER_WIDTH);
-    }
+        // Reorder, selection, id, thumbnail
+        expect(widths.slice(0, LEADING_COLUMN_COUNT)).toStrictEqual([
+          "24px",
+          "44px",
+          "48px",
+          "68px",
+        ]);
+        expect(
+          widths.every(
+            (width) => width.endsWith("px") && Number.parseFloat(width) > 0,
+          ),
+        ).toBe(true);
+        // Every column, including the scrollbar gutter, adds up to the table width
+        // So the browser has no leftover to spread across the fixed columns.
+        expect(
+          widths.reduce((total, width) => total + Number.parseFloat(width), 0),
+        ).toBeCloseTo(WIDE_SCROLLER_WIDTH);
+      }
+    });
   });
 
   test("keeps the control widths when tags is hidden", async () => {
     expect.hasAssertions();
 
-    localStorage.setItem(
-      "noteharbor.notesTableState.1",
-      JSON.stringify({
-        sortDirection: "asc",
-        sortKey: "id",
-        visibleColumnKeys: ["id", "denomination", "serial"],
-      }),
-    );
+    await runWithSetupModule(setupTest, async () => {
+      localStorage.setItem(
+        "noteharbor.notesTableState.1",
+        JSON.stringify({
+          sortDirection: "asc",
+          sortKey: "id",
+          visibleColumnKeys: ["id", "denomination", "serial"],
+        }),
+      );
 
-    const { container } = renderTable();
-    await screen.findByText("Fr. 2300");
+      const { container } = renderTable();
+      await screen.findByText("Fr. 2300");
 
-    expect(
-      columnGroupWidths(container).slice(0, LEADING_COLUMN_COUNT),
-    ).toStrictEqual(["24px", "44px", "48px", "68px"]);
+      expect(
+        columnGroupWidths(container).slice(0, LEADING_COLUMN_COUNT),
+      ).toStrictEqual(["24px", "44px", "48px", "68px"]);
+    });
   });
 
   test("pins the drag cell, selection, display order, thumbnail and catalog at accumulated left offsets", async () => {
     expect.hasAssertions();
 
-    renderTable();
-    await screen.findByText("Fr. 2300");
+    await runWithSetupModule(setupTest, async () => {
+      renderTable();
+      await screen.findByText("Fr. 2300");
 
-    const reorder = requireElement(
-        screen.getByLabelText("Reorder $1").closest("td"),
-      ),
-      selection = requireElement(
-        screen.getByLabelText("Select $1").closest("td"),
-      ),
-      order = requireElement(
-        screen.getByRole("cell", { name: "1" }).closest("td"),
-      ),
-      thumbnail = requireElement(screen.getByAltText("$1 front").closest("td")),
-      catalog = requireElement(screen.getByText("Fr. 2300").closest("td"));
+      const reorder = requireElement(
+          screen.getByLabelText("Reorder $1").closest("td"),
+        ),
+        selection = requireElement(
+          screen.getByLabelText("Select $1").closest("td"),
+        ),
+        order = requireElement(
+          screen.getByRole("cell", { name: "1" }).closest("td"),
+        ),
+        thumbnail = requireElement(
+          screen.getByAltText("$1 front").closest("td"),
+        ),
+        catalog = requireElement(screen.getByText("Fr. 2300").closest("td"));
 
-    expectPinnedOffsets({ catalog, order, reorder, selection, thumbnail });
-    expectPinnedEndMarker({ catalog, order, thumbnail });
+      expectPinnedOffsets({ catalog, order, reorder, selection, thumbnail });
+      expectPinnedEndMarker({ catalog, order, thumbnail });
+    });
   });
 
   test("pins the matching header cells at the same offsets", async () => {
     expect.hasAssertions();
 
-    const { container } = renderTable();
-    await screen.findByText("Fr. 2300");
+    await runWithSetupModule(setupTest, async () => {
+      const { container } = renderTable();
+      await screen.findByText("Fr. 2300");
 
-    {
-      const reorderHeader = requireElement(
-        container.querySelector<HTMLElement>("thead th.drag-cell"),
-      );
+      {
+        const reorderHeader = requireElement(
+          container.querySelector<HTMLElement>("thead th.drag-cell"),
+        );
 
-      expect(reorderHeader.style.getPropertyValue("--table-sticky-left")).toBe(
-        "0px",
-      );
-    }
+        expect(
+          reorderHeader.style.getPropertyValue("--table-sticky-left"),
+        ).toBe("0px");
+      }
 
-    expect(
-      requireElement(
-        screen.getByText("#").closest("th"),
-      ).style.getPropertyValue("--table-sticky-left"),
-    ).toBe("68px");
-    expect(
-      requireElement(
-        screen.getByText("Front").closest("th"),
-      ).style.getPropertyValue("--table-sticky-left"),
-    ).toBe("116px");
-    expect(
-      requireElement(
-        screen.getByText("Catalog #").closest("th"),
-      ).style.getPropertyValue("--table-sticky-left"),
-    ).toBe("184px");
+      expect(
+        requireElement(
+          screen.getByText("#").closest("th"),
+        ).style.getPropertyValue("--table-sticky-left"),
+      ).toBe("68px");
+      expect(
+        requireElement(
+          screen.getByText("Front").closest("th"),
+        ).style.getPropertyValue("--table-sticky-left"),
+      ).toBe("116px");
+      expect(
+        requireElement(
+          screen.getByText("Catalog #").closest("th"),
+        ).style.getPropertyValue("--table-sticky-left"),
+      ).toBe("184px");
+    });
   });
 
   test("shows the pan shadow only while the columns are scrolled", async () => {
     expect.hasAssertions();
 
-    const { container } = renderTable();
-    await screen.findByText("Fr. 2300");
-    exerciseScrollShadow(container);
+    await runWithSetupModule(setupTest, async () => {
+      const { container } = renderTable();
+      await screen.findByText("Fr. 2300");
+      exerciseScrollShadow(container);
+    });
   });
 
   test("keeps the shadow state in sync when the keyboard pans", async () => {
     expect.hasAssertions();
 
-    const { container } = renderTable(),
-      user = userEvent.setup();
-    await screen.findByText("Fr. 2300");
-    await exerciseKeyboardPan(container, user);
+    await runWithSetupModule(setupTest, async () => {
+      const { container } = renderTable(),
+        user = userEvent.setup();
+      await screen.findByText("Fr. 2300");
+      await exerciseKeyboardPan(container, user);
+    });
   });
 
   test("a pinned cell stays a pan surface", async () => {
     expect.hasAssertions();
 
-    const { container } = renderTable(),
-      catalog = await screen.findByText("Fr. 2300"),
-      scroller = armHorizontalOverflow(container);
+    await runWithSetupModule(setupTest, async () => {
+      const { container } = renderTable(),
+        catalog = await screen.findByText("Fr. 2300"),
+        scroller = armHorizontalOverflow(container);
 
-    catalog.dispatchEvent(
-      pointerEvent("pointerdown", {
-        button: 0,
-        clientX: 900,
-        clientY: 300,
-        pointerId: 7,
-        pointerType: "mouse",
-      }),
-    );
-    catalog.dispatchEvent(
-      pointerEvent("pointermove", {
-        button: -1,
-        clientX: 800,
-        clientY: 300,
-        pointerId: 7,
-        pointerType: "mouse",
-      }),
-    );
+      catalog.dispatchEvent(
+        pointerEvent("pointerdown", {
+          button: 0,
+          clientX: 900,
+          clientY: 300,
+          pointerId: 7,
+          pointerType: "mouse",
+        }),
+      );
+      catalog.dispatchEvent(
+        pointerEvent("pointermove", {
+          button: -1,
+          clientX: 800,
+          clientY: 300,
+          pointerId: 7,
+          pointerType: "mouse",
+        }),
+      );
 
-    await waitFor(() => {
-      expect(scroller.scrollLeft).toBe(DRAG_PAN_SCROLL_LEFT);
+      await waitFor(() => {
+        expect(scroller.scrollLeft).toBe(DRAG_PAN_SCROLL_LEFT);
+      });
+
+      expect(scroller.classList.contains("is-scrolled-x")).toBe(true);
     });
-
-    expect(scroller.classList.contains("is-scrolled-x")).toBe(true);
   });
 });

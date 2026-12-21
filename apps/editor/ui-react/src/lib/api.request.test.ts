@@ -1,7 +1,8 @@
-import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 import apiModule from "./api";
 import connectionModule from "./connection";
 import fixturesModule from "../test/fixtures";
+import runWithSetupModule from "../test/run-with-setup";
 
 var { createNote, getNotes } = apiModule,
   { makeNoteInput } = fixturesModule,
@@ -22,17 +23,15 @@ const HTTP_OK = 200,
       status,
     };
   },
-  registerTestHooks = function registerTestHooks(): void {
-    beforeEach(() => {
-      reported = [];
-      unsubscribe = subscribeConnectionFailure((reason: string) => {
-        reported.push(reason);
-      });
-    });
-
-    afterEach(() => {
+  setupTest = function setupTest(
+    registerCleanup: (cleanup: () => void) => void,
+  ): void {
+    registerCleanup(() => {
       unsubscribe();
-      vi.unstubAllGlobals();
+    });
+    reported = [];
+    unsubscribe = subscribeConnectionFailure((reason: string) => {
+      reported.push(reason);
     });
   };
 
@@ -41,53 +40,59 @@ let reported: string[], unsubscribe: () => void;
 // Every request carries the reason it failed for, not just the collections
 // Load: a notes request is how a dead server is usually discovered after boot.
 describe("request connection reason", () => {
-  registerTestHooks();
-
   test("an unreachable server flags a load as the server", async () => {
     expect.hasAssertions();
 
-    stubFetch(() => Promise.reject(new TypeError("Failed to fetch")));
+    await runWithSetupModule(setupTest, async () => {
+      stubFetch(() => Promise.reject(new TypeError("Failed to fetch")));
 
-    await expect(getNotes(COLLECTION_ID)).rejects.toMatchObject({
-      reason: "server",
+      await expect(getNotes(COLLECTION_ID)).rejects.toMatchObject({
+        reason: "server",
+      });
     });
   });
 
   test("a database outage flags the database", async () => {
     expect.hasAssertions();
 
-    stubFetch(async () =>
-      jsonResponse(HTTP_SERVICE_UNAVAILABLE, {
-        error: "Database unavailable.",
-      }),
-    );
+    await runWithSetupModule(setupTest, async () => {
+      stubFetch(async () =>
+        jsonResponse(HTTP_SERVICE_UNAVAILABLE, {
+          error: "Database unavailable.",
+        }),
+      );
 
-    await expect(getNotes(COLLECTION_ID)).rejects.toMatchObject({
-      reason: "database",
+      await expect(getNotes(COLLECTION_ID)).rejects.toMatchObject({
+        reason: "database",
+      });
     });
   });
 
   test("any other server answer stays a screen-local generic failure", async () => {
     expect.hasAssertions();
 
-    stubFetch(async () =>
-      jsonResponse(HTTP_INTERNAL_SERVER_ERROR, { error: "boom" }),
-    );
+    await runWithSetupModule(setupTest, async () => {
+      stubFetch(async () =>
+        jsonResponse(HTTP_INTERNAL_SERVER_ERROR, { error: "boom" }),
+      );
 
-    await expect(getNotes(COLLECTION_ID)).rejects.toMatchObject({
-      message: "boom",
-      reason: "generic",
+      await expect(getNotes(COLLECTION_ID)).rejects.toMatchObject({
+        message: "boom",
+        reason: "generic",
+      });
     });
   });
 
   test("the caller's own abort stays an abort", async () => {
     expect.hasAssertions();
 
-    const abort = new Error("aborted");
-    abort.name = "AbortError";
-    stubFetch(() => Promise.reject(abort));
+    await runWithSetupModule(setupTest, async () => {
+      const abort = new Error("aborted");
+      abort.name = "AbortError";
+      stubFetch(() => Promise.reject(abort));
 
-    await expect(getNotes(COLLECTION_ID)).rejects.toBe(abort);
+      await expect(getNotes(COLLECTION_ID)).rejects.toBe(abort);
+    });
   });
 });
 
@@ -95,31 +100,33 @@ describe("request connection reason", () => {
 // Save must keep its form and inline error instead of being replaced by the
 // Shell card mid-edit.
 describe("connection failure promotion", () => {
-  registerTestHooks();
-
   test("a failed load is left for the screen to promote", async () => {
     expect.hasAssertions();
 
-    stubFetch(() => Promise.reject(new TypeError("Failed to fetch")));
+    await runWithSetupModule(setupTest, async () => {
+      stubFetch(() => Promise.reject(new TypeError("Failed to fetch")));
 
-    await expect(getNotes(COLLECTION_ID)).rejects.toMatchObject({
-      reason: "server",
+      await expect(getNotes(COLLECTION_ID)).rejects.toMatchObject({
+        reason: "server",
+      });
+
+      expect(reported).toStrictEqual([]);
     });
-
-    expect(reported).toStrictEqual([]);
   });
 
   test("a failed mutation never replaces the screen that made it", async () => {
     expect.hasAssertions();
 
-    stubFetch(() => Promise.reject(new TypeError("Failed to fetch")));
+    await runWithSetupModule(setupTest, async () => {
+      stubFetch(() => Promise.reject(new TypeError("Failed to fetch")));
 
-    await expect(
-      createNote(makeNoteInput(), COLLECTION_ID),
-    ).rejects.toMatchObject({
-      reason: "server",
+      await expect(
+        createNote(makeNoteInput(), COLLECTION_ID),
+      ).rejects.toMatchObject({
+        reason: "server",
+      });
+
+      expect(reported).toStrictEqual([]);
     });
-
-    expect(reported).toStrictEqual([]);
   });
 });

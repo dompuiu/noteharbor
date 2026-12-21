@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, test, vi } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 import apiModule from "./api";
 import textValue from "./text";
 
@@ -32,16 +32,9 @@ const HTTP_OK_STATUS = 200,
       ok: status >= HTTP_OK_STATUS && status < HTTP_REDIRECT_STATUS,
       status,
     };
-  },
-  registerTestHooks = function registerTestHooks(): void {
-    afterEach(() => {
-      vi.unstubAllGlobals();
-    });
   };
 
 describe("category API calls", () => {
-  registerTestHooks();
-
   test("getCategories reads the label pool", async () => {
     expect.hasAssertions();
 
@@ -89,8 +82,6 @@ describe("category API calls", () => {
 });
 
 describe("showcase tree API calls", () => {
-  registerTestHooks();
-
   test("getShowcaseTree reads one showcase's tree", async () => {
     expect.hasAssertions();
 

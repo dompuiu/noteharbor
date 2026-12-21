@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, test, vi } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 import apiModule from "./api";
 
 let { getNote, getOperationStatus } = apiModule;
@@ -14,10 +14,6 @@ const HTTP_OK = 200,
   };
 
 describe("wire normalization", () => {
-  afterEach(() => {
-    vi.unstubAllGlobals();
-  });
-
   test("maps wire null fields to undefined and keeps nulls inside JSON values", async () => {
     expect.hasAssertions();
 

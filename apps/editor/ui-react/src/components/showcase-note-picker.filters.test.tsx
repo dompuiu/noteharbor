@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, test, vi } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 import { render, screen, within } from "@testing-library/react";
 import userEvent, { type UserEvent } from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
@@ -7,10 +7,16 @@ import ShowcaseNotePicker from "./showcase-note-picker";
 import apiModule from "../lib/api";
 import filterBarModule from "../test/filter-bar";
 import fixturesModule from "../test/fixtures";
+import runWithSetupModule from "../test/run-with-setup";
 
 var { chooseFilterField, filterFieldButton } = filterBarModule,
   { makeCollection, makeNote, makeShowcaseNode, makeTag } = fixturesModule,
-  { getAllNotes } = apiModule;
+  { getAllNotes } = apiModule,
+  setupTest = function setupTest(): void {
+    vi.clearAllMocks();
+    localStorage.clear();
+    vi.mocked(getAllNotes).mockResolvedValue({ notes });
+  };
 
 vi.mock("../lib/api", () => ({
   default: {
@@ -135,205 +141,213 @@ let openPicker = async function openPicker(): Promise<HTMLElement> {
     };
 
 describe("showcase note picker filter bar", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-    localStorage.clear();
-    vi.mocked(getAllNotes).mockResolvedValue({ notes });
-  });
-
   // The picker opens inside the Add dialog's scrim. Its filter surfaces are
   // Portalled to <body>, so each one carries the raised layer class that keeps
   // It clickable above that scrim.
   test("its filter menus carry the raised layer class", async () => {
     expect.hasAssertions();
 
-    const user = userEvent.setup();
+    await runWithSetupModule(setupTest, async () => {
+      const user = userEvent.setup();
 
-    await openPicker();
-    await expectFieldMenuRaised(user);
-    await user.keyboard("{Escape}");
-    await chooseFilterField(user, "Tags");
-    await user.type(filterInput("Tags"), "R");
-    await expectTagSuggestionsRaised();
+      await openPicker();
+      await expectFieldMenuRaised(user);
+      await user.keyboard("{Escape}");
+      await chooseFilterField(user, "Tags");
+      await user.type(filterInput("Tags"), "R");
+      await expectTagSuggestionsRaised();
+    });
   });
 
   test("commits chips with Replace and clears another field's chips", async () => {
     expect.hasAssertions();
 
-    const user = userEvent.setup(),
-      dialog = await openPicker();
+    await runWithSetupModule(setupTest, async () => {
+      const user = userEvent.setup(),
+        dialog = await openPicker();
 
-    await commitChip(user, "Catalog", "22");
+      await commitChip(user, "Catalog", "22");
 
-    expect(rowLabels(dialog)).toStrictEqual([
-      "1 leu · 1917 22 Kingdom",
-      "2 lei · 1950 22a Kingdom",
-    ]);
+      expect(rowLabels(dialog)).toStrictEqual([
+        "1 leu · 1917 22 Kingdom",
+        "2 lei · 1950 22a Kingdom",
+      ]);
 
-    // Replace is the default: the new field's chip clears the catalog chip
-    // Instead of joining it.
-    await commitChip(user, "Denomination", "1 leu");
+      // Replace is the default: the new field's chip clears the catalog chip
+      // Instead of joining it.
+      await commitChip(user, "Denomination", "1 leu");
 
-    expect(dialog.querySelector(".table-filter-chips")).not.toHaveTextContent(
-      "Catalog22",
-    );
-    expect(dialog.querySelector(".table-filter-chips")).toHaveTextContent(
-      "Denomination1 leu",
-    );
-    expect(rowLabels(dialog)).toStrictEqual([
-      "1 leu · 1917 22 Kingdom",
-      "1 leu · 1920 220 Inflation",
-    ]);
+      expect(dialog.querySelector(".table-filter-chips")).not.toHaveTextContent(
+        "Catalog22",
+      );
+      expect(dialog.querySelector(".table-filter-chips")).toHaveTextContent(
+        "Denomination1 leu",
+      );
+      expect(rowLabels(dialog)).toStrictEqual([
+        "1 leu · 1917 22 Kingdom",
+        "1 leu · 1920 220 Inflation",
+      ]);
+    });
   });
 
   test("add mode widens the same field's OR run", async () => {
     expect.hasAssertions();
 
-    const user = userEvent.setup();
+    await runWithSetupModule(setupTest, async () => {
+      const user = userEvent.setup();
 
-    renderPicker();
-    {
-      const dialog = await screen.findByRole("dialog", { name: "Add notes" });
+      renderPicker();
+      {
+        const dialog = await screen.findByRole("dialog", { name: "Add notes" });
 
-      await commitChip(user, "Catalog", "22");
-      // Replace clears the rail, so keep the first chip with Add before the
-      // Second field joins it.
-      await user.click(filterModeButton("Add"));
-      await commitChip(user, "Denomination", "1 leu");
-      await commitChip(user, "Catalog", "220");
+        await commitChip(user, "Catalog", "22");
+        // Replace clears the rail, so keep the first chip with Add before the
+        // Second field joins it.
+        await user.click(filterModeButton("Add"));
+        await commitChip(user, "Denomination", "1 leu");
+        await commitChip(user, "Catalog", "220");
 
-      expect(rowLabels(dialog)).toStrictEqual([
-        "1 leu · 1917 22 Kingdom",
-        "1 leu · 1920 220 Inflation",
-      ]);
-    }
+        expect(rowLabels(dialog)).toStrictEqual([
+          "1 leu · 1917 22 Kingdom",
+          "1 leu · 1920 220 Inflation",
+        ]);
+      }
+    });
   });
 
   test("ranges and negation reach the picker like the Table", async () => {
     expect.hasAssertions();
 
-    const user = userEvent.setup();
+    await runWithSetupModule(setupTest, async () => {
+      const user = userEvent.setup();
 
-    renderPicker();
-    {
-      const dialog = await screen.findByRole("dialog", { name: "Add notes" });
+      renderPicker();
+      {
+        const dialog = await screen.findByRole("dialog", { name: "Add notes" });
 
-      await user.type(filterInput("Catalog"), "22-25{Enter}");
+        await user.type(filterInput("Catalog"), "22-25{Enter}");
 
-      expect(rowLabels(dialog)).toStrictEqual([
-        "1 leu · 1917 22 Kingdom",
-        "2 lei · 1950 22a Kingdom",
-      ]);
+        expect(rowLabels(dialog)).toStrictEqual([
+          "1 leu · 1917 22 Kingdom",
+          "2 lei · 1950 22a Kingdom",
+        ]);
 
-      await commitChip(user, "Denomination", "!2 lei");
+        await commitChip(user, "Denomination", "!2 lei");
 
-      expect(rowLabels(dialog)).toStrictEqual([
-        "1 leu · 1917 22 Kingdom",
-        "1 leu · 1920 220 Inflation",
-        "5 lei · 1943 M1 Inflation",
-      ]);
-    }
+        expect(rowLabels(dialog)).toStrictEqual([
+          "1 leu · 1917 22 Kingdom",
+          "1 leu · 1920 220 Inflation",
+          "5 lei · 1943 M1 Inflation",
+        ]);
+      }
+    });
   });
 
   test("sorts from the header and reverses the direction", async () => {
     expect.hasAssertions();
 
-    const user = userEvent.setup();
+    await runWithSetupModule(setupTest, async () => {
+      const user = userEvent.setup();
 
-    renderPicker();
-    {
-      const dialog = await screen.findByRole("dialog", { name: "Add notes" });
+      renderPicker();
+      {
+        const dialog = await screen.findByRole("dialog", { name: "Add notes" });
 
-      await chooseSortHeader(user, "Note");
+        await chooseSortHeader(user, "Note");
 
-      expect(rowLabels(dialog)).toStrictEqual([
-        "1 leu · 1917 22 Kingdom",
-        "1 leu · 1920 220 Inflation",
-        "2 lei · 1950 22a Kingdom",
-        "5 lei · 1943 M1 Inflation",
-      ]);
+        expect(rowLabels(dialog)).toStrictEqual([
+          "1 leu · 1917 22 Kingdom",
+          "1 leu · 1920 220 Inflation",
+          "2 lei · 1950 22a Kingdom",
+          "5 lei · 1943 M1 Inflation",
+        ]);
 
-      await user.click(
-        screen.getByRole("button", { name: "Sort by Note, ascending" }),
-      );
+        await user.click(
+          screen.getByRole("button", { name: "Sort by Note, ascending" }),
+        );
 
-      expect(rowLabels(dialog)).toStrictEqual([
-        "5 lei · 1943 M1 Inflation",
-        "2 lei · 1950 22a Kingdom",
-        "1 leu · 1917 22 Kingdom",
-        "1 leu · 1920 220 Inflation",
-      ]);
-    }
+        expect(rowLabels(dialog)).toStrictEqual([
+          "5 lei · 1943 M1 Inflation",
+          "2 lei · 1950 22a Kingdom",
+          "1 leu · 1917 22 Kingdom",
+          "1 leu · 1920 220 Inflation",
+        ]);
+      }
 
-    expect(
-      screen.getByRole("button", { name: "Sort by Note, descending" }),
-    ).toBeInTheDocument();
+      expect(
+        screen.getByRole("button", { name: "Sort by Note, descending" }),
+      ).toBeInTheDocument();
+    });
   });
 
   test("filters by collection and tags", async () => {
     expect.hasAssertions();
 
-    const user = userEvent.setup();
+    await runWithSetupModule(setupTest, async () => {
+      const user = userEvent.setup();
 
-    renderPicker();
-    {
-      const dialog = await screen.findByRole("dialog", { name: "Add notes" });
+      renderPicker();
+      {
+        const dialog = await screen.findByRole("dialog", { name: "Add notes" });
 
-      await commitChip(user, "Collection", "Kingdom");
+        await commitChip(user, "Collection", "Kingdom");
 
-      expect(rowLabels(dialog)).toStrictEqual([
-        "1 leu · 1917 22 Kingdom",
-        "2 lei · 1950 22a Kingdom",
-      ]);
+        expect(rowLabels(dialog)).toStrictEqual([
+          "1 leu · 1917 22 Kingdom",
+          "2 lei · 1950 22a Kingdom",
+        ]);
 
-      // Replace clears the rail, so the tag narrows the collection only after
-      // The Add latch.
-      await user.click(filterModeButton("Add"));
-      await commitChip(user, "Tags", "Rare");
+        // Replace clears the rail, so the tag narrows the collection only after
+        // The Add latch.
+        await user.click(filterModeButton("Add"));
+        await commitChip(user, "Tags", "Rare");
 
-      expect(rowLabels(dialog)).toStrictEqual(["2 lei · 1950 22a Kingdom"]);
-    }
+        expect(rowLabels(dialog)).toStrictEqual(["2 lei · 1950 22a Kingdom"]);
+      }
+    });
   });
 
   test("sorts by collection order and a third click restores the default order", async () => {
     expect.hasAssertions();
 
-    const user = userEvent.setup(),
-      dialog = await openPicker();
+    await runWithSetupModule(setupTest, async () => {
+      const user = userEvent.setup(),
+        dialog = await openPicker();
 
-    await chooseSortHeader(user, "Collection");
+      await chooseSortHeader(user, "Collection");
 
-    expect(rowLabels(dialog)).toStrictEqual([
-      "1 leu · 1917 22 Kingdom",
-      "2 lei · 1950 22a Kingdom",
-      "1 leu · 1920 220 Inflation",
-      "5 lei · 1943 M1 Inflation",
-    ]);
+      expect(rowLabels(dialog)).toStrictEqual([
+        "1 leu · 1917 22 Kingdom",
+        "2 lei · 1950 22a Kingdom",
+        "1 leu · 1920 220 Inflation",
+        "5 lei · 1943 M1 Inflation",
+      ]);
 
-    await user.click(
-      screen.getByRole("button", { name: "Sort by Collection, ascending" }),
-    );
+      await user.click(
+        screen.getByRole("button", { name: "Sort by Collection, ascending" }),
+      );
 
-    expect(rowLabels(dialog)).toStrictEqual([
-      "1 leu · 1920 220 Inflation",
-      "5 lei · 1943 M1 Inflation",
-      "1 leu · 1917 22 Kingdom",
-      "2 lei · 1950 22a Kingdom",
-    ]);
+      expect(rowLabels(dialog)).toStrictEqual([
+        "1 leu · 1920 220 Inflation",
+        "5 lei · 1943 M1 Inflation",
+        "1 leu · 1917 22 Kingdom",
+        "2 lei · 1950 22a Kingdom",
+      ]);
 
-    await user.click(
-      screen.getByRole("button", { name: "Sort by Collection, descending" }),
-    );
+      await user.click(
+        screen.getByRole("button", { name: "Sort by Collection, descending" }),
+      );
 
-    expect(rowLabels(dialog)).toStrictEqual([
-      "1 leu · 1917 22 Kingdom",
-      "2 lei · 1950 22a Kingdom",
-      "1 leu · 1920 220 Inflation",
-      "5 lei · 1943 M1 Inflation",
-    ]);
+      expect(rowLabels(dialog)).toStrictEqual([
+        "1 leu · 1917 22 Kingdom",
+        "2 lei · 1950 22a Kingdom",
+        "1 leu · 1920 220 Inflation",
+        "5 lei · 1943 M1 Inflation",
+      ]);
 
-    expect(
-      screen.getByRole("button", { name: "Sort by Collection" }),
-    ).toBeInTheDocument();
+      expect(
+        screen.getByRole("button", { name: "Sort by Collection" }),
+      ).toBeInTheDocument();
+    });
   });
 });

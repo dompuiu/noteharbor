@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, test, vi } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 import apiModule from "./api";
 import fixturesModule from "../test/fixtures";
 
@@ -17,10 +17,6 @@ const HTTP_OK_STATUS = 200,
   };
 
 describe("getAllNotes", () => {
-  afterEach(() => {
-    vi.unstubAllGlobals();
-  });
-
   test("fans out per collection and flattens in sidebar order with collection context", async () => {
     expect.hasAssertions();
 

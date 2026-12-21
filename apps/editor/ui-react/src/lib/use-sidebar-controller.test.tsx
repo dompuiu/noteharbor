@@ -1,9 +1,10 @@
 import type { DragEvent, ReactNode } from "react";
 import { act, renderHook } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 import { MemoryRouter } from "react-router-dom";
 import type { SidebarItem } from "./sidebar-model";
 import fixturesModule from "../test/fixtures";
+import runWithSetupModule from "../test/run-with-setup";
 import useSidebarController from "./use-sidebar-controller";
 
 var { makeCollection, makeShowcase } = fixturesModule;
@@ -80,15 +81,13 @@ const OUT_OF_RANGE_CURSOR_INDEX = 99,
     target.dispatchEvent(event);
     return event;
   },
-  registerTestHooks = function registerTestHooks(): void {
-    beforeEach(() => {
-      localStorage.clear();
-    });
-
-    afterEach(() => {
+  setupTest = function setupTest(
+    registerCleanup: (cleanup: () => void) => void,
+  ): void {
+    registerCleanup(() => {
       document.body.innerHTML = "";
-      vi.restoreAllMocks();
     });
+    localStorage.clear();
   };
 
 type SidebarSetupResult = ReturnType<typeof setup>;
@@ -259,221 +258,241 @@ let setupWithFocusedPageButton = function setupWithFocusedPageButton(): {
   };
 
 describe("useSidebarController cursor", () => {
-  registerTestHooks();
-
-  test("opens once, navigates stops, and leaves with focus restoration", () => {
+  test("opens once, navigates stops, and leaves with focus restoration", async () => {
     expect.hasAssertions();
 
-    const { nav, pageButton, result } = setupWithFocusedPageButton();
+    await runWithSetupModule(setupTest, async () => {
+      const { nav, pageButton, result } = setupWithFocusedPageButton();
 
-    expectCursorOpenAndRestored({ nav, pageButton, result });
+      expectCursorOpenAndRestored({ nav, pageButton, result });
+    });
   });
 
-  test("clamps a cursor left past the last stop", () => {
+  test("clamps a cursor left past the last stop", async () => {
     expect.hasAssertions();
 
-    const { result, options, rerender } = setup();
+    await runWithSetupModule(setupTest, async () => {
+      const { result, options, rerender } = setup();
 
-    act(() => {
-      result.current.setCursorIndex(OUT_OF_RANGE_CURSOR_INDEX);
+      act(() => {
+        result.current.setCursorIndex(OUT_OF_RANGE_CURSOR_INDEX);
+      });
+      options.collections = [options.collections[0]];
+      act(() => rerender());
+
+      expect(result.current.cursorIndex).toBe(
+        result.current.stopIndexByKey.size - 1,
+      );
     });
-    options.collections = [options.collections[0]];
-    act(() => rerender());
-
-    expect(result.current.cursorIndex).toBe(
-      result.current.stopIndexByKey.size - 1,
-    );
   });
 
-  test("activates an action stop and runs a new collection action", () => {
+  test("activates an action stop and runs a new collection action", async () => {
     expect.hasAssertions();
 
-    const { result, nav, options } = setup(),
-      actionIndex = result.current.stopIndexByKey.get("new-collection");
+    await runWithSetupModule(setupTest, async () => {
+      const { result, nav, options } = setup(),
+        actionIndex = result.current.stopIndexByKey.get("new-collection");
 
-    expect(actionIndex).toBeDefined();
+      expect(actionIndex).toBeDefined();
 
-    act(() => {
-      result.current.setCursorIndex(actionIndex ?? 0);
+      act(() => {
+        result.current.setCursorIndex(actionIndex ?? 0);
+      });
+      act(() => {
+        key("Enter", nav);
+      });
+
+      expect(options.beginPendingCollection).toHaveBeenCalled();
     });
-    act(() => {
-      key("Enter", nav);
-    });
-
-    expect(options.beginPendingCollection).toHaveBeenCalled();
   });
 
-  test("enter without an open cursor is ignored", () => {
+  test("enter without an open cursor is ignored", async () => {
     expect.hasAssertions();
 
-    const { result, nav } = setup();
+    await runWithSetupModule(setupTest, async () => {
+      const { result, nav } = setup();
 
-    act(() => {
-      key("Enter", nav);
+      act(() => {
+        key("Enter", nav);
+      });
+
+      expect(result.current.cursorIndex).toBeUndefined();
     });
-
-    expect(result.current.cursorIndex).toBeUndefined();
   });
 
-  test("leaves and blurs when no page focus target exists", () => {
+  test("leaves and blurs when no page focus target exists", async () => {
     expect.hasAssertions();
 
-    const { result } = setup(),
-      blur = vi.spyOn(document.body, "blur").mockImplementation(() => {});
+    await runWithSetupModule(setupTest, async () => {
+      const { result } = setup(),
+        blur = vi.spyOn(document.body, "blur").mockImplementation(() => {});
 
-    act(() => {
-      result.current.handleLinkClick("/elsewhere");
+      act(() => {
+        result.current.handleLinkClick("/elsewhere");
+      });
+
+      expect(blur).toHaveBeenCalled();
     });
-
-    expect(blur).toHaveBeenCalled();
   });
 });
 
 describe("useSidebarController drag and reorder", () => {
-  registerTestHooks();
-
-  test("starts drags, ignores other scopes, and leaves drop targets", () => {
+  test("starts drags, ignores other scopes, and leaves drop targets", async () => {
     expect.hasAssertions();
 
-    const { result } = setup();
+    await runWithSetupModule(setupTest, async () => {
+      const { result } = setup();
 
-    expectDragScopeAndDropTargets({ result });
+      expectDragScopeAndDropTargets({ result });
+    });
   });
 
   test("drops only a dragged row from the same scope", async () => {
     expect.hasAssertions();
 
-    const { result, options } = setup();
+    await runWithSetupModule(setupTest, async () => {
+      const { result, options } = setup();
 
-    await act(async () => {
-      await result.current.dropRow("collection", 2, "before");
+      await act(async () => {
+        await result.current.dropRow("collection", 2, "before");
+      });
+
+      expect(options.reorderCollections).not.toHaveBeenCalled();
+
+      act(() => {
+        result.current.startDrag("collection", 1, dragEvent());
+      });
+      await act(async () => {
+        await result.current.dropRow("showcase", 2, "before");
+      });
+
+      expect(options.reorderCollections).not.toHaveBeenCalled();
+      expect(result.current.draggedRow).toBeUndefined();
     });
-
-    expect(options.reorderCollections).not.toHaveBeenCalled();
-
-    act(() => {
-      result.current.startDrag("collection", 1, dragEvent());
-    });
-    await act(async () => {
-      await result.current.dropRow("showcase", 2, "before");
-    });
-
-    expect(options.reorderCollections).not.toHaveBeenCalled();
-    expect(result.current.draggedRow).toBeUndefined();
   });
 
   test("commits a drop and skips a second request while one is in flight", async () => {
     expect.hasAssertions();
 
-    let resolve!: () => void;
-    const reorderCollections = vi.fn(
-        () =>
-          new Promise<void>((res) => {
-            resolve = res;
-          }),
-      ),
-      { result } = setup({ reorderCollections });
+    await runWithSetupModule(setupTest, async () => {
+      let resolve!: () => void;
+      const reorderCollections = vi.fn(
+          () =>
+            new Promise<void>((res) => {
+              resolve = res;
+            }),
+        ),
+        { result } = setup({ reorderCollections });
 
-    await expectDropInFlightSkipped({
-      reorderCollections,
-      resolve: () => resolve(),
-      result,
+      await expectDropInFlightSkipped({
+        reorderCollections,
+        resolve: () => resolve(),
+        result,
+      });
     });
   });
 
   test("moveRow refuses no-op steps and ignores a second move in flight", async () => {
     expect.hasAssertions();
 
-    const { collectionItem, options, result } = setupCollectionMoveRow();
+    await runWithSetupModule(setupTest, async () => {
+      const { collectionItem, options, result } = setupCollectionMoveRow();
 
-    await act(async () => {
-      await result.current.moveRow(collectionItem, -1);
+      await act(async () => {
+        await result.current.moveRow(collectionItem, -1);
+      });
+
+      expect(options.reorderCollections).not.toHaveBeenCalled();
+
+      await expectDuplicateMoveSkipped({ collectionItem, options, result });
     });
-
-    expect(options.reorderCollections).not.toHaveBeenCalled();
-
-    await expectDuplicateMoveSkipped({ collectionItem, options, result });
   });
 
-  test("shift+arrow outside the rail finds no keyboard reorder stop", () => {
+  test("shift+arrow outside the rail finds no keyboard reorder stop", async () => {
     expect.hasAssertions();
 
-    const { result, nav } = setup();
-    document.body.focus();
+    await runWithSetupModule(setupTest, async () => {
+      const { result, nav } = setup();
+      document.body.focus();
 
-    act(() => {
-      key("ArrowDown", nav, { shiftKey: true });
+      act(() => {
+        key("ArrowDown", nav, { shiftKey: true });
+      });
+
+      expect(result.current.cursorIndex).toBeUndefined();
     });
-
-    expect(result.current.cursorIndex).toBeUndefined();
   });
 
-  test("pointer down inside the rail does not cancel an active drag", () => {
+  test("pointer down inside the rail does not cancel an active drag", async () => {
     expect.hasAssertions();
 
-    const { result, nav } = setup(),
-      child = document.createElement("button");
-    nav.append(child);
+    await runWithSetupModule(setupTest, async () => {
+      const { result, nav } = setup(),
+        child = document.createElement("button");
+      nav.append(child);
 
-    act(() => {
-      result.current.startDrag("collection", 1, dragEvent());
+      act(() => {
+        result.current.startDrag("collection", 1, dragEvent());
+      });
+      act(() => {
+        child.dispatchEvent(
+          new MouseEvent("pointerdown", { bubbles: true, cancelable: true }),
+        );
+      });
+
+      expect(result.current.dragActive).toBe(true);
+
+      act(() => {
+        document.body.dispatchEvent(
+          new MouseEvent("pointerdown", { bubbles: true, cancelable: true }),
+        );
+      });
+
+      expect(result.current.dragActive).toBe(false);
     });
-    act(() => {
-      child.dispatchEvent(
-        new MouseEvent("pointerdown", { bubbles: true, cancelable: true }),
-      );
-    });
-
-    expect(result.current.dragActive).toBe(true);
-
-    act(() => {
-      document.body.dispatchEvent(
-        new MouseEvent("pointerdown", { bubbles: true, cancelable: true }),
-      );
-    });
-
-    expect(result.current.dragActive).toBe(false);
   });
 
   test("reports failed reorders and new showcase errors", async () => {
     expect.hasAssertions();
 
-    const reorderShowcases = vi.fn(async () => {
-        throw new Error("failed");
-      }),
-      { result, options } = setup({
-        createShowcase: vi.fn(async () => {
-          throw new Error("create failed");
+    await runWithSetupModule(setupTest, async () => {
+      const reorderShowcases = vi.fn(async () => {
+          throw new Error("failed");
         }),
-        reorderShowcases,
-      }),
-      showcases = result.current.groups.find(
-        (group) => group.id === "showcases",
-      ),
-      showItem = sidebarItem(
-        showcases?.items.find((item) => item.showcaseId === 1),
-      );
+        { result, options } = setup({
+          createShowcase: vi.fn(async () => {
+            throw new Error("create failed");
+          }),
+          reorderShowcases,
+        }),
+        showcases = result.current.groups.find(
+          (group) => group.id === "showcases",
+        ),
+        showItem = sidebarItem(
+          showcases?.items.find((item) => item.showcaseId === 1),
+        );
 
-    await act(async () => {
-      await result.current.moveRow(showItem, 1);
-    });
-
-    expect(options.toastHost.current.show).toHaveBeenCalled();
-
-    await act(async () => {
-      result.current.handleActionClick({
-        actionKind: "new-showcase",
-        icon: "plus",
-        key: "new-showcase",
-        label: "New showcase",
-        type: "action",
+      await act(async () => {
+        await result.current.moveRow(showItem, 1);
       });
-      await Promise.resolve();
-    });
 
-    expect(options.toastHost.current.show).toHaveBeenCalledWith(
-      "create failed",
-      "danger",
-    );
+      expect(options.toastHost.current.show).toHaveBeenCalled();
+
+      await act(async () => {
+        result.current.handleActionClick({
+          actionKind: "new-showcase",
+          icon: "plus",
+          key: "new-showcase",
+          label: "New showcase",
+          type: "action",
+        });
+        await Promise.resolve();
+      });
+
+      expect(options.toastHost.current.show).toHaveBeenCalledWith(
+        "create failed",
+        "danger",
+      );
+    });
   });
 });

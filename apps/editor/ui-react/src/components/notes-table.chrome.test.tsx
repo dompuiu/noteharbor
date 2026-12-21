@@ -1,5 +1,5 @@
 import { act, render, screen, waitFor, within } from "@testing-library/react";
-import { beforeEach, describe, expect, test, vi } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 import userEvent, { type UserEvent } from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import type { Note } from "../types/domain";
@@ -8,10 +8,28 @@ import NotesTable from "./notes-table";
 import apiModule from "../lib/api";
 import filterBarModule from "../test/filter-bar";
 import fixturesModule from "../test/fixtures";
+import runWithSetupModule from "../test/run-with-setup";
 
 let { chooseFilterField, filterFieldButton } = filterBarModule,
   { makeCollection, makeNote } = fixturesModule,
-  { getNotes, reorderNotes } = apiModule;
+  { getNotes, reorderNotes } = apiModule,
+  setupTest = function setupTest(): void {
+    vi.clearAllMocks();
+    localStorage.clear();
+    vi.stubGlobal("ResizeObserver", FakeResizeObserver);
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({
+      bottom: 600,
+      height: 600,
+      left: 0,
+      right: 1000,
+      toJSON: () => ({}),
+      top: 0,
+      width: 1000,
+      x: 0,
+      y: 0,
+    });
+    vi.mocked(getNotes).mockResolvedValue({ notes: collectionNotes });
+  };
 
 const note = function note(id: number, overrides: Partial<Note> = {}): Note {
     return makeNote({
@@ -362,114 +380,104 @@ class FakeResizeObserver {
 }
 
 describe("notes table chrome", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-    localStorage.clear();
-    vi.stubGlobal("ResizeObserver", FakeResizeObserver);
-    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({
-      bottom: 600,
-      height: 600,
-      left: 0,
-      right: 1000,
-      toJSON: () => ({}),
-      top: 0,
-      width: 1000,
-      x: 0,
-      y: 0,
-    });
-    vi.mocked(getNotes).mockResolvedValue({ notes: collectionNotes });
-  });
-
   test("moves the reorder and shortcut instructions from the toolbar to the table foot", async () => {
     expect.hasAssertions();
 
-    renderTable();
+    await runWithSetupModule(setupTest, async () => {
+      renderTable();
 
-    await screen.findByText("AAAA");
+      await screen.findByText("AAAA");
 
-    // The old toolbar sentence is gone.
-    assertLegacyToolbarCopyGone();
+      // The old toolbar sentence is gone.
+      assertLegacyToolbarCopyGone();
 
-    // The hint is a list of segments sharing one band: each instruction keeps
-    // Its own node so a narrow window can stack them without clipping.
-    const hint = screen.getByText(
-        /Drag the handle or press Alt\+Up\/Down to reorder/,
-      ),
-      keys = requireElement(
-        hint.closest<HTMLElement>(".table-footer-keys"),
-        "footer keys",
+      // The hint is a list of segments sharing one band: each instruction keeps
+      // Its own node so a narrow window can stack them without clipping.
+      const hint = screen.getByText(
+          /Drag the handle or press Alt\+Up\/Down to reorder/,
+        ),
+        keys = requireElement(
+          hint.closest<HTMLElement>(".table-footer-keys"),
+          "footer keys",
+        );
+
+      expect(hint).toHaveTextContent(
+        "Drag the handle or press Alt+Up/Down to reorder",
       );
 
-    expect(hint).toHaveTextContent(
-      "Drag the handle or press Alt+Up/Down to reorder",
-    );
-
-    // The footer names all three key groups: the row keys, the pan pair and
-    // The shortcuts key.
-    expect(keys).toHaveTextContent("to browse");
-    expect(keys).toHaveTextContent("shortcuts");
-    expect(within(keys).getByText("?")).toBeInTheDocument();
+      // The footer names all three key groups: the row keys, the pan pair and
+      // The shortcuts key.
+      expect(keys).toHaveTextContent("to browse");
+      expect(keys).toHaveTextContent("shortcuts");
+      expect(within(keys).getByText("?")).toBeInTheDocument();
+    });
   });
 
   describe("footer summary and blockers", () => {
     test("the footer stops offering the arrow keys when nothing matched", async () => {
       expect.hasAssertions();
 
-      let user = userEvent.setup(),
-        { container } = renderTable();
+      await runWithSetupModule(setupTest, async () => {
+        let user = userEvent.setup(),
+          { container } = renderTable();
 
-      await screen.findByText("AAAA");
-      await filterTableBy(user, "All fields", "zzzz");
+        await screen.findByText("AAAA");
+        await filterTableBy(user, "All fields", "zzzz");
 
-      await screen.findByText("No notes match the active filters.");
+        await screen.findByText("No notes match the active filters.");
 
-      const keys = requireElement(
-        container.querySelector<HTMLElement>(".table-footer-keys"),
-        "footer keys",
-      );
+        const keys = requireElement(
+          container.querySelector<HTMLElement>(".table-footer-keys"),
+          "footer keys",
+        );
 
-      // No rows means no arrow targets, so the hint keeps the one key that can
-      // Still do something.
-      expect(keys.textContent).not.toContain("to browse");
-      expect(keys.textContent).toContain("shortcuts");
-      expect(within(keys).getByText("?")).toBeInTheDocument();
+        // No rows means no arrow targets, so the hint keeps the one key that can
+        // Still do something.
+        expect(keys.textContent).not.toContain("to browse");
+        expect(keys.textContent).toContain("shortcuts");
+        expect(within(keys).getByText("?")).toBeInTheDocument();
+      });
     });
 
     test("the footer carries the view summary and the keys", async () => {
       expect.hasAssertions();
 
-      const { container } = renderTable();
+      await runWithSetupModule(setupTest, async () => {
+        const { container } = renderTable();
 
-      await screen.findByText("AAAA");
+        await screen.findByText("AAAA");
 
-      // The sentence is the visible line again, in the band below the card, with
-      // The keys on the right; the rail carries the controls only.
-      assertFooterSummaryChrome(container);
-      assertFooterSummaryOutsideRail(container);
+        // The sentence is the visible line again, in the band below the card, with
+        // The keys on the right; the rail carries the controls only.
+        assertFooterSummaryChrome(container);
+        assertFooterSummaryOutsideRail(container);
+      });
     });
 
     test("the footer summary follows the filter and the sort", async () => {
       expect.hasAssertions();
 
-      renderTable();
+      await runWithSetupModule(setupTest, async () => {
+        renderTable();
 
-      await screen.findByText("AAAA");
-      const user = userEvent.setup();
+        await screen.findByText("AAAA");
+        const user = userEvent.setup();
 
-      await chooseFilterField(user, "Denomination");
-      await user.type(
-        screen.getByRole("searchbox", { name: "Filter Denomination" }),
-        "AAAA{Enter}",
-      );
+        await chooseFilterField(user, "Denomination");
+        await user.type(
+          screen.getByRole("searchbox", { name: "Filter Denomination" }),
+          "AAAA{Enter}",
+        );
 
-      await expect(
-        screen.findByText("Showing 1 of 3 notes · sorted by # ascending"),
-      ).resolves.toBeVisible();
+        await expect(
+          screen.findByText("Showing 1 of 3 notes · sorted by # ascending"),
+        ).resolves.toBeVisible();
 
-      await user.click(screen.getByRole("button", { name: "Company" }));
-      await screen.findByText(
-        "Showing 1 of 3 notes · sorted by Company ascending",
-      );
+        await user.click(screen.getByRole("button", { name: "Company" }));
+        await screen.findByText(
+          "Showing 1 of 3 notes · sorted by Company ascending",
+        );
+      });
     });
 
     // A filtered or re-sorted view has no manual order to show, so the grips are
@@ -478,24 +486,28 @@ describe("notes table chrome", () => {
     test("the footer names the blocker when the grips are hidden", async () => {
       expect.hasAssertions();
 
-      renderTable();
+      await runWithSetupModule(setupTest, async () => {
+        renderTable();
 
-      await screen.findByText("AAAA");
-      const user = userEvent.setup();
+        await screen.findByText("AAAA");
+        const user = userEvent.setup();
 
-      await chooseFilterField(user, "Denomination");
-      await user.type(
-        screen.getByRole("searchbox", { name: "Filter Denomination" }),
-        "AAAA{Enter}",
-      );
+        await chooseFilterField(user, "Denomination");
+        await user.type(
+          screen.getByRole("searchbox", { name: "Filter Denomination" }),
+          "AAAA{Enter}",
+        );
 
-      await expect(
-        screen.findByText(/Clear filters to reorder/),
-      ).resolves.toBeInTheDocument();
-      expect(
-        screen.queryByText(/Drag the handle or press Alt\+Up\/Down to reorder/),
-      ).not.toBeInTheDocument();
-      expect(screen.queryByLabelText("Reorder AAAA")).not.toBeInTheDocument();
+        await expect(
+          screen.findByText(/Clear filters to reorder/),
+        ).resolves.toBeInTheDocument();
+        expect(
+          screen.queryByText(
+            /Drag the handle or press Alt\+Up\/Down to reorder/,
+          ),
+        ).not.toBeInTheDocument();
+        expect(screen.queryByLabelText("Reorder AAAA")).not.toBeInTheDocument();
+      });
     });
   });
 
@@ -505,17 +517,19 @@ describe("notes table chrome", () => {
   test("reset view sits before Columns in the rail", async () => {
     expect.hasAssertions();
 
-    renderTable();
+    await runWithSetupModule(setupTest, async () => {
+      renderTable();
 
-    await screen.findByText("AAAA");
-    let user = userEvent.setup();
+      await screen.findByText("AAAA");
+      let user = userEvent.setup();
 
-    await filterTableBy(user, "Denomination", "AAAA");
+      await filterTableBy(user, "Denomination", "AAAA");
 
-    const reset = await screen.findByRole("button", { name: "Reset view" }),
-      columns = screen.getByRole("button", { name: "Columns" });
+      const reset = await screen.findByRole("button", { name: "Reset view" }),
+        columns = screen.getByRole("button", { name: "Columns" });
 
-    assertResetViewPlacement(reset, columns);
+      assertResetViewPlacement(reset, columns);
+    });
   });
 
   // A filtered view with nothing left has no reorder to point at, so the
@@ -523,77 +537,85 @@ describe("notes table chrome", () => {
   test("the footer drops the reorder blocker when no row is left", async () => {
     expect.hasAssertions();
 
-    renderTable();
+    await runWithSetupModule(setupTest, async () => {
+      renderTable();
 
-    await screen.findByText("AAAA");
-    const user = userEvent.setup();
+      await screen.findByText("AAAA");
+      const user = userEvent.setup();
 
-    await chooseFilterField(user, "Denomination");
-    await user.type(
-      screen.getByRole("searchbox", { name: "Filter Denomination" }),
-      "ZZZZ{Enter}",
-    );
+      await chooseFilterField(user, "Denomination");
+      await user.type(
+        screen.getByRole("searchbox", { name: "Filter Denomination" }),
+        "ZZZZ{Enter}",
+      );
 
-    await screen.findByText("No notes match the active filters.");
+      await screen.findByText("No notes match the active filters.");
 
-    expect(
-      screen.queryByText(/Clear filters to reorder/),
-    ).not.toBeInTheDocument();
+      expect(
+        screen.queryByText(/Clear filters to reorder/),
+      ).not.toBeInTheDocument();
 
-    // The table stretches to centre the message only once both the urgent and
-    // Deferred row lists are empty, so stale deferred rows are never stretched.
-    await waitFor(() =>
-      expect(document.querySelector(".table-scroll-content")).toHaveClass(
-        "is-empty-view",
-      ),
-    );
+      // The table stretches to centre the message only once both the urgent and
+      // Deferred row lists are empty, so stale deferred rows are never stretched.
+      await waitFor(() =>
+        expect(document.querySelector(".table-scroll-content")).toHaveClass(
+          "is-empty-view",
+        ),
+      );
+    });
   });
 
   test("the footer names the sort when the grips are hidden", async () => {
     expect.hasAssertions();
 
-    renderTable();
+    await runWithSetupModule(setupTest, async () => {
+      renderTable();
 
-    await screen.findByText("AAAA");
-    const user = userEvent.setup();
+      await screen.findByText("AAAA");
+      const user = userEvent.setup();
 
-    await user.click(screen.getByRole("button", { name: "Company" }));
+      await user.click(screen.getByRole("button", { name: "Company" }));
 
-    await expect(
-      screen.findByText(/Sort by # ascending to reorder/),
-    ).resolves.toBeInTheDocument();
-    expect(
-      screen.queryByText(/Drag the handle or press Alt\+Up\/Down to reorder/),
-    ).not.toBeInTheDocument();
-    expect(screen.queryByLabelText("Reorder AAAA")).not.toBeInTheDocument();
+      await expect(
+        screen.findByText(/Sort by # ascending to reorder/),
+      ).resolves.toBeInTheDocument();
+      expect(
+        screen.queryByText(/Drag the handle or press Alt\+Up\/Down to reorder/),
+      ).not.toBeInTheDocument();
+      expect(screen.queryByLabelText("Reorder AAAA")).not.toBeInTheDocument();
+    });
   });
 
   const registerRemainingChromeTests = function registerRemainingChromeTests() {
     test("the shortcuts dialog still lists the full set", async () => {
       expect.hasAssertions();
 
-      renderTable();
+      await runWithSetupModule(setupTest, async () => {
+        renderTable();
 
-      await screen.findByText("AAAA");
-      let user = userEvent.setup();
-      await user.keyboard("?");
+        await screen.findByText("AAAA");
+        let user = userEvent.setup();
+        await user.keyboard("?");
 
-      const dialog = await screen.findByRole("dialog", {
-        name: "Keyboard shortcuts",
+        const dialog = await screen.findByRole("dialog", {
+          name: "Keyboard shortcuts",
+        });
+
+        assertShortcutDialogContent(dialog);
+        assertShortcutDialogColumns(dialog);
       });
-
-      assertShortcutDialogContent(dialog);
-      assertShortcutDialogColumns(dialog);
     });
 
     test("reset view stays hidden on a default view", async () => {
       expect.hasAssertions();
 
-      renderTable();
+      await runWithSetupModule(setupTest, async () => {
+        renderTable();
 
-      await screen.findByText("AAAA");
+        await screen.findByText("AAAA");
 
-      expect(resetViewButton()).not.toBeInTheDocument();
+        expect(resetViewButton()).not.toBeInTheDocument();
+      });
     });
 
     test.each([
@@ -641,128 +663,138 @@ describe("notes table chrome", () => {
     ])("reset view appears after %s", async (_label, change) => {
       expect.hasAssertions();
 
-      renderTable();
+      await runWithSetupModule(setupTest, async () => {
+        renderTable();
 
-      await screen.findByText("AAAA");
-      const user = userEvent.setup();
+        await screen.findByText("AAAA");
+        const user = userEvent.setup();
 
-      expect(resetViewButton()).not.toBeInTheDocument();
+        expect(resetViewButton()).not.toBeInTheDocument();
 
-      await change(user);
+        await change(user);
 
-      await expect(
-        screen.findByRole("button", { name: "Reset view" }),
-      ).resolves.toBeInTheDocument();
+        await expect(
+          screen.findByRole("button", { name: "Reset view" }),
+        ).resolves.toBeInTheDocument();
+      });
     });
 
     test("reset view clears the query, filters, sort and selection but keeps the columns", async () => {
       expect.hasAssertions();
 
-      renderTable();
+      await runWithSetupModule(setupTest, async () => {
+        renderTable();
 
-      await screen.findByText("AAAA");
-      const user = userEvent.setup();
+        await screen.findByText("AAAA");
+        const user = userEvent.setup();
 
-      await chooseResetViewState(user);
+        await chooseResetViewState(user);
 
-      expect(
-        screen.queryByRole("columnheader", { name: "Serial" }),
-      ).not.toBeInTheDocument();
+        expect(
+          screen.queryByRole("columnheader", { name: "Serial" }),
+        ).not.toBeInTheDocument();
 
-      await user.click(screen.getByRole("button", { name: "Reset view" }));
+        await user.click(screen.getByRole("button", { name: "Reset view" }));
 
-      assertResetViewResult();
-      assertResetViewKeepsColumns();
+        assertResetViewResult();
+        assertResetViewKeepsColumns();
+      });
     });
 
     test("the footer surfaces the manual-order save while reordering", async () => {
       expect.hasAssertions();
 
-      let resolveSave = deferReorderSave(),
-        { container } = renderTable(),
-        handle = await screen.findByLabelText("Reorder AAAA"),
-        targetRow = rowFor(container, "CCCC");
+      await runWithSetupModule(setupTest, async () => {
+        let resolveSave = deferReorderSave(),
+          { container } = renderTable(),
+          handle = await screen.findByLabelText("Reorder AAAA"),
+          targetRow = rowFor(container, "CCCC");
 
-      await dragRowToRow(handle, targetRow);
+        await dragRowToRow(handle, targetRow);
 
-      await expect(
-        screen.findByText("Saving manual order..."),
-      ).resolves.toBeInTheDocument();
+        await expect(
+          screen.findByText("Saving manual order..."),
+        ).resolves.toBeInTheDocument();
 
-      // The rail stays painted for the length of the save: the grips are still
-      // On screen, they have only stopped accepting a drop. Unmounting them here
-      // Would blank the reorder rail on every reorder.
-      const handles = container.querySelectorAll(".drag-handle");
+        // The rail stays painted for the length of the save: the grips are still
+        // On screen, they have only stopped accepting a drop. Unmounting them here
+        // Would blank the reorder rail on every reorder.
+        const handles = container.querySelectorAll(".drag-handle");
 
-      expect(handles).toHaveLength(collectionNotes.length);
+        expect(handles).toHaveLength(collectionNotes.length);
 
-      handles.forEach((grip) => {
-        expect(grip).toHaveAttribute("draggable", "false");
-      });
+        handles.forEach((grip) => {
+          expect(grip).toHaveAttribute("draggable", "false");
+        });
 
-      await act(async () => {
-        resolveSave({ notes: collectionNotes });
-      });
+        await act(async () => {
+          resolveSave({ notes: collectionNotes });
+        });
 
-      await waitFor(() => {
+        await waitFor(() => {
+          expect(
+            screen.queryByText("Saving manual order..."),
+          ).not.toBeInTheDocument();
+        });
+
         expect(
-          screen.queryByText("Saving manual order..."),
-        ).not.toBeInTheDocument();
+          screen.getByText(/Drag the handle or press Alt\+Up\/Down to reorder/),
+        ).toBeInTheDocument();
       });
-
-      expect(
-        screen.getByText(/Drag the handle or press Alt\+Up\/Down to reorder/),
-      ).toBeInTheDocument();
     });
 
     test("the card holds its footprint while the notes load", async () => {
       expect.hasAssertions();
 
-      let resolveNotes = deferNotesLoad();
-      renderTable();
+      await runWithSetupModule(setupTest, async () => {
+        let resolveNotes = deferNotesLoad();
+        renderTable();
 
-      // The table's own shape is on screen from the first frame: the card holds
-      // The loading body, the heading above it names the collection, and the
-      // Controls that need rows stay off.
-      const card = requireElement(
-        document.querySelector<HTMLElement>(".table-shell.table-loading"),
-        "loading table shell",
-      );
+        // The table's own shape is on screen from the first frame: the card holds
+        // The loading body, the heading above it names the collection, and the
+        // Controls that need rows stay off.
+        const card = requireElement(
+          document.querySelector<HTMLElement>(".table-shell.table-loading"),
+          "loading table shell",
+        );
 
-      assertLoadingTableChrome(card);
-      assertLoadingTableFooterHidden();
+        assertLoadingTableChrome(card);
+        assertLoadingTableFooterHidden();
 
-      await act(async () => {
-        resolveNotes({ notes: collectionNotes });
+        await act(async () => {
+          resolveNotes({ notes: collectionNotes });
+        });
+
+        await expect(screen.findByText("AAAA")).resolves.toBeInTheDocument();
+        expect(document.querySelector(".table-loading")).toBeNull();
+        expect(document.querySelector(".table-shell")).not.toBeNull();
       });
-
-      await expect(screen.findByText("AAAA")).resolves.toBeInTheDocument();
-      expect(document.querySelector(".table-loading")).toBeNull();
-      expect(document.querySelector(".table-shell")).not.toBeNull();
     });
 
     test("an empty field reads as the same muted dash everywhere in the row", async () => {
       expect.hasAssertions();
 
-      vi.mocked(getNotes).mockResolvedValue({
-        notes: [note(1, { denomination: "AAAA", serial: "", tags: [] })],
-      });
-      const { container } = renderTable();
+      await runWithSetupModule(setupTest, async () => {
+        vi.mocked(getNotes).mockResolvedValue({
+          notes: [note(1, { denomination: "AAAA", serial: "", tags: [] })],
+        });
+        const { container } = renderTable();
 
-      await screen.findByText("AAAA");
+        await screen.findByText("AAAA");
 
-      {
-        const row = rowFor(container, "AAAA");
+        {
+          const row = rowFor(container, "AAAA");
 
-        // Serial, grade and tags are all absent on this note, and all three read
-        // The same way instead of leaving a hole beside a dash.
-        for (const key of ["serial", "grade", "tags"]) {
-          const cell = row.querySelector(`td.table-col-${key}`);
+          // Serial, grade and tags are all absent on this note, and all three read
+          // The same way instead of leaving a hole beside a dash.
+          for (const key of ["serial", "grade", "tags"]) {
+            const cell = row.querySelector(`td.table-col-${key}`);
 
-          expect(cell).toHaveTextContent("-");
-          expect(cell?.querySelector(".muted")).not.toBeNull();
+            expect(cell).toHaveTextContent("-");
+            expect(cell?.querySelector(".muted")).not.toBeNull();
+          }
         }
-      }
+      });
     });
   };
 

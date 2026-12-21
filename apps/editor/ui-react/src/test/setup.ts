@@ -1,6 +1,6 @@
 // eslint-disable-next-line import/no-namespace -- The matchers module exports named matchers only.
 import * as matchers from "@testing-library/jest-dom/matchers";
-import { afterEach, expect } from "vitest";
+import { afterEach, expect, vi } from "vitest";
 import { cleanup } from "@testing-library/react";
 
 expect.extend(matchers);
@@ -20,7 +20,10 @@ const FALLBACK_CHAR_WIDTH = 8,
 HTMLCanvasElement.prototype.getContext = (() =>
   textContext) as unknown as typeof HTMLCanvasElement.prototype.getContext;
 
-// eslint-disable-next-line vitest/require-top-level-describe -- Global setup cleans up after every test file.
+// eslint-disable-next-line vitest/no-hooks, vitest/require-top-level-describe -- Global setup cleans up after every test file.
 afterEach(() => {
   cleanup();
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+  vi.useRealTimers();
 });

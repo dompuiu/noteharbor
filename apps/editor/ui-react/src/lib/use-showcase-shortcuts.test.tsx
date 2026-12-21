@@ -1,9 +1,17 @@
-import { afterEach, describe, expect, test, vi } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 import fixturesModule from "../test/fixtures";
 import { renderHook } from "@testing-library/react";
+import runWithSetupModule from "../test/run-with-setup";
 import useShowcaseShortcuts from "./use-showcase-shortcuts";
 
-let { makeShowcaseNode } = fixturesModule;
+let { makeShowcaseNode } = fixturesModule,
+  setupTest = function setupTest(
+    registerCleanup: (cleanup: () => void) => void,
+  ): void {
+    registerCleanup(() => {
+      document.body.innerHTML = "";
+    });
+  };
 
 type ShortcutOptions = Parameters<typeof useShowcaseShortcuts>[0];
 
@@ -189,121 +197,128 @@ const CARD_HEIGHT = 40,
   };
 
 describe("useShowcaseShortcuts", () => {
-  afterEach(() => {
-    document.body.innerHTML = "";
-    vi.restoreAllMocks();
-  });
-
-  test("handles navigation keys with cards and page steps", () => {
+  test("handles navigation keys with cards and page steps", async () => {
     expect.hasAssertions();
 
-    const { first, result, second } = setupTwoCardShortcuts();
+    await runWithSetupModule(setupTest, async () => {
+      const { first, result, second } = setupTwoCardShortcuts();
 
-    pressKeyFocus("h", first);
-    pressKeyFocus("Home", first);
-    pressKeyFocus("End", second);
-    pressKeyFocus("ArrowLeft", first);
-    pressKeyFocus("PageDown", second);
-    pressKeyFocus("PageUp", first);
+      pressKeyFocus("h", first);
+      pressKeyFocus("Home", first);
+      pressKeyFocus("End", second);
+      pressKeyFocus("ArrowLeft", first);
+      pressKeyFocus("PageDown", second);
+      pressKeyFocus("PageUp", first);
 
-    result.current.focusCardAt(OUT_OF_RANGE_CARD_INDEX);
+      result.current.focusCardAt(OUT_OF_RANGE_CARD_INDEX);
 
-    expect(second).toHaveFocus();
+      expect(second).toHaveFocus();
+    });
   });
 
-  test("ignores navigation when there are no cards or no section", () => {
+  test("ignores navigation when there are no cards or no section", async () => {
     expect.hasAssertions();
 
-    const empty = document.createElement("section");
-    document.body.append(empty);
-    {
-      const { result } = renderShortcuts({
-        nodesRef: { current: [] },
-        sectionRef: { current: empty },
-      });
+    await runWithSetupModule(setupTest, async () => {
+      const empty = document.createElement("section");
+      document.body.append(empty);
+      {
+        const { result } = renderShortcuts({
+          nodesRef: { current: [] },
+          sectionRef: { current: empty },
+        });
 
-      pressIgnoredNavigationKeys();
+        pressIgnoredNavigationKeys();
+        result.current.focusCardAt(0);
+      }
+
+      expect(document.activeElement).toBe(document.body);
+    });
+  });
+
+  test("adds after the focused card only when it has a parent", async () => {
+    expect.hasAssertions();
+
+    await runWithSetupModule(setupTest, async () => {
+      const { card, noteNode, onAddAfter, parent } = setupParentedCard();
+
+      key("a");
+
+      expect(onAddAfter).not.toHaveBeenCalled();
+
+      card.focus();
+      {
+        const event = key("a");
+
+        expect(event.defaultPrevented).toBe(true);
+      }
+
+      expect(onAddAfter).toHaveBeenCalledWith(parent, noteNode);
+    });
+  });
+
+  test("escape blurs a focused card, steps up a drilled level, and ignores global guards", async () => {
+    expect.hasAssertions();
+
+    await runWithSetupModule(setupTest, async () => {
+      const { card, onNavigateUp, onShowHelp, sidebarButton } =
+        setupSidebarEscapeShortcuts();
+
+      expectEscapeBlursCardThenStepsUp(card, onNavigateUp);
+
+      key("ArrowDown", {}, sidebarButton);
+      key("ArrowDown", { ctrlKey: true });
+      {
+        const help = key("?");
+
+        expect(help.defaultPrevented).toBe(true);
+      }
+
+      expect(onShowHelp).toHaveBeenCalled();
+    });
+  });
+
+  test("does nothing while disabled or while typing in an editable field", async () => {
+    expect.hasAssertions();
+
+    await runWithSetupModule(setupTest, async () => {
+      const { onShowHelp, rerender } = renderDisabledShortcuts();
+
+      key("?");
+
+      expect(onShowHelp).not.toHaveBeenCalled();
+
+      rerender({ enabled: true });
+      {
+        const input = document.createElement("input");
+        document.body.append(input);
+        key("?", {}, input);
+      }
+
+      expect(onShowHelp).not.toHaveBeenCalled();
+    });
+  });
+
+  test("handles a missing section root", async () => {
+    expect.hasAssertions();
+
+    await runWithSetupModule(setupTest, async () => {
+      const { result } = renderHook(() =>
+        useShowcaseShortcuts({
+          drillDepth: 0,
+          enabled: true,
+          nodesRef: { current: [] },
+          onAddAfter: vi.fn(),
+          onNavigateUp: vi.fn(),
+          onShowHelp: vi.fn(),
+          sectionRef: { current: undefined },
+        }),
+      );
+
+      key("ArrowDown");
       result.current.focusCardAt(0);
-    }
 
-    expect(document.activeElement).toBe(document.body);
-  });
-
-  test("adds after the focused card only when it has a parent", () => {
-    expect.hasAssertions();
-
-    const { card, noteNode, onAddAfter, parent } = setupParentedCard();
-
-    key("a");
-
-    expect(onAddAfter).not.toHaveBeenCalled();
-
-    card.focus();
-    {
-      const event = key("a");
-
-      expect(event.defaultPrevented).toBe(true);
-    }
-
-    expect(onAddAfter).toHaveBeenCalledWith(parent, noteNode);
-  });
-
-  test("escape blurs a focused card, steps up a drilled level, and ignores global guards", () => {
-    expect.hasAssertions();
-
-    const { card, onNavigateUp, onShowHelp, sidebarButton } =
-      setupSidebarEscapeShortcuts();
-
-    expectEscapeBlursCardThenStepsUp(card, onNavigateUp);
-
-    key("ArrowDown", {}, sidebarButton);
-    key("ArrowDown", { ctrlKey: true });
-    {
-      const help = key("?");
-
-      expect(help.defaultPrevented).toBe(true);
-    }
-
-    expect(onShowHelp).toHaveBeenCalled();
-  });
-
-  test("does nothing while disabled or while typing in an editable field", () => {
-    expect.hasAssertions();
-
-    const { onShowHelp, rerender } = renderDisabledShortcuts();
-
-    key("?");
-
-    expect(onShowHelp).not.toHaveBeenCalled();
-
-    rerender({ enabled: true });
-    {
-      const input = document.createElement("input");
-      document.body.append(input);
-      key("?", {}, input);
-    }
-
-    expect(onShowHelp).not.toHaveBeenCalled();
-  });
-
-  test("handles a missing section root", () => {
-    expect.hasAssertions();
-
-    const { result } = renderHook(() =>
-      useShowcaseShortcuts({
-        drillDepth: 0,
-        enabled: true,
-        nodesRef: { current: [] },
-        onAddAfter: vi.fn(),
-        onNavigateUp: vi.fn(),
-        onShowHelp: vi.fn(),
-        sectionRef: { current: undefined },
-      }),
-    );
-
-    key("ArrowDown");
-    result.current.focusCardAt(0);
-
-    expect(document.activeElement).toBe(document.body);
+      expect(document.activeElement).toBe(document.body);
+    });
   });
 });

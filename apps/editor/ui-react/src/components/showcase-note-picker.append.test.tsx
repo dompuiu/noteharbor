@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, test, vi } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import type { ComponentProps } from "react";
 import { MemoryRouter } from "react-router-dom";
@@ -7,11 +7,15 @@ import ShowcaseNotePicker from "./showcase-note-picker";
 import apiModule from "../lib/api";
 import fixturesModule from "../test/fixtures";
 import noteFieldsModule from "../lib/note-fields";
+import runWithSetupModule from "../test/run-with-setup";
 import userEvent from "@testing-library/user-event";
 
 let { makeCollection, makeNote, makeShowcaseNode } = fixturesModule,
   { getAllNotes } = apiModule,
-  { showcasePickerFields } = noteFieldsModule;
+  { showcasePickerFields } = noteFieldsModule,
+  setupTest = function setupTest(): void {
+    vi.clearAllMocks();
+  };
 
 vi.mock("../lib/api", () => ({
   default: {
@@ -76,194 +80,213 @@ const THIRD_NOTE_ID = 3,
   };
 
 describe("showcase note picker append mode", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-  });
-
   test("embeds inline without its own modal shell or closing actions", async () => {
     expect.hasAssertions();
 
-    vi.mocked(getAllNotes).mockResolvedValue({ notes: [note(1)] });
+    await runWithSetupModule(setupTest, async () => {
+      vi.mocked(getAllNotes).mockResolvedValue({ notes: [note(1)] });
 
-    renderEmbedded();
+      renderEmbedded();
 
-    const region = await screen.findByRole("region", { name: "Add notes" });
+      const region = await screen.findByRole("region", { name: "Add notes" });
 
-    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-    expect(region.querySelector(".showcase-picker-backdrop")).toBeNull();
-    expect(
-      within(region).queryByRole("button", { name: "Add & close" }),
-    ).not.toBeInTheDocument();
-    expect(
-      within(region).queryByRole("button", { name: "Done" }),
-    ).not.toBeInTheDocument();
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+      expect(region.querySelector(".showcase-picker-backdrop")).toBeNull();
+      expect(
+        within(region).queryByRole("button", { name: "Add & close" }),
+      ).not.toBeInTheDocument();
+      expect(
+        within(region).queryByRole("button", { name: "Done" }),
+      ).not.toBeInTheDocument();
+    });
   });
 
   test("excludes the entry's attached notes from the list and the count", async () => {
     expect.hasAssertions();
 
-    vi.mocked(getAllNotes).mockResolvedValue({
-      notes: [note(1), note(2), note(THIRD_NOTE_ID)],
+    await runWithSetupModule(setupTest, async () => {
+      vi.mocked(getAllNotes).mockResolvedValue({
+        notes: [note(1), note(2), note(THIRD_NOTE_ID)],
+      });
+
+      renderEmbedded({ excludeNoteIds: [2] });
+
+      const region = await screen.findByRole("region", { name: "Add notes" });
+
+      await expect(
+        within(region).findByText("2 notes"),
+      ).resolves.toBeInTheDocument();
+
+      {
+        const boxes = within(region)
+          .getAllByRole("checkbox")
+          .filter((box) => box.closest(".showcase-note-row"));
+
+        expect(boxes).toHaveLength(2);
+        expect(
+          boxes.map((box) => box.getAttribute("aria-label")),
+        ).toStrictEqual([
+          "Note 1 · 1917 22 Kingdom",
+          "Note 3 · 1917 22 Kingdom",
+        ]);
+      }
     });
-
-    renderEmbedded({ excludeNoteIds: [2] });
-
-    const region = await screen.findByRole("region", { name: "Add notes" });
-
-    await expect(
-      within(region).findByText("2 notes"),
-    ).resolves.toBeInTheDocument();
-
-    {
-      const boxes = within(region)
-        .getAllByRole("checkbox")
-        .filter((box) => box.closest(".showcase-note-row"));
-
-      expect(boxes).toHaveLength(2);
-      expect(boxes.map((box) => box.getAttribute("aria-label"))).toStrictEqual([
-        "Note 1 · 1917 22 Kingdom",
-        "Note 3 · 1917 22 Kingdom",
-      ]);
-    }
   });
 
   test("chips each row Owned or Seen and sorts owned notes first", async () => {
     expect.hasAssertions();
 
-    vi.mocked(getAllNotes).mockResolvedValue({
-      notes: [
-        note(1, { owned: false }),
-        note(2, { owned: true }),
-        note(THIRD_NOTE_ID, { owned: true }),
-      ],
+    await runWithSetupModule(setupTest, async () => {
+      vi.mocked(getAllNotes).mockResolvedValue({
+        notes: [
+          note(1, { owned: false }),
+          note(2, { owned: true }),
+          note(THIRD_NOTE_ID, { owned: true }),
+        ],
+      });
+
+      renderEmbedded();
+
+      const region = await screen.findByRole("region", { name: "Add notes" }),
+        checkboxNodes = await within(region).findAllByRole("checkbox"),
+        boxes = checkboxNodes.filter((box) =>
+          box.closest(".showcase-note-row"),
+        );
+
+      expect(boxes.map((box) => box.getAttribute("aria-label"))).toStrictEqual([
+        "Note 2 · 1917 22 Kingdom",
+        "Note 3 · 1917 22 Kingdom",
+        "Note 1 · 1917 22 Kingdom",
+      ]);
+      expect(within(region).getAllByText("Owned")).toHaveLength(2);
+      expect(within(region).getAllByText("Seen")).toHaveLength(1);
     });
-
-    renderEmbedded();
-
-    const region = await screen.findByRole("region", { name: "Add notes" }),
-      checkboxNodes = await within(region).findAllByRole("checkbox"),
-      boxes = checkboxNodes.filter((box) => box.closest(".showcase-note-row"));
-
-    expect(boxes.map((box) => box.getAttribute("aria-label"))).toStrictEqual([
-      "Note 2 · 1917 22 Kingdom",
-      "Note 3 · 1917 22 Kingdom",
-      "Note 1 · 1917 22 Kingdom",
-    ]);
-    expect(within(region).getAllByText("Owned")).toHaveLength(2);
-    expect(within(region).getAllByText("Seen")).toHaveLength(1);
   });
 
   test("keeps multi-select and appends every picked note in one call", async () => {
     expect.hasAssertions();
 
-    const notes = [note(1), note(2), note(THIRD_NOTE_ID)],
-      onAdd = vi.fn().mockResolvedValue(undefined);
+    await runWithSetupModule(setupTest, async () => {
+      const notes = [note(1), note(2), note(THIRD_NOTE_ID)],
+        onAdd = vi.fn().mockResolvedValue(undefined);
 
-    vi.mocked(getAllNotes).mockResolvedValue({ notes });
+      vi.mocked(getAllNotes).mockResolvedValue({ notes });
 
-    await chooseNotesAndAdd(onAdd);
+      await chooseNotesAndAdd(onAdd);
 
-    expect(onAdd).toHaveBeenCalledTimes(1);
-    expect(onAdd.mock.calls[0][0]).toStrictEqual([1, THIRD_NOTE_ID]);
-    expect(onAdd.mock.calls[0][1]).toBe(notes);
+      expect(onAdd).toHaveBeenCalledTimes(1);
+      expect(onAdd.mock.calls[0][0]).toStrictEqual([1, THIRD_NOTE_ID]);
+      expect(onAdd.mock.calls[0][1]).toBe(notes);
+    });
   });
 
   test("says the list is exhausted when every note is already attached", async () => {
     expect.hasAssertions();
 
-    vi.mocked(getAllNotes).mockResolvedValue({ notes: [note(1)] });
+    await runWithSetupModule(setupTest, async () => {
+      vi.mocked(getAllNotes).mockResolvedValue({ notes: [note(1)] });
 
-    renderEmbedded({ excludeNoteIds: [1] });
+      renderEmbedded({ excludeNoteIds: [1] });
 
-    const region = await screen.findByRole("region", { name: "Add notes" });
+      const region = await screen.findByRole("region", { name: "Add notes" });
 
-    await expect(
-      within(region).findByText("Every note is already on this entry."),
-    ).resolves.toBeInTheDocument();
+      await expect(
+        within(region).findByText("Every note is already on this entry."),
+      ).resolves.toBeInTheDocument();
+    });
   });
 
   test("the standalone finder closes from the scrim but not from its panel", async () => {
     expect.hasAssertions();
 
-    vi.mocked(getAllNotes).mockResolvedValue({ notes: [note(1)] });
-    const onClose = vi.fn();
+    await runWithSetupModule(setupTest, async () => {
+      vi.mocked(getAllNotes).mockResolvedValue({ notes: [note(1)] });
+      const onClose = vi.fn();
 
-    render(
-      <MemoryRouter>
-        <ShowcaseNotePicker
-          collections={collections}
-          node={makeShowcaseNode({
-            id: 10,
-            name: "Pick 22a",
-            node_type: "catalog_entry",
-          })}
-          onAdd={vi.fn()}
-          onClose={onClose}
-        />
-      </MemoryRouter>,
-    );
+      render(
+        <MemoryRouter>
+          <ShowcaseNotePicker
+            collections={collections}
+            node={makeShowcaseNode({
+              id: 10,
+              name: "Pick 22a",
+              node_type: "catalog_entry",
+            })}
+            onAdd={vi.fn()}
+            onClose={onClose}
+          />
+        </MemoryRouter>,
+      );
 
-    {
-      const dialog = await screen.findByRole("dialog", { name: "Add notes" });
+      {
+        const dialog = await screen.findByRole("dialog", { name: "Add notes" });
+
+        fireEvent.click(
+          within(dialog).getByRole("heading", { name: /Add notes/ }),
+        );
+      }
+
+      expect(onClose).not.toHaveBeenCalled();
 
       fireEvent.click(
-        within(dialog).getByRole("heading", { name: /Add notes/ }),
+        requireElement(document.querySelector(".showcase-manager-backdrop")),
       );
-    }
 
-    expect(onClose).not.toHaveBeenCalled();
-
-    fireEvent.click(
-      requireElement(document.querySelector(".showcase-manager-backdrop")),
-    );
-
-    expect(onClose).toHaveBeenCalledTimes(1);
+      expect(onClose).toHaveBeenCalledTimes(1);
+    });
   });
 
   test("the unseen entry's standalone finder also chips and sorts owned first", async () => {
     expect.hasAssertions();
 
-    vi.mocked(getAllNotes).mockResolvedValue({
-      notes: [note(1, { owned: false }), note(2, { owned: true })],
+    await runWithSetupModule(setupTest, async () => {
+      vi.mocked(getAllNotes).mockResolvedValue({
+        notes: [note(1, { owned: false }), note(2, { owned: true })],
+      });
+
+      render(
+        <MemoryRouter>
+          <ShowcaseNotePicker
+            collections={collections}
+            node={makeShowcaseNode({
+              id: 10,
+              name: "Pick 22a",
+              node_type: "catalog_entry",
+            })}
+            onAdd={vi.fn()}
+            onClose={vi.fn()}
+          />
+        </MemoryRouter>,
+      );
+
+      const dialog = await screen.findByRole("dialog", { name: "Add notes" }),
+        boxes = within(dialog)
+          .getAllByRole("checkbox")
+          .filter((box) => box.closest(".showcase-note-row"));
+
+      expect(boxes.map((box) => box.getAttribute("aria-label"))).toStrictEqual([
+        "Note 2 · 1917 22 Kingdom",
+        "Note 1 · 1917 22 Kingdom",
+      ]);
+      expect(within(dialog).getAllByText("Owned")).toHaveLength(1);
+      expect(within(dialog).getAllByText("Seen")).toHaveLength(1);
     });
-
-    render(
-      <MemoryRouter>
-        <ShowcaseNotePicker
-          collections={collections}
-          node={makeShowcaseNode({
-            id: 10,
-            name: "Pick 22a",
-            node_type: "catalog_entry",
-          })}
-          onAdd={vi.fn()}
-          onClose={vi.fn()}
-        />
-      </MemoryRouter>,
-    );
-
-    const dialog = await screen.findByRole("dialog", { name: "Add notes" }),
-      boxes = within(dialog)
-        .getAllByRole("checkbox")
-        .filter((box) => box.closest(".showcase-note-row"));
-
-    expect(boxes.map((box) => box.getAttribute("aria-label"))).toStrictEqual([
-      "Note 2 · 1917 22 Kingdom",
-      "Note 1 · 1917 22 Kingdom",
-    ]);
-    expect(within(dialog).getAllByText("Owned")).toHaveLength(1);
-    expect(within(dialog).getAllByText("Seen")).toHaveLength(1);
   });
 
   test("still loads with the picker fields the draft finder uses", async () => {
     expect.hasAssertions();
 
-    vi.mocked(getAllNotes).mockResolvedValue({ notes: [] });
+    await runWithSetupModule(setupTest, async () => {
+      vi.mocked(getAllNotes).mockResolvedValue({ notes: [] });
 
-    renderEmbedded();
+      renderEmbedded();
 
-    await screen.findByRole("region", { name: "Add notes" });
+      await screen.findByRole("region", { name: "Add notes" });
 
-    expect(getAllNotes).toHaveBeenCalledWith(collections, showcasePickerFields);
+      expect(getAllNotes).toHaveBeenCalledWith(
+        collections,
+        showcasePickerFields,
+      );
+    });
   });
 });

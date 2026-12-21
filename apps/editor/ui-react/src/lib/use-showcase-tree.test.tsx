@@ -1,6 +1,7 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
-import { beforeEach, describe, expect, test, vi } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 import fixturesModule from "../test/fixtures";
+import runWithSetupModule from "../test/run-with-setup";
 import useShowcaseTree from "./use-showcase-tree";
 
 var { makeCategory, makeShowcaseNode } = fixturesModule;
@@ -11,13 +12,11 @@ const api = vi.hoisted(() => ({
     getShowcaseTree: vi.fn(),
     reorderNodes: vi.fn(),
   })),
-  registerTestHooks = function registerTestHooks(): void {
-    beforeEach(() => {
-      vi.clearAllMocks();
-      api.getShowcaseTree.mockResolvedValue({ nodes: [], showcase_id: 1 });
-      api.getCategories.mockResolvedValue({ categories: [] });
-      api.reorderNodes.mockResolvedValue({ nodes: [] });
-    });
+  setupTest = function setupTest(): void {
+    vi.clearAllMocks();
+    api.getShowcaseTree.mockResolvedValue({ nodes: [], showcase_id: 1 });
+    api.getCategories.mockResolvedValue({ categories: [] });
+    api.reorderNodes.mockResolvedValue({ nodes: [] });
   };
 
 vi.mock("./api", () => ({ default: api }));
@@ -79,167 +78,179 @@ let expectLoadedShowcaseTree = async function expectLoadedShowcaseTree(
   };
 
 describe("useShowcaseTree loading", () => {
-  registerTestHooks();
-
-  test("stops loading without fetching for an invalid showcase id", () => {
+  test("stops loading without fetching for an invalid showcase id", async () => {
     expect.hasAssertions();
 
-    const { result } = renderHook(() =>
-      useShowcaseTree({ showcaseId: 0, toastHost: undefined }),
-    );
+    await runWithSetupModule(setupTest, async () => {
+      const { result } = renderHook(() =>
+        useShowcaseTree({ showcaseId: 0, toastHost: undefined }),
+      );
 
-    expect(result.current.loading).toBe(false);
-    expect(result.current.nodes).toStrictEqual([]);
-    expect(api.getShowcaseTree).not.toHaveBeenCalled();
+      expect(result.current.loading).toBe(false);
+      expect(result.current.nodes).toStrictEqual([]);
+      expect(api.getShowcaseTree).not.toHaveBeenCalled();
+    });
   });
 
   test("loads nodes and categories and ignores a load that finishes after unmount", async () => {
     expect.hasAssertions();
 
-    const node = makeShowcaseNode({ id: 2 });
-    await expectLoadedShowcaseTree(node);
-    await expectLateLoadIgnored(node);
+    await runWithSetupModule(setupTest, async () => {
+      const node = makeShowcaseNode({ id: 2 });
+      await expectLoadedShowcaseTree(node);
+      await expectLateLoadIgnored(node);
 
-    expect(api.getCategories).toHaveBeenCalled();
+      expect(api.getCategories).toHaveBeenCalled();
+    });
   });
 
   test("reports load failures with the fallback message", async () => {
     expect.hasAssertions();
 
-    api.getShowcaseTree.mockRejectedValueOnce("offline");
-    const { result } = renderHook(() =>
-      useShowcaseTree({ showcaseId: 1, toastHost: undefined }),
-    );
+    await runWithSetupModule(setupTest, async () => {
+      api.getShowcaseTree.mockRejectedValueOnce("offline");
+      const { result } = renderHook(() =>
+        useShowcaseTree({ showcaseId: 1, toastHost: undefined }),
+      );
 
-    await waitFor(() =>
-      expect(result.current.loadError).toBe("Could not load the showcase."),
-    );
+      await waitFor(() =>
+        expect(result.current.loadError).toBe("Could not load the showcase."),
+      );
+    });
   });
 });
 
 describe("useShowcaseTree writes", () => {
-  registerTestHooks();
-
   test("ignores a server node without an id and patches a real one", async () => {
     expect.hasAssertions();
 
-    const child = makeShowcaseNode({ id: 6, node_type: "note" });
-    api.getShowcaseTree.mockResolvedValueOnce({
-      nodes: [
-        makeShowcaseNode({
-          children: [child],
-          id: 5,
-          name: "Old",
-          node_type: "grouping",
-        }),
-      ],
-      showcase_id: 1,
-    });
-    {
-      const { result } = renderHook(() =>
-        useShowcaseTree({ showcaseId: 1, toastHost: undefined }),
-      );
-      await waitFor(() => expect(result.current.loading).toBe(false));
-
-      act(() => {
-        result.current.replaceServerNode(makeShowcaseNode({ id: 0 }));
-        result.current.replaceServerNode(
-          makeShowcaseNode({ id: 5, name: "Renamed" }),
-        );
+    await runWithSetupModule(setupTest, async () => {
+      const child = makeShowcaseNode({ id: 6, node_type: "note" });
+      api.getShowcaseTree.mockResolvedValueOnce({
+        nodes: [
+          makeShowcaseNode({
+            children: [child],
+            id: 5,
+            name: "Old",
+            node_type: "grouping",
+          }),
+        ],
+        showcase_id: 1,
       });
+      {
+        const { result } = renderHook(() =>
+          useShowcaseTree({ showcaseId: 1, toastHost: undefined }),
+        );
+        await waitFor(() => expect(result.current.loading).toBe(false));
 
-      expect(result.current.nodes[0]?.name).toBe("Renamed");
-      expect(result.current.nodes[0]?.children).toStrictEqual([child]);
-    }
+        act(() => {
+          result.current.replaceServerNode(makeShowcaseNode({ id: 0 }));
+          result.current.replaceServerNode(
+            makeShowcaseNode({ id: 5, name: "Renamed" }),
+          );
+        });
+
+        expect(result.current.nodes[0]?.name).toBe("Renamed");
+        expect(result.current.nodes[0]?.children).toStrictEqual([child]);
+      }
+    });
   });
 
   test("placeCreated ignores empty batches and appends at the top level", async () => {
     expect.hasAssertions();
 
-    const { result } = renderHook(() =>
-      useShowcaseTree({ showcaseId: 1, toastHost: undefined }),
-    );
-    await waitFor(() => expect(result.current.loading).toBe(false));
-
-    await act(async () => {
-      await result.current.placeCreated(undefined, undefined, []);
-    });
-
-    expect(api.reorderNodes).not.toHaveBeenCalled();
-
-    {
-      const created = makeShowcaseNode({ id: 7, node_type: "note" });
-      await act(async () => {
-        await result.current.placeCreated(undefined, undefined, [created]);
-      });
-
-      expect(result.current.nodes).toStrictEqual([created]);
-    }
-  });
-
-  test("placeCreated refetches after a failed reorder and reports the error", async () => {
-    expect.hasAssertions();
-
-    const toastShow = vi.fn(),
-      current = makeShowcaseNode({ id: 2 }),
-      created = makeShowcaseNode({ id: 7 });
-    mockFailedReorderTree(current);
-    {
-      const { result } = renderHook(() =>
-        useShowcaseTree({
-          showcaseId: 1,
-          toastHost: { current: { show: toastShow } },
-        }),
-      );
-      await waitFor(() => expect(result.current.loading).toBe(false));
-
-      await act(async () => {
-        await result.current.placeCreated(undefined, 2, [created]);
-      });
-
-      expect(toastShow).toHaveBeenCalledWith("reorder failed", "danger");
-      expect(result.current.actionError).toBe("reorder failed");
-      expect(result.current.nodes).toStrictEqual([current]);
-    }
-  });
-
-  test("placeCreated keeps the action error when the refetch also fails", async () => {
-    expect.hasAssertions();
-
-    const created = makeShowcaseNode({ id: 7 });
-    api.reorderNodes.mockRejectedValueOnce(new Error("reorder failed"));
-    api.getShowcaseTree
-      .mockResolvedValueOnce({ nodes: [], showcase_id: 1 })
-      .mockRejectedValueOnce(new Error("refetch failed"));
-    {
+    await runWithSetupModule(setupTest, async () => {
       const { result } = renderHook(() =>
         useShowcaseTree({ showcaseId: 1, toastHost: undefined }),
       );
       await waitFor(() => expect(result.current.loading).toBe(false));
 
       await act(async () => {
-        await result.current.placeCreated(undefined, 1, [created]);
+        await result.current.placeCreated(undefined, undefined, []);
       });
 
-      expect(result.current.actionError).toBe("reorder failed");
-    }
+      expect(api.reorderNodes).not.toHaveBeenCalled();
+
+      {
+        const created = makeShowcaseNode({ id: 7, node_type: "note" });
+        await act(async () => {
+          await result.current.placeCreated(undefined, undefined, [created]);
+        });
+
+        expect(result.current.nodes).toStrictEqual([created]);
+      }
+    });
+  });
+
+  test("placeCreated refetches after a failed reorder and reports the error", async () => {
+    expect.hasAssertions();
+
+    await runWithSetupModule(setupTest, async () => {
+      const toastShow = vi.fn(),
+        current = makeShowcaseNode({ id: 2 }),
+        created = makeShowcaseNode({ id: 7 });
+      mockFailedReorderTree(current);
+      {
+        const { result } = renderHook(() =>
+          useShowcaseTree({
+            showcaseId: 1,
+            toastHost: { current: { show: toastShow } },
+          }),
+        );
+        await waitFor(() => expect(result.current.loading).toBe(false));
+
+        await act(async () => {
+          await result.current.placeCreated(undefined, 2, [created]);
+        });
+
+        expect(toastShow).toHaveBeenCalledWith("reorder failed", "danger");
+        expect(result.current.actionError).toBe("reorder failed");
+        expect(result.current.nodes).toStrictEqual([current]);
+      }
+    });
+  });
+
+  test("placeCreated keeps the action error when the refetch also fails", async () => {
+    expect.hasAssertions();
+
+    await runWithSetupModule(setupTest, async () => {
+      const created = makeShowcaseNode({ id: 7 });
+      api.reorderNodes.mockRejectedValueOnce(new Error("reorder failed"));
+      api.getShowcaseTree
+        .mockResolvedValueOnce({ nodes: [], showcase_id: 1 })
+        .mockRejectedValueOnce(new Error("refetch failed"));
+      {
+        const { result } = renderHook(() =>
+          useShowcaseTree({ showcaseId: 1, toastHost: undefined }),
+        );
+        await waitFor(() => expect(result.current.loading).toBe(false));
+
+        await act(async () => {
+          await result.current.placeCreated(undefined, 1, [created]);
+        });
+
+        expect(result.current.actionError).toBe("reorder failed");
+      }
+    });
   });
 
   test("refreshCategoryPool keeps the current pool on failure", async () => {
     expect.hasAssertions();
 
-    api.getCategories
-      .mockResolvedValueOnce({ categories: [] })
-      .mockRejectedValueOnce(new Error("pool down"));
-    const { result } = renderHook(() =>
-      useShowcaseTree({ showcaseId: 1, toastHost: undefined }),
-    );
-    await waitFor(() => expect(result.current.loading).toBe(false));
+    await runWithSetupModule(setupTest, async () => {
+      api.getCategories
+        .mockResolvedValueOnce({ categories: [] })
+        .mockRejectedValueOnce(new Error("pool down"));
+      const { result } = renderHook(() =>
+        useShowcaseTree({ showcaseId: 1, toastHost: undefined }),
+      );
+      await waitFor(() => expect(result.current.loading).toBe(false));
 
-    await act(async () => {
-      await result.current.refreshCategoryPool();
+      await act(async () => {
+        await result.current.refreshCategoryPool();
+      });
+
+      expect(result.current.actionError).toBe("");
     });
-
-    expect(result.current.actionError).toBe("");
   });
 });

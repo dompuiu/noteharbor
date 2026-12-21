@@ -1,14 +1,58 @@
 import type { ImageRecord, Note } from "../types/domain";
-import { beforeEach, describe, expect, test, vi } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 import { render, screen, within } from "@testing-library/react";
 import userEvent, { type UserEvent } from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import NotesTable from "./notes-table";
 import apiModule from "../lib/api";
 import fixturesModule from "../test/fixtures";
+import runWithSetupModule from "../test/run-with-setup";
 
 var { makeCollection, makeImage, makeNote } = fixturesModule,
-  { deleteNote, getNotes, getTags } = apiModule;
+  { deleteNote, getNotes, getTags } = apiModule,
+  setupTest = function setupTest(): void {
+    localStorage.clear();
+    vi.stubGlobal("ResizeObserver", FakeResizeObserver);
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({
+      bottom: 600,
+      height: 600,
+      left: 0,
+      right: 1000,
+      toJSON: () => ({}),
+      top: 0,
+      width: 1000,
+      x: 0,
+      y: 0,
+    });
+    vi.mocked(getNotes).mockResolvedValue({
+      notes: [
+        note({
+          catalog: "M1",
+          grade: "66 EPQ",
+          id: 1,
+          images: [
+            makeImage({
+              localPath: "/api/images/notes/1/front-thumbnail.webp",
+              type: "front",
+              variant: "thumbnail",
+            }),
+          ],
+          serial: "F23003895",
+        }),
+        note({ catalog: "M2", grade: "65 EPQ", id: 2, serial: "A.1773 0862" }),
+        note({
+          catalog: "M3",
+          grade: "55",
+          id: THIRD_NOTE_ID,
+          serial: "N.983 0026",
+        }),
+      ],
+    });
+    vi.mocked(getTags).mockResolvedValue({ tags: [] });
+    vi.mocked(deleteNote).mockResolvedValue({
+      note: note({ catalog: "M1", grade: "", id: 1, serial: "" }),
+    });
+  };
 
 vi.mock("../lib/api", () => ({
   default: {
@@ -167,103 +211,65 @@ class FakeResizeObserver {
 }
 
 describe("a delete confirmation names the note", () => {
-  beforeEach(() => {
-    localStorage.clear();
-    vi.stubGlobal("ResizeObserver", FakeResizeObserver);
-    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({
-      bottom: 600,
-      height: 600,
-      left: 0,
-      right: 1000,
-      toJSON: () => ({}),
-      top: 0,
-      width: 1000,
-      x: 0,
-      y: 0,
-    });
-    vi.mocked(getNotes).mockResolvedValue({
-      notes: [
-        note({
-          catalog: "M1",
-          grade: "66 EPQ",
-          id: 1,
-          images: [
-            makeImage({
-              localPath: "/api/images/notes/1/front-thumbnail.webp",
-              type: "front",
-              variant: "thumbnail",
-            }),
-          ],
-          serial: "F23003895",
-        }),
-        note({ catalog: "M2", grade: "65 EPQ", id: 2, serial: "A.1773 0862" }),
-        note({
-          catalog: "M3",
-          grade: "55",
-          id: THIRD_NOTE_ID,
-          serial: "N.983 0026",
-        }),
-      ],
-    });
-    vi.mocked(getTags).mockResolvedValue({ tags: [] });
-    vi.mocked(deleteNote).mockResolvedValue({
-      note: note({ catalog: "M1", grade: "", id: 1, serial: "" }),
-    });
-  });
-
   test("the title carries the catalog number, not just the shared denomination", async () => {
     expect.hasAssertions();
 
-    const user = userEvent.setup();
-    renderTable();
-    await screen.findByText("M2");
+    await runWithSetupModule(setupTest, async () => {
+      const user = userEvent.setup();
+      renderTable();
+      await screen.findByText("M2");
 
-    {
-      const dialog = await openDeleteFor(user, "M2");
+      {
+        const dialog = await openDeleteFor(user, "M2");
 
-      expect(
-        within(dialog).getByText("Delete M2 · 1 Leu?"),
-      ).toBeInTheDocument();
-      expect(within(dialog).getByText(/A\.1773 0862/)).toBeInTheDocument();
-      expect(
-        within(dialog).getByText("This cannot be undone."),
-      ).toBeInTheDocument();
-    }
+        expect(
+          within(dialog).getByText("Delete M2 · 1 Leu?"),
+        ).toBeInTheDocument();
+        expect(within(dialog).getByText(/A\.1773 0862/)).toBeInTheDocument();
+        expect(
+          within(dialog).getByText("This cannot be undone."),
+        ).toBeInTheDocument();
+      }
+    });
   });
 
   test("the dialog shows the note's own picture", async () => {
     expect.hasAssertions();
 
-    const user = userEvent.setup();
-    renderTable();
-    await screen.findByText("M1");
+    await runWithSetupModule(setupTest, async () => {
+      const user = userEvent.setup();
+      renderTable();
+      await screen.findByText("M1");
 
-    {
-      const dialog = await openDeleteFor(user, "M1"),
-        thumbnail = requireElement(
-          dialog.querySelector(".confirm-note-thumb"),
-          "confirm note thumbnail",
-        );
+      {
+        const dialog = await openDeleteFor(user, "M1"),
+          thumbnail = requireElement(
+            dialog.querySelector(".confirm-note-thumb"),
+            "confirm note thumbnail",
+          );
 
-      expect(thumbnail).not.toBeNull();
-      expect(thumbnail.getAttribute("src")).toContain("front-thumbnail.webp");
-    }
+        expect(thumbnail).not.toBeNull();
+        expect(thumbnail.getAttribute("src")).toContain("front-thumbnail.webp");
+      }
+    });
   });
 
   test("a bulk delete lists the notes it is about to remove", async () => {
     expect.hasAssertions();
 
-    const user = userEvent.setup(),
-      { container } = renderTable();
+    await runWithSetupModule(setupTest, async () => {
+      const user = userEvent.setup(),
+        { container } = renderTable();
 
-    await screen.findByText("M1");
-    await selectAllRows(container, user);
-    await user.click(screen.getByRole("button", { name: "Delete" }));
+      await screen.findByText("M1");
+      await selectAllRows(container, user);
+      await user.click(screen.getByRole("button", { name: "Delete" }));
 
-    let dialog = await screen.findByRole("dialog");
+      let dialog = await screen.findByRole("dialog");
 
-    expectBulkDeleteNotStarted(container);
-    expectBulkDeleteListedNotes(dialog);
-    expectBulkDeleteListingHasNoMore(dialog);
+      expectBulkDeleteNotStarted(container);
+      expectBulkDeleteListedNotes(dialog);
+      expectBulkDeleteListingHasNoMore(dialog);
+    });
   });
 });

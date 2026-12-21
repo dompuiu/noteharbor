@@ -1,8 +1,9 @@
 import { act, renderHook } from "@testing-library/react";
-import { afterEach, describe, expect, test, vi } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 import type { DragEvent } from "react";
 import type { ShowcaseNode } from "../types/domain";
 import fixturesModule from "../test/fixtures";
+import runWithSetupModule from "../test/run-with-setup";
 import useShowcaseReorder from "./showcase-reorder";
 
 let { makeShowcaseNode } = fixturesModule;
@@ -446,8 +447,10 @@ const rect = function rect({
     expectCardAutoScroll(result, card, scrollBy);
     expectWindowFallbackScroll(result, windowScroll);
   },
-  registerTestHooks = function registerTestHooks(): void {
-    afterEach(() => {
+  setupTest = function setupTest(
+    registerCleanup: (cleanup: () => void) => void,
+  ): void {
+    registerCleanup(() => {
       document.body.innerHTML = "";
       if (originalScrollHeight) {
         Object.defineProperty(
@@ -465,212 +468,229 @@ const rect = function rect({
       } else {
         delete (globalThis as unknown as { innerHeight?: number }).innerHeight;
       }
-      vi.useRealTimers();
-      vi.unstubAllGlobals();
-      vi.restoreAllMocks();
     });
   };
 
 describe("useShowcaseReorder drag lifecycle", () => {
-  registerTestHooks();
-
   test("ignores drops and drawer handlers before a drag starts", async () => {
     expect.hasAssertions();
 
-    const onMove = vi.fn(),
-      onReorder = vi.fn(),
-      { result } = renderHook(() =>
-        useShowcaseReorder({ nodes, onMove, onReorder }),
+    await runWithSetupModule(setupTest, async () => {
+      const onMove = vi.fn(),
+        onReorder = vi.fn(),
+        { result } = renderHook(() =>
+          useShowcaseReorder({ nodes, onMove, onReorder }),
+        );
+
+      act(() => {
+        result.current.handleDragOver(dragEvent(), 2);
+        void result.current.handleDrop(dragEvent(), 2);
+        result.current.handleDrawerDragOver(dragEvent(), 2, {
+          children: nodes,
+          parentId: 1,
+        });
+        result.current.handleDrawerDrop(dragEvent(), 2, {
+          children: nodes,
+          parentId: 1,
+        });
+        result.current.handleDrawerSurfaceDragOver(dragEvent());
+        result.current.handleDrawerSurfaceDrop(dragEvent());
+        result.current.handleDrawerIntoDragOver(dragEvent(), 1);
+        result.current.handleDrawerIntoDrop(dragEvent(), 1);
+      });
+
+      expect(onMove).not.toHaveBeenCalled();
+      expect(onReorder).not.toHaveBeenCalled();
+    });
+  });
+
+  test("starts a drag, cancels it with Escape twice, and reports drag state", async () => {
+    expect.hasAssertions();
+
+    await runWithSetupModule(setupTest, async () => {
+      const onDragState = vi.fn(),
+        { result } = renderHook(() =>
+          useShowcaseReorder({ nodes, onDragState }),
+        );
+
+      act(() => {
+        result.current.handleDragStart(dragEvent(), 1);
+      });
+
+      expect(result.current.draggedId).toBe(1);
+      expect(onDragState).toHaveBeenLastCalledWith(
+        expect.objectContaining({ sourceId: 1 }),
       );
 
-    act(() => {
-      result.current.handleDragOver(dragEvent(), 2);
-      void result.current.handleDrop(dragEvent(), 2);
-      result.current.handleDrawerDragOver(dragEvent(), 2, {
-        children: nodes,
-        parentId: 1,
+      act(() => {
+        dispatchEvent(new KeyboardEvent("keydown", { key: "Enter" }));
+        dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
       });
-      result.current.handleDrawerDrop(dragEvent(), 2, {
-        children: nodes,
-        parentId: 1,
-      });
-      result.current.handleDrawerSurfaceDragOver(dragEvent());
-      result.current.handleDrawerSurfaceDrop(dragEvent());
-      result.current.handleDrawerIntoDragOver(dragEvent(), 1);
-      result.current.handleDrawerIntoDrop(dragEvent(), 1);
+
+      expect(result.current.draggedId).toBeUndefined();
     });
-
-    expect(onMove).not.toHaveBeenCalled();
-    expect(onReorder).not.toHaveBeenCalled();
   });
 
-  test("starts a drag, cancels it with Escape twice, and reports drag state", () => {
+  test("closes an open drawer on Escape before cancelling the drag", async () => {
     expect.hasAssertions();
 
-    const onDragState = vi.fn(),
-      { result } = renderHook(() => useShowcaseReorder({ nodes, onDragState }));
+    await runWithSetupModule(setupTest, async () => {
+      vi.useFakeTimers();
+      const { result } = renderHook(() => useShowcaseReorder({ nodes }));
 
-    act(() => {
-      result.current.handleDragStart(dragEvent(), 1);
+      openSpringOnContainer(result, FOURTH_NODE_ID);
+
+      expect(result.current.springId).toBe(FOURTH_NODE_ID);
+
+      advanceAndExpectDrawer(result, FOURTH_NODE_ID);
+      closeDrawerWithEscape(result);
+
+      pressEscape();
+
+      expect(result.current.draggedId).toBeUndefined();
     });
+  });
 
-    expect(result.current.draggedId).toBe(1);
-    expect(onDragState).toHaveBeenLastCalledWith(
-      expect.objectContaining({ sourceId: 1 }),
-    );
+  test("handles edge drops, non-last after drops, and no-op leaves", async () => {
+    expect.hasAssertions();
 
-    act(() => {
-      dispatchEvent(new KeyboardEvent("keydown", { key: "Enter" }));
-      dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+    await runWithSetupModule(setupTest, async () => {
+      const onReorder = vi.fn(),
+        { result } = renderHook(() => useShowcaseReorder({ nodes, onReorder }));
+
+      expectEdgeDropPlacement(result);
+      dragLeaveToChild(result, THIRD_NODE_ID);
+      dropAndExpectReorder(result, onReorder);
     });
-
-    expect(result.current.draggedId).toBeUndefined();
   });
 
-  test("closes an open drawer on Escape before cancelling the drag", () => {
+  test("springs into a container, clears on leave, and restarts on another", async () => {
     expect.hasAssertions();
 
-    vi.useFakeTimers();
-    const { result } = renderHook(() => useShowcaseReorder({ nodes }));
+    await runWithSetupModule(setupTest, async () => {
+      vi.useFakeTimers();
+      const { result } = renderHook(() =>
+        useShowcaseReorder({
+          nodes: [node(1), node(FOURTH_NODE_ID), node(FIFTH_NODE_ID)],
+        }),
+      );
 
-    openSpringOnContainer(result, FOURTH_NODE_ID);
+      expectSpringClearsOnLeave(result);
+      expectContainerDrawerOpens(result);
+      dragLeaveChildThenSelf(result, FIFTH_NODE_ID);
 
-    expect(result.current.springId).toBe(FOURTH_NODE_ID);
-
-    advanceAndExpectDrawer(result, FOURTH_NODE_ID);
-    closeDrawerWithEscape(result);
-
-    pressEscape();
-
-    expect(result.current.draggedId).toBeUndefined();
-  });
-
-  test("handles edge drops, non-last after drops, and no-op leaves", () => {
-    expect.hasAssertions();
-
-    const onReorder = vi.fn(),
-      { result } = renderHook(() => useShowcaseReorder({ nodes, onReorder }));
-
-    expectEdgeDropPlacement(result);
-    dragLeaveToChild(result, THIRD_NODE_ID);
-    dropAndExpectReorder(result, onReorder);
-  });
-
-  test("springs into a container, clears on leave, and restarts on another", () => {
-    expect.hasAssertions();
-
-    vi.useFakeTimers();
-    const { result } = renderHook(() =>
-      useShowcaseReorder({
-        nodes: [node(1), node(FOURTH_NODE_ID), node(FIFTH_NODE_ID)],
-      }),
-    );
-
-    expectSpringClearsOnLeave(result);
-    expectContainerDrawerOpens(result);
-    dragLeaveChildThenSelf(result, FIFTH_NODE_ID);
-
-    expect(result.current.springId).toBeUndefined();
-    expect(result.current.drawerId).toBe(FIFTH_NODE_ID);
+      expect(result.current.springId).toBeUndefined();
+      expect(result.current.drawerId).toBe(FIFTH_NODE_ID);
+    });
   });
 });
 
 describe("useShowcaseReorder drawers and drops", () => {
-  registerTestHooks();
-
-  test("tracks drawer row targets, appends on surface, and moves into a container", () => {
+  test("tracks drawer row targets, appends on surface, and moves into a container", async () => {
     expect.hasAssertions();
 
-    vi.useFakeTimers();
-    const onMove = vi.fn(),
-      grouping = node(FIFTH_NODE_ID, {
-        children: nodes,
-        node_type: "grouping",
-      }),
-      { result } = renderHook(() =>
-        useShowcaseReorder({ nodes: [grouping, ...nodes], onMove }),
-      );
-
-    armContainerDrawer(result, 2, FIFTH_NODE_ID);
-    expectDrawerRowDragTargets(result);
-
-    surfaceAndIntoDragOver(result);
-
-    expect(result.current.drawerTarget).toStrictEqual({
-      childId: 5,
-      parentId: 5,
-      placement: "into",
-    });
-
-    dropIntoDrawer(result, FIFTH_NODE_ID);
-
-    expect(onMove).toHaveBeenCalledWith(2, FIFTH_NODE_ID, 2);
-  });
-
-  test("drops drawer rows, rejects missing rows, and appends on the drawer surface", () => {
-    expect.hasAssertions();
-
-    vi.useFakeTimers();
-    const onMove = vi.fn(),
-      grouping = node(FIFTH_NODE_ID, {
-        children: nodes,
-        node_type: "grouping",
-      }),
-      { result } = renderHook(() =>
-        useShowcaseReorder({ nodes: [grouping, ...nodes], onMove }),
-      );
-
-    armAndDropDrawerRow(result, DRAWER_TOP_ROW_CLIENT_Y, THIRD_NODE_ID);
-
-    expect(onMove).toHaveBeenCalledWith(1, FIFTH_NODE_ID, 1);
-
-    armAndDropDrawerRow(result, DRAWER_AFTER_ROW_CLIENT_Y, UNKNOWN_NODE_ID);
-
-    expect(onMove).toHaveBeenCalledTimes(1);
-
-    armAndDropDrawerSurface(result);
-
-    expect(onMove).toHaveBeenLastCalledWith(1, FIFTH_NODE_ID, 2);
-  });
-
-  test("drops into a container on the card middle", () => {
-    expect.hasAssertions();
-
-    const onMove = vi.fn(),
-      grouping = node(FIFTH_NODE_ID, {
-        children: nodes,
-        node_type: "grouping",
-      }),
-      { result } = renderHook(() =>
-        useShowcaseReorder({ nodes: [grouping, ...nodes], onMove }),
-      );
-
-    act(() => {
-      result.current.handleDragStart(dragEvent(), 1);
-    });
-    act(() => {
-      result.current.handleDragOver(dragEvent({ clientX: 50 }), FIFTH_NODE_ID, {
-        container: true,
-      });
-    });
-    act(() => {
-      void result.current.handleDrop(
-        dragEvent({ clientX: 50 }),
-        FIFTH_NODE_ID,
-        {
+    await runWithSetupModule(setupTest, async () => {
+      vi.useFakeTimers();
+      const onMove = vi.fn(),
+        grouping = node(FIFTH_NODE_ID, {
           children: nodes,
-        },
-      );
-    });
+          node_type: "grouping",
+        }),
+        { result } = renderHook(() =>
+          useShowcaseReorder({ nodes: [grouping, ...nodes], onMove }),
+        );
 
-    expect(onMove).toHaveBeenCalledWith(1, FIFTH_NODE_ID, 2);
+      armContainerDrawer(result, 2, FIFTH_NODE_ID);
+      expectDrawerRowDragTargets(result);
+
+      surfaceAndIntoDragOver(result);
+
+      expect(result.current.drawerTarget).toStrictEqual({
+        childId: 5,
+        parentId: 5,
+        placement: "into",
+      });
+
+      dropIntoDrawer(result, FIFTH_NODE_ID);
+
+      expect(onMove).toHaveBeenCalledWith(2, FIFTH_NODE_ID, 2);
+    });
   });
 
-  test("auto-scrolls a scrollable ancestor and falls back to window scroll", () => {
+  test("drops drawer rows, rejects missing rows, and appends on the drawer surface", async () => {
     expect.hasAssertions();
 
-    const { card, scrollBy, windowScroll } = autoScrollFixture();
+    await runWithSetupModule(setupTest, async () => {
+      vi.useFakeTimers();
+      const onMove = vi.fn(),
+        grouping = node(FIFTH_NODE_ID, {
+          children: nodes,
+          node_type: "grouping",
+        }),
+        { result } = renderHook(() =>
+          useShowcaseReorder({ nodes: [grouping, ...nodes], onMove }),
+        );
 
-    expectAutoScroll(card, scrollBy, windowScroll);
+      armAndDropDrawerRow(result, DRAWER_TOP_ROW_CLIENT_Y, THIRD_NODE_ID);
+
+      expect(onMove).toHaveBeenCalledWith(1, FIFTH_NODE_ID, 1);
+
+      armAndDropDrawerRow(result, DRAWER_AFTER_ROW_CLIENT_Y, UNKNOWN_NODE_ID);
+
+      expect(onMove).toHaveBeenCalledTimes(1);
+
+      armAndDropDrawerSurface(result);
+
+      expect(onMove).toHaveBeenLastCalledWith(1, FIFTH_NODE_ID, 2);
+    });
+  });
+
+  test("drops into a container on the card middle", async () => {
+    expect.hasAssertions();
+
+    await runWithSetupModule(setupTest, async () => {
+      const onMove = vi.fn(),
+        grouping = node(FIFTH_NODE_ID, {
+          children: nodes,
+          node_type: "grouping",
+        }),
+        { result } = renderHook(() =>
+          useShowcaseReorder({ nodes: [grouping, ...nodes], onMove }),
+        );
+
+      act(() => {
+        result.current.handleDragStart(dragEvent(), 1);
+      });
+      act(() => {
+        result.current.handleDragOver(
+          dragEvent({ clientX: 50 }),
+          FIFTH_NODE_ID,
+          {
+            container: true,
+          },
+        );
+      });
+      act(() => {
+        void result.current.handleDrop(
+          dragEvent({ clientX: 50 }),
+          FIFTH_NODE_ID,
+          {
+            children: nodes,
+          },
+        );
+      });
+
+      expect(onMove).toHaveBeenCalledWith(1, FIFTH_NODE_ID, 2);
+    });
+  });
+
+  test("auto-scrolls a scrollable ancestor and falls back to window scroll", async () => {
+    expect.hasAssertions();
+
+    await runWithSetupModule(setupTest, async () => {
+      const { card, scrollBy, windowScroll } = autoScrollFixture();
+
+      expectAutoScroll(card, scrollBy, windowScroll);
+    });
   });
 });

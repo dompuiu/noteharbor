@@ -1,5 +1,5 @@
 import { act, render, screen } from "@testing-library/react";
-import { beforeEach, describe, expect, test, vi } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 import type { ComponentType } from "react";
 import { MemoryRouter } from "react-router-dom";
 import type { Note } from "../types/domain";
@@ -7,6 +7,7 @@ import NotesTable from "./notes-table";
 import apiModule from "../lib/api";
 import fixturesModule from "../test/fixtures";
 import noteRowRenderCounterModule from "../test/note-row-render-counter";
+import runWithSetupModule from "../test/run-with-setup";
 import selectFieldModule from "../test/select-field";
 import toastModule from "./toast";
 import userEvent from "@testing-library/user-event";
@@ -17,7 +18,41 @@ var { makeCollection, makeNote, makeTag } = fixturesModule,
   { ToastProvider } = toastModule,
   { chooseSelectOption } = selectFieldModule,
   { virtualizerStats } = windowedVirtualizerModule,
-  { getNote, getNotes, getTags, moveNote, updateNote } = apiModule;
+  { getNote, getNotes, getTags, moveNote, updateNote } = apiModule,
+  setupTest = function setupTest(): void {
+    vi.clearAllMocks();
+    dismissTimers.length = 0;
+    localStorage.clear();
+    virtualizerStats.renders = 0;
+    resetNoteRowRenders();
+    vi.stubGlobal("ResizeObserver", FakeResizeObserver);
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({
+      bottom: 600,
+      height: 600,
+      left: 0,
+      right: 1000,
+      toJSON: () => ({}),
+      top: 0,
+      width: 1000,
+      x: 0,
+      y: 0,
+    });
+
+    notesDb = [
+      note(1, "NOTE-1"),
+      note(2, "NOTE-2"),
+      note(THIRD_NOTE_ID, "NOTE-3"),
+    ];
+    mockNotesApi();
+    vi.spyOn(globalThis, "setTimeout").mockImplementation((callback, delay) => {
+      if (delay === MOVE_TOAST_DURATION_MS) {
+        dismissTimers.push(callback);
+        return realSetTimeout(() => {}, 0);
+      }
+
+      return realSetTimeout(callback, delay);
+    });
+  };
 
 // The move toast used to be table state, so showing or dismissing it re-rendered
 // The whole Table screen. It now owns its message and its timer, and this suite
@@ -242,78 +277,46 @@ class FakeResizeObserver {
 
 let notesDb: Note[];
 
-vi.spyOn(globalThis, "setTimeout").mockImplementation((callback, delay) => {
-  if (delay === MOVE_TOAST_DURATION_MS) {
-    dismissTimers.push(callback);
-    return realSetTimeout(() => {}, 0);
-  }
-
-  return realSetTimeout(callback, delay);
-});
-
 describe("moving a note to another collection", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-    dismissTimers.length = 0;
-    localStorage.clear();
-    virtualizerStats.renders = 0;
-    resetNoteRowRenders();
-    vi.stubGlobal("ResizeObserver", FakeResizeObserver);
-    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({
-      bottom: 600,
-      height: 600,
-      left: 0,
-      right: 1000,
-      toJSON: () => ({}),
-      top: 0,
-      width: 1000,
-      x: 0,
-      y: 0,
-    });
-
-    notesDb = [
-      note(1, "NOTE-1"),
-      note(2, "NOTE-2"),
-      note(THIRD_NOTE_ID, "NOTE-3"),
-    ];
-    mockNotesApi();
-  });
-
   test("the toast shows the destination and dismisses without touching the table", async () => {
     expect.hasAssertions();
 
-    const user = userEvent.setup(),
-      { container } = renderTable();
+    await runWithSetupModule(setupTest, async () => {
+      const user = userEvent.setup(),
+        { container } = renderTable();
 
-    await openNoteMoveEditor(user, container);
+      await openNoteMoveEditor(user, container);
 
-    // The Collection field is the select that starts on this collection.
-    expect(screen.getByDisplayValue("Test")).toBeInTheDocument();
+      // The Collection field is the select that starts on this collection.
+      expect(screen.getByDisplayValue("Test")).toBeInTheDocument();
 
-    await selectOtherCollection(user);
-    await expectMovedToast();
-    await settleTable();
-    resetTableRenderBudget();
-    expectToastDismissalLeavesTableQuiet();
+      await selectOtherCollection(user);
+      await expectMovedToast();
+      await settleTable();
+      resetTableRenderBudget();
+      expectToastDismissalLeavesTableQuiet();
+    });
   });
 
   test("under the shell's host the table raises no second toast", async () => {
     expect.hasAssertions();
 
-    const user = userEvent.setup(),
-      { container } = renderTable({ shellHost: true });
+    await runWithSetupModule(setupTest, async () => {
+      const user = userEvent.setup(),
+        { container } = renderTable({ shellHost: true });
 
-    await openNoteMoveEditor(user, container);
-    await selectOtherCollection(user);
+      await openNoteMoveEditor(user, container);
+      await selectOtherCollection(user);
 
-    // One card: findByRole refuses a second. The shell's host replaced the
-    // Table's local one.
-    await expectMovedToast();
+      // One card: findByRole refuses a second. The shell's host replaced the
+      // Table's local one.
+      await expectMovedToast();
 
-    // The production path keeps the same promise as the local host: showing
-    // And dismissing the message never commits the table.
-    await settleTable();
-    resetTableRenderBudget();
-    expectToastDismissalLeavesTableQuiet();
+      // The production path keeps the same promise as the local host: showing
+      // And dismissing the message never commits the table.
+      await settleTable();
+      resetTableRenderBudget();
+      expectToastDismissalLeavesTableQuiet();
+    });
   });
 });

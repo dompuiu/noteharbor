@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, test, vi } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import type { ComponentProps } from "react";
 import { MemoryRouter } from "react-router-dom";
@@ -6,11 +6,25 @@ import type { Note } from "../types/domain";
 import NoteEditForm from "./note-edit-form";
 import apiModule from "../lib/api";
 import fixturesModule from "../test/fixtures";
+import runWithSetupModule from "../test/run-with-setup";
 import userEvent from "@testing-library/user-event";
 
 let { createNote, getNote, getNotes, getTags, reorderNotes, updateNote } =
     apiModule,
-  { makeNote } = fixturesModule;
+  { makeNote } = fixturesModule,
+  setupTest = function setupTest(): void {
+    vi.clearAllMocks();
+    vi.mocked(getNote).mockResolvedValue({ note: notePayload() });
+    vi.mocked(getNotes).mockResolvedValue({ notes: [] });
+    vi.mocked(getTags).mockResolvedValue({ tags: [] });
+    vi.mocked(reorderNotes).mockResolvedValue({ notes: [] });
+    vi.mocked(createNote).mockImplementation(async (payload) => ({
+      note: notePayload({ ...payload, id: 2, tags: [] }),
+    }));
+    vi.mocked(updateNote).mockImplementation(async (_id, payload) => ({
+      note: notePayload({ ...payload, id: 1, tags: [] }),
+    }));
+  };
 
 vi.mock("../lib/api", () => ({
   default: {
@@ -61,75 +75,67 @@ const notePayload = function notePayload(overrides: Partial<Note> = {}): Note {
   };
 
 describe("note editor ownership toggle", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-    vi.mocked(getNote).mockResolvedValue({ note: notePayload() });
-    vi.mocked(getNotes).mockResolvedValue({ notes: [] });
-    vi.mocked(getTags).mockResolvedValue({ tags: [] });
-    vi.mocked(reorderNotes).mockResolvedValue({ notes: [] });
-    vi.mocked(createNote).mockImplementation(async (payload) => ({
-      note: notePayload({ ...payload, id: 2, tags: [] }),
-    }));
-    vi.mocked(updateNote).mockImplementation(async (_id, payload) => ({
-      note: notePayload({ ...payload, id: 1, tags: [] }),
-    }));
-  });
-
   test("create mode starts unowned and submits the toggle value", async () => {
     expect.hasAssertions();
 
-    const onSaveSuccess = vi.fn(),
-      user = userEvent.setup();
-    renderForm({ noteId: undefined, onSaveSuccess });
+    await runWithSetupModule(setupTest, async () => {
+      const onSaveSuccess = vi.fn(),
+        user = userEvent.setup();
+      renderForm({ noteId: undefined, onSaveSuccess });
 
-    await toggleOwnership(user, true);
-    await user.click(screen.getByRole("button", { name: "Add" }));
+      await toggleOwnership(user, true);
+      await user.click(screen.getByRole("button", { name: "Add" }));
 
-    await waitFor(() => expect(onSaveSuccess).toHaveBeenCalledTimes(1));
+      await waitFor(() => expect(onSaveSuccess).toHaveBeenCalledTimes(1));
 
-    expect(createNote).toHaveBeenCalledWith(
-      expect.objectContaining({ owned: true }),
-      1,
-    );
+      expect(createNote).toHaveBeenCalledWith(
+        expect.objectContaining({ owned: true }),
+        1,
+      );
+    });
   });
 
   test("create mode without a change submits unowned", async () => {
     expect.hasAssertions();
 
-    const onSaveSuccess = vi.fn(),
-      user = userEvent.setup();
-    renderForm({ noteId: undefined, onSaveSuccess });
+    await runWithSetupModule(setupTest, async () => {
+      const onSaveSuccess = vi.fn(),
+        user = userEvent.setup();
+      renderForm({ noteId: undefined, onSaveSuccess });
 
-    await screen.findByRole("checkbox", { name: "I own this note" });
-    await user.click(screen.getByRole("button", { name: "Add" }));
+      await screen.findByRole("checkbox", { name: "I own this note" });
+      await user.click(screen.getByRole("button", { name: "Add" }));
 
-    await waitFor(() => expect(onSaveSuccess).toHaveBeenCalledTimes(1));
+      await waitFor(() => expect(onSaveSuccess).toHaveBeenCalledTimes(1));
 
-    expect(createNote).toHaveBeenCalledWith(
-      expect.objectContaining({ owned: false }),
-      1,
-    );
+      expect(createNote).toHaveBeenCalledWith(
+        expect.objectContaining({ owned: false }),
+        1,
+      );
+    });
   });
 
   test("edit mode loads the note's owned flag and saves a flip", async () => {
     expect.hasAssertions();
 
-    vi.mocked(getNote).mockResolvedValue({
-      note: notePayload({ owned: false }),
+    await runWithSetupModule(setupTest, async () => {
+      vi.mocked(getNote).mockResolvedValue({
+        note: notePayload({ owned: false }),
+      });
+      const onSaveSuccess = vi.fn(),
+        user = userEvent.setup();
+      renderForm({ noteId: 1, onSaveSuccess });
+
+      await toggleOwnership(user, false);
+      await user.click(screen.getByRole("button", { name: "Save" }));
+
+      await waitFor(() => expect(updateNote).toHaveBeenCalledTimes(1));
+
+      expect(updateNote).toHaveBeenCalledWith(
+        1,
+        expect.objectContaining({ owned: true }),
+        1,
+      );
     });
-    const onSaveSuccess = vi.fn(),
-      user = userEvent.setup();
-    renderForm({ noteId: 1, onSaveSuccess });
-
-    await toggleOwnership(user, false);
-    await user.click(screen.getByRole("button", { name: "Save" }));
-
-    await waitFor(() => expect(updateNote).toHaveBeenCalledTimes(1));
-
-    expect(updateNote).toHaveBeenCalledWith(
-      1,
-      expect.objectContaining({ owned: true }),
-      1,
-    );
   });
 });

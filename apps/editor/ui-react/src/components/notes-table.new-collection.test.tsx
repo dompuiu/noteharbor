@@ -1,12 +1,18 @@
-import { beforeEach, describe, expect, test, vi } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import NotesTable from "./notes-table";
 import type NotesTableProps from "./notes-table.types";
 import fixturesModule from "../test/fixtures";
+import runWithSetupModule from "../test/run-with-setup";
 import userEvent from "@testing-library/user-event";
 
-let { makeCollection } = fixturesModule;
+let { makeCollection } = fixturesModule,
+  setupTest = function setupTest(): void {
+    vi.clearAllMocks();
+    localStorage.clear();
+    vi.stubGlobal("ResizeObserver", FakeResizeObserver);
+  };
 
 vi.mock("../lib/api", () => ({
   default: {
@@ -73,135 +79,143 @@ class FakeResizeObserver {
 }
 
 describe("notes table new collection draft", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-    localStorage.clear();
-    vi.stubGlobal("ResizeObserver", FakeResizeObserver);
-  });
-
   test("focuses the title field and offers exactly one Save and Cancel", async () => {
     expect.hasAssertions();
 
-    renderNewCollection();
+    await runWithSetupModule(setupTest, async () => {
+      renderNewCollection();
 
-    const input = await screen.findByRole("textbox", {
-      name: "Collection name",
+      const input = await screen.findByRole("textbox", {
+        name: "Collection name",
+      });
+
+      expect(document.activeElement).toBe(input);
+      expect(input).toHaveClass("showcase-name-field");
+
+      // The title form owns the only commit pair, right after the field.
+      expect(screen.getAllByRole("button", { name: "Save" })).toHaveLength(1);
+      expect(screen.getAllByRole("button", { name: "Cancel" })).toHaveLength(1);
+      expect(
+        [
+          ...requireElement(input.closest("form")).querySelectorAll("button"),
+        ].map((button) => button.textContent.trim()),
+      ).toStrictEqual(["Save", "Cancel"]);
     });
-
-    expect(document.activeElement).toBe(input);
-    expect(input).toHaveClass("showcase-name-field");
-
-    // The title form owns the only commit pair, right after the field.
-    expect(screen.getAllByRole("button", { name: "Save" })).toHaveLength(1);
-    expect(screen.getAllByRole("button", { name: "Cancel" })).toHaveLength(1);
-    expect(
-      [...requireElement(input.closest("form")).querySelectorAll("button")].map(
-        (button) => button.textContent.trim(),
-      ),
-    ).toStrictEqual(["Save", "Cancel"]);
   });
 
   test("typing reports the draft name and submitting saves it", async () => {
     expect.hasAssertions();
 
-    const user = userEvent.setup(),
-      onNewCollectionNameChange = vi.fn(),
-      onSaveNewCollection = vi.fn();
-    renderNewCollection({ onNewCollectionNameChange, onSaveNewCollection });
+    await runWithSetupModule(setupTest, async () => {
+      const user = userEvent.setup(),
+        onNewCollectionNameChange = vi.fn(),
+        onSaveNewCollection = vi.fn();
+      renderNewCollection({ onNewCollectionNameChange, onSaveNewCollection });
 
-    {
-      const input = await screen.findByRole("textbox", {
-        name: "Collection name",
-      });
-      await user.clear(input);
-      await user.type(input, "Third");
-    }
+      {
+        const input = await screen.findByRole("textbox", {
+          name: "Collection name",
+        });
+        await user.clear(input);
+        await user.type(input, "Third");
+      }
 
-    expect(onNewCollectionNameChange).toHaveBeenCalled();
+      expect(onNewCollectionNameChange).toHaveBeenCalled();
 
-    await user.click(screen.getByRole("button", { name: "Save" }));
+      await user.click(screen.getByRole("button", { name: "Save" }));
 
-    expect(onSaveNewCollection).toHaveBeenCalledTimes(1);
+      expect(onSaveNewCollection).toHaveBeenCalledTimes(1);
+    });
   });
 
   test("enter in the draft name saves it like the Save button", async () => {
     expect.hasAssertions();
 
-    const user = userEvent.setup(),
-      onSaveNewCollection = vi.fn();
-    renderNewCollection({ onSaveNewCollection });
+    await runWithSetupModule(setupTest, async () => {
+      const user = userEvent.setup(),
+        onSaveNewCollection = vi.fn();
+      renderNewCollection({ onSaveNewCollection });
 
-    {
-      const input = await screen.findByRole("textbox", {
-        name: "Collection name",
-      });
-      await user.type(input, "{Enter}");
-    }
+      {
+        const input = await screen.findByRole("textbox", {
+          name: "Collection name",
+        });
+        await user.type(input, "{Enter}");
+      }
 
-    expect(onSaveNewCollection).toHaveBeenCalledTimes(1);
+      expect(onSaveNewCollection).toHaveBeenCalledTimes(1);
+    });
   });
 
   test("escape cancels the draft like Cancel", async () => {
     expect.hasAssertions();
 
-    const onCancelNewCollection = vi.fn();
-    renderNewCollection({ onCancelNewCollection });
+    await runWithSetupModule(setupTest, async () => {
+      const onCancelNewCollection = vi.fn();
+      renderNewCollection({ onCancelNewCollection });
 
-    {
-      const input = await screen.findByRole("textbox", {
-        name: "Collection name",
-      });
-      fireEvent.keyDown(input, { key: "Escape" });
-    }
+      {
+        const input = await screen.findByRole("textbox", {
+          name: "Collection name",
+        });
+        fireEvent.keyDown(input, { key: "Escape" });
+      }
 
-    expect(onCancelNewCollection).toHaveBeenCalledTimes(1);
+      expect(onCancelNewCollection).toHaveBeenCalledTimes(1);
+    });
   });
 
   test("shows the same empty table without Add note", async () => {
     expect.hasAssertions();
 
-    renderNewCollection();
+    await runWithSetupModule(setupTest, async () => {
+      renderNewCollection();
 
-    // Same chrome as the view: headers, filter row, empty copy, footer summary.
-    await expect(
-      screen.findByText("Showing 0 of 0 notes · sorted by # ascending"),
-    ).resolves.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "#" })).toBeInTheDocument();
-    expect(screen.getByText("Front")).toBeInTheDocument();
-    expect(
-      screen.getByText(/No notes in this collection yet/),
-    ).toBeInTheDocument();
-    // The draft has no Add note: the actions mirror the collection edit
-    // View, without Delete since there is nothing saved yet.
-    expect(
-      screen.queryByRole("button", { name: "Add note" }),
-    ).not.toBeInTheDocument();
+      // Same chrome as the view: headers, filter row, empty copy, footer summary.
+      await expect(
+        screen.findByText("Showing 0 of 0 notes · sorted by # ascending"),
+      ).resolves.toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "#" })).toBeInTheDocument();
+      expect(screen.getByText("Front")).toBeInTheDocument();
+      expect(
+        screen.getByText(/No notes in this collection yet/),
+      ).toBeInTheDocument();
+      // The draft has no Add note: the actions mirror the collection edit
+      // View, without Delete since there is nothing saved yet.
+      expect(
+        screen.queryByRole("button", { name: "Add note" }),
+      ).not.toBeInTheDocument();
+    });
   });
 
   test("omits Delete collection and never loads notes in the draft", async () => {
     expect.hasAssertions();
 
-    const loadedApiNamespace = await import("../lib/api"),
-      { getNotes } = loadedApiNamespace.default;
-    renderNewCollection();
+    await runWithSetupModule(setupTest, async () => {
+      const loadedApiNamespace = await import("../lib/api"),
+        { getNotes } = loadedApiNamespace.default;
+      renderNewCollection();
 
-    await screen.findByText("Front");
+      await screen.findByText("Front");
 
-    expect(
-      screen.queryByRole("button", { name: "Delete collection" }),
-    ).not.toBeInTheDocument();
-    expect(getNotes).not.toHaveBeenCalled();
+      expect(
+        screen.queryByRole("button", { name: "Delete collection" }),
+      ).not.toBeInTheDocument();
+      expect(getNotes).not.toHaveBeenCalled();
+    });
   });
 
   test("surfaces the draft error under the title", async () => {
     expect.hasAssertions();
 
-    renderNewCollection({
-      newCollectionError: "A collection name is required.",
-    });
+    await runWithSetupModule(setupTest, async () => {
+      renderNewCollection({
+        newCollectionError: "A collection name is required.",
+      });
 
-    await expect(screen.findByRole("alert")).resolves.toHaveTextContent(
-      "A collection name is required.",
-    );
+      await expect(screen.findByRole("alert")).resolves.toHaveTextContent(
+        "A collection name is required.",
+      );
+    });
   });
 });

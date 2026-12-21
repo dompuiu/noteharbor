@@ -1,5 +1,5 @@
 import { act, renderHook } from "@testing-library/react";
-import { afterEach, describe, expect, test, vi } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 import fixturesModule from "../test/fixtures";
 import useShowcaseNameField from "./use-showcase-name-field";
 
@@ -43,10 +43,6 @@ const startRenameWithDraft = function startRenameWithDraft(
   };
 
 describe("useShowcaseNameField guards and failures", () => {
-  afterEach(() => {
-    vi.restoreAllMocks();
-  });
-
   test("ignores rename start and submit without a showcase", async () => {
     expect.hasAssertions();
 

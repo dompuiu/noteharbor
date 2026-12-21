@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, test, vi } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 import {
   fireEvent,
   render,
@@ -12,9 +12,78 @@ import type { Note } from "../types/domain";
 import NotesTable from "./notes-table";
 import apiModule from "../lib/api";
 import fixturesModule from "../test/fixtures";
+import runWithSetupModule from "../test/run-with-setup";
 
 var { makeCollection, makeNote, makeTag } = fixturesModule,
-  { getNotes, getTags, updateNotesTags } = apiModule;
+  { getNotes, getTags, updateNotesTags } = apiModule,
+  setupTest = function setupTest(): void {
+    vi.clearAllMocks();
+    localStorage.clear();
+    vi.stubGlobal("ResizeObserver", FakeResizeObserver);
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue({
+      font: "",
+      measureText: (text: string) => ({
+        width: text.length * CANVAS_CHAR_WIDTH,
+      }),
+    } as unknown as CanvasRenderingContext2D);
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({
+      bottom: 600,
+      height: 600,
+      left: 0,
+      right: 1000,
+      toJSON: () => ({}),
+      top: 0,
+      width: 1000,
+      x: 0,
+      y: 0,
+    });
+
+    notesDb = [
+      note(1, "AAAA", ["Hoard", "Silver"]),
+      note(2, "BBBB", ["Hoard"]),
+      note(THIRD_NOTE_ID, "CCCC", ["For sale", "Hoard"]),
+    ];
+
+    vi.mocked(getNotes).mockImplementation(async () => ({
+      notes: [...notesDb],
+    }));
+    vi.mocked(getTags).mockResolvedValue({
+      tags: [
+        { id: 10, name: "Gold" },
+        { id: 11, name: "Hoard" },
+      ],
+    });
+    vi.mocked(updateNotesTags).mockImplementation(
+      async ({ add, noteIds: ids, remove }) => {
+        const removeKeys = new Set(remove.map((name) => name.toLowerCase()));
+
+        notesDb = notesDb.map((entry) => {
+          if (!ids.includes(entry.id)) {
+            return entry;
+          }
+
+          const kept = entry.tags.filter(
+              (tag) => !removeKeys.has(tag.name.toLowerCase()),
+            ),
+            keptKeys = new Set(kept.map((tag) => tag.name.toLowerCase())),
+            added = add
+              .filter((name) => !keptKeys.has(name.toLowerCase()))
+              .map((name, index) => ({
+                id: entry.id * ADDED_TAG_ID_STRIDE + index,
+                name,
+              }));
+
+          return { ...entry, tags: [...kept, ...added] };
+        });
+
+        return {
+          notes: ids.flatMap((id) =>
+            notesDb.filter((entry) => entry.id === id),
+          ),
+        };
+      },
+    );
+  };
 
 const ROW_HEIGHT = 43,
   TAG_ID_STRIDE = 10,
@@ -448,239 +517,263 @@ const ROW_HEIGHT = 43,
     test("tags… appears only with a selection, between Move to… and Delete", async () => {
       expect.hasAssertions();
 
-      const user = userEvent.setup(),
-        { unmount } = renderTable();
+      await runWithSetupModule(setupTest, async () => {
+        const user = userEvent.setup(),
+          { unmount } = renderTable();
 
-      await screen.findByText("AAAA");
+        await screen.findByText("AAAA");
 
-      expect(
-        screen.queryByRole("button", { name: "Tags…" }),
-      ).not.toBeInTheDocument();
+        expect(
+          screen.queryByRole("button", { name: "Tags…" }),
+        ).not.toBeInTheDocument();
 
-      await selectNotesAndExpectTagsBar(user);
-      unmount();
+        await selectNotesAndExpectTagsBar(user);
+        unmount();
+      });
     });
 
     test("the panel centres over the selection bar, not its Tags button", async () => {
       expect.hasAssertions();
 
-      const user = userEvent.setup();
-      renderTable();
-      await selectRows(user, ["AAAA"]);
+      await runWithSetupModule(setupTest, async () => {
+        const user = userEvent.setup();
+        renderTable();
+        await selectRows(user, ["AAAA"]);
 
-      {
-        const bar = screen.getByRole("region", { name: "Selection actions" });
-        vi.spyOn(bar, "getBoundingClientRect").mockReturnValue({
-          bottom: 540,
-          height: 40,
-          left: 100,
-          right: 700,
-          toJSON: () => ({}),
-          top: 500,
-          width: 600,
-          x: 100,
-          y: 500,
-        });
-      }
+        {
+          const bar = screen.getByRole("region", { name: "Selection actions" });
+          vi.spyOn(bar, "getBoundingClientRect").mockReturnValue({
+            bottom: 540,
+            height: 40,
+            left: 100,
+            right: 700,
+            toJSON: () => ({}),
+            top: 500,
+            width: 600,
+            x: 100,
+            y: 500,
+          });
+        }
 
-      {
-        const panel = await openTagsPanel(user);
+        {
+          const panel = await openTagsPanel(user);
 
-        // A 600px bar at x=100 has its centre at 400; the 440px panel starts at
-        // 180. Centring on the 1000px-wide Tags button would put it at 280.
-        expect(panel).toHaveStyle({ left: "180px" });
-      }
+          // A 600px bar at x=100 has its centre at 400; the 440px panel starts at
+          // 180. Centring on the 1000px-wide Tags button would put it at 280.
+          expect(panel).toHaveStyle({ left: "180px" });
+        }
+      });
     });
 
     test("shows coverage counts and the all-notes pill", async () => {
       expect.hasAssertions();
 
-      const user = userEvent.setup();
-      renderTable();
-      await selectRows(user, ["AAAA", "BBBB", "CCCC"]);
+      await runWithSetupModule(setupTest, async () => {
+        const user = userEvent.setup();
+        renderTable();
+        await selectRows(user, ["AAAA", "BBBB", "CCCC"]);
 
-      {
-        const panel = await openTagsPanel(user);
+        {
+          const panel = await openTagsPanel(user);
 
-        expectCoverageCountsForAllNotesSelection(panel);
-        expectForSaleCoverage(panel);
-        await expectTagSuggestionsOpenWithCoverage(user, panel);
-      }
+          expectCoverageCountsForAllNotesSelection(panel);
+          expectForSaleCoverage(panel);
+          await expectTagSuggestionsOpenWithCoverage(user, panel);
+        }
+      });
     });
 
     test("stages adds and removes, keeps them mutually exclusive, and disables Apply until one exists", async () => {
       expect.hasAssertions();
 
-      const user = userEvent.setup();
-      renderTable();
-      await selectRows(user, ["AAAA"]);
+      await runWithSetupModule(setupTest, async () => {
+        const user = userEvent.setup();
+        renderTable();
+        await selectRows(user, ["AAAA"]);
 
-      {
-        const panel = await openTagsPanel(user),
-          apply = within(panel).getByRole("button", {
-            name: "Apply to 1 note",
-          }),
-          input = within(panel).getByRole("combobox", {
-            name: "Add a tag",
-          });
+        {
+          const panel = await openTagsPanel(user),
+            apply = within(panel).getByRole("button", {
+              name: "Apply to 1 note",
+            }),
+            input = within(panel).getByRole("combobox", {
+              name: "Add a tag",
+            });
 
-        expect(apply).toBeDisabled();
+          expect(apply).toBeDisabled();
 
-        await stageHoardAndSwitchToRemoval(user, panel, input);
-        await user.click(
-          await screen.findByRole("option", { name: /\+ Create “Brand New”/ }),
-        );
+          await stageHoardAndSwitchToRemoval(user, panel, input);
+          await user.click(
+            await screen.findByRole("option", {
+              name: /\+ Create “Brand New”/,
+            }),
+          );
 
-        expect(
-          within(panel).getByText("Brand New", {
-            selector: ".table-filter-chip-value",
-          }),
-        ).toBeInTheDocument();
-      }
+          expect(
+            within(panel).getByText("Brand New", {
+              selector: ".table-filter-chip-value",
+            }),
+          ).toBeInTheDocument();
+        }
+      });
     });
 
     test("apply sends one request with the selection's ids and both lists, refetches, keeps the selection and toasts", async () => {
       expect.hasAssertions();
 
-      const user = userEvent.setup(),
-        { container } = renderTable();
-      await selectRows(user, ["AAAA", "CCCC"]);
+      await runWithSetupModule(setupTest, async () => {
+        const user = userEvent.setup(),
+          { container } = renderTable();
+        await selectRows(user, ["AAAA", "CCCC"]);
 
-      {
-        const panel = await openTagsPanel(user);
+        {
+          const panel = await openTagsPanel(user);
 
-        await stageRemovalAndGold(user, panel);
-        await user.click(
-          within(panel).getByRole("button", { name: "Apply to 2 notes" }),
-        );
-      }
+          await stageRemovalAndGold(user, panel);
+          await user.click(
+            within(panel).getByRole("button", { name: "Apply to 2 notes" }),
+          );
+        }
 
-      await waitFor(() => {
-        expect(updateNotesTags).toHaveBeenCalledTimes(1);
+        await waitFor(() => {
+          expect(updateNotesTags).toHaveBeenCalledTimes(1);
+        });
+
+        expect(updateNotesTags).toHaveBeenCalledWith({
+          add: ["Gold"],
+          collectionId: 1,
+          noteIds: [1, THIRD_NOTE_ID],
+          remove: ["Silver"],
+        });
+
+        await expectBulkTagsApplied(container);
       });
-
-      expect(updateNotesTags).toHaveBeenCalledWith({
-        add: ["Gold"],
-        collectionId: 1,
-        noteIds: [1, THIRD_NOTE_ID],
-        remove: ["Silver"],
-      });
-
-      await expectBulkTagsApplied(container);
     });
 
     test("a failed Apply keeps the panel and its staged lists with an inline error", async () => {
       expect.hasAssertions();
 
-      const user = userEvent.setup();
-      vi.mocked(updateNotesTags).mockRejectedValueOnce(
-        new Error("Tags could not be saved."),
-      );
-      renderTable();
-      await selectRows(user, ["AAAA"]);
+      await runWithSetupModule(setupTest, async () => {
+        const user = userEvent.setup();
+        vi.mocked(updateNotesTags).mockRejectedValueOnce(
+          new Error("Tags could not be saved."),
+        );
+        renderTable();
+        await selectRows(user, ["AAAA"]);
 
-      {
-        const panel = await openTagsPanel(user);
+        {
+          const panel = await openTagsPanel(user);
 
-        await stageFailedApply(user, panel);
-        expectFailedApplyKeepsStagedState(panel);
-      }
+          await stageFailedApply(user, panel);
+          expectFailedApplyKeepsStagedState(panel);
+        }
+      });
     });
   },
   registerBulkTagsGroup2 = function registerBulkTagsGroup2(): void {
     test("clear all tags… asks first and then removes every tag on the selection", async () => {
       expect.hasAssertions();
 
-      const user = userEvent.setup();
-      renderTable();
-      await selectRows(user, ["AAAA", "BBBB"]);
+      await runWithSetupModule(setupTest, async () => {
+        const user = userEvent.setup();
+        renderTable();
+        await selectRows(user, ["AAAA", "BBBB"]);
 
-      {
-        const panel = await openTagsPanel(user);
+        {
+          const panel = await openTagsPanel(user);
 
-        await cancelClearAllAndReopen(user, panel);
-      }
+          await cancelClearAllAndReopen(user, panel);
+        }
 
-      await user.click(
-        await screen.findByRole("button", { name: "Remove all tags" }),
-      );
-      await waitFor(() => {
-        expect(updateNotesTags).toHaveBeenCalledTimes(1);
+        await user.click(
+          await screen.findByRole("button", { name: "Remove all tags" }),
+        );
+        await waitFor(() => {
+          expect(updateNotesTags).toHaveBeenCalledTimes(1);
+        });
+        await expectClearAllPayloadAndToast();
       });
-      await expectClearAllPayloadAndToast();
     });
 
     test("escape dismisses the suggestion list before the panel", async () => {
       expect.hasAssertions();
 
-      const user = userEvent.setup();
-      renderTable();
-      await selectRows(user, ["AAAA"]);
+      await runWithSetupModule(setupTest, async () => {
+        const user = userEvent.setup();
+        renderTable();
+        await selectRows(user, ["AAAA"]);
 
-      {
-        const panel = await openTagsPanel(user);
+        {
+          const panel = await openTagsPanel(user);
 
-        await expectSuggestionListDismissedFirst(user, panel);
-      }
+          await expectSuggestionListDismissedFirst(user, panel);
+        }
 
-      await escapeAndExpectTagsPanelClosed(user);
+        await escapeAndExpectTagsPanelClosed(user);
+      });
     });
 
     test("escape closes and restores focus, Tab stays inside the panel, and the keyboard stages and un-stages", async () => {
       expect.hasAssertions();
 
-      const user = userEvent.setup();
-      renderTable();
-      await selectRows(user, ["AAAA"]);
+      await runWithSetupModule(setupTest, async () => {
+        const user = userEvent.setup();
+        renderTable();
+        await selectRows(user, ["AAAA"]);
 
-      {
-        const panel = await openTagsPanel(user),
-          input = within(panel).getByRole("combobox", { name: "Add a tag" });
+        {
+          const panel = await openTagsPanel(user),
+            input = within(panel).getByRole("combobox", { name: "Add a tag" });
 
-        await expectKeyboardStagesAndUnstagesTag(user, panel, input);
-        expectFocusTrapsInsidePanel(panel);
-      }
+          await expectKeyboardStagesAndUnstagesTag(user, panel, input);
+          expectFocusTrapsInsidePanel(panel);
+        }
 
-      await escapeAndExpectTagsPanelClosed(user);
+        await escapeAndExpectTagsPanelClosed(user);
+      });
     });
 
     test("a selection change closes the panel and discards its staged set", async () => {
       expect.hasAssertions();
 
-      const user = userEvent.setup();
-      renderTable();
-      await selectRows(user, ["AAAA"]);
+      await runWithSetupModule(setupTest, async () => {
+        const user = userEvent.setup();
+        renderTable();
+        await selectRows(user, ["AAAA"]);
 
-      let panel = await openPanelAndStageGold(user);
+        let panel = await openPanelAndStageGold(user);
 
-      await user.click(screen.getByRole("checkbox", { name: "Select BBBB" }));
+        await user.click(screen.getByRole("checkbox", { name: "Select BBBB" }));
 
-      expect(
-        screen.queryByRole("dialog", { name: "Tags" }),
-      ).not.toBeInTheDocument();
+        expect(
+          screen.queryByRole("dialog", { name: "Tags" }),
+        ).not.toBeInTheDocument();
 
-      panel = await openTagsPanel(user);
+        panel = await openTagsPanel(user);
 
-      expect(
-        within(panel).getByRole("button", { name: "Apply to 2 notes" }),
-      ).toBeDisabled();
+        expect(
+          within(panel).getByRole("button", { name: "Apply to 2 notes" }),
+        ).toBeDisabled();
+      });
     });
 
     test("a failed vocabulary load still shows the selection's own tags", async () => {
       expect.hasAssertions();
 
-      const user = userEvent.setup();
-      vi.mocked(getTags).mockRejectedValueOnce(new Error("offline"));
-      renderTable();
-      await selectRows(user, ["AAAA"]);
+      await runWithSetupModule(setupTest, async () => {
+        const user = userEvent.setup();
+        vi.mocked(getTags).mockRejectedValueOnce(new Error("offline"));
+        renderTable();
+        await selectRows(user, ["AAAA"]);
 
-      {
-        const panel = await openTagsPanel(user);
+        {
+          const panel = await openTagsPanel(user);
 
-        await expectFallbackTagsWithoutVocabulary(panel);
-      }
+          await expectFallbackTagsWithoutVocabulary(panel);
+        }
 
-      expect(tagNames(notesDb[0])).toStrictEqual(["Hoard", "Silver"]);
+        expect(tagNames(notesDb[0])).toStrictEqual(["Hoard", "Silver"]);
+      });
     });
   };
 
@@ -720,75 +813,6 @@ class FakeResizeObserver {
 }
 
 describe("bulk Tag editing from the selection bar", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-    localStorage.clear();
-    vi.stubGlobal("ResizeObserver", FakeResizeObserver);
-    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue({
-      font: "",
-      measureText: (text: string) => ({
-        width: text.length * CANVAS_CHAR_WIDTH,
-      }),
-    } as unknown as CanvasRenderingContext2D);
-    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({
-      bottom: 600,
-      height: 600,
-      left: 0,
-      right: 1000,
-      toJSON: () => ({}),
-      top: 0,
-      width: 1000,
-      x: 0,
-      y: 0,
-    });
-
-    notesDb = [
-      note(1, "AAAA", ["Hoard", "Silver"]),
-      note(2, "BBBB", ["Hoard"]),
-      note(THIRD_NOTE_ID, "CCCC", ["For sale", "Hoard"]),
-    ];
-
-    vi.mocked(getNotes).mockImplementation(async () => ({
-      notes: [...notesDb],
-    }));
-    vi.mocked(getTags).mockResolvedValue({
-      tags: [
-        { id: 10, name: "Gold" },
-        { id: 11, name: "Hoard" },
-      ],
-    });
-    vi.mocked(updateNotesTags).mockImplementation(
-      async ({ add, noteIds: ids, remove }) => {
-        const removeKeys = new Set(remove.map((name) => name.toLowerCase()));
-
-        notesDb = notesDb.map((entry) => {
-          if (!ids.includes(entry.id)) {
-            return entry;
-          }
-
-          const kept = entry.tags.filter(
-              (tag) => !removeKeys.has(tag.name.toLowerCase()),
-            ),
-            keptKeys = new Set(kept.map((tag) => tag.name.toLowerCase())),
-            added = add
-              .filter((name) => !keptKeys.has(name.toLowerCase()))
-              .map((name, index) => ({
-                id: entry.id * ADDED_TAG_ID_STRIDE + index,
-                name,
-              }));
-
-          return { ...entry, tags: [...kept, ...added] };
-        });
-
-        return {
-          notes: ids.flatMap((id) =>
-            notesDb.filter((entry) => entry.id === id),
-          ),
-        };
-      },
-    );
-  });
-
   registerBulkTagsGroup1();
   registerBulkTagsGroup2();
 });

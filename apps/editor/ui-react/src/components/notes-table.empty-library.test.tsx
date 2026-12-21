@@ -1,10 +1,27 @@
 import { MemoryRouter, useLocation } from "react-router-dom";
-import { beforeEach, describe, expect, test, vi } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 import NotesTable from "./notes-table";
 import routesModule from "../lib/routes";
+import runWithSetupModule from "../test/run-with-setup";
 
-let { CATALOG_ROUTES, NEW_COLLECTION_ID } = routesModule;
+let { CATALOG_ROUTES, NEW_COLLECTION_ID } = routesModule,
+  setupTest = function setupTest(): void {
+    vi.clearAllMocks();
+    localStorage.clear();
+    vi.stubGlobal("ResizeObserver", FakeResizeObserver);
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({
+      bottom: 600,
+      height: 600,
+      left: 0,
+      right: 1000,
+      toJSON: () => ({}),
+      top: 0,
+      width: 1000,
+      x: 0,
+      y: 0,
+    });
+  };
 
 vi.mock("../lib/api", () => ({
   default: {
@@ -58,37 +75,25 @@ class FakeResizeObserver {
 }
 
 describe("notes table with no collections", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-    localStorage.clear();
-    vi.stubGlobal("ResizeObserver", FakeResizeObserver);
-    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({
-      bottom: 600,
-      height: 600,
-      left: 0,
-      right: 1000,
-      toJSON: () => ({}),
-      top: 0,
-      width: 1000,
-      x: 0,
-      y: 0,
-    });
-  });
-
   test("shows the empty-library prompt instead of a plain empty table", async () => {
     expect.hasAssertions();
 
-    renderEmptyLibrary();
+    await runWithSetupModule(setupTest, async () => {
+      renderEmptyLibrary();
 
-    await expect(
-      screen.findByText(/No collections yet/),
-    ).resolves.toBeInTheDocument();
-    expect(
-      screen.getByRole("link", { name: "Import / Export" }),
-    ).toHaveAttribute("href", CATALOG_ROUTES.importExport);
-    expect(
-      screen.getByRole("link", { name: "Create a collection" }),
-    ).toHaveAttribute("href", CATALOG_ROUTES.collectionEdit(NEW_COLLECTION_ID));
+      await expect(
+        screen.findByText(/No collections yet/),
+      ).resolves.toBeInTheDocument();
+      expect(
+        screen.getByRole("link", { name: "Import / Export" }),
+      ).toHaveAttribute("href", CATALOG_ROUTES.importExport);
+      expect(
+        screen.getByRole("link", { name: "Create a collection" }),
+      ).toHaveAttribute(
+        "href",
+        CATALOG_ROUTES.collectionEdit(NEW_COLLECTION_ID),
+      );
+    });
   });
 
   // Nothing stored means nothing to reorder, so the footer drops the hint
@@ -96,38 +101,46 @@ describe("notes table with no collections", () => {
   test("the footer names no reorder instruction with an empty library", async () => {
     expect.hasAssertions();
 
-    renderEmptyLibrary();
+    await runWithSetupModule(setupTest, async () => {
+      renderEmptyLibrary();
 
-    await screen.findByText(/No collections yet/);
+      await screen.findByText(/No collections yet/);
 
-    expect(
-      screen.queryByText(/Drag the handle or press Alt\+Up\/Down to reorder/),
-    ).not.toBeInTheDocument();
-    expect(screen.queryByText(/ascending to reorder/)).not.toBeInTheDocument();
+      expect(
+        screen.queryByText(/Drag the handle or press Alt\+Up\/Down to reorder/),
+      ).not.toBeInTheDocument();
+      expect(
+        screen.queryByText(/ascending to reorder/),
+      ).not.toBeInTheDocument();
+    });
   });
 
   test("shows no collection selector and disables Add note", async () => {
     expect.hasAssertions();
 
-    renderEmptyLibrary();
+    await runWithSetupModule(setupTest, async () => {
+      renderEmptyLibrary();
 
-    await screen.findByText(/No collections yet/);
+      await screen.findByText(/No collections yet/);
 
-    expect(
-      screen.queryByLabelText("Active collection"),
-    ).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Add note" })).toBeDisabled();
+      expect(
+        screen.queryByLabelText("Active collection"),
+      ).not.toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Add note" })).toBeDisabled();
+    });
   });
 
   test("the A shortcut does not open the create form", async () => {
     expect.hasAssertions();
 
-    renderEmptyLibrary();
+    await runWithSetupModule(setupTest, async () => {
+      renderEmptyLibrary();
 
-    await screen.findByText(/No collections yet/);
+      await screen.findByText(/No collections yet/);
 
-    fireEvent.keyDown(document.body, { key: "a" });
+      fireEvent.keyDown(document.body, { key: "a" });
 
-    expect(screen.getByTestId("hash").textContent).toBe("");
+      expect(screen.getByTestId("hash").textContent).toBe("");
+    });
   });
 });

@@ -1,14 +1,34 @@
-import { beforeEach, describe, expect, test, vi } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import type { Note } from "../types/domain";
 import NotesTable from "./notes-table";
 import apiModule from "../lib/api";
 import fixturesModule from "../test/fixtures";
+import runWithSetupModule from "../test/run-with-setup";
 import userEvent from "@testing-library/user-event";
 
 let { makeCollection, makeNote } = fixturesModule,
-  { getNotes } = apiModule;
+  { getNotes } = apiModule,
+  setupTest = function setupTest(): void {
+    vi.clearAllMocks();
+    localStorage.clear();
+    vi.stubGlobal("ResizeObserver", FakeResizeObserver);
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({
+      bottom: 600,
+      height: 600,
+      left: 0,
+      right: 1000,
+      toJSON: () => ({}),
+      top: 0,
+      width: 1000,
+      x: 0,
+      y: 0,
+    });
+    vi.mocked(getNotes).mockResolvedValue({
+      notes: [note(1, "AAAA"), note(2, "BBBB"), note(THIRD_NOTE_ID, "CCCC")],
+    });
+  };
 
 vi.mock("../lib/api", () => ({
   default: {
@@ -74,93 +94,79 @@ class FakeResizeObserver {
 }
 
 describe("notes table zebra striping", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-    localStorage.clear();
-    vi.stubGlobal("ResizeObserver", FakeResizeObserver);
-    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({
-      bottom: 600,
-      height: 600,
-      left: 0,
-      right: 1000,
-      toJSON: () => ({}),
-      top: 0,
-      width: 1000,
-      x: 0,
-      y: 0,
-    });
-    vi.mocked(getNotes).mockResolvedValue({
-      notes: [note(1, "AAAA"), note(2, "BBBB"), note(THIRD_NOTE_ID, "CCCC")],
-    });
-  });
-
   test("odd visual positions carry the zebra class, even positions do not", async () => {
     expect.hasAssertions();
 
-    const { container } = renderTable();
+    await runWithSetupModule(setupTest, async () => {
+      const { container } = renderTable();
 
-    await screen.findByLabelText("Reorder AAAA");
+      await screen.findByLabelText("Reorder AAAA");
 
-    {
-      const rows = rowsInOrder(container);
+      {
+        const rows = rowsInOrder(container);
 
-      expect(rows).toHaveLength(NOTE_ROW_COUNT);
-      expect(rows[0].classList.contains("table-row-link--zebra")).toBe(false);
-      expect(rows[1].classList.contains("table-row-link--zebra")).toBe(true);
-      expect(rows[2].classList.contains("table-row-link--zebra")).toBe(false);
-    }
+        expect(rows).toHaveLength(NOTE_ROW_COUNT);
+        expect(rows[0].classList.contains("table-row-link--zebra")).toBe(false);
+        expect(rows[1].classList.contains("table-row-link--zebra")).toBe(true);
+        expect(rows[2].classList.contains("table-row-link--zebra")).toBe(false);
+      }
+    });
   });
 
   test("re-sorting re-stripes by visual position, not note identity", async () => {
     expect.hasAssertions();
 
-    const { container } = renderTable(),
-      user = userEvent.setup();
+    await runWithSetupModule(setupTest, async () => {
+      const { container } = renderTable(),
+        user = userEvent.setup();
 
-    await screen.findByLabelText("Reorder AAAA");
+      await screen.findByLabelText("Reorder AAAA");
 
-    // Two clicks on Denomination: first selects the column (asc), second
-    // Flips to desc, reversing the visual order to CCCC, BBBB, AAAA.
-    await user.click(screen.getByRole("button", { name: /Denomination/ }));
-    await user.click(screen.getByRole("button", { name: /Denomination/ }));
+      // Two clicks on Denomination: first selects the column (asc), second
+      // Flips to desc, reversing the visual order to CCCC, BBBB, AAAA.
+      await user.click(screen.getByRole("button", { name: /Denomination/ }));
+      await user.click(screen.getByRole("button", { name: /Denomination/ }));
 
-    await waitFor(() => {
-      const first = rowsInOrder(container)[0];
+      await waitFor(() => {
+        const first = rowsInOrder(container)[0];
 
-      expect(first.textContent).toContain("CCCC");
+        expect(first.textContent).toContain("CCCC");
+      });
+
+      let rows = rowsInOrder(container);
+
+      expect(rows.map((row) => row.textContent)).toStrictEqual([
+        expect.stringContaining("CCCC"),
+        expect.stringContaining("BBBB"),
+        expect.stringContaining("AAAA"),
+      ]);
+      // The CCCC row is now first (even position): no zebra despite having
+      // Been odd before the sort.
+      expect(zebraFlags(rows)).toStrictEqual([false, true, false]);
     });
-
-    let rows = rowsInOrder(container);
-
-    expect(rows.map((row) => row.textContent)).toStrictEqual([
-      expect.stringContaining("CCCC"),
-      expect.stringContaining("BBBB"),
-      expect.stringContaining("AAAA"),
-    ]);
-    // The CCCC row is now first (even position): no zebra despite having
-    // Been odd before the sort.
-    expect(zebraFlags(rows)).toStrictEqual([false, true, false]);
   });
 
   test("spacer, empty, and drop-placeholder rows are never striped", async () => {
     expect.hasAssertions();
 
-    const { container } = renderTable();
+    await runWithSetupModule(setupTest, async () => {
+      const { container } = renderTable();
 
-    await screen.findByLabelText("Reorder AAAA");
+      await screen.findByLabelText("Reorder AAAA");
 
-    {
-      const nonDataRows = [
-        ...container.querySelectorAll(
-          "tbody tr.table-spacer-row, tbody tr.table-empty-row, tbody tr.table-drop-placeholder-row",
-        ),
-      ];
+      {
+        const nonDataRows = [
+          ...container.querySelectorAll(
+            "tbody tr.table-spacer-row, tbody tr.table-empty-row, tbody tr.table-drop-placeholder-row",
+          ),
+        ];
 
-      expect(
-        nonDataRows.every(
-          (row) => !row.classList.contains("table-row-link--zebra"),
-        ),
-      ).toBe(true);
-    }
+        expect(
+          nonDataRows.every(
+            (row) => !row.classList.contains("table-row-link--zebra"),
+          ),
+        ).toBe(true);
+      }
+    });
   });
 });

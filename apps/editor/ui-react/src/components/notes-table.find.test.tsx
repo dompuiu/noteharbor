@@ -1,5 +1,5 @@
 import { MemoryRouter, useLocation } from "react-router-dom";
-import { beforeEach, describe, expect, test, vi } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent, { type UserEvent } from "@testing-library/user-event";
 import type { Note } from "../types/domain";
@@ -8,6 +8,7 @@ import type NotesTableProps from "./notes-table.types";
 import apiModule from "../lib/api";
 import filterBarModule from "../test/filter-bar";
 import fixturesModule from "../test/fixtures";
+import runWithSetupModule from "../test/run-with-setup";
 
 let { makeCollection, makeNote } = fixturesModule,
   { chooseFilterField } = filterBarModule,
@@ -386,6 +387,25 @@ vi.mock("../lib/api", () => ({
 
       expect(marks).toContain("PMG");
       expect(marks).toContain("2300");
+    },
+    setupTest = function setupTest(): void {
+      vi.clearAllMocks();
+      virtualizerCalls.windowed = undefined;
+      localStorage.clear();
+      history.replaceState(undefined, "", "/");
+      vi.stubGlobal("ResizeObserver", FakeResizeObserver);
+      vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({
+        bottom: 600,
+        height: 600,
+        left: 0,
+        right: 1000,
+        toJSON: () => ({}),
+        top: 0,
+        width: 1000,
+        x: 0,
+        y: 0,
+      });
+      vi.mocked(getNotes).mockResolvedValue({ notes });
     };
 
   const notes = [
@@ -421,31 +441,13 @@ vi.mock("../lib/api", () => ({
     }),
   ];
 
-  beforeEach(() => {
-    vi.clearAllMocks();
-    virtualizerCalls.windowed = undefined;
-    localStorage.clear();
-    history.replaceState(undefined, "", "/");
-    vi.stubGlobal("ResizeObserver", FakeResizeObserver);
-    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({
-      bottom: 600,
-      height: 600,
-      left: 0,
-      right: 1000,
-      toJSON: () => ({}),
-      top: 0,
-      width: 1000,
-      x: 0,
-      y: 0,
-    });
-    vi.mocked(getNotes).mockResolvedValue({ notes });
-  });
-
   test("find floats over the view and leaves the field in place", async () => {
     expect.hasAssertions();
 
-    const user = userEvent.setup();
-    await exerciseFloatingFindOverlay(user);
+    await runWithSetupModule(setupTest, async () => {
+      const user = userEvent.setup();
+      await exerciseFloatingFindOverlay(user);
+    });
   });
 
   {
@@ -453,401 +455,450 @@ vi.mock("../lib/api", () => ({
         test("ctrl/cmd+F opens an empty find bar and focuses its input", async () => {
           expect.hasAssertions();
 
-          const user = userEvent.setup();
-          {
-            const { container } = renderTable();
+          await runWithSetupModule(setupTest, async () => {
+            const user = userEvent.setup();
+            {
+              const { container } = renderTable();
 
-            await screen.findByText("Fr. 2,300 Alpha");
-            await openFind(user);
+              await screen.findByText("Fr. 2,300 Alpha");
+              await openFind(user);
 
-            expect(findInput()).toHaveValue("");
-            expect(
-              within(findBar()).getByText("Type to find"),
-            ).toBeInTheDocument();
-            // An empty query is idle: no marks and no cursor over the rows.
-            expect(container.querySelectorAll("tbody mark")).toHaveLength(0);
-            expect(currentFindRow(container)).toBeNull();
-          }
+              expect(findInput()).toHaveValue("");
+              expect(
+                within(findBar()).getByText("Type to find"),
+              ).toBeInTheDocument();
+              // An empty query is idle: no marks and no cursor over the rows.
+              expect(container.querySelectorAll("tbody mark")).toHaveLength(0);
+              expect(currentFindRow(container)).toBeNull();
+            }
+          });
         });
 
         test("the rail's Find button opens the bar too", async () => {
           expect.hasAssertions();
 
-          const user = userEvent.setup();
-          renderTable();
+          await runWithSetupModule(setupTest, async () => {
+            const user = userEvent.setup();
+            renderTable();
 
-          await screen.findByText("Fr. 2,300 Alpha");
-          await user.click(
-            screen.getByRole("button", { name: "Find in this view" }),
-          );
+            await screen.findByText("Fr. 2,300 Alpha");
+            await user.click(
+              screen.getByRole("button", { name: "Find in this view" }),
+            );
 
-          await waitFor(() => expect(findInput()).toHaveFocus());
+            await waitFor(() => expect(findInput()).toHaveFocus());
+          });
         });
 
         test("counts notes, marks every match and tints the current one", async () => {
           expect.hasAssertions();
 
-          const user = userEvent.setup(),
-            container = await renderFindTable();
-          await openFind(user);
-          await user.type(findInput(), "2300");
+          await runWithSetupModule(setupTest, async () => {
+            const user = userEvent.setup(),
+              container = await renderFindTable();
+            await openFind(user);
+            await user.type(findInput(), "2300");
 
-          await expectFindCount("1 of 3");
+            await expectFindCount("1 of 3");
 
-          expect(
-            container.querySelector(".table-footer-summary")?.textContent,
-          ).toContain("Find 1 of 3");
-          // Three matching rows, each marking the term in both the catalog number
-          // (literally) and the denomination (as its normalised `2,300` spelling).
-          expect(
-            container.querySelectorAll("tbody tr.table-row-link mark"),
-          ).toHaveLength(EXPECTED_MATCH_MARK_COUNT);
-          expect(currentFindRow(container)?.textContent).toContain(
-            "Fr. 2,300 Alpha",
-          );
-          expect(currentFindRow(container)).toHaveAttribute(
-            "aria-current",
-            "true",
-          );
-          // A mounted match is revealed in place, not by asking the virtualizer.
-          expect(virtualizerCalls.scrollToIndex).not.toHaveBeenCalled();
+            expect(
+              container.querySelector(".table-footer-summary")?.textContent,
+            ).toContain("Find 1 of 3");
+            // Three matching rows, each marking the term in both the catalog number
+            // (literally) and the denomination (as its normalised `2,300` spelling).
+            expect(
+              container.querySelectorAll("tbody tr.table-row-link mark"),
+            ).toHaveLength(EXPECTED_MATCH_MARK_COUNT);
+            expect(currentFindRow(container)?.textContent).toContain(
+              "Fr. 2,300 Alpha",
+            );
+            expect(currentFindRow(container)).toHaveAttribute(
+              "aria-current",
+              "true",
+            );
+            // A mounted match is revealed in place, not by asking the virtualizer.
+            expect(virtualizerCalls.scrollToIndex).not.toHaveBeenCalled();
+          });
         });
 
         test("the Enter and shift+Enter keys step and wrap the current match", async () => {
           expect.hasAssertions();
 
-          const user = userEvent.setup(),
-            container = await renderFindTable();
-          await openFind(user);
-          await exerciseEnterStepping(user, container);
-          expectFindPosition("3 of 3", "Fr. 2,300 Omega", container);
+          await runWithSetupModule(setupTest, async () => {
+            const user = userEvent.setup(),
+              container = await renderFindTable();
+            await openFind(user);
+            await exerciseEnterStepping(user, container);
+            expectFindPosition("3 of 3", "Fr. 2,300 Omega", container);
+          });
         });
 
         test("the F3 and shift+F3 keys step matches while the input keeps focus", async () => {
           expect.hasAssertions();
 
-          const user = userEvent.setup(),
-            container = await renderFindTable();
-          await exerciseF3Stepping(user, container);
-          await exerciseF3WrapAround(user, container);
+          await runWithSetupModule(setupTest, async () => {
+            const user = userEvent.setup(),
+              container = await renderFindTable();
+            await exerciseF3Stepping(user, container);
+            await exerciseF3WrapAround(user, container);
+          });
         });
 
         test("one match keeps the arrows disabled", async () => {
           expect.hasAssertions();
 
-          const user = userEvent.setup();
-          renderTable();
+          await runWithSetupModule(setupTest, async () => {
+            const user = userEvent.setup();
+            renderTable();
 
-          await screen.findByText("Fr. 2,300 Alpha");
-          await openFind(user);
-          await user.type(findInput(), "Omega");
+            await screen.findByText("Fr. 2,300 Alpha");
+            await openFind(user);
+            await user.type(findInput(), "Omega");
 
-          await expectFindCount("1 of 1");
+            await expectFindCount("1 of 1");
 
-          expect(
-            screen.getByRole("button", { name: "Previous match" }),
-          ).toBeDisabled();
-          expect(
-            screen.getByRole("button", { name: "Next match" }),
-          ).toBeDisabled();
+            expect(
+              screen.getByRole("button", { name: "Previous match" }),
+            ).toBeDisabled();
+            expect(
+              screen.getByRole("button", { name: "Next match" }),
+            ).toBeDisabled();
+          });
         });
 
         test("centers a match that is outside the virtualized window", async () => {
           expect.hasAssertions();
 
-          virtualizerCalls.windowed = Array.from(
-            { length: 10 },
-            (_, index) => index,
-          );
-          vi.mocked(getNotes).mockResolvedValue({
-            notes: Array.from({ length: 120 }, (_, index) =>
-              note(index + 1, { serial: `SER-${index + 1}` }),
-            ),
+          await runWithSetupModule(setupTest, async () => {
+            virtualizerCalls.windowed = Array.from(
+              { length: 10 },
+              (_, index) => index,
+            );
+            vi.mocked(getNotes).mockResolvedValue({
+              notes: Array.from({ length: 120 }, (_, index) =>
+                note(index + 1, { serial: `SER-${index + 1}` }),
+              ),
+            });
+            const user = userEvent.setup();
+            renderTable();
+
+            await screen.findByText("NOTE-1");
+            await openFind(user);
+            await user.type(findInput(), "SER-100");
+
+            await expectFindCount("1 of 1");
+
+            expect(virtualizerCalls.scrollToIndex).toHaveBeenCalledWith(
+              OFFSCREEN_MATCH_INDEX,
+              {
+                align: "center",
+              },
+            );
           });
-          const user = userEvent.setup();
-          renderTable();
-
-          await screen.findByText("NOTE-1");
-          await openFind(user);
-          await user.type(findInput(), "SER-100");
-
-          await expectFindCount("1 of 1");
-
-          expect(virtualizerCalls.scrollToIndex).toHaveBeenCalledWith(
-            OFFSCREEN_MATCH_INDEX,
-            {
-              align: "center",
-            },
-          );
         });
 
         test("offers to search all notes when filters hide every match", async () => {
           expect.hasAssertions();
 
-          const user = userEvent.setup();
-          await filterToNoMatches(user);
-          await user.click(
-            screen.getByRole("button", { name: "Search all notes" }),
-          );
+          await runWithSetupModule(setupTest, async () => {
+            const user = userEvent.setup();
+            await filterToNoMatches(user);
+            await user.click(
+              screen.getByRole("button", { name: "Search all notes" }),
+            );
 
-          // The fallback is the only thing find may change: the chip disappears so
-          // The kept query can land on the first match.
-          await waitFor(() => {
-            expect(
-              screen.queryByRole("button", { name: "Edit Company filter PMG" }),
-            ).not.toBeInTheDocument();
+            // The fallback is the only thing find may change: the chip disappears so
+            // The kept query can land on the first match.
+            await waitFor(() => {
+              expect(
+                screen.queryByRole("button", {
+                  name: "Edit Company filter PMG",
+                }),
+              ).not.toBeInTheDocument();
+            });
+
+            expect(findInput()).toHaveValue("Omega");
+
+            await expectFindCount("1 of 1");
           });
-
-          expect(findInput()).toHaveValue("Omega");
-
-          await expectFindCount("1 of 1");
         });
 
         test("says no notes match without filters and offers no fallback", async () => {
           expect.hasAssertions();
 
-          const user = userEvent.setup();
-          {
-            const { container } = renderTable();
+          await runWithSetupModule(setupTest, async () => {
+            const user = userEvent.setup();
+            {
+              const { container } = renderTable();
 
-            await screen.findByText("Fr. 2,300 Alpha");
-            await openFind(user);
-            await user.type(findInput(), "nothing-like-this");
+              await screen.findByText("Fr. 2,300 Alpha");
+              await openFind(user);
+              await user.type(findInput(), "nothing-like-this");
 
-            await expectFindCount("No notes match");
+              await expectFindCount("No notes match");
+
+              expect(
+                container.querySelector(".table-footer-summary")?.textContent,
+              ).toContain("Find no matches");
+            }
 
             expect(
-              container.querySelector(".table-footer-summary")?.textContent,
-            ).toContain("Find no matches");
-          }
-
-          expect(
-            screen.queryByRole("button", { name: "Search all notes" }),
-          ).not.toBeInTheDocument();
+              screen.queryByRole("button", { name: "Search all notes" }),
+            ).not.toBeInTheDocument();
+          });
         });
 
         test("esc clears the query and hands focus to the current match row", async () => {
           expect.hasAssertions();
 
-          const user = userEvent.setup(),
-            container = await renderFindTable();
-          await openFind(user);
-          await exerciseFindEscape(user);
+          await runWithSetupModule(setupTest, async () => {
+            const user = userEvent.setup(),
+              container = await renderFindTable();
+            await openFind(user);
+            await exerciseFindEscape(user);
 
-          expect(
-            screen.queryByRole("search", { name: "Find in this view" }),
-          ).toBeNull();
-          expect(container.querySelectorAll("tbody mark")).toHaveLength(0);
-          expect(
-            container.querySelector("tr.table-row-link--find-current"),
-          ).toBeNull();
-          expect(rowFor(container, "Fr. 2,300 Gamma")).toHaveFocus();
+            expect(
+              screen.queryByRole("search", { name: "Find in this view" }),
+            ).toBeNull();
+            expect(container.querySelectorAll("tbody mark")).toHaveLength(0);
+            expect(
+              container.querySelector("tr.table-row-link--find-current"),
+            ).toBeNull();
+            expect(rowFor(container, "Fr. 2,300 Gamma")).toHaveFocus();
 
-          // Reopening starts empty; the closed query is not remembered.
-          await openFind(user);
+            // Reopening starts empty; the closed query is not remembered.
+            await openFind(user);
 
-          expect(findInput()).toHaveValue("");
+            expect(findInput()).toHaveValue("");
+          });
         });
       },
       registerFindGroupB = function registerFindGroupB() {
         test("leaves filters, sort, selection and the URL untouched", async () => {
           expect.hasAssertions();
 
-          const user = userEvent.setup(),
-            container = await renderFindTable();
-          await exerciseFindKeepsFiltersAndSort(user, container);
+          await runWithSetupModule(setupTest, async () => {
+            const user = userEvent.setup(),
+              container = await renderFindTable();
+            await exerciseFindKeepsFiltersAndSort(user, container);
+          });
         });
 
         test("searches only the visible columns", async () => {
           expect.hasAssertions();
 
-          localStorage.setItem(
-            "noteharbor.notesTableState.1",
-            JSON.stringify({
-              sortDirection: "asc",
-              sortKey: "id",
-              visibleColumnKeys: [
-                "denomination",
-                "issue_date",
-                "grading_company",
-                "grade",
-                "tags",
-              ],
-            }),
-          );
-          const user = userEvent.setup();
-          renderTable();
+          await runWithSetupModule(setupTest, async () => {
+            localStorage.setItem(
+              "noteharbor.notesTableState.1",
+              JSON.stringify({
+                sortDirection: "asc",
+                sortKey: "id",
+                visibleColumnKeys: [
+                  "denomination",
+                  "issue_date",
+                  "grading_company",
+                  "grade",
+                  "tags",
+                ],
+              }),
+            );
+            const user = userEvent.setup();
+            renderTable();
 
-          await screen.findByText("Fr. 2,300 Alpha");
-          await openFind(user);
-          await user.type(findInput(), "HIDDEN-9");
+            await screen.findByText("Fr. 2,300 Alpha");
+            await openFind(user);
+            await user.type(findInput(), "HIDDEN-9");
 
-          await expectFindCount("No notes match");
+            await expectFindCount("No notes match");
+          });
         });
 
         test("narrows to the committed filter and finds again inside it", async () => {
           expect.hasAssertions();
 
-          const user = userEvent.setup();
-          {
-            const { container } = renderTable();
+          await runWithSetupModule(setupTest, async () => {
+            const user = userEvent.setup();
+            {
+              const { container } = renderTable();
 
-            await screen.findByText("Fr. 2,300 Alpha");
+              await screen.findByText("Fr. 2,300 Alpha");
 
-            // SER-3 keeps only the third note; find opens on the narrowed view.
-            await commitChip(user, "Serial", "SER-3");
-            await openFind(user);
-            await user.type(findInput(), "2300");
+              // SER-3 keeps only the third note; find opens on the narrowed view.
+              await commitChip(user, "Serial", "SER-3");
+              await openFind(user);
+              await user.type(findInput(), "2300");
 
-            await expectFindCount("1 of 1");
+              await expectFindCount("1 of 1");
 
-            expect(currentFindRow(container)?.textContent).toContain(
-              "Fr. 2,300 Gamma",
-            );
-          }
+              expect(currentFindRow(container)?.textContent).toContain(
+                "Fr. 2,300 Gamma",
+              );
+            }
+          });
         });
 
         test("a query ANDs whitespace-split terms like the All-fields filter", async () => {
           expect.hasAssertions();
 
-          const user = userEvent.setup();
-          renderTable();
+          await runWithSetupModule(setupTest, async () => {
+            const user = userEvent.setup();
+            renderTable();
 
-          await screen.findByText("Fr. 2,300 Alpha");
-          await openFind(user);
-          await user.type(findInput(), "Fr. 2,300 Alpha");
+            await screen.findByText("Fr. 2,300 Alpha");
+            await openFind(user);
+            await user.type(findInput(), "Fr. 2,300 Alpha");
 
-          await expectFindCount("1 of 1");
+            await expectFindCount("1 of 1");
+          });
         });
 
         test("a whitespace-only query stays idle", async () => {
           expect.hasAssertions();
 
-          const user = userEvent.setup();
-          {
-            const { container } = renderTable();
+          await runWithSetupModule(setupTest, async () => {
+            const user = userEvent.setup();
+            {
+              const { container } = renderTable();
 
-            await screen.findByText("Fr. 2,300 Alpha");
-            await openFind(user);
-            await user.type(findInput(), "   ");
+              await screen.findByText("Fr. 2,300 Alpha");
+              await openFind(user);
+              await user.type(findInput(), "   ");
 
-            expect(
-              within(findBar()).getByText("Type to find"),
-            ).toBeInTheDocument();
-            expect(container.querySelectorAll("tbody mark")).toHaveLength(0);
-          }
+              expect(
+                within(findBar()).getByText("Type to find"),
+              ).toBeInTheDocument();
+              expect(container.querySelectorAll("tbody mark")).toHaveLength(0);
+            }
 
-          expect(virtualizerCalls.scrollToIndex).not.toHaveBeenCalled();
+            expect(virtualizerCalls.scrollToIndex).not.toHaveBeenCalled();
+          });
         });
 
         test("the fallback clears the view and lands on the first match", async () => {
           expect.hasAssertions();
 
-          const user = userEvent.setup(),
-            container = await renderFindTable();
-          await exerciseFallbackClearsView(user, container);
+          await runWithSetupModule(setupTest, async () => {
+            const user = userEvent.setup(),
+              container = await renderFindTable();
+            await exerciseFallbackClearsView(user, container);
+          });
         });
 
         test("does not offer Search all notes when no note matches at all", async () => {
           expect.hasAssertions();
 
-          const user = userEvent.setup();
-          renderTable();
+          await runWithSetupModule(setupTest, async () => {
+            const user = userEvent.setup();
+            renderTable();
 
-          await screen.findByText("Fr. 2,300 Alpha");
-          await commitChip(user, "Company", "PMG");
-          await openFind(user);
-          await user.type(findInput(), "nothing-in-this-collection");
+            await screen.findByText("Fr. 2,300 Alpha");
+            await commitChip(user, "Company", "PMG");
+            await openFind(user);
+            await user.type(findInput(), "nothing-in-this-collection");
 
-          await expectFindCount("No matches in this view");
+            await expectFindCount("No matches in this view");
 
-          expect(
-            screen.queryByRole("button", { name: "Search all notes" }),
-          ).not.toBeInTheDocument();
+            expect(
+              screen.queryByRole("button", { name: "Search all notes" }),
+            ).not.toBeInTheDocument();
+          });
         });
 
         test("merges find marks with the marks already painted by filters", async () => {
           expect.hasAssertions();
 
-          const user = userEvent.setup(),
-            container = await renderFindTable();
-          await exerciseMergedMarks(user, container);
+          await runWithSetupModule(setupTest, async () => {
+            const user = userEvent.setup(),
+              container = await renderFindTable();
+            await exerciseMergedMarks(user, container);
+          });
         });
 
         test("meta+F opens find as well", async () => {
           expect.hasAssertions();
 
-          const user = userEvent.setup();
-          renderTable();
+          await runWithSetupModule(setupTest, async () => {
+            const user = userEvent.setup();
+            renderTable();
 
-          await screen.findByText("Fr. 2,300 Alpha");
-          await user.keyboard("{Meta>}f{/Meta}");
+            await screen.findByText("Fr. 2,300 Alpha");
+            await user.keyboard("{Meta>}f{/Meta}");
 
-          await waitFor(() => expect(findInput()).toHaveFocus());
+            await waitFor(() => expect(findInput()).toHaveFocus());
+          });
         });
 
         test("does not intercept ctrl/cmd+F in the slideshow or a row menu", async () => {
           expect.hasAssertions();
 
-          const user = userEvent.setup();
-          {
-            const { container } = renderTable();
+          await runWithSetupModule(setupTest, async () => {
+            const user = userEvent.setup();
+            {
+              const { container } = renderTable();
 
-            await screen.findByText("Fr. 2,300 Alpha");
-            await user.click(rowFor(container, "Fr. 2,300 Alpha"));
-          }
-          await waitFor(() => {
-            expect(screen.getByTestId("hash").textContent).toContain(
-              "slideshow/1",
-            );
+              await screen.findByText("Fr. 2,300 Alpha");
+              await user.click(rowFor(container, "Fr. 2,300 Alpha"));
+            }
+            await waitFor(() => {
+              expect(screen.getByTestId("hash").textContent).toContain(
+                "slideshow/1",
+              );
+            });
+
+            await user.keyboard("{Control>}f{/Control}");
+
+            expect(
+              screen.queryByRole("search", { name: "Find in this view" }),
+            ).not.toBeInTheDocument();
           });
-
-          await user.keyboard("{Control>}f{/Control}");
-
-          expect(
-            screen.queryByRole("search", { name: "Find in this view" }),
-          ).not.toBeInTheDocument();
         });
       },
       registerFindGroupC = function registerFindGroupC() {
         test("a row menu keeps ctrl/cmd+F to the browser", async () => {
           expect.hasAssertions();
 
-          const user = userEvent.setup();
-          {
-            const { container } = renderTable();
+          await runWithSetupModule(setupTest, async () => {
+            const user = userEvent.setup();
+            {
+              const { container } = renderTable();
 
-            await screen.findByText("Fr. 2,300 Alpha");
-            await user.click(
-              within(rowFor(container, "Fr. 2,300 Alpha")).getByRole("button", {
-                name: "Actions for Fr. 2,300 Alpha",
-              }),
-            );
-          }
+              await screen.findByText("Fr. 2,300 Alpha");
+              await user.click(
+                within(rowFor(container, "Fr. 2,300 Alpha")).getByRole(
+                  "button",
+                  {
+                    name: "Actions for Fr. 2,300 Alpha",
+                  },
+                ),
+              );
+            }
 
-          await user.keyboard("{Control>}f{/Control}");
+            await user.keyboard("{Control>}f{/Control}");
 
-          expect(
-            screen.queryByRole("search", { name: "Find in this view" }),
-          ).not.toBeInTheDocument();
+            expect(
+              screen.queryByRole("search", { name: "Find in this view" }),
+            ).not.toBeInTheDocument();
+          });
         });
 
         test("never writes find state to saved table state", async () => {
           expect.hasAssertions();
 
-          const user = userEvent.setup();
-          renderTable();
+          await runWithSetupModule(setupTest, async () => {
+            const user = userEvent.setup();
+            renderTable();
 
-          await screen.findByText("Fr. 2,300 Alpha");
-          await openFind(user);
-          await user.type(findInput(), "2300");
-          await expectFindCount("1 of 3");
+            await screen.findByText("Fr. 2,300 Alpha");
+            await openFind(user);
+            await user.type(findInput(), "2300");
+            await expectFindCount("1 of 3");
 
-          await user.type(findInput(), "{Escape}");
+            await user.type(findInput(), "{Escape}");
 
-          expect(
-            localStorage.getItem("noteharbor.notesTableState.1"),
-          ).toBeNull();
+            expect(
+              localStorage.getItem("noteharbor.notesTableState.1"),
+            ).toBeNull();
+          });
         });
       };
 

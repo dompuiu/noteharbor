@@ -1,14 +1,50 @@
 import { MemoryRouter, useLocation } from "react-router-dom";
-import { beforeEach, describe, expect, test, vi } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import type { Note } from "../types/domain";
 import NotesTable from "./notes-table";
 import apiModule from "../lib/api";
 import fixturesModule from "../test/fixtures";
+import runWithSetupModule from "../test/run-with-setup";
 import userEvent from "@testing-library/user-event";
 
 var { makeCollection, makeNote } = fixturesModule,
-  { deleteNote, getNote, getNotes, getTags } = apiModule;
+  { deleteNote, getNote, getNotes, getTags } = apiModule,
+  setupTest = function setupTest(): void {
+    localStorage.clear();
+    vi.stubGlobal("ResizeObserver", FakeResizeObserver);
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({
+      bottom: 600,
+      height: 600,
+      left: 0,
+      right: 1000,
+      toJSON: () => ({}),
+      top: 0,
+      width: 1000,
+      x: 0,
+      y: 0,
+    });
+    notesDb = [
+      note(1, "AAAA", {
+        catalog_number: "Fr. 1",
+        url: "https://example.test/aaaa",
+      }),
+      note(2, "BBBB"),
+      note(THIRD_NOTE_ID, "CCCC"),
+    ];
+    vi.mocked(getNotes).mockImplementation(async () => ({
+      notes: notesDb.map((entry) => ({ ...entry })),
+    }));
+    vi.mocked(getNote).mockImplementation(async (id) => ({
+      note: { ...requireNotesNote(id) },
+    }));
+    vi.mocked(deleteNote).mockImplementation(async (id) => {
+      const removed = requireNotesNote(id);
+      notesDb = notesDb.filter((entry) => entry.id !== id);
+      return { note: removed };
+    });
+    vi.mocked(getTags).mockResolvedValue({ tags: [] });
+  };
 
 const ROW_HEIGHT = 43,
   THIRD_NOTE_ID = 3,
@@ -127,247 +163,233 @@ class FakeResizeObserver {
 }
 
 describe("notes table semantics", () => {
-  beforeEach(() => {
-    localStorage.clear();
-    vi.stubGlobal("ResizeObserver", FakeResizeObserver);
-    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({
-      bottom: 600,
-      height: 600,
-      left: 0,
-      right: 1000,
-      toJSON: () => ({}),
-      top: 0,
-      width: 1000,
-      x: 0,
-      y: 0,
-    });
-    notesDb = [
-      note(1, "AAAA", {
-        catalog_number: "Fr. 1",
-        url: "https://example.test/aaaa",
-      }),
-      note(2, "BBBB"),
-      note(THIRD_NOTE_ID, "CCCC"),
-    ];
-    vi.mocked(getNotes).mockImplementation(async () => ({
-      notes: notesDb.map((entry) => ({ ...entry })),
-    }));
-    vi.mocked(getNote).mockImplementation(async (id) => ({
-      note: { ...requireNotesNote(id) },
-    }));
-    vi.mocked(deleteNote).mockImplementation(async (id) => {
-      const removed = requireNotesNote(id);
-      notesDb = notesDb.filter((entry) => entry.id !== id);
-      return { note: removed };
-    });
-    vi.mocked(getTags).mockResolvedValue({ tags: [] });
-  });
-
   test("announces body rows as rows, not as buttons", async () => {
     expect.hasAssertions();
 
-    const { container } = renderTable();
-    await screen.findByText("AAAA");
+    await runWithSetupModule(setupTest, async () => {
+      const { container } = renderTable();
+      await screen.findByText("AAAA");
 
-    {
-      const bodyRows = within(
-        requireElement(container.querySelector("tbody")),
-      ).getAllByRole("row");
+      {
+        const bodyRows = within(
+          requireElement(container.querySelector("tbody")),
+        ).getAllByRole("row");
 
-      expect(bodyRows).toHaveLength(INITIAL_NOTE_COUNT);
+        expect(bodyRows).toHaveLength(INITIAL_NOTE_COUNT);
 
-      for (const row of bodyRows) {
-        expect(row.tagName).toBe("TR");
-        expect(row).not.toHaveAttribute("role");
+        for (const row of bodyRows) {
+          expect(row.tagName).toBe("TR");
+          expect(row).not.toHaveAttribute("role");
+        }
       }
-    }
 
-    // No row is exposed under its text as a button; the only buttons that
-    // Mention a note are the per-row actions buttons.
-    expect(
-      screen.queryAllByRole("button", { name: /^(?:AAAA|BBBB|CCCC)$/ }),
-    ).toHaveLength(0);
+      // No row is exposed under its text as a button; the only buttons that
+      // Mention a note are the per-row actions buttons.
+      expect(
+        screen.queryAllByRole("button", { name: /^(?:AAAA|BBBB|CCCC)$/ }),
+      ).toHaveLength(0);
+    });
   });
 
   let registerInteractionTests = function registerInteractionTests() {
     test("every header cell is a column header", async () => {
       expect.hasAssertions();
 
-      const { container } = renderTable();
-      await screen.findByText("AAAA");
+      await runWithSetupModule(setupTest, async () => {
+        const { container } = renderTable();
+        await screen.findByText("AAAA");
 
-      {
-        const headerCells = [...container.querySelectorAll("thead th")];
+        {
+          const headerCells = [...container.querySelectorAll("thead th")];
 
-        expect(headerCells.length).toBeGreaterThan(0);
+          expect(headerCells.length).toBeGreaterThan(0);
 
-        for (const cell of headerCells) {
-          expect(cell).toHaveAttribute("scope", "col");
+          for (const cell of headerCells) {
+            expect(cell).toHaveAttribute("scope", "col");
+          }
         }
-      }
+      });
     });
 
     test("the denomination links to the note's source URL, not the note", async () => {
       expect.hasAssertions();
 
-      const user = userEvent.setup();
-      renderTable();
-      await screen.findByText("AAAA");
+      await runWithSetupModule(setupTest, async () => {
+        const user = userEvent.setup();
+        renderTable();
+        await screen.findByText("AAAA");
 
-      await openSourceLink(user);
+        await openSourceLink(user);
 
-      expect(currentHash()).not.toContain("slideshow");
+        expect(currentHash()).not.toContain("slideshow");
+      });
     });
 
     test("a note without a source URL renders its denomination as text", async () => {
       expect.hasAssertions();
 
-      renderTable();
-      await screen.findByText("BBBB");
+      await runWithSetupModule(setupTest, async () => {
+        renderTable();
+        await screen.findByText("BBBB");
 
-      expect(
-        screen.queryByRole("link", { name: "BBBB" }),
-      ).not.toBeInTheDocument();
+        expect(
+          screen.queryByRole("link", { name: "BBBB" }),
+        ).not.toBeInTheDocument();
+      });
     });
 
     test("the source URL stays reachable from the row menu", async () => {
       expect.hasAssertions();
 
-      const user = userEvent.setup();
-      renderTable();
-      await screen.findByText("AAAA");
+      await runWithSetupModule(setupTest, async () => {
+        const user = userEvent.setup();
+        renderTable();
+        await screen.findByText("AAAA");
 
-      await user.click(
-        screen.getByRole("button", { name: "Actions for AAAA" }),
-      );
+        await user.click(
+          screen.getByRole("button", { name: "Actions for AAAA" }),
+        );
 
-      {
-        const source = await screen.findByRole("menuitem", {
-          name: "Open source",
-        });
+        {
+          const source = await screen.findByRole("menuitem", {
+            name: "Open source",
+          });
 
-        expect(source).toHaveAttribute("href", "https://example.test/aaaa");
-      }
+          expect(source).toHaveAttribute("href", "https://example.test/aaaa");
+        }
+      });
     });
 
     test("arrow keys still move the row cursor", async () => {
       expect.hasAssertions();
 
-      const user = userEvent.setup();
-      renderTable();
-      await screen.findByText("AAAA");
+      await runWithSetupModule(setupTest, async () => {
+        const user = userEvent.setup();
+        renderTable();
+        await screen.findByText("AAAA");
 
-      rowFor("AAAA").focus();
+        rowFor("AAAA").focus();
 
-      expect(rowFor("AAAA")).toHaveFocus();
+        expect(rowFor("AAAA")).toHaveFocus();
 
-      await user.keyboard("{ArrowDown}");
+        await user.keyboard("{ArrowDown}");
 
-      await waitFor(() => {
-        expect(rowFor("BBBB")).toHaveFocus();
+        await waitFor(() => {
+          expect(rowFor("BBBB")).toHaveFocus();
+        });
+
+        expect(rowFor("BBBB")).toHaveClass("table-row-link--active");
       });
-
-      expect(rowFor("BBBB")).toHaveClass("table-row-link--active");
     });
 
     test("enter on the focused row still opens the note", async () => {
       expect.hasAssertions();
 
-      const user = userEvent.setup();
-      renderTable();
-      await screen.findByText("AAAA");
+      await runWithSetupModule(setupTest, async () => {
+        const user = userEvent.setup();
+        renderTable();
+        await screen.findByText("AAAA");
 
-      rowFor("AAAA").focus();
-      await user.keyboard("{Enter}");
+        rowFor("AAAA").focus();
+        await user.keyboard("{Enter}");
 
-      await waitFor(() => {
-        expect(currentHash()).toContain("slideshow/1");
+        await waitFor(() => {
+          expect(currentHash()).toContain("slideshow/1");
+        });
       });
     });
 
     test("clicking the row still opens the note", async () => {
       expect.hasAssertions();
 
-      const user = userEvent.setup();
-      renderTable();
-      await screen.findByText("AAAA");
+      await runWithSetupModule(setupTest, async () => {
+        const user = userEvent.setup();
+        renderTable();
+        await screen.findByText("AAAA");
 
-      await user.click(rowFor("AAAA"));
+        await user.click(rowFor("AAAA"));
 
-      await waitFor(() => {
-        expect(currentHash()).toContain("slideshow/1");
+        await waitFor(() => {
+          expect(currentHash()).toContain("slideshow/1");
+        });
       });
     });
 
     test("focus returns to the replacement row after a delete", async () => {
       expect.hasAssertions();
 
-      const user = userEvent.setup();
-      renderTable();
-      await screen.findByText("BBBB");
+      await runWithSetupModule(setupTest, async () => {
+        const user = userEvent.setup();
+        renderTable();
+        await screen.findByText("BBBB");
 
-      await user.click(
-        screen.getByRole("button", { name: "Actions for BBBB" }),
-      );
-      await user.click(screen.getByRole("menuitem", { name: "Delete" }));
-      await user.click(
-        within(await screen.findByRole("dialog")).getByRole("button", {
-          name: "Delete",
-        }),
-      );
+        await user.click(
+          screen.getByRole("button", { name: "Actions for BBBB" }),
+        );
+        await user.click(screen.getByRole("menuitem", { name: "Delete" }));
+        await user.click(
+          within(await screen.findByRole("dialog")).getByRole("button", {
+            name: "Delete",
+          }),
+        );
 
-      await waitFor(() => {
-        expect(screen.queryByText("BBBB")).not.toBeInTheDocument();
+        await waitFor(() => {
+          expect(screen.queryByText("BBBB")).not.toBeInTheDocument();
+        });
+        await waitFor(() => {
+          expect(rowFor("CCCC")).toHaveFocus();
+        });
+
+        expect(rowFor("CCCC")).toHaveClass("table-row-link--active");
       });
-      await waitFor(() => {
-        expect(rowFor("CCCC")).toHaveFocus();
-      });
-
-      expect(rowFor("CCCC")).toHaveClass("table-row-link--active");
     });
 
     test("a click on the selection cell toggles the checkbox", async () => {
       expect.hasAssertions();
 
-      const user = userEvent.setup();
-      renderTable();
-      await screen.findByText("AAAA");
+      await runWithSetupModule(setupTest, async () => {
+        const user = userEvent.setup();
+        renderTable();
+        await screen.findByText("AAAA");
 
-      {
-        const checkbox = within(rowFor("AAAA")).getByRole("checkbox"),
-          cell = requireElement(checkbox.closest("td"));
+        {
+          const checkbox = within(rowFor("AAAA")).getByRole("checkbox"),
+            cell = requireElement(checkbox.closest("td"));
 
-        await user.click(cell);
+          await user.click(cell);
 
-        expect(checkbox).toBeChecked();
-      }
+          expect(checkbox).toBeChecked();
+        }
 
-      // The cell's own click still stops at the selection: it must not open
-      // The note the way the rest of the row does.
-      expect(currentHash()).not.toContain("slideshow");
+        // The cell's own click still stops at the selection: it must not open
+        // The note the way the rest of the row does.
+        expect(currentHash()).not.toContain("slideshow");
+      });
     });
 
     test("a click on the selection header cell selects every visible row", async () => {
       expect.hasAssertions();
 
-      const user = userEvent.setup();
-      renderTable();
-      await screen.findByText("AAAA");
+      await runWithSetupModule(setupTest, async () => {
+        const user = userEvent.setup();
+        renderTable();
+        await screen.findByText("AAAA");
 
-      {
-        const selectAll = screen.getByRole("checkbox", {
-            name: "Select all visible rows",
-          }),
-          cell = requireElement(selectAll.closest("th"));
+        {
+          const selectAll = screen.getByRole("checkbox", {
+              name: "Select all visible rows",
+            }),
+            cell = requireElement(selectAll.closest("th"));
 
-        await user.click(cell);
-      }
+          await user.click(cell);
+        }
 
-      for (const denomination of ["AAAA", "BBBB", "CCCC"]) {
-        expect(
-          within(rowFor(denomination)).getByRole("checkbox"),
-        ).toBeChecked();
-      }
+        for (const denomination of ["AAAA", "BBBB", "CCCC"]) {
+          expect(
+            within(rowFor(denomination)).getByRole("checkbox"),
+          ).toBeChecked();
+        }
+      });
     });
   };
 

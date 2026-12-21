@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, test, vi } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 import { render, screen, within } from "@testing-library/react";
 import type { ComponentProps } from "react";
 import { MemoryRouter } from "react-router-dom";
@@ -7,6 +7,7 @@ import ShowcaseNotePicker from "./showcase-note-picker";
 import apiModule from "../lib/api";
 import fixturesModule from "../test/fixtures";
 import noteFieldsModule from "../lib/note-fields";
+import runWithSetupModule from "../test/run-with-setup";
 import userEvent from "@testing-library/user-event";
 
 let { makeCollection, makeImage, makeNote, makeShowcaseNode } = fixturesModule,
@@ -185,243 +186,268 @@ vi.mock("../lib/use-virtualizer", () => ({
       const thumbs = dialog.querySelectorAll(".showcase-note-row-thumb");
 
       await user.hover(thumbs[0]);
+    },
+    setupTest = function setupTest(): void {
+      vi.clearAllMocks();
+      virtualWindow.start = 0;
+      virtualWindow.end = 10;
+      virtualWindow.scrollToIndex =
+        vi.fn<(index: number, options?: { align?: string }) => void>();
     };
 
   const collections = [makeCollection({ id: 1, name: "Kingdom" })];
-
-  beforeEach(() => {
-    vi.clearAllMocks();
-    virtualWindow.start = 0;
-    virtualWindow.end = 10;
-    virtualWindow.scrollToIndex =
-      vi.fn<(index: number, options?: { align?: string }) => void>();
-  });
 
   describe("showcase note picker thumbnails and virtualization", () => {
     test("renders a thumbnail per note and a placeholder when there is no image", async () => {
       expect.hasAssertions();
 
-      vi.mocked(getAllNotes).mockResolvedValue({
-        notes: [note(1), note(2, { images: [] })],
+      await runWithSetupModule(setupTest, async () => {
+        vi.mocked(getAllNotes).mockResolvedValue({
+          notes: [note(1), note(2, { images: [] })],
+        });
+
+        const dialog = await renderAndOpenPicker();
+        {
+          const images = dialog.querySelectorAll(
+            ".showcase-note-row-thumb-frame img",
+          );
+
+          expect(images).toHaveLength(1);
+          expect(images[0]).toHaveAttribute(
+            "src",
+            "/api/images/notes/1/front-thumbnail.jpg?v=rev1",
+          );
+          expect(images[0]).toHaveAttribute("loading", "lazy");
+        }
+
+        expect(
+          dialog.querySelector(".showcase-note-row-thumb-empty")?.textContent,
+        ).toBe("No image");
+        expect(getAllNotes).toHaveBeenCalledWith(
+          collections,
+          showcasePickerFields,
+        );
       });
-
-      const dialog = await renderAndOpenPicker();
-      {
-        const images = dialog.querySelectorAll(
-          ".showcase-note-row-thumb-frame img",
-        );
-
-        expect(images).toHaveLength(1);
-        expect(images[0]).toHaveAttribute(
-          "src",
-          "/api/images/notes/1/front-thumbnail.jpg?v=rev1",
-        );
-        expect(images[0]).toHaveAttribute("loading", "lazy");
-      }
-
-      expect(
-        dialog.querySelector(".showcase-note-row-thumb-empty")?.textContent,
-      ).toBe("No image");
-      expect(getAllNotes).toHaveBeenCalledWith(
-        collections,
-        showcasePickerFields,
-      );
     });
 
     test("only mounts the virtual window for a large list", async () => {
       expect.hasAssertions();
 
-      vi.mocked(getAllNotes).mockResolvedValue({ notes: largeNotes() });
+      await runWithSetupModule(setupTest, async () => {
+        vi.mocked(getAllNotes).mockResolvedValue({ notes: largeNotes() });
 
-      const dialog = await renderAndOpenPicker();
+        const dialog = await renderAndOpenPicker();
 
-      await expect(
-        within(dialog).findByText("50 notes"),
-      ).resolves.toBeInTheDocument();
-      expect(
-        within(dialog)
-          .getAllByRole("checkbox")
-          .filter((box) => box.closest(".showcase-note-row")),
-      ).toHaveLength(VISIBLE_ROW_COUNT);
-      expect(virtualHeight(dialog)).toBe(`${LARGE_LIST_SIZE * ROW_HEIGHT}px`);
+        await expect(
+          within(dialog).findByText("50 notes"),
+        ).resolves.toBeInTheDocument();
+        expect(
+          within(dialog)
+            .getAllByRole("checkbox")
+            .filter((box) => box.closest(".showcase-note-row")),
+        ).toHaveLength(VISIBLE_ROW_COUNT);
+        expect(virtualHeight(dialog)).toBe(`${LARGE_LIST_SIZE * ROW_HEIGHT}px`);
 
-      virtualWindow.start = 10;
-      virtualWindow.end = 20;
+        virtualWindow.start = 10;
+        virtualWindow.end = 20;
+      });
     });
 
     test("selection accumulates and Add selected stays enabled in the virtual window", async () => {
       expect.hasAssertions();
 
-      vi.mocked(getAllNotes).mockResolvedValue({
-        notes: Array.from({ length: 12 }, (_, index) =>
-          note(SELECTION_TEST_NOTE_ID + index),
-        ),
-      });
+      await runWithSetupModule(setupTest, async () => {
+        vi.mocked(getAllNotes).mockResolvedValue({
+          notes: Array.from({ length: 12 }, (_, index) =>
+            note(SELECTION_TEST_NOTE_ID + index),
+          ),
+        });
 
-      await selectFirstRowInPicker();
+        await selectFirstRowInPicker();
+      });
     });
 
     test("hovering a thumbnail shows the full-size preview and hides it after", async () => {
       expect.hasAssertions();
 
-      vi.mocked(getAllNotes).mockResolvedValue({
-        notes: [noteWithFullImage(1)],
+      await runWithSetupModule(setupTest, async () => {
+        vi.mocked(getAllNotes).mockResolvedValue({
+          notes: [noteWithFullImage(1)],
+        });
+
+        const dialog = await renderAndOpenPicker();
+
+        expect(dialog.querySelector(".showcase-thumb-preview img")).toBeNull();
+
+        await hoverThumbPreview(dialog);
+
+        expect(dialog.querySelector(".showcase-thumb-preview img")).toBeNull();
       });
-
-      const dialog = await renderAndOpenPicker();
-
-      expect(dialog.querySelector(".showcase-thumb-preview img")).toBeNull();
-
-      await hoverThumbPreview(dialog);
-
-      expect(dialog.querySelector(".showcase-thumb-preview img")).toBeNull();
     });
 
     test("keyboard focus does not open the thumbnail preview", async () => {
       expect.hasAssertions();
 
-      vi.mocked(getAllNotes).mockResolvedValue({
-        notes: [
-          note(1, {
-            images: [
-              makeImage({
-                localPath: "/api/images/notes/1/front-thumbnail.jpg",
-                type: "front",
-                variant: "thumbnail",
-              }),
-              makeImage({
-                localPath: "/api/images/notes/1/front-full.jpg",
-                type: "front",
-                variant: "full",
-              }),
-            ],
-          }),
-          note(2),
-        ],
+      await runWithSetupModule(setupTest, async () => {
+        vi.mocked(getAllNotes).mockResolvedValue({
+          notes: [
+            note(1, {
+              images: [
+                makeImage({
+                  localPath: "/api/images/notes/1/front-thumbnail.jpg",
+                  type: "front",
+                  variant: "thumbnail",
+                }),
+                makeImage({
+                  localPath: "/api/images/notes/1/front-full.jpg",
+                  type: "front",
+                  variant: "full",
+                }),
+              ],
+            }),
+            note(2),
+          ],
+        });
+        const user = userEvent.setup();
+
+        renderPicker();
+
+        {
+          const dialog = await screen.findByRole("dialog", {
+            name: "Add notes",
+          });
+          within(dialog).getByRole("searchbox").focus();
+          await user.keyboard("{ArrowDown}");
+
+          expect(
+            within(dialog)
+              .getAllByRole("checkbox")
+              .find((box) => box.closest(".showcase-note-row")),
+          ).toHaveFocus();
+          expect(
+            dialog.querySelector(".showcase-thumb-preview img"),
+          ).toBeNull();
+        }
       });
-      const user = userEvent.setup();
-
-      renderPicker();
-
-      {
-        const dialog = await screen.findByRole("dialog", { name: "Add notes" });
-        within(dialog).getByRole("searchbox").focus();
-        await user.keyboard("{ArrowDown}");
-
-        expect(
-          within(dialog)
-            .getAllByRole("checkbox")
-            .find((box) => box.closest(".showcase-note-row")),
-        ).toHaveFocus();
-        expect(dialog.querySelector(".showcase-thumb-preview img")).toBeNull();
-      }
     });
 
     test("the row with the open preview lifts above sibling rows", async () => {
       expect.hasAssertions();
 
-      vi.mocked(getAllNotes).mockResolvedValue({
-        notes: [
-          noteWithFullImage(1),
-          noteWithFullImage(2),
-          noteWithFullImage(PREVIEW_ROW_COUNT),
-        ],
+      await runWithSetupModule(setupTest, async () => {
+        vi.mocked(getAllNotes).mockResolvedValue({
+          notes: [
+            noteWithFullImage(1),
+            noteWithFullImage(2),
+            noteWithFullImage(PREVIEW_ROW_COUNT),
+          ],
+        });
+
+        const user = userEvent.setup(),
+          dialog = await renderAndOpenPicker();
+
+        await hoverFirstThumb(user, dialog);
+
+        let rows = dialog.querySelectorAll<HTMLElement>(
+          ".showcase-picker-virtual-row",
+        );
+
+        expect(rows).toHaveLength(PREVIEW_ROW_COUNT);
+        expect(rows[0].style.zIndex).toBe("10");
+        expect(rows[1].style.zIndex).toBe("");
+        expect(rows[2].style.zIndex).toBe("");
       });
-
-      const user = userEvent.setup(),
-        dialog = await renderAndOpenPicker();
-
-      await hoverFirstThumb(user, dialog);
-
-      let rows = dialog.querySelectorAll<HTMLElement>(
-        ".showcase-picker-virtual-row",
-      );
-
-      expect(rows).toHaveLength(PREVIEW_ROW_COUNT);
-      expect(rows[0].style.zIndex).toBe("10");
-      expect(rows[1].style.zIndex).toBe("");
-      expect(rows[2].style.zIndex).toBe("");
     });
 
     test("a note without images has no hover preview", async () => {
       expect.hasAssertions();
 
-      vi.mocked(getAllNotes).mockResolvedValue({
-        notes: [note(2, { images: [] })],
-      });
-      const user = userEvent.setup();
+      await runWithSetupModule(setupTest, async () => {
+        vi.mocked(getAllNotes).mockResolvedValue({
+          notes: [note(2, { images: [] })],
+        });
+        const user = userEvent.setup();
 
-      renderPicker();
+        renderPicker();
 
-      {
-        const dialog = await screen.findByRole("dialog", { name: "Add notes" });
         {
-          const thumb = requireHtmlElement(
-            dialog.querySelector(".showcase-note-row-thumb"),
-          );
-          await user.hover(thumb);
-        }
+          const dialog = await screen.findByRole("dialog", {
+            name: "Add notes",
+          });
+          {
+            const thumb = requireHtmlElement(
+              dialog.querySelector(".showcase-note-row-thumb"),
+            );
+            await user.hover(thumb);
+          }
 
-        expect(dialog.querySelector(".showcase-thumb-preview")).toBeNull();
-      }
+          expect(dialog.querySelector(".showcase-thumb-preview")).toBeNull();
+        }
+      });
     });
 
     test("the End key scrolls an unmounted row into the virtual window", async () => {
       expect.hasAssertions();
 
-      vi.mocked(getAllNotes).mockResolvedValue({ notes: largeNotes() });
+      await runWithSetupModule(setupTest, async () => {
+        vi.mocked(getAllNotes).mockResolvedValue({ notes: largeNotes() });
 
-      const user = userEvent.setup(),
-        dialog = await renderAndOpenPicker();
+        const user = userEvent.setup(),
+          dialog = await renderAndOpenPicker();
 
-      within(dialog).getByRole("searchbox").focus();
-      await user.keyboard("{ArrowDown}{End}");
+        within(dialog).getByRole("searchbox").focus();
+        await user.keyboard("{ArrowDown}{End}");
 
-      expect(virtualWindow.scrollToIndex).toHaveBeenCalledWith(
-        LARGE_LIST_SIZE - 1,
-        {
-          align: "auto",
-        },
-      );
+        expect(virtualWindow.scrollToIndex).toHaveBeenCalledWith(
+          LARGE_LIST_SIZE - 1,
+          {
+            align: "auto",
+          },
+        );
+      });
     });
 
     test("escape dismisses the picker", async () => {
       expect.hasAssertions();
 
-      vi.mocked(getAllNotes).mockResolvedValue({ notes: [note(1)] });
-      const onClose = vi.fn();
-      {
-        const user = userEvent.setup();
+      await runWithSetupModule(setupTest, async () => {
+        vi.mocked(getAllNotes).mockResolvedValue({ notes: [note(1)] });
+        const onClose = vi.fn();
+        {
+          const user = userEvent.setup();
 
-        renderPicker({ onClose });
+          renderPicker({ onClose });
 
-        await screen.findByRole("dialog", { name: "Add notes" });
-        await user.keyboard("{Escape}");
-      }
+          await screen.findByRole("dialog", { name: "Add notes" });
+          await user.keyboard("{Escape}");
+        }
 
-      expect(onClose).toHaveBeenCalledTimes(1);
+        expect(onClose).toHaveBeenCalledTimes(1);
+      });
     });
 
     test("clicking the backdrop dismisses the picker but clicking inside does not", async () => {
       expect.hasAssertions();
 
-      vi.mocked(getAllNotes).mockResolvedValue({ notes: [note(1)] });
+      await runWithSetupModule(setupTest, async () => {
+        vi.mocked(getAllNotes).mockResolvedValue({ notes: [note(1)] });
 
-      const onClose = vi.fn(),
-        user = userEvent.setup(),
-        dialog = await renderAndOpenPicker({ onClose });
+        const onClose = vi.fn(),
+          user = userEvent.setup(),
+          dialog = await renderAndOpenPicker({ onClose });
 
-      await user.click(
-        within(dialog).getByRole("checkbox", {
-          name: "Select all visible notes",
-        }),
-      );
+        await user.click(
+          within(dialog).getByRole("checkbox", {
+            name: "Select all visible notes",
+          }),
+        );
 
-      expect(onClose).not.toHaveBeenCalled();
+        expect(onClose).not.toHaveBeenCalled();
 
-      await user.click(requireHtmlElement(dialog.parentElement));
+        await user.click(requireHtmlElement(dialog.parentElement));
 
-      expect(onClose).toHaveBeenCalledTimes(1);
+        expect(onClose).toHaveBeenCalledTimes(1);
+      });
     });
   });
 }

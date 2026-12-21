@@ -1,5 +1,5 @@
 import { act, render, screen, waitFor } from "@testing-library/react";
-import { beforeEach, describe, expect, test, vi } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 import userEvent, { type UserEvent } from "@testing-library/user-event";
 import type { ComponentType } from "react";
 import { MemoryRouter } from "react-router-dom";
@@ -9,6 +9,7 @@ import apiModule from "../lib/api";
 import filterBarModule from "../test/filter-bar";
 import fixturesModule from "../test/fixtures";
 import noteRowRenderCounterModule from "../test/note-row-render-counter";
+import runWithSetupModule from "../test/run-with-setup";
 import windowedVirtualizerModule from "../test/windowed-virtualizer";
 
 let { makeCollection, makeImage, makeNote } = fixturesModule,
@@ -16,7 +17,31 @@ let { makeCollection, makeImage, makeNote } = fixturesModule,
     noteRowRenderCounterModule,
   { chooseFilterField } = filterBarModule,
   { virtualizerStats } = windowedVirtualizerModule,
-  { getNotes } = apiModule;
+  { getNotes } = apiModule,
+  setupTest = function setupTest(): void {
+    vi.clearAllMocks();
+    localStorage.clear();
+    virtualizerStats.renders = 0;
+    resetNoteRowRenders();
+    // A drag preview is a clone appended to the document body, outside React's
+    // Tree, so it outlives the table that made it. Drop any before the next
+    // Render so queries only ever see the mounted table.
+    document
+      .querySelectorAll(".table-drag-preview")
+      .forEach((preview) => preview.remove());
+    vi.stubGlobal("ResizeObserver", FakeResizeObserver);
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({
+      bottom: VIEWPORT_HEIGHT,
+      height: VIEWPORT_HEIGHT,
+      left: 0,
+      right: 1000,
+      toJSON: () => ({}),
+      top: 0,
+      width: 1000,
+      x: 0,
+      y: 0,
+    });
+  };
 
 // The shared budget harness: a windowed virtualizer (only the rows in the
 // Viewport render) and a per-commit note-row render counter. The counter wraps
@@ -595,201 +620,206 @@ const ROW_HEIGHT = 45,
     test("committing a filter renders each visible row once", async () => {
       expect.hasAssertions();
 
-      const { container } = await setupBudgetTable(gradingCompanyBudgetNotes());
-      {
-        const user = userEvent.setup();
-        await typeCompanyFilter(user);
-      }
+      await runWithSetupModule(setupTest, async () => {
+        const { container } = await setupBudgetTable(
+          gradingCompanyBudgetNotes(),
+        );
+        {
+          const user = userEvent.setup();
+          await typeCompanyFilter(user);
+        }
 
-      await waitFor(() => {
-        expect(
-          container.querySelector(".table-footer-summary")?.textContent,
-        ).toContain("Showing 30 of 60 notes");
+        await waitFor(() => {
+          expect(
+            container.querySelector(".table-footer-summary")?.textContent,
+          ).toContain("Showing 30 of 60 notes");
+        });
+
+        // Every visible row rendered once; a second commit for the same row set
+        // Would push the count past the number of rows on screen.
+        expectRenderedRowsWithinVisibleCount(container);
       });
-
-      // Every visible row rendered once; a second commit for the same row set
-      // Would push the count past the number of rows on screen.
-      expectRenderedRowsWithinVisibleCount(container);
     });
 
     test("panning the columns renders no note rows and no table commit", async () => {
       expect.hasAssertions();
 
-      {
-        const { panSurface, scroller } = await preparePanScenario();
+      await runWithSetupModule(setupTest, async () => {
+        {
+          const { panSurface, scroller } = await preparePanScenario();
 
-        await expectPanGestureClears(scroller, panSurface);
-      }
+          await expectPanGestureClears(scroller, panSurface);
+        }
 
-      expect(noteRowRenderCount()).toBe(0);
-      expect(virtualizerStats.renders).toBe(0);
+        expect(noteRowRenderCount()).toBe(0);
+        expect(virtualizerStats.renders).toBe(0);
+      });
     });
 
     test("fixed row height keeps the rendered window near 22 rows", async () => {
       expect.hasAssertions();
 
-      const { container } = await setupBudgetTable(manyNotes(LARGE_TABLE_ROWS));
-      {
-        const scroller = scrollerFor(container);
+      await runWithSetupModule(setupTest, async () => {
+        const { container } = await setupBudgetTable(
+          manyNotes(LARGE_TABLE_ROWS),
+        );
+        {
+          const scroller = scrollerFor(container);
 
-        // Land mid-list so both overscan bands are painted.
-        await scrollBy(scroller, SCROLL_START_ROW * ROW_HEIGHT);
-      }
+          // Land mid-list so both overscan bands are painted.
+          await scrollBy(scroller, SCROLL_START_ROW * ROW_HEIGHT);
+        }
 
-      // 14 rows fit the viewport; the overscan is four above and four below.
-      expectWindowRowCount(container);
+        // 14 rows fit the viewport; the overscan is four above and four below.
+        expectWindowRowCount(container);
+      });
     });
 
     test("a scroll tick creates only the rows that enter the window", async () => {
       expect.hasAssertions();
 
-      const { container } = await setupBudgetTable(manyNotes(LARGE_TABLE_ROWS));
-      await expectScrollAddsOnlyWindowRows(container);
+      await runWithSetupModule(setupTest, async () => {
+        const { container } = await setupBudgetTable(
+          manyNotes(LARGE_TABLE_ROWS),
+        );
+        await expectScrollAddsOnlyWindowRows(container);
+      });
     });
 
     test("ticking a checkbox renders one row", async () => {
       expect.hasAssertions();
 
-      await setupBudgetTable();
-      const user = userEvent.setup();
-      resetNoteRowRenders();
-      await user.click(screen.getByRole("checkbox", { name: "Select NOTE-2" }));
+      await runWithSetupModule(setupTest, async () => {
+        await setupBudgetTable();
+        const user = userEvent.setup();
+        resetNoteRowRenders();
+        await user.click(
+          screen.getByRole("checkbox", { name: "Select NOTE-2" }),
+        );
 
-      expect(noteRowRenderCount()).toBeLessThanOrEqual(1);
+        expect(noteRowRenderCount()).toBeLessThanOrEqual(1);
+      });
     });
 
     test("opening a row's actions menu renders one row", async () => {
       expect.hasAssertions();
 
-      await setupBudgetTable();
-      const user = userEvent.setup();
-      resetNoteRowRenders();
-      await user.click(
-        screen.getByRole("button", { name: "Actions for NOTE-1" }),
-      );
+      await runWithSetupModule(setupTest, async () => {
+        await setupBudgetTable();
+        const user = userEvent.setup();
+        resetNoteRowRenders();
+        await user.click(
+          screen.getByRole("button", { name: "Actions for NOTE-1" }),
+        );
 
-      await expect(
-        screen.findByRole("menu", { name: /NOTE-1/ }),
-      ).resolves.toBeInTheDocument();
-      expect(noteRowRenderCount()).toBeLessThanOrEqual(1);
+        await expect(
+          screen.findByRole("menu", { name: /NOTE-1/ }),
+        ).resolves.toBeInTheDocument();
+        expect(noteRowRenderCount()).toBeLessThanOrEqual(1);
+      });
     });
   },
   registerRenderBudgetGroup2 = function registerRenderBudgetGroup2(): void {
     test("hovering a thumbnail renders its row only", async () => {
       expect.hasAssertions();
 
-      await setupBudgetTable(thumbnailBudgetNotes());
-      const user = userEvent.setup();
-      resetNoteRowRenders();
-      await user.hover(screen.getByAltText("NOTE-1 front"));
+      await runWithSetupModule(setupTest, async () => {
+        await setupBudgetTable(thumbnailBudgetNotes());
+        const user = userEvent.setup();
+        resetNoteRowRenders();
+        await user.hover(screen.getByAltText("NOTE-1 front"));
 
-      await waitFor(() => {
-        expect(
-          document.querySelector(".table-thumb-preview.is-visible"),
-        ).not.toBeNull();
+        await waitFor(() => {
+          expect(
+            document.querySelector(".table-thumb-preview.is-visible"),
+          ).not.toBeNull();
+        });
+
+        // The preview is one table-level bubble, so hovering repaints no rows.
+        expect(new Set(noteRowRenders.ids).size).toBeLessThanOrEqual(1);
       });
-
-      // The preview is one table-level bubble, so hovering repaints no rows.
-      expect(new Set(noteRowRenders.ids).size).toBeLessThanOrEqual(1);
     });
 
     test("starting a drag renders the dragged row only", async () => {
       expect.hasAssertions();
 
-      await setupBudgetTable();
-      resetNoteRowRenders();
-      await dispatchDragStartOnReorderHandle();
+      await runWithSetupModule(setupTest, async () => {
+        await setupBudgetTable();
+        resetNoteRowRenders();
+        await dispatchDragStartOnReorderHandle();
 
-      expect(noteRowRenderCount()).toBeLessThanOrEqual(2);
+        expect(noteRowRenderCount()).toBeLessThanOrEqual(2);
+      });
     });
 
     test("dragging a note repaints only the rows that change", async () => {
       expect.hasAssertions();
 
-      const { container } = await setupBudgetTable();
-      {
-        const targetRow = requireElement(
-            container.querySelector<HTMLTableRowElement>(
-              'tbody tr[data-index="4"]',
+      await runWithSetupModule(setupTest, async () => {
+        const { container } = await setupBudgetTable();
+        {
+          const targetRow = requireElement(
+              container.querySelector<HTMLTableRowElement>(
+                'tbody tr[data-index="4"]',
+              ),
+              "target row",
             ),
-            "target row",
-          ),
-          dataTransfer = makeDataTransfer();
+            dataTransfer = makeDataTransfer();
 
-        expect(targetRow).not.toBeNull();
+          expect(targetRow).not.toBeNull();
 
-        await expectDragStartRepaintsOnlyDraggedRow(container, dataTransfer);
-        await expectDragOverTargetRepaintsTwoRows(
-          container,
-          targetRow,
-          dataTransfer,
-        );
-        await expectDragLeaveForPlaceholderKeepsRow(
-          container,
-          targetRow,
-          dataTransfer,
-        );
-        await cancelActiveDrag(container, targetRow, dataTransfer);
-      }
+          await expectDragStartRepaintsOnlyDraggedRow(container, dataTransfer);
+          await expectDragOverTargetRepaintsTwoRows(
+            container,
+            targetRow,
+            dataTransfer,
+          );
+          await expectDragLeaveForPlaceholderKeepsRow(
+            container,
+            targetRow,
+            dataTransfer,
+          );
+          await cancelActiveDrag(container, targetRow, dataTransfer);
+        }
 
-      expect(
-        container.querySelectorAll(".table-drop-placeholder-row"),
-      ).toHaveLength(0);
+        expect(
+          container.querySelectorAll(".table-drop-placeholder-row"),
+        ).toHaveLength(0);
+      });
     });
 
     test("zebra parity follows the row's list position while scrolling", async () => {
       expect.hasAssertions();
 
-      const { container } = await renderBudgetTable();
-      {
-        const scroller = await prepareZebraScroller(container);
+      await runWithSetupModule(setupTest, async () => {
+        const { container } = await renderBudgetTable();
+        {
+          const scroller = await prepareZebraScroller(container);
 
-        await expectZebraRowParityAfterScroll(container, scroller);
-      }
-      expectEveryVisibleRowMatchesZebraParity(container);
+          await expectZebraRowParityAfterScroll(container, scroller);
+        }
+        expectEveryVisibleRowMatchesZebraParity(container);
+      });
     });
 
     test("the custom scrollbar hides on a short list and tracks a long one", async () => {
       expect.hasAssertions();
 
-      await expectShortListHidesScrollbar();
-      await expectLongListTracksScrollbar();
+      await runWithSetupModule(setupTest, async () => {
+        await expectShortListHidesScrollbar();
+        await expectLongListTracksScrollbar();
 
-      await waitFor(() => {
-        expect(screen.getByRole("scrollbar")).toHaveAttribute(
-          "aria-valuenow",
-          "100",
-        );
+        await waitFor(() => {
+          expect(screen.getByRole("scrollbar")).toHaveAttribute(
+            "aria-valuenow",
+            "100",
+          );
+        });
       });
     });
   };
 
 describe("notes table render budget", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-    localStorage.clear();
-    virtualizerStats.renders = 0;
-    resetNoteRowRenders();
-    // A drag preview is a clone appended to the document body, outside React's
-    // Tree, so it outlives the table that made it. Drop any before the next
-    // Render so queries only ever see the mounted table.
-    document
-      .querySelectorAll(".table-drag-preview")
-      .forEach((preview) => preview.remove());
-    vi.stubGlobal("ResizeObserver", FakeResizeObserver);
-    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({
-      bottom: VIEWPORT_HEIGHT,
-      height: VIEWPORT_HEIGHT,
-      left: 0,
-      right: 1000,
-      toJSON: () => ({}),
-      top: 0,
-      width: 1000,
-      x: 0,
-      y: 0,
-    });
-  });
-
   // The budget from the performance spec, written down so a regression fails
   // Here instead of being felt as a stutter: one cursor move paints at most two
   // Note rows, a filter draft keystroke paints none, and a scroll tick commits
@@ -798,76 +828,84 @@ describe("notes table render budget", () => {
     test("a cursor move renders at most two note rows", async () => {
       expect.hasAssertions();
 
-      await setupBudgetTable();
-      const user = userEvent.setup();
-      resetRenderCounters();
-      await user.keyboard("{ArrowDown}");
+      await runWithSetupModule(setupTest, async () => {
+        await setupBudgetTable();
+        const user = userEvent.setup();
+        resetRenderCounters();
+        await user.keyboard("{ArrowDown}");
 
-      // Moving the highlight from one note to the next changes the two rows
-      // That carry it; every other row keeps its props and does not render.
-      expect(noteRowRenderCount()).toBeLessThanOrEqual(2);
-      expect(noteRowRenderCount()).toBeGreaterThan(0);
-      // Stable row refs mean no detach/attach cycle per commit.
-      expect(virtualizerStats.measureElementCalls).toBe(0);
+        // Moving the highlight from one note to the next changes the two rows
+        // That carry it; every other row keeps its props and does not render.
+        expect(noteRowRenderCount()).toBeLessThanOrEqual(2);
+        expect(noteRowRenderCount()).toBeGreaterThan(0);
+        // Stable row refs mean no detach/attach cycle per commit.
+        expect(virtualizerStats.measureElementCalls).toBe(0);
+      });
     });
 
     test("a filter keystroke renders no note row", async () => {
       expect.hasAssertions();
 
-      await setupBudgetTable();
-      const user = userEvent.setup();
-      await chooseFilterField(user, "Denomination");
-      resetNoteRowRenders();
-      await user.type(
-        screen.getByRole("searchbox", { name: "Filter Denomination" }),
-        "NOTE-1",
-      );
+      await runWithSetupModule(setupTest, async () => {
+        await setupBudgetTable();
+        const user = userEvent.setup();
+        await chooseFilterField(user, "Denomination");
+        resetNoteRowRenders();
+        await user.type(
+          screen.getByRole("searchbox", { name: "Filter Denomination" }),
+          "NOTE-1",
+        );
 
-      // The draft lives in the filter bar, so the table body never sees the
-      // Keystroke.
-      expect(noteRowRenderCount()).toBe(0);
+        // The draft lives in the filter bar, so the table body never sees the
+        // Keystroke.
+        expect(noteRowRenderCount()).toBe(0);
+      });
     });
 
     test("a find keystroke remounts no rows and commits once per deferred update", async () => {
       expect.hasAssertions();
 
-      await setupBudgetTable(serializedBudgetNotes());
-      const user = userEvent.setup();
-      await user.keyboard("{Control>}f{/Control}");
-      {
-        const input = await findBudgetSearchInput();
-        await enterFindQueryAndResetCounters(user, input);
-      }
+      await runWithSetupModule(setupTest, async () => {
+        await setupBudgetTable(serializedBudgetNotes());
+        const user = userEvent.setup();
+        await user.keyboard("{Control>}f{/Control}");
+        {
+          const input = await findBudgetSearchInput();
+          await enterFindQueryAndResetCounters(user, input);
+        }
 
-      // Find defers its query like the filter draft: the urgent keystroke
-      // Commits without touching the rows, and the deferred match update is
-      // The only extra commit. A remount would detach every row.
-      expect(virtualizerStats.measureElementCalls).toBe(0);
-      expect(virtualizerStats.renders).toBeLessThanOrEqual(
-        MAX_DEFERRED_RENDERS,
-      );
-      // Only visible rows whose marks changed paint again: the `SER-1`
-      // Matches on screen, not the whole window.
-      expect(noteRowRenderCount()).toBeLessThanOrEqual(MAX_FIND_ROW_RENDERS);
+        // Find defers its query like the filter draft: the urgent keystroke
+        // Commits without touching the rows, and the deferred match update is
+        // The only extra commit. A remount would detach every row.
+        expect(virtualizerStats.measureElementCalls).toBe(0);
+        expect(virtualizerStats.renders).toBeLessThanOrEqual(
+          MAX_DEFERRED_RENDERS,
+        );
+        // Only visible rows whose marks changed paint again: the `SER-1`
+        // Matches on screen, not the whole window.
+        expect(noteRowRenderCount()).toBeLessThanOrEqual(MAX_FIND_ROW_RENDERS);
+      });
     });
 
     test("a scroll tick commits the table body once", async () => {
       expect.hasAssertions();
 
-      const { container } = await setupBudgetTable();
-      {
-        const scroller = scrollerFor(container);
-        resetScrollRenderCounters();
-        await scrollBy(scroller, 2 * ROW_HEIGHT);
-      }
+      await runWithSetupModule(setupTest, async () => {
+        const { container } = await setupBudgetTable();
+        {
+          const scroller = scrollerFor(container);
+          resetScrollRenderCounters();
+          await scrollBy(scroller, 2 * ROW_HEIGHT);
+        }
 
-      // Two rows scrolled out at the top, two entered at the bottom; the rows
-      // That stayed in the window did not re-render.
-      expect(noteRowRenderCount()).toBeLessThanOrEqual(2);
-      expect(noteRowRenderCount()).toBeGreaterThan(0);
-      // One table commit per wheel tick: the custom scrollbar keeps its metrics
-      // To itself.
-      expect(virtualizerStats.renders).toBe(1);
+        // Two rows scrolled out at the top, two entered at the bottom; the rows
+        // That stayed in the window did not re-render.
+        expect(noteRowRenderCount()).toBeLessThanOrEqual(2);
+        expect(noteRowRenderCount()).toBeGreaterThan(0);
+        // One table commit per wheel tick: the custom scrollbar keeps its metrics
+        // To itself.
+        expect(virtualizerStats.renders).toBe(1);
+      });
     });
   });
 

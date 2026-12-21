@@ -1,10 +1,14 @@
 import { act, renderHook } from "@testing-library/react";
-import { beforeEach, describe, expect, test, vi } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 import apiModule from "./api";
 import assignLocation from "./navigation";
+import runWithSetupModule from "../test/run-with-setup";
 import useClearAppData from "./use-clear-app-data";
 
-let { clearAppData } = apiModule;
+let { clearAppData } = apiModule,
+  setupTest = function setupTest(): void {
+    vi.clearAllMocks();
+  };
 
 vi.mock("./api", () => ({
   default: {
@@ -30,78 +34,82 @@ const options = function options(
 };
 
 describe("useClearAppData", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-  });
-
   test("deletes every record after the confirmation and reloads the list", async () => {
     expect.hasAssertions();
 
-    const onClearResult = vi.fn();
-    vi.mocked(clearAppData).mockResolvedValue(undefined);
-    {
-      const { result } = renderHook(() =>
-        useClearAppData(options({ onClearResult })),
-      );
+    await runWithSetupModule(setupTest, async () => {
+      const onClearResult = vi.fn();
+      vi.mocked(clearAppData).mockResolvedValue(undefined);
+      {
+        const { result } = renderHook(() =>
+          useClearAppData(options({ onClearResult })),
+        );
 
-      await act(async () => {
-        await result.current.clearData();
-      });
-    }
+        await act(async () => {
+          await result.current.clearData();
+        });
+      }
 
-    expect(clearAppData).toHaveBeenCalled();
-    expect(onClearResult).toHaveBeenCalled();
-    expect(assignLocation).toHaveBeenCalledWith("/catalog/collections");
+      expect(clearAppData).toHaveBeenCalled();
+      expect(onClearResult).toHaveBeenCalled();
+      expect(assignLocation).toHaveBeenCalledWith("/catalog/collections");
+    });
   });
 
   test("keeps the data when the confirmation is refused", async () => {
     expect.hasAssertions();
 
-    const requestConfirmation = vi.fn().mockResolvedValue(false),
-      { result } = renderHook(() =>
-        useClearAppData(options({ requestConfirmation })),
-      );
-
-    await act(async () => {
-      await result.current.clearData();
-    });
-
-    expect(clearAppData).not.toHaveBeenCalled();
-    expect(assignLocation).not.toHaveBeenCalled();
-  });
-
-  test("refuses to run while the server is busy", async () => {
-    expect.hasAssertions();
-
-    const setError = vi.fn(),
-      { result } = renderHook(() =>
-        useClearAppData(options({ isBusy: true, setError })),
-      );
-
-    await act(async () => {
-      await result.current.clearData();
-    });
-
-    expect(setError).toHaveBeenCalledWith("busy now");
-    expect(clearAppData).not.toHaveBeenCalled();
-  });
-
-  test("reports a failed clear and stops the spinner", async () => {
-    expect.hasAssertions();
-
-    const setError = vi.fn();
-    vi.mocked(clearAppData).mockRejectedValue(new Error("disk is read-only"));
-    {
-      const { result } = renderHook(() =>
-        useClearAppData(options({ setError })),
-      );
+    await runWithSetupModule(setupTest, async () => {
+      const requestConfirmation = vi.fn().mockResolvedValue(false),
+        { result } = renderHook(() =>
+          useClearAppData(options({ requestConfirmation })),
+        );
 
       await act(async () => {
         await result.current.clearData();
       });
 
-      expect(setError).toHaveBeenCalledWith("disk is read-only");
-      expect(result.current.clearingData).toBe(false);
-    }
+      expect(clearAppData).not.toHaveBeenCalled();
+      expect(assignLocation).not.toHaveBeenCalled();
+    });
+  });
+
+  test("refuses to run while the server is busy", async () => {
+    expect.hasAssertions();
+
+    await runWithSetupModule(setupTest, async () => {
+      const setError = vi.fn(),
+        { result } = renderHook(() =>
+          useClearAppData(options({ isBusy: true, setError })),
+        );
+
+      await act(async () => {
+        await result.current.clearData();
+      });
+
+      expect(setError).toHaveBeenCalledWith("busy now");
+      expect(clearAppData).not.toHaveBeenCalled();
+    });
+  });
+
+  test("reports a failed clear and stops the spinner", async () => {
+    expect.hasAssertions();
+
+    await runWithSetupModule(setupTest, async () => {
+      const setError = vi.fn();
+      vi.mocked(clearAppData).mockRejectedValue(new Error("disk is read-only"));
+      {
+        const { result } = renderHook(() =>
+          useClearAppData(options({ setError })),
+        );
+
+        await act(async () => {
+          await result.current.clearData();
+        });
+
+        expect(setError).toHaveBeenCalledWith("disk is read-only");
+        expect(result.current.clearingData).toBe(false);
+      }
+    });
   });
 });

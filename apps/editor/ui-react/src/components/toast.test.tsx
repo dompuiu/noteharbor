@@ -1,5 +1,5 @@
 import { act, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, test, vi } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 import type { ToastHandle } from "../types/ui";
 import { createRef } from "react";
 import toastModule from "./toast";
@@ -8,12 +8,7 @@ import userEvent from "@testing-library/user-event";
 var { TOAST_DURATION_MS, Toast, ToastHost, ToastProvider, useToastHost } =
   toastModule;
 
-const ONE_SECOND_MS = 1000,
-  registerTestHooks = function registerTestHooks(): void {
-    afterEach(() => {
-      vi.useRealTimers();
-    });
-  };
+const ONE_SECOND_MS = 1000;
 
 let setupTimedToastHost = function setupTimedToastHost() {
     vi.useFakeTimers();
@@ -28,8 +23,6 @@ let setupTimedToastHost = function setupTimedToastHost() {
   };
 
 describe("toast presentation", () => {
-  registerTestHooks();
-
   test("a confirmation is a polite status card with its tone's class", () => {
     expect.hasAssertions();
 
@@ -54,8 +47,6 @@ describe("toast presentation", () => {
 });
 
 describe("toast host", () => {
-  registerTestHooks();
-
   test("shows the message and tone it is handed, then clears itself", () => {
     expect.hasAssertions();
 
@@ -108,8 +99,6 @@ describe("toast host", () => {
 });
 
 describe("toast provider", () => {
-  registerTestHooks();
-
   test("one host serves every surface under it", async () => {
     expect.hasAssertions();
 

@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, test, vi } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 import FakeResizeObserver from "../test/fake-resize-observer";
 import { createRef } from "react";
 import tagsFieldModule from "./tags-field";
@@ -7,14 +7,7 @@ import tagsFieldModule from "./tags-field";
 var { HighlightMatch, TagsField } = tagsFieldModule;
 
 const MEASURED_HEIGHT = 42,
-  SEARCH_DEBOUNCE_MS = 250,
-  registerTestHooks = function registerTestHooks(): void {
-    afterEach(() => {
-      vi.unstubAllGlobals();
-      vi.restoreAllMocks();
-      vi.useRealTimers();
-    });
-  };
+  SEARCH_DEBOUNCE_MS = 250;
 
 let submitAndExpectNotice = function submitAndExpectNotice(
     input: HTMLElement,
@@ -100,8 +93,6 @@ let submitAndExpectNotice = function submitAndExpectNotice(
   };
 
 describe("highlight match edge cases", () => {
-  registerTestHooks();
-
   test("returns plain text when the query is empty or does not match", () => {
     expect.hasAssertions();
 
@@ -119,8 +110,6 @@ describe("highlight match edge cases", () => {
 });
 
 describe("tags field behaviors", () => {
-  registerTestHooks();
-
   test("exposes focus, select, and add through its ref", () => {
     expect.hasAssertions();
 

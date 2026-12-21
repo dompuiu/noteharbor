@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, test, vi } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent, { type UserEvent } from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
@@ -7,6 +7,7 @@ import appModule from "./app";
 import collectionsModule from "./lib/collections";
 import fixturesModule from "./test/fixtures";
 import routesModule from "./lib/routes";
+import runWithSetupModule from "./test/run-with-setup";
 import showcasesModule from "./lib/showcases";
 
 var {
@@ -28,7 +29,12 @@ var {
   { CollectionsProvider } = collectionsModule,
   { SHOWCASE_ROUTES } = routesModule,
   { ShellContent } = appModule,
-  { ShowcasesProvider } = showcasesModule;
+  { ShowcasesProvider } = showcasesModule,
+  setupTest = function setupTest(): void {
+    vi.clearAllMocks();
+    localStorage.clear();
+    installCategoryApiMocks();
+  };
 
 // The showcase category tests render the real shell (sidebar + routes) with the
 // Web API mocked. The other screens are stubbed so the assertions land on the
@@ -358,185 +364,202 @@ let installCategoryApiMocks = function installCategoryApiMocks(): void {
     test("shows an expanded section per top-level category", async () => {
       expect.hasAssertions();
 
-      renderAt(SHOWCASE_ROUTES.showcase(1));
+      await runWithSetupModule(setupTest, async () => {
+        renderAt(SHOWCASE_ROUTES.showcase(1));
 
-      await expect(
-        screen.findByRole("heading", { name: "Summer" }),
-      ).resolves.toBeInTheDocument();
-      expect(screen.queryByText("0 entries")).not.toBeInTheDocument();
-      expect(
-        screen.getByRole("button", { name: "New category" }),
-      ).toBeInTheDocument();
+        await expect(
+          screen.findByRole("heading", { name: "Summer" }),
+        ).resolves.toBeInTheDocument();
+        expect(screen.queryByText("0 entries")).not.toBeInTheDocument();
+        expect(
+          screen.getByRole("button", { name: "New category" }),
+        ).toBeInTheDocument();
+      });
     });
 
     test("shows the expanded section and the add tile", async () => {
       expect.hasAssertions();
 
-      vi.mocked(getShowcaseTree).mockResolvedValue({
-        nodes: [
-          {
-            ...SUMMER_NODE,
-            children: [
-              makeShowcaseNode({
-                id: 40,
-                note: makeNote({
-                  denomination: "1",
-                  id: 100,
-                  issue_date: "2020",
+      await runWithSetupModule(setupTest, async () => {
+        vi.mocked(getShowcaseTree).mockResolvedValue({
+          nodes: [
+            {
+              ...SUMMER_NODE,
+              children: [
+                makeShowcaseNode({
+                  id: 40,
+                  note: makeNote({
+                    denomination: "1",
+                    id: 100,
+                    issue_date: "2020",
+                  }),
+                  note_id: 100,
+                  parent_node_id: 10,
                 }),
-                note_id: 100,
-                parent_node_id: 10,
-              }),
-            ],
-          },
-        ],
-        showcase_id: 1,
-      });
-      renderAt(SHOWCASE_ROUTES.showcase(1));
+              ],
+            },
+          ],
+          showcase_id: 1,
+        });
+        renderAt(SHOWCASE_ROUTES.showcase(1));
 
-      await expect(
-        screen.findByRole("heading", { name: "Summer" }),
-      ).resolves.toBeInTheDocument();
-      expect(
-        screen.getByRole("button", { name: "New category" }),
-      ).toBeInTheDocument();
+        await expect(
+          screen.findByRole("heading", { name: "Summer" }),
+        ).resolves.toBeInTheDocument();
+        expect(
+          screen.getByRole("button", { name: "New category" }),
+        ).toBeInTheDocument();
+      });
     });
 
     test("view mode prints the direct entry and grouping counts under the title", async () => {
       expect.hasAssertions();
 
-      const note = makeShowcaseNode({
-          id: 40,
-          note: makeNote({ denomination: "1", id: 100, issue_date: "2020" }),
-          note_id: 100,
-          parent_node_id: 10,
-        }),
-        nestedNote = {
-          ...note,
-          id: 42,
-          note: makeNote({ denomination: "2", id: 101, issue_date: "2021" }),
-          note_id: 101,
-          parent_node_id: 41,
-        };
-      vi.mocked(getShowcaseTree).mockResolvedValue({
-        nodes: [
-          {
-            ...SUMMER_NODE,
-            children: [
-              note,
-              makeShowcaseNode({
-                children: [nestedNote],
-                cover_note_id: 101,
-                id: 41,
-                name: "Proofs",
-                node_type: "grouping",
-                parent_node_id: 10,
-                position: 2,
-              }),
-            ],
-          },
-        ],
-        showcase_id: 1,
-      });
-      renderAt(SHOWCASE_ROUTES.showcase(1));
+      await runWithSetupModule(setupTest, async () => {
+        const note = makeShowcaseNode({
+            id: 40,
+            note: makeNote({ denomination: "1", id: 100, issue_date: "2020" }),
+            note_id: 100,
+            parent_node_id: 10,
+          }),
+          nestedNote = {
+            ...note,
+            id: 42,
+            note: makeNote({ denomination: "2", id: 101, issue_date: "2021" }),
+            note_id: 101,
+            parent_node_id: 41,
+          };
+        vi.mocked(getShowcaseTree).mockResolvedValue({
+          nodes: [
+            {
+              ...SUMMER_NODE,
+              children: [
+                note,
+                makeShowcaseNode({
+                  children: [nestedNote],
+                  cover_note_id: 101,
+                  id: 41,
+                  name: "Proofs",
+                  node_type: "grouping",
+                  parent_node_id: 10,
+                  position: 2,
+                }),
+              ],
+            },
+          ],
+          showcase_id: 1,
+        });
+        renderAt(SHOWCASE_ROUTES.showcase(1));
 
-      await expect(
-        screen.findByText("1 entry · 1 grouping"),
-      ).resolves.toBeInTheDocument();
+        await expect(
+          screen.findByText("1 entry · 1 grouping"),
+        ).resolves.toBeInTheDocument();
+      });
     });
 
     test("drops a count that is zero from the section meta", async () => {
       expect.hasAssertions();
 
-      vi.mocked(getShowcaseTree).mockResolvedValue({
-        nodes: [
-          {
-            ...SUMMER_NODE,
-            children: [
-              makeShowcaseNode({
-                id: 40,
-                note: makeNote({
-                  denomination: "1",
-                  id: 100,
-                  issue_date: "2020",
+      await runWithSetupModule(setupTest, async () => {
+        vi.mocked(getShowcaseTree).mockResolvedValue({
+          nodes: [
+            {
+              ...SUMMER_NODE,
+              children: [
+                makeShowcaseNode({
+                  id: 40,
+                  note: makeNote({
+                    denomination: "1",
+                    id: 100,
+                    issue_date: "2020",
+                  }),
+                  note_id: 100,
+                  parent_node_id: 10,
                 }),
-                note_id: 100,
-                parent_node_id: 10,
-              }),
-            ],
-          },
-        ],
-        showcase_id: 1,
-      });
-      renderAt(SHOWCASE_ROUTES.showcase(1));
+              ],
+            },
+          ],
+          showcase_id: 1,
+        });
+        renderAt(SHOWCASE_ROUTES.showcase(1));
 
-      await expect(screen.findByText("1 entry")).resolves.toBeInTheDocument();
-      expect(screen.queryByText(/groupings?$/)).not.toBeInTheDocument();
+        await expect(screen.findByText("1 entry")).resolves.toBeInTheDocument();
+        expect(screen.queryByText(/groupings?$/)).not.toBeInTheDocument();
+      });
     });
 
     test("keeps an empty category visible so it can be filled", async () => {
       expect.hasAssertions();
 
-      renderAt(SHOWCASE_ROUTES.showcase(1));
+      await runWithSetupModule(setupTest, async () => {
+        renderAt(SHOWCASE_ROUTES.showcase(1));
 
-      await expect(
-        screen.findByRole("heading", { name: "Summer" }),
-      ).resolves.toBeInTheDocument();
+        await expect(
+          screen.findByRole("heading", { name: "Summer" }),
+        ).resolves.toBeInTheDocument();
+      });
     });
 
     test("adding a typed name creates the placement immediately", async () => {
       expect.hasAssertions();
 
-      const user = userEvent.setup();
+      await runWithSetupModule(setupTest, async () => {
+        const user = userEvent.setup();
 
-      vi.mocked(createShowcaseNode).mockResolvedValue({
-        node: makeShowcaseNode({
-          category_id: 5,
-          id: 50,
-          name: "Winter",
-          node_type: "category",
-          position: 2,
-        }),
-      });
-      renderAt(SHOWCASE_ROUTES.showcase(1));
-
-      let dialog = await openNewCategoryDialog(user);
-
-      await user.type(within(dialog).getByLabelText("Category name"), "Winter");
-      await user.click(
-        within(dialog).getByRole("button", { name: "Add category" }),
-      );
-
-      await waitFor(() => {
-        expect(createShowcaseNode).toHaveBeenCalledWith(1, {
-          name: "Winter",
-          type: "category",
+        vi.mocked(createShowcaseNode).mockResolvedValue({
+          node: makeShowcaseNode({
+            category_id: 5,
+            id: 50,
+            name: "Winter",
+            node_type: "category",
+            position: 2,
+          }),
         });
-      });
+        renderAt(SHOWCASE_ROUTES.showcase(1));
 
-      await expect(
-        screen.findByRole("heading", { name: "Winter" }),
-      ).resolves.toBeInTheDocument();
-      expect(createCategory).not.toHaveBeenCalled();
+        let dialog = await openNewCategoryDialog(user);
+
+        await user.type(
+          within(dialog).getByLabelText("Category name"),
+          "Winter",
+        );
+        await user.click(
+          within(dialog).getByRole("button", { name: "Add category" }),
+        );
+
+        await waitFor(() => {
+          expect(createShowcaseNode).toHaveBeenCalledWith(1, {
+            name: "Winter",
+            type: "category",
+          });
+        });
+
+        await expect(
+          screen.findByRole("heading", { name: "Winter" }),
+        ).resolves.toBeInTheDocument();
+        expect(createCategory).not.toHaveBeenCalled();
+      });
     });
 
     test("keyboard navigates suggestions and Enter fills the field", async () => {
       expect.hasAssertions();
 
-      const user = userEvent.setup();
+      await runWithSetupModule(setupTest, async () => {
+        const user = userEvent.setup();
 
-      renderAt(SHOWCASE_ROUTES.showcaseEdit(1));
+        renderAt(SHOWCASE_ROUTES.showcaseEdit(1));
 
-      let input = await openNewCategoryTileAndType(user, "v");
+        let input = await openNewCategoryTileAndType(user, "v");
 
-      await user.keyboard("{ArrowDown}{Enter}");
+        await user.keyboard("{ArrowDown}{Enter}");
 
-      expect(input).toHaveValue("Vienna");
-      // Picking fills the field only; staging still waits for Add category.
-      expect(createShowcaseNode).not.toHaveBeenCalled();
-      expect(
-        screen.queryByRole("heading", { name: "Vienna" }),
-      ).not.toBeInTheDocument();
+        expect(input).toHaveValue("Vienna");
+        // Picking fills the field only; staging still waits for Add category.
+        expect(createShowcaseNode).not.toHaveBeenCalled();
+        expect(
+          screen.queryByRole("heading", { name: "Vienna" }),
+        ).not.toBeInTheDocument();
+      });
     });
   },
   registerCategoryCanvasEditingTests =
@@ -544,178 +567,192 @@ let installCategoryApiMocks = function installCategoryApiMocks(): void {
       test("deleting an unused suggestion removes it from the pool list", async () => {
         expect.hasAssertions();
 
-        const user = userEvent.setup();
-        vi.mocked(deleteCategory).mockResolvedValue({
-          category: makeCategory({ id: 2, name: "Vienna" }),
+        await runWithSetupModule(setupTest, async () => {
+          const user = userEvent.setup();
+          vi.mocked(deleteCategory).mockResolvedValue({
+            category: makeCategory({ id: 2, name: "Vienna" }),
+          });
+          renderAt(SHOWCASE_ROUTES.showcaseEdit(1));
+
+          await user.click(
+            await screen.findByRole("button", { name: "New category" }),
+          );
+          await user.type(screen.getByLabelText("Category name"), "v");
+          await user.keyboard("{ArrowDown}");
+
+          await user.click(
+            screen.getByRole("button", {
+              name: "Delete Vienna from the category pool",
+            }),
+          );
+
+          await waitFor(() => expect(deleteCategory).toHaveBeenCalledWith(2));
+
+          expect(
+            screen.queryByRole("option", { name: "Vienna" }),
+          ).not.toBeInTheDocument();
         });
-        renderAt(SHOWCASE_ROUTES.showcaseEdit(1));
-
-        await user.click(
-          await screen.findByRole("button", { name: "New category" }),
-        );
-        await user.type(screen.getByLabelText("Category name"), "v");
-        await user.keyboard("{ArrowDown}");
-
-        await user.click(
-          screen.getByRole("button", {
-            name: "Delete Vienna from the category pool",
-          }),
-        );
-
-        await waitFor(() => expect(deleteCategory).toHaveBeenCalledWith(2));
-
-        expect(
-          screen.queryByRole("option", { name: "Vienna" }),
-        ).not.toBeInTheDocument();
       });
 
       test("a refused delete keeps the suggestion and shows the message", async () => {
         expect.hasAssertions();
 
-        const user = userEvent.setup();
-        vi.mocked(deleteCategory).mockRejectedValue(
-          new Error("This category is placed in 2 showcases."),
-        );
-        renderAt(SHOWCASE_ROUTES.showcaseEdit(1));
+        await runWithSetupModule(setupTest, async () => {
+          const user = userEvent.setup();
+          vi.mocked(deleteCategory).mockRejectedValue(
+            new Error("This category is placed in 2 showcases."),
+          );
+          renderAt(SHOWCASE_ROUTES.showcaseEdit(1));
 
-        await user.click(
-          await screen.findByRole("button", { name: "New category" }),
-        );
-        await user.type(screen.getByLabelText("Category name"), "v");
-        await user.keyboard("{ArrowDown}");
+          await user.click(
+            await screen.findByRole("button", { name: "New category" }),
+          );
+          await user.type(screen.getByLabelText("Category name"), "v");
+          await user.keyboard("{ArrowDown}");
 
-        await user.click(
-          screen.getByRole("button", {
-            name: "Delete Vienna from the category pool",
-          }),
-        );
+          await user.click(
+            screen.getByRole("button", {
+              name: "Delete Vienna from the category pool",
+            }),
+          );
 
-        await expect(screen.findByRole("alert")).resolves.toHaveTextContent(
-          "This category is placed in 2 showcases.",
-        );
-        expect(
-          screen.getByRole("option", { name: "Vienna" }),
-        ).toBeInTheDocument();
+          await expect(screen.findByRole("alert")).resolves.toHaveTextContent(
+            "This category is placed in 2 showcases.",
+          );
+          expect(
+            screen.getByRole("option", { name: "Vienna" }),
+          ).toBeInTheDocument();
+        });
       });
 
       test("suggestions stay hidden until ArrowDown opens them", async () => {
         expect.hasAssertions();
 
-        const user = userEvent.setup();
-        renderAt(SHOWCASE_ROUTES.showcaseEdit(1));
+        await runWithSetupModule(setupTest, async () => {
+          const user = userEvent.setup();
+          renderAt(SHOWCASE_ROUTES.showcaseEdit(1));
 
-        await user.click(
-          await screen.findByRole("button", { name: "New category" }),
-        );
+          await user.click(
+            await screen.findByRole("button", { name: "New category" }),
+          );
 
-        // Like the tags field: the list opens on demand, not with the field.
-        expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
+          // Like the tags field: the list opens on demand, not with the field.
+          expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
 
-        await user.keyboard("{ArrowDown}");
+          await user.keyboard("{ArrowDown}");
 
-        await expect(
-          screen.findByRole("option", { name: "Vienna" }),
-        ).resolves.toBeInTheDocument();
+          await expect(
+            screen.findByRole("option", { name: "Vienna" }),
+          ).resolves.toBeInTheDocument();
+        });
       });
 
       test("suggestions float above the page instead of pushing content", async () => {
         expect.hasAssertions();
 
-        const user = userEvent.setup();
-        renderAt(SHOWCASE_ROUTES.showcaseEdit(1));
+        await runWithSetupModule(setupTest, async () => {
+          const user = userEvent.setup();
+          renderAt(SHOWCASE_ROUTES.showcaseEdit(1));
 
-        await user.click(
-          await screen.findByRole("button", { name: "New category" }),
-        );
-        await user.keyboard("{ArrowDown}");
+          await user.click(
+            await screen.findByRole("button", { name: "New category" }),
+          );
+          await user.keyboard("{ArrowDown}");
 
-        {
-          const listbox = await screen.findByRole("listbox");
+          {
+            const listbox = await screen.findByRole("listbox");
 
-          // Portaled to the body with fixed positioning, so opening it never
-          // Shifts the Add/Cancel actions below the field.
-          expect(listbox.parentElement).toBe(document.body);
-          expect(listbox).toHaveStyle({ position: "fixed" });
-        }
+            // Portaled to the body with fixed positioning, so opening it never
+            // Shifts the Add/Cancel actions below the field.
+            expect(listbox.parentElement).toBe(document.body);
+            expect(listbox).toHaveStyle({ position: "fixed" });
+          }
+        });
       });
 
       test("escape in the field closes the tile like Cancel", async () => {
         expect.hasAssertions();
 
-        const user = userEvent.setup();
-        renderAt(SHOWCASE_ROUTES.showcaseEdit(1));
+        await runWithSetupModule(setupTest, async () => {
+          const user = userEvent.setup();
+          renderAt(SHOWCASE_ROUTES.showcaseEdit(1));
 
-        await user.click(
-          await screen.findByRole("button", { name: "New category" }),
-        );
-        // The list is open; Esc skips dismissing just the list and closes
-        // The whole tile instead.
-        await user.keyboard("{ArrowDown}");
+          await user.click(
+            await screen.findByRole("button", { name: "New category" }),
+          );
+          // The list is open; Esc skips dismissing just the list and closes
+          // The whole tile instead.
+          await user.keyboard("{ArrowDown}");
 
-        await expect(
-          screen.findByRole("option", { name: "Vienna" }),
-        ).resolves.toBeInTheDocument();
+          await expect(
+            screen.findByRole("option", { name: "Vienna" }),
+          ).resolves.toBeInTheDocument();
 
-        await user.keyboard("{Escape}");
+          await user.keyboard("{Escape}");
 
-        expect(
-          screen.queryByLabelText("Category name"),
-        ).not.toBeInTheDocument();
-        expect(
-          screen.getByRole("button", { name: "New category" }),
-        ).toBeInTheDocument();
+          expect(
+            screen.queryByLabelText("Category name"),
+          ).not.toBeInTheDocument();
+          expect(
+            screen.getByRole("button", { name: "New category" }),
+          ).toBeInTheDocument();
+        });
       });
 
       test("renaming a category writes immediately from its menu", async () => {
         expect.hasAssertions();
 
-        const user = userEvent.setup();
+        await runWithSetupModule(setupTest, async () => {
+          const user = userEvent.setup();
 
-        renderAt(SHOWCASE_ROUTES.showcase(1));
-        await renameCategoryFromMenu(user, "Monsoon");
+          renderAt(SHOWCASE_ROUTES.showcase(1));
+          await renameCategoryFromMenu(user, "Monsoon");
 
-        await waitFor(() => {
-          expect(updateNode).toHaveBeenCalledWith(SUMMER_NODE.id, {
-            name: "Monsoon",
+          await waitFor(() => {
+            expect(updateNode).toHaveBeenCalledWith(SUMMER_NODE.id, {
+              name: "Monsoon",
+            });
           });
-        });
 
-        await expect(
-          screen.findByRole("heading", { name: "Monsoon" }),
-        ).resolves.toBeInTheDocument();
+          await expect(
+            screen.findByRole("heading", { name: "Monsoon" }),
+          ).resolves.toBeInTheDocument();
+        });
       });
 
       test("the rename dialog offers the category pool and adopts a picked label", async () => {
         expect.hasAssertions();
 
-        const user = userEvent.setup();
+        await runWithSetupModule(setupTest, async () => {
+          const user = userEvent.setup();
 
-        vi.mocked(updateNode).mockResolvedValueOnce({
-          node: { ...SUMMER_NODE, category_id: 2, name: "Vienna" },
-        });
-        renderAt(SHOWCASE_ROUTES.showcase(1));
-        await openRenameCategoryInput(user);
-
-        // The pool is the same list the New category dialog offers; the label this
-        // Showcase already places is not a choice.
-        await expect(
-          screen.findByRole("option", { name: "Vienna" }),
-        ).resolves.toBeInTheDocument();
-        expect(
-          screen.queryByRole("option", { name: /^Summer/ }),
-        ).not.toBeInTheDocument();
-
-        await selectCategoryPoolOptionAndSave(user, "Vienna");
-
-        await waitFor(() => {
-          expect(updateNode).toHaveBeenCalledWith(SUMMER_NODE.id, {
-            name: "Vienna",
+          vi.mocked(updateNode).mockResolvedValueOnce({
+            node: { ...SUMMER_NODE, category_id: 2, name: "Vienna" },
           });
-        });
+          renderAt(SHOWCASE_ROUTES.showcase(1));
+          await openRenameCategoryInput(user);
 
-        await expect(
-          screen.findByRole("heading", { name: "Vienna" }),
-        ).resolves.toBeInTheDocument();
+          // The pool is the same list the New category dialog offers; the label this
+          // Showcase already places is not a choice.
+          await expect(
+            screen.findByRole("option", { name: "Vienna" }),
+          ).resolves.toBeInTheDocument();
+          expect(
+            screen.queryByRole("option", { name: /^Summer/ }),
+          ).not.toBeInTheDocument();
+
+          await selectCategoryPoolOptionAndSave(user, "Vienna");
+
+          await waitFor(() => {
+            expect(updateNode).toHaveBeenCalledWith(SUMMER_NODE.id, {
+              name: "Vienna",
+            });
+          });
+
+          await expect(
+            screen.findByRole("heading", { name: "Vienna" }),
+          ).resolves.toBeInTheDocument();
+        });
       });
     },
   registerCategoryCanvasDuplicateTests =
@@ -723,170 +760,178 @@ let installCategoryApiMocks = function installCategoryApiMocks(): void {
       test("a rename failure shows once, inside the dialog", async () => {
         expect.hasAssertions();
 
-        const user = userEvent.setup();
+        await runWithSetupModule(setupTest, async () => {
+          const user = userEvent.setup();
 
-        vi.mocked(updateNode).mockRejectedValueOnce(
-          new Error("This category is already in the showcase."),
-        );
-        renderAt(SHOWCASE_ROUTES.showcase(1));
-        await renameCategoryFromMenu(user, "Winter");
+          vi.mocked(updateNode).mockRejectedValueOnce(
+            new Error("This category is already in the showcase."),
+          );
+          renderAt(SHOWCASE_ROUTES.showcase(1));
+          await renameCategoryFromMenu(user, "Winter");
 
-        await waitFor(() => {
-          expect(
-            screen.getAllByText("This category is already in the showcase."),
-          ).toHaveLength(1);
+          await waitFor(() => {
+            expect(
+              screen.getAllByText("This category is already in the showcase."),
+            ).toHaveLength(1);
+          });
+
+          expect(screen.getByRole("dialog")).toBeInTheDocument();
         });
-
-        expect(screen.getByRole("dialog")).toBeInTheDocument();
       });
 
       test("removing a category confirms and deletes immediately", async () => {
         expect.hasAssertions();
 
-        const user = userEvent.setup();
-        renderAt(SHOWCASE_ROUTES.showcase(1));
+        await runWithSetupModule(setupTest, async () => {
+          const user = userEvent.setup();
+          renderAt(SHOWCASE_ROUTES.showcase(1));
 
-        await user.click(
-          await screen.findByRole("button", { name: "Actions for Summer" }),
-        );
-        await user.click(
-          screen.getByRole("menuitem", { name: "Remove category…" }),
-        );
-        {
-          const dialog = await screen.findByRole("dialog");
           await user.click(
-            within(dialog).getByRole("button", { name: "Remove" }),
+            await screen.findByRole("button", { name: "Actions for Summer" }),
           );
-        }
+          await user.click(
+            screen.getByRole("menuitem", { name: "Remove category…" }),
+          );
+          {
+            const dialog = await screen.findByRole("dialog");
+            await user.click(
+              within(dialog).getByRole("button", { name: "Remove" }),
+            );
+          }
 
-        await waitFor(() => {
-          expect(deleteNode).toHaveBeenCalledWith(SUMMER_NODE.id);
+          await waitFor(() => {
+            expect(deleteNode).toHaveBeenCalledWith(SUMMER_NODE.id);
+          });
+
+          expect(
+            screen.queryByRole("heading", { name: "Summer" }),
+          ).not.toBeInTheDocument();
         });
-
-        expect(
-          screen.queryByRole("heading", { name: "Summer" }),
-        ).not.toBeInTheDocument();
       });
 
       test("moving a category down persists the root order immediately", async () => {
         expect.hasAssertions();
 
-        const user = userEvent.setup();
+        await runWithSetupModule(setupTest, async () => {
+          const user = userEvent.setup();
 
-        mockRootWithWinter();
-        renderAt(SHOWCASE_ROUTES.showcase(1));
+          mockRootWithWinter();
+          renderAt(SHOWCASE_ROUTES.showcase(1));
 
-        await screen.findByRole("heading", { name: "Summer" });
-        await user.click(
-          screen.getByRole("button", { name: "Actions for Summer" }),
-        );
-        await user.click(screen.getByRole("menuitem", { name: "Move down" }));
+          await screen.findByRole("heading", { name: "Summer" });
+          await user.click(
+            screen.getByRole("button", { name: "Actions for Summer" }),
+          );
+          await user.click(screen.getByRole("menuitem", { name: "Move down" }));
 
-        await waitFor(() => {
-          expect(reorderNodes).toHaveBeenCalledWith(1, undefined, [
-            WINTER_NODE_ID,
-            SUMMER_NODE.id,
-          ]);
+          await waitFor(() => {
+            expect(reorderNodes).toHaveBeenCalledWith(1, undefined, [
+              WINTER_NODE_ID,
+              SUMMER_NODE.id,
+            ]);
+          });
+
+          expectCategoryHeadings(["Winter", "Summer"]);
         });
-
-        expectCategoryHeadings(["Winter", "Summer"]);
       });
 
       test("a category section exposes its own actions menu", async () => {
         expect.hasAssertions();
 
-        vi.mocked(getShowcaseTree).mockResolvedValue({
-          nodes: [
-            SUMMER_NODE,
-            {
-              ...SUMMER_NODE,
-              category_id: 2,
-              id: 11,
-              name: "Winter",
-              position: 2,
-            },
-          ],
-          showcase_id: 1,
+        await runWithSetupModule(setupTest, async () => {
+          vi.mocked(getShowcaseTree).mockResolvedValue({
+            nodes: [
+              SUMMER_NODE,
+              {
+                ...SUMMER_NODE,
+                category_id: 2,
+                id: 11,
+                name: "Winter",
+                position: 2,
+              },
+            ],
+            showcase_id: 1,
+          });
+          renderAt(SHOWCASE_ROUTES.showcase(1));
+
+          await screen.findByRole("heading", { name: "Summer" });
+
+          expect(
+            screen.getByRole("button", { name: "Actions for Summer" }),
+          ).toBeInTheDocument();
+          expect(
+            screen.getByRole("button", { name: "Actions for Winter" }),
+          ).toBeInTheDocument();
+          expect(
+            screen.queryByRole("button", { name: /Move Summer/ }),
+          ).not.toBeInTheDocument();
         });
-        renderAt(SHOWCASE_ROUTES.showcase(1));
-
-        await screen.findByRole("heading", { name: "Summer" });
-
-        expect(
-          screen.getByRole("button", { name: "Actions for Summer" }),
-        ).toBeInTheDocument();
-        expect(
-          screen.getByRole("button", { name: "Actions for Winter" }),
-        ).toBeInTheDocument();
-        expect(
-          screen.queryByRole("button", { name: /Move Summer/ }),
-        ).not.toBeInTheDocument();
       });
 
       test("the duplicate item is disabled when there is no other showcase", async () => {
         expect.hasAssertions();
 
-        const user = userEvent.setup();
-        renderAt(SHOWCASE_ROUTES.showcase(1));
+        await runWithSetupModule(setupTest, async () => {
+          const user = userEvent.setup();
+          renderAt(SHOWCASE_ROUTES.showcase(1));
 
-        await user.click(
-          await screen.findByRole("button", { name: "Actions for Summer" }),
-        );
+          await user.click(
+            await screen.findByRole("button", { name: "Actions for Summer" }),
+          );
 
-        expect(
-          screen.getByRole("menuitem", { name: "Duplicate to showcase…" }),
-        ).toBeDisabled();
+          expect(
+            screen.getByRole("menuitem", { name: "Duplicate to showcase…" }),
+          ).toBeDisabled();
+        });
       });
 
       test("duplicates a category into another showcase and confirms with a toast", async () => {
         expect.hasAssertions();
 
-        const user = userEvent.setup();
+        await runWithSetupModule(setupTest, async () => {
+          const user = userEvent.setup();
 
-        mockThreeShowcasePool();
-        vi.mocked(duplicateNode).mockResolvedValue({
-          node: makeShowcaseNode({
-            category_id: 1,
-            id: 70,
-            name: "Summer",
-            node_type: "category",
-          }),
+          mockThreeShowcasePool();
+          vi.mocked(duplicateNode).mockResolvedValue({
+            node: makeShowcaseNode({
+              category_id: 1,
+              id: 70,
+              name: "Summer",
+              node_type: "category",
+            }),
+          });
+          renderAt(SHOWCASE_ROUTES.showcase(1));
+
+          let dialog = await openDuplicateCategoryDialog(user);
+
+          await expectDuplicateCategoryDialogOptions(dialog);
+          await confirmDuplicateCategory(user, dialog);
+          await expectCategoryDuplicateCompleted();
         });
-        renderAt(SHOWCASE_ROUTES.showcase(1));
-
-        let dialog = await openDuplicateCategoryDialog(user);
-
-        await expectDuplicateCategoryDialogOptions(dialog);
-        await confirmDuplicateCategory(user, dialog);
-        await expectCategoryDuplicateCompleted();
       });
 
       test("a refused duplicate keeps the dialog open and shows the message", async () => {
         expect.hasAssertions();
 
-        const user = userEvent.setup();
+        await runWithSetupModule(setupTest, async () => {
+          const user = userEvent.setup();
 
-        mockTwoShowcasePool();
-        vi.mocked(duplicateNode).mockRejectedValue(
-          new Error("This category is already in the showcase."),
-        );
-        renderAt(SHOWCASE_ROUTES.showcase(1));
+          mockTwoShowcasePool();
+          vi.mocked(duplicateNode).mockRejectedValue(
+            new Error("This category is already in the showcase."),
+          );
+          renderAt(SHOWCASE_ROUTES.showcase(1));
 
-        let dialog = await openDuplicateCategoryDialog(user);
+          let dialog = await openDuplicateCategoryDialog(user);
 
-        await attemptRefusedCategoryDuplicate(user, dialog);
+          await attemptRefusedCategoryDuplicate(user, dialog);
 
-        expect(screen.getByRole("dialog")).toBeInTheDocument();
+          expect(screen.getByRole("dialog")).toBeInTheDocument();
+        });
       });
     };
 
 describe("the showcase category canvas", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-    localStorage.clear();
-    installCategoryApiMocks();
-  });
-
   registerCategoryCanvasTests();
   registerCategoryCanvasEditingTests();
   registerCategoryCanvasDuplicateTests();

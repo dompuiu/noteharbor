@@ -1,10 +1,18 @@
 import { StrictMode, memo, useState } from "react";
-import { afterEach, describe, expect, test } from "vitest";
+import { describe, expect, test } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
+import runWithSetupModule from "../test/run-with-setup";
 import tablePerfOverlayModule from "./table-perf-overlay";
 import userEvent from "@testing-library/user-event";
 
-let { PERF_ROWS_KEY, TablePerfOverlay } = tablePerfOverlayModule;
+let { PERF_ROWS_KEY, TablePerfOverlay } = tablePerfOverlayModule,
+  setupTest = function setupTest(
+    registerCleanup: (cleanup: () => void) => void,
+  ): void {
+    registerCleanup(() => {
+      delete globalThis[PERF_ROWS_KEY];
+    });
+  };
 
 const StableRow = memo(function StableRow({ rowId }: { rowId: number }) {
     globalThis[PERF_ROWS_KEY]?.add(rowId);
@@ -73,105 +81,109 @@ const StableRow = memo(function StableRow({ rowId }: { rowId: number }) {
   };
 
 describe("table perf overlay", () => {
-  afterEach(() => {
-    delete globalThis[PERF_ROWS_KEY];
-  });
-
   test("reports the last commit duration and the rows that commit rendered", async () => {
     expect.hasAssertions();
 
-    const user = userEvent.setup(),
-      { container } = render(
-        <TablePerfOverlay>
-          <Probe />
-        </TablePerfOverlay>,
-      );
+    await runWithSetupModule(setupTest, async () => {
+      const user = userEvent.setup(),
+        { container } = render(
+          <TablePerfOverlay>
+            <Probe />
+          </TablePerfOverlay>,
+        );
 
-    expect(
-      screen.getByRole("status", { name: "Table performance" }),
-    ).toBeInTheDocument();
+      expect(
+        screen.getByRole("status", { name: "Table performance" }),
+      ).toBeInTheDocument();
 
-    await waitFor(() => {
+      await waitFor(() => {
+        expect(durationValue(container)).toMatch(/^\d+\.\d ms$/);
+      });
+
+      expect(rowsValue(container)).toBe("1 rows");
+
+      // A pause separates the click into its own burst; the new commit rendered
+      // One row again, not the accumulated total.
+      await wait(BURST_SEPARATION_MS);
+      await user.click(screen.getByRole("button", { name: "row 1" }));
+
+      expect(rowsValue(container)).toBe("1 rows");
       expect(durationValue(container)).toMatch(/^\d+\.\d ms$/);
     });
-
-    expect(rowsValue(container)).toBe("1 rows");
-
-    // A pause separates the click into its own burst; the new commit rendered
-    // One row again, not the accumulated total.
-    await wait(BURST_SEPARATION_MS);
-    await user.click(screen.getByRole("button", { name: "row 1" }));
-
-    expect(rowsValue(container)).toBe("1 rows");
-    expect(durationValue(container)).toMatch(/^\d+\.\d ms$/);
   });
 
   test("a zero-row follow-up commit does not hide rows rendered in its burst", async () => {
     expect.hasAssertions();
 
-    const user = userEvent.setup(),
-      { container } = render(
-        <TablePerfOverlay>
-          <BurstProbe />
-        </TablePerfOverlay>,
-      );
+    await runWithSetupModule(setupTest, async () => {
+      const user = userEvent.setup(),
+        { container } = render(
+          <TablePerfOverlay>
+            <BurstProbe />
+          </TablePerfOverlay>,
+        );
 
-    await waitFor(() => {
+      await waitFor(() => {
+        expect(rowsValue(container)).toBe("1 rows");
+      });
+
+      expect(durationValue(container)).toMatch(/^\d+\.\d ms$/);
+
+      await wait(BURST_SEPARATION_MS);
+      await user.click(screen.getByRole("button", { name: "bump" }));
+
+      // The click's first commit rendered the memoized row; the deferred follow-up
+      // Commit rendered zero rows but stays in the same burst.
+      await waitFor(() => {
+        expect(screen.getByText("extra")).toBeInTheDocument();
+      });
+
       expect(rowsValue(container)).toBe("1 rows");
     });
-
-    expect(durationValue(container)).toMatch(/^\d+\.\d ms$/);
-
-    await wait(BURST_SEPARATION_MS);
-    await user.click(screen.getByRole("button", { name: "bump" }));
-
-    // The click's first commit rendered the memoized row; the deferred follow-up
-    // Commit rendered zero rows but stays in the same burst.
-    await waitFor(() => {
-      expect(screen.getByText("extra")).toBeInTheDocument();
-    });
-
-    expect(rowsValue(container)).toBe("1 rows");
   });
 
   test("keeps its row counter registered across StrictMode effect reruns", async () => {
     expect.hasAssertions();
 
-    const user = userEvent.setup(),
-      { container } = render(
-        <StrictMode>
-          <TablePerfOverlay>
-            <StableProbe />
-          </TablePerfOverlay>
-        </StrictMode>,
-      );
+    await runWithSetupModule(setupTest, async () => {
+      const user = userEvent.setup(),
+        { container } = render(
+          <StrictMode>
+            <TablePerfOverlay>
+              <StableProbe />
+            </TablePerfOverlay>
+          </StrictMode>,
+        );
 
-    expect(globalThis[PERF_ROWS_KEY]).toBeInstanceOf(Set);
+      expect(globalThis[PERF_ROWS_KEY]).toBeInstanceOf(Set);
 
-    await waitFor(() => {
+      await waitFor(() => {
+        expect(rowsValue(container)).toBe("1 rows");
+      });
+
+      await wait(BURST_SEPARATION_MS);
+      await user.click(screen.getByRole("button", { name: "stable 0" }));
+
+      expect(globalThis[PERF_ROWS_KEY]).toBeInstanceOf(Set);
       expect(rowsValue(container)).toBe("1 rows");
     });
-
-    await wait(BURST_SEPARATION_MS);
-    await user.click(screen.getByRole("button", { name: "stable 0" }));
-
-    expect(globalThis[PERF_ROWS_KEY]).toBeInstanceOf(Set);
-    expect(rowsValue(container)).toBe("1 rows");
   });
 
-  test("removes its row counter global when it unmounts", () => {
+  test("removes its row counter global when it unmounts", async () => {
     expect.hasAssertions();
 
-    const { unmount } = render(
-      <TablePerfOverlay>
-        <Probe />
-      </TablePerfOverlay>,
-    );
+    await runWithSetupModule(setupTest, async () => {
+      const { unmount } = render(
+        <TablePerfOverlay>
+          <Probe />
+        </TablePerfOverlay>,
+      );
 
-    expect(globalThis[PERF_ROWS_KEY]).toBeInstanceOf(Set);
+      expect(globalThis[PERF_ROWS_KEY]).toBeInstanceOf(Set);
 
-    unmount();
+      unmount();
 
-    expect(globalThis[PERF_ROWS_KEY]).toBeUndefined();
+      expect(globalThis[PERF_ROWS_KEY]).toBeUndefined();
+    });
   });
 });

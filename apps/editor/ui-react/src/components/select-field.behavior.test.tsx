@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, test, vi } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 import SelectField from "./select-field";
 
@@ -82,10 +82,6 @@ const options = [
   };
 
 describe("select field behaviors", () => {
-  afterEach(() => {
-    vi.restoreAllMocks();
-  });
-
   test("the chevron toggles the list closed and open", () => {
     expect.hasAssertions();
 

@@ -1,73 +1,87 @@
-import { beforeEach, describe, expect, test, vi } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 import filterCommitModeModule from "./filter-commit-mode";
+import runWithSetupModule from "../test/run-with-setup";
 
 const {
-  defaultFilterCommitMode,
-  filterCommitModeStorageKey,
-  loadFilterCommitMode,
-  otherCommitMode,
-  saveFilterCommitMode,
-} = filterCommitModeModule;
+    defaultFilterCommitMode,
+    filterCommitModeStorageKey,
+    loadFilterCommitMode,
+    otherCommitMode,
+    saveFilterCommitMode,
+  } = filterCommitModeModule,
+  setupTest = function setupTest(): void {
+    localStorage.clear();
+  };
 
 describe("filter commit mode storage", () => {
-  beforeEach(() => {
-    localStorage.clear();
-  });
-
-  test("defaults to Replace", () => {
-    expect.hasAssertions();
-    expect(defaultFilterCommitMode).toBe("replace");
-    expect(loadFilterCommitMode()).toBe("replace");
-  });
-
-  test("round-trips the latched mode", () => {
+  test("defaults to Replace", async () => {
     expect.hasAssertions();
 
-    saveFilterCommitMode("add");
-
-    expect(localStorage.getItem(filterCommitModeStorageKey)).toBe("add");
-    expect(loadFilterCommitMode()).toBe("add");
+    await runWithSetupModule(setupTest, async () => {
+      expect(defaultFilterCommitMode).toBe("replace");
+      expect(loadFilterCommitMode()).toBe("replace");
+    });
   });
 
-  test("an invalid stored value loads Replace", () => {
+  test("round-trips the latched mode", async () => {
     expect.hasAssertions();
 
-    localStorage.setItem(filterCommitModeStorageKey, "sideways");
+    await runWithSetupModule(setupTest, async () => {
+      saveFilterCommitMode("add");
 
-    expect(loadFilterCommitMode()).toBe("replace");
+      expect(localStorage.getItem(filterCommitModeStorageKey)).toBe("add");
+      expect(loadFilterCommitMode()).toBe("add");
+    });
   });
 
-  test("an unreadable store falls back to Replace", () => {
+  test("an invalid stored value loads Replace", async () => {
     expect.hasAssertions();
 
-    const getItem = vi
-      .spyOn(Storage.prototype, "getItem")
-      .mockImplementation(() => {
-        throw new Error("storage unavailable");
-      });
+    await runWithSetupModule(setupTest, async () => {
+      localStorage.setItem(filterCommitModeStorageKey, "sideways");
 
-    expect(loadFilterCommitMode()).toBe("replace");
-
-    getItem.mockRestore();
+      expect(loadFilterCommitMode()).toBe("replace");
+    });
   });
 
-  test("a failed write keeps the in-memory mode usable", () => {
+  test("an unreadable store falls back to Replace", async () => {
     expect.hasAssertions();
 
-    const setItem = vi
-      .spyOn(Storage.prototype, "setItem")
-      .mockImplementation(() => {
-        throw new Error("storage unavailable");
-      });
+    await runWithSetupModule(setupTest, async () => {
+      const getItem = vi
+        .spyOn(Storage.prototype, "getItem")
+        .mockImplementation(() => {
+          throw new Error("storage unavailable");
+        });
 
-    expect(() => saveFilterCommitMode("add")).not.toThrow();
+      expect(loadFilterCommitMode()).toBe("replace");
 
-    setItem.mockRestore();
+      getItem.mockRestore();
+    });
   });
 
-  test("flipping swaps the two modes", () => {
+  test("a failed write keeps the in-memory mode usable", async () => {
     expect.hasAssertions();
-    expect(otherCommitMode("replace")).toBe("add");
-    expect(otherCommitMode("add")).toBe("replace");
+
+    await runWithSetupModule(setupTest, async () => {
+      const setItem = vi
+        .spyOn(Storage.prototype, "setItem")
+        .mockImplementation(() => {
+          throw new Error("storage unavailable");
+        });
+
+      expect(() => saveFilterCommitMode("add")).not.toThrow();
+
+      setItem.mockRestore();
+    });
+  });
+
+  test("flipping swaps the two modes", async () => {
+    expect.hasAssertions();
+
+    await runWithSetupModule(setupTest, async () => {
+      expect(otherCommitMode("replace")).toBe("add");
+      expect(otherCommitMode("add")).toBe("replace");
+    });
   });
 });

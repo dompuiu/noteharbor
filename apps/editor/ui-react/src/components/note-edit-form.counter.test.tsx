@@ -1,13 +1,20 @@
-import { beforeEach, describe, expect, test, vi } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import type { Note } from "../types/domain";
 import NoteEditForm from "./note-edit-form";
 import apiModule from "../lib/api";
 import fixturesModule from "../test/fixtures";
+import runWithSetupModule from "../test/run-with-setup";
 
 let { getNote, getNotes, getTags } = apiModule,
-  { makeNote } = fixturesModule;
+  { makeNote } = fixturesModule,
+  setupTest = function setupTest(): void {
+    vi.clearAllMocks();
+    vi.mocked(getNote).mockResolvedValue({ note: notePayload() });
+    vi.mocked(getNotes).mockResolvedValue({ notes: [] });
+    vi.mocked(getTags).mockResolvedValue({ tags: [] });
+  };
 
 vi.mock("../lib/api", () => ({
   default: {
@@ -43,27 +50,24 @@ const notePayload = function notePayload(): Note {
   };
 
 describe("the note editor position counter", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-    vi.mocked(getNote).mockResolvedValue({ note: notePayload() });
-    vi.mocked(getNotes).mockResolvedValue({ notes: [] });
-    vi.mocked(getTags).mockResolvedValue({ tags: [] });
-  });
-
   test("sits in the header by default", async () => {
     expect.hasAssertions();
 
-    const { container } = await renderLoadedForm();
+    await runWithSetupModule(setupTest, async () => {
+      const { container } = await renderLoadedForm();
 
-    expect(container.querySelector(".note-counter")).not.toBeNull();
+      expect(container.querySelector(".note-counter")).not.toBeNull();
+    });
   });
 
   test("can be hidden where there is no table sequence", async () => {
     expect.hasAssertions();
 
-    const { container } = await renderLoadedForm({ showCounter: false });
+    await runWithSetupModule(setupTest, async () => {
+      const { container } = await renderLoadedForm({ showCounter: false });
 
-    expect(container.querySelector(".note-counter")).toBeNull();
-    expect(container.querySelector(".note-editor-position")).toBeNull();
+      expect(container.querySelector(".note-counter")).toBeNull();
+      expect(container.querySelector(".note-editor-position")).toBeNull();
+    });
   });
 });

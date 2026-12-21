@@ -1,5 +1,6 @@
-import { beforeEach, describe, expect, test, vi } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 import menuBarModule from "./menu-bar";
+import runWithSetupModule from "../test/run-with-setup";
 
 let {
   attachMenuBarToggle,
@@ -50,11 +51,9 @@ const keyEvent = function keyEvent(
     expect(target.listeners.get("keyup")?.length ?? 0).toBe(0);
     expect(target.listeners.get("blur")?.length ?? 0).toBe(0);
   },
-  registerTestHooks = function registerTestHooks(): void {
-    beforeEach(() => {
-      delete globalThis.noteHarborDesktop;
-      vi.restoreAllMocks();
-    });
+  setupTest = function setupTest(): void {
+    delete globalThis.noteHarborDesktop;
+    vi.restoreAllMocks();
   };
 
 type KeyEventOverrides = Partial<
@@ -71,176 +70,198 @@ interface StubTarget {
 }
 
 describe("createMenuBarToggle", () => {
-  registerTestHooks();
-
-  test("a solitary alt press arms and toggles on release", () => {
+  test("a solitary alt press arms and toggles on release", async () => {
     expect.hasAssertions();
 
-    const toggle = createMenuBarToggle();
-    toggle.keyDown(keyEvent("Alt"));
+    await runWithSetupModule(setupTest, async () => {
+      const toggle = createMenuBarToggle();
+      toggle.keyDown(keyEvent("Alt"));
 
-    expect(toggle.keyUp(keyEvent("Alt"))).toBe(true);
+      expect(toggle.keyUp(keyEvent("Alt"))).toBe(true);
+    });
   });
 
-  test("alt plus another key never toggles", () => {
+  test("alt plus another key never toggles", async () => {
     expect.hasAssertions();
 
-    const toggle = createMenuBarToggle();
-    toggle.keyDown(keyEvent("Alt"));
-    toggle.keyDown(keyEvent("x"));
-    toggle.keyUp(keyEvent("x"));
+    await runWithSetupModule(setupTest, async () => {
+      const toggle = createMenuBarToggle();
+      toggle.keyDown(keyEvent("Alt"));
+      toggle.keyDown(keyEvent("x"));
+      toggle.keyUp(keyEvent("x"));
 
-    expect(toggle.keyUp(keyEvent("Alt"))).toBe(false);
+      expect(toggle.keyUp(keyEvent("Alt"))).toBe(false);
+    });
   });
 
-  test("key repeat does not arm the toggle", () => {
+  test("key repeat does not arm the toggle", async () => {
     expect.hasAssertions();
 
-    const toggle = createMenuBarToggle();
-    toggle.keyDown(keyEvent("Alt", { repeat: true }));
+    await runWithSetupModule(setupTest, async () => {
+      const toggle = createMenuBarToggle();
+      toggle.keyDown(keyEvent("Alt", { repeat: true }));
 
-    expect(toggle.keyUp(keyEvent("Alt"))).toBe(false);
+      expect(toggle.keyUp(keyEvent("Alt"))).toBe(false);
+    });
   });
 
-  test("alt with a modifier held does not arm the toggle", () => {
+  test("alt with a modifier held does not arm the toggle", async () => {
     expect.hasAssertions();
 
-    const toggle = createMenuBarToggle();
-    toggle.keyDown(keyEvent("Alt", { ctrlKey: true }));
+    await runWithSetupModule(setupTest, async () => {
+      const toggle = createMenuBarToggle();
+      toggle.keyDown(keyEvent("Alt", { ctrlKey: true }));
 
-    expect(toggle.keyUp(keyEvent("Alt"))).toBe(false);
+      expect(toggle.keyUp(keyEvent("Alt"))).toBe(false);
+    });
   });
 
-  test("losing focus disarms a held alt", () => {
+  test("losing focus disarms a held alt", async () => {
     expect.hasAssertions();
 
-    const toggle = createMenuBarToggle();
-    toggle.keyDown(keyEvent("Alt"));
-    toggle.blur();
+    await runWithSetupModule(setupTest, async () => {
+      const toggle = createMenuBarToggle();
+      toggle.keyDown(keyEvent("Alt"));
+      toggle.blur();
 
-    expect(toggle.keyUp(keyEvent("Alt"))).toBe(false);
+      expect(toggle.keyUp(keyEvent("Alt"))).toBe(false);
+    });
   });
 
-  test("a second solitary press toggles again", () => {
+  test("a second solitary press toggles again", async () => {
     expect.hasAssertions();
 
-    const toggle = createMenuBarToggle();
-    toggle.keyDown(keyEvent("Alt"));
+    await runWithSetupModule(setupTest, async () => {
+      const toggle = createMenuBarToggle();
+      toggle.keyDown(keyEvent("Alt"));
 
-    expect(toggle.keyUp(keyEvent("Alt"))).toBe(true);
+      expect(toggle.keyUp(keyEvent("Alt"))).toBe(true);
 
-    toggle.keyDown(keyEvent("Alt"));
+      toggle.keyDown(keyEvent("Alt"));
 
-    expect(toggle.keyUp(keyEvent("Alt"))).toBe(true);
+      expect(toggle.keyUp(keyEvent("Alt"))).toBe(true);
+    });
   });
 });
 
 describe("menuToggleSupportedOnPlatform", () => {
-  registerTestHooks();
-
-  test("platform labels on Windows and Linux are supported", () => {
+  test("platform labels on Windows and Linux are supported", async () => {
     expect.hasAssertions();
-    expect(menuToggleSupportedOnPlatform("Windows")).toBe(true);
-    expect(menuToggleSupportedOnPlatform("Win32")).toBe(true);
-    expect(menuToggleSupportedOnPlatform("Linux x86_64")).toBe(true);
-    expect(menuToggleSupportedOnPlatform("Linux")).toBe(true);
+
+    await runWithSetupModule(setupTest, async () => {
+      expect(menuToggleSupportedOnPlatform("Windows")).toBe(true);
+      expect(menuToggleSupportedOnPlatform("Win32")).toBe(true);
+      expect(menuToggleSupportedOnPlatform("Linux x86_64")).toBe(true);
+      expect(menuToggleSupportedOnPlatform("Linux")).toBe(true);
+    });
   });
 
-  test("macOS and unknown labels are not supported", () => {
+  test("macOS and unknown labels are not supported", async () => {
     expect.hasAssertions();
-    expect(menuToggleSupportedOnPlatform("MacIntel")).toBe(false);
-    expect(menuToggleSupportedOnPlatform("macOS")).toBe(false);
-    expect(menuToggleSupportedOnPlatform("darwin")).toBe(false);
-    expect(menuToggleSupportedOnPlatform("")).toBe(false);
-    expect(menuToggleSupportedOnPlatform(undefined)).toBe(false);
+
+    await runWithSetupModule(setupTest, async () => {
+      expect(menuToggleSupportedOnPlatform("MacIntel")).toBe(false);
+      expect(menuToggleSupportedOnPlatform("macOS")).toBe(false);
+      expect(menuToggleSupportedOnPlatform("darwin")).toBe(false);
+      expect(menuToggleSupportedOnPlatform("")).toBe(false);
+      expect(menuToggleSupportedOnPlatform(undefined)).toBe(false);
+    });
   });
 });
 
 describe("getMenuBarToggleBridge", () => {
-  registerTestHooks();
-
-  test("returns undefined without a desktop bridge", () => {
+  test("returns undefined without a desktop bridge", async () => {
     expect.hasAssertions();
 
-    delete globalThis.noteHarborDesktop;
+    await runWithSetupModule(setupTest, async () => {
+      delete globalThis.noteHarborDesktop;
 
-    expect(getMenuBarToggleBridge()).toBeUndefined();
+      expect(getMenuBarToggleBridge()).toBeUndefined();
+    });
   });
 
-  test("returns undefined when the bridge has no toggle", () => {
+  test("returns undefined when the bridge has no toggle", async () => {
     expect.hasAssertions();
 
-    globalThis.noteHarborDesktop = {};
+    await runWithSetupModule(setupTest, async () => {
+      globalThis.noteHarborDesktop = {};
 
-    expect(getMenuBarToggleBridge()).toBeUndefined();
+      expect(getMenuBarToggleBridge()).toBeUndefined();
+    });
   });
 
-  test("returns the bridge when it can toggle", () => {
+  test("returns the bridge when it can toggle", async () => {
     expect.hasAssertions();
 
-    const bridge = { toggleMenuBar: vi.fn() };
-    globalThis.noteHarborDesktop = bridge;
+    await runWithSetupModule(setupTest, async () => {
+      const bridge = { toggleMenuBar: vi.fn() };
+      globalThis.noteHarborDesktop = bridge;
 
-    expect(getMenuBarToggleBridge()).toBe(bridge);
+      expect(getMenuBarToggleBridge()).toBe(bridge);
+    });
   });
 });
 
 describe("attachMenuBarToggle", () => {
-  registerTestHooks();
-
-  test("does nothing without a bridge", () => {
+  test("does nothing without a bridge", async () => {
     expect.hasAssertions();
 
-    const target = stubTarget(),
-      detach = attachMenuBarToggle(target as unknown as Window, {
-        bridge: undefined,
-        platformLabel: "Windows",
-      });
+    await runWithSetupModule(setupTest, async () => {
+      const target = stubTarget(),
+        detach = attachMenuBarToggle(target as unknown as Window, {
+          bridge: undefined,
+          platformLabel: "Windows",
+        });
 
-    expect(target.listeners.get("keydown")?.length ?? 0).toBe(0);
+      expect(target.listeners.get("keydown")?.length ?? 0).toBe(0);
 
-    detach();
+      detach();
+    });
   });
 
-  test("does nothing on macOS", () => {
+  test("does nothing on macOS", async () => {
     expect.hasAssertions();
 
-    const target = stubTarget(),
-      bridge = { toggleMenuBar: vi.fn() },
-      detach = attachMenuBarToggle(target as unknown as Window, {
-        bridge,
-        platformLabel: "MacIntel",
-      });
-    target.emit("keydown", keyEvent("Alt"));
-    target.emit("keyup", keyEvent("Alt"));
+    await runWithSetupModule(setupTest, async () => {
+      const target = stubTarget(),
+        bridge = { toggleMenuBar: vi.fn() },
+        detach = attachMenuBarToggle(target as unknown as Window, {
+          bridge,
+          platformLabel: "MacIntel",
+        });
+      target.emit("keydown", keyEvent("Alt"));
+      target.emit("keyup", keyEvent("Alt"));
 
-    expect(bridge.toggleMenuBar).not.toHaveBeenCalled();
+      expect(bridge.toggleMenuBar).not.toHaveBeenCalled();
 
-    detach();
+      detach();
+    });
   });
 
-  test("a solitary alt press invokes the toggle and detach removes listeners", () => {
+  test("a solitary alt press invokes the toggle and detach removes listeners", async () => {
     expect.hasAssertions();
 
-    const target = stubTarget(),
-      bridge = { toggleMenuBar: vi.fn().mockResolvedValue(true) },
-      detach = attachMenuBarToggle(target as unknown as Window, {
-        bridge,
-        platformLabel: "Windows",
-      });
+    await runWithSetupModule(setupTest, async () => {
+      const target = stubTarget(),
+        bridge = { toggleMenuBar: vi.fn().mockResolvedValue(true) },
+        detach = attachMenuBarToggle(target as unknown as Window, {
+          bridge,
+          platformLabel: "Windows",
+        });
 
-    pressAlt(target);
+      pressAlt(target);
 
-    expect(bridge.toggleMenuBar).toHaveBeenCalledTimes(1);
+      expect(bridge.toggleMenuBar).toHaveBeenCalledTimes(1);
 
-    target.emit("keydown", keyEvent("Alt"));
-    target.emit("keydown", keyEvent("x"));
-    target.emit("keyup", keyEvent("Alt"));
+      target.emit("keydown", keyEvent("Alt"));
+      target.emit("keydown", keyEvent("x"));
+      target.emit("keyup", keyEvent("Alt"));
 
-    expect(bridge.toggleMenuBar).toHaveBeenCalledTimes(1);
+      expect(bridge.toggleMenuBar).toHaveBeenCalledTimes(1);
 
-    detach();
+      detach();
 
-    expectNoListeners(target);
+      expectNoListeners(target);
+    });
   });
 });

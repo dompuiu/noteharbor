@@ -1,11 +1,4 @@
-import {
-  type MockInstance,
-  beforeEach,
-  describe,
-  expect,
-  test,
-  vi,
-} from "vitest";
+import { type MockInstance, describe, expect, test, vi } from "vitest";
 import {
   act,
   fireEvent,
@@ -22,11 +15,34 @@ import NotesTable from "./notes-table";
 import apiModule from "../lib/api";
 import filterBarModule from "../test/filter-bar";
 import fixturesModule from "../test/fixtures";
+import runWithSetupModule from "../test/run-with-setup";
 
 let { makeCollection, makeNote } = fixturesModule,
   { chooseFilterField } = filterBarModule,
   { deleteNote, getNotes, reorderNotes } = apiModule,
-  getBoundingClientRectSpy: MockInstance<(this: HTMLElement) => DOMRect>;
+  getBoundingClientRectSpy: MockInstance<(this: HTMLElement) => DOMRect>,
+  setupTest = function setupTest(): void {
+    vi.clearAllMocks();
+    localStorage.clear();
+    vi.stubGlobal("ResizeObserver", FakeResizeObserver);
+    getBoundingClientRectSpy = vi
+      .spyOn(HTMLElement.prototype, "getBoundingClientRect")
+      .mockReturnValue({
+        bottom: 600,
+        height: 600,
+        left: 0,
+        right: 1000,
+        toJSON: () => ({}),
+        top: 0,
+        width: 1000,
+        x: 0,
+        y: 0,
+      });
+    vi.mocked(getNotes).mockResolvedValue({
+      notes: sampleNotes(),
+    });
+    vi.mocked(reorderNotes).mockResolvedValue({ notes: [] });
+  };
 
 vi.mock("../lib/api", () => ({
   default: {
@@ -849,762 +865,848 @@ const ROW_HEIGHT = 43,
     test("tabbing from a row skips the pointer-only drag handle", async () => {
       expect.hasAssertions();
 
-      const user = userEvent.setup(),
-        { container } = renderTable();
+      await runWithSetupModule(setupTest, async () => {
+        const user = userEvent.setup(),
+          { container } = renderTable();
 
-      await screen.findByLabelText("Reorder AAAA");
-      {
-        const row = rowFor(container, "AAAA");
-        act(() => row.focus());
-      }
-      await user.tab();
+        await screen.findByLabelText("Reorder AAAA");
+        {
+          const row = rowFor(container, "AAAA");
+          act(() => row.focus());
+        }
+        await user.tab();
 
-      // The handle sits first in the row, so Tab must step over it straight to
-      // The selection checkbox; keyboard focus never lands on a control the
-      // Keys cannot operate.
-      expect(screen.getByLabelText("Select AAAA")).toHaveFocus();
+        // The handle sits first in the row, so Tab must step over it straight to
+        // The selection checkbox; keyboard focus never lands on a control the
+        // Keys cannot operate.
+        expect(screen.getByLabelText("Select AAAA")).toHaveFocus();
+      });
     });
 
     test("hovering the gap between rows keeps the drop placeholder steady", async () => {
       expect.hasAssertions();
 
-      const { container } = renderTable(),
-        handle = await screen.findByLabelText("Reorder AAAA"),
-        targetRow = rowFor(container, "CCCC");
+      await runWithSetupModule(setupTest, async () => {
+        const { container } = renderTable(),
+          handle = await screen.findByLabelText("Reorder AAAA"),
+          targetRow = rowFor(container, "CCCC");
 
-      expect(targetRow).not.toBeNull();
+        expect(targetRow).not.toBeNull();
 
-      await hoverGapDragSequence(container, handle, targetRow);
+        await hoverGapDragSequence(container, handle, targetRow);
 
-      await waitFor(() => {
-        expect(reorderNotes).toHaveBeenCalledWith([2, THIRD_NOTE_ID, 1], 1);
+        await waitFor(() => {
+          expect(reorderNotes).toHaveBeenCalledWith([2, THIRD_NOTE_ID, 1], 1);
+        });
       });
     });
 
     test("a drag over the filter rail leaves the rows where they are", async () => {
       expect.hasAssertions();
 
-      const { container } = renderTable(),
-        handle = await screen.findByLabelText("Reorder AAAA"),
-        shell = requireElement(container.querySelector(".table-shell")),
-        scroller = requireElement(
-          container.querySelector<HTMLElement>(".table-scroll-x"),
-        );
+      await runWithSetupModule(setupTest, async () => {
+        const { container } = renderTable(),
+          handle = await screen.findByLabelText("Reorder AAAA"),
+          shell = requireElement(container.querySelector(".table-shell")),
+          scroller = requireElement(
+            container.querySelector<HTMLElement>(".table-scroll-x"),
+          );
 
-      // The rail is 48px tall, so the scrollport starts that far below the
-      // Card's top edge. This is the geometry that used to make the rail a
-      // Scroll hot zone.
-      getBoundingClientRectSpy.mockImplementation(function mockedRect(
-        this: HTMLElement,
-      ) {
-        if (this === shell) {
-          return bounds(SHELL_TOP, TABLE_BOTTOM);
-        }
-        if (this === scroller) {
-          return bounds(SCROLLER_TOP, TABLE_BOTTOM);
-        }
-        return bounds(0, ROW_HEIGHT);
+        // The rail is 48px tall, so the scrollport starts that far below the
+        // Card's top edge. This is the geometry that used to make the rail a
+        // Scroll hot zone.
+        getBoundingClientRectSpy.mockImplementation(function mockedRect(
+          this: HTMLElement,
+        ) {
+          if (this === shell) {
+            return bounds(SHELL_TOP, TABLE_BOTTOM);
+          }
+          if (this === scroller) {
+            return bounds(SCROLLER_TOP, TABLE_BOTTOM);
+          }
+          return bounds(0, ROW_HEIGHT);
+        });
+
+        await verifyRailDragDoesNotScroll({ handle, scroller, shell });
       });
-
-      await verifyRailDragDoesNotScroll({ handle, scroller, shell });
     });
 
     test("a failed reorder restores the old order and says why", async () => {
       expect.hasAssertions();
 
-      vi.mocked(reorderNotes).mockRejectedValue(
-        new Error("Order could not be saved"),
-      );
-      const { container } = renderTable(),
-        handle = await screen.findByLabelText("Reorder AAAA"),
-        targetRow = rowFor(container, "CCCC");
+      await runWithSetupModule(setupTest, async () => {
+        vi.mocked(reorderNotes).mockRejectedValue(
+          new Error("Order could not be saved"),
+        );
+        const { container } = renderTable(),
+          handle = await screen.findByLabelText("Reorder AAAA"),
+          targetRow = rowFor(container, "CCCC");
 
-      expect(targetRow).not.toBeNull();
+        expect(targetRow).not.toBeNull();
 
-      await dragHandleToTarget(handle, targetRow);
-      await expectSaveErrorShown();
-      expectRowLabelsContain(container, ["AAAA", "BBBB", "CCCC"]);
+        await dragHandleToTarget(handle, targetRow);
+        await expectSaveErrorShown();
+        expectRowLabelsContain(container, ["AAAA", "BBBB", "CCCC"]);
+      });
     });
 
     test("the drag grip names both ways to reorder", async () => {
       expect.hasAssertions();
 
-      renderTable();
+      await runWithSetupModule(setupTest, async () => {
+        renderTable();
 
-      const handle = await screen.findByLabelText("Reorder AAAA");
+        const handle = await screen.findByLabelText("Reorder AAAA");
 
-      expect(handle).toHaveAttribute(
-        "title",
-        "Drag to reorder · Alt+Up/Down to move",
-      );
+        expect(handle).toHaveAttribute(
+          "title",
+          "Drag to reorder · Alt+Up/Down to move",
+        );
+      });
     });
 
     test("the drag preview is a table wrapping the cloned row", async () => {
       expect.hasAssertions();
 
-      renderTable();
+      await runWithSetupModule(setupTest, async () => {
+        renderTable();
 
-      const handle = await screen.findByLabelText("Reorder AAAA"),
-        dataTransfer = makeDataTransfer();
+        const handle = await screen.findByLabelText("Reorder AAAA"),
+          dataTransfer = makeDataTransfer();
 
-      await dispatchDrag(handle, "dragstart", { dataTransfer });
-      expectDragPreview();
-      expectDragPreviewImage(dataTransfer);
-      await dispatchDrag(handle, "dragend", { dataTransfer });
+        await dispatchDrag(handle, "dragstart", { dataTransfer });
+        expectDragPreview();
+        expectDragPreviewImage(dataTransfer);
+        await dispatchDrag(handle, "dragend", { dataTransfer });
 
-      expect(document.querySelector(".table-drag-preview")).toBeNull();
+        expect(document.querySelector(".table-drag-preview")).toBeNull();
+      });
     });
 
     test("a committed drag announces its landed position and offers undo", async () => {
       expect.hasAssertions();
 
-      const user = userEvent.setup(),
-        { container } = renderTableWithNotes(sampleNotes());
+      await runWithSetupModule(setupTest, async () => {
+        const user = userEvent.setup(),
+          { container } = renderTableWithNotes(sampleNotes());
 
-      await screen.findByText("AAAA");
-      await dragFirstNoteToLast(container);
-      await expectCommittedDragFeedback(container);
+        await screen.findByText("AAAA");
+        await dragFirstNoteToLast(container);
+        await expectCommittedDragFeedback(container);
 
-      await clickUndoAndExpectOrder(user, [1, 2, THIRD_NOTE_ID]);
+        await clickUndoAndExpectOrder(user, [1, 2, THIRD_NOTE_ID]);
 
-      expect(rowDenominations(container)).toStrictEqual([
-        "AAAA",
-        "BBBB",
-        "CCCC",
-      ]);
+        expect(rowDenominations(container)).toStrictEqual([
+          "AAAA",
+          "BBBB",
+          "CCCC",
+        ]);
 
-      await waitForUndoHidden();
+        await waitForUndoHidden();
+      });
     });
 
     test("a committed keyboard move announces the same position and offers undo", async () => {
       expect.hasAssertions();
 
-      const user = userEvent.setup(),
-        { container } = renderTableWithNotes();
+      await runWithSetupModule(setupTest, async () => {
+        const user = userEvent.setup(),
+          { container } = renderTableWithNotes();
 
-      await screen.findByText("AAAA");
-      await focusAndMoveDown(container, user, "AAAA");
-      await expectMoveFeedback(
-        container,
-        "Moved to position 2 of 3",
-        "Moved to position 2",
-      );
+        await screen.findByText("AAAA");
+        await focusAndMoveDown(container, user, "AAAA");
+        await expectMoveFeedback(
+          container,
+          "Moved to position 2 of 3",
+          "Moved to position 2",
+        );
 
-      expect(screen.getByRole("button", { name: "Undo" })).toBeInTheDocument();
+        expect(
+          screen.getByRole("button", { name: "Undo" }),
+        ).toBeInTheDocument();
+      });
     });
 
     test("a second reorder replaces the one undo target", async () => {
       expect.hasAssertions();
 
-      const user = userEvent.setup(),
-        { container } = renderTableWithNotes();
+      await runWithSetupModule(setupTest, async () => {
+        const user = userEvent.setup(),
+          { container } = renderTableWithNotes();
 
-      await screen.findByText("AAAA");
-      await focusAndMoveDown(container, user, "AAAA");
-      await waitForLastReorder([2, 1, THIRD_NOTE_ID]);
-      await screen.findByRole("button", { name: "Undo" });
+        await screen.findByText("AAAA");
+        await focusAndMoveDown(container, user, "AAAA");
+        await waitForLastReorder([2, 1, THIRD_NOTE_ID]);
+        await screen.findByRole("button", { name: "Undo" });
 
-      await pressAltDownAndWait(user, [2, THIRD_NOTE_ID, 1]);
-      await waitForFooterStatus(container, "Moved to position 3");
-      await clickUndoAndExpectOrder(user, [2, 1, THIRD_NOTE_ID]);
+        await pressAltDownAndWait(user, [2, THIRD_NOTE_ID, 1]);
+        await waitForFooterStatus(container, "Moved to position 3");
+        await clickUndoAndExpectOrder(user, [2, 1, THIRD_NOTE_ID]);
 
-      expect(rowDenominations(container)).toStrictEqual([
-        "BBBB",
-        "AAAA",
-        "CCCC",
-      ]);
+        expect(rowDenominations(container)).toStrictEqual([
+          "BBBB",
+          "AAAA",
+          "CCCC",
+        ]);
+      });
     });
 
     test("a failed save leaves the previous undo offer alone", async () => {
       expect.hasAssertions();
 
-      const user = userEvent.setup(),
-        { container } = renderTableWithNotes(sampleNotes(), { failOnCall: 2 });
+      await runWithSetupModule(setupTest, async () => {
+        const user = userEvent.setup(),
+          { container } = renderTableWithNotes(sampleNotes(), {
+            failOnCall: 2,
+          });
 
-      await screen.findByText("AAAA");
-      await focusAndMoveDown(container, user, "AAAA");
-      await screen.findByRole("button", { name: "Undo" });
+        await screen.findByText("AAAA");
+        await focusAndMoveDown(container, user, "AAAA");
+        await screen.findByRole("button", { name: "Undo" });
 
-      await user.keyboard("{Alt>}{ArrowDown}{/Alt}");
-      await expectSaveErrorShown();
-      await waitForRowDenominations(container, ["BBBB", "AAAA", "CCCC"]);
+        await user.keyboard("{Alt>}{ArrowDown}{/Alt}");
+        await expectSaveErrorShown();
+        await waitForRowDenominations(container, ["BBBB", "AAAA", "CCCC"]);
 
-      expect(container.querySelector(".table-footer-status")).toHaveTextContent(
-        "Moved to position 2",
-      );
+        expect(
+          container.querySelector(".table-footer-status"),
+        ).toHaveTextContent("Moved to position 2");
 
-      await clickUndoAndExpectOrder(user, [1, 2, THIRD_NOTE_ID]);
+        await clickUndoAndExpectOrder(user, [1, 2, THIRD_NOTE_ID]);
+      });
     });
   },
   registerNotesReorderTests2 = function registerNotesReorderTests2() {
     test("changing the sort hides undo instead of saving an order it cannot show", async () => {
       expect.hasAssertions();
 
-      const user = userEvent.setup(),
-        { container } = renderTableWithNotes();
+      await runWithSetupModule(setupTest, async () => {
+        const user = userEvent.setup(),
+          { container } = renderTableWithNotes();
 
-      await screen.findByText("AAAA");
-      await focusAndMoveDown(container, user, "AAAA");
-      await screen.findByRole("button", { name: "Undo" });
+        await screen.findByText("AAAA");
+        await focusAndMoveDown(container, user, "AAAA");
+        await screen.findByRole("button", { name: "Undo" });
 
-      await user.click(screen.getByRole("button", { name: "Company" }));
-      await waitForUndoHidden();
+        await user.click(screen.getByRole("button", { name: "Company" }));
+        await waitForUndoHidden();
 
-      expect(reorderNotes).toHaveBeenCalledTimes(1);
+        expect(reorderNotes).toHaveBeenCalledTimes(1);
+      });
     });
 
     test("a failed undo keeps the offer and restores the committed order", async () => {
       expect.hasAssertions();
 
-      const user = userEvent.setup(),
-        { container } = renderTableWithNotes(sampleNotes(), { failOnCall: 2 });
+      await runWithSetupModule(setupTest, async () => {
+        const user = userEvent.setup(),
+          { container } = renderTableWithNotes(sampleNotes(), {
+            failOnCall: 2,
+          });
 
-      await screen.findByText("AAAA");
-      await focusAndMoveDown(container, user, "AAAA");
-      await screen.findByRole("button", { name: "Undo" });
+        await screen.findByText("AAAA");
+        await focusAndMoveDown(container, user, "AAAA");
+        await screen.findByRole("button", { name: "Undo" });
 
-      await user.click(screen.getByRole("button", { name: "Undo" }));
-      await expectSaveErrorShown();
-      await waitForRowDenominations(container, ["BBBB", "AAAA", "CCCC"]);
+        await user.click(screen.getByRole("button", { name: "Undo" }));
+        await expectSaveErrorShown();
+        await waitForRowDenominations(container, ["BBBB", "AAAA", "CCCC"]);
 
-      // The undo did not land, so the offer it came from is still valid.
-      expect(container.querySelector(".table-footer-status")).toHaveTextContent(
-        "Moved to position 2",
-      );
+        // The undo did not land, so the offer it came from is still valid.
+        expect(
+          container.querySelector(".table-footer-status"),
+        ).toHaveTextContent("Moved to position 2");
 
-      expect(screen.getByRole("button", { name: "Undo" })).toBeInTheDocument();
+        expect(
+          screen.getByRole("button", { name: "Undo" }),
+        ).toBeInTheDocument();
+      });
     });
 
     test("deleting a row withdraws the undo offer", async () => {
       expect.hasAssertions();
 
-      const user = userEvent.setup(),
-        { container } = renderTableWithNotes();
+      await runWithSetupModule(setupTest, async () => {
+        const user = userEvent.setup(),
+          { container } = renderTableWithNotes();
 
-      await screen.findByText("AAAA");
-      await focusAndMoveDown(container, user, "AAAA");
-      await screen.findByRole("button", { name: "Undo" });
+        await screen.findByText("AAAA");
+        await focusAndMoveDown(container, user, "AAAA");
+        await screen.findByRole("button", { name: "Undo" });
 
-      await deleteSelectedRowAndConfirm(user);
-      await waitFor(() => {
-        expect(deleteNote).toHaveBeenCalledWith(THIRD_NOTE_ID, 1);
+        await deleteSelectedRowAndConfirm(user);
+        await waitFor(() => {
+          expect(deleteNote).toHaveBeenCalledWith(THIRD_NOTE_ID, 1);
+        });
+        await waitForUndoHidden();
+
+        expect(reorderNotes).toHaveBeenCalledTimes(1);
       });
-      await waitForUndoHidden();
-
-      expect(reorderNotes).toHaveBeenCalledTimes(1);
     });
 
     test("undo is not offered while an order save is in flight", async () => {
       expect.hasAssertions();
 
-      const user = userEvent.setup(),
-        { resolveNextSave } = mockSequentialReorderSaves(sampleNotes()),
-        { container } = renderTable();
+      await runWithSetupModule(setupTest, async () => {
+        const user = userEvent.setup(),
+          { resolveNextSave } = mockSequentialReorderSaves(sampleNotes()),
+          { container } = renderTable();
 
-      await screen.findByText("AAAA");
-      await focusAndMoveDown(container, user, "AAAA");
-      await screen.findByRole("button", { name: "Undo" });
+        await screen.findByText("AAAA");
+        await focusAndMoveDown(container, user, "AAAA");
+        await screen.findByRole("button", { name: "Undo" });
 
-      await user.keyboard("{Alt>}{ArrowDown}{/Alt}");
-      await waitFor(() => {
-        expect(reorderNotes).toHaveBeenCalledTimes(2);
+        await user.keyboard("{Alt>}{ArrowDown}{/Alt}");
+        await waitFor(() => {
+          expect(reorderNotes).toHaveBeenCalledTimes(2);
+        });
+
+        expectSavingWithoutUndo();
+
+        await act(async () => {
+          resolveNextSave();
+        });
+        await screen.findByRole("button", { name: "Undo" });
       });
-
-      expectSavingWithoutUndo();
-
-      await act(async () => {
-        resolveNextSave();
-      });
-      await screen.findByRole("button", { name: "Undo" });
     });
 
     test("dropping a row moves the keyboard cursor to its new place", async () => {
       expect.hasAssertions();
 
-      // The server echoes the reordered notes back; the rows stay mounted.
-      vi.mocked(reorderNotes).mockResolvedValue({
-        notes: [note(2, "BBBB"), note(THIRD_NOTE_ID, "CCCC"), note(1, "AAAA")],
-      });
-      const { container } = renderTable();
+      await runWithSetupModule(setupTest, async () => {
+        // The server echoes the reordered notes back; the rows stay mounted.
+        vi.mocked(reorderNotes).mockResolvedValue({
+          notes: [
+            note(2, "BBBB"),
+            note(THIRD_NOTE_ID, "CCCC"),
+            note(1, "AAAA"),
+          ],
+        });
+        const { container } = renderTable();
 
-      await dragPointerRowToTarget(container);
-      await waitForReorderCall([2, THIRD_NOTE_ID, 1]);
-      await expectMovedRowFocused(container);
+        await dragPointerRowToTarget(container);
+        await waitForReorderCall([2, THIRD_NOTE_ID, 1]);
+        await expectMovedRowFocused(container);
+      });
     });
 
     test("alt+Down saves the new order and focus follows the moved row", async () => {
       expect.hasAssertions();
 
-      const user = userEvent.setup(),
-        { container } = renderTableWithNotes();
+      await runWithSetupModule(setupTest, async () => {
+        const user = userEvent.setup(),
+          { container } = renderTableWithNotes();
 
-      await screen.findByText("AAAA");
-      await expectFirstRowReorderShortcut(container);
+        await screen.findByText("AAAA");
+        await expectFirstRowReorderShortcut(container);
 
-      await user.keyboard("{Alt>}{ArrowDown}{/Alt}");
+        await user.keyboard("{Alt>}{ArrowDown}{/Alt}");
 
-      expectMovedAltDownState(container);
-      await waitForLastReorder([2, 1, THIRD_NOTE_ID]);
+        expectMovedAltDownState(container);
+        await waitForLastReorder([2, 1, THIRD_NOTE_ID]);
 
-      expect(reorderNotes).toHaveBeenCalledTimes(1);
-      expect(rowFor(container, "AAAA")).toHaveFocus();
+        expect(reorderNotes).toHaveBeenCalledTimes(1);
+        expect(rowFor(container, "AAAA")).toHaveFocus();
+      });
     });
 
     test("alt+Up saves the new order and keeps the cursor on the moved row", async () => {
       expect.hasAssertions();
 
-      const user = userEvent.setup(),
-        { container } = renderTable();
+      await runWithSetupModule(setupTest, async () => {
+        const user = userEvent.setup(),
+          { container } = renderTable();
 
-      await screen.findByText("CCCC");
-      await focusRow(container, "CCCC");
+        await screen.findByText("CCCC");
+        await focusRow(container, "CCCC");
 
-      await user.keyboard("{Alt>}{ArrowUp}{/Alt}");
+        await user.keyboard("{Alt>}{ArrowUp}{/Alt}");
 
-      expect(rowDenominations(container)).toStrictEqual([
-        "AAAA",
-        "CCCC",
-        "BBBB",
-      ]);
-      expect(rowFor(container, "CCCC")).toHaveFocus();
+        expect(rowDenominations(container)).toStrictEqual([
+          "AAAA",
+          "CCCC",
+          "BBBB",
+        ]);
+        expect(rowFor(container, "CCCC")).toHaveFocus();
 
-      await waitFor(() => {
-        expect(reorderNotes).toHaveBeenCalledWith([1, THIRD_NOTE_ID, 2], 1);
+        await waitFor(() => {
+          expect(reorderNotes).toHaveBeenCalledWith([1, THIRD_NOTE_ID, 2], 1);
+        });
+
+        expect(reorderNotes).toHaveBeenCalledTimes(1);
       });
-
-      expect(reorderNotes).toHaveBeenCalledTimes(1);
     });
 
     test("a gapped selection refuses the keyboard move and announces why", async () => {
       expect.hasAssertions();
 
-      const user = userEvent.setup(),
-        { container } = renderTableWithNotes(sampleFiveNotes());
+      await runWithSetupModule(setupTest, async () => {
+        const user = userEvent.setup(),
+          { container } = renderTableWithNotes(sampleFiveNotes());
 
-      await screen.findByText("AAAA");
-      await expectGappedSelectionMoveRefused(container, user);
+        await screen.findByText("AAAA");
+        await expectGappedSelectionMoveRefused(container, user);
+      });
     });
 
     test("the run moves past a neighbour as one block", async () => {
       expect.hasAssertions();
 
-      const user = userEvent.setup(),
-        { container } = renderTableWithNotes(sampleFiveNotes());
+      await runWithSetupModule(setupTest, async () => {
+        const user = userEvent.setup(),
+          { container } = renderTableWithNotes(sampleFiveNotes());
 
-      await screen.findByText("AAAA");
-      await selectRangeAndMoveDown(container, user);
+        await screen.findByText("AAAA");
+        await selectRangeAndMoveDown(container, user);
 
-      expect(rowDenominations(container)).toStrictEqual([
-        "AAAA",
-        "DDDD",
-        "BBBB",
-        "CCCC",
-        "EEEE",
-      ]);
-      expect(rowFor(container, "CCCC")).toHaveFocus();
+        expect(rowDenominations(container)).toStrictEqual([
+          "AAAA",
+          "DDDD",
+          "BBBB",
+          "CCCC",
+          "EEEE",
+        ]);
+        expect(rowFor(container, "CCCC")).toHaveFocus();
 
-      await waitForReorderCall([
-        1,
-        FOURTH_NOTE_ID,
-        2,
-        THIRD_NOTE_ID,
-        FIFTH_NOTE_ID,
-      ]);
+        await waitForReorderCall([
+          1,
+          FOURTH_NOTE_ID,
+          2,
+          THIRD_NOTE_ID,
+          FIFTH_NOTE_ID,
+        ]);
 
-      expect(reorderNotes).toHaveBeenCalledTimes(1);
+        expect(reorderNotes).toHaveBeenCalledTimes(1);
+      });
     });
 
     test("a run at either edge is a no-op with no request", async () => {
       expect.hasAssertions();
 
-      const user = userEvent.setup(),
-        { container } = renderTable();
+      await runWithSetupModule(setupTest, async () => {
+        const user = userEvent.setup(),
+          { container } = renderTable();
 
-      await screen.findByText("AAAA");
-      await focusRow(container, "AAAA");
-      await user.keyboard("{Alt>}{ArrowUp}{/Alt}");
+        await screen.findByText("AAAA");
+        await focusRow(container, "AAAA");
+        await user.keyboard("{Alt>}{ArrowUp}{/Alt}");
 
-      await focusRow(container, "CCCC");
-      await user.keyboard("{Alt>}{ArrowDown}{/Alt}");
+        await focusRow(container, "CCCC");
+        await user.keyboard("{Alt>}{ArrowDown}{/Alt}");
 
-      expect(reorderNotes).not.toHaveBeenCalled();
-      expect(rowDenominations(container)).toStrictEqual([
-        "AAAA",
-        "BBBB",
-        "CCCC",
-      ]);
+        expect(reorderNotes).not.toHaveBeenCalled();
+        expect(rowDenominations(container)).toStrictEqual([
+          "AAAA",
+          "BBBB",
+          "CCCC",
+        ]);
+      });
     });
   },
   registerNotesReorderTests3 = function registerNotesReorderTests3() {
     test("a filtered view refuses the move and announces why", async () => {
       expect.hasAssertions();
 
-      const user = userEvent.setup(),
-        { container } = renderTable();
+      await runWithSetupModule(setupTest, async () => {
+        const user = userEvent.setup(),
+          { container } = renderTable();
 
-      await screen.findByText("AAAA");
-      await chooseFilterField(user, "Denomination");
-      await user.type(
-        screen.getByRole("searchbox", { name: "Filter Denomination" }),
-        "AAAA{Enter}",
-      );
-      await focusRow(container, "AAAA");
-
-      await user.keyboard("{Alt>}{ArrowDown}{/Alt}");
-
-      expect(reorderNotes).not.toHaveBeenCalled();
-      expect(rowDenominations(container)).toStrictEqual(["AAAA"]);
-
-      await waitFor(() => {
-        expect(container.querySelector(".table-announcer")).toHaveTextContent(
-          "Clear filters to reorder",
+        await screen.findByText("AAAA");
+        await chooseFilterField(user, "Denomination");
+        await user.type(
+          screen.getByRole("searchbox", { name: "Filter Denomination" }),
+          "AAAA{Enter}",
         );
+        await focusRow(container, "AAAA");
+
+        await user.keyboard("{Alt>}{ArrowDown}{/Alt}");
+
+        expect(reorderNotes).not.toHaveBeenCalled();
+        expect(rowDenominations(container)).toStrictEqual(["AAAA"]);
+
+        await waitFor(() => {
+          expect(container.querySelector(".table-announcer")).toHaveTextContent(
+            "Clear filters to reorder",
+          );
+        });
       });
     });
 
     test("a non-default sort refuses the move and announces the sort hint", async () => {
       expect.hasAssertions();
 
-      const user = userEvent.setup(),
-        { container } = renderTable();
+      await runWithSetupModule(setupTest, async () => {
+        const user = userEvent.setup(),
+          { container } = renderTable();
 
-      await screen.findByText("AAAA");
-      await user.click(screen.getByRole("button", { name: "Company" }));
-      await focusRow(container, "AAAA");
+        await screen.findByText("AAAA");
+        await user.click(screen.getByRole("button", { name: "Company" }));
+        await focusRow(container, "AAAA");
 
-      await user.keyboard("{Alt>}{ArrowDown}{/Alt}");
+        await user.keyboard("{Alt>}{ArrowDown}{/Alt}");
 
-      expect(reorderNotes).not.toHaveBeenCalled();
-      expect(rowDenominations(container)).toStrictEqual([
-        "AAAA",
-        "BBBB",
-        "CCCC",
-      ]);
+        expect(reorderNotes).not.toHaveBeenCalled();
+        expect(rowDenominations(container)).toStrictEqual([
+          "AAAA",
+          "BBBB",
+          "CCCC",
+        ]);
 
-      await waitFor(() => {
-        expect(container.querySelector(".table-announcer")).toHaveTextContent(
-          "Sort by # ascending to reorder",
-        );
+        await waitFor(() => {
+          expect(container.querySelector(".table-announcer")).toHaveTextContent(
+            "Sort by # ascending to reorder",
+          );
+        });
       });
     });
 
     test("a failed keyboard save rolls the order back and says why", async () => {
       expect.hasAssertions();
 
-      const user = userEvent.setup(),
-        { rejectSave } = mockRejectableReorder(),
-        { container } = renderTable();
+      await runWithSetupModule(setupTest, async () => {
+        const user = userEvent.setup(),
+          { rejectSave } = mockRejectableReorder(),
+          { container } = renderTable();
 
-      await screen.findByText("AAAA");
-      await focusAndMoveDown(container, user, "AAAA");
+        await screen.findByText("AAAA");
+        await focusAndMoveDown(container, user, "AAAA");
 
-      // The optimistic move lands at once...
-      expect(rowDenominations(container)).toStrictEqual([
-        "BBBB",
-        "AAAA",
-        "CCCC",
-      ]);
+        // The optimistic move lands at once...
+        expect(rowDenominations(container)).toStrictEqual([
+          "BBBB",
+          "AAAA",
+          "CCCC",
+        ]);
 
-      await waitForReorderCall([2, 1, THIRD_NOTE_ID]);
+        await waitForReorderCall([2, 1, THIRD_NOTE_ID]);
 
-      expect(rowDenominations(container)).toStrictEqual([
-        "BBBB",
-        "AAAA",
-        "CCCC",
-      ]);
+        expect(rowDenominations(container)).toStrictEqual([
+          "BBBB",
+          "AAAA",
+          "CCCC",
+        ]);
 
-      // ...and the rejection restores the order from before the move.
-      await act(async () => {
-        rejectSave(new Error("Order could not be saved"));
+        // ...and the rejection restores the order from before the move.
+        await act(async () => {
+          rejectSave(new Error("Order could not be saved"));
+        });
+        await expectFailedKeyboardSaveRolledBack(container);
       });
-      await expectFailedKeyboardSaveRolledBack(container);
     });
 
     test("shift+Up/Down still leaves the order alone", async () => {
       expect.hasAssertions();
 
-      const user = userEvent.setup(),
-        { container } = renderTable();
+      await runWithSetupModule(setupTest, async () => {
+        const user = userEvent.setup(),
+          { container } = renderTable();
 
-      await screen.findByText("BBBB");
-      await focusRow(container, "BBBB");
+        await screen.findByText("BBBB");
+        await focusRow(container, "BBBB");
 
-      await user.keyboard("{Shift>}{ArrowDown}{/Shift}");
-      await user.keyboard("{Shift>}{ArrowUp}{/Shift}");
+        await user.keyboard("{Shift>}{ArrowDown}{/Shift}");
+        await user.keyboard("{Shift>}{ArrowUp}{/Shift}");
 
-      expect(reorderNotes).not.toHaveBeenCalled();
-      expect(rowDenominations(container)).toStrictEqual([
-        "AAAA",
-        "BBBB",
-        "CCCC",
-      ]);
-      expect(rowFor(container, "BBBB")).toHaveFocus();
+        expect(reorderNotes).not.toHaveBeenCalled();
+        expect(rowDenominations(container)).toStrictEqual([
+          "AAAA",
+          "BBBB",
+          "CCCC",
+        ]);
+        expect(rowFor(container, "BBBB")).toHaveFocus();
+      });
     });
 
     test("the row menu hides the move items when the view cannot reorder", async () => {
       expect.hasAssertions();
 
-      const user = userEvent.setup();
-      renderTable();
+      await runWithSetupModule(setupTest, async () => {
+        const user = userEvent.setup();
+        renderTable();
 
-      await screen.findByText("AAAA");
-      await user.click(screen.getByRole("button", { name: "Company" }));
-      await user.click(
-        screen.getByRole("button", { name: "Actions for AAAA" }),
-      );
+        await screen.findByText("AAAA");
+        await user.click(screen.getByRole("button", { name: "Company" }));
+        await user.click(
+          screen.getByRole("button", { name: "Actions for AAAA" }),
+        );
 
-      {
-        const menu = await screen.findByRole("menu", {
-          name: "Actions for AAAA",
-        });
+        {
+          const menu = await screen.findByRole("menu", {
+            name: "Actions for AAAA",
+          });
 
-        expect(
-          within(menu).queryByRole("menuitem", { name: "Move up" }),
-        ).not.toBeInTheDocument();
-        expect(
-          within(menu).queryByRole("menuitem", { name: "Move down" }),
-        ).not.toBeInTheDocument();
-      }
+          expect(
+            within(menu).queryByRole("menuitem", { name: "Move up" }),
+          ).not.toBeInTheDocument();
+          expect(
+            within(menu).queryByRole("menuitem", { name: "Move down" }),
+          ).not.toBeInTheDocument();
+        }
+      });
     });
 
     test("the row menu disables the edge moves and moves only its row", async () => {
       expect.hasAssertions();
 
-      const user = userEvent.setup(),
-        { container } = renderTableWithNotes(sampleFiveNotes());
+      await runWithSetupModule(setupTest, async () => {
+        const user = userEvent.setup(),
+          { container } = renderTableWithNotes(sampleFiveNotes());
 
-      await screen.findByText("AAAA");
-      await expectFirstRowMenuEdgeState(user);
-      await moveRowViaMenu(container, user);
+        await screen.findByText("AAAA");
+        await expectFirstRowMenuEdgeState(user);
+        await moveRowViaMenu(container, user);
 
-      expect(screen.getByLabelText("Select BBBB")).toBeChecked();
-      expect(screen.getByLabelText("Select CCCC")).toBeChecked();
+        expect(screen.getByLabelText("Select BBBB")).toBeChecked();
+        expect(screen.getByLabelText("Select CCCC")).toBeChecked();
 
-      expectBulkBarMovesDisabled();
+        expectBulkBarMovesDisabled();
 
-      await waitForReorderCall([
-        1,
-        2,
-        FOURTH_NOTE_ID,
-        THIRD_NOTE_ID,
-        FIFTH_NOTE_ID,
-      ]);
+        await waitForReorderCall([
+          1,
+          2,
+          FOURTH_NOTE_ID,
+          THIRD_NOTE_ID,
+          FIFTH_NOTE_ID,
+        ]);
 
-      expect(reorderNotes).toHaveBeenCalledTimes(1);
+        expect(reorderNotes).toHaveBeenCalledTimes(1);
+      });
     });
 
     test("the menu on a row outside the selection moves that row alone", async () => {
       expect.hasAssertions();
 
-      const user = userEvent.setup(),
-        { container } = renderTableWithNotes(sampleFiveNotes());
+      await runWithSetupModule(setupTest, async () => {
+        const user = userEvent.setup(),
+          { container } = renderTableWithNotes(sampleFiveNotes());
 
-      await screen.findByText("AAAA");
-      await user.click(screen.getByLabelText("Select BBBB"));
-      await user.click(screen.getByLabelText("Select CCCC"));
-      await moveRowThroughMenu(user, "EEEE", "Move up");
+        await screen.findByText("AAAA");
+        await user.click(screen.getByLabelText("Select BBBB"));
+        await user.click(screen.getByLabelText("Select CCCC"));
+        await moveRowThroughMenu(user, "EEEE", "Move up");
 
-      expect(rowDenominations(container)).toStrictEqual([
-        "AAAA",
-        "BBBB",
-        "CCCC",
-        "EEEE",
-        "DDDD",
-      ]);
+        expect(rowDenominations(container)).toStrictEqual([
+          "AAAA",
+          "BBBB",
+          "CCCC",
+          "EEEE",
+          "DDDD",
+        ]);
 
-      await waitForReorderCall([
-        1,
-        2,
-        THIRD_NOTE_ID,
-        FIFTH_NOTE_ID,
-        FOURTH_NOTE_ID,
-      ]);
+        await waitForReorderCall([
+          1,
+          2,
+          THIRD_NOTE_ID,
+          FIFTH_NOTE_ID,
+          FOURTH_NOTE_ID,
+        ]);
 
-      expect(reorderNotes).toHaveBeenCalledTimes(1);
+        expect(reorderNotes).toHaveBeenCalledTimes(1);
+      });
     });
 
     test("the bulk bar moves a contiguous selection as one block", async () => {
       expect.hasAssertions();
 
-      const user = userEvent.setup(),
-        { container } = renderTableWithNotes(sampleFiveNotes());
+      await runWithSetupModule(setupTest, async () => {
+        const user = userEvent.setup(),
+          { container } = renderTableWithNotes(sampleFiveNotes());
 
-      await screen.findByText("AAAA");
-      await selectAndBulkMoveDown(container, user);
-      await waitForReorderCall([
-        1,
-        FOURTH_NOTE_ID,
-        2,
-        THIRD_NOTE_ID,
-        FIFTH_NOTE_ID,
-      ]);
+        await screen.findByText("AAAA");
+        await selectAndBulkMoveDown(container, user);
+        await waitForReorderCall([
+          1,
+          FOURTH_NOTE_ID,
+          2,
+          THIRD_NOTE_ID,
+          FIFTH_NOTE_ID,
+        ]);
 
-      expect(reorderNotes).toHaveBeenCalledTimes(1);
+        expect(reorderNotes).toHaveBeenCalledTimes(1);
+      });
     });
 
     test("the bulk move stays mounted and focused while the save is in flight", async () => {
       expect.hasAssertions();
 
-      const user = userEvent.setup(),
-        { resolveNextSave } = mockDeferredBulkReorder(sampleFiveNotes()),
-        { container } = renderTable();
+      await runWithSetupModule(setupTest, async () => {
+        const user = userEvent.setup(),
+          { resolveNextSave } = mockDeferredBulkReorder(sampleFiveNotes()),
+          { container } = renderTable();
 
-      await screen.findByText("AAAA");
-      await user.click(screen.getByLabelText("Select BBBB"));
-      await user.click(screen.getByLabelText("Select CCCC"));
-      await bulkMoveDownWhileSaving(container, user, resolveNextSave);
+        await screen.findByText("AAAA");
+        await user.click(screen.getByLabelText("Select BBBB"));
+        await user.click(screen.getByLabelText("Select CCCC"));
+        await bulkMoveDownWhileSaving(container, user, resolveNextSave);
+      });
     });
 
     test("the bulk bar refuses a gapped selection", async () => {
       expect.hasAssertions();
 
-      const user = userEvent.setup(),
-        { container } = renderTableWithNotes(sampleFiveNotes());
+      await runWithSetupModule(setupTest, async () => {
+        const user = userEvent.setup(),
+          { container } = renderTableWithNotes(sampleFiveNotes());
 
-      await screen.findByText("AAAA");
-      await user.click(screen.getByLabelText("Select AAAA"));
-      await user.click(screen.getByLabelText("Select CCCC"));
-      expectGappedBulkBarDisabled();
+        await screen.findByText("AAAA");
+        await user.click(screen.getByLabelText("Select AAAA"));
+        await user.click(screen.getByLabelText("Select CCCC"));
+        expectGappedBulkBarDisabled();
 
-      expect(reorderNotes).not.toHaveBeenCalled();
-      expect(rowDenominations(container)).toStrictEqual([
-        "AAAA",
-        "BBBB",
-        "CCCC",
-        "DDDD",
-        "EEEE",
-      ]);
+        expect(reorderNotes).not.toHaveBeenCalled();
+        expect(rowDenominations(container)).toStrictEqual([
+          "AAAA",
+          "BBBB",
+          "CCCC",
+          "DDDD",
+          "EEEE",
+        ]);
+      });
     });
   },
   registerNotesReorderTests4 = function registerNotesReorderTests4() {
     test("the bulk bar disables the move that is already at the edge", async () => {
       expect.hasAssertions();
 
-      const user = userEvent.setup(),
-        { container } = renderTable();
+      await runWithSetupModule(setupTest, async () => {
+        const user = userEvent.setup(),
+          { container } = renderTable();
 
-      await screen.findByText("AAAA");
-      await user.click(screen.getByLabelText("Select AAAA"));
-      await user.click(screen.getByLabelText("Select BBBB"));
-      expectBulkTopEdgeDisabled();
+        await screen.findByText("AAAA");
+        await user.click(screen.getByLabelText("Select AAAA"));
+        await user.click(screen.getByLabelText("Select BBBB"));
+        expectBulkTopEdgeDisabled();
 
-      expect(reorderNotes).not.toHaveBeenCalled();
-      expect(rowDenominations(container)).toStrictEqual([
-        "AAAA",
-        "BBBB",
-        "CCCC",
-      ]);
+        expect(reorderNotes).not.toHaveBeenCalled();
+        expect(rowDenominations(container)).toStrictEqual([
+          "AAAA",
+          "BBBB",
+          "CCCC",
+        ]);
+      });
     });
 
     test("the bulk bar disables the move at the bottom edge", async () => {
       expect.hasAssertions();
 
-      const user = userEvent.setup(),
-        { container } = renderTableWithNotes(sampleFiveNotes());
+      await runWithSetupModule(setupTest, async () => {
+        const user = userEvent.setup(),
+          { container } = renderTableWithNotes(sampleFiveNotes());
 
-      await screen.findByText("AAAA");
-      await user.click(screen.getByLabelText("Select DDDD"));
-      await user.click(screen.getByLabelText("Select EEEE"));
-      expectBulkBottomEdgeDisabled();
+        await screen.findByText("AAAA");
+        await user.click(screen.getByLabelText("Select DDDD"));
+        await user.click(screen.getByLabelText("Select EEEE"));
+        expectBulkBottomEdgeDisabled();
 
-      expect(reorderNotes).not.toHaveBeenCalled();
-      expect(rowDenominations(container)).toStrictEqual([
-        "AAAA",
-        "BBBB",
-        "CCCC",
-        "DDDD",
-        "EEEE",
-      ]);
+        expect(reorderNotes).not.toHaveBeenCalled();
+        expect(rowDenominations(container)).toStrictEqual([
+          "AAAA",
+          "BBBB",
+          "CCCC",
+          "DDDD",
+          "EEEE",
+        ]);
+      });
     });
 
     test("the bulk bar hides its move buttons when the view cannot reorder", async () => {
       expect.hasAssertions();
 
-      const user = userEvent.setup();
-      renderTable();
+      await runWithSetupModule(setupTest, async () => {
+        const user = userEvent.setup();
+        renderTable();
 
-      await screen.findByText("AAAA");
-      await user.click(screen.getByRole("button", { name: "Company" }));
-      await user.click(screen.getByLabelText("Select AAAA"));
+        await screen.findByText("AAAA");
+        await user.click(screen.getByRole("button", { name: "Company" }));
+        await user.click(screen.getByLabelText("Select AAAA"));
 
-      {
-        const bar = screen.getByRole("region", { name: "Selection actions" });
+        {
+          const bar = screen.getByRole("region", { name: "Selection actions" });
 
-        expect(
-          within(bar).queryByRole("button", { name: /^Move 1 selected note/ }),
-        ).not.toBeInTheDocument();
-      }
+          expect(
+            within(bar).queryByRole("button", {
+              name: /^Move 1 selected note/,
+            }),
+          ).not.toBeInTheDocument();
+        }
+      });
     });
 
     test("an open row menu keeps its keys instead of reordering the row", async () => {
       expect.hasAssertions();
 
-      const user = userEvent.setup(),
-        { container } = renderTable();
+      await runWithSetupModule(setupTest, async () => {
+        const user = userEvent.setup(),
+          { container } = renderTable();
 
-      await screen.findByText("AAAA");
-      await openRowMenuAndRefocusTrigger(user);
-      await user.keyboard("{Alt>}{ArrowDown}{/Alt}");
+        await screen.findByText("AAAA");
+        await openRowMenuAndRefocusTrigger(user);
+        await user.keyboard("{Alt>}{ArrowDown}{/Alt}");
 
-      expect(reorderNotes).not.toHaveBeenCalled();
-      expect(rowDenominations(container)).toStrictEqual([
-        "AAAA",
-        "BBBB",
-        "CCCC",
-      ]);
+        expect(reorderNotes).not.toHaveBeenCalled();
+        expect(rowDenominations(container)).toStrictEqual([
+          "AAAA",
+          "BBBB",
+          "CCCC",
+        ]);
+      });
     });
 
     test("a burst of key presses saves once after the last move", async () => {
       expect.hasAssertions();
 
-      const { container } = renderTableWithNotes(sampleFiveNotes());
+      await runWithSetupModule(setupTest, async () => {
+        const { container } = renderTableWithNotes(sampleFiveNotes());
 
-      await screen.findByText("AAAA");
-      await burstMoveDown(container);
+        await screen.findByText("AAAA");
+        await burstMoveDown(container);
 
-      expect(rowDenominations(container)).toStrictEqual([
-        "BBBB",
-        "CCCC",
-        "AAAA",
-        "DDDD",
-        "EEEE",
-      ]);
+        expect(rowDenominations(container)).toStrictEqual([
+          "BBBB",
+          "CCCC",
+          "AAAA",
+          "DDDD",
+          "EEEE",
+        ]);
 
-      await waitForReorderCall([
-        2,
-        THIRD_NOTE_ID,
-        1,
-        FOURTH_NOTE_ID,
-        FIFTH_NOTE_ID,
-      ]);
+        await waitForReorderCall([
+          2,
+          THIRD_NOTE_ID,
+          1,
+          FOURTH_NOTE_ID,
+          FIFTH_NOTE_ID,
+        ]);
 
-      expect(reorderNotes).toHaveBeenCalledTimes(1);
+        expect(reorderNotes).toHaveBeenCalledTimes(1);
+      });
     });
 
     test("a move queued behind an in-flight save still lands", async () => {
       expect.hasAssertions();
 
-      const user = userEvent.setup(),
-        { container, resolvers } = setupQueuedReorder();
+      await runWithSetupModule(setupTest, async () => {
+        const user = userEvent.setup(),
+          { container, resolvers } = setupQueuedReorder();
 
-      await screen.findByText("AAAA");
-      await focusAndMoveDown(container, user, "AAAA");
-      await waitForReorderCall([2, 1, THIRD_NOTE_ID, FOURTH_NOTE_ID]);
-      await queueSecondMove(user, container);
-      await resolveQueuedReorderAndExpect(container, resolvers, [
-        2,
-        THIRD_NOTE_ID,
-        1,
-        FOURTH_NOTE_ID,
-      ]);
-      await finishQueuedReorder(container, resolvers, [
-        "BBBB",
-        "CCCC",
-        "AAAA",
-        "DDDD",
-      ]);
+        await screen.findByText("AAAA");
+        await focusAndMoveDown(container, user, "AAAA");
+        await waitForReorderCall([2, 1, THIRD_NOTE_ID, FOURTH_NOTE_ID]);
+        await queueSecondMove(user, container);
+        await resolveQueuedReorderAndExpect(container, resolvers, [
+          2,
+          THIRD_NOTE_ID,
+          1,
+          FOURTH_NOTE_ID,
+        ]);
+        await finishQueuedReorder(container, resolvers, [
+          "BBBB",
+          "CCCC",
+          "AAAA",
+          "DDDD",
+        ]);
 
-      expect(reorderNotes).toHaveBeenCalledTimes(2);
+        expect(reorderNotes).toHaveBeenCalledTimes(2);
+      });
     });
   };
 
@@ -1632,29 +1734,6 @@ class FakeResizeObserver {
 }
 
 describe("notes table row reordering", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-    localStorage.clear();
-    vi.stubGlobal("ResizeObserver", FakeResizeObserver);
-    getBoundingClientRectSpy = vi
-      .spyOn(HTMLElement.prototype, "getBoundingClientRect")
-      .mockReturnValue({
-        bottom: 600,
-        height: 600,
-        left: 0,
-        right: 1000,
-        toJSON: () => ({}),
-        top: 0,
-        width: 1000,
-        x: 0,
-        y: 0,
-      });
-    vi.mocked(getNotes).mockResolvedValue({
-      notes: sampleNotes(),
-    });
-    vi.mocked(reorderNotes).mockResolvedValue({ notes: [] });
-  });
-
   registerNotesReorderTests1();
   registerNotesReorderTests2();
   registerNotesReorderTests3();

@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, test, vi } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 import apiModule from "./api";
 import textValue from "./text";
 
@@ -17,10 +17,6 @@ const HTTP_OK = 200,
   };
 
 describe("updateNotesOwned", () => {
-  afterEach(() => {
-    vi.unstubAllGlobals();
-  });
-
   test("posts the ids and the flag to the scoped bulk route", async () => {
     expect.hasAssertions();
 

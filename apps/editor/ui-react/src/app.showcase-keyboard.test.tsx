@@ -9,12 +9,13 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
-import { beforeEach, describe, expect, test, vi } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 import apiModule from "./lib/api";
 import appModule from "./app";
 import collectionsModule from "./lib/collections";
 import fixturesModule from "./test/fixtures";
 import routesModule from "./lib/routes";
+import runWithSetupModule from "./test/run-with-setup";
 import showcasesModule from "./lib/showcases";
 import userEvent from "@testing-library/user-event";
 
@@ -356,305 +357,329 @@ const NOTE_WITH_BACK_ID = 100,
     );
     return await screen.findByLabelText("Showcase name");
   },
-  registerTestHooks = function registerTestHooks(): void {
-    beforeEach(() => {
-      vi.clearAllMocks();
-      localStorage.clear();
-      vi.mocked(getHealth).mockResolvedValue({ connected: true });
-      vi.mocked(getCollections).mockResolvedValue({
-        collections: [makeCollection({ id: 1, name: "Default" })],
-      });
-      vi.mocked(getShowcases).mockResolvedValue({
-        showcases: [makeShowcase({ id: 1, name: "My showcase" })],
-      });
-      vi.mocked(getCategories).mockResolvedValue({ categories: [] });
-      vi.mocked(getAllNotes).mockResolvedValue({ notes: [] });
-      vi.mocked(getShowcaseTree).mockResolvedValue({
-        nodes: summerTree(),
-        showcase_id: 1,
-      });
+  setupTest = function setupTest(): void {
+    vi.clearAllMocks();
+    localStorage.clear();
+    vi.mocked(getHealth).mockResolvedValue({ connected: true });
+    vi.mocked(getCollections).mockResolvedValue({
+      collections: [makeCollection({ id: 1, name: "Default" })],
+    });
+    vi.mocked(getShowcases).mockResolvedValue({
+      showcases: [makeShowcase({ id: 1, name: "My showcase" })],
+    });
+    vi.mocked(getCategories).mockResolvedValue({ categories: [] });
+    vi.mocked(getAllNotes).mockResolvedValue({ notes: [] });
+    vi.mocked(getShowcaseTree).mockResolvedValue({
+      nodes: summerTree(),
+      showcase_id: 1,
     });
   };
 
 describe("moving card focus", () => {
-  registerTestHooks();
-
   test("the arrow keys walk the cards in grid order", async () => {
     expect.hasAssertions();
 
-    renderAt(SHOWCASE_ROUTES.showcase(1));
-    const { note, sub } = await firstContentCards();
+    await runWithSetupModule(setupTest, async () => {
+      renderAt(SHOWCASE_ROUTES.showcase(1));
+      const { note, sub } = await firstContentCards();
 
-    fireEvent.keyDown(document.body, { key: "ArrowDown" });
+      fireEvent.keyDown(document.body, { key: "ArrowDown" });
 
-    expect(note).toHaveFocus();
+      expect(note).toHaveFocus();
 
-    fireEvent.keyDown(document.body, { key: "ArrowDown" });
+      fireEvent.keyDown(document.body, { key: "ArrowDown" });
 
-    expect(sub).toHaveFocus();
+      expect(sub).toHaveFocus();
 
-    fireEvent.keyDown(document.body, { key: "ArrowUp" });
+      fireEvent.keyDown(document.body, { key: "ArrowUp" });
 
-    expect(note).toHaveFocus();
+      expect(note).toHaveFocus();
+    });
   });
 
   test("h/j/k/l move the focus like the arrow keys", async () => {
     expect.hasAssertions();
 
-    renderAt(SHOWCASE_ROUTES.showcase(1));
-    const { note, sub } = await firstContentCards();
+    await runWithSetupModule(setupTest, async () => {
+      renderAt(SHOWCASE_ROUTES.showcase(1));
+      const { note, sub } = await firstContentCards();
 
-    fireEvent.keyDown(document.body, { key: "j" });
+      fireEvent.keyDown(document.body, { key: "j" });
 
-    expect(note).toHaveFocus();
+      expect(note).toHaveFocus();
 
-    fireEvent.keyDown(document.body, { key: "l" });
+      fireEvent.keyDown(document.body, { key: "l" });
 
-    expect(sub).toHaveFocus();
+      expect(sub).toHaveFocus();
 
-    fireEvent.keyDown(document.body, { key: "k" });
+      fireEvent.keyDown(document.body, { key: "k" });
 
-    expect(note).toHaveFocus();
+      expect(note).toHaveFocus();
+    });
   });
 
   test("the Home and End keys focus the first card and the last add tile", async () => {
     expect.hasAssertions();
 
-    renderAt(SHOWCASE_ROUTES.showcase(1));
-    const { note } = await firstContentCards();
+    await runWithSetupModule(setupTest, async () => {
+      renderAt(SHOWCASE_ROUTES.showcase(1));
+      const { note } = await firstContentCards();
 
-    fireEvent.keyDown(document.body, { key: "End" });
+      fireEvent.keyDown(document.body, { key: "End" });
 
-    expect(screen.getByRole("button", { name: "New category" })).toHaveFocus();
+      expect(
+        screen.getByRole("button", { name: "New category" }),
+      ).toHaveFocus();
 
-    fireEvent.keyDown(document.body, { key: "Home" });
+      fireEvent.keyDown(document.body, { key: "Home" });
 
-    expect(note).toHaveFocus();
+      expect(note).toHaveFocus();
+    });
   });
 
   test("page down and page up move by a screen of rows", async () => {
     expect.hasAssertions();
 
-    const cards = await setupManyNotesView();
-    act(() => (cards[0] as HTMLElement).focus());
+    await runWithSetupModule(setupTest, async () => {
+      const cards = await setupManyNotesView();
+      act(() => (cards[0] as HTMLElement).focus());
 
-    fireEvent.keyDown(document.body, { key: "PageDown" });
+      fireEvent.keyDown(document.body, { key: "PageDown" });
 
-    expect(cards[PAGE_DOWN_CARD_INDEX]).toHaveFocus();
+      expect(cards[PAGE_DOWN_CARD_INDEX]).toHaveFocus();
 
-    fireEvent.keyDown(document.body, { key: "PageUp" });
+      fireEvent.keyDown(document.body, { key: "PageUp" });
 
-    expect(cards[0]).toHaveFocus();
+      expect(cards[0]).toHaveFocus();
+    });
   });
 });
 
 describe("opening the focused card", () => {
-  registerTestHooks();
-
   test("enter opens a focused grouping card", async () => {
     expect.hasAssertions();
 
-    renderAt(SHOWCASE_ROUTES.showcase(1));
-    const sub = await screen.findByRole("button", {
-      name: "Open grouping Sub",
+    await runWithSetupModule(setupTest, async () => {
+      renderAt(SHOWCASE_ROUTES.showcase(1));
+      const sub = await screen.findByRole("button", {
+        name: "Open grouping Sub",
+      });
+
+      act(() => sub.focus());
+      await userEvent.keyboard("{Enter}");
+
+      await waitFor(() => expect(search()).toBe("?node=20"));
     });
-
-    act(() => sub.focus());
-    await userEvent.keyboard("{Enter}");
-
-    await waitFor(() => expect(search()).toBe("?node=20"));
   });
 
   test("the Enter and Space keys open the preview on a note card", async () => {
     expect.hasAssertions();
 
-    renderAt(SHOWCASE_ROUTES.showcase(1));
-    const card = await screen.findByRole("button", { name: "1917 · 1 leu" });
-    await openPreviewWithKey(card, "{Enter}");
+    await runWithSetupModule(setupTest, async () => {
+      renderAt(SHOWCASE_ROUTES.showcase(1));
+      const card = await screen.findByRole("button", { name: "1917 · 1 leu" });
+      await openPreviewWithKey(card, "{Enter}");
 
-    await expect(
-      screen.findByRole("button", { name: "Close preview" }),
-    ).resolves.toBeInTheDocument();
+      await expect(
+        screen.findByRole("button", { name: "Close preview" }),
+      ).resolves.toBeInTheDocument();
 
-    await userEvent.click(
-      screen.getByRole("button", { name: "Close preview" }),
-    );
+      await userEvent.click(
+        screen.getByRole("button", { name: "Close preview" }),
+      );
 
-    await waitFor(() => expect(search()).toBe(""));
+      await waitFor(() => expect(search()).toBe(""));
 
-    await openPreviewWithKey(card, " ");
+      await openPreviewWithKey(card, " ");
 
-    act(() => card.blur());
+      act(() => card.blur());
+    });
   });
 });
 
 describe("escape and focus restoration", () => {
-  registerTestHooks();
-
   test("escape clears the card focus, then goes up a level", async () => {
     expect.hasAssertions();
 
-    const deep = await openDeepGrouping();
-    fireEvent.keyDown(document.body, { key: "Escape" });
+    await runWithSetupModule(setupTest, async () => {
+      const deep = await openDeepGrouping();
+      fireEvent.keyDown(document.body, { key: "Escape" });
 
-    expect(deep).not.toHaveFocus();
-    expect(search()).toBe("?node=20");
+      expect(deep).not.toHaveFocus();
+      expect(search()).toBe("?node=20");
 
-    fireEvent.keyDown(document.body, { key: "Escape" });
+      fireEvent.keyDown(document.body, { key: "Escape" });
 
-    await waitFor(() => expect(search()).toBe(""));
+      await waitFor(() => expect(search()).toBe(""));
 
-    await expect(
-      screen.findByRole("button", { name: "Open grouping Sub" }),
-    ).resolves.toHaveFocus();
+      await expect(
+        screen.findByRole("button", { name: "Open grouping Sub" }),
+      ).resolves.toHaveFocus();
+    });
   });
 
   test("the breadcrumb restores focus to the card you left", async () => {
     expect.hasAssertions();
 
-    renderAt(SHOWCASE_ROUTES.showcase(1));
+    await runWithSetupModule(setupTest, async () => {
+      renderAt(SHOWCASE_ROUTES.showcase(1));
 
-    await userEvent.click(
-      await screen.findByRole("button", { name: "Open grouping Sub" }),
-    );
-    await screen.findByRole("button", { name: "1930 · 10 lei" });
+      await userEvent.click(
+        await screen.findByRole("button", { name: "Open grouping Sub" }),
+      );
+      await screen.findByRole("button", { name: "1930 · 10 lei" });
 
-    const breadcrumb = screen.getByRole("navigation", {
-      name: "Showcase breadcrumb",
+      const breadcrumb = screen.getByRole("navigation", {
+        name: "Showcase breadcrumb",
+      });
+      await userEvent.click(within(breadcrumb).getByText("My showcase"));
+
+      await waitFor(() =>
+        expect(
+          screen.getByRole("button", { name: "Open grouping Sub" }),
+        ).toHaveFocus(),
+      );
     });
-    await userEvent.click(within(breadcrumb).getByText("My showcase"));
-
-    await waitFor(() =>
-      expect(
-        screen.getByRole("button", { name: "Open grouping Sub" }),
-      ).toHaveFocus(),
-    );
   });
 });
 
 describe("keyboard add and menus", () => {
-  registerTestHooks();
-
   test("a opens the merged add dialog after the focused card", async () => {
     expect.hasAssertions();
 
-    renderAt(SHOWCASE_ROUTES.showcase(1));
-    const sub = await screen.findByRole("button", {
-      name: "Open grouping Sub",
-    });
-
-    act(() => sub.focus());
-    fireEvent.keyDown(document.body, { key: "a" });
-
-    {
-      const dialog = await screen.findByRole("dialog", {
-        name: "Add to “Summer”",
+    await runWithSetupModule(setupTest, async () => {
+      renderAt(SHOWCASE_ROUTES.showcase(1));
+      const sub = await screen.findByRole("button", {
+        name: "Open grouping Sub",
       });
 
-      expect(dialog).toHaveTextContent("after the chosen item");
-    }
+      act(() => sub.focus());
+      fireEvent.keyDown(document.body, { key: "a" });
+
+      {
+        const dialog = await screen.findByRole("dialog", {
+          name: "Add to “Summer”",
+        });
+
+        expect(dialog).toHaveTextContent("after the chosen item");
+      }
+    });
   });
 
   test("an open dialog disables the card shortcuts", async () => {
     expect.hasAssertions();
 
-    renderAt(SHOWCASE_ROUTES.showcase(1));
-    const { note } = await firstContentCards();
-    await openSummerAddDialog(note);
+    await runWithSetupModule(setupTest, async () => {
+      renderAt(SHOWCASE_ROUTES.showcase(1));
+      const { note } = await firstContentCards();
+      await openSummerAddDialog(note);
 
-    fireEvent.keyDown(document.body, { key: "ArrowDown" });
+      fireEvent.keyDown(document.body, { key: "ArrowDown" });
 
-    // Focus stayed in the dialog; the grid did not move.
-    expect(note).not.toHaveFocus();
-    expect(screen.getByRole("dialog")).toBeInTheDocument();
+      // Focus stayed in the dialog; the grid did not move.
+      expect(note).not.toHaveFocus();
+      expect(screen.getByRole("dialog")).toBeInTheDocument();
+    });
   });
 
   test("/ focuses the picker's filter field inside the add dialog", async () => {
     expect.hasAssertions();
 
-    renderAt(SHOWCASE_ROUTES.showcase(1));
-    await screen.findByRole("button", { name: "Open grouping Sub" });
+    await runWithSetupModule(setupTest, async () => {
+      renderAt(SHOWCASE_ROUTES.showcase(1));
+      await screen.findByRole("button", { name: "Open grouping Sub" });
 
-    const summer = screen.getByRole("region", { name: "Category Summer" });
-    await userEvent.click(
-      within(summer).getByRole("button", { name: "Add a note or placeholder" }),
-    );
-    {
-      const dialog = await screen.findByRole("dialog", {
-          name: "Add to “Summer”",
+      const summer = screen.getByRole("region", { name: "Category Summer" });
+      await userEvent.click(
+        within(summer).getByRole("button", {
+          name: "Add a note or placeholder",
         }),
-        done = within(dialog).getByRole("button", {
-          name: "Close add dialog",
-        });
-      act(() => done.focus());
+      );
+      {
+        const dialog = await screen.findByRole("dialog", {
+            name: "Add to “Summer”",
+          }),
+          done = within(dialog).getByRole("button", {
+            name: "Close add dialog",
+          });
+        act(() => done.focus());
 
-      fireEvent.keyDown(done, { key: "/" });
+        fireEvent.keyDown(done, { key: "/" });
 
-      expect(
-        within(dialog).getByRole("searchbox", { name: "Filter Catalog" }),
-      ).toHaveFocus();
-    }
+        expect(
+          within(dialog).getByRole("searchbox", { name: "Filter Catalog" }),
+        ).toHaveFocus();
+      }
+    });
   });
 
   test("the item menu opens by keyboard and returns focus to its trigger", async () => {
     expect.hasAssertions();
 
-    renderAt(SHOWCASE_ROUTES.showcase(1));
-    const trigger = await screen.findByRole("button", {
-      name: "Actions for Sub",
+    await runWithSetupModule(setupTest, async () => {
+      renderAt(SHOWCASE_ROUTES.showcase(1));
+      const trigger = await screen.findByRole("button", {
+        name: "Actions for Sub",
+      });
+
+      act(() => trigger.focus());
+      await userEvent.keyboard("{Enter}");
+      {
+        const menu = await screen.findByRole("menu", {
+          name: "Actions for Sub",
+        });
+
+        expect(within(menu).getAllByRole("menuitem").length).toBeGreaterThan(0);
+      }
+
+      await userEvent.keyboard("{Escape}");
+
+      expect(trigger).toHaveFocus();
     });
-
-    act(() => trigger.focus());
-    await userEvent.keyboard("{Enter}");
-    {
-      const menu = await screen.findByRole("menu", { name: "Actions for Sub" });
-
-      expect(within(menu).getAllByRole("menuitem").length).toBeGreaterThan(0);
-    }
-
-    await userEvent.keyboard("{Escape}");
-
-    expect(trigger).toHaveFocus();
   });
 });
 
 describe("header focus", () => {
-  registerTestHooks();
-
   test("down arrow in the showcase name moves focus to the first card", async () => {
     expect.hasAssertions();
 
-    const user = userEvent.setup();
-    renderAt(SHOWCASE_ROUTES.showcase(1));
-    {
-      const first = await screen.findByRole("button", { name: "1917 · 1 leu" });
-      await openShowcaseNameAndPressDown(user);
+    await runWithSetupModule(setupTest, async () => {
+      const user = userEvent.setup();
+      renderAt(SHOWCASE_ROUTES.showcase(1));
+      {
+        const first = await screen.findByRole("button", {
+          name: "1917 · 1 leu",
+        });
+        await openShowcaseNameAndPressDown(user);
 
-      expect(first).toHaveFocus();
-    }
+        expect(first).toHaveFocus();
+      }
+    });
   });
 
   test("an unchanged name cancels without renaming the showcase", async () => {
     expect.hasAssertions();
 
-    const user = userEvent.setup();
-    renderAt(SHOWCASE_ROUTES.showcase(1));
-    {
-      const field = await openShowcaseRename(user);
+    await runWithSetupModule(setupTest, async () => {
+      const user = userEvent.setup();
+      renderAt(SHOWCASE_ROUTES.showcase(1));
+      {
+        const field = await openShowcaseRename(user);
 
-      expect(field).toHaveValue("My showcase");
-    }
+        expect(field).toHaveValue("My showcase");
+      }
 
-    await user.click(screen.getByRole("button", { name: "Save" }));
+      await user.click(screen.getByRole("button", { name: "Save" }));
 
-    await expect(
-      screen.findByRole("button", {
-        name: "Rename showcase: My showcase",
-      }),
-    ).resolves.toBeInTheDocument();
-    expect(screen.queryByLabelText("Showcase name")).not.toBeInTheDocument();
-    expect(
-      screen.getByRole("link", { name: "My showcase" }),
-    ).toBeInTheDocument();
+      await expect(
+        screen.findByRole("button", {
+          name: "Rename showcase: My showcase",
+        }),
+      ).resolves.toBeInTheDocument();
+      expect(screen.queryByLabelText("Showcase name")).not.toBeInTheDocument();
+      expect(
+        screen.getByRole("link", { name: "My showcase" }),
+      ).toBeInTheDocument();
+    });
   });
 });

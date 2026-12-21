@@ -1,5 +1,5 @@
 import type { Note, ShowcaseNode } from "./types/domain";
-import { beforeEach, describe, expect, test, vi } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import apiModule from "./lib/api";
@@ -7,6 +7,7 @@ import appModule from "./app";
 import collectionsModule from "./lib/collections";
 import fixturesModule from "./test/fixtures";
 import routesModule from "./lib/routes";
+import runWithSetupModule from "./test/run-with-setup";
 import showcasesModule from "./lib/showcases";
 import userEvent from "@testing-library/user-event";
 
@@ -174,169 +175,177 @@ const note = function note(overrides: Partial<Note>): Note {
       within(dialog).getByRole("checkbox", { name: /2 lei · 1920/ }),
     );
   },
-  registerTestHooks = function registerTestHooks(): void {
-    beforeEach(() => {
-      vi.clearAllMocks();
-      localStorage.clear();
-      vi.mocked(getHealth).mockResolvedValue({ connected: true });
-      vi.mocked(getCollections).mockResolvedValue({
-        collections: [
-          makeCollection({ id: 1, name: "Kingdom" }),
-          makeCollection({ id: 2, name: "Inflation" }),
-        ],
-      });
-      vi.mocked(getShowcases).mockResolvedValue({
-        showcases: [makeShowcase({ id: 1, name: "My showcase" })],
-      });
-      vi.mocked(getCategories).mockResolvedValue({ categories: [] });
-      vi.mocked(getShowcaseTree).mockResolvedValue({
-        nodes: [categoryNode()],
-        showcase_id: 1,
-      });
-      vi.mocked(getAllNotes).mockImplementation(async (collections) => ({
-        notes: collections.flatMap((collection) => {
-          let value;
-          if (collection.id === 1) {
-            value = [NOTE_A, NOTE_B, NOTE_C];
-          } else {
-            value = [NOTE_D, NOTE_E];
-          }
-          return value.map((entry) => ({
-            ...entry,
-            collection_id: collection.id,
-            collection_name: collection.name,
-            collection_order: collection.id,
-          }));
-        }),
-      }));
-      vi.mocked(createShowcaseNode).mockResolvedValue({ nodes: [] });
+  setupTest = function setupTest(): void {
+    vi.clearAllMocks();
+    localStorage.clear();
+    vi.mocked(getHealth).mockResolvedValue({ connected: true });
+    vi.mocked(getCollections).mockResolvedValue({
+      collections: [
+        makeCollection({ id: 1, name: "Kingdom" }),
+        makeCollection({ id: 2, name: "Inflation" }),
+      ],
     });
+    vi.mocked(getShowcases).mockResolvedValue({
+      showcases: [makeShowcase({ id: 1, name: "My showcase" })],
+    });
+    vi.mocked(getCategories).mockResolvedValue({ categories: [] });
+    vi.mocked(getShowcaseTree).mockResolvedValue({
+      nodes: [categoryNode()],
+      showcase_id: 1,
+    });
+    vi.mocked(getAllNotes).mockImplementation(async (collections) => ({
+      notes: collections.flatMap((collection) => {
+        let value;
+        if (collection.id === 1) {
+          value = [NOTE_A, NOTE_B, NOTE_C];
+        } else {
+          value = [NOTE_D, NOTE_E];
+        }
+        return value.map((entry) => ({
+          ...entry,
+          collection_id: collection.id,
+          collection_name: collection.name,
+          collection_order: collection.id,
+        }));
+      }),
+    }));
+    vi.mocked(createShowcaseNode).mockResolvedValue({ nodes: [] });
   };
 
 describe("the merged add dialog", () => {
-  registerTestHooks();
-
   test("lists notes across collections", async () => {
     expect.hasAssertions();
 
-    await openAddDialog();
+    await runWithSetupModule(setupTest, async () => {
+      await openAddDialog();
 
-    await expect(
-      screen.findByText("1 leu · 1917"),
-    ).resolves.toBeInTheDocument();
-    expect(screen.getByText("100 lei · 1943")).toBeInTheDocument();
+      await expect(
+        screen.findByText("1 leu · 1917"),
+      ).resolves.toBeInTheDocument();
+      expect(screen.getByText("100 lei · 1943")).toBeInTheDocument();
+    });
   });
 
   test("keeps the catalog family rule when filtering", async () => {
     expect.hasAssertions();
 
-    const { user, dialog } = await openAddDialog();
+    await runWithSetupModule(setupTest, async () => {
+      const { user, dialog } = await openAddDialog();
 
-    await user.type(
-      within(dialog).getByRole("searchbox", { name: "Filter Catalog" }),
-      "22{Enter}",
-    );
+      await user.type(
+        within(dialog).getByRole("searchbox", { name: "Filter Catalog" }),
+        "22{Enter}",
+      );
 
-    expect(screen.getByText("1 leu · 1917")).toBeInTheDocument();
-    expect(screen.getByText("1 leu · 1920")).toBeInTheDocument();
-    expect(screen.queryByText("2 lei · 1920")).not.toBeInTheDocument();
-    expect(screen.queryByText("100 lei · 1943")).not.toBeInTheDocument();
+      expect(screen.getByText("1 leu · 1917")).toBeInTheDocument();
+      expect(screen.getByText("1 leu · 1920")).toBeInTheDocument();
+      expect(screen.queryByText("2 lei · 1920")).not.toBeInTheDocument();
+      expect(screen.queryByText("100 lei · 1943")).not.toBeInTheDocument();
+    });
   });
 
   test("a letter catalog filter finds letter-prefixed numbers", async () => {
     expect.hasAssertions();
 
-    const { user, dialog } = await openAddDialog();
+    await runWithSetupModule(setupTest, async () => {
+      const { user, dialog } = await openAddDialog();
 
-    await user.type(
-      within(dialog).getByRole("searchbox", { name: "Filter Catalog" }),
-      "M{Enter}",
-    );
+      await user.type(
+        within(dialog).getByRole("searchbox", { name: "Filter Catalog" }),
+        "M{Enter}",
+      );
 
-    expect(screen.getByText("5 lei · 1950")).toBeInTheDocument();
-    expect(screen.queryByText("100 lei · 1943")).not.toBeInTheDocument();
-    expect(screen.queryByText("1 leu · 1917")).not.toBeInTheDocument();
+      expect(screen.getByText("5 lei · 1950")).toBeInTheDocument();
+      expect(screen.queryByText("100 lei · 1943")).not.toBeInTheDocument();
+      expect(screen.queryByText("1 leu · 1917")).not.toBeInTheDocument();
+    });
   });
 
   test("selections accumulate across filters, then Add selected writes at once", async () => {
     expect.hasAssertions();
 
-    vi.mocked(createShowcaseNode).mockResolvedValue({
-      nodes: [
-        makeShowcaseNode({ id: 201, note: NOTE_A, note_id: NOTE_A_ID }),
-        makeShowcaseNode({ id: 202, note: NOTE_B, note_id: NOTE_B_ID }),
-        makeShowcaseNode({ id: 203, note: NOTE_C, note_id: NOTE_C_ID }),
-      ],
-    });
-
-    const { user, dialog } = await openAddDialog(),
-      filter = within(dialog).getByRole("searchbox", {
-        name: "Filter Catalog",
+    await runWithSetupModule(setupTest, async () => {
+      vi.mocked(createShowcaseNode).mockResolvedValue({
+        nodes: [
+          makeShowcaseNode({ id: 201, note: NOTE_A, note_id: NOTE_A_ID }),
+          makeShowcaseNode({ id: 202, note: NOTE_B, note_id: NOTE_B_ID }),
+          makeShowcaseNode({ id: 203, note: NOTE_C, note_id: NOTE_C_ID }),
+        ],
       });
 
-    await filterAndPickNotes(user, dialog, filter);
+      const { user, dialog } = await openAddDialog(),
+        filter = within(dialog).getByRole("searchbox", {
+          name: "Filter Catalog",
+        });
 
-    await user.click(
-      within(dialog).getByRole("button", { name: "Add selected (3)" }),
-    );
+      await filterAndPickNotes(user, dialog, filter);
 
-    await waitFor(() => {
-      expect(createShowcaseNode).toHaveBeenCalledWith(1, {
-        note_ids: [NOTE_A_ID, NOTE_B_ID, NOTE_C_ID],
-        parent_id: 10,
-        type: "notes",
+      await user.click(
+        within(dialog).getByRole("button", { name: "Add selected (3)" }),
+      );
+
+      await waitFor(() => {
+        expect(createShowcaseNode).toHaveBeenCalledWith(1, {
+          note_ids: [NOTE_A_ID, NOTE_B_ID, NOTE_C_ID],
+          parent_id: 10,
+          type: "notes",
+        });
       });
-    });
-    await waitFor(() => {
-      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-    });
+      await waitFor(() => {
+        expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+      });
 
-    await expect(
-      screen.findByRole("button", { name: "Pick 22 · 1917 · 1 leu" }),
-    ).resolves.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "All (3)" })).toBeInTheDocument();
+      await expect(
+        screen.findByRole("button", { name: "Pick 22 · 1917 · 1 leu" }),
+      ).resolves.toBeInTheDocument();
+      expect(
+        screen.getByRole("button", { name: "All (3)" }),
+      ).toBeInTheDocument();
+    });
   });
 
   test("deselect all removes only the currently filtered picks", async () => {
     expect.hasAssertions();
 
-    vi.mocked(createShowcaseNode).mockResolvedValue({
-      nodes: [
-        makeShowcaseNode({ id: 201, note: NOTE_A, note_id: NOTE_A_ID }),
-        makeShowcaseNode({ id: 202, note: NOTE_B, note_id: NOTE_B_ID }),
-      ],
-    });
-
-    const { user, dialog } = await openAddDialog(),
-      filter = within(dialog).getByRole("searchbox", {
-        name: "Filter Catalog",
+    await runWithSetupModule(setupTest, async () => {
+      vi.mocked(createShowcaseNode).mockResolvedValue({
+        nodes: [
+          makeShowcaseNode({ id: 201, note: NOTE_A, note_id: NOTE_A_ID }),
+          makeShowcaseNode({ id: 202, note: NOTE_B, note_id: NOTE_B_ID }),
+        ],
       });
 
-    await filterAndPickNotes(user, dialog, filter);
+      const { user, dialog } = await openAddDialog(),
+        filter = within(dialog).getByRole("searchbox", {
+          name: "Filter Catalog",
+        });
 
-    expect(
-      within(dialog).getByRole("button", { name: "Add selected (3)" }),
-    ).toBeInTheDocument();
+      await filterAndPickNotes(user, dialog, filter);
 
-    await user.click(
-      within(dialog).getByRole("checkbox", {
-        name: "Select all visible notes",
-      }),
-    );
+      expect(
+        within(dialog).getByRole("button", { name: "Add selected (3)" }),
+      ).toBeInTheDocument();
 
-    expect(
-      within(dialog).getByRole("button", { name: "Add selected (2)" }),
-    ).toBeInTheDocument();
+      await user.click(
+        within(dialog).getByRole("checkbox", {
+          name: "Select all visible notes",
+        }),
+      );
 
-    await user.click(
-      within(dialog).getByRole("button", { name: "Add selected (2)" }),
-    );
+      expect(
+        within(dialog).getByRole("button", { name: "Add selected (2)" }),
+      ).toBeInTheDocument();
 
-    await waitFor(() => {
-      expect(createShowcaseNode).toHaveBeenCalledWith(1, {
-        note_ids: [NOTE_A_ID, NOTE_B_ID],
-        parent_id: 10,
-        type: "notes",
+      await user.click(
+        within(dialog).getByRole("button", { name: "Add selected (2)" }),
+      );
+
+      await waitFor(() => {
+        expect(createShowcaseNode).toHaveBeenCalledWith(1, {
+          note_ids: [NOTE_A_ID, NOTE_B_ID],
+          parent_id: 10,
+          type: "notes",
+        });
       });
     });
   });
@@ -344,51 +353,53 @@ describe("the merged add dialog", () => {
   test("the Placeholder tab creates planned placeholders with no note", async () => {
     expect.hasAssertions();
 
-    vi.mocked(createCatalogEntry).mockResolvedValue({
-      node: makeShowcaseNode({
-        entry: {
-          catalog_number: "500",
-          denomination: "",
-          issue_date: "",
-          notes: "",
-          source: "",
-        },
-        id: 301,
-        node_type: "catalog_entry",
-      }),
-    });
-
-    const { user, dialog } = await openAddDialog();
-    await user.click(within(dialog).getByRole("tab", { name: "Placeholder" }));
-    await user.type(within(dialog).getByLabelText("Catalog numbers"), "500");
-    await user.click(
-      within(dialog).getByRole("button", { name: "Add 1 placeholder" }),
-    );
-
-    await waitFor(() => {
-      expect(createCatalogEntry).toHaveBeenCalledWith(1, {
-        entry: {
-          catalog_number: "500",
-          denomination: "",
-          issue_date: "",
-          notes: "",
-          source: "",
-        },
-        parentId: 10,
+    await runWithSetupModule(setupTest, async () => {
+      vi.mocked(createCatalogEntry).mockResolvedValue({
+        node: makeShowcaseNode({
+          entry: {
+            catalog_number: "500",
+            denomination: "",
+            issue_date: "",
+            notes: "",
+            source: "",
+          },
+          id: 301,
+          node_type: "catalog_entry",
+        }),
       });
-    });
 
-    await expect(
-      screen.findByRole("button", {
-        name: /is unseen\. Replace with note/,
-      }),
-    ).resolves.toBeInTheDocument();
+      const { user, dialog } = await openAddDialog();
+      await user.click(
+        within(dialog).getByRole("tab", { name: "Placeholder" }),
+      );
+      await user.type(within(dialog).getByLabelText("Catalog numbers"), "500");
+      await user.click(
+        within(dialog).getByRole("button", { name: "Add 1 placeholder" }),
+      );
+
+      await waitFor(() => {
+        expect(createCatalogEntry).toHaveBeenCalledWith(1, {
+          entry: {
+            catalog_number: "500",
+            denomination: "",
+            issue_date: "",
+            notes: "",
+            source: "",
+          },
+          parentId: 10,
+        });
+      });
+
+      await expect(
+        screen.findByRole("button", {
+          name: /is unseen\. Replace with note/,
+        }),
+      ).resolves.toBeInTheDocument();
+    });
   });
 });
 
 describe("per-item add actions", () => {
-  registerTestHooks();
-
   const CASES = [
     { action: "Add note after", tab: "Notes" },
     { action: "Add placeholder after", tab: "Placeholder" },
@@ -416,18 +427,20 @@ describe("per-item add actions", () => {
   test("orders the add actions notes, placeholder, then grouping", async () => {
     expect.hasAssertions();
 
-    await openItemMenu();
+    await runWithSetupModule(setupTest, async () => {
+      await openItemMenu();
 
-    const labels = within(await screen.findByRole("menu"))
-      .getAllByRole("menuitem")
-      .map((item) => item.textContent)
-      .filter((label) => label.startsWith("Add "));
+      const labels = within(await screen.findByRole("menu"))
+        .getAllByRole("menuitem")
+        .map((item) => item.textContent)
+        .filter((label) => label.startsWith("Add "));
 
-    expect(labels).toStrictEqual([
-      "Add note after",
-      "Add placeholder after",
-      "Add grouping after",
-    ]);
+      expect(labels).toStrictEqual([
+        "Add note after",
+        "Add placeholder after",
+        "Add grouping after",
+      ]);
+    });
   });
 
   test.each(CASES)(
@@ -435,64 +448,66 @@ describe("per-item add actions", () => {
     async ({ action, tab }) => {
       expect.hasAssertions();
 
-      const user = await openItemMenu();
+      await runWithSetupModule(setupTest, async () => {
+        const user = await openItemMenu();
 
-      await user.click(await screen.findByRole("menuitem", { name: action }));
+        await user.click(await screen.findByRole("menuitem", { name: action }));
 
-      {
-        const dialog = await screen.findByRole("dialog", {
-          name: "Add to “Summer”",
-        });
-        for (const name of ["Notes", "Placeholder", "Grouping"]) {
-          expect(within(dialog).getByRole("tab", { name })).toHaveAttribute(
-            "aria-selected",
-            String(name === tab),
-          );
+        {
+          const dialog = await screen.findByRole("dialog", {
+            name: "Add to “Summer”",
+          });
+          for (const name of ["Notes", "Placeholder", "Grouping"]) {
+            expect(within(dialog).getByRole("tab", { name })).toHaveAttribute(
+              "aria-selected",
+              String(name === tab),
+            );
+          }
+
+          expect(
+            within(dialog).getByText(/after the chosen item/),
+          ).toBeInTheDocument();
         }
-
-        expect(
-          within(dialog).getByText(/after the chosen item/),
-        ).toBeInTheDocument();
-      }
+      });
     },
   );
 });
 
 describe("the add dialog's focus", () => {
-  registerTestHooks();
-
   test("opening the dialog moves focus to the filter", async () => {
     expect.hasAssertions();
 
-    const { dialog } = await openAddDialog();
+    await runWithSetupModule(setupTest, async () => {
+      const { dialog } = await openAddDialog();
 
-    expect(
-      within(dialog).getByRole("searchbox", { name: "Filter Catalog" }),
-    ).toHaveFocus();
+      expect(
+        within(dialog).getByRole("searchbox", { name: "Filter Catalog" }),
+      ).toHaveFocus();
+    });
   });
 });
 
 describe("a note already in the node", () => {
-  registerTestHooks();
-
   test("shows added and its checkbox is disabled", async () => {
     expect.hasAssertions();
 
-    vi.mocked(getShowcaseTree).mockResolvedValue({
-      nodes: [
-        categoryNode([
-          makeShowcaseNode({ id: 40, note: NOTE_A, note_id: NOTE_A_ID }),
-        ]),
-      ],
-      showcase_id: 1,
-    });
-
-    const { dialog } = await openAddDialog(),
-      checkbox = within(dialog).getByRole("checkbox", {
-        name: /1 leu · 1917/,
+    await runWithSetupModule(setupTest, async () => {
+      vi.mocked(getShowcaseTree).mockResolvedValue({
+        nodes: [
+          categoryNode([
+            makeShowcaseNode({ id: 40, note: NOTE_A, note_id: NOTE_A_ID }),
+          ]),
+        ],
+        showcase_id: 1,
       });
 
-    expect(checkbox).toBeDisabled();
-    expect(within(dialog).getByText("Added")).toBeInTheDocument();
+      const { dialog } = await openAddDialog(),
+        checkbox = within(dialog).getByRole("checkbox", {
+          name: /1 leu · 1917/,
+        });
+
+      expect(checkbox).toBeDisabled();
+      expect(within(dialog).getByText("Added")).toBeInTheDocument();
+    });
   });
 });

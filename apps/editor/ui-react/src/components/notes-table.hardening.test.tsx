@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, test, vi } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 import {
   fireEvent,
   render,
@@ -15,6 +15,7 @@ import collectionsModule from "../lib/collections";
 import connectionModule from "../lib/connection";
 import filterBarModule from "../test/filter-bar";
 import fixturesModule from "../test/fixtures";
+import runWithSetupModule from "../test/run-with-setup";
 import userEvent from "@testing-library/user-event";
 
 let { makeCollection, makeImage, makeNote } = fixturesModule,
@@ -117,25 +118,23 @@ const { ROW_HEIGHT } = vi.hoisted(() => ({ ROW_HEIGHT: 43 })),
 
       return reported;
     },
-  registerTestHooks = function registerTestHooks(): void {
-    beforeEach(() => {
-      vi.clearAllMocks();
-      localStorage.clear();
-      vi.mocked(getCollections).mockResolvedValue({
-        collections: [makeCollection({ id: 1, name: "Test" })],
-      });
-      vi.stubGlobal("ResizeObserver", FakeResizeObserver);
-      vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({
-        bottom: 600,
-        height: 600,
-        left: 0,
-        right: 1000,
-        toJSON: () => ({}),
-        top: 0,
-        width: 1000,
-        x: 0,
-        y: 0,
-      });
+  setupTest = function setupTest(): void {
+    vi.clearAllMocks();
+    localStorage.clear();
+    vi.mocked(getCollections).mockResolvedValue({
+      collections: [makeCollection({ id: 1, name: "Test" })],
+    });
+    vi.stubGlobal("ResizeObserver", FakeResizeObserver);
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({
+      bottom: 600,
+      height: 600,
+      left: 0,
+      right: 1000,
+      toJSON: () => ({}),
+      top: 0,
+      width: 1000,
+      x: 0,
+      y: 0,
     });
   };
 
@@ -163,91 +162,101 @@ class FakeResizeObserver {
 }
 
 describe("notes table hardening: a failed load", () => {
-  registerTestHooks();
-
   test("names the failure and offers the one recovery instead of a bare error line", async () => {
     expect.hasAssertions();
 
-    vi.mocked(getNotes).mockRejectedValue(new Error("Failed to fetch"));
+    await runWithSetupModule(setupTest, async () => {
+      vi.mocked(getNotes).mockRejectedValue(new Error("Failed to fetch"));
 
-    renderTable();
+      renderTable();
 
-    await expect(
-      screen.findByRole("heading", {
-        name: "Couldn’t load this collection’s notes.",
-      }),
-    ).resolves.toBeInTheDocument();
-    // The raw message stays visible: it is the only diagnostic a local user
-    // Has when the server is the thing that is down.
-    expect(screen.getByText("Failed to fetch")).toBeInTheDocument();
-    expect(
-      screen.getByText("Your notes stay on this device and aren’t affected."),
-    ).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Try again" })).toBeEnabled();
+      await expect(
+        screen.findByRole("heading", {
+          name: "Couldn’t load this collection’s notes.",
+        }),
+      ).resolves.toBeInTheDocument();
+      // The raw message stays visible: it is the only diagnostic a local user
+      // Has when the server is the thing that is down.
+      expect(screen.getByText("Failed to fetch")).toBeInTheDocument();
+      expect(
+        screen.getByText("Your notes stay on this device and aren’t affected."),
+      ).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Try again" })).toBeEnabled();
+    });
   });
 
   test("the failure is announced, but the retry control is not part of the alert", async () => {
     expect.hasAssertions();
 
-    vi.mocked(getNotes).mockRejectedValue(new Error("Failed to fetch"));
+    await runWithSetupModule(setupTest, async () => {
+      vi.mocked(getNotes).mockRejectedValue(new Error("Failed to fetch"));
 
-    const { container } = renderTable(),
-      panelHeading = requireElement(
-        container.querySelector<HTMLElement>(".panel-heading"),
-        "panel heading",
-      ),
-      alert = await screen.findByRole("alert");
+      const { container } = renderTable(),
+        panelHeading = requireElement(
+          container.querySelector<HTMLElement>(".panel-heading"),
+          "panel heading",
+        ),
+        alert = await screen.findByRole("alert");
 
-    expect(alert).toHaveTextContent("Couldn’t load this collection’s notes.");
-    expect(alert).not.toContainElement(
-      screen.getByRole("button", { name: "Try again" }),
-    );
+      expect(alert).toHaveTextContent("Couldn’t load this collection’s notes.");
+      expect(alert).not.toContainElement(
+        screen.getByRole("button", { name: "Try again" }),
+      );
 
-    // The heading above the card holds while the body failed: the screen still
-    // Names the collection it could not load.
-    expect(within(panelHeading).getByRole("heading")).toHaveTextContent("Test");
+      // The heading above the card holds while the body failed: the screen still
+      // Names the collection it could not load.
+      expect(within(panelHeading).getByRole("heading")).toHaveTextContent(
+        "Test",
+      );
+    });
   });
 
   test("try again refetches the collection and puts the table back", async () => {
     expect.hasAssertions();
 
-    const user = userEvent.setup();
-    vi.mocked(getNotes)
-      .mockRejectedValueOnce(new Error("Failed to fetch"))
-      .mockResolvedValue({ notes: [note(1, { denomination: "AAAA" })] });
+    await runWithSetupModule(setupTest, async () => {
+      const user = userEvent.setup();
+      vi.mocked(getNotes)
+        .mockRejectedValueOnce(new Error("Failed to fetch"))
+        .mockResolvedValue({ notes: [note(1, { denomination: "AAAA" })] });
 
-    renderTable();
+      renderTable();
 
-    await screen.findByRole("button", { name: "Try again" });
-    await user.click(screen.getByRole("button", { name: "Try again" }));
+      await screen.findByRole("button", { name: "Try again" });
+      await user.click(screen.getByRole("button", { name: "Try again" }));
 
-    await expect(screen.findByText("AAAA")).resolves.toBeInTheDocument();
-    expect(getNotes).toHaveBeenCalledTimes(2);
-    expect(
-      screen.queryByRole("heading", {
-        name: "Couldn’t load this collection’s notes.",
-      }),
-    ).not.toBeInTheDocument();
+      await expect(screen.findByText("AAAA")).resolves.toBeInTheDocument();
+      expect(getNotes).toHaveBeenCalledTimes(2);
+      expect(
+        screen.queryByRole("heading", {
+          name: "Couldn’t load this collection’s notes.",
+        }),
+      ).not.toBeInTheDocument();
+    });
   });
 
   test("a retry that fails again keeps the panel and its recovery", async () => {
     expect.hasAssertions();
 
-    const user = userEvent.setup();
-    vi.mocked(getNotes)
-      .mockRejectedValueOnce(new Error("Failed to fetch"))
-      .mockRejectedValueOnce(new Error("Still offline"));
+    await runWithSetupModule(setupTest, async () => {
+      const user = userEvent.setup();
+      vi.mocked(getNotes)
+        .mockRejectedValueOnce(new Error("Failed to fetch"))
+        .mockRejectedValueOnce(new Error("Still offline"));
 
-    renderTable();
+      renderTable();
 
-    await user.click(await screen.findByRole("button", { name: "Try again" }));
+      await user.click(
+        await screen.findByRole("button", { name: "Try again" }),
+      );
 
-    await expect(
-      screen.findByText("Still offline"),
-    ).resolves.toBeInTheDocument();
-    expect(
-      screen.getByRole("button", { name: "Try again" }),
-    ).toBeInTheDocument();
+      await expect(
+        screen.findByText("Still offline"),
+      ).resolves.toBeInTheDocument();
+      expect(
+        screen.getByRole("button", { name: "Try again" }),
+      ).toBeInTheDocument();
+    });
   });
 
   test.each(["server", "database"] as const)(
@@ -255,95 +264,105 @@ describe("notes table hardening: a failed load", () => {
     async (reason) => {
       expect.hasAssertions();
 
-      const error = connectionError("Request failed.", reason);
-      vi.mocked(getNotes).mockRejectedValue(error);
+      await runWithSetupModule(setupTest, async () => {
+        const error = connectionError("Request failed.", reason);
+        vi.mocked(getNotes).mockRejectedValue(error);
 
-      {
-        const reported = await reportedConnectionFailures();
+        {
+          const reported = await reportedConnectionFailures();
 
-        expect(reported).toStrictEqual([reason]);
-        expect(
-          screen.queryByRole("heading", {
-            name: "Couldn’t load this collection’s notes.",
-          }),
-        ).not.toBeInTheDocument();
-      }
+          expect(reported).toStrictEqual([reason]);
+          expect(
+            screen.queryByRole("heading", {
+              name: "Couldn’t load this collection’s notes.",
+            }),
+          ).not.toBeInTheDocument();
+        }
+      });
     },
   );
 
   test("a generic failure keeps the table's own panel", async () => {
     expect.hasAssertions();
 
-    const error = connectionError("The query failed.", "generic");
-    vi.mocked(getNotes).mockRejectedValue(error);
+    await runWithSetupModule(setupTest, async () => {
+      const error = connectionError("The query failed.", "generic");
+      vi.mocked(getNotes).mockRejectedValue(error);
 
-    renderTable();
+      renderTable();
 
-    await expect(
-      screen.findByRole("heading", {
-        name: "Couldn’t load this collection’s notes.",
-      }),
-    ).resolves.toBeInTheDocument();
-    expect(screen.getByText("The query failed.")).toBeInTheDocument();
+      await expect(
+        screen.findByRole("heading", {
+          name: "Couldn’t load this collection’s notes.",
+        }),
+      ).resolves.toBeInTheDocument();
+      expect(screen.getByText("The query failed.")).toBeInTheDocument();
+    });
   });
 
   test("a notes load that loses the server reaches the shell's live state", async () => {
     expect.hasAssertions();
 
-    const error = connectionError("Request failed.", "server");
-    vi.mocked(getNotes).mockRejectedValue(error);
+    await runWithSetupModule(setupTest, async () => {
+      const error = connectionError("Request failed.", "server");
+      vi.mocked(getNotes).mockRejectedValue(error);
 
-    renderTableInsideShell();
+      renderTableInsideShell();
 
-    await expect(
-      screen.findByText("shell:server"),
-    ).resolves.toBeInTheDocument();
-    expect(
-      screen.queryByRole("heading", {
-        name: "Couldn’t load this collection’s notes.",
-      }),
-    ).not.toBeInTheDocument();
+      await expect(
+        screen.findByText("shell:server"),
+      ).resolves.toBeInTheDocument();
+      expect(
+        screen.queryByRole("heading", {
+          name: "Couldn’t load this collection’s notes.",
+        }),
+      ).not.toBeInTheDocument();
+    });
   });
 });
 
 describe("notes table hardening: degenerate rows", () => {
-  registerTestHooks();
-
   test("a note without a denomination still names itself in every control", async () => {
     expect.hasAssertions();
 
-    vi.mocked(getNotes).mockResolvedValue({
-      notes: [
-        note(CATALOG_ONLY_NOTE_ID, {
-          catalog_number: "Fr. 2300",
-          denomination: "",
-          images: [],
-        }),
-      ],
+    await runWithSetupModule(setupTest, async () => {
+      vi.mocked(getNotes).mockResolvedValue({
+        notes: [
+          note(CATALOG_ONLY_NOTE_ID, {
+            catalog_number: "Fr. 2300",
+            denomination: "",
+            images: [],
+          }),
+        ],
+      });
+
+      renderTable();
+
+      await expect(
+        screen.findByRole("checkbox", { name: "Select Fr. 2300" }),
+      ).resolves.toBeInTheDocument();
+      expect(
+        screen.getByRole("button", { name: "Actions for Fr. 2300" }),
+      ).toBeInTheDocument();
     });
-
-    renderTable();
-
-    await expect(
-      screen.findByRole("checkbox", { name: "Select Fr. 2300" }),
-    ).resolves.toBeInTheDocument();
-    expect(
-      screen.getByRole("button", { name: "Actions for Fr. 2300" }),
-    ).toBeInTheDocument();
   });
 
   test("a note with no name at all falls back to its id", async () => {
     expect.hasAssertions();
 
-    vi.mocked(getNotes).mockResolvedValue({
-      notes: [note(UNNAMED_NOTE_ID, { catalog_number: "", denomination: "" })],
+    await runWithSetupModule(setupTest, async () => {
+      vi.mocked(getNotes).mockResolvedValue({
+        notes: [
+          note(UNNAMED_NOTE_ID, { catalog_number: "", denomination: "" }),
+        ],
+      });
+
+      renderTable();
+
+      await expect(
+        screen.findByRole("checkbox", { name: "Select note 12" }),
+      ).resolves.toBeInTheDocument();
     });
-
-    renderTable();
-
-    await expect(
-      screen.findByRole("checkbox", { name: "Select note 12" }),
-    ).resolves.toBeInTheDocument();
   });
 
   // An archive moved between machines can reference an image file that is no
@@ -352,28 +371,30 @@ describe("notes table hardening: degenerate rows", () => {
   test("a thumbnail that fails to load falls back to the empty-cell dash", async () => {
     expect.hasAssertions();
 
-    vi.mocked(getNotes).mockResolvedValue({
-      notes: [
-        note(1, {
-          denomination: "AAAA",
-          images: [
-            makeImage({
-              localPath: "/api/images/notes/1/front-thumbnail.webp",
-              type: "front",
-              variant: "thumbnail",
-            }),
-          ],
-        }),
-      ],
-    });
+    await runWithSetupModule(setupTest, async () => {
+      vi.mocked(getNotes).mockResolvedValue({
+        notes: [
+          note(1, {
+            denomination: "AAAA",
+            images: [
+              makeImage({
+                localPath: "/api/images/notes/1/front-thumbnail.webp",
+                type: "front",
+                variant: "thumbnail",
+              }),
+            ],
+          }),
+        ],
+      });
 
-    renderTable();
+      renderTable();
 
-    const image = await screen.findByAltText("AAAA front");
-    fireEvent.error(image);
+      const image = await screen.findByAltText("AAAA front");
+      fireEvent.error(image);
 
-    await waitFor(() => {
-      expect(screen.queryByAltText("AAAA front")).not.toBeInTheDocument();
+      await waitFor(() => {
+        expect(screen.queryByAltText("AAAA front")).not.toBeInTheDocument();
+      });
     });
   });
 
@@ -382,95 +403,99 @@ describe("notes table hardening: degenerate rows", () => {
   test("a long value keeps its full text in the cell's title", async () => {
     expect.hasAssertions();
 
-    const longDenomination =
-      "1,000,000,000 Lei — provisional issue overprinted with a very long descriptive denomination";
+    await runWithSetupModule(setupTest, async () => {
+      const longDenomination =
+        "1,000,000,000 Lei — provisional issue overprinted with a very long descriptive denomination";
 
-    vi.mocked(getNotes).mockResolvedValue({
-      notes: [note(1, { denomination: longDenomination })],
+      vi.mocked(getNotes).mockResolvedValue({
+        notes: [note(1, { denomination: longDenomination })],
+      });
+
+      renderTable();
+
+      {
+        const cellText = await screen.findByText(longDenomination),
+          cell = cellText.closest("td");
+
+        expect(cell).toHaveAttribute("title", longDenomination);
+      }
     });
-
-    renderTable();
-
-    {
-      const cellText = await screen.findByText(longDenomination),
-        cell = cellText.closest("td");
-
-      expect(cell).toHaveAttribute("title", longDenomination);
-    }
   });
 });
 
 describe("notes table hardening: a long filter chip", () => {
-  registerTestHooks();
-
   test(
     "keeps the whole value in the chip's tooltip and still reads as a control",
     async () => {
       expect.hasAssertions();
 
-      const user = userEvent.setup(),
-        longValue = `denomination ${"x".repeat(LONG_CHIP_VALUE_LENGTH)}`;
-      vi.mocked(getNotes).mockResolvedValue({
-        notes: [note(1, { denomination: "AAAA" })],
-      });
-
-      renderTable();
-
-      await screen.findByText("AAAA");
-      await chooseFilterField(user, "Denomination");
-      await user.type(
-        screen.getByRole("searchbox", { name: "Filter Denomination" }),
-        `${longValue}{Enter}`,
-      );
-
-      // The chip clips to the rail, so the tooltip is the only place the whole
-      // Value survives — and it must not lose the hint that the chip is a button.
-      {
-        const chip = screen.getByRole("button", {
-          name: `Edit Denomination filter ${longValue}`,
+      await runWithSetupModule(setupTest, async () => {
+        const user = userEvent.setup(),
+          longValue = `denomination ${"x".repeat(LONG_CHIP_VALUE_LENGTH)}`;
+        vi.mocked(getNotes).mockResolvedValue({
+          notes: [note(1, { denomination: "AAAA" })],
         });
 
-        expect(chip).toHaveAttribute(
-          "title",
-          `Edit Denomination filter: ${longValue}`,
+        renderTable();
+
+        await screen.findByText("AAAA");
+        await chooseFilterField(user, "Denomination");
+        await user.type(
+          screen.getByRole("searchbox", { name: "Filter Denomination" }),
+          `${longValue}{Enter}`,
         );
-      }
+
+        // The chip clips to the rail, so the tooltip is the only place the whole
+        // Value survives — and it must not lose the hint that the chip is a button.
+        {
+          const chip = screen.getByRole("button", {
+            name: `Edit Denomination filter ${longValue}`,
+          });
+
+          expect(chip).toHaveAttribute(
+            "title",
+            `Edit Denomination filter: ${longValue}`,
+          );
+        }
+      });
     },
     SLOW_TEST_TIMEOUT_MS,
   );
 });
 
 describe("notes table hardening: the result count", () => {
-  registerTestHooks();
-
   test("announces the filtered count politely and counts one note in the singular", async () => {
     expect.hasAssertions();
 
-    vi.mocked(getNotes).mockResolvedValue({
-      notes: [note(1, { denomination: "AAAA" })],
+    await runWithSetupModule(setupTest, async () => {
+      vi.mocked(getNotes).mockResolvedValue({
+        notes: [note(1, { denomination: "AAAA" })],
+      });
+
+      renderTable();
+
+      const summary = await screen.findByText(
+        "Showing 1 of 1 note · sorted by # ascending",
+      );
+
+      expect(summary).toHaveAttribute("aria-live", "polite");
+      expect(summary).toHaveAttribute("aria-atomic", "true");
     });
-
-    renderTable();
-
-    const summary = await screen.findByText(
-      "Showing 1 of 1 note · sorted by # ascending",
-    );
-
-    expect(summary).toHaveAttribute("aria-live", "polite");
-    expect(summary).toHaveAttribute("aria-atomic", "true");
   });
 
   test("keeps the plural once the collection holds more than one note", async () => {
     expect.hasAssertions();
 
-    vi.mocked(getNotes).mockResolvedValue({
-      notes: [note(1), note(2)],
+    await runWithSetupModule(setupTest, async () => {
+      vi.mocked(getNotes).mockResolvedValue({
+        notes: [note(1), note(2)],
+      });
+
+      renderTable();
+
+      await expect(
+        screen.findByText("Showing 2 of 2 notes · sorted by # ascending"),
+      ).resolves.toBeInTheDocument();
     });
-
-    renderTable();
-
-    await expect(
-      screen.findByText("Showing 2 of 2 notes · sorted by # ascending"),
-    ).resolves.toBeInTheDocument();
   });
 });

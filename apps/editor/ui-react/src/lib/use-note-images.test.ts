@@ -1,7 +1,8 @@
 import { act, renderHook } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 import fixturesModule from "../test/fixtures";
 import noteFormModule from "./note-form";
+import runWithSetupModule from "../test/run-with-setup";
 import useNoteImages from "./use-note-images";
 
 var { makeImage, makeNote } = fixturesModule,
@@ -9,18 +10,11 @@ var { makeImage, makeNote } = fixturesModule,
 
 const frontFull = imageSlots.find((slot) => slot.key === "image_front_full")!,
   frontThumb = imageSlots.find((slot) => slot.key === "image_front_thumbnail")!,
-  registerTestHooks = function registerTestHooks(): void {
-    beforeEach(() => {
-      vi.stubGlobal("URL", {
-        ...URL,
-        createObjectURL: vi.fn(() => "blob:preview"),
-        revokeObjectURL: vi.fn(),
-      });
-    });
-
-    afterEach(() => {
-      vi.unstubAllGlobals();
-      vi.restoreAllMocks();
+  setupTest = function setupTest(): void {
+    vi.stubGlobal("URL", {
+      ...URL,
+      createObjectURL: vi.fn(() => "blob:preview"),
+      revokeObjectURL: vi.fn(),
     });
   };
 
@@ -98,121 +92,127 @@ let expectInitialPreviewUnavailable = function expectInitialPreviewUnavailable(
   };
 
 describe("useNoteImages previews", () => {
-  registerTestHooks();
-
-  test("clears scraped images only when present", () => {
+  test("clears scraped images only when present", async () => {
     expect.hasAssertions();
 
-    const { result } = renderHook(() =>
-      useNoteImages({ denomination: "20 lei" }),
-    );
+    await runWithSetupModule(setupTest, async () => {
+      const { result } = renderHook(() =>
+        useNoteImages({ denomination: "20 lei" }),
+      );
 
-    act(() =>
-      result.current.setPendingScrapedImages({
-        image_back_full: "/back.jpg",
-        image_front_full: "/front.jpg",
-      }),
-    );
-    act(() => result.current.clearScrapedImage("image_front_full"));
-
-    expect(result.current.pendingScrapedImages).toStrictEqual({
-      image_back_full: "/back.jpg",
-    });
-
-    act(() => result.current.clearScrapedImage("missing"));
-
-    expect(result.current.pendingScrapedImages).toStrictEqual({
-      image_back_full: "/back.jpg",
-    });
-  });
-
-  test("shows, moves, and selects image preview pages", () => {
-    expect.hasAssertions();
-
-    const { result } = renderHook(() =>
-      useNoteImages({ denomination: "20 lei" }),
-    );
-
-    expectInitialPreviewUnavailable(result);
-    showLoadedNotePreview(result);
-    act(() => result.current.moveImagePreview(1));
-
-    expect(result.current.imagePreviewKey).toBe("image_back_full");
-
-    act(() => result.current.selectImagePreviewSide("front"));
-
-    expect(result.current.imagePreviewKey).toBe("image_front_full");
-
-    act(() => result.current.selectImagePreviewSide("missing"));
-
-    expect(result.current.imagePreviewKey).toBe("image_front_full");
-  });
-
-  test("removing the previewed image clears the preview key", () => {
-    expect.hasAssertions();
-
-    const { result, trigger } = renderTriggeredNoteImages();
-
-    act(() =>
-      result.current.loadNote(
-        makeNote({
-          images: [
-            makeImage({
-              localPath: "/f.jpg",
-              type: "front",
-              variant: "full",
-            }),
-          ],
+      act(() =>
+        result.current.setPendingScrapedImages({
+          image_back_full: "/back.jpg",
+          image_front_full: "/front.jpg",
         }),
-      ),
-    );
-    act(() => result.current.openImagePreview(frontFull, trigger));
+      );
+      act(() => result.current.clearScrapedImage("image_front_full"));
 
-    expect(result.current.imagePreviewKey).toBe("image_front_full");
+      expect(result.current.pendingScrapedImages).toStrictEqual({
+        image_back_full: "/back.jpg",
+      });
 
-    act(() => result.current.markSlotDeleted(frontFull));
+      act(() => result.current.clearScrapedImage("missing"));
 
-    expect(result.current.imagePreviewKey).toBeUndefined();
+      expect(result.current.pendingScrapedImages).toStrictEqual({
+        image_back_full: "/back.jpg",
+      });
+    });
+  });
 
-    trigger.remove();
+  test("shows, moves, and selects image preview pages", async () => {
+    expect.hasAssertions();
+
+    await runWithSetupModule(setupTest, async () => {
+      const { result } = renderHook(() =>
+        useNoteImages({ denomination: "20 lei" }),
+      );
+
+      expectInitialPreviewUnavailable(result);
+      showLoadedNotePreview(result);
+      act(() => result.current.moveImagePreview(1));
+
+      expect(result.current.imagePreviewKey).toBe("image_back_full");
+
+      act(() => result.current.selectImagePreviewSide("front"));
+
+      expect(result.current.imagePreviewKey).toBe("image_front_full");
+
+      act(() => result.current.selectImagePreviewSide("missing"));
+
+      expect(result.current.imagePreviewKey).toBe("image_front_full");
+    });
+  });
+
+  test("removing the previewed image clears the preview key", async () => {
+    expect.hasAssertions();
+
+    await runWithSetupModule(setupTest, async () => {
+      const { result, trigger } = renderTriggeredNoteImages();
+
+      act(() =>
+        result.current.loadNote(
+          makeNote({
+            images: [
+              makeImage({
+                localPath: "/f.jpg",
+                type: "front",
+                variant: "full",
+              }),
+            ],
+          }),
+        ),
+      );
+      act(() => result.current.openImagePreview(frontFull, trigger));
+
+      expect(result.current.imagePreviewKey).toBe("image_front_full");
+
+      act(() => result.current.markSlotDeleted(frontFull));
+
+      expect(result.current.imagePreviewKey).toBeUndefined();
+
+      trigger.remove();
+    });
   });
 });
 
 describe("useNoteImages slot edits", () => {
-  registerTestHooks();
-
-  test("ignores invalid files and tracks thumbnail uploads and deletes", () => {
+  test("ignores invalid files and tracks thumbnail uploads and deletes", async () => {
     expect.hasAssertions();
 
-    const { result } = renderHook(() =>
-        useNoteImages({ denomination: "20 lei" }),
-      ),
-      file = new File(["x"], "front.png", { type: "image/png" });
+    await runWithSetupModule(setupTest, async () => {
+      const { result } = renderHook(() =>
+          useNoteImages({ denomination: "20 lei" }),
+        ),
+        file = new File(["x"], "front.png", { type: "image/png" });
 
-    expectInvalidImageIgnored(result);
-    expectThumbnailUploadAndDelete(result, file);
-    act(() => result.current.undoSlotDelete(frontThumb));
+      expectInvalidImageIgnored(result);
+      expectThumbnailUploadAndDelete(result, file);
+      act(() => result.current.undoSlotDelete(frontThumb));
 
-    expect(result.current.deletedSlots.image_front_thumbnail).toBe(false);
+      expect(result.current.deletedSlots.image_front_thumbnail).toBe(false);
+    });
   });
 
-  test("resets every draft image field", () => {
+  test("resets every draft image field", async () => {
     expect.hasAssertions();
 
-    const { result } = renderHook(() =>
-      useNoteImages({ denomination: "20 lei" }),
-    );
+    await runWithSetupModule(setupTest, async () => {
+      const { result } = renderHook(() =>
+        useNoteImages({ denomination: "20 lei" }),
+      );
 
-    act(() => {
-      result.current.setActivePasteSlot("image_front_full");
-      result.current.setGeneratedThumbnail("back", true);
-      result.current.reset();
-    });
+      act(() => {
+        result.current.setActivePasteSlot("image_front_full");
+        result.current.setGeneratedThumbnail("back", true);
+        result.current.reset();
+      });
 
-    expect(result.current.activePasteSlot).toBeUndefined();
-    expect(result.current.generatedThumbnails).toStrictEqual({
-      back: false,
-      front: false,
+      expect(result.current.activePasteSlot).toBeUndefined();
+      expect(result.current.generatedThumbnails).toStrictEqual({
+        back: false,
+        front: false,
+      });
     });
   });
 });

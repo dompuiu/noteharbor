@@ -1,10 +1,11 @@
 import { MemoryRouter, useLocation } from "react-router-dom";
 import { act, render, screen, waitFor, within } from "@testing-library/react";
-import { beforeEach, describe, expect, test, vi } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 import type { Note } from "../types/domain";
 import NotesTable from "./notes-table";
 import apiModule from "../lib/api";
 import fixturesModule from "../test/fixtures";
+import runWithSetupModule from "../test/run-with-setup";
 import userEvent from "@testing-library/user-event";
 
 let { makeCollection, makeNote } = fixturesModule,
@@ -52,9 +53,71 @@ vi.mock("../lib/api", () => ({
 
 {
   const collections = [
-    makeCollection({ id: 1, name: "Test" }),
-    makeCollection({ id: 2, name: "Other" }),
-  ];
+      makeCollection({ id: 1, name: "Test" }),
+      makeCollection({ id: 2, name: "Other" }),
+    ],
+    setupTest = function setupTest(): void {
+      vi.clearAllMocks();
+      localStorage.clear();
+      vi.stubGlobal("ResizeObserver", FakeResizeObserver);
+      vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({
+        bottom: viewportHeight,
+        height: viewportHeight,
+        left: 0,
+        right: 1000,
+        toJSON: () => ({}),
+        top: 0,
+        width: 1000,
+        x: 0,
+        y: 0,
+      });
+
+      notesByCollection = {
+        1: Array.from({ length: 40 }, (_, index) =>
+          note(index + 1, 1, index + 1),
+        ),
+        2: Array.from({ length: 30 }, (_, index) =>
+          note(FIRST_DESTINATION_NOTE_ID + index, 2, index + 1),
+        ),
+      };
+
+      vi.mocked(getNotes).mockImplementation(async (collectionId) => {
+        let id;
+        if (typeof collectionId === "number") {
+          id = collectionId;
+        } else {
+          id = 0;
+        }
+
+        return {
+          notes: [...(notesByCollection[id] ?? [])],
+        };
+      });
+
+      // A move keeps the ids and appends the group to the destination, so the
+      // Redirected table really has to travel to the bottom to show it.
+      vi.mocked(moveNotes).mockImplementation(
+        async ({ ids, sourceCollectionId: from, targetCollectionId: to }) => {
+          const moving = notesByCollection[from].filter((note) =>
+            ids.includes(note.id),
+          );
+
+          notesByCollection[from] = notesByCollection[from].filter(
+            (note) => !ids.includes(note.id),
+          );
+          notesByCollection[to] = [
+            ...notesByCollection[to],
+            ...moving.map((note, index) => ({
+              ...note,
+              collection_id: to,
+              display_order: notesByCollection[to].length + index + 1,
+            })),
+          ];
+
+          return { notes: moving };
+        },
+      );
+    };
 
   class FakeResizeObserver {
     observe() {}
@@ -207,100 +270,41 @@ vi.mock("../lib/api", () => ({
       });
     };
 
-  beforeEach(() => {
-    vi.clearAllMocks();
-    localStorage.clear();
-    vi.stubGlobal("ResizeObserver", FakeResizeObserver);
-    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({
-      bottom: viewportHeight,
-      height: viewportHeight,
-      left: 0,
-      right: 1000,
-      toJSON: () => ({}),
-      top: 0,
-      width: 1000,
-      x: 0,
-      y: 0,
-    });
-
-    notesByCollection = {
-      1: Array.from({ length: 40 }, (_, index) =>
-        note(index + 1, 1, index + 1),
-      ),
-      2: Array.from({ length: 30 }, (_, index) =>
-        note(FIRST_DESTINATION_NOTE_ID + index, 2, index + 1),
-      ),
-    };
-
-    vi.mocked(getNotes).mockImplementation(async (collectionId) => {
-      let id;
-      if (typeof collectionId === "number") {
-        id = collectionId;
-      } else {
-        id = 0;
-      }
-
-      return {
-        notes: [...(notesByCollection[id] ?? [])],
-      };
-    });
-
-    // A move keeps the ids and appends the group to the destination, so the
-    // Redirected table really has to travel to the bottom to show it.
-    vi.mocked(moveNotes).mockImplementation(
-      async ({ ids, sourceCollectionId: from, targetCollectionId: to }) => {
-        const moving = notesByCollection[from].filter((note) =>
-          ids.includes(note.id),
-        );
-
-        notesByCollection[from] = notesByCollection[from].filter(
-          (note) => !ids.includes(note.id),
-        );
-        notesByCollection[to] = [
-          ...notesByCollection[to],
-          ...moving.map((note, index) => ({
-            ...note,
-            collection_id: to,
-            display_order: notesByCollection[to].length + index + 1,
-          })),
-        ];
-
-        return { notes: moving };
-      },
-    );
-  });
-
   describe("arriving in the destination collection after a move", () => {
     test("the moved notes are scrolled into view and the first one takes focus", async () => {
       expect.hasAssertions();
 
-      const user = userEvent.setup(),
-        container = await renderTableWithSourceMetrics();
+      await runWithSetupModule(setupTest, async () => {
+        const user = userEvent.setup(),
+          container = await renderTableWithSourceMetrics();
 
-      // Move two neighbouring rows to the end of a list that is longer than the
-      // Window, so the reveal cannot be satisfied without scrolling.
-      await moveSelectedNotesToOtherCollection(user);
+        // Move two neighbouring rows to the end of a list that is longer than the
+        // Window, so the reveal cannot be satisfied without scrolling.
+        await moveSelectedNotesToOtherCollection(user);
 
-      // The fresh table opened at the top, and the moved notes sit at the end
-      // Of the destination: the reveal has to scroll down to them (a real
-      // Browser clamps that request to the last screen of rows).
-      await waitForDestinationScroll(container);
-      await flushFrame();
-      await waitForMovedRowFocus("NOTE-3");
+        // The fresh table opened at the top, and the moved notes sit at the end
+        // Of the destination: the reveal has to scroll down to them (a real
+        // Browser clamps that request to the last screen of rows).
+        await waitForDestinationScroll(container);
+        await flushFrame();
+        await waitForMovedRowFocus("NOTE-3");
 
-      expect(screen.getByText("NOTE-4")).toBeInTheDocument();
+        expect(screen.getByText("NOTE-4")).toBeInTheDocument();
+      });
     });
 
     test("a single note from the row menu lands in view and takes focus too", async () => {
       expect.hasAssertions();
 
-      const user = userEvent.setup(),
-        container = await renderTableWithSourceMetrics();
+      await runWithSetupModule(setupTest, async () => {
+        const user = userEvent.setup(),
+          container = await renderTableWithSourceMetrics();
 
-      await moveNoteViaRowMenuToOtherCollection(user);
-      await waitForDestinationScroll(container);
-      await flushFrame();
-      await waitForMovedRowFocus("NOTE-3");
+        await moveNoteViaRowMenuToOtherCollection(user);
+        await waitForDestinationScroll(container);
+        await flushFrame();
+        await waitForMovedRowFocus("NOTE-3");
+      });
     });
   });
 }

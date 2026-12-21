@@ -1,11 +1,12 @@
 import { MemoryRouter, useLocation } from "react-router-dom";
 import { act, render, screen, waitFor, within } from "@testing-library/react";
-import { beforeEach, describe, expect, test, vi } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 import userEvent, { type UserEvent } from "@testing-library/user-event";
 import type { Note } from "../types/domain";
 import NotesTable from "./notes-table";
 import apiModule from "../lib/api";
 import fixturesModule from "../test/fixtures";
+import runWithSetupModule from "../test/run-with-setup";
 import selectFieldModule from "../test/select-field";
 
 var { makeCollection, makeNote, makeTag } = fixturesModule,
@@ -261,22 +262,20 @@ const { ROW_HEIGHT } = vi.hoisted(() => ({ ROW_HEIGHT: 43 })),
       await screen.findByRole("button", { name: "Save & close" }),
     );
   },
-  registerTestHooks = function registerTestHooks(): void {
-    beforeEach(() => {
-      localStorage.clear();
-      resetNotesTableMocks();
-      vi.stubGlobal("ResizeObserver", FakeResizeObserver);
-      vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({
-        bottom: 600,
-        height: 600,
-        left: 0,
-        right: 1000,
-        toJSON: () => ({}),
-        top: 0,
-        width: 1000,
-        x: 0,
-        y: 0,
-      });
+  setupTest = function setupTest(): void {
+    localStorage.clear();
+    resetNotesTableMocks();
+    vi.stubGlobal("ResizeObserver", FakeResizeObserver);
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({
+      bottom: 600,
+      height: 600,
+      left: 0,
+      right: 1000,
+      toJSON: () => ({}),
+      top: 0,
+      width: 1000,
+      x: 0,
+      y: 0,
     });
   };
 
@@ -310,227 +309,247 @@ class FakeResizeObserver {
 }
 
 describe("delete keeps the cursor on the table", () => {
-  registerTestHooks();
-
   test("deleting a row moves focus to the row that replaces it", async () => {
     expect.hasAssertions();
 
-    const user = await openTable();
+    await runWithSetupModule(setupTest, async () => {
+      const user = await openTable();
 
-    await deleteRowAndWaitGone(user, "BBBB");
-    await expectFocusedActiveRow("CCCC");
+      await deleteRowAndWaitGone(user, "BBBB");
+      await expectFocusedActiveRow("CCCC");
+    });
   });
 
   test("deleting the last row moves focus to the new last row", async () => {
     expect.hasAssertions();
 
-    const user = userEvent.setup();
-    renderTable();
-    await screen.findByText("AAAA");
+    await runWithSetupModule(setupTest, async () => {
+      const user = userEvent.setup();
+      renderTable();
+      await screen.findByText("AAAA");
 
-    await chooseRowAction(user, "CCCC", "Delete");
-    await confirmDelete(user);
+      await chooseRowAction(user, "CCCC", "Delete");
+      await confirmDelete(user);
 
-    await waitFor(() => {
-      expect(screen.queryByText("CCCC")).not.toBeInTheDocument();
-    });
-
-    {
-      const replacement = await rowFor("BBBB");
       await waitFor(() => {
-        expect(replacement).toHaveFocus();
+        expect(screen.queryByText("CCCC")).not.toBeInTheDocument();
       });
-    }
+
+      {
+        const replacement = await rowFor("BBBB");
+        await waitFor(() => {
+          expect(replacement).toHaveFocus();
+        });
+      }
+    });
   });
 
   test("bulk delete moves focus to the row in the first deleted slot", async () => {
     expect.hasAssertions();
 
-    const user = await openTable();
+    await runWithSetupModule(setupTest, async () => {
+      const user = await openTable();
 
-    await selectTwoRowsForBulkDelete(user);
-    await waitForTextRemoved("AAAA");
-    await waitForTextRemoved("BBBB");
-    await expectFocusedRow("CCCC");
+      await selectTwoRowsForBulkDelete(user);
+      await waitForTextRemoved("AAAA");
+      await waitForTextRemoved("BBBB");
+      await expectFocusedRow("CCCC");
+    });
   });
 
   test("deleting the only row keeps focus on the table anchor", async () => {
     expect.hasAssertions();
 
-    notesDb = [note(1, "AAAA")];
-    const user = userEvent.setup(),
-      { container } = renderTable();
-    await screen.findByText("AAAA");
+    await runWithSetupModule(setupTest, async () => {
+      notesDb = [note(1, "AAAA")];
+      const user = userEvent.setup(),
+        { container } = renderTable();
+      await screen.findByText("AAAA");
 
-    await chooseRowAction(user, "AAAA", "Delete");
-    await confirmDelete(user);
+      await chooseRowAction(user, "AAAA", "Delete");
+      await confirmDelete(user);
 
-    await waitFor(() => {
-      expect(screen.queryByText("AAAA")).not.toBeInTheDocument();
-    });
-    {
-      const anchor = container.querySelector(".table-focus-anchor");
       await waitFor(() => {
-        expect(anchor).toHaveFocus();
+        expect(screen.queryByText("AAAA")).not.toBeInTheDocument();
       });
-    }
+      {
+        const anchor = container.querySelector(".table-focus-anchor");
+        await waitFor(() => {
+          expect(anchor).toHaveFocus();
+        });
+      }
+    });
   });
 });
 
 describe("the note editor hands the cursor back", () => {
-  registerTestHooks();
-
   test("saving a new note focuses its row", async () => {
     expect.hasAssertions();
 
-    const user = await openTable();
+    await runWithSetupModule(setupTest, async () => {
+      const user = await openTable();
 
-    await saveNewNote(user);
-    await expectFocusedActiveRow("NEW");
+      await saveNewNote(user);
+      await expectFocusedActiveRow("NEW");
+    });
   });
 
   test("closing the add form returns focus to the remembered row", async () => {
     expect.hasAssertions();
 
-    const user = await openTable(),
-      row = await focusTableRow("BBBB");
+    await runWithSetupModule(setupTest, async () => {
+      const user = await openTable(),
+        row = await focusTableRow("BBBB");
 
-    expect(row).toHaveFocus();
-
-    await user.click(railAddButton());
-    await user.click(await screen.findByRole("button", { name: "Close" }));
-
-    await waitFor(() => {
       expect(row).toHaveFocus();
-    });
 
-    expect(row).toHaveClass("table-row-link--active");
+      await user.click(railAddButton());
+      await user.click(await screen.findByRole("button", { name: "Close" }));
+
+      await waitFor(() => {
+        expect(row).toHaveFocus();
+      });
+
+      expect(row).toHaveClass("table-row-link--active");
+    });
   });
 
   test("closing the add form with no remembered row focuses the first row", async () => {
     expect.hasAssertions();
 
-    const user = userEvent.setup();
-    renderTable();
-    await screen.findByText("AAAA");
+    await runWithSetupModule(setupTest, async () => {
+      const user = userEvent.setup();
+      renderTable();
+      await screen.findByText("AAAA");
 
-    await user.click(railAddButton());
-    await user.click(await screen.findByRole("button", { name: "Close" }));
+      await user.click(railAddButton());
+      await user.click(await screen.findByRole("button", { name: "Close" }));
 
-    {
-      const firstRow = await rowFor("AAAA");
-      await waitFor(() => {
-        expect(firstRow).toHaveFocus();
-      });
-    }
+      {
+        const firstRow = await rowFor("AAAA");
+        await waitFor(() => {
+          expect(firstRow).toHaveFocus();
+        });
+      }
+    });
   });
 
   test("closing the add form on an empty table focuses the table anchor", async () => {
     expect.hasAssertions();
 
-    notesDb = [];
-    const user = userEvent.setup(),
-      { container } = renderTable();
+    await runWithSetupModule(setupTest, async () => {
+      notesDb = [];
+      const user = userEvent.setup(),
+        { container } = renderTable();
 
-    await waitFor(() => {
-      expect(container.querySelectorAll("tr.table-row-link")).toHaveLength(0);
-    });
-
-    await user.click(railAddButton());
-    await user.click(await screen.findByRole("button", { name: "Close" }));
-
-    {
-      const anchor = container.querySelector(".table-focus-anchor");
       await waitFor(() => {
-        expect(anchor).toHaveFocus();
+        expect(container.querySelectorAll("tr.table-row-link")).toHaveLength(0);
       });
-    }
+
+      await user.click(railAddButton());
+      await user.click(await screen.findByRole("button", { name: "Close" }));
+
+      {
+        const anchor = container.querySelector(".table-focus-anchor");
+        await waitFor(() => {
+          expect(anchor).toHaveFocus();
+        });
+      }
+    });
   });
 
   test("a save that leaves the note out of view is a no-op", async () => {
     expect.hasAssertions();
 
-    notesDb = [note(1, "AAAA"), note(2, "BBBB")];
-    const user = await openTable();
+    await runWithSetupModule(setupTest, async () => {
+      notesDb = [note(1, "AAAA"), note(2, "BBBB")];
+      const user = await openTable();
 
-    await chooseRowAction(user, "AAAA", "Edit");
-    await moveNoteToArchiveAndSave(user);
-    await waitForTextRemoved("AAAA");
+      await chooseRowAction(user, "AAAA", "Edit");
+      await moveNoteToArchiveAndSave(user);
+      await waitForTextRemoved("AAAA");
 
-    {
-      const remaining = await rowFor("BBBB");
+      {
+        const remaining = await rowFor("BBBB");
 
-      expect(remaining).not.toHaveFocus();
-      expect(remaining).not.toHaveClass("table-row-link--active");
-    }
+        expect(remaining).not.toHaveFocus();
+        expect(remaining).not.toHaveClass("table-row-link--active");
+      }
+    });
   });
 
   test("a save that empties the view focuses the table anchor", async () => {
     expect.hasAssertions();
 
-    notesDb = [note(1, "AAAA")];
-    const { container, user } = await openTableWithContainer();
+    await runWithSetupModule(setupTest, async () => {
+      notesDb = [note(1, "AAAA")];
+      const { container, user } = await openTableWithContainer();
 
-    await chooseRowAction(user, "AAAA", "Edit");
-    await moveNoteToArchiveAndSave(user);
-    await waitForTextRemoved("AAAA");
+      await chooseRowAction(user, "AAAA", "Edit");
+      await moveNoteToArchiveAndSave(user);
+      await waitForTextRemoved("AAAA");
 
-    {
-      const anchor = container.querySelector(".table-focus-anchor");
-      await waitFor(() => {
-        expect(anchor).toHaveFocus();
-      });
-    }
+      {
+        const anchor = container.querySelector(".table-focus-anchor");
+        await waitFor(() => {
+          expect(anchor).toHaveFocus();
+        });
+      }
+    });
   });
 
   test("closing the edit form focuses the note being edited", async () => {
     expect.hasAssertions();
 
-    const user = await openTable();
+    await runWithSetupModule(setupTest, async () => {
+      const user = await openTable();
 
-    await focusTableRow("BBBB");
-    await user.keyboard("e");
+      await focusTableRow("BBBB");
+      await user.keyboard("e");
 
-    await user.click(await screen.findByRole("button", { name: "Close" }));
+      await user.click(await screen.findByRole("button", { name: "Close" }));
 
-    await expectFocusedRow("BBBB");
+      await expectFocusedRow("BBBB");
+    });
   });
 
   test("closing after stepping to the next note focuses that note", async () => {
     expect.hasAssertions();
 
-    const user = await openTable();
+    await runWithSetupModule(setupTest, async () => {
+      const user = await openTable();
 
-    await focusTableRow("AAAA");
-    await user.keyboard("e");
+      await focusTableRow("AAAA");
+      await user.keyboard("e");
 
-    await user.click(
-      await screen.findByRole("button", { name: "Edit next note" }),
-    );
-    await user.click(await screen.findByRole("button", { name: "Close" }));
+      await user.click(
+        await screen.findByRole("button", { name: "Edit next note" }),
+      );
+      await user.click(await screen.findByRole("button", { name: "Close" }));
 
-    await expectFocusedRow("BBBB");
+      await expectFocusedRow("BBBB");
+    });
   });
 
   test("saving an edit focuses the edited note", async () => {
     expect.hasAssertions();
 
-    const user = await openTable();
+    await runWithSetupModule(setupTest, async () => {
+      const user = await openTable();
 
-    await focusTableRow("BBBB");
-    await user.keyboard("e");
+      await focusTableRow("BBBB");
+      await user.keyboard("e");
 
-    await user.click(
-      await screen.findByRole("button", { name: "Save & close" }),
-    );
+      await user.click(
+        await screen.findByRole("button", { name: "Save & close" }),
+      );
 
-    await expectFocusedRow("BBBB");
+      await expectFocusedRow("BBBB");
+    });
   });
 });
 
 describe("note editor escape handling", () => {
-  registerTestHooks();
-
   const openEditorOn = async function openEditorOn(
     user: UserEvent,
     denomination = "AAAA",
@@ -549,35 +568,39 @@ describe("note editor escape handling", () => {
   test("escape blurs a focused field before it closes the editor", async () => {
     expect.hasAssertions();
 
-    const user = userEvent.setup(),
-      field = await openEditorOn(user);
+    await runWithSetupModule(setupTest, async () => {
+      const user = userEvent.setup(),
+        field = await openEditorOn(user);
 
-    await user.keyboard("{Escape}");
+      await user.keyboard("{Escape}");
 
-    expect(field).not.toHaveFocus();
-    expect(screen.getByLabelText("Denomination")).toBeInTheDocument();
+      expect(field).not.toHaveFocus();
+      expect(screen.getByLabelText("Denomination")).toBeInTheDocument();
 
-    await user.keyboard("{Escape}");
+      await user.keyboard("{Escape}");
 
-    await waitFor(() => {
-      expect(screen.queryByLabelText("Denomination")).not.toBeInTheDocument();
+      await waitFor(() => {
+        expect(screen.queryByLabelText("Denomination")).not.toBeInTheDocument();
+      });
     });
   });
 
   test("escape closes the editor in one press when no field is focused", async () => {
     expect.hasAssertions();
 
-    const user = userEvent.setup(),
-      field = await openEditorOn(user);
+    await runWithSetupModule(setupTest, async () => {
+      const user = userEvent.setup(),
+        field = await openEditorOn(user);
 
-    act(() => {
-      field.blur();
-    });
+      act(() => {
+        field.blur();
+      });
 
-    await user.keyboard("{Escape}");
+      await user.keyboard("{Escape}");
 
-    await waitFor(() => {
-      expect(screen.queryByLabelText("Denomination")).not.toBeInTheDocument();
+      await waitFor(() => {
+        expect(screen.queryByLabelText("Denomination")).not.toBeInTheDocument();
+      });
     });
   });
 });

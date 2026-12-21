@@ -8,7 +8,7 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
-import { afterEach, describe, expect, test, vi } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 import AnchoredPopover from "./anchored-popover";
 import userEvent from "@testing-library/user-event";
 
@@ -498,10 +498,6 @@ const RouteChanger = function RouteChanger() {
     };
 
 describe("anchored popover", () => {
-  afterEach(() => {
-    vi.restoreAllMocks();
-  });
-
   registerPopoverTriggerAndFocusTests();
   registerPopoverEscapeAndDismissalTests();
   registerPopoverDismissalAndLayoutTests();

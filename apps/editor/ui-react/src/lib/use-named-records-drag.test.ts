@@ -1,6 +1,7 @@
 import { act, renderHook } from "@testing-library/react";
-import { afterEach, describe, expect, test, vi } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 import type { DragEvent } from "react";
+import runWithSetupModule from "../test/run-with-setup";
 import useNamedRecordsDrag from "./use-named-records-drag";
 
 interface DragRecord {
@@ -86,6 +87,13 @@ const DEFAULT_ROW_HEIGHT = 40,
       table.append(row);
     }
     return row;
+  },
+  setupTest = function setupTest(
+    registerCleanup: (cleanup: () => void) => void,
+  ): void {
+    registerCleanup(() => {
+      document.body.innerHTML = "";
+    });
   };
 
 type NamedDragSetup = ReturnType<typeof setup>;
@@ -176,84 +184,88 @@ let beginRowDragPreview = function beginRowDragPreview(
   };
 
 describe("useNamedRecordsDrag", () => {
-  afterEach(() => {
-    document.body.innerHTML = "";
-  });
-
-  test("ignores drag-over handlers before a drag and for missing rows", () => {
+  test("ignores drag-over handlers before a drag and for missing rows", async () => {
     expect.hasAssertions();
 
-    const { result } = setup();
+    await runWithSetupModule(setupTest, async () => {
+      const { result } = setup();
 
-    act(() => {
-      result.current.handleRowDrop(1, dragEvent() as never);
-      result.current.handleRowDragOver(1, dragEvent() as never);
-      result.current.handleBodyDragOver(dragEvent() as never);
-      result.current.handleBodyDrop(dragEvent() as never);
+      act(() => {
+        result.current.handleRowDrop(1, dragEvent() as never);
+        result.current.handleRowDragOver(1, dragEvent() as never);
+        result.current.handleBodyDragOver(dragEvent() as never);
+        result.current.handleBodyDrop(dragEvent() as never);
+      });
+
+      act(() => {
+        result.current.beginDrag(1, dragEvent() as never);
+        result.current.handleRowDragOver(MISSING_ROW_ID, dragEvent() as never);
+        result.current.leaveRow(1, dragEvent() as never);
+      });
+
+      expect(result.current.draggedId).toBe(1);
     });
-
-    act(() => {
-      result.current.beginDrag(1, dragEvent() as never);
-      result.current.handleRowDragOver(MISSING_ROW_ID, dragEvent() as never);
-      result.current.leaveRow(1, dragEvent() as never);
-    });
-
-    expect(result.current.draggedId).toBe(1);
   });
 
-  test("clones the row as a drag preview and clears it on drag end", () => {
+  test("clones the row as a drag preview and clears it on drag end", async () => {
     expect.hasAssertions();
 
-    const { result, row, releaseFocusLatch } = setup(),
-      event = dragEvent();
+    await runWithSetupModule(setupTest, async () => {
+      const { result, row, releaseFocusLatch } = setup(),
+        event = dragEvent();
 
-    beginRowDragPreview(result, event);
+      beginRowDragPreview(result, event);
 
-    act(() => {
-      result.current.handleRowDragOver(1, event as never);
+      act(() => {
+        result.current.handleRowDragOver(1, event as never);
+      });
+      leavePreviewRowIntoBody(result, row);
+
+      expect(result.current.dropTarget).toBeUndefined();
+
+      clearDraggedRow(result, releaseFocusLatch);
     });
-    leavePreviewRowIntoBody(result, row);
-
-    expect(result.current.dropTarget).toBeUndefined();
-
-    clearDraggedRow(result, releaseFocusLatch);
   });
 
   test("drops through the body handler and reports reorder failures", async () => {
     expect.hasAssertions();
 
-    const onReorder = vi.fn(async () => {
-        throw new Error("reorder failed");
-      }),
-      { result, onError } = setup({ onReorder });
+    await runWithSetupModule(setupTest, async () => {
+      const onReorder = vi.fn(async () => {
+          throw new Error("reorder failed");
+        }),
+        { result, onError } = setup({ onReorder });
 
-    await beginDragAndDropOnBody(result);
+      await beginDragAndDropOnBody(result);
 
-    expect(onReorder).not.toHaveBeenCalled();
-    expect(onError).not.toHaveBeenCalled();
+      expect(onReorder).not.toHaveBeenCalled();
+      expect(onError).not.toHaveBeenCalled();
 
-    beginDragOverSecondRow(result);
-    await dropOnSecondRow(result);
+      beginDragOverSecondRow(result);
+      await dropOnSecondRow(result);
 
-    expect(onReorder).toHaveBeenCalledWith([2, 1]);
+      expect(onReorder).toHaveBeenCalledWith([2, 1]);
 
-    await Promise.resolve();
+      await Promise.resolve();
 
-    expect(onError).toHaveBeenCalledWith("reorder failed");
+      expect(onError).toHaveBeenCalledWith("reorder failed");
+    });
   });
 
   test("drops without a reorder callback without throwing", async () => {
     expect.hasAssertions();
 
-    const { result } = setup({ onReorder: undefined });
+    await runWithSetupModule(setupTest, async () => {
+      const { result } = setup({ onReorder: undefined });
 
-    act(() => {
-      result.current.beginDrag(1, dragEvent() as never);
-    });
-    await act(async () => {
-      result.current.handleRowDrop(2, dragEvent() as never);
-    });
+      act(() => {
+        result.current.beginDrag(1, dragEvent() as never);
+      });
+      await act(async () => {
+        result.current.handleRowDrop(2, dragEvent() as never);
+      });
 
-    expect(result.current.draggedId).toBeUndefined();
+      expect(result.current.draggedId).toBeUndefined();
+    });
   });
 });

@@ -1,5 +1,5 @@
 import { MemoryRouter, useLocation } from "react-router-dom";
-import { beforeEach, describe, expect, test, vi } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent, { type UserEvent } from "@testing-library/user-event";
 import type { Note } from "../types/domain";
@@ -7,6 +7,7 @@ import NotesTable from "./notes-table";
 import apiModule from "../lib/api";
 import fixturesModule from "../test/fixtures";
 import notesTableStateModule from "../lib/notes-table-state";
+import runWithSetupModule from "../test/run-with-setup";
 import selectFieldModule from "../test/select-field";
 
 let { makeCollection, makeNote } = fixturesModule,
@@ -64,9 +65,48 @@ const {
 
 {
   const collections = [
-    makeCollection({ id: 1, name: "Test" }),
-    makeCollection({ id: 2, name: "Other" }),
-  ];
+      makeCollection({ id: 1, name: "Test" }),
+      makeCollection({ id: 2, name: "Other" }),
+    ],
+    setupTest = function setupTest(): void {
+      vi.clearAllMocks();
+      localStorage.clear();
+      vi.stubGlobal("ResizeObserver", FakeResizeObserver);
+      vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({
+        bottom: 600,
+        height: 600,
+        left: 0,
+        right: 1000,
+        toJSON: () => ({}),
+        top: 0,
+        width: 1000,
+        x: 0,
+        y: 0,
+      });
+
+      notesDb = [note(1, "AAAA"), note(2, "BBBB"), note(THIRD_NOTE_ID, "CCCC")];
+      targetNotes = [
+        note(FIRST_TARGET_NOTE_ID, "TARGET-1"),
+        note(SECOND_TARGET_NOTE_ID, "TARGET-2"),
+      ];
+      vi.mocked(getNotes).mockImplementation(async (collectionId) => {
+        let notesValue;
+        if (collectionId === 2) {
+          notesValue = [...targetNotes];
+        } else {
+          notesValue = [...notesDb];
+        }
+        return {
+          notes: notesValue,
+        };
+      });
+      vi.mocked(moveNotes).mockImplementation(async ({ ids }) => ({
+        notes: ids.map((id) => ({
+          ...noteById(notesDb, id),
+          collection_id: 2,
+        })),
+      }));
+    };
 
   let notesDb: Note[],
     targetNotes: Note[],
@@ -314,140 +354,112 @@ const {
     disconnect() {}
   }
 
-  beforeEach(() => {
-    vi.clearAllMocks();
-    localStorage.clear();
-    vi.stubGlobal("ResizeObserver", FakeResizeObserver);
-    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({
-      bottom: 600,
-      height: 600,
-      left: 0,
-      right: 1000,
-      toJSON: () => ({}),
-      top: 0,
-      width: 1000,
-      x: 0,
-      y: 0,
-    });
-
-    notesDb = [note(1, "AAAA"), note(2, "BBBB"), note(THIRD_NOTE_ID, "CCCC")];
-    targetNotes = [
-      note(FIRST_TARGET_NOTE_ID, "TARGET-1"),
-      note(SECOND_TARGET_NOTE_ID, "TARGET-2"),
-    ];
-    vi.mocked(getNotes).mockImplementation(async (collectionId) => {
-      let notesValue;
-      if (collectionId === 2) {
-        notesValue = [...targetNotes];
-      } else {
-        notesValue = [...notesDb];
-      }
-      return {
-        notes: notesValue,
-      };
-    });
-    vi.mocked(moveNotes).mockImplementation(async ({ ids }) => ({
-      notes: ids.map((id) => ({
-        ...noteById(notesDb, id),
-        collection_id: 2,
-      })),
-    }));
-  });
-
   describe("moving notes from the table", () => {
     test("the bulk bar puts Move to… before Delete, and hides it with one collection", async () => {
       expect.hasAssertions();
 
-      const user = userEvent.setup();
+      await runWithSetupModule(setupTest, async () => {
+        const user = userEvent.setup();
 
-      await expectBulkBarWithMoveAction(user);
-      renderTable({ collectionList: [collections[0]] });
-      await selectNote(user, "AAAA");
-      expectSingleCollectionBulkBar();
+        await expectBulkBarWithMoveAction(user);
+        renderTable({ collectionList: [collections[0]] });
+        await selectNote(user, "AAAA");
+        expectSingleCollectionBulkBar();
+      });
     });
 
     test("the row menu keeps Move to… above the rule that sets Delete apart", async () => {
       expect.hasAssertions();
 
-      const user = userEvent.setup();
-      {
-        const { unmount } = renderTable();
-
+      await runWithSetupModule(setupTest, async () => {
+        const user = userEvent.setup();
         {
-          const menu = await openRowMenu(user, "AAAA");
-          expectRowMenuMovePlacement(menu);
-        }
-        unmount();
-      }
+          const { unmount } = renderTable();
 
-      renderTable({ collectionList: [collections[0]] });
-      await expectSingleRowMenuNoMove(user);
+          {
+            const menu = await openRowMenu(user, "AAAA");
+            expectRowMenuMovePlacement(menu);
+          }
+          unmount();
+        }
+
+        renderTable({ collectionList: [collections[0]] });
+        await expectSingleRowMenuNoMove(user);
+      });
     });
 
     test("a bulk move keeps the table's order and redirects by default", async () => {
       expect.hasAssertions();
 
-      const user = userEvent.setup();
-      renderTable();
+      await runWithSetupModule(setupTest, async () => {
+        const user = userEvent.setup();
+        renderTable();
 
-      // Tick the later row first: the dialog must follow the table, not the
-      // Order the checkboxes were clicked.
-      await selectNotesForMove(user, ["CCCC", "AAAA"]);
+        // Tick the later row first: the dialog must follow the table, not the
+        // Order the checkboxes were clicked.
+        await selectNotesForMove(user, ["CCCC", "AAAA"]);
 
-      {
-        const dialog = await screen.findByRole("dialog", {
-          name: "Move 2 notes",
+        {
+          const dialog = await screen.findByRole("dialog", {
+            name: "Move 2 notes",
+          });
+
+          expectBulkMoveDefaults(dialog);
+          await user.click(
+            within(dialog).getByRole("button", { name: "Move" }),
+          );
+        }
+
+        await waitFor(() => {
+          expect(moveNotes).toHaveBeenCalledWith({
+            ids: [1, THIRD_NOTE_ID],
+            position: {
+              mode: "end",
+              referenceId: undefined,
+            },
+            sourceCollectionId: 1,
+            targetCollectionId: 2,
+          });
+          expect(currentRoute()).toBe("/catalog/collections/2/view");
         });
 
-        expectBulkMoveDefaults(dialog);
-        await user.click(within(dialog).getByRole("button", { name: "Move" }));
-      }
-
-      await waitFor(() => {
-        expect(moveNotes).toHaveBeenCalledWith({
-          ids: [1, THIRD_NOTE_ID],
-          position: {
-            mode: "end",
-            referenceId: undefined,
-          },
-          sourceCollectionId: 1,
-          targetCollectionId: 2,
-        });
-        expect(currentRoute()).toBe("/catalog/collections/2/view");
+        await expect(screen.findByRole("status")).resolves.toHaveTextContent(
+          "Moved 2 notes to Other.",
+        );
       });
-
-      await expect(screen.findByRole("status")).resolves.toHaveTextContent(
-        "Moved 2 notes to Other.",
-      );
     });
 
     test("a redirect reopens the table with the default sort", async () => {
       expect.hasAssertions();
 
-      const user = userEvent.setup();
-      // This harness keeps the same NotesTable props across the redirect, so the
-      // Reset lands on the collection it is showing.
-      localStorage.setItem(
-        "noteharbor.notesTableState.1",
-        JSON.stringify({
-          sortDirection: "desc",
-          sortKey: "denomination",
-          visibleColumnKeys: [],
-        }),
-      );
-      renderTable();
+      await runWithSetupModule(setupTest, async () => {
+        const user = userEvent.setup();
+        // This harness keeps the same NotesTable props across the redirect, so the
+        // Reset lands on the collection it is showing.
+        localStorage.setItem(
+          "noteharbor.notesTableState.1",
+          JSON.stringify({
+            sortDirection: "desc",
+            sortKey: "denomination",
+            visibleColumnKeys: [],
+          }),
+        );
+        renderTable();
 
-      {
-        const dialog = await openBulkMove(user);
-        await user.click(within(dialog).getByRole("button", { name: "Move" }));
-      }
+        {
+          const dialog = await openBulkMove(user);
+          await user.click(
+            within(dialog).getByRole("button", { name: "Move" }),
+          );
+        }
 
-      await waitFor(() => {
-        expect(
-          JSON.parse(storedState("noteharbor.notesTableState.1")),
-        ).toMatchObject({
-          sortDirection: defaultTableState().sortDirection,
-          sortKey: defaultTableState().sortKey,
+        await waitFor(() => {
+          expect(
+            JSON.parse(storedState("noteharbor.notesTableState.1")),
+          ).toMatchObject({
+            sortDirection: defaultTableState().sortDirection,
+            sortKey: defaultTableState().sortKey,
+          });
         });
       });
     });
@@ -455,30 +467,36 @@ const {
     test("a row menu move of one note sends a list of one", async () => {
       expect.hasAssertions();
 
-      const user = userEvent.setup();
-      renderTable();
+      await runWithSetupModule(setupTest, async () => {
+        const user = userEvent.setup();
+        renderTable();
 
-      {
-        const menu = await openRowMenu(user, "BBBB");
-        await user.click(
-          within(menu).getByRole("menuitem", { name: "Move to…" }),
-        );
-      }
+        {
+          const menu = await openRowMenu(user, "BBBB");
+          await user.click(
+            within(menu).getByRole("menuitem", { name: "Move to…" }),
+          );
+        }
 
-      {
-        const dialog = await screen.findByRole("dialog", { name: "Move note" });
-        await user.click(within(dialog).getByRole("button", { name: "Move" }));
-      }
+        {
+          const dialog = await screen.findByRole("dialog", {
+            name: "Move note",
+          });
+          await user.click(
+            within(dialog).getByRole("button", { name: "Move" }),
+          );
+        }
 
-      await waitFor(() => {
-        expect(moveNotes).toHaveBeenCalledWith({
-          ids: [2],
-          position: {
-            mode: "end",
-            referenceId: undefined,
-          },
-          sourceCollectionId: 1,
-          targetCollectionId: 2,
+        await waitFor(() => {
+          expect(moveNotes).toHaveBeenCalledWith({
+            ids: [2],
+            position: {
+              mode: "end",
+              referenceId: undefined,
+            },
+            sourceCollectionId: 1,
+            targetCollectionId: 2,
+          });
         });
       });
     });
@@ -486,25 +504,29 @@ const {
     test("before a note picks that note from the destination", async () => {
       expect.hasAssertions();
 
-      const user = userEvent.setup();
-      renderTable();
+      await runWithSetupModule(setupTest, async () => {
+        const user = userEvent.setup();
+        renderTable();
 
-      {
-        const dialog = await openBulkMove(user);
-        await chooseBeforePosition(user);
-        await pickReferenceNote(user, dialog, "TARGET-1");
-        await user.click(within(dialog).getByRole("button", { name: "Move" }));
-      }
+        {
+          const dialog = await openBulkMove(user);
+          await chooseBeforePosition(user);
+          await pickReferenceNote(user, dialog, "TARGET-1");
+          await user.click(
+            within(dialog).getByRole("button", { name: "Move" }),
+          );
+        }
 
-      await waitFor(() => {
-        expect(moveNotes).toHaveBeenCalledWith({
-          ids: [1],
-          position: {
-            mode: "before",
-            referenceId: 10,
-          },
-          sourceCollectionId: 1,
-          targetCollectionId: 2,
+        await waitFor(() => {
+          expect(moveNotes).toHaveBeenCalledWith({
+            ids: [1],
+            position: {
+              mode: "before",
+              referenceId: 10,
+            },
+            sourceCollectionId: 1,
+            targetCollectionId: 2,
+          });
         });
       });
     });
@@ -512,59 +534,67 @@ const {
     test("the Before/After choice cannot be confirmed without a reference note", async () => {
       expect.hasAssertions();
 
-      const user = userEvent.setup();
-      renderTable();
+      await runWithSetupModule(setupTest, async () => {
+        const user = userEvent.setup();
+        renderTable();
 
-      {
-        const dialog = await openBulkMove(user);
-        await chooseBeforePosition(user);
-        expectMoveDisabledWithoutReference(dialog);
-        await pickReferenceNote(user, dialog, "TARGET-1");
+        {
+          const dialog = await openBulkMove(user);
+          await chooseBeforePosition(user);
+          expectMoveDisabledWithoutReference(dialog);
+          await pickReferenceNote(user, dialog, "TARGET-1");
 
-        expect(
-          within(dialog).getByRole("button", { name: "Move" }),
-        ).toBeEnabled();
-      }
+          expect(
+            within(dialog).getByRole("button", { name: "Move" }),
+          ).toBeEnabled();
+        }
+      });
     });
 
     test("choosing the same collection does nothing and clears the selection", async () => {
       expect.hasAssertions();
 
-      const user = userEvent.setup();
-      renderTable();
+      await runWithSetupModule(setupTest, async () => {
+        const user = userEvent.setup();
+        renderTable();
 
-      {
-        const dialog = await openBulkMove(user);
-        await chooseSelectOption(user, "Collection", "Test");
-        await user.click(within(dialog).getByRole("button", { name: "Move" }));
-      }
+        {
+          const dialog = await openBulkMove(user);
+          await chooseSelectOption(user, "Collection", "Test");
+          await user.click(
+            within(dialog).getByRole("button", { name: "Move" }),
+          );
+        }
 
-      await waitFor(() => {
-        expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+        await waitFor(() => {
+          expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+        });
+
+        expectStayedOnTableWithSelectionCleared();
       });
-
-      expectStayedOnTableWithSelectionCleared();
     });
 
     test("turning the redirect off stays on this table with a toast", async () => {
       expect.hasAssertions();
 
-      const user = userEvent.setup();
-      renderTable();
+      await runWithSetupModule(setupTest, async () => {
+        const user = userEvent.setup();
+        renderTable();
 
-      {
-        const dialog = await openBulkMove(user);
-        await moveWithoutRedirect(user, dialog);
-      }
+        {
+          const dialog = await openBulkMove(user);
+          await moveWithoutRedirect(user, dialog);
+        }
 
-      await expect(screen.findByRole("status")).resolves.toHaveTextContent(
-        "Moved to Other.",
-      );
-      expect(currentRoute()).toBe("/catalog/collections/1/view");
-      expect(screen.queryByText("AAAA")).not.toBeInTheDocument();
-      expect(
-        screen.queryByRole("region", { name: "Selection actions" }),
-      ).not.toBeInTheDocument();
+        await expect(screen.findByRole("status")).resolves.toHaveTextContent(
+          "Moved to Other.",
+        );
+        expect(currentRoute()).toBe("/catalog/collections/1/view");
+        expect(screen.queryByText("AAAA")).not.toBeInTheDocument();
+        expect(
+          screen.queryByRole("region", { name: "Selection actions" }),
+        ).not.toBeInTheDocument();
+      });
     });
   });
 }

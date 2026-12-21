@@ -1,6 +1,7 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 import fixturesModule from "../test/fixtures";
+import runWithSetupModule from "../test/run-with-setup";
 import useBulkNoteEditing from "./use-bulk-note-editing";
 
 let { makeNote } = fixturesModule;
@@ -16,22 +17,20 @@ const { api } = vi.hoisted(() => ({
 vi.mock("./api", () => ({ default: api }));
 
 {
-  const selectedNotes = [makeNote({ id: 1 }), makeNote({ id: 2 })];
-
-  beforeEach(() => {
-    vi.clearAllMocks();
-    api.getTags.mockResolvedValue({ tags: [] });
-    api.updateNotesOwned.mockResolvedValue({ notes: [] });
-    api.updateNotesTags.mockResolvedValue({ notes: [] });
-    vi.stubGlobal("requestAnimationFrame", (callback: FrameRequestCallback) => {
-      callback(0);
-      return 1;
-    });
-  });
-
-  afterEach(() => {
-    vi.unstubAllGlobals();
-  });
+  const selectedNotes = [makeNote({ id: 1 }), makeNote({ id: 2 })],
+    setupTest = function setupTest(): void {
+      vi.clearAllMocks();
+      api.getTags.mockResolvedValue({ tags: [] });
+      api.updateNotesOwned.mockResolvedValue({ notes: [] });
+      api.updateNotesTags.mockResolvedValue({ notes: [] });
+      vi.stubGlobal(
+        "requestAnimationFrame",
+        (callback: FrameRequestCallback) => {
+          callback(0);
+          return 1;
+        },
+      );
+    };
 
   let setup = function setup(overrides: Record<string, unknown> = {}) {
       const selectedIdsRef = { current: [1, 2] as number[] };
@@ -153,50 +152,56 @@ vi.mock("./api", () => ({ default: api }));
       };
 
   describe("useBulkNoteEditing panels and move dialog", () => {
-    test("guards move dialog opening and slices the selection in table order", () => {
+    test("guards move dialog opening and slices the selection in table order", async () => {
       expect.hasAssertions();
 
-      expectMoveDialogRejectsBlockedOpening();
-      expectMoveRequestSlicesSelectedIds();
+      await runWithSetupModule(setupTest, async () => {
+        expectMoveDialogRejectsBlockedOpening();
+        expectMoveRequestSlicesSelectedIds();
+      });
     });
 
-    test("toggles tag and ownership panels closed", () => {
+    test("toggles tag and ownership panels closed", async () => {
       expect.hasAssertions();
 
-      const { result } = setup();
+      await runWithSetupModule(setupTest, async () => {
+        const { result } = setup();
 
-      act(() => result.current.toggleTagsPanel());
+        act(() => result.current.toggleTagsPanel());
 
-      expect(result.current.tagsOpen).toBe(true);
+        expect(result.current.tagsOpen).toBe(true);
 
-      act(() => result.current.toggleTagsPanel());
+        act(() => result.current.toggleTagsPanel());
 
-      expect(result.current.tagsOpen).toBe(false);
+        expect(result.current.tagsOpen).toBe(false);
 
-      act(() => result.current.toggleOwnershipPanel());
+        act(() => result.current.toggleOwnershipPanel());
 
-      expect(result.current.ownershipOpen).toBe(true);
+        expect(result.current.ownershipOpen).toBe(true);
 
-      act(() => result.current.toggleOwnershipPanel());
+        act(() => result.current.toggleOwnershipPanel());
 
-      expect(result.current.ownershipOpen).toBe(false);
+        expect(result.current.ownershipOpen).toBe(false);
+      });
     });
 
     test("loads tag vocabulary and clears panel state when selection changes", async () => {
       expect.hasAssertions();
 
-      const { options, result } = await openTagsPanelWithVocabulary();
+      await runWithSetupModule(setupTest, async () => {
+        const { options, result } = await openTagsPanelWithVocabulary();
 
-      act(() => result.current.openOwnershipPanel());
+        act(() => result.current.openOwnershipPanel());
 
-      expect(result.current.tagsOpen).toBe(false);
-      expect(result.current.ownershipOpen).toBe(true);
+        expect(result.current.tagsOpen).toBe(false);
+        expect(result.current.ownershipOpen).toBe(true);
 
-      options.selectedIds = [1];
-      act(() => result.current.openTagsPanel());
-      act(() => result.current.closeOwnershipPanel());
+        options.selectedIds = [1];
+        act(() => result.current.openTagsPanel());
+        act(() => result.current.closeOwnershipPanel());
 
-      expect(result.current.tagsOpen).toBe(false);
+        expect(result.current.tagsOpen).toBe(false);
+      });
     });
   });
 
@@ -204,62 +209,70 @@ vi.mock("./api", () => ({ default: api }));
     test("ignores empty writes and reports refresh failures after success", async () => {
       expect.hasAssertions();
 
-      await expectNoWriteWithoutCollection();
-      await expectNoOwnershipWriteWithoutSelection();
-      await expectRefreshFailuresReported();
+      await runWithSetupModule(setupTest, async () => {
+        await expectNoWriteWithoutCollection();
+        await expectNoOwnershipWriteWithoutSelection();
+        await expectRefreshFailuresReported();
+      });
     });
 
     test("ignores empty tag writes", async () => {
       expect.hasAssertions();
 
-      const { result } = setup();
-      await act(async () => {
-        await result.current.applyTags({ add: [], remove: [] });
-        await result.current.handleClearAllTags([]);
-      });
+      await runWithSetupModule(setupTest, async () => {
+        const { result } = setup();
+        await act(async () => {
+          await result.current.applyTags({ add: [], remove: [] });
+          await result.current.handleClearAllTags([]);
+        });
 
-      expect(api.updateNotesTags).not.toHaveBeenCalled();
+        expect(api.updateNotesTags).not.toHaveBeenCalled();
+      });
     });
 
-    test("handles moved rows, clears selection, and announces", () => {
+    test("handles moved rows, clears selection, and announces", async () => {
       expect.hasAssertions();
 
-      const { result, options } = setup();
+      await runWithSetupModule(setupTest, async () => {
+        const { result, options } = setup();
 
-      act(() => result.current.handleMoveStayed(undefined));
+        act(() => result.current.handleMoveStayed(undefined));
 
-      expect(options.clearSelection).toHaveBeenCalledTimes(1);
-      expect(options.showToast).not.toHaveBeenCalled();
+        expect(options.clearSelection).toHaveBeenCalledTimes(1);
+        expect(options.showToast).not.toHaveBeenCalled();
 
-      act(() => result.current.handleMoveStayed("Moved.", [1]));
+        act(() => result.current.handleMoveStayed("Moved.", [1]));
 
-      expect(options.onNotesRemoved).toHaveBeenCalledWith([1]);
-      expect(options.setNotes).toHaveBeenCalled();
-      expect(options.showToast).toHaveBeenCalledWith("Moved.");
+        expect(options.onNotesRemoved).toHaveBeenCalledWith([1]);
+        expect(options.setNotes).toHaveBeenCalled();
+        expect(options.showToast).toHaveBeenCalledWith("Moved.");
+      });
     });
 
     test("clears all tags only when confirmation leaves the selection unchanged", async () => {
       expect.hasAssertions();
 
-      const { result, selectedIdsRef } = setup();
+      await runWithSetupModule(setupTest, async () => {
+        const { result, selectedIdsRef } = setup();
 
-      selectedIdsRef.current = [2];
-      await act(async () => {
-        await result.current.handleClearAllTags(["silver"]);
-      });
+        selectedIdsRef.current = [2];
+        await act(async () => {
+          await result.current.handleClearAllTags(["silver"]);
+        });
 
-      expect(api.updateNotesTags).not.toHaveBeenCalled();
+        expect(api.updateNotesTags).not.toHaveBeenCalled();
 
-      selectedIdsRef.current = [1, 2];
-      await act(async () => {
-        await result.current.handleClearAllTags(["silver"]);
-      });
+        selectedIdsRef.current = [1, 2];
+        await act(async () => {
+          await result.current.handleClearAllTags(["silver"]);
+        });
 
-      expect(api.updateNotesTags).toHaveBeenCalledWith({
-        add: [],
-        collectionId: 1,
-        noteIds: [1, 2],
-        remove: ["silver"],
+        expect(api.updateNotesTags).toHaveBeenCalledWith({
+          add: [],
+          collectionId: 1,
+          noteIds: [1, 2],
+          remove: ["silver"],
+        });
       });
     });
   });

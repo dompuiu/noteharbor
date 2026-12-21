@@ -155,8 +155,10 @@
     // Every test and hook sits inside a describe block. The global setup
     // afterEach is the one documented exception.
     "vitest/require-top-level-describe": "error",
-    // Tests use local hooks, multiple assertions, and focused test bodies.
-    "vitest/no-hooks": "off",
+    // Tests run per-test setup helpers and register cleanup with those
+    // helpers, so no before or after hooks are needed. The global setup
+    // afterEach is the only documented exception.
+    "vitest/no-hooks": "error",
     "vitest/require-hook": "off",
     // UI scenario tests check a rendered panel or interaction with several
     // DOM facts; the default limit of 5 assertions keeps each test focused,

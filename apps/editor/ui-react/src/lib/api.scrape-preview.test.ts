@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, test, vi } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 import apiModule from "./api";
 import textValue from "./text";
 
@@ -8,11 +8,6 @@ let { scrapePreview } = apiModule;
 const CLIENT_TIMEOUT_BUFFER_MS = 6000;
 
 describe("scrapePreview timeout", () => {
-  afterEach(() => {
-    vi.restoreAllMocks();
-    vi.useRealTimers();
-  });
-
   test("aborts the request and reports a friendly error when it outlives the timeout", async () => {
     expect.hasAssertions();
 

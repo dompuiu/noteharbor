@@ -1,7 +1,7 @@
 import { MemoryRouter, useLocation } from "react-router-dom";
 import type { Note, ShowcaseNode } from "./types/domain";
 import { act, render, screen, waitFor, within } from "@testing-library/react";
-import { beforeEach, describe, expect, test, vi } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 import userEvent, { type UserEvent } from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import apiModule from "./lib/api";
@@ -9,6 +9,7 @@ import appModule from "./app";
 import collectionsModule from "./lib/collections";
 import fixturesModule from "./test/fixtures";
 import routesModule from "./lib/routes";
+import runWithSetupModule from "./test/run-with-setup";
 import showcasesModule from "./lib/showcases";
 
 let { makeCollection, makeNote, makeShowcase, makeShowcaseNode } =
@@ -24,7 +25,25 @@ let { makeCollection, makeNote, makeShowcase, makeShowcaseNode } =
   } = apiModule,
   { CollectionsProvider } = collectionsModule,
   { ShellContent } = appModule,
-  { ShowcasesProvider } = showcasesModule;
+  { ShowcasesProvider } = showcasesModule,
+  setupTest = function setupTest(): void {
+    vi.clearAllMocks();
+    vi.useRealTimers();
+    localStorage.clear();
+    vi.mocked(getHealth).mockResolvedValue({ connected: true });
+    vi.mocked(getCollections).mockResolvedValue({
+      collections: [makeCollection({ id: 1, name: "Default" })],
+    });
+    vi.mocked(getShowcases).mockResolvedValue({
+      showcases: [makeShowcase({ id: 1, name: "My showcase" })],
+    });
+    vi.mocked(getCategories).mockResolvedValue({ categories: [] });
+    vi.mocked(getShowcaseTree).mockResolvedValue({
+      nodes: [summerTree()],
+      showcase_id: 1,
+    });
+    vi.mocked(moveNode).mockResolvedValue({ node: makeShowcaseNode() });
+  };
 
 vi.mock("./lib/api", () => ({
   default: {
@@ -455,71 +474,150 @@ const CATEGORY_NODE_ID = 10,
   };
 
 describe("showcase nesting", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-    vi.useRealTimers();
-    localStorage.clear();
-    vi.mocked(getHealth).mockResolvedValue({ connected: true });
-    vi.mocked(getCollections).mockResolvedValue({
-      collections: [makeCollection({ id: 1, name: "Default" })],
-    });
-    vi.mocked(getShowcases).mockResolvedValue({
-      showcases: [makeShowcase({ id: 1, name: "My showcase" })],
-    });
-    vi.mocked(getCategories).mockResolvedValue({ categories: [] });
-    vi.mocked(getShowcaseTree).mockResolvedValue({
-      nodes: [summerTree()],
-      showcase_id: 1,
-    });
-    vi.mocked(moveNode).mockResolvedValue({ node: makeShowcaseNode() });
-  });
-
   describe("dragging into a grouping", () => {
     test("dropping a note on a grouping's middle moves it inside", async () => {
       expect.hasAssertions();
 
-      await renderShowcaseWithGrouping("Empty");
+      await runWithSetupModule(setupTest, async () => {
+        await renderShowcaseWithGrouping("Empty");
 
-      let { dataTransfer, target } = await dragCellOnto(
-        "2020 · 1",
-        "Open grouping Empty",
-      );
+        let { dataTransfer, target } = await dragCellOnto(
+          "2020 · 1",
+          "Open grouping Empty",
+        );
 
-      await drop(target, dataTransfer);
-      await waitForMoveNodeCall(NOTE_A_NODE_ID, EMPTY_GROUP_NODE_ID, 0);
+        await drop(target, dataTransfer);
+        await waitForMoveNodeCall(NOTE_A_NODE_ID, EMPTY_GROUP_NODE_ID, 0);
 
-      const emptyCell = cellFor("Open grouping Empty");
+        const emptyCell = cellFor("Open grouping Empty");
 
-      expect(within(emptyCell).getByText(/1 note/i)).toBeInTheDocument();
-      expect(
-        screen.queryByRole("button", { name: "2020 · 1" }),
-      ).not.toBeInTheDocument();
+        expect(within(emptyCell).getByText(/1 note/i)).toBeInTheDocument();
+        expect(
+          screen.queryByRole("button", { name: "2020 · 1" }),
+        ).not.toBeInTheDocument();
+      });
     });
 
     test("holding a grouping's middle opens its children as precise drop rows", async () => {
       expect.hasAssertions();
 
-      await renderShowcaseWithGrouping("Gold");
+      await runWithSetupModule(setupTest, async () => {
+        await renderShowcaseWithGrouping("Gold");
 
-      let { dataTransfer } = await dragCellOnto(
-        "2020 · 1",
-        "Open grouping Gold",
-      );
-      const drawer = await waitForSpringHoldDrawer();
+        let { dataTransfer } = await dragCellOnto(
+          "2020 · 1",
+          "Open grouping Gold",
+        );
+        const drawer = await waitForSpringHoldDrawer();
 
-      expect(drawer).not.toBeNull();
-      expect(within(drawer).getByText(/Inside/)).toBeInTheDocument();
+        expect(drawer).not.toBeNull();
+        expect(within(drawer).getByText(/Inside/)).toBeInTheDocument();
 
-      await dropOnDrawerRow(drawer, dataTransfer);
-      await waitForMoveNodeCall(NOTE_A_NODE_ID, GOLD_GROUP_NODE_ID, 0);
+        await dropOnDrawerRow(drawer, dataTransfer);
+        await waitForMoveNodeCall(NOTE_A_NODE_ID, GOLD_GROUP_NODE_ID, 0);
+      });
     });
 
     test("the open spring drawer survives the pointer crossing its card's edge", async () => {
       expect.hasAssertions();
 
+      await runWithSetupModule(setupTest, async () => {
+        await renderShowcaseWithGrouping("Gold");
+
+        let { dataTransfer, target } = await dragCellOnto(
+          "2020 · 1",
+          "Open grouping Gold",
+        );
+
+        await waitForSpringHold();
+
+        const drawer = requireElement(
+          document.querySelector<HTMLElement>(".showcase-spring-drawer"),
+        );
+
+        expect(drawer).not.toBeNull();
+
+        // The card ends above its drawer and a gap separates them; the browser
+        // Fires a leave on the cell there, which must not unmount the rows.
+        await act(async () => {
+          target.dispatchEvent(
+            dragEvent("dragleave", {
+              dataTransfer,
+              relatedTarget: document.body,
+            }),
+          );
+        });
+
+        expect(
+          document.querySelector(".showcase-spring-drawer"),
+        ).not.toBeNull();
+
+        // The drawer's own surface (its title and padding) is a drop target too:
+        // Releasing there appends to the grouping rather than doing nothing.
+        await dropOnDrawerSurface(drawer, dataTransfer);
+        await waitForMoveNodeCall(NOTE_A_NODE_ID, GOLD_GROUP_NODE_ID, 2);
+      });
+    });
+
+    test("the open drawer survives a pass over another container's middle", async () => {
+      expect.hasAssertions();
+
+      await runWithSetupModule(setupTest, async () => {
+        await renderShowcaseWithGrouping("Gold");
+
+        const { dataTransfer } = await dragCellOnto(
+          "2020 · 1",
+          "Open grouping Gold",
+        );
+
+        await waitForSpringHold();
+
+        expect(
+          document.querySelector(".showcase-spring-drawer"),
+        ).toHaveAttribute("data-showcase-spring", "21");
+
+        await dragOverEmptyGroupingCell(dataTransfer);
+
+        // The new spring is still filling; the rows already open must not unmount
+        // Until the 450 ms swap.
+        expect(
+          document.querySelector(".showcase-spring-drawer"),
+        ).toHaveAttribute("data-showcase-spring", "21");
+      });
+    });
+
+    test("escape closes the open drawer before it ends the drag", async () => {
+      expect.hasAssertions();
+
+      await runWithSetupModule(setupTest, async () => {
+        await renderShowcaseWithGrouping("Gold");
+
+        await dragCellOnto("2020 · 1", "Open grouping Gold");
+        await waitForSpringHold();
+
+        expect(
+          document.querySelector(".showcase-spring-drawer"),
+        ).not.toBeNull();
+
+        act(() => {
+          dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+        });
+
+        expect(document.querySelector(".showcase-spring-drawer")).toBeNull();
+        expect(document.querySelector(".showcase-drag-outcome")).not.toBeNull();
+      });
+    });
+  });
+
+  test("a nested grouping's Into row appends to the end of that grouping", async () => {
+    expect.hasAssertions();
+
+    await runWithSetupModule(setupTest, async () => {
+      setupDeepGroupingTree();
+
       await renderShowcaseWithGrouping("Gold");
 
-      let { dataTransfer, target } = await dragCellOnto(
+      let { dataTransfer } = await dragCellOnto(
         "2020 · 1",
         "Open grouping Gold",
       );
@@ -532,277 +630,214 @@ describe("showcase nesting", () => {
 
       expect(drawer).not.toBeNull();
 
-      // The card ends above its drawer and a gap separates them; the browser
-      // Fires a leave on the cell there, which must not unmount the rows.
-      await act(async () => {
-        target.dispatchEvent(
-          dragEvent("dragleave", {
-            dataTransfer,
-            relatedTarget: document.body,
-          }),
-        );
-      });
-
-      expect(document.querySelector(".showcase-spring-drawer")).not.toBeNull();
-
-      // The drawer's own surface (its title and padding) is a drop target too:
-      // Releasing there appends to the grouping rather than doing nothing.
-      await dropOnDrawerSurface(drawer, dataTransfer);
-      await waitForMoveNodeCall(NOTE_A_NODE_ID, GOLD_GROUP_NODE_ID, 2);
+      await dropOnSpringIntoRow(drawer, dataTransfer);
+      await waitForMoveNodeCall(NOTE_A_NODE_ID, DEEP_GROUP_NODE_ID, 1);
     });
-
-    test("the open drawer survives a pass over another container's middle", async () => {
-      expect.hasAssertions();
-
-      await renderShowcaseWithGrouping("Gold");
-
-      const { dataTransfer } = await dragCellOnto(
-        "2020 · 1",
-        "Open grouping Gold",
-      );
-
-      await waitForSpringHold();
-
-      expect(document.querySelector(".showcase-spring-drawer")).toHaveAttribute(
-        "data-showcase-spring",
-        "21",
-      );
-
-      await dragOverEmptyGroupingCell(dataTransfer);
-
-      // The new spring is still filling; the rows already open must not unmount
-      // Until the 450 ms swap.
-      expect(document.querySelector(".showcase-spring-drawer")).toHaveAttribute(
-        "data-showcase-spring",
-        "21",
-      );
-    });
-
-    test("escape closes the open drawer before it ends the drag", async () => {
-      expect.hasAssertions();
-
-      await renderShowcaseWithGrouping("Gold");
-
-      await dragCellOnto("2020 · 1", "Open grouping Gold");
-      await waitForSpringHold();
-
-      expect(document.querySelector(".showcase-spring-drawer")).not.toBeNull();
-
-      act(() => {
-        dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
-      });
-
-      expect(document.querySelector(".showcase-spring-drawer")).toBeNull();
-      expect(document.querySelector(".showcase-drag-outcome")).not.toBeNull();
-    });
-  });
-
-  test("a nested grouping's Into row appends to the end of that grouping", async () => {
-    expect.hasAssertions();
-
-    setupDeepGroupingTree();
-
-    await renderShowcaseWithGrouping("Gold");
-
-    let { dataTransfer } = await dragCellOnto("2020 · 1", "Open grouping Gold");
-
-    await waitForSpringHold();
-
-    const drawer = requireElement(
-      document.querySelector<HTMLElement>(".showcase-spring-drawer"),
-    );
-
-    expect(drawer).not.toBeNull();
-
-    await dropOnSpringIntoRow(drawer, dataTransfer);
-    await waitForMoveNodeCall(NOTE_A_NODE_ID, DEEP_GROUP_NODE_ID, 1);
   });
 
   test("the menu moves an item out of its grouping in one level", async () => {
     expect.hasAssertions();
 
-    const user = userEvent.setup();
-    renderAt(SHOWCASE_ROUTES.showcase(1));
-    await screen.findByRole("button", { name: "Open grouping Gold" });
-    await user.click(
-      screen.getByRole("button", { name: "Open grouping Gold" }),
-    );
-
-    await user.click(
-      await screen.findByRole("button", { name: "Actions for 10 1910" }),
-    );
-    await user.click(
-      screen.getByRole("menuitem", { name: "Move out one level" }),
-    );
-
-    await waitFor(() => {
-      expect(moveNode).toHaveBeenCalledWith(
-        NESTED_NOTE_NODE_ID,
-        CATEGORY_NODE_ID,
-        MOVE_TO_CATEGORY_POSITION,
+    await runWithSetupModule(setupTest, async () => {
+      const user = userEvent.setup();
+      renderAt(SHOWCASE_ROUTES.showcase(1));
+      await screen.findByRole("button", { name: "Open grouping Gold" });
+      await user.click(
+        screen.getByRole("button", { name: "Open grouping Gold" }),
       );
+
+      await user.click(
+        await screen.findByRole("button", { name: "Actions for 10 1910" }),
+      );
+      await user.click(
+        screen.getByRole("menuitem", { name: "Move out one level" }),
+      );
+
+      await waitFor(() => {
+        expect(moveNode).toHaveBeenCalledWith(
+          NESTED_NOTE_NODE_ID,
+          CATEGORY_NODE_ID,
+          MOVE_TO_CATEGORY_POSITION,
+        );
+      });
     });
   });
 
   test("a card already on its level has no Move out action", async () => {
     expect.hasAssertions();
 
-    const user = userEvent.setup();
-    renderAt(SHOWCASE_ROUTES.showcase(1));
-    await screen.findByRole("button", { name: "Open grouping Gold" });
+    await runWithSetupModule(setupTest, async () => {
+      const user = userEvent.setup();
+      renderAt(SHOWCASE_ROUTES.showcase(1));
+      await screen.findByRole("button", { name: "Open grouping Gold" });
 
-    await user.click(
-      screen.getByRole("button", { name: "Actions for 1 2020" }),
-    );
+      await user.click(
+        screen.getByRole("button", { name: "Actions for 1 2020" }),
+      );
 
-    expect(
-      screen.queryByRole("menuitem", { name: "Move out one level" }),
-    ).not.toBeInTheDocument();
+      expect(
+        screen.queryByRole("menuitem", { name: "Move out one level" }),
+      ).not.toBeInTheDocument();
+    });
   });
 
   const registerMenuNestingTests = function registerMenuNestingTests() {
     test("the item menu moves a card into another grouping", async () => {
       expect.hasAssertions();
 
-      let user = userEvent.setup();
+      await runWithSetupModule(setupTest, async () => {
+        let user = userEvent.setup();
 
-      await renderShowcaseWithGrouping("Gold");
+        await renderShowcaseWithGrouping("Gold");
 
-      const dialog = await openMoveIntoDialog(user, "1 2020");
+        const dialog = await openMoveIntoDialog(user, "1 2020");
 
-      expect(
-        within(dialog).getByText(/Move “1 2020” into/),
-      ).toBeInTheDocument();
+        expect(
+          within(dialog).getByText(/Move “1 2020” into/),
+        ).toBeInTheDocument();
 
-      await user.click(moveOption(dialog, "Gold"));
-      await user.click(within(dialog).getByRole("button", { name: "Move" }));
+        await user.click(moveOption(dialog, "Gold"));
+        await user.click(within(dialog).getByRole("button", { name: "Move" }));
 
-      await waitForMoveNodeCall(NOTE_A_NODE_ID, GOLD_GROUP_NODE_ID, 2);
-      await waitFor(() => {
-        expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+        await waitForMoveNodeCall(NOTE_A_NODE_ID, GOLD_GROUP_NODE_ID, 2);
+        await waitFor(() => {
+          expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+        });
       });
     });
 
     test("the move dialog defaults to the current level", async () => {
       expect.hasAssertions();
 
-      let user = userEvent.setup();
+      await runWithSetupModule(setupTest, async () => {
+        let user = userEvent.setup();
 
-      await renderShowcaseWithGrouping("Gold");
+        await renderShowcaseWithGrouping("Gold");
 
-      const dialog = await openMoveIntoDialog(user, "1 2020");
+        const dialog = await openMoveIntoDialog(user, "1 2020");
 
-      expect(
-        requireElement(
-          within(dialog).getByRole("radio", { checked: true }).closest("label"),
-        ).textContent,
-      ).toContain("Summer");
+        expect(
+          requireElement(
+            within(dialog)
+              .getByRole("radio", { checked: true })
+              .closest("label"),
+          ).textContent,
+        ).toContain("Summer");
 
-      await user.click(within(dialog).getByRole("button", { name: "Move" }));
+        await user.click(within(dialog).getByRole("button", { name: "Move" }));
 
-      await waitForMoveNodeCall(
-        NOTE_A_NODE_ID,
-        CATEGORY_NODE_ID,
-        MOVE_WITHIN_CATEGORY_POSITION,
-      );
+        await waitForMoveNodeCall(
+          NOTE_A_NODE_ID,
+          CATEGORY_NODE_ID,
+          MOVE_WITHIN_CATEGORY_POSITION,
+        );
+      });
     });
 
     test("the success toast offers Undo for the previous position", async () => {
       expect.hasAssertions();
 
-      await renderShowcaseWithGrouping("Empty");
+      await runWithSetupModule(setupTest, async () => {
+        await renderShowcaseWithGrouping("Empty");
 
-      const { dataTransfer, target } = await dragCellOnto(
-        "2020 · 1",
-        "Open grouping Empty",
-      );
-
-      await drop(target, dataTransfer);
-      await waitForMoveNodeCall(NOTE_A_NODE_ID, EMPTY_GROUP_NODE_ID, 0);
-
-      await userEvent
-        .setup()
-        .click(await screen.findByRole("button", { name: "Undo" }));
-
-      await waitFor(() => {
-        expect(moveNode).toHaveBeenLastCalledWith(
-          NOTE_A_NODE_ID,
-          CATEGORY_NODE_ID,
-          2,
+        const { dataTransfer, target } = await dragCellOnto(
+          "2020 · 1",
+          "Open grouping Empty",
         );
+
+        await drop(target, dataTransfer);
+        await waitForMoveNodeCall(NOTE_A_NODE_ID, EMPTY_GROUP_NODE_ID, 0);
+
+        await userEvent
+          .setup()
+          .click(await screen.findByRole("button", { name: "Undo" }));
+
+        await waitFor(() => {
+          expect(moveNode).toHaveBeenLastCalledWith(
+            NOTE_A_NODE_ID,
+            CATEGORY_NODE_ID,
+            2,
+          );
+        });
       });
     });
 
     test("the ancestor rail moves a nested note out to its category", async () => {
       expect.hasAssertions();
 
-      let user = userEvent.setup();
+      await runWithSetupModule(setupTest, async () => {
+        let user = userEvent.setup();
 
-      await renderShowcaseWithGrouping("Gold");
+        await renderShowcaseWithGrouping("Gold");
 
-      await user.click(
-        screen.getByRole("button", { name: "Open grouping Gold" }),
-      );
-      await screen.findByRole("button", { name: "1910 · 10" });
+        await user.click(
+          screen.getByRole("button", { name: "Open grouping Gold" }),
+        );
+        await screen.findByRole("button", { name: "1910 · 10" });
 
-      const { dataTransfer, rail } = await dragNestedNoteToAncestorRail();
+        const { dataTransfer, rail } = await dragNestedNoteToAncestorRail();
 
-      await dropOnAncestorLevelChip(rail, dataTransfer);
-      await waitForMoveNodeCall(
-        NESTED_NOTE_NODE_ID,
-        CATEGORY_NODE_ID,
-        MOVE_TO_CATEGORY_POSITION,
-      );
+        await dropOnAncestorLevelChip(rail, dataTransfer);
+        await waitForMoveNodeCall(
+          NESTED_NOTE_NODE_ID,
+          CATEGORY_NODE_ID,
+          MOVE_TO_CATEGORY_POSITION,
+        );
+      });
     });
 
     test("a grouping's move dialog enables ancestors and refuses its own subtree", async () => {
       expect.hasAssertions();
 
-      let user = userEvent.setup();
+      await runWithSetupModule(setupTest, async () => {
+        let user = userEvent.setup();
 
-      await renderShowcaseWithGrouping("Gold");
+        await renderShowcaseWithGrouping("Gold");
 
-      const dialog = await openMoveIntoDialog(user, "Gold");
+        const dialog = await openMoveIntoDialog(user, "Gold");
 
-      expect(moveOption(dialog, "Summer")).not.toBeDisabled();
-      expect(moveOption(dialog, "Gold")).toBeDisabled();
-      expect(moveOption(dialog, "Deep")).toBeDisabled();
+        expect(moveOption(dialog, "Summer")).not.toBeDisabled();
+        expect(moveOption(dialog, "Gold")).toBeDisabled();
+        expect(moveOption(dialog, "Deep")).toBeDisabled();
 
-      await user.click(moveOption(dialog, "Summer"));
-      await user.click(within(dialog).getByRole("button", { name: "Move" }));
+        await user.click(moveOption(dialog, "Summer"));
+        await user.click(within(dialog).getByRole("button", { name: "Move" }));
 
-      await waitForMoveNodeCall(
-        GOLD_GROUP_NODE_ID,
-        CATEGORY_NODE_ID,
-        MOVE_WITHIN_CATEGORY_POSITION,
-      );
+        await waitForMoveNodeCall(
+          GOLD_GROUP_NODE_ID,
+          CATEGORY_NODE_ID,
+          MOVE_WITHIN_CATEGORY_POSITION,
+        );
+      });
     });
 
     test("a failed move restores the card and reports the error", async () => {
       expect.hasAssertions();
 
-      vi.mocked(moveNode).mockRejectedValueOnce(
-        new Error("Parent node not found."),
-      );
+      await runWithSetupModule(setupTest, async () => {
+        vi.mocked(moveNode).mockRejectedValueOnce(
+          new Error("Parent node not found."),
+        );
 
-      await renderShowcaseWithGrouping("Empty");
+        await renderShowcaseWithGrouping("Empty");
 
-      const { dataTransfer, target } = await dragCellOnto(
-        "2020 · 1",
-        "Open grouping Empty",
-      );
+        const { dataTransfer, target } = await dragCellOnto(
+          "2020 · 1",
+          "Open grouping Empty",
+        );
 
-      await drop(target, dataTransfer);
+        await drop(target, dataTransfer);
 
-      await waitFor(() => {
+        await waitFor(() => {
+          expect(
+            screen.getAllByText("Parent node not found.").length,
+          ).toBeGreaterThan(0);
+        });
+
         expect(
-          screen.getAllByText("Parent node not found.").length,
-        ).toBeGreaterThan(0);
+          screen.getByRole("button", { name: "2020 · 1" }),
+        ).toBeInTheDocument();
       });
-
-      expect(
-        screen.getByRole("button", { name: "2020 · 1" }),
-      ).toBeInTheDocument();
     });
   };
 

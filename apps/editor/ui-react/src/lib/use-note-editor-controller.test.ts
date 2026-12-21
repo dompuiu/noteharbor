@@ -1,8 +1,9 @@
 import { act, renderHook } from "@testing-library/react";
-import { afterEach, describe, expect, test, vi } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 import tableRouteModule, { type TableRoute } from "./table-route";
 import type { Note } from "../types/domain";
 import fixturesModule from "../test/fixtures";
+import runWithSetupModule from "../test/run-with-setup";
 import useNoteEditorController from "./use-note-editor-controller";
 
 var { makeCollection, makeNote } = fixturesModule,
@@ -51,8 +52,10 @@ const OUT_OF_RANGE_EDITOR_POSITION = 99,
       );
     return { note, options, result, unmount };
   },
-  registerTestHooks = function registerTestHooks(): void {
-    afterEach(() => {
+  setupTest = function setupTest(
+    registerCleanup: (cleanup: () => void) => void,
+  ): void {
+    registerCleanup(() => {
       document.body.innerHTML = "";
     });
   };
@@ -103,192 +106,208 @@ let saveEditedNote = function saveEditedNote({
   };
 
 describe("useNoteEditorController navigation", () => {
-  registerTestHooks();
-
-  test("blocks create actions in a new collection", () => {
+  test("blocks create actions in a new collection", async () => {
     expect.hasAssertions();
 
-    const { result, options } = setup(route(), { isNewCollection: true });
-    act(() => {
-      result.current.openCreateNote();
-      result.current.openCreateNoteBefore(1);
-      result.current.openCreateNoteAfter(1);
-      result.current.openCreateNoteOverSlideshow(1);
-    });
+    await runWithSetupModule(setupTest, async () => {
+      const { result, options } = setup(route(), { isNewCollection: true });
+      act(() => {
+        result.current.openCreateNote();
+        result.current.openCreateNoteBefore(1);
+        result.current.openCreateNoteAfter(1);
+        result.current.openCreateNoteOverSlideshow(1);
+      });
 
-    expect(options.navigateToTableRoute).not.toHaveBeenCalled();
+      expect(options.navigateToTableRoute).not.toHaveBeenCalled();
+    });
   });
 
-  test("ignores exits when confirmation is open or nothing is dirty", () => {
+  test("ignores exits when confirmation is open or nothing is dirty", async () => {
     expect.hasAssertions();
 
-    const { result, options } = setup(route(), {
-        confirmOpenRef: { current: true },
-      }),
-      action = vi.fn();
-    act(() => result.current.guardEditorExit(action));
+    await runWithSetupModule(setupTest, async () => {
+      const { result, options } = setup(route(), {
+          confirmOpenRef: { current: true },
+        }),
+        action = vi.fn();
+      act(() => result.current.guardEditorExit(action));
 
-    expect(action).not.toHaveBeenCalled();
+      expect(action).not.toHaveBeenCalled();
 
-    options.confirmOpenRef.current = false;
-    act(() => result.current.guardEditorExit(action));
+      options.confirmOpenRef.current = false;
+      act(() => result.current.guardEditorExit(action));
 
-    expect(action).toHaveBeenCalledTimes(1);
+      expect(action).toHaveBeenCalledTimes(1);
+    });
   });
 
   test("asks before discarding dirty edits and only runs on confirm", async () => {
     expect.hasAssertions();
 
-    const { result, options } = setup(route()),
-      action = vi.fn();
-    options.requestConfirmation.mockResolvedValueOnce(false);
-    act(() => {
-      result.current.handleEditorDirtyChange(true);
-      result.current.guardEditorExit(action);
-    });
-    await act(async () => {
-      await Promise.resolve();
-    });
+    await runWithSetupModule(setupTest, async () => {
+      const { result, options } = setup(route()),
+        action = vi.fn();
+      options.requestConfirmation.mockResolvedValueOnce(false);
+      act(() => {
+        result.current.handleEditorDirtyChange(true);
+        result.current.guardEditorExit(action);
+      });
+      await act(async () => {
+        await Promise.resolve();
+      });
 
-    expect(action).not.toHaveBeenCalled();
+      expect(action).not.toHaveBeenCalled();
 
-    options.requestConfirmation.mockResolvedValueOnce(true);
-    act(() => result.current.guardEditorExit(action));
-    await act(async () => {
-      await Promise.resolve();
+      options.requestConfirmation.mockResolvedValueOnce(true);
+      act(() => result.current.guardEditorExit(action));
+      await act(async () => {
+        await Promise.resolve();
+      });
+
+      expect(action).toHaveBeenCalled();
     });
-
-    expect(action).toHaveBeenCalled();
   });
 
-  test("moves between adjacent edits in the table and slideshow", () => {
+  test("moves between adjacent edits in the table and slideshow", async () => {
     expect.hasAssertions();
 
-    const { result, options } = setup(route({ kind: "edit", noteId: 1 }), {
-      slideshowRouteActive: true,
+    await runWithSetupModule(setupTest, async () => {
+      const { result, options } = setup(route({ kind: "edit", noteId: 1 }), {
+        slideshowRouteActive: true,
+      });
+
+      act(() => result.current.navigateToAdjacentEdit(undefined));
+
+      expect(options.navigateToTableRoute).not.toHaveBeenCalled();
+
+      act(() => result.current.navigateToAdjacentEdit(2));
+
+      expect(options.slideshowRoute).toHaveBeenCalled();
+      expect(options.navigateToTableRoute).toHaveBeenCalledWith(
+        expect.objectContaining({ noteId: 2, overlayEdit: true }),
+        { replace: true },
+      );
     });
-
-    act(() => result.current.navigateToAdjacentEdit(undefined));
-
-    expect(options.navigateToTableRoute).not.toHaveBeenCalled();
-
-    act(() => result.current.navigateToAdjacentEdit(2));
-
-    expect(options.slideshowRoute).toHaveBeenCalled();
-    expect(options.navigateToTableRoute).toHaveBeenCalledWith(
-      expect.objectContaining({ noteId: 2, overlayEdit: true }),
-      { replace: true },
-    );
   });
 
-  test("jumps to a valid position and ignores out-of-range ones", () => {
+  test("jumps to a valid position and ignores out-of-range ones", async () => {
     expect.hasAssertions();
 
-    const { result, options } = setup(route({ kind: "edit", noteId: 1 }));
+    await runWithSetupModule(setupTest, async () => {
+      const { result, options } = setup(route({ kind: "edit", noteId: 1 }));
 
-    act(() =>
-      result.current.jumpEditorToPosition(OUT_OF_RANGE_EDITOR_POSITION),
-    );
+      act(() =>
+        result.current.jumpEditorToPosition(OUT_OF_RANGE_EDITOR_POSITION),
+      );
 
-    expect(options.navigateToTableRoute).not.toHaveBeenCalled();
+      expect(options.navigateToTableRoute).not.toHaveBeenCalled();
 
-    act(() => result.current.jumpEditorToPosition(1));
+      act(() => result.current.jumpEditorToPosition(1));
 
-    expect(options.navigateToTableRoute).toHaveBeenCalled();
+      expect(options.navigateToTableRoute).toHaveBeenCalled();
+    });
   });
 
-  test("resolves a create slot whose reference left the filtered order", () => {
+  test("resolves a create slot whose reference left the filtered order", async () => {
     expect.hasAssertions();
 
-    const { result } = setup(
-      route({ afterId: 1, beforeId: undefined, kind: "create" }),
-      { orderedNotes: [] },
-    );
+    await runWithSetupModule(setupTest, async () => {
+      const { result } = setup(
+        route({ afterId: 1, beforeId: undefined, kind: "create" }),
+        { orderedNotes: [] },
+      );
 
-    expect(result.current.createPositionReferenceId).toBe(1);
-    expect(result.current.createPositionMode).toBe("after");
+      expect(result.current.createPositionReferenceId).toBe(1);
+      expect(result.current.createPositionMode).toBe("after");
+    });
   });
 });
 
 describe("useNoteEditorController effects and saves", () => {
-  registerTestHooks();
-
-  test("escape is ignored while a confirmation is open", () => {
+  test("escape is ignored while a confirmation is open", async () => {
     expect.hasAssertions();
 
-    const { result, options } = setup(route({ kind: "edit", noteId: 1 }), {
-      confirmOpenRef: { current: true },
+    await runWithSetupModule(setupTest, async () => {
+      const { result, options } = setup(route({ kind: "edit", noteId: 1 }), {
+        confirmOpenRef: { current: true },
+      });
+
+      expect(result.current.editorOverlayOpen).toBe(true);
+
+      act(() => {
+        dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+      });
+
+      expect(options.requestConfirmation).not.toHaveBeenCalled();
     });
-
-    expect(result.current.editorOverlayOpen).toBe(true);
-
-    act(() => {
-      dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
-    });
-
-    expect(options.requestConfirmation).not.toHaveBeenCalled();
   });
 
-  test("saves with a moved collection, a reordered list, and appended rows", () => {
+  test("saves with a moved collection, a reordered list, and appended rows", async () => {
     expect.hasAssertions();
 
-    const { result, options } = setup(route({ kind: "edit", noteId: 1 })),
-      updated = makeNote({ collection_id: 2, id: 1 }),
-      reordered = makeNote({ collection_id: 1, id: 2 });
+    await runWithSetupModule(setupTest, async () => {
+      const { result, options } = setup(route({ kind: "edit", noteId: 1 })),
+        updated = makeNote({ collection_id: 2, id: 1 }),
+        reordered = makeNote({ collection_id: 1, id: 2 });
 
-    saveEditedNote({
-      collection: makeCollection({ id: 2, name: "Other" }),
-      note: updated,
-      reordered: undefined,
-      result,
+      saveEditedNote({
+        collection: makeCollection({ id: 2, name: "Other" }),
+        note: updated,
+        reordered: undefined,
+        result,
+      });
+      expectFilterSelectionApplied(options);
+
+      expect(options.showToast).toHaveBeenCalledWith("Moved to Other.");
+
+      saveEditedNote({
+        collection: undefined,
+        note: reordered,
+        reordered: [reordered],
+        result,
+      });
+
+      expect(options.setNotes).toHaveBeenLastCalledWith([reordered]);
+
+      saveEditedNote({
+        collection: undefined,
+        note: reordered,
+        reordered: undefined,
+        result,
+      });
+      expectAppendedNotes(options, reordered);
     });
-    expectFilterSelectionApplied(options);
-
-    expect(options.showToast).toHaveBeenCalledWith("Moved to Other.");
-
-    saveEditedNote({
-      collection: undefined,
-      note: reordered,
-      reordered: [reordered],
-      result,
-    });
-
-    expect(options.setNotes).toHaveBeenLastCalledWith([reordered]);
-
-    saveEditedNote({
-      collection: undefined,
-      note: reordered,
-      reordered: undefined,
-      result,
-    });
-    expectAppendedNotes(options, reordered);
   });
 
   test("editor shortcut actions need an editing note", async () => {
     expect.hasAssertions();
 
-    const { result, options } = setup(route());
+    await runWithSetupModule(setupTest, async () => {
+      const { result, options } = setup(route());
 
-    await act(async () => {
-      await result.current.handleDeleteEditingNote();
-      result.current.handleAddBeforeEditingNote();
+      await act(async () => {
+        await result.current.handleDeleteEditingNote();
+        result.current.handleAddBeforeEditingNote();
+      });
+
+      expect(options.handleDeleteNote).not.toHaveBeenCalled();
+      expect(options.navigateToTableRoute).not.toHaveBeenCalled();
     });
-
-    expect(options.handleDeleteNote).not.toHaveBeenCalled();
-    expect(options.navigateToTableRoute).not.toHaveBeenCalled();
   });
 
-  test("add before opens create over the slideshow when editing over it", () => {
+  test("add before opens create over the slideshow when editing over it", async () => {
     expect.hasAssertions();
 
-    const { result, options } = setup(route({ kind: "edit", noteId: 1 }), {
-      slideshowRouteActive: true,
+    await runWithSetupModule(setupTest, async () => {
+      const { result, options } = setup(route({ kind: "edit", noteId: 1 }), {
+        slideshowRouteActive: true,
+      });
+
+      act(() => result.current.handleAddBeforeEditingNote());
+
+      expect(options.navigateToTableRoute).toHaveBeenCalledWith(
+        expect.objectContaining({ kind: "slideshow", overlayCreate: true }),
+      );
     });
-
-    act(() => result.current.handleAddBeforeEditingNote());
-
-    expect(options.navigateToTableRoute).toHaveBeenCalledWith(
-      expect.objectContaining({ kind: "slideshow", overlayCreate: true }),
-    );
   });
 });

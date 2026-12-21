@@ -1,13 +1,25 @@
-import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import NoteEditForm from "./note-edit-form";
 import apiModule from "../lib/api";
 import fixturesModule from "../test/fixtures";
+import runWithSetupModule from "../test/run-with-setup";
 import userEvent from "@testing-library/user-event";
 
 let { getNote, getNotes, getTags } = apiModule,
-  { makeNote } = fixturesModule;
+  { makeNote } = fixturesModule,
+  setupTest = function setupTest(
+    registerCleanup: (cleanup: () => void) => void,
+  ): void {
+    registerCleanup(() => {
+      setClipboard(undefined);
+    });
+    vi.clearAllMocks();
+    vi.mocked(getNote).mockResolvedValue({ note: NOTE });
+    vi.mocked(getNotes).mockResolvedValue({ notes: [] });
+    vi.mocked(getTags).mockResolvedValue({ tags: [] });
+  };
 
 vi.mock("../lib/api", () => ({
   default: {
@@ -68,125 +80,127 @@ const NOTE = makeNote({
   };
 
 describe("note editor clipboard actions", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-    vi.mocked(getNote).mockResolvedValue({ note: NOTE });
-    vi.mocked(getNotes).mockResolvedValue({ notes: [] });
-    vi.mocked(getTags).mockResolvedValue({ tags: [] });
-  });
-
-  afterEach(() => {
-    setClipboard(undefined);
-    vi.restoreAllMocks();
-  });
-
   test("copies the current draft fields as a tab-separated row", async () => {
     expect.hasAssertions();
 
-    const user = userEvent.setup(),
-      writeText = vi.fn().mockResolvedValue(undefined);
-    setClipboard({ writeText });
-    await renderLoadedForm();
-    {
-      const denomination = screen.getByLabelText("Denomination");
-      await user.clear(denomination);
-      await user.type(denomination, "20 lei");
-    }
+    await runWithSetupModule(setupTest, async () => {
+      const user = userEvent.setup(),
+        writeText = vi.fn().mockResolvedValue(undefined);
+      setClipboard({ writeText });
+      await renderLoadedForm();
+      {
+        const denomination = screen.getByLabelText("Denomination");
+        await user.clear(denomination);
+        await user.type(denomination, "20 lei");
+      }
 
-    await user.click(screen.getByRole("button", { name: "Copy note details" }));
-
-    await waitFor(() => {
-      expect(writeText).toHaveBeenCalledWith(
-        [
-          "20 lei",
-          "",
-          "Fr. 1",
-          "",
-          "",
-          "",
-          "SER-1",
-          "",
-          "rare",
-          "first note",
-        ].join("\t"),
+      await user.click(
+        screen.getByRole("button", { name: "Copy note details" }),
       );
+
+      await waitFor(() => {
+        expect(writeText).toHaveBeenCalledWith(
+          [
+            "20 lei",
+            "",
+            "Fr. 1",
+            "",
+            "",
+            "",
+            "SER-1",
+            "",
+            "rare",
+            "first note",
+          ].join("\t"),
+        );
+      });
     });
   });
 
   test("reports a clipboard write failure", async () => {
     expect.hasAssertions();
 
-    const user = userEvent.setup();
-    setClipboard({
-      writeText: vi.fn().mockRejectedValue(new Error("denied")),
+    await runWithSetupModule(setupTest, async () => {
+      const user = userEvent.setup();
+      setClipboard({
+        writeText: vi.fn().mockRejectedValue(new Error("denied")),
+      });
+      await renderLoadedForm();
+
+      await user.click(
+        screen.getByRole("button", { name: "Copy note details" }),
+      );
+
+      await expect(screen.findByRole("alert")).resolves.toHaveTextContent(
+        "Could not copy note details to clipboard.",
+      );
     });
-    await renderLoadedForm();
-
-    await user.click(screen.getByRole("button", { name: "Copy note details" }));
-
-    await expect(screen.findByRole("alert")).resolves.toHaveTextContent(
-      "Could not copy note details to clipboard.",
-    );
   });
 
   test("pastes details and tags into the draft", async () => {
     expect.hasAssertions();
 
-    const row = [
-        "20 lei",
-        "1917",
-        "Fr. 2",
-        "PMG",
-        "66 EPQ",
-        "W",
-        "SER-2",
-        "https://example.test/note",
-        "silver, proof",
-        "pasted note",
-      ].join("\t"),
-      user = userEvent.setup();
-    setClipboard({ readText: vi.fn().mockResolvedValue(row) });
-    await renderLoadedForm();
+    await runWithSetupModule(setupTest, async () => {
+      const row = [
+          "20 lei",
+          "1917",
+          "Fr. 2",
+          "PMG",
+          "66 EPQ",
+          "W",
+          "SER-2",
+          "https://example.test/note",
+          "silver, proof",
+          "pasted note",
+        ].join("\t"),
+        user = userEvent.setup();
+      setClipboard({ readText: vi.fn().mockResolvedValue(row) });
+      await renderLoadedForm();
 
-    await user.click(
-      screen.getByRole("button", { name: "Paste note details" }),
-    );
+      await user.click(
+        screen.getByRole("button", { name: "Paste note details" }),
+      );
 
-    await expectPastedDraft();
-    expectPastedDraftTags();
+      await expectPastedDraft();
+      expectPastedDraftTags();
+    });
   });
 
   test("reports clipboard text in the wrong format", async () => {
     expect.hasAssertions();
 
-    const user = userEvent.setup();
-    setClipboard({ readText: vi.fn().mockResolvedValue("not a note row") });
-    await renderLoadedForm();
+    await runWithSetupModule(setupTest, async () => {
+      const user = userEvent.setup();
+      setClipboard({ readText: vi.fn().mockResolvedValue("not a note row") });
+      await renderLoadedForm();
 
-    await user.click(
-      screen.getByRole("button", { name: "Paste note details" }),
-    );
+      await user.click(
+        screen.getByRole("button", { name: "Paste note details" }),
+      );
 
-    await expect(screen.findByRole("alert")).resolves.toHaveTextContent(
-      "Clipboard does not contain note details in the expected format.",
-    );
+      await expect(screen.findByRole("alert")).resolves.toHaveTextContent(
+        "Clipboard does not contain note details in the expected format.",
+      );
+    });
   });
 
   test("reports an unreadable clipboard", async () => {
     expect.hasAssertions();
 
-    const user = userEvent.setup();
-    setClipboard({
-      readText: vi.fn().mockRejectedValue(new Error("denied")),
+    await runWithSetupModule(setupTest, async () => {
+      const user = userEvent.setup();
+      setClipboard({
+        readText: vi.fn().mockRejectedValue(new Error("denied")),
+      });
+      await renderLoadedForm();
+
+      await user.click(
+        screen.getByRole("button", { name: "Paste note details" }),
+      );
+
+      await expect(screen.findByRole("alert")).resolves.toHaveTextContent(
+        "Could not read note details from clipboard.",
+      );
     });
-    await renderLoadedForm();
-
-    await user.click(
-      screen.getByRole("button", { name: "Paste note details" }),
-    );
-
-    await expect(screen.findByRole("alert")).resolves.toHaveTextContent(
-      "Could not read note details from clipboard.",
-    );
   });
 });

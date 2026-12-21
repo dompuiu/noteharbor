@@ -1,7 +1,8 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
-import { beforeEach, describe, expect, test, vi } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 import deferred from "../test/deferred";
 import fixturesModule from "../test/fixtures";
+import runWithSetupModule from "../test/run-with-setup";
 import useNotePlacement from "./use-note-placement";
 
 let { makeCollection, makeNote, makeTag } = fixturesModule;
@@ -20,12 +21,6 @@ const { api, THIRD_COLLECTION_ID, CURRENT_DESTINATION_NOTE_ID } = vi.hoisted(
 vi.mock("./api", () => ({ default: api }));
 
 {
-  beforeEach(() => {
-    vi.clearAllMocks();
-    api.getNotes.mockResolvedValue({ notes: [] });
-    api.getTags.mockResolvedValue({ tags: [] });
-  });
-
   const setup = function setup(overrides: Record<string, unknown> = {}) {
       const setError = vi.fn();
       {
@@ -115,83 +110,97 @@ vi.mock("./api", () => ({ default: api }));
         target.resolve({ tags: [makeTag({ name })] });
         await Promise.resolve();
       });
+    },
+    setupTest = function setupTest(): void {
+      vi.clearAllMocks();
+      api.getNotes.mockResolvedValue({ notes: [] });
+      api.getTags.mockResolvedValue({ tags: [] });
     };
 
   describe("useNotePlacement destination changes", () => {
-    test("switching back to the source collection restores the initial position", () => {
+    test("switching back to the source collection restores the initial position", async () => {
       expect.hasAssertions();
 
-      const { result } = setup();
+      await runWithSetupModule(setupTest, async () => {
+        const { result } = setup();
 
-      act(() => result.current.handleDestinationCollectionChange(1));
+        act(() => result.current.handleDestinationCollectionChange(1));
 
-      expect(result.current.destinationNotesLoading).toBe(false);
-      expect(result.current.destinationNotesError).toBe("");
-      expect(result.current.positionMode).toBe("before");
-      expect(api.getNotes).not.toHaveBeenCalled();
+        expect(result.current.destinationNotesLoading).toBe(false);
+        expect(result.current.destinationNotesError).toBe("");
+        expect(result.current.positionMode).toBe("before");
+        expect(api.getNotes).not.toHaveBeenCalled();
+      });
     });
 
     test("loads another collection's notes and ignores stale replies", async () => {
       expect.hasAssertions();
 
-      const { first, result, second, setError } = setupStaleNoteRequests();
+      await runWithSetupModule(setupTest, async () => {
+        const { first, result, second, setError } = setupStaleNoteRequests();
 
-      expect(result.current.destinationNotesLoading).toBe(true);
+        expect(result.current.destinationNotesLoading).toBe(true);
 
-      await resolveNotesLoad(second, CURRENT_DESTINATION_NOTE_ID);
-      await waitFor(() =>
-        expect(result.current.destinationNotesLoading).toBe(false),
-      );
+        await resolveNotesLoad(second, CURRENT_DESTINATION_NOTE_ID);
+        await waitFor(() =>
+          expect(result.current.destinationNotesLoading).toBe(false),
+        );
 
-      expect(result.current.otherNotes.map((note) => note.id)).toStrictEqual([
-        CURRENT_DESTINATION_NOTE_ID,
-      ]);
+        expect(result.current.otherNotes.map((note) => note.id)).toStrictEqual([
+          CURRENT_DESTINATION_NOTE_ID,
+        ]);
 
-      await resolveNotesLoad(first, STALE_NOTE_ID);
+        await resolveNotesLoad(first, STALE_NOTE_ID);
 
-      expect(result.current.otherNotes.map((note) => note.id)).toStrictEqual([
-        CURRENT_DESTINATION_NOTE_ID,
-      ]);
-      expect(setError).not.toHaveBeenCalled();
+        expect(result.current.otherNotes.map((note) => note.id)).toStrictEqual([
+          CURRENT_DESTINATION_NOTE_ID,
+        ]);
+        expect(setError).not.toHaveBeenCalled();
+      });
     });
 
     test("reports the current failure and ignores a stale rejection", async () => {
       expect.hasAssertions();
 
-      const {
-        first: stale,
-        result,
-        second: current,
-        setError,
-      } = setupStaleNoteRequests();
+      await runWithSetupModule(setupTest, async () => {
+        const {
+          first: stale,
+          result,
+          second: current,
+          setError,
+        } = setupStaleNoteRequests();
 
-      await rejectNotesLoad(current, "load failed");
-      await waitFor(() =>
-        expect(result.current.destinationNotesError).toBe(
-          "Could not load this collection’s notes.",
-        ),
-      );
+        await rejectNotesLoad(current, "load failed");
+        await waitFor(() =>
+          expect(result.current.destinationNotesError).toBe(
+            "Could not load this collection’s notes.",
+          ),
+        );
 
-      expect(setError).toHaveBeenCalledWith("load failed");
+        expect(setError).toHaveBeenCalledWith("load failed");
 
-      await rejectNotesLoad(stale, "stale failure");
+        await rejectNotesLoad(stale, "stale failure");
 
-      expect(setError).toHaveBeenCalledTimes(1);
+        expect(setError).toHaveBeenCalledTimes(1);
+      });
     });
 
     test("loads tag suggestions for a collection-less create form and ignores stale ones", async () => {
       expect.hasAssertions();
 
-      const { firstTags, secondTags, setSuggestions } = setupStaleTagRequests();
+      await runWithSetupModule(setupTest, async () => {
+        const { firstTags, secondTags, setSuggestions } =
+          setupStaleTagRequests();
 
-      await resolveTagsLoad(secondTags, "silver");
-      await waitFor(() =>
-        expect(setSuggestions).toHaveBeenCalledWith(["silver"]),
-      );
+        await resolveTagsLoad(secondTags, "silver");
+        await waitFor(() =>
+          expect(setSuggestions).toHaveBeenCalledWith(["silver"]),
+        );
 
-      await resolveTagsLoad(firstTags, "stale");
+        await resolveTagsLoad(firstTags, "stale");
 
-      expect(setSuggestions).toHaveBeenCalledTimes(1);
+        expect(setSuggestions).toHaveBeenCalledTimes(1);
+      });
     });
   });
 }

@@ -1,10 +1,11 @@
 import { act, render, screen, waitFor, within } from "@testing-library/react";
-import { beforeEach, describe, expect, test, vi } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 import { MemoryRouter } from "react-router-dom";
 import type { Note } from "../types/domain";
 import NotesTable from "./notes-table";
 import apiModule from "../lib/api";
 import fixturesModule from "../test/fixtures";
+import runWithSetupModule from "../test/run-with-setup";
 import userEvent from "@testing-library/user-event";
 
 var { makeCollection, makeNote } = fixturesModule,
@@ -57,27 +58,25 @@ const ROW_HEIGHT = 43,
     }
     return row;
   },
-  registerTestHooks = function registerTestHooks(): void {
-    beforeEach(() => {
-      vi.clearAllMocks();
-      localStorage.clear();
-      vi.stubGlobal("ResizeObserver", FakeResizeObserver);
-      vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({
-        bottom: 600,
-        height: 600,
-        left: 0,
-        right: 1000,
-        toJSON: () => ({}),
-        top: 0,
-        width: 1000,
-        x: 0,
-        y: 0,
-      });
-      vi.mocked(getNotes).mockResolvedValue({
-        notes: [note(1, "AAAA"), note(2, "BBBB"), note(THIRD_NOTE_ID, "CCCC")],
-      });
-      vi.mocked(deleteNote).mockResolvedValue({ note: makeNote() });
+  setupTest = function setupTest(): void {
+    vi.clearAllMocks();
+    localStorage.clear();
+    vi.stubGlobal("ResizeObserver", FakeResizeObserver);
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({
+      bottom: 600,
+      height: 600,
+      left: 0,
+      right: 1000,
+      toJSON: () => ({}),
+      top: 0,
+      width: 1000,
+      x: 0,
+      y: 0,
     });
+    vi.mocked(getNotes).mockResolvedValue({
+      notes: [note(1, "AAAA"), note(2, "BBBB"), note(THIRD_NOTE_ID, "CCCC")],
+    });
+    vi.mocked(deleteNote).mockResolvedValue({ note: makeNote() });
   };
 
 let selectRows = async function selectRows(
@@ -209,211 +208,235 @@ class FakeResizeObserver {
 }
 
 describe("notes table selection tint", () => {
-  registerTestHooks();
-
   test("ticking a row tints it and unticking clears the tint", async () => {
     expect.hasAssertions();
 
-    const { container } = renderTable(),
-      user = userEvent.setup();
-    await screen.findByText("AAAA");
+    await runWithSetupModule(setupTest, async () => {
+      const { container } = renderTable(),
+        user = userEvent.setup();
+      await screen.findByText("AAAA");
 
-    expect(rowFor(container, "AAAA")).not.toHaveClass(
-      "table-row-link--selected",
-    );
-
-    await user.click(screen.getByRole("checkbox", { name: "Select AAAA" }));
-    await waitFor(() => {
-      expect(rowFor(container, "AAAA")).toHaveClass("table-row-link--selected");
-    });
-
-    expect(rowFor(container, "BBBB")).not.toHaveClass(
-      "table-row-link--selected",
-    );
-
-    await user.click(screen.getByRole("checkbox", { name: "Select AAAA" }));
-    await waitFor(() => {
       expect(rowFor(container, "AAAA")).not.toHaveClass(
         "table-row-link--selected",
       );
+
+      await user.click(screen.getByRole("checkbox", { name: "Select AAAA" }));
+      await waitFor(() => {
+        expect(rowFor(container, "AAAA")).toHaveClass(
+          "table-row-link--selected",
+        );
+      });
+
+      expect(rowFor(container, "BBBB")).not.toHaveClass(
+        "table-row-link--selected",
+      );
+
+      await user.click(screen.getByRole("checkbox", { name: "Select AAAA" }));
+      await waitFor(() => {
+        expect(rowFor(container, "AAAA")).not.toHaveClass(
+          "table-row-link--selected",
+        );
+      });
     });
   });
 
   test("the keyboard cursor keeps its own highlight on a row that is not selected", async () => {
     expect.hasAssertions();
 
-    const { container } = renderTable(),
-      user = userEvent.setup();
-    await screen.findByText("AAAA");
+    await runWithSetupModule(setupTest, async () => {
+      const { container } = renderTable(),
+        user = userEvent.setup();
+      await screen.findByText("AAAA");
 
-    await user.click(screen.getByRole("checkbox", { name: "Select AAAA" }));
-    await focusRow(rowFor(container, "BBBB"));
+      await user.click(screen.getByRole("checkbox", { name: "Select AAAA" }));
+      await focusRow(rowFor(container, "BBBB"));
 
-    expect(rowFor(container, "BBBB")).toHaveClass("table-row-link--active");
-    expect(rowFor(container, "BBBB")).not.toHaveClass(
-      "table-row-link--selected",
-    );
-    expect(rowFor(container, "AAAA")).toHaveClass("table-row-link--selected");
-    expect(rowFor(container, "AAAA")).not.toHaveClass("table-row-link--active");
+      expect(rowFor(container, "BBBB")).toHaveClass("table-row-link--active");
+      expect(rowFor(container, "BBBB")).not.toHaveClass(
+        "table-row-link--selected",
+      );
+      expect(rowFor(container, "AAAA")).toHaveClass("table-row-link--selected");
+      expect(rowFor(container, "AAAA")).not.toHaveClass(
+        "table-row-link--active",
+      );
+    });
   });
 });
 
 describe("notes table bulk bar", () => {
-  registerTestHooks();
-
   test("is absent until a row is selected", async () => {
     expect.hasAssertions();
 
-    renderTable();
-    await screen.findByText("AAAA");
+    await runWithSetupModule(setupTest, async () => {
+      renderTable();
+      await screen.findByText("AAAA");
 
-    expect(
-      screen.queryByRole("region", { name: "Selection actions" }),
-    ).not.toBeInTheDocument();
+      expect(
+        screen.queryByRole("region", { name: "Selection actions" }),
+      ).not.toBeInTheDocument();
+    });
   });
 
   test("a saved selection is not restored on a reload", async () => {
     expect.hasAssertions();
 
-    localStorage.setItem(
-      "noteharbor.notesTableState.1",
-      JSON.stringify({
-        selectedIds: [1],
-        sortDirection: "asc",
-        sortKey: "id",
-        visibleColumnKeys: ["id", "denomination", "issue_date", "serial"],
-      }),
-    );
+    await runWithSetupModule(setupTest, async () => {
+      localStorage.setItem(
+        "noteharbor.notesTableState.1",
+        JSON.stringify({
+          selectedIds: [1],
+          sortDirection: "asc",
+          sortKey: "id",
+          visibleColumnKeys: ["id", "denomination", "issue_date", "serial"],
+        }),
+      );
 
-    renderTable();
-    await screen.findByText("AAAA");
+      renderTable();
+      await screen.findByText("AAAA");
 
-    expect(
-      screen.queryByRole("region", { name: "Selection actions" }),
-    ).not.toBeInTheDocument();
-    expect(
-      screen.getByRole("checkbox", { name: "Select AAAA" }),
-    ).not.toBeChecked();
+      expect(
+        screen.queryByRole("region", { name: "Selection actions" }),
+      ).not.toBeInTheDocument();
+      expect(
+        screen.getByRole("checkbox", { name: "Select AAAA" }),
+      ).not.toBeChecked();
+    });
   });
 
   test("shows the count, keeps gapped moves disabled, and puts Delete before the clear icon", async () => {
     expect.hasAssertions();
 
-    renderTable();
-    const user = userEvent.setup();
-    await screen.findByText("AAAA");
+    await runWithSetupModule(setupTest, async () => {
+      renderTable();
+      const user = userEvent.setup();
+      await screen.findByText("AAAA");
 
-    await selectRows(user, ["AAAA", "CCCC"]);
-    expectGappedBulkBar();
-    expectBulkDeleteAndClearControls();
+      await selectRows(user, ["AAAA", "CCCC"]);
+      expectGappedBulkBar();
+      expectBulkDeleteAndClearControls();
+    });
   });
 
   test("reports the selected count in the footer summary, not above the table", async () => {
     expect.hasAssertions();
 
-    renderTable();
-    const user = userEvent.setup();
-    await screen.findByText("AAAA");
+    await runWithSetupModule(setupTest, async () => {
+      renderTable();
+      const user = userEvent.setup();
+      await screen.findByText("AAAA");
 
-    await user.click(screen.getByRole("checkbox", { name: "Select AAAA" }));
-    await user.click(screen.getByRole("checkbox", { name: "Select CCCC" }));
+      await user.click(screen.getByRole("checkbox", { name: "Select AAAA" }));
+      await user.click(screen.getByRole("checkbox", { name: "Select CCCC" }));
 
-    expect(
-      screen.getByText(
-        "Showing 3 of 3 notes · sorted by # ascending · 2 selected",
-      ),
-    ).toBeInTheDocument();
-    expect(
-      screen.queryByText(/notes in the current view/),
-    ).not.toBeInTheDocument();
+      expect(
+        screen.getByText(
+          "Showing 3 of 3 notes · sorted by # ascending · 2 selected",
+        ),
+      ).toBeInTheDocument();
+      expect(
+        screen.queryByText(/notes in the current view/),
+      ).not.toBeInTheDocument();
+    });
   });
 
   test("delete asks for confirmation and deletes every selected note", async () => {
     expect.hasAssertions();
 
-    const user = userEvent.setup();
+    await runWithSetupModule(setupTest, async () => {
+      const user = userEvent.setup();
 
-    await selectAndOpenDeleteDialog(user);
-    await confirmDeleteDialog(user);
+      await selectAndOpenDeleteDialog(user);
+      await confirmDeleteDialog(user);
 
-    await waitFor(() => {
-      expect(deleteNote).toHaveBeenCalledWith(1, 1);
-      expect(deleteNote).toHaveBeenCalledWith(THIRD_NOTE_ID, 1);
-    });
-    await waitFor(() => {
-      expect(
-        screen.queryByRole("region", { name: "Selection actions" }),
-      ).not.toBeInTheDocument();
+      await waitFor(() => {
+        expect(deleteNote).toHaveBeenCalledWith(1, 1);
+        expect(deleteNote).toHaveBeenCalledWith(THIRD_NOTE_ID, 1);
+      });
+      await waitFor(() => {
+        expect(
+          screen.queryByRole("region", { name: "Selection actions" }),
+        ).not.toBeInTheDocument();
+      });
     });
   });
 
   test("clear empties the selection and removes the bar", async () => {
     expect.hasAssertions();
 
-    const { container, user } = await setupSelectionTable(["AAAA", "BBBB"]);
+    await runWithSetupModule(setupTest, async () => {
+      const { container, user } = await setupSelectionTable(["AAAA", "BBBB"]);
 
-    await clearSelection(user);
+      await clearSelection(user);
 
-    await waitFor(() => {
+      await waitFor(() => {
+        expect(
+          screen.queryByRole("region", { name: "Selection actions" }),
+        ).not.toBeInTheDocument();
+      });
+
       expect(
-        screen.queryByRole("region", { name: "Selection actions" }),
-      ).not.toBeInTheDocument();
+        screen.getByRole("checkbox", { name: "Select AAAA" }),
+      ).not.toBeChecked();
+      expect(
+        screen.getByRole("checkbox", { name: "Select BBBB" }),
+      ).not.toBeChecked();
+      expect(
+        rowsInOrder(container).some((row) =>
+          row.classList.contains("table-row-link--selected"),
+        ),
+      ).toBe(false);
     });
-
-    expect(
-      screen.getByRole("checkbox", { name: "Select AAAA" }),
-    ).not.toBeChecked();
-    expect(
-      screen.getByRole("checkbox", { name: "Select BBBB" }),
-    ).not.toBeChecked();
-    expect(
-      rowsInOrder(container).some((row) =>
-        row.classList.contains("table-row-link--selected"),
-      ),
-    ).toBe(false);
   });
 
   test("pressing `b` keeps the selection", async () => {
     expect.hasAssertions();
 
-    const { user } = await setupSelectionTable(["AAAA", "BBBB"]);
+    await runWithSetupModule(setupTest, async () => {
+      const { user } = await setupSelectionTable(["AAAA", "BBBB"]);
 
-    focusBulkDeleteButton();
-    await user.keyboard("{b}");
+      focusBulkDeleteButton();
+      await user.keyboard("{b}");
 
-    expect(
-      screen.getByRole("region", { name: "Selection actions" }),
-    ).toBeInTheDocument();
-    expect(screen.getByRole("checkbox", { name: "Select AAAA" })).toBeChecked();
-    expect(screen.getByRole("checkbox", { name: "Select BBBB" })).toBeChecked();
+      expect(
+        screen.getByRole("region", { name: "Selection actions" }),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole("checkbox", { name: "Select AAAA" }),
+      ).toBeChecked();
+      expect(
+        screen.getByRole("checkbox", { name: "Select BBBB" }),
+      ).toBeChecked();
+    });
   });
 
   test("the bar leaves the last row in the document", async () => {
     expect.hasAssertions();
 
-    const { container } = renderTable(),
-      user = userEvent.setup();
-    await screen.findByText("AAAA");
+    await runWithSetupModule(setupTest, async () => {
+      const { container } = renderTable(),
+        user = userEvent.setup();
+      await screen.findByText("AAAA");
 
-    await user.click(screen.getByRole("checkbox", { name: "Select AAAA" }));
+      await user.click(screen.getByRole("checkbox", { name: "Select AAAA" }));
 
-    expect(
-      screen.getByRole("region", { name: "Selection actions" }),
-    ).toBeInTheDocument();
-    expect(rowFor(container, "CCCC")).toBeInTheDocument();
-    expect(rowFor(container, "CCCC")).toHaveTextContent("CCCC");
+      expect(
+        screen.getByRole("region", { name: "Selection actions" }),
+      ).toBeInTheDocument();
+      expect(rowFor(container, "CCCC")).toBeInTheDocument();
+      expect(rowFor(container, "CCCC")).toHaveTextContent("CCCC");
+    });
   });
 });
 
 describe("notes table select-all", () => {
-  registerTestHooks();
-
   test("reports indeterminate when only some visible rows are selected", async () => {
     expect.hasAssertions();
 
-    renderTable();
-    const user = userEvent.setup();
-    await screen.findByText("AAAA");
-    await exerciseSelectAll(user);
+    await runWithSetupModule(setupTest, async () => {
+      renderTable();
+      const user = userEvent.setup();
+      await screen.findByText("AAAA");
+      await exerciseSelectAll(user);
+    });
   });
 });

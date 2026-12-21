@@ -1,14 +1,19 @@
-import { beforeEach, describe, expect, test, vi } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 import type { Note } from "../types/domain";
 import fixturesModule from "../test/fixtures";
 import noteRowModelModule from "./note-row-model";
 import { renderHook } from "@testing-library/react";
+import runWithSetupModule from "../test/run-with-setup";
 import tableColumnsModule from "./table-columns";
 import useNotesTable from "./use-notes-table";
 
 let { makeNote } = fixturesModule,
   { dataColumns, tableColumns } = tableColumnsModule,
-  { buildNoteRowModel } = noteRowModelModule;
+  { buildNoteRowModel } = noteRowModelModule,
+  setupTest = function setupTest(): void {
+    vi.clearAllMocks();
+    vi.stubGlobal("ResizeObserver", FakeResizeObserver);
+  };
 
 const ROW_HEIGHT = 45,
   LARGE_ROW_COUNT = 500,
@@ -79,41 +84,40 @@ class FakeResizeObserver {
 }
 
 describe("useNotesTable row models", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-    vi.stubGlobal("ResizeObserver", FakeResizeObserver);
-  });
-
-  test("builds a model only when a row asks for it, then reuses it", () => {
+  test("builds a model only when a row asks for it, then reuses it", async () => {
     expect.hasAssertions();
 
-    const rows = notes(LARGE_ROW_COUNT),
-      { result } = renderTable(rows);
+    await runWithSetupModule(setupTest, async () => {
+      const rows = notes(LARGE_ROW_COUNT),
+        { result } = renderTable(rows);
 
-    // Nothing has painted a row yet, so nothing has been built.
-    expect(vi.mocked(buildNoteRowModel)).not.toHaveBeenCalled();
+      // Nothing has painted a row yet, so nothing has been built.
+      expect(vi.mocked(buildNoteRowModel)).not.toHaveBeenCalled();
 
-    expectCachedFirstRowModel(result);
+      expectCachedFirstRowModel(result);
 
-    expect(vi.mocked(buildNoteRowModel)).toHaveBeenCalledTimes(1);
+      expect(vi.mocked(buildNoteRowModel)).toHaveBeenCalledTimes(1);
 
-    result.current.rowModelsByNoteId.get(2);
+      result.current.rowModelsByNoteId.get(2);
 
-    expect(vi.mocked(buildNoteRowModel)).toHaveBeenCalledTimes(2);
-    expect(vi.mocked(buildNoteRowModel).mock.calls.length).toBeLessThan(
-      rows.length,
-    );
+      expect(vi.mocked(buildNoteRowModel)).toHaveBeenCalledTimes(2);
+      expect(vi.mocked(buildNoteRowModel).mock.calls.length).toBeLessThan(
+        rows.length,
+      );
+    });
   });
 
-  test("returns no model for a note outside the painted list", () => {
+  test("returns no model for a note outside the painted list", async () => {
     expect.hasAssertions();
 
-    const rows = notes(2),
-      { result } = renderTable(rows);
+    await runWithSetupModule(setupTest, async () => {
+      const rows = notes(2),
+        { result } = renderTable(rows);
 
-    expect(
-      result.current.rowModelsByNoteId.get(MISSING_NOTE_ID),
-    ).toBeUndefined();
-    expect(vi.mocked(buildNoteRowModel)).not.toHaveBeenCalled();
+      expect(
+        result.current.rowModelsByNoteId.get(MISSING_NOTE_ID),
+      ).toBeUndefined();
+      expect(vi.mocked(buildNoteRowModel)).not.toHaveBeenCalled();
+    });
   });
 });

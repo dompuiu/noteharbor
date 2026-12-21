@@ -1,7 +1,8 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 import noteFormModule, { type NoteFormState } from "./note-form";
 import deferred from "../test/deferred";
+import runWithSetupModule from "../test/run-with-setup";
 import useNoteScrape from "./use-note-scrape";
 
 let { emptyNoteForm } = noteFormModule;
@@ -48,41 +49,46 @@ vi.mock("./api", () => ({
 
 {
   const setup = function setup(form: Partial<NoteFormState> = {}) {
-    let currentForm = { ...emptyNoteForm, ...form } as NoteFormState;
-    const formRef = { current: currentForm };
-    {
-      const setForm = vi.fn((updater: unknown) => {
-        if (typeof updater === "function") {
-          currentForm = (updater as (value: NoteFormState) => NoteFormState)(
-            currentForm,
-          );
-        } else {
-          currentForm = updater as NoteFormState;
-        }
-
-        formRef.current = currentForm;
-      });
+      let currentForm = { ...emptyNoteForm, ...form } as NoteFormState;
+      const formRef = { current: currentForm };
       {
-        const setPendingScrapedImages = vi.fn();
+        const setForm = vi.fn((updater: unknown) => {
+          if (typeof updater === "function") {
+            currentForm = (updater as (value: NoteFormState) => NoteFormState)(
+              currentForm,
+            );
+          } else {
+            currentForm = updater as NoteFormState;
+          }
+
+          formRef.current = currentForm;
+        });
         {
-          const { result, unmount } = renderHook(() =>
-            useNoteScrape({
+          const setPendingScrapedImages = vi.fn();
+          {
+            const { result, unmount } = renderHook(() =>
+              useNoteScrape({
+                formRef,
+                setForm,
+                setPendingScrapedImages,
+              }),
+            );
+            return {
               formRef,
+              result,
               setForm,
               setPendingScrapedImages,
-            }),
-          );
-          return {
-            formRef,
-            result,
-            setForm,
-            setPendingScrapedImages,
-            unmount,
-          };
+              unmount,
+            };
+          }
         }
       }
-    }
-  };
+    },
+    setupTest = function setupTest(): void {
+      vi.clearAllMocks();
+      state.desktop = false;
+      state.bridge = undefined;
+    };
 
   let runAutoPopulate = async function runAutoPopulate() {
       const scrape = setup();
@@ -189,149 +195,153 @@ vi.mock("./api", () => ({
       }
     };
 
-  beforeEach(() => {
-    vi.clearAllMocks();
-    state.desktop = false;
-    state.bridge = undefined;
-  });
-
-  afterEach(() => {
-    vi.useRealTimers();
-  });
-
   describe("useNoteScrape web flows", () => {
     test("reports no fields and manages the toast timer", async () => {
       expect.hasAssertions();
 
-      vi.useFakeTimers();
-      api.scrapePreview.mockResolvedValue({ images: [], scraped_data: {} });
-      const { result } = setup();
+      await runWithSetupModule(setupTest, async () => {
+        vi.useFakeTimers();
+        api.scrapePreview.mockResolvedValue({ images: [], scraped_data: {} });
+        const { result } = setup();
 
-      await act(async () => {
-        await result.current.handleAutoPopulate("https://example.com/x");
+        await act(async () => {
+          await result.current.handleAutoPopulate("https://example.com/x");
+        });
+
+        expect(result.current.scrapeToast).toMatch("No fields were found");
+        expect(result.current.scraping).toBe(false);
+
+        await act(async () => {
+          await result.current.handleAutoPopulate("https://example.com/x");
+        });
+        await act(async () => {
+          vi.advanceTimersByTime(SCRAPE_TOAST_MS);
+        });
+
+        expect(result.current.scrapeToast).toBeUndefined();
       });
-
-      expect(result.current.scrapeToast).toMatch("No fields were found");
-      expect(result.current.scraping).toBe(false);
-
-      await act(async () => {
-        await result.current.handleAutoPopulate("https://example.com/x");
-      });
-      await act(async () => {
-        vi.advanceTimersByTime(SCRAPE_TOAST_MS);
-      });
-
-      expect(result.current.scrapeToast).toBeUndefined();
     });
 
     test("warns when the scrape maps only a grading company", async () => {
       expect.hasAssertions();
 
-      api.scrapePreview.mockResolvedValueOnce({
-        images: [],
-        scraped_data: {},
-      });
-      const { result } = setup();
+      await runWithSetupModule(setupTest, async () => {
+        api.scrapePreview.mockResolvedValueOnce({
+          images: [],
+          scraped_data: {},
+        });
+        const { result } = setup();
 
-      await act(async () => {
-        await result.current.handleAutoPopulate("https://pmgnotes.com/x");
-      });
+        await act(async () => {
+          await result.current.handleAutoPopulate("https://pmgnotes.com/x");
+        });
 
-      expect(result.current.scrapeToast).toMatch("No fields were found");
-      expect(result.current.scrapeDetails).toBeUndefined();
+        expect(result.current.scrapeToast).toMatch("No fields were found");
+        expect(result.current.scrapeDetails).toBeUndefined();
+      });
     });
 
     test("fills fields, opens conflicts, and applies selections", async () => {
       expect.hasAssertions();
 
-      const { result } = await openConflictScrape();
+      await runWithSetupModule(setupTest, async () => {
+        const { result } = await openConflictScrape();
 
-      exerciseConflictSelectionActions(result);
+        exerciseConflictSelectionActions(result);
+      });
     });
 
     test("drops edited fields from scrape undo", async () => {
       expect.hasAssertions();
 
-      const { result } = await openConflictScrape();
+      await runWithSetupModule(setupTest, async () => {
+        const { result } = await openConflictScrape();
 
-      exerciseConflictSelectionActions(result);
-      act(() => result.current.handleFieldEdited("serial"));
+        exerciseConflictSelectionActions(result);
+        act(() => result.current.handleFieldEdited("serial"));
 
-      expect(result.current.scrapeUndo).not.toHaveProperty("serial");
-      expect(result.current.scrapeUndo).toHaveProperty("issue_date");
+        expect(result.current.scrapeUndo).not.toHaveProperty("serial");
+        expect(result.current.scrapeUndo).toHaveProperty("issue_date");
 
-      act(() => result.current.handleFieldEdited("issue_date"));
+        act(() => result.current.handleFieldEdited("issue_date"));
 
-      expect(result.current.scrapeUndo).toHaveProperty("grading_company");
+        expect(result.current.scrapeUndo).toHaveProperty("grading_company");
 
-      act(() => result.current.handleFieldEdited("grading_company"));
+        act(() => result.current.handleFieldEdited("grading_company"));
 
-      expect(result.current.scrapeUndo).toHaveProperty("denomination");
+        expect(result.current.scrapeUndo).toHaveProperty("denomination");
+      });
     });
 
     test("clears scrape undo and summary after the last field edit", async () => {
       expect.hasAssertions();
 
-      const { result } = await openConflictScrape();
+      await runWithSetupModule(setupTest, async () => {
+        const { result } = await openConflictScrape();
 
-      exerciseConflictSelectionActions(result);
-      act(() => result.current.handleFieldEdited("serial"));
-      act(() => result.current.handleFieldEdited("issue_date"));
-      act(() => result.current.handleFieldEdited("grading_company"));
-      act(() => result.current.handleFieldEdited("denomination"));
+        exerciseConflictSelectionActions(result);
+        act(() => result.current.handleFieldEdited("serial"));
+        act(() => result.current.handleFieldEdited("issue_date"));
+        act(() => result.current.handleFieldEdited("grading_company"));
+        act(() => result.current.handleFieldEdited("denomination"));
 
-      expect(result.current.scrapeUndo).toBeUndefined();
-      expect(result.current.scrapeSummary).toBeUndefined();
+        expect(result.current.scrapeUndo).toBeUndefined();
+        expect(result.current.scrapeSummary).toBeUndefined();
 
-      act(() => result.current.handleUndoScrape());
+        act(() => result.current.handleUndoScrape());
+      });
     });
 
     test("keeps conflicts without replacing values", async () => {
       expect.hasAssertions();
 
-      api.scrapePreview.mockResolvedValueOnce({
-        images: [],
-        scraped_data: { denomination: "10 lei" },
+      await runWithSetupModule(setupTest, async () => {
+        api.scrapePreview.mockResolvedValueOnce({
+          images: [],
+          scraped_data: { denomination: "10 lei" },
+        });
+        const { result } = setup({
+          denomination: "20 lei",
+          grading_company: "PMG",
+        });
+
+        await act(async () => {
+          await result.current.handleAutoPopulate("https://pmgnotes.com/x");
+        });
+        act(() => result.current.handleCancelScrapeConflicts());
+
+        expect(result.current.scrapeSummary).toStrictEqual({ reason: "kept" });
+        expect(result.current.scrapeConflictOverlayOpen).toBe(false);
+
+        act(() => result.current.handleApplyScrapeConflictSelections());
+
+        expect(result.current.scrapeSummary).toStrictEqual({ reason: "kept" });
       });
-      const { result } = setup({
-        denomination: "20 lei",
-        grading_company: "PMG",
-      });
-
-      await act(async () => {
-        await result.current.handleAutoPopulate("https://pmgnotes.com/x");
-      });
-      act(() => result.current.handleCancelScrapeConflicts());
-
-      expect(result.current.scrapeSummary).toStrictEqual({ reason: "kept" });
-      expect(result.current.scrapeConflictOverlayOpen).toBe(false);
-
-      act(() => result.current.handleApplyScrapeConflictSelections());
-
-      expect(result.current.scrapeSummary).toStrictEqual({ reason: "kept" });
     });
 
     test("reports timed-out and generic scrape failures", async () => {
       expect.hasAssertions();
 
-      api.scrapePreview
-        .mockRejectedValueOnce(
-          new Error("page.goto: Timeout 30000ms exceeded."),
-        )
-        .mockRejectedValueOnce(new Error("boom"));
-      const { result } = setup();
+      await runWithSetupModule(setupTest, async () => {
+        api.scrapePreview
+          .mockRejectedValueOnce(
+            new Error("page.goto: Timeout 30000ms exceeded."),
+          )
+          .mockRejectedValueOnce(new Error("boom"));
+        const { result } = setup();
 
-      await act(async () => {
-        await result.current.handleAutoPopulate("https://example.com");
+        await act(async () => {
+          await result.current.handleAutoPopulate("https://example.com");
+        });
+
+        expect(result.current.scrapeToast).toBe("Autopopulate timed out.");
+
+        await act(async () => {
+          await result.current.handleAutoPopulate("https://example.com");
+        });
+
+        expect(result.current.scrapeToast).toBe("boom");
       });
-
-      expect(result.current.scrapeToast).toBe("Autopopulate timed out.");
-
-      await act(async () => {
-        await result.current.handleAutoPopulate("https://example.com");
-      });
-
-      expect(result.current.scrapeToast).toBe("boom");
     });
   });
 
@@ -341,178 +351,198 @@ vi.mock("./api", () => ({
     test("reports a missing desktop bridge", async () => {
       expect.hasAssertions();
 
-      state.desktop = true;
-      state.bridge = undefined;
-      const { result } = setup();
+      await runWithSetupModule(setupTest, async () => {
+        state.desktop = true;
+        state.bridge = undefined;
+        const { result } = setup();
 
-      await act(async () => {
-        await result.current.handleAutoPopulate("https://example.com");
+        await act(async () => {
+          await result.current.handleAutoPopulate("https://example.com");
+        });
+
+        expect(result.current.scrapeToast).toBe(
+          "The desktop bridge is not available in this window.",
+        );
+        expect(api.scrapePreview).not.toHaveBeenCalled();
       });
-
-      expect(result.current.scrapeToast).toBe(
-        "The desktop bridge is not available in this window.",
-      );
-      expect(api.scrapePreview).not.toHaveBeenCalled();
     });
 
     test("reports status probe, launch, and generic launch failures", async () => {
       expect.hasAssertions();
 
-      state.desktop = true;
-      await expectScrapeToastForBridge(
-        {
-          getScrapeBrowserStatus: vi
-            .fn()
-            .mockRejectedValueOnce(new Error("offline"))
-            .mockResolvedValueOnce({ available: false }),
-          openScrapeBrowser: vi
-            .fn()
-            .mockResolvedValueOnce({ error: "No Chrome" }),
-        },
-        "No Chrome",
-        true,
-      );
-      await expectScrapeToastForBridge(
-        {
-          getScrapeBrowserStatus: vi
-            .fn()
-            .mockResolvedValue({ available: false }),
-          openScrapeBrowser: vi
-            .fn()
-            .mockRejectedValueOnce(new Error("launch died")),
-        },
-        "launch died",
-        true,
-      );
-      await expectScrapeToastForBridge(
-        {
-          getScrapeBrowserStatus: vi
-            .fn()
-            .mockResolvedValue({ available: false }),
-          openScrapeBrowser: vi.fn().mockRejectedValueOnce(undefined),
-        },
-        "Could not open Chrome for scraping.",
-      );
+      await runWithSetupModule(setupTest, async () => {
+        state.desktop = true;
+        await expectScrapeToastForBridge(
+          {
+            getScrapeBrowserStatus: vi
+              .fn()
+              .mockRejectedValueOnce(new Error("offline"))
+              .mockResolvedValueOnce({ available: false }),
+            openScrapeBrowser: vi
+              .fn()
+              .mockResolvedValueOnce({ error: "No Chrome" }),
+          },
+          "No Chrome",
+          true,
+        );
+        await expectScrapeToastForBridge(
+          {
+            getScrapeBrowserStatus: vi
+              .fn()
+              .mockResolvedValue({ available: false }),
+            openScrapeBrowser: vi
+              .fn()
+              .mockRejectedValueOnce(new Error("launch died")),
+          },
+          "launch died",
+          true,
+        );
+        await expectScrapeToastForBridge(
+          {
+            getScrapeBrowserStatus: vi
+              .fn()
+              .mockResolvedValue({ available: false }),
+            openScrapeBrowser: vi.fn().mockRejectedValueOnce(undefined),
+          },
+          "Could not open Chrome for scraping.",
+        );
+      });
     });
 
     test("reuses one readiness probe for concurrent scrapes", async () => {
       expect.hasAssertions();
 
-      const status = deferred<{ available: boolean }>();
-      state.desktop = true;
-      state.bridge = {
-        getScrapeBrowserStatus: vi.fn(() => status.promise),
-        openScrapeBrowser: vi.fn(),
-      };
-      api.scrapePreview.mockResolvedValue(okResult);
-      await exerciseConcurrentScrapes(status);
+      await runWithSetupModule(setupTest, async () => {
+        const status = deferred<{ available: boolean }>();
+        state.desktop = true;
+        state.bridge = {
+          getScrapeBrowserStatus: vi.fn(() => status.promise),
+          openScrapeBrowser: vi.fn(),
+        };
+        api.scrapePreview.mockResolvedValue(okResult);
+        await exerciseConcurrentScrapes(status);
 
-      expect(api.scrapePreview).toHaveBeenCalledTimes(2);
+        expect(api.scrapePreview).toHaveBeenCalledTimes(2);
+      });
     });
 
     test("polls until the browser ready timeout", async () => {
       expect.hasAssertions();
 
-      vi.useFakeTimers();
-      state.desktop = true;
-      state.bridge = {
-        getScrapeBrowserStatus: vi.fn().mockResolvedValue({ available: false }),
-        openScrapeBrowser: vi.fn().mockResolvedValue({ available: false }),
-      };
-      const { result } = setup();
+      await runWithSetupModule(setupTest, async () => {
+        vi.useFakeTimers();
+        state.desktop = true;
+        state.bridge = {
+          getScrapeBrowserStatus: vi
+            .fn()
+            .mockResolvedValue({ available: false }),
+          openScrapeBrowser: vi.fn().mockResolvedValue({ available: false }),
+        };
+        const { result } = setup();
 
-      let pending!: Promise<void>;
-      act(() => {
-        pending = result.current.handleAutoPopulate("https://example.com");
-      });
-      await act(async () => {
-        await vi.advanceTimersByTimeAsync(BROWSER_READY_TIMEOUT_PAST_MS);
-        await pending;
-      });
+        let pending!: Promise<void>;
+        act(() => {
+          pending = result.current.handleAutoPopulate("https://example.com");
+        });
+        await act(async () => {
+          await vi.advanceTimersByTimeAsync(BROWSER_READY_TIMEOUT_PAST_MS);
+          await pending;
+        });
 
-      expect(result.current.scrapeToast).toBe(
-        "Chrome opened, but remote debugging on port 9222 is not ready yet.",
-      );
-      expect(api.scrapePreview).not.toHaveBeenCalled();
+        expect(result.current.scrapeToast).toBe(
+          "Chrome opened, but remote debugging on port 9222 is not ready yet.",
+        );
+        expect(api.scrapePreview).not.toHaveBeenCalled();
+      });
     });
 
     test("relaunches once when scraping finds a dead CDP browser", async () => {
       expect.hasAssertions();
 
-      state.desktop = true;
-      const getScrapeBrowserStatus = vi
-        .fn()
-        .mockResolvedValue({ available: true });
-      state.bridge = {
-        getScrapeBrowserStatus,
-        openScrapeBrowser: vi.fn(),
-      };
-      api.scrapePreview
-        .mockRejectedValueOnce(
-          new Error("Unable to reach the configured CDP endpoint"),
-        )
-        .mockResolvedValueOnce(okResult);
-      {
-        const { result } = setup();
+      await runWithSetupModule(setupTest, async () => {
+        state.desktop = true;
+        const getScrapeBrowserStatus = vi
+          .fn()
+          .mockResolvedValue({ available: true });
+        state.bridge = {
+          getScrapeBrowserStatus,
+          openScrapeBrowser: vi.fn(),
+        };
+        api.scrapePreview
+          .mockRejectedValueOnce(
+            new Error("Unable to reach the configured CDP endpoint"),
+          )
+          .mockResolvedValueOnce(okResult);
+        {
+          const { result } = setup();
 
-        await act(async () => {
-          await result.current.handleAutoPopulate("https://example.com");
-        });
+          await act(async () => {
+            await result.current.handleAutoPopulate("https://example.com");
+          });
 
-        expect(api.scrapePreview).toHaveBeenCalledTimes(2);
-        expect(result.current.scrapeSummary).toStrictEqual({
-          reason: "filled",
-        });
-      }
+          expect(api.scrapePreview).toHaveBeenCalledTimes(2);
+          expect(result.current.scrapeSummary).toStrictEqual({
+            reason: "filled",
+          });
+        }
+      });
     });
 
     test("stops when the relaunched browser is not ready", async () => {
       expect.hasAssertions();
 
-      state.desktop = true;
-      const getScrapeBrowserStatus = vi
-        .fn()
-        .mockResolvedValueOnce({ available: true })
-        .mockResolvedValueOnce({ available: true })
-        .mockResolvedValue({ available: false });
-      state.bridge = {
-        getScrapeBrowserStatus,
-        openScrapeBrowser: vi.fn().mockResolvedValue({
-          error: "No browser available",
-        }),
-      };
-      api.scrapePreview.mockRejectedValueOnce(
-        new Error("CDP browser is unavailable"),
-      );
-      {
-        const { result } = setup();
+      await runWithSetupModule(setupTest, async () => {
+        state.desktop = true;
+        const getScrapeBrowserStatus = vi
+          .fn()
+          .mockResolvedValueOnce({ available: true })
+          .mockResolvedValueOnce({ available: true })
+          .mockResolvedValue({ available: false });
+        state.bridge = {
+          getScrapeBrowserStatus,
+          openScrapeBrowser: vi.fn().mockResolvedValue({
+            error: "No browser available",
+          }),
+        };
+        api.scrapePreview.mockRejectedValueOnce(
+          new Error("CDP browser is unavailable"),
+        );
+        {
+          const { result } = setup();
 
-        await act(async () => {
-          await result.current.handleAutoPopulate("https://example.com");
-        });
+          await act(async () => {
+            await result.current.handleAutoPopulate("https://example.com");
+          });
 
-        expect(result.current.scrapeToast).toBe("No browser available");
-      }
+          expect(result.current.scrapeToast).toBe("No browser available");
+        }
 
-      expect(api.scrapePreview).toHaveBeenCalledTimes(1);
+        expect(api.scrapePreview).toHaveBeenCalledTimes(1);
+      });
     });
 
     test("reset clears pending scrape state", async () => {
       expect.hasAssertions();
 
-      state.desktop = true;
-      state.bridge = {
-        getScrapeBrowserStatus: vi.fn().mockResolvedValue({ available: true }),
-        openScrapeBrowser: vi.fn(),
-      };
-      api.scrapePreview.mockResolvedValue(okResult);
-      const { result } = setup();
+      await runWithSetupModule(setupTest, async () => {
+        state.desktop = true;
+        state.bridge = {
+          getScrapeBrowserStatus: vi
+            .fn()
+            .mockResolvedValue({ available: true }),
+          openScrapeBrowser: vi.fn(),
+        };
+        api.scrapePreview.mockResolvedValue(okResult);
+        const { result } = setup();
 
-      await act(async () => {
-        await result.current.handleAutoPopulate("https://example.com");
+        await act(async () => {
+          await result.current.handleAutoPopulate("https://example.com");
+        });
+        act(() => result.current.reset());
+        await waitFor(() =>
+          expect(result.current.scrapeSummary).toBeUndefined(),
+        );
       });
-      act(() => result.current.reset());
-      await waitFor(() => expect(result.current.scrapeSummary).toBeUndefined());
     });
   });
 }

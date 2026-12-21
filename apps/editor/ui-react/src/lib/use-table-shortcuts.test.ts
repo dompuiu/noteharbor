@@ -1,6 +1,7 @@
 import { act, renderHook } from "@testing-library/react";
-import { afterEach, describe, expect, test, vi } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 import fixturesModule from "../test/fixtures";
+import runWithSetupModule from "../test/run-with-setup";
 import useTableShortcuts from "./use-table-shortcuts";
 
 let { makeCollection, makeNote } = fixturesModule;
@@ -195,116 +196,126 @@ const MISSING_NOTE_ID = 99,
 
     unmount();
   },
-  registerTestHooks = function registerTestHooks(): void {
-    afterEach(() => {
+  setupTest = function setupTest(
+    registerCleanup: (cleanup: () => void) => void,
+  ): void {
+    registerCleanup(() => {
       document.body.innerHTML = "";
     });
   };
 
 describe("useTableShortcuts row navigation and selection escapes", () => {
-  registerTestHooks();
-
-  test("pages and jumps to the first and last row", () => {
+  test("pages and jumps to the first and last row", async () => {
     expect.hasAssertions();
 
-    const options = setupShortcuts({
-      selectedIdsRef: { current: [1] },
-    });
-
-    pressKeys("PageDown", "PageUp");
-
-    expect(options.pageTable.mock.calls).toStrictEqual([
-      [1, expect.any(Function)],
-      [-1, expect.any(Function)],
-    ]);
-
-    armFirstPageSelection(options);
-
-    expect(options.selectionTabArmedRef.current).toBe(true);
-
-    pressKeys("Home", "End");
-
-    assertHomeRowFocused(options);
-  });
-
-  test("selection Escape ignores editable fields and unrelated elements", () => {
-    expect.hasAssertions();
-
-    const { input, unrelated } = setupSelectionEscapeTargets(),
-      options = setupShortcuts({
+    await runWithSetupModule(setupTest, async () => {
+      const options = setupShortcuts({
         selectedIdsRef: { current: [1] },
       });
 
-    assertSelectionEscapeIgnored(options, input);
-    assertSelectionEscapeIgnored(options, unrelated);
+      pressKeys("PageDown", "PageUp");
+
+      expect(options.pageTable.mock.calls).toStrictEqual([
+        [1, expect.any(Function)],
+        [-1, expect.any(Function)],
+      ]);
+
+      armFirstPageSelection(options);
+
+      expect(options.selectionTabArmedRef.current).toBe(true);
+
+      pressKeys("Home", "End");
+
+      assertHomeRowFocused(options);
+    });
   });
 
-  test("header Escape falls back to the anchor without rows", () => {
+  test("selection Escape ignores editable fields and unrelated elements", async () => {
     expect.hasAssertions();
 
-    const input = setupTableHeaderInput(),
-      options = setupShortcuts({ orderedNotes: [] });
+    await runWithSetupModule(setupTest, async () => {
+      const { input, unrelated } = setupSelectionEscapeTargets(),
+        options = setupShortcuts({
+          selectedIdsRef: { current: [1] },
+        });
 
-    pressEscape(input);
+      assertSelectionEscapeIgnored(options, input);
+      assertSelectionEscapeIgnored(options, unrelated);
+    });
+  });
 
-    expect(options.focusTableAnchor).toHaveBeenCalled();
-    expect(options.clearRowCursor).toHaveBeenCalled();
+  test("header Escape falls back to the anchor without rows", async () => {
+    expect.hasAssertions();
+
+    await runWithSetupModule(setupTest, async () => {
+      const input = setupTableHeaderInput(),
+        options = setupShortcuts({ orderedNotes: [] });
+
+      pressEscape(input);
+
+      expect(options.focusTableAnchor).toHaveBeenCalled();
+      expect(options.clearRowCursor).toHaveBeenCalled();
+    });
   });
 });
 
 describe("useTableShortcuts collection and row shortcuts", () => {
-  registerTestHooks();
-
-  test("escape cancels an inline rename while not saving", () => {
+  test("escape cancels an inline rename while not saving", async () => {
     expect.hasAssertions();
 
-    const options = makeOptions({
-      renamingCollection: true,
-      savingCollectionRename: false,
-    });
-    renderHook(() => useTableShortcuts(options as never));
-
-    act(() => {
-      key("Escape");
-    });
-
-    expect(options.cancelCollectionRename).toHaveBeenCalled();
-  });
-
-  test("tab does nothing when the bulk bar has no focusable item", () => {
-    expect.hasAssertions();
-
-    const shell = document.createElement("div"),
-      target = document.createElement("button");
-    shell.append(target);
-    document.body.append(shell);
-    {
+    await runWithSetupModule(setupTest, async () => {
       const options = makeOptions({
-        bulkBarRef: { current: document.createElement("div") },
-        selectedIdsRef: { current: [1] },
-        selectionTabArmedRef: { current: true },
-        tableShellRef: { current: shell },
+        renamingCollection: true,
+        savingCollectionRename: false,
       });
       renderHook(() => useTableShortcuts(options as never));
 
       act(() => {
-        key("Tab", target);
+        key("Escape");
       });
 
-      expect(options.selectionTabArmedRef.current).toBe(true);
-    }
+      expect(options.cancelCollectionRename).toHaveBeenCalled();
+    });
   });
 
-  test("row shortcuts ignore missing menu handles and missing notes, and run delete and copy", () => {
+  test("tab does nothing when the bulk bar has no focusable item", async () => {
     expect.hasAssertions();
 
-    const row = createKeyboardRow(),
-      options = setupShortcuts({
-        focusedRowIdRef: { current: 1 },
-        rowElementMapRef: { current: new Map([[1, row]]) },
-      });
+    await runWithSetupModule(setupTest, async () => {
+      const shell = document.createElement("div"),
+        target = document.createElement("button");
+      shell.append(target);
+      document.body.append(shell);
+      {
+        const options = makeOptions({
+          bulkBarRef: { current: document.createElement("div") },
+          selectedIdsRef: { current: [1] },
+          selectionTabArmedRef: { current: true },
+          tableShellRef: { current: shell },
+        });
+        renderHook(() => useTableShortcuts(options as never));
 
-    verifyRowDeleteAndCopyShortcuts(options, row);
-    verifyMissingNoteShortcutIgnored(row);
+        act(() => {
+          key("Tab", target);
+        });
+
+        expect(options.selectionTabArmedRef.current).toBe(true);
+      }
+    });
+  });
+
+  test("row shortcuts ignore missing menu handles and missing notes, and run delete and copy", async () => {
+    expect.hasAssertions();
+
+    await runWithSetupModule(setupTest, async () => {
+      const row = createKeyboardRow(),
+        options = setupShortcuts({
+          focusedRowIdRef: { current: 1 },
+          rowElementMapRef: { current: new Map([[1, row]]) },
+        });
+
+      verifyRowDeleteAndCopyShortcuts(options, row);
+      verifyMissingNoteShortcutIgnored(row);
+    });
   });
 });

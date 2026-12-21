@@ -8,12 +8,13 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
-import { beforeEach, describe, expect, test, vi } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 import apiModule from "./lib/api";
 import appModule from "./app";
 import collectionsModule from "./lib/collections";
 import fixturesModule from "./test/fixtures";
 import routesModule from "./lib/routes";
+import runWithSetupModule from "./test/run-with-setup";
 import showcasesModule from "./lib/showcases";
 import userEvent from "@testing-library/user-event";
 
@@ -399,478 +400,527 @@ const requireElement = function requireElement<E extends Element>(
     test("replaces in place with the selected sibling and undoes it", async () => {
       expect.hasAssertions();
 
-      const { tray, user } = await openTray();
+      await runWithSetupModule(setupTest, async () => {
+        const { tray, user } = await openTray();
 
-      await user.click(
-        within(tray).getByRole("button", {
-          name: "Select Pick 23b · 1919 · 2 lei",
-        }),
-      );
-      await user.click(
-        within(tray).getByRole("button", { name: "Replace note" }),
-      );
+        await user.click(
+          within(tray).getByRole("button", {
+            name: "Select Pick 23b · 1919 · 2 lei",
+          }),
+        );
+        await user.click(
+          within(tray).getByRole("button", { name: "Replace note" }),
+        );
 
-      await waitFor(() =>
-        expect(updateNode).toHaveBeenCalledWith(CURRENT_NOTE_NODE_ID, {
-          note_id: 201,
-        }),
-      );
+        await waitFor(() =>
+          expect(updateNode).toHaveBeenCalledWith(CURRENT_NOTE_NODE_ID, {
+            note_id: 201,
+          }),
+        );
 
-      await expect(
-        screen.findByRole("button", { name: "Pick 23b · 1919 · 2 lei" }),
-      ).resolves.toBeInTheDocument();
-      expect(
-        screen.getByText(
-          "Replaced Pick 22a · 1917 · 1 leu with Pick 23b · 1919 · 2 lei.",
-        ),
-      ).toBeInTheDocument();
+        await expect(
+          screen.findByRole("button", { name: "Pick 23b · 1919 · 2 lei" }),
+        ).resolves.toBeInTheDocument();
+        expect(
+          screen.getByText(
+            "Replaced Pick 22a · 1917 · 1 leu with Pick 23b · 1919 · 2 lei.",
+          ),
+        ).toBeInTheDocument();
 
-      await user.click(screen.getByRole("button", { name: "Undo" }));
+        await user.click(screen.getByRole("button", { name: "Undo" }));
 
-      await waitFor(() =>
-        expect(updateNode).toHaveBeenCalledWith(CURRENT_NOTE_NODE_ID, {
-          note_id: 101,
-        }),
-      );
+        await waitFor(() =>
+          expect(updateNode).toHaveBeenCalledWith(CURRENT_NOTE_NODE_ID, {
+            note_id: 101,
+          }),
+        );
+      });
     });
 
     test("browse all notes closes the tray and opens the existing picker", async () => {
       expect.hasAssertions();
 
-      const { tray, user } = await openTray();
+      await runWithSetupModule(setupTest, async () => {
+        const { tray, user } = await openTray();
 
-      await user.click(
-        within(tray).getByRole("button", { name: "Browse all notes…" }),
-      );
+        await user.click(
+          within(tray).getByRole("button", { name: "Browse all notes…" }),
+        );
 
-      expect(
-        screen.queryByRole("dialog", { name: "Pick 22a · 1917 · 1 leu" }),
-      ).not.toBeInTheDocument();
-      await expect(
-        screen.findByRole("heading", {
-          name: "Replace “Pick 22a · 1917 · 1 leu” with a note",
-        }),
-      ).resolves.toBeInTheDocument();
+        expect(
+          screen.queryByRole("dialog", { name: "Pick 22a · 1917 · 1 leu" }),
+        ).not.toBeInTheDocument();
+        await expect(
+          screen.findByRole("heading", {
+            name: "Replace “Pick 22a · 1917 · 1 leu” with a note",
+          }),
+        ).resolves.toBeInTheDocument();
+      });
     });
 
     test("the item menu keeps Replace with a note… and adds Siblings (3)…", async () => {
       expect.hasAssertions();
 
-      const user = userEvent.setup();
-      await openShowcase();
-
-      await user.click(
-        screen.getByRole("button", { name: "Actions for 1 leu Pick 22a 1917" }),
-      );
-      {
-        const menu = screen.getByRole("menu", {
-          name: "Actions for 1 leu Pick 22a 1917",
-        });
-
-        expect(
-          within(menu).getByRole("menuitem", { name: "Replace with a note…" }),
-        ).toBeInTheDocument();
+      await runWithSetupModule(setupTest, async () => {
+        const user = userEvent.setup();
+        await openShowcase();
 
         await user.click(
-          within(menu).getByRole("menuitem", { name: "Siblings (3)…" }),
+          screen.getByRole("button", {
+            name: "Actions for 1 leu Pick 22a 1917",
+          }),
         );
-      }
+        {
+          const menu = screen.getByRole("menu", {
+            name: "Actions for 1 leu Pick 22a 1917",
+          });
 
-      await expect(
-        screen.findByRole("dialog", { name: "Pick 22a · 1917 · 1 leu" }),
-      ).resolves.toBeInTheDocument();
+          expect(
+            within(menu).getByRole("menuitem", {
+              name: "Replace with a note…",
+            }),
+          ).toBeInTheDocument();
+
+          await user.click(
+            within(menu).getByRole("menuitem", { name: "Siblings (3)…" }),
+          );
+        }
+
+        await expect(
+          screen.findByRole("dialog", { name: "Pick 22a · 1917 · 1 leu" }),
+        ).resolves.toBeInTheDocument();
+      });
     });
 
     test("shows an inline error and retries the sibling fetch", async () => {
       expect.hasAssertions();
 
-      vi.mocked(getNoteSiblings).mockRejectedValueOnce(
-        new Error("Siblings are offline."),
-      );
-      await openShowcase();
-      const user = userEvent.setup();
+      await runWithSetupModule(setupTest, async () => {
+        vi.mocked(getNoteSiblings).mockRejectedValueOnce(
+          new Error("Siblings are offline."),
+        );
+        await openShowcase();
+        const user = userEvent.setup();
 
-      await user.click(chip());
-      await expectSiblingErrorRetryFlow(user);
+        await user.click(chip());
+        await expectSiblingErrorRetryFlow(user);
 
-      expect(getNoteSiblings).toHaveBeenCalledTimes(2);
+        expect(getNoteSiblings).toHaveBeenCalledTimes(2);
+      });
     });
 
     test("all siblings already in the showcase leaves focus on the tray", async () => {
       expect.hasAssertions();
 
-      vi.mocked(getNoteSiblings).mockResolvedValue([IN_SHOWCASE_SIBLING]);
+      await runWithSetupModule(setupTest, async () => {
+        vi.mocked(getNoteSiblings).mockResolvedValue([IN_SHOWCASE_SIBLING]);
 
-      const { tray } = await openTray();
+        const { tray } = await openTray();
 
-      await waitFor(() =>
-        expect(
-          within(tray).getByRole("button", {
-            name: "Pick 24c · 1920 · 5 lei is in this showcase",
-          }),
-        ).toBeDisabled(),
-      );
+        await waitFor(() =>
+          expect(
+            within(tray).getByRole("button", {
+              name: "Pick 24c · 1920 · 5 lei is in this showcase",
+            }),
+          ).toBeDisabled(),
+        );
 
-      expect(tray).toHaveFocus();
+        expect(tray).toHaveFocus();
+      });
     });
 
     test("enter on the pinned note opens its preview and returns focus to it", async () => {
       expect.hasAssertions();
 
-      const { tray, user } = await openTray(),
-        currentPhoto = within(tray).getByRole("button", {
-          name: "View images of the current note",
-        });
+      await runWithSetupModule(setupTest, async () => {
+        const { tray, user } = await openTray(),
+          currentPhoto = within(tray).getByRole("button", {
+            name: "View images of the current note",
+          });
 
-      await waitForFirstSiblingFocus(tray);
-      await user.keyboard("{ArrowLeft}");
+        await waitForFirstSiblingFocus(tray);
+        await user.keyboard("{ArrowLeft}");
 
-      expect(currentPhoto).toHaveFocus();
+        expect(currentPhoto).toHaveFocus();
 
-      await user.keyboard("{Enter}");
+        await user.keyboard("{Enter}");
 
-      await expect(
-        screen.findByRole("group", { name: "Image side" }),
-      ).resolves.toBeInTheDocument();
+        await expect(
+          screen.findByRole("group", { name: "Image side" }),
+        ).resolves.toBeInTheDocument();
 
-      await user.click(screen.getByRole("button", { name: "Close preview" }));
+        await user.click(screen.getByRole("button", { name: "Close preview" }));
 
-      await waitFor(() => expect(currentPhoto).toHaveFocus());
+        await waitFor(() => expect(currentPhoto).toHaveFocus());
+      });
     });
 
     test("a sibling photo opens the image popover and returns focus on close", async () => {
       expect.hasAssertions();
 
-      const { tray, user } = await openTray(),
-        photo = within(tray).getByRole("button", {
-          name: "View images of Pick 23b · 1919 · 2 lei",
-        });
+      await runWithSetupModule(setupTest, async () => {
+        const { tray, user } = await openTray(),
+          photo = within(tray).getByRole("button", {
+            name: "View images of Pick 23b · 1919 · 2 lei",
+          });
 
-      await user.click(photo);
+        await user.click(photo);
 
-      await expect(
-        screen.findByRole("dialog", { name: "2 lei, Pick 23b, 1919" }),
-      ).resolves.toBeInTheDocument();
-      // The tray spans collections, so the popover names the sibling's own.
-      expect(
-        screen
-          .getByRole("dialog", { name: "2 lei, Pick 23b, 1919" })
-          .querySelector(".image-popover-collection-name"),
-      ).toHaveTextContent("Beta");
+        await expect(
+          screen.findByRole("dialog", { name: "2 lei, Pick 23b, 1919" }),
+        ).resolves.toBeInTheDocument();
+        // The tray spans collections, so the popover names the sibling's own.
+        expect(
+          screen
+            .getByRole("dialog", { name: "2 lei, Pick 23b, 1919" })
+            .querySelector(".image-popover-collection-name"),
+        ).toHaveTextContent("Beta");
 
-      await user.click(screen.getByRole("button", { name: "Close preview" }));
+        await user.click(screen.getByRole("button", { name: "Close preview" }));
 
-      await waitFor(() => expect(photo).toHaveFocus());
+        await waitFor(() => expect(photo).toHaveFocus());
+      });
     });
 
     test("a sibling preview steps, switches sides, and jumps across the sibling images", async () => {
       expect.hasAssertions();
 
-      const { tray, user } = await openTray(),
-        photo = within(tray).getByRole("button", {
-          name: "View images of Pick 23b · 1919 · 2 lei",
-        });
+      await runWithSetupModule(setupTest, async () => {
+        const { tray, user } = await openTray(),
+          photo = within(tray).getByRole("button", {
+            name: "View images of Pick 23b · 1919 · 2 lei",
+          });
 
-      await user.click(photo);
-      await screen.findByRole("dialog", { name: "2 lei, Pick 23b, 1919" });
-      await advanceAndRetreatSiblingPreview(user);
-      await jumpSiblingPreviewToBackImage(user);
+        await user.click(photo);
+        await screen.findByRole("dialog", { name: "2 lei, Pick 23b, 1919" });
+        await advanceAndRetreatSiblingPreview(user);
+        await jumpSiblingPreviewToBackImage(user);
 
-      expectPreviewAnnouncer("Front");
+        expectPreviewAnnouncer("Front");
+      });
     });
 
     test("tab visits Item actions, then Show back, then the chip and ownership", async () => {
       expect.hasAssertions();
 
-      await openShowcase();
-      const user = userEvent.setup(),
-        card = cardButton("Pick 22a · 1917 · 1 leu");
+      await runWithSetupModule(setupTest, async () => {
+        await openShowcase();
+        const user = userEvent.setup(),
+          card = cardButton("Pick 22a · 1917 · 1 leu");
 
-      act(() => card.focus());
-      await pressTabAndExpectFocus(
-        user,
-        screen.getByRole("button", { name: "Actions for 1 leu Pick 22a 1917" }),
-      );
-      await pressTabAndExpectFocus(
-        user,
-        screen.getByRole("button", { name: "Show back" }),
-      );
-      await pressTabAndExpectFocus(user, chip());
-      await pressTabAndExpectFocus(
-        user,
-        screen.getByRole("button", {
-          name: "Pick 22a · 1917 · 1 leu is owned. Mark as not owned",
-        }),
-      );
+        act(() => card.focus());
+        await pressTabAndExpectFocus(
+          user,
+          screen.getByRole("button", {
+            name: "Actions for 1 leu Pick 22a 1917",
+          }),
+        );
+        await pressTabAndExpectFocus(
+          user,
+          screen.getByRole("button", { name: "Show back" }),
+        );
+        await pressTabAndExpectFocus(user, chip());
+        await pressTabAndExpectFocus(
+          user,
+          screen.getByRole("button", {
+            name: "Pick 22a · 1917 · 1 leu is owned. Mark as not owned",
+          }),
+        );
+      });
     });
 
     test("esc, Cancel, and the backdrop close the tray and return focus to the chip", async () => {
       expect.hasAssertions();
 
-      const { tray, user } = await openTray();
+      await runWithSetupModule(setupTest, async () => {
+        const { tray, user } = await openTray();
 
-      await pressEscapeAndExpectChipFocus(user);
-      await user.click(chip());
-      await user.click(
-        within(screen.getByRole("dialog")).getByRole("button", {
-          name: "Cancel",
-        }),
-      );
-      await waitFor(() => expect(chip()).toHaveFocus());
+        await pressEscapeAndExpectChipFocus(user);
+        await user.click(chip());
+        await user.click(
+          within(screen.getByRole("dialog")).getByRole("button", {
+            name: "Cancel",
+          }),
+        );
+        await waitFor(() => expect(chip()).toHaveFocus());
 
-      await user.click(chip());
-      fireEvent.click(
-        requireElement(document.querySelector(".showcase-tray-backdrop")),
-      );
-      await waitFor(() => expect(chip()).toHaveFocus());
+        await user.click(chip());
+        fireEvent.click(
+          requireElement(document.querySelector(".showcase-tray-backdrop")),
+        );
+        await waitFor(() => expect(chip()).toHaveFocus());
 
-      expect(tray).not.toBeInTheDocument();
+        expect(tray).not.toBeInTheDocument();
+      });
     });
   },
-  registerTestHooks = function registerTestHooks(): void {
-    beforeEach(() => {
-      vi.clearAllMocks();
-      localStorage.clear();
-      vi.mocked(getHealth).mockResolvedValue({ connected: true });
-      vi.mocked(getCollections).mockResolvedValue({
-        collections: [
-          makeCollection({ id: 1, name: "Alpha" }),
-          makeCollection({ id: 2, name: "Beta" }),
-        ],
-      });
-      vi.mocked(getShowcases).mockResolvedValue({
-        showcases: [
-          makeShowcase({
-            catalog_entry_count: 2,
-            entry_count: 2,
-            id: 1,
-            name: "My showcase",
-            note_count: 2,
-            owned_count: 2,
-          }),
-        ],
-      });
-      vi.mocked(getCategories).mockResolvedValue({ categories: [] });
-      vi.mocked(getAllNotes).mockResolvedValue({ notes: [CURRENT] });
-      vi.mocked(getNoteSiblings).mockResolvedValue([
-        OWNED_SIBLING,
-        IN_SHOWCASE_SIBLING,
-        SEEN_SIBLING,
-      ]);
-      vi.mocked(updateNode).mockImplementation(async (id, payload) => ({
-        node: noteNode(
-          id,
-          [CURRENT, OWNED_SIBLING, IN_SHOWCASE_SIBLING, SEEN_SIBLING].find(
-            (entry) => entry.id === payload.note_id,
-          ) ?? CURRENT,
-          { siblingCount: SIBLING_COUNT },
-        ),
-      }));
+  setupTest = function setupTest(): void {
+    vi.clearAllMocks();
+    localStorage.clear();
+    vi.mocked(getHealth).mockResolvedValue({ connected: true });
+    vi.mocked(getCollections).mockResolvedValue({
+      collections: [
+        makeCollection({ id: 1, name: "Alpha" }),
+        makeCollection({ id: 2, name: "Beta" }),
+      ],
     });
+    vi.mocked(getShowcases).mockResolvedValue({
+      showcases: [
+        makeShowcase({
+          catalog_entry_count: 2,
+          entry_count: 2,
+          id: 1,
+          name: "My showcase",
+          note_count: 2,
+          owned_count: 2,
+        }),
+      ],
+    });
+    vi.mocked(getCategories).mockResolvedValue({ categories: [] });
+    vi.mocked(getAllNotes).mockResolvedValue({ notes: [CURRENT] });
+    vi.mocked(getNoteSiblings).mockResolvedValue([
+      OWNED_SIBLING,
+      IN_SHOWCASE_SIBLING,
+      SEEN_SIBLING,
+    ]);
+    vi.mocked(updateNode).mockImplementation(async (id, payload) => ({
+      node: noteNode(
+        id,
+        [CURRENT, OWNED_SIBLING, IN_SHOWCASE_SIBLING, SEEN_SIBLING].find(
+          (entry) => entry.id === payload.note_id,
+        ) ?? CURRENT,
+        { siblingCount: SIBLING_COUNT },
+      ),
+    }));
   };
 
 describe("the sibling chip", () => {
-  registerTestHooks();
-
   test("reads 3 siblings and sits outside the card's primary button", async () => {
     expect.hasAssertions();
 
-    await openShowcase();
+    await runWithSetupModule(setupTest, async () => {
+      await openShowcase();
 
-    expect(chip()).toHaveTextContent("3 siblings");
-    expect(cardButton("Pick 22a · 1917 · 1 leu")).not.toContainElement(chip());
+      expect(chip()).toHaveTextContent("3 siblings");
+      expect(cardButton("Pick 22a · 1917 · 1 leu")).not.toContainElement(
+        chip(),
+      );
+    });
   });
 
   test("reads 1 sibling in the singular", async () => {
     expect.hasAssertions();
 
-    await openShowcase(siblingTree(1));
+    await runWithSetupModule(setupTest, async () => {
+      await openShowcase(siblingTree(1));
 
-    expect(
-      screen.getByRole("button", { name: /^Show 1 sibling note/ }),
-    ).toHaveTextContent("1 sibling");
+      expect(
+        screen.getByRole("button", { name: /^Show 1 sibling note/ }),
+      ).toHaveTextContent("1 sibling");
+    });
   });
 
   test("is absent when the count is zero or missing", async () => {
     expect.hasAssertions();
 
-    const currentNoteNode = noteNode(CURRENT_NOTE_NODE_ID, CURRENT, {
-        siblingCount: 0,
-      }),
-      otherNoteNode = noteNode(
-        IN_SHOWCASE_SIBLING_NODE_ID,
-        note(OTHER_NOTE_ID),
-        {
-          position: 2,
-        },
-      );
+    await runWithSetupModule(setupTest, async () => {
+      const currentNoteNode = noteNode(CURRENT_NOTE_NODE_ID, CURRENT, {
+          siblingCount: 0,
+        }),
+        otherNoteNode = noteNode(
+          IN_SHOWCASE_SIBLING_NODE_ID,
+          note(OTHER_NOTE_ID),
+          {
+            position: 2,
+          },
+        );
 
-    await openShowcase([categoryNode([currentNoteNode, otherNoteNode])]);
+      await openShowcase([categoryNode([currentNoteNode, otherNoteNode])]);
 
-    expect(
-      screen.queryByRole("button", { name: /sibling notes? with the same/ }),
-    ).not.toBeInTheDocument();
+      expect(
+        screen.queryByRole("button", { name: /sibling notes? with the same/ }),
+      ).not.toBeInTheDocument();
+    });
   });
 });
 
 describe("the compare tray", () => {
-  registerTestHooks();
-
   test("opens from the chip with the current note and fresh siblings", async () => {
     expect.hasAssertions();
 
-    const { tray } = await openTray();
+    await runWithSetupModule(setupTest, async () => {
+      const { tray } = await openTray();
 
-    expect(getNoteSiblings).toHaveBeenCalledWith(CURRENT_NOTE_ID);
-    expect(
-      within(tray).getByText(
-        "3 siblings · 2 available · 1 already in this showcase",
-      ),
-    ).toBeInTheDocument();
-    expect(within(tray).getAllByText("Alpha").length).toBeGreaterThan(0);
-    expect(within(tray).getByText("A.1")).toBeInTheDocument();
-    expect(within(tray).getByText("66 EPQ PMG")).toBeInTheDocument();
+      expect(getNoteSiblings).toHaveBeenCalledWith(CURRENT_NOTE_ID);
+      expect(
+        within(tray).getByText(
+          "3 siblings · 2 available · 1 already in this showcase",
+        ),
+      ).toBeInTheDocument();
+      expect(within(tray).getAllByText("Alpha").length).toBeGreaterThan(0);
+      expect(within(tray).getByText("A.1")).toBeInTheDocument();
+      expect(within(tray).getByText("66 EPQ PMG")).toBeInTheDocument();
+    });
   });
 
   test("lists the current note and the available sibling choices", async () => {
     expect.hasAssertions();
 
-    const { tray } = await openTray();
+    await runWithSetupModule(setupTest, async () => {
+      const { tray } = await openTray();
 
-    expect(within(tray).getByText("Current note")).toBeInTheDocument();
-    expect(
-      within(tray).getByRole("button", {
-        name: "Select Pick 23b · 1919 · 2 lei",
-      }),
-    ).toBeInTheDocument();
-    expect(
-      within(tray).getByRole("button", {
-        name: "Select Pick 25d · 1921 · 10 lei",
-      }),
-    ).toBeInTheDocument();
+      expect(within(tray).getByText("Current note")).toBeInTheDocument();
+      expect(
+        within(tray).getByRole("button", {
+          name: "Select Pick 23b · 1919 · 2 lei",
+        }),
+      ).toBeInTheDocument();
+      expect(
+        within(tray).getByRole("button", {
+          name: "Select Pick 25d · 1921 · 10 lei",
+        }),
+      ).toBeInTheDocument();
+    });
   });
 
   test("the header count comes from the fetched list, not the tree", async () => {
     expect.hasAssertions();
 
-    vi.mocked(getNoteSiblings).mockResolvedValue([OWNED_SIBLING, SEEN_SIBLING]);
+    await runWithSetupModule(setupTest, async () => {
+      vi.mocked(getNoteSiblings).mockResolvedValue([
+        OWNED_SIBLING,
+        SEEN_SIBLING,
+      ]);
 
-    const { tray } = await openTray();
+      const { tray } = await openTray();
 
-    expect(
-      within(tray).getByText("2 siblings · 2 available"),
-    ).toBeInTheDocument();
+      expect(
+        within(tray).getByText("2 siblings · 2 available"),
+      ).toBeInTheDocument();
+    });
   });
 
   test("marks a sibling already in this showcase and disables it", async () => {
     expect.hasAssertions();
 
-    const { tray } = await openTray(),
-      here = within(tray).getByRole("button", {
-        name: "Pick 24c · 1920 · 5 lei is in this showcase",
-      });
+    await runWithSetupModule(setupTest, async () => {
+      const { tray } = await openTray(),
+        here = within(tray).getByRole("button", {
+          name: "Pick 24c · 1920 · 5 lei is in this showcase",
+        });
 
-    expect(here).toBeDisabled();
-    expect(here).toHaveTextContent("In this showcase");
+      expect(here).toBeDisabled();
+      expect(here).toHaveTextContent("In this showcase");
+    });
   });
 
   describe("keyboard selection in the compare tray", () => {
     test("opens with focus on the first available sibling", async () => {
       expect.hasAssertions();
 
-      const { tray } = await openTray();
+      await runWithSetupModule(setupTest, async () => {
+        const { tray } = await openTray();
 
-      await waitForFirstSiblingFocus(tray);
+        await waitForFirstSiblingFocus(tray);
+      });
     });
 
     test("arrows walk the available siblings, skip in-showcase cards, and reach the pinned note", async () => {
       expect.hasAssertions();
 
-      const { tray, user } = await openTray(),
-        owned = within(tray).getByRole("button", {
-          name: "Select Pick 23b · 1919 · 2 lei",
-        }),
-        seen = within(tray).getByRole("button", {
-          name: "Select Pick 25d · 1921 · 10 lei",
-        }),
-        currentPhoto = within(tray).getByRole("button", {
-          name: "View images of the current note",
-        });
+      await runWithSetupModule(setupTest, async () => {
+        const { tray, user } = await openTray(),
+          owned = within(tray).getByRole("button", {
+            name: "Select Pick 23b · 1919 · 2 lei",
+          }),
+          seen = within(tray).getByRole("button", {
+            name: "Select Pick 25d · 1921 · 10 lei",
+          }),
+          currentPhoto = within(tray).getByRole("button", {
+            name: "View images of the current note",
+          });
 
-      await waitFor(() => expect(owned).toHaveFocus());
+        await waitFor(() => expect(owned).toHaveFocus());
 
-      // The in-showcase sibling sits between these two and is not a stop.
-      await pressKeyAndExpectFocus(user, "{ArrowRight}", seen);
-      await pressKeyAndExpectFocus(user, "{j}", seen);
-      await pressKeyAndExpectFocus(user, "{ArrowLeft}", owned);
-      // Left from the first sibling reaches the pinned Note for comparison.
-      await pressKeyAndExpectFocus(user, "{k}", currentPhoto);
-      await pressKeyAndExpectFocus(user, "{End}", seen);
-      await pressKeyAndExpectFocus(user, "{Home}", currentPhoto);
+        // The in-showcase sibling sits between these two and is not a stop.
+        await pressKeyAndExpectFocus(user, "{ArrowRight}", seen);
+        await pressKeyAndExpectFocus(user, "{j}", seen);
+        await pressKeyAndExpectFocus(user, "{ArrowLeft}", owned);
+        // Left from the first sibling reaches the pinned Note for comparison.
+        await pressKeyAndExpectFocus(user, "{k}", currentPhoto);
+        await pressKeyAndExpectFocus(user, "{End}", seen);
+        await pressKeyAndExpectFocus(user, "{Home}", currentPhoto);
+      });
     });
 
     test("arrows enter the filmstrip from the footer at the walking end", async () => {
       expect.hasAssertions();
 
-      const { tray, user } = await openTray(),
-        cancel = within(tray).getByRole("button", { name: "Cancel" }),
-        currentPhoto = within(tray).getByRole("button", {
-          name: "View images of the current note",
-        }),
-        last = within(tray).getByRole("button", {
-          name: "Select Pick 25d · 1921 · 10 lei",
-        });
+      await runWithSetupModule(setupTest, async () => {
+        const { tray, user } = await openTray(),
+          cancel = within(tray).getByRole("button", { name: "Cancel" }),
+          currentPhoto = within(tray).getByRole("button", {
+            name: "View images of the current note",
+          }),
+          last = within(tray).getByRole("button", {
+            name: "Select Pick 25d · 1921 · 10 lei",
+          });
 
-      await waitForFirstSiblingFocus(tray);
+        await waitForFirstSiblingFocus(tray);
 
-      act(() => cancel.focus());
-      await user.keyboard("{ArrowLeft}");
+        act(() => cancel.focus());
+        await user.keyboard("{ArrowLeft}");
 
-      expect(last).toHaveFocus();
+        expect(last).toHaveFocus();
 
-      act(() => cancel.focus());
-      await user.keyboard("{ArrowDown}");
+        act(() => cancel.focus());
+        await user.keyboard("{ArrowDown}");
 
-      expect(currentPhoto).toHaveFocus();
+        expect(currentPhoto).toHaveFocus();
+      });
     });
 
     test("enter selects the focused sibling, then Replace note commits it", async () => {
       expect.hasAssertions();
 
-      const { tray, user } = await openTray(),
-        replace = await selectFirstSiblingAndFocusReplace(tray, user);
+      await runWithSetupModule(setupTest, async () => {
+        const { tray, user } = await openTray(),
+          replace = await selectFirstSiblingAndFocusReplace(tray, user);
 
-      // Arrows from the footer return to the selected card without losing the
-      // Pick, then keep walking from there.
-      await user.keyboard("{ArrowRight}");
-      await expectSelectedSiblingWalk(tray, user);
-      await user.keyboard("{Enter}");
+        // Arrows from the footer return to the selected card without losing the
+        // Pick, then keep walking from there.
+        await user.keyboard("{ArrowRight}");
+        await expectSelectedSiblingWalk(tray, user);
+        await user.keyboard("{Enter}");
 
-      expect(replace).toBeEnabled();
+        expect(replace).toBeEnabled();
 
-      await waitFor(() => expect(replace).toHaveFocus());
-      await user.keyboard("{Enter}");
+        await waitFor(() => expect(replace).toHaveFocus());
+        await user.keyboard("{Enter}");
 
-      await waitFor(() =>
-        expect(updateNode).toHaveBeenCalledWith(CURRENT_NOTE_NODE_ID, {
-          note_id: 201,
-        }),
-      );
+        await waitFor(() =>
+          expect(updateNode).toHaveBeenCalledWith(CURRENT_NOTE_NODE_ID, {
+            note_id: 201,
+          }),
+        );
+      });
     });
 
     test("space selects the focused sibling too", async () => {
       expect.hasAssertions();
 
-      const { tray, user } = await openTray(),
-        replace = within(tray).getByRole("button", { name: "Replace note" });
+      await runWithSetupModule(setupTest, async () => {
+        const { tray, user } = await openTray(),
+          replace = within(tray).getByRole("button", { name: "Replace note" });
 
-      await waitForFirstSiblingFocus(tray);
+        await waitForFirstSiblingFocus(tray);
 
-      await user.keyboard(" ");
+        await user.keyboard(" ");
 
-      expect(replace).toBeEnabled();
+        expect(replace).toBeEnabled();
 
-      await waitFor(() => expect(replace).toHaveFocus());
+        await waitFor(() => expect(replace).toHaveFocus());
+      });
     });
   });
 

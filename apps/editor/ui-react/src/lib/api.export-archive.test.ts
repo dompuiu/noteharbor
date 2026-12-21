@@ -1,15 +1,22 @@
-import {
-  type MockInstance,
-  afterEach,
-  beforeEach,
-  describe,
-  expect,
-  test,
-  vi,
-} from "vitest";
+import { type MockInstance, describe, expect, test, vi } from "vitest";
 import apiModule from "./api";
+import runWithSetupModule from "../test/run-with-setup";
 
-var { exportArchive } = apiModule;
+var { exportArchive } = apiModule,
+  setupTest = function setupTest(
+    registerCleanup: (cleanup: () => void) => void,
+  ): void {
+    registerCleanup(() => {
+      delete globalThis.noteHarborDesktop;
+    });
+    URL.createObjectURL = vi.fn(() => "blob:mock");
+    URL.revokeObjectURL = vi.fn();
+    // The browser download path clicks a real anchor; `jsdom` would otherwise
+    // Try to navigate the document on every export.
+    download = vi
+      .spyOn(HTMLAnchorElement.prototype, "click")
+      .mockImplementation(() => {});
+  };
 
 const FIRST_SHOWCASE_ID = 10,
   SECOND_SHOWCASE_ID = 11,
@@ -37,171 +44,179 @@ const FIRST_SHOWCASE_ID = 10,
 let download: MockInstance<() => void>;
 
 describe("exportArchive", () => {
-  beforeEach(() => {
-    URL.createObjectURL = vi.fn(() => "blob:mock");
-    URL.revokeObjectURL = vi.fn();
-    // The browser download path clicks a real anchor; `jsdom` would otherwise
-    // Try to navigate the document on every export.
-    download = vi
-      .spyOn(HTMLAnchorElement.prototype, "click")
-      .mockImplementation(() => {});
-  });
-
-  afterEach(() => {
-    delete globalThis.noteHarborDesktop;
-    vi.unstubAllGlobals();
-    vi.restoreAllMocks();
-  });
-
   test("saves through the desktop shell without a browser download", async () => {
     expect.hasAssertions();
 
-    const saveArchive = vi.fn(
-      async (_collectionIds: number[] | null, _showcaseIds?: number[]) => ({
-        filename: "noteharbor-archive-2026-01-01.zip",
-        omittedShowcases: ["Outside Show"],
-        path: "/home/collector/Downloads/noteharbor-archive-2026-01-01.zip",
-      }),
-    );
-    globalThis.noteHarborDesktop = { exportArchive: saveArchive };
-    {
-      const fetchMock = vi.fn();
-      vi.stubGlobal("fetch", fetchMock);
+    await runWithSetupModule(setupTest, async () => {
+      const saveArchive = vi.fn(
+        async (_collectionIds: number[] | null, _showcaseIds?: number[]) => ({
+          filename: "noteharbor-archive-2026-01-01.zip",
+          omittedShowcases: ["Outside Show"],
+          path: "/home/collector/Downloads/noteharbor-archive-2026-01-01.zip",
+        }),
+      );
+      globalThis.noteHarborDesktop = { exportArchive: saveArchive };
+      {
+        const fetchMock = vi.fn();
+        vi.stubGlobal("fetch", fetchMock);
 
-      await expect(
-        exportArchive([1, 2], [FIRST_SHOWCASE_ID]),
-      ).resolves.toStrictEqual({
-        filename: "noteharbor-archive-2026-01-01.zip",
-        omittedShowcases: ["Outside Show"],
-        path: "/home/collector/Downloads/noteharbor-archive-2026-01-01.zip",
-      });
-      expect(saveArchive).toHaveBeenCalledWith([1, 2], [FIRST_SHOWCASE_ID]);
-      expect(fetchMock).not.toHaveBeenCalled();
-    }
+        await expect(
+          exportArchive([1, 2], [FIRST_SHOWCASE_ID]),
+        ).resolves.toStrictEqual({
+          filename: "noteharbor-archive-2026-01-01.zip",
+          omittedShowcases: ["Outside Show"],
+          path: "/home/collector/Downloads/noteharbor-archive-2026-01-01.zip",
+        });
+        expect(saveArchive).toHaveBeenCalledWith([1, 2], [FIRST_SHOWCASE_ID]);
+        expect(fetchMock).not.toHaveBeenCalled();
+      }
 
-    expect(download).not.toHaveBeenCalled();
+      expect(download).not.toHaveBeenCalled();
+    });
   });
 
   test("normalizes a cancelled save dialog from wire null to undefined", async () => {
     expect.hasAssertions();
 
-    const wireNull = JSON.parse("null") as null;
+    await runWithSetupModule(setupTest, async () => {
+      const wireNull = JSON.parse("null") as null;
 
-    globalThis.noteHarborDesktop = {
-      exportArchive: vi.fn(
-        async (_collectionIds: number[] | null, _showcaseIds?: number[]) =>
-          wireNull,
-      ),
-    };
+      globalThis.noteHarborDesktop = {
+        exportArchive: vi.fn(
+          async (_collectionIds: number[] | null, _showcaseIds?: number[]) =>
+            wireNull,
+        ),
+      };
 
-    await expect(exportArchive([1], [])).resolves.toBeUndefined();
-    expect(download).not.toHaveBeenCalled();
+      await expect(exportArchive([1], [])).resolves.toBeUndefined();
+      expect(download).not.toHaveBeenCalled();
+    });
   });
 
   test("sends an explicit wire null when the collection filter is omitted", async () => {
     expect.hasAssertions();
 
-    const saveArchive = vi.fn(
-      async (_collectionIds: number[] | null, _showcaseIds?: number[]) => ({
+    await runWithSetupModule(setupTest, async () => {
+      const saveArchive = vi.fn(
+        async (_collectionIds: number[] | null, _showcaseIds?: number[]) => ({
+          filename: "noteharbor-archive-2026-01-01.zip",
+          omittedShowcases: [],
+        }),
+      );
+      globalThis.noteHarborDesktop = { exportArchive: saveArchive };
+
+      await expect(exportArchive()).resolves.toStrictEqual({
         filename: "noteharbor-archive-2026-01-01.zip",
         omittedShowcases: [],
-      }),
-    );
-    globalThis.noteHarborDesktop = { exportArchive: saveArchive };
-
-    await expect(exportArchive()).resolves.toStrictEqual({
-      filename: "noteharbor-archive-2026-01-01.zip",
-      omittedShowcases: [],
+      });
+      expect(saveArchive.mock.calls[0][0]).toBeNull();
     });
-    expect(saveArchive.mock.calls[0][0]).toBeNull();
   });
 
   test("falls back to the browser download when the bridge is absent", async () => {
     expect.hasAssertions();
 
-    vi.stubGlobal(
-      "fetch",
-      vi.fn(async (_url: string, _options?: RequestInit) => archiveResponse()),
-    );
+    await runWithSetupModule(setupTest, async () => {
+      vi.stubGlobal(
+        "fetch",
+        vi.fn(async (_url: string, _options?: RequestInit) =>
+          archiveResponse(),
+        ),
+      );
 
-    await expect(exportArchive([1])).resolves.toStrictEqual({
-      filename: "noteharbor-archive-2026-01-01.zip",
-      omittedShowcases: [],
+      await expect(exportArchive([1])).resolves.toStrictEqual({
+        filename: "noteharbor-archive-2026-01-01.zip",
+        omittedShowcases: [],
+      });
+      expect(download).toHaveBeenCalled();
     });
-    expect(download).toHaveBeenCalled();
   });
 
   test("parses the omitted-showcases response header", async () => {
     expect.hasAssertions();
 
-    const header = encodeURIComponent(
-      JSON.stringify(["Outside", "Ünicode, name"]),
-    );
-    vi.stubGlobal(
-      "fetch",
-      vi.fn(async (_url: string, _options?: RequestInit) =>
-        archiveResponse({ omittedHeader: header }),
-      ),
-    );
+    await runWithSetupModule(setupTest, async () => {
+      const header = encodeURIComponent(
+        JSON.stringify(["Outside", "Ünicode, name"]),
+      );
+      vi.stubGlobal(
+        "fetch",
+        vi.fn(async (_url: string, _options?: RequestInit) =>
+          archiveResponse({ omittedHeader: header }),
+        ),
+      );
 
-    await expect(exportArchive([1])).resolves.toStrictEqual({
-      filename: "noteharbor-archive-2026-01-01.zip",
-      omittedShowcases: ["Outside", "Ünicode, name"],
+      await expect(exportArchive([1])).resolves.toStrictEqual({
+        filename: "noteharbor-archive-2026-01-01.zip",
+        omittedShowcases: ["Outside", "Ünicode, name"],
+      });
     });
   });
 
   test("sends the selected showcase ids", async () => {
     expect.hasAssertions();
 
-    vi.stubGlobal(
-      "fetch",
-      vi.fn(async (_url: string, _options?: RequestInit) => archiveResponse()),
-    );
-    const fetchMock = vi.mocked(fetch);
+    await runWithSetupModule(setupTest, async () => {
+      vi.stubGlobal(
+        "fetch",
+        vi.fn(async (_url: string, _options?: RequestInit) =>
+          archiveResponse(),
+        ),
+      );
+      const fetchMock = vi.mocked(fetch);
 
-    await exportArchive([1, 2], [FIRST_SHOWCASE_ID, SECOND_SHOWCASE_ID]);
+      await exportArchive([1, 2], [FIRST_SHOWCASE_ID, SECOND_SHOWCASE_ID]);
 
-    {
-      const url = fetchMock.mock.calls[0][0];
+      {
+        const url = fetchMock.mock.calls[0][0];
 
-      expect(url).toContain("collectionIds=1%2C2");
-      expect(url).toContain("showcaseIds=10%2C11");
-    }
+        expect(url).toContain("collectionIds=1%2C2");
+        expect(url).toContain("showcaseIds=10%2C11");
+      }
+    });
   });
 
   test("sends an explicit empty showcase selection apart from no filter", async () => {
     expect.hasAssertions();
 
-    vi.stubGlobal(
-      "fetch",
-      vi.fn(async (_url: string, _options?: RequestInit) => archiveResponse()),
-    );
-    const fetchMock = vi.mocked(fetch);
+    await runWithSetupModule(setupTest, async () => {
+      vi.stubGlobal(
+        "fetch",
+        vi.fn(async (_url: string, _options?: RequestInit) =>
+          archiveResponse(),
+        ),
+      );
+      const fetchMock = vi.mocked(fetch);
 
-    await exportArchive([1], []);
+      await exportArchive([1], []);
 
-    {
-      const url = fetchMock.mock.calls[0][0];
+      {
+        const url = fetchMock.mock.calls[0][0];
 
-      expect(url).toContain("showcaseIds=");
-    }
+        expect(url).toContain("showcaseIds=");
+      }
+    });
   });
 
   test("omits the showcase filter when no selection is given", async () => {
     expect.hasAssertions();
 
-    vi.stubGlobal(
-      "fetch",
-      vi.fn(async (_url: string, _options?: RequestInit) => archiveResponse()),
-    );
-    const fetchMock = vi.mocked(fetch);
+    await runWithSetupModule(setupTest, async () => {
+      vi.stubGlobal(
+        "fetch",
+        vi.fn(async (_url: string, _options?: RequestInit) =>
+          archiveResponse(),
+        ),
+      );
+      const fetchMock = vi.mocked(fetch);
 
-    await exportArchive([1]);
+      await exportArchive([1]);
 
-    {
-      const url = fetchMock.mock.calls[0][0];
+      {
+        const url = fetchMock.mock.calls[0][0];
 
-      expect(url).not.toContain("showcaseIds");
-    }
+        expect(url).not.toContain("showcaseIds");
+      }
+    });
   });
 });

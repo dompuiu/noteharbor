@@ -6,7 +6,7 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
-import { afterEach, describe, expect, test, vi } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 import type { ComponentProps } from "react";
 import type { Note } from "../types/domain";
 import Slideshow from "./slideshow";
@@ -62,11 +62,6 @@ const NATURAL_WIDTH = 2000,
         {...props}
       />,
     );
-  },
-  registerTestHooks = function registerTestHooks(): void {
-    afterEach(() => {
-      vi.useRealTimers();
-    });
   };
 
 let plate = function plate(width: number, height: number): DOMRect {
@@ -1106,15 +1101,11 @@ let plate = function plate(width: number, height: number): DOMRect {
 type MissingSideController = ReturnType<typeof setupMissingSidePreview>;
 
 describe("slideshow slide card", () => {
-  registerTestHooks();
-
   registerSlideCardScrapeTests();
   registerSlideCardPlateTests();
 });
 
 describe("image popover over the slideshow", () => {
-  registerTestHooks();
-
   test("keeps the zoom across a note's faces and resets on the next note", async () => {
     expect.hasAssertions();
 
@@ -1196,15 +1187,11 @@ describe("image popover over the slideshow", () => {
 });
 
 describe("slideshow catalogue page", () => {
-  registerTestHooks();
-
   registerCatalogueHeaderTests();
   registerCatalogueWalkTests();
 });
 
 describe("slideshow walking", () => {
-  registerTestHooks();
-
   test("a held arrow key moves at most once per pacing interval", () => {
     expect.hasAssertions();
 

@@ -1,14 +1,19 @@
-import { beforeEach, describe, expect, test, vi } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 import { render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import type { Note } from "../types/domain";
 import ShowcaseNotePicker from "./showcase-note-picker";
 import apiModule from "../lib/api";
 import fixturesModule from "../test/fixtures";
+import runWithSetupModule from "../test/run-with-setup";
 import userEvent from "@testing-library/user-event";
 
 let { makeCollection, makeNote, makeShowcaseNode } = fixturesModule,
-  { getAllNotes } = apiModule;
+  { getAllNotes } = apiModule,
+  setupTest = function setupTest(): void {
+    vi.clearAllMocks();
+    vi.mocked(getAllNotes).mockResolvedValue({ notes: gradedNotes });
+  };
 
 vi.mock("../lib/api", () => ({
   default: {
@@ -79,79 +84,82 @@ const note = function note(id: number, overrides: Partial<Note> = {}): Note {
   collections = [makeCollection({ id: 1, name: "Kingdom" })];
 
 describe("showcase note picker grading column", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-    vi.mocked(getAllNotes).mockResolvedValue({ notes: gradedNotes });
-  });
-
   test("shows each note's company and grade, and a dash for an ungraded note", async () => {
     expect.hasAssertions();
 
-    const dialog = await openPicker(),
-      [graded, ungraded, other] = rows(dialog);
+    await runWithSetupModule(setupTest, async () => {
+      const dialog = await openPicker(),
+        [graded, ungraded, other] = rows(dialog);
 
-    expect(gradingSortButton(dialog)).toBeInTheDocument();
-    expect(within(graded).getByText("PMG 66 EPQ")).toBeInTheDocument();
-    expect(within(other).getByText("PCGS 58")).toBeInTheDocument();
-    expect(within(ungraded).getByText("—")).toBeInTheDocument();
+      expect(gradingSortButton(dialog)).toBeInTheDocument();
+      expect(within(graded).getByText("PMG 66 EPQ")).toBeInTheDocument();
+      expect(within(other).getByText("PCGS 58")).toBeInTheDocument();
+      expect(within(ungraded).getByText("—")).toBeInTheDocument();
+    });
   });
 
   test("sorts by grade, leaving an ungraded note last", async () => {
     expect.hasAssertions();
 
-    const user = userEvent.setup(),
-      dialog = await openPicker();
-    await user.click(gradingSortButton(dialog));
+    await runWithSetupModule(setupTest, async () => {
+      const user = userEvent.setup(),
+        dialog = await openPicker();
+      await user.click(gradingSortButton(dialog));
 
-    expect(
-      rows(dialog).map(
-        (row) => row.querySelector(".showcase-note-row-grading")?.textContent,
-      ),
-    ).toStrictEqual(["PCGS 58", "PMG 66 EPQ", "—"]);
+      expect(
+        rows(dialog).map(
+          (row) => row.querySelector(".showcase-note-row-grading")?.textContent,
+        ),
+      ).toStrictEqual(["PCGS 58", "PMG 66 EPQ", "—"]);
+    });
   });
 
   test("keeps a partial grading legible", async () => {
     expect.hasAssertions();
 
-    vi.mocked(getAllNotes).mockResolvedValue({
-      notes: [
-        note(PARTIAL_COMPANY_NOTE_ID, { grading_company: "PMG" }),
-        note(PARTIAL_GRADE_NOTE_ID, {
-          catalog_number: "",
-          collection_name: "",
-          grade: "66 EPQ",
+    await runWithSetupModule(setupTest, async () => {
+      vi.mocked(getAllNotes).mockResolvedValue({
+        notes: [
+          note(PARTIAL_COMPANY_NOTE_ID, { grading_company: "PMG" }),
+          note(PARTIAL_GRADE_NOTE_ID, {
+            catalog_number: "",
+            collection_name: "",
+            grade: "66 EPQ",
+          }),
+        ],
+      });
+
+      const dialog = await openPicker(),
+        [companyOnly, gradeOnly] = rows(dialog);
+
+      expect(within(companyOnly).getByText("PMG")).toBeInTheDocument();
+      expect(
+        within(companyOnly).getByRole("checkbox", {
+          name: "Note 4 · 1917 22 PMG Kingdom",
         }),
-      ],
+      ).toBeInTheDocument();
+      expect(within(gradeOnly).getByText("66 EPQ")).toBeInTheDocument();
+      expect(
+        within(gradeOnly).getByRole("checkbox", {
+          name: "Note 5 · 1917 66 EPQ",
+        }),
+      ).toBeInTheDocument();
     });
-
-    const dialog = await openPicker(),
-      [companyOnly, gradeOnly] = rows(dialog);
-
-    expect(within(companyOnly).getByText("PMG")).toBeInTheDocument();
-    expect(
-      within(companyOnly).getByRole("checkbox", {
-        name: "Note 4 · 1917 22 PMG Kingdom",
-      }),
-    ).toBeInTheDocument();
-    expect(within(gradeOnly).getByText("66 EPQ")).toBeInTheDocument();
-    expect(
-      within(gradeOnly).getByRole("checkbox", {
-        name: "Note 5 · 1917 66 EPQ",
-      }),
-    ).toBeInTheDocument();
   });
 
   test("announces the grading with the row's checkbox", async () => {
     expect.hasAssertions();
 
-    vi.mocked(getAllNotes).mockResolvedValue({ notes: [gradedNotes[0]] });
+    await runWithSetupModule(setupTest, async () => {
+      vi.mocked(getAllNotes).mockResolvedValue({ notes: [gradedNotes[0]] });
 
-    const dialog = await openPicker();
+      const dialog = await openPicker();
 
-    expect(
-      within(dialog).getByRole("checkbox", {
-        name: "Note 1 · 1917 22 PMG 66 EPQ Kingdom",
-      }),
-    ).toBeInTheDocument();
+      expect(
+        within(dialog).getByRole("checkbox", {
+          name: "Note 1 · 1917 22 PMG 66 EPQ Kingdom",
+        }),
+      ).toBeInTheDocument();
+    });
   });
 });

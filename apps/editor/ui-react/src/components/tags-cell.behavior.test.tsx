@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 import TagsCell from "./tags-cell";
+import runWithSetupModule from "../test/run-with-setup";
 
 const CLOSE_TIMER_WAIT_MS = 200,
   tags = [
@@ -51,152 +52,163 @@ const CLOSE_TIMER_WAIT_MS = 200,
     expect(vi.getTimerCount()).toBe(1);
 
     second.unmount();
+  },
+  setupTest = function setupTest(): void {
+    vi.useFakeTimers();
   };
 
 describe("tags cell interactions", () => {
-  beforeEach(() => {
-    vi.useFakeTimers();
-  });
-
-  afterEach(() => {
-    vi.useRealTimers();
-  });
-
-  test("click toggles the popover and cancels scheduled open and close", () => {
+  test("click toggles the popover and cancels scheduled open and close", async () => {
     expect.hasAssertions();
 
-    renderTagsCell();
-    const more = moreButton();
+    await runWithSetupModule(setupTest, async () => {
+      renderTagsCell();
+      const more = moreButton();
 
-    togglePopoverTriggers(more);
+      togglePopoverTriggers(more);
 
-    expect(document.querySelector(".tag-popover")).not.toBeNull();
+      expect(document.querySelector(".tag-popover")).not.toBeNull();
 
-    fireEvent.mouseLeave(more);
-    fireEvent.mouseEnter(more);
-    fireEvent.click(more);
-
-    expect(document.querySelector(".tag-popover")).toBeNull();
-  });
-
-  test("mouse re-enter on the popover cancels the close timer", () => {
-    expect.hasAssertions();
-
-    const more = renderTagsAndMore();
-
-    fireEvent.focus(more);
-    {
-      const preview = popover()!;
-      fireEvent.mouseEnter(preview);
       fireEvent.mouseLeave(more);
-      fireEvent.mouseEnter(preview);
-    }
-    advance(CLOSE_TIMER_WAIT_MS);
+      fireEvent.mouseEnter(more);
+      fireEvent.click(more);
 
-    expect(document.querySelector(".tag-popover")).not.toBeNull();
-  });
-
-  test("tab on an open trigger focuses the first popover button", () => {
-    expect.hasAssertions();
-
-    renderTagsCell();
-    const more = screen.getByRole("button", { name: "2 more tags" });
-
-    fireEvent.focus(more);
-    fireEvent.keyDown(more, { key: "Tab" });
-
-    expect(screen.getByRole("button", { name: "proof" })).toHaveFocus();
-  });
-
-  test("escape returns focus to the trigger", () => {
-    expect.hasAssertions();
-
-    renderTagsCell();
-    const more = screen.getByRole("button", { name: "2 more tags" });
-
-    fireEvent.focus(more);
-    fireEvent.focus(popover()!);
-    fireEvent.keyDown(screen.getByRole("button", { name: "proof" }), {
-      key: "Escape",
+      expect(document.querySelector(".tag-popover")).toBeNull();
     });
-
-    expect(more).toHaveFocus();
   });
 
-  test("tab moves out of the last popover button", () => {
+  test("mouse re-enter on the popover cancels the close timer", async () => {
     expect.hasAssertions();
 
-    renderTagsCell();
-    const more = moreButton();
+    await runWithSetupModule(setupTest, async () => {
+      const more = renderTagsAndMore();
 
-    fireEvent.focus(more);
-    {
-      const first = screen.getByRole("button", { name: "proof" }),
-        second = screen.getByRole("button", { name: "rare" });
+      fireEvent.focus(more);
+      {
+        const preview = popover()!;
+        fireEvent.mouseEnter(preview);
+        fireEvent.mouseLeave(more);
+        fireEvent.mouseEnter(preview);
+      }
+      advance(CLOSE_TIMER_WAIT_MS);
 
-      pressTab(first);
-
-      expect(first).toHaveFocus();
-
-      pressTab(second);
-    }
-
-    expect(more).toHaveFocus();
-  });
-
-  test("shift+Tab at the first popover button focuses the trigger", () => {
-    expect.hasAssertions();
-
-    renderTagsCell();
-    const more = screen.getByRole("button", { name: "2 more tags" });
-
-    fireEvent.focus(more);
-    {
-      const first = screen.getByRole("button", { name: "proof" });
-      first.focus();
-      fireEvent.keyDown(first, { key: "Tab", shiftKey: true });
-    }
-
-    expect(more).toHaveFocus();
-  });
-
-  test("closes when the trigger disappears under an open popover", () => {
-    expect.hasAssertions();
-
-    const { rerender } = renderTagsCell();
-    fireEvent.focus(screen.getByRole("button", { name: "2 more tags" }));
-
-    expect(document.querySelector(".tag-popover")).not.toBeNull();
-
-    rerender(
-      <TagsCell
-        onApplyFilter={vi.fn()}
-        tagPlan={{ hiddenTags: [], visibleTags: tags }}
-        tags={tags}
-      />,
-    );
-    act(() => {
-      dispatchEvent(new Event("resize"));
+      expect(document.querySelector(".tag-popover")).not.toBeNull();
     });
-
-    expect(document.querySelector(".tag-popover")).toBeNull();
   });
 
-  test("clears pending timers on unmount", () => {
+  test("tab on an open trigger focuses the first popover button", async () => {
     expect.hasAssertions();
 
-    const first = renderTagsCell(),
-      more = moreButton();
-    fireEvent.mouseEnter(more);
+    await runWithSetupModule(setupTest, async () => {
+      renderTagsCell();
+      const more = screen.getByRole("button", { name: "2 more tags" });
 
-    expect(vi.getTimerCount()).toBe(1);
+      fireEvent.focus(more);
+      fireEvent.keyDown(more, { key: "Tab" });
 
-    first.unmount();
+      expect(screen.getByRole("button", { name: "proof" })).toHaveFocus();
+    });
+  });
 
-    expect(vi.getTimerCount()).toBe(0);
+  test("escape returns focus to the trigger", async () => {
+    expect.hasAssertions();
 
-    mountAndUnmountPendingTimer();
+    await runWithSetupModule(setupTest, async () => {
+      renderTagsCell();
+      const more = screen.getByRole("button", { name: "2 more tags" });
 
-    expect(vi.getTimerCount()).toBe(0);
+      fireEvent.focus(more);
+      fireEvent.focus(popover()!);
+      fireEvent.keyDown(screen.getByRole("button", { name: "proof" }), {
+        key: "Escape",
+      });
+
+      expect(more).toHaveFocus();
+    });
+  });
+
+  test("tab moves out of the last popover button", async () => {
+    expect.hasAssertions();
+
+    await runWithSetupModule(setupTest, async () => {
+      renderTagsCell();
+      const more = moreButton();
+
+      fireEvent.focus(more);
+      {
+        const first = screen.getByRole("button", { name: "proof" }),
+          second = screen.getByRole("button", { name: "rare" });
+
+        pressTab(first);
+
+        expect(first).toHaveFocus();
+
+        pressTab(second);
+      }
+
+      expect(more).toHaveFocus();
+    });
+  });
+
+  test("shift+Tab at the first popover button focuses the trigger", async () => {
+    expect.hasAssertions();
+
+    await runWithSetupModule(setupTest, async () => {
+      renderTagsCell();
+      const more = screen.getByRole("button", { name: "2 more tags" });
+
+      fireEvent.focus(more);
+      {
+        const first = screen.getByRole("button", { name: "proof" });
+        first.focus();
+        fireEvent.keyDown(first, { key: "Tab", shiftKey: true });
+      }
+
+      expect(more).toHaveFocus();
+    });
+  });
+
+  test("closes when the trigger disappears under an open popover", async () => {
+    expect.hasAssertions();
+
+    await runWithSetupModule(setupTest, async () => {
+      const { rerender } = renderTagsCell();
+      fireEvent.focus(screen.getByRole("button", { name: "2 more tags" }));
+
+      expect(document.querySelector(".tag-popover")).not.toBeNull();
+
+      rerender(
+        <TagsCell
+          onApplyFilter={vi.fn()}
+          tagPlan={{ hiddenTags: [], visibleTags: tags }}
+          tags={tags}
+        />,
+      );
+      act(() => {
+        dispatchEvent(new Event("resize"));
+      });
+
+      expect(document.querySelector(".tag-popover")).toBeNull();
+    });
+  });
+
+  test("clears pending timers on unmount", async () => {
+    expect.hasAssertions();
+
+    await runWithSetupModule(setupTest, async () => {
+      const first = renderTagsCell(),
+        more = moreButton();
+      fireEvent.mouseEnter(more);
+
+      expect(vi.getTimerCount()).toBe(1);
+
+      first.unmount();
+
+      expect(vi.getTimerCount()).toBe(0);
+
+      mountAndUnmountPendingTimer();
+
+      expect(vi.getTimerCount()).toBe(0);
+    });
   });
 });

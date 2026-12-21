@@ -1,14 +1,36 @@
 import { MemoryRouter, useLocation } from "react-router-dom";
-import { beforeEach, describe, expect, test, vi } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import NotesTable from "./notes-table";
 import type NotesTableProps from "./notes-table.types";
 import apiModule from "../lib/api";
 import fixturesModule from "../test/fixtures";
+import runWithSetupModule from "../test/run-with-setup";
 import userEvent from "@testing-library/user-event";
 
 let { makeCollection, makeNote } = fixturesModule,
-  { getNotes } = apiModule;
+  { getNotes } = apiModule,
+  setupTest = function setupTest(): void {
+    vi.clearAllMocks();
+    localStorage.clear();
+    vi.stubGlobal("ResizeObserver", FakeResizeObserver);
+    Object.defineProperty(HTMLElement.prototype, "scrollTo", {
+      configurable: true,
+      value: vi.fn(),
+      writable: true,
+    });
+    globalThis.matchMedia = vi.fn().mockReturnValue({
+      addEventListener: () => {},
+      addListener: () => {},
+      matches: false,
+      removeEventListener: () => {},
+      removeListener: () => {},
+      toJSON: () => ({}),
+    });
+    vi.mocked(getNotes).mockResolvedValue({
+      notes: [note(1, "AAAA"), note(2, "BBBB")],
+    });
+  };
 
 vi.mock("../lib/api", () => ({
   default: {
@@ -150,79 +172,87 @@ const ROW_HEIGHT = 43,
       test("cancelling the delete dialog leaves the collection alone", async () => {
         expect.hasAssertions();
 
-        const user = userEvent.setup(),
-          onDeleteCollection = vi.fn();
-        renderTable({
-          onDeleteCollection,
-          onRenameCollection: vi.fn(),
+        await runWithSetupModule(setupTest, async () => {
+          const user = userEvent.setup(),
+            onDeleteCollection = vi.fn();
+          renderTable({
+            onDeleteCollection,
+            onRenameCollection: vi.fn(),
+          });
+
+          await user.click(
+            await screen.findByRole("button", { name: "Collection actions" }),
+          );
+          await user.click(
+            screen.getByRole("menuitem", { name: "Delete collection…" }),
+          );
+          await user.click(
+            await screen.findByRole("button", { name: "Cancel" }),
+          );
+
+          expect(onDeleteCollection).not.toHaveBeenCalled();
         });
-
-        await user.click(
-          await screen.findByRole("button", { name: "Collection actions" }),
-        );
-        await user.click(
-          screen.getByRole("menuitem", { name: "Delete collection…" }),
-        );
-        await user.click(await screen.findByRole("button", { name: "Cancel" }));
-
-        expect(onDeleteCollection).not.toHaveBeenCalled();
       });
 
       test("pressing e starts an inline rename instead of opening a route", async () => {
         expect.hasAssertions();
 
-        const user = userEvent.setup();
-        renderTable({ onRenameCollection: vi.fn() });
+        await runWithSetupModule(setupTest, async () => {
+          const user = userEvent.setup();
+          renderTable({ onRenameCollection: vi.fn() });
 
-        await screen.findByRole("button", { name: "Add note" });
-        await user.keyboard("e");
+          await screen.findByRole("button", { name: "Add note" });
+          await user.keyboard("e");
 
-        expect(
-          screen.getByRole("textbox", { name: "Collection name" }),
-        ).toBeInTheDocument();
-        expect(screen.getByTestId("pathname")).toHaveTextContent(
-          "/catalog/collections/1/view",
-        );
+          expect(
+            screen.getByRole("textbox", { name: "Collection name" }),
+          ).toBeInTheDocument();
+          expect(screen.getByTestId("pathname")).toHaveTextContent(
+            "/catalog/collections/1/view",
+          );
+        });
       });
 
       test("switching collections closes an open rename", async () => {
         expect.hasAssertions();
 
-        const user = userEvent.setup(),
-          { rerender } = renderTable({ onRenameCollection: vi.fn() });
+        await runWithSetupModule(setupTest, async () => {
+          const user = userEvent.setup(),
+            { rerender } = renderTable({ onRenameCollection: vi.fn() });
 
-        await user.click(
-          await screen.findByRole("button", {
-            name: "Rename collection: Test",
-          }),
-        );
+          await user.click(
+            await screen.findByRole("button", {
+              name: "Rename collection: Test",
+            }),
+          );
 
-        expect(
-          screen.getByRole("textbox", { name: "Collection name" }),
-        ).toBeInTheDocument();
-
-        rerender(
-          <MemoryRouter initialEntries={["/catalog/collections/1/view"]}>
-            <PathnameProbe />
-            <NotesTable
-              collection={makeCollection({ id: 2, name: "Other" })}
-              collectionId={2}
-              collections={[
-                makeCollection({ id: 1, name: "Test" }),
-                makeCollection({ id: 2, name: "Other" }),
-              ]}
-              collectionsError=""
-              loadingCollections={false}
-              onRenameCollection={vi.fn()}
-            />
-          </MemoryRouter>,
-        );
-
-        await waitFor(() =>
           expect(
-            screen.queryByRole("textbox", { name: "Collection name" }),
-          ).not.toBeInTheDocument(),
-        );
+            screen.getByRole("textbox", { name: "Collection name" }),
+          ).toBeInTheDocument();
+
+          rerender(
+            <MemoryRouter initialEntries={["/catalog/collections/1/view"]}>
+              <PathnameProbe />
+              <NotesTable
+                collection={makeCollection({ id: 2, name: "Other" })}
+                collectionId={2}
+                collections={[
+                  makeCollection({ id: 1, name: "Test" }),
+                  makeCollection({ id: 2, name: "Other" }),
+                ]}
+                collectionsError=""
+                loadingCollections={false}
+                onRenameCollection={vi.fn()}
+              />
+            </MemoryRouter>,
+          );
+
+          await waitFor(() =>
+            expect(
+              screen.queryByRole("textbox", { name: "Collection name" }),
+            ).not.toBeInTheDocument(),
+          );
+        });
       });
     };
 
@@ -250,223 +280,223 @@ class FakeResizeObserver {
 }
 
 describe("collection actions in the table header", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-    localStorage.clear();
-    vi.stubGlobal("ResizeObserver", FakeResizeObserver);
-    Object.defineProperty(HTMLElement.prototype, "scrollTo", {
-      configurable: true,
-      value: vi.fn(),
-      writable: true,
-    });
-    globalThis.matchMedia = vi.fn().mockReturnValue({
-      addEventListener: () => {},
-      addListener: () => {},
-      matches: false,
-      removeEventListener: () => {},
-      removeListener: () => {},
-      toJSON: () => ({}),
-    });
-    vi.mocked(getNotes).mockResolvedValue({
-      notes: [note(1, "AAAA"), note(2, "BBBB")],
-    });
-  });
-
   describe("inline collection rename", () => {
     test("the collection title renames in place", async () => {
       expect.hasAssertions();
 
-      const user = userEvent.setup(),
-        onRenameCollection = vi.fn().mockResolvedValue(undefined);
-      renderTable({ onRenameCollection });
+      await runWithSetupModule(setupTest, async () => {
+        const user = userEvent.setup(),
+          onRenameCollection = vi.fn().mockResolvedValue(undefined);
+        renderTable({ onRenameCollection });
 
-      await clickRenameCollection(user);
-      await renameCollectionInPlace(user);
+        await clickRenameCollection(user);
+        await renameCollectionInPlace(user);
 
-      await waitFor(() =>
-        expect(onRenameCollection).toHaveBeenCalledWith("Renamed"),
-      );
-      await waitFor(() =>
-        expect(
-          screen.queryByRole("textbox", { name: "Collection name" }),
-        ).not.toBeInTheDocument(),
-      );
+        await waitFor(() =>
+          expect(onRenameCollection).toHaveBeenCalledWith("Renamed"),
+        );
+        await waitFor(() =>
+          expect(
+            screen.queryByRole("textbox", { name: "Collection name" }),
+          ).not.toBeInTheDocument(),
+        );
 
-      expect(document.activeElement).toBe(
-        screen.getByRole("button", { name: "Rename collection: Test" }),
-      );
+        expect(document.activeElement).toBe(
+          screen.getByRole("button", { name: "Rename collection: Test" }),
+        );
+      });
     });
 
     test("the inline rename commits from the Save button beside the name field", async () => {
       expect.hasAssertions();
 
-      const user = userEvent.setup(),
-        onRenameCollection = vi.fn().mockResolvedValue(undefined);
-      renderTable({ onRenameCollection });
+      await runWithSetupModule(setupTest, async () => {
+        const user = userEvent.setup(),
+          onRenameCollection = vi.fn().mockResolvedValue(undefined);
+        renderTable({ onRenameCollection });
 
-      await clickRenameCollection(user);
-      await expectRenameSaveButtonForm(user);
-      await user.click(screen.getByRole("button", { name: "Save" }));
+        await clickRenameCollection(user);
+        await expectRenameSaveButtonForm(user);
+        await user.click(screen.getByRole("button", { name: "Save" }));
 
-      await waitFor(() =>
-        expect(onRenameCollection).toHaveBeenCalledWith("Renamed"),
-      );
+        await waitFor(() =>
+          expect(onRenameCollection).toHaveBeenCalledWith("Renamed"),
+        );
 
-      expect(
-        screen.queryByRole("textbox", { name: "Collection name" }),
-      ).not.toBeInTheDocument();
+        expect(
+          screen.queryByRole("textbox", { name: "Collection name" }),
+        ).not.toBeInTheDocument();
+      });
     });
 
     test("the inline rename's Cancel discards the draft without saving", async () => {
       expect.hasAssertions();
 
-      const user = userEvent.setup(),
-        onRenameCollection = vi.fn();
-      renderTable({ onRenameCollection });
+      await runWithSetupModule(setupTest, async () => {
+        const user = userEvent.setup(),
+          onRenameCollection = vi.fn();
+        renderTable({ onRenameCollection });
 
-      await user.click(
-        await screen.findByRole("button", { name: "Rename collection: Test" }),
-      );
-      await user.type(
-        screen.getByRole("textbox", { name: "Collection name" }),
-        "Changed",
-      );
-      await user.click(screen.getByRole("button", { name: "Cancel" }));
+        await user.click(
+          await screen.findByRole("button", {
+            name: "Rename collection: Test",
+          }),
+        );
+        await user.type(
+          screen.getByRole("textbox", { name: "Collection name" }),
+          "Changed",
+        );
+        await user.click(screen.getByRole("button", { name: "Cancel" }));
 
-      expect(onRenameCollection).not.toHaveBeenCalled();
-      expect(
-        screen.queryByRole("textbox", { name: "Collection name" }),
-      ).not.toBeInTheDocument();
-
-      await waitFor(() =>
+        expect(onRenameCollection).not.toHaveBeenCalled();
         expect(
-          screen.getByRole("button", { name: "Rename collection: Test" }),
-        ).toHaveFocus(),
-      );
+          screen.queryByRole("textbox", { name: "Collection name" }),
+        ).not.toBeInTheDocument();
+
+        await waitFor(() =>
+          expect(
+            screen.getByRole("button", { name: "Rename collection: Test" }),
+          ).toHaveFocus(),
+        );
+      });
     });
 
     test("escape cancels an inline rename without saving", async () => {
       expect.hasAssertions();
 
-      const user = userEvent.setup(),
-        onRenameCollection = vi.fn();
-      renderTable({ onRenameCollection });
+      await runWithSetupModule(setupTest, async () => {
+        const user = userEvent.setup(),
+          onRenameCollection = vi.fn();
+        renderTable({ onRenameCollection });
 
-      await user.click(
-        await screen.findByRole("button", { name: "Rename collection: Test" }),
-      );
-      await user.type(
-        screen.getByRole("textbox", { name: "Collection name" }),
-        "Changed{Escape}",
-      );
+        await user.click(
+          await screen.findByRole("button", {
+            name: "Rename collection: Test",
+          }),
+        );
+        await user.type(
+          screen.getByRole("textbox", { name: "Collection name" }),
+          "Changed{Escape}",
+        );
 
-      expect(onRenameCollection).not.toHaveBeenCalled();
-      expect(
-        screen.queryByRole("textbox", { name: "Collection name" }),
-      ).not.toBeInTheDocument();
-      expect(
-        screen.getByRole("button", { name: "Rename collection: Test" }),
-      ).toHaveFocus();
+        expect(onRenameCollection).not.toHaveBeenCalled();
+        expect(
+          screen.queryByRole("textbox", { name: "Collection name" }),
+        ).not.toBeInTheDocument();
+        expect(
+          screen.getByRole("button", { name: "Rename collection: Test" }),
+        ).toHaveFocus();
+      });
     });
 
     test("an empty collection name is refused", async () => {
       expect.hasAssertions();
 
-      const user = userEvent.setup(),
-        onRenameCollection = vi.fn();
-      renderTable({ onRenameCollection });
-      await clickRenameCollection(user);
+      await runWithSetupModule(setupTest, async () => {
+        const user = userEvent.setup(),
+          onRenameCollection = vi.fn();
+        renderTable({ onRenameCollection });
+        await clickRenameCollection(user);
 
-      await expectEmptyCollectionNameRefused(user, onRenameCollection);
+        await expectEmptyCollectionNameRefused(user, onRenameCollection);
+      });
     });
 
     test("escape cannot abandon a rename that is already saving", async () => {
       expect.hasAssertions();
 
-      const user = userEvent.setup(),
-        { finish } = await beginSavingRename(user);
+      await runWithSetupModule(setupTest, async () => {
+        const user = userEvent.setup(),
+          { finish } = await beginSavingRename(user);
 
-      await user.keyboard("{Escape}");
+        await user.keyboard("{Escape}");
 
-      expect(
-        screen.getByRole("textbox", { name: "Collection name" }),
-      ).toBeInTheDocument();
-
-      finish();
-      await waitFor(() =>
         expect(
-          screen.queryByRole("textbox", { name: "Collection name" }),
-        ).not.toBeInTheDocument(),
-      );
+          screen.getByRole("textbox", { name: "Collection name" }),
+        ).toBeInTheDocument();
+
+        finish();
+        await waitFor(() =>
+          expect(
+            screen.queryByRole("textbox", { name: "Collection name" }),
+          ).not.toBeInTheDocument(),
+        );
+      });
     });
 
     test("a rejected rename keeps the field and shows the server's message", async () => {
       expect.hasAssertions();
 
-      const user = userEvent.setup(),
-        onRenameCollection = vi
-          .fn()
-          .mockRejectedValue(
-            new Error("A collection with that name already exists."),
-          );
-      renderTable({ onRenameCollection });
-      await clickRenameCollection(user);
+      await runWithSetupModule(setupTest, async () => {
+        const user = userEvent.setup(),
+          onRenameCollection = vi
+            .fn()
+            .mockRejectedValue(
+              new Error("A collection with that name already exists."),
+            );
+        renderTable({ onRenameCollection });
+        await clickRenameCollection(user);
 
-      await expectRejectedRename(user);
+        await expectRejectedRename(user);
+      });
     });
   });
 
   test("the collection menu offers rename and delete", async () => {
     expect.hasAssertions();
 
-    const user = userEvent.setup();
-    renderTable({
-      onDeleteCollection: vi.fn(),
-      onRenameCollection: vi.fn(),
+    await runWithSetupModule(setupTest, async () => {
+      const user = userEvent.setup();
+      renderTable({
+        onDeleteCollection: vi.fn(),
+        onRenameCollection: vi.fn(),
+      });
+
+      await user.click(
+        await screen.findByRole("button", { name: "Collection actions" }),
+      );
+
+      expect(
+        screen.getByRole("menuitem", { name: "Rename" }),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole("menuitem", { name: "Delete collection…" }),
+      ).toBeInTheDocument();
+
+      await user.click(screen.getByRole("menuitem", { name: "Rename" }));
+
+      expect(
+        screen.getByRole("textbox", { name: "Collection name" }),
+      ).toBeInTheDocument();
     });
-
-    await user.click(
-      await screen.findByRole("button", { name: "Collection actions" }),
-    );
-
-    expect(
-      screen.getByRole("menuitem", { name: "Rename" }),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole("menuitem", { name: "Delete collection…" }),
-    ).toBeInTheDocument();
-
-    await user.click(screen.getByRole("menuitem", { name: "Rename" }));
-
-    expect(
-      screen.getByRole("textbox", { name: "Collection name" }),
-    ).toBeInTheDocument();
   });
 
   test("delete asks first, then runs the action", async () => {
     expect.hasAssertions();
 
-    const user = userEvent.setup(),
-      onDeleteCollection = vi.fn().mockResolvedValue(undefined);
-    renderTable({
-      onDeleteCollection,
-      onRenameCollection: vi.fn(),
+    await runWithSetupModule(setupTest, async () => {
+      const user = userEvent.setup(),
+        onDeleteCollection = vi.fn().mockResolvedValue(undefined);
+      renderTable({
+        onDeleteCollection,
+        onRenameCollection: vi.fn(),
+      });
+
+      await user.click(
+        await screen.findByRole("button", { name: "Collection actions" }),
+      );
+      await user.click(
+        screen.getByRole("menuitem", { name: "Delete collection…" }),
+      );
+
+      await expect(screen.findByRole("dialog")).resolves.toHaveTextContent(
+        'Delete "Test"?',
+      );
+
+      await user.click(screen.getByRole("button", { name: "Delete" }));
+
+      await waitFor(() => expect(onDeleteCollection).toHaveBeenCalledTimes(1));
     });
-
-    await user.click(
-      await screen.findByRole("button", { name: "Collection actions" }),
-    );
-    await user.click(
-      screen.getByRole("menuitem", { name: "Delete collection…" }),
-    );
-
-    await expect(screen.findByRole("dialog")).resolves.toHaveTextContent(
-      'Delete "Test"?',
-    );
-
-    await user.click(screen.getByRole("button", { name: "Delete" }));
-
-    await waitFor(() => expect(onDeleteCollection).toHaveBeenCalledTimes(1));
   });
 
   registerCollectionMenuTailTests();

@@ -1,9 +1,15 @@
-import { beforeEach, describe, expect, test, vi } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import catalogLayoutModule from "./catalog-layout";
+import runWithSetupModule from "../test/run-with-setup";
 import userEvent from "@testing-library/user-event";
 
-let { useCatalogLayout } = catalogLayoutModule;
+let { useCatalogLayout } = catalogLayoutModule,
+  setupTest = function setupTest(): void {
+    localStorage.clear();
+    delete globalThis.noteHarborDesktop;
+    vi.restoreAllMocks();
+  };
 
 const TestHarness = function TestHarness() {
   const [catalogLayout, setCatalogLayout] = useCatalogLayout();
@@ -18,72 +24,72 @@ const TestHarness = function TestHarness() {
 };
 
 describe("useCatalogLayout in the desktop app", () => {
-  beforeEach(() => {
-    localStorage.clear();
-    delete globalThis.noteHarborDesktop;
-    vi.restoreAllMocks();
-  });
-
   test("hydrates from the file-backed desktop preference when localStorage is empty", async () => {
     expect.hasAssertions();
 
-    const bridge = {
-      getShowcaseCatalogLayout: vi.fn().mockResolvedValue("rail"),
-      setShowcaseCatalogLayout: vi.fn().mockResolvedValue("rail"),
-    };
-    globalThis.noteHarborDesktop = bridge;
+    await runWithSetupModule(setupTest, async () => {
+      const bridge = {
+        getShowcaseCatalogLayout: vi.fn().mockResolvedValue("rail"),
+        setShowcaseCatalogLayout: vi.fn().mockResolvedValue("rail"),
+      };
+      globalThis.noteHarborDesktop = bridge;
 
-    render(<TestHarness />);
+      render(<TestHarness />);
 
-    await waitFor(() =>
-      expect(screen.getByTestId("catalog-layout").textContent).toBe("rail"),
-    );
+      await waitFor(() =>
+        expect(screen.getByTestId("catalog-layout").textContent).toBe("rail"),
+      );
 
-    expect(bridge.getShowcaseCatalogLayout).toHaveBeenCalledTimes(1);
+      expect(bridge.getShowcaseCatalogLayout).toHaveBeenCalledTimes(1);
+    });
   });
 
   test("persists changes to the desktop preference", async () => {
     expect.hasAssertions();
 
-    const user = userEvent.setup(),
-      bridge = {
-        getShowcaseCatalogLayout: vi.fn().mockResolvedValue("labels"),
-        setShowcaseCatalogLayout: vi.fn().mockResolvedValue("labels"),
-      };
-    globalThis.noteHarborDesktop = bridge;
+    await runWithSetupModule(setupTest, async () => {
+      const user = userEvent.setup(),
+        bridge = {
+          getShowcaseCatalogLayout: vi.fn().mockResolvedValue("labels"),
+          setShowcaseCatalogLayout: vi.fn().mockResolvedValue("labels"),
+        };
+      globalThis.noteHarborDesktop = bridge;
 
-    render(<TestHarness />);
-    await waitFor(() =>
-      expect(bridge.getShowcaseCatalogLayout).toHaveBeenCalled(),
-    );
+      render(<TestHarness />);
+      await waitFor(() =>
+        expect(bridge.getShowcaseCatalogLayout).toHaveBeenCalled(),
+      );
 
-    await user.click(screen.getByRole("button", { name: "use rail" }));
+      await user.click(screen.getByRole("button", { name: "use rail" }));
 
-    await waitFor(() =>
-      expect(bridge.setShowcaseCatalogLayout).toHaveBeenCalledWith("rail"),
-    );
+      await waitFor(() =>
+        expect(bridge.setShowcaseCatalogLayout).toHaveBeenCalledWith("rail"),
+      );
 
-    expect(localStorage.getItem("noteharbor.showcaseCatalogLayout")).toBe(
-      "rail",
-    );
+      expect(localStorage.getItem("noteharbor.showcaseCatalogLayout")).toBe(
+        "rail",
+      );
+    });
   });
 
   test("keeps working with localStorage only when no desktop bridge exists", async () => {
     expect.hasAssertions();
 
-    const user = userEvent.setup();
-    render(<TestHarness />);
+    await runWithSetupModule(setupTest, async () => {
+      const user = userEvent.setup();
+      render(<TestHarness />);
 
-    expect(screen.getByTestId("catalog-layout").textContent).toBe("labels");
+      expect(screen.getByTestId("catalog-layout").textContent).toBe("labels");
 
-    await user.click(screen.getByRole("button", { name: "use rail" }));
+      await user.click(screen.getByRole("button", { name: "use rail" }));
 
-    await waitFor(() =>
-      expect(screen.getByTestId("catalog-layout").textContent).toBe("rail"),
-    );
+      await waitFor(() =>
+        expect(screen.getByTestId("catalog-layout").textContent).toBe("rail"),
+      );
 
-    expect(localStorage.getItem("noteharbor.showcaseCatalogLayout")).toBe(
-      "rail",
-    );
+      expect(localStorage.getItem("noteharbor.showcaseCatalogLayout")).toBe(
+        "rail",
+      );
+    });
   });
 });

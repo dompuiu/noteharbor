@@ -1,15 +1,19 @@
-import { beforeEach, describe, expect, test } from "vitest";
+import { describe, expect, test } from "vitest";
 import type { TableColumn } from "../types/domain";
+import runWithSetupModule from "../test/run-with-setup";
 import tableViewStateModule from "./table-view-state";
 
 let {
-  defaultVisibleColumnKeysFor,
-  keepsADataColumnIn,
-  lastVisibleDataColumnKeyIn,
-  normalizeVisibleColumnKeysFor,
-  readStoredTableState,
-  writeStoredTableState,
-} = tableViewStateModule;
+    defaultVisibleColumnKeysFor,
+    keepsADataColumnIn,
+    lastVisibleDataColumnKeyIn,
+    normalizeVisibleColumnKeysFor,
+    readStoredTableState,
+    writeStoredTableState,
+  } = tableViewStateModule,
+  setupTest = function setupTest(): void {
+    localStorage.clear();
+  };
 
 const column = function column(
     overrides: Partial<TableColumn> & { key: string },
@@ -39,66 +43,77 @@ const column = function column(
   ];
 
 describe("tableViewState", () => {
-  beforeEach(() => {
-    localStorage.clear();
-  });
-
-  test("defaults to the hideable columns in model order", () => {
-    expect.hasAssertions();
-    expect(defaultVisibleColumnKeysFor(columns)).toStrictEqual([
-      "catalog",
-      "denomination",
-      "grade",
-    ]);
-  });
-
-  test("drops unknown keys and keeps the model order", () => {
-    expect.hasAssertions();
-    expect(
-      normalizeVisibleColumnKeysFor(columns, ["grade", "missing", "catalog"]),
-    ).toStrictEqual(["catalog", "grade"]);
-  });
-
-  test("falls back when no data column would remain", () => {
-    expect.hasAssertions();
-    expect(normalizeVisibleColumnKeysFor(columns, ["missing"])).toStrictEqual([
-      "catalog",
-      "denomination",
-      "grade",
-    ]);
-    expect(normalizeVisibleColumnKeysFor(columns, undefined)).toStrictEqual([
-      "catalog",
-      "denomination",
-      "grade",
-    ]);
-  });
-
-  test("knows when a saved list keeps a data column", () => {
-    expect.hasAssertions();
-    expect(keepsADataColumnIn(columns, ["catalog"])).toBe(true);
-    expect(keepsADataColumnIn(columns, ["missing"])).toBe(false);
-  });
-
-  test("names the last visible data column only when it is alone", () => {
-    expect.hasAssertions();
-    expect(lastVisibleDataColumnKeyIn(columns, ["catalog"])).toBe("catalog");
-    expect(
-      lastVisibleDataColumnKeyIn(columns, ["catalog", "grade"]),
-    ).toBeUndefined();
-  });
-
-  test("round-trips a stored record and removes invalid JSON", () => {
+  test("defaults to the hideable columns in model order", async () => {
     expect.hasAssertions();
 
-    writeStoredTableState("test.table", { visibleColumnKeys: ["catalog"] });
-
-    expect(readStoredTableState("test.table")).toStrictEqual({
-      visibleColumnKeys: ["catalog"],
+    await runWithSetupModule(setupTest, async () => {
+      expect(defaultVisibleColumnKeysFor(columns)).toStrictEqual([
+        "catalog",
+        "denomination",
+        "grade",
+      ]);
     });
+  });
 
-    localStorage.setItem("test.broken", "{not json");
+  test("drops unknown keys and keeps the model order", async () => {
+    expect.hasAssertions();
 
-    expect(readStoredTableState("test.broken")).toBeUndefined();
-    expect(localStorage.getItem("test.broken")).toBeNull();
+    await runWithSetupModule(setupTest, async () => {
+      expect(
+        normalizeVisibleColumnKeysFor(columns, ["grade", "missing", "catalog"]),
+      ).toStrictEqual(["catalog", "grade"]);
+    });
+  });
+
+  test("falls back when no data column would remain", async () => {
+    expect.hasAssertions();
+
+    await runWithSetupModule(setupTest, async () => {
+      expect(normalizeVisibleColumnKeysFor(columns, ["missing"])).toStrictEqual(
+        ["catalog", "denomination", "grade"],
+      );
+      expect(normalizeVisibleColumnKeysFor(columns, undefined)).toStrictEqual([
+        "catalog",
+        "denomination",
+        "grade",
+      ]);
+    });
+  });
+
+  test("knows when a saved list keeps a data column", async () => {
+    expect.hasAssertions();
+
+    await runWithSetupModule(setupTest, async () => {
+      expect(keepsADataColumnIn(columns, ["catalog"])).toBe(true);
+      expect(keepsADataColumnIn(columns, ["missing"])).toBe(false);
+    });
+  });
+
+  test("names the last visible data column only when it is alone", async () => {
+    expect.hasAssertions();
+
+    await runWithSetupModule(setupTest, async () => {
+      expect(lastVisibleDataColumnKeyIn(columns, ["catalog"])).toBe("catalog");
+      expect(
+        lastVisibleDataColumnKeyIn(columns, ["catalog", "grade"]),
+      ).toBeUndefined();
+    });
+  });
+
+  test("round-trips a stored record and removes invalid JSON", async () => {
+    expect.hasAssertions();
+
+    await runWithSetupModule(setupTest, async () => {
+      writeStoredTableState("test.table", { visibleColumnKeys: ["catalog"] });
+
+      expect(readStoredTableState("test.table")).toStrictEqual({
+        visibleColumnKeys: ["catalog"],
+      });
+
+      localStorage.setItem("test.broken", "{not json");
+
+      expect(readStoredTableState("test.broken")).toBeUndefined();
+      expect(localStorage.getItem("test.broken")).toBeNull();
+    });
   });
 });

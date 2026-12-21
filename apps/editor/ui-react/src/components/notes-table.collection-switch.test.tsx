@@ -1,13 +1,26 @@
-import { beforeEach, describe, expect, test, vi } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import NotesTable from "./notes-table";
 import apiModule from "../lib/api";
 import fixturesModule from "../test/fixtures";
+import runWithSetupModule from "../test/run-with-setup";
 import userEvent from "@testing-library/user-event";
 
 var { makeCollection, makeNote } = fixturesModule,
-  { getNotes } = apiModule;
+  { getNotes } = apiModule,
+  setupTest = function setupTest(): void {
+    vi.clearAllMocks();
+    localStorage.clear();
+    vi.stubGlobal("ResizeObserver", FakeResizeObserver);
+    vi.mocked(getNotes).mockImplementation((collectionId) => {
+      // eslint-disable-next-line unicorn/prefer-default-parameters -- callback gets null for the default collection
+      const requestedId = collectionId ?? 1;
+      return Promise.resolve({
+        notes: [notePayload(requestedId * NOTE_ID_STRIDE + 1, requestedId)],
+      });
+    });
+  };
 
 vi.mock("../lib/api", () => ({
   default: {
@@ -146,93 +159,88 @@ let collectionName = function collectionName(collectionId: number): string {
   };
 
 describe("notes table collection switch scroll reset", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-    localStorage.clear();
-    vi.stubGlobal("ResizeObserver", FakeResizeObserver);
-    vi.mocked(getNotes).mockImplementation((collectionId) => {
-      // eslint-disable-next-line unicorn/prefer-default-parameters -- callback gets null for the default collection
-      const requestedId = collectionId ?? 1;
-      return Promise.resolve({
-        notes: [notePayload(requestedId * NOTE_ID_STRIDE + 1, requestedId)],
-      });
-    });
-  });
-
   test("switching collections resets horizontal and vertical scroll to the start", async () => {
     expect.hasAssertions();
 
-    const { container, rerender } = render(collectionTable(1));
+    await runWithSetupModule(setupTest, async () => {
+      const { container, rerender } = render(collectionTable(1));
 
-    await screen.findByText("C1-N101");
-    panTableScroller(container);
+      await screen.findByText("C1-N101");
+      panTableScroller(container);
 
-    scrollToOffsetMock.mockClear();
+      scrollToOffsetMock.mockClear();
 
-    rerender(collectionTable(2));
+      rerender(collectionTable(2));
 
-    await screen.findByText("C2-N201");
+      await screen.findByText("C2-N201");
 
-    await waitFor(() => expectScrollReset(container));
+      await waitFor(() => expectScrollReset(container));
 
-    // The virtualized rows render through the table scroller, so its offset
-    // Has to reset too — otherwise the new collection opens part-way down its
-    // Rows.
-    expect(scrollToOffsetMock).toHaveBeenCalledWith(0);
+      // The virtualized rows render through the table scroller, so its offset
+      // Has to reset too — otherwise the new collection opens part-way down its
+      // Rows.
+      expect(scrollToOffsetMock).toHaveBeenCalledWith(0);
+    });
   });
 
   test("switching collections closes and clears the find bar", async () => {
     expect.hasAssertions();
 
-    const { container, rerender } = render(collectionTable(1));
+    await runWithSetupModule(setupTest, async () => {
+      const { container, rerender } = render(collectionTable(1));
 
-    await screen.findByText("C1-N101");
-    await switchCollectionsWithFindOpen({ container, rerender });
+      await screen.findByText("C1-N101");
+      await switchCollectionsWithFindOpen({ container, rerender });
 
-    await expect(
-      screen.findByRole("searchbox", { name: "Find notes in this view" }),
-    ).resolves.toHaveValue("");
+      await expect(
+        screen.findByRole("searchbox", { name: "Find notes in this view" }),
+      ).resolves.toHaveValue("");
+    });
   });
 
   test("a deleted collection drops its saved table structure", async () => {
     expect.hasAssertions();
 
-    const savedStructure = JSON.stringify({
-      sortDirection: "asc",
-      sortKey: "id",
-      visibleColumnKeys: ["id", "denomination"],
+    await runWithSetupModule(setupTest, async () => {
+      const savedStructure = JSON.stringify({
+        sortDirection: "asc",
+        sortKey: "id",
+        visibleColumnKeys: ["id", "denomination"],
+      });
+      localStorage.setItem("noteharbor.notesTableState.1", savedStructure);
+      localStorage.setItem("noteharbor.notesTableState.2", savedStructure);
+
+      {
+        const collections = [
+            makeCollection({ id: 1, name: "First" }),
+            makeCollection({ id: 2, name: "Second" }),
+          ],
+          tableFor = (collectionIds: number[]) => (
+            <MemoryRouter>
+              <NotesTable
+                collection={collections[0]}
+                collectionId={1}
+                collections={collections.filter((collection) =>
+                  collectionIds.includes(collection.id),
+                )}
+                collectionsError=""
+                loadingCollections={false}
+              />
+            </MemoryRouter>
+          ),
+          { rerender } = render(tableFor([1, 2]));
+        await screen.findByText("C1-N101");
+
+        rerender(tableFor([1]));
+      }
+
+      await waitFor(() => {
+        expect(localStorage.getItem("noteharbor.notesTableState.2")).toBeNull();
+      });
+
+      expect(
+        localStorage.getItem("noteharbor.notesTableState.1"),
+      ).not.toBeNull();
     });
-    localStorage.setItem("noteharbor.notesTableState.1", savedStructure);
-    localStorage.setItem("noteharbor.notesTableState.2", savedStructure);
-
-    {
-      const collections = [
-          makeCollection({ id: 1, name: "First" }),
-          makeCollection({ id: 2, name: "Second" }),
-        ],
-        tableFor = (collectionIds: number[]) => (
-          <MemoryRouter>
-            <NotesTable
-              collection={collections[0]}
-              collectionId={1}
-              collections={collections.filter((collection) =>
-                collectionIds.includes(collection.id),
-              )}
-              collectionsError=""
-              loadingCollections={false}
-            />
-          </MemoryRouter>
-        ),
-        { rerender } = render(tableFor([1, 2]));
-      await screen.findByText("C1-N101");
-
-      rerender(tableFor([1]));
-    }
-
-    await waitFor(() => {
-      expect(localStorage.getItem("noteharbor.notesTableState.2")).toBeNull();
-    });
-
-    expect(localStorage.getItem("noteharbor.notesTableState.1")).not.toBeNull();
   });
 });

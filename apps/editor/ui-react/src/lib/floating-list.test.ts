@@ -1,7 +1,22 @@
-import { afterEach, describe, expect, test } from "vitest";
+import { describe, expect, test } from "vitest";
 import floatingListModule from "./floating-list";
+import runWithSetupModule from "../test/run-with-setup";
 
-let { floatingListLayout } = floatingListModule;
+let { floatingListLayout } = floatingListModule,
+  setupTest = function setupTest(
+    registerCleanup: (cleanup: () => void) => void,
+  ): void {
+    registerCleanup(() => {
+      Object.defineProperty(globalThis, "innerHeight", {
+        configurable: true,
+        value: originalHeight,
+      });
+      Object.defineProperty(globalThis, "innerWidth", {
+        configurable: true,
+        value: originalWidth,
+      });
+    });
+  };
 
 const LIST_GAP = 4,
   VIEWPORT_MARGIN = 8,
@@ -41,97 +56,94 @@ const LIST_GAP = 4,
 type AnchorBox = Pick<DOMRect, "top" | "bottom" | "left" | "width">;
 
 describe("floatingListLayout", () => {
-  afterEach(() => {
-    Object.defineProperty(globalThis, "innerHeight", {
-      configurable: true,
-      value: originalHeight,
-    });
-    Object.defineProperty(globalThis, "innerWidth", {
-      configurable: true,
-      value: originalWidth,
-    });
-  });
-
-  test("opens below the field when the list fits", () => {
+  test("opens below the field when the list fits", async () => {
     expect.hasAssertions();
 
-    viewport(VIEWPORT_HEIGHT);
+    await runWithSetupModule(setupTest, async () => {
+      viewport(VIEWPORT_HEIGHT);
 
-    const layout = floatingListLayout(
-      anchor({
-        bottom: FIELD_BOTTOM,
-        left: FIELD_LEFT,
-        top: FIELD_TOP,
-        width: FIELD_WIDTH,
-      }),
-      SHORT_CONTENT_HEIGHT,
-    );
+      const layout = floatingListLayout(
+        anchor({
+          bottom: FIELD_BOTTOM,
+          left: FIELD_LEFT,
+          top: FIELD_TOP,
+          width: FIELD_WIDTH,
+        }),
+        SHORT_CONTENT_HEIGHT,
+      );
 
-    expect(layout.top).toBe(FIELD_BOTTOM + LIST_GAP);
-    expect(layout.bottom).toBeUndefined();
-    expect(layout.left).toBe(FIELD_LEFT);
-    expect(layout.width).toBe(FIELD_WIDTH);
+      expect(layout.top).toBe(FIELD_BOTTOM + LIST_GAP);
+      expect(layout.bottom).toBeUndefined();
+      expect(layout.left).toBe(FIELD_LEFT);
+      expect(layout.width).toBe(FIELD_WIDTH);
+    });
   });
 
   // A field near the bottom flips the list above it instead of letting the
   // Viewport crop the menu.
-  test("flips above a field near the bottom", () => {
+  test("flips above a field near the bottom", async () => {
     expect.hasAssertions();
 
-    viewport(VIEWPORT_HEIGHT);
+    await runWithSetupModule(setupTest, async () => {
+      viewport(VIEWPORT_HEIGHT);
 
-    const layout = floatingListLayout(
-      anchor({
-        bottom: LOWER_FIELD_BOTTOM,
-        left: FIELD_LEFT,
-        top: LOWER_FIELD_TOP,
-        width: FIELD_WIDTH,
-      }),
-      TALL_CONTENT_HEIGHT,
-    );
+      const layout = floatingListLayout(
+        anchor({
+          bottom: LOWER_FIELD_BOTTOM,
+          left: FIELD_LEFT,
+          top: LOWER_FIELD_TOP,
+          width: FIELD_WIDTH,
+        }),
+        TALL_CONTENT_HEIGHT,
+      );
 
-    expect(layout.bottom).toBe(VIEWPORT_HEIGHT - LOWER_FIELD_TOP + LIST_GAP);
-    expect(layout.top).toBeUndefined();
-    expect(layout.maxHeight).toBe(MAX_LIST_HEIGHT);
+      expect(layout.bottom).toBe(VIEWPORT_HEIGHT - LOWER_FIELD_TOP + LIST_GAP);
+      expect(layout.top).toBeUndefined();
+      expect(layout.maxHeight).toBe(MAX_LIST_HEIGHT);
+    });
   });
 
-  test("clamps the height to the space on the chosen side", () => {
+  test("clamps the height to the space on the chosen side", async () => {
     expect.hasAssertions();
 
-    viewport(VIEWPORT_HEIGHT);
+    await runWithSetupModule(setupTest, async () => {
+      viewport(VIEWPORT_HEIGHT);
 
-    const layout = floatingListLayout(
-      anchor({
-        bottom: CLAMPED_FIELD_BOTTOM,
-        left: FIELD_LEFT,
-        top: CLAMPED_FIELD_TOP,
-        width: FIELD_WIDTH,
-      }),
-      TALL_CONTENT_HEIGHT,
-    );
+      const layout = floatingListLayout(
+        anchor({
+          bottom: CLAMPED_FIELD_BOTTOM,
+          left: FIELD_LEFT,
+          top: CLAMPED_FIELD_TOP,
+          width: FIELD_WIDTH,
+        }),
+        TALL_CONTENT_HEIGHT,
+      );
 
-    // 800 - 560 - 4 - 8 = 228 below, but the list only wants 200, so it fits.
-    expect(layout.top).toBe(CLAMPED_FIELD_BOTTOM + LIST_GAP);
-    expect(layout.maxHeight).toBe(MAX_LIST_HEIGHT);
+      // 800 - 560 - 4 - 8 = 228 below, but the list only wants 200, so it fits.
+      expect(layout.top).toBe(CLAMPED_FIELD_BOTTOM + LIST_GAP);
+      expect(layout.maxHeight).toBe(MAX_LIST_HEIGHT);
+    });
   });
 
-  test("keeps the list inside the right edge", () => {
+  test("keeps the list inside the right edge", async () => {
     expect.hasAssertions();
 
-    viewport(VIEWPORT_HEIGHT, DEFAULT_VIEWPORT_WIDTH);
+    await runWithSetupModule(setupTest, async () => {
+      viewport(VIEWPORT_HEIGHT, DEFAULT_VIEWPORT_WIDTH);
 
-    const layout = floatingListLayout(
-      anchor({
-        bottom: FIELD_BOTTOM,
-        left: RIGHT_EDGE_FIELD_LEFT,
-        top: FIELD_TOP,
-        width: FIELD_WIDTH,
-      }),
-      SHORT_CONTENT_HEIGHT,
-    );
+      const layout = floatingListLayout(
+        anchor({
+          bottom: FIELD_BOTTOM,
+          left: RIGHT_EDGE_FIELD_LEFT,
+          top: FIELD_TOP,
+          width: FIELD_WIDTH,
+        }),
+        SHORT_CONTENT_HEIGHT,
+      );
 
-    expect(layout.left).toBe(
-      DEFAULT_VIEWPORT_WIDTH - FIELD_WIDTH - VIEWPORT_MARGIN,
-    );
+      expect(layout.left).toBe(
+        DEFAULT_VIEWPORT_WIDTH - FIELD_WIDTH - VIEWPORT_MARGIN,
+      );
+    });
   });
 });

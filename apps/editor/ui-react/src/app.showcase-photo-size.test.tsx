@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, test, vi } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 import { render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import apiModule from "./lib/api";
@@ -6,6 +6,7 @@ import appModule from "./app";
 import collectionsModule from "./lib/collections";
 import fixturesModule from "./test/fixtures";
 import routesModule from "./lib/routes";
+import runWithSetupModule from "./test/run-with-setup";
 import showcasesModule from "./lib/showcases";
 import userEvent from "@testing-library/user-event";
 
@@ -20,7 +21,37 @@ let {
   { CollectionsProvider } = collectionsModule,
   { SHOWCASE_ROUTES } = routesModule,
   { ShellContent } = appModule,
-  { ShowcasesProvider } = showcasesModule;
+  { ShowcasesProvider } = showcasesModule,
+  setupTest = function setupTest(): void {
+    vi.clearAllMocks();
+    localStorage.clear();
+    vi.mocked(getHealth).mockResolvedValue({ connected: true });
+    vi.mocked(getCollections).mockResolvedValue({
+      collections: [makeCollection({ id: 1, name: "Default" })],
+    });
+    vi.mocked(getShowcases).mockResolvedValue({
+      showcases: [makeShowcase({ id: 1, name: "Summer" })],
+    });
+    const childNode = makeShowcaseNode({
+      id: 11,
+      note: makeNote({ denomination: "1", id: 100, issue_date: "1917" }),
+      note_id: 100,
+      parent_node_id: 10,
+    });
+    vi.mocked(getShowcaseTree).mockResolvedValue({
+      nodes: [
+        makeShowcaseNode({
+          category_id: 1,
+          children: [childNode],
+          id: 10,
+          name: "Summer",
+          node_type: "category",
+        }),
+      ],
+      showcase_id: 1,
+    });
+    vi.mocked(getCategories).mockResolvedValue({ categories: [] });
+  };
 
 // The photo-size tests render the real shell at a showcase route with the web
 // API mocked. The other screens are stubbed so the assertions land on the
@@ -101,112 +132,91 @@ const PHOTO_SIZE_STORAGE_KEY = "noteharbor.showcasePhotoSize",
   };
 
 describe("the showcase photo size control", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-    localStorage.clear();
-    vi.mocked(getHealth).mockResolvedValue({ connected: true });
-    vi.mocked(getCollections).mockResolvedValue({
-      collections: [makeCollection({ id: 1, name: "Default" })],
-    });
-    vi.mocked(getShowcases).mockResolvedValue({
-      showcases: [makeShowcase({ id: 1, name: "Summer" })],
-    });
-    const childNode = makeShowcaseNode({
-      id: 11,
-      note: makeNote({ denomination: "1", id: 100, issue_date: "1917" }),
-      note_id: 100,
-      parent_node_id: 10,
-    });
-    vi.mocked(getShowcaseTree).mockResolvedValue({
-      nodes: [
-        makeShowcaseNode({
-          category_id: 1,
-          children: [childNode],
-          id: 10,
-          name: "Summer",
-          node_type: "category",
-        }),
-      ],
-      showcase_id: 1,
-    });
-    vi.mocked(getCategories).mockResolvedValue({ categories: [] });
-  });
-
   test("offers Small, Medium, and Large with Small the default", async () => {
     expect.hasAssertions();
 
-    renderAt(SHOWCASE_ROUTES.showcase(1));
+    await runWithSetupModule(setupTest, async () => {
+      renderAt(SHOWCASE_ROUTES.showcase(1));
 
-    const group = await screen.findByRole("group", { name: "Photo size" });
+      const group = await screen.findByRole("group", { name: "Photo size" });
 
-    expect(within(group).getByRole("radio", { name: "Small" })).toBeChecked();
-    expect(
-      within(group).getByRole("radio", { name: "Medium" }),
-    ).not.toBeChecked();
-    expect(
-      within(group).getByRole("radio", { name: "Large" }),
-    ).not.toBeChecked();
-    expect(gridMinWidth()).toBe("200px");
+      expect(within(group).getByRole("radio", { name: "Small" })).toBeChecked();
+      expect(
+        within(group).getByRole("radio", { name: "Medium" }),
+      ).not.toBeChecked();
+      expect(
+        within(group).getByRole("radio", { name: "Large" }),
+      ).not.toBeChecked();
+      expect(gridMinWidth()).toBe("200px");
+    });
   });
 
   test("resizes the grid and is remembered across a reload", async () => {
     expect.hasAssertions();
 
-    const user = userEvent.setup(),
-      view = renderAt(SHOWCASE_ROUTES.showcase(1));
+    await runWithSetupModule(setupTest, async () => {
+      const user = userEvent.setup(),
+        view = renderAt(SHOWCASE_ROUTES.showcase(1));
 
-    await screen.findByRole("group", { name: "Photo size" });
-    await user.click(photoSizeGroup().getByRole("radio", { name: "Large" }));
+      await screen.findByRole("group", { name: "Photo size" });
+      await user.click(photoSizeGroup().getByRole("radio", { name: "Large" }));
 
-    expect(gridMinWidth()).toBe("480px");
-    expect(localStorage.getItem(PHOTO_SIZE_STORAGE_KEY)).toBe("large");
+      expect(gridMinWidth()).toBe("480px");
+      expect(localStorage.getItem(PHOTO_SIZE_STORAGE_KEY)).toBe("large");
 
-    // Simulate a reload: remount against the same browser storage.
-    reloadShowcase(view, SHOWCASE_ROUTES.showcase(1));
+      // Simulate a reload: remount against the same browser storage.
+      reloadShowcase(view, SHOWCASE_ROUTES.showcase(1));
 
-    await screen.findByRole("group", { name: "Photo size" });
+      await screen.findByRole("group", { name: "Photo size" });
 
-    expect(
-      photoSizeGroup().getByRole("radio", { name: "Large" }),
-    ).toBeChecked();
-    expect(gridMinWidth()).toBe("480px");
+      expect(
+        photoSizeGroup().getByRole("radio", { name: "Large" }),
+      ).toBeChecked();
+      expect(gridMinWidth()).toBe("480px");
+    });
   });
 
   test("resizes the grid in edit mode too", async () => {
     expect.hasAssertions();
 
-    const user = userEvent.setup();
-    renderAt(SHOWCASE_ROUTES.showcaseEdit(1));
+    await runWithSetupModule(setupTest, async () => {
+      const user = userEvent.setup();
+      renderAt(SHOWCASE_ROUTES.showcaseEdit(1));
 
-    await screen.findByRole("group", { name: "Photo size" });
-    await user.click(photoSizeGroup().getByRole("radio", { name: "Medium" }));
+      await screen.findByRole("group", { name: "Photo size" });
+      await user.click(photoSizeGroup().getByRole("radio", { name: "Medium" }));
 
-    expect(gridMinWidth()).toBe("320px");
+      expect(gridMinWidth()).toBe("320px");
+    });
   });
 
   test("an unknown remembered value falls back to Small", async () => {
     expect.hasAssertions();
 
-    localStorage.setItem(PHOTO_SIZE_STORAGE_KEY, "gigantic");
-    renderAt(SHOWCASE_ROUTES.showcase(1));
+    await runWithSetupModule(setupTest, async () => {
+      localStorage.setItem(PHOTO_SIZE_STORAGE_KEY, "gigantic");
+      renderAt(SHOWCASE_ROUTES.showcase(1));
 
-    await screen.findByRole("group", { name: "Photo size" });
+      await screen.findByRole("group", { name: "Photo size" });
 
-    expect(
-      photoSizeGroup().getByRole("radio", { name: "Small" }),
-    ).toBeChecked();
-    expect(gridMinWidth()).toBe("200px");
+      expect(
+        photoSizeGroup().getByRole("radio", { name: "Small" }),
+      ).toBeChecked();
+      expect(gridMinWidth()).toBe("200px");
+    });
   });
 
   test("prints each size as the S / M / L letter in the pill", async () => {
     expect.hasAssertions();
 
-    renderAt(SHOWCASE_ROUTES.showcase(1));
+    await runWithSetupModule(setupTest, async () => {
+      renderAt(SHOWCASE_ROUTES.showcase(1));
 
-    const group = await screen.findByRole("group", { name: "Photo size" });
+      const group = await screen.findByRole("group", { name: "Photo size" });
 
-    expect(within(group).getByText("S")).toBeInTheDocument();
-    expect(within(group).getByText("M")).toBeInTheDocument();
-    expect(within(group).getByText("L")).toBeInTheDocument();
+      expect(within(group).getByText("S")).toBeInTheDocument();
+      expect(within(group).getByText("M")).toBeInTheDocument();
+      expect(within(group).getByText("L")).toBeInTheDocument();
+    });
   });
 });

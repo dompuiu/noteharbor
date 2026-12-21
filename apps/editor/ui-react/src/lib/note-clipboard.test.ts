@@ -1,7 +1,8 @@
-import { afterEach, describe, expect, test, vi } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 import type { Note } from "../types/domain";
 import fixturesModule from "../test/fixtures";
 import noteClipboardModule from "./note-clipboard";
+import runWithSetupModule from "../test/run-with-setup";
 
 let {
     copyTextToClipboard,
@@ -35,8 +36,10 @@ const TAGS_CELL_INDEX = 8,
       return { appendChild, execCommand, removeChild };
     }
   },
-  registerTestHooks = function registerTestHooks(): void {
-    afterEach(() => {
+  setupTest = function setupTest(
+    registerCleanup: (cleanup: () => void) => void,
+  ): void {
+    registerCleanup(() => {
       setClipboard(undefined);
       if (originalExecCommandDescriptor) {
         Object.defineProperty(
@@ -47,192 +50,206 @@ const TAGS_CELL_INDEX = 8,
       } else {
         delete (document as unknown as { execCommand?: unknown }).execCommand;
       }
-      vi.restoreAllMocks();
     });
   };
 
 describe("formatNoteAsTsvRow", () => {
-  registerTestHooks();
-
-  test("joins fields with tabs and flattens whitespace", () => {
+  test("joins fields with tabs and flattens whitespace", async () => {
     expect.hasAssertions();
 
-    const row = formatNoteAsTsvRow(
-      makeNote({
-        catalog_number: "",
-        denomination: "  20\tlei ",
-        grade: "",
-        grading_company: "",
-        issue_date: "1877\n",
-        notes: "line one\r\nline two",
-        serial: "",
-        tags: [
-          { id: 1, name: "silver" },
-          { id: 2, name: "rare" },
-        ],
-        url: "",
-        watermark: "",
-      }),
-    );
-
-    expect(row).toBe(
-      [
-        "20 lei",
-        "1877",
-        "",
-        "",
-        "",
-        "",
-        "",
-        "",
-        "silver, rare",
-        "line one line two",
-      ].join("\t"),
-    );
-  });
-
-  test("normalizes mixed tag shapes and skips empty ones", () => {
-    expect.hasAssertions();
-
-    const row = formatNoteAsTsvRow(
+    await runWithSetupModule(setupTest, async () => {
+      const row = formatNoteAsTsvRow(
         makeNote({
+          catalog_number: "",
+          denomination: "  20\tlei ",
+          grade: "",
+          grading_company: "",
+          issue_date: "1877\n",
+          notes: "line one\r\nline two",
+          serial: "",
           tags: [
-            "plain",
-            undefined,
-            { id: 3, name: "named" },
-            { id: 4 },
-            { id: 5, name: undefined },
-          ] as unknown as Note["tags"],
+            { id: 1, name: "silver" },
+            { id: 2, name: "rare" },
+          ],
+          url: "",
+          watermark: "",
         }),
-      ),
-      tagsCell = row.split("\t")[TAGS_CELL_INDEX];
+      );
 
-    expect(tagsCell).toBe("plain, named");
+      expect(row).toBe(
+        [
+          "20 lei",
+          "1877",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          "silver, rare",
+          "line one line two",
+        ].join("\t"),
+      );
+    });
   });
 
-  test("writes an empty tags cell when the value is not an array", () => {
+  test("normalizes mixed tag shapes and skips empty ones", async () => {
     expect.hasAssertions();
 
-    const row = formatNoteAsTsvRow(
-      makeNote({
-        tags: "silver" as unknown as Note["tags"],
-      }),
-    );
+    await runWithSetupModule(setupTest, async () => {
+      const row = formatNoteAsTsvRow(
+          makeNote({
+            tags: [
+              "plain",
+              undefined,
+              { id: 3, name: "named" },
+              { id: 4 },
+              { id: 5, name: undefined },
+            ] as unknown as Note["tags"],
+          }),
+        ),
+        tagsCell = row.split("\t")[TAGS_CELL_INDEX];
 
-    expect(row.split("\t")[TAGS_CELL_INDEX]).toBe("");
+      expect(tagsCell).toBe("plain, named");
+    });
+  });
+
+  test("writes an empty tags cell when the value is not an array", async () => {
+    expect.hasAssertions();
+
+    await runWithSetupModule(setupTest, async () => {
+      const row = formatNoteAsTsvRow(
+        makeNote({
+          tags: "silver" as unknown as Note["tags"],
+        }),
+      );
+
+      expect(row.split("\t")[TAGS_CELL_INDEX]).toBe("");
+    });
   });
 });
 
 describe("parseNoteDetailsFromClipboardText", () => {
-  registerTestHooks();
-
-  test("parses a single tab-separated row and trims fields", () => {
+  test("parses a single tab-separated row and trims fields", async () => {
     expect.hasAssertions();
 
-    const parsed = parseNoteDetailsFromClipboardText(
-      " 20 lei \t1877\tFr. 1\tPMG\t65\t\t123\turl\tone, two , ,three\t note \r\n",
-    );
+    await runWithSetupModule(setupTest, async () => {
+      const parsed = parseNoteDetailsFromClipboardText(
+        " 20 lei \t1877\tFr. 1\tPMG\t65\t\t123\turl\tone, two , ,three\t note \r\n",
+      );
 
-    expect(parsed).toStrictEqual({
-      catalog_number: "Fr. 1",
-      denomination: "20 lei",
-      grade: "65",
-      grading_company: "PMG",
-      issue_date: "1877",
-      notes: "note",
-      serial: "123",
-      tags: ["one", "two", "three"],
-      url: "url",
-      watermark: "",
+      expect(parsed).toStrictEqual({
+        catalog_number: "Fr. 1",
+        denomination: "20 lei",
+        grade: "65",
+        grading_company: "PMG",
+        issue_date: "1877",
+        notes: "note",
+        serial: "123",
+        tags: ["one", "two", "three"],
+        url: "url",
+        watermark: "",
+      });
     });
   });
 
-  test("rejects empty, multi-line, and wrong-width text", () => {
+  test("rejects empty, multi-line, and wrong-width text", async () => {
     expect.hasAssertions();
-    expect(() => parseNoteDetailsFromClipboardText("")).toThrow(
-      "expected format",
-    );
-    expect(() => parseNoteDetailsFromClipboardText(undefined)).toThrow(
-      "expected format",
-    );
-    expect(() => parseNoteDetailsFromClipboardText("a\nb")).toThrow(
-      "expected format",
-    );
-    expect(() => parseNoteDetailsFromClipboardText("a\tb")).toThrow(
-      "expected format",
-    );
+
+    await runWithSetupModule(setupTest, async () => {
+      expect(() => parseNoteDetailsFromClipboardText("")).toThrow(
+        "expected format",
+      );
+      expect(() => parseNoteDetailsFromClipboardText(undefined)).toThrow(
+        "expected format",
+      );
+      expect(() => parseNoteDetailsFromClipboardText("a\nb")).toThrow(
+        "expected format",
+      );
+      expect(() => parseNoteDetailsFromClipboardText("a\tb")).toThrow(
+        "expected format",
+      );
+    });
   });
 
-  test("parses an empty tags cell as an empty list", () => {
+  test("parses an empty tags cell as an empty list", async () => {
     expect.hasAssertions();
 
-    const parsed = parseNoteDetailsFromClipboardText("\t\t\t\t\t\t\t\t\t");
+    await runWithSetupModule(setupTest, async () => {
+      const parsed = parseNoteDetailsFromClipboardText("\t\t\t\t\t\t\t\t\t");
 
-    expect(parsed.tags).toStrictEqual([]);
+      expect(parsed.tags).toStrictEqual([]);
+    });
   });
 });
 
 describe("clipboard helpers", () => {
-  registerTestHooks();
-
   test("copyTextToClipboard uses the async clipboard when available", async () => {
     expect.hasAssertions();
 
-    const writeText = vi.fn(async () => {});
-    setClipboard({ writeText });
+    await runWithSetupModule(setupTest, async () => {
+      const writeText = vi.fn(async () => {});
+      setClipboard({ writeText });
 
-    await copyTextToClipboard("hello");
+      await copyTextToClipboard("hello");
 
-    expect(writeText).toHaveBeenCalledWith("hello");
+      expect(writeText).toHaveBeenCalledWith("hello");
+    });
   });
 
   test("copyTextToClipboard falls back to a hidden textarea and execCommand", async () => {
     expect.hasAssertions();
 
-    const copySetup = setupFallbackClipboard();
+    await runWithSetupModule(setupTest, async () => {
+      const copySetup = setupFallbackClipboard();
 
-    await copyTextToClipboard("fallback text");
+      await copyTextToClipboard("fallback text");
 
-    expect(copySetup.appendChild).toHaveBeenCalled();
+      expect(copySetup.appendChild).toHaveBeenCalled();
 
-    {
-      const textArea = copySetup.appendChild.mock
-        .calls[0][0] as HTMLTextAreaElement;
+      {
+        const textArea = copySetup.appendChild.mock
+          .calls[0][0] as HTMLTextAreaElement;
 
-      expect(textArea.value).toBe("fallback text");
-      expect(textArea.getAttribute("readonly")).toBe("");
-      expect(textArea.style.left).toBe("-9999px");
-      expect(copySetup.execCommand).toHaveBeenCalledWith("copy");
-    }
+        expect(textArea.value).toBe("fallback text");
+        expect(textArea.getAttribute("readonly")).toBe("");
+        expect(textArea.style.left).toBe("-9999px");
+        expect(copySetup.execCommand).toHaveBeenCalledWith("copy");
+      }
+    });
   });
 
   test("copyTextToClipboard removes the hidden textarea after copying", async () => {
     expect.hasAssertions();
 
-    const copySetup = setupFallbackClipboard();
+    await runWithSetupModule(setupTest, async () => {
+      const copySetup = setupFallbackClipboard();
 
-    await copyTextToClipboard("fallback text");
+      await copyTextToClipboard("fallback text");
 
-    {
-      const textArea = copySetup.appendChild.mock
-        .calls[0][0] as HTMLTextAreaElement;
+      {
+        const textArea = copySetup.appendChild.mock
+          .calls[0][0] as HTMLTextAreaElement;
 
-      expect(copySetup.removeChild).toHaveBeenCalledWith(textArea);
-    }
+        expect(copySetup.removeChild).toHaveBeenCalledWith(textArea);
+      }
+    });
   });
 
   test("readTextFromClipboard reads when supported and throws otherwise", async () => {
     expect.hasAssertions();
 
-    const readText = vi.fn(async () => "clip");
-    setClipboard({ readText });
+    await runWithSetupModule(setupTest, async () => {
+      const readText = vi.fn(async () => "clip");
+      setClipboard({ readText });
 
-    await expect(readTextFromClipboard()).resolves.toBe("clip");
+      await expect(readTextFromClipboard()).resolves.toBe("clip");
 
-    setClipboard(undefined);
+      setClipboard(undefined);
 
-    await expect(readTextFromClipboard()).rejects.toThrow(
-      "Clipboard read is not supported.",
-    );
+      await expect(readTextFromClipboard()).rejects.toThrow(
+        "Clipboard read is not supported.",
+      );
+    });
   });
 });

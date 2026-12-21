@@ -1,9 +1,10 @@
 import { act, render, screen, waitFor } from "@testing-library/react";
-import { beforeEach, describe, expect, test, vi } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 import apiModule from "./api";
 import collectionsModule from "./collections";
 import connectionModule from "./connection";
 import fixturesModule from "../test/fixtures";
+import runWithSetupModule from "../test/run-with-setup";
 import { useEffect } from "react";
 
 vi.mock("./api", () => ({
@@ -92,252 +93,269 @@ const LANDED_NOTE_COUNT = 5,
     // Nothing POSTs while the draft name changes.
     expect(createCollection).not.toHaveBeenCalled();
   },
-  registerTestHooks = function registerTestHooks(): void {
-    beforeEach(() => {
-      vi.clearAllMocks();
-      localStorage.clear();
-      vi.mocked(getCollections).mockResolvedValue({
-        collections: [
-          makeCollection({ id: 1, name: "Default", note_count: undefined }),
-          makeCollection({ id: 2, name: "Archive", note_count: undefined }),
-        ],
-      });
+  setupTest = function setupTest(): void {
+    vi.clearAllMocks();
+    localStorage.clear();
+    vi.mocked(getCollections).mockResolvedValue({
+      collections: [
+        makeCollection({ id: 1, name: "Default", note_count: undefined }),
+        makeCollection({ id: 2, name: "Archive", note_count: undefined }),
+      ],
     });
   };
 
 describe("collections provider mutations", () => {
-  registerTestHooks();
-
   test("creating a collection appends it without refetching the whole list", async () => {
     expect.hasAssertions();
 
-    renderProvider();
-    await screen.findByText("Default,Archive");
+    await runWithSetupModule(setupTest, async () => {
+      renderProvider();
+      await screen.findByText("Default,Archive");
 
-    const loadsBefore = vi.mocked(getCollections).mock.calls.length;
-    vi.mocked(createCollection).mockResolvedValue({
-      collection: makeCollection({ id: 3, name: "Third" }),
+      const loadsBefore = vi.mocked(getCollections).mock.calls.length;
+      vi.mocked(createCollection).mockResolvedValue({
+        collection: makeCollection({ id: 3, name: "Third" }),
+      });
+
+      await act(async () => {
+        await context.createCollection("Third");
+      });
+
+      expect(screen.getByTestId("names")).toHaveTextContent(
+        "Default,Archive,Third",
+      );
+      expect(vi.mocked(getCollections)).toHaveBeenCalledTimes(loadsBefore);
     });
-
-    await act(async () => {
-      await context.createCollection("Third");
-    });
-
-    expect(screen.getByTestId("names")).toHaveTextContent(
-      "Default,Archive,Third",
-    );
-    expect(vi.mocked(getCollections)).toHaveBeenCalledTimes(loadsBefore);
   });
 
   test("renaming patches the row in place without refetching", async () => {
     expect.hasAssertions();
 
-    renderProvider();
-    await screen.findByText("Default,Archive");
+    await runWithSetupModule(setupTest, async () => {
+      renderProvider();
+      await screen.findByText("Default,Archive");
 
-    const loadsBefore = vi.mocked(getCollections).mock.calls.length;
-    vi.mocked(renameCollection).mockResolvedValue({
-      collection: makeCollection({ id: 2, name: "Renamed" }),
+      const loadsBefore = vi.mocked(getCollections).mock.calls.length;
+      vi.mocked(renameCollection).mockResolvedValue({
+        collection: makeCollection({ id: 2, name: "Renamed" }),
+      });
+
+      await act(async () => {
+        await context.renameCollection(2, "Renamed");
+      });
+
+      expect(screen.getByTestId("names")).toHaveTextContent("Default,Renamed");
+      expect(vi.mocked(getCollections)).toHaveBeenCalledTimes(loadsBefore);
     });
-
-    await act(async () => {
-      await context.renameCollection(2, "Renamed");
-    });
-
-    expect(screen.getByTestId("names")).toHaveTextContent("Default,Renamed");
-    expect(vi.mocked(getCollections)).toHaveBeenCalledTimes(loadsBefore);
   });
 
   test("exposes no default-collection control", async () => {
     expect.hasAssertions();
 
-    renderProvider();
-    await screen.findByText("Default,Archive");
+    await runWithSetupModule(setupTest, async () => {
+      renderProvider();
+      await screen.findByText("Default,Archive");
 
-    expect(context.setDefaultCollection).toBeUndefined();
+      expect(context.setDefaultCollection).toBeUndefined();
+    });
   });
 
   test("deleting removes the row without refetching and reports the neighbour", async () => {
     expect.hasAssertions();
 
-    renderProvider();
-    await screen.findByText("Default,Archive");
+    await runWithSetupModule(setupTest, async () => {
+      renderProvider();
+      await screen.findByText("Default,Archive");
 
-    const loadsBefore = vi.mocked(getCollections).mock.calls.length;
-    vi.mocked(deleteCollection).mockResolvedValue({
-      collection: makeCollection(),
+      const loadsBefore = vi.mocked(getCollections).mock.calls.length;
+      vi.mocked(deleteCollection).mockResolvedValue({
+        collection: makeCollection(),
+      });
+
+      let result:
+        | Awaited<ReturnType<typeof context.deleteCollection>>
+        | undefined;
+      await act(async () => {
+        result = await context.deleteCollection(1);
+      });
+
+      expect(screen.getByTestId("names")).toHaveTextContent("Archive");
+      expect(vi.mocked(getCollections)).toHaveBeenCalledTimes(loadsBefore);
+      expect(result?.nextCollectionId).toBe(2);
     });
-
-    let result:
-      | Awaited<ReturnType<typeof context.deleteCollection>>
-      | undefined;
-    await act(async () => {
-      result = await context.deleteCollection(1);
-    });
-
-    expect(screen.getByTestId("names")).toHaveTextContent("Archive");
-    expect(vi.mocked(getCollections)).toHaveBeenCalledTimes(loadsBefore);
-    expect(result?.nextCollectionId).toBe(2);
   });
 });
 
 describe("collections provider note counts", () => {
-  registerTestHooks();
-
   test("takes the landed count from the screen that owns the rows", async () => {
     expect.hasAssertions();
 
-    renderProvider();
-    await screen.findByText("Default,Archive");
+    await runWithSetupModule(setupTest, async () => {
+      renderProvider();
+      await screen.findByText("Default,Archive");
 
-    const loadsBefore = vi.mocked(getCollections).mock.calls.length;
+      const loadsBefore = vi.mocked(getCollections).mock.calls.length;
 
-    act(() => {
-      context.setCollectionNoteCount(1, LANDED_NOTE_COUNT);
+      act(() => {
+        context.setCollectionNoteCount(1, LANDED_NOTE_COUNT);
+      });
+
+      expect(screen.getByTestId("counts")).toHaveTextContent("1:5,2:");
+      expect(vi.mocked(getCollections)).toHaveBeenCalledTimes(loadsBefore);
     });
-
-    expect(screen.getByTestId("counts")).toHaveTextContent("1:5,2:");
-    expect(vi.mocked(getCollections)).toHaveBeenCalledTimes(loadsBefore);
   });
 
   test("leaves the row alone for an unknown collection", async () => {
     expect.hasAssertions();
 
-    renderProvider();
-    await screen.findByText("Default,Archive");
+    await runWithSetupModule(setupTest, async () => {
+      renderProvider();
+      await screen.findByText("Default,Archive");
 
-    act(() => {
-      context.setCollectionNoteCount(UNKNOWN_COLLECTION_ID, LANDED_NOTE_COUNT);
+      act(() => {
+        context.setCollectionNoteCount(
+          UNKNOWN_COLLECTION_ID,
+          LANDED_NOTE_COUNT,
+        );
+      });
+
+      expect(screen.getByTestId("counts")).toHaveTextContent("1:,2:");
     });
-
-    expect(screen.getByTestId("counts")).toHaveTextContent("1:,2:");
   });
 });
 
 describe("collections provider pending draft", () => {
-  registerTestHooks();
-
   test("stages blank, follows the typed name, and discards once", async () => {
     expect.hasAssertions();
 
-    await renderProviderAndWait();
-    await beginAndUpdatePendingDraft();
+    await runWithSetupModule(setupTest, async () => {
+      await renderProviderAndWait();
+      await beginAndUpdatePendingDraft();
 
-    const discarded = await discardPendingCollection();
+      const discarded = await discardPendingCollection();
 
-    expect(discarded).toBe(true);
-    expect(screen.getByTestId("pending")).toHaveTextContent("");
+      expect(discarded).toBe(true);
+      expect(screen.getByTestId("pending")).toHaveTextContent("");
 
-    // Only the call that dropped the row reports a discard; a stale second
-    // Call (a Save and the route change landing together) stays quiet.
-    {
-      const staleDiscard = await discardPendingCollection();
+      // Only the call that dropped the row reports a discard; a stale second
+      // Call (a Save and the route change landing together) stays quiet.
+      {
+        const staleDiscard = await discardPendingCollection();
 
-      expect(staleDiscard).toBe(false);
-    }
+        expect(staleDiscard).toBe(false);
+      }
+    });
   });
 });
 
 describe("collections provider connection reason", () => {
-  registerTestHooks();
-
   test("records why a failed load failed so the shell can report it", async () => {
     expect.hasAssertions();
 
-    const error = Object.assign(new Error("Request failed."), {
-      reason: "database",
+    await runWithSetupModule(setupTest, async () => {
+      const error = Object.assign(new Error("Request failed."), {
+        reason: "database",
+      });
+      vi.mocked(getCollections).mockRejectedValue(error);
+
+      renderProvider();
+
+      await waitFor(() => {
+        expect(screen.getByTestId("reason")).toHaveTextContent("database");
+      });
+
+      expect(screen.getByTestId("connection")).toHaveTextContent("database");
+      expect(screen.getByTestId("names")).toHaveTextContent("");
     });
-    vi.mocked(getCollections).mockRejectedValue(error);
-
-    renderProvider();
-
-    await waitFor(() => {
-      expect(screen.getByTestId("reason")).toHaveTextContent("database");
-    });
-
-    expect(screen.getByTestId("connection")).toHaveTextContent("database");
-    expect(screen.getByTestId("names")).toHaveTextContent("");
   });
 
   test("clears the reason once a load succeeds", async () => {
     expect.hasAssertions();
 
-    const error = Object.assign(new Error("Request failed."), {
-      reason: "server",
+    await runWithSetupModule(setupTest, async () => {
+      const error = Object.assign(new Error("Request failed."), {
+        reason: "server",
+      });
+      vi.mocked(getCollections).mockRejectedValueOnce(error);
+
+      renderProvider();
+
+      await waitFor(() => {
+        expect(screen.getByTestId("reason")).toHaveTextContent("server");
+      });
+
+      await act(async () => {
+        await context.refreshCollections();
+      });
+
+      expect(screen.getByTestId("reason")).toHaveTextContent("");
+      expect(screen.getByTestId("names")).toHaveTextContent("Default,Archive");
     });
-    vi.mocked(getCollections).mockRejectedValueOnce(error);
-
-    renderProvider();
-
-    await waitFor(() => {
-      expect(screen.getByTestId("reason")).toHaveTextContent("server");
-    });
-
-    await act(async () => {
-      await context.refreshCollections();
-    });
-
-    expect(screen.getByTestId("reason")).toHaveTextContent("");
-    expect(screen.getByTestId("names")).toHaveTextContent("Default,Archive");
   });
 });
 
 describe("collections provider live connection state", () => {
-  registerTestHooks();
-
   test("picks up a connection failure reported by any request after boot", async () => {
     expect.hasAssertions();
 
-    renderProvider();
-    await screen.findByText("Default,Archive");
+    await runWithSetupModule(setupTest, async () => {
+      renderProvider();
+      await screen.findByText("Default,Archive");
 
-    act(() => {
-      reportConnectionFailure("server");
+      act(() => {
+        reportConnectionFailure("server");
+      });
+
+      expect(screen.getByTestId("connection")).toHaveTextContent("server");
     });
-
-    expect(screen.getByTestId("connection")).toHaveTextContent("server");
   });
 
   test("keeps a database outage apart from a server outage", async () => {
     expect.hasAssertions();
 
-    renderProvider();
-    await screen.findByText("Default,Archive");
+    await runWithSetupModule(setupTest, async () => {
+      renderProvider();
+      await screen.findByText("Default,Archive");
 
-    act(() => {
-      reportConnectionFailure("database");
+      act(() => {
+        reportConnectionFailure("database");
+      });
+
+      expect(screen.getByTestId("connection")).toHaveTextContent("database");
     });
-
-    expect(screen.getByTestId("connection")).toHaveTextContent("database");
   });
 
   test("ignores a generic failure that belongs to one screen", async () => {
     expect.hasAssertions();
 
-    renderProvider();
-    await screen.findByText("Default,Archive");
+    await runWithSetupModule(setupTest, async () => {
+      renderProvider();
+      await screen.findByText("Default,Archive");
 
-    act(() => {
-      reportConnectionFailure("generic");
+      act(() => {
+        reportConnectionFailure("generic");
+      });
+
+      expect(screen.getByTestId("connection")).toHaveTextContent("");
     });
-
-    expect(screen.getByTestId("connection")).toHaveTextContent("");
   });
 
   test("a successful refresh clears the reported failure", async () => {
     expect.hasAssertions();
 
-    renderProvider();
-    await screen.findByText("Default,Archive");
+    await runWithSetupModule(setupTest, async () => {
+      renderProvider();
+      await screen.findByText("Default,Archive");
 
-    act(() => {
-      reportConnectionFailure("server");
+      act(() => {
+        reportConnectionFailure("server");
+      });
+
+      await act(async () => {
+        await context.refreshCollections();
+      });
+
+      expect(screen.getByTestId("connection")).toHaveTextContent("");
     });
-
-    await act(async () => {
-      await context.refreshCollections();
-    });
-
-    expect(screen.getByTestId("connection")).toHaveTextContent("");
   });
 });

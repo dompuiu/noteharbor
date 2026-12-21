@@ -1,10 +1,20 @@
-import { type Mock, beforeEach, describe, expect, test, vi } from "vitest";
+import { type Mock, describe, expect, test, vi } from "vitest";
 import type { Tag } from "../types/domain";
 import fixturesModule from "../test/fixtures";
+import runWithSetupModule from "../test/run-with-setup";
 import tagChipPlanModule from "./tag-chip-plan";
 
 var { computeVisibleTagPlan } = tagChipPlanModule,
-  { makeTag } = fixturesModule;
+  { makeTag } = fixturesModule,
+  setupTest = function setupTest(): void {
+    measureText = vi.fn((text: string) => ({
+      width: String(text).length * CHAR_WIDTH_PX,
+    }));
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue({
+      font: "",
+      measureText,
+    } as unknown as CanvasRenderingContext2D);
+  };
 
 const CHAR_WIDTH_PX = 8,
   WIDE_COLUMN_WIDTH = 10_000,
@@ -17,66 +27,64 @@ const CHAR_WIDTH_PX = 8,
 let measureText: Mock<(text: string) => { width: number }>;
 
 describe("tag chip plan", () => {
-  beforeEach(() => {
-    measureText = vi.fn((text: string) => ({
-      width: String(text).length * CHAR_WIDTH_PX,
-    }));
-    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue({
-      font: "",
-      measureText,
-    } as unknown as CanvasRenderingContext2D);
-  });
-
   const tags: Tag[] = [
     makeTag({ id: 1, name: "aaa" }),
     makeTag({ id: 2, name: "bbbb" }),
     makeTag({ id: 3, name: "cc" }),
   ];
 
-  test("a wide column shows every chip", () => {
+  test("a wide column shows every chip", async () => {
     expect.hasAssertions();
 
-    const plan = computeVisibleTagPlan(tags, WIDE_COLUMN_WIDTH);
+    await runWithSetupModule(setupTest, async () => {
+      const plan = computeVisibleTagPlan(tags, WIDE_COLUMN_WIDTH);
 
-    expect(plan.visibleTags).toStrictEqual(tags);
-    expect(plan.hiddenTags).toStrictEqual([]);
+      expect(plan.visibleTags).toStrictEqual(tags);
+      expect(plan.hiddenTags).toStrictEqual([]);
+    });
   });
 
-  test("a medium column keeps what fits and counts the rest", () => {
+  test("a medium column keeps what fits and counts the rest", async () => {
     expect.hasAssertions();
 
-    const plan = computeVisibleTagPlan(tags, MEDIUM_COLUMN_WIDTH);
+    await runWithSetupModule(setupTest, async () => {
+      const plan = computeVisibleTagPlan(tags, MEDIUM_COLUMN_WIDTH);
 
-    expect(plan.visibleTags.map((tag) => tag.name)).toStrictEqual(["aaa"]);
-    expect(plan.hiddenTags.map((tag) => tag.name)).toStrictEqual([
-      "bbbb",
-      "cc",
-    ]);
+      expect(plan.visibleTags.map((tag) => tag.name)).toStrictEqual(["aaa"]);
+      expect(plan.hiddenTags.map((tag) => tag.name)).toStrictEqual([
+        "bbbb",
+        "cc",
+      ]);
+    });
   });
 
-  test("a narrow column keeps the +N counter even with no chip shown", () => {
+  test("a narrow column keeps the +N counter even with no chip shown", async () => {
     expect.hasAssertions();
 
-    const plan = computeVisibleTagPlan(tags, NARROW_COLUMN_WIDTH);
+    await runWithSetupModule(setupTest, async () => {
+      const plan = computeVisibleTagPlan(tags, NARROW_COLUMN_WIDTH);
 
-    expect(plan.visibleTags).toStrictEqual([]);
-    expect(plan.hiddenTags).toStrictEqual(tags);
+      expect(plan.visibleTags).toStrictEqual([]);
+      expect(plan.hiddenTags).toStrictEqual(tags);
+    });
   });
 
-  test("repeated names reuse the cached measurement", () => {
+  test("repeated names reuse the cached measurement", async () => {
     expect.hasAssertions();
 
-    const first: Tag[] = [
-      makeTag({ id: 1, name: "cache-alpha" }),
-      makeTag({ id: 2, name: "cache-beta" }),
-    ];
-    computeVisibleTagPlan(first, WIDE_COLUMN_WIDTH);
-    {
-      const callsAfterFirst = measureText.mock.calls.length;
-
+    await runWithSetupModule(setupTest, async () => {
+      const first: Tag[] = [
+        makeTag({ id: 1, name: "cache-alpha" }),
+        makeTag({ id: 2, name: "cache-beta" }),
+      ];
       computeVisibleTagPlan(first, WIDE_COLUMN_WIDTH);
+      {
+        const callsAfterFirst = measureText.mock.calls.length;
 
-      expect(measureText).toHaveBeenCalledTimes(callsAfterFirst);
-    }
+        computeVisibleTagPlan(first, WIDE_COLUMN_WIDTH);
+
+        expect(measureText).toHaveBeenCalledTimes(callsAfterFirst);
+      }
+    });
   });
 });

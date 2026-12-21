@@ -1,5 +1,5 @@
 import { MemoryRouter, useLocation } from "react-router-dom";
-import { beforeEach, describe, expect, test, vi } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent, { type UserEvent } from "@testing-library/user-event";
 import type { Note } from "../types/domain";
@@ -7,6 +7,7 @@ import NoteEditForm from "./note-edit-form";
 import type { SaveSuccessHandler } from "../lib/note-form";
 import apiModule from "../lib/api";
 import fixturesModule from "../test/fixtures";
+import runWithSetupModule from "../test/run-with-setup";
 import selectFieldModule from "../test/select-field";
 
 let { chooseSelectOption } = selectFieldModule,
@@ -55,11 +56,46 @@ vi.mock("../lib/collections", () => ({
 
 {
   const noteOne = makeNote({
-    collection_id: 1,
-    denomination: "AAAA",
-    display_order: 1,
-    id: 1,
-  });
+      collection_id: 1,
+      denomination: "AAAA",
+      display_order: 1,
+      id: 1,
+    }),
+    setupTest = function setupTest(): void {
+      vi.clearAllMocks();
+      localStorage.clear();
+      vi.mocked(getNote).mockResolvedValue({ note: { ...noteOne } });
+      vi.mocked(getNotes).mockImplementation(async (collectionId) => {
+        let notesValue: Note[];
+        if (collectionId === 1) {
+          notesValue = [{ ...noteOne }];
+        } else {
+          notesValue = [];
+        }
+        return {
+          notes: notesValue,
+        };
+      });
+      vi.mocked(getTags).mockResolvedValue({ tags: [] });
+      vi.mocked(updateNote).mockResolvedValue({ note: { ...noteOne } });
+      vi.mocked(createNote).mockImplementation(
+        async (_payload, collectionId) => ({
+          note: { ...noteOne, collection_id: collectionId ?? 1, id: 9 },
+        }),
+      );
+      vi.mocked(moveNote).mockImplementation(
+        async ({ targetCollectionId }) => ({
+          note: { ...noteOne, collection_id: targetCollectionId },
+        }),
+      );
+      vi.mocked(reorderNotes).mockImplementation(async (ids, collectionId) => ({
+        notes: ids.map((id) => ({
+          ...noteOne,
+          collection_id: collectionId ?? 1,
+          id,
+        })),
+      }));
+    };
 
   let LocationProbe = function LocationProbe() {
       const location = useLocation();
@@ -121,147 +157,125 @@ vi.mock("../lib/collections", () => ({
       );
     };
 
-  beforeEach(() => {
-    vi.clearAllMocks();
-    localStorage.clear();
-    vi.mocked(getNote).mockResolvedValue({ note: { ...noteOne } });
-    vi.mocked(getNotes).mockImplementation(async (collectionId) => {
-      let notesValue: Note[];
-      if (collectionId === 1) {
-        notesValue = [{ ...noteOne }];
-      } else {
-        notesValue = [];
-      }
-      return {
-        notes: notesValue,
-      };
-    });
-    vi.mocked(getTags).mockResolvedValue({ tags: [] });
-    vi.mocked(updateNote).mockResolvedValue({ note: { ...noteOne } });
-    vi.mocked(createNote).mockImplementation(
-      async (_payload, collectionId) => ({
-        note: { ...noteOne, collection_id: collectionId ?? 1, id: 9 },
-      }),
-    );
-    vi.mocked(moveNote).mockImplementation(async ({ targetCollectionId }) => ({
-      note: { ...noteOne, collection_id: targetCollectionId },
-    }));
-    vi.mocked(reorderNotes).mockImplementation(async (ids, collectionId) => ({
-      notes: ids.map((id) => ({
-        ...noteOne,
-        collection_id: collectionId ?? 1,
-        id,
-      })),
-    }));
-  });
-
   describe("changing a note's collection in the editor", () => {
     test("a changed collection redirects to the destination by default", async () => {
       expect.hasAssertions();
 
-      const user = userEvent.setup();
-      renderEditor();
+      await runWithSetupModule(setupTest, async () => {
+        const user = userEvent.setup();
+        renderEditor();
 
-      await chooseOther(user);
-      await user.click(
-        await screen.findByRole("button", { name: "Save & close" }),
-      );
+        await chooseOther(user);
+        await user.click(
+          await screen.findByRole("button", { name: "Save & close" }),
+        );
 
-      await waitFor(() => {
-        expect(route()).toContain("/catalog/collections/2/view");
+        await waitFor(() => {
+          expect(route()).toContain("/catalog/collections/2/view");
+        });
+
+        expect(route()).toContain('"toast":"Moved to Other."');
+        expect(route()).toContain('"highlightNoteIds":[1]');
       });
-
-      expect(route()).toContain('"toast":"Moved to Other."');
-      expect(route()).toContain('"highlightNoteIds":[1]');
     });
 
     test("turning the checkbox off keeps the save on this screen", async () => {
       expect.hasAssertions();
 
-      const user = userEvent.setup(),
-        onSaveSuccess = vi.fn<SaveSuccessHandler>();
-      renderEditor({ onSaveSuccess });
-      await chooseOther(user);
-      await saveToOtherWithoutRedirect(user);
+      await runWithSetupModule(setupTest, async () => {
+        const user = userEvent.setup(),
+          onSaveSuccess = vi.fn<SaveSuccessHandler>();
+        renderEditor({ onSaveSuccess });
+        await chooseOther(user);
+        await saveToOtherWithoutRedirect(user);
 
-      await waitFor(() => {
-        expect(onSaveSuccess).toHaveBeenCalledTimes(1);
-      });
+        await waitFor(() => {
+          expect(onSaveSuccess).toHaveBeenCalledTimes(1);
+        });
 
-      expect(onSaveSuccess.mock.calls[0][0].collection).toMatchObject({
-        id: 2,
-        name: "Other",
+        expect(onSaveSuccess.mock.calls[0][0].collection).toMatchObject({
+          id: 2,
+          name: "Other",
+        });
+        expect(onSaveSuccess.mock.calls[0][0].message).toBe("Moved to Other.");
+        expect(route()).toContain("/catalog/collections/1/view");
       });
-      expect(onSaveSuccess.mock.calls[0][0].message).toBe("Moved to Other.");
-      expect(route()).toContain("/catalog/collections/1/view");
     });
 
     test("creating into another collection names it in the redirect", async () => {
       expect.hasAssertions();
 
-      const user = userEvent.setup();
-      renderEditor({ noteId: undefined });
-      await createNoteInOther(user);
+      await runWithSetupModule(setupTest, async () => {
+        const user = userEvent.setup();
+        renderEditor({ noteId: undefined });
+        await createNoteInOther(user);
 
-      expect(vi.mocked(createNote).mock.calls[0][1]).toBe(2);
-      expect(moveNote).not.toHaveBeenCalled();
-      expect(route()).toContain("/catalog/collections/2/view");
-      expect(route()).toContain('"toast":"Note added to Other."');
+        expect(vi.mocked(createNote).mock.calls[0][1]).toBe(2);
+        expect(moveNote).not.toHaveBeenCalled();
+        expect(route()).toContain("/catalog/collections/2/view");
+        expect(route()).toContain('"toast":"Note added to Other."');
+      });
     });
 
     test("creating into another collection increments the destination rail count", async () => {
       expect.hasAssertions();
 
-      const user = userEvent.setup();
-      renderEditor({ noteId: undefined });
-      await createNoteInOther(user);
+      await runWithSetupModule(setupTest, async () => {
+        const user = userEvent.setup();
+        renderEditor({ noteId: undefined });
+        await createNoteInOther(user);
 
-      // The destination's rail badge learns about the note even though this
-      // Screen leaves for it; the source keeps its count, untouched.
-      expect(setCollectionNoteCount).toHaveBeenCalledWith(
-        2,
-        INCREMENTED_DESTINATION_COUNT,
-      );
-      expect(setCollectionNoteCount).toHaveBeenCalledTimes(1);
+        // The destination's rail badge learns about the note even though this
+        // Screen leaves for it; the source keeps its count, untouched.
+        expect(setCollectionNoteCount).toHaveBeenCalledWith(
+          2,
+          INCREMENTED_DESTINATION_COUNT,
+        );
+        expect(setCollectionNoteCount).toHaveBeenCalledTimes(1);
+      });
     });
 
     test("a move to another collection moves both rail counts", async () => {
       expect.hasAssertions();
 
-      const user = userEvent.setup();
-      renderEditor();
+      await runWithSetupModule(setupTest, async () => {
+        const user = userEvent.setup();
+        renderEditor();
 
-      await chooseOther(user);
-      await user.click(
-        await screen.findByRole("button", { name: "Save & close" }),
-      );
+        await chooseOther(user);
+        await user.click(
+          await screen.findByRole("button", { name: "Save & close" }),
+        );
 
-      await waitFor(() => {
-        expect(route()).toContain("/catalog/collections/2/view");
+        await waitFor(() => {
+          expect(route()).toContain("/catalog/collections/2/view");
+        });
+
+        expect(setCollectionNoteCount).toHaveBeenCalledWith(1, 2);
+        expect(setCollectionNoteCount).toHaveBeenCalledWith(
+          2,
+          INCREMENTED_DESTINATION_COUNT,
+        );
       });
-
-      expect(setCollectionNoteCount).toHaveBeenCalledWith(1, 2);
-      expect(setCollectionNoteCount).toHaveBeenCalledWith(
-        2,
-        INCREMENTED_DESTINATION_COUNT,
-      );
     });
 
     test("creating in the current collection stays silent", async () => {
       expect.hasAssertions();
 
-      const user = userEvent.setup(),
-        onSaveSuccess = vi.fn();
-      renderEditor({ noteId: undefined, onSaveSuccess });
-      await createNoteInCurrent(user);
+      await runWithSetupModule(setupTest, async () => {
+        const user = userEvent.setup(),
+          onSaveSuccess = vi.fn();
+        renderEditor({ noteId: undefined, onSaveSuccess });
+        await createNoteInCurrent(user);
 
-      await waitFor(() => {
-        expect(onSaveSuccess).toHaveBeenCalledTimes(1);
+        await waitFor(() => {
+          expect(onSaveSuccess).toHaveBeenCalledTimes(1);
+        });
+
+        expect(vi.mocked(createNote).mock.calls[0][1]).toBe(1);
+        expect(onSaveSuccess.mock.calls[0]).toHaveLength(1);
+        expect(route()).toContain("/catalog/collections/1/view");
       });
-
-      expect(vi.mocked(createNote).mock.calls[0][1]).toBe(1);
-      expect(onSaveSuccess.mock.calls[0]).toHaveLength(1);
-      expect(route()).toContain("/catalog/collections/1/view");
     });
   });
 }

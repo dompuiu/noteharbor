@@ -1,8 +1,9 @@
 import { act, render, screen } from "@testing-library/react";
-import { beforeEach, describe, expect, test, vi } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 import type { Showcase } from "../types/domain";
 import apiModule from "./api";
 import fixturesModule from "../test/fixtures";
+import runWithSetupModule from "../test/run-with-setup";
 import showcasesModule from "./showcases";
 import { useEffect } from "react";
 
@@ -14,7 +15,16 @@ var { ShowcasesProvider, useShowcases } = showcasesModule,
     renameShowcase,
     reorderShowcases,
   } = apiModule,
-  { makeShowcase } = fixturesModule;
+  { makeShowcase } = fixturesModule,
+  setupTest = function setupTest(): void {
+    vi.clearAllMocks();
+    vi.mocked(getShowcases).mockResolvedValue({
+      showcases: [
+        makeShowcase({ id: 1, name: "Summer" }),
+        makeShowcase({ id: 2, name: "Vienna" }),
+      ],
+    });
+  };
 
 vi.mock("./api", () => ({
   default: {
@@ -58,149 +68,157 @@ const Probe = function Probe() {
 let context: TestShowcasesContext;
 
 describe("showcases provider", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-    vi.mocked(getShowcases).mockResolvedValue({
-      showcases: [
-        makeShowcase({ id: 1, name: "Summer" }),
-        makeShowcase({ id: 2, name: "Vienna" }),
-      ],
-    });
-  });
-
   test("loads the showcases on mount", async () => {
     expect.hasAssertions();
 
-    renderProvider();
+    await runWithSetupModule(setupTest, async () => {
+      renderProvider();
 
-    await expect(
-      screen.findByText("Summer,Vienna"),
-    ).resolves.toBeInTheDocument();
-    expect(getShowcases).toHaveBeenCalledTimes(1);
+      await expect(
+        screen.findByText("Summer,Vienna"),
+      ).resolves.toBeInTheDocument();
+      expect(getShowcases).toHaveBeenCalledTimes(1);
+    });
   });
 
   test("creating a showcase appends it without refetching the whole list", async () => {
     expect.hasAssertions();
 
-    renderProvider();
-    await screen.findByText("Summer,Vienna");
+    await runWithSetupModule(setupTest, async () => {
+      renderProvider();
+      await screen.findByText("Summer,Vienna");
 
-    const loadsBefore = vi.mocked(getShowcases).mock.calls.length;
-    vi.mocked(createShowcase).mockResolvedValue({
-      showcase: makeShowcase({ id: 3, name: "Showcase 3" }),
+      const loadsBefore = vi.mocked(getShowcases).mock.calls.length;
+      vi.mocked(createShowcase).mockResolvedValue({
+        showcase: makeShowcase({ id: 3, name: "Showcase 3" }),
+      });
+
+      await act(async () => {
+        await context.createShowcase();
+      });
+
+      expect(screen.getByTestId("names")).toHaveTextContent(
+        "Summer,Vienna,Showcase 3",
+      );
+      expect(vi.mocked(getShowcases)).toHaveBeenCalledTimes(loadsBefore);
+      expect(createShowcase).toHaveBeenCalledWith(undefined);
     });
-
-    await act(async () => {
-      await context.createShowcase();
-    });
-
-    expect(screen.getByTestId("names")).toHaveTextContent(
-      "Summer,Vienna,Showcase 3",
-    );
-    expect(vi.mocked(getShowcases)).toHaveBeenCalledTimes(loadsBefore);
-    expect(createShowcase).toHaveBeenCalledWith(undefined);
   });
 
   test("renaming updates the row and the sidebar without refetching", async () => {
     expect.hasAssertions();
 
-    renderProvider();
-    await screen.findByText("Summer,Vienna");
+    await runWithSetupModule(setupTest, async () => {
+      renderProvider();
+      await screen.findByText("Summer,Vienna");
 
-    const loadsBefore = vi.mocked(getShowcases).mock.calls.length;
-    vi.mocked(renameShowcase).mockResolvedValue({
-      showcase: makeShowcase({ id: 1, name: "Winter" }),
+      const loadsBefore = vi.mocked(getShowcases).mock.calls.length;
+      vi.mocked(renameShowcase).mockResolvedValue({
+        showcase: makeShowcase({ id: 1, name: "Winter" }),
+      });
+
+      await act(async () => {
+        await context.renameShowcase(1, "Winter");
+      });
+
+      expect(screen.getByTestId("names")).toHaveTextContent("Winter,Vienna");
+      expect(renameShowcase).toHaveBeenCalledWith(1, "Winter");
+      expect(vi.mocked(getShowcases)).toHaveBeenCalledTimes(loadsBefore);
     });
-
-    await act(async () => {
-      await context.renameShowcase(1, "Winter");
-    });
-
-    expect(screen.getByTestId("names")).toHaveTextContent("Winter,Vienna");
-    expect(renameShowcase).toHaveBeenCalledWith(1, "Winter");
-    expect(vi.mocked(getShowcases)).toHaveBeenCalledTimes(loadsBefore);
   });
 
   test("deleting removes the row and hands back the next showcase", async () => {
     expect.hasAssertions();
 
-    renderProvider();
-    await screen.findByText("Summer,Vienna");
+    await runWithSetupModule(setupTest, async () => {
+      renderProvider();
+      await screen.findByText("Summer,Vienna");
 
-    const loadsBefore = vi.mocked(getShowcases).mock.calls.length;
-    vi.mocked(deleteShowcase).mockResolvedValue({
-      showcase: makeShowcase(),
+      const loadsBefore = vi.mocked(getShowcases).mock.calls.length;
+      vi.mocked(deleteShowcase).mockResolvedValue({
+        showcase: makeShowcase(),
+      });
+
+      let result:
+        | Awaited<ReturnType<typeof context.deleteShowcase>>
+        | undefined;
+
+      await act(async () => {
+        result = await context.deleteShowcase(1);
+      });
+
+      expect(result).toStrictEqual({ nextShowcaseId: 2 });
+      expect(screen.getByTestId("names")).toHaveTextContent("Vienna");
+      expect(vi.mocked(getShowcases)).toHaveBeenCalledTimes(loadsBefore);
     });
-
-    let result: Awaited<ReturnType<typeof context.deleteShowcase>> | undefined;
-
-    await act(async () => {
-      result = await context.deleteShowcase(1);
-    });
-
-    expect(result).toStrictEqual({ nextShowcaseId: 2 });
-    expect(screen.getByTestId("names")).toHaveTextContent("Vienna");
-    expect(vi.mocked(getShowcases)).toHaveBeenCalledTimes(loadsBefore);
   });
 
   test("deleting the last showcase hands back no next showcase", async () => {
     expect.hasAssertions();
 
-    renderProvider();
-    await screen.findByText("Summer,Vienna");
+    await runWithSetupModule(setupTest, async () => {
+      renderProvider();
+      await screen.findByText("Summer,Vienna");
 
-    vi.mocked(deleteShowcase).mockResolvedValue({
-      showcase: makeShowcase(),
+      vi.mocked(deleteShowcase).mockResolvedValue({
+        showcase: makeShowcase(),
+      });
+
+      let result:
+        | Awaited<ReturnType<typeof context.deleteShowcase>>
+        | undefined;
+
+      await act(async () => {
+        result = await context.deleteShowcase(2);
+      });
+
+      expect(result).toStrictEqual({ nextShowcaseId: undefined });
+      expect(screen.getByTestId("names")).toHaveTextContent("Summer");
     });
-
-    let result: Awaited<ReturnType<typeof context.deleteShowcase>> | undefined;
-
-    await act(async () => {
-      result = await context.deleteShowcase(2);
-    });
-
-    expect(result).toStrictEqual({ nextShowcaseId: undefined });
-    expect(screen.getByTestId("names")).toHaveTextContent("Summer");
   });
 
   test("reordering applies the server order without refetching", async () => {
     expect.hasAssertions();
 
-    renderProvider();
-    await screen.findByText("Summer,Vienna");
+    await runWithSetupModule(setupTest, async () => {
+      renderProvider();
+      await screen.findByText("Summer,Vienna");
 
-    const loadsBefore = vi.mocked(getShowcases).mock.calls.length;
-    vi.mocked(reorderShowcases).mockResolvedValue({
-      showcases: [
-        makeShowcase({ id: 2, name: "Vienna" }),
-        makeShowcase({ id: 1, name: "Summer" }),
-      ],
+      const loadsBefore = vi.mocked(getShowcases).mock.calls.length;
+      vi.mocked(reorderShowcases).mockResolvedValue({
+        showcases: [
+          makeShowcase({ id: 2, name: "Vienna" }),
+          makeShowcase({ id: 1, name: "Summer" }),
+        ],
+      });
+
+      await act(async () => {
+        await context.reorderShowcases([2, 1]);
+      });
+
+      expect(screen.getByTestId("names")).toHaveTextContent("Vienna,Summer");
+      expect(reorderShowcases).toHaveBeenCalledWith([2, 1]);
+      expect(vi.mocked(getShowcases)).toHaveBeenCalledTimes(loadsBefore);
     });
-
-    await act(async () => {
-      await context.reorderShowcases([2, 1]);
-    });
-
-    expect(screen.getByTestId("names")).toHaveTextContent("Vienna,Summer");
-    expect(reorderShowcases).toHaveBeenCalledWith([2, 1]);
-    expect(vi.mocked(getShowcases)).toHaveBeenCalledTimes(loadsBefore);
   });
 
   test("creating appends the server row", async () => {
     expect.hasAssertions();
 
-    renderProvider();
-    await screen.findByText("Summer,Vienna");
-    vi.mocked(createShowcase).mockResolvedValue({
-      showcase: makeShowcase({ id: 3, name: "Showcase 3" }),
-    });
+    await runWithSetupModule(setupTest, async () => {
+      renderProvider();
+      await screen.findByText("Summer,Vienna");
+      vi.mocked(createShowcase).mockResolvedValue({
+        showcase: makeShowcase({ id: 3, name: "Showcase 3" }),
+      });
 
-    await act(async () => {
-      await context.createShowcase();
-    });
+      await act(async () => {
+        await context.createShowcase();
+      });
 
-    expect(screen.getByTestId("names")).toHaveTextContent(
-      "Summer,Vienna,Showcase 3",
-    );
+      expect(screen.getByTestId("names")).toHaveTextContent(
+        "Summer,Vienna,Showcase 3",
+      );
+    });
   });
 });

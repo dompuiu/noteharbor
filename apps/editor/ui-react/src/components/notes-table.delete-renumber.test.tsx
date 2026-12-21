@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, test, vi } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent, { type UserEvent } from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
@@ -6,9 +6,30 @@ import type { Note } from "../types/domain";
 import NotesTable from "./notes-table";
 import apiModule from "../lib/api";
 import fixturesModule from "../test/fixtures";
+import runWithSetupModule from "../test/run-with-setup";
 
 let { makeCollection, makeNote } = fixturesModule,
-  { deleteNote, getNotes, getTags } = apiModule;
+  { deleteNote, getNotes, getTags } = apiModule,
+  setupTest = function setupTest(): void {
+    localStorage.clear();
+    vi.stubGlobal("ResizeObserver", FakeResizeObserver);
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({
+      bottom: 600,
+      height: 600,
+      left: 0,
+      right: 1000,
+      toJSON: () => ({}),
+      top: 0,
+      width: 1000,
+      x: 0,
+      y: 0,
+    });
+    vi.mocked(getNotes).mockResolvedValue({
+      notes: [note(1, "AAAA"), note(2, "BBBB"), note(THIRD_NOTE_ID, "CCCC")],
+    });
+    vi.mocked(getTags).mockResolvedValue({ tags: [] });
+    vi.mocked(deleteNote).mockResolvedValue({ note: note(1, "AAAA") });
+  };
 
 vi.mock("../lib/api", () => ({
   default: {
@@ -123,61 +144,44 @@ class FakeResizeObserver {
 }
 
 describe("deleting a note renumbers the ID column", () => {
-  beforeEach(() => {
-    localStorage.clear();
-    vi.stubGlobal("ResizeObserver", FakeResizeObserver);
-    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({
-      bottom: 600,
-      height: 600,
-      left: 0,
-      right: 1000,
-      toJSON: () => ({}),
-      top: 0,
-      width: 1000,
-      x: 0,
-      y: 0,
-    });
-    vi.mocked(getNotes).mockResolvedValue({
-      notes: [note(1, "AAAA"), note(2, "BBBB"), note(THIRD_NOTE_ID, "CCCC")],
-    });
-    vi.mocked(getTags).mockResolvedValue({ tags: [] });
-    vi.mocked(deleteNote).mockResolvedValue({ note: note(1, "AAAA") });
-  });
-
   test("row delete closes the gap", async () => {
     expect.hasAssertions();
 
-    const user = userEvent.setup();
-    renderTable();
-    await screen.findByText("BBBB");
+    await runWithSetupModule(setupTest, async () => {
+      const user = userEvent.setup();
+      renderTable();
+      await screen.findByText("BBBB");
 
-    expect(idCells()).toStrictEqual(["1", "2", "3"]);
+      expect(idCells()).toStrictEqual(["1", "2", "3"]);
 
-    await openRowMenu(user, "BBBB");
-    await user.click(screen.getByRole("menuitem", { name: "Delete" }));
-    await user.click(
-      within(await screen.findByRole("dialog")).getByRole("button", {
-        name: "Delete",
-      }),
-    );
+      await openRowMenu(user, "BBBB");
+      await user.click(screen.getByRole("menuitem", { name: "Delete" }));
+      await user.click(
+        within(await screen.findByRole("dialog")).getByRole("button", {
+          name: "Delete",
+        }),
+      );
 
-    await waitFor(() => {
-      expect(screen.queryByText("BBBB")).not.toBeInTheDocument();
+      await waitFor(() => {
+        expect(screen.queryByText("BBBB")).not.toBeInTheDocument();
+      });
+
+      expect(idCells()).toStrictEqual(["1", "2"]);
     });
-
-    expect(idCells()).toStrictEqual(["1", "2"]);
   });
 
   test("editor delete closes the gap", async () => {
     expect.hasAssertions();
 
-    const user = userEvent.setup();
-    await deleteFromEditor(user);
+    await runWithSetupModule(setupTest, async () => {
+      const user = userEvent.setup();
+      await deleteFromEditor(user);
 
-    await waitFor(() => {
-      expect(screen.queryByText("BBBB")).not.toBeInTheDocument();
+      await waitFor(() => {
+        expect(screen.queryByText("BBBB")).not.toBeInTheDocument();
+      });
+
+      expect(idCells()).toStrictEqual(["1", "2"]);
     });
-
-    expect(idCells()).toStrictEqual(["1", "2"]);
   });
 });

@@ -1,5 +1,5 @@
 import { MemoryRouter, Route, Routes } from "react-router-dom";
-import { beforeEach, describe, expect, test, vi } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 import {
   fireEvent,
   render,
@@ -12,6 +12,7 @@ import type { Note } from "../types/domain";
 import NoteEditForm from "./note-edit-form";
 import apiModule from "../lib/api";
 import fixturesModule from "../test/fixtures";
+import runWithSetupModule from "../test/run-with-setup";
 import stubImageDecode from "../test/image-decode";
 import testWindow from "../test/window";
 
@@ -297,115 +298,123 @@ const SLOT_LABELS = [
     test("a click on another slot selects it without opening its picker", async () => {
       expect.hasAssertions();
 
-      const user = userEvent.setup(),
-        click = mockImageClick();
-      await renderForm();
+      await runWithSetupModule(setupTest, async () => {
+        const user = userEvent.setup(),
+          click = mockImageClick();
+        await renderForm();
 
-      await assertSecondSlotSelectsWithoutPicker(user, click);
+        await assertSecondSlotSelectsWithoutPicker(user, click);
 
-      click.mockRestore();
+        click.mockRestore();
+      });
     });
 
     test("dragging a file over a slot does not arm its next click", async () => {
       expect.hasAssertions();
 
-      const user = userEvent.setup(),
-        click = mockImageClick();
-      await renderForm();
+      await runWithSetupModule(setupTest, async () => {
+        const user = userEvent.setup(),
+          click = mockImageClick();
+        await renderForm();
 
-      await assertDragOverDoesNotArmClick(user, click);
+        await assertDragOverDoesNotArmClick(user, click);
 
-      click.mockRestore();
+        click.mockRestore();
+      });
     });
 
     test("leaving a selected dropzone drops the selection", async () => {
       expect.hasAssertions();
 
-      const user = userEvent.setup(),
-        click = mockImageClick();
-      await renderForm();
+      await runWithSetupModule(setupTest, async () => {
+        const user = userEvent.setup(),
+          click = mockImageClick();
+        await renderForm();
 
-      await assertLeavingDropzoneDropsSelection(user, click);
+        await assertLeavingDropzoneDropsSelection(user, click);
 
-      click.mockRestore();
+        click.mockRestore();
+      });
     });
   },
   registerSlotMenuTests = function registerSlotMenuTests() {
     test("keeps the four secondary actions behind a menu named for its slot", async () => {
       expect.hasAssertions();
 
-      await renderFormWithFrontFullImage();
+      await runWithSetupModule(setupTest, async () => {
+        await renderFormWithFrontFullImage();
 
-      expect(
-        screen.queryByRole("button", { name: "Delete image" }),
-      ).not.toBeInTheDocument();
-      expect(
-        screen.queryByRole("button", { name: "Choose file" }),
-      ).not.toBeInTheDocument();
-      // Empty slots have nothing to clear, delete, or undo, so they carry no
-      // Menu at all; only the slot with a stored image does.
-      expect(
-        screen.getAllByRole("button", { name: / image actions$/ }),
-      ).toHaveLength(1);
+        expect(
+          screen.queryByRole("button", { name: "Delete image" }),
+        ).not.toBeInTheDocument();
+        expect(
+          screen.queryByRole("button", { name: "Choose file" }),
+        ).not.toBeInTheDocument();
+        // Empty slots have nothing to clear, delete, or undo, so they carry no
+        // Menu at all; only the slot with a stored image does.
+        expect(
+          screen.getAllByRole("button", { name: / image actions$/ }),
+        ).toHaveLength(1);
+      });
     });
 
     test("the slot menu exposes its secondary actions with inactive ones disabled", async () => {
       expect.hasAssertions();
 
-      const user = userEvent.setup();
-      await renderFormWithFrontFullImage();
+      await runWithSetupModule(setupTest, async () => {
+        const user = userEvent.setup();
+        await renderFormWithFrontFullImage();
 
-      await user.click(
-        screen.getByRole("button", { name: "Front full image actions" }),
-      );
+        await user.click(
+          screen.getByRole("button", { name: "Front full image actions" }),
+        );
 
-      await expect(
-        screen.findByRole("menuitem", {
-          name: "Clear new file for Front full image",
-        }),
-      ).resolves.toBeDisabled();
-      expect(
-        screen.getByRole("menuitem", { name: "Delete Front full image" }),
-      ).toBeEnabled();
-      expect(
-        screen.getByRole("menuitem", {
-          name: "Undo delete of Front full image",
-        }),
-      ).toBeDisabled();
+        await expect(
+          screen.findByRole("menuitem", {
+            name: "Clear new file for Front full image",
+          }),
+        ).resolves.toBeDisabled();
+        expect(
+          screen.getByRole("menuitem", { name: "Delete Front full image" }),
+        ).toBeEnabled();
+        expect(
+          screen.getByRole("menuitem", {
+            name: "Undo delete of Front full image",
+          }),
+        ).toBeDisabled();
+      });
     });
   },
-  registerTestHooks = function registerTestHooks(): void {
-    beforeEach(() => {
-      vi.clearAllMocks();
-      // Pending files get an object URL for the dropzone preview; `jsdom` has no
-      // Implementation of either half of that pair.
-      URL.createObjectURL = vi.fn(() => "blob:mock");
-      URL.revokeObjectURL = vi.fn();
-      vi.mocked(getNote).mockResolvedValue({ note: notePayload() });
-      vi.mocked(getNotes).mockResolvedValue({ notes: [] });
-      vi.mocked(getTags).mockResolvedValue({ tags: [] });
-    });
+  setupTest = function setupTest(): void {
+    vi.clearAllMocks();
+    // Pending files get an object URL for the dropzone preview; `jsdom` has no
+    // Implementation of either half of that pair.
+    URL.createObjectURL = vi.fn(() => "blob:mock");
+    URL.revokeObjectURL = vi.fn();
+    vi.mocked(getNote).mockResolvedValue({ note: notePayload() });
+    vi.mocked(getNotes).mockResolvedValue({ notes: [] });
+    vi.mocked(getTags).mockResolvedValue({ tags: [] });
   };
 
 describe("note editor image slots", () => {
-  registerTestHooks();
-
   test("names the Note images group and gives each slot one dropzone action", async () => {
     expect.hasAssertions();
 
-    await renderForm();
+    await runWithSetupModule(setupTest, async () => {
+      await renderForm();
 
-    expect(
-      screen.getByRole("group", { name: "Note images" }),
-    ).toBeInTheDocument();
+      expect(
+        screen.getByRole("group", { name: "Note images" }),
+      ).toBeInTheDocument();
 
-    SLOT_LABELS.forEach((label) => {
-      expect(
-        screen.getByRole("group", { name: `${label} image` }),
-      ).toBeInTheDocument();
-      expect(
-        screen.getByRole("button", { name: `Choose or drop ${label} image` }),
-      ).toBeInTheDocument();
+      SLOT_LABELS.forEach((label) => {
+        expect(
+          screen.getByRole("group", { name: `${label} image` }),
+        ).toBeInTheDocument();
+        expect(
+          screen.getByRole("button", { name: `Choose or drop ${label} image` }),
+        ).toBeInTheDocument();
+      });
     });
   });
 
@@ -414,49 +423,138 @@ describe("note editor image slots", () => {
   test("deletes and undoes a stored image from the slot menu", async () => {
     expect.hasAssertions();
 
-    const user = userEvent.setup();
-    await renderFormWithFrontFullImage();
+    await runWithSetupModule(setupTest, async () => {
+      const user = userEvent.setup();
+      await renderFormWithFrontFullImage();
 
-    assertStoredFrontFullImage();
-    await deleteFrontFullImageFromMenu(user);
-    assertFrontImageMarkedForDeletion();
+      assertStoredFrontFullImage();
+      await deleteFrontFullImageFromMenu(user);
+      assertFrontImageMarkedForDeletion();
 
-    await undoFrontFullImageDelete(user);
+      await undoFrontFullImageDelete(user);
 
-    expect(
-      screen.getByRole("img", { name: "Front full image preview" }),
-    ).toBeInTheDocument();
-    expect(screen.queryByText("Will delete")).not.toBeInTheDocument();
+      expect(
+        screen.getByRole("img", { name: "Front full image preview" }),
+      ).toBeInTheDocument();
+      expect(screen.queryByText("Will delete")).not.toBeInTheDocument();
+    });
   });
 
   describe("dropzone click and picker", () => {
     test("the Enter key, Space, and a click on the already-selected dropzone open its file picker", async () => {
       expect.hasAssertions();
 
-      const user = userEvent.setup(),
-        click = mockImageClick();
-      await renderForm();
+      await runWithSetupModule(setupTest, async () => {
+        const user = userEvent.setup(),
+          click = mockImageClick();
+        await renderForm();
 
-      await assertEnterAndSpaceOpenPicker(user, click);
+        await assertEnterAndSpaceOpenPicker(user, click);
 
-      click.mockRestore();
+        click.mockRestore();
+      });
     });
 
     test("a first click selects a dropzone for pasting and a second opens its file picker", async () => {
       expect.hasAssertions();
 
-      const user = userEvent.setup(),
-        click = mockImageClick();
-      await renderForm();
+      await runWithSetupModule(setupTest, async () => {
+        const user = userEvent.setup(),
+          click = mockImageClick();
+        await renderForm();
 
-      await assertDropzoneSelectionAndPaste(user, click);
+        await assertDropzoneSelectionAndPaste(user, click);
 
-      click.mockRestore();
+        click.mockRestore();
+      });
     });
 
     test("a first click selects a slot that already has a picture", async () => {
       expect.hasAssertions();
 
+      await runWithSetupModule(setupTest, async () => {
+        const user = userEvent.setup();
+        vi.mocked(getNote).mockResolvedValue({
+          note: notePayload({
+            images: [
+              makeImage({
+                localPath: "/images/front.jpg",
+                type: "front",
+                variant: "full",
+              }),
+            ],
+          }),
+        });
+        await renderForm();
+
+        {
+          const dropzone = screen.getByRole("button", {
+            name: "Choose or drop Front full image",
+          });
+          await user.click(dropzone);
+
+          // The solid selected edge is the only feedback a filled slot can show.
+          expect(dropzone).toHaveClass("image-dropzone--active");
+          expect(dropzone).toHaveFocus();
+        }
+      });
+    });
+  });
+
+  registerSlotDropzoneTests();
+
+  test("a dropped file becomes the slot's pending image", async () => {
+    expect.hasAssertions();
+
+    await runWithSetupModule(setupTest, async () => {
+      await renderForm();
+
+      fireEvent.drop(
+        screen.getByRole("button", { name: "Choose or drop Back full image" }),
+        {
+          dataTransfer: {
+            files: [new File(["bytes"], "back.jpg", { type: "image/jpeg" })],
+          },
+        },
+      );
+
+      await expect(
+        screen.findByText("New image ready"),
+      ).resolves.toBeInTheDocument();
+    });
+  });
+
+  test("a pasted screenshot becomes the slot's pending image", async () => {
+    expect.hasAssertions();
+
+    await runWithSetupModule(setupTest, async () => {
+      await renderForm();
+
+      fireEvent.paste(
+        screen.getByRole("button", { name: "Choose or drop Front full image" }),
+        {
+          clipboardData: {
+            items: [
+              {
+                getAsFile: () =>
+                  new File(["bytes"], "front.jpg", { type: "image/jpeg" }),
+                type: "image/jpeg",
+              },
+            ],
+          },
+        },
+      );
+
+      await expect(
+        screen.findByText("New image ready"),
+      ).resolves.toBeInTheDocument();
+    });
+  });
+
+  test("the Generate thumbnail checkbox stays inline and toggles", async () => {
+    expect.hasAssertions();
+
+    await runWithSetupModule(setupTest, async () => {
       const user = userEvent.setup();
       vi.mocked(getNote).mockResolvedValue({
         note: notePayload({
@@ -472,98 +570,21 @@ describe("note editor image slots", () => {
       await renderForm();
 
       {
-        const dropzone = screen.getByRole("button", {
-          name: "Choose or drop Front full image",
+        const checkbox = screen.getByRole("checkbox", {
+          name: "Generate thumbnail",
         });
-        await user.click(dropzone);
 
-        // The solid selected edge is the only feedback a filled slot can show.
-        expect(dropzone).toHaveClass("image-dropzone--active");
-        expect(dropzone).toHaveFocus();
+        expect(checkbox).not.toBeChecked();
+
+        await user.click(checkbox);
+
+        expect(checkbox).toBeChecked();
       }
     });
-  });
-
-  registerSlotDropzoneTests();
-
-  test("a dropped file becomes the slot's pending image", async () => {
-    expect.hasAssertions();
-
-    await renderForm();
-
-    fireEvent.drop(
-      screen.getByRole("button", { name: "Choose or drop Back full image" }),
-      {
-        dataTransfer: {
-          files: [new File(["bytes"], "back.jpg", { type: "image/jpeg" })],
-        },
-      },
-    );
-
-    await expect(
-      screen.findByText("New image ready"),
-    ).resolves.toBeInTheDocument();
-  });
-
-  test("a pasted screenshot becomes the slot's pending image", async () => {
-    expect.hasAssertions();
-
-    await renderForm();
-
-    fireEvent.paste(
-      screen.getByRole("button", { name: "Choose or drop Front full image" }),
-      {
-        clipboardData: {
-          items: [
-            {
-              getAsFile: () =>
-                new File(["bytes"], "front.jpg", { type: "image/jpeg" }),
-              type: "image/jpeg",
-            },
-          ],
-        },
-      },
-    );
-
-    await expect(
-      screen.findByText("New image ready"),
-    ).resolves.toBeInTheDocument();
-  });
-
-  test("the Generate thumbnail checkbox stays inline and toggles", async () => {
-    expect.hasAssertions();
-
-    const user = userEvent.setup();
-    vi.mocked(getNote).mockResolvedValue({
-      note: notePayload({
-        images: [
-          makeImage({
-            localPath: "/images/front.jpg",
-            type: "front",
-            variant: "full",
-          }),
-        ],
-      }),
-    });
-    await renderForm();
-
-    {
-      const checkbox = screen.getByRole("checkbox", {
-        name: "Generate thumbnail",
-      });
-
-      expect(checkbox).not.toBeChecked();
-
-      await user.click(checkbox);
-
-      expect(checkbox).toBeChecked();
-    }
   });
 });
 
 describe("note editor image viewing", () => {
-  registerTestHooks();
-
   const noteWithFullScans = function noteWithFullScans(images: string[]): Note {
       return notePayload({
         images: images.map((type) =>
@@ -588,184 +609,204 @@ describe("note editor image viewing", () => {
   test("offers View only for a full scan that is there", async () => {
     expect.hasAssertions();
 
-    vi.mocked(getNote).mockResolvedValue({
-      note: noteWithFullScans(["front"]),
-    });
-    await renderForm();
+    await runWithSetupModule(setupTest, async () => {
+      vi.mocked(getNote).mockResolvedValue({
+        note: noteWithFullScans(["front"]),
+      });
+      await renderForm();
 
-    expect(
-      screen.getByRole("button", { name: "View Front full image" }),
-    ).toBeInTheDocument();
-    // No back scan, and a thumbnail has no detail to inspect on its own.
-    expect(
-      screen.queryByRole("button", { name: "View Back full image" }),
-    ).not.toBeInTheDocument();
-    expect(
-      screen.queryByRole("button", { name: "View Front thumbnail image" }),
-    ).not.toBeInTheDocument();
+      expect(
+        screen.getByRole("button", { name: "View Front full image" }),
+      ).toBeInTheDocument();
+      // No back scan, and a thumbnail has no detail to inspect on its own.
+      expect(
+        screen.queryByRole("button", { name: "View Back full image" }),
+      ).not.toBeInTheDocument();
+      expect(
+        screen.queryByRole("button", { name: "View Front thumbnail image" }),
+      ).not.toBeInTheDocument();
+    });
   });
 
   test("opens the Image popover on the scan and returns focus on close", async () => {
     expect.hasAssertions();
 
-    const user = userEvent.setup();
-    await renderFullScanForm(["front"]);
+    await runWithSetupModule(setupTest, async () => {
+      const user = userEvent.setup();
+      await renderFullScanForm(["front"]);
 
-    await assertImagePopoverClosesOnEscape(user);
+      await assertImagePopoverClosesOnEscape(user);
+    });
   });
 
   test("pages between the two full scans and switches side", async () => {
     expect.hasAssertions();
 
-    const user = userEvent.setup();
-    vi.mocked(getNote).mockResolvedValue({
-      note: noteWithFullScans(["front", "back"]),
+    await runWithSetupModule(setupTest, async () => {
+      const user = userEvent.setup();
+      vi.mocked(getNote).mockResolvedValue({
+        note: noteWithFullScans(["front", "back"]),
+      });
+      await renderForm();
+
+      await user.click(
+        screen.getByRole("button", { name: "View Front full image" }),
+      );
+
+      expect(
+        screen.getByText("FIRSTNOTE, Test, Front, image 1 of 2"),
+      ).toBeInTheDocument();
+
+      await user.click(screen.getByRole("button", { name: "Show next image" }));
+
+      expect(
+        screen.getByText("FIRSTNOTE, Test, Back, image 2 of 2"),
+      ).toBeInTheDocument();
+
+      await user.click(screen.getByRole("button", { name: "Front" }));
+
+      expect(
+        screen.getByText("FIRSTNOTE, Test, Front, image 1 of 2"),
+      ).toBeInTheDocument();
     });
-    await renderForm();
-
-    await user.click(
-      screen.getByRole("button", { name: "View Front full image" }),
-    );
-
-    expect(
-      screen.getByText("FIRSTNOTE, Test, Front, image 1 of 2"),
-    ).toBeInTheDocument();
-
-    await user.click(screen.getByRole("button", { name: "Show next image" }));
-
-    expect(
-      screen.getByText("FIRSTNOTE, Test, Back, image 2 of 2"),
-    ).toBeInTheDocument();
-
-    await user.click(screen.getByRole("button", { name: "Front" }));
-
-    expect(
-      screen.getByText("FIRSTNOTE, Test, Front, image 1 of 2"),
-    ).toBeInTheDocument();
   });
 
   test("a back-only note names its one page and leaves Front inert", async () => {
     expect.hasAssertions();
 
-    const user = userEvent.setup();
-    vi.mocked(getNote).mockResolvedValue({ note: noteWithFullScans(["back"]) });
-    await renderForm();
+    await runWithSetupModule(setupTest, async () => {
+      const user = userEvent.setup();
+      vi.mocked(getNote).mockResolvedValue({
+        note: noteWithFullScans(["back"]),
+      });
+      await renderForm();
 
-    await user.click(
-      screen.getByRole("button", { name: "View Back full image" }),
-    );
+      await user.click(
+        screen.getByRole("button", { name: "View Back full image" }),
+      );
 
-    expect(
-      screen.getByText("FIRSTNOTE, Test, Back, image 1 of 1"),
-    ).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Front" })).toHaveAttribute(
-      "aria-disabled",
-      "true",
-    );
-    expect(
-      screen.getByRole("button", { name: "Show next image" }),
-    ).toBeDisabled();
+      expect(
+        screen.getByText("FIRSTNOTE, Test, Back, image 1 of 1"),
+      ).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Front" })).toHaveAttribute(
+        "aria-disabled",
+        "true",
+      );
+      expect(
+        screen.getByRole("button", { name: "Show next image" }),
+      ).toBeDisabled();
+    });
   });
 
   test("a pending upload opens as the note's back scan", async () => {
     expect.hasAssertions();
 
-    const user = userEvent.setup();
-    await renderForm();
+    await runWithSetupModule(setupTest, async () => {
+      const user = userEvent.setup();
+      await renderForm();
 
-    fireEvent.drop(
-      screen.getByRole("button", { name: "Choose or drop Back full image" }),
-      {
-        dataTransfer: {
-          files: [new File(["bytes"], "back.jpg", { type: "image/jpeg" })],
+      fireEvent.drop(
+        screen.getByRole("button", { name: "Choose or drop Back full image" }),
+        {
+          dataTransfer: {
+            files: [new File(["bytes"], "back.jpg", { type: "image/jpeg" })],
+          },
         },
-      },
-    );
+      );
 
-    await user.click(
-      screen.getByRole("button", { name: "View Back full image" }),
-    );
+      await user.click(
+        screen.getByRole("button", { name: "View Back full image" }),
+      );
 
-    expect(
-      screen.getByRole("dialog", { name: "FIRSTNOTE" }),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByText("FIRSTNOTE, Test, Back, image 1 of 1"),
-    ).toBeInTheDocument();
+      expect(
+        screen.getByRole("dialog", { name: "FIRSTNOTE" }),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByText("FIRSTNOTE, Test, Back, image 1 of 1"),
+      ).toBeInTheDocument();
+    });
   });
 
   test("the popover paints the stored full scan", async () => {
     expect.hasAssertions();
 
-    const user = userEvent.setup();
-    vi.mocked(getNote).mockResolvedValue({
-      note: noteWithFullScans(["front"]),
-    });
-    // `jsdom` never decodes an image, and the popover only paints a source it
-    // Has decoded, so stand in for the decode.
-    {
-      const restoreDecode = stubImageDecode();
+    await runWithSetupModule(setupTest, async () => {
+      const user = userEvent.setup();
+      vi.mocked(getNote).mockResolvedValue({
+        note: noteWithFullScans(["front"]),
+      });
+      // `jsdom` never decodes an image, and the popover only paints a source it
+      // Has decoded, so stand in for the decode.
+      {
+        const restoreDecode = stubImageDecode();
 
-      try {
-        await renderForm();
-        await user.click(
-          screen.getByRole("button", { name: "View Front full image" }),
-        );
+        try {
+          await renderForm();
+          await user.click(
+            screen.getByRole("button", { name: "View Front full image" }),
+          );
 
-        await waitFor(() => {
-          expect(
-            document.querySelector(".image-popover-full")?.getAttribute("src"),
-          ).toMatch(/^\/images\/front\.jpg/);
-        });
-      } finally {
-        restoreDecode();
+          await waitFor(() => {
+            expect(
+              document
+                .querySelector(".image-popover-full")
+                ?.getAttribute("src"),
+            ).toMatch(/^\/images\/front\.jpg/);
+          });
+        } finally {
+          restoreDecode();
+        }
       }
-    }
+    });
   });
 
   test("the editor's note walk stays still while the popover is open", async () => {
     expect.hasAssertions();
 
-    const user = userEvent.setup(),
-      onNavigateNext = vi.fn();
-    vi.mocked(getNote).mockResolvedValue({
-      note: noteWithFullScans(["front"]),
+    await runWithSetupModule(setupTest, async () => {
+      const user = userEvent.setup(),
+        onNavigateNext = vi.fn();
+      vi.mocked(getNote).mockResolvedValue({
+        note: noteWithFullScans(["front"]),
+      });
+      await renderForm({ nextNoteId: 2, onNavigateNext });
+
+      await user.click(
+        screen.getByRole("button", { name: "View Front full image" }),
+      );
+
+      // The press is swallowed, so the desktop WebView cannot read it as
+      // History navigation behind the scan.
+      expect(
+        fireEvent.keyDown(testWindow, { altKey: true, key: "ArrowRight" }),
+      ).toBe(false);
+      expect(onNavigateNext).not.toHaveBeenCalled();
+
+      fireEvent.keyDown(testWindow, { key: "Escape" });
+
+      expect(
+        fireEvent.keyDown(testWindow, { altKey: true, key: "ArrowRight" }),
+      ).toBe(false);
+      expect(onNavigateNext).toHaveBeenCalledTimes(1);
     });
-    await renderForm({ nextNoteId: 2, onNavigateNext });
-
-    await user.click(
-      screen.getByRole("button", { name: "View Front full image" }),
-    );
-
-    // The press is swallowed, so the desktop WebView cannot read it as
-    // History navigation behind the scan.
-    expect(
-      fireEvent.keyDown(testWindow, { altKey: true, key: "ArrowRight" }),
-    ).toBe(false);
-    expect(onNavigateNext).not.toHaveBeenCalled();
-
-    fireEvent.keyDown(testWindow, { key: "Escape" });
-
-    expect(
-      fireEvent.keyDown(testWindow, { altKey: true, key: "ArrowRight" }),
-    ).toBe(false);
-    expect(onNavigateNext).toHaveBeenCalledTimes(1);
   });
 
   test("the editor's save shortcut waits while the popover is open", async () => {
     expect.hasAssertions();
 
-    const user = userEvent.setup();
-    vi.mocked(updateNote).mockResolvedValue({ note: notePayload() });
-    await renderFullScanForm(["front"]);
+    await runWithSetupModule(setupTest, async () => {
+      const user = userEvent.setup();
+      vi.mocked(updateNote).mockResolvedValue({ note: notePayload() });
+      await renderFullScanForm(["front"]);
 
-    await openFrontFullImage(user);
-    fireEvent.keyDown(testWindow, { ctrlKey: true, key: "s" });
+      await openFrontFullImage(user);
+      fireEvent.keyDown(testWindow, { ctrlKey: true, key: "s" });
 
-    expect(updateNote).not.toHaveBeenCalled();
+      expect(updateNote).not.toHaveBeenCalled();
 
-    fireEvent.keyDown(testWindow, { key: "Escape" });
-    fireEvent.keyDown(testWindow, { ctrlKey: true, key: "s" });
-    await waitFor(() => expect(updateNote).toHaveBeenCalledTimes(1));
+      fireEvent.keyDown(testWindow, { key: "Escape" });
+      fireEvent.keyDown(testWindow, { ctrlKey: true, key: "s" });
+      await waitFor(() => expect(updateNote).toHaveBeenCalledTimes(1));
+    });
   });
 });
