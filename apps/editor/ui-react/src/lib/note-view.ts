@@ -251,17 +251,16 @@ const {
     rawFilterValue: unknown,
     options: FilterValueOptions = {},
   ): boolean {
-    const normalizedNoteValue = noteValue.toLowerCase(),
-      matchMode = options.matchMode ?? "includes",
-      filters = parseFilterValues(rawFilterValue, options);
+    const filters = parseFilterValues(rawFilterValue, options);
 
     if (filters.length === 0) {
       return true;
     }
 
     {
-      const positiveFilters = filters.filter(({ negated }) => !negated),
-        negativeFilters = filters.filter(({ negated }) => negated);
+      const normalizedNoteValue = noteValue.toLowerCase(),
+        matchMode = options.matchMode ?? "includes",
+        positiveFilters = filters.filter(({ negated }) => !negated);
 
       if (
         !doesMatchPositiveFilters(
@@ -273,11 +272,15 @@ const {
         return false;
       }
 
-      return doesMatchNegativeFilters(
-        negativeFilters,
-        normalizedNoteValue,
-        matchMode,
-      );
+      {
+        const negativeFilters = filters.filter(({ negated }) => negated);
+
+        return doesMatchNegativeFilters(
+          negativeFilters,
+          normalizedNoteValue,
+          matchMode,
+        );
+      }
     }
   },
   doesMatchTagFilter = function doesMatchTagFilter(
@@ -311,11 +314,12 @@ const {
     conditions: readonly DomainTypes.FilterCondition[] | undefined,
   ): Map<DomainTypes.FilterField, DomainTypes.FilterCondition[]> {
     const groups = new Map<
-      DomainTypes.FilterField,
-      DomainTypes.FilterCondition[]
-    >();
+        DomainTypes.FilterField,
+        DomainTypes.FilterCondition[]
+      >(),
+      conditionList = conditions ?? [];
 
-    for (const condition of conditions ?? []) {
+    for (const condition of conditionList) {
       if (!groups.has(condition.field)) {
         groups.set(condition.field, []);
       }
@@ -431,15 +435,19 @@ const {
     }
 
     {
-      const field = decodeURIComponent(
-          part.slice(0, separator),
-        ) as DomainTypes.FilterField,
-        parsedValue = parseConditionValue(part.slice(separator + 1));
+      const parsedValue = parseConditionValue(part.slice(separator + 1));
 
       if (!parsedValue) {
         return undefined;
       }
-      return makeCondition(field, parsedValue.value, parsedValue.negated);
+
+      {
+        const field = decodeURIComponent(
+          part.slice(0, separator),
+        ) as DomainTypes.FilterField;
+
+        return makeCondition(field, parsedValue.value, parsedValue.negated);
+      }
     }
   },
   addMark = function addMark(
@@ -504,11 +512,8 @@ const {
     note,
     searchColumns,
   }: MarkConditionOptions): void {
-    if (condition.negated) {
-      return;
-    }
-
     if (
+      condition.negated ||
       !doesConditionMatch({
         condition,
         getColumn: getTableColumn,
@@ -670,9 +675,10 @@ const {
   parseConditionsParameter = function parseConditionsParameter(
     raw: unknown,
   ): DomainTypes.FilterCondition[] {
-    const parsed: DomainTypes.FilterCondition[] = [];
+    const parsed: DomainTypes.FilterCondition[] = [],
+      parts = textValue(raw ?? "").split(";");
 
-    for (const part of textValue(raw ?? "").split(";")) {
+    for (const part of parts) {
       const condition = parseConditionPart(part);
 
       if (condition) {
@@ -732,9 +738,10 @@ const {
     conditions: readonly DomainTypes.FilterCondition[] | undefined,
     { normalized = false, searchColumns }: MarksForNoteOptions,
   ): Record<string, string[]> {
-    const marks: Record<string, string[]> = {};
+    const marks: Record<string, string[]> = {},
+      conditionList = conditions ?? [];
 
-    for (const condition of conditions ?? []) {
+    for (const condition of conditionList) {
       markCondition({ condition, marks, normalized, note, searchColumns });
     }
 

@@ -216,17 +216,13 @@ const { directionOf, hasModifierPressed, isNativeControl } = keyboardModule,
       const onKeyDown = function onKeyDown(event: KeyboardEvent): void {
         const { current } = optionsReference;
 
-        if (!current.enabled || current.previewOpen || event.defaultPrevented) {
-          return;
-        }
-
-        // Tab stays in the room; a sibling dialog keeps its own walk.
-        if (trapTabKey(event, current.screenRef.current ?? undefined)) {
-          return;
-        }
-
-        // The editable counter in the top bar owns its own keys while focused.
-        if (isEditableElement(event.target)) {
+        if (
+          !current.enabled ||
+          current.previewOpen ||
+          event.defaultPrevented ||
+          trapTabKey(event, current.screenRef.current ?? undefined) ||
+          isEditableElement(event.target)
+        ) {
           return;
         }
 

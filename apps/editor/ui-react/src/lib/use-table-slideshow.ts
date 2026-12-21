@@ -671,7 +671,6 @@ const {
               slideshowNotes.length * perNote,
             ),
             nextNoteIndex = Math.floor((target - 1) / perNote),
-            nextItemIndex = (target - 1) % perNote,
             nextNote = slideshowNotes.at(nextNoteIndex);
 
           if (!nextNote) {
@@ -680,7 +679,7 @@ const {
 
           navigateToTableRoute(
             slideshowRoute(nextNote.id, {
-              previewKind: kinds[nextItemIndex],
+              previewKind: kinds[(target - 1) % perNote],
             }),
           );
         }

@@ -16,17 +16,15 @@ const DEFAULT_CLIENT_HEIGHT = 400,
   TRACK_SCROLL_HEIGHT = 400,
   makeScroller = function makeScroller({
     clientHeight = DEFAULT_CLIENT_HEIGHT,
-    headerHeight = DEFAULT_HEADER_HEIGHT,
     scrollHeight = DEFAULT_SCROLL_HEIGHT,
   }: {
     clientHeight?: number;
-    headerHeight?: number;
     scrollHeight?: number;
   } = {}) {
     const header = document.createElement("thead"),
       scroller = document.createElement("div");
 
-    defineScrollerProperty(header, "offsetHeight", headerHeight);
+    defineScrollerProperty(header, "offsetHeight", DEFAULT_HEADER_HEIGHT);
     defineScrollerProperty(scroller, "clientHeight", clientHeight);
     defineScrollerProperty(scroller, "scrollHeight", scrollHeight);
     scroller.scrollTop = 0;
@@ -41,10 +39,13 @@ const DEFAULT_CLIENT_HEIGHT = 400,
       return { header, scroller };
     }
   },
-  renderScrollbar = function renderScrollbar(
-    scroller?: HTMLDivElement,
-    overrides: Partial<Parameters<typeof TableScrollbar>[0]> = {},
-  ) {
+  renderScrollbar = function renderScrollbar({
+    overrides = {},
+    scroller,
+  }: {
+    overrides?: Partial<Parameters<typeof TableScrollbar>[0]>;
+    scroller?: HTMLDivElement;
+  } = {}) {
     const scrollReference = {
         current: scroller,
       } as RefObject<HTMLDivElement | null>,
@@ -98,7 +99,7 @@ const DEFAULT_CLIENT_HEIGHT = 400,
         clientHeight: SHORT_CLIENT_HEIGHT,
         scrollHeight: SHORT_SCROLL_HEIGHT,
       }),
-      first = renderScrollbar(short.scroller);
+      first = renderScrollbar({ scroller: short.scroller });
 
     expect(screen.queryByRole("scrollbar")).toBeNull();
 
@@ -107,7 +108,7 @@ const DEFAULT_CLIENT_HEIGHT = 400,
   expectReloadedShortOverflowHidden =
     function expectReloadedShortOverflowHidden(): void {
       const { scroller } = makeScroller(),
-        second = renderScrollbar(scroller);
+        second = renderScrollbar({ scroller });
 
       expect(screen.getByRole("scrollbar")).toBeInTheDocument();
 
@@ -205,7 +206,7 @@ describe("table scrollbar visibility", () => {
 
     await runWithSetupModule(setupTest, async () => {
       const { scroller, header } = makeScroller(),
-        { onVisibleChange, unmount } = renderScrollbar(scroller),
+        { onVisibleChange, unmount } = renderScrollbar({ scroller }),
         thumb = screen.getByRole("scrollbar", {
           name: "Scroll notes table vertically",
         });
@@ -246,7 +247,7 @@ describe("table scrollbar visibility", () => {
 
     await runWithSetupModule(setupTest, async () => {
       const { scroller } = makeScroller(),
-        { onVisibleChange } = renderScrollbar(scroller),
+        { onVisibleChange } = renderScrollbar({ scroller }),
         thumb = screen.getByRole("scrollbar");
 
       scroller.scrollTop = 600;
@@ -271,7 +272,7 @@ describe("table scrollbar pointer and keyboard controls", () => {
     await runWithSetupModule(setupTest, async () => {
       const { scroller } = makeScroller();
 
-      renderScrollbar(scroller);
+      renderScrollbar({ scroller });
 
       {
         const thumb = screen.getByRole("scrollbar"),
@@ -289,7 +290,7 @@ describe("table scrollbar pointer and keyboard controls", () => {
 
     await runWithSetupModule(setupTest, async () => {
       const { scroller } = makeScroller(),
-        { scrollRef } = renderScrollbar(scroller),
+        { scrollRef } = renderScrollbar({ scroller }),
         thumb = screen.getByRole("scrollbar");
 
       scrollRef.current = undefined as unknown as HTMLDivElement;
@@ -312,7 +313,10 @@ describe("table scrollbar pointer and keyboard controls", () => {
         onLastRow = vi.fn(),
         onPage = vi.fn();
 
-      renderScrollbar(scroller, { onFirstRow, onLastRow, onPage });
+      renderScrollbar({
+        overrides: { onFirstRow, onLastRow, onPage },
+        scroller,
+      });
 
       {
         const thumb = screen.getByRole("scrollbar");
@@ -333,7 +337,7 @@ describe("table scrollbar pointer and keyboard controls", () => {
     await runWithSetupModule(setupTest, async () => {
       const { scroller } = makeScroller();
 
-      renderScrollbar(scroller);
+      renderScrollbar({ scroller });
 
       {
         const track = document.querySelector<HTMLElement>(".table-vtrack")!;

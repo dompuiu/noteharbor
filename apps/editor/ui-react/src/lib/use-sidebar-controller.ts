@@ -772,17 +772,17 @@ const { CATALOG_ROUTES, NEW_COLLECTION_ID, SHOWCASE_ROUTES } = routesModule,
         stepCursor = function stepCursor(
           command: "next" | "previous" | "first" | "last",
         ): void {
-          const count = cursorStops.length;
-
           if (command === "first") {
             setCursorIndex(0);
             return;
           }
 
           if (command === "last") {
-            setCursorIndex(count - 1);
+            setCursorIndex(cursorStops.length - 1);
             return;
           }
+
+          const count = cursorStops.length;
 
           setCursorIndex((current) =>
             steppedCursorIndex(current, cursorStepFor(command), count),

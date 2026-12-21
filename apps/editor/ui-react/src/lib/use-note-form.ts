@@ -300,29 +300,32 @@ const {
 
     useEffect(() => {
       let isActive = true;
-      const dataPromise = loadEditorData({
-        noteId,
-        selectedCollectionId,
-        sourceCollectionSelected,
-      });
-      dataPromise
-        .then(([notePayload, tagsPayload, notesPayload]) => {
+      const loadNoteData = async function loadNoteData(): Promise<void> {
+        try {
+          const [notePayload, tagsPayload, notesPayload] = await loadEditorData(
+            {
+              noteId,
+              selectedCollectionId,
+              sourceCollectionSelected,
+            },
+          );
+
           if (!isActive) {
             return;
           }
 
           applyLoadedNote(notePayload, tagsPayload, notesPayload);
-        })
-        .catch((fetchError: unknown) => {
+        } catch (fetchError: unknown) {
           if (isActive) {
             setError(errorMessage(fetchError));
           }
-        })
-        .finally(() => {
+        } finally {
           if (isActive) {
             setLoading(false);
           }
-        });
+        }
+      };
+      void loadNoteData();
 
       return () => {
         isActive = false;

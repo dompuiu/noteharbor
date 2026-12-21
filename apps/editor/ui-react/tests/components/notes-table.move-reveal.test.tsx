@@ -62,8 +62,8 @@ const {
       });
       await user.click(within(dialog).getByRole("button", { name: "Move" }));
     },
-  waitForMovedRowFocus = async function waitForMovedRowFocus(noteText: string) {
-    const movedText = await screen.findByText(noteText),
+  waitForMovedRowFocus = async function waitForMovedRowFocus() {
+    const movedText = await screen.findByText("NOTE-3"),
       movedRow = movedText.closest("tr");
 
     await waitFor(() => {
@@ -286,7 +286,7 @@ vi.mock("../../src/lib/api", () => ({
         // Browser clamps that request to the last screen of rows).
         await waitForDestinationScroll(container);
         await flushFrame();
-        await waitForMovedRowFocus("NOTE-3");
+        await waitForMovedRowFocus();
 
         expect(screen.getByText("NOTE-4")).toBeInTheDocument();
       });
@@ -302,7 +302,7 @@ vi.mock("../../src/lib/api", () => ({
         await moveNoteViaRowMenuToOtherCollection(user);
         await waitForDestinationScroll(container);
         await flushFrame();
-        await waitForMovedRowFocus("NOTE-3");
+        await waitForMovedRowFocus();
       });
     });
   });

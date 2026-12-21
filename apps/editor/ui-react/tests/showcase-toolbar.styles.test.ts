@@ -43,11 +43,8 @@ const { styles } = stylesSourceModule,
 
     return matchingBraceEnd(source, start);
   },
-  requireMatch = function requireMatch(
-    source: string,
-    pattern: RegExp,
-  ): RegExpMatchArray {
-    const match = source.match(pattern);
+  requireMatch = function requireMatch(pattern: RegExp): RegExpMatchArray {
+    const match = styles.match(pattern);
 
     if (!match) {
       throw new Error(`Expected the stylesheet to match ${String(pattern)}`);
@@ -61,7 +58,6 @@ describe("showcase toolbar styles", () => {
     expect.hasAssertions();
 
     const bar = requireMatch(
-      styles,
       /\n\.showcase-filter-bar\s*\{(?<declarations>[^}]*)\}/,
     );
 
@@ -74,7 +70,6 @@ describe("showcase toolbar styles", () => {
     expect.hasAssertions();
 
     const actions = requireMatch(
-      styles,
       /\n\.showcase-filter-actions\s*\{(?<declarations>[^}]*)\}/,
     );
 
@@ -90,7 +85,6 @@ describe("showcase toolbar styles", () => {
     expect.hasAssertions();
 
     const chips = requireMatch(
-      styles,
       /\n\.showcase-filter-chips\s*\{(?<declarations>[^}]*)\}/,
     );
 
@@ -106,7 +100,6 @@ describe("showcase toolbar styles", () => {
     expect.hasAssertions();
 
     const progress = requireMatch(
-      styles,
       /\n\.showcase-filter-progress\s*\{(?<declarations>[^}]*)\}/,
     );
 
@@ -120,7 +113,6 @@ describe("showcase toolbar styles", () => {
     expect.hasAssertions();
 
     const meter = requireMatch(
-      styles,
       /\n\.showcase-progress\s*\{(?<declarations>[^}]*)\}/,
     );
 
@@ -138,7 +130,6 @@ describe("showcase toolbar styles", () => {
       "showcase-photo-size-control",
     ]) {
       const rule = requireMatch(
-        styles,
         new RegExp(`\\n\\.${selector}\\s*\\{([^}]*)\\}`),
       );
 
@@ -182,9 +173,12 @@ describe("showcase toolbar styles", () => {
   test("no viewport media query sizes the toolbar", () => {
     expect.hasAssertions();
 
-    const mediaBlocks = [...styles.matchAll(/@media[^{]*\{/g)].map((match) =>
-      atRule(styles.slice(match.index), match[0].replace(/\{$/, "")),
-    );
+    const mediaBlocks = styles
+      .matchAll(/@media[^{]*\{/g)
+      .map((match) =>
+        atRule(styles.slice(match.index), match[0].replace(/\{$/, "")),
+      )
+      .toArray();
 
     expect(mediaBlocks.length).toBeGreaterThan(0);
 

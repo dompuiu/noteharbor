@@ -17,8 +17,6 @@ import filterBarModule from "../support/filter-bar";
 import fixturesModule from "../support/fixtures";
 import runWithSetupModule from "../support/run-with-setup";
 
-let getBoundingClientRectSpy: MockInstance<(this: HTMLElement) => DOMRect>;
-
 vi.mock("../../src/lib/api", () => ({
   default: {
     deleteNote: vi.fn(),
@@ -27,7 +25,12 @@ vi.mock("../../src/lib/api", () => ({
   },
 }));
 
-const { makeCollection, makeNote } = fixturesModule,
+const testState: {
+    getBoundingClientRectSpy: MockInstance<(this: HTMLElement) => DOMRect>;
+  } = {
+    getBoundingClientRectSpy: vi.fn<(this: HTMLElement) => DOMRect>(),
+  },
+  { makeCollection, makeNote } = fixturesModule,
   { chooseFilterField } = filterBarModule,
   { deleteNote, getNotes, reorderNotes } = apiModule,
   throwSecondSaveNotStarted = function throwSecondSaveNotStarted(): never {
@@ -40,7 +43,7 @@ const { makeCollection, makeNote } = fixturesModule,
     vi.clearAllMocks();
     localStorage.clear();
     vi.stubGlobal("ResizeObserver", FakeResizeObserver);
-    getBoundingClientRectSpy = vi
+    testState.getBoundingClientRectSpy = vi
       .spyOn(HTMLElement.prototype, "getBoundingClientRect")
       .mockReturnValue({
         bottom: 600,
@@ -218,10 +221,13 @@ const { makeCollection, makeNote } = fixturesModule,
       return Promise.resolve(reorderedPayload(byId, ids));
     });
   },
-  renderTableWithNotes = function renderTableWithNotes(
-    notes: DomainTypes.Note[] = sampleNotes(),
-    { failOnCall = 0 }: { failOnCall?: number } = {},
-  ) {
+  renderTableWithNotes = function renderTableWithNotes({
+    failOnCall = 0,
+    notes = sampleNotes(),
+  }: {
+    failOnCall?: number;
+    notes?: DomainTypes.Note[];
+  } = {}) {
     vi.mocked(getNotes).mockResolvedValue({ notes });
     echoReorderedNotes(notes, { failOnCall });
     return renderTable();
@@ -386,9 +392,8 @@ const { makeCollection, makeNote } = fixturesModule,
   focusAndMoveDown = async function focusAndMoveDown(
     container: HTMLElement,
     user: UserEvent,
-    denomination: string,
   ) {
-    await focusRow(container, denomination);
+    await focusRow(container, "AAAA");
     await user.keyboard("{Alt>}{ArrowDown}{/Alt}");
   },
   waitForLastReorder = async function waitForLastReorder(
@@ -912,7 +917,8 @@ const { makeCollection, makeNote } = fixturesModule,
           shell = requireElement(container.querySelector(".table-shell")),
           scroller = requireElement(
             container.querySelector<HTMLElement>(".table-scroll-x"),
-          );
+          ),
+          getBoundingClientRectSpy = testState.getBoundingClientRectSpy;
 
         // The rail is 48px tall, so the scrollport starts that far below the
         // Card's top edge. This is the geometry that used to make the rail a
@@ -990,7 +996,7 @@ const { makeCollection, makeNote } = fixturesModule,
 
       await runWithSetupModule(setupTest, async () => {
         const user = userEvent.setup(),
-          { container } = renderTableWithNotes(sampleNotes());
+          { container } = renderTableWithNotes({ notes: sampleNotes() });
 
         await screen.findByText("AAAA");
         await dragFirstNoteToLast(container);
@@ -1016,7 +1022,7 @@ const { makeCollection, makeNote } = fixturesModule,
           { container } = renderTableWithNotes();
 
         await screen.findByText("AAAA");
-        await focusAndMoveDown(container, user, "AAAA");
+        await focusAndMoveDown(container, user);
         await expectMoveFeedback(
           container,
           "Moved to position 2 of 3",
@@ -1037,7 +1043,7 @@ const { makeCollection, makeNote } = fixturesModule,
           { container } = renderTableWithNotes();
 
         await screen.findByText("AAAA");
-        await focusAndMoveDown(container, user, "AAAA");
+        await focusAndMoveDown(container, user);
         await waitForLastReorder([2, 1, THIRD_NOTE_ID]);
         await screen.findByRole("button", { name: "Undo" });
 
@@ -1058,12 +1064,13 @@ const { makeCollection, makeNote } = fixturesModule,
 
       await runWithSetupModule(setupTest, async () => {
         const user = userEvent.setup(),
-          { container } = renderTableWithNotes(sampleNotes(), {
+          { container } = renderTableWithNotes({
             failOnCall: 2,
+            notes: sampleNotes(),
           });
 
         await screen.findByText("AAAA");
-        await focusAndMoveDown(container, user, "AAAA");
+        await focusAndMoveDown(container, user);
         await screen.findByRole("button", { name: "Undo" });
 
         await user.keyboard("{Alt>}{ArrowDown}{/Alt}");
@@ -1087,7 +1094,7 @@ const { makeCollection, makeNote } = fixturesModule,
           { container } = renderTableWithNotes();
 
         await screen.findByText("AAAA");
-        await focusAndMoveDown(container, user, "AAAA");
+        await focusAndMoveDown(container, user);
         await screen.findByRole("button", { name: "Undo" });
 
         await user.click(screen.getByRole("button", { name: "Company" }));
@@ -1102,12 +1109,13 @@ const { makeCollection, makeNote } = fixturesModule,
 
       await runWithSetupModule(setupTest, async () => {
         const user = userEvent.setup(),
-          { container } = renderTableWithNotes(sampleNotes(), {
+          { container } = renderTableWithNotes({
             failOnCall: 2,
+            notes: sampleNotes(),
           });
 
         await screen.findByText("AAAA");
-        await focusAndMoveDown(container, user, "AAAA");
+        await focusAndMoveDown(container, user);
         await screen.findByRole("button", { name: "Undo" });
 
         await user.click(screen.getByRole("button", { name: "Undo" }));
@@ -1133,7 +1141,7 @@ const { makeCollection, makeNote } = fixturesModule,
           { container } = renderTableWithNotes();
 
         await screen.findByText("AAAA");
-        await focusAndMoveDown(container, user, "AAAA");
+        await focusAndMoveDown(container, user);
         await screen.findByRole("button", { name: "Undo" });
 
         await deleteSelectedRowAndConfirm(user);
@@ -1155,7 +1163,7 @@ const { makeCollection, makeNote } = fixturesModule,
           { container } = renderTable();
 
         await screen.findByText("AAAA");
-        await focusAndMoveDown(container, user, "AAAA");
+        await focusAndMoveDown(container, user);
         await screen.findByRole("button", { name: "Undo" });
 
         await user.keyboard("{Alt>}{ArrowDown}{/Alt}");
@@ -1244,7 +1252,7 @@ const { makeCollection, makeNote } = fixturesModule,
 
       await runWithSetupModule(setupTest, async () => {
         const user = userEvent.setup(),
-          { container } = renderTableWithNotes(sampleFiveNotes());
+          { container } = renderTableWithNotes({ notes: sampleFiveNotes() });
 
         await screen.findByText("AAAA");
         await expectGappedSelectionMoveRefused(container, user);
@@ -1256,7 +1264,7 @@ const { makeCollection, makeNote } = fixturesModule,
 
       await runWithSetupModule(setupTest, async () => {
         const user = userEvent.setup(),
-          { container } = renderTableWithNotes(sampleFiveNotes());
+          { container } = renderTableWithNotes({ notes: sampleFiveNotes() });
 
         await screen.findByText("AAAA");
         await selectRangeAndMoveDown(container, user);
@@ -1371,7 +1379,7 @@ const { makeCollection, makeNote } = fixturesModule,
           { container } = renderTable();
 
         await screen.findByText("AAAA");
-        await focusAndMoveDown(container, user, "AAAA");
+        await focusAndMoveDown(container, user);
 
         // The optimistic move lands at once...
         expect(rowDenominations(container)).toStrictEqual([
@@ -1452,7 +1460,7 @@ const { makeCollection, makeNote } = fixturesModule,
 
       await runWithSetupModule(setupTest, async () => {
         const user = userEvent.setup(),
-          { container } = renderTableWithNotes(sampleFiveNotes());
+          { container } = renderTableWithNotes({ notes: sampleFiveNotes() });
 
         await screen.findByText("AAAA");
         await expectFirstRowMenuEdgeState(user);
@@ -1480,7 +1488,7 @@ const { makeCollection, makeNote } = fixturesModule,
 
       await runWithSetupModule(setupTest, async () => {
         const user = userEvent.setup(),
-          { container } = renderTableWithNotes(sampleFiveNotes());
+          { container } = renderTableWithNotes({ notes: sampleFiveNotes() });
 
         await screen.findByText("AAAA");
         await user.click(screen.getByLabelText("Select BBBB"));
@@ -1512,7 +1520,7 @@ const { makeCollection, makeNote } = fixturesModule,
 
       await runWithSetupModule(setupTest, async () => {
         const user = userEvent.setup(),
-          { container } = renderTableWithNotes(sampleFiveNotes());
+          { container } = renderTableWithNotes({ notes: sampleFiveNotes() });
 
         await screen.findByText("AAAA");
         await selectAndBulkMoveDown(container, user);
@@ -1548,7 +1556,7 @@ const { makeCollection, makeNote } = fixturesModule,
 
       await runWithSetupModule(setupTest, async () => {
         const user = userEvent.setup(),
-          { container } = renderTableWithNotes(sampleFiveNotes());
+          { container } = renderTableWithNotes({ notes: sampleFiveNotes() });
 
         await screen.findByText("AAAA");
         await user.click(screen.getByLabelText("Select AAAA"));
@@ -1593,7 +1601,7 @@ const { makeCollection, makeNote } = fixturesModule,
 
       await runWithSetupModule(setupTest, async () => {
         const user = userEvent.setup(),
-          { container } = renderTableWithNotes(sampleFiveNotes());
+          { container } = renderTableWithNotes({ notes: sampleFiveNotes() });
 
         await screen.findByText("AAAA");
         await user.click(screen.getByLabelText("Select DDDD"));
@@ -1658,7 +1666,9 @@ const { makeCollection, makeNote } = fixturesModule,
       expect.hasAssertions();
 
       await runWithSetupModule(setupTest, async () => {
-        const { container } = renderTableWithNotes(sampleFiveNotes());
+        const { container } = renderTableWithNotes({
+          notes: sampleFiveNotes(),
+        });
 
         await screen.findByText("AAAA");
         await burstMoveDown(container);
@@ -1691,7 +1701,7 @@ const { makeCollection, makeNote } = fixturesModule,
           { container, resolvers } = setupQueuedReorder();
 
         await screen.findByText("AAAA");
-        await focusAndMoveDown(container, user, "AAAA");
+        await focusAndMoveDown(container, user);
         await waitForReorderCall([2, 1, THIRD_NOTE_ID, FOURTH_NOTE_ID]);
         await queueSecondMove(user, container);
         await resolveQueuedReorderAndExpect(container, resolvers, [

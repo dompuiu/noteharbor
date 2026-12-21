@@ -67,14 +67,10 @@ const { makeImage, makeNote, makeShowcaseNode } = fixturesModule,
   },
   setup = function setup({
     initialEntry = "/showcases/1",
-    loading = false,
     nodes = buildNodes(),
-    siblingTrayNodeId,
   }: {
     initialEntry?: string;
-    loading?: boolean;
     nodes?: DomainTypes.ShowcaseNode[];
-    siblingTrayNodeId?: number;
   } = {}) {
     const section = document.createElement("section"),
       sectionReference = { current: section },
@@ -85,10 +81,10 @@ const { makeImage, makeNote, makeShowcaseNode } = fixturesModule,
         () => ({
           location: useLocation(),
           preview: useShowcasePreview({
-            loading,
+            loading: false,
             nodes,
             sectionRef: sectionReference,
-            siblingTrayNodeId,
+            siblingTrayNodeId: undefined,
           }),
         }),
         { wrapper },

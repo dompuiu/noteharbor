@@ -156,13 +156,16 @@ const { catalogEntryCaption, isCatalogEntry, nodeCatalogState } =
   noteLabel = function noteLabel(
     note: { catalog_number?: string } | undefined,
   ) {
-    return formatShowcaseCatalogNumber(note?.catalog_number, { compact: true });
+    return formatShowcaseCatalogNumber({
+      compact: true,
+      value: note?.catalog_number,
+    });
   },
   // A card's visible identity: the entry's own catalog metadata, never the
   // Primary Note, because the position and the record are independent.
   cardLabel = function cardLabel(node: DomainTypes.ShowcaseNode) {
     if (isCatalogEntry(node)) {
-      return catalogEntryCaption(node.entry);
+      return catalogEntryCaption({ entry: node.entry });
     }
     return showcaseNoteTitleParts(node.note).join(" · ") || "Untitled note";
   },

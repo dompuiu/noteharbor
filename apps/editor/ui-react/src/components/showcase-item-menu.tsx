@@ -95,13 +95,10 @@ const ItemMenuGlyph = function ItemMenuGlyph() {
             onKeyDown={(event) => {
               triggerProps.onKeyDown(event);
 
-              if (event.defaultPrevented) {
-                return;
-              }
-
               // Forward Tab moves into the photo's Show back control before the
               // Ownership footer, so Item actions always leads the card.
               if (
+                event.defaultPrevented ||
                 event.key !== "Tab" ||
                 event.shiftKey ||
                 event.ctrlKey ||

@@ -36,25 +36,26 @@ const ROW_HEIGHT = 43,
     return makeNote({ denomination, display_order: id, id });
   },
   requireNotesNote = function requireNotesNote(id: number): DomainTypes.Note {
-    const found = notesDatabase.find((entry) => entry.id === id);
+    const found = notesDatabase.notes.find((entry) => entry.id === id);
     if (!found) {
       throw new Error(`Missing note ${id}`);
     }
     return found;
   },
-  renderTable = function renderTable(onNoteCountChange = vi.fn()) {
-    const view = render(
-      <MemoryRouter initialEntries={["/catalog/collections/1/view"]}>
-        <NotesTable
-          collection={collections[0]}
-          collectionId={1}
-          collections={collections}
-          collectionsError=""
-          loadingCollections={false}
-          onNoteCountChange={onNoteCountChange}
-        />
-      </MemoryRouter>,
-    );
+  renderTable = function renderTable() {
+    const onNoteCountChange = vi.fn(),
+      view = render(
+        <MemoryRouter initialEntries={["/catalog/collections/1/view"]}>
+          <NotesTable
+            collection={collections[0]}
+            collectionId={1}
+            collections={collections}
+            collectionsError=""
+            loadingCollections={false}
+            onNoteCountChange={onNoteCountChange}
+          />
+        </MemoryRouter>,
+      );
 
     return { ...view, onNoteCountChange };
   },
@@ -83,7 +84,7 @@ const ROW_HEIGHT = 43,
       x: 0,
       y: 0,
     });
-    notesDatabase = [
+    notesDatabase.notes = [
       note(1, "AAAA"),
       note(2, "BBBB"),
       note(THIRD_NOTE_ID, "CCCC"),
@@ -91,7 +92,7 @@ const ROW_HEIGHT = 43,
   },
   stubNotesApi = function stubNotesApi() {
     vi.mocked(getNotes).mockImplementation(async () => ({
-      notes: notesDatabase.map((entry) => ({ ...entry })),
+      notes: notesDatabase.notes.map((entry) => ({ ...entry })),
     }));
     vi.mocked(getNote).mockImplementation(async (id) => ({
       note: { ...requireNotesNote(id) },
@@ -99,24 +100,31 @@ const ROW_HEIGHT = 43,
     vi.mocked(getTags).mockResolvedValue({ tags: [] });
     vi.mocked(createNote).mockImplementation(async (payload) => {
       const created = note(CREATED_NOTE_ID, payload.denomination || "NEW");
-      notesDatabase = [...notesDatabase, created];
+      notesDatabase.notes = [...notesDatabase.notes, created];
       return { note: created };
     });
     vi.mocked(deleteNote).mockImplementation(async (id) => {
       const removed = requireNotesNote(id);
-      notesDatabase = notesDatabase.filter((entry) => entry.id !== id);
+      notesDatabase.notes = notesDatabase.notes.filter(
+        (entry) => entry.id !== id,
+      );
       return { note: removed };
     });
     vi.mocked(moveNotes).mockImplementation(async ({ ids }) => {
-      const moved = notesDatabase.filter((entry) => ids.includes(entry.id));
-      notesDatabase = notesDatabase.filter((entry) => !ids.includes(entry.id));
+      const moved = notesDatabase.notes.filter((entry) =>
+        ids.includes(entry.id),
+      );
+      notesDatabase.notes = notesDatabase.notes.filter(
+        (entry) => !ids.includes(entry.id),
+      );
       return { notes: moved };
     });
     vi.mocked(reorderNotes).mockImplementation(async (order) => {
-      notesDatabase = order.map((id) => requireNotesNote(id));
-      return { notes: notesDatabase.map((entry) => ({ ...entry })) };
+      notesDatabase.notes = order.map((id) => requireNotesNote(id));
+      return { notes: notesDatabase.notes.map((entry) => ({ ...entry })) };
     });
-  };
+  },
+  notesDatabase: { notes: DomainTypes.Note[] } = { notes: [] };
 
 vi.mock("../../src/lib/api", () => ({
   default: {
@@ -160,8 +168,6 @@ vi.mock("../../src/lib/use-virtualizer", () => ({
     scrollToOffset: () => {},
   }),
 }));
-
-let notesDatabase: DomainTypes.Note[];
 
 class FakeResizeObserver {
   observe() {}

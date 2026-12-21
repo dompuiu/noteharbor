@@ -234,6 +234,14 @@ const { appendChildren, reorderNodeTree, updateNodeTree } = showcaseTreeModule,
           }
           return true;
         },
+        refreshPlacedShowcases =
+          async function refreshPlacedShowcases(): Promise<void> {
+            try {
+              await refreshShowcases?.();
+            } catch {
+              // The write is already committed; a lagging refresh is best-effort.
+            }
+          },
         placeCreated = async function placeCreated(
           parentId: number | undefined,
           afterId: number | undefined,
@@ -270,7 +278,7 @@ const { appendChildren, reorderNodeTree, updateNodeTree } = showcaseTreeModule,
 
             return reorderNodeTree(next, parentId, desired);
           });
-          refreshShowcases?.().catch(() => {});
+          void refreshPlacedShowcases();
         },
         // The write is already committed; a lagging pool must not read as a failure.
         refreshCategoryPool = async function refreshCategoryPool() {

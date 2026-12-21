@@ -45,26 +45,36 @@ const ROW_ESTIMATE = 64,
     // Row's own x position whether or not the list overflows.
     useEffect(() => {
       const measure = function measure() {
-        const list = listRef.current;
+          const list = listRef.current;
 
-        if (!list) {
-          return;
-        }
+          if (!list) {
+            return;
+          }
 
-        {
-          const width = Math.max(0, list.offsetWidth - list.clientWidth);
-          setScrollbarWidth((current) => {
-            if (current === width) {
-              return current;
-            }
-            return width;
-          });
-        }
-      };
+          {
+            const width = Math.max(0, list.offsetWidth - list.clientWidth);
+
+            setScrollbarWidth((current) => {
+              if (current === width) {
+                return current;
+              }
+              return width;
+            });
+          }
+        },
+        list = listRef.current;
 
       measure();
-      window.addEventListener("resize", measure);
-      return () => window.removeEventListener("resize", measure);
+
+      if (!list || typeof ResizeObserver === "undefined") {
+        return;
+      }
+
+      {
+        const observer = new ResizeObserver(measure);
+        observer.observe(list);
+        return () => observer.disconnect();
+      }
     }, [listRef, visible.length]);
 
     // A new filter or sort is a new list: jump back to the top so the window
@@ -145,19 +155,22 @@ const ROW_ESTIMATE = 64,
           rowVirtualizer.scrollToIndex(index, { align: "auto" });
         },
         focusRow = function focusRow(noteId: number): void {
-          const index = visible.findIndex((note) => note.id === noteId),
-            element = rowElementsReference.current.get(noteId);
+          const index = visible.findIndex((note) => note.id === noteId);
 
           if (index === -1) {
             return;
           }
 
-          if (!element) {
-            markPendingRow(noteId, index);
-            return;
-          }
+          {
+            const element = rowElementsReference.current.get(noteId);
 
-          doesActivateRow(noteId, element);
+            if (!element) {
+              markPendingRow(noteId, index);
+              return;
+            }
+
+            doesActivateRow(noteId, element);
+          }
         },
         registerRowElement = function registerRowElement(
           noteId: number,
@@ -334,11 +347,7 @@ const ROW_ESTIMATE = 64,
 
           const { target } = event;
 
-          if (!isRowCheckboxTarget(target)) {
-            return;
-          }
-
-          if (doesHandleRowMove(event)) {
+          if (!isRowCheckboxTarget(target) || doesHandleRowMove(event)) {
             return;
           }
 
@@ -392,11 +401,16 @@ const ROW_ESTIMATE = 64,
         shell?.addEventListener("scroll", updatePreviewPosition, {
           passive: true,
         });
-        window.addEventListener("resize", updatePreviewPosition);
+        let resizeObserver: ResizeObserver | undefined;
+
+        if (shell && typeof ResizeObserver !== "undefined") {
+          resizeObserver = new ResizeObserver(updatePreviewPosition);
+          resizeObserver.observe(shell);
+        }
 
         return () => {
           shell?.removeEventListener("scroll", updatePreviewPosition);
-          window.removeEventListener("resize", updatePreviewPosition);
+          resizeObserver?.disconnect();
         };
       }, [listRef, thumbPreview]);
 

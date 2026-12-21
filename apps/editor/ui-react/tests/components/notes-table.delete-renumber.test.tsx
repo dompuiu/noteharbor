@@ -48,13 +48,8 @@ vi.mock("../../src/lib/use-virtualizer", () => ({
 }));
 
 const { ROW_HEIGHT } = vi.hoisted(() => ({ ROW_HEIGHT: 43 })),
-  openRowMenu = async function openRowMenu(
-    user: UserEvent,
-    denomination: string,
-  ) {
-    await user.click(
-      screen.getByRole("button", { name: `Actions for ${denomination}` }),
-    );
+  openRowMenu = async function openRowMenu(user: UserEvent) {
+    await user.click(screen.getByRole("button", { name: "Actions for BBBB" }));
   },
   requireElement = function requireElement<T extends Element>(
     element: T | null | undefined,
@@ -115,7 +110,7 @@ const { ROW_HEIGHT } = vi.hoisted(() => ({ ROW_HEIGHT: 43 })),
       renderTable();
       await screen.findByText("BBBB");
 
-      await openRowMenu(user, "BBBB");
+      await openRowMenu(user);
       await user.click(screen.getByRole("menuitem", { name: "Edit" }));
       await screen.findByLabelText("Denomination");
       await user.click(screen.getByRole("button", { name: "Delete note" }));
@@ -157,7 +152,7 @@ const { ROW_HEIGHT } = vi.hoisted(() => ({ ROW_HEIGHT: 43 })),
 
         expect(idCells()).toStrictEqual(["1", "2", "3"]);
 
-        await openRowMenu(user, "BBBB");
+        await openRowMenu(user);
         await user.click(screen.getByRole("menuitem", { name: "Delete" }));
         await user.click(
           within(await screen.findByRole("dialog")).getByRole("button", {

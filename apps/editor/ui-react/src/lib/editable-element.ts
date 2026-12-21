@@ -41,11 +41,11 @@ const NON_TEXT_INPUT_TYPES = new Set([
       return false;
     }
 
-    if (element.closest(MODAL_SURFACE_SELECTOR)) {
-      return true;
-    }
-
-    if (element.tagName === "TEXTAREA" || element.tagName === "SELECT") {
+    if (
+      element.closest(MODAL_SURFACE_SELECTOR) ||
+      element.tagName === "TEXTAREA" ||
+      element.tagName === "SELECT"
+    ) {
       return true;
     }
 

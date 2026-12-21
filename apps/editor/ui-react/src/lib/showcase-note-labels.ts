@@ -13,10 +13,10 @@ interface ShowcaseNoteLabelSource {
   issue_date?: string;
 }
 
-const formatShowcaseCatalogNumber = function formatShowcaseCatalogNumber(
-    value?: unknown,
-    { compact = false }: { compact?: boolean } = {},
-  ): string {
+const formatShowcaseCatalogNumber = function formatShowcaseCatalogNumber({
+    compact = false,
+    value,
+  }: { compact?: boolean; value?: unknown } = {}): string {
     const trimmed = textValue(value ?? "").trim();
 
     if (!trimmed) {
@@ -43,7 +43,9 @@ const formatShowcaseCatalogNumber = function formatShowcaseCatalogNumber(
     note: ShowcaseNoteLabelSource | undefined,
   ): string[] {
     const denomination = String(note?.denomination ?? "").trim(),
-      catalogNumber = formatShowcaseCatalogNumber(note?.catalog_number),
+      catalogNumber = formatShowcaseCatalogNumber({
+        value: note?.catalog_number,
+      }),
       issueDate = String(note?.issue_date ?? "").trim();
 
     return [denomination, catalogNumber, issueDate].filter(Boolean);
@@ -55,8 +57,9 @@ const formatShowcaseCatalogNumber = function formatShowcaseCatalogNumber(
     note: ShowcaseNoteLabelSource | undefined,
     { compact = false }: { compact?: boolean } = {},
   ): string[] {
-    const catalogNumber = formatShowcaseCatalogNumber(note?.catalog_number, {
+    const catalogNumber = formatShowcaseCatalogNumber({
         compact,
+        value: note?.catalog_number,
       }),
       issueDate = String(note?.issue_date ?? "").trim(),
       denomination = String(note?.denomination ?? "").trim();

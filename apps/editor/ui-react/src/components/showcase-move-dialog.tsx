@@ -105,7 +105,11 @@ const { findNodeById, findNodeIdPath, findParentId, showcaseNodeLabel } =
         },
       ],
       walk = (level: DomainTypes.ShowcaseNode[] | undefined, depth: number) => {
-        for (const node of level ?? []) {
+        if (!level) {
+          return;
+        }
+
+        for (const node of level) {
           if (node.node_type !== "category" && node.node_type !== "grouping") {
             continue;
           }

@@ -339,12 +339,18 @@ const { ArchiveGlyph } = archiveGlyphsModule,
 
       // The first measurement runs before the browser has laid the panel out,
       // So take it once more on the next task.
-      const timer = setTimeout(updatePanelScrollFades, 0);
-      window.addEventListener("resize", updatePanelScrollFades);
+      const timer = setTimeout(updatePanelScrollFades, 0),
+        element = panelScrollReference.current;
+      let observer: ResizeObserver | undefined;
+
+      if (element && typeof ResizeObserver !== "undefined") {
+        observer = new ResizeObserver(updatePanelScrollFades);
+        observer.observe(element);
+      }
 
       return () => {
         clearTimeout(timer);
-        window.removeEventListener("resize", updatePanelScrollFades);
+        observer?.disconnect();
       };
     }, [
       archiveResult,

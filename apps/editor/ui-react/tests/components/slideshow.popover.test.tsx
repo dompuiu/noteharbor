@@ -17,6 +17,7 @@ const FRONT_1 = "/api/images/notes/1/front-full.jpg?v=1",
   FRONT_3 = "/api/images/notes/3/front-full.jpg?v=1",
   THUMB_3 = "/api/images/notes/3/front-thumbnail.jpg?v=1",
   CACHED_IMAGE_WIDTH = 800,
+  pendingDecodeState = { bySource: new Map<string | null, () => void>() },
   popover = function popover(
     overrides: Partial<ComponentProps<typeof ImagePopover>> = {},
   ) {
@@ -45,7 +46,7 @@ const FRONT_1 = "/api/images/notes/1/front-full.jpg?v=1",
   },
   finishDecode = async function finishDecode(source: string) {
     await act(async () => {
-      pendingDecodes.get(source)?.();
+      pendingDecodeState.bySource.get(source)?.();
     });
   },
   fullImage = function fullImage(): HTMLImageElement {
@@ -87,24 +88,20 @@ const FRONT_1 = "/api/images/notes/1/front-full.jpg?v=1",
   box = function box({
     width,
     height,
-    left = 0,
-    top = 0,
   }: {
     width: number;
     height: number;
-    left?: number;
-    top?: number;
   }): DOMRect {
     return {
-      bottom: top + height,
+      bottom: height,
       height,
-      left,
-      right: left + width,
+      left: 0,
+      right: width,
       toJSON: () => ({}),
-      top,
+      top: 0,
       width,
-      x: left,
-      y: top,
+      x: 0,
+      y: 0,
     };
   },
   measureImageBox = function measureImageBox(
@@ -138,15 +135,11 @@ const FRONT_1 = "/api/images/notes/1/front-full.jpg?v=1",
   measurePopoverWrap = function measurePopoverWrap({
     width,
     height,
-    left = 0,
-    top = 0,
   }: {
     width: number;
     height: number;
-    left?: number;
-    top?: number;
   }) {
-    imageWrap().getBoundingClientRect = () => box({ height, left, top, width });
+    imageWrap().getBoundingClientRect = () => box({ height, width });
   },
   measureStandardPlate = function measureStandardPlate(
     image: HTMLImageElement,
@@ -655,18 +648,18 @@ const FRONT_1 = "/api/images/notes/1/front-full.jpg?v=1",
     registerCleanup(() => {
       Reflect.deleteProperty(HTMLImageElement.prototype, "decode");
     });
-    pendingDecodes = new Map();
-    HTMLImageElement.prototype.decode = function decode() {
+    pendingDecodeState.bySource.clear();
+    HTMLImageElement.prototype.decode = function decode(
+      this: HTMLImageElement,
+    ): Promise<void> {
       const source = this.getAttribute("src");
-      return new Promise<void>((resolve) =>
-        pendingDecodes.set(source, resolve),
-      );
+      return new Promise<void>((resolve) => {
+        pendingDecodeState.bySource.set(source, resolve);
+      });
     };
   };
 
 // Off-screen decodes stay pending until the test settles them by source.
-
-let pendingDecodes: Map<string | null, () => void>;
 
 describe("image popover image loading", () => {
   describe("thumbnail while decoding", () => {
@@ -825,7 +818,7 @@ describe("image popover image loading", () => {
 
     await runWithSetupModule(setupTest, async () => {
       const source = "/api/images/notes/9/front-full.jpg?v=1",
-        warmed = preloadImage(source);
+        warmed = preloadImage({ source });
       Object.defineProperties(warmed, {
         complete: {
           configurable: true,

@@ -16,6 +16,7 @@ const FIRST_NOTE_ID = 10,
   SECOND_NOTE_ID = 20,
   THIRD_NOTE_ID = 30,
   COLLECTION_ID = 7,
+  SORT_KEY = "catalog_number",
   WRAP_INDEX_STEP = 10,
   PREVIEW_STEPS_BACK = -2,
   FAR_PREVIEW_INDEX = 99,
@@ -64,10 +65,9 @@ const FIRST_NOTE_ID = 10,
     },
   sortRouteAndExpectSearchIncludes = function sortRouteAndExpectSearchIncludes(
     result: ReturnType<typeof setup>["result"],
-    key: string,
     expectedParts: string[],
   ) {
-    act(() => result.current.route.handleSort(key));
+    act(() => result.current.route.handleSort(SORT_KEY));
 
     for (const part of expectedParts) {
       expect(result.current.location.search).toContain(part);
@@ -75,10 +75,9 @@ const FIRST_NOTE_ID = 10,
   },
   sortRouteAndExpectSearchExcludes = function sortRouteAndExpectSearchExcludes(
     result: ReturnType<typeof setup>["result"],
-    key: string,
     excludedParts: string[],
   ) {
-    act(() => result.current.route.handleSort(key));
+    act(() => result.current.route.handleSort(SORT_KEY));
 
     for (const part of excludedParts) {
       expect(result.current.location.search).not.toContain(part);
@@ -249,15 +248,12 @@ describe("useAllNotesRoute filters and sort", () => {
 
     changeCollectionAndExpectSearchIncludes(result, "", ["?sort=not-a-column"]);
     changeCollectionAndExpectSearchIncludes(result, "3", ["collection=3"]);
-    sortRouteAndExpectSearchIncludes(result, "catalog_number", [
+    sortRouteAndExpectSearchIncludes(result, [
       "sort=catalog_number",
       "dir=asc",
     ]);
-    sortRouteAndExpectSearchIncludes(result, "catalog_number", ["dir=desc"]);
-    sortRouteAndExpectSearchExcludes(result, "catalog_number", [
-      "sort=",
-      "dir=",
-    ]);
+    sortRouteAndExpectSearchIncludes(result, ["dir=desc"]);
+    sortRouteAndExpectSearchExcludes(result, ["sort=", "dir="]);
   });
 
   test("updates conditions, applies tag filters, clears and resets the view", () => {

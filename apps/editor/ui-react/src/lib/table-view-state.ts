@@ -156,22 +156,52 @@ const getDesktopTableStateBridge = function getDesktopTableStateBridge():
     key: string,
     value: DesktopTypes.TableStateRecord,
   ): void {
-    getDesktopTableStateBridge()
-      ?.setTableState(key, value)
-      .catch(() => {});
+    const bridge = getDesktopTableStateBridge();
+
+    if (!bridge) {
+      return;
+    }
+
+    void (async function writeDesktopState() {
+      try {
+        await bridge.setTableState(key, value);
+      } catch {
+        // Mirroring preferences is best effort.
+      }
+    })();
   },
   removeDesktopTableState = function removeDesktopTableState(
     key: string,
   ): void {
-    getDesktopTableStateBridge()
-      ?.removeTableState(key)
-      .catch(() => {});
+    const bridge = getDesktopTableStateBridge();
+
+    if (!bridge) {
+      return;
+    }
+
+    void (async function removeDesktopState() {
+      try {
+        await bridge.removeTableState(key);
+      } catch {
+        // Mirroring preferences is best effort.
+      }
+    })();
   },
   clearDesktopCollectionTableStates =
     function clearDesktopCollectionTableStates(): void {
-      getDesktopTableStateBridge()
-        ?.clearCollectionTableStates()
-        .catch(() => {});
+      const bridge = getDesktopTableStateBridge();
+
+      if (!bridge) {
+        return;
+      }
+
+      void (async function clearDesktopStates() {
+        try {
+          await bridge.clearCollectionTableStates();
+        } catch {
+          // Mirroring preferences is best effort.
+        }
+      })();
     },
   tableViewStateModule = {
     clearDesktopCollectionTableStates,

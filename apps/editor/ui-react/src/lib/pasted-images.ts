@@ -143,14 +143,17 @@ const PASTED_IMAGE_JPEG_QUALITY = 0.92,
       return file;
     }
 
-    const createImageBitmapFunction = resolveCreateImageBitmap(dependencies),
-      createCanvas = dependencies.createCanvas ?? defaultCreateCanvas;
+    const createImageBitmapFunction = resolveCreateImageBitmap(dependencies);
 
     if (typeof createImageBitmapFunction !== "function") {
       return file;
     }
 
-    return tryConvertPastedImage(file, createImageBitmapFunction, createCanvas);
+    return tryConvertPastedImage(
+      file,
+      createImageBitmapFunction,
+      dependencies.createCanvas ?? defaultCreateCanvas,
+    );
   },
   pastedImagesModule = {
     normalizePastedImageFile,

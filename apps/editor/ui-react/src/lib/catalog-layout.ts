@@ -101,32 +101,35 @@ const SHOWCASE_CATALOG_LAYOUT_STORAGE_KEY = "noteharbor.showcaseCatalogLayout",
       }
 
       let isCancelled = false;
-      bridge
-        .getShowcaseCatalogLayout()
-        .then((value) => {
-          if (isCancelled) {
-            return;
-          }
-          // A change made before hydration finished wins over the stored value.
-          if (value == undefined) {
-            return;
-          }
-
-          const normalized = normalizeCatalogLayout(value);
-          if (
-            catalogLayoutReference.current ===
-              initialCatalogLayoutReference.current &&
-            normalized !== catalogLayoutReference.current
-          ) {
-            setCatalogLayout(normalized);
-          }
-        })
-        .catch(() => {})
-        .finally(() => {
-          if (!isCancelled) {
-            desktopReadyReference.current = true;
-          }
-        });
+      {
+        const hydrateCatalogLayout =
+          async function hydrateCatalogLayout(): Promise<void> {
+            try {
+              const value = await bridge.getShowcaseCatalogLayout();
+              if (isCancelled || value == undefined) {
+                return;
+              }
+              // A change made before hydration finished wins over the stored value.
+              {
+                const normalized = normalizeCatalogLayout(value);
+                if (
+                  catalogLayoutReference.current ===
+                    initialCatalogLayoutReference.current &&
+                  normalized !== catalogLayoutReference.current
+                ) {
+                  setCatalogLayout(normalized);
+                }
+              }
+            } catch {
+              // A missing bridge or failed read leaves the local layout in place.
+            } finally {
+              if (!isCancelled) {
+                desktopReadyReference.current = true;
+              }
+            }
+          };
+        void hydrateCatalogLayout();
+      }
 
       return () => {
         isCancelled = true;
@@ -135,10 +138,25 @@ const SHOWCASE_CATALOG_LAYOUT_STORAGE_KEY = "noteharbor.showcaseCatalogLayout",
 
     useEffect(() => {
       writeStoredCatalogLayout(catalogLayout);
-      if (desktopReadyReference.current) {
-        getDesktopCatalogLayoutBridge()
-          ?.setShowcaseCatalogLayout(catalogLayout)
-          .catch(() => {});
+      if (!desktopReadyReference.current) {
+        return;
+      }
+
+      const bridge = getDesktopCatalogLayoutBridge();
+      if (!bridge) {
+        return;
+      }
+
+      {
+        const persistCatalogLayout =
+          async function persistCatalogLayout(): Promise<void> {
+            try {
+              await bridge.setShowcaseCatalogLayout(catalogLayout);
+            } catch {
+              // A missing bridge or failed write leaves the stored layout unchanged.
+            }
+          };
+        void persistCatalogLayout();
       }
     }, [catalogLayout]);
 

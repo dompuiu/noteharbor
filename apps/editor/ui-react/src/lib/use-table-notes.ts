@@ -43,6 +43,30 @@ interface UseNotesCountEffectOptions {
 const { errorMessage } = errorsModule,
   { getNotes } = apiModule,
   { reportConnectionFailure } = connectionModule,
+  handleNotesLoadFailure = function handleNotesLoadFailure({
+    fetchError,
+    isActive,
+    setLoadError,
+  }: {
+    fetchError: unknown;
+    isActive: boolean;
+    setLoadError: Dispatch<SetStateAction<string>>;
+  }): void {
+    if (!isActive) {
+      return;
+    }
+
+    // An unreachable server or database is the shell's card, not this
+    // Table's: hand it up and paint no second "Couldn't load" panel, which
+    // Would hide the one recovery that also reconnects every other screen.
+    const error = fetchError as ApiTypes.ApiError;
+
+    if (reportConnectionFailure(error.reason)) {
+      return;
+    }
+
+    setLoadError(errorMessage(error));
+  },
   useNotesState = function useNotesState({
     collectionId,
     loadingCollections,
@@ -105,33 +129,24 @@ const { errorMessage } = errorsModule,
       // Must not read that stale list as the destination's.
       notesCollectionIdReference.current = undefined;
 
-      getNotes(collectionId)
-        .then((notesPayload) => {
-          if (isActive) {
-            showNotes(notesPayload.notes, collectionId);
-          }
-        })
-        .catch((fetchError) => {
-          if (!isActive) {
-            return;
-          }
+      const loadCollectionNotes =
+        async function loadCollectionNotes(): Promise<void> {
+          try {
+            const notesPayload = await getNotes(collectionId);
 
-          // An unreachable server or database is the shell's card, not this
-          // Table's: hand it up and paint no second "Couldn't load" panel, which
-          // Would hide the one recovery that also reconnects every other screen.
-          const error = fetchError as ApiTypes.ApiError;
-
-          if (reportConnectionFailure(error.reason)) {
-            return;
+            if (isActive) {
+              showNotes(notesPayload.notes, collectionId);
+            }
+          } catch (fetchError) {
+            handleNotesLoadFailure({ fetchError, isActive, setLoadError });
+          } finally {
+            if (isActive) {
+              setLoading(false);
+            }
           }
+        };
 
-          setLoadError(errorMessage(error));
-        })
-        .finally(() => {
-          if (isActive) {
-            setLoading(false);
-          }
-        });
+      void loadCollectionNotes();
 
       return () => {
         isActive = false;

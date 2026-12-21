@@ -92,40 +92,32 @@ vi.mock("../../src/lib/use-virtualizer", () => ({
     rect = function rect({
       top = 0,
       bottom = DEFAULT_RECT_BOTTOM,
-      left = 0,
-      right = DEFAULT_RECT_RIGHT,
     }: {
       top?: number;
       bottom?: number;
-      left?: number;
-      right?: number;
     } = {}) {
       return {
         bottom,
         height: bottom - top,
-        left,
-        right,
+        left: 0,
+        right: DEFAULT_RECT_RIGHT,
         toJSON: () => ({}),
         top,
-        width: right - left,
-        x: left,
+        width: DEFAULT_RECT_RIGHT,
+        x: 0,
         y: top,
       } as DOMRect;
     },
     makeShell = function makeShell({
       bounds = rect(),
-      clientHeight = DEFAULT_SHELL_CLIENT_HEIGHT,
-      offsetWidth = DEFAULT_SHELL_OFFSET_WIDTH,
     }: {
       bounds?: DOMRect;
-      clientHeight?: number;
-      offsetWidth?: number;
     } = {}) {
       const shell = document.createElement("div");
       Object.defineProperties(shell, {
         clientHeight: {
           configurable: true,
-          value: clientHeight,
+          value: DEFAULT_SHELL_CLIENT_HEIGHT,
         },
         clientWidth: {
           configurable: true,
@@ -133,7 +125,7 @@ vi.mock("../../src/lib/use-virtualizer", () => ({
         },
         offsetWidth: {
           configurable: true,
-          value: offsetWidth,
+          value: DEFAULT_SHELL_OFFSET_WIDTH,
         },
       });
       shell.scrollTop = 0;
@@ -292,7 +284,7 @@ vi.mock("../../src/lib/use-virtualizer", () => ({
       expect.hasAssertions();
 
       await runWithSetupModule(setupTest, async () => {
-        const list = makeShell({ offsetWidth: DEFAULT_SHELL_OFFSET_WIDTH });
+        const list = makeShell();
         {
           const { result } = setup({ list });
 
@@ -455,7 +447,7 @@ vi.mock("../../src/lib/use-virtualizer", () => ({
       expect.hasAssertions();
 
       await runWithSetupModule(setupTest, async () => {
-        const list = makeShell({ clientHeight: DEFAULT_SHELL_CLIENT_HEIGHT }),
+        const list = makeShell(),
           first = makeRow(rect({ bottom: 160, top: 120 })),
           second = makeRow(rect({ bottom: 200, top: 160 })),
           click = vi.fn();

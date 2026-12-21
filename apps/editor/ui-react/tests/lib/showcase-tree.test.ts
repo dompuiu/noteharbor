@@ -103,14 +103,11 @@ const {
       category(TOP_CATEGORY_ID),
     ];
   },
-  entryNode = function entryNode(
-    id: number,
-    { catalogNumber = "22a" }: { catalogNumber?: string } = {},
-  ): DomainTypes.ShowcaseNode {
+  entryNode = function entryNode(id: number): DomainTypes.ShowcaseNode {
     return makeShowcaseNode({
       children: [],
       entry: makeCatalogEntry({
-        catalog_number: catalogNumber,
+        catalog_number: "22a",
         denomination: "20 lei",
         issue_date: "1877",
         source: "Pick catalog",
@@ -652,15 +649,15 @@ describe("catalogEntryCaption", () => {
       issue_date: "03/12/1915",
     };
 
-    expect(catalogEntryCaption(entry)).toBe("Pick 17 · 03/12/1915 · 1 Leu");
-    expect(catalogEntryCaption(entry, { compact: true })).toBe(
+    expect(catalogEntryCaption({ entry })).toBe("Pick 17 · 03/12/1915 · 1 Leu");
+    expect(catalogEntryCaption({ compact: true, entry })).toBe(
       "P17 · 03/12/1915 · 1 Leu",
     );
   });
 
   test("falls back to the identity when the entry carries no details", () => {
     expect.hasAssertions();
-    expect(catalogEntryCaption({})).toBe("Unidentified");
+    expect(catalogEntryCaption({ entry: {} })).toBe("Unidentified");
     expect(catalogEntryCaption()).toBe("Unidentified");
   });
 });

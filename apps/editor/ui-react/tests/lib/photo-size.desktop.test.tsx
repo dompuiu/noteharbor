@@ -33,7 +33,7 @@ describe("usePhotoSize in the desktop app", () => {
         getShowcasePhotoSize: vi.fn().mockResolvedValue("large"),
         setShowcasePhotoSize: vi.fn().mockResolvedValue("large"),
       };
-      globalThis.noteHarborDesktop = bridge;
+      vi.stubGlobal("noteHarborDesktop", bridge);
 
       render(<TestHarness />);
 
@@ -54,7 +54,7 @@ describe("usePhotoSize in the desktop app", () => {
           getShowcasePhotoSize: vi.fn().mockResolvedValue("small"),
           setShowcasePhotoSize: vi.fn().mockResolvedValue("small"),
         };
-      globalThis.noteHarborDesktop = bridge;
+      vi.stubGlobal("noteHarborDesktop", bridge);
 
       render(<TestHarness />);
       await waitFor(() =>

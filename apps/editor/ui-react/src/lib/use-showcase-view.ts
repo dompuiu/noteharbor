@@ -201,11 +201,11 @@ const { CARD_FILTERS, findNodeById, showcaseCardSelector, showcaseMeterAria } =
     // A `?node=` that no longer resolves falls back to the root, keeping the
     // Editor hash beside it.
     useEffect(() => {
-      if (loading || !entryNode) {
-        return;
-      }
-
-      if (findNodeIdPath(nodes, Number(entryNode)).length > 0) {
+      if (
+        loading ||
+        !entryNode ||
+        findNodeIdPath(nodes, Number(entryNode)).length > 0
+      ) {
         return;
       }
 

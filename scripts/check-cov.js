@@ -274,9 +274,9 @@ const functions = {
     measureReport: function measureReport() {
       // Members must rebuild here too: their instrumented binaries embed this
       // Worktree's paths.
-      const cleaned = cleanWorkspaceMembers(
-        coverageEnvironment(LLVM_TARGET_PATH),
-      );
+      const cleaned = cleanWorkspaceMembers({
+        environment: coverageEnvironment(LLVM_TARGET_PATH),
+      });
       if (cleaned !== 0) {
         throw new Error("could not clean workspace members");
       }
@@ -343,7 +343,8 @@ const functions = {
         entry.sourceLines += fileLineCount(file);
         modules.set(filename, entry);
       }
-      return [...modules.values()]
+      return modules
+        .values()
         .filter((file) => file.sourceLines > PER_FILE_MIN_LINES)
         .map((file) => ({
           count: file.count,
@@ -351,7 +352,8 @@ const functions = {
           filename: file.filename.replace(/.*server-rust\//, ""),
           percent: linePercent(file),
         }))
-        .filter((file) => file.percent < PER_FILE_FLOOR);
+        .filter((file) => file.percent < PER_FILE_FLOOR)
+        .toArray();
     },
     /**
     @param {Array<{ drop: number, floorOk: boolean, ratchetOk: boolean, row: CoverageRow }>} outcomes

@@ -52,10 +52,10 @@ const functions = {
     @returns {void}
     */
     shutdown: function shutdown(code) {
-      if (isShuttingDown) {
+      if (state.isShuttingDown) {
         return;
       }
-      isShuttingDown = true;
+      state.isShuttingDown = true;
       process.exitCode = code;
       const pending = [...children];
       for (const child of pending) {
@@ -128,9 +128,12 @@ const functions = {
   }),
   // A pane closing sends SIGHUP to the shell's process group; without a listener
   // Node would exit immediately and leave the detached children running.
-  signals = { SIGHUP: 129, SIGINT: 130, SIGQUIT: 131, SIGTERM: 143 };
-let isShuttingDown = false,
-  /** @type {string | undefined} */ apiPort;
+  signals = { SIGHUP: 129, SIGINT: 130, SIGQUIT: 131, SIGTERM: 143 },
+  state =
+    /** @type {{ apiPort: string | undefined, isShuttingDown: boolean }} */ ({
+      apiPort: undefined,
+      isShuttingDown: false,
+    });
 
 /** @type {import("node:stream").Readable} */ (server.stderr).pipe(
   process.stderr,
@@ -139,18 +142,18 @@ let isShuttingDown = false,
 lines.on("line", (line) => {
   console.log(line);
   const match = /Server listening on https?:\/\/\S+:(?<port>\d+)/.exec(line);
-  if (!match || apiPort) {
+  if (!match || state.apiPort) {
     return;
   }
 
-  apiPort = match[1];
+  state.apiPort = match[1];
 
   {
     const ui = start("pnpm", ["--filter", "editor_ui_react", "dev"], {
-      env: { NOTE_HARBOR_API_PORT: apiPort },
+      env: { NOTE_HARBOR_API_PORT: state.apiPort },
     });
     ui.on("exit", (code, signal) => {
-      if (isShuttingDown) {
+      if (state.isShuttingDown) {
         return;
       }
       console.error(`[dev] UI exited (${signal ?? code})`);
@@ -164,10 +167,10 @@ lines.on("line", (line) => {
 });
 
 server.on("exit", (code, signal) => {
-  if (isShuttingDown) {
+  if (state.isShuttingDown) {
     return;
   }
-  if (!apiPort) {
+  if (!state.apiPort) {
     console.error("[dev] the server exited before reporting a port");
   }
   let exitStatus = 0;

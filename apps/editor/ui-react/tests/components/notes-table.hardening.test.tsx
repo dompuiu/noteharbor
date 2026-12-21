@@ -454,7 +454,7 @@ vi.mock("../../src/lib/use-virtualizer", () => ({
           await chooseFilterField(user, "Denomination");
           await user.type(
             screen.getByRole("searchbox", { name: "Filter Denomination" }),
-            `${longValue}{Enter}`,
+            String.raw`${longValue}{Enter}`,
           );
 
           // The chip clips to the rail, so the tooltip is the only place the whole

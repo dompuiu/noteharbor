@@ -1,40 +1,49 @@
 import { readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 
-const stylesDirection = path.join(process.cwd(), "src", "styles"),
-  // The feature files concatenate in the order main.tsx imports them, so a
-  // Static assertion searches the same cascade the app ships. Reading the order
-  // From main.tsx keeps the two lists from drifting apart.
-  main = readFileSync(path.join(process.cwd(), "src", "main.tsx"), "utf8"),
-  STYLE_FILES = [
-    ...main.matchAll(/^import ['"]\.\/styles\/(?<file>.+\.css)['"];$/gm),
-  ].map((match) => match[1]),
-  onDisk = readdirSync(stylesDirection).filter((file) => file.endsWith(".css")),
-  notImported = onDisk.filter((file) => !STYLE_FILES.includes(file)),
-  missing = STYLE_FILES.filter((file) => !onDisk.includes(file)),
-  sources = STYLE_FILES.map((file) => {
-    const source = readFileSync(path.join(stylesDirection, file), "utf8");
+const stylesSourceModule = (function loadStylesSource() {
+  const stylesDirection = path.join(process.cwd(), "src", "styles"),
+    // The feature files concatenate in the order main.tsx imports them, so a
+    // Static assertion searches the same cascade the app ships. Reading the order
+    // From main.tsx keeps the two lists from drifting apart.
+    main = readFileSync(path.join(process.cwd(), "src", "main.tsx"), "utf8"),
+    STYLE_FILES = Array.from(
+      main.matchAll(/^import ['"]\.\/styles\/(?<file>.+\.css)['"];$/gm),
+      (match) => match[1],
+    ),
+    onDisk = readdirSync(stylesDirection).filter((file) =>
+      file.endsWith(".css"),
+    ),
+    notImported = onDisk.filter((file) => !STYLE_FILES.includes(file)),
+    missing = STYLE_FILES.filter((file) => !onDisk.includes(file));
 
-    if (!source.endsWith("\n")) {
-      throw new Error(`Expected src/styles/${file} to end with a newline`);
-    }
+  if (STYLE_FILES.length === 0) {
+    throw new Error("Expected main.tsx to import the styles feature files");
+  }
 
-    return source;
-  }),
-  styles = sources.join(""),
-  stylesSourceModule = {
-    STYLE_FILES,
-    styles,
-  };
+  if (notImported.length > 0 || missing.length > 0) {
+    throw new Error(
+      `src/styles and main.tsx disagree: not imported ${notImported.join(", ")}; missing ${missing.join(", ")}`,
+    );
+  }
 
-if (STYLE_FILES.length === 0) {
-  throw new Error("Expected main.tsx to import the styles feature files");
-}
+  {
+    const sources = STYLE_FILES.map((file) => {
+        const source = readFileSync(path.join(stylesDirection, file), "utf8");
 
-if (notImported.length > 0 || missing.length > 0) {
-  throw new Error(
-    `src/styles and main.tsx disagree: not imported ${notImported.join(", ")}; missing ${missing.join(", ")}`,
-  );
-}
+        if (!source.endsWith("\n")) {
+          throw new Error(`Expected src/styles/${file} to end with a newline`);
+        }
+
+        return source;
+      }),
+      styles = sources.join("");
+
+    return {
+      STYLE_FILES,
+      styles,
+    };
+  }
+})();
 
 export default stylesSourceModule;

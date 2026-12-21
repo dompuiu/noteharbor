@@ -15,8 +15,12 @@ describe("useWindowShortcuts", () => {
     const calls: string[] = [];
     renderHook(() =>
       useWindowShortcuts([
-        () => calls.push("first"),
-        () => calls.push("second"),
+        () => {
+          calls.push("first");
+        },
+        () => {
+          calls.push("second");
+        },
       ]),
     );
 
@@ -30,7 +34,12 @@ describe("useWindowShortcuts", () => {
 
     const seen: string[] = [],
       { rerender } = renderHook(
-        ({ label }) => useWindowShortcuts([() => seen.push(label)]),
+        ({ label }) =>
+          useWindowShortcuts([
+            () => {
+              seen.push(label);
+            },
+          ]),
         { initialProps: { label: "before" } },
       );
 

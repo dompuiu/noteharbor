@@ -17,6 +17,15 @@ interface PreloadOptions {
   priority?: FetchPriority;
 }
 
+interface PreloadImageOptions extends PreloadOptions {
+  source?: unknown;
+}
+
+interface GetPreloadedImageOptions {
+  cache?: CacheKind;
+  source?: unknown;
+}
+
 interface PreloadHookOptions extends PreloadOptions {
   delay?: number;
 }
@@ -55,7 +64,7 @@ const resolveCacheKind = function resolveCacheKind(
     rememberImage(source, cached, kind);
 
     if (isDecode) {
-      decodeInBackground(cached);
+      void decodeInBackground(cached);
     }
 
     return cached;
@@ -91,7 +100,7 @@ const resolveCacheKind = function resolveCacheKind(
     rememberImage(src, image, kind);
 
     if (decode) {
-      decodeInBackground(image);
+      void decodeInBackground(image);
     }
 
     return image;
@@ -131,17 +140,23 @@ const resolveCacheKind = function resolveCacheKind(
       }
     }
   },
-  decodeInBackground = function decodeInBackground(
+  decodeInBackground = async function decodeInBackground(
     image: HTMLImageElement | undefined,
-  ): void {
+  ): Promise<void> {
     if (typeof image?.decode === "function") {
-      image.decode().catch(() => {});
+      try {
+        await image.decode();
+      } catch {
+        // A failed decode is harmless; the cached element stays reusable.
+      }
     }
   },
-  preloadImage = function preloadImage(
-    source?: unknown,
-    { cache = "full", decode = false, priority = "low" }: PreloadOptions = {},
-  ): HTMLImageElement | undefined {
+  preloadImage = function preloadImage({
+    cache = "full",
+    decode = false,
+    priority = "low",
+    source,
+  }: PreloadImageOptions = {}): HTMLImageElement | undefined {
     if (!source || typeof source !== "string" || typeof Image === "undefined") {
       return;
     }
@@ -159,16 +174,18 @@ const resolveCacheKind = function resolveCacheKind(
     srcs: readonly unknown[] | undefined,
     options?: PreloadOptions,
   ): void {
-    for (const source of srcs ?? []) {
-      preloadImage(source, options);
+    const sources = srcs ?? [];
+
+    for (const source of sources) {
+      preloadImage({ ...options, source });
     }
   },
   // The live element for an already-warmed URL, so a caller can skip a second
   // Probe and decode when the frame is ready to paint.
-  getPreloadedImage = function getPreloadedImage(
-    source?: unknown,
-    { cache = "full" }: { cache?: CacheKind } = {},
-  ): HTMLImageElement | undefined {
+  getPreloadedImage = function getPreloadedImage({
+    cache = "full",
+    source,
+  }: GetPreloadedImageOptions = {}): HTMLImageElement | undefined {
     if (!source || typeof source !== "string") {
       return;
     }

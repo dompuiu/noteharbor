@@ -35,8 +35,8 @@ const { countNoteNodes, findNodeById, findNodeIdPath } = showcaseTreeModule,
     nodes: DomainTypes.ShowcaseNode[] | undefined,
   ): ShowcasePreviewNote[] {
     const out: ShowcasePreviewNote[] = [],
-      walk = function walk(list: DomainTypes.ShowcaseNode[] | undefined) {
-        for (const node of list ?? []) {
+      walk = function walk(list: DomainTypes.ShowcaseNode[]) {
+        for (const node of list) {
           if (node.node_type === "note") {
             if (node.note) {
               out.push({ nodeId: node.id, note: node.note });
@@ -57,7 +57,7 @@ const { countNoteNodes, findNodeById, findNodeIdPath } = showcaseTreeModule,
         }
       };
 
-    walk(nodes);
+    walk(nodes ?? []);
     return out;
   },
   fullSource = function fullSource(
@@ -96,9 +96,10 @@ const { countNoteNodes, findNodeById, findNodeIdPath } = showcaseTreeModule,
   getSiblingPreviewItems = function getSiblingPreviewItems(
     notes: DomainTypes.Note[] | undefined,
   ): ShowcasePreviewItem[] {
-    const items: ShowcasePreviewItem[] = [];
+    const items: ShowcasePreviewItem[] = [],
+      availableNotes = notes ?? [];
 
-    for (const note of notes ?? []) {
+    for (const note of availableNotes) {
       items.push(...previewItemsForNote(note.id, note));
     }
 

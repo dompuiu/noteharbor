@@ -14,10 +14,7 @@ const { emptyTableRoute } = tableRouteModule,
   route = function route(overrides: Partial<TableRoute> = {}): TableRoute {
     return { ...emptyTableRoute(), ...overrides };
   },
-  setup = function setup(
-    initialRoute: TableRoute,
-    overrides: Record<string, unknown> = {},
-  ) {
+  setup = function setup(initialRoute: TableRoute) {
     const navigate = vi.fn(),
       options = {
         collectionId: 1,
@@ -33,7 +30,6 @@ const { emptyTableRoute } = tableRouteModule,
         setActiveNoteId: vi.fn(),
         sortDirection: "asc" as const,
         sortKey: undefined,
-        ...overrides,
       },
       { result, rerender, unmount } = renderHook(
         (properties: { currentRoute: TableRoute }) =>

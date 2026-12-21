@@ -7,27 +7,17 @@ import runWithSetupModule from "../support/run-with-setup";
 import useShowcaseReorder from "../../src/lib/showcase-reorder";
 
 const { makeShowcaseNode } = fixturesModule,
-  rect = function rect({
-    left = 0,
-    top = 0,
-    width = DEFAULT_RECT_WIDTH,
-    height = DEFAULT_RECT_HEIGHT,
-  }: {
-    left?: number;
-    top?: number;
-    width?: number;
-    height?: number;
-  } = {}) {
+  rect = function rect() {
     return {
-      bottom: top + height,
-      height,
-      left,
-      right: left + width,
+      bottom: DEFAULT_RECT_HEIGHT,
+      height: DEFAULT_RECT_HEIGHT,
+      left: 0,
+      right: DEFAULT_RECT_WIDTH,
       toJSON: () => ({}),
-      top,
-      width,
-      x: left,
-      y: top,
+      top: 0,
+      width: DEFAULT_RECT_WIDTH,
+      x: 0,
+      y: 0,
     } as DOMRect;
   },
   dragEvent = function dragEvent({
@@ -68,9 +58,9 @@ const { makeShowcaseNode } = fixturesModule,
       ...overrides,
     });
   },
-  advance = function advance(ms: number) {
+  advance = function advance() {
     act(() => {
-      vi.advanceTimersByTime(ms);
+      vi.advanceTimersByTime(DRAWER_SPRING_DELAY_MS);
     });
   },
   THIRD_NODE_ID = 3,
@@ -130,7 +120,7 @@ const { makeShowcaseNode } = fixturesModule,
     result: { current: ReturnType<typeof useShowcaseReorder> },
     nodeId: number,
   ): void {
-    advance(DRAWER_SPRING_DELAY_MS);
+    advance();
 
     expect(result.current.drawerId).toBe(nodeId);
   },
@@ -230,7 +220,7 @@ const { makeShowcaseNode } = fixturesModule,
     current: ReturnType<typeof useShowcaseReorder>;
   }): void {
     containerDragOver(result, CONTAINER_CLIENT_X, FIFTH_NODE_ID);
-    advance(DRAWER_SPRING_DELAY_MS);
+    advance();
 
     expect(result.current.drawerId).toBe(FIFTH_NODE_ID);
   },
@@ -255,13 +245,12 @@ const { makeShowcaseNode } = fixturesModule,
   armContainerDrawer = function armContainerDrawer(
     result: { current: ReturnType<typeof useShowcaseReorder> },
     dragNodeId: number,
-    containerId: number,
   ): void {
     act(() => {
       result.current.handleDragStart(dragEvent(), dragNodeId);
     });
-    containerDragOver(result, CONTAINER_CLIENT_X, containerId);
-    advance(DRAWER_SPRING_DELAY_MS);
+    containerDragOver(result, CONTAINER_CLIENT_X, FIFTH_NODE_ID);
+    advance();
   },
   drawerRowDragOver = function drawerRowDragOver(
     result: { current: ReturnType<typeof useShowcaseReorder> },
@@ -330,7 +319,7 @@ const { makeShowcaseNode } = fixturesModule,
     clientY: number,
     childId: number,
   ): void {
-    armContainerDrawer(result, 1, FIFTH_NODE_ID);
+    armContainerDrawer(result, 1);
     act(() => {
       result.current.handleDrawerDrop(dragEvent({ clientY }), childId, {
         children: nodes,
@@ -341,7 +330,7 @@ const { makeShowcaseNode } = fixturesModule,
   armAndDropDrawerSurface = function armAndDropDrawerSurface(result: {
     current: ReturnType<typeof useShowcaseReorder>;
   }): void {
-    armContainerDrawer(result, 1, FIFTH_NODE_ID);
+    armContainerDrawer(result, 1);
     act(() => {
       result.current.handleDrawerSurfaceDrop(dragEvent(), {
         children: nodes,
@@ -363,7 +352,7 @@ const { makeShowcaseNode } = fixturesModule,
     });
     scroller.style.overflowY = "auto";
     scroller.scrollBy = scrollBy;
-    scroller.getBoundingClientRect = () => rect({ height: 100, top: 0 });
+    scroller.getBoundingClientRect = () => rect();
     return { scrollBy, scroller };
   },
   stubWindowAutoScroll = function stubWindowAutoScroll(): ReturnType<
@@ -606,7 +595,7 @@ describe("useShowcaseReorder drawers and drops", () => {
           useShowcaseReorder({ nodes: [grouping, ...nodes], onMove }),
         );
 
-      armContainerDrawer(result, 2, FIFTH_NODE_ID);
+      armContainerDrawer(result, 2);
       expectDrawerRowDragTargets(result);
 
       surfaceAndIntoDragOver(result);

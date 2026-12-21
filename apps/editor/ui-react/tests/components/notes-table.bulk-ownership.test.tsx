@@ -30,18 +30,18 @@ var { makeCollection, makeNote } = fixturesModule,
       y: 0,
     });
 
-    notesDatabase = [
+    notesDatabase.notes = [
       note(1, "AAAA"),
       note(2, "BBBB"),
       note(THIRD_NOTE_ID, "CCCC"),
     ];
 
     vi.mocked(getNotes).mockImplementation(async () => ({
-      notes: [...notesDatabase],
+      notes: [...notesDatabase.notes],
     }));
     vi.mocked(updateNotesOwned).mockImplementation(
       async (collectionId: number, ids: number[], isOwned: boolean) => {
-        notesDatabase = notesDatabase.map((entry) => {
+        notesDatabase.notes = notesDatabase.notes.map((entry) => {
           if (ids.includes(entry.id)) {
             return { ...entry, owned: isOwned };
           }
@@ -50,7 +50,7 @@ var { makeCollection, makeNote } = fixturesModule,
 
         return {
           notes: ids.flatMap((id) =>
-            notesDatabase.filter((entry) => entry.id === id),
+            notesDatabase.notes.filter((entry) => entry.id === id),
           ),
         };
       },
@@ -72,6 +72,7 @@ const ROW_HEIGHT = 43,
   CHAR_WIDTH_PX = 7,
   THIRD_NOTE_ID = 3,
   SELECTED_NOTE_COUNT = 3,
+  notesDatabase: { notes: DomainTypes.Note[] } = { notes: [] },
   collections = [
     makeCollection({ id: 1, name: "Test" }),
     makeCollection({ id: 2, name: "Other" }),
@@ -194,7 +195,7 @@ const ROW_HEIGHT = 43,
         screen.findByText("Marked 3 notes as owned"),
       ).resolves.toBeInTheDocument();
       expect(getNotes).toHaveBeenCalledTimes(2);
-      expect(notesDatabase.every((entry) => entry.owned)).toBe(true);
+      expect(notesDatabase.notes.every((entry) => entry.owned)).toBe(true);
       expect(
         screen.queryByRole("dialog", { name: "Ownership" }),
       ).not.toBeInTheDocument();
@@ -247,8 +248,6 @@ vi.mock("../../src/lib/use-virtualizer", () => ({
   }),
 }));
 
-let notesDatabase: DomainTypes.Note[] = [];
-
 class FakeResizeObserver {
   observe() {}
   unobserve() {}
@@ -285,7 +284,7 @@ describe("bulk ownership from the selection bar", () => {
     expect.hasAssertions();
 
     await runWithSetupModule(setupTest, async () => {
-      notesDatabase = [
+      notesDatabase.notes = [
         note(1, "AAAA", true),
         note(2, "BBBB", true),
         note(THIRD_NOTE_ID, "CCCC", true),
@@ -303,7 +302,7 @@ describe("bulk ownership from the selection bar", () => {
         );
       });
 
-      expect(notesDatabase.map((entry) => entry.owned)).toStrictEqual([
+      expect(notesDatabase.notes.map((entry) => entry.owned)).toStrictEqual([
         false,
         true,
         false,

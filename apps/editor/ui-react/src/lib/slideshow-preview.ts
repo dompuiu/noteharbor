@@ -210,9 +210,9 @@ const { getNoteDisplayLabel, getNoteTitle } = noteLabelsModule,
     const sequence: PreviewSequenceItem[] = [];
 
     for (const entry of notes) {
-      for (const item of getPreviewItems(entry, {
-        includeMissingSides: true,
-      })) {
+      const items = getPreviewItems(entry, { includeMissingSides: true });
+
+      for (const item of items) {
         sequence.push({ ...item, note: entry });
       }
     }

@@ -67,23 +67,22 @@ vi.mock("../../src/lib/api", () => ({ default: api }));
     },
     runDeleteNote = async function runDeleteNote(
       result: SetupResult["result"],
-      noteId: number,
       options?: { fromSlideshow?: boolean },
     ): Promise<void> {
       await act(async () => {
-        await result.current.handleDeleteNote(noteId, options);
+        await result.current.handleDeleteNote(1, options);
       });
     },
     deleteSlideshowOnly = async function deleteSlideshowOnly(
       requestConfirmation: ReturnType<typeof vi.fn>,
     ): Promise<void> {
       const { result } = setup({ notes: [], requestConfirmation });
-      await runDeleteNote(result, 1, { fromSlideshow: true });
+      await runDeleteNote(result, { fromSlideshow: true });
     },
     confirmSingleDelete =
       async function confirmSingleDelete(): Promise<SetupResult> {
         const confirming = setup();
-        await runDeleteNote(confirming.result, 1);
+        await runDeleteNote(confirming.result);
         return confirming;
       },
     expectThumbnailHidesOnError = function expectThumbnailHidesOnError(

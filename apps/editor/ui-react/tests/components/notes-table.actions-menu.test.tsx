@@ -31,7 +31,7 @@ var { makeCollection, makeNote } = fixturesModule,
       x: 0,
       y: 0,
     });
-    notesDatabase = [
+    notesState.database = [
       note(1, "AAAA", {
         catalog_number: "Fr. 1",
         url: "https://example.test/aaaa",
@@ -40,21 +40,23 @@ var { makeCollection, makeNote } = fixturesModule,
       note(THIRD_NOTE_ID, "CCCC"),
     ];
     vi.mocked(getNotes).mockImplementation(async () => ({
-      notes: notesDatabase.map((entry) => ({ ...entry })),
+      notes: notesState.database.map((entry) => ({ ...entry })),
     }));
     vi.mocked(getNote).mockImplementation(async (id: number) => ({
       note: requireElement(
-        notesDatabase.find((entry) => entry.id === id),
+        notesState.database.find((entry) => entry.id === id),
         `note ${id}`,
       ),
     }));
     vi.mocked(deleteNote).mockImplementation(async (id: number) => {
       const removed = requireElement(
-        notesDatabase.find((entry) => entry.id === id),
+        notesState.database.find((entry) => entry.id === id),
         `note ${id}`,
       );
 
-      notesDatabase = notesDatabase.filter((entry) => entry.id !== id);
+      notesState.database = notesState.database.filter(
+        (entry) => entry.id !== id,
+      );
       return { note: removed };
     });
     vi.mocked(getTags).mockResolvedValue({ tags: [] });
@@ -149,13 +151,10 @@ const ROW_HEIGHT = 43,
       name: `Actions for ${denomination}`,
     });
   },
-  expectCreateAfter = function expectCreateAfter(
-    mode: string,
-    denomination: string,
-  ): void {
+  expectCreateAfter = function expectCreateAfter(denomination: string): void {
     expect(
       screen.getByRole("combobox", { name: "Position in collection" }),
-    ).toHaveValue(POSITION_LABELS[mode]);
+    ).toHaveValue(POSITION_LABELS.after);
     expect(
       document.querySelector(".position-picker-item.is-selected"),
     ).toHaveTextContent(denomination);
@@ -420,7 +419,7 @@ const ROW_HEIGHT = 43,
           }
 
           // Each action gets its own glyph rather than a repeated placeholder.
-          expect(new Set(icons.map((icon) => icon?.innerHTML)).size).toBe(
+          expect(new Set(icons.map((icon) => icon?.outerHTML)).size).toBe(
             ROW_ACTION_COUNT,
           );
         }
@@ -519,7 +518,7 @@ const ROW_HEIGHT = 43,
         await waitFor(() => {
           expect(currentHash()).toContain("after=1");
         });
-        expectCreateAfter("after", "AAAA");
+        expectCreateAfter("AAAA");
       });
     });
 
@@ -540,7 +539,7 @@ const ROW_HEIGHT = 43,
         await waitFor(() => {
           expect(currentHash()).toContain("after=3");
         });
-        expectCreateAfter("after", "CCCC");
+        expectCreateAfter("CCCC");
       });
     });
   },
@@ -864,7 +863,8 @@ const ROW_HEIGHT = 43,
         });
       });
     });
-  };
+  },
+  notesState: { database: DomainTypes.Note[] } = { database: [] };
 
 vi.mock("../../src/lib/use-virtualizer", () => ({
   default: ({ count }: { count: number }) => ({
@@ -882,8 +882,6 @@ vi.mock("../../src/lib/use-virtualizer", () => ({
     scrollToOffset: () => {},
   }),
 }));
-
-let notesDatabase: DomainTypes.Note[] = [];
 
 class FakeResizeObserver {
   observe() {}

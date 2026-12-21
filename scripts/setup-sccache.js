@@ -89,23 +89,25 @@ const functions = {
           release: providedRelease,
           spawn = defaultSpawn,
         } = options,
-        binary = resolveSccacheBinary({ env: environment, home, platform }),
-        release = providedRelease ?? sccacheRelease(platform, arch);
+        binary = resolveSccacheBinary({ env: environment, home, platform });
       if (isCachedSccacheAvailable(environment, spawn, binary)) {
         return binary;
       }
-      if (!release) {
-        log(`setup-sccache: no prebuilt sccache for ${platform}-${arch}.`);
-        return;
+      {
+        const release = providedRelease ?? sccacheRelease(platform, arch);
+        if (!release) {
+          log(`setup-sccache: no prebuilt sccache for ${platform}-${arch}.`);
+          return;
+        }
+        return await downloadAndInstall({
+          arch,
+          binary,
+          fetchImpl,
+          log,
+          platform,
+          release,
+        });
       }
-      return await downloadAndInstall({
-        arch,
-        binary,
-        fetchImpl,
-        log,
-        platform,
-        release,
-      });
     },
     /**
     @param {Buffer} archive
@@ -167,19 +169,21 @@ const functions = {
     @returns {{ fullName: string, size: number }}
     */
     parseTarHeader: function parseTarHeader(header) {
-      const name = tarString(header, 0, TAR_NAME_LENGTH),
-        prefix = tarString(header, TAR_PREFIX_OFFSET, TAR_PREFIX_END),
-        size = Number.parseInt(
-          tarString(header, TAR_SIZE_OFFSET, TAR_SIZE_END).trim() || "0",
-          8,
-        );
+      const size = Number.parseInt(
+        tarString(header, TAR_SIZE_OFFSET, TAR_SIZE_END).trim() || "0",
+        8,
+      );
       if (!Number.isFinite(size) || size < 0) {
         throw new Error("archive has an invalid tar entry size");
       }
-      if (prefix) {
-        return { fullName: `${prefix}/${name}`, size };
+      {
+        const name = tarString(header, 0, TAR_NAME_LENGTH),
+          prefix = tarString(header, TAR_PREFIX_OFFSET, TAR_PREFIX_END);
+        if (prefix) {
+          return { fullName: `${prefix}/${name}`, size };
+        }
+        return { fullName: name, size };
       }
-      return { fullName: name, size };
     },
     /**
     @param {Buffer} tar
@@ -189,25 +193,27 @@ const functions = {
     */
     readTarEntry: function readTarEntry(tar, offset, filename) {
       const header = tar.subarray(offset, offset + TAR_BLOCK_SIZE),
-        { fullName, size } = parseTarHeader(header),
-        dataStart = offset + TAR_BLOCK_SIZE;
+        { fullName, size } = parseTarHeader(header);
       if (header.every((byte) => byte === 0)) {
         return;
       }
-      if (
-        tarEntryType(header) === "0" &&
-        (fullName === filename || fullName.endsWith(`/${filename}`))
-      ) {
+      {
+        const dataStart = offset + TAR_BLOCK_SIZE;
+        if (
+          tarEntryType(header) === "0" &&
+          (fullName === filename || fullName.endsWith(`/${filename}`))
+        ) {
+          return {
+            data: Buffer.from(tar.subarray(dataStart, dataStart + size)),
+            nextOffset: dataStart,
+          };
+        }
         return {
-          data: Buffer.from(tar.subarray(dataStart, dataStart + size)),
-          nextOffset: dataStart,
+          data: undefined,
+          nextOffset:
+            dataStart + Math.ceil(size / TAR_BLOCK_SIZE) * TAR_BLOCK_SIZE,
         };
       }
-      return {
-        data: undefined,
-        nextOffset:
-          dataStart + Math.ceil(size / TAR_BLOCK_SIZE) * TAR_BLOCK_SIZE,
-      };
     },
     /**
     @param {string} binary

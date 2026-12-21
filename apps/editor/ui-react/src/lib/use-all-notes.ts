@@ -16,6 +16,12 @@ interface UseAllNotesOptions {
 const { allNotesListFields } = noteFieldsModule,
   { getAllNotes } = apiModule,
   { reportConnectionFailure } = connectionModule,
+  loadAllNotes = async function loadAllNotes(
+    collections: DomainTypes.Collection[],
+  ): Promise<DomainTypes.Note[]> {
+    const payload = await getAllNotes(collections, allNotesListFields);
+    return payload.notes;
+  },
   useAllNotes = function useAllNotes({
     collections,
     collectionsError,
@@ -30,9 +36,7 @@ const { allNotesListFields } = noteFieldsModule,
     } = useAsyncResource<DomainTypes.Note[]>(
       () => {
         if (collections.length > 0) {
-          return getAllNotes(collections, allNotesListFields).then(
-            (payload) => payload.notes,
-          );
+          return loadAllNotes(collections);
         }
         return;
       },

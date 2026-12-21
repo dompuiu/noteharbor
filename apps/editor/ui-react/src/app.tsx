@@ -127,19 +127,19 @@ const {
         handleRetry = async function handleRetry() {
           setCheckingConnection(true);
 
-          await getHealth()
-            .then(async (result) => {
-              if (!result.connected) {
-                setRetryReason(result.reason);
-                return;
-              }
+          try {
+            const result = await getHealth();
 
-              setRetryReason(undefined);
-              await refreshCollections();
-            })
-            .finally(() => {
-              setCheckingConnection(false);
-            });
+            if (!result.connected) {
+              setRetryReason(result.reason);
+              return;
+            }
+
+            setRetryReason(undefined);
+            await refreshCollections();
+          } finally {
+            setCheckingConnection(false);
+          }
         };
 
       useEffect(() => {

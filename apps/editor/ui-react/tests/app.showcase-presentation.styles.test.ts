@@ -6,11 +6,8 @@ import stylesSourceModule from "./support/styles-source";
 // And the reduced-motion block drops that transition (presentation spec §8).
 
 const { styles } = stylesSourceModule,
-  requireMatch = function requireMatch(
-    source: string,
-    pattern: RegExp,
-  ): RegExpMatchArray {
-    const match = source.match(pattern);
+  requireMatch = function requireMatch(pattern: RegExp): RegExpMatchArray {
+    const match = styles.match(pattern);
 
     if (!match) {
       throw new Error(`Expected the stylesheet to match ${String(pattern)}`);
@@ -30,7 +27,6 @@ describe("showcase empty-state styles", () => {
     expect.hasAssertions();
 
     const box = requireMatch(
-      styles,
       /\n\.showcase-empty-box\s*\{(?<declarations>[^}]*)\}/,
     );
 
@@ -43,7 +39,6 @@ describe("showcase empty-state styles", () => {
     expect.hasAssertions();
 
     const box = requireMatch(
-      styles,
       /\n\.showcase-empty-box\s*\{(?<declarations>[^}]*)\}/,
     );
 
@@ -56,7 +51,6 @@ describe("showcase empty-state styles", () => {
     expect.hasAssertions();
 
     const box = requireMatch(
-      styles,
       /\n\.showcase-empty-box\s*\{(?<declarations>[^}]*)\}/,
     );
 
@@ -70,7 +64,6 @@ describe("showcase empty-state styles", () => {
     expect.hasAssertions();
 
     const quiet = requireMatch(
-      styles,
       /\n\.showcase-empty-box--quiet\s*\{(?<declarations>[^}]*)\}/,
     );
 
@@ -83,7 +76,6 @@ describe("showcase empty-state styles", () => {
     expect.hasAssertions();
 
     const ghost = requireMatch(
-      styles,
       /\n\.showcase-ghost-add\s*\{(?<declarations>[^}]*)\}/,
     );
 
@@ -98,7 +90,6 @@ describe("showcase empty-state styles", () => {
     expect.hasAssertions();
 
     const plus = requireMatch(
-      styles,
       /\n\.showcase-ghost-add-plus\s*\{(?<declarations>[^}]*)\}/,
     );
 
@@ -115,7 +106,6 @@ describe("showcase empty-state styles", () => {
     expect.hasAssertions();
 
     const bars = requireMatch(
-      styles,
       /\.showcase-ghost-add--bar,\s*\n\.showcase-ghost-add--centered\s*\{(?<declarations>[^}]*)\}/,
     );
 
@@ -128,11 +118,12 @@ describe("showcase empty-state styles", () => {
   test("the centered ghost bar matches the empty-state button width", () => {
     expect.hasAssertions();
 
-    const centered = [
-      ...styles.matchAll(
+    const centered = styles
+      .matchAll(
         /\n\.showcase-ghost-add--centered\s*\{(?<declarations>[^}]*)\}/g,
-      ),
-    ].at(-1);
+      )
+      .toArray()
+      .at(-1);
 
     if (!centered) {
       throw new Error("Expected a centered ghost bar rule");
@@ -151,7 +142,6 @@ describe("showcase note/grouping card heights", () => {
       expect.hasAssertions();
 
       const head = requireMatch(
-        styles,
         /\n\.showcase-grouping-head\s*\{(?<declarations>[^}]*)\}/,
       );
 
@@ -166,11 +156,9 @@ describe("showcase note/grouping card heights", () => {
       expect.hasAssertions();
 
       const grip = requireMatch(
-          styles,
           /\n\.showcase-grouping--grip \.showcase-grouping-head\s*\{(?<declarations>[^}]*)\}/,
         ),
         menu = requireMatch(
-          styles,
           /\n\.showcase-grouping--menu \.showcase-grouping-head\s*\{(?<declarations>[^}]*)\}/,
         );
 
@@ -186,7 +174,6 @@ describe("showcase note/grouping card heights", () => {
       expect.hasAssertions();
 
       const cell = requireMatch(
-        styles,
         /\n\.showcase-reorder-cell\s*\{(?<declarations>[^}]*)\}/,
       );
 
@@ -199,11 +186,9 @@ describe("showcase note/grouping card heights", () => {
       expect.hasAssertions();
 
       const bar = requireMatch(
-          styles,
           /\n\.showcase-reorder-bar\s*\{(?<declarations>[^}]*)\}/,
         ),
         title = requireMatch(
-          styles,
           /\n\.showcase-reorder-title\s*\{(?<declarations>[^}]*)\}/,
         );
 
@@ -219,7 +204,6 @@ describe("showcase note/grouping card heights", () => {
     expect.hasAssertions();
 
     const fill = requireMatch(
-      styles,
       /\.showcase-reorder-cell > \.showcase-card,[\s\S]*?\.showcase-reorder-cell > \.showcase-cell > \.showcase-card\s*\{(?<declarations>[^}]*)\}/,
     );
 
@@ -237,7 +221,6 @@ describe("showcase note/grouping card heights", () => {
     // A card-sized empty tile read as a missing specimen; the add action is a
     // One-line bar spanning the whole row instead.
     const bar = requireMatch(
-      styles,
       /\n\.showcase-grid > \.showcase-ghost-add--bar\s*\{(?<declarations>[^}]*)\}/,
     );
 
@@ -251,7 +234,6 @@ describe("showcase note/grouping card heights", () => {
       expect.hasAssertions();
 
       const well = requireMatch(
-        styles,
         /\n\.showcase-grouping-well\s*\{(?<declarations>[^}]*)\}/,
       );
 
@@ -265,7 +247,6 @@ describe("showcase note/grouping card heights", () => {
       expect.hasAssertions();
 
       const well = requireMatch(
-        styles,
         /\n\.showcase-grouping-well\s*\{(?<declarations>[^}]*)\}/,
       );
 
@@ -280,7 +261,6 @@ describe("showcase note/grouping card heights", () => {
       expect.hasAssertions();
 
       const meta = requireMatch(
-        styles,
         /\n\.showcase-grouping-meta\s*\{(?<declarations>[^}]*)\}/,
       );
 
@@ -293,7 +273,6 @@ describe("showcase note/grouping card heights", () => {
       expect.hasAssertions();
 
       const action = requireMatch(
-        styles,
         /\n\.showcase-grouping-action\s*\{(?<declarations>[^}]*)\}/,
       );
 
@@ -318,11 +297,9 @@ describe("showcase note/grouping card heights", () => {
       expect.hasAssertions();
 
       const rail = requireMatch(
-          styles,
           /\n\.showcase-card--grouping-rail\s*\{(?<declarations>[^}]*)\}/,
         ),
         body = requireMatch(
-          styles,
           /\n\.showcase-grouping-rail-body\s*\{(?<declarations>[^}]*)\}/,
         );
 
@@ -336,11 +313,9 @@ describe("showcase note/grouping card heights", () => {
       expect.hasAssertions();
 
       const count = requireMatch(
-          styles,
           /\n\.showcase-grouping-rail-count\s*\{(?<declarations>[^}]*)\}/,
         ),
         handle = requireMatch(
-          styles,
           /\n\.showcase-grouping--rail > \.showcase-reorder-handle\s*\{(?<declarations>[^}]*)\}/,
         );
 
@@ -356,10 +331,7 @@ describe("showcase note/grouping card heights", () => {
   test("the rail's identity column grows with a wide card", () => {
     expect.hasAssertions();
 
-    const grid = requireMatch(
-      styles,
-      /\n\.showcase-grid\s*\{(?<declarations>[^}]*)\}/,
-    );
+    const grid = requireMatch(/\n\.showcase-grid\s*\{(?<declarations>[^}]*)\}/);
 
     expect(grid).not.toBeNull();
     expect(grid[1]).toMatch(
@@ -370,11 +342,9 @@ describe("showcase note/grouping card heights", () => {
     // A single identity line in a row.
     {
       const catalog = requireMatch(
-          styles,
           /\n\.showcase-catalog-rail\s*\{(?<declarations>[^}]*)\}/,
         ),
         grouping = requireMatch(
-          styles,
           /\n\.showcase-grouping--rail\s*\{(?<declarations>[^}]*)\}/,
         );
 
@@ -395,7 +365,6 @@ describe("showcase note/grouping card heights", () => {
     expect.hasAssertions();
 
     const summary = requireMatch(
-      styles,
       /\.showcase-grouping--rail \.showcase-grouping-summary\s*\{(?<declarations>[^}]*)\}/,
     );
 
@@ -411,7 +380,6 @@ describe("showcase note-card flip control", () => {
     expect.hasAssertions();
 
     const flip = requireMatch(
-      styles,
       /\n\.showcase-card-flip\s*\{(?<declarations>[^}]*)\}/,
     );
 
@@ -436,11 +404,9 @@ describe("showcase focus: proof frame", () => {
       expect.hasAssertions();
 
       const top = requireMatch(
-          styles,
           /\n\.showcase-reorder-cell::before\s*\{(?<declarations>[^}]*)\}/,
         ),
         bottom = requireMatch(
-          styles,
           /\n\.showcase-reorder-cell::after\s*\{(?<declarations>[^}]*)\}/,
         );
 
@@ -455,11 +421,9 @@ describe("showcase focus: proof frame", () => {
     expect.hasAssertions();
 
     const rule = requireMatch(
-        styles,
         /\n\.showcase-reorder-cell::before\s*\{(?<declarations>[^}]*)\}/,
       ),
       hover = requireMatch(
-        styles,
         /\.showcase-reorder-cell:hover::before\s*\{(?<declarations>[^}]*)\}/,
       );
 
@@ -476,7 +440,6 @@ describe("showcase focus: proof frame", () => {
     expect.hasAssertions();
 
     const bottom = requireMatch(
-      styles,
       /\n\.showcase-reorder-cell::after\s*\{(?<declarations>[^}]*)\}/,
     );
 
@@ -492,7 +455,6 @@ describe("showcase focus: proof frame", () => {
     expect.hasAssertions();
 
     const frame = requireMatch(
-      styles,
       /\.showcase-reorder-cell:has\(\.showcase-card:focus-visible\)::before,\s*\n?\.showcase-reorder-cell:has\(\.showcase-card:focus-visible\)::after\s*\{(?<declarations>[^}]*)\}/,
     );
 
@@ -511,7 +473,6 @@ describe("showcase focus: proof frame", () => {
     expect.hasAssertions();
 
     const code = requireMatch(
-      styles,
       /\.showcase-reorder-cell:has\(\.showcase-card:focus-visible\)\s+\.showcase-catalog-code\s*\{(?<declarations>[^}]*)\}/,
     );
 
@@ -523,7 +484,6 @@ describe("showcase focus: proof frame", () => {
     expect.hasAssertions();
 
     const rule = requireMatch(
-      styles,
       /\.showcase-reorder-cell \.showcase-card:focus-visible\s*\{(?<declarations>[^}]*)\}/,
     );
 
@@ -546,7 +506,6 @@ describe("showcase focus: proof frame", () => {
     expect.hasAssertions();
 
     const rule = requireMatch(
-      styles,
       /\n\.showcase-card-state--footer:focus-visible\s*\{(?<declarations>[^}]*)\}/,
     );
 
@@ -564,7 +523,6 @@ describe("showcase focus: proof frame", () => {
     expect.hasAssertions();
 
     const rule = requireMatch(
-      styles,
       /\n\.showcase-card-state--owned\.showcase-card-state--footer:focus-visible\s*\{(?<declarations>[^}]*)\}/,
     );
 
@@ -580,7 +538,6 @@ describe("showcase note-card motion", () => {
     expect.hasAssertions();
 
     const face = requireMatch(
-      styles,
       /\n\.showcase-card-face\s*\{(?<declarations>[^}]*)\}/,
     );
 
@@ -592,7 +549,6 @@ describe("showcase note-card motion", () => {
     expect.hasAssertions();
 
     const block = requireMatch(
-      styles,
       /@media \(prefers-reduced-motion: reduce\)\s*\{(?<body>[\s\S]*?)\n\}/,
     );
 
@@ -606,7 +562,6 @@ describe("showcase note-card motion", () => {
     expect.hasAssertions();
 
     const block = requireMatch(
-      styles,
       /@media \(prefers-reduced-motion: reduce\)\s*\{(?<body>[\s\S]*?)\n\}/,
     );
 
@@ -622,7 +577,6 @@ describe("showcase drill breadcrumb", () => {
     expect.hasAssertions();
 
     const breadcrumb = requireMatch(
-      styles,
       /\n\.showcase-breadcrumb\s*\{(?<declarations>[^}]*)\}/,
     );
 

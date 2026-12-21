@@ -4,26 +4,35 @@ import type DomainTypes from "../types/domain";
 // Suggestion list. Screens that filter or edit tags share this one walk so a
 // Change to the note shape lands in one place.
 const collectTagNames = function collectTagNames(
-  notes: readonly DomainTypes.Note[] | undefined,
-): string[] {
-  const seen = new Map<string, string>();
+    notes: readonly DomainTypes.Note[] | undefined,
+  ): string[] {
+    const seen = new Map<string, string>(),
+      allNotes = notes ?? [];
 
-  for (const note of notes ?? []) {
-    for (const tag of note.tags) {
-      const name = String(tag.name).trim(),
-        key = name.toLowerCase();
+    for (const note of allNotes) {
+      for (const tag of note.tags) {
+        const name = String(tag.name).trim(),
+          key = name.toLowerCase();
 
-      if (name && !seen.has(key)) {
-        seen.set(key, name);
+        if (name && !seen.has(key)) {
+          seen.set(key, name);
+        }
       }
     }
-  }
 
-  {
-    const names = [...seen.values()];
+    return sortedTagNames(seen);
+  },
+  sortedTagNames = function sortedTagNames(
+    seen: Map<string, string>,
+  ): string[] {
+    const names: string[] = [];
+
+    for (const name of seen.values()) {
+      names.push(name);
+    }
+
     names.sort((left, right) => left.localeCompare(right));
     return names;
-  }
-};
+  };
 
 export default collectTagNames;

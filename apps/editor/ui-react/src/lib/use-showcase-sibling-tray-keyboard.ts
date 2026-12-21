@@ -164,15 +164,7 @@ const TRAY_STOP = "[data-showcase-tray-stop]:not(:disabled)",
 
     const panel = panelReference.current;
 
-    if (!panel) {
-      return;
-    }
-
-    if (panelHasUserFocus(panel)) {
-      return;
-    }
-
-    if (focusFirstTrayStop(panel)) {
+    if (!panel || panelHasUserFocus(panel) || focusFirstTrayStop(panel)) {
       return;
     }
 

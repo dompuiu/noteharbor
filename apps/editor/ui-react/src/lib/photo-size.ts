@@ -105,32 +105,37 @@ const SHOWCASE_PHOTO_SIZE_STORAGE_KEY = "noteharbor.showcasePhotoSize",
       }
 
       let isCancelled = false;
-      bridge
-        .getShowcasePhotoSize()
-        .then((value) => {
-          if (isCancelled) {
-            return;
-          }
-          if (value == undefined) {
-            return;
-          }
+      {
+        const hydratePhotoSize =
+          async function hydratePhotoSize(): Promise<void> {
+            try {
+              const value = await bridge.getShowcasePhotoSize();
+              if (isCancelled || value == undefined) {
+                return;
+              }
 
-          // A change made before hydration finished wins over the stored value.
-          const normalized = normalizePhotoSize(value);
+              // A change made before hydration finished wins over the stored value.
+              {
+                const normalized = normalizePhotoSize(value);
 
-          if (
-            photoSizeReference.current === initialPhotoSizeReference.current &&
-            normalized !== photoSizeReference.current
-          ) {
-            setPhotoSize(normalized);
-          }
-        })
-        .catch(() => {})
-        .finally(() => {
-          if (!isCancelled) {
-            desktopReadyReference.current = true;
-          }
-        });
+                if (
+                  photoSizeReference.current ===
+                    initialPhotoSizeReference.current &&
+                  normalized !== photoSizeReference.current
+                ) {
+                  setPhotoSize(normalized);
+                }
+              }
+            } catch {
+              // A missing bridge or failed read leaves the local size in place.
+            } finally {
+              if (!isCancelled) {
+                desktopReadyReference.current = true;
+              }
+            }
+          };
+        void hydratePhotoSize();
+      }
 
       return () => {
         isCancelled = true;
@@ -139,10 +144,25 @@ const SHOWCASE_PHOTO_SIZE_STORAGE_KEY = "noteharbor.showcasePhotoSize",
 
     useEffect(() => {
       writeStoredPhotoSize(photoSize);
-      if (desktopReadyReference.current) {
-        getDesktopPhotoSizeBridge()
-          ?.setShowcasePhotoSize(photoSize)
-          .catch(() => {});
+      if (!desktopReadyReference.current) {
+        return;
+      }
+
+      const bridge = getDesktopPhotoSizeBridge();
+      if (!bridge) {
+        return;
+      }
+
+      {
+        const persistPhotoSize =
+          async function persistPhotoSize(): Promise<void> {
+            try {
+              await bridge.setShowcasePhotoSize(photoSize);
+            } catch {
+              // A missing bridge or failed write leaves the stored size unchanged.
+            }
+          };
+        void persistPhotoSize();
       }
     }, [photoSize]);
 

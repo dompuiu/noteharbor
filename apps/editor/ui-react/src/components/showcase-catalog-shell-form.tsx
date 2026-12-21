@@ -347,7 +347,7 @@ const { catalogEntryCaption, catalogEntryIdentity, normalizeCatalogEntry } =
           Placeholder preview
         </p>
         <CatalogPreviewCard
-          caption={catalogEntryCaption(preview)}
+          caption={catalogEntryCaption({ entry: preview })}
           notes={preview.notes}
           previewIdentity={previewIdentity}
         />

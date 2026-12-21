@@ -116,11 +116,11 @@ const { isEditableElement } = editableElementModule,
 
     const key = event.key.toLowerCase();
 
-    if (!["a", "d", "s"].includes(key)) {
-      return undefined;
-    }
-
-    if (context.scrapeConflictOpen || context.imagePreviewOpen) {
+    if (
+      !["a", "d", "s"].includes(key) ||
+      context.scrapeConflictOpen ||
+      context.imagePreviewOpen
+    ) {
       return undefined;
     }
 

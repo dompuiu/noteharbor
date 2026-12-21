@@ -426,11 +426,9 @@ const {
           }
 
           const handleKeyDown = function handleKeyDown(event: KeyboardEvent) {
-            if (event.key !== "Escape" || imagePreviewOpenReference.current) {
-              return;
-            }
-
             if (
+              event.key !== "Escape" ||
+              imagePreviewOpenReference.current ||
               isOverlayKeyEventTarget(event) ||
               doesBlurEditableKeyTarget(event)
             ) {

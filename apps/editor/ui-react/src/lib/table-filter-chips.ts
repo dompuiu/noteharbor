@@ -61,15 +61,18 @@ const { filterFieldLabel, groupConditions } = tableFiltersModule,
   probeCanvasContext = function probeCanvasContext(
     probe: HTMLSpanElement,
   ): CanvasRenderingContext2D | undefined {
-    const computed = getComputedStyle(probe),
-      canvasContext = document.createElement("canvas").getContext("2d");
+    const canvasContext = document.createElement("canvas").getContext("2d");
 
     if (!canvasContext) {
       return undefined;
     }
 
-    canvasContext.font = `${computed.fontStyle} ${computed.fontWeight} ${computed.fontSize} ${computed.fontFamily}`;
-    return canvasContext;
+    {
+      const computed = getComputedStyle(probe);
+
+      canvasContext.font = `${computed.fontStyle} ${computed.fontWeight} ${computed.fontSize} ${computed.fontFamily}`;
+      return canvasContext;
+    }
   },
   createMeasureContext = function createMeasureContext(
     className: string,
@@ -193,11 +196,10 @@ const { filterFieldLabel, groupConditions } = tableFiltersModule,
     innerWidth: number,
     inlineWidth: number,
   ): { availableWidth: number | undefined; ownLine: boolean } {
-    if (inlineWidth <= 0) {
-      return { availableWidth: innerWidth, ownLine: true };
-    }
-
-    if (computeFilterChipPlan(units, inlineWidth).hiddenCount > 0) {
+    if (
+      inlineWidth <= 0 ||
+      computeFilterChipPlan(units, inlineWidth).hiddenCount > 0
+    ) {
       return { availableWidth: innerWidth, ownLine: true };
     }
 
@@ -286,11 +288,7 @@ const { filterFieldLabel, groupConditions } = tableFiltersModule,
     const validRailWidth = positiveWidth(railWidth),
       validActionsWidth = positiveWidth(actionsWidth);
 
-    if (validRailWidth == undefined) {
-      return { availableWidth: undefined, ownLine: false };
-    }
-
-    if (validActionsWidth == undefined) {
+    if (validRailWidth == undefined || validActionsWidth == undefined) {
       return { availableWidth: undefined, ownLine: false };
     }
 

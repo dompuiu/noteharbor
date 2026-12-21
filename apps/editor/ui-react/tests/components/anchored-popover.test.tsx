@@ -127,14 +127,14 @@ const RouteChanger = function RouteChanger() {
   },
   // `jsdom` lays nothing out, so the positioning tests hand the trigger and panel
   // Their own viewport boxes.
-  mockRects = function mockRects(anchor: DOMRect, panel: DOMRect) {
+  mockRects = function mockRects() {
     return vi
       .spyOn(HTMLElement.prototype, "getBoundingClientRect")
       .mockImplementation(function mockedRect(this: HTMLElement) {
         if (this.classList.contains("test-panel")) {
-          return panel;
+          return panelBox;
         }
-        return anchor;
+        return anchorBox;
       });
   },
   trigger = function trigger() {
@@ -424,7 +424,7 @@ const RouteChanger = function RouteChanger() {
         expect.hasAssertions();
 
         const user = userEvent.setup();
-        mockRects(anchorBox, panelBox);
+        mockRects();
         render(<Harness />);
 
         await user.click(trigger());
@@ -436,7 +436,7 @@ const RouteChanger = function RouteChanger() {
         expect.hasAssertions();
 
         const user = userEvent.setup();
-        mockRects(anchorBox, panelBox);
+        mockRects();
         render(<Harness align="end" />);
 
         await user.click(trigger());

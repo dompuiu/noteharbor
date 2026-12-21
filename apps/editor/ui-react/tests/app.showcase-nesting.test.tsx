@@ -235,10 +235,6 @@ const { makeCollection, makeNote, makeShowcase, makeShowcaseNode } =
   drag = async function drag(
     source: Element,
     target: Element,
-    {
-      clientX = DEFAULT_CLIENT_X,
-      clientY = DEFAULT_CLIENT_Y,
-    }: { clientX?: number; clientY?: number } = {},
   ): Promise<DataTransfer> {
     const dataTransfer = makeDataTransfer();
 
@@ -247,23 +243,24 @@ const { makeCollection, makeNote, makeShowcase, makeShowcaseNode } =
     });
     await act(async () => {
       target.dispatchEvent(
-        dragEvent("dragover", { clientX, clientY, dataTransfer }),
+        dragEvent("dragover", {
+          clientX: DEFAULT_CLIENT_X,
+          clientY: DEFAULT_CLIENT_Y,
+          dataTransfer,
+        }),
       );
     });
 
     return dataTransfer;
   },
-  drop = async function drop(
-    target: Element,
-    dataTransfer: DataTransfer,
-    {
-      clientX = DEFAULT_CLIENT_X,
-      clientY = DEFAULT_CLIENT_Y,
-    }: { clientX?: number; clientY?: number } = {},
-  ) {
+  drop = async function drop(target: Element, dataTransfer: DataTransfer) {
     await act(async () => {
       target.dispatchEvent(
-        dragEvent("drop", { clientX, clientY, dataTransfer }),
+        dragEvent("drop", {
+          clientX: DEFAULT_CLIENT_X,
+          clientY: DEFAULT_CLIENT_Y,
+          dataTransfer,
+        }),
       );
     });
   },
@@ -281,10 +278,9 @@ const { makeCollection, makeNote, makeShowcase, makeShowcaseNode } =
     });
   },
   dragCellOnto = async function dragCellOnto(
-    sourceLabel: string,
     targetLabel: string,
   ): Promise<{ dataTransfer: DataTransfer; target: HTMLElement }> {
-    const source = cellFor(sourceLabel),
+    const source = cellFor("2020 · 1"),
       target = cellFor(targetLabel);
 
     mockRect(target);
@@ -543,7 +539,6 @@ const { makeCollection, makeNote, makeShowcase, makeShowcaseNode } =
         await renderShowcaseWithGrouping("Empty");
 
         const { dataTransfer, target } = await dragCellOnto(
-          "2020 · 1",
           "Open grouping Empty",
         );
 
@@ -630,7 +625,6 @@ const { makeCollection, makeNote, makeShowcase, makeShowcaseNode } =
         await renderShowcaseWithGrouping("Empty");
 
         const { dataTransfer, target } = await dragCellOnto(
-          "2020 · 1",
           "Open grouping Empty",
         );
 
@@ -658,7 +652,6 @@ describe("showcase nesting", () => {
         await renderShowcaseWithGrouping("Empty");
 
         const { dataTransfer, target } = await dragCellOnto(
-          "2020 · 1",
           "Open grouping Empty",
         );
 
@@ -682,10 +675,7 @@ describe("showcase nesting", () => {
       await runWithSetupModule(setupTest, async () => {
         await renderShowcaseWithGrouping("Gold");
 
-        const { dataTransfer } = await dragCellOnto(
-            "2020 · 1",
-            "Open grouping Gold",
-          ),
+        const { dataTransfer } = await dragCellOnto("Open grouping Gold"),
           drawer = await waitForSpringHoldDrawer();
 
         expect(drawer).not.toBeNull();
@@ -702,10 +692,8 @@ describe("showcase nesting", () => {
       await runWithSetupModule(setupTest, async () => {
         await renderShowcaseWithGrouping("Gold");
 
-        const { dataTransfer, target } = await dragCellOnto(
-          "2020 · 1",
-          "Open grouping Gold",
-        );
+        const { dataTransfer, target } =
+          await dragCellOnto("Open grouping Gold");
 
         await waitForSpringHold();
 
@@ -745,10 +733,7 @@ describe("showcase nesting", () => {
       await runWithSetupModule(setupTest, async () => {
         await renderShowcaseWithGrouping("Gold");
 
-        const { dataTransfer } = await dragCellOnto(
-          "2020 · 1",
-          "Open grouping Gold",
-        );
+        const { dataTransfer } = await dragCellOnto("Open grouping Gold");
 
         await waitForSpringHold();
 
@@ -772,7 +757,7 @@ describe("showcase nesting", () => {
       await runWithSetupModule(setupTest, async () => {
         await renderShowcaseWithGrouping("Gold");
 
-        await dragCellOnto("2020 · 1", "Open grouping Gold");
+        await dragCellOnto("Open grouping Gold");
         await waitForSpringHold();
 
         expect(
@@ -797,10 +782,7 @@ describe("showcase nesting", () => {
 
       await renderShowcaseWithGrouping("Gold");
 
-      const { dataTransfer } = await dragCellOnto(
-        "2020 · 1",
-        "Open grouping Gold",
-      );
+      const { dataTransfer } = await dragCellOnto("Open grouping Gold");
 
       await waitForSpringHold();
 

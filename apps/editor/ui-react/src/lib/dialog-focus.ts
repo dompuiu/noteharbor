@@ -56,24 +56,27 @@ const FOCUSABLE_SELECTOR = [
     focusable: HTMLElement[],
   ): HTMLElement | undefined {
     const active = document.activeElement,
-      first = focusable[0],
-      last = focusable.at(-1),
       isAtRoom = active === container,
       inside =
-        isAtRoom || (active instanceof Node && container?.contains(active)),
-      backward = event.shiftKey && (isAtRoom || !inside || active === first),
-      isForward = !event.shiftKey && (isAtRoom || !inside || active === last);
+        isAtRoom || (active instanceof Node && container?.contains(active));
 
     if (!inside && active !== document.body) {
       return undefined;
     }
-    if (backward) {
-      return last;
+
+    {
+      const first = focusable[0],
+        last = focusable.at(-1),
+        backward = event.shiftKey && (isAtRoom || !inside || active === first);
+
+      if (backward) {
+        return last;
+      }
+      if (!event.shiftKey && (isAtRoom || !inside || active === last)) {
+        return first;
+      }
+      return undefined;
     }
-    if (isForward) {
-      return first;
-    }
-    return undefined;
   },
   doesTrapTabKey = function doesTrapTabKey(
     event: KeyboardEvent,

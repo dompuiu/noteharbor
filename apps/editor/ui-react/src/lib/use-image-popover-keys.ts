@@ -166,12 +166,11 @@ const { directionOf, hasModifierPressed } = keyboardModule,
     }
 
     // Ctrl, Cmd and Shift are interchangeable for the arrow intents. The pan
-    // Rule runs before the modifier guard below so those presses land.
-    if (shouldHandlePanRule(event, direction, options)) {
-      return;
-    }
-
-    if (hasModifierPressed(event)) {
+    // Rule runs before the modifier guard so those presses land.
+    if (
+      shouldHandlePanRule(event, direction, options) ||
+      hasModifierPressed(event)
+    ) {
       return;
     }
 
@@ -196,11 +195,10 @@ const { directionOf, hasModifierPressed } = keyboardModule,
       const onKeyDown = function onKeyDown(event: KeyboardEvent): void {
         const { current } = optionsReference;
 
-        if (event.defaultPrevented) {
-          return;
-        }
-
-        if (trapTabKey(event, current.overlayRef.current ?? undefined)) {
+        if (
+          event.defaultPrevented ||
+          trapTabKey(event, current.overlayRef.current ?? undefined)
+        ) {
           return;
         }
 

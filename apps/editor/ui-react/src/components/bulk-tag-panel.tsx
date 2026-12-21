@@ -123,7 +123,12 @@ const { normalizeTag, tagKey } = tagsModule,
     }
 
     {
-      const rows = [...byKey.values()];
+      const rows: TagUnionRow[] = [];
+
+      for (const row of byKey.values()) {
+        rows.push(row);
+      }
+
       rows.sort(
         (left, right) =>
           right.count - left.count ||
@@ -240,7 +245,8 @@ const { normalizeTag, tagKey } = tagsModule,
             .filter((row) => row.count === selectedCount)
             .map((row) => row.key),
         ),
-        byKey = new Map<string, string>();
+        byKey = new Map<string, string>(),
+        uniqueTags: string[] = [];
 
       for (const name of [...vocabulary, ...union.map((row) => row.name)]) {
         const normalized = normalizeTag(name),
@@ -253,7 +259,11 @@ const { normalizeTag, tagKey } = tagsModule,
         byKey.set(key, normalized);
       }
 
-      return [...byKey.values()];
+      for (const tag of byKey.values()) {
+        uniqueTags.push(tag);
+      }
+
+      return uniqueTags;
     }, [selectedCount, union, vocabulary]);
   },
   useTagSuggestionCounts = function useTagSuggestionCounts(

@@ -146,11 +146,7 @@ const { SHOWCASE_CARD_SELECTOR, findNodeById } = showcaseScreenModule,
     event: KeyboardEvent,
     isEnabled: boolean,
   ): boolean {
-    if (!isEnabled) {
-      return false;
-    }
-
-    if (isEditableElement(event.target)) {
+    if (!isEnabled || isEditableElement(event.target)) {
       return false;
     }
 

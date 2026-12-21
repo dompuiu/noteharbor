@@ -222,14 +222,11 @@ const requireElement = function requireElement<E extends Element>(
     await screen.findByRole("heading", { name: "Summer" });
     return result;
   },
-  expectNoteEditorOpen = function expectNoteEditorOpen(
-    noteId: number,
-    collectionId: number,
-  ) {
+  expectNoteEditorOpen = function expectNoteEditorOpen() {
     const editor = screen.getByText("Note editor screen");
 
-    expect(editor).toHaveAttribute("data-note-id", String(noteId));
-    expect(editor).toHaveAttribute("data-collection-id", String(collectionId));
+    expect(editor).toHaveAttribute("data-note-id", String(OWNED_NOTE_ID));
+    expect(editor).toHaveAttribute("data-collection-id", "1");
     expect(editor).toHaveAttribute("data-show-counter", "false");
   },
   summary = function summary(container: HTMLElement) {
@@ -1631,7 +1628,7 @@ const requireElement = function requireElement<E extends Element>(
             screen.findByText("Note editor screen"),
           ).resolves.toBeInTheDocument();
 
-          expectNoteEditorOpen(OWNED_NOTE_ID, 1);
+          expectNoteEditorOpen();
 
           expect(screen.getByTestId("hash")).toHaveTextContent("#edit/101");
         });
@@ -1647,7 +1644,7 @@ const requireElement = function requireElement<E extends Element>(
             screen.findByText("Note editor screen"),
           ).resolves.toBeInTheDocument();
 
-          expectNoteEditorOpen(OWNED_NOTE_ID, 1);
+          expectNoteEditorOpen();
         });
       });
 

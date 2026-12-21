@@ -61,6 +61,17 @@ const { errorDetail } = errorsModule,
 
     return errorDetail(error_) || runtime.errorFallback || "Request failed.";
   },
+  handleResourceFailure = function handleResourceFailure<T>(
+    error_: unknown,
+    runtime: ResourceRuntime<T>,
+    state: ResourceState<T>,
+  ): void {
+    if (runtime.clearOnError) {
+      state.setData(runtime.initial);
+    }
+
+    state.setError(resourceFailureMessage(error_, runtime));
+  },
   watchResourceRequest = function watchResourceRequest<T>(
     request: Promise<T>,
     runtime: ResourceRuntime<T>,
@@ -68,28 +79,27 @@ const { errorDetail } = errorsModule,
   ): () => void {
     let isActive = true;
 
-    request
-      .then((next) => {
+    const watchRequest = async function watchRequest(): Promise<void> {
+      try {
+        const next = await request;
+
         if (isActive) {
           state.setData(next);
         }
-      })
-      .catch((error_) => {
+      } catch (error_) {
         if (!isActive) {
           return;
         }
 
-        if (runtime.clearOnError) {
-          state.setData(runtime.initial);
-        }
-
-        state.setError(resourceFailureMessage(error_, runtime));
-      })
-      .finally(() => {
+        handleResourceFailure(error_, runtime, state);
+      } finally {
         if (isActive) {
           state.setLoading(false);
         }
-      });
+      }
+    };
+
+    void watchRequest();
 
     return () => {
       isActive = false;

@@ -55,16 +55,19 @@ const {
   CollectionsContext = createContext<CollectionsContextValue | undefined>(
     undefined,
   ),
-  requestCollections = function requestCollections(): Promise<CollectionsLoad> {
-    return getCollections().then(
-      (payload) => ({
-        collections:
-          (payload.collections as DomainTypes.Collection[] | undefined) ?? [],
-        ok: true,
-      }),
-      (error: unknown) => ({ error, ok: false }),
-    );
-  },
+  requestCollections =
+    async function requestCollections(): Promise<CollectionsLoad> {
+      try {
+        const payload: Partial<ApiTypes.CollectionsPayload> =
+          await getCollections();
+        return {
+          collections: payload.collections ?? [],
+          ok: true,
+        };
+      } catch (error) {
+        return { error, ok: false };
+      }
+    },
   collectionErrorReason = function collectionErrorReason(
     error: unknown,
   ): ApiTypes.ConnectionReason {

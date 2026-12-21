@@ -132,6 +132,7 @@ const noopNotesResolver = function noopNotesResolver(): void {},
     }
     return value;
   },
+  ENTER_KEY = "{Enter}",
   note = function note(
     id: number,
     collection: DomainTypes.Collection,
@@ -206,7 +207,7 @@ const noopNotesResolver = function noopNotesResolver(): void {},
   ) {
     await user.type(
       screen.getByRole("searchbox", { name: `Filter ${field}` }),
-      `${value}{Enter}`,
+      `${value}${ENTER_KEY}`,
     );
   },
   findNote = function findNote(id: number): DomainTypes.Note {
@@ -285,13 +286,10 @@ const noopNotesResolver = function noopNotesResolver(): void {},
     await screen.findByText(readyText);
     return user;
   },
-  renderReadyWithUserAndResult = async function renderReadyWithUserAndResult(
-    readyText: string,
-    path = "/catalog/all-notes",
-  ) {
+  renderReadyWithUserAndResult = async function renderReadyWithUserAndResult() {
     const user = userEvent.setup(),
-      result = renderAllNotes(path);
-    await screen.findByText(readyText);
+      result = renderAllNotes();
+    await screen.findByText("Fr. 2300");
     return { result, user };
   },
   assertAllNotesRows = function assertAllNotesRows() {
@@ -1199,7 +1197,7 @@ const noopNotesResolver = function noopNotesResolver(): void {},
       expect.hasAssertions();
 
       await runWithSetupModule(setupTest, async () => {
-        const { result, user } = await renderReadyWithUserAndResult("Fr. 2300");
+        const { result, user } = await renderReadyWithUserAndResult();
 
         expect(
           result.container.querySelector(
@@ -1359,7 +1357,7 @@ const noopNotesResolver = function noopNotesResolver(): void {},
       expect.hasAssertions();
 
       await runWithSetupModule(setupTest, async () => {
-        const { result, user } = await renderReadyWithUserAndResult("Fr. 2300");
+        const { result, user } = await renderReadyWithUserAndResult();
 
         await runHorizontalPanKeys(user, result.container);
       });
@@ -1501,11 +1499,10 @@ const noopNotesResolver = function noopNotesResolver(): void {},
   },
   openSlideshowEditor = async function openSlideshowEditor(
     user: ReturnType<typeof userEvent.setup>,
-    noteName = "1 Leu",
   ) {
     renderAllNotes();
     await screen.findByText("Fr. 2300");
-    await user.click(screen.getByText(noteName));
+    await user.click(screen.getByText("1 Leu"));
     await user.click(screen.getByRole("button", { name: "Edit note" }));
 
     return screen.findByText("Note editor screen");

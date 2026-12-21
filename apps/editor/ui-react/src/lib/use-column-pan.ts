@@ -184,11 +184,12 @@ const {
           scroller = scrollRef.current,
           deltaX = event.clientX - (pan?.startX ?? 0);
 
-        if (!pan || !scroller || event.pointerId !== pan.pointerId) {
-          return;
-        }
-
-        if (!doesStartColumnPan(scroller, pan, deltaX)) {
+        if (
+          !pan ||
+          !scroller ||
+          event.pointerId !== pan.pointerId ||
+          !doesStartColumnPan(scroller, pan, deltaX)
+        ) {
           return;
         }
 

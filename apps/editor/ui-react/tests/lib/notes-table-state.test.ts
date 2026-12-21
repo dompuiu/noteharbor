@@ -281,7 +281,7 @@ const collectionId = 7,
       ...overrides,
     };
 
-    globalThis.noteHarborDesktop = bridge;
+    vi.stubGlobal("noteHarborDesktop", bridge);
 
     return bridge;
   };

@@ -31,9 +31,15 @@ describe("usePacedMove", () => {
           moves: number[] = [];
 
         act(() => {
-          result.current.requestMove(() => moves.push(1));
-          result.current.requestMove(() => moves.push(2));
-          result.current.requestMove(() => moves.push(LATEST_MOVE));
+          result.current.requestMove(() => {
+            moves.push(1);
+          });
+          result.current.requestMove(() => {
+            moves.push(2);
+          });
+          result.current.requestMove(() => {
+            moves.push(LATEST_MOVE);
+          });
         });
 
         expect(moves).toStrictEqual([1]);
@@ -61,12 +67,16 @@ describe("usePacedMove", () => {
           moves: number[] = [];
 
         act(() => {
-          result.current.requestMove(() => moves.push(1));
+          result.current.requestMove(() => {
+            moves.push(1);
+          });
         });
 
         act(() => {
           vi.advanceTimersByTime(DEFAULT_INTERVAL_MS);
-          result.current.requestMove(() => moves.push(2));
+          result.current.requestMove(() => {
+            moves.push(2);
+          });
         });
 
         expect(moves).toStrictEqual([1, 2]);
@@ -279,8 +289,12 @@ describe("usePacedMove", () => {
           moves: number[] = [];
 
         act(() => {
-          result.current.requestMove(() => moves.push(1));
-          result.current.requestMove(() => moves.push(2));
+          result.current.requestMove(() => {
+            moves.push(1);
+          });
+          result.current.requestMove(() => {
+            moves.push(2);
+          });
           result.current.cancelPendingMove();
         });
 
@@ -291,7 +305,9 @@ describe("usePacedMove", () => {
         expect(moves).toStrictEqual([1]);
 
         act(() => {
-          result.current.requestMove(() => moves.push(LATEST_MOVE));
+          result.current.requestMove(() => {
+            moves.push(LATEST_MOVE);
+          });
         });
 
         expect(moves).toStrictEqual([1, LATEST_MOVE]);
@@ -306,8 +322,12 @@ describe("usePacedMove", () => {
           moves: number[] = [];
 
         act(() => {
-          result.current.requestMove(() => moves.push(1));
-          result.current.requestMove(() => moves.push(2));
+          result.current.requestMove(() => {
+            moves.push(1);
+          });
+          result.current.requestMove(() => {
+            moves.push(2);
+          });
         });
 
         unmount();

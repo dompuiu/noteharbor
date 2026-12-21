@@ -33,26 +33,23 @@ const { styles } = stylesSourceModule,
 
     return undefined;
   },
-  atRule = function atRule(source: string, header: string): string | undefined {
-    const start = source.indexOf(header);
+  atRule = function atRule(header: string): string | undefined {
+    const start = styles.indexOf(header);
 
     if (start === -1) {
       return undefined;
     }
 
     {
-      const end = closingBraceIndex(source, start);
+      const end = closingBraceIndex(styles, start);
       if (end == undefined) {
         return undefined;
       }
-      return source.slice(start, end + 1);
+      return styles.slice(start, end + 1);
     }
   },
-  requireMatch = function requireMatch(
-    source: string,
-    pattern: RegExp,
-  ): RegExpMatchArray {
-    const match = source.match(pattern);
+  requireMatch = function requireMatch(pattern: RegExp): RegExpMatchArray {
+    const match = styles.match(pattern);
 
     if (!match) {
       throw new Error(`Expected the stylesheet to match ${String(pattern)}`);
@@ -75,10 +72,7 @@ describe("showcase photo size styles", () => {
   test("the grid auto-fills from the photo-size custom property with a 16px gap", () => {
     expect.hasAssertions();
 
-    const rule = requireMatch(
-      styles,
-      /\n\.showcase-grid\s*\{(?<declarations>[^}]*)\}/,
-    );
+    const rule = requireMatch(/\n\.showcase-grid\s*\{(?<declarations>[^}]*)\}/);
 
     expect(rule).not.toBeNull();
     expect(rule[1]).toMatch(/display:\s*grid/);
@@ -95,7 +89,6 @@ describe("showcase photo size styles", () => {
     expect.hasAssertions();
 
     const small = requireMatch(
-      styles,
       /\.showcase-grid\[data-catalog-layout="rail"\]\[data-photo-size="small"\]\s*\{(?<declarations>[^}]*)\}/,
     );
 
@@ -106,7 +99,6 @@ describe("showcase photo size styles", () => {
 
     {
       const singleColumn = requireMatch(
-        styles,
         /\.showcase-grid\[data-catalog-layout="rail"\]\[data-photo-size="medium"\],\s*\.showcase-grid\[data-catalog-layout="rail"\]\[data-photo-size="large"\]\s*\{(?<declarations>[^}]*)\}/,
       );
 
@@ -120,10 +112,7 @@ describe("showcase photo size styles", () => {
   test("the rail's column counts step up with the canvas width", () => {
     expect.hasAssertions();
 
-    const wide = atRule(
-      styles,
-      "@container showcase-shell (min-width: 1320px)",
-    );
+    const wide = atRule("@container showcase-shell (min-width: 1320px)");
 
     expectMatchesAll(wide, [
       /\[data-photo-size="small"\]\s*\{[^}]*repeat\(4,\s*minmax\(0,\s*1fr\)\)/,
@@ -132,10 +121,7 @@ describe("showcase photo size styles", () => {
     ]);
 
     {
-      const widest = atRule(
-        styles,
-        "@container showcase-shell (min-width: 1720px)",
-      );
+      const widest = atRule("@container showcase-shell (min-width: 1720px)");
 
       expectMatchesAll(widest, [
         /\[data-photo-size="small"\]\s*\{[^}]*repeat\(5,\s*minmax\(0,\s*1fr\)\)/,
@@ -152,11 +138,9 @@ describe("showcase photo size styles", () => {
     expect.hasAssertions();
 
     const plates = requireMatch(
-        styles,
         /\.showcase-card--rail \.showcase-catalog-photo,\s*\.showcase-card--rail \.showcase-catalog-wellshot\s*\{(?<declarations>[^}]*)\}/,
       ),
       rule = requireMatch(
-        styles,
         /\.showcase-card--rail \.showcase-catalog-photo\s*\{(?<declarations>[^}]*)\}/,
       );
 
@@ -175,7 +159,6 @@ describe("showcase photo size styles", () => {
       expect.hasAssertions();
 
       const plates = requireMatch(
-        styles,
         /\.showcase-card--rail \.showcase-catalog-photo,\s*\.showcase-card--rail \.showcase-catalog-wellshot\s*\{(?<declarations>[^}]*)\}/,
       );
 
@@ -188,7 +171,6 @@ describe("showcase photo size styles", () => {
       expect.hasAssertions();
 
       const well = requireMatch(
-        styles,
         /\.showcase-card--rail \.showcase-catalog-wellshot \.showcase-catalog-well\s*\{(?<declarations>[^}]*)\}/,
       );
 
@@ -202,7 +184,6 @@ describe("showcase photo size styles", () => {
     expect.hasAssertions();
 
     const body = requireMatch(
-      styles,
       /\.screen-stack\.showcase-screen > \.screen-body\s*\{(?<declarations>[^}]*)\}/,
     );
 
@@ -217,10 +198,7 @@ describe("showcase photo size styles", () => {
   test("a narrow canvas stacks the Auction rail under the photo", () => {
     expect.hasAssertions();
 
-    const narrow = atRule(
-      styles,
-      "@container showcase-shell (max-width: 560px)",
-    );
+    const narrow = atRule("@container showcase-shell (max-width: 560px)");
 
     expect(narrow).not.toBeNull();
     expect(narrow).toMatch(
@@ -238,7 +216,6 @@ describe("showcase photo size styles", () => {
     expect.hasAssertions();
 
     const rule = requireMatch(
-      styles,
       /\.showcase-photo-size-option:has\(input:checked\)\s*\{(?<declarations>[^}]*)\}/,
     );
 
@@ -253,7 +230,6 @@ describe("showcase photo size styles", () => {
     expect.hasAssertions();
 
     const rule = requireMatch(
-      styles,
       /\n\.showcase-photo-size-option\s*\{(?<declarations>[^}]*)\}/,
     );
 
@@ -269,7 +245,6 @@ describe("showcase photo size styles", () => {
     expect.hasAssertions();
 
     const rule = requireMatch(
-      styles,
       /\.showcase-grid\[data-photo-size="small"\] \.showcase-reorder-title\s*\{(?<declarations>[^}]*)\}/,
     );
 

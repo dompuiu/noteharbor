@@ -393,10 +393,12 @@ const selectedNotesNoun = function selectedNotesNoun(
 
         // The delete clears the selection when it finishes, which unmounts this
         // Bar; the reset then lands on an unmounted component and is a no-op.
-        await runDelete().finally(() => {
+        try {
+          await runDelete();
+        } finally {
           workingReference.current = false;
           setWorking(false);
-        });
+        }
       },
       handleKeyDown = function handleKeyDown(
         event: React.KeyboardEvent<HTMLDivElement>,

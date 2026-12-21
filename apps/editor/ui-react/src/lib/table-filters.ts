@@ -24,6 +24,7 @@ const defaultFilterField: DomainTypes.FilterField = "catalog_number",
   // A range may not quietly become hundreds of chips: above this the commit is
   // Refused, so the parser reports it instead of expanding.
   maxRangeValues = 100,
+  conditionState = { seq: 0 },
   filterFieldLabel = function filterFieldLabel(
     field: DomainTypes.FilterField,
   ): string {
@@ -42,8 +43,9 @@ const defaultFilterField: DomainTypes.FilterField = "catalog_number",
     value: string,
     isNegated = false,
   ): DomainTypes.FilterCondition {
-    conditionSeq += 1;
-    return { field, id: `filter-${conditionSeq}`, negated: isNegated, value };
+    const state = conditionState;
+    state.seq += 1;
+    return { field, id: `filter-${state.seq}`, negated: isNegated, value };
   },
   conditionIdentity = function conditionIdentity(
     condition: DomainTypes.FilterCondition,
@@ -93,19 +95,22 @@ const defaultFilterField: DomainTypes.FilterField = "catalog_number",
     {
       const low = Math.min(Number(range.left[2]), Number(range.right[2])),
         high = Math.max(Number(range.left[2]), Number(range.right[2])),
-        count = high - low + 1,
-        // One zero-padded side pads both, to the wider digit count.
-        width = rangeWidth(range.left[2], range.right[2]);
+        count = high - low + 1;
 
       if (count > maxRangeValues) {
         return undefined;
       }
 
-      return Array.from(
-        { length: count },
-        (_, index) =>
-          `${range.left[1]}${String(low + index).padStart(width, "0")}`,
-      );
+      {
+        // One zero-padded side pads both, to the wider digit count.
+        const width = rangeWidth(range.left[2], range.right[2]);
+
+        return Array.from(
+          { length: count },
+          (_, index) =>
+            `${range.left[1]}${String(low + index).padStart(width, "0")}`,
+        );
+      }
     }
   },
   // Chips already present win: identity is per chip and case-insensitive, so
@@ -190,9 +195,10 @@ const defaultFilterField: DomainTypes.FilterField = "catalog_number",
     raw: unknown,
     { expandRanges = true }: { expandRanges?: boolean } = {},
   ): { conditions: DomainTypes.FilterCondition[]; tooWide: boolean } {
-    const parsed: DomainTypes.FilterCondition[] = [];
+    const parsed: DomainTypes.FilterCondition[] = [],
+      tokens = textValue(raw ?? "").split(",");
 
-    for (const token of textValue(raw ?? "").split(",")) {
+    for (const token of tokens) {
       const conditions = tokenConditions(field, token, expandRanges);
 
       if (conditions == undefined) {
@@ -237,7 +243,5 @@ const defaultFilterField: DomainTypes.FilterField = "catalog_number",
     maxRangeValues,
     parseFilterInput,
   };
-
-let conditionSeq = 0;
 
 export default tableFiltersModule;

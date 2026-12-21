@@ -59,12 +59,9 @@ const {
       !isPersistableCollectionId(collectionId) ||
       !tableState ||
       typeof tableState !== "object" ||
-      Array.isArray(tableState)
+      Array.isArray(tableState) ||
+      localStorage.getItem(storageKey) != undefined
     ) {
-      return;
-    }
-
-    if (localStorage.getItem(storageKey) != undefined) {
       return;
     }
 

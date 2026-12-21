@@ -572,7 +572,7 @@ const { copyTextToClipboard, formatNoteAsTsvRow } = noteClipboardModule,
   },
   preloadPreviewItem = function preloadPreviewItem(item: PreviewItem): void {
     if (item.src) {
-      preloadImage(item.src, { priority: "high" });
+      preloadImage({ priority: "high", source: item.src });
     }
   };
 

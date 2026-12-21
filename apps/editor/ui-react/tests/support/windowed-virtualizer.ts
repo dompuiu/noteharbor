@@ -59,15 +59,18 @@ const virtualizerStats: {
     useEffect(() => {
       // The ref is attached after the first render, so read the element here
       // Rather than trusting the render-time snapshot.
-      const element = readScrollElement(),
-        onScroll = (): void => rerender();
+      const element = readScrollElement();
 
       if (!element) {
         return;
       }
 
-      element.addEventListener("scroll", onScroll);
-      return () => element.removeEventListener("scroll", onScroll);
+      {
+        const onScroll = (): void => rerender();
+
+        element.addEventListener("scroll", onScroll);
+        return () => element.removeEventListener("scroll", onScroll);
+      }
       // The scroller mounts only once the notes load, so re-attach when the
       // List size changes; the ref is read inside the effect.
     }, [count]);

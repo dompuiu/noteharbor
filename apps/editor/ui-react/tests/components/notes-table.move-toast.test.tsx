@@ -38,7 +38,7 @@ var { makeCollection, makeNote, makeTag } = fixturesModule,
       y: 0,
     });
 
-    notesDatabase = [
+    notesState.database = [
       note(1, "NOTE-1"),
       note(2, "NOTE-2"),
       note(THIRD_NOTE_ID, "NOTE-3"),
@@ -126,7 +126,7 @@ const DEFAULT_SCROLLER_HEIGHT = 600,
     });
   },
   noteById = function noteById(id: number): DomainTypes.Note {
-    const found = notesDatabase.find((entry) => entry.id === id);
+    const found = notesState.database.find((entry) => entry.id === id);
     if (!found) {
       throw new Error(`missing note ${id}`);
     }
@@ -204,7 +204,7 @@ const DEFAULT_SCROLLER_HEIGHT = 600,
   },
   mockNotesApi = function mockNotesApi(): void {
     vi.mocked(getNotes).mockImplementation(async () => ({
-      notes: notesDatabase,
+      notes: notesState.database,
     }));
     vi.mocked(getNote).mockImplementation(async (id) => ({
       note: noteById(id),
@@ -271,15 +271,14 @@ const DEFAULT_SCROLLER_HEIGHT = 600,
       expect(screen.queryByRole("status")).not.toBeInTheDocument();
       expect(noteRowRenderCount()).toBe(0);
       expect(virtualizerStats.renders).toBe(0);
-    };
+    },
+  notesState: { database: DomainTypes.Note[] } = { database: [] };
 
 class FakeResizeObserver {
   observe() {}
   unobserve() {}
   disconnect() {}
 }
-
-let notesDatabase: DomainTypes.Note[];
 
 describe("moving a note to another collection", () => {
   test("the toast shows the destination and dismisses without touching the table", async () => {

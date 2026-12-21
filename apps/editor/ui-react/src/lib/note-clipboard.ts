@@ -80,13 +80,11 @@ const { noteField } = tableColumnsModule,
       ),
       values = clipboardText.split("\t");
 
-    if (!clipboardText || clipboardText.includes("\n")) {
-      throw new Error(
-        "Clipboard does not contain note details in the expected format.",
-      );
-    }
-
-    if (values.length !== NOTE_CLIPBOARD_FIELD_NAMES.length) {
+    if (
+      !clipboardText ||
+      clipboardText.includes("\n") ||
+      values.length !== NOTE_CLIPBOARD_FIELD_NAMES.length
+    ) {
       throw new Error(
         "Clipboard does not contain note details in the expected format.",
       );

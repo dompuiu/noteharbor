@@ -229,10 +229,7 @@ const functions = {
     @returns {void}
     */
     requireDependencies: function requireDependencies(item) {
-      if (item.deps === undefined) {
-        return;
-      }
-      if (existsSync(join(ROOT, item.deps))) {
+      if (item.deps === undefined || existsSync(join(ROOT, item.deps))) {
         return;
       }
       console.error(

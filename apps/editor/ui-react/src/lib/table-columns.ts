@@ -58,30 +58,24 @@ const addThousandsSeparators = function addThousandsSeparators(
   extractDateParts = function extractDateParts(
     raw: string,
   ): { day: string; month: string; year: string } | undefined {
-    const monthFirst = MONTH_FIRST_DATE.exec(raw),
-      iso = ISO_DATE.exec(raw);
+    const match = MONTH_FIRST_DATE.exec(raw) ?? ISO_DATE.exec(raw);
 
-    if (monthFirst) {
-      const [, month, day, year] = monthFirst;
-      return { day, month, year };
-    }
-
-    if (!iso) {
+    if (!match?.groups) {
       return;
     }
 
-    {
-      const [, year, month, day] = iso;
-      return { day, month, year };
-    }
+    return {
+      day: match.groups.day,
+      month: match.groups.month,
+      year: match.groups.year,
+    };
   },
   formatParsedDate = function formatParsedDate(parts: {
     day: string;
     month: string;
     year: string;
   }): number | undefined {
-    const yearNumber = Number(parts.year),
-      monthNumber = Number(parts.month),
+    const monthNumber = Number(parts.month),
       dayNumber = Number(parts.day);
 
     if (
@@ -94,7 +88,7 @@ const addThousandsSeparators = function addThousandsSeparators(
     }
 
     return (
-      yearNumber * DATE_YEAR_WEIGHT +
+      Number(parts.year) * DATE_YEAR_WEIGHT +
       monthNumber * DATE_MONTH_WEIGHT +
       dayNumber
     );

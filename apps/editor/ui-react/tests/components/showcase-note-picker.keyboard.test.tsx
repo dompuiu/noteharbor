@@ -17,10 +17,7 @@ vi.mock("../../src/lib/api", () => ({
 
 const { makeCollection, makeNote, makeShowcaseNode } = fixturesModule,
   { getAllNotes } = apiModule,
-  note = function note(
-    id: number,
-    overrides: Partial<DomainTypes.Note> = {},
-  ): DomainTypes.Note {
+  note = function note(id: number): DomainTypes.Note {
     return makeNote({
       catalog_number: `M${id}`,
       collection_name: "Kingdom",
@@ -29,7 +26,6 @@ const { makeCollection, makeNote, makeShowcaseNode } = fixturesModule,
       images: [],
       issue_date: "1917",
       owned: true,
-      ...overrides,
     });
   },
   renderPicker = function renderPicker(

@@ -7,24 +7,28 @@ import tagChipPlanModule from "../../src/lib/tag-chip-plan";
 var { computeVisibleTagPlan } = tagChipPlanModule,
   { makeTag } = fixturesModule,
   setupTest = function setupTest(): void {
-    measureText = vi.fn((text: string) => ({
+    measureText.current = vi.fn((text: string) => ({
       width: text.length * CHAR_WIDTH_PX,
     }));
     vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue({
       font: "",
-      measureText,
+      measureText: measureText.current,
     } as unknown as CanvasRenderingContext2D);
   };
 
+// `jsdom` has no canvas backend, so the plan's text measure needs a stand-in
+// Whose widths are predictable (CHAR_WIDTH_PX per character).
 const CHAR_WIDTH_PX = 8,
   WIDE_COLUMN_WIDTH = 10_000,
   MEDIUM_COLUMN_WIDTH = 80,
-  NARROW_COLUMN_WIDTH = 10;
-
-// `jsdom` has no canvas backend, so the plan's text measure needs a stand-in
-// Whose widths are predictable (CHAR_WIDTH_PX per character).
-
-let measureText: Mock<(text: string) => { width: number }>;
+  NARROW_COLUMN_WIDTH = 10,
+  measureText: {
+    current: Mock<(text: string) => { width: number }>;
+  } = {
+    current: vi.fn((text: string) => ({
+      width: text.length * CHAR_WIDTH_PX,
+    })),
+  };
 
 describe("tag chip plan", () => {
   const tags: DomainTypes.Tag[] = [
@@ -79,11 +83,11 @@ describe("tag chip plan", () => {
       ];
       computeVisibleTagPlan(first, WIDE_COLUMN_WIDTH);
       {
-        const callsAfterFirst = measureText.mock.calls.length;
+        const callsAfterFirst = measureText.current.mock.calls.length;
 
         computeVisibleTagPlan(first, WIDE_COLUMN_WIDTH);
 
-        expect(measureText).toHaveBeenCalledTimes(callsAfterFirst);
+        expect(measureText.current).toHaveBeenCalledTimes(callsAfterFirst);
       }
     });
   });

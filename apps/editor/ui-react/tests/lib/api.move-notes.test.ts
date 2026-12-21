@@ -4,14 +4,13 @@ import textValue from "../../src/lib/text";
 
 const { moveNotes } = apiModule,
   HTTP_OK_STATUS = 200,
-  HTTP_MULTIPLE_CHOICES_STATUS = 300,
   SOURCE_COLLECTION_ID = 7,
   TARGET_COLLECTION_ID = 9,
-  jsonResponse = function jsonResponse(status: number, body: unknown) {
+  jsonResponse = function jsonResponse(body: unknown) {
     return {
       json: async () => body,
-      ok: status >= HTTP_OK_STATUS && status < HTTP_MULTIPLE_CHOICES_STATUS,
-      status,
+      ok: true,
+      status: HTTP_OK_STATUS,
     };
   };
 
@@ -20,7 +19,7 @@ describe("moveNotes", () => {
     expect.hasAssertions();
 
     const fetchMock = vi.fn(async (_url: string, _options?: RequestInit) =>
-      jsonResponse(HTTP_OK_STATUS, { notes: [{ id: 2 }, { id: 1 }] }),
+      jsonResponse({ notes: [{ id: 2 }, { id: 1 }] }),
     );
     vi.stubGlobal("fetch", fetchMock);
 
@@ -54,7 +53,7 @@ describe("moveNotes", () => {
     expect.hasAssertions();
 
     const fetchMock = vi.fn(async (_url: string, _options?: RequestInit) =>
-      jsonResponse(HTTP_OK_STATUS, { notes: [] }),
+      jsonResponse({ notes: [] }),
     );
     vi.stubGlobal("fetch", fetchMock);
 

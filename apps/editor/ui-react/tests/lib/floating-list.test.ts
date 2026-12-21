@@ -40,18 +40,15 @@ const { floatingListLayout } = floatingListModule,
   anchor = function anchor(box: AnchorBox): Element {
     return { getBoundingClientRect: () => box } as unknown as Element;
   },
-  viewport = function viewport(
-    height: number,
-    width = DEFAULT_VIEWPORT_WIDTH,
-  ): void {
+  viewport = function viewport(): void {
     Object.defineProperties(globalThis, {
       innerHeight: {
         configurable: true,
-        value: height,
+        value: VIEWPORT_HEIGHT,
       },
       innerWidth: {
         configurable: true,
-        value: width,
+        value: DEFAULT_VIEWPORT_WIDTH,
       },
     });
   };
@@ -63,7 +60,7 @@ describe("floatingListLayout", () => {
     expect.hasAssertions();
 
     await runWithSetupModule(setupTest, async () => {
-      viewport(VIEWPORT_HEIGHT);
+      viewport();
 
       const layout = floatingListLayout(
         anchor({
@@ -88,7 +85,7 @@ describe("floatingListLayout", () => {
     expect.hasAssertions();
 
     await runWithSetupModule(setupTest, async () => {
-      viewport(VIEWPORT_HEIGHT);
+      viewport();
 
       const layout = floatingListLayout(
         anchor({
@@ -110,7 +107,7 @@ describe("floatingListLayout", () => {
     expect.hasAssertions();
 
     await runWithSetupModule(setupTest, async () => {
-      viewport(VIEWPORT_HEIGHT);
+      viewport();
 
       const layout = floatingListLayout(
         anchor({
@@ -132,7 +129,7 @@ describe("floatingListLayout", () => {
     expect.hasAssertions();
 
     await runWithSetupModule(setupTest, async () => {
-      viewport(VIEWPORT_HEIGHT, DEFAULT_VIEWPORT_WIDTH);
+      viewport();
 
       const layout = floatingListLayout(
         anchor({

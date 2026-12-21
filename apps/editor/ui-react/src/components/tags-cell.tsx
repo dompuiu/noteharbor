@@ -122,6 +122,73 @@ const { tableTagClass } = tagChipPlanModule,
     popoverHeightRef.current = measuredHeight;
     applyPopoverAtTrigger({ measuredHeight, setPopoverPosition, triggerRef });
   },
+  observePopoverTarget = function observePopoverTarget(
+    trigger: HTMLButtonElement,
+    onMove: () => void,
+  ): () => void {
+    let resizeObserver: ResizeObserver | undefined,
+      intersectionObserver: IntersectionObserver | undefined;
+
+    if (typeof ResizeObserver !== "undefined") {
+      resizeObserver = new ResizeObserver(onMove);
+      resizeObserver.observe(trigger);
+      resizeObserver.observe(document.documentElement);
+    }
+
+    if (typeof IntersectionObserver !== "undefined") {
+      intersectionObserver = new IntersectionObserver(onMove);
+      intersectionObserver.observe(trigger);
+    }
+
+    return () => {
+      resizeObserver?.disconnect();
+      intersectionObserver?.disconnect();
+    };
+  },
+  observePopoverPosition = function observePopoverPosition({
+    popoverHeightRef,
+    setIsOpen,
+    setPopoverPosition,
+    trigger,
+    triggerRef,
+  }: {
+    popoverHeightRef: { current: number | undefined };
+    setIsOpen: Dispatch<SetStateAction<boolean>>;
+    setPopoverPosition: Dispatch<SetStateAction<PopoverPosition | undefined>>;
+    trigger: HTMLButtonElement;
+    triggerRef: { current: HTMLButtonElement | null };
+  }): () => void {
+    const updatePosition = function updatePosition() {
+      const currentTrigger = triggerRef.current;
+
+      if (!currentTrigger) {
+        setIsOpen(false);
+        return;
+      }
+
+      {
+        const bounds = currentTrigger.getBoundingClientRect(),
+          maxLeft = window.innerWidth - tagsPopoverWidth - tagsPopoverEdge,
+          left = Math.max(tagsPopoverEdge, Math.min(bounds.left, maxLeft)),
+          // Before the popover has mounted (and given us a real height to
+          // Measure), fall back to its max possible height so the first paint
+          // Still avoids running off-screen; the layout effect below corrects
+          // `top` using the real height as soon as it's known.
+          height =
+            popoverHeightRef.current ??
+            Math.min(
+              tagsPopoverMaxHeight,
+              window.innerHeight - tagsPopoverEdge * 2,
+            ),
+          top = computePopoverTop(bounds, height);
+
+        setPopoverPosition({ left, top });
+      }
+    };
+
+    updatePosition();
+    return observePopoverTarget(trigger, updatePosition);
+  },
   handlePopoverTabKey = function handlePopoverTabKey({
     event,
     popoverRef,
@@ -221,42 +288,20 @@ const { tableTagClass } = tagChipPlanModule,
         return;
       }
 
-      const updatePosition = function updatePosition() {
-        const trigger = triggerReference.current;
+      const trigger = triggerReference.current;
 
-        if (!trigger) {
-          setIsOpen(false);
-          return;
-        }
+      if (!trigger) {
+        setIsOpen(false);
+        return;
+      }
 
-        {
-          const bounds = trigger.getBoundingClientRect(),
-            maxLeft = window.innerWidth - tagsPopoverWidth - tagsPopoverEdge,
-            left = Math.max(tagsPopoverEdge, Math.min(bounds.left, maxLeft)),
-            // Before the popover has mounted (and given us a real height to
-            // Measure), fall back to its max possible height so the first paint
-            // Still avoids running off-screen; the layout effect below corrects
-            // `top` using the real height as soon as it's known.
-            height =
-              popoverHeightReference.current ??
-              Math.min(
-                tagsPopoverMaxHeight,
-                window.innerHeight - tagsPopoverEdge * 2,
-              ),
-            top = computePopoverTop(bounds, height);
-
-          setPopoverPosition({ left, top });
-        }
-      };
-
-      updatePosition();
-      window.addEventListener("scroll", updatePosition, { capture: true });
-      window.addEventListener("resize", updatePosition);
-
-      return () => {
-        window.removeEventListener("scroll", updatePosition, true);
-        window.removeEventListener("resize", updatePosition);
-      };
+      return observePopoverPosition({
+        popoverHeightRef: popoverHeightReference,
+        setIsOpen,
+        setPopoverPosition,
+        trigger,
+        triggerRef: triggerReference,
+      });
     }, [isOpen]);
 
     // The first pass above has to guess the popover's height, since it hasn't

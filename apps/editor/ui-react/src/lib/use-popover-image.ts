@@ -75,7 +75,16 @@ const { fileNameFromPath } = slideshowPreviewModule,
     if (probe.complete && probe.naturalWidth > 0) {
       show();
     } else if (typeof probe.decode === "function") {
-      probe.decode().then(show, show);
+      const decodeAndShow = async function decodeAndShow(): Promise<void> {
+        try {
+          await probe.decode();
+        } catch {
+          // A decode failure still reveals the source; the browser paints it.
+        }
+        show();
+      };
+
+      void decodeAndShow();
     } else {
       const reveal = function reveal(): void {
         probe.removeEventListener("load", reveal);
@@ -90,7 +99,7 @@ const { fileNameFromPath } = slideshowPreviewModule,
     source: string,
     show: () => void,
   ): void {
-    const warmed = getPreloadedImage(source);
+    const warmed = getPreloadedImage({ source });
 
     if (warmed?.complete && warmed.naturalWidth > 0) {
       show();

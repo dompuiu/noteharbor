@@ -448,6 +448,10 @@ const { applyPickerView, defaultPickerSortKey, pickerColumns } =
       panelReference = useRef<HTMLDivElement | null>(null),
       selectAllReference = useRef<HTMLInputElement | null>(null),
       collectionKey = collections.map((collection) => collection.id).join(","),
+      loadNotes = async function loadNotes(): Promise<DomainTypes.Note[]> {
+        const payload = await getAllNotes(collections, showcasePickerFields);
+        return payload.notes;
+      },
       {
         data: notes,
         loading,
@@ -455,9 +459,7 @@ const { applyPickerView, defaultPickerSortKey, pickerColumns } =
       } = useAsyncResource<DomainTypes.Note[]>(
         () => {
           if (collections.length > 0) {
-            return getAllNotes(collections, showcasePickerFields).then(
-              (payload) => payload.notes,
-            );
+            return loadNotes();
           }
           return;
         },

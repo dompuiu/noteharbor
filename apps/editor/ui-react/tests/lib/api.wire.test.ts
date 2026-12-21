@@ -3,12 +3,11 @@ import apiModule from "../../src/lib/api";
 
 const { getNote, getOperationStatus } = apiModule,
   HTTP_OK = 200,
-  HTTP_MULTIPLE_CHOICES = 300,
-  jsonResponse = function jsonResponse(status: number, body: unknown) {
+  jsonResponse = function jsonResponse(body: unknown) {
     return {
       json: async () => body,
-      ok: status >= HTTP_OK && status < HTTP_MULTIPLE_CHOICES,
-      status,
+      ok: true,
+      status: HTTP_OK,
     };
   };
 
@@ -48,7 +47,7 @@ describe("wire normalization", () => {
 
     vi.stubGlobal(
       "fetch",
-      vi.fn(async () => jsonResponse(HTTP_OK, { note: wireNote })),
+      vi.fn(async () => jsonResponse({ note: wireNote })),
     );
 
     {
@@ -87,8 +86,8 @@ describe("wire normalization", () => {
       ),
       fetchMock = vi
         .fn()
-        .mockResolvedValueOnce(jsonResponse(HTTP_OK, idleWire))
-        .mockResolvedValueOnce(jsonResponse(HTTP_OK, importingWire));
+        .mockResolvedValueOnce(jsonResponse(idleWire))
+        .mockResolvedValueOnce(jsonResponse(importingWire));
     vi.stubGlobal("fetch", fetchMock);
 
     {

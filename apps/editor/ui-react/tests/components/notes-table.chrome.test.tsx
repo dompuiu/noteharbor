@@ -13,6 +13,7 @@ import runWithSetupModule from "../support/run-with-setup";
 const { chooseFilterField, filterFieldButton } = filterBarModule,
   { makeCollection, makeNote } = fixturesModule,
   { getNotes, reorderNotes } = apiModule,
+  ENTER_KEY = "{Enter}",
   setupTest = function setupTest(): void {
     vi.clearAllMocks();
     localStorage.clear();
@@ -157,7 +158,7 @@ const { chooseFilterField, filterFieldButton } = filterBarModule,
     await chooseFilterField(user, fieldName);
     await user.type(
       await screen.findByRole("searchbox", { name: `Filter ${fieldName}` }),
-      `${query}{Enter}`,
+      `${query}${ENTER_KEY}`,
     );
   },
   assertLegacyToolbarCopyGone = function assertLegacyToolbarCopyGone(): void {

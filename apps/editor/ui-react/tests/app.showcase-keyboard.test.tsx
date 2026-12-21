@@ -143,12 +143,10 @@ const {
     id,
     name,
     children = [],
-    position = 1,
   }: {
     id: number;
     name: string;
     children?: DomainTypes.ShowcaseNode[];
-    position?: number;
   }): DomainTypes.ShowcaseNode {
     return makeShowcaseNode({
       children,
@@ -156,7 +154,7 @@ const {
       name,
       node_type: "grouping",
       parent_node_id: 10,
-      position,
+      position: 2,
     });
   },
   categoryNode = function categoryNode({
@@ -202,12 +200,10 @@ const {
                 children: [deepCard],
                 id: 30,
                 name: "Deep",
-                position: 2,
               }),
             ],
             id: 20,
             name: "Sub",
-            position: 2,
           }),
         ],
         id: 10,

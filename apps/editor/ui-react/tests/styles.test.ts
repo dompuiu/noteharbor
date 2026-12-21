@@ -58,11 +58,8 @@ const { STYLE_FILES, styles } = stylesSourceModule,
       return source.slice(start, end + 1);
     }
   },
-  requireMatch = function requireMatch(
-    source: string,
-    pattern: RegExp,
-  ): RegExpMatchArray {
-    const match = source.match(pattern);
+  requireMatch = function requireMatch(pattern: RegExp): RegExpMatchArray {
+    const match = styles.match(pattern);
 
     if (!match) {
       throw new Error(`Expected the stylesheet to match ${String(pattern)}`);
@@ -117,7 +114,7 @@ const { STYLE_FILES, styles } = stylesSourceModule,
     pattern: RegExp,
     expectations: MatchGroupExpectation[] = [],
   ): RegExpMatchArray {
-    const match = requireMatch(styles, pattern);
+    const match = requireMatch(pattern);
     verifyMatch(match, expectations);
     return match;
   },
@@ -155,7 +152,6 @@ const { STYLE_FILES, styles } = stylesSourceModule,
     offset: number,
   ): void {
     const body = requireMatch(
-      styles,
       new RegExp(
         // eslint-disable-next-line unicorn/prefer-string-raw -- literal replacement satisfies unicorn-js/no-unsafe-string-replacement
         `^${selector.replaceAll(".", "\\.")}\\s*\\{([^}]*)\\}`,
@@ -183,7 +179,6 @@ const { STYLE_FILES, styles } = stylesSourceModule,
   },
   roomPalette = function roomPalette() {
     return requireMatch(
-      styles,
       /\.slideshow-screen--overlay,\s*\n\.image-popover-overlay\s*\{(?<declarations>[^}]*)\}/,
     );
   },
@@ -227,7 +222,6 @@ const { STYLE_FILES, styles } = stylesSourceModule,
         expect.hasAssertions();
 
         const states = requireMatch(
-          styles,
           /\.table-row-link--zebra:hover,\s*\n[\s\S]*?\{(?<declarations>[^}]*)\}/,
         );
 
@@ -242,7 +236,6 @@ const { STYLE_FILES, styles } = stylesSourceModule,
         expect.hasAssertions();
 
         const states = requireMatch(
-          styles,
           /\.table-row-link--zebra:hover,\s*\n[\s\S]*?\{(?<declarations>[^}]*)\}/,
         );
 
@@ -298,7 +291,6 @@ const { STYLE_FILES, styles } = stylesSourceModule,
         expect.hasAssertions();
 
         const pinned = requireMatch(
-          styles,
           /\.table-row-link:hover > \.table-sticky-cell,[\s\S]*?\{(?<declarations>[^}]*)\}/,
         );
 
@@ -312,7 +304,6 @@ const { STYLE_FILES, styles } = stylesSourceModule,
         expect.hasAssertions();
 
         const pinned = requireMatch(
-          styles,
           /\.table-row-link:hover > \.table-sticky-cell,[\s\S]*?\{(?<declarations>[^}]*)\}/,
         );
 
@@ -472,7 +463,6 @@ const { STYLE_FILES, styles } = stylesSourceModule,
       expect.hasAssertions();
 
       const gutter = requireMatch(
-        styles,
         /\.table-gutter-cell\s*\{(?<declarations>[^}]*)\}/,
       );
 
@@ -488,14 +478,8 @@ const { STYLE_FILES, styles } = stylesSourceModule,
     test("the overlay scrollbar keeps an opaque track and thumb", () => {
       expect.hasAssertions();
 
-      const track = requireMatch(
-          styles,
-          /\.table-vtrack\s*\{(?<declarations>[^}]*)\}/,
-        ),
-        thumb = requireMatch(
-          styles,
-          /\.table-vthumb\s*\{(?<declarations>[^}]*)\}/,
-        );
+      const track = requireMatch(/\.table-vtrack\s*\{(?<declarations>[^}]*)\}/),
+        thumb = requireMatch(/\.table-vthumb\s*\{(?<declarations>[^}]*)\}/);
 
       expect(track).not.toBeNull();
       expect(track[1]).toMatch(/background:\s*var\(--scroll-track\)/);
@@ -596,10 +580,7 @@ const { STYLE_FILES, styles } = stylesSourceModule,
     test("sort buttons hug their label instead of filling the cell", () => {
       expect.hasAssertions();
 
-      const button = requireMatch(
-        styles,
-        /\.sort-button\s*\{(?<declarations>[^}]*)\}/,
-      );
+      const button = requireMatch(/\.sort-button\s*\{(?<declarations>[^}]*)\}/);
 
       expect(button).not.toBeNull();
       expect(button[1]).toMatch(/display:\s*inline-flex/);
@@ -626,7 +607,6 @@ const { STYLE_FILES, styles } = stylesSourceModule,
       );
 
       const button = requireMatch(
-        styles,
         /\.table-order-cell \.sort-button\s*\{(?<declarations>[^}]*)\}/,
       );
 
@@ -735,7 +715,6 @@ const { STYLE_FILES, styles } = stylesSourceModule,
       expect.hasAssertions();
 
       const placeholder = requireMatch(
-        styles,
         /^\.table-search-input::placeholder\s*\{(?<declarations>[^}]*)\}/m,
       );
 
@@ -978,7 +957,6 @@ const { STYLE_FILES, styles } = stylesSourceModule,
       expect.hasAssertions();
 
       const reserve = requireMatch(
-        styles,
         /^\.table-scroll-content\.has-bulk-bar\s*\{(?<declarations>[^}]*)\}/m,
       );
 
@@ -993,7 +971,6 @@ const { STYLE_FILES, styles } = stylesSourceModule,
         expect.hasAssertions();
 
         const find = requireMatch(
-          styles,
           /^\.table-find-bar\s*\{(?<declarations>[^}]*)\}/m,
         );
 
@@ -1010,7 +987,6 @@ const { STYLE_FILES, styles } = stylesSourceModule,
         expect.hasAssertions();
 
         const find = requireMatch(
-          styles,
           /^\.table-find-bar\s*\{(?<declarations>[^}]*)\}/m,
         );
 
@@ -1028,7 +1004,6 @@ const { STYLE_FILES, styles } = stylesSourceModule,
       expect.hasAssertions();
 
       const unit = requireMatch(
-        styles,
         /^\.table-filter-unit\s*\{(?<declarations>[^}]*)\}/m,
       );
 
@@ -1091,7 +1066,6 @@ const { STYLE_FILES, styles } = stylesSourceModule,
       expect.hasAssertions();
 
       const cells = requireMatch(
-        styles,
         /^\.table-row-link > td\s*\{(?<declarations>[^}]*)\}/m,
       );
 
@@ -1103,7 +1077,6 @@ const { STYLE_FILES, styles } = stylesSourceModule,
       // The empty view's cell wraps its message and must not inherit the clip.
       {
         const emptyCell = requireMatch(
-          styles,
           /^\.table-empty-cell\s*\{(?<declarations>[^}]*)\}/m,
         );
 
@@ -1119,7 +1092,6 @@ const { STYLE_FILES, styles } = stylesSourceModule,
       expect.hasAssertions();
 
       const thumb = requireMatch(
-        styles,
         /^\.table-row-link > \.table-thumb-cell\s*\{(?<declarations>[^}]*)\}/m,
       );
 
@@ -1186,7 +1158,6 @@ const { STYLE_FILES, styles } = stylesSourceModule,
       expect.hasAssertions();
 
       const rule = requireMatch(
-        styles,
         /\.table-filter-clear-all:hover\s*\{(?<declarations>[^}]*)\}/,
       );
 
@@ -1204,7 +1175,6 @@ const { STYLE_FILES, styles } = stylesSourceModule,
       expect(styles).not.toMatch(/\.tags-filter-chip\s*\{/);
 
       const value = requireMatch(
-        styles,
         /\.tags-filter-chip\s+\.table-filter-chip-value\s*\{(?<declarations>[^}]*)\}/,
       );
 
@@ -1221,7 +1191,6 @@ const { STYLE_FILES, styles } = stylesSourceModule,
       expect.hasAssertions();
 
       const ring = requireMatch(
-        styles,
         /\.tags-filter-chip:has\(:focus-visible\)\s*\{(?<declarations>[^}]*)\}/,
       );
 
@@ -1242,7 +1211,6 @@ const { STYLE_FILES, styles } = stylesSourceModule,
       expect.hasAssertions();
 
       const scroll = requireMatch(
-        styles,
         /\.tags-filter-chips-scroll\s*\{(?<declarations>[^}]*)\}/,
       );
 
@@ -1288,7 +1256,6 @@ const { STYLE_FILES, styles } = stylesSourceModule,
       expect.hasAssertions();
 
       const rule = requireMatch(
-        styles,
         /\.filter-input--active[^{]*\{(?<declarations>[^}]*)\}/,
       );
 
@@ -1307,7 +1274,6 @@ const { STYLE_FILES, styles } = stylesSourceModule,
         expect.hasAssertions();
 
         const head = requireMatch(
-          styles,
           /\.table-shell thead th\s*\{(?<declarations>[^}]*)\}/,
         );
 
@@ -1322,7 +1288,6 @@ const { STYLE_FILES, styles } = stylesSourceModule,
         expect.hasAssertions();
 
         const head = requireMatch(
-          styles,
           /\.table-shell thead th\s*\{(?<declarations>[^}]*)\}/,
         );
 
@@ -1341,7 +1306,6 @@ const { STYLE_FILES, styles } = stylesSourceModule,
       expect.hasAssertions();
 
       const head = requireMatch(
-        styles,
         /\.table-shell thead th\s*\{(?<declarations>[^}]*)\}/,
       );
 
@@ -1350,7 +1314,6 @@ const { STYLE_FILES, styles } = stylesSourceModule,
 
       {
         const firstChild = requireMatch(
-          styles,
           /thead tr:first-child th\s*\{(?<declarations>[^}]*)\}/,
         );
 
@@ -1559,7 +1522,6 @@ const { STYLE_FILES, styles } = stylesSourceModule,
       expect.hasAssertions();
 
       const mark = requireMatch(
-        styles,
         /\.table-shell mark\s*\{(?<declarations>[^}]*)\}/,
       );
 
@@ -1574,7 +1536,6 @@ const { STYLE_FILES, styles } = stylesSourceModule,
       expect.hasAssertions();
 
       const menu = requireMatch(
-        styles,
         /\.table-columns-menu\s*\{(?<declarations>[^}]*)\}/,
       );
 
@@ -1590,11 +1551,9 @@ const { STYLE_FILES, styles } = stylesSourceModule,
       expect.hasAssertions();
 
       const menu = requireMatch(
-          styles,
           /\.row-actions-menu\s*\{(?<declarations>[^}]*)\}/,
         ),
         overlay = requireMatch(
-          styles,
           /\.edit-note-overlay\s*\{(?<declarations>[^}]*)\}/,
         ),
         menuZ = Number(/z-index:\s*(?<zIndex>\d+)/.exec(menu[1])?.[1]),
@@ -1609,10 +1568,7 @@ const { STYLE_FILES, styles } = stylesSourceModule,
     test("row actions stay visible without hover", () => {
       expect.hasAssertions();
 
-      const base = requireMatch(
-        styles,
-        /\.row-menu-btn\s*\{(?<declarations>[^}]*)\}/,
-      );
+      const base = requireMatch(/\.row-menu-btn\s*\{(?<declarations>[^}]*)\}/);
 
       expect(base).not.toBeNull();
       expect(base[1]).not.toMatch(/opacity:\s*0/);
@@ -1645,7 +1601,6 @@ const { STYLE_FILES, styles } = stylesSourceModule,
       expect(styles).toMatch(/\.table-scroll-x\s*\{[^}]*overflow:\s*auto/);
 
       const wrapper = requireMatch(
-        styles,
         /\.table-scroll-content\s*\{(?<declarations>[^}]*)\}/,
       );
 
@@ -1659,10 +1614,7 @@ const { STYLE_FILES, styles } = stylesSourceModule,
     test("the tags column never fixes its own width", () => {
       expect.hasAssertions();
 
-      const tags = requireMatch(
-        styles,
-        /\.tags-column\s*\{(?<declarations>[^}]*)\}/,
-      );
+      const tags = requireMatch(/\.tags-column\s*\{(?<declarations>[^}]*)\}/);
 
       expect(tags).not.toBeNull();
       expect(tags[1]).not.toMatch(/(?:^|[^a-z-])(?:max-)?width:/i);
@@ -1727,10 +1679,7 @@ const { STYLE_FILES, styles } = stylesSourceModule,
     test("the drag handle column is 24px wide", () => {
       expect.hasAssertions();
 
-      const drag = requireMatch(
-        styles,
-        /\.drag-cell\s*\{(?<declarations>[^}]*)\}/,
-      );
+      const drag = requireMatch(/\.drag-cell\s*\{(?<declarations>[^}]*)\}/);
 
       expect(drag).not.toBeNull();
       expect(drag[1]).toMatch(/width:\s*24px/);
@@ -1745,7 +1694,6 @@ const { STYLE_FILES, styles } = stylesSourceModule,
         expect.hasAssertions();
 
         const cell = requireMatch(
-          styles,
           /\.table-sticky-cell\s*\{(?<declarations>[^}]*)\}/,
         );
 
@@ -1763,7 +1711,6 @@ const { STYLE_FILES, styles } = stylesSourceModule,
         expect.hasAssertions();
 
         const cell = requireMatch(
-          styles,
           /\.table-sticky-cell\s*\{(?<declarations>[^}]*)\}/,
         );
 
@@ -1793,7 +1740,6 @@ const { STYLE_FILES, styles } = stylesSourceModule,
       expect.hasAssertions();
 
       const head = requireMatch(
-        styles,
         /\.table-shell thead th\s*\{(?<declarations>[^}]*)\}/,
       );
 
@@ -1829,7 +1775,6 @@ const { STYLE_FILES, styles } = stylesSourceModule,
       expect.hasAssertions();
 
       const rules = requireMatch(
-          styles,
           /[^{}]*\.table-sticky-end::after[^{]*\{[^}]*\}/g,
         ),
         // The resting hairline is one of these rules; the shadow must belong only
@@ -1844,7 +1789,6 @@ const { STYLE_FILES, styles } = stylesSourceModule,
       expect.hasAssertions();
 
       const hairline = requireMatch(
-        styles,
         /\.table-sticky-cell\.table-sticky-end::after\s*\{(?<declarations>[^}]*)\}/,
       );
 
@@ -1867,7 +1811,7 @@ const { STYLE_FILES, styles } = stylesSourceModule,
         /\.table-row-link--selected > \.table-sticky-cell\s*\{(?<declarations>[^}]*)\}/,
         /\.table-row-link--find-current > \.table-sticky-cell\s*\{(?<declarations>[^}]*)\}/,
       ]) {
-        const match = requireMatch(styles, rule);
+        const match = requireMatch(rule);
 
         expect(match).not.toBeNull();
         expect(match[1]).toMatch(/background-color:\s*var\(--surface\)/);
@@ -1881,7 +1825,6 @@ const { STYLE_FILES, styles } = stylesSourceModule,
       expect.hasAssertions();
 
       const ring = requireMatch(
-        styles,
         /\.table-row-link--active > td[^{]*\{(?<declarations>[^}]*box-shadow[^}]*)\}/,
       );
 
@@ -1890,7 +1833,6 @@ const { STYLE_FILES, styles } = stylesSourceModule,
 
       {
         const cell = requireMatch(
-          styles,
           /\.table-sticky-cell\s*\{(?<declarations>[^}]*)\}/,
         );
 
@@ -1910,7 +1852,6 @@ const { STYLE_FILES, styles } = stylesSourceModule,
         // The base handle fills the cell and stays square; no row state may
         // Override that with an inset or a rounded corner.
         const base = requireMatch(
-          styles,
           /^\.drag-handle\s*\{(?<declarations>[^}]*)\}/m,
         );
 
@@ -1942,10 +1883,7 @@ const { STYLE_FILES, styles } = stylesSourceModule,
     test("the handle never starts a text selection", () => {
       expect.hasAssertions();
 
-      const base = requireMatch(
-        styles,
-        /^\.drag-handle\s*\{(?<declarations>[^}]*)\}/m,
-      );
+      const base = requireMatch(/^\.drag-handle\s*\{(?<declarations>[^}]*)\}/m);
 
       expect(base).not.toBeNull();
       expect(base[1]).toMatch(/user-select:\s*none/);
@@ -1959,7 +1897,6 @@ const { STYLE_FILES, styles } = stylesSourceModule,
       expect.hasAssertions();
 
       const active = requireMatch(
-        styles,
         /\.drag-handle:active\s*\{(?<declarations>[^}]*)\}/,
       );
 
@@ -1968,7 +1905,6 @@ const { STYLE_FILES, styles } = stylesSourceModule,
 
       {
         const dots = requireMatch(
-          styles,
           /\.drag-handle:active \.drag-handle-dots\s*\{(?<declarations>[^}]*)\}/,
         );
 
@@ -2028,7 +1964,6 @@ const { STYLE_FILES, styles } = stylesSourceModule,
       expect.hasAssertions();
 
       const reduce = requireMatch(
-        styles,
         /@media \(prefers-reduced-motion: reduce\)\s*\{(?<body>[\s\S]*?)\n\}/,
       );
 
@@ -2052,7 +1987,6 @@ const { STYLE_FILES, styles } = stylesSourceModule,
       expect.hasAssertions();
 
       const line = requireMatch(
-        styles,
         /\.table-drop-placeholder-line\s*\{(?<declarations>[^}]*)\}/,
       );
 
@@ -2067,7 +2001,6 @@ const { STYLE_FILES, styles } = stylesSourceModule,
         expect.hasAssertions();
 
         const ring = requireMatch(
-          styles,
           /\.table-row-link:focus-visible > td\.drag-cell::before,[^{]*\{(?<declarations>[^}]*box-shadow[^}]*)\}/,
         );
 
@@ -2080,7 +2013,6 @@ const { STYLE_FILES, styles } = stylesSourceModule,
         expect.hasAssertions();
 
         const ring = requireMatch(
-          styles,
           /\.table-row-link:focus-visible > td\.drag-cell::before,[^{]*\{(?<declarations>[^}]*box-shadow[^}]*)\}/,
         );
 
@@ -2127,10 +2059,7 @@ const { STYLE_FILES, styles } = stylesSourceModule,
       test("text aligns left, numbers and columns follow the column model", () => {
         expect.hasAssertions();
 
-        const base = requireMatch(
-          styles,
-          /th,\s*td\s*\{(?<declarations>[^}]*)\}/,
-        );
+        const base = requireMatch(/th,\s*td\s*\{(?<declarations>[^}]*)\}/);
 
         expect(base).not.toBeNull();
         expect(base[1]).toMatch(/text-align:\s*left/);
@@ -2160,7 +2089,6 @@ const { STYLE_FILES, styles } = stylesSourceModule,
       expect.hasAssertions();
 
       const rules = requireMatch(
-        styles,
         /th:is\([\s\S]*?\)\s*,\s*td:is\([\s\S]*?\)\s*\{(?<declarations>[^}]*)\}/,
       );
 
@@ -2194,10 +2122,7 @@ const { STYLE_FILES, styles } = stylesSourceModule,
     test("body rows are 45px at 13.5px text", () => {
       expect.hasAssertions();
 
-      const bodyCells = requireMatch(
-        styles,
-        /tbody td\s*\{(?<declarations>[^}]*)\}/,
-      );
+      const bodyCells = requireMatch(/tbody td\s*\{(?<declarations>[^}]*)\}/);
 
       expect(bodyCells).not.toBeNull();
       expect(bodyCells[1]).toMatch(/height:\s*45px/);
@@ -2209,7 +2134,6 @@ const { STYLE_FILES, styles } = stylesSourceModule,
       expect.hasAssertions();
 
       const placeholder = requireMatch(
-        styles,
         /\.table-drop-placeholder-row td\s*\{(?<declarations>[^}]*)\}/,
       );
 
@@ -2220,10 +2144,7 @@ const { STYLE_FILES, styles } = stylesSourceModule,
     test("thumbnails are 56x32 with object-fit contain", () => {
       expect.hasAssertions();
 
-      const thumb = requireMatch(
-        styles,
-        /\.table-thumb\s*\{(?<declarations>[^}]*)\}/,
-      );
+      const thumb = requireMatch(/\.table-thumb\s*\{(?<declarations>[^}]*)\}/);
 
       expect(thumb).not.toBeNull();
       expect(thumb[1]).toMatch(/width:\s*56px/);
@@ -2234,10 +2155,7 @@ const { STYLE_FILES, styles } = stylesSourceModule,
     test("thumbnails carry a hairline ring and a 210x118 preview", () => {
       expect.hasAssertions();
 
-      const thumb = requireMatch(
-        styles,
-        /\.table-thumb\s*\{(?<declarations>[^}]*)\}/,
-      );
+      const thumb = requireMatch(/\.table-thumb\s*\{(?<declarations>[^}]*)\}/);
 
       expect(thumb).not.toBeNull();
       expect(thumb[1]).toMatch(/border-radius:\s*3px/);
@@ -2342,7 +2260,6 @@ const { STYLE_FILES, styles } = stylesSourceModule,
       expect.hasAssertions();
 
       const chevron = requireMatch(
-        styles,
         /\.sort-chevron\s*\{(?<declarations>[^}]*)\}/,
       );
 
@@ -2416,7 +2333,6 @@ const { STYLE_FILES, styles } = stylesSourceModule,
       expect.hasAssertions();
 
       const links = requireMatch(
-        styles,
         /\.sidebar-group-links\s*\{(?<declarations>[^}]*)\}/,
       );
 
@@ -2450,7 +2366,6 @@ const { STYLE_FILES, styles } = stylesSourceModule,
         expect.hasAssertions();
 
         const marker = requireMatch(
-          styles,
           /\.sidebar-group-ic\s*\{(?<declarations>[^}]*)\}/,
         );
 
@@ -2478,7 +2393,6 @@ const { STYLE_FILES, styles } = stylesSourceModule,
       expect.hasAssertions();
 
       const label = requireMatch(
-        styles,
         /\.sidebar-group-label\s*\{(?<declarations>[^}]*)\}/,
       );
 
@@ -2552,7 +2466,6 @@ const { STYLE_FILES, styles } = stylesSourceModule,
       // Allowed to shrink — a flex item keeps `min-width: auto` (content-sized,
       // No shrinking) unless overridden.
       const label = requireMatch(
-        styles,
         /\.sidebar-link-label\s*\{(?<declarations>[^}]*)\}/,
       );
 
@@ -2563,10 +2476,7 @@ const { STYLE_FILES, styles } = stylesSourceModule,
 
       // The flex chain into the label must be allowed to shrink.
       {
-        const row = requireMatch(
-          styles,
-          /\.sidebar-row\s*\{(?<declarations>[^}]*)\}/,
-        );
+        const row = requireMatch(/\.sidebar-row\s*\{(?<declarations>[^}]*)\}/);
 
         expect(row).not.toBeNull();
         expect(row[1]).toMatch(/min-width:\s*0/);
@@ -2579,7 +2489,6 @@ const { STYLE_FILES, styles } = stylesSourceModule,
       // The overlay rail is fixed at 288px: a long name ellipsises inside its
       // Row rather than widening the overlay over the table.
       const expanded = requireMatch(
-        styles,
         /\.sidebar-dock:hover:not\(\.sidebar-dock--pinned\) \.sidebar,\s*\n?\s*\.sidebar-dock:has\(:focus-visible\):not\(\.sidebar-dock--pinned\) \.sidebar\s*\{(?<declarations>[^}]*)\}/,
       );
 
@@ -2601,10 +2510,7 @@ const { STYLE_FILES, styles } = stylesSourceModule,
     test("reorderable rows grab the cursor for dragging", () => {
       expect.hasAssertions();
 
-      const row = requireMatch(
-        styles,
-        /\.sidebar-row\s*\{(?<declarations>[^}]*)\}/,
-      );
+      const row = requireMatch(/\.sidebar-row\s*\{(?<declarations>[^}]*)\}/);
 
       expect(row).not.toBeNull();
       expect(row[1]).toMatch(/cursor:\s*grab/);
@@ -2617,10 +2523,7 @@ const { STYLE_FILES, styles } = stylesSourceModule,
       // Plain links are immune via their own `width: 100%`; the row wrapper
       // Needs the same, or it shrink-wraps and centres itself instead of
       // Lining up with the links.
-      const row = requireMatch(
-        styles,
-        /\.sidebar-row\s*\{(?<declarations>[^}]*)\}/,
-      );
+      const row = requireMatch(/\.sidebar-row\s*\{(?<declarations>[^}]*)\}/);
 
       expect(row).not.toBeNull();
       expect(row[1]).toMatch(/width:\s*100%/);
@@ -2632,10 +2535,7 @@ const { STYLE_FILES, styles } = stylesSourceModule,
       // Both ends of the transition are pixel lengths now, so WebKit animates
       // The rail like every other WebView. `interpolate-size` is a Chromium-only
       // Crutch for keyword widths and must not come back.
-      const sidebar = requireMatch(
-        styles,
-        /\.sidebar\s*\{(?<declarations>[^}]*)\}/,
-      );
+      const sidebar = requireMatch(/\.sidebar\s*\{(?<declarations>[^}]*)\}/);
 
       expect(sidebar).not.toBeNull();
       expect(sidebar[1]).toMatch(/transition:[\s\S]*?width 0\.18s/);
@@ -2648,7 +2548,6 @@ const { STYLE_FILES, styles } = stylesSourceModule,
       expect(styles).toMatch(/@keyframes\s+sidebar-label-in/);
 
       const expandedLabels = requireMatch(
-        styles,
         /\.sidebar-dock:hover \.sidebar-link-label,[\s\S]*?\{(?<declarations>[^}]*)\}/,
       );
 
@@ -2663,7 +2562,6 @@ const { STYLE_FILES, styles } = stylesSourceModule,
       // Not through `:has(:focus-visible)` alone: the class cannot flicker
       // Between key presses, so the labels keep one steady computed style.
       const open = requireMatch(
-        styles,
         /\.sidebar-dock\.sidebar-dock--open:not\(\.sidebar-dock--pinned\) \.sidebar\s*\{(?<declarations>[^}]*)\}/,
       );
 
@@ -2676,7 +2574,6 @@ const { STYLE_FILES, styles } = stylesSourceModule,
       expect.hasAssertions();
 
       const labels = requireMatch(
-        styles,
         /\.sidebar-dock\.sidebar-dock--open \.sidebar-link-label,[\s\S]*?\{(?<declarations>[^}]*)\}/,
       );
 
@@ -2716,7 +2613,6 @@ const { STYLE_FILES, styles } = stylesSourceModule,
       expect.hasAssertions();
 
       const block = requireMatch(
-        styles,
         /@media \(prefers-reduced-motion: reduce\)\s*\{(?<body>[\s\S]*?)\n\}/,
       );
 
@@ -2729,7 +2625,6 @@ const { STYLE_FILES, styles } = stylesSourceModule,
       expect.hasAssertions();
 
       const block = requireMatch(
-        styles,
         /@media \(prefers-reduced-motion: reduce\)\s*\{(?<body>[\s\S]*?)\n\}/,
       );
 
@@ -2766,7 +2661,6 @@ const { STYLE_FILES, styles } = stylesSourceModule,
       expect.hasAssertions();
 
       const mark = requireMatch(
-        styles,
         /\.sidebar-link-mark\s*\{(?<declarations>[^}]*)\}/,
       );
 
@@ -2775,7 +2669,6 @@ const { STYLE_FILES, styles } = stylesSourceModule,
 
       {
         const link = requireMatch(
-          styles,
           /\.sidebar-dock \.sidebar-link\s*\{(?<declarations>[^}]*)\}/,
         );
 
@@ -2800,7 +2693,6 @@ const { STYLE_FILES, styles } = stylesSourceModule,
       expect.hasAssertions();
 
       const labels = requireMatch(
-        styles,
         /\.sidebar-dock--pinned \.sidebar-link-label,[\s\S]*?\{(?<declarations>[^}]*)\}/,
       );
 
@@ -2816,10 +2708,7 @@ const { STYLE_FILES, styles } = stylesSourceModule,
     test("the pin toggle appears with the labels, never on the bare rail", () => {
       expect.hasAssertions();
 
-      const pin = requireMatch(
-        styles,
-        /\.sidebar-pin\s*\{(?<declarations>[^}]*)\}/,
-      );
+      const pin = requireMatch(/\.sidebar-pin\s*\{(?<declarations>[^}]*)\}/);
 
       expect(pin).not.toBeNull();
       expect(pin[1]).toMatch(/display:\s*none/);
@@ -2837,7 +2726,7 @@ const { STYLE_FILES, styles } = stylesSourceModule,
     test("width-based queries never reshape the shell", () => {
       expect.hasAssertions();
 
-      const headers = requireMatch(styles, /@media[^{]*\bwidth\b[^{]*\{/g);
+      const headers = requireMatch(/@media[^{]*\bwidth\b[^{]*\{/g);
 
       // The Note editor's one query exists; the shell stays out of all of them.
       expect(headers.length).toBeGreaterThan(0);
@@ -2867,7 +2756,6 @@ const { STYLE_FILES, styles } = stylesSourceModule,
       expect.hasAssertions();
 
       const overlay = requireMatch(
-        styles,
         /\.slideshow-screen--overlay\s*\{(?<declarations>[^}]*)\}/,
       );
 
@@ -2886,7 +2774,6 @@ const { STYLE_FILES, styles } = stylesSourceModule,
       expect.hasAssertions();
 
       const panel = requireMatch(
-        styles,
         /\.slideshow-screen--overlay \.slideshow-panel\s*\{(?<declarations>[^}]*)\}/,
       );
 
@@ -2932,7 +2819,6 @@ const { STYLE_FILES, styles } = stylesSourceModule,
       expect.hasAssertions();
 
       const panel = requireMatch(
-        styles,
         /\.slideshow-screen--overlay \.slideshow-panel\s*\{(?<declarations>[^}]*)\}/,
       );
 
@@ -2948,7 +2834,6 @@ const { STYLE_FILES, styles } = stylesSourceModule,
       expect.hasAssertions();
 
       const narrow = requireMatch(
-        styles,
         /@media \(max-width: 1100px\)\s*\{(?<body>[\s\S]*?)\n\}/,
       );
 
@@ -2964,7 +2849,6 @@ const { STYLE_FILES, styles } = stylesSourceModule,
       expect.hasAssertions();
 
       const topbar = requireMatch(
-        styles,
         /\.slideshow-topbar\s*\{(?<declarations>[^}]*)\}/,
       );
 
@@ -2973,7 +2857,6 @@ const { STYLE_FILES, styles } = stylesSourceModule,
 
       {
         const actions = requireMatch(
-          styles,
           /\.slideshow-topbar-actions\s*\{(?<declarations>[^}]*)\}/,
         );
 
@@ -2987,7 +2870,6 @@ const { STYLE_FILES, styles } = stylesSourceModule,
       expect.hasAssertions();
 
       const foot = requireMatch(
-        styles,
         /\.slideshow-foot\s*\{(?<declarations>[^}]*)\}/,
       );
 
@@ -3022,7 +2904,6 @@ const { STYLE_FILES, styles } = stylesSourceModule,
       expect.hasAssertions();
 
       const direction = requireMatch(
-        styles,
         /\.slideshow-turn-direction\s*\{(?<declarations>[^}]*)\}/,
       );
 
@@ -3036,7 +2917,6 @@ const { STYLE_FILES, styles } = stylesSourceModule,
       expect.hasAssertions();
 
       const overlay = requireMatch(
-        styles,
         /\.edit-note-overlay\s*\{(?<declarations>[^}]*)\}/,
       );
 
@@ -3050,7 +2930,6 @@ const { STYLE_FILES, styles } = stylesSourceModule,
       expect.hasAssertions();
 
       const frame = requireMatch(
-        styles,
         /\.edit-note-overlay-frame\s*\{(?<declarations>[^}]*)\}/,
       );
 
@@ -3065,7 +2944,6 @@ const { STYLE_FILES, styles } = stylesSourceModule,
       expect.hasAssertions();
 
       const content = requireMatch(
-        styles,
         /\.edit-note-overlay-content\s*\{(?<declarations>[^}]*)\}/,
       );
 
@@ -3079,7 +2957,6 @@ const { STYLE_FILES, styles } = stylesSourceModule,
       expect.hasAssertions();
 
       const screen = requireMatch(
-        styles,
         /\.note-editor-screen\s*\{(?<declarations>[^}]*)\}/,
       );
 
@@ -3089,7 +2966,6 @@ const { STYLE_FILES, styles } = stylesSourceModule,
 
       {
         const panel = requireMatch(
-          styles,
           /\.note-editor-screen > \.panel\s*\{(?<declarations>[^}]*)\}/,
         );
 
@@ -3105,7 +2981,6 @@ const { STYLE_FILES, styles } = stylesSourceModule,
       expect.hasAssertions();
 
       const screen = requireMatch(
-        styles,
         /\.note-editor-screen\s*\{(?<declarations>[^}]*)\}/,
       );
 
@@ -3115,7 +2990,6 @@ const { STYLE_FILES, styles } = stylesSourceModule,
 
       {
         const panel = requireMatch(
-          styles,
           /\.note-editor-screen > \.panel\s*\{(?<declarations>[^}]*)\}/,
         );
 
@@ -3129,7 +3003,6 @@ const { STYLE_FILES, styles } = stylesSourceModule,
       expect.hasAssertions();
 
       const actions = requireMatch(
-        styles,
         /\.note-editor-heading > \.inline-actions\s*\{(?<declarations>[^}]*)\}/,
       );
 
@@ -3138,7 +3011,6 @@ const { STYLE_FILES, styles } = stylesSourceModule,
 
       {
         const dangerZone = requireMatch(
-          styles,
           /\.note-editor-danger-zone\s*\{(?<declarations>[^}]*)\}/,
         );
 
@@ -3173,7 +3045,6 @@ const { STYLE_FILES, styles } = stylesSourceModule,
       expect.hasAssertions();
 
       const fields = requireMatch(
-        styles,
         /#edit-note-form \.field-block > input,\s*#edit-note-form \.url-field-row > input\s*\{(?<declarations>[^}]*)\}/,
       );
 
@@ -3186,7 +3057,6 @@ const { STYLE_FILES, styles } = stylesSourceModule,
       expect.hasAssertions();
 
       const textarea = requireMatch(
-        styles,
         /#edit-note-form \.field-block > textarea\s*\{(?<declarations>[^}]*)\}/,
       );
 
@@ -3210,7 +3080,6 @@ const { STYLE_FILES, styles } = stylesSourceModule,
 
       for (const selector of ["form-grid", "image-slot-grid"]) {
         const grid = requireMatch(
-          styles,
           new RegExp(`^\\.${selector}\\s*\\{([^}]*)\\}`, "m"),
         );
 
@@ -3251,7 +3120,6 @@ const { STYLE_FILES, styles } = stylesSourceModule,
       expect.hasAssertions();
 
       const overlay = requireMatch(
-        styles,
         /\.image-popover-overlay\s*\{(?<declarations>[^}]*)\}/,
       );
 
@@ -3267,7 +3135,6 @@ const { STYLE_FILES, styles } = stylesSourceModule,
       expect(styles).not.toMatch(/\.image-popover-content--zoomed\s*\{/);
 
       const well = requireMatch(
-        styles,
         /\.image-popover-image-wrap--zoomed\s*\{(?<declarations>[^}]*)\}/,
       );
 
@@ -3309,7 +3176,6 @@ const { STYLE_FILES, styles } = stylesSourceModule,
       // Ladder stepper sits beside it. The split is an internal divider, so it
       // Takes the 0.1-alpha token rather than the 0.18 structural border.
       const segments = requireMatch(
-        styles,
         /\.image-popover-zoom-segments\s*\{(?<declarations>[^}]*)\}/,
       );
 
@@ -3347,7 +3213,6 @@ const { STYLE_FILES, styles } = stylesSourceModule,
       expect.hasAssertions();
 
       const empty = requireMatch(
-        styles,
         /\.image-popover-empty-state\s*\{(?<declarations>[^}]*)\}/,
       );
 
@@ -3357,7 +3222,6 @@ const { STYLE_FILES, styles } = stylesSourceModule,
 
       {
         const file = requireMatch(
-          styles,
           /\.image-popover-empty-file\s*\{(?<declarations>[^}]*)\}/,
         );
 
@@ -3374,7 +3238,6 @@ const { STYLE_FILES, styles } = stylesSourceModule,
       // Arrows, counter, and note label inherit the host's dark text and fade
       // Into the dark background.
       const content = requireMatch(
-        styles,
         /\.image-popover-content\s*\{(?<declarations>[^}]*)\}/,
       );
 
@@ -3515,7 +3378,6 @@ const { STYLE_FILES, styles } = stylesSourceModule,
       expect.hasAssertions();
 
       const tag = requireMatch(
-        styles,
         /\.slideshow-screen \.tag\s*\{(?<declarations>[^}]*)\}/,
       );
 
@@ -3563,7 +3425,7 @@ const { STYLE_FILES, styles } = stylesSourceModule,
       ];
 
       for (const [pattern, assertion] of rules) {
-        const rule = requireMatch(styles, pattern);
+        const rule = requireMatch(pattern);
 
         expect(rule, String(pattern)).not.toBeNull();
         expect(rule[1], String(pattern)).toMatch(assertion);
@@ -3589,7 +3451,7 @@ const { STYLE_FILES, styles } = stylesSourceModule,
       ];
 
       for (const [pattern, assertion] of rules) {
-        const rule = requireMatch(styles, pattern);
+        const rule = requireMatch(pattern);
 
         expect(rule, String(pattern)).not.toBeNull();
         expect(rule[1], String(pattern)).toMatch(assertion);
@@ -3616,7 +3478,6 @@ const { STYLE_FILES, styles } = stylesSourceModule,
       );
 
       const panel = requireMatch(
-        styles,
         /\.slideshow-screen--overlay \.slideshow-panel\s*\{(?<declarations>[^}]*)\}/,
       );
 
@@ -3625,7 +3486,6 @@ const { STYLE_FILES, styles } = stylesSourceModule,
 
       {
         const content = requireMatch(
-          styles,
           /\.image-popover-content\s*\{(?<declarations>[^}]*)\}/,
         );
 
@@ -3657,7 +3517,6 @@ const { STYLE_FILES, styles } = stylesSourceModule,
       );
 
       const global = requireMatch(
-        styles,
         /:focus-visible\s*\{(?<declarations>[^}]*)\}/,
       );
 
@@ -3672,7 +3531,6 @@ const { STYLE_FILES, styles } = stylesSourceModule,
       // The shared counter zeroes the browser outline on :focus, so the overlays
       // Must put a ring back on the field where typing lands.
       const ring = requireMatch(
-        styles,
         /\.slideshow-screen--overlay \.note-counter-input:focus-visible,\s*\n\.image-popover-overlay \.note-counter-input:focus-visible\s*\{(?<declarations>[^}]*)\}/,
       );
 
@@ -3686,7 +3544,6 @@ const { STYLE_FILES, styles } = stylesSourceModule,
       expect.hasAssertions();
 
       const bubble = requireMatch(
-        styles,
         /\.slideshow-screen--overlay \[data-shortcut\]::after,\s*\n\.image-popover-overlay \[data-shortcut\]::after\s*\{(?<declarations>[^}]*)\}/,
       );
 
@@ -3748,7 +3605,6 @@ const { STYLE_FILES, styles } = stylesSourceModule,
       expect.hasAssertions();
 
       const copy = requireMatch(
-        styles,
         /\.scraped-details-grid p\s*\{(?<declarations>[^}]*)\}/,
       );
 
@@ -3758,7 +3614,6 @@ const { STYLE_FILES, styles } = stylesSourceModule,
 
       {
         const strong = requireMatch(
-          styles,
           /\.scraped-details-grid strong\s*\{(?<declarations>[^}]*)\}/,
         );
 
@@ -3774,10 +3629,7 @@ const { STYLE_FILES, styles } = stylesSourceModule,
     test("the slide card gives the plates the larger share and the room's height", () => {
       expect.hasAssertions();
 
-      const card = requireMatch(
-        styles,
-        /\.slide-card\s*\{(?<declarations>[^}]*)\}/,
-      );
+      const card = requireMatch(/\.slide-card\s*\{(?<declarations>[^}]*)\}/);
 
       expect(card).not.toBeNull();
       expect(card[1]).toMatch(
@@ -3786,7 +3638,6 @@ const { STYLE_FILES, styles } = stylesSourceModule,
 
       {
         const plate = requireMatch(
-          styles,
           /\.slide-thumb-btn img\s*\{(?<declarations>[^}]*)\}/,
         );
 
@@ -3804,7 +3655,6 @@ const { STYLE_FILES, styles } = stylesSourceModule,
       expect.hasAssertions();
 
       const curated = requireMatch(
-        styles,
         /\.slide-meta \.scraped-details-grid--curated\s*\{(?<declarations>[^}]*)\}/,
       );
 
@@ -3813,7 +3663,6 @@ const { STYLE_FILES, styles } = stylesSourceModule,
 
       {
         const source = requireMatch(
-          styles,
           /\.scraped-detail-source\s*\{(?<declarations>[^}]*)\}/,
         );
 
@@ -3827,7 +3676,6 @@ const { STYLE_FILES, styles } = stylesSourceModule,
       expect.hasAssertions();
 
       const tag = requireMatch(
-        styles,
         /\.slideshow-screen \.tag\s*\{(?<declarations>[^}]*)\}/,
       );
 
@@ -3838,7 +3686,6 @@ const { STYLE_FILES, styles } = stylesSourceModule,
 
       {
         const list = requireMatch(
-          styles,
           /\.slideshow-screen \.tag-list\s*\{(?<declarations>[^}]*)\}/,
         );
 
@@ -3853,7 +3700,6 @@ const { STYLE_FILES, styles } = stylesSourceModule,
       expect.hasAssertions();
 
       const eyebrow = requireMatch(
-        styles,
         /\.slideshow-screen \.eyebrow,\s*\n\.image-popover-content \.eyebrow\s*\{(?<declarations>[^}]*)\}/,
       );
 
@@ -3862,7 +3708,6 @@ const { STYLE_FILES, styles } = stylesSourceModule,
 
       {
         const label = requireMatch(
-          styles,
           /\.slide-thumb-label\s*\{(?<declarations>[^}]*)\}/,
         );
 
@@ -3908,7 +3753,6 @@ const { STYLE_FILES, styles } = stylesSourceModule,
       expect.hasAssertions();
 
       const arrow = requireMatch(
-        styles,
         /\.image-popover-arrow\s*\{(?<declarations>[^}]*)\}/,
       );
 
@@ -3917,7 +3761,6 @@ const { STYLE_FILES, styles } = stylesSourceModule,
 
       {
         const shared = requireMatch(
-          styles,
           /\.arrow-button\s*\{(?<declarations>[^}]*)\}/,
         );
 
@@ -3938,7 +3781,6 @@ const { STYLE_FILES, styles } = stylesSourceModule,
       expect.hasAssertions();
 
       const close = requireMatch(
-        styles,
         /\.slideshow-close,\n\.image-popover-close\s*\{(?<declarations>[^}]*)\}/,
       );
 
@@ -3962,7 +3804,6 @@ const { STYLE_FILES, styles } = stylesSourceModule,
       expect.hasAssertions();
 
       const hover = requireMatch(
-        styles,
         /\.slide-thumb-btn:hover\s*\{(?<declarations>[^}]*border-color:[^}]*)\}/,
       );
 
@@ -3975,7 +3816,6 @@ const { STYLE_FILES, styles } = stylesSourceModule,
       expect.hasAssertions();
 
       const panel = requireMatch(
-        styles,
         /\.screen-stack\.showcase-screen > \.screen-body\s*\{(?<declarations>[^}]*)\}/,
       );
 
@@ -4007,7 +3847,6 @@ const { STYLE_FILES, styles } = stylesSourceModule,
       expect.hasAssertions();
 
       const lock = requireMatch(
-        styles,
         /body:has\((?<overlays>[^)]*)\)\s*\{(?<declarations>[^}]*)\}/,
       );
 
@@ -4025,15 +3864,24 @@ const { STYLE_FILES, styles } = stylesSourceModule,
   zIndex = function zIndex(selector: string): number {
     // Comments can sit between rules, so read the declarations from a copy
     // Without them; a grouped selector list still counts as one rule.
-    const source = styles.replaceAll(/\/\*[\s\S]*?\*\//g, ""),
-      rule = [
-        ...source.matchAll(/(?<selectors>[^{}]+)\{(?<declarations>[^{}]*)\}/g),
-      ].find(([, selectors]) =>
+    const source = styles.replaceAll(/\/\*[\s\S]*?\*\//g, "");
+    let rule: RegExpMatchArray | undefined;
+
+    for (const match of source.matchAll(
+      /(?<selectors>[^{}]+)\{(?<declarations>[^{}]*)\}/g,
+    )) {
+      const selectors = match[1];
+
+      if (
         selectors
           .split(",")
           .map((part) => part.trim())
-          .includes(selector),
-      );
+          .includes(selector)
+      ) {
+        rule = match;
+        break;
+      }
+    }
     if (!rule) {
       throw new Error(`Expected a rule for ${selector}`);
     }
@@ -4109,7 +3957,6 @@ describe("table control focus and motion", () => {
     expect.hasAssertions();
 
     const ring = requireMatch(
-      styles,
       /^\.table-find-bar:has\(\.table-find-input:focus-visible\)\s*\{(?<declarations>[^}]*)\}/m,
     );
 
@@ -4126,7 +3973,6 @@ describe("table control focus and motion", () => {
     expect.hasAssertions();
 
     const ring = requireMatch(
-      styles,
       /^\.table-search--scoped:has\(\.table-search-input:focus-visible\)\s*\{(?<declarations>[^}]*)\}/m,
     );
 
@@ -4143,7 +3989,6 @@ describe("table control focus and motion", () => {
     expect.hasAssertions();
 
     const field = requireMatch(
-      styles,
       /^\.table-filter-field:focus-visible\s*\{(?<declarations>[^}]*)\}/m,
     );
 
@@ -4152,7 +3997,6 @@ describe("table control focus and motion", () => {
 
     {
       const item = requireMatch(
-        styles,
         /^\.row-actions-menu-item:focus-visible\s*\{(?<declarations>[^}]*outline[^}]*)\}/m,
       );
 
@@ -4169,7 +4013,6 @@ describe("table control focus and motion", () => {
 
     for (const name of ["table-columns-option", "bulk-ownership-option"]) {
       const row = requireMatch(
-        styles,
         new RegExp(
           `^\\.${name}:has\\(input:focus-visible\\)\\s*\\{([^}]*)\\}`,
           "m",
@@ -4182,7 +4025,6 @@ describe("table control focus and motion", () => {
 
       {
         const input = requireMatch(
-          styles,
           new RegExp(`^\\.${name} input:focus-visible\\s*\\{([^}]*)\\}`, "m"),
         );
 
@@ -4197,17 +4039,13 @@ describe("table control focus and motion", () => {
   test("the drag handle rests readable and strengthens with its row", () => {
     expect.hasAssertions();
 
-    const base = requireMatch(
-      styles,
-      /^\.drag-handle\s*\{(?<declarations>[^}]*)\}/m,
-    );
+    const base = requireMatch(/^\.drag-handle\s*\{(?<declarations>[^}]*)\}/m);
 
     expect(base).not.toBeNull();
     expect(base[1]).toMatch(/color:\s*var\(--text-muted\)/);
 
     {
       const rowState = requireMatch(
-        styles,
         /:is\([\s\S]*?\.named-record-row--focused\s*\)\s*\.drag-handle-dots\s*\{(?<declarations>[^}]*)\}/,
       );
 
@@ -4237,7 +4075,6 @@ describe("table micro-type", () => {
     expect.hasAssertions();
 
     const hint = requireMatch(
-      styles,
       /^\.table-search--scoped \.table-search-hint\s*\{(?<declarations>[^}]*)\}/m,
     );
 
@@ -4250,7 +4087,6 @@ describe("table micro-type", () => {
     expect.hasAssertions();
 
     const label = requireMatch(
-      styles,
       /^\.bulk-panel-label\s*\{(?<declarations>[^}]*)\}/m,
     );
 
@@ -4277,7 +4113,7 @@ describe("app viewport width", () => {
   test("the body does not hold a fixed-width floor", () => {
     expect.hasAssertions();
 
-    const body = requireMatch(styles, /body\s*\{(?<declarations>[^}]*)\}/);
+    const body = requireMatch(/body\s*\{(?<declarations>[^}]*)\}/);
 
     expect(body).not.toBeNull();
     expect(body[1]).not.toMatch(/min-width:\s*\d+px/);
@@ -4286,7 +4122,7 @@ describe("app viewport width", () => {
   test("the body still crops the page scrollbar", () => {
     expect.hasAssertions();
 
-    const body = requireMatch(styles, /body\s*\{(?<declarations>[^}]*)\}/);
+    const body = requireMatch(/body\s*\{(?<declarations>[^}]*)\}/);
 
     expect(body).not.toBeNull();
     expect(body[1]).toMatch(/overflow:\s*hidden/);
@@ -4296,10 +4132,7 @@ describe("app viewport width", () => {
   test("the app shell follows the viewport width", () => {
     expect.hasAssertions();
 
-    const shell = requireMatch(
-      styles,
-      /\.app-shell\s*\{(?<declarations>[^}]*)\}/,
-    );
+    const shell = requireMatch(/\.app-shell\s*\{(?<declarations>[^}]*)\}/);
 
     expect(shell).not.toBeNull();
     expect(shell[1]).toMatch(/width:\s*100%/);
@@ -4326,7 +4159,6 @@ describe("catalog header", () => {
     expect.hasAssertions();
 
     const eyebrow = requireMatch(
-      styles,
       /\.panel-heading-copy \.collection-eyebrow\s*\{(?<declarations>[^}]*)\}/,
     );
 
@@ -4341,7 +4173,6 @@ describe("catalog header", () => {
     expect.hasAssertions();
 
     const eyebrow = requireMatch(
-      styles,
       /\.panel-heading-copy \.collection-eyebrow\s*\{(?<declarations>[^}]*)\}/,
     );
 
@@ -4353,7 +4184,6 @@ describe("catalog header", () => {
     expect.hasAssertions();
 
     const title = requireMatch(
-      styles,
       /\.collection-title-row h1[^{]*\{(?<declarations>[^}]*)\}/,
     );
 
@@ -4409,7 +4239,6 @@ describe("catalog header", () => {
     expect.hasAssertions();
 
     const clip = requireMatch(
-      styles,
       /\.collection-screen,\s*\.collection-screen > \.screen-stack,\s*\.collection-screen \.screen-body,\s*\.showcase-screen,\s*\.showcase-screen \.screen-body\s*\{(?<declarations>[^}]*)\}/,
     );
 
@@ -4431,7 +4260,6 @@ describe("showcase canvas", () => {
     expect.hasAssertions();
 
     const panel = requireMatch(
-      styles,
       /\.screen-stack\.showcase-screen > \.screen-body\s*\{(?<declarations>[^}]*)\}/,
     );
 
@@ -4500,7 +4328,6 @@ describe("primary buttons", () => {
     };
     for (const [state, token] of Object.entries(states)) {
       const rule = requireMatch(
-        styles,
         new RegExp(`^\\.button-primary${state}\\s*\\{([^}]*)\\}`, "m"),
       );
 
@@ -4519,7 +4346,6 @@ describe("primary buttons", () => {
     expect.hasAssertions();
 
     const navActive = requireMatch(
-      styles,
       /^\.nav-link\.active\s*\{(?<declarations>[^}]*)\}/m,
     );
 
@@ -4547,9 +4373,13 @@ describe("primary buttons", () => {
   test("no sidebar rule borrows the app accent", () => {
     expect.hasAssertions();
 
-    const sidebarRules = [
-      ...styles.matchAll(/^\.sidebar[^{]*\{(?<declarations>[^}]*)\}/gm),
-    ];
+    const sidebarRules: RegExpMatchArray[] = [];
+
+    for (const rule of styles.matchAll(
+      /^\.sidebar[^{]*\{(?<declarations>[^}]*)\}/gm,
+    )) {
+      sidebarRules.push(rule);
+    }
 
     expect(sidebarRules.length).toBeGreaterThan(0);
 
@@ -4658,7 +4488,6 @@ describe("image popover styles", () => {
     expect.hasAssertions();
 
     const veil = requireMatch(
-      styles,
       /\.image-popover-image-wrap--warming::after\s*\{(?<declarations>[^}]*)\}/,
     );
 
@@ -4675,7 +4504,6 @@ describe("image popover styles", () => {
     expect.hasAssertions();
 
     const rule = requireMatch(
-      styles,
       /\.image-popover-image-wrap img\s*\{(?<declarations>[^}]*)\}/,
     );
 
@@ -4788,7 +4616,6 @@ describe("note editor image slot styles", () => {
     expect.hasAssertions();
 
     const checkbox = requireMatch(
-      styles,
       /\.image-generate-toggle input\[type="checkbox"\]\s*\{(?<declarations>[^}]*)\}/,
     );
 

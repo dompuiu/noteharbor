@@ -27,8 +27,7 @@ const { makeNote, makeShowcaseNode } = fixturesModule,
   },
   grouping = function grouping(
     id: number,
-    children: DomainTypes.ShowcaseNode[] = [],
-    extra: Partial<DomainTypes.ShowcaseNode> = {},
+    { children = [], ...extra }: Partial<DomainTypes.ShowcaseNode> = {},
   ): DomainTypes.ShowcaseNode {
     return makeShowcaseNode({
       children,
@@ -49,10 +48,12 @@ describe("resolveGroupingCover", () => {
   test("returns the first own note", () => {
     expect.hasAssertions();
 
-    const node = grouping(1, [
-      noteNode(2, FIRST_NOTE_ID),
-      noteNode(THIRD_NODE_ID, SECOND_NOTE_ID),
-    ]);
+    const node = grouping(1, {
+      children: [
+        noteNode(2, FIRST_NOTE_ID),
+        noteNode(THIRD_NODE_ID, SECOND_NOTE_ID),
+      ],
+    });
 
     expect(resolveGroupingCover(node)).toStrictEqual(note(FIRST_NOTE_ID));
   });
@@ -60,10 +61,14 @@ describe("resolveGroupingCover", () => {
   test("descends depth-first in manual order", () => {
     expect.hasAssertions();
 
-    const node = grouping(1, [
-      grouping(2, [noteNode(NESTED_NOTE_NODE_ID, FIRST_NOTE_ID)]),
-      noteNode(THIRD_NODE_ID, SECOND_NOTE_ID),
-    ]);
+    const node = grouping(1, {
+      children: [
+        grouping(2, {
+          children: [noteNode(NESTED_NOTE_NODE_ID, FIRST_NOTE_ID)],
+        }),
+        noteNode(THIRD_NODE_ID, SECOND_NOTE_ID),
+      ],
+    });
 
     expect(resolveGroupingCover(node)).toStrictEqual(note(FIRST_NOTE_ID));
   });
@@ -71,10 +76,14 @@ describe("resolveGroupingCover", () => {
   test("recurses past an empty grouping to the next note", () => {
     expect.hasAssertions();
 
-    const node = grouping(1, [
-      grouping(2),
-      grouping(THIRD_NODE_ID, [noteNode(DEEP_NOTE_NODE_ID, THIRD_NOTE_ID)]),
-    ]);
+    const node = grouping(1, {
+      children: [
+        grouping(2),
+        grouping(THIRD_NODE_ID, {
+          children: [noteNode(DEEP_NOTE_NODE_ID, THIRD_NOTE_ID)],
+        }),
+      ],
+    });
 
     expect(resolveGroupingCover(node)).toStrictEqual(note(THIRD_NOTE_ID));
   });
@@ -82,7 +91,8 @@ describe("resolveGroupingCover", () => {
   test("the manual cover wins over the derived note", () => {
     expect.hasAssertions();
 
-    const node = grouping(1, [noteNode(2, FIRST_NOTE_ID)], {
+    const node = grouping(1, {
+      children: [noteNode(2, FIRST_NOTE_ID)],
       cover_note: note(MANUAL_COVER_NOTE_ID),
       cover_note_id: MANUAL_COVER_NOTE_ID,
     });
@@ -95,7 +105,8 @@ describe("resolveGroupingCover", () => {
   test("clearing the manual cover returns to the derived note", () => {
     expect.hasAssertions();
 
-    const node = grouping(1, [noteNode(2, FIRST_NOTE_ID)], {
+    const node = grouping(1, {
+      children: [noteNode(2, FIRST_NOTE_ID)],
       cover_note: undefined,
     });
 

@@ -192,11 +192,13 @@ const {
     await screen.findByRole("heading", { name: "Summer" });
     return result;
   },
-  chip = function chip(name: string | RegExp = /^Show 3 sibling notes/) {
-    return screen.getByRole("button", { name });
+  chip = function chip() {
+    return screen.getByRole("button", { name: /^Show 3 sibling notes/ });
   },
-  cardButton = function cardButton(label: string | RegExp) {
-    return screen.getByRole("button", { name: label });
+  cardButton = function cardButton() {
+    return screen.getByRole("button", {
+      name: "Pick 22a · 1917 · 1 leu",
+    });
   },
   openTray = async function openTray() {
     await openShowcase();
@@ -610,7 +612,7 @@ const {
       await runWithSetupModule(setupTest, async () => {
         await openShowcase();
         const user = userEvent.setup(),
-          card = cardButton("Pick 22a · 1917 · 1 leu");
+          card = cardButton();
 
         act(() => card.focus());
         await pressTabAndExpectFocus(
@@ -706,9 +708,7 @@ describe("the sibling chip", () => {
       await openShowcase();
 
       expect(chip()).toHaveTextContent("3 siblings");
-      expect(cardButton("Pick 22a · 1917 · 1 leu")).not.toContainElement(
-        chip(),
-      );
+      expect(cardButton()).not.toContainElement(chip());
     });
   });
 

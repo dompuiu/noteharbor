@@ -164,7 +164,6 @@ const required = function required<T>(value: T | null | undefined): T {
   noteNode = function noteNode(
     id: number,
     theNote: DomainTypes.Note,
-    position = 1,
   ): DomainTypes.ShowcaseNode {
     return makeShowcaseNode({
       category_id: undefined,
@@ -177,7 +176,7 @@ const required = function required<T>(value: T | null | undefined): T {
       note: theNote,
       note_id: theNote.id,
       parent_node_id: undefined,
-      position,
+      position: 1,
     });
   },
   groupingNode = function groupingNode({
@@ -234,9 +233,9 @@ const required = function required<T>(value: T | null | undefined): T {
     return [
       categoryNode({
         children: [
-          noteNode(NOTE_WITH_BACK_NODE_ID, NOTE_WITH_BACK, 1),
+          noteNode(NOTE_WITH_BACK_NODE_ID, NOTE_WITH_BACK),
           groupingNode({
-            children: [noteNode(SUB_NOTE_NODE_ID, SUB_NOTE, 1)],
+            children: [noteNode(SUB_NOTE_NODE_ID, SUB_NOTE)],
             id: 20,
             name: "Sub",
             position: 2,
@@ -522,7 +521,7 @@ const required = function required<T>(value: T | null | undefined): T {
         vi.mocked(getShowcaseTree).mockResolvedValue({
           nodes: [
             categoryNode({
-              children: [noteNode(FRONT_ONLY_NODE_ID, NOTE_FRONT_ONLY, 1)],
+              children: [noteNode(FRONT_ONLY_NODE_ID, NOTE_FRONT_ONLY)],
               id: 12,
               name: "Solo",
               position: 1,

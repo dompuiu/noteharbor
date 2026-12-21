@@ -67,23 +67,26 @@ const SCROLLBAR_BOTTOM_GAP = 4,
           (scroller.clientHeight / scroller.scrollHeight) * trackHeight,
         ),
       ),
-      range = Math.max(1, trackHeight - thumbHeight),
-      ratio = Math.min(1, Math.max(0, scroller.scrollTop / max));
+      range = Math.max(1, trackHeight - thumbHeight);
 
     if (trackHeight <= MIN_SCROLLBAR_TRACK_HEIGHT) {
       resetScrollMetrics(context);
       return;
     }
 
-    context.metricsRef.current = { max, range, thumbHeight };
-    applyScrollState(context.setScroll, {
-      bottom,
-      thumbHeight,
-      thumbTop: ratio * range,
-      top,
-      valueNow: Math.round(ratio * PERCENT_SCALE),
-      visible: true,
-    });
+    {
+      const ratio = Math.min(1, Math.max(0, scroller.scrollTop / max));
+
+      context.metricsRef.current = { max, range, thumbHeight };
+      applyScrollState(context.setScroll, {
+        bottom,
+        thumbHeight,
+        thumbTop: ratio * range,
+        top,
+        valueNow: Math.round(ratio * PERCENT_SCALE),
+        visible: true,
+      });
+    }
   },
   updateScrollbar = function updateScrollbar(
     scroller: HTMLDivElement,
@@ -245,6 +248,10 @@ const SCROLLBAR_BOTTOM_GAP = 4,
         onVisibleChange(visible);
       }, [onVisibleChange, visible]);
 
+      if (!visible) {
+        return;
+      }
+
       {
         const handleThumbPointerDown = function handleThumbPointerDown(
             event: React.PointerEvent<HTMLButtonElement>,
@@ -316,24 +323,16 @@ const SCROLLBAR_BOTTOM_GAP = 4,
           ) {
             const scroller = scrollRef.current;
 
-            if (!scroller) {
-              return;
-            }
-
-            if (doesHandleThumbArrowKey(event, scroller, rowHeight)) {
-              return;
-            }
-
-            if (doesHandleThumbPageKey(event, onPage)) {
+            if (
+              !scroller ||
+              doesHandleThumbArrowKey(event, scroller, rowHeight) ||
+              doesHandleThumbPageKey(event, onPage)
+            ) {
               return;
             }
 
             doesHandleThumbEdgeKey(event, { onFirstRow, onLastRow });
           };
-
-        if (!visible) {
-          return;
-        }
 
         return (
           <div

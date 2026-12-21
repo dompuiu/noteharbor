@@ -10,15 +10,10 @@ const isTruthyEnvironmentValue = function isTruthyEnvironmentValue(
     return ["1", "true", "yes", "on"].includes(normalized);
   },
   doesDetectDesktopRuntime = function doesDetectDesktopRuntime(): boolean {
-    if (isTruthyEnvironmentValue(import.meta.env.VITE_DESKTOP_RUNTIME)) {
-      return true;
-    }
-
-    if (globalThis.noteHarborDesktop) {
-      return true;
-    }
-
-    return false;
+    return (
+      isTruthyEnvironmentValue(import.meta.env.VITE_DESKTOP_RUNTIME) ||
+      Boolean(globalThis.noteHarborDesktop)
+    );
   },
   isDesktopRuntime = doesDetectDesktopRuntime();
 

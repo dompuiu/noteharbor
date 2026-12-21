@@ -312,10 +312,11 @@ const { collectionName, noteLabel } = showcaseTrayNoteCardModule,
 
           setReplacing(true);
 
-          const runReplace = async () => onReplace?.(selected);
-          await runReplace().finally(() => {
+          try {
+            await onReplace?.(selected);
+          } finally {
             setReplacing(false);
-          });
+          }
         };
 
       return (

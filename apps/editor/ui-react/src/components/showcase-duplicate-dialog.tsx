@@ -198,27 +198,27 @@ const { ShowcaseDuplicateChoices, ShowcaseDuplicateParents } =
 
       let isActive = true;
 
-      getShowcaseTree(selectedId)
-        .then((payload) => {
-          if (!isActive) {
-            return;
-          }
+      const loadTree = async function loadTree(): Promise<void> {
+        try {
+          const payload = await getShowcaseTree(selectedId);
 
-          const choices = containerNodes(payload.nodes);
-          setTree({ choices, error: "", status: "ready" });
-          setParentId(choices[0]?.id ?? undefined);
-        })
-        .catch((loadError) => {
-          if (!isActive) {
-            return;
+          if (isActive) {
+            const choices = containerNodes(payload.nodes);
+            setTree({ choices, error: "", status: "ready" });
+            setParentId(choices[0]?.id ?? undefined);
           }
+        } catch (loadError) {
+          if (isActive) {
+            setTree({
+              choices: [],
+              error: errorMessage(loadError) || "Could not load the showcase.",
+              status: "failed",
+            });
+          }
+        }
+      };
 
-          setTree({
-            choices: [],
-            error: errorMessage(loadError) || "Could not load the showcase.",
-            status: "failed",
-          });
-        });
+      void loadTree();
 
       return () => {
         isActive = false;

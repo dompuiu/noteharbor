@@ -463,11 +463,7 @@ const { MODAL_SURFACE_SELECTOR, TABLE_RAIL_SELECTOR, isEditableElement } =
   }: ReorderShortcutOptions): number | undefined {
     const direction = reorderDirectionFor(event);
 
-    if (direction == undefined) {
-      return undefined;
-    }
-
-    if (!isReorderShortcutEligible(context, event)) {
+    if (direction == undefined || !isReorderShortcutEligible(context, event)) {
       return undefined;
     }
 
@@ -543,19 +539,12 @@ const { MODAL_SURFACE_SELECTOR, TABLE_RAIL_SELECTOR, isEditableElement } =
     const context = buildKeyContext(event),
       direction = columnDirection(event);
 
-    if (doesHandleOwnedKeys(context, direction)) {
-      return;
-    }
-
-    if (doesHandlePageKeys(context)) {
-      return;
-    }
-
-    if (doesHandleFocusEscapes(context)) {
-      return;
-    }
-
-    if (doesHandleTableNavigation(context, direction)) {
+    if (
+      doesHandleOwnedKeys(context, direction) ||
+      doesHandlePageKeys(context) ||
+      doesHandleFocusEscapes(context) ||
+      doesHandleTableNavigation(context, direction)
+    ) {
       return;
     }
 
@@ -639,49 +628,30 @@ const { MODAL_SURFACE_SELECTOR, TABLE_RAIL_SELECTOR, isEditableElement } =
           doesHandleRowNavigation = function doesHandleRowNavigation(
             event: KeyboardEvent,
           ): boolean {
-            if (
+            return (
               doesHandleEscapeResumeKey({
                 escapeResumeNoteIdRef,
                 event,
                 focusRowByNoteId,
                 tableFocusAnchorRef,
-              })
-            ) {
-              return true;
-            }
-
-            if (
+              }) ||
               doesHandleRowStepKey({
                 armSelectionTabForRowMove,
                 event,
                 moveRowFocus,
-              })
-            ) {
-              return true;
-            }
-
-            if (
+              }) ||
               doesHandleRowPageKey({
                 armSelectionTabForRowMove,
                 event,
                 pageTable,
-              })
-            ) {
-              return true;
-            }
-
-            if (
+              }) ||
               doesHandleRowEdgeKey({
                 armSelectionTabForRowMove,
                 event,
                 focusRowByNoteId,
                 orderedNotes,
               })
-            ) {
-              return true;
-            }
-
-            return false;
+            );
           },
           doesHandleRowEscape = function doesHandleRowEscape(
             event: KeyboardEvent,
@@ -1166,12 +1136,12 @@ const { MODAL_SURFACE_SELECTOR, TABLE_RAIL_SELECTOR, isEditableElement } =
           doesHandlePageKeys = function doesHandlePageKeys(
             context: KeyContext,
           ): boolean {
-            if (doesHandleShortcutHelpKey(context, setShowShortcutsHelp)) {
-              return true;
-            }
-
             // The slideshow and the editor own their keys while they are open.
-            if (slideshowRouteActive || editorOverlayOpen) {
+            if (
+              doesHandleShortcutHelpKey(context, setShowShortcutsHelp) ||
+              slideshowRouteActive ||
+              editorOverlayOpen
+            ) {
               return true;
             }
 
@@ -1231,23 +1201,13 @@ const { MODAL_SURFACE_SELECTOR, TABLE_RAIL_SELECTOR, isEditableElement } =
                   rowElementMapRef.current.get(focusedRowId)) ||
                 undefined,
               { activeElement } = document,
-              // A row checkbox is a nested control with no text of its own. Treat it
-              // Like the row for the single-key shortcuts, while Space keeps toggling
-              // The selection and the arrow keys keep walking the table.
-              isRowCheckboxFocused =
-                context.tableCheckboxFocused &&
-                focusedRowElement != undefined &&
-                focusedRowElement.contains(activeElement),
               // Focusing any control inside a row bubbles focus to the row, so the
               // Row cursor can still be "on" a row while a nested button holds focus.
               // `contains` keeps `a` inserting after that row instead of treating it
               // As no row at all.
               isFocusWithinFocusedRow =
                 focusedRowElement != undefined &&
-                focusedRowElement.contains(activeElement),
-              rowHasFocus =
-                Boolean(focusedRowElement) &&
-                (activeElement === focusedRowElement || isRowCheckboxFocused);
+                focusedRowElement.contains(activeElement);
 
             if (
               doesHandleCreateShortcut(event, isFocusWithinFocusedRow) ||
@@ -1256,12 +1216,24 @@ const { MODAL_SURFACE_SELECTOR, TABLE_RAIL_SELECTOR, isEditableElement } =
               return;
             }
 
-            if (!rowHasFocus) {
-              doesHandleCollectionShortcuts(event, isFocusWithinFocusedRow);
-              return;
-            }
+            {
+              // A row checkbox is a nested control with no text of its own. Treat it
+              // Like the row for the single-key shortcuts, while Space keeps toggling
+              // The selection and the arrow keys keep walking the table.
+              const isRowCheckboxFocused =
+                  context.tableCheckboxFocused &&
+                  focusedRowElement != undefined &&
+                  focusedRowElement.contains(activeElement),
+                rowHasFocus =
+                  Boolean(focusedRowElement) &&
+                  (activeElement === focusedRowElement || isRowCheckboxFocused);
 
-            handleFocusedRowShortcuts(event, isRowCheckboxFocused);
+              if (rowHasFocus) {
+                handleFocusedRowShortcuts(event, isRowCheckboxFocused);
+              } else {
+                doesHandleCollectionShortcuts(event, isFocusWithinFocusedRow);
+              }
+            }
           },
           handleGlobalKeyDown = function handleGlobalKeyDown(
             event: KeyboardEvent,

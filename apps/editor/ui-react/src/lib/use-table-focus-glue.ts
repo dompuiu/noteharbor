@@ -341,11 +341,10 @@ const useTableSelectionAndScrollReset =
     event: FocusEvent,
     context: TableFocusInContext,
   ): void {
-    if (!(event.target instanceof HTMLElement)) {
-      return;
-    }
-
-    if (isExemptFocusTarget(event.target)) {
+    if (
+      !(event.target instanceof HTMLElement) ||
+      isExemptFocusTarget(event.target)
+    ) {
       // The selection bar and the sidebar are part of the row's tab cycle:
       // Focusing them must keep the row cursor and its exit target alive.
       return;

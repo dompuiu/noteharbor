@@ -35,6 +35,7 @@ vi.mock("../../src/lib/use-virtualizer", () => ({
 }));
 
 const { ROW_HEIGHT } = vi.hoisted(() => ({ ROW_HEIGHT: 43 })),
+  ENTER_KEY = "{Enter}",
   columnsButton = function columnsButton() {
     return screen.findByRole("button", { name: "Columns" });
   },
@@ -193,8 +194,8 @@ const { ROW_HEIGHT } = vi.hoisted(() => ({ ROW_HEIGHT: 43 })),
 
       return JSON.parse(raw) as SavedTableState;
     },
-    renderTable = function renderTable(collectionId = 1) {
-      return render(tableScreen(collectionId));
+    renderTable = function renderTable() {
+      return render(tableScreen(1));
     },
     openPicker = async function openPicker() {
       const user = userEvent.setup();
@@ -281,7 +282,7 @@ const { ROW_HEIGHT } = vi.hoisted(() => ({ ROW_HEIGHT: 43 })),
       await chooseFilterField(user, fieldName);
       await user.type(
         screen.getByRole("searchbox", { name: `Filter ${fieldName}` }),
-        `${query}{Enter}`,
+        `${query}${ENTER_KEY}`,
       );
     },
     hideColumnsFromPicker = async function hideColumnsFromPicker(
@@ -316,12 +317,14 @@ const { ROW_HEIGHT } = vi.hoisted(() => ({ ROW_HEIGHT: 43 })),
       collectionId: number,
       expected: { excluded?: string[]; included?: string[] },
     ): void {
-      const savedState = readSavedTableState(collectionId);
+      const savedState = readSavedTableState(collectionId),
+        excluded = expected.excluded ?? [],
+        included = expected.included ?? [];
 
-      for (const key of expected.excluded ?? []) {
+      for (const key of excluded) {
         expect(savedState.visibleColumnKeys).not.toContain(key);
       }
-      for (const key of expected.included ?? []) {
+      for (const key of included) {
         expect(savedState.visibleColumnKeys).toContain(key);
       }
     },
@@ -358,7 +361,7 @@ const { ROW_HEIGHT } = vi.hoisted(() => ({ ROW_HEIGHT: 43 })),
         ]);
       },
     hideSerialInFirstCollection = async function hideSerialInFirstCollection() {
-      const { rerender } = renderTable(1);
+      const { rerender } = renderTable();
 
       await screen.findByText("AAAA");
 
@@ -449,7 +452,7 @@ const { ROW_HEIGHT } = vi.hoisted(() => ({ ROW_HEIGHT: 43 })),
         expect.hasAssertions();
 
         await runWithSetupModule(setupTest, async () => {
-          const { unmount } = renderTable(1);
+          const { unmount } = renderTable();
 
           await screen.findByText("AAAA");
 
@@ -458,7 +461,7 @@ const { ROW_HEIGHT } = vi.hoisted(() => ({ ROW_HEIGHT: 43 })),
           assertSavedColumnPayloadShape();
 
           unmount();
-          renderTable(1);
+          renderTable();
 
           await screen.findByText("AAAA");
 
@@ -509,7 +512,7 @@ const { ROW_HEIGHT } = vi.hoisted(() => ({ ROW_HEIGHT: 43 })),
         expect.hasAssertions();
 
         await runWithSetupModule(setupTest, async () => {
-          const { rerender } = renderTable(1);
+          const { rerender } = renderTable();
 
           await screen.findByText("AAAA");
           {

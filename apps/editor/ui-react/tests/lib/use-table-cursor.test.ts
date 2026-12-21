@@ -46,13 +46,6 @@ const ROW_HEIGHT = 45,
 
     return cursor;
   },
-  requestRowFocus = function requestRowFocus(
-    cursor: CursorHarness,
-    noteId: number,
-    options?: Parameters<CursorHarness["current"]["requestFocus"]>[1],
-  ): void {
-    act(() => cursor.current.requestFocus(noteId, options));
-  },
   moveRowFocusBy = function moveRowFocusBy(
     cursor: CursorHarness,
     offset: number,
@@ -141,12 +134,12 @@ describe("useTableCursor", () => {
         cursor = setupCursorWithRows(rows),
         onBeforeFirst = vi.fn();
 
-      requestRowFocus(cursor, 1);
+      act(() => cursor.current.requestFocus(1));
 
       expect(moveRowFocusBy(cursor, 1)).toBe(2);
       expect(cursor.current.activeNoteId).toBe(2);
 
-      requestRowFocus(cursor, 1);
+      act(() => cursor.current.requestFocus(1));
 
       expect(moveRowFocusBy(cursor, -1, { onBeforeFirst })).toBeUndefined();
       expect(onBeforeFirst).toHaveBeenCalledTimes(1);

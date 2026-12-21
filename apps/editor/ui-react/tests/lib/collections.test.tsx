@@ -19,11 +19,14 @@ vi.mock("../../src/lib/api", () => ({
 
 // A tiny consumer that surfaces the context controls so tests can drive them
 // And read back the state the provider hands out.
-let context: ReturnType<typeof useCollections> & {
+type CollectionsContext = ReturnType<typeof useCollections> & {
   setDefaultCollection?: unknown;
 };
 
-const { CollectionsProvider, useCollections } = collectionsModule,
+const contextState: { current: CollectionsContext | undefined } = {
+    current: undefined,
+  },
+  { CollectionsProvider, useCollections } = collectionsModule,
   { createCollection, deleteCollection, getCollections, renameCollection } =
     apiModule,
   { makeCollection } = fixturesModule,
@@ -33,7 +36,7 @@ const { CollectionsProvider, useCollections } = collectionsModule,
   Probe = function Probe() {
     const value = useCollections();
     useEffect(() => {
-      context = value;
+      contextState.current = value;
     });
     return (
       <>
@@ -74,24 +77,31 @@ const { CollectionsProvider, useCollections } = collectionsModule,
   discardPendingCollection = async function discardPendingCollection() {
     let discarded;
     await act(async () => {
-      discarded = context.discardPendingCollection();
+      discarded = requireContext().discardPendingCollection();
     });
     return discarded;
   },
   beginAndUpdatePendingDraft = async function beginAndUpdatePendingDraft() {
     await act(async () => {
-      context.beginPendingCollection();
+      requireContext().beginPendingCollection();
     });
 
     expect(screen.getByTestId("pending")).toHaveTextContent("Collection");
 
     await act(async () => {
-      context.updatePendingCollectionName("Winter");
+      requireContext().updatePendingCollectionName("Winter");
     });
 
     expect(screen.getByTestId("pending")).toHaveTextContent("Winter");
     // Nothing POSTs while the draft name changes.
     expect(createCollection).not.toHaveBeenCalled();
+  },
+  requireContext = function requireContext(): CollectionsContext {
+    if (!contextState.current) {
+      throw new Error("Collections context is not mounted");
+    }
+
+    return contextState.current;
   },
   setupTest = function setupTest(): void {
     vi.clearAllMocks();
@@ -118,7 +128,7 @@ describe("collections provider mutations", () => {
       });
 
       await act(async () => {
-        await context.createCollection("Third");
+        await requireContext().createCollection("Third");
       });
 
       expect(screen.getByTestId("names")).toHaveTextContent(
@@ -141,7 +151,7 @@ describe("collections provider mutations", () => {
       });
 
       await act(async () => {
-        await context.renameCollection(2, "Renamed");
+        await requireContext().renameCollection(2, "Renamed");
       });
 
       expect(screen.getByTestId("names")).toHaveTextContent("Default,Renamed");
@@ -156,7 +166,7 @@ describe("collections provider mutations", () => {
       renderProvider();
       await screen.findByText("Default,Archive");
 
-      expect(context.setDefaultCollection).toBeUndefined();
+      expect(requireContext().setDefaultCollection).toBeUndefined();
     });
   });
 
@@ -173,10 +183,10 @@ describe("collections provider mutations", () => {
       });
 
       let result:
-        | Awaited<ReturnType<typeof context.deleteCollection>>
+        | Awaited<ReturnType<CollectionsContext["deleteCollection"]>>
         | undefined;
       await act(async () => {
-        result = await context.deleteCollection(1);
+        result = await requireContext().deleteCollection(1);
       });
 
       expect(screen.getByTestId("names")).toHaveTextContent("Archive");
@@ -197,7 +207,7 @@ describe("collections provider note counts", () => {
       const loadsBefore = vi.mocked(getCollections).mock.calls.length;
 
       act(() => {
-        context.setCollectionNoteCount(1, LANDED_NOTE_COUNT);
+        requireContext().setCollectionNoteCount(1, LANDED_NOTE_COUNT);
       });
 
       expect(screen.getByTestId("counts")).toHaveTextContent("1:5,2:");
@@ -213,7 +223,7 @@ describe("collections provider note counts", () => {
       await screen.findByText("Default,Archive");
 
       act(() => {
-        context.setCollectionNoteCount(
+        requireContext().setCollectionNoteCount(
           UNKNOWN_COLLECTION_ID,
           LANDED_NOTE_COUNT,
         );
@@ -285,7 +295,7 @@ describe("collections provider connection reason", () => {
       });
 
       await act(async () => {
-        await context.refreshCollections();
+        await requireContext().refreshCollections();
       });
 
       expect(screen.getByTestId("reason")).toHaveTextContent("");
@@ -352,7 +362,7 @@ describe("collections provider live connection state", () => {
       });
 
       await act(async () => {
-        await context.refreshCollections();
+        await requireContext().refreshCollections();
       });
 
       expect(screen.getByTestId("connection")).toHaveTextContent("");

@@ -390,22 +390,22 @@ const { isCdpUnreachableError, planScrapeResult } = noteScrapeModule,
         async function doesPollForScrapeBrowserAvailability(
           startedAt: number = Date.now(),
         ): Promise<boolean> {
-          if (await doesRefreshScrapeBrowserAvailability()) {
-            return true;
+          let available = await doesRefreshScrapeBrowserAvailability();
+
+          while (
+            !available &&
+            Date.now() - startedAt < SCRAPE_BROWSER_READY_TIMEOUT_MS
+          ) {
+            await new Promise<void>((resolve) => {
+              scrapeBrowserPollTimer.current = setTimeout(
+                resolve,
+                SCRAPE_BROWSER_POLL_INTERVAL_MS,
+              );
+            });
+            available = await doesRefreshScrapeBrowserAvailability();
           }
 
-          if (Date.now() - startedAt >= SCRAPE_BROWSER_READY_TIMEOUT_MS) {
-            return false;
-          }
-
-          await new Promise<void>((resolve) => {
-            scrapeBrowserPollTimer.current = setTimeout(
-              resolve,
-              SCRAPE_BROWSER_POLL_INTERVAL_MS,
-            );
-          });
-
-          return doesPollForScrapeBrowserAvailability(startedAt);
+          return available;
         },
       doesEnsureScrapeBrowserReady =
         async function doesEnsureScrapeBrowserReady(): Promise<boolean> {
@@ -438,11 +438,13 @@ const { isCdpUnreachableError, planScrapeResult } = noteScrapeModule,
               scrapeBrowserAvailable,
               showScrapeToast,
             },
-            readyPromise = doesReadyScrapeBrowser(browserOptions).finally(
-              () => {
+            readyPromise = (async function waitForScrapeBrowser() {
+              try {
+                return await doesReadyScrapeBrowser(browserOptions);
+              } finally {
                 scrapeBrowserReadyPromise.current = undefined;
-              },
-            );
+              }
+            })();
 
           scrapeBrowserReadyPromise.current = readyPromise;
 

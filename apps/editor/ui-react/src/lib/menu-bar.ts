@@ -52,10 +52,11 @@ const isUnmodifiedAltPress = function isUnmodifiedAltPress(
     platformLabel?: unknown,
   ): boolean {
     const normalized = textValue(platformLabel ?? "").toLowerCase();
-    if (!normalized) {
-      return false;
-    }
-    if (normalized.includes("mac") || normalized.includes("darwin")) {
+    if (
+      !normalized ||
+      normalized.includes("mac") ||
+      normalized.includes("darwin")
+    ) {
       return false;
     }
     return normalized.includes("win") || normalized.includes("linux");
@@ -96,6 +97,15 @@ const isUnmodifiedAltPress = function isUnmodifiedAltPress(
     }
     return getMenuBarToggleBridge();
   },
+  notifyMenuBarToggle = async function notifyMenuBarToggle(
+    toggled: Promise<unknown>,
+  ): Promise<void> {
+    try {
+      await toggled;
+    } catch {
+      // A missing desktop shell bridge method must not break the key handler.
+    }
+  },
   attachMenuBarListeners = function attachMenuBarListeners(
     target: Pick<Window, "addEventListener" | "removeEventListener">,
     bridge: MenuBarBridge,
@@ -104,7 +114,7 @@ const isUnmodifiedAltPress = function isUnmodifiedAltPress(
       onKeyDown = (event: KeyboardEvent) => toggle.keyDown(event),
       onKeyUp = (event: KeyboardEvent) => {
         if (toggle.keyUp(event)) {
-          Promise.resolve(bridge.toggleMenuBar()).catch(() => {});
+          void notifyMenuBarToggle(Promise.resolve(bridge.toggleMenuBar()));
         }
       },
       onBlur = () => toggle.blur();
@@ -128,10 +138,8 @@ const isUnmodifiedAltPress = function isUnmodifiedAltPress(
   ): () => void {
     const resolvedBridge = resolveMenuBarToggleBridge(bridge);
 
-    if (!resolvedBridge) {
-      return () => {};
-    }
     if (
+      !resolvedBridge ||
       !isMenuToggleSupportedOnPlatform(platformLabel ?? currentPlatformLabel())
     ) {
       return () => {};

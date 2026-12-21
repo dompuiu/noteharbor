@@ -179,11 +179,8 @@ const { isEditableElement } = editableElementModule,
     event: KeyboardEvent,
     context: NamedRecordsKeyContext<T>,
   ): void {
-    if (context.confirmOpen) {
-      return;
-    }
-
     if (
+      context.confirmOpen ||
       event.metaKey ||
       event.ctrlKey ||
       event.altKey ||

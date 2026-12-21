@@ -46,10 +46,9 @@ const {
   noteNode = function noteNode(
     id: number,
     theNote: DomainTypes.Note,
-    children: DomainTypes.ShowcaseNode[] = [],
   ): DomainTypes.ShowcaseNode {
     return makeShowcaseNode({
-      children,
+      children: [],
       id,
       name: undefined,
       node_type: "note",

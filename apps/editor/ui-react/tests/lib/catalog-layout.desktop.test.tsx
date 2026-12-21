@@ -31,7 +31,7 @@ describe("useCatalogLayout in the desktop app", () => {
         getShowcaseCatalogLayout: vi.fn().mockResolvedValue("rail"),
         setShowcaseCatalogLayout: vi.fn().mockResolvedValue("rail"),
       };
-      globalThis.noteHarborDesktop = bridge;
+      vi.stubGlobal("noteHarborDesktop", bridge);
 
       render(<TestHarness />);
 
@@ -52,7 +52,7 @@ describe("useCatalogLayout in the desktop app", () => {
           getShowcaseCatalogLayout: vi.fn().mockResolvedValue("labels"),
           setShowcaseCatalogLayout: vi.fn().mockResolvedValue("labels"),
         };
-      globalThis.noteHarborDesktop = bridge;
+      vi.stubGlobal("noteHarborDesktop", bridge);
 
       render(<TestHarness />);
       await waitFor(() =>

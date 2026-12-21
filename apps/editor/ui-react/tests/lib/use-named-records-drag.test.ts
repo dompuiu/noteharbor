@@ -17,29 +17,27 @@ const DEFAULT_ROW_HEIGHT = 40,
     { id: 1, isDefault: true, name: "First" },
     { id: 2, isDefault: false, name: "Second" },
   ],
-  rect = function rect(top = 0, height = DEFAULT_ROW_HEIGHT): DOMRect {
+  rect = function rect(): DOMRect {
     return {
-      bottom: top + height,
-      height,
+      bottom: DEFAULT_ROW_HEIGHT,
+      height: DEFAULT_ROW_HEIGHT,
       left: 0,
       right: 100,
       toJSON: () => ({}),
-      top,
+      top: 0,
       width: 100,
       x: 0,
-      y: top,
+      y: 0,
     };
   },
   dragEvent = function dragEvent({
     clientY = DEFAULT_CLIENT_Y,
     currentTarget = document.createElement("tr"),
     relatedTarget,
-    defaultPrevented = false,
   }: {
     clientY?: number;
     currentTarget?: HTMLElement;
     relatedTarget?: EventTarget;
-    defaultPrevented?: boolean;
   } = {}) {
     currentTarget.getBoundingClientRect = () => rect();
     return {
@@ -50,7 +48,7 @@ const DEFAULT_ROW_HEIGHT = 40,
         setData: vi.fn(),
         setDragImage: vi.fn(),
       },
-      defaultPrevented,
+      defaultPrevented: false,
       preventDefault: vi.fn(),
       relatedTarget,
       stopPropagation: vi.fn(),

@@ -440,12 +440,10 @@ vi.mock("../../src/lib/use-virtualizer", () => ({
     },
     clickRowAndExpectHash = async function clickRowAndExpectHash(
       user: UserEvent,
-      text: string,
-      hashText: string,
     ): Promise<void> {
-      await user.click(await rowWithText(text));
+      await user.click(await rowWithText("AAAA"));
       await waitFor(() => {
-        expect(currentHash()).toContain(hashText);
+        expect(currentHash()).toContain("slideshow/1");
       });
     },
     pressKeysAndExpectHash = async function pressKeysAndExpectHash(
@@ -1732,7 +1730,7 @@ vi.mock("../../src/lib/use-virtualizer", () => ({
       await runWithSetupModule(setupTest, async () => {
         const user = setupTable(threeNotes);
 
-        await clickRowAndExpectHash(user, "AAAA", "slideshow/1");
+        await clickRowAndExpectHash(user);
 
         // Only modified arrows are inert; Shift+End/Home still navigate.
         await pressAndExpectHash(user, "{Shift>}{End}{/Shift}", "slideshow/3");
@@ -1753,7 +1751,7 @@ vi.mock("../../src/lib/use-virtualizer", () => ({
       await runWithSetupModule(setupTest, async () => {
         const user = setupTable(threeNotes);
 
-        await clickRowAndExpectHash(user, "AAAA", "slideshow/1");
+        await clickRowAndExpectHash(user);
         await pressAndExpectHash(user, "{Enter}", "slideshow/1/preview/front");
         await pressAndExpectHash(
           user,

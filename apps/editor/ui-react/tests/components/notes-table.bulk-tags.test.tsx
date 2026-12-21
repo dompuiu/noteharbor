@@ -38,14 +38,14 @@ var { makeCollection, makeNote, makeTag } = fixturesModule,
       y: 0,
     });
 
-    notesDatabase = [
+    notesState.notes = [
       note(1, "AAAA", ["Hoard", "Silver"]),
       note(2, "BBBB", ["Hoard"]),
       note(THIRD_NOTE_ID, "CCCC", ["For sale", "Hoard"]),
     ];
 
     vi.mocked(getNotes).mockImplementation(async () => ({
-      notes: [...notesDatabase],
+      notes: [...notesState.notes],
     }));
     vi.mocked(getTags).mockResolvedValue({
       tags: [
@@ -57,7 +57,7 @@ var { makeCollection, makeNote, makeTag } = fixturesModule,
       async ({ add, noteIds: ids, remove }) => {
         const removeKeys = new Set(remove.map((name) => name.toLowerCase()));
 
-        notesDatabase = notesDatabase.map((entry) => {
+        notesState.notes = notesState.notes.map((entry) => {
           if (!ids.includes(entry.id)) {
             return entry;
           }
@@ -78,7 +78,7 @@ var { makeCollection, makeNote, makeTag } = fixturesModule,
 
         return {
           notes: ids.flatMap((id) =>
-            notesDatabase.filter((entry) => entry.id === id),
+            notesState.notes.filter((entry) => entry.id === id),
           ),
         };
       },
@@ -86,6 +86,7 @@ var { makeCollection, makeNote, makeTag } = fixturesModule,
   };
 
 const ROW_HEIGHT = 43,
+  notesState = { notes: [] as DomainTypes.Note[] },
   TAG_ID_STRIDE = 10,
   ADDED_TAG_ID_STRIDE = 100,
   CANVAS_CHAR_WIDTH = 7,
@@ -158,9 +159,8 @@ const ROW_HEIGHT = 43,
   addTagThroughInput = async function addTagThroughInput(
     user: UserEvent,
     input: HTMLElement,
-    name: string,
   ): Promise<void> {
-    await user.type(input, name);
+    await user.type(input, "Hoard");
     await user.keyboard("{Enter}");
   },
   selectNotesAndExpectTagsBar = async function selectNotesAndExpectTagsBar(
@@ -246,7 +246,7 @@ const ROW_HEIGHT = 43,
     panel: HTMLElement,
     input: HTMLElement,
   ): Promise<void> {
-    await addTagThroughInput(user, input, "Hoard");
+    await addTagThroughInput(user, input);
 
     expect(
       within(panel).getByText("Hoard", {
@@ -272,7 +272,7 @@ const ROW_HEIGHT = 43,
       }),
     ).not.toBeInTheDocument();
 
-    await addTagThroughInput(user, input, "Hoard");
+    await addTagThroughInput(user, input);
 
     expect(
       within(panel).queryByRole("button", {
@@ -772,7 +772,10 @@ const ROW_HEIGHT = 43,
           await expectFallbackTagsWithoutVocabulary(panel);
         }
 
-        expect(tagNames(notesDatabase[0])).toStrictEqual(["Hoard", "Silver"]);
+        expect(tagNames(notesState.notes[0])).toStrictEqual([
+          "Hoard",
+          "Silver",
+        ]);
       });
     });
   };
@@ -803,8 +806,6 @@ vi.mock("../../src/lib/use-virtualizer", () => ({
     scrollToOffset: () => {},
   }),
 }));
-
-let notesDatabase: DomainTypes.Note[] = [];
 
 class FakeResizeObserver {
   observe() {}

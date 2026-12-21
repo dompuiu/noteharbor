@@ -12,7 +12,9 @@ import type DomainTypes from "../types/domain";
 const firstNoteBeneath = function firstNoteBeneath(
     node: DomainTypes.ShowcaseNode | undefined,
   ): DomainTypes.Note | undefined {
-    for (const child of node?.children ?? []) {
+    const children = node?.children ?? [];
+
+    for (const child of children) {
       if (child.node_type === "note" && child.note) {
         return child.note;
       }

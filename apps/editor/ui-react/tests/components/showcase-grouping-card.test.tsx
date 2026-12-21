@@ -16,13 +16,13 @@ const { makeCatalogEntry, makeImage, makeNote, makeShowcaseNode } =
     type: "front",
     variant: "thumbnail",
   }),
-  note = function note(id = DEFAULT_NOTE_ID): DomainTypes.Note {
+  note = function note(): DomainTypes.Note {
     return makeNote({
       denomination: "1",
-      id,
+      id: DEFAULT_NOTE_ID,
       images: [FRONT],
       issue_date: "1915",
-      updated_at: `rev-${id}`,
+      updated_at: `rev-${DEFAULT_NOTE_ID}`,
     });
   },
   noteNode = function noteNode(
@@ -37,7 +37,7 @@ const { makeCatalogEntry, makeImage, makeNote, makeShowcaseNode } =
     });
   },
   groupingNode = function groupingNode(
-    children: DomainTypes.ShowcaseNode[] = [],
+    children: DomainTypes.ShowcaseNode[],
     overrides: Partial<DomainTypes.ShowcaseNode> = {},
   ): DomainTypes.ShowcaseNode {
     return makeShowcaseNode({
@@ -232,7 +232,7 @@ describe("showcase grouping card folio", () => {
     expect.hasAssertions();
 
     const onOpen = vi.fn(),
-      cover = note(DEFAULT_NOTE_ID),
+      cover = note(),
       { container } = renderCard(
         groupingNode([noteNode(FIRST_NOTE_NODE_ID, cover)], {
           cover_note: cover,

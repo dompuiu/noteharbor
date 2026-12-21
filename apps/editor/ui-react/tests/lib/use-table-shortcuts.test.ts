@@ -72,16 +72,11 @@ const { makeCollection, makeNote } = fixturesModule,
       ...overrides,
     };
   },
-  key = function key(
-    keyName: string,
-    target: EventTarget = document.body,
-    init: KeyboardEventInit = {},
-  ) {
+  key = function key(keyName: string, target: EventTarget = document.body) {
     const event = new KeyboardEvent("keydown", {
       bubbles: true,
       cancelable: true,
       key: keyName,
-      ...init,
     });
     target.dispatchEvent(event);
     return event;

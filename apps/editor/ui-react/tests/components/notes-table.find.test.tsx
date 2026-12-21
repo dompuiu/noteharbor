@@ -4,7 +4,6 @@ import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent, { type UserEvent } from "@testing-library/user-event";
 import type DomainTypes from "../../src/types/domain";
 import NotesTable from "../../src/components/notes-table";
-import type NotesTableProperties from "../../src/components/notes-table.types";
 import apiModule from "../../src/lib/api";
 import filterBarModule from "../support/filter-bar";
 import fixturesModule from "../support/fixtures";
@@ -125,6 +124,7 @@ vi.mock("../../src/lib/api", () => ({
   const { makeCollection, makeNote } = fixturesModule,
     { chooseFilterField } = filterBarModule,
     { getNotes } = apiModule,
+    ENTER_KEY = "{Enter}",
     note = function note(
       id: number,
       overrides: Partial<DomainTypes.Note> = {},
@@ -136,25 +136,17 @@ vi.mock("../../src/lib/api", () => ({
         ...overrides,
       });
     },
-    tableProperties = function tableProperties(
-      overrides: Partial<NotesTableProperties> = {},
-    ): NotesTableProperties {
-      return {
-        collection: makeCollection({ id: 1, name: "Test" }),
-        collectionId: 1,
-        collections: [makeCollection({ id: 1, name: "Test" })],
-        collectionsError: "",
-        loadingCollections: false,
-        ...overrides,
-      };
-    },
-    renderTable = function renderTable(
-      overrides: Partial<NotesTableProperties> = {},
-    ) {
+    renderTable = function renderTable() {
       return render(
         <MemoryRouter initialEntries={["/catalog/collections/1/view"]}>
           <HashProbe />
-          <NotesTable {...tableProperties(overrides)} />
+          <NotesTable
+            collection={makeCollection({ id: 1, name: "Test" })}
+            collectionId={1}
+            collections={[makeCollection({ id: 1, name: "Test" })]}
+            collectionsError=""
+            loadingCollections={false}
+          />
         </MemoryRouter>,
       );
     },
@@ -164,13 +156,10 @@ vi.mock("../../src/lib/api", () => ({
       await waitFor(() => expect(findInput()).toHaveFocus());
       return findInput();
     },
-    typeFind = async function typeFind(
-      user: UserEvent,
-      value: string,
-    ): Promise<HTMLElement> {
+    typeFind = async function typeFind(user: UserEvent): Promise<HTMLElement> {
       const input = findInput();
       await user.clear(input);
-      await user.type(input, value);
+      await user.type(input, "2300");
       return input;
     },
     expectFindCount = async function expectFindCount(
@@ -188,7 +177,7 @@ vi.mock("../../src/lib/api", () => ({
       await chooseFilterField(user, label);
       await user.type(
         screen.getByRole("searchbox", { name: `Filter ${label}` }),
-        `${value}{Enter}`,
+        `${value}${ENTER_KEY}`,
       );
     },
     renderFindTable = async function renderFindTable(): Promise<HTMLElement> {
@@ -260,7 +249,7 @@ vi.mock("../../src/lib/api", () => ({
       user: UserEvent,
       container: HTMLElement,
     ) {
-      const input = await typeFind(user, "2300");
+      const input = await typeFind(user);
 
       await expectFindCount("1 of 3");
 
@@ -312,7 +301,7 @@ vi.mock("../../src/lib/api", () => ({
       expectFindPosition("1 of 3", "Fr. 2,300 Alpha", container);
     },
     exerciseFindEscape = async function exerciseFindEscape(user: UserEvent) {
-      const input = await typeFind(user, "2300");
+      const input = await typeFind(user);
 
       await expectFindCount("1 of 3");
 

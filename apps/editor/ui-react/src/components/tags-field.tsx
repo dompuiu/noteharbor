@@ -637,30 +637,21 @@ const { ariaControlsFor, highlightedClassName, optionRefFor } =
       doesHandleTagsEditKey = function doesHandleTagsEditKey(
         event: ReactKeyboardEvent<HTMLInputElement>,
       ): boolean {
-        if (doesHandleBackspaceKey(event)) {
-          return true;
-        }
-        if (doesHandleArrowDownKey(event)) {
-          return true;
-        }
-        if (doesHandleEscapeKey(event)) {
-          return true;
-        }
-        if (doesHandleDismissedEnterKey(event)) {
-          return true;
-        }
-        return false;
+        return (
+          doesHandleBackspaceKey(event) ||
+          doesHandleArrowDownKey(event) ||
+          doesHandleEscapeKey(event) ||
+          doesHandleDismissedEnterKey(event)
+        );
       },
       handleKeyDown = function handleKeyDown(
         event: ReactKeyboardEvent<HTMLInputElement>,
       ) {
-        if (doesHandleTagsEditKey(event)) {
-          return;
-        }
-        if (navigation.handleKeyDown(event)) {
-          return;
-        }
-        if (doesHandleCommitKey(event)) {
+        if (
+          doesHandleTagsEditKey(event) ||
+          navigation.handleKeyDown(event) ||
+          doesHandleCommitKey(event)
+        ) {
           return;
         }
         // Tab is intentionally not intercepted: it moves focus to the next

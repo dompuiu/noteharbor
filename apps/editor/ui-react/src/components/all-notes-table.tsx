@@ -236,11 +236,7 @@ const { COLUMN_SCROLL_STEP } = tableColumnPanModule,
           note: DomainTypes.Note,
           event: ReactKeyboardEvent<HTMLElement>,
         ) => {
-          if (event.target !== event.currentTarget) {
-            return;
-          }
-
-          if (event.key !== "Enter") {
+          if (event.target !== event.currentTarget || event.key !== "Enter") {
             return;
           }
 
@@ -315,20 +311,14 @@ const { COLUMN_SCROLL_STEP } = tableColumnPanModule,
     cursor: TableCursor;
   }): void {
     const handleDocumentFocusIn = useEffectEvent((event: FocusEvent) => {
-      if (!(event.target instanceof Element)) {
-        return;
-      }
-
       if (
+        !(event.target instanceof Element) ||
         event.target.closest("tr.table-row-link") ||
         event.target.closest(".table-find-bar") ||
         event.target.closest("#app-sidebar") ||
-        event.target.closest(".table-rail")
+        event.target.closest(".table-rail") ||
+        event.target === document.body
       ) {
-        return;
-      }
-
-      if (event.target === document.body) {
         return;
       }
 
@@ -419,15 +409,12 @@ const { COLUMN_SCROLL_STEP } = tableColumnPanModule,
     showShortcutsHelp: boolean;
     slideshowActive: boolean;
   }): boolean {
-    if (slideshowActive || showShortcutsHelp) {
-      return true;
-    }
-
-    if (doesOverlayOwnKeys(event.target ?? undefined)) {
-      return true;
-    }
-
-    if (find.handleShortcut(event)) {
+    if (
+      slideshowActive ||
+      showShortcutsHelp ||
+      doesOverlayOwnKeys(event.target ?? undefined) ||
+      find.handleShortcut(event)
+    ) {
       return true;
     }
 
@@ -468,15 +455,13 @@ const { COLUMN_SCROLL_STEP } = tableColumnPanModule,
     filterBarRef: RefObject<HTMLElement | null>;
     setShowShortcutsHelp: (isOpen: boolean) => void;
   }): boolean {
-    if (event.metaKey || event.ctrlKey || event.altKey) {
-      return true;
-    }
-
-    if (doesHandleAllNotesHelpShortcut(event, editable, setShowShortcutsHelp)) {
-      return true;
-    }
-
-    if (doesHandleAllNotesFocusShortcut(event, editable, filterBarRef)) {
+    if (
+      event.metaKey ||
+      event.ctrlKey ||
+      event.altKey ||
+      doesHandleAllNotesHelpShortcut(event, editable, setShowShortcutsHelp) ||
+      doesHandleAllNotesFocusShortcut(event, editable, filterBarRef)
+    ) {
       return true;
     }
 

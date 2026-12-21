@@ -55,11 +55,7 @@ const menuItems = function menuItems(
       currentIndex = activeItemIndex(items),
       target = menuTargetIndex(event.key, currentIndex, items.length);
 
-    if (items.length === 0) {
-      return;
-    }
-
-    if (target === undefined) {
+    if (items.length === 0 || target === undefined) {
       return;
     }
 

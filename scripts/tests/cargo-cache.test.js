@@ -250,14 +250,15 @@ describe("cargo cache", () => {
   test("sccacheEnvironment wraps rustc and leaves the worktree target alone", () => {
     expect.hasAssertions();
 
-    const environment = sccacheEnvironment(
-      {
+    const environment = sccacheEnvironment({
+      basedir: "/work/tree",
+      dir: "/tmp/sccache",
+      environment: {
         CARGO_INCREMENTAL: "0",
         CARGO_TARGET_DIR: "/tmp/shared",
         PATH: "/bin",
       },
-      { basedir: "/work/tree", dir: "/tmp/sccache" },
-    );
+    });
 
     expect({
       CARGO_INCREMENTAL: environment.CARGO_INCREMENTAL,
@@ -285,14 +286,12 @@ describe("cargo cache", () => {
   test("sccacheEnvironment can point RUSTC_WRAPPER at the cached binary", () => {
     expect.hasAssertions();
 
-    const environment = sccacheEnvironment(
-      { PATH: "/bin" },
-      {
-        basedir: "/work/tree",
-        command: "/tmp/bin/sccache",
-        dir: "/tmp/sccache",
-      },
-    );
+    const environment = sccacheEnvironment({
+      basedir: "/work/tree",
+      command: "/tmp/bin/sccache",
+      dir: "/tmp/sccache",
+      environment: { PATH: "/bin" },
+    });
 
     expect(environment.RUSTC_WRAPPER).toBe("/tmp/bin/sccache");
   });
@@ -353,10 +352,11 @@ describe("cargo cache 2", () => {
     expect.hasAssertions();
 
     const { calls, spawn } = fakeSpawn(),
-      code = cleanWorkspaceMembers(
-        { CARGO_TARGET_DIR: "/tmp/cache" },
-        { members: ["a", "b"], spawn },
-      );
+      code = cleanWorkspaceMembers({
+        environment: { CARGO_TARGET_DIR: "/tmp/cache" },
+        members: ["a", "b"],
+        spawn,
+      });
 
     expect(code).toBe(0);
     expect(calls[0].args).toStrictEqual(["clean", "-p", "a", "-p", "b"]);
@@ -366,7 +366,7 @@ describe("cargo cache 2", () => {
     expect.hasAssertions();
 
     const { calls, spawn } = fakeSpawn(),
-      code = cleanWorkspaceMembers({}, { members: [], spawn });
+      code = cleanWorkspaceMembers({ environment: {}, members: [], spawn });
 
     expect(code).toBe(0);
     expect(calls).toHaveLength(0);
@@ -376,7 +376,7 @@ describe("cargo cache 2", () => {
     expect.hasAssertions();
 
     const { spawn } = fakeSpawn({ status: 2 }),
-      code = cleanWorkspaceMembers({}, { members: ["a"], spawn });
+      code = cleanWorkspaceMembers({ environment: {}, members: ["a"], spawn });
 
     expect(code).toBe(2);
   });
@@ -460,10 +460,7 @@ describe("cargo cache 3", () => {
       spawn = /** @type {Spawn} */ (
         (command, arguments_, options) => {
           calls.push({ args: arguments_, command, options });
-          if (command === "sccache") {
-            return { status: 0, stdout: "sccache 0.21.0\n" };
-          }
-          if (command === "/tmp/installed-sccache") {
+          if (command === "sccache" || command === "/tmp/installed-sccache") {
             return { status: 0, stdout: "sccache 0.21.0\n" };
           }
           return { status: 0 };

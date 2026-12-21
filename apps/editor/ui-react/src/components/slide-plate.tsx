@@ -85,16 +85,7 @@ const resolveFullSource = function resolveFullSource(
     const [loadedFullSource, setLoadedFullSource] = useState<
         string | undefined
       >(),
-      [failedFullSource, setFailedFullSource] = useState<string | undefined>(),
-      fullSource = resolveFullSource(src, thumb),
-      fullLoaded = Boolean(fullSource) && loadedFullSource === fullSource,
-      fullBroken = Boolean(fullSource) && failedFullSource === fullSource,
-      // The popover covers the room and a walk moves on quickly, so a full scan
-      // Still in flight behind either only competes with the plate the reader
-      // Opened. Once loaded, keep the layer so closing the preview returns to a
-      // Settled plate.
-      showFull =
-        Boolean(fullSource) && !fullBroken && (fullLoaded || !holdFull);
+      [failedFullSource, setFailedFullSource] = useState<string | undefined>();
 
     if (failed) {
       return (
@@ -106,24 +97,36 @@ const resolveFullSource = function resolveFullSource(
         </span>
       );
     }
-    return (
-      <span className="slide-plate">
-        <img
-          alt={alt}
-          className="slide-plate-thumb"
-          decoding="async"
-          onError={onError}
-          src={thumb ?? undefined}
-        />
-        {fullImageContent({
-          fullLoaded,
-          fullSrc: fullSource,
-          setFailedFullSrc: setFailedFullSource,
-          setLoadedFullSrc: setLoadedFullSource,
-          showFull,
-        })}
-      </span>
-    );
+    {
+      // The popover covers the room and a walk moves on quickly, so a full scan
+      // Still in flight behind either only competes with the plate the reader
+      // Opened. Once loaded, keep the layer so closing the preview returns to a
+      // Settled plate.
+      const fullSource = resolveFullSource(src, thumb),
+        fullLoaded = Boolean(fullSource) && loadedFullSource === fullSource,
+        fullBroken = Boolean(fullSource) && failedFullSource === fullSource,
+        showFull =
+          Boolean(fullSource) && !fullBroken && (fullLoaded || !holdFull);
+
+      return (
+        <span className="slide-plate">
+          <img
+            alt={alt}
+            className="slide-plate-thumb"
+            decoding="async"
+            onError={onError}
+            src={thumb ?? undefined}
+          />
+          {fullImageContent({
+            fullLoaded,
+            fullSrc: fullSource,
+            setFailedFullSrc: setFailedFullSource,
+            setLoadedFullSrc: setLoadedFullSource,
+            showFull,
+          })}
+        </span>
+      );
+    }
   };
 
 export default SlidePlate;

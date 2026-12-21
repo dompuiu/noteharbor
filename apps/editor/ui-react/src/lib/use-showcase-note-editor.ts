@@ -81,6 +81,21 @@ const {
     }
     focusShowcaseControl(sectionReference, selector);
   },
+  refreshShowcaseRail = async function refreshShowcaseRail(
+    refreshShowcases?: () => Promise<void>,
+  ): Promise<void> {
+    const refresh = refreshShowcases?.();
+
+    if (!refresh) {
+      return;
+    }
+
+    try {
+      await refresh;
+    } catch {
+      // A failed showcase rail refresh must not hide the saved tree.
+    }
+  },
   useShowcaseNoteEditor = function useShowcaseNoteEditor({
     nodes,
     sectionRef,
@@ -186,7 +201,7 @@ const {
         // Prints owned over total entries, so toggling a note's ownership here has
         // To reach the rail's badge as well as the canvas. The tree above repaints
         // The cards; this keeps the collapsed row in step with them.
-        refreshShowcases?.().catch(() => {});
+        void refreshShowcaseRail(refreshShowcases);
       };
 
     // Closing returns focus to the card the menu belonged to, so the canvas

@@ -73,15 +73,10 @@ const { directionOf } = keyboardModule,
       shiftSteps = true,
     }: ResolveListboxMoveOptions = {},
   ): ListboxMove | undefined {
-    const edge = edgeMove(event.key),
-      pagedMove = pageMove(event.key, page);
+    const specialMove = edgeMove(event.key) ?? pageMove(event.key, page);
 
-    if (edge) {
-      return edge;
-    }
-
-    if (pagedMove) {
-      return pagedMove;
+    if (specialMove) {
+      return specialMove;
     }
 
     if (event.shiftKey && !shiftSteps) {

@@ -11,6 +11,7 @@ const tableTagClass = "tag table-tag",
   tagChipFallbackCharWidth = 8,
   measurementCacheLimit = 500,
   chipWidthCache = new Map<string, number>(),
+  tagTextMeasureContext: { current?: CanvasRenderingContext2D } = {},
   createMeasureProbe = function createMeasureProbe(): HTMLButtonElement {
     const probe = document.createElement("button");
     probe.className = tableTagClass;
@@ -47,12 +48,12 @@ const tableTagClass = "tag table-tag",
   getTagTextMeasureContext = function getTagTextMeasureContext():
     | CanvasRenderingContext2D
     | undefined {
-    if (tagTextMeasureContext || typeof document === "undefined") {
-      return tagTextMeasureContext;
+    if (tagTextMeasureContext.current || typeof document === "undefined") {
+      return tagTextMeasureContext.current;
     }
 
-    tagTextMeasureContext = createTagTextMeasureContext();
-    return tagTextMeasureContext;
+    tagTextMeasureContext.current = createTagTextMeasureContext();
+    return tagTextMeasureContext.current;
   },
   computeTagChipWidth = function computeTagChipWidth(
     text: string,
@@ -173,7 +174,5 @@ const tableTagClass = "tag table-tag",
     computeVisibleTagPlan,
     tableTagClass,
   };
-
-let tagTextMeasureContext: CanvasRenderingContext2D | undefined;
 
 export default tagChipPlanModule;

@@ -49,9 +49,7 @@ const { exportArchive, getOperationStatus, importArchive } = apiModule,
     const location = useLocation();
     return <span data-testid="location">{location.pathname}</span>;
   },
-  renderImportScreen = function renderImportScreen(
-    overrides: Partial<ComponentProps<typeof ImportScreen>> = {},
-  ) {
+  renderImportScreen = function renderImportScreen() {
     const properties: ComponentProps<typeof ImportScreen> = {
       collections,
       collectionsError: "",
@@ -59,7 +57,6 @@ const { exportArchive, getOperationStatus, importArchive } = apiModule,
       loadingShowcases: false,
       showcases,
       showcasesError: "",
-      ...overrides,
     };
 
     render(

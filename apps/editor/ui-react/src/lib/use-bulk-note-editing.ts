@@ -190,29 +190,32 @@ const { getTags, updateNotesOwned, updateNotesTags } = apiModule,
 
       let isActive = true;
 
-      getTags(collectionId)
-        .then((payload) => {
-          if (isActive) {
-            setTagVocabulary(
-              payload.tags.map((tag) => tag.name).filter(Boolean),
-            );
-          }
-        })
-        .catch((fetchError) => {
-          if (!isActive) {
-            return;
-          }
+      const loadTagVocabulary =
+        async function loadTagVocabulary(): Promise<void> {
+          try {
+            const payload = await getTags(collectionId);
+            if (isActive) {
+              setTagVocabulary(
+                payload.tags.map((tag) => tag.name).filter(Boolean),
+              );
+            }
+          } catch (fetchError) {
+            if (!isActive) {
+              return;
+            }
 
-          // The panel merges the selection's own Tags in, so a failed fetch
-          // Degrades the suggestions instead of blocking the edit.
-          setTagVocabulary([]);
-          setTagVocabularyError(errorMessage(fetchError));
-        })
-        .finally(() => {
-          if (isActive) {
-            setTagVocabularyLoading(false);
+            // The panel merges the selection's own Tags in, so a failed fetch
+            // Degrades the suggestions instead of blocking the edit.
+            setTagVocabulary([]);
+            setTagVocabularyError(errorMessage(fetchError));
+          } finally {
+            if (isActive) {
+              setTagVocabularyLoading(false);
+            }
           }
-        });
+        };
+
+      void loadTagVocabulary();
 
       return () => {
         isActive = false;

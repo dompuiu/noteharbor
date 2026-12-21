@@ -43,7 +43,7 @@ const { bridge, NOTE_URL, BROWSER_READY_DELAY_MS, SCRAPE_WAIT_ADVANCE_MS } =
         openScrapeBrowser: vi.fn(),
         showNoteEditorTextMenu: vi.fn(),
       };
-      globalThis.noteHarborDesktop = value;
+      vi.stubGlobal("noteHarborDesktop", value);
       return {
         BROWSER_READY_DELAY_MS: 15_000,
         NOTE_URL: "https://www.pmgnotes.com/certlookup/123456",
@@ -706,6 +706,7 @@ const { bridge, NOTE_URL, BROWSER_READY_DELAY_MS, SCRAPE_WAIT_ADVANCE_MS } =
       });
     },
     setupTest = function setupTest(): void {
+      vi.stubGlobal("noteHarborDesktop", bridge);
       vi.clearAllMocks();
       bridge.getScrapeBrowserStatus
         .mockReset()

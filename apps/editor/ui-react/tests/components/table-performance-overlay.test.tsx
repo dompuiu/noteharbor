@@ -76,8 +76,8 @@ const { PERF_ROWS_KEY, TablePerformanceOverlay } =
   rowsValue = function rowsValue(container: HTMLElement) {
     return container.querySelector(".table-perf-overlay-rows")?.textContent;
   },
-  wait = function wait(ms: number) {
-    return new Promise((resolve) => setTimeout(resolve, ms));
+  wait = function wait() {
+    return new Promise((resolve) => setTimeout(resolve, BURST_SEPARATION_MS));
   };
 
 describe("table perf overlay", () => {
@@ -104,7 +104,7 @@ describe("table perf overlay", () => {
 
       // A pause separates the click into its own burst; the new commit rendered
       // One row again, not the accumulated total.
-      await wait(BURST_SEPARATION_MS);
+      await wait();
       await user.click(screen.getByRole("button", { name: "row 1" }));
 
       expect(rowsValue(container)).toBe("1 rows");
@@ -129,7 +129,7 @@ describe("table perf overlay", () => {
 
       expect(durationValue(container)).toMatch(/^\d+\.\d ms$/);
 
-      await wait(BURST_SEPARATION_MS);
+      await wait();
       await user.click(screen.getByRole("button", { name: "bump" }));
 
       // The click's first commit rendered the memoized row; the deferred follow-up
@@ -161,7 +161,7 @@ describe("table perf overlay", () => {
         expect(rowsValue(container)).toBe("1 rows");
       });
 
-      await wait(BURST_SEPARATION_MS);
+      await wait();
       await user.click(screen.getByRole("button", { name: "stable 0" }));
 
       expect(globalThis[PERF_ROWS_KEY]).toBeInstanceOf(Set);

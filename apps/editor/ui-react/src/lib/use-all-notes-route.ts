@@ -523,14 +523,13 @@ const { addTagCondition, parseConditionsParam, serializeConditions } =
           }
 
           const nextNoteIndex = edgeNoteIndex(edge, visibleNotes),
-            nextKind = edgePreviewKind(edge, previewKinds),
-            nextNote = visibleNotes.at(nextNoteIndex);
+            nextNote = visibleNotes.at(nextNoteIndex),
+            nextKind = edgePreviewKind(edge, previewKinds);
 
-          if (!nextNote) {
-            return false;
-          }
-
-          if (nextNote.id === slideshowNoteId && nextKind === previewKind) {
+          if (
+            !nextNote ||
+            (nextNote.id === slideshowNoteId && nextKind === previewKind)
+          ) {
             return false;
           }
 

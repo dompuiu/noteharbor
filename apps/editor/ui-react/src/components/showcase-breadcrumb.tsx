@@ -103,15 +103,14 @@ const RootBreadcrumbItem = function RootBreadcrumbItem({
           />
 
           {path.map((node, index) => {
-            const isCurrent = index === path.length - 1,
-              isCategory = node.node_type === "category";
-
             // Categories never have their own level, so they are plain text even
             // As ancestors. Grouping ancestors stay links; the current node is
             // The page.
-            if (isCurrent) {
+            if (index === path.length - 1) {
               return <CurrentBreadcrumbItem key={node.id} node={node} />;
             }
+
+            const isCategory = node.node_type === "category";
 
             if (isCategory) {
               return <CategoryBreadcrumbItem key={node.id} node={node} />;

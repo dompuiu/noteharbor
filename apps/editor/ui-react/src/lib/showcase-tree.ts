@@ -63,9 +63,10 @@ const {
     nodes?: DomainTypes.ShowcaseNode[],
     trail: string[] = [],
   ): { id: number; path: string[] }[] {
-    const found: { id: number; path: string[] }[] = [];
+    const found: { id: number; path: string[] }[] = [],
+      list = nodes ?? [];
 
-    for (const node of nodes ?? []) {
+    for (const node of list) {
       if (node.node_type !== "category" && node.node_type !== "grouping") {
         continue;
       }
@@ -139,7 +140,9 @@ const {
     nodes: DomainTypes.ShowcaseNode[] | undefined,
     nodeId: number,
   ): number | undefined {
-    for (const node of nodes ?? []) {
+    const list = nodes ?? [];
+
+    for (const node of list) {
       if (node.children.some((child) => child.id === nodeId)) {
         return node.id;
       }
@@ -159,7 +162,9 @@ const {
     nodes: DomainTypes.ShowcaseNode[] | undefined,
     noteId: number,
   ): number | undefined {
-    for (const node of nodes ?? []) {
+    const list = nodes ?? [];
+
+    for (const node of list) {
       if (node.node_type === "note" && node.note?.id === noteId) {
         return node.id;
       }
@@ -365,9 +370,10 @@ const {
   collectShowcaseNoteIds = function collectShowcaseNoteIds(
     nodes: DomainTypes.ShowcaseNode[] | undefined,
   ): number[] {
-    const ids: number[] = [];
+    const ids: number[] = [],
+      list = nodes ?? [];
 
-    for (const node of nodes ?? []) {
+    for (const node of list) {
       if (node.node_type === "note" && node.note_id != undefined) {
         ids.push(node.note_id);
       }
@@ -471,7 +477,9 @@ const {
   ): { nodeId: number; note: DomainTypes.Note }[] {
     const out: { nodeId: number; note: DomainTypes.Note }[] = [],
       walk = function walk(list: DomainTypes.ShowcaseNode[] | undefined) {
-        for (const node of list ?? []) {
+        const nodesToVisit = list ?? [];
+
+        for (const node of nodesToVisit) {
           const state = nodeCatalogState(node);
 
           if (state) {
@@ -494,7 +502,9 @@ const {
   ): CatalogCounts {
     const counts = { complete: false, owned: 0, seen: 0, total: 0, unseen: 0 },
       visit = function visit(list: DomainTypes.ShowcaseNode[] | undefined) {
-        for (const node of list ?? []) {
+        const nodesToVisit = list ?? [];
+
+        for (const node of nodesToVisit) {
           const state = nodeCatalogState(node);
 
           if (state) {
@@ -520,9 +530,10 @@ const {
     list: DomainTypes.ShowcaseNode[] | undefined,
     filter: string,
   ): DomainTypes.ShowcaseNode[] {
-    const result: DomainTypes.ShowcaseNode[] = [];
+    const result: DomainTypes.ShowcaseNode[] = [],
+      nodesToVisit = list ?? [];
 
-    for (const node of list ?? []) {
+    for (const node of nodesToVisit) {
       result.push(...filterCatalogNode(node, filter));
     }
 
@@ -565,7 +576,7 @@ const {
     entry: Partial<DomainTypes.CatalogEntry> | undefined,
   ): string {
     return (
-      formatShowcaseCatalogNumber(entry?.catalog_number) ||
+      formatShowcaseCatalogNumber({ value: entry?.catalog_number }) ||
       String(entry?.denomination ?? "").trim() ||
       "Unidentified"
     );
@@ -574,12 +585,15 @@ const {
   // Value · date · denomination, falling back to the identity when the entry
   // Carries no details.
   // `compact` is the small card's `P17` form of the catalog value.
-  catalogEntryCaption = function catalogEntryCaption(
-    entry?: Partial<DomainTypes.CatalogEntry>,
-    options: { compact?: boolean } = {},
-  ): string {
+  catalogEntryCaption = function catalogEntryCaption({
+    compact,
+    entry,
+  }: {
+    compact?: boolean;
+    entry?: Partial<DomainTypes.CatalogEntry>;
+  } = {}): string {
     return (
-      showcaseNoteTitleParts(entry, options).join(" · ") ||
+      showcaseNoteTitleParts(entry, { compact }).join(" · ") ||
       catalogEntryIdentity(entry)
     );
   },
@@ -589,7 +603,9 @@ const {
   catalogEntryLabel = function catalogEntryLabel(
     entry: Partial<DomainTypes.CatalogEntry> | undefined,
   ): string {
-    const catalog = formatShowcaseCatalogNumber(entry?.catalog_number),
+    const catalog = formatShowcaseCatalogNumber({
+        value: entry?.catalog_number,
+      }),
       denomination = String(entry?.denomination ?? "").trim(),
       issueDate = String(entry?.issue_date ?? "").trim(),
       identity = catalogEntryIdentity(entry);

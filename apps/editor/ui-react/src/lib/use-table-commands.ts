@@ -78,7 +78,6 @@ const useTableCommands = function useTableCommands({
     focusRowControlByNoteId = function focusRowControlByNoteId(
       noteId: number | undefined,
       selector: string,
-      after?: () => void,
     ) {
       if (
         noteId == undefined ||
@@ -90,7 +89,7 @@ const useTableCommands = function useTableCommands({
 
       // A mounted row focuses its control at once; a virtualized one scrolls in
       // And lets the row ref callback finish the focus when it mounts.
-      cursor.requestFocus(noteId, { after, selector });
+      cursor.requestFocus(noteId, { selector });
     },
     focusRowCheckboxByNoteId = function focusRowCheckboxByNoteId(
       noteId: number | undefined,

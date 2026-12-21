@@ -35,6 +35,46 @@ interface SlideshowOutputOptions {
 const { getNote } = apiModule,
   noteDetailCacheLimit = 12,
   noteDetailPrefetchDelayMs = 250,
+  prefetchNoteDetail = async function prefetchNoteDetail({
+    detailMountedReference,
+    detailRequestsReference,
+    setNoteDetails,
+    target,
+  }: {
+    detailMountedReference: { current: boolean };
+    detailRequestsReference: { current: Set<number> };
+    setNoteDetails: Dispatch<SetStateAction<Map<number, DomainTypes.Note>>>;
+    target: DomainTypes.Note;
+  }): Promise<void> {
+    try {
+      const payload = await getNote(target.id, target.collection_id),
+        note = payload.note as DomainTypes.Note | undefined;
+      detailRequestsReference.current.delete(target.id);
+
+      if (!detailMountedReference.current || !note) {
+        return;
+      }
+
+      setNoteDetails((current) => {
+        const next = new Map(current).set(target.id, note);
+
+        // Bound the cache: only the open note and its neighbours are
+        // Needed, so a long slideshow walk cannot hold the whole
+        // Library.
+        while (next.size > noteDetailCacheLimit) {
+          const oldest = next.keys().next().value;
+          if (oldest !== undefined) {
+            next.delete(oldest);
+          }
+        }
+
+        return next;
+      });
+    } catch {
+      // The projected note still paints; a later open retries.
+      detailRequestsReference.current.delete(target.id);
+    }
+  },
   useResetDetailsOnKeyChange = function useResetDetailsOnKeyChange(
     resetKey: unknown,
     setNoteDetails: Dispatch<SetStateAction<Map<number, DomainTypes.Note>>>,
@@ -161,37 +201,12 @@ const { getNote } = apiModule,
           }
 
           detailRequestsReference.current.add(target.id);
-
-          getNote(target.id, target.collection_id)
-            .then((payload) => {
-              detailRequestsReference.current.delete(target.id);
-
-              const note = payload.note as DomainTypes.Note | undefined;
-
-              if (!detailMountedReference.current || !note) {
-                return;
-              }
-
-              setNoteDetails((current) => {
-                const next = new Map(current).set(target.id, note);
-
-                // Bound the cache: only the open note and its neighbours are
-                // Needed, so a long slideshow walk cannot hold the whole
-                // Library.
-                while (next.size > noteDetailCacheLimit) {
-                  const oldest = next.keys().next().value;
-                  if (oldest !== undefined) {
-                    next.delete(oldest);
-                  }
-                }
-
-                return next;
-              });
-            })
-            .catch(() => {
-              // The projected note still paints; a later open retries.
-              detailRequestsReference.current.delete(target.id);
-            });
+          void prefetchNoteDetail({
+            detailMountedReference,
+            detailRequestsReference,
+            setNoteDetails,
+            target,
+          });
         }
       }, noteDetailPrefetchDelayMs);
 

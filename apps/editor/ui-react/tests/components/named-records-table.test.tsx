@@ -146,7 +146,7 @@ const INITIAL_CREATED_RECORD_ID = 100,
 
       expect(input).toHaveFocus();
 
-      await user.type(input, `${name}{Enter}`);
+      await user.type(input, String.raw`${name}{Enter}`);
     }
   },
   renameRowWithEnter = async function renameRowWithEnter(
@@ -165,7 +165,7 @@ const INITIAL_CREATED_RECORD_ID = 100,
       expect(input).toHaveFocus();
 
       await user.clear(input);
-      await user.type(input, `${toName}{Enter}`);
+      await user.type(input, String.raw`${toName}{Enter}`);
     }
   },
   abandonRenameWithEscape = async function abandonRenameWithEscape(

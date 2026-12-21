@@ -172,11 +172,9 @@ const { CATALOG_ROUTES, DEFAULT_DESTINATION, SHOWCASE_ROUTES } = routesModule,
       (element) => element.textContent,
     );
   },
-  renderSidebarWithUser = async function renderSidebarWithUser(
-    path = CATALOG_ROUTES.collection(1),
-  ) {
+  renderSidebarWithUser = async function renderSidebarWithUser() {
     const user = userEvent.setup(),
-      view = await renderSidebar(path);
+      view = await renderSidebar(CATALOG_ROUTES.collection(1));
     return { ...view, user };
   },
   expectGroupMarker = function expectGroupMarker(

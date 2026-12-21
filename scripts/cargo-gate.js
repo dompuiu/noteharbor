@@ -68,7 +68,7 @@ const functions = {
       const command = findSccache(environment, spawn, install);
       let gate = cargoEnvironment(environment);
       if (command) {
-        gate = sccacheEnvironment(environment, { command });
+        gate = sccacheEnvironment({ command, environment });
       }
       return { command, gate };
     },
@@ -129,7 +129,7 @@ const functions = {
       if (command) {
         return 0;
       }
-      return cleanWorkspaceMembers(gate, { members, spawn });
+      return cleanWorkspaceMembers({ environment: gate, members, spawn });
     },
     /**
     @param {string[]} arguments_

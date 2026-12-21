@@ -19,8 +19,8 @@ vi.mock("../../src/lib/notes-table-state", () => ({
 
 const { clearAllTableStates } = notesTableStateModule,
   { importArchive } = apiModule,
-  zipFile = function zipFile(name = "archive.zip"): File {
-    return new File(["data"], name, { type: "application/zip" });
+  zipFile = function zipFile(): File {
+    return new File(["data"], "archive.zip", { type: "application/zip" });
   },
   options = function options(
     overrides: Partial<Parameters<typeof useArchiveImport>[0]> = {},
@@ -90,12 +90,12 @@ const { clearAllTableStates } = notesTableStateModule,
     });
     vi.clearAllMocks();
   },
-  dragEvent = function dragEvent(files: File[], relatedTarget?: Node) {
+  dragEvent = function dragEvent(files: File[]) {
     return {
-      currentTarget: { contains: vi.fn(() => relatedTarget != undefined) },
+      currentTarget: { contains: vi.fn(() => false) },
       dataTransfer: { files },
       preventDefault: vi.fn(),
-      relatedTarget,
+      relatedTarget: undefined,
     };
   },
   focusAndBlurZone = function focusAndBlurZone(result: {

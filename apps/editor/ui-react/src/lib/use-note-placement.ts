@@ -69,7 +69,7 @@ const { getNotes, getTags } = apiModule,
 
     {
       const loadDestinationCollection =
-          function loadDestinationCollection(options: {
+          async function loadDestinationCollection(options: {
             destinationRequestRef: { current: number };
             nextCollectionId: number;
             requestId: number;
@@ -81,7 +81,7 @@ const { getNotes, getTags } = apiModule,
             setError: (message: string) => void;
             setSuggestions: (tags: string[]) => void;
             sourceCollectionSelected: boolean;
-          }): void {
+          }): Promise<void> {
             const {
                 destinationRequestRef,
                 nextCollectionId,
@@ -96,47 +96,49 @@ const { getNotes, getTags } = apiModule,
               isCurrentRequest = (): boolean =>
                 destinationRequestRef.current === requestId;
 
-            setDestinationNotesOverride([]);
-            setDestinationNotesLoading(true);
-            setDestinationNotesError("");
+            {
+              setDestinationNotesOverride([]);
+              setDestinationNotesLoading(true);
+              setDestinationNotesError("");
 
-            getNotes(nextCollectionId)
-              .then((payload) => {
-                if (!isCurrentRequest()) {
-                  return;
-                }
-                setDestinationNotesOverride(payload.notes);
-              })
-              .catch((fetchError: unknown) => {
-                if (!isCurrentRequest()) {
-                  return;
-                }
-                setDestinationNotesError(
-                  "Could not load this collection’s notes.",
-                );
-                setError(errorMessage(fetchError));
-              })
-              .finally(() => {
-                if (!isCurrentRequest()) {
-                  return;
-                }
-                setDestinationNotesLoading(false);
-              });
+              const loadNotes = async function loadNotes(): Promise<void> {
+                  try {
+                    const payload = await getNotes(nextCollectionId);
 
-            if (sourceCollectionSelected) {
-              return;
+                    if (isCurrentRequest()) {
+                      setDestinationNotesOverride(payload.notes);
+                    }
+                  } catch (fetchError: unknown) {
+                    if (isCurrentRequest()) {
+                      setDestinationNotesError(
+                        "Could not load this collection’s notes.",
+                      );
+                      setError(errorMessage(fetchError));
+                    }
+                  } finally {
+                    if (isCurrentRequest()) {
+                      setDestinationNotesLoading(false);
+                    }
+                  }
+                },
+                loadTags = async function loadTags(): Promise<void> {
+                  if (sourceCollectionSelected) {
+                    return;
+                  }
+
+                  try {
+                    const payload = await getTags(nextCollectionId);
+
+                    if (isCurrentRequest()) {
+                      setSuggestions(payload.tags.map((tag) => tag.name));
+                    }
+                  } catch {
+                    // A missing suggestion list never blocks the save.
+                  }
+                };
+
+              await Promise.all([loadNotes(), loadTags()]);
             }
-
-            getTags(nextCollectionId)
-              .then((payload) => {
-                if (!isCurrentRequest()) {
-                  return;
-                }
-                setSuggestions(payload.tags.map((tag) => tag.name));
-              })
-              .catch(() => {
-                // A missing suggestion list never blocks the save.
-              });
           },
         positionNeedsReference = needsPositionReference(positionMode),
         positionInvalid =
@@ -190,7 +192,7 @@ const { getNotes, getTags } = apiModule,
 
             // The picker must not fall back to the notes the form started with while
             // The destination's own list loads: those belong to another collection.
-            loadDestinationCollection({
+            void loadDestinationCollection({
               destinationRequestRef: destinationRequestReference,
               nextCollectionId,
               requestId,

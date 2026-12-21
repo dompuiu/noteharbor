@@ -10,38 +10,44 @@ const {
 describe("formatShowcaseCatalogNumber", () => {
   test("prefixes a bare number with Pick", () => {
     expect.hasAssertions();
-    expect(formatShowcaseCatalogNumber("17")).toBe("Pick 17");
+    expect(formatShowcaseCatalogNumber({ value: "17" })).toBe("Pick 17");
   });
 
   test("keeps the family suffix after the prefix", () => {
     expect.hasAssertions();
-    expect(formatShowcaseCatalogNumber("22a")).toBe("Pick 22a");
+    expect(formatShowcaseCatalogNumber({ value: "22a" })).toBe("Pick 22a");
   });
 
   test("normalizes an existing prefix instead of doubling it", () => {
     expect.hasAssertions();
-    expect(formatShowcaseCatalogNumber("P17")).toBe("Pick 17");
-    expect(formatShowcaseCatalogNumber("p22a")).toBe("Pick 22a");
-    expect(formatShowcaseCatalogNumber("Pick 17")).toBe("Pick 17");
-    expect(formatShowcaseCatalogNumber("Pick17")).toBe("Pick 17");
+    expect(formatShowcaseCatalogNumber({ value: "P17" })).toBe("Pick 17");
+    expect(formatShowcaseCatalogNumber({ value: "p22a" })).toBe("Pick 22a");
+    expect(formatShowcaseCatalogNumber({ value: "Pick 17" })).toBe("Pick 17");
+    expect(formatShowcaseCatalogNumber({ value: "Pick17" })).toBe("Pick 17");
   });
 
   test("trims and drops empty values", () => {
     expect.hasAssertions();
-    expect(formatShowcaseCatalogNumber("  17  ")).toBe("Pick 17");
-    expect(formatShowcaseCatalogNumber("")).toBe("");
-    expect(formatShowcaseCatalogNumber()).toBe("");
+    expect(formatShowcaseCatalogNumber({ value: "  17  " })).toBe("Pick 17");
+    expect(formatShowcaseCatalogNumber({ value: "" })).toBe("");
+    expect(formatShowcaseCatalogNumber({})).toBe("");
   });
 
   test("compact shortens the prefix for a small card", () => {
     expect.hasAssertions();
-    expect(formatShowcaseCatalogNumber("17", { compact: true })).toBe("P17");
-    expect(formatShowcaseCatalogNumber("22a", { compact: true })).toBe("P22a");
-    expect(formatShowcaseCatalogNumber("Pick 22a", { compact: true })).toBe(
+    expect(formatShowcaseCatalogNumber({ compact: true, value: "17" })).toBe(
+      "P17",
+    );
+    expect(formatShowcaseCatalogNumber({ compact: true, value: "22a" })).toBe(
       "P22a",
     );
-    expect(formatShowcaseCatalogNumber("p22a", { compact: true })).toBe("P22a");
-    expect(formatShowcaseCatalogNumber("", { compact: true })).toBe("");
+    expect(
+      formatShowcaseCatalogNumber({ compact: true, value: "Pick 22a" }),
+    ).toBe("P22a");
+    expect(formatShowcaseCatalogNumber({ compact: true, value: "p22a" })).toBe(
+      "P22a",
+    );
+    expect(formatShowcaseCatalogNumber({ compact: true, value: "" })).toBe("");
   });
 });
 

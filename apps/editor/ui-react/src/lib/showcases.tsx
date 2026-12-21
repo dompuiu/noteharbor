@@ -42,15 +42,16 @@ const {
   ShowcasesContext = createContext<ShowcasesContextValue | undefined>(
     undefined,
   ),
-  requestShowcases = function requestShowcases(): Promise<ShowcasesLoad> {
-    return getShowcases().then(
-      (payload) => ({
+  requestShowcases = async function requestShowcases(): Promise<ShowcasesLoad> {
+    try {
+      const payload = await getShowcases();
+      return {
         ok: true,
-        showcases:
-          (payload.showcases as DomainTypes.Showcase[] | undefined) ?? [],
-      }),
-      (error: unknown) => ({ error, ok: false }),
-    );
+        showcases: payload.showcases,
+      };
+    } catch (error) {
+      return { error, ok: false };
+    }
   },
   showcaseErrorMessage = function showcaseErrorMessage(error: unknown): string {
     if (error instanceof Error) {

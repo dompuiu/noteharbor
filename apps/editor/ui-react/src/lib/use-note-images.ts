@@ -96,13 +96,17 @@ const { imageSlots, pickImage, pickSlot } = noteFormModule,
     >,
   ): void {
     setPendingScrapedImages((current) => {
-      const scrapedImage = current[slotKey],
-        next = { ...current };
+      const scrapedImage = current[slotKey];
+
       if (!scrapedImage) {
         return current;
       }
-      delete next[slotKey];
-      return next;
+
+      {
+        const next = { ...current };
+        delete next[slotKey];
+        return next;
+      }
     });
   },
   openImagePreviewAction = function openImagePreviewAction(

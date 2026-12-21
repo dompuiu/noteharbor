@@ -143,18 +143,15 @@ const { makeCollection, makeImage, makeNote } = fixturesModule,
       "table scroller",
     );
   },
-  setScrollMetrics = function setScrollMetrics(
-    scroller: Element,
-    { height = VIEWPORT_HEIGHT }: { height?: number } = {},
-  ) {
+  setScrollMetrics = function setScrollMetrics(scroller: Element) {
     Object.defineProperties(scroller, {
       clientHeight: {
         configurable: true,
-        value: height,
+        value: VIEWPORT_HEIGHT,
       },
       scrollHeight: {
         configurable: true,
-        value: height,
+        value: VIEWPORT_HEIGHT,
       },
     });
     dispatchEvent(new Event("resize"));
@@ -526,13 +523,12 @@ const { makeCollection, makeImage, makeNote } = fixturesModule,
   },
   budgetRowAt = function budgetRowAt(
     container: HTMLElement,
-    index: number,
   ): HTMLTableRowElement {
-    const selector = `tbody tr[data-index="${CSS.escape(String(index))}"]`;
+    const selector = `tbody tr[data-index="${CSS.escape(String(ZEBRA_ROW_INDEX))}"]`;
 
     return requireElement(
       container.querySelector<HTMLTableRowElement>(selector),
-      `row ${index}`,
+      `row ${ZEBRA_ROW_INDEX}`,
     );
   },
   prepareZebraScroller = async function prepareZebraScroller(
@@ -548,16 +544,15 @@ const { makeCollection, makeImage, makeNote } = fixturesModule,
       container: HTMLElement,
       scroller: Element,
     ): Promise<void> {
-      const before = budgetRowAt(container, ZEBRA_ROW_INDEX).classList.contains(
+      const before = budgetRowAt(container).classList.contains(
         "table-row-link--zebra",
       );
       await scrollBy(scroller, 2 * ROW_HEIGHT);
 
       {
-        const after = budgetRowAt(
-          container,
-          ZEBRA_ROW_INDEX,
-        ).classList.contains("table-row-link--zebra");
+        const after = budgetRowAt(container).classList.contains(
+          "table-row-link--zebra",
+        );
 
         expect(after).toBe(before);
         expect(after).toBe(ZEBRA_ROW_INDEX % 2 === 1);

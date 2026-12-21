@@ -34,6 +34,9 @@ const ROW_HEIGHT = 43,
   RESUME_PAN_SCROLL_LEFT = 150,
   OVERFLOW_WINDOW_WIDTH = 900,
   FITTED_WINDOW_WIDTH = 950,
+  rectMock: { current: MockInstance<() => DOMRect> | undefined } = {
+    current: undefined,
+  },
   pointerEvent = function pointerEvent(
     type: string,
     properties: Record<string, unknown>,
@@ -150,7 +153,7 @@ const ROW_HEIGHT = 43,
     return observers;
   },
   stubWindowWidth = function stubWindowWidth(width: number): void {
-    rectMock.mockReturnValue({
+    rectMock.current?.mockReturnValue({
       bottom: 600,
       height: 600,
       left: 0,
@@ -317,7 +320,7 @@ const ROW_HEIGHT = 43,
   },
   setupTest = function setupTest(): void {
     vi.stubGlobal("ResizeObserver", FakeResizeObserver);
-    rectMock = vi
+    rectMock.current = vi
       .spyOn(HTMLElement.prototype, "getBoundingClientRect")
       .mockReturnValue({
         bottom: 600,
@@ -357,8 +360,6 @@ class FakeResizeObserver {
   unobserve() {}
   disconnect() {}
 }
-
-let rectMock: MockInstance<() => DOMRect>;
 
 describe("notes table column keyboard panning", () => {
   test("shift/ctrl/cmd + Left/Right jump to the first and last column", async () => {

@@ -430,9 +430,7 @@ const { gradeTier, noteField } = tableColumnsModule,
         // The cell clips to one line (see the stylesheet), so a long value cannot
         // Grow the row past the virtualizer's fixed height. The title carries the
         // Whole value to a pointer; an empty field gets no tooltip.
-        const value = noteField(note, column.key),
-          title = textValue(value ?? "").trim() || undefined,
-          isEmpty = !textValue(value ?? "").trim();
+        const value = noteField(note, column.key);
 
         if (column.isTags) {
           return renderTagsDataCell(column);
@@ -442,15 +440,20 @@ const { gradeTier, noteField } = tableColumnsModule,
           return renderGradeDataCell(column);
         }
 
-        if (column.key === "denomination") {
-          return renderDenominationDataCell(column, title, isEmpty);
-        }
+        {
+          const title = textValue(value ?? "").trim() || undefined,
+            isEmpty = !textValue(value ?? "").trim();
 
-        return renderPlainDataCell(
-          column,
-          title,
-          resolvePlainDataContent(value, isEmpty, rowMarks[column.key]),
-        );
+          if (column.key === "denomination") {
+            return renderDenominationDataCell(column, title, isEmpty);
+          }
+
+          return renderPlainDataCell(
+            column,
+            title,
+            resolvePlainDataContent(value, isEmpty, rowMarks[column.key]),
+          );
+        }
       },
       renderActionsCell = function renderActionsCell(
         column: DomainTypes.TableColumn,

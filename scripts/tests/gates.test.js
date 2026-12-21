@@ -173,7 +173,10 @@ describe("gate manifest", () => {
       covered.add(item.gate);
     }
     {
-      const missing = [...gates.keys()].filter((id) => !covered.has(id));
+      const missing = gates
+        .keys()
+        .filter((id) => !covered.has(id))
+        .toArray();
 
       expect(
         missing,

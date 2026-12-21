@@ -47,6 +47,7 @@ const ROW_HEIGHT = 43,
     start: "Start of collection",
   },
   ADD_MODE_COUNTER_TITLE = "A new note will be inserted here",
+  notesState = { notes: [] as DomainTypes.Note[] },
   note = function note(id: number, denomination: string): DomainTypes.Note {
     return makeNote({ denomination, display_order: id, id });
   },
@@ -88,16 +89,13 @@ const ROW_HEIGHT = 43,
       `${denomination} row`,
     );
   },
-  expectCreateAfter = function expectCreateAfter(
-    mode: string,
-    denomination: string,
-  ): void {
+  expectCreateAfter = function expectCreateAfter(): void {
     expect(
       screen.getByRole("combobox", { name: "Position in collection" }),
-    ).toHaveValue(POSITION_LABELS[mode]);
+    ).toHaveValue(POSITION_LABELS.after);
     expect(
       document.querySelector(".position-picker-item.is-selected"),
-    ).toHaveTextContent(denomination);
+    ).toHaveTextContent("BBBB");
   },
   railAddButton = function railAddButton() {
     return screen.getByRole("button", { name: "Add note" });
@@ -136,7 +134,7 @@ const ROW_HEIGHT = 43,
   },
   setupTest = function setupTest(): void {
     localStorage.clear();
-    notesDatabase = [
+    notesState.notes = [
       note(1, "AAAA"),
       note(2, "BBBB"),
       note(THIRD_NOTE_ID, "CCCC"),
@@ -156,11 +154,11 @@ const ROW_HEIGHT = 43,
     });
 
     vi.mocked(getNotes).mockImplementation(async () => ({
-      notes: notesDatabase.map((entry) => ({ ...entry })),
+      notes: notesState.notes.map((entry) => ({ ...entry })),
     }));
     vi.mocked(getNote).mockImplementation(async (id: number) => ({
       note: requireElement(
-        notesDatabase.find((entry) => entry.id === id),
+        notesState.notes.find((entry) => entry.id === id),
         `note ${id}`,
       ),
     }));
@@ -168,14 +166,14 @@ const ROW_HEIGHT = 43,
     vi.mocked(createNote).mockImplementation(
       async (payload: ApiTypes.NoteInput) => {
         const created = note(NEW_NOTE_ID, payload.denomination || "NEW");
-        notesDatabase = [...notesDatabase, created];
+        notesState.notes = [...notesState.notes, created];
         return { note: created };
       },
     );
     vi.mocked(updateNote).mockImplementation(
       async (id: number, payload: ApiTypes.NoteInput) => {
         const existing = requireElement(
-            notesDatabase.find((entry) => entry.id === id),
+            notesState.notes.find((entry) => entry.id === id),
             `note ${id}`,
           ),
           updated: DomainTypes.Note = makeNote({
@@ -194,7 +192,7 @@ const ROW_HEIGHT = 43,
             url: payload.url,
             watermark: payload.watermark,
           });
-        notesDatabase = notesDatabase.map((entry) => {
+        notesState.notes = notesState.notes.map((entry) => {
           if (entry.id === id) {
             return updated;
           }
@@ -204,26 +202,24 @@ const ROW_HEIGHT = 43,
       },
     );
     vi.mocked(reorderNotes).mockImplementation(async (order: number[]) => {
-      notesDatabase = order.flatMap((id) =>
-        notesDatabase.filter((entry) => entry.id === id),
+      notesState.notes = order.flatMap((id) =>
+        notesState.notes.filter((entry) => entry.id === id),
       );
-      return { notes: notesDatabase.map((entry) => ({ ...entry })) };
+      return { notes: notesState.notes.map((entry) => ({ ...entry })) };
     });
   },
   openChangedEditor = async function openChangedEditor(
     user: UserEvent,
     denomination = "AAAA",
-    content = "!",
   ): Promise<HTMLElement> {
     const field = await openEditorOn(user, denomination);
-    await user.type(field, content);
+    await user.type(field, "!");
     return field;
   },
   openBlurredChangedEditor = async function openBlurredChangedEditor(
     user: UserEvent,
-    denomination = "AAAA",
   ): Promise<void> {
-    const field = await openChangedEditor(user, denomination);
+    const field = await openChangedEditor(user, "AAAA");
     act(() => {
       field.blur();
     });
@@ -268,11 +264,14 @@ const ROW_HEIGHT = 43,
   },
   editPositionField = async function editPositionField(
     user: UserEvent,
-    fieldName: string,
     value: string,
   ): Promise<void> {
-    await user.click(screen.getByRole("textbox", { name: fieldName }));
-    const input = screen.getByRole("textbox", { name: fieldName });
+    await user.click(
+      screen.getByRole("textbox", { name: "Current note position" }),
+    );
+    const input = screen.getByRole("textbox", {
+      name: "Current note position",
+    });
     await user.type(input, value);
   },
   createNoteFromRail = async function createNoteFromRail(
@@ -380,7 +379,7 @@ const ROW_HEIGHT = 43,
     });
   },
   setFrontImageNotesDatabase = function setFrontImageNotesDatabase(): void {
-    notesDatabase = [
+    notesState.notes = [
       {
         ...note(1, "AAAA"),
         images: [makeImage({ localPath: "/images/front.jpg" })],
@@ -444,12 +443,11 @@ const ROW_HEIGHT = 43,
     },
   renderTableAndOpenEditorOnRow = async function renderTableAndOpenEditorOnRow(
     user: UserEvent,
-    denomination: string,
   ): Promise<HTMLElement> {
     renderTable();
-    const row = await rowFor(denomination);
+    const row = await rowFor("BBBB");
     row.focus();
-    await openEditorOn(user, denomination);
+    await openEditorOn(user, "BBBB");
     return row;
   },
   focusRowAndOpenChangedEditor = async function focusRowAndOpenChangedEditor(
@@ -469,10 +467,9 @@ const ROW_HEIGHT = 43,
   },
   renderAndOpenSlideshowEditor = async function renderAndOpenSlideshowEditor(
     user: UserEvent,
-    denomination: string,
   ): Promise<HTMLElement> {
     renderTable();
-    await openSlideshowOn(user, denomination);
+    await openSlideshowOn(user, "AAAA");
     await user.click(screen.getByRole("button", { name: "Edit note" }));
     return await screen.findByLabelText("Denomination");
   },
@@ -592,7 +589,7 @@ const ROW_HEIGHT = 43,
       await runWithSetupModule(setupTest, async () => {
         const user = userEvent.setup();
         renderTable();
-        await openChangedEditor(user, "AAAA", "!");
+        await openChangedEditor(user, "AAAA");
         await attemptNextNoteNavigation(
           user,
           "Discard changes?",
@@ -712,8 +709,8 @@ const ROW_HEIGHT = 43,
       await runWithSetupModule(setupTest, async () => {
         const user = userEvent.setup();
         renderTable();
-        await openChangedEditor(user, "AAAA", "!");
-        await editPositionField(user, "Current note position", "2{Enter}");
+        await openChangedEditor(user, "AAAA");
+        await editPositionField(user, "2{Enter}");
         await respondToDialog(user, undefined, "Discard");
 
         await waitFor(() => {
@@ -769,8 +766,6 @@ vi.mock("../../src/lib/use-virtualizer", () => ({
   }),
 }));
 
-let notesDatabase: DomainTypes.Note[] = [];
-
 class FakeResizeObserver {
   observe() {}
   unobserve() {}
@@ -823,7 +818,7 @@ describe("the counter in create mode", () => {
       const user = userEvent.setup();
       renderTable();
       await openRailAddForm(user);
-      await editPositionField(user, "Current note position", "2{Enter}");
+      await editPositionField(user, "2{Enter}");
 
       await waitFor(() => {
         expect(currentHash()).toContain("edit/2");
@@ -835,7 +830,7 @@ describe("the counter in create mode", () => {
     expect.hasAssertions();
 
     await runWithSetupModule(setupTest, async () => {
-      notesDatabase = [];
+      notesState.notes = [];
       const user = userEvent.setup();
       renderTable();
 
@@ -1080,7 +1075,7 @@ describe("leaving a changed Note editor", () => {
       await runWithSetupModule(setupTest, async () => {
         const user = userEvent.setup();
         renderTable();
-        await openBlurredChangedEditor(user, "AAAA");
+        await openBlurredChangedEditor(user);
         await user.keyboard("{Alt>}{ArrowRight}{/Alt}");
         await respondToDialog(user, undefined, "Keep editing");
 
@@ -1124,7 +1119,7 @@ describe("leaving a changed Note editor", () => {
       await runWithSetupModule(setupTest, async () => {
         const user = userEvent.setup();
         renderTable();
-        await openBlurredChangedEditor(user, "AAAA");
+        await openBlurredChangedEditor(user);
         await requestCloseAndDismissWithEscape(user);
 
         expect(currentHash()).toContain("edit/1");
@@ -1144,7 +1139,7 @@ describe("leaving a changed Note editor", () => {
       await runWithSetupModule(setupTest, async () => {
         const user = userEvent.setup();
         renderTable();
-        await openBlurredChangedEditor(user, "AAAA");
+        await openBlurredChangedEditor(user);
         await user.keyboard("{Escape}");
 
         expect(
@@ -1211,7 +1206,7 @@ describe("focus returning to the Table when the Note editor closes", () => {
 
     await runWithSetupModule(setupTest, async () => {
       const user = userEvent.setup(),
-        row = await renderTableAndOpenEditorOnRow(user, "BBBB");
+        row = await renderTableAndOpenEditorOnRow(user);
       await closeEditorAndCheckFocusReturns(user, row);
     });
   });
@@ -1221,7 +1216,7 @@ describe("focus returning to the Table when the Note editor closes", () => {
 
     await runWithSetupModule(setupTest, async () => {
       const user = userEvent.setup(),
-        row = await renderTableAndOpenEditorOnRow(user, "BBBB");
+        row = await renderTableAndOpenEditorOnRow(user);
       await closeEditorWithEscapeAndCheckFocusReturns(user, row);
     });
   });
@@ -1231,7 +1226,7 @@ describe("focus returning to the Table when the Note editor closes", () => {
 
     await runWithSetupModule(setupTest, async () => {
       const user = userEvent.setup(),
-        row = await renderTableAndOpenEditorOnRow(user, "BBBB");
+        row = await renderTableAndOpenEditorOnRow(user);
       await closeEditorWithEscape(user);
 
       expect(row).toHaveFocus();
@@ -1271,7 +1266,7 @@ describe("focus returning to the Table when the Note editor closes", () => {
 
     await runWithSetupModule(setupTest, async () => {
       const user = userEvent.setup(),
-        field = await renderAndOpenSlideshowEditor(user, "AAAA");
+        field = await renderAndOpenSlideshowEditor(user);
       await blurFieldAndPressEscape(user, field);
 
       await waitFor(() => {
@@ -1295,7 +1290,7 @@ describe("the counter's editable number in the editor", () => {
       const user = userEvent.setup();
       renderTable();
       await openEditorOn(user, "BBBB");
-      await editPositionField(user, "Current note position", "1");
+      await editPositionField(user, "1");
       await user.keyboard("{ArrowLeft}");
 
       expect(currentHash()).toContain("edit/2");
@@ -1352,7 +1347,7 @@ describe("two save actions", () => {
     await runWithSetupModule(setupTest, async () => {
       const user = userEvent.setup();
       renderTable();
-      await openChangedEditor(user, "AAAA", "!");
+      await openChangedEditor(user, "AAAA");
       await user.click(screen.getByRole("button", { name: "Save" }));
 
       await waitFor(() => {
@@ -1387,7 +1382,7 @@ describe("two save actions", () => {
 
     await runWithSetupModule(setupTest, async () => {
       const user = userEvent.setup(),
-        field = await renderAndOpenSlideshowEditor(user, "AAAA");
+        field = await renderAndOpenSlideshowEditor(user);
       await user.type(field, "!");
       await user.click(screen.getByRole("button", { name: "Save" }));
 
@@ -1410,7 +1405,7 @@ describe("two save actions", () => {
 
     await runWithSetupModule(setupTest, async () => {
       const user = userEvent.setup(),
-        field = await renderAndOpenSlideshowEditor(user, "AAAA");
+        field = await renderAndOpenSlideshowEditor(user);
       await user.type(field, "!");
       await user.click(screen.getByRole("button", { name: "Save & close" }));
 
@@ -1431,7 +1426,7 @@ describe("two save actions", () => {
     await runWithSetupModule(setupTest, async () => {
       const user = userEvent.setup();
       renderTable();
-      await openChangedEditor(user, "AAAA", "!");
+      await openChangedEditor(user, "AAAA");
       await user.keyboard("{Control>}s{/Control}");
 
       await waitFor(() => {
@@ -1620,7 +1615,7 @@ describe("the editor's collection actions", () => {
       vi.mocked(updateNote).mockClear();
       const user = userEvent.setup();
       renderTable();
-      await openChangedEditor(user, "BBBB", "!");
+      await openChangedEditor(user, "BBBB");
       await expectSaveShortcutIgnoredInDeleteDialog(user);
 
       await expect(screen.findByLabelText("Denomination")).resolves.toHaveValue(
@@ -1685,7 +1680,7 @@ describe("deleting the Note being edited from the slideshow", () => {
     expect.hasAssertions();
 
     await runWithSetupModule(setupTest, async () => {
-      notesDatabase = [note(1, "AAAA")];
+      notesState.notes = [note(1, "AAAA")];
       const user = userEvent.setup();
       renderTable();
       await screen.findByText("AAAA");
@@ -1738,7 +1733,7 @@ describe("the A shortcut in the Table", () => {
       await waitFor(() => {
         expect(currentHash()).toContain("after=2");
       });
-      expectCreateAfter("after", "BBBB");
+      expectCreateAfter();
     });
   });
 
@@ -1757,7 +1752,7 @@ describe("the A shortcut in the Table", () => {
       await waitFor(() => {
         expect(currentHash()).toContain("after=2");
       });
-      expectCreateAfter("after", "BBBB");
+      expectCreateAfter();
     });
   });
 
@@ -1776,7 +1771,7 @@ describe("the A shortcut in the Table", () => {
       await waitFor(() => {
         expect(currentHash()).toContain("after=2");
       });
-      expectCreateAfter("after", "BBBB");
+      expectCreateAfter();
     });
   });
 });

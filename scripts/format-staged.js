@@ -302,8 +302,9 @@ const functions = {
     ) {
       const { options, isIgnored } = readOxfmtConfig(root),
         targets = [],
-        skipped = [];
-      for (const file of new Set(files)) {
+        skipped = [],
+        uniqueFiles = new Set(files);
+      for (const file of uniqueFiles) {
         const supported = classifyOxfmtFile(root, file, {
           isIgnored,
           requireFiles,
@@ -376,14 +377,14 @@ const functions = {
       return related.split(sep).join("/");
     },
     /**
-    @param {string[]} [argv]
-    @param {{ root?: string, log?: Pick<Console, "log" | "error"> }} [options]
+    @param {{ argv?: string[], root?: string, log?: Pick<Console, "log" | "error"> }} [options]
     @returns {Promise<number>}
     */
-    run: async function run(
+    run: async function run({
       argv = [],
-      { root = repositoryRoot, log = console } = {},
-    ) {
+      root = repositoryRoot,
+      log = console,
+    } = {}) {
       const parsed = parseArguments(argv),
         invalid = argumentError(parsed, log);
       if (invalid !== 0) {
@@ -485,7 +486,7 @@ if (entry === realpathSync(import.meta.filename)) {
       setExitCode(1);
     }
   } else {
-    setExitCode(await run(arguments_));
+    setExitCode(await run({ argv: arguments_ }));
   }
 }
 

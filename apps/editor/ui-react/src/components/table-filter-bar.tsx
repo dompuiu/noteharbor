@@ -954,6 +954,31 @@ const { HighlightMatch, rankTagSuggestions } = tagsFieldModule,
 
     return { hiddenChipUnits, visibleChipUnits };
   },
+  // Keep the portalled tag suggestions anchored to the input as the viewport
+  // Or a scrolling pane moves it, without layout reads inside scroll/resize
+  // Event listeners.
+  createTagSuggestionObservers = function createTagSuggestionObservers(
+    input: HTMLElement,
+    updatePosition: () => void,
+  ): () => void {
+    let resizeObserver: ResizeObserver | undefined,
+      intersectionObserver: IntersectionObserver | undefined;
+
+    if (typeof ResizeObserver !== "undefined") {
+      resizeObserver = new ResizeObserver(updatePosition);
+      resizeObserver.observe(document.documentElement);
+    }
+
+    if (typeof IntersectionObserver !== "undefined") {
+      intersectionObserver = new IntersectionObserver(updatePosition);
+      intersectionObserver.observe(input);
+    }
+
+    return () => {
+      resizeObserver?.disconnect();
+      intersectionObserver?.disconnect();
+    };
+  },
   // eslint-disable-next-line eslint/max-statements -- Early-return guard adds a statement.
   useFilterBarEffects = function useFilterBarEffects({
     defaultField,
@@ -995,30 +1020,25 @@ const { HighlightMatch, rankTagSuggestions } = tagsFieldModule,
         return;
       }
 
-      const updatePosition = () => {
-        const input = searchInputRef.current;
+      const input = searchInputRef.current;
 
-        if (!input) {
-          return;
-        }
+      if (!input) {
+        return;
+      }
 
-        {
+      {
+        const updatePosition = () => {
           const bounds = input.getBoundingClientRect();
           setTagSuggestionPosition({
             left: bounds.left,
             top: bounds.bottom + TAG_SUGGESTION_GAP,
             width: Math.max(bounds.width, TAG_SUGGESTION_MIN_WIDTH),
           });
-        }
-      };
+        };
 
-      updatePosition();
-      window.addEventListener("scroll", updatePosition, { capture: true });
-      window.addEventListener("resize", updatePosition);
-      return () => {
-        window.removeEventListener("scroll", updatePosition, true);
-        window.removeEventListener("resize", updatePosition);
-      };
+        updatePosition();
+        return createTagSuggestionObservers(input, updatePosition);
+      }
     }, [
       filterField,
       searchInputRef,
@@ -1032,11 +1052,8 @@ const { HighlightMatch, rankTagSuggestions } = tagsFieldModule,
       }
 
       const closeOnOutsidePress = (event: MouseEvent) => {
-        if (!(event.target instanceof Node)) {
-          return;
-        }
-
         if (
+          !(event.target instanceof Node) ||
           fieldRef.current?.contains(event.target) ||
           tagSuggestionListRef.current?.contains(event.target)
         ) {

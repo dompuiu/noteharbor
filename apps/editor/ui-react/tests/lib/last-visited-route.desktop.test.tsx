@@ -70,10 +70,10 @@ describe("last visited route sync in the desktop app", () => {
       const setLastVisitedRoute = vi
         .fn()
         .mockResolvedValue("/catalog/collections/1/view");
-      globalThis.noteHarborDesktop = {
+      vi.stubGlobal("noteHarborDesktop", {
         getLastVisitedRoute: vi.fn(async (): Promise<undefined> => {}),
         setLastVisitedRoute,
-      };
+      });
 
       renderWithSync(["/catalog/collections/1/view"]);
 
@@ -95,10 +95,10 @@ describe("last visited route sync in the desktop app", () => {
 
     await runWithSetupModule(setupTest, async () => {
       const setLastVisitedRoute = vi.fn(async () => {});
-      globalThis.noteHarborDesktop = {
+      vi.stubGlobal("noteHarborDesktop", {
         getLastVisitedRoute: vi.fn(async (): Promise<undefined> => {}),
         setLastVisitedRoute,
-      };
+      });
 
       renderWithSync(["/catalog/all-notes"]);
 
@@ -128,10 +128,10 @@ describe("last visited route sync in the desktop app", () => {
       const getLastVisitedRoute = vi
         .fn()
         .mockResolvedValue("/catalog/import-export");
-      globalThis.noteHarborDesktop = {
+      vi.stubGlobal("noteHarborDesktop", {
         getLastVisitedRoute,
         setLastVisitedRoute: vi.fn(async () => {}),
-      };
+      });
 
       renderWithSync(["/"]);
 

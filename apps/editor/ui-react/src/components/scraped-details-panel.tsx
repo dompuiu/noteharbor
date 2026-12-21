@@ -133,11 +133,7 @@ const scrapedDetailCuration = [
       }
 
       return Object.entries(details).filter(([key, value]) => {
-        if (key === "images" || key === "details") {
-          return false;
-        }
-
-        if (value == undefined) {
+        if (key === "images" || key === "details" || value == undefined) {
           return false;
         }
 

@@ -16,7 +16,7 @@ const functions = {
     @returns {Promise<number>}
     */
     checkStaged: async function checkStaged(root) {
-      return await run(["--check-staged"], { log: logger(), root });
+      return await run({ argv: ["--check-staged"], log: logger(), root });
     },
     /**
     @param {string} cwd
@@ -42,9 +42,15 @@ const functions = {
     logger: function logger() {
       const lines = /** @type {string[]} */ ([]);
       return {
-        error: (line) => lines.push(line),
+        error: (line) => {
+          lines.push(line);
+          return lines.length;
+        },
         lines,
-        log: (line) => lines.push(line),
+        log: (line) => {
+          lines.push(line);
+          return lines.length;
+        },
       };
     },
     makeRepository: function makeRepository() {
@@ -230,9 +236,11 @@ describe("format staged", () => {
       log = logger();
 
     await expect(
-      run(["--check-staged", "a.css"], { log, root: directory }),
+      run({ argv: ["--check-staged", "a.css"], log, root: directory }),
     ).resolves.toBe(2);
-    await expect(run(["--unknown"], { log, root: directory })).resolves.toBe(2);
+    await expect(
+      run({ argv: ["--unknown"], log, root: directory }),
+    ).resolves.toBe(2);
     expect(log.lines.join("\n")).toMatch(/unknown option --unknown/);
   });
 

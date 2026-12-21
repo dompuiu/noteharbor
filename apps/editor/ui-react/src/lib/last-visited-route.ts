@@ -38,30 +38,48 @@ const LAST_VISITED_ROUTE_STORAGE_KEY = "noteharbor.lastVisitedRoute",
     }
     return `${basePath}/${id}/view`;
   },
+  collectionLastVisitedRoute = function collectionLastVisitedRoute(
+    pathname: string,
+  ): string | undefined {
+    const match = COLLECTION_LAST_VISITED_ROUTE.exec(pathname);
+    if (!match) {
+      return;
+    }
+    return numericViewRoute(match[1], "/catalog/collections");
+  },
+  showcaseLastVisitedRoute = function showcaseLastVisitedRoute(
+    pathname: string,
+  ): string | undefined {
+    const match = SHOWCASE_LAST_VISITED_ROUTE.exec(pathname);
+    if (!match) {
+      return;
+    }
+    return numericViewRoute(match[1], "/portfolio/showcases");
+  },
   collapseLastVisitedPathname = function collapseLastVisitedPathname(
     pathname: string,
   ): string | undefined {
-    const exactRoute = LAST_VISITED_EXACT_ROUTES[pathname],
-      collectionMatch = COLLECTION_LAST_VISITED_ROUTE.exec(pathname),
-      showcaseMatch = SHOWCASE_LAST_VISITED_ROUTE.exec(pathname);
+    const exactRoute = LAST_VISITED_EXACT_ROUTES[pathname];
     if (exactRoute) {
       return exactRoute;
     }
-    if (collectionMatch) {
-      return numericViewRoute(collectionMatch[1], "/catalog/collections");
+    {
+      const collectionRoute = collectionLastVisitedRoute(pathname);
+      if (collectionRoute !== undefined) {
+        return collectionRoute;
+      }
     }
-    if (!showcaseMatch) {
-      return;
-    }
-    return numericViewRoute(showcaseMatch[1], "/portfolio/showcases");
+    return showcaseLastVisitedRoute(pathname);
   },
   isValidStoredLastVisitedRoute = function isValidStoredLastVisitedRoute(
     raw: string,
   ): boolean {
-    if (!raw || raw.length > MAX_LAST_VISITED_ROUTE_LENGTH) {
-      return false;
-    }
-    if (!raw.startsWith("/") || raw.startsWith("//")) {
+    if (
+      !raw ||
+      raw.length > MAX_LAST_VISITED_ROUTE_LENGTH ||
+      !raw.startsWith("/") ||
+      raw.startsWith("//")
+    ) {
       return false;
     }
     // eslint-disable-next-line no-control-regex
@@ -82,10 +100,10 @@ const LAST_VISITED_ROUTE_STORAGE_KEY = "noteharbor.lastVisitedRoute",
     }
     const raw = value.trim(),
       pathname = stripQueryAndHash(raw);
-    if (!isValidStoredLastVisitedRoute(raw)) {
-      return;
-    }
-    if (pathname.split("/").includes("new")) {
+    if (
+      !isValidStoredLastVisitedRoute(raw) ||
+      pathname.split("/").includes("new")
+    ) {
       return;
     }
     return collapseLastVisitedPathname(pathname);
@@ -145,33 +163,58 @@ const LAST_VISITED_ROUTE_STORAGE_KEY = "noteharbor.lastVisitedRoute",
       hash = location.hash ?? "";
     return normalizeLastVisitedRoute(`${pathname}${search}${hash}`);
   },
-  restoreLastVisitedRoute = function restoreLastVisitedRoute(
-    pathname: string,
+  restoreDesktopLastVisitedRoute =
+    async function restoreDesktopLastVisitedRoute(
+      bridge: LastVisitedRouteBridge,
+      navigate: ReturnType<typeof useNavigate>,
+    ): Promise<void> {
+      try {
+        const stored = await bridge.getLastVisitedRoute(),
+          route = normalizeLastVisitedRoute(stored);
+        if (route) {
+          void navigate(route, { replace: true });
+        }
+      } catch {
+        // A missing or failed desktop preference read leaves the app on `/`.
+      }
+    },
+  restoreStoredLastVisitedRoute = function restoreStoredLastVisitedRoute(
     navigate: ReturnType<typeof useNavigate>,
   ): void {
+    const stored = readStoredLastVisitedRoute();
+    if (stored) {
+      void navigate(stored, { replace: true });
+    }
+  },
+  restoreLastVisitedRoute = async function restoreLastVisitedRoute(
+    pathname: string,
+    navigate: ReturnType<typeof useNavigate>,
+  ): Promise<void> {
     if (pathname !== "/") {
       return;
     }
     const bridge = getDesktopLastVisitedRouteBridge();
     if (bridge) {
-      bridge
-        .getLastVisitedRoute()
-        .then((stored) => {
-          const route = normalizeLastVisitedRoute(stored);
-          if (route) {
-            void navigate(route, { replace: true });
-          }
-        })
-        .catch(() => {});
+      await restoreDesktopLastVisitedRoute(bridge, navigate);
       return;
     }
-    {
-      const stored = readStoredLastVisitedRoute();
-      if (stored) {
-        void navigate(stored, { replace: true });
-      }
-    }
+    restoreStoredLastVisitedRoute(navigate);
   },
+  persistDesktopLastVisitedRoute =
+    async function persistDesktopLastVisitedRoute(
+      route: string,
+    ): Promise<void> {
+      const persisted =
+        getDesktopLastVisitedRouteBridge()?.setLastVisitedRoute(route);
+      if (!persisted) {
+        return;
+      }
+      try {
+        await persisted;
+      } catch {
+        // A failed desktop preference write must not disturb navigation.
+      }
+    },
   // Persists every visited page and, when the app boots on `/`, restores the
   // Remembered one. On desktop the Tauri shell already loads the saved route
   // As the WebView's initial URL (see `initial_app_url`), so the restore is a
@@ -184,22 +227,13 @@ const LAST_VISITED_ROUTE_STORAGE_KEY = "noteharbor.lastVisitedRoute",
       route = routeFromLocation(location);
 
     useEffect(() => {
-      if (route == undefined) {
-        return;
-      }
-
-      // A slideshow hash changes on every note, but the persisted route only
-      // Keeps the first-level pathname. Skip the `localStorage` write and the
-      // Desktop IPC round-trip when the stored value would not change.
-      if (lastWrittenRouteReference.current === route) {
+      if (route == undefined || lastWrittenRouteReference.current === route) {
         return;
       }
 
       lastWrittenRouteReference.current = route;
       writeStoredLastVisitedRoute(route);
-      getDesktopLastVisitedRouteBridge()
-        ?.setLastVisitedRoute(route)
-        .catch(() => {});
+      void persistDesktopLastVisitedRoute(route);
     }, [route]);
 
     useEffect(() => {
@@ -207,7 +241,7 @@ const LAST_VISITED_ROUTE_STORAGE_KEY = "noteharbor.lastVisitedRoute",
         return;
       }
       restoredReference.current = true;
-      restoreLastVisitedRoute(location.pathname, navigate);
+      void restoreLastVisitedRoute(location.pathname, navigate);
     }, [location.pathname, navigate]);
   },
   lastVisitedRouteModule = {

@@ -113,15 +113,12 @@ const TOP_NOTE_NODE_ID = 11,
     }
     return element;
   },
-  noteNode = function noteNode(
-    id: number,
-    note: DomainTypes.Note,
-  ): DomainTypes.ShowcaseNode {
+  noteNode = function noteNode(id: number): DomainTypes.ShowcaseNode {
     return makeShowcaseNode({
       id,
       node_type: "note",
-      note,
-      note_id: note.id,
+      note: DERIVED_NOTE,
+      note_id: DERIVED_NOTE.id,
     });
   },
   groupingNode = function groupingNode({
@@ -160,9 +157,9 @@ const TOP_NOTE_NODE_ID = 11,
   }: { coverNote?: DomainTypes.Note } = {}): DomainTypes.ShowcaseNode {
     const sub = groupingNode({
       children: [
-        noteNode(TOP_NOTE_NODE_ID, DERIVED_NOTE),
+        noteNode(TOP_NOTE_NODE_ID),
         groupingNode({
-          children: [noteNode(DEEP_NOTE_NODE_ID, DERIVED_NOTE)],
+          children: [noteNode(DEEP_NOTE_NODE_ID)],
           id: 30,
           name: "Deep",
         }),
@@ -728,7 +725,7 @@ describe("grouping cover", () => {
         nodes: [
           {
             ...summerTree(),
-            children: [noteNode(TOP_NOTE_NODE_ID, DERIVED_NOTE), emptyGrouping],
+            children: [noteNode(TOP_NOTE_NODE_ID), emptyGrouping],
           },
         ],
         showcase_id: 1,
@@ -755,7 +752,7 @@ describe("grouping cover", () => {
         nodes: [
           {
             ...summerTree(),
-            children: [noteNode(TOP_NOTE_NODE_ID, DERIVED_NOTE), emptyGrouping],
+            children: [noteNode(TOP_NOTE_NODE_ID), emptyGrouping],
           },
         ],
         showcase_id: 1,
@@ -782,7 +779,7 @@ describe("grouping cover", () => {
               {
                 ...groupingNode({ id: 20, name: "Sub" }),
                 children: [
-                  noteNode(TOP_NOTE_NODE_ID, DERIVED_NOTE),
+                  noteNode(TOP_NOTE_NODE_ID),
                   groupingNode({ id: 30, name: "Deep" }),
                 ],
               },
@@ -820,7 +817,7 @@ describe("grouping cover", () => {
         nodes: [
           {
             ...summerTree(),
-            children: [noteNode(TOP_NOTE_NODE_ID, DERIVED_NOTE), parent],
+            children: [noteNode(TOP_NOTE_NODE_ID), parent],
           },
         ],
         showcase_id: 1,

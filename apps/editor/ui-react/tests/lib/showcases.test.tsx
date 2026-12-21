@@ -42,10 +42,15 @@ type TestShowcasesContext = ReturnType<typeof useShowcases> & {
   createShowcase: (name?: string) => Promise<DomainTypes.Showcase>;
 };
 
-const Probe = function Probe() {
+// A tiny consumer that surfaces the context controls so tests can drive them
+// And read back the state the provider hands out.
+const contextState: { current: TestShowcasesContext | undefined } = {
+    current: undefined,
+  },
+  Probe = function Probe() {
     const value = useShowcases() as TestShowcasesContext;
     useEffect(() => {
-      context = value;
+      contextState.current = value;
     });
     return (
       <>
@@ -61,11 +66,14 @@ const Probe = function Probe() {
         <Probe />
       </ShowcasesProvider>,
     );
-  };
-// A tiny consumer that surfaces the context controls so tests can drive them
-// And read back the state the provider hands out.
+  },
+  requireContext = function requireContext(): TestShowcasesContext {
+    if (!contextState.current) {
+      throw new Error("Showcases context is not mounted");
+    }
 
-let context: TestShowcasesContext;
+    return contextState.current;
+  };
 
 describe("showcases provider", () => {
   test("loads the showcases on mount", async () => {
@@ -94,7 +102,7 @@ describe("showcases provider", () => {
       });
 
       await act(async () => {
-        await context.createShowcase();
+        await requireContext().createShowcase();
       });
 
       expect(screen.getByTestId("names")).toHaveTextContent(
@@ -118,7 +126,7 @@ describe("showcases provider", () => {
       });
 
       await act(async () => {
-        await context.renameShowcase(1, "Winter");
+        await requireContext().renameShowcase(1, "Winter");
       });
 
       expect(screen.getByTestId("names")).toHaveTextContent("Winter,Vienna");
@@ -140,11 +148,11 @@ describe("showcases provider", () => {
       });
 
       let result:
-        | Awaited<ReturnType<typeof context.deleteShowcase>>
+        | Awaited<ReturnType<TestShowcasesContext["deleteShowcase"]>>
         | undefined;
 
       await act(async () => {
-        result = await context.deleteShowcase(1);
+        result = await requireContext().deleteShowcase(1);
       });
 
       expect(result).toStrictEqual({ nextShowcaseId: 2 });
@@ -165,11 +173,11 @@ describe("showcases provider", () => {
       });
 
       let result:
-        | Awaited<ReturnType<typeof context.deleteShowcase>>
+        | Awaited<ReturnType<TestShowcasesContext["deleteShowcase"]>>
         | undefined;
 
       await act(async () => {
-        result = await context.deleteShowcase(2);
+        result = await requireContext().deleteShowcase(2);
       });
 
       expect(result).toStrictEqual({ nextShowcaseId: undefined });
@@ -193,7 +201,7 @@ describe("showcases provider", () => {
       });
 
       await act(async () => {
-        await context.reorderShowcases([2, 1]);
+        await requireContext().reorderShowcases([2, 1]);
       });
 
       expect(screen.getByTestId("names")).toHaveTextContent("Vienna,Summer");
@@ -213,7 +221,7 @@ describe("showcases provider", () => {
       });
 
       await act(async () => {
-        await context.createShowcase();
+        await requireContext().createShowcase();
       });
 
       expect(screen.getByTestId("names")).toHaveTextContent(

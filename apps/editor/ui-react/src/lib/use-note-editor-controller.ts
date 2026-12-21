@@ -213,21 +213,16 @@ const { emptyTableRoute, isCreateRoute, isEditNoteRoute } = tableRouteModule,
     event: KeyboardEvent,
     context: EditorEscapeContext,
   ): void {
-    if (event.key !== "Escape") {
+    if (event.key !== "Escape" || context.confirmOpenRef.current) {
       return;
     }
     // While a confirmation is open, Escape belongs to the dialog.
-    if (context.confirmOpenRef.current) {
-      return;
-    }
     const { activeElement } = document;
     // The editor's Image popover is a layer above the editor and owns
     // Escape while it is open, whoever holds focus: the press must close
     // The preview rather than the draft underneath.
-    if (context.editorImagePreviewOpenRef.current) {
-      return;
-    }
     if (
+      context.editorImagePreviewOpenRef.current ||
       doesBlurFocusedEditorField(
         activeElement,
         context.editorOverlayRef.current,

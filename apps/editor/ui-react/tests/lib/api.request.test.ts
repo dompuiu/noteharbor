@@ -27,15 +27,17 @@ const HTTP_OK = 200,
     registerCleanup: (cleanup: () => void) => void,
   ): void {
     registerCleanup(() => {
-      unsubscribe();
+      testState.unsubscribe?.();
     });
-    reported = [];
-    unsubscribe = subscribeConnectionFailure((reason: string) => {
-      reported.push(reason);
+    testState.reported = [];
+    testState.unsubscribe = subscribeConnectionFailure((reason: string) => {
+      testState.reported.push(reason);
     });
-  };
-
-let reported: string[], unsubscribe: () => void;
+  },
+  testState: {
+    reported: string[];
+    unsubscribe: (() => void) | undefined;
+  } = { reported: [], unsubscribe: undefined };
 
 // Every request carries the reason it failed for, not just the collections
 // Load: a notes request is how a dead server is usually discovered after boot.
@@ -110,7 +112,7 @@ describe("connection failure promotion", () => {
         reason: "server",
       });
 
-      expect(reported).toStrictEqual([]);
+      expect(testState.reported).toStrictEqual([]);
     });
   });
 
@@ -126,7 +128,7 @@ describe("connection failure promotion", () => {
         reason: "server",
       });
 
-      expect(reported).toStrictEqual([]);
+      expect(testState.reported).toStrictEqual([]);
     });
   });
 });

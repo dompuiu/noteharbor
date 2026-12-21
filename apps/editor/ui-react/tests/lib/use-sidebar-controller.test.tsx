@@ -10,9 +10,8 @@ import useSidebarController from "../../src/lib/use-sidebar-controller";
 var { makeCollection, makeShowcase } = fixturesModule;
 
 const OUT_OF_RANGE_CURSOR_INDEX = 99,
-  dragEvent = function dragEvent(
-    currentTarget = document.createElement("div"),
-  ) {
+  dragEvent = function dragEvent() {
+    const currentTarget = document.createElement("div");
     return {
       clientY: 0,
       currentTarget,
@@ -65,14 +64,16 @@ const OUT_OF_RANGE_CURSOR_INDEX = 99,
     return { nav, options, rerender, result, toastShow, unmount };
   },
   key = function key(
-    key: string,
-    target: EventTarget = globalThis,
-    init: KeyboardEventInit = {},
+    keyName: string,
+    {
+      target = globalThis,
+      init = {},
+    }: { init?: KeyboardEventInit; target?: EventTarget } = {},
   ) {
     const event = new KeyboardEvent("keydown", {
       bubbles: true,
       cancelable: true,
-      key,
+      key: keyName,
       ...init,
     });
     target.dispatchEvent(event);
@@ -126,7 +127,7 @@ const OUT_OF_RANGE_CURSOR_INDEX = 99,
     expect(result.current.cursorIndex).not.toBeNull();
 
     act(() => {
-      key("Escape", nav);
+      key("Escape", { target: nav });
     });
 
     expect(result.current.cursorIndex).toBeUndefined();
@@ -300,7 +301,7 @@ describe("useSidebarController cursor", () => {
         result.current.setCursorIndex(actionIndex ?? 0);
       });
       act(() => {
-        key("Enter", nav);
+        key("Enter", { target: nav });
       });
 
       expect(options.beginPendingCollection).toHaveBeenCalled();
@@ -314,7 +315,7 @@ describe("useSidebarController cursor", () => {
       const { result, nav } = setup();
 
       act(() => {
-        key("Enter", nav);
+        key("Enter", { target: nav });
       });
 
       expect(result.current.cursorIndex).toBeUndefined();
@@ -417,7 +418,7 @@ describe("useSidebarController drag and reorder", () => {
       document.body.focus();
 
       act(() => {
-        key("ArrowDown", nav, { shiftKey: true });
+        key("ArrowDown", { init: { shiftKey: true }, target: nav });
       });
 
       expect(result.current.cursorIndex).toBeUndefined();

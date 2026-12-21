@@ -30,16 +30,19 @@ const menuOffset = 6,
     }
 
     const box = node.getBoundingClientRect(),
-      shortfallRight = anchorBox.right + revealMargin - box.right,
-      shortfallLeft = box.left + revealMargin - anchorBox.left;
+      shortfallRight = anchorBox.right + revealMargin - box.right;
 
     if (shortfallRight > 0) {
       node.scrollLeft += shortfallRight;
       return;
     }
 
-    if (shortfallLeft > 0) {
-      node.scrollLeft -= shortfallLeft;
+    {
+      const shortfallLeft = box.left + revealMargin - anchorBox.left;
+
+      if (shortfallLeft > 0) {
+        node.scrollLeft -= shortfallLeft;
+      }
     }
   },
   addRevealMargin = function addRevealMargin(

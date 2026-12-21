@@ -16,7 +16,7 @@ const {
     delete globalThis.noteHarborDesktop;
   },
   installBridge = function installBridge(overrides = {}) {
-    globalThis.noteHarborDesktop = {
+    const bridge = {
       clearCollectionTableStates: vi.fn(async () => {}),
       getTableStates: vi.fn().mockResolvedValue({}),
       removeTableState: vi.fn(async () => {}),
@@ -24,7 +24,8 @@ const {
       ...overrides,
     };
 
-    return globalThis.noteHarborDesktop;
+    vi.stubGlobal("noteHarborDesktop", bridge);
+    return bridge;
   },
   storedJson = function storedJson(key: string): unknown {
     const rawValue = localStorage.getItem(key);

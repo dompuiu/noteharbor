@@ -202,11 +202,10 @@ const { marksForNote } = noteViewModule,
     event: KeyboardEvent,
     impl: ShortcutImpl,
   ): boolean {
-    if (doesHandleFindOpenShortcut(event, impl)) {
-      return true;
-    }
-
-    if (doesHandleFindStepShortcut(event, impl)) {
+    if (
+      doesHandleFindOpenShortcut(event, impl) ||
+      doesHandleFindStepShortcut(event, impl)
+    ) {
       return true;
     }
 

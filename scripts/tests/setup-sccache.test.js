@@ -282,7 +282,9 @@ describe("sccache setup", () => {
           };
         },
         home: directory,
-        log: (line) => logs.push(line),
+        log: (line) => {
+          logs.push(line);
+        },
         platform: "linux",
         release,
       });
@@ -343,7 +345,9 @@ describe("sccache setup", () => {
           status: 200,
         }),
         home: directory,
-        log: (line) => logs.push(line),
+        log: (line) => {
+          logs.push(line);
+        },
         platform: "linux",
         release: {
           asset: "test.tar.gz",
@@ -381,7 +385,9 @@ describe("sccache setup 2", () => {
           status: 200,
         }),
         home: directory,
-        log: (line) => logs.push(line),
+        log: (line) => {
+          logs.push(line);
+        },
         platform: "linux",
         release: {
           asset: "test.tar.gz",
@@ -415,7 +421,9 @@ describe("sccache setup 2", () => {
           status: 404,
         }),
         home: directory,
-        log: (line) => logs.push(line),
+        log: (line) => {
+          logs.push(line);
+        },
         platform: "linux",
         release: {
           asset: "test.tar.gz",

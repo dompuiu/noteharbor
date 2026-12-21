@@ -279,7 +279,7 @@ const HTTP_OK = 200,
   handleResponse = async function handleResponse<T>(
     response: Response,
   ): Promise<T> {
-    const payload = (await response.json().catch(() => ({}))) as {
+    const payload = (await readJsonObject(response)) as {
       error?: string;
     };
 
@@ -288,6 +288,21 @@ const HTTP_OK = 200,
     }
 
     return normalizeWireValue(payload) as T;
+  },
+  readJsonObject = async function readJsonObject(
+    response: Response,
+  ): Promise<Record<string, unknown>> {
+    try {
+      const payload: unknown = await response.json();
+
+      if (payload && typeof payload === "object") {
+        return payload as Record<string, unknown>;
+      }
+
+      return {};
+    } catch {
+      return {};
+    }
   },
   parseJsonText = function parseJsonText(
     responseText: string,
@@ -417,9 +432,8 @@ const HTTP_OK = 200,
       return { connected: false, reason: reasonForStatus(response.status) };
     }
 
-    const payload = (await response.json().catch(() => ({}))) as {
-      ok?: unknown;
-    };
+    const payload = await readJsonObject(response);
+
     if (payload.ok === true) {
       return { connected: true };
     }

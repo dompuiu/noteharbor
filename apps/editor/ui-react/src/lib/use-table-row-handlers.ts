@@ -163,11 +163,7 @@ const isRowSpaceToggleTarget = function isRowSpaceToggleTarget(
         // Button) activates that control. Only the row itself opens the
         // Slideshow here; a row checkbox is handled by the table's window
         // Handler.
-        if (event.target !== event.currentTarget) {
-          return;
-        }
-
-        if (event.key !== "Enter") {
+        if (event.target !== event.currentTarget || event.key !== "Enter") {
           return;
         }
 

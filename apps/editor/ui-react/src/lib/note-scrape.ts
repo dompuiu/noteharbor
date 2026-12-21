@@ -123,9 +123,7 @@ const { NOTE_FIELD_LABELS } = noteFormModule,
       hasPpq =
         textValue(scrapedData.grade_desc ?? "").includes("PPQ") ||
         explicitGrade.includes("PPQ") ||
-        scrapedData.opq === true,
-      numericGrade =
-        /\b(?<grade>\d{1,3})\b/.exec(explicitGrade)?.[1] ?? undefined;
+        scrapedData.opq === true;
 
     if (displayGrade) {
       return formatPcgsGrade(displayGrade, hasPpq);
@@ -135,11 +133,16 @@ const { NOTE_FIELD_LABELS } = noteFormModule,
       return;
     }
 
-    if (!numericGrade) {
-      return explicitGrade;
-    }
+    {
+      const numericGrade =
+        /\b(?<grade>\d{1,3})\b/.exec(explicitGrade)?.[1] ?? undefined;
 
-    return formatPcgsGrade(numericGrade, hasPpq);
+      if (!numericGrade) {
+        return explicitGrade;
+      }
+
+      return formatPcgsGrade(numericGrade, hasPpq);
+    }
   },
   extractWatermarkFromPmSignaturesVignettes =
     function extractWatermarkFromPmSignaturesVignettes(

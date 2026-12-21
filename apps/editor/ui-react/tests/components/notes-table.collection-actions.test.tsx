@@ -27,14 +27,17 @@ const { makeCollection, makeNote } = fixturesModule,
       value: vi.fn(),
       writable: true,
     });
-    globalThis.matchMedia = vi.fn().mockReturnValue({
-      addEventListener: () => {},
-      addListener: () => {},
-      matches: false,
-      removeEventListener: () => {},
-      removeListener: () => {},
-      toJSON: () => ({}),
-    });
+    vi.stubGlobal(
+      "matchMedia",
+      vi.fn().mockReturnValue({
+        addEventListener: () => {},
+        addListener: () => {},
+        matches: false,
+        removeEventListener: () => {},
+        removeListener: () => {},
+        toJSON: () => ({}),
+      }),
+    );
     vi.mocked(getNotes).mockResolvedValue({
       notes: [note(1, "AAAA"), note(2, "BBBB")],
     });

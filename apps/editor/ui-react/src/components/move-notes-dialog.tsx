@@ -125,26 +125,33 @@ const { CollectionPositionFields, needsPositionReference } =
         };
       }
 
-      getNotes(destinationCollectionId)
-        .then((payload) => {
-          if (requestId !== targetRequestReference.current) {
-            return;
-          }
+      {
+        const loadTargetNotes =
+          async function loadTargetNotes(): Promise<void> {
+            try {
+              const payload = await getNotes(destinationCollectionId);
+              if (requestId !== targetRequestReference.current) {
+                return;
+              }
 
-          const movingIds = new Set(noteIds);
-          setTargetNotes(
-            ((payload.notes as DomainTypes.Note[] | undefined) ?? []).filter(
-              (note) => !movingIds.has(note.id),
-            ),
-          );
-        })
-        .catch((fetchError: unknown) => {
-          if (requestId !== targetRequestReference.current) {
-            return;
-          }
+              {
+                const movingIds = new Set(noteIds);
+                setTargetNotes(
+                  (
+                    (payload.notes as DomainTypes.Note[] | undefined) ?? []
+                  ).filter((note) => !movingIds.has(note.id)),
+                );
+              }
+            } catch (fetchError: unknown) {
+              if (requestId !== targetRequestReference.current) {
+                return;
+              }
 
-          setError(errorMessage(fetchError));
-        });
+              setError(errorMessage(fetchError));
+            }
+          };
+        void loadTargetNotes();
+      }
 
       return () => {
         targetRequestReference.current += 1;

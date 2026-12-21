@@ -24,7 +24,7 @@ var { makeCollection, makeNote } = fixturesModule,
       x: 0,
       y: 0,
     });
-    notesDatabase = [
+    notesState.notes = [
       note(1, "AAAA", {
         catalog_number: "Fr. 1",
         url: "https://example.test/aaaa",
@@ -33,20 +33,21 @@ var { makeCollection, makeNote } = fixturesModule,
       note(THIRD_NOTE_ID, "CCCC"),
     ];
     vi.mocked(getNotes).mockImplementation(async () => ({
-      notes: notesDatabase.map((entry) => ({ ...entry })),
+      notes: notesState.notes.map((entry) => ({ ...entry })),
     }));
     vi.mocked(getNote).mockImplementation(async (id) => ({
       note: { ...requireNotesNote(id) },
     }));
     vi.mocked(deleteNote).mockImplementation(async (id) => {
       const removed = requireNotesNote(id);
-      notesDatabase = notesDatabase.filter((entry) => entry.id !== id);
+      notesState.notes = notesState.notes.filter((entry) => entry.id !== id);
       return { note: removed };
     });
     vi.mocked(getTags).mockResolvedValue({ tags: [] });
   };
 
 const ROW_HEIGHT = 43,
+  notesState = { notes: [] as DomainTypes.Note[] },
   THIRD_NOTE_ID = 3,
   INITIAL_NOTE_COUNT = 3,
   note = function note(
@@ -57,7 +58,7 @@ const ROW_HEIGHT = 43,
     return makeNote({ denomination, display_order: id, id, ...overrides });
   },
   requireNotesNote = function requireNotesNote(id: number): DomainTypes.Note {
-    const found = notesDatabase.find((entry) => entry.id === id);
+    const found = notesState.notes.find((entry) => entry.id === id);
     if (!found) {
       throw new Error(`Missing note ${id}`);
     }
@@ -356,8 +357,6 @@ vi.mock("../../src/lib/use-virtualizer", () => ({
     scrollToOffset: () => {},
   }),
 }));
-
-let notesDatabase: DomainTypes.Note[];
 
 class FakeResizeObserver {
   observe() {}

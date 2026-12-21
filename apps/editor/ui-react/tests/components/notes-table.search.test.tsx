@@ -69,13 +69,11 @@ const note = function note(
       ...overrides,
     };
   },
-  renderTable = function renderTable(
-    overrides: Partial<NotesTableProperties> = {},
-  ) {
+  renderTable = function renderTable() {
     return render(
       <MemoryRouter initialEntries={["/catalog/collections/1/view"]}>
         <HashProbe />
-        <NotesTable {...tableProperties(overrides)} />
+        <NotesTable {...tableProperties()} />
       </MemoryRouter>,
     );
   },
@@ -87,17 +85,17 @@ const note = function note(
     query: string,
   ) {
     await chooseFilterField(user, "All fields");
-    await user.type(filterInput("All fields"), `${query}{Enter}`);
+    await user.type(filterInput("All fields"), String.raw`${query}{Enter}`);
   },
   currentHash = async function currentHash() {
     return screen.getByTestId("hash").textContent;
   },
-  renderTableAndFind = async function renderTableAndFind(
-    initialText: string,
-  ): Promise<ReturnType<typeof userEvent.setup>> {
+  renderTableAndFind = async function renderTableAndFind(): Promise<
+    ReturnType<typeof userEvent.setup>
+  > {
     const user = userEvent.setup();
     renderTable();
-    await screen.findByText(initialText);
+    await screen.findByText("AAAA");
     return user;
   },
   editAllFieldsFilter = async function editAllFieldsFilter(
@@ -110,7 +108,7 @@ const note = function note(
 
     const editor = screen.getByLabelText("Edit All fields filter");
     await user.clear(editor);
-    await user.type(editor, `${value}{Enter}`);
+    await user.type(editor, String.raw`${value}{Enter}`);
   },
   waitForHashIncludes = async function waitForHashIncludes(snippets: string[]) {
     await waitFor(async () => {
@@ -173,7 +171,7 @@ const note = function note(
 
     view.unmount();
 
-    await renderTableAndFind("AAAA");
+    await renderTableAndFind();
 
     expect(screen.queryByRole("button", { name: /^Edit / })).toBeNull();
     expect(screen.getByText("BBBB")).toBeInTheDocument();
@@ -226,7 +224,7 @@ const note = function note(
       expect.hasAssertions();
 
       await runWithSetupModule(setupTest, async () => {
-        const user = await renderTableAndFind("AAAA");
+        const user = await renderTableAndFind();
 
         await searchAllFields(user, "2300");
 
@@ -295,7 +293,7 @@ const note = function note(
       expect.hasAssertions();
 
       await runWithSetupModule(setupTest, async () => {
-        const user = await renderTableAndFind("AAAA");
+        const user = await renderTableAndFind();
 
         // "2300" is inside "Fr. 2300" but the catalog prefix is "fr. 2300".
         await user.type(filterInput("Catalog"), "2300{Enter}");
@@ -340,7 +338,7 @@ const note = function note(
       expect.hasAssertions();
 
       await runWithSetupModule(setupTest, async () => {
-        const user = await renderTableAndFind("AAAA");
+        const user = await renderTableAndFind();
 
         await user.keyboard("?");
         {
@@ -373,7 +371,7 @@ const note = function note(
       expect.hasAssertions();
 
       await runWithSetupModule(setupTest, async () => {
-        const user = await renderTableAndFind("AAAA");
+        const user = await renderTableAndFind();
         {
           const input = filterInput("Catalog");
           await user.type(input, "2300");
@@ -412,7 +410,7 @@ const note = function note(
       expect.hasAssertions();
 
       await runWithSetupModule(setupTest, async () => {
-        const user = await renderTableAndFind("AAAA");
+        const user = await renderTableAndFind();
 
         await searchAllFields(user, "2300");
 
@@ -438,7 +436,7 @@ const note = function note(
       expect.hasAssertions();
 
       await runWithSetupModule(setupTest, async () => {
-        const user = await renderTableAndFind("AAAA");
+        const user = await renderTableAndFind();
 
         await searchAllFields(user, "2300");
 
@@ -462,7 +460,7 @@ const note = function note(
       expect.hasAssertions();
 
       await runWithSetupModule(setupTest, async () => {
-        const user = await renderTableAndFind("AAAA");
+        const user = await renderTableAndFind();
 
         await searchAllFields(user, "no-such-note");
 
@@ -550,7 +548,7 @@ const note = function note(
       expect.hasAssertions();
 
       await runWithSetupModule(setupTest, async () => {
-        const user = await renderTableAndFind("AAAA");
+        const user = await renderTableAndFind();
 
         await searchAllFields(user, "2300");
 

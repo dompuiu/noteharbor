@@ -85,9 +85,10 @@ const { makeCondition, parseFilterInput } = tableFiltersModule,
       return [];
     }
 
-    const parsed = [...(route.slideshowConditions ?? [])];
+    const parsed = [...(route.slideshowConditions ?? [])],
+      rawFilters = Object.entries(route.slideshowFilters ?? {});
 
-    for (const [key, raw] of Object.entries(route.slideshowFilters ?? {})) {
+    for (const [key, raw] of rawFilters) {
       parsed.push(
         ...filterConditionsValue(key as DomainTypes.FilterField, raw),
       );
@@ -123,23 +124,26 @@ const { makeCondition, parseFilterInput } = tableFiltersModule,
     parameters: URLSearchParams,
   ): Record<string, string> | undefined {
     const hasFilterParameter = slideshowFilterKeys.some((key) =>
-        parameters.has(slideshowFilterParameterName(key)),
-      ),
-      filters: Record<string, string> = {};
+      parameters.has(slideshowFilterParameterName(key)),
+    );
 
     if (!hasFilterParameter) {
       return;
     }
 
-    for (const key of slideshowFilterKeys) {
-      const value = slideshowFilterRawValue(parameters, key);
+    {
+      const filters: Record<string, string> = {};
 
-      if (value.trim()) {
-        filters[key] = value;
+      for (const key of slideshowFilterKeys) {
+        const value = slideshowFilterRawValue(parameters, key);
+
+        if (value.trim()) {
+          filters[key] = value;
+        }
       }
-    }
 
-    return filters;
+      return filters;
+    }
   },
   parseSlideshowSortKey = function parseSlideshowSortKey(
     value: unknown,

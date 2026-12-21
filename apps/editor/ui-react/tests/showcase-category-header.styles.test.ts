@@ -7,11 +7,8 @@ import stylesSourceModule from "./support/styles-source";
 // Property so the header and the rule can never drift apart.
 
 const { styles } = stylesSourceModule,
-  requireMatch = function requireMatch(
-    source: string,
-    pattern: RegExp,
-  ): RegExpMatchArray {
-    const match = source.match(pattern);
+  requireMatch = function requireMatch(pattern: RegExp): RegExpMatchArray {
+    const match = styles.match(pattern);
 
     if (!match) {
       throw new Error(`Expected the stylesheet to match ${String(pattern)}`);
@@ -24,10 +21,7 @@ describe("showcase category header", () => {
   test("the title rule reaches the section's right edge across the menu gutter", () => {
     expect.hasAssertions();
 
-    const gutter = requireMatch(
-      styles,
-      /--showcase-category-menu-gutter:\s*36px/,
-    );
+    const gutter = requireMatch(/--showcase-category-menu-gutter:\s*36px/);
 
     expect(gutter).not.toBeNull();
     expect(styles).toMatch(
@@ -36,7 +30,6 @@ describe("showcase category header", () => {
 
     {
       const rule = requireMatch(
-        styles,
         /\.showcase-category-rule\s*\{(?<declarations>[^}]*)\}/,
       );
 

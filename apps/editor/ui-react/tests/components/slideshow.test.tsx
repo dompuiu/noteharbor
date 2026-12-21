@@ -49,10 +49,13 @@ const NATURAL_WIDTH = 2000,
       ...overrides,
     });
   },
-  slideshow = function slideshow(
-    noteOverrides: Partial<DomainTypes.Note> = {},
-    properties: Partial<ComponentProps<typeof Slideshow>> = {},
-  ) {
+  slideshow = function slideshow({
+    noteOverrides = {},
+    properties = {},
+  }: {
+    noteOverrides?: Partial<DomainTypes.Note>;
+    properties?: Partial<ComponentProps<typeof Slideshow>>;
+  } = {}) {
     const entry = note(noteOverrides);
 
     return render(
@@ -405,7 +408,7 @@ const NATURAL_WIDTH = 2000,
     test("an empty denomination reads as Untitled note", () => {
       expect.hasAssertions();
 
-      slideshow({ denomination: "" });
+      slideshow({ noteOverrides: { denomination: "" } });
 
       expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
         "Untitled note",
@@ -416,15 +419,17 @@ const NATURAL_WIDTH = 2000,
       expect.hasAssertions();
 
       slideshow({
-        scraped_data: {
-          catalog_number: "P-1",
-          cert_no: "12345",
-          country: "Romania",
-          date: "1920",
-          grade: "65",
-          page_comments: "Guaranteed genuine.",
-          population: 12,
-          source_url: "https://www.pmgnotes.com/certlookup/12345",
+        noteOverrides: {
+          scraped_data: {
+            catalog_number: "P-1",
+            cert_no: "12345",
+            country: "Romania",
+            date: "1920",
+            grade: "65",
+            page_comments: "Guaranteed genuine.",
+            population: 12,
+            source_url: "https://www.pmgnotes.com/certlookup/12345",
+          },
         },
       });
 
@@ -448,11 +453,13 @@ const NATURAL_WIDTH = 2000,
       expect.hasAssertions();
 
       slideshow({
-        grading_company: "PCGS",
-        scraped_data: {
-          banknote_details: "Crisp, bright paper.",
-          country: "Romania",
-          source_url: "https://www.pcgs.com/banknotes/cert/999",
+        noteOverrides: {
+          grading_company: "PCGS",
+          scraped_data: {
+            banknote_details: "Crisp, bright paper.",
+            country: "Romania",
+            source_url: "https://www.pcgs.com/banknotes/cert/999",
+          },
         },
       });
 
@@ -468,10 +475,12 @@ const NATURAL_WIDTH = 2000,
       expect.hasAssertions();
 
       slideshow({
-        scraped_data: {
-          country: "Romania",
-          region: "Wallachia",
-          source_url: "https://www.pmgnotes.com/certlookup/12345",
+        noteOverrides: {
+          scraped_data: {
+            country: "Romania",
+            region: "Wallachia",
+            source_url: "https://www.pmgnotes.com/certlookup/12345",
+          },
         },
       });
 
@@ -502,18 +511,20 @@ const NATURAL_WIDTH = 2000,
       expect.hasAssertions();
 
       slideshow({
-        images: [
-          makeImage({
-            localPath: "/front-thumb.jpg",
-            type: "front",
-            variant: "thumbnail",
-          }),
-          makeImage({
-            localPath: "/front-full.jpg",
-            type: "front",
-            variant: "full",
-          }),
-        ],
+        noteOverrides: {
+          images: [
+            makeImage({
+              localPath: "/front-thumb.jpg",
+              type: "front",
+              variant: "thumbnail",
+            }),
+            makeImage({
+              localPath: "/front-full.jpg",
+              type: "front",
+              variant: "full",
+            }),
+          ],
+        },
       });
 
       expect(
@@ -596,8 +607,8 @@ const NATURAL_WIDTH = 2000,
       HTMLImageElement.prototype.decode = decode;
 
       try {
-        slideshow(
-          {
+        slideshow({
+          noteOverrides: {
             images: [
               makeImage({
                 localPath: "/front-thumb.jpg",
@@ -611,8 +622,8 @@ const NATURAL_WIDTH = 2000,
               }),
             ],
           },
-          { previewKind: "front" },
-        );
+          properties: { previewKind: "front" },
+        });
 
         await waitFor(() => {
           expect(document.querySelector(".image-popover-full")).toHaveAttribute(
@@ -628,8 +639,8 @@ const NATURAL_WIDTH = 2000,
     test("an unloaded full plate pauses while the preview covers the room", () => {
       expect.hasAssertions();
 
-      slideshow(
-        {
+      slideshow({
+        noteOverrides: {
           images: [
             makeImage({
               localPath: "/front-thumb.jpg",
@@ -643,8 +654,8 @@ const NATURAL_WIDTH = 2000,
             }),
           ],
         },
-        { previewKind: "front" },
-      );
+        properties: { previewKind: "front" },
+      });
 
       expect(document.querySelector(".image-popover-overlay")).not.toBeNull();
       expect(document.querySelector(".slide-plate-thumb")).not.toBeNull();
@@ -656,15 +667,15 @@ const NATURAL_WIDTH = 2000,
 
       const onOpenPreview = vi.fn();
 
-      slideshow(
-        {
+      slideshow({
+        noteOverrides: {
           scraped_data: {
             cert_no: "12345",
             source_url: "https://www.pmgnotes.com/certlookup/12345",
           },
         },
-        { onOpenPreview },
-      );
+        properties: { onOpenPreview },
+      });
 
       {
         const summary = required(
@@ -687,9 +698,8 @@ const NATURAL_WIDTH = 2000,
         note({ denomination: "10 Lei", id: 3, issue_date: "1910" }),
       ];
 
-      slideshow(
-        {},
-        {
+      slideshow({
+        properties: {
           collectionName: "John's collection",
           currentIndex: 2,
           filterConditions: [
@@ -697,7 +707,7 @@ const NATURAL_WIDTH = 2000,
           ],
           notes: entries,
         },
-      );
+      });
 
       expect(
         screen.getByText("Collection · walking 3 notes"),
@@ -723,14 +733,13 @@ const NATURAL_WIDTH = 2000,
           note({ collection_id: 7, collection_name: "Vault", id: 1 }),
           note({ collection_id: 8, collection_name: "Inflation", id: 2 }),
         ],
-        { rerender } = slideshow(
-          {},
-          {
+        { rerender } = slideshow({
+          properties: {
             collectionName: "All notes",
             notes: entries,
             perNoteCollection: true,
           },
-        );
+        });
 
       expect(header()).toHaveTextContent("Vault");
 
@@ -756,14 +765,13 @@ const NATURAL_WIDTH = 2000,
         note({ collection_id: 7, collection_name: "Vault", id: 1 }),
       ];
 
-      slideshow(
-        {},
-        {
+      slideshow({
+        properties: {
           collectionName: "A showcase",
           collectionNames: { 7: "Vault" },
           notes: entries,
         },
-      );
+      });
 
       expect(
         document.querySelector(".slideshow-collection-name"),
@@ -775,15 +783,14 @@ const NATURAL_WIDTH = 2000,
 
       const entries = [note({ collection_id: 7, id: 1 })];
 
-      slideshow(
-        {},
-        {
+      slideshow({
+        properties: {
           collectionName: "All notes",
           collectionNames: { 7: "Vault" },
           notes: entries,
           perNoteCollection: true,
         },
-      );
+      });
 
       expect(
         document.querySelector(".slideshow-collection-name"),
@@ -867,7 +874,7 @@ const NATURAL_WIDTH = 2000,
         note({ denomination: "10 Lei", id: 3, issue_date: "1930" }),
       ];
 
-      slideshow({}, { currentIndex: 1, notes: entries });
+      slideshow({ properties: { currentIndex: 1, notes: entries } });
 
       {
         const turns = document.querySelectorAll(".slideshow-turn-name");
@@ -907,12 +914,11 @@ const NATURAL_WIDTH = 2000,
     test("the first note's previous turn is inert and says the set starts", () => {
       expect.hasAssertions();
 
-      slideshow(
-        {},
-        {
+      slideshow({
+        properties: {
           notes: [note({ id: 1 }), note({ id: 2 })],
         },
-      );
+      });
 
       const previous = screen.getByRole("button", { name: /^Previous note/ });
 
@@ -926,13 +932,12 @@ const NATURAL_WIDTH = 2000,
 
       const onChangeIndex = vi.fn();
 
-      slideshow(
-        {},
-        {
+      slideshow({
+        properties: {
           notes: [note({ id: 1 }), note({ id: 2 }), note({ id: 3 })],
           onChangeIndex,
         },
-      );
+      });
 
       fireEvent.keyDown(testWindow, { key: "End" });
 
@@ -944,8 +949,8 @@ const NATURAL_WIDTH = 2000,
 
       const onOpenPreview = vi.fn();
 
-      slideshow(
-        {
+      slideshow({
+        noteOverrides: {
           images: [
             makeImage({
               localPath: "/missing/front-thumb.jpg",
@@ -959,8 +964,8 @@ const NATURAL_WIDTH = 2000,
             }),
           ],
         },
-        { onOpenPreview },
-      );
+        properties: { onOpenPreview },
+      });
 
       fireEvent.error(required(document.querySelector(".slide-plate-thumb")));
       fireEvent.keyDown(testWindow, { key: "Enter" });
@@ -971,7 +976,9 @@ const NATURAL_WIDTH = 2000,
     test("a read-only room keeps the set header but drops Add and Edit", () => {
       expect.hasAssertions();
 
-      slideshow({}, { collectionName: "All notes", readOnly: true });
+      slideshow({
+        properties: { collectionName: "All notes", readOnly: true },
+      });
 
       expect(screen.getByText("All notes")).toBeInTheDocument();
       expect(
@@ -1047,13 +1054,15 @@ const NATURAL_WIDTH = 2000,
       expect.hasAssertions();
 
       slideshow({
-        images: [
-          makeImage({
-            localPath: "/missing/front-thumb.jpg",
-            type: "front",
-            variant: "thumbnail",
-          }),
-        ],
+        noteOverrides: {
+          images: [
+            makeImage({
+              localPath: "/missing/front-thumb.jpg",
+              type: "front",
+              variant: "thumbnail",
+            }),
+          ],
+        },
       });
 
       fireEvent.error(required(document.querySelector(".slide-plate-thumb")));
@@ -1071,11 +1080,13 @@ const NATURAL_WIDTH = 2000,
       expect.hasAssertions();
 
       slideshow({
-        catalog_number: "",
-        grade: "",
-        issue_date: "",
-        serial: "",
-        watermark: "",
+        noteOverrides: {
+          catalog_number: "",
+          grade: "",
+          issue_date: "",
+          serial: "",
+          watermark: "",
+        },
       });
 
       const values = document.querySelectorAll(".detail-grid p");
@@ -1094,7 +1105,7 @@ const NATURAL_WIDTH = 2000,
     test("a note without a body renders no body line", () => {
       expect.hasAssertions();
 
-      slideshow({ notes: "" });
+      slideshow({ noteOverrides: { notes: "" } });
 
       expect(document.querySelector(".slide-notes")).toBeNull();
     });
@@ -1201,13 +1212,12 @@ describe("slideshow walking", () => {
     vi.useFakeTimers();
     const onChangeIndex = vi.fn();
 
-    slideshow(
-      {},
-      {
+    slideshow({
+      properties: {
         notes: [note({ id: 1 }), note({ id: 2 }), note({ id: 3 })],
         onChangeIndex,
       },
-    );
+    });
 
     act(() => {
       for (let press = 0; press < PRESS_COUNT; press += 1) {

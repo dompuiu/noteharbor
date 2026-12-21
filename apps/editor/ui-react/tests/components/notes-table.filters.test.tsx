@@ -303,7 +303,7 @@ const {
       value: string,
     ): Promise<void> {
       await chooseField(user, label);
-      await user.type(filterInput(label), `${value}{Enter}`);
+      await user.type(filterInput(label), String.raw`${value}{Enter}`);
     },
     setupFiltersTable = async function setupFiltersTable(): Promise<UserEvent> {
       renderTable();
@@ -413,11 +413,10 @@ const {
     },
     replaceFilterDraft = async function replaceFilterDraft(
       user: UserEvent,
-      label: string,
       value: string,
     ): Promise<void> {
-      await user.clear(filterInput(label));
-      await user.type(filterInput(label), value);
+      await user.clear(filterInput("Catalog"));
+      await user.type(filterInput("Catalog"), value);
     },
     expectStatusAndCatalogInputCleared =
       function expectStatusAndCatalogInputCleared(): void {
@@ -1047,7 +1046,7 @@ const {
         await runWithSetupModule(setupTest, async () => {
           const user = await setupFiltersTable();
           await commitRefusedRange(user);
-          await replaceFilterDraft(user, "Catalog", "1-5{Enter}");
+          await replaceFilterDraft(user, "1-5{Enter}");
 
           expect(screen.queryByRole("status")).toBeNull();
           expect(
@@ -1761,7 +1760,7 @@ const {
             expectRefusedRangeKeepsCatalog22();
 
             // Add survived the refusal: the next commit keeps the first chip.
-            await replaceFilterDraft(user, "Catalog", "23{Enter}");
+            await replaceFilterDraft(user, "23{Enter}");
 
             expect(
               screen.getByRole("button", { name: "Edit Catalog filter 22" }),

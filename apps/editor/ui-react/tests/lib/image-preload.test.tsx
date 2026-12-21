@@ -17,10 +17,10 @@ const NON_STRING_SOURCE = 42,
   setupImagePreloadModule =
     async function setupImagePreloadModule(): Promise<void> {
       vi.resetModules();
-      createdImages = [];
+      imagePreloadTestState.createdImages = [];
       vi.stubGlobal("Image", FakeImage);
       const imagePreloadNamespace = await import("../../src/lib/image-preload");
-      module = imagePreloadNamespace.default;
+      imagePreloadTestState.module = imagePreloadNamespace.default;
     },
   setupTimedImagePreload =
     async function setupTimedImagePreload(): Promise<void> {
@@ -32,11 +32,15 @@ const NON_STRING_SOURCE = 42,
       vi.stubGlobal("cancelIdleCallback", (handle: number) =>
         clearTimeout(handle),
       );
-    };
+    },
+  imagePreloadTestState: {
+    createdImages: FakeImage[];
+    module: ImagePreloadModule;
+  } = {
+    createdImages: [],
+    module: undefined as unknown as ImagePreloadModule,
+  };
 type ImagePreloadModule = typeof imagePreloadModule;
-
-let createdImages: FakeImage[] = [],
-  module: ImagePreloadModule;
 
 class FakeImage extends EventTarget {
   decodeCalls = 0;
@@ -46,7 +50,7 @@ class FakeImage extends EventTarget {
 
   constructor() {
     super();
-    createdImages.push(this);
+    imagePreloadTestState.createdImages.push(this);
   }
 
   decode(): Promise<void> {
@@ -60,12 +64,20 @@ describe("preloadImage", () => {
     expect.hasAssertions();
 
     await runWithSetupModule(setupImagePreloadModule, async () => {
-      module.preloadImage("/api/images/notes/1/front-full.jpg?v=1");
-      module.preloadImage("/api/images/notes/1/front-full.jpg?v=1");
-      module.preloadImage("/api/images/notes/2/front-full.jpg?v=1");
+      imagePreloadTestState.module.preloadImage({
+        source: "/api/images/notes/1/front-full.jpg?v=1",
+      });
+      imagePreloadTestState.module.preloadImage({
+        source: "/api/images/notes/1/front-full.jpg?v=1",
+      });
+      imagePreloadTestState.module.preloadImage({
+        source: "/api/images/notes/2/front-full.jpg?v=1",
+      });
 
-      expect(createdImages).toHaveLength(2);
-      expect(createdImages.map((image) => image.src)).toStrictEqual([
+      expect(imagePreloadTestState.createdImages).toHaveLength(2);
+      expect(
+        imagePreloadTestState.createdImages.map((image) => image.src),
+      ).toStrictEqual([
         "/api/images/notes/1/front-full.jpg?v=1",
         "/api/images/notes/2/front-full.jpg?v=1",
       ]);
@@ -76,10 +88,12 @@ describe("preloadImage", () => {
     expect.hasAssertions();
 
     await runWithSetupModule(setupImagePreloadModule, async () => {
-      module.preloadImage("/api/images/notes/1/back-full.jpg?v=1");
+      imagePreloadTestState.module.preloadImage({
+        source: "/api/images/notes/1/back-full.jpg?v=1",
+      });
 
-      expect(createdImages[0].decoding).toBe("async");
-      expect(createdImages[0].fetchPriority).toBe("low");
+      expect(imagePreloadTestState.createdImages[0].decoding).toBe("async");
+      expect(imagePreloadTestState.createdImages[0].fetchPriority).toBe("low");
     });
   });
 
@@ -87,11 +101,13 @@ describe("preloadImage", () => {
     expect.hasAssertions();
 
     await runWithSetupModule(setupImagePreloadModule, async () => {
-      module.preloadImage();
-      module.preloadImage("");
-      module.preloadImage(NON_STRING_SOURCE);
+      imagePreloadTestState.module.preloadImage();
+      imagePreloadTestState.module.preloadImage({ source: "" });
+      imagePreloadTestState.module.preloadImage({
+        source: NON_STRING_SOURCE,
+      });
 
-      expect(createdImages).toHaveLength(0);
+      expect(imagePreloadTestState.createdImages).toHaveLength(0);
     });
   });
 
@@ -100,11 +116,16 @@ describe("preloadImage", () => {
 
     await runWithSetupModule(setupImagePreloadModule, async () => {
       const source = "/api/images/notes/1/front-full.jpg?v=1",
-        image = requireImage(module.preloadImage(source, { decode: true }));
+        image = requireImage(
+          imagePreloadTestState.module.preloadImage({
+            decode: true,
+            source,
+          }),
+        );
 
       expect(image.decodeCalls).toBe(1);
 
-      module.preloadImage(source, { decode: true });
+      imagePreloadTestState.module.preloadImage({ decode: true, source });
 
       expect(image.decodeCalls).toBe(2);
     });
@@ -116,15 +137,15 @@ describe("preloadImage", () => {
     await runWithSetupModule(setupImagePreloadModule, async () => {
       const source = "/api/images/notes/1/front-full.jpg?v=1";
 
-      module.preloadImage(source);
+      imagePreloadTestState.module.preloadImage({ source });
 
-      expect(createdImages).toHaveLength(1);
+      expect(imagePreloadTestState.createdImages).toHaveLength(1);
 
-      createdImages[0].dispatchEvent(new Event("error"));
+      imagePreloadTestState.createdImages[0].dispatchEvent(new Event("error"));
 
-      module.preloadImage(source);
+      imagePreloadTestState.module.preloadImage({ source });
 
-      expect(createdImages).toHaveLength(2);
+      expect(imagePreloadTestState.createdImages).toHaveLength(2);
     });
   });
 });
@@ -135,13 +156,18 @@ describe("getPreloadedImage", () => {
 
     await runWithSetupModule(setupImagePreloadModule, async () => {
       const source = "/api/images/notes/1/front-full.jpg?v=1",
-        image = module.preloadImage(source);
+        image = imagePreloadTestState.module.preloadImage({ source });
 
-      expect(module.getPreloadedImage(source)).toBe(image);
+      expect(imagePreloadTestState.module.getPreloadedImage({ source })).toBe(
+        image,
+      );
       expect(
-        module.getPreloadedImage(source, { cache: "thumbnail" }),
+        imagePreloadTestState.module.getPreloadedImage({
+          cache: "thumbnail",
+          source,
+        }),
       ).toBeUndefined();
-      expect(module.getPreloadedImage()).toBeUndefined();
+      expect(imagePreloadTestState.module.getPreloadedImage()).toBeUndefined();
     });
   });
 });
@@ -151,14 +177,14 @@ describe("preloadImages", () => {
     expect.hasAssertions();
 
     await runWithSetupModule(setupImagePreloadModule, async () => {
-      module.preloadImages([
+      imagePreloadTestState.module.preloadImages([
         "/api/images/notes/1/front-thumbnail.jpg?v=1",
         "/api/images/notes/1/back-thumbnail.jpg?v=1",
         "/api/images/notes/1/front-thumbnail.jpg?v=1",
         undefined,
       ]);
 
-      expect(createdImages).toHaveLength(2);
+      expect(imagePreloadTestState.createdImages).toHaveLength(2);
     });
   });
 });
@@ -176,12 +202,14 @@ describe("neighbouringImageSources", () => {
     expect.hasAssertions();
 
     await runWithSetupModule(setupImagePreloadModule, async () => {
-      expect(module.neighbouringImageSources(items, 0)).toStrictEqual([
-        "/back?v=1",
-        "/next-back?v=1",
-      ]);
       expect(
-        module.neighbouringImageSources(items, lastItemIndex),
+        imagePreloadTestState.module.neighbouringImageSources(items, 0),
+      ).toStrictEqual(["/back?v=1", "/next-back?v=1"]);
+      expect(
+        imagePreloadTestState.module.neighbouringImageSources(
+          items,
+          lastItemIndex,
+        ),
       ).toStrictEqual(["/front?v=1", "/next-front?v=1"]);
     });
   });
@@ -191,7 +219,7 @@ describe("neighbouringImageSources", () => {
 
     await runWithSetupModule(setupImagePreloadModule, async () => {
       expect(
-        module.neighbouringImageSources(
+        imagePreloadTestState.module.neighbouringImageSources(
           [{ src: "/only?v=1" }, { src: undefined }, { src: "/only?v=1" }],
           0,
         ),
@@ -204,9 +232,14 @@ describe("neighbouringImageSources", () => {
 
     await runWithSetupModule(setupImagePreloadModule, async () => {
       expect(
-        module.neighbouringImageSources([{ src: "/only" }], 0),
+        imagePreloadTestState.module.neighbouringImageSources(
+          [{ src: "/only" }],
+          0,
+        ),
       ).toStrictEqual([]);
-      expect(module.neighbouringImageSources(items, -1)).toStrictEqual([]);
+      expect(
+        imagePreloadTestState.module.neighbouringImageSources(items, -1),
+      ).toStrictEqual([]);
     });
   });
 });
@@ -222,7 +255,7 @@ describe("useImagePreload", () => {
     srcs: string[];
     options?: PreloadHookOptions;
   }): undefined {
-    module.useImagePreload(srcs, options);
+    imagePreloadTestState.module.useImagePreload(srcs, options);
   };
 
   test("a delayed preload waits before starting a speculative load", async () => {
@@ -236,13 +269,13 @@ describe("useImagePreload", () => {
         />,
       );
 
-      expect(createdImages).toHaveLength(0);
+      expect(imagePreloadTestState.createdImages).toHaveLength(0);
 
       act(() => {
         vi.advanceTimersByTime(PRELOAD_DELAY_MS - 1);
       });
 
-      expect(createdImages).toHaveLength(0);
+      expect(imagePreloadTestState.createdImages).toHaveLength(0);
 
       act(() => {
         vi.advanceTimersByTime(1);
@@ -251,7 +284,7 @@ describe("useImagePreload", () => {
         vi.advanceTimersByTime(1);
       });
 
-      expect(createdImages).toHaveLength(1);
+      expect(imagePreloadTestState.createdImages).toHaveLength(1);
     });
   });
 
@@ -273,7 +306,7 @@ describe("useImagePreload", () => {
         vi.advanceTimersByTime(1);
       });
 
-      expect(createdImages[0].fetchPriority).toBe("high");
+      expect(imagePreloadTestState.createdImages[0].fetchPriority).toBe("high");
     });
   });
 });

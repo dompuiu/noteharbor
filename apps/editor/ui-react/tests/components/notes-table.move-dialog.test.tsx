@@ -115,14 +115,9 @@ const {
     await user.click(screen.getByRole("button", { name: "Move to…" }));
     return screen.findByRole("dialog", { name: "Move note" });
   },
-  selectNote = async function selectNote(
-    user: UserEvent,
-    denomination: string,
-  ) {
-    await screen.findByText(denomination);
-    await user.click(
-      screen.getByRole("checkbox", { name: `Select ${denomination}` }),
-    );
+  selectNote = async function selectNote(user: UserEvent) {
+    await screen.findByText("AAAA");
+    await user.click(screen.getByRole("checkbox", { name: "Select AAAA" }));
   },
   expectSingleCollectionBulkBar =
     function expectSingleCollectionBulkBar(): void {
@@ -263,7 +258,7 @@ const {
       user: UserEvent,
     ) {
       const { unmount } = renderTable();
-      await selectNote(user, "AAAA");
+      await selectNote(user);
       {
         const bar = screen.getByRole("region", { name: "Selection actions" }),
           labels = within(bar)
@@ -333,9 +328,8 @@ const {
     pickReferenceNote = async function pickReferenceNote(
       user: UserEvent,
       dialog: HTMLElement,
-      noteText: string,
     ): Promise<void> {
-      const picker = await within(dialog).findByText(noteText);
+      const picker = await within(dialog).findByText("TARGET-1");
       await user.click(
         requireElement(picker.closest("button"), "note picker button"),
       );
@@ -368,7 +362,7 @@ const {
 
         await expectBulkBarWithMoveAction(user);
         renderTable({ collectionList: [collections[0]] });
-        await selectNote(user, "AAAA");
+        await selectNote(user);
         expectSingleCollectionBulkBar();
       });
     });
@@ -516,7 +510,7 @@ const {
         {
           const dialog = await openBulkMove(user);
           await chooseBeforePosition(user);
-          await pickReferenceNote(user, dialog, "TARGET-1");
+          await pickReferenceNote(user, dialog);
           await user.click(
             within(dialog).getByRole("button", { name: "Move" }),
           );
@@ -547,7 +541,7 @@ const {
           const dialog = await openBulkMove(user);
           await chooseBeforePosition(user);
           expectMoveDisabledWithoutReference(dialog);
-          await pickReferenceNote(user, dialog, "TARGET-1");
+          await pickReferenceNote(user, dialog);
 
           expect(
             within(dialog).getByRole("button", { name: "Move" }),

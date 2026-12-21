@@ -38,10 +38,9 @@ const NOTE_NODE_ID = 20,
   },
   noteNode = function noteNode(
     theNote: DomainTypes.Note,
-    id = NOTE_NODE_ID,
   ): DomainTypes.ShowcaseNode {
     return makeShowcaseNode({
-      id,
+      id: NOTE_NODE_ID,
       node_type: "note",
       note: theNote,
       note_id: theNote.id,
@@ -49,14 +48,14 @@ const NOTE_NODE_ID = 20,
       position: 1,
     });
   },
-  entryNode = function entryNode(id = ENTRY_NODE_ID): DomainTypes.ShowcaseNode {
+  entryNode = function entryNode(): DomainTypes.ShowcaseNode {
     return makeShowcaseNode({
       entry: makeCatalogEntry({
         catalog_number: "22a",
         denomination: "1 leu",
         issue_date: "1917",
       }),
-      id,
+      id: ENTRY_NODE_ID,
       node_type: "catalog_entry",
       parent_node_id: 10,
       position: 1,
@@ -371,7 +370,7 @@ const NOTE_NODE_ID = 20,
       expect(rail.querySelector(".showcase-card-notes")).toBeNull();
     });
   },
-  unseenEntry = function unseenEntry(notes: string): DomainTypes.ShowcaseNode {
+  unseenEntry = function unseenEntry(): DomainTypes.ShowcaseNode {
     const node = entryNode();
 
     return {
@@ -380,7 +379,7 @@ const NOTE_NODE_ID = 20,
         catalog_number: "22a",
         denomination: "1 leu",
         issue_date: "1917",
-        notes,
+        notes: "Hunt the overprint.",
       }),
     };
   };
@@ -394,7 +393,7 @@ describe("showcase catalog card placeholder notes", () => {
   test("the library label reads the placeholder's notes in the shared block", () => {
     expect.hasAssertions();
 
-    render(<ShowcaseCatalogCard node={unseenEntry("Hunt the overprint.")} />);
+    render(<ShowcaseCatalogCard node={unseenEntry()} />);
 
     const card = screen.getByRole("button", {
         name: /is unseen\. Replace with note/,
@@ -412,7 +411,7 @@ describe("showcase catalog card placeholder notes", () => {
   test("the library notes block sits under the metadata row", () => {
     expect.hasAssertions();
 
-    render(<ShowcaseCatalogCard node={unseenEntry("Hunt the overprint.")} />);
+    render(<ShowcaseCatalogCard node={unseenEntry()} />);
 
     const card = screen.getByRole("button", {
         name: /is unseen\. Replace with note/,
@@ -431,12 +430,7 @@ describe("showcase catalog card placeholder notes", () => {
   test("the auction rail reads the placeholder's notes under the date", () => {
     expect.hasAssertions();
 
-    render(
-      <ShowcaseCatalogCard
-        layout="rail"
-        node={unseenEntry("Hunt the overprint.")}
-      />,
-    );
+    render(<ShowcaseCatalogCard layout="rail" node={unseenEntry()} />);
 
     const card = screen.getByRole("button", {
         name: /is unseen\. Replace with note/,

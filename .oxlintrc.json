@@ -430,7 +430,7 @@
     "unicorn-js/no-confusing-array-splice": "error",
     "unicorn-js/no-constant-zero-expression": "error",
     // Declarations before early returns read better here.
-    "unicorn-js/no-declarations-before-early-exit": "off",
+    "unicorn-js/no-declarations-before-early-exit": "error",
     "unicorn-js/no-double-comparison": "error",
     "unicorn-js/no-duplicate-if-branches": "error",
     "unicorn-js/no-duplicate-logical-operands": "error",
@@ -443,12 +443,12 @@
     "unicorn-js/no-for-each": "error",
     "unicorn-js/no-for-loop": "error",
     // Tests assign globals on purpose.
-    "unicorn-js/no-global-object-property-assignment": "off",
+    "unicorn-js/no-global-object-property-assignment": "error",
     "unicorn-js/no-impossible-length-comparison": "error",
     "unicorn-js/no-incomplete-accessor-override": "error",
     "unicorn-js/no-incorrect-query-selector": "error",
     // Template strings are intentional.
-    "unicorn-js/no-incorrect-template-string-interpolation": "off",
+    "unicorn-js/no-incorrect-template-string-interpolation": "error",
     "unicorn-js/no-ineffective-csp-directives": "error",
     "unicorn-js/no-invalid-argument-count": "error",
     "unicorn-js/no-invalid-boolean-attribute-value": "error",
@@ -480,14 +480,14 @@
     "unicorn-js/no-prevent-default-in-passive-listener": "error",
     "unicorn-js/no-redundant-comparison": "error",
     // Helpers return explicit array pushes.
-    "unicorn-js/no-return-array-push": "off",
+    "unicorn-js/no-return-array-push": "error",
     "unicorn-js/no-selector-as-dom-name": "error",
     "unicorn-js/no-shorthand-property-overrides": "error",
     "unicorn-js/no-subtraction-comparison": "error",
     // this is guarded at the call site.
-    "unicorn-js/no-this-outside-of-class": "off",
+    "unicorn-js/no-this-outside-of-class": "error",
     // Module setup and tests assign top-level state.
-    "unicorn-js/no-top-level-assignment-in-function": "off",
+    "unicorn-js/no-top-level-assignment-in-function": "error",
     "unicorn-js/no-top-level-side-effects": "error",
     "unicorn-js/no-transition-all": "error",
     "unicorn-js/no-uncalled-method": "error",
@@ -497,14 +497,14 @@
     "unicorn-js/no-unnecessary-fetch-options": "error",
     "unicorn-js/no-unnecessary-global-this": "error",
     // no-ternary forbids nested ternaries too; the nested check is redundant.
-    "unicorn-js/no-unnecessary-nested-ternary": "off",
+    "unicorn-js/no-unnecessary-nested-ternary": "error",
     // Function signatures match callbacks and hooks.
-    "unicorn-js/no-unnecessary-parameters": "off",
+    "unicorn-js/no-unnecessary-parameters": "error",
     "unicorn-js/no-unnecessary-polyfills": "error",
     "unicorn-js/no-unnecessary-splice": "error",
     "unicorn-js/no-unnecessary-string-trim": "error",
     // for-of expressions are readable in this code.
-    "unicorn-js/no-unreadable-for-of-expression": "off",
+    "unicorn-js/no-unreadable-for-of-expression": "error",
     "unicorn-js/no-unreadable-object-destructuring": "error",
     "unicorn-js/no-unsafe-buffer-conversion": "error",
     "unicorn-js/no-unsafe-json-serialization": "error",
@@ -526,7 +526,7 @@
     "unicorn-js/no-useless-override": "error",
     "unicorn-js/no-useless-re-export": "error",
     // Recursion mirrors the tree shape.
-    "unicorn-js/no-useless-recursion": "off",
+    "unicorn-js/no-useless-recursion": "error",
     "unicorn-js/no-useless-set-construction": "error",
     "unicorn-js/no-useless-template-literals": "error",
     "unicorn-js/no-using-resource-escape": "error",
@@ -541,18 +541,18 @@
     "unicorn-js/prefer-array-from-range": "error",
     "unicorn-js/prefer-array-iterable-methods": "error",
     // Index access at the end of an array is clear.
-    "unicorn-js/prefer-array-last-methods": "off",
+    "unicorn-js/prefer-array-last-methods": "error",
     "unicorn-js/prefer-array-slice": "error",
     // Promise chains are used in non-async callbacks and startup.
-    "unicorn-js/prefer-await": "off",
+    "unicorn-js/prefer-await": "error",
     "unicorn-js/prefer-block-statement-over-iife": "error",
     "unicorn-js/prefer-boolean-return": "error",
     // Combined guards reduce readability in domain checks.
-    "unicorn-js/prefer-combined-guards": "off",
+    "unicorn-js/prefer-combined-guards": "error",
     "unicorn-js/prefer-continue": "error",
     "unicorn-js/prefer-direct-iteration": "error",
     // innerHTML and textContent are deliberate.
-    "unicorn-js/prefer-dom-node-html-methods": "off",
+    "unicorn-js/prefer-dom-node-html-methods": "error",
     "unicorn-js/prefer-dom-node-replace-children": "error",
     "unicorn-js/prefer-early-return": "error",
     "unicorn-js/prefer-else-if": "error",
@@ -568,9 +568,9 @@
     "unicorn-js/prefer-includes-over-repeated-comparisons": "error",
     "unicorn-js/prefer-iterable-in-constructor": "error",
     // Iterator helpers need runtime support.
-    "unicorn-js/prefer-iterator-helpers": "off",
+    "unicorn-js/prefer-iterator-helpers": "error",
     // Array spread is used for iterables.
-    "unicorn-js/prefer-iterator-to-array": "off",
+    "unicorn-js/prefer-iterator-to-array": "error",
     "unicorn-js/prefer-iterator-to-array-at-end": "error",
     "unicorn-js/prefer-iterator-zip": "error",
     "unicorn-js/prefer-literal-ascii": "error",
@@ -587,9 +587,9 @@
     "unicorn-js/prefer-object-destructuring-defaults": "error",
     "unicorn-js/prefer-object-iterable-methods": "error",
     // Browser APIs are used deliberately.
-    "unicorn-js/prefer-observer-apis": "off",
+    "unicorn-js/prefer-observer-apis": "error",
     // Domain functions keep explicit parameters.
-    "unicorn-js/prefer-options-parameter": "off",
+    "unicorn-js/prefer-options-parameter": "error",
     "unicorn-js/prefer-path2d": "error",
     "unicorn-js/prefer-private-class-fields": "error",
     "unicorn-js/prefer-promise-static-methods": "error",

@@ -28,7 +28,9 @@ const {
         listeners.set(type, [...(listeners.get(type) ?? []), handler]);
       },
       emit(type, event) {
-        for (const handler of listeners.get(type) ?? []) {
+        const handlers = listeners.get(type) ?? [];
+
+        for (const handler of handlers) {
           handler(event);
         }
       },
@@ -183,7 +185,7 @@ describe("getMenuBarToggleBridge", () => {
     expect.hasAssertions();
 
     await runWithSetupModule(setupTest, async () => {
-      globalThis.noteHarborDesktop = {};
+      vi.stubGlobal("noteHarborDesktop", {});
 
       expect(getMenuBarToggleBridge()).toBeUndefined();
     });
@@ -194,7 +196,7 @@ describe("getMenuBarToggleBridge", () => {
 
     await runWithSetupModule(setupTest, async () => {
       const bridge = { toggleMenuBar: vi.fn() };
-      globalThis.noteHarborDesktop = bridge;
+      vi.stubGlobal("noteHarborDesktop", bridge);
 
       expect(getMenuBarToggleBridge()).toBe(bridge);
     });

@@ -59,14 +59,14 @@ const functions = {
     // `cargo clean -p` waits on cargo's build lock, so a parallel gate cannot
     // Delete artifacts from under a running build.
     /**
-    @param {NodeJS.ProcessEnv} [environment]
-    @param {{ spawn?: Spawn, members?: string[] | null }} [options]
+    @param {{ environment?: NodeJS.ProcessEnv, spawn?: Spawn, members?: string[] | null }} [options]
     @returns {number}
     */
-    cleanWorkspaceMembers: function cleanWorkspaceMembers(
+    cleanWorkspaceMembers: function cleanWorkspaceMembers({
       environment = process.env,
-      { spawn = defaultSpawn, members } = {},
-    ) {
+      spawn = defaultSpawn,
+      members,
+    } = {}) {
       let memberList = members;
       if (memberList === undefined) {
         memberList = workspaceMembers(environment, spawn);
@@ -161,19 +161,21 @@ const functions = {
           platform = process.platform,
           home = homedir(),
         } = options,
-        overrideValue = environment[override],
-        presetValue = environment[preset];
+        overrideValue = environment[override];
       if (overrideValue) {
         return resolve(overrideValue);
       }
-      if (presetValue) {
-        return resolve(presetValue);
+      {
+        const presetValue = environment[preset];
+        if (presetValue) {
+          return resolve(presetValue);
+        }
+        return join(
+          cacheRoot({ env: environment, home, platform }),
+          "noteharbor",
+          name,
+        );
       }
-      return join(
-        cacheRoot({ env: environment, home, platform }),
-        "noteharbor",
-        name,
-      );
     },
     /**
     @param {CacheOptions} [options]
@@ -220,14 +222,15 @@ const functions = {
       return "sccache";
     },
     /**
-    @param {NodeJS.ProcessEnv} [environment]
-    @param {{ dir?: string, basedir?: string, command?: string }} [options]
+    @param {{ environment?: NodeJS.ProcessEnv, dir?: string, basedir?: string, command?: string }} [options]
     @returns {NodeJS.ProcessEnv}
     */
-    sccacheEnvironment: function sccacheEnvironment(
+    sccacheEnvironment: function sccacheEnvironment({
       environment = process.env,
-      { dir, basedir = WORKTREE_ROOT, command = "sccache" } = {},
-    ) {
+      dir,
+      basedir = WORKTREE_ROOT,
+      command = "sccache",
+    } = {}) {
       const next = { ...environment };
       delete next.CARGO_TARGET_DIR;
       delete next.CARGO_INCREMENTAL;

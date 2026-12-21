@@ -180,6 +180,14 @@ const {
         siblingTrayNodeId,
         setSiblingTrayNodeId,
       } = dialogs,
+      refreshShowcasesQuietly =
+        async function refreshShowcasesQuietly(): Promise<void> {
+          try {
+            await refreshShowcases?.();
+          } catch {
+            // A stale showcase list does not fail the card action.
+          }
+        },
       handleAddCategory = async function handleAddCategory(name: string) {
         const trimmed = name.trim();
 
@@ -191,7 +199,7 @@ const {
         setActionError("");
 
         await refreshCategoryPool();
-        refreshShowcases?.().catch(() => {});
+        void refreshShowcasesQuietly();
       },
       handleReorder = async function handleReorder(
         parentId: number | undefined,
@@ -296,28 +304,53 @@ const {
           }),
         );
       },
+      completeStartMove = function completeStartMove({
+        parentId,
+        position,
+        previous,
+        source,
+        sourceId,
+      }: {
+        parentId: number | undefined;
+        position: number;
+        previous: DomainTypes.ShowcaseNode[];
+        source: DomainTypes.ShowcaseNode;
+        sourceId: number;
+      }): MoveAttempt | false {
+        const placementError = movePlacementError(sourceId, parentId);
+
+        if (placementError) {
+          return doesRejectMove(placementError);
+        }
+
+        {
+          const destination = resolveMoveDestination(previous, parentId),
+            origin = moveOrigin(previous, sourceId);
+
+          applyOptimisticMove(sourceId, parentId, position);
+
+          return { destination, origin, parentId, previous, source, sourceId };
+        }
+      },
       startMove = function startMove(
         sourceId: number,
         parentId: number | undefined,
         position: number,
       ): MoveAttempt | false {
         const previous = nodesRef.current,
-          source = findNodeById(previous, sourceId),
-          placementError = movePlacementError(sourceId, parentId),
-          destination = resolveMoveDestination(previous, parentId),
-          origin = moveOrigin(previous, sourceId);
+          source = findNodeById(previous, sourceId);
 
         if (!source) {
           return false;
         }
 
-        if (placementError) {
-          return doesRejectMove(placementError);
-        }
-
-        applyOptimisticMove(sourceId, parentId, position);
-
-        return { destination, origin, parentId, previous, source, sourceId };
+        return completeStartMove({
+          parentId,
+          position,
+          previous,
+          source,
+          sourceId,
+        });
       },
       focusMovedParent = function focusMovedParent(
         parentId: number | undefined,
@@ -401,7 +434,7 @@ const {
 
         // The rename is already committed; a lagging pool must not read as one.
         await refreshCategoryPool();
-        refreshShowcases?.().catch(() => {});
+        void refreshShowcasesQuietly();
       },
       findEditShellNode = function findEditShellNode():
         | DomainTypes.ShowcaseNode
@@ -436,7 +469,7 @@ const {
           await deleteNode(node.id);
           setNodes((current) => removeNodeTree(current, node.id));
           setActionError("");
-          refreshShowcases?.().catch(() => {});
+          void refreshShowcasesQuietly();
 
           const onCurrentPath = urlDrillIds.includes(node.id);
 
@@ -471,7 +504,7 @@ const {
       ): void {
         setReplaceNodeId(undefined);
         setActionError("");
-        refreshShowcases?.().catch(() => {});
+        void refreshShowcasesQuietly();
         toastHost?.current?.show(replaceSuccessMessage(wasShell), "success");
       },
       ownershipContext = function ownershipContext(
@@ -506,7 +539,7 @@ const {
           noteOwnershipPayload(note, isOwned),
           note.collection_id,
         );
-        refreshShowcases?.().catch(() => {});
+        void refreshShowcasesQuietly();
       },
       showOwnershipToast = function showOwnershipToast(
         label: string,
@@ -577,9 +610,13 @@ const {
           return candidate;
         }
 
-        const tree = await getShowcaseTree(showcaseId).catch(
-          (): undefined => {},
-        );
+        let tree: ApiTypes.ShowcaseTreePayload | undefined;
+
+        try {
+          tree = await getShowcaseTree(showcaseId);
+        } catch {
+          tree = undefined;
+        }
 
         if (!tree) {
           return;
@@ -741,7 +778,7 @@ const {
           if (source.node_type === "category") {
             await refreshCategoryPool();
           }
-          refreshShowcases?.().catch(() => {});
+          void refreshShowcasesQuietly();
         },
         handleMoveCategory = async function handleMoveCategory(
           node: DomainTypes.ShowcaseNode,
@@ -910,16 +947,18 @@ const {
               restoreOwnership(note.id, context.previous, error);
             }
           },
-          revertSiblingSwap = function revertSiblingSwap(
+          revertSiblingSwap = async function revertSiblingSwap(
             targetId: number,
             previousNoteId: number,
-          ): void {
-            swapNodeNote(targetId, previousNoteId).catch((error: unknown) => {
+          ): Promise<void> {
+            try {
+              await swapNodeNote(targetId, previousNoteId);
+            } catch (error) {
               toastHost?.current?.show(
                 errorText(error, "Could not undo the replacement."),
                 "danger",
               );
-            });
+            }
           },
           finishSiblingReplace = function finishSiblingReplace(
             target: DomainTypes.ShowcaseNode,
@@ -933,13 +972,15 @@ const {
 
             setSiblingTrayNodeId(undefined);
             setActionError("");
-            refreshShowcases?.().catch(() => {});
+            void refreshShowcasesQuietly();
             toastHost?.current?.show(
               `Replaced ${oldLabel} with ${newLabel}.`,
               "success",
               {
                 label: "Undo",
-                onClick: () => revertSiblingSwap(target.id, previousNoteId),
+                onClick: () => {
+                  void revertSiblingSwap(target.id, previousNoteId);
+                },
               },
             );
           },

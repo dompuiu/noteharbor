@@ -326,10 +326,8 @@ const { ariaControlsFor, highlightedClassName, optionRefFor } =
       openList();
       return;
     }
-    if (navigation.handleKeyDown(event)) {
-      return;
-    }
     if (
+      navigation.handleKeyDown(event) ||
       doesHandleDeleteKey({
         event,
         filtered,

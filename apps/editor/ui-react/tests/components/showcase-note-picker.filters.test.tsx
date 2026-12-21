@@ -61,7 +61,7 @@ const note = function note(
     value: string,
   ): Promise<void> {
     await chooseFilterField(user, label);
-    await user.type(filterInput(label), `${value}{Enter}`);
+    await user.type(filterInput(label), String.raw`${value}{Enter}`);
   },
   rowLabels = function rowLabels(dialog: HTMLElement): (string | undefined)[] {
     return within(dialog)
@@ -71,9 +71,9 @@ const note = function note(
   },
   // The mode control's name gains a `Flip:` prefix while the field has a draft,
   // So both states are found by the part that names the target mode.
-  filterModeButton = function filterModeButton(target: string): HTMLElement {
+  filterModeButton = function filterModeButton(): HTMLElement {
     return screen.getByRole("button", {
-      name: new RegExp(`switch commit mode to ${target} \\(currently`, "i"),
+      name: /switch commit mode to Add \(currently/i,
     });
   },
   chooseSortHeader = async function chooseSortHeader(
@@ -205,7 +205,7 @@ describe("showcase note picker filter bar", () => {
         await commitChip(user, "Catalog", "22");
         // Replace clears the rail, so keep the first chip with Add before the
         // Second field joins it.
-        await user.click(filterModeButton("Add"));
+        await user.click(filterModeButton());
         await commitChip(user, "Denomination", "1 leu");
         await commitChip(user, "Catalog", "220");
 
@@ -301,7 +301,7 @@ describe("showcase note picker filter bar", () => {
 
         // Replace clears the rail, so the tag narrows the collection only after
         // The Add latch.
-        await user.click(filterModeButton("Add"));
+        await user.click(filterModeButton());
         await commitChip(user, "Tags", "Rare");
 
         expect(rowLabels(dialog)).toStrictEqual(["2 lei · 1950 22a Kingdom"]);
