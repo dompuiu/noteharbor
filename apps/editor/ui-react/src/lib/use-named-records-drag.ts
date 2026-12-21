@@ -43,10 +43,12 @@ const useNamedRecordsDrag = function useNamedRecordsDrag<
     dragPreviewRef = useRef<HTMLElement | undefined>(undefined);
 
   let clearPreview = function clearPreview() {
-      if (dragPreviewRef.current) {
-        dragPreviewRef.current.remove();
-        dragPreviewRef.current = undefined;
+      if (!dragPreviewRef.current) {
+        return;
       }
+
+      dragPreviewRef.current.remove();
+      dragPreviewRef.current = undefined;
     },
     clearDrag = function clearDrag() {
       clearPreview();

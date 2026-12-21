@@ -24,7 +24,8 @@ let submitAndExpectNotice = function submitAndExpectNotice(
     submitAndExpectNotice(input, "toolong", /too long/);
     submitAndExpectNotice(input, "alpha", /already attached/);
     submitAndExpectNotice(input, "gamma", /Limit reached/);
-    fireEvent.change(input, { target: { value: "   " } });
+    // eslint-disable-next-line eslint/no-magic-numbers -- Fixed-width blank input.
+    fireEvent.change(input, { target: { value: " ".repeat(3) } });
     fireEvent.keyDown(input, { key: "Enter" });
   },
   exercisePasteAndCommas = function exercisePasteAndCommas(
@@ -105,7 +106,7 @@ describe("highlight match edge cases", () => {
     rerender(<HighlightMatch text="silver" query="gold" />);
 
     expect(container.textContent).toBe("silver");
-    expect(container.querySelector("span span")).toBeNull();
+    expect(container.querySelector(":scope span span")).toBeNull();
   });
 });
 

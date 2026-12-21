@@ -70,16 +70,18 @@ let menuOffset = 6,
   ): void {
     ancestors.forEach((node, index) => {
       if (
-        node.scrollLeft !== before[index][0] ||
-        node.scrollTop !== before[index][1]
+        node.scrollLeft === before[index][0] &&
+        node.scrollTop === before[index][1]
       ) {
-        targets.add(node);
+        return;
+      }
 
-        // A document scroll dispatches its event with the document as target,
-        // Not its scrolling element.
-        if (node === document.scrollingElement) {
-          targets.add(document);
-        }
+      targets.add(node);
+
+      // A document scroll dispatches its event with the document as target,
+      // Not its scrolling element.
+      if (node === document.scrollingElement) {
+        targets.add(document);
       }
     });
   },
@@ -222,12 +224,14 @@ let menuOffset = 6,
   ): void {
     const [previousLocationKey, setPreviousLocationKey] = useState(locationKey);
 
-    if (previousLocationKey !== locationKey) {
-      setPreviousLocationKey(locationKey);
+    if (previousLocationKey === locationKey) {
+      return;
+    }
 
-      if (closeOnRouteChange) {
-        setOpen(false);
-      }
+    setPreviousLocationKey(locationKey);
+
+    if (closeOnRouteChange) {
+      setOpen(false);
     }
   },
   usePopoverDismiss = function usePopoverDismiss({
@@ -252,7 +256,7 @@ let menuOffset = 6,
 
       document.addEventListener("mousedown", handleOutsidePress);
       document.addEventListener("touchstart", handleOutsidePress);
-      window.addEventListener("scroll", handleMove, true);
+      window.addEventListener("scroll", handleMove, { capture: true });
       window.addEventListener("resize", handleMove);
 
       return () => {

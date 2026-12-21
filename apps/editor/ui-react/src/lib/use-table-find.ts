@@ -309,14 +309,18 @@ let { marksForNote } = noteViewModule,
     setQuery,
   }: UseFindResetOptions) {
     const [previousResetKey, setPreviousResetKey] = useState(resetKey);
-    if (previousResetKey !== resetKey) {
-      setPreviousResetKey(resetKey);
-      if (resetKey !== undefined) {
-        setIsOpen(false);
-        setQuery("");
-        setCurrentId(undefined);
-      }
+    if (previousResetKey === resetKey) {
+      return;
     }
+
+    setPreviousResetKey(resetKey);
+    if (resetKey === undefined) {
+      return;
+    }
+
+    setIsOpen(false);
+    setQuery("");
+    setCurrentId(undefined);
   },
   useReconcileFindCurrentId = function useReconcileFindCurrentId({
     currentId,
@@ -331,7 +335,7 @@ let { marksForNote } = noteViewModule,
     } else if (
       isOpen &&
       matches.length > 0 &&
-      !matches.some((note) => note.id === currentId)
+      matches.every((note) => note.id !== currentId)
     ) {
       setCurrentId(matches[0].id);
     }

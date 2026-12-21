@@ -7,8 +7,10 @@ const ROW_HEIGHT = 40,
   NEXT_COUNT = 5,
   scrollElement = function scrollElement(): HTMLDivElement {
     const element = document.createElement("div");
-    Object.defineProperty(element, "offsetWidth", { value: 800 });
-    Object.defineProperty(element, "offsetHeight", { value: 600 });
+    Object.defineProperties(element, {
+      offsetHeight: { value: 600 },
+      offsetWidth: { value: 800 },
+    });
     element.getBoundingClientRect = () => ({
       bottom: 600,
       height: 600,

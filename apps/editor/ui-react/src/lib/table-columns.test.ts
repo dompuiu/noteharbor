@@ -602,7 +602,8 @@ describe("matchesSearchQuery", () => {
   test("an empty query keeps every note", () => {
     expect.hasAssertions();
     expect(matchesSearchQuery(searchNote, "")).toBe(true);
-    expect(matchesSearchQuery(searchNote, "   ")).toBe(true);
+    // eslint-disable-next-line eslint/no-magic-numbers -- Fixed-width blank input.
+    expect(matchesSearchQuery(searchNote, " ".repeat(3))).toBe(true);
     expect(matchesSearchQuery(searchNote, undefined)).toBe(true);
   });
 

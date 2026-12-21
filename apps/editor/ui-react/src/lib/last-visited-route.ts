@@ -65,7 +65,7 @@ const LAST_VISITED_ROUTE_STORAGE_KEY = "noteharbor.lastVisitedRoute",
       return false;
     }
     // eslint-disable-next-line no-control-regex
-    return !/[\u0000-\u001F\u007F \\"<>`]/.test(raw);
+    return !/[\u{0}-\u{1F}\u{7F} \\"<>`]/u.test(raw);
   },
   stripQueryAndHash = function stripQueryAndHash(raw: string): string {
     const pathEnd = raw.search(/[?#]/);

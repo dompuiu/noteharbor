@@ -120,30 +120,42 @@ let { errorMessage } = errorsModule,
       context.requiredCollectionIdsByShowcaseId.get(showcaseId) ?? []
     ).filter((id) => !context.selectedExportCollectionIds.includes(id));
   },
+  showcaseBlockedMessage = function showcaseBlockedMessage(
+    context: ExportSelectionContext,
+    showcase: Showcase,
+  ): string | undefined {
+    let showcaseId = Number(showcase.id),
+      missing,
+      missingNames;
+
+    if (!context.selectedExportShowcaseIds.includes(showcaseId)) {
+      return undefined;
+    }
+
+    missing = missingCollections(context, showcaseId);
+
+    if (missing.length === 0) {
+      return undefined;
+    }
+
+    missingNames = missing
+      .map((id) => context.collectionNameById.get(id) ?? `#${id}`)
+      .map((name) => `"${name}"`);
+
+    return `Showcase "${showcase.name}" needs ${missingNames.join(", ")}`;
+  },
   blockedExportState = function blockedExportState(
     context: ExportSelectionContext,
   ): ExportBlockState {
-    const blockedMessages = context.showcases.flatMap((showcase) => {
-      let showcaseId = Number(showcase.id),
-        missing,
-        missingNames;
+    const blockedMessages: string[] = [];
 
-      if (!context.selectedExportShowcaseIds.includes(showcaseId)) {
-        return [];
+    for (const showcase of context.showcases) {
+      const message = showcaseBlockedMessage(context, showcase);
+
+      if (message != undefined) {
+        blockedMessages.push(message);
       }
-
-      missing = missingCollections(context, showcaseId);
-
-      if (missing.length === 0) {
-        return [];
-      }
-
-      missingNames = missing
-        .map((id) => context.collectionNameById.get(id) ?? `#${id}`)
-        .map((name) => `"${name}"`);
-
-      return [`Showcase "${showcase.name}" needs ${missingNames.join(", ")}`];
-    });
+    }
 
     if (blockedMessages.length === 0) {
       return { blockedExportMessage: "", isExportBlocked: false };

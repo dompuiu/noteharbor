@@ -147,7 +147,7 @@ let selectAllRows = async function selectAllRows(
     user: UserEvent,
   ): Promise<void> {
     const rowChecks = [
-      ...container.querySelectorAll('tbody input[type="checkbox"]'),
+      ...container.querySelectorAll(':scope tbody input[type="checkbox"]'),
     ];
 
     for (const check of rowChecks) {

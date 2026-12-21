@@ -27,13 +27,15 @@ const IMAGE_FIT_WIDTH = 500,
     const overlay = document.createElement("div"),
       wrapper = document.createElement("div"),
       image = document.createElement("img");
-    Object.defineProperty(image, "naturalWidth", {
-      configurable: true,
-      value: 2000,
-    });
-    Object.defineProperty(image, "naturalHeight", {
-      configurable: true,
-      value: 1000,
+    Object.defineProperties(image, {
+      naturalHeight: {
+        configurable: true,
+        value: 1000,
+      },
+      naturalWidth: {
+        configurable: true,
+        value: 2000,
+      },
     });
     image.getBoundingClientRect = () =>
       plate(IMAGE_FIT_WIDTH, IMAGE_FIT_HEIGHT);

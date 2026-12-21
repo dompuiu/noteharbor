@@ -116,7 +116,7 @@ let { isEditableElement } = editableElementModule,
 
     const key = event.key.toLowerCase();
 
-    if (key !== "s" && key !== "d" && key !== "a") {
+    if (!["a", "d", "s"].includes(key)) {
       return undefined;
     }
 
@@ -128,7 +128,7 @@ let { isEditableElement } = editableElementModule,
       return undefined;
     }
 
-    return key;
+    return key as "a" | "d" | "s";
   },
   isEditorShortcutBlocked = function isEditorShortcutBlocked(
     event: KeyboardEvent,

@@ -152,7 +152,7 @@ let collectionName = function collectionName(collectionId: number): string {
     expect(
       screen.queryByRole("search", { name: "Find in this view" }),
     ).not.toBeInTheDocument();
-    expect(container.querySelectorAll("tbody mark")).toHaveLength(0);
+    expect(container.querySelectorAll(":scope tbody mark")).toHaveLength(0);
 
     // The new collection opens with an empty find, not the last query.
     await user.keyboard("{Control>}f{/Control}");

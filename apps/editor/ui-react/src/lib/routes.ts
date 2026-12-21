@@ -52,7 +52,7 @@ const CATALOG_ROUTES = {
   ): number | undefined {
     const [path] = textValue(hash ?? "")
         .replace(/^#/, "")
-        .split("?"),
+        .split("?", 1),
       match = /^edit\/(?<noteId>\d+)$/.exec(path);
     let noteId;
     if (match) {

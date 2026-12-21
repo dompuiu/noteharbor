@@ -16,10 +16,12 @@ const focusElement = function focusElement(
     event: ReactKeyboardEvent<HTMLSpanElement>,
     element: HTMLElement | null | undefined,
   ) {
-    if (element) {
-      event.preventDefault();
-      element.focus();
+    if (!element) {
+      return;
     }
+
+    event.preventDefault();
+    element.focus();
   },
   nextFocusTarget = function nextFocusTarget(
     cell: Element | null | undefined,

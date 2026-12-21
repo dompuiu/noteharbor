@@ -267,10 +267,12 @@ const useShowcaseShortcuts = function useShowcaseShortcuts({
         return;
       }
 
-      if (drillDepth > 0) {
-        event.preventDefault();
-        onNavigateUp(drillDepth - 2);
+      if (!(drillDepth > 0)) {
+        return;
       }
+
+      event.preventDefault();
+      onNavigateUp(drillDepth - 2);
     },
     runCardShortcut = function runCardShortcut(
       shortcut: CardShortcut,

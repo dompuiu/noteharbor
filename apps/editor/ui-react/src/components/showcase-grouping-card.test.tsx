@@ -94,7 +94,9 @@ const DEFAULT_NOTE_ID = 100,
 
     // The folder leads the kicker, as it leads the folio header.
     {
-      const kickerIcon = rail.querySelector(".showcase-grouping-kicker svg");
+      const kickerIcon = rail.querySelector(
+        ":scope .showcase-grouping-kicker svg",
+      );
 
       expect(kickerIcon).not.toBeNull();
       expect(kickerIcon).toHaveClass("showcase-grouping-kicker-icon");

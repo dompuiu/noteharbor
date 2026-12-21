@@ -33,7 +33,7 @@ let highlightPatternCacheLimit = 200,
   },
   escapeRegExp = function escapeRegExp(value: string): string {
     // eslint-disable-next-line unicorn/prefer-string-raw -- literal replacement satisfies unicorn-js/no-unsafe-string-replacement
-    return String(value).replaceAll(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    return value.replaceAll(/[.*+?^${}()|[\]\\]/g, "\\$&");
   },
   optionalClass = function optionalClass(
     active: boolean,
@@ -155,7 +155,7 @@ let highlightPatternCacheLimit = 200,
   buildHighlightPattern = function buildHighlightPattern(
     needles: readonly string[],
   ): RegExp {
-    const cacheKey = needles.join("\u0000"),
+    const cacheKey = needles.join("\0"),
       cached = highlightPatternCache.get(cacheKey);
 
     if (cached) {

@@ -234,6 +234,7 @@ let {
       [onImagePreviewChange],
     );
   },
+  // eslint-disable-next-line eslint/max-statements -- Early-return guard adds a statement.
   useLoadKeyReset = function useLoadKeyReset({
     images,
     initialPositionMode,
@@ -251,16 +252,18 @@ let {
       [preparedLoadKey, setPreparedLoadKey] = useState<string | undefined>(
         undefined,
       );
-    if (preparedLoadKey !== loadKey) {
-      setPreparedLoadKey(loadKey);
-      setLoading(true);
-      setError("");
-      setSaveAnnouncement("");
-      setForm(emptyNoteForm);
-      images.reset();
-      placement.reset();
-      scrape.reset();
+    if (preparedLoadKey === loadKey) {
+      return;
     }
+
+    setPreparedLoadKey(loadKey);
+    setLoading(true);
+    setError("");
+    setSaveAnnouncement("");
+    setForm(emptyNoteForm);
+    images.reset();
+    placement.reset();
+    scrape.reset();
   },
   useLoadNoteData = function useLoadNoteData({
     images,

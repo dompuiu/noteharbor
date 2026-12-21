@@ -171,7 +171,7 @@ const BulkPanel = function BulkPanel({
 
     update();
     window.addEventListener("resize", update);
-    window.addEventListener("scroll", update, true);
+    window.addEventListener("scroll", update, { capture: true });
 
     return () => {
       window.removeEventListener("resize", update);

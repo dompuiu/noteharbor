@@ -215,8 +215,8 @@ function perFileFailures(files) {
  * @returns {Exemption[]}
  */
 function missingExemptions(files) {
-  return EXEMPTIONS.filter(
-    ({ suffix }) => !files.some((file) => hasSuffix(file, suffix)),
+  return EXEMPTIONS.filter(({ suffix }) =>
+    files.every((file) => !hasSuffix(file, suffix)),
   );
 }
 
@@ -239,7 +239,10 @@ function treeKey() {
       ],
       { cwd: ROOT, encoding: "utf8" },
     ),
-    paths = list.split("\0").filter(Boolean).sort(),
+    paths = list
+      .split("\0")
+      .filter(Boolean)
+      .sort((left, right) => Number(left > right) - Number(left < right)),
     hash = createHash("sha256");
   for (const path of paths) {
     hash.update(path);

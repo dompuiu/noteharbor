@@ -87,7 +87,7 @@ const zipFile = function zipFile(name = "archive.zip"): File {
     registerCleanup: (cleanup: () => void) => void,
   ): void {
     registerCleanup(() => {
-      document.body.innerHTML = "";
+      document.body.replaceChildren();
     });
     vi.clearAllMocks();
   };

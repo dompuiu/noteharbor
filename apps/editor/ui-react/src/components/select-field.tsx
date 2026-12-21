@@ -170,16 +170,20 @@ let { ariaControlsFor, highlightedClassName, optionRefFor } =
       selectedLabel,
     });
     if (
-      fieldSyncKey.freeText !== freeText ||
-      fieldSyncKey.isOpen !== isOpen ||
-      fieldSyncKey.selectedLabel !== selectedLabel
+      fieldSyncKey.freeText === freeText &&
+      fieldSyncKey.isOpen === isOpen &&
+      fieldSyncKey.selectedLabel === selectedLabel
     ) {
-      setFieldSyncKey({ freeText, isOpen, selectedLabel });
-      if (!freeText && !isOpen) {
-        setInput(selectedLabel);
-        setFilter("");
-      }
+      return;
     }
+
+    setFieldSyncKey({ freeText, isOpen, selectedLabel });
+    if (freeText || isOpen) {
+      return;
+    }
+
+    setInput(selectedLabel);
+    setFilter("");
   },
   selectOptionRow = function selectOptionRow({
     choose,

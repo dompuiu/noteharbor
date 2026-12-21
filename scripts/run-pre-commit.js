@@ -265,10 +265,12 @@ function runProbe(gate, context, output) {
  * @returns {void}
  */
 function showBanner(gate, state) {
-  if (gate.banner && gate.banner !== state.lastBanner) {
-    state.output.log(`pre-commit: ${gate.banner}`);
-    state.lastBanner = gate.banner;
+  if (!gate.banner || gate.banner === state.lastBanner) {
+    return;
   }
+
+  state.output.log(`pre-commit: ${gate.banner}`);
+  state.lastBanner = gate.banner;
 }
 
 /**

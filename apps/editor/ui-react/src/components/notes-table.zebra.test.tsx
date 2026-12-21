@@ -79,7 +79,7 @@ const { ROW_HEIGHT } = vi.hoisted(() => ({ ROW_HEIGHT: 43 })),
   ): HTMLTableRowElement[] {
     return [
       ...container.querySelectorAll<HTMLTableRowElement>(
-        "tbody tr.table-row-link",
+        ":scope tbody tr.table-row-link",
       ),
     ];
   },
@@ -157,7 +157,7 @@ describe("notes table zebra striping", () => {
       {
         const nonDataRows = [
           ...container.querySelectorAll(
-            "tbody tr.table-spacer-row, tbody tr.table-empty-row, tbody tr.table-drop-placeholder-row",
+            ":scope tbody tr.table-spacer-row, :scope tbody tr.table-empty-row, :scope tbody tr.table-drop-placeholder-row",
           ),
         ];
 

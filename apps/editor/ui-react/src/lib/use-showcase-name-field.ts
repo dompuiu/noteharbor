@@ -139,10 +139,12 @@ const focusOnNextFrame = function focusOnNextFrame(
 
       const field = nameFieldRef.current;
 
-      if (field) {
-        field.focus();
-        field.select();
+      if (!field) {
+        return;
       }
+
+      field.focus();
+      field.select();
     }, [renamingName]);
 
     let startRename = function startRename() {

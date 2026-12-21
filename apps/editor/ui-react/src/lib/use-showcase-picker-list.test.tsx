@@ -86,17 +86,19 @@ vi.mock("./use-virtualizer", () => ({
       offsetWidth?: number;
     } = {}) {
       const shell = document.createElement("div");
-      Object.defineProperty(shell, "clientHeight", {
-        configurable: true,
-        value: clientHeight,
-      });
-      Object.defineProperty(shell, "clientWidth", {
-        configurable: true,
-        value: SHELL_CLIENT_WIDTH,
-      });
-      Object.defineProperty(shell, "offsetWidth", {
-        configurable: true,
-        value: offsetWidth,
+      Object.defineProperties(shell, {
+        clientHeight: {
+          configurable: true,
+          value: clientHeight,
+        },
+        clientWidth: {
+          configurable: true,
+          value: SHELL_CLIENT_WIDTH,
+        },
+        offsetWidth: {
+          configurable: true,
+          value: offsetWidth,
+        },
       });
       shell.scrollTop = 0;
       shell.getBoundingClientRect = () => bounds;
@@ -247,7 +249,7 @@ vi.mock("./use-virtualizer", () => ({
       registerCleanup: (cleanup: () => void) => void,
     ): void {
       registerCleanup(() => {
-        document.body.innerHTML = "";
+        document.body.replaceChildren();
       });
       vi.clearAllMocks();
       vi.stubGlobal(

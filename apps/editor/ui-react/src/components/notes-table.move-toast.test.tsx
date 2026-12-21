@@ -174,13 +174,15 @@ const DEFAULT_SCROLLER_HEIGHT = 600,
     scroller: Element,
     { height = DEFAULT_SCROLLER_HEIGHT }: { height?: number } = {},
   ) {
-    Object.defineProperty(scroller, "clientHeight", {
-      configurable: true,
-      value: height,
-    });
-    Object.defineProperty(scroller, "scrollHeight", {
-      configurable: true,
-      value: height,
+    Object.defineProperties(scroller, {
+      clientHeight: {
+        configurable: true,
+        value: height,
+      },
+      scrollHeight: {
+        configurable: true,
+        value: height,
+      },
     });
     dispatchEvent(new Event("resize"));
   },

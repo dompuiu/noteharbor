@@ -34,9 +34,6 @@ const NON_STRING_SOURCE = 42,
       );
     };
 type ImagePreloadModule = typeof imagePreloadModule;
-type PreloadHookOptions = NonNullable<
-  Parameters<ImagePreloadModule["useImagePreload"]>[1]
->;
 
 let createdImages: FakeImage[] = [],
   module: ImagePreloadModule;
@@ -215,6 +212,9 @@ describe("neighbouringImageSources", () => {
 });
 
 describe("useImagePreload", () => {
+  type PreloadHookOptions = NonNullable<
+    Parameters<ImagePreloadModule["useImagePreload"]>[1]
+  >;
   const PreloadHarness = function PreloadHarness({
     srcs,
     options,

@@ -352,7 +352,9 @@ describe("notes table header emphasis", () => {
 
       {
         const labels = [
-          ...container.querySelectorAll("thead tr:first-child .sort-button"),
+          ...container.querySelectorAll(
+            ":scope thead tr:first-child .sort-button",
+          ),
         ].map((button) => button.textContent.trim());
 
         expect(labels.length).toBeGreaterThan(0);

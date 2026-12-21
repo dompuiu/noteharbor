@@ -56,7 +56,7 @@ const OUT_OF_RANGE_EDITOR_POSITION = 99,
     registerCleanup: (cleanup: () => void) => void,
   ): void {
     registerCleanup(() => {
-      document.body.innerHTML = "";
+      document.body.replaceChildren();
     });
   };
 

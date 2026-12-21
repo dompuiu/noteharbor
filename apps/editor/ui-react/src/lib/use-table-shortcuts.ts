@@ -815,14 +815,8 @@ const useTableShortcuts = function useTableShortcuts(
           // Like the Viewer. The uppercase spellings cover a held Shift and Caps
           // Lock.
           return {
-            pointsToEnd:
-              event.key === "ArrowRight" ||
-              event.key === "l" ||
-              event.key === "L",
-            pointsToStart:
-              event.key === "ArrowLeft" ||
-              event.key === "h" ||
-              event.key === "H",
+            pointsToEnd: ["ArrowRight", "L", "l"].includes(event.key),
+            pointsToStart: ["ArrowLeft", "H", "h"].includes(event.key),
           };
         },
         handleColumnJump = function handleColumnJump(
@@ -1097,12 +1091,7 @@ const useTableShortcuts = function useTableShortcuts(
         // Only an arrow press may consume the post-Escape resume intent; anything
         // Else means the user moved on.
         resetEscapeResume = function resetEscapeResume(event: KeyboardEvent) {
-          if (
-            event.key !== "ArrowDown" &&
-            event.key !== "ArrowUp" &&
-            event.key !== "j" &&
-            event.key !== "k"
-          ) {
+          if (!["ArrowDown", "ArrowUp", "j", "k"].includes(event.key)) {
             escapeResumeNoteIdRef.current = undefined;
           }
         },

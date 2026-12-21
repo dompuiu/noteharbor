@@ -51,7 +51,7 @@ function assertGateDeps(gate) {
       `${gate.id} has unknown tool ${dep.tool}`,
     );
     assert.ok(
-      dep.missing?.message,
+      dep.missing.message,
       `${gate.id} needs a missing-tool message for ${dep.tool}`,
     );
     if (dep.tool === "node_modules") {
@@ -65,7 +65,7 @@ function assertGateDeps(gate) {
  * @returns {void}
  */
 function assertGateFailure(gate) {
-  assert.ok(gate.failure?.message, `${gate.id} needs a failure message`);
+  assert.ok(gate.failure.message, `${gate.id} needs a failure message`);
   assert.ok(
     Array.isArray(gate.failure.hints) && gate.failure.hints.length > 0,
     `${gate.id} needs failure hints`,
@@ -89,7 +89,7 @@ function assertGateProbe(gate) {
     "number",
     `${gate.id} probe needs skipStatus`,
   );
-  assert.ok(gate.probe.failure?.message, `${gate.id} probe needs failure`);
+  assert.ok(gate.probe.failure.message, `${gate.id} probe needs failure`);
 }
 
 /**
@@ -193,7 +193,7 @@ void test("gate-drill refusal cases name their gate failure message", () => {
     assert.ok(gate, `gate-drill case ${item.name} targets unknown gate`);
     assert.equal(
       item.expect,
-      `pre-commit: ${gate.failure.message.split(";")[0]}`,
+      `pre-commit: ${gate.failure.message.split(";", 1)[0]}`,
       `${item.name} should expect the ${item.gate} failure line`,
     );
   }

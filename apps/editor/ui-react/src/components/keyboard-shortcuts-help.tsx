@@ -277,10 +277,12 @@ const shortcutGroups = [
   }: KeyboardShortcutsHelpProps) {
     useEffect(() => {
       const onKeyDown = function onKeyDown(event: KeyboardEvent) {
-        if (event.key === "Escape" || event.key === "?") {
-          event.preventDefault();
-          onClose();
+        if (!(event.key === "Escape" || event.key === "?")) {
+          return;
         }
+
+        event.preventDefault();
+        onClose();
       };
 
       addEventListener("keydown", onKeyDown);

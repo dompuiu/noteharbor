@@ -212,21 +212,21 @@ const findNodePath = function findNodePath(
     nodes: ShowcaseNode[],
     nodeId: number,
   ): ShowcaseNode[] {
-    const next = nodes.flatMap((node) => {
-      if (node.id === nodeId) {
-        return [];
-      }
+    const next = nodes
+      .filter((node) => node.id !== nodeId)
+      .map((node) => {
+        if (node.children.length === 0) {
+          return node;
+        }
 
-      if (node.children.length > 0) {
         const children = removeNodeTree(node.children, nodeId);
 
-        if (children !== node.children) {
-          return [{ ...node, children }];
+        if (children === node.children) {
+          return node;
         }
-      }
 
-      return [node];
-    });
+        return { ...node, children };
+      });
 
     if (
       next.length === nodes.length &&

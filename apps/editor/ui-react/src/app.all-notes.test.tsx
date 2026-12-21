@@ -485,13 +485,15 @@ const required = function required<T>(value: T | null | undefined): T {
     const scroller = required(
       container.querySelector<HTMLElement>(".table-scroll-x"),
     );
-    Object.defineProperty(scroller, "clientWidth", {
-      configurable: true,
-      value: 500,
-    });
-    Object.defineProperty(scroller, "scrollWidth", {
-      configurable: true,
-      value: 1500,
+    Object.defineProperties(scroller, {
+      clientWidth: {
+        configurable: true,
+        value: 500,
+      },
+      scrollWidth: {
+        configurable: true,
+        value: 1500,
+      },
     });
     await user.keyboard("{ArrowRight}");
 

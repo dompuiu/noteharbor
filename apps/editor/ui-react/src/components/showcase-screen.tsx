@@ -231,11 +231,13 @@ const ShowcaseScreen = function ShowcaseScreen() {
         return;
       }
 
-      if (event.key === "Escape") {
-        event.preventDefault();
-        event.stopPropagation();
-        name.cancelRename();
+      if (event.key !== "Escape") {
+        return;
       }
+
+      event.preventDefault();
+      event.stopPropagation();
+      name.cancelRename();
     },
     handlePhotoSizeChange = function handlePhotoSizeChange(value: string) {
       if (isPhotoSize(value)) {

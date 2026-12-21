@@ -125,7 +125,9 @@ vi.mock("../lib/api", () => ({
       text: string,
     ): HTMLElement {
       const row = [
-        ...container.querySelectorAll<HTMLElement>("tbody tr.table-row-link"),
+        ...container.querySelectorAll<HTMLElement>(
+          ":scope tbody tr.table-row-link",
+        ),
       ].find((candidate) => candidate.textContent.includes(text));
 
       if (!row) {
@@ -177,7 +179,7 @@ vi.mock("../lib/api", () => ({
       container: HTMLElement,
     ): HTMLElement | null {
       return container.querySelector<HTMLElement>(
-        "tbody tr.table-row-link--find-current",
+        ":scope tbody tr.table-row-link--find-current",
       );
     },
     renderFindTable = async function renderFindTable(): Promise<HTMLElement> {
@@ -468,7 +470,9 @@ vi.mock("../lib/api", () => ({
                 within(findBar()).getByText("Type to find"),
               ).toBeInTheDocument();
               // An empty query is idle: no marks and no cursor over the rows.
-              expect(container.querySelectorAll("tbody mark")).toHaveLength(0);
+              expect(
+                container.querySelectorAll(":scope tbody mark"),
+              ).toHaveLength(0);
               expect(currentFindRow(container)).toBeNull();
             }
           });
@@ -507,7 +511,7 @@ vi.mock("../lib/api", () => ({
             // Three matching rows, each marking the term in both the catalog number
             // (literally) and the denomination (as its normalised `2,300` spelling).
             expect(
-              container.querySelectorAll("tbody tr.table-row-link mark"),
+              container.querySelectorAll(":scope tbody tr.table-row-link mark"),
             ).toHaveLength(EXPECTED_MATCH_MARK_COUNT);
             expect(currentFindRow(container)?.textContent).toContain(
               "Fr. 2,300 Alpha",
@@ -660,7 +664,9 @@ vi.mock("../lib/api", () => ({
             expect(
               screen.queryByRole("search", { name: "Find in this view" }),
             ).toBeNull();
-            expect(container.querySelectorAll("tbody mark")).toHaveLength(0);
+            expect(
+              container.querySelectorAll(":scope tbody mark"),
+            ).toHaveLength(0);
             expect(
               container.querySelector("tr.table-row-link--find-current"),
             ).toBeNull();
@@ -762,12 +768,15 @@ vi.mock("../lib/api", () => ({
 
               await screen.findByText("Fr. 2,300 Alpha");
               await openFind(user);
-              await user.type(findInput(), "   ");
+              // eslint-disable-next-line eslint/no-magic-numbers -- Fixed-width blank input.
+              await user.type(findInput(), " ".repeat(3));
 
               expect(
                 within(findBar()).getByText("Type to find"),
               ).toBeInTheDocument();
-              expect(container.querySelectorAll("tbody mark")).toHaveLength(0);
+              expect(
+                container.querySelectorAll(":scope tbody mark"),
+              ).toHaveLength(0);
             }
 
             expect(virtualizerCalls.scrollToIndex).not.toHaveBeenCalled();

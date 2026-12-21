@@ -238,7 +238,7 @@ const PREVIEW_KIND_SEGMENT_INDEX = 3,
   parseHashSegments = function parseHashSegments(
     normalizedHash: string,
   ): TableRoute {
-    const [rawPath, rawQuery = ""] = normalizedHash.split("?"),
+    const [rawPath, rawQuery = ""] = normalizedHash.split("?", 2),
       segments = rawPath.split("/").filter(Boolean),
       params = new URLSearchParams(rawQuery);
 
@@ -253,7 +253,7 @@ const PREVIEW_KIND_SEGMENT_INDEX = 3,
     return emptyTableRoute();
   },
   parseTableHash = function parseTableHash(hash: string): TableRoute {
-    const normalizedHash = String(hash).replace(/^#/, "");
+    const normalizedHash = hash.replace(/^#/, "");
 
     if (!normalizedHash) {
       return emptyTableRoute();

@@ -160,7 +160,7 @@ vi.mock("./api", () => ({ default: api }));
       registerCleanup: (cleanup: () => void) => void,
     ): void {
       registerCleanup(() => {
-        document.body.innerHTML = "";
+        document.body.replaceChildren();
       });
       vi.clearAllMocks();
       api.getShowcaseTree.mockResolvedValue({ nodes: [], showcase_id: 1 });

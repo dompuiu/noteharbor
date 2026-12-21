@@ -26,7 +26,7 @@ const isArchiveFile = function isArchiveFile(file: File | undefined): boolean {
   formatOperationLabel = function formatOperationLabel(
     operation: string,
   ): string {
-    return String(operation || "idle").replaceAll("_", " ");
+    return (operation || "idle").replaceAll("_", " ");
   },
   // Sizes below a megabyte read in whole kilobytes, with a floor of 1 so a
   // Non-empty file never reads "0 KB". A negative or non-numeric size has no

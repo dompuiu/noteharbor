@@ -42,7 +42,7 @@ const ROW_HEIGHT = 43,
   ): HTMLTableRowElement[] {
     return [
       ...container.querySelectorAll<HTMLTableRowElement>(
-        "tbody tr.table-row-link",
+        ":scope tbody tr.table-row-link",
       ),
     ];
   },

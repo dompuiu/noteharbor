@@ -82,7 +82,7 @@ const useTableCommands = function useTableCommands({
     ) {
       if (
         noteId == undefined ||
-        !orderedNotes.some((note) => note.id === noteId)
+        orderedNotes.every((note) => note.id !== noteId)
       ) {
         focusTableAnchor();
         return;

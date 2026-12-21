@@ -92,7 +92,7 @@ const DEFAULT_ROW_HEIGHT = 40,
     registerCleanup: (cleanup: () => void) => void,
   ): void {
     registerCleanup(() => {
-      document.body.innerHTML = "";
+      document.body.replaceChildren();
     });
   };
 

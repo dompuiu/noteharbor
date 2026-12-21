@@ -199,10 +199,12 @@ const useNamedRecordsEditing = function useNamedRecordsEditing<
         return;
       }
 
-      if (event.key === "Enter" || event.key === " ") {
-        event.preventDefault();
-        beginEdit(record);
+      if (!(event.key === "Enter" || event.key === " ")) {
+        return;
       }
+
+      event.preventDefault();
+      beginEdit(record);
     },
     handleEditKeyDown = function handleEditKeyDown(
       event: ReactKeyboardEvent<HTMLInputElement>,
@@ -214,10 +216,12 @@ const useNamedRecordsEditing = function useNamedRecordsEditing<
         return;
       }
 
-      if (event.key === "Escape") {
-        event.preventDefault();
-        cancelEdit({ refocus: true });
+      if (event.key !== "Escape") {
+        return;
       }
+
+      event.preventDefault();
+      cancelEdit({ refocus: true });
     },
     handleAddKeyDown = function handleAddKeyDown(
       event: ReactKeyboardEvent<HTMLInputElement>,
@@ -228,10 +232,12 @@ const useNamedRecordsEditing = function useNamedRecordsEditing<
         return;
       }
 
-      if (event.key === "Escape") {
-        event.preventDefault();
-        cancelAdd();
+      if (event.key !== "Escape") {
+        return;
       }
+
+      event.preventDefault();
+      cancelAdd();
     };
 
   return {

@@ -131,11 +131,13 @@ let selectedNotesNoun = function selectedNotesNoun(
       return;
     }
 
-    if (!event.shiftKey && atLast) {
-      event.preventDefault();
-      event.stopPropagation();
-      onLeaveForward();
+    if (event.shiftKey || !atLast) {
+      return;
     }
+
+    event.preventDefault();
+    event.stopPropagation();
+    onLeaveForward();
   },
   handleBulkBarKeyDown = function handleBulkBarKeyDown(
     event: React.KeyboardEvent<HTMLDivElement>,

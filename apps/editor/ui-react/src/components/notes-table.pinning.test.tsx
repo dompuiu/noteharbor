@@ -112,13 +112,15 @@ const ROW_HEIGHT = 43,
 
     {
       const element = requireElement(scroller);
-      Object.defineProperty(element, "scrollWidth", {
-        configurable: true,
-        value: WIDE_SCROLLER_WIDTH,
-      });
-      Object.defineProperty(element, "clientWidth", {
-        configurable: true,
-        value: DEFAULT_ELEMENT_WIDTH,
+      Object.defineProperties(element, {
+        clientWidth: {
+          configurable: true,
+          value: DEFAULT_ELEMENT_WIDTH,
+        },
+        scrollWidth: {
+          configurable: true,
+          value: WIDE_SCROLLER_WIDTH,
+        },
       });
       element.scrollLeft = 0;
       return element;
@@ -129,7 +131,7 @@ const ROW_HEIGHT = 43,
   ): string[] {
     return [
       ...container.querySelectorAll<HTMLTableColElement>(
-        "table > colgroup > col",
+        ":scope table > colgroup > col",
       ),
     ].map((col) => col.style.width);
   };
@@ -321,7 +323,7 @@ describe("notes table pinned identity columns", () => {
 
       {
         const reorderHeader = requireElement(
-          container.querySelector<HTMLElement>("thead th.drag-cell"),
+          container.querySelector<HTMLElement>(":scope thead th.drag-cell"),
         );
 
         expect(

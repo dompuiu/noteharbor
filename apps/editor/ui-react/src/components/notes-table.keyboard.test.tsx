@@ -441,13 +441,15 @@ vi.mock("../lib/use-virtualizer", () => ({
       await pressAndExpectHash(user, "h", "slideshow/1");
     },
     installScrollSpy = function installScrollSpy(slideScreen: HTMLElement) {
-      Object.defineProperty(slideScreen, "scrollHeight", {
-        configurable: true,
-        value: 1000,
-      });
-      Object.defineProperty(slideScreen, "clientHeight", {
-        configurable: true,
-        value: 600,
+      Object.defineProperties(slideScreen, {
+        clientHeight: {
+          configurable: true,
+          value: 600,
+        },
+        scrollHeight: {
+          configurable: true,
+          value: 1000,
+        },
       });
       const scrollBy = vi.fn();
       slideScreen.scrollBy = scrollBy;
@@ -487,13 +489,15 @@ vi.mock("../lib/use-virtualizer", () => ({
 
         return requireElement(full, "full image");
       });
-      Object.defineProperty(image, "naturalWidth", {
-        configurable: true,
-        value: 1200,
-      });
-      Object.defineProperty(image, "naturalHeight", {
-        configurable: true,
-        value: 800,
+      Object.defineProperties(image, {
+        naturalHeight: {
+          configurable: true,
+          value: 800,
+        },
+        naturalWidth: {
+          configurable: true,
+          value: 1200,
+        },
       });
       fireEvent.load(image);
       fireEvent.doubleClick(image);

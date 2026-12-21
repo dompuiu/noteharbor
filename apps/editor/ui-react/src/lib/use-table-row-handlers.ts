@@ -104,21 +104,23 @@ const isRowSpaceToggleTarget = function isRowSpaceToggleTarget(
             Boolean(event.relatedTarget.closest("#app-sidebar"));
 
         if (
-          !toBulkBar &&
-          !toSidebar &&
-          !event.currentTarget.contains(event.relatedTarget)
+          toBulkBar ||
+          toSidebar ||
+          event.currentTarget.contains(event.relatedTarget)
         ) {
-          if (focusedRowIdRef.current === note.id) {
-            focusedRowIdRef.current = undefined;
-          }
-
-          setActiveNoteId((current) => {
-            if (current === note.id) {
-              return undefined;
-            }
-            return current;
-          });
+          return;
         }
+
+        if (focusedRowIdRef.current === note.id) {
+          focusedRowIdRef.current = undefined;
+        }
+
+        setActiveNoteId((current) => {
+          if (current === note.id) {
+            return undefined;
+          }
+          return current;
+        });
       },
       handleRowClick = function handleRowClick(
         note: Note,
@@ -136,6 +138,7 @@ const isRowSpaceToggleTarget = function isRowSpaceToggleTarget(
 
         openSlideshow(note.id);
       },
+      // eslint-disable-next-line eslint/max-statements -- Early-return guard adds a statement.
       handleRowKeyDown = function handleRowKeyDown(
         note: Note,
         event: ReactKeyboardEvent<HTMLElement>,
@@ -161,10 +164,12 @@ const isRowSpaceToggleTarget = function isRowSpaceToggleTarget(
           return;
         }
 
-        if (event.key === "Enter") {
-          event.preventDefault();
-          openSlideshow(note.id);
+        if (event.key !== "Enter") {
+          return;
         }
+
+        event.preventDefault();
+        openSlideshow(note.id);
       };
 
     {

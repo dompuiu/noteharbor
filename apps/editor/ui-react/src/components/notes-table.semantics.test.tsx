@@ -200,7 +200,9 @@ describe("notes table semantics", () => {
         await screen.findByText("AAAA");
 
         {
-          const headerCells = [...container.querySelectorAll("thead th")];
+          const headerCells = [
+            ...container.querySelectorAll(":scope thead th"),
+          ];
 
           expect(headerCells.length).toBeGreaterThan(0);
 

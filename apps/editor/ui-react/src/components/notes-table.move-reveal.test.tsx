@@ -190,13 +190,15 @@ vi.mock("../lib/api", () => ({
       scroller: Element,
       contentHeight: number,
     ) {
-      Object.defineProperty(scroller, "clientHeight", {
-        configurable: true,
-        value: viewportHeight,
-      });
-      Object.defineProperty(scroller, "scrollHeight", {
-        configurable: true,
-        value: contentHeight,
+      Object.defineProperties(scroller, {
+        clientHeight: {
+          configurable: true,
+          value: viewportHeight,
+        },
+        scrollHeight: {
+          configurable: true,
+          value: contentHeight,
+        },
       });
       dispatchEvent(new Event("resize"));
     },

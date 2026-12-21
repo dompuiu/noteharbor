@@ -45,10 +45,12 @@ const handleConfirmEscapeKey = function handleConfirmEscapeKey(
       last.focus();
       return;
     }
-    if (!event.shiftKey && document.activeElement === last) {
-      event.preventDefault();
-      first.focus();
+    if (event.shiftKey || document.activeElement !== last) {
+      return;
     }
+
+    event.preventDefault();
+    first.focus();
   },
   ConfirmDialogActions = function ConfirmDialogActions({
     cancelLabel,

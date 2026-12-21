@@ -241,8 +241,8 @@ const tagNavList = function tagNavList(
         contains.push(tag);
       }
     }
-    starts.sort();
-    contains.sort();
+    starts.sort((left, right) => Number(left > right) - Number(left < right));
+    contains.sort((left, right) => Number(left > right) - Number(left < right));
     return [...starts, ...contains].slice(0, limit);
   },
   acceptFreshPart = function acceptFreshPart(
@@ -670,11 +670,13 @@ const tagNavList = function tagNavList(
         event: ReactClipboardEvent<HTMLInputElement>,
       ) {
         const text = event.clipboardData.getData("text");
-        if (text.includes(",")) {
-          event.preventDefault();
-          commitRaw(input + text);
-          setIsOpen(false);
+        if (!text.includes(",")) {
+          return;
         }
+
+        event.preventDefault();
+        commitRaw(input + text);
+        setIsOpen(false);
       };
 
     return { handleKeyDown, handlePaste, navigation };

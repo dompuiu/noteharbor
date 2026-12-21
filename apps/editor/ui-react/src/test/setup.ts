@@ -13,7 +13,7 @@ const FALLBACK_CHAR_WIDTH = 8,
   textContext = {
     font: "",
     measureText: (text: string) => ({
-      width: String(text).length * FALLBACK_CHAR_WIDTH,
+      width: text.length * FALLBACK_CHAR_WIDTH,
     }),
   } as unknown as CanvasRenderingContext2D;
 

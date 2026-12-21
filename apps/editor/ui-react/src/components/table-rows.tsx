@@ -131,10 +131,12 @@ const TableRows = function TableRows({
 
   {
     const clearDragPreview = function clearDragPreview() {
-        if (dragPreviewRef.current) {
-          dragPreviewRef.current.remove();
-          dragPreviewRef.current = undefined;
+        if (!dragPreviewRef.current) {
+          return;
         }
+
+        dragPreviewRef.current.remove();
+        dragPreviewRef.current = undefined;
       },
       setDragState = function setDragState(next: DragState) {
         dragStateRef.current = next;

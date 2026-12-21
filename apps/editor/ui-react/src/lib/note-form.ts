@@ -179,7 +179,7 @@ const NOTE_FIELD_LABELS = {
   ): string {
     const deletedSlots = Object.keys(state.deletedSlots)
       .filter((key) => state.deletedSlots[key])
-      .sort();
+      .sort((left, right) => Number(left > right) - Number(left < right));
 
     return JSON.stringify({
       deletedSlots,
@@ -188,11 +188,13 @@ const NOTE_FIELD_LABELS = {
       generatedThumbnails: state.generatedThumbnails,
       images: state.currentImages
         .map((image) => `${image.type}:${image.variant}:${image.localPath}`)
-        .sort(),
+        .sort((left, right) => Number(left > right) - Number(left < right)),
       pendingImages: Object.entries(state.pendingImages)
         .map(([key, file]) => `${key}:${file?.name ?? ""}:${file?.size ?? ""}`)
-        .sort(),
-      pendingScrapedImages: Object.keys(state.pendingScrapedImages).sort(),
+        .sort((left, right) => Number(left > right) - Number(left < right)),
+      pendingScrapedImages: Object.keys(state.pendingScrapedImages).sort(
+        (left, right) => Number(left > right) - Number(left < right),
+      ),
       positionMode: state.positionMode,
       positionReferenceId: state.positionReferenceId,
       scrapeDetails: state.scrapeDetails,

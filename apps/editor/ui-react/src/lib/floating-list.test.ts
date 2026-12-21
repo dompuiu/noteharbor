@@ -7,13 +7,15 @@ let { floatingListLayout } = floatingListModule,
     registerCleanup: (cleanup: () => void) => void,
   ): void {
     registerCleanup(() => {
-      Object.defineProperty(globalThis, "innerHeight", {
-        configurable: true,
-        value: originalHeight,
-      });
-      Object.defineProperty(globalThis, "innerWidth", {
-        configurable: true,
-        value: originalWidth,
+      Object.defineProperties(globalThis, {
+        innerHeight: {
+          configurable: true,
+          value: originalHeight,
+        },
+        innerWidth: {
+          configurable: true,
+          value: originalWidth,
+        },
       });
     });
   };
@@ -43,13 +45,15 @@ const LIST_GAP = 4,
     height: number,
     width = DEFAULT_VIEWPORT_WIDTH,
   ): void {
-    Object.defineProperty(globalThis, "innerHeight", {
-      configurable: true,
-      value: height,
-    });
-    Object.defineProperty(globalThis, "innerWidth", {
-      configurable: true,
-      value: width,
+    Object.defineProperties(globalThis, {
+      innerHeight: {
+        configurable: true,
+        value: height,
+      },
+      innerWidth: {
+        configurable: true,
+        value: width,
+      },
     });
   };
 

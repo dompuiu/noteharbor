@@ -280,7 +280,7 @@ let { findNodeById, showcaseCardSelector } = showcaseScreenModule,
       siblingTrayReturnNodeIdRef.current = undefined;
       requestAnimationFrame(() => {
         const cell = sectionRef.current?.querySelector<HTMLElement>(
-          `.showcase-catalog-cell[data-showcase-node-id="${nodeId}"]`,
+          `.showcase-catalog-cell[data-showcase-node-id="${CSS.escape(String(nodeId))}"]`,
         );
         (
           cell?.querySelector<HTMLElement>(

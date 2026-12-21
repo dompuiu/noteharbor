@@ -231,10 +231,12 @@ const useAllNotesRowHandlers = function useAllNotesRowHandlers({
             return;
           }
 
-          if (event.key === "Enter") {
-            event.preventDefault();
-            openNote(note);
+          if (event.key !== "Enter") {
+            return;
           }
+
+          event.preventDefault();
+          openNote(note);
         },
       };
     });
@@ -364,7 +366,7 @@ const useAllNotesRowHandlers = function useAllNotesRowHandlers({
 
       const noteId = cursor.lastActiveNoteIdRef.current;
 
-      if (noteId == undefined || !notes.some((note) => note.id === noteId)) {
+      if (noteId == undefined || notes.every((note) => note.id !== noteId)) {
         return;
       }
 
@@ -490,10 +492,12 @@ const useAllNotesRowHandlers = function useAllNotesRowHandlers({
       return;
     }
 
-    if (hasActiveFilters) {
-      event.preventDefault();
-      onClearFilters();
+    if (!hasActiveFilters) {
+      return;
     }
+
+    event.preventDefault();
+    onClearFilters();
   },
   applyAllNotesListboxMove = function applyAllNotesListboxMove(
     move: NonNullable<ReturnType<typeof resolveListboxMove>>,

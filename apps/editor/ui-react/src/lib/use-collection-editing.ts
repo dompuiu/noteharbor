@@ -400,10 +400,12 @@ let { CATALOG_ROUTES, DEFAULT_DESTINATION } = routesModule,
 
       const field = nameFieldRef.current;
 
-      if (field) {
-        field.focus();
-        field.select();
+      if (!field) {
+        return;
       }
+
+      field.focus();
+      field.select();
     }, [editMode, isNew, collectionId]);
 
     // The heading and the sidebar both read the provider's row, so a rename is
@@ -547,13 +549,15 @@ const useCollectionEditing = function useCollectionEditing(
         return;
       }
 
-      if (event.key === "Escape") {
-        event.preventDefault();
-        event.stopPropagation();
-        // Escape leaves edit mode entirely, exactly like Cancel: the draft is
-        // Discarded and the view returns.
-        handleCancel();
+      if (event.key !== "Escape") {
+        return;
       }
+
+      event.preventDefault();
+      event.stopPropagation();
+      // Escape leaves edit mode entirely, exactly like Cancel: the draft is
+      // Discarded and the view returns.
+      handleCancel();
     },
     handleSave = async function handleSave() {
       await saveCollection({

@@ -197,17 +197,19 @@ const useShowcaseView = function useShowcaseView({
       return;
     }
 
-    if (findNodeIdPath(nodes, Number(entryNode)).length === 0) {
-      const searchValue = searchWithoutNode(location.search);
-      void navigate(
-        {
-          hash: location.hash,
-          pathname: location.pathname,
-          search: searchValue,
-        },
-        { replace: true },
-      );
+    if (findNodeIdPath(nodes, Number(entryNode)).length > 0) {
+      return;
     }
+
+    const searchValue = searchWithoutNode(location.search);
+    void navigate(
+      {
+        hash: location.hash,
+        pathname: location.pathname,
+        search: searchValue,
+      },
+      { replace: true },
+    );
   }, [
     entryNode,
     loading,

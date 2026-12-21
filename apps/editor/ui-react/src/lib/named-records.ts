@@ -67,7 +67,7 @@ const nextFocusIndex = function nextFocusIndex(
     const headerHeight =
         wrap?.querySelector<HTMLElement>("thead")?.offsetHeight ?? 0,
       rowHeight =
-        wrap?.querySelector<HTMLElement>("tbody tr.named-record-row")
+        wrap?.querySelector<HTMLElement>(":scope tbody tr.named-record-row")
           ?.offsetHeight || DEFAULT_ROW_HEIGHT,
       viewport = (wrap?.clientHeight ?? 0) - headerHeight;
 

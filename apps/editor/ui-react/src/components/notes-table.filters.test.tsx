@@ -1363,7 +1363,11 @@ const {
             await waitFor(() => {
               const savedState = readSavedTableState(1);
 
-              expect(Object.keys(savedState).sort()).toStrictEqual([
+              expect(
+                Object.keys(savedState).sort(
+                  (left, right) => Number(left > right) - Number(left < right),
+                ),
+              ).toStrictEqual([
                 "sortDirection",
                 "sortKey",
                 "visibleColumnKeys",

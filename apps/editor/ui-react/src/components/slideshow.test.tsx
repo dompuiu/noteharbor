@@ -82,13 +82,15 @@ let plate = function plate(width: number, height: number): DOMRect {
     width: number,
     height: number,
   ) {
-    Object.defineProperty(image, "naturalWidth", {
-      configurable: true,
-      value: width,
-    });
-    Object.defineProperty(image, "naturalHeight", {
-      configurable: true,
-      value: height,
+    Object.defineProperties(image, {
+      naturalHeight: {
+        configurable: true,
+        value: height,
+      },
+      naturalWidth: {
+        configurable: true,
+        value: width,
+      },
     });
   },
   expectScrapedCuratedDetails = function expectScrapedCuratedDetails(

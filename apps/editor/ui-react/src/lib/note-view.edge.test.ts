@@ -54,12 +54,14 @@ describe("noteView edge cases", () => {
     expect.hasAssertions();
 
     const notes = [
-      makeNote({ id: 1, tags: [makeTag({ name: "silver" })] }),
-      makeNote({ id: 2, tags: [] }),
-    ];
+        makeNote({ id: 1, tags: [makeTag({ name: "silver" })] }),
+        makeNote({ id: 2, tags: [] }),
+      ],
+      // eslint-disable-next-line eslint/no-magic-numbers -- Fixed-width blank input.
+      paddedDenomination = makeCondition("denomination", " ".repeat(3));
 
     expect(
-      filterNotesByConditions(notes, [makeCondition("denomination", "   ")], {
+      filterNotesByConditions(notes, [paddedDenomination], {
         searchColumns: dataColumns,
       }),
     ).toHaveLength(2);

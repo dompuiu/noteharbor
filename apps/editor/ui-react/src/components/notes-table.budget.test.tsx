@@ -145,13 +145,15 @@ const ROW_HEIGHT = 45,
     scroller: Element,
     { height = VIEWPORT_HEIGHT }: { height?: number } = {},
   ) {
-    Object.defineProperty(scroller, "clientHeight", {
-      configurable: true,
-      value: height,
-    });
-    Object.defineProperty(scroller, "scrollHeight", {
-      configurable: true,
-      value: height,
+    Object.defineProperties(scroller, {
+      clientHeight: {
+        configurable: true,
+        value: height,
+      },
+      scrollHeight: {
+        configurable: true,
+        value: height,
+      },
     });
     dispatchEvent(new Event("resize"));
   },
@@ -196,13 +198,15 @@ const ROW_HEIGHT = 45,
   armHorizontalOverflow = function armHorizontalOverflow(
     scroller: Element,
   ): Element {
-    Object.defineProperty(scroller, "scrollWidth", {
-      configurable: true,
-      value: 1600,
-    });
-    Object.defineProperty(scroller, "clientWidth", {
-      configurable: true,
-      value: 1000,
+    Object.defineProperties(scroller, {
+      clientWidth: {
+        configurable: true,
+        value: 1000,
+      },
+      scrollWidth: {
+        configurable: true,
+        value: 1600,
+      },
     });
     scroller.scrollLeft = 0;
     return scroller;
@@ -289,7 +293,7 @@ const ROW_HEIGHT = 45,
       container: HTMLElement,
     ): void {
       const visibleRows = container.querySelectorAll(
-        "tbody tr.table-row-link",
+        ":scope tbody tr.table-row-link",
       ).length;
 
       expect(noteRowRenderCount()).toBeLessThanOrEqual(visibleRows);
@@ -372,7 +376,9 @@ const ROW_HEIGHT = 45,
   expectWindowRowCount = function expectWindowRowCount(
     container: HTMLElement,
   ): void {
-    const rows = container.querySelectorAll("tbody tr.table-row-link").length;
+    const rows = container.querySelectorAll(
+      ":scope tbody tr.table-row-link",
+    ).length;
 
     expect(rows).toBeGreaterThanOrEqual(MIN_VISIBLE_ROWS);
     expect(rows).toBeLessThanOrEqual(MAX_WINDOW_ROWS);
@@ -519,10 +525,10 @@ const ROW_HEIGHT = 45,
     container: HTMLElement,
     index: number,
   ): HTMLTableRowElement {
+    const selector = `tbody tr[data-index="${CSS.escape(String(index))}"]`;
+
     return requireElement(
-      container.querySelector<HTMLTableRowElement>(
-        `tbody tr[data-index="${index}"]`,
-      ),
+      container.querySelector<HTMLTableRowElement>(selector),
       `row ${index}`,
     );
   },
@@ -556,7 +562,7 @@ const ROW_HEIGHT = 45,
       container: HTMLElement,
     ): void {
       for (const row of container.querySelectorAll<HTMLTableRowElement>(
-        "tbody tr.table-row-link",
+        ":scope tbody tr.table-row-link",
       )) {
         const index = Number(row.dataset.index);
 
@@ -568,13 +574,15 @@ const ROW_HEIGHT = 45,
   setLongListScrollMetrics = async function setLongListScrollMetrics(
     scroller: Element,
   ): Promise<void> {
-    Object.defineProperty(scroller, "clientHeight", {
-      configurable: true,
-      value: VIEWPORT_HEIGHT,
-    });
-    Object.defineProperty(scroller, "scrollHeight", {
-      configurable: true,
-      value: RENDER_BUDGET_ROWS * ROW_HEIGHT,
+    Object.defineProperties(scroller, {
+      clientHeight: {
+        configurable: true,
+        value: VIEWPORT_HEIGHT,
+      },
+      scrollHeight: {
+        configurable: true,
+        value: RENDER_BUDGET_ROWS * ROW_HEIGHT,
+      },
     });
     dispatchEvent(new Event("resize"));
     await flushFrame();
@@ -760,7 +768,7 @@ const ROW_HEIGHT = 45,
         {
           const targetRow = requireElement(
               container.querySelector<HTMLTableRowElement>(
-                'tbody tr[data-index="4"]',
+                ':scope tbody tr[data-index="4"]',
               ),
               "target row",
             ),

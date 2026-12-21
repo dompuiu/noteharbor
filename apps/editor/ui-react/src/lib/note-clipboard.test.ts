@@ -108,7 +108,7 @@ describe("formatNoteAsTsvRow", () => {
             ] as unknown as Note["tags"],
           }),
         ),
-        tagsCell = row.split("\t")[TAGS_CELL_INDEX];
+        tagsCell = row.split("\t", TAGS_CELL_INDEX + 1)[TAGS_CELL_INDEX];
 
       expect(tagsCell).toBe("plain, named");
     });
@@ -124,7 +124,7 @@ describe("formatNoteAsTsvRow", () => {
         }),
       );
 
-      expect(row.split("\t")[TAGS_CELL_INDEX]).toBe("");
+      expect(row.split("\t", TAGS_CELL_INDEX + 1)[TAGS_CELL_INDEX]).toBe("");
     });
   });
 });
@@ -176,7 +176,8 @@ describe("parseNoteDetailsFromClipboardText", () => {
     expect.hasAssertions();
 
     await runWithSetupModule(setupTest, async () => {
-      const parsed = parseNoteDetailsFromClipboardText("\t\t\t\t\t\t\t\t\t");
+      // eslint-disable-next-line eslint/no-magic-numbers -- Fixed-width blank input.
+      const parsed = parseNoteDetailsFromClipboardText("\t".repeat(9));
 
       expect(parsed.tags).toStrictEqual([]);
     });

@@ -76,13 +76,15 @@ const ROW_HEIGHT = 43,
       "table scroller",
     );
 
-    Object.defineProperty(scroller, "scrollWidth", {
-      configurable: true,
-      value: 1600,
-    });
-    Object.defineProperty(scroller, "clientWidth", {
-      configurable: true,
-      value: 1000,
+    Object.defineProperties(scroller, {
+      clientWidth: {
+        configurable: true,
+        value: 1000,
+      },
+      scrollWidth: {
+        configurable: true,
+        value: 1600,
+      },
     });
     scroller.scrollLeft = 0;
     return scroller;
@@ -240,7 +242,7 @@ const ROW_HEIGHT = 43,
   ): void {
     const header = requireElement(
       container.querySelector<HTMLTableCellElement>(
-        "thead th.table-sticky-cell--end.table-sticky-end-right",
+        ":scope thead th.table-sticky-cell--end.table-sticky-end-right",
       ),
       "sticky header cell",
     );
@@ -254,7 +256,7 @@ const ROW_HEIGHT = 43,
   ): void {
     const body = requireElement(
       container.querySelector<HTMLTableCellElement>(
-        "tbody td.table-sticky-cell--end",
+        ":scope tbody td.table-sticky-cell--end",
       ),
       "sticky actions cell",
     );
@@ -290,7 +292,9 @@ const ROW_HEIGHT = 43,
     let menu;
 
     expect(
-      container.querySelector(".table-rail-actions .table-overflow-toggle"),
+      container.querySelector(
+        ":scope .table-rail-actions .table-overflow-toggle",
+      ),
     ).not.toBeNull();
 
     await user.click(overflow);

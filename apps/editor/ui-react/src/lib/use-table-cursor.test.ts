@@ -7,7 +7,7 @@ import useTableCursor from "./use-table-cursor";
 
 var { makeNote } = fixturesModule,
   setupTest = function setupTest(): void {
-    document.body.innerHTML = "";
+    document.body.replaceChildren();
     virtualizerCalls.scrollToIndex.mockClear();
   };
 

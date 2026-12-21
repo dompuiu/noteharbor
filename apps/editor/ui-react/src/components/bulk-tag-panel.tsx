@@ -16,8 +16,6 @@ interface TagUnionRow {
   count: number;
 }
 
-type TagsFieldHandle = ComponentRef<typeof TagsField>;
-
 interface BulkTagRowProps {
   onStageRemoval: (key: string) => void;
   onUnstageRemoval: (key: string) => void;
@@ -271,6 +269,8 @@ const BulkTagPanel = function BulkTagPanel({
   vocabularyError = "",
   vocabularyLoading = false,
 }: BulkTagPanelProps) {
+  type TagsFieldHandle = ComponentRef<typeof TagsField>;
+
   const tagsFieldRef = useRef<TagsFieldHandle | null>(null),
     [stagedAdd, setStagedAdd] = useState<string[]>([]),
     [stagedRemove, setStagedRemove] = useState<string[]>([]),

@@ -9,7 +9,7 @@ let { makeShowcaseNode } = fixturesModule,
     registerCleanup: (cleanup: () => void) => void,
   ): void {
     registerCleanup(() => {
-      document.body.innerHTML = "";
+      document.body.replaceChildren();
     });
   };
 

@@ -86,7 +86,9 @@ const note = function note(id: number, overrides: Partial<Note> = {}): Note {
     denomination: string,
   ): HTMLElement {
     const row = [
-      ...container.querySelectorAll<HTMLElement>("tbody tr.table-row-link"),
+      ...container.querySelectorAll<HTMLElement>(
+        ":scope tbody tr.table-row-link",
+      ),
     ].find((candidate) => candidate.textContent.includes(denomination));
 
     if (!row) {

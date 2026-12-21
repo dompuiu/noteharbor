@@ -255,13 +255,15 @@ const ROW_HEIGHT = 43,
         x: 0,
         y: 0,
       };
-    Object.defineProperty(scroller, "clientWidth", {
-      configurable: true,
-      value: 400,
-    });
-    Object.defineProperty(scroller, "scrollWidth", {
-      configurable: true,
-      value: 1200,
+    Object.defineProperties(scroller, {
+      clientWidth: {
+        configurable: true,
+        value: 400,
+      },
+      scrollWidth: {
+        configurable: true,
+        value: 1200,
+      },
     });
     scroller.getBoundingClientRect = () =>
       ({ ...scrollerBox }) as unknown as DOMRect;

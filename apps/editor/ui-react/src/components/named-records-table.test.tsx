@@ -268,7 +268,7 @@ describe("named records table rendering", () => {
       const cells = Array.from(
         screen
           .getByRole("table")
-          .querySelectorAll("tbody .named-records-count-cell"),
+          .querySelectorAll(":scope tbody .named-records-count-cell"),
         (cell) => cell.textContent,
       );
 
@@ -765,9 +765,9 @@ describe("named records table reordering", () => {
 
       const handle = screen.getByLabelText("Reorder Alpha");
 
-      expect(handle.querySelectorAll(".drag-handle-dots span")).toHaveLength(
-        DRAG_HANDLE_DOT_COUNT,
-      );
+      expect(
+        handle.querySelectorAll(":scope .drag-handle-dots span"),
+      ).toHaveLength(DRAG_HANDLE_DOT_COUNT);
     });
   });
 
@@ -829,7 +829,7 @@ describe("named records table reordering", () => {
       await waitFor(() => {
         const names = Array.from(
           container.querySelectorAll(
-            "tbody tr.named-record-row .named-records-name-cell",
+            ":scope tbody tr.named-record-row .named-records-name-cell",
           ),
           (cell) => cell.textContent,
         );

@@ -234,7 +234,9 @@ describe("note editor create mode over the table", () => {
 
       {
         const eyebrow = requireElement(
-          container.querySelector(".note-editor-title .collection-eyebrow"),
+          container.querySelector(
+            ":scope .note-editor-title .collection-eyebrow",
+          ),
         );
 
         expect(eyebrow).toHaveTextContent("Test");

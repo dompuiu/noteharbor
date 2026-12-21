@@ -174,7 +174,7 @@ vi.mock("../lib/use-virtualizer", () => ({
       await user.hover(thumb);
 
       expect(
-        dialog.querySelector(".showcase-thumb-preview img"),
+        dialog.querySelector(":scope .showcase-thumb-preview img"),
       ).toHaveAttribute("src", "/api/images/notes/1/front-full.jpg?v=rev1");
 
       await user.unhover(thumb);
@@ -209,7 +209,7 @@ vi.mock("../lib/use-virtualizer", () => ({
         const dialog = await renderAndOpenPicker();
         {
           const images = dialog.querySelectorAll(
-            ".showcase-note-row-thumb-frame img",
+            ":scope .showcase-note-row-thumb-frame img",
           );
 
           expect(images).toHaveLength(1);
@@ -277,11 +277,15 @@ vi.mock("../lib/use-virtualizer", () => ({
 
         const dialog = await renderAndOpenPicker();
 
-        expect(dialog.querySelector(".showcase-thumb-preview img")).toBeNull();
+        expect(
+          dialog.querySelector(":scope .showcase-thumb-preview img"),
+        ).toBeNull();
 
         await hoverThumbPreview(dialog);
 
-        expect(dialog.querySelector(".showcase-thumb-preview img")).toBeNull();
+        expect(
+          dialog.querySelector(":scope .showcase-thumb-preview img"),
+        ).toBeNull();
       });
     });
 
@@ -325,7 +329,7 @@ vi.mock("../lib/use-virtualizer", () => ({
               .find((box) => box.closest(".showcase-note-row")),
           ).toHaveFocus();
           expect(
-            dialog.querySelector(".showcase-thumb-preview img"),
+            dialog.querySelector(":scope .showcase-thumb-preview img"),
           ).toBeNull();
         }
       });

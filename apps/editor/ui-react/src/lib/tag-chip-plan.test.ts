@@ -8,7 +8,7 @@ var { computeVisibleTagPlan } = tagChipPlanModule,
   { makeTag } = fixturesModule,
   setupTest = function setupTest(): void {
     measureText = vi.fn((text: string) => ({
-      width: String(text).length * CHAR_WIDTH_PX,
+      width: text.length * CHAR_WIDTH_PX,
     }));
     vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue({
       font: "",

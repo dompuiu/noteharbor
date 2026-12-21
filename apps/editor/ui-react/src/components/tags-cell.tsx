@@ -139,11 +139,13 @@ let { tableTagClass } = tagChipPlanModule,
       ],
       atLast = !event.shiftKey && document.activeElement === buttons.at(-1),
       atFirst = event.shiftKey && document.activeElement === buttons[0];
-    if (atLast || atFirst) {
-      event.preventDefault();
-      setIsOpen(false);
-      triggerRef.current?.focus();
+    if (!(atLast || atFirst)) {
+      return;
     }
+
+    event.preventDefault();
+    setIsOpen(false);
+    triggerRef.current?.focus();
   },
   hiddenTagButtons = function hiddenTagButtons(
     hiddenTags: Tag[],
@@ -249,7 +251,7 @@ const TagsCell = function TagsCell({
     };
 
     updatePosition();
-    window.addEventListener("scroll", updatePosition, true);
+    window.addEventListener("scroll", updatePosition, { capture: true });
     window.addEventListener("resize", updatePosition);
 
     return () => {
@@ -286,16 +288,20 @@ const TagsCell = function TagsCell({
   );
 
   let cancelScheduledOpen = function cancelScheduledOpen() {
-      if (openTimeoutRef.current) {
-        clearTimeout(openTimeoutRef.current);
-        openTimeoutRef.current = undefined;
+      if (!openTimeoutRef.current) {
+        return;
       }
+
+      clearTimeout(openTimeoutRef.current);
+      openTimeoutRef.current = undefined;
     },
     cancelScheduledClose = function cancelScheduledClose() {
-      if (closeTimeoutRef.current) {
-        clearTimeout(closeTimeoutRef.current);
-        closeTimeoutRef.current = undefined;
+      if (!closeTimeoutRef.current) {
+        return;
       }
+
+      clearTimeout(closeTimeoutRef.current);
+      closeTimeoutRef.current = undefined;
     },
     handleTriggerMouseEnter = function handleTriggerMouseEnter() {
       cancelScheduledClose();
@@ -338,15 +344,19 @@ const TagsCell = function TagsCell({
     handleTriggerKeyDown = function handleTriggerKeyDown(
       event: React.KeyboardEvent<HTMLButtonElement>,
     ) {
-      if (event.key === "Tab" && !event.shiftKey && isOpen) {
-        const firstButton =
-          popoverRef.current?.querySelector<HTMLButtonElement>("button");
-
-        if (firstButton) {
-          event.preventDefault();
-          firstButton.focus();
-        }
+      if (!(event.key === "Tab" && !event.shiftKey && isOpen)) {
+        return;
       }
+
+      const firstButton =
+        popoverRef.current?.querySelector<HTMLButtonElement>("button");
+
+      if (!firstButton) {
+        return;
+      }
+
+      event.preventDefault();
+      firstButton.focus();
     },
     handlePopoverFocus = function handlePopoverFocus() {
       cancelScheduledClose();

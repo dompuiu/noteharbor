@@ -74,7 +74,8 @@ let enterNameKey = function enterNameKey({
     preventDefault: () => void,
     blur: () => void,
   ) {
-    act(() => result.current.editing.changeName("   "));
+    // eslint-disable-next-line eslint/no-magic-numbers -- Fixed-width blank input.
+    act(() => result.current.editing.changeName(" ".repeat(3)));
     enterNameKey({
       currentTarget: { blur },
       key: "Enter",

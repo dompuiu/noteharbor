@@ -112,13 +112,17 @@ const initialShowcaseId = function initialShowcaseId(
     const [preparedTreeQueryKey, setPreparedTreeQueryKey] = useState<
       string | undefined
     >(undefined);
-    if (preparedTreeQueryKey !== treeQueryKey) {
-      setPreparedTreeQueryKey(treeQueryKey);
-      if (treeQueryKey != undefined) {
-        setTree({ choices: [], error: "", status: "loading" });
-        setParentId(undefined);
-      }
+    if (preparedTreeQueryKey === treeQueryKey) {
+      return;
     }
+
+    setPreparedTreeQueryKey(treeQueryKey);
+    if (treeQueryKey == undefined) {
+      return;
+    }
+
+    setTree({ choices: [], error: "", status: "loading" });
+    setParentId(undefined);
   },
   ShowcaseDuplicateDialogActions = function ShowcaseDuplicateDialogActions({
     busy,

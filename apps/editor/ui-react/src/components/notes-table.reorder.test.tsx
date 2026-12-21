@@ -157,7 +157,7 @@ const ROW_HEIGHT = 43,
   ): HTMLTableRowElement[] {
     return [
       ...container.querySelectorAll<HTMLTableRowElement>(
-        "tbody tr.table-row-link",
+        ":scope tbody tr.table-row-link",
       ),
     ];
   },
@@ -316,7 +316,7 @@ const ROW_HEIGHT = 43,
     expect(preview?.tagName).toBe("TABLE");
     expect(preview?.getAttribute("aria-hidden")).toBe("true");
     expect(preview?.querySelector("colgroup")).not.toBeNull();
-    expect(preview?.querySelectorAll("tbody tr")).toHaveLength(1);
+    expect(preview?.querySelectorAll(":scope tbody tr")).toHaveLength(1);
     expect(preview?.textContent).toContain("AAAA");
   },
   expectDragPreviewImage = function expectDragPreviewImage(
@@ -426,9 +426,9 @@ const ROW_HEIGHT = 43,
     container: HTMLElement,
     labels: string[],
   ) {
-    const rows = [...container.querySelectorAll("tbody tr.table-row-link")].map(
-      (row) => row.textContent,
-    );
+    const rows = [
+      ...container.querySelectorAll(":scope tbody tr.table-row-link"),
+    ].map((row) => row.textContent);
 
     for (const [index, label] of labels.entries()) {
       expect(rows[index]).toContain(label);

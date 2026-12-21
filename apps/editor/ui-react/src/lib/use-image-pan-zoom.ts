@@ -516,14 +516,25 @@ const useImagePanZoom = function useImagePanZoom({
     // A modified arrow moves the plate by a fraction of the overflow on that
     // Axis, so the step gets shorter near an edge.
     panStep = function panStep(direction: Direction): void {
-      if (direction === "left") {
-        panBy(overflowX * PAN_OVERFLOW_FRACTION, 0);
-      } else if (direction === "right") {
-        panBy(-overflowX * PAN_OVERFLOW_FRACTION, 0);
-      } else if (direction === "up") {
-        panBy(0, overflowY * PAN_OVERFLOW_FRACTION);
-      } else {
-        panBy(0, -overflowY * PAN_OVERFLOW_FRACTION);
+      switch (direction) {
+        case "left": {
+          panBy(overflowX * PAN_OVERFLOW_FRACTION, 0);
+
+          break;
+        }
+        case "right": {
+          panBy(-overflowX * PAN_OVERFLOW_FRACTION, 0);
+
+          break;
+        }
+        case "up": {
+          panBy(0, overflowY * PAN_OVERFLOW_FRACTION);
+
+          break;
+        }
+        default: {
+          panBy(0, -overflowY * PAN_OVERFLOW_FRACTION);
+        }
       }
     },
     onImagePointerDown = function onImagePointerDown(

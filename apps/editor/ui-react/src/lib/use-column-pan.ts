@@ -147,10 +147,12 @@ const useColumnPan = function useColumnPan({
     resetColumnScroll = function resetColumnScroll(): void {
       const scroller = scrollRef.current;
 
-      if (scroller) {
-        scroller.scrollLeft = 0;
-        syncColumnScroll(scroller);
+      if (!scroller) {
+        return;
       }
+
+      scroller.scrollLeft = 0;
+      syncColumnScroll(scroller);
     },
     handleColumnPanPointerDown = function handleColumnPanPointerDown(
       event: ReactPointerEvent<HTMLDivElement>,

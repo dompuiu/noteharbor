@@ -311,7 +311,7 @@ const ROW_HEIGHT = 43,
 
     await waitFor(() => {
       const row = [
-        ...container.querySelectorAll("tbody tr.table-row-link"),
+        ...container.querySelectorAll(":scope tbody tr.table-row-link"),
       ].find((entry) => entry.textContent.includes("AAAA"));
 
       expect(row).toBeDefined();

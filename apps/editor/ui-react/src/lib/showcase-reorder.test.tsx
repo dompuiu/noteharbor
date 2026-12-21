@@ -349,13 +349,15 @@ const rect = function rect({
   scrollableScroller = function scrollableScroller() {
     const scrollBy = vi.fn(),
       scroller = document.createElement("div");
-    Object.defineProperty(scroller, "scrollHeight", {
-      configurable: true,
-      value: 500,
-    });
-    Object.defineProperty(scroller, "clientHeight", {
-      configurable: true,
-      value: 100,
+    Object.defineProperties(scroller, {
+      clientHeight: {
+        configurable: true,
+        value: 100,
+      },
+      scrollHeight: {
+        configurable: true,
+        value: 500,
+      },
     });
     scroller.style.overflowY = "auto";
     scroller.scrollBy = scrollBy;
@@ -451,7 +453,7 @@ const rect = function rect({
     registerCleanup: (cleanup: () => void) => void,
   ): void {
     registerCleanup(() => {
-      document.body.innerHTML = "";
+      document.body.replaceChildren();
       if (originalScrollHeight) {
         Object.defineProperty(
           document.documentElement,

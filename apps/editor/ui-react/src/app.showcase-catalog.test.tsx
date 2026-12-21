@@ -337,7 +337,7 @@ let layoutGroup = function layoutGroup() {
     expect(container.querySelector(".showcase-filter-bar")).not.toBeNull();
     expect(
       container.querySelector(
-        ".showcase-filter-bar .showcase-photo-size-control",
+        ":scope .showcase-filter-bar .showcase-photo-size-control",
       ),
     ).not.toBeNull();
     expect(
@@ -433,7 +433,7 @@ let layoutGroup = function layoutGroup() {
     expect(container.querySelector(".showcase-filter-bar")).not.toBeNull();
     expect(
       container.querySelector(
-        ".showcase-filter-bar .showcase-photo-size-control",
+        ":scope .showcase-filter-bar .showcase-photo-size-control",
       ),
     ).not.toBeNull();
     expect(
@@ -494,7 +494,7 @@ let layoutGroup = function layoutGroup() {
       );
       expect(
         view.container.querySelector(
-          ".showcase-catalog-cell .showcase-card--rail",
+          ":scope .showcase-catalog-cell .showcase-card--rail",
         ),
       ).not.toBeNull();
       expect(localStorage.getItem("noteharbor.showcaseCatalogLayout")).toBe(
@@ -516,7 +516,7 @@ let layoutGroup = function layoutGroup() {
     ).toBeChecked();
     expect(
       reloaded.container.querySelector(
-        ".showcase-catalog-cell .showcase-card--labels",
+        ":scope .showcase-catalog-cell .showcase-card--labels",
       ),
     ).not.toBeNull();
   },
@@ -667,7 +667,9 @@ let layoutGroup = function layoutGroup() {
       "10 lei · 1921",
     ]);
     expect(
-      container.querySelector(".showcase-catalog-cell .showcase-card-caption"),
+      container.querySelector(
+        ":scope .showcase-catalog-cell .showcase-card-caption",
+      ),
     ).toBeNull();
     // Unseen: the neutral well and the whole card opening the finder.
     expect(
@@ -1734,11 +1736,13 @@ describe("the catalog card layouts", () => {
 
       expect(
         container.querySelector(
-          ".showcase-catalog-cell .showcase-card--labels",
+          ":scope .showcase-catalog-cell .showcase-card--labels",
         ),
       ).not.toBeNull();
       expect(
-        container.querySelector(".showcase-catalog-cell .showcase-card--rail"),
+        container.querySelector(
+          ":scope .showcase-catalog-cell .showcase-card--rail",
+        ),
       ).toBeNull();
     });
   });
@@ -1846,10 +1850,10 @@ describe("the catalog card layouts", () => {
         ]);
 
         expect(
-          container.querySelector(".showcase-catalog-grade b"),
+          container.querySelector(":scope .showcase-catalog-grade b"),
         ).toHaveTextContent("66");
         expect(
-          container.querySelector(".showcase-catalog-grade span"),
+          container.querySelector(":scope .showcase-catalog-grade span"),
         ).toHaveTextContent("PMG");
 
         await user.click(
@@ -1857,7 +1861,7 @@ describe("the catalog card layouts", () => {
         );
 
         expect(
-          container.querySelector(".showcase-catalog-grade--rail b"),
+          container.querySelector(":scope .showcase-catalog-grade--rail b"),
         ).toHaveTextContent("66");
       }
     });

@@ -85,7 +85,7 @@ const OUT_OF_RANGE_CURSOR_INDEX = 99,
     registerCleanup: (cleanup: () => void) => void,
   ): void {
     registerCleanup(() => {
-      document.body.innerHTML = "";
+      document.body.replaceChildren();
     });
     localStorage.clear();
   };

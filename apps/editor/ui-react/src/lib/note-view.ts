@@ -255,7 +255,7 @@ let {
     rawFilterValue: unknown,
     options: FilterValueOptions = {},
   ): boolean {
-    const normalizedNoteValue = String(noteValue).toLowerCase(),
+    const normalizedNoteValue = noteValue.toLowerCase(),
       matchMode = options.matchMode ?? "includes",
       filters = parseFilterValues(rawFilterValue, options);
 
@@ -452,19 +452,23 @@ let {
     term,
   }: MarkTermMatchesOptions): void {
     for (const column of searchColumns) {
-      if (columnSearchMatches(note, column, term)) {
-        addMark(marks, column.key, term);
+      if (!columnSearchMatches(note, column, term)) {
+        continue;
+      }
 
-        // Find asks for the normalised spelling too: `2300` finds
-        // `2,300`, and a row tinted with no visible mark reads as a bug.
-        // Filters keep their existing raw-term marks.
-        if (normalized && column.normalize) {
-          const normalizedTerm = String(column.normalize(term)).trim();
+      addMark(marks, column.key, term);
 
-          if (normalizedTerm && normalizedTerm !== term) {
-            addMark(marks, column.key, normalizedTerm);
-          }
-        }
+      // Find asks for the normalised spelling too: `2300` finds
+      // `2,300`, and a row tinted with no visible mark reads as a bug.
+      // Filters keep their existing raw-term marks.
+      if (!normalized || !column.normalize) {
+        continue;
+      }
+
+      const normalizedTerm = String(column.normalize(term)).trim();
+
+      if (normalizedTerm && normalizedTerm !== term) {
+        addMark(marks, column.key, normalizedTerm);
       }
     }
   },

@@ -43,10 +43,12 @@ const useResetDetailsOnKeyChange = function useResetDetailsOnKeyChange(
     // A reload replaces every row, so a detail cached from the old list may be
     // Stale and its request marker would suppress the new one.
     const [previousResetKey, setPreviousResetKey] = useState(resetKey);
-    if (previousResetKey !== resetKey) {
-      setPreviousResetKey(resetKey);
-      setNoteDetails(new Map());
+    if (previousResetKey === resetKey) {
+      return;
     }
+
+    setPreviousResetKey(resetKey);
+    setNoteDetails(new Map());
   },
   mergeSlideshowNotes = function mergeSlideshowNotes(
     noteDetails: Map<number, Note>,

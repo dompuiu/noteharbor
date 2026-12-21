@@ -46,13 +46,14 @@ const collectShowcasePreviewNotes = function collectShowcasePreviewNotes(
           continue;
         }
 
-        if (node.node_type === "grouping" || node.node_type === "category") {
-          if (countNoteNodes([node]) === 0) {
-            continue;
-          }
-          walk(node.children);
+        if (!(node.node_type === "grouping" || node.node_type === "category")) {
           continue;
         }
+
+        if (countNoteNodes([node]) === 0) {
+          continue;
+        }
+        walk(node.children);
       }
     };
 
@@ -163,7 +164,7 @@ const collectShowcasePreviewNotes = function collectShowcasePreviewNotes(
       return undefined;
     }
 
-    const [rawId, rawKind] = value.split(":");
+    const [rawId, rawKind] = value.split(":", 2);
 
     if (rawKind !== "front" && rawKind !== "back") {
       return undefined;

@@ -167,16 +167,18 @@ const useNotesState = function useNotesState({
         undefined,
       );
 
-    if (preparedLoadKey !== loadKey) {
-      setPreparedLoadKey(loadKey);
-      if (!loadingCollections) {
-        if (!Number.isInteger(collectionId)) {
-          setLoading(false);
-          setNotes([]);
-        } else {
-          setLoading(true);
-          setLoadError("");
-        }
+    if (preparedLoadKey === loadKey) {
+      return;
+    }
+
+    setPreparedLoadKey(loadKey);
+    if (!loadingCollections) {
+      if (!Number.isInteger(collectionId)) {
+        setLoading(false);
+        setNotes([]);
+      } else {
+        setLoading(true);
+        setLoadError("");
       }
     }
   },

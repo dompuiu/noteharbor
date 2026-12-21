@@ -414,27 +414,31 @@ const useTableReorder = function useTableReorder({
       // A newer keyboard move queued while this save was in flight owns the
       // List now; its save will adopt the server's echo instead.
       if (
-        notesCollectionIdRef.current === ownerCollectionId &&
-        !pendingReorderRef.current
+        notesCollectionIdRef.current !== ownerCollectionId ||
+        pendingReorderRef.current
       ) {
-        notesRef.current = notes;
-        setNotes(notes);
-        recordCommittedReorder(notes, previousNotes, {
-          offerUndo,
-          positionNoteId,
-        });
+        return;
       }
+
+      notesRef.current = notes;
+      setNotes(notes);
+      recordCommittedReorder(notes, previousNotes, {
+        offerUndo,
+        positionNoteId,
+      });
     },
     rollbackPersistedNotes = function rollbackPersistedNotes(
       ownerCollectionId: number,
       previousNotes: Note[],
       reorderError: unknown,
     ): void {
-      if (notesCollectionIdRef.current === ownerCollectionId) {
-        notesRef.current = previousNotes;
-        setNotes(previousNotes);
-        setActionError((reorderError as ApiError).message);
+      if (notesCollectionIdRef.current !== ownerCollectionId) {
+        return;
       }
+
+      notesRef.current = previousNotes;
+      setNotes(previousNotes);
+      setActionError((reorderError as ApiError).message);
     },
     finishPendingSave = async function finishPendingSave(
       pending: PendingReorder,

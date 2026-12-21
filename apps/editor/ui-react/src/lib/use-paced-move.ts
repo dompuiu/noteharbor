@@ -14,10 +14,12 @@ import { useEffect, useRef, useState } from "react";
 const clearMoveTimer = function clearMoveTimer(timerRef: {
     current: ReturnType<typeof setTimeout> | undefined;
   }): void {
-    if (timerRef.current) {
-      clearTimeout(timerRef.current);
-      timerRef.current = undefined;
+    if (!timerRef.current) {
+      return;
     }
+
+    clearTimeout(timerRef.current);
+    timerRef.current = undefined;
   },
   flushPendingMove = function flushPendingMove(
     moveTimerRef: { current: ReturnType<typeof setTimeout> | undefined },
@@ -106,10 +108,12 @@ const clearMoveTimer = function clearMoveTimer(timerRef: {
           let cancelPendingMove = function cancelPendingMove(): void {
             pendingMoveRef.current = undefined;
 
-            if (moveTimerRef.current) {
-              clearTimeout(moveTimerRef.current);
-              moveTimerRef.current = undefined;
+            if (!moveTimerRef.current) {
+              return;
             }
+
+            clearTimeout(moveTimerRef.current);
+            moveTimerRef.current = undefined;
           };
 
           useEffect(

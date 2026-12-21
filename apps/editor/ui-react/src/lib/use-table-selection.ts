@@ -35,10 +35,12 @@ const pruneSelectedIds = function pruneSelectedIds(
     setSelectedIds: Dispatch<SetStateAction<number[]>>,
   ) {
     const [previousNotes, setPreviousNotes] = useState(notes);
-    if (previousNotes !== notes) {
-      setPreviousNotes(notes);
-      setSelectedIds((current) => pruneSelectedIds(current, notes));
+    if (previousNotes === notes) {
+      return;
     }
+
+    setPreviousNotes(notes);
+    setSelectedIds((current) => pruneSelectedIds(current, notes));
   },
   useTableSelection = function useTableSelection({
     notes,

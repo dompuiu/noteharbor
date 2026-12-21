@@ -152,6 +152,7 @@ let useTableSelectionAndScrollReset = function useTableSelectionAndScrollReset({
     // The note is looked up instead of focused at request time because a
     // Create appends it and a delete removes a neighbour, and neither is in
     // The list on the render that started the request.
+    // eslint-disable-next-line eslint/max-statements -- Early-return guard adds a statement.
     const landDeferredFocus = useEffectEvent(() => {
       const noteId = deferredRowFocusNoteIdRef.current;
 
@@ -172,10 +173,12 @@ let useTableSelectionAndScrollReset = function useTableSelectionAndScrollReset({
       // A delete that emptied the view asked for the anchor, but the editor
       // Overlay was still mounted (and inert) when it made the request; land it
       // Now that the list has settled.
-      if (deferredAnchorFocusRef.current) {
-        deferredAnchorFocusRef.current = false;
-        focusTableAnchor();
+      if (!deferredAnchorFocusRef.current) {
+        return;
       }
+
+      deferredAnchorFocusRef.current = false;
+      focusTableAnchor();
     });
 
     useEffect(() => {
@@ -263,11 +266,13 @@ let useTableSelectionAndScrollReset = function useTableSelectionAndScrollReset({
     slideshowRouteActive,
   }: UseTableFocusGlueOptions) {
     const restoreSlideshowFocus = useEffectEvent(() => {
-      if (!slideshowRouteActive && focusRestoreNoteIdRef.current != undefined) {
-        const noteId = focusRestoreNoteIdRef.current;
-        focusRestoreNoteIdRef.current = undefined;
-        focusRowByNoteId(noteId);
+      if (slideshowRouteActive || focusRestoreNoteIdRef.current == undefined) {
+        return;
       }
+
+      const noteId = focusRestoreNoteIdRef.current;
+      focusRestoreNoteIdRef.current = undefined;
+      focusRowByNoteId(noteId);
     });
 
     useEffect(() => {

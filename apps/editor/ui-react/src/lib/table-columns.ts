@@ -220,9 +220,9 @@ const addThousandsSeparators = function addThousandsSeparators(
     return columnsVisibleIn(dataColumns, visibleColumnKeys);
   },
   /**
-   * Column keys are dynamic (they come from the table model), so read the wire
-   * shape through one string-keyed view instead of repeating the cast.
-   */
+  Column keys are dynamic (they come from the table model), so read the wire
+  shape through one string-keyed view instead of repeating the cast.
+  */
   noteField = function noteField(note: Note, key: string): unknown {
     return (note as unknown as Record<string, unknown>)[key];
   },

@@ -349,7 +349,7 @@ let {
 
     if (
       createReferenceId &&
-      !notes.some((note) => note.id === createReferenceId)
+      notes.every((note) => note.id !== createReferenceId)
     ) {
       navigateToTableRoute({ kind: "create" }, { replace: true });
     }
@@ -359,7 +359,7 @@ let {
     notes: Note[],
     navigateToTableRoute: SlideshowSyncContext["navigateToTableRoute"],
   ): void {
-    if (!notes.some((note) => note.id === currentRoute.noteId)) {
+    if (notes.every((note) => note.id !== currentRoute.noteId)) {
       navigateToTableRoute(emptyTableRoute(), { replace: true });
     }
   },

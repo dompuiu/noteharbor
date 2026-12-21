@@ -36,7 +36,7 @@ const useFloatingList = function useFloatingList(
       setPosition(floatingListLayout(element, contentHeight));
     };
     update();
-    window.addEventListener("scroll", update, true);
+    window.addEventListener("scroll", update, { capture: true });
     window.addEventListener("resize", update);
     return () => {
       window.removeEventListener("scroll", update, true);

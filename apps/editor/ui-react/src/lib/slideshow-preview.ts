@@ -97,7 +97,7 @@ const fileNameFromPath = function fileNameFromPath(
     path: string | undefined,
   ): string {
     const segments = String(path ?? "")
-        .split(/[?#]/)[0]
+        .split(/[?#]/, 1)[0]
         .split("/")
         .filter(Boolean),
       name = segments.at(-1) ?? "";
@@ -192,7 +192,7 @@ const fileNameFromPath = function fileNameFromPath(
       return mappedName;
     }
 
-    return String(collectionName).trim();
+    return collectionName.trim();
   },
   // The flattened image sequence the popover pages through: front/back for every
   // Note, in slide order. It is only built while a preview is open: a walk over

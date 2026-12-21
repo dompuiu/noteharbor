@@ -55,7 +55,8 @@ describe("useNamedRecordsEditing validation", () => {
 
     const { result } = setup();
 
-    act(() => result.current.setDraftName("   "));
+    // eslint-disable-next-line eslint/no-magic-numbers -- Fixed-width blank input.
+    act(() => result.current.setDraftName(" ".repeat(3)));
     await act(async () => {
       await result.current.commitEdit(records[0]);
     });

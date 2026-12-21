@@ -116,10 +116,12 @@ let { getTags, updateNotesOwned, updateNotesTags } = apiModule,
     tagFetchKey: string | undefined,
   ): void {
     setPreviousTagFetchKey(tagFetchKey);
-    if (tagFetchKey != undefined) {
-      setTagVocabularyLoading(true);
-      setTagVocabularyError("");
+    if (tagFetchKey == undefined) {
+      return;
     }
+
+    setTagVocabularyLoading(true);
+    setTagVocabularyError("");
   },
   useBulkNoteEditingState = function useBulkNoteEditingState({
     collectionId,
@@ -195,12 +197,14 @@ let { getTags, updateNotesOwned, updateNotesTags } = apiModule,
           }
         })
         .catch((fetchError) => {
-          if (active) {
-            // The panel merges the selection's own Tags in, so a failed fetch
-            // Degrades the suggestions instead of blocking the edit.
-            setTagVocabulary([]);
-            setTagVocabularyError(errorMessage(fetchError));
+          if (!active) {
+            return;
           }
+
+          // The panel merges the selection's own Tags in, so a failed fetch
+          // Degrades the suggestions instead of blocking the edit.
+          setTagVocabulary([]);
+          setTagVocabularyError(errorMessage(fetchError));
         })
         .finally(() => {
           if (active) {

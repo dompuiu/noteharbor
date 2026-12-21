@@ -161,10 +161,12 @@ let { ArchiveGlyph, ImportGlyph } = archiveGlyphsModule,
         onFocus={dropHandlers.onFocus}
         onBlur={dropHandlers.onBlur}
         onKeyDown={(event) => {
-          if (event.key === "Enter" || event.key === " ") {
-            event.preventDefault();
-            openFilePicker();
+          if (!(event.key === "Enter" || event.key === " ")) {
+            return;
           }
+
+          event.preventDefault();
+          openFilePicker();
         }}
         role="button"
         tabIndex={0}

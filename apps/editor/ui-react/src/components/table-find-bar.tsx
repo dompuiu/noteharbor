@@ -132,13 +132,15 @@ const stepDirection = function stepDirection(shiftKey: boolean) {
           return;
         }
 
-        if (event.key === "Escape") {
-          event.preventDefault();
-          // The table's own Escape order starts with closing find, so stop the
-          // Press here rather than letting the window handler run it twice.
-          event.stopPropagation();
-          onClose();
+        if (event.key !== "Escape") {
+          return;
         }
+
+        event.preventDefault();
+        // The table's own Escape order starts with closing find, so stop the
+        // Press here rather than letting the window handler run it twice.
+        event.stopPropagation();
+        onClose();
       };
 
     if (trimmedQuery) {

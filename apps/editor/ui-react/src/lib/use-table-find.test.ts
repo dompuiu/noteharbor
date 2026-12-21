@@ -9,7 +9,7 @@ import useTableFind from "./use-table-find";
 let { dataColumns } = tableColumnsModule,
   { makeNote } = fixturesModule,
   setupTest = function setupTest(): void {
-    document.body.innerHTML = "";
+    document.body.replaceChildren();
   };
 
 // The third row is the only one whose denomination contains "alpha".

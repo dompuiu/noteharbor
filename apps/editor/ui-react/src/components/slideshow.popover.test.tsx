@@ -70,7 +70,7 @@ const FRONT_1 = "/api/images/notes/1/front-full.jpg?v=1",
   },
   zoomButton = function zoomButton(label: string): HTMLElement {
     return document.querySelector(
-      `[aria-label="${label}"]`,
+      `[aria-label="${CSS.escape(label)}"]`,
     ) as unknown as HTMLElement;
   },
   overlay = function overlay(): HTMLElement {
@@ -121,13 +121,15 @@ const FRONT_1 = "/api/images/notes/1/front-full.jpg?v=1",
       fitHeight: number;
     },
   ) {
-    Object.defineProperty(image, "naturalWidth", {
-      configurable: true,
-      value: naturalWidth,
-    });
-    Object.defineProperty(image, "naturalHeight", {
-      configurable: true,
-      value: naturalHeight,
+    Object.defineProperties(image, {
+      naturalHeight: {
+        configurable: true,
+        value: naturalHeight,
+      },
+      naturalWidth: {
+        configurable: true,
+        value: naturalWidth,
+      },
     });
     image.getBoundingClientRect = () =>
       box({ height: fitHeight, width: fitWidth });
@@ -571,7 +573,9 @@ const FRONT_1 = "/api/images/notes/1/front-full.jpg?v=1",
       screen.getByRole("img", { name: "1 leu - 100, Front" }),
     ).toBeInTheDocument();
     // The note label is the topbar's first line, with no eyebrow above it.
-    expect(dialog.querySelector(".image-popover-topbar .eyebrow")).toBeNull();
+    expect(
+      dialog.querySelector(":scope .image-popover-topbar .eyebrow"),
+    ).toBeNull();
 
     expect(announcer).toHaveAttribute("role", "status");
     expect(announcer).toHaveTextContent("1 leu - 100, Front, image 1 of 3");
@@ -818,13 +822,15 @@ describe("image popover image loading", () => {
     await runWithSetupModule(setupTest, async () => {
       const src = "/api/images/notes/9/front-full.jpg?v=1",
         warmed = preloadImage(src);
-      Object.defineProperty(warmed, "complete", {
-        configurable: true,
-        value: true,
-      });
-      Object.defineProperty(warmed, "naturalWidth", {
-        configurable: true,
-        value: 900,
+      Object.defineProperties(warmed, {
+        complete: {
+          configurable: true,
+          value: true,
+        },
+        naturalWidth: {
+          configurable: true,
+          value: 900,
+        },
       });
 
       render(

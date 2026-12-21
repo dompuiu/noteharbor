@@ -102,21 +102,25 @@ const ShowcaseItemMenu = function ShowcaseItemMenu({
             // Forward Tab moves into the photo's Show back control before the
             // Ownership footer, so Item actions always leads the card.
             if (
-              event.key === "Tab" &&
-              !event.shiftKey &&
-              !event.ctrlKey &&
-              !event.altKey &&
-              !event.metaKey
+              event.key !== "Tab" ||
+              event.shiftKey ||
+              event.ctrlKey ||
+              event.altKey ||
+              event.metaKey
             ) {
-              const flip = event.currentTarget
-                .closest(".showcase-catalog-cell")
-                ?.querySelector<HTMLElement>(".showcase-card-flip");
-
-              if (flip) {
-                event.preventDefault();
-                flip.focus();
-              }
+              return;
             }
+
+            const flip = event.currentTarget
+              .closest(".showcase-catalog-cell")
+              ?.querySelector<HTMLElement>(".showcase-card-flip");
+
+            if (!flip) {
+              return;
+            }
+
+            event.preventDefault();
+            flip.focus();
           }}
           title="Item actions"
           type="button"

@@ -35,13 +35,15 @@ let { fileNameFromPath } = slideshowPreviewModule,
   ): void {
     const latest = seq === context.requestSeqRef.current;
 
-    if (
+    if (!(
       seq > context.shownSeqRef.current &&
       (latest || context.keyHeldRef.current)
-    ) {
-      context.shownSeqRef.current = seq;
-      context.setDisplayedSrc(src || undefined);
+    )) {
+      return;
     }
+
+    context.shownSeqRef.current = seq;
+    context.setDisplayedSrc(src || undefined);
   },
   probeImageSource = function probeImageSource(
     src: string,

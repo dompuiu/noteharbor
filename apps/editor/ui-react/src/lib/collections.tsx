@@ -106,13 +106,15 @@ const CollectionsContext = createContext<CollectionsContextValue | undefined>(
       connectionFailureVersionRef = useRef(0);
     {
       let markDisconnected = function markDisconnected(reason: unknown): void {
-        if (
+        if (!(
           isConnectionReason(reason) &&
           (reason === "server" || reason === "database")
-        ) {
-          connectionFailureVersionRef.current += 1;
-          setConnectionLostReason(reason);
+        )) {
+          return;
         }
+
+        connectionFailureVersionRef.current += 1;
+        setConnectionLostReason(reason);
       };
 
       return {

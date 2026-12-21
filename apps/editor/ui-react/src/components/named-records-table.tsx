@@ -199,11 +199,13 @@ let { nextFocusIndex, pageRowCount, placeholderSide, showsEmptyRow } =
     let focusRow = function focusRow(id: number) {
         const element = rowRefs.current.get(id);
 
-        if (element) {
-          element.focus();
-          focusedIdRef.current = id;
-          setFocusedId(id);
+        if (!element) {
+          return;
         }
+
+        element.focus();
+        focusedIdRef.current = id;
+        setFocusedId(id);
       },
       clearCursor = function clearCursor() {
         focusedIdRef.current = undefined;

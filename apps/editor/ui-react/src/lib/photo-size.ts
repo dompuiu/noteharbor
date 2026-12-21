@@ -111,15 +111,18 @@ const SHOWCASE_PHOTO_SIZE_STORAGE_KEY = "noteharbor.showcasePhotoSize",
           if (cancelled) {
             return;
           }
+          if (value == undefined) {
+            return;
+          }
+
           // A change made before hydration finished wins over the stored value.
-          if (value != undefined) {
-            const normalized = normalizePhotoSize(value);
-            if (
-              photoSizeRef.current === initialPhotoSizeRef.current &&
-              normalized !== photoSizeRef.current
-            ) {
-              setPhotoSize(normalized);
-            }
+          const normalized = normalizePhotoSize(value);
+
+          if (
+            photoSizeRef.current === initialPhotoSizeRef.current &&
+            normalized !== photoSizeRef.current
+          ) {
+            setPhotoSize(normalized);
           }
         })
         .catch(() => {})

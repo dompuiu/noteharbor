@@ -324,11 +324,11 @@ const { ROW_HEIGHT } = vi.hoisted(() => ({ ROW_HEIGHT: 43 }));
       function assertSavedColumnPayloadShape(): void {
         const savedState = readSavedTableState(1);
 
-        expect(Object.keys(savedState).sort()).toStrictEqual([
-          "sortDirection",
-          "sortKey",
-          "visibleColumnKeys",
-        ]);
+        expect(
+          Object.keys(savedState).sort(
+            (left, right) => Number(left > right) - Number(left < right),
+          ),
+        ).toStrictEqual(["sortDirection", "sortKey", "visibleColumnKeys"]);
       },
     hideSerialInFirstCollection = async function hideSerialInFirstCollection() {
       let { rerender } = renderTable(1),

@@ -467,12 +467,14 @@ function list() {
 
 function requireCleanTree() {
   const dirty = git("status", "--porcelain", "--untracked-files=no");
-  if (dirty !== "") {
-    console.error(
-      "gate-drill: the tree has tracked changes; commit or stash them first.",
-    );
-    process.exit(1);
+  if (dirty === "") {
+    return;
   }
+
+  console.error(
+    "gate-drill: the tree has tracked changes; commit or stash them first.",
+  );
+  process.exit(1);
 }
 
 function requireHooks() {
@@ -482,13 +484,15 @@ function requireHooks() {
   } catch {
     hooks = "";
   }
-  if (hooks !== ".githooks") {
-    console.error(
-      "gate-drill: Git is not running the committed hooks; run " +
-        "`pnpm install` (or `node scripts/install-hooks.js`) first.",
-    );
-    process.exit(1);
+  if (hooks === ".githooks") {
+    return;
   }
+
+  console.error(
+    "gate-drill: Git is not running the committed hooks; run " +
+      "`pnpm install` (or `node scripts/install-hooks.js`) first.",
+  );
+  process.exit(1);
 }
 
 /**
@@ -526,13 +530,15 @@ function findCase(name) {
 
 function requireNoState() {
   const state = readState();
-  if (state) {
-    console.error(
-      `gate-drill: '${state.case}' is still applied; run ` +
-        "`node scripts/gate-drill.js reset` first.",
-    );
-    process.exit(1);
+  if (!state) {
+    return;
   }
+
+  console.error(
+    `gate-drill: '${state.case}' is still applied; run ` +
+      "`node scripts/gate-drill.js reset` first.",
+  );
+  process.exit(1);
 }
 
 /**
@@ -558,10 +564,12 @@ function applyMutation(item, source) {
  * @returns {void}
  */
 function requireChanged(source, next) {
-  if (next === source) {
-    console.error("gate-drill: the case changed nothing; the anchor is stale.");
-    process.exit(1);
+  if (next !== source) {
+    return;
   }
+
+  console.error("gate-drill: the case changed nothing; the anchor is stale.");
+  process.exit(1);
 }
 
 /**

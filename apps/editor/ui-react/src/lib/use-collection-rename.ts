@@ -40,10 +40,12 @@ const useRenameFieldFocus = function useRenameFieldFocus(
 
       const field = fieldRef.current;
 
-      if (field) {
-        field.focus();
-        field.select();
+      if (!field) {
+        return;
       }
+
+      field.focus();
+      field.select();
     }, [active, fieldRef]);
   },
   useRestoreTitleFocus = function useRestoreTitleFocus(
@@ -73,10 +75,12 @@ const useRenameFieldFocus = function useRenameFieldFocus(
     // Collection that was on screen.
     const [renderedCollectionId, setRenderedCollectionId] =
       useState(collectionId);
-    if (renderedCollectionId !== collectionId) {
-      setRenderedCollectionId(collectionId);
-      resetCollectionForm();
+    if (renderedCollectionId === collectionId) {
+      return;
     }
+
+    setRenderedCollectionId(collectionId);
+    resetCollectionForm();
   },
   // The heading's own state: the inline rename draft, the new-collection form
   // And their focus hand-offs. The screen under it only renders what this
@@ -130,11 +134,13 @@ const useRenameFieldFocus = function useRenameFieldFocus(
       handleNewCollectionNameKeyDown = function handleNewCollectionNameKeyDown(
         event: ReactKeyboardEvent<HTMLInputElement>,
       ) {
-        if (event.key === "Escape") {
-          event.preventDefault();
-          event.stopPropagation();
-          onCancelNewCollection?.();
+        if (event.key !== "Escape") {
+          return;
         }
+
+        event.preventDefault();
+        event.stopPropagation();
+        onCancelNewCollection?.();
       },
       startCollectionRename = function startCollectionRename() {
         if (!collection || !onRenameCollection) {
@@ -204,11 +210,13 @@ const useRenameFieldFocus = function useRenameFieldFocus(
       handleCollectionRenameKeyDown = function handleCollectionRenameKeyDown(
         event: ReactKeyboardEvent<HTMLInputElement>,
       ) {
-        if (event.key === "Escape") {
-          event.preventDefault();
-          event.stopPropagation();
-          cancelCollectionRename();
+        if (event.key !== "Escape") {
+          return;
         }
+
+        event.preventDefault();
+        event.stopPropagation();
+        cancelCollectionRename();
       },
       handleDeleteCollectionAction =
         async function handleDeleteCollectionAction() {

@@ -387,10 +387,12 @@ const useNoteScrape = function useNoteScrape({
         return scrapeBrowserAvailable.current;
       },
     clearScrapeBrowserPollTimer = function clearScrapeBrowserPollTimer(): void {
-      if (scrapeBrowserPollTimer.current) {
-        clearTimeout(scrapeBrowserPollTimer.current);
-        scrapeBrowserPollTimer.current = undefined;
+      if (!scrapeBrowserPollTimer.current) {
+        return;
       }
+
+      clearTimeout(scrapeBrowserPollTimer.current);
+      scrapeBrowserPollTimer.current = undefined;
     },
     pollForScrapeBrowserAvailability =
       async function pollForScrapeBrowserAvailability(

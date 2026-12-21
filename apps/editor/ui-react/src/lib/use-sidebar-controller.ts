@@ -640,12 +640,14 @@ const useSidebarController = function useSidebarController({
       // A failed request leaves the order unchanged, so no rebuild will consume
       // The parked focus; report it and drop the parked row before a later
       // Update steals focus.
-      if (landed !== true) {
-        pendingMoveFocusRef.current = undefined;
+      if (landed === true) {
+        return;
+      }
 
-        if (landed === false) {
-          reportReorderFailure(scope, id);
-        }
+      pendingMoveFocusRef.current = undefined;
+
+      if (landed === false) {
+        reportReorderFailure(scope, id);
       }
     },
     // Commit a drop by handing the new id order to the provider. The sidebar
@@ -871,7 +873,9 @@ const useSidebarController = function useSidebarController({
       clearDrag();
     };
 
-    document.addEventListener("pointerdown", handlePointerDown, true);
+    document.addEventListener("pointerdown", handlePointerDown, {
+      capture: true,
+    });
     return () =>
       document.removeEventListener("pointerdown", handlePointerDown, true);
   }, [dragActive]);

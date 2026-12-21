@@ -955,6 +955,7 @@ let { HighlightMatch, rankTagSuggestions } = tagsFieldModule,
 
     return { hiddenChipUnits, visibleChipUnits };
   },
+  // eslint-disable-next-line eslint/max-statements -- Early-return guard adds a statement.
   useFilterBarEffects = function useFilterBarEffects({
     defaultField,
     ref,
@@ -1013,7 +1014,7 @@ let { HighlightMatch, rankTagSuggestions } = tagsFieldModule,
       };
 
       updatePosition();
-      window.addEventListener("scroll", updatePosition, true);
+      window.addEventListener("scroll", updatePosition, { capture: true });
       window.addEventListener("resize", updatePosition);
       return () => {
         window.removeEventListener("scroll", updatePosition, true);
@@ -1059,13 +1060,17 @@ let { HighlightMatch, rankTagSuggestions } = tagsFieldModule,
     ]);
 
     const [previousFilterField, setPreviousFilterField] = useState(filterField);
-    if (previousFilterField !== filterField) {
-      setPreviousFilterField(filterField);
-      if (filterField !== tagsColumnKey) {
-        setTagSuggestionOpen(false);
-        setTagSuggestionIndex(-1);
-      }
+    if (previousFilterField === filterField) {
+      return;
     }
+
+    setPreviousFilterField(filterField);
+    if (filterField === tagsColumnKey) {
+      return;
+    }
+
+    setTagSuggestionOpen(false);
+    setTagSuggestionIndex(-1);
   },
   guardVisibleFilterField = function guardVisibleFilterField({
     defaultField,

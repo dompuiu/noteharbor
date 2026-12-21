@@ -200,7 +200,7 @@ const MISSING_NOTE_ID = 99,
     registerCleanup: (cleanup: () => void) => void,
   ): void {
     registerCleanup(() => {
-      document.body.innerHTML = "";
+      document.body.replaceChildren();
     });
   };
 

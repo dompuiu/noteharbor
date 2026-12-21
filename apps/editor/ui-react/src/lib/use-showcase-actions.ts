@@ -189,7 +189,7 @@ const useShowcaseActions = function useShowcaseActions(
     } = dialogs;
 
   let handleAddCategory = async function handleAddCategory(name: string) {
-      const trimmed = String(name).trim();
+      const trimmed = name.trim();
 
       if (!trimmed) {
         throw new Error("Category name is required.");
@@ -494,11 +494,13 @@ const useShowcaseActions = function useShowcaseActions(
       replaceServerNode(node);
       setActionError("");
 
-      if (target.node_type === "category") {
-        // The rename is already committed; a lagging pool must not read as one.
-        await refreshCategoryPool();
-        refreshShowcases?.().catch(() => {});
+      if (target.node_type !== "category") {
+        return;
       }
+
+      // The rename is already committed; a lagging pool must not read as one.
+      await refreshCategoryPool();
+      refreshShowcases?.().catch(() => {});
     },
     findEditShellNode = function findEditShellNode(): ShowcaseNode | undefined {
       if (editShellId == undefined) {

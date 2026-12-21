@@ -264,7 +264,7 @@ const AllNotesScreen = function AllNotesScreen() {
     let dropHiddenColumnFilters = function dropHiddenColumnFilters(
         key: string,
       ) {
-        if (!conditions.some((condition) => condition.field === key)) {
+        if (conditions.every((condition) => condition.field !== key)) {
           return;
         }
 

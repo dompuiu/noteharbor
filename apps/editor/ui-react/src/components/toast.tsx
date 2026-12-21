@@ -71,10 +71,12 @@ const TOAST_DURATION_MS = 4000,
       timerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
     let clearTimer = function clearTimer() {
-        if (timerRef.current) {
-          clearTimeout(timerRef.current);
-          timerRef.current = undefined;
+        if (!timerRef.current) {
+          return;
         }
+
+        clearTimeout(timerRef.current);
+        timerRef.current = undefined;
       },
       startTimer = function startTimer() {
         clearTimer();

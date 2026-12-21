@@ -191,7 +191,9 @@ let focusOpenedPanel = function focusOpenedPanel(
       setOpen(false);
 
       if (returnFocus) {
-        document.querySelector<HTMLElement>(`[id="${triggerId}"]`)?.focus();
+        document
+          .querySelector<HTMLElement>(`[id="${CSS.escape(triggerId)}"]`)
+          ?.focus();
       }
     };
   },

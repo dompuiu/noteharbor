@@ -158,7 +158,7 @@ const EDITED_NOTE_ID = 7,
   ): (string | undefined)[] {
     return Array.from(
       container.querySelectorAll(
-        '.sidebar-group[aria-labelledby="sidebar-group-showcases"] .sidebar-link-label',
+        ':scope .sidebar-group[aria-labelledby="sidebar-group-showcases"] .sidebar-link-label',
       ),
       (element) => element.textContent,
     );
@@ -168,7 +168,7 @@ const EDITED_NOTE_ID = 7,
   ): (string | undefined)[] {
     return Array.from(
       container.querySelectorAll(
-        '.sidebar-group[aria-labelledby="sidebar-group-catalog"] .sidebar-link-label',
+        ':scope .sidebar-group[aria-labelledby="sidebar-group-catalog"] .sidebar-link-label',
       ),
       (element) => element.textContent,
     );
@@ -188,7 +188,9 @@ const EDITED_NOTE_ID = 7,
     const groupLabel = requireElement(container.querySelector(`#${groupId}`));
 
     expect(groupLabel).toHaveTextContent(label);
-    expect(groupLabel.querySelector(".sidebar-group-ic svg")).not.toBeNull();
+    expect(
+      groupLabel.querySelector(":scope .sidebar-group-ic svg"),
+    ).not.toBeNull();
   },
   expectPinnedVersionFooter = function expectPinnedVersionFooter(
     container: Element,
@@ -1291,7 +1293,7 @@ describe("sidebar navigation groups", () => {
       // An extra icon in reorderable rows, not a replacement.
       expect(
         container.querySelectorAll(
-          ".sidebar-link .sidebar-ic:not(.sidebar-ic--grip) svg",
+          ":scope .sidebar-link .sidebar-ic:not(.sidebar-ic--grip) svg",
         ),
       ).toHaveLength(LINKS.length + 2);
       expect(newCollectionButton()).toBeInTheDocument();
@@ -1307,11 +1309,11 @@ describe("sidebar navigation groups", () => {
 
       expect(
         container.querySelectorAll(
-          ".sidebar-group-label .sidebar-group-ic svg",
+          ":scope .sidebar-group-label .sidebar-group-ic svg",
         ),
       ).toHaveLength(2);
       expect(
-        container.querySelectorAll(".sidebar-link .sidebar-group-ic"),
+        container.querySelectorAll(":scope .sidebar-link .sidebar-group-ic"),
       ).toHaveLength(0);
 
       expectGroupMarker(container, "sidebar-group-catalog", "Catalog");
