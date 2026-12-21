@@ -305,6 +305,27 @@ const ROW_HEIGHT = 43,
     expect(
       within(menu).getByRole("checkbox", { name: "Serial" }),
     ).toBeInTheDocument();
+  },
+  registerTestHooks = function registerTestHooks(): void {
+    beforeEach(() => {
+      vi.stubGlobal("ResizeObserver", FakeResizeObserver);
+      rectMock = vi
+        .spyOn(HTMLElement.prototype, "getBoundingClientRect")
+        .mockReturnValue({
+          bottom: 600,
+          height: 600,
+          left: 0,
+          right: 1000,
+          toJSON: () => ({}),
+          top: 0,
+          width: 1000,
+          x: 0,
+          y: 0,
+        });
+      vi.mocked(getNotes).mockResolvedValue({
+        notes: [makeNote({ denomination: "ZZTEST", display_order: 1, id: 1 })],
+      });
+    });
   };
 
 vi.mock("../lib/use-virtualizer", () => ({
@@ -332,27 +353,9 @@ class FakeResizeObserver {
 
 let rectMock: MockInstance<() => DOMRect>;
 
-beforeEach(() => {
-  vi.stubGlobal("ResizeObserver", FakeResizeObserver);
-  rectMock = vi
-    .spyOn(HTMLElement.prototype, "getBoundingClientRect")
-    .mockReturnValue({
-      bottom: 600,
-      height: 600,
-      left: 0,
-      right: 1000,
-      toJSON: () => ({}),
-      top: 0,
-      width: 1000,
-      x: 0,
-      y: 0,
-    });
-  vi.mocked(getNotes).mockResolvedValue({
-    notes: [makeNote({ denomination: "ZZTEST", display_order: 1, id: 1 })],
-  });
-});
-
 describe("notes table column keyboard panning", () => {
+  registerTestHooks();
+
   test("shift/ctrl/cmd + Left/Right jump to the first and last column", async () => {
     expect.hasAssertions();
 
@@ -464,6 +467,8 @@ describe("notes table column keyboard panning", () => {
 });
 
 describe("notes table column panning", () => {
+  registerTestHooks();
+
   test("dragging a row pans the table instead of selecting text", async () => {
     expect.hasAssertions();
 

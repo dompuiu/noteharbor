@@ -32,12 +32,12 @@ const installBridge = function installBridge(overrides = {}) {
     return JSON.parse(rawValue);
   };
 
-beforeEach(() => {
-  localStorage.clear();
-  delete globalThis.noteHarborDesktop;
-});
-
 describe("all notes table state", () => {
+  beforeEach(() => {
+    localStorage.clear();
+    delete globalThis.noteHarborDesktop;
+  });
+
   test("defaults to collection order with every column visible", () => {
     expect.hasAssertions();
     expect(loadAllNotesTableState()).toStrictEqual({

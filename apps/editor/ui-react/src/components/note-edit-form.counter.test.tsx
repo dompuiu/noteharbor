@@ -42,14 +42,14 @@ const notePayload = function notePayload(): Note {
     return result;
   };
 
-beforeEach(() => {
-  vi.clearAllMocks();
-  vi.mocked(getNote).mockResolvedValue({ note: notePayload() });
-  vi.mocked(getNotes).mockResolvedValue({ notes: [] });
-  vi.mocked(getTags).mockResolvedValue({ tags: [] });
-});
-
 describe("the note editor position counter", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.mocked(getNote).mockResolvedValue({ note: notePayload() });
+    vi.mocked(getNotes).mockResolvedValue({ notes: [] });
+    vi.mocked(getTags).mockResolvedValue({ tags: [] });
+  });
+
   test("sits in the header by default", async () => {
     expect.hasAssertions();
 

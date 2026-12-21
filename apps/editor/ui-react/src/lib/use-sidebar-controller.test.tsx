@@ -79,6 +79,16 @@ const OUT_OF_RANGE_CURSOR_INDEX = 99,
     });
     target.dispatchEvent(event);
     return event;
+  },
+  registerTestHooks = function registerTestHooks(): void {
+    beforeEach(() => {
+      localStorage.clear();
+    });
+
+    afterEach(() => {
+      document.body.innerHTML = "";
+      vi.restoreAllMocks();
+    });
   };
 
 type SidebarSetupResult = ReturnType<typeof setup>;
@@ -248,16 +258,9 @@ let setupWithFocusedPageButton = function setupWithFocusedPageButton(): {
     });
   };
 
-beforeEach(() => {
-  localStorage.clear();
-});
-
-afterEach(() => {
-  document.body.innerHTML = "";
-  vi.restoreAllMocks();
-});
-
 describe("useSidebarController cursor", () => {
+  registerTestHooks();
+
   test("opens once, navigates stops, and leaves with focus restoration", () => {
     expect.hasAssertions();
 
@@ -327,6 +330,8 @@ describe("useSidebarController cursor", () => {
 });
 
 describe("useSidebarController drag and reorder", () => {
+  registerTestHooks();
+
   test("starts drags, ignores other scopes, and leaves drop targets", () => {
     expect.hasAssertions();
 

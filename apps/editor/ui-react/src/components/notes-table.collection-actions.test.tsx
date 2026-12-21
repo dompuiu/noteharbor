@@ -249,169 +249,171 @@ class FakeResizeObserver {
   disconnect() {}
 }
 
-beforeEach(() => {
-  vi.clearAllMocks();
-  localStorage.clear();
-  vi.stubGlobal("ResizeObserver", FakeResizeObserver);
-  Object.defineProperty(HTMLElement.prototype, "scrollTo", {
-    configurable: true,
-    value: vi.fn(),
-    writable: true,
-  });
-  globalThis.matchMedia = vi.fn().mockReturnValue({
-    addEventListener: () => {},
-    addListener: () => {},
-    matches: false,
-    removeEventListener: () => {},
-    removeListener: () => {},
-    toJSON: () => ({}),
-  });
-  vi.mocked(getNotes).mockResolvedValue({
-    notes: [note(1, "AAAA"), note(2, "BBBB")],
-  });
-});
-
 describe("collection actions in the table header", () => {
-  test("the collection title renames in place", async () => {
-    expect.hasAssertions();
+  beforeEach(() => {
+    vi.clearAllMocks();
+    localStorage.clear();
+    vi.stubGlobal("ResizeObserver", FakeResizeObserver);
+    Object.defineProperty(HTMLElement.prototype, "scrollTo", {
+      configurable: true,
+      value: vi.fn(),
+      writable: true,
+    });
+    globalThis.matchMedia = vi.fn().mockReturnValue({
+      addEventListener: () => {},
+      addListener: () => {},
+      matches: false,
+      removeEventListener: () => {},
+      removeListener: () => {},
+      toJSON: () => ({}),
+    });
+    vi.mocked(getNotes).mockResolvedValue({
+      notes: [note(1, "AAAA"), note(2, "BBBB")],
+    });
+  });
 
-    const user = userEvent.setup(),
-      onRenameCollection = vi.fn().mockResolvedValue(undefined);
-    renderTable({ onRenameCollection });
+  describe("inline collection rename", () => {
+    test("the collection title renames in place", async () => {
+      expect.hasAssertions();
 
-    await clickRenameCollection(user);
-    await renameCollectionInPlace(user);
+      const user = userEvent.setup(),
+        onRenameCollection = vi.fn().mockResolvedValue(undefined);
+      renderTable({ onRenameCollection });
 
-    await waitFor(() =>
-      expect(onRenameCollection).toHaveBeenCalledWith("Renamed"),
-    );
-    await waitFor(() =>
+      await clickRenameCollection(user);
+      await renameCollectionInPlace(user);
+
+      await waitFor(() =>
+        expect(onRenameCollection).toHaveBeenCalledWith("Renamed"),
+      );
+      await waitFor(() =>
+        expect(
+          screen.queryByRole("textbox", { name: "Collection name" }),
+        ).not.toBeInTheDocument(),
+      );
+
+      expect(document.activeElement).toBe(
+        screen.getByRole("button", { name: "Rename collection: Test" }),
+      );
+    });
+
+    test("the inline rename commits from the Save button beside the name field", async () => {
+      expect.hasAssertions();
+
+      const user = userEvent.setup(),
+        onRenameCollection = vi.fn().mockResolvedValue(undefined);
+      renderTable({ onRenameCollection });
+
+      await clickRenameCollection(user);
+      await expectRenameSaveButtonForm(user);
+      await user.click(screen.getByRole("button", { name: "Save" }));
+
+      await waitFor(() =>
+        expect(onRenameCollection).toHaveBeenCalledWith("Renamed"),
+      );
+
       expect(
         screen.queryByRole("textbox", { name: "Collection name" }),
-      ).not.toBeInTheDocument(),
-    );
+      ).not.toBeInTheDocument();
+    });
 
-    expect(document.activeElement).toBe(
-      screen.getByRole("button", { name: "Rename collection: Test" }),
-    );
-  });
+    test("the inline rename's Cancel discards the draft without saving", async () => {
+      expect.hasAssertions();
 
-  test("the inline rename commits from the Save button beside the name field", async () => {
-    expect.hasAssertions();
+      const user = userEvent.setup(),
+        onRenameCollection = vi.fn();
+      renderTable({ onRenameCollection });
 
-    const user = userEvent.setup(),
-      onRenameCollection = vi.fn().mockResolvedValue(undefined);
-    renderTable({ onRenameCollection });
+      await user.click(
+        await screen.findByRole("button", { name: "Rename collection: Test" }),
+      );
+      await user.type(
+        screen.getByRole("textbox", { name: "Collection name" }),
+        "Changed",
+      );
+      await user.click(screen.getByRole("button", { name: "Cancel" }));
 
-    await clickRenameCollection(user);
-    await expectRenameSaveButtonForm(user);
-    await user.click(screen.getByRole("button", { name: "Save" }));
+      expect(onRenameCollection).not.toHaveBeenCalled();
+      expect(
+        screen.queryByRole("textbox", { name: "Collection name" }),
+      ).not.toBeInTheDocument();
 
-    await waitFor(() =>
-      expect(onRenameCollection).toHaveBeenCalledWith("Renamed"),
-    );
+      await waitFor(() =>
+        expect(
+          screen.getByRole("button", { name: "Rename collection: Test" }),
+        ).toHaveFocus(),
+      );
+    });
 
-    expect(
-      screen.queryByRole("textbox", { name: "Collection name" }),
-    ).not.toBeInTheDocument();
-  });
+    test("escape cancels an inline rename without saving", async () => {
+      expect.hasAssertions();
 
-  test("the inline rename's Cancel discards the draft without saving", async () => {
-    expect.hasAssertions();
+      const user = userEvent.setup(),
+        onRenameCollection = vi.fn();
+      renderTable({ onRenameCollection });
 
-    const user = userEvent.setup(),
-      onRenameCollection = vi.fn();
-    renderTable({ onRenameCollection });
+      await user.click(
+        await screen.findByRole("button", { name: "Rename collection: Test" }),
+      );
+      await user.type(
+        screen.getByRole("textbox", { name: "Collection name" }),
+        "Changed{Escape}",
+      );
 
-    await user.click(
-      await screen.findByRole("button", { name: "Rename collection: Test" }),
-    );
-    await user.type(
-      screen.getByRole("textbox", { name: "Collection name" }),
-      "Changed",
-    );
-    await user.click(screen.getByRole("button", { name: "Cancel" }));
-
-    expect(onRenameCollection).not.toHaveBeenCalled();
-    expect(
-      screen.queryByRole("textbox", { name: "Collection name" }),
-    ).not.toBeInTheDocument();
-
-    await waitFor(() =>
+      expect(onRenameCollection).not.toHaveBeenCalled();
+      expect(
+        screen.queryByRole("textbox", { name: "Collection name" }),
+      ).not.toBeInTheDocument();
       expect(
         screen.getByRole("button", { name: "Rename collection: Test" }),
-      ).toHaveFocus(),
-    );
-  });
+      ).toHaveFocus();
+    });
 
-  test("escape cancels an inline rename without saving", async () => {
-    expect.hasAssertions();
+    test("an empty collection name is refused", async () => {
+      expect.hasAssertions();
 
-    const user = userEvent.setup(),
-      onRenameCollection = vi.fn();
-    renderTable({ onRenameCollection });
+      const user = userEvent.setup(),
+        onRenameCollection = vi.fn();
+      renderTable({ onRenameCollection });
+      await clickRenameCollection(user);
 
-    await user.click(
-      await screen.findByRole("button", { name: "Rename collection: Test" }),
-    );
-    await user.type(
-      screen.getByRole("textbox", { name: "Collection name" }),
-      "Changed{Escape}",
-    );
+      await expectEmptyCollectionNameRefused(user, onRenameCollection);
+    });
 
-    expect(onRenameCollection).not.toHaveBeenCalled();
-    expect(
-      screen.queryByRole("textbox", { name: "Collection name" }),
-    ).not.toBeInTheDocument();
-    expect(
-      screen.getByRole("button", { name: "Rename collection: Test" }),
-    ).toHaveFocus();
-  });
+    test("escape cannot abandon a rename that is already saving", async () => {
+      expect.hasAssertions();
 
-  test("an empty collection name is refused", async () => {
-    expect.hasAssertions();
+      const user = userEvent.setup(),
+        { finish } = await beginSavingRename(user);
 
-    const user = userEvent.setup(),
-      onRenameCollection = vi.fn();
-    renderTable({ onRenameCollection });
-    await clickRenameCollection(user);
+      await user.keyboard("{Escape}");
 
-    await expectEmptyCollectionNameRefused(user, onRenameCollection);
-  });
-
-  test("escape cannot abandon a rename that is already saving", async () => {
-    expect.hasAssertions();
-
-    const user = userEvent.setup(),
-      { finish } = await beginSavingRename(user);
-
-    await user.keyboard("{Escape}");
-
-    expect(
-      screen.getByRole("textbox", { name: "Collection name" }),
-    ).toBeInTheDocument();
-
-    finish();
-    await waitFor(() =>
       expect(
-        screen.queryByRole("textbox", { name: "Collection name" }),
-      ).not.toBeInTheDocument(),
-    );
-  });
+        screen.getByRole("textbox", { name: "Collection name" }),
+      ).toBeInTheDocument();
 
-  test("a rejected rename keeps the field and shows the server's message", async () => {
-    expect.hasAssertions();
+      finish();
+      await waitFor(() =>
+        expect(
+          screen.queryByRole("textbox", { name: "Collection name" }),
+        ).not.toBeInTheDocument(),
+      );
+    });
 
-    const user = userEvent.setup(),
-      onRenameCollection = vi
-        .fn()
-        .mockRejectedValue(
-          new Error("A collection with that name already exists."),
-        );
-    renderTable({ onRenameCollection });
-    await clickRenameCollection(user);
+    test("a rejected rename keeps the field and shows the server's message", async () => {
+      expect.hasAssertions();
 
-    await expectRejectedRename(user);
+      const user = userEvent.setup(),
+        onRenameCollection = vi
+          .fn()
+          .mockRejectedValue(
+            new Error("A collection with that name already exists."),
+          );
+      renderTable({ onRenameCollection });
+      await clickRenameCollection(user);
+
+      await expectRejectedRename(user);
+    });
   });
 
   test("the collection menu offers rename and delete", async () => {

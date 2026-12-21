@@ -1,4 +1,4 @@
-import { expect, test, vi } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import type { ReactNode } from "react";
@@ -34,34 +34,36 @@ vi.mock("./table-perf-overlay", () => {
   };
 });
 
-test("renders the table untouched and imports no profiler without the flag", () => {
-  expect.hasAssertions();
+describe("table perf boundary", () => {
+  test("renders the table untouched and imports no profiler without the flag", () => {
+    expect.hasAssertions();
 
-  renderAt("/catalog/collections/1/view");
+    renderAt("/catalog/collections/1/view");
 
-  expect(screen.getByTestId("table-body")).toBeInTheDocument();
-  expect(screen.queryByTestId("table-perf-overlay")).toBeNull();
-  // The overlay module, and with it React's Profiler wrapper, was never
-  // Imported at all.
-  expect(overlayModule.loads).toBe(0);
-});
+    expect(screen.getByTestId("table-body")).toBeInTheDocument();
+    expect(screen.queryByTestId("table-perf-overlay")).toBeNull();
+    // The overlay module, and with it React's Profiler wrapper, was never
+    // Imported at all.
+    expect(overlayModule.loads).toBe(0);
+  });
 
-test("wraps the table in the readout when the URL carries ?perf", async () => {
-  expect.hasAssertions();
+  test("wraps the table in the readout when the URL carries ?perf", async () => {
+    expect.hasAssertions();
 
-  renderAt("/catalog/collections/1/view?perf");
+    renderAt("/catalog/collections/1/view?perf");
 
-  await expect(
-    screen.findByTestId("table-perf-overlay"),
-  ).resolves.toBeInTheDocument();
-  expect(screen.getByTestId("table-body")).toBeInTheDocument();
-  expect(overlayModule.loads).toBe(1);
-});
+    await expect(
+      screen.findByTestId("table-perf-overlay"),
+    ).resolves.toBeInTheDocument();
+    expect(screen.getByTestId("table-body")).toBeInTheDocument();
+    expect(overlayModule.loads).toBe(1);
+  });
 
-test("a query value other than the perf flag does not switch it on", () => {
-  expect.hasAssertions();
+  test("a query value other than the perf flag does not switch it on", () => {
+    expect.hasAssertions();
 
-  renderAt("/catalog/collections/1/view?performance=1");
+    renderAt("/catalog/collections/1/view?performance=1");
 
-  expect(screen.queryByTestId("table-perf-overlay")).toBeNull();
+    expect(screen.queryByTestId("table-perf-overlay")).toBeNull();
+  });
 });

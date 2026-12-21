@@ -16,11 +16,11 @@ const HTTP_OK_STATUS = 200,
     };
   };
 
-afterEach(() => {
-  vi.unstubAllGlobals();
-});
-
 describe("getAllNotes", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
   test("fans out per collection and flattens in sidebar order with collection context", async () => {
     expect.hasAssertions();
 

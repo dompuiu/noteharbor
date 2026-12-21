@@ -167,51 +167,51 @@ class FakeResizeObserver {
   disconnect() {}
 }
 
-beforeEach(() => {
-  localStorage.clear();
-  vi.stubGlobal("ResizeObserver", FakeResizeObserver);
-  vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({
-    bottom: 600,
-    height: 600,
-    left: 0,
-    right: 1000,
-    toJSON: () => ({}),
-    top: 0,
-    width: 1000,
-    x: 0,
-    y: 0,
-  });
-  vi.mocked(getNotes).mockResolvedValue({
-    notes: [
-      note({
-        catalog: "M1",
-        grade: "66 EPQ",
-        id: 1,
-        images: [
-          makeImage({
-            localPath: "/api/images/notes/1/front-thumbnail.webp",
-            type: "front",
-            variant: "thumbnail",
-          }),
-        ],
-        serial: "F23003895",
-      }),
-      note({ catalog: "M2", grade: "65 EPQ", id: 2, serial: "A.1773 0862" }),
-      note({
-        catalog: "M3",
-        grade: "55",
-        id: THIRD_NOTE_ID,
-        serial: "N.983 0026",
-      }),
-    ],
-  });
-  vi.mocked(getTags).mockResolvedValue({ tags: [] });
-  vi.mocked(deleteNote).mockResolvedValue({
-    note: note({ catalog: "M1", grade: "", id: 1, serial: "" }),
-  });
-});
-
 describe("a delete confirmation names the note", () => {
+  beforeEach(() => {
+    localStorage.clear();
+    vi.stubGlobal("ResizeObserver", FakeResizeObserver);
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({
+      bottom: 600,
+      height: 600,
+      left: 0,
+      right: 1000,
+      toJSON: () => ({}),
+      top: 0,
+      width: 1000,
+      x: 0,
+      y: 0,
+    });
+    vi.mocked(getNotes).mockResolvedValue({
+      notes: [
+        note({
+          catalog: "M1",
+          grade: "66 EPQ",
+          id: 1,
+          images: [
+            makeImage({
+              localPath: "/api/images/notes/1/front-thumbnail.webp",
+              type: "front",
+              variant: "thumbnail",
+            }),
+          ],
+          serial: "F23003895",
+        }),
+        note({ catalog: "M2", grade: "65 EPQ", id: 2, serial: "A.1773 0862" }),
+        note({
+          catalog: "M3",
+          grade: "55",
+          id: THIRD_NOTE_ID,
+          serial: "N.983 0026",
+        }),
+      ],
+    });
+    vi.mocked(getTags).mockResolvedValue({ tags: [] });
+    vi.mocked(deleteNote).mockResolvedValue({
+      note: note({ catalog: "M1", grade: "", id: 1, serial: "" }),
+    });
+  });
+
   test("the title carries the catalog number, not just the shared denomination", async () => {
     expect.hasAssertions();
 

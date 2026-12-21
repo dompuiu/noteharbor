@@ -57,17 +57,17 @@ const Probe = function Probe() {
 
 let context: TestShowcasesContext;
 
-beforeEach(() => {
-  vi.clearAllMocks();
-  vi.mocked(getShowcases).mockResolvedValue({
-    showcases: [
-      makeShowcase({ id: 1, name: "Summer" }),
-      makeShowcase({ id: 2, name: "Vienna" }),
-    ],
-  });
-});
-
 describe("showcases provider", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.mocked(getShowcases).mockResolvedValue({
+      showcases: [
+        makeShowcase({ id: 1, name: "Summer" }),
+        makeShowcase({ id: 2, name: "Vienna" }),
+      ],
+    });
+  });
+
   test("loads the showcases on mount", async () => {
     expect.hasAssertions();
 

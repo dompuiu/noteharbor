@@ -57,6 +57,25 @@ const DEFAULT_CLIENT_HEIGHT = 400,
       },
       view = render(<TableScrollbar {...props} />);
     return { ...view, onVisibleChange, props, scrollRef };
+  },
+  registerTestHooks = function registerTestHooks(): void {
+    beforeEach(() => {
+      FakeResizeObserver.instances = [];
+      vi.stubGlobal("ResizeObserver", FakeResizeObserver);
+      vi.stubGlobal(
+        "requestAnimationFrame",
+        (callback: FrameRequestCallback) => {
+          callback(0);
+          return 1;
+        },
+      );
+      vi.stubGlobal("cancelAnimationFrame", vi.fn());
+    });
+
+    afterEach(() => {
+      vi.unstubAllGlobals();
+      vi.restoreAllMocks();
+    });
   };
 
 let defineScrollerProperty = function defineScrollerProperty(
@@ -184,22 +203,9 @@ let defineScrollerProperty = function defineScrollerProperty(
       }) as DOMRect;
   };
 
-beforeEach(() => {
-  FakeResizeObserver.instances = [];
-  vi.stubGlobal("ResizeObserver", FakeResizeObserver);
-  vi.stubGlobal("requestAnimationFrame", (callback: FrameRequestCallback) => {
-    callback(0);
-    return 1;
-  });
-  vi.stubGlobal("cancelAnimationFrame", vi.fn());
-});
-
-afterEach(() => {
-  vi.unstubAllGlobals();
-  vi.restoreAllMocks();
-});
-
 describe("table scrollbar visibility", () => {
+  registerTestHooks();
+
   test("reports visibility, observes the header, and cleans up", () => {
     expect.hasAssertions();
 
@@ -257,6 +263,8 @@ describe("table scrollbar visibility", () => {
 });
 
 describe("table scrollbar pointer and keyboard controls", () => {
+  registerTestHooks();
+
   test("drags the thumb and ends the drag", () => {
     expect.hasAssertions();
 

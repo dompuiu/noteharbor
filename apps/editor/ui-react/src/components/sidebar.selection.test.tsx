@@ -1,4 +1,4 @@
-import { beforeEach, expect, test, vi } from "vitest";
+import { beforeEach, describe, expect, test, vi } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import NotesTable from "./notes-table";
@@ -216,63 +216,65 @@ class FakeResizeObserver {
   disconnect() {}
 }
 
-beforeEach(() => {
-  vi.clearAllMocks();
-  localStorage.clear();
-  vi.stubGlobal("ResizeObserver", FakeResizeObserver);
-  vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({
-    bottom: 600,
-    height: 600,
-    left: 0,
-    right: 1000,
-    toJSON: () => ({}),
-    top: 0,
-    width: 1000,
-    x: 0,
-    y: 0,
+describe("sidebar selection", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    localStorage.clear();
+    vi.stubGlobal("ResizeObserver", FakeResizeObserver);
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({
+      bottom: 600,
+      height: 600,
+      left: 0,
+      right: 1000,
+      toJSON: () => ({}),
+      top: 0,
+      width: 1000,
+      x: 0,
+      y: 0,
+    });
+    vi.mocked(getCollections).mockResolvedValue({
+      collections: [makeCollection({ id: 1, name: "Default" })],
+    });
+    vi.mocked(getShowcases).mockResolvedValue({ showcases: [] });
+    vi.mocked(getNotes).mockResolvedValue({
+      notes: [1, 2].map((id) => {
+        let denominationValue;
+        if (id === 1) {
+          denominationValue = "AAAA";
+        } else {
+          denominationValue = "BBBB";
+        }
+        return makeNote({
+          catalog_number: "",
+          denomination: denominationValue,
+          display_order: id,
+          grade: "",
+          grading_company: "",
+          id,
+          images: [],
+          issue_date: "",
+          serial: "",
+          tags: [],
+          url: undefined,
+        });
+      }),
+    });
   });
-  vi.mocked(getCollections).mockResolvedValue({
-    collections: [makeCollection({ id: 1, name: "Default" })],
+
+  test("b opens the rail without dropping the selection or the row focus", async () => {
+    expect.hasAssertions();
+
+    const { checkbox, row, user } = await renderAndOpenNoteRowRail();
+    expectRailOpenWithSelection(row, checkbox);
+    await closeRailWithEscape(user, row, checkbox);
+    await expectCursorPaintCleared(row);
   });
-  vi.mocked(getShowcases).mockResolvedValue({ showcases: [] });
-  vi.mocked(getNotes).mockResolvedValue({
-    notes: [1, 2].map((id) => {
-      let denominationValue;
-      if (id === 1) {
-        denominationValue = "AAAA";
-      } else {
-        denominationValue = "BBBB";
-      }
-      return makeNote({
-        catalog_number: "",
-        denomination: denominationValue,
-        display_order: id,
-        grade: "",
-        grading_company: "",
-        id,
-        images: [],
-        issue_date: "",
-        serial: "",
-        tags: [],
-        url: undefined,
-      });
-    }),
+
+  test("mouse selection survives b and Escape returns to its checkbox", async () => {
+    expect.hasAssertions();
+
+    const { checkbox, user } = await renderAndSelectCheckbox();
+    await openRailWithB(user, checkbox);
+    await closeRailToCheckbox(user, checkbox);
   });
-});
-
-test("b opens the rail without dropping the selection or the row focus", async () => {
-  expect.hasAssertions();
-
-  const { checkbox, row, user } = await renderAndOpenNoteRowRail();
-  expectRailOpenWithSelection(row, checkbox);
-  await closeRailWithEscape(user, row, checkbox);
-  await expectCursorPaintCleared(row);
-});
-
-test("mouse selection survives b and Escape returns to its checkbox", async () => {
-  expect.hasAssertions();
-
-  const { checkbox, user } = await renderAndSelectCheckbox();
-  await openRailWithB(user, checkbox);
-  await closeRailToCheckbox(user, checkbox);
 });

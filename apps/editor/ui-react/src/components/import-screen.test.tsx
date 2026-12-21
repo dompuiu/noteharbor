@@ -132,20 +132,23 @@ const EXPORTED_SHOWCASE_ID = 10,
     expect(
       screen.getByRole("button", { name: "Download archive" }),
     ).not.toBeDisabled();
+  },
+  registerTestHooks = function registerTestHooks(): void {
+    beforeEach(() => {
+      vi.clearAllMocks();
+      localStorage.clear();
+      vi.mocked(getOperationStatus).mockResolvedValue({
+        currentOperation: "idle",
+        details: undefined,
+        isBusy: false,
+        startedAt: undefined,
+      });
+    });
   };
 
-beforeEach(() => {
-  vi.clearAllMocks();
-  localStorage.clear();
-  vi.mocked(getOperationStatus).mockResolvedValue({
-    currentOperation: "idle",
-    details: undefined,
-    isBusy: false,
-    startedAt: undefined,
-  });
-});
-
 describe("import screen CSV removal", () => {
+  registerTestHooks();
+
   test("offers no CSV import option or text", async () => {
     expect.hasAssertions();
 
@@ -175,6 +178,8 @@ describe("import screen CSV removal", () => {
 });
 
 describe("import screen export reporting", () => {
+  registerTestHooks();
+
   test("reports the showcases a filtered export omitted", async () => {
     expect.hasAssertions();
 
@@ -195,6 +200,8 @@ describe("import screen export reporting", () => {
 });
 
 describe("import screen showcase export", () => {
+  registerTestHooks();
+
   test("selecting a showcase auto-selects the collections it needs", async () => {
     expect.hasAssertions();
 
@@ -294,6 +301,8 @@ describe("import screen showcase export", () => {
 });
 
 describe("import screen import mode", () => {
+  registerTestHooks();
+
   // The navigation seam is a module mock, so no window mutation (and no
   // Restore) is needed. The top-level beforeEach clears calls between tests.
   const stubNavigation = function stubNavigation() {
@@ -433,6 +442,8 @@ describe("import screen import mode", () => {
 });
 
 describe("import screen navigation affordances", () => {
+  registerTestHooks();
+
   test("no longer shows a Back to table link", async () => {
     expect.hasAssertions();
 

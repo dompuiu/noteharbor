@@ -18,13 +18,13 @@ const HTTP_OK = 200,
     };
   };
 
-afterEach(() => {
-  vi.unstubAllGlobals();
-});
-
 // The shell reads its connection state from this load, so the reason it carries
 // On failure is what decides which connection error the user sees.
 describe("getCollections connection reason", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
   test("flags an unreachable server when fetch rejects", async () => {
     expect.hasAssertions();
 

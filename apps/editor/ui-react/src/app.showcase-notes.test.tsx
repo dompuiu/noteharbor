@@ -173,46 +173,49 @@ const note = function note(overrides: Partial<Note>): Note {
     await user.click(
       within(dialog).getByRole("checkbox", { name: /2 lei · 1920/ }),
     );
+  },
+  registerTestHooks = function registerTestHooks(): void {
+    beforeEach(() => {
+      vi.clearAllMocks();
+      localStorage.clear();
+      vi.mocked(getHealth).mockResolvedValue({ connected: true });
+      vi.mocked(getCollections).mockResolvedValue({
+        collections: [
+          makeCollection({ id: 1, name: "Kingdom" }),
+          makeCollection({ id: 2, name: "Inflation" }),
+        ],
+      });
+      vi.mocked(getShowcases).mockResolvedValue({
+        showcases: [makeShowcase({ id: 1, name: "My showcase" })],
+      });
+      vi.mocked(getCategories).mockResolvedValue({ categories: [] });
+      vi.mocked(getShowcaseTree).mockResolvedValue({
+        nodes: [categoryNode()],
+        showcase_id: 1,
+      });
+      vi.mocked(getAllNotes).mockImplementation(async (collections) => ({
+        notes: collections.flatMap((collection) => {
+          let value;
+          if (collection.id === 1) {
+            value = [NOTE_A, NOTE_B, NOTE_C];
+          } else {
+            value = [NOTE_D, NOTE_E];
+          }
+          return value.map((entry) => ({
+            ...entry,
+            collection_id: collection.id,
+            collection_name: collection.name,
+            collection_order: collection.id,
+          }));
+        }),
+      }));
+      vi.mocked(createShowcaseNode).mockResolvedValue({ nodes: [] });
+    });
   };
 
-beforeEach(() => {
-  vi.clearAllMocks();
-  localStorage.clear();
-  vi.mocked(getHealth).mockResolvedValue({ connected: true });
-  vi.mocked(getCollections).mockResolvedValue({
-    collections: [
-      makeCollection({ id: 1, name: "Kingdom" }),
-      makeCollection({ id: 2, name: "Inflation" }),
-    ],
-  });
-  vi.mocked(getShowcases).mockResolvedValue({
-    showcases: [makeShowcase({ id: 1, name: "My showcase" })],
-  });
-  vi.mocked(getCategories).mockResolvedValue({ categories: [] });
-  vi.mocked(getShowcaseTree).mockResolvedValue({
-    nodes: [categoryNode()],
-    showcase_id: 1,
-  });
-  vi.mocked(getAllNotes).mockImplementation(async (collections) => ({
-    notes: collections.flatMap((collection) => {
-      let value;
-      if (collection.id === 1) {
-        value = [NOTE_A, NOTE_B, NOTE_C];
-      } else {
-        value = [NOTE_D, NOTE_E];
-      }
-      return value.map((entry) => ({
-        ...entry,
-        collection_id: collection.id,
-        collection_name: collection.name,
-        collection_order: collection.id,
-      }));
-    }),
-  }));
-  vi.mocked(createShowcaseNode).mockResolvedValue({ nodes: [] });
-});
-
 describe("the merged add dialog", () => {
+  registerTestHooks();
+
   test("lists notes across collections", async () => {
     expect.hasAssertions();
 
@@ -384,6 +387,8 @@ describe("the merged add dialog", () => {
 });
 
 describe("per-item add actions", () => {
+  registerTestHooks();
+
   const CASES = [
     { action: "Add note after", tab: "Notes" },
     { action: "Add placeholder after", tab: "Placeholder" },
@@ -454,6 +459,8 @@ describe("per-item add actions", () => {
 });
 
 describe("the add dialog's focus", () => {
+  registerTestHooks();
+
   test("opening the dialog moves focus to the filter", async () => {
     expect.hasAssertions();
 
@@ -466,6 +473,8 @@ describe("the add dialog's focus", () => {
 });
 
 describe("a note already in the node", () => {
+  registerTestHooks();
+
   test("shows added and its checkbox is disabled", async () => {
     expect.hasAssertions();
 

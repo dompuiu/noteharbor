@@ -1152,40 +1152,43 @@ const EDITED_NOTE_ID = 7,
           "Import / Export",
         ]);
       });
-    };
-
-beforeEach(() => {
-  vi.clearAllMocks();
-  // `clearAllMocks` keeps implementations; a rejected reorder set by one test
-  // Must not outlive it.
-  vi.mocked(reorderCollections).mockReset();
-  vi.mocked(reorderShowcases).mockReset();
-  localStorage.clear();
-  vi.mocked(getShowcases).mockResolvedValue({
-    showcases: [
-      makeShowcase({ id: 1, name: "Summer", note_count: 7 }),
-      makeShowcase({
-        id: 2,
-        name: "Vienna",
-        note_count: undefined as unknown as number,
-      }),
-    ],
-  });
-  vi.mocked(createShowcase).mockResolvedValue({
-    showcase: makeShowcase({ id: CREATED_SHOWCASE_ID, name: "Showcase" }),
-  });
-  vi.mocked(getCollections).mockResolvedValue({
-    collections: [
-      makeCollection({ id: 1, name: "Default", note_count: 2 }),
-      makeCollection({ id: 2, name: "Archive", note_count: 0 }),
-    ],
-  });
-  vi.mocked(createCollection).mockResolvedValue({
-    collection: makeCollection({ id: 9, name: "Collection" }),
-  });
-});
+    },
+  registerTestHooks = function registerTestHooks(): void {
+    beforeEach(() => {
+      vi.clearAllMocks();
+      // `clearAllMocks` keeps implementations; a rejected reorder set by one test
+      // Must not outlive it.
+      vi.mocked(reorderCollections).mockReset();
+      vi.mocked(reorderShowcases).mockReset();
+      localStorage.clear();
+      vi.mocked(getShowcases).mockResolvedValue({
+        showcases: [
+          makeShowcase({ id: 1, name: "Summer", note_count: 7 }),
+          makeShowcase({
+            id: 2,
+            name: "Vienna",
+            note_count: undefined as unknown as number,
+          }),
+        ],
+      });
+      vi.mocked(createShowcase).mockResolvedValue({
+        showcase: makeShowcase({ id: CREATED_SHOWCASE_ID, name: "Showcase" }),
+      });
+      vi.mocked(getCollections).mockResolvedValue({
+        collections: [
+          makeCollection({ id: 1, name: "Default", note_count: 2 }),
+          makeCollection({ id: 2, name: "Archive", note_count: 0 }),
+        ],
+      });
+      vi.mocked(createCollection).mockResolvedValue({
+        collection: makeCollection({ id: 9, name: "Collection" }),
+      });
+    });
+  };
 
 describe("sidebar navigation groups", () => {
+  registerTestHooks();
+
   test("exposes a labelled navigation landmark", async () => {
     expect.hasAssertions();
 
@@ -1232,81 +1235,85 @@ describe("sidebar navigation groups", () => {
     expectGroupMarker(container, "sidebar-group-showcases", "Showcases");
   });
 
-  test("the collections home is the default route", async () => {
-    expect.hasAssertions();
+  describe("route highlighting", () => {
+    test("the collections home is the default route", async () => {
+      expect.hasAssertions();
 
-    await renderSidebar(CATALOG_ROUTES.collection(1));
+      await renderSidebar(CATALOG_ROUTES.collection(1));
 
-    expect(DEFAULT_DESTINATION).toBe(CATALOG_ROUTES.collections);
-  });
+      expect(DEFAULT_DESTINATION).toBe(CATALOG_ROUTES.collections);
+    });
 
-  test("marks the open collection as the current page", async () => {
-    expect.hasAssertions();
+    test("marks the open collection as the current page", async () => {
+      expect.hasAssertions();
 
-    await renderSidebar(CATALOG_ROUTES.collection(2));
+      await renderSidebar(CATALOG_ROUTES.collection(2));
 
-    expect(screen.getByRole("link", { name: "Archive" })).toHaveAttribute(
-      "aria-current",
-      "page",
-    );
-    expect(screen.getByRole("link", { name: "Default" })).not.toHaveAttribute(
-      "aria-current",
-    );
-  });
+      expect(screen.getByRole("link", { name: "Archive" })).toHaveAttribute(
+        "aria-current",
+        "page",
+      );
+      expect(screen.getByRole("link", { name: "Default" })).not.toHaveAttribute(
+        "aria-current",
+      );
+    });
 
-  test("highlights the open collection in edit mode too", async () => {
-    expect.hasAssertions();
+    test("highlights the open collection in edit mode too", async () => {
+      expect.hasAssertions();
 
-    await renderSidebar(CATALOG_ROUTES.collectionEdit(2));
+      await renderSidebar(CATALOG_ROUTES.collectionEdit(2));
 
-    expect(screen.getByRole("link", { name: "Archive" })).toHaveAttribute(
-      "aria-current",
-      "page",
-    );
-  });
+      expect(screen.getByRole("link", { name: "Archive" })).toHaveAttribute(
+        "aria-current",
+        "page",
+      );
+    });
 
-  test("marks no collection current while the note editor is open", async () => {
-    expect.hasAssertions();
+    test("marks no collection current while the note editor is open", async () => {
+      expect.hasAssertions();
 
-    await renderSidebar(CATALOG_ROUTES.noteEdit(EDITED_NOTE_ID));
+      await renderSidebar(CATALOG_ROUTES.noteEdit(EDITED_NOTE_ID));
 
-    // The note editor URL names no collection, so no row claims it.
-    expect(screen.getByRole("link", { name: "Default" })).not.toHaveAttribute(
-      "aria-current",
-    );
-  });
+      // The note editor URL names no collection, so no row claims it.
+      expect(screen.getByRole("link", { name: "Default" })).not.toHaveAttribute(
+        "aria-current",
+      );
+    });
 
-  test("puts All notes first in Catalog and marks it current only on its route", async () => {
-    expect.hasAssertions();
+    test("puts All notes first in Catalog and marks it current only on its route", async () => {
+      expect.hasAssertions();
 
-    const { container } = await renderSidebar(CATALOG_ROUTES.allNotes),
-      allNotes = screen.getByRole("link", { name: "All notes" });
+      const { container } = await renderSidebar(CATALOG_ROUTES.allNotes),
+        allNotes = screen.getByRole("link", { name: "All notes" });
 
-    expect(allNotes).toHaveAttribute("aria-current", "page");
-    expect(screen.getByRole("link", { name: "Default" })).not.toHaveAttribute(
-      "aria-current",
-    );
-    expect(collectionLabels(container)[0]).toBe("All notes");
-  });
+      expect(allNotes).toHaveAttribute("aria-current", "page");
+      expect(screen.getByRole("link", { name: "Default" })).not.toHaveAttribute(
+        "aria-current",
+      );
+      expect(collectionLabels(container)[0]).toBe("All notes");
+    });
 
-  test("highlights the open showcase, in view and edit mode", async () => {
-    expect.hasAssertions();
+    test("highlights the open showcase, in view and edit mode", async () => {
+      expect.hasAssertions();
 
-    await renderSidebar(SHOWCASE_ROUTES.showcase(2));
+      await renderSidebar(SHOWCASE_ROUTES.showcase(2));
 
-    expect(screen.getByRole("link", { name: "Vienna" })).toHaveAttribute(
-      "aria-current",
-      "page",
-    );
-    expect(screen.getByRole("link", { name: "Summer" })).not.toHaveAttribute(
-      "aria-current",
-    );
+      expect(screen.getByRole("link", { name: "Vienna" })).toHaveAttribute(
+        "aria-current",
+        "page",
+      );
+      expect(screen.getByRole("link", { name: "Summer" })).not.toHaveAttribute(
+        "aria-current",
+      );
+    });
   });
 
   registerSidebarNavigationTailTests();
 });
 
 describe("sidebar collapsed identity", () => {
+  registerTestHooks();
+
   test("collection and showcase rows show their note count under the glyph", async () => {
     expect.hasAssertions();
 
@@ -1401,6 +1408,8 @@ describe("sidebar collapsed identity", () => {
 });
 
 describe("sidebar pin", () => {
+  registerTestHooks();
+
   test("pins the rail open and remembers it across reloads", async () => {
     expect.hasAssertions();
 
@@ -1484,6 +1493,8 @@ describe("sidebar pin", () => {
 });
 
 describe("sidebar keyboard cursor", () => {
+  registerTestHooks();
+
   test("`b` opens the rail on the active option", async () => {
     expect.hasAssertions();
 
@@ -1511,113 +1522,115 @@ describe("sidebar keyboard cursor", () => {
     expect(container.querySelector(".sidebar-link--cursor")).toBeNull();
   });
 
-  test("j/k and arrows move the cursor between options", async () => {
-    expect.hasAssertions();
+  describe("cursor movement and escape", () => {
+    test("j/k and arrows move the cursor between options", async () => {
+      expect.hasAssertions();
 
-    const user = userEvent.setup();
-    await renderSidebar(CATALOG_ROUTES.collection(1));
+      const user = userEvent.setup();
+      await renderSidebar(CATALOG_ROUTES.collection(1));
 
-    await user.keyboard("{b}"); // Default (first collection)
-    await user.keyboard("{j}"); // Archive
+      await user.keyboard("{b}"); // Default (first collection)
+      await user.keyboard("{j}"); // Archive
 
-    expect(document.activeElement).toHaveTextContent("Archive");
+      expect(document.activeElement).toHaveTextContent("Archive");
 
-    await user.keyboard("{k}"); // Back to Default
+      await user.keyboard("{k}"); // Back to Default
 
-    expect(document.activeElement).toHaveTextContent("Default");
-  });
+      expect(document.activeElement).toHaveTextContent("Default");
+    });
 
-  test("the Home and End keys jump to the ends", async () => {
-    expect.hasAssertions();
+    test("the Home and End keys jump to the ends", async () => {
+      expect.hasAssertions();
 
-    const user = userEvent.setup();
-    await renderSidebar(CATALOG_ROUTES.collection(1));
+      const user = userEvent.setup();
+      await renderSidebar(CATALOG_ROUTES.collection(1));
 
-    await user.keyboard("{b}");
-    await user.keyboard("{End}");
+      await user.keyboard("{b}");
+      await user.keyboard("{End}");
 
-    expect(document.activeElement).toHaveTextContent("New showcase");
+      expect(document.activeElement).toHaveTextContent("New showcase");
 
-    await user.keyboard("{Home}");
+      await user.keyboard("{Home}");
 
-    expect(document.activeElement).toBe(
-      screen.getByRole("button", { name: "Pin sidebar" }),
-    );
-  });
+      expect(document.activeElement).toBe(
+        screen.getByRole("button", { name: "Pin sidebar" }),
+      );
+    });
 
-  test("enter follows the focused option", async () => {
-    expect.hasAssertions();
+    test("enter follows the focused option", async () => {
+      expect.hasAssertions();
 
-    const user = userEvent.setup();
-    await renderSidebar(CATALOG_ROUTES.collection(1));
+      const user = userEvent.setup();
+      await renderSidebar(CATALOG_ROUTES.collection(1));
 
-    await user.keyboard("{b}"); // Default
-    await user.keyboard("{j}"); // Archive
-    await user.keyboard("{Enter}");
+      await user.keyboard("{b}"); // Default
+      await user.keyboard("{j}"); // Archive
+      await user.keyboard("{Enter}");
 
-    expect(screen.getByTestId("pathname")).toHaveTextContent(
-      CATALOG_ROUTES.collection(2),
-    );
-  });
+      expect(screen.getByTestId("pathname")).toHaveTextContent(
+        CATALOG_ROUTES.collection(2),
+      );
+    });
 
-  test("escape clears the cursor and returns control to the page", async () => {
-    expect.hasAssertions();
+    test("escape clears the cursor and returns control to the page", async () => {
+      expect.hasAssertions();
 
-    const user = userEvent.setup(),
-      { container } = await renderSidebar(CATALOG_ROUTES.collection(1));
+      const user = userEvent.setup(),
+        { container } = await renderSidebar(CATALOG_ROUTES.collection(1));
 
-    await user.keyboard("{b}");
+      await user.keyboard("{b}");
 
-    expect(container.querySelector(".sidebar-link--cursor")).not.toBeNull();
+      expect(container.querySelector(".sidebar-link--cursor")).not.toBeNull();
 
-    await user.keyboard("{Escape}");
+      await user.keyboard("{Escape}");
 
-    expect(container.querySelector(".sidebar-link--cursor")).toBeNull();
-    expect(document.activeElement).not.toBe(screen.getByRole("navigation"));
-  });
+      expect(container.querySelector(".sidebar-link--cursor")).toBeNull();
+      expect(document.activeElement).not.toBe(screen.getByRole("navigation"));
+    });
 
-  test("the dock holds the open class while the cursor is active", async () => {
-    expect.hasAssertions();
+    test("the dock holds the open class while the cursor is active", async () => {
+      expect.hasAssertions();
 
-    // The open class is React-owned, so it cannot flicker between key
-    // Presses the way `:has(:focus-visible)` can: the labels keep one
-    // Steady computed style while navigating and never replay their
-    // Entrance.
-    const user = userEvent.setup(),
-      { container } = await renderSidebar(CATALOG_ROUTES.collection(1));
+      // The open class is React-owned, so it cannot flicker between key
+      // Presses the way `:has(:focus-visible)` can: the labels keep one
+      // Steady computed style while navigating and never replay their
+      // Entrance.
+      const user = userEvent.setup(),
+        { container } = await renderSidebar(CATALOG_ROUTES.collection(1));
 
-    expect(container.querySelector(".sidebar-dock--open")).toBeNull();
+      expect(container.querySelector(".sidebar-dock--open")).toBeNull();
 
-    await pressCursorKeyAndExpectDockOpen(user, "{b}", container);
-    await pressCursorKeyAndExpectDockOpen(user, "{ArrowDown}", container);
-    await pressCursorKeyAndExpectDockOpen(user, "{ArrowDown}", container);
+      await pressCursorKeyAndExpectDockOpen(user, "{b}", container);
+      await pressCursorKeyAndExpectDockOpen(user, "{ArrowDown}", container);
+      await pressCursorKeyAndExpectDockOpen(user, "{ArrowDown}", container);
 
-    await user.keyboard("{Escape}");
+      await user.keyboard("{Escape}");
 
-    expect(container.querySelector(".sidebar-dock--open")).toBeNull();
-  });
+      expect(container.querySelector(".sidebar-dock--open")).toBeNull();
+    });
 
-  test("tab off the last option wraps to the first, like ArrowDown", async () => {
-    expect.hasAssertions();
+    test("tab off the last option wraps to the first, like ArrowDown", async () => {
+      expect.hasAssertions();
 
-    const user = userEvent.setup(),
-      { container } = await renderSidebar(CATALOG_ROUTES.collection(1));
+      const user = userEvent.setup(),
+        { container } = await renderSidebar(CATALOG_ROUTES.collection(1));
 
-    await user.keyboard("{b}");
-    await user.keyboard("{End}");
+      await user.keyboard("{b}");
+      await user.keyboard("{End}");
 
-    expect(document.activeElement).toHaveTextContent("New showcase");
+      expect(document.activeElement).toHaveTextContent("New showcase");
 
-    await user.keyboard("{Tab}");
+      await user.keyboard("{Tab}");
 
-    // Tab stays in the rail and wraps, matching ArrowDown. The first stop is
-    // Now the pin in the head.
-    expect(
-      container.querySelector(".sidebar-link--cursor, .sidebar-pin--cursor"),
-    ).not.toBeNull();
-    expect(document.activeElement).toBe(
-      screen.getByRole("button", { name: "Pin sidebar" }),
-    );
+      // Tab stays in the rail and wraps, matching ArrowDown. The first stop is
+      // Now the pin in the head.
+      expect(
+        container.querySelector(".sidebar-link--cursor, .sidebar-pin--cursor"),
+      ).not.toBeNull();
+      expect(document.activeElement).toBe(
+        screen.getByRole("button", { name: "Pin sidebar" }),
+      );
+    });
   });
 
   registerSidebarCursorMiddleTests();
@@ -1636,6 +1649,8 @@ interface TestDataTransfer {
 }
 
 describe("sidebar collection rows", () => {
+  registerTestHooks();
+
   test("`+ New collection` stages a draft without posting and opens its edit route", async () => {
     expect.hasAssertions();
 
@@ -1679,6 +1694,8 @@ describe("sidebar collection rows", () => {
 });
 
 describe("sidebar collection reordering", () => {
+  registerTestHooks();
+
   test("saved rows are always draggable and grow a grip without a toggle", async () => {
     expect.hasAssertions();
 
@@ -1756,106 +1773,116 @@ describe("sidebar collection reordering", () => {
     ).toBeNull();
   });
 
-  test("the pointer leaving the rail does not end a drag", async () => {
-    expect.hasAssertions();
+  describe("collection drag lifecycle", () => {
+    test("the pointer leaving the rail does not end a drag", async () => {
+      expect.hasAssertions();
 
-    const { container } = await renderSidebar(CATALOG_ROUTES.collection(1)),
-      defaultRow = requireElement(
-        screen.getByRole("link", { name: "Default" }).closest(".sidebar-row"),
-      );
+      const { container } = await renderSidebar(CATALOG_ROUTES.collection(1)),
+        defaultRow = requireElement(
+          screen.getByRole("link", { name: "Default" }).closest(".sidebar-row"),
+        );
 
-    await act(async () => {
-      defaultRow.dispatchEvent(
-        dragEvent("dragstart", { dataTransfer: makeDataTransfer() }),
-      );
+      await act(async () => {
+        defaultRow.dispatchEvent(
+          dragEvent("dragstart", { dataTransfer: makeDataTransfer() }),
+        );
+      });
+
+      expect(defaultRow.classList.contains("sidebar-row--dragging")).toBe(true);
+      // The dock holds the open layout for the whole gesture, so the drop
+      // Targets and grips never vanish under the pointer.
+      expect(container.querySelector(".sidebar-dock--open")).not.toBeNull();
+
+      // Dispatched natively — it does not bubble, so only a real dock exit
+      // Delivers it, with the true outside target attached.
+      await act(async () => {
+        requireElement(container.querySelector(".sidebar-dock")).dispatchEvent(
+          new MouseEvent("mouseleave", { relatedTarget: document.body }),
+        );
+      });
+
+      expect(defaultRow.classList.contains("sidebar-row--dragging")).toBe(true);
+      expect(container.querySelector(".sidebar-dock--open")).not.toBeNull();
     });
 
-    expect(defaultRow.classList.contains("sidebar-row--dragging")).toBe(true);
-    // The dock holds the open layout for the whole gesture, so the drop
-    // Targets and grips never vanish under the pointer.
-    expect(container.querySelector(".sidebar-dock--open")).not.toBeNull();
+    test("blur does not end a drag", async () => {
+      expect.hasAssertions();
 
-    // Dispatched natively — it does not bubble, so only a real dock exit
-    // Delivers it, with the true outside target attached.
-    await act(async () => {
-      requireElement(container.querySelector(".sidebar-dock")).dispatchEvent(
-        new MouseEvent("mouseleave", { relatedTarget: document.body }),
-      );
+      const { container } = await renderSidebar(CATALOG_ROUTES.collection(1)),
+        defaultRow = requireElement(
+          screen.getByRole("link", { name: "Default" }).closest(".sidebar-row"),
+        );
+
+      await act(async () => {
+        defaultRow.dispatchEvent(
+          dragEvent("dragstart", { dataTransfer: makeDataTransfer() }),
+        );
+      });
+
+      // Focus moves out to the page, as a click on the table would do.
+      await act(async () => {
+        screen.getByTestId("page-anchor").focus();
+      });
+
+      expect(defaultRow.classList.contains("sidebar-row--dragging")).toBe(true);
+      expect(container.querySelector(".sidebar-dock--open")).not.toBeNull();
     });
 
-    expect(defaultRow.classList.contains("sidebar-row--dragging")).toBe(true);
-    expect(container.querySelector(".sidebar-dock--open")).not.toBeNull();
-  });
+    test("escape ends an active drag but keeps the rail usable", async () => {
+      expect.hasAssertions();
 
-  test("blur does not end a drag", async () => {
-    expect.hasAssertions();
+      const user = userEvent.setup(),
+        { container } = await renderSidebar(CATALOG_ROUTES.collection(1)),
+        defaultRow = requireElement(
+          screen.getByRole("link", { name: "Default" }).closest(".sidebar-row"),
+        );
 
-    const { container } = await renderSidebar(CATALOG_ROUTES.collection(1)),
-      defaultRow = requireElement(
-        screen.getByRole("link", { name: "Default" }).closest(".sidebar-row"),
+      await act(async () => {
+        defaultRow.dispatchEvent(
+          dragEvent("dragstart", { dataTransfer: makeDataTransfer() }),
+        );
+      });
+
+      expect(defaultRow.classList.contains("sidebar-row--dragging")).toBe(true);
+
+      await user.keyboard("{Escape}");
+
+      expect(defaultRow.classList.contains("sidebar-row--dragging")).toBe(
+        false,
       );
-
-    await act(async () => {
-      defaultRow.dispatchEvent(
-        dragEvent("dragstart", { dataTransfer: makeDataTransfer() }),
+      expect(container.querySelector(".sidebar-dock--open")).toBeNull();
+      // A drag with no keyboard cursor must not eject focus onto the page.
+      expect(document.activeElement).not.toBe(
+        screen.getByTestId("page-anchor"),
       );
+      expect(reorderCollections).not.toHaveBeenCalled();
     });
 
-    // Focus moves out to the page, as a click on the table would do.
-    await act(async () => {
-      screen.getByTestId("page-anchor").focus();
-    });
+    test("a click outside the rail ends an active drag", async () => {
+      expect.hasAssertions();
 
-    expect(defaultRow.classList.contains("sidebar-row--dragging")).toBe(true);
-    expect(container.querySelector(".sidebar-dock--open")).not.toBeNull();
-  });
+      const { container } = await renderSidebar(CATALOG_ROUTES.collection(1)),
+        defaultRow = requireElement(
+          screen.getByRole("link", { name: "Default" }).closest(".sidebar-row"),
+        );
 
-  test("escape ends an active drag but keeps the rail usable", async () => {
-    expect.hasAssertions();
+      await act(async () => {
+        defaultRow.dispatchEvent(
+          dragEvent("dragstart", { dataTransfer: makeDataTransfer() }),
+        );
+      });
 
-    const user = userEvent.setup(),
-      { container } = await renderSidebar(CATALOG_ROUTES.collection(1)),
-      defaultRow = requireElement(
-        screen.getByRole("link", { name: "Default" }).closest(".sidebar-row"),
+      await act(async () => {
+        document.body.dispatchEvent(
+          new Event("pointerdown", { bubbles: true }),
+        );
+      });
+
+      expect(defaultRow.classList.contains("sidebar-row--dragging")).toBe(
+        false,
       );
-
-    await act(async () => {
-      defaultRow.dispatchEvent(
-        dragEvent("dragstart", { dataTransfer: makeDataTransfer() }),
-      );
+      expect(container.querySelector(".sidebar-dock--open")).toBeNull();
     });
-
-    expect(defaultRow.classList.contains("sidebar-row--dragging")).toBe(true);
-
-    await user.keyboard("{Escape}");
-
-    expect(defaultRow.classList.contains("sidebar-row--dragging")).toBe(false);
-    expect(container.querySelector(".sidebar-dock--open")).toBeNull();
-    // A drag with no keyboard cursor must not eject focus onto the page.
-    expect(document.activeElement).not.toBe(screen.getByTestId("page-anchor"));
-    expect(reorderCollections).not.toHaveBeenCalled();
-  });
-
-  test("a click outside the rail ends an active drag", async () => {
-    expect.hasAssertions();
-
-    const { container } = await renderSidebar(CATALOG_ROUTES.collection(1)),
-      defaultRow = requireElement(
-        screen.getByRole("link", { name: "Default" }).closest(".sidebar-row"),
-      );
-
-    await act(async () => {
-      defaultRow.dispatchEvent(
-        dragEvent("dragstart", { dataTransfer: makeDataTransfer() }),
-      );
-    });
-
-    await act(async () => {
-      document.body.dispatchEvent(new Event("pointerdown", { bubbles: true }));
-    });
-
-    expect(defaultRow.classList.contains("sidebar-row--dragging")).toBe(false);
-    expect(container.querySelector(".sidebar-dock--open")).toBeNull();
   });
 
   test("the first row cannot move up and the last cannot move down", async () => {
@@ -1878,6 +1905,8 @@ describe("sidebar collection reordering", () => {
 });
 
 describe("sidebar showcase reordering", () => {
+  registerTestHooks();
+
   test("dropping one showcase onto another hands the provider the new order", async () => {
     expect.hasAssertions();
 
@@ -2004,6 +2033,8 @@ describe("sidebar showcase reordering", () => {
 });
 
 describe("sidebar reorder failures", () => {
+  registerTestHooks();
+
   const FAILURE = "Couldn't save the new order — it was restored.";
 
   test("a failed move reports it and returns focus to the row", async () => {

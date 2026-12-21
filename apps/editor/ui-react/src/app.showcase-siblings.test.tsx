@@ -626,49 +626,52 @@ const requireElement = function requireElement<E extends Element>(
 
       expect(tray).not.toBeInTheDocument();
     });
+  },
+  registerTestHooks = function registerTestHooks(): void {
+    beforeEach(() => {
+      vi.clearAllMocks();
+      localStorage.clear();
+      vi.mocked(getHealth).mockResolvedValue({ connected: true });
+      vi.mocked(getCollections).mockResolvedValue({
+        collections: [
+          makeCollection({ id: 1, name: "Alpha" }),
+          makeCollection({ id: 2, name: "Beta" }),
+        ],
+      });
+      vi.mocked(getShowcases).mockResolvedValue({
+        showcases: [
+          makeShowcase({
+            catalog_entry_count: 2,
+            entry_count: 2,
+            id: 1,
+            name: "My showcase",
+            note_count: 2,
+            owned_count: 2,
+          }),
+        ],
+      });
+      vi.mocked(getCategories).mockResolvedValue({ categories: [] });
+      vi.mocked(getAllNotes).mockResolvedValue({ notes: [CURRENT] });
+      vi.mocked(getNoteSiblings).mockResolvedValue([
+        OWNED_SIBLING,
+        IN_SHOWCASE_SIBLING,
+        SEEN_SIBLING,
+      ]);
+      vi.mocked(updateNode).mockImplementation(async (id, payload) => ({
+        node: noteNode(
+          id,
+          [CURRENT, OWNED_SIBLING, IN_SHOWCASE_SIBLING, SEEN_SIBLING].find(
+            (entry) => entry.id === payload.note_id,
+          ) ?? CURRENT,
+          { siblingCount: SIBLING_COUNT },
+        ),
+      }));
+    });
   };
 
-beforeEach(() => {
-  vi.clearAllMocks();
-  localStorage.clear();
-  vi.mocked(getHealth).mockResolvedValue({ connected: true });
-  vi.mocked(getCollections).mockResolvedValue({
-    collections: [
-      makeCollection({ id: 1, name: "Alpha" }),
-      makeCollection({ id: 2, name: "Beta" }),
-    ],
-  });
-  vi.mocked(getShowcases).mockResolvedValue({
-    showcases: [
-      makeShowcase({
-        catalog_entry_count: 2,
-        entry_count: 2,
-        id: 1,
-        name: "My showcase",
-        note_count: 2,
-        owned_count: 2,
-      }),
-    ],
-  });
-  vi.mocked(getCategories).mockResolvedValue({ categories: [] });
-  vi.mocked(getAllNotes).mockResolvedValue({ notes: [CURRENT] });
-  vi.mocked(getNoteSiblings).mockResolvedValue([
-    OWNED_SIBLING,
-    IN_SHOWCASE_SIBLING,
-    SEEN_SIBLING,
-  ]);
-  vi.mocked(updateNode).mockImplementation(async (id, payload) => ({
-    node: noteNode(
-      id,
-      [CURRENT, OWNED_SIBLING, IN_SHOWCASE_SIBLING, SEEN_SIBLING].find(
-        (entry) => entry.id === payload.note_id,
-      ) ?? CURRENT,
-      { siblingCount: SIBLING_COUNT },
-    ),
-  }));
-});
-
 describe("the sibling chip", () => {
+  registerTestHooks();
+
   test("reads 3 siblings and sits outside the card's primary button", async () => {
     expect.hasAssertions();
 
@@ -711,6 +714,8 @@ describe("the sibling chip", () => {
 });
 
 describe("the compare tray", () => {
+  registerTestHooks();
+
   test("opens from the chip with the current note and fresh siblings", async () => {
     expect.hasAssertions();
 
@@ -769,102 +774,104 @@ describe("the compare tray", () => {
     expect(here).toHaveTextContent("In this showcase");
   });
 
-  test("opens with focus on the first available sibling", async () => {
-    expect.hasAssertions();
+  describe("keyboard selection in the compare tray", () => {
+    test("opens with focus on the first available sibling", async () => {
+      expect.hasAssertions();
 
-    const { tray } = await openTray();
+      const { tray } = await openTray();
 
-    await waitForFirstSiblingFocus(tray);
-  });
+      await waitForFirstSiblingFocus(tray);
+    });
 
-  test("arrows walk the available siblings, skip in-showcase cards, and reach the pinned note", async () => {
-    expect.hasAssertions();
+    test("arrows walk the available siblings, skip in-showcase cards, and reach the pinned note", async () => {
+      expect.hasAssertions();
 
-    const { tray, user } = await openTray(),
-      owned = within(tray).getByRole("button", {
-        name: "Select Pick 23b · 1919 · 2 lei",
-      }),
-      seen = within(tray).getByRole("button", {
-        name: "Select Pick 25d · 1921 · 10 lei",
-      }),
-      currentPhoto = within(tray).getByRole("button", {
-        name: "View images of the current note",
-      });
+      const { tray, user } = await openTray(),
+        owned = within(tray).getByRole("button", {
+          name: "Select Pick 23b · 1919 · 2 lei",
+        }),
+        seen = within(tray).getByRole("button", {
+          name: "Select Pick 25d · 1921 · 10 lei",
+        }),
+        currentPhoto = within(tray).getByRole("button", {
+          name: "View images of the current note",
+        });
 
-    await waitFor(() => expect(owned).toHaveFocus());
+      await waitFor(() => expect(owned).toHaveFocus());
 
-    // The in-showcase sibling sits between these two and is not a stop.
-    await pressKeyAndExpectFocus(user, "{ArrowRight}", seen);
-    await pressKeyAndExpectFocus(user, "{j}", seen);
-    await pressKeyAndExpectFocus(user, "{ArrowLeft}", owned);
-    // Left from the first sibling reaches the pinned Note for comparison.
-    await pressKeyAndExpectFocus(user, "{k}", currentPhoto);
-    await pressKeyAndExpectFocus(user, "{End}", seen);
-    await pressKeyAndExpectFocus(user, "{Home}", currentPhoto);
-  });
+      // The in-showcase sibling sits between these two and is not a stop.
+      await pressKeyAndExpectFocus(user, "{ArrowRight}", seen);
+      await pressKeyAndExpectFocus(user, "{j}", seen);
+      await pressKeyAndExpectFocus(user, "{ArrowLeft}", owned);
+      // Left from the first sibling reaches the pinned Note for comparison.
+      await pressKeyAndExpectFocus(user, "{k}", currentPhoto);
+      await pressKeyAndExpectFocus(user, "{End}", seen);
+      await pressKeyAndExpectFocus(user, "{Home}", currentPhoto);
+    });
 
-  test("arrows enter the filmstrip from the footer at the walking end", async () => {
-    expect.hasAssertions();
+    test("arrows enter the filmstrip from the footer at the walking end", async () => {
+      expect.hasAssertions();
 
-    const { tray, user } = await openTray(),
-      cancel = within(tray).getByRole("button", { name: "Cancel" }),
-      currentPhoto = within(tray).getByRole("button", {
-        name: "View images of the current note",
-      }),
-      last = within(tray).getByRole("button", {
-        name: "Select Pick 25d · 1921 · 10 lei",
-      });
+      const { tray, user } = await openTray(),
+        cancel = within(tray).getByRole("button", { name: "Cancel" }),
+        currentPhoto = within(tray).getByRole("button", {
+          name: "View images of the current note",
+        }),
+        last = within(tray).getByRole("button", {
+          name: "Select Pick 25d · 1921 · 10 lei",
+        });
 
-    await waitForFirstSiblingFocus(tray);
+      await waitForFirstSiblingFocus(tray);
 
-    act(() => cancel.focus());
-    await user.keyboard("{ArrowLeft}");
+      act(() => cancel.focus());
+      await user.keyboard("{ArrowLeft}");
 
-    expect(last).toHaveFocus();
+      expect(last).toHaveFocus();
 
-    act(() => cancel.focus());
-    await user.keyboard("{ArrowDown}");
+      act(() => cancel.focus());
+      await user.keyboard("{ArrowDown}");
 
-    expect(currentPhoto).toHaveFocus();
-  });
+      expect(currentPhoto).toHaveFocus();
+    });
 
-  test("enter selects the focused sibling, then Replace note commits it", async () => {
-    expect.hasAssertions();
+    test("enter selects the focused sibling, then Replace note commits it", async () => {
+      expect.hasAssertions();
 
-    const { tray, user } = await openTray(),
-      replace = await selectFirstSiblingAndFocusReplace(tray, user);
+      const { tray, user } = await openTray(),
+        replace = await selectFirstSiblingAndFocusReplace(tray, user);
 
-    // Arrows from the footer return to the selected card without losing the
-    // Pick, then keep walking from there.
-    await user.keyboard("{ArrowRight}");
-    await expectSelectedSiblingWalk(tray, user);
-    await user.keyboard("{Enter}");
+      // Arrows from the footer return to the selected card without losing the
+      // Pick, then keep walking from there.
+      await user.keyboard("{ArrowRight}");
+      await expectSelectedSiblingWalk(tray, user);
+      await user.keyboard("{Enter}");
 
-    expect(replace).toBeEnabled();
+      expect(replace).toBeEnabled();
 
-    await waitFor(() => expect(replace).toHaveFocus());
-    await user.keyboard("{Enter}");
+      await waitFor(() => expect(replace).toHaveFocus());
+      await user.keyboard("{Enter}");
 
-    await waitFor(() =>
-      expect(updateNode).toHaveBeenCalledWith(CURRENT_NOTE_NODE_ID, {
-        note_id: 201,
-      }),
-    );
-  });
+      await waitFor(() =>
+        expect(updateNode).toHaveBeenCalledWith(CURRENT_NOTE_NODE_ID, {
+          note_id: 201,
+        }),
+      );
+    });
 
-  test("space selects the focused sibling too", async () => {
-    expect.hasAssertions();
+    test("space selects the focused sibling too", async () => {
+      expect.hasAssertions();
 
-    const { tray, user } = await openTray(),
-      replace = within(tray).getByRole("button", { name: "Replace note" });
+      const { tray, user } = await openTray(),
+        replace = within(tray).getByRole("button", { name: "Replace note" });
 
-    await waitForFirstSiblingFocus(tray);
+      await waitForFirstSiblingFocus(tray);
 
-    await user.keyboard(" ");
+      await user.keyboard(" ");
 
-    expect(replace).toBeEnabled();
+      expect(replace).toBeEnabled();
 
-    await waitFor(() => expect(replace).toHaveFocus());
+      await waitFor(() => expect(replace).toHaveFocus());
+    });
   });
 
   registerCompareTrayTailTests();

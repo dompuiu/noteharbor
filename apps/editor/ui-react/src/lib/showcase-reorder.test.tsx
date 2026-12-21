@@ -445,31 +445,35 @@ const rect = function rect({
     );
     expectCardAutoScroll(result, card, scrollBy);
     expectWindowFallbackScroll(result, windowScroll);
+  },
+  registerTestHooks = function registerTestHooks(): void {
+    afterEach(() => {
+      document.body.innerHTML = "";
+      if (originalScrollHeight) {
+        Object.defineProperty(
+          document.documentElement,
+          "scrollHeight",
+          originalScrollHeight,
+        );
+      } else {
+        delete (
+          document.documentElement as unknown as { scrollHeight?: number }
+        ).scrollHeight;
+      }
+      if (originalInnerHeight) {
+        Object.defineProperty(globalThis, "innerHeight", originalInnerHeight);
+      } else {
+        delete (globalThis as unknown as { innerHeight?: number }).innerHeight;
+      }
+      vi.useRealTimers();
+      vi.unstubAllGlobals();
+      vi.restoreAllMocks();
+    });
   };
 
-afterEach(() => {
-  document.body.innerHTML = "";
-  if (originalScrollHeight) {
-    Object.defineProperty(
-      document.documentElement,
-      "scrollHeight",
-      originalScrollHeight,
-    );
-  } else {
-    delete (document.documentElement as unknown as { scrollHeight?: number })
-      .scrollHeight;
-  }
-  if (originalInnerHeight) {
-    Object.defineProperty(globalThis, "innerHeight", originalInnerHeight);
-  } else {
-    delete (globalThis as unknown as { innerHeight?: number }).innerHeight;
-  }
-  vi.useRealTimers();
-  vi.unstubAllGlobals();
-  vi.restoreAllMocks();
-});
-
 describe("useShowcaseReorder drag lifecycle", () => {
+  registerTestHooks();
+
   test("ignores drops and drawer handlers before a drag starts", async () => {
     expect.hasAssertions();
 
@@ -572,6 +576,8 @@ describe("useShowcaseReorder drag lifecycle", () => {
 });
 
 describe("useShowcaseReorder drawers and drops", () => {
+  registerTestHooks();
+
   test("tracks drawer row targets, appends on surface, and moves into a container", () => {
     expect.hasAssertions();
 

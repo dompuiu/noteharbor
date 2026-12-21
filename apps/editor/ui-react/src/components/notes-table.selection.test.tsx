@@ -56,6 +56,28 @@ const ROW_HEIGHT = 43,
       throw new Error(`Missing row for ${denomination}`);
     }
     return row;
+  },
+  registerTestHooks = function registerTestHooks(): void {
+    beforeEach(() => {
+      vi.clearAllMocks();
+      localStorage.clear();
+      vi.stubGlobal("ResizeObserver", FakeResizeObserver);
+      vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({
+        bottom: 600,
+        height: 600,
+        left: 0,
+        right: 1000,
+        toJSON: () => ({}),
+        top: 0,
+        width: 1000,
+        x: 0,
+        y: 0,
+      });
+      vi.mocked(getNotes).mockResolvedValue({
+        notes: [note(1, "AAAA"), note(2, "BBBB"), note(THIRD_NOTE_ID, "CCCC")],
+      });
+      vi.mocked(deleteNote).mockResolvedValue({ note: makeNote() });
+    });
   };
 
 let selectRows = async function selectRows(
@@ -186,28 +208,9 @@ class FakeResizeObserver {
   disconnect() {}
 }
 
-beforeEach(() => {
-  vi.clearAllMocks();
-  localStorage.clear();
-  vi.stubGlobal("ResizeObserver", FakeResizeObserver);
-  vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({
-    bottom: 600,
-    height: 600,
-    left: 0,
-    right: 1000,
-    toJSON: () => ({}),
-    top: 0,
-    width: 1000,
-    x: 0,
-    y: 0,
-  });
-  vi.mocked(getNotes).mockResolvedValue({
-    notes: [note(1, "AAAA"), note(2, "BBBB"), note(THIRD_NOTE_ID, "CCCC")],
-  });
-  vi.mocked(deleteNote).mockResolvedValue({ note: makeNote() });
-});
-
 describe("notes table selection tint", () => {
+  registerTestHooks();
+
   test("ticking a row tints it and unticking clears the tint", async () => {
     expect.hasAssertions();
 
@@ -256,6 +259,8 @@ describe("notes table selection tint", () => {
 });
 
 describe("notes table bulk bar", () => {
+  registerTestHooks();
+
   test("is absent until a row is selected", async () => {
     expect.hasAssertions();
 
@@ -401,6 +406,8 @@ describe("notes table bulk bar", () => {
 });
 
 describe("notes table select-all", () => {
+  registerTestHooks();
+
   test("reports indeterminate when only some visible rows are selected", async () => {
     expect.hasAssertions();
 

@@ -8,7 +8,12 @@ import userEvent from "@testing-library/user-event";
 var { TOAST_DURATION_MS, Toast, ToastHost, ToastProvider, useToastHost } =
   toastModule;
 
-const ONE_SECOND_MS = 1000;
+const ONE_SECOND_MS = 1000,
+  registerTestHooks = function registerTestHooks(): void {
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+  };
 
 let setupTimedToastHost = function setupTimedToastHost() {
     vi.useFakeTimers();
@@ -22,11 +27,9 @@ let setupTimedToastHost = function setupTimedToastHost() {
     });
   };
 
-afterEach(() => {
-  vi.useRealTimers();
-});
-
 describe("toast presentation", () => {
+  registerTestHooks();
+
   test("a confirmation is a polite status card with its tone's class", () => {
     expect.hasAssertions();
 
@@ -51,6 +54,8 @@ describe("toast presentation", () => {
 });
 
 describe("toast host", () => {
+  registerTestHooks();
+
   test("shows the message and tone it is handed, then clears itself", () => {
     expect.hasAssertions();
 
@@ -103,6 +108,8 @@ describe("toast host", () => {
 });
 
 describe("toast provider", () => {
+  registerTestHooks();
+
   test("one host serves every surface under it", async () => {
     expect.hasAssertions();
 

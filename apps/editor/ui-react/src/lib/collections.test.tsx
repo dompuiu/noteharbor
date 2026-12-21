@@ -91,20 +91,23 @@ const LANDED_NOTE_COUNT = 5,
     expect(screen.getByTestId("pending")).toHaveTextContent("Winter");
     // Nothing POSTs while the draft name changes.
     expect(createCollection).not.toHaveBeenCalled();
+  },
+  registerTestHooks = function registerTestHooks(): void {
+    beforeEach(() => {
+      vi.clearAllMocks();
+      localStorage.clear();
+      vi.mocked(getCollections).mockResolvedValue({
+        collections: [
+          makeCollection({ id: 1, name: "Default", note_count: undefined }),
+          makeCollection({ id: 2, name: "Archive", note_count: undefined }),
+        ],
+      });
+    });
   };
 
-beforeEach(() => {
-  vi.clearAllMocks();
-  localStorage.clear();
-  vi.mocked(getCollections).mockResolvedValue({
-    collections: [
-      makeCollection({ id: 1, name: "Default", note_count: undefined }),
-      makeCollection({ id: 2, name: "Archive", note_count: undefined }),
-    ],
-  });
-});
-
 describe("collections provider mutations", () => {
+  registerTestHooks();
+
   test("creating a collection appends it without refetching the whole list", async () => {
     expect.hasAssertions();
 
@@ -179,6 +182,8 @@ describe("collections provider mutations", () => {
 });
 
 describe("collections provider note counts", () => {
+  registerTestHooks();
+
   test("takes the landed count from the screen that owns the rows", async () => {
     expect.hasAssertions();
 
@@ -210,6 +215,8 @@ describe("collections provider note counts", () => {
 });
 
 describe("collections provider pending draft", () => {
+  registerTestHooks();
+
   test("stages blank, follows the typed name, and discards once", async () => {
     expect.hasAssertions();
 
@@ -232,6 +239,8 @@ describe("collections provider pending draft", () => {
 });
 
 describe("collections provider connection reason", () => {
+  registerTestHooks();
+
   test("records why a failed load failed so the shell can report it", async () => {
     expect.hasAssertions();
 
@@ -274,6 +283,8 @@ describe("collections provider connection reason", () => {
 });
 
 describe("collections provider live connection state", () => {
+  registerTestHooks();
+
   test("picks up a connection failure reported by any request after boot", async () => {
     expect.hasAssertions();
 

@@ -13,11 +13,11 @@ const HTTP_OK = 200,
     };
   };
 
-afterEach(() => {
-  vi.unstubAllGlobals();
-});
-
 describe("wire normalization", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
   test("maps wire null fields to undefined and keeps nulls inside JSON values", async () => {
     expect.hasAssertions();
 

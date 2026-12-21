@@ -225,25 +225,25 @@ const CATEGORY_NODE_ID = 10,
     }
   };
 
-beforeEach(() => {
-  vi.clearAllMocks();
-  localStorage.clear();
-  vi.mocked(getHealth).mockResolvedValue({ connected: true });
-  vi.mocked(getCollections).mockResolvedValue({
-    collections: [makeCollection({ id: 1, name: "Default" })],
-  });
-  vi.mocked(getShowcases).mockResolvedValue({
-    showcases: [makeShowcase({ id: 1, name: "My showcase" })],
-  });
-  vi.mocked(getCategories).mockResolvedValue({ categories: [] });
-  vi.mocked(getShowcaseTree).mockResolvedValue({
-    nodes: [summerTree()],
-    showcase_id: 1,
-  });
-  vi.mocked(reorderNodes).mockResolvedValue({ nodes: [] });
-});
-
 describe("showcase child reordering", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    localStorage.clear();
+    vi.mocked(getHealth).mockResolvedValue({ connected: true });
+    vi.mocked(getCollections).mockResolvedValue({
+      collections: [makeCollection({ id: 1, name: "Default" })],
+    });
+    vi.mocked(getShowcases).mockResolvedValue({
+      showcases: [makeShowcase({ id: 1, name: "My showcase" })],
+    });
+    vi.mocked(getCategories).mockResolvedValue({ categories: [] });
+    vi.mocked(getShowcaseTree).mockResolvedValue({
+      nodes: [summerTree()],
+      showcase_id: 1,
+    });
+    vi.mocked(reorderNodes).mockResolvedValue({ nodes: [] });
+  });
+
   test("every card sits in a draggable cell with an actions menu", async () => {
     expect.hasAssertions();
 

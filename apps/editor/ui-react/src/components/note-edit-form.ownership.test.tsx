@@ -60,21 +60,21 @@ const notePayload = function notePayload(overrides: Partial<Note> = {}): Note {
     }
   };
 
-beforeEach(() => {
-  vi.clearAllMocks();
-  vi.mocked(getNote).mockResolvedValue({ note: notePayload() });
-  vi.mocked(getNotes).mockResolvedValue({ notes: [] });
-  vi.mocked(getTags).mockResolvedValue({ tags: [] });
-  vi.mocked(reorderNotes).mockResolvedValue({ notes: [] });
-  vi.mocked(createNote).mockImplementation(async (payload) => ({
-    note: notePayload({ ...payload, id: 2, tags: [] }),
-  }));
-  vi.mocked(updateNote).mockImplementation(async (_id, payload) => ({
-    note: notePayload({ ...payload, id: 1, tags: [] }),
-  }));
-});
-
 describe("note editor ownership toggle", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.mocked(getNote).mockResolvedValue({ note: notePayload() });
+    vi.mocked(getNotes).mockResolvedValue({ notes: [] });
+    vi.mocked(getTags).mockResolvedValue({ tags: [] });
+    vi.mocked(reorderNotes).mockResolvedValue({ notes: [] });
+    vi.mocked(createNote).mockImplementation(async (payload) => ({
+      note: notePayload({ ...payload, id: 2, tags: [] }),
+    }));
+    vi.mocked(updateNote).mockImplementation(async (_id, payload) => ({
+      note: notePayload({ ...payload, id: 1, tags: [] }),
+    }));
+  });
+
   test("create mode starts unowned and submits the toggle value", async () => {
     expect.hasAssertions();
 

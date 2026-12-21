@@ -81,17 +81,20 @@ const zipFile = function zipFile(name = "archive.zip"): File {
       await result.current.submitImport(submitEvent());
     });
     return file;
+  },
+  registerTestHooks = function registerTestHooks(): void {
+    beforeEach(() => {
+      vi.clearAllMocks();
+    });
+
+    afterEach(() => {
+      document.body.innerHTML = "";
+    });
   };
 
-beforeEach(() => {
-  vi.clearAllMocks();
-});
-
-afterEach(() => {
-  document.body.innerHTML = "";
-});
-
 describe("useArchiveImport guards", () => {
+  registerTestHooks();
+
   test("opens the picker only when idle and clears the input", () => {
     expect.hasAssertions();
 
@@ -155,6 +158,8 @@ describe("useArchiveImport guards", () => {
 });
 
 describe("useArchiveImport run", () => {
+  registerTestHooks();
+
   test("imports the chosen file in the chosen mode and reports success", async () => {
     expect.hasAssertions();
 
@@ -235,6 +240,8 @@ describe("useArchiveImport run", () => {
 });
 
 describe("useArchiveImport drop zone", () => {
+  registerTestHooks();
+
   const dragEvent = function dragEvent(files: File[], relatedTarget?: Node) {
       return {
         currentTarget: { contains: vi.fn(() => relatedTarget != undefined) },

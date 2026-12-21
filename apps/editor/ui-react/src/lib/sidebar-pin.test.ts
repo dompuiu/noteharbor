@@ -4,11 +4,11 @@ import sidebarPinModule from "./sidebar-pin";
 const { loadSidebarPinned, saveSidebarPinned, sidebarPinStorageKey } =
   sidebarPinModule;
 
-beforeEach(() => {
-  localStorage.clear();
-});
-
 describe("sidebar pin preference", () => {
+  beforeEach(() => {
+    localStorage.clear();
+  });
+
   test("defaults to unpinned when nothing is stored", () => {
     expect.hasAssertions();
     expect(loadSidebarPinned()).toBe(false);

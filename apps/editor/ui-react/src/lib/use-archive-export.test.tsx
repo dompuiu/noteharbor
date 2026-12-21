@@ -41,13 +41,16 @@ const SHOWCASE_ID = 10,
       showcases,
       ...overrides,
     };
+  },
+  registerTestHooks = function registerTestHooks(): void {
+    beforeEach(() => {
+      vi.clearAllMocks();
+    });
   };
 
-beforeEach(() => {
-  vi.clearAllMocks();
-});
-
 describe("useArchiveExport selection", () => {
+  registerTestHooks();
+
   test("starts with every collection and showcase selected", () => {
     expect.hasAssertions();
 
@@ -140,6 +143,8 @@ describe("useArchiveExport selection", () => {
 });
 
 describe("useArchiveExport run", () => {
+  registerTestHooks();
+
   test("hands the selected ids to the api and reports the saved file", async () => {
     expect.hasAssertions();
 

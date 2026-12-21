@@ -133,6 +133,78 @@ const ROW_HEIGHT = 43,
     await waitFor(() => {
       expect(currentHash()).toContain("slideshow");
     });
+  },
+  registerTestHooks = function registerTestHooks(): void {
+    beforeEach(() => {
+      localStorage.clear();
+      notesDb = [note(1, "AAAA"), note(2, "BBBB"), note(THIRD_NOTE_ID, "CCCC")];
+
+      vi.stubGlobal("ResizeObserver", FakeResizeObserver);
+      vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({
+        bottom: 600,
+        height: 600,
+        left: 0,
+        right: 1000,
+        toJSON: () => ({}),
+        top: 0,
+        width: 1000,
+        x: 0,
+        y: 0,
+      });
+
+      vi.mocked(getNotes).mockImplementation(async () => ({
+        notes: notesDb.map((entry) => ({ ...entry })),
+      }));
+      vi.mocked(getNote).mockImplementation(async (id: number) => ({
+        note: requireElement(
+          notesDb.find((entry) => entry.id === id),
+          `note ${id}`,
+        ),
+      }));
+      vi.mocked(getTags).mockResolvedValue({ tags: [] });
+      vi.mocked(createNote).mockImplementation(async (payload: NoteInput) => {
+        const created = note(NEW_NOTE_ID, payload.denomination || "NEW");
+        notesDb = [...notesDb, created];
+        return { note: created };
+      });
+      vi.mocked(updateNote).mockImplementation(
+        async (id: number, payload: NoteInput) => {
+          const existing = requireElement(
+              notesDb.find((entry) => entry.id === id),
+              `note ${id}`,
+            ),
+            updated: Note = makeNote({
+              ...existing,
+              catalog_number: payload.catalog_number,
+              denomination: payload.denomination,
+              grade: payload.grade,
+              grading_company: payload.grading_company,
+              issue_date: payload.issue_date,
+              notes: payload.notes,
+              owned: payload.owned,
+              serial: payload.serial,
+              tags: payload.tags.map((name, index) =>
+                makeTag({ id: id * TAG_ID_STRIDE + index, name }),
+              ),
+              url: payload.url,
+              watermark: payload.watermark,
+            });
+          notesDb = notesDb.map((entry) => {
+            if (entry.id === id) {
+              return updated;
+            }
+            return entry;
+          });
+          return { note: updated };
+        },
+      );
+      vi.mocked(reorderNotes).mockImplementation(async (order: number[]) => {
+        notesDb = order.flatMap((id) =>
+          notesDb.filter((entry) => entry.id === id),
+        );
+        return { notes: notesDb.map((entry) => ({ ...entry })) };
+      });
+    });
   };
 
 vi.mock("../lib/use-virtualizer", () => ({
@@ -535,76 +607,9 @@ class FakeResizeObserver {
   disconnect() {}
 }
 
-beforeEach(() => {
-  localStorage.clear();
-  notesDb = [note(1, "AAAA"), note(2, "BBBB"), note(THIRD_NOTE_ID, "CCCC")];
-
-  vi.stubGlobal("ResizeObserver", FakeResizeObserver);
-  vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({
-    bottom: 600,
-    height: 600,
-    left: 0,
-    right: 1000,
-    toJSON: () => ({}),
-    top: 0,
-    width: 1000,
-    x: 0,
-    y: 0,
-  });
-
-  vi.mocked(getNotes).mockImplementation(async () => ({
-    notes: notesDb.map((entry) => ({ ...entry })),
-  }));
-  vi.mocked(getNote).mockImplementation(async (id: number) => ({
-    note: requireElement(
-      notesDb.find((entry) => entry.id === id),
-      `note ${id}`,
-    ),
-  }));
-  vi.mocked(getTags).mockResolvedValue({ tags: [] });
-  vi.mocked(createNote).mockImplementation(async (payload: NoteInput) => {
-    const created = note(NEW_NOTE_ID, payload.denomination || "NEW");
-    notesDb = [...notesDb, created];
-    return { note: created };
-  });
-  vi.mocked(updateNote).mockImplementation(
-    async (id: number, payload: NoteInput) => {
-      const existing = requireElement(
-          notesDb.find((entry) => entry.id === id),
-          `note ${id}`,
-        ),
-        updated: Note = makeNote({
-          ...existing,
-          catalog_number: payload.catalog_number,
-          denomination: payload.denomination,
-          grade: payload.grade,
-          grading_company: payload.grading_company,
-          issue_date: payload.issue_date,
-          notes: payload.notes,
-          owned: payload.owned,
-          serial: payload.serial,
-          tags: payload.tags.map((name, index) =>
-            makeTag({ id: id * TAG_ID_STRIDE + index, name }),
-          ),
-          url: payload.url,
-          watermark: payload.watermark,
-        });
-      notesDb = notesDb.map((entry) => {
-        if (entry.id === id) {
-          return updated;
-        }
-        return entry;
-      });
-      return { note: updated };
-    },
-  );
-  vi.mocked(reorderNotes).mockImplementation(async (order: number[]) => {
-    notesDb = order.flatMap((id) => notesDb.filter((entry) => entry.id === id));
-    return { notes: notesDb.map((entry) => ({ ...entry })) };
-  });
-});
-
 describe("the counter in create mode", () => {
+  registerTestHooks();
+
   test("adding a Note shows ? / N in place of a number", async () => {
     expect.hasAssertions();
 
@@ -674,6 +679,8 @@ describe("the counter in create mode", () => {
 });
 
 describe("adding from the Note slideshow", () => {
+  registerTestHooks();
+
   test("add note opens create mode over the slideshow with the current count", async () => {
     expect.hasAssertions();
 
@@ -788,6 +795,8 @@ describe("adding from the Note slideshow", () => {
 });
 
 describe("leaving a changed Note editor", () => {
+  registerTestHooks();
+
   let registerChangedExitTests = function registerChangedExitTests() {
     test("navigating away from a changed Note asks first", async () => {
       expect.hasAssertions();
@@ -906,154 +915,160 @@ describe("leaving a changed Note editor", () => {
 
   registerChangedExitTests();
 
-  test("a keyboard arrow is gated the same way", async () => {
-    expect.hasAssertions();
+  describe("unchanged and saved exits do not prompt", () => {
+    test("an unchanged typed jump navigates with no prompt", async () => {
+      expect.hasAssertions();
 
-    const user = userEvent.setup();
-    renderTable();
-    await openBlurredChangedEditor(user, "AAAA");
-    await user.keyboard("{Alt>}{ArrowRight}{/Alt}");
-    await respondToDialog(user, undefined, "Keep editing");
+      const user = userEvent.setup();
+      renderTable();
+      await openEditorOn(user, "BBBB");
 
-    expect(currentHash()).toContain("edit/1");
+      await user.click(
+        screen.getByRole("textbox", { name: "Current note position" }),
+      );
+      {
+        const input = screen.getByRole("textbox", {
+          name: "Current note position",
+        });
+        await user.type(input, "1{Enter}");
+      }
 
-    await user.keyboard("{Alt>}{ArrowRight}{/Alt}");
-    await respondToDialog(user, undefined, "Discard");
-    await waitFor(() => {
-      expect(currentHash()).toContain("edit/2");
-    });
-  });
-
-  test("an unchanged typed jump navigates with no prompt", async () => {
-    expect.hasAssertions();
-
-    const user = userEvent.setup();
-    renderTable();
-    await openEditorOn(user, "BBBB");
-
-    await user.click(
-      screen.getByRole("textbox", { name: "Current note position" }),
-    );
-    {
-      const input = screen.getByRole("textbox", {
-        name: "Current note position",
+      await waitFor(() => {
+        expect(currentHash()).toContain("edit/1");
       });
-      await user.type(input, "1{Enter}");
-    }
 
-    await waitFor(() => {
-      expect(currentHash()).toContain("edit/1");
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     });
 
-    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    test("an unchanged Note closes with no prompt from Close or Escape", async () => {
+      expect.hasAssertions();
+
+      const user = userEvent.setup();
+      renderTable();
+      await openEditorOn(user, "AAAA");
+      await closeEditorWithCloseButton(user);
+
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+
+      await openEditorOn(user, "AAAA");
+      await closeEditorWithEscape(user);
+
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    });
+
+    test("changing a value back to what it was does not arm the prompt", async () => {
+      expect.hasAssertions();
+
+      const user = userEvent.setup();
+      renderTable();
+      await openEditorAndRestoreOriginal(user);
+      await user.click(screen.getByRole("button", { name: "Edit next note" }));
+
+      await waitFor(() => {
+        expect(currentHash()).toContain("edit/2");
+      });
+
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    });
+
+    test("saving never prompts", async () => {
+      expect.hasAssertions();
+
+      const user = userEvent.setup();
+      renderTable();
+      {
+        const field = await openEditorOn(user, "AAAA");
+        await user.type(field, "!");
+      }
+
+      await user.click(screen.getByRole("button", { name: "Save & close" }));
+
+      await waitFor(() => {
+        expect(currentHash()).not.toContain("edit");
+      });
+
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    });
   });
 
-  test("an unchanged Note closes with no prompt from Close or Escape", async () => {
-    expect.hasAssertions();
+  describe("changed exits ask before discarding", () => {
+    test("a keyboard arrow is gated the same way", async () => {
+      expect.hasAssertions();
 
-    const user = userEvent.setup();
-    renderTable();
-    await openEditorOn(user, "AAAA");
-    await closeEditorWithCloseButton(user);
+      const user = userEvent.setup();
+      renderTable();
+      await openBlurredChangedEditor(user, "AAAA");
+      await user.keyboard("{Alt>}{ArrowRight}{/Alt}");
+      await respondToDialog(user, undefined, "Keep editing");
 
-    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+      expect(currentHash()).toContain("edit/1");
 
-    await openEditorOn(user, "AAAA");
-    await closeEditorWithEscape(user);
+      await user.keyboard("{Alt>}{ArrowRight}{/Alt}");
+      await respondToDialog(user, undefined, "Discard");
+      await waitFor(() => {
+        expect(currentHash()).toContain("edit/2");
+      });
+    });
 
-    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-  });
+    test("a changed new Note names what will be lost", async () => {
+      expect.hasAssertions();
 
-  test("a changed new Note names what will be lost", async () => {
-    expect.hasAssertions();
+      const user = userEvent.setup();
+      renderTable();
+      await screen.findByText("AAAA");
 
-    const user = userEvent.setup();
-    renderTable();
-    await screen.findByText("AAAA");
+      await user.click(railAddButton());
+      await user.type(await screen.findByLabelText("Denomination"), "NEW");
+      await user.click(screen.getByRole("button", { name: "Edit next note" }));
 
-    await user.click(railAddButton());
-    await user.type(await screen.findByLabelText("Denomination"), "NEW");
-    await user.click(screen.getByRole("button", { name: "Edit next note" }));
+      {
+        const dialog = await screen.findByRole("dialog");
 
-    {
-      const dialog = await screen.findByRole("dialog");
+        expect(
+          within(dialog).getByRole("heading", { name: "Discard new note?" }),
+        ).toBeInTheDocument();
+      }
+    });
+
+    test("close confirms, and Escape dismisses the confirmation only", async () => {
+      expect.hasAssertions();
+
+      const user = userEvent.setup();
+      renderTable();
+      await openBlurredChangedEditor(user, "AAAA");
+      await requestCloseAndDismissWithEscape(user);
+
+      expect(currentHash()).toContain("edit/1");
+
+      await user.click(screen.getByRole("button", { name: "Close" }));
+      await respondToDialog(user, undefined, "Discard");
+
+      await waitFor(() => {
+        expect(currentHash()).not.toContain("edit");
+      });
+    });
+
+    test("escape on a changed Note asks before closing", async () => {
+      expect.hasAssertions();
+
+      const user = userEvent.setup();
+      renderTable();
+      await openBlurredChangedEditor(user, "AAAA");
+      await user.keyboard("{Escape}");
 
       expect(
-        within(dialog).getByRole("heading", { name: "Discard new note?" }),
+        within(await screen.findByRole("dialog")).getByRole("heading", {
+          name: "Discard changes?",
+        }),
       ).toBeInTheDocument();
-    }
-  });
-
-  test("changing a value back to what it was does not arm the prompt", async () => {
-    expect.hasAssertions();
-
-    const user = userEvent.setup();
-    renderTable();
-    await openEditorAndRestoreOriginal(user);
-    await user.click(screen.getByRole("button", { name: "Edit next note" }));
-
-    await waitFor(() => {
-      expect(currentHash()).toContain("edit/2");
+      expect(currentHash()).toContain("edit/1");
     });
-
-    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-  });
-
-  test("close confirms, and Escape dismisses the confirmation only", async () => {
-    expect.hasAssertions();
-
-    const user = userEvent.setup();
-    renderTable();
-    await openBlurredChangedEditor(user, "AAAA");
-    await requestCloseAndDismissWithEscape(user);
-
-    expect(currentHash()).toContain("edit/1");
-
-    await user.click(screen.getByRole("button", { name: "Close" }));
-    await respondToDialog(user, undefined, "Discard");
-
-    await waitFor(() => {
-      expect(currentHash()).not.toContain("edit");
-    });
-  });
-
-  test("saving never prompts", async () => {
-    expect.hasAssertions();
-
-    const user = userEvent.setup();
-    renderTable();
-    {
-      const field = await openEditorOn(user, "AAAA");
-      await user.type(field, "!");
-    }
-
-    await user.click(screen.getByRole("button", { name: "Save & close" }));
-
-    await waitFor(() => {
-      expect(currentHash()).not.toContain("edit");
-    });
-
-    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-  });
-
-  test("escape on a changed Note asks before closing", async () => {
-    expect.hasAssertions();
-
-    const user = userEvent.setup();
-    renderTable();
-    await openBlurredChangedEditor(user, "AAAA");
-    await user.keyboard("{Escape}");
-
-    expect(
-      within(await screen.findByRole("dialog")).getByRole("heading", {
-        name: "Discard changes?",
-      }),
-    ).toBeInTheDocument();
-    expect(currentHash()).toContain("edit/1");
   });
 });
 
 describe("focus returning to the Table when the Note editor closes", () => {
+  registerTestHooks();
+
   // `jsdom` cannot enforce `inert`, so the regression is a timing one: record
   // Whether the row was still inside the inert subtree when the app asked for
   // Focus. A request made from `closeEditor` itself sees the overlay mounted
@@ -1191,6 +1206,8 @@ describe("focus returning to the Table when the Note editor closes", () => {
 });
 
 describe("the counter's editable number in the editor", () => {
+  registerTestHooks();
+
   test("arrows move the caret instead of changing notes", async () => {
     expect.hasAssertions();
 
@@ -1206,6 +1223,8 @@ describe("the counter's editable number in the editor", () => {
 });
 
 describe("two save actions", () => {
+  registerTestHooks();
+
   test("add stays in the editor on the new Note", async () => {
     expect.hasAssertions();
 
@@ -1354,6 +1373,8 @@ describe("two save actions", () => {
 });
 
 describe("the editor's collection actions", () => {
+  registerTestHooks();
+
   test("save is the primary action; every editor action shows its shortcut", async () => {
     expect.hasAssertions();
 
@@ -1496,6 +1517,8 @@ describe("the editor's collection actions", () => {
 });
 
 describe("deleting the Note being edited from the slideshow", () => {
+  registerTestHooks();
+
   const deleteEditingFromSlideshow = async function deleteEditingFromSlideshow(
     user: UserEvent,
     denomination: string,
@@ -1571,6 +1594,8 @@ describe("deleting the Note being edited from the slideshow", () => {
 });
 
 describe("the A shortcut in the Table", () => {
+  registerTestHooks();
+
   test("with no row focused it opens the create form", async () => {
     expect.hasAssertions();
 
@@ -1643,6 +1668,8 @@ describe("the A shortcut in the Table", () => {
 });
 
 describe("table shortcuts from a row checkbox", () => {
+  registerTestHooks();
+
   test("e opens the focused note's editor", async () => {
     expect.hasAssertions();
 
@@ -1665,6 +1692,8 @@ describe("table shortcuts from a row checkbox", () => {
 });
 
 describe("shortcut tooltips", () => {
+  registerTestHooks();
+
   test("the row actions menu and Add note expose their shortcuts", async () => {
     expect.hasAssertions();
 
@@ -1693,6 +1722,8 @@ describe("shortcut tooltips", () => {
 });
 
 describe("destructive confirmations use the app dialog", () => {
+  registerTestHooks();
+
   test("cancelling a delete keeps the Note", async () => {
     expect.hasAssertions();
 
@@ -1725,6 +1756,8 @@ describe("destructive confirmations use the app dialog", () => {
 });
 
 describe("table shortcuts behind the note editor", () => {
+  registerTestHooks();
+
   test("slash and e stay in the overlay instead of reaching the table", async () => {
     expect.hasAssertions();
 

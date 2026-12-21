@@ -765,32 +765,32 @@ const ROW_HEIGHT = 45,
     });
   };
 
-beforeEach(() => {
-  vi.clearAllMocks();
-  localStorage.clear();
-  virtualizerStats.renders = 0;
-  resetNoteRowRenders();
-  // A drag preview is a clone appended to the document body, outside React's
-  // Tree, so it outlives the table that made it. Drop any before the next
-  // Render so queries only ever see the mounted table.
-  document
-    .querySelectorAll(".table-drag-preview")
-    .forEach((preview) => preview.remove());
-  vi.stubGlobal("ResizeObserver", FakeResizeObserver);
-  vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({
-    bottom: VIEWPORT_HEIGHT,
-    height: VIEWPORT_HEIGHT,
-    left: 0,
-    right: 1000,
-    toJSON: () => ({}),
-    top: 0,
-    width: 1000,
-    x: 0,
-    y: 0,
-  });
-});
-
 describe("notes table render budget", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    localStorage.clear();
+    virtualizerStats.renders = 0;
+    resetNoteRowRenders();
+    // A drag preview is a clone appended to the document body, outside React's
+    // Tree, so it outlives the table that made it. Drop any before the next
+    // Render so queries only ever see the mounted table.
+    document
+      .querySelectorAll(".table-drag-preview")
+      .forEach((preview) => preview.remove());
+    vi.stubGlobal("ResizeObserver", FakeResizeObserver);
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({
+      bottom: VIEWPORT_HEIGHT,
+      height: VIEWPORT_HEIGHT,
+      left: 0,
+      right: 1000,
+      toJSON: () => ({}),
+      top: 0,
+      width: 1000,
+      x: 0,
+      y: 0,
+    });
+  });
+
   // The budget from the performance spec, written down so a regression fails
   // Here instead of being felt as a stutter: one cursor move paints at most two
   // Note rows, a filter draft keystroke paints none, and a scroll tick commits

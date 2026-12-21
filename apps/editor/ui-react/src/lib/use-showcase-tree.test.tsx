@@ -6,11 +6,19 @@ import useShowcaseTree from "./use-showcase-tree";
 var { makeCategory, makeShowcaseNode } = fixturesModule;
 
 const api = vi.hoisted(() => ({
-  deleteCategory: vi.fn(),
-  getCategories: vi.fn(),
-  getShowcaseTree: vi.fn(),
-  reorderNodes: vi.fn(),
-}));
+    deleteCategory: vi.fn(),
+    getCategories: vi.fn(),
+    getShowcaseTree: vi.fn(),
+    reorderNodes: vi.fn(),
+  })),
+  registerTestHooks = function registerTestHooks(): void {
+    beforeEach(() => {
+      vi.clearAllMocks();
+      api.getShowcaseTree.mockResolvedValue({ nodes: [], showcase_id: 1 });
+      api.getCategories.mockResolvedValue({ categories: [] });
+      api.reorderNodes.mockResolvedValue({ nodes: [] });
+    });
+  };
 
 vi.mock("./api", () => ({ default: api }));
 
@@ -70,14 +78,9 @@ let expectLoadedShowcaseTree = async function expectLoadedShowcaseTree(
     api.reorderNodes.mockRejectedValueOnce(new Error("reorder failed"));
   };
 
-beforeEach(() => {
-  vi.clearAllMocks();
-  api.getShowcaseTree.mockResolvedValue({ nodes: [], showcase_id: 1 });
-  api.getCategories.mockResolvedValue({ categories: [] });
-  api.reorderNodes.mockResolvedValue({ nodes: [] });
-});
-
 describe("useShowcaseTree loading", () => {
+  registerTestHooks();
+
   test("stops loading without fetching for an invalid showcase id", () => {
     expect.hasAssertions();
 
@@ -115,6 +118,8 @@ describe("useShowcaseTree loading", () => {
 });
 
 describe("useShowcaseTree writes", () => {
+  registerTestHooks();
+
   test("ignores a server node without an id and patches a real one", async () => {
     expect.hasAssertions();
 

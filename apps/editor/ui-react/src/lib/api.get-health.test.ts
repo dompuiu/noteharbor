@@ -14,11 +14,11 @@ const HTTP_OK = 200,
     return { json: async () => body, status };
   };
 
-afterEach(() => {
-  vi.unstubAllGlobals();
-});
-
 describe("getHealth", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
   test("reports the server as unreachable when fetch rejects", async () => {
     expect.hasAssertions();
 

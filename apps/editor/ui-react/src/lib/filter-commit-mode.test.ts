@@ -9,11 +9,11 @@ const {
   saveFilterCommitMode,
 } = filterCommitModeModule;
 
-beforeEach(() => {
-  localStorage.clear();
-});
-
 describe("filter commit mode storage", () => {
+  beforeEach(() => {
+    localStorage.clear();
+  });
+
   test("defaults to Replace", () => {
     expect.hasAssertions();
     expect(defaultFilterCommitMode).toBe("replace");

@@ -51,6 +51,11 @@ const OUT_OF_RANGE_EDITOR_POSITION = 99,
         useNoteEditorController(options as never),
       );
     return { note, options, result, unmount };
+  },
+  registerTestHooks = function registerTestHooks(): void {
+    afterEach(() => {
+      document.body.innerHTML = "";
+    });
   };
 
 type EditorTestSetup = ReturnType<typeof setup>;
@@ -98,11 +103,9 @@ let saveEditedNote = function saveEditedNote({
     ]);
   };
 
-afterEach(() => {
-  document.body.innerHTML = "";
-});
-
 describe("useNoteEditorController navigation", () => {
+  registerTestHooks();
+
   test("blocks create actions in a new collection", () => {
     expect.hasAssertions();
 
@@ -209,6 +212,8 @@ describe("useNoteEditorController navigation", () => {
 });
 
 describe("useNoteEditorController effects and saves", () => {
+  registerTestHooks();
+
   test("escape is ignored while a confirmation is open", () => {
     expect.hasAssertions();
 

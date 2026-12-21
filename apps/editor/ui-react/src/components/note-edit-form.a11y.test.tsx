@@ -52,15 +52,15 @@ const notePayload = function notePayload(): Note {
     return () => resolveSave?.({ note: notePayload() });
   };
 
-beforeEach(() => {
-  vi.clearAllMocks();
-  vi.mocked(getNote).mockResolvedValue({ note: notePayload() });
-  vi.mocked(getNotes).mockResolvedValue({ notes: [] });
-  vi.mocked(getTags).mockResolvedValue({ tags: [] });
-  vi.mocked(updateNote).mockResolvedValue({ note: notePayload() });
-});
-
 describe("note editor save announcements", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.mocked(getNote).mockResolvedValue({ note: notePayload() });
+    vi.mocked(getNotes).mockResolvedValue({ notes: [] });
+    vi.mocked(getTags).mockResolvedValue({ tags: [] });
+    vi.mocked(updateNote).mockResolvedValue({ note: notePayload() });
+  });
+
   test("a rejected save is announced as an alert", async () => {
     expect.hasAssertions();
 

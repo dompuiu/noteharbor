@@ -67,19 +67,19 @@ const NOTE = makeNote({
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   };
 
-beforeEach(() => {
-  vi.clearAllMocks();
-  vi.mocked(getNote).mockResolvedValue({ note: NOTE });
-  vi.mocked(getNotes).mockResolvedValue({ notes: [] });
-  vi.mocked(getTags).mockResolvedValue({ tags: [] });
-});
-
-afterEach(() => {
-  setClipboard(undefined);
-  vi.restoreAllMocks();
-});
-
 describe("note editor clipboard actions", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.mocked(getNote).mockResolvedValue({ note: NOTE });
+    vi.mocked(getNotes).mockResolvedValue({ notes: [] });
+    vi.mocked(getTags).mockResolvedValue({ tags: [] });
+  });
+
+  afterEach(() => {
+    setClipboard(undefined);
+    vi.restoreAllMocks();
+  });
+
   test("copies the current draft fields as a tab-separated row", async () => {
     expect.hasAssertions();
 

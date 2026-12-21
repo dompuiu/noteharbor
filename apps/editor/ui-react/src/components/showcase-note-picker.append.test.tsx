@@ -75,11 +75,11 @@ const THIRD_NOTE_ID = 3,
     );
   };
 
-beforeEach(() => {
-  vi.clearAllMocks();
-});
-
 describe("showcase note picker append mode", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
   test("embeds inline without its own modal shell or closing actions", async () => {
     expect.hasAssertions();
 

@@ -42,11 +42,11 @@ const startRenameWithDraft = function startRenameWithDraft(
     return { options, result };
   };
 
-afterEach(() => {
-  vi.restoreAllMocks();
-});
-
 describe("useShowcaseNameField guards and failures", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
   test("ignores rename start and submit without a showcase", async () => {
     expect.hasAssertions();
 

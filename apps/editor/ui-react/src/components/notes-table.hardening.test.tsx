@@ -116,7 +116,28 @@ const { ROW_HEIGHT } = vi.hoisted(() => ({ ROW_HEIGHT: 43 })),
       }
 
       return reported;
-    };
+    },
+  registerTestHooks = function registerTestHooks(): void {
+    beforeEach(() => {
+      vi.clearAllMocks();
+      localStorage.clear();
+      vi.mocked(getCollections).mockResolvedValue({
+        collections: [makeCollection({ id: 1, name: "Test" })],
+      });
+      vi.stubGlobal("ResizeObserver", FakeResizeObserver);
+      vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({
+        bottom: 600,
+        height: 600,
+        left: 0,
+        right: 1000,
+        toJSON: () => ({}),
+        top: 0,
+        width: 1000,
+        x: 0,
+        y: 0,
+      });
+    });
+  };
 
 vi.mock("../lib/use-virtualizer", () => ({
   default: ({ count }: { count: number }) => ({
@@ -141,27 +162,9 @@ class FakeResizeObserver {
   disconnect() {}
 }
 
-beforeEach(() => {
-  vi.clearAllMocks();
-  localStorage.clear();
-  vi.mocked(getCollections).mockResolvedValue({
-    collections: [makeCollection({ id: 1, name: "Test" })],
-  });
-  vi.stubGlobal("ResizeObserver", FakeResizeObserver);
-  vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({
-    bottom: 600,
-    height: 600,
-    left: 0,
-    right: 1000,
-    toJSON: () => ({}),
-    top: 0,
-    width: 1000,
-    x: 0,
-    y: 0,
-  });
-});
-
 describe("notes table hardening: a failed load", () => {
+  registerTestHooks();
+
   test("names the failure and offers the one recovery instead of a bare error line", async () => {
     expect.hasAssertions();
 
@@ -304,6 +307,8 @@ describe("notes table hardening: a failed load", () => {
 });
 
 describe("notes table hardening: degenerate rows", () => {
+  registerTestHooks();
+
   test("a note without a denomination still names itself in every control", async () => {
     expect.hasAssertions();
 
@@ -396,6 +401,8 @@ describe("notes table hardening: degenerate rows", () => {
 });
 
 describe("notes table hardening: a long filter chip", () => {
+  registerTestHooks();
+
   test(
     "keeps the whole value in the chip's tooltip and still reads as a control",
     async () => {
@@ -434,6 +441,8 @@ describe("notes table hardening: a long filter chip", () => {
 });
 
 describe("notes table hardening: the result count", () => {
+  registerTestHooks();
+
   test("announces the filtered count politely and counts one note in the singular", async () => {
     expect.hasAssertions();
 

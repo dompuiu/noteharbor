@@ -251,34 +251,34 @@ vi.spyOn(globalThis, "setTimeout").mockImplementation((callback, delay) => {
   return realSetTimeout(callback, delay);
 });
 
-beforeEach(() => {
-  vi.clearAllMocks();
-  dismissTimers.length = 0;
-  localStorage.clear();
-  virtualizerStats.renders = 0;
-  resetNoteRowRenders();
-  vi.stubGlobal("ResizeObserver", FakeResizeObserver);
-  vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({
-    bottom: 600,
-    height: 600,
-    left: 0,
-    right: 1000,
-    toJSON: () => ({}),
-    top: 0,
-    width: 1000,
-    x: 0,
-    y: 0,
+describe("moving a note to another collection", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    dismissTimers.length = 0;
+    localStorage.clear();
+    virtualizerStats.renders = 0;
+    resetNoteRowRenders();
+    vi.stubGlobal("ResizeObserver", FakeResizeObserver);
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({
+      bottom: 600,
+      height: 600,
+      left: 0,
+      right: 1000,
+      toJSON: () => ({}),
+      top: 0,
+      width: 1000,
+      x: 0,
+      y: 0,
+    });
+
+    notesDb = [
+      note(1, "NOTE-1"),
+      note(2, "NOTE-2"),
+      note(THIRD_NOTE_ID, "NOTE-3"),
+    ];
+    mockNotesApi();
   });
 
-  notesDb = [
-    note(1, "NOTE-1"),
-    note(2, "NOTE-2"),
-    note(THIRD_NOTE_ID, "NOTE-3"),
-  ];
-  mockNotesApi();
-});
-
-describe("moving a note to another collection", () => {
   test("the toast shows the destination and dismisses without touching the table", async () => {
     expect.hasAssertions();
 

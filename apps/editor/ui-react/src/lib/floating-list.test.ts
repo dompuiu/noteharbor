@@ -40,18 +40,18 @@ const LIST_GAP = 4,
 
 type AnchorBox = Pick<DOMRect, "top" | "bottom" | "left" | "width">;
 
-afterEach(() => {
-  Object.defineProperty(globalThis, "innerHeight", {
-    configurable: true,
-    value: originalHeight,
-  });
-  Object.defineProperty(globalThis, "innerWidth", {
-    configurable: true,
-    value: originalWidth,
-  });
-});
-
 describe("floatingListLayout", () => {
+  afterEach(() => {
+    Object.defineProperty(globalThis, "innerHeight", {
+      configurable: true,
+      value: originalHeight,
+    });
+    Object.defineProperty(globalThis, "innerWidth", {
+      configurable: true,
+      value: originalWidth,
+    });
+  });
+
   test("opens below the field when the list fits", () => {
     expect.hasAssertions();
 

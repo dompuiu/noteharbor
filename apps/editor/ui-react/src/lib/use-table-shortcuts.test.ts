@@ -5,10 +5,6 @@ import useTableShortcuts from "./use-table-shortcuts";
 
 let { makeCollection, makeNote } = fixturesModule;
 
-afterEach(() => {
-  document.body.innerHTML = "";
-});
-
 const MISSING_NOTE_ID = 99,
   makeOptions = function makeOptions(overrides: Record<string, unknown> = {}) {
     const note = makeNote({ id: 1 });
@@ -198,9 +194,16 @@ const MISSING_NOTE_ID = 99,
     expect(options.openEditor).not.toHaveBeenCalled();
 
     unmount();
+  },
+  registerTestHooks = function registerTestHooks(): void {
+    afterEach(() => {
+      document.body.innerHTML = "";
+    });
   };
 
 describe("useTableShortcuts row navigation and selection escapes", () => {
+  registerTestHooks();
+
   test("pages and jumps to the first and last row", () => {
     expect.hasAssertions();
 
@@ -250,6 +253,8 @@ describe("useTableShortcuts row navigation and selection escapes", () => {
 });
 
 describe("useTableShortcuts collection and row shortcuts", () => {
+  registerTestHooks();
+
   test("escape cancels an inline rename while not saving", () => {
     expect.hasAssertions();
 

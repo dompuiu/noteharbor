@@ -7,12 +7,12 @@ let { scrapePreview } = apiModule;
 // The client aborts after timeoutMs plus its buffer.
 const CLIENT_TIMEOUT_BUFFER_MS = 6000;
 
-afterEach(() => {
-  vi.restoreAllMocks();
-  vi.useRealTimers();
-});
-
 describe("scrapePreview timeout", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.useRealTimers();
+  });
+
   test("aborts the request and reports a friendly error when it outlives the timeout", async () => {
     expect.hasAssertions();
 

@@ -34,23 +34,26 @@ const TAGS_CELL_INDEX = 8,
         removeChild = vi.spyOn(document.body, "removeChild");
       return { appendChild, execCommand, removeChild };
     }
+  },
+  registerTestHooks = function registerTestHooks(): void {
+    afterEach(() => {
+      setClipboard(undefined);
+      if (originalExecCommandDescriptor) {
+        Object.defineProperty(
+          document,
+          "execCommand",
+          originalExecCommandDescriptor,
+        );
+      } else {
+        delete (document as unknown as { execCommand?: unknown }).execCommand;
+      }
+      vi.restoreAllMocks();
+    });
   };
 
-afterEach(() => {
-  setClipboard(undefined);
-  if (originalExecCommandDescriptor) {
-    Object.defineProperty(
-      document,
-      "execCommand",
-      originalExecCommandDescriptor,
-    );
-  } else {
-    delete (document as unknown as { execCommand?: unknown }).execCommand;
-  }
-  vi.restoreAllMocks();
-});
-
 describe("formatNoteAsTsvRow", () => {
+  registerTestHooks();
+
   test("joins fields with tabs and flattens whitespace", () => {
     expect.hasAssertions();
 
@@ -121,6 +124,8 @@ describe("formatNoteAsTsvRow", () => {
 });
 
 describe("parseNoteDetailsFromClipboardText", () => {
+  registerTestHooks();
+
   test("parses a single tab-separated row and trims fields", () => {
     expect.hasAssertions();
 
@@ -168,6 +173,8 @@ describe("parseNoteDetailsFromClipboardText", () => {
 });
 
 describe("clipboard helpers", () => {
+  registerTestHooks();
+
   test("copyTextToClipboard uses the async clipboard when available", async () => {
     expect.hasAssertions();
 

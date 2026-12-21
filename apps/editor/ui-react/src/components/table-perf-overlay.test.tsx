@@ -1,5 +1,5 @@
 import { StrictMode, memo, useState } from "react";
-import { afterEach, expect, test } from "vitest";
+import { afterEach, describe, expect, test } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import tablePerfOverlayModule from "./table-perf-overlay";
 import userEvent from "@testing-library/user-event";
@@ -72,104 +72,106 @@ const StableRow = memo(function StableRow({ rowId }: { rowId: number }) {
     return new Promise((resolve) => setTimeout(resolve, ms));
   };
 
-afterEach(() => {
-  delete globalThis[PERF_ROWS_KEY];
-});
+describe("table perf overlay", () => {
+  afterEach(() => {
+    delete globalThis[PERF_ROWS_KEY];
+  });
 
-test("reports the last commit duration and the rows that commit rendered", async () => {
-  expect.hasAssertions();
+  test("reports the last commit duration and the rows that commit rendered", async () => {
+    expect.hasAssertions();
 
-  const user = userEvent.setup(),
-    { container } = render(
+    const user = userEvent.setup(),
+      { container } = render(
+        <TablePerfOverlay>
+          <Probe />
+        </TablePerfOverlay>,
+      );
+
+    expect(
+      screen.getByRole("status", { name: "Table performance" }),
+    ).toBeInTheDocument();
+
+    await waitFor(() => {
+      expect(durationValue(container)).toMatch(/^\d+\.\d ms$/);
+    });
+
+    expect(rowsValue(container)).toBe("1 rows");
+
+    // A pause separates the click into its own burst; the new commit rendered
+    // One row again, not the accumulated total.
+    await wait(BURST_SEPARATION_MS);
+    await user.click(screen.getByRole("button", { name: "row 1" }));
+
+    expect(rowsValue(container)).toBe("1 rows");
+    expect(durationValue(container)).toMatch(/^\d+\.\d ms$/);
+  });
+
+  test("a zero-row follow-up commit does not hide rows rendered in its burst", async () => {
+    expect.hasAssertions();
+
+    const user = userEvent.setup(),
+      { container } = render(
+        <TablePerfOverlay>
+          <BurstProbe />
+        </TablePerfOverlay>,
+      );
+
+    await waitFor(() => {
+      expect(rowsValue(container)).toBe("1 rows");
+    });
+
+    expect(durationValue(container)).toMatch(/^\d+\.\d ms$/);
+
+    await wait(BURST_SEPARATION_MS);
+    await user.click(screen.getByRole("button", { name: "bump" }));
+
+    // The click's first commit rendered the memoized row; the deferred follow-up
+    // Commit rendered zero rows but stays in the same burst.
+    await waitFor(() => {
+      expect(screen.getByText("extra")).toBeInTheDocument();
+    });
+
+    expect(rowsValue(container)).toBe("1 rows");
+  });
+
+  test("keeps its row counter registered across StrictMode effect reruns", async () => {
+    expect.hasAssertions();
+
+    const user = userEvent.setup(),
+      { container } = render(
+        <StrictMode>
+          <TablePerfOverlay>
+            <StableProbe />
+          </TablePerfOverlay>
+        </StrictMode>,
+      );
+
+    expect(globalThis[PERF_ROWS_KEY]).toBeInstanceOf(Set);
+
+    await waitFor(() => {
+      expect(rowsValue(container)).toBe("1 rows");
+    });
+
+    await wait(BURST_SEPARATION_MS);
+    await user.click(screen.getByRole("button", { name: "stable 0" }));
+
+    expect(globalThis[PERF_ROWS_KEY]).toBeInstanceOf(Set);
+    expect(rowsValue(container)).toBe("1 rows");
+  });
+
+  test("removes its row counter global when it unmounts", () => {
+    expect.hasAssertions();
+
+    const { unmount } = render(
       <TablePerfOverlay>
         <Probe />
       </TablePerfOverlay>,
     );
 
-  expect(
-    screen.getByRole("status", { name: "Table performance" }),
-  ).toBeInTheDocument();
+    expect(globalThis[PERF_ROWS_KEY]).toBeInstanceOf(Set);
 
-  await waitFor(() => {
-    expect(durationValue(container)).toMatch(/^\d+\.\d ms$/);
+    unmount();
+
+    expect(globalThis[PERF_ROWS_KEY]).toBeUndefined();
   });
-
-  expect(rowsValue(container)).toBe("1 rows");
-
-  // A pause separates the click into its own burst; the new commit rendered
-  // One row again, not the accumulated total.
-  await wait(BURST_SEPARATION_MS);
-  await user.click(screen.getByRole("button", { name: "row 1" }));
-
-  expect(rowsValue(container)).toBe("1 rows");
-  expect(durationValue(container)).toMatch(/^\d+\.\d ms$/);
-});
-
-test("a zero-row follow-up commit does not hide rows rendered in its burst", async () => {
-  expect.hasAssertions();
-
-  const user = userEvent.setup(),
-    { container } = render(
-      <TablePerfOverlay>
-        <BurstProbe />
-      </TablePerfOverlay>,
-    );
-
-  await waitFor(() => {
-    expect(rowsValue(container)).toBe("1 rows");
-  });
-
-  expect(durationValue(container)).toMatch(/^\d+\.\d ms$/);
-
-  await wait(BURST_SEPARATION_MS);
-  await user.click(screen.getByRole("button", { name: "bump" }));
-
-  // The click's first commit rendered the memoized row; the deferred follow-up
-  // Commit rendered zero rows but stays in the same burst.
-  await waitFor(() => {
-    expect(screen.getByText("extra")).toBeInTheDocument();
-  });
-
-  expect(rowsValue(container)).toBe("1 rows");
-});
-
-test("keeps its row counter registered across StrictMode effect reruns", async () => {
-  expect.hasAssertions();
-
-  const user = userEvent.setup(),
-    { container } = render(
-      <StrictMode>
-        <TablePerfOverlay>
-          <StableProbe />
-        </TablePerfOverlay>
-      </StrictMode>,
-    );
-
-  expect(globalThis[PERF_ROWS_KEY]).toBeInstanceOf(Set);
-
-  await waitFor(() => {
-    expect(rowsValue(container)).toBe("1 rows");
-  });
-
-  await wait(BURST_SEPARATION_MS);
-  await user.click(screen.getByRole("button", { name: "stable 0" }));
-
-  expect(globalThis[PERF_ROWS_KEY]).toBeInstanceOf(Set);
-  expect(rowsValue(container)).toBe("1 rows");
-});
-
-test("removes its row counter global when it unmounts", () => {
-  expect.hasAssertions();
-
-  const { unmount } = render(
-    <TablePerfOverlay>
-      <Probe />
-    </TablePerfOverlay>,
-  );
-
-  expect(globalThis[PERF_ROWS_KEY]).toBeInstanceOf(Set);
-
-  unmount();
-
-  expect(globalThis[PERF_ROWS_KEY]).toBeUndefined();
 });

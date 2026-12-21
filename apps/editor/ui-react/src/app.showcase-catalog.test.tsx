@@ -282,33 +282,39 @@ const requireElement = function requireElement<E extends Element>(
     catalog_number: "25d",
     denomination: "10 lei",
     issue_date: "1921",
-  });
-
-beforeEach(() => {
-  vi.clearAllMocks();
-  localStorage.clear();
-  vi.mocked(getHealth).mockResolvedValue({ connected: true });
-  vi.mocked(getCollections).mockResolvedValue({
-    collections: [makeCollection({ id: 1, name: "Default" })],
-  });
-  vi.mocked(getShowcases).mockResolvedValue({
-    showcases: [
-      makeShowcase({
-        catalog_entry_count: 4,
-        entry_count: 4,
-        id: 1,
-        name: "My showcase",
-        note_count: 0,
-        owned_count: 3,
-      }),
-    ],
-  });
-  vi.mocked(getCategories).mockResolvedValue({ categories: [] });
-  vi.mocked(getAllNotes).mockResolvedValue({ notes: [PICKER_NOTE] });
-  vi.mocked(updateNote).mockImplementation(async (id, payload) => ({
-    note: makeNote({ ...OWNED_NOTE, ...payload, id, tags: OWNED_NOTE.tags }),
-  }));
-});
+  }),
+  registerTestHooks = function registerTestHooks(): void {
+    beforeEach(() => {
+      vi.clearAllMocks();
+      localStorage.clear();
+      vi.mocked(getHealth).mockResolvedValue({ connected: true });
+      vi.mocked(getCollections).mockResolvedValue({
+        collections: [makeCollection({ id: 1, name: "Default" })],
+      });
+      vi.mocked(getShowcases).mockResolvedValue({
+        showcases: [
+          makeShowcase({
+            catalog_entry_count: 4,
+            entry_count: 4,
+            id: 1,
+            name: "My showcase",
+            note_count: 0,
+            owned_count: 3,
+          }),
+        ],
+      });
+      vi.mocked(getCategories).mockResolvedValue({ categories: [] });
+      vi.mocked(getAllNotes).mockResolvedValue({ notes: [PICKER_NOTE] });
+      vi.mocked(updateNote).mockImplementation(async (id, payload) => ({
+        note: makeNote({
+          ...OWNED_NOTE,
+          ...payload,
+          id,
+          tags: OWNED_NOTE.tags,
+        }),
+      }));
+    });
+  };
 
 let layoutGroup = function layoutGroup() {
     return within(screen.getByRole("group", { name: "Card layout" }));
@@ -1622,11 +1628,15 @@ let layoutGroup = function layoutGroup() {
     };
 
 describe("a presentation-only showcase", () => {
+  registerTestHooks();
+
   registerPresentationShowcaseTests();
   registerPresentationShowcaseEditingTests();
 });
 
 describe("the catalog card layouts", () => {
+  registerTestHooks();
+
   test("offers Library label and Auction rail with Library label by default", async () => {
     expect.hasAssertions();
 
@@ -1769,6 +1779,8 @@ describe("the catalog card layouts", () => {
 });
 
 describe("the keyboard path through a catalog card", () => {
+  registerTestHooks();
+
   // Tab walks the card body first (the slideshow opener), then the dots, then
   // The ownership footer; arrow keys already move the card focus, so the
   // Picture is never a dead end. Focus never lands on the drag grip.
@@ -1835,12 +1847,16 @@ describe("the keyboard path through a catalog card", () => {
 });
 
 describe("the catalog checklist", () => {
+  registerTestHooks();
+
   registerCatalogChecklistTests();
   registerCatalogChecklistMenuTests();
   registerCatalogChecklistFinderTests();
 });
 
 describe("placeholders in the one view", () => {
+  registerTestHooks();
+
   test("the merged Add dialog creates placeholders with metadata and notes", async () => {
     expect.hasAssertions();
 

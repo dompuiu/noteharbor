@@ -81,11 +81,11 @@ const options = [
     expectCategoryListboxClosed();
   };
 
-afterEach(() => {
-  vi.restoreAllMocks();
-});
-
 describe("select field behaviors", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
   test("the chevron toggles the list closed and open", () => {
     expect.hasAssertions();
 

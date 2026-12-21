@@ -59,19 +59,6 @@ class FakeResizeObserver {
   disconnect() {}
 }
 
-beforeEach(() => {
-  vi.clearAllMocks();
-  localStorage.clear();
-  vi.stubGlobal("ResizeObserver", FakeResizeObserver);
-  vi.mocked(getNotes).mockImplementation((collectionId) => {
-    // eslint-disable-next-line unicorn/prefer-default-parameters -- callback gets null for the default collection
-    const requestedId = collectionId ?? 1;
-    return Promise.resolve({
-      notes: [notePayload(requestedId * NOTE_ID_STRIDE + 1, requestedId)],
-    });
-  });
-});
-
 let collectionName = function collectionName(collectionId: number): string {
     if (collectionId === 1) {
       return "First";
@@ -159,6 +146,19 @@ let collectionName = function collectionName(collectionId: number): string {
   };
 
 describe("notes table collection switch scroll reset", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    localStorage.clear();
+    vi.stubGlobal("ResizeObserver", FakeResizeObserver);
+    vi.mocked(getNotes).mockImplementation((collectionId) => {
+      // eslint-disable-next-line unicorn/prefer-default-parameters -- callback gets null for the default collection
+      const requestedId = collectionId ?? 1;
+      return Promise.resolve({
+        notes: [notePayload(requestedId * NOTE_ID_STRIDE + 1, requestedId)],
+      });
+    });
+  });
+
   test("switching collections resets horizontal and vertical scroll to the start", async () => {
     expect.hasAssertions();
 

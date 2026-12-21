@@ -38,12 +38,13 @@ const collectionId = 7,
     }
 
     return JSON.parse(rawValue);
+  },
+  registerTestHooks = function registerTestHooks(): void {
+    beforeEach(() => {
+      localStorage.clear();
+      delete globalThis.noteHarborDesktop;
+    });
   };
-
-beforeEach(() => {
-  localStorage.clear();
-  delete globalThis.noteHarborDesktop;
-});
 
 let registerStorageRoundTripTests = function registerStorageRoundTripTests() {
     test("keys one payload per collection", () => {
@@ -242,11 +243,15 @@ let registerStorageRoundTripTests = function registerStorageRoundTripTests() {
   };
 
 describe("notes table state storage", () => {
+  registerTestHooks();
+
   registerStorageRoundTripTests();
   registerStorageSweepTests();
 });
 
 describe("desktop-backed table states", () => {
+  registerTestHooks();
+
   const installBridge = function installBridge(overrides = {}) {
     const bridge = {
       clearCollectionTableStates: vi.fn().mockResolvedValue(undefined),

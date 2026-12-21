@@ -1626,30 +1626,30 @@ class FakeResizeObserver {
   disconnect() {}
 }
 
-beforeEach(() => {
-  vi.clearAllMocks();
-  localStorage.clear();
-  vi.stubGlobal("ResizeObserver", FakeResizeObserver);
-  getBoundingClientRectSpy = vi
-    .spyOn(HTMLElement.prototype, "getBoundingClientRect")
-    .mockReturnValue({
-      bottom: 600,
-      height: 600,
-      left: 0,
-      right: 1000,
-      toJSON: () => ({}),
-      top: 0,
-      width: 1000,
-      x: 0,
-      y: 0,
-    });
-  vi.mocked(getNotes).mockResolvedValue({
-    notes: sampleNotes(),
-  });
-  vi.mocked(reorderNotes).mockResolvedValue({ notes: [] });
-});
-
 describe("notes table row reordering", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    localStorage.clear();
+    vi.stubGlobal("ResizeObserver", FakeResizeObserver);
+    getBoundingClientRectSpy = vi
+      .spyOn(HTMLElement.prototype, "getBoundingClientRect")
+      .mockReturnValue({
+        bottom: 600,
+        height: 600,
+        left: 0,
+        right: 1000,
+        toJSON: () => ({}),
+        top: 0,
+        width: 1000,
+        x: 0,
+        y: 0,
+      });
+    vi.mocked(getNotes).mockResolvedValue({
+      notes: sampleNotes(),
+    });
+    vi.mocked(reorderNotes).mockResolvedValue({ notes: [] });
+  });
+
   registerNotesReorderTests1();
   registerNotesReorderTests2();
   registerNotesReorderTests3();

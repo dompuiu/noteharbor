@@ -362,25 +362,25 @@ class FakeResizeObserver {
   disconnect() {}
 }
 
-beforeEach(() => {
-  vi.clearAllMocks();
-  localStorage.clear();
-  vi.stubGlobal("ResizeObserver", FakeResizeObserver);
-  vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({
-    bottom: 600,
-    height: 600,
-    left: 0,
-    right: 1000,
-    toJSON: () => ({}),
-    top: 0,
-    width: 1000,
-    x: 0,
-    y: 0,
-  });
-  vi.mocked(getNotes).mockResolvedValue({ notes: collectionNotes });
-});
-
 describe("notes table chrome", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    localStorage.clear();
+    vi.stubGlobal("ResizeObserver", FakeResizeObserver);
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({
+      bottom: 600,
+      height: 600,
+      left: 0,
+      right: 1000,
+      toJSON: () => ({}),
+      top: 0,
+      width: 1000,
+      x: 0,
+      y: 0,
+    });
+    vi.mocked(getNotes).mockResolvedValue({ notes: collectionNotes });
+  });
+
   test("moves the reorder and shortcut instructions from the toolbar to the table foot", async () => {
     expect.hasAssertions();
 
@@ -412,90 +412,92 @@ describe("notes table chrome", () => {
     expect(within(keys).getByText("?")).toBeInTheDocument();
   });
 
-  test("the footer stops offering the arrow keys when nothing matched", async () => {
-    expect.hasAssertions();
+  describe("footer summary and blockers", () => {
+    test("the footer stops offering the arrow keys when nothing matched", async () => {
+      expect.hasAssertions();
 
-    let user = userEvent.setup(),
-      { container } = renderTable();
+      let user = userEvent.setup(),
+        { container } = renderTable();
 
-    await screen.findByText("AAAA");
-    await filterTableBy(user, "All fields", "zzzz");
+      await screen.findByText("AAAA");
+      await filterTableBy(user, "All fields", "zzzz");
 
-    await screen.findByText("No notes match the active filters.");
+      await screen.findByText("No notes match the active filters.");
 
-    const keys = requireElement(
-      container.querySelector<HTMLElement>(".table-footer-keys"),
-      "footer keys",
-    );
+      const keys = requireElement(
+        container.querySelector<HTMLElement>(".table-footer-keys"),
+        "footer keys",
+      );
 
-    // No rows means no arrow targets, so the hint keeps the one key that can
-    // Still do something.
-    expect(keys.textContent).not.toContain("to browse");
-    expect(keys.textContent).toContain("shortcuts");
-    expect(within(keys).getByText("?")).toBeInTheDocument();
-  });
+      // No rows means no arrow targets, so the hint keeps the one key that can
+      // Still do something.
+      expect(keys.textContent).not.toContain("to browse");
+      expect(keys.textContent).toContain("shortcuts");
+      expect(within(keys).getByText("?")).toBeInTheDocument();
+    });
 
-  test("the footer carries the view summary and the keys", async () => {
-    expect.hasAssertions();
+    test("the footer carries the view summary and the keys", async () => {
+      expect.hasAssertions();
 
-    const { container } = renderTable();
+      const { container } = renderTable();
 
-    await screen.findByText("AAAA");
+      await screen.findByText("AAAA");
 
-    // The sentence is the visible line again, in the band below the card, with
-    // The keys on the right; the rail carries the controls only.
-    assertFooterSummaryChrome(container);
-    assertFooterSummaryOutsideRail(container);
-  });
+      // The sentence is the visible line again, in the band below the card, with
+      // The keys on the right; the rail carries the controls only.
+      assertFooterSummaryChrome(container);
+      assertFooterSummaryOutsideRail(container);
+    });
 
-  test("the footer summary follows the filter and the sort", async () => {
-    expect.hasAssertions();
+    test("the footer summary follows the filter and the sort", async () => {
+      expect.hasAssertions();
 
-    renderTable();
+      renderTable();
 
-    await screen.findByText("AAAA");
-    const user = userEvent.setup();
+      await screen.findByText("AAAA");
+      const user = userEvent.setup();
 
-    await chooseFilterField(user, "Denomination");
-    await user.type(
-      screen.getByRole("searchbox", { name: "Filter Denomination" }),
-      "AAAA{Enter}",
-    );
+      await chooseFilterField(user, "Denomination");
+      await user.type(
+        screen.getByRole("searchbox", { name: "Filter Denomination" }),
+        "AAAA{Enter}",
+      );
 
-    await expect(
-      screen.findByText("Showing 1 of 3 notes · sorted by # ascending"),
-    ).resolves.toBeVisible();
+      await expect(
+        screen.findByText("Showing 1 of 3 notes · sorted by # ascending"),
+      ).resolves.toBeVisible();
 
-    await user.click(screen.getByRole("button", { name: "Company" }));
-    await screen.findByText(
-      "Showing 1 of 3 notes · sorted by Company ascending",
-    );
-  });
+      await user.click(screen.getByRole("button", { name: "Company" }));
+      await screen.findByText(
+        "Showing 1 of 3 notes · sorted by Company ascending",
+      );
+    });
 
-  // A filtered or re-sorted view has no manual order to show, so the grips are
-  // Gone. The footer must say what is in the way instead of pointing at
-  // Handles that are not on screen.
-  test("the footer names the blocker when the grips are hidden", async () => {
-    expect.hasAssertions();
+    // A filtered or re-sorted view has no manual order to show, so the grips are
+    // Gone. The footer must say what is in the way instead of pointing at
+    // Handles that are not on screen.
+    test("the footer names the blocker when the grips are hidden", async () => {
+      expect.hasAssertions();
 
-    renderTable();
+      renderTable();
 
-    await screen.findByText("AAAA");
-    const user = userEvent.setup();
+      await screen.findByText("AAAA");
+      const user = userEvent.setup();
 
-    await chooseFilterField(user, "Denomination");
-    await user.type(
-      screen.getByRole("searchbox", { name: "Filter Denomination" }),
-      "AAAA{Enter}",
-    );
+      await chooseFilterField(user, "Denomination");
+      await user.type(
+        screen.getByRole("searchbox", { name: "Filter Denomination" }),
+        "AAAA{Enter}",
+      );
 
-    await expect(
-      screen.findByText(/Clear filters to reorder/),
-    ).resolves.toBeInTheDocument();
-    expect(
-      screen.queryByText(/Drag the handle or press Alt\+Up\/Down to reorder/),
-    ).not.toBeInTheDocument();
-    expect(screen.queryByLabelText("Reorder AAAA")).not.toBeInTheDocument();
+      await expect(
+        screen.findByText(/Clear filters to reorder/),
+      ).resolves.toBeInTheDocument();
+      expect(
+        screen.queryByText(/Drag the handle or press Alt\+Up\/Down to reorder/),
+      ).not.toBeInTheDocument();
+      expect(screen.queryByLabelText("Reorder AAAA")).not.toBeInTheDocument();
+    });
   });
 
   // Reset sits to the left of Columns so the pair grows leftwards: Columns

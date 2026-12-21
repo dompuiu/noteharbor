@@ -261,6 +261,24 @@ const { ROW_HEIGHT } = vi.hoisted(() => ({ ROW_HEIGHT: 43 })),
     await user.click(
       await screen.findByRole("button", { name: "Save & close" }),
     );
+  },
+  registerTestHooks = function registerTestHooks(): void {
+    beforeEach(() => {
+      localStorage.clear();
+      resetNotesTableMocks();
+      vi.stubGlobal("ResizeObserver", FakeResizeObserver);
+      vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({
+        bottom: 600,
+        height: 600,
+        left: 0,
+        right: 1000,
+        toJSON: () => ({}),
+        top: 0,
+        width: 1000,
+        x: 0,
+        y: 0,
+      });
+    });
   };
 
 vi.mock("../lib/use-virtualizer", () => ({
@@ -292,24 +310,9 @@ class FakeResizeObserver {
   disconnect() {}
 }
 
-beforeEach(() => {
-  localStorage.clear();
-  resetNotesTableMocks();
-  vi.stubGlobal("ResizeObserver", FakeResizeObserver);
-  vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({
-    bottom: 600,
-    height: 600,
-    left: 0,
-    right: 1000,
-    toJSON: () => ({}),
-    top: 0,
-    width: 1000,
-    x: 0,
-    y: 0,
-  });
-});
-
 describe("delete keeps the cursor on the table", () => {
+  registerTestHooks();
+
   test("deleting a row moves focus to the row that replaces it", async () => {
     expect.hasAssertions();
 
@@ -376,6 +379,8 @@ describe("delete keeps the cursor on the table", () => {
 });
 
 describe("the note editor hands the cursor back", () => {
+  registerTestHooks();
+
   test("saving a new note focuses its row", async () => {
     expect.hasAssertions();
 
@@ -525,6 +530,8 @@ describe("the note editor hands the cursor back", () => {
 });
 
 describe("note editor escape handling", () => {
+  registerTestHooks();
+
   const openEditorOn = async function openEditorOn(
     user: UserEvent,
     denomination = "AAAA",

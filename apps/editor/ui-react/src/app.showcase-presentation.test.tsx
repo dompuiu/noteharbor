@@ -284,24 +284,25 @@ const required = function required<T>(value: T | null | undefined): T {
   SUB_NOTE = note(SUB_NOTE_ID, {
     denomination: "10 lei",
     issue_date: "1930",
-  });
-
-beforeEach(() => {
-  vi.clearAllMocks();
-  localStorage.clear();
-  vi.mocked(getHealth).mockResolvedValue({ connected: true });
-  vi.mocked(getCollections).mockResolvedValue({
-    collections: [makeCollection({ id: 1, name: "Default" })],
-  });
-  vi.mocked(getShowcases).mockResolvedValue({
-    showcases: [makeShowcase({ id: 1, name: "My showcase" })],
-  });
-  vi.mocked(getCategories).mockResolvedValue({ categories: [] });
-  vi.mocked(getShowcaseTree).mockResolvedValue({
-    nodes: presentationTree(),
-    showcase_id: 1,
-  });
-});
+  }),
+  registerTestHooks = function registerTestHooks(): void {
+    beforeEach(() => {
+      vi.clearAllMocks();
+      localStorage.clear();
+      vi.mocked(getHealth).mockResolvedValue({ connected: true });
+      vi.mocked(getCollections).mockResolvedValue({
+        collections: [makeCollection({ id: 1, name: "Default" })],
+      });
+      vi.mocked(getShowcases).mockResolvedValue({
+        showcases: [makeShowcase({ id: 1, name: "My showcase" })],
+      });
+      vi.mocked(getCategories).mockResolvedValue({ categories: [] });
+      vi.mocked(getShowcaseTree).mockResolvedValue({
+        nodes: presentationTree(),
+        showcase_id: 1,
+      });
+    });
+  };
 
 let openWithNote = async function openWithNote() {
     renderAt(SHOWCASE_ROUTES.showcase(1));
@@ -759,6 +760,8 @@ let openWithNote = async function openWithNote() {
   };
 
 describe("browsing a showcase read-only", () => {
+  registerTestHooks();
+
   test("lands on expanded Categories with their contents inline", async () => {
     expect.hasAssertions();
 
@@ -838,6 +841,8 @@ describe("browsing a showcase read-only", () => {
 });
 
 describe("view-mode URL sync", () => {
+  registerTestHooks();
+
   test("the root has no node parameter and drilling a grouping adds one", async () => {
     expect.hasAssertions();
 
@@ -934,6 +939,8 @@ describe("view-mode URL sync", () => {
 });
 
 describe("view/edit mode switching", () => {
+  registerTestHooks();
+
   const currentPath = function currentPath() {
     return screen.getByTestId("pathname").textContent;
   };
@@ -1005,6 +1012,8 @@ describe("view/edit mode switching", () => {
 });
 
 describe("entering a node", () => {
+  registerTestHooks();
+
   test("announces the showcase and the drilled grouping in a polite live region", async () => {
     expect.hasAssertions();
 
@@ -1026,6 +1035,8 @@ describe("entering a node", () => {
 });
 
 describe("the note card in view mode", () => {
+  registerTestHooks();
+
   registerNoteCardFlipTests();
   registerNoteCardPreviewTests();
   registerNoteCardEditorTests();

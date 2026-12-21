@@ -36,15 +36,15 @@ const HOVER_OPEN_DELAY_MS = 300,
     return more;
   };
 
-beforeEach(() => {
-  vi.useFakeTimers();
-});
-
-afterEach(() => {
-  vi.useRealTimers();
-});
-
 describe("the +N tags chip", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   test("hovering it opens the popover and leaving closes it", () => {
     expect.hasAssertions();
 

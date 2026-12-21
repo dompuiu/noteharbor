@@ -189,12 +189,12 @@ const CARD_HEIGHT = 40,
     }
   };
 
-afterEach(() => {
-  document.body.innerHTML = "";
-  vi.restoreAllMocks();
-});
-
 describe("useShowcaseShortcuts", () => {
+  afterEach(() => {
+    document.body.innerHTML = "";
+    vi.restoreAllMocks();
+  });
+
   test("handles navigation keys with cards and page steps", () => {
     expect.hasAssertions();
 

@@ -78,12 +78,12 @@ const note = function note(id: number, overrides: Partial<Note> = {}): Note {
   ],
   collections = [makeCollection({ id: 1, name: "Kingdom" })];
 
-beforeEach(() => {
-  vi.clearAllMocks();
-  vi.mocked(getAllNotes).mockResolvedValue({ notes: gradedNotes });
-});
-
 describe("showcase note picker grading column", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.mocked(getAllNotes).mockResolvedValue({ notes: gradedNotes });
+  });
+
   test("shows each note's company and grade, and a dash for an ungraded note", async () => {
     expect.hasAssertions();
 

@@ -230,24 +230,6 @@ class FakeResizeObserver {
   disconnect() {}
 }
 
-beforeEach(() => {
-  vi.clearAllMocks();
-  localStorage.clear();
-  vi.stubGlobal("ResizeObserver", FakeResizeObserver);
-  vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({
-    bottom: 600,
-    height: 600,
-    left: 0,
-    right: 1000,
-    toJSON: () => ({}),
-    top: 0,
-    width: 1000,
-    x: 0,
-    y: 0,
-  });
-  vi.mocked(getNotes).mockResolvedValue({ notes: collectionOneNotes });
-});
-
 let registerSearchQueryTests = function registerSearchQueryTests() {
     test("all fields finds the same rows for 2300 and Fr. 2300", async () => {
       expect.hasAssertions();
@@ -567,6 +549,24 @@ let registerSearchQueryTests = function registerSearchQueryTests() {
   };
 
 describe("notes table search", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    localStorage.clear();
+    vi.stubGlobal("ResizeObserver", FakeResizeObserver);
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({
+      bottom: 600,
+      height: 600,
+      left: 0,
+      right: 1000,
+      toJSON: () => ({}),
+      top: 0,
+      width: 1000,
+      x: 0,
+      y: 0,
+    });
+    vi.mocked(getNotes).mockResolvedValue({ notes: collectionOneNotes });
+  });
+
   registerSearchQueryTests();
   registerSearchInteractionTests();
 });

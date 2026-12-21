@@ -33,13 +33,16 @@ const HTTP_OK = 200,
       ok: status >= HTTP_OK && status < HTTP_MULTIPLE_CHOICES,
       status,
     };
+  },
+  registerTestHooks = function registerTestHooks(): void {
+    afterEach(() => {
+      vi.unstubAllGlobals();
+    });
   };
 
-afterEach(() => {
-  vi.unstubAllGlobals();
-});
-
 describe("showcase API calls", () => {
+  registerTestHooks();
+
   test("getShowcases reads the list", async () => {
     expect.hasAssertions();
 
@@ -179,6 +182,8 @@ describe("showcase API calls", () => {
 });
 
 describe("catalog entry API calls", () => {
+  registerTestHooks();
+
   test("createCatalogEntry posts catalog metadata including notes", async () => {
     expect.hasAssertions();
 
@@ -211,6 +216,8 @@ describe("catalog entry API calls", () => {
 });
 
 describe("duplicateNode", () => {
+  registerTestHooks();
+
   test("a category copy sends only the target showcase", async () => {
     expect.hasAssertions();
 

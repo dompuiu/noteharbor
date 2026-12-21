@@ -12,6 +12,19 @@ const NON_STRING_SOURCE = 42,
     }
 
     return image as unknown as FakeImage;
+  },
+  registerTestHooks = function registerTestHooks(): void {
+    beforeEach(async () => {
+      vi.resetModules();
+      createdImages = [];
+      vi.stubGlobal("Image", FakeImage);
+      const imagePreloadNamespace = await import("./image-preload");
+      module = imagePreloadNamespace.default;
+    });
+
+    afterEach(() => {
+      vi.unstubAllGlobals();
+    });
   };
 
 type ImagePreloadModule = typeof imagePreloadModule;
@@ -39,19 +52,9 @@ class FakeImage {
   }
 }
 
-beforeEach(async () => {
-  vi.resetModules();
-  createdImages = [];
-  vi.stubGlobal("Image", FakeImage);
-  const imagePreloadNamespace = await import("./image-preload");
-  module = imagePreloadNamespace.default;
-});
-
-afterEach(() => {
-  vi.unstubAllGlobals();
-});
-
 describe("preloadImage", () => {
+  registerTestHooks();
+
   test("starts one speculative load per URL and dedupes repeats", () => {
     expect.hasAssertions();
 
@@ -116,6 +119,8 @@ describe("preloadImage", () => {
 });
 
 describe("getPreloadedImage", () => {
+  registerTestHooks();
+
   test("returns the warmed element only for its own cache and URL", () => {
     expect.hasAssertions();
 
@@ -131,6 +136,8 @@ describe("getPreloadedImage", () => {
 });
 
 describe("preloadImages", () => {
+  registerTestHooks();
+
   test("preloads every source once", () => {
     expect.hasAssertions();
 
@@ -146,6 +153,8 @@ describe("preloadImages", () => {
 });
 
 describe("neighbouringImageSources", () => {
+  registerTestHooks();
+
   const items = [
       { src: "/front?v=1" },
       { src: "/back?v=1" },
@@ -185,6 +194,8 @@ describe("neighbouringImageSources", () => {
 });
 
 describe("useImagePreload", () => {
+  registerTestHooks();
+
   const PreloadHarness = function PreloadHarness({
     srcs,
     options,

@@ -195,13 +195,16 @@ const INITIAL_CREATED_RECORD_ID = 100,
       fireEvent.mouseUp(row);
     });
     return row;
+  },
+  registerTestHooks = function registerTestHooks(): void {
+    beforeEach(() => {
+      vi.clearAllMocks();
+    });
   };
 
-beforeEach(() => {
-  vi.clearAllMocks();
-});
-
 describe("named records table rendering", () => {
+  registerTestHooks();
+
   test("renders one row per record with its name", () => {
     expect.hasAssertions();
 
@@ -273,6 +276,8 @@ describe("named records table rendering", () => {
 });
 
 describe("named records table default flag", () => {
+  registerTestHooks();
+
   test("clicking a row's star makes that row the default", async () => {
     expect.hasAssertions();
 
@@ -299,6 +304,8 @@ describe("named records table default flag", () => {
 });
 
 describe("named records table create", () => {
+  registerTestHooks();
+
   test("adds a named row through the add action", async () => {
     expect.hasAssertions();
 
@@ -343,6 +350,8 @@ describe("named records table create", () => {
 });
 
 describe("named records table rename", () => {
+  registerTestHooks();
+
   test("enter on the focused row begins editing and saves a new name", async () => {
     expect.hasAssertions();
 
@@ -378,6 +387,8 @@ describe("named records table rename", () => {
 });
 
 describe("named records table delete", () => {
+  registerTestHooks();
+
   test("deletes a record after confirmation", async () => {
     expect.hasAssertions();
 
@@ -464,6 +475,8 @@ describe("named records table delete", () => {
 });
 
 describe("named records table keyboard navigation", () => {
+  registerTestHooks();
+
   test("down and up arrows move the row cursor", async () => {
     expect.hasAssertions();
 
@@ -617,6 +630,8 @@ describe("named records table keyboard navigation", () => {
 });
 
 describe("named records table shortcuts", () => {
+  registerTestHooks();
+
   test("`a` opens the add row and focuses its input", async () => {
     expect.hasAssertions();
 
@@ -685,6 +700,8 @@ describe("named records table shortcuts", () => {
 });
 
 describe("named records table reordering", () => {
+  registerTestHooks();
+
   test("no drag handles appear when the caller does not accept reorders", () => {
     expect.hasAssertions();
 

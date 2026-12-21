@@ -16,11 +16,11 @@ const HTTP_OK_STATUS = 200,
     };
   };
 
-afterEach(() => {
-  vi.unstubAllGlobals();
-});
-
 describe("moveNotes", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
   test("posts the group to the scoped bulk route in the caller's order", async () => {
     expect.hasAssertions();
 

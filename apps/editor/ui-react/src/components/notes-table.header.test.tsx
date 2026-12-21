@@ -57,6 +57,27 @@ const ROW_HEIGHT = 43,
   ): string[] {
     const buttons = requireElement(container, label).querySelectorAll("button");
     return [...buttons].map((button) => button.textContent.trim());
+  },
+  registerTestHooks = function registerTestHooks(): void {
+    beforeEach(() => {
+      vi.clearAllMocks();
+      localStorage.clear();
+      vi.stubGlobal("ResizeObserver", FakeResizeObserver);
+      vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({
+        bottom: 600,
+        height: 600,
+        left: 0,
+        right: 1000,
+        toJSON: () => ({}),
+        top: 0,
+        width: 1000,
+        x: 0,
+        y: 0,
+      });
+      vi.mocked(getNotes).mockResolvedValue({
+        notes: [note(1, "AAAA"), note(2, "BBBB"), note(THIRD_NOTE_ID, "CCCC")],
+      });
+    });
   };
 
 vi.mock("../lib/api", () => ({
@@ -90,27 +111,9 @@ class FakeResizeObserver {
   disconnect() {}
 }
 
-beforeEach(() => {
-  vi.clearAllMocks();
-  localStorage.clear();
-  vi.stubGlobal("ResizeObserver", FakeResizeObserver);
-  vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({
-    bottom: 600,
-    height: 600,
-    left: 0,
-    right: 1000,
-    toJSON: () => ({}),
-    top: 0,
-    width: 1000,
-    x: 0,
-    y: 0,
-  });
-  vi.mocked(getNotes).mockResolvedValue({
-    notes: [note(1, "AAAA"), note(2, "BBBB"), note(THIRD_NOTE_ID, "CCCC")],
-  });
-});
-
 describe("notes table header controls", () => {
+  registerTestHooks();
+
   test("keeps Add note in the table rail without a collection selector", async () => {
     expect.hasAssertions();
 
@@ -243,6 +246,8 @@ describe("notes table header controls", () => {
 });
 
 describe("notes table header collection editing", () => {
+  registerTestHooks();
+
   test("keeps Add note out of the rail while the collection is edited", async () => {
     expect.hasAssertions();
 
@@ -318,6 +323,8 @@ describe("notes table header collection editing", () => {
 });
 
 describe("notes table header emphasis", () => {
+  registerTestHooks();
+
   // Uppercasing is the stylesheet's job. Doing it in markup would make a
   // Screen reader shout "CATALOG #" for a column named "Catalog #".
   test("sort button labels keep sentence case for assistive tech", async () => {

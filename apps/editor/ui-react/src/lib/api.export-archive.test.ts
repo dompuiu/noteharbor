@@ -29,23 +29,23 @@ const FIRST_SHOWCASE_ID = 10,
 
 let download: MockInstance<() => void>;
 
-beforeEach(() => {
-  URL.createObjectURL = vi.fn(() => "blob:mock");
-  URL.revokeObjectURL = vi.fn();
-  // The browser download path clicks a real anchor; `jsdom` would otherwise
-  // Try to navigate the document on every export.
-  download = vi
-    .spyOn(HTMLAnchorElement.prototype, "click")
-    .mockImplementation(() => {});
-});
-
-afterEach(() => {
-  delete globalThis.noteHarborDesktop;
-  vi.unstubAllGlobals();
-  vi.restoreAllMocks();
-});
-
 describe("exportArchive", () => {
+  beforeEach(() => {
+    URL.createObjectURL = vi.fn(() => "blob:mock");
+    URL.revokeObjectURL = vi.fn();
+    // The browser download path clicks a real anchor; `jsdom` would otherwise
+    // Try to navigate the document on every export.
+    download = vi
+      .spyOn(HTMLAnchorElement.prototype, "click")
+      .mockImplementation(() => {});
+  });
+
+  afterEach(() => {
+    delete globalThis.noteHarborDesktop;
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
   test("saves through the desktop shell without a browser download", async () => {
     expect.hasAssertions();
 

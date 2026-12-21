@@ -1403,18 +1403,21 @@ const required = function required<T>(value: T | null | undefined): T {
       await openSlideshowAndPreview(user);
       await escapePreviewAndSlideshow(user);
     });
+  },
+  registerTestHooks = function registerTestHooks(): void {
+    beforeEach(() => {
+      vi.restoreAllMocks();
+      vi.clearAllMocks();
+      localStorage.clear();
+      stubCanvasMeasure();
+      stubResizeObserver();
+      mockDefaultApiResponses();
+    });
   };
 
-beforeEach(() => {
-  vi.restoreAllMocks();
-  vi.clearAllMocks();
-  localStorage.clear();
-  stubCanvasMeasure();
-  stubResizeObserver();
-  mockDefaultApiResponses();
-});
-
 describe("all notes screen", () => {
+  registerTestHooks();
+
   registerAllNotesListTests();
   registerAllNotesFilterTests();
   registerAllNotesStateTests();
@@ -1422,6 +1425,8 @@ describe("all notes screen", () => {
 });
 
 describe("all notes slideshow editor", () => {
+  registerTestHooks();
+
   const openSlideshowEditor = async function openSlideshowEditor(
     user: ReturnType<typeof userEvent.setup>,
     noteName = "1 Leu",
@@ -1559,6 +1564,8 @@ describe("all notes slideshow editor", () => {
 });
 
 describe("all notes slideshow modal", () => {
+  registerTestHooks();
+
   test("is a named dialog that focuses itself and makes the table inert", async () => {
     expect.hasAssertions();
 

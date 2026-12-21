@@ -135,13 +135,13 @@ let openPicker = async function openPicker(): Promise<HTMLElement> {
       expect(suggestions).toHaveClass("showcase-picker-popover");
     };
 
-beforeEach(() => {
-  vi.clearAllMocks();
-  localStorage.clear();
-  vi.mocked(getAllNotes).mockResolvedValue({ notes });
-});
-
 describe("showcase note picker filter bar", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    localStorage.clear();
+    vi.mocked(getAllNotes).mockResolvedValue({ notes });
+  });
+
   // The picker opens inside the Add dialog's scrim. Its filter surfaces are
   // Portalled to <body>, so each one carries the raised layer class that keeps
   // It clickable above that scrim.

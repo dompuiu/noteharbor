@@ -160,12 +160,12 @@ class FakeResizeObserver {
   disconnect() {}
 }
 
-beforeEach(() => {
-  resetNotesTableTest();
-  stubNotesApi();
-});
-
 describe("the collection badge follows the table's notes", () => {
+  beforeEach(() => {
+    resetNotesTableTest();
+    stubNotesApi();
+  });
+
   test("a loaded list reports its size", async () => {
     expect.hasAssertions();
 

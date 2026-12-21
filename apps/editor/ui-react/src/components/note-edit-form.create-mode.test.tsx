@@ -147,14 +147,14 @@ const requireElement = function requireElement<T extends Element>(
     expect(saveResult.message).toBe("Note added to Second.");
   };
 
-beforeEach(() => {
-  vi.clearAllMocks();
-  vi.mocked(getNote).mockResolvedValue({ note: firstNotePayload() });
-  vi.mocked(getNotes).mockResolvedValue({ notes: [] });
-  vi.mocked(getTags).mockResolvedValue({ tags: [] });
-});
-
 describe("note editor create mode over the table", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.mocked(getNote).mockResolvedValue({ note: firstNotePayload() });
+    vi.mocked(getNotes).mockResolvedValue({ notes: [] });
+    vi.mocked(getTags).mockResolvedValue({ tags: [] });
+  });
+
   test("an explicit undefined noteId stays a blank form under a collection route", async () => {
     expect.hasAssertions();
 

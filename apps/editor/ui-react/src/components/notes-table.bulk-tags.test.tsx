@@ -720,70 +720,76 @@ class FakeResizeObserver {
   disconnect() {}
 }
 
-beforeEach(() => {
-  vi.clearAllMocks();
-  localStorage.clear();
-  vi.stubGlobal("ResizeObserver", FakeResizeObserver);
-  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue({
-    font: "",
-    measureText: (text: string) => ({ width: text.length * CANVAS_CHAR_WIDTH }),
-  } as unknown as CanvasRenderingContext2D);
-  vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({
-    bottom: 600,
-    height: 600,
-    left: 0,
-    right: 1000,
-    toJSON: () => ({}),
-    top: 0,
-    width: 1000,
-    x: 0,
-    y: 0,
-  });
-
-  notesDb = [
-    note(1, "AAAA", ["Hoard", "Silver"]),
-    note(2, "BBBB", ["Hoard"]),
-    note(THIRD_NOTE_ID, "CCCC", ["For sale", "Hoard"]),
-  ];
-
-  vi.mocked(getNotes).mockImplementation(async () => ({ notes: [...notesDb] }));
-  vi.mocked(getTags).mockResolvedValue({
-    tags: [
-      { id: 10, name: "Gold" },
-      { id: 11, name: "Hoard" },
-    ],
-  });
-  vi.mocked(updateNotesTags).mockImplementation(
-    async ({ add, noteIds: ids, remove }) => {
-      const removeKeys = new Set(remove.map((name) => name.toLowerCase()));
-
-      notesDb = notesDb.map((entry) => {
-        if (!ids.includes(entry.id)) {
-          return entry;
-        }
-
-        const kept = entry.tags.filter(
-            (tag) => !removeKeys.has(tag.name.toLowerCase()),
-          ),
-          keptKeys = new Set(kept.map((tag) => tag.name.toLowerCase())),
-          added = add
-            .filter((name) => !keptKeys.has(name.toLowerCase()))
-            .map((name, index) => ({
-              id: entry.id * ADDED_TAG_ID_STRIDE + index,
-              name,
-            }));
-
-        return { ...entry, tags: [...kept, ...added] };
-      });
-
-      return {
-        notes: ids.flatMap((id) => notesDb.filter((entry) => entry.id === id)),
-      };
-    },
-  );
-});
-
 describe("bulk Tag editing from the selection bar", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    localStorage.clear();
+    vi.stubGlobal("ResizeObserver", FakeResizeObserver);
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue({
+      font: "",
+      measureText: (text: string) => ({
+        width: text.length * CANVAS_CHAR_WIDTH,
+      }),
+    } as unknown as CanvasRenderingContext2D);
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({
+      bottom: 600,
+      height: 600,
+      left: 0,
+      right: 1000,
+      toJSON: () => ({}),
+      top: 0,
+      width: 1000,
+      x: 0,
+      y: 0,
+    });
+
+    notesDb = [
+      note(1, "AAAA", ["Hoard", "Silver"]),
+      note(2, "BBBB", ["Hoard"]),
+      note(THIRD_NOTE_ID, "CCCC", ["For sale", "Hoard"]),
+    ];
+
+    vi.mocked(getNotes).mockImplementation(async () => ({
+      notes: [...notesDb],
+    }));
+    vi.mocked(getTags).mockResolvedValue({
+      tags: [
+        { id: 10, name: "Gold" },
+        { id: 11, name: "Hoard" },
+      ],
+    });
+    vi.mocked(updateNotesTags).mockImplementation(
+      async ({ add, noteIds: ids, remove }) => {
+        const removeKeys = new Set(remove.map((name) => name.toLowerCase()));
+
+        notesDb = notesDb.map((entry) => {
+          if (!ids.includes(entry.id)) {
+            return entry;
+          }
+
+          const kept = entry.tags.filter(
+              (tag) => !removeKeys.has(tag.name.toLowerCase()),
+            ),
+            keptKeys = new Set(kept.map((tag) => tag.name.toLowerCase())),
+            added = add
+              .filter((name) => !keptKeys.has(name.toLowerCase()))
+              .map((name, index) => ({
+                id: entry.id * ADDED_TAG_ID_STRIDE + index,
+                name,
+              }));
+
+          return { ...entry, tags: [...kept, ...added] };
+        });
+
+        return {
+          notes: ids.flatMap((id) =>
+            notesDb.filter((entry) => entry.id === id),
+          ),
+        };
+      },
+    );
+  });
+
   registerBulkTagsGroup1();
   registerBulkTagsGroup2();
 });

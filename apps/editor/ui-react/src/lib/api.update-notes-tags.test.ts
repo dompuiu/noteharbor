@@ -16,11 +16,11 @@ const HTTP_OK = 200,
     };
   };
 
-afterEach(() => {
-  vi.unstubAllGlobals();
-});
-
 describe("updateNotesTags", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
   test("posts the ids and both lists to the scoped bulk route", async () => {
     expect.hasAssertions();
 

@@ -126,43 +126,43 @@ class FakeResizeObserver {
   disconnect() {}
 }
 
-beforeEach(() => {
-  localStorage.clear();
-  vi.stubGlobal("ResizeObserver", FakeResizeObserver);
-  vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({
-    bottom: 600,
-    height: 600,
-    left: 0,
-    right: 1000,
-    toJSON: () => ({}),
-    top: 0,
-    width: 1000,
-    x: 0,
-    y: 0,
-  });
-  notesDb = [
-    note(1, "AAAA", {
-      catalog_number: "Fr. 1",
-      url: "https://example.test/aaaa",
-    }),
-    note(2, "BBBB"),
-    note(THIRD_NOTE_ID, "CCCC"),
-  ];
-  vi.mocked(getNotes).mockImplementation(async () => ({
-    notes: notesDb.map((entry) => ({ ...entry })),
-  }));
-  vi.mocked(getNote).mockImplementation(async (id) => ({
-    note: { ...requireNotesNote(id) },
-  }));
-  vi.mocked(deleteNote).mockImplementation(async (id) => {
-    const removed = requireNotesNote(id);
-    notesDb = notesDb.filter((entry) => entry.id !== id);
-    return { note: removed };
-  });
-  vi.mocked(getTags).mockResolvedValue({ tags: [] });
-});
-
 describe("notes table semantics", () => {
+  beforeEach(() => {
+    localStorage.clear();
+    vi.stubGlobal("ResizeObserver", FakeResizeObserver);
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({
+      bottom: 600,
+      height: 600,
+      left: 0,
+      right: 1000,
+      toJSON: () => ({}),
+      top: 0,
+      width: 1000,
+      x: 0,
+      y: 0,
+    });
+    notesDb = [
+      note(1, "AAAA", {
+        catalog_number: "Fr. 1",
+        url: "https://example.test/aaaa",
+      }),
+      note(2, "BBBB"),
+      note(THIRD_NOTE_ID, "CCCC"),
+    ];
+    vi.mocked(getNotes).mockImplementation(async () => ({
+      notes: notesDb.map((entry) => ({ ...entry })),
+    }));
+    vi.mocked(getNote).mockImplementation(async (id) => ({
+      note: { ...requireNotesNote(id) },
+    }));
+    vi.mocked(deleteNote).mockImplementation(async (id) => {
+      const removed = requireNotesNote(id);
+      notesDb = notesDb.filter((entry) => entry.id !== id);
+      return { note: removed };
+    });
+    vi.mocked(getTags).mockResolvedValue({ tags: [] });
+  });
+
   test("announces body rows as rows, not as buttons", async () => {
     expect.hasAssertions();
 

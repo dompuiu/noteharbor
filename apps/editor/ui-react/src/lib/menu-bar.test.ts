@@ -49,12 +49,13 @@ const keyEvent = function keyEvent(
     expect(target.listeners.get("keydown")?.length ?? 0).toBe(0);
     expect(target.listeners.get("keyup")?.length ?? 0).toBe(0);
     expect(target.listeners.get("blur")?.length ?? 0).toBe(0);
+  },
+  registerTestHooks = function registerTestHooks(): void {
+    beforeEach(() => {
+      delete globalThis.noteHarborDesktop;
+      vi.restoreAllMocks();
+    });
   };
-
-beforeEach(() => {
-  delete globalThis.noteHarborDesktop;
-  vi.restoreAllMocks();
-});
 
 type KeyEventOverrides = Partial<
   Pick<KeyboardEvent, "repeat" | "ctrlKey" | "shiftKey" | "metaKey">
@@ -70,6 +71,8 @@ interface StubTarget {
 }
 
 describe("createMenuBarToggle", () => {
+  registerTestHooks();
+
   test("a solitary alt press arms and toggles on release", () => {
     expect.hasAssertions();
 
@@ -133,6 +136,8 @@ describe("createMenuBarToggle", () => {
 });
 
 describe("menuToggleSupportedOnPlatform", () => {
+  registerTestHooks();
+
   test("platform labels on Windows and Linux are supported", () => {
     expect.hasAssertions();
     expect(menuToggleSupportedOnPlatform("Windows")).toBe(true);
@@ -152,6 +157,8 @@ describe("menuToggleSupportedOnPlatform", () => {
 });
 
 describe("getMenuBarToggleBridge", () => {
+  registerTestHooks();
+
   test("returns undefined without a desktop bridge", () => {
     expect.hasAssertions();
 
@@ -179,6 +186,8 @@ describe("getMenuBarToggleBridge", () => {
 });
 
 describe("attachMenuBarToggle", () => {
+  registerTestHooks();
+
   test("does nothing without a bridge", () => {
     expect.hasAssertions();
 

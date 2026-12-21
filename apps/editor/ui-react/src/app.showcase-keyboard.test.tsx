@@ -355,27 +355,30 @@ const NOTE_WITH_BACK_ID = 100,
       }),
     );
     return await screen.findByLabelText("Showcase name");
+  },
+  registerTestHooks = function registerTestHooks(): void {
+    beforeEach(() => {
+      vi.clearAllMocks();
+      localStorage.clear();
+      vi.mocked(getHealth).mockResolvedValue({ connected: true });
+      vi.mocked(getCollections).mockResolvedValue({
+        collections: [makeCollection({ id: 1, name: "Default" })],
+      });
+      vi.mocked(getShowcases).mockResolvedValue({
+        showcases: [makeShowcase({ id: 1, name: "My showcase" })],
+      });
+      vi.mocked(getCategories).mockResolvedValue({ categories: [] });
+      vi.mocked(getAllNotes).mockResolvedValue({ notes: [] });
+      vi.mocked(getShowcaseTree).mockResolvedValue({
+        nodes: summerTree(),
+        showcase_id: 1,
+      });
+    });
   };
 
-beforeEach(() => {
-  vi.clearAllMocks();
-  localStorage.clear();
-  vi.mocked(getHealth).mockResolvedValue({ connected: true });
-  vi.mocked(getCollections).mockResolvedValue({
-    collections: [makeCollection({ id: 1, name: "Default" })],
-  });
-  vi.mocked(getShowcases).mockResolvedValue({
-    showcases: [makeShowcase({ id: 1, name: "My showcase" })],
-  });
-  vi.mocked(getCategories).mockResolvedValue({ categories: [] });
-  vi.mocked(getAllNotes).mockResolvedValue({ notes: [] });
-  vi.mocked(getShowcaseTree).mockResolvedValue({
-    nodes: summerTree(),
-    showcase_id: 1,
-  });
-});
-
 describe("moving card focus", () => {
+  registerTestHooks();
+
   test("the arrow keys walk the cards in grid order", async () => {
     expect.hasAssertions();
 
@@ -446,6 +449,8 @@ describe("moving card focus", () => {
 });
 
 describe("opening the focused card", () => {
+  registerTestHooks();
+
   test("enter opens a focused grouping card", async () => {
     expect.hasAssertions();
 
@@ -484,6 +489,8 @@ describe("opening the focused card", () => {
 });
 
 describe("escape and focus restoration", () => {
+  registerTestHooks();
+
   test("escape clears the card focus, then goes up a level", async () => {
     expect.hasAssertions();
 
@@ -526,6 +533,8 @@ describe("escape and focus restoration", () => {
 });
 
 describe("keyboard add and menus", () => {
+  registerTestHooks();
+
   test("a opens the merged add dialog after the focused card", async () => {
     expect.hasAssertions();
 
@@ -610,6 +619,8 @@ describe("keyboard add and menus", () => {
 });
 
 describe("header focus", () => {
+  registerTestHooks();
+
   test("down arrow in the showcase name moves focus to the first card", async () => {
     expect.hasAssertions();
 

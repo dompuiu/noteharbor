@@ -31,15 +31,18 @@ const TABLE_MAX_SCROLL = 1000,
     document.body.append(host);
     hosts.push(host);
     return host;
+  },
+  registerTestHooks = function registerTestHooks(): void {
+    afterEach(() => {
+      while (hosts.length > 0) {
+        hosts.pop()?.remove();
+      }
+    });
   };
 
-afterEach(() => {
-  while (hosts.length > 0) {
-    hosts.pop()?.remove();
-  }
-});
-
 describe("isColumnPanTarget", () => {
+  registerTestHooks();
+
   test("lets rows, sort buttons and links start a pan", () => {
     expect.hasAssertions();
 
@@ -74,6 +77,8 @@ describe("isColumnPanTarget", () => {
 });
 
 describe("clampColumnScrollLeft", () => {
+  registerTestHooks();
+
   test("pans within the scrollable range", () => {
     expect.hasAssertions();
     expect(
@@ -113,6 +118,8 @@ describe("clampColumnScrollLeft", () => {
 });
 
 describe("columnPanScrollLeft", () => {
+  registerTestHooks();
+
   test("dragging left advances the scroll offset", () => {
     expect.hasAssertions();
     expect(
@@ -151,6 +158,8 @@ describe("columnPanScrollLeft", () => {
 });
 
 describe("table column pan constants", () => {
+  registerTestHooks();
+
   test("match the Viewer's pan step and pointer slop", () => {
     expect.hasAssertions();
     expect(COLUMN_SCROLL_STEP).toBe(EXPECTED_COLUMN_SCROLL_STEP);
@@ -159,6 +168,8 @@ describe("table column pan constants", () => {
 });
 
 describe("isColumnPanShadowVisible", () => {
+  registerTestHooks();
+
   test("draws nothing at the start of the table", () => {
     expect.hasAssertions();
     expect(isColumnPanShadowVisible(0)).toBe(false);

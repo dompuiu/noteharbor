@@ -643,61 +643,66 @@ const FRONT_1 = "/api/images/notes/1/front-full.jpg?v=1",
     expect(
       document.querySelector('.image-popover-announcer[role="status"]'),
     ).toHaveTextContent("image unavailable");
+  },
+  registerTestHooks = function registerTestHooks(): void {
+    beforeEach(() => {
+      pendingDecodes = new Map();
+      HTMLImageElement.prototype.decode = function decode() {
+        const src = this.getAttribute("src");
+        return new Promise<void>((resolve) => pendingDecodes.set(src, resolve));
+      };
+    });
+
+    afterEach(() => {
+      Reflect.deleteProperty(HTMLImageElement.prototype, "decode");
+    });
   };
 
 // Off-screen decodes stay pending until the test settles them by source.
 
 let pendingDecodes: Map<string | null, () => void>;
 
-beforeEach(() => {
-  pendingDecodes = new Map();
-  HTMLImageElement.prototype.decode = function decode() {
-    const src = this.getAttribute("src");
-    return new Promise<void>((resolve) => pendingDecodes.set(src, resolve));
-  };
-});
-
-afterEach(() => {
-  Reflect.deleteProperty(HTMLImageElement.prototype, "decode");
-});
-
 describe("image popover image loading", () => {
-  test("shows the thumbnail on first open until the full image is decoded", async () => {
-    expect.hasAssertions();
+  registerTestHooks();
 
-    render(popover());
-    expectWarmingThumbOnly();
+  describe("thumbnail while decoding", () => {
+    test("shows the thumbnail on first open until the full image is decoded", async () => {
+      expect.hasAssertions();
 
-    await finishDecode(FRONT_1);
+      render(popover());
+      expectWarmingThumbOnly();
 
-    expect(fullImage()).toHaveAttribute("src", FRONT_1);
-    expect(thumbImage()).toBeNull();
-    expect(imageWrap()).not.toHaveClass("image-popover-image-wrap--warming");
-    expect(document.querySelector(".image-loading-spinner")).toBeNull();
-  });
+      await finishDecode(FRONT_1);
 
-  test("does not paint a thumbnail when it is the full image", () => {
-    expect.hasAssertions();
+      expect(fullImage()).toHaveAttribute("src", FRONT_1);
+      expect(thumbImage()).toBeNull();
+      expect(imageWrap()).not.toHaveClass("image-popover-image-wrap--warming");
+      expect(document.querySelector(".image-loading-spinner")).toBeNull();
+    });
 
-    render(popover({ thumb: FRONT_1 }));
+    test("does not paint a thumbnail when it is the full image", () => {
+      expect.hasAssertions();
 
-    expect(thumbImage()).toBeNull();
-  });
+      render(popover({ thumb: FRONT_1 }));
 
-  test("shows the next thumbnail while the previous full plate is held", async () => {
-    expect.hasAssertions();
+      expect(thumbImage()).toBeNull();
+    });
 
-    const { rerender } = render(popover());
-    await finishDecode(FRONT_1);
-    {
-      const element = fullImage();
+    test("shows the next thumbnail while the previous full plate is held", async () => {
+      expect.hasAssertions();
 
-      exerciseHeldFullPlate(rerender, element);
-      await finishHeldFullPlate(element);
-    }
+      const { rerender } = render(popover());
+      await finishDecode(FRONT_1);
+      {
+        const element = fullImage();
 
-    expect(thumbImage()).toBeNull();
-    expect(imageWrap()).not.toHaveClass("image-popover-image-wrap--warming");
+        exerciseHeldFullPlate(rerender, element);
+        await finishHeldFullPlate(element);
+      }
+
+      expect(thumbImage()).toBeNull();
+      expect(imageWrap()).not.toHaveClass("image-popover-image-wrap--warming");
+    });
   });
 
   test("keeps showing images that finish while the user is still moving", async () => {
@@ -1069,6 +1074,7 @@ describe("image popover image loading", () => {
     };
 
   describe("image popover zoom", () => {
+    registerTestHooks();
     registerZoomGroupA();
     registerZoomGroupB();
   });
@@ -1263,6 +1269,7 @@ describe("image popover image loading", () => {
     };
 
   describe("image popover side and naming", () => {
+    registerTestHooks();
     registerSideGroupA();
     registerSideGroupB();
   });

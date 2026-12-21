@@ -79,12 +79,12 @@ class FakeResizeObserver {
   disconnect() {}
 }
 
-beforeEach(() => {
-  vi.clearAllMocks();
-  vi.stubGlobal("ResizeObserver", FakeResizeObserver);
-});
-
 describe("useNotesTable row models", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.stubGlobal("ResizeObserver", FakeResizeObserver);
+  });
+
   test("builds a model only when a row asks for it, then reuses it", () => {
     expect.hasAssertions();
 

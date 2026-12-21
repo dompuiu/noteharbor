@@ -113,14 +113,17 @@ const note = function note(id: number, overrides: Partial<Note> = {}): Note {
       singleSelect: true,
     });
     return screen.findByRole("dialog", { name: "Replace note" });
+  },
+  registerTestHooks = function registerTestHooks(): void {
+    beforeEach(() => {
+      vi.clearAllMocks();
+      vi.mocked(getAllNotes).mockResolvedValue({ notes });
+    });
   };
 
-beforeEach(() => {
-  vi.clearAllMocks();
-  vi.mocked(getAllNotes).mockResolvedValue({ notes });
-});
-
 describe("showcase note picker keyboard navigation", () => {
+  registerTestHooks();
+
   test("opens with the filter focused", async () => {
     expect.hasAssertions();
 
@@ -244,6 +247,8 @@ describe("showcase note picker keyboard navigation", () => {
 });
 
 describe("showcase note picker table header", () => {
+  registerTestHooks();
+
   test("the header checkbox selects and clears the visible window", async () => {
     expect.hasAssertions();
 
@@ -284,6 +289,8 @@ describe("showcase note picker table header", () => {
 });
 
 describe("showcase note picker shell", () => {
+  registerTestHooks();
+
   test("the replace finder wears the Add dialog's shell and closes with X", async () => {
     expect.hasAssertions();
 

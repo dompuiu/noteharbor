@@ -17,17 +17,17 @@ const CHAR_WIDTH_PX = 8,
 
 let measureText: Mock<(text: string) => { width: number }>;
 
-beforeEach(() => {
-  measureText = vi.fn((text: string) => ({
-    width: String(text).length * CHAR_WIDTH_PX,
-  }));
-  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue({
-    font: "",
-    measureText,
-  } as unknown as CanvasRenderingContext2D);
-});
-
 describe("tag chip plan", () => {
+  beforeEach(() => {
+    measureText = vi.fn((text: string) => ({
+      width: String(text).length * CHAR_WIDTH_PX,
+    }));
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue({
+      font: "",
+      measureText,
+    } as unknown as CanvasRenderingContext2D);
+  });
+
   const tags: Tag[] = [
     makeTag({ id: 1, name: "aaa" }),
     makeTag({ id: 2, name: "bbbb" }),

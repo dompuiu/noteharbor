@@ -175,11 +175,11 @@ let beginRowDragPreview = function beginRowDragPreview(
     });
   };
 
-afterEach(() => {
-  document.body.innerHTML = "";
-});
-
 describe("useNamedRecordsDrag", () => {
+  afterEach(() => {
+    document.body.innerHTML = "";
+  });
+
   test("ignores drag-over handlers before a drag and for missing rows", () => {
     expect.hasAssertions();
 

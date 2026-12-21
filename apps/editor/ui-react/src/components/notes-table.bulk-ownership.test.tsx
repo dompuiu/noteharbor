@@ -205,46 +205,50 @@ class FakeResizeObserver {
   disconnect() {}
 }
 
-beforeEach(() => {
-  vi.clearAllMocks();
-  localStorage.clear();
-  vi.stubGlobal("ResizeObserver", FakeResizeObserver);
-  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue({
-    font: "",
-    measureText: (text: string) => ({ width: text.length * CHAR_WIDTH_PX }),
-  } as unknown as CanvasRenderingContext2D);
-  vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({
-    bottom: 600,
-    height: 600,
-    left: 0,
-    right: 1000,
-    toJSON: () => ({}),
-    top: 0,
-    width: 1000,
-    x: 0,
-    y: 0,
+describe("bulk ownership from the selection bar", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    localStorage.clear();
+    vi.stubGlobal("ResizeObserver", FakeResizeObserver);
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue({
+      font: "",
+      measureText: (text: string) => ({ width: text.length * CHAR_WIDTH_PX }),
+    } as unknown as CanvasRenderingContext2D);
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({
+      bottom: 600,
+      height: 600,
+      left: 0,
+      right: 1000,
+      toJSON: () => ({}),
+      top: 0,
+      width: 1000,
+      x: 0,
+      y: 0,
+    });
+
+    notesDb = [note(1, "AAAA"), note(2, "BBBB"), note(THIRD_NOTE_ID, "CCCC")];
+
+    vi.mocked(getNotes).mockImplementation(async () => ({
+      notes: [...notesDb],
+    }));
+    vi.mocked(updateNotesOwned).mockImplementation(
+      async (collectionId: number, ids: number[], owned: boolean) => {
+        notesDb = notesDb.map((entry) => {
+          if (ids.includes(entry.id)) {
+            return { ...entry, owned };
+          }
+          return entry;
+        });
+
+        return {
+          notes: ids.flatMap((id) =>
+            notesDb.filter((entry) => entry.id === id),
+          ),
+        };
+      },
+    );
   });
 
-  notesDb = [note(1, "AAAA"), note(2, "BBBB"), note(THIRD_NOTE_ID, "CCCC")];
-
-  vi.mocked(getNotes).mockImplementation(async () => ({ notes: [...notesDb] }));
-  vi.mocked(updateNotesOwned).mockImplementation(
-    async (collectionId: number, ids: number[], owned: boolean) => {
-      notesDb = notesDb.map((entry) => {
-        if (ids.includes(entry.id)) {
-          return { ...entry, owned };
-        }
-        return entry;
-      });
-
-      return {
-        notes: ids.flatMap((id) => notesDb.filter((entry) => entry.id === id)),
-      };
-    },
-  );
-});
-
-describe("bulk ownership from the selection bar", () => {
   test("one Ownership… action opens a panel and writes only after Apply", async () => {
     expect.hasAssertions();
 

@@ -124,19 +124,22 @@ const EDITED_NOTE_ID = 7,
   ): Error & { reason: string } {
     const error = new Error("Request failed.");
     return Object.assign(error, { reason });
+  },
+  registerTestHooks = function registerTestHooks(): void {
+    beforeEach(() => {
+      vi.clearAllMocks();
+      localStorage.clear();
+      vi.mocked(getHealth).mockResolvedValue({ connected: true });
+      vi.mocked(getCollections).mockResolvedValue({
+        collections: [makeCollection({ id: 1, name: "Default" })],
+      });
+      vi.mocked(getShowcases).mockResolvedValue({ showcases: [] });
+    });
   };
 
-beforeEach(() => {
-  vi.clearAllMocks();
-  localStorage.clear();
-  vi.mocked(getHealth).mockResolvedValue({ connected: true });
-  vi.mocked(getCollections).mockResolvedValue({
-    collections: [makeCollection({ id: 1, name: "Default" })],
-  });
-  vi.mocked(getShowcases).mockResolvedValue({ showcases: [] });
-});
-
 describe("catalog route prefixes", () => {
+  registerTestHooks();
+
   test("the collections home resolves to the first collection view", async () => {
     expect.hasAssertions();
 
@@ -211,6 +214,8 @@ describe("catalog route prefixes", () => {
 });
 
 describe("root redirect", () => {
+  registerTestHooks();
+
   test("/ lands on the first collection", async () => {
     expect.hasAssertions();
 
@@ -247,6 +252,8 @@ describe("root redirect", () => {
 });
 
 describe("unknown routes", () => {
+  registerTestHooks();
+
   test("an unknown path lands on the first collection", async () => {
     expect.hasAssertions();
 
@@ -263,6 +270,8 @@ describe("unknown routes", () => {
 });
 
 describe("retired destinations", () => {
+  registerTestHooks();
+
   test("/portfolio/categories falls through to the first collection", async () => {
     expect.hasAssertions();
 
@@ -304,6 +313,8 @@ describe("retired destinations", () => {
 });
 
 describe("empty library", () => {
+  registerTestHooks();
+
   test("an empty library shows the empty-library prompt on the collections home", async () => {
     expect.hasAssertions();
 
@@ -565,11 +576,15 @@ let registerConnectionFailureTests = function registerConnectionFailureTests() {
   };
 
 describe("connection state", () => {
+  registerTestHooks();
+
   registerConnectionFailureTests();
   registerConnectionRecoveryTests();
 });
 
 describe("shell chrome", () => {
+  registerTestHooks();
+
   test("a failed sidebar reorder reaches the shell's single toast host", async () => {
     expect.hasAssertions();
 

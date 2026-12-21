@@ -144,7 +144,9 @@
     // reads.
     "vitest/prefer-lowercase-title": "error",
     "vitest/prefer-describe-function-title": "off",
-    "vitest/require-top-level-describe": "off",
+    // Every test and hook sits inside a describe block. The global setup
+    // afterEach is the one documented exception.
+    "vitest/require-top-level-describe": "error",
     // Tests use local hooks, multiple assertions, and focused test bodies.
     "vitest/no-hooks": "off",
     "vitest/require-hook": "off",

@@ -181,58 +181,58 @@ class FakeResizeObserver {
   disconnect() {}
 }
 
-beforeEach(() => {
-  localStorage.clear();
-  vi.stubGlobal("ResizeObserver", FakeResizeObserver);
-  vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(
-    function mockedRect(this: HTMLElement) {
-      // The scroller stands in for a wide window; the table's width follows it
-      // (clamped to the 1200px minimum). Other elements keep the old 1000px.
-      let width;
-      if (this.classList.contains("table-scroll-x")) {
-        width = WIDE_SCROLLER_WIDTH;
-      } else {
-        width = DEFAULT_ELEMENT_WIDTH;
-      }
-
-      return {
-        bottom: 600,
-        height: 600,
-        left: 0,
-        right: width,
-        toJSON: () => ({}),
-        top: 0,
-        width,
-        x: 0,
-        y: 0,
-      };
-    },
-  );
-  vi.mocked(getNotes).mockResolvedValue({
-    notes: [
-      makeNote({
-        catalog_number: "Fr. 2300",
-        denomination: "$1",
-        display_order: 1,
-        grade: "65",
-        grading_company: "PMG",
-        id: 1,
-        images: [
-          makeImage({
-            localPath: "/images/front-thumb.png",
-            type: "front",
-            variant: "thumbnail",
-          }),
-        ],
-        issue_date: "1928",
-        serial: "A00000001A",
-        url: undefined,
-      }),
-    ],
-  });
-});
-
 describe("notes table pinned identity columns", () => {
+  beforeEach(() => {
+    localStorage.clear();
+    vi.stubGlobal("ResizeObserver", FakeResizeObserver);
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(
+      function mockedRect(this: HTMLElement) {
+        // The scroller stands in for a wide window; the table's width follows it
+        // (clamped to the 1200px minimum). Other elements keep the old 1000px.
+        let width;
+        if (this.classList.contains("table-scroll-x")) {
+          width = WIDE_SCROLLER_WIDTH;
+        } else {
+          width = DEFAULT_ELEMENT_WIDTH;
+        }
+
+        return {
+          bottom: 600,
+          height: 600,
+          left: 0,
+          right: width,
+          toJSON: () => ({}),
+          top: 0,
+          width,
+          x: 0,
+          y: 0,
+        };
+      },
+    );
+    vi.mocked(getNotes).mockResolvedValue({
+      notes: [
+        makeNote({
+          catalog_number: "Fr. 2300",
+          denomination: "$1",
+          display_order: 1,
+          grade: "65",
+          grading_company: "PMG",
+          id: 1,
+          images: [
+            makeImage({
+              localPath: "/images/front-thumb.png",
+              type: "front",
+              variant: "thumbnail",
+            }),
+          ],
+          issue_date: "1928",
+          serial: "A00000001A",
+          url: undefined,
+        }),
+      ],
+    });
+  });
+
   test("keeps the control widths exact and gives every data column a width", async () => {
     expect.hasAssertions();
 

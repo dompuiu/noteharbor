@@ -243,6 +243,28 @@ const TOP_NOTE_NODE_ID = 11,
         }),
       ],
     };
+  },
+  registerTestHooks = function registerTestHooks(): void {
+    beforeEach(() => {
+      vi.clearAllMocks();
+      vi.mocked(duplicateNode).mockReset();
+      localStorage.clear();
+      vi.mocked(getHealth).mockResolvedValue({ connected: true });
+      vi.mocked(getCollections).mockResolvedValue({
+        collections: [makeCollection({ id: 1, name: "Default" })],
+      });
+      vi.mocked(getShowcases).mockResolvedValue({
+        showcases: [makeShowcase({ id: 1, name: "My showcase" })],
+      });
+      vi.mocked(getCategories).mockResolvedValue({ categories: [] });
+      vi.mocked(getShowcaseTree).mockResolvedValue({
+        nodes: [summerTree()],
+        showcase_id: 1,
+      });
+      vi.mocked(deleteNode).mockResolvedValue({
+        node: makeShowcaseNode({ id: 20 }),
+      });
+    });
   };
 
 let renderShowcaseAtOne = function renderShowcaseAtOne(): void {
@@ -471,28 +493,9 @@ let renderShowcaseAtOne = function renderShowcaseAtOne(): void {
       );
     };
 
-beforeEach(() => {
-  vi.clearAllMocks();
-  vi.mocked(duplicateNode).mockReset();
-  localStorage.clear();
-  vi.mocked(getHealth).mockResolvedValue({ connected: true });
-  vi.mocked(getCollections).mockResolvedValue({
-    collections: [makeCollection({ id: 1, name: "Default" })],
-  });
-  vi.mocked(getShowcases).mockResolvedValue({
-    showcases: [makeShowcase({ id: 1, name: "My showcase" })],
-  });
-  vi.mocked(getCategories).mockResolvedValue({ categories: [] });
-  vi.mocked(getShowcaseTree).mockResolvedValue({
-    nodes: [summerTree()],
-    showcase_id: 1,
-  });
-  vi.mocked(deleteNode).mockResolvedValue({
-    node: makeShowcaseNode({ id: 20 }),
-  });
-});
-
 describe("grouping drill navigation", () => {
+  registerTestHooks();
+
   test("categories expand inline but groupings still drill", async () => {
     expect.hasAssertions();
 
@@ -660,6 +663,8 @@ describe("grouping drill navigation", () => {
 });
 
 describe("grouping cover", () => {
+  registerTestHooks();
+
   test("a grouping card shows the first note beneath it as its cover", async () => {
     expect.hasAssertions();
 
@@ -809,6 +814,8 @@ describe("grouping cover", () => {
 });
 
 describe("editing groupings on the canvas", () => {
+  registerTestHooks();
+
   test("creating a grouping from the add dialog writes immediately", async () => {
     expect.hasAssertions();
 
@@ -900,6 +907,8 @@ describe("editing groupings on the canvas", () => {
 });
 
 describe("setting a grouping cover from the canvas", () => {
+  registerTestHooks();
+
   test("the note menu makes a note the grouping's cover immediately", async () => {
     expect.hasAssertions();
 
@@ -952,6 +961,8 @@ describe("setting a grouping cover from the canvas", () => {
 });
 
 describe("duplicating a grouping into another showcase", () => {
+  registerTestHooks();
+
   test("the duplicate item is disabled when there is no other showcase", async () => {
     expect.hasAssertions();
 

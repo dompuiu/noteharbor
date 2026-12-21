@@ -17,13 +17,13 @@ const TestHarness = function TestHarness() {
   );
 };
 
-beforeEach(() => {
-  localStorage.clear();
-  delete globalThis.noteHarborDesktop;
-  vi.restoreAllMocks();
-});
-
 describe("useCatalogLayout in the desktop app", () => {
+  beforeEach(() => {
+    localStorage.clear();
+    delete globalThis.noteHarborDesktop;
+    vi.restoreAllMocks();
+  });
+
   test("hydrates from the file-backed desktop preference when localStorage is empty", async () => {
     expect.hasAssertions();
 

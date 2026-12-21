@@ -881,13 +881,13 @@ let installCategoryApiMocks = function installCategoryApiMocks(): void {
       });
     };
 
-beforeEach(() => {
-  vi.clearAllMocks();
-  localStorage.clear();
-  installCategoryApiMocks();
-});
-
 describe("the showcase category canvas", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    localStorage.clear();
+    installCategoryApiMocks();
+  });
+
   registerCategoryCanvasTests();
   registerCategoryCanvasEditingTests();
   registerCategoryCanvasDuplicateTests();

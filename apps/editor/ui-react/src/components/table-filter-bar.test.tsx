@@ -53,23 +53,29 @@ const tagsField = tagsColumnKey as FilterField,
     fireEvent.keyDown(input, { key: "Enter" });
 
     return onConditionsChange;
+  },
+  registerTestHooks = function registerTestHooks(): void {
+    beforeEach(() => {
+      vi.stubGlobal(
+        "requestAnimationFrame",
+        (callback: FrameRequestCallback) => {
+          callback(0);
+          return 1;
+        },
+      );
+    });
+
+    afterEach(() => {
+      vi.unstubAllGlobals();
+      vi.restoreAllMocks();
+    });
   };
 
 type FilterBarProps = ComponentProps<typeof TableFilterBar>;
 
-beforeEach(() => {
-  vi.stubGlobal("requestAnimationFrame", (callback: FrameRequestCallback) => {
-    callback(0);
-    return 1;
-  });
-});
-
-afterEach(() => {
-  vi.unstubAllGlobals();
-  vi.restoreAllMocks();
-});
-
 describe("table filter bar tag suggestions", () => {
+  registerTestHooks();
+
   test("opens on typing, picks a suggestion, and stays queryable", () => {
     expect.hasAssertions();
 
@@ -159,6 +165,8 @@ describe("table filter bar tag suggestions", () => {
 });
 
 describe("table filter bar chips and keys", () => {
+  registerTestHooks();
+
   test("editing a chip cancels on Escape", () => {
     expect.hasAssertions();
 

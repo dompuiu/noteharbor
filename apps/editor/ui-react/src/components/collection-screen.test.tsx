@@ -125,6 +125,14 @@ const UPDATED_NOTE_COUNT = 4,
     const input = screen.getByRole("textbox", { name: "Collection name" });
     await user.clear(input);
     await user.type(input, value);
+  },
+  registerTestHooks = function registerTestHooks(): void {
+    beforeEach(() => {
+      vi.clearAllMocks();
+      localStorage.clear();
+      vi.mocked(useCollections).mockReturnValue(collectionsContext());
+      vi.mocked(useConfirmation).mockReturnValue(confirmControls());
+    });
   };
 
 vi.mock("../lib/collections", () => ({
@@ -280,14 +288,9 @@ vi.mock("./notes-table", () => ({
 type CollectionsContextValue = ReturnType<typeof useCollections>;
 type ConfirmationApi = ReturnType<typeof useConfirmation>;
 
-beforeEach(() => {
-  vi.clearAllMocks();
-  localStorage.clear();
-  vi.mocked(useCollections).mockReturnValue(collectionsContext());
-  vi.mocked(useConfirmation).mockReturnValue(confirmControls());
-});
-
 describe("collection screen view mode", () => {
+  registerTestHooks();
+
   test("skips its own header copy since the banknotes table shows the name", () => {
     expect.hasAssertions();
 
@@ -409,6 +412,8 @@ describe("collection screen view mode", () => {
 });
 
 describe("collection screen edit mode", () => {
+  registerTestHooks();
+
   test("focuses the title field on entering edit mode", async () => {
     expect.hasAssertions();
 
@@ -545,6 +550,8 @@ describe("collection screen edit mode", () => {
 });
 
 describe("collection screen new draft", () => {
+  registerTestHooks();
+
   test("renders the view-like draft table with a focused title field", () => {
     expect.hasAssertions();
 

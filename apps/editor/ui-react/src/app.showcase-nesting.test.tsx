@@ -455,142 +455,147 @@ const CATEGORY_NODE_ID = 10,
     });
   };
 
-beforeEach(() => {
-  vi.clearAllMocks();
-  vi.useRealTimers();
-  localStorage.clear();
-  vi.mocked(getHealth).mockResolvedValue({ connected: true });
-  vi.mocked(getCollections).mockResolvedValue({
-    collections: [makeCollection({ id: 1, name: "Default" })],
-  });
-  vi.mocked(getShowcases).mockResolvedValue({
-    showcases: [makeShowcase({ id: 1, name: "My showcase" })],
-  });
-  vi.mocked(getCategories).mockResolvedValue({ categories: [] });
-  vi.mocked(getShowcaseTree).mockResolvedValue({
-    nodes: [summerTree()],
-    showcase_id: 1,
-  });
-  vi.mocked(moveNode).mockResolvedValue({ node: makeShowcaseNode() });
-});
-
 describe("showcase nesting", () => {
-  test("dropping a note on a grouping's middle moves it inside", async () => {
-    expect.hasAssertions();
-
-    await renderShowcaseWithGrouping("Empty");
-
-    let { dataTransfer, target } = await dragCellOnto(
-      "2020 · 1",
-      "Open grouping Empty",
-    );
-
-    await drop(target, dataTransfer);
-    await waitForMoveNodeCall(NOTE_A_NODE_ID, EMPTY_GROUP_NODE_ID, 0);
-
-    const emptyCell = cellFor("Open grouping Empty");
-
-    expect(within(emptyCell).getByText(/1 note/i)).toBeInTheDocument();
-    expect(
-      screen.queryByRole("button", { name: "2020 · 1" }),
-    ).not.toBeInTheDocument();
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.useRealTimers();
+    localStorage.clear();
+    vi.mocked(getHealth).mockResolvedValue({ connected: true });
+    vi.mocked(getCollections).mockResolvedValue({
+      collections: [makeCollection({ id: 1, name: "Default" })],
+    });
+    vi.mocked(getShowcases).mockResolvedValue({
+      showcases: [makeShowcase({ id: 1, name: "My showcase" })],
+    });
+    vi.mocked(getCategories).mockResolvedValue({ categories: [] });
+    vi.mocked(getShowcaseTree).mockResolvedValue({
+      nodes: [summerTree()],
+      showcase_id: 1,
+    });
+    vi.mocked(moveNode).mockResolvedValue({ node: makeShowcaseNode() });
   });
 
-  test("holding a grouping's middle opens its children as precise drop rows", async () => {
-    expect.hasAssertions();
+  describe("dragging into a grouping", () => {
+    test("dropping a note on a grouping's middle moves it inside", async () => {
+      expect.hasAssertions();
 
-    await renderShowcaseWithGrouping("Gold");
+      await renderShowcaseWithGrouping("Empty");
 
-    let { dataTransfer } = await dragCellOnto("2020 · 1", "Open grouping Gold");
-    const drawer = await waitForSpringHoldDrawer();
+      let { dataTransfer, target } = await dragCellOnto(
+        "2020 · 1",
+        "Open grouping Empty",
+      );
 
-    expect(drawer).not.toBeNull();
-    expect(within(drawer).getByText(/Inside/)).toBeInTheDocument();
+      await drop(target, dataTransfer);
+      await waitForMoveNodeCall(NOTE_A_NODE_ID, EMPTY_GROUP_NODE_ID, 0);
 
-    await dropOnDrawerRow(drawer, dataTransfer);
-    await waitForMoveNodeCall(NOTE_A_NODE_ID, GOLD_GROUP_NODE_ID, 0);
-  });
+      const emptyCell = cellFor("Open grouping Empty");
 
-  test("the open spring drawer survives the pointer crossing its card's edge", async () => {
-    expect.hasAssertions();
+      expect(within(emptyCell).getByText(/1 note/i)).toBeInTheDocument();
+      expect(
+        screen.queryByRole("button", { name: "2020 · 1" }),
+      ).not.toBeInTheDocument();
+    });
 
-    await renderShowcaseWithGrouping("Gold");
+    test("holding a grouping's middle opens its children as precise drop rows", async () => {
+      expect.hasAssertions();
 
-    let { dataTransfer, target } = await dragCellOnto(
-      "2020 · 1",
-      "Open grouping Gold",
-    );
+      await renderShowcaseWithGrouping("Gold");
 
-    await waitForSpringHold();
+      let { dataTransfer } = await dragCellOnto(
+        "2020 · 1",
+        "Open grouping Gold",
+      );
+      const drawer = await waitForSpringHoldDrawer();
 
-    const drawer = requireElement(
-      document.querySelector<HTMLElement>(".showcase-spring-drawer"),
-    );
+      expect(drawer).not.toBeNull();
+      expect(within(drawer).getByText(/Inside/)).toBeInTheDocument();
 
-    expect(drawer).not.toBeNull();
+      await dropOnDrawerRow(drawer, dataTransfer);
+      await waitForMoveNodeCall(NOTE_A_NODE_ID, GOLD_GROUP_NODE_ID, 0);
+    });
 
-    // The card ends above its drawer and a gap separates them; the browser
-    // Fires a leave on the cell there, which must not unmount the rows.
-    await act(async () => {
-      target.dispatchEvent(
-        dragEvent("dragleave", {
-          dataTransfer,
-          relatedTarget: document.body,
-        }),
+    test("the open spring drawer survives the pointer crossing its card's edge", async () => {
+      expect.hasAssertions();
+
+      await renderShowcaseWithGrouping("Gold");
+
+      let { dataTransfer, target } = await dragCellOnto(
+        "2020 · 1",
+        "Open grouping Gold",
+      );
+
+      await waitForSpringHold();
+
+      const drawer = requireElement(
+        document.querySelector<HTMLElement>(".showcase-spring-drawer"),
+      );
+
+      expect(drawer).not.toBeNull();
+
+      // The card ends above its drawer and a gap separates them; the browser
+      // Fires a leave on the cell there, which must not unmount the rows.
+      await act(async () => {
+        target.dispatchEvent(
+          dragEvent("dragleave", {
+            dataTransfer,
+            relatedTarget: document.body,
+          }),
+        );
+      });
+
+      expect(document.querySelector(".showcase-spring-drawer")).not.toBeNull();
+
+      // The drawer's own surface (its title and padding) is a drop target too:
+      // Releasing there appends to the grouping rather than doing nothing.
+      await dropOnDrawerSurface(drawer, dataTransfer);
+      await waitForMoveNodeCall(NOTE_A_NODE_ID, GOLD_GROUP_NODE_ID, 2);
+    });
+
+    test("the open drawer survives a pass over another container's middle", async () => {
+      expect.hasAssertions();
+
+      await renderShowcaseWithGrouping("Gold");
+
+      const { dataTransfer } = await dragCellOnto(
+        "2020 · 1",
+        "Open grouping Gold",
+      );
+
+      await waitForSpringHold();
+
+      expect(document.querySelector(".showcase-spring-drawer")).toHaveAttribute(
+        "data-showcase-spring",
+        "21",
+      );
+
+      await dragOverEmptyGroupingCell(dataTransfer);
+
+      // The new spring is still filling; the rows already open must not unmount
+      // Until the 450 ms swap.
+      expect(document.querySelector(".showcase-spring-drawer")).toHaveAttribute(
+        "data-showcase-spring",
+        "21",
       );
     });
 
-    expect(document.querySelector(".showcase-spring-drawer")).not.toBeNull();
+    test("escape closes the open drawer before it ends the drag", async () => {
+      expect.hasAssertions();
 
-    // The drawer's own surface (its title and padding) is a drop target too:
-    // Releasing there appends to the grouping rather than doing nothing.
-    await dropOnDrawerSurface(drawer, dataTransfer);
-    await waitForMoveNodeCall(NOTE_A_NODE_ID, GOLD_GROUP_NODE_ID, 2);
-  });
+      await renderShowcaseWithGrouping("Gold");
 
-  test("the open drawer survives a pass over another container's middle", async () => {
-    expect.hasAssertions();
+      await dragCellOnto("2020 · 1", "Open grouping Gold");
+      await waitForSpringHold();
 
-    await renderShowcaseWithGrouping("Gold");
+      expect(document.querySelector(".showcase-spring-drawer")).not.toBeNull();
 
-    const { dataTransfer } = await dragCellOnto(
-      "2020 · 1",
-      "Open grouping Gold",
-    );
+      act(() => {
+        dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+      });
 
-    await waitForSpringHold();
-
-    expect(document.querySelector(".showcase-spring-drawer")).toHaveAttribute(
-      "data-showcase-spring",
-      "21",
-    );
-
-    await dragOverEmptyGroupingCell(dataTransfer);
-
-    // The new spring is still filling; the rows already open must not unmount
-    // Until the 450 ms swap.
-    expect(document.querySelector(".showcase-spring-drawer")).toHaveAttribute(
-      "data-showcase-spring",
-      "21",
-    );
-  });
-
-  test("escape closes the open drawer before it ends the drag", async () => {
-    expect.hasAssertions();
-
-    await renderShowcaseWithGrouping("Gold");
-
-    await dragCellOnto("2020 · 1", "Open grouping Gold");
-    await waitForSpringHold();
-
-    expect(document.querySelector(".showcase-spring-drawer")).not.toBeNull();
-
-    act(() => {
-      dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+      expect(document.querySelector(".showcase-spring-drawer")).toBeNull();
+      expect(document.querySelector(".showcase-drag-outcome")).not.toBeNull();
     });
-
-    expect(document.querySelector(".showcase-spring-drawer")).toBeNull();
-    expect(document.querySelector(".showcase-drag-outcome")).not.toBeNull();
   });
 
   test("a nested grouping's Into row appends to the end of that grouping", async () => {

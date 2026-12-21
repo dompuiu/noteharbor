@@ -57,13 +57,13 @@ const LocationProbe = function LocationProbe() {
     );
   };
 
-beforeEach(() => {
-  localStorage.clear();
-  delete globalThis.noteHarborDesktop;
-  vi.restoreAllMocks();
-});
-
 describe("last visited route sync in the desktop app", () => {
+  beforeEach(() => {
+    localStorage.clear();
+    delete globalThis.noteHarborDesktop;
+    vi.restoreAllMocks();
+  });
+
   test("persists page changes to localStorage and the desktop preference", async () => {
     expect.hasAssertions();
 

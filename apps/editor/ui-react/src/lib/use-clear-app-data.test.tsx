@@ -29,11 +29,11 @@ const options = function options(
   };
 };
 
-beforeEach(() => {
-  vi.clearAllMocks();
-});
-
 describe("useClearAppData", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
   test("deletes every record after the confirmation and reloads the list", async () => {
     expect.hasAssertions();
 

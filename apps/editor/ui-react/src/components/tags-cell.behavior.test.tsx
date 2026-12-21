@@ -53,15 +53,15 @@ const CLOSE_TIMER_WAIT_MS = 200,
     second.unmount();
   };
 
-beforeEach(() => {
-  vi.useFakeTimers();
-});
-
-afterEach(() => {
-  vi.useRealTimers();
-});
-
 describe("tags cell interactions", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   test("click toggles the popover and cancels scheduled open and close", () => {
     expect.hasAssertions();
 

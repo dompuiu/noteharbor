@@ -119,29 +119,35 @@ const CREATED_SHOWCASE_ID = 9,
     await user.clear(field);
     await user.type(field, value);
     return field;
+  },
+  registerTestHooks = function registerTestHooks(): void {
+    beforeEach(() => {
+      vi.clearAllMocks();
+      localStorage.clear();
+      vi.mocked(getHealth).mockResolvedValue({ connected: true });
+      vi.mocked(getCollections).mockResolvedValue({
+        collections: [makeCollection({ id: 1, name: "Default" })],
+      });
+      vi.mocked(getShowcases).mockResolvedValue({
+        showcases: [
+          makeShowcase({ id: 1, name: "Summer" }),
+          makeShowcase({ id: 2, name: "Vienna" }),
+        ],
+      });
+      vi.mocked(getShowcaseTree).mockResolvedValue({
+        nodes: [],
+        showcase_id: 1,
+      });
+      vi.mocked(getCategories).mockResolvedValue({ categories: [] });
+      vi.mocked(createShowcase).mockResolvedValue({
+        showcase: makeShowcase({ id: CREATED_SHOWCASE_ID, name: "Showcase" }),
+      });
+    });
   };
 
-beforeEach(() => {
-  vi.clearAllMocks();
-  localStorage.clear();
-  vi.mocked(getHealth).mockResolvedValue({ connected: true });
-  vi.mocked(getCollections).mockResolvedValue({
-    collections: [makeCollection({ id: 1, name: "Default" })],
-  });
-  vi.mocked(getShowcases).mockResolvedValue({
-    showcases: [
-      makeShowcase({ id: 1, name: "Summer" }),
-      makeShowcase({ id: 2, name: "Vienna" }),
-    ],
-  });
-  vi.mocked(getShowcaseTree).mockResolvedValue({ nodes: [], showcase_id: 1 });
-  vi.mocked(getCategories).mockResolvedValue({ categories: [] });
-  vi.mocked(createShowcase).mockResolvedValue({
-    showcase: makeShowcase({ id: CREATED_SHOWCASE_ID, name: "Showcase" }),
-  });
-});
-
 describe("showcases sidebar section", () => {
+  registerTestHooks();
+
   test("lists one item per showcase and a New showcase action", async () => {
     expect.hasAssertions();
 
@@ -172,6 +178,8 @@ describe("showcases sidebar section", () => {
 });
 
 describe("creating a showcase", () => {
+  registerTestHooks();
+
   test("new showcase posts immediately and opens the one editable view", async () => {
     expect.hasAssertions();
 
@@ -199,6 +207,8 @@ describe("creating a showcase", () => {
 });
 
 describe("showcase view", () => {
+  registerTestHooks();
+
   test("renders the empty-showcase message and create-category tile", async () => {
     expect.hasAssertions();
 
@@ -296,6 +306,8 @@ describe("showcase view", () => {
 });
 
 describe("renaming a showcase", () => {
+  registerTestHooks();
+
   test("the title opens the rename form and Save updates the sidebar", async () => {
     expect.hasAssertions();
 
@@ -354,6 +366,8 @@ describe("renaming a showcase", () => {
 });
 
 describe("deleting a showcase", () => {
+  registerTestHooks();
+
   const openDeleteConfirmation = async function openDeleteConfirmation(
     user: ReturnType<typeof userEvent.setup>,
   ) {
@@ -427,6 +441,8 @@ describe("deleting a showcase", () => {
 });
 
 describe("retired routes", () => {
+  registerTestHooks();
+
   test("/portfolio/categories falls through to the first collection", async () => {
     expect.hasAssertions();
 

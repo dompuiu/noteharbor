@@ -28,10 +28,6 @@ interface HarnessProps {
   routeChanger?: boolean;
 }
 
-afterEach(() => {
-  vi.restoreAllMocks();
-});
-
 interface RectInput {
   bottom: number;
   height: number;
@@ -503,6 +499,10 @@ const RouteChanger = function RouteChanger() {
     };
 
 describe("anchored popover", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
   registerPopoverTriggerAndFocusTests();
   registerPopoverEscapeAndDismissalTests();
   registerPopoverDismissalAndLayoutTests();

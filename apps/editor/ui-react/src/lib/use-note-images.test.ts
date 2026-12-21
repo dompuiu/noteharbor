@@ -8,7 +8,21 @@ var { makeImage, makeNote } = fixturesModule,
   { imageSlots } = noteFormModule;
 
 const frontFull = imageSlots.find((slot) => slot.key === "image_front_full")!,
-  frontThumb = imageSlots.find((slot) => slot.key === "image_front_thumbnail")!;
+  frontThumb = imageSlots.find((slot) => slot.key === "image_front_thumbnail")!,
+  registerTestHooks = function registerTestHooks(): void {
+    beforeEach(() => {
+      vi.stubGlobal("URL", {
+        ...URL,
+        createObjectURL: vi.fn(() => "blob:preview"),
+        revokeObjectURL: vi.fn(),
+      });
+    });
+
+    afterEach(() => {
+      vi.unstubAllGlobals();
+      vi.restoreAllMocks();
+    });
+  };
 
 interface NoteImagesHandle {
   current: ReturnType<typeof useNoteImages>;
@@ -83,20 +97,9 @@ let expectInitialPreviewUnavailable = function expectInitialPreviewUnavailable(
     expect(result.current.deletedSlots.image_front_thumbnail).toBe(true);
   };
 
-beforeEach(() => {
-  vi.stubGlobal("URL", {
-    ...URL,
-    createObjectURL: vi.fn(() => "blob:preview"),
-    revokeObjectURL: vi.fn(),
-  });
-});
-
-afterEach(() => {
-  vi.unstubAllGlobals();
-  vi.restoreAllMocks();
-});
-
 describe("useNoteImages previews", () => {
+  registerTestHooks();
+
   test("clears scraped images only when present", () => {
     expect.hasAssertions();
 
@@ -176,6 +179,8 @@ describe("useNoteImages previews", () => {
 });
 
 describe("useNoteImages slot edits", () => {
+  registerTestHooks();
+
   test("ignores invalid files and tracks thumbnail uploads and deletes", () => {
     expect.hasAssertions();
 

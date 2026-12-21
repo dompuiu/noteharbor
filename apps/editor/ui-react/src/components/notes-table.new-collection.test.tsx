@@ -72,13 +72,13 @@ class FakeResizeObserver {
   disconnect() {}
 }
 
-beforeEach(() => {
-  vi.clearAllMocks();
-  localStorage.clear();
-  vi.stubGlobal("ResizeObserver", FakeResizeObserver);
-});
-
 describe("notes table new collection draft", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    localStorage.clear();
+    vi.stubGlobal("ResizeObserver", FakeResizeObserver);
+  });
+
   test("focuses the title field and offers exactly one Save and Cancel", async () => {
     expect.hasAssertions();
 

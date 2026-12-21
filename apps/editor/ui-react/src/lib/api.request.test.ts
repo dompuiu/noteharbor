@@ -21,25 +21,28 @@ const HTTP_OK = 200,
       ok: status >= HTTP_OK && status < HTTP_REDIRECT,
       status,
     };
+  },
+  registerTestHooks = function registerTestHooks(): void {
+    beforeEach(() => {
+      reported = [];
+      unsubscribe = subscribeConnectionFailure((reason: string) => {
+        reported.push(reason);
+      });
+    });
+
+    afterEach(() => {
+      unsubscribe();
+      vi.unstubAllGlobals();
+    });
   };
 
 let reported: string[], unsubscribe: () => void;
 
-beforeEach(() => {
-  reported = [];
-  unsubscribe = subscribeConnectionFailure((reason: string) => {
-    reported.push(reason);
-  });
-});
-
-afterEach(() => {
-  unsubscribe();
-  vi.unstubAllGlobals();
-});
-
 // Every request carries the reason it failed for, not just the collections
 // Load: a notes request is how a dead server is usually discovered after boot.
 describe("request connection reason", () => {
+  registerTestHooks();
+
   test("an unreachable server flags a load as the server", async () => {
     expect.hasAssertions();
 
@@ -92,6 +95,8 @@ describe("request connection reason", () => {
 // Save must keep its form and inline error instead of being replaced by the
 // Shell card mid-edit.
 describe("connection failure promotion", () => {
+  registerTestHooks();
+
   test("a failed load is left for the screen to promote", async () => {
     expect.hasAssertions();
 

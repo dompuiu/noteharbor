@@ -376,15 +376,15 @@ let pressPlainArrowKeys = async function pressPlainArrowKeys(
     });
   };
 
-beforeEach(() => {
-  vi.clearAllMocks();
-  vi.mocked(getNote).mockResolvedValue({ note: notePayload() });
-  vi.mocked(getNotes).mockResolvedValue({ notes: [] });
-  vi.mocked(getTags).mockResolvedValue({ tags: [] });
-  vi.mocked(updateNote).mockResolvedValue({ note: notePayload() });
-});
-
 describe("note editor keyboard navigation", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.mocked(getNote).mockResolvedValue({ note: notePayload() });
+    vi.mocked(getNotes).mockResolvedValue({ notes: [] });
+    vi.mocked(getTags).mockResolvedValue({ tags: [] });
+    vi.mocked(updateNote).mockResolvedValue({ note: notePayload() });
+  });
+
   registerArrowNavigationTests();
   registerSaveShortcutTests();
 });

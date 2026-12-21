@@ -16,13 +16,16 @@ const OVERSIZED_ROUTE_LENGTH = 3000,
     for (const [input, expected] of cases) {
       expect(normalizeLastVisitedRoute(input)).toBe(expected);
     }
+  },
+  registerTestHooks = function registerTestHooks(): void {
+    beforeEach(() => {
+      localStorage.clear();
+    });
   };
 
-beforeEach(() => {
-  localStorage.clear();
-});
-
 describe("normalizeLastVisitedRoute", () => {
+  registerTestHooks();
+
   test("collapses to the first-level screen and drops query and hash", () => {
     expect.hasAssertions();
 
@@ -86,6 +89,8 @@ describe("normalizeLastVisitedRoute", () => {
 });
 
 describe("stored last visited route", () => {
+  registerTestHooks();
+
   test("round-trips through localStorage", () => {
     expect.hasAssertions();
     expect(readStoredLastVisitedRoute()).toBeUndefined();

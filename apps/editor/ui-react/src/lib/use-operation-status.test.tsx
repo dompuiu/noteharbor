@@ -20,16 +20,16 @@ const SLOW_POLL_JUST_BEFORE_TICK_MS = 1999,
     startedAt: undefined,
   };
 
-beforeEach(() => {
-  vi.clearAllMocks();
-  vi.mocked(getOperationStatus).mockResolvedValue(idle);
-});
-
-afterEach(() => {
-  vi.useRealTimers();
-});
-
 describe("useOperationStatus", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.mocked(getOperationStatus).mockResolvedValue(idle);
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   test("polls slowly when nothing is transferring", async () => {
     expect.hasAssertions();
 

@@ -100,38 +100,38 @@ const PHOTO_SIZE_STORAGE_KEY = "noteharbor.showcasePhotoSize",
     renderAt(path);
   };
 
-beforeEach(() => {
-  vi.clearAllMocks();
-  localStorage.clear();
-  vi.mocked(getHealth).mockResolvedValue({ connected: true });
-  vi.mocked(getCollections).mockResolvedValue({
-    collections: [makeCollection({ id: 1, name: "Default" })],
-  });
-  vi.mocked(getShowcases).mockResolvedValue({
-    showcases: [makeShowcase({ id: 1, name: "Summer" })],
-  });
-  const childNode = makeShowcaseNode({
-    id: 11,
-    note: makeNote({ denomination: "1", id: 100, issue_date: "1917" }),
-    note_id: 100,
-    parent_node_id: 10,
-  });
-  vi.mocked(getShowcaseTree).mockResolvedValue({
-    nodes: [
-      makeShowcaseNode({
-        category_id: 1,
-        children: [childNode],
-        id: 10,
-        name: "Summer",
-        node_type: "category",
-      }),
-    ],
-    showcase_id: 1,
-  });
-  vi.mocked(getCategories).mockResolvedValue({ categories: [] });
-});
-
 describe("the showcase photo size control", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    localStorage.clear();
+    vi.mocked(getHealth).mockResolvedValue({ connected: true });
+    vi.mocked(getCollections).mockResolvedValue({
+      collections: [makeCollection({ id: 1, name: "Default" })],
+    });
+    vi.mocked(getShowcases).mockResolvedValue({
+      showcases: [makeShowcase({ id: 1, name: "Summer" })],
+    });
+    const childNode = makeShowcaseNode({
+      id: 11,
+      note: makeNote({ denomination: "1", id: 100, issue_date: "1917" }),
+      note_id: 100,
+      parent_node_id: 10,
+    });
+    vi.mocked(getShowcaseTree).mockResolvedValue({
+      nodes: [
+        makeShowcaseNode({
+          category_id: 1,
+          children: [childNode],
+          id: 10,
+          name: "Summer",
+          node_type: "category",
+        }),
+      ],
+      showcase_id: 1,
+    });
+    vi.mocked(getCategories).mockResolvedValue({ categories: [] });
+  });
+
   test("offers Small, Medium, and Large with Small the default", async () => {
     expect.hasAssertions();
 

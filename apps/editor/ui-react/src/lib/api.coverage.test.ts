@@ -91,15 +91,16 @@ const HTTP_OK = 200,
       );
     vi.stubGlobal("fetch", fetchMock);
     return fetchMock;
+  },
+  registerTestHooks = function registerTestHooks(): void {
+    afterEach(() => {
+      URL.createObjectURL = originalCreateObjectURL;
+      URL.revokeObjectURL = originalRevokeObjectURL;
+      vi.useRealTimers();
+      vi.unstubAllGlobals();
+      vi.restoreAllMocks();
+    });
   };
-
-afterEach(() => {
-  URL.createObjectURL = originalCreateObjectURL;
-  URL.revokeObjectURL = originalRevokeObjectURL;
-  vi.useRealTimers();
-  vi.unstubAllGlobals();
-  vi.restoreAllMocks();
-});
 
 class FakeXMLHttpRequest {
   static instances: FakeXMLHttpRequest[] = [];
@@ -389,6 +390,8 @@ let submitMultipartNote = async function submitMultipartNote(): Promise<
   };
 
 describe("note form payloads", () => {
+  registerTestHooks();
+
   test("builds multipart note route with text fields", async () => {
     expect.hasAssertions();
 
@@ -454,6 +457,8 @@ describe("note form payloads", () => {
 });
 
 describe("collection API calls", () => {
+  registerTestHooks();
+
   test("create, rename, delete, and reorder collections", async () => {
     expect.hasAssertions();
 
@@ -579,6 +584,8 @@ describe("collection API calls", () => {
 });
 
 describe("misc API calls", () => {
+  registerTestHooks();
+
   test("siblings and tags default missing arrays to empty", async () => {
     expect.hasAssertions();
 
@@ -628,6 +635,8 @@ describe("misc API calls", () => {
 });
 
 describe("archive import", () => {
+  registerTestHooks();
+
   test("rejects a non-file value", async () => {
     expect.hasAssertions();
 
@@ -692,6 +701,8 @@ describe("archive import", () => {
 });
 
 describe("export archive edge cases", () => {
+  registerTestHooks();
+
   test("passes a failed response through handleResponse", async () => {
     expect.hasAssertions();
 
@@ -740,6 +751,8 @@ describe("export archive edge cases", () => {
 });
 
 describe("scrapePreview", () => {
+  registerTestHooks();
+
   test("clamps oversized timeouts and rethrows non-timeout failures", async () => {
     expect.hasAssertions();
 
