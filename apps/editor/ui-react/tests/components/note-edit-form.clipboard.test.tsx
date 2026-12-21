@@ -84,7 +84,7 @@ describe("note editor clipboard actions", () => {
 
     await runWithSetupModule(setupTest, async () => {
       const user = userEvent.setup(),
-        writeText = vi.fn().mockResolvedValue(undefined);
+        writeText = vi.fn(async () => {});
       setClipboard({ writeText });
       await renderLoadedForm();
       {

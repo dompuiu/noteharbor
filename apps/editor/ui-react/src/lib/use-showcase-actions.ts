@@ -363,7 +363,7 @@ const {
         | DomainTypes.ShowcaseNode
         | undefined {
         if (duplicateSourceId == undefined) {
-          return undefined;
+          return;
         }
 
         return findNodeById(nodesRef.current, duplicateSourceId);
@@ -407,7 +407,7 @@ const {
         | DomainTypes.ShowcaseNode
         | undefined {
         if (editShellId == undefined) {
-          return undefined;
+          return;
         }
 
         return findNodeById(nodesRef.current, editShellId);
@@ -461,7 +461,7 @@ const {
         const noteId = noteIds.at(0);
 
         if (!target || noteId == undefined) {
-          return undefined;
+          return;
         }
 
         return { noteId, target };
@@ -577,10 +577,12 @@ const {
           return candidate;
         }
 
-        const tree = await getShowcaseTree(showcaseId).catch(() => undefined);
+        const tree = await getShowcaseTree(showcaseId).catch(
+          (): undefined => {},
+        );
 
         if (!tree) {
-          return undefined;
+          return;
         }
 
         setNodes(tree.nodes);
@@ -761,7 +763,7 @@ const {
           await handleReorder(undefined, ids);
         },
         handleRemove = async function handleRemove(
-          node: DomainTypes.ShowcaseNode | undefined,
+          node?: DomainTypes.ShowcaseNode,
         ) {
           if (!node) {
             return;
@@ -1059,7 +1061,7 @@ const {
     parentId: number | undefined,
   ): DomainTypes.ShowcaseNode | undefined {
     if (parentId == undefined) {
-      return undefined;
+      return;
     }
 
     return findNodeById(previous, parentId);
@@ -1141,14 +1143,14 @@ const {
     const parent = findNodeById(current, parentId);
 
     if (!parent || parent.node_type !== "grouping") {
-      return undefined;
+      return;
     }
 
     {
       const destinationId: number | undefined = findParentId(current, parentId);
 
       if (destinationId == undefined) {
-        return undefined;
+        return;
       }
 
       return {

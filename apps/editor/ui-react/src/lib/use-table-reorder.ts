@@ -43,9 +43,7 @@ const { moveNotesRun, rowRunAt, selectedRunFor, withDisplayOrder } =
       // The order to restore, not the order on screen, and the committed ids are
       // Kept so a later delete, move or create invalidates it instead of offering
       // An order the server no longer has.
-      [reorderUndo, setReorderUndo] = useState<ReorderUndo | undefined>(
-        undefined,
-      ),
+      [reorderUndo, setReorderUndo] = useState<ReorderUndo | undefined>(),
       // Reorder feedback — a landed position or a blocked move — explains itself
       // Through this polite live region instead of failing silently.
       [reorderAnnouncement, setReorderAnnouncement] = useState(""),
@@ -467,10 +465,10 @@ const { moveNotesRun, rowRunAt, selectedRunFor, withDisplayOrder } =
         ): void {
           let queued = readPendingReorder();
 
-          if (!result.ok) {
-            queued = clearQueuedAfterFailure(queued, pending);
-          } else {
+          if (result.ok) {
             updateRollbackAfterSave({ notes: result.notes, pending, queued });
+          } else {
+            queued = clearQueuedAfterFailure(queued, pending);
           }
 
           if (queued) {
@@ -487,7 +485,7 @@ const { moveNotesRun, rowRunAt, selectedRunFor, withDisplayOrder } =
           if (!queued || queued.collectionId === pending.collectionId) {
             pendingReorderRef.current = undefined;
             reorderRollbackRef.current = undefined;
-            return undefined;
+            return;
           }
           return queued;
         },
@@ -522,7 +520,7 @@ const { moveNotesRun, rowRunAt, selectedRunFor, withDisplayOrder } =
 
           if (!run) {
             announceReorderBlock("Select a continuous range to reorder");
-            return undefined;
+            return;
           }
 
           return {
@@ -552,7 +550,7 @@ const { moveNotesRun, rowRunAt, selectedRunFor, withDisplayOrder } =
             index = currentNotes.findIndex((note) => note.id === cursorId);
 
           if (index === -1) {
-            return undefined;
+            return;
           }
 
           return { focusNoteId: cursorId, run: rowRunAt(currentNotes, index) };
@@ -635,14 +633,14 @@ const { moveNotesRun, rowRunAt, selectedRunFor, withDisplayOrder } =
             );
 
           if (startIndex === -1 || targetIndex === -1) {
-            return undefined;
+            return;
           }
 
           if (
             (placement === "before" && startIndex === targetIndex) ||
             (placement === "after" && startIndex === targetIndex + 1)
           ) {
-            return undefined;
+            return;
           }
 
           return moveNoteInList(
@@ -685,7 +683,7 @@ const { moveNotesRun, rowRunAt, selectedRunFor, withDisplayOrder } =
       movedNote = nextNotes.splice(startIndex, 1).at(0);
 
     if (!movedNote) {
-      return undefined;
+      return;
     }
 
     nextNotes.splice(insertIndex, 0, movedNote);

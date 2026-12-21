@@ -260,7 +260,7 @@ const { ArchiveGlyph } = archiveGlyphsModule,
   }: ImportScreenProps) {
     const [archiveResult, setArchiveResult] = useState<
         ArchiveResult | undefined
-      >(undefined),
+      >(),
       [error, setError] = useState(""),
       // The transfer flags live here because the operation poll follows them; the
       // Import and export hooks receive them back with their setters.

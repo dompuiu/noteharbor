@@ -603,7 +603,7 @@ describe("matchesSearchQuery", () => {
     expect(matchesSearchQuery(searchNote, "")).toBe(true);
     // eslint-disable-next-line eslint/no-magic-numbers -- Fixed-width blank input.
     expect(matchesSearchQuery(searchNote, " ".repeat(3))).toBe(true);
-    expect(matchesSearchQuery(searchNote, undefined)).toBe(true);
+    expect(matchesSearchQuery(searchNote)).toBe(true);
   });
 
   test("matches tag names without matching tag ids", () => {
@@ -626,6 +626,6 @@ describe("normalizeDenominationFilterValue", () => {
     expect.hasAssertions();
     expect(normalizeDenominationFilterValue("$5")).toBe("$5");
     expect(normalizeDenominationFilterValue("")).toBe("");
-    expect(normalizeDenominationFilterValue(undefined)).toBe("");
+    expect(normalizeDenominationFilterValue()).toBe("");
   });
 });

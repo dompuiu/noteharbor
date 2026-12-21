@@ -317,7 +317,7 @@ interface ShowcaseSetupOverrides {
       node: DomainTypes.ShowcaseNode,
     ) {
       await act(async () => {
-        await result.current.actions.handleRemove(undefined);
+        await result.current.actions.handleRemove();
       });
       const declined = setup({ confirm: async () => false });
       await act(async () => {

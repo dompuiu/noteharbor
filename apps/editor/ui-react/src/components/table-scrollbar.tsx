@@ -329,7 +329,7 @@ const SCROLLBAR_BOTTOM_GAP = 4,
           };
 
         if (!visible) {
-          return undefined;
+          return;
         }
 
         return (

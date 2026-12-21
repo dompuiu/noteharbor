@@ -40,9 +40,9 @@ describe("highlight terms", () => {
   test("empty marks short-circuit without compiling a pattern", () => {
     expect.hasAssertions();
     expect(compileHighlightTerms([])).toBeUndefined();
-    expect(compileHighlightTerms(undefined)).toBeUndefined();
+    expect(compileHighlightTerms()).toBeUndefined();
     expect(highlightTerms("NOTE-1", [])).toBe("NOTE-1");
-    expect(highlightTerms("NOTE-1", undefined)).toBe("NOTE-1");
+    expect(highlightTerms("NOTE-1")).toBe("NOTE-1");
   });
 
   test("marks every matching term, longest first and case-insensitively", () => {

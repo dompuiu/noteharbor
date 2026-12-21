@@ -134,7 +134,7 @@ const { getTags, updateNotesOwned, updateNotesTags } = apiModule,
     // Collector sees in the table.
     const [moveRequest, setMoveRequest] = useState<
         { noteIds: number[] } | undefined
-      >(undefined),
+      >(),
       // The bulk Tag panel. The Table owns the open state, the vocabulary fetch and
       // The write; the panel only stages an add/remove set against the selection.
       [tagsOpen, setTagsOpen] = useState(false),
@@ -156,11 +156,11 @@ const { getTags, updateNotesOwned, updateNotesTags } = apiModule,
       tagFetchKey = chooseLazy(
         tagsOpen && collectionId != undefined && Number.isInteger(collectionId),
         () => `${collectionId}`,
-        () => undefined,
+        (): undefined => {},
       ),
       [previousTagFetchKey, setPreviousTagFetchKey] = useState<
         string | undefined
-      >(undefined);
+      >();
 
     if (previousSelectedIds !== selectedIds) {
       setPreviousSelectedIds(selectedIds);
@@ -352,7 +352,7 @@ const { getTags, updateNotesOwned, updateNotesTags } = apiModule,
       context.ownershipSaving ||
       noteIds.length === 0
     ) {
-      return undefined;
+      return;
     }
 
     context.setActionError("");
@@ -545,7 +545,7 @@ const { getTags, updateNotesOwned, updateNotesTags } = apiModule,
       // With them, and the toast names the destination. A same-collection no-op
       // Passes no ids, so nothing leaves the table.
       handleMoveStayed = function handleMoveStayed(
-        message: ReactNode | undefined,
+        message?: ReactNode,
         movedIds: number[] = [],
       ) {
         if (movedIds.length > 0) {

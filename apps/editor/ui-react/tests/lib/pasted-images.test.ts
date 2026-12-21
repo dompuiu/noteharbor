@@ -46,7 +46,7 @@ describe("shouldConvertPastedImage", () => {
         new File(["x"], "photo.jpg", { type: "image/jpeg" }),
       ),
     ).toBe(false);
-    expect(shouldConvertPastedImage(undefined)).toBe(false);
+    expect(shouldConvertPastedImage()).toBe(false);
   });
 });
 
@@ -56,7 +56,7 @@ describe("pastedFileNameToJpeg", () => {
     expect(pastedFileNameToJpeg("image.png")).toBe("image.jpg");
     expect(pastedFileNameToJpeg("photo.PNG")).toBe("photo.jpg");
     expect(pastedFileNameToJpeg("")).toBe("pasted-image.jpg");
-    expect(pastedFileNameToJpeg(undefined)).toBe("pasted-image.jpg");
+    expect(pastedFileNameToJpeg()).toBe("pasted-image.jpg");
   });
 });
 

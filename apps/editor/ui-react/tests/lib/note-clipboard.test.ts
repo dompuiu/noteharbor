@@ -159,7 +159,7 @@ describe("parseNoteDetailsFromClipboardText", () => {
       expect(() => parseNoteDetailsFromClipboardText("")).toThrow(
         "expected format",
       );
-      expect(() => parseNoteDetailsFromClipboardText(undefined)).toThrow(
+      expect(() => parseNoteDetailsFromClipboardText()).toThrow(
         "expected format",
       );
       expect(() => parseNoteDetailsFromClipboardText("a\nb")).toThrow(

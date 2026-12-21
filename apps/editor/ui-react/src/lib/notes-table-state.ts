@@ -50,7 +50,7 @@ const {
     rawCollectionId: string,
     storedTableState: unknown,
   ): void {
-    const collectionId = Number.parseInt(rawCollectionId, 10),
+    const collectionId = Number(rawCollectionId),
       tableState: unknown = storedTableState,
       storageKey = tableStateStorageKey(collectionId);
 
@@ -92,7 +92,7 @@ const {
     );
 
     if (!parsedValue) {
-      return undefined;
+      return;
     }
 
     return {
@@ -204,9 +204,8 @@ const {
 
       localStorage.removeItem(key);
 
-      const collectionId = Number.parseInt(
+      const collectionId = Number(
         key.slice(`${tableStateStorageKeyPrefix}.`.length),
-        10,
       );
 
       if (isPersistableCollectionId(collectionId)) {

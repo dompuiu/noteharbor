@@ -55,7 +55,7 @@ const { collectionName, noteLabel } = showcaseTrayNoteCardModule,
       return `${alreadyHere} already in this showcase`;
     }
 
-    return undefined;
+    return;
   },
   traySubtitle = function traySubtitle({
     alreadyHere,
@@ -92,7 +92,7 @@ const { collectionName, noteLabel } = showcaseTrayNoteCardModule,
     previewIndex: number | undefined,
   ): SiblingPreviewItem | undefined {
     if (previewIndex == undefined) {
-      return undefined;
+      return;
     }
 
     return previewItems[previewIndex] ?? undefined;
@@ -182,8 +182,8 @@ const { collectionName, noteLabel } = showcaseTrayNoteCardModule,
       panelRef = useRef<HTMLElement | null>(null),
       previewReturnRef = useRef<HTMLElement | undefined>(undefined),
       replaceButtonRef = useRef<HTMLButtonElement | null>(null),
-      [selectedId, setSelectedId] = useState<number | undefined>(undefined),
-      [previewIndex, setPreviewIndex] = useState<number | undefined>(undefined),
+      [selectedId, setSelectedId] = useState<number | undefined>(),
+      [previewIndex, setPreviewIndex] = useState<number | undefined>(),
       [replacing, setReplacing] = useState(false),
       note = node.note ?? undefined,
       noteId = note?.id ?? undefined,
@@ -195,7 +195,7 @@ const { collectionName, noteLabel } = showcaseTrayNoteCardModule,
       } = useAsyncResource<DomainTypes.Note[]>(
         () => {
           if (noteId == undefined) {
-            return undefined;
+            return;
           }
           return getNoteSiblings(noteId);
         },
@@ -236,7 +236,7 @@ const { collectionName, noteLabel } = showcaseTrayNoteCardModule,
     });
 
     if (!note) {
-      return undefined;
+      return;
     }
 
     {

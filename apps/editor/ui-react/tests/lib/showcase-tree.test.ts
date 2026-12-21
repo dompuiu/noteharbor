@@ -661,7 +661,7 @@ describe("catalogEntryCaption", () => {
   test("falls back to the identity when the entry carries no details", () => {
     expect.hasAssertions();
     expect(catalogEntryCaption({})).toBe("Unidentified");
-    expect(catalogEntryCaption(undefined)).toBe("Unidentified");
+    expect(catalogEntryCaption()).toBe("Unidentified");
   });
 });
 
@@ -718,7 +718,7 @@ describe("showcaseCountLabel", () => {
   test("a payload without counts falls back", () => {
     expect.hasAssertions();
     expect(showcaseCountLabel({ name: "Draft" })).toBeUndefined();
-    expect(showcaseCountLabel(undefined)).toBeUndefined();
+    expect(showcaseCountLabel()).toBeUndefined();
   });
 });
 

@@ -176,7 +176,7 @@ describe("showcase note picker append mode", () => {
 
     await runWithSetupModule(setupTest, async () => {
       const notes = [note(1), note(2), note(THIRD_NOTE_ID)],
-        onAdd = vi.fn().mockResolvedValue(undefined);
+        onAdd = vi.fn<(...args: unknown[]) => Promise<void>>(async () => {});
 
       vi.mocked(getAllNotes).mockResolvedValue({ notes });
 

@@ -106,7 +106,7 @@ const { CollectionPositionFields, needsPositionReference } =
       [targetNotes, setTargetNotes] = useState<DomainTypes.Note[]>([]),
       [preparedRequestKey, setPreparedRequestKey] = useState<
         string | undefined
-      >(undefined);
+      >();
     if (preparedRequestKey !== requestKey) {
       setPreparedRequestKey(requestKey);
       setPositionReferenceId(undefined);
@@ -257,7 +257,7 @@ const { CollectionPositionFields, needsPositionReference } =
       [positionMode, setPositionMode] = useState<PositionMode>("end"),
       [positionReferenceId, setPositionReferenceId] = useState<
         number | undefined
-      >(undefined),
+      >(),
       [showCollectionAfter, setShowCollectionAfter] = useState(true),
       [saving, setSaving] = useState(false),
       [error, setError] = useState(""),

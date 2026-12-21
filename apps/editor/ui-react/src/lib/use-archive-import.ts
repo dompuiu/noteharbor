@@ -140,13 +140,13 @@ const { getDroppedArchiveFile, isArchiveFile } = archiveFilesModule,
     submittingArchive,
   }: UseArchiveImportOptions) {
     const archiveInputRef = useRef<HTMLInputElement>(null),
-      [archiveSource, setArchiveSource] = useState<File | undefined>(undefined),
+      [archiveSource, setArchiveSource] = useState<File | undefined>(),
       [importMode, setImportMode] = useState("replace"),
       [archiveDropActive, setArchiveDropActive] = useState(false),
       [archiveUploadProgress, setArchiveUploadProgress] = useState<
         ApiTypes.UploadProgressEvent | undefined
-      >(undefined),
-      chooseArchive = function chooseArchive(file: File | undefined) {
+      >(),
+      chooseArchive = function chooseArchive(file?: File) {
         setArchiveSource(file);
         onClearResult();
         setError("");
@@ -157,7 +157,7 @@ const { getDroppedArchiveFile, isArchiveFile } = archiveFilesModule,
         }
       },
       clearArchive = function clearArchive() {
-        chooseArchive(undefined);
+        chooseArchive();
 
         if (archiveInputRef.current) {
           archiveInputRef.current.value = "";

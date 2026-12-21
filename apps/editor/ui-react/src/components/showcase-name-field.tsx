@@ -84,7 +84,7 @@ const showcaseUsage = function showcaseUsage(suggestion: DomainTypes.Category) {
         const suggestion = suggestionFor(option);
 
         if (!suggestion) {
-          return undefined;
+          return;
         }
 
         if (canDelete(suggestion)) {
@@ -118,7 +118,7 @@ const showcaseUsage = function showcaseUsage(suggestion: DomainTypes.Category) {
           );
         }
 
-        return undefined;
+        return;
       };
 
     let resolvedOnDeleteOption, resolvedRenderOptionAction;

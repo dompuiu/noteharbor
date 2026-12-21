@@ -51,7 +51,7 @@ const { getNoteDisplayLabel } = noteLabelsModule,
     requestPreviewMove,
   }: SlideshowPreviewProps) {
     if (!previewItem || !note) {
-      return undefined;
+      return;
     }
 
     const noteId = note.id,

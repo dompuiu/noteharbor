@@ -264,7 +264,7 @@ const { nextFocusIndex, pageRowCount, placeholderSide, showsEmptyRow } =
 
         setFocusedId((current) => {
           if (current === record.id) {
-            return undefined;
+            return;
           }
           return current;
         });
@@ -513,14 +513,12 @@ const { nextFocusIndex, pageRowCount, placeholderSide, showsEmptyRow } =
       // True between a row's mousedown and mouseup, so clicking a row focuses it
       // Without claiming the keyboard cursor highlight.
       mouseFocusSuppressRef = useRef(false),
-      [focusedId, setFocusedId] = useState<number | undefined>(undefined),
+      [focusedId, setFocusedId] = useState<number | undefined>(),
       { confirm, dialog, isOpen: confirmOpen } = useConfirmation(),
       // A focus intent that has to wait for `records` to reflect the change that
       // Produced it (a created row, a deleted row's neighbour). A missing row
       // Means "not yet", not "give up", so the request survives until it lands.
-      [focusRequest, setFocusRequest] = useState<FocusRequest | undefined>(
-        undefined,
-      ),
+      [focusRequest, setFocusRequest] = useState<FocusRequest | undefined>(),
       editing = useNamedRecordsEditing({
         confirm,
         onCreate,

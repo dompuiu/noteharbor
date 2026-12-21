@@ -41,12 +41,12 @@ const { CARD_FILTERS, findNodeById, showcaseCardSelector, showcaseMeterAria } =
     }
 
     if (rawTargetId == undefined) {
-      return undefined;
+      return;
     }
 
     const target = findNodeById(nodes, rawTargetId);
     if (target?.node_type === "category") {
-      return undefined;
+      return;
     }
     return rawTargetId;
   },
@@ -128,7 +128,7 @@ const { CARD_FILTERS, findNodeById, showcaseCardSelector, showcaseMeterAria } =
         currentPath.at(-1) ?? undefined,
       displayNode = chooseLazy(
         currentNode?.node_type === "category",
-        () => undefined,
+        (): undefined => {},
         () => currentNode,
       ),
       displayPath: DomainTypes.ShowcaseNode[] = chooseLazy(

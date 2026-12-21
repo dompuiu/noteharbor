@@ -186,7 +186,7 @@ const { isCdpUnreachableError, planScrapeResult } = noteScrapeModule,
     const relaunched = await options.ensureScrapeBrowserReady();
 
     if (!relaunched) {
-      return undefined;
+      return;
     }
 
     return scrapePreviewWithTimeout(url);
@@ -197,10 +197,10 @@ const { isCdpUnreachableError, planScrapeResult } = noteScrapeModule,
     setPendingScrapedImages,
   }: UseNoteScrapeOptions) {
     const [scraping, setScraping] = useState(false),
-      [scrapeToast, setScrapeToast] = useState<string | undefined>(undefined),
+      [scrapeToast, setScrapeToast] = useState<string | undefined>(),
       [scrapeDetails, setScrapeDetails] = useState<
         DomainTypes.JsonValue | undefined
-      >(undefined),
+      >(),
       [scrapeConflicts, setScrapeConflicts] = useState<ScrapeConflict[]>([]),
       [scrapeConflictSelections, setScrapeConflictSelections] = useState<
         Record<string, ConflictDecision>
@@ -211,12 +211,10 @@ const { isCdpUnreachableError, planScrapeResult } = noteScrapeModule,
         count: 0,
         source: "",
       }),
-      [scrapeSummary, setScrapeSummary] = useState<ScrapeSummary | undefined>(
-        undefined,
-      ),
+      [scrapeSummary, setScrapeSummary] = useState<ScrapeSummary | undefined>(),
       [scrapeUndo, setScrapeUndo] = useState<
         Record<string, string> | undefined
-      >(undefined),
+      >(),
       scrapeToastTimer = useRef<ReturnType<typeof setTimeout> | undefined>(
         undefined,
       ),
@@ -451,7 +449,7 @@ const { isCdpUnreachableError, planScrapeResult } = noteScrapeModule,
         const browserReady = await ensureScrapeBrowserReady();
 
         if (!browserReady) {
-          return undefined;
+          return;
         }
 
         try {

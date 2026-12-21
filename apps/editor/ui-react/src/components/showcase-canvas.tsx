@@ -75,7 +75,7 @@ const ShowcaseCanvas = function ShowcaseCanvas({
       <>
         {filteredDisplayChildren.map((node) => {
           if (node.node_type !== "category") {
-            return undefined;
+            return;
           }
 
           const rootIndex = nodes.findIndex((entry) => entry.id === node.id);

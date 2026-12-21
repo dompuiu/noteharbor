@@ -42,7 +42,7 @@ describe("initialsOf", () => {
   test("gives a blank name a mark instead of nothing", () => {
     expect.hasAssertions();
     expect(initialsOf("")).toBe("?");
-    expect(initialsOf(undefined)).toBe("?");
+    expect(initialsOf()).toBe("?");
     // eslint-disable-next-line eslint/no-magic-numbers -- Fixed-width blank input.
     expect(initialsOf(" ".repeat(3))).toBe("?");
   });

@@ -47,7 +47,7 @@ const { isCatalogEntry, isNoteNode, nodeCatalogState, showcaseNodeLabel } =
     action: () => void,
   ): (() => void) | undefined {
     if (!enabled) {
-      return undefined;
+      return;
     }
     return action;
   },
@@ -56,7 +56,7 @@ const { isCatalogEntry, isNoteNode, nodeCatalogState, showcaseNodeLabel } =
     node: DomainTypes.ShowcaseNode,
   ): (() => void) | undefined {
     if (!handler) {
-      return undefined;
+      return;
     }
     return () => handler(node);
   },
@@ -66,7 +66,7 @@ const { isCatalogEntry, isNoteNode, nodeCatalogState, showcaseNodeLabel } =
     nodeId: number,
   ): (() => void) | undefined {
     if (!ownershipNote || !onEditNote) {
-      return undefined;
+      return;
     }
     return () => onEditNote(ownershipNote, nodeId);
   },
@@ -75,7 +75,7 @@ const { isCatalogEntry, isNoteNode, nodeCatalogState, showcaseNodeLabel } =
     isNote: boolean,
   ): DomainTypes.ShowcaseNode["note"] {
     if (!isNote) {
-      return undefined;
+      return;
     }
     return node.note;
   },
@@ -84,7 +84,7 @@ const { isCatalogEntry, isNoteNode, nodeCatalogState, showcaseNodeLabel } =
     ownershipNote: DomainTypes.ShowcaseNode["note"],
   ): ReturnType<typeof nodeCatalogState> {
     if (ownershipNote == undefined) {
-      return undefined;
+      return;
     }
     return nodeCatalogState(node);
   },
@@ -97,7 +97,7 @@ const { isCatalogEntry, isNoteNode, nodeCatalogState, showcaseNodeLabel } =
     if (catalogState === "seen") {
       return false;
     }
-    return undefined;
+    return;
   },
   resolveReorderActions = function resolveReorderActions({
     isGroupingParent,
@@ -191,7 +191,7 @@ const { isCatalogEntry, isNoteNode, nodeCatalogState, showcaseNodeLabel } =
       isGroupingParent = parent?.node_type === "grouping",
       drawerFor = function drawerFor(node: DomainTypes.ShowcaseNode) {
         if (!isContainer(node) || reorder.drawerId !== node.id) {
-          return undefined;
+          return;
         }
 
         return (
@@ -406,7 +406,7 @@ const { isCatalogEntry, isNoteNode, nodeCatalogState, showcaseNodeLabel } =
         if (node.node_type === "note") {
           return renderNoteItem(node);
         }
-        return undefined;
+        return;
       };
 
     return (

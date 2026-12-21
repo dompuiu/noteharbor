@@ -49,7 +49,7 @@ const resolveCacheKind = function resolveCacheKind(
       cached = images.get(src);
 
     if (!cached) {
-      return undefined;
+      return;
     }
 
     rememberImage(src, cached, kind);
@@ -77,11 +77,15 @@ const resolveCacheKind = function resolveCacheKind(
 
     // A failed speculative load must not poison the cache: drop it so a later
     // Open retries instead of reusing a dead image element.
-    image.onerror = () => {
-      if (images.get(src) === image) {
-        images.delete(src);
-      }
-    };
+    image.addEventListener(
+      "error",
+      () => {
+        if (images.get(src) === image) {
+          images.delete(src);
+        }
+      },
+      { once: true },
+    );
 
     image.src = src;
     rememberImage(src, image, kind);
@@ -135,11 +139,11 @@ const resolveCacheKind = function resolveCacheKind(
     }
   },
   preloadImage = function preloadImage(
-    src: unknown,
+    src?: unknown,
     { cache = "full", decode = false, priority = "low" }: PreloadOptions = {},
   ): HTMLImageElement | undefined {
     if (!src || typeof src !== "string" || typeof Image === "undefined") {
-      return undefined;
+      return;
     }
 
     const kind = resolveCacheKind(cache),
@@ -160,11 +164,11 @@ const resolveCacheKind = function resolveCacheKind(
   // The live element for an already-warmed URL, so a caller can skip a second
   // Probe and decode when the frame is ready to paint.
   getPreloadedImage = function getPreloadedImage(
-    src: unknown,
+    src?: unknown,
     { cache = "full" }: { cache?: CacheKind } = {},
   ): HTMLImageElement | undefined {
     if (!src || typeof src !== "string") {
-      return undefined;
+      return;
     }
 
     const kind = resolveCacheKind(cache),
@@ -230,9 +234,8 @@ const resolveCacheKind = function resolveCacheKind(
       }
 
       let cancelled = false,
-        idleHandle: ReturnType<typeof requestIdleCallback> | undefined =
-          undefined,
-        timer: ReturnType<typeof setTimeout> | undefined = undefined;
+        idleHandle: ReturnType<typeof requestIdleCallback> | undefined,
+        timer: ReturnType<typeof setTimeout> | undefined;
       const run = () => {
           if (!cancelled) {
             preloadCurrentUrls();

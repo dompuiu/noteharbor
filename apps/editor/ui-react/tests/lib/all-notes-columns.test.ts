@@ -17,10 +17,10 @@ const {
   },
   installBridge = function installBridge(overrides = {}) {
     globalThis.noteHarborDesktop = {
-      clearCollectionTableStates: vi.fn().mockResolvedValue(undefined),
+      clearCollectionTableStates: vi.fn(async () => {}),
       getTableStates: vi.fn().mockResolvedValue({}),
-      removeTableState: vi.fn().mockResolvedValue(undefined),
-      setTableState: vi.fn().mockResolvedValue(undefined),
+      removeTableState: vi.fn(async () => {}),
+      setTableState: vi.fn(async () => {}),
       ...overrides,
     };
 
@@ -125,7 +125,7 @@ describe("all notes table state", () => {
     expect.hasAssertions();
 
     await runWithSetupModule(setupTest, async () => {
-      const setTableState = vi.fn().mockResolvedValue(undefined);
+      const setTableState = vi.fn(async () => {});
       installBridge({ setTableState });
 
       saveAllNotesTableState({

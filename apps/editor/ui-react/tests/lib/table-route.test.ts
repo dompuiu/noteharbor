@@ -93,7 +93,7 @@ describe("parseTableHash", () => {
 describe("buildTableHash", () => {
   test("the table route has no hash", () => {
     expect.hasAssertions();
-    expect(buildTableHash(undefined)).toBe("");
+    expect(buildTableHash()).toBe("");
     expect(buildTableHash({ kind: "table" })).toBe("");
   });
 
@@ -183,7 +183,7 @@ describe("hasSlideshowContext", () => {
   test("is false for the table route and a plain slideshow", () => {
     expect.hasAssertions();
     expect(hasSlideshowContext(emptyTableRoute())).toBe(false);
-    expect(hasSlideshowContext(undefined)).toBe(false);
+    expect(hasSlideshowContext()).toBe(false);
     expect(hasSlideshowContext(parseTableHash("#slideshow/7"))).toBe(false);
   });
 

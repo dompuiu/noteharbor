@@ -70,7 +70,7 @@ const errorMessageOf = function errorMessageOf(
   }: ShowcaseNameDialogProps) {
     const [value, setValue] = useState(initialValue),
       [busy, setBusy] = useState(false),
-      [deletingId, setDeletingId] = useState<number | undefined>(undefined),
+      [deletingId, setDeletingId] = useState<number | undefined>(),
       [error, setError] = useState(""),
       trimmed = value.trim(),
       submit = async function submit(event: FormEvent<HTMLFormElement>) {

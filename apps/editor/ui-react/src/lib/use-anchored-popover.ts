@@ -215,7 +215,7 @@ const menuOffset = 6,
       return position;
     }
 
-    return undefined;
+    return;
   },
   useRouteChangeClose = function useRouteChangeClose(
     closeOnRouteChange: boolean,
@@ -297,9 +297,7 @@ const menuOffset = 6,
     // Every open path goes through here so the anchor is in view before the
     // Menu measures and positions itself against it.
     const [open, setOpen] = useState<boolean>(false),
-      [position, setPosition] = useState<PopoverPosition | undefined>(
-        undefined,
-      ),
+      [position, setPosition] = useState<PopoverPosition | undefined>(),
       buttonRef = useRef<HTMLButtonElement | null>(null),
       menuRef = useRef<HTMLDivElement | null>(null),
       revealScrollTargetsRef = useRef<Set<EventTarget>>(new Set<EventTarget>()),

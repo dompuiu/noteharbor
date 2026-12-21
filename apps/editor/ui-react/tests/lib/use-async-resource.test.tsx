@@ -171,7 +171,7 @@ describe("useAsyncResource", () => {
   test("an undefined request clears the resource and stops loading", async () => {
     expect.hasAssertions();
 
-    const load = vi.fn(() => undefined),
+    const load = vi.fn((): undefined => {}),
       { result } = renderHook(() =>
         useAsyncResource<string[]>(load, [], { initial: [] }),
       );

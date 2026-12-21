@@ -93,7 +93,7 @@ const THUMB_PREVIEW_MARGIN = 8,
       scroller = options.tableScrollRef.current;
 
     if (previewNoteId === undefined || !scroller) {
-      return undefined;
+      return;
     }
 
     {
@@ -126,7 +126,7 @@ const THUMB_PREVIEW_MARGIN = 8,
     const thumbPreviewElementMapRef = useRef(new Map<number, HTMLElement>()),
       [thumbPreviewState, setThumbPreviewState] = useState<
         ThumbPreviewState | undefined
-      >(undefined);
+      >();
 
     useEffect(
       () =>
@@ -150,7 +150,7 @@ const THUMB_PREVIEW_MARGIN = 8,
         hideThumbPreview = function hideThumbPreview(noteId: number) {
           setThumbPreviewState((current) => {
             if (current?.noteId === noteId) {
-              return undefined;
+              return;
             }
             return current;
           });

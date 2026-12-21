@@ -133,7 +133,7 @@ const scrapedDetailCuration = [
     if (isComment) {
       return "scraped-detail-comment";
     }
-    return undefined;
+    return;
   },
   commentDetailTitle = function commentDetailTitle(
     isComment: boolean,
@@ -142,7 +142,7 @@ const scrapedDetailCuration = [
     if (isComment) {
       return textValue(value);
     }
-    return undefined;
+    return;
   },
   ScrapedCuratedDetail = function ScrapedCuratedDetail({
     label,
@@ -168,7 +168,7 @@ const scrapedDetailCuration = [
     details: [string, DomainTypes.JsonValue][];
   }) {
     if (details.length === 0) {
-      return undefined;
+      return;
     }
     return (
       <div className="scraped-details-grid scraped-details-grid--curated">
@@ -184,7 +184,7 @@ const scrapedDetailCuration = [
     if (isSource) {
       return "scraped-detail-source";
     }
-    return undefined;
+    return;
   },
   moreDetailLabel = function moreDetailLabel(
     isSource: boolean,
@@ -238,7 +238,7 @@ const scrapedDetailCuration = [
     details: [string, DomainTypes.JsonValue][];
   }) {
     if (details.length === 0) {
-      return undefined;
+      return;
     }
     return (
       <details className="scraped-details-more">
@@ -263,7 +263,7 @@ const scrapedDetailCuration = [
         getScrapedDetailSections(scrapedDetailEntries);
 
     if (scrapedDetailEntries.length === 0) {
-      return undefined;
+      return;
     }
 
     return (

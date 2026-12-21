@@ -77,6 +77,8 @@ const functions = {
         );
       return { calls, spawn };
     },
+    /** @returns {undefined} */
+    noInstall: function noInstall() {},
     /** @param {string} leaf */
     testDirCases: function testDirCases(leaf) {
       return /** @type {Array<[string, CacheOptions, string]>} */ ([
@@ -111,8 +113,13 @@ const functions = {
       ]);
     },
   },
-  { assertSccacheCargoCall, fakeMissingSccache, fakeSpawn, testDirCases } =
-    functions,
+  {
+    assertSccacheCargoCall,
+    fakeMissingSccache,
+    fakeSpawn,
+    noInstall,
+    testDirCases,
+  } = functions,
   {
     cargoEnv,
     cleanWorkspaceMembers,
@@ -377,7 +384,7 @@ describe("cargo cache 2", () => {
     const { calls, spawn } = fakeMissingSccache(),
       code = main(["clippy", "--workspace"], {
         env: CACHE_ENV,
-        install: () => undefined,
+        install: noInstall,
         members: ["a", "b"],
         spawn,
       });
@@ -521,7 +528,7 @@ describe("cargo cache 3", () => {
     const { calls, spawn } = fakeMissingSccache(),
       code = main(["test"], {
         env: CACHE_ENV,
-        install: () => undefined,
+        install: noInstall,
         members: ["a"],
         spawn,
       });
@@ -554,7 +561,7 @@ describe("cargo cache 3", () => {
           NOTE_HARBOR_CARGO_TARGET: "/tmp/cache",
           XDG_CACHE_HOME: "/tmp/noteharbor-test-no-sccache",
         },
-        install: () => undefined,
+        install: noInstall,
         members: ["a"],
         spawn,
       });
@@ -573,7 +580,7 @@ describe("cargo cache 3", () => {
     const { calls, spawn } = fakeMissingSccache({ status: 1 }),
       code = main(["test"], {
         env: CACHE_ENV,
-        install: () => undefined,
+        install: noInstall,
         members: ["a"],
         spawn,
       });
@@ -600,7 +607,7 @@ describe("cargo cache 4", () => {
 
     const code = main(["test"], {
       env: CACHE_ENV,
-      install: () => undefined,
+      install: noInstall,
       members: ["a"],
       spawn: (command, args, _options) => {
         if (args[0] === "clean") {
@@ -618,7 +625,7 @@ describe("cargo cache 4", () => {
 
     const code = main(["test"], {
       env: CACHE_ENV,
-      install: () => undefined,
+      install: noInstall,
       members: ["a"],
       spawn: (command, args) => {
         if (args[0] === "clean") {
@@ -636,7 +643,7 @@ describe("cargo cache 4", () => {
 
     const code = main(["test"], {
       env: CACHE_ENV,
-      install: () => undefined,
+      install: noInstall,
       members: ["a"],
       spawn: (command, args) => {
         if (args[0] === "clean") {

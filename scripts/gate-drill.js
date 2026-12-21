@@ -181,7 +181,7 @@ const functions = {
     readState: function readState() {
       const path = statePath();
       if (!existsSync(path)) {
-        return undefined;
+        return;
       }
       return JSON.parse(readFileSync(path, "utf8"));
     },

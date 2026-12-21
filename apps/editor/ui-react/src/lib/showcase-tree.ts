@@ -60,7 +60,7 @@ const {
   // Every Category Placement or Grouping in preorder, each with the names that
   // Lead to it, so same-named Groupings at different levels stay distinct.
   containerNodes = function containerNodes(
-    nodes: DomainTypes.ShowcaseNode[] | undefined,
+    nodes?: DomainTypes.ShowcaseNode[],
     trail: string[] = [],
   ): { id: number; path: string[] }[] {
     const found: { id: number; path: string[] }[] = [];
@@ -97,7 +97,7 @@ const {
   // One label for a card of any kind, shared by drag announcements, the spring
   // Drawer, and the move dialog. Catalog entries and notes have no `name`.
   showcaseNodeLabel = function showcaseNodeLabel(
-    node: DomainTypes.ShowcaseNode | undefined,
+    node?: DomainTypes.ShowcaseNode,
   ): string {
     if (!node) {
       return "item";
@@ -114,7 +114,7 @@ const {
     return node.name ?? "item";
   },
   showcaseNodeTypeLabel = function showcaseNodeTypeLabel(
-    node: DomainTypes.ShowcaseNode | undefined,
+    node?: DomainTypes.ShowcaseNode,
   ): string {
     if (!node) {
       return "Item";
@@ -575,7 +575,7 @@ const {
   // Carries no details.
   // `compact` is the small card's `P17` form of the catalog value.
   catalogEntryCaption = function catalogEntryCaption(
-    entry: Partial<DomainTypes.CatalogEntry> | undefined,
+    entry?: Partial<DomainTypes.CatalogEntry>,
     options: { compact?: boolean } = {},
   ): string {
     return (
@@ -703,13 +703,12 @@ const {
     return 0;
   },
   showcaseCountLabel = function showcaseCountLabel(
-    showcase:
+    showcase?:
       | Pick<
           DomainTypes.Showcase,
           "catalog_entry_count" | "owned_count" | "entry_count" | "note_count"
         >
-      | Record<string, unknown>
-      | undefined,
+      | Record<string, unknown>,
   ): string | undefined {
     if (!showcase) {
       return undefined;

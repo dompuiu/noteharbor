@@ -41,8 +41,7 @@ describe("isArchiveFile", () => {
       false,
     );
     expect(isArchiveFile(file("notes.txt", "text/plain"))).toBe(false);
-    expect(isArchiveFile(undefined)).toBe(false);
-    expect(isArchiveFile(undefined)).toBe(false);
+    expect(isArchiveFile()).toBe(false);
   });
 });
 
@@ -96,8 +95,7 @@ describe("formatFileSize", () => {
 
   test("has no label for a missing or impossible size", () => {
     expect.hasAssertions();
-    expect(formatFileSize(undefined)).toBe("");
-    expect(formatFileSize(undefined)).toBe("");
+    expect(formatFileSize()).toBe("");
     expect(formatFileSize(-1)).toBe("");
     expect(formatFileSize(Number.NaN)).toBe("");
   });

@@ -813,7 +813,7 @@ const { conditionsFromRoute, emptyTableRoute, parseTableHash } =
     const selectionReorderRun = chooseLazy(
         ui.reorderRail,
         () => selectedRunFor(data.notes, ui.selectedIdSet),
-        () => undefined,
+        (): undefined => {},
       ),
       { rowActionsMenuMapRef, rowHandlers } = useTableRowHandlers({
         applyTagFilter: data.applyTagFilter,
@@ -843,7 +843,7 @@ const { conditionsFromRoute, emptyTableRoute, parseTableHash } =
     rowModelsByNoteId: NotesTableController["rowModelsByNoteId"],
   ) {
     if (!thumbPreviewState) {
-      return undefined;
+      return;
     }
     return rowModelsByNoteId.get(thumbPreviewState.noteId)?.frontThumb;
   },
@@ -869,7 +869,7 @@ const { conditionsFromRoute, emptyTableRoute, parseTableHash } =
     setMoveRequest: ReturnType<typeof useBulkNoteEditing>["setMoveRequest"];
   }) {
     if (!moveRequest || collectionId == undefined) {
-      return undefined;
+      return;
     }
     return {
       collections,
@@ -895,7 +895,7 @@ const { conditionsFromRoute, emptyTableRoute, parseTableHash } =
     if (reorderHint) {
       return <span className="table-footer-segment">{reorderHint}</span>;
     }
-    return undefined;
+    return;
   },
   resolveFooterStatus = function resolveFooterStatus({
     handleUndoReorder,
@@ -929,7 +929,7 @@ const { conditionsFromRoute, emptyTableRoute, parseTableHash } =
         </span>
       );
     }
-    return undefined;
+    return;
   },
   resolveRailStart = function resolveRailStart({
     isCollectionEditing,
@@ -953,7 +953,7 @@ const { conditionsFromRoute, emptyTableRoute, parseTableHash } =
         />
       );
     }
-    return undefined;
+    return;
   },
   NotesTableScreen = function NotesTableScreen({
     collection,

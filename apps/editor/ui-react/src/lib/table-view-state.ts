@@ -59,7 +59,7 @@ const getDesktopTableStateBridge = function getDesktopTableStateBridge():
   },
   normalizeVisibleColumnKeysFor = function normalizeVisibleColumnKeysFor(
     columns: readonly DomainTypes.TableColumn[],
-    value: unknown,
+    value?: unknown,
   ): string[] {
     const defaults = defaultVisibleColumnKeysFor(columns);
 

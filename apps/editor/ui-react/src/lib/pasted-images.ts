@@ -7,11 +7,11 @@ import textValue from "./text";
 const PASTED_IMAGE_JPEG_QUALITY = 0.92,
   PASTED_IMAGE_FALLBACK_NAME = "pasted-image.jpg",
   shouldConvertPastedImage = function shouldConvertPastedImage(
-    file: File | undefined,
+    file?: File,
   ): boolean {
     return file != undefined && file.type === "image/png";
   },
-  pastedFileNameToJpeg = function pastedFileNameToJpeg(name: unknown): string {
+  pastedFileNameToJpeg = function pastedFileNameToJpeg(name?: unknown): string {
     const base = textValue(name ?? "").trim();
     if (!base) {
       return PASTED_IMAGE_FALLBACK_NAME;

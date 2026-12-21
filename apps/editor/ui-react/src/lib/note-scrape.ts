@@ -132,7 +132,7 @@ const { NOTE_FIELD_LABELS } = noteFormModule,
     }
 
     if (!explicitGrade) {
-      return undefined;
+      return;
     }
 
     if (!numericGrade) {
@@ -147,7 +147,7 @@ const { NOTE_FIELD_LABELS } = noteFormModule,
     ): string | undefined {
       const normalized = textValue(value ?? "").trim();
       if (!normalized) {
-        return undefined;
+        return;
       }
 
       {
@@ -271,7 +271,7 @@ const { NOTE_FIELD_LABELS } = noteFormModule,
     data: Record<string, unknown>;
   }): unknown {
     if (company !== "PCGS") {
-      return undefined;
+      return;
     }
     return data.banknote_details ?? data.details ?? undefined;
   },
@@ -288,7 +288,7 @@ const { NOTE_FIELD_LABELS } = noteFormModule,
     if (lower.includes("tqggrading.com")) {
       return "TQG";
     }
-    return undefined;
+    return;
   },
   mapScrapedFields = function mapScrapedFields(
     scrapedData: Record<string, unknown>,
@@ -396,7 +396,7 @@ const { NOTE_FIELD_LABELS } = noteFormModule,
       details = chooseLazy(
         Object.keys(result.scraped_data).length > 0,
         () => result.scraped_data as DomainTypes.JsonValue,
-        () => undefined,
+        (): undefined => {},
       ),
       source = inferGradingCompany(url) || urlHostname(url) || "the page",
       { autoFillUpdates, conflicts } = resolveScrapeUpdates(

@@ -251,7 +251,7 @@ const functions = {
         { encoding: "utf8", env, stdio: ["ignore", "pipe", "ignore"] },
       );
       if (result.error || result.status !== 0) {
-        return undefined;
+        return;
       }
       return /** @type {{ packages: Array<{ name: string }> }} */ (
         JSON.parse(/** @type {string} */ (result.stdout))

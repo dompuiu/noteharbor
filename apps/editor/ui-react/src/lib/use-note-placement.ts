@@ -41,7 +41,7 @@ const { getNotes, getTags } = apiModule,
       >(
         chooseLazy(
           noteId,
-          () => undefined,
+          (): undefined => {},
           () => initialPositionReferenceId,
         ),
       ),
@@ -52,7 +52,7 @@ const { getNotes, getTags } = apiModule,
       [allNotes, setAllNotes] = useState<DomainTypes.Note[]>([]),
       [destinationNotesOverride, setDestinationNotesOverride] = useState<
         DomainTypes.Note[] | undefined
-      >(undefined),
+      >(),
       [destinationNotesLoading, setDestinationNotesLoading] = useState(false),
       [destinationNotesError, setDestinationNotesError] = useState(""),
       destinationRequestRef = useRef(0),

@@ -49,7 +49,7 @@ const isUnmodifiedAltPress = function isUnmodifiedAltPress(
     };
   },
   menuToggleSupportedOnPlatform = function menuToggleSupportedOnPlatform(
-    platformLabel: unknown,
+    platformLabel?: unknown,
   ): boolean {
     const normalized = textValue(platformLabel ?? "").toLowerCase();
     if (!normalized) {

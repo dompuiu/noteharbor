@@ -61,7 +61,7 @@ const {
     if (previewParamRaw) {
       return parseShowcasePreviewParam(previewParamRaw);
     }
-    return undefined;
+    return;
   },
   resolvePreviewIndex = function resolvePreviewIndex(
     previewItems: ShowcasePreviewItem[],
@@ -84,7 +84,7 @@ const {
     if (previewOpen) {
       return previewItems[previewIndex] ?? undefined;
     }
-    return undefined;
+    return;
   },
   resolvePreviewLevelId = function resolvePreviewLevelId(
     nodes: DomainTypes.ShowcaseNode[],
@@ -96,7 +96,7 @@ const {
         activePreviewItem.nodeId,
       );
     }
-    return undefined;
+    return;
   },
   resolveNeighbouringPreviewImages = function resolveNeighbouringPreviewImages(
     previewOpen: boolean,
@@ -170,7 +170,7 @@ const {
   ) {
     const presentationNotes: PresentationNote[] =
         catalogPresentationNotes(nodes),
-      [presentIndex, setPresentIndex] = useState<number | undefined>(undefined),
+      [presentIndex, setPresentIndex] = useState<number | undefined>(),
       presentReturnNodeIdRef = useRef<number | undefined>(undefined),
       openPresentation = function openPresentation(nodeId?: number) {
         if (presentationNotes.length === 0) {

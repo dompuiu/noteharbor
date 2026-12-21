@@ -77,7 +77,7 @@ const functions = {
         if (requireFiles) {
           throw new Error(`${file} is not a file`);
         }
-        return undefined;
+        return;
       }
       return isOxfmtSupported(file) && !isIgnored(file);
     },
@@ -96,7 +96,7 @@ const functions = {
         const path = resolve(root, file),
           prepared = await prepareFile(path, file, { log, options });
         if (!prepared.ok) {
-          return undefined;
+          return;
         }
         if (prepared.write) {
           writes.push(prepared.write);

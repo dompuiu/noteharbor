@@ -174,9 +174,7 @@ const handleConfirmEscapeKey = function handleConfirmEscapeKey(
   // Resolves true when the user confirms and false when they cancel or
   // Dismiss. Render `dialog` somewhere in the tree.
   useConfirmation = function useConfirmation(): ConfirmationApi {
-    const [request, setRequest] = useState<ConfirmationRequest | undefined>(
-        undefined,
-      ),
+    const [request, setRequest] = useState<ConfirmationRequest | undefined>(),
       requestRef = useRef<ConfirmationRequest | undefined>(undefined),
       restoreFocusRef = useRef<HTMLElement | undefined>(undefined);
 

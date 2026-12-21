@@ -287,7 +287,7 @@ describe("collection actions in the table header", () => {
 
       await runWithSetupModule(setupTest, async () => {
         const user = userEvent.setup(),
-          onRenameCollection = vi.fn().mockResolvedValue(undefined);
+          onRenameCollection = vi.fn(async () => {});
         renderTable({ onRenameCollection });
 
         await clickRenameCollection(user);
@@ -313,7 +313,7 @@ describe("collection actions in the table header", () => {
 
       await runWithSetupModule(setupTest, async () => {
         const user = userEvent.setup(),
-          onRenameCollection = vi.fn().mockResolvedValue(undefined);
+          onRenameCollection = vi.fn(async () => {});
         renderTable({ onRenameCollection });
 
         await clickRenameCollection(user);
@@ -477,7 +477,7 @@ describe("collection actions in the table header", () => {
 
     await runWithSetupModule(setupTest, async () => {
       const user = userEvent.setup(),
-        onDeleteCollection = vi.fn().mockResolvedValue(undefined);
+        onDeleteCollection = vi.fn(async () => {});
       renderTable({
         onDeleteCollection,
         onRenameCollection: vi.fn(),

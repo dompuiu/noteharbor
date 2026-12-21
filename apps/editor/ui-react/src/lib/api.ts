@@ -257,7 +257,7 @@ const HTTP_OK = 200,
   },
   normalizeWireValue = function normalizeWireValue(value: unknown): unknown {
     if (value == undefined) {
-      return undefined;
+      return;
     }
 
     if (Array.isArray(value)) {
@@ -330,20 +330,20 @@ const HTTP_OK = 200,
       xhr.open("POST", url);
 
       if (typeof onProgress === "function") {
-        xhr.upload.onprogress = (event) => {
+        xhr.upload.addEventListener("progress", (event) => {
           onProgress(toUploadProgressEvent(event));
-        };
-        xhr.upload.onload = () => {
+        });
+        xhr.upload.addEventListener("load", () => {
           onProgress({
             loaded: undefined,
             percent: PERCENT_SCALE,
             phase: "processing",
             total: undefined,
           });
-        };
+        });
       }
 
-      xhr.onload = () => {
+      xhr.addEventListener("load", () => {
         const payload = parseJsonText(xhr.responseText) as T & {
           error?: unknown;
         };
@@ -359,10 +359,10 @@ const HTTP_OK = 200,
             textValue(payload.error ?? ""),
           ),
         );
-      };
-      xhr.onerror = () => {
+      });
+      xhr.addEventListener("error", () => {
         reject(connectionError("server"));
-      };
+      });
       xhr.send(formData);
     });
   },
@@ -1036,14 +1036,14 @@ const HTTP_OK = 200,
     if (Number.isFinite(timeoutMs) && timeoutMs > 0) {
       return Math.min(timeoutMs, SCRAPE_NAVIGATION_TIMEOUT_MAX_MS);
     }
-    return undefined;
+    return;
   },
   startScrapeAbortTimer = function startScrapeAbortTimer(
     timeoutMs: number | undefined,
     controller: AbortController,
   ): ReturnType<typeof setTimeout> | undefined {
     if (!timeoutMs) {
-      return undefined;
+      return;
     }
     return setTimeout(
       () => controller.abort(),

@@ -35,7 +35,7 @@ const DEFAULT_OVERSCAN = 4,
     if (currentIndex === 0 && focusedRowId != undefined) {
       return rowElements.get(focusedRowId) ?? undefined;
     }
-    return undefined;
+    return;
   },
   resolveMoveBaseIndex = function resolveMoveBaseIndex(
     currentIndex: number,
@@ -73,7 +73,7 @@ const DEFAULT_OVERSCAN = 4,
     if (onAfterFocus) {
       return () => onAfterFocus(targetId);
     }
-    return undefined;
+    return;
   },
   focusElement = function focusElement(
     element: HTMLElement,
@@ -99,7 +99,7 @@ const DEFAULT_OVERSCAN = 4,
       focusedRowIdRef = useRef<number | undefined>(undefined),
       lastActiveNoteIdRef = useRef<number | undefined>(undefined),
       pendingFocusRef = useRef<PendingFocus | undefined>(undefined),
-      [activeNoteId, setActiveNoteId] = useState<number | undefined>(undefined),
+      [activeNoteId, setActiveNoteId] = useState<number | undefined>(),
       navigationRows = indexRows ?? rows,
       rowVirtualizer = useVirtualizer<HTMLDivElement, HTMLTableRowElement>({
         count: rows.length,
@@ -310,7 +310,7 @@ const DEFAULT_OVERSCAN = 4,
         { onAfterFocus, onBeforeFirst }: MoveRowFocusOptions = {},
       ): number | undefined {
         if (navigationRows.length === 0) {
-          return undefined;
+          return;
         }
 
         const focusedRowId = focusedRowIdRef.current,
@@ -332,7 +332,7 @@ const DEFAULT_OVERSCAN = 4,
           })
         ) {
           handOffToFilters(onBeforeFirst);
-          return undefined;
+          return;
         }
 
         {
@@ -357,7 +357,7 @@ const DEFAULT_OVERSCAN = 4,
         const scroller = scrollRef.current;
 
         if (!scroller || navigationRows.length === 0) {
-          return undefined;
+          return;
         }
 
         {

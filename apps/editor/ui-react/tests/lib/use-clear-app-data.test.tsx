@@ -38,7 +38,7 @@ describe("useClearAppData", () => {
 
     await runWithSetupModule(setupTest, async () => {
       const onClearResult = vi.fn();
-      vi.mocked(clearAppData).mockResolvedValue(undefined);
+      vi.mocked(clearAppData).mockImplementation(async () => {});
       {
         const { result } = renderHook(() =>
           useClearAppData(options({ onClearResult })),

@@ -100,7 +100,7 @@ const { CATALOG_ROUTES, NEW_COLLECTION_ID, SHOWCASE_ROUTES } = routesModule,
   // Shows its loaded note count, in tabular figures so the marks line up; a row
   // With no count (a draft, or a list payload without the field) falls back to
   // The name's two-character initials so no row is anonymous.
-  initialsOf = function initialsOf(name: string | undefined): string {
+  initialsOf = function initialsOf(name?: string): string {
     const words = String(name ?? "")
       .trim()
       .split(/\s+/)

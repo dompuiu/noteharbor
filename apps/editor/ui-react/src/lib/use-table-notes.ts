@@ -66,14 +66,14 @@ const { errorMessage } = errorsModule,
       // Rows belong to" marker can never drift from the rows themselves.
       showNotes = function showNotes(
         nextNotes: DomainTypes.Note[],
-        ownerCollectionId: number | undefined,
+        ownerCollectionId?: number,
       ) {
         notesCollectionIdRef.current = ownerCollectionId;
         setNotes(nextNotes);
       },
       loadNotes = async function loadNotes() {
         if (!Number.isInteger(collectionId)) {
-          showNotes([], undefined);
+          showNotes([]);
           return [];
         }
 
@@ -162,9 +162,7 @@ const { errorMessage } = errorsModule,
     setNotes,
   }: UsePreparedNotesLoadOptions) {
     const loadKey = `${collectionId}:${loadingCollections}:${loadAttempt}`,
-      [preparedLoadKey, setPreparedLoadKey] = useState<string | undefined>(
-        undefined,
-      );
+      [preparedLoadKey, setPreparedLoadKey] = useState<string | undefined>();
 
     if (preparedLoadKey === loadKey) {
       return;
@@ -172,12 +170,12 @@ const { errorMessage } = errorsModule,
 
     setPreparedLoadKey(loadKey);
     if (!loadingCollections) {
-      if (!Number.isInteger(collectionId)) {
-        setLoading(false);
-        setNotes([]);
-      } else {
+      if (Number.isInteger(collectionId)) {
         setLoading(true);
         setLoadError("");
+      } else {
+        setLoading(false);
+        setNotes([]);
       }
     }
   },

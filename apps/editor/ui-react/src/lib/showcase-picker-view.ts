@@ -52,7 +52,7 @@ const { filterNotesByConditions, noteOrderValue, sortNotesBySort } =
         if (Number.isFinite(Number(note.collection_order))) {
           return Number(note.collection_order);
         }
-        return undefined;
+        return;
       },
     }),
     // The picker keeps the catalog-family rule it has always used: 22 matches

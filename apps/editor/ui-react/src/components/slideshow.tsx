@@ -61,7 +61,7 @@ const { copyTextToClipboard, formatNoteAsTsvRow } = noteClipboardModule,
     if (index >= 0) {
       return items[index];
     }
-    return undefined;
+    return;
   },
   rememberWasPreview = function rememberWasPreview(
     wasPreviewRef: { current: boolean },
@@ -85,7 +85,7 @@ const { copyTextToClipboard, formatNoteAsTsvRow } = noteClipboardModule,
     if (trigger?.isConnected) {
       return trigger;
     }
-    return undefined;
+    return;
   },
   restoreRoomFocus = function restoreRoomFocus(
     screen: HTMLElement,
@@ -483,7 +483,7 @@ const { copyTextToClipboard, formatNoteAsTsvRow } = noteClipboardModule,
     });
 
     if (notes.length === 0) {
-      return undefined;
+      return;
     }
 
     return (

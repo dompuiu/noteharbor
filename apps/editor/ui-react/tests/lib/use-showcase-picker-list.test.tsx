@@ -499,8 +499,8 @@ vi.mock("../../src/lib/use-virtualizer", () => ({
 
           act(() => {
             result.current.registerRowElement(1, row);
-            result.current.registerRowElement(1, undefined);
-            result.current.registerThumbElement(1, undefined);
+            result.current.registerRowElement(1);
+            result.current.registerThumbElement(1);
           });
         }
 

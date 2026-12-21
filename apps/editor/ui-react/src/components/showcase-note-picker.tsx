@@ -459,7 +459,7 @@ const { applyPickerView, defaultPickerSortKey, pickerColumns } =
               (payload) => payload.notes,
             );
           }
-          return undefined;
+          return;
         },
         [collectionKey],
         {

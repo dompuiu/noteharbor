@@ -26,7 +26,7 @@ const TagSuggestionCloud = function TagSuggestionCloud({
       .slice(0, limit);
 
   if (items.length === 0) {
-    return undefined;
+    return;
   }
 
   return (

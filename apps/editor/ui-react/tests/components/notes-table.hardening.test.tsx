@@ -102,7 +102,7 @@ vi.mock("../../src/lib/use-virtualizer", () => ({
       if (connectionLostReason) {
         return <p>{`shell:${connectionLostReason}`}</p>;
       }
-      return undefined;
+      return;
     },
     renderTableInsideShell = function renderTableInsideShell() {
       return render(

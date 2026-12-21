@@ -259,7 +259,7 @@ const { HighlightMatch, rankTagSuggestions } = tagsFieldModule,
     if (filterField === tagsColumnKey) {
       return "list";
     }
-    return undefined;
+    return;
   },
   resolveInputBlur = function resolveInputBlur(
     filterField: DomainTypes.FilterField,
@@ -268,7 +268,7 @@ const { HighlightMatch, rankTagSuggestions } = tagsFieldModule,
     if (filterField === tagsColumnKey) {
       return () => closeTagSuggestions();
     }
-    return undefined;
+    return;
   },
   resolveModeView = function resolveModeView({
     commitMode,
@@ -754,10 +754,10 @@ const { HighlightMatch, rankTagSuggestions } = tagsFieldModule,
       [tagSuggestionIndex, setTagSuggestionIndex] = useState(-1),
       [tagSuggestionPosition, setTagSuggestionPosition] = useState<
         TagSuggestionPosition | undefined
-      >(undefined),
+      >(),
       [editingConditionId, setEditingConditionId] = useState<
         string | undefined
-      >(undefined),
+      >(),
       [conditionDraft, setConditionDraft] = useState(""),
       [commitMode, setCommitMode] = useState(loadFilterCommitMode),
       [modeAnnouncement, setModeAnnouncement] = useState(""),
@@ -916,7 +916,7 @@ const { HighlightMatch, rankTagSuggestions } = tagsFieldModule,
       visibleTagSuggestionPosition = chooseLazy(
         tagListVisible,
         () => state.tagSuggestionPosition,
-        () => undefined,
+        (): undefined => {},
       );
 
     return {

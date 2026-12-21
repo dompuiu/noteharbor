@@ -97,7 +97,7 @@ const {
       // Instead of running a separate health probe before the first paint.
       [collectionsErrorReason, setCollectionsErrorReason] = useState<
         ApiTypes.ConnectionReason | undefined
-      >(undefined),
+      >(),
       // A connection failure reported by a screen's load after boot. Unlike
       // `collectionsErrorReason` it is not tied to this provider's own load, so a
       // Dead server on a route change reaches the same card as a dead server at
@@ -105,7 +105,7 @@ const {
       // The screen that failed.
       [connectionLostReason, setConnectionLostReason] = useState<
         ApiTypes.ConnectionReason | undefined
-      >(undefined),
+      >(),
       // Each reported connection failure outranks an older in-flight load's
       // Success: only a load started after the last failure may clear it.
       connectionFailureVersionRef = useRef(0);
@@ -330,7 +330,7 @@ const {
     // Cancel or leaving the `new` route discards it without a request.
     const [pendingCollection, setPendingCollection] = useState<
         PendingCollection | undefined
-      >(undefined),
+      >(),
       // The staged row as it stands right now, kept in step by the handlers below
       // Rather than derived on render. A Save clears the state and navigates in
       // One batch, so the route-change effect still sees a stale `pendingCollection`;
@@ -341,7 +341,7 @@ const {
       // One writer for the staged row: the ref answers synchronously (a discard is
       // One-shot) and the state is what the rail renders, so they never drift.
       const stagePendingCollection = function stagePendingCollection(
-        next: PendingCollection | undefined,
+        next?: PendingCollection,
       ): void {
         pendingCollectionRef.current = next;
         setPendingCollection(next);
@@ -374,7 +374,7 @@ const {
                   return false;
                 }
 
-                stagePendingCollection(undefined);
+                stagePendingCollection();
                 return true;
               };
 
@@ -416,7 +416,7 @@ const {
           // A pending draft (if any) is now real; drop it so the sidebar shows
           // Only the server row. Clearing both says the draft was saved, not
           // Discarded.
-          stagePendingCollection(undefined);
+          stagePendingCollection();
         }
 
         return createdCollection!;

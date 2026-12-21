@@ -14,7 +14,7 @@ interface ShowcaseNoteLabelSource {
 }
 
 const formatShowcaseCatalogNumber = function formatShowcaseCatalogNumber(
-    value: unknown,
+    value?: unknown,
     { compact = false }: { compact?: boolean } = {},
   ): string {
     const trimmed = textValue(value ?? "").trim();

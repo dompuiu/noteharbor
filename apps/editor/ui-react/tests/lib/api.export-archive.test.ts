@@ -33,7 +33,7 @@ const FIRST_SHOWCASE_ID = 10,
           if (name === "x-noteharbor-omitted-showcases") {
             return omittedHeader;
           }
-          return undefined;
+          return;
         },
       },
       ok: true,

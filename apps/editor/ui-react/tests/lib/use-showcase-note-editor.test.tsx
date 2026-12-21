@@ -172,7 +172,7 @@ vi.mock("../../src/lib/api", () => ({ default: api }));
       await runWithSetupModule(setupTest, async () => {
         const { result } = setup();
 
-        act(() => result.current.editor.openNoteEditor(undefined));
+        act(() => result.current.editor.openNoteEditor());
 
         expect(result.current.location.hash).toBe("");
 

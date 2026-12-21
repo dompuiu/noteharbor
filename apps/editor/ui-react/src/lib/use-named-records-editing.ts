@@ -45,10 +45,10 @@ const { errorMessage } = errorsModule,
     records,
     requestFocus,
   }: UseNamedRecordsEditingOptions<T>) {
-    const [editingId, setEditingId] = useState<number | undefined>(undefined),
+    const [editingId, setEditingId] = useState<number | undefined>(),
       [draftName, setDraftName] = useState(""),
       [isAdding, setIsAdding] = useState(false),
-      [busyId, setBusyId] = useState<number | undefined>(undefined),
+      [busyId, setBusyId] = useState<number | undefined>(),
       [saving, setSaving] = useState(false),
       [error, setError] = useState(""),
       // The trimmed draft, or undefined after reporting a missing name. Both commit
@@ -58,7 +58,7 @@ const { errorMessage } = errorsModule,
 
         if (!name) {
           setError("A name is required.");
-          return undefined;
+          return;
         }
 
         setError("");

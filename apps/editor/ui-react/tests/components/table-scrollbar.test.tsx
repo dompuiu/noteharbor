@@ -35,14 +35,14 @@ const DEFAULT_CLIENT_HEIGHT = 400,
         if (selector === "thead") {
           return header;
         }
-        return undefined;
+        return;
       });
       scroller.querySelector = querySelector;
       return { header, scroller };
     }
   },
   renderScrollbar = function renderScrollbar(
-    scroller: HTMLDivElement | undefined,
+    scroller?: HTMLDivElement,
     overrides: Partial<Parameters<typeof TableScrollbar>[0]> = {},
   ) {
     const scrollRef = { current: scroller } as RefObject<HTMLDivElement | null>,
@@ -221,7 +221,7 @@ describe("table scrollbar visibility", () => {
     expect.hasAssertions();
 
     await runWithSetupModule(setupTest, async () => {
-      const noScroller = renderScrollbar(undefined);
+      const noScroller = renderScrollbar();
 
       expect(noScroller.container.firstChild).toBeNull();
 

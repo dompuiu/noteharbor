@@ -80,7 +80,7 @@ const { DEFAULT_DESTINATION, NEW_COLLECTION_ID } = routesModule,
       collectionId = Number(id),
       collection = chooseLazy(
         isNew,
-        () => undefined,
+        (): undefined => {},
         () =>
           collections.find((entry) => entry.id === collectionId) ?? undefined,
       ),

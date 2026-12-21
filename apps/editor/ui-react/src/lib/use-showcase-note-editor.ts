@@ -128,7 +128,7 @@ const {
         );
       },
       openNoteEditor = function openNoteEditor(
-        note: DomainTypes.Note | undefined,
+        note?: DomainTypes.Note,
         nodeId?: number,
       ) {
         if (!note?.id) {

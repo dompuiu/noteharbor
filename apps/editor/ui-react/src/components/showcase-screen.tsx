@@ -211,10 +211,10 @@ const { DEFAULT_DESTINATION, SHOWCASE_ROUTES } = routesModule,
         try {
           const { nextShowcaseId } = await deleteShowcase(showcaseId);
 
-          if (nextShowcaseId != undefined) {
-            void navigate(SHOWCASE_ROUTES.showcase(nextShowcaseId));
-          } else {
+          if (nextShowcaseId == undefined) {
             void navigate(DEFAULT_DESTINATION);
+          } else {
+            void navigate(SHOWCASE_ROUTES.showcase(nextShowcaseId));
           }
         } catch (error) {
           name.setNameError(errorText(error, "Could not delete the showcase."));

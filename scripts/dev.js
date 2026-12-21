@@ -126,7 +126,7 @@ const functions = {
   // Node would exit immediately and leave the detached children running.
   signals = { SIGHUP: 129, SIGINT: 130, SIGQUIT: 131, SIGTERM: 143 };
 let shuttingDown = false,
-  apiPort = /** @type {string | undefined} */ (undefined);
+  /** @type {string | undefined} */ apiPort;
 
 /** @type {import("node:stream").Readable} */ (server.stderr).pipe(
   process.stderr,

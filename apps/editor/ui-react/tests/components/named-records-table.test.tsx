@@ -796,7 +796,7 @@ describe("named records table reordering", () => {
     expect.hasAssertions();
 
     await runWithSetupModule(setupTest, async () => {
-      const onReorder = vi.fn().mockResolvedValue(undefined),
+      const onReorder = vi.fn(async () => {}),
         { container } = render(<Harness onReorder={onReorder} />),
         handle = screen.getByLabelText("Reorder Alpha"),
         targetRow = rowFor("Gamma"),
@@ -843,7 +843,7 @@ describe("named records table reordering", () => {
     expect.hasAssertions();
 
     await runWithSetupModule(setupTest, async () => {
-      const onReorder = vi.fn().mockResolvedValue(undefined);
+      const onReorder = vi.fn(async () => {});
       render(<Harness onReorder={onReorder} />);
 
       {
@@ -876,7 +876,7 @@ describe("named records table reordering", () => {
     expect.hasAssertions();
 
     await runWithSetupModule(setupTest, async () => {
-      const onReorder = vi.fn().mockResolvedValue(undefined),
+      const onReorder = vi.fn(async () => {}),
         { container } = render(<Harness onReorder={onReorder} />),
         handle = screen.getByLabelText("Reorder Alpha"),
         targetRow = rowFor("Gamma"),

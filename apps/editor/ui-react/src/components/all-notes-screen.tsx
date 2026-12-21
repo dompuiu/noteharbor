@@ -122,7 +122,7 @@ const {
             collectionId: number;
           }
         | undefined
-      >(undefined),
+      >(),
       imagePreviewOpenRef = useRef(false),
       editorDirtyRef = useRef(false),
       toastHostRef = useToastHost(),

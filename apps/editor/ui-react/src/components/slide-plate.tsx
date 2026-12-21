@@ -28,7 +28,7 @@ const resolveFullSrc = function resolveFullSrc(
     if (src && src !== thumb) {
       return src;
     }
-    return undefined;
+    return;
   },
   fullImageContent = function fullImageContent(options: {
     fullLoaded: boolean;
@@ -45,7 +45,7 @@ const resolveFullSrc = function resolveFullSrc(
       showFull,
     } = options;
     if (!showFull) {
-      return undefined;
+      return;
     }
 
     let resolvedClassName;
@@ -82,12 +82,8 @@ const resolveFullSrc = function resolveFullSrc(
     src,
     thumb,
   }: SlidePlateProps) {
-    const [loadedFullSrc, setLoadedFullSrc] = useState<string | undefined>(
-        undefined,
-      ),
-      [failedFullSrc, setFailedFullSrc] = useState<string | undefined>(
-        undefined,
-      ),
+    const [loadedFullSrc, setLoadedFullSrc] = useState<string | undefined>(),
+      [failedFullSrc, setFailedFullSrc] = useState<string | undefined>(),
       fullSrc = resolveFullSrc(src, thumb),
       fullLoaded = Boolean(fullSrc) && loadedFullSrc === fullSrc,
       fullBroken = Boolean(fullSrc) && failedFullSrc === fullSrc,

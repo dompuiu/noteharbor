@@ -9,12 +9,12 @@ const { containerNodes, showcaseNodeLabel, showcaseNodeTypeLabel } =
 describe("showcaseTree labels", () => {
   test("handles missing nodes and labels", () => {
     expect.hasAssertions();
-    expect(containerNodes(undefined)).toStrictEqual([]);
+    expect(containerNodes()).toStrictEqual([]);
     expect(
       containerNodes([makeShowcaseNode({ id: 1, node_type: "note" })]),
     ).toStrictEqual([]);
-    expect(showcaseNodeLabel(undefined)).toBe("item");
-    expect(showcaseNodeTypeLabel(undefined)).toBe("Item");
+    expect(showcaseNodeLabel()).toBe("item");
+    expect(showcaseNodeTypeLabel()).toBe("Item");
   });
 
   test("labels catalog entries and notes from their data", () => {

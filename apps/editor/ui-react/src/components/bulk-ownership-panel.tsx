@@ -64,7 +64,7 @@ const pluralSuffix = function pluralSuffix(count: number): string {
     if (index === 0) {
       return firstOptionRef;
     }
-    return undefined;
+    return;
   },
   BulkOwnershipOptionCopy = function BulkOwnershipOptionCopy({
     content,
@@ -130,7 +130,7 @@ const pluralSuffix = function pluralSuffix(count: number): string {
   }: BulkOwnershipPanelProps) {
     const firstOptionRef = useRef<HTMLInputElement | null>(null),
       groupId = useId(),
-      [staged, setStaged] = useState<boolean | undefined>(undefined),
+      [staged, setStaged] = useState<boolean | undefined>(),
       selectedCount = notes.length,
       ownedCount = notes.filter((note) => note.owned).length,
       unownedCount = selectedCount - ownedCount,

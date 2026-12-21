@@ -163,7 +163,7 @@ describe("menuToggleSupportedOnPlatform", () => {
       expect(menuToggleSupportedOnPlatform("macOS")).toBe(false);
       expect(menuToggleSupportedOnPlatform("darwin")).toBe(false);
       expect(menuToggleSupportedOnPlatform("")).toBe(false);
-      expect(menuToggleSupportedOnPlatform(undefined)).toBe(false);
+      expect(menuToggleSupportedOnPlatform()).toBe(false);
     });
   });
 });

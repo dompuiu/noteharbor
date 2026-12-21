@@ -50,7 +50,7 @@ describe("parseNoteDate", () => {
     expect(parseNoteDate("")).toBeUndefined();
     expect(parseNoteDate("circa 1917")).toBeUndefined();
     expect(parseNoteDate("13/45/1917")).toBeUndefined();
-    expect(parseNoteDate(undefined)).toBeUndefined();
+    expect(parseNoteDate()).toBeUndefined();
   });
 });
 

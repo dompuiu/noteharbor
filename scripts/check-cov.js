@@ -77,7 +77,7 @@ const functions = {
       if (typeof value === "number") {
         return value;
       }
-      return undefined;
+      return;
     },
     /**
     @param {CoverageFile[]} files

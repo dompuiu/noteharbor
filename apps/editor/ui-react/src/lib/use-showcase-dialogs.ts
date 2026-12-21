@@ -70,7 +70,7 @@ const { findNodeById, showcaseCardSelector } = showcaseScreenModule,
     if (isCategory) {
       return "Category suggestions";
     }
-    return undefined;
+    return;
   },
   resolveRenameDialog = function resolveRenameDialog(
     node: DomainTypes.ShowcaseNode,
@@ -108,7 +108,7 @@ const { findNodeById, showcaseCardSelector } = showcaseScreenModule,
     id: number | undefined,
   ): DomainTypes.ShowcaseNode | undefined {
     if (id == undefined) {
-      return undefined;
+      return;
     }
     return findNodeById(nodes, id);
   },
@@ -117,31 +117,25 @@ const { findNodeById, showcaseCardSelector } = showcaseScreenModule,
   ) {
     // The merged add dialog's insertion point. `parent` is the container whose
     // Grid the add tile or item menu belongs to; `afterId` undefined means append.
-    const [addTarget, setAddTarget] = useState<AddTarget | undefined>(
-        undefined,
-      ),
+    const [addTarget, setAddTarget] = useState<AddTarget | undefined>(),
       // A catalog shell or note card waiting for the one library note that
       // Replaces it in place.
-      [replaceNodeId, setReplaceNodeId] = useState<number | undefined>(
-        undefined,
-      ),
+      [replaceNodeId, setReplaceNodeId] = useState<number | undefined>(),
       // The Note card whose Compare tray is open.
-      [siblingTrayNodeId, setSiblingTrayNodeId] = useState<number | undefined>(
-        undefined,
-      ),
+      [siblingTrayNodeId, setSiblingTrayNodeId] = useState<
+        number | undefined
+      >(),
       siblingTrayReturnNodeIdRef = useRef<number | undefined>(undefined),
       // The name dialog: adding a grouping after an item, or renaming a node.
-      [nameDialog, setNameDialog] = useState<NameDialogState | undefined>(
-        undefined,
-      ),
+      [nameDialog, setNameDialog] = useState<NameDialogState | undefined>(),
       // The catalog shell whose metadata is being edited.
-      [editShellId, setEditShellId] = useState<number | undefined>(undefined),
+      [editShellId, setEditShellId] = useState<number | undefined>(),
       // The card whose "Move into…" dialog is open.
-      [moveTargetId, setMoveTargetId] = useState<number | undefined>(undefined),
+      [moveTargetId, setMoveTargetId] = useState<number | undefined>(),
       // The Category or Grouping whose subtree is being copied to another Showcase.
-      [duplicateSourceId, setDuplicateSourceId] = useState<number | undefined>(
-        undefined,
-      ),
+      [duplicateSourceId, setDuplicateSourceId] = useState<
+        number | undefined
+      >(),
       // Card whose menu opened the duplicate dialog; it takes focus back on close.
       duplicateReturnNodeIdRef = useRef<number | undefined>(undefined),
       closeSiblingTray = function closeSiblingTray() {

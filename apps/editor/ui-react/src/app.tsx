@@ -83,7 +83,7 @@ const {
       // A failed manual retry can pin its own reason until the next successful load.
       [retryReason, setRetryReason] = useState<
         ApiTypes.ConnectionReason | undefined
-      >(undefined),
+      >(),
       [checkingConnection, setCheckingConnection] = useState(false),
       // The sidebar's Escape/Tab-out hands focus here, so it lands inside the page
       // Rather than on <body>. Inert and visually hidden; Tab skips past it.
@@ -94,7 +94,7 @@ const {
       loadReason = chooseLazy(
         collectionsError,
         () => collectionsErrorReason ?? "generic",
-        () => undefined,
+        (): undefined => {},
       ),
       disconnectedReason = retryReason ?? loadReason ?? connectionLostReason,
       // Route changes and regaining focus are the two cheap moments to ask

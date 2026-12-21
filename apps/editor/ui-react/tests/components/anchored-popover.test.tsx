@@ -257,7 +257,7 @@ const RouteChanger = function RouteChanger() {
         expect.hasAssertions();
 
         const user = userEvent.setup();
-        render(<Harness initialFocus={() => undefined} />);
+        render(<Harness initialFocus={(): undefined => {}} />);
 
         await user.click(trigger());
 

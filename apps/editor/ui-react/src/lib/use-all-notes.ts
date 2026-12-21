@@ -34,7 +34,7 @@ const { allNotesListFields } = noteFieldsModule,
             (payload) => payload.notes,
           );
         }
-        return undefined;
+        return;
       },
       [collections],
       {

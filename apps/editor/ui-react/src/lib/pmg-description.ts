@@ -81,7 +81,7 @@ const normalizePmgDescription = function normalizePmgDescription(
     return denominationMatch?.[1]?.trim() || undefined;
   },
   extractPmgDescriptionFields = function extractPmgDescriptionFields(
-    value: unknown,
+    value?: unknown,
   ): {
     denomination?: string;
     issueDate?: string;

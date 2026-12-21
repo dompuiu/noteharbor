@@ -34,7 +34,7 @@ const LAST_VISITED_ROUTE_STORAGE_KEY = "noteharbor.lastVisitedRoute",
     basePath: string,
   ): string | undefined {
     if (!/^[1-9][0-9]*$/.test(id)) {
-      return undefined;
+      return;
     }
     return `${basePath}/${id}/view`;
   },
@@ -51,7 +51,7 @@ const LAST_VISITED_ROUTE_STORAGE_KEY = "noteharbor.lastVisitedRoute",
       return numericViewRoute(collectionMatch[1], "/catalog/collections");
     }
     if (!showcaseMatch) {
-      return undefined;
+      return;
     }
     return numericViewRoute(showcaseMatch[1], "/portfolio/showcases");
   },
@@ -78,15 +78,15 @@ const LAST_VISITED_ROUTE_STORAGE_KEY = "noteharbor.lastVisitedRoute",
     value: unknown,
   ): string | undefined {
     if (typeof value !== "string") {
-      return undefined;
+      return;
     }
     const raw = value.trim(),
       pathname = stripQueryAndHash(raw);
     if (!isValidStoredLastVisitedRoute(raw)) {
-      return undefined;
+      return;
     }
     if (pathname.split("/").includes("new")) {
-      return undefined;
+      return;
     }
     return collapseLastVisitedPathname(pathname);
   },
@@ -94,7 +94,7 @@ const LAST_VISITED_ROUTE_STORAGE_KEY = "noteharbor.lastVisitedRoute",
     | string
     | undefined {
     if (typeof window === "undefined") {
-      return undefined;
+      return;
     }
     return normalizeLastVisitedRoute(
       localStorage.getItem(LAST_VISITED_ROUTE_STORAGE_KEY),
@@ -126,19 +126,19 @@ const LAST_VISITED_ROUTE_STORAGE_KEY = "noteharbor.lastVisitedRoute",
       | LastVisitedRouteBridge
       | undefined {
       if (typeof window === "undefined") {
-        return undefined;
+        return;
       }
       const bridge = globalThis.noteHarborDesktop;
       if (!bridge || !hasLastVisitedRouteBridgeMethods(bridge)) {
-        return undefined;
+        return;
       }
       return bridge;
     },
   routeFromLocation = function routeFromLocation(
-    location: VisitedLocation | undefined,
+    location?: VisitedLocation,
   ): string | undefined {
     if (!location) {
-      return undefined;
+      return;
     }
     const pathname = location.pathname ?? "",
       search = location.search ?? "",
@@ -176,7 +176,7 @@ const LAST_VISITED_ROUTE_STORAGE_KEY = "noteharbor.lastVisitedRoute",
   // Remembered one. On desktop the Tauri shell already loads the saved route
   // As the WebView's initial URL (see `initial_app_url`), so the restore is a
   // No-op there; it covers web builds and a missing initial URL.
-  LastVisitedRouteSync = function LastVisitedRouteSync() {
+  LastVisitedRouteSync = function LastVisitedRouteSync(): undefined {
     const location = useLocation(),
       navigate = useNavigate(),
       restoredRef = useRef(false),
@@ -209,8 +209,6 @@ const LAST_VISITED_ROUTE_STORAGE_KEY = "noteharbor.lastVisitedRoute",
       restoredRef.current = true;
       restoreLastVisitedRoute(location.pathname, navigate);
     }, [location.pathname, navigate]);
-
-    return undefined;
   },
   lastVisitedRouteModule = {
     LAST_VISITED_ROUTE_STORAGE_KEY,

@@ -285,10 +285,10 @@
     "unicorn/no-lonely-if": "error",
     "unicorn/no-magic-array-flat-depth": "error",
     // Negated guards match domain predicates.
-    "unicorn/no-negated-condition": "off",
+    "unicorn/no-negated-condition": "error",
     "unicorn/no-negation-in-equality-check": "error",
     // no-ternary forbids nested ternaries too; the nested check is redundant.
-    "unicorn/no-nested-ternary": "off",
+    "unicorn/no-nested-ternary": "error",
     "unicorn/no-new-array": "error",
     "unicorn/no-new-buffer": "error",
     // UI models carry undefined; api.ts maps wire nulls at the boundary.
@@ -315,12 +315,12 @@
     "unicorn/no-useless-spread": "error",
     "unicorn/no-useless-switch-case": "error",
     // Tests pass explicit undefined to exercise default and missing-value paths.
-    "unicorn/no-useless-undefined": "off",
+    "unicorn/no-useless-undefined": "error",
     "unicorn/no-zero-fractions": "error",
     "unicorn/number-literal-case": "error",
     "unicorn/numeric-separators-style": "error",
     // One-shot image and request handlers are assigned once.
-    "unicorn/prefer-add-event-listener": "off",
+    "unicorn/prefer-add-event-listener": "error",
     "unicorn/prefer-array-find": "error",
     "unicorn/prefer-array-flat": "error",
     "unicorn/prefer-array-flat-map": "error",
@@ -353,7 +353,7 @@
     "unicorn/prefer-negative-index": "error",
     "unicorn/prefer-node-protocol": "error",
     // parseInt and parseFloat parse leading numeric text on purpose.
-    "unicorn/prefer-number-coercion": "off",
+    "unicorn/prefer-number-coercion": "error",
     "unicorn/prefer-number-properties": "error",
     "unicorn/prefer-object-from-entries": "error",
     "unicorn/prefer-optional-catch-binding": "error",

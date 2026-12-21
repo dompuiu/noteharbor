@@ -183,7 +183,9 @@ describe("useArchiveExport run", () => {
 
     await runWithSetupModule(setupTest, async () => {
       const onExported = vi.fn();
-      vi.mocked(exportArchive).mockResolvedValue(undefined);
+      vi.mocked(exportArchive).mockImplementation(
+        async (): Promise<undefined> => {},
+      );
       {
         const { result } = renderHook(() =>
           useArchiveExport(options({ onExported })),

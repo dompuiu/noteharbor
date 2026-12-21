@@ -173,16 +173,16 @@ const {
         notesPromise,
       ]);
     }
-    return Promise.all([Promise.resolve(undefined), tagsPromise, notesPromise]);
+    return Promise.all([Promise.resolve({}), tagsPromise, notesPromise]);
   },
   useDirtyBaseline = function useDirtyBaseline(
     editorSnapshot: () => string,
     loading: boolean,
   ) {
     const currentSignature = editorSnapshot(),
-      [baselineSignature, setBaselineSignature] = useState<string | undefined>(
-        undefined,
-      ),
+      [baselineSignature, setBaselineSignature] = useState<
+        string | undefined
+      >(),
       [baselineLoading, setBaselineLoading] = useState(loading);
     if (baselineLoading !== loading) {
       setBaselineLoading(loading);
@@ -249,9 +249,7 @@ const {
     setSaveAnnouncement,
   }: LoadKeyResetOptions) {
     const loadKey = `${noteId ?? ""}:${selectedCollectionId ?? ""}:${initialPositionMode}:${initialPositionReferenceId ?? ""}`,
-      [preparedLoadKey, setPreparedLoadKey] = useState<string | undefined>(
-        undefined,
-      );
+      [preparedLoadKey, setPreparedLoadKey] = useState<string | undefined>();
     if (preparedLoadKey === loadKey) {
       return;
     }

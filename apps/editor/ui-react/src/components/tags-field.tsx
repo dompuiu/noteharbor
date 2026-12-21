@@ -343,7 +343,7 @@ const { ariaControlsFor, highlightedClassName, optionRefFor } =
     const [input, setInput] = useState(""),
       [isOpen, setIsOpen] = useState(false),
       [highlighted, setHighlighted] = useState(-1),
-      [notice, setNotice] = useState<TagsFieldNotice | undefined>(undefined),
+      [notice, setNotice] = useState<TagsFieldNotice | undefined>(),
       containerRef = useRef<HTMLDivElement | null>(null),
       dropdownRef = useRef<HTMLDivElement | null>(null),
       inputRef = useRef<HTMLInputElement | null>(null),
@@ -687,7 +687,7 @@ const { ariaControlsFor, highlightedClassName, optionRefFor } =
     value,
   }: TagsFieldLabelProps) {
     if (!label) {
-      return undefined;
+      return;
     }
     return (
       <label
@@ -734,7 +734,7 @@ const { ariaControlsFor, highlightedClassName, optionRefFor } =
     notice,
   }: TagsFieldNoticeProps) {
     if (!notice) {
-      return undefined;
+      return;
     }
     let resolvedClassName;
     if (notice.kind === "duplicate") {

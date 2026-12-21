@@ -95,7 +95,7 @@ const { gradeTier, noteField } = tableColumnsModule,
     if (active) {
       return className;
     }
-    return undefined;
+    return;
   },
   resolveAriaCurrent = function resolveAriaCurrent(
     isFindCurrent: boolean,
@@ -103,7 +103,7 @@ const { gradeTier, noteField } = tableColumnsModule,
     if (isFindCurrent) {
       return "true";
     }
-    return undefined;
+    return;
   },
   mergeRowMarks = function mergeRowMarks(
     findMarks: Record<string, string[]> | undefined,
@@ -127,7 +127,7 @@ const { gradeTier, noteField } = tableColumnsModule,
     if (reorderRail) {
       return "Alt+ArrowUp Alt+ArrowDown";
     }
-    return undefined;
+    return;
   },
   // An empty field reads as the same muted dash the tags, grade and
   // Thumbnail cells use, so one absence never looks like two different
@@ -206,9 +206,7 @@ const { gradeTier, noteField } = tableColumnsModule,
       // Out of a 56px box is worse than the dash every other empty cell shows.
       // Remembering the failed source instead of a boolean lets a refetched note
       // (whose image path carries a new version) try again.
-      [failedThumbSrc, setFailedThumbSrc] = useState<string | undefined>(
-        undefined,
-      ),
+      [failedThumbSrc, setFailedThumbSrc] = useState<string | undefined>(),
       thumbFailed =
         failedThumbSrc != undefined && failedThumbSrc === model.frontThumb,
       rowRef = function rowRef(element: HTMLTableRowElement | null) {
@@ -563,7 +561,7 @@ const { gradeTier, noteField } = tableColumnsModule,
             return renderActionsCell(column);
           }
           default: {
-            return undefined;
+            return;
           }
         }
       },

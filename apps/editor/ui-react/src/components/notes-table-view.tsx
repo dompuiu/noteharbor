@@ -40,7 +40,7 @@ const { computeFilterChipBudget, filterChipUnits } = tableFilterChipsModule,
     totalColumnCount: number,
   ): ReactNode {
     if (!emptyView) {
-      return undefined;
+      return;
     }
     return (
       <tr className="table-empty-row">
@@ -105,7 +105,7 @@ const { computeFilterChipBudget, filterChipUnits } = tableFilterChipsModule,
     extras: TableViewExtras,
   ): ReactNode {
     if (!extras.railChrome) {
-      return undefined;
+      return;
     }
     return (
       <>
@@ -158,7 +158,7 @@ const { computeFilterChipBudget, filterChipUnits } = tableFilterChipsModule,
     extras: TableViewExtras,
   ): ReactNode {
     if (!extras.railChrome) {
-      return undefined;
+      return;
     }
     const { filterBar, rows } = props,
       { cursor } = props.table;
@@ -181,13 +181,13 @@ const { computeFilterChipBudget, filterChipUnits } = tableFilterChipsModule,
     if (props.showShortcutsHelp) {
       return <KeyboardShortcutsHelp onClose={props.onCloseShortcuts} />;
     }
-    return undefined;
+    return;
   },
   findBarFor = function findBarFor(props: NotesTableViewProps): ReactNode {
     if (props.table.find.isOpen) {
       return <TableFindBar {...props.table.find.barProps} />;
     }
-    return undefined;
+    return;
   },
   TableFooterKeys = function TableFooterKeys({
     hint,
@@ -225,7 +225,7 @@ const { computeFilterChipBudget, filterChipUnits } = tableFilterChipsModule,
     props: NotesTableViewProps,
   ): ReactNode {
     if (props.body) {
-      return undefined;
+      return;
     }
     const { rows } = props;
     return (
@@ -336,9 +336,7 @@ const { computeFilterChipBudget, filterChipUnits } = tableFilterChipsModule,
       // Field's line or have to take one of their own. It changes with the
       // Container query (words, icons, the one menu), so it is measured.
       railActionsRef = useRef<HTMLDivElement | null>(null),
-      [railActionsWidth, setRailActionsWidth] = useState<number | undefined>(
-        undefined,
-      );
+      [railActionsWidth, setRailActionsWidth] = useState<number | undefined>();
 
     useEffect(() => {
       const node = railActionsRef.current;

@@ -113,7 +113,7 @@ const { noteField } = tableColumnsModule,
   },
   parseNoteDetailsFromClipboardText =
     function parseNoteDetailsFromClipboardText(
-      text: unknown,
+      text?: unknown,
     ): Record<string, string | string[]> {
       return noteFromClipboardValues(parseClipboardValues(text));
     },

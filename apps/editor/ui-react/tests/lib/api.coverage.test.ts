@@ -299,17 +299,21 @@ const HTTP_OK = 200,
     xhr: FakeXMLHttpRequest,
     progressEvents: unknown[],
   ): void {
-    xhr.upload.onprogress?.({
-      lengthComputable: true,
-      loaded: 50,
-      total: 100,
-    } as ProgressEvent);
-    xhr.upload.onprogress?.({
-      lengthComputable: false,
-      loaded: 10,
-      total: 0,
-    } as ProgressEvent);
-    xhr.upload.onload?.();
+    xhr.upload.dispatchEvent(
+      new ProgressEvent("progress", {
+        lengthComputable: true,
+        loaded: 50,
+        total: 100,
+      }),
+    );
+    xhr.upload.dispatchEvent(
+      new ProgressEvent("progress", {
+        lengthComputable: false,
+        loaded: 10,
+        total: 0,
+      }),
+    );
+    xhr.upload.dispatchEvent(new Event("load"));
 
     expect(progressEvents).toStrictEqual([
       { loaded: 50, percent: 50, phase: "uploading", total: 100 },
@@ -335,7 +339,7 @@ const HTTP_OK = 200,
     reportArchiveUploadProgress(xhr, progressEvents);
     xhr.status = 201;
     xhr.responseText = JSON.stringify({ success: true });
-    xhr.onload?.();
+    xhr.dispatchEvent(new Event("load"));
   },
   beginArchiveImport = function beginArchiveImport(mode: string) {
     FakeXMLHttpRequest.instances = [];
@@ -351,7 +355,7 @@ const HTTP_OK = 200,
   ): Promise<void> {
     xhr.status = outcome.status;
     xhr.responseText = outcome.responseText;
-    xhr.onload?.();
+    xhr.dispatchEvent(new Event("load"));
 
     await expect(promise).rejects.toMatchObject({ reason: outcome.reason });
   },
@@ -367,16 +371,11 @@ const HTTP_OK = 200,
     );
   };
 
-class FakeXMLHttpRequest {
+class FakeXMLHttpRequest extends EventTarget {
   static instances: FakeXMLHttpRequest[] = [];
   static nextStatus = HTTP_OK;
   static nextResponse = "{}";
-  upload: {
-    onprogress?: (event: ProgressEvent) => void;
-    onload?: () => void;
-  } = {};
-  onload?: () => void;
-  onerror?: () => void;
+  upload = new EventTarget();
   status = 0;
   responseText = "";
   open = vi.fn();
@@ -384,6 +383,7 @@ class FakeXMLHttpRequest {
   aborted = false;
 
   constructor() {
+    super();
     FakeXMLHttpRequest.instances.push(this);
   }
 }
@@ -727,7 +727,7 @@ describe("archive import", () => {
 
       const promise = importArchive(new Blob(["zip"])),
         xhr = FakeXMLHttpRequest.instances[0];
-      xhr.onerror?.();
+      xhr.dispatchEvent(new Event("error"));
 
       await expect(promise).rejects.toMatchObject({ reason: "server" });
     });
@@ -772,7 +772,7 @@ describe("export archive edge cases", () => {
               if (name === "x-noteharbor-omitted-showcases") {
                 return "not-json";
               }
-              return undefined;
+              return;
             },
           },
           ok: true,

@@ -6,7 +6,7 @@ import type { DragEvent as ReactDragEvent } from "react";
 // Type, and the extension is what the import expects.
 const BYTES_PER_KILOBYTE = 1024,
   BYTES_PER_MEGABYTE = BYTES_PER_KILOBYTE * BYTES_PER_KILOBYTE,
-  isArchiveFile = function isArchiveFile(file: File | undefined): boolean {
+  isArchiveFile = function isArchiveFile(file?: File): boolean {
     return Boolean(
       file &&
       (file.type === "application/zip" ||
@@ -30,7 +30,7 @@ const BYTES_PER_KILOBYTE = 1024,
   // Sizes below a megabyte read in whole kilobytes, with a floor of 1 so a
   // Non-empty file never reads "0 KB". A negative or non-numeric size has no
   // Label at all.
-  formatFileSize = function formatFileSize(bytes: number | undefined): string {
+  formatFileSize = function formatFileSize(bytes?: number): string {
     if (typeof bytes !== "number" || !Number.isFinite(bytes) || bytes < 0) {
       return "";
     }

@@ -29,7 +29,7 @@ const { iconSvg, railIdentity } = sidebarModelModule,
   // Notes, Import / Export and the create actions stay plain icons.
   RailMark = function RailMark({ item }: { item: SidebarItem }) {
     if (item.collectionId == undefined && item.showcaseId == undefined) {
-      return undefined;
+      return;
     }
 
     return (

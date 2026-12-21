@@ -153,7 +153,7 @@ describe("stored last visited route", () => {
       expect(
         routeFromLocation({ hash: "", pathname: "/", search: "" }),
       ).toBeUndefined();
-      expect(routeFromLocation(undefined)).toBeUndefined();
+      expect(routeFromLocation()).toBeUndefined();
     });
   });
 });

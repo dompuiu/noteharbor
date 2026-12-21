@@ -17,7 +17,7 @@ const { buildNoteRowModel } = noteRowModelModule,
     if (conditions.length > 0) {
       return marksForNote(note, conditions, { searchColumns });
     }
-    return undefined;
+    return;
   },
   createRowModelLookup = function createRowModelLookup({
     columnWidths,

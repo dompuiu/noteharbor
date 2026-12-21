@@ -158,7 +158,7 @@ const { countNoteNodes, findNodeById, findNodeIdPath } = showcaseTreeModule,
     return items.findIndex((item) => item.nodeId === nodeId);
   },
   parseShowcasePreviewParam = function parseShowcasePreviewParam(
-    value: unknown,
+    value?: unknown,
   ): { kind: "front" | "back"; nodeId: number } | undefined {
     if (typeof value !== "string" || !value.trim()) {
       return undefined;

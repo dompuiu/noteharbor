@@ -23,7 +23,7 @@ const PREVIEW_OVERLAY_Z_INDEX = 10,
     const { availableCount, loadError, loading, notesCount, visibleCount } =
       options;
     if (loading || loadError || visibleCount > 0) {
-      return undefined;
+      return;
     }
     if (availableCount === 0 && notesCount > 0) {
       return (
@@ -47,7 +47,7 @@ const PREVIEW_OVERLAY_Z_INDEX = 10,
           const note = visible.at(virtualRow.index);
 
           if (!note) {
-            return undefined;
+            return;
           }
 
           // Each virtual row is translated, which creates its own
@@ -121,7 +121,7 @@ const PREVIEW_OVERLAY_Z_INDEX = 10,
   }): ReactNode {
     const { list, loadError, loading, row, visible } = options;
     if (loading || loadError || visible.length === 0) {
-      return undefined;
+      return;
     }
     if (list.useVirtualList) {
       return virtualPickerRows({ list, row, visible });
@@ -190,7 +190,7 @@ const PREVIEW_OVERLAY_Z_INDEX = 10,
           // Tab or a click outside the list drops the keyboard cursor
           // Memory; moving between rows keeps it.
           if (!event.currentTarget.contains(event.relatedTarget)) {
-            onSetActiveRow(undefined);
+            onSetActiveRow();
           }
         }}
         onKeyDown={list.handleListKeyDown}
@@ -225,7 +225,7 @@ interface ShowcaseNotePickerListProps {
   selectedIds: Set<number>;
   visible: DomainTypes.Note[];
   onHidePreview: (noteId: number) => void;
-  onSetActiveRow: (noteId: number | undefined) => void;
+  onSetActiveRow: (noteId?: number) => void;
   onShowPreview: (noteId: number) => void;
   onToggle: (noteId: number) => void;
 }

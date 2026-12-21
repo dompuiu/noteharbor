@@ -34,7 +34,7 @@ const { addTagCondition, parseConditionsParam, serializeConditions } =
     if (raw != undefined && validSortKeys.has(raw)) {
       return raw;
     }
-    return undefined;
+    return;
   },
   parseSlideshowHash = function parseSlideshowHash(
     hash: string | undefined,
@@ -42,11 +42,11 @@ const { addTagCondition, parseConditionsParam, serializeConditions } =
     const match = slideshowHashPattern.exec(String(hash ?? ""));
 
     if (!match) {
-      return undefined;
+      return;
     }
 
     return {
-      noteId: Number.parseInt(match[1], 10),
+      noteId: Number(match[1]),
       previewKind: match[2],
     };
   },
@@ -187,7 +187,7 @@ const { addTagCondition, parseConditionsParam, serializeConditions } =
     visibleNotes: { id: number }[];
   }): { itemIndex: number; noteIndex: number } | undefined {
     if (slideshowIndex < 0) {
-      return undefined;
+      return;
     }
 
     const direction = previewDirection(offset),
@@ -231,7 +231,7 @@ const { addTagCondition, parseConditionsParam, serializeConditions } =
       conditionsParam = searchParams.get("fc") ?? "",
       conditions: DomainTypes.FilterCondition[] =
         parseConditionsParam(conditionsParam),
-      rawCollection = Number.parseInt(searchParams.get("collection") ?? "", 10),
+      rawCollection = Number(searchParams.get("collection") ?? Number.NaN),
       routeSortKey = normalizeSortKey(searchParams.get("sort") ?? undefined),
       hasRouteSort = searchParams.has("sort"),
       { sortDirection, sortKey } = resolveSortState({

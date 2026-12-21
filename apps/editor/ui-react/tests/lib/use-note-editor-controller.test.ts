@@ -175,7 +175,7 @@ describe("useNoteEditorController navigation", () => {
         slideshowRouteActive: true,
       });
 
-      act(() => result.current.navigateToAdjacentEdit(undefined));
+      act(() => result.current.navigateToAdjacentEdit());
 
       expect(options.navigateToTableRoute).not.toHaveBeenCalled();
 

@@ -42,7 +42,7 @@ const { cellClass, stickyCellAttributes } = tableCellsModule,
   }: UseNotesTableOptions) {
     const cursor = useTableCursor({ indexRows, rows }),
       measureVersion = useDependencyVersion(measureDeps),
-      [tableWidth, setTableWidth] = useState<number | undefined>(undefined),
+      [tableWidth, setTableWidth] = useState<number | undefined>(),
       [vScrollVisible, setVScrollVisible] = useState<boolean>(false),
       focusRows = indexRows ?? rows,
       find = useTableFind({

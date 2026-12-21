@@ -71,7 +71,7 @@ const TOAST_DURATION_MS = 4000,
   }: {
     toastRef: Ref<UiTypes.ToastHandle>;
   }) {
-    const [toast, setToast] = useState<StoredToast | undefined>(undefined),
+    const [toast, setToast] = useState<StoredToast | undefined>(),
       timerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined),
       clearTimer = function clearTimer() {
         if (!timerRef.current) {
@@ -135,7 +135,7 @@ const TOAST_DURATION_MS = 4000,
     );
 
     if (!toast) {
-      return undefined;
+      return;
     }
 
     return (

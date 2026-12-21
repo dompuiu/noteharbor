@@ -394,7 +394,7 @@ const MENU_ICONS: Record<string, ReactElement> = {
     const glyph = MENU_ICONS[name] as ReactElement | undefined;
 
     if (!glyph) {
-      return undefined;
+      return;
     }
 
     return (

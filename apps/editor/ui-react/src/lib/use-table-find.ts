@@ -104,7 +104,7 @@ const { marksForNote } = noteViewModule,
     if (currentIndex >= 0) {
       return matches[currentIndex].id;
     }
-    return undefined;
+    return;
   },
   isFindOpenShortcut = function isFindOpenShortcut(event: KeyboardEvent) {
     return (
@@ -357,7 +357,7 @@ const { marksForNote } = noteViewModule,
     const inputRef = useRef<HTMLInputElement | null>(null),
       [isOpen, setIsOpen] = useState<boolean>(false),
       [query, setQuery] = useState<string>(""),
-      [currentId, setCurrentId] = useState<number | undefined>(undefined);
+      [currentId, setCurrentId] = useState<number | undefined>();
     {
       // Defer the query like the painted view: typing must not rebuild every row
       // Model or the virtualizer in the urgent render.

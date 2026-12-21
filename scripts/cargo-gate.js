@@ -46,7 +46,7 @@ const functions = {
         return existing;
       }
       if (!install) {
-        return undefined;
+        return;
       }
       return installSccache(env, spawn, install);
     },
@@ -73,12 +73,12 @@ const functions = {
     installSccache: function installSccache(env, spawn, install) {
       const installed = runInstall(env, install);
       if (!installed) {
-        return undefined;
+        return;
       }
       if (sccacheAvailable(env, spawn, installed)) {
         return installed;
       }
-      return undefined;
+      return;
     },
     /**
     @param {string[]} args
@@ -151,7 +151,7 @@ const functions = {
         console.error(
           `cargo-gate: sccache setup failed: ${/** @type {Error} */ (error).message}`,
         );
-        return undefined;
+        return;
       }
     },
     /**
@@ -164,7 +164,7 @@ const functions = {
         stdio: ["ignore", "ignore", "inherit"],
       });
       if (result.error || result.status !== 0) {
-        return undefined;
+        return;
       }
       return resolveSccacheBinary({ env });
     },
@@ -185,7 +185,7 @@ const functions = {
       if (cachedSccacheAvailable(env, spawn, binary)) {
         return binary;
       }
-      return undefined;
+      return;
     },
   },
   {

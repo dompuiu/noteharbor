@@ -71,7 +71,7 @@ const functions = {
           `setup-sccache: ${/** @type {Error} */ (error).message}. ` +
             `Falling back to the shared target directory.`,
         );
-        return undefined;
+        return;
       }
     },
     /**
@@ -96,7 +96,7 @@ const functions = {
       }
       if (!release) {
         log(`setup-sccache: no prebuilt sccache for ${platform}-${arch}.`);
-        return undefined;
+        return;
       }
       return await downloadAndInstall({
         arch,
@@ -142,14 +142,14 @@ const functions = {
       while (offset + TAR_BLOCK_SIZE <= tar.length) {
         const entry = readTarEntry(tar, offset, filename);
         if (entry === undefined) {
-          return undefined;
+          return;
         }
         if (entry.data) {
           return entry.data;
         }
         offset = entry.nextOffset;
       }
-      return undefined;
+      return;
     },
     /**
     @param {Buffer} archive
@@ -192,7 +192,7 @@ const functions = {
         { fullName, size } = parseTarHeader(header),
         dataStart = offset + TAR_BLOCK_SIZE;
       if (header.every((byte) => byte === 0)) {
-        return undefined;
+        return;
       }
       if (
         tarEntryType(header) === "0" &&
@@ -236,7 +236,7 @@ const functions = {
     ) {
       const spec = RELEASE_TARGETS[`${platform}-${arch}`];
       if (!spec) {
-        return undefined;
+        return;
       }
       {
         const asset = `sccache-v${SCCACHE_VERSION}-${spec.target}.tar.gz`;
@@ -354,11 +354,11 @@ const functions = {
 
 if (entry === realpathSync(import.meta.filename)) {
   const binary = await ensureSccache();
-  if (!binary) {
+  if (binary) {
+    console.log(binary);
+  } else {
     console.error("setup-sccache: could not install sccache.");
     setExitCode(1);
-  } else {
-    console.log(binary);
   }
 }
 

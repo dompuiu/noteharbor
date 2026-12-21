@@ -26,7 +26,7 @@ const SHOWCASE_CATALOG_LAYOUT_STORAGE_KEY = "noteharbor.showcaseCatalogLayout",
     return typeof value === "string" && catalogLayoutValues.has(value);
   },
   normalizeCatalogLayout = function normalizeCatalogLayout(
-    value: unknown,
+    value?: unknown,
   ): CatalogLayout {
     if (isCatalogLayout(value)) {
       return value;

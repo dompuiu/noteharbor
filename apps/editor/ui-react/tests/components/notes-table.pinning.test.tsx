@@ -74,6 +74,10 @@ const ROW_HEIGHT = 43,
   LEADING_COLUMN_COUNT = 4,
   PAN_STEP = 200,
   DRAG_PAN_SCROLL_LEFT = 100,
+  PX_SUFFIX = "px",
+  parseWidth = function parseWidth(width: string): number {
+    return Number(width.slice(0, -PX_SUFFIX.length));
+  },
   pointerEvent = function pointerEvent(
     type: string,
     props: Record<string, unknown>,
@@ -253,13 +257,13 @@ describe("notes table pinned identity columns", () => {
         ]);
         expect(
           widths.every(
-            (width) => width.endsWith("px") && Number.parseFloat(width) > 0,
+            (width) => width.endsWith(PX_SUFFIX) && parseWidth(width) > 0,
           ),
         ).toBe(true);
         // Every column, including the scrollbar gutter, adds up to the table width
         // So the browser has no leftover to spread across the fixed columns.
         expect(
-          widths.reduce((total, width) => total + Number.parseFloat(width), 0),
+          widths.reduce((total, width) => total + parseWidth(width), 0),
         ).toBeCloseTo(WIDE_SCROLLER_WIDTH);
       }
     });

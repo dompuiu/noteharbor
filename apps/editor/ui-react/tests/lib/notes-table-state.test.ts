@@ -274,10 +274,10 @@ const collectionId = 7,
   },
   installBridge = function installBridge(overrides = {}) {
     const bridge = {
-      clearCollectionTableStates: vi.fn().mockResolvedValue(undefined),
+      clearCollectionTableStates: vi.fn(async () => {}),
       getTableStates: vi.fn().mockResolvedValue({}),
-      removeTableState: vi.fn().mockResolvedValue(undefined),
-      setTableState: vi.fn().mockResolvedValue(undefined),
+      removeTableState: vi.fn(async () => {}),
+      setTableState: vi.fn(async () => {}),
       ...overrides,
     };
 

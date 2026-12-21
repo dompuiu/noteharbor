@@ -85,7 +85,7 @@ const clampPosition = function clampPosition(
     total: number,
   ): number | undefined {
     if (!Number.isFinite(value)) {
-      return undefined;
+      return;
     }
 
     return Math.min(Math.max(value, 1), total);
@@ -132,10 +132,11 @@ const clampPosition = function clampPosition(
         setEditing(true);
       },
       commitJump = function commitJump() {
-        const parsedValue = Number.parseInt(draft, 10);
+        const draftValue = draft.trim(),
+          parsedValue = Math.trunc(Number(draftValue));
         setEditing(false);
 
-        if (!Number.isFinite(parsedValue)) {
+        if (!draftValue || !Number.isFinite(parsedValue)) {
           return;
         }
 
@@ -216,7 +217,7 @@ const clampPosition = function clampPosition(
     position: number | undefined,
   ): SpinbuttonProps | undefined {
     if (valueRole !== "spinbutton") {
-      return undefined;
+      return;
     }
 
     return {
@@ -235,7 +236,7 @@ const clampPosition = function clampPosition(
     valueRole,
   }: EditableCounterPropsOptions) {
     if (!editable || editing) {
-      return undefined;
+      return;
     }
 
     return {

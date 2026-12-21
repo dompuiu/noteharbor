@@ -120,7 +120,7 @@ const isRowSpaceToggleTarget = function isRowSpaceToggleTarget(
 
         setActiveNoteId((current) => {
           if (current === note.id) {
-            return undefined;
+            return;
           }
           return current;
         });

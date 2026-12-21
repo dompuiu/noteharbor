@@ -391,7 +391,7 @@ vi.mock("../../src/lib/api", () => ({
             getScrapeBrowserStatus: vi
               .fn()
               .mockResolvedValue({ available: false }),
-            openScrapeBrowser: vi.fn().mockRejectedValueOnce(undefined),
+            openScrapeBrowser: vi.fn().mockRejectedValueOnce(""),
           },
           "Could not open Chrome for scraping.",
         );

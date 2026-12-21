@@ -52,11 +52,11 @@ const { tableTagClass } = tagChipPlanModule,
     popoverRef: { current: HTMLDivElement | null };
   }): number | undefined {
     if (!popoverPosition || !popoverRef.current) {
-      return undefined;
+      return;
     }
     const measuredHeight = popoverRef.current.getBoundingClientRect().height;
     if (popoverHeightRef.current === measuredHeight) {
-      return undefined;
+      return;
     }
     return measuredHeight;
   },
@@ -212,7 +212,7 @@ const { tableTagClass } = tagChipPlanModule,
             left: number;
           }
         | undefined
-      >(undefined),
+      >(),
       popoverHeightRef = useRef<number | undefined>(undefined);
 
     useEffect(() => {

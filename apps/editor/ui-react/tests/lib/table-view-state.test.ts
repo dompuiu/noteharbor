@@ -71,7 +71,7 @@ describe("tableViewState", () => {
       expect(normalizeVisibleColumnKeysFor(columns, ["missing"])).toStrictEqual(
         ["catalog", "denomination", "grade"],
       );
-      expect(normalizeVisibleColumnKeysFor(columns, undefined)).toStrictEqual([
+      expect(normalizeVisibleColumnKeysFor(columns)).toStrictEqual([
         "catalog",
         "denomination",
         "grade",

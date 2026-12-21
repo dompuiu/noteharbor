@@ -22,9 +22,7 @@ const { findNodeById, isDragState } = showcaseScreenModule,
     nodesRef,
     onMoveNode,
   }: UseShowcaseDndOptions) {
-    const [dragState, setDragState] = useState<DragState | undefined>(
-      undefined,
-    );
+    const [dragState, setDragState] = useState<DragState | undefined>();
     {
       const handleDragState = function handleDragState(next: unknown) {
           let value;
@@ -46,7 +44,7 @@ const { findNodeById, isDragState } = showcaseScreenModule,
 
           const level = chooseLazy(
               levelId == undefined,
-              () => undefined,
+              (): undefined => {},
               () => findNodeById(nodesRef.current, levelId),
             ),
             siblings = chooseLazy(

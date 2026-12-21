@@ -303,7 +303,7 @@ const { hasEffectiveImage, imageSlots, pickImage, slotOriginLabel } =
           onBlur={() =>
             images.setActivePasteSlot((current) => {
               if (current === slot.key) {
-                return undefined;
+                return;
               }
               return current;
             })

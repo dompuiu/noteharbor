@@ -32,10 +32,10 @@ const { dropPlacementAt, droppedOrder } = reorderIdsModule,
     releaseFocusLatch,
     rowRefs,
   }: UseNamedRecordsDragOptions<T>) {
-    const [draggedId, setDraggedId] = useState<number | undefined>(undefined),
-      [dropTarget, setDropTarget] = useState<NamedRecordDropTarget | undefined>(
-        undefined,
-      ),
+    const [draggedId, setDraggedId] = useState<number | undefined>(),
+      [dropTarget, setDropTarget] = useState<
+        NamedRecordDropTarget | undefined
+      >(),
       // The floating clone shown under the pointer while a row is dragged.
       dragPreviewRef = useRef<HTMLElement | undefined>(undefined),
       clearPreview = function clearPreview() {
@@ -142,7 +142,7 @@ const { dropPlacementAt, droppedOrder } = reorderIdsModule,
 
         setDropTarget((current) => {
           if (current?.recordId === recordId) {
-            return undefined;
+            return;
           }
           return current;
         });

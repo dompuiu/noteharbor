@@ -106,7 +106,7 @@ const { CATALOG_ROUTES, NEW_COLLECTION_ID, SHOWCASE_ROUTES } = routesModule,
     if (stop?.kind === "item") {
       return stop;
     }
-    return undefined;
+    return;
   },
   stopFromCursorIndex = function stopFromCursorIndex(
     cursorStops: CursorStop[],
@@ -121,12 +121,12 @@ const { CATALOG_ROUTES, NEW_COLLECTION_ID, SHOWCASE_ROUTES } = routesModule,
       .closest(".sidebar-row")
       ?.querySelector<HTMLElement>(".sidebar-link");
     if (!link) {
-      return undefined;
+      return;
     }
     {
       const index = Number(link.dataset.sidebarIndex);
       if (!Number.isInteger(index)) {
-        return undefined;
+        return;
       }
       return index;
     }
@@ -137,12 +137,12 @@ const { CATALOG_ROUTES, NEW_COLLECTION_ID, SHOWCASE_ROUTES } = routesModule,
   ): CursorItemStop | undefined {
     const active = document.activeElement;
     if (!(active instanceof Element) || !navRef.current?.contains(active)) {
-      return undefined;
+      return;
     }
     {
       const index = activeSidebarStopIndex(active);
       if (index == undefined) {
-        return undefined;
+        return;
       }
       return itemStopFrom(cursorStops[index]);
     }
@@ -349,13 +349,11 @@ const { CATALOG_ROUTES, NEW_COLLECTION_ID, SHOWCASE_ROUTES } = routesModule,
       { pinned, togglePinned } = useSidebarPin(),
       // The keyboard cursor, distinct from DOM focus. Null means the rail is not
       // Being navigated by keyboard.
-      [cursorIndex, setCursorIndex] = useState<number | undefined>(undefined),
+      [cursorIndex, setCursorIndex] = useState<number | undefined>(),
       // Drag-and-drop state for reordering rows. One row drags at a time; the
       // Scope says which provider owns the order.
-      [draggedRow, setDraggedRow] = useState<RowTarget | undefined>(undefined),
-      [dropTarget, setDropTarget] = useState<SidebarDropTarget | undefined>(
-        undefined,
-      ),
+      [draggedRow, setDraggedRow] = useState<RowTarget | undefined>(),
+      [dropTarget, setDropTarget] = useState<SidebarDropTarget | undefined>(),
       dragActive = draggedRow != undefined,
       // One reorder request at a time: a second request built from the same list
       // Would overwrite the first with a stale order when both land.
@@ -571,7 +569,7 @@ const { CATALOG_ROUTES, NEW_COLLECTION_ID, SHOWCASE_ROUTES } = routesModule,
         ): void {
           setDropTarget((current) => {
             if (sameRow(current, scope, id)) {
-              return undefined;
+              return;
             }
             return current;
           });
@@ -585,7 +583,7 @@ const { CATALOG_ROUTES, NEW_COLLECTION_ID, SHOWCASE_ROUTES } = routesModule,
           reorder: (ids: number[]) => Promise<unknown>,
         ): Promise<boolean | undefined> {
           if (reorderInFlightRef.current) {
-            return undefined;
+            return;
           }
 
           reorderInFlightRef.current = true;

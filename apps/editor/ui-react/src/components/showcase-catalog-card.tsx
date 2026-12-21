@@ -176,7 +176,7 @@ const { catalogEntryCaption, isCatalogEntry, nodeCatalogState } =
     const grade = text(note?.grade);
 
     if (!grade) {
-      return undefined;
+      return;
     }
 
     return { company: text(note?.grading_company), value: grade };
@@ -197,7 +197,7 @@ const { catalogEntryCaption, isCatalogEntry, nodeCatalogState } =
     if (image?.type === "front") {
       return image.path;
     }
-    return undefined;
+    return;
   },
   visibleAlt = function visibleAlt(visible: boolean, alt: string): string {
     if (visible) {
@@ -209,7 +209,7 @@ const { catalogEntryCaption, isCatalogEntry, nodeCatalogState } =
     visible: boolean,
   ): "true" | undefined {
     if (visible) {
-      return undefined;
+      return;
     }
     return "true";
   },
@@ -239,7 +239,7 @@ const { catalogEntryCaption, isCatalogEntry, nodeCatalogState } =
     visible: boolean,
   ) {
     if (!src) {
-      return undefined;
+      return;
     }
     return renderCardFace(src, alt, visible);
   },
@@ -290,7 +290,7 @@ const { catalogEntryCaption, isCatalogEntry, nodeCatalogState } =
     if (notes || placeholderNotes) {
       return notesId;
     }
-    return undefined;
+    return;
   },
   resolveActivationLabel = function resolveActivationLabel(
     entry: boolean,
@@ -391,7 +391,7 @@ const { catalogEntryCaption, isCatalogEntry, nodeCatalogState } =
       siblingWord = pluralWord(value, "sibling", "siblings");
 
     if (value <= 0) {
-      return undefined;
+      return;
     }
 
     return (
@@ -440,7 +440,7 @@ const { catalogEntryCaption, isCatalogEntry, nodeCatalogState } =
   },
   CatalogGrade = function CatalogGrade({ grade, layout }: CatalogGradeProps) {
     if (!grade) {
-      return undefined;
+      return;
     }
 
     return (

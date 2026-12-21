@@ -77,8 +77,13 @@ const { fileNameFromPath } = slideshowPreviewModule,
     } else if (typeof probe.decode === "function") {
       probe.decode().then(show, show);
     } else {
-      probe.onload = show;
-      probe.onerror = show;
+      const reveal = function reveal(): void {
+        probe.removeEventListener("load", reveal);
+        probe.removeEventListener("error", reveal);
+        show();
+      };
+      probe.addEventListener("load", reveal);
+      probe.addEventListener("error", reveal);
     }
   },
   scheduleSourceDisplay = function scheduleSourceDisplay(
@@ -104,10 +109,8 @@ const { fileNameFromPath } = slideshowPreviewModule,
     const requestSeqRef = useRef(0),
       shownSeqRef = useRef(0),
       keyHeldRef = useRef(false),
-      [displayedSrc, setDisplayedSrc] = useState<string | undefined>(undefined),
-      [failedImage, setFailedImage] = useState<FailedImage | undefined>(
-        undefined,
-      ),
+      [displayedSrc, setDisplayedSrc] = useState<string | undefined>(),
+      [failedImage, setFailedImage] = useState<FailedImage | undefined>(),
       hasSource = Boolean(src),
       fullLoaded = hasSource && displayedSrc === src,
       // A scan whose row exists but whose file has gone renders the browser's

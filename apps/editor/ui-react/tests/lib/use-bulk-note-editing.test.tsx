@@ -234,7 +234,7 @@ vi.mock("../../src/lib/api", () => ({ default: api }));
       await runWithSetupModule(setupTest, async () => {
         const { result, options } = setup();
 
-        act(() => result.current.handleMoveStayed(undefined));
+        act(() => result.current.handleMoveStayed());
 
         expect(options.clearSelection).toHaveBeenCalledTimes(1);
         expect(options.showToast).not.toHaveBeenCalled();

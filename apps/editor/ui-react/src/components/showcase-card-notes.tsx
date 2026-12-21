@@ -16,7 +16,7 @@ const ShowcaseCardNotes = function ShowcaseCardNotes({
   text,
 }: ShowcaseCardNotesProps) {
   if (!text) {
-    return undefined;
+    return;
   }
 
   return (

@@ -194,7 +194,7 @@ describe("preview param", () => {
       nodeId: 410,
     });
     expect(parseShowcasePreviewParam("410:side")).toBeUndefined();
-    expect(parseShowcasePreviewParam(undefined)).toBeUndefined();
+    expect(parseShowcasePreviewParam()).toBeUndefined();
     expect(
       buildShowcasePreviewSearch({
         node: "20",

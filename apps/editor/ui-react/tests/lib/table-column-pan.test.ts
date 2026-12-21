@@ -208,8 +208,7 @@ describe("isColumnPanShadowVisible", () => {
     expect.hasAssertions();
 
     await runWithSetupModule(setupTest, async () => {
-      expect(isColumnPanShadowVisible(undefined)).toBe(false);
-      expect(isColumnPanShadowVisible(undefined)).toBe(false);
+      expect(isColumnPanShadowVisible()).toBe(false);
     });
   });
 });

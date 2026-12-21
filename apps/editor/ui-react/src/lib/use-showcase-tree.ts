@@ -56,7 +56,7 @@ const { appendChildren, reorderNodeTree, updateNodeTree } = showcaseTreeModule,
     parentId: number | undefined,
   ): DomainTypes.ShowcaseNode | undefined {
     if (parentId == undefined) {
-      return undefined;
+      return;
     }
     return findNodeById(nodes, parentId);
   },
@@ -128,9 +128,7 @@ const { appendChildren, reorderNodeTree, updateNodeTree } = showcaseTreeModule,
       [loadAttempt, setLoadAttempt] = useState(0),
       [actionError, setActionError] = useState(""),
       [announcement, setAnnouncement] = useState(""),
-      [preparedLoadKey, setPreparedLoadKey] = useState<string | undefined>(
-        undefined,
-      ),
+      [preparedLoadKey, setPreparedLoadKey] = useState<string | undefined>(),
       loadKey = `${showcaseId}:${loadAttempt}`;
 
     useEffect(() => {

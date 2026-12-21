@@ -19,9 +19,9 @@ const { floatingListLayout } = floatingListModule,
     anchorRef: RefObject<HTMLElement | null>,
     contentHeight: number,
   ): FloatingListPosition | undefined {
-    const [position, setPosition] = useState<FloatingListPosition | undefined>(
-      undefined,
-    );
+    const [position, setPosition] = useState<
+      FloatingListPosition | undefined
+    >();
 
     useEffect(() => {
       if (!isOpen) {
@@ -46,7 +46,7 @@ const { floatingListLayout } = floatingListModule,
     if (isOpen) {
       return position;
     }
-    return undefined;
+    return;
   };
 
 export default useFloatingList;

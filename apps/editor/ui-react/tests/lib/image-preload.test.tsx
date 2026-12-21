@@ -38,14 +38,14 @@ type ImagePreloadModule = typeof imagePreloadModule;
 let createdImages: FakeImage[] = [],
   module: ImagePreloadModule;
 
-class FakeImage {
+class FakeImage extends EventTarget {
   decodeCalls = 0;
   decoding = "";
   fetchPriority = "";
   src = "";
-  onerror: (() => void) | undefined = undefined;
 
   constructor() {
+    super();
     createdImages.push(this);
   }
 
@@ -87,7 +87,7 @@ describe("preloadImage", () => {
     expect.hasAssertions();
 
     await runWithSetupModule(setupImagePreloadModule, async () => {
-      module.preloadImage(undefined);
+      module.preloadImage();
       module.preloadImage("");
       module.preloadImage(NON_STRING_SOURCE);
 
@@ -120,7 +120,7 @@ describe("preloadImage", () => {
 
       expect(createdImages).toHaveLength(1);
 
-      createdImages[0].onerror?.();
+      createdImages[0].dispatchEvent(new Event("error"));
 
       module.preloadImage(src);
 
@@ -141,7 +141,7 @@ describe("getPreloadedImage", () => {
       expect(
         module.getPreloadedImage(src, { cache: "thumbnail" }),
       ).toBeUndefined();
-      expect(module.getPreloadedImage(undefined)).toBeUndefined();
+      expect(module.getPreloadedImage()).toBeUndefined();
     });
   });
 });
@@ -221,9 +221,8 @@ describe("useImagePreload", () => {
   }: {
     srcs: string[];
     options?: PreloadHookOptions;
-  }) {
+  }): undefined {
     module.useImagePreload(srcs, options);
-    return undefined;
   };
 
   test("a delayed preload waits before starting a speculative load", async () => {

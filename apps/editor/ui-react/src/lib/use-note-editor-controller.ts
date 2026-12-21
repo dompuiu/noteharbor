@@ -259,7 +259,7 @@ const { emptyTableRoute, isCreateRoute, isEditNoteRoute } = tableRouteModule,
       editingNoteId = chooseLazy(
         isEditNoteRoute(currentRoute),
         () => currentRoute.noteId,
-        () => undefined,
+        (): undefined => {},
       ),
       // The editor is a modal overlay: while it is open, the table and the
       // Slideshow behind it must not be reachable, so a stray Tab cannot click
@@ -270,21 +270,21 @@ const { emptyTableRoute, isCreateRoute, isEditNoteRoute } = tableRouteModule,
           currentRoute.afterId &&
           notes.some((note) => note.id === currentRoute.afterId),
         () => currentRoute.afterId,
-        () => undefined,
+        (): undefined => {},
       ),
       createBeforeId = chooseLazy(
         creatingNote &&
           currentRoute.beforeId &&
           notes.some((note) => note.id === currentRoute.beforeId),
         () => currentRoute.beforeId,
-        () => undefined,
+        (): undefined => {},
       ),
       createOverlayReferenceId = chooseLazy(
         creatingNote &&
           currentRoute.overlayCreate &&
           slideshowNotes.some((note) => note.id === currentRoute.noteId),
         () => currentRoute.noteId,
-        () => undefined,
+        (): undefined => {},
       ),
       createPositionReferenceId =
         createAfterId ?? createBeforeId ?? createOverlayReferenceId,
@@ -329,7 +329,7 @@ const { emptyTableRoute, isCreateRoute, isEditNoteRoute } = tableRouteModule,
       currentEditingNotePosition = chooseLazy(
         editingNoteIndex >= 0,
         () => editingNoteIndex + 1,
-        () => undefined,
+        (): undefined => {},
       ),
       totalNotesInEditorList = editorList.length,
       editorDirtyRef = useRef<boolean>(false),
@@ -434,7 +434,7 @@ const { emptyTableRoute, isCreateRoute, isEditNoteRoute } = tableRouteModule,
           });
         },
         navigateToAdjacentEdit = function navigateToAdjacentEdit(
-          nextNoteId: number | undefined,
+          nextNoteId?: number,
         ) {
           if (!nextNoteId) {
             return;

@@ -9,10 +9,10 @@ import { useEffect, useLayoutEffect, useReducer, useState } from "react";
 import { flushSync } from "react-dom";
 
 let useIsomorphicLayoutEffect;
-if (typeof document !== "undefined") {
-  useIsomorphicLayoutEffect = useLayoutEffect;
-} else {
+if (typeof document === "undefined") {
   useIsomorphicLayoutEffect = useEffect;
+} else {
+  useIsomorphicLayoutEffect = useLayoutEffect;
 }
 
 // The React Compiler skips components and hooks that call TanStack Virtual's

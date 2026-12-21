@@ -174,6 +174,6 @@ const tableTagClass = "tag table-tag",
     tableTagClass,
   };
 
-let tagTextMeasureContext: CanvasRenderingContext2D | undefined = undefined;
+let tagTextMeasureContext: CanvasRenderingContext2D | undefined;
 
 export default tagChipPlanModule;

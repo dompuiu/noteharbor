@@ -76,10 +76,10 @@ const { imageSlots, pickImage, pickSlot } = noteFormModule,
       );
     let imagePreviewItem;
 
-    if (imagePreviewIndex !== -1) {
-      imagePreviewItem = imagePreviewItems[imagePreviewIndex];
-    } else {
+    if (imagePreviewIndex === -1) {
       imagePreviewItem = undefined;
+    } else {
+      imagePreviewItem = imagePreviewItems[imagePreviewIndex];
     }
 
     return {
@@ -261,15 +261,11 @@ const { imageSlots, pickImage, pickSlot } = noteFormModule,
       [generatedThumbnails, setGeneratedThumbnails] = useState<
         Record<ThumbSide, boolean>
       >(emptyGeneratedThumbnails),
-      [activePasteSlot, setActivePasteSlot] = useState<string | undefined>(
-        undefined,
-      ),
+      [activePasteSlot, setActivePasteSlot] = useState<string | undefined>(),
       // The slot whose full scan the Image popover has open, or undefined. The popover
       // Is the editor's read-only way to inspect an image: it never writes, so the
       // Slot preview underneath stays the place edits are made.
-      [imagePreviewKey, setImagePreviewKey] = useState<string | undefined>(
-        undefined,
-      ),
+      [imagePreviewKey, setImagePreviewKey] = useState<string | undefined>(),
       [pendingScrapedImages, setPendingScrapedImages] = useState<
         Record<string, string | undefined>
       >({}),

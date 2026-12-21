@@ -94,7 +94,7 @@ const { appendPositionFor } = showcaseTreeModule,
       at = withoutSource.findIndex((child) => child.id === targetId);
 
     if (at === -1) {
-      return undefined;
+      return;
     }
 
     let value;
@@ -145,19 +145,17 @@ const { appendPositionFor } = showcaseTreeModule,
     onMove,
   }: {
     nodes: DomainTypes.ShowcaseNode[];
-    onDragState?: (state: ShowcaseDragState | undefined) => void;
+    onDragState?: (state?: ShowcaseDragState) => void;
     onReorder?: (orderedIds: number[]) => void;
     onMove?: (sourceId: number, parentId: number, index: number) => void;
   }) {
-    const [draggedId, setDraggedId] = useState<number | undefined>(undefined),
-      [dropTarget, setDropTarget] = useState<ReorderDropTarget | undefined>(
-        undefined,
-      ),
-      [drawerId, setDrawerId] = useState<number | undefined>(undefined),
-      [springId, setSpringId] = useState<number | undefined>(undefined),
+    const [draggedId, setDraggedId] = useState<number | undefined>(),
+      [dropTarget, setDropTarget] = useState<ReorderDropTarget | undefined>(),
+      [drawerId, setDrawerId] = useState<number | undefined>(),
+      [springId, setSpringId] = useState<number | undefined>(),
       [drawerTarget, setDrawerTarget] = useState<
         ReorderDrawerTarget | undefined
-      >(undefined),
+      >(),
       springTimer = useRef<ReturnType<typeof setTimeout> | undefined>(
         undefined,
       ),
@@ -172,7 +170,7 @@ const { appendPositionFor } = showcaseTreeModule,
         if (springTimer.current) {
           clearTimeout(springTimer.current);
         }
-        onDragState?.(undefined);
+        onDragState?.();
       },
       [onDragState],
     );
@@ -205,7 +203,7 @@ const { appendPositionFor } = showcaseTreeModule,
           setDrawerTarget(undefined);
         },
         clearDropTarget = function clearDropTarget() {
-          setDropTarget(() => undefined);
+          setDropTarget((): undefined => {});
         },
         clearSpringForNode = function clearSpringForNode(nodeId: number) {
           if (springId === nodeId) {
@@ -243,7 +241,7 @@ const { appendPositionFor } = showcaseTreeModule,
             placement === "after" &&
             targetIndex !== latestNodes.current.length - 1
           ) {
-            return undefined;
+            return;
           }
 
           if (
@@ -254,7 +252,7 @@ const { appendPositionFor } = showcaseTreeModule,
               targetId: nodeId,
             })
           ) {
-            return undefined;
+            return;
           }
           return placement;
         },
@@ -483,7 +481,7 @@ const { appendPositionFor } = showcaseTreeModule,
           setDrawerTarget(undefined);
           setDropTarget((current) => {
             if (current?.nodeId === nodeId) {
-              return undefined;
+              return;
             }
             return current;
           });
@@ -783,7 +781,7 @@ const { appendPositionFor } = showcaseTreeModule,
       node = node.parentElement ?? undefined;
     }
 
-    return undefined;
+    return;
   };
 
 type ReorderPlacement = "before" | "after" | "into";

@@ -65,7 +65,7 @@ const COLUMN_SCROLL_STEP = 200,
     return clampColumnScrollLeft(startScrollLeft, -(clientX - startX), max);
   },
   isColumnPanShadowVisible = function isColumnPanShadowVisible(
-    scrollLeft: number | undefined,
+    scrollLeft?: number,
   ): boolean {
     return Number(scrollLeft) > COLUMN_PAN_SHADOW_THRESHOLD_PX;
   },

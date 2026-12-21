@@ -220,7 +220,7 @@ const highlightPatternCacheLimit = 200,
   // The matcher for a query, or undefined when there is nothing to mark — the empty
   // Case returns before any allocation so an unfiltered table pays nothing.
   compileHighlightTerms = function compileHighlightTerms(
-    terms: readonly string[] | undefined,
+    terms?: readonly string[],
   ): RegExp | undefined {
     const needles = [...new Set((terms ?? []).filter(Boolean).map(String))];
     needles.sort((left, right) => right.length - left.length);
@@ -237,7 +237,7 @@ const highlightPatternCacheLimit = 200,
   // Than on every parent commit.
   highlightTerms = function highlightTerms(
     text: unknown,
-    terms: readonly string[] | undefined,
+    terms?: readonly string[],
   ): ReactNode {
     const raw = textValue(text ?? ""),
       pattern = compileHighlightTerms(terms);

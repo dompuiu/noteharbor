@@ -23,9 +23,9 @@ const ROW_ESTIMATE = 64,
     listRef,
     resetKey,
   }: UseShowcasePickerListOptions) {
-    const [thumbPreview, setThumbPreview] = useState<ThumbPreview | undefined>(
-        undefined,
-      ),
+    const [thumbPreview, setThumbPreview] = useState<
+        ThumbPreview | undefined
+      >(),
       [scrollbarWidth, setScrollbarWidth] = useState(0),
       rowElementsRef = useRef<Map<number, HTMLDivElement>>(new Map()),
       thumbElementsRef = useRef<Map<number, HTMLElement>>(new Map()),
@@ -88,7 +88,7 @@ const ROW_ESTIMATE = 64,
         hideThumbPreview = function hideThumbPreview(noteId: number): void {
           setThumbPreview((current) => {
             if (current?.noteId === noteId) {
-              return undefined;
+              return;
             }
             return current;
           });
@@ -161,7 +161,7 @@ const ROW_ESTIMATE = 64,
         },
         registerRowElement = function registerRowElement(
           noteId: number,
-          element: HTMLDivElement | null | undefined,
+          element?: HTMLDivElement | null,
         ): void {
           if (!element) {
             rowElementsRef.current.delete(noteId);
@@ -179,7 +179,7 @@ const ROW_ESTIMATE = 64,
         },
         registerThumbElement = function registerThumbElement(
           noteId: number,
-          element: HTMLElement | null | undefined,
+          element?: HTMLElement | null,
         ): void {
           if (!element) {
             thumbElementsRef.current.delete(noteId);

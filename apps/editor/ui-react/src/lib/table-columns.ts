@@ -31,7 +31,7 @@ const addThousandsSeparators = function addThousandsSeparators(
   // Denominations are stored with thousands separators (`$1,000`), so a filter
   // Typed as `1000` has to be normalised before it can match.
   normalizeDenominationFilterValue = function normalizeDenominationFilterValue(
-    value: string | undefined,
+    value?: string,
   ): string {
     const trimmed = String(value ?? "").trim(),
       match = /^(?<integer>\d[\d,]*)(?<decimal>\.\d+)?(?<suffix>.*)$/.exec(
@@ -67,7 +67,7 @@ const addThousandsSeparators = function addThousandsSeparators(
     }
 
     if (!iso) {
-      return undefined;
+      return;
     }
 
     {
@@ -90,7 +90,7 @@ const addThousandsSeparators = function addThousandsSeparators(
       dayNumber < 1 ||
       dayNumber > DATE_MAX_DAY
     ) {
-      return undefined;
+      return;
     }
 
     return (
@@ -99,14 +99,12 @@ const addThousandsSeparators = function addThousandsSeparators(
       dayNumber
     );
   },
-  parseNoteDate = function parseNoteDate(
-    value: string | undefined,
-  ): number | undefined {
+  parseNoteDate = function parseNoteDate(value?: string): number | undefined {
     const raw = String(value ?? "").trim(),
       parts = extractDateParts(raw);
 
     if (!raw) {
-      return undefined;
+      return;
     }
 
     if (YEAR_ONLY.test(raw)) {
@@ -114,7 +112,7 @@ const addThousandsSeparators = function addThousandsSeparators(
     }
 
     if (!parts) {
-      return undefined;
+      return;
     }
 
     return formatParsedDate(parts);
@@ -143,14 +141,14 @@ const addThousandsSeparators = function addThousandsSeparators(
     const match = DENOMINATION_PATTERN.exec(String(value ?? "").trim());
 
     if (!match) {
-      return undefined;
+      return;
     }
 
     {
-      const amount = Number.parseFloat(match[1].replaceAll(",", ""));
+      const amount = Number(match[1].replaceAll(",", ""));
 
       if (!Number.isFinite(amount)) {
-        return undefined;
+        return;
       }
 
       return amount * denominationUnitMultiplier(match[2]);
@@ -165,16 +163,16 @@ const addThousandsSeparators = function addThousandsSeparators(
     const match = GRADE_NUMBER.exec(String(value ?? ""));
 
     if (!match) {
-      return undefined;
+      return;
     }
 
     {
-      const numeric = Number.parseFloat(match[1]);
+      const numeric = Number(match[1]);
 
       if (Number.isFinite(numeric)) {
         return numeric;
       }
-      return undefined;
+      return;
     }
   },
   // The three bands the catalogue trade uses: uncirculated (65+), choice (50–64),
@@ -265,7 +263,7 @@ const addThousandsSeparators = function addThousandsSeparators(
   },
   matchesSearchQuery = function matchesSearchQuery(
     note: DomainTypes.Note,
-    query: string | undefined,
+    query?: string,
     columns: readonly DomainTypes.TableColumn[] = dataColumns,
   ): boolean {
     const terms = String(query ?? "")
@@ -391,7 +389,7 @@ const addThousandsSeparators = function addThousandsSeparators(
       }
     }
 
-    return undefined;
+    return;
   },
   // Pinned-end columns stay put against the card's right edge while the data
   // Columns pan underneath them. Each needs the sum of the declared widths of
@@ -432,7 +430,7 @@ const addThousandsSeparators = function addThousandsSeparators(
       }
     }
 
-    return undefined;
+    return;
   },
   MONTH_FIRST_DATE = /^(?<month>\d{1,2})\/(?<day>\d{1,2})\/(?<year>\d{4})$/,
   ISO_DATE = /^(?<year>\d{4})-(?<month>\d{1,2})-(?<day>\d{1,2})$/,

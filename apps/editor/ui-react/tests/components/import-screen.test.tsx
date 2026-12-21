@@ -265,7 +265,9 @@ describe("import screen showcase export", () => {
 
     await runWithSetupModule(setupTest, async () => {
       const user = userEvent.setup();
-      vi.mocked(exportArchive).mockResolvedValue(undefined);
+      vi.mocked(exportArchive).mockImplementation(
+        async (): Promise<undefined> => {},
+      );
       renderImportScreen();
 
       await screen.findByText("Archive Import and Export");

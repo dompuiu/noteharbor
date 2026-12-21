@@ -62,7 +62,7 @@ const PAGE_FALLBACK_ROWS = 10,
   // PgUp/PgDn move one viewport of rows. The viewport is the scroll region
   // Minus its (sticky) header, measured in rows; when it cannot be measured (a
   // Zero-height box) a fixed page keeps the keys useful.
-  pageRowCount = function pageRowCount(wrap: HTMLElement | undefined): number {
+  pageRowCount = function pageRowCount(wrap?: HTMLElement): number {
     const headerHeight =
         wrap?.querySelector<HTMLElement>("thead")?.offsetHeight ?? 0,
       rowHeight =

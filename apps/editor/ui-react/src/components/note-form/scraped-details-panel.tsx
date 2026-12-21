@@ -35,7 +35,7 @@ const { jsonObjectEntries } = noteFormModule,
     scrapeDetails,
   }: ScrapedDetailsPanelProps) {
     if (!scrapeDetails) {
-      return undefined;
+      return;
     }
 
     const scrapedDetailEntries = jsonObjectEntries(scrapeDetails);

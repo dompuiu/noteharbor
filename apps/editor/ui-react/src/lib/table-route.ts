@@ -49,7 +49,7 @@ const { makeCondition, parseFilterInput } = tableFiltersModule,
   // Whether a slideshow URL carries the filter and sort snapshot it was opened
   // With. A plain slideshow link walks the table's own order instead.
   hasSlideshowContext = function hasSlideshowContext(
-    route: TableRoute | undefined,
+    route?: TableRoute,
   ): boolean {
     return Boolean(
       route &&
@@ -102,11 +102,11 @@ const { makeCondition, parseFilterInput } = tableFiltersModule,
   parsePositiveInteger = function parsePositiveInteger(
     value: unknown,
   ): number | undefined {
-    const parsedValue = Number.parseInt(textValue(value ?? ""), 10);
+    const parsedValue = Number(textValue(value ?? ""));
     if (Number.isInteger(parsedValue) && parsedValue > 0) {
       return parsedValue;
     }
-    return undefined;
+    return;
   },
   slideshowFilterParamName = function slideshowFilterParamName(
     key: string,
@@ -128,7 +128,7 @@ const { makeCondition, parseFilterInput } = tableFiltersModule,
       filters: Record<string, string> = {};
 
     if (!hasFilterParam) {
-      return undefined;
+      return;
     }
 
     for (const key of slideshowFilterKeys) {
@@ -148,7 +148,7 @@ const { makeCondition, parseFilterInput } = tableFiltersModule,
     if (validSortKeys.has(normalized)) {
       return normalized;
     }
-    return undefined;
+    return;
   },
   parseSlideshowSortDirection = function parseSlideshowSortDirection(
     value: unknown,
@@ -159,7 +159,7 @@ const { makeCondition, parseFilterInput } = tableFiltersModule,
     if (normalized === "asc" || normalized === "desc") {
       return normalized;
     }
-    return undefined;
+    return;
   },
   parseSlideshowQuery = function parseSlideshowQuery(
     value: unknown,
@@ -183,7 +183,7 @@ const { makeCondition, parseFilterInput } = tableFiltersModule,
     if (segments[2] === "preview" && segments[PREVIEW_KIND_SEGMENT_INDEX]) {
       return String(segments[PREVIEW_KIND_SEGMENT_INDEX]).toLowerCase();
     }
-    return undefined;
+    return;
   },
   parseSlideshowConditions = function parseSlideshowConditions(
     params: URLSearchParams,
@@ -191,7 +191,7 @@ const { makeCondition, parseFilterInput } = tableFiltersModule,
     if (params.has("fc")) {
       return parseConditionsParam(params.get("fc"));
     }
-    return undefined;
+    return;
   },
   parseSlideshowHash = function parseSlideshowHash(
     segments: string[],
@@ -230,7 +230,7 @@ const { makeCondition, parseFilterInput } = tableFiltersModule,
         noteId: editedNoteId,
       };
     }
-    return undefined;
+    return;
   },
   parseHashSegments = function parseHashSegments(
     normalizedHash: string,
@@ -346,9 +346,7 @@ const { makeCondition, parseFilterInput } = tableFiltersModule,
       params = buildSlideshowParams(route);
     return `${path}${hashQuerySuffix(params)}`;
   },
-  buildTableHash = function buildTableHash(
-    route: TableRouteInput | undefined,
-  ): string {
+  buildTableHash = function buildTableHash(route?: TableRouteInput): string {
     if (!route || route.kind === "table") {
       return "";
     }

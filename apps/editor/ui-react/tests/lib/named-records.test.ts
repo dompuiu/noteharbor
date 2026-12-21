@@ -43,7 +43,7 @@ describe("nextFocusIndex", () => {
 describe("pageRowCount", () => {
   test("falls back to a fixed page when the viewport cannot be measured", () => {
     expect.hasAssertions();
-    expect(pageRowCount(undefined)).toBe(PAGE_SIZE);
+    expect(pageRowCount()).toBe(PAGE_SIZE);
   });
 });
 

@@ -28,7 +28,7 @@ const { TableLoadErrorBody, TableLoadingBody } = tableLoadBodiesModule,
     }
 
     if (!loading) {
-      return undefined;
+      return;
     }
 
     return (

@@ -72,7 +72,7 @@ const functions = {
         return GATES.filter((gate) => stagedPaths(gate, context).length > 0);
       } catch (error) {
         output.error(`pre-commit: ${/** @type {Error} */ (error).message}`);
-        return undefined;
+        return;
       }
     },
     /**
@@ -126,7 +126,7 @@ const functions = {
     missingDependency: function missingDependency(gate, context, output) {
       const missing = gate.deps.find((dep) => !depAvailable(dep, context));
       if (!missing) {
-        return undefined;
+        return;
       }
       output.error(`pre-commit: ${missing.missing.message}`);
       if (missing.missing.install) {
@@ -275,7 +275,7 @@ const functions = {
     */
     runProbe: function runProbe(gate, context, output) {
       if (!gate.probe) {
-        return undefined;
+        return;
       }
       const probe = runScript(gate, gate.probe.args, context);
       if (probe.status === gate.probe.skipStatus) {
@@ -284,7 +284,7 @@ const functions = {
       if (probe.status !== 0) {
         return reportFailure(probe, gate.probe.failure, output);
       }
-      return undefined;
+      return;
     },
     /**
     @param {Gate} gate

@@ -52,7 +52,7 @@ const { ShowcaseDuplicateChoices, ShowcaseDuplicateParents } =
     if (isGrouping) {
       return parentId;
     }
-    return undefined;
+    return;
   },
   duplicateSubmitTarget = function duplicateSubmitTarget(options: {
     busy: boolean;
@@ -62,10 +62,10 @@ const { ShowcaseDuplicateChoices, ShowcaseDuplicateParents } =
   }): { parentId: number | undefined; selectedId: number } | undefined {
     const { busy, isGrouping, parentId, selectedId } = options;
     if (selectedId == undefined || busy) {
-      return undefined;
+      return;
     }
     if (isGrouping && parentId == undefined) {
-      return undefined;
+      return;
     }
     return {
       parentId: duplicateParentIdFor(isGrouping, parentId),
@@ -110,7 +110,7 @@ const { ShowcaseDuplicateChoices, ShowcaseDuplicateParents } =
   ): void {
     const [preparedTreeQueryKey, setPreparedTreeQueryKey] = useState<
       string | undefined
-    >(undefined);
+    >();
     if (preparedTreeQueryKey === treeQueryKey) {
       return;
     }
@@ -176,7 +176,7 @@ const { ShowcaseDuplicateChoices, ShowcaseDuplicateParents } =
       [selectedId, setSelectedId] = useState<number | undefined>(() =>
         initialShowcaseId(showcases, isGrouping, source),
       ),
-      [parentId, setParentId] = useState<number | undefined>(undefined),
+      [parentId, setParentId] = useState<number | undefined>(),
       [tree, setTree] = useState<DuplicateTreeState>({
         choices: [],
         error: "",
@@ -186,7 +186,7 @@ const { ShowcaseDuplicateChoices, ShowcaseDuplicateParents } =
       treeQueryKey = chooseLazy(
         isGrouping && selectedId != undefined,
         () => `${selectedId}:${retryCount}`,
-        () => undefined,
+        (): undefined => {},
       );
 
     usePreparedTreeQuery(treeQueryKey, setTree, setParentId);
@@ -257,7 +257,7 @@ const { ShowcaseDuplicateChoices, ShowcaseDuplicateParents } =
           )?.name,
           resolvedOnClose = chooseLazy(
             busy,
-            () => undefined,
+            (): undefined => {},
             () => onClose,
           ),
           content = chooseLazy(

@@ -166,7 +166,7 @@ const { TableLoadErrorBody, TableLoadingBody } = tableLoadBodiesModule,
     }
 
     if (!container.loadError) {
-      return undefined;
+      return;
     }
 
     return (
@@ -184,7 +184,7 @@ const { TableLoadErrorBody, TableLoadingBody } = tableLoadBodiesModule,
     loadingNotes: boolean,
   ) {
     if (!loadingNotes && !container.loadError) {
-      return undefined;
+      return;
     }
 
     return <TableCardBody container={container} loadingNotes={loadingNotes} />;
@@ -243,7 +243,7 @@ const { TableLoadErrorBody, TableLoadingBody } = tableLoadBodiesModule,
       );
     }
 
-    return undefined;
+    return;
   },
   renderBulkBar = function renderBulkBar(
     bulk: BulkBarModel,
@@ -279,7 +279,7 @@ const { TableLoadErrorBody, TableLoadingBody } = tableLoadBodiesModule,
       );
     }
 
-    return undefined;
+    return;
   },
   resolveFooterSummary = function resolveFooterSummary(
     notesCount: number,

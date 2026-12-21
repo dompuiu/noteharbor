@@ -110,7 +110,7 @@ describe("withDisplayOrder", () => {
     expect.hasAssertions();
     expect(
       withDisplayOrder([
-        note(UNSET_DISPLAY_ORDER_NOTE_ID, undefined),
+        note(UNSET_DISPLAY_ORDER_NOTE_ID),
         note(ORDERED_NOTE_ID, EXISTING_DISPLAY_ORDER),
       ]).map((note) => note.display_order),
     ).toStrictEqual([1, 2]);
