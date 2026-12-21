@@ -2,7 +2,7 @@
 //
 // Each gate names the Git paths that trigger it, the `package.json` script to
 // Run, the tools it needs, and the message and fix hints printed on failure.
-// `scripts/run-pre-commit.js` reads this list, and `scripts/gates.test.js`
+// `scripts/run-pre-commit.js` reads this list, and `scripts/tests/gates.test.js`
 // Checks that the `package.json` scripts stay covered.
 //
 // Paths are Git pathspecs, matched by `git diff --cached`. A pathspec without a

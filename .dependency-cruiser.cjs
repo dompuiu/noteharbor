@@ -48,7 +48,7 @@ module.exports = {
       name: "app-does-not-import-tests",
       severity: "error",
       comment:
-        "Application code must not import a test file. Put shared helpers in src/test or a regular module.",
+        "Application code must not import a test file. Put shared helpers in tests/support or a regular module.",
       from: { path: `^${SRC}`, pathNot: TEST_FILE },
       to: { path: TEST_FILE },
     },

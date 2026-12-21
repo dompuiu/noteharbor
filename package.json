@@ -29,7 +29,7 @@
     "lint:editor:rust": "cargo fmt --all --check && node scripts/prepare-rust-gate.js && node scripts/cargo-gate.js clippy --workspace --all-targets -- -D warnings",
     "lint:editor:rust:deps": "cargo deny --offline check",
     "lint:editor:ui": "pnpm run lint:editor:ui:oxlint && pnpm run lint:editor:ui:tsc && pnpm run lint:editor:ui:arch && pnpm run lint:editor:ui:dead",
-    "lint:editor:ui:arch": "depcruise apps/editor/ui-react/src",
+    "lint:editor:ui:arch": "depcruise apps/editor/ui-react/src apps/editor/ui-react/tests",
     "lint:editor:ui:dead": "knip --workspace apps/editor/ui-react --use-tsconfig-files --no-config-hints",
     "lint:editor:ui:oxlint": "oxlint --type-aware apps/editor/ui-react",
     "lint:editor:ui:tsc": "pnpm --filter editor_ui_react run typecheck",
@@ -47,7 +47,7 @@
     "test:editor:ui": "pnpm --filter editor_ui_react run test",
     "test:editor:ui:cov": "node scripts/check-ui-cov.js",
     "test:editor:ui:cov:status": "node scripts/check-ui-cov.js --status",
-    "test:scripts": "node --test scripts/",
+    "test:scripts": "node --test scripts/tests/",
     "test:viewer": "cd apps/viewer/flutter && flutter test"
   },
   "devDependencies": {

@@ -9,7 +9,8 @@
     "**/.dart_tool/**",
     "**/*.test.ts",
     "**/*.test.tsx",
-    "**/test/**"
+    "**/test/**",
+    "**/tests/**"
   ],
   "reporters": ["console", "json"],
   "output": ".jscpd",

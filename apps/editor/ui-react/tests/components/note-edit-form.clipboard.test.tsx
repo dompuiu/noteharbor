@@ -1,0 +1,206 @@
+import { describe, expect, test, vi } from "vitest";
+import { render, screen, waitFor } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
+import NoteEditForm from "../../src/components/note-edit-form";
+import apiModule from "../../src/lib/api";
+import fixturesModule from "../support/fixtures";
+import runWithSetupModule from "../support/run-with-setup";
+import userEvent from "@testing-library/user-event";
+
+let { getNote, getNotes, getTags } = apiModule,
+  { makeNote } = fixturesModule,
+  setupTest = function setupTest(
+    registerCleanup: (cleanup: () => void) => void,
+  ): void {
+    registerCleanup(() => {
+      setClipboard(undefined);
+    });
+    vi.clearAllMocks();
+    vi.mocked(getNote).mockResolvedValue({ note: NOTE });
+    vi.mocked(getNotes).mockResolvedValue({ notes: [] });
+    vi.mocked(getTags).mockResolvedValue({ tags: [] });
+  };
+
+vi.mock("../../src/lib/api", () => ({
+  default: {
+    createNote: vi.fn(),
+    getNote: vi.fn(),
+    getNotes: vi.fn(),
+    getTags: vi.fn(),
+    moveNote: vi.fn(),
+    reorderNotes: vi.fn(),
+    scrapePreview: vi.fn(),
+    updateNote: vi.fn(),
+  },
+}));
+
+vi.mock("../../src/lib/collections", () => ({
+  default: {
+    useCollections: () => ({ collections: [] }),
+  },
+}));
+
+const NOTE = makeNote({
+    catalog_number: "Fr. 1",
+    denomination: "TWOTEST",
+    id: 2,
+    notes: "first note",
+    serial: "SER-1",
+    tags: [{ id: 1, name: "rare" }],
+  }),
+  setClipboard = function setClipboard(value: Partial<Clipboard> | undefined) {
+    Object.defineProperty(navigator, "clipboard", {
+      configurable: true,
+      value,
+    });
+  },
+  renderLoadedForm = async function renderLoadedForm() {
+    render(
+      <MemoryRouter>
+        <NoteEditForm noteId={2} selectedCollectionId={1} />
+      </MemoryRouter>,
+    );
+
+    await screen.findByLabelText("Denomination");
+  },
+  expectPastedDraft = async function expectPastedDraft() {
+    await waitFor(() => {
+      expect(screen.getByLabelText("Denomination")).toHaveValue("20 lei");
+    });
+
+    expect(screen.getByLabelText("Catalog #")).toHaveValue("Fr. 2");
+    expect(screen.getByLabelText("Serial")).toHaveValue("SER-2");
+    expect(screen.getByLabelText("Notes")).toHaveValue("pasted note");
+    expect(screen.getByText("silver")).toBeInTheDocument();
+  },
+  expectPastedDraftTags = function expectPastedDraftTags() {
+    expect(screen.getByText("proof")).toBeInTheDocument();
+    expect(screen.queryByText("rare")).not.toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  };
+
+describe("note editor clipboard actions", () => {
+  test("copies the current draft fields as a tab-separated row", async () => {
+    expect.hasAssertions();
+
+    await runWithSetupModule(setupTest, async () => {
+      const user = userEvent.setup(),
+        writeText = vi.fn().mockResolvedValue(undefined);
+      setClipboard({ writeText });
+      await renderLoadedForm();
+      {
+        const denomination = screen.getByLabelText("Denomination");
+        await user.clear(denomination);
+        await user.type(denomination, "20 lei");
+      }
+
+      await user.click(
+        screen.getByRole("button", { name: "Copy note details" }),
+      );
+
+      await waitFor(() => {
+        expect(writeText).toHaveBeenCalledWith(
+          [
+            "20 lei",
+            "",
+            "Fr. 1",
+            "",
+            "",
+            "",
+            "SER-1",
+            "",
+            "rare",
+            "first note",
+          ].join("\t"),
+        );
+      });
+    });
+  });
+
+  test("reports a clipboard write failure", async () => {
+    expect.hasAssertions();
+
+    await runWithSetupModule(setupTest, async () => {
+      const user = userEvent.setup();
+      setClipboard({
+        writeText: vi.fn().mockRejectedValue(new Error("denied")),
+      });
+      await renderLoadedForm();
+
+      await user.click(
+        screen.getByRole("button", { name: "Copy note details" }),
+      );
+
+      await expect(screen.findByRole("alert")).resolves.toHaveTextContent(
+        "Could not copy note details to clipboard.",
+      );
+    });
+  });
+
+  test("pastes details and tags into the draft", async () => {
+    expect.hasAssertions();
+
+    await runWithSetupModule(setupTest, async () => {
+      const row = [
+          "20 lei",
+          "1917",
+          "Fr. 2",
+          "PMG",
+          "66 EPQ",
+          "W",
+          "SER-2",
+          "https://example.test/note",
+          "silver, proof",
+          "pasted note",
+        ].join("\t"),
+        user = userEvent.setup();
+      setClipboard({ readText: vi.fn().mockResolvedValue(row) });
+      await renderLoadedForm();
+
+      await user.click(
+        screen.getByRole("button", { name: "Paste note details" }),
+      );
+
+      await expectPastedDraft();
+      expectPastedDraftTags();
+    });
+  });
+
+  test("reports clipboard text in the wrong format", async () => {
+    expect.hasAssertions();
+
+    await runWithSetupModule(setupTest, async () => {
+      const user = userEvent.setup();
+      setClipboard({ readText: vi.fn().mockResolvedValue("not a note row") });
+      await renderLoadedForm();
+
+      await user.click(
+        screen.getByRole("button", { name: "Paste note details" }),
+      );
+
+      await expect(screen.findByRole("alert")).resolves.toHaveTextContent(
+        "Clipboard does not contain note details in the expected format.",
+      );
+    });
+  });
+
+  test("reports an unreadable clipboard", async () => {
+    expect.hasAssertions();
+
+    await runWithSetupModule(setupTest, async () => {
+      const user = userEvent.setup();
+      setClipboard({
+        readText: vi.fn().mockRejectedValue(new Error("denied")),
+      });
+      await renderLoadedForm();
+
+      await user.click(
+        screen.getByRole("button", { name: "Paste note details" }),
+      );
+
+      await expect(screen.findByRole("alert")).resolves.toHaveTextContent(
+        "Could not read note details from clipboard.",
+      );
+    });
+  });
+});

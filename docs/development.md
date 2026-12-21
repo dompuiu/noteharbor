@@ -68,11 +68,11 @@ is missing.
 
 `pnpm lint:editor:ui:dead` runs Knip on the React app and fails on unused
 files, exports, types, and dependencies. `pnpm lint:editor:ui:arch` runs
-dependency-cruiser on `apps/editor/ui-react/src` with rules in
-`.dependency-cruiser.cjs`. It checks cycles, imports outside `src`, and layer
-boundaries, including type-only imports. The workspace uses TypeScript 7.1 or
-newer because dependency-cruiser reads the compiler API that TypeScript 7.0
-lacks.
+dependency-cruiser on `apps/editor/ui-react/src` and
+`apps/editor/ui-react/tests` with rules in `.dependency-cruiser.cjs`. It
+checks cycles, imports outside `src`, and layer boundaries, including
+type-only imports. The workspace uses TypeScript 7.1 or newer because
+dependency-cruiser reads the compiler API that TypeScript 7.0 lacks.
 
 `pnpm lint:docs` checks tracked Markdown with Oxfmt and markdownlint.
 `pnpm lint:docs -- --staged` checks staged Markdown blobs in the index.

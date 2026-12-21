@@ -67,8 +67,7 @@ export default defineConfig({
   },
   test: {
     coverage: {
-      // Test files exercise the app; they are not measured as app code.
-      exclude: ["src/**/*.test.{ts,tsx}"],
+      // Only app source under src is measured; tests live under tests.
       include: ["src/**/*.{ts,tsx}"],
       provider: "v8",
       reporter: ["json-summary"],
@@ -78,6 +77,6 @@ export default defineConfig({
     },
     environment: "jsdom",
     pool: "vmThreads",
-    setupFiles: "./src/test/setup.ts",
+    setupFiles: "./tests/support/setup.ts",
   },
 });

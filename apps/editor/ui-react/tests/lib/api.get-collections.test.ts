@@ -1,0 +1,63 @@
+import { describe, expect, test, vi } from "vitest";
+import apiModule from "../../src/lib/api";
+
+let { getCollections } = apiModule;
+
+const HTTP_OK = 200,
+  HTTP_REDIRECT = 300,
+  HTTP_INTERNAL_SERVER_ERROR = 500,
+  HTTP_SERVICE_UNAVAILABLE = 503,
+  stubFetch = function stubFetch(implementation: () => Promise<unknown>) {
+    vi.stubGlobal("fetch", vi.fn(implementation));
+  },
+  jsonResponse = function jsonResponse(status: number, body: unknown) {
+    return {
+      json: async () => body,
+      ok: status >= HTTP_OK && status < HTTP_REDIRECT,
+      status,
+    };
+  };
+
+// The shell reads its connection state from this load, so the reason it carries
+// On failure is what decides which connection error the user sees.
+describe("getCollections connection reason", () => {
+  test("flags an unreachable server when fetch rejects", async () => {
+    expect.hasAssertions();
+
+    stubFetch(() => Promise.reject(new Error("connection refused")));
+
+    await expect(getCollections()).rejects.toMatchObject({ reason: "server" });
+  });
+
+  test("flags a database outage from a 503", async () => {
+    expect.hasAssertions();
+
+    stubFetch(async () =>
+      jsonResponse(HTTP_SERVICE_UNAVAILABLE, {
+        error: "Database unavailable.",
+      }),
+    );
+
+    await expect(getCollections()).rejects.toMatchObject({
+      reason: "database",
+    });
+  });
+
+  test("flags any other failure as generic", async () => {
+    expect.hasAssertions();
+
+    stubFetch(async () =>
+      jsonResponse(HTTP_INTERNAL_SERVER_ERROR, { error: "boom" }),
+    );
+
+    await expect(getCollections()).rejects.toMatchObject({ reason: "generic" });
+  });
+
+  test("resolves the payload on success", async () => {
+    expect.hasAssertions();
+
+    stubFetch(async () => jsonResponse(HTTP_OK, { collections: [] }));
+
+    await expect(getCollections()).resolves.toStrictEqual({ collections: [] });
+  });
+});
