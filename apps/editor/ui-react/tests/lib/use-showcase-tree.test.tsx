@@ -17,11 +17,8 @@ const api = vi.hoisted(() => ({
     api.getShowcaseTree.mockResolvedValue({ nodes: [], showcase_id: 1 });
     api.getCategories.mockResolvedValue({ categories: [] });
     api.reorderNodes.mockResolvedValue({ nodes: [] });
-  };
-
-vi.mock("../../src/lib/api", () => ({ default: api }));
-
-let expectLoadedShowcaseTree = async function expectLoadedShowcaseTree(
+  },
+  expectLoadedShowcaseTree = async function expectLoadedShowcaseTree(
     node: ReturnType<typeof makeShowcaseNode>,
   ): Promise<void> {
     api.getShowcaseTree.mockResolvedValueOnce({
@@ -76,6 +73,8 @@ let expectLoadedShowcaseTree = async function expectLoadedShowcaseTree(
       });
     api.reorderNodes.mockRejectedValueOnce(new Error("reorder failed"));
   };
+
+vi.mock("../../src/lib/api", () => ({ default: api }));
 
 describe("useShowcaseTree loading", () => {
   test("stops loading without fetching for an invalid showcase id", async () => {

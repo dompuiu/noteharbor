@@ -4,9 +4,8 @@ import fixturesModule from "../support/fixtures";
 import runWithSetupModule from "../support/run-with-setup";
 import useTableShortcuts from "../../src/lib/use-table-shortcuts";
 
-let { makeCollection, makeNote } = fixturesModule;
-
-const MISSING_NOTE_ID = 99,
+const { makeCollection, makeNote } = fixturesModule,
+  MISSING_NOTE_ID = 99,
   makeOptions = function makeOptions(overrides: Record<string, unknown> = {}) {
     const note = makeNote({ id: 1 });
     return {

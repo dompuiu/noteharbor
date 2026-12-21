@@ -2,10 +2,9 @@ import { describe, expect, test, vi } from "vitest";
 import apiModule from "../../src/lib/api";
 import fixturesModule from "../support/fixtures";
 
-let { getAllNotes } = apiModule,
-  { makeCollection } = fixturesModule;
-
-const HTTP_OK_STATUS = 200,
+const { getAllNotes } = apiModule,
+  { makeCollection } = fixturesModule,
+  HTTP_OK_STATUS = 200,
   HTTP_REDIRECT_STATUS = 300,
   HTTP_INTERNAL_SERVER_ERROR_STATUS = 500,
   jsonResponse = function jsonResponse(status: number, body: unknown) {

@@ -30,11 +30,6 @@ import useShowcasePickerList from "../lib/use-showcase-picker-list";
 import useShowcasePickerModal from "../lib/use-showcase-picker-modal";
 import useShowcasePickerSelection from "../lib/use-showcase-picker-selection";
 
-let { applyPickerView, defaultPickerSortKey, pickerColumns } =
-    showcasePickerViewModule,
-  { getAllNotes } = apiModule,
-  { showcasePickerFields } = noteFieldsModule;
-
 // One picker surface for every "pick a library note" task: the Add dialog's
 // Notes tab, the standalone finder a catalog entry opens, and the Replace
 // Finder a card's menu opens. The Table filter bar sits over a virtualized
@@ -136,7 +131,11 @@ interface ShowcasePickerCloseButtonProps {
 
 type PickerSelection = ReturnType<typeof useShowcasePickerSelection>;
 
-const pickerAddErrorMessage = function pickerAddErrorMessage(
+const { applyPickerView, defaultPickerSortKey, pickerColumns } =
+    showcasePickerViewModule,
+  { getAllNotes } = apiModule,
+  { showcasePickerFields } = noteFieldsModule,
+  pickerAddErrorMessage = function pickerAddErrorMessage(
     error: unknown,
   ): string {
     if (error instanceof Error && error.message) {
@@ -521,11 +520,11 @@ const pickerAddErrorMessage = function pickerAddErrorMessage(
               listRef,
               resetKey,
               visible,
-            });
-          // A header click cycles the column: ascending, descending, then back to the
-          // Picker's default collection order. The chevron disappears in the last
-          // State, so "no arrow" always means "default order".
-          let toggleSort = function toggleSort(key: string): void {
+            }),
+            // A header click cycles the column: ascending, descending, then back to the
+            // Picker's default collection order. The chevron disappears in the last
+            // State, so "no arrow" always means "default order".
+            toggleSort = function toggleSort(key: string): void {
               if (sortKey !== key) {
                 setSortKey(key);
                 setSortDirection("asc");

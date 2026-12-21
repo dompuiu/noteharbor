@@ -31,7 +31,11 @@ import columnPickerModule from "./column-picker";
 import tableFilterChipsModule from "../lib/table-filter-chips";
 import type useNotesTable from "../lib/use-notes-table";
 
-let { computeFilterChipBudget, filterChipUnits } = tableFilterChipsModule,
+// The one notes table view: the card, its rail, the find bar, the virtualized
+// Surface and the footer. Both the Table screen and the All notes screen
+// Render this; they differ only in the controller data, the chrome above the
+// Card, and the status they report.
+const { computeFilterChipBudget, filterChipUnits } = tableFilterChipsModule,
   { ColumnPicker } = columnPickerModule,
   rowHeightEstimate = 45,
   tableGutterWidth = 14,
@@ -330,89 +334,84 @@ let { computeFilterChipBudget, filterChipUnits } = tableFilterChipsModule,
         {props.bulkBar}
       </>
     );
-  };
+  },
+  NotesTableView = function NotesTableView(props: NotesTableViewProps) {
+    const { body, showToolbar, table } = props,
+      railWidth = table.tableWidth ?? undefined,
+      compactRail = railWidth != undefined && railWidth <= compactRailWidth,
+      // The rail's chrome (field, find, controls) belongs to a loaded table; the
+      // Loading and failed states put their own body in the card instead.
+      railChrome = (showToolbar ?? true) && !body,
+      // The trailing cluster's own width decides whether the chips can share the
+      // Field's line or have to take one of their own. It changes with the
+      // Container query (words, icons, the one menu), so it is measured.
+      railActionsRef = useRef<HTMLDivElement | null>(null),
+      [railActionsWidth, setRailActionsWidth] = useState<number | undefined>(
+        undefined,
+      );
 
-// The one notes table view: the card, its rail, the find bar, the virtualized
-// Surface and the footer. Both the Table screen and the All notes screen
-// Render this; they differ only in the controller data, the chrome above the
-// Card, and the status they report.
-const NotesTableView = function NotesTableView(props: NotesTableViewProps) {
-  const { body, showToolbar, table } = props,
-    railWidth = table.tableWidth ?? undefined,
-    compactRail = railWidth != undefined && railWidth <= compactRailWidth,
-    // The rail's chrome (field, find, controls) belongs to a loaded table; the
-    // Loading and failed states put their own body in the card instead.
-    railChrome = (showToolbar ?? true) && !body,
-    // The trailing cluster's own width decides whether the chips can share the
-    // Field's line or have to take one of their own. It changes with the
-    // Container query (words, icons, the one menu), so it is measured.
-    railActionsRef = useRef<HTMLDivElement | null>(null),
-    [railActionsWidth, setRailActionsWidth] = useState<number | undefined>(
-      undefined,
-    );
+    useEffect(() => {
+      const node = railActionsRef.current;
 
-  useEffect(() => {
-    const node = railActionsRef.current;
-
-    if (!node || typeof ResizeObserver === "undefined") {
-      return;
-    }
-
-    {
-      const measure = () => {
-        const nextWidth = node.getBoundingClientRect().width;
-        setRailActionsWidth((current) => {
-          if (current === nextWidth) {
-            return current;
-          }
-          return nextWidth;
-        });
-      };
-
-      measure();
-      {
-        const observer = new ResizeObserver(measure);
-        observer.observe(node);
-        return () => observer.disconnect();
+      if (!node || typeof ResizeObserver === "undefined") {
+        return;
       }
-    }
-  }, [railChrome]);
 
-  // One unit per committed condition: the chips stay beside the field only
-  // While every one of them fits there. The first `+N` the inline line would
-  // Need sends them to their own row.
-  {
-    const { chipLayout, chipUnits } = resolveChipLayout(
-        props.filterBar.conditions,
-        railWidth,
-        railActionsWidth,
-      ),
-      extras: TableViewExtras = {
-        chipLayout,
-        chipUnits,
-        compactRail,
-        railChrome,
-      };
-    return (
-      <>
-        <TableCard
-          cardClassName={props.cardClassName ?? ""}
-          chipsOwnLine={extras.chipLayout.ownLine}
-          focusAnchorRef={props.focusAnchorRef}
-          onDragOver={props.onDragOver}
-          railActions={railActionsFor(props, extras)}
-          railActionsRef={railActionsRef}
-          railControls={railControlsFor(props, extras)}
-          shellRef={props.shellRef}
-          shortcuts={shortcutsFor(props)}
-        >
-          {props.body ?? <NotesTableSurface props={props} table={table} />}
-        </TableCard>
-        {footerContentFor(props)}
-      </>
-    );
-  }
-};
+      {
+        const measure = () => {
+          const nextWidth = node.getBoundingClientRect().width;
+          setRailActionsWidth((current) => {
+            if (current === nextWidth) {
+              return current;
+            }
+            return nextWidth;
+          });
+        };
+
+        measure();
+        {
+          const observer = new ResizeObserver(measure);
+          observer.observe(node);
+          return () => observer.disconnect();
+        }
+      }
+    }, [railChrome]);
+
+    // One unit per committed condition: the chips stay beside the field only
+    // While every one of them fits there. The first `+N` the inline line would
+    // Need sends them to their own row.
+    {
+      const { chipLayout, chipUnits } = resolveChipLayout(
+          props.filterBar.conditions,
+          railWidth,
+          railActionsWidth,
+        ),
+        extras: TableViewExtras = {
+          chipLayout,
+          chipUnits,
+          compactRail,
+          railChrome,
+        };
+      return (
+        <>
+          <TableCard
+            cardClassName={props.cardClassName ?? ""}
+            chipsOwnLine={extras.chipLayout.ownLine}
+            focusAnchorRef={props.focusAnchorRef}
+            onDragOver={props.onDragOver}
+            railActions={railActionsFor(props, extras)}
+            railActionsRef={railActionsRef}
+            railControls={railControlsFor(props, extras)}
+            shellRef={props.shellRef}
+            shortcuts={shortcutsFor(props)}
+          >
+            {props.body ?? <NotesTableSurface props={props} table={table} />}
+          </TableCard>
+          {footerContentFor(props)}
+        </>
+      );
+    }
+  };
 
 type NotesTableController = ReturnType<typeof useNotesTable>;
 

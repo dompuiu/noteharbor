@@ -11,38 +11,6 @@ import runWithSetupModule from "./support/run-with-setup";
 import showcasesModule from "../src/lib/showcases";
 import userEvent from "@testing-library/user-event";
 
-let {
-    getCategories,
-    getCollections,
-    getHealth,
-    getShowcaseTree,
-    getShowcases,
-    reorderNodes,
-  } = apiModule,
-  { makeCollection, makeImage, makeNote, makeShowcase, makeShowcaseNode } =
-    fixturesModule,
-  { CollectionsProvider } = collectionsModule,
-  { SHOWCASE_ROUTES } = routesModule,
-  { ShellContent } = appModule,
-  { ShowcasesProvider } = showcasesModule,
-  setupTest = function setupTest(): void {
-    vi.clearAllMocks();
-    localStorage.clear();
-    vi.mocked(getHealth).mockResolvedValue({ connected: true });
-    vi.mocked(getCollections).mockResolvedValue({
-      collections: [makeCollection({ id: 1, name: "Default" })],
-    });
-    vi.mocked(getShowcases).mockResolvedValue({
-      showcases: [makeShowcase({ id: 1, name: "My showcase" })],
-    });
-    vi.mocked(getCategories).mockResolvedValue({ categories: [] });
-    vi.mocked(getShowcaseTree).mockResolvedValue({
-      nodes: [summerTree()],
-      showcase_id: 1,
-    });
-    vi.mocked(reorderNodes).mockResolvedValue({ nodes: [] });
-  };
-
 // A showcase is one editable canvas now: dragging a cell reorders it and
 // Persists immediately. These tests observe the API call and the on-screen
 // Order a drag leaves behind.
@@ -87,7 +55,38 @@ vi.mock("../src/components/note-edit-form", () => ({
   default: () => <div>Note editor screen</div>,
 }));
 
-const CATEGORY_NODE_ID = 10,
+const {
+    getCategories,
+    getCollections,
+    getHealth,
+    getShowcaseTree,
+    getShowcases,
+    reorderNodes,
+  } = apiModule,
+  { makeCollection, makeImage, makeNote, makeShowcase, makeShowcaseNode } =
+    fixturesModule,
+  { CollectionsProvider } = collectionsModule,
+  { SHOWCASE_ROUTES } = routesModule,
+  { ShellContent } = appModule,
+  { ShowcasesProvider } = showcasesModule,
+  setupTest = function setupTest(): void {
+    vi.clearAllMocks();
+    localStorage.clear();
+    vi.mocked(getHealth).mockResolvedValue({ connected: true });
+    vi.mocked(getCollections).mockResolvedValue({
+      collections: [makeCollection({ id: 1, name: "Default" })],
+    });
+    vi.mocked(getShowcases).mockResolvedValue({
+      showcases: [makeShowcase({ id: 1, name: "My showcase" })],
+    });
+    vi.mocked(getCategories).mockResolvedValue({ categories: [] });
+    vi.mocked(getShowcaseTree).mockResolvedValue({
+      nodes: [summerTree()],
+      showcase_id: 1,
+    });
+    vi.mocked(reorderNodes).mockResolvedValue({ nodes: [] });
+  },
+  CATEGORY_NODE_ID = 10,
   FIRST_NOTE_NODE_ID = 11,
   SECOND_NOTE_NODE_ID = 12,
   GROUPING_NODE_ID = 20,

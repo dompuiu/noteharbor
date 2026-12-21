@@ -18,95 +18,98 @@ interface FilterFieldMenuProps {
 // Type scale and selected state match the rest of the toolbar. The shared
 // Popover shell owns Escape, dismissal and positioning, and menuNavigation
 // Owns the roving focus; this file picks which items the traversal walks.
-let FilterFieldChevron = function FilterFieldChevron() {
-  return (
-    <svg
-      aria-hidden="true"
-      fill="none"
-      focusable="false"
-      stroke="currentColor"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      strokeWidth="2.4"
-      viewBox="0 0 24 24"
-    >
-      <path d="m6 9 6 6 6-6" />
-    </svg>
-  );
-};
+const FilterFieldChevron = function FilterFieldChevron() {
+    return (
+      <svg
+        aria-hidden="true"
+        fill="none"
+        focusable="false"
+        stroke="currentColor"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeWidth="2.4"
+        viewBox="0 0 24 24"
+      >
+        <path d="m6 9 6 6 6-6" />
+      </svg>
+    );
+  },
+  FilterFieldMenu = function FilterFieldMenu({
+    onChange,
+    options,
+    popoverClassName = "",
+    value,
+  }: FilterFieldMenuProps) {
+    const current = options.find((option) => option.key === value);
 
-const FilterFieldMenu = function FilterFieldMenu({
-  onChange,
-  options,
-  popoverClassName = "",
-  value,
-}: FilterFieldMenuProps) {
-  const current = options.find((option) => option.key === value);
-
-  let resolvedClassName;
-  if (popoverClassName) {
-    resolvedClassName = ` ${popoverClassName}`;
-  } else {
-    resolvedClassName = "";
-  }
-  return (
-    <AnchoredPopover
-      className={`table-filter-menu${resolvedClassName}`}
-      // Land keyboard focus on the checked field, so arrows move from the
-      // Current choice rather than the top of the list.
-      initialFocus={(panel) =>
-        panel.querySelector('[role="menuitemradio"][aria-checked="true"]') ??
-        undefined
-      }
-      panelLabel="Filter field"
-      onKeyDown={(event, panel) =>
-        handleMenuNavigation(event.nativeEvent, panel, '[role="menuitemradio"]')
-      }
-      renderTrigger={({ open, triggerProps }) => {
-        let resolvedClassName;
-        if (open) {
-          resolvedClassName = " table-filter-field--open";
-        } else {
-          resolvedClassName = "";
+    let resolvedClassName;
+    if (popoverClassName) {
+      resolvedClassName = ` ${popoverClassName}`;
+    } else {
+      resolvedClassName = "";
+    }
+    return (
+      <AnchoredPopover
+        className={`table-filter-menu${resolvedClassName}`}
+        // Land keyboard focus on the checked field, so arrows move from the
+        // Current choice rather than the top of the list.
+        initialFocus={(panel) =>
+          panel.querySelector('[role="menuitemradio"][aria-checked="true"]') ??
+          undefined
         }
-        return (
-          <button
-            {...triggerProps}
-            aria-label={`Filter field: ${current?.label ?? "All fields"}`}
-            className={`table-filter-field${resolvedClassName}`}
-            type="button"
-          >
-            <span className="table-filter-field-label">
-              {current?.label ?? "All fields"}
-            </span>
-            <FilterFieldChevron />
-          </button>
-        );
-      }}
-      role="menu"
-    >
-      {({ close }) => (
-        <>
-          <p className="table-filter-menu-heading">Filter field</p>
-          {options.map((option) => (
+        panelLabel="Filter field"
+        onKeyDown={(event, panel) =>
+          handleMenuNavigation(
+            event.nativeEvent,
+            panel,
+            '[role="menuitemradio"]',
+          )
+        }
+        renderTrigger={({ open, triggerProps }) => {
+          let resolvedClassName;
+          if (open) {
+            resolvedClassName = " table-filter-field--open";
+          } else {
+            resolvedClassName = "";
+          }
+          return (
             <button
-              aria-checked={option.key === value}
-              className="table-filter-menu-item"
-              key={option.key}
-              onClick={() => {
-                close();
-                onChange(option.key);
-              }}
-              role="menuitemradio"
+              {...triggerProps}
+              aria-label={`Filter field: ${current?.label ?? "All fields"}`}
+              className={`table-filter-field${resolvedClassName}`}
               type="button"
             >
-              {option.label}
+              <span className="table-filter-field-label">
+                {current?.label ?? "All fields"}
+              </span>
+              <FilterFieldChevron />
             </button>
-          ))}
-        </>
-      )}
-    </AnchoredPopover>
-  );
-};
+          );
+        }}
+        role="menu"
+      >
+        {({ close }) => (
+          <>
+            <p className="table-filter-menu-heading">Filter field</p>
+            {options.map((option) => (
+              <button
+                aria-checked={option.key === value}
+                className="table-filter-menu-item"
+                key={option.key}
+                onClick={() => {
+                  close();
+                  onChange(option.key);
+                }}
+                role="menuitemradio"
+                type="button"
+              >
+                {option.label}
+              </button>
+            ))}
+          </>
+        )}
+      </AnchoredPopover>
+    );
+  };
 
 export default FilterFieldMenu;

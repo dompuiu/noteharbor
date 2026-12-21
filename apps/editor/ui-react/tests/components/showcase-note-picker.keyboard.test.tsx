@@ -9,16 +9,15 @@ import fixturesModule from "../support/fixtures";
 import runWithSetupModule from "../support/run-with-setup";
 import userEvent from "@testing-library/user-event";
 
-let { makeCollection, makeNote, makeShowcaseNode } = fixturesModule,
-  { getAllNotes } = apiModule;
-
 vi.mock("../../src/lib/api", () => ({
   default: {
     getAllNotes: vi.fn(),
   },
 }));
 
-const note = function note(id: number, overrides: Partial<Note> = {}): Note {
+const { makeCollection, makeNote, makeShowcaseNode } = fixturesModule,
+  { getAllNotes } = apiModule,
+  note = function note(id: number, overrides: Partial<Note> = {}): Note {
     return makeNote({
       catalog_number: `M${id}`,
       collection_name: "Kingdom",
@@ -81,7 +80,7 @@ const note = function note(id: number, overrides: Partial<Note> = {}): Note {
       notes: [note(1), note(2), note(THIRD_NOTE_ID)],
     });
     const user = userEvent.setup();
-    let region: HTMLElement, boxes: HTMLElement[];
+
     render(
       <MemoryRouter>
         <ShowcaseNotePicker
@@ -99,9 +98,12 @@ const note = function note(id: number, overrides: Partial<Note> = {}): Note {
         />
       </MemoryRouter>,
     );
-    region = await screen.findByRole("region", { name: "Add notes" });
-    boxes = findPickerBoxes(region);
-    return { boxes, region, user };
+    {
+      const region = await screen.findByRole("region", { name: "Add notes" }),
+        boxes = findPickerBoxes(region);
+
+      return { boxes, region, user };
+    }
   },
   openReplaceDialog = async function openReplaceDialog(onClose: () => void) {
     renderPicker({

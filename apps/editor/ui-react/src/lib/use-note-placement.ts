@@ -5,10 +5,6 @@ import apiModule from "./api";
 import chooseLazy from "./choose-lazy";
 import errorsModule from "./errors";
 
-let { getNotes, getTags } = apiModule,
-  { isCollectionId, needsPositionReference } = noteFormModule,
-  { errorMessage } = errorsModule;
-
 interface UseNotePlacementOptions {
   collections: Collection[];
   initialPositionMode: PositionMode;
@@ -20,292 +16,298 @@ interface UseNotePlacementOptions {
   setSuggestions: (tags: string[]) => void;
 }
 
-const useNotePlacement = function useNotePlacement({
-  collections,
-  initialPositionMode,
-  initialPositionReferenceId,
-  isCreateMode,
-  noteId,
-  selectedCollectionId,
-  setError,
-  setSuggestions,
-}: UseNotePlacementOptions) {
-  const [positionMode, setPositionMode] = useState<PositionMode>(
-      chooseLazy(
-        noteId,
-        () => "keep",
-        () => initialPositionMode,
-      ),
-    ),
-    [positionReferenceId, setPositionReferenceId] = useState<
-      number | undefined
-    >(
-      chooseLazy(
-        noteId,
-        () => undefined,
-        () => initialPositionReferenceId,
-      ),
-    ),
-    [destinationCollectionId, setDestinationCollectionId] = useState<
-      number | undefined
-    >(selectedCollectionId),
-    [showCollectionAfterSave, setShowCollectionAfterSave] = useState(true),
-    [allNotes, setAllNotes] = useState<Note[]>([]),
-    [destinationNotesOverride, setDestinationNotesOverride] = useState<
-      Note[] | undefined
-    >(undefined),
-    [destinationNotesLoading, setDestinationNotesLoading] = useState(false),
-    [destinationNotesError, setDestinationNotesError] = useState(""),
-    destinationRequestRef = useRef(0),
-    sourceCollectionSelected = Number.isInteger(selectedCollectionId);
-
-  useEffect(() => {
-    destinationRequestRef.current += 1;
-  }, [
+const { getNotes, getTags } = apiModule,
+  { isCollectionId, needsPositionReference } = noteFormModule,
+  { errorMessage } = errorsModule,
+  useNotePlacement = function useNotePlacement({
+    collections,
     initialPositionMode,
     initialPositionReferenceId,
+    isCreateMode,
     noteId,
     selectedCollectionId,
-  ]);
+    setError,
+    setSuggestions,
+  }: UseNotePlacementOptions) {
+    const [positionMode, setPositionMode] = useState<PositionMode>(
+        chooseLazy(
+          noteId,
+          () => "keep",
+          () => initialPositionMode,
+        ),
+      ),
+      [positionReferenceId, setPositionReferenceId] = useState<
+        number | undefined
+      >(
+        chooseLazy(
+          noteId,
+          () => undefined,
+          () => initialPositionReferenceId,
+        ),
+      ),
+      [destinationCollectionId, setDestinationCollectionId] = useState<
+        number | undefined
+      >(selectedCollectionId),
+      [showCollectionAfterSave, setShowCollectionAfterSave] = useState(true),
+      [allNotes, setAllNotes] = useState<Note[]>([]),
+      [destinationNotesOverride, setDestinationNotesOverride] = useState<
+        Note[] | undefined
+      >(undefined),
+      [destinationNotesLoading, setDestinationNotesLoading] = useState(false),
+      [destinationNotesError, setDestinationNotesError] = useState(""),
+      destinationRequestRef = useRef(0),
+      sourceCollectionSelected = Number.isInteger(selectedCollectionId);
 
-  {
-    const captionCollectionFor = function captionCollectionFor(options: {
-        collections: Collection[];
-        isCreateMode: boolean;
-        selectedCollectionId: number | undefined;
-        targetCollection: Collection | undefined;
-      }): Collection | undefined {
-        const {
+    useEffect(() => {
+      destinationRequestRef.current += 1;
+    }, [
+      initialPositionMode,
+      initialPositionReferenceId,
+      noteId,
+      selectedCollectionId,
+    ]);
+
+    {
+      const captionCollectionFor = function captionCollectionFor(options: {
+          collections: Collection[];
+          isCreateMode: boolean;
+          selectedCollectionId: number | undefined;
+          targetCollection: Collection | undefined;
+        }): Collection | undefined {
+          const {
+            collections,
+            isCreateMode,
+            selectedCollectionId,
+            targetCollection,
+          } = options;
+          if (isCreateMode) {
+            return targetCollection;
+          }
+          return (
+            collections.find(
+              (collection) => collection.id === selectedCollectionId,
+            ) ?? undefined
+          );
+        },
+        loadDestinationCollection =
+          function loadDestinationCollection(options: {
+            destinationRequestRef: { current: number };
+            nextCollectionId: number;
+            requestId: number;
+            setDestinationNotesError: (message: string) => void;
+            setDestinationNotesLoading: (loading: boolean) => void;
+            setDestinationNotesOverride: (notes: Note[] | undefined) => void;
+            setError: (message: string) => void;
+            setSuggestions: (tags: string[]) => void;
+            sourceCollectionSelected: boolean;
+          }): void {
+            const {
+                destinationRequestRef,
+                nextCollectionId,
+                requestId,
+                setDestinationNotesError,
+                setDestinationNotesLoading,
+                setDestinationNotesOverride,
+                setError,
+                setSuggestions,
+                sourceCollectionSelected,
+              } = options,
+              isCurrentRequest = (): boolean =>
+                destinationRequestRef.current === requestId;
+
+            setDestinationNotesOverride([]);
+            setDestinationNotesLoading(true);
+            setDestinationNotesError("");
+
+            getNotes(nextCollectionId)
+              .then((payload) => {
+                if (!isCurrentRequest()) {
+                  return;
+                }
+                setDestinationNotesOverride(payload.notes);
+              })
+              .catch((fetchError: unknown) => {
+                if (!isCurrentRequest()) {
+                  return;
+                }
+                setDestinationNotesError(
+                  "Could not load this collection’s notes.",
+                );
+                setError(errorMessage(fetchError));
+              })
+              .finally(() => {
+                if (!isCurrentRequest()) {
+                  return;
+                }
+                setDestinationNotesLoading(false);
+              });
+
+            if (sourceCollectionSelected) {
+              return;
+            }
+
+            getTags(nextCollectionId)
+              .then((payload) => {
+                if (!isCurrentRequest()) {
+                  return;
+                }
+                setSuggestions(payload.tags.map((tag) => tag.name));
+              })
+              .catch(() => {
+                // A missing suggestion list never blocks the save.
+              });
+          },
+        restoreSameCollectionPlacement =
+          function restoreSameCollectionPlacement(options: {
+            initialPositionMode: PositionMode;
+            isCreateMode: boolean;
+            setDestinationNotesError: (message: string) => void;
+            setDestinationNotesLoading: (loading: boolean) => void;
+            setDestinationNotesOverride: (notes: Note[] | undefined) => void;
+          }): PositionMode {
+            const {
+              initialPositionMode,
+              isCreateMode,
+              setDestinationNotesError,
+              setDestinationNotesLoading,
+              setDestinationNotesOverride,
+            } = options;
+
+            setDestinationNotesOverride(undefined);
+            setDestinationNotesLoading(false);
+            setDestinationNotesError("");
+            if (isCreateMode) {
+              return initialPositionMode;
+            }
+            return "keep";
+          },
+        initialPlacementState = function initialPlacementState(
+          placementNoteId: number | string | undefined,
+          placementInitialPositionMode: PositionMode,
+          placementInitialPositionReferenceId: number | undefined,
+        ): {
+          positionMode: PositionMode;
+          positionReferenceId: number | undefined;
+        } {
+          if (placementNoteId) {
+            return { positionMode: "keep", positionReferenceId: undefined };
+          }
+          return {
+            positionMode: placementInitialPositionMode,
+            positionReferenceId: placementInitialPositionReferenceId,
+          };
+        },
+        positionNeedsReference = needsPositionReference(positionMode),
+        positionInvalid =
+          positionNeedsReference && positionReferenceId == undefined,
+        movingToDifferentCollection =
+          !isCreateMode && destinationCollectionId !== selectedCollectionId,
+        targetCollectionId = destinationCollectionId ?? selectedCollectionId,
+        hasTargetCollection = isCollectionId(targetCollectionId),
+        targetCollection =
+          collections.find(
+            (collection) => collection.id === targetCollectionId,
+          ) ?? undefined,
+        captionCollection = captionCollectionFor({
           collections,
           isCreateMode,
           selectedCollectionId,
           targetCollection,
-        } = options;
-        if (isCreateMode) {
-          return targetCollection;
-        }
-        return (
-          collections.find(
-            (collection) => collection.id === selectedCollectionId,
-          ) ?? undefined
-        );
-      },
-      loadDestinationCollection = function loadDestinationCollection(options: {
-        destinationRequestRef: { current: number };
-        nextCollectionId: number;
-        requestId: number;
-        setDestinationNotesError: (message: string) => void;
-        setDestinationNotesLoading: (loading: boolean) => void;
-        setDestinationNotesOverride: (notes: Note[] | undefined) => void;
-        setError: (message: string) => void;
-        setSuggestions: (tags: string[]) => void;
-        sourceCollectionSelected: boolean;
-      }): void {
-        const {
-            destinationRequestRef,
-            nextCollectionId,
-            requestId,
-            setDestinationNotesError,
-            setDestinationNotesLoading,
-            setDestinationNotesOverride,
-            setError,
-            setSuggestions,
-            sourceCollectionSelected,
-          } = options,
-          isCurrentRequest = (): boolean =>
-            destinationRequestRef.current === requestId;
+        }),
+        // While moving to a different collection, the position picker reflects that
+        // Collection's notes instead of the ones the form originally loaded.
+        positionSourceNotes = destinationNotesOverride ?? allNotes,
+        // Notes other than the one being edited — used for both the visibility guard
+        // And the picker list.
+        otherNotes = positionSourceNotes.filter(
+          (note) => note.id !== Number(noteId),
+        ),
+        destinationDiffers = targetCollectionId !== selectedCollectionId,
+        handleDestinationCollectionChange =
+          function handleDestinationCollectionChange(
+            rawCollectionId: string | number,
+          ): void {
+            const nextCollectionId = Number(rawCollectionId),
+              requestId = ++destinationRequestRef.current;
 
-        setDestinationNotesOverride([]);
-        setDestinationNotesLoading(true);
-        setDestinationNotesError("");
+            setDestinationCollectionId(nextCollectionId);
+            setPositionReferenceId(undefined);
+            setPositionMode("end");
 
-        getNotes(nextCollectionId)
-          .then((payload) => {
-            if (!isCurrentRequest()) {
+            if (nextCollectionId === selectedCollectionId) {
+              setPositionMode(
+                restoreSameCollectionPlacement({
+                  initialPositionMode,
+                  isCreateMode,
+                  setDestinationNotesError,
+                  setDestinationNotesLoading,
+                  setDestinationNotesOverride,
+                }),
+              );
               return;
             }
-            setDestinationNotesOverride(payload.notes);
-          })
-          .catch((fetchError: unknown) => {
-            if (!isCurrentRequest()) {
-              return;
-            }
-            setDestinationNotesError("Could not load this collection’s notes.");
-            setError(errorMessage(fetchError));
-          })
-          .finally(() => {
-            if (!isCurrentRequest()) {
-              return;
-            }
-            setDestinationNotesLoading(false);
-          });
 
-        if (sourceCollectionSelected) {
-          return;
-        }
-
-        getTags(nextCollectionId)
-          .then((payload) => {
-            if (!isCurrentRequest()) {
-              return;
-            }
-            setSuggestions(payload.tags.map((tag) => tag.name));
-          })
-          .catch(() => {
-            // A missing suggestion list never blocks the save.
-          });
-      },
-      restoreSameCollectionPlacement =
-        function restoreSameCollectionPlacement(options: {
-          initialPositionMode: PositionMode;
-          isCreateMode: boolean;
-          setDestinationNotesError: (message: string) => void;
-          setDestinationNotesLoading: (loading: boolean) => void;
-          setDestinationNotesOverride: (notes: Note[] | undefined) => void;
-        }): PositionMode {
+            // The picker must not fall back to the notes the form started with while
+            // The destination's own list loads: those belong to another collection.
+            loadDestinationCollection({
+              destinationRequestRef,
+              nextCollectionId,
+              requestId,
+              setDestinationNotesError,
+              setDestinationNotesLoading,
+              setDestinationNotesOverride,
+              setError,
+              setSuggestions,
+              sourceCollectionSelected,
+            });
+          },
+        handlePositionModeChange = function handlePositionModeChange(
+          mode: PositionMode,
+        ): void {
+          setPositionMode(mode);
+          setPositionReferenceId(undefined);
+        },
+        reset = function reset(): void {
           const {
+            positionMode: resetPositionMode,
+            positionReferenceId: resetPositionReferenceId,
+          } = initialPlacementState(
+            noteId,
             initialPositionMode,
-            isCreateMode,
-            setDestinationNotesError,
-            setDestinationNotesLoading,
-            setDestinationNotesOverride,
-          } = options;
-
+            initialPositionReferenceId,
+          );
+          setPositionMode(resetPositionMode);
+          setPositionReferenceId(resetPositionReferenceId);
+          setDestinationCollectionId(selectedCollectionId);
           setDestinationNotesOverride(undefined);
           setDestinationNotesLoading(false);
           setDestinationNotesError("");
-          if (isCreateMode) {
-            return initialPositionMode;
-          }
-          return "keep";
-        },
-      initialPlacementState = function initialPlacementState(
-        placementNoteId: number | string | undefined,
-        placementInitialPositionMode: PositionMode,
-        placementInitialPositionReferenceId: number | undefined,
-      ): {
-        positionMode: PositionMode;
-        positionReferenceId: number | undefined;
-      } {
-        if (placementNoteId) {
-          return { positionMode: "keep", positionReferenceId: undefined };
-        }
-        return {
-          positionMode: placementInitialPositionMode,
-          positionReferenceId: placementInitialPositionReferenceId,
+          setShowCollectionAfterSave(true);
         };
-      },
-      positionNeedsReference = needsPositionReference(positionMode),
-      positionInvalid =
-        positionNeedsReference && positionReferenceId == undefined,
-      movingToDifferentCollection =
-        !isCreateMode && destinationCollectionId !== selectedCollectionId,
-      targetCollectionId = destinationCollectionId ?? selectedCollectionId,
-      hasTargetCollection = isCollectionId(targetCollectionId),
-      targetCollection =
-        collections.find(
-          (collection) => collection.id === targetCollectionId,
-        ) ?? undefined,
-      captionCollection = captionCollectionFor({
-        collections,
-        isCreateMode,
-        selectedCollectionId,
+
+      return {
+        captionCollection,
+        destinationCollectionId,
+        destinationDiffers,
+        destinationNotesError,
+        destinationNotesLoading,
+        handleDestinationCollectionChange,
+        handlePositionModeChange,
+        hasTargetCollection,
+        movingToDifferentCollection,
+        otherNotes,
+        positionInvalid,
+        positionMode,
+        positionReferenceId,
+        reset,
+        setAllNotes,
+        setPositionReferenceId,
+        setShowCollectionAfterSave,
+        showCollectionAfterSave,
         targetCollection,
-      }),
-      // While moving to a different collection, the position picker reflects that
-      // Collection's notes instead of the ones the form originally loaded.
-      positionSourceNotes = destinationNotesOverride ?? allNotes,
-      // Notes other than the one being edited — used for both the visibility guard
-      // And the picker list.
-      otherNotes = positionSourceNotes.filter(
-        (note) => note.id !== Number(noteId),
-      ),
-      destinationDiffers = targetCollectionId !== selectedCollectionId,
-      handleDestinationCollectionChange =
-        function handleDestinationCollectionChange(
-          rawCollectionId: string | number,
-        ): void {
-          const nextCollectionId = Number(rawCollectionId),
-            requestId = ++destinationRequestRef.current;
-
-          setDestinationCollectionId(nextCollectionId);
-          setPositionReferenceId(undefined);
-          setPositionMode("end");
-
-          if (nextCollectionId === selectedCollectionId) {
-            setPositionMode(
-              restoreSameCollectionPlacement({
-                initialPositionMode,
-                isCreateMode,
-                setDestinationNotesError,
-                setDestinationNotesLoading,
-                setDestinationNotesOverride,
-              }),
-            );
-            return;
-          }
-
-          // The picker must not fall back to the notes the form started with while
-          // The destination's own list loads: those belong to another collection.
-          loadDestinationCollection({
-            destinationRequestRef,
-            nextCollectionId,
-            requestId,
-            setDestinationNotesError,
-            setDestinationNotesLoading,
-            setDestinationNotesOverride,
-            setError,
-            setSuggestions,
-            sourceCollectionSelected,
-          });
-        },
-      handlePositionModeChange = function handlePositionModeChange(
-        mode: PositionMode,
-      ): void {
-        setPositionMode(mode);
-        setPositionReferenceId(undefined);
-      },
-      reset = function reset(): void {
-        const {
-          positionMode: resetPositionMode,
-          positionReferenceId: resetPositionReferenceId,
-        } = initialPlacementState(
-          noteId,
-          initialPositionMode,
-          initialPositionReferenceId,
-        );
-        setPositionMode(resetPositionMode);
-        setPositionReferenceId(resetPositionReferenceId);
-        setDestinationCollectionId(selectedCollectionId);
-        setDestinationNotesOverride(undefined);
-        setDestinationNotesLoading(false);
-        setDestinationNotesError("");
-        setShowCollectionAfterSave(true);
+        targetCollectionId,
       };
-
-    return {
-      captionCollection,
-      destinationCollectionId,
-      destinationDiffers,
-      destinationNotesError,
-      destinationNotesLoading,
-      handleDestinationCollectionChange,
-      handlePositionModeChange,
-      hasTargetCollection,
-      movingToDifferentCollection,
-      otherNotes,
-      positionInvalid,
-      positionMode,
-      positionReferenceId,
-      reset,
-      setAllNotes,
-      setPositionReferenceId,
-      setShowCollectionAfterSave,
-      showCollectionAfterSave,
-      targetCollection,
-      targetCollectionId,
-    };
-  }
-};
+    }
+  };
 
 export default useNotePlacement;

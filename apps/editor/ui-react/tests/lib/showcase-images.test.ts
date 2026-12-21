@@ -2,29 +2,28 @@ import { describe, expect, test } from "vitest";
 import fixturesModule from "../support/fixtures";
 import showcaseImagesModule from "../../src/lib/showcase-images";
 
-let {
+const {
     firstAvailableNoteImage,
     pickBackImage,
     pickNoteImage,
     versionedImagePath,
   } = showcaseImagesModule,
-  { makeImage, makeNote } = fixturesModule;
-
-const note = makeNote({
-  images: [
-    makeImage({
-      localPath: "/api/images/notes/1/front.jpg",
-      type: "front",
-      variant: "full",
-    }),
-    makeImage({
-      localPath: "/api/images/notes/1/front-thumb.jpg",
-      type: "front",
-      variant: "thumbnail",
-    }),
-  ],
-  updated_at: "rev-1",
-});
+  { makeImage, makeNote } = fixturesModule,
+  note = makeNote({
+    images: [
+      makeImage({
+        localPath: "/api/images/notes/1/front.jpg",
+        type: "front",
+        variant: "full",
+      }),
+      makeImage({
+        localPath: "/api/images/notes/1/front-thumb.jpg",
+        type: "front",
+        variant: "thumbnail",
+      }),
+    ],
+    updated_at: "rev-1",
+  });
 
 describe("versionedImagePath", () => {
   test("appends the note version to cache-bust", () => {

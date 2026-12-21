@@ -1,22 +1,21 @@
 import { describe, expect, test } from "vitest";
 import sidebarKeysModule from "../../src/lib/sidebar-keys";
 
-let { shiftArrowDirection, shouldIgnoreSidebarKey, sidebarKeyCommand } =
-  sidebarKeysModule;
-
-const key = function key(
-  keyName: string,
-  modifiers: Partial<Pick<KeyboardEvent, "shiftKey" | "metaKey">> = {},
-): KeyboardEvent {
-  return {
-    altKey: false,
-    ctrlKey: false,
-    key: keyName,
-    metaKey: false,
-    shiftKey: false,
-    ...modifiers,
-  } as KeyboardEvent;
-};
+const { shiftArrowDirection, shouldIgnoreSidebarKey, sidebarKeyCommand } =
+    sidebarKeysModule,
+  key = function key(
+    keyName: string,
+    modifiers: Partial<Pick<KeyboardEvent, "shiftKey" | "metaKey">> = {},
+  ): KeyboardEvent {
+    return {
+      altKey: false,
+      ctrlKey: false,
+      key: keyName,
+      metaKey: false,
+      shiftKey: false,
+      ...modifiers,
+    } as KeyboardEvent;
+  };
 
 describe("shouldIgnoreSidebarKey", () => {
   test("ignores shortcuts the browser or the page owns", () => {

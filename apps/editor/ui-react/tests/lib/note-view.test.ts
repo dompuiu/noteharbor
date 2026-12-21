@@ -5,12 +5,11 @@ import noteViewModule from "../../src/lib/note-view";
 import tableColumnsModule from "../../src/lib/table-columns";
 import tableFiltersModule from "../../src/lib/table-filters";
 
-let { applyNoteView, sortNotesBySort } = noteViewModule,
+const { applyNoteView, sortNotesBySort } = noteViewModule,
   { dataColumns } = tableColumnsModule,
   { makeCondition } = tableFiltersModule,
-  { makeNote } = fixturesModule;
-
-const THIRD_NOTE_ID = 3,
+  { makeNote } = fixturesModule,
+  THIRD_NOTE_ID = 3,
   FOURTH_NOTE_ID = 4,
   FIFTH_NOTE_ID = 5,
   SIXTH_NOTE_ID = 6,

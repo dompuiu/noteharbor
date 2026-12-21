@@ -7,13 +7,6 @@ import scrollIntoViewIfSupported from "./scroll-into-view";
 
 type ListboxArrowKey = "ArrowDown" | "ArrowUp";
 
-let arrowStep = function arrowStep(key: string): -1 | 1 {
-  if (key === "ArrowDown") {
-    return 1;
-  }
-  return -1;
-};
-
 interface UseListboxNavigationOptions {
   // Number of options the open list paints.
   optionCount: number;
@@ -45,143 +38,149 @@ interface ListboxNavigation {
 // Escape dismisses the list, and Tab closes it behind the focus move. The
 // Caller keeps the keys around the map — the tag field's Backspace and comma,
 // The filter's Shift+Enter and its row hand-off — and its own Enter fallback.
-const useListboxNavigation = function useListboxNavigation({
-  optionCount,
-  highlighted,
-  setHighlighted,
-  isOpen,
-  closedArrow = "openAtValue",
-  homeEnd = false,
-  onOpen,
-  onPick,
-  onEscape,
-  onTab,
-}: UseListboxNavigationOptions): ListboxNavigation {
-  const opensOn = function opensOn(key: ListboxArrowKey): boolean {
-      return closedArrow !== "downOnly" || key === "ArrowDown";
-    },
-    move = function move(step: -1 | 1): void {
-      if (!optionCount) {
-        return;
-      }
-
-      setHighlighted((current) => {
-        if (current < 0) {
-          if (step > 0) {
-            return 0;
-          }
-          return optionCount - 1;
+const arrowStep = function arrowStep(key: string): -1 | 1 {
+    if (key === "ArrowDown") {
+      return 1;
+    }
+    return -1;
+  },
+  useListboxNavigation = function useListboxNavigation({
+    optionCount,
+    highlighted,
+    setHighlighted,
+    isOpen,
+    closedArrow = "openAtValue",
+    homeEnd = false,
+    onOpen,
+    onPick,
+    onEscape,
+    onTab,
+  }: UseListboxNavigationOptions): ListboxNavigation {
+    const opensOn = function opensOn(key: ListboxArrowKey): boolean {
+        return closedArrow !== "downOnly" || key === "ArrowDown";
+      },
+      move = function move(step: -1 | 1): void {
+        if (!optionCount) {
+          return;
         }
 
-        return (current + step + optionCount) % optionCount;
-      });
-    },
-    edgeHighlightIndex = function edgeHighlightIndex(key: string): number {
-      if (key === "Home") {
-        return 0;
-      }
-      return optionCount - 1;
-    },
-    handleClosedArrow = function handleClosedArrow(
-      key: ListboxArrowKey,
-      event: ReactKeyboardEvent<HTMLElement>,
-    ): boolean {
-      if (!opensOn(key)) {
-        return false;
-      }
+        setHighlighted((current) => {
+          if (current < 0) {
+            if (step > 0) {
+              return 0;
+            }
+            return optionCount - 1;
+          }
 
-      event.preventDefault();
-      onOpen?.(key);
+          return (current + step + optionCount) % optionCount;
+        });
+      },
+      edgeHighlightIndex = function edgeHighlightIndex(key: string): number {
+        if (key === "Home") {
+          return 0;
+        }
+        return optionCount - 1;
+      },
+      handleClosedArrow = function handleClosedArrow(
+        key: ListboxArrowKey,
+        event: ReactKeyboardEvent<HTMLElement>,
+      ): boolean {
+        if (!opensOn(key)) {
+          return false;
+        }
 
-      if (closedArrow === "openAndMove") {
-        move(arrowStep(key));
-      }
-
-      return true;
-    },
-    handleArrowKey = function handleArrowKey(
-      key: ListboxArrowKey,
-      event: ReactKeyboardEvent<HTMLElement>,
-    ): boolean {
-      if (!isOpen) {
-        return handleClosedArrow(key, event);
-      }
-
-      event.preventDefault();
-      move(arrowStep(key));
-      return true;
-    },
-    handleHomeEndKey = function handleHomeEndKey(
-      key: string,
-      event: ReactKeyboardEvent<HTMLElement>,
-    ): boolean {
-      if (!homeEnd) {
-        return false;
-      }
-
-      event.preventDefault();
-
-      if (optionCount) {
-        setHighlighted(edgeHighlightIndex(key));
-      }
-
-      return true;
-    },
-    handleEnterKey = function handleEnterKey(
-      event: ReactKeyboardEvent<HTMLElement>,
-    ): boolean {
-      if (highlighted < 0 || highlighted >= optionCount) {
-        return false;
-      }
-
-      event.preventDefault();
-      onPick?.(highlighted);
-      return true;
-    },
-    handleEscapeOrTab = function handleEscapeOrTab(
-      event: ReactKeyboardEvent<HTMLElement>,
-    ): boolean {
-      if (event.key === "Escape") {
         event.preventDefault();
-        onEscape?.(event);
+        onOpen?.(key);
+
+        if (closedArrow === "openAndMove") {
+          move(arrowStep(key));
+        }
+
         return true;
-      }
+      },
+      handleArrowKey = function handleArrowKey(
+        key: ListboxArrowKey,
+        event: ReactKeyboardEvent<HTMLElement>,
+      ): boolean {
+        if (!isOpen) {
+          return handleClosedArrow(key, event);
+        }
 
-      if (event.key === "Tab" && onTab) {
-        onTab();
+        event.preventDefault();
+        move(arrowStep(key));
         return true;
-      }
+      },
+      handleHomeEndKey = function handleHomeEndKey(
+        key: string,
+        event: ReactKeyboardEvent<HTMLElement>,
+      ): boolean {
+        if (!homeEnd) {
+          return false;
+        }
 
-      return false;
-    },
-    handleKeyDown = function handleKeyDown(
-      event: ReactKeyboardEvent<HTMLElement>,
-    ): boolean {
-      if (event.key === "ArrowDown" || event.key === "ArrowUp") {
-        return handleArrowKey(event.key, event);
-      }
+        event.preventDefault();
 
-      if ((event.key === "Home" || event.key === "End") && isOpen) {
-        return handleHomeEndKey(event.key, event);
-      }
+        if (optionCount) {
+          setHighlighted(edgeHighlightIndex(key));
+        }
 
-      if (event.key === "Enter" && isOpen) {
-        return handleEnterKey(event);
-      }
+        return true;
+      },
+      handleEnterKey = function handleEnterKey(
+        event: ReactKeyboardEvent<HTMLElement>,
+      ): boolean {
+        if (highlighted < 0 || highlighted >= optionCount) {
+          return false;
+        }
 
-      if (isOpen && (event.key === "Escape" || event.key === "Tab")) {
-        return handleEscapeOrTab(event);
-      }
+        event.preventDefault();
+        onPick?.(highlighted);
+        return true;
+      },
+      handleEscapeOrTab = function handleEscapeOrTab(
+        event: ReactKeyboardEvent<HTMLElement>,
+      ): boolean {
+        if (event.key === "Escape") {
+          event.preventDefault();
+          onEscape?.(event);
+          return true;
+        }
 
-      return false;
+        if (event.key === "Tab" && onTab) {
+          onTab();
+          return true;
+        }
+
+        return false;
+      },
+      handleKeyDown = function handleKeyDown(
+        event: ReactKeyboardEvent<HTMLElement>,
+      ): boolean {
+        if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+          return handleArrowKey(event.key, event);
+        }
+
+        if ((event.key === "Home" || event.key === "End") && isOpen) {
+          return handleHomeEndKey(event.key, event);
+        }
+
+        if (event.key === "Enter" && isOpen) {
+          return handleEnterKey(event);
+        }
+
+        if (isOpen && (event.key === "Escape" || event.key === "Tab")) {
+          return handleEscapeOrTab(event);
+        }
+
+        return false;
+      };
+
+    return {
+      handleKeyDown,
+      scrollOptionIntoView: (element) => {
+        scrollIntoViewIfSupported(element ?? undefined, { block: "nearest" });
+      },
     };
-
-  return {
-    handleKeyDown,
-    scrollOptionIntoView: (element) => {
-      scrollIntoViewIfSupported(element ?? undefined, { block: "nearest" });
-    },
   };
-};
 
 export default useListboxNavigation;

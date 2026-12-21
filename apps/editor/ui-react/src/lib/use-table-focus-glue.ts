@@ -54,30 +54,34 @@ interface TableFocusInContext {
   tableFocusAnchorRef: RefObject<HTMLElement | null>;
 }
 
-let useTableSelectionAndScrollReset = function useTableSelectionAndScrollReset({
-    allVisibleSelected,
-    conditions,
-    rowVirtualizer,
-    selectAllRef,
-    someVisibleSelected,
-    sortDirection,
-    sortKey,
-  }: UseTableFocusGlueOptions) {
-    useEffect(() => {
-      if (selectAllRef.current) {
-        selectAllRef.current.indeterminate =
-          someVisibleSelected && !allVisibleSelected;
-      }
-    }, [allVisibleSelected, selectAllRef, someVisibleSelected]);
+// The table's focus and scroll glue: every effect that decides where the cursor
+// Lands after a load, a delete, a create, a slide closes, or a click leaves the
+// Rows. Kept in one hook because they share the same refs and run in one order.
+const useTableSelectionAndScrollReset =
+    function useTableSelectionAndScrollReset({
+      allVisibleSelected,
+      conditions,
+      rowVirtualizer,
+      selectAllRef,
+      someVisibleSelected,
+      sortDirection,
+      sortKey,
+    }: UseTableFocusGlueOptions) {
+      useEffect(() => {
+        if (selectAllRef.current) {
+          selectAllRef.current.indeterminate =
+            someVisibleSelected && !allVisibleSelected;
+        }
+      }, [allVisibleSelected, selectAllRef, someVisibleSelected]);
 
-    const scrollTableToTop = useEffectEvent(() => {
-      rowVirtualizer.scrollToOffset(0);
-    });
+      const scrollTableToTop = useEffectEvent(() => {
+        rowVirtualizer.scrollToOffset(0);
+      });
 
-    useEffect(() => {
-      scrollTableToTop();
-    }, [conditions, sortDirection, sortKey]);
-  },
+      useEffect(() => {
+        scrollTableToTop();
+      }, [conditions, sortDirection, sortKey]);
+    },
   useTableCollectionScrollReset = function useTableCollectionScrollReset({
     collectionId,
     loading,
@@ -223,21 +227,23 @@ let useTableSelectionAndScrollReset = function useTableSelectionAndScrollReset({
       return undefined;
     }
 
-    let presentIds = presentHighlightIds(pendingIds, orderedNotes);
-    pendingHighlightNoteIdsRef.current = undefined;
+    {
+      const presentIds = presentHighlightIds(pendingIds, orderedNotes);
+      pendingHighlightNoteIdsRef.current = undefined;
 
-    if (presentIds.length === 0) {
-      // The destination settled without these notes (deleted by someone else,
-      // Or moved on again). Drop the hand-off rather than let a later reload
-      // In this collection scroll to rows the collector did not just move.
-      return undefined;
+      if (presentIds.length === 0) {
+        // The destination settled without these notes (deleted by someone else,
+        // Or moved on again). Drop the hand-off rather than let a later reload
+        // In this collection scroll to rows the collector did not just move.
+        return undefined;
+      }
+
+      // Pinning the first moved note to the top shows the whole moved block;
+      // Scrolling just far enough would stop with the first row at the bottom
+      // Edge and the rest below it. Near the end of the list the scroller
+      // Clamps, which still leaves the block in view.
+      return focusHighlightedRow(presentIds[0], focusRowByNoteId);
     }
-
-    // Pinning the first moved note to the top shows the whole moved block;
-    // Scrolling just far enough would stop with the first row at the bottom
-    // Edge and the rest below it. Near the end of the list the scroller
-    // Clamps, which still leaves the block in view.
-    return focusHighlightedRow(presentIds[0], focusRowByNoteId);
   },
   useTablePendingHighlightReveal = function useTablePendingHighlightReveal(
     options: UseTableFocusGlueOptions,
@@ -390,22 +396,18 @@ let useTableSelectionAndScrollReset = function useTableSelectionAndScrollReset({
       selectionTabArmedRef,
       tableFocusAnchorRef,
     ]);
+  },
+  useTableFocusGlue = function useTableFocusGlue(
+    options: UseTableFocusGlueOptions,
+  ): void {
+    useTableSelectionAndScrollReset(options);
+    useTableCollectionScrollReset(options);
+    useTableOrderResetFocus(options);
+    useTableDeferredFocus(options);
+    useTablePendingHighlightReveal(options);
+    useTableSlideshowFocusRestore(options);
+    useTableEditorCloseFocus(options);
+    useTableFocusInReset(options);
   };
-
-// The table's focus and scroll glue: every effect that decides where the cursor
-// Lands after a load, a delete, a create, a slide closes, or a click leaves the
-// Rows. Kept in one hook because they share the same refs and run in one order.
-const useTableFocusGlue = function useTableFocusGlue(
-  options: UseTableFocusGlueOptions,
-): void {
-  useTableSelectionAndScrollReset(options);
-  useTableCollectionScrollReset(options);
-  useTableOrderResetFocus(options);
-  useTableDeferredFocus(options);
-  useTablePendingHighlightReveal(options);
-  useTableSlideshowFocusRestore(options);
-  useTableEditorCloseFocus(options);
-  useTableFocusInReset(options);
-};
 
 export default useTableFocusGlue;

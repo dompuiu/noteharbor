@@ -8,9 +8,8 @@ import userEvent from "@testing-library/user-event";
 var { TOAST_DURATION_MS, Toast, ToastHost, ToastProvider, useToastHost } =
   toastModule;
 
-const ONE_SECOND_MS = 1000;
-
-let setupTimedToastHost = function setupTimedToastHost() {
+const ONE_SECOND_MS = 1000,
+  setupTimedToastHost = function setupTimedToastHost() {
     vi.useFakeTimers();
     const toastRef = createRef<ToastHandle>();
     render(<ToastHost toastRef={toastRef} />);
@@ -102,25 +101,24 @@ describe("toast provider", () => {
   test("one host serves every surface under it", async () => {
     expect.hasAssertions();
 
-    const user = userEvent.setup();
+    const user = userEvent.setup(),
+      Raiser = function Raiser() {
+        const toastHost = useToastHost();
 
-    let Raiser = function Raiser() {
-      const toastHost = useToastHost();
-
-      return (
-        <button
-          onClick={() =>
-            toastHost?.current?.show(
-              "Couldn't save the new order — it was restored.",
-              "danger",
-            )
-          }
-          type="button"
-        >
-          Fail a move
-        </button>
-      );
-    };
+        return (
+          <button
+            onClick={() =>
+              toastHost?.current?.show(
+                "Couldn't save the new order — it was restored.",
+                "danger",
+              )
+            }
+            type="button"
+          >
+            Fail a move
+          </button>
+        );
+      };
 
     render(
       <ToastProvider>

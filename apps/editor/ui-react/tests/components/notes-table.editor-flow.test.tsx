@@ -203,26 +203,7 @@ const ROW_HEIGHT = 43,
       );
       return { notes: notesDb.map((entry) => ({ ...entry })) };
     });
-  };
-
-vi.mock("../../src/lib/use-virtualizer", () => ({
-  default: ({ count }: { count: number }) => ({
-    getTotalSize: () => count * ROW_HEIGHT,
-    getVirtualItems: () =>
-      Array.from({ length: count }, (_, index) => ({
-        end: (index + 1) * ROW_HEIGHT,
-        index,
-        key: index,
-        size: ROW_HEIGHT,
-        start: index * ROW_HEIGHT,
-      })),
-    measureElement: () => {},
-    scrollToIndex: () => {},
-    scrollToOffset: () => {},
-  }),
-}));
-
-let notesDb: Note[] = [],
+  },
   openChangedEditor = async function openChangedEditor(
     user: UserEvent,
     denomination = "AAAA",
@@ -599,6 +580,25 @@ let notesDb: Note[] = [],
     await respondToDialog(user, headingName, buttonName);
   };
 
+vi.mock("../../src/lib/use-virtualizer", () => ({
+  default: ({ count }: { count: number }) => ({
+    getTotalSize: () => count * ROW_HEIGHT,
+    getVirtualItems: () =>
+      Array.from({ length: count }, (_, index) => ({
+        end: (index + 1) * ROW_HEIGHT,
+        index,
+        key: index,
+        size: ROW_HEIGHT,
+        start: index * ROW_HEIGHT,
+      })),
+    measureElement: () => {},
+    scrollToIndex: () => {},
+    scrollToOffset: () => {},
+  }),
+}));
+
+let notesDb: Note[] = [];
+
 class FakeResizeObserver {
   observe() {}
   unobserve() {}
@@ -813,7 +813,7 @@ describe("adding from the Note slideshow", () => {
 });
 
 describe("leaving a changed Note editor", () => {
-  let registerChangedExitTests = function registerChangedExitTests() {
+  const registerChangedExitTests = function registerChangedExitTests() {
     test("navigating away from a changed Note asks first", async () => {
       expect.hasAssertions();
 

@@ -22,16 +22,6 @@ import selectFieldModule from "./support/select-field";
 import showcasesModule from "../src/lib/showcases";
 import testWindow from "./support/window";
 
-let { chooseFilterField, filterFieldButton } = filterBarModule,
-  { chooseSelectOption, openSelect } = selectFieldModule,
-  { getAllNotes, getCollections, getHealth, getNote, getNotes, getShowcases } =
-    apiModule,
-  { makeCollection, makeNote } = fixturesModule,
-  { CollectionsProvider } = collectionsModule,
-  { ShellContent } = appModule,
-  { ShowcasesProvider } = showcasesModule,
-  { allNotesListFields } = noteFieldsModule;
-
 vi.mock("../src/lib/api", () => ({
   default: {
     deleteCategory: vi.fn(),
@@ -120,7 +110,16 @@ vi.mock("../src/components/note-edit-form", () => ({
   ),
 }));
 
-const required = function required<T>(value: T | null | undefined): T {
+const { chooseFilterField, filterFieldButton } = filterBarModule,
+  { chooseSelectOption, openSelect } = selectFieldModule,
+  { getAllNotes, getCollections, getHealth, getNote, getNotes, getShowcases } =
+    apiModule,
+  { makeCollection, makeNote } = fixturesModule,
+  { CollectionsProvider } = collectionsModule,
+  { ShellContent } = appModule,
+  { ShowcasesProvider } = showcasesModule,
+  { allNotesListFields } = noteFieldsModule,
+  required = function required<T>(value: T | null | undefined): T {
     if (value == undefined) {
       throw new Error("Expected value to be present");
     }

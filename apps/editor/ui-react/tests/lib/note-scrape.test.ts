@@ -2,7 +2,7 @@ import { describe, expect, test } from "vitest";
 import noteFormModule from "../../src/lib/note-form";
 import noteScrapeModule from "../../src/lib/note-scrape";
 
-let {
+const {
     formatScrapeSummary,
     inferGradingCompany,
     mapScrapedFields,
@@ -11,26 +11,25 @@ let {
     resolveScrapeUpdates,
     urlHostname,
   } = noteScrapeModule,
-  { emptyNoteForm } = noteFormModule;
-
-const planExampleScrape = function planExampleScrape() {
-  return planScrapeResult({
-    currentForm: {
-      ...emptyNoteForm,
-      denomination: "1 Dollar",
-      grade: "",
-    },
-    result: {
-      images: [{ sourceUrl: "front.jpg", type: "front", variant: "full" }],
-      scraped_data: {
-        denomination: "2 Dollars",
-        grade: "65 EPQ",
-        serial_number: "123",
+  { emptyNoteForm } = noteFormModule,
+  planExampleScrape = function planExampleScrape() {
+    return planScrapeResult({
+      currentForm: {
+        ...emptyNoteForm,
+        denomination: "1 Dollar",
+        grade: "",
       },
-    },
-    url: "https://www.pmgnotes.com/certlookup/123456",
-  });
-};
+      result: {
+        images: [{ sourceUrl: "front.jpg", type: "front", variant: "full" }],
+        scraped_data: {
+          denomination: "2 Dollars",
+          grade: "65 EPQ",
+          serial_number: "123",
+        },
+      },
+      url: "https://www.pmgnotes.com/certlookup/123456",
+    });
+  };
 
 describe("scraped field mapping", () => {
   test("maps a PMG certificate, including its description fields", () => {

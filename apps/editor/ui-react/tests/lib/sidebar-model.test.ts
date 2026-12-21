@@ -4,7 +4,7 @@ import sidebarModelModule, {
 } from "../../src/lib/sidebar-model";
 import fixturesModule from "../support/fixtures";
 
-let {
+const {
     activeStopIndex,
     cursorStopsFor,
     dropPlacementFor,
@@ -17,9 +17,8 @@ let {
     sidebarGroups,
     stopIndexForRow,
   } = sidebarModelModule,
-  { makeCollection, makeShowcase } = fixturesModule;
-
-const MISMATCHED_COLLECTION_ID = 3,
+  { makeCollection, makeShowcase } = fixturesModule,
+  MISMATCHED_COLLECTION_ID = 3,
   ARCHIVE_COLLECTION_STOP_INDEX = 3,
   SHOWCASE_TWO_ID = 11,
   SHOWCASE_TWO_STOP_INDEX = 7,

@@ -4,24 +4,23 @@ import photoSizeModule from "../../src/lib/photo-size";
 import runWithSetupModule from "../support/run-with-setup";
 import userEvent from "@testing-library/user-event";
 
-let { usePhotoSize } = photoSizeModule,
+const { usePhotoSize } = photoSizeModule,
   setupTest = function setupTest(): void {
     localStorage.clear();
     delete globalThis.noteHarborDesktop;
     vi.restoreAllMocks();
+  },
+  TestHarness = function TestHarness() {
+    const [photoSize, setPhotoSize] = usePhotoSize();
+    return (
+      <div>
+        <span data-testid="photo-size">{photoSize}</span>
+        <button onClick={() => setPhotoSize("medium")} type="button">
+          use medium
+        </button>
+      </div>
+    );
   };
-
-const TestHarness = function TestHarness() {
-  const [photoSize, setPhotoSize] = usePhotoSize();
-  return (
-    <div>
-      <span data-testid="photo-size">{photoSize}</span>
-      <button onClick={() => setPhotoSize("medium")} type="button">
-        use medium
-      </button>
-    </div>
-  );
-};
 
 describe("usePhotoSize in the desktop app", () => {
   test("hydrates from the file-backed desktop preference when localStorage is empty", async () => {

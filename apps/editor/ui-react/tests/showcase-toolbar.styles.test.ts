@@ -1,8 +1,6 @@
 import { describe, expect, test } from "vitest";
 import stylesSourceModule from "./support/styles-source";
 
-let { styles } = stylesSourceModule;
-
 // `jsdom` cannot lay a flex row out, so the toolbar's wrapping contract is
 // Pinned here over the stylesheet source: the three clusters wrap as whole
 // Groups, each cluster wraps its own controls, and the bar never asks for more
@@ -11,7 +9,8 @@ let { styles } = stylesSourceModule;
 // Returns the whole at-rule body (nested rules included) that starts at
 // `header`, so a container query's contents can be asserted without trusting
 // Where the file happens to end it.
-const matchingBraceEnd = function matchingBraceEnd(
+const { styles } = stylesSourceModule,
+  matchingBraceEnd = function matchingBraceEnd(
     source: string,
     start: number,
   ): string | undefined {

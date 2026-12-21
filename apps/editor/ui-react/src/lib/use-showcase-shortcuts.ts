@@ -27,7 +27,7 @@ interface UseShowcaseShortcutsOptions {
 // The canvas's key map as one table: the order of the checks is the shortcut
 // Precedence, so the walk, the page jumps, the add key and Escape cannot
 // Disagree with the help sheet.
-let { SHOWCASE_CARD_SELECTOR, findNodeById } = showcaseScreenModule,
+const { SHOWCASE_CARD_SELECTOR, findNodeById } = showcaseScreenModule,
   { findParentId } = showcaseTreeModule,
   { isEditableElement } = editableElementModule,
   cardShortcutByKey = new Map<string, CardShortcut>([
@@ -162,182 +162,187 @@ let { SHOWCASE_CARD_SELECTOR, findNodeById } = showcaseScreenModule,
       return false;
     }
     return true;
-  };
+  },
+  // ── Keyboard navigation ─────────────────────────────────────────────────
+  // The canvas owns one window-level key map. Overlays and editable fields take
+  // The keys first, then the map walks the card stops the way the screen reads.
+  useShowcaseShortcuts = function useShowcaseShortcuts({
+    sectionRef,
+    nodesRef,
+    enabled,
+    drillDepth,
+    onShowHelp,
+    onNavigateUp,
+    onAddAfter,
+  }: UseShowcaseShortcutsOptions) {
+    const cardElements = function cardElements(): HTMLElement[] {
+        const root = sectionRef.current;
 
-// ── Keyboard navigation ─────────────────────────────────────────────────
-// The canvas owns one window-level key map. Overlays and editable fields take
-// The keys first, then the map walks the card stops the way the screen reads.
-const useShowcaseShortcuts = function useShowcaseShortcuts({
-  sectionRef,
-  nodesRef,
-  enabled,
-  drillDepth,
-  onShowHelp,
-  onNavigateUp,
-  onAddAfter,
-}: UseShowcaseShortcutsOptions) {
-  let cardElements = function cardElements(): HTMLElement[] {
-      const root = sectionRef.current;
-
-      if (!root) {
-        return [];
-      }
-
-      return [...root.querySelectorAll<HTMLElement>(SHOWCASE_CARD_SELECTOR)];
-    },
-    focusedCard = function focusedCard(): HTMLElement | undefined {
-      const active = document.activeElement;
-
-      if (
-        !(active instanceof Element) ||
-        !sectionRef.current?.contains(active)
-      ) {
-        return undefined;
-      }
-
-      return (
-        active.closest<HTMLElement>(SHOWCASE_CARD_SELECTOR) ??
-        active
-          .closest<HTMLElement>(".showcase-reorder-cell, .showcase-cell")
-          ?.querySelector<HTMLElement>(".showcase-card") ??
-        undefined
-      );
-    },
-    focusCardAt = function focusCardAt(index: number) {
-      const cards = cardElements();
-
-      if (cards.length === 0) {
-        return;
-      }
-
-      {
-        const clamped = Math.min(Math.max(index, 0), cards.length - 1);
-        cards[clamped]?.focus();
-      }
-    },
-    moveCardFocus = function moveCardFocus(offset: number) {
-      const cards = cardElements();
-
-      if (cards.length === 0) {
-        return;
-      }
-
-      let current = focusedCard(),
-        currentIndex = cardIndex(cards, current),
-        baseIndex = cardFocusBaseIndex(currentIndex, offset),
-        nextIndex = Math.min(Math.max(baseIndex + offset, 0), cards.length - 1);
-
-      cards[nextIndex]?.focus();
-    },
-    pageCardFocus = function pageCardFocus(direction: number) {
-      const cards = cardElements();
-
-      if (cards.length === 0) {
-        return;
-      }
-
-      let current = focusedCard(),
-        currentIndex = cardIndex(cards, current),
-        baseIndex = Math.max(currentIndex, 0);
-
-      focusCardAt(baseIndex + direction * pageStep(cards));
-    },
-    addAfterFocusedCard = function addAfterFocusedCard(): boolean {
-      const card = focusedCard(),
-        node = cardNode(card, nodesRef.current),
-        parent = parentNodeFor(node, nodesRef.current);
-
-      if (node && parent) {
-        onAddAfter(parent, node);
-        return true;
-      }
-
-      return false;
-    },
-    runEscape = function runEscape(event: KeyboardEvent) {
-      const card = focusedCard();
-
-      if (card) {
-        event.preventDefault();
-
-        if (document.activeElement instanceof HTMLElement) {
-          document.activeElement.blur();
+        if (!root) {
+          return [];
         }
 
-        return;
-      }
+        return [...root.querySelectorAll<HTMLElement>(SHOWCASE_CARD_SELECTOR)];
+      },
+      focusedCard = function focusedCard(): HTMLElement | undefined {
+        const active = document.activeElement;
 
-      if (!(drillDepth > 0)) {
-        return;
-      }
+        if (
+          !(active instanceof Element) ||
+          !sectionRef.current?.contains(active)
+        ) {
+          return undefined;
+        }
 
-      event.preventDefault();
-      onNavigateUp(drillDepth - 2);
-    },
-    runCardShortcut = function runCardShortcut(
-      shortcut: CardShortcut,
-      event: KeyboardEvent,
-    ) {
-      const actions: Record<CardShortcut, (event: KeyboardEvent) => void> = {
-        add: (event) => {
-          if (addAfterFocusedCard()) {
-            event.preventDefault();
+        return (
+          active.closest<HTMLElement>(SHOWCASE_CARD_SELECTOR) ??
+          active
+            .closest<HTMLElement>(".showcase-reorder-cell, .showcase-cell")
+            ?.querySelector<HTMLElement>(".showcase-card") ??
+          undefined
+        );
+      },
+      focusCardAt = function focusCardAt(index: number) {
+        const cards = cardElements();
+
+        if (cards.length === 0) {
+          return;
+        }
+
+        {
+          const clamped = Math.min(Math.max(index, 0), cards.length - 1);
+          cards[clamped]?.focus();
+        }
+      },
+      moveCardFocus = function moveCardFocus(offset: number) {
+        const cards = cardElements();
+
+        if (cards.length === 0) {
+          return;
+        }
+
+        {
+          const current = focusedCard(),
+            currentIndex = cardIndex(cards, current),
+            baseIndex = cardFocusBaseIndex(currentIndex, offset),
+            nextIndex = Math.min(
+              Math.max(baseIndex + offset, 0),
+              cards.length - 1,
+            );
+
+          cards[nextIndex]?.focus();
+        }
+      },
+      pageCardFocus = function pageCardFocus(direction: number) {
+        const cards = cardElements();
+
+        if (cards.length === 0) {
+          return;
+        }
+
+        {
+          const current = focusedCard(),
+            currentIndex = cardIndex(cards, current),
+            baseIndex = Math.max(currentIndex, 0);
+
+          focusCardAt(baseIndex + direction * pageStep(cards));
+        }
+      },
+      addAfterFocusedCard = function addAfterFocusedCard(): boolean {
+        const card = focusedCard(),
+          node = cardNode(card, nodesRef.current),
+          parent = parentNodeFor(node, nodesRef.current);
+
+        if (node && parent) {
+          onAddAfter(parent, node);
+          return true;
+        }
+
+        return false;
+      },
+      runEscape = function runEscape(event: KeyboardEvent) {
+        const card = focusedCard();
+
+        if (card) {
+          event.preventDefault();
+
+          if (document.activeElement instanceof HTMLElement) {
+            document.activeElement.blur();
           }
-        },
-        escape: (event) => runEscape(event),
-        first: (event) => {
+
+          return;
+        }
+
+        if (!(drillDepth > 0)) {
+          return;
+        }
+
+        event.preventDefault();
+        onNavigateUp(drillDepth - 2);
+      },
+      runCardShortcut = function runCardShortcut(
+        shortcut: CardShortcut,
+        event: KeyboardEvent,
+      ) {
+        const actions: Record<CardShortcut, (event: KeyboardEvent) => void> = {
+          add: (event) => {
+            if (addAfterFocusedCard()) {
+              event.preventDefault();
+            }
+          },
+          escape: (event) => runEscape(event),
+          first: (event) => {
+            event.preventDefault();
+            focusCardAt(0);
+          },
+          last: (event) => {
+            event.preventDefault();
+            focusCardAt(cardElements().length - 1);
+          },
+          next: (event) => {
+            event.preventDefault();
+            moveCardFocus(1);
+          },
+          "page-back": (event) => {
+            event.preventDefault();
+            pageCardFocus(-1);
+          },
+          "page-forward": (event) => {
+            event.preventDefault();
+            pageCardFocus(1);
+          },
+          previous: (event) => {
+            event.preventDefault();
+            moveCardFocus(-1);
+          },
+        };
+
+        actions[shortcut](event);
+      },
+      handleGlobalKeyDown = useEffectEvent((event: KeyboardEvent) => {
+        if (!isShowcaseShortcutEvent(event, enabled)) {
+          return;
+        }
+
+        if (event.key === "?") {
           event.preventDefault();
-          focusCardAt(0);
-        },
-        last: (event) => {
-          event.preventDefault();
-          focusCardAt(cardElements().length - 1);
-        },
-        next: (event) => {
-          event.preventDefault();
-          moveCardFocus(1);
-        },
-        "page-back": (event) => {
-          event.preventDefault();
-          pageCardFocus(-1);
-        },
-        "page-forward": (event) => {
-          event.preventDefault();
-          pageCardFocus(1);
-        },
-        previous: (event) => {
-          event.preventDefault();
-          moveCardFocus(-1);
-        },
-      };
+          onShowHelp();
+          return;
+        }
 
-      actions[shortcut](event);
-    };
+        const shortcut = cardShortcut(event);
 
-  const handleGlobalKeyDown = useEffectEvent((event: KeyboardEvent) => {
-    if (!isShowcaseShortcutEvent(event, enabled)) {
-      return;
-    }
+        if (shortcut) {
+          runCardShortcut(shortcut, event);
+        }
+      });
 
-    if (event.key === "?") {
-      event.preventDefault();
-      onShowHelp();
-      return;
-    }
+    useEffect(() => {
+      addEventListener("keydown", handleGlobalKeyDown);
+      return () => removeEventListener("keydown", handleGlobalKeyDown);
+    }, []);
 
-    const shortcut = cardShortcut(event);
-
-    if (shortcut) {
-      runCardShortcut(shortcut, event);
-    }
-  });
-
-  useEffect(() => {
-    addEventListener("keydown", handleGlobalKeyDown);
-    return () => removeEventListener("keydown", handleGlobalKeyDown);
-  }, []);
-
-  return { focusCardAt };
-};
+    return { focusCardAt };
+  };
 
 export default useShowcaseShortcuts;

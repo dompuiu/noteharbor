@@ -10,9 +10,6 @@ import ShowcaseSpringDrawer from "./showcase-spring-drawer";
 import showcaseTreeModule from "../lib/showcase-tree";
 import useShowcaseReorder from "../lib/showcase-reorder";
 
-let { isCatalogEntry, isNoteNode, nodeCatalogState, showcaseNodeLabel } =
-  showcaseTreeModule;
-
 interface ShowcaseItemsGridProps extends ShowcaseGridActionProps {
   parent: ShowcaseNode | undefined;
   items: ShowcaseNode[];
@@ -40,7 +37,9 @@ interface NoteActionsOptions {
   ownershipNote: ShowcaseNode["note"];
 }
 
-const isContainer = function isContainer(node: ShowcaseNode): boolean {
+const { isCatalogEntry, isNoteNode, nodeCatalogState, showcaseNodeLabel } =
+    showcaseTreeModule,
+  isContainer = function isContainer(node: ShowcaseNode): boolean {
     return node.node_type === "grouping";
   },
   optionalAction = function optionalAction(
@@ -189,9 +188,8 @@ const isContainer = function isContainer(node: ShowcaseNode): boolean {
         onReorder: (orderedIds) =>
           onReorder(parent?.id ?? undefined, orderedIds),
       }),
-      isGroupingParent = parent?.node_type === "grouping";
-
-    let drawerFor = function drawerFor(node: ShowcaseNode) {
+      isGroupingParent = parent?.node_type === "grouping",
+      drawerFor = function drawerFor(node: ShowcaseNode) {
         if (!isContainer(node) || reorder.drawerId !== node.id) {
           return undefined;
         }

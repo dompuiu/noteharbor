@@ -3,9 +3,8 @@ import { describe, expect, test } from "vitest";
 import fixturesModule from "../support/fixtures";
 import resolveGroupingCover from "../../src/lib/showcase-covers";
 
-let { makeNote, makeShowcaseNode } = fixturesModule;
-
-const THIRD_NODE_ID = 3,
+const { makeNote, makeShowcaseNode } = fixturesModule,
+  THIRD_NODE_ID = 3,
   NESTED_NOTE_NODE_ID = 20,
   DEEP_NOTE_NODE_ID = 30,
   FIRST_NOTE_ID = 100,

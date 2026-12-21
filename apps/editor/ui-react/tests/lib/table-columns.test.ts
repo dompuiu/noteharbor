@@ -3,7 +3,7 @@ import type { TableColumn } from "../../src/types/domain";
 import fixturesModule from "../support/fixtures";
 import tableColumnsModule from "../../src/lib/table-columns";
 
-let {
+const {
     defaultSortKey,
     filterColumnKeys,
     firstPinnedEndKey,
@@ -23,9 +23,8 @@ let {
     tableColumns,
     validSortKeys,
   } = tableColumnsModule,
-  { makeNote } = fixturesModule;
-
-const ACTIONS_COLUMN_WIDTH = 54,
+  { makeNote } = fixturesModule,
+  ACTIONS_COLUMN_WIDTH = 54,
   TABLE_WIDTH = 1600,
   NARROW_TABLE_WIDTH = 1200,
   SCROLLBAR_GUTTER_WIDTH = 14,

@@ -7,11 +7,11 @@ const DEFAULT_OPTION_COUNT = 3,
   STALE_HIGHLIGHT = 3,
   setup = function setup(initial: Setup = {}) {
     let state = {
-        highlighted: initial.highlighted ?? 0,
-        isOpen: initial.isOpen ?? true,
-        optionCount: initial.optionCount ?? DEFAULT_OPTION_COUNT,
-      },
-      press = function press(key: string, shiftKey = false) {
+      highlighted: initial.highlighted ?? 0,
+      isOpen: initial.isOpen ?? true,
+      optionCount: initial.optionCount ?? DEFAULT_OPTION_COUNT,
+    };
+    const press = function press(key: string, shiftKey = false) {
         const event = {
           key,
           preventDefault: vi.fn(),
@@ -27,8 +27,8 @@ const DEFAULT_OPTION_COUNT = 3,
         });
 
         return { event, handled };
-      };
-    const onOpen = vi.fn(),
+      },
+      onOpen = vi.fn(),
       onPick = vi.fn(),
       onEscape = vi.fn(),
       onTab = vi.fn(),
@@ -70,6 +70,12 @@ const DEFAULT_OPTION_COUNT = 3,
         hook.rerender();
       },
     };
+  },
+  expectEnterIgnored = function expectEnterIgnored(highlighted: number): void {
+    const nav = setup({ highlighted });
+
+    expect(nav.press("Enter").handled).toBe(false);
+    expect(nav.onPick).not.toHaveBeenCalled();
   };
 
 interface Setup {
@@ -79,15 +85,6 @@ interface Setup {
   closedArrow?: "openAtValue" | "openAndMove" | "downOnly";
   homeEnd?: boolean;
 }
-
-let expectEnterIgnored = function expectEnterIgnored(
-  highlighted: number,
-): void {
-  const nav = setup({ highlighted });
-
-  expect(nav.press("Enter").handled).toBe(false);
-  expect(nav.onPick).not.toHaveBeenCalled();
-};
 
 describe("useListboxNavigation", () => {
   test("steps down and up through the options", () => {

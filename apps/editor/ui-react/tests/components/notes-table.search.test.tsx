@@ -215,40 +215,8 @@ const note = function note(id: number, overrides: Partial<Note> = {}): Note {
       denomination: "CCCC",
       serial: "SER-3",
     }),
-  ];
-
-vi.mock("../../src/lib/api", () => ({
-  default: {
-    deleteNote: vi.fn(),
-    getNotes: vi.fn(),
-    reorderNotes: vi.fn(),
-  },
-}));
-
-vi.mock("../../src/lib/use-virtualizer", () => ({
-  default: ({ count }: { count: number }) => ({
-    getTotalSize: () => count * ROW_HEIGHT,
-    getVirtualItems: () =>
-      Array.from({ length: count }, (_, index) => ({
-        end: (index + 1) * ROW_HEIGHT,
-        index,
-        key: index,
-        size: ROW_HEIGHT,
-        start: index * ROW_HEIGHT,
-      })),
-    measureElement: () => {},
-    scrollToIndex: () => {},
-    scrollToOffset: () => {},
-  }),
-}));
-
-class FakeResizeObserver {
-  observe() {}
-  unobserve() {}
-  disconnect() {}
-}
-
-let registerSearchQueryTests = function registerSearchQueryTests() {
+  ],
+  registerSearchQueryTests = function registerSearchQueryTests() {
     test("all fields finds the same rows for 2300 and Fr. 2300", async () => {
       expect.hasAssertions();
 
@@ -595,6 +563,37 @@ let registerSearchQueryTests = function registerSearchQueryTests() {
       });
     });
   };
+
+vi.mock("../../src/lib/api", () => ({
+  default: {
+    deleteNote: vi.fn(),
+    getNotes: vi.fn(),
+    reorderNotes: vi.fn(),
+  },
+}));
+
+vi.mock("../../src/lib/use-virtualizer", () => ({
+  default: ({ count }: { count: number }) => ({
+    getTotalSize: () => count * ROW_HEIGHT,
+    getVirtualItems: () =>
+      Array.from({ length: count }, (_, index) => ({
+        end: (index + 1) * ROW_HEIGHT,
+        index,
+        key: index,
+        size: ROW_HEIGHT,
+        start: index * ROW_HEIGHT,
+      })),
+    measureElement: () => {},
+    scrollToIndex: () => {},
+    scrollToOffset: () => {},
+  }),
+}));
+
+class FakeResizeObserver {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+}
 
 describe("notes table search", () => {
   registerSearchQueryTests();

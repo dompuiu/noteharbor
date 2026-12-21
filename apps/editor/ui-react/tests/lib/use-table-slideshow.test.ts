@@ -5,10 +5,9 @@ import type { Note } from "../../src/types/domain";
 import fixturesModule from "../support/fixtures";
 import useTableSlideshow from "../../src/lib/use-table-slideshow";
 
-let { emptyTableRoute } = tableRouteModule,
-  { makeNote } = fixturesModule;
-
-const notes: Note[] = [
+const { emptyTableRoute } = tableRouteModule,
+  { makeNote } = fixturesModule,
+  notes: Note[] = [
     makeNote({ display_order: 1, id: 1 }),
     makeNote({ display_order: 2, id: 2 }),
   ],

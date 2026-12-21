@@ -1,11 +1,10 @@
 import type { Note } from "../types/domain";
 import textValue from "./text";
 
-let noteText = function noteText(value: unknown): string {
-  return textValue(value ?? "").trim();
-};
-
-const getNoteDisplayLabel = function getNoteDisplayLabel(
+const noteText = function noteText(value: unknown): string {
+    return textValue(value ?? "").trim();
+  },
+  getNoteDisplayLabel = function getNoteDisplayLabel(
     note: Note | undefined,
   ): string {
     const denomination = noteText(note?.denomination),

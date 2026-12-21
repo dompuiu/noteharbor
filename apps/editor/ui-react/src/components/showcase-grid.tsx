@@ -2,9 +2,6 @@ import type { CSSProperties, ReactNode } from "react";
 import catalogLayoutModule from "../lib/catalog-layout";
 import photoSizeModule from "../lib/photo-size";
 
-let { minWidthForPhotoSize, normalizePhotoSize } = photoSizeModule,
-  { normalizeCatalogLayout } = catalogLayoutModule;
-
 // The shared card grid for a Showcase. It is presentation only: the photo size
 // (Small / Medium / Large) arrives as a prop and sets the grid's minimum card
 // Width, and view and edit mode render the same grid so the canvas looks like
@@ -23,38 +20,40 @@ interface ShowcaseGridProps {
   size?: string;
 }
 
-const ShowcaseGrid = function ShowcaseGrid({
-  catalogLayout,
-  children,
-  className = "",
-  size = "small",
-}: ShowcaseGridProps) {
-  let layout, minWidth, style, resolvedClassName;
-  if (catalogLayout) {
-    layout = normalizeCatalogLayout(catalogLayout);
-  } else {
-    layout = undefined;
-  }
+const { minWidthForPhotoSize, normalizePhotoSize } = photoSizeModule,
+  { normalizeCatalogLayout } = catalogLayoutModule,
+  ShowcaseGrid = function ShowcaseGrid({
+    catalogLayout,
+    children,
+    className = "",
+    size = "small",
+  }: ShowcaseGridProps) {
+    let layout, resolvedClassName;
+    if (catalogLayout) {
+      layout = normalizeCatalogLayout(catalogLayout);
+    } else {
+      layout = undefined;
+    }
 
-  minWidth = minWidthForPhotoSize(size);
-  style = { "--showcase-card-min": `${minWidth}px` } as CSSProperties;
+    const minWidth = minWidthForPhotoSize(size),
+      style = { "--showcase-card-min": `${minWidth}px` } as CSSProperties;
 
-  if (className) {
-    resolvedClassName = ` ${className}`;
-  } else {
-    resolvedClassName = "";
-  }
-  return (
-    <div
-      className={`showcase-grid${resolvedClassName}`}
-      data-catalog-layout={layout ?? undefined}
-      data-photo-size={normalizePhotoSize(size)}
-      data-testid="showcase-grid"
-      style={style}
-    >
-      {children}
-    </div>
-  );
-};
+    if (className) {
+      resolvedClassName = ` ${className}`;
+    } else {
+      resolvedClassName = "";
+    }
+    return (
+      <div
+        className={`showcase-grid${resolvedClassName}`}
+        data-catalog-layout={layout ?? undefined}
+        data-photo-size={normalizePhotoSize(size)}
+        data-testid="showcase-grid"
+        style={style}
+      >
+        {children}
+      </div>
+    );
+  };
 
 export default ShowcaseGrid;

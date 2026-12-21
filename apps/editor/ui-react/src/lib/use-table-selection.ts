@@ -92,9 +92,8 @@ const pruneSelectedIds = function pruneSelectedIds(
             orderedNotes.every((note) => selectedIdSet.has(note.id)),
           someVisibleSelected = orderedNotes.some((note) =>
             selectedIdSet.has(note.id),
-          );
-
-        let toggleNote = function toggleNote(noteId: number) {
+          ),
+          toggleNote = function toggleNote(noteId: number) {
             userSelectionChangeRef.current = true;
             setSelectedIds((current) => {
               if (current.includes(noteId)) {

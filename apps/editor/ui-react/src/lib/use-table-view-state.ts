@@ -57,7 +57,7 @@ interface CreateTableViewActionsOptions {
 
 // A slideshow URL that carries sort context owns the sort for the render it
 // Opens on; a plain visit uses the collection's saved structure.
-let {
+const {
     clearLegacyTableState,
     defaultTableState,
     keepsADataColumn,
@@ -247,27 +247,28 @@ let {
     // Filter bar notices the field left its options and falls back to default.
     removeFieldConditions(key);
 
-    let nextSort = resolveSortAfterHide(
-      { sortDirection, sortKey },
-      key,
-      remaining,
-    );
+    {
+      const nextSort = resolveSortAfterHide(
+        { sortDirection, sortKey },
+        key,
+        remaining,
+      );
 
-    setTableView((current) => ({
-      ...current,
-      sortDirection: nextSort.sortDirection,
-      sortKey: nextSort.sortKey,
-      visibleColumnKeys: remaining,
-    }));
+      setTableView((current) => ({
+        ...current,
+        sortDirection: nextSort.sortDirection,
+        sortKey: nextSort.sortKey,
+        visibleColumnKeys: remaining,
+      }));
+    }
   },
   createTableViewActions = function createTableViewActions({
     setConditions,
     setTableView,
     tableView,
   }: CreateTableViewActionsOptions) {
-    const { sortDirection, sortKey, visibleColumnKeys } = tableView;
-
-    let removeFieldConditions = function removeFieldConditions(field: string) {
+    const { sortDirection, sortKey, visibleColumnKeys } = tableView,
+      removeFieldConditions = function removeFieldConditions(field: string) {
         setConditions((current) =>
           current.filter((condition) => condition.field !== field),
         );
@@ -321,34 +322,33 @@ let {
       toggleSort,
       visibleColumnKeys,
     };
-  };
-
-// The saved per-collection table structure: sort and visible columns. A
-// Collection switch adopts that collection's saved structure during the same
-// Render, so no commit paints the previous collection's sort or columns.
-const useTableViewState = function useTableViewState({
-  collectionId,
-  collections,
-  collectionsError,
-  initialRoute,
-  loadingCollections,
-  setConditions,
-}: UseTableViewStateOptions) {
-  const { savedTableViewRef, setTableView, tableView } = useTableViewStorage(
-    collectionId,
-    initialRoute,
-  );
-
-  useTableViewPersistence({
+  },
+  // The saved per-collection table structure: sort and visible columns. A
+  // Collection switch adopts that collection's saved structure during the same
+  // Render, so no commit paints the previous collection's sort or columns.
+  useTableViewState = function useTableViewState({
     collectionId,
     collections,
     collectionsError,
+    initialRoute,
     loadingCollections,
-    savedTableViewRef,
-    tableView,
-  });
+    setConditions,
+  }: UseTableViewStateOptions) {
+    const { savedTableViewRef, setTableView, tableView } = useTableViewStorage(
+      collectionId,
+      initialRoute,
+    );
 
-  return createTableViewActions({ setConditions, setTableView, tableView });
-};
+    useTableViewPersistence({
+      collectionId,
+      collections,
+      collectionsError,
+      loadingCollections,
+      savedTableViewRef,
+      tableView,
+    });
+
+    return createTableViewActions({ setConditions, setTableView, tableView });
+  };
 
 export default useTableViewState;

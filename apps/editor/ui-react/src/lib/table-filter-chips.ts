@@ -1,7 +1,11 @@
 import type { FilterCondition, FilterField } from "../types/domain";
 import tableFiltersModule from "./table-filters";
 
-let { filterFieldLabel, groupConditions } = tableFiltersModule,
+// The conditions as the chip line reads them: one unit per chip, in table
+// Order, carrying the connector it follows ("and" for a new field, "or" for
+// The next value of the same one). The rail and the budget plan the same list,
+// So the count a `+N` promises can never drift from the chips on the line.
+const { filterFieldLabel, groupConditions } = tableFiltersModule,
   chipTextMeasureContexts = new Map<
     string,
     CanvasRenderingContext2D | undefined
@@ -78,10 +82,12 @@ let { filterFieldLabel, groupConditions } = tableFiltersModule,
 
     document.body.append(probe);
 
-    let context = probeCanvasContext(probe);
+    {
+      const context = probeCanvasContext(probe);
 
-    probe.remove();
-    return context;
+      probe.remove();
+      return context;
+    }
   },
   measureContextFor = function measureContextFor(
     className: string,
@@ -92,10 +98,12 @@ let { filterFieldLabel, groupConditions } = tableFiltersModule,
       return existing;
     }
 
-    let context = createMeasureContext(className);
+    {
+      const context = createMeasureContext(className);
 
-    chipTextMeasureContexts.set(className, context);
-    return context;
+      chipTextMeasureContexts.set(className, context);
+      return context;
+    }
   },
   measureTextWidth = function measureTextWidth(
     context: CanvasRenderingContext2D | undefined,
@@ -128,11 +136,13 @@ let { filterFieldLabel, groupConditions } = tableFiltersModule,
       return cached;
     }
 
-    let context = measureContextFor(className),
-      width = measureTextWidth(context, text, fallbackCharWidth);
+    {
+      const context = measureContextFor(className),
+        width = measureTextWidth(context, text, fallbackCharWidth);
 
-    storeChipWidth(cacheKey, width);
-    return width;
+      storeChipWidth(cacheKey, width);
+      return width;
+    }
   },
   measureValue = function measureValue(text: string): number {
     return measureWithProbe(valueProbeClass, text, valueProbeCharWidth);
@@ -148,14 +158,14 @@ let { filterFieldLabel, groupConditions } = tableFiltersModule,
     );
   },
   chipWidth = function chipWidth(unit: FilterChipUnit): number {
-    let value, text;
+    let text;
 
     if (unit.condition.negated) {
       text = "!";
     } else {
       text = "";
     }
-    value = `${text}${unit.condition.value}`;
+    const value = `${text}${unit.condition.value}`;
 
     return measureValue(value) + chipChromeWidth;
   },
@@ -242,13 +252,8 @@ let { filterFieldLabel, groupConditions } = tableFiltersModule,
     // One chip always stays on the line: the chip itself truncates, and a lone
     // Condition hidden behind `+1` would say less than the value it names.
     return { hiddenCount: widths.length - 1, visibleCount: 1 };
-  };
-
-// The conditions as the chip line reads them: one unit per chip, in table
-// Order, carrying the connector it follows ("and" for a new field, "or" for
-// The next value of the same one). The rail and the budget plan the same list,
-// So the count a `+N` promises can never drift from the chips on the line.
-const filterChipUnits = function filterChipUnits(
+  },
+  filterChipUnits = function filterChipUnits(
     conditions: readonly FilterCondition[],
   ): FilterChipUnit[] {
     return groupConditions(conditions).flatMap(({ field, items }, groupIndex) =>
@@ -289,11 +294,13 @@ const filterChipUnits = function filterChipUnits(
       return { availableWidth: undefined, ownLine: false };
     }
 
-    let innerWidth = validRailWidth - railChipPadding,
-      inlineWidth =
-        innerWidth - filterFieldWidth - validActionsWidth - railChipGap * 2;
+    {
+      const innerWidth = validRailWidth - railChipPadding,
+        inlineWidth =
+          innerWidth - filterFieldWidth - validActionsWidth - railChipGap * 2;
 
-    return budgetForInlineWidth(units, innerWidth, inlineWidth);
+      return budgetForInlineWidth(units, innerWidth, inlineWidth);
+    }
   },
   computeFilterChipPlan = function computeFilterChipPlan(
     units: readonly FilterChipUnit[],

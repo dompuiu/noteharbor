@@ -41,7 +41,7 @@ interface ResolveScrapeFieldUpdateOptions {
   result: ScrapeResolution;
 }
 
-let { NOTE_FIELD_LABELS } = noteFormModule,
+const { NOTE_FIELD_LABELS } = noteFormModule,
   { errorMessage } = errorsModule,
   formatPcgsGrade = function formatPcgsGrade(
     grade: string,
@@ -274,9 +274,8 @@ let { NOTE_FIELD_LABELS } = noteFormModule,
       return undefined;
     }
     return data.banknote_details ?? data.details ?? undefined;
-  };
-
-const inferGradingCompany = function inferGradingCompany(
+  },
+  inferGradingCompany = function inferGradingCompany(
     url: string,
   ): "PMG" | "PCGS" | "TQG" | undefined {
     const lower = url.toLowerCase();

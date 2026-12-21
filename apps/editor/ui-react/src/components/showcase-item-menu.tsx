@@ -26,7 +26,7 @@ interface ShowcaseItemMenuProps extends ShowcaseItemMenuActionsInput {
   label: string;
 }
 
-let ItemMenuGlyph = function ItemMenuGlyph() {
+const ItemMenuGlyph = function ItemMenuGlyph() {
     return (
       <svg
         aria-hidden="true"
@@ -66,85 +66,85 @@ let ItemMenuGlyph = function ItemMenuGlyph() {
         <span>{action.label}</span>
       </button>
     );
+  },
+  ShowcaseItemMenu = function ShowcaseItemMenu({
+    label,
+    ...props
+  }: ShowcaseItemMenuProps) {
+    const actions = buildShowcaseItemActions(props);
+
+    return (
+      <AnchoredPopover
+        align="end"
+        className="showcase-item-menu"
+        initialFocus={(panel) =>
+          panel.querySelector<HTMLElement>(
+            '[role="menuitem"]:not(:disabled)',
+          ) ?? panel
+        }
+        onKeyDown={(event, panel) =>
+          handleMenuNavigation(event.nativeEvent, panel, '[role="menuitem"]')
+        }
+        panelLabel={`Actions for ${label}`}
+        role="menu"
+        renderTrigger={({ triggerProps }) => (
+          <button
+            {...triggerProps}
+            aria-label={`Actions for ${label}`}
+            className="showcase-item-menu-trigger"
+            onKeyDown={(event) => {
+              triggerProps.onKeyDown(event);
+
+              if (event.defaultPrevented) {
+                return;
+              }
+
+              // Forward Tab moves into the photo's Show back control before the
+              // Ownership footer, so Item actions always leads the card.
+              if (
+                event.key !== "Tab" ||
+                event.shiftKey ||
+                event.ctrlKey ||
+                event.altKey ||
+                event.metaKey
+              ) {
+                return;
+              }
+
+              const flip = event.currentTarget
+                .closest(".showcase-catalog-cell")
+                ?.querySelector<HTMLElement>(".showcase-card-flip");
+
+              if (!flip) {
+                return;
+              }
+
+              event.preventDefault();
+              flip.focus();
+            }}
+            title="Item actions"
+            type="button"
+          >
+            <ItemMenuGlyph />
+          </button>
+        )}
+      >
+        {({ close }) => (
+          <div className="showcase-item-menu-list">
+            {actions.map((action) => (
+              <ShowcaseItemMenuButton
+                action={action}
+                key={action.key}
+                onSelect={() => {
+                  close({ returnFocus: true });
+                  action.run();
+                }}
+              />
+            ))}
+          </div>
+        )}
+      </AnchoredPopover>
+    );
   };
-
-const ShowcaseItemMenu = function ShowcaseItemMenu({
-  label,
-  ...props
-}: ShowcaseItemMenuProps) {
-  const actions = buildShowcaseItemActions(props);
-
-  return (
-    <AnchoredPopover
-      align="end"
-      className="showcase-item-menu"
-      initialFocus={(panel) =>
-        panel.querySelector<HTMLElement>('[role="menuitem"]:not(:disabled)') ??
-        panel
-      }
-      onKeyDown={(event, panel) =>
-        handleMenuNavigation(event.nativeEvent, panel, '[role="menuitem"]')
-      }
-      panelLabel={`Actions for ${label}`}
-      role="menu"
-      renderTrigger={({ triggerProps }) => (
-        <button
-          {...triggerProps}
-          aria-label={`Actions for ${label}`}
-          className="showcase-item-menu-trigger"
-          onKeyDown={(event) => {
-            triggerProps.onKeyDown(event);
-
-            if (event.defaultPrevented) {
-              return;
-            }
-
-            // Forward Tab moves into the photo's Show back control before the
-            // Ownership footer, so Item actions always leads the card.
-            if (
-              event.key !== "Tab" ||
-              event.shiftKey ||
-              event.ctrlKey ||
-              event.altKey ||
-              event.metaKey
-            ) {
-              return;
-            }
-
-            const flip = event.currentTarget
-              .closest(".showcase-catalog-cell")
-              ?.querySelector<HTMLElement>(".showcase-card-flip");
-
-            if (!flip) {
-              return;
-            }
-
-            event.preventDefault();
-            flip.focus();
-          }}
-          title="Item actions"
-          type="button"
-        >
-          <ItemMenuGlyph />
-        </button>
-      )}
-    >
-      {({ close }) => (
-        <div className="showcase-item-menu-list">
-          {actions.map((action) => (
-            <ShowcaseItemMenuButton
-              action={action}
-              key={action.key}
-              onSelect={() => {
-                close({ returnFocus: true });
-                action.run();
-              }}
-            />
-          ))}
-        </div>
-      )}
-    </AnchoredPopover>
-  );
-};
 
 export default ShowcaseItemMenu;

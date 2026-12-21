@@ -41,7 +41,7 @@ interface EditorShortcutContext {
   shortcutsDisabled: boolean;
 }
 
-let { isEditableElement } = editableElementModule,
+const { isEditableElement } = editableElementModule,
   blockImagePreviewArrow = function blockImagePreviewArrow(
     event: KeyboardEvent,
   ): void {
@@ -194,64 +194,63 @@ let { isEditableElement } = editableElementModule,
     }
 
     handleNonSaveShortcut(key, context);
+  },
+  useNoteEditorShortcuts = function useNoteEditorShortcuts({
+    canNavigateNext,
+    canNavigatePrevious,
+    imagePreviewOpen,
+    isCreateMode,
+    loading,
+    onAddBefore,
+    onDelete,
+    onNavigateNext,
+    onNavigatePrevious,
+    onSaveRequest,
+    positionInvalid,
+    saving,
+    scrapeConflictOpen,
+    shortcutsDisabled,
+  }: UseNoteEditorShortcutsOptions): void {
+    const saveRequestRef = useRef(onSaveRequest);
+
+    useEffect(() => {
+      saveRequestRef.current = onSaveRequest;
+    }, [onSaveRequest]);
+
+    useWindowShortcuts([
+      // Note navigation runs first, exactly as its effect ran before the save
+      // Keys: Alt+Left/Right while an image is open only blocks the WebView's
+      // History move.
+      (event) => {
+        handleNoteNavigationShortcut(event, {
+          canNavigateNext,
+          canNavigatePrevious,
+          imagePreviewOpen,
+          onNavigateNext,
+          onNavigatePrevious,
+        });
+      },
+      // The editor owns Ctrl/Cmd+S (save and stay), Ctrl/Cmd+Shift+S (save and
+      // Close), Ctrl/Cmd+D (delete), and Ctrl/Cmd+A (add before). The save keys
+      // Are the browser's "save page"; delete and add-before are pressed with no
+      // Field focused (inside a field Ctrl+A belongs to the text, as select-all).
+      // The confirmation dialog, the scrape-conflict overlay, and the Image
+      // Popover take priority: while any is open the shortcuts are ignored.
+      (event) => {
+        handleEditorShortcut(event, {
+          imagePreviewOpen,
+          isCreateMode,
+          loading,
+          onAddBefore,
+          onDelete,
+          positionInvalid,
+          requestSave: (intent) => saveRequestRef.current(intent),
+          saving,
+          scrapeConflictOpen,
+          shortcutsDisabled,
+        });
+      },
+    ]);
   };
-
-const useNoteEditorShortcuts = function useNoteEditorShortcuts({
-  canNavigateNext,
-  canNavigatePrevious,
-  imagePreviewOpen,
-  isCreateMode,
-  loading,
-  onAddBefore,
-  onDelete,
-  onNavigateNext,
-  onNavigatePrevious,
-  onSaveRequest,
-  positionInvalid,
-  saving,
-  scrapeConflictOpen,
-  shortcutsDisabled,
-}: UseNoteEditorShortcutsOptions): void {
-  const saveRequestRef = useRef(onSaveRequest);
-
-  useEffect(() => {
-    saveRequestRef.current = onSaveRequest;
-  }, [onSaveRequest]);
-
-  useWindowShortcuts([
-    // Note navigation runs first, exactly as its effect ran before the save
-    // Keys: Alt+Left/Right while an image is open only blocks the WebView's
-    // History move.
-    (event) => {
-      handleNoteNavigationShortcut(event, {
-        canNavigateNext,
-        canNavigatePrevious,
-        imagePreviewOpen,
-        onNavigateNext,
-        onNavigatePrevious,
-      });
-    },
-    // The editor owns Ctrl/Cmd+S (save and stay), Ctrl/Cmd+Shift+S (save and
-    // Close), Ctrl/Cmd+D (delete), and Ctrl/Cmd+A (add before). The save keys
-    // Are the browser's "save page"; delete and add-before are pressed with no
-    // Field focused (inside a field Ctrl+A belongs to the text, as select-all).
-    // The confirmation dialog, the scrape-conflict overlay, and the Image
-    // Popover take priority: while any is open the shortcuts are ignored.
-    (event) => {
-      handleEditorShortcut(event, {
-        imagePreviewOpen,
-        isCreateMode,
-        loading,
-        onAddBefore,
-        onDelete,
-        positionInvalid,
-        requestSave: (intent) => saveRequestRef.current(intent),
-        saving,
-        scrapeConflictOpen,
-        shortcutsDisabled,
-      });
-    },
-  ]);
-};
 
 export default useNoteEditorShortcuts;

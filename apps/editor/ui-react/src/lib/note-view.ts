@@ -92,7 +92,7 @@ interface MarkAllConditionOptions {
 
 // One shared collator: same result as String.localeCompare with these
 // Options, without rebuilding the collator on every comparison.
-let {
+const {
     columnSearchMatches,
     dataColumns,
     defaultSortKey,
@@ -642,9 +642,8 @@ let {
     }
 
     return compareResolvedSortValues(left, right, sortDirection);
-  };
-
-const serializeConditions = function serializeConditions(
+  },
+  serializeConditions = function serializeConditions(
     conditions: readonly FilterCondition[] | undefined,
   ): string {
     return (conditions ?? [])
@@ -783,14 +782,16 @@ const serializeConditions = function serializeConditions(
       sortKey?: string;
     } = {},
   ): Note[] {
-    let scoped, filtered;
+    let scoped;
     if (collectionId == undefined) {
       scoped = noteList;
     } else {
       scoped = noteList.filter((note) => note.collection_id === collectionId);
     }
 
-    filtered = filterNotesByConditions(scoped, conditions, { searchColumns });
+    const filtered = filterNotesByConditions(scoped, conditions, {
+      searchColumns,
+    });
 
     if (
       collectionSortKey != undefined &&

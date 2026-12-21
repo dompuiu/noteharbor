@@ -37,7 +37,7 @@ interface SlideshowProgressProps {
   progressPercent: number;
 }
 
-let { filterFieldLabel } = tableFiltersModule,
+const { filterFieldLabel } = tableFiltersModule,
   SlideshowProgressRail = function SlideshowProgressRail({
     progressPercent,
   }: SlideshowProgressRailProps) {
@@ -62,15 +62,13 @@ let { filterFieldLabel } = tableFiltersModule,
           <p className="slideshow-collection-name">{content}</p>
           {filterConditions.map((condition) => {
             const fieldLabel = filterFieldLabel(condition.field);
-            let value, text, resolvedClassName;
+            let text, resolvedClassName;
 
             if (condition.negated) {
               text = "not ";
             } else {
               text = "";
             }
-            value = `${text}${condition.value}`;
-
             if (condition.negated) {
               resolvedClassName = " table-filter-chip--negated";
             } else {
@@ -82,9 +80,10 @@ let { filterFieldLabel } = tableFiltersModule,
                   resolvedClassName
                 }`}
                 key={condition.id}
-                title={`Filter ${fieldLabel} ${value}`}
+                title={`Filter ${fieldLabel} ${text}${condition.value}`}
               >
-                {fieldLabel} {value}
+                {fieldLabel} {text}
+                {condition.value}
               </span>
             );
           })}
@@ -118,90 +117,89 @@ let { filterFieldLabel } = tableFiltersModule,
         <SlideshowProgressRail progressPercent={progressPercent} />
       </div>
     );
-  };
-
-const SlideshowTopbar = function SlideshowTopbar({
-  collectionName,
-  currentIndex,
-  filterConditions,
-  note,
-  noteCollectionName,
-  notesLength,
-  onAdd,
-  onClose,
-  onCopy,
-  onEdit,
-  onJump,
-  perNoteCollection,
-  progressPercent,
-  readOnly,
-  walkingCopy,
-}: SlideshowTopbarProps) {
-  let content;
-  if (perNoteCollection) {
-    content = noteCollectionName;
-  } else {
-    content = collectionName;
-  }
-  return (
-    <header className="slideshow-topbar">
-      <SlideshowHeading
-        content={content}
-        filterConditions={filterConditions}
-        walkingCopy={walkingCopy}
-      />
-      <div className="slideshow-topbar-actions">
-        <SlideshowProgress
-          currentIndex={currentIndex}
-          notesLength={notesLength}
-          onJump={onJump}
-          progressPercent={progressPercent}
+  },
+  SlideshowTopbar = function SlideshowTopbar({
+    collectionName,
+    currentIndex,
+    filterConditions,
+    note,
+    noteCollectionName,
+    notesLength,
+    onAdd,
+    onClose,
+    onCopy,
+    onEdit,
+    onJump,
+    perNoteCollection,
+    progressPercent,
+    readOnly,
+    walkingCopy,
+  }: SlideshowTopbarProps) {
+    let content;
+    if (perNoteCollection) {
+      content = noteCollectionName;
+    } else {
+      content = collectionName;
+    }
+    return (
+      <header className="slideshow-topbar">
+        <SlideshowHeading
+          content={content}
+          filterConditions={filterConditions}
+          walkingCopy={walkingCopy}
         />
-        <button
-          aria-label="Copy fields"
-          className="button"
-          onClick={onCopy}
-          title="Copy fields"
-          type="button"
-        >
-          Copy fields
-        </button>
-        {!(readOnly || !onAdd) && (
+        <div className="slideshow-topbar-actions">
+          <SlideshowProgress
+            currentIndex={currentIndex}
+            notesLength={notesLength}
+            onJump={onJump}
+            progressPercent={progressPercent}
+          />
           <button
-            aria-label="Add before this note"
+            aria-label="Copy fields"
             className="button"
-            onClick={() => onAdd(note.id)}
-            title="Add note before this one (a)"
+            onClick={onCopy}
+            title="Copy fields"
             type="button"
           >
-            Add before
+            Copy fields
           </button>
-        )}
-        {!(readOnly || !onEdit) && (
+          {!(readOnly || !onAdd) && (
+            <button
+              aria-label="Add before this note"
+              className="button"
+              onClick={() => onAdd(note.id)}
+              title="Add note before this one (a)"
+              type="button"
+            >
+              Add before
+            </button>
+          )}
+          {!(readOnly || !onEdit) && (
+            <button
+              aria-label="Edit note"
+              className="button button-primary"
+              onClick={() => onEdit(note.id)}
+              title="Edit note (e)"
+              type="button"
+            >
+              Edit
+            </button>
+          )}
+          <span aria-hidden="true" className="slideshow-topbar-divider" />
           <button
-            aria-label="Edit note"
-            className="button button-primary"
-            onClick={() => onEdit(note.id)}
-            title="Edit note (e)"
+            aria-label="Close slideshow"
+            className="button slideshow-close"
+            data-shortcut="Esc"
+            onClick={onClose}
+            title="Close slideshow"
             type="button"
           >
-            Edit
+            Close
           </button>
-        )}
-        <span aria-hidden="true" className="slideshow-topbar-divider" />
-        <button
-          aria-label="Close slideshow"
-          className="button slideshow-close"
-          data-shortcut="Esc"
-          onClick={onClose}
-          title="Close slideshow"
-          type="button"
-        >
-          Close
-        </button>
-      </div>
-    </header>
-  );
-};
+        </div>
+      </header>
+    );
+  };
 
 export default SlideshowTopbar;

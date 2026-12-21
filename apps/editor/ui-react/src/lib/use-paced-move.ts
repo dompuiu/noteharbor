@@ -56,7 +56,7 @@ const clearMoveTimer = function clearMoveTimer(timerRef: {
       ),
       [walking, setWalking] = useState<boolean>(false);
     {
-      let runMove = function runMove(
+      const runMove = function runMove(
         move: () => void,
         continuous: boolean,
       ): void {
@@ -80,7 +80,7 @@ const clearMoveTimer = function clearMoveTimer(timerRef: {
         }, value);
       };
       {
-        let requestMove = function requestMove(move: () => void): void {
+        const requestMove = function requestMove(move: () => void): void {
           const now = Date.now(),
             continuous = now - lastRequestAtRef.current <= continuousWindowMs,
             remaining = intervalMs - (now - lastMoveAtRef.current);
@@ -105,7 +105,7 @@ const clearMoveTimer = function clearMoveTimer(timerRef: {
           }
         };
         {
-          let cancelPendingMove = function cancelPendingMove(): void {
+          const cancelPendingMove = function cancelPendingMove(): void {
             pendingMoveRef.current = undefined;
 
             if (!moveTimerRef.current) {

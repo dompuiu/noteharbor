@@ -5,7 +5,9 @@ import type { PreviewItem } from "./slideshow-preview";
 import editableElementModule from "./editable-element";
 import trapTabKey from "./dialog-focus";
 
-let { directionOf, hasModifierPressed, isNativeControl } = keyboardModule,
+// The room's global shortcuts. A modified arrow is inert and left for the
+// Platform; the editable counter and a focused control keep their own keys.
+const { directionOf, hasModifierPressed, isNativeControl } = keyboardModule,
   { isEditableElement } = editableElementModule,
   runOptionalNoteAction = function runOptionalNoteAction(
     event: KeyboardEvent,
@@ -198,47 +200,44 @@ let { directionOf, hasModifierPressed, isNativeControl } = keyboardModule,
     jumpRule,
     scrollRule,
     openPreviewRule,
-  ];
+  ],
+  useSlideshowKeys = function useSlideshowKeys(
+    options: SlideshowKeyOptions,
+  ): void {
+    // The listener subscribes once and reads the latest options through a ref,
+    // So a note move or a pan re-render does not tear down the window handler.
+    const optionsRef = useRef(options);
 
-// The room's global shortcuts. A modified arrow is inert and left for the
-// Platform; the editable counter and a focused control keep their own keys.
-const useSlideshowKeys = function useSlideshowKeys(
-  options: SlideshowKeyOptions,
-): void {
-  // The listener subscribes once and reads the latest options through a ref,
-  // So a note move or a pan re-render does not tear down the window handler.
-  const optionsRef = useRef(options);
+    useLayoutEffect(() => {
+      optionsRef.current = options;
+    });
 
-  useLayoutEffect(() => {
-    optionsRef.current = options;
-  });
+    useEffect(() => {
+      const onKeyDown = function onKeyDown(event: KeyboardEvent): void {
+        const { current } = optionsRef;
 
-  useEffect(() => {
-    const onKeyDown = function onKeyDown(event: KeyboardEvent): void {
-      const { current } = optionsRef;
+        if (!current.enabled || current.previewOpen || event.defaultPrevented) {
+          return;
+        }
 
-      if (!current.enabled || current.previewOpen || event.defaultPrevented) {
-        return;
-      }
+        // Tab stays in the room; a sibling dialog keeps its own walk.
+        if (trapTabKey(event, current.screenRef.current ?? undefined)) {
+          return;
+        }
 
-      // Tab stays in the room; a sibling dialog keeps its own walk.
-      if (trapTabKey(event, current.screenRef.current ?? undefined)) {
-        return;
-      }
+        // The editable counter in the top bar owns its own keys while focused.
+        if (isEditableElement(event.target)) {
+          return;
+        }
 
-      // The editable counter in the top bar owns its own keys while focused.
-      if (isEditableElement(event.target)) {
-        return;
-      }
+        runSlideshowKey(event, current);
+      };
 
-      runSlideshowKey(event, current);
-    };
+      addEventListener("keydown", onKeyDown);
 
-    addEventListener("keydown", onKeyDown);
-
-    return () => removeEventListener("keydown", onKeyDown);
-  }, []);
-};
+      return () => removeEventListener("keydown", onKeyDown);
+    }, []);
+  };
 
 interface SlideshowKeyOptions {
   cancelMove: () => void;

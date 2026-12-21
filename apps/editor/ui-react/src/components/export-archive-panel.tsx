@@ -23,7 +23,7 @@ interface ArchiveContentsItemProps {
    control over different data, so the label, the count and the chip row are
    written once. `onToggle` owns the selection rules, including the showcase's
    pull on its collections. */
-let { ExportGlyph } = archiveGlyphsModule,
+const { ExportGlyph } = archiveGlyphsModule,
   ExportSelectionList = function ExportSelectionList({
     disabled,
     emptyText,
@@ -112,80 +112,79 @@ let { ExportGlyph } = archiveGlyphsModule,
         </ul>
       </div>
     );
+  },
+  // The export card: the two record pickers, what the .zip holds, and the
+  // Download action. A selected showcase blocks the export until every
+  // Collection it needs is selected too.
+  ExportArchivePanel = function ExportArchivePanel({
+    busy,
+    collections,
+    showcases,
+    transfer,
+  }: ExportArchivePanelProps) {
+    const {
+        blockedExportMessage,
+        exportingArchive,
+        handleCollectionToggle,
+        handleShowcaseToggle,
+        isExportBlocked,
+        runExport,
+        selectedExportCollectionIds,
+        selectedExportShowcaseIds,
+        summary,
+      } = transfer,
+      frozen = busy || exportingArchive;
+
+    return (
+      <section aria-labelledby="import-export-title" className="import-card">
+        <ExportCardHead />
+
+        <ExportSelectionList
+          disabled={frozen}
+          emptyText="No collections yet. Import an archive, or create a collection first."
+          items={collections}
+          label="Collections to export"
+          onToggle={handleCollectionToggle}
+          selectedIds={selectedExportCollectionIds}
+        />
+
+        <ExportSelectionList
+          disabled={frozen}
+          emptyText="No showcases yet. A showcase exports together with the collections it uses."
+          help="Picking a showcase also picks the collections it needs. The export waits until every one of them is selected."
+          items={showcases}
+          label="Showcases to export"
+          onToggle={handleShowcaseToggle}
+          selectedIds={selectedExportShowcaseIds}
+        />
+
+        <ArchiveContents />
+
+        {Boolean(isExportBlocked) && (
+          <p className="error-text">{blockedExportMessage}</p>
+        )}
+
+        <div className="import-card-footer">
+          <p className="import-summary" aria-live="polite">
+            {summary}
+          </p>
+          <button
+            className="button button-primary"
+            disabled={
+              exportingArchive ||
+              busy ||
+              isExportBlocked ||
+              selectedExportCollectionIds.length === 0
+            }
+            onClick={runExport}
+            type="button"
+          >
+            Download archive
+          </button>
+        </div>
+      </section>
+    );
   };
-
-// The export card: the two record pickers, what the .zip holds, and the
-// Download action. A selected showcase blocks the export until every
-// Collection it needs is selected too.
-const ExportArchivePanel = function ExportArchivePanel({
-  busy,
-  collections,
-  showcases,
-  transfer,
-}: ExportArchivePanelProps) {
-  const {
-      blockedExportMessage,
-      exportingArchive,
-      handleCollectionToggle,
-      handleShowcaseToggle,
-      isExportBlocked,
-      runExport,
-      selectedExportCollectionIds,
-      selectedExportShowcaseIds,
-      summary,
-    } = transfer,
-    frozen = busy || exportingArchive;
-
-  return (
-    <section aria-labelledby="import-export-title" className="import-card">
-      <ExportCardHead />
-
-      <ExportSelectionList
-        disabled={frozen}
-        emptyText="No collections yet. Import an archive, or create a collection first."
-        items={collections}
-        label="Collections to export"
-        onToggle={handleCollectionToggle}
-        selectedIds={selectedExportCollectionIds}
-      />
-
-      <ExportSelectionList
-        disabled={frozen}
-        emptyText="No showcases yet. A showcase exports together with the collections it uses."
-        help="Picking a showcase also picks the collections it needs. The export waits until every one of them is selected."
-        items={showcases}
-        label="Showcases to export"
-        onToggle={handleShowcaseToggle}
-        selectedIds={selectedExportShowcaseIds}
-      />
-
-      <ArchiveContents />
-
-      {Boolean(isExportBlocked) && (
-        <p className="error-text">{blockedExportMessage}</p>
-      )}
-
-      <div className="import-card-footer">
-        <p className="import-summary" aria-live="polite">
-          {summary}
-        </p>
-        <button
-          className="button button-primary"
-          disabled={
-            exportingArchive ||
-            busy ||
-            isExportBlocked ||
-            selectedExportCollectionIds.length === 0
-          }
-          onClick={runExport}
-          type="button"
-        >
-          Download archive
-        </button>
-      </div>
-    </section>
-  );
-};
 
 interface ExportArchivePanelProps {
   busy: boolean;

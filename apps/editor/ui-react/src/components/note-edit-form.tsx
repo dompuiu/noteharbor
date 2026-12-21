@@ -45,7 +45,7 @@ interface NoteEditFormProps {
   totalNotesInView?: number;
 }
 
-let { NoteIdentityFields, NoteNotesField, NoteUrlField } =
+const { NoteIdentityFields, NoteNotesField, NoteUrlField } =
     noteIdentityFieldsModule,
   { CollectionPositionFields } = collectionPositionFieldsModule,
   { Toast } = toastModule,
@@ -278,192 +278,191 @@ let { NoteIdentityFields, NoteNotesField, NoteUrlField } =
         </button>
       </div>
     );
-  };
-
-const NoteEditForm = function NoteEditForm({
-  cancelLabel = "Cancel",
-  currentNotePosition,
-  initialPositionMode = "end",
-  initialPositionReferenceId,
-  nextNoteId,
-  noteId,
-  onAddBefore,
-  onCancel,
-  onDelete,
-  onDirtyChange,
-  onImagePreviewChange,
-  onJumpToPosition,
-  onNavigateNext,
-  onNavigatePrevious,
-  onReady,
-  onSaveSuccess,
-  overlay = false,
-  previousNoteId,
-  selectedCollectionId,
-  showCounter = true,
-  shortcutsDisabled = false,
-  totalNotesInView = 0,
-}: NoteEditFormProps) {
-  const imagesGroupId = useId(),
-    tagsFieldRef = useRef<TagsFieldHandle | null>(null),
-    editor = useNoteForm({
-      initialPositionMode,
-      initialPositionReferenceId,
-      noteId,
-      onDirtyChange,
-      onImagePreviewChange,
-      onReady,
-      onSaveSuccess,
-      selectedCollectionId,
-    }),
-    { images, placement, scrape } = editor,
-    {
-      cancelHref,
-      error,
-      form,
-      formElementRef,
-      handleCopyNoteDetails,
-      handlePasteNoteDetails,
-      isCreateMode,
-      loading,
-      saveAnnouncement,
-      saving,
-      setSaveIntent,
-    } = editor,
-    {
-      canPageImagePreview,
-      closeImagePreview,
-      imagePreviewIndex,
-      imagePreviewItem,
-      imagePreviewItems,
-      imagePreviewKey,
-      moveImagePreview,
-      previewNoteLabel,
-      selectImagePreviewSide,
-      showImagePreview,
-    } = images,
-    { captionCollection, hasTargetCollection, positionInvalid } = placement,
-    { scrapeConflictOverlayOpen, scrapeDetails, scrapeToast } = scrape,
-    wrapperClassName = resolveWrapperClassName(overlay),
-    canNavigatePrevious = canNavigateTo(previousNoteId, saving),
-    canNavigateNext = canNavigateTo(nextNoteId, saving),
-    screenTitle = resolveScreenTitle(isCreateMode, form.denomination);
-
-  useNoteEditorShortcuts({
-    canNavigateNext,
-    canNavigatePrevious,
-    imagePreviewOpen: imagePreviewKey != undefined,
-    isCreateMode,
-    loading,
+  },
+  NoteEditForm = function NoteEditForm({
+    cancelLabel = "Cancel",
+    currentNotePosition,
+    initialPositionMode = "end",
+    initialPositionReferenceId,
+    nextNoteId,
+    noteId,
     onAddBefore,
+    onCancel,
     onDelete,
+    onDirtyChange,
+    onImagePreviewChange,
+    onJumpToPosition,
     onNavigateNext,
     onNavigatePrevious,
-    onSaveRequest: (intent) => {
-      setSaveIntent(intent);
-      formElementRef.current?.requestSubmit();
-    },
-    positionInvalid,
-    saving,
-    scrapeConflictOpen: scrapeConflictOverlayOpen,
-    shortcutsDisabled,
-  });
+    onReady,
+    onSaveSuccess,
+    overlay = false,
+    previousNoteId,
+    selectedCollectionId,
+    showCounter = true,
+    shortcutsDisabled = false,
+    totalNotesInView = 0,
+  }: NoteEditFormProps) {
+    const imagesGroupId = useId(),
+      tagsFieldRef = useRef<TagsFieldHandle | null>(null),
+      editor = useNoteForm({
+        initialPositionMode,
+        initialPositionReferenceId,
+        noteId,
+        onDirtyChange,
+        onImagePreviewChange,
+        onReady,
+        onSaveSuccess,
+        selectedCollectionId,
+      }),
+      { images, placement, scrape } = editor,
+      {
+        cancelHref,
+        error,
+        form,
+        formElementRef,
+        handleCopyNoteDetails,
+        handlePasteNoteDetails,
+        isCreateMode,
+        loading,
+        saveAnnouncement,
+        saving,
+        setSaveIntent,
+      } = editor,
+      {
+        canPageImagePreview,
+        closeImagePreview,
+        imagePreviewIndex,
+        imagePreviewItem,
+        imagePreviewItems,
+        imagePreviewKey,
+        moveImagePreview,
+        previewNoteLabel,
+        selectImagePreviewSide,
+        showImagePreview,
+      } = images,
+      { captionCollection, hasTargetCollection, positionInvalid } = placement,
+      { scrapeConflictOverlayOpen, scrapeDetails, scrapeToast } = scrape,
+      wrapperClassName = resolveWrapperClassName(overlay),
+      canNavigatePrevious = canNavigateTo(previousNoteId, saving),
+      canNavigateNext = canNavigateTo(nextNoteId, saving),
+      screenTitle = resolveScreenTitle(isCreateMode, form.denomination);
 
-  if (loading) {
-    return loadingScreen(isCreateMode);
-  }
+    useNoteEditorShortcuts({
+      canNavigateNext,
+      canNavigatePrevious,
+      imagePreviewOpen: imagePreviewKey != undefined,
+      isCreateMode,
+      loading,
+      onAddBefore,
+      onDelete,
+      onNavigateNext,
+      onNavigatePrevious,
+      onSaveRequest: (intent) => {
+        setSaveIntent(intent);
+        formElementRef.current?.requestSubmit();
+      },
+      positionInvalid,
+      saving,
+      scrapeConflictOpen: scrapeConflictOverlayOpen,
+      shortcutsDisabled,
+    });
 
-  return (
-    <section className={wrapperClassName}>
-      {Boolean(scrapeConflictOverlayOpen) && (
-        <ScrapeConflictOverlay scrape={scrape} />
-      )}
+    if (loading) {
+      return loadingScreen(isCreateMode);
+    }
 
-      <div className="panel">
-        <NoteEditorHeader
-          canNavigateNext={canNavigateNext}
-          canNavigatePrevious={canNavigatePrevious}
-          cancelHref={cancelHref}
-          cancelLabel={cancelLabel}
-          captionCollection={captionCollection}
-          currentNotePosition={currentNotePosition}
-          hasTargetCollection={hasTargetCollection}
-          isCreateMode={isCreateMode}
-          onAddBefore={onAddBefore}
-          onCancel={onCancel}
-          onCopyDetails={handleCopyNoteDetails}
-          onJumpToPosition={onJumpToPosition}
-          onNavigateNext={onNavigateNext}
-          onNavigatePrevious={onNavigatePrevious}
-          onPasteDetails={handlePasteNoteDetails}
-          onSaveIntent={setSaveIntent}
-          positionInvalid={positionInvalid}
-          saving={saving}
-          screenTitle={screenTitle}
-          showCounter={showCounter}
-          totalNotesInView={totalNotesInView}
-        />
-
-        {Boolean(error) && (
-          <p className="error-text" role="alert">
-            {error}
-          </p>
+    return (
+      <section className={wrapperClassName}>
+        {Boolean(scrapeConflictOverlayOpen) && (
+          <ScrapeConflictOverlay scrape={scrape} />
         )}
-        {/* Mounted even while empty so the region exists before a save
+
+        <div className="panel">
+          <NoteEditorHeader
+            canNavigateNext={canNavigateNext}
+            canNavigatePrevious={canNavigatePrevious}
+            cancelHref={cancelHref}
+            cancelLabel={cancelLabel}
+            captionCollection={captionCollection}
+            currentNotePosition={currentNotePosition}
+            hasTargetCollection={hasTargetCollection}
+            isCreateMode={isCreateMode}
+            onAddBefore={onAddBefore}
+            onCancel={onCancel}
+            onCopyDetails={handleCopyNoteDetails}
+            onJumpToPosition={onJumpToPosition}
+            onNavigateNext={onNavigateNext}
+            onNavigatePrevious={onNavigatePrevious}
+            onPasteDetails={handlePasteNoteDetails}
+            onSaveIntent={setSaveIntent}
+            positionInvalid={positionInvalid}
+            saving={saving}
+            screenTitle={screenTitle}
+            showCounter={showCounter}
+            totalNotesInView={totalNotesInView}
+          />
+
+          {Boolean(error) && (
+            <p className="error-text" role="alert">
+              {error}
+            </p>
+          )}
+          {/* Mounted even while empty so the region exists before a save
             reports into it. It is a bare live region rather than a status
             role so it never competes with the toast host's status. */}
-        <p
-          aria-atomic="true"
-          aria-live="polite"
-          className="note-editor-announcer"
-        >
-          {saveAnnouncement}
-        </p>
-        {Boolean(scrapeToast) && <Toast tone="danger">{scrapeToast}</Toast>}
+          <p
+            aria-atomic="true"
+            aria-live="polite"
+            className="note-editor-announcer"
+          >
+            {saveAnnouncement}
+          </p>
+          {Boolean(scrapeToast) && <Toast tone="danger">{scrapeToast}</Toast>}
 
-        <NoteEditorFormFields
-          editor={editor}
-          imagesGroupId={imagesGroupId}
-          selectedCollectionId={selectedCollectionId}
-          tagsFieldRef={tagsFieldRef}
-        />
+          <NoteEditorFormFields
+            editor={editor}
+            imagesGroupId={imagesGroupId}
+            selectedCollectionId={selectedCollectionId}
+            tagsFieldRef={tagsFieldRef}
+          />
 
-        <ScrapedDetailsPanel scrapeDetails={scrapeDetails} />
+          <ScrapedDetailsPanel scrapeDetails={scrapeDetails} />
 
-        {/* Destructive, and it stays away from the save path: at the foot of
+          {/* Destructive, and it stays away from the save path: at the foot of
             the record, under a hairline, named for what it removes. */}
-        {Boolean(!isCreateMode && onDelete) && (
-          <NoteEditorDangerZone onDelete={onDelete} saving={saving} />
-        )}
-      </div>
+          {Boolean(!isCreateMode && onDelete) && (
+            <NoteEditorDangerZone onDelete={onDelete} saving={saving} />
+          )}
+        </div>
 
-      {/* The enlarged scan is a layer above the draft: read-only, and it
+        {/* The enlarged scan is a layer above the draft: read-only, and it
           closes back onto the card that opened it. */}
-      {imagePreviewItem && (
-        <ImagePopover
-          alt={imagePreviewItem.alt}
-          availableSides={imagePreviewItems.map((item) => item.type)}
-          canGoNext={canPageImagePreview}
-          canGoPrevious={canPageImagePreview}
-          collectionName={captionCollection?.name ?? ""}
-          counterPosition={imagePreviewIndex + 1}
-          counterTotal={imagePreviewItems.length}
-          noteKey={Number(noteId) || 0}
-          noteLabel={previewNoteLabel}
-          onClose={closeImagePreview}
-          onJump={(position) => showImagePreview(position - 1)}
-          onNext={() => moveImagePreview(1)}
-          onPreviewEnd={() => showImagePreview(imagePreviewItems.length - 1)}
-          onPreviewStart={() => showImagePreview(0)}
-          onPrevious={() => moveImagePreview(-1)}
-          onSelectSide={selectImagePreviewSide}
-          side={imagePreviewItem.type}
-          src={imagePreviewItem.src}
-          thumb={imagePreviewItem.thumb}
-        />
-      )}
-    </section>
-  );
-};
+        {imagePreviewItem && (
+          <ImagePopover
+            alt={imagePreviewItem.alt}
+            availableSides={imagePreviewItems.map((item) => item.type)}
+            canGoNext={canPageImagePreview}
+            canGoPrevious={canPageImagePreview}
+            collectionName={captionCollection?.name ?? ""}
+            counterPosition={imagePreviewIndex + 1}
+            counterTotal={imagePreviewItems.length}
+            noteKey={Number(noteId) || 0}
+            noteLabel={previewNoteLabel}
+            onClose={closeImagePreview}
+            onJump={(position) => showImagePreview(position - 1)}
+            onNext={() => moveImagePreview(1)}
+            onPreviewEnd={() => showImagePreview(imagePreviewItems.length - 1)}
+            onPreviewStart={() => showImagePreview(0)}
+            onPrevious={() => moveImagePreview(-1)}
+            onSelectSide={selectImagePreviewSide}
+            side={imagePreviewItem.type}
+            src={imagePreviewItem.src}
+            thumb={imagePreviewItem.thumb}
+          />
+        )}
+      </section>
+    );
+  };
 
 export default NoteEditForm;

@@ -10,7 +10,9 @@ interface ShowcaseNotePickerActionsProps {
   onAdd: (closeAfter: boolean) => void;
 }
 
-let pickerCountText = function pickerCountText(
+// The picker footer: the count (with the selection carried across filters)
+// And the add buttons.
+const pickerCountText = function pickerCountText(
     visibleCount: number,
     availableCount: number,
   ): string {
@@ -36,71 +38,68 @@ let pickerCountText = function pickerCountText(
       return " button-primary";
     }
     return "";
-  };
+  },
+  ShowcaseNotePickerActions = function ShowcaseNotePickerActions({
+    addError,
+    availableCount,
+    busy,
+    embedded,
+    ready,
+    selectedCount,
+    singleSelect,
+    visibleCount,
+    onAdd,
+  }: ShowcaseNotePickerActionsProps) {
+    const count = pickerCountText(visibleCount, availableCount),
+      resolvedClassName = pickerButtonClassName(singleSelect, embedded),
+      content2 = pickerAddLabel(singleSelect, selectedCount);
 
-// The picker footer: the count (with the selection carried across filters)
-// And the add buttons.
-const ShowcaseNotePickerActions = function ShowcaseNotePickerActions({
-  addError,
-  availableCount,
-  busy,
-  embedded,
-  ready,
-  selectedCount,
-  singleSelect,
-  visibleCount,
-  onAdd,
-}: ShowcaseNotePickerActionsProps) {
-  const count = pickerCountText(visibleCount, availableCount),
-    resolvedClassName = pickerButtonClassName(singleSelect, embedded),
-    content2 = pickerAddLabel(singleSelect, selectedCount);
-
-  let content;
-  if (ready) {
-    content = (
-      <p
-        className="muted showcase-picker-count"
-        title="The selection carries across filter changes, so you can pick notes from several collections."
-      >
-        {count}
-        {Boolean(selectedCount) && ` · ${selectedCount} selected`}
-      </p>
-    );
-  } else {
-    content = <span />;
-  }
-
-  return (
-    <div className="showcase-picker-actions">
-      {content}
-      <div className="showcase-picker-action-buttons">
-        <button
-          className={`button${resolvedClassName}`}
-          disabled={!selectedCount || busy}
-          onClick={() => onAdd(false)}
-          type="button"
+    let content;
+    if (ready) {
+      content = (
+        <p
+          className="muted showcase-picker-count"
+          title="The selection carries across filter changes, so you can pick notes from several collections."
         >
-          {content2}
-        </button>
-        {!(embedded || singleSelect) && (
+          {count}
+          {Boolean(selectedCount) && ` · ${selectedCount} selected`}
+        </p>
+      );
+    } else {
+      content = <span />;
+    }
+
+    return (
+      <div className="showcase-picker-actions">
+        {content}
+        <div className="showcase-picker-action-buttons">
           <button
-            className="button button-primary"
+            className={`button${resolvedClassName}`}
             disabled={!selectedCount || busy}
-            onClick={() => onAdd(true)}
+            onClick={() => onAdd(false)}
             type="button"
           >
-            Add &amp; close
+            {content2}
           </button>
+          {!(embedded || singleSelect) && (
+            <button
+              className="button button-primary"
+              disabled={!selectedCount || busy}
+              onClick={() => onAdd(true)}
+              type="button"
+            >
+              Add &amp; close
+            </button>
+          )}
+        </div>
+
+        {Boolean(addError) && (
+          <p className="showcase-error" role="alert">
+            {addError}
+          </p>
         )}
       </div>
-
-      {Boolean(addError) && (
-        <p className="showcase-error" role="alert">
-          {addError}
-        </p>
-      )}
-    </div>
-  );
-};
+    );
+  };
 
 export default ShowcaseNotePickerActions;

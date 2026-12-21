@@ -8,8 +8,6 @@ import {
 import type { Showcase } from "../types/domain";
 import showcaseScreenModule from "./showcase-screen";
 
-let { errorText } = showcaseScreenModule;
-
 interface UseShowcaseNameFieldOptions {
   showcase: Showcase | undefined;
   showcaseName: string;
@@ -40,7 +38,8 @@ interface CommitShowcaseRenameOptions {
   trimmed: string;
 }
 
-const focusOnNextFrame = function focusOnNextFrame(
+const { errorText } = showcaseScreenModule,
+  focusOnNextFrame = function focusOnNextFrame(
     target: RefObject<HTMLElement | null>,
   ): void {
     requestAnimationFrame(() => target.current?.focus());
@@ -147,56 +146,58 @@ const focusOnNextFrame = function focusOnNextFrame(
       field.select();
     }, [renamingName]);
 
-    let startRename = function startRename() {
-        if (!showcase) {
-          return;
-        }
+    {
+      const startRename = function startRename() {
+          if (!showcase) {
+            return;
+          }
 
-        setNameDraft(showcase.name);
-        setNameError("");
-        setRenamingName(true);
-      },
-      cancelRename = function cancelRename() {
-        if (savingName) {
-          return;
-        }
+          setNameDraft(showcase.name);
+          setNameError("");
+          setRenamingName(true);
+        },
+        cancelRename = function cancelRename() {
+          if (savingName) {
+            return;
+          }
 
-        setRenamingName(false);
-        setNameDraft(showcaseName);
-        setNameError("");
-        focusOnNextFrame(nameTitleButtonRef);
-      },
-      submitRename = async function submitRename(
-        event: FormEvent<HTMLFormElement>,
-      ) {
-        event.preventDefault();
-        await applyShowcaseRename({
-          cancelRename,
-          nameDraft,
-          onDone: () => focusOnNextFrame(nameTitleButtonRef),
-          renameShowcase,
-          savingName,
-          setNameDraft,
-          setNameError,
-          setRenamingName,
-          setSavingName,
-          showcase,
-        });
+          setRenamingName(false);
+          setNameDraft(showcaseName);
+          setNameError("");
+          focusOnNextFrame(nameTitleButtonRef);
+        },
+        submitRename = async function submitRename(
+          event: FormEvent<HTMLFormElement>,
+        ) {
+          event.preventDefault();
+          await applyShowcaseRename({
+            cancelRename,
+            nameDraft,
+            onDone: () => focusOnNextFrame(nameTitleButtonRef),
+            renameShowcase,
+            savingName,
+            setNameDraft,
+            setNameError,
+            setRenamingName,
+            setSavingName,
+            showcase,
+          });
+        };
+
+      return {
+        cancelRename,
+        nameDraft,
+        nameError,
+        nameFieldRef,
+        nameTitleButtonRef,
+        renamingName,
+        savingName,
+        setNameDraft,
+        setNameError,
+        startRename,
+        submitRename,
       };
-
-    return {
-      cancelRename,
-      nameDraft,
-      nameError,
-      nameFieldRef,
-      nameTitleButtonRef,
-      renamingName,
-      savingName,
-      setNameDraft,
-      setNameError,
-      startRename,
-      submitRename,
-    };
+    }
   };
 
 export default useShowcaseNameField;

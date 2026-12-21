@@ -11,22 +11,6 @@ import runWithSetupModule from "./support/run-with-setup";
 import showcasesModule from "../src/lib/showcases";
 import userEvent from "@testing-library/user-event";
 
-let {
-    createCatalogEntry,
-    createShowcaseNode,
-    getAllNotes,
-    getCategories,
-    getCollections,
-    getHealth,
-    getShowcaseTree,
-    getShowcases,
-  } = apiModule,
-  { makeCollection, makeNote, makeShowcase, makeShowcaseNode } = fixturesModule,
-  { CollectionsProvider } = collectionsModule,
-  { SHOWCASE_ROUTES } = routesModule,
-  { ShellContent } = appModule,
-  { ShowcasesProvider } = showcasesModule;
-
 // The merged Add dialog is one surface for notes and catalog shells. These tests
 // Drive the real shell with the web API mocked and check that picking notes
 // Writes immediately, with no draft Save.
@@ -75,7 +59,22 @@ vi.mock("../src/components/note-edit-form", () => ({
   default: () => <div>Note editor screen</div>,
 }));
 
-const note = function note(overrides: Partial<Note>): Note {
+const {
+    createCatalogEntry,
+    createShowcaseNode,
+    getAllNotes,
+    getCategories,
+    getCollections,
+    getHealth,
+    getShowcaseTree,
+    getShowcases,
+  } = apiModule,
+  { makeCollection, makeNote, makeShowcase, makeShowcaseNode } = fixturesModule,
+  { CollectionsProvider } = collectionsModule,
+  { SHOWCASE_ROUTES } = routesModule,
+  { ShellContent } = appModule,
+  { ShowcasesProvider } = showcasesModule,
+  note = function note(overrides: Partial<Note>): Note {
     return makeNote({
       catalog_number: "22",
       denomination: "1 leu",
@@ -401,28 +400,27 @@ describe("the merged add dialog", () => {
 
 describe("per-item add actions", () => {
   const CASES = [
-    { action: "Add note after", tab: "Notes" },
-    { action: "Add placeholder after", tab: "Placeholder" },
-    { action: "Add grouping after", tab: "Grouping" },
-  ];
+      { action: "Add note after", tab: "Notes" },
+      { action: "Add placeholder after", tab: "Placeholder" },
+      { action: "Add grouping after", tab: "Grouping" },
+    ],
+    openItemMenu = async function openItemMenu() {
+      const user = userEvent.setup();
+      vi.mocked(getShowcaseTree).mockResolvedValue({
+        nodes: [
+          categoryNode([
+            makeShowcaseNode({ id: 40, note: NOTE_A, note_id: NOTE_A_ID }),
+          ]),
+        ],
+        showcase_id: 1,
+      });
 
-  let openItemMenu = async function openItemMenu() {
-    const user = userEvent.setup();
-    vi.mocked(getShowcaseTree).mockResolvedValue({
-      nodes: [
-        categoryNode([
-          makeShowcaseNode({ id: 40, note: NOTE_A, note_id: NOTE_A_ID }),
-        ]),
-      ],
-      showcase_id: 1,
-    });
-
-    renderAt(SHOWCASE_ROUTES.showcase(1));
-    await user.click(
-      await screen.findByRole("button", { name: /Actions for 1 leu/ }),
-    );
-    return user;
-  };
+      renderAt(SHOWCASE_ROUTES.showcase(1));
+      await user.click(
+        await screen.findByRole("button", { name: /Actions for 1 leu/ }),
+      );
+      return user;
+    };
 
   test("orders the add actions notes, placeholder, then grouping", async () => {
     expect.hasAssertions();

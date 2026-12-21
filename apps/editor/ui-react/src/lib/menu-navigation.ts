@@ -11,7 +11,7 @@ type MenuItem = HTMLElement & { disabled?: boolean };
 
 // A disabled item is not a stop: native focus() refuses it, which would
 // Otherwise leave the arrow key stuck on its neighbour.
-let menuItems = function menuItems(
+const menuItems = function menuItems(
     panel: Element | undefined,
     itemSelector: string,
   ): MenuItem[] {
@@ -45,28 +45,27 @@ let menuItems = function menuItems(
       return itemCount - 1;
     }
     return undefined;
+  },
+  handleMenuNavigation = function handleMenuNavigation(
+    event: KeyboardEvent,
+    panel: Element | undefined,
+    itemSelector: string,
+  ): void {
+    const items = menuItems(panel, itemSelector),
+      currentIndex = activeItemIndex(items),
+      target = menuTargetIndex(event.key, currentIndex, items.length);
+
+    if (items.length === 0) {
+      return;
+    }
+
+    if (target === undefined) {
+      return;
+    }
+
+    event.preventDefault();
+    event.stopPropagation();
+    items[(target + items.length) % items.length].focus();
   };
-
-const handleMenuNavigation = function handleMenuNavigation(
-  event: KeyboardEvent,
-  panel: Element | undefined,
-  itemSelector: string,
-): void {
-  const items = menuItems(panel, itemSelector),
-    currentIndex = activeItemIndex(items),
-    target = menuTargetIndex(event.key, currentIndex, items.length);
-
-  if (items.length === 0) {
-    return;
-  }
-
-  if (target === undefined) {
-    return;
-  }
-
-  event.preventDefault();
-  event.stopPropagation();
-  items[(target + items.length) % items.length].focus();
-};
 
 export default handleMenuNavigation;

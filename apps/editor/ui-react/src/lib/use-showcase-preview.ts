@@ -41,7 +41,10 @@ interface ShowcasePreviewControlsOptions {
 
 type PreviewRequest = ReturnType<typeof parseShowcasePreviewParam>;
 
-let {
+// The Image popover over the note leaves, and the presentation room over the
+// Owned cards. Both ride the URL or a local index; this hook keeps their
+// Request parsing, neighbour preload and focus return in one place.
+const {
     buildShowcasePreviewSearch,
     findShowcasePreviewIndex,
     getShowcasePreviewContainingLevelId,
@@ -168,9 +171,8 @@ let {
     const presentationNotes: PresentationNote[] =
         catalogPresentationNotes(nodes),
       [presentIndex, setPresentIndex] = useState<number | undefined>(undefined),
-      presentReturnNodeIdRef = useRef<number | undefined>(undefined);
-
-    let openPresentation = function openPresentation(nodeId?: number) {
+      presentReturnNodeIdRef = useRef<number | undefined>(undefined),
+      openPresentation = function openPresentation(nodeId?: number) {
         if (presentationNotes.length === 0) {
           return;
         }
@@ -234,9 +236,8 @@ let {
     siblingTrayNodeId,
   }: ShowcasePreviewControlsOptions) {
     const restorePreviewFocusNodeIdRef = useRef<number | undefined>(undefined),
-      wasPreviewOpenRef = useRef(false);
-
-    let navigateOpenPreview = function navigateOpenPreview(
+      wasPreviewOpenRef = useRef(false),
+      navigateOpenPreview = function navigateOpenPreview(
         item: ShowcasePreviewItem,
         nodeId: number,
       ) {
@@ -426,70 +427,66 @@ let {
       selectShowcaseSide,
       startShowcasePreview,
     };
-  };
-
-// The Image popover over the note leaves, and the presentation room over the
-// Owned cards. Both ride the URL or a local index; this hook keeps their
-// Request parsing, neighbour preload and focus return in one place.
-const useShowcasePreview = function useShowcasePreview({
-  loading,
-  nodes,
-  sectionRef,
-  siblingTrayNodeId,
-}: UseShowcasePreviewOptions) {
-  const location = useLocation(),
-    navigate = useNavigate(),
-    previewParamRaw = new URLSearchParams(location.search).get("preview"),
-    previewRequest = resolvePreviewRequest(previewParamRaw),
-    { activePreviewItem, previewIndex, previewItems, previewOpen } =
-      useShowcasePreviewData(nodes, previewRequest),
-    {
+  },
+  useShowcasePreview = function useShowcasePreview({
+    loading,
+    nodes,
+    sectionRef,
+    siblingTrayNodeId,
+  }: UseShowcasePreviewOptions) {
+    const location = useLocation(),
+      navigate = useNavigate(),
+      previewParamRaw = new URLSearchParams(location.search).get("preview"),
+      previewRequest = resolvePreviewRequest(previewParamRaw),
+      { activePreviewItem, previewIndex, previewItems, previewOpen } =
+        useShowcasePreviewData(nodes, previewRequest),
+      {
+        changePresentIndex,
+        closePresentation,
+        openPresentation,
+        presentIndex,
+        presentationNotes,
+      } = useShowcasePresentation(nodes, sectionRef),
+      {
+        closeShowcasePreview,
+        endShowcasePreview,
+        jumpShowcasePreview,
+        moveShowcasePreview,
+        openShowcasePreview,
+        selectShowcaseSide,
+        startShowcasePreview,
+      } = useShowcasePreviewControls({
+        activePreviewItem,
+        loading,
+        location,
+        navigate,
+        nodes,
+        previewIndex,
+        previewItems,
+        previewOpen,
+        previewParamRaw,
+        previewRequest,
+        sectionRef,
+        siblingTrayNodeId,
+      });
+    return {
+      activePreviewItem,
       changePresentIndex,
       closePresentation,
-      openPresentation,
-      presentIndex,
-      presentationNotes,
-    } = useShowcasePresentation(nodes, sectionRef),
-    {
       closeShowcasePreview,
       endShowcasePreview,
       jumpShowcasePreview,
       moveShowcasePreview,
+      openPresentation,
       openShowcasePreview,
-      selectShowcaseSide,
-      startShowcasePreview,
-    } = useShowcasePreviewControls({
-      activePreviewItem,
-      loading,
-      location,
-      navigate,
-      nodes,
+      presentIndex,
+      presentationNotes,
       previewIndex,
       previewItems,
       previewOpen,
-      previewParamRaw,
-      previewRequest,
-      sectionRef,
-      siblingTrayNodeId,
-    });
-  return {
-    activePreviewItem,
-    changePresentIndex,
-    closePresentation,
-    closeShowcasePreview,
-    endShowcasePreview,
-    jumpShowcasePreview,
-    moveShowcasePreview,
-    openPresentation,
-    openShowcasePreview,
-    presentIndex,
-    presentationNotes,
-    previewIndex,
-    previewItems,
-    previewOpen,
-    selectShowcaseSide,
-    startShowcasePreview,
+      selectShowcaseSide,
+      startShowcasePreview,
+    };
   };
-};
 
 export default useShowcasePreview;

@@ -5,7 +5,7 @@ import type { StoredTableState, TableColumn } from "../types/domain";
 // Hidden, what a saved list normalizes to, and which one field column must
 // Stay visible. The storage shape stays with each screen; this module only
 // Owns the rules.
-let getDesktopTableStateBridge = function getDesktopTableStateBridge():
+const getDesktopTableStateBridge = function getDesktopTableStateBridge():
     | DesktopTableStateBridge
     | undefined {
     if (typeof window === "undefined") {
@@ -41,9 +41,8 @@ let getDesktopTableStateBridge = function getDesktopTableStateBridge():
     }
 
     return parsedValue as StoredTableState;
-  };
-
-const defaultVisibleColumnKeysFor = function defaultVisibleColumnKeysFor(
+  },
+  defaultVisibleColumnKeysFor = function defaultVisibleColumnKeysFor(
     columns: readonly TableColumn[],
   ): string[] {
     return columns

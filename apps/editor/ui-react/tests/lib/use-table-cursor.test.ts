@@ -28,32 +28,8 @@ const ROW_HEIGHT = 45,
     row.tabIndex = -1;
     document.body.append(row);
     return row;
-  };
-
-vi.mock("../../src/lib/use-virtualizer", () => ({
-  default: ({ count }: { count: number }) => ({
-    getTotalSize: () => count * ROW_HEIGHT,
-    getVirtualItems: () =>
-      Array.from({ length: count }, (_, index) => ({
-        end: (index + 1) * ROW_HEIGHT,
-        index,
-        key: index,
-        size: ROW_HEIGHT,
-        start: index * ROW_HEIGHT,
-      })),
-    measureElement: () => {},
-    scrollToIndex: (...args: unknown[]) => {
-      virtualizerCalls.scrollToIndex(...args);
-    },
-    scrollToOffset: () => {},
-  }),
-}));
-
-interface CursorHarness {
-  current: ReturnType<typeof useTableCursor>;
-}
-
-let renderCursor = function renderCursor(rows: Note[]): CursorHarness {
+  },
+  renderCursor = function renderCursor(rows: Note[]): CursorHarness {
     return renderHook(() => useTableCursor({ rows })).result;
   },
   setupCursorWithRows = function setupCursorWithRows(
@@ -86,6 +62,29 @@ let renderCursor = function renderCursor(rows: Note[]): CursorHarness {
     });
     return targetId;
   };
+
+vi.mock("../../src/lib/use-virtualizer", () => ({
+  default: ({ count }: { count: number }) => ({
+    getTotalSize: () => count * ROW_HEIGHT,
+    getVirtualItems: () =>
+      Array.from({ length: count }, (_, index) => ({
+        end: (index + 1) * ROW_HEIGHT,
+        index,
+        key: index,
+        size: ROW_HEIGHT,
+        start: index * ROW_HEIGHT,
+      })),
+    measureElement: () => {},
+    scrollToIndex: (...args: unknown[]) => {
+      virtualizerCalls.scrollToIndex(...args);
+    },
+    scrollToOffset: () => {},
+  }),
+}));
+
+interface CursorHarness {
+  current: ReturnType<typeof useTableCursor>;
+}
 
 describe("useTableCursor", () => {
   test("focuses a mounted row and paints the cursor", async () => {

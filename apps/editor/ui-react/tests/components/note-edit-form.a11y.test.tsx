@@ -8,16 +8,6 @@ import fixturesModule from "../support/fixtures";
 import runWithSetupModule from "../support/run-with-setup";
 import userEvent from "@testing-library/user-event";
 
-let { getNote, getNotes, getTags, updateNote } = apiModule,
-  { makeNote } = fixturesModule,
-  setupTest = function setupTest(): void {
-    vi.clearAllMocks();
-    vi.mocked(getNote).mockResolvedValue({ note: notePayload() });
-    vi.mocked(getNotes).mockResolvedValue({ notes: [] });
-    vi.mocked(getTags).mockResolvedValue({ tags: [] });
-    vi.mocked(updateNote).mockResolvedValue({ note: notePayload() });
-  };
-
 vi.mock("../../src/lib/api", () => ({
   default: {
     createNote: vi.fn(),
@@ -37,7 +27,16 @@ vi.mock("../../src/lib/collections", () => ({
   },
 }));
 
-const notePayload = function notePayload(): Note {
+const { getNote, getNotes, getTags, updateNote } = apiModule,
+  { makeNote } = fixturesModule,
+  setupTest = function setupTest(): void {
+    vi.clearAllMocks();
+    vi.mocked(getNote).mockResolvedValue({ note: notePayload() });
+    vi.mocked(getNotes).mockResolvedValue({ notes: [] });
+    vi.mocked(getTags).mockResolvedValue({ tags: [] });
+    vi.mocked(updateNote).mockResolvedValue({ note: notePayload() });
+  },
+  notePayload = function notePayload(): Note {
     return makeNote({ denomination: "TWOTEST", id: 2 });
   },
   renderLoadedForm = async function renderLoadedForm(props = {}) {

@@ -125,145 +125,153 @@ const useRenameFieldFocus = function useRenameFieldFocus(
       setCollectionActionError("");
     });
 
-    let handleNewCollectionSubmit = function handleNewCollectionSubmit(
-        event: FormEvent<HTMLFormElement>,
-      ) {
-        event.preventDefault();
-        void onSaveNewCollection?.();
-      },
-      handleNewCollectionNameKeyDown = function handleNewCollectionNameKeyDown(
-        event: ReactKeyboardEvent<HTMLInputElement>,
-      ) {
-        if (event.key !== "Escape") {
-          return;
-        }
+    {
+      const handleNewCollectionSubmit = function handleNewCollectionSubmit(
+          event: FormEvent<HTMLFormElement>,
+        ) {
+          event.preventDefault();
+          void onSaveNewCollection?.();
+        },
+        handleNewCollectionNameKeyDown =
+          function handleNewCollectionNameKeyDown(
+            event: ReactKeyboardEvent<HTMLInputElement>,
+          ) {
+            if (event.key !== "Escape") {
+              return;
+            }
 
-        event.preventDefault();
-        event.stopPropagation();
-        onCancelNewCollection?.();
-      },
-      startCollectionRename = function startCollectionRename() {
-        if (!collection || !onRenameCollection) {
-          return;
-        }
+            event.preventDefault();
+            event.stopPropagation();
+            onCancelNewCollection?.();
+          },
+        startCollectionRename = function startCollectionRename() {
+          if (!collection || !onRenameCollection) {
+            return;
+          }
 
-        setRenamingCollection(true);
-        setCollectionRenameDraft(collection.name);
-        setCollectionActionError("");
-      },
-      cancelCollectionRename = function cancelCollectionRename() {
-        if (savingCollectionRename) {
-          return;
-        }
+          setRenamingCollection(true);
+          setCollectionRenameDraft(collection.name);
+          setCollectionActionError("");
+        },
+        cancelCollectionRename = function cancelCollectionRename() {
+          if (savingCollectionRename) {
+            return;
+          }
 
-        setRenamingCollection(false);
-        setCollectionRenameDraft("");
-        setCollectionActionError("");
-      },
-      commitCollectionRename = async function commitCollectionRename(
-        renameCollection: (name: string) => void | Promise<void>,
-        trimmed: string,
-      ) {
-        setSavingCollectionRename(true);
-        setCollectionActionError("");
-
-        try {
-          await renameCollection(trimmed);
           setRenamingCollection(false);
           setCollectionRenameDraft("");
-        } catch (error) {
-          setCollectionActionError(
-            (error as ApiError).message || "Could not rename the collection.",
-          );
-        }
-        setSavingCollectionRename(false);
-      },
-      submitTrimmedRename = async function submitTrimmedRename(
-        renameCollection: (name: string) => void | Promise<void>,
-        trimmed: string,
-        collectionName: string,
-      ) {
-        if (!trimmed) {
-          setCollectionActionError("A collection name is required.");
-          return;
-        }
-
-        if (trimmed === collectionName) {
-          cancelCollectionRename();
-          return;
-        }
-
-        await commitCollectionRename(renameCollection, trimmed);
-      },
-      submitCollectionRename = async function submitCollectionRename(
-        event: FormEvent<HTMLFormElement>,
-      ) {
-        event.preventDefault();
-
-        if (!collection || !onRenameCollection || savingCollectionRename) {
-          return;
-        }
-
-        const trimmed = collectionRenameDraft.trim();
-        await submitTrimmedRename(onRenameCollection, trimmed, collection.name);
-      },
-      handleCollectionRenameKeyDown = function handleCollectionRenameKeyDown(
-        event: ReactKeyboardEvent<HTMLInputElement>,
-      ) {
-        if (event.key !== "Escape") {
-          return;
-        }
-
-        event.preventDefault();
-        event.stopPropagation();
-        cancelCollectionRename();
-      },
-      handleDeleteCollectionAction =
-        async function handleDeleteCollectionAction() {
-          if (!collection || !onDeleteCollection) {
-            return;
-          }
-
+          setCollectionActionError("");
+        },
+        commitCollectionRename = async function commitCollectionRename(
+          renameCollection: (name: string) => void | Promise<void>,
+          trimmed: string,
+        ) {
+          setSavingCollectionRename(true);
           setCollectionActionError("");
 
-          const confirmed = await confirm(
-            collectionDeleteConfirmation(collection.name),
-          );
-
-          if (!confirmed) {
-            collectionTitleButtonRef.current?.focus();
+          try {
+            await renameCollection(trimmed);
+            setRenamingCollection(false);
+            setCollectionRenameDraft("");
+          } catch (error) {
+            setCollectionActionError(
+              (error as ApiError).message || "Could not rename the collection.",
+            );
+          }
+          setSavingCollectionRename(false);
+        },
+        submitTrimmedRename = async function submitTrimmedRename(
+          renameCollection: (name: string) => void | Promise<void>,
+          trimmed: string,
+          collectionName: string,
+        ) {
+          if (!trimmed) {
+            setCollectionActionError("A collection name is required.");
             return;
           }
 
-          try {
-            await onDeleteCollection();
-          } catch (error) {
-            setCollectionActionError(
-              (error as ApiError).message || "Could not delete the collection.",
-            );
+          if (trimmed === collectionName) {
+            cancelCollectionRename();
+            return;
           }
-        };
 
-    return {
-      cancelCollectionRename,
-      collectionActionError,
-      collectionNameFieldRef,
-      collectionRenameDraft,
-      collectionRenameErrorId,
-      collectionRenameFieldRef,
-      collectionTitleButtonRef,
-      handleCollectionRenameKeyDown,
-      handleDeleteCollectionAction,
-      handleNewCollectionNameKeyDown,
-      handleNewCollectionSubmit,
-      renamingCollection,
-      savingCollectionRename,
-      setCollectionActionError,
-      setCollectionRenameDraft,
-      showingNewCollectionForm,
-      startCollectionRename,
-      submitCollectionRename,
-    };
+          await commitCollectionRename(renameCollection, trimmed);
+        },
+        submitCollectionRename = async function submitCollectionRename(
+          event: FormEvent<HTMLFormElement>,
+        ) {
+          event.preventDefault();
+
+          if (!collection || !onRenameCollection || savingCollectionRename) {
+            return;
+          }
+
+          const trimmed = collectionRenameDraft.trim();
+          await submitTrimmedRename(
+            onRenameCollection,
+            trimmed,
+            collection.name,
+          );
+        },
+        handleCollectionRenameKeyDown = function handleCollectionRenameKeyDown(
+          event: ReactKeyboardEvent<HTMLInputElement>,
+        ) {
+          if (event.key !== "Escape") {
+            return;
+          }
+
+          event.preventDefault();
+          event.stopPropagation();
+          cancelCollectionRename();
+        },
+        handleDeleteCollectionAction =
+          async function handleDeleteCollectionAction() {
+            if (!collection || !onDeleteCollection) {
+              return;
+            }
+
+            setCollectionActionError("");
+
+            const confirmed = await confirm(
+              collectionDeleteConfirmation(collection.name),
+            );
+
+            if (!confirmed) {
+              collectionTitleButtonRef.current?.focus();
+              return;
+            }
+
+            try {
+              await onDeleteCollection();
+            } catch (error) {
+              setCollectionActionError(
+                (error as ApiError).message ||
+                  "Could not delete the collection.",
+              );
+            }
+          };
+
+      return {
+        cancelCollectionRename,
+        collectionActionError,
+        collectionNameFieldRef,
+        collectionRenameDraft,
+        collectionRenameErrorId,
+        collectionRenameFieldRef,
+        collectionTitleButtonRef,
+        handleCollectionRenameKeyDown,
+        handleDeleteCollectionAction,
+        handleNewCollectionNameKeyDown,
+        handleNewCollectionSubmit,
+        renamingCollection,
+        savingCollectionRename,
+        setCollectionActionError,
+        setCollectionRenameDraft,
+        showingNewCollectionForm,
+        startCollectionRename,
+        submitCollectionRename,
+      };
+    }
   };
 
 export default useCollectionRename;

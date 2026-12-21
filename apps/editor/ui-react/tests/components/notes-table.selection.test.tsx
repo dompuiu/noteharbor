@@ -77,9 +77,8 @@ const ROW_HEIGHT = 43,
       notes: [note(1, "AAAA"), note(2, "BBBB"), note(THIRD_NOTE_ID, "CCCC")],
     });
     vi.mocked(deleteNote).mockResolvedValue({ note: makeNote() });
-  };
-
-let selectRows = async function selectRows(
+  },
+  selectRows = async function selectRows(
     user: ReturnType<typeof userEvent.setup>,
     labels: string[],
   ) {

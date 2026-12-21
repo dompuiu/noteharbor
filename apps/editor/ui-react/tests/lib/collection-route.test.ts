@@ -2,15 +2,14 @@ import { describe, expect, test } from "vitest";
 import collectionRouteNotFound from "../../src/lib/collection-route";
 import fixturesModule from "../support/fixtures";
 
-let { makeCollection } = fixturesModule;
-
-const base = {
-  collection: undefined,
-  collectionId: 1,
-  collectionsError: "",
-  isNew: false,
-  loadingCollections: false,
-};
+const { makeCollection } = fixturesModule,
+  base = {
+    collection: undefined,
+    collectionId: 1,
+    collectionsError: "",
+    isNew: false,
+    loadingCollections: false,
+  };
 
 describe("collectionRouteNotFound", () => {
   test("never reports the draft route", () => {

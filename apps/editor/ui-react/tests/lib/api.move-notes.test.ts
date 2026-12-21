@@ -2,9 +2,8 @@ import { describe, expect, test, vi } from "vitest";
 import apiModule from "../../src/lib/api";
 import textValue from "../../src/lib/text";
 
-let { moveNotes } = apiModule;
-
-const HTTP_OK_STATUS = 200,
+const { moveNotes } = apiModule,
+  HTTP_OK_STATUS = 200,
   HTTP_MULTIPLE_CHOICES_STATUS = 300,
   SOURCE_COLLECTION_ID = 7,
   TARGET_COLLECTION_ID = 9,

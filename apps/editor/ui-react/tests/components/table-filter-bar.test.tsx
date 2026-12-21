@@ -8,10 +8,9 @@ import runWithSetupModule from "../support/run-with-setup";
 import tableColumnsModule from "../../src/lib/table-columns";
 import tableFiltersModule from "../../src/lib/table-filters";
 
-let { getTableColumn, tagsColumnKey } = tableColumnsModule,
-  { makeCondition } = tableFiltersModule;
-
-const tagsField = tagsColumnKey as FilterField,
+const { getTableColumn, tagsColumnKey } = tableColumnsModule,
+  { makeCondition } = tableFiltersModule,
+  tagsField = tagsColumnKey as FilterField,
   searchColumns = [
     getTableColumn("denomination")!,
     getTableColumn(tagsColumnKey)!,

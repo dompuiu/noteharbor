@@ -55,7 +55,9 @@ interface ShowcaseReplacePickerProps {
   replaceNode: ShowcaseNode;
 }
 
-let { catalogEntryIdentity, isCatalogEntry, isNoteNode } = showcaseTreeModule,
+// The six forms a card or the rail can open. Each one closes itself on a
+// Successful write; the screen keeps only which one is open.
+const { catalogEntryIdentity, isCatalogEntry, isNoteNode } = showcaseTreeModule,
   { showcaseNoteTitleParts } = showcaseNoteLabelsModule,
   ShowcaseReplacePicker = function ShowcaseReplacePicker({
     collections,
@@ -90,111 +92,108 @@ let { catalogEntryIdentity, isCatalogEntry, isNoteNode } = showcaseTreeModule,
         singleSelect
       />
     );
-  };
-
-// The six forms a card or the rail can open. Each one closes itself on a
-// Successful write; the screen keeps only which one is open.
-const ShowcaseScreenDialogs = function ShowcaseScreenDialogs({
-  addTarget,
-  collections,
-  duplicateSourceNode,
-  editShellNode,
-  moveTargetNode,
-  nameDialog,
-  nameDialogSuggestions,
-  nodes,
-  otherShowcases,
-  replaceNode,
-  onAddGrouping,
-  onAddNotes,
-  onAddShells,
-  onCloseAdd,
-  onCloseDuplicate,
-  onCloseEditShell,
-  onCloseMove,
-  onCloseName,
-  onCloseReplace,
-  onDuplicate,
-  onEditShell,
-  onMove,
-  onReplaceNode,
-  onSubmitName,
-}: ShowcaseScreenDialogsProps) {
-  return (
-    <>
-      {addTarget && (
-        <ShowcaseAddDialog
-          afterId={addTarget.afterId}
-          collections={collections}
-          initialMode={addTarget.mode}
-          onAddGrouping={onAddGrouping}
-          onAddNotes={onAddNotes}
-          onAddShells={onAddShells}
-          onClose={onCloseAdd}
-          parent={addTarget.parent}
-        />
-      )}
-
-      {replaceNode &&
-        (isCatalogEntry(replaceNode) || isNoteNode(replaceNode)) && (
-          <ShowcaseReplacePicker
+  },
+  ShowcaseScreenDialogs = function ShowcaseScreenDialogs({
+    addTarget,
+    collections,
+    duplicateSourceNode,
+    editShellNode,
+    moveTargetNode,
+    nameDialog,
+    nameDialogSuggestions,
+    nodes,
+    otherShowcases,
+    replaceNode,
+    onAddGrouping,
+    onAddNotes,
+    onAddShells,
+    onCloseAdd,
+    onCloseDuplicate,
+    onCloseEditShell,
+    onCloseMove,
+    onCloseName,
+    onCloseReplace,
+    onDuplicate,
+    onEditShell,
+    onMove,
+    onReplaceNode,
+    onSubmitName,
+  }: ShowcaseScreenDialogsProps) {
+    return (
+      <>
+        {addTarget && (
+          <ShowcaseAddDialog
+            afterId={addTarget.afterId}
             collections={collections}
-            onCloseReplace={onCloseReplace}
-            onReplaceNode={onReplaceNode}
-            replaceNode={replaceNode}
+            initialMode={addTarget.mode}
+            onAddGrouping={onAddGrouping}
+            onAddNotes={onAddNotes}
+            onAddShells={onAddShells}
+            onClose={onCloseAdd}
+            parent={addTarget.parent}
           />
         )}
 
-      {duplicateSourceNode && (
-        <ShowcaseDuplicateDialog
-          source={duplicateSourceNode}
-          onClose={onCloseDuplicate}
-          onDuplicate={onDuplicate}
-          showcases={otherShowcases}
-        />
-      )}
+        {replaceNode &&
+          (isCatalogEntry(replaceNode) || isNoteNode(replaceNode)) && (
+            <ShowcaseReplacePicker
+              collections={collections}
+              onCloseReplace={onCloseReplace}
+              onReplaceNode={onReplaceNode}
+              replaceNode={replaceNode}
+            />
+          )}
 
-      {nameDialog && (
-        <ShowcaseNameDialog
-          initialValue={nameDialog.initialValue}
-          label={nameDialog.label}
-          onClose={onCloseName}
-          onDeleteSuggestion={nameDialog.onDeleteSuggestion}
-          onSubmit={onSubmitName}
-          submitLabel={nameDialog.submitLabel}
-          subtitle={nameDialog.subtitle}
-          suggestions={nameDialogSuggestions}
-          suggestionsLabel={nameDialog.suggestionsLabel}
-          title={nameDialog.title}
-        />
-      )}
-
-      {moveTargetNode && (
-        <ShowcaseMoveDialog
-          nodes={nodes}
-          onClose={onCloseMove}
-          onMove={onMove}
-          source={moveTargetNode}
-        />
-      )}
-
-      {editShellNode && isCatalogEntry(editShellNode) && (
-        <ShowcaseDialog
-          className="showcase-shell-dialog"
-          onClose={onCloseEditShell}
-          subtitle="Only this planned card's catalog metadata changes."
-          title="Edit placeholder"
-        >
-          <ShowcaseCatalogShellForm
-            entry={editShellNode.entry ?? undefined}
-            onAdd={onEditShell}
-            onClose={onCloseEditShell}
-            submitLabel="Save details"
+        {duplicateSourceNode && (
+          <ShowcaseDuplicateDialog
+            source={duplicateSourceNode}
+            onClose={onCloseDuplicate}
+            onDuplicate={onDuplicate}
+            showcases={otherShowcases}
           />
-        </ShowcaseDialog>
-      )}
-    </>
-  );
-};
+        )}
+
+        {nameDialog && (
+          <ShowcaseNameDialog
+            initialValue={nameDialog.initialValue}
+            label={nameDialog.label}
+            onClose={onCloseName}
+            onDeleteSuggestion={nameDialog.onDeleteSuggestion}
+            onSubmit={onSubmitName}
+            submitLabel={nameDialog.submitLabel}
+            subtitle={nameDialog.subtitle}
+            suggestions={nameDialogSuggestions}
+            suggestionsLabel={nameDialog.suggestionsLabel}
+            title={nameDialog.title}
+          />
+        )}
+
+        {moveTargetNode && (
+          <ShowcaseMoveDialog
+            nodes={nodes}
+            onClose={onCloseMove}
+            onMove={onMove}
+            source={moveTargetNode}
+          />
+        )}
+
+        {editShellNode && isCatalogEntry(editShellNode) && (
+          <ShowcaseDialog
+            className="showcase-shell-dialog"
+            onClose={onCloseEditShell}
+            subtitle="Only this planned card's catalog metadata changes."
+            title="Edit placeholder"
+          >
+            <ShowcaseCatalogShellForm
+              entry={editShellNode.entry ?? undefined}
+              onAdd={onEditShell}
+              onClose={onCloseEditShell}
+              submitLabel="Save details"
+            />
+          </ShowcaseDialog>
+        )}
+      </>
+    );
+  };
 
 export default ShowcaseScreenDialogs;

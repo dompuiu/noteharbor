@@ -7,20 +7,19 @@ import userEvent from "@testing-library/user-event";
 var { HighlightMatch, TagsField } = tagsFieldModule;
 
 const renderField = function renderField(
-  props: Partial<ComponentProps<typeof TagsField>> = {},
-) {
-  return render(
-    <TagsField onChange={() => {}} value={["alpha", "beta"]} {...props} />,
-  );
-};
-
-let setupTagsField = function setupTagsField(
-  props: Partial<ComponentProps<typeof TagsField>> = {},
-) {
-  const user = userEvent.setup();
-  renderField(props);
-  return user;
-};
+    props: Partial<ComponentProps<typeof TagsField>> = {},
+  ) {
+    return render(
+      <TagsField onChange={() => {}} value={["alpha", "beta"]} {...props} />,
+    );
+  },
+  setupTagsField = function setupTagsField(
+    props: Partial<ComponentProps<typeof TagsField>> = {},
+  ) {
+    const user = userEvent.setup();
+    renderField(props);
+    return user;
+  };
 
 describe("highlight match", () => {
   // Suggestion rows are flex containers with a gap, so returning the match as

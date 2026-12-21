@@ -5,11 +5,6 @@ import assignLocation from "../../src/lib/navigation";
 import runWithSetupModule from "../support/run-with-setup";
 import useClearAppData from "../../src/lib/use-clear-app-data";
 
-let { clearAppData } = apiModule,
-  setupTest = function setupTest(): void {
-    vi.clearAllMocks();
-  };
-
 vi.mock("../../src/lib/api", () => ({
   default: {
     clearAppData: vi.fn(),
@@ -20,18 +15,22 @@ vi.mock("../../src/lib/navigation", () => ({
   default: vi.fn(),
 }));
 
-const options = function options(
-  overrides: Partial<Parameters<typeof useClearAppData>[0]> = {},
-): Parameters<typeof useClearAppData>[0] {
-  return {
-    busyMessage: "busy now",
-    isBusy: false,
-    onClearResult: vi.fn(),
-    requestConfirmation: vi.fn().mockResolvedValue(true),
-    setError: vi.fn(),
-    ...overrides,
+const { clearAppData } = apiModule,
+  setupTest = function setupTest(): void {
+    vi.clearAllMocks();
+  },
+  options = function options(
+    overrides: Partial<Parameters<typeof useClearAppData>[0]> = {},
+  ): Parameters<typeof useClearAppData>[0] {
+    return {
+      busyMessage: "busy now",
+      isBusy: false,
+      onClearResult: vi.fn(),
+      requestConfirmation: vi.fn().mockResolvedValue(true),
+      setError: vi.fn(),
+      ...overrides,
+    };
   };
-};
 
 describe("useClearAppData", () => {
   test("deletes every record after the confirmation and reloads the list", async () => {

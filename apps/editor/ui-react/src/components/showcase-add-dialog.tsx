@@ -61,26 +61,25 @@ const ShowcaseNotePickerView = ShowcaseNotePicker as unknown as ComponentType<{
     const [name, setName] = useState(""),
       [busy, setBusy] = useState(false),
       [error, setError] = useState(""),
-      trimmed = name.trim();
+      trimmed = name.trim(),
+      submit = async function submit(event: FormEvent<HTMLFormElement>) {
+        event.preventDefault();
 
-    let submit = async function submit(event: FormEvent<HTMLFormElement>) {
-      event.preventDefault();
+        if (!trimmed || busy) {
+          return;
+        }
 
-      if (!trimmed || busy) {
-        return;
-      }
+        setBusy(true);
+        setError("");
 
-      setBusy(true);
-      setError("");
-
-      try {
-        await onAdd(trimmed);
-        onClose?.();
-      } catch (submitError) {
-        setError(groupingSubmitErrorMessage(submitError));
-        setBusy(false);
-      }
-    };
+        try {
+          await onAdd(trimmed);
+          onClose?.();
+        } catch (submitError) {
+          setError(groupingSubmitErrorMessage(submitError));
+          setBusy(false);
+        }
+      };
 
     return (
       <form className="showcase-shell-form" onSubmit={submit}>
@@ -223,9 +222,8 @@ const ShowcaseNotePickerView = ShowcaseNotePicker as unknown as ComponentType<{
         </ModalBackdrop>
       );
     }
-  };
-
-let groupingSubmitErrorMessage = function groupingSubmitErrorMessage(
+  },
+  groupingSubmitErrorMessage = function groupingSubmitErrorMessage(
     submitError: unknown,
   ): string {
     if (submitError instanceof Error) {

@@ -1,8 +1,6 @@
 import { type KeyboardEvent as ReactKeyboardEvent, useId } from "react";
 import catalogLayoutModule from "../lib/catalog-layout";
 
-let { CATALOG_LAYOUT_OPTIONS } = catalogLayoutModule;
-
 interface ShowcaseLayoutControlProps {
   onArrowDown?: () => void;
   onChange: (value: string) => void;
@@ -28,7 +26,8 @@ interface ShowcaseLayoutOptionProps {
 //
 // A `div[role=group]` (not fieldset/legend) keeps the legend out of the flow,
 // Exactly like the photo-size pill beside it.
-const LayoutIcon = function LayoutIcon({ name }: LayoutIconProps) {
+const { CATALOG_LAYOUT_OPTIONS } = catalogLayoutModule,
+  LayoutIcon = function LayoutIcon({ name }: LayoutIconProps) {
     if (name === "rail") {
       return (
         <svg
@@ -134,21 +133,20 @@ const LayoutIcon = function LayoutIcon({ name }: LayoutIconProps) {
     onChange,
     value,
   }: ShowcaseLayoutControlProps) {
-    const labelId = useId();
+    const labelId = useId(),
+      handleKeyDown = function handleKeyDown(
+        event: ReactKeyboardEvent<HTMLDivElement>,
+      ) {
+        if (event.key === "ArrowDown") {
+          event.preventDefault();
+          onArrowDown?.();
+          return;
+        }
 
-    let handleKeyDown = function handleKeyDown(
-      event: ReactKeyboardEvent<HTMLDivElement>,
-    ) {
-      if (event.key === "ArrowDown") {
-        event.preventDefault();
-        onArrowDown?.();
-        return;
-      }
-
-      if (event.key === "ArrowUp") {
-        event.preventDefault();
-      }
-    };
+        if (event.key === "ArrowUp") {
+          event.preventDefault();
+        }
+      };
 
     return (
       <div

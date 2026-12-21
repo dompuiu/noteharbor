@@ -30,7 +30,9 @@ interface ShowcaseDuplicateChoiceRowProps {
   onSelect: (showcaseId: number) => void;
 }
 
-let { entryCountLabel, placesCategory } = showcaseDuplicateModule,
+// The target Showcase list. A Category copy disables a target that already
+// Places the same category label.
+const { entryCountLabel, placesCategory } = showcaseDuplicateModule,
   ShowcaseDuplicateChoiceRow = function ShowcaseDuplicateChoiceRow({
     ariaDescribedby,
     busy,
@@ -89,11 +91,8 @@ let { entryCountLabel, placesCategory } = showcaseDuplicateModule,
         </label>
       </div>
     );
-  };
-
-// The target Showcase list. A Category copy disables a target that already
-// Places the same category label.
-const ShowcaseDuplicateChoices = function ShowcaseDuplicateChoices({
+  },
+  ShowcaseDuplicateChoices = function ShowcaseDuplicateChoices({
     busy,
     headingId,
     isGrouping,

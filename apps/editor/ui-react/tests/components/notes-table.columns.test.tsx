@@ -9,10 +9,6 @@ import filterBarModule from "../support/filter-bar";
 import fixturesModule from "../support/fixtures";
 import runWithSetupModule from "../support/run-with-setup";
 
-let { makeCollection, makeNote } = fixturesModule,
-  { chooseFilterField } = filterBarModule,
-  { getNotes } = apiModule;
-
 vi.mock("../../src/lib/api", () => ({
   default: {
     deleteNote: vi.fn(),
@@ -47,7 +43,10 @@ const { ROW_HEIGHT } = vi.hoisted(() => ({ ROW_HEIGHT: 43 }));
     disconnect() {}
   }
 
-  let note = function note(id: number, overrides: Partial<Note> = {}): Note {
+  const { makeCollection, makeNote } = fixturesModule,
+    { chooseFilterField } = filterBarModule,
+    { getNotes } = apiModule,
+    note = function note(id: number, overrides: Partial<Note> = {}): Note {
       return makeNote({
         denomination: `NOTE-${id}`,
         display_order: id,
@@ -281,13 +280,16 @@ const { ROW_HEIGHT } = vi.hoisted(() => ({ ROW_HEIGHT: 43 }));
       user: UserEvent,
     ) {
       const button = await columnsButton();
-      let dialog;
 
       await user.click(button);
 
-      dialog = await screen.findByRole("dialog", { name: "Visible columns" });
+      {
+        const dialog = await screen.findByRole("dialog", {
+          name: "Visible columns",
+        });
 
-      return { button, dialog };
+        return { button, dialog };
+      }
     },
     assertCollectionColumnState = function assertCollectionColumnState(
       collectionId: number,
@@ -331,19 +333,18 @@ const { ROW_HEIGHT } = vi.hoisted(() => ({ ROW_HEIGHT: 43 }));
         ).toStrictEqual(["sortDirection", "sortKey", "visibleColumnKeys"]);
       },
     hideSerialInFirstCollection = async function hideSerialInFirstCollection() {
-      let { rerender } = renderTable(1),
-        picker: Awaited<ReturnType<typeof openPicker>>,
-        user: UserEvent;
+      const { rerender } = renderTable(1);
 
       await screen.findByText("AAAA");
 
-      picker = await openPicker();
+      {
+        const picker = await openPicker(),
+          user = picker.user;
 
-      user = picker.user;
+        await user.click(columnCheckbox("Serial"));
 
-      await user.click(columnCheckbox("Serial"));
-
-      return { rerender, user };
+        return { rerender, user };
+      }
     },
     findColumnHeader = function findColumnHeader(name: string | RegExp) {
       return screen.findByRole("columnheader", { name });
@@ -417,26 +418,25 @@ const { ROW_HEIGHT } = vi.hoisted(() => ({ ROW_HEIGHT: 43 }));
         y: 0,
       });
       vi.mocked(getNotes).mockResolvedValue({ notes: collectionNotes });
-    };
-
-  const collectionNotes = [
-    note(1, {
-      catalog_number: "Fr. 2300",
-      denomination: "AAAA",
-      grade: "65",
-      grading_company: "PMG",
-      issue_date: "1928",
-      serial: "SER-1",
-    }),
-    note(2, {
-      catalog_number: "Fr. 500",
-      denomination: "BBBB",
-      grade: "64",
-      grading_company: "PCGS",
-      issue_date: "1934",
-      serial: "SER-2",
-    }),
-  ];
+    },
+    collectionNotes = [
+      note(1, {
+        catalog_number: "Fr. 2300",
+        denomination: "AAAA",
+        grade: "65",
+        grading_company: "PMG",
+        issue_date: "1928",
+        serial: "SER-1",
+      }),
+      note(2, {
+        catalog_number: "Fr. 500",
+        denomination: "BBBB",
+        grade: "64",
+        grading_company: "PCGS",
+        issue_date: "1934",
+        serial: "SER-2",
+      }),
+    ];
 
   interface SavedTableState {
     sortKey: string;
@@ -473,18 +473,18 @@ const { ROW_HEIGHT } = vi.hoisted(() => ({ ROW_HEIGHT: 43 }));
       expect.hasAssertions();
 
       await runWithSetupModule(setupTest, async () => {
-        let button: HTMLElement;
-
         renderTable();
 
         await screen.findByText("AAAA");
-        button = await columnsButton();
+        const button = await columnsButton();
 
         assertColumnsControlIdle(button);
 
-        const { user, dialog } = await openPicker();
+        {
+          const { user, dialog } = await openPicker();
 
-        await assertColumnsPickerContents(button, user, dialog);
+          await assertColumnsPickerContents(button, user, dialog);
+        }
       });
     });
 
@@ -579,17 +579,19 @@ const { ROW_HEIGHT } = vi.hoisted(() => ({ ROW_HEIGHT: 43 }));
         renderTable();
 
         await screen.findByText("AAAA");
-        let user = userEvent.setup();
+        const user = userEvent.setup();
         await user.click(screen.getByRole("button", { name: "Company" }));
 
         expect(screen.getByRole("button", { name: "#" })).toBeInTheDocument();
 
         await hideColumnsFromPicker(user, ["Company"]);
 
-        const idHeader = screen.getByRole("columnheader", { name: /^#/ });
+        {
+          const idHeader = screen.getByRole("columnheader", { name: /^#/ });
 
-        expect(idHeader).toHaveAttribute("aria-sort", "ascending");
-        expect(idHeader.querySelector(".sort-chevron")).not.toBeNull();
+          expect(idHeader).toHaveAttribute("aria-sort", "ascending");
+          expect(idHeader.querySelector(".sort-chevron")).not.toBeNull();
+        }
       });
     });
 
@@ -600,7 +602,7 @@ const { ROW_HEIGHT } = vi.hoisted(() => ({ ROW_HEIGHT: 43 }));
         renderTable();
 
         await screen.findByText("AAAA");
-        let user = userEvent.setup();
+        const user = userEvent.setup();
 
         await hideColumnsFromPicker(user, ["#"]);
 
@@ -610,12 +612,14 @@ const { ROW_HEIGHT } = vi.hoisted(() => ({ ROW_HEIGHT: 43 }));
 
         // The old sort key is no longer rendered, so the table falls back to the
         // First visible sortable column instead of sorting by a hidden one.
-        const catalogHeader = screen.getByRole("columnheader", {
-          name: "Catalog #",
-        });
+        {
+          const catalogHeader = screen.getByRole("columnheader", {
+            name: "Catalog #",
+          });
 
-        expect(catalogHeader).toHaveAttribute("aria-sort", "ascending");
-        expect(catalogHeader.querySelector(".sort-chevron")).not.toBeNull();
+          expect(catalogHeader).toHaveAttribute("aria-sort", "ascending");
+          expect(catalogHeader.querySelector(".sort-chevron")).not.toBeNull();
+        }
       });
     });
 
@@ -688,9 +692,11 @@ const { ROW_HEIGHT } = vi.hoisted(() => ({ ROW_HEIGHT: 43 }));
             const { rerender } = renderTable(1);
 
             await screen.findByText("AAAA");
-            let user = userEvent.setup();
+            {
+              const user = userEvent.setup();
 
-            await verifySortPerCollection(rerender, user);
+              await verifySortPerCollection(rerender, user);
+            }
           });
         });
 
@@ -730,9 +736,8 @@ const { ROW_HEIGHT } = vi.hoisted(() => ({ ROW_HEIGHT: 43 }));
             renderTable();
 
             await screen.findByText("AAAA");
-            let user = userEvent.setup();
-
-            const { button, dialog } = await openPickerFromButton(user);
+            const user = userEvent.setup(),
+              { button, dialog } = await openPickerFromButton(user);
 
             expect(within(dialog).getAllByRole("checkbox")[0]).toHaveFocus();
 

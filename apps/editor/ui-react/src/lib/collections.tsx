@@ -15,15 +15,6 @@ import type { ConnectionReason } from "../types/api";
 import apiModule from "./api";
 import connectionModule from "./connection";
 
-let {
-    createCollection,
-    deleteCollection,
-    getCollections,
-    renameCollection,
-    reorderCollections,
-  } = apiModule,
-  { isConnectionReason, subscribeConnectionFailure } = connectionModule;
-
 interface PendingCollection {
   id: "new";
   name: string;
@@ -50,7 +41,15 @@ interface CollectionsContextValue {
   setCollectionNoteCount: (collectionId: number, count: number) => void;
 }
 
-const CollectionsContext = createContext<CollectionsContextValue | undefined>(
+const {
+    createCollection,
+    deleteCollection,
+    getCollections,
+    renameCollection,
+    reorderCollections,
+  } = apiModule,
+  { isConnectionReason, subscribeConnectionFailure } = connectionModule,
+  CollectionsContext = createContext<CollectionsContextValue | undefined>(
     undefined,
   ),
   requestCollections = function requestCollections(): Promise<CollectionsLoad> {
@@ -105,7 +104,9 @@ const CollectionsContext = createContext<CollectionsContextValue | undefined>(
       // Success: only a load started after the last failure may clear it.
       connectionFailureVersionRef = useRef(0);
     {
-      let markDisconnected = function markDisconnected(reason: unknown): void {
+      const markDisconnected = function markDisconnected(
+        reason: unknown,
+      ): void {
         if (!(
           isConnectionReason(reason) &&
           (reason === "server" || reason === "database")
@@ -185,7 +186,7 @@ const CollectionsContext = createContext<CollectionsContextValue | undefined>(
       setLoadingCollections,
     } = useCollectionsConnectionState();
     {
-      let applyCollectionsLoad = function applyCollectionsLoad(
+      const applyCollectionsLoad = function applyCollectionsLoad(
         result: CollectionsLoad,
         failureVersion: number,
       ): void {
@@ -204,14 +205,15 @@ const CollectionsContext = createContext<CollectionsContextValue | undefined>(
         }
       };
       {
-        let loadCollections = async function loadCollections(): Promise<void> {
-          const failureVersion = connectionFailureVersionRef.current,
-            result = await requestCollections();
-          applyCollectionsLoad(result, failureVersion);
-          setLoadingCollections(false);
-        };
+        const loadCollections =
+          async function loadCollections(): Promise<void> {
+            const failureVersion = connectionFailureVersionRef.current,
+              result = await requestCollections();
+            applyCollectionsLoad(result, failureVersion);
+            setLoadingCollections(false);
+          };
         {
-          let refreshCollections =
+          const refreshCollections =
             async function refreshCollections(): Promise<void> {
               setLoadingCollections(true);
               setCollectionsError("");
@@ -253,7 +255,7 @@ const CollectionsContext = createContext<CollectionsContextValue | undefined>(
     // Refetching every collection. A full refresh flips `loadingCollections`
     // (blanking the table) and can drop the caller's just-landed focus — neither
     // Of which a one-row change should do.
-    let applyCollectionRow = function applyCollectionRow(
+    const applyCollectionRow = function applyCollectionRow(
       updatedCollection: Collection | undefined,
     ): void {
       if (!updatedCollection) {
@@ -283,7 +285,7 @@ const CollectionsContext = createContext<CollectionsContextValue | undefined>(
       // It reports the landed count back here instead of refetching every
       // Collection — a full refresh would blank the table it just painted and drop
       // The collector's place. The rail repaints from this one row.
-      let setCollectionNoteCount = function setCollectionNoteCount(
+      const setCollectionNoteCount = function setCollectionNoteCount(
         collectionId: number,
         count: number,
       ): void {
@@ -332,14 +334,14 @@ const CollectionsContext = createContext<CollectionsContextValue | undefined>(
     {
       // One writer for the staged row: the ref answers synchronously (a discard is
       // One-shot) and the state is what the rail renders, so they never drift.
-      let stagePendingCollection = function stagePendingCollection(
+      const stagePendingCollection = function stagePendingCollection(
         next: PendingCollection | undefined,
       ): void {
         pendingCollectionRef.current = next;
         setPendingCollection(next);
       };
       {
-        let beginPendingCollection = function beginPendingCollection(): void {
+        const beginPendingCollection = function beginPendingCollection(): void {
           if (!pendingCollectionRef.current) {
             stagePendingCollection({ id: "new", name: "Collection" });
           }
@@ -348,7 +350,7 @@ const CollectionsContext = createContext<CollectionsContextValue | undefined>(
           // The draft's name follows the canvas field on every keystroke, so the rail
           // Reads the name about to be saved rather than the placeholder it started
           // With. Nothing POSTs.
-          let updatePendingCollectionName =
+          const updatePendingCollectionName =
             function updatePendingCollectionName(name: string): void {
               if (pendingCollectionRef.current) {
                 stagePendingCollection({
@@ -360,7 +362,7 @@ const CollectionsContext = createContext<CollectionsContextValue | undefined>(
           {
             // Answers true when this call dropped a staged row, so the caller announces
             // Only a real discard and a Save's clear is never mistaken for one.
-            let discardPendingCollection =
+            const discardPendingCollection =
               function discardPendingCollection(): boolean {
                 if (!pendingCollectionRef.current) {
                   return false;
@@ -393,7 +395,7 @@ const CollectionsContext = createContext<CollectionsContextValue | undefined>(
       updatePendingCollectionName,
     } = usePendingCollectionDraft();
     {
-      let handleCreateCollection = async function handleCreateCollection(
+      const handleCreateCollection = async function handleCreateCollection(
         name?: string,
       ): Promise<Collection> {
         const payload = await createCollection(name),
@@ -424,7 +426,7 @@ const CollectionsContext = createContext<CollectionsContextValue | undefined>(
     collections: Collection[],
     setCollections: Dispatch<SetStateAction<Collection[]>>,
   ) {
-    let handleRenameCollection = async function handleRenameCollection(
+    const handleRenameCollection = async function handleRenameCollection(
       collectionId: number,
       name: string,
     ): Promise<Collection> {
@@ -433,7 +435,7 @@ const CollectionsContext = createContext<CollectionsContextValue | undefined>(
       return payload.collection;
     };
     {
-      let handleReorderCollections = async function handleReorderCollections(
+      const handleReorderCollections = async function handleReorderCollections(
         ids: number[],
       ): Promise<Collection[]> {
         const payload = await reorderCollections(ids),
@@ -446,7 +448,7 @@ const CollectionsContext = createContext<CollectionsContextValue | undefined>(
         return nextCollections;
       };
       {
-        let handleDeleteCollection = async function handleDeleteCollection(
+        const handleDeleteCollection = async function handleDeleteCollection(
           collectionId: number,
         ): Promise<{ nextCollectionId: number | undefined }> {
           const index = collections.findIndex(

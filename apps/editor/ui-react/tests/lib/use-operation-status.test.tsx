@@ -4,19 +4,18 @@ import apiModule from "../../src/lib/api";
 import runWithSetupModule from "../support/run-with-setup";
 import useOperationStatus from "../../src/lib/use-operation-status";
 
-let { getOperationStatus } = apiModule,
-  setupTest = function setupTest(): void {
-    vi.clearAllMocks();
-    vi.mocked(getOperationStatus).mockResolvedValue(idle);
-  };
-
 vi.mock("../../src/lib/api", () => ({
   default: {
     getOperationStatus: vi.fn(),
   },
 }));
 
-const SLOW_POLL_JUST_BEFORE_TICK_MS = 1999,
+const { getOperationStatus } = apiModule,
+  setupTest = function setupTest(): void {
+    vi.clearAllMocks();
+    vi.mocked(getOperationStatus).mockResolvedValue(idle);
+  },
+  SLOW_POLL_JUST_BEFORE_TICK_MS = 1999,
   FAST_POLL_INTERVAL_MS = 500,
   idle = {
     currentOperation: "idle",

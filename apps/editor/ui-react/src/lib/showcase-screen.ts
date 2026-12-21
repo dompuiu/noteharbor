@@ -275,9 +275,8 @@ const SHOWCASE_CARD_SELECTOR = ".showcase-card, .showcase-ghost-add",
     noteOwnershipPayload,
     showcaseCardSelector,
     showcaseMeterAria,
-  };
-
-let placementWord = function placementWord(
+  },
+  placementWord = function placementWord(
     placement: DragPlacement,
     capitalized: boolean,
   ): string {

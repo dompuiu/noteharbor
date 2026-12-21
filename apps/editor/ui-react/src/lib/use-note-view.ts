@@ -8,16 +8,6 @@ import noteViewModule from "./note-view";
 import tableColumnsModule from "./table-columns";
 import { useDeferredValue } from "react";
 
-let {
-    columnsVisibleIn,
-    defaultSortKey,
-    getTableColumn,
-    hideableDataColumns,
-    searchColumnsFor,
-    tableColumns,
-  } = tableColumnsModule,
-  { applyNoteView } = noteViewModule;
-
 interface UseNoteViewOptions {
   conditions: FilterCondition[];
   notes: Note[];
@@ -27,22 +17,30 @@ interface UseNoteViewOptions {
   visibleColumnKeys: string[];
 }
 
-const resolveLastVisibleDataColumnKey =
-    function resolveLastVisibleDataColumnKey(
-      visibleColumnKeys: string[],
-    ): string | undefined {
-      // The one field column that must stay visible: once it is alone, its
-      // Checkbox is disabled so the collector cannot reduce the table to
-      // Identity columns only.
-      const visibleDataKeys = hideableDataColumns
-        .filter((column) => visibleColumnKeys.includes(column.key))
-        .map((column) => column.key);
+const {
+    columnsVisibleIn,
+    defaultSortKey,
+    getTableColumn,
+    hideableDataColumns,
+    searchColumnsFor,
+    tableColumns,
+  } = tableColumnsModule,
+  { applyNoteView } = noteViewModule,
+  resolveLastVisibleDataColumnKey = function resolveLastVisibleDataColumnKey(
+    visibleColumnKeys: string[],
+  ): string | undefined {
+    // The one field column that must stay visible: once it is alone, its
+    // Checkbox is disabled so the collector cannot reduce the table to
+    // Identity columns only.
+    const visibleDataKeys = hideableDataColumns
+      .filter((column) => visibleColumnKeys.includes(column.key))
+      .map((column) => column.key);
 
-      if (visibleDataKeys.length === 1) {
-        return visibleDataKeys[0];
-      }
-      return undefined;
-    },
+    if (visibleDataKeys.length === 1) {
+      return visibleDataKeys[0];
+    }
+    return undefined;
+  },
   pruneDeferredNotes = function pruneDeferredNotes(
     notes: Note[],
     liveNoteIds: Set<number>,

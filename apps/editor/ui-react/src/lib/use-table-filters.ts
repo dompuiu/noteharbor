@@ -25,7 +25,9 @@ interface TableRouteResetOptions {
   resetColumnScrollRef: UseTableFiltersOptions["resetColumnScrollRef"];
 }
 
-let { addTagCondition } = noteViewModule,
+// The Table screen's filter chips: the state, the two resets they answer to,
+// And the updaters the chip rail and the rows call.
+const { addTagCondition } = noteViewModule,
   { hasSlideshowContext } = tableRouteModule,
   useTableRouteReset = function useTableRouteReset({
     collectionId,
@@ -46,86 +48,85 @@ let { addTagCondition } = noteViewModule,
 
       filterBarRef.current?.reset();
     }, [collectionId, filterBarRef, resetColumnScrollRef]);
-  };
-
-// The Table screen's filter chips: the state, the two resets they answer to,
-// And the updaters the chip rail and the rows call.
-const useTableFilters = function useTableFilters({
-  collectionId,
-  currentRoute,
-  filterBarRef,
-  initialConditions,
-  resetColumnScrollRef,
-}: UseTableFiltersOptions) {
-  // Filter chips: view state only. A cold-opened slideshow URL carries the
-  // Chips so closing the slideshow returns to the same filtered table.
-  const [conditions, setConditions] =
-      useState<FilterCondition[]>(initialConditions),
-    hadConditionsRef = useRef(conditions.length > 0),
-    hasActiveFilters = conditions.length > 0,
-    // Filters reset only when the viewed collection actually changes. Route
-    // Changes (opening/closing the slideshow) leave them alone, and while a
-    // Slideshow URL with filter+sort context is open the URL owns them.
-    [filtersCollectionId, setFiltersCollectionId] = useState(collectionId);
-  if (filtersCollectionId !== collectionId) {
-    setFiltersCollectionId(collectionId);
-    if (!(
-      currentRoute.kind === "slideshow" && hasSlideshowContext(currentRoute)
-    )) {
-      setConditions([]);
-    }
-  }
-
-  useTableRouteReset({
+  },
+  useTableFilters = function useTableFilters({
     collectionId,
     currentRoute,
     filterBarRef,
+    initialConditions,
     resetColumnScrollRef,
-  });
-
-  useEffect(() => {
-    // Clearing the filters brings the whole table back: return the columns to
-    // Their start edge so the collector sees the widest table, not the pan
-    // Position that belonged to the filtered view.
-    if (hadConditionsRef.current && conditions.length === 0) {
-      resetColumnScrollRef.current?.();
+  }: UseTableFiltersOptions) {
+    // Filter chips: view state only. A cold-opened slideshow URL carries the
+    // Chips so closing the slideshow returns to the same filtered table.
+    const [conditions, setConditions] =
+        useState<FilterCondition[]>(initialConditions),
+      hadConditionsRef = useRef(conditions.length > 0),
+      hasActiveFilters = conditions.length > 0,
+      // Filters reset only when the viewed collection actually changes. Route
+      // Changes (opening/closing the slideshow) leave them alone, and while a
+      // Slideshow URL with filter+sort context is open the URL owns them.
+      [filtersCollectionId, setFiltersCollectionId] = useState(collectionId);
+    if (filtersCollectionId !== collectionId) {
+      setFiltersCollectionId(collectionId);
+      if (!(
+        currentRoute.kind === "slideshow" && hasSlideshowContext(currentRoute)
+      )) {
+        setConditions([]);
+      }
     }
 
-    hadConditionsRef.current = conditions.length > 0;
-  }, [conditions, resetColumnScrollRef]);
+    useTableRouteReset({
+      collectionId,
+      currentRoute,
+      filterBarRef,
+      resetColumnScrollRef,
+    });
 
-  let handleConditionsChange = function handleConditionsChange(
-      next: ConditionsUpdater,
-    ) {
-      setConditions(next);
-    },
-    clearFiltersAndResetDraft = function clearFiltersAndResetDraft() {
-      setConditions([]);
-      filterBarRef.current?.reset();
-    },
-    clearAllFilters = function clearAllFilters() {
-      setConditions([]);
-    },
-    applyTagFilter = function applyTagFilter(
-      tagName: string,
-      { replace = false }: { replace?: boolean } = {},
-    ) {
-      setConditions((current) =>
-        addTagCondition(current, tagName, { replace }),
-      );
+    useEffect(() => {
+      // Clearing the filters brings the whole table back: return the columns to
+      // Their start edge so the collector sees the widest table, not the pan
+      // Position that belonged to the filtered view.
+      if (hadConditionsRef.current && conditions.length === 0) {
+        resetColumnScrollRef.current?.();
+      }
 
-      resetColumnScrollRef.current?.();
-    };
+      hadConditionsRef.current = conditions.length > 0;
+    }, [conditions, resetColumnScrollRef]);
 
-  return {
-    applyTagFilter,
-    clearAllFilters,
-    clearFiltersAndResetDraft,
-    conditions,
-    handleConditionsChange,
-    hasActiveFilters,
-    setConditions,
+    {
+      const handleConditionsChange = function handleConditionsChange(
+          next: ConditionsUpdater,
+        ) {
+          setConditions(next);
+        },
+        clearFiltersAndResetDraft = function clearFiltersAndResetDraft() {
+          setConditions([]);
+          filterBarRef.current?.reset();
+        },
+        clearAllFilters = function clearAllFilters() {
+          setConditions([]);
+        },
+        applyTagFilter = function applyTagFilter(
+          tagName: string,
+          { replace = false }: { replace?: boolean } = {},
+        ) {
+          setConditions((current) =>
+            addTagCondition(current, tagName, { replace }),
+          );
+
+          resetColumnScrollRef.current?.();
+        };
+
+      return {
+        applyTagFilter,
+        clearAllFilters,
+        clearFiltersAndResetDraft,
+        conditions,
+        handleConditionsChange,
+        hasActiveFilters,
+        setConditions,
+      };
+    }
   };
-};
 
 export default useTableFilters;

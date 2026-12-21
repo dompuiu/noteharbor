@@ -2,7 +2,7 @@ import { describe, expect, test } from "vitest";
 import floatingListModule from "../../src/lib/floating-list";
 import runWithSetupModule from "../support/run-with-setup";
 
-let { floatingListLayout } = floatingListModule,
+const { floatingListLayout } = floatingListModule,
   setupTest = function setupTest(
     registerCleanup: (cleanup: () => void) => void,
   ): void {
@@ -18,9 +18,8 @@ let { floatingListLayout } = floatingListModule,
         },
       });
     });
-  };
-
-const LIST_GAP = 4,
+  },
+  LIST_GAP = 4,
   VIEWPORT_MARGIN = 8,
   MAX_LIST_HEIGHT = 220,
   DEFAULT_VIEWPORT_WIDTH = 1024,

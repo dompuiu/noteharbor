@@ -19,7 +19,7 @@ interface PreviewSequenceItem extends PreviewItem {
 // The slide asks for a right-sized WebP preview (the server caches it), not
 // The multi-MB original the popover opens. The width also makes the preview a
 // Distinct cache entry from the full scan.
-let { getNoteDisplayLabel, getNoteTitle } = noteLabelsModule,
+const { getNoteDisplayLabel, getNoteTitle } = noteLabelsModule,
   SLIDE_PREVIEW_WIDTH = 1600,
   imageQuerySeparator = function imageQuerySeparator(path: string): string {
     if (path.includes("?")) {
@@ -86,14 +86,13 @@ let { getNoteDisplayLabel, getNoteTitle } = noteLabelsModule,
     }
 
     return String(collectionNames?.[collectionId] ?? "").trim();
-  };
-
-// The final segment of an image URL, for naming a file to the reader. Plates
-// And popover scans both carry version and preview queries, and the full path
-// Is noise: the file name is the one detail that helps a collector find the
-// Scan on disk. An unknown name stays empty; callers that must name something
-// Pass their own fallback.
-const fileNameFromPath = function fileNameFromPath(
+  },
+  // The final segment of an image URL, for naming a file to the reader. Plates
+  // And popover scans both carry version and preview queries, and the full path
+  // Is noise: the file name is the one detail that helps a collector find the
+  // Scan on disk. An unknown name stays empty; callers that must name something
+  // Pass their own fallback.
+  fileNameFromPath = function fileNameFromPath(
     path: string | undefined,
   ): string {
     const segments = String(path ?? "")
@@ -186,13 +185,15 @@ const fileNameFromPath = function fileNameFromPath(
       return ownName;
     }
 
-    let mappedName = mappedCollectionName(note, collectionNames);
+    {
+      const mappedName = mappedCollectionName(note, collectionNames);
 
-    if (mappedName) {
-      return mappedName;
+      if (mappedName) {
+        return mappedName;
+      }
+
+      return collectionName.trim();
     }
-
-    return collectionName.trim();
   },
   // The flattened image sequence the popover pages through: front/back for every
   // Note, in slide order. It is only built while a preview is open: a walk over

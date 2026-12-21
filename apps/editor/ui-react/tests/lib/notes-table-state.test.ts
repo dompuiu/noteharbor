@@ -43,9 +43,8 @@ const collectionId = 7,
   setupTest = function setupTest(): void {
     localStorage.clear();
     delete globalThis.noteHarborDesktop;
-  };
-
-let registerStorageRoundTripTests = function registerStorageRoundTripTests() {
+  },
+  registerStorageRoundTripTests = function registerStorageRoundTripTests() {
     test("keys one payload per collection", async () => {
       expect.hasAssertions();
 

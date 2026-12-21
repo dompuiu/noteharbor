@@ -158,7 +158,7 @@ interface AddNoteButtonProps {
 
 // The shared table view, the select and the add button are still untyped JS
 // Modules; give this file the prop contract it feeds them.
-let { COLUMN_SCROLL_STEP } = tableColumnPanModule,
+const { COLUMN_SCROLL_STEP } = tableColumnPanModule,
   { allNotesDefaultSortKey } = allNotesColumnsModule,
   { getTableColumn } = tableColumnsModule,
   { isEditableElement } = editableElementModule,
@@ -192,9 +192,8 @@ let { COLUMN_SCROLL_STEP } = tableColumnPanModule,
       target instanceof Element &&
       target.closest("a, button, select, input, label, textarea"),
     );
-  };
-
-const useAllNotesRowHandlers = function useAllNotesRowHandlers({
+  },
+  useAllNotesRowHandlers = function useAllNotesRowHandlers({
     cursor,
     onApplyTagFilter,
     onOpenNote,
@@ -357,20 +356,22 @@ const useAllNotesRowHandlers = function useAllNotesRowHandlers({
     slideshowActive: boolean;
   }): void {
     const restoreCursorAfterSlideshow = useEffectEvent(() => {
-      let wasActive = previousSlideshowActiveRef.current;
+      const wasActive = previousSlideshowActiveRef.current;
       previousSlideshowActiveRef.current = slideshowActive;
 
       if (!wasActive || slideshowActive) {
         return;
       }
 
-      const noteId = cursor.lastActiveNoteIdRef.current;
+      {
+        const noteId = cursor.lastActiveNoteIdRef.current;
 
-      if (noteId == undefined || notes.every((note) => note.id !== noteId)) {
-        return;
+        if (noteId == undefined || notes.every((note) => note.id !== noteId)) {
+          return;
+        }
+
+        return restoreSlideshowRowFocus(cursor, noteId);
       }
-
-      return restoreSlideshowRowFocus(cursor, noteId);
     });
 
     useEffect(
@@ -635,28 +636,30 @@ const useAllNotesRowHandlers = function useAllNotesRowHandlers({
       return;
     }
 
-    let editable = isEditableElement(event.target);
+    {
+      const editable = isEditableElement(event.target);
 
-    if (
-      handleAllNotesShortcuts({
-        editable,
+      if (
+        handleAllNotesShortcuts({
+          editable,
+          event,
+          filterBarRef,
+          setShowShortcutsHelp,
+        })
+      ) {
+        return;
+      }
+
+      handleAllNotesNavigationKey({
+        columnPan,
+        cursor,
         event,
         filterBarRef,
-        setShowShortcutsHelp,
-      })
-    ) {
-      return;
+        hasActiveFilters,
+        onClearFilters,
+        tableFocusAnchorRef,
+      });
     }
-
-    handleAllNotesNavigationKey({
-      columnPan,
-      cursor,
-      event,
-      filterBarRef,
-      hasActiveFilters,
-      onClearFilters,
-      tableFocusAnchorRef,
-    });
   },
   useAllNotesKeydown = function useAllNotesKeydown(
     context: AllNotesKeyContext,

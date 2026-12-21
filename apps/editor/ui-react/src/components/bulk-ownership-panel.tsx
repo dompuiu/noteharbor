@@ -37,7 +37,7 @@ interface BulkOwnershipOptionProps {
   value: boolean;
 }
 
-let pluralSuffix = function pluralSuffix(count: number): string {
+const pluralSuffix = function pluralSuffix(count: number): string {
     if (count === 1) {
       return "";
     }
@@ -119,77 +119,76 @@ let pluralSuffix = function pluralSuffix(count: number): string {
         />
       </label>
     );
-  };
-
-const BulkOwnershipPanel = function BulkOwnershipPanel({
-  anchorRef,
-  error = "",
-  notes = [],
-  onApply,
-  onClose,
-  saving = false,
-}: BulkOwnershipPanelProps) {
-  const firstOptionRef = useRef<HTMLInputElement | null>(null),
-    groupId = useId(),
-    [staged, setStaged] = useState<boolean | undefined>(undefined),
-    selectedCount = notes.length,
-    ownedCount = notes.filter((note) => note.owned).length,
-    unownedCount = selectedCount - ownedCount,
-    suffix = pluralSuffix(selectedCount),
-    selectedNoun = `${selectedCount} selected note${suffix}`,
-    canApply = !saving && staged != undefined,
-    options = [
-      { count: ownedCount, key: "owned", label: "Owned", value: true },
-      { count: unownedCount, key: "unowned", label: "Unowned", value: false },
-    ],
-    resolvedAnnouncer = resolveAnnouncer(staged);
-  return (
-    <BulkPanel
-      anchorRef={anchorRef}
-      announcer={resolvedAnnouncer}
-      error={error}
-      focusRef={firstOptionRef}
-      id="bulk-ownership-panel"
-      onClose={onClose}
-      onPrimary={() => {
-        if (staged != undefined) {
-          onApply(staged);
-        }
-      }}
-      primaryDisabled={!canApply}
-      primaryLabel={`Apply to ${selectedCount} note${suffix}`}
-      saving={saving}
-      scope={`${selectedNoun} · set one state for all`}
-      title="Ownership"
-      width={360}
-    >
-      <span className="bulk-panel-label" id={`${groupId}-label`}>
-        Mark the selection as
-      </span>
-      <div
-        aria-labelledby={`${groupId}-label`}
-        className="bulk-ownership-options"
-        role="radiogroup"
+  },
+  BulkOwnershipPanel = function BulkOwnershipPanel({
+    anchorRef,
+    error = "",
+    notes = [],
+    onApply,
+    onClose,
+    saving = false,
+  }: BulkOwnershipPanelProps) {
+    const firstOptionRef = useRef<HTMLInputElement | null>(null),
+      groupId = useId(),
+      [staged, setStaged] = useState<boolean | undefined>(undefined),
+      selectedCount = notes.length,
+      ownedCount = notes.filter((note) => note.owned).length,
+      unownedCount = selectedCount - ownedCount,
+      suffix = pluralSuffix(selectedCount),
+      selectedNoun = `${selectedCount} selected note${suffix}`,
+      canApply = !saving && staged != undefined,
+      options = [
+        { count: ownedCount, key: "owned", label: "Owned", value: true },
+        { count: unownedCount, key: "unowned", label: "Unowned", value: false },
+      ],
+      resolvedAnnouncer = resolveAnnouncer(staged);
+    return (
+      <BulkPanel
+        anchorRef={anchorRef}
+        announcer={resolvedAnnouncer}
+        error={error}
+        focusRef={firstOptionRef}
+        id="bulk-ownership-panel"
+        onClose={onClose}
+        onPrimary={() => {
+          if (staged != undefined) {
+            onApply(staged);
+          }
+        }}
+        primaryDisabled={!canApply}
+        primaryLabel={`Apply to ${selectedCount} note${suffix}`}
+        saving={saving}
+        scope={`${selectedNoun} · set one state for all`}
+        title="Ownership"
+        width={360}
       >
-        {options.map((option, index) => (
-          <BulkOwnershipOption
-            count={option.count}
-            firstOptionRef={firstOptionRef}
-            groupId={groupId}
-            index={index}
-            key={option.key}
-            label={option.label}
-            onChange={setStaged}
-            optionKey={option.key}
-            saving={saving}
-            selectedCount={selectedCount}
-            staged={staged}
-            value={option.value}
-          />
-        ))}
-      </div>
-    </BulkPanel>
-  );
-};
+        <span className="bulk-panel-label" id={`${groupId}-label`}>
+          Mark the selection as
+        </span>
+        <div
+          aria-labelledby={`${groupId}-label`}
+          className="bulk-ownership-options"
+          role="radiogroup"
+        >
+          {options.map((option, index) => (
+            <BulkOwnershipOption
+              count={option.count}
+              firstOptionRef={firstOptionRef}
+              groupId={groupId}
+              index={index}
+              key={option.key}
+              label={option.label}
+              onChange={setStaged}
+              optionKey={option.key}
+              saving={saving}
+              selectedCount={selectedCount}
+              staged={staged}
+              value={option.value}
+            />
+          ))}
+        </div>
+      </BulkPanel>
+    );
+  };
 
 export default BulkOwnershipPanel;

@@ -6,7 +6,12 @@ import type {
 import tableColumnsModule from "./table-columns";
 import tableViewStateModule from "./table-view-state";
 
-let {
+// The All notes screen's read-only column model. It borrows every note
+// Column's label, kind, alignment, sorting, filtering and width metadata from
+// The shared Table model, then overrides only this screen's geometry: a sticky
+// Collection column and no pinned identity block. Editing columns (reorder,
+// Selection, actions) do not exist here.
+const {
     defaultVisibleColumnKeysFor,
     lastVisibleDataColumnKeyIn,
     normalizeVisibleColumnKeysFor,
@@ -15,14 +20,8 @@ let {
     writeDesktopTableState,
     writeStoredTableState,
   } = tableViewStateModule,
-  { getTableColumn, validSortKeys } = tableColumnsModule;
-
-// The All notes screen's read-only column model. It borrows every note
-// Column's label, kind, alignment, sorting, filtering and width metadata from
-// The shared Table model, then overrides only this screen's geometry: a sticky
-// Collection column and no pinned identity block. Editing columns (reorder,
-// Selection, actions) do not exist here.
-const noteColumn = (
+  { getTableColumn, validSortKeys } = tableColumnsModule,
+  noteColumn = (
     key: string,
     overrides: Partial<TableColumn> = {},
   ): TableColumn => {
@@ -149,14 +148,14 @@ const noteColumn = (
   saveAllNotesTableState = function saveAllNotesTableState(
     tableState: VisibleTableState,
   ): void {
-    let storedState, sortDirectionValue: SortDirection;
+    let sortDirectionValue: SortDirection;
 
     if (tableState.sortDirection === "desc") {
       sortDirectionValue = "desc";
     } else {
       sortDirectionValue = "asc";
     }
-    storedState = {
+    const storedState = {
       sortDirection: sortDirectionValue,
       sortKey: tableState.sortKey,
       visibleColumnKeys: normalizeVisibleColumnKeys(

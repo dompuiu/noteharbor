@@ -5,7 +5,7 @@ interface GlyphProps {
   strokeWidth?: number;
 }
 
-let DEFAULT_GLYPH_STROKE_WIDTH = 1.7,
+const DEFAULT_GLYPH_STROKE_WIDTH = 1.7,
   /* Shared line-art shell: every glyph on the Import screen draws on the same
 24px grid, so only the paths and the stroke weight differ. */
   Glyph = function Glyph({
@@ -25,9 +25,8 @@ let DEFAULT_GLYPH_STROKE_WIDTH = 1.7,
         {children}
       </svg>
     );
-  };
-
-const ImportGlyph = function ImportGlyph() {
+  },
+  ImportGlyph = function ImportGlyph() {
     return (
       <Glyph>
         <path d="M12 3v10.5" />

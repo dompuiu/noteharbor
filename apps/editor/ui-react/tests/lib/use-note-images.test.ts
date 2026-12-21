@@ -16,13 +16,8 @@ const frontFull = imageSlots.find((slot) => slot.key === "image_front_full")!,
       createObjectURL: vi.fn(() => "blob:preview"),
       revokeObjectURL: vi.fn(),
     });
-  };
-
-interface NoteImagesHandle {
-  current: ReturnType<typeof useNoteImages>;
-}
-
-let expectInitialPreviewUnavailable = function expectInitialPreviewUnavailable(
+  },
+  expectInitialPreviewUnavailable = function expectInitialPreviewUnavailable(
     result: NoteImagesHandle,
   ): void {
     expect(result.current.showImagePreview(0)).toBe(false);
@@ -59,11 +54,13 @@ let expectInitialPreviewUnavailable = function expectInitialPreviewUnavailable(
 
     document.body.append(trigger);
 
-    let { result } = renderHook(() =>
-      useNoteImages({ denomination: "20 lei" }),
-    );
+    {
+      const { result } = renderHook(() =>
+        useNoteImages({ denomination: "20 lei" }),
+      );
 
-    return { result, trigger };
+      return { result, trigger };
+    }
   },
   expectInvalidImageIgnored = function expectInvalidImageIgnored(
     result: NoteImagesHandle,
@@ -90,6 +87,10 @@ let expectInitialPreviewUnavailable = function expectInitialPreviewUnavailable(
     expect(result.current.generatedThumbnails.front).toBe(false);
     expect(result.current.deletedSlots.image_front_thumbnail).toBe(true);
   };
+
+interface NoteImagesHandle {
+  current: ReturnType<typeof useNoteImages>;
+}
 
 describe("useNoteImages previews", () => {
   test("clears scraped images only when present", async () => {

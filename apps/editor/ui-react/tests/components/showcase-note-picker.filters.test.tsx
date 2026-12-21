@@ -116,9 +116,8 @@ const note = function note(id: number, overrides: Partial<Note> = {}): Note {
   collections = [
     makeCollection({ id: 1, name: "Kingdom" }),
     makeCollection({ id: 2, name: "Inflation" }),
-  ];
-
-let openPicker = async function openPicker(): Promise<HTMLElement> {
+  ],
+  openPicker = async function openPicker(): Promise<HTMLElement> {
     renderPicker();
     return screen.findByRole("dialog", { name: "Add notes" });
   },

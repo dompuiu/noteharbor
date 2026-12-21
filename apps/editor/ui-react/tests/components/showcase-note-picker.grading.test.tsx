@@ -8,20 +8,19 @@ import fixturesModule from "../support/fixtures";
 import runWithSetupModule from "../support/run-with-setup";
 import userEvent from "@testing-library/user-event";
 
-let { makeCollection, makeNote, makeShowcaseNode } = fixturesModule,
-  { getAllNotes } = apiModule,
-  setupTest = function setupTest(): void {
-    vi.clearAllMocks();
-    vi.mocked(getAllNotes).mockResolvedValue({ notes: gradedNotes });
-  };
-
 vi.mock("../../src/lib/api", () => ({
   default: {
     getAllNotes: vi.fn(),
   },
 }));
 
-const note = function note(id: number, overrides: Partial<Note> = {}): Note {
+const { makeCollection, makeNote, makeShowcaseNode } = fixturesModule,
+  { getAllNotes } = apiModule,
+  setupTest = function setupTest(): void {
+    vi.clearAllMocks();
+    vi.mocked(getAllNotes).mockResolvedValue({ notes: gradedNotes });
+  },
+  note = function note(id: number, overrides: Partial<Note> = {}): Note {
     return makeNote({
       catalog_number: "22",
       collection_name: "Kingdom",

@@ -3,7 +3,7 @@ import type { TableColumn } from "../../src/types/domain";
 import runWithSetupModule from "../support/run-with-setup";
 import tableViewStateModule from "../../src/lib/table-view-state";
 
-let {
+const {
     defaultVisibleColumnKeysFor,
     keepsADataColumnIn,
     lastVisibleDataColumnKeyIn,
@@ -13,9 +13,8 @@ let {
   } = tableViewStateModule,
   setupTest = function setupTest(): void {
     localStorage.clear();
-  };
-
-const column = function column(
+  },
+  column = function column(
     overrides: Partial<TableColumn> & { key: string },
   ): TableColumn {
     return {

@@ -40,7 +40,7 @@ interface TraySelectAreaProps {
   selected: boolean;
 }
 
-let { firstAvailableNoteImage } = showcaseImagesModule,
+const { firstAvailableNoteImage } = showcaseImagesModule,
   { showcaseNoteTitleParts } = showcaseNoteLabelsModule,
   text = function text(value: unknown) {
     return textValue(value ?? "").trim();
@@ -236,9 +236,8 @@ let { firstAvailableNoteImage } = showcaseImagesModule,
         <TrayNoteBody {...body} />
       </button>
     );
-  };
-
-const noteLabel = function noteLabel(note: Note | undefined) {
+  },
+  noteLabel = function noteLabel(note: Note | undefined) {
     return showcaseNoteTitleParts(note).join(" · ") || "Untitled note";
   },
   collectionName = function collectionName(

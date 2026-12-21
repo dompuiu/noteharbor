@@ -2,10 +2,9 @@ import { describe, expect, test, vi } from "vitest";
 import apiModule from "../../src/lib/api";
 import textValue from "../../src/lib/text";
 
-let { scrapePreview } = apiModule;
-
 // The client aborts after timeoutMs plus its buffer.
-const CLIENT_TIMEOUT_BUFFER_MS = 6000;
+const { scrapePreview } = apiModule,
+  CLIENT_TIMEOUT_BUFFER_MS = 6000;
 
 describe("scrapePreview timeout", () => {
   test("aborts the request and reports a friendly error when it outlives the timeout", async () => {

@@ -18,12 +18,11 @@ import type { Note } from "../../src/types/domain";
  *     return { default: trackNoteRows(actual.default) };
  *   });
  */
-let recordRowRender = function recordRowRender(noteId: number): void {
-  noteRowRenders.count += 1;
-  noteRowRenders.ids.push(noteId);
-};
-
-const noteRowRenders: { count: number; ids: number[] } = {
+const recordRowRender = function recordRowRender(noteId: number): void {
+    noteRowRenders.count += 1;
+    noteRowRenders.ids.push(noteId);
+  },
+  noteRowRenders: { count: number; ids: number[] } = {
     count: 0,
     ids: [],
   },

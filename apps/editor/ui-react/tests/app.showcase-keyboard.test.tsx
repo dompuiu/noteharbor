@@ -19,21 +19,6 @@ import runWithSetupModule from "./support/run-with-setup";
 import showcasesModule from "../src/lib/showcases";
 import userEvent from "@testing-library/user-event";
 
-let {
-    getAllNotes,
-    getCategories,
-    getCollections,
-    getHealth,
-    getShowcaseTree,
-    getShowcases,
-  } = apiModule,
-  { makeCollection, makeImage, makeNote, makeShowcase, makeShowcaseNode } =
-    fixturesModule,
-  { CollectionsProvider } = collectionsModule,
-  { SHOWCASE_ROUTES } = routesModule,
-  { ShellContent } = appModule,
-  { ShowcasesProvider } = showcasesModule;
-
 configure({ asyncUtilTimeout: 5000 });
 
 // The keyboard tests drive the real shell (sidebar + routes) with the web API
@@ -81,7 +66,21 @@ vi.mock("../src/components/note-edit-form", () => ({
   default: () => <div>Note editor screen</div>,
 }));
 
-const NOTE_WITH_BACK_ID = 100,
+const {
+    getAllNotes,
+    getCategories,
+    getCollections,
+    getHealth,
+    getShowcaseTree,
+    getShowcases,
+  } = apiModule,
+  { makeCollection, makeImage, makeNote, makeShowcase, makeShowcaseNode } =
+    fixturesModule,
+  { CollectionsProvider } = collectionsModule,
+  { SHOWCASE_ROUTES } = routesModule,
+  { ShellContent } = appModule,
+  { ShowcasesProvider } = showcasesModule,
+  NOTE_WITH_BACK_ID = 100,
   FIRST_CARD_NODE_ID = 400,
   SUB_CARD_NODE_ID = 410,
   DEEP_CARD_NODE_ID = 411,

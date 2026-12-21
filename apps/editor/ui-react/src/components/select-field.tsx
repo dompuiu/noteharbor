@@ -48,7 +48,7 @@ interface SelectFieldProps {
 
 type ListboxNavigation = ReturnType<typeof useListboxNavigation>;
 
-let { ariaControlsFor, highlightedClassName, optionRefFor } =
+const { ariaControlsFor, highlightedClassName, optionRefFor } =
     listboxChromeModule,
   { HighlightMatch } = tagsFieldModule,
   { estimatedListHeight } = floatingListModule,
@@ -340,245 +340,247 @@ let { ariaControlsFor, highlightedClassName, optionRefFor } =
       return;
     }
     handleEnterKey({ choose, event, filtered, freeText, isOpen });
-  };
-
-const SelectField = function SelectField({
-  ariaLabel = "Select",
-  autoFocus = false,
-  freeText = false,
-  listboxLabel,
-  onDeleteOption,
-  options = [],
-  onChange,
-  placeholder = "Select…",
-  renderOptionAction,
-  value,
-  wrapperClassName = "",
-}: SelectFieldProps) {
-  const selectedLabel = labelFor(options, value),
-    [isOpen, setIsOpen] = useState(false),
-    [input, setInput] = useState(selectedLabel),
-    [filter, setFilter] = useState(""),
-    [highlighted, setHighlighted] = useState(-1),
-    containerRef = useRef<HTMLDivElement | null>(null),
-    dropdownRef = useRef<HTMLDivElement | null>(null),
-    inputRef = useRef<HTMLInputElement | null>(null),
-    listboxId = useId(),
-    optionId = (index: number) => `${listboxId}-option-${index}`,
-    filtered = matches(options, filter),
-    displayValue = chooseLazy(
-      freeText,
-      () => String(value ?? ""),
-      () => input,
-    ),
-    position: CSSProperties | undefined = useFloatingList(
-      isOpen,
-      containerRef,
-      estimatedListHeight(filtered.length),
-    );
-  // A closed field always shows the current choice, however the value moved
-  // (a URL restore, a parent reset, or the choice just made). A free-text
-  // Field is driven by `value` directly, so there is nothing to restore.
-  useSelectFieldSync({
-    freeText,
-    isOpen,
-    selectedLabel,
-    setFilter,
-    setInput,
-  });
-
-  useDismissOnOutsideClick({
-    containerRef,
-    dropdownRef,
-    isOpen,
-    setOpen: setIsOpen,
-  });
-
-  let closeList = function closeList() {
-      setIsOpen(false);
-    },
-    openList = function openList() {
-      // A free-text field has nothing to browse when the pool is empty.
-      if (freeText && options.length === 0) {
-        return;
-      }
-      setIsOpen(true);
-      setFilter("");
-      setHighlighted(
-        options.findIndex(
-          (option) => String(option.value) === String(value ?? ""),
-        ),
-      );
-      requestAnimationFrame(() => {
-        inputRef.current?.focus();
-        if (!freeText) {
-          inputRef.current?.select();
-        }
-      });
-    },
-    choose = function choose(option: SelectOption) {
-      onChange?.(option.value);
-      if (!freeText) {
-        setInput(option.label);
-      }
-      setIsOpen(false);
-    },
-    handleInputChange = function handleInputChange(
-      event: ChangeEvent<HTMLInputElement>,
-    ) {
-      const next = event.target.value,
-        nextMatches = matches(options, next);
-
-      if (freeText) {
-        applyFreeTextChange({
-          next,
-          nextMatches,
-          onChange,
-          setFilter,
-          setHighlighted,
-          setIsOpen,
-        });
-        return;
-      }
-
-      applyTypedChange({
-        next,
-        nextMatches,
-        setFilter,
-        setHighlighted,
-        setInput,
-        setIsOpen,
-      });
-    };
-
-  {
-    const navigation = useListboxNavigation({
-        highlighted,
-        homeEnd: true,
-        isOpen,
-        onEscape: (event) => {
-          if (!freeText) {
-            event.stopPropagation();
-          }
-          closeList();
-        },
-        onOpen: openList,
-        onPick: (index) => choose(filtered[index]),
-        onTab: closeList,
-        optionCount: filtered.length,
-        setHighlighted,
-      }),
-      resolvedClassName = fieldClassNameFor(wrapperClassName),
-      resolvedAriaActivedescendant = activeDescendantFor(
-        isOpen,
-        highlighted,
-        optionId,
-      ),
-      resolvedAriaControls = ariaControlsFor(isOpen, listboxId),
-      resolvedPlaceholder = placeholderFor(selectedLabel, placeholder);
-    let handleKeyDown = function handleKeyDown(
-      event: ReactKeyboardEvent<HTMLInputElement>,
-    ) {
-      selectKeyDown({
-        choose,
-        event,
-        filtered,
+  },
+  SelectField = function SelectField({
+    ariaLabel = "Select",
+    autoFocus = false,
+    freeText = false,
+    listboxLabel,
+    onDeleteOption,
+    options = [],
+    onChange,
+    placeholder = "Select…",
+    renderOptionAction,
+    value,
+    wrapperClassName = "",
+  }: SelectFieldProps) {
+    const selectedLabel = labelFor(options, value),
+      [isOpen, setIsOpen] = useState(false),
+      [input, setInput] = useState(selectedLabel),
+      [filter, setFilter] = useState(""),
+      [highlighted, setHighlighted] = useState(-1),
+      containerRef = useRef<HTMLDivElement | null>(null),
+      dropdownRef = useRef<HTMLDivElement | null>(null),
+      inputRef = useRef<HTMLInputElement | null>(null),
+      listboxId = useId(),
+      optionId = (index: number) => `${listboxId}-option-${index}`,
+      filtered = matches(options, filter),
+      displayValue = chooseLazy(
         freeText,
-        highlighted,
+        () => String(value ?? ""),
+        () => input,
+      ),
+      position: CSSProperties | undefined = useFloatingList(
         isOpen,
-        navigation,
-        onDeleteOption,
-        openList,
-        setHighlighted,
-      });
-    };
-    return (
-      <div className={`select-wrap${resolvedClassName}`} ref={containerRef}>
-        <input
-          aria-activedescendant={resolvedAriaActivedescendant}
-          aria-autocomplete="list"
-          aria-controls={resolvedAriaControls}
-          aria-expanded={isOpen}
-          aria-label={ariaLabel}
-          autoComplete="off"
-          autoFocus={autoFocus}
-          className="select-input"
-          onBlur={(event) => {
-            if (
-              event.relatedTarget instanceof Node &&
-              dropdownRef.current?.contains(event.relatedTarget)
-            ) {
-              return;
+        containerRef,
+        estimatedListHeight(filtered.length),
+      );
+    // A closed field always shows the current choice, however the value moved
+    // (a URL restore, a parent reset, or the choice just made). A free-text
+    // Field is driven by `value` directly, so there is nothing to restore.
+    useSelectFieldSync({
+      freeText,
+      isOpen,
+      selectedLabel,
+      setFilter,
+      setInput,
+    });
+
+    useDismissOnOutsideClick({
+      containerRef,
+      dropdownRef,
+      isOpen,
+      setOpen: setIsOpen,
+    });
+
+    {
+      const closeList = function closeList() {
+          setIsOpen(false);
+        },
+        openList = function openList() {
+          // A free-text field has nothing to browse when the pool is empty.
+          if (freeText && options.length === 0) {
+            return;
+          }
+          setIsOpen(true);
+          setFilter("");
+          setHighlighted(
+            options.findIndex(
+              (option) => String(option.value) === String(value ?? ""),
+            ),
+          );
+          requestAnimationFrame(() => {
+            inputRef.current?.focus();
+            if (!freeText) {
+              inputRef.current?.select();
             }
-            closeList();
-          }}
-          onChange={handleInputChange}
-          onClick={() => {
-            if (!isOpen) {
-              openList();
-            }
-          }}
-          onFocus={(event) => event.target.select()}
-          onKeyDown={handleKeyDown}
-          placeholder={resolvedPlaceholder}
-          ref={inputRef}
-          role="combobox"
-          spellCheck={false}
-          value={displayValue}
-        />
-        <TagSuggestionsToggle
-          className="select-toggle"
-          controlsId={listboxId}
-          expanded={isOpen}
-          label={`Show ${ariaLabel} options`}
-          onClick={() => {
-            if (isOpen) {
+          });
+        },
+        choose = function choose(option: SelectOption) {
+          onChange?.(option.value);
+          if (!freeText) {
+            setInput(option.label);
+          }
+          setIsOpen(false);
+        },
+        handleInputChange = function handleInputChange(
+          event: ChangeEvent<HTMLInputElement>,
+        ) {
+          const next = event.target.value,
+            nextMatches = matches(options, next);
+
+          if (freeText) {
+            applyFreeTextChange({
+              next,
+              nextMatches,
+              onChange,
+              setFilter,
+              setHighlighted,
+              setIsOpen,
+            });
+            return;
+          }
+
+          applyTypedChange({
+            next,
+            nextMatches,
+            setFilter,
+            setHighlighted,
+            setInput,
+            setIsOpen,
+          });
+        };
+
+      {
+        const navigation = useListboxNavigation({
+            highlighted,
+            homeEnd: true,
+            isOpen,
+            onEscape: (event) => {
+              if (!freeText) {
+                event.stopPropagation();
+              }
               closeList();
-            } else {
-              openList();
-            }
-          }}
-        />
-        {isOpen &&
-          position &&
-          createPortal(
-            <div
-              aria-label={listboxLabel ?? `${ariaLabel} options`}
-              className="tags-filter-dropdown select-dropdown"
-              id={listboxId}
-              ref={dropdownRef}
-              role="listbox"
-              style={{ position: "fixed", ...position }}
-            >
-              {filtered.map((option, index) =>
-                selectOptionRow({
-                  choose,
-                  filter,
-                  highlighted,
-                  index,
-                  option,
-                  optionId,
-                  renderOptionAction,
-                  scrollOptionIntoView: navigation.scrollOptionIntoView,
-                  setHighlighted,
-                  value,
-                }),
-              )}
-              {filtered.length === 0 && (
+            },
+            onOpen: openList,
+            onPick: (index) => choose(filtered[index]),
+            onTab: closeList,
+            optionCount: filtered.length,
+            setHighlighted,
+          }),
+          resolvedClassName = fieldClassNameFor(wrapperClassName),
+          resolvedAriaActivedescendant = activeDescendantFor(
+            isOpen,
+            highlighted,
+            optionId,
+          ),
+          resolvedAriaControls = ariaControlsFor(isOpen, listboxId),
+          resolvedPlaceholder = placeholderFor(selectedLabel, placeholder),
+          handleKeyDown = function handleKeyDown(
+            event: ReactKeyboardEvent<HTMLInputElement>,
+          ) {
+            selectKeyDown({
+              choose,
+              event,
+              filtered,
+              freeText,
+              highlighted,
+              isOpen,
+              navigation,
+              onDeleteOption,
+              openList,
+              setHighlighted,
+            });
+          };
+
+        return (
+          <div className={`select-wrap${resolvedClassName}`} ref={containerRef}>
+            <input
+              aria-activedescendant={resolvedAriaActivedescendant}
+              aria-autocomplete="list"
+              aria-controls={resolvedAriaControls}
+              aria-expanded={isOpen}
+              aria-label={ariaLabel}
+              autoComplete="off"
+              autoFocus={autoFocus}
+              className="select-input"
+              onBlur={(event) => {
+                if (
+                  event.relatedTarget instanceof Node &&
+                  dropdownRef.current?.contains(event.relatedTarget)
+                ) {
+                  return;
+                }
+                closeList();
+              }}
+              onChange={handleInputChange}
+              onClick={() => {
+                if (!isOpen) {
+                  openList();
+                }
+              }}
+              onFocus={(event) => event.target.select()}
+              onKeyDown={handleKeyDown}
+              placeholder={resolvedPlaceholder}
+              ref={inputRef}
+              role="combobox"
+              spellCheck={false}
+              value={displayValue}
+            />
+            <TagSuggestionsToggle
+              className="select-toggle"
+              controlsId={listboxId}
+              expanded={isOpen}
+              label={`Show ${ariaLabel} options`}
+              onClick={() => {
+                if (isOpen) {
+                  closeList();
+                } else {
+                  openList();
+                }
+              }}
+            />
+            {isOpen &&
+              position &&
+              createPortal(
                 <div
-                  className="muted"
-                  style={{ fontSize: "0.82rem", padding: "6px 8px" }}
+                  aria-label={listboxLabel ?? `${ariaLabel} options`}
+                  className="tags-filter-dropdown select-dropdown"
+                  id={listboxId}
+                  ref={dropdownRef}
+                  role="listbox"
+                  style={{ position: "fixed", ...position }}
                 >
-                  No matches.
-                </div>
+                  {filtered.map((option, index) =>
+                    selectOptionRow({
+                      choose,
+                      filter,
+                      highlighted,
+                      index,
+                      option,
+                      optionId,
+                      renderOptionAction,
+                      scrollOptionIntoView: navigation.scrollOptionIntoView,
+                      setHighlighted,
+                      value,
+                    }),
+                  )}
+                  {filtered.length === 0 && (
+                    <div
+                      className="muted"
+                      style={{ fontSize: "0.82rem", padding: "6px 8px" }}
+                    >
+                      No matches.
+                    </div>
+                  )}
+                </div>,
+                document.body,
               )}
-            </div>,
-            document.body,
-          )}
-      </div>
-    );
-  }
-};
+          </div>
+        );
+      }
+    }
+  };
 
 // eslint-disable-next-line import/no-named-export -- Named type export: the module default is its runtime value.
 export type { SelectOption };

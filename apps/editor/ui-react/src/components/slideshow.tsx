@@ -39,7 +39,7 @@ interface SlideshowProps {
   readOnly?: boolean;
 }
 
-let { copyTextToClipboard, formatNoteAsTsvRow } = noteClipboardModule,
+const { copyTextToClipboard, formatNoteAsTsvRow } = noteClipboardModule,
   {
     findPreviewIndex,
     getNeighbourNote,
@@ -62,9 +62,8 @@ let { copyTextToClipboard, formatNoteAsTsvRow } = noteClipboardModule,
       return items[index];
     }
     return undefined;
-  };
-
-const rememberWasPreview = function rememberWasPreview(
+  },
+  rememberWasPreview = function rememberWasPreview(
     wasPreviewRef: { current: boolean },
     previewKind: string | undefined,
   ): boolean {
@@ -152,7 +151,7 @@ const rememberWasPreview = function rememberWasPreview(
       previewTriggerRef = useRef<HTMLButtonElement | undefined>(undefined),
       wasPreviewRef = useRef(Boolean(previewKind));
     {
-      let markPlateFailed = function markPlateFailed(source: string) {
+      const markPlateFailed = function markPlateFailed(source: string) {
         setFailedPlateSources((current) => {
           if (current.has(source)) {
             return current;

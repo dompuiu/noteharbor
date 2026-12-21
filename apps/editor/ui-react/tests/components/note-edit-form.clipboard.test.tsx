@@ -7,20 +7,6 @@ import fixturesModule from "../support/fixtures";
 import runWithSetupModule from "../support/run-with-setup";
 import userEvent from "@testing-library/user-event";
 
-let { getNote, getNotes, getTags } = apiModule,
-  { makeNote } = fixturesModule,
-  setupTest = function setupTest(
-    registerCleanup: (cleanup: () => void) => void,
-  ): void {
-    registerCleanup(() => {
-      setClipboard(undefined);
-    });
-    vi.clearAllMocks();
-    vi.mocked(getNote).mockResolvedValue({ note: NOTE });
-    vi.mocked(getNotes).mockResolvedValue({ notes: [] });
-    vi.mocked(getTags).mockResolvedValue({ tags: [] });
-  };
-
 vi.mock("../../src/lib/api", () => ({
   default: {
     createNote: vi.fn(),
@@ -40,7 +26,20 @@ vi.mock("../../src/lib/collections", () => ({
   },
 }));
 
-const NOTE = makeNote({
+const { getNote, getNotes, getTags } = apiModule,
+  { makeNote } = fixturesModule,
+  setupTest = function setupTest(
+    registerCleanup: (cleanup: () => void) => void,
+  ): void {
+    registerCleanup(() => {
+      setClipboard(undefined);
+    });
+    vi.clearAllMocks();
+    vi.mocked(getNote).mockResolvedValue({ note: NOTE });
+    vi.mocked(getNotes).mockResolvedValue({ notes: [] });
+    vi.mocked(getTags).mockResolvedValue({ tags: [] });
+  },
+  NOTE = makeNote({
     catalog_number: "Fr. 1",
     denomination: "TWOTEST",
     id: 2,

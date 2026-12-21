@@ -19,7 +19,7 @@ interface ResolveListboxMoveOptions {
   shiftSteps?: boolean;
 }
 
-let { directionOf } = keyboardModule,
+const { directionOf } = keyboardModule,
   edgeMove = function edgeMove(key: string): ListboxMove | undefined {
     if (key === "Home") {
       return { edge: "start", type: "edge" };
@@ -64,40 +64,39 @@ let { directionOf } = keyboardModule,
     }
 
     return undefined;
+  },
+  resolveListboxMove = function resolveListboxMove(
+    event: { key: string; shiftKey: boolean },
+    {
+      horizontal = false,
+      page = false,
+      shiftSteps = true,
+    }: ResolveListboxMoveOptions = {},
+  ): ListboxMove | undefined {
+    const edge = edgeMove(event.key),
+      pagedMove = pageMove(event.key, page);
+
+    if (edge) {
+      return edge;
+    }
+
+    if (pagedMove) {
+      return pagedMove;
+    }
+
+    if (event.shiftKey && !shiftSteps) {
+      return undefined;
+    }
+
+    // A shifted letter is not one of the aliases here: the sites that accept
+    // `h/j/k/l` bind the unshifted key, and Shift+J was never a step. Caps Lock
+    // Spells the same key uppercase, and that was never a step either.
+    if (event.key.length === 1 && event.key !== event.key.toLowerCase()) {
+      return undefined;
+    }
+
+    return stepMove(event, horizontal);
   };
-
-const resolveListboxMove = function resolveListboxMove(
-  event: { key: string; shiftKey: boolean },
-  {
-    horizontal = false,
-    page = false,
-    shiftSteps = true,
-  }: ResolveListboxMoveOptions = {},
-): ListboxMove | undefined {
-  const edge = edgeMove(event.key),
-    pagedMove = pageMove(event.key, page);
-
-  if (edge) {
-    return edge;
-  }
-
-  if (pagedMove) {
-    return pagedMove;
-  }
-
-  if (event.shiftKey && !shiftSteps) {
-    return undefined;
-  }
-
-  // A shifted letter is not one of the aliases here: the sites that accept
-  // `h/j/k/l` bind the unshifted key, and Shift+J was never a step. Caps Lock
-  // Spells the same key uppercase, and that was never a step either.
-  if (event.key.length === 1 && event.key !== event.key.toLowerCase()) {
-    return undefined;
-  }
-
-  return stepMove(event, horizontal);
-};
 
 // eslint-disable-next-line import/no-named-export -- Named type export: the module default is its runtime value.
 export type { ListboxMove };

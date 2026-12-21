@@ -10,15 +10,14 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import lastVisitedRouteModule from "../../src/lib/last-visited-route";
 import runWithSetupModule from "../support/run-with-setup";
 
-let { LAST_VISITED_ROUTE_STORAGE_KEY, LastVisitedRouteSync } =
+const { LAST_VISITED_ROUTE_STORAGE_KEY, LastVisitedRouteSync } =
     lastVisitedRouteModule,
   setupTest = function setupTest(): void {
     localStorage.clear();
     delete globalThis.noteHarborDesktop;
     vi.restoreAllMocks();
-  };
-
-const LocationProbe = function LocationProbe() {
+  },
+  LocationProbe = function LocationProbe() {
     const location = useLocation();
     return (
       <output data-testid="location">

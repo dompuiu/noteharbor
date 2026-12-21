@@ -10,49 +10,6 @@ import runWithSetupModule from "./support/run-with-setup";
 import showcasesModule from "../src/lib/showcases";
 import userEvent from "@testing-library/user-event";
 
-let {
-    getCategories,
-    getCollections,
-    getHealth,
-    getShowcaseTree,
-    getShowcases,
-  } = apiModule,
-  { makeCollection, makeNote, makeShowcase, makeShowcaseNode } = fixturesModule,
-  { CollectionsProvider } = collectionsModule,
-  { SHOWCASE_ROUTES } = routesModule,
-  { ShellContent } = appModule,
-  { ShowcasesProvider } = showcasesModule,
-  setupTest = function setupTest(): void {
-    vi.clearAllMocks();
-    localStorage.clear();
-    vi.mocked(getHealth).mockResolvedValue({ connected: true });
-    vi.mocked(getCollections).mockResolvedValue({
-      collections: [makeCollection({ id: 1, name: "Default" })],
-    });
-    vi.mocked(getShowcases).mockResolvedValue({
-      showcases: [makeShowcase({ id: 1, name: "Summer" })],
-    });
-    const childNode = makeShowcaseNode({
-      id: 11,
-      note: makeNote({ denomination: "1", id: 100, issue_date: "1917" }),
-      note_id: 100,
-      parent_node_id: 10,
-    });
-    vi.mocked(getShowcaseTree).mockResolvedValue({
-      nodes: [
-        makeShowcaseNode({
-          category_id: 1,
-          children: [childNode],
-          id: 10,
-          name: "Summer",
-          node_type: "category",
-        }),
-      ],
-      showcase_id: 1,
-    });
-    vi.mocked(getCategories).mockResolvedValue({ categories: [] });
-  };
-
 // The photo-size tests render the real shell at a showcase route with the web
 // API mocked. The other screens are stubbed so the assertions land on the
 // Showcase header control and its shared grid.
@@ -98,7 +55,49 @@ vi.mock("../src/components/note-edit-form", () => ({
   default: () => <div>Note editor screen</div>,
 }));
 
-const PHOTO_SIZE_STORAGE_KEY = "noteharbor.showcasePhotoSize",
+const {
+    getCategories,
+    getCollections,
+    getHealth,
+    getShowcaseTree,
+    getShowcases,
+  } = apiModule,
+  { makeCollection, makeNote, makeShowcase, makeShowcaseNode } = fixturesModule,
+  { CollectionsProvider } = collectionsModule,
+  { SHOWCASE_ROUTES } = routesModule,
+  { ShellContent } = appModule,
+  { ShowcasesProvider } = showcasesModule,
+  setupTest = function setupTest(): void {
+    vi.clearAllMocks();
+    localStorage.clear();
+    vi.mocked(getHealth).mockResolvedValue({ connected: true });
+    vi.mocked(getCollections).mockResolvedValue({
+      collections: [makeCollection({ id: 1, name: "Default" })],
+    });
+    vi.mocked(getShowcases).mockResolvedValue({
+      showcases: [makeShowcase({ id: 1, name: "Summer" })],
+    });
+    const childNode = makeShowcaseNode({
+      id: 11,
+      note: makeNote({ denomination: "1", id: 100, issue_date: "1917" }),
+      note_id: 100,
+      parent_node_id: 10,
+    });
+    vi.mocked(getShowcaseTree).mockResolvedValue({
+      nodes: [
+        makeShowcaseNode({
+          category_id: 1,
+          children: [childNode],
+          id: 10,
+          name: "Summer",
+          node_type: "category",
+        }),
+      ],
+      showcase_id: 1,
+    });
+    vi.mocked(getCategories).mockResolvedValue({ categories: [] });
+  },
+  PHOTO_SIZE_STORAGE_KEY = "noteharbor.showcasePhotoSize",
   ShowcaseShellContent = function ShowcaseShellContent() {
     return (
       <CollectionsProvider>

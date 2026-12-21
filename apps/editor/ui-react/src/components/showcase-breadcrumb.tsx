@@ -15,7 +15,7 @@ interface ShowcaseBreadcrumbProps {
   onNavigate: (targetIndex: number) => void;
 }
 
-let RootBreadcrumbItem = function RootBreadcrumbItem({
+const RootBreadcrumbItem = function RootBreadcrumbItem({
     onNavigate,
     showcaseName,
   }: {
@@ -88,48 +88,47 @@ let RootBreadcrumbItem = function RootBreadcrumbItem({
         </button>
       </li>
     );
+  },
+  ShowcaseBreadcrumb = function ShowcaseBreadcrumb({
+    showcaseName,
+    path,
+    onNavigate,
+  }: ShowcaseBreadcrumbProps) {
+    return (
+      <nav aria-label="Showcase breadcrumb" className="showcase-breadcrumb">
+        <ol className="showcase-breadcrumb-list">
+          <RootBreadcrumbItem
+            onNavigate={onNavigate}
+            showcaseName={showcaseName}
+          />
+
+          {path.map((node, index) => {
+            const isCurrent = index === path.length - 1,
+              isCategory = node.node_type === "category";
+
+            // Categories never have their own level, so they are plain text even
+            // As ancestors. Grouping ancestors stay links; the current node is
+            // The page.
+            if (isCurrent) {
+              return <CurrentBreadcrumbItem key={node.id} node={node} />;
+            }
+
+            if (isCategory) {
+              return <CategoryBreadcrumbItem key={node.id} node={node} />;
+            }
+
+            return (
+              <LinkBreadcrumbItem
+                index={index}
+                key={node.id}
+                node={node}
+                onNavigate={onNavigate}
+              />
+            );
+          })}
+        </ol>
+      </nav>
+    );
   };
-
-const ShowcaseBreadcrumb = function ShowcaseBreadcrumb({
-  showcaseName,
-  path,
-  onNavigate,
-}: ShowcaseBreadcrumbProps) {
-  return (
-    <nav aria-label="Showcase breadcrumb" className="showcase-breadcrumb">
-      <ol className="showcase-breadcrumb-list">
-        <RootBreadcrumbItem
-          onNavigate={onNavigate}
-          showcaseName={showcaseName}
-        />
-
-        {path.map((node, index) => {
-          const isCurrent = index === path.length - 1,
-            isCategory = node.node_type === "category";
-
-          // Categories never have their own level, so they are plain text even
-          // As ancestors. Grouping ancestors stay links; the current node is
-          // The page.
-          if (isCurrent) {
-            return <CurrentBreadcrumbItem key={node.id} node={node} />;
-          }
-
-          if (isCategory) {
-            return <CategoryBreadcrumbItem key={node.id} node={node} />;
-          }
-
-          return (
-            <LinkBreadcrumbItem
-              index={index}
-              key={node.id}
-              node={node}
-              onNavigate={onNavigate}
-            />
-          );
-        })}
-      </ol>
-    </nav>
-  );
-};
 
 export default ShowcaseBreadcrumb;

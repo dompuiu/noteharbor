@@ -17,12 +17,6 @@ import showcaseNoteLabelsModule from "../lib/showcase-note-labels";
 import showcaseTreeModule from "../lib/showcase-tree";
 import textValue from "../lib/text";
 
-let { catalogEntryCaption, isCatalogEntry, nodeCatalogState } =
-    showcaseTreeModule,
-  { firstAvailableNoteImage, pickBackImage } = showcaseImagesModule,
-  { formatShowcaseCatalogNumber, showcaseNoteTitleParts } =
-    showcaseNoteLabelsModule;
-
 interface CatalogCardImage {
   path: string;
   type: string;
@@ -154,7 +148,12 @@ interface ShowcaseCatalogCardProps {
 // Same place: two lines under the metadata in the Library label, four lines in
 // The identity rail. A note's text is its record's notes; a placeholder's is
 // The reminder the collector wrote while planning the card.
-const noteLabel = function noteLabel(
+const { catalogEntryCaption, isCatalogEntry, nodeCatalogState } =
+    showcaseTreeModule,
+  { firstAvailableNoteImage, pickBackImage } = showcaseImagesModule,
+  { formatShowcaseCatalogNumber, showcaseNoteTitleParts } =
+    showcaseNoteLabelsModule,
+  noteLabel = function noteLabel(
     note: { catalog_number?: string } | undefined,
   ) {
     return formatShowcaseCatalogNumber(note?.catalog_number, { compact: true });
@@ -566,8 +565,8 @@ const noteLabel = function noteLabel(
         notes,
         placeholderNotes,
         notesId,
-      );
-    let openBody = function openBody() {
+      ),
+      openBody = function openBody() {
         if (entry) {
           onPresent?.(node);
           return;

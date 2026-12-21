@@ -263,9 +263,8 @@ const TOP_NOTE_NODE_ID = 11,
     vi.mocked(deleteNode).mockResolvedValue({
       node: makeShowcaseNode({ id: 20 }),
     });
-  };
-
-let renderShowcaseAtOne = function renderShowcaseAtOne(): void {
+  },
+  renderShowcaseAtOne = function renderShowcaseAtOne(): void {
     renderAt(SHOWCASE_ROUTES.showcase(1));
   },
   openSubAndExpectDrilledLevel =
@@ -850,19 +849,21 @@ describe("editing groupings on the canvas", () => {
       renderShowcaseAtOne();
       await screen.findByRole("button", { name: "Open grouping Sub" });
 
-      let dialog = await openAddGroupingDialog(user);
+      {
+        const dialog = await openAddGroupingDialog(user);
 
-      await fillAndAddGrouping(user, dialog, "New group");
+        await fillAndAddGrouping(user, dialog, "New group");
 
-      await waitFor(() => {
-        expect(createShowcaseNode).toHaveBeenCalledWith(1, {
-          name: "New group",
-          parent_id: 10,
-          type: "grouping",
+        await waitFor(() => {
+          expect(createShowcaseNode).toHaveBeenCalledWith(1, {
+            name: "New group",
+            parent_id: 10,
+            type: "grouping",
+          });
         });
-      });
 
-      expect(groupingCard("New group")).toBeInTheDocument();
+        expect(groupingCard("New group")).toBeInTheDocument();
+      }
     });
   });
 
@@ -1024,11 +1025,13 @@ describe("duplicating a grouping into another showcase", () => {
       renderShowcaseAtOne();
       await screen.findByRole("button", { name: "Open grouping Sub" });
 
-      let dialog = await openDuplicateDialog(user);
+      {
+        const dialog = await openDuplicateDialog(user);
 
-      await expectDuplicateDialogTargets(dialog);
-      await selectProofsAndConfirmDuplicate(user, dialog);
-      await expectDuplicateCompleted();
+        await expectDuplicateDialogTargets(dialog);
+        await selectProofsAndConfirmDuplicate(user, dialog);
+        await expectDuplicateCompleted();
+      }
     });
   });
 
@@ -1042,9 +1045,11 @@ describe("duplicating a grouping into another showcase", () => {
       renderShowcaseAtOne();
       await screen.findByRole("button", { name: "Open grouping Sub" });
 
-      let dialog = await openDuplicateDialog(user);
+      {
+        const dialog = await openDuplicateDialog(user);
 
-      await expectDuplicateHasNowhereToLand(dialog);
+        await expectDuplicateHasNowhereToLand(dialog);
+      }
     });
   });
 
@@ -1058,9 +1063,11 @@ describe("duplicating a grouping into another showcase", () => {
       renderShowcaseAtOne();
       await screen.findByRole("button", { name: "Open grouping Sub" });
 
-      let dialog = await openDuplicateDialog(user);
+      {
+        const dialog = await openDuplicateDialog(user);
 
-      await expectRetryLoadsDuplicateTree(user, dialog);
+        await expectRetryLoadsDuplicateTree(user, dialog);
+      }
     });
   });
 
@@ -1077,11 +1084,13 @@ describe("duplicating a grouping into another showcase", () => {
       renderShowcaseAtOne();
       await screen.findByRole("button", { name: "Open grouping Sub" });
 
-      let dialog = await openDuplicateDialog(user);
+      {
+        const dialog = await openDuplicateDialog(user);
 
-      await expectRefusedDuplicateKeepsDialogOpen(user, dialog);
+        await expectRefusedDuplicateKeepsDialogOpen(user, dialog);
 
-      expect(screen.getByRole("dialog")).toBeInTheDocument();
+        expect(screen.getByRole("dialog")).toBeInTheDocument();
+      }
     });
   });
 });

@@ -1,10 +1,9 @@
 import { describe, expect, test } from "vitest";
 import tableColumnsModule from "../../src/lib/table-columns";
 
-let { parseDenominationValue, parseGradeValue, parseNoteDate } =
-  tableColumnsModule;
-
-const DATE_JAN_1_1917 = 19_170_101,
+const { parseDenominationValue, parseGradeValue, parseNoteDate } =
+    tableColumnsModule,
+  DATE_JAN_1_1917 = 19_170_101,
   DATE_DEC_21_1938 = 19_381_221,
   DATE_MAY_13_1893 = 18_930_513,
   DENOMINATION_1000_LEI = 100_000,

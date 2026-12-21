@@ -12,7 +12,9 @@ interface UseAllNotesCountsOptions {
   shownCount: number;
 }
 
-let noteCountLabel = function noteCountLabel(count: number): string {
+// The counts above the card and the collection picker's options, both derived
+// From the fetched library.
+const noteCountLabel = function noteCountLabel(count: number): string {
     let text;
     if (count === 1) {
       text = "note";
@@ -29,63 +31,60 @@ let noteCountLabel = function noteCountLabel(count: number): string {
       text = "collections";
     }
     return `${count} ${text}`;
-  };
+  },
+  useAllNotesCounts = function useAllNotesCounts({
+    collections,
+    notes,
+    shownCount,
+  }: UseAllNotesCountsOptions) {
+    const totalCount = notes.length,
+      collectionCount = collections.length,
+      countsByCollection = useMemo<Map<number, number>>(() => {
+        const counts = new Map<number, number>();
 
-// The counts above the card and the collection picker's options, both derived
-// From the fetched library.
-const useAllNotesCounts = function useAllNotesCounts({
-  collections,
-  notes,
-  shownCount,
-}: UseAllNotesCountsOptions) {
-  const totalCount = notes.length,
-    collectionCount = collections.length,
-    countsByCollection = useMemo<Map<number, number>>(() => {
-      const counts = new Map<number, number>();
+        notes.forEach((note) => {
+          counts.set(
+            note.collection_id,
+            (counts.get(note.collection_id) ?? 0) + 1,
+          );
+        });
 
-      notes.forEach((note) => {
-        counts.set(
-          note.collection_id,
-          (counts.get(note.collection_id) ?? 0) + 1,
-        );
-      });
+        return counts;
+      }, [notes]);
+    {
+      const collectionOptions = useMemo<CollectionOption[]>(
+        () => [
+          {
+            label: `All collections (${totalCount})`,
+            value: "",
+          },
+          ...collections.map((collection) => ({
+            label: `${collection.name} (${countsByCollection.get(collection.id) ?? 0})`,
+            value: String(collection.id),
+          })),
+        ],
+        [collections, countsByCollection, totalCount],
+      );
 
-      return counts;
-    }, [notes]);
-  {
-    const collectionOptions = useMemo<CollectionOption[]>(
-      () => [
-        {
-          label: `All collections (${totalCount})`,
-          value: "",
+      let scopeTextValue;
+      if (collectionCount === 1) {
+        scopeTextValue = "in 1 collection";
+      } else {
+        scopeTextValue = `across ${collectionCountLabel(collectionCount)}`;
+      }
+      return {
+        collectionCount,
+        collectionOptions,
+        countText: (hasActiveFilters: boolean) => {
+          if (hasActiveFilters) {
+            return `${shownCount} of ${noteCountLabel(totalCount)}`;
+          }
+          return noteCountLabel(totalCount);
         },
-        ...collections.map((collection) => ({
-          label: `${collection.name} (${countsByCollection.get(collection.id) ?? 0})`,
-          value: String(collection.id),
-        })),
-      ],
-      [collections, countsByCollection, totalCount],
-    );
-
-    let scopeTextValue;
-    if (collectionCount === 1) {
-      scopeTextValue = "in 1 collection";
-    } else {
-      scopeTextValue = `across ${collectionCountLabel(collectionCount)}`;
+        scopeText: scopeTextValue,
+        totalCount,
+      };
     }
-    return {
-      collectionCount,
-      collectionOptions,
-      countText: (hasActiveFilters: boolean) => {
-        if (hasActiveFilters) {
-          return `${shownCount} of ${noteCountLabel(totalCount)}`;
-        }
-        return noteCountLabel(totalCount);
-      },
-      scopeText: scopeTextValue,
-      totalCount,
-    };
-  }
-};
+  };
 
 export default useAllNotesCounts;

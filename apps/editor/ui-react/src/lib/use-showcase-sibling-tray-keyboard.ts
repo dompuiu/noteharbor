@@ -8,7 +8,7 @@ import useWindowShortcuts from "./use-window-shortcuts";
 // The Compare tray's focus stops: every enabled control, and the arrow walk
 // Over the pinned photo and each selectable sibling. Disabled cards (already
 // In this Showcase) are not stops, so the arrows never land on a dead control.
-let TRAY_STOP = "[data-showcase-tray-stop]:not(:disabled)",
+const TRAY_STOP = "[data-showcase-tray-stop]:not(:disabled)",
   trayStops = function trayStops(panel: HTMLElement | undefined) {
     if (!panel) {
       return [];
@@ -177,49 +177,48 @@ let TRAY_STOP = "[data-showcase-tray-stop]:not(:disabled)",
     }
 
     panel.focus({ preventScroll: true });
+  },
+  useShowcaseSiblingTrayKeyboard = function useShowcaseSiblingTrayKeyboard({
+    loading,
+    onClose,
+    panelRef,
+    previewIndex,
+    previewOpen,
+    siblings,
+  }: UseShowcaseSiblingTrayKeyboardOptions) {
+    const previewShown = previewIndex != undefined || previewOpen;
+    useEffect(() => {
+      panelRef.current?.focus({ preventScroll: true });
+    }, [panelRef]);
+
+    // The tray opens with the first available sibling focused, so the arrows
+    // And a quick Enter work without a Tab. A reload (Try again) lands here too:
+    // Its button unmounts, so focus would otherwise fall to the page behind the
+    // Scrim. A user already moving inside the tray keeps their place. With no
+    // Available sibling, or on an error, the panel takes focus and still owns
+    // Esc and the Tab trap.
+    useEffect(() => {
+      settleTrayFocus(panelRef, loading);
+    }, [loading, panelRef, siblings]);
+
+    {
+      const focusTrap = useFocusTrap(panelRef, {
+        enabled: !previewShown,
+        onDismiss: () => onClose(),
+      });
+      useWindowShortcuts([
+        (event) => {
+          if (previewShown) {
+            // The Image popover owns Escape and its own focus while it is open.
+            return;
+          }
+
+          handleTrayArrow(event, panelRef.current ?? undefined);
+        },
+        focusTrap,
+      ]);
+    }
   };
-
-const useShowcaseSiblingTrayKeyboard = function useShowcaseSiblingTrayKeyboard({
-  loading,
-  onClose,
-  panelRef,
-  previewIndex,
-  previewOpen,
-  siblings,
-}: UseShowcaseSiblingTrayKeyboardOptions) {
-  const previewShown = previewIndex != undefined || previewOpen;
-  useEffect(() => {
-    panelRef.current?.focus({ preventScroll: true });
-  }, [panelRef]);
-
-  // The tray opens with the first available sibling focused, so the arrows
-  // And a quick Enter work without a Tab. A reload (Try again) lands here too:
-  // Its button unmounts, so focus would otherwise fall to the page behind the
-  // Scrim. A user already moving inside the tray keeps their place. With no
-  // Available sibling, or on an error, the panel takes focus and still owns
-  // Esc and the Tab trap.
-  useEffect(() => {
-    settleTrayFocus(panelRef, loading);
-  }, [loading, panelRef, siblings]);
-
-  {
-    const focusTrap = useFocusTrap(panelRef, {
-      enabled: !previewShown,
-      onDismiss: () => onClose(),
-    });
-    useWindowShortcuts([
-      (event) => {
-        if (previewShown) {
-          // The Image popover owns Escape and its own focus while it is open.
-          return;
-        }
-
-        handleTrayArrow(event, panelRef.current ?? undefined);
-      },
-      focusTrap,
-    ]);
-  }
-};
 
 interface UseShowcaseSiblingTrayKeyboardOptions {
   loading: boolean;

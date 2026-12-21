@@ -9,7 +9,7 @@ import tableViewStateModule from "./table-view-state";
 // One key per collection keeps every structural setting together and lets the
 // Shape grow. The two older keys are dropped on load: the global table state
 // (sort + filters) and the per-collection column list.
-let {
+const {
     clearDesktopCollectionTableStates,
     defaultVisibleColumnKeysFor,
     keepsADataColumnIn,
@@ -102,9 +102,8 @@ let {
         parsedValue.visibleColumnKeys,
       ),
     };
-  };
-
-const tableStateStorageKey = function tableStateStorageKey(
+  },
+  tableStateStorageKey = function tableStateStorageKey(
     collectionId: number,
   ): string {
     return `${tableStateStorageKeyPrefix}.${collectionId}`;

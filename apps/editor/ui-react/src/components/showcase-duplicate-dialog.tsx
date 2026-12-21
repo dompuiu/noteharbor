@@ -17,13 +17,6 @@ import errorsModule from "../lib/errors";
 import showcaseDuplicateChoicesModule from "./showcase-duplicate-choices";
 import showcaseTreeModule from "../lib/showcase-tree";
 
-let { ShowcaseDuplicateChoices, ShowcaseDuplicateParents } =
-    showcaseDuplicateChoicesModule,
-  { containerNodes } = showcaseTreeModule,
-  { errorMessage } = errorsModule,
-  { getShowcaseTree } = apiModule,
-  { placesCategory } = showcaseDuplicateModule;
-
 interface ShowcaseDuplicateDialogProps {
   source: ShowcaseNode;
   showcases?: Showcase[];
@@ -31,7 +24,13 @@ interface ShowcaseDuplicateDialogProps {
   onDuplicate: (showcaseId: number, parentId?: number) => Promise<void> | void;
 }
 
-const initialShowcaseId = function initialShowcaseId(
+const { ShowcaseDuplicateChoices, ShowcaseDuplicateParents } =
+    showcaseDuplicateChoicesModule,
+  { containerNodes } = showcaseTreeModule,
+  { errorMessage } = errorsModule,
+  { getShowcaseTree } = apiModule,
+  { placesCategory } = showcaseDuplicateModule,
+  initialShowcaseId = function initialShowcaseId(
     showcases: Showcase[],
     isGrouping: boolean,
     source: ShowcaseNode,
@@ -226,99 +225,101 @@ const initialShowcaseId = function initialShowcaseId(
       };
     }, [isGrouping, retryCount, selectedId, treeQueryKey]);
 
-    let submit = async function submit(event: FormEvent<HTMLFormElement>) {
-      event.preventDefault();
-      const target = duplicateSubmitTarget({
-        busy,
-        isGrouping,
-        parentId,
-        selectedId,
-      });
-      if (!target) {
-        return;
-      }
-      await performDuplicateRequest({
-        noun,
-        onClose,
-        onDuplicate,
-        setBusy,
-        setError,
-        target,
-      });
-    };
-
     {
-      const canSubmit =
-          !busy &&
-          selectedId != undefined &&
-          (!isGrouping || (tree.status === "ready" && parentId != undefined)),
-        selectedShowcaseName = showcases.find(
-          (showcase) => showcase.id === selectedId,
-        )?.name,
-        resolvedOnClose = chooseLazy(
+      const submit = async function submit(event: FormEvent<HTMLFormElement>) {
+        event.preventDefault();
+        const target = duplicateSubmitTarget({
           busy,
-          () => undefined,
-          () => onClose,
-        ),
-        content = chooseLazy(
-          busy,
-          () => "Duplicating…",
-          () => "Duplicate",
-        );
-      return (
-        <ShowcaseDialog
-          onClose={resolvedOnClose}
-          subtitle={`Copies the ${noun} and everything inside it. The copy is independent.`}
-          title={`Duplicate “${source.name ?? `this ${noun}`}”`}
-        >
-          <form className="showcase-name-dialog" onSubmit={submit}>
-            <p className="muted" id={headingId}>
-              {`Copy “${source.name ?? `this ${noun}`}” into another showcase.`}
-            </p>
+          isGrouping,
+          parentId,
+          selectedId,
+        });
+        if (!target) {
+          return;
+        }
+        await performDuplicateRequest({
+          noun,
+          onClose,
+          onDuplicate,
+          setBusy,
+          setError,
+          target,
+        });
+      };
 
-            <ShowcaseDuplicateChoices
-              busy={busy}
-              headingId={headingId}
-              isGrouping={isGrouping}
-              selectedId={selectedId}
-              showcases={showcases}
-              source={source}
-              onSelect={(showcaseId) => {
-                setError("");
-                setSelectedId(showcaseId);
-              }}
-            />
+      {
+        const canSubmit =
+            !busy &&
+            selectedId != undefined &&
+            (!isGrouping || (tree.status === "ready" && parentId != undefined)),
+          selectedShowcaseName = showcases.find(
+            (showcase) => showcase.id === selectedId,
+          )?.name,
+          resolvedOnClose = chooseLazy(
+            busy,
+            () => undefined,
+            () => onClose,
+          ),
+          content = chooseLazy(
+            busy,
+            () => "Duplicating…",
+            () => "Duplicate",
+          );
+        return (
+          <ShowcaseDialog
+            onClose={resolvedOnClose}
+            subtitle={`Copies the ${noun} and everything inside it. The copy is independent.`}
+            title={`Duplicate “${source.name ?? `this ${noun}`}”`}
+          >
+            <form className="showcase-name-dialog" onSubmit={submit}>
+              <p className="muted" id={headingId}>
+                {`Copy “${source.name ?? `this ${noun}`}” into another showcase.`}
+              </p>
 
-            {Boolean(isGrouping) && (
-              <ShowcaseDuplicateParents
+              <ShowcaseDuplicateChoices
                 busy={busy}
-                headingId={parentHeadingId}
-                parentId={parentId}
-                selectedShowcaseName={selectedShowcaseName}
-                tree={tree}
-                onRetry={() => setRetryCount((count) => count + 1)}
-                onSelect={(choiceId) => {
+                headingId={headingId}
+                isGrouping={isGrouping}
+                selectedId={selectedId}
+                showcases={showcases}
+                source={source}
+                onSelect={(showcaseId) => {
                   setError("");
-                  setParentId(choiceId);
+                  setSelectedId(showcaseId);
                 }}
               />
-            )}
 
-            {Boolean(error) && (
-              <p className="showcase-error" role="alert">
-                {error}
-              </p>
-            )}
+              {Boolean(isGrouping) && (
+                <ShowcaseDuplicateParents
+                  busy={busy}
+                  headingId={parentHeadingId}
+                  parentId={parentId}
+                  selectedShowcaseName={selectedShowcaseName}
+                  tree={tree}
+                  onRetry={() => setRetryCount((count) => count + 1)}
+                  onSelect={(choiceId) => {
+                    setError("");
+                    setParentId(choiceId);
+                  }}
+                />
+              )}
 
-            <ShowcaseDuplicateDialogActions
-              busy={busy}
-              canSubmit={canSubmit}
-              content={content}
-              onClose={onClose}
-            />
-          </form>
-        </ShowcaseDialog>
-      );
+              {Boolean(error) && (
+                <p className="showcase-error" role="alert">
+                  {error}
+                </p>
+              )}
+
+              <ShowcaseDuplicateDialogActions
+                busy={busy}
+                canSubmit={canSubmit}
+                content={content}
+                onClose={onClose}
+              />
+            </form>
+          </ShowcaseDialog>
+        );
+      }
     }
   };
 

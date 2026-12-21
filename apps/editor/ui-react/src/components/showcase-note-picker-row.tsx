@@ -2,7 +2,9 @@ import type { CSSProperties, ReactNode } from "react";
 import type { Note } from "../types/domain";
 import showcaseImagesModule from "../lib/showcase-images";
 
-let { firstAvailableNoteImage, pickNoteImage } = showcaseImagesModule,
+// One picker row: the aligned grid of checkbox, thumbnail, caption, catalog
+// Number, grading, collection and Owned/Seen state, plus the hover preview.
+const { firstAvailableNoteImage, pickNoteImage } = showcaseImagesModule,
   noteCaption = function noteCaption(note: Note): string {
     return [
       String(note.denomination ?? "").trim(),
@@ -95,92 +97,92 @@ let { firstAvailableNoteImage, pickNoteImage } = showcaseImagesModule,
         {Boolean(previewVisible) && <img alt="" src={previewPath} />}
       </span>
     );
-  };
+  },
+  ShowcaseNotePickerRow = function ShowcaseNotePickerRow({
+    added,
+    catalogFinder,
+    note,
+    previewOffsetY,
+    previewVisible,
+    selected,
+    onBlur,
+    onFocus,
+    onHidePreview,
+    onShowPreview,
+    onToggle,
+    registerThumb,
+  }: ShowcaseNotePickerRowProps) {
+    const image = firstAvailableNoteImage(note),
+      previewPath = previewPathFor(note, image),
+      { status, statusTone } = pickerStatus(added, note.owned),
+      grading = noteGrading(note),
+      rowClassName = rowClassNameFor(catalogFinder, added),
+      rowTitle = rowTitleFor(added),
+      content = thumbContentFor(image),
+      previewContent = previewContentFor({
+        previewOffsetY,
+        previewPath,
+        previewVisible,
+      });
 
-// One picker row: the aligned grid of checkbox, thumbnail, caption, catalog
-// Number, grading, collection and Owned/Seen state, plus the hover preview.
-const ShowcaseNotePickerRow = function ShowcaseNotePickerRow({
-  added,
-  catalogFinder,
-  note,
-  previewOffsetY,
-  previewVisible,
-  selected,
-  onBlur,
-  onFocus,
-  onHidePreview,
-  onShowPreview,
-  onToggle,
-  registerThumb,
-}: ShowcaseNotePickerRowProps) {
-  const image = firstAvailableNoteImage(note),
-    previewPath = previewPathFor(note, image),
-    { status, statusTone } = pickerStatus(added, note.owned),
-    grading = noteGrading(note),
-    rowClassName = rowClassNameFor(catalogFinder, added),
-    rowTitle = rowTitleFor(added),
-    content = thumbContentFor(image),
-    previewContent = previewContentFor({
-      previewOffsetY,
-      previewPath,
-      previewVisible,
-    });
-
-  return (
-    <label className={rowClassName} title={rowTitle}>
-      <input
-        aria-label={[
-          noteCaption(note),
-          note.catalog_number,
-          grading,
-          note.collection_name,
-        ]
-          .filter(Boolean)
-          .join(" ")}
-        checked={added || selected}
-        disabled={added}
-        onChange={onToggle}
-        onBlur={onBlur}
-        onFocus={onFocus}
-        type="checkbox"
-      />
-      <span
-        aria-hidden="true"
-        className="showcase-note-row-thumb"
-        onMouseEnter={() => {
-          if (previewPath) {
-            onShowPreview();
-          }
-        }}
-        onMouseLeave={onHidePreview}
-        ref={registerThumb}
-      >
-        <span className="showcase-note-row-thumb-frame">{content}</span>
-        {previewContent}
-      </span>
-      <span className="showcase-note-row-main">{noteCaption(note)}</span>
-      <span className="showcase-note-row-catalog">
-        {note.catalog_number || "—"}
-      </span>
-      <span className="showcase-note-row-grading" title={grading || undefined}>
-        {grading || "—"}
-      </span>
-      <span
-        className="showcase-note-row-collection"
-        title={note.collection_name || undefined}
-      >
-        {note.collection_name || "—"}
-      </span>
-      {Boolean(catalogFinder) && (
+    return (
+      <label className={rowClassName} title={rowTitle}>
+        <input
+          aria-label={[
+            noteCaption(note),
+            note.catalog_number,
+            grading,
+            note.collection_name,
+          ]
+            .filter(Boolean)
+            .join(" ")}
+          checked={added || selected}
+          disabled={added}
+          onChange={onToggle}
+          onBlur={onBlur}
+          onFocus={onFocus}
+          type="checkbox"
+        />
         <span
-          className={`showcase-note-row-status showcase-note-row-status--${statusTone}`}
+          aria-hidden="true"
+          className="showcase-note-row-thumb"
+          onMouseEnter={() => {
+            if (previewPath) {
+              onShowPreview();
+            }
+          }}
+          onMouseLeave={onHidePreview}
+          ref={registerThumb}
         >
-          {status}
+          <span className="showcase-note-row-thumb-frame">{content}</span>
+          {previewContent}
         </span>
-      )}
-    </label>
-  );
-};
+        <span className="showcase-note-row-main">{noteCaption(note)}</span>
+        <span className="showcase-note-row-catalog">
+          {note.catalog_number || "—"}
+        </span>
+        <span
+          className="showcase-note-row-grading"
+          title={grading || undefined}
+        >
+          {grading || "—"}
+        </span>
+        <span
+          className="showcase-note-row-collection"
+          title={note.collection_name || undefined}
+        >
+          {note.collection_name || "—"}
+        </span>
+        {Boolean(catalogFinder) && (
+          <span
+            className={`showcase-note-row-status showcase-note-row-status--${statusTone}`}
+          >
+            {status}
+          </span>
+        )}
+      </label>
+    );
+  };
 interface ShowcaseNotePickerRowProps {
   added: boolean;
   catalogFinder: boolean;

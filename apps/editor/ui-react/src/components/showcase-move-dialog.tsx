@@ -3,9 +3,6 @@ import ShowcaseDialog from "./showcase-dialog";
 import type { ShowcaseNode } from "../types/domain";
 import showcaseTreeModule from "../lib/showcase-tree";
 
-let { findNodeById, findNodeIdPath, findParentId, showcaseNodeLabel } =
-  showcaseTreeModule;
-
 interface MoveDestinationRow {
   id: number | undefined;
   name: string | undefined;
@@ -26,9 +23,9 @@ interface ShowcaseMoveDialogProps {
   source: ShowcaseNode;
 }
 
-const destinationRowKind = function destinationRowKind(
-    node: ShowcaseNode,
-  ): string {
+const { findNodeById, findNodeIdPath, findParentId, showcaseNodeLabel } =
+    showcaseTreeModule,
+  destinationRowKind = function destinationRowKind(node: ShowcaseNode): string {
     if (node.node_type === "category") {
       return "Category";
     }
@@ -300,25 +297,28 @@ const destinationRowKind = function destinationRowKind(
         rows.find((row) => row.id === currentParent && !row.disabled) ??
         rows.find((row) => !row.disabled),
       note = moveDialogNote(source),
-      resolvedOnClose = moveDialogClose(saving, onClose);
-    let handleSubmit = async function handleSubmit(
-      event: FormEvent<HTMLFormElement>,
-    ) {
-      event.preventDefault();
+      resolvedOnClose = moveDialogClose(saving, onClose),
+      handleSubmit = async function handleSubmit(
+        event: FormEvent<HTMLFormElement>,
+      ) {
+        event.preventDefault();
 
-      if (saving) {
-        return;
-      }
+        if (saving) {
+          return;
+        }
 
-      const data = new FormData(event.currentTarget),
-        { parentId, position } = resolveMoveTarget(nodes, source, data);
+        const data = new FormData(event.currentTarget),
+          { parentId, position } = resolveMoveTarget(nodes, source, data);
 
-      setSaving(true);
-      setError("");
+        setSaving(true);
+        setError("");
 
-      let moved = await onMove(source.id, parentId, position);
-      reportMoveResult(moved, onClose, () => failMove(setSaving, setError));
-    };
+        {
+          const moved = await onMove(source.id, parentId, position);
+          reportMoveResult(moved, onClose, () => failMove(setSaving, setError));
+        }
+      };
+
     return (
       <ShowcaseDialog
         onClose={resolvedOnClose}

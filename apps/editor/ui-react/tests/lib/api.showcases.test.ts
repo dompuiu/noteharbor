@@ -2,18 +2,17 @@ import { describe, expect, test, vi } from "vitest";
 import apiModule from "../../src/lib/api";
 import textValue from "../../src/lib/text";
 
-let {
-  createCatalogEntry,
-  createShowcase,
-  deleteShowcase,
-  duplicateNode,
-  getShowcases,
-  moveNode,
-  renameShowcase,
-  reorderShowcases,
-} = apiModule;
-
-const HTTP_OK = 200,
+const {
+    createCatalogEntry,
+    createShowcase,
+    deleteShowcase,
+    duplicateNode,
+    getShowcases,
+    moveNode,
+    renameShowcase,
+    reorderShowcases,
+  } = apiModule,
+  HTTP_OK = 200,
   HTTP_CREATED = 201,
   HTTP_MULTIPLE_CHOICES = 300,
   SHOWCASE_ID = 3,
@@ -161,16 +160,21 @@ describe("showcase API calls", () => {
 
     await moveNode(NODE_ID, undefined, 0);
 
-    let [url, options] = fetchMock.mock.calls[0] as [string, RequestInit],
-      body = JSON.parse(textValue(options.body)) as Record<string, unknown>;
+    {
+      const [url, options] = fetchMock.mock.calls[0] as [string, RequestInit],
+        body = JSON.parse(textValue(options.body)) as Record<string, unknown>;
 
-    expect(url).toBe("/api/nodes/7/move");
-    expect(options.headers).toStrictEqual({
-      "Content-Type": "application/json",
-    });
-    expect(options.method).toBe("PUT");
-    expect(body).toMatchObject({ position: 0 });
-    expect(body.parent_node_id).toBeNull();
+      expect(url).toBe("/api/nodes/7/move");
+      expect({
+        headers: options.headers,
+        method: options.method,
+      }).toStrictEqual({
+        headers: { "Content-Type": "application/json" },
+        method: "PUT",
+      });
+      expect(body).toMatchObject({ position: 0 });
+      expect(body.parent_node_id).toBeNull();
+    }
   });
 });
 

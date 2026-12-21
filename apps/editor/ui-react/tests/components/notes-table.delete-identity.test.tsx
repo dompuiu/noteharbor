@@ -140,9 +140,8 @@ const ROW_HEIGHT = 43,
     await user.click(within(row).getByRole("button", { name: /Actions for/ }));
     await user.click(screen.getByRole("menuitem", { name: "Delete" }));
     return screen.findByRole("dialog");
-  };
-
-let selectAllRows = async function selectAllRows(
+  },
+  selectAllRows = async function selectAllRows(
     container: HTMLElement,
     user: UserEvent,
   ): Promise<void> {
@@ -265,11 +264,13 @@ describe("a delete confirmation names the note", () => {
       await selectAllRows(container, user);
       await user.click(screen.getByRole("button", { name: "Delete" }));
 
-      let dialog = await screen.findByRole("dialog");
+      {
+        const dialog = await screen.findByRole("dialog");
 
-      expectBulkDeleteNotStarted(container);
-      expectBulkDeleteListedNotes(dialog);
-      expectBulkDeleteListingHasNoMore(dialog);
+        expectBulkDeleteNotStarted(container);
+        expectBulkDeleteListedNotes(dialog);
+        expectBulkDeleteListingHasNoMore(dialog);
+      }
     });
   });
 });

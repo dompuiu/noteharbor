@@ -2,8 +2,6 @@ import type { InputHTMLAttributes, RefObject } from "react";
 import TagSuggestionCloud from "./tag-suggestion-cloud";
 import tagsFieldModule from "../tags-field";
 
-let { TagsField } = tagsFieldModule;
-
 interface TagsFieldHandle {
   add: (tag: string) => void;
   focus: () => void;
@@ -20,36 +18,37 @@ interface NoteTagsSectionProps {
   tagsFieldRef: RefObject<TagsFieldHandle | null>;
 }
 
-const NoteTagsSection = function NoteTagsSection({
-  inputProps,
-  onChange,
-  onSearch,
-  onSelectSuggestion,
-  selected,
-  suggestions,
-  tagCloudQuery,
-  tagsFieldRef,
-}: NoteTagsSectionProps) {
-  return (
-    <div className="field-block full-span">
-      <TagsField
-        ref={tagsFieldRef}
-        value={selected}
-        vocabulary={suggestions}
-        onChange={onChange}
-        onSearch={onSearch}
-        label="Tags"
-        inputProps={inputProps}
-      />
-      <TagSuggestionCloud
-        vocabulary={suggestions}
-        selected={selected}
-        query={tagCloudQuery}
-        onSelect={onSelectSuggestion}
-      />
-    </div>
-  );
-};
+const { TagsField } = tagsFieldModule,
+  NoteTagsSection = function NoteTagsSection({
+    inputProps,
+    onChange,
+    onSearch,
+    onSelectSuggestion,
+    selected,
+    suggestions,
+    tagCloudQuery,
+    tagsFieldRef,
+  }: NoteTagsSectionProps) {
+    return (
+      <div className="field-block full-span">
+        <TagsField
+          ref={tagsFieldRef}
+          value={selected}
+          vocabulary={suggestions}
+          onChange={onChange}
+          onSearch={onSearch}
+          label="Tags"
+          inputProps={inputProps}
+        />
+        <TagSuggestionCloud
+          vocabulary={suggestions}
+          selected={selected}
+          query={tagCloudQuery}
+          onSelect={onSelectSuggestion}
+        />
+      </div>
+    );
+  };
 
 // eslint-disable-next-line import/no-named-export -- Named type export: the module default is its runtime value.
 export type { TagsFieldHandle };

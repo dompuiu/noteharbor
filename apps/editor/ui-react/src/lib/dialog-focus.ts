@@ -1,5 +1,12 @@
 // The elements the browser's own Tab walk would visit, in document order.
-let FOCUSABLE_SELECTOR = [
+
+// Keep Tab inside an open dialog. A control elsewhere on the page (a sibling
+// Dialog, for instance) keeps its own Tab walk; the app behind the room is
+// Inert, so focus only needs pulling back when it fell to <body> or when the
+// Walk reached the room's own first/last control. `visibleOnly` keeps a
+// CSS-hidden control out of the walk, for the dialogs that used to check it
+// Themselves.
+const FOCUSABLE_SELECTOR = [
     "a[href]",
     "button:not([disabled])",
     "input:not([disabled])",
@@ -67,30 +74,23 @@ let FOCUSABLE_SELECTOR = [
       return first;
     }
     return undefined;
+  },
+  trapTabKey = function trapTabKey(
+    event: KeyboardEvent,
+    container: HTMLElement | undefined,
+    { visibleOnly = false }: { visibleOnly?: boolean } = {},
+  ): boolean {
+    if (event.key !== "Tab") {
+      return false;
+    }
+
+    const focusable = focusableWithin(container, visibleOnly),
+      target = wrapTarget(event, container, focusable);
+    if (focusable.length === 0) {
+      return focusEmptyContainer(event, container);
+    }
+
+    return focusTarget(event, target);
   };
-
-// Keep Tab inside an open dialog. A control elsewhere on the page (a sibling
-// Dialog, for instance) keeps its own Tab walk; the app behind the room is
-// Inert, so focus only needs pulling back when it fell to <body> or when the
-// Walk reached the room's own first/last control. `visibleOnly` keeps a
-// CSS-hidden control out of the walk, for the dialogs that used to check it
-// Themselves.
-const trapTabKey = function trapTabKey(
-  event: KeyboardEvent,
-  container: HTMLElement | undefined,
-  { visibleOnly = false }: { visibleOnly?: boolean } = {},
-): boolean {
-  if (event.key !== "Tab") {
-    return false;
-  }
-
-  const focusable = focusableWithin(container, visibleOnly),
-    target = wrapTarget(event, container, focusable);
-  if (focusable.length === 0) {
-    return focusEmptyContainer(event, container);
-  }
-
-  return focusTarget(event, target);
-};
 
 export default trapTabKey;

@@ -1,13 +1,12 @@
 import { describe, expect, test } from "vitest";
 import stylesSourceModule from "./support/styles-source";
 
-let { styles } = stylesSourceModule;
-
 // `jsdom` cannot evaluate `prefers-reduced-motion`, so the note card's swap
 // Motion is pinned here over the stylesheet source: the two faces cross-fade,
 // And the reduced-motion block drops that transition (presentation spec §8).
 
-const requireMatch = function requireMatch(
+const { styles } = stylesSourceModule,
+  requireMatch = function requireMatch(
     source: string,
     pattern: RegExp,
   ): RegExpMatchArray {

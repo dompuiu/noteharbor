@@ -2,11 +2,10 @@ import { describe, expect, test } from "vitest";
 import fixturesModule from "../support/fixtures";
 import tableColumnsModule from "../../src/lib/table-columns";
 
-let { columnSearchMatches, dataColumns, gradeTier, parseDenominationValue } =
+const { columnSearchMatches, dataColumns, gradeTier, parseDenominationValue } =
     tableColumnsModule,
-  { makeNote } = fixturesModule;
-
-const LONG_DENOMINATION_DIGITS = 400;
+  { makeNote } = fixturesModule,
+  LONG_DENOMINATION_DIGITS = 400;
 
 describe("tableColumns edge cases", () => {
   test("denomination parsing and grade tiers handle unreadable values", () => {

@@ -43,13 +43,13 @@ import useThumbPreview from "../lib/use-thumb-preview";
 
 import type NotesTableProps from "./notes-table.types";
 
-let { conditionsFromRoute, emptyTableRoute, parseTableHash } = tableRouteModule,
+const { conditionsFromRoute, emptyTableRoute, parseTableHash } =
+    tableRouteModule,
   { hideableColumns } = tableColumnsModule,
   { selectedRunFor } = noteRunsModule,
   { useConfirmation } = confirmDialogModule,
-  { useToastHost } = toastModule;
-
-const clearCursorSelection = function clearCursorSelection(
+  { useToastHost } = toastModule,
+  clearCursorSelection = function clearCursorSelection(
     focusedRowIdRef: NotesTableController["cursor"]["focusedRowIdRef"],
     setActiveNoteId: NotesTableController["cursor"]["setActiveNoteId"],
   ): void {
@@ -292,140 +292,142 @@ const clearCursorSelection = function clearCursorSelection(
       confirmOpenRef.current = confirmOpen;
     }, [confirmOpen]);
 
-    let {
+    {
+      const {
+          cancelCollectionRename,
+          collectionActionError,
+          collectionNameFieldRef,
+          collectionRenameDraft,
+          collectionRenameErrorId,
+          collectionRenameFieldRef,
+          collectionTitleButtonRef,
+          handleCollectionRenameKeyDown,
+          handleDeleteCollectionAction,
+          handleNewCollectionNameKeyDown,
+          handleNewCollectionSubmit,
+          renamingCollection,
+          savingCollectionRename,
+          setCollectionActionError,
+          setCollectionRenameDraft,
+          showingNewCollectionForm,
+          startCollectionRename,
+          submitCollectionRename,
+        } = useCollectionRename({
+          collection,
+          collectionId,
+          confirm: (options) => requestConfirmation(options),
+          isNewCollection,
+          onCancelNewCollection,
+          onDeleteCollection,
+          onRenameCollection,
+          onSaveNewCollection,
+        }),
+        // An empty library is not an outage; a failed load keeps its inline
+        // `collectionsError` instead.
+        noCollections = isEmptyLibrary({
+          collections,
+          collectionsError,
+          loadingCollections,
+        }),
+        [removedNoteIds, setRemovedNoteIds] = useState<number[]>([]),
+        {
+          deferredConditions,
+          deferredOrderedNotes,
+          lastVisibleDataColumnKey,
+          orderedNotes,
+          reorderHint,
+          reorderRail,
+          rowsPending,
+          searchColumns,
+          visibleColumns,
+        } = useNoteView({
+          conditions: data.conditions,
+          notes: data.notes,
+          removedNoteIds,
+          sortDirection: data.sortDirection,
+          sortKey: data.sortKey,
+          visibleColumnKeys: data.visibleColumnKeys,
+        }),
+        {
+          allVisibleSelected,
+          clearSelection,
+          selectedIdSet,
+          selectedIds,
+          selectedIdsRef,
+          selectedNotes,
+          selectionTabArmedRef,
+          setSelectedIds,
+          someVisibleSelected,
+          toggleAllVisible,
+          toggleNote,
+        } = useTableSelection({ notes: data.notes, orderedNotes }),
+        focusTableAnchor = function focusTableAnchor() {
+          // With no rows left there is no row to land on. Keeping focus on the
+          // Anchor rather than letting it fall to <body> preserves the table's
+          // Escape and Tab behaviour.
+          data.tableFocusAnchorRef.current?.focus({ preventScroll: true });
+        },
+        // Reset view only undoes view state; the column choice is structure and
+        // Stays put.
+        resetTableState = function resetTableState() {
+          data.clearFiltersAndResetDraft();
+          data.resetSort();
+          setSelectedIds([]);
+        };
+
+      return {
+        allVisibleSelected,
+        canMoveNotes,
         cancelCollectionRename,
+        clearSelection,
         collectionActionError,
         collectionNameFieldRef,
         collectionRenameDraft,
         collectionRenameErrorId,
         collectionRenameFieldRef,
         collectionTitleButtonRef,
+        confirmDialog,
+        confirmOpen,
+        confirmOpenRef,
+        deferredConditions,
+        deferredOrderedNotes,
+        focusTableAnchor,
         handleCollectionRenameKeyDown,
         handleDeleteCollectionAction,
         handleNewCollectionNameKeyDown,
         handleNewCollectionSubmit,
-        renamingCollection,
-        savingCollectionRename,
-        setCollectionActionError,
-        setCollectionRenameDraft,
-        showingNewCollectionForm,
-        startCollectionRename,
-        submitCollectionRename,
-      } = useCollectionRename({
-        collection,
-        collectionId,
-        confirm: (options) => requestConfirmation(options),
-        isNewCollection,
-        onCancelNewCollection,
-        onDeleteCollection,
-        onRenameCollection,
-        onSaveNewCollection,
-      }),
-      // An empty library is not an outage; a failed load keeps its inline
-      // `collectionsError` instead.
-      noCollections = isEmptyLibrary({
-        collections,
-        collectionsError,
-        loadingCollections,
-      }),
-      [removedNoteIds, setRemovedNoteIds] = useState<number[]>([]),
-      {
-        deferredConditions,
-        deferredOrderedNotes,
         lastVisibleDataColumnKey,
+        noCollections,
         orderedNotes,
+        renamingCollection,
         reorderHint,
         reorderRail,
+        requestConfirmation,
+        resetTableState,
         rowsPending,
+        savingCollectionRename,
         searchColumns,
-        visibleColumns,
-      } = useNoteView({
-        conditions: data.conditions,
-        notes: data.notes,
-        removedNoteIds,
-        sortDirection: data.sortDirection,
-        sortKey: data.sortKey,
-        visibleColumnKeys: data.visibleColumnKeys,
-      }),
-      {
-        allVisibleSelected,
-        clearSelection,
+        selectAllRef,
         selectedIdSet,
         selectedIds,
         selectedIdsRef,
         selectedNotes,
         selectionTabArmedRef,
+        setCollectionActionError,
+        setCollectionRenameDraft,
+        setRemovedNoteIds,
         setSelectedIds,
+        setShowShortcutsHelp,
+        showShortcutsHelp,
+        showingNewCollectionForm,
         someVisibleSelected,
+        startCollectionRename,
+        submitCollectionRename,
         toggleAllVisible,
         toggleNote,
-      } = useTableSelection({ notes: data.notes, orderedNotes }),
-      focusTableAnchor = function focusTableAnchor() {
-        // With no rows left there is no row to land on. Keeping focus on the
-        // Anchor rather than letting it fall to <body> preserves the table's
-        // Escape and Tab behaviour.
-        data.tableFocusAnchorRef.current?.focus({ preventScroll: true });
-      },
-      // Reset view only undoes view state; the column choice is structure and
-      // Stays put.
-      resetTableState = function resetTableState() {
-        data.clearFiltersAndResetDraft();
-        data.resetSort();
-        setSelectedIds([]);
+        visibleColumns,
       };
-
-    return {
-      allVisibleSelected,
-      canMoveNotes,
-      cancelCollectionRename,
-      clearSelection,
-      collectionActionError,
-      collectionNameFieldRef,
-      collectionRenameDraft,
-      collectionRenameErrorId,
-      collectionRenameFieldRef,
-      collectionTitleButtonRef,
-      confirmDialog,
-      confirmOpen,
-      confirmOpenRef,
-      deferredConditions,
-      deferredOrderedNotes,
-      focusTableAnchor,
-      handleCollectionRenameKeyDown,
-      handleDeleteCollectionAction,
-      handleNewCollectionNameKeyDown,
-      handleNewCollectionSubmit,
-      lastVisibleDataColumnKey,
-      noCollections,
-      orderedNotes,
-      renamingCollection,
-      reorderHint,
-      reorderRail,
-      requestConfirmation,
-      resetTableState,
-      rowsPending,
-      savingCollectionRename,
-      searchColumns,
-      selectAllRef,
-      selectedIdSet,
-      selectedIds,
-      selectedIdsRef,
-      selectedNotes,
-      selectionTabArmedRef,
-      setCollectionActionError,
-      setCollectionRenameDraft,
-      setRemovedNoteIds,
-      setSelectedIds,
-      setShowShortcutsHelp,
-      showShortcutsHelp,
-      showingNewCollectionForm,
-      someVisibleSelected,
-      startCollectionRename,
-      submitCollectionRename,
-      toggleAllVisible,
-      toggleNote,
-      visibleColumns,
-    };
+    }
   },
   useNotesTableController = function useNotesTableController(
     { collectionId }: Pick<NotesTableProps, "collectionId">,

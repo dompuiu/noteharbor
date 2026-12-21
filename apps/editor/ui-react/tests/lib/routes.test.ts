@@ -1,9 +1,8 @@
 import { describe, expect, test } from "vitest";
 import routesModule from "../../src/lib/routes";
 
-let { noteEditorHash, parseNoteEditorHash } = routesModule;
-
-const NOTE_ID = 7;
+const { noteEditorHash, parseNoteEditorHash } = routesModule,
+  NOTE_ID = 7;
 
 describe("the note editor hash", () => {
   test("builds and reads the Note id", () => {

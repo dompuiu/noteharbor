@@ -4,9 +4,6 @@ import resolveGroupingCover from "../lib/showcase-covers";
 import showcaseImagesModule from "../lib/showcase-images";
 import showcaseTreeModule from "../lib/showcase-tree";
 
-let { firstAvailableNoteImage } = showcaseImagesModule,
-  { isCatalogEntry } = showcaseTreeModule;
-
 interface GroupingContents {
   notes: number;
   entries: number;
@@ -48,7 +45,9 @@ interface ShowcaseGroupingCardProps {
 
 // The spring's progress bar is drawn inside the photo well, not on the cell:
 // The hold fills under the picture, the same place the prototype puts it.
-const SpringMeter = function SpringMeter() {
+const { firstAvailableNoteImage } = showcaseImagesModule,
+  { isCatalogEntry } = showcaseTreeModule,
+  SpringMeter = function SpringMeter() {
     return <span aria-hidden="true" className="showcase-spring-meter" />;
   },
   countLabel = function countLabel(

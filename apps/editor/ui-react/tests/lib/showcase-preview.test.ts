@@ -3,7 +3,7 @@ import { describe, expect, test } from "vitest";
 import fixturesModule from "../support/fixtures";
 import showcasePreviewModule from "../../src/lib/showcase-preview";
 
-let {
+const {
     buildShowcasePreviewSearch,
     collectShowcasePreviewNotes,
     findShowcasePreviewIndex,
@@ -12,9 +12,8 @@ let {
     parseShowcasePreviewParam,
     showcasePreviewLabel,
   } = showcasePreviewModule,
-  { makeImage, makeNote, makeShowcaseNode } = fixturesModule;
-
-const ROOT_CATEGORY_ID = 10,
+  { makeImage, makeNote, makeShowcaseNode } = fixturesModule,
+  ROOT_CATEGORY_ID = 10,
   SIBLING_CATEGORY_ID = 11,
   GROUPING_NODE_ID = 20,
   NESTED_GROUPING_NODE_ID = 21,

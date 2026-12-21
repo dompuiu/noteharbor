@@ -43,20 +43,19 @@ describe("select field", () => {
   test("shows the current choice and opens the tag-style option list", async () => {
     expect.hasAssertions();
 
-    let listbox, rows;
     const user = userEvent.setup();
     render(<Harness />);
 
     expect(field()).toHaveValue("Start of collection");
 
-    listbox = await openPositionList(user);
+    {
+      const listbox = await openPositionList(user),
+        rows = within(listbox).getAllByRole("option");
 
-    expect(listbox).toHaveClass("tags-filter-dropdown");
-
-    rows = within(listbox).getAllByRole("option");
-
-    expect(rows).toHaveLength(2);
-    expect(rows[0]).toHaveClass("tags-filter-option");
+      expect(listbox).toHaveClass("tags-filter-dropdown");
+      expect(rows).toHaveLength(2);
+      expect(rows[0]).toHaveClass("tags-filter-option");
+    }
   });
 
   test("focusing the field does not open the list", async () => {

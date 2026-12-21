@@ -289,7 +289,6 @@ const ROW_HEIGHT = 43,
     user: UserEvent,
   ): Promise<void> {
     const overflow = screen.getByRole("button", { name: "View options" });
-    let menu;
 
     expect(
       container.querySelector(
@@ -299,15 +298,17 @@ const ROW_HEIGHT = 43,
 
     await user.click(overflow);
 
-    menu = screen.getByRole("dialog", { name: "View options" });
+    {
+      const menu = screen.getByRole("dialog", { name: "View options" });
 
-    // The same column choices the wide rail shows, inside the one menu.
-    expect(
-      within(menu).getByRole("checkbox", { name: "Tags" }),
-    ).toBeInTheDocument();
-    expect(
-      within(menu).getByRole("checkbox", { name: "Serial" }),
-    ).toBeInTheDocument();
+      // The same column choices the wide rail shows, inside the one menu.
+      expect(
+        within(menu).getByRole("checkbox", { name: "Tags" }),
+      ).toBeInTheDocument();
+      expect(
+        within(menu).getByRole("checkbox", { name: "Serial" }),
+      ).toBeInTheDocument();
+    }
   },
   setupTest = function setupTest(): void {
     vi.stubGlobal("ResizeObserver", FakeResizeObserver);
@@ -359,15 +360,17 @@ describe("notes table column keyboard panning", () => {
     expect.hasAssertions();
 
     await runWithSetupModule(setupTest, async () => {
-      let { container } = renderTable(),
+      const { container } = renderTable(),
         user = userEvent.setup();
       await screen.findByText("ZZTEST");
 
-      const scroller = armHorizontalOverflow(container);
+      {
+        const scroller = armHorizontalOverflow(container);
 
-      scroller.scrollLeft = 400;
+        scroller.scrollLeft = 400;
 
-      await verifyEdgePanKeys(user, scroller);
+        await verifyEdgePanKeys(user, scroller);
+      }
     });
   });
 
@@ -408,22 +411,24 @@ describe("notes table column keyboard panning", () => {
     expect.hasAssertions();
 
     await runWithSetupModule(setupTest, async () => {
-      let { container } = renderTable(),
+      const { container } = renderTable(),
         user = userEvent.setup();
       await screen.findByText("ZZTEST");
 
-      const scroller = armHorizontalOverflow(container);
+      {
+        const scroller = armHorizontalOverflow(container);
 
-      await verifyLetterPanKeys(user, scroller);
+        await verifyLetterPanKeys(user, scroller);
 
-      // Caps Lock spells the alias uppercase without a held Shift; it still pans.
-      fireEvent.keyDown(testWindow, { key: "L" });
+        // Caps Lock spells the alias uppercase without a held Shift; it still pans.
+        fireEvent.keyDown(testWindow, { key: "L" });
 
-      expect(scroller.scrollLeft).toBe(PAN_STEP);
+        expect(scroller.scrollLeft).toBe(PAN_STEP);
 
-      fireEvent.keyDown(testWindow, { key: "H" });
+        fireEvent.keyDown(testWindow, { key: "H" });
 
-      expect(scroller.scrollLeft).toBe(0);
+        expect(scroller.scrollLeft).toBe(0);
+      }
     });
   });
 
@@ -431,28 +436,31 @@ describe("notes table column keyboard panning", () => {
     expect.hasAssertions();
 
     await runWithSetupModule(setupTest, async () => {
-      const observers = stubCapturingResizeObserver();
-
-      // The real observer is replaced by a capturing one so the test can fire the
-      // Table's re-measure itself: `jsdom` reports no layout, and the pan hint is
-      // Driven by the same measurement the pan gesture reads.
-      let { container } = renderTable(),
-        scroller: HTMLElement;
+      const observers = stubCapturingResizeObserver(),
+        // The real observer is replaced by a capturing one so the test can fire the
+        // Table's re-measure itself: `jsdom` reports no layout, and the pan hint is
+        // Driven by the same measurement the pan gesture reads.
+        { container } = renderTable();
 
       await screen.findByText("ZZTEST");
 
       expect(footerKeysElement(container).textContent).not.toContain("to pan");
 
-      scroller = await verifyPanHintShowsOnOverflow(container, observers);
+      {
+        const scroller = await verifyPanHintShowsOnOverflow(
+          container,
+          observers,
+        );
 
-      // Once the columns fit, the hint stops offering a gesture that would do
-      // Nothing.
-      Object.defineProperty(scroller, "scrollWidth", {
-        configurable: true,
-        value: 900,
-      });
+        // Once the columns fit, the hint stops offering a gesture that would do
+        // Nothing.
+        Object.defineProperty(scroller, "scrollWidth", {
+          configurable: true,
+          value: 900,
+        });
 
-      await verifyPanHintClearsWhenColumnsFit(container, observers);
+        await verifyPanHintClearsWhenColumnsFit(container, observers);
+      }
     });
   });
 

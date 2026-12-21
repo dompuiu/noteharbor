@@ -54,7 +54,7 @@ interface BulkBarMoveControlsProps {
   selectedNoun: string;
 }
 
-let selectedNotesNoun = function selectedNotesNoun(
+const selectedNotesNoun = function selectedNotesNoun(
     selectedCount: number,
   ): string {
     if (selectedCount === 1) {
@@ -328,160 +328,158 @@ let selectedNotesNoun = function selectedNotesNoun(
         />
       </svg>
     );
-  };
+  },
+  TableBulkBar = function TableBulkBar({
+    barRef,
+    canMove = false,
+    canMoveSelectionDown = false,
+    canMoveSelectionUp = false,
+    canReorder = false,
+    onClear,
+    onDelete,
+    onLeaveBackward,
+    onLeaveForward,
+    onMove,
+    onMoveSelectionDown,
+    onMoveSelectionUp,
+    onOwnership,
+    onTags,
+    ownershipButtonRef,
+    ownershipOpen = false,
+    ownershipSaving = false,
+    selectedCount,
+    selectionContiguous = false,
+    saving = false,
+    tagsButtonRef,
+    tagsOpen = false,
+    tagsSaving = false,
+  }: TableBulkBarProps) {
+    const [working, setWorking] = useState(false),
+      workingRef = useRef(false),
+      busy = working || ownershipSaving,
+      moveReasonId = useId(),
+      moveUpReasonId = `${moveReasonId}-up`,
+      moveDownReasonId = `${moveReasonId}-down`,
+      selectedNoun = selectedNotesNoun(selectedCount),
+      moveUpReason = moveReason({
+        canMove: canMoveSelectionUp,
+        direction: "up",
+        saving,
+        selectionContiguous,
+      }),
+      moveDownReason = moveReason({
+        canMove: canMoveSelectionDown,
+        direction: "down",
+        saving,
+        selectionContiguous,
+      }),
+      moveUpDisabled = busy || moveUpReason != undefined,
+      moveDownDisabled = busy || moveDownReason != undefined,
+      handleDelete = async function handleDelete() {
+        // The disabled button already blocks a second click, but the flag makes the
+        // Guard true for the rest of the current task too.
+        if (workingRef.current) {
+          return;
+        }
 
-const TableBulkBar = function TableBulkBar({
-  barRef,
-  canMove = false,
-  canMoveSelectionDown = false,
-  canMoveSelectionUp = false,
-  canReorder = false,
-  onClear,
-  onDelete,
-  onLeaveBackward,
-  onLeaveForward,
-  onMove,
-  onMoveSelectionDown,
-  onMoveSelectionUp,
-  onOwnership,
-  onTags,
-  ownershipButtonRef,
-  ownershipOpen = false,
-  ownershipSaving = false,
-  selectedCount,
-  selectionContiguous = false,
-  saving = false,
-  tagsButtonRef,
-  tagsOpen = false,
-  tagsSaving = false,
-}: TableBulkBarProps) {
-  const [working, setWorking] = useState(false),
-    workingRef = useRef(false),
-    busy = working || ownershipSaving,
-    moveReasonId = useId(),
-    moveUpReasonId = `${moveReasonId}-up`,
-    moveDownReasonId = `${moveReasonId}-down`,
-    selectedNoun = selectedNotesNoun(selectedCount),
-    moveUpReason = moveReason({
-      canMove: canMoveSelectionUp,
-      direction: "up",
-      saving,
-      selectionContiguous,
-    }),
-    moveDownReason = moveReason({
-      canMove: canMoveSelectionDown,
-      direction: "down",
-      saving,
-      selectionContiguous,
-    }),
-    moveUpDisabled = busy || moveUpReason != undefined,
-    moveDownDisabled = busy || moveDownReason != undefined;
+        // A bulk delete asks before it acts, so progress can only start once the
+        // Collector answers: flipping the pill to "Working..." while the dialog is
+        // Still open reads as though the deletion already began.
+        const reportWorkStarted = function reportWorkStarted() {
+            workingRef.current = true;
+            setWorking(true);
+          },
+          runDelete = async () => onDelete(reportWorkStarted);
 
-  let handleDelete = async function handleDelete() {
-      // The disabled button already blocks a second click, but the flag makes the
-      // Guard true for the rest of the current task too.
-      if (workingRef.current) {
-        return;
-      }
-
-      // A bulk delete asks before it acts, so progress can only start once the
-      // Collector answers: flipping the pill to "Working..." while the dialog is
-      // Still open reads as though the deletion already began.
-      let reportWorkStarted = function reportWorkStarted() {
-        workingRef.current = true;
-        setWorking(true);
+        // The delete clears the selection when it finishes, which unmounts this
+        // Bar; the reset then lands on an unmounted component and is a no-op.
+        await runDelete().finally(() => {
+          workingRef.current = false;
+          setWorking(false);
+        });
+      },
+      handleKeyDown = function handleKeyDown(
+        event: React.KeyboardEvent<HTMLDivElement>,
+      ) {
+        handleBulkBarKeyDown(event, {
+          barRef,
+          onLeaveBackward,
+          onLeaveForward,
+        });
       };
 
-      const runDelete = async () => onDelete(reportWorkStarted);
-      // The delete clears the selection when it finishes, which unmounts this
-      // Bar; the reset then lands on an unmounted component and is a no-op.
-      await runDelete().finally(() => {
-        workingRef.current = false;
-        setWorking(false);
-      });
-    },
-    handleKeyDown = function handleKeyDown(
-      event: React.KeyboardEvent<HTMLDivElement>,
-    ) {
-      handleBulkBarKeyDown(event, {
-        barRef,
-        onLeaveBackward,
-        onLeaveForward,
-      });
-    };
-
-  return (
-    <div
-      aria-busy={busy || undefined}
-      aria-label="Selection actions"
-      className="table-bulk-bar"
-      onKeyDown={handleKeyDown}
-      ref={barRef}
-      role="region"
-    >
-      <span className="table-bulk-bar-count">{selectedCount} selected</span>
-      <span aria-hidden="true" className="table-bulk-bar-separator" />
-      {Boolean(canReorder) && (
-        <BulkBarMoveControls
-          moveDownDisabled={moveDownDisabled}
-          moveDownReason={moveDownReason}
-          moveDownReasonId={moveDownReasonId}
-          moveUpDisabled={moveUpDisabled}
-          moveUpReason={moveUpReason}
-          moveUpReasonId={moveUpReasonId}
-          onMoveSelectionDown={onMoveSelectionDown}
-          onMoveSelectionUp={onMoveSelectionUp}
-          selectedNoun={selectedNoun}
-        />
-      )}
-      {Boolean(canMove) && (
-        <button disabled={busy} onClick={onMove} type="button">
-          Move to…
+    return (
+      <div
+        aria-busy={busy || undefined}
+        aria-label="Selection actions"
+        className="table-bulk-bar"
+        onKeyDown={handleKeyDown}
+        ref={barRef}
+        role="region"
+      >
+        <span className="table-bulk-bar-count">{selectedCount} selected</span>
+        <span aria-hidden="true" className="table-bulk-bar-separator" />
+        {Boolean(canReorder) && (
+          <BulkBarMoveControls
+            moveDownDisabled={moveDownDisabled}
+            moveDownReason={moveDownReason}
+            moveDownReasonId={moveDownReasonId}
+            moveUpDisabled={moveUpDisabled}
+            moveUpReason={moveUpReason}
+            moveUpReasonId={moveUpReasonId}
+            onMoveSelectionDown={onMoveSelectionDown}
+            onMoveSelectionUp={onMoveSelectionUp}
+            selectedNoun={selectedNoun}
+          />
+        )}
+        {Boolean(canMove) && (
+          <button disabled={busy} onClick={onMove} type="button">
+            Move to…
+          </button>
+        )}
+        <button
+          aria-controls={openPanelId(tagsOpen, "bulk-tag-panel")}
+          aria-expanded={tagsOpen}
+          aria-haspopup="dialog"
+          className="table-bulk-bar-tags"
+          disabled={busy || tagsSaving}
+          onClick={onTags}
+          ref={tagsButtonRef}
+          type="button"
+        >
+          Tags…
         </button>
-      )}
-      <button
-        aria-controls={openPanelId(tagsOpen, "bulk-tag-panel")}
-        aria-expanded={tagsOpen}
-        aria-haspopup="dialog"
-        className="table-bulk-bar-tags"
-        disabled={busy || tagsSaving}
-        onClick={onTags}
-        ref={tagsButtonRef}
-        type="button"
-      >
-        Tags…
-      </button>
-      <button
-        aria-controls={openPanelId(ownershipOpen, "bulk-ownership-panel")}
-        aria-expanded={ownershipOpen}
-        aria-haspopup="dialog"
-        className="table-bulk-bar-ownership"
-        disabled={busy || tagsSaving}
-        onClick={onOwnership}
-        ref={ownershipButtonRef}
-        type="button"
-      >
-        Ownership…
-      </button>
-      <button
-        className="table-bulk-bar-delete"
-        disabled={busy}
-        onClick={handleDelete}
-        type="button"
-      >
-        {deleteButtonLabel(working)}
-      </button>
-      <button
-        aria-label="Clear selection"
-        className="table-bulk-bar-clear"
-        onClick={onClear}
-        title="Clear selection"
-        type="button"
-      >
-        <BulkBarClearIcon />
-      </button>
-    </div>
-  );
-};
+        <button
+          aria-controls={openPanelId(ownershipOpen, "bulk-ownership-panel")}
+          aria-expanded={ownershipOpen}
+          aria-haspopup="dialog"
+          className="table-bulk-bar-ownership"
+          disabled={busy || tagsSaving}
+          onClick={onOwnership}
+          ref={ownershipButtonRef}
+          type="button"
+        >
+          Ownership…
+        </button>
+        <button
+          className="table-bulk-bar-delete"
+          disabled={busy}
+          onClick={handleDelete}
+          type="button"
+        >
+          {deleteButtonLabel(working)}
+        </button>
+        <button
+          aria-label="Clear selection"
+          className="table-bulk-bar-clear"
+          onClick={onClear}
+          title="Clear selection"
+          type="button"
+        >
+          <BulkBarClearIcon />
+        </button>
+      </div>
+    );
+  };
 
 export default TableBulkBar;

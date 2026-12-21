@@ -1,25 +1,24 @@
 import { describe, expect, test } from "vitest";
 import stylesSourceModule from "./support/styles-source";
 
-let { styles } = stylesSourceModule;
-
 // The section header reserves a gutter on the right for its `⋯` menu, but the
 // Rule that closes the title block belongs to the whole section: it crosses
 // That gutter instead of stopping at the menu. The gutter is one custom
 // Property so the header and the rule can never drift apart.
 
-const requireMatch = function requireMatch(
-  source: string,
-  pattern: RegExp,
-): RegExpMatchArray {
-  const match = source.match(pattern);
+const { styles } = stylesSourceModule,
+  requireMatch = function requireMatch(
+    source: string,
+    pattern: RegExp,
+  ): RegExpMatchArray {
+    const match = source.match(pattern);
 
-  if (!match) {
-    throw new Error(`Expected the stylesheet to match ${String(pattern)}`);
-  }
+    if (!match) {
+      throw new Error(`Expected the stylesheet to match ${String(pattern)}`);
+    }
 
-  return match;
-};
+    return match;
+  };
 
 describe("showcase category header", () => {
   test("the title rule reaches the section's right edge across the menu gutter", () => {

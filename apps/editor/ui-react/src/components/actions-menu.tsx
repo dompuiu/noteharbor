@@ -30,7 +30,12 @@ interface ActionsMenuItemProps {
   item: ActionsMenuItem;
 }
 
-let ActionsMenuTriggerIcon = function ActionsMenuTriggerIcon() {
+// A row's (or a Note image card's) three-dot button and its menu. The shared
+// Popover shell owns the trigger's aria, the portal, positioning, focus return
+// And every dismissal rule; this file supplies only the trigger's look, the
+// Caller's label, and the menu items it hands in (label, handler, optional
+// Href and icon). The ref exposes `{ open }` for the table's `o` shortcut.
+const ActionsMenuTriggerIcon = function ActionsMenuTriggerIcon() {
     return (
       <svg aria-hidden="true" height="16" viewBox="0 0 24 24" width="16">
         <circle cx="5" cy="12" fill="currentColor" r="2" />
@@ -111,71 +116,65 @@ let ActionsMenuTriggerIcon = function ActionsMenuTriggerIcon() {
         {content}
       </>
     );
-  };
-
-// A row's (or a Note image card's) three-dot button and its menu. The shared
-// Popover shell owns the trigger's aria, the portal, positioning, focus return
-// And every dismissal rule; this file supplies only the trigger's look, the
-// Caller's label, and the menu items it hands in (label, handler, optional
-// Href and icon). The ref exposes `{ open }` for the table's `o` shortcut.
-const ActionsMenu = forwardRef<ActionsMenuHandle, ActionsMenuProps>(
-  function ActionsMenu({ items, label, shortcut }, ref) {
-    return (
-      <AnchoredPopover
-        // In the table, the actions column is the last, unpinned column, so on
-        // A narrow window its button can be scrolled out of view. Opening from
-        // The keyboard has to bring it back first, or the menu anchors to a
-        // Button the collector cannot see.
-        align="end"
-        className="row-actions-menu"
-        closeOnRouteChange
-        initialFocus={(panel) =>
-          panel.querySelector('[role="menuitem"]:not(:disabled)') ?? undefined
-        }
-        onKeyDown={(event, panel) =>
-          handleMenuNavigation(event.nativeEvent, panel, '[role="menuitem"]')
-        }
-        panelLabel={label}
-        ref={ref}
-        renderTrigger={({ open, triggerProps }) => {
-          let resolvedClassName;
-          if (open) {
-            resolvedClassName = " is-open";
-          } else {
-            resolvedClassName = "";
-          }
-          return (
-            <button
-              {...triggerProps}
-              aria-keyshortcuts={shortcut}
-              aria-label={label}
-              className={`row-menu-btn${resolvedClassName}`}
-              // In the table, the trigger sits inside the row, whose click opens
-              // The note slideshow. The shell's toggle stays the open path; the
-              // Row just must not also see the press.
-              onClick={(event) => {
-                event.stopPropagation();
-                triggerProps.onClick(event);
-              }}
-              type="button"
-            >
-              <ActionsMenuTriggerIcon />
-            </button>
-          );
-        }}
-        revealOnOpen
-        role="menu"
-      >
-        {({ close }) => (
-          <>
-            {items.map((item) => (
-              <ActionsMenuItemRow close={close} item={item} key={item.key} />
-            ))}
-          </>
-        )}
-      </AnchoredPopover>
-    );
   },
-);
+  ActionsMenu = forwardRef<ActionsMenuHandle, ActionsMenuProps>(
+    function ActionsMenu({ items, label, shortcut }, ref) {
+      return (
+        <AnchoredPopover
+          // In the table, the actions column is the last, unpinned column, so on
+          // A narrow window its button can be scrolled out of view. Opening from
+          // The keyboard has to bring it back first, or the menu anchors to a
+          // Button the collector cannot see.
+          align="end"
+          className="row-actions-menu"
+          closeOnRouteChange
+          initialFocus={(panel) =>
+            panel.querySelector('[role="menuitem"]:not(:disabled)') ?? undefined
+          }
+          onKeyDown={(event, panel) =>
+            handleMenuNavigation(event.nativeEvent, panel, '[role="menuitem"]')
+          }
+          panelLabel={label}
+          ref={ref}
+          renderTrigger={({ open, triggerProps }) => {
+            let resolvedClassName;
+            if (open) {
+              resolvedClassName = " is-open";
+            } else {
+              resolvedClassName = "";
+            }
+            return (
+              <button
+                {...triggerProps}
+                aria-keyshortcuts={shortcut}
+                aria-label={label}
+                className={`row-menu-btn${resolvedClassName}`}
+                // In the table, the trigger sits inside the row, whose click opens
+                // The note slideshow. The shell's toggle stays the open path; the
+                // Row just must not also see the press.
+                onClick={(event) => {
+                  event.stopPropagation();
+                  triggerProps.onClick(event);
+                }}
+                type="button"
+              >
+                <ActionsMenuTriggerIcon />
+              </button>
+            );
+          }}
+          revealOnOpen
+          role="menu"
+        >
+          {({ close }) => (
+            <>
+              {items.map((item) => (
+                <ActionsMenuItemRow close={close} item={item} key={item.key} />
+              ))}
+            </>
+          )}
+        </AnchoredPopover>
+      );
+    },
+  );
 
 export default ActionsMenu;

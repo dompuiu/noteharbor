@@ -5,7 +5,15 @@ import NotesTable from "../../src/components/notes-table";
 import routesModule from "../../src/lib/routes";
 import runWithSetupModule from "../support/run-with-setup";
 
-let { CATALOG_ROUTES, NEW_COLLECTION_ID } = routesModule,
+vi.mock("../../src/lib/api", () => ({
+  default: {
+    deleteNote: vi.fn(),
+    getNotes: vi.fn(),
+    reorderNotes: vi.fn(),
+  },
+}));
+
+const { CATALOG_ROUTES, NEW_COLLECTION_ID } = routesModule,
   setupTest = function setupTest(): void {
     vi.clearAllMocks();
     localStorage.clear();
@@ -21,17 +29,8 @@ let { CATALOG_ROUTES, NEW_COLLECTION_ID } = routesModule,
       x: 0,
       y: 0,
     });
-  };
-
-vi.mock("../../src/lib/api", () => ({
-  default: {
-    deleteNote: vi.fn(),
-    getNotes: vi.fn(),
-    reorderNotes: vi.fn(),
   },
-}));
-
-const ROW_HEIGHT = 43,
+  ROW_HEIGHT = 43,
   HashProbe = function HashProbe() {
     const location = useLocation();
     return <output data-testid="hash">{location.hash}</output>;

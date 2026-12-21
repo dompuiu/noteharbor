@@ -6,7 +6,10 @@ import noteClipboardModule from "./note-clipboard";
 import noteRowsModule from "./note-rows";
 import tableCellsModule from "./table-cells";
 
-let { copyTextToClipboard, formatNoteAsTsvRow } = noteClipboardModule,
+// Row and bulk deletion, plus the copy that shares the row menu with them. The
+// Two paths land focus the same way and repaint from the server when the write
+// Asks for it.
+const { copyTextToClipboard, formatNoteAsTsvRow } = noteClipboardModule,
   {
     deleteFocusAfterRemoval,
     dropNoteAndRenumber,
@@ -218,143 +221,139 @@ let { copyTextToClipboard, formatNoteAsTsvRow } = noteClipboardModule,
     if (!fromSlideshow && removal) {
       landFocusAfterDelete(removal);
     }
-  };
+  },
+  useTableNoteDeletion = function useTableNoteDeletion({
+    collectionId,
+    deferredRowFocusNoteIdRef,
+    landFocusAfterDelete,
+    loadNotes,
+    notes,
+    orderedNotes,
+    pendingSlideshowLandingRef,
+    requestConfirmation,
+    selectedIdSet,
+    selectedIds,
+    setActionError,
+    setNotes,
+    setSelectedIds,
+    slideshowNotes,
+  }: UseTableNoteDeletionOptions) {
+    const executeBulkDelete = async function executeBulkDelete(
+        selectedIdsToDelete: number[],
+        reportWorkStarted?: () => void,
+      ): Promise<void> {
+        try {
+          // From here the rows are going away, so the bar may say it is working.
+          reportWorkStarted?.();
 
-// Row and bulk deletion, plus the copy that shares the row menu with them. The
-// Two paths land focus the same way and repaint from the server when the write
-// Asks for it.
-const useTableNoteDeletion = function useTableNoteDeletion({
-  collectionId,
-  deferredRowFocusNoteIdRef,
-  landFocusAfterDelete,
-  loadNotes,
-  notes,
-  orderedNotes,
-  pendingSlideshowLandingRef,
-  requestConfirmation,
-  selectedIdSet,
-  selectedIds,
-  setActionError,
-  setNotes,
-  setSelectedIds,
-  slideshowNotes,
-}: UseTableNoteDeletionOptions) {
-  const executeBulkDelete = async function executeBulkDelete(
-      selectedIdsToDelete: number[],
-      reportWorkStarted?: () => void,
-    ): Promise<void> {
-      try {
-        // From here the rows are going away, so the bar may say it is working.
-        reportWorkStarted?.();
+          // Land the cursor where the selection started: the row that takes
+          // The topmost deleted slot, or the new last row when the selection
+          // Ran to the end.
+          const removal = deleteFocusAfterRemoval(
+            orderedNotes,
+            selectedIdsToDelete,
+          );
 
-        // Land the cursor where the selection started: the row that takes
-        // The topmost deleted slot, or the new last row when the selection
-        // Ran to the end.
-        const removal = deleteFocusAfterRemoval(
-          orderedNotes,
-          selectedIdsToDelete,
-        );
+          await Promise.all(
+            selectedIdsToDelete.map((id) => deleteNote(id, collectionId)),
+          );
+          // Request the landing focus before the refetch sets the list, so the
+          // Request can never be flushed after the render it belongs to.
+          landFocusAfterDelete(removal);
+          await loadNotes();
+          setSelectedIds([]);
+        } catch (actionError) {
+          // A failed bulk action must not leave a focus request behind for the
+          // Next list change to pick up.
+          deferredRowFocusNoteIdRef.current = undefined;
+          setActionError((actionError as ApiError).message);
+        }
+      },
+      handleBulkDelete = async function handleBulkDelete(
+        reportWorkStarted?: () => void,
+      ) {
+        if (selectedIds.length === 0) {
+          return;
+        }
 
-        await Promise.all(
-          selectedIdsToDelete.map((id) => deleteNote(id, collectionId)),
-        );
-        // Request the landing focus before the refetch sets the list, so the
-        // Request can never be flushed after the render it belongs to.
-        landFocusAfterDelete(removal);
-        await loadNotes();
-        setSelectedIds([]);
-      } catch (actionError) {
-        // A failed bulk action must not leave a focus request behind for the
-        // Next list change to pick up.
-        deferredRowFocusNoteIdRef.current = undefined;
-        setActionError((actionError as ApiError).message);
-      }
-    },
-    handleBulkDelete = async function handleBulkDelete(
-      reportWorkStarted?: () => void,
-    ) {
-      if (selectedIds.length === 0) {
-        return;
-      }
-
-      setActionError("");
-
-      const options = bulkDeleteConfirmationOptions(
-          selectedIds,
-          orderedNotes,
-          selectedIdSet,
-        ),
-        confirmed = await requestConfirmation(options);
-
-      if (!confirmed) {
-        return;
-      }
-
-      await executeBulkDelete(selectedIds, reportWorkStarted);
-    },
-    performNoteDelete = async function performNoteDelete(
-      noteId: number,
-      fromSlideshow: boolean,
-    ): Promise<boolean> {
-      // Work out where the screen lands before the note leaves the list: for the
-      // Table, the row that slips into the deleted note's slot (or the new last
-      // Row when the deleted note was last); for the slideshow, the note that
-      // Takes its place.
-      const removal = noteDeleteFocusRemoval(
-          fromSlideshow,
-          orderedNotes,
-          noteId,
-        ),
-        slideshowLanding = noteSlideshowLanding(
-          fromSlideshow,
-          slideshowNotes,
-          noteId,
-        );
-
-      try {
-        await deleteNote(noteId, collectionId);
-        recordSlideshowLanding(pendingSlideshowLandingRef, {
-          fromSlideshow,
-          noteId,
-          slideshowLanding,
-        });
-        applyLocalNoteRemoval(noteId, setNotes, setSelectedIds);
-        landNoteDeleteFocus(fromSlideshow, removal, landFocusAfterDelete);
-        return true;
-      } catch (deleteError) {
-        setActionError((deleteError as ApiError).message);
-        return false;
-      }
-    },
-    handleDeleteNote = async function handleDeleteNote(
-      noteId: number,
-      { fromSlideshow = false }: { fromSlideshow?: boolean } = {},
-    ): Promise<boolean> {
-      const note =
-          notes.find((entry) => entry.id === noteId) ??
-          slideshowNotes.find((entry) => entry.id === noteId) ??
-          undefined,
-        options = singleDeleteConfirmationOptions(note, noteId),
-        confirmed = await requestConfirmation(options);
-
-      if (!confirmed) {
-        return false;
-      }
-
-      setActionError("");
-      return performNoteDelete(noteId, fromSlideshow);
-    },
-    handleCopyNoteDetails = async function handleCopyNoteDetails(note: Note) {
-      try {
-        await copyTextToClipboard(formatNoteAsTsvRow(note));
         setActionError("");
-      } catch {
-        setActionError("Could not copy note details to clipboard.");
-      }
-    };
 
-  return { handleBulkDelete, handleCopyNoteDetails, handleDeleteNote };
-};
+        const options = bulkDeleteConfirmationOptions(
+            selectedIds,
+            orderedNotes,
+            selectedIdSet,
+          ),
+          confirmed = await requestConfirmation(options);
+
+        if (!confirmed) {
+          return;
+        }
+
+        await executeBulkDelete(selectedIds, reportWorkStarted);
+      },
+      performNoteDelete = async function performNoteDelete(
+        noteId: number,
+        fromSlideshow: boolean,
+      ): Promise<boolean> {
+        // Work out where the screen lands before the note leaves the list: for the
+        // Table, the row that slips into the deleted note's slot (or the new last
+        // Row when the deleted note was last); for the slideshow, the note that
+        // Takes its place.
+        const removal = noteDeleteFocusRemoval(
+            fromSlideshow,
+            orderedNotes,
+            noteId,
+          ),
+          slideshowLanding = noteSlideshowLanding(
+            fromSlideshow,
+            slideshowNotes,
+            noteId,
+          );
+
+        try {
+          await deleteNote(noteId, collectionId);
+          recordSlideshowLanding(pendingSlideshowLandingRef, {
+            fromSlideshow,
+            noteId,
+            slideshowLanding,
+          });
+          applyLocalNoteRemoval(noteId, setNotes, setSelectedIds);
+          landNoteDeleteFocus(fromSlideshow, removal, landFocusAfterDelete);
+          return true;
+        } catch (deleteError) {
+          setActionError((deleteError as ApiError).message);
+          return false;
+        }
+      },
+      handleDeleteNote = async function handleDeleteNote(
+        noteId: number,
+        { fromSlideshow = false }: { fromSlideshow?: boolean } = {},
+      ): Promise<boolean> {
+        const note =
+            notes.find((entry) => entry.id === noteId) ??
+            slideshowNotes.find((entry) => entry.id === noteId) ??
+            undefined,
+          options = singleDeleteConfirmationOptions(note, noteId),
+          confirmed = await requestConfirmation(options);
+
+        if (!confirmed) {
+          return false;
+        }
+
+        setActionError("");
+        return performNoteDelete(noteId, fromSlideshow);
+      },
+      handleCopyNoteDetails = async function handleCopyNoteDetails(note: Note) {
+        try {
+          await copyTextToClipboard(formatNoteAsTsvRow(note));
+          setActionError("");
+        } catch {
+          setActionError("Could not copy note details to clipboard.");
+        }
+      };
+
+    return { handleBulkDelete, handleCopyNoteDetails, handleDeleteNote };
+  };
 
 interface ConfirmOptions {
   body?: string;

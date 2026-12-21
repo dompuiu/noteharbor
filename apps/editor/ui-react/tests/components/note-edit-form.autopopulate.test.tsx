@@ -16,9 +16,6 @@ import fixturesModule from "../support/fixtures";
 import runWithSetupModule from "../support/run-with-setup";
 import userEvent from "@testing-library/user-event";
 
-let { getNote, getNotes, getTags, scrapePreview } = apiModule,
-  { makeNote } = fixturesModule;
-
 vi.mock("../../src/lib/api", () => ({
   default: {
     createNote: vi.fn(),
@@ -56,7 +53,9 @@ const { bridge, NOTE_URL, BROWSER_READY_DELAY_MS, SCRAPE_WAIT_ADVANCE_MS } =
   });
 
 {
-  let requireElement = function requireElement(
+  const { getNote, getNotes, getTags, scrapePreview } = apiModule,
+    { makeNote } = fixturesModule,
+    requireElement = function requireElement(
       value: Element | null | undefined,
       message: string,
     ): HTMLElement {
@@ -328,24 +327,26 @@ const { bridge, NOTE_URL, BROWSER_READY_DELAY_MS, SCRAPE_WAIT_ADVANCE_MS } =
           );
 
           vi.useFakeTimers();
-          let startedAt = Date.now();
-          bridge.getScrapeBrowserStatus.mockImplementation(async () => {
-            if (Date.now() - startedAt >= BROWSER_READY_DELAY_MS) {
-              return availableStatus;
-            }
-            return unavailableStatus;
-          });
-          bridge.openScrapeBrowser.mockResolvedValue(unavailableStatus);
+          {
+            const startedAt = Date.now();
+            bridge.getScrapeBrowserStatus.mockImplementation(async () => {
+              if (Date.now() - startedAt >= BROWSER_READY_DELAY_MS) {
+                return availableStatus;
+              }
+              return unavailableStatus;
+            });
+            bridge.openScrapeBrowser.mockResolvedValue(unavailableStatus);
 
-          await act(async () => {
-            fireEvent.click(button);
-          });
+            await act(async () => {
+              fireEvent.click(button);
+            });
 
-          await act(async () => {
-            await vi.advanceTimersByTimeAsync(SCRAPE_WAIT_ADVANCE_MS);
-          });
+            await act(async () => {
+              await vi.advanceTimersByTimeAsync(SCRAPE_WAIT_ADVANCE_MS);
+            });
 
-          expectChromeLaunchAndScrape();
+            expectChromeLaunchAndScrape();
+          }
         });
       });
 
@@ -720,9 +721,8 @@ const { bridge, NOTE_URL, BROWSER_READY_DELAY_MS, SCRAPE_WAIT_ADVANCE_MS } =
       vi.mocked(scrapePreview)
         .mockReset()
         .mockResolvedValue({ images: [], scraped_data: {} });
-    };
-
-  const availableStatus = {
+    },
+    availableStatus = {
       available: true,
       error: undefined,
       launching: false,

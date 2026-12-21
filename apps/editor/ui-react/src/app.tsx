@@ -35,15 +35,6 @@ import routesModule from "./lib/routes";
 import showcasesModule from "./lib/showcases";
 import toastModule from "./components/toast";
 
-let { CATALOG_ROUTES, DEFAULT_DESTINATION, NEW_SHOWCASE_ID, SHOWCASE_ROUTES } =
-    routesModule,
-  { CollectionsProvider, useCollections } = collectionsModule,
-  { ShowcasesProvider, useShowcases } = showcasesModule,
-  { LastVisitedRouteSync } = lastVisitedRouteModule,
-  { ToastProvider } = toastModule,
-  { attachMenuBarToggle } = menuBarModule,
-  { getHealth } = apiModule;
-
 interface NoteEditorDestinationProps {
   emptyLibrary: boolean;
   selectedCollectionId: number | undefined;
@@ -61,7 +52,19 @@ interface AppMainProps {
 
 // The note editor can't open onto a collection that doesn't exist, so an empty
 // Library explains the two ways to get data instead of showing a dead form.
-const useShellConnection = function useShellConnection() {
+const {
+    CATALOG_ROUTES,
+    DEFAULT_DESTINATION,
+    NEW_SHOWCASE_ID,
+    SHOWCASE_ROUTES,
+  } = routesModule,
+  { CollectionsProvider, useCollections } = collectionsModule,
+  { ShowcasesProvider, useShowcases } = showcasesModule,
+  { LastVisitedRouteSync } = lastVisitedRouteModule,
+  { ToastProvider } = toastModule,
+  { attachMenuBarToggle } = menuBarModule,
+  { getHealth } = apiModule,
+  useShellConnection = function useShellConnection() {
     const collectionsApi = useCollections(),
       {
         collections,

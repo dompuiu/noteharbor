@@ -5,8 +5,6 @@ import fixturesModule from "../support/fixtures";
 import runWithSetupModule from "../support/run-with-setup";
 import useNotePlacement from "../../src/lib/use-note-placement";
 
-let { makeCollection, makeNote, makeTag } = fixturesModule;
-
 const { api, THIRD_COLLECTION_ID, CURRENT_DESTINATION_NOTE_ID } = vi.hoisted(
   () => ({
     CURRENT_DESTINATION_NOTE_ID: 9,
@@ -21,7 +19,8 @@ const { api, THIRD_COLLECTION_ID, CURRENT_DESTINATION_NOTE_ID } = vi.hoisted(
 vi.mock("../../src/lib/api", () => ({ default: api }));
 
 {
-  const setup = function setup(overrides: Record<string, unknown> = {}) {
+  const { makeCollection, makeNote, makeTag } = fixturesModule,
+    setup = function setup(overrides: Record<string, unknown> = {}) {
       const setError = vi.fn();
       {
         const setSuggestions = vi.fn();

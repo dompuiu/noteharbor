@@ -1,15 +1,14 @@
 import { describe, expect, test } from "vitest";
 import archiveFilesModule from "../../src/lib/archive-files";
 
-let {
-  exportedPath,
-  formatFileSize,
-  formatOperationLabel,
-  getDroppedArchiveFile,
-  isArchiveFile,
-} = archiveFilesModule;
-
-const KILOBYTE_BYTES = 1024,
+const {
+    exportedPath,
+    formatFileSize,
+    formatOperationLabel,
+    getDroppedArchiveFile,
+    isArchiveFile,
+  } = archiveFilesModule,
+  KILOBYTE_BYTES = 1024,
   MEGABYTE_BYTES = KILOBYTE_BYTES * KILOBYTE_BYTES,
   SUB_KILOBYTE_SAMPLE_BYTES = 512,
   TWO_KILOBYTE_SAMPLE_BYTES = 2 * KILOBYTE_BYTES,

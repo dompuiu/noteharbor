@@ -10,20 +10,19 @@ import noteFieldsModule from "../../src/lib/note-fields";
 import runWithSetupModule from "../support/run-with-setup";
 import userEvent from "@testing-library/user-event";
 
-let { makeCollection, makeNote, makeShowcaseNode } = fixturesModule,
-  { getAllNotes } = apiModule,
-  { showcasePickerFields } = noteFieldsModule,
-  setupTest = function setupTest(): void {
-    vi.clearAllMocks();
-  };
-
 vi.mock("../../src/lib/api", () => ({
   default: {
     getAllNotes: vi.fn(),
   },
 }));
 
-const THIRD_NOTE_ID = 3,
+const { makeCollection, makeNote, makeShowcaseNode } = fixturesModule,
+  { getAllNotes } = apiModule,
+  { showcasePickerFields } = noteFieldsModule,
+  setupTest = function setupTest(): void {
+    vi.clearAllMocks();
+  },
+  THIRD_NOTE_ID = 3,
   collections = [makeCollection({ id: 1, name: "Kingdom" })],
   note = function note(id: number, overrides: Partial<Note> = {}): Note {
     return makeNote({
@@ -70,13 +69,19 @@ const THIRD_NOTE_ID = 3,
 
     renderEmbedded({ onAdd });
 
-    let region = await screen.findByRole("region", { name: "Add notes" });
+    {
+      const region = await screen.findByRole("region", { name: "Add notes" });
 
-    await user.click(within(region).getByRole("checkbox", { name: /Note 1/ }));
-    await user.click(within(region).getByRole("checkbox", { name: /Note 3/ }));
-    await user.click(
-      within(region).getByRole("button", { name: "Add selected (2)" }),
-    );
+      await user.click(
+        within(region).getByRole("checkbox", { name: /Note 1/ }),
+      );
+      await user.click(
+        within(region).getByRole("checkbox", { name: /Note 3/ }),
+      );
+      await user.click(
+        within(region).getByRole("button", { name: "Add selected (2)" }),
+      );
+    }
   };
 
 describe("showcase note picker append mode", () => {

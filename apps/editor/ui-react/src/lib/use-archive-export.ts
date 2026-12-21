@@ -65,7 +65,7 @@ interface ArchiveExportRun {
 // Keep a selection in step with the records the screen currently has: drop
 // Ids that vanished, keep the caller's array when nothing changed, and select
 // Everything when the last selected id went away.
-let { errorMessage } = errorsModule,
+const { errorMessage } = errorsModule,
   { exportArchive } = apiModule,
   { exportedPath } = archiveFilesModule,
   retainIds = function retainIds(
@@ -124,25 +124,27 @@ let { errorMessage } = errorsModule,
     context: ExportSelectionContext,
     showcase: Showcase,
   ): string | undefined {
-    let showcaseId = Number(showcase.id),
-      missing,
-      missingNames;
+    const showcaseId = Number(showcase.id);
 
     if (!context.selectedExportShowcaseIds.includes(showcaseId)) {
       return undefined;
     }
 
-    missing = missingCollections(context, showcaseId);
+    {
+      const missing = missingCollections(context, showcaseId);
 
-    if (missing.length === 0) {
-      return undefined;
+      if (missing.length === 0) {
+        return undefined;
+      }
+
+      {
+        const missingNames = missing
+          .map((id) => context.collectionNameById.get(id) ?? `#${id}`)
+          .map((name) => `"${name}"`);
+
+        return `Showcase "${showcase.name}" needs ${missingNames.join(", ")}`;
+      }
     }
-
-    missingNames = missing
-      .map((id) => context.collectionNameById.get(id) ?? `#${id}`)
-      .map((name) => `"${name}"`);
-
-    return `Showcase "${showcase.name}" needs ${missingNames.join(", ")}`;
   },
   blockedExportState = function blockedExportState(
     context: ExportSelectionContext,
@@ -296,96 +298,97 @@ let { errorMessage } = errorsModule,
 
     beginArchiveExport(run);
     await finishArchiveExport(run);
-  };
-
-// The export half of the Import screen. It owns which collections and
-// Showcases travel in the archive, the rule that a selected showcase pulls in
-// The collections it needs, and the confirmed export itself. The screen owns
-// The error line and the result card.
-const useArchiveExport = function useArchiveExport({
-  collections,
-  showcases,
-  isBusy,
-  busyMessage,
-  exportingArchive,
-  onClearResult,
-  onExported,
-  setError,
-  setExportingArchive,
-}: UseArchiveExportOptions) {
-  const [selectedExportCollectionIds, setSelectedExportCollectionIds] =
-      useRetainedIds(collections),
-    [selectedExportShowcaseIds, setSelectedExportShowcaseIds] =
-      useRetainedIds(showcases),
-    // The collections each selected showcase needs to work. Selecting a
-    // Showcase auto-selects its collections; deselecting a needed collection
-    // While the showcase stays selected blocks the export below.
-    requiredCollectionIdsByShowcaseId = new Map(
-      showcases.map((showcase) => [
-        Number(showcase.id),
-        showcase.required_collection_ids
-          .map(Number)
-          .filter((id) => Number.isInteger(id) && id > 0),
-      ]),
-    ),
-    collectionNameById = new Map(
-      collections.map((collection) => [Number(collection.id), collection.name]),
-    ),
-    selectionContext: ExportSelectionContext = {
-      collectionNameById,
-      requiredCollectionIdsByShowcaseId,
-      selectedExportCollectionIds,
-      selectedExportShowcaseIds,
-      showcases,
-    },
-    { blockedExportMessage, isExportBlocked } =
-      blockedExportState(selectionContext);
-
-  let handleCollectionToggle = function handleCollectionToggle(
-      collectionId: number,
-      checked: boolean,
-    ) {
-      toggleSelectedId(setSelectedExportCollectionIds, collectionId, checked);
-    },
-    handleShowcaseToggle = function handleShowcaseToggle(
-      showcaseId: number,
-      checked: boolean,
-    ) {
-      applyShowcaseToggle({
-        checked,
+  },
+  // The export half of the Import screen. It owns which collections and
+  // Showcases travel in the archive, the rule that a selected showcase pulls in
+  // The collections it needs, and the confirmed export itself. The screen owns
+  // The error line and the result card.
+  useArchiveExport = function useArchiveExport({
+    collections,
+    showcases,
+    isBusy,
+    busyMessage,
+    exportingArchive,
+    onClearResult,
+    onExported,
+    setError,
+    setExportingArchive,
+  }: UseArchiveExportOptions) {
+    const [selectedExportCollectionIds, setSelectedExportCollectionIds] =
+        useRetainedIds(collections),
+      [selectedExportShowcaseIds, setSelectedExportShowcaseIds] =
+        useRetainedIds(showcases),
+      // The collections each selected showcase needs to work. Selecting a
+      // Showcase auto-selects its collections; deselecting a needed collection
+      // While the showcase stays selected blocks the export below.
+      requiredCollectionIdsByShowcaseId = new Map(
+        showcases.map((showcase) => [
+          Number(showcase.id),
+          showcase.required_collection_ids
+            .map(Number)
+            .filter((id) => Number.isInteger(id) && id > 0),
+        ]),
+      ),
+      collectionNameById = new Map(
+        collections.map((collection) => [
+          Number(collection.id),
+          collection.name,
+        ]),
+      ),
+      selectionContext: ExportSelectionContext = {
+        collectionNameById,
         requiredCollectionIdsByShowcaseId,
-        setSelectedExportCollectionIds,
-        setSelectedExportShowcaseIds,
-        showcaseId,
-      });
-    },
-    runExport = async function runExport() {
-      await runArchiveExport({
-        blockedExportMessage,
-        busyMessage,
-        isBusy,
-        isExportBlocked,
-        onClearResult,
-        onExported,
         selectedExportCollectionIds,
         selectedExportShowcaseIds,
-        setError,
-        setExportingArchive,
-      });
-    };
+        showcases,
+      },
+      { blockedExportMessage, isExportBlocked } =
+        blockedExportState(selectionContext),
+      handleCollectionToggle = function handleCollectionToggle(
+        collectionId: number,
+        checked: boolean,
+      ) {
+        toggleSelectedId(setSelectedExportCollectionIds, collectionId, checked);
+      },
+      handleShowcaseToggle = function handleShowcaseToggle(
+        showcaseId: number,
+        checked: boolean,
+      ) {
+        applyShowcaseToggle({
+          checked,
+          requiredCollectionIdsByShowcaseId,
+          setSelectedExportCollectionIds,
+          setSelectedExportShowcaseIds,
+          showcaseId,
+        });
+      },
+      runExport = async function runExport() {
+        await runArchiveExport({
+          blockedExportMessage,
+          busyMessage,
+          isBusy,
+          isExportBlocked,
+          onClearResult,
+          onExported,
+          selectedExportCollectionIds,
+          selectedExportShowcaseIds,
+          setError,
+          setExportingArchive,
+        });
+      };
 
-  return {
-    blockedExportMessage,
-    exportingArchive,
-    handleCollectionToggle,
-    handleShowcaseToggle,
-    isExportBlocked,
-    runExport,
-    selectedExportCollectionIds,
-    selectedExportShowcaseIds,
-    summary: `${selectedExportCollectionIds.length} of ${collections.length} collections · ${selectedExportShowcaseIds.length} of ${showcases.length} showcases`,
+    return {
+      blockedExportMessage,
+      exportingArchive,
+      handleCollectionToggle,
+      handleShowcaseToggle,
+      isExportBlocked,
+      runExport,
+      selectedExportCollectionIds,
+      selectedExportShowcaseIds,
+      summary: `${selectedExportCollectionIds.length} of ${collections.length} collections · ${selectedExportShowcaseIds.length} of ${showcases.length} showcases`,
+    };
   };
-};
 
 // eslint-disable-next-line import/no-named-export -- Named type export: the module default is its runtime value.
 export type { ArchiveResult };

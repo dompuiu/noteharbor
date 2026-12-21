@@ -1,10 +1,9 @@
 import { describe, expect, test } from "vitest";
 import namedRecordsModule from "../../src/lib/named-records";
 
-let { nextFocusIndex, pageRowCount, placeholderSide, showsEmptyRow } =
-  namedRecordsModule;
-
-const THIRD_RECORD_ID = 3,
+const { nextFocusIndex, pageRowCount, placeholderSide, showsEmptyRow } =
+    namedRecordsModule,
+  THIRD_RECORD_ID = 3,
   SAMPLE_RECORD_IDS = [1, 2, THIRD_RECORD_ID],
   PAGE_SIZE = 10,
   RECORD_COUNT = 30,

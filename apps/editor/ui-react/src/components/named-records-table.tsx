@@ -69,7 +69,32 @@ interface NamedRecordsCursorOptions<T extends NamedRecord> {
   tableWrapRef: RefObject<HTMLDivElement | null>;
 }
 
-let { nextFocusIndex, pageRowCount, placeholderSide, showsEmptyRow } =
+interface NamedRecordsTableGridProps<T extends NamedRecord> {
+  addInputRef: RefObject<HTMLInputElement | null>;
+  canReorder: boolean;
+  drag: ReturnType<typeof useNamedRecordsDrag<T>>;
+  editing: ReturnType<typeof useNamedRecordsEditing<T>>;
+  emptyText: string;
+  extraColumns: NamedRecordsColumn<T>[];
+  focusedId: number | undefined;
+  focusedIdRef: RefObject<number | undefined>;
+  handleRowBlur: (
+    record: T,
+    event: ReactFocusEvent<HTMLTableRowElement>,
+  ) => void;
+  itemLabel: string;
+  loading: boolean;
+  mouseFocusSuppressRef: RefObject<boolean>;
+  records: T[];
+  rowRefs: RefObject<Map<number, HTMLTableRowElement>>;
+  setFocusedId: Dispatch<SetStateAction<number | undefined>>;
+  totalColumnCount: number;
+}
+
+// The line that marks where a dragged row will land. It is a sibling row of
+// The records, which is why a row's drag-leave must not clear a target that
+// Moved onto it.
+const { nextFocusIndex, pageRowCount, placeholderSide, showsEmptyRow } =
     namedRecordsModule,
   { useConfirmation } = confirmDialogModule,
   namedRecordsColumnCount = function namedRecordsColumnCount(
@@ -196,7 +221,7 @@ let { nextFocusIndex, pageRowCount, placeholderSide, showsEmptyRow } =
       event: ReactFocusEvent<HTMLTableRowElement>,
     ) => void;
   } {
-    let focusRow = function focusRow(id: number) {
+    const focusRow = function focusRow(id: number) {
         const element = rowRefs.current.get(id);
 
         if (!element) {
@@ -247,25 +272,24 @@ let { nextFocusIndex, pageRowCount, placeholderSide, showsEmptyRow } =
         if (editingId === record.id) {
           cancelEdit();
         }
-      };
-
-    const handleGlobalKeyDown = useEffectEvent((event: KeyboardEvent) => {
-      handleNamedRecordsKey(event, {
-        anchor: anchorRef.current ?? undefined,
-        clearCursor,
-        confirmOpen,
-        focusRow,
-        focusedId: focusedIdRef.current,
-        isAdding,
-        moveFocus,
-        onAdd: beginAdd,
-        onDelete: (record: T) => void requestDelete(record),
-        onEdit: beginEdit,
-        pageFocus,
-        records,
-        rowFor: (id: number) => rowRefs.current.get(id) ?? undefined,
+      },
+      handleGlobalKeyDown = useEffectEvent((event: KeyboardEvent) => {
+        handleNamedRecordsKey(event, {
+          anchor: anchorRef.current ?? undefined,
+          clearCursor,
+          confirmOpen,
+          focusRow,
+          focusedId: focusedIdRef.current,
+          isAdding,
+          moveFocus,
+          onAdd: beginAdd,
+          onDelete: (record: T) => void requestDelete(record),
+          onEdit: beginEdit,
+          pageFocus,
+          records,
+          rowFor: (id: number) => rowRefs.current.get(id) ?? undefined,
+        });
       });
-    });
 
     useEffect(() => {
       addEventListener("keydown", handleGlobalKeyDown);
@@ -438,34 +462,8 @@ let { nextFocusIndex, pageRowCount, placeholderSide, showsEmptyRow } =
         <NamedRecordsTableBody {...props} />
       </table>
     );
-  };
-
-interface NamedRecordsTableGridProps<T extends NamedRecord> {
-  addInputRef: RefObject<HTMLInputElement | null>;
-  canReorder: boolean;
-  drag: ReturnType<typeof useNamedRecordsDrag<T>>;
-  editing: ReturnType<typeof useNamedRecordsEditing<T>>;
-  emptyText: string;
-  extraColumns: NamedRecordsColumn<T>[];
-  focusedId: number | undefined;
-  focusedIdRef: RefObject<number | undefined>;
-  handleRowBlur: (
-    record: T,
-    event: ReactFocusEvent<HTMLTableRowElement>,
-  ) => void;
-  itemLabel: string;
-  loading: boolean;
-  mouseFocusSuppressRef: RefObject<boolean>;
-  records: T[];
-  rowRefs: RefObject<Map<number, HTMLTableRowElement>>;
-  setFocusedId: Dispatch<SetStateAction<number | undefined>>;
-  totalColumnCount: number;
-}
-
-// The line that marks where a dragged row will land. It is a sibling row of
-// The records, which is why a row's drag-leave must not clear a target that
-// Moved onto it.
-const DropPlaceholder = function DropPlaceholder({
+  },
+  DropPlaceholder = function DropPlaceholder({
     columnCount,
   }: {
     columnCount: number;
@@ -576,68 +574,70 @@ const DropPlaceholder = function DropPlaceholder({
         rowRefs,
       });
 
-      let { handleRowBlur } = useNamedRecordsCursorState({
-        anchorRef,
-        beginAdd,
-        beginEdit,
-        cancelEdit,
-        confirmOpen,
-        editingId,
-        focusedIdRef,
-        isAdding,
-        records,
-        requestDelete,
-        rowRefs,
-        setFocusedId,
-        tableWrapRef,
-      });
+      {
+        const { handleRowBlur } = useNamedRecordsCursorState({
+          anchorRef,
+          beginAdd,
+          beginEdit,
+          cancelEdit,
+          confirmOpen,
+          editingId,
+          focusedIdRef,
+          isAdding,
+          records,
+          requestDelete,
+          rowRefs,
+          setFocusedId,
+          tableWrapRef,
+        });
 
-      return (
-        <section className="named-records" aria-label={ariaLabel}>
-          {dialog}
-          <NamedRecordsToolbar
-            addButtonRef={addButtonRef}
-            busy={saving || Boolean(busyId)}
-            confirmOpen={confirmOpen}
-            isAdding={isAdding}
-            itemLabel={itemLabel}
-            onAdd={beginAdd}
-          />
-
-          <div className="named-records-table-wrap" ref={tableWrapRef}>
-            <span
-              aria-hidden="true"
-              className="table-focus-anchor"
-              ref={anchorRef}
-              tabIndex={-1}
-            />
-            <NamedRecordsTableGrid
-              addInputRef={addInputRef}
-              canReorder={canReorder}
-              drag={drag}
-              editing={editing}
-              emptyText={emptyText}
-              extraColumns={extraColumns}
-              focusedId={focusedId}
-              focusedIdRef={focusedIdRef}
-              handleRowBlur={handleRowBlur}
+        return (
+          <section className="named-records" aria-label={ariaLabel}>
+            {dialog}
+            <NamedRecordsToolbar
+              addButtonRef={addButtonRef}
+              busy={saving || Boolean(busyId)}
+              confirmOpen={confirmOpen}
+              isAdding={isAdding}
               itemLabel={itemLabel}
-              loading={loading}
-              mouseFocusSuppressRef={mouseFocusSuppressRef}
-              records={records}
-              rowRefs={rowRefs}
-              setFocusedId={setFocusedId}
-              totalColumnCount={totalColumnCount}
+              onAdd={beginAdd}
             />
-          </div>
 
-          {Boolean(error) && (
-            <p className="error-text" role="alert">
-              {error}
-            </p>
-          )}
-        </section>
-      );
+            <div className="named-records-table-wrap" ref={tableWrapRef}>
+              <span
+                aria-hidden="true"
+                className="table-focus-anchor"
+                ref={anchorRef}
+                tabIndex={-1}
+              />
+              <NamedRecordsTableGrid
+                addInputRef={addInputRef}
+                canReorder={canReorder}
+                drag={drag}
+                editing={editing}
+                emptyText={emptyText}
+                extraColumns={extraColumns}
+                focusedId={focusedId}
+                focusedIdRef={focusedIdRef}
+                handleRowBlur={handleRowBlur}
+                itemLabel={itemLabel}
+                loading={loading}
+                mouseFocusSuppressRef={mouseFocusSuppressRef}
+                records={records}
+                rowRefs={rowRefs}
+                setFocusedId={setFocusedId}
+                totalColumnCount={totalColumnCount}
+              />
+            </div>
+
+            {Boolean(error) && (
+              <p className="error-text" role="alert">
+                {error}
+              </p>
+            )}
+          </section>
+        );
+      }
     }
   };
 

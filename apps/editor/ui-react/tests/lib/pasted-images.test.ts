@@ -1,13 +1,12 @@
 import { describe, expect, test, vi } from "vitest";
 import pastedImagesModule from "../../src/lib/pasted-images";
 
-let {
-  normalizePastedImageFile,
-  pastedFileNameToJpeg,
-  shouldConvertPastedImage,
-} = pastedImagesModule;
-
-const SOURCE_BITMAP_WIDTH = 10,
+const {
+    normalizePastedImageFile,
+    pastedFileNameToJpeg,
+    shouldConvertPastedImage,
+  } = pastedImagesModule,
+  SOURCE_BITMAP_WIDTH = 10,
   SOURCE_BITMAP_HEIGHT = 8,
   convertPngBitmap = async function convertPngBitmap() {
     const png = new File(["png-bytes-0123456789"], "image.png", {

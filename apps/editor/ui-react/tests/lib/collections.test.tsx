@@ -19,16 +19,16 @@ vi.mock("../../src/lib/api", () => ({
 
 // A tiny consumer that surfaces the context controls so tests can drive them
 // And read back the state the provider hands out.
-let { CollectionsProvider, useCollections } = collectionsModule,
+let context: ReturnType<typeof useCollections> & {
+  setDefaultCollection?: unknown;
+};
+
+const { CollectionsProvider, useCollections } = collectionsModule,
   { createCollection, deleteCollection, getCollections, renameCollection } =
     apiModule,
   { makeCollection } = fixturesModule,
   { reportConnectionFailure } = connectionModule,
-  context: ReturnType<typeof useCollections> & {
-    setDefaultCollection?: unknown;
-  };
-
-const LANDED_NOTE_COUNT = 5,
+  LANDED_NOTE_COUNT = 5,
   UNKNOWN_COLLECTION_ID = 99,
   Probe = function Probe() {
     const value = useCollections();

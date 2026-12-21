@@ -8,7 +8,7 @@ import fixturesModule from "../support/fixtures";
 import runWithSetupModule from "../support/run-with-setup";
 import userEvent from "@testing-library/user-event";
 
-let { makeCollection, makeNote } = fixturesModule,
+const { makeCollection, makeNote } = fixturesModule,
   { getNotes, getTags } = apiModule,
   setupTest = function setupTest(): void {
     localStorage.clear();
@@ -25,9 +25,8 @@ let { makeCollection, makeNote } = fixturesModule,
       y: 0,
     });
     vi.mocked(getTags).mockResolvedValue({ tags: [] });
-  };
-
-const ROW_HEIGHT = 43,
+  },
+  ROW_HEIGHT = 43,
   THIRD_NOTE_ID = 3,
   FOURTH_NOTE_ID = 4,
   note = function note(id: number, fields: Partial<Note>): Note {

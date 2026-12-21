@@ -22,7 +22,10 @@ interface ShowcaseFilterRailProps {
   onOpenPresentation: () => void;
 }
 
-let { CARD_FILTERS } = showcaseScreenModule,
+// The view rail belongs to every Showcase: the card filter chips, the one
+// Ownership reading for the level, and the layout, photo size and slideshow
+// Controls.
+const { CARD_FILTERS } = showcaseScreenModule,
   ShowcaseFilterChip = function ShowcaseFilterChip({
     active,
     count,
@@ -85,85 +88,81 @@ let { CARD_FILTERS } = showcaseScreenModule,
         )}
       </span>
     );
-  };
+  },
+  ShowcaseFilterRail = function ShowcaseFilterRail({
+    cardFilter,
+    catalogLayout,
+    levelTotals,
+    meterAria,
+    ownedPercent,
+    photoSize,
+    slideshowReady,
+    slideshowTitle,
+    onChangeCardFilter,
+    onChangeCatalogLayout,
+    onChangePhotoSize,
+    onFocusFirstCard,
+    onOpenPresentation,
+  }: ShowcaseFilterRailProps) {
+    return (
+      <div className="showcase-filter-bar">
+        <div
+          aria-label="Card filters"
+          className="showcase-filter-chips"
+          role="group"
+        >
+          {CARD_FILTERS.map((filter) => {
+            let count;
+            if (filter.value === "all") {
+              count = levelTotals.total;
+            } else {
+              count = levelTotals[filter.value];
+            }
 
-// The view rail belongs to every Showcase: the card filter chips, the one
-// Ownership reading for the level, and the layout, photo size and slideshow
-// Controls.
-const ShowcaseFilterRail = function ShowcaseFilterRail({
-  cardFilter,
-  catalogLayout,
-  levelTotals,
-  meterAria,
-  ownedPercent,
-  photoSize,
-  slideshowReady,
-  slideshowTitle,
-  onChangeCardFilter,
-  onChangeCatalogLayout,
-  onChangePhotoSize,
-  onFocusFirstCard,
-  onOpenPresentation,
-}: ShowcaseFilterRailProps) {
-  return (
-    <div className="showcase-filter-bar">
-      <div
-        aria-label="Card filters"
-        className="showcase-filter-chips"
-        role="group"
-      >
-        {CARD_FILTERS.map((filter) => {
-          let count;
-          if (filter.value === "all") {
-            count = levelTotals.total;
-          } else {
-            count = levelTotals[filter.value];
-          }
-
-          return (
-            <ShowcaseFilterChip
-              active={cardFilter === filter.value}
-              count={count}
-              filter={filter}
-              key={filter.value}
-              onChange={onChangeCardFilter}
-            />
-          );
-        })}
-      </div>
-      {/* The one ownership reading for the level: the chips carry the state
+            return (
+              <ShowcaseFilterChip
+                active={cardFilter === filter.value}
+                count={count}
+                filter={filter}
+                key={filter.value}
+                onChange={onChangeCardFilter}
+              />
+            );
+          })}
+        </div>
+        {/* The one ownership reading for the level: the chips carry the state
           counts, so the rail adds the owned share and the meter's fill. The
           words come before the bar, so the reading needs no hover and no
           legend. The meter keeps its slot on an empty level so the trailing
           controls never move. */}
-      <ShowcaseOwnershipProgress
-        levelTotals={levelTotals}
-        meterAria={meterAria}
-        ownedPercent={ownedPercent}
-      />
-      <div className="showcase-filter-actions">
-        <ShowcaseLayoutControl
-          onArrowDown={onFocusFirstCard}
-          onChange={onChangeCatalogLayout}
-          value={catalogLayout}
+        <ShowcaseOwnershipProgress
+          levelTotals={levelTotals}
+          meterAria={meterAria}
+          ownedPercent={ownedPercent}
         />
-        <ShowcasePhotoSizeControl
-          onArrowDown={onFocusFirstCard}
-          onChange={onChangePhotoSize}
-          value={photoSize}
-        />
-        <button
-          className="button"
-          disabled={!slideshowReady}
-          onClick={onOpenPresentation}
-          title={slideshowTitle}
-          type="button"
-        >
-          Slideshow
-        </button>
+        <div className="showcase-filter-actions">
+          <ShowcaseLayoutControl
+            onArrowDown={onFocusFirstCard}
+            onChange={onChangeCatalogLayout}
+            value={catalogLayout}
+          />
+          <ShowcasePhotoSizeControl
+            onArrowDown={onFocusFirstCard}
+            onChange={onChangePhotoSize}
+            value={photoSize}
+          />
+          <button
+            className="button"
+            disabled={!slideshowReady}
+            onClick={onOpenPresentation}
+            title={slideshowTitle}
+            type="button"
+          >
+            Slideshow
+          </button>
+        </div>
       </div>
-    </div>
-  );
-};
+    );
+  };
 
 export default ShowcaseFilterRail;

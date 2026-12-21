@@ -131,7 +131,7 @@ interface RenderAnchoredPanelArgs {
   role: "dialog" | "menu";
 }
 
-let focusOpenedPanel = function focusOpenedPanel(
+const focusOpenedPanel = function focusOpenedPanel(
     initialFocus: AnchoredPopoverProps["initialFocus"],
     panel: HTMLDivElement,
   ): void {
@@ -375,81 +375,80 @@ let focusOpenedPanel = function focusOpenedPanel(
       return panelId;
     }
     return undefined;
-  };
-
-const AnchoredPopover = forwardRef<AnchoredPopoverHandle, AnchoredPopoverProps>(
-  function AnchoredPopover(
-    {
-      align = "start",
-      children,
-      className,
-      closeOnRouteChange = false,
-      initialFocus,
-      panelLabel,
-      onKeyDown,
-      renderTrigger,
-      revealOnOpen = false,
-      role = "dialog",
-    }: AnchoredPopoverProps,
-    ref,
-  ) {
-    const { buttonRef, menuRef, open, openPopover, position, setOpen } =
-        useAnchoredPopover({ align, closeOnRouteChange, revealOnOpen }),
-      panelId = useId(),
-      triggerId = useId(),
-      // The callbacks are read when the panel opens, not when it renders, so a
-      // Caller can pass a fresh arrow function without re-running the focus move
-      // On every render.
-      { panelKeyDownRef } = useAnchoredPopoverFocus({
-        initialFocus,
-        menuRef,
-        onKeyDown,
-        open,
-      }),
-      handlers = createAnchoredPopoverHandlers({
-        buttonRef,
-        menuRef,
-        open,
-        openPopover,
-        panelKeyDownRef,
-        setOpen,
-        triggerId,
-      }),
-      content = renderAnchoredPanel({
+  },
+  AnchoredPopover = forwardRef<AnchoredPopoverHandle, AnchoredPopoverProps>(
+    function AnchoredPopover(
+      {
+        align = "start",
         children,
         className,
-        closePanel: handlers.closePanel,
-        menuRef,
-        onBlur: handlers.handlePanelBlur,
-        onKeyDown: handlers.handlePanelKeyDown,
-        open,
-        panelId,
+        closeOnRouteChange = false,
+        initialFocus,
         panelLabel,
-        position,
-        role,
-      });
-
-    useImperativeHandle(ref, () => ({ open: openPopover }), [openPopover]);
-
-    return (
-      <>
-        {renderTrigger({
+        onKeyDown,
+        renderTrigger,
+        revealOnOpen = false,
+        role = "dialog",
+      }: AnchoredPopoverProps,
+      ref,
+    ) {
+      const { buttonRef, menuRef, open, openPopover, position, setOpen } =
+          useAnchoredPopover({ align, closeOnRouteChange, revealOnOpen }),
+        panelId = useId(),
+        triggerId = useId(),
+        // The callbacks are read when the panel opens, not when it renders, so a
+        // Caller can pass a fresh arrow function without re-running the focus move
+        // On every render.
+        { panelKeyDownRef } = useAnchoredPopoverFocus({
+          initialFocus,
+          menuRef,
+          onKeyDown,
           open,
-          triggerProps: {
-            "aria-controls": triggerControlsId(open, panelId),
-            "aria-expanded": open,
-            "aria-haspopup": role,
-            id: triggerId,
-            onBlur: handlers.handleTriggerBlur,
-            onClick: handlers.toggle,
-            onKeyDown: handlers.handleTriggerKeyDown,
-            ref: buttonRef,
-          },
-        })}
-        {content}
-      </>
-    );
-  },
-);
+        }),
+        handlers = createAnchoredPopoverHandlers({
+          buttonRef,
+          menuRef,
+          open,
+          openPopover,
+          panelKeyDownRef,
+          setOpen,
+          triggerId,
+        }),
+        content = renderAnchoredPanel({
+          children,
+          className,
+          closePanel: handlers.closePanel,
+          menuRef,
+          onBlur: handlers.handlePanelBlur,
+          onKeyDown: handlers.handlePanelKeyDown,
+          open,
+          panelId,
+          panelLabel,
+          position,
+          role,
+        });
+
+      useImperativeHandle(ref, () => ({ open: openPopover }), [openPopover]);
+
+      return (
+        <>
+          {renderTrigger({
+            open,
+            triggerProps: {
+              "aria-controls": triggerControlsId(open, panelId),
+              "aria-expanded": open,
+              "aria-haspopup": role,
+              id: triggerId,
+              onBlur: handlers.handleTriggerBlur,
+              onClick: handlers.toggle,
+              onKeyDown: handlers.handleTriggerKeyDown,
+              ref: buttonRef,
+            },
+          })}
+          {content}
+        </>
+      );
+    },
+  );
 
 export default AnchoredPopover;

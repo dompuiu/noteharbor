@@ -444,14 +444,14 @@ const HTTP_OK = 200,
   createCollection = async function createCollection(
     name?: string,
   ): Promise<CollectionPayload> {
-    let response, bodyValue;
+    let bodyValue;
 
     if (name) {
       bodyValue = { name };
     } else {
       bodyValue = {};
     }
-    response = await request("/api/collections", {
+    const response = await request("/api/collections", {
       body: JSON.stringify(bodyValue),
       headers,
       method: "POST",
@@ -837,14 +837,14 @@ const HTTP_OK = 200,
   createShowcase = async function createShowcase(
     name?: string,
   ): Promise<ShowcasePayload> {
-    let response, bodyValue;
+    let bodyValue;
 
     if (name) {
       bodyValue = { name };
     } else {
       bodyValue = {};
     }
-    response = await request("/api/showcases", {
+    const response = await request("/api/showcases", {
       body: JSON.stringify(bodyValue),
       headers,
       method: "POST",

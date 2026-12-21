@@ -3,8 +3,6 @@ import path from "node:path";
 import { readFileSync } from "node:fs";
 import stylesSourceModule from "./support/styles-source";
 
-let { STYLE_FILES, styles } = stylesSourceModule;
-
 // `jsdom` cannot resolve `:hover` from a stylesheet, so the hover rule is
 // Pinned here as a static contract over the source instead of a rendered
 // Assertion.
@@ -18,7 +16,8 @@ interface MatchGroupExpectation {
   patterns?: RegExp[];
 }
 
-const findAtRuleEnd = function findAtRuleEnd(
+const { STYLE_FILES, styles } = stylesSourceModule,
+  findAtRuleEnd = function findAtRuleEnd(
     source: string,
     start: number,
   ): number | undefined {
@@ -49,13 +48,15 @@ const findAtRuleEnd = function findAtRuleEnd(
       return undefined;
     }
 
-    let end = findAtRuleEnd(source, start);
+    {
+      const end = findAtRuleEnd(source, start);
 
-    if (end == undefined) {
-      return undefined;
+      if (end == undefined) {
+        return undefined;
+      }
+
+      return source.slice(start, end + 1);
     }
-
-    return source.slice(start, end + 1);
   },
   requireMatch = function requireMatch(
     source: string,
@@ -139,12 +140,14 @@ const findAtRuleEnd = function findAtRuleEnd(
       throw new Error(`Expected ${property} on the rule`);
     }
 
-    let [top, right = top, bottom = top, left = right] = value
-      .trim()
-      .split(/\s+/)
-      .map((part) => Number(/-?\d+(?:\.\d+)?/.exec(part)?.[0]));
+    {
+      const [top, right = top, bottom = top, left = right] = value
+        .trim()
+        .split(/\s+/)
+        .map((part) => Number(/-?\d+(?:\.\d+)?/.exec(part)?.[0]));
 
-    return [top, right, bottom, left];
+      return [top, right, bottom, left];
+    }
   },
   expectScrollingBodyReservesRing = function expectScrollingBodyReservesRing(
     selector: string,
@@ -163,18 +166,20 @@ const findAtRuleEnd = function findAtRuleEnd(
     expect(body, selector).not.toBeNull();
     expect(body[1], selector).toMatch(/overflow-y:\s*auto/);
 
-    let padding = boxSides(body[1], "padding"),
-      margin = boxSides(body[1], "margin");
-    for (const value of padding) {
-      expect(value, `${selector} padding`).toBeGreaterThanOrEqual(
-        outline + offset,
+    {
+      const padding = boxSides(body[1], "padding"),
+        margin = boxSides(body[1], "margin");
+      for (const value of padding) {
+        expect(value, `${selector} padding`).toBeGreaterThanOrEqual(
+          outline + offset,
+        );
+      }
+
+      // The negative margin cancels the padding, so nothing moves.
+      expect(margin, `${selector} margin`).toStrictEqual(
+        padding.map((value) => -value),
       );
     }
-
-    // The negative margin cancels the padding, so nothing moves.
-    expect(margin, `${selector} margin`).toStrictEqual(
-      padding.map((value) => -value),
-    );
   },
   roomPalette = function roomPalette() {
     return requireMatch(

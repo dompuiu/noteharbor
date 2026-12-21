@@ -9,9 +9,6 @@ import assignLocation from "../../src/lib/navigation";
 import fixturesModule from "../support/fixtures";
 import runWithSetupModule from "../support/run-with-setup";
 
-let { exportArchive, getOperationStatus, importArchive } = apiModule,
-  { makeCollection, makeShowcase } = fixturesModule;
-
 vi.mock("../../src/lib/api", () => ({
   default: {
     clearAppData: vi.fn(),
@@ -25,7 +22,9 @@ vi.mock("../../src/lib/navigation", () => ({
   default: vi.fn(),
 }));
 
-const EXPORTED_SHOWCASE_ID = 10,
+const { exportArchive, getOperationStatus, importArchive } = apiModule,
+  { makeCollection, makeShowcase } = fixturesModule,
+  EXPORTED_SHOWCASE_ID = 10,
   collections = [
     makeCollection({ id: 1, name: "Default" }),
     makeCollection({ id: 2, name: "Extras" }),

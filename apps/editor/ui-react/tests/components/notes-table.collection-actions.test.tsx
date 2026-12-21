@@ -8,7 +8,15 @@ import fixturesModule from "../support/fixtures";
 import runWithSetupModule from "../support/run-with-setup";
 import userEvent from "@testing-library/user-event";
 
-let { makeCollection, makeNote } = fixturesModule,
+vi.mock("../../src/lib/api", () => ({
+  default: {
+    deleteNote: vi.fn(),
+    getNotes: vi.fn(),
+    reorderNotes: vi.fn(),
+  },
+}));
+
+const { makeCollection, makeNote } = fixturesModule,
   { getNotes } = apiModule,
   setupTest = function setupTest(): void {
     vi.clearAllMocks();
@@ -30,17 +38,8 @@ let { makeCollection, makeNote } = fixturesModule,
     vi.mocked(getNotes).mockResolvedValue({
       notes: [note(1, "AAAA"), note(2, "BBBB")],
     });
-  };
-
-vi.mock("../../src/lib/api", () => ({
-  default: {
-    deleteNote: vi.fn(),
-    getNotes: vi.fn(),
-    reorderNotes: vi.fn(),
   },
-}));
-
-const ROW_HEIGHT = 43,
+  ROW_HEIGHT = 43,
   note = function note(
     id: number,
     denomination: string,
@@ -128,7 +127,7 @@ const ROW_HEIGHT = 43,
   beginSavingRename = async function beginSavingRename(
     user: ReturnType<typeof userEvent.setup>,
   ): Promise<{ finish: () => void }> {
-    let finishRename: (() => void) | undefined, field: HTMLElement;
+    let finishRename: (() => void) | undefined;
     const onRenameCollection = vi.fn(
       (_name: string) =>
         new Promise<void>((resolve) => {
@@ -138,20 +137,22 @@ const ROW_HEIGHT = 43,
 
     renderTable({ onRenameCollection });
     await clickRenameCollection(user);
-    field = collectionNameField();
-    await user.clear(field);
-    await user.type(field, "Renamed{Enter}");
-    await waitFor(() =>
-      expect(onRenameCollection).toHaveBeenCalledWith("Renamed"),
-    );
-    return {
-      finish: () => {
-        if (!finishRename) {
-          throw new Error("rename never started");
-        }
-        finishRename();
-      },
-    };
+    {
+      const field = collectionNameField();
+      await user.clear(field);
+      await user.type(field, "Renamed{Enter}");
+      await waitFor(() =>
+        expect(onRenameCollection).toHaveBeenCalledWith("Renamed"),
+      );
+      return {
+        finish: () => {
+          if (!finishRename) {
+            throw new Error("rename never started");
+          }
+          finishRename();
+        },
+      };
+    }
   },
   expectRejectedRename = async function expectRejectedRename(
     user: ReturnType<typeof userEvent.setup>,

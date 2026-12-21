@@ -2,15 +2,14 @@ import { describe, expect, test } from "vitest";
 import lastVisitedRouteModule from "../../src/lib/last-visited-route";
 import runWithSetupModule from "../support/run-with-setup";
 
-let {
-  LAST_VISITED_ROUTE_STORAGE_KEY,
-  normalizeLastVisitedRoute,
-  readStoredLastVisitedRoute,
-  routeFromLocation,
-  writeStoredLastVisitedRoute,
-} = lastVisitedRouteModule;
-
-const OVERSIZED_ROUTE_LENGTH = 3000,
+const {
+    LAST_VISITED_ROUTE_STORAGE_KEY,
+    normalizeLastVisitedRoute,
+    readStoredLastVisitedRoute,
+    routeFromLocation,
+    writeStoredLastVisitedRoute,
+  } = lastVisitedRouteModule,
+  OVERSIZED_ROUTE_LENGTH = 3000,
   expectNormalizedRoutes = function expectNormalizedRoutes(
     cases: [string | undefined, string | undefined][],
   ): void {

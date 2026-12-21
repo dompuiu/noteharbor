@@ -15,21 +15,6 @@ import sidebarPinModule from "../../src/lib/sidebar-pin";
 import toastModule from "../../src/components/toast";
 import userEvent from "@testing-library/user-event";
 
-let { CATALOG_ROUTES, DEFAULT_DESTINATION, SHOWCASE_ROUTES } = routesModule,
-  { CollectionsProvider, useCollections } = collectionsModule,
-  {
-    createCollection,
-    createShowcase,
-    getCollections,
-    getShowcases,
-    reorderCollections,
-    reorderShowcases,
-  } = apiModule,
-  { makeCollection, makeShowcase } = fixturesModule,
-  { ShowcasesProvider } = showcasesModule,
-  { ToastProvider } = toastModule,
-  { sidebarPinStorageKey } = sidebarPinModule;
-
 vi.mock("../../src/lib/api", () => ({
   default: {
     createCollection: vi.fn(),
@@ -47,7 +32,21 @@ vi.mock("../../src/lib/api", () => ({
 // Import / Export, plus one link per loaded showcase. The `+ New collection`
 // And `+ New showcase` rows are buttons, not links, so they are asserted
 // Separately.
-const EDITED_NOTE_ID = 7,
+const { CATALOG_ROUTES, DEFAULT_DESTINATION, SHOWCASE_ROUTES } = routesModule,
+  { CollectionsProvider, useCollections } = collectionsModule,
+  {
+    createCollection,
+    createShowcase,
+    getCollections,
+    getShowcases,
+    reorderCollections,
+    reorderShowcases,
+  } = apiModule,
+  { makeCollection, makeShowcase } = fixturesModule,
+  { ShowcasesProvider } = showcasesModule,
+  { ToastProvider } = toastModule,
+  { sidebarPinStorageKey } = sidebarPinModule,
+  EDITED_NOTE_ID = 7,
   CREATED_SHOWCASE_ID = 9,
   LANDED_NOTE_COUNT = 12,
   REORDERABLE_ROW_COUNT = 4,
@@ -1473,19 +1472,19 @@ describe("sidebar collapsed identity", () => {
       // A screen that owns a collection's notes reports its landed count back
       // Through the provider; the rail must repaint from that one row rather than
       // Keep the boot-time number.
-      let CountWriter = function CountWriter() {
-        const { setCollectionNoteCount } = useCollections();
-        return (
-          <button
-            onClick={() => setCollectionNoteCount(1, LANDED_NOTE_COUNT)}
-            type="button"
-          >
-            Report count
-          </button>
-        );
-      };
+      const CountWriter = function CountWriter() {
+          const { setCollectionNoteCount } = useCollections();
+          return (
+            <button
+              onClick={() => setCollectionNoteCount(1, LANDED_NOTE_COUNT)}
+              type="button"
+            >
+              Report count
+            </button>
+          );
+        },
+        user = userEvent.setup();
 
-      const user = userEvent.setup();
       render(
         <MemoryRouter initialEntries={[CATALOG_ROUTES.collection(1)]}>
           <SidebarProviders>

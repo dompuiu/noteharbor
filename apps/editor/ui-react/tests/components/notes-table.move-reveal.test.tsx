@@ -8,9 +8,6 @@ import fixturesModule from "../support/fixtures";
 import runWithSetupModule from "../support/run-with-setup";
 import userEvent from "@testing-library/user-event";
 
-let { makeCollection, makeNote } = fixturesModule,
-  { getNotes, moveNotes } = apiModule;
-
 // Layout numbers shared by the hoisted virtualizer mock and the assertions.
 const {
   rowHeight,
@@ -52,7 +49,9 @@ vi.mock("../../src/lib/api", () => ({
 }));
 
 {
-  const collections = [
+  const { makeCollection, makeNote } = fixturesModule,
+    { getNotes, moveNotes } = apiModule,
+    collections = [
       makeCollection({ id: 1, name: "Test" }),
       makeCollection({ id: 2, name: "Other" }),
     ],
@@ -117,15 +116,7 @@ vi.mock("../../src/lib/api", () => ({
           return { notes: moving };
         },
       );
-    };
-
-  class FakeResizeObserver {
-    observe() {}
-    unobserve() {}
-    disconnect() {}
-  }
-
-  let notesByCollection: Record<number, Note[]>,
+    },
     note = function note(
       id: number,
       collectionId: number,
@@ -211,12 +202,14 @@ vi.mock("../../src/lib/api", () => ({
       async function renderTableWithSourceMetrics() {
         const { container } = renderTable();
         await screen.findByText("NOTE-1");
-        let sourceScroller = scrollerFor(container);
-        setScrollMetrics(
-          sourceScroller,
-          notesByCollection[1].length * rowHeight,
-        );
-        return container;
+        {
+          const sourceScroller = scrollerFor(container);
+          setScrollMetrics(
+            sourceScroller,
+            notesByCollection[1].length * rowHeight,
+          );
+          return container;
+        }
       },
     moveSelectedNotesToOtherCollection =
       async function moveSelectedNotesToOtherCollection(
@@ -254,7 +247,7 @@ vi.mock("../../src/lib/api", () => ({
     ) {
       await screen.findByText("NOTE-101");
 
-      let destinationScroller = scrollerFor(container);
+      const destinationScroller = scrollerFor(container);
       await waitFor(() => {
         expect(destinationScroller.scrollTop).toBeGreaterThan(0);
       });
@@ -265,12 +258,21 @@ vi.mock("../../src/lib/api", () => ({
     waitForMovedRowFocus = async function waitForMovedRowFocus(
       noteText: string,
     ) {
-      const movedText = await screen.findByText(noteText);
-      let movedRow = movedText.closest("tr");
+      const movedText = await screen.findByText(noteText),
+        movedRow = movedText.closest("tr");
+
       await waitFor(() => {
         expect(document.activeElement).toBe(movedRow);
       });
     };
+
+  class FakeResizeObserver {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  }
+
+  let notesByCollection: Record<number, Note[]>;
 
   describe("arriving in the destination collection after a move", () => {
     test("the moved notes are scrolled into view and the first one takes focus", async () => {

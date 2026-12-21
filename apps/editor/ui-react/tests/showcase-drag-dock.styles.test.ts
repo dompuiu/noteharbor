@@ -1,13 +1,11 @@
 import { describe, expect, test } from "vitest";
 import stylesSourceModule from "./support/styles-source";
 
-const { styles } = stylesSourceModule;
-
-// `jsdom` cannot place a fixed element over a scrolling canvas, so the drag
-// Dock's contract is pinned over the stylesheet source: it floats, it never
-// Joins the flow, and only its chips take the pointer.
-
-let scanBlock = function scanBlock(start: number): string {
+const { styles } = stylesSourceModule,
+  // `jsdom` cannot place a fixed element over a scrolling canvas, so the drag
+  // Dock's contract is pinned over the stylesheet source: it floats, it never
+  // Joins the flow, and only its chips take the pointer.
+  scanBlock = function scanBlock(start: number): string {
     let depth = 0;
 
     for (

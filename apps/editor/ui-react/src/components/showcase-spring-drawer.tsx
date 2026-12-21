@@ -2,8 +2,6 @@ import type { DragEvent as ReactDragEvent } from "react";
 import type { ShowcaseNode } from "../types/domain";
 import showcaseTreeModule from "../lib/showcase-tree";
 
-let { showcaseNodeLabel, showcaseNodeTypeLabel } = showcaseTreeModule;
-
 type DrawerPlacement = "before" | "after" | "into";
 
 interface DrawerTarget {
@@ -113,7 +111,8 @@ interface SpringIntoControlProps {
   ) => void;
 }
 
-const isDrawerEmptyTarget = function isDrawerEmptyTarget(
+const { showcaseNodeLabel, showcaseNodeTypeLabel } = showcaseTreeModule,
+  isDrawerEmptyTarget = function isDrawerEmptyTarget(
     empty: boolean,
     drawerTarget: DrawerTarget | undefined,
     parentId: number,

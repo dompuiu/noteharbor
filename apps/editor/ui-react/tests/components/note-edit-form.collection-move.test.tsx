@@ -10,18 +10,6 @@ import fixturesModule from "../support/fixtures";
 import runWithSetupModule from "../support/run-with-setup";
 import selectFieldModule from "../support/select-field";
 
-let { chooseSelectOption } = selectFieldModule,
-  { makeNote } = fixturesModule,
-  {
-    createNote,
-    getNote,
-    getNotes,
-    getTags,
-    moveNote,
-    reorderNotes,
-    updateNote,
-  } = apiModule;
-
 const { setCollectionNoteCount, INCREMENTED_DESTINATION_COUNT } = vi.hoisted(
   () => ({
     INCREMENTED_DESTINATION_COUNT: 3,
@@ -55,7 +43,18 @@ vi.mock("../../src/lib/collections", () => ({
 }));
 
 {
-  const noteOne = makeNote({
+  const { chooseSelectOption } = selectFieldModule,
+    { makeNote } = fixturesModule,
+    {
+      createNote,
+      getNote,
+      getNotes,
+      getTags,
+      moveNote,
+      reorderNotes,
+      updateNote,
+    } = apiModule,
+    noteOne = makeNote({
       collection_id: 1,
       denomination: "AAAA",
       display_order: 1,
@@ -95,9 +94,8 @@ vi.mock("../../src/lib/collections", () => ({
           id,
         })),
       }));
-    };
-
-  let LocationProbe = function LocationProbe() {
+    },
+    LocationProbe = function LocationProbe() {
       const location = useLocation();
       return (
         <div data-testid="route">

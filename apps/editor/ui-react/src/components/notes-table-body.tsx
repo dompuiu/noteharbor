@@ -158,7 +158,7 @@ interface NotesTableBodyProps {
 
 // The card's own body: one card in every state, so the rail and the
 // Collection's name stay mounted while the rows load or fail.
-let { TableLoadErrorBody, TableLoadingBody } = tableLoadBodiesModule,
+const { TableLoadErrorBody, TableLoadingBody } = tableLoadBodiesModule,
   { defaultSortKey, getTableColumn } = tableColumnsModule,
   { ToastHost } = toastModule,
   TableCardBody = function TableCardBody({
@@ -298,159 +298,162 @@ let { TableLoadErrorBody, TableLoadingBody } = tableLoadBodiesModule,
     }
 
     return "notes";
-  };
+  },
+  // The screen's body under the overlays: the card's errors, the Move dialog,
+  // The bulk panels, the collection heading and the one table view. The screen
+  // Owns the state; this file owns the arrangement.
+  NotesTableBody = function NotesTableBody({
+    actionError,
+    bulk,
+    collectionsError,
+    container,
+    handlers,
+    heading,
+    inert,
+    localToastRef,
+    move,
+    panels,
+    showLocalToastHost,
+    table,
+  }: NotesTableBodyProps) {
+    const loadingNotes = container.loading || container.loadingCollections,
+      cardBody = tableCardBodyFor(container, loadingNotes),
+      cardClassName = resolveCardClassName(loadingNotes, container.loadError),
+      tagNames = collectTagNames(container.notes),
+      sortLabel = resolveSortLabel(table.sortKey),
+      sortWord = resolveSortWord(table.sortDirection),
+      emptyView = table.rowsCount === 0 && table.rows.length === 0,
+      canResetView =
+        container.hasActiveFilters ||
+        table.sortKey !== defaultSortKey ||
+        table.sortDirection !== "asc" ||
+        table.selectedIdSet.size > 0,
+      emptyContent = renderEmptyContent(table.rowsCount, container),
+      resolvedBulkBar = renderBulkBar(bulk, panels),
+      resolvedFooterSummary = resolveFooterSummary(container.notesCount);
 
-// The screen's body under the overlays: the card's errors, the Move dialog,
-// The bulk panels, the collection heading and the one table view. The screen
-// Owns the state; this file owns the arrangement.
-const NotesTableBody = function NotesTableBody({
-  actionError,
-  bulk,
-  collectionsError,
-  container,
-  handlers,
-  heading,
-  inert,
-  localToastRef,
-  move,
-  panels,
-  showLocalToastHost,
-  table,
-}: NotesTableBodyProps) {
-  const loadingNotes = container.loading || container.loadingCollections,
-    cardBody = tableCardBodyFor(container, loadingNotes),
-    cardClassName = resolveCardClassName(loadingNotes, container.loadError),
-    tagNames = collectTagNames(container.notes),
-    sortLabel = resolveSortLabel(table.sortKey),
-    sortWord = resolveSortWord(table.sortDirection),
-    emptyView = table.rowsCount === 0 && table.rows.length === 0,
-    canResetView =
-      container.hasActiveFilters ||
-      table.sortKey !== defaultSortKey ||
-      table.sortDirection !== "asc" ||
-      table.selectedIdSet.size > 0,
-    emptyContent = renderEmptyContent(table.rowsCount, container),
-    resolvedBulkBar = renderBulkBar(bulk, panels),
-    resolvedFooterSummary = resolveFooterSummary(container.notesCount);
-
-  return (
-    <div className="screen-body" inert={inert}>
-      {Boolean(collectionsError) && (
-        <p className="error-text" role="alert">
-          {collectionsError}
-        </p>
-      )}
-      {Boolean(actionError) && (
-        <p className="error-text" role="alert">
-          {actionError}
-        </p>
-      )}
-      {Boolean(showLocalToastHost) && <ToastHost toastRef={localToastRef} />}
-
-      {move && move.currentCollectionId != undefined && (
-        <MoveNotesDialog
-          collections={move.collections}
-          currentCollectionId={move.currentCollectionId}
-          noteIds={move.noteIds}
-          onClose={move.onClose}
-          onMoved={move.onMoved}
-          onStayed={move.onStayed}
-        />
-      )}
-
-      {Boolean(panels.ownershipOpen && panels.selectedNotes.length > 0) && (
-        <BulkOwnershipPanel
-          anchorRef={panels.bulkBarRef}
-          error={panels.ownershipError}
-          notes={panels.selectedNotes}
-          onApply={panels.onApplyOwnership}
-          onClose={panels.onCloseOwnership}
-          saving={panels.ownershipSaving}
-        />
-      )}
-
-      {Boolean(panels.tagsOpen && panels.selectedNotes.length > 0) && (
-        <BulkTagPanel
-          anchorRef={panels.bulkBarRef}
-          error={panels.tagsError}
-          notes={panels.selectedNotes}
-          onApply={panels.onApplyTags}
-          onClearAll={panels.onClearAllTags}
-          onClose={panels.onCloseTags}
-          saving={panels.tagsSaving}
-          vocabulary={panels.tagVocabulary}
-          vocabularyError={panels.tagVocabularyError}
-          vocabularyLoading={panels.tagVocabularyLoading}
-        />
-      )}
-
-      <CollectionHeading {...heading} />
-
-      <NotesTableView
-        body={cardBody}
-        cardClassName={cardClassName}
-        bulkBar={resolvedBulkBar}
-        canResetView={canResetView}
-        columns={table.columns}
-        emptyContent={emptyContent}
-        emptyView={emptyView}
-        filterBar={{
-          conditions: table.conditions,
-          hasRows: table.rows.length > 0,
-          onConditionsChange: table.onConditionsChange,
-          searchColumns: table.searchColumns,
-          tagNames,
-        }}
-        filterBarRef={table.filterBarRef}
-        focusAnchorRef={table.focusAnchorRef}
-        footerAnnouncer={
-          <p aria-atomic="true" aria-live="polite" className="table-announcer">
-            {table.reorderAnnouncement}
+    return (
+      <div className="screen-body" inert={inert}>
+        {Boolean(collectionsError) && (
+          <p className="error-text" role="alert">
+            {collectionsError}
           </p>
-        }
-        footerHint={table.footerHint}
-        footerSummary={
-          <>
-            Showing {table.rows.length} of {container.notesCount}{" "}
-            {resolvedFooterSummary} · sorted by {sortLabel} {sortWord}
-            {table.findStatus}
-            {table.selectedIdSet.size > 0 &&
-              ` · ${table.selectedIdSet.size} selected`}
-          </>
-        }
-        footerStatus={table.footerStatus}
-        handlers={handlers}
-        hideableColumns={table.hideableColumns}
-        lastVisibleDataColumnKey={table.lastVisibleDataColumnKey}
-        onCloseShortcuts={table.onCloseShortcuts}
-        onDragOver={table.onDragOver}
-        onResetView={table.onResetView}
-        onToggleColumn={table.onToggleColumn}
-        railStart={table.railStart}
-        rows={table.rows}
-        shellRef={table.shellRef}
-        showShortcutsHelp={table.showShortcutsHelp}
-        surface={{
-          allVisibleSelected: table.allVisibleSelected,
-          ariaBusy: table.rowsPending,
-          canMove: table.canMove,
-          canReorder: table.canReorder,
-          dragStateRef: table.dragStateRef,
-          loading: table.loading,
-          onReorder: table.onReorder,
-          reorderRail: table.reorderRail,
-          selectAllRef: table.selectAllRef,
-          selectedIdSet: table.selectedIdSet,
-          sortDirection: table.sortDirection,
-          sortKey: table.sortKey,
-          toggleAllVisible: table.toggleAllVisible,
-          toggleSort: table.toggleSort,
-        }}
-        table={table.table}
-        visibleColumnKeys={table.visibleColumnKeys}
-      />
-    </div>
-  );
-};
+        )}
+        {Boolean(actionError) && (
+          <p className="error-text" role="alert">
+            {actionError}
+          </p>
+        )}
+        {Boolean(showLocalToastHost) && <ToastHost toastRef={localToastRef} />}
+
+        {move && move.currentCollectionId != undefined && (
+          <MoveNotesDialog
+            collections={move.collections}
+            currentCollectionId={move.currentCollectionId}
+            noteIds={move.noteIds}
+            onClose={move.onClose}
+            onMoved={move.onMoved}
+            onStayed={move.onStayed}
+          />
+        )}
+
+        {Boolean(panels.ownershipOpen && panels.selectedNotes.length > 0) && (
+          <BulkOwnershipPanel
+            anchorRef={panels.bulkBarRef}
+            error={panels.ownershipError}
+            notes={panels.selectedNotes}
+            onApply={panels.onApplyOwnership}
+            onClose={panels.onCloseOwnership}
+            saving={panels.ownershipSaving}
+          />
+        )}
+
+        {Boolean(panels.tagsOpen && panels.selectedNotes.length > 0) && (
+          <BulkTagPanel
+            anchorRef={panels.bulkBarRef}
+            error={panels.tagsError}
+            notes={panels.selectedNotes}
+            onApply={panels.onApplyTags}
+            onClearAll={panels.onClearAllTags}
+            onClose={panels.onCloseTags}
+            saving={panels.tagsSaving}
+            vocabulary={panels.tagVocabulary}
+            vocabularyError={panels.tagVocabularyError}
+            vocabularyLoading={panels.tagVocabularyLoading}
+          />
+        )}
+
+        <CollectionHeading {...heading} />
+
+        <NotesTableView
+          body={cardBody}
+          cardClassName={cardClassName}
+          bulkBar={resolvedBulkBar}
+          canResetView={canResetView}
+          columns={table.columns}
+          emptyContent={emptyContent}
+          emptyView={emptyView}
+          filterBar={{
+            conditions: table.conditions,
+            hasRows: table.rows.length > 0,
+            onConditionsChange: table.onConditionsChange,
+            searchColumns: table.searchColumns,
+            tagNames,
+          }}
+          filterBarRef={table.filterBarRef}
+          focusAnchorRef={table.focusAnchorRef}
+          footerAnnouncer={
+            <p
+              aria-atomic="true"
+              aria-live="polite"
+              className="table-announcer"
+            >
+              {table.reorderAnnouncement}
+            </p>
+          }
+          footerHint={table.footerHint}
+          footerSummary={
+            <>
+              Showing {table.rows.length} of {container.notesCount}{" "}
+              {resolvedFooterSummary} · sorted by {sortLabel} {sortWord}
+              {table.findStatus}
+              {table.selectedIdSet.size > 0 &&
+                ` · ${table.selectedIdSet.size} selected`}
+            </>
+          }
+          footerStatus={table.footerStatus}
+          handlers={handlers}
+          hideableColumns={table.hideableColumns}
+          lastVisibleDataColumnKey={table.lastVisibleDataColumnKey}
+          onCloseShortcuts={table.onCloseShortcuts}
+          onDragOver={table.onDragOver}
+          onResetView={table.onResetView}
+          onToggleColumn={table.onToggleColumn}
+          railStart={table.railStart}
+          rows={table.rows}
+          shellRef={table.shellRef}
+          showShortcutsHelp={table.showShortcutsHelp}
+          surface={{
+            allVisibleSelected: table.allVisibleSelected,
+            ariaBusy: table.rowsPending,
+            canMove: table.canMove,
+            canReorder: table.canReorder,
+            dragStateRef: table.dragStateRef,
+            loading: table.loading,
+            onReorder: table.onReorder,
+            reorderRail: table.reorderRail,
+            selectAllRef: table.selectAllRef,
+            selectedIdSet: table.selectedIdSet,
+            sortDirection: table.sortDirection,
+            sortKey: table.sortKey,
+            toggleAllVisible: table.toggleAllVisible,
+            toggleSort: table.toggleSort,
+          }}
+          table={table.table}
+          visibleColumnKeys={table.visibleColumnKeys}
+        />
+      </div>
+    );
+  };
 
 export default NotesTableBody;

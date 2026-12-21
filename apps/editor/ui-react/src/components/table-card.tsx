@@ -18,7 +18,7 @@ interface TableCardProps {
   shortcuts?: ReactNode;
 }
 
-let tableShellClassName = function tableShellClassName(
+const tableShellClassName = function tableShellClassName(
     cardClassName: string,
   ): string {
     if (cardClassName) {
@@ -63,49 +63,48 @@ let tableShellClassName = function tableShellClassName(
         )}
       </div>
     );
+  },
+  TableCard = function TableCard({
+    cardClassName = "",
+    children,
+    focusAnchorRef,
+    onDragOver,
+    chipsOwnLine = false,
+    railActions,
+    railActionsRef,
+    railControls,
+    shellRef,
+    shortcuts,
+  }: TableCardProps) {
+    const hasRail = Boolean(railControls || railActions),
+      resolvedClassName = tableShellClassName(cardClassName),
+      content = renderTableRail({
+        chipsOwnLine,
+        hasRail,
+        railActions,
+        railActionsRef,
+        railControls,
+      });
+
+    return (
+      <>
+        {shortcuts}
+        <div
+          className={`table-shell${resolvedClassName}`}
+          onDragOver={onDragOver}
+          ref={shellRef}
+        >
+          <span
+            aria-hidden="true"
+            className="table-focus-anchor"
+            ref={focusAnchorRef}
+            tabIndex={-1}
+          />
+          {content}
+          {children}
+        </div>
+      </>
+    );
   };
-
-const TableCard = function TableCard({
-  cardClassName = "",
-  children,
-  focusAnchorRef,
-  onDragOver,
-  chipsOwnLine = false,
-  railActions,
-  railActionsRef,
-  railControls,
-  shellRef,
-  shortcuts,
-}: TableCardProps) {
-  const hasRail = Boolean(railControls || railActions),
-    resolvedClassName = tableShellClassName(cardClassName),
-    content = renderTableRail({
-      chipsOwnLine,
-      hasRail,
-      railActions,
-      railActionsRef,
-      railControls,
-    });
-
-  return (
-    <>
-      {shortcuts}
-      <div
-        className={`table-shell${resolvedClassName}`}
-        onDragOver={onDragOver}
-        ref={shellRef}
-      >
-        <span
-          aria-hidden="true"
-          className="table-focus-anchor"
-          ref={focusAnchorRef}
-          tabIndex={-1}
-        />
-        {content}
-        {children}
-      </div>
-    </>
-  );
-};
 
 export default TableCard;

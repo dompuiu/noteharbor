@@ -2,9 +2,8 @@ import { describe, expect, test, vi } from "vitest";
 import apiModule from "../../src/lib/api";
 import textValue from "../../src/lib/text";
 
-let { updateNotesOwned } = apiModule;
-
-const HTTP_OK = 200,
+const { updateNotesOwned } = apiModule,
+  HTTP_OK = 200,
   HTTP_MULTIPLE_CHOICES = 300,
   COLLECTION_ID = 7,
   BULK_NOTE_ID = 3,

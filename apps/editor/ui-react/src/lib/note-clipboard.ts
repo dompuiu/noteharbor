@@ -2,9 +2,8 @@ import type { Note } from "../types/domain";
 import tableColumnsModule from "./table-columns";
 import textValue from "./text";
 
-let { noteField } = tableColumnsModule;
-
-const NOTE_CLIPBOARD_FIELD_NAMES = [
+const { noteField } = tableColumnsModule,
+  NOTE_CLIPBOARD_FIELD_NAMES = [
     "denomination",
     "issue_date",
     "catalog_number",

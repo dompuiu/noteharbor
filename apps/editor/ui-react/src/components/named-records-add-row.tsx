@@ -22,73 +22,72 @@ interface NamedRecordsAddActionsProps {
 
 /* The row a new record is typed into: the same cells as a saved row, with the
    name field in place and Add/Cancel in the actions cell. */
-let NamedRecordsAddActions = function NamedRecordsAddActions({
-  onCancel,
-  onSave,
-  saving,
-}: NamedRecordsAddActionsProps) {
-  return (
-    <div className="inline-actions">
-      <button
-        className="button button-primary"
-        disabled={saving}
-        onClick={onSave}
-        type="button"
-      >
-        Add
-      </button>
-      <button
-        className="button"
-        disabled={saving}
-        onClick={onCancel}
-        type="button"
-      >
-        Cancel
-      </button>
-    </div>
-  );
-};
-
-const NamedRecordsAddRow = function NamedRecordsAddRow<T extends NamedRecord>({
-  canReorder,
-  draftName,
-  extraColumns,
-  inputRef,
-  itemLabel,
-  onCancel,
-  onDraftNameChange,
-  onKeyDown,
-  onSave,
-  saving,
-}: NamedRecordsAddRowProps<T>) {
-  return (
-    <tr className="named-record-row named-record-row--editing">
-      {Boolean(canReorder) && <td className="named-records-drag-cell" />}
-      <td className="named-records-name-cell">
-        <input
-          aria-label={`New ${itemLabel} name`}
-          className="named-records-name-input"
+const NamedRecordsAddActions = function NamedRecordsAddActions({
+    onCancel,
+    onSave,
+    saving,
+  }: NamedRecordsAddActionsProps) {
+    return (
+      <div className="inline-actions">
+        <button
+          className="button button-primary"
           disabled={saving}
-          onChange={(event) => onDraftNameChange(event.target.value)}
-          onKeyDown={onKeyDown}
-          placeholder={`New ${itemLabel} name`}
-          ref={inputRef}
-          value={draftName}
-        />
-      </td>
-      {extraColumns.map((column) => (
-        <td className={column.className} key={column.key} />
-      ))}
-      <td className="named-records-default-cell" />
-      <td className="named-records-actions-cell">
-        <NamedRecordsAddActions
-          onCancel={onCancel}
-          onSave={onSave}
-          saving={saving}
-        />
-      </td>
-    </tr>
-  );
-};
+          onClick={onSave}
+          type="button"
+        >
+          Add
+        </button>
+        <button
+          className="button"
+          disabled={saving}
+          onClick={onCancel}
+          type="button"
+        >
+          Cancel
+        </button>
+      </div>
+    );
+  },
+  NamedRecordsAddRow = function NamedRecordsAddRow<T extends NamedRecord>({
+    canReorder,
+    draftName,
+    extraColumns,
+    inputRef,
+    itemLabel,
+    onCancel,
+    onDraftNameChange,
+    onKeyDown,
+    onSave,
+    saving,
+  }: NamedRecordsAddRowProps<T>) {
+    return (
+      <tr className="named-record-row named-record-row--editing">
+        {Boolean(canReorder) && <td className="named-records-drag-cell" />}
+        <td className="named-records-name-cell">
+          <input
+            aria-label={`New ${itemLabel} name`}
+            className="named-records-name-input"
+            disabled={saving}
+            onChange={(event) => onDraftNameChange(event.target.value)}
+            onKeyDown={onKeyDown}
+            placeholder={`New ${itemLabel} name`}
+            ref={inputRef}
+            value={draftName}
+          />
+        </td>
+        {extraColumns.map((column) => (
+          <td className={column.className} key={column.key} />
+        ))}
+        <td className="named-records-default-cell" />
+        <td className="named-records-actions-cell">
+          <NamedRecordsAddActions
+            onCancel={onCancel}
+            onSave={onSave}
+            saving={saving}
+          />
+        </td>
+      </tr>
+    );
+  };
 
 export default NamedRecordsAddRow;

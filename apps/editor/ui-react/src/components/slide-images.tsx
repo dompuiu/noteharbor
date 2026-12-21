@@ -13,7 +13,10 @@ interface SlideImagesProps {
   readOnly: boolean;
 }
 
-let { fileNameFromPath } = slideshowPreviewModule,
+// The room's plate strip. Each face is a button that enlarges the image in the
+// Popover; the trigger element is handed back so closing the popover can
+// Return focus to it.
+const { fileNameFromPath } = slideshowPreviewModule,
   plateDetailsFor = function plateDetailsFor(
     item: PreviewItem,
     failedSources: Set<string>,
@@ -130,38 +133,34 @@ let { fileNameFromPath } = slideshowPreviewModule,
         <p>{content}</p>
       </div>
     );
+  },
+  SlideImages = function SlideImages({
+    failedSources,
+    holdFull,
+    items,
+    onFail,
+    onOpen,
+    onPreload,
+    readOnly,
+  }: SlideImagesProps) {
+    const hasSlideImages = items.some((item) => item.thumb);
+
+    let content;
+    if (hasSlideImages) {
+      content = items.map((item) =>
+        slideThumbButton({
+          failedSources,
+          holdFull,
+          item,
+          onFail,
+          onOpen,
+          onPreload,
+        }),
+      );
+    } else {
+      content = slideEmptyContent(readOnly);
+    }
+    return <div className="slide-images">{content}</div>;
   };
-
-// The room's plate strip. Each face is a button that enlarges the image in the
-// Popover; the trigger element is handed back so closing the popover can
-// Return focus to it.
-const SlideImages = function SlideImages({
-  failedSources,
-  holdFull,
-  items,
-  onFail,
-  onOpen,
-  onPreload,
-  readOnly,
-}: SlideImagesProps) {
-  const hasSlideImages = items.some((item) => item.thumb);
-
-  let content;
-  if (hasSlideImages) {
-    content = items.map((item) =>
-      slideThumbButton({
-        failedSources,
-        holdFull,
-        item,
-        onFail,
-        onOpen,
-        onPreload,
-      }),
-    );
-  } else {
-    content = slideEmptyContent(readOnly);
-  }
-  return <div className="slide-images">{content}</div>;
-};
 
 export default SlideImages;

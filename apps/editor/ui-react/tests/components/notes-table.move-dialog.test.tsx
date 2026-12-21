@@ -10,11 +10,6 @@ import notesTableStateModule from "../../src/lib/notes-table-state";
 import runWithSetupModule from "../support/run-with-setup";
 import selectFieldModule from "../support/select-field";
 
-let { makeCollection, makeNote } = fixturesModule,
-  { chooseSelectOption } = selectFieldModule,
-  { getNotes, moveNotes } = apiModule,
-  { defaultTableState } = notesTableStateModule;
-
 vi.mock("../../src/lib/api", () => ({
   default: {
     createNote: vi.fn(),
@@ -64,7 +59,11 @@ const {
 }));
 
 {
-  const collections = [
+  const { makeCollection, makeNote } = fixturesModule,
+    { chooseSelectOption } = selectFieldModule,
+    { getNotes, moveNotes } = apiModule,
+    { defaultTableState } = notesTableStateModule,
+    collections = [
       makeCollection({ id: 1, name: "Test" }),
       makeCollection({ id: 2, name: "Other" }),
     ],
@@ -106,10 +105,7 @@ const {
           collection_id: 2,
         })),
       }));
-    };
-
-  let notesDb: Note[],
-    targetNotes: Note[],
+    },
     note = function note(id: number, denomination: string): Note {
       return makeNote({
         denomination,
@@ -347,6 +343,8 @@ const {
       );
       await user.click(within(dialog).getByRole("button", { name: "Move" }));
     };
+
+  let notesDb: Note[], targetNotes: Note[];
 
   class FakeResizeObserver {
     observe() {}

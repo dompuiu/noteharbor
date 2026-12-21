@@ -68,7 +68,7 @@ interface SidebarGroupProps {
   stopIndexByKey: ReturnType<typeof useSidebarController>["stopIndexByKey"];
 }
 
-let { ItemIcon } = sidebarIconModule,
+const { ItemIcon } = sidebarIconModule,
   { useCollections } = collectionsModule,
   { useShowcases } = showcasesModule,
   { useToastHost } = toastModule,
@@ -231,90 +231,89 @@ let { ItemIcon } = sidebarIconModule,
         <span className="sidebar-version">v{APP_VERSION}</span>
       </div>
     );
-  };
-
-const Sidebar = function Sidebar({ pageFocusRef }: SidebarProps) {
-  const { pathname } = useLocation(),
-    { showcases, createShowcase, reorderShowcases } = useShowcases(),
-    {
-      collections,
-      pendingCollection,
-      beginPendingCollection,
-      discardPendingCollection,
-      reorderCollections,
-    } = useCollections(),
-    // The shell owns the one toast host; the rail only tells it when a reorder
-    // Failed. A rail rendered on its own (a test) raises no message rather than
-    // Mounting a second host.
-    controller = useSidebarController({
-      beginPendingCollection,
-      collections,
-      createShowcase,
-      discardPendingCollection,
-      pageFocusRef,
-      pendingCollection,
-      reorderCollections,
-      reorderShowcases,
-      showcases,
-      toastHost: useToastHost(),
-    }),
-    {
-      cursorIndex,
-      dragActive,
-      groups,
-      navRef,
-      pinned,
-      setCursorIndex,
-      stopIndexByKey,
-    } = controller;
-  return (
-    <div
-      className={sidebarDockClassName(
+  },
+  Sidebar = function Sidebar({ pageFocusRef }: SidebarProps) {
+    const { pathname } = useLocation(),
+      { showcases, createShowcase, reorderShowcases } = useShowcases(),
+      {
+        collections,
+        pendingCollection,
+        beginPendingCollection,
+        discardPendingCollection,
+        reorderCollections,
+      } = useCollections(),
+      // The shell owns the one toast host; the rail only tells it when a reorder
+      // Failed. A rail rendered on its own (a test) raises no message rather than
+      // Mounting a second host.
+      controller = useSidebarController({
+        beginPendingCollection,
+        collections,
+        createShowcase,
+        discardPendingCollection,
+        pageFocusRef,
+        pendingCollection,
+        reorderCollections,
+        reorderShowcases,
+        showcases,
+        toastHost: useToastHost(),
+      }),
+      {
+        cursorIndex,
+        dragActive,
+        groups,
+        navRef,
         pinned,
-        // The open layout is held for the whole drag so pointer-leave cannot
-        // Hide the grips and drop targets mid-gesture.
-        cursorIndex != undefined || dragActive,
-      )}
-    >
-      <nav
-        aria-label="Sections"
-        className="sidebar"
-        id="app-sidebar"
-        onBlur={(event) => {
-          // Focus leaving the rail collapses the keyboard cursor.
-          // `relatedTarget` is the primary signal, but focus moved by a
-          // Mouse click can arrive without one — fall back to the newly
-          // Focused element, which is already current. A drag survives
-          // Blur: only drop, Escape, or a click-away ends it.
-          let next, focusLeft;
-          if (event.relatedTarget instanceof Node) {
-            next = event.relatedTarget;
-          } else {
-            next = document.activeElement;
-          }
-
-          focusLeft =
-            !(next instanceof Node) || !event.currentTarget.contains(next);
-
-          if (cursorIndex != undefined && focusLeft) {
-            setCursorIndex(undefined);
-          }
-        }}
-        ref={navRef}
-        tabIndex={-1}
+        setCursorIndex,
+        stopIndexByKey,
+      } = controller;
+    return (
+      <div
+        className={sidebarDockClassName(
+          pinned,
+          // The open layout is held for the whole drag so pointer-leave cannot
+          // Hide the grips and drop targets mid-gesture.
+          cursorIndex != undefined || dragActive,
+        )}
       >
-        <SidebarHead controller={controller} />
+        <nav
+          aria-label="Sections"
+          className="sidebar"
+          id="app-sidebar"
+          onBlur={(event) => {
+            // Focus leaving the rail collapses the keyboard cursor.
+            // `relatedTarget` is the primary signal, but focus moved by a
+            // Mouse click can arrive without one — fall back to the newly
+            // Focused element, which is already current. A drag survives
+            // Blur: only drop, Escape, or a click-away ends it.
+            let next;
+            if (event.relatedTarget instanceof Node) {
+              next = event.relatedTarget;
+            } else {
+              next = document.activeElement;
+            }
 
-        <SidebarGroups
-          controller={controller}
-          groups={groups}
-          pathname={pathname}
-          stopIndexByKey={stopIndexByKey}
-        />
-        <SidebarFooter />
-      </nav>
-    </div>
-  );
-};
+            const focusLeft =
+              !(next instanceof Node) || !event.currentTarget.contains(next);
+
+            if (cursorIndex != undefined && focusLeft) {
+              setCursorIndex(undefined);
+            }
+          }}
+          ref={navRef}
+          tabIndex={-1}
+        >
+          <SidebarHead controller={controller} />
+
+          <SidebarGroups
+            controller={controller}
+            groups={groups}
+            pathname={pathname}
+            stopIndexByKey={stopIndexByKey}
+          />
+          <SidebarFooter />
+        </nav>
+      </div>
+    );
+  };
 
 export default Sidebar;

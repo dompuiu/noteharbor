@@ -120,9 +120,7 @@ const stepDirection = function stepDirection(shiftKey: boolean) {
   }: TableFindBarProps) {
     const countId = useId(),
       trimmedQuery = query.trim(),
-      singleMatch = pending || matchCount < 2;
-
-    let countText = "Type to find",
+      singleMatch = pending || matchCount < 2,
       handleKeyDown = function handleKeyDown(
         event: React.KeyboardEvent<HTMLInputElement>,
       ) {
@@ -143,6 +141,7 @@ const stepDirection = function stepDirection(shiftKey: boolean) {
         onClose();
       };
 
+    let countText = "Type to find";
     if (trimmedQuery) {
       if (pending) {
         countText = "Searching…";

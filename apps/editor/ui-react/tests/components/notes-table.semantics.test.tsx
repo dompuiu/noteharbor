@@ -191,7 +191,7 @@ describe("notes table semantics", () => {
     });
   });
 
-  let registerInteractionTests = function registerInteractionTests() {
+  const registerInteractionTests = function registerInteractionTests() {
     test("every header cell is a column header", async () => {
       expect.hasAssertions();
 

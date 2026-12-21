@@ -17,10 +17,6 @@ import showcaseTrayNoteCardModule from "./showcase-tray-note-card";
 import useAsyncResource from "../lib/use-async-resource";
 import useShowcaseSiblingTrayKeyboard from "../lib/use-showcase-sibling-tray-keyboard";
 
-let { collectionName, noteLabel } = showcaseTrayNoteCardModule,
-  { findShowcasePreviewIndex, getSiblingPreviewItems } = showcasePreviewModule,
-  { getNoteSiblings } = apiModule;
-
 type SiblingPreviewItem = ReturnType<typeof getSiblingPreviewItems>[number];
 
 interface ShowcaseSiblingTrayProps {
@@ -42,7 +38,10 @@ interface TraySubtitleArgs {
   siblings: Note[];
 }
 
-const siblingNoun = function siblingNoun(count: number): string {
+const { collectionName, noteLabel } = showcaseTrayNoteCardModule,
+  { findShowcasePreviewIndex, getSiblingPreviewItems } = showcasePreviewModule,
+  { getNoteSiblings } = apiModule,
+  siblingNoun = function siblingNoun(count: number): string {
     if (count === 1) {
       return "sibling";
     }
@@ -252,9 +251,8 @@ const siblingNoun = function siblingNoun(count: number): string {
           error,
           loading,
           siblings,
-        });
-
-      let openPreview = function openPreview(
+        }),
+        openPreview = function openPreview(
           sibling: Note,
           kind: "front" | "back",
           trigger: HTMLElement | undefined,

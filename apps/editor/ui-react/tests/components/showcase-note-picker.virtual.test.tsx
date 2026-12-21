@@ -10,10 +10,6 @@ import noteFieldsModule from "../../src/lib/note-fields";
 import runWithSetupModule from "../support/run-with-setup";
 import userEvent from "@testing-library/user-event";
 
-let { makeCollection, makeImage, makeNote, makeShowcaseNode } = fixturesModule,
-  { getAllNotes } = apiModule,
-  { showcasePickerFields } = noteFieldsModule;
-
 vi.mock("../../src/lib/api", () => ({
   default: {
     getAllNotes: vi.fn(),
@@ -73,7 +69,11 @@ vi.mock("../../src/lib/use-virtualizer", () => ({
 }));
 
 {
-  let note = function note(id: number, overrides: Partial<Note> = {}): Note {
+  const { makeCollection, makeImage, makeNote, makeShowcaseNode } =
+      fixturesModule,
+    { getAllNotes } = apiModule,
+    { showcasePickerFields } = noteFieldsModule,
+    note = function note(id: number, overrides: Partial<Note> = {}): Note {
       return makeNote({
         catalog_number: "22",
         denomination: `Note ${id}`,
@@ -193,9 +193,8 @@ vi.mock("../../src/lib/use-virtualizer", () => ({
       virtualWindow.end = 10;
       virtualWindow.scrollToIndex =
         vi.fn<(index: number, options?: { align?: string }) => void>();
-    };
-
-  const collections = [makeCollection({ id: 1, name: "Kingdom" })];
+    },
+    collections = [makeCollection({ id: 1, name: "Kingdom" })];
 
   describe("showcase note picker thumbnails and virtualization", () => {
     test("renders a thumbnail per note and a placeholder when there is no image", async () => {
@@ -352,14 +351,16 @@ vi.mock("../../src/lib/use-virtualizer", () => ({
 
         await hoverFirstThumb(user, dialog);
 
-        let rows = dialog.querySelectorAll<HTMLElement>(
-          ".showcase-picker-virtual-row",
-        );
+        {
+          const rows = dialog.querySelectorAll<HTMLElement>(
+            ".showcase-picker-virtual-row",
+          );
 
-        expect(rows).toHaveLength(PREVIEW_ROW_COUNT);
-        expect(rows[0].style.zIndex).toBe("10");
-        expect(rows[1].style.zIndex).toBe("");
-        expect(rows[2].style.zIndex).toBe("");
+          expect(rows).toHaveLength(PREVIEW_ROW_COUNT);
+          expect(rows[0].style.zIndex).toBe("10");
+          expect(rows[1].style.zIndex).toBe("");
+          expect(rows[2].style.zIndex).toBe("");
+        }
       });
     });
 

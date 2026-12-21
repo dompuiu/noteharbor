@@ -139,7 +139,6 @@ const IMAGE_FIT_WIDTH = 500,
   ) {
     const { result } = rendered,
       beforeZoom = pointerTarget();
-    let beforePan, initial;
 
     act(() => result.current.onImagePointerDown(pointerEvent(beforeZoom)));
 
@@ -147,11 +146,14 @@ const IMAGE_FIT_WIDTH = 500,
 
     act(() => result.current.panStep("left"));
     act(() => result.current.zoomTo(1));
-    beforePan = translation(result.current.imageStyle);
-    act(() => result.current.panStep("left"));
-    initial = translation(result.current.imageStyle);
-
-    return { beforePan, initial };
+    {
+      const beforePan = translation(result.current.imageStyle);
+      act(() => result.current.panStep("left"));
+      return {
+        beforePan,
+        initial: translation(result.current.imageStyle),
+      };
+    }
   },
   dragPlate = function dragPlate(
     rendered: ReturnType<typeof setupPanZoom>,
@@ -247,20 +249,23 @@ describe("useImagePanZoom", () => {
     expect.hasAssertions();
 
     const rendered = setupPanZoom();
-    let beforePan, initial, target;
 
     attachAndLoad(rendered);
 
-    ({ beforePan, initial } = panBeforeZoom(rendered));
+    {
+      const { beforePan, initial } = panBeforeZoom(rendered);
 
-    expect(initial).toStrictEqual({
-      x: beforePan.x + PAN_STEP_PX,
-      y: beforePan.y,
-    });
+      expect(initial).toStrictEqual({
+        x: beforePan.x + PAN_STEP_PX,
+        y: beforePan.y,
+      });
 
-    target = dragPlate(rendered, initial);
+      {
+        const target = dragPlate(rendered, initial);
 
-    finishDrag(rendered, target, initial);
+        finishDrag(rendered, target, initial);
+      }
+    }
   });
 
   test("ignores zoom without an image or a measured, loaded fit", () => {

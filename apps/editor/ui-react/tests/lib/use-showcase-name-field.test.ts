@@ -3,9 +3,8 @@ import { describe, expect, test, vi } from "vitest";
 import fixturesModule from "../support/fixtures";
 import useShowcaseNameField from "../../src/lib/use-showcase-name-field";
 
-let { makeShowcase } = fixturesModule;
-
-const startRenameWithDraft = function startRenameWithDraft(
+const { makeShowcase } = fixturesModule,
+  startRenameWithDraft = function startRenameWithDraft(
     result: { current: ReturnType<typeof useShowcaseNameField> },
     draft: string,
   ): void {
@@ -28,6 +27,25 @@ const startRenameWithDraft = function startRenameWithDraft(
   }): void {
     expect(result.current.nameError).toBe("rename failed");
     expect(result.current.savingName).toBe(false);
+  },
+  finishBlockedRenameSave = async function finishBlockedRenameSave(
+    result: { current: ReturnType<typeof useShowcaseNameField> },
+    getRejectRename: () => (error: unknown) => void,
+  ): Promise<void> {
+    const submit = beginPendingSubmit(result);
+
+    expect(result.current.savingName).toBe(true);
+
+    act(() => result.current.cancelRename());
+
+    expect(result.current.renamingName).toBe(true);
+
+    await act(async () => {
+      getRejectRename()(new Error("rename failed"));
+      await submit;
+    });
+
+    expectRenameFailure(result);
   },
   setup = function setup(overrides: Record<string, unknown> = {}) {
     const options = {
@@ -81,7 +99,7 @@ describe("useShowcaseNameField guards and failures", () => {
   test("reports rename failures and blocks cancel while saving", async () => {
     expect.hasAssertions();
 
-    let rejectRename!: (error: unknown) => void, submit!: Promise<void>;
+    let rejectRename!: (error: unknown) => void;
     const rename = vi.fn(
         () =>
           new Promise((_, reject) => {
@@ -91,20 +109,7 @@ describe("useShowcaseNameField guards and failures", () => {
       { result } = setup({ renameShowcase: rename });
 
     startRenameWithDraft(result, "Winter");
-    submit = beginPendingSubmit(result);
-
-    expect(result.current.savingName).toBe(true);
-
-    act(() => result.current.cancelRename());
-
-    expect(result.current.renamingName).toBe(true);
-
-    await act(async () => {
-      rejectRename(new Error("rename failed"));
-      await submit;
-    });
-
-    expectRenameFailure(result);
+    await finishBlockedRenameSave(result, () => rejectRename);
   });
 
   test("cancels an unchanged rename", async () => {

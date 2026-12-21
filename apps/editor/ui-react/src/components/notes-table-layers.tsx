@@ -7,127 +7,126 @@ import { createPortal } from "react-dom";
 
 // The floating preview's classes never change; keeping them in one constant
 // Stops the line drifting past the file's 80-column wrap.
-let floatingThumbClass =
-  "table-thumb-preview table-thumb-preview--floating is-visible";
+const floatingThumbClass =
+    "table-thumb-preview table-thumb-preview--floating is-visible",
+  // The two overlay layers above the table (the slideshow and the Note editor)
+  // Plus the header's floating thumbnail preview and the confirmation dialog.
+  NotesTableLayers = function NotesTableLayers({
+    changeSlideshowIndex,
+    closePreview,
+    closeSlideshow,
+    collection,
+    collectionId,
+    confirmDialog,
+    createPositionMode,
+    createPositionReferenceId,
+    currentEditingNotePosition,
+    currentPreviewKind,
+    editorOverlayOpen,
+    editorOverlayRef,
+    editingNoteId,
+    filterConditions,
+    frontThumb,
+    handleAddBeforeEditingNote,
+    handleDeleteEditingNote,
+    handleEditorDirtyChange,
+    handleEditorImagePreviewChange,
+    handleSaveEditedNote,
+    jumpPreview,
+    jumpToPreview,
+    movePreview,
+    nextEditingNoteId,
+    notes,
+    onAdd,
+    onCancelEditor,
+    onCopyError,
+    onEdit,
+    onEditorReady,
+    onJumpEditor,
+    onNavigateNext,
+    onNavigatePrevious,
+    onOpenPreview,
+    onThumbPreviewError,
+    previousEditingNoteId,
+    shortcutsDisabled,
+    slideshowIndex,
+    slideshowOpen,
+    thumbPreview,
+    totalNotesInEditorList,
+  }: NotesTableLayersProps) {
+    return (
+      <>
+        {confirmDialog}
 
-// The two overlay layers above the table (the slideshow and the Note editor)
-// Plus the header's floating thumbnail preview and the confirmation dialog.
-const NotesTableLayers = function NotesTableLayers({
-  changeSlideshowIndex,
-  closePreview,
-  closeSlideshow,
-  collection,
-  collectionId,
-  confirmDialog,
-  createPositionMode,
-  createPositionReferenceId,
-  currentEditingNotePosition,
-  currentPreviewKind,
-  editorOverlayOpen,
-  editorOverlayRef,
-  editingNoteId,
-  filterConditions,
-  frontThumb,
-  handleAddBeforeEditingNote,
-  handleDeleteEditingNote,
-  handleEditorDirtyChange,
-  handleEditorImagePreviewChange,
-  handleSaveEditedNote,
-  jumpPreview,
-  jumpToPreview,
-  movePreview,
-  nextEditingNoteId,
-  notes,
-  onAdd,
-  onCancelEditor,
-  onCopyError,
-  onEdit,
-  onEditorReady,
-  onJumpEditor,
-  onNavigateNext,
-  onNavigatePrevious,
-  onOpenPreview,
-  onThumbPreviewError,
-  previousEditingNoteId,
-  shortcutsDisabled,
-  slideshowIndex,
-  slideshowOpen,
-  thumbPreview,
-  totalNotesInEditorList,
-}: NotesTableLayersProps) {
-  return (
-    <>
-      {confirmDialog}
+        {thumbPreview?.top != undefined &&
+          thumbPreview.left != undefined &&
+          createPortal(
+            <span
+              className={floatingThumbClass}
+              style={{
+                left: thumbPreview.left,
+                top: thumbPreview.top,
+              }}
+            >
+              <img
+                alt=""
+                onError={onThumbPreviewError}
+                src={frontThumb ?? undefined}
+              />
+            </span>,
+            document.body,
+          )}
 
-      {thumbPreview?.top != undefined &&
-        thumbPreview.left != undefined &&
-        createPortal(
-          <span
-            className={floatingThumbClass}
-            style={{
-              left: thumbPreview.left,
-              top: thumbPreview.top,
-            }}
-          >
-            <img
-              alt=""
-              onError={onThumbPreviewError}
-              src={frontThumb ?? undefined}
-            />
-          </span>,
-          document.body,
+        {Boolean(slideshowOpen) && (
+          <Slideshow
+            collectionName={collection?.name}
+            currentIndex={slideshowIndex}
+            filterConditions={filterConditions}
+            keyboardDisabled={editorOverlayOpen}
+            notes={notes}
+            onAdd={onAdd}
+            onChangeIndex={changeSlideshowIndex}
+            onClose={closeSlideshow}
+            onCopy={onCopyError}
+            onEdit={onEdit}
+            onJump={(position) => changeSlideshowIndex(position - 1)}
+            onOpenPreview={onOpenPreview}
+            onClosePreview={closePreview}
+            onMovePreview={movePreview}
+            onJumpPreview={jumpToPreview}
+            onPreviewEnd={() => jumpPreview("end")}
+            onPreviewStart={() => jumpPreview("start")}
+            previewKind={currentPreviewKind}
+          />
         )}
 
-      {Boolean(slideshowOpen) && (
-        <Slideshow
-          collectionName={collection?.name}
-          currentIndex={slideshowIndex}
-          filterConditions={filterConditions}
-          keyboardDisabled={editorOverlayOpen}
-          notes={notes}
-          onAdd={onAdd}
-          onChangeIndex={changeSlideshowIndex}
-          onClose={closeSlideshow}
-          onCopy={onCopyError}
-          onEdit={onEdit}
-          onJump={(position) => changeSlideshowIndex(position - 1)}
-          onOpenPreview={onOpenPreview}
-          onClosePreview={closePreview}
-          onMovePreview={movePreview}
-          onJumpPreview={jumpToPreview}
-          onPreviewEnd={() => jumpPreview("end")}
-          onPreviewStart={() => jumpPreview("start")}
-          previewKind={currentPreviewKind}
-        />
-      )}
-
-      {Boolean(editorOverlayOpen) && (
-        <NoteEditorOverlay
-          collectionId={collectionId}
-          currentNotePosition={currentEditingNotePosition}
-          editorOverlayRef={editorOverlayRef}
-          initialPositionMode={createPositionMode}
-          initialPositionReferenceId={createPositionReferenceId}
-          nextNoteId={nextEditingNoteId}
-          noteId={editingNoteId}
-          onAddBefore={handleAddBeforeEditingNote}
-          onCancel={onCancelEditor}
-          onDelete={handleDeleteEditingNote}
-          onDirtyChange={handleEditorDirtyChange}
-          onImagePreviewChange={handleEditorImagePreviewChange}
-          onJumpToPosition={onJumpEditor}
-          onNavigateNext={onNavigateNext}
-          onNavigatePrevious={onNavigatePrevious}
-          onReady={onEditorReady}
-          onSaveSuccess={handleSaveEditedNote}
-          previousNoteId={previousEditingNoteId}
-          shortcutsDisabled={shortcutsDisabled}
-          totalNotesInView={totalNotesInEditorList}
-        />
-      )}
-    </>
-  );
-};
+        {Boolean(editorOverlayOpen) && (
+          <NoteEditorOverlay
+            collectionId={collectionId}
+            currentNotePosition={currentEditingNotePosition}
+            editorOverlayRef={editorOverlayRef}
+            initialPositionMode={createPositionMode}
+            initialPositionReferenceId={createPositionReferenceId}
+            nextNoteId={nextEditingNoteId}
+            noteId={editingNoteId}
+            onAddBefore={handleAddBeforeEditingNote}
+            onCancel={onCancelEditor}
+            onDelete={handleDeleteEditingNote}
+            onDirtyChange={handleEditorDirtyChange}
+            onImagePreviewChange={handleEditorImagePreviewChange}
+            onJumpToPosition={onJumpEditor}
+            onNavigateNext={onNavigateNext}
+            onNavigatePrevious={onNavigatePrevious}
+            onReady={onEditorReady}
+            onSaveSuccess={handleSaveEditedNote}
+            previousNoteId={previousEditingNoteId}
+            shortcutsDisabled={shortcutsDisabled}
+            totalNotesInView={totalNotesInEditorList}
+          />
+        )}
+      </>
+    );
+  };
 
 interface NotesTableLayersProps {
   changeSlideshowIndex: (

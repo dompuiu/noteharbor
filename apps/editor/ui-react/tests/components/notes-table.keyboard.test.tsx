@@ -17,9 +17,6 @@ import runWithSetupModule from "../support/run-with-setup";
 import stubImageDecode from "../support/image-decode";
 import testWindow from "../support/window";
 
-let { makeCollection, makeImage, makeNote } = fixturesModule,
-  { getNotes, reorderNotes } = apiModule;
-
 vi.mock("../../src/lib/api", () => ({
   default: {
     deleteNote: vi.fn(),
@@ -64,7 +61,9 @@ vi.mock("../../src/lib/use-virtualizer", () => ({
     disconnect() {}
   }
 
-  let LocationProbe = function LocationProbe() {
+  const { makeCollection, makeImage, makeNote } = fixturesModule,
+    { getNotes, reorderNotes } = apiModule,
+    LocationProbe = function LocationProbe() {
       const location = useLocation();
       return <output data-testid="route-hash">{location.hash}</output>;
     },
@@ -410,13 +409,15 @@ vi.mock("../../src/lib/use-virtualizer", () => ({
 
         expect(row).toHaveClass("table-row-link--active");
 
-        let outside = appendOutsideButton();
-        await focusElementInAct(outside);
-        await waitFor(() => {
-          expect(row).not.toHaveClass("table-row-link--active");
-        });
-        sidebar.remove();
-        outside.remove();
+        {
+          const outside = appendOutsideButton();
+          await focusElementInAct(outside);
+          await waitFor(() => {
+            expect(row).not.toHaveClass("table-row-link--active");
+          });
+          sidebar.remove();
+          outside.remove();
+        }
       },
     mockReorderResponse = function mockReorderResponse(notes: Note[]): void {
       vi.mocked(reorderNotes).mockImplementation((ids) =>
@@ -530,11 +531,13 @@ vi.mock("../../src/lib/use-virtualizer", () => ({
       await waitFor(() => {
         expect(currentHash()).toContain("slideshow/1/preview/front");
       });
-      let overlay = requireElement(
-        document.querySelector(".image-popover-overlay"),
-        "image popover overlay",
-      );
-      return loadZoomedImage(overlay);
+      {
+        const overlay = requireElement(
+          document.querySelector(".image-popover-overlay"),
+          "image popover overlay",
+        );
+        return loadZoomedImage(overlay);
+      }
     },
     panImageWithKeys = async function panImageWithKeys(
       user: UserEvent,
@@ -721,13 +724,17 @@ vi.mock("../../src/lib/use-virtualizer", () => ({
       expect(deleteItem).toHaveFocus();
 
       await user.keyboard("{Enter}");
-      let dialog = await screen.findByRole("dialog");
+      {
+        const dialog = await screen.findByRole("dialog");
 
-      expect(
-        within(dialog).getByRole("heading", { name: "Delete ZZTEST?" }),
-      ).toBeInTheDocument();
+        expect(
+          within(dialog).getByRole("heading", { name: "Delete ZZTEST?" }),
+        ).toBeInTheDocument();
 
-      await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
+        await user.click(
+          within(dialog).getByRole("button", { name: "Cancel" }),
+        );
+      }
     },
     slideshowNotesWithImages = function slideshowNotesWithImages(
       notes: Note[],
@@ -786,13 +793,12 @@ vi.mock("../../src/lib/use-virtualizer", () => ({
       vi.mocked(getNotes).mockResolvedValue({
         notes: [notePayload(1, "ZZTEST")],
       });
-    };
-
-  const threeNotes = [
-    notePayload(1, "AAAA"),
-    notePayload(2, "BBBB"),
-    notePayload(THIRD_NOTE_ID, "CCCC"),
-  ];
+    },
+    threeNotes = [
+      notePayload(1, "AAAA"),
+      notePayload(2, "BBBB"),
+      notePayload(THIRD_NOTE_ID, "CCCC"),
+    ];
 
   describe("notes table keyboard focus inside a row", () => {
     test("enter on the focused row opens the note", async () => {
@@ -1282,13 +1288,15 @@ vi.mock("../../src/lib/use-virtualizer", () => ({
           expect(currentHash()).not.toContain("slideshow");
         });
 
-        let secondRow = await rowWithText("BBBB");
+        {
+          const secondRow = await rowWithText("BBBB");
 
-        await waitFor(() => {
-          expect(secondRow).toHaveFocus();
-        });
+          await waitFor(() => {
+            expect(secondRow).toHaveFocus();
+          });
 
-        expect(secondRow).toHaveClass("table-row-link--active");
+          expect(secondRow).toHaveClass("table-row-link--active");
+        }
       });
     });
 
@@ -1305,13 +1313,15 @@ vi.mock("../../src/lib/use-virtualizer", () => ({
           expect(firstRow).toHaveClass("table-row-link--active");
         });
 
-        let restoredRow = await returnRowAfterVirtualScroll(
-          rerender,
-          1,
-          "AAAA",
-        );
+        {
+          const restoredRow = await returnRowAfterVirtualScroll(
+            rerender,
+            1,
+            "AAAA",
+          );
 
-        expect(restoredRow).toHaveClass("table-row-link--active");
+          expect(restoredRow).toHaveClass("table-row-link--active");
+        }
       });
     });
 
@@ -1321,7 +1331,7 @@ vi.mock("../../src/lib/use-virtualizer", () => ({
       await runWithSetupModule(setupTest, async () => {
         setupTable([notePayload(1, "AAAA"), notePayload(2, "BBBB")]);
 
-        let firstRow = await rowWithText("AAAA"),
+        const firstRow = await rowWithText("AAAA"),
           filter = await screen.findByRole("searchbox", {
             name: "Filter Catalog",
           });
@@ -1345,11 +1355,10 @@ vi.mock("../../src/lib/use-virtualizer", () => ({
 
       await runWithSetupModule(setupTest, async () => {
         const user = setupTable([
-          notePayload(1, "AAAA"),
-          notePayload(2, "BBBB"),
-        ]);
-
-        let firstRow = await rowWithText("AAAA"),
+            notePayload(1, "AAAA"),
+            notePayload(2, "BBBB"),
+          ]),
+          firstRow = await rowWithText("AAAA"),
           secondRow = await rowWithText("BBBB");
 
         await pressMouseOnRow(firstRow);
@@ -1385,13 +1394,15 @@ vi.mock("../../src/lib/use-virtualizer", () => ({
           expect(secondRow).toHaveFocus();
         });
 
-        let restoredRow = await returnRowAfterVirtualScroll(
-          view.rerender,
-          2,
-          "BBBB",
-        );
+        {
+          const restoredRow = await returnRowAfterVirtualScroll(
+            view.rerender,
+            2,
+            "BBBB",
+          );
 
-        expect(restoredRow).toHaveClass("table-row-link--active");
+          expect(restoredRow).toHaveClass("table-row-link--active");
+        }
       });
     });
   });
@@ -1619,7 +1630,7 @@ vi.mock("../../src/lib/use-virtualizer", () => ({
       expect.hasAssertions();
 
       await runWithSetupModule(setupTest, async () => {
-        let notes = [
+        const notes = [
           notePayload(1, "AAAA"),
           notePayload(2, "BBBB"),
           notePayload(THIRD_NOTE_ID, "CCCC"),
@@ -1627,21 +1638,23 @@ vi.mock("../../src/lib/use-virtualizer", () => ({
 
         mockReorderResponse(notes);
 
-        const user = setupTable(notes),
-          firstRow = await rowWithText("AAAA");
+        {
+          const user = setupTable(notes),
+            firstRow = await rowWithText("AAAA");
 
-        await focusElementInAct(firstRow);
-        await expectShiftArrowDownKeepsRow(user, firstRow);
-        await user.keyboard("{Alt>}{ArrowDown}{/Alt}");
+          await focusElementInAct(firstRow);
+          await expectShiftArrowDownKeepsRow(user, firstRow);
+          await user.keyboard("{Alt>}{ArrowDown}{/Alt}");
 
-        await waitFor(() => {
-          expect(reorderNotes).toHaveBeenCalledWith([2, 1, THIRD_NOTE_ID], 1);
-        });
-        await waitFor(() => {
-          expect(firstRow).toHaveFocus();
-        });
+          await waitFor(() => {
+            expect(reorderNotes).toHaveBeenCalledWith([2, 1, THIRD_NOTE_ID], 1);
+          });
+          await waitFor(() => {
+            expect(firstRow).toHaveFocus();
+          });
 
-        expect(firstRow).toHaveClass("table-row-link--active");
+          expect(firstRow).toHaveClass("table-row-link--active");
+        }
       });
     });
 
@@ -1687,14 +1700,15 @@ vi.mock("../../src/lib/use-virtualizer", () => ({
 
         await cycleSlideshowWithHl(user);
 
-        let slideScreen = requireElement(
-            view.container.querySelector<HTMLElement>(".slideshow-screen"),
-            "slideshow screen",
-          ),
-          scrollBy;
+        {
+          const slideScreen = requireElement(
+              view.container.querySelector<HTMLElement>(".slideshow-screen"),
+              "slideshow screen",
+            ),
+            scrollBy = installScrollSpy(slideScreen);
 
-        scrollBy = installScrollSpy(slideScreen);
-        await verifySlideshowScrollKeys(user, scrollBy);
+          await verifySlideshowScrollKeys(user, scrollBy);
+        }
       });
     });
 
@@ -1795,33 +1809,35 @@ vi.mock("../../src/lib/use-virtualizer", () => ({
 
         await user.keyboard("?");
 
-        let dialog = await screen.findByRole("dialog", {
-          name: "Keyboard shortcuts",
-        });
+        {
+          const dialog = await screen.findByRole("dialog", {
+            name: "Keyboard shortcuts",
+          });
 
-        // The column-pan row gains the h/l aliases.
-        expect(
-          keysOfShortcutRow(
-            dialog,
-            "Pan the columns to reveal ones hidden by a narrow window",
-          ),
-        ).toStrictEqual(["←", "→", "h", "l"]);
+          // The column-pan row gains the h/l aliases.
+          expect(
+            keysOfShortcutRow(
+              dialog,
+              "Pan the columns to reveal ones hidden by a narrow window",
+            ),
+          ).toStrictEqual(["←", "→", "h", "l"]);
 
-        expectShortcutRows(dialog, [
-          ["Jump to the first / last column", ["Ctrl/Cmd/Shift", "←", "→"]],
-          ["Go to the previous note", ["Alt", "←"]],
-          ["Go to the next note", ["Alt", "→"]],
-          // The note editor advertises the save shortcuts.
-          ["Save the note and keep editing", ["Ctrl/Cmd", "S"]],
-          ["Save the note and close the editor", ["Ctrl/Cmd", "Shift", "S"]],
-          ["Delete the note being edited", ["Ctrl/Cmd", "D"]],
-          ["Add a note before the one being edited", ["Ctrl/Cmd", "A"]],
-          // The image preview advertises its zoom, pan, wheel and double-click controls.
-          ["Zoom in / out", ["+", "−"]],
-          ["Pan the zoomed image", ["Ctrl/Cmd/Shift", "←", "↑", "→", "↓"]],
-          ["Zoom in / out at the pointer", ["Wheel"]],
-          ["Zoom in, or fit the image again", ["Double-click"]],
-        ]);
+          expectShortcutRows(dialog, [
+            ["Jump to the first / last column", ["Ctrl/Cmd/Shift", "←", "→"]],
+            ["Go to the previous note", ["Alt", "←"]],
+            ["Go to the next note", ["Alt", "→"]],
+            // The note editor advertises the save shortcuts.
+            ["Save the note and keep editing", ["Ctrl/Cmd", "S"]],
+            ["Save the note and close the editor", ["Ctrl/Cmd", "Shift", "S"]],
+            ["Delete the note being edited", ["Ctrl/Cmd", "D"]],
+            ["Add a note before the one being edited", ["Ctrl/Cmd", "A"]],
+            // The image preview advertises its zoom, pan, wheel and double-click controls.
+            ["Zoom in / out", ["+", "−"]],
+            ["Pan the zoomed image", ["Ctrl/Cmd/Shift", "←", "↑", "→", "↓"]],
+            ["Zoom in / out at the pointer", ["Wheel"]],
+            ["Zoom in, or fit the image again", ["Double-click"]],
+          ]);
+        }
       });
     });
 
@@ -1833,23 +1849,25 @@ vi.mock("../../src/lib/use-virtualizer", () => ({
 
         await user.keyboard("?");
 
-        let dialog = await screen.findByRole("dialog", {
-            name: "Keyboard shortcuts",
-          }),
-          rowFocusRow = shortcutRow(
-            dialog,
-            /^Move focus between rows \(↑ from the first row/,
-            "row focus shortcut",
-          );
+        {
+          const dialog = await screen.findByRole("dialog", {
+              name: "Keyboard shortcuts",
+            }),
+            rowFocusRow = shortcutRow(
+              dialog,
+              /^Move focus between rows \(↑ from the first row/,
+              "row focus shortcut",
+            );
 
-        // The row advertises only the plain keys, and says Shift does nothing.
-        expect(
-          Array.from(
-            rowFocusRow.querySelectorAll("kbd"),
-            (key) => key.textContent,
-          ),
-        ).toStrictEqual(["↑", "↓"]);
-        expect(rowFocusRow.textContent).toContain("Shift+↑/↓ does nothing");
+          // The row advertises only the plain keys, and says Shift does nothing.
+          expect(
+            Array.from(
+              rowFocusRow.querySelectorAll("kbd"),
+              (key) => key.textContent,
+            ),
+          ).toStrictEqual(["↑", "↓"]);
+          expect(rowFocusRow.textContent).toContain("Shift+↑/↓ does nothing");
+        }
       });
     });
   });
@@ -1863,10 +1881,12 @@ vi.mock("../../src/lib/use-virtualizer", () => ({
 
         await clickRowCheckbox(user, "AAAA");
 
-        let bar = await findSelectionBar(),
-          moveDown = barControl(bar, "Move 1 selected note down");
+        {
+          const bar = await findSelectionBar(),
+            moveDown = barControl(bar, "Move 1 selected note down");
 
-        await tabToControl(user, moveDown);
+          await tabToControl(user, moveDown);
+        }
       });
     });
 
@@ -1875,9 +1895,8 @@ vi.mock("../../src/lib/use-virtualizer", () => ({
 
       await runWithSetupModule(setupTest, async () => {
         const user = setupTable(threeNotes),
-          controls = await clickCheckboxAndLoadBar(user, "AAAA");
-
-        let moveDown = barControl(controls.bar, "Move 1 selected note down");
+          controls = await clickCheckboxAndLoadBar(user, "AAAA"),
+          moveDown = barControl(controls.bar, "Move 1 selected note down");
 
         await tabToControl(user, moveDown);
         await tabToControl(user, controls.tagsButton);
@@ -1903,15 +1922,17 @@ vi.mock("../../src/lib/use-virtualizer", () => ({
 
         await selectRowAndMoveCursorDown(user, firstRow, secondRow);
 
-        let controls = await getSelectionBarControls(),
-          moveDown = barControl(controls.bar, "Move 1 selected note down");
+        {
+          const controls = await getSelectionBarControls(),
+            moveDown = barControl(controls.bar, "Move 1 selected note down");
 
-        await tabToControl(user, moveDown);
+          await tabToControl(user, moveDown);
 
-        expect(secondRow).toHaveClass("table-row-link--active");
+          expect(secondRow).toHaveClass("table-row-link--active");
 
-        await tabThroughRemainingBarControls(user, controls);
-        await tabToControl(user, checkboxFor("BBBB"));
+          await tabThroughRemainingBarControls(user, controls);
+          await tabToControl(user, checkboxFor("BBBB"));
+        }
       });
     });
 
@@ -1927,18 +1948,20 @@ vi.mock("../../src/lib/use-virtualizer", () => ({
           }),
         );
 
-        let controls = await getSelectionBarControls();
+        {
+          const controls = await getSelectionBarControls();
 
-        await tabToControl(user, controls.tagsButton);
-        await tabToControl(user, controls.ownershipButton);
-        await tabToControl(user, controls.deleteButton);
-        await tabToControl(user, controls.clearButton);
+          await tabToControl(user, controls.tagsButton);
+          await tabToControl(user, controls.ownershipButton);
+          await tabToControl(user, controls.deleteButton);
+          await tabToControl(user, controls.clearButton);
 
-        // With no cursor, the exit is the row selected most recently, which for
-        // Select-all is the last row in the current view.
-        await user.tab();
+          // With no cursor, the exit is the row selected most recently, which for
+          // Select-all is the last row in the current view.
+          await user.tab();
 
-        expect(checkboxFor("CCCC")).toHaveFocus();
+          expect(checkboxFor("CCCC")).toHaveFocus();
+        }
       });
     });
 
@@ -1952,14 +1975,16 @@ vi.mock("../../src/lib/use-virtualizer", () => ({
         firstRow.focus();
         await user.keyboard(" ");
 
-        let controls = await getSelectionBarControls(),
-          moveDown = barControl(controls.bar, "Move 1 selected note down");
+        {
+          const controls = await getSelectionBarControls(),
+            moveDown = barControl(controls.bar, "Move 1 selected note down");
 
-        await tabToControl(user, moveDown);
-        await user.tab({ shift: true });
+          await tabToControl(user, moveDown);
+          await user.tab({ shift: true });
 
-        expect(actionsButtonFor("AAAA")).toHaveFocus();
-        expect(screen.queryByRole("menu")).not.toBeInTheDocument();
+          expect(actionsButtonFor("AAAA")).toHaveFocus();
+          expect(screen.queryByRole("menu")).not.toBeInTheDocument();
+        }
       });
     });
 
@@ -1971,16 +1996,18 @@ vi.mock("../../src/lib/use-virtualizer", () => ({
 
         await clickRowCheckbox(user, "AAAA");
 
-        let controls = await getSelectionBarControls(),
-          search = screen.getByRole("searchbox");
+        {
+          const controls = await getSelectionBarControls(),
+            search = screen.getByRole("searchbox");
 
-        await user.click(search);
+          await user.click(search);
 
-        expect(search).toHaveFocus();
+          expect(search).toHaveFocus();
 
-        await user.tab();
+          await user.tab();
 
-        expect(controls.deleteButton).not.toHaveFocus();
+          expect(controls.deleteButton).not.toHaveFocus();
+        }
       });
     });
   });
@@ -2069,20 +2096,22 @@ vi.mock("../../src/lib/use-virtualizer", () => ({
 
         expect(selectionBarRegion()).toBeInTheDocument();
 
-        let anchor = requireElement(
-          view.container.querySelector<HTMLElement>(".table-focus-anchor"),
-          "table focus anchor",
-        );
+        {
+          const anchor = requireElement(
+            view.container.querySelector<HTMLElement>(".table-focus-anchor"),
+            "table focus anchor",
+          );
 
-        act(() => {
-          anchor.focus();
-        });
+          act(() => {
+            anchor.focus();
+          });
 
-        await user.keyboard("{Escape}");
+          await user.keyboard("{Escape}");
 
-        expect(selectionBarRegion()).not.toBeInTheDocument();
-        expect(checkboxFor("AAAA")).not.toBeChecked();
-        expect(anchor).toHaveFocus();
+          expect(selectionBarRegion()).not.toBeInTheDocument();
+          expect(checkboxFor("AAAA")).not.toBeChecked();
+          expect(anchor).toHaveFocus();
+        }
       });
     });
 
@@ -2119,18 +2148,20 @@ vi.mock("../../src/lib/use-virtualizer", () => ({
 
         expect(selectionBarRegion()).toBeInTheDocument();
 
-        let columnsButton = await screen.findByRole("button", {
-          name: /Columns/,
-        });
+        {
+          const columnsButton = await screen.findByRole("button", {
+            name: /Columns/,
+          });
 
-        await focusControlAndPressEscape(user, columnsButton);
+          await focusControlAndPressEscape(user, columnsButton);
 
-        expect(selectionBarRegion()).not.toBeInTheDocument();
-        expect(checkboxFor("AAAA")).not.toBeChecked();
-        expect(columnsButton).toHaveFocus();
-        expect(
-          view.container.querySelector(".table-focus-anchor"),
-        ).not.toHaveFocus();
+          expect(selectionBarRegion()).not.toBeInTheDocument();
+          expect(checkboxFor("AAAA")).not.toBeChecked();
+          expect(columnsButton).toHaveFocus();
+          expect(
+            view.container.querySelector(".table-focus-anchor"),
+          ).not.toHaveFocus();
+        }
       });
     });
   });
@@ -2144,16 +2175,18 @@ vi.mock("../../src/lib/use-virtualizer", () => ({
 
         await clickRowCheckbox(user, "AAAA");
 
-        let search = screen.getByRole("searchbox", {
-          name: "Filter Catalog",
-        });
+        {
+          const search = screen.getByRole("searchbox", {
+            name: "Filter Catalog",
+          });
 
-        await user.type(search, "AAA");
-        await user.keyboard("{Escape}");
+          await user.type(search, "AAA");
+          await user.keyboard("{Escape}");
 
-        expect(search).not.toHaveFocus();
-        expect(selectionBarRegion()).toBeInTheDocument();
-        expect(checkboxFor("AAAA")).toBeChecked();
+          expect(search).not.toHaveFocus();
+          expect(selectionBarRegion()).toBeInTheDocument();
+          expect(checkboxFor("AAAA")).toBeChecked();
+        }
       });
     });
 
@@ -2211,17 +2244,19 @@ vi.mock("../../src/lib/use-virtualizer", () => ({
           }),
         );
 
-        let controls = await getSelectionBarControls();
+        {
+          const controls = await getSelectionBarControls();
 
-        await tabToControl(user, controls.tagsButton);
-        await tabToControl(user, controls.ownershipButton);
-        await tabToControl(user, controls.deleteButton);
-        await user.keyboard("{Escape}");
+          await tabToControl(user, controls.tagsButton);
+          await tabToControl(user, controls.ownershipButton);
+          await tabToControl(user, controls.deleteButton);
+          await user.keyboard("{Escape}");
 
-        expect(selectionBarRegion()).not.toBeInTheDocument();
-        expect(
-          view.container.querySelector(".table-focus-anchor"),
-        ).toHaveFocus();
+          expect(selectionBarRegion()).not.toBeInTheDocument();
+          expect(
+            view.container.querySelector(".table-focus-anchor"),
+          ).toHaveFocus();
+        }
       });
     });
 
@@ -2229,9 +2264,8 @@ vi.mock("../../src/lib/use-virtualizer", () => ({
       expect.hasAssertions();
 
       await runWithSetupModule(setupThreeNotes, async () => {
-        const user = setupTable(threeNotes);
-
-        let selectAll = await screen.findByRole("checkbox", {
+        const user = setupTable(threeNotes),
+          selectAll = await screen.findByRole("checkbox", {
             name: "Select all visible rows",
           }),
           firstRow = await rowWithText("AAAA");
@@ -2257,13 +2291,15 @@ vi.mock("../../src/lib/use-virtualizer", () => ({
         row.focus();
         await user.keyboard(" ");
 
-        let actionsButton = actionsButtonFor("AAAA");
+        {
+          const actionsButton = actionsButtonFor("AAAA");
 
-        await openRowActionsMenu(user, actionsButton, "Actions for AAAA");
-        await escapeActionsMenuKeepsSelection(user, actionsButton, "AAAA");
-        await escapeSelectionReturnsToActions(user, actionsButton, "AAAA");
+          await openRowActionsMenu(user, actionsButton, "Actions for AAAA");
+          await escapeActionsMenuKeepsSelection(user, actionsButton, "AAAA");
+          await escapeSelectionReturnsToActions(user, actionsButton, "AAAA");
 
-        expect(row).toHaveClass("table-row-link--active");
+          expect(row).toHaveClass("table-row-link--active");
+        }
       });
     });
   });
@@ -2315,14 +2351,16 @@ vi.mock("../../src/lib/use-virtualizer", () => ({
 
         await user.tab({ shift: true });
 
-        let next = screen.getByRole("button", { name: /^Next note/ });
+        {
+          const next = screen.getByRole("button", { name: /^Next note/ });
 
-        expect(next).toHaveFocus();
+          expect(next).toHaveFocus();
 
-        await user.tab();
+          await user.tab();
 
-        expect(dialog.contains(document.activeElement)).toBe(true);
-        expect(document.activeElement).not.toBe(next);
+          expect(dialog.contains(document.activeElement)).toBe(true);
+          expect(document.activeElement).not.toBe(next);
+        }
       });
     });
 
@@ -2388,9 +2426,8 @@ vi.mock("../../src/lib/use-virtualizer", () => ({
       expect.hasAssertions();
 
       await runWithSetupModule(setupTest, async () => {
-        const user = userEvent.setup();
-
-        let room = await openSlideshow(
+        const user = userEvent.setup(),
+          room = await openSlideshow(
             user,
             slideshowNotesWithImages(threeNotes),
           ),

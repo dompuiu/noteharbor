@@ -12,37 +12,6 @@ import noteRowRenderCounterModule from "../support/note-row-render-counter";
 import runWithSetupModule from "../support/run-with-setup";
 import windowedVirtualizerModule from "../support/windowed-virtualizer";
 
-let { makeCollection, makeImage, makeNote } = fixturesModule,
-  { noteRowRenderCount, noteRowRenders, resetNoteRowRenders } =
-    noteRowRenderCounterModule,
-  { chooseFilterField } = filterBarModule,
-  { virtualizerStats } = windowedVirtualizerModule,
-  { getNotes } = apiModule,
-  setupTest = function setupTest(): void {
-    vi.clearAllMocks();
-    localStorage.clear();
-    virtualizerStats.renders = 0;
-    resetNoteRowRenders();
-    // A drag preview is a clone appended to the document body, outside React's
-    // Tree, so it outlives the table that made it. Drop any before the next
-    // Render so queries only ever see the mounted table.
-    document
-      .querySelectorAll(".table-drag-preview")
-      .forEach((preview) => preview.remove());
-    vi.stubGlobal("ResizeObserver", FakeResizeObserver);
-    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({
-      bottom: VIEWPORT_HEIGHT,
-      height: VIEWPORT_HEIGHT,
-      left: 0,
-      right: 1000,
-      toJSON: () => ({}),
-      top: 0,
-      width: 1000,
-      x: 0,
-      y: 0,
-    });
-  };
-
 // The shared budget harness: a windowed virtualizer (only the rows in the
 // Viewport render) and a per-commit note-row render counter. The counter wraps
 // The real memoized row, so a parent commit that leaves a row's props alone
@@ -84,7 +53,37 @@ class FakeResizeObserver {
   disconnect() {}
 }
 
-const ROW_HEIGHT = 45,
+const { makeCollection, makeImage, makeNote } = fixturesModule,
+  { noteRowRenderCount, noteRowRenders, resetNoteRowRenders } =
+    noteRowRenderCounterModule,
+  { chooseFilterField } = filterBarModule,
+  { virtualizerStats } = windowedVirtualizerModule,
+  { getNotes } = apiModule,
+  setupTest = function setupTest(): void {
+    vi.clearAllMocks();
+    localStorage.clear();
+    virtualizerStats.renders = 0;
+    resetNoteRowRenders();
+    // A drag preview is a clone appended to the document body, outside React's
+    // Tree, so it outlives the table that made it. Drop any before the next
+    // Render so queries only ever see the mounted table.
+    document
+      .querySelectorAll(".table-drag-preview")
+      .forEach((preview) => preview.remove());
+    vi.stubGlobal("ResizeObserver", FakeResizeObserver);
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({
+      bottom: VIEWPORT_HEIGHT,
+      height: VIEWPORT_HEIGHT,
+      left: 0,
+      right: 1000,
+      toJSON: () => ({}),
+      top: 0,
+      width: 1000,
+      x: 0,
+      y: 0,
+    });
+  },
+  ROW_HEIGHT = 45,
   VIEWPORT_HEIGHT = 600,
   RENDER_BUDGET_ROWS = 60,
   LARGE_TABLE_ROWS = 200,
@@ -549,13 +548,16 @@ const ROW_HEIGHT = 45,
         "table-row-link--zebra",
       );
       await scrollBy(scroller, 2 * ROW_HEIGHT);
-      let after: boolean;
-      after = budgetRowAt(container, ZEBRA_ROW_INDEX).classList.contains(
-        "table-row-link--zebra",
-      );
 
-      expect(after).toBe(before);
-      expect(after).toBe(ZEBRA_ROW_INDEX % 2 === 1);
+      {
+        const after = budgetRowAt(
+          container,
+          ZEBRA_ROW_INDEX,
+        ).classList.contains("table-row-link--zebra");
+
+        expect(after).toBe(before);
+        expect(after).toBe(ZEBRA_ROW_INDEX % 2 === 1);
+      }
     },
   expectEveryVisibleRowMatchesZebraParity =
     function expectEveryVisibleRowMatchesZebraParity(

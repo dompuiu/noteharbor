@@ -19,7 +19,7 @@ interface NamedRecordsKeyContext<T extends NamedRecord> {
 
 // Editable fields keep their own keys, and the sidebar owns its keys while it
 // Holds focus.
-let { isEditableElement } = editableElementModule,
+const { isEditableElement } = editableElementModule,
   ownsKeyTarget = function ownsKeyTarget(event: KeyboardEvent): boolean {
     return (
       isEditableElement(event.target) ||
@@ -172,33 +172,38 @@ let { isEditableElement } = editableElementModule,
 
     applyRowAction(event, context, record);
     return true;
+  },
+  // The banknote table's window-level key handling, scaled to a list that never
+  // Virtualizes. Editable fields keep their own keys; nested controls hold focus
+  // So their Enter/Space wins.
+  handleNamedRecordsKey = function handleNamedRecordsKey<T extends NamedRecord>(
+    event: KeyboardEvent,
+    context: NamedRecordsKeyContext<T>,
+  ): void {
+    if (context.confirmOpen) {
+      return;
+    }
+
+    if (
+      event.metaKey ||
+      event.ctrlKey ||
+      event.altKey ||
+      ownsKeyTarget(event)
+    ) {
+      return;
+    }
+
+    const handled =
+      handleVerticalKey(event, context) ||
+      handlePageKey(event, context) ||
+      handleEdgeKey(event, context) ||
+      handleEscapeKey(event, context) ||
+      handleAddKey(event, context) ||
+      handleRowActionKey(event, context);
+
+    if (handled) {
+      event.preventDefault();
+    }
   };
-
-// The banknote table's window-level key handling, scaled to a list that never
-// Virtualizes. Editable fields keep their own keys; nested controls hold focus
-// So their Enter/Space wins.
-const handleNamedRecordsKey = function handleNamedRecordsKey<
-  T extends NamedRecord,
->(event: KeyboardEvent, context: NamedRecordsKeyContext<T>): void {
-  if (context.confirmOpen) {
-    return;
-  }
-
-  if (event.metaKey || event.ctrlKey || event.altKey || ownsKeyTarget(event)) {
-    return;
-  }
-
-  const handled =
-    handleVerticalKey(event, context) ||
-    handlePageKey(event, context) ||
-    handleEdgeKey(event, context) ||
-    handleEscapeKey(event, context) ||
-    handleAddKey(event, context) ||
-    handleRowActionKey(event, context);
-
-  if (handled) {
-    event.preventDefault();
-  }
-};
 
 export default handleNamedRecordsKey;

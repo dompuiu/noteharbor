@@ -4,24 +4,23 @@ import PositionPicker from "../../src/components/position-picker";
 import fixturesModule from "../support/fixtures";
 import userEvent from "@testing-library/user-event";
 
-let { makeNote } = fixturesModule;
-
-const notes = [
-  makeNote({
-    catalog_number: "P-1",
-    denomination: "Five",
-    grade: "VF",
-    id: 1,
-    images: [],
-  }),
-  makeNote({
-    catalog_number: "P-2",
-    denomination: "Ten",
-    grade: "AU",
-    id: 2,
-    images: [],
-  }),
-];
+const { makeNote } = fixturesModule,
+  notes = [
+    makeNote({
+      catalog_number: "P-1",
+      denomination: "Five",
+      grade: "VF",
+      id: 1,
+      images: [],
+    }),
+    makeNote({
+      catalog_number: "P-2",
+      denomination: "Ten",
+      grade: "AU",
+      id: 2,
+      images: [],
+    }),
+  ];
 
 describe("position picker", () => {
   test("the filter input has an accessible name", () => {

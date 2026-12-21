@@ -2,18 +2,17 @@ import { describe, expect, test, vi } from "vitest";
 import apiModule from "../../src/lib/api";
 import textValue from "../../src/lib/text";
 
-let {
-  createCategory,
-  createShowcaseNode,
-  deleteNode,
-  getCategories,
-  getShowcaseTree,
-  renameCategory,
-  reorderNodes,
-  updateNode,
-} = apiModule;
-
-const HTTP_OK_STATUS = 200,
+const {
+    createCategory,
+    createShowcaseNode,
+    deleteNode,
+    getCategories,
+    getShowcaseTree,
+    renameCategory,
+    reorderNodes,
+    updateNode,
+  } = apiModule,
+  HTTP_OK_STATUS = 200,
   HTTP_CREATED_STATUS = 201,
   HTTP_REDIRECT_STATUS = 300,
   SHOWCASE_ID = 3,

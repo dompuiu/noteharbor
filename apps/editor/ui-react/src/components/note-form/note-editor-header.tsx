@@ -41,7 +41,7 @@ interface PositionContextProps {
   totalNotesInView: number;
 }
 
-let resolveCounterTitle = function resolveCounterTitle(
+const resolveCounterTitle = function resolveCounterTitle(
     isCreateMode: boolean,
   ): string {
     if (isCreateMode) {
@@ -261,93 +261,92 @@ let resolveCounterTitle = function resolveCounterTitle(
         <CopyDetailsIcon />
       </button>
     );
-  };
+  },
+  NoteEditorHeader = function NoteEditorHeader({
+    canNavigateNext,
+    canNavigatePrevious,
+    cancelHref,
+    cancelLabel,
+    captionCollection,
+    currentNotePosition,
+    hasTargetCollection,
+    isCreateMode,
+    onAddBefore,
+    onCancel,
+    onCopyDetails,
+    onJumpToPosition,
+    onNavigateNext,
+    onNavigatePrevious,
+    onPasteDetails,
+    onSaveIntent,
+    positionInvalid,
+    saving,
+    screenTitle,
+    showCounter,
+    totalNotesInView,
+  }: NoteEditorHeaderProps) {
+    const closeDisabled = saving || positionInvalid || !hasTargetCollection,
+      closeLabel = resolveCancelLabel(isCreateMode),
+      saveLabel = resolveSaveLabel(saving, isCreateMode),
+      showPosition = showCounter || (!isCreateMode && Boolean(onAddBefore));
 
-const NoteEditorHeader = function NoteEditorHeader({
-  canNavigateNext,
-  canNavigatePrevious,
-  cancelHref,
-  cancelLabel,
-  captionCollection,
-  currentNotePosition,
-  hasTargetCollection,
-  isCreateMode,
-  onAddBefore,
-  onCancel,
-  onCopyDetails,
-  onJumpToPosition,
-  onNavigateNext,
-  onNavigatePrevious,
-  onPasteDetails,
-  onSaveIntent,
-  positionInvalid,
-  saving,
-  screenTitle,
-  showCounter,
-  totalNotesInView,
-}: NoteEditorHeaderProps) {
-  const closeDisabled = saving || positionInvalid || !hasTargetCollection,
-    closeLabel = resolveCancelLabel(isCreateMode),
-    saveLabel = resolveSaveLabel(saving, isCreateMode),
-    showPosition = showCounter || (!isCreateMode && Boolean(onAddBefore));
-
-  return (
-    <div className="panel-heading note-editor-heading">
-      <div className="panel-heading-copy">
-        <EditorTitle
-          captionCollection={captionCollection}
-          screenTitle={screenTitle}
-        />
-        {/* Position context, with the one command that acts on it; the
+    return (
+      <div className="panel-heading note-editor-heading">
+        <div className="panel-heading-copy">
+          <EditorTitle
+            captionCollection={captionCollection}
+            screenTitle={screenTitle}
+          />
+          {/* Position context, with the one command that acts on it; the
             save path keeps the action side to itself. The Showcase overlay
             has no table sequence, so it hides the counter. */}
-        {showPosition && (
-          <PositionContext
-            canNavigateNext={canNavigateNext}
-            canNavigatePrevious={canNavigatePrevious}
-            currentNotePosition={currentNotePosition}
-            isCreateMode={isCreateMode}
-            onAddBefore={onAddBefore}
-            onJumpToPosition={onJumpToPosition}
-            onNavigateNext={onNavigateNext}
-            onNavigatePrevious={onNavigatePrevious}
-            saving={saving}
-            showCounter={showCounter}
-            totalNotesInView={totalNotesInView}
+          {showPosition && (
+            <PositionContext
+              canNavigateNext={canNavigateNext}
+              canNavigatePrevious={canNavigatePrevious}
+              currentNotePosition={currentNotePosition}
+              isCreateMode={isCreateMode}
+              onAddBefore={onAddBefore}
+              onJumpToPosition={onJumpToPosition}
+              onNavigateNext={onNavigateNext}
+              onNavigatePrevious={onNavigatePrevious}
+              saving={saving}
+              showCounter={showCounter}
+              totalNotesInView={totalNotesInView}
+            />
+          )}
+        </div>
+        <div className="inline-actions">
+          <PasteDetailsButton onPasteDetails={onPasteDetails} />
+          <CopyDetailsButton onCopyDetails={onCopyDetails} />
+          <CancelAction
+            cancelHref={cancelHref}
+            cancelLabel={cancelLabel}
+            onCancel={onCancel}
           />
-        )}
+          <button
+            className="button"
+            data-shortcut="Ctrl+Shift+S"
+            form="edit-note-form"
+            onClick={() => onSaveIntent("return")}
+            disabled={closeDisabled}
+            type="submit"
+          >
+            {closeLabel}
+          </button>
+          <button
+            className="button button-primary"
+            data-shortcut="Ctrl+S"
+            form="edit-note-form"
+            onClick={() => onSaveIntent("stay")}
+            disabled={closeDisabled}
+            type="submit"
+          >
+            {saveLabel}
+          </button>
+        </div>
       </div>
-      <div className="inline-actions">
-        <PasteDetailsButton onPasteDetails={onPasteDetails} />
-        <CopyDetailsButton onCopyDetails={onCopyDetails} />
-        <CancelAction
-          cancelHref={cancelHref}
-          cancelLabel={cancelLabel}
-          onCancel={onCancel}
-        />
-        <button
-          className="button"
-          data-shortcut="Ctrl+Shift+S"
-          form="edit-note-form"
-          onClick={() => onSaveIntent("return")}
-          disabled={closeDisabled}
-          type="submit"
-        >
-          {closeLabel}
-        </button>
-        <button
-          className="button button-primary"
-          data-shortcut="Ctrl+S"
-          form="edit-note-form"
-          onClick={() => onSaveIntent("stay")}
-          disabled={closeDisabled}
-          type="submit"
-        >
-          {saveLabel}
-        </button>
-      </div>
-    </div>
-  );
-};
+    );
+  };
 
 export default NoteEditorHeader;

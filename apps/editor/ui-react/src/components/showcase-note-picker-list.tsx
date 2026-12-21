@@ -3,8 +3,6 @@ import type { Note } from "../types/domain";
 import ShowcaseNotePickerRow from "./showcase-note-picker-row";
 import type { ShowcasePickerList } from "../lib/use-showcase-picker-list";
 
-let PREVIEW_OVERLAY_Z_INDEX = 10;
-
 // The scrolling listbox under the picker header. It paints the virtual window
 // When the browser has measured the scroll element, and the plain list in
 // `jsdom` or on the first paint.
@@ -14,7 +12,8 @@ interface PickerRowsOptions {
   visible: Note[];
 }
 
-const pickerEmptyContent = function pickerEmptyContent(options: {
+const PREVIEW_OVERLAY_Z_INDEX = 10,
+  pickerEmptyContent = function pickerEmptyContent(options: {
     availableCount: number;
     loadError: string;
     loading: boolean;

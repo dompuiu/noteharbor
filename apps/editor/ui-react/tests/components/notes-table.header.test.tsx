@@ -10,11 +10,10 @@ import fixturesModule from "../support/fixtures";
 import runWithSetupModule from "../support/run-with-setup";
 import userEvent from "@testing-library/user-event";
 
-let { makeCollection, makeNote } = fixturesModule,
+const { makeCollection, makeNote } = fixturesModule,
   { chooseFilterField } = filterBarModule,
-  { getNotes } = apiModule;
-
-const ROW_HEIGHT = 43,
+  { getNotes } = apiModule,
+  ROW_HEIGHT = 43,
   THIRD_NOTE_ID = 3,
   note = function note(id: number, denomination: string): Note {
     return makeNote({

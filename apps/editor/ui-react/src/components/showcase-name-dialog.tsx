@@ -70,9 +70,8 @@ const errorMessageOf = function errorMessageOf(
       [busy, setBusy] = useState(false),
       [deletingId, setDeletingId] = useState<number | undefined>(undefined),
       [error, setError] = useState(""),
-      trimmed = value.trim();
-
-    let submit = async function submit(event: FormEvent<HTMLFormElement>) {
+      trimmed = value.trim(),
+      submit = async function submit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
 
         if (!trimmed || busy) {
@@ -106,9 +105,9 @@ const errorMessageOf = function errorMessageOf(
           );
         }
         setDeletingId(undefined);
-      },
-      resolvedOnDelete,
-      content;
+      };
+
+    let resolvedOnDelete, content;
 
     if (onDeleteSuggestion) {
       resolvedOnDelete = removeSuggestion;

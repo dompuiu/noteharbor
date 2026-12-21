@@ -1,8 +1,6 @@
 import { Link } from "react-router-dom";
 import routesModule from "../lib/routes";
 
-let { CATALOG_ROUTES } = routesModule;
-
 interface AllNotesEmptyContentProps {
   collectionName: string | undefined;
   emptyLibrary: boolean;
@@ -11,46 +9,47 @@ interface AllNotesEmptyContentProps {
 
 // The All notes empty view: a library with no notes reads differently from a
 // Filter that hid them, so each names its own recovery.
-const AllNotesEmptyContent = function AllNotesEmptyContent({
-  collectionName,
-  emptyLibrary,
-  onClearFilters,
-}: AllNotesEmptyContentProps) {
-  if (emptyLibrary) {
+const { CATALOG_ROUTES } = routesModule,
+  AllNotesEmptyContent = function AllNotesEmptyContent({
+    collectionName,
+    emptyLibrary,
+    onClearFilters,
+  }: AllNotesEmptyContentProps) {
+    if (emptyLibrary) {
+      return (
+        <div className="table-empty-state">
+          <p className="table-empty-title">No notes yet</p>
+          <p className="table-empty-hint">
+            Notes live inside collections. Import a collection or add a note to
+            get started.
+          </p>
+          <div className="table-empty-actions">
+            <Link className="button" to={CATALOG_ROUTES.collections}>
+              Go to collections
+            </Link>
+            <Link className="button" to={CATALOG_ROUTES.importExport}>
+              Import / Export
+            </Link>
+          </div>
+        </div>
+      );
+    }
+
+    let content;
+    if (collectionName) {
+      content = `No notes in ${collectionName} match every filter in this view.`;
+    } else {
+      content = "No note matches every filter in this view.";
+    }
     return (
       <div className="table-empty-state">
-        <p className="table-empty-title">No notes yet</p>
-        <p className="table-empty-hint">
-          Notes live inside collections. Import a collection or add a note to
-          get started.
-        </p>
-        <div className="table-empty-actions">
-          <Link className="button" to={CATALOG_ROUTES.collections}>
-            Go to collections
-          </Link>
-          <Link className="button" to={CATALOG_ROUTES.importExport}>
-            Import / Export
-          </Link>
-        </div>
+        <p className="table-empty-title">No notes match these filters.</p>
+        <p className="table-empty-hint">{content}</p>
+        <button className="button" onClick={onClearFilters} type="button">
+          Clear filters
+        </button>
       </div>
     );
-  }
-
-  let content;
-  if (collectionName) {
-    content = `No notes in ${collectionName} match every filter in this view.`;
-  } else {
-    content = "No note matches every filter in this view.";
-  }
-  return (
-    <div className="table-empty-state">
-      <p className="table-empty-title">No notes match these filters.</p>
-      <p className="table-empty-hint">{content}</p>
-      <button className="button" onClick={onClearFilters} type="button">
-        Clear filters
-      </button>
-    </div>
-  );
-};
+  };
 
 export default AllNotesEmptyContent;

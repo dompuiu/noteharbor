@@ -25,23 +25,22 @@ const CATEGORIES: Category[] = [
         value={value}
       />
     );
+  },
+  openCategorySuggestions = async function openCategorySuggestions(
+    user: ReturnType<typeof userEvent.setup>,
+    query: string,
+    keys = "{ArrowDown}",
+  ) {
+    const input = screen.getByRole("combobox", { name: "Category name" });
+    await user.type(input, query);
+    await user.keyboard(keys);
+    return input;
   };
 
 interface HarnessProps {
   onDelete?: (suggestion: Category) => void;
   suggestions?: Category[];
 }
-
-let openCategorySuggestions = async function openCategorySuggestions(
-  user: ReturnType<typeof userEvent.setup>,
-  query: string,
-  keys = "{ArrowDown}",
-) {
-  const input = screen.getByRole("combobox", { name: "Category name" });
-  await user.type(input, query);
-  await user.keyboard(keys);
-  return input;
-};
 
 describe("showcase name field", () => {
   test("a plain field has no suggestion list", async () => {

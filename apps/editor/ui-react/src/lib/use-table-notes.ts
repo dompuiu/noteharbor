@@ -12,10 +12,6 @@ import apiModule from "./api";
 import connectionModule from "./connection";
 import errorsModule from "./errors";
 
-let { errorMessage } = errorsModule,
-  { getNotes } = apiModule,
-  { reportConnectionFailure } = connectionModule;
-
 interface UseTableNotesOptions {
   collectionId: number | undefined;
   collections: Collection[];
@@ -44,7 +40,10 @@ interface UseNotesCountEffectOptions {
   onNoteCountChange?: (collectionId: number, count: number) => void;
 }
 
-const useNotesState = function useNotesState({
+const { errorMessage } = errorsModule,
+  { getNotes } = apiModule,
+  { reportConnectionFailure } = connectionModule,
+  useNotesState = function useNotesState({
     collectionId,
     loadingCollections,
   }: UseNotesStateOptions) {

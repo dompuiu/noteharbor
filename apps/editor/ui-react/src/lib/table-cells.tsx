@@ -9,7 +9,9 @@ interface StickyCellAttributes {
   style?: StickyStyle;
 }
 
-let highlightPatternCacheLimit = 200,
+// Header and body cells build their classes from the same column model, so a
+// Compact column keeps one content box and one alignment in both places.
+const highlightPatternCacheLimit = 200,
   // A filter query is one set of terms, and every visible row marks it in every
   // Cell that matched. Compiling the expression per cell is the expensive part,
   // So compiled patterns are kept here, bounded, and shared by every cell of
@@ -175,11 +177,8 @@ let highlightPatternCacheLimit = 200,
       highlightPatternCache.set(cacheKey, pattern);
       return pattern;
     }
-  };
-
-// Header and body cells build their classes from the same column model, so a
-// Compact column keeps one content box and one alignment in both places.
-const cellClass = function cellClass(column: TableColumn): string {
+  },
+  cellClass = function cellClass(column: TableColumn): string {
     const classes = [
       alignmentClass(column),
       optionalClass(Boolean(column.key), `table-col-${column.key}`),

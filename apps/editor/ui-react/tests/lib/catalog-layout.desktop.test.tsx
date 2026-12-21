@@ -4,24 +4,23 @@ import catalogLayoutModule from "../../src/lib/catalog-layout";
 import runWithSetupModule from "../support/run-with-setup";
 import userEvent from "@testing-library/user-event";
 
-let { useCatalogLayout } = catalogLayoutModule,
+const { useCatalogLayout } = catalogLayoutModule,
   setupTest = function setupTest(): void {
     localStorage.clear();
     delete globalThis.noteHarborDesktop;
     vi.restoreAllMocks();
+  },
+  TestHarness = function TestHarness() {
+    const [catalogLayout, setCatalogLayout] = useCatalogLayout();
+    return (
+      <div>
+        <span data-testid="catalog-layout">{catalogLayout}</span>
+        <button onClick={() => setCatalogLayout("rail")} type="button">
+          use rail
+        </button>
+      </div>
+    );
   };
-
-const TestHarness = function TestHarness() {
-  const [catalogLayout, setCatalogLayout] = useCatalogLayout();
-  return (
-    <div>
-      <span data-testid="catalog-layout">{catalogLayout}</span>
-      <button onClick={() => setCatalogLayout("rail")} type="button">
-        use rail
-      </button>
-    </div>
-  );
-};
 
 describe("useCatalogLayout in the desktop app", () => {
   test("hydrates from the file-backed desktop preference when localStorage is empty", async () => {

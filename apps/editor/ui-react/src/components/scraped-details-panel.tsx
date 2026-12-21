@@ -4,7 +4,7 @@ import textValue from "../lib/text";
 // The scraped labels that are worth a place on the slide itself. Each group
 // Lists the spellings the three graders use so one value is shown once, never
 // Repeated under two labels.
-let scrapedDetailCuration = [
+const scrapedDetailCuration = [
     { keys: ["country", "region"], label: "Country" },
     {
       keys: ["catalog", "catalog_number", "catalog_no", "world_pick"],
@@ -245,30 +245,25 @@ let scrapedDetailCuration = [
         </div>
       </details>
     );
+  },
+  // The slide's scraped fields, curated first and the rest behind a disclosure.
+  // A note with no scraped data renders nothing here.
+  ScrapedDetailsPanel = function ScrapedDetailsPanel({ note }: { note: Note }) {
+    const scrapedDetailEntries = getScrapedDetailEntries(note),
+      { curated: curatedScrapedDetails, more: moreScrapedDetails } =
+        getScrapedDetailSections(scrapedDetailEntries);
+
+    if (scrapedDetailEntries.length === 0) {
+      return undefined;
+    }
+
+    return (
+      <div className="scraped-details-panel">
+        <p className="eyebrow">{getScrapePanelTitle(note)}</p>
+        <ScrapedCuratedDetails details={curatedScrapedDetails} />
+        <ScrapedMoreDetails details={moreScrapedDetails} />
+      </div>
+    );
   };
-
-// The slide's scraped fields, curated first and the rest behind a disclosure.
-// A note with no scraped data renders nothing here.
-const ScrapedDetailsPanel = function ScrapedDetailsPanel({
-  note,
-}: {
-  note: Note;
-}) {
-  const scrapedDetailEntries = getScrapedDetailEntries(note),
-    { curated: curatedScrapedDetails, more: moreScrapedDetails } =
-      getScrapedDetailSections(scrapedDetailEntries);
-
-  if (scrapedDetailEntries.length === 0) {
-    return undefined;
-  }
-
-  return (
-    <div className="scraped-details-panel">
-      <p className="eyebrow">{getScrapePanelTitle(note)}</p>
-      <ScrapedCuratedDetails details={curatedScrapedDetails} />
-      <ScrapedMoreDetails details={moreScrapedDetails} />
-    </div>
-  );
-};
 
 export default ScrapedDetailsPanel;

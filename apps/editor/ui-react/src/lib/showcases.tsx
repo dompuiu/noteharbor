@@ -11,14 +11,6 @@ import {
 import type { Showcase } from "../types/domain";
 import apiModule from "./api";
 
-let {
-  createShowcase: createShowcaseRequest,
-  deleteShowcase: deleteShowcaseRequest,
-  getShowcases,
-  renameShowcase: renameShowcaseRequest,
-  reorderShowcases: reorderShowcasesRequest,
-} = apiModule;
-
 interface ShowcasesContextValue {
   showcases: Showcase[];
   loadingShowcases: boolean;
@@ -37,7 +29,14 @@ interface ShowcaseDeleteOptions {
   showcases: Showcase[];
 }
 
-const ShowcasesContext = createContext<ShowcasesContextValue | undefined>(
+const {
+    createShowcase: createShowcaseRequest,
+    deleteShowcase: deleteShowcaseRequest,
+    getShowcases,
+    renameShowcase: renameShowcaseRequest,
+    reorderShowcases: reorderShowcasesRequest,
+  } = apiModule,
+  ShowcasesContext = createContext<ShowcasesContextValue | undefined>(
     undefined,
   ),
   requestShowcases = function requestShowcases(): Promise<ShowcasesLoad> {
@@ -60,7 +59,7 @@ const ShowcasesContext = createContext<ShowcasesContextValue | undefined>(
       [loadingShowcases, setLoadingShowcases] = useState(true),
       [showcasesError, setShowcasesError] = useState("");
     {
-      let applyShowcasesLoad = function applyShowcasesLoad(
+      const applyShowcasesLoad = function applyShowcasesLoad(
         result: ShowcasesLoad,
       ): void {
         if (result.ok) {
@@ -70,24 +69,23 @@ const ShowcasesContext = createContext<ShowcasesContextValue | undefined>(
         }
       };
       {
-        let loadShowcases = async function loadShowcases(): Promise<void> {
+        const loadShowcases = async function loadShowcases(): Promise<void> {
           const result = await requestShowcases();
           applyShowcasesLoad(result);
           setLoadingShowcases(false);
         };
         {
-          let refreshShowcases =
-            async function refreshShowcases(): Promise<void> {
-              setLoadingShowcases(true);
-              setShowcasesError("");
-              await loadShowcases();
-            };
-
-          const applyInitialShowcasesLoad = useEffectEvent(
-            (result: ShowcasesLoad) => {
-              applyShowcasesLoad(result);
-            },
-          );
+          const refreshShowcases =
+              async function refreshShowcases(): Promise<void> {
+                setLoadingShowcases(true);
+                setShowcasesError("");
+                await loadShowcases();
+              },
+            applyInitialShowcasesLoad = useEffectEvent(
+              (result: ShowcasesLoad) => {
+                applyShowcasesLoad(result);
+              },
+            );
 
           useEffect(() => {
             let active = true;

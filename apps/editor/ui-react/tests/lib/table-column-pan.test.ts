@@ -2,16 +2,15 @@ import { describe, expect, test } from "vitest";
 import runWithSetupModule from "../support/run-with-setup";
 import tableColumnPanModule from "../../src/lib/table-column-pan";
 
-let {
-  COLUMN_PAN_THRESHOLD_PX,
-  COLUMN_SCROLL_STEP,
-  clampColumnScrollLeft,
-  columnPanScrollLeft,
-  isColumnPanShadowVisible,
-  isColumnPanTarget,
-} = tableColumnPanModule;
-
-const TABLE_MAX_SCROLL = 1000,
+const {
+    COLUMN_PAN_THRESHOLD_PX,
+    COLUMN_SCROLL_STEP,
+    clampColumnScrollLeft,
+    columnPanScrollLeft,
+    isColumnPanShadowVisible,
+    isColumnPanTarget,
+  } = tableColumnPanModule,
+  TABLE_MAX_SCROLL = 1000,
   START_SCROLL_LEFT = 100,
   PAN_RESULT_SCROLL_LEFT = 300,
   LOW_CLAMP_DELTA = -500,

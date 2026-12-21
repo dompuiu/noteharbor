@@ -49,13 +49,12 @@ const showcaseUsage = function showcaseUsage(suggestion: Category) {
     value,
   }: ShowcaseNameFieldProps) {
     const options: ShowcaseNameOption[] = suggestions.map((suggestion) => ({
-      ariaLabel: suggestionLabel(suggestion),
-      label: suggestion.name,
-      suggestion,
-      value: suggestion.name,
-    }));
-
-    let canDelete = function canDelete(suggestion: Category) {
+        ariaLabel: suggestionLabel(suggestion),
+        label: suggestion.name,
+        suggestion,
+        value: suggestion.name,
+      })),
+      canDelete = function canDelete(suggestion: Category) {
         // Older payloads may omit the count; treat an unknown count as unused so
         // The action stays reachable, and let the server reject a used label.
         return Boolean(onDelete) && suggestion.showcase_count === 0;
@@ -120,9 +119,9 @@ const showcaseUsage = function showcaseUsage(suggestion: Category) {
         }
 
         return undefined;
-      },
-      resolvedOnDeleteOption,
-      resolvedRenderOptionAction;
+      };
+
+    let resolvedOnDeleteOption, resolvedRenderOptionAction;
 
     if (onDelete) {
       resolvedOnDeleteOption = deleteSuggestion;

@@ -103,9 +103,8 @@ const SUMMER_NODE = makeShowcaseNode({
         <CategoryAppProviders />
       </MemoryRouter>,
     );
-  };
-
-let installCategoryApiMocks = function installCategoryApiMocks(): void {
+  },
+  installCategoryApiMocks = function installCategoryApiMocks(): void {
     vi.mocked(getHealth).mockResolvedValue({ connected: true });
     vi.mocked(getCollections).mockResolvedValue({
       collections: [makeCollection({ id: 1, name: "Default" })],
@@ -517,27 +516,29 @@ let installCategoryApiMocks = function installCategoryApiMocks(): void {
         });
         renderAt(SHOWCASE_ROUTES.showcase(1));
 
-        let dialog = await openNewCategoryDialog(user);
+        {
+          const dialog = await openNewCategoryDialog(user);
 
-        await user.type(
-          within(dialog).getByLabelText("Category name"),
-          "Winter",
-        );
-        await user.click(
-          within(dialog).getByRole("button", { name: "Add category" }),
-        );
+          await user.type(
+            within(dialog).getByLabelText("Category name"),
+            "Winter",
+          );
+          await user.click(
+            within(dialog).getByRole("button", { name: "Add category" }),
+          );
 
-        await waitFor(() => {
-          expect(createShowcaseNode).toHaveBeenCalledWith(1, {
-            name: "Winter",
-            type: "category",
+          await waitFor(() => {
+            expect(createShowcaseNode).toHaveBeenCalledWith(1, {
+              name: "Winter",
+              type: "category",
+            });
           });
-        });
 
-        await expect(
-          screen.findByRole("heading", { name: "Winter" }),
-        ).resolves.toBeInTheDocument();
-        expect(createCategory).not.toHaveBeenCalled();
+          await expect(
+            screen.findByRole("heading", { name: "Winter" }),
+          ).resolves.toBeInTheDocument();
+          expect(createCategory).not.toHaveBeenCalled();
+        }
       });
     });
 
@@ -549,16 +550,18 @@ let installCategoryApiMocks = function installCategoryApiMocks(): void {
 
         renderAt(SHOWCASE_ROUTES.showcaseEdit(1));
 
-        let input = await openNewCategoryTileAndType(user, "v");
+        {
+          const input = await openNewCategoryTileAndType(user, "v");
 
-        await user.keyboard("{ArrowDown}{Enter}");
+          await user.keyboard("{ArrowDown}{Enter}");
 
-        expect(input).toHaveValue("Vienna");
-        // Picking fills the field only; staging still waits for Add category.
-        expect(createShowcaseNode).not.toHaveBeenCalled();
-        expect(
-          screen.queryByRole("heading", { name: "Vienna" }),
-        ).not.toBeInTheDocument();
+          expect(input).toHaveValue("Vienna");
+          // Picking fills the field only; staging still waits for Add category.
+          expect(createShowcaseNode).not.toHaveBeenCalled();
+          expect(
+            screen.queryByRole("heading", { name: "Vienna" }),
+          ).not.toBeInTheDocument();
+        }
       });
     });
   },
@@ -902,11 +905,13 @@ let installCategoryApiMocks = function installCategoryApiMocks(): void {
           });
           renderAt(SHOWCASE_ROUTES.showcase(1));
 
-          let dialog = await openDuplicateCategoryDialog(user);
+          {
+            const dialog = await openDuplicateCategoryDialog(user);
 
-          await expectDuplicateCategoryDialogOptions(dialog);
-          await confirmDuplicateCategory(user, dialog);
-          await expectCategoryDuplicateCompleted();
+            await expectDuplicateCategoryDialogOptions(dialog);
+            await confirmDuplicateCategory(user, dialog);
+            await expectCategoryDuplicateCompleted();
+          }
         });
       });
 
@@ -922,11 +927,13 @@ let installCategoryApiMocks = function installCategoryApiMocks(): void {
           );
           renderAt(SHOWCASE_ROUTES.showcase(1));
 
-          let dialog = await openDuplicateCategoryDialog(user);
+          {
+            const dialog = await openDuplicateCategoryDialog(user);
 
-          await attemptRefusedCategoryDuplicate(user, dialog);
+            await attemptRefusedCategoryDuplicate(user, dialog);
 
-          expect(screen.getByRole("dialog")).toBeInTheDocument();
+            expect(screen.getByRole("dialog")).toBeInTheDocument();
+          }
         });
       });
     };

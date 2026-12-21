@@ -1,8 +1,6 @@
 import { describe, expect, test } from "vitest";
 import stylesSourceModule from "./support/styles-source";
 
-let { styles } = stylesSourceModule;
-
 // `jsdom` cannot resolve the shared grid's computed columns, so the photo-size
 // Grid contract is pinned here over the stylesheet source: the auto-fill grid
 // Reads its minimum card width from the custom property the control sets.
@@ -10,7 +8,8 @@ let { styles } = stylesSourceModule;
 // Returns the whole at-rule body (nested rules included) that starts at
 // `header`, so the rail's container query contents can be asserted without
 // Trusting where the file happens to end them.
-const closingBraceIndex = function closingBraceIndex(
+const { styles } = stylesSourceModule,
+  closingBraceIndex = function closingBraceIndex(
     source: string,
     start: number,
   ): number | undefined {

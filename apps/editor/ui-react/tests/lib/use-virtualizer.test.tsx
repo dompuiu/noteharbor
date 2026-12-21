@@ -23,9 +23,8 @@ const ROW_HEIGHT = 40,
       y: 0,
     });
     return element;
-  };
-
-let setupVirtualizer = function setupVirtualizer() {
+  },
+  setupVirtualizer = function setupVirtualizer() {
     const element = scrollElement(),
       removeListener = vi.spyOn(element, "removeEventListener"),
       mounted = renderHook(

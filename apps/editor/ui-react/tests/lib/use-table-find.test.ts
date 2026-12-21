@@ -6,14 +6,13 @@ import runWithSetupModule from "../support/run-with-setup";
 import tableColumnsModule from "../../src/lib/table-columns";
 import useTableFind from "../../src/lib/use-table-find";
 
-let { dataColumns } = tableColumnsModule,
+// The third row is the only one whose denomination contains "alpha".
+const { dataColumns } = tableColumnsModule,
   { makeNote } = fixturesModule,
   setupTest = function setupTest(): void {
     document.body.replaceChildren();
-  };
-
-// The third row is the only one whose denomination contains "alpha".
-const ALPHABET_NOTE_ID = 3,
+  },
+  ALPHABET_NOTE_ID = 3,
   note = function note(id: number, overrides: Partial<Note> = {}): Note {
     return makeNote({
       catalog_number: "",

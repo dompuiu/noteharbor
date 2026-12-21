@@ -3,9 +3,8 @@ import sidebarModelModule, {
   type SidebarItem,
 } from "../lib/sidebar-model";
 
-let { iconSvg, railIdentity } = sidebarModelModule;
-
-const ItemIcon = function ItemIcon({
+const { iconSvg, railIdentity } = sidebarModelModule,
+  ItemIcon = function ItemIcon({
     className = "sidebar-ic",
     icon,
   }: {

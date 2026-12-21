@@ -12,7 +12,7 @@ import runWithSetupModule from "../support/run-with-setup";
 import toastModule from "../../src/components/toast";
 import userEvent from "@testing-library/user-event";
 
-let { CATALOG_ROUTES } = routesModule,
+const { CATALOG_ROUTES } = routesModule,
   { ToastProvider } = toastModule,
   { makeCollection } = fixturesModule,
   { useCollections } = collectionsModule,
@@ -59,9 +59,8 @@ let { CATALOG_ROUTES } = routesModule,
         />
       </Routes>
     );
-  };
-
-const UPDATED_NOTE_COUNT = 4,
+  },
+  UPDATED_NOTE_COUNT = 4,
   UNKNOWN_COLLECTION_ID = 99,
   collectionsContext = function collectionsContext(
     overrides: Partial<CollectionsContextValue> = {},

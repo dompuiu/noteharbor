@@ -6,9 +6,8 @@ import fixturesModule from "../support/fixtures";
 import runWithSetupModule from "../support/run-with-setup";
 import useShowcaseReorder from "../../src/lib/showcase-reorder";
 
-let { makeShowcaseNode } = fixturesModule;
-
-const rect = function rect({
+const { makeShowcaseNode } = fixturesModule,
+  rect = function rect({
     left = 0,
     top = 0,
     width = DEFAULT_RECT_WIDTH,
@@ -380,11 +379,13 @@ const rect = function rect({
   autoScrollFixture = function autoScrollFixture() {
     const { scrollBy, scroller } = scrollableScroller(),
       card = document.createElement("div");
-    let windowScroll: ReturnType<typeof vi.fn>;
+
     scroller.append(card);
     document.body.append(scroller);
-    windowScroll = stubWindowAutoScroll();
-    return { card, scrollBy, windowScroll };
+    {
+      const windowScroll = stubWindowAutoScroll();
+      return { card, scrollBy, windowScroll };
+    }
   },
   expectCardAutoScroll = function expectCardAutoScroll(
     result: { current: ReturnType<typeof useShowcaseReorder> },

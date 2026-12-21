@@ -4,18 +4,17 @@ import { renderHook } from "@testing-library/react";
 import runWithSetupModule from "../support/run-with-setup";
 import useShowcaseShortcuts from "../../src/lib/use-showcase-shortcuts";
 
-let { makeShowcaseNode } = fixturesModule,
+type ShortcutOptions = Parameters<typeof useShowcaseShortcuts>[0];
+
+const { makeShowcaseNode } = fixturesModule,
   setupTest = function setupTest(
     registerCleanup: (cleanup: () => void) => void,
   ): void {
     registerCleanup(() => {
       document.body.replaceChildren();
     });
-  };
-
-type ShortcutOptions = Parameters<typeof useShowcaseShortcuts>[0];
-
-const CARD_HEIGHT = 40,
+  },
+  CARD_HEIGHT = 40,
   CARD_WIDTH = 100,
   SECOND_CARD_TOP = 100,
   NOTE_NODE_ID = 3,

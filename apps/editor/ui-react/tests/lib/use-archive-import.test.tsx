@@ -5,9 +5,6 @@ import notesTableStateModule from "../../src/lib/notes-table-state";
 import runWithSetupModule from "../support/run-with-setup";
 import useArchiveImport from "../../src/lib/use-archive-import";
 
-let { clearAllTableStates } = notesTableStateModule,
-  { importArchive } = apiModule;
-
 vi.mock("../../src/lib/api", () => ({
   default: {
     importArchive: vi.fn(),
@@ -20,7 +17,9 @@ vi.mock("../../src/lib/notes-table-state", () => ({
   },
 }));
 
-const zipFile = function zipFile(name = "archive.zip"): File {
+const { clearAllTableStates } = notesTableStateModule,
+  { importArchive } = apiModule,
+  zipFile = function zipFile(name = "archive.zip"): File {
     return new File(["data"], name, { type: "application/zip" });
   },
   options = function options(

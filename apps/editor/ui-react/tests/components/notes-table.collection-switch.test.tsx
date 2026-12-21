@@ -45,34 +45,8 @@ const { ROW_HEIGHT } = vi.hoisted(() => ({ ROW_HEIGHT: 43 })),
       display_order: 1,
       id,
     });
-  };
-
-vi.mock("../../src/lib/use-virtualizer", () => ({
-  default: ({ count }: { count: number }) => ({
-    getTotalSize: () => count * ROW_HEIGHT,
-    getVirtualItems: () =>
-      Array.from({ length: count }, (_, index) => ({
-        end: (index + 1) * ROW_HEIGHT,
-        index,
-        key: index,
-        size: ROW_HEIGHT,
-        start: index * ROW_HEIGHT,
-      })),
-    measureElement: () => {},
-    scrollToIndex: () => {},
-    scrollToOffset: (...args: [number]) => {
-      scrollToOffsetMock(...args);
-    },
-  }),
-}));
-
-class FakeResizeObserver {
-  observe() {}
-  unobserve() {}
-  disconnect() {}
-}
-
-let collectionName = function collectionName(collectionId: number): string {
+  },
+  collectionName = function collectionName(collectionId: number): string {
     if (collectionId === 1) {
       return "First";
     }
@@ -157,6 +131,31 @@ let collectionName = function collectionName(collectionId: number): string {
     // The new collection opens with an empty find, not the last query.
     await user.keyboard("{Control>}f{/Control}");
   };
+
+vi.mock("../../src/lib/use-virtualizer", () => ({
+  default: ({ count }: { count: number }) => ({
+    getTotalSize: () => count * ROW_HEIGHT,
+    getVirtualItems: () =>
+      Array.from({ length: count }, (_, index) => ({
+        end: (index + 1) * ROW_HEIGHT,
+        index,
+        key: index,
+        size: ROW_HEIGHT,
+        start: index * ROW_HEIGHT,
+      })),
+    measureElement: () => {},
+    scrollToIndex: () => {},
+    scrollToOffset: (...args: [number]) => {
+      scrollToOffsetMock(...args);
+    },
+  }),
+}));
+
+class FakeResizeObserver {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+}
 
 describe("notes table collection switch scroll reset", () => {
   test("switching collections resets horizontal and vertical scroll to the start", async () => {

@@ -18,7 +18,7 @@ interface ActionMenuItem {
 
 // The save/cancel pair under every collection name form. One component keeps
 // The three drafts (edit, new, rename) reading alike.
-let CollectionCommitPair = function CollectionCommitPair({
+const CollectionCommitPair = function CollectionCommitPair({
     cancelDisabled,
     onCancel,
     saveDisabled,
@@ -362,23 +362,22 @@ let CollectionCommitPair = function CollectionCommitPair({
         {content}
       </>
     );
-  };
-
-// The collection's name, its rename and new-collection forms, and the notice
-// Under them. The card's rail carries only the view controls.
-const CollectionHeading = function CollectionHeading(
-  props: CollectionHeadingProps,
-) {
-  return (
-    <div className="panel-heading panel-heading--compact">
-      <div className="panel-heading-copy">
-        {headingContent(props)}
-        {headingNoticeFor(props)}
+  },
+  // The collection's name, its rename and new-collection forms, and the notice
+  // Under them. The card's rail carries only the view controls.
+  CollectionHeading = function CollectionHeading(
+    props: CollectionHeadingProps,
+  ) {
+    return (
+      <div className="panel-heading panel-heading--compact">
+        <div className="panel-heading-copy">
+          {headingContent(props)}
+          {headingNoticeFor(props)}
+        </div>
+        {headingActionsFor(props)}
       </div>
-      {headingActionsFor(props)}
-    </div>
-  );
-};
+    );
+  };
 
 // eslint-disable-next-line import/no-named-export -- Named type export: the module default is its runtime value.
 export interface CollectionHeadingProps {

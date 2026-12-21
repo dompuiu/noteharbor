@@ -7,15 +7,14 @@ import runWithSetupModule from "../support/run-with-setup";
 import tableColumnsModule from "../../src/lib/table-columns";
 import useNotesTable from "../../src/lib/use-notes-table";
 
-let { makeNote } = fixturesModule,
+const { makeNote } = fixturesModule,
   { dataColumns, tableColumns } = tableColumnsModule,
   { buildNoteRowModel } = noteRowModelModule,
   setupTest = function setupTest(): void {
     vi.clearAllMocks();
     vi.stubGlobal("ResizeObserver", FakeResizeObserver);
-  };
-
-const ROW_HEIGHT = 45,
+  },
+  ROW_HEIGHT = 45,
   LARGE_ROW_COUNT = 500,
   MISSING_NOTE_ID = 999,
   note = function note(id: number): Note {

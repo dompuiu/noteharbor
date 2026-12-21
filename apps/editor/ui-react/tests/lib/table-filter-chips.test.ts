@@ -2,10 +2,9 @@ import { describe, expect, test } from "vitest";
 import type { FilterCondition } from "../../src/types/domain";
 import tableFilterChipsModule from "../../src/lib/table-filter-chips";
 
-let { computeFilterChipBudget, computeFilterChipPlan, filterChipUnits } =
-  tableFilterChipsModule;
-
-const WIDE_LINE_WIDTH = 800,
+const { computeFilterChipBudget, computeFilterChipPlan, filterChipUnits } =
+    tableFilterChipsModule,
+  WIDE_LINE_WIDTH = 800,
   CONSTRAINED_LINE_WIDTH = 220,
   NARROW_LINE_WIDTH = 40,
   GROUP_LINE_WIDTH = 600,

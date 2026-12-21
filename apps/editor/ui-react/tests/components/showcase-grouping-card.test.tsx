@@ -5,10 +5,9 @@ import ShowcaseGroupingCard from "../../src/components/showcase-grouping-card";
 import fixturesModule from "../support/fixtures";
 import userEvent from "@testing-library/user-event";
 
-let { makeCatalogEntry, makeImage, makeNote, makeShowcaseNode } =
-  fixturesModule;
-
-const DEFAULT_NOTE_ID = 100,
+const { makeCatalogEntry, makeImage, makeNote, makeShowcaseNode } =
+    fixturesModule,
+  DEFAULT_NOTE_ID = 100,
   FIRST_NOTE_NODE_ID = 11,
   SECOND_NOTE_NODE_ID = 12,
   THIRD_NOTE_NODE_ID = 13,

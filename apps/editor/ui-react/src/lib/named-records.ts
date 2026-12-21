@@ -33,13 +33,12 @@ interface NamedRecordDropTarget {
 // A records table is short enough not to need virtualization, so paging is a
 // Plain offset of one viewport of rows; this is the fallback when the viewport
 // Cannot be measured (notably `jsdom`).
-let PAGE_FALLBACK_ROWS = 10,
-  DEFAULT_ROW_HEIGHT = 43;
-
-// The index the cursor lands on after moving `offset` places from `focusedId`.
-// A cursor that sits nowhere starts at the first row going down, and at the
-// Last row going up, so the first press is never a no-op.
-const nextFocusIndex = function nextFocusIndex(
+const PAGE_FALLBACK_ROWS = 10,
+  DEFAULT_ROW_HEIGHT = 43,
+  // The index the cursor lands on after moving `offset` places from `focusedId`.
+  // A cursor that sits nowhere starts at the first row going down, and at the
+  // Last row going up, so the first press is never a no-op.
+  nextFocusIndex = function nextFocusIndex(
     recordIds: number[],
     focusedId: number | undefined,
     offset: number,

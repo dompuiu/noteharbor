@@ -16,9 +16,6 @@ import runWithSetupModule from "../support/run-with-setup";
 import stubImageDecode from "../support/image-decode";
 import testWindow from "../support/window";
 
-let { getNote, getNotes, getTags, updateNote } = apiModule,
-  { makeImage, makeNote } = fixturesModule;
-
 vi.mock("../../src/lib/api", () => ({
   default: {
     createNote: vi.fn(),
@@ -38,7 +35,9 @@ vi.mock("../../src/lib/collections", () => ({
   },
 }));
 
-const SLOT_LABELS = [
+const { getNote, getNotes, getTags, updateNote } = apiModule,
+  { makeImage, makeNote } = fixturesModule,
+  SLOT_LABELS = [
     "Front full",
     "Back full",
     "Front thumbnail",

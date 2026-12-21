@@ -1,9 +1,8 @@
 import { describe, expect, test, vi } from "vitest";
 import apiModule from "../../src/lib/api";
 
-let { getNote, getOperationStatus } = apiModule;
-
-const HTTP_OK = 200,
+const { getNote, getOperationStatus } = apiModule,
+  HTTP_OK = 200,
   HTTP_MULTIPLE_CHOICES = 300,
   jsonResponse = function jsonResponse(status: number, body: unknown) {
     return {

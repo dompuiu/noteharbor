@@ -1,13 +1,12 @@
 import type { ExportArchiveResult } from "../types/api";
 import type { DragEvent as ReactDragEvent } from "react";
 
-let BYTES_PER_KILOBYTE = 1024,
-  BYTES_PER_MEGABYTE = BYTES_PER_KILOBYTE * BYTES_PER_KILOBYTE;
-
 // An archive is a .zip, and the browser's MIME guess is not reliable enough to
 // Trust alone: a file dragged from a file manager can arrive with an empty
 // Type, and the extension is what the import expects.
-const isArchiveFile = function isArchiveFile(file: File | undefined): boolean {
+const BYTES_PER_KILOBYTE = 1024,
+  BYTES_PER_MEGABYTE = BYTES_PER_KILOBYTE * BYTES_PER_KILOBYTE,
+  isArchiveFile = function isArchiveFile(file: File | undefined): boolean {
     return Boolean(
       file &&
       (file.type === "application/zip" ||

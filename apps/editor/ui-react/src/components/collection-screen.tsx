@@ -11,15 +11,14 @@ import routesModule from "../lib/routes";
 import toastModule from "./toast";
 import useCollectionEditing from "../lib/use-collection-editing";
 
-let { DEFAULT_DESTINATION, NEW_COLLECTION_ID } = routesModule,
-  { useCollections } = collectionsModule,
-  { useConfirmation } = confirmDialogModule,
-  { useToastHost } = toastModule;
-
 // The table is the expensive part of this screen, so the opt-in dev readout
 // Wraps it here rather than inside NotesTable. With the flag off the boundary
 // Hands the table through untouched.
-const TableWithPerfReadout = function TableWithPerfReadout(
+const { DEFAULT_DESTINATION, NEW_COLLECTION_ID } = routesModule,
+  { useCollections } = collectionsModule,
+  { useConfirmation } = confirmDialogModule,
+  { useToastHost } = toastModule,
+  TableWithPerfReadout = function TableWithPerfReadout(
     props: ComponentProps<typeof NotesTable>,
   ) {
     return (

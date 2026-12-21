@@ -1,9 +1,8 @@
 import { describe, expect, test } from "vitest";
 import photoSizeModule from "../../src/lib/photo-size";
 
-let { minWidthForPhotoSize, normalizePhotoSize } = photoSizeModule;
-
-const SMALL_MIN_WIDTH = 200,
+const { minWidthForPhotoSize, normalizePhotoSize } = photoSizeModule,
+  SMALL_MIN_WIDTH = 200,
   MEDIUM_MIN_WIDTH = 320,
   LARGE_MIN_WIDTH = 480;
 

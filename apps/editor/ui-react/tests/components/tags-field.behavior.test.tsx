@@ -7,9 +7,8 @@ import tagsFieldModule from "../../src/components/tags-field";
 var { HighlightMatch, TagsField } = tagsFieldModule;
 
 const MEASURED_HEIGHT = 42,
-  SEARCH_DEBOUNCE_MS = 250;
-
-let submitAndExpectNotice = function submitAndExpectNotice(
+  SEARCH_DEBOUNCE_MS = 250,
+  submitAndExpectNotice = function submitAndExpectNotice(
     input: HTMLElement,
     value: string,
     matcher: RegExp,

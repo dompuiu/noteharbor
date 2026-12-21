@@ -2,10 +2,9 @@ import { describe, expect, test } from "vitest";
 import type { Note } from "../../src/types/domain";
 import noteRunsModule from "../../src/lib/note-runs";
 
-let { moveNotesRun, rowRunAt, selectedRunFor, withDisplayOrder } =
-  noteRunsModule;
-
-const note = function note(
+const { moveNotesRun, rowRunAt, selectedRunFor, withDisplayOrder } =
+    noteRunsModule,
+  note = function note(
     id: number,
     displayOrder: number | undefined = id,
   ): Note {

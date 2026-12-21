@@ -62,9 +62,8 @@ const NATURAL_WIDTH = 2000,
         {...props}
       />,
     );
-  };
-
-let plate = function plate(width: number, height: number): DOMRect {
+  },
+  plate = function plate(width: number, height: number): DOMRect {
     return {
       bottom: height,
       height,

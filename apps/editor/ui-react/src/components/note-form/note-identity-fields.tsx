@@ -5,7 +5,8 @@ import noteFormModule, {
 } from "../../lib/note-form";
 import FieldLabel from "./field-label";
 
-let { NOTE_FIELD_LABELS, NOTE_TEXT_FIELD_NAMES, fieldInputId } = noteFormModule,
+const { NOTE_FIELD_LABELS, NOTE_TEXT_FIELD_NAMES, fieldInputId } =
+    noteFormModule,
   IDENTITY_FIELDS = NOTE_TEXT_FIELD_NAMES.filter(
     (name) => name !== "url" && name !== "notes",
   ).map((name) => [name, NOTE_FIELD_LABELS[name]] as [TextFieldName, string]),
@@ -95,9 +96,8 @@ let { NOTE_FIELD_LABELS, NOTE_TEXT_FIELD_NAMES, fieldInputId } = noteFormModule,
         <span>{buttonLabel}</span>
       </button>
     );
-  };
-
-const NoteIdentityFields = function NoteIdentityFields({
+  },
+  NoteIdentityFields = function NoteIdentityFields({
     firstFieldRef,
     form,
     onChange,

@@ -9,8 +9,6 @@ import SelectField from "./select-field";
 // eslint-disable-next-line unicorn/prefer-export-from -- needsPositionReference is used locally and re-exported
 import noteFormModule, { type PositionMode } from "../lib/note-form";
 
-let { needsPositionReference } = noteFormModule;
-
 // SelectField is still untyped, so its `options` default narrows that prop to
 // `never[]`. Keep the real option shapes here and pin the boundary until the
 // Field itself carries types.
@@ -60,7 +58,8 @@ interface PositionFieldsContentOptions {
   positionReferenceId: number | undefined;
 }
 
-const positionOptionsFor = function positionOptionsFor(
+const { needsPositionReference } = noteFormModule,
+  positionOptionsFor = function positionOptionsFor(
     showKeepPosition: boolean,
   ): SelectFieldOption[] {
     const keepOptions: SelectFieldOption[] = [];

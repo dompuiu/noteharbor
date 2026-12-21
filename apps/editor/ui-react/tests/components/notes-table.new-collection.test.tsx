@@ -7,13 +7,6 @@ import fixturesModule from "../support/fixtures";
 import runWithSetupModule from "../support/run-with-setup";
 import userEvent from "@testing-library/user-event";
 
-let { makeCollection } = fixturesModule,
-  setupTest = function setupTest(): void {
-    vi.clearAllMocks();
-    localStorage.clear();
-    vi.stubGlobal("ResizeObserver", FakeResizeObserver);
-  };
-
 vi.mock("../../src/lib/api", () => ({
   default: {
     deleteNote: vi.fn(),
@@ -22,7 +15,13 @@ vi.mock("../../src/lib/api", () => ({
   },
 }));
 
-const ROW_HEIGHT = 43,
+const { makeCollection } = fixturesModule,
+  setupTest = function setupTest(): void {
+    vi.clearAllMocks();
+    localStorage.clear();
+    vi.stubGlobal("ResizeObserver", FakeResizeObserver);
+  },
+  ROW_HEIGHT = 43,
   requireElement = function requireElement<T extends Element>(
     element: T | null | undefined,
   ): T {

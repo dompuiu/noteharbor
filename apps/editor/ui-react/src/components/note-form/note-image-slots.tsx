@@ -53,7 +53,7 @@ interface SlotContentOptions {
   slotName: string;
 }
 
-let { hasEffectiveImage, imageSlots, pickImage, slotOriginLabel } =
+const { hasEffectiveImage, imageSlots, pickImage, slotOriginLabel } =
     noteFormModule,
   { normalizePastedImageFile } = pastedImagesModule,
   getPastedImageFile = function getPastedImageFile(
@@ -374,33 +374,32 @@ let { hasEffectiveImage, imageSlots, pickImage, slotOriginLabel } =
         />
       </div>
     );
-  };
-
-const NoteImageSlots = function NoteImageSlots({
-  images,
-  imagesGroupId,
-}: NoteImageSlotsProps) {
-  return (
-    <div
-      aria-labelledby={`${imagesGroupId}-label`}
-      className="field-block full-span"
-      role="group"
-    >
-      {/* One group for the four Note images, so each card's image controls
+  },
+  NoteImageSlots = function NoteImageSlots({
+    images,
+    imagesGroupId,
+  }: NoteImageSlotsProps) {
+    return (
+      <div
+        aria-labelledby={`${imagesGroupId}-label`}
+        className="field-block full-span"
+        role="group"
+      >
+        {/* One group for the four Note images, so each card's image controls
           are announced as part of a named set instead of a run. */}
-      <span id={`${imagesGroupId}-label`}>Note images</span>
-      <div className="image-slot-grid">
-        {imageSlots.map((slot) => (
-          <NoteImageSlotCard
-            images={images}
-            imagesGroupId={imagesGroupId}
-            key={slot.key}
-            slot={slot}
-          />
-        ))}
+        <span id={`${imagesGroupId}-label`}>Note images</span>
+        <div className="image-slot-grid">
+          {imageSlots.map((slot) => (
+            <NoteImageSlotCard
+              images={images}
+              imagesGroupId={imagesGroupId}
+              key={slot.key}
+              slot={slot}
+            />
+          ))}
+        </div>
       </div>
-    </div>
-  );
-};
+    );
+  };
 
 export default NoteImageSlots;

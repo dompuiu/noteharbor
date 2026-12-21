@@ -4,8 +4,6 @@ import fixturesModule from "../support/fixtures";
 import runWithSetupModule from "../support/run-with-setup";
 import useBulkNoteEditing from "../../src/lib/use-bulk-note-editing";
 
-let { makeNote } = fixturesModule;
-
 const { api } = vi.hoisted(() => ({
   api: {
     getTags: vi.fn(),
@@ -17,7 +15,8 @@ const { api } = vi.hoisted(() => ({
 vi.mock("../../src/lib/api", () => ({ default: api }));
 
 {
-  const selectedNotes = [makeNote({ id: 1 }), makeNote({ id: 2 })],
+  const { makeNote } = fixturesModule,
+    selectedNotes = [makeNote({ id: 1 }), makeNote({ id: 2 })],
     setupTest = function setupTest(): void {
       vi.clearAllMocks();
       api.getTags.mockResolvedValue({ tags: [] });
@@ -30,9 +29,8 @@ vi.mock("../../src/lib/api", () => ({ default: api }));
           return 1;
         },
       );
-    };
-
-  let setup = function setup(overrides: Record<string, unknown> = {}) {
+    },
+    setup = function setup(overrides: Record<string, unknown> = {}) {
       const selectedIdsRef = { current: [1, 2] as number[] };
       {
         const options = {

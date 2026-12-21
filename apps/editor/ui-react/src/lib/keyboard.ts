@@ -4,7 +4,7 @@ type Direction = "left" | "right" | "up" | "down";
 // Spells the letters uppercase ("H", "L", …), so callers resolve the key
 // Through directionOf, which lowercases a single-character key before the
 // Lookup.
-let arrowDirections: Record<string, Direction> = {
+const arrowDirections: Record<string, Direction> = {
     ArrowDown: "down",
     ArrowLeft: "left",
     ArrowRight: "right",
@@ -17,9 +17,8 @@ let arrowDirections: Record<string, Direction> = {
   // The controls that already activate on Enter/Space must receive those
   // Presses instead of the room's global shortcuts.
   NATIVE_CONTROL_SELECTOR =
-    "button, a[href], input, select, textarea, summary, [role='button']";
-
-const directionOf = function directionOf(event: {
+    "button, a[href], input, select, textarea, summary, [role='button']",
+  directionOf = function directionOf(event: {
     key: string;
   }): Direction | undefined {
     let key;

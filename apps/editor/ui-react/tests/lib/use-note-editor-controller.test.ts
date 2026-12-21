@@ -58,11 +58,8 @@ const OUT_OF_RANGE_EDITOR_POSITION = 99,
     registerCleanup(() => {
       document.body.replaceChildren();
     });
-  };
-
-type EditorTestSetup = ReturnType<typeof setup>;
-
-let saveEditedNote = function saveEditedNote({
+  },
+  saveEditedNote = function saveEditedNote({
     collection,
     note,
     reordered,
@@ -104,6 +101,8 @@ let saveEditedNote = function saveEditedNote({
       reordered,
     ]);
   };
+
+type EditorTestSetup = ReturnType<typeof setup>;
 
 describe("useNoteEditorController navigation", () => {
   test("blocks create actions in a new collection", async () => {

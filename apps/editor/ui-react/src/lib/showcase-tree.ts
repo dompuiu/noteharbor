@@ -16,15 +16,14 @@ import type {
 import showcaseNoteLabelsModule from "./showcase-note-labels";
 import textValue from "./text";
 
-let {
-  formatShowcaseCatalogNumber,
-  showcaseNoteDisplayParts,
-  showcaseNoteTitleParts,
-} = showcaseNoteLabelsModule;
-
 // Walk the tree by the drilled node ids. A stale id (e.g. a node removed in
 // Another tab) stops the walk at the last resolvable level.
-const findNodePath = function findNodePath(
+const {
+    formatShowcaseCatalogNumber,
+    showcaseNoteDisplayParts,
+    showcaseNoteTitleParts,
+  } = showcaseNoteLabelsModule,
+  findNodePath = function findNodePath(
     nodes: ShowcaseNode[],
     ids: number[],
   ): ShowcaseNode[] {
@@ -470,23 +469,22 @@ const findNodePath = function findNodePath(
   catalogPresentationNotes = function catalogPresentationNotes(
     nodes: ShowcaseNode[] | undefined,
   ): { nodeId: number; note: Note }[] {
-    const out: { nodeId: number; note: Note }[] = [];
+    const out: { nodeId: number; note: Note }[] = [],
+      walk = function walk(list: ShowcaseNode[] | undefined) {
+        for (const node of list ?? []) {
+          const state = nodeCatalogState(node);
 
-    let walk = function walk(list: ShowcaseNode[] | undefined) {
-      for (const node of list ?? []) {
-        const state = nodeCatalogState(node);
+          if (state) {
+            if (state === "owned" && node.note) {
+              out.push({ nodeId: node.id, note: node.note });
+            }
 
-        if (state) {
-          if (state === "owned" && node.note) {
-            out.push({ nodeId: node.id, note: node.note });
+            continue;
           }
 
-          continue;
+          walk(node.children);
         }
-
-        walk(node.children);
-      }
-    };
+      };
 
     walk(nodes);
     return out;
@@ -494,20 +492,19 @@ const findNodePath = function findNodePath(
   catalogCounts = function catalogCounts(
     nodes: ShowcaseNode[] | undefined,
   ): CatalogCounts {
-    const counts = { complete: false, owned: 0, seen: 0, total: 0, unseen: 0 };
+    const counts = { complete: false, owned: 0, seen: 0, total: 0, unseen: 0 },
+      visit = function visit(list: ShowcaseNode[] | undefined) {
+        for (const node of list ?? []) {
+          const state = nodeCatalogState(node);
 
-    let visit = function visit(list: ShowcaseNode[] | undefined) {
-      for (const node of list ?? []) {
-        const state = nodeCatalogState(node);
+          if (state) {
+            counts[state] += 1;
+            counts.total += 1;
+          }
 
-        if (state) {
-          counts[state] += 1;
-          counts.total += 1;
+          visit(node.children);
         }
-
-        visit(node.children);
-      }
-    };
+      };
 
     visit(nodes);
     counts.complete =
@@ -596,16 +593,18 @@ const findNodePath = function findNodePath(
       denomination = String(entry?.denomination ?? "").trim(),
       issueDate = String(entry?.issue_date ?? "").trim(),
       identity = catalogEntryIdentity(entry);
-    let details, value;
+    let value;
 
     if (catalog) {
       value = denomination;
     } else {
       value = "";
     }
-    details = [value, issueDate].filter(Boolean);
+    {
+      const details = [value, issueDate].filter(Boolean);
 
-    return [identity, ...details].join(", ");
+      return [identity, ...details].join(", ");
+    }
   },
   // One entry's catalog metadata as the wire shape carries it: five trimmed
   // Strings. A partial entry feeds it. Notes are the entry's own reminder, never

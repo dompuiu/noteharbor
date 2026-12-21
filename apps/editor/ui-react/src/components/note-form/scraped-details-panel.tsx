@@ -6,7 +6,7 @@ interface ScrapedDetailsPanelProps {
   scrapeDetails: JsonValue | undefined;
 }
 
-let { jsonObjectEntries } = noteFormModule,
+const { jsonObjectEntries } = noteFormModule,
   ScrapedDetailRow = function ScrapedDetailRow({
     detailKey,
     value,
@@ -30,29 +30,28 @@ let { jsonObjectEntries } = noteFormModule,
         <dd>{content}</dd>
       </div>
     );
+  },
+  ScrapedDetailsPanel = function ScrapedDetailsPanel({
+    scrapeDetails,
+  }: ScrapedDetailsPanelProps) {
+    if (!scrapeDetails) {
+      return undefined;
+    }
+
+    const scrapedDetailEntries = jsonObjectEntries(scrapeDetails);
+
+    return (
+      <div className="scraped-details-panel scraped-details-panel--form">
+        <h2 className="scraped-details-title">Scraped details</h2>
+        <dl className="scraped-details-grid scraped-details-grid--form">
+          {scrapedDetailEntries
+            .filter(([, value]) => value != undefined && value !== "")
+            .map(([key, value]) => (
+              <ScrapedDetailRow detailKey={key} key={key} value={value} />
+            ))}
+        </dl>
+      </div>
+    );
   };
-
-const ScrapedDetailsPanel = function ScrapedDetailsPanel({
-  scrapeDetails,
-}: ScrapedDetailsPanelProps) {
-  if (!scrapeDetails) {
-    return undefined;
-  }
-
-  const scrapedDetailEntries = jsonObjectEntries(scrapeDetails);
-
-  return (
-    <div className="scraped-details-panel scraped-details-panel--form">
-      <h2 className="scraped-details-title">Scraped details</h2>
-      <dl className="scraped-details-grid scraped-details-grid--form">
-        {scrapedDetailEntries
-          .filter(([, value]) => value != undefined && value !== "")
-          .map(([key, value]) => (
-            <ScrapedDetailRow detailKey={key} key={key} value={value} />
-          ))}
-      </dl>
-    </div>
-  );
-};
 
 export default ScrapedDetailsPanel;

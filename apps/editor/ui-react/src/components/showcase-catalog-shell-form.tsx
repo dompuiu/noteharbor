@@ -11,15 +11,13 @@ import ShowcaseCatalogWell from "./showcase-catalog-well";
 import showcaseTreeModule from "../lib/showcase-tree";
 import textValue from "../lib/text";
 
-let { catalogEntryCaption, catalogEntryIdentity, normalizeCatalogEntry } =
-  showcaseTreeModule;
-
 // ShowcaseCatalogWell is still untyped; the form passes it the preview's
 // Identity and the card grid passes no identity.
-const ShowcaseCatalogWellView =
-    ShowcaseCatalogWell as unknown as ComponentType<{
-      identity?: string;
-    }>,
+const { catalogEntryCaption, catalogEntryIdentity, normalizeCatalogEntry } =
+    showcaseTreeModule,
+  ShowcaseCatalogWellView = ShowcaseCatalogWell as unknown as ComponentType<{
+    identity?: string;
+  }>,
   // Shared by the merged Add dialog and the Edit details dialog. A catalog shell
   // Is only a planned position: catalog metadata and its own reminder, never a
   // Library note. Commas split several shells that share the remaining fields.

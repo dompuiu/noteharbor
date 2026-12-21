@@ -10,10 +10,6 @@ import filterBarModule from "../support/filter-bar";
 import fixturesModule from "../support/fixtures";
 import runWithSetupModule from "../support/run-with-setup";
 
-let { makeCollection, makeNote } = fixturesModule,
-  { chooseFilterField } = filterBarModule,
-  { getNotes } = apiModule;
-
 // A configurable virtualizer: tests that need an off-screen match shrink the
 // Window, and every scroll request is recorded so the align contract is
 // Visible.
@@ -86,7 +82,10 @@ vi.mock("../../src/lib/api", () => ({
     disconnect() {}
   }
 
-  let note = function note(id: number, overrides: Partial<Note> = {}): Note {
+  const { makeCollection, makeNote } = fixturesModule,
+    { chooseFilterField } = filterBarModule,
+    { getNotes } = apiModule,
+    note = function note(id: number, overrides: Partial<Note> = {}): Note {
       return makeNote({
         denomination: `NOTE-${id}`,
         display_order: id,
@@ -213,12 +212,14 @@ vi.mock("../../src/lib/api", () => ({
     renderFindLayout = async function renderFindLayout() {
       const { container } = renderTable();
       await screen.findByText("Fr. 2,300 Alpha");
-      let rail = container.querySelector(".table-rail"),
-        viewport = container.querySelector(".table-viewport");
-      if (!rail || !viewport) {
-        throw new Error("missing table rail or viewport");
+      {
+        const rail = container.querySelector(".table-rail"),
+          viewport = container.querySelector(".table-viewport");
+        if (!rail || !viewport) {
+          throw new Error("missing table rail or viewport");
+        }
+        return { container, rail, viewport };
       }
-      return { container, rail, viewport };
     },
     expectFindOverlayPlacement = function expectFindOverlayPlacement(
       viewport: Element,
@@ -408,40 +409,39 @@ vi.mock("../../src/lib/api", () => ({
         y: 0,
       });
       vi.mocked(getNotes).mockResolvedValue({ notes });
-    };
-
-  const notes = [
-    note(1, {
-      catalog_number: "Fr. 2300",
-      denomination: "Fr. 2,300 Alpha",
-      grading_company: "PMG",
-      serial: "SER-1",
-    }),
-    note(2, {
-      catalog_number: "Fr. 500",
-      denomination: "Fr. 500 Beta",
-      grading_company: "PCGS",
-      serial: "SER-2",
-    }),
-    note(THIRD_NOTE_ID, {
-      catalog_number: "Fr. 2300",
-      denomination: "Fr. 2,300 Gamma",
-      grading_company: "PMG",
-      serial: "SER-3",
-    }),
-    note(FOURTH_NOTE_ID, {
-      catalog_number: "Fr. 100",
-      denomination: "PMG Delta",
-      grading_company: "PMG",
-      serial: "HIDDEN-9",
-    }),
-    note(FIFTH_NOTE_ID, {
-      catalog_number: "Fr. 2300",
-      denomination: "Fr. 2,300 Omega",
-      grading_company: "PCGS",
-      serial: "SER-5",
-    }),
-  ];
+    },
+    notes = [
+      note(1, {
+        catalog_number: "Fr. 2300",
+        denomination: "Fr. 2,300 Alpha",
+        grading_company: "PMG",
+        serial: "SER-1",
+      }),
+      note(2, {
+        catalog_number: "Fr. 500",
+        denomination: "Fr. 500 Beta",
+        grading_company: "PCGS",
+        serial: "SER-2",
+      }),
+      note(THIRD_NOTE_ID, {
+        catalog_number: "Fr. 2300",
+        denomination: "Fr. 2,300 Gamma",
+        grading_company: "PMG",
+        serial: "SER-3",
+      }),
+      note(FOURTH_NOTE_ID, {
+        catalog_number: "Fr. 100",
+        denomination: "PMG Delta",
+        grading_company: "PMG",
+        serial: "HIDDEN-9",
+      }),
+      note(FIFTH_NOTE_ID, {
+        catalog_number: "Fr. 2300",
+        denomination: "Fr. 2,300 Omega",
+        grading_company: "PCGS",
+        serial: "SER-5",
+      }),
+    ];
 
   test("find floats over the view and leaves the field in place", async () => {
     expect.hasAssertions();
@@ -453,7 +453,7 @@ vi.mock("../../src/lib/api", () => ({
   });
 
   {
-    let registerFindGroupA = function registerFindGroupA() {
+    const registerFindGroupA = function registerFindGroupA() {
         test("ctrl/cmd+F opens an empty find bar and focuses its input", async () => {
           expect.hasAssertions();
 

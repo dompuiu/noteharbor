@@ -3,11 +3,10 @@ import type { DropPlacement } from "./reorder-ids";
 import routesModule from "./routes";
 import showcaseTreeModule from "./showcase-tree";
 
-let { CATALOG_ROUTES, NEW_COLLECTION_ID, SHOWCASE_ROUTES } = routesModule,
-  { showcaseCountLabel } = showcaseTreeModule;
-
 // Per-destination icons, lifted from the settled layout-D prototype.
-const ICONS = {
+const { CATALOG_ROUTES, NEW_COLLECTION_ID, SHOWCASE_ROUTES } = routesModule,
+  { showcaseCountLabel } = showcaseTreeModule,
+  ICONS = {
     banknote:
       '<rect width="20" height="12" x="2" y="6" rx="2"/><circle cx="12" cy="12" r="2"/><path d="M6 12h.01M18 12h.01"/>',
     // Section marker for Catalog: a stack of books, a hub rather than a

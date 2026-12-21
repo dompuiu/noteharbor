@@ -125,97 +125,98 @@ const updateCommitBurst = function updateCommitBurst({
       // First commit, so keep the latest numbers here and paint them after mount.
       latestRef = useRef({ duration: "-", rows: "- rows" }),
       burstRef = useRef<CommitBurst | undefined>(undefined);
+    {
+      const paint = function paint() {
+          if (durationRef.current) {
+            durationRef.current.textContent = latestRef.current.duration;
+          }
 
-    let paint = function paint() {
-        if (durationRef.current) {
-          durationRef.current.textContent = latestRef.current.duration;
-        }
+          if (rowsRef.current) {
+            rowsRef.current.textContent = latestRef.current.rows;
+          }
+        },
+        handleProfilerRender = function handleProfilerRender(
+          ...args: [
+            id: string,
+            phase: "mount" | "update" | "nested-update",
+            actualDuration: number,
+            baseDuration: number,
+            startTime: number,
+          ]
+        ) {
+          const [id, phase, actualDuration, baseDuration, startTime] = args,
+            renderedRowIds = [...rows],
+            renderedRows = renderedRowIds.length;
+          rows.clear();
 
-        if (rowsRef.current) {
-          rowsRef.current.textContent = latestRef.current.rows;
-        }
-      },
-      handleProfilerRender = function handleProfilerRender(
-        ...args: [
-          id: string,
-          phase: "mount" | "update" | "nested-update",
-          actualDuration: number,
-          baseDuration: number,
-          startTime: number,
-        ]
-      ) {
-        const [id, phase, actualDuration, baseDuration, startTime] = args,
-          renderedRowIds = [...rows],
-          renderedRows = renderedRowIds.length;
-        rows.clear();
+          {
+            const burst = updateCommitBurst({
+              actualDuration,
+              burstRef,
+              renderedRowIds,
+            });
 
-        {
-          const burst = updateCommitBurst({
+            latestRef.current = {
+              duration: `${burst.duration.toFixed(1)} ms`,
+              rows: `${burst.rowIds.size} rows`,
+            };
+          }
+          paint();
+
+          measureTableCommit({
             actualDuration,
-            burstRef,
-            renderedRowIds,
+            baseDuration,
+            id,
+            phase,
+            rows: renderedRows,
+            startTime,
           });
+        };
 
-          latestRef.current = {
-            duration: `${burst.duration.toFixed(1)} ms`,
-            rows: `${burst.rowIds.size} rows`,
-          };
-        }
+      useEffect(() => {
+        registerRowSet(rows);
         paint();
 
-        measureTableCommit({
-          actualDuration,
-          baseDuration,
-          id,
-          phase,
-          rows: renderedRows,
-          startTime,
-        });
-      };
+        return () => {
+          if (perfGlobal().__noteHarborPerfRows === rows) {
+            delete perfGlobal().__noteHarborPerfRows;
+          }
+        };
+        // The panel is painted once on mount; later commits paint from the
+        // Profiler callback itself, before re-rendering anything.
+      }, [rows]);
 
-    useEffect(() => {
-      registerRowSet(rows);
-      paint();
-
-      return () => {
-        if (perfGlobal().__noteHarborPerfRows === rows) {
-          delete perfGlobal().__noteHarborPerfRows;
-        }
-      };
-      // The panel is painted once on mount; later commits paint from the
-      // Profiler callback itself, before re-rendering anything.
-    }, [rows]);
-
-    return (
-      <>
-        <Profiler id="notes-table" onRender={handleProfilerRender}>
-          {children}
-        </Profiler>
-        <aside
-          aria-label="Table performance"
-          className="table-perf-overlay"
-          role="status"
-          style={panelStyle}
-        >
-          <span style={labelStyle}>commit</span>
-          <span
-            className="table-perf-overlay-duration"
-            ref={durationRef}
-            style={valueStyle}
+      return (
+        <>
+          <Profiler id="notes-table" onRender={handleProfilerRender}>
+            {children}
+          </Profiler>
+          <aside
+            aria-label="Table performance"
+            className="table-perf-overlay"
+            role="status"
+            style={panelStyle}
           >
-            -
-          </span>
-          <span style={labelStyle}>rendered</span>
-          <span
-            className="table-perf-overlay-rows"
-            ref={rowsRef}
-            style={valueStyle}
-          >
-            - rows
-          </span>
-        </aside>
-      </>
-    );
+            <span style={labelStyle}>commit</span>
+            <span
+              className="table-perf-overlay-duration"
+              ref={durationRef}
+              style={valueStyle}
+            >
+              -
+            </span>
+            <span style={labelStyle}>rendered</span>
+            <span
+              className="table-perf-overlay-rows"
+              ref={rowsRef}
+              style={valueStyle}
+            >
+              - rows
+            </span>
+          </aside>
+        </>
+      );
+    }
   },
   tablePerfOverlayModule = {
     PERF_ROWS_KEY,

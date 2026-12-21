@@ -7,12 +7,11 @@ import tagChipPlanModule from "./tag-chip-plan";
 // A note scraped without one is still a note: the catalog number or the id
 // Keeps every control from reading "Select " or "Reorder " with nothing after
 // It.
-let { cellClass, noteThumbnailPath, stickyCellAttributes } = tableCellsModule,
+const { cellClass, noteThumbnailPath, stickyCellAttributes } = tableCellsModule,
   { computeVisibleTagPlan } = tagChipPlanModule,
   { tagsColumnKey } = tableColumnsModule,
-  TAGS_CELL_HORIZONTAL_PADDING = 24;
-
-const noteRowLabel = function noteRowLabel(note: Note): string {
+  TAGS_CELL_HORIZONTAL_PADDING = 24,
+  noteRowLabel = function noteRowLabel(note: Note): string {
     return (
       String(note.denomination ?? "").trim() ||
       String(note.catalog_number ?? "").trim() ||

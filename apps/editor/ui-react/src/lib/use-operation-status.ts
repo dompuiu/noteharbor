@@ -2,7 +2,11 @@ import { useEffect, useState } from "react";
 import type { OperationStatus } from "../types/api";
 import apiModule from "./api";
 
-let { getOperationStatus } = apiModule,
+// The server reports one long operation at a time. A transfer in flight polls
+// Faster so the progress overlay follows it; otherwise a slow poll is enough
+// To notice an operation started elsewhere. A failed poll keeps the last known
+// Status rather than blanking the screen.
+const { getOperationStatus } = apiModule,
   TRANSFER_POLL_INTERVAL_MS = 500,
   IDLE_POLL_INTERVAL_MS = 2000,
   IDLE_STATUS: OperationStatus = {
@@ -10,21 +14,17 @@ let { getOperationStatus } = apiModule,
     details: undefined,
     isBusy: false,
     startedAt: undefined,
-  };
+  },
+  useOperationStatus = function useOperationStatus(
+    isTransferring: boolean,
+  ): OperationStatus {
+    const [operationStatus, setOperationStatus] =
+      useState<OperationStatus>(IDLE_STATUS);
 
-// The server reports one long operation at a time. A transfer in flight polls
-// Faster so the progress overlay follows it; otherwise a slow poll is enough
-// To notice an operation started elsewhere. A failed poll keeps the last known
-// Status rather than blanking the screen.
-const useOperationStatus = function useOperationStatus(
-  isTransferring: boolean,
-): OperationStatus {
-  const [operationStatus, setOperationStatus] =
-    useState<OperationStatus>(IDLE_STATUS);
-
-  useEffect(() => {
-    let active = true,
-      loadStatus = async function loadStatus() {
+    useEffect(() => {
+      let active = true,
+        value;
+      const loadStatus = async function loadStatus() {
         try {
           const payload = await getOperationStatus();
 
@@ -34,26 +34,26 @@ const useOperationStatus = function useOperationStatus(
         } catch {
           // Keep the last known status; the next poll tries again.
         }
-      },
-      timer,
-      value;
+      };
 
-    void loadStatus();
+      void loadStatus();
 
-    if (isTransferring) {
-      value = TRANSFER_POLL_INTERVAL_MS;
-    } else {
-      value = IDLE_POLL_INTERVAL_MS;
-    }
-    timer = setInterval(() => void loadStatus(), value);
+      if (isTransferring) {
+        value = TRANSFER_POLL_INTERVAL_MS;
+      } else {
+        value = IDLE_POLL_INTERVAL_MS;
+      }
+      {
+        const timer = setInterval(() => void loadStatus(), value);
 
-    return () => {
-      active = false;
-      clearInterval(timer);
-    };
-  }, [isTransferring]);
+        return () => {
+          active = false;
+          clearInterval(timer);
+        };
+      }
+    }, [isTransferring]);
 
-  return operationStatus;
-};
+    return operationStatus;
+  };
 
 export default useOperationStatus;

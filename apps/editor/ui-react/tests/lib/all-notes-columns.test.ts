@@ -2,7 +2,7 @@ import { describe, expect, test, vi } from "vitest";
 import allNotesColumnsModule from "../../src/lib/all-notes-columns";
 import runWithSetupModule from "../support/run-with-setup";
 
-let {
+const {
     allNotesDefaultSortKey,
     allNotesTableStateStorageKey,
     defaultAllNotesTableState,
@@ -14,9 +14,8 @@ let {
   setupTest = function setupTest(): void {
     localStorage.clear();
     delete globalThis.noteHarborDesktop;
-  };
-
-const installBridge = function installBridge(overrides = {}) {
+  },
+  installBridge = function installBridge(overrides = {}) {
     globalThis.noteHarborDesktop = {
       clearCollectionTableStates: vi.fn().mockResolvedValue(undefined),
       getTableStates: vi.fn().mockResolvedValue({}),

@@ -1,4 +1,5 @@
-let SHIFT_ARROW_DIRECTIONS: Record<string, number> = {
+// Shift+↑/↓ jumps a reorderable row to the matching edge of its group.
+const SHIFT_ARROW_DIRECTIONS: Record<string, number> = {
     ArrowDown: 1,
     ArrowUp: -1,
   },
@@ -69,10 +70,8 @@ let SHIFT_ARROW_DIRECTIONS: Record<string, number> = {
       event.key === "k" ||
       (tabActive && event.shiftKey)
     );
-  };
-
-// Shift+↑/↓ jumps a reorderable row to the matching edge of its group.
-const shiftArrowDirection = function shiftArrowDirection(
+  },
+  shiftArrowDirection = function shiftArrowDirection(
     event: KeyboardEvent,
   ): number | undefined {
     if (event.shiftKey) {

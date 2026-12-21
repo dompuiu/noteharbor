@@ -11,7 +11,7 @@ import { useLocation } from "react-router-dom";
 
 // Gap between the anchor button and the floating menu, and the margin the
 // Menu keeps from the viewport edges when it flips or slides into view.
-let menuOffset = 6,
+const menuOffset = 6,
   viewportMargin = 12,
   // Breathing room the reveal leaves between the anchor and the scrollport edge.
   // The table floats its scrollbar over the right-hand 10px, so a minimal
@@ -288,53 +288,54 @@ let menuOffset = 6,
 
       setPosition(positionPopover(button, menu, align));
     }, [align, buttonRef, menuRef, open, setPosition]);
-  };
+  },
+  useAnchoredPopover = function useAnchoredPopover({
+    align = "start",
+    closeOnRouteChange = false,
+    revealOnOpen = false,
+  }: UseAnchoredPopoverOptions = {}) {
+    // Every open path goes through here so the anchor is in view before the
+    // Menu measures and positions itself against it.
+    const [open, setOpen] = useState<boolean>(false),
+      [position, setPosition] = useState<PopoverPosition | undefined>(
+        undefined,
+      ),
+      buttonRef = useRef<HTMLButtonElement | null>(null),
+      menuRef = useRef<HTMLDivElement | null>(null),
+      revealScrollTargetsRef = useRef<Set<EventTarget>>(new Set<EventTarget>()),
+      location = useLocation(),
+      locationKey = `${location.pathname}${location.search}${location.hash}`,
+      openPopover = function openPopover() {
+        if (revealOnOpen) {
+          revealScrollTargetsRef.current = moveAnchorIntoView(
+            buttonRef.current ?? undefined,
+          );
+        } else {
+          revealScrollTargetsRef.current = new Set<EventTarget>();
+        }
 
-const useAnchoredPopover = function useAnchoredPopover({
-  align = "start",
-  closeOnRouteChange = false,
-  revealOnOpen = false,
-}: UseAnchoredPopoverOptions = {}) {
-  // Every open path goes through here so the anchor is in view before the
-  // Menu measures and positions itself against it.
-  const [open, setOpen] = useState<boolean>(false),
-    [position, setPosition] = useState<PopoverPosition | undefined>(undefined),
-    buttonRef = useRef<HTMLButtonElement | null>(null),
-    menuRef = useRef<HTMLDivElement | null>(null),
-    revealScrollTargetsRef = useRef<Set<EventTarget>>(new Set<EventTarget>()),
-    location = useLocation(),
-    locationKey = `${location.pathname}${location.search}${location.hash}`,
-    openPopover = function openPopover() {
-      if (revealOnOpen) {
-        revealScrollTargetsRef.current = moveAnchorIntoView(
-          buttonRef.current ?? undefined,
-        );
-      } else {
-        revealScrollTargetsRef.current = new Set<EventTarget>();
-      }
+        setOpen(true);
+      };
 
-      setOpen(true);
+    useRouteChangeClose(closeOnRouteChange, locationKey, setOpen);
+    usePopoverDismiss({
+      buttonRef,
+      menuRef,
+      open,
+      revealScrollTargetsRef,
+      setOpen,
+    });
+    usePopoverPositioning({ align, buttonRef, menuRef, open, setPosition });
+
+    return {
+      buttonRef,
+      menuRef,
+      open,
+      openPopover,
+      position: positionWhenOpen(open, position),
+      setOpen,
     };
-
-  useRouteChangeClose(closeOnRouteChange, locationKey, setOpen);
-  usePopoverDismiss({
-    buttonRef,
-    menuRef,
-    open,
-    revealScrollTargetsRef,
-    setOpen,
-  });
-  usePopoverPositioning({ align, buttonRef, menuRef, open, setPosition });
-
-  return {
-    buttonRef,
-    menuRef,
-    open,
-    openPopover,
-    position: positionWhenOpen(open, position),
-    setOpen,
   };
-};
 
 // Shared open state, positioning and dismissal for a button-anchored popover
 // That is portalled into <body>. `align` chooses which button edge the menu

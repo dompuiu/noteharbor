@@ -6,8 +6,6 @@ import fixturesModule from "../support/fixtures";
 import runWithSetupModule from "../support/run-with-setup";
 import useShowcasePickerList from "../../src/lib/use-showcase-picker-list";
 
-let { makeNote } = fixturesModule;
-
 const {
   virtual,
   DEFAULT_RECT_BOTTOM,
@@ -53,7 +51,8 @@ vi.mock("../../src/lib/use-virtualizer", () => ({
 }));
 
 {
-  const rect = function rect({
+  const { makeNote } = fixturesModule,
+    rect = function rect({
       top = 0,
       bottom = DEFAULT_RECT_BOTTOM,
       left = 0,
@@ -349,12 +348,14 @@ vi.mock("../../src/lib/use-virtualizer", () => ({
 
         expect(result.current.thumbPreview).toBeUndefined();
 
-        let thumb = createThumb();
+        {
+          const thumb = createThumb();
 
-        expectRegisteredThumbVisible(result, thumb);
-        hideThumbKeepingPreview(result, 2);
-        hideThumbExpectingMissing(result, 1);
-        registerThumbWithoutShellExpectingMissing(result, listRef, thumb);
+          expectRegisteredThumbVisible(result, thumb);
+          hideThumbKeepingPreview(result, 2);
+          hideThumbExpectingMissing(result, 1);
+          registerThumbWithoutShellExpectingMissing(result, listRef, thumb);
+        }
       });
     });
   });
@@ -404,23 +405,25 @@ vi.mock("../../src/lib/use-virtualizer", () => ({
 
         expect(virtual.scrollToIndex).not.toHaveBeenCalled();
 
-        let { result, filterBarRef } = setup(),
-          firstRow = makeRow(rect({ bottom: 160, top: 120 }));
+        {
+          const { result, filterBarRef } = setup(),
+            firstRow = makeRow(rect({ bottom: 160, top: 120 }));
 
-        act(() => {
-          result.current.registerRowElement(1, firstRow.row);
-          result.current.focusFirstRow();
-        });
+          act(() => {
+            result.current.registerRowElement(1, firstRow.row);
+            result.current.focusFirstRow();
+          });
 
-        expect(firstRow.checkbox).toHaveFocus();
+          expect(firstRow.checkbox).toHaveFocus();
 
-        act(() => {
-          result.current.handleListKeyDown(
-            keyEvent("ArrowUp", { target: firstRow.checkbox }),
-          );
-        });
+          act(() => {
+            result.current.handleListKeyDown(
+              keyEvent("ArrowUp", { target: firstRow.checkbox }),
+            );
+          });
 
-        expect(filterBarRef.current.focus).toHaveBeenCalled();
+          expect(filterBarRef.current.focus).toHaveBeenCalled();
+        }
       });
     });
 
@@ -458,32 +461,34 @@ vi.mock("../../src/lib/use-virtualizer", () => ({
 
         second.checkbox.addEventListener("click", click);
 
-        let { result } = setup({ list });
+        {
+          const { result } = setup({ list });
 
-        act(() => {
-          result.current.registerRowElement(1, first.row);
-          result.current.registerRowElement(2, second.row);
-          result.current.focusFirstRow();
-        });
-        act(() => {
-          result.current.handleListKeyDown(
-            keyEvent("PageDown", { target: first.checkbox }),
-          );
-        });
+          act(() => {
+            result.current.registerRowElement(1, first.row);
+            result.current.registerRowElement(2, second.row);
+            result.current.focusFirstRow();
+          });
+          act(() => {
+            result.current.handleListKeyDown(
+              keyEvent("PageDown", { target: first.checkbox }),
+            );
+          });
 
-        expect(second.checkbox).toHaveFocus();
+          expect(second.checkbox).toHaveFocus();
 
-        act(() => {
-          result.current.handleListKeyDown(
-            keyEvent("Home", { target: second.checkbox }),
-          );
-          result.current.handleListKeyDown(
-            keyEvent("Enter", { target: second.checkbox }),
-          );
-        });
+          act(() => {
+            result.current.handleListKeyDown(
+              keyEvent("Home", { target: second.checkbox }),
+            );
+            result.current.handleListKeyDown(
+              keyEvent("Enter", { target: second.checkbox }),
+            );
+          });
 
-        expect(first.checkbox).toHaveFocus();
-        expect(click).toHaveBeenCalled();
+          expect(first.checkbox).toHaveFocus();
+          expect(click).toHaveBeenCalled();
+        }
       });
     });
 

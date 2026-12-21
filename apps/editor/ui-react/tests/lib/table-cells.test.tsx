@@ -2,23 +2,22 @@ import type { ReactElement, ReactNode } from "react";
 import { describe, expect, test } from "vitest";
 import tableCellsModule from "../../src/lib/table-cells";
 
-let { compileHighlightTerms, highlightTerms } = tableCellsModule;
-
 type MarkElement = ReactElement<{ children?: ReactNode }>;
 
-const markElements = function markElements(node: ReactNode): MarkElement[] {
-  if (!Array.isArray(node)) {
-    throw new TypeError("expected highlighted parts");
-  }
+const { compileHighlightTerms, highlightTerms } = tableCellsModule,
+  markElements = function markElements(node: ReactNode): MarkElement[] {
+    if (!Array.isArray(node)) {
+      throw new TypeError("expected highlighted parts");
+    }
 
-  return node.filter(
-    (part: unknown): part is MarkElement =>
-      typeof part === "object" &&
-      part != undefined &&
-      "type" in part &&
-      part.type === "mark",
-  );
-};
+    return node.filter(
+      (part: unknown): part is MarkElement =>
+        typeof part === "object" &&
+        part != undefined &&
+        "type" in part &&
+        part.type === "mark",
+    );
+  };
 
 // The table marks the terms a row matched in every cell of every row, so the
 // Pattern has to be built once per query rather than once per cell.

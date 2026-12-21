@@ -31,11 +31,10 @@ import "./styles/named-records.css";
 import "./styles/all-notes.css";
 import "./styles/showcase-canvas.css";
 
-let { App } = appModule,
+const { App } = appModule,
   { hydrateDesktopAllNotesTableState } = allNotesColumnsModule,
-  { hydrateDesktopTableStates } = notesTableStateModule;
-
-const requireRootElement = function requireRootElement(
+  { hydrateDesktopTableStates } = notesTableStateModule,
+  requireRootElement = function requireRootElement(
     element: Element | undefined,
   ): Element {
     if (!element) {

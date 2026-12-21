@@ -1,9 +1,8 @@
 import { describe, expect, test, vi } from "vitest";
 import apiModule from "../../src/lib/api";
 
-let { getHealth } = apiModule;
-
-const HTTP_OK = 200,
+const { getHealth } = apiModule,
+  HTTP_OK = 200,
   HTTP_CREATED = 201,
   HTTP_INTERNAL_SERVER_ERROR = 500,
   HTTP_SERVICE_UNAVAILABLE = 503,

@@ -14,7 +14,7 @@ interface ImagePopoverIdentityProps {
   titleId: string;
 }
 
-let renderSidePicker = function renderSidePicker({
+const renderSidePicker = function renderSidePicker({
     availableSides,
     onSelectSide,
     side,
@@ -234,9 +234,8 @@ let renderSidePicker = function renderSidePicker({
         </button>
       </div>
     );
-  };
-
-const POPOVER_SIDES = [
+  },
+  POPOVER_SIDES = [
     { kind: "front", label: "Front" },
     { kind: "back", label: "Back" },
   ],

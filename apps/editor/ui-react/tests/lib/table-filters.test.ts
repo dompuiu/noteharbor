@@ -2,15 +2,14 @@ import type { FilterCondition, FilterField } from "../../src/types/domain";
 import { describe, expect, test } from "vitest";
 import tableFiltersModule from "../../src/lib/table-filters";
 
-let {
-  appendConditions,
-  commitConditions,
-  conditionIdentity,
-  makeCondition,
-  parseFilterInput,
-} = tableFiltersModule;
-
-const RANGE_END = 8,
+const {
+    appendConditions,
+    commitConditions,
+    conditionIdentity,
+    makeCondition,
+    parseFilterInput,
+  } = tableFiltersModule,
+  RANGE_END = 8,
   VALUE_CAP = 100,
   values = function values(
     field: FilterField,

@@ -100,30 +100,8 @@ const HTTP_OK = 200,
       URL.createObjectURL = originalCreateObjectURL;
       URL.revokeObjectURL = originalRevokeObjectURL;
     });
-  };
-
-class FakeXMLHttpRequest {
-  static instances: FakeXMLHttpRequest[] = [];
-  static nextStatus = HTTP_OK;
-  static nextResponse = "{}";
-  upload: {
-    onprogress?: (event: ProgressEvent) => void;
-    onload?: () => void;
-  } = {};
-  onload?: () => void;
-  onerror?: () => void;
-  status = 0;
-  responseText = "";
-  open = vi.fn();
-  send = vi.fn();
-  aborted = false;
-
-  constructor() {
-    FakeXMLHttpRequest.instances.push(this);
-  }
-}
-
-let submitMultipartNote = async function submitMultipartNote(): Promise<
+  },
+  submitMultipartNote = async function submitMultipartNote(): Promise<
     ReturnType<typeof stubJson>
   > {
     const fetchMock = stubJson({ note: { id: 1 } }),
@@ -388,6 +366,27 @@ let submitMultipartNote = async function submitMultipartNote(): Promise<
       }),
     );
   };
+
+class FakeXMLHttpRequest {
+  static instances: FakeXMLHttpRequest[] = [];
+  static nextStatus = HTTP_OK;
+  static nextResponse = "{}";
+  upload: {
+    onprogress?: (event: ProgressEvent) => void;
+    onload?: () => void;
+  } = {};
+  onload?: () => void;
+  onerror?: () => void;
+  status = 0;
+  responseText = "";
+  open = vi.fn();
+  send = vi.fn();
+  aborted = false;
+
+  constructor() {
+    FakeXMLHttpRequest.instances.push(this);
+  }
+}
 
 describe("note form payloads", () => {
   test("builds multipart note route with text fields", async () => {

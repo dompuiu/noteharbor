@@ -3,23 +3,22 @@ import { render, screen } from "@testing-library/react";
 import confirmDialogModule from "../../src/components/confirm-dialog";
 import userEvent from "@testing-library/user-event";
 
-let { ConfirmDialog } = confirmDialogModule;
-
-const renderDialog = function renderDialog(props = {}) {
-  const onCancel = vi.fn(),
-    onConfirm = vi.fn();
-  render(
-    <ConfirmDialog
-      cancelLabel="Keep editing"
-      confirmLabel="Discard"
-      onCancel={onCancel}
-      onConfirm={onConfirm}
-      title="Discard changes?"
-      {...props}
-    />,
-  );
-  return { onCancel, onConfirm };
-};
+const { ConfirmDialog } = confirmDialogModule,
+  renderDialog = function renderDialog(props = {}) {
+    const onCancel = vi.fn(),
+      onConfirm = vi.fn();
+    render(
+      <ConfirmDialog
+        cancelLabel="Keep editing"
+        confirmLabel="Discard"
+        onCancel={onCancel}
+        onConfirm={onConfirm}
+        title="Discard changes?"
+        {...props}
+      />,
+    );
+    return { onCancel, onConfirm };
+  };
 
 describe("confirm dialog", () => {
   test("renders the title, body, and both labels", () => {

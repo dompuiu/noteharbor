@@ -134,9 +134,8 @@ const ROW_HEIGHT = 43,
         ":scope table > colgroup > col",
       ),
     ].map((col) => col.style.width);
-  };
-
-let expectPinnedOffsets = function expectPinnedOffsets({
+  },
+  expectPinnedOffsets = function expectPinnedOffsets({
     catalog,
     order,
     reorder,

@@ -5,7 +5,7 @@ import tableColumnsModule from "../lib/table-columns";
 
 // A missing value reads as the table's muted dash, so an absent field never
 // Looks like a different kind of thing in the room than it does in a row.
-let { getNoteTitle } = noteLabelsModule,
+const { getNoteTitle } = noteLabelsModule,
   { gradeTier } = tableColumnsModule,
   NoteValue = function NoteValue({
     value,
@@ -64,37 +64,36 @@ let { getNoteTitle } = noteLabelsModule,
         <strong>Grade:</strong> <SlideGradeValue grade={grade} />
       </p>
     );
-  };
-
-const SlideMeta = function SlideMeta({ note }: { note: Note }) {
-  return (
-    <div className="slide-meta">
-      <div>
-        {Boolean(note.grading_company) && (
-          <p className="eyebrow">{note.grading_company}</p>
+  },
+  SlideMeta = function SlideMeta({ note }: { note: Note }) {
+    return (
+      <div className="slide-meta">
+        <div>
+          {Boolean(note.grading_company) && (
+            <p className="eyebrow">{note.grading_company}</p>
+          )}
+          <h1>{getNoteTitle(note)}</h1>
+          <SlideIssue issueDate={note.issue_date} />
+        </div>
+        <div className="detail-grid">
+          <SlideDetailField label="Catalog:" value={note.catalog_number} />
+          <SlideGradeField grade={note.grade} />
+          <SlideDetailField label="Serial:" value={note.serial} />
+          <SlideDetailField label="Watermark:" value={note.watermark} />
+        </div>
+        <ScrapedDetailsPanel note={note} />
+        {Boolean(String(note.notes ?? "").trim()) && (
+          <p className="slide-notes">{note.notes}</p>
         )}
-        <h1>{getNoteTitle(note)}</h1>
-        <SlideIssue issueDate={note.issue_date} />
+        <div className="tag-list">
+          {note.tags.map((tag) => (
+            <span className="tag" key={tag.id || tag.name}>
+              {tag.name}
+            </span>
+          ))}
+        </div>
       </div>
-      <div className="detail-grid">
-        <SlideDetailField label="Catalog:" value={note.catalog_number} />
-        <SlideGradeField grade={note.grade} />
-        <SlideDetailField label="Serial:" value={note.serial} />
-        <SlideDetailField label="Watermark:" value={note.watermark} />
-      </div>
-      <ScrapedDetailsPanel note={note} />
-      {Boolean(String(note.notes ?? "").trim()) && (
-        <p className="slide-notes">{note.notes}</p>
-      )}
-      <div className="tag-list">
-        {note.tags.map((tag) => (
-          <span className="tag" key={tag.id || tag.name}>
-            {tag.name}
-          </span>
-        ))}
-      </div>
-    </div>
-  );
-};
+    );
+  };
 
 export default SlideMeta;

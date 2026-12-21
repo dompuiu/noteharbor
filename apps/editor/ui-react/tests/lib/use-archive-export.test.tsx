@@ -5,16 +5,15 @@ import fixturesModule from "../support/fixtures";
 import runWithSetupModule from "../support/run-with-setup";
 import useArchiveExport from "../../src/lib/use-archive-export";
 
-let { makeCollection, makeShowcase } = fixturesModule,
-  { exportArchive } = apiModule;
-
 vi.mock("../../src/lib/api", () => ({
   default: {
     exportArchive: vi.fn(),
   },
 }));
 
-const SHOWCASE_ID = 10,
+const { makeCollection, makeShowcase } = fixturesModule,
+  { exportArchive } = apiModule,
+  SHOWCASE_ID = 10,
   RELOADED_COLLECTION_ID = 3,
   collections = [
     makeCollection({ id: 1, name: "Default" }),

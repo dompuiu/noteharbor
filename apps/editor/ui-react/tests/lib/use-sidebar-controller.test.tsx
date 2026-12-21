@@ -88,12 +88,8 @@ const OUT_OF_RANGE_CURSOR_INDEX = 99,
       document.body.replaceChildren();
     });
     localStorage.clear();
-  };
-
-type SidebarSetupResult = ReturnType<typeof setup>;
-type SidebarHookResult = SidebarSetupResult["result"];
-
-let setupWithFocusedPageButton = function setupWithFocusedPageButton(): {
+  },
+  setupWithFocusedPageButton = function setupWithFocusedPageButton(): {
     nav: HTMLElement;
     pageButton: HTMLButtonElement;
     result: SidebarHookResult;
@@ -103,11 +99,13 @@ let setupWithFocusedPageButton = function setupWithFocusedPageButton(): {
     document.body.append(pageButton);
     pageButton.focus();
 
-    let { result, nav } = setup({
-      pageFocusRef: { current: pageButton },
-    });
+    {
+      const { result, nav } = setup({
+        pageFocusRef: { current: pageButton },
+      });
 
-    return { nav, pageButton, result };
+      return { nav, pageButton, result };
+    }
   },
   expectCursorOpenAndRestored = function expectCursorOpenAndRestored({
     nav,
@@ -256,6 +254,9 @@ let setupWithFocusedPageButton = function setupWithFocusedPageButton(): {
       await first;
     });
   };
+
+type SidebarSetupResult = ReturnType<typeof setup>;
+type SidebarHookResult = SidebarSetupResult["result"];
 
 describe("useSidebarController cursor", () => {
   test("opens once, navigates stops, and leaves with focus restoration", async () => {

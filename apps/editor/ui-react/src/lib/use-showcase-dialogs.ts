@@ -38,7 +38,10 @@ interface UseShowcaseDialogDerivedOptions {
   siblingTrayNodeId: number | undefined;
 }
 
-let { findNodeById, showcaseCardSelector } = showcaseScreenModule,
+// Every overlay the canvas can open, and the return refs that restore focus
+// When it closes. The writes stay with the tree actions; this hook only owns
+// What is open and what the dialog needs to render.
+const { findNodeById, showcaseCardSelector } = showcaseScreenModule,
   { isNoteNode } = showcaseTreeModule,
   ADD_CATEGORY_DIALOG: NameDialogBase = {
     initialValue: "",
@@ -143,9 +146,8 @@ let { findNodeById, showcaseCardSelector } = showcaseScreenModule,
       duplicateReturnNodeIdRef = useRef<number | undefined>(undefined),
       closeSiblingTray = function closeSiblingTray() {
         setSiblingTrayNodeId(undefined);
-      };
-
-    let openAdd = function openAdd(
+      },
+      openAdd = function openAdd(
         parent: ShowcaseNode | undefined,
         afterId?: number,
         mode: AddMode = "notes",
@@ -339,72 +341,68 @@ let { findNodeById, showcaseCardSelector } = showcaseScreenModule,
       replaceNode,
       siblingTrayNode,
     };
-  };
+  },
+  useShowcaseDialogs = function useShowcaseDialogs(
+    options: UseShowcaseDialogsOptions,
+  ) {
+    const state = useShowcaseDialogState(options.onDeleteSuggestion);
 
-// Every overlay the canvas can open, and the return refs that restore focus
-// When it closes. The writes stay with the tree actions; this hook only owns
-// What is open and what the dialog needs to render.
-const useShowcaseDialogs = function useShowcaseDialogs(
-  options: UseShowcaseDialogsOptions,
-) {
-  const state = useShowcaseDialogState(options.onDeleteSuggestion);
-
-  useShowcaseDialogEffects({
-    duplicateReturnNodeIdRef: state.duplicateReturnNodeIdRef,
-    duplicateSourceId: state.duplicateSourceId,
-    sectionRef: options.sectionRef,
-    siblingTrayNodeId: state.siblingTrayNodeId,
-    siblingTrayReturnNodeIdRef: state.siblingTrayReturnNodeIdRef,
-  });
-
-  {
-    const derived = showcaseDialogDerived({
-      categories: options.categories,
+    useShowcaseDialogEffects({
+      duplicateReturnNodeIdRef: state.duplicateReturnNodeIdRef,
       duplicateSourceId: state.duplicateSourceId,
-      editShellId: state.editShellId,
-      moveTargetId: state.moveTargetId,
-      nameDialog: state.nameDialog,
-      nodes: options.nodes,
-      replaceNodeId: state.replaceNodeId,
-      showcaseId: options.showcaseId,
-      showcases: options.showcases,
+      sectionRef: options.sectionRef,
       siblingTrayNodeId: state.siblingTrayNodeId,
+      siblingTrayReturnNodeIdRef: state.siblingTrayReturnNodeIdRef,
     });
 
-    return {
-      addAfter: state.addAfter,
-      addTarget: state.addTarget,
-      browseAllSiblings: state.browseAllSiblings,
-      closeDuplicate: state.closeDuplicate,
-      closeSiblingTray: state.closeSiblingTray,
-      duplicateSourceId: state.duplicateSourceId,
-      duplicateSourceNode: derived.duplicateSourceNode,
-      editShellId: state.editShellId,
-      editShellNode: derived.editShellNode,
-      moveTargetId: state.moveTargetId,
-      moveTargetNode: derived.moveTargetNode,
-      nameDialog: state.nameDialog,
-      nameDialogSuggestions: derived.nameDialogSuggestions,
-      openAdd: state.openAdd,
-      openAddCategory: state.openAddCategory,
-      openDuplicate: state.openDuplicate,
-      openRename: state.openRename,
-      openReplaceFinder: state.openReplaceFinder,
-      openSiblingTray: state.openSiblingTray,
-      otherShowcases: derived.otherShowcases,
-      replaceNode: derived.replaceNode,
-      replaceNodeId: state.replaceNodeId,
-      setAddTarget: state.setAddTarget,
-      setEditShellId: state.setEditShellId,
-      setMoveTargetId: state.setMoveTargetId,
-      setNameDialog: state.setNameDialog,
-      setReplaceNodeId: state.setReplaceNodeId,
-      setSiblingTrayNodeId: state.setSiblingTrayNodeId,
-      siblingTrayNode: derived.siblingTrayNode,
-      siblingTrayNodeId: state.siblingTrayNodeId,
-    };
-  }
-};
+    {
+      const derived = showcaseDialogDerived({
+        categories: options.categories,
+        duplicateSourceId: state.duplicateSourceId,
+        editShellId: state.editShellId,
+        moveTargetId: state.moveTargetId,
+        nameDialog: state.nameDialog,
+        nodes: options.nodes,
+        replaceNodeId: state.replaceNodeId,
+        showcaseId: options.showcaseId,
+        showcases: options.showcases,
+        siblingTrayNodeId: state.siblingTrayNodeId,
+      });
+
+      return {
+        addAfter: state.addAfter,
+        addTarget: state.addTarget,
+        browseAllSiblings: state.browseAllSiblings,
+        closeDuplicate: state.closeDuplicate,
+        closeSiblingTray: state.closeSiblingTray,
+        duplicateSourceId: state.duplicateSourceId,
+        duplicateSourceNode: derived.duplicateSourceNode,
+        editShellId: state.editShellId,
+        editShellNode: derived.editShellNode,
+        moveTargetId: state.moveTargetId,
+        moveTargetNode: derived.moveTargetNode,
+        nameDialog: state.nameDialog,
+        nameDialogSuggestions: derived.nameDialogSuggestions,
+        openAdd: state.openAdd,
+        openAddCategory: state.openAddCategory,
+        openDuplicate: state.openDuplicate,
+        openRename: state.openRename,
+        openReplaceFinder: state.openReplaceFinder,
+        openSiblingTray: state.openSiblingTray,
+        otherShowcases: derived.otherShowcases,
+        replaceNode: derived.replaceNode,
+        replaceNodeId: state.replaceNodeId,
+        setAddTarget: state.setAddTarget,
+        setEditShellId: state.setEditShellId,
+        setMoveTargetId: state.setMoveTargetId,
+        setNameDialog: state.setNameDialog,
+        setReplaceNodeId: state.setReplaceNodeId,
+        setSiblingTrayNodeId: state.setSiblingTrayNodeId,
+        siblingTrayNode: derived.siblingTrayNode,
+        siblingTrayNodeId: state.siblingTrayNodeId,
+      };
+    }
+  };
 
 // eslint-disable-next-line import/no-named-export -- Named type export: the module default is its runtime value.
 export type ShowcaseDialogs = ReturnType<typeof useShowcaseDialogs>;

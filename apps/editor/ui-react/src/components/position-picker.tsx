@@ -15,7 +15,7 @@ interface PositionPickerItemProps {
   selectedId: number | undefined;
 }
 
-let { noteThumbnailPath } = tableCellsModule,
+const { noteThumbnailPath } = tableCellsModule,
   resolveItemClassName = function resolveItemClassName(
     isSelected: boolean,
   ): string {
@@ -97,86 +97,85 @@ let { noteThumbnailPath } = tableCellsModule,
         </div>
       </button>
     );
-  };
+  },
+  PositionPicker = function PositionPicker({
+    notes,
+    onSelect,
+    selectedId,
+  }: PositionPickerProps) {
+    const filterLabel = "Filter by denomination or catalog number",
+      [filter, setFilter] = useState(""),
+      listRef = useRef<HTMLDivElement>(null),
+      selectedButtonRef = useRef<HTMLButtonElement | null>(null),
+      hasAutoScrolledRef = useRef(false),
+      filteredNotes = useMemo(() => {
+        const term = filter.trim().toLowerCase();
+        if (!term) {
+          return notes;
+        }
+        return notes.filter((note) => {
+          const denom = (note.denomination ?? "").toLowerCase(),
+            catalog = (note.catalog_number ?? "").toLowerCase();
+          return denom.includes(term) || catalog.includes(term);
+        });
+      }, [notes, filter]);
 
-const PositionPicker = function PositionPicker({
-  notes,
-  onSelect,
-  selectedId,
-}: PositionPickerProps) {
-  const filterLabel = "Filter by denomination or catalog number",
-    [filter, setFilter] = useState(""),
-    listRef = useRef<HTMLDivElement>(null),
-    selectedButtonRef = useRef<HTMLButtonElement | null>(null),
-    hasAutoScrolledRef = useRef(false),
-    filteredNotes = useMemo(() => {
-      const term = filter.trim().toLowerCase();
-      if (!term) {
-        return notes;
+    useEffect(() => {
+      const listElement = listRef.current,
+        selectedElement = selectedButtonRef.current;
+
+      if (
+        hasAutoScrolledRef.current ||
+        !selectedId ||
+        !listElement ||
+        !selectedElement
+      ) {
+        return;
       }
-      return notes.filter((note) => {
-        const denom = (note.denomination ?? "").toLowerCase(),
-          catalog = (note.catalog_number ?? "").toLowerCase();
-        return denom.includes(term) || catalog.includes(term);
-      });
-    }, [notes, filter]);
 
-  useEffect(() => {
-    const listElement = listRef.current,
-      selectedElement = selectedButtonRef.current;
+      {
+        const listRect = listElement.getBoundingClientRect(),
+          selectedRect = selectedElement.getBoundingClientRect();
 
-    if (
-      hasAutoScrolledRef.current ||
-      !selectedId ||
-      !listElement ||
-      !selectedElement
-    ) {
-      return;
-    }
-
-    {
-      const listRect = listElement.getBoundingClientRect(),
-        selectedRect = selectedElement.getBoundingClientRect();
-
-      if (selectedRect.top < listRect.top) {
-        listElement.scrollTop -= listRect.top - selectedRect.top;
-      } else if (selectedRect.bottom > listRect.bottom) {
-        listElement.scrollTop += selectedRect.bottom - listRect.bottom;
+        if (selectedRect.top < listRect.top) {
+          listElement.scrollTop -= listRect.top - selectedRect.top;
+        } else if (selectedRect.bottom > listRect.bottom) {
+          listElement.scrollTop += selectedRect.bottom - listRect.bottom;
+        }
       }
+
+      hasAutoScrolledRef.current = true;
+    }, [selectedId]);
+
+    let content;
+    if (filteredNotes.length === 0) {
+      content = <p className="muted position-picker-empty">No notes match.</p>;
+    } else {
+      content = filteredNotes.map((note) => (
+        <PositionPickerItem
+          key={note.id}
+          note={note}
+          onSelect={onSelect}
+          selectedButtonRef={selectedButtonRef}
+          selectedId={selectedId}
+        />
+      ));
     }
-
-    hasAutoScrolledRef.current = true;
-  }, [selectedId]);
-
-  let content;
-  if (filteredNotes.length === 0) {
-    content = <p className="muted position-picker-empty">No notes match.</p>;
-  } else {
-    content = filteredNotes.map((note) => (
-      <PositionPickerItem
-        key={note.id}
-        note={note}
-        onSelect={onSelect}
-        selectedButtonRef={selectedButtonRef}
-        selectedId={selectedId}
-      />
-    ));
-  }
-  return (
-    <div className="position-picker">
-      <input
-        aria-label={filterLabel}
-        className="filter-input"
-        onChange={(event) => setFilter(event.target.value)}
-        placeholder={filterLabel}
-        type="text"
-        value={filter}
-      />
-      <div className="position-picker-list" ref={listRef}>
-        {content}
+    return (
+      <div className="position-picker">
+        <input
+          aria-label={filterLabel}
+          className="filter-input"
+          onChange={(event) => setFilter(event.target.value)}
+          placeholder={filterLabel}
+          type="text"
+          value={filter}
+        />
+        <div className="position-picker-list" ref={listRef}>
+          {content}
+        </div>
       </div>
-    </div>
-  );
-};
+    );
+  };
 
 export default PositionPicker;

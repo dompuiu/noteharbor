@@ -7,8 +7,6 @@ import fixturesModule from "../support/fixtures";
 import runWithSetupModule from "../support/run-with-setup";
 import useShowcaseNoteEditor from "../../src/lib/use-showcase-note-editor";
 
-let { makeNote, makeShowcaseNode } = fixturesModule;
-
 const { api, SHOWCASE_NODE_ID } = vi.hoisted(() => ({
   SHOWCASE_NODE_ID: 5,
   api: {
@@ -19,7 +17,8 @@ const { api, SHOWCASE_NODE_ID } = vi.hoisted(() => ({
 vi.mock("../../src/lib/api", () => ({ default: api }));
 
 {
-  const setup = function setup({
+  const { makeNote, makeShowcaseNode } = fixturesModule,
+    setup = function setup({
       hash = "",
       nodes = [
         makeShowcaseNode({

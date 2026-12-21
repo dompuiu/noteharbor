@@ -76,9 +76,8 @@ const isRowSpaceToggleTarget = function isRowSpaceToggleTarget(
     toggleNote,
   }: UseTableRowHandlersOptions) {
     const rowActionsMenuMapRef = useRef(new Map<number, ActionsMenuHandle>()),
-      rowHandlerImplRef = useRef<RowHandlers | undefined>(undefined);
-
-    let handleRowFocus = function handleRowFocus(note: Note) {
+      rowHandlerImplRef = useRef<RowHandlers | undefined>(undefined),
+      handleRowFocus = function handleRowFocus(note: Note) {
         focusedRowIdRef.current = note.id;
         lastRowFocusNoteIdRef.current = note.id;
 

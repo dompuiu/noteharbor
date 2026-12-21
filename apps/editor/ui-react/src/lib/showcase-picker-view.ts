@@ -7,15 +7,14 @@ import type {
 import noteViewModule from "./note-view";
 import tableColumnsModule from "./table-columns";
 
-let { filterNotesByConditions, noteOrderValue, sortNotesBySort } =
-    noteViewModule,
-  { getTableColumn } = tableColumnsModule;
-
 // The Showcase note picker's own column model: the Table's filterable fields
 // Plus the cross-collection scope the picker owns. Sharing the condition model
 // With the Table keeps Add/Replace, ranges, commas and negation identical,
 // While the picker reads notes that only carry this projection.
-const PICKER_COLUMN_BASE: TableColumn = {
+const { filterNotesByConditions, noteOrderValue, sortNotesBySort } =
+    noteViewModule,
+  { getTableColumn } = tableColumnsModule,
+  PICKER_COLUMN_BASE: TableColumn = {
     align: "left",
     filterable: true,
     hideable: true,

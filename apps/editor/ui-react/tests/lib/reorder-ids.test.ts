@@ -1,9 +1,8 @@
 import { describe, expect, test } from "vitest";
 import reorderIdsModule from "../../src/lib/reorder-ids";
 
-let { dropPlacementAt, droppedOrder, steppedOrder } = reorderIdsModule;
-
-const THIRD_ROW_ID = 3,
+const { dropPlacementAt, droppedOrder, steppedOrder } = reorderIdsModule,
+  THIRD_ROW_ID = 3,
   MISSING_ROW_ID = 9,
   rows = [{ id: 1 }, { id: 2 }, { id: THIRD_ROW_ID }];
 

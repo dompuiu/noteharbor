@@ -13,16 +13,6 @@ import runWithSetupModule from "../support/run-with-setup";
 import selectFieldModule from "../support/select-field";
 import userEvent from "@testing-library/user-event";
 
-let { chooseSelectOption } = selectFieldModule,
-  { createNote, getNote, getNotes, getTags, reorderNotes } = apiModule,
-  { makeNote } = fixturesModule,
-  setupTest = function setupTest(): void {
-    vi.clearAllMocks();
-    vi.mocked(getNote).mockResolvedValue({ note: firstNotePayload() });
-    vi.mocked(getNotes).mockResolvedValue({ notes: [] });
-    vi.mocked(getTags).mockResolvedValue({ tags: [] });
-  };
-
 vi.mock("../../src/lib/api", () => ({
   default: {
     createNote: vi.fn(),
@@ -47,7 +37,16 @@ vi.mock("../../src/lib/collections", () => ({
   },
 }));
 
-const requireElement = function requireElement<T extends Element>(
+const { chooseSelectOption } = selectFieldModule,
+  { createNote, getNote, getNotes, getTags, reorderNotes } = apiModule,
+  { makeNote } = fixturesModule,
+  setupTest = function setupTest(): void {
+    vi.clearAllMocks();
+    vi.mocked(getNote).mockResolvedValue({ note: firstNotePayload() });
+    vi.mocked(getNotes).mockResolvedValue({ notes: [] });
+    vi.mocked(getTags).mockResolvedValue({ tags: [] });
+  },
+  requireElement = function requireElement<T extends Element>(
     value: T | null | undefined,
   ): T {
     if (!value) {

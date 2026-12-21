@@ -20,7 +20,11 @@ interface SteppedTargetOptions {
   jump?: boolean;
 }
 
-let resolveSteppedTarget = function resolveSteppedTarget(
+// The order a list takes after one row is dropped above or below another.
+// Returns undefined when the drop changes nothing: an unknown row, a drop on the
+// Row's own edge, or an order that lands the same. The caller hands the ids to
+// The provider and lets the server's order paint.
+const resolveSteppedTarget = function resolveSteppedTarget(
     length: number,
     index: number,
     step: SteppedTargetOptions,
@@ -126,13 +130,8 @@ let resolveSteppedTarget = function resolveSteppedTarget(
     }
 
     return moveRecord(records, index, targetIndex).map((record) => record.id);
-  };
-
-// The order a list takes after one row is dropped above or below another.
-// Returns undefined when the drop changes nothing: an unknown row, a drop on the
-// Row's own edge, or an order that lands the same. The caller hands the ids to
-// The provider and lets the server's order paint.
-const droppedOrder = function droppedOrder<T extends Identified>(
+  },
+  droppedOrder = function droppedOrder<T extends Identified>(
     records: T[],
     { draggedId, placement, targetId }: DroppedOrderOptions<T>,
   ): T["id"][] | undefined {

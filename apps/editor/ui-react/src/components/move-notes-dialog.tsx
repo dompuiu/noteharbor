@@ -9,11 +9,6 @@ import useFocusTrap from "../lib/use-focus-trap";
 import { useNavigate } from "react-router-dom";
 import useWindowShortcuts from "../lib/use-window-shortcuts";
 
-let { CollectionPositionFields, needsPositionReference } =
-    collectionPositionFieldsModule,
-  { getNotes, moveNotes } = apiModule,
-  { CATALOG_ROUTES } = routesModule;
-
 interface MoveNotesDialogProps {
   collections: Collection[];
   currentCollectionId: number;
@@ -53,7 +48,11 @@ interface MoveNotesDialogFormProps {
   showCollectionAfter: boolean;
 }
 
-const errorMessage = function errorMessage(error: unknown): string {
+const { CollectionPositionFields, needsPositionReference } =
+    collectionPositionFieldsModule,
+  { getNotes, moveNotes } = apiModule,
+  { CATALOG_ROUTES } = routesModule,
+  errorMessage = function errorMessage(error: unknown): string {
     if (error instanceof Error) {
       return error.message;
     }
@@ -304,108 +303,110 @@ const errorMessage = function errorMessage(error: unknown): string {
       useWindowShortcuts([focusTrap]);
     }
 
-    let handleCollectionChange = function handleCollectionChange(
-        collectionId: number,
-      ) {
-        setDestinationCollectionId(collectionId);
-        setPositionMode("end");
-      },
-      finishMove = function finishMove(collectionId: number) {
-        const collectionName = targetCollection?.name ?? "the collection",
-          message = resolveMovedMessage(noteIds.length, collectionName);
+    {
+      const handleCollectionChange = function handleCollectionChange(
+          collectionId: number,
+        ) {
+          setDestinationCollectionId(collectionId);
+          setPositionMode("end");
+        },
+        finishMove = function finishMove(collectionId: number) {
+          const collectionName = targetCollection?.name ?? "the collection",
+            message = resolveMovedMessage(noteIds.length, collectionName);
 
-        // The badge counts a move on both sides: this table drops the rows (its
-        // Own list reports that), while the destination's badge only learns about
-        // Them here when the table stays put instead of following the move.
-        onMoved?.(collectionId, noteIds.length);
+          // The badge counts a move on both sides: this table drops the rows (its
+          // Own list reports that), while the destination's badge only learns about
+          // Them here when the table stays put instead of following the move.
+          onMoved?.(collectionId, noteIds.length);
 
-        onClose();
-
-        if (showCollectionAfter) {
-          // The destination table shows the moved note and the toast; it opens
-          // Fresh because the collection switch owns the filter and view reset.
-          void navigate(CATALOG_ROUTES.collection(collectionId), {
-            state: { highlightNoteIds: noteIds, toast: message },
-          });
-        } else {
-          onStayed?.(message, noteIds);
-        }
-      },
-      executeMove = async function executeMove(collectionId: number) {
-        try {
-          await moveNotes({
-            ids: noteIds,
-            position: {
-              mode: positionMode,
-              referenceId: positionReferenceId,
-            },
-            sourceCollectionId: currentCollectionId,
-            targetCollectionId: collectionId,
-          });
-
-          finishMove(collectionId);
-        } catch (moveError: unknown) {
-          setError(errorMessage(moveError));
-        }
-        setSaving(false);
-      },
-      handleMove = async function handleMove() {
-        if (saving) {
-          return;
-        }
-
-        setError("");
-
-        // Moving to the collection the notes already live in is a no-op: no
-        // Request, no toast and no navigation, only the selection clears.
-        if (sameCollection || destinationCollectionId == undefined) {
-          onStayed?.(undefined, []);
           onClose();
-          return;
-        }
 
-        setSaving(true);
-        await executeMove(destinationCollectionId);
-      };
+          if (showCollectionAfter) {
+            // The destination table shows the moved note and the toast; it opens
+            // Fresh because the collection switch owns the filter and view reset.
+            void navigate(CATALOG_ROUTES.collection(collectionId), {
+              state: { highlightNoteIds: noteIds, toast: message },
+            });
+          } else {
+            onStayed?.(message, noteIds);
+          }
+        },
+        executeMove = async function executeMove(collectionId: number) {
+          try {
+            await moveNotes({
+              ids: noteIds,
+              position: {
+                mode: positionMode,
+                referenceId: positionReferenceId,
+              },
+              sourceCollectionId: currentCollectionId,
+              targetCollectionId: collectionId,
+            });
 
-    return (
-      <div className="confirm-dialog-overlay" role="presentation">
-        <div
-          aria-labelledby={titleId}
-          aria-modal="true"
-          className="confirm-dialog move-dialog"
-          ref={dialogRef}
-          role="dialog"
-        >
-          <h2 className="confirm-dialog-title" id={titleId}>
-            {title}
-          </h2>
-          <MoveNotesDialogForm
-            cancelRef={cancelRef}
-            collections={collections}
-            currentCollectionId={currentCollectionId}
-            emptyPositionMessage={resolveEmptyPositionMessage(noteIds.length)}
-            error={error}
-            onCollectionChange={handleCollectionChange}
-            onClose={onClose}
-            onMove={handleMove}
-            onPositionModeChange={(mode) => {
-              setPositionMode(mode);
-              setPositionReferenceId(undefined);
-            }}
-            onPositionReferenceChange={setPositionReferenceId}
-            onShowCollectionAfterChange={setShowCollectionAfter}
-            positionInvalid={positionInvalid}
-            positionMode={positionMode}
-            positionNotes={targetNotes}
-            positionReferenceId={positionReferenceId}
-            saving={saving}
-            selectedCollectionId={destinationCollectionId}
-            showCollectionAfter={showCollectionAfter}
-          />
+            finishMove(collectionId);
+          } catch (moveError: unknown) {
+            setError(errorMessage(moveError));
+          }
+          setSaving(false);
+        },
+        handleMove = async function handleMove() {
+          if (saving) {
+            return;
+          }
+
+          setError("");
+
+          // Moving to the collection the notes already live in is a no-op: no
+          // Request, no toast and no navigation, only the selection clears.
+          if (sameCollection || destinationCollectionId == undefined) {
+            onStayed?.(undefined, []);
+            onClose();
+            return;
+          }
+
+          setSaving(true);
+          await executeMove(destinationCollectionId);
+        };
+
+      return (
+        <div className="confirm-dialog-overlay" role="presentation">
+          <div
+            aria-labelledby={titleId}
+            aria-modal="true"
+            className="confirm-dialog move-dialog"
+            ref={dialogRef}
+            role="dialog"
+          >
+            <h2 className="confirm-dialog-title" id={titleId}>
+              {title}
+            </h2>
+            <MoveNotesDialogForm
+              cancelRef={cancelRef}
+              collections={collections}
+              currentCollectionId={currentCollectionId}
+              emptyPositionMessage={resolveEmptyPositionMessage(noteIds.length)}
+              error={error}
+              onCollectionChange={handleCollectionChange}
+              onClose={onClose}
+              onMove={handleMove}
+              onPositionModeChange={(mode) => {
+                setPositionMode(mode);
+                setPositionReferenceId(undefined);
+              }}
+              onPositionReferenceChange={setPositionReferenceId}
+              onShowCollectionAfterChange={setShowCollectionAfter}
+              positionInvalid={positionInvalid}
+              positionMode={positionMode}
+              positionNotes={targetNotes}
+              positionReferenceId={positionReferenceId}
+              saving={saving}
+              selectedCollectionId={destinationCollectionId}
+              showCollectionAfter={showCollectionAfter}
+            />
+          </div>
         </div>
-      </div>
-    );
+      );
+    }
   };
 
 export default MoveNotesDialog;

@@ -6,18 +6,6 @@ import noteFormModule, {
 import apiModule from "../../src/lib/api";
 import fixturesModule from "../support/fixtures";
 
-let {
-    buildNotePayload,
-    emptyNoteForm,
-    noteToForm,
-    orderNotesAfterSave,
-    saveNoteDraft,
-    serializeEditorState,
-    validateNoteDraft,
-  } = noteFormModule,
-  { createNote, getNotes, moveNote, reorderNotes, updateNote } = apiModule,
-  { makeNote } = fixturesModule;
-
 vi.mock("../../src/lib/api", () => ({
   default: {
     createNote: vi.fn(),
@@ -28,7 +16,18 @@ vi.mock("../../src/lib/api", () => ({
   },
 }));
 
-const REFERENCE_NOTE_ID = 3,
+const {
+    buildNotePayload,
+    emptyNoteForm,
+    noteToForm,
+    orderNotesAfterSave,
+    saveNoteDraft,
+    serializeEditorState,
+    validateNoteDraft,
+  } = noteFormModule,
+  { createNote, getNotes, moveNote, reorderNotes, updateNote } = apiModule,
+  { makeNote } = fixturesModule,
+  REFERENCE_NOTE_ID = 3,
   SAVED_NOTE_ID = 4,
   draftImages = function draftImages(
     overrides: Partial<NoteDraftImages> = {},

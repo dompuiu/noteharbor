@@ -15,7 +15,7 @@ import { createPortal } from "react-dom";
 // The change will touch stay visible and the bar underneath stays in place.
 // The shell owns placement, the close button, Escape and the Tab trap; each
 // Panel owns only its staged value and the Table screen owns the write.
-let panelGap = 6,
+const panelGap = 6,
   viewportMargin = 12,
   maxPanelHeight = 560,
   defaultPanelWidth = 440,
@@ -142,142 +142,141 @@ let panelGap = 6,
         </button>
       </div>
     );
-  };
+  },
+  BulkPanel = function BulkPanel({
+    anchorRef,
+    announcer = "",
+    children,
+    error = "",
+    focusRef,
+    id,
+    onClose,
+    onPrimary,
+    primaryDisabled = false,
+    primaryLabel,
+    saving = false,
+    scope = "",
+    secondary,
+    title,
+    width = defaultPanelWidth,
+  }: BulkPanelProps) {
+    const panelRef = useRef<HTMLDivElement | null>(null),
+      titleId = useId(),
+      [layout, setLayout] = useState(() => panelLayout(undefined, width)),
+      handleKeyDown = function handleKeyDown(
+        event: React.KeyboardEvent<HTMLDivElement>,
+      ) {
+        if (event.key === "Escape") {
+          if (saving) {
+            return;
+          }
 
-const BulkPanel = function BulkPanel({
-  anchorRef,
-  announcer = "",
-  children,
-  error = "",
-  focusRef,
-  id,
-  onClose,
-  onPrimary,
-  primaryDisabled = false,
-  primaryLabel,
-  saving = false,
-  scope = "",
-  secondary,
-  title,
-  width = defaultPanelWidth,
-}: BulkPanelProps) {
-  const panelRef = useRef<HTMLDivElement | null>(null),
-    titleId = useId(),
-    [layout, setLayout] = useState(() => panelLayout(undefined, width));
-
-  useLayoutEffect(() => {
-    const update = () =>
-      setLayout(panelLayout(anchorRef.current ?? undefined, width));
-
-    update();
-    window.addEventListener("resize", update);
-    window.addEventListener("scroll", update, { capture: true });
-
-    return () => {
-      window.removeEventListener("resize", update);
-      window.removeEventListener("scroll", update, true);
-    };
-  }, [anchorRef, width]);
-
-  useEffect(() => {
-    focusRef.current?.focus();
-  }, [focusRef]);
-
-  // A failed write leaves the panel open for a retry, but the disabled Apply
-  // Button that had focus is now gone (or re-enabled unfocused). Move focus to
-  // The panel itself so Escape and the Tab trap work again.
-  useEffect(() => {
-    if (error) {
-      panelRef.current?.focus();
-    }
-  }, [error]);
-
-  let handleKeyDown = function handleKeyDown(
-      event: React.KeyboardEvent<HTMLDivElement>,
-    ) {
-      if (event.key === "Escape") {
-        if (saving) {
+          event.preventDefault();
+          event.stopPropagation();
+          onClose();
           return;
         }
 
-        event.preventDefault();
-        event.stopPropagation();
-        onClose();
-        return;
+        if (event.key === "Tab") {
+          trapPanelTab(event, panelRef);
+        }
+      };
+
+    useLayoutEffect(() => {
+      const update = () =>
+        setLayout(panelLayout(anchorRef.current ?? undefined, width));
+
+      update();
+      window.addEventListener("resize", update);
+      window.addEventListener("scroll", update, { capture: true });
+
+      return () => {
+        window.removeEventListener("resize", update);
+        window.removeEventListener("scroll", update, true);
+      };
+    }, [anchorRef, width]);
+
+    useEffect(() => {
+      focusRef.current?.focus();
+    }, [focusRef]);
+
+    // A failed write leaves the panel open for a retry, but the disabled Apply
+    // Button that had focus is now gone (or re-enabled unfocused). Move focus to
+    // The panel itself so Escape and the Tab trap work again.
+    useEffect(() => {
+      if (error) {
+        panelRef.current?.focus();
       }
+    }, [error]);
 
-      if (event.key === "Tab") {
-        trapPanelTab(event, panelRef);
-      }
-    },
-    content;
+    let content;
 
-  if (saving) {
-    content = "Applying…";
-  } else {
-    content = primaryLabel;
-  }
-  return createPortal(
-    <div
-      aria-labelledby={titleId}
-      aria-modal="false"
-      className="bulk-panel"
-      id={id}
-      onKeyDown={handleKeyDown}
-      ref={panelRef}
-      role="dialog"
-      style={{
-        bottom: layout.bottom,
-        left: layout.left,
-        maxHeight: layout.maxHeight,
-        width: layout.width,
-      }}
-      tabIndex={-1}
-    >
-      <BulkPanelHeader
-        onClose={onClose}
-        saving={saving}
-        scope={scope}
-        title={title}
-        titleId={titleId}
-      />
+    if (saving) {
+      content = "Applying…";
+    } else {
+      content = primaryLabel;
+    }
+    return createPortal(
+      <div
+        aria-labelledby={titleId}
+        aria-modal="false"
+        className="bulk-panel"
+        id={id}
+        onKeyDown={handleKeyDown}
+        ref={panelRef}
+        role="dialog"
+        style={{
+          bottom: layout.bottom,
+          left: layout.left,
+          maxHeight: layout.maxHeight,
+          width: layout.width,
+        }}
+        tabIndex={-1}
+      >
+        <BulkPanelHeader
+          onClose={onClose}
+          saving={saving}
+          scope={scope}
+          title={title}
+          titleId={titleId}
+        />
 
-      <div className="bulk-panel-body">{children}</div>
+        <div className="bulk-panel-body">{children}</div>
 
-      <span aria-live="polite" className="bulk-panel-announcer">
-        {announcer}
-      </span>
+        <span aria-live="polite" className="bulk-panel-announcer">
+          {announcer}
+        </span>
 
-      {Boolean(error) && (
-        <p className="error-text bulk-panel-error" role="alert">
-          {error}
-        </p>
-      )}
+        {Boolean(error) && (
+          <p className="error-text bulk-panel-error" role="alert">
+            {error}
+          </p>
+        )}
 
-      <div className="bulk-panel-footer">
-        {secondary}
-        <span className="bulk-panel-spacer" />
-        <button
-          className="button"
-          disabled={saving}
-          onClick={onClose}
-          type="button"
-        >
-          Cancel
-        </button>
-        <button
-          className="button button-primary"
-          disabled={primaryDisabled || saving}
-          onClick={onPrimary}
-          type="button"
-        >
-          {content}
-        </button>
-      </div>
-    </div>,
-    document.body,
-  );
-};
+        <div className="bulk-panel-footer">
+          {secondary}
+          <span className="bulk-panel-spacer" />
+          <button
+            className="button"
+            disabled={saving}
+            onClick={onClose}
+            type="button"
+          >
+            Cancel
+          </button>
+          <button
+            className="button button-primary"
+            disabled={primaryDisabled || saving}
+            onClick={onPrimary}
+            type="button"
+          >
+            {content}
+          </button>
+        </div>
+      </div>,
+      document.body,
+    );
+  };
 
 interface BulkPanelProps {
   anchorRef: RefObject<Element | null>;

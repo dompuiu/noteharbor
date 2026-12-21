@@ -30,7 +30,7 @@ interface ImagePopoverProps {
   thumb: string | undefined;
 }
 
-let { ImagePopoverChrome, POPOVER_SIDES } = imagePopoverChromeModule,
+const { ImagePopoverChrome, POPOVER_SIDES } = imagePopoverChromeModule,
   popoverAvailability = function popoverAvailability(image: {
     hasSource: boolean;
     imageFailed: boolean;
@@ -87,145 +87,144 @@ let { ImagePopoverChrome, POPOVER_SIDES } = imagePopoverChromeModule,
     }
 
     onClose();
-  };
-
-const ImagePopover = function ImagePopover({
-  alt,
-  availableSides = [],
-  canGoNext,
-  canGoPrevious,
-  collectionName = "",
-  counterPosition,
-  counterTotal,
-  noteKey,
-  noteLabel,
-  onClose,
-  onEdit,
-  onJump,
-  onNext,
-  onPrevious,
-  onPreviewEnd,
-  onPreviewStart,
-  onSelectSide,
-  placeholderText,
-  side,
-  src,
-  thumb,
-}: ImagePopoverProps) {
-  const titleId = useId(),
-    statusId = useId(),
-    escapeHintId = useId(),
-    overlayRef = useRef<HTMLDivElement | null>(null),
-    image = usePopoverImage({ src, thumb }),
-    panZoom = useImagePanZoom({
-      displayedSrc: image.displayedSrc,
-      fullLoaded: image.fullLoaded,
-      hasImage: image.hasImage,
-      noteKey,
-      overlayRef,
-      src,
-      thumb,
-    }),
-    collection = String(collectionName).trim(),
-    sideLabel = popoverSideLabel(side),
-    positionText = popoverPositionAnnouncement(counterPosition, counterTotal),
-    availability = popoverAvailability(image),
-    announcement = popoverAnnouncement({
-      availability,
-      collection,
-      noteLabel,
-      positionText,
-      sideLabel,
-    });
-
-  useImagePopoverKeys({
-    keyHeldRef: image.keyHeldRef,
+  },
+  ImagePopover = function ImagePopover({
+    alt,
+    availableSides = [],
+    canGoNext,
+    canGoPrevious,
+    collectionName = "",
+    counterPosition,
+    counterTotal,
+    noteKey,
+    noteLabel,
     onClose,
+    onEdit,
+    onJump,
     onNext,
-    onPan: panZoom.panStep,
+    onPrevious,
     onPreviewEnd,
     onPreviewStart,
-    onPrevious,
-    onResetZoom: panZoom.resetZoom,
-    onZoomIn: panZoom.zoomIn,
-    onZoomOut: panZoom.zoomOut,
-    overlayRef,
-    pageWithKey: image.pageWithKey,
-    pannable: panZoom.pannable,
-    zoomed: panZoom.zoomed,
-  });
+    onSelectSide,
+    placeholderText,
+    side,
+    src,
+    thumb,
+  }: ImagePopoverProps) {
+    const titleId = useId(),
+      statusId = useId(),
+      escapeHintId = useId(),
+      overlayRef = useRef<HTMLDivElement | null>(null),
+      image = usePopoverImage({ src, thumb }),
+      panZoom = useImagePanZoom({
+        displayedSrc: image.displayedSrc,
+        fullLoaded: image.fullLoaded,
+        hasImage: image.hasImage,
+        noteKey,
+        overlayRef,
+        src,
+        thumb,
+      }),
+      collection = String(collectionName).trim(),
+      sideLabel = popoverSideLabel(side),
+      positionText = popoverPositionAnnouncement(counterPosition, counterTotal),
+      availability = popoverAvailability(image),
+      announcement = popoverAnnouncement({
+        availability,
+        collection,
+        noteLabel,
+        positionText,
+        sideLabel,
+      });
 
-  // The popover is the nested dialog: focus moves into it on open, and the
-  // Slideshow behind it is inert (see the panel in Slideshow).
-  useLayoutEffect(() => {
-    overlayRef.current?.focus({ preventScroll: true });
-  }, []);
+    useImagePopoverKeys({
+      keyHeldRef: image.keyHeldRef,
+      onClose,
+      onNext,
+      onPan: panZoom.panStep,
+      onPreviewEnd,
+      onPreviewStart,
+      onPrevious,
+      onResetZoom: panZoom.resetZoom,
+      onZoomIn: panZoom.zoomIn,
+      onZoomOut: panZoom.zoomOut,
+      overlayRef,
+      pageWithKey: image.pageWithKey,
+      pannable: panZoom.pannable,
+      zoomed: panZoom.zoomed,
+    });
 
-  // Paging onto a side with no image removes the zoom cluster. If one of its
-  // Buttons held focus, the dialog would be left with focus on <body>: pull it
-  // Back to the overlay instead. Controls that survive the switch keep focus.
-  useLayoutEffect(() => {
-    const overlay = overlayRef.current;
+    // The popover is the nested dialog: focus moves into it on open, and the
+    // Slideshow behind it is inert (see the panel in Slideshow).
+    useLayoutEffect(() => {
+      overlayRef.current?.focus({ preventScroll: true });
+    }, []);
 
-    if (image.hasImage || !overlay) {
-      return;
-    }
+    // Paging onto a side with no image removes the zoom cluster. If one of its
+    // Buttons held focus, the dialog would be left with focus on <body>: pull it
+    // Back to the overlay instead. Controls that survive the switch keep focus.
+    useLayoutEffect(() => {
+      const overlay = overlayRef.current;
 
-    {
-      const active = document.activeElement;
-
-      if (!(active instanceof Node) || !overlay.contains(active)) {
-        overlay.focus({ preventScroll: true });
+      if (image.hasImage || !overlay) {
+        return;
       }
-    }
-  }, [image.hasImage]);
 
-  return (
-    <ModalBackdrop
-      ariaDescribedBy={`${escapeHintId} ${statusId}`}
-      ariaLabelledBy={titleId}
-      backdropClassName="image-popover-overlay"
-      onBackdropClick={() => clickPopoverScrim(panZoom, onClose)}
-      panelClassName="image-popover-content"
-      panelRef={overlayRef}
-    >
-      {/* The first Escape only steps back to Fit. The Close title says so once
+      {
+        const active = document.activeElement;
+
+        if (!(active instanceof Node) || !overlay.contains(active)) {
+          overlay.focus({ preventScroll: true });
+        }
+      }
+    }, [image.hasImage]);
+
+    return (
+      <ModalBackdrop
+        ariaDescribedBy={`${escapeHintId} ${statusId}`}
+        ariaLabelledBy={titleId}
+        backdropClassName="image-popover-overlay"
+        onBackdropClick={() => clickPopoverScrim(panZoom, onClose)}
+        panelClassName="image-popover-content"
+        panelRef={overlayRef}
+      >
+        {/* The first Escape only steps back to Fit. The Close title says so once
       the button takes focus; the dialog carries the rule from the moment it
       opens, so a screen reader hears it before the zoom is touched. */}
-      <span className="image-popover-announcer" id={escapeHintId}>
-        Escape returns a zoomed image to Fit, then closes the preview.
-      </span>
-      <ImagePopoverChrome
-        announcement={announcement}
-        availableSides={availableSides}
-        collection={collection}
-        counterPosition={counterPosition}
-        counterTotal={counterTotal}
-        hasSource={image.hasSource}
-        noteLabel={noteLabel}
-        onClose={onClose}
-        onJump={onJump}
-        onSelectSide={onSelectSide}
-        panZoom={panZoom}
-        side={side}
-        statusId={statusId}
-        titleId={titleId}
-      />
-      <ImagePopoverSurface
-        alt={alt}
-        canGoNext={canGoNext}
-        canGoPrevious={canGoPrevious}
-        image={image}
-        onEdit={onEdit}
-        onNext={onNext}
-        onPrevious={onPrevious}
-        panZoom={panZoom}
-        placeholderText={placeholderText}
-        src={src}
-        thumb={thumb}
-      />
-    </ModalBackdrop>
-  );
-};
+        <span className="image-popover-announcer" id={escapeHintId}>
+          Escape returns a zoomed image to Fit, then closes the preview.
+        </span>
+        <ImagePopoverChrome
+          announcement={announcement}
+          availableSides={availableSides}
+          collection={collection}
+          counterPosition={counterPosition}
+          counterTotal={counterTotal}
+          hasSource={image.hasSource}
+          noteLabel={noteLabel}
+          onClose={onClose}
+          onJump={onJump}
+          onSelectSide={onSelectSide}
+          panZoom={panZoom}
+          side={side}
+          statusId={statusId}
+          titleId={titleId}
+        />
+        <ImagePopoverSurface
+          alt={alt}
+          canGoNext={canGoNext}
+          canGoPrevious={canGoPrevious}
+          image={image}
+          onEdit={onEdit}
+          onNext={onNext}
+          onPrevious={onPrevious}
+          panZoom={panZoom}
+          placeholderText={placeholderText}
+          src={src}
+          thumb={thumb}
+        />
+      </ModalBackdrop>
+    );
+  };
 
 export default ImagePopover;

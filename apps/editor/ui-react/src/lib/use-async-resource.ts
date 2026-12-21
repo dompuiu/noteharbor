@@ -50,7 +50,7 @@ interface ResourceState<T> {
   setLoading: Dispatch<SetStateAction<boolean>>;
 }
 
-let { errorDetail } = errorsModule,
+const { errorDetail } = errorsModule,
   resourceFailureMessage = function resourceFailureMessage<T>(
     error_: unknown,
     runtime: ResourceRuntime<T>,
@@ -112,45 +112,44 @@ let { errorDetail } = errorsModule,
     state.setLoading(true);
     state.setError("");
     return watchResourceRequest(request, runtime, state);
-  };
-
-const useAsyncResource = function useAsyncResource<T>(
-  load: () => Promise<T> | undefined,
-  deps: DependencyList,
-  options: UseAsyncResourceOptions<T>,
-): AsyncResource<T> {
-  const { initial, ready = true } = options,
-    [data, setData] = useState<T>(initial),
-    [error, setError] = useState(""),
-    [loading, setLoading] = useState(true),
-    [reloadToken, setReloadToken] = useState(0),
-    dependencyVersion = useDependencyVersion(deps),
-    latest = useRef({ ...options, load });
-  useEffect(() => {
-    latest.current = { ...options, load };
-  });
-
-  useEffect(() => {
-    if (!ready) {
-      return;
-    }
-
-    return startResourceRequest(latest.current, {
-      setData,
-      setError,
-      setLoading,
+  },
+  useAsyncResource = function useAsyncResource<T>(
+    load: () => Promise<T> | undefined,
+    deps: DependencyList,
+    options: UseAsyncResourceOptions<T>,
+  ): AsyncResource<T> {
+    const { initial, ready = true } = options,
+      [data, setData] = useState<T>(initial),
+      [error, setError] = useState(""),
+      [loading, setLoading] = useState(true),
+      [reloadToken, setReloadToken] = useState(0),
+      dependencyVersion = useDependencyVersion(deps),
+      latest = useRef({ ...options, load });
+    useEffect(() => {
+      latest.current = { ...options, load };
     });
-    // The caller names the values its request depends on; the options ref
-    // Keeps the callbacks out of the re-run decision.
-  }, [dependencyVersion, ready, reloadToken]);
 
-  return {
-    data,
-    error,
-    loading,
-    reload: () => setReloadToken((current) => current + 1),
-    reloadToken,
+    useEffect(() => {
+      if (!ready) {
+        return;
+      }
+
+      return startResourceRequest(latest.current, {
+        setData,
+        setError,
+        setLoading,
+      });
+      // The caller names the values its request depends on; the options ref
+      // Keeps the callbacks out of the re-run decision.
+    }, [dependencyVersion, ready, reloadToken]);
+
+    return {
+      data,
+      error,
+      loading,
+      reload: () => setReloadToken((current) => current + 1),
+      reloadToken,
+    };
   };
-};
 
 export default useAsyncResource;

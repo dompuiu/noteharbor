@@ -9,47 +9,42 @@ import useCollectionEditing from "../../src/lib/use-collection-editing";
 var { makeCollection } = fixturesModule;
 
 const setup = function setup(overrides: Record<string, unknown> = {}) {
-  const collection = makeCollection({ id: 1, name: "Vault" }),
-    toastShow = vi.fn(),
-    options = {
-      beginPendingCollection: vi.fn(),
-      collection,
-      collectionId: 1,
-      collections: [collection],
-      confirm: vi.fn(async () => true),
-      confirmOpen: false,
-      createCollection: vi.fn(async () => makeCollection({ id: 2 })),
-      deleteCollection: vi.fn(async () => ({ nextCollectionId: undefined })),
-      discardPendingCollection: vi.fn(() => true),
-      editMode: true,
-      isNew: false,
-      loadingCollections: false,
-      pendingCollection: undefined,
-      renameCollection: vi.fn(async () => makeCollection()),
-      toastHost: { current: { show: toastShow } },
-      updatePendingCollectionName: vi.fn(),
-      ...overrides,
-    },
-    wrapper = ({ children }: { children: ReactNode }) => (
-      <MemoryRouter initialEntries={["/catalog/collections/1/view"]}>
-        {children}
-      </MemoryRouter>
-    ),
-    { result, unmount } = renderHook(
-      () => ({
-        editing: useCollectionEditing(options as never),
-        location: useLocation(),
-      }),
-      { wrapper },
-    );
-  return { options, result, toastShow, unmount };
-};
-
-type EditingSetup = ReturnType<typeof setup>;
-type EditingResult = EditingSetup["result"];
-type EditingOptions = EditingSetup["options"];
-
-let enterNameKey = function enterNameKey({
+    const collection = makeCollection({ id: 1, name: "Vault" }),
+      toastShow = vi.fn(),
+      options = {
+        beginPendingCollection: vi.fn(),
+        collection,
+        collectionId: 1,
+        collections: [collection],
+        confirm: vi.fn(async () => true),
+        confirmOpen: false,
+        createCollection: vi.fn(async () => makeCollection({ id: 2 })),
+        deleteCollection: vi.fn(async () => ({ nextCollectionId: undefined })),
+        discardPendingCollection: vi.fn(() => true),
+        editMode: true,
+        isNew: false,
+        loadingCollections: false,
+        pendingCollection: undefined,
+        renameCollection: vi.fn(async () => makeCollection()),
+        toastHost: { current: { show: toastShow } },
+        updatePendingCollectionName: vi.fn(),
+        ...overrides,
+      },
+      wrapper = ({ children }: { children: ReactNode }) => (
+        <MemoryRouter initialEntries={["/catalog/collections/1/view"]}>
+          {children}
+        </MemoryRouter>
+      ),
+      { result, unmount } = renderHook(
+        () => ({
+          editing: useCollectionEditing(options as never),
+          location: useLocation(),
+        }),
+        { wrapper },
+      );
+    return { options, result, toastShow, unmount };
+  },
+  enterNameKey = function enterNameKey({
     currentTarget,
     key,
     preventDefault,
@@ -169,6 +164,10 @@ let enterNameKey = function enterNameKey({
     expect(failing.result.current.editing.nameError).toBe("Delete failed.");
     expect(failing.result.current.editing.deleting).toBe(false);
   };
+
+type EditingSetup = ReturnType<typeof setup>;
+type EditingResult = EditingSetup["result"];
+type EditingOptions = EditingSetup["options"];
 
 describe("useCollectionEditing name draft", () => {
   test("validates, commits, and cancels the name field", () => {

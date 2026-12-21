@@ -25,7 +25,10 @@ interface SyncThumbPreviewOptions {
   thumbPreviewElementMapRef: RefObject<Map<number, HTMLElement>>;
 }
 
-let THUMB_PREVIEW_MARGIN = 8,
+// The one preview bubble the table hosts in a portal. Rows register their
+// Thumbnail element here; the bubble follows the pointer row and is repositioned
+// Against the scrollport so it never runs under the header or past the last row.
+const THUMB_PREVIEW_MARGIN = 8,
   THUMB_PREVIEW_GAP = 12,
   computeThumbPreviewPosition = function computeThumbPreviewPosition(
     thumbElement: HTMLElement,
@@ -93,75 +96,75 @@ let THUMB_PREVIEW_MARGIN = 8,
       return undefined;
     }
 
-    let updateThumbPreviewPosition = function updateThumbPreviewPosition() {
-      const thumbElement =
-        options.thumbPreviewElementMapRef.current.get(previewNoteId);
+    {
+      const updateThumbPreviewPosition = function updateThumbPreviewPosition() {
+        const thumbElement =
+          options.thumbPreviewElementMapRef.current.get(previewNoteId);
 
-      if (!thumbElement) {
-        options.setThumbPreviewState(undefined);
-        return;
-      }
-
-      options.setThumbPreviewState((current) =>
-        withThumbPreviewPosition(
-          current,
-          previewNoteId,
-          computeThumbPreviewPosition(thumbElement, scroller),
-        ),
-      );
-    };
-
-    updateThumbPreviewPosition();
-
-    return attachThumbPreviewListeners(scroller, updateThumbPreviewPosition);
-  };
-
-// The one preview bubble the table hosts in a portal. Rows register their
-// Thumbnail element here; the bubble follows the pointer row and is repositioned
-// Against the scrollport so it never runs under the header or past the last row.
-const useThumbPreview = function useThumbPreview({
-  tableScrollRef,
-}: UseThumbPreviewOptions) {
-  const thumbPreviewElementMapRef = useRef(new Map<number, HTMLElement>()),
-    [thumbPreviewState, setThumbPreviewState] = useState<
-      ThumbPreviewState | undefined
-    >(undefined);
-
-  useEffect(
-    () =>
-      // The preview hangs beside the thumbnail. It is 138px tall against a 45px
-      // Row, so it is nudged up or down to stay inside the rows area instead of
-      // Running under the header or past the last row. It is one portal-hosted
-      // Bubble for the whole table, not a hidden node in every row.
-      syncThumbPreviewPosition({
-        setThumbPreviewState,
-        state: thumbPreviewState,
-        tableScrollRef,
-        thumbPreviewElementMapRef,
-      }),
-    [tableScrollRef, thumbPreviewState],
-  );
-
-  let showThumbPreview = function showThumbPreview(noteId: number) {
-      setThumbPreviewState({ left: undefined, noteId, top: undefined });
-    },
-    hideThumbPreview = function hideThumbPreview(noteId: number) {
-      setThumbPreviewState((current) => {
-        if (current?.noteId === noteId) {
-          return undefined;
+        if (!thumbElement) {
+          options.setThumbPreviewState(undefined);
+          return;
         }
-        return current;
-      });
-    };
 
-  return {
-    hideThumbPreview,
-    setThumbPreviewState,
-    showThumbPreview,
-    thumbPreviewElementMapRef,
-    thumbPreviewState,
+        options.setThumbPreviewState((current) =>
+          withThumbPreviewPosition(
+            current,
+            previewNoteId,
+            computeThumbPreviewPosition(thumbElement, scroller),
+          ),
+        );
+      };
+
+      updateThumbPreviewPosition();
+
+      return attachThumbPreviewListeners(scroller, updateThumbPreviewPosition);
+    }
+  },
+  useThumbPreview = function useThumbPreview({
+    tableScrollRef,
+  }: UseThumbPreviewOptions) {
+    const thumbPreviewElementMapRef = useRef(new Map<number, HTMLElement>()),
+      [thumbPreviewState, setThumbPreviewState] = useState<
+        ThumbPreviewState | undefined
+      >(undefined);
+
+    useEffect(
+      () =>
+        // The preview hangs beside the thumbnail. It is 138px tall against a 45px
+        // Row, so it is nudged up or down to stay inside the rows area instead of
+        // Running under the header or past the last row. It is one portal-hosted
+        // Bubble for the whole table, not a hidden node in every row.
+        syncThumbPreviewPosition({
+          setThumbPreviewState,
+          state: thumbPreviewState,
+          tableScrollRef,
+          thumbPreviewElementMapRef,
+        }),
+      [tableScrollRef, thumbPreviewState],
+    );
+
+    {
+      const showThumbPreview = function showThumbPreview(noteId: number) {
+          setThumbPreviewState({ left: undefined, noteId, top: undefined });
+        },
+        hideThumbPreview = function hideThumbPreview(noteId: number) {
+          setThumbPreviewState((current) => {
+            if (current?.noteId === noteId) {
+              return undefined;
+            }
+            return current;
+          });
+        };
+
+      return {
+        hideThumbPreview,
+        setThumbPreviewState,
+        showThumbPreview,
+        thumbPreviewElementMapRef,
+        thumbPreviewState,
+      };
+    }
   };
-};
 
 interface UseThumbPreviewOptions {
   tableScrollRef: RefObject<HTMLElement | null>;

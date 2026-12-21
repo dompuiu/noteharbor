@@ -6,7 +6,10 @@ interface ShowcaseStatusProps {
   onRetry: () => void;
 }
 
-let ShowcaseLoadErrorCopy = function ShowcaseLoadErrorCopy({
+// The screen's spoken status and its three page-level states: the live region,
+// The action banner, the loading line and the failed-load card with its one
+// Retry.
+const ShowcaseLoadErrorCopy = function ShowcaseLoadErrorCopy({
     loadError,
   }: {
     loadError: string;
@@ -37,42 +40,38 @@ let ShowcaseLoadErrorCopy = function ShowcaseLoadErrorCopy({
         </button>
       </div>
     );
-  };
-
-// The screen's spoken status and its three page-level states: the live region,
-// The action banner, the loading line and the failed-load card with its one
-// Retry.
-const ShowcaseStatus = function ShowcaseStatus({
-  actionError,
-  announcement,
-  loadError,
-  loading,
-  onRetry,
-}: ShowcaseStatusProps) {
-  return (
-    <>
-      <p aria-live="polite" className="showcase-announcer" role="status">
-        {announcement}
-      </p>
-
-      {Boolean(actionError) && (
-        <p className="showcase-error" role="alert">
-          {actionError}
+  },
+  ShowcaseStatus = function ShowcaseStatus({
+    actionError,
+    announcement,
+    loadError,
+    loading,
+    onRetry,
+  }: ShowcaseStatusProps) {
+    return (
+      <>
+        <p aria-live="polite" className="showcase-announcer" role="status">
+          {announcement}
         </p>
-      )}
 
-      {Boolean(loading) && (
-        <p className="muted showcase-empty">Loading showcase…</p>
-      )}
+        {Boolean(actionError) && (
+          <p className="showcase-error" role="alert">
+            {actionError}
+          </p>
+        )}
 
-      {Boolean(!loading && loadError) && (
-        <div className="showcase-empty-box showcase-empty-box--quiet showcase-load-error">
-          <ShowcaseLoadErrorCopy loadError={loadError} />
-          <ShowcaseLoadErrorActions onRetry={onRetry} />
-        </div>
-      )}
-    </>
-  );
-};
+        {Boolean(loading) && (
+          <p className="muted showcase-empty">Loading showcase…</p>
+        )}
+
+        {Boolean(!loading && loadError) && (
+          <div className="showcase-empty-box showcase-empty-box--quiet showcase-load-error">
+            <ShowcaseLoadErrorCopy loadError={loadError} />
+            <ShowcaseLoadErrorActions onRetry={onRetry} />
+          </div>
+        )}
+      </>
+    );
+  };
 
 export default ShowcaseStatus;

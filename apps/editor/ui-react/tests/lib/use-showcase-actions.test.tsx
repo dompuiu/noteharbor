@@ -7,14 +7,6 @@ import fixturesModule from "../support/fixtures";
 import runWithSetupModule from "../support/run-with-setup";
 import useShowcaseActions from "../../src/lib/use-showcase-actions";
 
-let {
-  makeCatalogEntry,
-  makeCategory,
-  makeNote,
-  makeShowcase,
-  makeShowcaseNode,
-} = fixturesModule;
-
 const {
   api,
   CATEGORY_NODE_ID,
@@ -54,7 +46,14 @@ interface ShowcaseSetupOverrides {
 }
 
 {
-  const note30 = makeNote({
+  const {
+      makeCatalogEntry,
+      makeCategory,
+      makeNote,
+      makeShowcase,
+      makeShowcaseNode,
+    } = fixturesModule,
+    note30 = makeNote({
       catalog_number: "Fr. 1",
       collection_id: 1,
       denomination: "20 lei",
@@ -69,9 +68,8 @@ interface ShowcaseSetupOverrides {
     }),
     setupTest = function setupTest(): void {
       vi.clearAllMocks();
-    };
-
-  let buildNodes = function buildNodes(): ShowcaseNode[] {
+    },
+    buildNodes = function buildNodes(): ShowcaseNode[] {
       return [
         makeShowcaseNode({
           category_id: 1,

@@ -1,8 +1,6 @@
 import { type KeyboardEvent as ReactKeyboardEvent, useId } from "react";
 import photoSizeModule from "../lib/photo-size";
 
-let { PHOTO_SIZE_OPTIONS } = photoSizeModule;
-
 interface ShowcasePhotoSizeControlProps {
   onArrowDown?: () => void;
   onChange: (value: string) => void;
@@ -23,7 +21,8 @@ interface ShowcasePhotoSizeControlProps {
 // Only Left/Right change the size (the radios' native behaviour); Up never
 // Changes it, and Down hands focus to the current level's cards through
 // `onArrowDown` instead of moving the selection.
-const PhotoSizeOption = function PhotoSizeOption({
+const { PHOTO_SIZE_OPTIONS } = photoSizeModule,
+  PhotoSizeOption = function PhotoSizeOption({
     label,
     letter,
     onChange,
@@ -58,21 +57,20 @@ const PhotoSizeOption = function PhotoSizeOption({
     onChange,
     value,
   }: ShowcasePhotoSizeControlProps) {
-    const labelId = useId();
+    const labelId = useId(),
+      handleKeyDown = function handleKeyDown(
+        event: ReactKeyboardEvent<HTMLDivElement>,
+      ) {
+        if (event.key === "ArrowDown") {
+          event.preventDefault();
+          onArrowDown?.();
+          return;
+        }
 
-    let handleKeyDown = function handleKeyDown(
-      event: ReactKeyboardEvent<HTMLDivElement>,
-    ) {
-      if (event.key === "ArrowDown") {
-        event.preventDefault();
-        onArrowDown?.();
-        return;
-      }
-
-      if (event.key === "ArrowUp") {
-        event.preventDefault();
-      }
-    };
+        if (event.key === "ArrowUp") {
+          event.preventDefault();
+        }
+      };
 
     return (
       <div

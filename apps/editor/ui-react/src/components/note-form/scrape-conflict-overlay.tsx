@@ -32,7 +32,7 @@ interface ScrapeConflictValueProps {
   value: string;
 }
 
-let conflictChoices: ConflictChoice[] = [
+const conflictChoices: ConflictChoice[] = [
     { label: "Keep current", value: "keep" },
     { label: "Use scraped", value: "replace" },
   ],
@@ -192,18 +192,17 @@ let conflictChoices: ConflictChoice[] = [
         <div className="edit-note-overlay-content">{children}</div>
       </div>
     );
+  },
+  ScrapeConflictOverlay = function ScrapeConflictOverlay({
+    scrape,
+  }: ScrapeControllerProps) {
+    return (
+      <section className="edit-note-overlay scrape-conflict-overlay">
+        <ScrapeConflictFrame>
+          <ScrapeConflictPanel scrape={scrape} />
+        </ScrapeConflictFrame>
+      </section>
+    );
   };
-
-const ScrapeConflictOverlay = function ScrapeConflictOverlay({
-  scrape,
-}: ScrapeControllerProps) {
-  return (
-    <section className="edit-note-overlay scrape-conflict-overlay">
-      <ScrapeConflictFrame>
-        <ScrapeConflictPanel scrape={scrape} />
-      </ScrapeConflictFrame>
-    </section>
-  );
-};
 
 export default ScrapeConflictOverlay;

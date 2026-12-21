@@ -2,14 +2,13 @@ import { describe, expect, test, vi } from "vitest";
 import menuBarModule from "../../src/lib/menu-bar";
 import runWithSetupModule from "../support/run-with-setup";
 
-let {
-  attachMenuBarToggle,
-  createMenuBarToggle,
-  getMenuBarToggleBridge,
-  menuToggleSupportedOnPlatform,
-} = menuBarModule;
-
-const keyEvent = function keyEvent(
+const {
+    attachMenuBarToggle,
+    createMenuBarToggle,
+    getMenuBarToggleBridge,
+    menuToggleSupportedOnPlatform,
+  } = menuBarModule,
+  keyEvent = function keyEvent(
     key: string,
     overrides: KeyEventOverrides = {},
   ): KeyboardEvent {

@@ -15,7 +15,7 @@ interface ShortcutColumnProps {
   groups: ShortcutGroupProps[];
 }
 
-let ShortcutItem = function ShortcutItem({
+const ShortcutItem = function ShortcutItem({
     description,
     keys,
   }: ShortcutItemData) {
@@ -45,9 +45,8 @@ let ShortcutItem = function ShortcutItem({
         </ul>
       </div>
     );
-  };
-
-const shortcutGroups = [
+  },
+  shortcutGroups = [
     {
       column: 1,
       items: [

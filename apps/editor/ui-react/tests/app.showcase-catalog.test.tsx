@@ -312,9 +312,8 @@ const requireElement = function requireElement<E extends Element>(
         tags: OWNED_NOTE.tags,
       }),
     }));
-  };
-
-let layoutGroup = function layoutGroup() {
+  },
+  layoutGroup = function layoutGroup() {
     return within(screen.getByRole("group", { name: "Card layout" }));
   },
   grid = function grid() {
@@ -1530,26 +1529,28 @@ let layoutGroup = function layoutGroup() {
           });
           await openShowcase();
 
-          let dialog = await openReplaceNoteDialogForUnseenShell(user);
+          {
+            const dialog = await openReplaceNoteDialogForUnseenShell(user);
 
-          expect(
-            within(dialog).getByText("Replace “Pick 25d” with a note"),
-          ).toBeInTheDocument();
+            expect(
+              within(dialog).getByText("Replace “Pick 25d” with a note"),
+            ).toBeInTheDocument();
 
-          await pickReplacementNoteAndApply(user, dialog);
+            await pickReplacementNoteAndApply(user, dialog);
 
-          await waitFor(() =>
-            expect(replaceCatalogEntryWithNote).toHaveBeenCalledWith(
-              ENTRY_NODE_ID,
-              PICKER_NOTE.id,
-            ),
-          );
+            await waitFor(() =>
+              expect(replaceCatalogEntryWithNote).toHaveBeenCalledWith(
+                ENTRY_NODE_ID,
+                PICKER_NOTE.id,
+              ),
+            );
 
-          await expect(
-            screen.findByRole("button", {
-              name: "Pick 25d · 1921 · 10 lei",
-            }),
-          ).resolves.toBeInTheDocument();
+            await expect(
+              screen.findByRole("button", {
+                name: "Pick 25d · 1921 · 10 lei",
+              }),
+            ).resolves.toBeInTheDocument();
+          }
         });
       });
 
@@ -1574,10 +1575,12 @@ let layoutGroup = function layoutGroup() {
           });
           await openShowcase();
 
-          let dialog = await openReplaceNoteDialogForUnseenShell(user);
+          {
+            const dialog = await openReplaceNoteDialogForUnseenShell(user);
 
-          await pickReplacementNoteAndApply(user, dialog);
-          await expectUnreplacedShellErrorState();
+            await pickReplacementNoteAndApply(user, dialog);
+            await expectUnreplacedShellErrorState();
+          }
         });
       });
 
@@ -1589,10 +1592,12 @@ let layoutGroup = function layoutGroup() {
 
           await openShowcase();
 
-          let menu = await openOwnedItemActionsMenu(user);
+          {
+            const menu = await openOwnedItemActionsMenu(user);
 
-          expectActionMenuItemsHaveIcons(menu);
-          await clickMarkNotOwnedAndExpectUpdate(user, menu);
+            expectActionMenuItemsHaveIcons(menu);
+            await clickMarkNotOwnedAndExpectUpdate(user, menu);
+          }
         });
       });
     },
@@ -1823,11 +1828,13 @@ describe("the catalog card layouts", () => {
         ]),
       ]);
 
-      let grouping = screen.getByRole("button", {
-        name: "Open grouping Some",
-      });
+      {
+        const grouping = screen.getByRole("button", {
+          name: "Open grouping Some",
+        });
 
-      await expectGroupingRailLayout(user, grouping);
+        await expectGroupingRailLayout(user, grouping);
+      }
     });
   });
 
@@ -1882,15 +1889,17 @@ describe("the keyboard path through a catalog card", () => {
       await expectCatalogCardTabPath(user, container);
       await user.tab();
 
-      let nextCard = within(
-        requireElement(
-          container.querySelector<HTMLElement>(
-            '.showcase-reorder-cell:has(.showcase-catalog-cell[data-showcase-node-id="31"])',
+      {
+        const nextCard = within(
+          requireElement(
+            container.querySelector<HTMLElement>(
+              '.showcase-reorder-cell:has(.showcase-catalog-cell[data-showcase-node-id="31"])',
+            ),
           ),
-        ),
-      ).getByRole("button", { name: /^Pick 23b · 1919 · 2 lei$/ });
+        ).getByRole("button", { name: /^Pick 23b · 1919 · 2 lei$/ });
 
-      expect(nextCard).toHaveFocus();
+        expect(nextCard).toHaveFocus();
+      }
     });
   });
 
@@ -1956,10 +1965,12 @@ describe("placeholders in the one view", () => {
       mockPlaceholderCreation();
       renderAt(SHOWCASE_ROUTES.showcase(1));
 
-      let dialog = await openAddPlaceholderDialog(user);
+      {
+        const dialog = await openAddPlaceholderDialog(user);
 
-      await fillPlaceholderBatch(user, dialog);
-      await expectPlaceholderCreationCalls();
+        await fillPlaceholderBatch(user, dialog);
+        await expectPlaceholderCreationCalls();
+      }
     });
   });
 
@@ -2018,24 +2029,26 @@ describe("placeholders in the one view", () => {
         }),
       });
 
-      let dialog = await openEditPlaceholderDialog(user);
+      {
+        const dialog = await openEditPlaceholderDialog(user);
 
-      await fillPlaceholderDetails(user, dialog);
+        await fillPlaceholderDetails(user, dialog);
 
-      await waitFor(() =>
-        expect(updateCatalogEntry).toHaveBeenCalledWith(ENTRY_NODE_ID, {
-          catalog_number: "25d",
-          denomination: "100 lei",
-          issue_date: "1921",
-          notes: "Watch the overprint",
-          source: "Pick catalog",
-        }),
-      );
-      await waitFor(() =>
-        expect(
-          container.querySelector(".showcase-catalog-line"),
-        ).toHaveTextContent("100 lei · 1921"),
-      );
+        await waitFor(() =>
+          expect(updateCatalogEntry).toHaveBeenCalledWith(ENTRY_NODE_ID, {
+            catalog_number: "25d",
+            denomination: "100 lei",
+            issue_date: "1921",
+            notes: "Watch the overprint",
+            source: "Pick catalog",
+          }),
+        );
+        await waitFor(() =>
+          expect(
+            container.querySelector(".showcase-catalog-line"),
+          ).toHaveTextContent("100 lei · 1921"),
+        );
+      }
     });
   });
 

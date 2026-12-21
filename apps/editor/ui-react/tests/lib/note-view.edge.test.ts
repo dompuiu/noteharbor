@@ -5,7 +5,7 @@ import noteViewModule from "../../src/lib/note-view";
 import tableColumnsModule from "../../src/lib/table-columns";
 import tableFiltersModule from "../../src/lib/table-filters";
 
-let {
+const {
     addTagCondition,
     filterNotesByConditions,
     parseConditionsParam,
@@ -13,9 +13,8 @@ let {
   } = noteViewModule,
   { dataColumns, tagsColumnKey } = tableColumnsModule,
   { makeNote, makeTag } = fixturesModule,
-  { makeCondition } = tableFiltersModule;
-
-const tagsField = tagsColumnKey as FilterField;
+  { makeCondition } = tableFiltersModule,
+  tagsField = tagsColumnKey as FilterField;
 
 describe("noteView edge cases", () => {
   test("reads tag names as sortable text", () => {

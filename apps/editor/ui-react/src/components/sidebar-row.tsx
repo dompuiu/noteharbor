@@ -26,7 +26,7 @@ type SidebarRowShapeProps = Omit<SidebarRowProps, "pathname"> & {
 
 // The link classes for one row: the active route, the keyboard cursor, the
 // Create actions and a pending draft each add their own marker.
-let { ItemIcon, RailMark } = sidebarIconModule,
+const { ItemIcon, RailMark } = sidebarIconModule,
   { dropPlacementFor, isItemActive, isReorderableItem, sameRow } =
     sidebarModelModule,
   { dropPlacementAt } = reorderIdsModule,
@@ -135,19 +135,17 @@ keyboard cursor and the 24px Move up/down pair beside the link. */
       isDragging = sameRow(draggedRow, scope, rowId),
       { canMoveDown, canMoveUp } = moveBounds(item),
       rowClassName = rowClassNameFor(dropPlacement, isDragging),
-      resolvedAriaCurrent = ariaCurrentFor(active);
+      resolvedAriaCurrent = ariaCurrentFor(active),
+      handleDrop = function handleDrop(event: ReactDragEvent<HTMLDivElement>) {
+        event.preventDefault();
 
-    let handleDrop = function handleDrop(
-      event: ReactDragEvent<HTMLDivElement>,
-    ) {
-      event.preventDefault();
+        void dropRow(
+          scope,
+          rowId,
+          dropPlacement ?? dropPlacementAt(event, event.currentTarget),
+        );
+      };
 
-      void dropRow(
-        scope,
-        rowId,
-        dropPlacement ?? dropPlacementAt(event, event.currentTarget),
-      );
-    };
     return (
       <div
         className={rowClassName}
@@ -247,54 +245,53 @@ shift for reordering. */
         <RailMark item={item} />
       </Link>
     );
+  },
+  /* One rail row, in whichever of the three shapes the item calls for. */
+  SidebarRow = function SidebarRow({
+    controller,
+    item,
+    pathname,
+    stopIndex,
+  }: SidebarRowProps) {
+    const active = item.type !== "action" && isItemActive(item, pathname),
+      className = linkClass(item, active, {
+        cursorIndex: controller.cursorIndex,
+        stopIndex,
+      });
+
+    if (item.type === "action") {
+      return (
+        <SidebarActionRow
+          active={active}
+          className={className}
+          controller={controller}
+          item={item}
+          stopIndex={stopIndex}
+        />
+      );
+    }
+
+    if (isReorderableItem(item)) {
+      return (
+        <SidebarReorderableRow
+          active={active}
+          className={className}
+          controller={controller}
+          item={item}
+          stopIndex={stopIndex}
+        />
+      );
+    }
+
+    return (
+      <SidebarPlainLinkRow
+        active={active}
+        className={className}
+        controller={controller}
+        item={item}
+        stopIndex={stopIndex}
+      />
+    );
   };
-
-/* One rail row, in whichever of the three shapes the item calls for. */
-const SidebarRow = function SidebarRow({
-  controller,
-  item,
-  pathname,
-  stopIndex,
-}: SidebarRowProps) {
-  const active = item.type !== "action" && isItemActive(item, pathname),
-    className = linkClass(item, active, {
-      cursorIndex: controller.cursorIndex,
-      stopIndex,
-    });
-
-  if (item.type === "action") {
-    return (
-      <SidebarActionRow
-        active={active}
-        className={className}
-        controller={controller}
-        item={item}
-        stopIndex={stopIndex}
-      />
-    );
-  }
-
-  if (isReorderableItem(item)) {
-    return (
-      <SidebarReorderableRow
-        active={active}
-        className={className}
-        controller={controller}
-        item={item}
-        stopIndex={stopIndex}
-      />
-    );
-  }
-
-  return (
-    <SidebarPlainLinkRow
-      active={active}
-      className={className}
-      controller={controller}
-      item={item}
-      stopIndex={stopIndex}
-    />
-  );
-};
 
 export default SidebarRow;

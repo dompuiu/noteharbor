@@ -141,7 +141,11 @@ interface CollectionDirtyOptions {
   nameDraft: string;
 }
 
-let { CATALOG_ROUTES, DEFAULT_DESTINATION } = routesModule,
+// Everything the collection screen does to one collection: the name draft
+// And its field, Save, Cancel, Delete, and the two rename/delete paths the
+// Notes table's own header drives in view mode. The screen keeps only the
+// Routing between its three shapes (draft, view, edit).
+const { CATALOG_ROUTES, DEFAULT_DESTINATION } = routesModule,
   { errorMessage } = errorsModule,
   commitCollectionName = function commitCollectionName({
     collection,
@@ -444,182 +448,178 @@ let { CATALOG_ROUTES, DEFAULT_DESTINATION } = routesModule,
       setSaveError,
       setSaving,
     };
-  };
-
-// Everything the collection screen does to one collection: the name draft
-// And its field, Save, Cancel, Delete, and the two rename/delete paths the
-// Notes table's own header drives in view mode. The screen keeps only the
-// Routing between its three shapes (draft, view, edit).
-const useCollectionEditing = function useCollectionEditing(
-  options: UseCollectionEditingOptions,
-) {
-  const {
-      beginPendingCollection,
-      collection,
-      collectionId,
-      collections,
-      confirm,
-      confirmOpen,
-      createCollection,
-      deleteCollection,
-      discardPendingCollection,
-      editMode,
-      isNew,
-      loadingCollections,
-      pendingCollection,
-      renameCollection,
-      toastHost,
-      updatePendingCollectionName,
-    } = options,
-    {
-      deleting,
-      nameDraft,
-      nameError,
-      nameFieldRef,
-      navigate,
-      saveError,
-      saving,
-      setDeleting,
-      setNameDraft,
-      setNameError,
-      setSaveError,
-      setSaving,
-    } = useCollectionEditingState({
-      beginPendingCollection,
-      collection,
-      collectionId,
-      editMode,
-      isNew,
-      pendingCollection,
-    }),
-    dirty = isCollectionDirty({ collection, editMode, isNew, nameDraft });
-
-  let clearErrors = function clearErrors() {
-      setNameError("");
-      setSaveError("");
-    },
-    changeName = function changeName(value: string) {
-      setNameDraft(value);
-      clearErrors();
-    },
-    // The draft route's name is the provider's too, so the sidebar row follows
-    // Every keystroke.
-    changeNewCollectionName = function changeNewCollectionName(value: string) {
-      changeName(value);
-      updatePendingCollectionName(value);
-    },
-    // In edit mode the name field is part of the draft: blur/Enter only validate
-    // Locally, and Save persists the rename.
-    commitName = function commitName() {
-      commitCollectionName({
-        collection,
-        isNew,
-        nameDraft,
-        setNameDraft,
-        setNameError,
-      });
-    },
-    handleCancel = function handleCancel() {
-      if (saving) {
-        return;
-      }
-
-      // A draft collection has no view to return to: discard it and land on the
-      // Last collection in the list (or home when the list is empty) so the
-      // Sidebar row disappears with it.
-      if (isNew) {
-        leaveDraftCollection({
-          collections,
-          discardPendingCollection,
-          navigate,
-          toastHost,
-        });
-        return;
-      }
-
-      void navigate(CATALOG_ROUTES.collection(collectionId));
-    },
-    handleNameKeyDown = function handleNameKeyDown(
-      event: ReactKeyboardEvent<HTMLInputElement>,
-    ) {
-      if (event.key === "Enter") {
-        event.preventDefault();
-        commitName();
-        event.currentTarget.blur();
-        return;
-      }
-
-      if (event.key !== "Escape") {
-        return;
-      }
-
-      event.preventDefault();
-      event.stopPropagation();
-      // Escape leaves edit mode entirely, exactly like Cancel: the draft is
-      // Discarded and the view returns.
-      handleCancel();
-    },
-    handleSave = async function handleSave() {
-      await saveCollection({
+  },
+  useCollectionEditing = function useCollectionEditing(
+    options: UseCollectionEditingOptions,
+  ) {
+    const {
+        beginPendingCollection,
         collection,
         collectionId,
+        collections,
+        confirm,
         confirmOpen,
         createCollection,
+        deleteCollection,
+        discardPendingCollection,
         editMode,
         isNew,
         loadingCollections,
-        nameDraft,
-        navigate,
+        pendingCollection,
         renameCollection,
+        toastHost,
+        updatePendingCollectionName,
+      } = options,
+      {
+        deleting,
+        nameDraft,
+        nameError,
+        nameFieldRef,
+        navigate,
+        saveError,
         saving,
+        setDeleting,
+        setNameDraft,
         setNameError,
         setSaveError,
         setSaving,
-      });
-    },
-    handleInlineRename = async function handleInlineRename(name: string) {
-      await renameCollection(requireCollection(collection).id, name);
-    },
-    handleInlineDelete = async function handleInlineDelete() {
-      const { nextCollectionId } = await deleteCollection(
-        requireCollection(collection).id,
-      );
-
-      void navigate(collectionLandingRoute(nextCollectionId));
-    },
-    handleDelete = async function handleDelete() {
-      if (!collection || deleting) {
-        return;
-      }
-
-      await confirmAndDeleteCollection({
+      } = useCollectionEditingState({
+        beginPendingCollection,
         collection,
-        confirm,
-        deleteCollection,
-        navigate,
-        setDeleting,
-        setNameError,
-      });
-    };
+        collectionId,
+        editMode,
+        isNew,
+        pendingCollection,
+      }),
+      dirty = isCollectionDirty({ collection, editMode, isNew, nameDraft }),
+      clearErrors = function clearErrors() {
+        setNameError("");
+        setSaveError("");
+      },
+      changeName = function changeName(value: string) {
+        setNameDraft(value);
+        clearErrors();
+      },
+      // The draft route's name is the provider's too, so the sidebar row follows
+      // Every keystroke.
+      changeNewCollectionName = function changeNewCollectionName(
+        value: string,
+      ) {
+        changeName(value);
+        updatePendingCollectionName(value);
+      },
+      // In edit mode the name field is part of the draft: blur/Enter only validate
+      // Locally, and Save persists the rename.
+      commitName = function commitName() {
+        commitCollectionName({
+          collection,
+          isNew,
+          nameDraft,
+          setNameDraft,
+          setNameError,
+        });
+      },
+      handleCancel = function handleCancel() {
+        if (saving) {
+          return;
+        }
 
-  return {
-    changeName,
-    changeNewCollectionName,
-    commitName,
-    deleting,
-    dirty,
-    handleCancel,
-    handleDelete,
-    handleInlineDelete,
-    handleInlineRename,
-    handleNameKeyDown,
-    handleSave,
-    nameDraft,
-    nameError,
-    nameFieldRef,
-    saveError,
-    saving,
+        // A draft collection has no view to return to: discard it and land on the
+        // Last collection in the list (or home when the list is empty) so the
+        // Sidebar row disappears with it.
+        if (isNew) {
+          leaveDraftCollection({
+            collections,
+            discardPendingCollection,
+            navigate,
+            toastHost,
+          });
+          return;
+        }
+
+        void navigate(CATALOG_ROUTES.collection(collectionId));
+      },
+      handleNameKeyDown = function handleNameKeyDown(
+        event: ReactKeyboardEvent<HTMLInputElement>,
+      ) {
+        if (event.key === "Enter") {
+          event.preventDefault();
+          commitName();
+          event.currentTarget.blur();
+          return;
+        }
+
+        if (event.key !== "Escape") {
+          return;
+        }
+
+        event.preventDefault();
+        event.stopPropagation();
+        // Escape leaves edit mode entirely, exactly like Cancel: the draft is
+        // Discarded and the view returns.
+        handleCancel();
+      },
+      handleSave = async function handleSave() {
+        await saveCollection({
+          collection,
+          collectionId,
+          confirmOpen,
+          createCollection,
+          editMode,
+          isNew,
+          loadingCollections,
+          nameDraft,
+          navigate,
+          renameCollection,
+          saving,
+          setNameError,
+          setSaveError,
+          setSaving,
+        });
+      },
+      handleInlineRename = async function handleInlineRename(name: string) {
+        await renameCollection(requireCollection(collection).id, name);
+      },
+      handleInlineDelete = async function handleInlineDelete() {
+        const { nextCollectionId } = await deleteCollection(
+          requireCollection(collection).id,
+        );
+
+        void navigate(collectionLandingRoute(nextCollectionId));
+      },
+      handleDelete = async function handleDelete() {
+        if (!collection || deleting) {
+          return;
+        }
+
+        await confirmAndDeleteCollection({
+          collection,
+          confirm,
+          deleteCollection,
+          navigate,
+          setDeleting,
+          setNameError,
+        });
+      };
+
+    return {
+      changeName,
+      changeNewCollectionName,
+      commitName,
+      deleting,
+      dirty,
+      handleCancel,
+      handleDelete,
+      handleInlineDelete,
+      handleInlineRename,
+      handleNameKeyDown,
+      handleSave,
+      nameDraft,
+      nameError,
+      nameFieldRef,
+      saveError,
+      saving,
+    };
   };
-};
 
 export default useCollectionEditing;

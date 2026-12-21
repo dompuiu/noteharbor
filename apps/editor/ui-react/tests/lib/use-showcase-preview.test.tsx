@@ -6,9 +6,8 @@ import type { ShowcaseNode } from "../../src/types/domain";
 import fixturesModule from "../support/fixtures";
 import useShowcasePreview from "../../src/lib/use-showcase-preview";
 
-let { makeImage, makeNote, makeShowcaseNode } = fixturesModule;
-
-const OUT_OF_RANGE_INDEX = 99,
+const { makeImage, makeNote, makeShowcaseNode } = fixturesModule,
+  OUT_OF_RANGE_INDEX = 99,
   SECOND_NOTE_NODE_ID = 11,
   UNKNOWN_NODE_ID = 999,
   image = function image(type: "front" | "back") {
@@ -132,11 +131,13 @@ const OUT_OF_RANGE_INDEX = 99,
     expect(started).toBe(true);
     expect(result.current.location.search).toBe("?node=5&preview=10%3Afront");
 
-    let startedAgain = previewJumpAttempt(result, (preview) =>
-      preview.startShowcasePreview(),
-    );
+    {
+      const startedAgain = previewJumpAttempt(result, (preview) =>
+        preview.startShowcasePreview(),
+      );
 
-    expect(startedAgain).toBe(false);
+      expect(startedAgain).toBe(false);
+    }
   },
   previewEndSequence = function previewEndSequence(
     result: ReturnType<typeof setup>["result"],
@@ -148,11 +149,13 @@ const OUT_OF_RANGE_INDEX = 99,
     expect(ended).toBe(true);
     expect(result.current.location.search).toBe("?preview=12%3Afront");
 
-    let endedAgain = previewJumpAttempt(result, (preview) =>
-      preview.endShowcasePreview(),
-    );
+    {
+      const endedAgain = previewJumpAttempt(result, (preview) =>
+        preview.endShowcasePreview(),
+      );
 
-    expect(endedAgain).toBe(false);
+      expect(endedAgain).toBe(false);
+    }
   },
   presentationStep = function presentationStep(
     result: ReturnType<typeof setup>["result"],
@@ -224,22 +227,22 @@ describe("useShowcasePreview navigation", () => {
 
     previewPagingStates(result);
 
-    let moved = previewJumpAttempt(result, (preview) =>
-      preview.jumpShowcasePreview(2),
-    );
-
-    expect(moved).toBe(true);
-    expect(result.current.location.search).toBe("?node=5&preview=10%3Aback");
-
     {
-      const outOfRange = previewJumpAttempt(result, (preview) =>
-        preview.jumpShowcasePreview(OUT_OF_RANGE_INDEX),
+      const moved = previewJumpAttempt(result, (preview) =>
+        preview.jumpShowcasePreview(2),
       );
 
-      expect(outOfRange).toBe(false);
-    }
+      expect(moved).toBe(true);
+      expect(result.current.location.search).toBe("?node=5&preview=10%3Aback");
 
-    previewReturnToSecond(result);
+      expect(
+        previewJumpAttempt(result, (preview) =>
+          preview.jumpShowcasePreview(OUT_OF_RANGE_INDEX),
+        ),
+      ).toBe(false);
+
+      previewReturnToSecond(result);
+    }
   });
 
   test("starts and ends at the first and last preview items", () => {

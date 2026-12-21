@@ -11,7 +11,7 @@ interface ColumnChoicesProps {
 // One checkbox per hideable column, with the last visible data column disabled
 // So the table can never lose every value. Shared by the rail's Columns
 // Popover and the compact rail's one menu.
-let ColumnChoices = function ColumnChoices({
+const ColumnChoices = function ColumnChoices({
     columns,
     disabledColumnKey,
     onToggle,
@@ -46,11 +46,10 @@ let ColumnChoices = function ColumnChoices({
         <path d="M9 4v16M15 4v16" />
       </svg>
     );
-  };
-
-// The heading plus the choices: the content both column menus render, so the
-// Two cannot drift apart.
-const ColumnMenuBody = function ColumnMenuBody({
+  },
+  // The heading plus the choices: the content both column menus render, so the
+  // Two cannot drift apart.
+  ColumnMenuBody = function ColumnMenuBody({
     columns,
     disabledColumnKey,
     onToggle,

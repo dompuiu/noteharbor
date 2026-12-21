@@ -41,7 +41,9 @@ interface ShowcaseItemMenuActionsInput {
   onToggleOwned?: () => void;
 }
 
-let compactActions = function compactActions(
+// The per-item actions menu, in display order: the card's own note actions,
+// The add entries, container and shell actions, movement, cover and removal.
+const compactActions = function compactActions(
     ...actions: (ShowcaseMenuItemAction | undefined)[]
   ): ShowcaseMenuItemAction[] {
     return actions.filter(
@@ -316,22 +318,19 @@ let compactActions = function compactActions(
         run: input.onRemove,
       },
     ];
+  },
+  buildShowcaseItemActions = function buildShowcaseItemActions(
+    props: ShowcaseItemMenuActionsInput,
+  ): ShowcaseMenuItemAction[] {
+    return [
+      ...noteActions(props),
+      ...addActions(props),
+      ...containerActions(props),
+      ...moveActions(props),
+      ...coverActions(props),
+      ...removeAction(props),
+    ];
   };
-
-// The per-item actions menu, in display order: the card's own note actions,
-// The add entries, container and shell actions, movement, cover and removal.
-const buildShowcaseItemActions = function buildShowcaseItemActions(
-  props: ShowcaseItemMenuActionsInput,
-): ShowcaseMenuItemAction[] {
-  return [
-    ...noteActions(props),
-    ...addActions(props),
-    ...containerActions(props),
-    ...moveActions(props),
-    ...coverActions(props),
-    ...removeAction(props),
-  ];
-};
 
 // eslint-disable-next-line import/no-named-export -- Named type export: the module default is its runtime value.
 export type { ShowcaseItemMenuActionsInput };

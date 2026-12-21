@@ -4,15 +4,14 @@ import fixturesModule from "../support/fixtures";
 import noteClipboardModule from "../../src/lib/note-clipboard";
 import runWithSetupModule from "../support/run-with-setup";
 
-let {
+const {
     copyTextToClipboard,
     formatNoteAsTsvRow,
     parseNoteDetailsFromClipboardText,
     readTextFromClipboard,
   } = noteClipboardModule,
-  { makeNote } = fixturesModule;
-
-const TAGS_CELL_INDEX = 8,
+  { makeNote } = fixturesModule,
+  TAGS_CELL_INDEX = 8,
   originalExecCommandDescriptor = Object.getOwnPropertyDescriptor(
     document,
     "execCommand",

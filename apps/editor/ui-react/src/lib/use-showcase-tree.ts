@@ -12,17 +12,16 @@ import apiModule from "./api";
 import showcaseScreenModule from "./showcase-screen";
 import showcaseTreeModule from "./showcase-tree";
 
-let { appendChildren, reorderNodeTree, updateNodeTree } = showcaseTreeModule,
-  { deleteCategory, getCategories, getShowcaseTree, reorderNodes } = apiModule,
-  { errorText, findNodeById } = showcaseScreenModule;
-
 interface UseShowcaseTreeOptions {
   showcaseId: number;
   refreshShowcases?: () => Promise<void>;
   toastHost: RefObject<ToastHandle | null> | undefined;
 }
 
-const prepareLoadState = function prepareLoadState({
+const { appendChildren, reorderNodeTree, updateNodeTree } = showcaseTreeModule,
+  { deleteCategory, getCategories, getShowcaseTree, reorderNodes } = apiModule,
+  { errorText, findNodeById } = showcaseScreenModule,
+  prepareLoadState = function prepareLoadState({
     loadKey,
     preparedLoadKey,
     setLoadError,
@@ -180,133 +179,135 @@ const prepareLoadState = function prepareLoadState({
       };
     }, [loadAttempt, showcaseId]);
 
-    let reportActionError = function reportActionError(
-        error: unknown,
-        fallback: string,
-      ) {
-        const message = errorText(error, fallback);
-        setActionError(message);
-        toastHost?.current?.show(message, "danger");
-      },
-      replaceServerNode = function replaceServerNode(updated: ShowcaseNode) {
-        if (!updated.id) {
-          return;
-        }
+    {
+      const reportActionError = function reportActionError(
+          error: unknown,
+          fallback: string,
+        ) {
+          const message = errorText(error, fallback);
+          setActionError(message);
+          toastHost?.current?.show(message, "danger");
+        },
+        replaceServerNode = function replaceServerNode(updated: ShowcaseNode) {
+          if (!updated.id) {
+            return;
+          }
 
-        setNodes((current) =>
-          updateNodeTree(current, updated.id, (node: ShowcaseNode) => ({
-            ...node,
-            ...updated,
-            children: node.children,
-          })),
-        );
-      },
-      handlePlaceFailure = async function handlePlaceFailure(error: unknown) {
-        reportActionError(error, "Could not place the new item.");
+          setNodes((current) =>
+            updateNodeTree(current, updated.id, (node: ShowcaseNode) => ({
+              ...node,
+              ...updated,
+              children: node.children,
+            })),
+          );
+        },
+        handlePlaceFailure = async function handlePlaceFailure(error: unknown) {
+          reportActionError(error, "Could not place the new item.");
 
-        // The server created the nodes but kept them at the end. Refetch so
-        // The canvas never claims an order the server did not accept.
-        try {
-          const tree = await getShowcaseTree(showcaseId);
-          setNodes(tree.nodes);
-        } catch {
-          // The action error is already on screen.
-        }
-      },
-      reorderForPlacement = async function reorderForPlacement(
-        parentId: number | undefined,
-        afterId: number | undefined,
-        desired: number[],
-      ): Promise<boolean> {
-        if (afterId == undefined) {
+          // The server created the nodes but kept them at the end. Refetch so
+          // The canvas never claims an order the server did not accept.
+          try {
+            const tree = await getShowcaseTree(showcaseId);
+            setNodes(tree.nodes);
+          } catch {
+            // The action error is already on screen.
+          }
+        },
+        reorderForPlacement = async function reorderForPlacement(
+          parentId: number | undefined,
+          afterId: number | undefined,
+          desired: number[],
+        ): Promise<boolean> {
+          if (afterId == undefined) {
+            return true;
+          }
+
+          try {
+            await reorderNodes(showcaseId, parentId, desired);
+          } catch (error) {
+            await handlePlaceFailure(error);
+            return false;
+          }
           return true;
-        }
+        },
+        placeCreated = async function placeCreated(
+          parentId: number | undefined,
+          afterId: number | undefined,
+          created: ShowcaseNode[],
+        ) {
+          if (created.length === 0) {
+            return;
+          }
 
-        try {
-          await reorderNodes(showcaseId, parentId, desired);
-        } catch (error) {
-          await handlePlaceFailure(error);
-          return false;
-        }
-        return true;
-      },
-      placeCreated = async function placeCreated(
-        parentId: number | undefined,
-        afterId: number | undefined,
-        created: ShowcaseNode[],
-      ) {
-        if (created.length === 0) {
-          return;
-        }
+          const createdIds = created.map((node) => node.id),
+            desired = placedIds({
+              afterId,
+              createdIds,
+              nodes: nodesRef.current,
+              parentId,
+            });
 
-        const createdIds = created.map((node) => node.id),
-          desired = placedIds({
-            afterId,
-            createdIds,
-            nodes: nodesRef.current,
-            parentId,
+          if (!(await reorderForPlacement(parentId, afterId, desired))) {
+            return;
+          }
+
+          setNodes((current) => {
+            let next;
+            if (parentId == undefined) {
+              next = current;
+            } else {
+              next = appendChildren(current, parentId, created);
+            }
+
+            if (next === current) {
+              // The parent vanished during the request; fall back to the root.
+              next = [...current, ...created];
+            }
+
+            return reorderNodeTree(next, parentId, desired);
           });
-
-        if (!(await reorderForPlacement(parentId, afterId, desired))) {
-          return;
-        }
-
-        setNodes((current) => {
-          let next;
-          if (parentId == undefined) {
-            next = current;
-          } else {
-            next = appendChildren(current, parentId, created);
+          refreshShowcases?.().catch(() => {});
+        },
+        // The write is already committed; a lagging pool must not read as a failure.
+        refreshCategoryPool = async function refreshCategoryPool() {
+          try {
+            const pool = await getCategories();
+            setCategories(pool.categories);
+          } catch {
+            // The canvas keeps its current suggestions.
           }
+        },
+        // An unused pool label can be deleted straight from the suggestion list; the
+        // Dialog keeps itself open and the row disappears once the write lands.
+        handleDeleteSuggestion = async function handleDeleteSuggestion(
+          category: Category,
+        ) {
+          await deleteCategory(category.id);
+          setCategories((current) =>
+            current.filter((entry) => entry.id !== category.id),
+          );
+        };
 
-          if (next === current) {
-            // The parent vanished during the request; fall back to the root.
-            next = [...current, ...created];
-          }
-
-          return reorderNodeTree(next, parentId, desired);
-        });
-        refreshShowcases?.().catch(() => {});
-      },
-      // The write is already committed; a lagging pool must not read as a failure.
-      refreshCategoryPool = async function refreshCategoryPool() {
-        try {
-          const pool = await getCategories();
-          setCategories(pool.categories);
-        } catch {
-          // The canvas keeps its current suggestions.
-        }
-      },
-      // An unused pool label can be deleted straight from the suggestion list; the
-      // Dialog keeps itself open and the row disappears once the write lands.
-      handleDeleteSuggestion = async function handleDeleteSuggestion(
-        category: Category,
-      ) {
-        await deleteCategory(category.id);
-        setCategories((current) =>
-          current.filter((entry) => entry.id !== category.id),
-        );
+      return {
+        actionError,
+        announcement,
+        categories,
+        handleDeleteSuggestion,
+        loadAttempt,
+        loadError,
+        loading,
+        nodes,
+        nodesRef,
+        placeCreated,
+        refreshCategoryPool,
+        replaceServerNode,
+        reportActionError,
+        setActionError,
+        setAnnouncement,
+        setLoadAttempt,
+        setNodes,
       };
-
-    return {
-      actionError,
-      announcement,
-      categories,
-      handleDeleteSuggestion,
-      loadAttempt,
-      loadError,
-      loading,
-      nodes,
-      nodesRef,
-      placeCreated,
-      refreshCategoryPool,
-      replaceServerNode,
-      reportActionError,
-      setActionError,
-      setAnnouncement,
-      setLoadAttempt,
-      setNodes,
-    };
+    }
   };
 
 // eslint-disable-next-line import/no-named-export -- Named type export: the module default is its runtime value.

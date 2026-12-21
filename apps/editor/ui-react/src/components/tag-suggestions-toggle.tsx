@@ -11,7 +11,7 @@ interface TagSuggestionsToggleProps {
   strokeWidth?: number;
 }
 
-let resolveAriaControls = function resolveAriaControls(
+const resolveAriaControls = function resolveAriaControls(
     expanded: boolean,
     controlsId: string,
   ): string | undefined {
@@ -37,44 +37,43 @@ let resolveAriaControls = function resolveAriaControls(
       extraClass = "";
     }
     return `tag-suggestions-toggle${openClass}${extraClass}`;
-  };
-
-const TagSuggestionsToggle = function TagSuggestionsToggle({
-  className = "",
-  controlsId,
-  expanded,
-  label = "Show tag suggestions",
-  onClick,
-  strokeWidth = 2,
-}: TagSuggestionsToggleProps) {
-  const resolvedAriaControls = resolveAriaControls(expanded, controlsId),
-    resolvedClassName = resolveToggleClassName(expanded, className);
-  return (
-    <button
-      aria-controls={resolvedAriaControls}
-      aria-expanded={expanded}
-      aria-haspopup="listbox"
-      aria-label={label}
-      className={resolvedClassName}
-      onClick={onClick}
-      onMouseDown={(event) => event.preventDefault()}
-      tabIndex={-1}
-      type="button"
-    >
-      <svg
-        aria-hidden="true"
-        fill="none"
-        focusable="false"
-        stroke="currentColor"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        strokeWidth={strokeWidth}
-        viewBox="0 0 24 24"
+  },
+  TagSuggestionsToggle = function TagSuggestionsToggle({
+    className = "",
+    controlsId,
+    expanded,
+    label = "Show tag suggestions",
+    onClick,
+    strokeWidth = 2,
+  }: TagSuggestionsToggleProps) {
+    const resolvedAriaControls = resolveAriaControls(expanded, controlsId),
+      resolvedClassName = resolveToggleClassName(expanded, className);
+    return (
+      <button
+        aria-controls={resolvedAriaControls}
+        aria-expanded={expanded}
+        aria-haspopup="listbox"
+        aria-label={label}
+        className={resolvedClassName}
+        onClick={onClick}
+        onMouseDown={(event) => event.preventDefault()}
+        tabIndex={-1}
+        type="button"
       >
-        <path d="m6 9 6 6 6-6" />
-      </svg>
-    </button>
-  );
-};
+        <svg
+          aria-hidden="true"
+          fill="none"
+          focusable="false"
+          stroke="currentColor"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          strokeWidth={strokeWidth}
+          viewBox="0 0 24 24"
+        >
+          <path d="m6 9 6 6 6-6" />
+        </svg>
+      </button>
+    );
+  };
 
 export default TagSuggestionsToggle;

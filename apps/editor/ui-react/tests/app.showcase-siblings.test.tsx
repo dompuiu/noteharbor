@@ -18,23 +18,6 @@ import runWithSetupModule from "./support/run-with-setup";
 import showcasesModule from "../src/lib/showcases";
 import userEvent from "@testing-library/user-event";
 
-let {
-    getAllNotes,
-    getCategories,
-    getCollections,
-    getHealth,
-    getNoteSiblings,
-    getShowcaseTree,
-    getShowcases,
-    updateNode,
-  } = apiModule,
-  { makeCollection, makeImage, makeNote, makeShowcase, makeShowcaseNode } =
-    fixturesModule,
-  { CollectionsProvider } = collectionsModule,
-  { SHOWCASE_ROUTES } = routesModule,
-  { ShellContent } = appModule,
-  { ShowcasesProvider } = showcasesModule;
-
 // The sibling chip and Compare tray drive the real shell with the web API
 // Mocked, following the other Showcase app tests. The server owns the sibling
 // Key, so the tray's list is a mocked endpoint response.
@@ -86,7 +69,23 @@ vi.mock("../src/components/note-edit-form", () => ({
   default: () => <div>Note editor screen</div>,
 }));
 
-const requireElement = function requireElement<E extends Element>(
+const {
+    getAllNotes,
+    getCategories,
+    getCollections,
+    getHealth,
+    getNoteSiblings,
+    getShowcaseTree,
+    getShowcases,
+    updateNode,
+  } = apiModule,
+  { makeCollection, makeImage, makeNote, makeShowcase, makeShowcaseNode } =
+    fixturesModule,
+  { CollectionsProvider } = collectionsModule,
+  { SHOWCASE_ROUTES } = routesModule,
+  { ShellContent } = appModule,
+  { ShowcasesProvider } = showcasesModule,
+  requireElement = function requireElement<E extends Element>(
     element: E | null | undefined,
   ): E {
     if (!element) {

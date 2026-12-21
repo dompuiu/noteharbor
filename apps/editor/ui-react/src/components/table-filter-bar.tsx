@@ -186,7 +186,9 @@ interface TagSuggestionDropdownProps {
   visibleTagSuggestionPosition: TagSuggestionPosition | undefined;
 }
 
-let { HighlightMatch, rankTagSuggestions } = tagsFieldModule,
+// Column keys are arbitrary strings; the filter helpers index a field-label
+// Map, so a key is read as a filter field exactly as it was before strictness.
+const { HighlightMatch, rankTagSuggestions } = tagsFieldModule,
   { ariaControlsFor, highlightedClassName, optionRefFor } = listboxChromeModule,
   {
     commitConditions,
@@ -811,7 +813,7 @@ let { HighlightMatch, rankTagSuggestions } = tagsFieldModule,
     onConditionsChange,
     state,
   }: CreateFilterBarBasicActionsOptions) {
-    let commitFilterDraft = function commitFilterDraft(
+    const commitFilterDraft = function commitFilterDraft(
         raw: string = state.filterDraft,
       ) {
         // Commit is explicit: Enter turns the field text into chips through the
@@ -1100,7 +1102,7 @@ let { HighlightMatch, rankTagSuggestions } = tagsFieldModule,
     state,
     tagNavigation,
   }: CreateFilterBarActionsOptions) {
-    let removeCondition = function removeCondition(id: string) {
+    const removeCondition = function removeCondition(id: string) {
         onConditionsChange((current) =>
           current.filter((condition) => condition.id !== id),
         );
@@ -1192,11 +1194,8 @@ let { HighlightMatch, rankTagSuggestions } = tagsFieldModule,
       };
 
     return { clearAllFilters, handleSearchKeyDown, renderChipUnit };
-  };
-
-// Column keys are arbitrary strings; the filter helpers index a field-label
-// Map, so a key is read as a filter field exactly as it was before strictness.
-const asFilterField = function asFilterField(value: string): FilterField {
+  },
+  asFilterField = function asFilterField(value: string): FilterField {
     return value as FilterField;
   },
   TAG_SUGGESTION_GAP = 6,

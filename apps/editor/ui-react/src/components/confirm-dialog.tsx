@@ -181,7 +181,7 @@ const handleConfirmEscapeKey = function handleConfirmEscapeKey(
       restoreFocusRef = useRef<HTMLElement | undefined>(undefined);
 
     {
-      let confirm = function confirm(options: ConfirmationOptions) {
+      const confirm = function confirm(options: ConfirmationOptions) {
           return new Promise<boolean>((resolve) => {
             // A second request must never strand the first promise: settle it as
             // A cancel before replacing it.

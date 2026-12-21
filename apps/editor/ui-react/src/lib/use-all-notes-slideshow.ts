@@ -32,11 +32,10 @@ interface SlideshowOutputOptions {
 // Keeps a walk from re-fetching a row the collector steps back to. The fetch
 // Waits for the last move: the projected list already carries the images, and
 // Only the scraped details are missing.
-let { getNote } = apiModule,
+const { getNote } = apiModule,
   noteDetailCacheLimit = 12,
-  noteDetailPrefetchDelayMs = 250;
-
-const useResetDetailsOnKeyChange = function useResetDetailsOnKeyChange(
+  noteDetailPrefetchDelayMs = 250,
+  useResetDetailsOnKeyChange = function useResetDetailsOnKeyChange(
     resetKey: unknown,
     setNoteDetails: Dispatch<SetStateAction<Map<number, Note>>>,
   ) {

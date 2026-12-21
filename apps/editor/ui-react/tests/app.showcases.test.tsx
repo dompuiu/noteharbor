@@ -11,22 +11,6 @@ import runWithSetupModule from "./support/run-with-setup";
 import showcasesModule from "../src/lib/showcases";
 import userEvent from "@testing-library/user-event";
 
-let { CATALOG_ROUTES, SHOWCASE_ROUTES } = routesModule,
-  {
-    createShowcase,
-    deleteShowcase,
-    getCategories,
-    getCollections,
-    getHealth,
-    getShowcaseTree,
-    getShowcases,
-    renameShowcase,
-  } = apiModule,
-  { makeCollection, makeNote, makeShowcase, makeShowcaseNode } = fixturesModule,
-  { CollectionsProvider } = collectionsModule,
-  { ShellContent } = appModule,
-  { ShowcasesProvider } = showcasesModule;
-
 // The showcase shell tests render the real sidebar and routes with the web API
 // Mocked. A showcase is one always-editable view now, so these tests cover the
 // Header actions, immediate creation, and deletion rather than the retired
@@ -74,7 +58,22 @@ vi.mock("../src/components/note-edit-form", () => ({
   default: () => <div>Note editor screen</div>,
 }));
 
-const CREATED_SHOWCASE_ID = 9,
+const { CATALOG_ROUTES, SHOWCASE_ROUTES } = routesModule,
+  {
+    createShowcase,
+    deleteShowcase,
+    getCategories,
+    getCollections,
+    getHealth,
+    getShowcaseTree,
+    getShowcases,
+    renameShowcase,
+  } = apiModule,
+  { makeCollection, makeNote, makeShowcase, makeShowcaseNode } = fixturesModule,
+  { CollectionsProvider } = collectionsModule,
+  { ShellContent } = appModule,
+  { ShowcasesProvider } = showcasesModule,
+  CREATED_SHOWCASE_ID = 9,
   LocationProbe = function LocationProbe() {
     const location = useLocation();
     return <output data-testid="pathname">{location.pathname}</output>;

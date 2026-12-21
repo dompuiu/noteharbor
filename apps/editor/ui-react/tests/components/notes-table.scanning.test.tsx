@@ -8,7 +8,7 @@ import fixturesModule from "../support/fixtures";
 import runWithSetupModule from "../support/run-with-setup";
 import userEvent from "@testing-library/user-event";
 
-let { makeCollection, makeNote } = fixturesModule,
+const { makeCollection, makeNote } = fixturesModule,
   { getNotes } = apiModule,
   setupTest = function setupTest(): void {
     localStorage.clear();
@@ -55,9 +55,8 @@ let { makeCollection, makeNote } = fixturesModule,
         }),
       ],
     });
-  };
-
-const ROW_HEIGHT = 48,
+  },
+  ROW_HEIGHT = 48,
   THIRD_NOTE_ID = 3,
   THIRD_DISPLAY_ORDER = 3,
   note = function note({

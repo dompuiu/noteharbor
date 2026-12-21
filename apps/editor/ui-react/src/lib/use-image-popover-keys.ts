@@ -27,7 +27,7 @@ type Rule = (
 
 // Ctrl, Cmd and Shift are interchangeable for the arrow intents, so the pan
 // Rule runs before the modifier guard below. Alt is left for the platform.
-let { directionOf, hasModifierPressed } = keyboardModule,
+const { directionOf, hasModifierPressed } = keyboardModule,
   pageWithPanDirection = function pageWithPanDirection(
     event: KeyboardEvent,
     direction: Direction,
@@ -180,38 +180,37 @@ let { directionOf, hasModifierPressed } = keyboardModule,
         return;
       }
     }
+  },
+  useImagePopoverKeys = function useImagePopoverKeys(
+    options: ImagePopoverKeyOptions,
+  ): void {
+    // The listener subscribes once and reads the latest options through a ref,
+    // So a pointer-move re-render does not tear down the window handler.
+    const optionsRef = useRef(options);
+
+    useLayoutEffect(() => {
+      optionsRef.current = options;
+    });
+
+    useEffect(() => {
+      const onKeyDown = function onKeyDown(event: KeyboardEvent): void {
+        const { current } = optionsRef;
+
+        if (event.defaultPrevented) {
+          return;
+        }
+
+        if (trapTabKey(event, current.overlayRef.current ?? undefined)) {
+          return;
+        }
+
+        applyImagePopoverKey(event, current);
+      };
+
+      addEventListener("keydown", onKeyDown);
+
+      return () => removeEventListener("keydown", onKeyDown);
+    }, []);
   };
-
-const useImagePopoverKeys = function useImagePopoverKeys(
-  options: ImagePopoverKeyOptions,
-): void {
-  // The listener subscribes once and reads the latest options through a ref,
-  // So a pointer-move re-render does not tear down the window handler.
-  const optionsRef = useRef(options);
-
-  useLayoutEffect(() => {
-    optionsRef.current = options;
-  });
-
-  useEffect(() => {
-    const onKeyDown = function onKeyDown(event: KeyboardEvent): void {
-      const { current } = optionsRef;
-
-      if (event.defaultPrevented) {
-        return;
-      }
-
-      if (trapTabKey(event, current.overlayRef.current ?? undefined)) {
-        return;
-      }
-
-      applyImagePopoverKey(event, current);
-    };
-
-    addEventListener("keydown", onKeyDown);
-
-    return () => removeEventListener("keydown", onKeyDown);
-  }, []);
-};
 
 export default useImagePopoverKeys;

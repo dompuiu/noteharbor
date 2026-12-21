@@ -301,9 +301,8 @@ const required = function required<T>(value: T | null | undefined): T {
       nodes: presentationTree(),
       showcase_id: 1,
     });
-  };
-
-let openWithNote = async function openWithNote() {
+  },
+  openWithNote = async function openWithNote() {
     renderAt(SHOWCASE_ROUTES.showcase(1));
 
     return screen.findByRole("button", { name: "1917 · 1 leu" });

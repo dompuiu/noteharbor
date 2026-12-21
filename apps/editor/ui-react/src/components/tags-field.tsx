@@ -26,11 +26,6 @@ import useDismissOnOutsideClick from "../lib/use-dismiss-on-outside-click";
 import useFloatingList from "../lib/use-floating-list";
 import useListboxNavigation from "../lib/use-listbox-navigation";
 
-let { ariaControlsFor, highlightedClassName, optionRefFor } =
-    listboxChromeModule,
-  { normalizeTag, splitTagInput, tagKey } = tagsModule,
-  { estimatedListHeight } = floatingListModule;
-
 type TagPartAction = "accept" | "continue" | "stop";
 
 interface TagsFieldNotice {
@@ -205,7 +200,11 @@ interface TagsFilterDropdownProps {
   trimmed: string;
 }
 
-const tagNavList = function tagNavList(
+const { ariaControlsFor, highlightedClassName, optionRefFor } =
+    listboxChromeModule,
+  { normalizeTag, splitTagInput, tagKey } = tagsModule,
+  { estimatedListHeight } = floatingListModule,
+  tagNavList = function tagNavList(
     filtered: string[],
     trimmed: string,
     showCreate: boolean,
@@ -486,9 +485,8 @@ const tagNavList = function tagNavList(
         setInput("");
         setHighlighted(-1);
         requestAnimationFrame(focusInput);
-      };
-
-    let closeSuggestions = function closeSuggestions() {
+      },
+      closeSuggestions = function closeSuggestions() {
         setIsOpen(false);
         setHighlighted(-1);
       },
@@ -501,18 +499,20 @@ const tagNavList = function tagNavList(
         if (parts.length === 0) {
           return;
         }
-        let fresh = collectFreshTagParts(parts, {
-          maxLength,
-          maxTags,
-          selectedKeys,
-          setNotice,
-          value,
-        });
-        if (fresh.length === 0) {
-          return;
+        {
+          const fresh = collectFreshTagParts(parts, {
+            maxLength,
+            maxTags,
+            selectedKeys,
+            setNotice,
+            value,
+          });
+          if (fresh.length === 0) {
+            return;
+          }
+          applyFreshTags(fresh);
+          resetTagInput();
         }
-        applyFreshTags(fresh);
-        resetTagInput();
       },
       removeTag = function removeTag(tag: string) {
         onChange(value.filter((item) => tagKey(item) !== tagKey(tag)));
@@ -559,16 +559,15 @@ const tagNavList = function tagNavList(
     value,
   }: TagsFieldKeyboardOptions) {
     const navigation = useListboxNavigation({
-      closedArrow: "openAndMove",
-      highlighted,
-      isOpen,
-      onOpen: () => setIsOpen(true),
-      onPick: (index) => pick(navList[index]),
-      optionCount: navList.length,
-      setHighlighted,
-    });
-
-    let handleBackspaceKey = function handleBackspaceKey(
+        closedArrow: "openAndMove",
+        highlighted,
+        isOpen,
+        onOpen: () => setIsOpen(true),
+        onPick: (index) => pick(navList[index]),
+        optionCount: navList.length,
+        setHighlighted,
+      }),
+      handleBackspaceKey = function handleBackspaceKey(
         event: ReactKeyboardEvent<HTMLInputElement>,
       ): boolean {
         if (event.key !== "Backspace" || input || value.length === 0) {

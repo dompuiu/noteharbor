@@ -134,230 +134,8 @@ const EDITED_NOTE_ID = 7,
       collections: [makeCollection({ id: 1, name: "Default" })],
     });
     vi.mocked(getShowcases).mockResolvedValue({ showcases: [] });
-  };
-
-describe("catalog route prefixes", () => {
-  test("the collections home resolves to the first collection view", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, async () => {
-      renderAt(CATALOG_ROUTES.collections);
-
-      await waitFor(() => {
-        expect(currentPath()).toBe(CATALOG_ROUTES.collection(1));
-      });
-
-      await expect(
-        screen.findByText("Collection view screen"),
-      ).resolves.toBeInTheDocument();
-    });
-  });
-
-  test("serves a collection view at /catalog/collections/:id/view", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, async () => {
-      renderAt(CATALOG_ROUTES.collection(1));
-
-      await expect(
-        screen.findByText("Collection view screen"),
-      ).resolves.toBeInTheDocument();
-      expect(currentPath()).toBe("/catalog/collections/1/view");
-    });
-  });
-
-  test("serves a collection edit canvas at /catalog/collections/:id/edit", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, async () => {
-      renderAt(CATALOG_ROUTES.collectionEdit(1));
-
-      await expect(
-        screen.findByText("Collection edit screen"),
-      ).resolves.toBeInTheDocument();
-      expect(currentPath()).toBe("/catalog/collections/1/edit");
-    });
-  });
-
-  test("the retired /catalog/banknotes address lands on the first collection", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, async () => {
-      renderAt("/catalog/banknotes");
-
-      await waitFor(() => {
-        expect(currentPath()).toBe(CATALOG_ROUTES.collection(1));
-      });
-
-      await expect(
-        screen.findByText("Collection view screen"),
-      ).resolves.toBeInTheDocument();
-    });
-  });
-
-  test("serves import and export at /catalog/import-export", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, async () => {
-      renderAt(CATALOG_ROUTES.importExport);
-
-      await expect(
-        screen.findByText("Import and export screen"),
-      ).resolves.toBeInTheDocument();
-      expect(currentPath()).toBe("/catalog/import-export");
-    });
-  });
-
-  test("serves the note editor at /catalog/notes/:id/edit", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, async () => {
-      renderAt(CATALOG_ROUTES.noteEdit(EDITED_NOTE_ID));
-
-      await expect(
-        screen.findByText("Note editor screen"),
-      ).resolves.toHaveAttribute("data-note-id", String(EDITED_NOTE_ID));
-      expect(currentPath()).toBe("/catalog/notes/7/edit");
-    });
-  });
-});
-
-describe("root redirect", () => {
-  test("/ lands on the first collection", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, async () => {
-      renderAt("/");
-
-      await waitFor(() => {
-        expect(currentPath()).toBe(CATALOG_ROUTES.collection(1));
-      });
-
-      await expect(
-        screen.findByText("Collection view screen"),
-      ).resolves.toBeInTheDocument();
-    });
-  });
-
-  test("/ lands on the top sidebar collection when several exist", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, async () => {
-      vi.mocked(getCollections).mockResolvedValue({
-        collections: [
-          makeCollection({ id: 2, name: "Archive" }),
-          makeCollection({ id: 1, name: "Default" }),
-        ],
-      });
-      renderAt("/");
-
-      await waitFor(() => {
-        expect(currentPath()).toBe(CATALOG_ROUTES.collection(2));
-      });
-
-      await expect(
-        screen.findByText("Collection view screen"),
-      ).resolves.toBeInTheDocument();
-    });
-  });
-});
-
-describe("unknown routes", () => {
-  test("an unknown path lands on the first collection", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, async () => {
-      renderAt("/catalog/banknotes3");
-
-      await waitFor(() => {
-        expect(currentPath()).toBe(CATALOG_ROUTES.collection(1));
-      });
-
-      await expect(
-        screen.findByText("Collection view screen"),
-      ).resolves.toBeInTheDocument();
-    });
-  });
-});
-
-describe("retired destinations", () => {
-  test("/portfolio/categories falls through to the first collection", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, async () => {
-      renderAt("/portfolio/categories");
-
-      await waitFor(() => {
-        expect(currentPath()).toBe(CATALOG_ROUTES.collection(1));
-      });
-
-      await expect(
-        screen.findByText("Collection view screen"),
-      ).resolves.toBeInTheDocument();
-    });
-  });
-
-  test("/portfolio/groupings falls through to the first collection", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, async () => {
-      renderAt("/portfolio/groupings");
-
-      await waitFor(() => {
-        expect(currentPath()).toBe(CATALOG_ROUTES.collection(1));
-      });
-
-      await expect(
-        screen.findByText("Collection view screen"),
-      ).resolves.toBeInTheDocument();
-    });
-  });
-
-  test("renders the sidebar navigation on every route", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, async () => {
-      renderAt(CATALOG_ROUTES.collection(1));
-
-      await expect(
-        screen.findByRole("navigation", { name: "Sections" }),
-      ).resolves.toBeInTheDocument();
-      expect(screen.getByRole("link", { name: "Default" })).toBeInTheDocument();
-    });
-  });
-});
-
-describe("empty library", () => {
-  test("an empty library shows the empty-library prompt on the collections home", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, async () => {
-      vi.mocked(getCollections).mockResolvedValue({ collections: [] });
-      renderAt(CATALOG_ROUTES.collections);
-
-      await expect(
-        screen.findByText(/No collections yet/),
-      ).resolves.toBeInTheDocument();
-      expect(currentPath()).toBe(CATALOG_ROUTES.collections);
-    });
-  });
-
-  test("the note editor shows the empty-library prompt, not a dead form", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, async () => {
-      vi.mocked(getCollections).mockResolvedValue({ collections: [] });
-      renderAt(CATALOG_ROUTES.noteEdit(EDITED_NOTE_ID));
-
-      await expect(
-        screen.findByText(/No collections yet/),
-      ).resolves.toBeInTheDocument();
-      expect(screen.queryByText("Note editor screen")).not.toBeInTheDocument();
-    });
-  });
-});
-
-let registerConnectionFailureTests = function registerConnectionFailureTests() {
+  },
+  registerConnectionFailureTests = function registerConnectionFailureTests() {
     test("a missing editor server reports the server problem", async () => {
       expect.hasAssertions();
 
@@ -621,6 +399,227 @@ let registerConnectionFailureTests = function registerConnectionFailureTests() {
       });
     });
   };
+
+describe("catalog route prefixes", () => {
+  test("the collections home resolves to the first collection view", async () => {
+    expect.hasAssertions();
+
+    await runWithSetupModule(setupTest, async () => {
+      renderAt(CATALOG_ROUTES.collections);
+
+      await waitFor(() => {
+        expect(currentPath()).toBe(CATALOG_ROUTES.collection(1));
+      });
+
+      await expect(
+        screen.findByText("Collection view screen"),
+      ).resolves.toBeInTheDocument();
+    });
+  });
+
+  test("serves a collection view at /catalog/collections/:id/view", async () => {
+    expect.hasAssertions();
+
+    await runWithSetupModule(setupTest, async () => {
+      renderAt(CATALOG_ROUTES.collection(1));
+
+      await expect(
+        screen.findByText("Collection view screen"),
+      ).resolves.toBeInTheDocument();
+      expect(currentPath()).toBe("/catalog/collections/1/view");
+    });
+  });
+
+  test("serves a collection edit canvas at /catalog/collections/:id/edit", async () => {
+    expect.hasAssertions();
+
+    await runWithSetupModule(setupTest, async () => {
+      renderAt(CATALOG_ROUTES.collectionEdit(1));
+
+      await expect(
+        screen.findByText("Collection edit screen"),
+      ).resolves.toBeInTheDocument();
+      expect(currentPath()).toBe("/catalog/collections/1/edit");
+    });
+  });
+
+  test("the retired /catalog/banknotes address lands on the first collection", async () => {
+    expect.hasAssertions();
+
+    await runWithSetupModule(setupTest, async () => {
+      renderAt("/catalog/banknotes");
+
+      await waitFor(() => {
+        expect(currentPath()).toBe(CATALOG_ROUTES.collection(1));
+      });
+
+      await expect(
+        screen.findByText("Collection view screen"),
+      ).resolves.toBeInTheDocument();
+    });
+  });
+
+  test("serves import and export at /catalog/import-export", async () => {
+    expect.hasAssertions();
+
+    await runWithSetupModule(setupTest, async () => {
+      renderAt(CATALOG_ROUTES.importExport);
+
+      await expect(
+        screen.findByText("Import and export screen"),
+      ).resolves.toBeInTheDocument();
+      expect(currentPath()).toBe("/catalog/import-export");
+    });
+  });
+
+  test("serves the note editor at /catalog/notes/:id/edit", async () => {
+    expect.hasAssertions();
+
+    await runWithSetupModule(setupTest, async () => {
+      renderAt(CATALOG_ROUTES.noteEdit(EDITED_NOTE_ID));
+
+      await expect(
+        screen.findByText("Note editor screen"),
+      ).resolves.toHaveAttribute("data-note-id", String(EDITED_NOTE_ID));
+      expect(currentPath()).toBe("/catalog/notes/7/edit");
+    });
+  });
+});
+
+describe("root redirect", () => {
+  test("/ lands on the first collection", async () => {
+    expect.hasAssertions();
+
+    await runWithSetupModule(setupTest, async () => {
+      renderAt("/");
+
+      await waitFor(() => {
+        expect(currentPath()).toBe(CATALOG_ROUTES.collection(1));
+      });
+
+      await expect(
+        screen.findByText("Collection view screen"),
+      ).resolves.toBeInTheDocument();
+    });
+  });
+
+  test("/ lands on the top sidebar collection when several exist", async () => {
+    expect.hasAssertions();
+
+    await runWithSetupModule(setupTest, async () => {
+      vi.mocked(getCollections).mockResolvedValue({
+        collections: [
+          makeCollection({ id: 2, name: "Archive" }),
+          makeCollection({ id: 1, name: "Default" }),
+        ],
+      });
+      renderAt("/");
+
+      await waitFor(() => {
+        expect(currentPath()).toBe(CATALOG_ROUTES.collection(2));
+      });
+
+      await expect(
+        screen.findByText("Collection view screen"),
+      ).resolves.toBeInTheDocument();
+    });
+  });
+});
+
+describe("unknown routes", () => {
+  test("an unknown path lands on the first collection", async () => {
+    expect.hasAssertions();
+
+    await runWithSetupModule(setupTest, async () => {
+      renderAt("/catalog/banknotes3");
+
+      await waitFor(() => {
+        expect(currentPath()).toBe(CATALOG_ROUTES.collection(1));
+      });
+
+      await expect(
+        screen.findByText("Collection view screen"),
+      ).resolves.toBeInTheDocument();
+    });
+  });
+});
+
+describe("retired destinations", () => {
+  test("/portfolio/categories falls through to the first collection", async () => {
+    expect.hasAssertions();
+
+    await runWithSetupModule(setupTest, async () => {
+      renderAt("/portfolio/categories");
+
+      await waitFor(() => {
+        expect(currentPath()).toBe(CATALOG_ROUTES.collection(1));
+      });
+
+      await expect(
+        screen.findByText("Collection view screen"),
+      ).resolves.toBeInTheDocument();
+    });
+  });
+
+  test("/portfolio/groupings falls through to the first collection", async () => {
+    expect.hasAssertions();
+
+    await runWithSetupModule(setupTest, async () => {
+      renderAt("/portfolio/groupings");
+
+      await waitFor(() => {
+        expect(currentPath()).toBe(CATALOG_ROUTES.collection(1));
+      });
+
+      await expect(
+        screen.findByText("Collection view screen"),
+      ).resolves.toBeInTheDocument();
+    });
+  });
+
+  test("renders the sidebar navigation on every route", async () => {
+    expect.hasAssertions();
+
+    await runWithSetupModule(setupTest, async () => {
+      renderAt(CATALOG_ROUTES.collection(1));
+
+      await expect(
+        screen.findByRole("navigation", { name: "Sections" }),
+      ).resolves.toBeInTheDocument();
+      expect(screen.getByRole("link", { name: "Default" })).toBeInTheDocument();
+    });
+  });
+});
+
+describe("empty library", () => {
+  test("an empty library shows the empty-library prompt on the collections home", async () => {
+    expect.hasAssertions();
+
+    await runWithSetupModule(setupTest, async () => {
+      vi.mocked(getCollections).mockResolvedValue({ collections: [] });
+      renderAt(CATALOG_ROUTES.collections);
+
+      await expect(
+        screen.findByText(/No collections yet/),
+      ).resolves.toBeInTheDocument();
+      expect(currentPath()).toBe(CATALOG_ROUTES.collections);
+    });
+  });
+
+  test("the note editor shows the empty-library prompt, not a dead form", async () => {
+    expect.hasAssertions();
+
+    await runWithSetupModule(setupTest, async () => {
+      vi.mocked(getCollections).mockResolvedValue({ collections: [] });
+      renderAt(CATALOG_ROUTES.noteEdit(EDITED_NOTE_ID));
+
+      await expect(
+        screen.findByText(/No collections yet/),
+      ).resolves.toBeInTheDocument();
+      expect(screen.queryByText("Note editor screen")).not.toBeInTheDocument();
+    });
+  });
+});
 
 describe("connection state", () => {
   registerConnectionFailureTests();

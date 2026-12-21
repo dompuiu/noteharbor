@@ -73,7 +73,9 @@ interface SlideshowActiveSyncContext {
   ) => TableRouteInput;
 }
 
-let {
+// The slideshow's route side: the frozen list it walks, the URL that names the
+// Open note and its preview, and the route writes every entry point shares.
+const {
     buildTableHash,
     conditionsFromRoute,
     emptyTableRoute,
@@ -244,7 +246,7 @@ let {
     const currentIndexValue = notes.findIndex(
       (note) => note.id === currentRoute.noteId,
     );
-    let resolvedIndex, boundedIndex;
+    let resolvedIndex;
 
     if (typeof updater === "function") {
       resolvedIndex = updater(currentIndexValue);
@@ -252,9 +254,11 @@ let {
       resolvedIndex = updater;
     }
 
-    boundedIndex =
-      ((resolvedIndex % notes.length) + notes.length) % notes.length;
-    return notes.at(boundedIndex);
+    {
+      const boundedIndex =
+        ((resolvedIndex % notes.length) + notes.length) % notes.length;
+      return notes.at(boundedIndex);
+    }
   },
   resolvePreviewDirection = function resolvePreviewDirection(
     offset: number,
@@ -476,284 +480,284 @@ let {
       slideshowBaseNotes,
       slideshowRoute,
     });
-  };
+  },
+  useTableSlideshow = function useTableSlideshow({
+    collectionId,
+    conditions,
+    currentRoute,
+    focusRestoreNoteIdRef,
+    loading,
+    navigate,
+    notes,
+    orderedNotes,
+    pathname,
+    resetColumnScroll,
+    setActiveNoteId,
+    sortDirection,
+    sortKey,
+  }: UseTableSlideshowOptions) {
+    // A delete from the Notes editor records the slide it should land on before
+    // It removes the note. The route-sync effect is the single place that reacts
+    // To a route whose note has left the list, so it consumes this intent and
+    // Moves the slideshow on rather than bouncing to the Table.
+    const pendingSlideshowLandingRef = useRef<
+        PendingSlideshowLanding | undefined
+      >(undefined),
+      // The note list encoded in a slideshow URL (filter + sort snapshot taken
+      // When the slideshow was opened). Recomputed live so a cold-opened tab
+      // (new tab, refresh, bookmark) rebuilds the same 1/6-style list instead
+      // Of falling back to the unfiltered collection order.
+      slideshowContextNotes = buildSlideshowContextNotes(currentRoute, notes),
+      {
+        slideshowBaseNotes,
+        slideshowFilterConditions,
+        slideshowIndex,
+        slideshowNotes,
+        slideshowOpen,
+        slideshowRouteActive,
+      } = deriveSlideshowView({
+        conditions,
+        currentRoute,
+        loading,
+        orderedNotes,
+        slideshowContextNotes,
+      }),
+      navigateToTableRoute = function navigateToTableRoute(
+        nextRoute: TableRouteInput,
+        { replace = false }: { replace?: boolean } = {},
+      ) {
+        const nextHash = buildTableHash(nextRoute),
+          nextUrl = `${pathname}${nextHash}`;
+        navigate(nextUrl, { replace });
+      },
+      slideshowRouteContext =
+        function slideshowRouteContext(): TableSlideshowContext {
+          if (
+            currentRoute.kind === "slideshow" &&
+            hasSlideshowContext(currentRoute)
+          ) {
+            return {
+              slideshowCollectionId: currentRoute.slideshowCollectionId,
+              slideshowConditions: currentRoute.slideshowConditions,
+              slideshowSortDirection: currentRoute.slideshowSortDirection,
+              slideshowSortKey: currentRoute.slideshowSortKey,
+            };
+          }
 
-// The slideshow's route side: the frozen list it walks, the URL that names the
-// Open note and its preview, and the route writes every entry point shares.
-const useTableSlideshow = function useTableSlideshow({
-  collectionId,
-  conditions,
-  currentRoute,
-  focusRestoreNoteIdRef,
-  loading,
-  navigate,
-  notes,
-  orderedNotes,
-  pathname,
-  resetColumnScroll,
-  setActiveNoteId,
-  sortDirection,
-  sortKey,
-}: UseTableSlideshowOptions) {
-  // A delete from the Notes editor records the slide it should land on before
-  // It removes the note. The route-sync effect is the single place that reacts
-  // To a route whose note has left the list, so it consumes this intent and
-  // Moves the slideshow on rather than bouncing to the Table.
-  const pendingSlideshowLandingRef = useRef<
-      PendingSlideshowLanding | undefined
-    >(undefined),
-    // The note list encoded in a slideshow URL (filter + sort snapshot taken
-    // When the slideshow was opened). Recomputed live so a cold-opened tab
-    // (new tab, refresh, bookmark) rebuilds the same 1/6-style list instead
-    // Of falling back to the unfiltered collection order.
-    slideshowContextNotes = buildSlideshowContextNotes(currentRoute, notes),
-    {
-      slideshowBaseNotes,
-      slideshowFilterConditions,
-      slideshowIndex,
-      slideshowNotes,
-      slideshowOpen,
-      slideshowRouteActive,
-    } = deriveSlideshowView({
-      conditions,
-      currentRoute,
-      loading,
-      orderedNotes,
-      slideshowContextNotes,
-    });
-
-  let navigateToTableRoute = function navigateToTableRoute(
-      nextRoute: TableRouteInput,
-      { replace = false }: { replace?: boolean } = {},
-    ) {
-      const nextHash = buildTableHash(nextRoute),
-        nextUrl = `${pathname}${nextHash}`;
-      navigate(nextUrl, { replace });
-    },
-    slideshowRouteContext =
-      function slideshowRouteContext(): TableSlideshowContext {
-        if (
-          currentRoute.kind === "slideshow" &&
-          hasSlideshowContext(currentRoute)
-        ) {
+          let slideshowCollectionIdValue;
+          if (Number.isInteger(collectionId)) {
+            slideshowCollectionIdValue = collectionId;
+          } else {
+            slideshowCollectionIdValue = undefined;
+          }
           return {
-            slideshowCollectionId: currentRoute.slideshowCollectionId,
-            slideshowConditions: currentRoute.slideshowConditions,
-            slideshowSortDirection: currentRoute.slideshowSortDirection,
-            slideshowSortKey: currentRoute.slideshowSortKey,
+            slideshowCollectionId: slideshowCollectionIdValue,
+            slideshowConditions: conditions,
+            slideshowSortDirection: sortDirection,
+            slideshowSortKey: sortKey,
           };
-        }
-
-        let slideshowCollectionIdValue;
-        if (Number.isInteger(collectionId)) {
-          slideshowCollectionIdValue = collectionId;
-        } else {
-          slideshowCollectionIdValue = undefined;
-        }
+        },
+      slideshowRoute = function slideshowRoute(
+        noteId: number | undefined,
+        overrides: Partial<TableRoute> = {},
+      ): TableRouteInput {
         return {
-          slideshowCollectionId: slideshowCollectionIdValue,
-          slideshowConditions: conditions,
-          slideshowSortDirection: sortDirection,
-          slideshowSortKey: sortKey,
+          kind: "slideshow",
+          noteId,
+          overlayCreate: false,
+          overlayEdit: false,
+          previewKind: undefined,
+          ...slideshowRouteContext(),
+          ...overrides,
         };
       },
-    slideshowRoute = function slideshowRoute(
-      noteId: number | undefined,
-      overrides: Partial<TableRoute> = {},
-    ): TableRouteInput {
-      return {
-        kind: "slideshow",
-        noteId,
-        overlayCreate: false,
-        overlayEdit: false,
-        previewKind: undefined,
-        ...slideshowRouteContext(),
-        ...overrides,
-      };
-    },
-    openSlideshow = function openSlideshow(startId?: number) {
-      setActiveNoteId(undefined);
-      const noteId = startId ?? undefined;
+      openSlideshow = function openSlideshow(startId?: number) {
+        setActiveNoteId(undefined);
+        const noteId = startId ?? undefined;
 
-      if (!noteId) {
-        return;
-      }
+        if (!noteId) {
+          return;
+        }
 
-      navigateToTableRoute(slideshowRoute(noteId));
-    },
-    closeSlideshow = function closeSlideshow() {
-      focusRestoreNoteIdRef.current = currentRoute.noteId;
-      setActiveNoteId(currentRoute.noteId);
-      resetColumnScroll();
-      navigateToTableRoute(emptyTableRoute(), { replace: true });
-    },
-    changeSlideshowIndex = function changeSlideshowIndex(
-      updater: number | ((currentIndex: number) => number),
-    ) {
-      if (slideshowNotes.length === 0 || !slideshowRouteActive) {
-        return;
-      }
-
-      const nextNote = resolveNextSlideshowNote(
-        slideshowNotes,
-        currentRoute,
-        updater,
-      );
-
-      if (!nextNote) {
-        return;
-      }
-
-      navigateToTableRoute(slideshowRoute(nextNote.id));
-    },
-    openPreview = function openPreview(noteId: number, previewKind: string) {
-      if (!validPreviewKinds.has(previewKind)) {
-        return;
-      }
-
-      navigateToTableRoute(slideshowRoute(noteId, { previewKind }));
-    },
-    closePreview = function closePreview(noteId: number) {
-      navigateToTableRoute(slideshowRoute(noteId), { replace: true });
-    },
-    movePreview = function movePreview(offset: number) {
-      if (
-        !slideshowRouteActive ||
-        slideshowNotes.length === 0 ||
-        !currentRoute.previewKind
+        navigateToTableRoute(slideshowRoute(noteId));
+      },
+      closeSlideshow = function closeSlideshow() {
+        focusRestoreNoteIdRef.current = currentRoute.noteId;
+        setActiveNoteId(currentRoute.noteId);
+        resetColumnScroll();
+        navigateToTableRoute(emptyTableRoute(), { replace: true });
+      },
+      changeSlideshowIndex = function changeSlideshowIndex(
+        updater: number | ((currentIndex: number) => number),
       ) {
-        return;
-      }
+        if (slideshowNotes.length === 0 || !slideshowRouteActive) {
+          return;
+        }
 
-      const nextNoteIndex = slideshowNotes.findIndex(
-        (note) => note.id === currentRoute.noteId,
-      );
-
-      if (nextNoteIndex === -1) {
-        return;
-      }
-
-      let cursor = createPreviewCursor(
-        offset,
-        currentRoute.previewKind,
-        nextNoteIndex,
-      );
-      advancePreviewCursor(cursor, slideshowNotes.length);
-      navigateToTableRoute(
-        slideshowRoute(slideshowNotes[cursor.nextNoteIndex].id, {
-          previewKind: cursor.nextItems[cursor.nextItemIndex],
-        }),
-      );
-    },
-    jumpToPreview = function jumpToPreview(position: number) {
-      if (
-        !slideshowRouteActive ||
-        slideshowNotes.length === 0 ||
-        !currentRoute.previewKind
-      ) {
-        return;
-      }
-
-      const kinds = previewKinds.filter((kind) => validPreviewKinds.has(kind)),
-        perNote = kinds.length;
-
-      if (!perNote) {
-        return;
-      }
-
-      {
-        const target = Math.min(
-            Math.max(position, 1),
-            slideshowNotes.length * perNote,
-          ),
-          nextNoteIndex = Math.floor((target - 1) / perNote),
-          nextItemIndex = (target - 1) % perNote,
-          nextNote = slideshowNotes.at(nextNoteIndex);
+        const nextNote = resolveNextSlideshowNote(
+          slideshowNotes,
+          currentRoute,
+          updater,
+        );
 
         if (!nextNote) {
           return;
         }
 
-        navigateToTableRoute(
-          slideshowRoute(nextNote.id, {
-            previewKind: kinds[nextItemIndex],
-          }),
+        navigateToTableRoute(slideshowRoute(nextNote.id));
+      },
+      openPreview = function openPreview(noteId: number, previewKind: string) {
+        if (!validPreviewKinds.has(previewKind)) {
+          return;
+        }
+
+        navigateToTableRoute(slideshowRoute(noteId, { previewKind }));
+      },
+      closePreview = function closePreview(noteId: number) {
+        navigateToTableRoute(slideshowRoute(noteId), { replace: true });
+      },
+      movePreview = function movePreview(offset: number) {
+        if (
+          !slideshowRouteActive ||
+          slideshowNotes.length === 0 ||
+          !currentRoute.previewKind
+        ) {
+          return;
+        }
+
+        const nextNoteIndex = slideshowNotes.findIndex(
+          (note) => note.id === currentRoute.noteId,
         );
-      }
-    },
-    jumpPreview = function jumpPreview(edge: "start" | "end"): boolean {
-      if (
-        !slideshowRouteActive ||
-        slideshowNotes.length === 0 ||
-        !currentRoute.previewKind
-      ) {
-        return false;
-      }
 
-      const { nextKind, nextNote } = jumpPreviewTarget(edge, slideshowNotes);
+        if (nextNoteIndex === -1) {
+          return;
+        }
 
-      if (
-        !nextNote ||
-        (nextNote.id === currentRoute.noteId &&
-          nextKind === currentRoute.previewKind)
-      ) {
-        return false;
-      }
+        {
+          const cursor = createPreviewCursor(
+            offset,
+            currentRoute.previewKind,
+            nextNoteIndex,
+          );
+          advancePreviewCursor(cursor, slideshowNotes.length);
+          navigateToTableRoute(
+            slideshowRoute(slideshowNotes[cursor.nextNoteIndex].id, {
+              previewKind: cursor.nextItems[cursor.nextItemIndex],
+            }),
+          );
+        }
+      },
+      jumpToPreview = function jumpToPreview(position: number) {
+        if (
+          !slideshowRouteActive ||
+          slideshowNotes.length === 0 ||
+          !currentRoute.previewKind
+        ) {
+          return;
+        }
 
-      navigateToTableRoute(
-        slideshowRoute(nextNote.id, { previewKind: nextKind }),
-      );
+        const kinds = previewKinds.filter((kind) =>
+            validPreviewKinds.has(kind),
+          ),
+          perNote = kinds.length;
 
-      return true;
-    };
+        if (!perNote) {
+          return;
+        }
 
-  // Keep the route and the slideshow list in step: a route naming a note the
-  // List no longer holds goes back to the table. The list itself is derived
-  // Above from the live rows and the route's own context.
-  {
-    const syncSlideshowNavigation = useEffectEvent(() => {
-      syncSlideshowRoute({
+        {
+          const target = Math.min(
+              Math.max(position, 1),
+              slideshowNotes.length * perNote,
+            ),
+            nextNoteIndex = Math.floor((target - 1) / perNote),
+            nextItemIndex = (target - 1) % perNote,
+            nextNote = slideshowNotes.at(nextNoteIndex);
+
+          if (!nextNote) {
+            return;
+          }
+
+          navigateToTableRoute(
+            slideshowRoute(nextNote.id, {
+              previewKind: kinds[nextItemIndex],
+            }),
+          );
+        }
+      },
+      jumpPreview = function jumpPreview(edge: "start" | "end"): boolean {
+        if (
+          !slideshowRouteActive ||
+          slideshowNotes.length === 0 ||
+          !currentRoute.previewKind
+        ) {
+          return false;
+        }
+
+        const { nextKind, nextNote } = jumpPreviewTarget(edge, slideshowNotes);
+
+        if (
+          !nextNote ||
+          (nextNote.id === currentRoute.noteId &&
+            nextKind === currentRoute.previewKind)
+        ) {
+          return false;
+        }
+
+        navigateToTableRoute(
+          slideshowRoute(nextNote.id, { previewKind: nextKind }),
+        );
+
+        return true;
+      };
+
+    // Keep the route and the slideshow list in step: a route naming a note the
+    // List no longer holds goes back to the table. The list itself is derived
+    // Above from the live rows and the route's own context.
+    {
+      const syncSlideshowNavigation = useEffectEvent(() => {
+        syncSlideshowRoute({
+          currentRoute,
+          loading,
+          navigateToTableRoute,
+          notes,
+          pendingSlideshowLandingRef,
+          slideshowBaseNotes,
+          slideshowRoute,
+        });
+      });
+
+      useEffect(() => {
+        syncSlideshowNavigation();
+      }, [
+        collectionId,
         currentRoute,
         loading,
-        navigateToTableRoute,
         notes,
-        pendingSlideshowLandingRef,
-        slideshowBaseNotes,
-        slideshowRoute,
-      });
-    });
+        orderedNotes,
+        slideshowContextNotes,
+      ]);
+    }
 
-    useEffect(() => {
-      syncSlideshowNavigation();
-    }, [
-      collectionId,
-      currentRoute,
-      loading,
-      notes,
-      orderedNotes,
-      slideshowContextNotes,
-    ]);
-  }
-
-  return {
-    changeSlideshowIndex,
-    closePreview,
-    closeSlideshow,
-    jumpPreview,
-    jumpToPreview,
-    movePreview,
-    navigateToTableRoute,
-    openPreview,
-    openSlideshow,
-    pendingSlideshowLandingRef,
-    slideshowFilterConditions,
-    slideshowIndex,
-    slideshowNotes,
-    slideshowOpen,
-    slideshowRoute,
-    slideshowRouteActive,
+    return {
+      changeSlideshowIndex,
+      closePreview,
+      closeSlideshow,
+      jumpPreview,
+      jumpToPreview,
+      movePreview,
+      navigateToTableRoute,
+      openPreview,
+      openSlideshow,
+      pendingSlideshowLandingRef,
+      slideshowFilterConditions,
+      slideshowIndex,
+      slideshowNotes,
+      slideshowOpen,
+      slideshowRoute,
+      slideshowRouteActive,
+    };
   };
-};
 
 interface PendingSlideshowLanding {
   removedId: number;

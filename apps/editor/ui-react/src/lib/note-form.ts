@@ -2,8 +2,6 @@ import type { Collection, ImageRecord, JsonValue, Note } from "../types/domain";
 import type { NoteInput } from "../types/api";
 import apiModule from "./api";
 
-let { createNote, getNotes, moveNote, reorderNotes, updateNote } = apiModule;
-
 type PositionMode = "keep" | "start" | "end" | "before" | "after";
 type ThumbSide = "front" | "back";
 type ImageVariant = "full" | "thumbnail";
@@ -19,7 +17,8 @@ interface SaveSuccessResult {
 
 type SaveSuccessHandler = (result: SaveSuccessResult) => void;
 
-const NOTE_FIELD_LABELS = {
+const { createNote, getNotes, moveNote, reorderNotes, updateNote } = apiModule,
+  NOTE_FIELD_LABELS = {
     catalog_number: "Catalog #",
     denomination: "Denomination",
     grade: "Grade",

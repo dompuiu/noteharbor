@@ -68,9 +68,8 @@ const TOAST_DURATION_MS = 4000,
   },
   ToastHost = function ToastHost({ toastRef }: { toastRef: Ref<ToastHandle> }) {
     const [toast, setToast] = useState<StoredToast | undefined>(undefined),
-      timerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-
-    let clearTimer = function clearTimer() {
+      timerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined),
+      clearTimer = function clearTimer() {
         if (!timerRef.current) {
           return;
         }

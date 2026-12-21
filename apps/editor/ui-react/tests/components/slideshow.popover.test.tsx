@@ -847,7 +847,7 @@ describe("image popover image loading", () => {
 });
 
 {
-  let registerZoomGroupA = function registerZoomGroupA() {
+  const registerZoomGroupA = function registerZoomGroupA() {
       test("keeps Fit enabled and pressed while the image sits at fit", async () => {
         expect.hasAssertions();
 
@@ -1140,7 +1140,7 @@ describe("image popover image loading", () => {
 }
 
 {
-  let registerSideGroupA = function registerSideGroupA() {
+  const registerSideGroupA = function registerSideGroupA() {
       test("names the dialog with the note and announces side and position", async () => {
         expect.hasAssertions();
 

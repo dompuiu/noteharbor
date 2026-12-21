@@ -5,8 +5,6 @@ import deferred from "../support/deferred";
 import runWithSetupModule from "../support/run-with-setup";
 import useNoteScrape from "../../src/lib/use-note-scrape";
 
-let { emptyNoteForm } = noteFormModule;
-
 const { state, api, SCRAPE_TOAST_MS, BROWSER_READY_TIMEOUT_PAST_MS } =
   vi.hoisted(() => {
     const __hoisted1 = function __hoisted1() {
@@ -48,7 +46,8 @@ vi.mock("../../src/lib/api", () => ({
 }));
 
 {
-  const setup = function setup(form: Partial<NoteFormState> = {}) {
+  const { emptyNoteForm } = noteFormModule,
+    setup = function setup(form: Partial<NoteFormState> = {}) {
       let currentForm = { ...emptyNoteForm, ...form } as NoteFormState;
       const formRef = { current: currentForm };
       {
@@ -88,9 +87,8 @@ vi.mock("../../src/lib/api", () => ({
       vi.clearAllMocks();
       state.desktop = false;
       state.bridge = undefined;
-    };
-
-  let runAutoPopulate = async function runAutoPopulate() {
+    },
+    runAutoPopulate = async function runAutoPopulate() {
       const scrape = setup();
       await act(async () => {
         await scrape.result.current.handleAutoPopulate("https://example.com");

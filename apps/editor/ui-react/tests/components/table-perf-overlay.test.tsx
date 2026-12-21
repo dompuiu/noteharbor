@@ -5,16 +5,15 @@ import runWithSetupModule from "../support/run-with-setup";
 import tablePerfOverlayModule from "../../src/components/table-perf-overlay";
 import userEvent from "@testing-library/user-event";
 
-let { PERF_ROWS_KEY, TablePerfOverlay } = tablePerfOverlayModule,
+const { PERF_ROWS_KEY, TablePerfOverlay } = tablePerfOverlayModule,
   setupTest = function setupTest(
     registerCleanup: (cleanup: () => void) => void,
   ): void {
     registerCleanup(() => {
       delete globalThis[PERF_ROWS_KEY];
     });
-  };
-
-const StableRow = memo(function StableRow({ rowId }: { rowId: number }) {
+  },
+  StableRow = memo(function StableRow({ rowId }: { rowId: number }) {
     globalThis[PERF_ROWS_KEY]?.add(rowId);
     return <span>stable row {rowId}</span>;
   }),

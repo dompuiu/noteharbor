@@ -9,10 +9,6 @@ import filterBarModule from "../support/filter-bar";
 import fixturesModule from "../support/fixtures";
 import runWithSetupModule from "../support/run-with-setup";
 
-let { chooseFilterField, filterFieldButton } = filterBarModule,
-  { makeCollection, makeNote, makeTag } = fixturesModule,
-  { getNotes } = apiModule;
-
 vi.mock("../../src/lib/api", () => ({
   default: {
     deleteNote: vi.fn(),
@@ -67,7 +63,17 @@ const {
     disconnect() {}
   }
 
-  let rectMock: MockInstance<() => DOMRect>,
+  let rectMock: MockInstance<() => DOMRect>;
+
+  interface SavedTableState {
+    sortKey: string;
+    sortDirection: string;
+    visibleColumnKeys: string[];
+  }
+
+  const { chooseFilterField, filterFieldButton } = filterBarModule,
+    { makeCollection, makeNote, makeTag } = fixturesModule,
+    { getNotes } = apiModule,
     note = function note(id: number, overrides: Partial<Note> = {}): Note {
       return makeNote({
         denomination: `NOTE-${id}`,
@@ -499,15 +505,8 @@ const {
           y: 0,
         });
       vi.mocked(getNotes).mockResolvedValue({ notes: collectionNotes });
-    };
-
-  interface SavedTableState {
-    sortKey: string;
-    sortDirection: string;
-    visibleColumnKeys: string[];
-  }
-
-  const tagNotes = [
+    },
+    tagNotes = [
       note(1, { denomination: "AAAA", tags: [makeTag({ name: "2 digits" })] }),
       note(2, { denomination: "BBBB", tags: [makeTag({ name: "BNR: 298b" })] }),
       note(THIRD_NOTE_ID, { denomination: "CCCC" }),
@@ -606,9 +605,9 @@ const {
           expect.hasAssertions();
 
           await runWithSetupModule(setupTest, async () => {
-            const user = await setupFiltersTable();
-            let { checked, checkedIndex, choices } =
-              await openFilterFieldMenu(user);
+            const user = await setupFiltersTable(),
+              { checked, checkedIndex, choices } =
+                await openFilterFieldMenu(user);
 
             expect(checked).toHaveFocus();
 
@@ -742,17 +741,19 @@ const {
 
             // Three chips, three wrapping units: the OR run and the ANDed field each
             // Break between chips.
-            let chips = filterChips(),
-              units = expectThreeWrappedUnits(chips);
+            {
+              const chips = filterChips(),
+                units = expectThreeWrappedUnits(chips);
 
-            expect(
-              chips.querySelector(":scope > .table-filter-and"),
-            ).toBeNull();
+              expect(
+                chips.querySelector(":scope > .table-filter-and"),
+              ).toBeNull();
 
-            // The second value of a field leads with "or", the first with its label,
-            // And the next field leads with "and" plus its label.
-            expectUnitLabelsAndConnectors(units);
-            expectThirdUnitLabelAndConnector(units);
+              // The second value of a field leads with "or", the first with its label,
+              // And the next field leads with "and" plus its label.
+              expectUnitLabelsAndConnectors(units);
+              expectThirdUnitLabelAndConnector(units);
+            }
           });
         });
       },
@@ -774,9 +775,8 @@ const {
                 note(THIRD_NOTE_ID, { denomination: "CCCC" }),
               ],
             });
-            const user = await setupFiltersTable();
-
-            let list = await chooseTagsFieldWithClosedSuggestions(user);
+            const user = await setupFiltersTable(),
+              list = await chooseTagsFieldWithClosedSuggestions(user);
 
             expect(
               within(list).getByRole("option", { name: "2 digits" }),
@@ -1158,30 +1158,32 @@ const {
             const user = await setupFiltersTable();
             await commitChip(user, "Company", "PMG");
 
-            let editor = await openChipEditor(
-              user,
-              "Edit Company filter PMG",
-              "Edit Company filter",
-            );
+            {
+              const editor = await openChipEditor(
+                user,
+                "Edit Company filter PMG",
+                "Edit Company filter",
+              );
 
-            expectChipEditorFocus(editor, "PMG");
+              expectChipEditorFocus(editor, "PMG");
 
-            // The editor stays inside a chip, so the field keeps its frame while the
-            // Value is being changed instead of collapsing to a bare input.
-            await user.clear(editor);
-            await user.type(editor, "PCGS{Enter}");
+              // The editor stays inside a chip, so the field keeps its frame while the
+              // Value is being changed instead of collapsing to a bare input.
+              await user.clear(editor);
+              await user.type(editor, "PCGS{Enter}");
 
-            await expect(
-              screen.findByRole("button", {
-                name: "Edit Company filter PCGS",
-              }),
-            ).resolves.toBeInTheDocument();
+              await expect(
+                screen.findByRole("button", {
+                  name: "Edit Company filter PCGS",
+                }),
+              ).resolves.toBeInTheDocument();
 
-            await waitFor(() => {
-              expect(screen.queryByText("AAAA")).not.toBeInTheDocument();
-            });
+              await waitFor(() => {
+                expect(screen.queryByText("AAAA")).not.toBeInTheDocument();
+              });
 
-            expect(screen.getByText("BBBB")).toBeInTheDocument();
+              expect(screen.getByText("BBBB")).toBeInTheDocument();
+            }
           });
         });
 
@@ -1386,22 +1388,26 @@ const {
           await runWithSetupModule(setupTest, async () => {
             const user = await setupFiltersTable();
             await commitChip(user, "Company", "PMG");
-            let input = await openFindSearch(user);
-            await user.type(input, "SER-");
+            {
+              const input = await openFindSearch(user);
+              await user.type(input, "SER-");
 
-            await waitFor(() => {
-              expect(screen.getByText("1 of 2")).toBeInTheDocument();
-            });
+              await waitFor(() => {
+                expect(screen.getByText("1 of 2")).toBeInTheDocument();
+              });
 
-            // The chips stay on their line while find holds the field: find is scoped
-            // To the current view, and clearing a condition re-runs the query.
-            await user.click(screen.getByRole("button", { name: "Clear all" }));
+              // The chips stay on their line while find holds the field: find is scoped
+              // To the current view, and clearing a condition re-runs the query.
+              await user.click(
+                screen.getByRole("button", { name: "Clear all" }),
+              );
 
-            await waitFor(() => {
-              expect(screen.getByText("1 of 3")).toBeInTheDocument();
-            });
+              await waitFor(() => {
+                expect(screen.getByText("1 of 3")).toBeInTheDocument();
+              });
 
-            expect(input).toHaveValue("SER-");
+              expect(input).toHaveValue("SER-");
+            }
           });
         });
 
@@ -1441,24 +1447,23 @@ const {
   // Latches Add without committing.
   describe("notes table filter commit mode", () => {
     const numberedNotes = [
-      note(1, {
-        catalog_number: "22",
-        denomination: "AAAA",
-        grading_company: "PMG",
-      }),
-      note(2, {
-        catalog_number: "23",
-        denomination: "BBBB",
-        grading_company: "PCGS",
-      }),
-      note(THIRD_NOTE_ID, {
-        catalog_number: "24",
-        denomination: "CCCC",
-        grading_company: "PMG",
-      }),
-    ];
-
-    let registerReplaceModeTests = function registerReplaceModeTests() {
+        note(1, {
+          catalog_number: "22",
+          denomination: "AAAA",
+          grading_company: "PMG",
+        }),
+        note(2, {
+          catalog_number: "23",
+          denomination: "BBBB",
+          grading_company: "PCGS",
+        }),
+        note(THIRD_NOTE_ID, {
+          catalog_number: "24",
+          denomination: "CCCC",
+          grading_company: "PMG",
+        }),
+      ],
+      registerReplaceModeTests = function registerReplaceModeTests() {
         test("replace swaps the field's earlier chip", async () => {
           expect.hasAssertions();
 
@@ -1734,8 +1739,9 @@ const {
           expect.hasAssertions();
 
           await runWithSetupModule(setupTest, async () => {
-            const { unmount } = renderTable();
-            let user = userEvent.setup();
+            const { unmount } = renderTable(),
+              user = userEvent.setup();
+
             await screen.findByText("AAAA");
             await user.click(filterModeButton("Add"));
 
@@ -1805,18 +1811,21 @@ const {
             const user = await setupFiltersTable();
             await user.type(filterInput("Catalog"), "22");
 
-            let hint = requireElement(
-              document.querySelector<HTMLElement>(".table-filter-enter"),
-              "commit hint",
-            );
+            {
+              const hint = requireElement(
+                document.querySelector<HTMLElement>(".table-filter-enter"),
+                "commit hint",
+              );
 
-            expect(hint).toHaveTextContent("⏎");
+              expect(hint).toHaveTextContent("⏎");
 
-            expectTypingCommitHint(hint);
-            expectTypingCommitHintKeycapsAndButton(hint);
+              expectTypingCommitHint(hint);
+              expectTypingCommitHintKeycapsAndButton(hint);
+            }
           });
         });
       };
+
     registerReplaceModeTests();
     registerModeLatchTests();
   });
@@ -1825,11 +1834,10 @@ const {
     const replaceHint = "New values replace every filter";
     {
       const addHint =
-        "Pick a field, type, press ⏎. Same field ORs, different fields AND.";
-
-      let filterHint = function filterHint(): HTMLElement | null {
-        return document.querySelector<HTMLElement>(".table-filter-hint");
-      };
+          "Pick a field, type, press ⏎. Same field ORs, different fields AND.",
+        filterHint = function filterHint(): HTMLElement | null {
+          return document.querySelector<HTMLElement>(".table-filter-hint");
+        };
 
       test("the idle rail states the Replace default beside the field", async () => {
         expect.hasAssertions();
@@ -2029,15 +2037,17 @@ const {
         await commitAddChip(user, "Serial", "SER-1");
         await commitChip(user, "Denomination", "100");
 
-        let more = await screen.findByRole("button", {
-          name: /^\+\d+ more filters?$/,
-        });
+        {
+          const more = await screen.findByRole("button", {
+            name: /^\+\d+ more filters?$/,
+          });
 
-        expect(more.textContent).toMatch(/^\+\d+$/);
+          expect(more.textContent).toMatch(/^\+\d+$/);
 
-        // The hidden chip is not on the line; it lives in the count's panel.
-        expectHiddenDenominationFilter();
-        await expectDenominationFilterInMorePanel(user, more);
+          // The hidden chip is not on the line; it lives in the count's panel.
+          expectHiddenDenominationFilter();
+          await expectDenominationFilterInMorePanel(user, more);
+        }
       });
     });
 
@@ -2177,38 +2187,40 @@ const {
         await commitChip(user, "Company", "PMG");
         await commitAddChip(user, "Serial", "SER-3");
 
-        let firstValue = screen.getByRole("button", {
-            name: "Edit Company filter PMG",
-          }),
-          firstRemove = screen.getByRole("button", {
-            name: "Remove Company PMG",
-          }),
-          secondValue = screen.getByRole("button", {
-            name: "Edit Serial filter SER-3",
-          }),
-          secondRemove = screen.getByRole("button", {
-            name: "Remove Serial SER-3",
-          }),
-          clearAll = screen.getByRole("button", { name: "Clear all" }),
-          resetView = screen.getByRole("button", { name: "Reset view" });
+        {
+          const firstValue = screen.getByRole("button", {
+              name: "Edit Company filter PMG",
+            }),
+            firstRemove = screen.getByRole("button", {
+              name: "Remove Company PMG",
+            }),
+            secondValue = screen.getByRole("button", {
+              name: "Edit Serial filter SER-3",
+            }),
+            secondRemove = screen.getByRole("button", {
+              name: "Remove Serial SER-3",
+            }),
+            clearAll = screen.getByRole("button", { name: "Clear all" }),
+            resetView = screen.getByRole("button", { name: "Reset view" });
 
-        await user.click(filterInput("Serial"));
-        await user.tab();
+          await user.click(filterInput("Serial"));
+          await user.tab();
 
-        // The setup latched Add, so the next flip targets Replace.
-        expect(filterModeButton("Replace")).toHaveFocus();
+          // The setup latched Add, so the next flip targets Replace.
+          expect(filterModeButton("Replace")).toHaveFocus();
 
-        await expectTabOrder(user, [
-          firstValue,
-          firstRemove,
-          secondValue,
-          secondRemove,
-          clearAll,
-          addNoteButton(),
-          screen.getByRole("button", { name: "Find in this view" }),
-          resetView,
-          columnsButton(),
-        ]);
+          await expectTabOrder(user, [
+            firstValue,
+            firstRemove,
+            secondValue,
+            secondRemove,
+            clearAll,
+            addNoteButton(),
+            screen.getByRole("button", { name: "Find in this view" }),
+            resetView,
+            columnsButton(),
+          ]);
+        }
       });
     });
 
@@ -2219,30 +2231,32 @@ const {
         const user = await setupFiltersTable();
         await commitChip(user, "Company", "PMG");
 
-        let clearAll = screen.getByRole("button", { name: "Clear all" }),
-          firstValue = screen.getByRole("button", {
-            name: "Edit Company filter PMG",
-          }),
-          firstRemove = screen.getByRole("button", {
-            name: "Remove Company PMG",
-          });
+        {
+          const clearAll = screen.getByRole("button", { name: "Clear all" }),
+            firstValue = screen.getByRole("button", {
+              name: "Edit Company filter PMG",
+            }),
+            firstRemove = screen.getByRole("button", {
+              name: "Remove Company PMG",
+            });
 
-        columnsButton().focus();
-        await user.tab({ shift: true });
+          columnsButton().focus();
+          await user.tab({ shift: true });
 
-        expect(
-          screen.getByRole("button", { name: "Reset view" }),
-        ).toHaveFocus();
+          expect(
+            screen.getByRole("button", { name: "Reset view" }),
+          ).toHaveFocus();
 
-        await expectShiftTabOrder(user, [
-          screen.getByRole("button", { name: "Find in this view" }),
-          addNoteButton(),
-          clearAll,
-          firstRemove,
-          firstValue,
-          filterModeButton("Add"),
-          filterInput("Company"),
-        ]);
+          await expectShiftTabOrder(user, [
+            screen.getByRole("button", { name: "Find in this view" }),
+            addNoteButton(),
+            clearAll,
+            firstRemove,
+            firstValue,
+            filterModeButton("Add"),
+            filterInput("Company"),
+          ]);
+        }
       });
     });
   });

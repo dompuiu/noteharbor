@@ -65,7 +65,7 @@ interface ImportTransferPanelsProps {
 
 // The header summary: how many collections and showcases the catalog holds.
 // Also names the archive format.
-let { ArchiveGlyph } = archiveGlyphsModule,
+const { ArchiveGlyph } = archiveGlyphsModule,
   { CATALOG_ROUTES } = routesModule,
   { formatOperationLabel } = archiveFilesModule,
   { useConfirmation } = confirmDialogModule,
@@ -157,13 +157,12 @@ let { ArchiveGlyph } = archiveGlyphsModule,
         </button>
       </section>
     );
-  };
-
-// The Import screen: one .zip in, one .zip out, and the empty-catalog reset.
-// The transfer logic lives in useArchiveImport, useArchiveExport and
-// `useClearAppData`; this component owns the shared error line and the result
-// Card, and lays the two panels out around them.
-const summaryValue = function summaryValue(
+  },
+  // The Import screen: one .zip in, one .zip out, and the empty-catalog reset.
+  // The transfer logic lives in useArchiveImport, useArchiveExport and
+  // `useClearAppData`; this component owns the shared error line and the result
+  // Card, and lays the two panels out around them.
+  summaryValue = function summaryValue(
     loading: boolean,
     count: number,
   ): string | number {
@@ -316,25 +315,24 @@ const summaryValue = function summaryValue(
       scrollFadeClass = scrollFadeClassFor(canScrollUp, canScrollDown),
       collectionsSummary = summaryValue(loadingCollections, collections.length),
       showcasesSummary = summaryValue(loadingShowcases, showcases.length),
-      clearDataButtonLabel = clearDataLabel(clearingData);
+      clearDataButtonLabel = clearDataLabel(clearingData),
+      // The panel's content is taller than its viewport on small windows, so the
+      // Scroll region grows a fade on the edge that has more content. A
+      // Zero-height box (a hidden panel, or `jsdom`) reports neither fade.
+      updatePanelScrollFades = function updatePanelScrollFades() {
+        const element = panelScrollRef.current;
 
-    // The panel's content is taller than its viewport on small windows, so the
-    // Scroll region grows a fade on the edge that has more content. A
-    // Zero-height box (a hidden panel, or `jsdom`) reports neither fade.
-    let updatePanelScrollFades = function updatePanelScrollFades() {
-      const element = panelScrollRef.current;
+        if (!element) {
+          setCanScrollUp(false);
+          setCanScrollDown(false);
+          return;
+        }
 
-      if (!element) {
-        setCanScrollUp(false);
-        setCanScrollDown(false);
-        return;
-      }
-
-      setCanScrollUp(element.scrollTop > 1);
-      setCanScrollDown(
-        element.scrollHeight - element.clientHeight - element.scrollTop > 1,
-      );
-    };
+        setCanScrollUp(element.scrollTop > 1);
+        setCanScrollDown(
+          element.scrollHeight - element.clientHeight - element.scrollTop > 1,
+        );
+      };
 
     useEffect(() => {
       updatePanelScrollFades();

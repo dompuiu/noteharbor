@@ -22,7 +22,9 @@ interface ShowcaseSiblingTrayBodyProps {
   onSelect: (note: Note, event: ReactMouseEvent<HTMLButtonElement>) => void;
 }
 
-let { TrayNoteCard } = showcaseTrayNoteCardModule,
+// The pinned current Note and the filmstrip of its siblings, with the tray's
+// Three quiet states.
+const { TrayNoteCard } = showcaseTrayNoteCardModule,
   ShowcaseTrayError = function ShowcaseTrayError({
     error,
     onRetry,
@@ -38,64 +40,61 @@ let { TrayNoteCard } = showcaseTrayNoteCardModule,
         </button>
       </div>
     );
-  };
+  },
+  ShowcaseSiblingTrayBody = function ShowcaseSiblingTrayBody({
+    collections,
+    error,
+    inShowcase,
+    loading,
+    note,
+    selectedId,
+    siblings,
+    onOpenCurrentImage,
+    onOpenSiblingPhoto,
+    onRetry,
+    onSelect,
+  }: ShowcaseSiblingTrayBodyProps) {
+    return (
+      <div className="showcase-tray-body">
+        <TrayNoteCard
+          collections={collections}
+          current
+          note={note}
+          onOpenPhoto={onOpenCurrentImage}
+        />
 
-// The pinned current Note and the filmstrip of its siblings, with the tray's
-// Three quiet states.
-const ShowcaseSiblingTrayBody = function ShowcaseSiblingTrayBody({
-  collections,
-  error,
-  inShowcase,
-  loading,
-  note,
-  selectedId,
-  siblings,
-  onOpenCurrentImage,
-  onOpenSiblingPhoto,
-  onRetry,
-  onSelect,
-}: ShowcaseSiblingTrayBodyProps) {
-  return (
-    <div className="showcase-tray-body">
-      <TrayNoteCard
-        collections={collections}
-        current
-        note={note}
-        onOpenPhoto={onOpenCurrentImage}
-      />
+        <div className="showcase-tray-list">
+          {Boolean(loading) && (
+            <p className="showcase-tray-state">Loading siblings…</p>
+          )}
+          {Boolean(!loading && error) && (
+            <ShowcaseTrayError error={error} onRetry={onRetry} />
+          )}
+          {!loading && !error && siblings.length === 0 && (
+            <p className="showcase-tray-state">No siblings found.</p>
+          )}
+          {!loading &&
+            !error &&
+            siblings.map((sibling) => {
+              const isHere = inShowcase.has(sibling.id);
 
-      <div className="showcase-tray-list">
-        {Boolean(loading) && (
-          <p className="showcase-tray-state">Loading siblings…</p>
-        )}
-        {Boolean(!loading && error) && (
-          <ShowcaseTrayError error={error} onRetry={onRetry} />
-        )}
-        {!loading && !error && siblings.length === 0 && (
-          <p className="showcase-tray-state">No siblings found.</p>
-        )}
-        {!loading &&
-          !error &&
-          siblings.map((sibling) => {
-            const isHere = inShowcase.has(sibling.id);
-
-            return (
-              <TrayNoteCard
-                collections={collections}
-                inShowcase={isHere}
-                key={sibling.id}
-                note={sibling}
-                onOpenPhoto={(trigger, image) =>
-                  onOpenSiblingPhoto(sibling, trigger, image)
-                }
-                onSelect={onSelect}
-                selected={sibling.id === selectedId}
-              />
-            );
-          })}
+              return (
+                <TrayNoteCard
+                  collections={collections}
+                  inShowcase={isHere}
+                  key={sibling.id}
+                  note={sibling}
+                  onOpenPhoto={(trigger, image) =>
+                    onOpenSiblingPhoto(sibling, trigger, image)
+                  }
+                  onSelect={onSelect}
+                  selected={sibling.id === selectedId}
+                />
+              );
+            })}
+        </div>
       </div>
-    </div>
-  );
-};
+    );
+  };
 
 export default ShowcaseSiblingTrayBody;

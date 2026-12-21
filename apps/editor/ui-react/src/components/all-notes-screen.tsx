@@ -44,7 +44,7 @@ interface ViewInputs {
   sortKey: string | undefined;
 }
 
-let {
+const {
     allNotesColumns,
     allNotesDefaultSortKey,
     hideableAllNotesColumnKeys,
@@ -112,420 +112,439 @@ let {
         <div className="edit-note-overlay-frame">{children}</div>
       </section>
     );
-  };
-
-const AllNotesScreen = function AllNotesScreen() {
-  const {
-      collections,
-      collectionsError,
-      loadingCollections,
-      refreshCollections,
-    } = useCollections(),
-    [creatingNote, setCreatingNote] = useState(false),
-    [editingNote, setEditingNote] = useState<
-      | {
-          id: number;
-          collectionId: number;
-        }
-      | undefined
-    >(undefined),
-    imagePreviewOpenRef = useRef(false),
-    editorDirtyRef = useRef(false),
-    toastHostRef = useToastHost(),
-    { confirm, dialog: confirmDialog, isOpen: confirmOpen } = useConfirmation(),
-    handleEditorDirtyChange = useCallback((dirty: boolean) => {
-      editorDirtyRef.current = dirty;
-    }, []),
-    { savedSort, setSavedSort, setVisibleColumnKeys, visibleColumnKeys } =
-      useAllNotesTableState(),
-    { loadError, notes, notesLoading, reload, reloadToken } = useAllNotes({
-      collections,
-      collectionsError,
-      loadingCollections,
-    }),
-    route = useAllNotesRoute({
-      previewKinds: [...previewKinds],
-      savedSort,
-      setSavedSort,
-    }),
-    {
-      conditions,
-      previewKind,
-      slideshowActive,
-      slideshowNoteId,
-      sortDirection,
-      sortKey,
-    } = route,
-    selectedCollection =
-      collections.find((entry) => entry.id === route.rawCollection) ??
-      undefined,
-    selectedCollectionId = selectedCollection?.id ?? undefined,
-    visibleColumns = useMemo<TableColumn[]>(
-      () => columnsVisibleIn(allNotesColumns, visibleColumnKeys),
-      [visibleColumnKeys],
-    ),
-    // The All-fields chip and Find only search the columns the collector can
-    // See, so a hidden column can never keep hiding rows.
-    searchColumns = useMemo<TableColumn[]>(
-      () => searchColumnsFor(visibleColumnKeys),
-      [visibleColumnKeys],
-    );
-  {
-    // The sort/filter pass over the whole library is the expensive part of a
-    // Commit, so it runs against deferred inputs: the chip, sort and collection
-    // Controls paint first, and the new row set lands in a background render.
-    const viewInputs = useMemo<ViewInputs>(
-        () => ({
-          collectionId: selectedCollectionId,
-          collectionSortKey: allNotesDefaultSortKey,
-          conditions,
-          notes,
-          searchColumns,
-          sortDirection,
-          sortKey,
-        }),
-        [
-          conditions,
-          notes,
-          searchColumns,
-          selectedCollectionId,
-          sortDirection,
-          sortKey,
-        ],
-      ),
-      deferredView = useDeferredValue(viewInputs),
-      visibleNotes = useMemo(
-        () => applyNoteView(deferredView.notes, deferredView),
-        [deferredView],
-      ),
-      deferredConditions = deferredView.conditions,
-      rowsPending = deferredView !== viewInputs,
-      tagNames = useMemo(() => collectTagNames(notes), [notes]),
-      hasActiveFilters = Boolean(selectedCollectionId) || conditions.length > 0,
-      shownCount = visibleNotes.length,
-      { collectionCount, collectionOptions, countText, scopeText, totalCount } =
-        useAllNotesCounts({ collections, notes, shownCount }),
-      loading = loadingCollections || notesLoading,
-      displayError = collectionsError || loadError,
-      // A library with no notes anywhere is empty even when a stale link carries
-      // Filters: the empty state must not claim the filters hid things that never
-      // Existed.
-      emptyLibrary = totalCount === 0,
-      // The heading's subtitle: the counts and the scope, as they read above the
-      // Card.
-      subtitle = `${countText(hasActiveFilters)} ${scopeText}`,
-      canResetView = hasActiveFilters || sortKey != undefined,
-      lastVisibleDataColumnKey =
-        lastVisibleAllNotesDataColumnKey(visibleColumnKeys),
-      slideshowIndex = visibleNotes.findIndex(
-        (note) => slideshowNoteId != undefined && note.id === slideshowNoteId,
-      ),
-      // A collections refresh replaces the rows the detail cache was filled from,
-      // So the cache key covers both the reload counter and the collection set.
-      collectionsKey = collections.map((entry) => entry.id).join(","),
-      { slideshowNotes, slideshowOpen } = useAllNotesSlideshow({
-        loading,
-        onMissingNote: route.handleCloseSlideshow,
-        resetKey: `${reloadToken}:${collectionsKey}`,
-        rowsPending,
-        slideshowActive,
-        slideshowIndex,
-        visibleNotes,
+  },
+  AllNotesScreen = function AllNotesScreen() {
+    const {
+        collections,
+        collectionsError,
+        loadingCollections,
+        refreshCollections,
+      } = useCollections(),
+      [creatingNote, setCreatingNote] = useState(false),
+      [editingNote, setEditingNote] = useState<
+        | {
+            id: number;
+            collectionId: number;
+          }
+        | undefined
+      >(undefined),
+      imagePreviewOpenRef = useRef(false),
+      editorDirtyRef = useRef(false),
+      toastHostRef = useToastHost(),
+      {
+        confirm,
+        dialog: confirmDialog,
+        isOpen: confirmOpen,
+      } = useConfirmation(),
+      handleEditorDirtyChange = useCallback((dirty: boolean) => {
+        editorDirtyRef.current = dirty;
+      }, []),
+      { savedSort, setSavedSort, setVisibleColumnKeys, visibleColumnKeys } =
+        useAllNotesTableState(),
+      { loadError, notes, notesLoading, reload, reloadToken } = useAllNotes({
+        collections,
+        collectionsError,
+        loadingCollections,
       }),
-      handleCloseEditNote = useCallback(() => {
-        imagePreviewOpenRef.current = false;
-        setEditingNote(undefined);
-      }, [setEditingNote]),
-      guardEditNoteExit = useCallback(
-        (action: () => void) => {
-          if (confirmOpen) {
-            return;
-          }
+      route = useAllNotesRoute({
+        previewKinds: [...previewKinds],
+        savedSort,
+        setSavedSort,
+      }),
+      {
+        conditions,
+        previewKind,
+        slideshowActive,
+        slideshowNoteId,
+        sortDirection,
+        sortKey,
+      } = route,
+      selectedCollection =
+        collections.find((entry) => entry.id === route.rawCollection) ??
+        undefined,
+      selectedCollectionId = selectedCollection?.id ?? undefined,
+      visibleColumns = useMemo<TableColumn[]>(
+        () => columnsVisibleIn(allNotesColumns, visibleColumnKeys),
+        [visibleColumnKeys],
+      ),
+      // The All-fields chip and Find only search the columns the collector can
+      // See, so a hidden column can never keep hiding rows.
+      searchColumns = useMemo<TableColumn[]>(
+        () => searchColumnsFor(visibleColumnKeys),
+        [visibleColumnKeys],
+      );
+    {
+      // The sort/filter pass over the whole library is the expensive part of a
+      // Commit, so it runs against deferred inputs: the chip, sort and collection
+      // Controls paint first, and the new row set lands in a background render.
+      const viewInputs = useMemo<ViewInputs>(
+          () => ({
+            collectionId: selectedCollectionId,
+            collectionSortKey: allNotesDefaultSortKey,
+            conditions,
+            notes,
+            searchColumns,
+            sortDirection,
+            sortKey,
+          }),
+          [
+            conditions,
+            notes,
+            searchColumns,
+            selectedCollectionId,
+            sortDirection,
+            sortKey,
+          ],
+        ),
+        deferredView = useDeferredValue(viewInputs),
+        visibleNotes = useMemo(
+          () => applyNoteView(deferredView.notes, deferredView),
+          [deferredView],
+        ),
+        deferredConditions = deferredView.conditions,
+        rowsPending = deferredView !== viewInputs,
+        tagNames = useMemo(() => collectTagNames(notes), [notes]),
+        hasActiveFilters =
+          Boolean(selectedCollectionId) || conditions.length > 0,
+        shownCount = visibleNotes.length,
+        {
+          collectionCount,
+          collectionOptions,
+          countText,
+          scopeText,
+          totalCount,
+        } = useAllNotesCounts({ collections, notes, shownCount }),
+        loading = loadingCollections || notesLoading,
+        displayError = collectionsError || loadError,
+        // A library with no notes anywhere is empty even when a stale link carries
+        // Filters: the empty state must not claim the filters hid things that never
+        // Existed.
+        emptyLibrary = totalCount === 0,
+        // The heading's subtitle: the counts and the scope, as they read above the
+        // Card.
+        subtitle = `${countText(hasActiveFilters)} ${scopeText}`,
+        canResetView = hasActiveFilters || sortKey != undefined,
+        lastVisibleDataColumnKey =
+          lastVisibleAllNotesDataColumnKey(visibleColumnKeys),
+        slideshowIndex = visibleNotes.findIndex(
+          (note) => slideshowNoteId != undefined && note.id === slideshowNoteId,
+        ),
+        // A collections refresh replaces the rows the detail cache was filled from,
+        // So the cache key covers both the reload counter and the collection set.
+        collectionsKey = collections.map((entry) => entry.id).join(","),
+        { slideshowNotes, slideshowOpen } = useAllNotesSlideshow({
+          loading,
+          onMissingNote: route.handleCloseSlideshow,
+          resetKey: `${reloadToken}:${collectionsKey}`,
+          rowsPending,
+          slideshowActive,
+          slideshowIndex,
+          visibleNotes,
+        }),
+        handleCloseEditNote = useCallback(() => {
+          imagePreviewOpenRef.current = false;
+          setEditingNote(undefined);
+        }, [setEditingNote]),
+        guardEditNoteExit = useCallback(
+          (action: () => void) => {
+            if (confirmOpen) {
+              return;
+            }
 
-          if (!editorDirtyRef.current) {
-            action();
-            return;
-          }
-
-          void confirm({
-            body: "Your changes will be lost.",
-            cancelLabel: "Keep editing",
-            confirmLabel: "Discard",
-            title: "Discard changes?",
-          }).then((confirmed: boolean) => {
-            if (confirmed) {
+            if (!editorDirtyRef.current) {
               action();
+              return;
             }
-          });
-        },
-        [confirm, confirmOpen],
-      );
 
-    let dropHiddenColumnFilters = function dropHiddenColumnFilters(
-        key: string,
-      ) {
-        if (conditions.every((condition) => condition.field !== key)) {
-          return;
-        }
-
-        // A hidden column must not keep hiding rows: drop its chips with it.
-        route.handleConditionsChange((current) =>
-          current.filter((condition) => condition.field !== key),
-        );
-      },
-      fallbackColumnSort = function fallbackColumnSort(key: string) {
-        if (sortKey !== key) {
-          return;
-        }
-
-        // The sorted column is about to disappear: fall back to the screen's
-        // Default collection order so the active sort always names a header.
-        setSavedSort({ sortDirection: "asc", sortKey: undefined });
-        route.clearSortParam();
-      },
-      hideVisibleColumn = function hideVisibleColumn(key: string) {
-        const remaining = visibleColumnKeys.filter(
-          (currentKey) => currentKey !== key,
+            void confirm({
+              body: "Your changes will be lost.",
+              cancelLabel: "Keep editing",
+              confirmLabel: "Discard",
+              title: "Discard changes?",
+            }).then((confirmed: boolean) => {
+              if (confirmed) {
+                action();
+              }
+            });
+          },
+          [confirm, confirmOpen],
         );
 
-        if (remaining.length === 0) {
-          return;
-        }
+      {
+        const dropHiddenColumnFilters = function dropHiddenColumnFilters(
+            key: string,
+          ) {
+            if (conditions.every((condition) => condition.field !== key)) {
+              return;
+            }
 
-        dropHiddenColumnFilters(key);
-        fallbackColumnSort(key);
-        setVisibleColumnKeys(remaining);
-      },
-      handleToggleColumn = function handleToggleColumn(key: string) {
-        const column = allNotesColumns.find((entry) => entry.key === key);
+            // A hidden column must not keep hiding rows: drop its chips with it.
+            route.handleConditionsChange((current) =>
+              current.filter((condition) => condition.field !== key),
+            );
+          },
+          fallbackColumnSort = function fallbackColumnSort(key: string) {
+            if (sortKey !== key) {
+              return;
+            }
 
-        if (!column?.hideable) {
-          return;
-        }
+            // The sorted column is about to disappear: fall back to the screen's
+            // Default collection order so the active sort always names a header.
+            setSavedSort({ sortDirection: "asc", sortKey: undefined });
+            route.clearSortParam();
+          },
+          hideVisibleColumn = function hideVisibleColumn(key: string) {
+            const remaining = visibleColumnKeys.filter(
+              (currentKey) => currentKey !== key,
+            );
 
-        if (!visibleColumnKeys.includes(key)) {
-          const restoredColumns = hideableAllNotesColumnKeys.filter(
-            (currentKey) =>
-              currentKey === key || visibleColumnKeys.includes(currentKey),
-          );
+            if (remaining.length === 0) {
+              return;
+            }
 
-          setVisibleColumnKeys(restoredColumns);
-          return;
-        }
+            dropHiddenColumnFilters(key);
+            fallbackColumnSort(key);
+            setVisibleColumnKeys(remaining);
+          },
+          handleToggleColumn = function handleToggleColumn(key: string) {
+            const column = allNotesColumns.find((entry) => entry.key === key);
 
-        hideVisibleColumn(key);
-      },
-      handleOpenNote = function handleOpenNote(note: Note) {
-        route.openSlideshow(note.id);
-      },
-      handleAddNote = function handleAddNote() {
-        imagePreviewOpenRef.current = false;
-        setCreatingNote(true);
-      },
-      handleCloseCreateNote = function handleCloseCreateNote() {
-        imagePreviewOpenRef.current = false;
-        setCreatingNote(false);
-      },
-      handleEditNote = function handleEditNote(noteId: number) {
-        const note =
-          slideshowNotes.find((entry) => entry.id === noteId) ??
-          visibleNotes.find((entry) => entry.id === noteId);
+            if (!column?.hideable) {
+              return;
+            }
 
-        if (!note) {
-          return;
-        }
+            if (!visibleColumnKeys.includes(key)) {
+              const restoredColumns = hideableAllNotesColumnKeys.filter(
+                (currentKey) =>
+                  currentKey === key || visibleColumnKeys.includes(currentKey),
+              );
 
-        imagePreviewOpenRef.current = false;
-        setEditingNote({ collectionId: note.collection_id, id: noteId });
-      },
-      handleEditNoteSaved = function handleEditNoteSaved({
-        intent,
-      }: SaveSuccessResult) {
-        if (intent !== "stay") {
-          handleCloseEditNote();
-          toastHostRef?.current?.show("Note saved", "success");
-        }
+              setVisibleColumnKeys(restoredColumns);
+              return;
+            }
 
-        reload();
-      },
-      handleCreateNoteSaved = function handleCreateNoteSaved() {
-        imagePreviewOpenRef.current = false;
-        setCreatingNote(false);
-        reload();
-      },
-      handleRetry = async function handleRetry() {
-        if (collectionsError) {
-          await refreshCollections();
-          return;
-        }
+            hideVisibleColumn(key);
+          },
+          handleOpenNote = function handleOpenNote(note: Note) {
+            route.openSlideshow(note.id);
+          },
+          handleAddNote = function handleAddNote() {
+            imagePreviewOpenRef.current = false;
+            setCreatingNote(true);
+          },
+          handleCloseCreateNote = function handleCloseCreateNote() {
+            imagePreviewOpenRef.current = false;
+            setCreatingNote(false);
+          },
+          handleEditNote = function handleEditNote(noteId: number) {
+            const note =
+              slideshowNotes.find((entry) => entry.id === noteId) ??
+              visibleNotes.find((entry) => entry.id === noteId);
 
-        reload();
-      },
-      content;
+            if (!note) {
+              return;
+            }
 
-    useEffect(() => {
-      if (!creatingNote && !editingNote) {
-        return;
-      }
+            imagePreviewOpenRef.current = false;
+            setEditingNote({ collectionId: note.collection_id, id: noteId });
+          },
+          handleEditNoteSaved = function handleEditNoteSaved({
+            intent,
+          }: SaveSuccessResult) {
+            if (intent !== "stay") {
+              handleCloseEditNote();
+              toastHostRef?.current?.show("Note saved", "success");
+            }
 
-      const handleKeyDown = function handleKeyDown(event: KeyboardEvent) {
-        if (event.key !== "Escape" || imagePreviewOpenRef.current) {
-          return;
-        }
+            reload();
+          },
+          handleCreateNoteSaved = function handleCreateNoteSaved() {
+            imagePreviewOpenRef.current = false;
+            setCreatingNote(false);
+            reload();
+          },
+          handleRetry = async function handleRetry() {
+            if (collectionsError) {
+              await refreshCollections();
+              return;
+            }
 
-        if (isOverlayKeyEventTarget(event) || blurEditableKeyTarget(event)) {
-          return;
-        }
+            reload();
+          },
+          content = (function selectContent() {
+            if (displayError || loading) {
+              return (
+                <AllNotesLoadState
+                  error={displayError}
+                  loading={loading}
+                  onRetry={handleRetry}
+                />
+              );
+            }
+            return (
+              <AllNotesTable
+                allNotes={notes}
+                canResetView={canResetView}
+                collectionCount={collectionCount}
+                collectionOptions={collectionOptions}
+                columns={visibleColumns}
+                conditions={conditions}
+                paintedConditions={deferredConditions}
+                emptyContent={
+                  <AllNotesEmptyContent
+                    collectionName={selectedCollection?.name ?? undefined}
+                    emptyLibrary={emptyLibrary}
+                    onClearFilters={route.handleClearFilters}
+                  />
+                }
+                hasActiveFilters={hasActiveFilters}
+                hideableColumns={hideableAllNotesColumns}
+                notes={visibleNotes}
+                rowsPending={rowsPending}
+                onAddNote={handleAddNote}
+                onApplyTagFilter={route.handleApplyTagFilter}
+                onClearFilters={route.handleClearFilters}
+                onCollectionChange={route.handleCollectionChange}
+                onConditionsChange={route.handleConditionsChange}
+                onOpenNote={handleOpenNote}
+                onResetView={route.handleResetView}
+                onSearchAll={route.handleClearFilters}
+                onSort={route.handleSort}
+                onToggleColumn={handleToggleColumn}
+                searchColumns={searchColumns}
+                selectedCollectionId={selectedCollectionId}
+                showToolbar={collectionCount > 0}
+                slideshowActive={slideshowActive}
+                sortDirection={sortDirection}
+                sortKey={sortKey}
+                tagNames={tagNames}
+                totalCount={totalCount}
+                visibleColumnKeys={visibleColumnKeys}
+                lastVisibleDataColumnKey={lastVisibleDataColumnKey}
+              />
+            );
+          })();
 
-        event.preventDefault();
-
-        if (editingNote) {
-          guardEditNoteExit(handleCloseEditNote);
-          return;
-        }
-
-        setCreatingNote(false);
-      };
-
-      addEventListener("keydown", handleKeyDown);
-
-      return () => removeEventListener("keydown", handleKeyDown);
-    }, [
-      confirmOpen,
-      creatingNote,
-      editingNote,
-      guardEditNoteExit,
-      handleCloseEditNote,
-    ]);
-
-    if (displayError || loading) {
-      content = (
-        <AllNotesLoadState
-          error={displayError}
-          loading={loading}
-          onRetry={handleRetry}
-        />
-      );
-    } else {
-      content = (
-        <AllNotesTable
-          allNotes={notes}
-          canResetView={canResetView}
-          collectionCount={collectionCount}
-          collectionOptions={collectionOptions}
-          columns={visibleColumns}
-          conditions={conditions}
-          paintedConditions={deferredConditions}
-          emptyContent={
-            <AllNotesEmptyContent
-              collectionName={selectedCollection?.name ?? undefined}
-              emptyLibrary={emptyLibrary}
-              onClearFilters={route.handleClearFilters}
-            />
+        useEffect(() => {
+          if (!creatingNote && !editingNote) {
+            return;
           }
-          hasActiveFilters={hasActiveFilters}
-          hideableColumns={hideableAllNotesColumns}
-          notes={visibleNotes}
-          rowsPending={rowsPending}
-          onAddNote={handleAddNote}
-          onApplyTagFilter={route.handleApplyTagFilter}
-          onClearFilters={route.handleClearFilters}
-          onCollectionChange={route.handleCollectionChange}
-          onConditionsChange={route.handleConditionsChange}
-          onOpenNote={handleOpenNote}
-          onResetView={route.handleResetView}
-          onSearchAll={route.handleClearFilters}
-          onSort={route.handleSort}
-          onToggleColumn={handleToggleColumn}
-          searchColumns={searchColumns}
-          selectedCollectionId={selectedCollectionId}
-          showToolbar={collectionCount > 0}
-          slideshowActive={slideshowActive}
-          sortDirection={sortDirection}
-          sortKey={sortKey}
-          tagNames={tagNames}
-          totalCount={totalCount}
-          visibleColumnKeys={visibleColumnKeys}
-          lastVisibleDataColumnKey={lastVisibleDataColumnKey}
-        />
-      );
+
+          const handleKeyDown = function handleKeyDown(event: KeyboardEvent) {
+            if (event.key !== "Escape" || imagePreviewOpenRef.current) {
+              return;
+            }
+
+            if (
+              isOverlayKeyEventTarget(event) ||
+              blurEditableKeyTarget(event)
+            ) {
+              return;
+            }
+
+            event.preventDefault();
+
+            if (editingNote) {
+              guardEditNoteExit(handleCloseEditNote);
+              return;
+            }
+
+            setCreatingNote(false);
+          };
+
+          addEventListener("keydown", handleKeyDown);
+
+          return () => removeEventListener("keydown", handleKeyDown);
+        }, [
+          confirmOpen,
+          creatingNote,
+          editingNote,
+          guardEditNoteExit,
+          handleCloseEditNote,
+        ]);
+
+        return (
+          <section className="screen-stack all-notes-screen">
+            <div className="screen-body" inert={slideshowOpen || creatingNote}>
+              <AllNotesHeading
+                showSubtitle={!displayError}
+                subtitle={subtitle}
+              />
+
+              {content}
+            </div>
+
+            {Boolean(creatingNote) && (
+              <NoteEditOverlay>
+                <NoteEditForm
+                  cancelLabel="Close"
+                  noteId={undefined}
+                  onCancel={handleCloseCreateNote}
+                  onImagePreviewChange={(open: boolean) => {
+                    imagePreviewOpenRef.current = open;
+                  }}
+                  onSaveSuccess={handleCreateNoteSaved}
+                  overlay
+                  selectedCollectionId={undefined}
+                  showCounter={false}
+                />
+              </NoteEditOverlay>
+            )}
+
+            {editingNote && (
+              <NoteEditOverlay>
+                <NoteEditForm
+                  cancelLabel="Close"
+                  noteId={editingNote.id}
+                  onCancel={() => guardEditNoteExit(handleCloseEditNote)}
+                  onDirtyChange={handleEditorDirtyChange}
+                  onImagePreviewChange={(open: boolean) => {
+                    imagePreviewOpenRef.current = open;
+                  }}
+                  onSaveSuccess={handleEditNoteSaved}
+                  overlay
+                  selectedCollectionId={editingNote.collectionId}
+                  showCounter={false}
+                  shortcutsDisabled={confirmOpen}
+                />
+              </NoteEditOverlay>
+            )}
+
+            {Boolean(slideshowOpen) && (
+              <Slideshow
+                collectionName="All notes"
+                currentIndex={slideshowIndex}
+                keyboardDisabled={Boolean(editingNote) || confirmOpen}
+                perNoteCollection
+                filterConditions={conditions}
+                notes={slideshowNotes}
+                onChangeIndex={(updater) =>
+                  route.handleChangeSlideshowIndex(updater, visibleNotes)
+                }
+                onClose={route.handleCloseSlideshow}
+                onClosePreview={route.handleClosePreview}
+                onEdit={handleEditNote}
+                onJump={(position) =>
+                  route.handleChangeSlideshowIndex(position - 1, visibleNotes)
+                }
+                onJumpPreview={(position) =>
+                  route.jumpToPreview(position, visibleNotes)
+                }
+                onMovePreview={(offset) =>
+                  route.movePreview(offset, visibleNotes)
+                }
+                onOpenPreview={route.handleOpenPreview}
+                onPreviewEnd={() => route.jumpPreview("end", visibleNotes)}
+                onPreviewStart={() => route.jumpPreview("start", visibleNotes)}
+                previewKind={previewKind}
+              />
+            )}
+
+            {confirmDialog}
+          </section>
+        );
+      }
     }
-    return (
-      <section className="screen-stack all-notes-screen">
-        <div className="screen-body" inert={slideshowOpen || creatingNote}>
-          <AllNotesHeading showSubtitle={!displayError} subtitle={subtitle} />
-
-          {content}
-        </div>
-
-        {Boolean(creatingNote) && (
-          <NoteEditOverlay>
-            <NoteEditForm
-              cancelLabel="Close"
-              noteId={undefined}
-              onCancel={handleCloseCreateNote}
-              onImagePreviewChange={(open: boolean) => {
-                imagePreviewOpenRef.current = open;
-              }}
-              onSaveSuccess={handleCreateNoteSaved}
-              overlay
-              selectedCollectionId={undefined}
-              showCounter={false}
-            />
-          </NoteEditOverlay>
-        )}
-
-        {editingNote && (
-          <NoteEditOverlay>
-            <NoteEditForm
-              cancelLabel="Close"
-              noteId={editingNote.id}
-              onCancel={() => guardEditNoteExit(handleCloseEditNote)}
-              onDirtyChange={handleEditorDirtyChange}
-              onImagePreviewChange={(open: boolean) => {
-                imagePreviewOpenRef.current = open;
-              }}
-              onSaveSuccess={handleEditNoteSaved}
-              overlay
-              selectedCollectionId={editingNote.collectionId}
-              showCounter={false}
-              shortcutsDisabled={confirmOpen}
-            />
-          </NoteEditOverlay>
-        )}
-
-        {Boolean(slideshowOpen) && (
-          <Slideshow
-            collectionName="All notes"
-            currentIndex={slideshowIndex}
-            keyboardDisabled={Boolean(editingNote) || confirmOpen}
-            perNoteCollection
-            filterConditions={conditions}
-            notes={slideshowNotes}
-            onChangeIndex={(updater) =>
-              route.handleChangeSlideshowIndex(updater, visibleNotes)
-            }
-            onClose={route.handleCloseSlideshow}
-            onClosePreview={route.handleClosePreview}
-            onEdit={handleEditNote}
-            onJump={(position) =>
-              route.handleChangeSlideshowIndex(position - 1, visibleNotes)
-            }
-            onJumpPreview={(position) =>
-              route.jumpToPreview(position, visibleNotes)
-            }
-            onMovePreview={(offset) => route.movePreview(offset, visibleNotes)}
-            onOpenPreview={route.handleOpenPreview}
-            onPreviewEnd={() => route.jumpPreview("end", visibleNotes)}
-            onPreviewStart={() => route.jumpPreview("start", visibleNotes)}
-            previewKind={previewKind}
-          />
-        )}
-
-        {confirmDialog}
-      </section>
-    );
-  }
-};
+  };
 
 export default AllNotesScreen;

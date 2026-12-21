@@ -23,7 +23,7 @@ import desktopBridgeModule from "./desktop-bridge";
 import errorsModule from "./errors";
 import isDesktopRuntime from "./app-mode";
 
-let { isCdpUnreachableError, planScrapeResult } = noteScrapeModule,
+const { isCdpUnreachableError, planScrapeResult } = noteScrapeModule,
   { scrapePreview, scrapeTimeoutMessage } = apiModule,
   { errorMessage } = errorsModule,
   { getDesktopBridge } = desktopBridgeModule,
@@ -190,400 +190,405 @@ let { isCdpUnreachableError, planScrapeResult } = noteScrapeModule,
     }
 
     return scrapePreviewWithTimeout(url);
-  };
-
-const useNoteScrape = function useNoteScrape({
-  formRef,
-  setForm,
-  setPendingScrapedImages,
-}: UseNoteScrapeOptions) {
-  const [scraping, setScraping] = useState(false),
-    [scrapeToast, setScrapeToast] = useState<string | undefined>(undefined),
-    [scrapeDetails, setScrapeDetails] = useState<JsonValue | undefined>(
-      undefined,
-    ),
-    [scrapeConflicts, setScrapeConflicts] = useState<ScrapeConflict[]>([]),
-    [scrapeConflictSelections, setScrapeConflictSelections] = useState<
-      Record<string, ConflictDecision>
-    >({}),
-    [scrapeConflictOverlayOpen, setScrapeConflictOverlayOpen] = useState(false),
-    [scrapeProgress, setScrapeProgress] = useState<ScrapeProgress>({
-      count: 0,
-      source: "",
-    }),
-    [scrapeSummary, setScrapeSummary] = useState<ScrapeSummary | undefined>(
-      undefined,
-    ),
-    [scrapeUndo, setScrapeUndo] = useState<Record<string, string> | undefined>(
-      undefined,
-    ),
-    scrapeToastTimer = useRef<ReturnType<typeof setTimeout> | undefined>(
-      undefined,
-    ),
-    scrapeBrowserPollTimer = useRef<ReturnType<typeof setTimeout> | undefined>(
-      undefined,
-    ),
-    scrapeBrowserReadyPromise = useRef<Promise<boolean> | undefined>(undefined),
-    scrapeBrowserAvailable = useRef(false),
-    desktopBridge = getDesktopBridge(),
-    hasDesktopScrapeLauncher = isDesktopRuntime;
-
-  let showScrapeToast = function showScrapeToast(message: string): void {
-      if (scrapeToastTimer.current) {
-        clearTimeout(scrapeToastTimer.current);
-      }
-      setScrapeToast(message);
-      scrapeToastTimer.current = setTimeout(
-        () => setScrapeToast(undefined),
-        SCRAPE_TOAST_MS,
-      );
-    },
-    resetScrapeResult = function resetScrapeResult(): void {
-      setScrapeProgress({ count: 0, source: "" });
-      setScrapeSummary(undefined);
-      setScrapeUndo(undefined);
-    },
-    reportScrapeResult = function reportScrapeResult(
-      reason: ScrapeSummaryReason = "match",
-    ): void {
-      setScrapeSummary({ reason });
-    },
-    // The undo targets and the provenance marks are the same set: every field a
-    // Scrape wrote has an entry until the user edits it or undoes the scrape.
-    scrapedFieldSource = function scrapedFieldSource(
-      fieldName: string,
-    ): string {
-      if (scrapeUndo && Object.hasOwn(scrapeUndo, fieldName)) {
-        return scrapeProgress.source;
-      }
-      return "";
-    },
-    // Every value a scrape writes is recorded with the value it replaced, so the
-    // Summary can undo the whole scrape in one step. The field marks live in the
-    // Form, not in the saved note: provenance is for this editing session.
-    applyScrapedValues = function applyScrapedValues(
-      updates: Record<string, string>,
-    ): number {
-      const fieldNames = Object.keys(updates);
-
-      if (fieldNames.length === 0) {
-        return 0;
-      }
-
-      {
-        const currentForm = formRef.current,
-          previousValues: Record<string, string> = Object.fromEntries(
-            fieldNames.map((fieldName) => [
-              fieldName,
-              String(currentForm[fieldName] ?? ""),
-            ]),
-          );
-
-        setForm((current) => ({ ...current, ...updates }));
-        setScrapeUndo((current) => ({ ...current, ...previousValues }));
-      }
-
-      return fieldNames.length;
-    },
-    handleFieldEdited = function handleFieldEdited(fieldName: string): void {
-      if (!scrapeUndo || !Object.hasOwn(scrapeUndo, fieldName)) {
-        return;
-      }
-
-      const nextUndo = { ...scrapeUndo };
-      delete nextUndo[fieldName];
-
-      if (Object.keys(nextUndo).length === 0) {
+  },
+  useNoteScrape = function useNoteScrape({
+    formRef,
+    setForm,
+    setPendingScrapedImages,
+  }: UseNoteScrapeOptions) {
+    const [scraping, setScraping] = useState(false),
+      [scrapeToast, setScrapeToast] = useState<string | undefined>(undefined),
+      [scrapeDetails, setScrapeDetails] = useState<JsonValue | undefined>(
+        undefined,
+      ),
+      [scrapeConflicts, setScrapeConflicts] = useState<ScrapeConflict[]>([]),
+      [scrapeConflictSelections, setScrapeConflictSelections] = useState<
+        Record<string, ConflictDecision>
+      >({}),
+      [scrapeConflictOverlayOpen, setScrapeConflictOverlayOpen] =
+        useState(false),
+      [scrapeProgress, setScrapeProgress] = useState<ScrapeProgress>({
+        count: 0,
+        source: "",
+      }),
+      [scrapeSummary, setScrapeSummary] = useState<ScrapeSummary | undefined>(
+        undefined,
+      ),
+      [scrapeUndo, setScrapeUndo] = useState<
+        Record<string, string> | undefined
+      >(undefined),
+      scrapeToastTimer = useRef<ReturnType<typeof setTimeout> | undefined>(
+        undefined,
+      ),
+      scrapeBrowserPollTimer = useRef<
+        ReturnType<typeof setTimeout> | undefined
+      >(undefined),
+      scrapeBrowserReadyPromise = useRef<Promise<boolean> | undefined>(
+        undefined,
+      ),
+      scrapeBrowserAvailable = useRef(false),
+      desktopBridge = getDesktopBridge(),
+      hasDesktopScrapeLauncher = isDesktopRuntime,
+      showScrapeToast = function showScrapeToast(message: string): void {
+        if (scrapeToastTimer.current) {
+          clearTimeout(scrapeToastTimer.current);
+        }
+        setScrapeToast(message);
+        scrapeToastTimer.current = setTimeout(
+          () => setScrapeToast(undefined),
+          SCRAPE_TOAST_MS,
+        );
+      },
+      resetScrapeResult = function resetScrapeResult(): void {
+        setScrapeProgress({ count: 0, source: "" });
         setScrapeSummary(undefined);
         setScrapeUndo(undefined);
-        return;
-      }
-
-      setScrapeUndo(nextUndo);
-    },
-    handleUndoScrape = function handleUndoScrape(): void {
-      if (!scrapeUndo) {
-        return;
-      }
-
-      const restoredValues = { ...scrapeUndo };
-      setForm((current) => ({ ...current, ...restoredValues }));
-      setScrapeUndo(undefined);
-      setScrapeSummary(undefined);
-    },
-    selectionsFor = function selectionsFor(
-      conflicts: ScrapeConflict[],
-      decision: ConflictDecision,
-    ): Record<string, ConflictDecision> {
-      const selections: Record<string, ConflictDecision> = {};
-
-      for (const conflict of conflicts) {
-        selections[conflict.fieldName] = decision;
-      }
-
-      return selections;
-    },
-    openScrapeConflictOverlay = function openScrapeConflictOverlay(
-      conflicts: ScrapeConflict[],
-    ): void {
-      setScrapeConflicts(conflicts);
-      setScrapeConflictSelections(selectionsFor(conflicts, "keep"));
-      setScrapeConflictOverlayOpen(true);
-    },
-    closeScrapeConflictOverlay = function closeScrapeConflictOverlay(): void {
-      setScrapeConflicts([]);
-      setScrapeConflictSelections({});
-      setScrapeConflictOverlayOpen(false);
-    },
-    handleScrapeConflictSelection = function handleScrapeConflictSelection(
-      fieldName: string,
-      decision: ConflictDecision,
-    ): void {
-      setScrapeConflictSelections((current) => ({
-        ...current,
-        [fieldName]: decision,
-      }));
-    },
-    handleKeepAllScrapedConflictsCurrent =
-      function handleKeepAllScrapedConflictsCurrent(): void {
-        setScrapeConflictSelections(selectionsFor(scrapeConflicts, "keep"));
       },
-    handleUseAllScrapedConflicts =
-      function handleUseAllScrapedConflicts(): void {
-        setScrapeConflictSelections(selectionsFor(scrapeConflicts, "replace"));
+      reportScrapeResult = function reportScrapeResult(
+        reason: ScrapeSummaryReason = "match",
+      ): void {
+        setScrapeSummary({ reason });
       },
-    handleApplyScrapeConflictSelections =
-      function handleApplyScrapeConflictSelections(): void {
-        const selectedUpdates = conflictReplacementUpdates(
-            scrapeConflicts,
-            scrapeConflictSelections,
-          ),
-          replacedCount = applyScrapedValues(selectedUpdates),
-          count = scrapeProgress.count + replacedCount;
+      // The undo targets and the provenance marks are the same set: every field a
+      // Scrape wrote has an entry until the user edits it or undoes the scrape.
+      scrapedFieldSource = function scrapedFieldSource(
+        fieldName: string,
+      ): string {
+        if (scrapeUndo && Object.hasOwn(scrapeUndo, fieldName)) {
+          return scrapeProgress.source;
+        }
+        return "";
+      },
+      // Every value a scrape writes is recorded with the value it replaced, so the
+      // Summary can undo the whole scrape in one step. The field marks live in the
+      // Form, not in the saved note: provenance is for this editing session.
+      applyScrapedValues = function applyScrapedValues(
+        updates: Record<string, string>,
+      ): number {
+        const fieldNames = Object.keys(updates);
 
-        reportScrapeResult(scrapeResultReason(count));
-        closeScrapeConflictOverlay();
+        if (fieldNames.length === 0) {
+          return 0;
+        }
+
+        {
+          const currentForm = formRef.current,
+            previousValues: Record<string, string> = Object.fromEntries(
+              fieldNames.map((fieldName) => [
+                fieldName,
+                String(currentForm[fieldName] ?? ""),
+              ]),
+            );
+
+          setForm((current) => ({ ...current, ...updates }));
+          setScrapeUndo((current) => ({ ...current, ...previousValues }));
+        }
+
+        return fieldNames.length;
       },
-    handleCancelScrapeConflicts = function handleCancelScrapeConflicts(): void {
-      reportScrapeResult(scrapeResultReason(scrapeProgress.count));
-      closeScrapeConflictOverlay();
-    },
-    refreshScrapeBrowserAvailability =
-      async function refreshScrapeBrowserAvailability(): Promise<boolean> {
-        if (!desktopBridge) {
-          // Web build: there is no launchable browser to wait for, so scraping
-          // Proceeds against whatever CDP endpoint the server is pointed at.
-          scrapeBrowserAvailable.current = true;
-          return true;
+      handleFieldEdited = function handleFieldEdited(fieldName: string): void {
+        if (!scrapeUndo || !Object.hasOwn(scrapeUndo, fieldName)) {
+          return;
+        }
+
+        const nextUndo = { ...scrapeUndo };
+        delete nextUndo[fieldName];
+
+        if (Object.keys(nextUndo).length === 0) {
+          setScrapeSummary(undefined);
+          setScrapeUndo(undefined);
+          return;
+        }
+
+        setScrapeUndo(nextUndo);
+      },
+      handleUndoScrape = function handleUndoScrape(): void {
+        if (!scrapeUndo) {
+          return;
+        }
+
+        const restoredValues = { ...scrapeUndo };
+        setForm((current) => ({ ...current, ...restoredValues }));
+        setScrapeUndo(undefined);
+        setScrapeSummary(undefined);
+      },
+      selectionsFor = function selectionsFor(
+        conflicts: ScrapeConflict[],
+        decision: ConflictDecision,
+      ): Record<string, ConflictDecision> {
+        const selections: Record<string, ConflictDecision> = {};
+
+        for (const conflict of conflicts) {
+          selections[conflict.fieldName] = decision;
+        }
+
+        return selections;
+      },
+      openScrapeConflictOverlay = function openScrapeConflictOverlay(
+        conflicts: ScrapeConflict[],
+      ): void {
+        setScrapeConflicts(conflicts);
+        setScrapeConflictSelections(selectionsFor(conflicts, "keep"));
+        setScrapeConflictOverlayOpen(true);
+      },
+      closeScrapeConflictOverlay = function closeScrapeConflictOverlay(): void {
+        setScrapeConflicts([]);
+        setScrapeConflictSelections({});
+        setScrapeConflictOverlayOpen(false);
+      },
+      handleScrapeConflictSelection = function handleScrapeConflictSelection(
+        fieldName: string,
+        decision: ConflictDecision,
+      ): void {
+        setScrapeConflictSelections((current) => ({
+          ...current,
+          [fieldName]: decision,
+        }));
+      },
+      handleKeepAllScrapedConflictsCurrent =
+        function handleKeepAllScrapedConflictsCurrent(): void {
+          setScrapeConflictSelections(selectionsFor(scrapeConflicts, "keep"));
+        },
+      handleUseAllScrapedConflicts =
+        function handleUseAllScrapedConflicts(): void {
+          setScrapeConflictSelections(
+            selectionsFor(scrapeConflicts, "replace"),
+          );
+        },
+      handleApplyScrapeConflictSelections =
+        function handleApplyScrapeConflictSelections(): void {
+          const selectedUpdates = conflictReplacementUpdates(
+              scrapeConflicts,
+              scrapeConflictSelections,
+            ),
+            replacedCount = applyScrapedValues(selectedUpdates),
+            count = scrapeProgress.count + replacedCount;
+
+          reportScrapeResult(scrapeResultReason(count));
+          closeScrapeConflictOverlay();
+        },
+      handleCancelScrapeConflicts =
+        function handleCancelScrapeConflicts(): void {
+          reportScrapeResult(scrapeResultReason(scrapeProgress.count));
+          closeScrapeConflictOverlay();
+        },
+      refreshScrapeBrowserAvailability =
+        async function refreshScrapeBrowserAvailability(): Promise<boolean> {
+          if (!desktopBridge) {
+            // Web build: there is no launchable browser to wait for, so scraping
+            // Proceeds against whatever CDP endpoint the server is pointed at.
+            scrapeBrowserAvailable.current = true;
+            return true;
+          }
+
+          try {
+            const status = await desktopBridge.getScrapeBrowserStatus?.();
+            scrapeBrowserAvailable.current = Boolean(status?.available);
+          } catch {
+            scrapeBrowserAvailable.current = false;
+          }
+
+          return scrapeBrowserAvailable.current;
+        },
+      clearScrapeBrowserPollTimer =
+        function clearScrapeBrowserPollTimer(): void {
+          if (!scrapeBrowserPollTimer.current) {
+            return;
+          }
+
+          clearTimeout(scrapeBrowserPollTimer.current);
+          scrapeBrowserPollTimer.current = undefined;
+        },
+      pollForScrapeBrowserAvailability =
+        async function pollForScrapeBrowserAvailability(
+          startedAt: number = Date.now(),
+        ): Promise<boolean> {
+          if (await refreshScrapeBrowserAvailability()) {
+            return true;
+          }
+
+          if (Date.now() - startedAt >= SCRAPE_BROWSER_READY_TIMEOUT_MS) {
+            return false;
+          }
+
+          await new Promise<void>((resolve) => {
+            scrapeBrowserPollTimer.current = setTimeout(
+              resolve,
+              SCRAPE_BROWSER_POLL_INTERVAL_MS,
+            );
+          });
+
+          return pollForScrapeBrowserAvailability(startedAt);
+        },
+      ensureScrapeBrowserReady =
+        async function ensureScrapeBrowserReady(): Promise<boolean> {
+          if (!hasDesktopScrapeLauncher) {
+            return true;
+          }
+
+          if (scrapeBrowserReadyPromise.current) {
+            return scrapeBrowserReadyPromise.current;
+          }
+
+          // No stale-cache shortcut: a cached `available === true` can outlive the
+          // Chrome process (user closed the window), so every call re-probes via
+          // `refreshScrapeBrowserAvailability()` inside the shared promise below
+          // And relaunches when the endpoint is gone.
+          if (!desktopBridge) {
+            showScrapeToast(
+              "The desktop bridge is not available in this window.",
+            );
+            return false;
+          }
+
+          const browserOptions: ScrapeBrowserOpenOptions = {
+              clearScrapeBrowserPollTimer,
+              desktopBridge,
+              pollForScrapeBrowserAvailability,
+              refreshScrapeBrowserAvailability,
+              scrapeBrowserAvailable,
+              showScrapeToast,
+            },
+            readyPromise = readyScrapeBrowser(browserOptions).finally(() => {
+              scrapeBrowserReadyPromise.current = undefined;
+            });
+
+          scrapeBrowserReadyPromise.current = readyPromise;
+
+          return readyPromise;
+        },
+      scrapePage = async function scrapePage(
+        url: string,
+      ): Promise<ScrapePreviewResult | undefined> {
+        const browserReady = await ensureScrapeBrowserReady();
+
+        if (!browserReady) {
+          return undefined;
         }
 
         try {
-          const status = await desktopBridge.getScrapeBrowserStatus?.();
-          scrapeBrowserAvailable.current = Boolean(status?.available);
-        } catch {
-          scrapeBrowserAvailable.current = false;
-        }
-
-        return scrapeBrowserAvailable.current;
-      },
-    clearScrapeBrowserPollTimer = function clearScrapeBrowserPollTimer(): void {
-      if (!scrapeBrowserPollTimer.current) {
-        return;
-      }
-
-      clearTimeout(scrapeBrowserPollTimer.current);
-      scrapeBrowserPollTimer.current = undefined;
-    },
-    pollForScrapeBrowserAvailability =
-      async function pollForScrapeBrowserAvailability(
-        startedAt: number = Date.now(),
-      ): Promise<boolean> {
-        if (await refreshScrapeBrowserAvailability()) {
-          return true;
-        }
-
-        if (Date.now() - startedAt >= SCRAPE_BROWSER_READY_TIMEOUT_MS) {
-          return false;
-        }
-
-        await new Promise<void>((resolve) => {
-          scrapeBrowserPollTimer.current = setTimeout(
-            resolve,
-            SCRAPE_BROWSER_POLL_INTERVAL_MS,
-          );
-        });
-
-        return pollForScrapeBrowserAvailability(startedAt);
-      },
-    ensureScrapeBrowserReady =
-      async function ensureScrapeBrowserReady(): Promise<boolean> {
-        if (!hasDesktopScrapeLauncher) {
-          return true;
-        }
-
-        if (scrapeBrowserReadyPromise.current) {
-          return scrapeBrowserReadyPromise.current;
-        }
-
-        // No stale-cache shortcut: a cached `available === true` can outlive the
-        // Chrome process (user closed the window), so every call re-probes via
-        // `refreshScrapeBrowserAvailability()` inside the shared promise below
-        // And relaunches when the endpoint is gone.
-        if (!desktopBridge) {
-          showScrapeToast(
-            "The desktop bridge is not available in this window.",
-          );
-          return false;
-        }
-
-        const browserOptions: ScrapeBrowserOpenOptions = {
+          return await scrapePreviewWithTimeout(url);
+        } catch (scrapeError) {
+          // The browser may have been closed between the readiness probe and
+          // The scrape (or the cached flag went stale). Relaunch once and
+          // Retry so a closed Chrome reopens instead of surfacing the raw
+          // CDP-unreachable error.
+          return recoverScrapeError(url, scrapeError, {
             clearScrapeBrowserPollTimer,
-            desktopBridge,
-            pollForScrapeBrowserAvailability,
-            refreshScrapeBrowserAvailability,
+            ensureScrapeBrowserReady,
+            hasDesktopScrapeLauncher,
             scrapeBrowserAvailable,
-            showScrapeToast,
-          },
-          readyPromise = readyScrapeBrowser(browserOptions).finally(() => {
-            scrapeBrowserReadyPromise.current = undefined;
+            scrapeBrowserReadyPromise,
           });
-
-        scrapeBrowserReadyPromise.current = readyPromise;
-
-        return readyPromise;
-      },
-    scrapePage = async function scrapePage(
-      url: string,
-    ): Promise<ScrapePreviewResult | undefined> {
-      const browserReady = await ensureScrapeBrowserReady();
-
-      if (!browserReady) {
-        return undefined;
-      }
-
-      try {
-        return await scrapePreviewWithTimeout(url);
-      } catch (scrapeError) {
-        // The browser may have been closed between the readiness probe and
-        // The scrape (or the cached flag went stale). Relaunch once and
-        // Retry so a closed Chrome reopens instead of surfacing the raw
-        // CDP-unreachable error.
-        return recoverScrapeError(url, scrapeError, {
-          clearScrapeBrowserPollTimer,
-          ensureScrapeBrowserReady,
-          hasDesktopScrapeLauncher,
-          scrapeBrowserAvailable,
-          scrapeBrowserReadyPromise,
-        });
-      }
-    },
-    applyScrapePlan = function applyScrapePlan(plan: ScrapePlan): void {
-      if (Object.keys(plan.mappedUpdates).length === 0) {
-        showScrapeToast(NO_FIELDS_MESSAGE);
-        return;
-      }
-
-      applyScrapePlanMetadata(plan, {
-        setPendingScrapedImages,
-        setScrapeDetails,
-      });
-
-      // The grading company is inferred from the URL. It stays in the form
-      // Update, but it alone is not evidence that the page yielded a field.
-      if (plan.pageFieldNames.length === 0) {
-        showScrapeToast(NO_FIELDS_MESSAGE);
-        return;
-      }
-
-      applyScrapePlanFields(plan, {
-        applyScrapedValues,
-        openScrapeConflictOverlay,
-        reportScrapeResult,
-        setScrapeProgress,
-      });
-    },
-    handleAutoPopulate = async function handleAutoPopulate(
-      url: string,
-    ): Promise<void> {
-      setScraping(true);
-      setScrapeToast(undefined);
-      resetScrapeResult();
-
-      try {
-        const result = await scrapePage(url.trim());
-
-        if (result) {
-          applyScrapePlan(
-            planScrapeResult({
-              currentForm: formRef.current,
-              result,
-              url: url.trim(),
-            }),
-          );
         }
-      } catch (error) {
-        showScrapeToast(autoPopulateErrorToast(error));
-      }
-      setScraping(false);
-    },
-    // Pure state reset so the note form can call it while adjusting state during
-    // Render for a new note; the form's load effect cleanup stops browser polls.
-    reset = function reset(): void {
-      setScraping(false);
-      setScrapeToast(undefined);
-      setScrapeDetails(undefined);
-      setScrapeConflicts([]);
-      setScrapeConflictSelections({});
-      setScrapeConflictOverlayOpen(false);
-      resetScrapeResult();
+      },
+      applyScrapePlan = function applyScrapePlan(plan: ScrapePlan): void {
+        if (Object.keys(plan.mappedUpdates).length === 0) {
+          showScrapeToast(NO_FIELDS_MESSAGE);
+          return;
+        }
+
+        applyScrapePlanMetadata(plan, {
+          setPendingScrapedImages,
+          setScrapeDetails,
+        });
+
+        // The grading company is inferred from the URL. It stays in the form
+        // Update, but it alone is not evidence that the page yielded a field.
+        if (plan.pageFieldNames.length === 0) {
+          showScrapeToast(NO_FIELDS_MESSAGE);
+          return;
+        }
+
+        applyScrapePlanFields(plan, {
+          applyScrapedValues,
+          openScrapeConflictOverlay,
+          reportScrapeResult,
+          setScrapeProgress,
+        });
+      },
+      handleAutoPopulate = async function handleAutoPopulate(
+        url: string,
+      ): Promise<void> {
+        setScraping(true);
+        setScrapeToast(undefined);
+        resetScrapeResult();
+
+        try {
+          const result = await scrapePage(url.trim());
+
+          if (result) {
+            applyScrapePlan(
+              planScrapeResult({
+                currentForm: formRef.current,
+                result,
+                url: url.trim(),
+              }),
+            );
+          }
+        } catch (error) {
+          showScrapeToast(autoPopulateErrorToast(error));
+        }
+        setScraping(false);
+      },
+      // Pure state reset so the note form can call it while adjusting state during
+      // Render for a new note; the form's load effect cleanup stops browser polls.
+      reset = function reset(): void {
+        setScraping(false);
+        setScrapeToast(undefined);
+        setScrapeDetails(undefined);
+        setScrapeConflicts([]);
+        setScrapeConflictSelections({});
+        setScrapeConflictOverlayOpen(false);
+        resetScrapeResult();
+      };
+
+    {
+      const probeScrapeBrowser = useEffectEvent(() => {
+        void refreshScrapeBrowserAvailability();
+      });
+
+      useEffect(() => {
+        probeScrapeBrowser();
+      }, []);
+    }
+
+    useEffect(
+      () => () => {
+        if (scrapeToastTimer.current) {
+          clearTimeout(scrapeToastTimer.current);
+        }
+        clearScrapeBrowserPollTimer();
+      },
+      [],
+    );
+
+    return {
+      cancelPendingBrowser: clearScrapeBrowserPollTimer,
+      closeScrapeConflictOverlay,
+      handleApplyScrapeConflictSelections,
+      handleAutoPopulate,
+      handleCancelScrapeConflicts,
+      handleFieldEdited,
+      handleKeepAllScrapedConflictsCurrent,
+      handleScrapeConflictSelection,
+      handleUndoScrape,
+      handleUseAllScrapedConflicts,
+      reset,
+      scrapeConflictOverlayOpen,
+      scrapeConflictSelections,
+      scrapeConflicts,
+      scrapeDetails,
+      scrapeProgress,
+      scrapeSummary,
+      scrapeToast,
+      scrapeUndo,
+      scrapedCount: Object.keys(scrapeUndo ?? {}).length,
+      scrapedFieldSource,
+      scraping,
+      setScrapeDetails,
     };
-
-  {
-    const probeScrapeBrowser = useEffectEvent(() => {
-      void refreshScrapeBrowserAvailability();
-    });
-
-    useEffect(() => {
-      probeScrapeBrowser();
-    }, []);
-  }
-
-  useEffect(
-    () => () => {
-      if (scrapeToastTimer.current) {
-        clearTimeout(scrapeToastTimer.current);
-      }
-      clearScrapeBrowserPollTimer();
-    },
-    [],
-  );
-
-  return {
-    cancelPendingBrowser: clearScrapeBrowserPollTimer,
-    closeScrapeConflictOverlay,
-    handleApplyScrapeConflictSelections,
-    handleAutoPopulate,
-    handleCancelScrapeConflicts,
-    handleFieldEdited,
-    handleKeepAllScrapedConflictsCurrent,
-    handleScrapeConflictSelection,
-    handleUndoScrape,
-    handleUseAllScrapedConflicts,
-    reset,
-    scrapeConflictOverlayOpen,
-    scrapeConflictSelections,
-    scrapeConflicts,
-    scrapeDetails,
-    scrapeProgress,
-    scrapeSummary,
-    scrapeToast,
-    scrapeUndo,
-    scrapedCount: Object.keys(scrapeUndo ?? {}).length,
-    scrapedFieldSource,
-    scraping,
-    setScrapeDetails,
   };
-};
 
 interface UseNoteScrapeOptions {
   formRef: MutableRefObject<NoteFormState>;

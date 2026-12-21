@@ -9,16 +9,15 @@ import tableColumnsModule from "./table-columns";
 import tableFiltersModule from "./table-filters";
 import textValue from "./text";
 
-let { makeCondition, parseFilterInput } = tableFiltersModule,
-  { noteEditorHash, parseNoteEditorHash } = routesModule,
-  { parseConditionsParam, serializeConditions } = noteViewModule,
-  { slideshowFilterKeys, validSortKeys } = tableColumnsModule;
-
 // The Table screen's URL: what the hash names, and how a route becomes a hash
 // Again. Parsing and building live together so a link the screen writes always
 // Reads back to the route it came from.
 
-const PREVIEW_KIND_SEGMENT_INDEX = 3,
+const { makeCondition, parseFilterInput } = tableFiltersModule,
+  { noteEditorHash, parseNoteEditorHash } = routesModule,
+  { parseConditionsParam, serializeConditions } = noteViewModule,
+  { slideshowFilterKeys, validSortKeys } = tableColumnsModule,
+  PREVIEW_KIND_SEGMENT_INDEX = 3,
   // The two sides a preview can show, in walk order.
   previewKinds = ["front", "back"] as const,
   validPreviewKinds = new Set<string>(previewKinds),

@@ -9,23 +9,6 @@ import fixturesModule from "../support/fixtures";
 import runWithSetupModule from "../support/run-with-setup";
 import userEvent from "@testing-library/user-event";
 
-let { createNote, getNote, getNotes, getTags, reorderNotes, updateNote } =
-    apiModule,
-  { makeNote } = fixturesModule,
-  setupTest = function setupTest(): void {
-    vi.clearAllMocks();
-    vi.mocked(getNote).mockResolvedValue({ note: notePayload() });
-    vi.mocked(getNotes).mockResolvedValue({ notes: [] });
-    vi.mocked(getTags).mockResolvedValue({ tags: [] });
-    vi.mocked(reorderNotes).mockResolvedValue({ notes: [] });
-    vi.mocked(createNote).mockImplementation(async (payload) => ({
-      note: notePayload({ ...payload, id: 2, tags: [] }),
-    }));
-    vi.mocked(updateNote).mockImplementation(async (_id, payload) => ({
-      note: notePayload({ ...payload, id: 1, tags: [] }),
-    }));
-  };
-
 vi.mock("../../src/lib/api", () => ({
   default: {
     createNote: vi.fn(),
@@ -45,7 +28,23 @@ vi.mock("../../src/lib/collections", () => ({
   },
 }));
 
-const notePayload = function notePayload(overrides: Partial<Note> = {}): Note {
+const { createNote, getNote, getNotes, getTags, reorderNotes, updateNote } =
+    apiModule,
+  { makeNote } = fixturesModule,
+  setupTest = function setupTest(): void {
+    vi.clearAllMocks();
+    vi.mocked(getNote).mockResolvedValue({ note: notePayload() });
+    vi.mocked(getNotes).mockResolvedValue({ notes: [] });
+    vi.mocked(getTags).mockResolvedValue({ tags: [] });
+    vi.mocked(reorderNotes).mockResolvedValue({ notes: [] });
+    vi.mocked(createNote).mockImplementation(async (payload) => ({
+      note: notePayload({ ...payload, id: 2, tags: [] }),
+    }));
+    vi.mocked(updateNote).mockImplementation(async (_id, payload) => ({
+      note: notePayload({ ...payload, id: 1, tags: [] }),
+    }));
+  },
+  notePayload = function notePayload(overrides: Partial<Note> = {}): Note {
     return makeNote({ denomination: "5 Lei", id: 1, ...overrides });
   },
   renderForm = function renderForm(

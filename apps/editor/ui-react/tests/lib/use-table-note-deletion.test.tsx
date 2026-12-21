@@ -5,8 +5,6 @@ import fixturesModule from "../support/fixtures";
 import runWithSetupModule from "../support/run-with-setup";
 import useTableNoteDeletion from "../../src/lib/use-table-note-deletion";
 
-let { makeImage, makeNote } = fixturesModule;
-
 const { api, DEFERRED_ROW_FOCUS_NOTE_ID } = vi.hoisted(() => ({
   DEFERRED_ROW_FOCUS_NOTE_ID: 5,
   api: {
@@ -17,7 +15,8 @@ const { api, DEFERRED_ROW_FOCUS_NOTE_ID } = vi.hoisted(() => ({
 vi.mock("../../src/lib/api", () => ({ default: api }));
 
 {
-  const note = makeNote({
+  const { makeImage, makeNote } = fixturesModule,
+    note = makeNote({
       id: 1,
       images: [
         makeImage({
@@ -38,9 +37,8 @@ vi.mock("../../src/lib/api", () => ({ default: api }));
       });
       vi.clearAllMocks();
       api.deleteNote.mockResolvedValue({ note });
-    };
-
-  let setup = function setup(overrides: Record<string, unknown> = {}) {
+    },
+    setup = function setup(overrides: Record<string, unknown> = {}) {
       const options = {
         collectionId: 1,
         deferredRowFocusNoteIdRef: {

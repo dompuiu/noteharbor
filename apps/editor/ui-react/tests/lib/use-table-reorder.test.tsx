@@ -5,8 +5,6 @@ import fixturesModule from "../support/fixtures";
 import runWithSetupModule from "../support/run-with-setup";
 import useTableReorder from "../../src/lib/use-table-reorder";
 
-let { makeNote } = fixturesModule;
-
 const { api, MISSING_NOTE_ID, LAST_NOTE_ID, REORDER_SAVE_DEBOUNCE_MS } =
   vi.hoisted(() => ({
     LAST_NOTE_ID: 3,
@@ -24,7 +22,8 @@ vi.mock("../../src/lib/api", () => ({
 }));
 
 {
-  const notes = function notes() {
+  const { makeNote } = fixturesModule,
+    notes = function notes() {
       return [
         makeNote({ display_order: 1, id: 1 }),
         makeNote({ display_order: 2, id: 2 }),

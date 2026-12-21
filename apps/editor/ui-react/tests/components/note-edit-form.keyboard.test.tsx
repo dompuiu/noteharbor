@@ -60,9 +60,8 @@ const CARET_POSITION = 3,
       await screen.findByLabelText<HTMLInputElement>("Denomination");
     await waitFor(() => expect(denomination).toHaveFocus());
     return denomination;
-  };
-
-let pressPlainArrowKeys = async function pressPlainArrowKeys(
+  },
+  pressPlainArrowKeys = async function pressPlainArrowKeys(
     user: UserEvent,
   ): Promise<void> {
     await user.keyboard("{ArrowRight}");

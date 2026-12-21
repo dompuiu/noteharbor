@@ -9,7 +9,11 @@ interface ImportArchivePanelProps {
   transfer: ArchiveImportController;
 }
 
-let { ArchiveGlyph, ImportGlyph } = archiveGlyphsModule,
+// The import card: the mode choice, the drop zone and the archive picker.
+// `busy` is the server's own operation state, which freezes every control;
+// The panel's own `submittingArchive` freezes the same controls during the
+// Upload.
+const { ArchiveGlyph, ImportGlyph } = archiveGlyphsModule,
   { formatFileSize } = archiveFilesModule,
   resolveDropzoneClassName = function resolveDropzoneClassName(
     archiveDropActive: boolean,
@@ -219,56 +223,51 @@ let { ArchiveGlyph, ImportGlyph } = archiveGlyphsModule,
         />
       </div>
     );
+  },
+  ImportArchivePanel = function ImportArchivePanel({
+    busy,
+    transfer,
+  }: ImportArchivePanelProps) {
+    const {
+        archiveSource,
+        importMode,
+        setImportMode,
+        submitImport,
+        submittingArchive,
+      } = transfer,
+      frozen = busy || submittingArchive;
+
+    return (
+      <form className="import-card" onSubmit={submitImport}>
+        <ImportCardHeader />
+
+        <ImportModeField
+          frozen={frozen}
+          importMode={importMode}
+          setImportMode={setImportMode}
+        />
+
+        <div className="field-block">
+          <span>Archive file</span>
+          <ImportDropzone transfer={transfer} />
+          <ImportActions busy={busy} transfer={transfer} />
+        </div>
+
+        <div className="import-card-footer">
+          <p className="import-footnote">
+            If the import fails, nothing changes. The archive is checked before
+            it is applied.
+          </p>
+          <button
+            className="button button-primary"
+            disabled={submittingArchive || busy || !archiveSource}
+            type="submit"
+          >
+            Import archive
+          </button>
+        </div>
+      </form>
+    );
   };
-
-// The import card: the mode choice, the drop zone and the archive picker.
-// `busy` is the server's own operation state, which freezes every control;
-// The panel's own `submittingArchive` freezes the same controls during the
-// Upload.
-const ImportArchivePanel = function ImportArchivePanel({
-  busy,
-  transfer,
-}: ImportArchivePanelProps) {
-  const {
-      archiveSource,
-      importMode,
-      setImportMode,
-      submitImport,
-      submittingArchive,
-    } = transfer,
-    frozen = busy || submittingArchive;
-
-  return (
-    <form className="import-card" onSubmit={submitImport}>
-      <ImportCardHeader />
-
-      <ImportModeField
-        frozen={frozen}
-        importMode={importMode}
-        setImportMode={setImportMode}
-      />
-
-      <div className="field-block">
-        <span>Archive file</span>
-        <ImportDropzone transfer={transfer} />
-        <ImportActions busy={busy} transfer={transfer} />
-      </div>
-
-      <div className="import-card-footer">
-        <p className="import-footnote">
-          If the import fails, nothing changes. The archive is checked before it
-          is applied.
-        </p>
-        <button
-          className="button button-primary"
-          disabled={submittingArchive || busy || !archiveSource}
-          type="submit"
-        >
-          Import archive
-        </button>
-      </div>
-    </form>
-  );
-};
 
 export default ImportArchivePanel;

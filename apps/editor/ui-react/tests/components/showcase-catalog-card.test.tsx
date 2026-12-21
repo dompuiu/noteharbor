@@ -110,9 +110,8 @@ const NOTE_NODE_ID = 20,
       });
 
     return { card, cell, footer };
-  };
-
-let registerFaceFlipSetupTests = function registerFaceFlipSetupTests() {
+  },
+  registerFaceFlipSetupTests = function registerFaceFlipSetupTests() {
     test("hover reveals the flip control but keeps the front", () => {
       expect.hasAssertions();
 

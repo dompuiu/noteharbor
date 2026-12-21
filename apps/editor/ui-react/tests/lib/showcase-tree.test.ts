@@ -3,7 +3,7 @@ import type { ShowcaseNode } from "../../src/types/domain";
 import fixturesModule from "../support/fixtures";
 import showcaseTreeModule from "../../src/lib/showcase-tree";
 
-let {
+const {
     appendChildren,
     appendPositionFor,
     applyChildOrder,
@@ -33,9 +33,8 @@ let {
     updateNodeTree,
     visibleChildNodes,
   } = showcaseTreeModule,
-  { makeCatalogEntry, makeNote, makeShowcaseNode } = fixturesModule;
-
-const NOTE_ID = 3,
+  { makeCatalogEntry, makeNote, makeShowcaseNode } = fixturesModule,
+  NOTE_ID = 3,
   SEEN_NOTE_ID = 4,
   ADDITIONAL_OWNED_NOTE_ID = 5,
   APPENDED_NOTE_ID = 6,

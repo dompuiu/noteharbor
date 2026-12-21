@@ -10,7 +10,7 @@ import filterBarModule from "../support/filter-bar";
 import fixturesModule from "../support/fixtures";
 import runWithSetupModule from "../support/run-with-setup";
 
-let { chooseFilterField, filterFieldButton } = filterBarModule,
+const { chooseFilterField, filterFieldButton } = filterBarModule,
   { makeCollection, makeNote } = fixturesModule,
   { getNotes, reorderNotes } = apiModule,
   setupTest = function setupTest(): void {
@@ -29,9 +29,8 @@ let { chooseFilterField, filterFieldButton } = filterBarModule,
       y: 0,
     });
     vi.mocked(getNotes).mockResolvedValue({ notes: collectionNotes });
-  };
-
-const note = function note(id: number, overrides: Partial<Note> = {}): Note {
+  },
+  note = function note(id: number, overrides: Partial<Note> = {}): Note {
     return makeNote({
       denomination: `NOTE-${id}`,
       display_order: id,
@@ -420,7 +419,7 @@ describe("notes table chrome", () => {
       expect.hasAssertions();
 
       await runWithSetupModule(setupTest, async () => {
-        let user = userEvent.setup(),
+        const user = userEvent.setup(),
           { container } = renderTable();
 
         await screen.findByText("AAAA");
@@ -428,16 +427,18 @@ describe("notes table chrome", () => {
 
         await screen.findByText("No notes match the active filters.");
 
-        const keys = requireElement(
-          container.querySelector<HTMLElement>(".table-footer-keys"),
-          "footer keys",
-        );
+        {
+          const keys = requireElement(
+            container.querySelector<HTMLElement>(".table-footer-keys"),
+            "footer keys",
+          );
 
-        // No rows means no arrow targets, so the hint keeps the one key that can
-        // Still do something.
-        expect(keys.textContent).not.toContain("to browse");
-        expect(keys.textContent).toContain("shortcuts");
-        expect(within(keys).getByText("?")).toBeInTheDocument();
+          // No rows means no arrow targets, so the hint keeps the one key that can
+          // Still do something.
+          expect(keys.textContent).not.toContain("to browse");
+          expect(keys.textContent).toContain("shortcuts");
+          expect(within(keys).getByText("?")).toBeInTheDocument();
+        }
       });
     });
 
@@ -523,14 +524,16 @@ describe("notes table chrome", () => {
       renderTable();
 
       await screen.findByText("AAAA");
-      let user = userEvent.setup();
+      const user = userEvent.setup();
 
       await filterTableBy(user, "Denomination", "AAAA");
 
-      const reset = await screen.findByRole("button", { name: "Reset view" }),
-        columns = screen.getByRole("button", { name: "Columns" });
+      {
+        const reset = await screen.findByRole("button", { name: "Reset view" }),
+          columns = screen.getByRole("button", { name: "Columns" });
 
-      assertResetViewPlacement(reset, columns);
+        assertResetViewPlacement(reset, columns);
+      }
     });
   });
 
@@ -596,15 +599,17 @@ describe("notes table chrome", () => {
         renderTable();
 
         await screen.findByText("AAAA");
-        let user = userEvent.setup();
+        const user = userEvent.setup();
         await user.keyboard("?");
 
-        const dialog = await screen.findByRole("dialog", {
-          name: "Keyboard shortcuts",
-        });
+        {
+          const dialog = await screen.findByRole("dialog", {
+            name: "Keyboard shortcuts",
+          });
 
-        assertShortcutDialogContent(dialog);
-        assertShortcutDialogColumns(dialog);
+          assertShortcutDialogContent(dialog);
+          assertShortcutDialogColumns(dialog);
+        }
       });
     });
 
@@ -707,7 +712,7 @@ describe("notes table chrome", () => {
       expect.hasAssertions();
 
       await runWithSetupModule(setupTest, async () => {
-        let resolveSave = deferReorderSave(),
+        const resolveSave = deferReorderSave(),
           { container } = renderTable(),
           handle = await screen.findByLabelText("Reorder AAAA"),
           targetRow = rowFor(container, "CCCC");
@@ -721,27 +726,31 @@ describe("notes table chrome", () => {
         // The rail stays painted for the length of the save: the grips are still
         // On screen, they have only stopped accepting a drop. Unmounting them here
         // Would blank the reorder rail on every reorder.
-        const handles = container.querySelectorAll(".drag-handle");
+        {
+          const handles = container.querySelectorAll(".drag-handle");
 
-        expect(handles).toHaveLength(collectionNotes.length);
+          expect(handles).toHaveLength(collectionNotes.length);
 
-        handles.forEach((grip) => {
-          expect(grip).toHaveAttribute("draggable", "false");
-        });
+          handles.forEach((grip) => {
+            expect(grip).toHaveAttribute("draggable", "false");
+          });
 
-        await act(async () => {
-          resolveSave({ notes: collectionNotes });
-        });
+          await act(async () => {
+            resolveSave({ notes: collectionNotes });
+          });
 
-        await waitFor(() => {
+          await waitFor(() => {
+            expect(
+              screen.queryByText("Saving manual order..."),
+            ).not.toBeInTheDocument();
+          });
+
           expect(
-            screen.queryByText("Saving manual order..."),
-          ).not.toBeInTheDocument();
-        });
-
-        expect(
-          screen.getByText(/Drag the handle or press Alt\+Up\/Down to reorder/),
-        ).toBeInTheDocument();
+            screen.getByText(
+              /Drag the handle or press Alt\+Up\/Down to reorder/,
+            ),
+          ).toBeInTheDocument();
+        }
       });
     });
 
@@ -749,27 +758,29 @@ describe("notes table chrome", () => {
       expect.hasAssertions();
 
       await runWithSetupModule(setupTest, async () => {
-        let resolveNotes = deferNotesLoad();
+        const resolveNotes = deferNotesLoad();
         renderTable();
 
         // The table's own shape is on screen from the first frame: the card holds
         // The loading body, the heading above it names the collection, and the
         // Controls that need rows stay off.
-        const card = requireElement(
-          document.querySelector<HTMLElement>(".table-shell.table-loading"),
-          "loading table shell",
-        );
+        {
+          const card = requireElement(
+            document.querySelector<HTMLElement>(".table-shell.table-loading"),
+            "loading table shell",
+          );
 
-        assertLoadingTableChrome(card);
-        assertLoadingTableFooterHidden();
+          assertLoadingTableChrome(card);
+          assertLoadingTableFooterHidden();
 
-        await act(async () => {
-          resolveNotes({ notes: collectionNotes });
-        });
+          await act(async () => {
+            resolveNotes({ notes: collectionNotes });
+          });
 
-        await expect(screen.findByText("AAAA")).resolves.toBeInTheDocument();
-        expect(document.querySelector(".table-loading")).toBeNull();
-        expect(document.querySelector(".table-shell")).not.toBeNull();
+          await expect(screen.findByText("AAAA")).resolves.toBeInTheDocument();
+          expect(document.querySelector(".table-loading")).toBeNull();
+          expect(document.querySelector(".table-shell")).not.toBeNull();
+        }
       });
     });
 

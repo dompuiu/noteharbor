@@ -17,10 +17,19 @@ import filterBarModule from "../support/filter-bar";
 import fixturesModule from "../support/fixtures";
 import runWithSetupModule from "../support/run-with-setup";
 
-let { makeCollection, makeNote } = fixturesModule,
+let getBoundingClientRectSpy: MockInstance<(this: HTMLElement) => DOMRect>;
+
+vi.mock("../../src/lib/api", () => ({
+  default: {
+    deleteNote: vi.fn(),
+    getNotes: vi.fn(),
+    reorderNotes: vi.fn(),
+  },
+}));
+
+const { makeCollection, makeNote } = fixturesModule,
   { chooseFilterField } = filterBarModule,
   { deleteNote, getNotes, reorderNotes } = apiModule,
-  getBoundingClientRectSpy: MockInstance<(this: HTMLElement) => DOMRect>,
   setupTest = function setupTest(): void {
     vi.clearAllMocks();
     localStorage.clear();
@@ -42,17 +51,8 @@ let { makeCollection, makeNote } = fixturesModule,
       notes: sampleNotes(),
     });
     vi.mocked(reorderNotes).mockResolvedValue({ notes: [] });
-  };
-
-vi.mock("../../src/lib/api", () => ({
-  default: {
-    deleteNote: vi.fn(),
-    getNotes: vi.fn(),
-    reorderNotes: vi.fn(),
   },
-}));
-
-const ROW_HEIGHT = 43,
+  ROW_HEIGHT = 43,
   THIRD_NOTE_ID = 3,
   FOURTH_NOTE_ID = 4,
   FIFTH_NOTE_ID = 5,

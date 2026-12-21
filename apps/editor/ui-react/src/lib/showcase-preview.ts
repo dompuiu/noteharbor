@@ -10,10 +10,6 @@ import showcaseNoteLabelsModule from "./showcase-note-labels";
 import showcaseTreeModule from "./showcase-tree";
 import textValue from "./text";
 
-let { countNoteNodes, findNodeById, findNodeIdPath } = showcaseTreeModule,
-  { pickNoteImage } = showcaseImagesModule,
-  { showcaseNoteDisplayParts } = showcaseNoteLabelsModule;
-
 interface ShowcasePreviewNote {
   nodeId: number;
   note: Note;
@@ -32,30 +28,34 @@ interface ShowcasePreviewItem {
 }
 
 // Depth-first visible notes. Returns [{ nodeId, note }] in display order.
-const collectShowcasePreviewNotes = function collectShowcasePreviewNotes(
+const { countNoteNodes, findNodeById, findNodeIdPath } = showcaseTreeModule,
+  { pickNoteImage } = showcaseImagesModule,
+  { showcaseNoteDisplayParts } = showcaseNoteLabelsModule,
+  collectShowcasePreviewNotes = function collectShowcasePreviewNotes(
     nodes: ShowcaseNode[] | undefined,
   ): ShowcasePreviewNote[] {
-    const out: ShowcasePreviewNote[] = [];
-
-    let walk = function walk(list: ShowcaseNode[] | undefined) {
-      for (const node of list ?? []) {
-        if (node.node_type === "note") {
-          if (node.note) {
-            out.push({ nodeId: node.id, note: node.note });
+    const out: ShowcasePreviewNote[] = [],
+      walk = function walk(list: ShowcaseNode[] | undefined) {
+        for (const node of list ?? []) {
+          if (node.node_type === "note") {
+            if (node.note) {
+              out.push({ nodeId: node.id, note: node.note });
+            }
+            continue;
           }
-          continue;
-        }
 
-        if (!(node.node_type === "grouping" || node.node_type === "category")) {
-          continue;
-        }
+          if (!(
+            node.node_type === "grouping" || node.node_type === "category"
+          )) {
+            continue;
+          }
 
-        if (countNoteNodes([node]) === 0) {
-          continue;
+          if (countNoteNodes([node]) === 0) {
+            continue;
+          }
+          walk(node.children);
         }
-        walk(node.children);
-      }
-    };
+      };
 
     walk(nodes);
     return out;

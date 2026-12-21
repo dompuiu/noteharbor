@@ -753,14 +753,6 @@
       "rules": {
         "import/no-named-export": "off"
       }
-    },
-    {
-      // Function expressions and mixed export groups use let so one-var and
-      // React Compiler both stay happy; those bindings are never reassigned.
-      "files": ["apps/editor/ui-react/src/**", "apps/editor/ui-react/tests/**"],
-      "rules": {
-        "prefer-const": "off"
-      }
     }
   ],
   "env": {

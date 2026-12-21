@@ -32,7 +32,10 @@ interface TitleRowProps {
   onStartRename: () => void;
 }
 
-let saveLabel = function saveLabel(savingName: boolean): string {
+// The Showcase title. The title becomes a field while renaming, matching the
+// Collection table header: Rename in the actions menu opens it, Save/Cancel
+// Close it.
+const saveLabel = function saveLabel(savingName: boolean): string {
     if (savingName) {
       return "Saving…";
     }
@@ -74,81 +77,77 @@ let saveLabel = function saveLabel(savingName: boolean): string {
         )}
       </div>
     );
-  };
+  },
+  ShowcaseScreenHeader = function ShowcaseScreenHeader({
+    actionItems,
+    nameDraft,
+    nameError,
+    nameFieldRef,
+    nameTitleButtonRef,
+    renamingName,
+    savingName,
+    showcase,
+    showcaseName,
+    onCancelRename,
+    onDraftChange,
+    onNameKeyDown,
+    onStartRename,
+    onSubmitName,
+  }: ShowcaseScreenHeaderProps) {
+    let content;
+    if (renamingName) {
+      content = (
+        <form className="collection-rename-form" onSubmit={onSubmitName}>
+          <input
+            aria-label="Showcase name"
+            className="showcase-name-field"
+            disabled={savingName}
+            onChange={(event) => onDraftChange(event.target.value)}
+            onKeyDown={onNameKeyDown}
+            ref={nameFieldRef}
+            value={nameDraft}
+          />
+          <button
+            className="button button-primary"
+            disabled={savingName}
+            title="Save (Enter)"
+            type="submit"
+          >
+            {saveLabel(savingName)}
+          </button>
+          <button
+            className="button"
+            disabled={savingName}
+            onClick={onCancelRename}
+            title="Cancel (Esc)"
+            type="button"
+          >
+            Cancel
+          </button>
+        </form>
+      );
+    } else {
+      content = renderTitleRow({
+        actionItems,
+        nameTitleButtonRef,
+        onStartRename,
+        showcase,
+        showcaseName,
+      });
+    }
 
-// The Showcase title. The title becomes a field while renaming, matching the
-// Collection table header: Rename in the actions menu opens it, Save/Cancel
-// Close it.
-const ShowcaseScreenHeader = function ShowcaseScreenHeader({
-  actionItems,
-  nameDraft,
-  nameError,
-  nameFieldRef,
-  nameTitleButtonRef,
-  renamingName,
-  savingName,
-  showcase,
-  showcaseName,
-  onCancelRename,
-  onDraftChange,
-  onNameKeyDown,
-  onStartRename,
-  onSubmitName,
-}: ShowcaseScreenHeaderProps) {
-  let content;
-  if (renamingName) {
-    content = (
-      <form className="collection-rename-form" onSubmit={onSubmitName}>
-        <input
-          aria-label="Showcase name"
-          className="showcase-name-field"
-          disabled={savingName}
-          onChange={(event) => onDraftChange(event.target.value)}
-          onKeyDown={onNameKeyDown}
-          ref={nameFieldRef}
-          value={nameDraft}
-        />
-        <button
-          className="button button-primary"
-          disabled={savingName}
-          title="Save (Enter)"
-          type="submit"
-        >
-          {saveLabel(savingName)}
-        </button>
-        <button
-          className="button"
-          disabled={savingName}
-          onClick={onCancelRename}
-          title="Cancel (Esc)"
-          type="button"
-        >
-          Cancel
-        </button>
-      </form>
-    );
-  } else {
-    content = renderTitleRow({
-      actionItems,
-      nameTitleButtonRef,
-      onStartRename,
-      showcase,
-      showcaseName,
-    });
-  }
-
-  return (
-    <div className="panel-heading">
-      <div className="panel-heading-copy">
-        {content}
-        {Boolean(nameError) && (
-          <p className="error-text" role="alert">
-            {nameError}
-          </p>
-        )}
+    return (
+      <div className="panel-heading">
+        <div className="panel-heading-copy">
+          {content}
+          {Boolean(nameError) && (
+            <p className="error-text" role="alert">
+              {nameError}
+            </p>
+          )}
+        </div>
       </div>
-    </div>
-  );
-};
+    );
+  };
 
 export default ShowcaseScreenHeader;

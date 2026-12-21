@@ -35,7 +35,10 @@ interface NamedRecordRowProps<T extends NamedRecord> {
   registerRow: (element: HTMLTableRowElement | null) => void;
 }
 
-let modifierClass = function modifierClass(
+/* One saved record: its drag grip when the caller allows reordering, the name
+   (or the field that edits it), the caller's extra columns, the default star,
+   and the rename/delete pair. The table owns the state and passes it down. */
+const modifierClass = function modifierClass(
     active: boolean,
     modifier: string,
   ): string {
@@ -192,87 +195,83 @@ let modifierClass = function modifierClass(
         <DragHandleDots />
       </button>
     );
+  },
+  NamedRecordRow = function NamedRecordRow<T extends NamedRecord>(
+    props: NamedRecordRowProps<T>,
+  ) {
+    const {
+        canReorder,
+        extraColumns,
+        isBusy,
+        isDragging,
+        isEditing,
+        isFocused,
+        onDragEnd,
+        onDragLeave,
+        onDragOver,
+        onDragStart,
+        onDrop,
+        onFocus,
+        onMouseDown,
+        onMouseUp,
+        onRowBlur,
+        onRowKeyDown,
+        onSetDefault,
+        record,
+        registerRow,
+      } = props,
+      focusedClass = modifierClass(isFocused, "named-record-row--focused"),
+      editingClass = modifierClass(isEditing, "named-record-row--editing"),
+      draggingClass = modifierClass(isDragging, "named-record-row--dragging"),
+      starClass = modifierClass(record.isDefault, "named-record-star--on"),
+      content = recordNameContent(props),
+      starLabel = recordStarLabel(record),
+      starContent = recordStarContent(record),
+      actionContent = recordActionContent(props);
+    return (
+      <tr
+        className={`named-record-row${focusedClass}${editingClass}${draggingClass}`}
+        onBlur={onRowBlur}
+        onDragLeave={onDragLeave}
+        onDragOver={onDragOver}
+        onDrop={onDrop}
+        onFocus={onFocus}
+        onKeyDown={onRowKeyDown}
+        onMouseDown={onMouseDown}
+        onMouseUp={onMouseUp}
+        ref={registerRow}
+        tabIndex={0}
+      >
+        {Boolean(canReorder) && (
+          <td className="named-records-drag-cell">
+            <DragHandleButton
+              onDragEnd={onDragEnd}
+              onDragStart={onDragStart}
+              recordName={record.name}
+            />
+          </td>
+        )}
+        <td className="named-records-name-cell">{content}</td>
+        {extraColumns.map((column) => (
+          <td className={column.className} key={column.key}>
+            {column.render(record)}
+          </td>
+        ))}
+        <td className="named-records-default-cell">
+          <button
+            aria-label={starLabel}
+            aria-pressed={record.isDefault}
+            className={`named-record-star${starClass}`}
+            disabled={record.isDefault || isBusy}
+            onClick={onSetDefault}
+            type="button"
+          >
+            {starContent}
+          </button>
+        </td>
+        <td className="named-records-actions-cell">{actionContent}</td>
+      </tr>
+    );
   };
-
-/* One saved record: its drag grip when the caller allows reordering, the name
-   (or the field that edits it), the caller's extra columns, the default star,
-   and the rename/delete pair. The table owns the state and passes it down. */
-const NamedRecordRow = function NamedRecordRow<T extends NamedRecord>(
-  props: NamedRecordRowProps<T>,
-) {
-  const {
-      canReorder,
-      extraColumns,
-      isBusy,
-      isDragging,
-      isEditing,
-      isFocused,
-      onDragEnd,
-      onDragLeave,
-      onDragOver,
-      onDragStart,
-      onDrop,
-      onFocus,
-      onMouseDown,
-      onMouseUp,
-      onRowBlur,
-      onRowKeyDown,
-      onSetDefault,
-      record,
-      registerRow,
-    } = props,
-    focusedClass = modifierClass(isFocused, "named-record-row--focused"),
-    editingClass = modifierClass(isEditing, "named-record-row--editing"),
-    draggingClass = modifierClass(isDragging, "named-record-row--dragging"),
-    starClass = modifierClass(record.isDefault, "named-record-star--on"),
-    content = recordNameContent(props),
-    starLabel = recordStarLabel(record),
-    starContent = recordStarContent(record),
-    actionContent = recordActionContent(props);
-  return (
-    <tr
-      className={`named-record-row${focusedClass}${editingClass}${draggingClass}`}
-      onBlur={onRowBlur}
-      onDragLeave={onDragLeave}
-      onDragOver={onDragOver}
-      onDrop={onDrop}
-      onFocus={onFocus}
-      onKeyDown={onRowKeyDown}
-      onMouseDown={onMouseDown}
-      onMouseUp={onMouseUp}
-      ref={registerRow}
-      tabIndex={0}
-    >
-      {Boolean(canReorder) && (
-        <td className="named-records-drag-cell">
-          <DragHandleButton
-            onDragEnd={onDragEnd}
-            onDragStart={onDragStart}
-            recordName={record.name}
-          />
-        </td>
-      )}
-      <td className="named-records-name-cell">{content}</td>
-      {extraColumns.map((column) => (
-        <td className={column.className} key={column.key}>
-          {column.render(record)}
-        </td>
-      ))}
-      <td className="named-records-default-cell">
-        <button
-          aria-label={starLabel}
-          aria-pressed={record.isDefault}
-          className={`named-record-star${starClass}`}
-          disabled={record.isDefault || isBusy}
-          onClick={onSetDefault}
-          type="button"
-        >
-          {starContent}
-        </button>
-      </td>
-      <td className="named-records-actions-cell">{actionContent}</td>
-    </tr>
-  );
-};
 
 export default NamedRecordRow;

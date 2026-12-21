@@ -94,11 +94,8 @@ const DEFAULT_ROW_HEIGHT = 40,
     registerCleanup(() => {
       document.body.replaceChildren();
     });
-  };
-
-type NamedDragSetup = ReturnType<typeof setup>;
-
-let beginRowDragPreview = function beginRowDragPreview(
+  },
+  beginRowDragPreview = function beginRowDragPreview(
     result: NamedDragSetup["result"],
     event: ReturnType<typeof dragEvent>,
   ): void {
@@ -165,11 +162,13 @@ let beginRowDragPreview = function beginRowDragPreview(
       result.current.handleBodyDrop(bodyEvent as never);
       await Promise.resolve();
     });
-    let { preventDefault } = bodyEvent as unknown as {
-      preventDefault: ReturnType<typeof vi.fn>;
-    };
+    {
+      const { preventDefault } = bodyEvent as unknown as {
+        preventDefault: ReturnType<typeof vi.fn>;
+      };
 
-    expect(preventDefault).toHaveBeenCalled();
+      expect(preventDefault).toHaveBeenCalled();
+    }
   },
   dropOnSecondRow = async function dropOnSecondRow(
     result: NamedDragSetup["result"],
@@ -182,6 +181,8 @@ let beginRowDragPreview = function beginRowDragPreview(
       await Promise.resolve();
     });
   };
+
+type NamedDragSetup = ReturnType<typeof setup>;
 
 describe("useNamedRecordsDrag", () => {
   test("ignores drag-over handlers before a drag and for missing rows", async () => {

@@ -95,7 +95,12 @@ interface TableContentsProps extends TableSurfaceProps {
   headerContext: TableHeaderContext;
 }
 
-let tableViewportRole = function tableViewportRole(
+// The table card's viewport: the optional find bar floating over the rows,
+// The single scroller that owns both axes, the sticky header, the virtualized
+// Body, and the custom vertical scrollbar. Every screen that paints the notes
+// Table uses this one composition, so a column, a header cell or a scroll
+// Affordance can never drift between screens.
+const tableViewportRole = function tableViewportRole(
     ariaLabel: string | undefined,
   ): "region" | undefined {
     if (ariaLabel) {
@@ -389,83 +394,77 @@ let tableViewportRole = function tableViewportRole(
         </table>
       </div>
     );
-  };
+  },
+  TableSurface = function TableSurface(surfaceProps: TableSurfaceProps) {
+    const {
+        allVisibleSelected,
+        ariaLabel,
+        bulkBarOpen = false,
+        emptyView,
+        findBar,
+        loading,
+        onFirstRow,
+        onLastRow,
+        onPage,
+        onScroll,
+        onVisibleChange,
+        rowCount,
+        rowHeight,
+        scrollHandlers,
+        scrollRef,
+        selectAllRef,
+        sortDirection,
+        sortKey,
+        toggleAllVisible,
+        toggleSort,
+      } = surfaceProps,
+      scrollId = useId(),
+      // The selection header cell is the select-all hit target; a click on the box
+      // Itself lands on the input's own change.
+      handleSelectAllClick = createSelectAllClickHandler(toggleAllVisible),
+      resolvedRole = tableViewportRole(ariaLabel),
+      contentClassName = tableScrollContentClassName(emptyView, bulkBarOpen),
+      headerContext: TableHeaderContext = {
+        allVisibleSelected,
+        handleSelectAllClick,
+        selectAllRef,
+        sortDirection,
+        sortKey,
+        toggleAllVisible,
+        toggleSort,
+      };
 
-// The table card's viewport: the optional find bar floating over the rows,
-// The single scroller that owns both axes, the sticky header, the virtualized
-// Body, and the custom vertical scrollbar. Every screen that paints the notes
-// Table uses this one composition, so a column, a header cell or a scroll
-// Affordance can never drift between screens.
-const TableSurface = function TableSurface(surfaceProps: TableSurfaceProps) {
-  const {
-      allVisibleSelected,
-      ariaLabel,
-      bulkBarOpen = false,
-      emptyView,
-      findBar,
-      loading,
-      onFirstRow,
-      onLastRow,
-      onPage,
-      onScroll,
-      onVisibleChange,
-      rowCount,
-      rowHeight,
-      scrollHandlers,
-      scrollRef,
-      selectAllRef,
-      sortDirection,
-      sortKey,
-      toggleAllVisible,
-      toggleSort,
-    } = surfaceProps,
-    scrollId = useId(),
-    // The selection header cell is the select-all hit target; a click on the box
-    // Itself lands on the input's own change.
-    handleSelectAllClick = createSelectAllClickHandler(toggleAllVisible),
-    resolvedRole = tableViewportRole(ariaLabel),
-    contentClassName = tableScrollContentClassName(emptyView, bulkBarOpen),
-    headerContext: TableHeaderContext = {
-      allVisibleSelected,
-      handleSelectAllClick,
-      selectAllRef,
-      sortDirection,
-      sortKey,
-      toggleAllVisible,
-      toggleSort,
-    };
-
-  return (
-    <div className="table-viewport">
-      {findBar}
-      <div
-        aria-label={ariaLabel}
-        className="table-scroll-x"
-        id={scrollId}
-        role={resolvedRole}
-        {...scrollHandlers}
-        onScroll={onScroll}
-        ref={scrollRef}
-      >
-        <TableContents
-          {...surfaceProps}
-          contentClassName={contentClassName}
-          headerContext={headerContext}
+    return (
+      <div className="table-viewport">
+        {findBar}
+        <div
+          aria-label={ariaLabel}
+          className="table-scroll-x"
+          id={scrollId}
+          role={resolvedRole}
+          {...scrollHandlers}
+          onScroll={onScroll}
+          ref={scrollRef}
+        >
+          <TableContents
+            {...surfaceProps}
+            contentClassName={contentClassName}
+            headerContext={headerContext}
+          />
+        </div>
+        <TableScrollbar
+          ariaControls={scrollId}
+          loading={loading}
+          onFirstRow={onFirstRow}
+          onLastRow={onLastRow}
+          onPage={onPage}
+          onVisibleChange={onVisibleChange}
+          rowCount={rowCount}
+          rowHeight={rowHeight}
+          scrollRef={scrollRef}
         />
       </div>
-      <TableScrollbar
-        ariaControls={scrollId}
-        loading={loading}
-        onFirstRow={onFirstRow}
-        onLastRow={onLastRow}
-        onPage={onPage}
-        onVisibleChange={onVisibleChange}
-        rowCount={rowCount}
-        rowHeight={rowHeight}
-        scrollRef={scrollRef}
-      />
-    </div>
-  );
-};
+    );
+  };
 
 export default TableSurface;

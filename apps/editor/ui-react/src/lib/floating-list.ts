@@ -2,14 +2,13 @@
 // Field when it fits, flips above when the field sits near the bottom of the
 // Window, and always clamps its height to the space that remains so the menu
 // Can never be cropped by the viewport.
-let LIST_GAP = 4,
+const LIST_GAP = 4,
   VIEWPORT_MARGIN = 8,
   FLOATING_LIST_MAX_HEIGHT = 220,
   OPTION_ROW_HEIGHT = 32,
-  LIST_PADDING = 12;
-
-// The natural height passed to `useFloatingList` by the tag and select fields.
-const estimatedListHeight = function estimatedListHeight(
+  LIST_PADDING = 12,
+  // The natural height passed to `useFloatingList` by the tag and select fields.
+  estimatedListHeight = function estimatedListHeight(
     optionCount: number,
   ): number {
     return Math.max(1, optionCount) * OPTION_ROW_HEIGHT + LIST_PADDING;
@@ -32,33 +31,38 @@ const estimatedListHeight = function estimatedListHeight(
       spaceAbove = top - LIST_GAP - VIEWPORT_MARGIN,
       desired = Math.min(contentHeight, FLOATING_LIST_MAX_HEIGHT),
       openUp = spaceBelow < desired && spaceAbove > spaceBelow;
-    let maxHeight, left, value;
+    let value;
 
     if (openUp) {
       value = spaceAbove;
     } else {
       value = spaceBelow;
     }
-    maxHeight = Math.max(0, Math.min(FLOATING_LIST_MAX_HEIGHT, value));
-    left = Math.min(
-      Math.max(VIEWPORT_MARGIN, bounds.left),
-      Math.max(VIEWPORT_MARGIN, window.innerWidth - width - VIEWPORT_MARGIN),
-    );
+    {
+      const maxHeight = Math.max(0, Math.min(FLOATING_LIST_MAX_HEIGHT, value)),
+        left = Math.min(
+          Math.max(VIEWPORT_MARGIN, bounds.left),
+          Math.max(
+            VIEWPORT_MARGIN,
+            window.innerWidth - width - VIEWPORT_MARGIN,
+          ),
+        );
 
-    if (openUp) {
+      if (openUp) {
+        return {
+          bottom: window.innerHeight - top + LIST_GAP,
+          left,
+          maxHeight,
+          width,
+        };
+      }
       return {
-        bottom: window.innerHeight - top + LIST_GAP,
         left,
         maxHeight,
+        top: bottom + LIST_GAP,
         width,
       };
     }
-    return {
-      left,
-      maxHeight,
-      top: bottom + LIST_GAP,
-      width,
-    };
   },
   floatingListModule = {
     estimatedListHeight,
