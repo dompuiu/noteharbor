@@ -268,8 +268,6 @@
     // Typed single-argument helpers are passed directly to array methods.
     "unicorn/no-array-callback-reference": "off",
     "unicorn/no-array-fill-with-reference-type": "error",
-    // forEach callbacks close over local state and read clearly.
-    "unicorn/no-array-for-each": "off",
     "unicorn/no-array-method-this-argument": "error",
     "unicorn/no-array-reduce": "error",
     // The ES2022 target has no Array#toReversed; in-place reverse on a fresh array is intended.
@@ -282,13 +280,10 @@
     "unicorn/no-console-spaces": "error",
     "unicorn/no-document-cookie": "error",
     "unicorn/no-empty-file": "error",
-    "unicorn/no-hex-escape": "error",
     "unicorn/no-immediate-mutation": "error",
-    "unicorn/no-instanceof-array": "error",
     "unicorn/no-instanceof-builtins": "error",
     "unicorn/no-invalid-fetch-options": "error",
     "unicorn/no-invalid-remove-event-listener": "error",
-    "unicorn/no-length-as-slice-end": "error",
     "unicorn/no-lonely-if": "error",
     "unicorn/no-magic-array-flat-depth": "error",
     // Negated guards match domain predicates.
@@ -342,7 +337,6 @@
     "unicorn/prefer-date-now": "error",
     "unicorn/prefer-default-parameters": "error",
     "unicorn/prefer-dom-node-append": "error",
-    "unicorn/prefer-dom-node-dataset": "error",
     "unicorn/prefer-dom-node-remove": "error",
     "unicorn/prefer-dom-node-text-content": "error",
     "unicorn/prefer-event-target": "error",
@@ -413,8 +407,7 @@
     "unicorn-js/consistent-optional-chaining": "error",
     "unicorn-js/consistent-tuple-labels": "error",
     "unicorn-js/default-export-style": "error",
-    // Native unicorn/prefer-dom-node-dataset already covers dataset access.
-    "unicorn-js/dom-node-dataset": "off",
+    "unicorn-js/dom-node-dataset": "error",
     "unicorn-js/expiring-todo-comments": "error",
     "unicorn-js/isolated-functions": "error",
     // The ESLint logical-assignment-operators rule covers this.
@@ -450,7 +443,7 @@
     "unicorn-js/no-duplicate-set-values": "error",
     "unicorn-js/no-error-property-assignment": "error",
     "unicorn-js/no-exports-in-scripts": "error",
-    // Native unicorn/no-array-for-each covers this rule.
+    // forEach callbacks close over local state and read clearly.
     "unicorn-js/no-for-each": "off",
     "unicorn-js/no-for-loop": "error",
     // Tests assign globals on purpose.
@@ -711,39 +704,7 @@
     // No string content policy is configured.
     "unicorn-js/string-content": "off",
     // Try block complexity is a backlog item.
-    "unicorn-js/try-complexity": "off",
-    // Experimental plugin rule is not adopted.
-    "unicorn-js/no-unused-array-method-return": "off",
-    // Deprecated plugin rule; regex style is local.
-    "unicorn-js/better-regex": "off",
-    // Plugin does not include it in recommended configs.
-    "unicorn-js/no-array-push-push": "off",
-    // Deprecated naming rule; domain names use full words.
-    "unicorn-js/prevent-abbreviations": "off",
-    // Node Buffer parsing is not used in the UI.
-    "unicorn-js/prefer-json-parse-buffer": "off",
-    // CSS rule; oxlint lints JS and TS sources.
-    "unicorn-js/no-deprecated-css-features": "off",
-    // CSS rule; oxlint lints JS and TS sources.
-    "unicorn-js/no-duplicate-css-selectors": "off",
-    // CSS rule; oxlint lints JS and TS sources.
-    "unicorn-js/no-duplicate-font-family-names": "off",
-    // CSS rule; oxlint lints JS and TS sources.
-    "unicorn-js/no-invalid-media-features": "off",
-    // CSS rule; oxlint lints JS and TS sources.
-    "unicorn-js/no-nesting-with-mixed-specificity": "off",
-    // CSS rule; oxlint lints JS and TS sources.
-    "unicorn-js/no-redundant-nested-style-rules": "off",
-    // CSS rule; oxlint lints JS and TS sources.
-    "unicorn-js/no-unknown-css-annotations": "off",
-    // CSS rule; oxlint lints JS and TS sources.
-    "unicorn-js/no-unknown-pseudo-selectors": "off",
-    // CSS rule; oxlint lints JS and TS sources.
-    "unicorn-js/no-unscoped-css-nesting-selector": "off",
-    // CSS rule; oxlint lints JS and TS sources.
-    "unicorn-js/prefer-explicit-viewport-units": "off",
-    // CSS rule; oxlint lints JS and TS sources.
-    "unicorn-js/prefer-media-feature-range-syntax": "off"
+    "unicorn-js/try-complexity": "off"
   },
   "env": {
     "browser": true,
