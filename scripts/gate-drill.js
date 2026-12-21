@@ -43,7 +43,7 @@ import { execFileSync } from "node:child_process";
  */
 
 const ROOT = resolve(import.meta.dirname, ".."),
-  RUST_TESTS = "apps/editor/server-rust/src/error.rs",
+  RUST_TESTS = "apps/editor/server-rust/src/error/tests.rs",
   NOTE_TEST = "apps/editor/ui-react/src/components/note-counter.test.tsx",
   APP_VERSION = "apps/editor/ui-react/src/lib/version.ts",
   DEV_SCRIPT = "scripts/dev.js",
@@ -70,10 +70,10 @@ const ROOT = resolve(import.meta.dirname, ".."),
       file: RUST_TESTS,
       gate: "lint:editor:rust",
       mutate: rustCaseTest(`
-    #[test]
-    fn gate_drill_format_failure() {
-            assert_eq!(1, 1);
-    }
+#[test]
+fn gate_drill_format_failure() {
+        assert_eq!(1, 1);
+}
 `),
       name: "rust-fmt",
     },
@@ -84,11 +84,11 @@ const ROOT = resolve(import.meta.dirname, ".."),
       file: RUST_TESTS,
       gate: "lint:editor:rust",
       mutate: rustCaseTest(`
-    #[test]
-    fn gate_drill_clippy_failure() {
-        let values = vec![1];
-        assert_eq!(values.len(), 1);
-    }
+#[test]
+fn gate_drill_clippy_failure() {
+    let values = vec![1];
+    assert_eq!(values.len(), 1);
+}
 `),
       name: "rust-clippy",
     },
@@ -99,10 +99,10 @@ const ROOT = resolve(import.meta.dirname, ".."),
       file: RUST_TESTS,
       gate: "test:editor:rust",
       mutate: rustCaseTest(`
-    #[test]
-    fn gate_drill_test_failure() {
-        assert_eq!(1, 2);
-    }
+#[test]
+fn gate_drill_test_failure() {
+    assert_eq!(1, 2);
+}
 `),
       name: "rust-test",
     },
@@ -359,19 +359,6 @@ function writeState(state) {
 
 /**
  * @param {string} source
- * @param {string} snippet
- * @returns {string}
- */
-function insertBeforeLastBrace(source, snippet) {
-  const at = source.lastIndexOf("}");
-  if (at === -1) {
-    throw new Error("no closing brace to insert before");
-  }
-  return source.slice(0, at) + snippet + source.slice(at);
-}
-
-/**
- * @param {string} source
  * @param {string} anchor
  * @param {string} next
  * @returns {string}
@@ -389,7 +376,7 @@ function replaceFirst(source, anchor, next) {
  * @returns {(source: string) => string}
  */
 function rustCaseTest(snippet) {
-  return (source) => insertBeforeLastBrace(source, snippet);
+  return (source) => source + snippet;
 }
 
 /**
@@ -398,29 +385,16 @@ function rustCaseTest(snippet) {
  * @returns {string}
  */
 function duplicateRustBlock(source, name) {
-  const startAnchor = `    #[tokio::test]\n    async fn ${name}() {`,
+  const startAnchor = `#[tokio::test]\nasync fn ${name}() {`,
     start = source.indexOf(startAnchor),
-    end = source.indexOf("\n    }\n", start);
+    end = source.indexOf("\n}\n", start);
   if (start === -1) {
     throw new Error(`anchor not found: ${startAnchor}`);
   }
   if (end === -1) {
     throw new Error(`end of ${name} not found`);
   }
-  return source.slice(start, end + "\n    }".length);
-}
-
-/**
- * @param {string} source
- * @param {string} block
- * @returns {string}
- */
-function insertRustBlock(source, block) {
-  const insertAt = source.indexOf("\n}\n\n#[cfg(test)]\nmod coverage_tests");
-  if (insertAt === -1) {
-    throw new Error("anchor not found: end of tests module");
-  }
-  return `${source.slice(0, insertAt)}\n\n${block}${source.slice(insertAt)}`;
+  return source.slice(start, end + "\n}".length);
 }
 
 /**
@@ -435,7 +409,7 @@ function duplicateRustTest(source, name) {
       `async fn ${name}()`,
       "async fn gate_drill_duplicate_http_error()",
     );
-  return insertRustBlock(source, copy);
+  return `${source}\n${copy}\n`;
 }
 
 function usage() {

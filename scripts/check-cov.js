@@ -49,7 +49,7 @@ const PACKAGE = "editor_server_rust",
   MODULES = [
     { floor: 95, name: "archive", path: "/src/archive/" },
     { floor: 95, name: "scrape", path: "/src/scrape/" },
-    { floor: 95, name: "images", path: "/src/images.rs" },
+    { floor: 95, name: "images", path: "/src/images" },
   ],
   PER_FILE_MIN_LINES = 100,
   PER_FILE_FLOOR = 90,
@@ -195,17 +195,69 @@ function fileLineCount(file) {
 }
 
 /**
+ * @param {string} path
+ * @param {string} dir
+ * @returns {string}
+ */
+function testOwnerPath(path, dir) {
+  const parent = dir.slice(0, dir.lastIndexOf("/")),
+    name = dir.slice(dir.lastIndexOf("/") + 1),
+    sibling = normalizePath(join(parent, `${name}.rs`)),
+    root = normalizePath(join(dir, "lib.rs"));
+  if (existsSync(join(dir, "mod.rs"))) {
+    return normalizePath(join(dir, "mod.rs"));
+  }
+  if (existsSync(sibling)) {
+    return sibling;
+  }
+  return existsSync(root) ? root : path;
+}
+
+/**
+ * Map an extracted test file back to the source module it belongs to, so a
+ * module and its moved tests stay one per-file unit as they were inline.
+ * @param {string} filename
+ * @returns {string}
+ */
+function modulePath(filename) {
+  const path = normalizePath(filename),
+    match = /\/(?:tests|coverage_tests)\.rs$/.exec(path);
+  if (!match) {
+    return path;
+  }
+  return testOwnerPath(path, path.slice(0, -match[0].length));
+}
+
+/**
  * @param {CoverageFile[]} files
  * @returns {FileFailure[]}
  */
 function perFileFailures(files) {
-  return files
-    .filter((file) => !isExempt(file))
-    .filter((file) => fileLineCount(file) > PER_FILE_MIN_LINES)
+  /** @type {Map<string, { filename: string, count: number, covered: number, sourceLines: number }>} */
+  const modules = new Map();
+  for (const file of files) {
+    if (isExempt(file)) {
+      continue;
+    }
+    const filename = modulePath(file.filename),
+      entry = modules.get(filename) ?? {
+        count: 0,
+        covered: 0,
+        filename,
+        sourceLines: 0,
+      };
+    entry.count += file.summary.lines.count;
+    entry.covered += file.summary.lines.covered;
+    entry.sourceLines += fileLineCount(file);
+    modules.set(filename, entry);
+  }
+  return [...modules.values()]
+    .filter((file) => file.sourceLines > PER_FILE_MIN_LINES)
     .map((file) => ({
-      filename: normalizePath(file.filename).replace(/.*server-rust\//, ""),
-      ...file.summary.lines,
-      percent: linePercent(file.summary.lines),
+      count: file.count,
+      covered: file.covered,
+      filename: file.filename.replace(/.*server-rust\//, ""),
+      percent: linePercent(file),
     }))
     .filter((file) => file.percent < PER_FILE_FLOOR);
 }
@@ -448,7 +500,15 @@ function measureReport() {
     throw new Error("could not clean workspace members");
   }
   cargo(["llvm-cov", "-p", PACKAGE, "--no-report"]);
-  return cargo(["llvm-cov", "report", "--json", "--summary-only"]);
+  // Cargo-llvm-cov skips tests.rs, *_tests.rs, and tests/ by default; moved
+  // Unit tests stay in the measured source tree like they were inline.
+  return cargo([
+    "llvm-cov",
+    "report",
+    "--json",
+    "--summary-only",
+    "--no-default-ignore-filename-regex",
+  ]);
 }
 
 function removeStamp() {
@@ -474,8 +534,9 @@ function readCoverageReport() {
 function coverageFiles(reportJson) {
   /** @type {{ data: Array<{ files: CoverageFile[] }> }} */
   const parsed = JSON.parse(reportJson);
+  // Integration tests under tests/ stay outside the measured source tree.
   return parsed.data[0].files.filter((file) =>
-    normalizePath(file.filename).includes("/server-rust/"),
+    normalizePath(file.filename).includes("/server-rust/src/"),
   );
 }
 
