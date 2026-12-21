@@ -9,18 +9,16 @@ import { fileURLToPath } from "node:url";
 import main from "../cargo-gate.js";
 import nodePath from "node:path";
 
-/**
- * @typedef {import("../cargo-cache.js").CacheOptions} CacheOptions
- * @typedef {import("../cargo-cache.js").Spawn} Spawn
- * @typedef {import("../cargo-cache.js").SpawnCall} SpawnCall
- * @typedef {import("../cargo-cache.js").SpawnResult} SpawnResult
- */
+/** @typedef {import("../cargo-cache.js").CacheOptions} CacheOptions */
+/** @typedef {import("../cargo-cache.js").Spawn} Spawn */
+/** @typedef {import("../cargo-cache.js").SpawnCall} SpawnCall */
+/** @typedef {import("../cargo-cache.js").SpawnResult} SpawnResult */
 
 const functions = {
     /**
-     * @param {SpawnCall} call
-     * @returns {void}
-     */
+    @param {SpawnCall} call
+    @returns {void}
+    */
     assertSccacheCargoCall: function assertSccacheCargoCall(call) {
       expect({
         args: call.args,
@@ -47,9 +45,9 @@ const functions = {
       });
     },
     /**
-     * @param {SpawnResult} [result]
-     * @returns {{ calls: SpawnCall[], spawn: Spawn }}
-     */
+    @param {SpawnResult} [result]
+    @returns {{ calls: SpawnCall[], spawn: Spawn }}
+    */
     fakeMissingSccache: function fakeMissingSccache(
       result = missingSccacheResult,
     ) {
@@ -66,9 +64,9 @@ const functions = {
       return { calls, spawn };
     },
     /**
-     * @param {SpawnResult} [result]
-     * @returns {{ calls: SpawnCall[], spawn: Spawn }}
-     */
+    @param {SpawnResult} [result]
+    @returns {{ calls: SpawnCall[], spawn: Spawn }}
+    */
     fakeSpawn: function fakeSpawn(result = okSpawnResult) {
       const calls = /** @type {SpawnCall[]} */ ([]),
         spawn = /** @type {Spawn} */ (
@@ -79,9 +77,7 @@ const functions = {
         );
       return { calls, spawn };
     },
-    /**
-     * @param {string} leaf
-     */
+    /** @param {string} leaf */
     testDirCases: function testDirCases(leaf) {
       return /** @type {Array<[string, CacheOptions, string]>} */ ([
         [

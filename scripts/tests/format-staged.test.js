@@ -12,17 +12,17 @@ import { tmpdir } from "node:os";
 
 const functions = {
     /**
-     * @param {string} root
-     * @returns {Promise<number>}
-     */
+    @param {string} root
+    @returns {Promise<number>}
+    */
     checkStaged: async function checkStaged(root) {
       return await run(["--check-staged"], { log: logger(), root });
     },
     /**
-     * @param {string} cwd
-     * @param {string[]} args
-     * @returns {string}
-     */
+    @param {string} cwd
+    @param {string[]} args
+    @returns {string}
+    */
     git: function git(cwd, args) {
       return execFileSync("git", args, {
         cwd,
@@ -31,16 +31,14 @@ const functions = {
       });
     },
     /**
-     * @param {string} dir
-     * @param {string} file
-     * @returns {string}
-     */
+    @param {string} dir
+    @param {string} file
+    @returns {string}
+    */
     index: function index(dir, file) {
       return git(dir, ["show", `:${file}`]);
     },
-    /**
-     * @returns {{   lines: string[],   log: (line: string) => number,   error: (line: string) => number, }}
-     */
+    /** @returns {{   lines: string[],   log: (line: string) => number,   error: (line: string) => number, }} */
     logger: function logger() {
       const lines = /** @type {string[]} */ ([]);
       return {
@@ -59,18 +57,18 @@ const functions = {
       return dir;
     },
     /**
-     * @param {string} dir
-     * @param {string} file
-     * @returns {string}
-     */
+    @param {string} dir
+    @param {string} file
+    @returns {string}
+    */
     read: function read(dir, file) {
       return readFileSync(join(dir, file), "utf8");
     },
     /**
-     * @param {string} file
-     * @param {string} content
-     * @returns {string}
-     */
+    @param {string} file
+    @param {string} content
+    @returns {string}
+    */
     repoWithFile: function repoWithFile(file, content) {
       const dir = makeRepo();
       write(dir, file, content);
@@ -78,11 +76,11 @@ const functions = {
       return dir;
     },
     /**
-     * @param {string} dir
-     * @param {string} file
-     * @param {string} content
-     * @returns {void}
-     */
+    @param {string} dir
+    @param {string} file
+    @param {string} content
+    @returns {void}
+    */
     write: function write(dir, file, content) {
       writeFileSync(join(dir, file), content);
     },

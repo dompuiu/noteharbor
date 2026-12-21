@@ -22,9 +22,9 @@ import oxfmtConfig from "./oxfmt-config.js";
 
 const functions = {
     /**
-     * @param {{   log: Pick<Console, "log" | "error">,   options: import("oxfmt").FormatConfig,   root: string,   targets: string[],   useIndex: boolean, }} context
-     * @returns {Promise<number>}
-     */
+    @param {{   log: Pick<Console, "log" | "error">,   options: import("oxfmt").FormatConfig,   root: string,   targets: string[],   useIndex: boolean, }} context
+    @returns {Promise<number>}
+    */
     applyFormatting: async function applyFormatting({
       log,
       options,
@@ -45,10 +45,10 @@ const functions = {
       return 0;
     },
     /**
-     * @param {{ check: boolean, explicit: string[], unknown: string[] }} parsed
-     * @param {Pick<Console, "log" | "error">} log
-     * @returns {number}
-     */
+    @param {{ check: boolean, explicit: string[], unknown: string[] }} parsed
+    @param {Pick<Console, "log" | "error">} log
+    @returns {number}
+    */
     argumentError: function argumentError({ check, explicit, unknown }, log) {
       if (unknown.length > 0) {
         log.error(`format-staged: unknown option ${unknown[0]}.`);
@@ -61,11 +61,11 @@ const functions = {
       return 0;
     },
     /**
-     * @param {string} root
-     * @param {string} file
-     * @param {{ isIgnored: (file: string) => boolean, requireFiles: boolean }} options
-     * @returns {boolean | undefined}
-     */
+    @param {string} root
+    @param {string} file
+    @param {{ isIgnored: (file: string) => boolean, requireFiles: boolean }} options
+    @returns {boolean | undefined}
+    */
     classifyOxfmtFile: function classifyOxfmtFile(
       root,
       file,
@@ -82,9 +82,9 @@ const functions = {
       return isOxfmtSupported(file) && !isIgnored(file);
     },
     /**
-     * @param {{   log: Pick<Console, "log" | "error">,   options: import("oxfmt").FormatConfig,   root: string,   targets: string[], }} context
-     * @returns {Promise<Array<{ file: string, formatted: string, path: string }> | undefined>}
-     */
+    @param {{   log: Pick<Console, "log" | "error">,   options: import("oxfmt").FormatConfig,   root: string,   targets: string[], }} context
+    @returns {Promise<Array<{ file: string, formatted: string, path: string }> | undefined>}
+    */
     collectWrites: async function collectWrites({
       log,
       options,
@@ -105,9 +105,9 @@ const functions = {
       return writes;
     },
     /**
-     * @param {{   check: boolean,   explicit: string[],   log: Pick<Console, "log" | "error">,   root: string, }} context
-     * @returns {Promise<number>}
-     */
+    @param {{   check: boolean,   explicit: string[],   log: Pick<Console, "log" | "error">,   root: string, }} context
+    @returns {Promise<number>}
+    */
     dispatch: async function dispatch({ check, explicit, log, root }) {
       try {
         if (check) {
@@ -126,9 +126,9 @@ const functions = {
       }
     },
     /**
-     * @param {unknown} error
-     * @returns {string}
-     */
+    @param {unknown} error
+    @returns {string}
+    */
     formatErrorMessage: function formatErrorMessage(error) {
       return String(
         /** @type {{ message?: unknown } | null | undefined} */ (error)
@@ -136,11 +136,11 @@ const functions = {
       );
     },
     /**
-     * @param {string} path
-     * @param {string} source
-     * @param {import("oxfmt").FormatConfig} options
-     * @returns {Promise<   | { code: string, ok: true }   | { messages: string[], ok: false } >}
-     */
+    @param {string} path
+    @param {string} source
+    @param {import("oxfmt").FormatConfig} options
+    @returns {Promise<   | { code: string, ok: true }   | { messages: string[], ok: false } >}
+    */
     formatSource: async function formatSource(path, source, options) {
       try {
         const result = await oxfmt.format(path, source, options);
@@ -158,10 +158,10 @@ const functions = {
       }
     },
     /**
-     * @param {string} root
-     * @param {string[]} args
-     * @returns {string[]}
-     */
+    @param {string} root
+    @param {string[]} args
+    @returns {string[]}
+    */
     git: function git(root, args) {
       return execFileSync("git", args, {
         cwd: root,
@@ -172,11 +172,11 @@ const functions = {
         .filter(Boolean);
     },
     /**
-     * @param {string} root
-     * @param {string[]} targets
-     * @param {Pick<Console, "log" | "error">} log
-     * @returns {boolean}
-     */
+    @param {string} root
+    @param {string[]} targets
+    @param {Pick<Console, "log" | "error">} log
+    @returns {boolean}
+    */
     hasPartialChanges: function hasPartialChanges(root, targets, log) {
       const dirty = new Set(git(root, ["diff", "--name-only", "-z"])),
         partial = targets.filter((file) => dirty.has(file));
@@ -192,9 +192,9 @@ const functions = {
       return true;
     },
     /**
-     * @param {{ root?: string }} [options]
-     * @returns {Promise<boolean>}
-     */
+    @param {{ root?: string }} [options]
+    @returns {Promise<boolean>}
+    */
     hasStagedTargets: async function hasStagedTargets({
       root = repoRoot,
     } = {}) {
@@ -202,11 +202,11 @@ const functions = {
       return targets.length > 0;
     },
     /**
-     * @param {Pick<Console, "log" | "error">} log
-     * @param {string} file
-     * @param {string[]} messages
-     * @returns {void}
-     */
+    @param {Pick<Console, "log" | "error">} log
+    @param {string} file
+    @param {string[]} messages
+    @returns {void}
+    */
     logFormatFailure: function logFormatFailure(log, file, messages) {
       log.error(`format-staged: Oxfmt failed on ${file}.`);
       for (const message of messages) {
@@ -214,20 +214,20 @@ const functions = {
       }
     },
     /**
-     * @param {Pick<Console, "log" | "error">} log
-     * @param {string[]} skipped
-     * @returns {void}
-     */
+    @param {Pick<Console, "log" | "error">} log
+    @param {string[]} skipped
+    @returns {void}
+    */
     logSkipped: function logSkipped(log, skipped) {
       for (const file of skipped) {
         log.error(`format-staged: skipping ${file}; Oxfmt does not format it.`);
       }
     },
     /**
-     * @param {Pick<Console, "log" | "error">} log
-     * @param {{ targetCount: number, useIndex: boolean, writeCount: number }} summary
-     * @returns {void}
-     */
+    @param {Pick<Console, "log" | "error">} log
+    @param {{ targetCount: number, useIndex: boolean, writeCount: number }} summary
+    @returns {void}
+    */
     logWriteSummary: function logWriteSummary(
       log,
       { targetCount, useIndex, writeCount },
@@ -245,9 +245,9 @@ const functions = {
       }
     },
     /**
-     * @param {{   root?: string,   explicit?: string[],   log?: Pick<Console, "log" | "error">, }} [options]
-     * @returns {Promise<number>}
-     */
+    @param {{   root?: string,   explicit?: string[],   log?: Pick<Console, "log" | "error">, }} [options]
+    @returns {Promise<number>}
+    */
     main: async function main({
       root = repoRoot,
       explicit = [],
@@ -273,10 +273,10 @@ const functions = {
       return await applyFormatting({ log, options, root, targets, useIndex });
     },
     /**
-     * @param {string} root
-     * @param {string[]} explicit
-     * @returns {string[]}
-     */
+    @param {string} root
+    @param {string[]} explicit
+    @returns {string[]}
+    */
     mainFiles: function mainFiles(root, explicit) {
       if (explicit.length === 0) {
         return stagedFiles(root);
@@ -284,11 +284,11 @@ const functions = {
       return explicit.map((input) => repoPath(root, input));
     },
     /**
-     * @param {string} root
-     * @param {string[]} files
-     * @param {{ requireFiles?: boolean }} [options]
-     * @returns {Promise<{ targets: string[], skipped: string[], options: import("oxfmt").FormatConfig }>}
-     */
+    @param {string} root
+    @param {string[]} files
+    @param {{ requireFiles?: boolean }} [options]
+    @returns {Promise<{ targets: string[], skipped: string[], options: import("oxfmt").FormatConfig }>}
+    */
     oxfmtTargets: async function oxfmtTargets(
       root,
       files,
@@ -314,9 +314,9 @@ const functions = {
       return { options, skipped, targets };
     },
     /**
-     * @param {string[]} argv
-     * @returns {{ check: boolean, explicit: string[], unknown: string[] }}
-     */
+    @param {string[]} argv
+    @returns {{ check: boolean, explicit: string[], unknown: string[] }}
+    */
     parseArgs: function parseArgs(argv) {
       const check = argv.includes(CHECK_STAGED),
         explicit = argv.filter((arg) => arg !== "--" && arg !== CHECK_STAGED),
@@ -326,11 +326,11 @@ const functions = {
       return { check, explicit, unknown };
     },
     /**
-     * @param {string} path
-     * @param {string} file
-     * @param {{   log: Pick<Console, "log" | "error">,   options: import("oxfmt").FormatConfig, }} context
-     * @returns {Promise<   | { ok: false }   | { ok: true, write?: { file: string, formatted: string, path: string } } >}
-     */
+    @param {string} path
+    @param {string} file
+    @param {{   log: Pick<Console, "log" | "error">,   options: import("oxfmt").FormatConfig, }} context
+    @returns {Promise<   | { ok: false }   | { ok: true, write?: { file: string, formatted: string, path: string } } >}
+    */
     prepareFile: async function prepareFile(path, file, { log, options }) {
       const source = readFileSync(path, "utf8"),
         outcome = await formatSource(path, source, options);
@@ -347,10 +347,10 @@ const functions = {
       return { ok: true };
     },
     /**
-     * @param {string} root
-     * @param {string} input
-     * @returns {string}
-     */
+    @param {string} root
+    @param {string} input
+    @returns {string}
+    */
     repoPath: function repoPath(root, input) {
       const path = resolve(input),
         rel = relative(root, path);
@@ -365,10 +365,10 @@ const functions = {
       return rel.split(sep).join("/");
     },
     /**
-     * @param {string[]} [argv]
-     * @param {{ root?: string, log?: Pick<Console, "log" | "error"> }} [options]
-     * @returns {Promise<number>}
-     */
+    @param {string[]} [argv]
+    @param {{ root?: string, log?: Pick<Console, "log" | "error"> }} [options]
+    @returns {Promise<number>}
+    */
     run: async function run(
       argv = [],
       { root = repoRoot, log = console } = {},
@@ -381,16 +381,16 @@ const functions = {
       return await dispatch({ ...parsed, log, root });
     },
     /**
-     * @param {number} code
-     * @returns {void}
-     */
+    @param {number} code
+    @returns {void}
+    */
     setExitCode: function setExitCode(code) {
       process.exitCode = code;
     },
     /**
-     * @param {string} root
-     * @returns {string[]}
-     */
+    @param {string} root
+    @returns {string[]}
+    */
     stagedFiles: function stagedFiles(root) {
       return git(root, [
         "diff",
@@ -401,11 +401,11 @@ const functions = {
       ]);
     },
     /**
-     * @param {string} root
-     * @param {Array<{ file: string, formatted: string, path: string }>} writes
-     * @param {boolean} useIndex
-     * @returns {void}
-     */
+    @param {string} root
+    @param {Array<{ file: string, formatted: string, path: string }>} writes
+    @param {boolean} useIndex
+    @returns {void}
+    */
     writeFormattedFiles: function writeFormattedFiles(root, writes, useIndex) {
       for (const { path, formatted } of writes) {
         writeFileSync(path, formatted);
@@ -452,9 +452,7 @@ const functions = {
     run,
   };
 
-/**
- * @type {typeof import("oxfmt")}
- */
+/** @type {typeof import("oxfmt")} */
 let oxfmt,
   oxfmtMissing = false;
 try {

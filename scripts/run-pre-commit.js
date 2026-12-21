@@ -11,23 +11,21 @@ import gates from "./gates.js";
 import nodePath from "node:path";
 import { spawnSync } from "node:child_process";
 
-/**
- * @typedef {import("./gates.js").Gate} Gate
- * @typedef {import("./gates.js").GateDep} GateDep
- * @typedef {import("./gates.js").GateFailure} GateFailure
- * @typedef {{ status?: number, stdout?: string, stderr?: string, error?: Error }} SpawnResult
- * @typedef {(   command: string,   args: string[],   options: {     cwd?: string,     env?: NodeJS.ProcessEnv,     encoding?: "utf8",     stdio?: import("node:child_process").StdioOptions,   }, ) => SpawnResult} SpawnFn
- * @typedef {{   root: string,   env: NodeJS.ProcessEnv,   platform: NodeJS.Platform,   spawn: SpawnFn, }} Context
- * @typedef {{ log: (line: string) => void, error: (line: string) => void }} Output
- * @typedef {{   root?: string,   env?: NodeJS.ProcessEnv,   platform?: NodeJS.Platform,   spawn?: SpawnFn,   output?: Output, }} MainOptions
- */
+/** @typedef {import("./gates.js").Gate} Gate */
+/** @typedef {import("./gates.js").GateDep} GateDep */
+/** @typedef {import("./gates.js").GateFailure} GateFailure */
+/** @typedef {{ status?: number, stdout?: string, stderr?: string, error?: Error }} SpawnResult */
+/** @typedef {(   command: string,   args: string[],   options: {     cwd?: string,     env?: NodeJS.ProcessEnv,     encoding?: "utf8",     stdio?: import("node:child_process").StdioOptions,   }, ) => SpawnResult} SpawnFn */
+/** @typedef {{   root: string,   env: NodeJS.ProcessEnv,   platform: NodeJS.Platform,   spawn: SpawnFn, }} Context */
+/** @typedef {{ log: (line: string) => void, error: (line: string) => void }} Output */
+/** @typedef {{   root?: string,   env?: NodeJS.ProcessEnv,   platform?: NodeJS.Platform,   spawn?: SpawnFn,   output?: Output, }} MainOptions */
 
 const functions = {
     /**
-     * @param {string} command
-     * @param {{ env?: NodeJS.ProcessEnv, platform?: NodeJS.Platform }} [options]
-     * @returns {boolean}
-     */
+    @param {string} command
+    @param {{ env?: NodeJS.ProcessEnv, platform?: NodeJS.Platform }} [options]
+    @returns {boolean}
+    */
     commandOnPath: function commandOnPath(
       command,
       { env = process.env, platform = process.platform } = {},
@@ -47,10 +45,10 @@ const functions = {
       return false;
     },
     /**
-     * @param {GateDep} dep
-     * @param {Context} context
-     * @returns {boolean}
-     */
+    @param {GateDep} dep
+    @param {Context} context
+    @returns {boolean}
+    */
     depAvailable: function depAvailable(dep, context) {
       if (dep.tool === "node_modules") {
         return (
@@ -65,10 +63,10 @@ const functions = {
       throw new Error(`unknown gate dependency tool: ${String(dep.tool)}`);
     },
     /**
-     * @param {Context} context
-     * @param {Output} output
-     * @returns {Gate[] | undefined}
-     */
+    @param {Context} context
+    @param {Output} output
+    @returns {Gate[] | undefined}
+    */
     findTriggered: function findTriggered(context, output) {
       try {
         return GATES.filter((gate) => stagedPaths(gate, context).length > 0);
@@ -78,10 +76,10 @@ const functions = {
       }
     },
     /**
-     * @param {string} file
-     * @param {NodeJS.Platform} platform
-     * @returns {boolean}
-     */
+    @param {string} file
+    @param {NodeJS.Platform} platform
+    @returns {boolean}
+    */
     isExecutable: function isExecutable(file, platform) {
       try {
         if (!statSync(file).isFile()) {
@@ -96,9 +94,9 @@ const functions = {
       }
     },
     /**
-     * @param {MainOptions} [options]
-     * @returns {number}
-     */
+    @param {MainOptions} [options]
+    @returns {number}
+    */
     main: function main({
       root = ROOT,
       env = process.env,
@@ -120,11 +118,11 @@ const functions = {
       return runGates(triggered, context, output);
     },
     /**
-     * @param {Gate} gate
-     * @param {Context} context
-     * @param {Output} output
-     * @returns {number | undefined}
-     */
+    @param {Gate} gate
+    @param {Context} context
+    @param {Output} output
+    @returns {number | undefined}
+    */
     missingDependency: function missingDependency(gate, context, output) {
       const missing = gate.deps.find((dep) => !depAvailable(dep, context));
       if (!missing) {
@@ -140,9 +138,9 @@ const functions = {
       return 1;
     },
     /**
-     * @param {string} entry
-     * @returns {string}
-     */
+    @param {string} entry
+    @returns {string}
+    */
     pathEntry: function pathEntry(entry) {
       if (entry === "") {
         return ".";
@@ -150,10 +148,10 @@ const functions = {
       return entry;
     },
     /**
-     * @param {NodeJS.ProcessEnv} env
-     * @param {NodeJS.Platform} platform
-     * @returns {string[]}
-     */
+    @param {NodeJS.ProcessEnv} env
+    @param {NodeJS.Platform} platform
+    @returns {string[]}
+    */
     pathExtensions: function pathExtensions(env, platform) {
       if (platform !== "win32") {
         return [];
@@ -161,9 +159,9 @@ const functions = {
       return (env.PATHEXT ?? ".COM;.EXE;.BAT;.CMD").split(";").filter(Boolean);
     },
     /**
-     * @param {NodeJS.Platform} platform
-     * @returns {string}
-     */
+    @param {NodeJS.Platform} platform
+    @returns {string}
+    */
     pathSeparator: function pathSeparator(platform) {
       if (platform === "win32") {
         return ";";
@@ -171,10 +169,10 @@ const functions = {
       return ":";
     },
     /**
-     * @param {GateFailure} failure
-     * @param {Output} output
-     * @returns {void}
-     */
+    @param {GateFailure} failure
+    @param {Output} output
+    @returns {void}
+    */
     printFailure: function printFailure(failure, output) {
       output.error("");
       output.error(`pre-commit: ${failure.message}`);
@@ -186,11 +184,11 @@ const functions = {
       }
     },
     /**
-     * @param {SpawnResult} result
-     * @param {GateFailure} failure
-     * @param {Output} output
-     * @returns {number}
-     */
+    @param {SpawnResult} result
+    @param {GateFailure} failure
+    @param {Output} output
+    @returns {number}
+    */
     reportFailure: function reportFailure(result, failure, output) {
       if (result.error) {
         output.error(`pre-commit: ${result.error.message}`);
@@ -199,10 +197,10 @@ const functions = {
       return 1;
     },
     /**
-     * @param {Context} context
-     * @param {Output} output
-     * @returns {boolean}
-     */
+    @param {Context} context
+    @param {Output} output
+    @returns {boolean}
+    */
     requirePnpm: function requirePnpm(context, output) {
       if (commandOnPath("pnpm", context)) {
         return true;
@@ -213,11 +211,11 @@ const functions = {
       return false;
     },
     /**
-     * @param {Gate} gate
-     * @param {Context} context
-     * @param {{ lastBanner: string | undefined, output: Output }} state
-     * @returns {number}
-     */
+    @param {Gate} gate
+    @param {Context} context
+    @param {{ lastBanner: string | undefined, output: Output }} state
+    @returns {number}
+    */
     runGate: function runGate(gate, context, state) {
       const dep = missingDependency(gate, context, state.output);
       if (dep !== undefined) {
@@ -226,11 +224,11 @@ const functions = {
       return runGateBody(gate, context, state);
     },
     /**
-     * @param {Gate} gate
-     * @param {Context} context
-     * @param {{ lastBanner: string | undefined, output: Output }} state
-     * @returns {number}
-     */
+    @param {Gate} gate
+    @param {Context} context
+    @param {{ lastBanner: string | undefined, output: Output }} state
+    @returns {number}
+    */
     runGateBody: function runGateBody(gate, context, state) {
       const probe = runProbe(gate, context, state.output);
       if (probe !== undefined) {
@@ -240,11 +238,11 @@ const functions = {
       return runGateScript(gate, context, state);
     },
     /**
-     * @param {Gate} gate
-     * @param {Context} context
-     * @param {{ lastBanner: string | undefined, output: Output }} state
-     * @returns {number}
-     */
+    @param {Gate} gate
+    @param {Context} context
+    @param {{ lastBanner: string | undefined, output: Output }} state
+    @returns {number}
+    */
     runGateScript: function runGateScript(gate, context, state) {
       const result = runScript(gate, gate.args ?? [], context);
       if (result.status === 0) {
@@ -253,15 +251,13 @@ const functions = {
       return reportFailure(result, gate.failure, state.output);
     },
     /**
-     * @param {Gate[]} triggered
-     * @param {Context} context
-     * @param {Output} output
-     * @returns {number}
-     */
+    @param {Gate[]} triggered
+    @param {Context} context
+    @param {Output} output
+    @returns {number}
+    */
     runGates: function runGates(triggered, context, output) {
-      /**
-       * @type {{ lastBanner: string | undefined, output: Output }}
-       */
+      /** @type {{ lastBanner: string | undefined, output: Output }} */
       const state = { lastBanner: undefined, output };
       for (const gate of triggered) {
         const result = runGate(gate, context, state);
@@ -272,11 +268,11 @@ const functions = {
       return 0;
     },
     /**
-     * @param {Gate} gate
-     * @param {Context} context
-     * @param {Output} output
-     * @returns {number | undefined}
-     */
+    @param {Gate} gate
+    @param {Context} context
+    @param {Output} output
+    @returns {number | undefined}
+    */
     runProbe: function runProbe(gate, context, output) {
       if (!gate.probe) {
         return undefined;
@@ -291,11 +287,11 @@ const functions = {
       return undefined;
     },
     /**
-     * @param {Gate} gate
-     * @param {string[]} args
-     * @param {Context} context
-     * @returns {SpawnResult}
-     */
+    @param {Gate} gate
+    @param {string[]} args
+    @param {Context} context
+    @returns {SpawnResult}
+    */
     runScript: function runScript(gate, args, context) {
       return context.spawn("pnpm", ["run", "--silent", gate.script, ...args], {
         cwd: context.root,
@@ -304,17 +300,17 @@ const functions = {
       });
     },
     /**
-     * @param {number} code
-     * @returns {void}
-     */
+    @param {number} code
+    @returns {void}
+    */
     setExitCode: function setExitCode(code) {
       process.exitCode = code;
     },
     /**
-     * @param {Gate} gate
-     * @param {{ lastBanner: string | undefined, output: Output }} state
-     * @returns {void}
-     */
+    @param {Gate} gate
+    @param {{ lastBanner: string | undefined, output: Output }} state
+    @returns {void}
+    */
     showBanner: function showBanner(gate, state) {
       if (!gate.banner || gate.banner === state.lastBanner) {
         return;
@@ -324,10 +320,10 @@ const functions = {
       state.lastBanner = gate.banner;
     },
     /**
-     * @param {Gate} gate
-     * @param {Context} context
-     * @returns {string[]}
-     */
+    @param {Gate} gate
+    @param {Context} context
+    @returns {string[]}
+    */
     stagedPaths: function stagedPaths(gate, context) {
       const diffFilter = gate.diffFilter ?? "ACDMR",
         result = context.spawn(

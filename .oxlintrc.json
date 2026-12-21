@@ -427,7 +427,7 @@
     "unicorn-js/no-array-from-fill": "error",
     "unicorn-js/no-array-sort-for-min-max": "error",
     "unicorn-js/no-array-splice": "error",
-    "unicorn-js/no-asterisk-prefix-in-documentation-comments": "off",
+    "unicorn-js/no-asterisk-prefix-in-documentation-comments": "error",
     "unicorn-js/no-async-iterator-callback": "error",
     "unicorn-js/no-blob-to-file": "error",
     "unicorn-js/no-boolean-sort-comparator": "error",

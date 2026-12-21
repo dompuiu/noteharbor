@@ -23,20 +23,18 @@ import { homedir } from "node:os";
 import nodePath from "node:path";
 import { spawnSync } from "node:child_process";
 
-/**
- * @typedef {{ target: string, sha256: string }} ReleaseTarget
- * @typedef {{ asset: string, url: string, sha256: string, binary: string }} Release
- * @typedef {{ ok: boolean, status: number, arrayBuffer: () => Promise<ArrayBuffer | Uint8Array> }} FetchResult
- * @typedef {(url: string, init: { signal: AbortSignal }) => Promise<FetchResult>} FetchFn
- * @typedef {{   env?: NodeJS.ProcessEnv,   platform?: NodeJS.Platform,   arch?: string,   home?: string,   fetchImpl?: FetchFn,   log?: (line: string) => void,   release?: Release | undefined,   spawn?: import("./cargo-cache.js").Spawn, }} EnsureOptions
- */
+/** @typedef {{ target: string, sha256: string }} ReleaseTarget */
+/** @typedef {{ asset: string, url: string, sha256: string, binary: string }} Release */
+/** @typedef {{ ok: boolean, status: number, arrayBuffer: () => Promise<ArrayBuffer | Uint8Array> }} FetchResult */
+/** @typedef {(url: string, init: { signal: AbortSignal }) => Promise<FetchResult>} FetchFn */
+/** @typedef {{   env?: NodeJS.ProcessEnv,   platform?: NodeJS.Platform,   arch?: string,   home?: string,   fetchImpl?: FetchFn,   log?: (line: string) => void,   release?: Release | undefined,   spawn?: import("./cargo-cache.js").Spawn, }} EnsureOptions */
 
 const functions = {
     /**
-     * @param {string} url
-     * @param {FetchFn} fetchImpl
-     * @returns {Promise<Buffer>}
-     */
+    @param {string} url
+    @param {FetchFn} fetchImpl
+    @returns {Promise<Buffer>}
+    */
     download: async function download(url, fetchImpl) {
       const response = await fetchImpl(url, {
         signal: AbortSignal.timeout(DOWNLOAD_TIMEOUT_MS),
@@ -49,9 +47,9 @@ const functions = {
       );
     },
     /**
-     * @param {{   arch: string,   binary: string,   fetchImpl: FetchFn,   log: (line: string) => void,   platform: NodeJS.Platform,   release: Release, }} context
-     * @returns {Promise<string | undefined>}
-     */
+    @param {{   arch: string,   binary: string,   fetchImpl: FetchFn,   log: (line: string) => void,   platform: NodeJS.Platform,   release: Release, }} context
+    @returns {Promise<string | undefined>}
+    */
     downloadAndInstall: async function downloadAndInstall({
       arch,
       binary,
@@ -77,9 +75,9 @@ const functions = {
       }
     },
     /**
-     * @param {EnsureOptions} [options]
-     * @returns {Promise<string | undefined>}
-     */
+    @param {EnsureOptions} [options]
+    @returns {Promise<string | undefined>}
+    */
     ensureSccache: async function ensureSccache(options = {}) {
       const {
           env = process.env,
@@ -110,10 +108,10 @@ const functions = {
       });
     },
     /**
-     * @param {Buffer} archive
-     * @param {string} filename
-     * @returns {Buffer}
-     */
+    @param {Buffer} archive
+    @param {string} filename
+    @returns {Buffer}
+    */
     extractTarGzFile: function extractTarGzFile(archive, filename) {
       const found = findTarEntry(gunzipSync(archive), filename);
       if (found) {
@@ -122,10 +120,10 @@ const functions = {
       throw new Error(`archive did not contain ${filename}`);
     },
     /**
-     * @param {Release} release
-     * @param {FetchFn} fetchImpl
-     * @returns {Promise<Buffer>}
-     */
+    @param {Release} release
+    @param {FetchFn} fetchImpl
+    @returns {Promise<Buffer>}
+    */
     fetchVerified: async function fetchVerified(release, fetchImpl) {
       const archive = await download(release.url, fetchImpl),
         actual = createHash("sha256").update(archive).digest("hex");
@@ -135,10 +133,10 @@ const functions = {
       return archive;
     },
     /**
-     * @param {Buffer} tar
-     * @param {string} filename
-     * @returns {Buffer | undefined}
-     */
+    @param {Buffer} tar
+    @param {string} filename
+    @returns {Buffer | undefined}
+    */
     findTarEntry: function findTarEntry(tar, filename) {
       let offset = 0;
       while (offset + TAR_BLOCK_SIZE <= tar.length) {
@@ -154,20 +152,20 @@ const functions = {
       return undefined;
     },
     /**
-     * @param {Buffer} archive
-     * @param {Release} release
-     * @param {string} binary
-     * @returns {void}
-     */
+    @param {Buffer} archive
+    @param {Release} release
+    @param {string} binary
+    @returns {void}
+    */
     installBinary: function installBinary(archive, release, binary) {
       const executable = extractTarGzFile(archive, release.binary);
       mkdirSync(dirname(binary), { recursive: true });
       replaceBinary(binary, executable);
     },
     /**
-     * @param {Buffer} header
-     * @returns {{ fullName: string, size: number }}
-     */
+    @param {Buffer} header
+    @returns {{ fullName: string, size: number }}
+    */
     parseTarHeader: function parseTarHeader(header) {
       const name = tarString(header, 0, TAR_NAME_LENGTH),
         prefix = tarString(header, TAR_PREFIX_OFFSET, TAR_PREFIX_END),
@@ -184,11 +182,11 @@ const functions = {
       return { fullName: name, size };
     },
     /**
-     * @param {Buffer} tar
-     * @param {number} offset
-     * @param {string} filename
-     * @returns {{ data: Buffer | undefined, nextOffset: number } | undefined}
-     */
+    @param {Buffer} tar
+    @param {number} offset
+    @param {string} filename
+    @returns {{ data: Buffer | undefined, nextOffset: number } | undefined}
+    */
     readTarEntry: function readTarEntry(tar, offset, filename) {
       const header = tar.subarray(offset, offset + TAR_BLOCK_SIZE),
         { fullName, size } = parseTarHeader(header),
@@ -212,10 +210,10 @@ const functions = {
       };
     },
     /**
-     * @param {string} binary
-     * @param {Buffer} executable
-     * @returns {void}
-     */
+    @param {string} binary
+    @param {Buffer} executable
+    @returns {void}
+    */
     replaceBinary: function replaceBinary(binary, executable) {
       const temp = `${binary}.${process.pid}.tmp`;
       try {
@@ -228,10 +226,10 @@ const functions = {
       }
     },
     /**
-     * @param {NodeJS.Platform} [platform]
-     * @param {string} [arch]
-     * @returns {Release | undefined}
-     */
+    @param {NodeJS.Platform} [platform]
+    @param {string} [arch]
+    @returns {Release | undefined}
+    */
     sccacheRelease: function sccacheRelease(
       platform = process.platform,
       arch = process.arch,
@@ -253,16 +251,16 @@ const functions = {
       }
     },
     /**
-     * @param {number} code
-     * @returns {void}
-     */
+    @param {number} code
+    @returns {void}
+    */
     setExitCode: function setExitCode(code) {
       process.exitCode = code;
     },
     /**
-     * @param {Buffer} header
-     * @returns {string}
-     */
+    @param {Buffer} header
+    @returns {string}
+    */
     tarEntryType: function tarEntryType(header) {
       if (header[TAR_TYPE_OFFSET] === 0) {
         return "0";
@@ -270,11 +268,11 @@ const functions = {
       return String.fromCodePoint(header[TAR_TYPE_OFFSET]);
     },
     /**
-     * @param {Buffer} buffer
-     * @param {number} start
-     * @param {number} end
-     * @returns {string}
-     */
+    @param {Buffer} buffer
+    @param {number} start
+    @param {number} end
+    @returns {string}
+    */
     tarString: function tarString(buffer, start, end) {
       const slice = buffer.subarray(start, end),
         zero = slice.indexOf(0);

@@ -8,16 +8,16 @@ import { readFileSync } from "node:fs";
 
 const functions = {
     /**
-     * @param {string} file
-     * @returns {boolean}
-     */
+    @param {string} file
+    @returns {boolean}
+    */
     isOxfmtSupported: function isOxfmtSupported(file) {
       return OXFMT_EXTENSIONS.has(extname(file).toLowerCase());
     },
     /**
-     * @param {unknown} value
-     * @returns {string[]}
-     */
+    @param {unknown} value
+    @returns {string[]}
+    */
     parseIgnorePatterns: function parseIgnorePatterns(value) {
       if (
         !Array.isArray(value) ||
@@ -30,9 +30,9 @@ const functions = {
       return /** @type {string[]} */ (value);
     },
     /**
-     * @param {string} root
-     * @returns {string}
-     */
+    @param {string} root
+    @returns {string}
+    */
     readConfigText: function readConfigText(root) {
       try {
         return readFileSync(join(root, ".oxfmtrc.json"), "utf8");
@@ -44,9 +44,9 @@ const functions = {
       }
     },
     /**
-     * @param {string} root
-     * @returns {{ options: import("oxfmt").FormatConfig, isIgnored: (file: string) => boolean }}
-     */
+    @param {string} root
+    @returns {{ options: import("oxfmt").FormatConfig, isIgnored: (file: string) => boolean }}
+    */
     readOxfmtConfig: function readOxfmtConfig(root) {
       const { ignorePatterns = [], ...options } = JSON.parse(
           readConfigText(root),

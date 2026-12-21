@@ -16,17 +16,15 @@ import { fileURLToPath } from "node:url";
 import { realpathSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 
-/**
- * @typedef {import("./cargo-cache.js").Spawn} Spawn
- * @typedef {{   env?: NodeJS.ProcessEnv,   spawn?: Spawn,   members?: string[],   install?: (env: NodeJS.ProcessEnv) => string | undefined, }} MainOptions
- */
+/** @typedef {import("./cargo-cache.js").Spawn} Spawn */
+/** @typedef {{   env?: NodeJS.ProcessEnv,   spawn?: Spawn,   members?: string[],   install?: (env: NodeJS.ProcessEnv) => string | undefined, }} MainOptions */
 
 const functions = {
     /**
-     * @param {NodeJS.ProcessEnv} env
-     * @param {Spawn} spawn
-     * @returns {string | undefined}
-     */
+    @param {NodeJS.ProcessEnv} env
+    @param {Spawn} spawn
+    @returns {string | undefined}
+    */
     existingSccache: function existingSccache(env, spawn) {
       if (env.NOTE_HARBOR_SCCACHE_BIN) {
         return usableSccache(env, spawn, resolveSccacheBinary({ env }));
@@ -37,11 +35,11 @@ const functions = {
       return usableSccache(env, spawn, resolveSccacheBinary({ env }));
     },
     /**
-     * @param {NodeJS.ProcessEnv} env
-     * @param {Spawn} spawn
-     * @param {((env: NodeJS.ProcessEnv) => string | undefined) | undefined} install
-     * @returns {string | undefined}
-     */
+    @param {NodeJS.ProcessEnv} env
+    @param {Spawn} spawn
+    @param {((env: NodeJS.ProcessEnv) => string | undefined) | undefined} install
+    @returns {string | undefined}
+    */
     findSccache: function findSccache(env, spawn, install) {
       const existing = existingSccache(env, spawn);
       if (existing) {
@@ -53,11 +51,11 @@ const functions = {
       return installSccache(env, spawn, install);
     },
     /**
-     * @param {NodeJS.ProcessEnv} env
-     * @param {Spawn} spawn
-     * @param {((env: NodeJS.ProcessEnv) => string | undefined) | undefined} install
-     * @returns {{ command: string | undefined, gate: NodeJS.ProcessEnv }}
-     */
+    @param {NodeJS.ProcessEnv} env
+    @param {Spawn} spawn
+    @param {((env: NodeJS.ProcessEnv) => string | undefined) | undefined} install
+    @returns {{ command: string | undefined, gate: NodeJS.ProcessEnv }}
+    */
     gateEnv: function gateEnv(env, spawn, install) {
       const command = findSccache(env, spawn, install);
       let gate = cargoEnv(env);
@@ -67,11 +65,11 @@ const functions = {
       return { command, gate };
     },
     /**
-     * @param {NodeJS.ProcessEnv} env
-     * @param {Spawn} spawn
-     * @param {(env: NodeJS.ProcessEnv) => string | undefined} install
-     * @returns {string | undefined}
-     */
+    @param {NodeJS.ProcessEnv} env
+    @param {Spawn} spawn
+    @param {(env: NodeJS.ProcessEnv) => string | undefined} install
+    @returns {string | undefined}
+    */
     installSccache: function installSccache(env, spawn, install) {
       const installed = runInstall(env, install);
       if (!installed) {
@@ -83,10 +81,10 @@ const functions = {
       return undefined;
     },
     /**
-     * @param {string[]} args
-     * @param {MainOptions} [options]
-     * @returns {number}
-     */
+    @param {string[]} args
+    @param {MainOptions} [options]
+    @returns {number}
+    */
     main: function main(
       args,
       { env = process.env, spawn = defaultSpawn, members, install } = {},
@@ -109,11 +107,11 @@ const functions = {
       return runCargo(args, prepared.gate, spawn);
     },
     /**
-     * @param {{ command: string | undefined, gate: NodeJS.ProcessEnv }} prepared
-     * @param {Spawn} spawn
-     * @param {string[] | undefined} members
-     * @returns {number}
-     */
+    @param {{ command: string | undefined, gate: NodeJS.ProcessEnv }} prepared
+    @param {Spawn} spawn
+    @param {string[] | undefined} members
+    @returns {number}
+    */
     prepareGate: function prepareGate({ command, gate }, spawn, members) {
       if (command) {
         return 0;
@@ -121,11 +119,11 @@ const functions = {
       return cleanWorkspaceMembers(gate, { members, spawn });
     },
     /**
-     * @param {string[]} args
-     * @param {NodeJS.ProcessEnv} gate
-     * @param {Spawn} spawn
-     * @returns {number}
-     */
+    @param {string[]} args
+    @param {NodeJS.ProcessEnv} gate
+    @param {Spawn} spawn
+    @returns {number}
+    */
     runCargo: function runCargo(args, gate, spawn) {
       const result = spawn("cargo", args, {
         env: gate,
@@ -142,10 +140,10 @@ const functions = {
       return result.status ?? 1;
     },
     /**
-     * @param {NodeJS.ProcessEnv} env
-     * @param {(env: NodeJS.ProcessEnv) => string | undefined} install
-     * @returns {string | undefined}
-     */
+    @param {NodeJS.ProcessEnv} env
+    @param {(env: NodeJS.ProcessEnv) => string | undefined} install
+    @returns {string | undefined}
+    */
     runInstall: function runInstall(env, install) {
       try {
         return install(env);
@@ -157,9 +155,9 @@ const functions = {
       }
     },
     /**
-     * @param {NodeJS.ProcessEnv} env
-     * @returns {string | undefined}
-     */
+    @param {NodeJS.ProcessEnv} env
+    @returns {string | undefined}
+    */
     runSetupSccache: function runSetupSccache(env) {
       const result = spawnSync(process.execPath, [SETUP_SCRIPT], {
         env,
@@ -171,18 +169,18 @@ const functions = {
       return resolveSccacheBinary({ env });
     },
     /**
-     * @param {number} code
-     * @returns {void}
-     */
+    @param {number} code
+    @returns {void}
+    */
     setExitCode: function setExitCode(code) {
       process.exitCode = code;
     },
     /**
-     * @param {NodeJS.ProcessEnv} env
-     * @param {Spawn} spawn
-     * @param {string} binary
-     * @returns {string | undefined}
-     */
+    @param {NodeJS.ProcessEnv} env
+    @param {Spawn} spawn
+    @param {string} binary
+    @returns {string | undefined}
+    */
     usableSccache: function usableSccache(env, spawn, binary) {
       if (cachedSccacheAvailable(env, spawn, binary)) {
         return binary;

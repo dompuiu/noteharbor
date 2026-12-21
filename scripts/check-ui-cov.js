@@ -30,19 +30,17 @@ import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import nodePath from "node:path";
 
-/**
- * @typedef {{ count: number, covered: number }} LineCounts
- * @typedef {{ filename: string, summary: { lines: LineCounts } }} CoverageFile
- * @typedef {{ name: string, count: number, covered: number, floor: number, percent: number, baseline: number | undefined }} CoverageRow
- * @typedef {{ suffix: string, reason: string }} Exemption
- * @typedef {{ filename: string, count: number, covered: number, percent: number }} FileFailure
- */
+/** @typedef {{ count: number, covered: number }} LineCounts */
+/** @typedef {{ filename: string, summary: { lines: LineCounts } }} CoverageFile */
+/** @typedef {{ name: string, count: number, covered: number, floor: number, percent: number, baseline: number | undefined }} CoverageRow */
+/** @typedef {{ suffix: string, reason: string }} Exemption */
+/** @typedef {{ filename: string, count: number, covered: number, percent: number }} FileFailure */
 
 const functions = {
     /**
-     * @param {CoverageRow} row
-     * @returns {string}
-     */
+    @param {CoverageRow} row
+    @returns {string}
+    */
     baselineChangeLabel: function baselineChangeLabel(row) {
       if (row.baseline === undefined) {
         return `${row.name} ${round1(row.percent).toFixed(1)}%`;
@@ -53,9 +51,9 @@ const functions = {
       );
     },
     /**
-     * @param {CoverageRow} row
-     * @returns {string}
-     */
+    @param {CoverageRow} row
+    @returns {string}
+    */
     baselineLabel: function baselineLabel(row) {
       if (row.baseline === undefined) {
         return "no baseline";
@@ -68,10 +66,10 @@ const functions = {
       return `baseline ${row.baseline.toFixed(1)}%  (${sign}${change.toFixed(1)} vs baseline)`;
     },
     /**
-     * @param {Record<string, number>} baseline
-     * @param {string} name
-     * @returns {number | undefined}
-     */
+    @param {Record<string, number>} baseline
+    @param {string} name
+    @returns {number | undefined}
+    */
     baselineValue: function baselineValue(baseline, name) {
       const value = baseline[name];
       if (typeof value === "number") {
@@ -80,10 +78,10 @@ const functions = {
       return undefined;
     },
     /**
-     * @param {CoverageFile[]} files
-     * @param {Record<string, number>} baseline
-     * @returns {CoverageRow[]}
-     */
+    @param {CoverageFile[]} files
+    @param {Record<string, number>} baseline
+    @returns {CoverageRow[]}
+    */
     buildRows: function buildRows(files, baseline) {
       const rows = [
         { name: "overall", ...sumLines(files), floor: OVERALL_FLOOR },
@@ -101,10 +99,10 @@ const functions = {
       console.log("UI coverage report and stamp removed.");
     },
     /**
-     * @param {{ name: string, count: number, covered: number, floor: number }} row
-     * @param {Record<string, number>} baseline
-     * @returns {CoverageRow}
-     */
+    @param {{ name: string, count: number, covered: number, floor: number }} row
+    @param {Record<string, number>} baseline
+    @returns {CoverageRow}
+    */
     coverageRow: function coverageRow(row, baseline) {
       return {
         ...row,
@@ -113,9 +111,9 @@ const functions = {
       };
     },
     /**
-     * @param {CoverageRow[]} rows
-     * @returns {{ at: string, key: string, rows: Record<string, number> }}
-     */
+    @param {CoverageRow[]} rows
+    @returns {{ at: string, key: string, rows: Record<string, number> }}
+    */
     createStamp: function createStamp(rows) {
       return {
         at: new Date().toISOString(),
@@ -126,17 +124,17 @@ const functions = {
       };
     },
     /**
-     * @param {Array<{ drop: number, floorOk: boolean, ratchetOk: boolean, row: CoverageRow }>} outcomes
-     * @returns {number}
-     */
+    @param {Array<{ drop: number, floorOk: boolean, ratchetOk: boolean, row: CoverageRow }>} outcomes
+    @returns {number}
+    */
     failedRowCount: function failedRowCount(outcomes) {
       return outcomes.filter(({ floorOk, ratchetOk }) => !floorOk || !ratchetOk)
         .length;
     },
     /**
-     * @param {CoverageFile} file
-     * @returns {number}
-     */
+    @param {CoverageFile} file
+    @returns {number}
+    */
     fileLineCount: function fileLineCount(file) {
       try {
         return readFileSync(file.filename, "utf8").split(/\r?\n/).length;
@@ -145,9 +143,9 @@ const functions = {
       }
     },
     /**
-     * @param {number} failed
-     * @returns {boolean}
-     */
+    @param {number} failed
+    @returns {boolean}
+    */
     handleFailure: function handleFailure(failed) {
       if (failed === 0) {
         return false;
@@ -156,33 +154,31 @@ const functions = {
       return true;
     },
     /**
-     * @param {CoverageFile} file
-     * @param {string} suffix
-     * @returns {boolean}
-     */
+    @param {CoverageFile} file
+    @param {string} suffix
+    @returns {boolean}
+    */
     hasSuffix: function hasSuffix(file, suffix) {
       return normalizePath(file.filename).endsWith(suffix);
     },
     /**
-     * @param {CoverageFile} file
-     * @returns {boolean}
-     */
+    @param {CoverageFile} file
+    @returns {boolean}
+    */
     isExempt: function isExempt(file) {
       return EXEMPTIONS.some(({ suffix }) => hasSuffix(file, suffix));
     },
     /**
-     * @param {LineCounts} lines
-     * @returns {number}
-     */
+    @param {LineCounts} lines
+    @returns {number}
+    */
     linePercent: function linePercent(lines) {
       if (lines.count === 0) {
         return 0;
       }
       return (lines.covered / lines.count) * PERCENT_SCALE;
     },
-    /**
-     * @returns {{ files: CoverageFile[], rows: CoverageRow[] }}
-     */
+    /** @returns {{ files: CoverageFile[], rows: CoverageRow[] }} */
     loadUiCoverage: function loadUiCoverage() {
       const files = readFiles(),
         rows = buildRows(files, readBaseline());
@@ -195,9 +191,9 @@ const functions = {
       }
     },
     /**
-     * @param {CoverageRow} row
-     * @param {string} status
-     */
+    @param {CoverageRow} row
+    @param {string} status
+    */
     logRow: function logRow(row, status) {
       let counts = "no files matched";
       if (row.count !== 0) {
@@ -207,9 +203,7 @@ const functions = {
         requirement = `floor ${row.floor}%  ${baselineLabel(row)}`;
       console.log(`${metrics}  ${requirement}  ${status}`);
     },
-    /**
-     * @param {Array<{ drop: number, floorOk: boolean, ratchetOk: boolean, row: CoverageRow }>} outcomes
-     */
+    /** @param {Array<{ drop: number, floorOk: boolean, ratchetOk: boolean, row: CoverageRow }>} outcomes */
     logRows: function logRows(outcomes) {
       for (const { floorOk, ratchetOk, row } of outcomes) {
         let status = "FAIL";
@@ -219,18 +213,14 @@ const functions = {
         logRow(row, status);
       }
     },
-    /**
-     * @param {{ key: string, rows: Record<string, number>, at: string }} stamp
-     */
+    /** @param {{ key: string, rows: Record<string, number>, at: string }} stamp */
     logStampStatus: function logStampStatus(stamp) {
       const rows = Object.entries(stamp.rows)
         .map(([name, percent]) => `${name} ${percent.toFixed(1)}%`)
         .join(", ");
       console.log(`UI coverage: green for this tree (${rows}) at ${stamp.at}`);
     },
-    /**
-     * @param {Exemption[]} unmatchedExemptions
-     */
+    /** @param {Exemption[]} unmatchedExemptions */
     logUnmatchedExemptions: function logUnmatchedExemptions(
       unmatchedExemptions,
     ) {
@@ -242,9 +232,7 @@ const functions = {
         console.log(`  ${suffix.replace(/^\//, "")}`);
       }
     },
-    /**
-     * @param {unknown} error
-     */
+    /** @param {unknown} error */
     markSuiteFailed: function markSuiteFailed(error) {
       const status = /** @type {{ status?: unknown }} */ (error).status;
       if (typeof status === "number") {
@@ -254,25 +242,25 @@ const functions = {
       }
     },
     /**
-     * @param {CoverageFile[]} files
-     * @returns {Exemption[]}
-     */
+    @param {CoverageFile[]} files
+    @returns {Exemption[]}
+    */
     missingExemptions: function missingExemptions(files) {
       return EXEMPTIONS.filter(({ suffix }) =>
         files.every((file) => !hasSuffix(file, suffix)),
       );
     },
     /**
-     * @param {string} filename
-     * @returns {string}
-     */
+    @param {string} filename
+    @returns {string}
+    */
     normalizePath: function normalizePath(filename) {
       return filename.replaceAll("\\", "/");
     },
     /**
-     * @param {CoverageFile[]} files
-     * @returns {FileFailure[]}
-     */
+    @param {CoverageFile[]} files
+    @returns {FileFailure[]}
+    */
     perFileFailures: function perFileFailures(files) {
       return files
         .filter((file) => !isExempt(file))
@@ -297,30 +285,24 @@ const functions = {
       return true;
     },
     /**
-     * @param {Array<{ drop: number, floorOk: boolean, ratchetOk: boolean, row: CoverageRow }>} outcomes
-     * @returns {Array<CoverageRow & { drop: number }>}
-     */
+    @param {Array<{ drop: number, floorOk: boolean, ratchetOk: boolean, row: CoverageRow }>} outcomes
+    @returns {Array<CoverageRow & { drop: number }>}
+    */
     ratchetFailuresFrom: function ratchetFailuresFrom(outcomes) {
       return outcomes
         .filter(({ ratchetOk }) => !ratchetOk)
         .map(({ drop, row }) => ({ ...row, drop }));
     },
-    /**
-     * @returns {Record<string, number>}
-     */
+    /** @returns {Record<string, number>} */
     readBaseline: function readBaseline() {
       if (!existsSync(BASELINE_PATH)) {
         return {};
       }
       return JSON.parse(readFileSync(BASELINE_PATH, "utf8"));
     },
-    /**
-     * @returns {CoverageFile[]}
-     */
+    /** @returns {CoverageFile[]} */
     readFiles: function readFiles() {
-      /**
-       * @type {Record<string, { lines: { total: number, covered: number } }>}
-       */
+      /** @type {Record<string, { lines: { total: number, covered: number } }>} */
       const summary = JSON.parse(readFileSync(REPORT_PATH, "utf8"));
       return Object.entries(summary)
         .filter(([filename]) => filename !== "total")
@@ -341,28 +323,26 @@ const functions = {
       rmSync(STAMP_PATH, { force: true });
     },
     /**
-     * @param {CoverageRow[]} rows
-     * @param {CoverageFile[]} files
-     * @returns {number}
-     */
+    @param {CoverageRow[]} rows
+    @param {CoverageFile[]} files
+    @returns {number}
+    */
     report: function report(rows, files) {
       console.log("TypeScript UI line coverage (editor_ui_react)");
       const { failed, ratchetFailures } = reportRows(rows);
       reportRatchetFailures(ratchetFailures);
       return failed + reportPerFileFailures(files) + reportExemptions(files);
     },
-    /**
-     * @param {number} failed
-     */
+    /** @param {number} failed */
     reportCoverageFailure: function reportCoverageFailure(failed) {
       removeStamp();
       console.error(`${failed} coverage check(s) failed.`);
       process.exitCode = 1;
     },
     /**
-     * @param {CoverageFile[]} files
-     * @returns {number}
-     */
+    @param {CoverageFile[]} files
+    @returns {number}
+    */
     reportExemptions: function reportExemptions(files) {
       const unmatchedExemptions = missingExemptions(files);
       logUnmatchedExemptions(unmatchedExemptions);
@@ -381,9 +361,9 @@ const functions = {
       process.exitCode = 1;
     },
     /**
-     * @param {CoverageFile[]} files
-     * @returns {number}
-     */
+    @param {CoverageFile[]} files
+    @returns {number}
+    */
     reportPerFileFailures: function reportPerFileFailures(files) {
       const fileFailures = perFileFailures(files);
       if (fileFailures.length === 0) {
@@ -400,9 +380,7 @@ const functions = {
       }
       return fileFailures.length;
     },
-    /**
-     * @param {Array<CoverageRow & { drop: number }>} ratchetFailures
-     */
+    /** @param {Array<CoverageRow & { drop: number }>} ratchetFailures */
     reportRatchetFailures: function reportRatchetFailures(ratchetFailures) {
       if (ratchetFailures.length === 0) {
         return;
@@ -419,9 +397,9 @@ const functions = {
       }
     },
     /**
-     * @param {CoverageRow[]} rows
-     * @returns {{ failed: number, ratchetFailures: Array<CoverageRow & { drop: number }> }}
-     */
+    @param {CoverageRow[]} rows
+    @returns {{ failed: number, ratchetFailures: Array<CoverageRow & { drop: number }> }}
+    */
     reportRows: function reportRows(rows) {
       const outcomes = rows.map((row) => ({ ...rowStatus(row), row }));
       logRows(outcomes);
@@ -430,26 +408,24 @@ const functions = {
         ratchetFailures: ratchetFailuresFrom(outcomes),
       };
     },
-    /**
-     * @param {string} message
-     */
+    /** @param {string} message */
     reportStatusError: function reportStatusError(message) {
       console.error(message);
       process.exitCode = 1;
     },
     /**
-     * @param {number} value
-     * @returns {number}
-     */
+    @param {number} value
+    @returns {number}
+    */
     round1: function round1(value) {
       return (
         Math.round(value * DECIMAL_ROUNDING_SCALE) / DECIMAL_ROUNDING_SCALE
       );
     },
     /**
-     * @param {CoverageRow} row
-     * @returns {{ drop: number, floorOk: boolean, ratchetOk: boolean }}
-     */
+    @param {CoverageRow} row
+    @returns {{ drop: number, floorOk: boolean, ratchetOk: boolean }}
+    */
     rowStatus: function rowStatus(row) {
       let drop = 0;
       if (row.baseline !== undefined) {
@@ -497,9 +473,7 @@ const functions = {
         return;
       }
       const stamp =
-        /**
-         * @type {{ key: string, rows: Record<string, number>, at: string }}
-         */
+        /** @type {{ key: string, rows: Record<string, number>, at: string }} */
         (JSON.parse(readFileSync(STAMP_PATH, "utf8")));
       if (stamp.key !== treeKey()) {
         reportStatusError(
@@ -511,10 +485,10 @@ const functions = {
       logStampStatus(stamp);
     },
     /**
-     * @param {CoverageFile[]} files
-     * @param {string} [path]
-     * @returns {LineCounts}
-     */
+    @param {CoverageFile[]} files
+    @param {string} [path]
+    @returns {LineCounts}
+    */
     sumLines: function sumLines(files, path) {
       const lines = { count: 0, covered: 0 };
       for (const file of files) {
@@ -531,9 +505,7 @@ const functions = {
     },
     // The stamp answers one question: did the last green run measure this tree?
     // Hash the working tree, not the index, because that is what Vitest read.
-    /**
-     * @returns {string}
-     */
+    /** @returns {string} */
     treeKey: function treeKey() {
       const list = execFileSync(
           "git",
@@ -565,9 +537,7 @@ const functions = {
       }
       return hash.digest("hex");
     },
-    /**
-     * @param {CoverageRow[]} rows
-     */
+    /** @param {CoverageRow[]} rows */
     updateBaseline: function updateBaseline(rows) {
       const raised = rows.filter(
         (row) =>
@@ -581,22 +551,16 @@ const functions = {
         `\nBaseline updated: ${raised.map(baselineChangeLabel).join(", ")}`,
       );
     },
-    /**
-     * @param {CoverageRow[]} rows
-     */
+    /** @param {CoverageRow[]} rows */
     writeBaseline: function writeBaseline(rows) {
-      /**
-       * @type {Record<string, number>}
-       */
+      /** @type {Record<string, number>} */
       const next = {};
       for (const row of rows) {
         next[row.name] = round1(Math.max(row.percent, row.baseline ?? 0));
       }
       writeFileSync(BASELINE_PATH, `${JSON.stringify(next, undefined, 2)}\n`);
     },
-    /**
-     * @param {CoverageRow[]} rows
-     */
+    /** @param {CoverageRow[]} rows */
     writeStamp: function writeStamp(rows) {
       mkdirSync(dirname(fileURLToPath(STAMP_PATH)), { recursive: true });
       const stamp = createStamp(rows);

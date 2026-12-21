@@ -23,20 +23,18 @@ import { homedir } from "node:os";
 import nodePath from "node:path";
 import { spawnSync } from "node:child_process";
 
-/**
- * @typedef {{ env?: NodeJS.ProcessEnv, platform?: NodeJS.Platform, home?: string }} CacheOptions
- * @typedef {{ name: string, override: string, preset: string }} CacheSpec
- * @typedef {{ env: NodeJS.ProcessEnv, encoding?: BufferEncoding, stdio?: import("node:child_process").StdioOptions }} SpawnOptions
- * @typedef {{ error?: Error, status?: number, stdout?: string, signal?: NodeJS.Signals }} SpawnResult
- * @typedef {(command: string, args: readonly string[], options: SpawnOptions) => SpawnResult} Spawn
- * @typedef {{ command: string, args: readonly string[], options: SpawnOptions }} SpawnCall
- */
+/** @typedef {{ env?: NodeJS.ProcessEnv, platform?: NodeJS.Platform, home?: string }} CacheOptions */
+/** @typedef {{ name: string, override: string, preset: string }} CacheSpec */
+/** @typedef {{ env: NodeJS.ProcessEnv, encoding?: BufferEncoding, stdio?: import("node:child_process").StdioOptions }} SpawnOptions */
+/** @typedef {{ error?: Error, status?: number, stdout?: string, signal?: NodeJS.Signals }} SpawnResult */
+/** @typedef {(command: string, args: readonly string[], options: SpawnOptions) => SpawnResult} Spawn */
+/** @typedef {{ command: string, args: readonly string[], options: SpawnOptions }} SpawnCall */
 
 const functions = {
     /**
-     * @param {{ env: NodeJS.ProcessEnv, platform: NodeJS.Platform, home: string }} options
-     * @returns {string}
-     */
+    @param {{ env: NodeJS.ProcessEnv, platform: NodeJS.Platform, home: string }} options
+    @returns {string}
+    */
     cacheRoot: function cacheRoot({ env, platform, home }) {
       if (platform === "win32") {
         return env.LOCALAPPDATA || join(home, "AppData", "Local");
@@ -44,11 +42,11 @@ const functions = {
       return env.XDG_CACHE_HOME || join(home, ".cache");
     },
     /**
-     * @param {NodeJS.ProcessEnv} [env]
-     * @param {Spawn} [spawn]
-     * @param {string} [binary]
-     * @returns {boolean}
-     */
+    @param {NodeJS.ProcessEnv} [env]
+    @param {Spawn} [spawn]
+    @param {string} [binary]
+    @returns {boolean}
+    */
     cachedSccacheAvailable: function cachedSccacheAvailable(
       env,
       spawn,
@@ -63,10 +61,10 @@ const functions = {
       );
     },
     /**
-     * @param {NodeJS.ProcessEnv} [env]
-     * @param {string} [dir]
-     * @returns {NodeJS.ProcessEnv}
-     */
+    @param {NodeJS.ProcessEnv} [env]
+    @param {string} [dir]
+    @returns {NodeJS.ProcessEnv}
+    */
     cargoEnv: function cargoEnv(env, dir) {
       const sourceEnv = env ?? process.env,
         targetDir = dir ?? resolveTargetDir({ env: sourceEnv });
@@ -79,10 +77,10 @@ const functions = {
     // `cargo clean -p` waits on cargo's build lock, so a parallel gate cannot
     // Delete artifacts from under a running build.
     /**
-     * @param {NodeJS.ProcessEnv} [env]
-     * @param {{ spawn?: Spawn, members?: string[] | null }} [options]
-     * @returns {number}
-     */
+    @param {NodeJS.ProcessEnv} [env]
+    @param {{ spawn?: Spawn, members?: string[] | null }} [options]
+    @returns {number}
+    */
     cleanWorkspaceMembers: function cleanWorkspaceMembers(
       env = process.env,
       { spawn = defaultSpawn, members } = {},
@@ -106,10 +104,10 @@ const functions = {
       return result.status ?? 1;
     },
     /**
-     * @param {CacheSpec} spec
-     * @param {CacheOptions} [options]
-     * @returns {string}
-     */
+    @param {CacheSpec} spec
+    @param {CacheOptions} [options]
+    @returns {string}
+    */
     resolveCacheDir: function resolveCacheDir(
       { name, override, preset },
       options = {},
@@ -128,9 +126,9 @@ const functions = {
       return join(cacheRoot({ env, home, platform }), "noteharbor", name);
     },
     /**
-     * @param {CacheOptions} [options]
-     * @returns {string}
-     */
+    @param {CacheOptions} [options]
+    @returns {string}
+    */
     resolveSccacheBinary: function resolveSccacheBinary(options = {}) {
       const {
         env = process.env,
@@ -148,25 +146,25 @@ const functions = {
       );
     },
     /**
-     * @param {CacheOptions} [options]
-     * @returns {string}
-     */
+    @param {CacheOptions} [options]
+    @returns {string}
+    */
     resolveSccacheDir: function resolveSccacheDir(options) {
       return resolveCacheDir(SCCACHE_CACHE, options);
     },
     /**
-     * @param {CacheOptions} [options]
-     * @returns {string}
-     */
+    @param {CacheOptions} [options]
+    @returns {string}
+    */
     resolveTargetDir: function resolveTargetDir(options) {
       return resolveCacheDir(TARGET_CACHE, options);
     },
     /**
-     * @param {NodeJS.ProcessEnv} [env]
-     * @param {Spawn} [spawn]
-     * @param {string} [command]
-     * @returns {boolean}
-     */
+    @param {NodeJS.ProcessEnv} [env]
+    @param {Spawn} [spawn]
+    @param {string} [command]
+    @returns {boolean}
+    */
     sccacheAvailable: function sccacheAvailable(
       env = process.env,
       spawn = defaultSpawn,
@@ -183,9 +181,9 @@ const functions = {
       return versionAtLeast(result.stdout, MIN_SCCACHE_VERSION);
     },
     /**
-     * @param {NodeJS.Platform} [platform]
-     * @returns {string}
-     */
+    @param {NodeJS.Platform} [platform]
+    @returns {string}
+    */
     sccacheBinaryName: function sccacheBinaryName(platform = process.platform) {
       if (platform === "win32") {
         return "sccache.exe";
@@ -193,10 +191,10 @@ const functions = {
       return "sccache";
     },
     /**
-     * @param {NodeJS.ProcessEnv} [env]
-     * @param {{ dir?: string, basedir?: string, command?: string }} [options]
-     * @returns {NodeJS.ProcessEnv}
-     */
+    @param {NodeJS.ProcessEnv} [env]
+    @param {{ dir?: string, basedir?: string, command?: string }} [options]
+    @returns {NodeJS.ProcessEnv}
+    */
     sccacheEnv: function sccacheEnv(
       env = process.env,
       { dir, basedir = WORKTREE_ROOT, command = "sccache" } = {},
@@ -213,17 +211,17 @@ const functions = {
       return next;
     },
     /**
-     * @param {number} code
-     * @returns {void}
-     */
+    @param {number} code
+    @returns {void}
+    */
     setExitCode: function setExitCode(code) {
       process.exitCode = code;
     },
     /**
-     * @param {string | undefined} output
-     * @param {number[]} minimum
-     * @returns {boolean}
-     */
+    @param {string | undefined} output
+    @param {number[]} minimum
+    @returns {boolean}
+    */
     versionAtLeast: function versionAtLeast(output, minimum) {
       const match = /\b(?<major>\d+)\.(?<minor>\d+)(?:\.(?<patch>\d+))?/.exec(
         output ?? "",
@@ -239,10 +237,10 @@ const functions = {
       }
     },
     /**
-     * @param {NodeJS.ProcessEnv} [env]
-     * @param {Spawn} [spawn]
-     * @returns {string[] | undefined}
-     */
+    @param {NodeJS.ProcessEnv} [env]
+    @param {Spawn} [spawn]
+    @returns {string[] | undefined}
+    */
     workspaceMembers: function workspaceMembers(
       env = process.env,
       spawn = defaultSpawn,

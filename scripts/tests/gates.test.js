@@ -9,9 +9,9 @@ import { readFileSync } from "node:fs";
 
 const functions = {
     /**
-     * @param {import("../gates.js").Gate} gate
-     * @returns {void}
-     */
+    @param {import("../gates.js").Gate} gate
+    @returns {void}
+    */
     assertGateDeps: function assertGateDeps(gate) {
       for (const dep of gate.deps) {
         expect(Boolean(TOOL_KINDS.has(dep.tool))).toBe(true);
@@ -23,9 +23,9 @@ const functions = {
       }
     },
     /**
-     * @param {import("../gates.js").Gate} gate
-     * @returns {void}
-     */
+    @param {import("../gates.js").Gate} gate
+    @returns {void}
+    */
     assertGateFailure: function assertGateFailure(gate) {
       expect(Boolean(gate.failure.message)).toBe(true);
       expect(
@@ -39,9 +39,9 @@ const functions = {
       }
     },
     /**
-     * @param {import("../gates.js").Gate} gate
-     * @returns {void}
-     */
+    @param {import("../gates.js").Gate} gate
+    @returns {void}
+    */
     assertGateFields: function assertGateFields(gate) {
       expect(Boolean(gate.script)).toBe(true);
       expect(Boolean(Array.isArray(gate.paths) && gate.paths.length > 0)).toBe(
@@ -56,9 +56,9 @@ const functions = {
       assertGateProbe(gate);
     },
     /**
-     * @param {import("../gates.js").Gate} gate
-     * @returns {void}
-     */
+    @param {import("../gates.js").Gate} gate
+    @returns {void}
+    */
     assertGateProbe: function assertGateProbe(gate) {
       if (!gate.probe) {
         return;

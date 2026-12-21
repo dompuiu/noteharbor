@@ -12,10 +12,10 @@ import { spawn } from "node:child_process";
 
 const functions = {
     /**
-     * @param {ChildProcess | null | undefined} child
-     * @param {NodeJS.Signals} [signal]
-     * @returns {void}
-     */
+    @param {ChildProcess | null | undefined} child
+    @param {NodeJS.Signals} [signal]
+    @returns {void}
+    */
     killTree: function killTree(child, signal = "SIGTERM") {
       if (!child || child.exitCode !== null || child.signalCode !== null) {
         return;
@@ -38,9 +38,9 @@ const functions = {
       }
     },
     /**
-     * @param {string | undefined} port
-     * @returns {NodeJS.ProcessEnv}
-     */
+    @param {string | undefined} port
+    @returns {NodeJS.ProcessEnv}
+    */
     portEnv: function portEnv(port) {
       if (port) {
         return { PORT: port };
@@ -48,9 +48,9 @@ const functions = {
       return {};
     },
     /**
-     * @param {number} code
-     * @returns {void}
-     */
+    @param {number} code
+    @returns {void}
+    */
     shutdown: function shutdown(code) {
       if (shuttingDown) {
         return;
@@ -85,11 +85,11 @@ const functions = {
       }
     },
     /**
-     * @param {string} command
-     * @param {string[]} args
-     * @param {StartOptions} [options]
-     * @returns {ChildProcess}
-     */
+    @param {string} command
+    @param {string[]} args
+    @param {StartOptions} [options]
+    @returns {ChildProcess}
+    */
     start: function start(command, args, { env = {}, stdio = "inherit" } = {}) {
       const child = spawn(command, args, {
         // Own process group on POSIX so the whole tree can be signalled.
@@ -105,19 +105,15 @@ const functions = {
     },
   },
   { killTree, portEnv, shutdown, start } = functions,
-  /**
-   * @typedef {import("node:child_process").ChildProcess} ChildProcess
-   * @typedef {{ env?: NodeJS.ProcessEnv, stdio?: import("node:child_process").StdioOptions }} StartOptions
-   */
+  /** @typedef {import("node:child_process").ChildProcess} ChildProcess */
+  /** @typedef {{ env?: NodeJS.ProcessEnv, stdio?: import("node:child_process").StdioOptions }} StartOptions */
   isWindows = process.platform === "win32",
   // Only forward PORT when the caller pinned one; otherwise the server uses its
   // Default (3002) and is free to fall back to an ephemeral port when busy.
   pinnedPort = process.env.PORT?.trim() || undefined,
   FORCED_KILL_TIMEOUT_MS = 2000,
   EXIT_POLL_INTERVAL_MS = 100,
-  /**
-   * @type {Set<ChildProcess>}
-   */
+  /** @type {Set<ChildProcess>} */
   children = new Set(),
   server = start("cargo", ["run", "-p", "editor_server_rust"], {
     env: portEnv(pinnedPort),

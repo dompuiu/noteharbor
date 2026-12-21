@@ -15,9 +15,9 @@ import nodePath from "node:path";
 
 const functions = {
     /**
-     * @param {string[]} args
-     * @returns {string}
-     */
+    @param {string[]} args
+    @returns {string}
+    */
     git: function git(args) {
       return execFileSync("git", args, {
         cwd: repoRoot,

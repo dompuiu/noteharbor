@@ -47,9 +47,9 @@ const functions = {
       );
     },
     /**
-     * @param {boolean} hasPkgConfig
-     * @returns {string[]}
-     */
+    @param {boolean} hasPkgConfig
+    @returns {string[]}
+    */
     missingModules: function missingModules(hasPkgConfig) {
       if (!hasPkgConfig) {
         return [];
@@ -58,17 +58,15 @@ const functions = {
         (module) => pkgConfig("--exists", module).status !== 0,
       );
     },
-    /**
-     * @param {...string} args
-     */
+    /** @param {...string} args */
     pkgConfig: function pkgConfig(...args) {
       return spawnSync("pkg-config", args, { stdio: "ignore" });
     },
     /**
-     * @param {boolean} hasPkgConfig
-     * @param {string[]} modules
-     * @returns {void}
-     */
+    @param {boolean} hasPkgConfig
+    @param {string[]} modules
+    @returns {void}
+    */
     reportLinuxDeps: function reportLinuxDeps(hasPkgConfig, modules) {
       console.error(
         "Rust gate: the Tauri crate's Linux build dependencies are missing.",

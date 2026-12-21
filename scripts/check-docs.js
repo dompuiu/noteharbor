@@ -14,9 +14,7 @@ import nodePath from "node:path";
 import oxfmtConfig from "./oxfmt-config.js";
 
 const functions = {
-    /**
-     * @type {(code: number) => Error & { exitCode: number }}
-     */
+    /** @type {(code: number) => Error & { exitCode: number }} */
     exit: function exit(code) {
       const error = /** @type {Error & { exitCode: number }} */ (
         new Error("exit")
@@ -25,9 +23,9 @@ const functions = {
       return error;
     },
     /**
-     * @param {number} code
-     * @returns {void}
-     */
+    @param {number} code
+    @returns {void}
+    */
     setExitCode: function setExitCode(code) {
       process.exitCode = code;
     },
@@ -51,9 +49,9 @@ try {
 
   const functions = {
       /**
-       * @param {number} code
-       * @returns {never}
-       */
+      @param {number} code
+      @returns {never}
+      */
       fail: function fail(code) {
         console.error(
           "\ncheck-docs: markdownlint failed. Fix the files by hand, or run " +
@@ -62,9 +60,9 @@ try {
         throw exit(code);
       },
       /**
-       * @param {string[]} files
-       * @returns {never}
-       */
+      @param {string[]} files
+      @returns {never}
+      */
       failFormatting: function failFormatting(files) {
         console.error("check-docs: Oxfmt formatting failed for:");
         for (const file of files) {
@@ -77,9 +75,9 @@ try {
         throw exit(1);
       },
       /**
-       * @param {string[]} args
-       * @returns {string[]}
-       */
+      @param {string[]} args
+      @returns {string[]}
+      */
       git: function git(args) {
         return execFileSync("git", args, {
           cwd: repoRoot,
@@ -107,11 +105,11 @@ try {
         return git(["ls-files", "-z", "--", "*.md"]);
       },
       /**
-       * @param {string} file
-       * @param {string} path
-       * @param {{ blobs: Map<string, string>, isStaged: boolean }} options
-       * @returns {string}
-       */
+      @param {string} file
+      @param {string} path
+      @param {{ blobs: Map<string, string>, isStaged: boolean }} options
+      @returns {string}
+      */
       readSource: function readSource(file, path, { blobs, isStaged }) {
         if (isStaged) {
           return /** @type {string} */ (blobs.get(file));
@@ -209,9 +207,7 @@ try {
           }
 
           if (stagedMode) {
-            /**
-             * @type {Record<string, string>}
-             */
+            /** @type {Record<string, string>} */
             const contents = {};
             for (const [file, source] of stagedBlobs) {
               // Keys are absolute and POSIX-style so markdownlint-cli2 prints the

@@ -29,9 +29,9 @@ import nodePath from "node:path";
 
 const functions = {
     /**
-     * @param {string} name
-     * @returns {void}
-     */
+    @param {string} name
+    @returns {void}
+    */
     apply: function apply(name) {
       const item = findCase(name);
       requireNoState();
@@ -41,19 +41,19 @@ const functions = {
       applyItem(item);
     },
     /**
-     * @param {DrillCase} item
-     * @returns {void}
-     */
+    @param {DrillCase} item
+    @returns {void}
+    */
     applyItem: function applyItem(item) {
       const mutated = mutateItem(item);
       stageApplied(item, mutated);
       printApplied(item);
     },
     /**
-     * @param {DrillCase} item
-     * @param {string} source
-     * @returns {string}
-     */
+    @param {DrillCase} item
+    @param {string} source
+    @returns {string}
+    */
     applyMutation: function applyMutation(item, source) {
       try {
         return item.mutate(source);
@@ -69,9 +69,9 @@ const functions = {
       rmSync(statePath(), { force: true });
     },
     /**
-     * @param {DrillCase} item
-     * @returns {string}
-     */
+    @param {DrillCase} item
+    @returns {string}
+    */
     commitOutcome: function commitOutcome(item) {
       if (item.expected === "pass") {
         return "expected to commit";
@@ -79,10 +79,10 @@ const functions = {
       return "must refuse";
     },
     /**
-     * @param {string} source
-     * @param {string} name
-     * @returns {string}
-     */
+    @param {string} source
+    @param {string} name
+    @returns {string}
+    */
     duplicateRustBlock: function duplicateRustBlock(source, name) {
       const startAnchor = `#[tokio::test]\nasync fn ${name}() {`,
         start = source.indexOf(startAnchor),
@@ -96,10 +96,10 @@ const functions = {
       return source.slice(start, end + "\n}".length);
     },
     /**
-     * @param {string} source
-     * @param {string} name
-     * @returns {string}
-     */
+    @param {string} source
+    @param {string} name
+    @returns {string}
+    */
     duplicateRustTest: function duplicateRustTest(source, name) {
       const block = duplicateRustBlock(source, name),
         copy = replaceFirst(
@@ -109,9 +109,7 @@ const functions = {
         );
       return `${source}\n${copy}\n`;
     },
-    /**
-     * @type {(code: number) => Error & { exitCode: number }}
-     */
+    /** @type {(code: number) => Error & { exitCode: number }} */
     exit: function exit(code) {
       const error = /** @type {Error & { exitCode: number }} */ (
         new Error("exit")
@@ -120,9 +118,9 @@ const functions = {
       return error;
     },
     /**
-     * @param {string} name
-     * @returns {DrillCase}
-     */
+    @param {string} name
+    @returns {DrillCase}
+    */
     findCase: function findCase(name) {
       const item = CASES.find((candidate) => candidate.name === name);
       if (!item) {
@@ -133,9 +131,9 @@ const functions = {
       return item;
     },
     /**
-     * @param {...string} args
-     * @returns {string}
-     */
+    @param {...string} args
+    @returns {string}
+    */
     git: function git(...args) {
       return execFileSync("git", args, {
         cwd: ROOT,
@@ -158,9 +156,9 @@ const functions = {
       console.log("\nApply one with `node scripts/gate-drill.js <case>`.");
     },
     /**
-     * @param {DrillCase} item
-     * @returns {{ path: string, source: string, next: string }}
-     */
+    @param {DrillCase} item
+    @returns {{ path: string, source: string, next: string }}
+    */
     mutateItem: function mutateItem(item) {
       const path = join(ROOT, item.file),
         source = readFileSync(path, "utf8"),
@@ -169,9 +167,9 @@ const functions = {
       return { next, path, source };
     },
     /**
-     * @param {DrillCase} item
-     * @returns {void}
-     */
+    @param {DrillCase} item
+    @returns {void}
+    */
     printApplied: function printApplied(item) {
       console.log(`gate-drill: applied ${item.name} to ${item.file}`);
       console.log(`  breaks:  ${item.breaks}`);
@@ -179,9 +177,7 @@ const functions = {
       console.log(`  commit:  git commit -m drill    (${commitOutcome(item)})`);
       console.log("  restore: node scripts/gate-drill.js reset");
     },
-    /**
-     * @returns {DrillState | undefined}
-     */
+    /** @returns {DrillState | undefined} */
     readState: function readState() {
       const path = statePath();
       if (!existsSync(path)) {
@@ -190,11 +186,11 @@ const functions = {
       return JSON.parse(readFileSync(path, "utf8"));
     },
     /**
-     * @param {string} source
-     * @param {string} anchor
-     * @param {string} next
-     * @returns {string}
-     */
+    @param {string} source
+    @param {string} anchor
+    @param {string} next
+    @returns {string}
+    */
     replaceFirst: function replaceFirst(source, anchor, next) {
       const at = source.indexOf(anchor);
       if (at === -1) {
@@ -203,10 +199,10 @@ const functions = {
       return source.slice(0, at) + next + source.slice(at + anchor.length);
     },
     /**
-     * @param {string} source
-     * @param {string} next
-     * @returns {void}
-     */
+    @param {string} source
+    @param {string} next
+    @returns {void}
+    */
     requireChanged: function requireChanged(source, next) {
       if (next !== source) {
         return;
@@ -229,9 +225,9 @@ const functions = {
       throw exit(1);
     },
     /**
-     * @param {DrillCase} item
-     * @returns {void}
-     */
+    @param {DrillCase} item
+    @returns {void}
+    */
     requireDeps: function requireDeps(item) {
       if (item.deps === undefined) {
         return;
@@ -286,9 +282,9 @@ const functions = {
       console.log(`gate-drill: restored ${state.file}`);
     },
     /**
-     * @param {DrillState} state
-     * @returns {void}
-     */
+    @param {DrillState} state
+    @returns {void}
+    */
     restoreFile: function restoreFile(state) {
       if (git("rev-parse", "HEAD") !== state.head) {
         console.error(
@@ -300,24 +296,24 @@ const functions = {
       writeFileSync(join(ROOT, state.file), state.original);
     },
     /**
-     * @param {string} snippet
-     * @returns {(source: string) => string}
-     */
+    @param {string} snippet
+    @returns {(source: string) => string}
+    */
     rustCaseTest: function rustCaseTest(snippet) {
       return (source) => source + snippet;
     },
     /**
-     * @param {number} code
-     * @returns {void}
-     */
+    @param {number} code
+    @returns {void}
+    */
     setExitCode: function setExitCode(code) {
       process.exitCode = code;
     },
     /**
-     * @param {DrillCase} item
-     * @param {{ path: string, source: string, next: string }} mutated
-     * @returns {void}
-     */
+    @param {DrillCase} item
+    @param {{ path: string, source: string, next: string }} mutated
+    @returns {void}
+    */
     stageApplied: function stageApplied(item, { path, source, next }) {
       writeState({
         case: item.name,
@@ -338,9 +334,9 @@ const functions = {
 Cases break one gate each; apply one, try to commit, then reset.`);
     },
     /**
-     * @param {DrillState} state
-     * @returns {void}
-     */
+    @param {DrillState} state
+    @returns {void}
+    */
     writeState: function writeState(state) {
       mkdirSync(dirname(statePath()), { recursive: true });
       writeFileSync(statePath(), `${JSON.stringify(state, undefined, 2)}\n`);
@@ -377,10 +373,8 @@ Cases break one gate each; apply one, try to commit, then reset.`);
     usage,
     writeState,
   } = functions,
-  /**
-   * @typedef {{   name: string,   gate: string,   deps: string | undefined,   install?: string,   expect: string,   expected?: string,   file: string,   mutate: (source: string) => string,   breaks: string, }} DrillCase
-   * @typedef {{ case: string, file: string, original: string, head: string }} DrillState
-   */
+  /** @typedef {{   name: string,   gate: string,   deps: string | undefined,   install?: string,   expect: string,   expected?: string,   file: string,   mutate: (source: string) => string,   breaks: string, }} DrillCase */
+  /** @typedef {{ case: string, file: string, original: string, head: string }} DrillState */
   { dirname, join, resolve } = nodePath,
   ROOT = resolve(import.meta.dirname, ".."),
   RUST_TESTS = "apps/editor/server-rust/src/error/tests.rs",

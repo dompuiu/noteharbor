@@ -19,9 +19,9 @@ import { tmpdir } from "node:os";
 
 const functions = {
     /**
-     * @param {{   binary: string,   logs: string[],   release: { asset: string, binary: string, sha256: string, url: string },   requested: string | undefined,   result: string | undefined, }} context
-     * @returns {void}
-     */
+    @param {{   binary: string,   logs: string[],   release: { asset: string, binary: string, sha256: string, url: string },   requested: string | undefined,   result: string | undefined, }} context
+    @returns {void}
+    */
     assertDownloadedBinary: function assertDownloadedBinary({
       binary,
       logs,
@@ -39,9 +39,9 @@ const functions = {
       }
     },
     /**
-     * @param {Buffer} contents
-     * @returns {Buffer}
-     */
+    @param {Buffer} contents
+    @returns {Buffer}
+    */
     paddedBody: function paddedBody(contents) {
       const body = Buffer.alloc(
         Math.ceil(contents.length / TAR_BLOCK_SIZE) * TAR_BLOCK_SIZE,
@@ -50,16 +50,16 @@ const functions = {
       return body;
     },
     /**
-     * @param {Buffer} buffer
-     * @returns {string}
-     */
+    @param {Buffer} buffer
+    @returns {string}
+    */
     sha256: function sha256(buffer) {
       return createHash("sha256").update(buffer).digest("hex");
     },
     /**
-     * @param {Buffer} header
-     * @returns {number}
-     */
+    @param {Buffer} header
+    @returns {number}
+    */
     tarChecksum: function tarChecksum(header) {
       let sum = 0;
       for (const byte of header) {
@@ -68,10 +68,10 @@ const functions = {
       return sum;
     },
     /**
-     * @param {string} name
-     * @param {Buffer} contents
-     * @returns {Buffer}
-     */
+    @param {string} name
+    @param {Buffer} contents
+    @returns {Buffer}
+    */
     tarEntry: function tarEntry(name, contents) {
       const header = Buffer.alloc(TAR_BLOCK_SIZE),
         body = paddedBody(contents);
@@ -82,19 +82,19 @@ const functions = {
       return Buffer.concat([header, body]);
     },
     /**
-     * @param {Buffer[]} entries
-     * @returns {Buffer}
-     */
+    @param {Buffer[]} entries
+    @returns {Buffer}
+    */
     tarGz: function tarGz(entries) {
       return gzipSync(
         Buffer.concat([...entries, Buffer.alloc(TAR_END_ARCHIVE_BYTES)]),
       );
     },
     /**
-     * @param {Buffer} header
-     * @param {number} sum
-     * @returns {void}
-     */
+    @param {Buffer} header
+    @param {number} sum
+    @returns {void}
+    */
     writeTarChecksum: function writeTarChecksum(header, sum) {
       writeTarField(
         header,
@@ -103,19 +103,19 @@ const functions = {
       );
     },
     /**
-     * @param {Buffer} header
-     * @param {{ length: number, offset: number }} field
-     * @param {string} value
-     * @returns {void}
-     */
+    @param {Buffer} header
+    @param {{ length: number, offset: number }} field
+    @param {string} value
+    @returns {void}
+    */
     writeTarField: function writeTarField(header, { offset, length }, value) {
       header.write(value, offset, length, "utf8");
     },
     /**
-     * @param {Buffer} header
-     * @param {Buffer} contents
-     * @returns {void}
-     */
+    @param {Buffer} header
+    @param {Buffer} contents
+    @returns {void}
+    */
     writeTarHeaderFields: function writeTarHeaderFields(header, contents) {
       writeTarField(
         header,
@@ -146,9 +146,9 @@ const functions = {
       writeTarField(header, { length: 1, offset: TAR_TYPE_OFFSET }, "0");
     },
     /**
-     * @param {Buffer} header
-     * @returns {void}
-     */
+    @param {Buffer} header
+    @returns {void}
+    */
     writeTarMeta: function writeTarMeta(header) {
       writeTarField(
         header,
