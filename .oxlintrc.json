@@ -21,15 +21,71 @@
     "style": "error"
   },
   "rules": {
-    // rules-of-hooks is pedantic in oxlint, so it needs naming. exhaustive-deps
-    // is already correctness, but this names it to downgrade it to warn.
-    "react/rules-of-hooks": "error",
-    "react-hooks/exhaustive-deps": "warn",
-    // Components use named function expressions to match func-style.
-    "react/function-component-definition": [
+    // ESLint core rules: native oxlint core and eslint/* rules.
+    // Comment lines start with a capital letter or a non-letter character in
+    // UI source, tests, and scripts.
+    "capitalized-comments": "error",
+    // Components and helpers use function expressions, not declarations.
+    "func-style": ["error", "expression"],
+    // One declaration statement per block for each declaration kind, in UI
+    // source, tests, and scripts alike.
+    "one-var": "error",
+    // Object literal keys sort ascending in the rule's default case-sensitive
+    // order.
+    "sort-keys": "error",
+    // Style category rules turned off because they conflict with Oxfmt, the
+    // app conventions, or a more precise sibling rule.
+    // Explicit conditionals replace ternary expressions across the UI.
+    "no-ternary": "error",
+    // no-ternary forbids nested ternaries too; the nested checks are redundant.
+    "eslint/no-nested-ternary": "off",
+    // Imports sort within blocks separated by a blank line or comment.
+    // Inside a block they sort by member syntax group, then first local name.
+    // main.tsx keeps its stylesheet imports in a separate block.
+    "sort-imports": ["error", { "allowSeparatedGroups": true }],
+    // Loops and early returns declare values when needed.
+    "init-declarations": "off",
+    // Early continue keeps guard flow flat.
+    "no-continue": "off",
+    // Standalone function expressions are used with this and spies.
+    "prefer-arrow-callback": "off",
+    // Indexed access keeps the index and slice visible.
+    "eslint/prefer-destructuring": "off",
+    // Complexity and identifier-length policy. The complexity thresholds keep
+    // their defaults: max-statements 10 and max-params 3. These run on tests
+    // too because no override excludes test files, and both fail lint.
+    "eslint/max-statements": "error",
+    "eslint/max-params": "error",
+    // The ignore list leaves small counters and sentinels unnumbered. The
+    // source and test backlog is clear, so this fails lint.
+    "eslint/no-magic-numbers": ["error", { "ignore": [0, 1, 2, -1] }],
+    // Short names are allowed for coordinates (x, y), loops (i, j, k), the
+    // keyboard aliases (h, j, k, l), node:test contexts (t), generic type
+    // parameters (T, K, E), and unused placeholders (_).
+    "eslint/id-length": [
       "error",
-      { "namedComponents": "function-expression" }
+      {
+        "min": 2,
+        "exceptions": [
+          "x",
+          "y",
+          "i",
+          "j",
+          "k",
+          "h",
+          "l",
+          "t",
+          "T",
+          "K",
+          "_",
+          "E"
+        ]
+      }
     ],
+    // Uppercase test fixture builders FRONT and BACK are functions, not classes.
+    "eslint/new-cap": ["error", { "capIsNewExceptions": ["FRONT", "BACK"] }],
+
+    // TypeScript type-aware and style rules.
     // Type-aware rules. tsc stays the type authority; this is the lint layer
     // that catches promise and narrowing mistakes tsc accepts. The promise
     // rules are errors on purpose: an ignored promise is the bug class this
@@ -60,10 +116,30 @@
     "typescript/no-unsafe-unary-minus": "warn",
     "typescript/no-base-to-string": "warn",
     "typescript/unbound-method": "warn",
-    // Keep cycles checked here as well as in dependency-cruiser's no-circular.
-    "import/no-cycle": "error",
+    // Ambient desktop contracts keep method signatures.
+    "typescript/method-signature-style": "off",
+
+    // React and React Hooks rules.
     // React Compiler contract rules stay on: the app compiles with the React
     // Compiler, so components must not rely on patterns it rejects.
+    // rules-of-hooks is pedantic in oxlint, so it needs naming. exhaustive-deps
+    // is already correctness, but this names it to downgrade it to warn.
+    "react/rules-of-hooks": "error",
+    "react-hooks/exhaustive-deps": "warn",
+    // Components use named function expressions to match func-style.
+    "react/function-component-definition": [
+      "error",
+      { "namedComponents": "function-expression" }
+    ],
+    // Wrapper components pass props through with spreads deliberately.
+    "react/jsx-props-no-spreading": "off",
+    // Handlers use domain verbs; component props need not use an on prefix.
+    "react/jsx-handler-names": "off",
+    // react/jsx-max-depth keeps its default 2. It runs on tests too because
+    // no override excludes test files, and it fails lint.
+    "react/jsx-max-depth": "error",
+
+    // jsx-a11y accessibility rules.
     // These jsx-a11y rules fire on patterns the markup uses deliberately:
     // explicit ARIA roles, dialog autoFocus, empty table cells, and bubbled
     // handlers on drag surfaces and popover wrappers.
@@ -72,6 +148,28 @@
     "jsx-a11y/control-has-associated-label": "off",
     "jsx-a11y/no-noninteractive-element-interactions": "off",
     "jsx-a11y/no-static-element-interactions": "off",
+
+    // Import ordering, export shape, and module boundaries.
+    // Keep cycles checked here as well as in dependency-cruiser's no-circular.
+    "import/no-cycle": "error",
+    // Default exports are the app convention: each module has one default.
+    "import/no-named-export": "error",
+    // Named exports, including type-only modules and types beside a default,
+    // stay in one grouped declaration per module.
+    "import/group-exports": "error",
+    // Exports sit at the end of each module, after its runtime code.
+    "import/exports-last": "error",
+    "import/prefer-default-export": "error",
+    // Type-only imports stay top-level; a module that also imports values uses
+    // inline type specifiers so eslint/no-duplicate-imports sees one import.
+    "import/consistent-type-specifier-style": [
+      "error",
+      "prefer-top-level-if-only-type-imports"
+    ],
+    // vite.config.ts and test helpers import Node builtins on purpose.
+    "import/no-nodejs-modules": "off",
+
+    // Vitest test rules.
     // A typed vi.fn is worth enforcing, but the tree has 800+ call sites and
     // adopting the rule needs its own change.
     "vitest/require-mock-type-parameters": "off",
@@ -96,57 +194,6 @@
       "error",
       { "fn": "test", "withinDescribe": "test" }
     ],
-    // Comment lines start with a capital letter or a non-letter character in
-    // UI source, tests, and scripts.
-    "capitalized-comments": "error",
-    // Components and helpers use function expressions, not declarations.
-    "func-style": ["error", "expression"],
-    // One declaration statement per block for each declaration kind, in UI
-    // source, tests, and scripts alike.
-    "one-var": "error",
-    // Object literal keys sort ascending in the rule's default case-sensitive
-    // order.
-    "sort-keys": "error",
-    // Style category rules turned off because they conflict with Oxfmt, the
-    // app conventions, or a more precise sibling rule.
-    // Explicit conditionals replace ternary expressions across the UI.
-    "no-ternary": "error",
-    // no-ternary forbids nested ternaries too; the nested checks are redundant.
-    "eslint/no-nested-ternary": "off",
-    // Imports sort within blocks separated by a blank line or comment.
-    // Inside a block they sort by member syntax group, then first local name.
-    // main.tsx keeps its stylesheet imports in a separate block.
-    "sort-imports": ["error", { "allowSeparatedGroups": true }],
-    // Loops and early returns declare values when needed.
-    "init-declarations": "off",
-    // Early continue keeps guard flow flat.
-    "no-continue": "off",
-    // Standalone function expressions are used with this and spies.
-    "prefer-arrow-callback": "off",
-    // Default exports are the app convention: each module has one default.
-    "import/no-named-export": "error",
-    // Named exports, including type-only modules and types beside a default,
-    // stay in one grouped declaration per module.
-    "import/group-exports": "error",
-    // Exports sit at the end of each module, after its runtime code.
-    "import/exports-last": "error",
-    "import/prefer-default-export": "error",
-    // Type-only imports stay top-level; a module that also imports values uses
-    // inline type specifiers so eslint/no-duplicate-imports sees one import.
-    "import/consistent-type-specifier-style": [
-      "error",
-      "prefer-top-level-if-only-type-imports"
-    ],
-    // vite.config.ts and test helpers import Node builtins on purpose.
-    "import/no-nodejs-modules": "off",
-    // Wrapper components pass props through with spreads deliberately.
-    "react/jsx-props-no-spreading": "off",
-    // Handlers use domain verbs; component props need not use an on prefix.
-    "react/jsx-handler-names": "off",
-    // Ambient desktop contracts keep method signatures.
-    "typescript/method-signature-style": "off",
-    // Indexed access keeps the index and slice visible.
-    "eslint/prefer-destructuring": "off",
     // Vitest style rules that conflict with the suite's test shape.
     // Tests lowercase titles and group between describe blocks as the feature
     // reads.
@@ -191,43 +238,6 @@
     "vitest/prefer-called-with": "off",
     "vitest/prefer-spy-on": "off",
 
-    // Complexity and identifier-length policy. The complexity thresholds keep
-    // their defaults: max-statements 10, max-params 3, jsx-max-depth 2, and
-    // max-nested-calls 3. These run on tests too because no override excludes
-    // test files, and all four fail lint.
-    "eslint/max-statements": "error",
-    "eslint/max-params": "error",
-    "react/jsx-max-depth": "error",
-    "unicorn/max-nested-calls": "error",
-    // The ignore list leaves small counters and sentinels unnumbered. The
-    // source and test backlog is clear, so this fails lint.
-    "eslint/no-magic-numbers": ["error", { "ignore": [0, 1, 2, -1] }],
-    // Short names are allowed for coordinates (x, y), loops (i, j, k), the
-    // keyboard aliases (h, j, k, l), node:test contexts (t), generic type
-    // parameters (T, K, E), and unused placeholders (_).
-    "eslint/id-length": [
-      "error",
-      {
-        "min": 2,
-        "exceptions": [
-          "x",
-          "y",
-          "i",
-          "j",
-          "k",
-          "h",
-          "l",
-          "t",
-          "T",
-          "K",
-          "_",
-          "E"
-        ]
-      }
-    ],
-    // Uppercase test fixture builders FRONT and BACK are functions, not classes.
-    "eslint/new-cap": ["error", { "capIsNewExceptions": ["FRONT", "BACK"] }],
-
     // Native unicorn plugin: every rule is listed explicitly so a plugin
     // update cannot add an enabled rule without a policy decision. Rules
     // turned off conflict with the app or need broad refactors.
@@ -248,6 +258,9 @@
     // Files and directories use kebab-case.
     "unicorn/filename-case": "error",
     "unicorn/import-style": "error",
+    // unicorn/max-nested-calls keeps its default 3. It runs on tests too
+    // because no override excludes test files, and it fails lint.
+    "unicorn/max-nested-calls": "error",
     "unicorn/new-for-builtins": "error",
     "unicorn/no-abusive-eslint-disable": "error",
     "unicorn/no-accessor-recursion": "error",
@@ -754,14 +767,16 @@
     {
       "files": ["scripts/**"],
       "rules": {
-        // Scripts export helpers as named exports for node:test and gate tests.
-        "import/no-named-export": "off",
-        // Scripts with one named export keep it for test imports.
-        "import/prefer-default-export": "off",
         // Ternaries stay allowed in Node scripts; no-ternary is a UI policy.
         "no-ternary": "off",
         // Node CLI scripts keep declarations; func-style targets editor UI.
         "func-style": "off",
+        // Scripts export helpers as named exports for node:test and gate tests.
+        "import/no-named-export": "off",
+        // Scripts with one named export keep it for test imports.
+        "import/prefer-default-export": "off",
+        // Script tests import node:test instead of Vitest.
+        "vitest/no-import-node-test": "off",
         // Node scripts use null for process, stream, and child_process contracts.
         "unicorn/no-null": "off",
         "unicorn/import-style": "off",
@@ -769,8 +784,7 @@
         // Scripts keep JSDoc blocks with asterisk prefixes for the tsc gate.
         "unicorn-js/no-asterisk-prefix-in-documentation-comments": "off",
         "unicorn-js/no-exports-in-scripts": "off",
-        "unicorn-js/no-top-level-side-effects": "off",
-        "vitest/no-import-node-test": "off"
+        "unicorn-js/no-top-level-side-effects": "off"
       }
     }
   ],
