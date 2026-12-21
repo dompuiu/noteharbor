@@ -199,7 +199,7 @@ td.drag-cell {
   width: 3px;
   height: 3px;
   border-radius: 999px;
-  background: currentColor;
+  background: currentcolor;
 }
 
 /* A dragged row lifts by fading. The transition is the settle: the row

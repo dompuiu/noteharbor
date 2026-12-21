@@ -44,7 +44,7 @@
 .scrape-conflict-value-block p {
   margin: 8px 0 0;
   white-space: pre-wrap;
-  word-break: break-word;
+  overflow-wrap: anywhere;
 }
 
 .scrape-conflict-choice-row {

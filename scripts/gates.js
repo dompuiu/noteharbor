@@ -332,6 +332,29 @@ const functions = {
       script: "lint:docs",
     },
     {
+      args: ["--", "--staged"],
+      banner: "CSS staged, running lint:css",
+      deps: [
+        nodeModules(
+          "root dependencies are not installed; cannot run the CSS gate.",
+        ),
+      ],
+      diffFilter: "ACMR",
+      failure: {
+        hints: [
+          {
+            label: "Fix",
+            text: "fix the Stylelint findings above and re-stage the files",
+          },
+          { label: "Rerun", text: "pnpm lint:css -- --staged" },
+        ],
+        message: "CSS lint failed; nothing was committed.",
+      },
+      id: "lint:css",
+      paths: ["*.css"],
+      script: "lint:css",
+    },
+    {
       banner: "Rust, UI, or Dart source staged, running lint:dup",
       deps: [
         {

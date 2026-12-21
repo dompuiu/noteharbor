@@ -114,7 +114,7 @@
 .showcase-item-menu-item:hover .row-actions-menu-icon,
 .showcase-item-menu-item:focus-visible .row-actions-menu-icon,
 .showcase-item-menu-item--danger .row-actions-menu-icon {
-  color: currentColor;
+  color: currentcolor;
 }
 
 .showcase-item-menu-item:disabled {
@@ -289,6 +289,8 @@
   flex: 1 1 auto;
 }
 
+/* stylelint-disable-next-line no-duplicate-selectors -- disabled state stays
+   after the hover and focus rules it overrides */
 .showcase-item-menu-item:disabled {
   color: var(--text-faint);
   cursor: not-allowed;
@@ -372,7 +374,6 @@
 
 /* ------------------------------------------------------------------------- */
 /* Spring-open nesting (option B)                                            */
-/*                                                                           */
 /* The middle of a container is one drop target: hold it for 450 ms and the  */
 /* card opens a drawer of its direct children. Order stays a vertical line   */
 /* in the column gap; nesting is a full-cell inset ring, then a row-level    */

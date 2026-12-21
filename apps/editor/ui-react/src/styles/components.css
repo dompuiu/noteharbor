@@ -129,7 +129,7 @@
   min-width: 24px;
   min-height: 24px;
   padding: 0 4px;
-  border-bottom: 1px dotted currentColor;
+  border-bottom: 1px dotted currentcolor;
   cursor: text;
 }
 
@@ -143,7 +143,7 @@
   min-width: 3ch;
   padding: 0;
   border: none;
-  border-bottom: 1px solid currentColor;
+  border-bottom: 1px solid currentcolor;
   border-radius: 0;
   background: transparent;
   color: inherit;

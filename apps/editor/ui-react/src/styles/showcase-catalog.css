@@ -1260,7 +1260,7 @@
 .toast-action {
   flex: none;
   padding: 2px 8px;
-  border: 1px solid currentColor;
+  border: 1px solid currentcolor;
   border-radius: var(--radius-pill);
   background: transparent;
   color: inherit;

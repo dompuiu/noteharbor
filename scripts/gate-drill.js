@@ -384,6 +384,7 @@ Cases break one gate each; apply one, try to commit, then reset.`);
   VIEWER_TEST = "apps/viewer/flutter/test/app/window/window_geometry_test.dart",
   SCCACHE_TEST = "scripts/tests/setup-sccache.test.js",
   ALL_NOTES_CSS = "apps/editor/ui-react/src/styles/all-notes.css",
+  TAGS_CSS = "apps/editor/ui-react/src/styles/tags.css",
   MOVES_ADR = "docs/adr/0006-showcase-node-moves.md",
   UI_DEPS = "apps/editor/ui-react/node_modules",
   VIEWER_DEPS = "apps/viewer/flutter/.dart_tool",
@@ -583,6 +584,20 @@ fn gate_drill_test_failure() {
           '      "gate-drill",\n      "sccache.exe",',
         ),
       name: "scripts-test",
+    },
+    {
+      breaks: "stylelint: an unknown CSS property",
+      deps: DOCS_DEPS,
+      expect: "pre-commit: CSS lint failed",
+      file: TAGS_CSS,
+      gate: "lint:css",
+      mutate: (source) =>
+        replaceFirst(
+          source,
+          ".full-span {\n  grid-column: 1 / -1;\n}",
+          ".full-span {\n  grid-column: 1 / -1;\n  made-up-property: 1;\n}",
+        ),
+      name: "css-lint",
     },
     {
       breaks: "markdownlint: MD001, a heading level jumps two steps",

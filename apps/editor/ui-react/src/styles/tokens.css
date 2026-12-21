@@ -14,7 +14,7 @@
    the brand's display face and ships with the app, so the type does not depend
    on what the host OS happens to install. */
 @font-face {
-  font-family: "Inter";
+  font-family: Inter;
   src: url("/fonts/InterVariable.ttf") format("truetype");
   font-style: normal;
   font-weight: 100 900;
@@ -24,7 +24,7 @@
 :root {
   color-scheme: light;
   font-family:
-    "Inter", "Helvetica Neue", Helvetica, Arial, "Noto Sans", sans-serif;
+    Inter, "Helvetica Neue", Helvetica, Arial, "Noto Sans", sans-serif;
   line-height: 1.5;
   font-weight: 400;
   color: var(--text);
@@ -182,7 +182,7 @@
   --on-dark-link: #ff7a73;
 
   font-synthesis: none;
-  text-rendering: optimizeLegibility;
+  text-rendering: optimizelegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }

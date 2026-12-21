@@ -130,7 +130,7 @@
   display: inline-block;
   width: 14px;
   height: 14px;
-  border: 2px solid currentColor;
+  border: 2px solid currentcolor;
   border-top-color: transparent;
   border-radius: 50%;
   animation: spin 0.7s linear infinite;
@@ -305,7 +305,7 @@
   color: var(--text);
   padding: 3px 0;
   margin: 0;
-  word-break: break-word;
+  overflow-wrap: anywhere;
 }
 
 .scraped-detail-row dd a {

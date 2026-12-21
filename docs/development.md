@@ -49,6 +49,7 @@ staged paths:
 - `flutter analyze` and `flutter test` for Dart files
 - oxlint, tsc, and `vitest` for `scripts/`
 - markdownlint for Markdown
+- stylelint for CSS
 - jscpd for Rust, UI, and Dart source
 
 The `format:staged` gate runs Oxfmt and re-stages formatting changes. A
@@ -80,6 +81,10 @@ dependency-cruiser reads the compiler API that TypeScript 7.0 lacks.
 `pnpm fix:docs` applies automatic fixes to tracked files and leaves them
 unstaged.
 
+`pnpm lint:css` checks tracked CSS with Stylelint using
+`scripts/stylelint-config.js`; Oxfmt still owns CSS formatting.
+`pnpm lint:css -- --staged` checks staged CSS blobs in the index.
+
 `pnpm lint:dup` runs jscpd on React TypeScript and TSX source, Rust server
 source, and Flutter viewer library source. It ignores tests, test helpers, and
 blocks under 100 tokens. It fails above 0.57% duplicated lines and writes a
@@ -109,6 +114,7 @@ that file. If a format-only case commits, drop that commit yourself.
 | `scripts-tsc`  | scripts tsc                  | refuse |
 | `scripts-test` | scripts `vitest` suite       | refuse |
 | `md-lint`      | markdownlint                 | refuse |
+| `css-lint`     | stylelint                    | refuse |
 | `json-format`  | Oxfmt parse error            | refuse |
 | `css-format`   | Oxfmt CSS spacing            | commit |
 | `md-format`    | Oxfmt Markdown list markers  | commit |

@@ -82,6 +82,7 @@ pnpm lint:editor:ui:dead
 pnpm lint:viewer
 pnpm lint:scripts
 pnpm lint:scripts:tsc
+pnpm lint:css
 pnpm lint:docs
 pnpm lint:dup
 
@@ -95,8 +96,10 @@ pnpm test:scripts
 ```
 
 `pnpm fix:docs` applies Oxfmt and markdownlint fixes to tracked Markdown.
-`pnpm lint:docs -- --staged` checks the staged Markdown blobs. The Rust gate
-uses sccache and falls back to a shared target directory. See
+`pnpm lint:docs -- --staged` checks the staged Markdown blobs, and
+`pnpm lint:css -- --staged` checks staged CSS blobs with Stylelint; Oxfmt
+formats CSS. The Rust gate uses sccache and falls back to a shared target
+directory. See
 [Development](docs/development.md) for cache paths, coverage gates, and the
 commit gate drill.
 

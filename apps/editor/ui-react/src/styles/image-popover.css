@@ -64,6 +64,8 @@
 }
 
 /* The overlay's own scrollbar belongs to the app, not the host platform. */
+/* stylelint-disable-next-line no-duplicate-selectors -- the scrollbar block
+   stays separate from the overlay token remap above */
 .slideshow-screen--overlay,
 .image-popover-overlay {
   scrollbar-width: thin;
@@ -155,7 +157,7 @@
   margin: -1px;
   padding: 0;
   overflow: hidden;
-  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
   white-space: nowrap;
   border: 0;
 }

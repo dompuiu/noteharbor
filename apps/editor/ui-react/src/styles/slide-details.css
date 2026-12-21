@@ -182,7 +182,7 @@
 .scraped-details-grid a:hover,
 .scraped-details-grid a:focus-visible {
   color: var(--on-dark-text);
-  text-decoration-color: currentColor;
+  text-decoration-color: currentcolor;
 }
 
 /* The rest of the scrape sits one click away: a compact summary keeps the

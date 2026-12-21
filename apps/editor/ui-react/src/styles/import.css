@@ -352,7 +352,7 @@
 
 .import-clear:hover {
   color: var(--accent-strong);
-  text-decoration-color: currentColor;
+  text-decoration-color: currentcolor;
 }
 
 .import-clear:disabled {
