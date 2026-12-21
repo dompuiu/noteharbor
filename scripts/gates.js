@@ -59,7 +59,7 @@ const functions = {
     "pnpm-lock.yaml",
     ".oxlintrc.json",
     "knip.json",
-    ".dependency-cruiser.cjs",
+    "scripts/dependency-cruiser.js",
     "apps/editor/ui-react/tsconfig.json",
   ],
   UI_DEPS = [
@@ -218,7 +218,7 @@ const functions = {
         hints: [
           {
             label: "Fix",
-            text: "move the import or add a commented exception in .dependency-cruiser.cjs",
+            text: "move the import or add a commented exception in scripts/dependency-cruiser.js",
           },
           { label: "Rerun", text: "pnpm run lint:editor:ui:arch" },
         ],
