@@ -9,27 +9,30 @@
 // Positive match selects everything except its patterned paths, which is how
 // The format gate skips Rust files and Cargo.lock.
 
-/**
- * @typedef {{ message: string, install?: string }} MissingTool
- * @typedef {{ tool: string, missing: MissingTool, path?: string, optional?: boolean }} GateDep
- * @typedef {{ label: string, text: string }} GateHint
- * @typedef {{ message: string, hints: GateHint[] }} GateFailure
- * @typedef {{ args: string[], skipStatus: number, failure: GateFailure }} GateProbe
- * @typedef {{
- *   id: string,
- *   paths: string[],
- *   script: string,
- *   deps: GateDep[],
- *   banner: string,
- *   failure: GateFailure,
- *   diffFilter?: string,
- *   args?: string[],
- *   probe?: GateProbe,
- * }} Gate
- * @typedef {{ script: string, reason: string }} ScriptExemption
- */
-
-const PATH_TOOLS = new Set(["cargo", "cargo-deny", "flutter"]),
+const functions = {
+    /**
+     * @param {string} message
+     * @returns {GateDep}
+     */
+    nodeModules: function nodeModules(message) {
+      return {
+        missing: { install: "pnpm install", message },
+        path: "node_modules",
+        tool: "node_modules",
+      };
+    },
+  },
+  { nodeModules } = functions,
+  /**
+   * @typedef {{ message: string, install?: string }} MissingTool
+   * @typedef {{ tool: string, missing: MissingTool, path?: string, optional?: boolean }} GateDep
+   * @typedef {{ label: string, text: string }} GateHint
+   * @typedef {{ message: string, hints: GateHint[] }} GateFailure
+   * @typedef {{ args: string[], skipStatus: number, failure: GateFailure }} GateProbe
+   * @typedef {{   id: string,   paths: string[],   script: string,   deps: GateDep[],   banner: string,   failure: GateFailure,   diffFilter?: string,   args?: string[],   probe?: GateProbe, }} Gate
+   * @typedef {{ script: string, reason: string }} ScriptExemption
+   */
+  PATH_TOOLS = new Set(["cargo", "cargo-deny", "flutter"]),
   TOOL_KINDS = new Set(["node_modules", ...PATH_TOOLS]),
   RUST_PATHS = [
     "*.rs",
@@ -370,18 +373,12 @@ const PATH_TOOLS = new Set(["cargo", "cargo-deny", "flutter"]),
         "manual harness that breaks one gate on demand; the commit hook never runs it",
       script: "gate:drill",
     },
-  ]);
-
-/**
- * @param {string} message
- * @returns {GateDep}
- */
-function nodeModules(message) {
-  return {
-    missing: { install: "pnpm install", message },
-    path: "node_modules",
-    tool: "node_modules",
+  ]),
+  moduleExports = {
+    GATES,
+    PATH_TOOLS,
+    SCRIPT_EXEMPTIONS,
+    TOOL_KINDS,
   };
-}
 
-export { PATH_TOOLS, TOOL_KINDS, GATES, SCRIPT_EXEMPTIONS };
+export default moduleExports;

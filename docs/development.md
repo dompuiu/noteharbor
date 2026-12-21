@@ -46,7 +46,7 @@ staged paths:
 - Cargo and cargo-deny for Rust files and dependency files
 - oxlint, tsc, dependency-cruiser, Knip, and vitest for UI files
 - `flutter analyze` and `flutter test` for Dart files
-- oxlint, tsc, and `node:test` for `scripts/`
+- oxlint, tsc, and `vitest` for `scripts/`
 - markdownlint for Markdown
 - jscpd for Rust, UI, and Dart source
 
@@ -106,7 +106,7 @@ that file. If a format-only case commits, drop that commit yourself.
 | `viewer-test`  | flutter test                 | refuse |
 | `scripts-lint` | scripts oxlint               | refuse |
 | `scripts-tsc`  | scripts tsc                  | refuse |
-| `scripts-test` | scripts `node:test` suite    | refuse |
+| `scripts-test` | scripts `vitest` suite       | refuse |
 | `md-lint`      | markdownlint                 | refuse |
 | `json-format`  | Oxfmt parse error            | refuse |
 | `css-format`   | Oxfmt CSS spacing            | commit |

@@ -10,43 +10,49 @@
 // `cmd.exe`, where `sh` may not be on PATH. Git for Windows runs the hooks
 // Themselves with its own bundled shell.
 import { chmodSync, existsSync } from "node:fs";
-import { join, resolve } from "node:path";
 import { execFileSync } from "node:child_process";
+import nodePath from "node:path";
 
-const repoRoot = resolve(import.meta.dirname, ".."),
+const functions = {
+    /**
+     * @param {string[]} args
+     * @returns {string}
+     */
+    git: function git(args) {
+      return execFileSync("git", args, {
+        cwd: repoRoot,
+        encoding: "utf8",
+        stdio: ["ignore", "pipe", "ignore"],
+      }).trim();
+    },
+  },
+  { git } = functions,
+  { join, resolve } = nodePath,
+  repoRoot = resolve(import.meta.dirname, ".."),
   HOOK_FILE_MODE = 0o755;
 
-/**
- * @param {string[]} args
- * @returns {string}
- */
-function git(args) {
-  return execFileSync("git", args, {
-    cwd: repoRoot,
-    encoding: "utf8",
-    stdio: ["ignore", "pipe", "ignore"],
-  }).trim();
-}
-
+let isGitCheckout = true;
 try {
   git(["rev-parse", "--git-dir"]);
 } catch {
   // Not a Git checkout (e.g. an exported tarball): nothing to install.
-  process.exit(0);
+  isGitCheckout = false;
 }
 
-git(["config", "core.hooksPath", ".githooks"]);
+if (isGitCheckout) {
+  git(["config", "core.hooksPath", ".githooks"]);
 
-// Git on Windows ignores the executable bit, but Unix refuses to run a hook
-// That is not executable. A copy or export may lose the mode, so restore it.
-// Older checkouts predate .githooks, so only chmod files that are present.
-for (const file of [
-  ".githooks/pre-commit",
-  ".githooks/post-checkout",
-  ".githooks/pre-push",
-]) {
-  const path = join(repoRoot, file);
-  if (existsSync(path)) {
-    chmodSync(path, HOOK_FILE_MODE);
+  // Git on Windows ignores the executable bit, but Unix refuses to run a hook
+  // That is not executable. A copy or export may lose the mode, so restore it.
+  // Older checkouts predate .githooks, so only chmod files that are present.
+  for (const file of [
+    ".githooks/pre-commit",
+    ".githooks/post-checkout",
+    ".githooks/pre-push",
+  ]) {
+    const path = join(repoRoot, file);
+    if (existsSync(path)) {
+      chmodSync(path, HOOK_FILE_MODE);
+    }
   }
 }

@@ -1,4 +1,3 @@
-#!/usr/bin/env node
 // Download the pinned sccache binary when the local cache does not have it.
 //
 // `pnpm setup:sccache` calls this directly. `scripts/cargo-gate.js` also calls
@@ -7,12 +6,7 @@
 //
 // The release is pinned by version and SHA-256 for each supported platform
 // And architecture. A failed download or unsupported platform logs a reason
-// And returns null so the gate keeps its shared target fallback.
-import {
-  cachedSccacheAvailable,
-  resolveSccacheBinary,
-  sccacheBinaryName,
-} from "./cargo-cache.js";
+// And returns undefined so the gate keeps its shared target fallback.
 import {
   chmodSync,
   mkdirSync,
@@ -21,10 +15,12 @@ import {
   rmSync,
   writeFileSync,
 } from "node:fs";
+import cargoCache from "./cargo-cache.js";
 import { createHash } from "node:crypto";
-import { dirname } from "node:path";
+import entryPath from "./entry.js";
 import { gunzipSync } from "node:zlib";
 import { homedir } from "node:os";
+import nodePath from "node:path";
 import { spawnSync } from "node:child_process";
 
 /**
@@ -32,19 +28,283 @@ import { spawnSync } from "node:child_process";
  * @typedef {{ asset: string, url: string, sha256: string, binary: string }} Release
  * @typedef {{ ok: boolean, status: number, arrayBuffer: () => Promise<ArrayBuffer | Uint8Array> }} FetchResult
  * @typedef {(url: string, init: { signal: AbortSignal }) => Promise<FetchResult>} FetchFn
- * @typedef {{
- *   env?: NodeJS.ProcessEnv,
- *   platform?: NodeJS.Platform,
- *   arch?: string,
- *   home?: string,
- *   fetchImpl?: FetchFn,
- *   log?: (line: string) => void,
- *   release?: Release | null,
- *   spawn?: import("./cargo-cache.js").Spawn,
- * }} EnsureOptions
+ * @typedef {{   env?: NodeJS.ProcessEnv,   platform?: NodeJS.Platform,   arch?: string,   home?: string,   fetchImpl?: FetchFn,   log?: (line: string) => void,   release?: Release | undefined,   spawn?: import("./cargo-cache.js").Spawn, }} EnsureOptions
  */
 
-const SCCACHE_VERSION = "0.21.0",
+const functions = {
+    /**
+     * @param {string} url
+     * @param {FetchFn} fetchImpl
+     * @returns {Promise<Buffer>}
+     */
+    download: async function download(url, fetchImpl) {
+      const response = await fetchImpl(url, {
+        signal: AbortSignal.timeout(DOWNLOAD_TIMEOUT_MS),
+      });
+      if (!response.ok) {
+        throw new Error(`download failed with HTTP ${response.status}`);
+      }
+      return Buffer.from(
+        /** @type {ArrayBuffer} */ (await response.arrayBuffer()),
+      );
+    },
+    /**
+     * @param {{   arch: string,   binary: string,   fetchImpl: FetchFn,   log: (line: string) => void,   platform: NodeJS.Platform,   release: Release, }} context
+     * @returns {Promise<string | undefined>}
+     */
+    downloadAndInstall: async function downloadAndInstall({
+      arch,
+      binary,
+      fetchImpl,
+      log,
+      platform,
+      release,
+    }) {
+      try {
+        log(
+          `setup-sccache: downloading sccache ${SCCACHE_VERSION} for ` +
+            `${platform}-${arch}.`,
+        );
+        const archive = await fetchVerified(release, fetchImpl);
+        installBinary(archive, release, binary);
+        return binary;
+      } catch (error) {
+        log(
+          `setup-sccache: ${/** @type {Error} */ (error).message}. ` +
+            `Falling back to the shared target directory.`,
+        );
+        return undefined;
+      }
+    },
+    /**
+     * @param {EnsureOptions} [options]
+     * @returns {Promise<string | undefined>}
+     */
+    ensureSccache: async function ensureSccache(options = {}) {
+      const {
+          env = process.env,
+          platform = process.platform,
+          arch = process.arch,
+          home = homedir(),
+          fetchImpl = fetch,
+          log = console.error,
+          release: providedRelease,
+          spawn = defaultSpawn,
+        } = options,
+        binary = resolveSccacheBinary({ env, home, platform }),
+        release = providedRelease ?? sccacheRelease(platform, arch);
+      if (cachedSccacheAvailable(env, spawn, binary)) {
+        return binary;
+      }
+      if (!release) {
+        log(`setup-sccache: no prebuilt sccache for ${platform}-${arch}.`);
+        return undefined;
+      }
+      return await downloadAndInstall({
+        arch,
+        binary,
+        fetchImpl,
+        log,
+        platform,
+        release,
+      });
+    },
+    /**
+     * @param {Buffer} archive
+     * @param {string} filename
+     * @returns {Buffer}
+     */
+    extractTarGzFile: function extractTarGzFile(archive, filename) {
+      const found = findTarEntry(gunzipSync(archive), filename);
+      if (found) {
+        return found;
+      }
+      throw new Error(`archive did not contain ${filename}`);
+    },
+    /**
+     * @param {Release} release
+     * @param {FetchFn} fetchImpl
+     * @returns {Promise<Buffer>}
+     */
+    fetchVerified: async function fetchVerified(release, fetchImpl) {
+      const archive = await download(release.url, fetchImpl),
+        actual = createHash("sha256").update(archive).digest("hex");
+      if (actual !== release.sha256) {
+        throw new Error(`checksum mismatch for ${release.asset}`);
+      }
+      return archive;
+    },
+    /**
+     * @param {Buffer} tar
+     * @param {string} filename
+     * @returns {Buffer | undefined}
+     */
+    findTarEntry: function findTarEntry(tar, filename) {
+      let offset = 0;
+      while (offset + TAR_BLOCK_SIZE <= tar.length) {
+        const entry = readTarEntry(tar, offset, filename);
+        if (entry === undefined) {
+          return undefined;
+        }
+        if (entry.data) {
+          return entry.data;
+        }
+        offset = entry.nextOffset;
+      }
+      return undefined;
+    },
+    /**
+     * @param {Buffer} archive
+     * @param {Release} release
+     * @param {string} binary
+     * @returns {void}
+     */
+    installBinary: function installBinary(archive, release, binary) {
+      const executable = extractTarGzFile(archive, release.binary);
+      mkdirSync(dirname(binary), { recursive: true });
+      replaceBinary(binary, executable);
+    },
+    /**
+     * @param {Buffer} header
+     * @returns {{ fullName: string, size: number }}
+     */
+    parseTarHeader: function parseTarHeader(header) {
+      const name = tarString(header, 0, TAR_NAME_LENGTH),
+        prefix = tarString(header, TAR_PREFIX_OFFSET, TAR_PREFIX_END),
+        size = Number.parseInt(
+          tarString(header, TAR_SIZE_OFFSET, TAR_SIZE_END).trim() || "0",
+          8,
+        );
+      if (!Number.isFinite(size) || size < 0) {
+        throw new Error("archive has an invalid tar entry size");
+      }
+      if (prefix) {
+        return { fullName: `${prefix}/${name}`, size };
+      }
+      return { fullName: name, size };
+    },
+    /**
+     * @param {Buffer} tar
+     * @param {number} offset
+     * @param {string} filename
+     * @returns {{ data: Buffer | undefined, nextOffset: number } | undefined}
+     */
+    readTarEntry: function readTarEntry(tar, offset, filename) {
+      const header = tar.subarray(offset, offset + TAR_BLOCK_SIZE),
+        { fullName, size } = parseTarHeader(header),
+        dataStart = offset + TAR_BLOCK_SIZE;
+      if (header.every((byte) => byte === 0)) {
+        return undefined;
+      }
+      if (
+        tarEntryType(header) === "0" &&
+        (fullName === filename || fullName.endsWith(`/${filename}`))
+      ) {
+        return {
+          data: Buffer.from(tar.subarray(dataStart, dataStart + size)),
+          nextOffset: dataStart,
+        };
+      }
+      return {
+        data: undefined,
+        nextOffset:
+          dataStart + Math.ceil(size / TAR_BLOCK_SIZE) * TAR_BLOCK_SIZE,
+      };
+    },
+    /**
+     * @param {string} binary
+     * @param {Buffer} executable
+     * @returns {void}
+     */
+    replaceBinary: function replaceBinary(binary, executable) {
+      const temp = `${binary}.${process.pid}.tmp`;
+      try {
+        writeFileSync(temp, executable);
+        chmodSync(temp, EXECUTABLE_FILE_MODE);
+        rmSync(binary, { force: true });
+        renameSync(temp, binary);
+      } finally {
+        rmSync(temp, { force: true });
+      }
+    },
+    /**
+     * @param {NodeJS.Platform} [platform]
+     * @param {string} [arch]
+     * @returns {Release | undefined}
+     */
+    sccacheRelease: function sccacheRelease(
+      platform = process.platform,
+      arch = process.arch,
+    ) {
+      const spec = RELEASE_TARGETS[`${platform}-${arch}`];
+      if (!spec) {
+        return undefined;
+      }
+      {
+        const asset = `sccache-v${SCCACHE_VERSION}-${spec.target}.tar.gz`;
+        return {
+          asset,
+          binary: sccacheBinaryName(platform),
+          sha256: spec.sha256,
+          url:
+            `https://github.com/mozilla/sccache/releases/download/` +
+            `v${SCCACHE_VERSION}/${asset}`,
+        };
+      }
+    },
+    /**
+     * @param {number} code
+     * @returns {void}
+     */
+    setExitCode: function setExitCode(code) {
+      process.exitCode = code;
+    },
+    /**
+     * @param {Buffer} header
+     * @returns {string}
+     */
+    tarEntryType: function tarEntryType(header) {
+      if (header[TAR_TYPE_OFFSET] === 0) {
+        return "0";
+      }
+      return String.fromCodePoint(header[TAR_TYPE_OFFSET]);
+    },
+    /**
+     * @param {Buffer} buffer
+     * @param {number} start
+     * @param {number} end
+     * @returns {string}
+     */
+    tarString: function tarString(buffer, start, end) {
+      const slice = buffer.subarray(start, end),
+        zero = slice.indexOf(0);
+      let endIndex = zero;
+      if (zero === -1) {
+        endIndex = slice.length;
+      }
+      return slice.subarray(0, endIndex).toString("utf8");
+    },
+  },
+  {
+    download,
+    downloadAndInstall,
+    ensureSccache,
+    extractTarGzFile,
+    fetchVerified,
+    findTarEntry,
+    installBinary,
+    parseTarHeader,
+    readTarEntry,
+    replaceBinary,
+    sccacheRelease,
+    setExitCode,
+    tarEntryType,
+    tarString,
+  } = functions,
+  { cachedSccacheAvailable, resolveSccacheBinary, sccacheBinaryName } =
+    cargoCache,
+  { dirname } = nodePath,
+  SCCACHE_VERSION = "0.21.0",
   DOWNLOAD_TIMEOUT_MS = 60_000,
   EXECUTABLE_FILE_MODE = 0o755,
   TAR_BLOCK_SIZE = 512,
@@ -86,267 +346,22 @@ const SCCACHE_VERSION = "0.21.0",
       target: "x86_64-pc-windows-msvc",
     },
   }),
-  entry = process.argv[1] ? realpathSync(process.argv[1]) : "",
-  defaultSpawn = /** @type {import("./cargo-cache.js").Spawn} */ (spawnSync);
-
-/**
- * @param {NodeJS.Platform} [platform]
- * @param {string} [arch]
- * @returns {Release | null}
- */
-function sccacheRelease(platform = process.platform, arch = process.arch) {
-  const spec = RELEASE_TARGETS[`${platform}-${arch}`];
-  if (!spec) {
-    return null;
-  }
-  {
-    const asset = `sccache-v${SCCACHE_VERSION}-${spec.target}.tar.gz`;
-    return {
-      asset,
-      binary: sccacheBinaryName(platform),
-      sha256: spec.sha256,
-      url:
-        `https://github.com/mozilla/sccache/releases/download/` +
-        `v${SCCACHE_VERSION}/${asset}`,
-    };
-  }
-}
-
-/**
- * @param {Buffer} buffer
- * @param {number} start
- * @param {number} end
- * @returns {string}
- */
-function tarString(buffer, start, end) {
-  const slice = buffer.subarray(start, end),
-    zero = slice.indexOf(0);
-  return slice.subarray(0, zero === -1 ? slice.length : zero).toString("utf8");
-}
-
-/**
- * @param {Buffer} header
- * @returns {{ fullName: string, size: number }}
- */
-function parseTarHeader(header) {
-  const name = tarString(header, 0, TAR_NAME_LENGTH),
-    prefix = tarString(header, TAR_PREFIX_OFFSET, TAR_PREFIX_END),
-    size = Number.parseInt(
-      tarString(header, TAR_SIZE_OFFSET, TAR_SIZE_END).trim() || "0",
-      8,
-    );
-  if (!Number.isFinite(size) || size < 0) {
-    throw new Error("archive has an invalid tar entry size");
-  }
-  return { fullName: prefix ? `${prefix}/${name}` : name, size };
-}
-
-/**
- * @param {Buffer} header
- * @returns {string}
- */
-function tarEntryType(header) {
-  return header[TAR_TYPE_OFFSET] === 0
-    ? "0"
-    : String.fromCodePoint(header[TAR_TYPE_OFFSET]);
-}
-
-/**
- * @param {Buffer} tar
- * @param {number} offset
- * @param {string} filename
- * @returns {{ data: Buffer | null, nextOffset: number } | null}
- */
-function readTarEntry(tar, offset, filename) {
-  const header = tar.subarray(offset, offset + TAR_BLOCK_SIZE),
-    { fullName, size } = parseTarHeader(header),
-    dataStart = offset + TAR_BLOCK_SIZE;
-  if (header.every((byte) => byte === 0)) {
-    return null;
-  }
-  if (
-    tarEntryType(header) === "0" &&
-    (fullName === filename || fullName.endsWith(`/${filename}`))
-  ) {
-    return {
-      data: Buffer.from(tar.subarray(dataStart, dataStart + size)),
-      nextOffset: dataStart,
-    };
-  }
-  return {
-    data: null,
-    nextOffset: dataStart + Math.ceil(size / TAR_BLOCK_SIZE) * TAR_BLOCK_SIZE,
+  entry = entryPath(process.argv[1]),
+  defaultSpawn = /** @type {import("./cargo-cache.js").Spawn} */ (spawnSync),
+  moduleExports = {
+    ensureSccache,
+    extractTarGzFile,
+    sccacheRelease,
   };
-}
-
-/**
- * @param {Buffer} tar
- * @param {string} filename
- * @returns {Buffer | null}
- */
-function findTarEntry(tar, filename) {
-  let offset = 0;
-  while (offset + TAR_BLOCK_SIZE <= tar.length) {
-    const entry = readTarEntry(tar, offset, filename);
-    if (entry === null) {
-      return null;
-    }
-    if (entry.data) {
-      return entry.data;
-    }
-    offset = entry.nextOffset;
-  }
-  return null;
-}
-
-/**
- * @param {Buffer} archive
- * @param {string} filename
- * @returns {Buffer}
- */
-function extractTarGzFile(archive, filename) {
-  const found = findTarEntry(gunzipSync(archive), filename);
-  if (found) {
-    return found;
-  }
-  throw new Error(`archive did not contain ${filename}`);
-}
-
-/**
- * @param {string} url
- * @param {FetchFn} fetchImpl
- * @returns {Promise<Buffer>}
- */
-async function download(url, fetchImpl) {
-  const response = await fetchImpl(url, {
-    signal: AbortSignal.timeout(DOWNLOAD_TIMEOUT_MS),
-  });
-  if (!response.ok) {
-    throw new Error(`download failed with HTTP ${response.status}`);
-  }
-  return Buffer.from(/** @type {ArrayBuffer} */ (await response.arrayBuffer()));
-}
-
-/**
- * @param {Release} release
- * @param {FetchFn} fetchImpl
- * @returns {Promise<Buffer>}
- */
-async function fetchVerified(release, fetchImpl) {
-  const archive = await download(release.url, fetchImpl),
-    actual = createHash("sha256").update(archive).digest("hex");
-  if (actual !== release.sha256) {
-    throw new Error(`checksum mismatch for ${release.asset}`);
-  }
-  return archive;
-}
-
-/**
- * @param {string} binary
- * @param {Buffer} executable
- * @returns {void}
- */
-function replaceBinary(binary, executable) {
-  const temp = `${binary}.${process.pid}.tmp`;
-  try {
-    writeFileSync(temp, executable);
-    chmodSync(temp, EXECUTABLE_FILE_MODE);
-    rmSync(binary, { force: true });
-    renameSync(temp, binary);
-  } finally {
-    rmSync(temp, { force: true });
-  }
-}
-
-/**
- * @param {Buffer} archive
- * @param {Release} release
- * @param {string} binary
- * @returns {void}
- */
-function installBinary(archive, release, binary) {
-  const executable = extractTarGzFile(archive, release.binary);
-  mkdirSync(dirname(binary), { recursive: true });
-  replaceBinary(binary, executable);
-}
-
-/**
- * @param {{
- *   arch: string,
- *   binary: string,
- *   fetchImpl: FetchFn,
- *   log: (line: string) => void,
- *   platform: NodeJS.Platform,
- *   release: Release,
- * }} context
- * @returns {Promise<string | null>}
- */
-async function downloadAndInstall({
-  arch,
-  binary,
-  fetchImpl,
-  log,
-  platform,
-  release,
-}) {
-  try {
-    log(
-      `setup-sccache: downloading sccache ${SCCACHE_VERSION} for ` +
-        `${platform}-${arch}.`,
-    );
-    const archive = await fetchVerified(release, fetchImpl);
-    installBinary(archive, release, binary);
-    return binary;
-  } catch (error) {
-    log(
-      `setup-sccache: ${/** @type {Error} */ (error).message}. ` +
-        `Falling back to the shared target directory.`,
-    );
-    return null;
-  }
-}
-
-/**
- * @param {EnsureOptions} [options]
- * @returns {Promise<string | null>}
- */
-async function ensureSccache(options = {}) {
-  const {
-      env = process.env,
-      platform = process.platform,
-      arch = process.arch,
-      home = homedir(),
-      fetchImpl = fetch,
-      log = console.error,
-      release = sccacheRelease(platform, arch),
-      spawn = defaultSpawn,
-    } = options,
-    binary = resolveSccacheBinary({ env, home, platform });
-  if (cachedSccacheAvailable(env, spawn, binary)) {
-    return binary;
-  }
-  if (!release) {
-    log(`setup-sccache: no prebuilt sccache for ${platform}-${arch}.`);
-    return null;
-  }
-  return await downloadAndInstall({
-    arch,
-    binary,
-    fetchImpl,
-    log,
-    platform,
-    release,
-  });
-}
 
 if (entry === realpathSync(import.meta.filename)) {
   const binary = await ensureSccache();
   if (!binary) {
     console.error("setup-sccache: could not install sccache.");
-    process.exitCode = 1;
+    setExitCode(1);
   } else {
     console.log(binary);
   }
 }
 
-export { ensureSccache, extractTarGzFile, sccacheRelease };
+export default moduleExports;

@@ -13,10 +13,88 @@
 // Need the UI toolchain, and a real UI build replaces the placeholder.
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { join } from "node:path";
+import nodePath from "node:path";
 import { spawnSync } from "node:child_process";
 
-const ROOT = fileURLToPath(new URL("..", import.meta.url)),
+const functions = {
+    checkLinuxDeps: function checkLinuxDeps() {
+      if (process.platform !== "linux") {
+        return;
+      }
+
+      const hasPkgConfig = pkgConfig("--version").error === undefined,
+        modules = missingModules(hasPkgConfig);
+
+      if (hasPkgConfig && modules.length === 0) {
+        return;
+      }
+
+      reportLinuxDeps(hasPkgConfig, modules);
+    },
+    ensureWebDist: function ensureWebDist() {
+      mkdirSync(WEB_DIST, { recursive: true });
+      const index = join(WEB_DIST, "index.html");
+      if (existsSync(index)) {
+        return;
+      }
+      writeFileSync(
+        index,
+        "<!doctype html>\n<title>Note Harbor</title>\n" +
+          "<p>Build the UI: pnpm --filter editor_ui_react build</p>\n",
+      );
+      console.error(
+        "Rust gate: created a placeholder apps/editor/ui-react/dist for tauri-build.",
+      );
+    },
+    /**
+     * @param {boolean} hasPkgConfig
+     * @returns {string[]}
+     */
+    missingModules: function missingModules(hasPkgConfig) {
+      if (!hasPkgConfig) {
+        return [];
+      }
+      return MODULES.filter(
+        (module) => pkgConfig("--exists", module).status !== 0,
+      );
+    },
+    /**
+     * @param {...string} args
+     */
+    pkgConfig: function pkgConfig(...args) {
+      return spawnSync("pkg-config", args, { stdio: "ignore" });
+    },
+    /**
+     * @param {boolean} hasPkgConfig
+     * @param {string[]} modules
+     * @returns {void}
+     */
+    reportLinuxDeps: function reportLinuxDeps(hasPkgConfig, modules) {
+      console.error(
+        "Rust gate: the Tauri crate's Linux build dependencies are missing.",
+      );
+      if (hasPkgConfig) {
+        console.error(`  Missing pkg-config modules: ${modules.join(", ")}`);
+      } else {
+        console.error("  pkg-config: not found");
+      }
+      console.error("  Install them with:");
+      console.error(`    sudo apt install ${PACKAGES.join(" ")}`);
+      console.error(
+        "  The server crate alone builds without them: cargo clippy -p editor_server_rust",
+      );
+      process.exit(1);
+    },
+  },
+  {
+    checkLinuxDeps,
+    ensureWebDist,
+    missingModules,
+    pkgConfig,
+    reportLinuxDeps,
+  } = functions,
+  { join } = nodePath,
+  ROOT = fileURLToPath(new URL("..", import.meta.url)),
   WEB_DIST = join(ROOT, "apps/editor/ui-react/dist"),
   MODULES = ["webkit2gtk-4.1", "gtk+-3.0", "dbus-1"],
   PACKAGES = [
@@ -26,77 +104,6 @@ const ROOT = fileURLToPath(new URL("..", import.meta.url)),
     "libdbus-1-dev",
     "build-essential",
   ];
-
-/**
- * @param {...string} args
- */
-function pkgConfig(...args) {
-  return spawnSync("pkg-config", args, { stdio: "ignore" });
-}
-
-/**
- * @param {boolean} hasPkgConfig
- * @returns {string[]}
- */
-function missingModules(hasPkgConfig) {
-  if (!hasPkgConfig) {
-    return [];
-  }
-  return MODULES.filter((module) => pkgConfig("--exists", module).status !== 0);
-}
-
-/**
- * @param {boolean} hasPkgConfig
- * @param {string[]} modules
- * @returns {void}
- */
-function reportLinuxDeps(hasPkgConfig, modules) {
-  console.error(
-    "Rust gate: the Tauri crate's Linux build dependencies are missing.",
-  );
-  if (hasPkgConfig) {
-    console.error(`  Missing pkg-config modules: ${modules.join(", ")}`);
-  } else {
-    console.error("  pkg-config: not found");
-  }
-  console.error("  Install them with:");
-  console.error(`    sudo apt install ${PACKAGES.join(" ")}`);
-  console.error(
-    "  The server crate alone builds without them: cargo clippy -p editor_server_rust",
-  );
-  process.exit(1);
-}
-
-function checkLinuxDeps() {
-  if (process.platform !== "linux") {
-    return;
-  }
-
-  const hasPkgConfig = pkgConfig("--version").error === undefined,
-    modules = missingModules(hasPkgConfig);
-
-  if (hasPkgConfig && modules.length === 0) {
-    return;
-  }
-
-  reportLinuxDeps(hasPkgConfig, modules);
-}
-
-function ensureWebDist() {
-  mkdirSync(WEB_DIST, { recursive: true });
-  const index = join(WEB_DIST, "index.html");
-  if (existsSync(index)) {
-    return;
-  }
-  writeFileSync(
-    index,
-    "<!doctype html>\n<title>Note Harbor</title>\n" +
-      "<p>Build the UI: pnpm --filter editor_ui_react build</p>\n",
-  );
-  console.error(
-    "Rust gate: created a placeholder apps/editor/ui-react/dist for tauri-build.",
-  );
-}
 
 checkLinuxDeps();
 ensureWebDist();

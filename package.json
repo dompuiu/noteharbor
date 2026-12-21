@@ -47,7 +47,7 @@
     "test:editor:ui": "pnpm --filter editor_ui_react run test",
     "test:editor:ui:cov": "node scripts/check-ui-cov.js",
     "test:editor:ui:cov:status": "node scripts/check-ui-cov.js --status",
-    "test:scripts": "node --test scripts/tests/",
+    "test:scripts": "vitest run scripts/tests",
     "test:viewer": "cd apps/viewer/flutter && flutter test"
   },
   "devDependencies": {
@@ -61,6 +61,7 @@
     "oxfmt": "0.83.0",
     "oxlint": "^1.97.0",
     "oxlint-tsgolint": "^7.0.2009",
-    "typescript": "^7.1.2"
+    "typescript": "^7.1.2",
+    "vitest": "^5.0.3"
   }
 }

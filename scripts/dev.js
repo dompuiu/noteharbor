@@ -10,21 +10,117 @@
 import { createInterface } from "node:readline";
 import { spawn } from "node:child_process";
 
-/**
- * @typedef {import("node:child_process").ChildProcess} ChildProcess
- * @typedef {{ env?: NodeJS.ProcessEnv, stdio?: import("node:child_process").StdioOptions }} StartOptions
- */
+const functions = {
+    /**
+     * @param {ChildProcess | null | undefined} child
+     * @param {NodeJS.Signals} [signal]
+     * @returns {void}
+     */
+    killTree: function killTree(child, signal = "SIGTERM") {
+      if (!child || child.exitCode !== null || child.signalCode !== null) {
+        return;
+      }
+      const pid = /** @type {number} */ (child.pid);
+      if (isWindows) {
+        spawn("taskkill", ["/pid", String(pid), "/T", "/F"], {
+          stdio: "ignore",
+        });
+        return;
+      }
+      try {
+        process.kill(-pid, signal);
+      } catch {
+        try {
+          child.kill(signal);
+        } catch {
+          // Already gone.
+        }
+      }
+    },
+    /**
+     * @param {string | undefined} port
+     * @returns {NodeJS.ProcessEnv}
+     */
+    portEnv: function portEnv(port) {
+      if (port) {
+        return { PORT: port };
+      }
+      return {};
+    },
+    /**
+     * @param {number} code
+     * @returns {void}
+     */
+    shutdown: function shutdown(code) {
+      if (shuttingDown) {
+        return;
+      }
+      shuttingDown = true;
+      process.exitCode = code;
+      const pending = [...children];
+      for (const child of pending) {
+        killTree(child, "SIGTERM");
+      }
 
-const isWindows = process.platform === "win32",
+      // Escalate and never leave orphans behind: a pane closing must not leave a
+      // Detached server or Vite holding 3002/5173 for the next pane.
+      {
+        const forced = setTimeout(() => {
+            for (const child of pending) {
+              killTree(child, "SIGKILL");
+            }
+            process.exit(code);
+          }, FORCED_KILL_TIMEOUT_MS),
+          poll = setInterval(() => {
+            const alive = pending.some(
+              (child) => child.exitCode === null && child.signalCode === null,
+            );
+            if (alive) {
+              return;
+            }
+            clearInterval(poll);
+            clearTimeout(forced);
+            process.exit(code);
+          }, EXIT_POLL_INTERVAL_MS);
+      }
+    },
+    /**
+     * @param {string} command
+     * @param {string[]} args
+     * @param {StartOptions} [options]
+     * @returns {ChildProcess}
+     */
+    start: function start(command, args, { env = {}, stdio = "inherit" } = {}) {
+      const child = spawn(command, args, {
+        // Own process group on POSIX so the whole tree can be signalled.
+        detached: !isWindows,
+        env: { ...process.env, ...env },
+        // `pnpm` is a .cmd shim on Windows; a shell resolves it.
+        shell: isWindows,
+        stdio,
+      });
+      children.add(child);
+      child.on("exit", () => children.delete(child));
+      return child;
+    },
+  },
+  { killTree, portEnv, shutdown, start } = functions,
+  /**
+   * @typedef {import("node:child_process").ChildProcess} ChildProcess
+   * @typedef {{ env?: NodeJS.ProcessEnv, stdio?: import("node:child_process").StdioOptions }} StartOptions
+   */
+  isWindows = process.platform === "win32",
   // Only forward PORT when the caller pinned one; otherwise the server uses its
   // Default (3002) and is free to fall back to an ephemeral port when busy.
-  pinnedPort = process.env.PORT?.trim() || null,
+  pinnedPort = process.env.PORT?.trim() || undefined,
   FORCED_KILL_TIMEOUT_MS = 2000,
   EXIT_POLL_INTERVAL_MS = 100,
-  /** @type {Set<ChildProcess>} */
+  /**
+   * @type {Set<ChildProcess>}
+   */
   children = new Set(),
   server = start("cargo", ["run", "-p", "editor_server_rust"], {
-    env: pinnedPort ? { PORT: pinnedPort } : {},
+    env: portEnv(pinnedPort),
     stdio: ["ignore", "pipe", "pipe"],
   }),
   lines = createInterface({
@@ -34,92 +130,7 @@ const isWindows = process.platform === "win32",
   // Node would exit immediately and leave the detached children running.
   signals = { SIGHUP: 129, SIGINT: 130, SIGQUIT: 131, SIGTERM: 143 };
 let shuttingDown = false,
-  apiPort = /** @type {string | null} */ (null);
-
-/**
- * @param {string} command
- * @param {string[]} args
- * @param {StartOptions} [options]
- * @returns {ChildProcess}
- */
-function start(command, args, { env = {}, stdio = "inherit" } = {}) {
-  const child = spawn(command, args, {
-    // Own process group on POSIX so the whole tree can be signalled.
-    detached: !isWindows,
-    env: { ...process.env, ...env },
-    // `pnpm` is a .cmd shim on Windows; a shell resolves it.
-    shell: isWindows,
-    stdio,
-  });
-  children.add(child);
-  child.on("exit", () => children.delete(child));
-  return child;
-}
-
-/**
- * @param {ChildProcess | null | undefined} child
- * @param {NodeJS.Signals} [signal]
- * @returns {void}
- */
-function killTree(child, signal = "SIGTERM") {
-  if (!child || child.exitCode !== null || child.signalCode !== null) {
-    return;
-  }
-  const pid = /** @type {number} */ (child.pid);
-  if (isWindows) {
-    spawn("taskkill", ["/pid", String(pid), "/T", "/F"], {
-      stdio: "ignore",
-    });
-    return;
-  }
-  try {
-    process.kill(-pid, signal);
-  } catch {
-    try {
-      child.kill(signal);
-    } catch {
-      // Already gone.
-    }
-  }
-}
-
-/**
- * @param {number} code
- * @returns {void}
- */
-function shutdown(code) {
-  if (shuttingDown) {
-    return;
-  }
-  shuttingDown = true;
-  process.exitCode = code;
-  const pending = [...children];
-  for (const child of pending) {
-    killTree(child, "SIGTERM");
-  }
-
-  // Escalate and never leave orphans behind: a pane closing must not leave a
-  // Detached server or Vite holding 3002/5173 for the next pane.
-  {
-    const forced = setTimeout(() => {
-        for (const child of pending) {
-          killTree(child, "SIGKILL");
-        }
-        process.exit(code);
-      }, FORCED_KILL_TIMEOUT_MS),
-      poll = setInterval(() => {
-        const alive = pending.some(
-          (child) => child.exitCode === null && child.signalCode === null,
-        );
-        if (alive) {
-          return;
-        }
-        clearInterval(poll);
-        clearTimeout(forced);
-        process.exit(code);
-      }, EXIT_POLL_INTERVAL_MS);
-  }
-}
+  apiPort = /** @type {string | undefined} */ (undefined);
 
 /** @type {import("node:stream").Readable} */ (server.stderr).pipe(
   process.stderr,
@@ -159,7 +170,14 @@ server.on("exit", (code, signal) => {
   if (!apiPort) {
     console.error("[dev] the server exited before reporting a port");
   }
-  shutdown(code ?? (signal ? 1 : 0));
+  let exitStatus = 0;
+  if (signal) {
+    exitStatus = 1;
+  }
+  if (typeof code === "number") {
+    exitStatus = code;
+  }
+  shutdown(exitStatus);
 });
 
 server.on("error", (error) => {
