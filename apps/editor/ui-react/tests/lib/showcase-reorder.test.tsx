@@ -1,7 +1,7 @@
 import { act, renderHook } from "@testing-library/react";
 import { describe, expect, test, vi } from "vitest";
+import type DomainTypes from "../../src/types/domain";
 import type { DragEvent } from "react";
-import type { ShowcaseNode } from "../../src/types/domain";
 import fixturesModule from "../support/fixtures";
 import runWithSetupModule from "../support/run-with-setup";
 import useShowcaseReorder from "../../src/lib/showcase-reorder";
@@ -57,7 +57,10 @@ const { makeShowcaseNode } = fixturesModule,
       stopPropagation: vi.fn(),
     } as unknown as DragEvent<HTMLElement>;
   },
-  node = function node(id: number, overrides: Partial<ShowcaseNode> = {}) {
+  node = function node(
+    id: number,
+    overrides: Partial<DomainTypes.ShowcaseNode> = {},
+  ) {
     return makeShowcaseNode({
       id,
       node_type: "note",

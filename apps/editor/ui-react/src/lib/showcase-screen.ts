@@ -1,5 +1,5 @@
-import type { Category, Note, ShowcaseNode } from "../types/domain";
-import type { NoteInput } from "../types/api";
+import type ApiTypes from "../types/api";
+import type DomainTypes from "../types/domain";
 import type { RefObject } from "react";
 import showcaseTreeModule from "./showcase-tree";
 
@@ -38,7 +38,7 @@ interface DragState {
 }
 
 interface AddTarget {
-  parent: ShowcaseNode;
+  parent: DomainTypes.ShowcaseNode;
   afterId: number | undefined;
   mode: AddMode;
 }
@@ -50,15 +50,15 @@ interface NameDialogBase {
   initialValue: string;
   submitLabel: string;
   suggestionsLabel?: string;
-  onDeleteSuggestion?: (category: Category) => Promise<void>;
+  onDeleteSuggestion?: (category: DomainTypes.Category) => Promise<void>;
 }
 
 type NameDialogState =
   | (NameDialogBase & { kind: "add-category" })
   | (NameDialogBase & {
       kind: "rename";
-      node: ShowcaseNode;
-      suggestions?: Category[];
+      node: DomainTypes.ShowcaseNode;
+      suggestions?: DomainTypes.Category[];
     });
 
 interface EditingNote {
@@ -69,7 +69,7 @@ interface EditingNote {
 
 interface PresentationNote {
   nodeId: number;
-  note: Note;
+  note: DomainTypes.Note;
 }
 
 interface ShowcasePreviewItem {
@@ -77,7 +77,7 @@ interface ShowcasePreviewItem {
   kind: PreviewKind;
   label: string;
   nodeId: number;
-  note: Note;
+  note: DomainTypes.Note;
   noteId: number;
   noteLabel: string;
   src: string;
@@ -133,9 +133,9 @@ const SHOWCASE_CARD_SELECTOR = ".showcase-card, .showcase-ghost-add",
   ],
   // Narrow the shared walker's id to the screen's non-undefined state.
   findNodeById = function findNodeById(
-    nodes: ShowcaseNode[],
+    nodes: DomainTypes.ShowcaseNode[],
     nodeId: number | undefined,
-  ): ShowcaseNode | undefined {
+  ): DomainTypes.ShowcaseNode | undefined {
     if (nodeId == undefined) {
       return undefined;
     }
@@ -189,7 +189,7 @@ const SHOWCASE_CARD_SELECTOR = ".showcase-card, .showcase-ghost-add",
   // Is on screen, so a level that vanished mid-drag falls back to a plain label.
   dragOutcomeLabel = function dragOutcomeLabel(
     state: DragState | undefined,
-    nodes: ShowcaseNode[],
+    nodes: DomainTypes.ShowcaseNode[],
   ): string {
     if (!state) {
       return "";
@@ -233,10 +233,10 @@ const SHOWCASE_CARD_SELECTOR = ".showcase-card, .showcase-ghost-add",
   // The ownership write carries every editable field back, because the notes
   // Endpoint replaces the record rather than patching one flag.
   noteOwnershipPayload = function noteOwnershipPayload(
-    note: Note,
+    note: DomainTypes.Note,
     owned: boolean,
-  ): NoteInput {
-    let tagsValue: Note["tags"];
+  ): ApiTypes.NoteInput {
+    let tagsValue: DomainTypes.Note["tags"];
     if (Array.isArray(note.tags)) {
       tagsValue = note.tags;
     } else {
@@ -293,13 +293,13 @@ const SHOWCASE_CARD_SELECTOR = ".showcase-card, .showcase-ghost-add",
     return "before";
   },
   nodeLabelById = function nodeLabelById(
-    nodes: ShowcaseNode[],
+    nodes: DomainTypes.ShowcaseNode[],
     nodeId: number | undefined,
   ): string {
     return showcaseNodeLabel(findNodeById(nodes, nodeId));
   },
   springOutcomeLabel = function springOutcomeLabel(
-    nodes: ShowcaseNode[],
+    nodes: DomainTypes.ShowcaseNode[],
     state: DragState,
   ): string | undefined {
     if (state.springId == undefined) {
@@ -309,7 +309,7 @@ const SHOWCASE_CARD_SELECTOR = ".showcase-card, .showcase-ghost-add",
     return `Hold to open “${nodeLabelById(nodes, state.springId)}” · release appends`;
   },
   drawerOutcomeLabel = function drawerOutcomeLabel(
-    nodes: ShowcaseNode[],
+    nodes: DomainTypes.ShowcaseNode[],
     state: DragState,
   ): string {
     const target = state.drawerTarget;
@@ -325,7 +325,7 @@ const SHOWCASE_CARD_SELECTOR = ".showcase-card, .showcase-ghost-add",
     return drawerTargetPlacementLabel(nodes, state.drawerId, target);
   },
   drawerTargetPlacementLabel = function drawerTargetPlacementLabel(
-    nodes: ShowcaseNode[],
+    nodes: DomainTypes.ShowcaseNode[],
     drawerId: number | undefined,
     target: DragTarget,
   ): string {
@@ -336,7 +336,7 @@ const SHOWCASE_CARD_SELECTOR = ".showcase-card, .showcase-ghost-add",
     return `Inside “${groupLabel}” · ${word} “${childLabel}”`;
   },
   targetOutcomeLabel = function targetOutcomeLabel(
-    nodes: ShowcaseNode[],
+    nodes: DomainTypes.ShowcaseNode[],
     target: DragTarget,
   ): string {
     if (target.placement === "into") {
@@ -348,7 +348,7 @@ const SHOWCASE_CARD_SELECTOR = ".showcase-card, .showcase-ghost-add",
     return `${word} “${nodeLabelById(nodes, target.nodeId)}”`;
   },
   fallbackDragOutcomeLabel = function fallbackDragOutcomeLabel(
-    nodes: ShowcaseNode[],
+    nodes: DomainTypes.ShowcaseNode[],
     state: DragState,
   ): string {
     if (state.drawerId != undefined) {

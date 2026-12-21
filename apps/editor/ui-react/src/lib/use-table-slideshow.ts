@@ -1,30 +1,30 @@
-import type { FilterCondition, Note, SortDirection } from "../types/domain";
 import { type RefObject, useEffect, useEffectEvent, useRef } from "react";
 import tableRouteModule, {
   type TableRoute,
   type TableRouteInput,
   type TableSlideshowContext,
 } from "./table-route";
+import type DomainTypes from "../types/domain";
 import noteViewModule from "./note-view";
 import tableColumnsModule from "./table-columns";
 
 type SlideshowRoute = TableRoute;
 
 interface SlideshowBase {
-  baseNotes: Note[] | undefined;
+  baseNotes: DomainTypes.Note[] | undefined;
   targetIndex: number;
 }
 
 interface SlideshowViewOptions {
-  conditions: FilterCondition[];
+  conditions: DomainTypes.FilterCondition[];
   currentRoute: SlideshowRoute;
   loading: boolean;
-  orderedNotes: Note[];
-  slideshowContextNotes: Note[] | undefined;
+  orderedNotes: DomainTypes.Note[];
+  slideshowContextNotes: DomainTypes.Note[] | undefined;
 }
 
 interface SlideshowNotesOptions {
-  baseNotes: Note[] | undefined;
+  baseNotes: DomainTypes.Note[] | undefined;
   currentRoute: SlideshowRoute;
   loading: boolean;
   targetIndex: number;
@@ -40,7 +40,7 @@ interface PreviewCursor {
 
 interface JumpPreviewTarget {
   nextKind: "back" | "front";
-  nextNote: Note | undefined;
+  nextNote: DomainTypes.Note | undefined;
 }
 
 interface SlideshowSyncContext {
@@ -50,9 +50,9 @@ interface SlideshowSyncContext {
     nextRoute: TableRouteInput,
     options?: { replace?: boolean },
   ) => void;
-  notes: Note[];
+  notes: DomainTypes.Note[];
   pendingSlideshowLandingRef: RefObject<PendingSlideshowLanding | undefined>;
-  slideshowBaseNotes: Note[] | undefined;
+  slideshowBaseNotes: DomainTypes.Note[] | undefined;
   slideshowRoute: (
     noteId: number | undefined,
     overrides?: Partial<TableRoute>,
@@ -66,7 +66,7 @@ interface SlideshowActiveSyncContext {
     options?: { replace?: boolean },
   ) => void;
   pendingSlideshowLandingRef: RefObject<PendingSlideshowLanding | undefined>;
-  slideshowBaseNotes: Note[] | undefined;
+  slideshowBaseNotes: DomainTypes.Note[] | undefined;
   slideshowRoute: (
     noteId: number | undefined,
     overrides?: Partial<TableRoute>,
@@ -85,7 +85,7 @@ const {
   } = tableRouteModule,
   { dataColumns, defaultSortKey, validSortKeys } = tableColumnsModule,
   { applyNoteView } = noteViewModule,
-  EMPTY_SLIDESHOW_NOTES: Note[] = [],
+  EMPTY_SLIDESHOW_NOTES: DomainTypes.Note[] = [],
   resolveSlideshowContextSortKey = function resolveSlideshowContextSortKey(
     route: TableRoute,
   ): string {
@@ -97,7 +97,7 @@ const {
   },
   resolveSlideshowSortDirection = function resolveSlideshowSortDirection(
     route: TableRoute,
-  ): SortDirection {
+  ): DomainTypes.SortDirection {
     if (route.slideshowSortDirection === "desc") {
       return "desc";
     }
@@ -106,8 +106,8 @@ const {
   },
   buildSlideshowContextNotes = function buildSlideshowContextNotes(
     currentRoute: TableRoute,
-    notes: Note[],
-  ): Note[] | undefined {
+    notes: DomainTypes.Note[],
+  ): DomainTypes.Note[] | undefined {
     if (
       currentRoute.kind !== "slideshow" ||
       !hasSlideshowContext(currentRoute)
@@ -128,10 +128,10 @@ const {
   },
   resolveSlideshowBase = function resolveSlideshowBase(
     currentRoute: SlideshowRoute,
-    orderedNotes: Note[],
-    contextNotes: Note[] | undefined,
+    orderedNotes: DomainTypes.Note[],
+    contextNotes: DomainTypes.Note[] | undefined,
   ): SlideshowBase {
-    let baseNotes: Note[] | undefined,
+    let baseNotes: DomainTypes.Note[] | undefined,
       targetIndex = -1;
 
     if (currentRoute.kind === "slideshow") {
@@ -157,7 +157,7 @@ const {
     currentRoute,
     loading,
     targetIndex,
-  }: SlideshowNotesOptions): Note[] {
+  }: SlideshowNotesOptions): DomainTypes.Note[] {
     // The open slideshow walks the live rows in the route's own order, so an
     // Edit updates the note in place and a note that left the collection drops
     // Out without a second copied list to keep in step.
@@ -173,7 +173,7 @@ const {
     return EMPTY_SLIDESHOW_NOTES;
   },
   resolveSlideshowIndex = function resolveSlideshowIndex(
-    slideshowNotes: Note[],
+    slideshowNotes: DomainTypes.Note[],
     currentRoute: SlideshowRoute,
   ): number {
     if (currentRoute.kind !== "slideshow") {
@@ -185,8 +185,8 @@ const {
   resolveSlideshowFilterConditions = function resolveSlideshowFilterConditions(
     slideshowRouteActive: boolean,
     currentRoute: SlideshowRoute,
-    conditions: FilterCondition[],
-  ): FilterCondition[] {
+    conditions: DomainTypes.FilterCondition[],
+  ): DomainTypes.FilterCondition[] {
     // The header chip names the filter the walk is actually using: the route's
     // Snapshot, not the live chips the table may have edited behind the room.
     if (slideshowRouteActive) {
@@ -239,10 +239,10 @@ const {
     };
   },
   resolveNextSlideshowNote = function resolveNextSlideshowNote(
-    notes: Note[],
+    notes: DomainTypes.Note[],
     currentRoute: SlideshowRoute,
     updater: number | ((currentIndex: number) => number),
-  ): Note | undefined {
+  ): DomainTypes.Note | undefined {
     const currentIndexValue = notes.findIndex(
       (note) => note.id === currentRoute.noteId,
     );
@@ -329,7 +329,7 @@ const {
   },
   jumpPreviewTarget = function jumpPreviewTarget(
     edge: "start" | "end",
-    notes: Note[],
+    notes: DomainTypes.Note[],
   ): JumpPreviewTarget {
     const atStart = edge === "start";
     let nextNoteIndex, nextKind: "back" | "front";
@@ -346,7 +346,7 @@ const {
   },
   syncCreateSlideshowRoute = function syncCreateSlideshowRoute(
     currentRoute: SlideshowRoute,
-    notes: Note[],
+    notes: DomainTypes.Note[],
     navigateToTableRoute: SlideshowSyncContext["navigateToTableRoute"],
   ): void {
     const createReferenceId = currentRoute.afterId ?? currentRoute.beforeId;
@@ -360,7 +360,7 @@ const {
   },
   syncEditSlideshowRoute = function syncEditSlideshowRoute(
     currentRoute: SlideshowRoute,
-    notes: Note[],
+    notes: DomainTypes.Note[],
     navigateToTableRoute: SlideshowSyncContext["navigateToTableRoute"],
   ): void {
     if (notes.every((note) => note.id !== currentRoute.noteId)) {
@@ -766,17 +766,17 @@ interface PendingSlideshowLanding {
 
 interface UseTableSlideshowOptions {
   collectionId: number | undefined;
-  conditions: FilterCondition[];
+  conditions: DomainTypes.FilterCondition[];
   currentRoute: SlideshowRoute;
   focusRestoreNoteIdRef: RefObject<number | undefined>;
   loading: boolean;
   navigate: (url: string, options?: { replace?: boolean }) => void;
-  notes: Note[];
-  orderedNotes: Note[];
+  notes: DomainTypes.Note[];
+  orderedNotes: DomainTypes.Note[];
   pathname: string;
   resetColumnScroll: () => void;
   setActiveNoteId: (noteId: number | undefined) => void;
-  sortDirection: SortDirection;
+  sortDirection: DomainTypes.SortDirection;
   sortKey: string | undefined;
 }
 

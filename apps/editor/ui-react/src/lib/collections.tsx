@@ -10,8 +10,8 @@ import {
   useRef,
   useState,
 } from "react";
-import type { Collection } from "../types/domain";
-import type { ConnectionReason } from "../types/api";
+import type ApiTypes from "../types/api";
+import type DomainTypes from "../types/domain";
 import apiModule from "./api";
 import connectionModule from "./connection";
 
@@ -21,11 +21,11 @@ interface PendingCollection {
 }
 
 interface CollectionsContextValue {
-  collections: Collection[];
+  collections: DomainTypes.Collection[];
   collectionsError: string;
-  collectionsErrorReason: ConnectionReason | undefined;
-  connectionLostReason: ConnectionReason | undefined;
-  createCollection: (name?: string) => Promise<Collection>;
+  collectionsErrorReason: ApiTypes.ConnectionReason | undefined;
+  connectionLostReason: ApiTypes.ConnectionReason | undefined;
+  createCollection: (name?: string) => Promise<DomainTypes.Collection>;
   deleteCollection: (
     collectionId: number,
   ) => Promise<{ nextCollectionId: number | undefined }>;
@@ -36,8 +36,11 @@ interface CollectionsContextValue {
   updatePendingCollectionName: (name: string) => void;
   discardPendingCollection: () => boolean;
   refreshCollections: () => Promise<void>;
-  renameCollection: (collectionId: number, name: string) => Promise<Collection>;
-  reorderCollections: (ids: number[]) => Promise<Collection[]>;
+  renameCollection: (
+    collectionId: number,
+    name: string,
+  ) => Promise<DomainTypes.Collection>;
+  reorderCollections: (ids: number[]) => Promise<DomainTypes.Collection[]>;
   setCollectionNoteCount: (collectionId: number, count: number) => void;
 }
 
@@ -55,7 +58,8 @@ const {
   requestCollections = function requestCollections(): Promise<CollectionsLoad> {
     return getCollections().then(
       (payload) => ({
-        collections: (payload.collections as Collection[] | undefined) ?? [],
+        collections:
+          (payload.collections as DomainTypes.Collection[] | undefined) ?? [],
         ok: true,
       }),
       (error: unknown) => ({ error, ok: false }),
@@ -63,7 +67,7 @@ const {
   },
   collectionErrorReason = function collectionErrorReason(
     error: unknown,
-  ): ConnectionReason {
+  ): ApiTypes.ConnectionReason {
     if (error && typeof error === "object" && "reason" in error) {
       const { reason } = error;
 
@@ -83,14 +87,16 @@ const {
     return String(error);
   },
   useCollectionsConnectionState = function useCollectionsConnectionState() {
-    const [collections, setCollections] = useState<Collection[]>([]),
+    const [collections, setCollections] = useState<DomainTypes.Collection[]>(
+        [],
+      ),
       [loadingCollections, setLoadingCollections] = useState(true),
       [collectionsError, setCollectionsError] = useState(""),
       // Why the last load failed, in the shell's connection vocabulary ('server',
       // 'database', 'generic'). The shell reads its connection state from this load
       // Instead of running a separate health probe before the first paint.
       [collectionsErrorReason, setCollectionsErrorReason] = useState<
-        ConnectionReason | undefined
+        ApiTypes.ConnectionReason | undefined
       >(undefined),
       // A connection failure reported by a screen's load after boot. Unlike
       // `collectionsErrorReason` it is not tied to this provider's own load, so a
@@ -98,7 +104,7 @@ const {
       // Boot. Only server/database failures qualify; everything else stays with
       // The screen that failed.
       [connectionLostReason, setConnectionLostReason] = useState<
-        ConnectionReason | undefined
+        ApiTypes.ConnectionReason | undefined
       >(undefined),
       // Each reported connection failure outranks an older in-flight load's
       // Success: only a load started after the last failure may clear it.
@@ -249,14 +255,14 @@ const {
     }
   },
   collectionRows = function collectionRows(
-    setCollections: Dispatch<SetStateAction<Collection[]>>,
+    setCollections: Dispatch<SetStateAction<DomainTypes.Collection[]>>,
   ) {
     // Reconcile the list from a single server row after a mutation, rather than
     // Refetching every collection. A full refresh flips `loadingCollections`
     // (blanking the table) and can drop the caller's just-landed focus — neither
     // Of which a one-row change should do.
     const applyCollectionRow = function applyCollectionRow(
-      updatedCollection: Collection | undefined,
+      updatedCollection: DomainTypes.Collection | undefined,
     ): void {
       if (!updatedCollection) {
         return;
@@ -385,7 +391,9 @@ const {
     }
   },
   usePendingCollection = function usePendingCollection(
-    applyCollectionRow: (updatedCollection: Collection | undefined) => void,
+    applyCollectionRow: (
+      updatedCollection: DomainTypes.Collection | undefined,
+    ) => void,
   ) {
     const {
       beginPendingCollection,
@@ -397,9 +405,11 @@ const {
     {
       const handleCreateCollection = async function handleCreateCollection(
         name?: string,
-      ): Promise<Collection> {
+      ): Promise<DomainTypes.Collection> {
         const payload = await createCollection(name),
-          createdCollection = payload.collection as Collection | undefined;
+          createdCollection = payload.collection as
+            | DomainTypes.Collection
+            | undefined;
 
         if (createdCollection) {
           applyCollectionRow(createdCollection);
@@ -422,14 +432,16 @@ const {
     }
   },
   collectionOrdering = function collectionOrdering(
-    applyCollectionRow: (updatedCollection: Collection | undefined) => void,
-    collections: Collection[],
-    setCollections: Dispatch<SetStateAction<Collection[]>>,
+    applyCollectionRow: (
+      updatedCollection: DomainTypes.Collection | undefined,
+    ) => void,
+    collections: DomainTypes.Collection[],
+    setCollections: Dispatch<SetStateAction<DomainTypes.Collection[]>>,
   ) {
     const handleRenameCollection = async function handleRenameCollection(
       collectionId: number,
       name: string,
-    ): Promise<Collection> {
+    ): Promise<DomainTypes.Collection> {
       const payload = await renameCollection(collectionId, name);
       applyCollectionRow(payload.collection);
       return payload.collection;
@@ -437,10 +449,10 @@ const {
     {
       const handleReorderCollections = async function handleReorderCollections(
         ids: number[],
-      ): Promise<Collection[]> {
+      ): Promise<DomainTypes.Collection[]> {
         const payload = await reorderCollections(ids),
           nextCollections =
-            (payload.collections as Collection[] | undefined) ?? [];
+            (payload.collections as DomainTypes.Collection[] | undefined) ?? [];
         // Apply the server's order directly instead of round-tripping through
         // `refreshCollections`: a reorder is not a load, and flipping the loading
         // Flag would blank the table mid-drag.
@@ -564,7 +576,7 @@ const {
   };
 
 type CollectionsLoad =
-  | { ok: true; collections: Collection[] }
+  | { ok: true; collections: DomainTypes.Collection[] }
   | { ok: false; error: unknown };
 
 // eslint-disable-next-line import/no-named-export -- Named type export: the module default is its runtime value.

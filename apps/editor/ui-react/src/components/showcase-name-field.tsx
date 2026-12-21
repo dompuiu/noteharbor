@@ -1,5 +1,5 @@
 import SelectField, { type SelectOption } from "./select-field";
-import type { Category } from "../types/domain";
+import type DomainTypes from "../types/domain";
 import MenuIcon from "./menu-icon";
 
 // The name field shared by the showcase's create and rename dialogs. It is the
@@ -10,7 +10,7 @@ import MenuIcon from "./menu-icon";
 interface ShowcaseNameOption extends SelectOption {
   ariaLabel: string;
   label: string;
-  suggestion: Category;
+  suggestion: DomainTypes.Category;
   value: string;
 }
 
@@ -18,13 +18,13 @@ interface ShowcaseNameFieldProps {
   deletingSuggestionId?: number;
   label: string;
   onChange: (name: string) => void;
-  onDelete?: (suggestion: Category) => void;
-  suggestions?: Category[];
+  onDelete?: (suggestion: DomainTypes.Category) => void;
+  suggestions?: DomainTypes.Category[];
   suggestionsLabel?: string;
   value: string;
 }
 
-const showcaseUsage = function showcaseUsage(suggestion: Category) {
+const showcaseUsage = function showcaseUsage(suggestion: DomainTypes.Category) {
     let text;
     if (suggestion.showcase_count === 1) {
       text = "showcase";
@@ -33,7 +33,7 @@ const showcaseUsage = function showcaseUsage(suggestion: Category) {
     }
     return `${suggestion.showcase_count} ${text}`;
   },
-  suggestionLabel = function suggestionLabel(suggestion: Category) {
+  suggestionLabel = function suggestionLabel(suggestion: DomainTypes.Category) {
     if (suggestion.showcase_count > 0) {
       return `${suggestion.name}, placed in ${showcaseUsage(suggestion)}`;
     }
@@ -54,14 +54,14 @@ const showcaseUsage = function showcaseUsage(suggestion: Category) {
         suggestion,
         value: suggestion.name,
       })),
-      canDelete = function canDelete(suggestion: Category) {
+      canDelete = function canDelete(suggestion: DomainTypes.Category) {
         // Older payloads may omit the count; treat an unknown count as unused so
         // The action stays reachable, and let the server reject a used label.
         return Boolean(onDelete) && suggestion.showcase_count === 0;
       },
       suggestionFor = function suggestionFor(
         option: SelectOption,
-      ): Category | undefined {
+      ): DomainTypes.Category | undefined {
         // SelectField hands back the option object it was given, so the category
         // It was built from is still attached.
         return (option as ShowcaseNameOption).suggestion;

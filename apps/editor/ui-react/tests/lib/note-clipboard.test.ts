@@ -1,5 +1,5 @@
 import { describe, expect, test, vi } from "vitest";
-import type { Note } from "../../src/types/domain";
+import type DomainTypes from "../../src/types/domain";
 import fixturesModule from "../support/fixtures";
 import noteClipboardModule from "../../src/lib/note-clipboard";
 import runWithSetupModule from "../support/run-with-setup";
@@ -104,7 +104,7 @@ describe("formatNoteAsTsvRow", () => {
               { id: 3, name: "named" },
               { id: 4 },
               { id: 5, name: undefined },
-            ] as unknown as Note["tags"],
+            ] as unknown as DomainTypes.Note["tags"],
           }),
         ),
         tagsCell = row.split("\t", TAGS_CELL_INDEX + 1)[TAGS_CELL_INDEX];
@@ -119,7 +119,7 @@ describe("formatNoteAsTsvRow", () => {
     await runWithSetupModule(setupTest, async () => {
       const row = formatNoteAsTsvRow(
         makeNote({
-          tags: "silver" as unknown as Note["tags"],
+          tags: "silver" as unknown as DomainTypes.Note["tags"],
         }),
       );
 

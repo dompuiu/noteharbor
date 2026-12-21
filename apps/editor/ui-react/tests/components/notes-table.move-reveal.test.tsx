@@ -1,7 +1,7 @@
 import { MemoryRouter, useLocation } from "react-router-dom";
 import { act, render, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, test, vi } from "vitest";
-import type { Note } from "../../src/types/domain";
+import type DomainTypes from "../../src/types/domain";
 import NotesTable from "../../src/components/notes-table";
 import apiModule from "../../src/lib/api";
 import fixturesModule from "../support/fixtures";
@@ -121,7 +121,7 @@ vi.mock("../../src/lib/api", () => ({
       id: number,
       collectionId: number,
       displayOrder: number,
-    ): Note {
+    ): DomainTypes.Note {
       return makeNote({
         collection_id: collectionId,
         denomination: `NOTE-${id}`,
@@ -272,7 +272,7 @@ vi.mock("../../src/lib/api", () => ({
     disconnect() {}
   }
 
-  let notesByCollection: Record<number, Note[]>;
+  let notesByCollection: Record<number, DomainTypes.Note[]>;
 
   describe("arriving in the destination collection after a move", () => {
     test("the moved notes are scrolled into view and the first one takes focus", async () => {

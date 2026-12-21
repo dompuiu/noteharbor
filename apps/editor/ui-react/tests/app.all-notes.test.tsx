@@ -1,4 +1,3 @@
-import type { Collection, Note } from "../src/types/domain";
 import { MemoryRouter, useLocation, useNavigationType } from "react-router-dom";
 import {
   act,
@@ -10,7 +9,8 @@ import {
 } from "@testing-library/react";
 import { describe, expect, test, vi } from "vitest";
 import userEvent, { type UserEvent } from "@testing-library/user-event";
-import type { NotesPayload } from "../src/types/api";
+import type ApiTypes from "../src/types/api";
+import type DomainTypes from "../src/types/domain";
 import apiModule from "../src/lib/api";
 import appModule from "../src/app";
 import collectionsModule from "../src/lib/collections";
@@ -127,9 +127,9 @@ const { chooseFilterField, filterFieldButton } = filterBarModule,
   },
   note = function note(
     id: number,
-    collection: Collection,
-    overrides: Partial<Note> = {},
-  ): Note {
+    collection: DomainTypes.Collection,
+    overrides: Partial<DomainTypes.Note> = {},
+  ): DomainTypes.Note {
     let collectionOrderValue;
     if (collection.id === 1) {
       collectionOrderValue = 1;
@@ -202,14 +202,14 @@ const { chooseFilterField, filterFieldButton } = filterBarModule,
       `${value}{Enter}`,
     );
   },
-  findNote = function findNote(id: number): Note {
+  findNote = function findNote(id: number): DomainTypes.Note {
     const found = NOTES.find((entry) => entry.id === id);
     if (!found) {
       throw new Error(`Missing note ${id}`);
     }
     return found;
   },
-  COLLECTIONS: Collection[] = [
+  COLLECTIONS: DomainTypes.Collection[] = [
     makeCollection({ id: 1, name: "Serban's Notes" }),
     makeCollection({ id: 2, name: "Vault" }),
   ],
@@ -1015,9 +1015,9 @@ const { chooseFilterField, filterFieldButton } = filterBarModule,
       expect.hasAssertions();
 
       await runWithSetupModule(setupTest, async () => {
-        let resolveNotes: (payload: NotesPayload) => void = () => {};
+        let resolveNotes: (payload: ApiTypes.NotesPayload) => void = () => {};
         vi.mocked(getAllNotes).mockReturnValueOnce(
-          new Promise<NotesPayload>((resolve) => {
+          new Promise<ApiTypes.NotesPayload>((resolve) => {
             resolveNotes = resolve;
           }),
         );

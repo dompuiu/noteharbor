@@ -1,4 +1,4 @@
-import type { Collection, Showcase } from "../types/domain";
+import type DomainTypes from "../types/domain";
 import type { DropPlacement } from "./reorder-ids";
 import routesModule from "./routes";
 import showcaseTreeModule from "./showcase-tree";
@@ -162,20 +162,22 @@ const { CATALOG_ROUTES, NEW_COLLECTION_ID, SHOWCASE_ROUTES } = routesModule,
   // Siblings under the collection. A pending (not-yet-saved) collection renders
   // As a draft row that vanishes on Cancel or on leaving its route.
   collectionSidebarItems = function collectionSidebarItems(
-    collections: Collection[],
+    collections: DomainTypes.Collection[],
     pendingCollection: { name: string } | undefined,
   ): SidebarItem[] {
-    const items: SidebarItem[] = collections.map((collection: Collection) => ({
-      collectionId: collection.id,
-      count: collection.note_count,
-      icon: "banknote",
-      key: `collection-${collection.id}`,
-      label: collection.name,
-      matches: (pathname) =>
-        pathname === CATALOG_ROUTES.collection(collection.id) ||
-        pathname === CATALOG_ROUTES.collectionEdit(collection.id),
-      to: CATALOG_ROUTES.collection(collection.id),
-    }));
+    const items: SidebarItem[] = collections.map(
+      (collection: DomainTypes.Collection) => ({
+        collectionId: collection.id,
+        count: collection.note_count,
+        icon: "banknote",
+        key: `collection-${collection.id}`,
+        label: collection.name,
+        matches: (pathname) =>
+          pathname === CATALOG_ROUTES.collection(collection.id) ||
+          pathname === CATALOG_ROUTES.collectionEdit(collection.id),
+        to: CATALOG_ROUTES.collection(collection.id),
+      }),
+    );
 
     if (pendingCollection) {
       const draftLabel = pendingCollection.name.trim() || "Collection";
@@ -197,9 +199,9 @@ const { CATALOG_ROUTES, NEW_COLLECTION_ID, SHOWCASE_ROUTES } = routesModule,
   },
   // The showcase rows, then the create action, hang off the Showcases group.
   showcaseSidebarItems = function showcaseSidebarItems(
-    showcases: Showcase[],
+    showcases: DomainTypes.Showcase[],
   ): SidebarItem[] {
-    return showcases.map((showcase: Showcase) => ({
+    return showcases.map((showcase: DomainTypes.Showcase) => ({
       // No new fetch from the rail: only a count the list payload already
       // Carries reaches the collapsed mark. A catalog showcase paints
       // Owned / entry_count; a presentation-only one keeps its note count.
@@ -217,9 +219,9 @@ const { CATALOG_ROUTES, NEW_COLLECTION_ID, SHOWCASE_ROUTES } = routesModule,
     pendingCollection,
     showcases,
   }: {
-    collections: Collection[];
+    collections: DomainTypes.Collection[];
     pendingCollection: { name: string } | undefined;
-    showcases: Showcase[];
+    showcases: DomainTypes.Showcase[];
   }): SidebarGroup[] {
     return [
       {

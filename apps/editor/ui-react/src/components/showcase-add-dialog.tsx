@@ -1,9 +1,3 @@
-import type {
-  CatalogEntry,
-  Collection,
-  Note,
-  ShowcaseNode,
-} from "../types/domain";
 import {
   type ComponentType,
   type FormEvent,
@@ -13,6 +7,7 @@ import {
   useState,
 } from "react";
 import CloseIcon from "./close-icon";
+import type DomainTypes from "../types/domain";
 import ModalBackdrop from "./modal-backdrop";
 import ShowcaseCatalogShellForm from "./showcase-catalog-shell-form";
 import ShowcaseNotePicker from "./showcase-note-picker";
@@ -25,12 +20,15 @@ interface GroupingNameFormProps {
 }
 
 interface ShowcaseAddDialogProps {
-  collections?: Collection[];
-  parent: ShowcaseNode | undefined;
+  collections?: DomainTypes.Collection[];
+  parent: DomainTypes.ShowcaseNode | undefined;
   afterId?: number;
   initialMode?: string;
-  onAddNotes: (noteIds: number[], allNotes: Note[]) => Promise<void> | void;
-  onAddShells: (entries: CatalogEntry[]) => Promise<void> | void;
+  onAddNotes: (
+    noteIds: number[],
+    allNotes: DomainTypes.Note[],
+  ) => Promise<void> | void;
+  onAddShells: (entries: DomainTypes.CatalogEntry[]) => Promise<void> | void;
   onAddGrouping: (name: string) => Promise<void> | void;
   onClose: () => void;
 }
@@ -38,14 +36,17 @@ interface ShowcaseAddDialogProps {
 // ShowcaseNotePicker is still untyped; the Add dialog's Notes tab only passes
 // These props.
 const ShowcaseNotePickerView = ShowcaseNotePicker as unknown as ComponentType<{
-    collections?: Collection[];
+    collections?: DomainTypes.Collection[];
     embedded?: boolean;
     excludeNoteIds?: number[];
     mode?: string;
-    node: ShowcaseNode | undefined;
+    node: DomainTypes.ShowcaseNode | undefined;
     notice?: string;
     singleSelect?: boolean;
-    onAdd: (noteIds: number[], allNotes: Note[]) => Promise<void> | void;
+    onAdd: (
+      noteIds: number[],
+      allNotes: DomainTypes.Note[],
+    ) => Promise<void> | void;
     onClose: () => void;
     onModeChange?: (mode: string) => void;
   }>,
@@ -248,13 +249,16 @@ const ShowcaseNotePickerView = ShowcaseNotePicker as unknown as ComponentType<{
     onClose,
     parent,
   }: {
-    collections: Collection[];
+    collections: DomainTypes.Collection[];
     mode: string;
     onAddGrouping: (name: string) => Promise<void> | void;
-    onAddNotes: (noteIds: number[], allNotes: Note[]) => Promise<void> | void;
-    onAddShells: (entries: CatalogEntry[]) => Promise<void> | void;
+    onAddNotes: (
+      noteIds: number[],
+      allNotes: DomainTypes.Note[],
+    ) => Promise<void> | void;
+    onAddShells: (entries: DomainTypes.CatalogEntry[]) => Promise<void> | void;
     onClose: () => void;
-    parent: ShowcaseNode | undefined;
+    parent: DomainTypes.ShowcaseNode | undefined;
   }): ReactNode {
     if (mode === "notes") {
       return (

@@ -1,8 +1,3 @@
-import type {
-  Collection,
-  FilterCondition,
-  SortDirection,
-} from "../types/domain";
 import {
   type Dispatch,
   type SetStateAction,
@@ -10,28 +5,29 @@ import {
   useRef,
   useState,
 } from "react";
+import type DomainTypes from "../types/domain";
 import type { TableRoute } from "./table-route";
 import notesTableStateModule from "./notes-table-state";
 import tableColumnsModule from "./table-columns";
 
 interface TableView {
   sortKey: string | undefined;
-  sortDirection: SortDirection;
+  sortDirection: DomainTypes.SortDirection;
   visibleColumnKeys: string[];
 }
 
 interface UseTableViewStateOptions {
   collectionId: number | undefined;
-  collections: Collection[];
+  collections: DomainTypes.Collection[];
   collectionsError: string;
   initialRoute: TableRoute;
   loadingCollections: boolean;
-  setConditions: Dispatch<SetStateAction<FilterCondition[]>>;
+  setConditions: Dispatch<SetStateAction<DomainTypes.FilterCondition[]>>;
 }
 
 interface UseTableViewPersistenceOptions {
   collectionId: number | undefined;
-  collections: Collection[];
+  collections: DomainTypes.Collection[];
   collectionsError: string;
   loadingCollections: boolean;
   savedTableViewRef: {
@@ -44,13 +40,13 @@ interface HideColumnVisibilityOptions {
   key: string;
   removeFieldConditions: (field: string) => void;
   setTableView: Dispatch<SetStateAction<TableView>>;
-  sortDirection: SortDirection;
+  sortDirection: DomainTypes.SortDirection;
   sortKey: string | undefined;
   visibleColumnKeys: string[];
 }
 
 interface CreateTableViewActionsOptions {
-  setConditions: Dispatch<SetStateAction<FilterCondition[]>>;
+  setConditions: Dispatch<SetStateAction<DomainTypes.FilterCondition[]>>;
   setTableView: Dispatch<SetStateAction<TableView>>;
   tableView: TableView;
 }
@@ -93,8 +89,8 @@ const {
   },
   resolveRouteSortDirection = function resolveRouteSortDirection(
     routeSortDirection: unknown,
-    savedSortDirection: SortDirection,
-  ): SortDirection {
+    savedSortDirection: DomainTypes.SortDirection,
+  ): DomainTypes.SortDirection {
     if (routeSortDirection === "asc" || routeSortDirection === "desc") {
       return routeSortDirection;
     }
@@ -202,10 +198,13 @@ const {
     }));
   },
   resolveSortAfterHide = function resolveSortAfterHide(
-    current: { sortDirection: SortDirection; sortKey: string | undefined },
+    current: {
+      sortDirection: DomainTypes.SortDirection;
+      sortKey: string | undefined;
+    },
     removedKey: string,
     remaining: string[],
-  ): { sortDirection: SortDirection; sortKey: string | undefined } {
+  ): { sortDirection: DomainTypes.SortDirection; sortKey: string | undefined } {
     if (current.sortKey !== removedKey) {
       return current;
     }
@@ -290,7 +289,7 @@ const {
       },
       toggleSort = function toggleSort(key: string) {
         setTableView((current) => {
-          let sortDirectionValue: SortDirection;
+          let sortDirectionValue: DomainTypes.SortDirection;
           if (current.sortKey === key && current.sortDirection === "asc") {
             sortDirectionValue = "desc";
           } else {

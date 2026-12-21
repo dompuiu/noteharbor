@@ -1,8 +1,8 @@
 import { describe, expect, test, vi } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import type { ComponentProps } from "react";
+import type DomainTypes from "../../src/types/domain";
 import { MemoryRouter } from "react-router-dom";
-import type { Note } from "../../src/types/domain";
 import NoteEditForm from "../../src/components/note-edit-form";
 import apiModule from "../../src/lib/api";
 import fixturesModule from "../support/fixtures";
@@ -44,7 +44,9 @@ const { createNote, getNote, getNotes, getTags, reorderNotes, updateNote } =
       note: notePayload({ ...payload, id: 1, tags: [] }),
     }));
   },
-  notePayload = function notePayload(overrides: Partial<Note> = {}): Note {
+  notePayload = function notePayload(
+    overrides: Partial<DomainTypes.Note> = {},
+  ): DomainTypes.Note {
     return makeNote({ denomination: "5 Lei", id: 1, ...overrides });
   },
   renderForm = function renderForm(

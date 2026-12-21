@@ -9,7 +9,7 @@ import {
 } from "@testing-library/react";
 import { describe, expect, test, vi } from "vitest";
 import userEvent, { type UserEvent } from "@testing-library/user-event";
-import type { Note } from "../../src/types/domain";
+import type DomainTypes from "../../src/types/domain";
 import NotesTable from "../../src/components/notes-table";
 import apiModule from "../../src/lib/api";
 import fixturesModule from "../support/fixtures";
@@ -99,8 +99,8 @@ const ROW_HEIGHT = 43,
   note = function note(
     id: number,
     denomination: string,
-    overrides: Partial<Note> = {},
-  ): Note {
+    overrides: Partial<DomainTypes.Note> = {},
+  ): DomainTypes.Note {
     return makeNote({ denomination, display_order: id, id, ...overrides });
   },
   requireElement = function requireElement<T>(
@@ -883,7 +883,7 @@ vi.mock("../../src/lib/use-virtualizer", () => ({
   }),
 }));
 
-let notesDb: Note[] = [];
+let notesDb: DomainTypes.Note[] = [];
 
 class FakeResizeObserver {
   observe() {}

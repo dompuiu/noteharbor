@@ -2,7 +2,7 @@ import { MemoryRouter, useLocation } from "react-router-dom";
 import { act, render, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, test, vi } from "vitest";
 import userEvent, { type UserEvent } from "@testing-library/user-event";
-import type { Note } from "../../src/types/domain";
+import type DomainTypes from "../../src/types/domain";
 import NotesTable from "../../src/components/notes-table";
 import apiModule from "../../src/lib/api";
 import fixturesModule from "../support/fixtures";
@@ -50,14 +50,14 @@ vi.mock("../../src/lib/collections", () => ({
 const { ROW_HEIGHT } = vi.hoisted(() => ({ ROW_HEIGHT: 43 })),
   THIRD_NOTE_ID = 3,
   CREATED_NOTE_ID = 99,
-  note = function note(id: number, denomination: string): Note {
+  note = function note(id: number, denomination: string): DomainTypes.Note {
     return makeNote({
       denomination,
       display_order: id,
       id,
     });
   },
-  noteById = function noteById(id: number): Note {
+  noteById = function noteById(id: number): DomainTypes.Note {
     const found = notesDb.find((entry) => entry.id === id);
     if (!found) {
       throw new Error(`missing note ${id}`);
@@ -126,7 +126,7 @@ const { ROW_HEIGHT } = vi.hoisted(() => ({ ROW_HEIGHT: 43 })),
     notesDb = [note(1, "AAAA"), note(2, "BBBB"), note(THIRD_NOTE_ID, "CCCC")];
 
     vi.mocked(getNotes).mockImplementation(async (collectionId) => {
-      let notesValue: Note[];
+      let notesValue: DomainTypes.Note[];
       if (collectionId === 2) {
         notesValue = [];
       } else {
@@ -153,7 +153,7 @@ const { ROW_HEIGHT } = vi.hoisted(() => ({ ROW_HEIGHT: 43 })),
       return { note: created };
     });
     vi.mocked(updateNote).mockImplementation(async (id, payload) => {
-      const updated: Note = {
+      const updated: DomainTypes.Note = {
         ...noteById(id),
         ...payload,
         tags: payload.tags.map((name) => makeTag({ name })),
@@ -300,7 +300,7 @@ vi.mock("../../src/lib/use-virtualizer", () => ({
 // Post-save refetch (the create flow reorders the note into place) sees the
 // Same collection the table is about to show.
 
-let notesDb: Note[];
+let notesDb: DomainTypes.Note[];
 
 class FakeResizeObserver {
   observe() {}

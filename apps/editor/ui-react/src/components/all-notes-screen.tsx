@@ -1,9 +1,3 @@
-import type {
-  FilterCondition,
-  Note,
-  SortDirection,
-  TableColumn,
-} from "../types/domain";
 import {
   type ReactNode,
   useCallback,
@@ -16,6 +10,7 @@ import {
 import AllNotesEmptyContent from "./all-notes-empty-content";
 import AllNotesLoadState from "./all-notes-load-state";
 import AllNotesTable from "./all-notes-table";
+import type DomainTypes from "../types/domain";
 import NoteEditForm from "./note-edit-form";
 import type { SaveSuccessResult } from "../lib/note-form";
 import Slideshow from "./slideshow";
@@ -37,10 +32,10 @@ import useAllNotesTableState from "../lib/use-all-notes-table-state";
 interface ViewInputs {
   collectionId: number | undefined;
   collectionSortKey: string;
-  conditions: FilterCondition[];
-  notes: Note[];
-  searchColumns: TableColumn[];
-  sortDirection: SortDirection;
+  conditions: DomainTypes.FilterCondition[];
+  notes: DomainTypes.Note[];
+  searchColumns: DomainTypes.TableColumn[];
+  sortDirection: DomainTypes.SortDirection;
   sortKey: string | undefined;
 }
 
@@ -163,13 +158,13 @@ const {
         collections.find((entry) => entry.id === route.rawCollection) ??
         undefined,
       selectedCollectionId = selectedCollection?.id ?? undefined,
-      visibleColumns = useMemo<TableColumn[]>(
+      visibleColumns = useMemo<DomainTypes.TableColumn[]>(
         () => columnsVisibleIn(allNotesColumns, visibleColumnKeys),
         [visibleColumnKeys],
       ),
       // The All-fields chip and Find only search the columns the collector can
       // See, so a hidden column can never keep hiding rows.
-      searchColumns = useMemo<TableColumn[]>(
+      searchColumns = useMemo<DomainTypes.TableColumn[]>(
         () => searchColumnsFor(visibleColumnKeys),
         [visibleColumnKeys],
       );
@@ -325,7 +320,7 @@ const {
 
             hideVisibleColumn(key);
           },
-          handleOpenNote = function handleOpenNote(note: Note) {
+          handleOpenNote = function handleOpenNote(note: DomainTypes.Note) {
             route.openSlideshow(note.id);
           },
           handleAddNote = function handleAddNote() {

@@ -7,8 +7,8 @@ import {
   useRef,
   useState,
 } from "react";
-import type { ApiError } from "../types/api";
-import type { Note } from "../types/domain";
+import type ApiTypes from "../types/api";
+import type DomainTypes from "../types/domain";
 import apiModule from "./api";
 import chooseLazy from "./choose-lazy";
 import errorsModule from "./errors";
@@ -25,15 +25,15 @@ interface UseBulkNoteEditingOptions {
   canMoveNotes: boolean;
   clearSelection: () => void;
   collectionId: number | undefined;
-  loadNotes: () => Promise<Note[]>;
+  loadNotes: () => Promise<DomainTypes.Note[]>;
   onNotesRemoved?: (noteIds: number[]) => void;
-  orderedNotes: Note[];
+  orderedNotes: DomainTypes.Note[];
   requestConfirmation: (options: ConfirmOptions) => Promise<boolean>;
   selectedIds: number[];
   selectedIdsRef: RefObject<number[]>;
-  selectedNotes: Note[];
+  selectedNotes: DomainTypes.Note[];
   setActionError: (message: string) => void;
-  setNotes: Dispatch<SetStateAction<Note[]>>;
+  setNotes: Dispatch<SetStateAction<DomainTypes.Note[]>>;
   showToast: (message: ReactNode) => void;
 }
 
@@ -58,15 +58,15 @@ interface TagFetchKeySetters {
 interface WriteRepaintOptions {
   onRepaintError: (message: string) => void;
   onWriteError: (message: string) => void;
-  repaint: () => Promise<Note[]>;
+  repaint: () => Promise<DomainTypes.Note[]>;
   write: () => Promise<unknown>;
 }
 
 interface TagsEditContext {
   bulkTagsButtonRef: RefObject<HTMLButtonElement | null>;
   collectionId: number | undefined;
-  loadNotes: () => Promise<Note[]>;
-  selectedNotes: Note[];
+  loadNotes: () => Promise<DomainTypes.Note[]>;
+  selectedNotes: DomainTypes.Note[];
   setActionError: (message: string) => void;
   setTagsError: Dispatch<SetStateAction<string>>;
   setTagsOpen: Dispatch<SetStateAction<boolean>>;
@@ -78,9 +78,9 @@ interface TagsEditContext {
 interface OwnershipEditContext {
   bulkOwnershipButtonRef: RefObject<HTMLButtonElement | null>;
   collectionId: number | undefined;
-  loadNotes: () => Promise<Note[]>;
+  loadNotes: () => Promise<DomainTypes.Note[]>;
   ownershipSaving: boolean;
-  selectedNotes: Note[];
+  selectedNotes: DomainTypes.Note[];
   setActionError: (message: string) => void;
   setOwnershipError: Dispatch<SetStateAction<string>>;
   setOwnershipOpen: Dispatch<SetStateAction<boolean>>;
@@ -269,7 +269,7 @@ const { getTags, updateNotesOwned, updateNotesTags } = apiModule,
     } catch (actionError) {
       // Keep the panel and its staged change so the collector can retry
       // Without rebuilding it.
-      onWriteError((actionError as ApiError).message);
+      onWriteError((actionError as ApiTypes.ApiError).message);
       return false;
     }
 
@@ -279,7 +279,7 @@ const { getTags, updateNotesOwned, updateNotesTags } = apiModule,
       await repaint();
     } catch (error) {
       // The write landed; a failed repaint must not read as a failed write.
-      onRepaintError((error as ApiError).message);
+      onRepaintError((error as ApiTypes.ApiError).message);
     }
 
     return true;

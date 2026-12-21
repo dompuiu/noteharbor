@@ -1,10 +1,10 @@
 import { type RefObject, useEffect, useMemo, useState } from "react";
-import type { Note } from "../types/domain";
+import type DomainTypes from "../types/domain";
 
 interface UseShowcasePickerSelectionOptions {
   addedIds: Set<number>;
   singleSelect: boolean;
-  visible: Note[];
+  visible: DomainTypes.Note[];
   selectAllRef: RefObject<HTMLInputElement | null>;
 }
 
@@ -20,7 +20,7 @@ const useShowcasePickerSelection = function useShowcasePickerSelection({
     // The header's select-all checkbox mirrors the visible window, not the
     // Accumulated selection: a filter change can leave picks from another view
     // Selected while the rows on screen are all clear.
-    selectableVisible = useMemo<Note[]>(
+    selectableVisible = useMemo<DomainTypes.Note[]>(
       () => visible.filter((note) => !addedIds.has(note.id)),
       [addedIds, visible],
     ),

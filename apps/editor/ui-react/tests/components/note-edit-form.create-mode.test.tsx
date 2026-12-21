@@ -5,7 +5,7 @@ import type {
 } from "../../src/lib/note-form";
 import { describe, expect, test, vi } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import type { Note } from "../../src/types/domain";
+import type DomainTypes from "../../src/types/domain";
 import NoteEditForm from "../../src/components/note-edit-form";
 import apiModule from "../../src/lib/api";
 import fixturesModule from "../support/fixtures";
@@ -54,7 +54,7 @@ const { chooseSelectOption } = selectFieldModule,
     }
     return value;
   },
-  firstNotePayload = function firstNotePayload(): Note {
+  firstNotePayload = function firstNotePayload(): DomainTypes.Note {
     return makeNote({ denomination: "FIRSTNOTE", id: 1 });
   },
   NoteEditorRoute = function NoteEditorRoute({
@@ -137,7 +137,7 @@ const { chooseSelectOption } = selectFieldModule,
       await screen.findByRole("combobox", { name: "Position in collection" });
     },
   stubCollectionlessNoteSave = function stubCollectionlessNoteSave(
-    savedNote: Note,
+    savedNote: DomainTypes.Note,
   ): void {
     vi.mocked(getNotes).mockResolvedValue({
       notes: [{ ...firstNotePayload(), display_order: 1, id: 8 }],
@@ -147,7 +147,7 @@ const { chooseSelectOption } = selectFieldModule,
   },
   expectCollectionlessSaveReported = function expectCollectionlessSaveReported(
     saveResult: SaveSuccessResult,
-    savedNote: Note,
+    savedNote: DomainTypes.Note,
   ): void {
     expect(saveResult.note).toBe(savedNote);
     expect(saveResult.reorderedNotes).toBeUndefined();

@@ -6,13 +6,7 @@
 // Objects. Catalog state (owned/seen/unseen, counts, filters, the primary, and
 // The merge key) is derived from the flags the server supplies.
 
-import type {
-  CatalogEntry,
-  Note,
-  OwnershipState,
-  Showcase,
-  ShowcaseNode,
-} from "../types/domain";
+import type DomainTypes from "../types/domain";
 import showcaseNoteLabelsModule from "./showcase-note-labels";
 import textValue from "./text";
 
@@ -24,10 +18,10 @@ const {
     showcaseNoteTitleParts,
   } = showcaseNoteLabelsModule,
   findNodePath = function findNodePath(
-    nodes: ShowcaseNode[],
+    nodes: DomainTypes.ShowcaseNode[],
     ids: number[],
-  ): ShowcaseNode[] {
-    const path: ShowcaseNode[] = [];
+  ): DomainTypes.ShowcaseNode[] {
+    const path: DomainTypes.ShowcaseNode[] = [];
     let level = nodes;
 
     for (const id of ids) {
@@ -46,7 +40,7 @@ const {
   // The id chain from the root to `targetId`, or [] when it is not in this tree.
   // View mode derives its drill state from the `?node=` parameter through this.
   findNodeIdPath = function findNodeIdPath(
-    nodes: ShowcaseNode[],
+    nodes: DomainTypes.ShowcaseNode[],
     targetId: number,
   ): number[] {
     for (const node of nodes) {
@@ -66,7 +60,7 @@ const {
   // Every Category Placement or Grouping in preorder, each with the names that
   // Lead to it, so same-named Groupings at different levels stay distinct.
   containerNodes = function containerNodes(
-    nodes: ShowcaseNode[] | undefined,
+    nodes: DomainTypes.ShowcaseNode[] | undefined,
     trail: string[] = [],
   ): { id: number; path: string[] }[] {
     const found: { id: number; path: string[] }[] = [];
@@ -83,9 +77,9 @@ const {
     return found;
   },
   findNodeById = function findNodeById(
-    nodes: ShowcaseNode[],
+    nodes: DomainTypes.ShowcaseNode[],
     nodeId: number,
-  ): ShowcaseNode | undefined {
+  ): DomainTypes.ShowcaseNode | undefined {
     for (const node of nodes) {
       if (node.id === nodeId) {
         return node;
@@ -103,7 +97,7 @@ const {
   // One label for a card of any kind, shared by drag announcements, the spring
   // Drawer, and the move dialog. Catalog entries and notes have no `name`.
   showcaseNodeLabel = function showcaseNodeLabel(
-    node: ShowcaseNode | undefined,
+    node: DomainTypes.ShowcaseNode | undefined,
   ): string {
     if (!node) {
       return "item";
@@ -120,7 +114,7 @@ const {
     return node.name ?? "item";
   },
   showcaseNodeTypeLabel = function showcaseNodeTypeLabel(
-    node: ShowcaseNode | undefined,
+    node: DomainTypes.ShowcaseNode | undefined,
   ): string {
     if (!node) {
       return "Item";
@@ -142,7 +136,7 @@ const {
   // The parent id of a node, or undefined for a top-level node (and for an id that is
   // Not in this tree). Insert-after and remove focus both need it.
   findParentId = function findParentId(
-    nodes: ShowcaseNode[] | undefined,
+    nodes: DomainTypes.ShowcaseNode[] | undefined,
     nodeId: number,
   ): number | undefined {
     for (const node of nodes ?? []) {
@@ -162,7 +156,7 @@ const {
   // The card node that displays a Note. Ownership is per Note, so a mark repaints
   // The tree at this node; `undefined` when the Note is not in this Showcase.
   findNodeIdForNote = function findNodeIdForNote(
-    nodes: ShowcaseNode[] | undefined,
+    nodes: DomainTypes.ShowcaseNode[] | undefined,
     noteId: number,
   ): number | undefined {
     for (const node of nodes ?? []) {
@@ -182,10 +176,10 @@ const {
   // Replace one node anywhere in the tree, keeping the same references when the
   // Id is not present so React does not re-render untouched branches.
   updateNodeTree = function updateNodeTree(
-    nodes: ShowcaseNode[],
+    nodes: DomainTypes.ShowcaseNode[],
     nodeId: number,
-    update: (node: ShowcaseNode) => ShowcaseNode,
-  ): ShowcaseNode[] {
+    update: (node: DomainTypes.ShowcaseNode) => DomainTypes.ShowcaseNode,
+  ): DomainTypes.ShowcaseNode[] {
     const next = nodes.map((node) => {
       if (node.id === nodeId) {
         return update(node);
@@ -208,9 +202,9 @@ const {
     return nodes;
   },
   removeNodeTree = function removeNodeTree(
-    nodes: ShowcaseNode[],
+    nodes: DomainTypes.ShowcaseNode[],
     nodeId: number,
-  ): ShowcaseNode[] {
+  ): DomainTypes.ShowcaseNode[] {
     const next = nodes
       .filter((node) => node.id !== nodeId)
       .map((node) => {
@@ -238,10 +232,10 @@ const {
   // Apply a batch of just-added children under their parent, anywhere in the tree,
   // From the server's rows — no full refetch.
   appendChildren = function appendChildren(
-    nodes: ShowcaseNode[],
+    nodes: DomainTypes.ShowcaseNode[],
     parentId: number,
-    added: ShowcaseNode[],
-  ): ShowcaseNode[] {
+    added: DomainTypes.ShowcaseNode[],
+  ): DomainTypes.ShowcaseNode[] {
     return nodes.map((node) => {
       if (node.id === parentId) {
         return { ...node, children: [...node.children, ...added] };
@@ -260,9 +254,9 @@ const {
   // Put a parent's children into the given id order, keeping any node the caller
   // Omitted at the end (defensive: the server rejects a partial list anyway).
   applyChildOrder = function applyChildOrder(
-    children: ShowcaseNode[],
+    children: DomainTypes.ShowcaseNode[],
     orderedIds: number[],
-  ): ShowcaseNode[] {
+  ): DomainTypes.ShowcaseNode[] {
     const byId = new Map(children.map((node) => [node.id, node]));
 
     for (const nodeId of orderedIds) {
@@ -272,7 +266,7 @@ const {
     {
       const ordered = orderedIds
         .map((nodeId) => children.find((node) => node.id === nodeId))
-        .filter((node): node is ShowcaseNode => Boolean(node));
+        .filter((node): node is DomainTypes.ShowcaseNode => Boolean(node));
 
       return [...ordered, ...byId.values()];
     }
@@ -280,10 +274,10 @@ const {
   // Apply a reorder to the local tree without refetching: the top level when the
   // Parent is undefined, otherwise the matching parent's children.
   reorderNodeTree = function reorderNodeTree(
-    nodes: ShowcaseNode[],
+    nodes: DomainTypes.ShowcaseNode[],
     parentId: number | undefined,
     orderedIds: number[],
-  ): ShowcaseNode[] {
+  ): DomainTypes.ShowcaseNode[] {
     if (parentId == undefined) {
       return applyChildOrder(nodes, orderedIds);
     }
@@ -296,17 +290,17 @@ const {
   // Insert one already-removed node under a parent at `index` (the final
   // Zero-based position). The top level is `parentId == undefined`.
   insertNodeTree = function insertNodeTree(
-    nodes: ShowcaseNode[],
+    nodes: DomainTypes.ShowcaseNode[],
     {
       index,
       node,
       parentId,
     }: {
       index: number;
-      node: ShowcaseNode;
+      node: DomainTypes.ShowcaseNode;
       parentId: number | undefined;
     },
-  ): ShowcaseNode[] {
+  ): DomainTypes.ShowcaseNode[] {
     if (parentId == undefined) {
       const next = [...nodes];
       next.splice(Math.max(0, Math.min(index, next.length)), 0, node);
@@ -324,7 +318,7 @@ const {
   // Subtree is refused on the server, so the helper returns the tree untouched
   // Rather than silently duplicating the node.
   moveNodeTree = function moveNodeTree(
-    nodes: ShowcaseNode[],
+    nodes: DomainTypes.ShowcaseNode[],
     {
       index,
       nodeId,
@@ -334,7 +328,7 @@ const {
       nodeId: number;
       parentId: number | undefined;
     },
-  ): ShowcaseNode[] {
+  ): DomainTypes.ShowcaseNode[] {
     const node = findNodeById(nodes, nodeId);
 
     if (!node) {
@@ -359,7 +353,7 @@ const {
   // It. The server's `position` counts the list after the source is removed, so
   // Both drag drops and the move dialog share this one calculation.
   appendPositionFor = function appendPositionFor(
-    children: ShowcaseNode[] | undefined,
+    children: DomainTypes.ShowcaseNode[] | undefined,
     nodeId: number,
   ): number {
     return (children ?? []).filter((child) => child.id !== nodeId).length;
@@ -369,7 +363,7 @@ const {
   // Every Note id presented by a Note leaf. Grouping covers do not count: the
   // Tray's "in this showcase" rule is about cards, not decorations.
   collectShowcaseNoteIds = function collectShowcaseNoteIds(
-    nodes: ShowcaseNode[] | undefined,
+    nodes: DomainTypes.ShowcaseNode[] | undefined,
   ): number[] {
     const ids: number[] = [];
 
@@ -385,7 +379,9 @@ const {
 
     return ids;
   },
-  countNoteNodes = function countNoteNodes(nodes: ShowcaseNode[]): number {
+  countNoteNodes = function countNoteNodes(
+    nodes: DomainTypes.ShowcaseNode[],
+  ): number {
     let total = 0;
 
     for (const node of nodes) {
@@ -403,7 +399,9 @@ const {
   // View mode keeps a Grouping when anything presentable sits beneath it: a note
   // Leaf or a Catalog entry. An entry is always a planned position, so hiding the
   // Grouping would hide the checklist's empty slots too.
-  isPresentable = function isPresentable(node: ShowcaseNode): boolean {
+  isPresentable = function isPresentable(
+    node: DomainTypes.ShowcaseNode,
+  ): boolean {
     return (
       node.node_type === "note" ||
       isCatalogEntry(node) ||
@@ -415,9 +413,9 @@ const {
   // Filled. Notes and Categories pass through untouched — Categories are filtered
   // At the section level, not here.
   visibleChildNodes = function visibleChildNodes(
-    children: ShowcaseNode[],
+    children: DomainTypes.ShowcaseNode[],
     editMode: boolean,
-  ): ShowcaseNode[] {
+  ): DomainTypes.ShowcaseNode[] {
     if (editMode) {
       return children;
     }
@@ -427,23 +425,25 @@ const {
     );
   },
   isCatalogEntry = function isCatalogEntry(
-    node: ShowcaseNode | undefined,
+    node: DomainTypes.ShowcaseNode | undefined,
   ): boolean {
     return node?.node_type === "catalog_entry";
   },
-  isNoteNode = function isNoteNode(node: ShowcaseNode | undefined): boolean {
+  isNoteNode = function isNoteNode(
+    node: DomainTypes.ShowcaseNode | undefined,
+  ): boolean {
     return node?.node_type === "note";
   },
   // A Placeholder is one planned position: it holds no note, so it is always
   // Unseen until the collector replaces it with a real note card.
-  catalogEntryState = function catalogEntryState(): OwnershipState {
+  catalogEntryState = function catalogEntryState(): DomainTypes.OwnershipState {
     return "unseen";
   },
   // A note leaf has no unseen state: it is the library record, so its own flag
   // Is the whole answer.
   showcaseNoteState = function showcaseNoteState(
-    node: ShowcaseNode | undefined,
-  ): OwnershipState {
+    node: DomainTypes.ShowcaseNode | undefined,
+  ): DomainTypes.OwnershipState {
     if (node?.note?.owned) {
       return "owned";
     }
@@ -451,8 +451,8 @@ const {
   },
   // The card state for a node, or undefined for containers (categories, groupings).
   nodeCatalogState = function nodeCatalogState(
-    node: ShowcaseNode | undefined,
-  ): OwnershipState | undefined {
+    node: DomainTypes.ShowcaseNode | undefined,
+  ): DomainTypes.OwnershipState | undefined {
     if (isCatalogEntry(node)) {
       return catalogEntryState();
     }
@@ -467,10 +467,10 @@ const {
   // Order. Seen and unseen cards are skipped, and a planned position never
   // Presents because it holds no note.
   catalogPresentationNotes = function catalogPresentationNotes(
-    nodes: ShowcaseNode[] | undefined,
-  ): { nodeId: number; note: Note }[] {
-    const out: { nodeId: number; note: Note }[] = [],
-      walk = function walk(list: ShowcaseNode[] | undefined) {
+    nodes: DomainTypes.ShowcaseNode[] | undefined,
+  ): { nodeId: number; note: DomainTypes.Note }[] {
+    const out: { nodeId: number; note: DomainTypes.Note }[] = [],
+      walk = function walk(list: DomainTypes.ShowcaseNode[] | undefined) {
         for (const node of list ?? []) {
           const state = nodeCatalogState(node);
 
@@ -490,10 +490,10 @@ const {
     return out;
   },
   catalogCounts = function catalogCounts(
-    nodes: ShowcaseNode[] | undefined,
+    nodes: DomainTypes.ShowcaseNode[] | undefined,
   ): CatalogCounts {
     const counts = { complete: false, owned: 0, seen: 0, total: 0, unseen: 0 },
-      visit = function visit(list: ShowcaseNode[] | undefined) {
+      visit = function visit(list: DomainTypes.ShowcaseNode[] | undefined) {
         for (const node of list ?? []) {
           const state = nodeCatalogState(node);
 
@@ -517,10 +517,10 @@ const {
   // A match sits beneath it, and an empty Category drops out so no section
   // Renders bare. `all` hands the tree back untouched.
   filterCatalogNodes = function filterCatalogNodes(
-    list: ShowcaseNode[] | undefined,
+    list: DomainTypes.ShowcaseNode[] | undefined,
     filter: string,
-  ): ShowcaseNode[] {
-    const result: ShowcaseNode[] = [];
+  ): DomainTypes.ShowcaseNode[] {
+    const result: DomainTypes.ShowcaseNode[] = [];
 
     for (const node of list ?? []) {
       result.push(...filterCatalogNode(node, filter));
@@ -529,9 +529,9 @@ const {
     return result;
   },
   filterCatalogNode = function filterCatalogNode(
-    node: ShowcaseNode,
+    node: DomainTypes.ShowcaseNode,
     filter: string,
-  ): ShowcaseNode[] {
+  ): DomainTypes.ShowcaseNode[] {
     const state = nodeCatalogState(node);
 
     if (state) {
@@ -550,9 +550,9 @@ const {
     }
   },
   filterCatalogTree = function filterCatalogTree(
-    nodes: ShowcaseNode[],
+    nodes: DomainTypes.ShowcaseNode[],
     filter: string | undefined,
-  ): ShowcaseNode[] {
+  ): DomainTypes.ShowcaseNode[] {
     if (!filter || filter === "all") {
       return nodes;
     }
@@ -562,7 +562,7 @@ const {
   // The entry's shortest identity, for the empty well and a manager's heading:
   // The catalog value, else the denomination, else "Unidentified".
   catalogEntryIdentity = function catalogEntryIdentity(
-    entry: Partial<CatalogEntry> | undefined,
+    entry: Partial<DomainTypes.CatalogEntry> | undefined,
   ): string {
     return (
       formatShowcaseCatalogNumber(entry?.catalog_number) ||
@@ -575,7 +575,7 @@ const {
   // Carries no details.
   // `compact` is the small card's `P17` form of the catalog value.
   catalogEntryCaption = function catalogEntryCaption(
-    entry: Partial<CatalogEntry> | undefined,
+    entry: Partial<DomainTypes.CatalogEntry> | undefined,
     options: { compact?: boolean } = {},
   ): string {
     return (
@@ -587,7 +587,7 @@ const {
   // Metadata, because the position and the record are independent. Falls back to
   // The denomination, then to "Unidentified".
   catalogEntryLabel = function catalogEntryLabel(
-    entry: Partial<CatalogEntry> | undefined,
+    entry: Partial<DomainTypes.CatalogEntry> | undefined,
   ): string {
     const catalog = formatShowcaseCatalogNumber(entry?.catalog_number),
       denomination = String(entry?.denomination ?? "").trim(),
@@ -610,8 +610,8 @@ const {
   // Strings. A partial entry feeds it. Notes are the entry's own reminder, never
   // The linked Note's notes field.
   normalizeCatalogEntry = function normalizeCatalogEntry(
-    entry: Partial<CatalogEntry> | undefined,
-  ): CatalogEntry {
+    entry: Partial<DomainTypes.CatalogEntry> | undefined,
+  ): DomainTypes.CatalogEntry {
     const text = (value: unknown): string => textValue(value).trim();
 
     return {
@@ -625,25 +625,25 @@ const {
   // Metadata equality ignores surrounding whitespace, the only difference the
   // Form can introduce without meaning a change.
   sameCatalogEntry = function sameCatalogEntry(
-    left: Partial<CatalogEntry> | undefined,
-    right: Partial<CatalogEntry> | undefined,
+    left: Partial<DomainTypes.CatalogEntry> | undefined,
+    right: Partial<DomainTypes.CatalogEntry> | undefined,
   ): boolean {
     const normalizedLeft = normalizeCatalogEntry(left),
       normalizedRight = normalizeCatalogEntry(right);
 
-    return (Object.keys(normalizedLeft) as (keyof CatalogEntry)[]).every(
-      (field) => normalizedLeft[field] === normalizedRight[field],
-    );
+    return (
+      Object.keys(normalizedLeft) as (keyof DomainTypes.CatalogEntry)[]
+    ).every((field) => normalizedLeft[field] === normalizedRight[field]);
   },
   // Mark one Note owned or not owned everywhere the tree shows it: its note
   // Leaves. The flag is the library record's, so one change repaints every card
   // In every Showcase that displays the same note.
   // Returns the same tree when the note is absent or already carries the flag.
   setNoteOwned = function setNoteOwned(
-    nodes: ShowcaseNode[] | undefined,
+    nodes: DomainTypes.ShowcaseNode[] | undefined,
     noteId: number,
     owned: boolean,
-  ): ShowcaseNode[] {
+  ): DomainTypes.ShowcaseNode[] {
     const list = nodes ?? [],
       next = list.map((node) => {
         let updated = node;
@@ -676,7 +676,7 @@ const {
   // Reads this, not the render-time Note, so a second write (Undo) reverts from
   // The live value rather than from the value before the first write.
   noteOwnedInTree = function noteOwnedInTree(
-    nodes: ShowcaseNode[],
+    nodes: DomainTypes.ShowcaseNode[],
     noteId: number,
   ): boolean | undefined {
     const nodeId = findNodeIdForNote(nodes, noteId);
@@ -707,7 +707,7 @@ const {
   showcaseCountLabel = function showcaseCountLabel(
     showcase:
       | Pick<
-          Showcase,
+          DomainTypes.Showcase,
           "catalog_entry_count" | "owned_count" | "entry_count" | "note_count"
         >
       | Record<string, unknown>

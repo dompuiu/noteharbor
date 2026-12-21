@@ -1,8 +1,8 @@
 import { MemoryRouter, useLocation } from "react-router-dom";
-import type { Note, ShowcaseNode } from "../src/types/domain";
 import { act, render, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, test, vi } from "vitest";
 import userEvent, { type UserEvent } from "@testing-library/user-event";
+import type DomainTypes from "../src/types/domain";
 import type { ReactNode } from "react";
 import apiModule from "../src/lib/api";
 import appModule from "../src/app";
@@ -118,9 +118,9 @@ const { makeCollection, makeNote, makeShowcase, makeShowcaseNode } =
   },
   noteNode = function noteNode(
     id: number,
-    note: Note,
+    note: DomainTypes.Note,
     parent = CATEGORY_NODE_ID,
-  ): ShowcaseNode {
+  ): DomainTypes.ShowcaseNode {
     return makeShowcaseNode({
       id,
       node_type: "note",
@@ -136,8 +136,8 @@ const { makeCollection, makeNote, makeShowcase, makeShowcaseNode } =
   }: {
     id: number;
     name: string;
-    children?: ShowcaseNode[];
-  }): ShowcaseNode {
+    children?: DomainTypes.ShowcaseNode[];
+  }): DomainTypes.ShowcaseNode {
     return makeShowcaseNode({
       children,
       id,
@@ -146,7 +146,7 @@ const { makeCollection, makeNote, makeShowcase, makeShowcaseNode } =
       parent_node_id: 10,
     });
   },
-  summerTree = function summerTree(): ShowcaseNode {
+  summerTree = function summerTree(): DomainTypes.ShowcaseNode {
     return makeShowcaseNode({
       category_id: 1,
       children: [

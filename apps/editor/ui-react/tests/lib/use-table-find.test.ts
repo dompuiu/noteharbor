@@ -1,6 +1,6 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { describe, expect, test, vi } from "vitest";
-import type { Note } from "../../src/types/domain";
+import type DomainTypes from "../../src/types/domain";
 import fixturesModule from "../support/fixtures";
 import runWithSetupModule from "../support/run-with-setup";
 import tableColumnsModule from "../../src/lib/table-columns";
@@ -13,7 +13,10 @@ const { dataColumns } = tableColumnsModule,
     document.body.replaceChildren();
   },
   ALPHABET_NOTE_ID = 3,
-  note = function note(id: number, overrides: Partial<Note> = {}): Note {
+  note = function note(
+    id: number,
+    overrides: Partial<DomainTypes.Note> = {},
+  ): DomainTypes.Note {
     return makeNote({
       catalog_number: "",
       denomination: `NOTE-${id}`,

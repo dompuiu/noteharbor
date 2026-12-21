@@ -1,10 +1,10 @@
 import AnchoredPopover from "./anchored-popover";
-import type { TableColumn } from "../types/domain";
+import type DomainTypes from "../types/domain";
 import columnPickerModule from "./column-picker";
 
 interface TableOverflowMenuProps {
   canResetView: boolean;
-  columns: TableColumn[];
+  columns: DomainTypes.TableColumn[];
   disabledColumnKey: string | undefined;
   onResetView?: () => void;
   onToggleColumn: (key: string) => void;

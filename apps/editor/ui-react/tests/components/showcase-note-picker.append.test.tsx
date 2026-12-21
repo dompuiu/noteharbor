@@ -1,8 +1,8 @@
 import { describe, expect, test, vi } from "vitest";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import type { ComponentProps } from "react";
+import type DomainTypes from "../../src/types/domain";
 import { MemoryRouter } from "react-router-dom";
-import type { Note } from "../../src/types/domain";
 import ShowcaseNotePicker from "../../src/components/showcase-note-picker";
 import apiModule from "../../src/lib/api";
 import fixturesModule from "../support/fixtures";
@@ -24,7 +24,10 @@ const { makeCollection, makeNote, makeShowcaseNode } = fixturesModule,
   },
   THIRD_NOTE_ID = 3,
   collections = [makeCollection({ id: 1, name: "Kingdom" })],
-  note = function note(id: number, overrides: Partial<Note> = {}): Note {
+  note = function note(
+    id: number,
+    overrides: Partial<DomainTypes.Note> = {},
+  ): DomainTypes.Note {
     return makeNote({
       catalog_number: "22",
       collection_name: "Kingdom",

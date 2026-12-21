@@ -1,12 +1,12 @@
-import type { FilterCondition, SortDirection } from "../types/domain";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
+import type DomainTypes from "../types/domain";
 import allNotesColumnsModule from "./all-notes-columns";
 import noteViewModule from "./note-view";
 import tableColumnsModule from "./table-columns";
 
 interface SavedSort {
   sortKey: string | undefined;
-  sortDirection: SortDirection;
+  sortDirection: DomainTypes.SortDirection;
 }
 
 interface UseAllNotesRouteOptions {
@@ -60,7 +60,10 @@ const { addTagCondition, parseConditionsParam, serializeConditions } =
     routeSortKey: string | undefined;
     dirParam: string | null | undefined;
     savedSort: SavedSort;
-  }): { sortDirection: SortDirection; sortKey: string | undefined } {
+  }): {
+    sortDirection: DomainTypes.SortDirection;
+    sortKey: string | undefined;
+  } {
     if (!hasRouteSort) {
       return {
         sortDirection: savedSort.sortDirection,
@@ -68,7 +71,7 @@ const { addTagCondition, parseConditionsParam, serializeConditions } =
       };
     }
 
-    let sortDirection: SortDirection;
+    let sortDirection: DomainTypes.SortDirection;
     if (routeSortKey && dirParam === "desc") {
       sortDirection = "desc";
     } else {
@@ -226,7 +229,8 @@ const { addTagCondition, parseConditionsParam, serializeConditions } =
       navigate = useNavigate(),
       [searchParams, setSearchParams] = useSearchParams(),
       conditionsParam = searchParams.get("fc") ?? "",
-      conditions: FilterCondition[] = parseConditionsParam(conditionsParam),
+      conditions: DomainTypes.FilterCondition[] =
+        parseConditionsParam(conditionsParam),
       rawCollection = Number.parseInt(searchParams.get("collection") ?? "", 10),
       routeSortKey = normalizeSortKey(searchParams.get("sort") ?? undefined),
       hasRouteSort = searchParams.has("sort"),
@@ -268,8 +272,10 @@ const { addTagCondition, parseConditionsParam, serializeConditions } =
       },
       handleConditionsChange = function handleConditionsChange(
         updater:
-          | FilterCondition[]
-          | ((current: FilterCondition[]) => FilterCondition[]),
+          | DomainTypes.FilterCondition[]
+          | ((
+              current: DomainTypes.FilterCondition[],
+            ) => DomainTypes.FilterCondition[]),
       ) {
         setSearchParams(
           (current) => {
@@ -298,7 +304,7 @@ const { addTagCondition, parseConditionsParam, serializeConditions } =
       },
       handleSort = function handleSort(key: string) {
         let nextSortKey: string | undefined = key,
-          nextSortDirection: SortDirection = "asc";
+          nextSortDirection: DomainTypes.SortDirection = "asc";
 
         if (sortKey === key) {
           if (sortDirection === "asc") {

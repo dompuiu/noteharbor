@@ -1,4 +1,3 @@
-import type { Collection, Note } from "../types/domain";
 import {
   type Dispatch,
   type ReactNode,
@@ -12,6 +11,7 @@ import tableRouteModule, {
   type TableRoute,
   type TableRouteInput,
 } from "./table-route";
+import type DomainTypes from "../types/domain";
 import type { SaveSuccessResult } from "./note-form";
 import chooseLazy from "./choose-lazy";
 import editableElementModule from "./editable-element";
@@ -32,7 +32,7 @@ const { emptyTableRoute, isCreateRoute, isEditNoteRoute } = tableRouteModule,
   { dropNoteAndRenumber } = noteRowsModule,
   { isEditableElement } = editableElementModule,
   createSlotFor = function createSlotFor(
-    list: Note[],
+    list: DomainTypes.Note[],
     referenceId: number | undefined,
     mode: "after" | "before" | "end",
   ): number {
@@ -66,14 +66,14 @@ const { emptyTableRoute, isCreateRoute, isEditNoteRoute } = tableRouteModule,
   // The note at `index` in the editor's list, wrapping around the ends (only the
   // Note editor wraps; the Table screen keeps its clamps).
   noteAtWrappedIndex = function noteAtWrappedIndex(
-    list: Note[],
+    list: DomainTypes.Note[],
     index: number,
-  ): Note {
+  ): DomainTypes.Note {
     const { length } = list;
     return list[((index % length) + length) % length];
   },
   editorNeighbours = function editorNeighbours(
-    list: Note[],
+    list: DomainTypes.Note[],
     createSlotIndex: number,
     editingIndex: number,
   ): EditorNeighbours {
@@ -118,9 +118,9 @@ const { emptyTableRoute, isCreateRoute, isEditNoteRoute } = tableRouteModule,
     return { body: bodyValue, title: titleValue };
   },
   mergeSavedNote = function mergeSavedNote(
-    updatedNote: Note,
-    current: Note[],
-  ): Note[] {
+    updatedNote: DomainTypes.Note,
+    current: DomainTypes.Note[],
+  ): DomainTypes.Note[] {
     const noteExists = current.some((note) => note.id === updatedNote.id);
     if (noteExists) {
       return current.map((note) => {
@@ -673,32 +673,32 @@ interface UseNoteEditorControllerOptions {
   ) => void;
   // The unfiltered list: a create link's reference note may be filtered out of
   // The table and still have to keep its placement.
-  notes: Note[];
-  orderedNotes: Note[];
+  notes: DomainTypes.Note[];
+  orderedNotes: DomainTypes.Note[];
   requestConfirmation: (options: ConfirmOptions) => Promise<boolean>;
   setActionError: (message: string) => void;
-  setNotes: Dispatch<SetStateAction<Note[]>>;
+  setNotes: Dispatch<SetStateAction<DomainTypes.Note[]>>;
   setSelectedIds: Dispatch<SetStateAction<number[]>>;
   showToast: (message: ReactNode) => void;
   slideshowRoute: (
     noteId: number | undefined,
     overrides?: Partial<TableRoute>,
   ) => TableRouteInput;
-  slideshowNotes: Note[];
+  slideshowNotes: DomainTypes.Note[];
   slideshowRouteActive: boolean;
 }
 
 interface SavedNoteListsInput {
-  movedToCollection: Collection | undefined;
-  reorderedNotes: Note[] | undefined;
+  movedToCollection: DomainTypes.Collection | undefined;
+  reorderedNotes: DomainTypes.Note[] | undefined;
   toastMessage: string | undefined;
-  updatedNote: Note;
+  updatedNote: DomainTypes.Note;
 }
 
 interface FinishedNoteSaveInput {
   intent: "return" | "stay";
-  movedToCollection: Collection | undefined;
-  updatedNote: Note;
+  movedToCollection: DomainTypes.Collection | undefined;
+  updatedNote: DomainTypes.Note;
 }
 
 interface SaveNoteContext {
@@ -708,7 +708,7 @@ interface SaveNoteContext {
     route: TableRouteInput,
     options?: { replace?: boolean },
   ) => void;
-  setNotes: Dispatch<SetStateAction<Note[]>>;
+  setNotes: Dispatch<SetStateAction<DomainTypes.Note[]>>;
   setSelectedIds: Dispatch<SetStateAction<number[]>>;
   showToast: (message: ReactNode) => void;
   slideshowRoute: (

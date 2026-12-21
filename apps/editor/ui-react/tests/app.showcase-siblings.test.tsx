@@ -1,5 +1,4 @@
 import { MemoryRouter, useLocation } from "react-router-dom";
-import type { Note, ShowcaseNode } from "../src/types/domain";
 import {
   act,
   fireEvent,
@@ -9,6 +8,7 @@ import {
   within,
 } from "@testing-library/react";
 import { describe, expect, test, vi } from "vitest";
+import type DomainTypes from "../src/types/domain";
 import apiModule from "../src/lib/api";
 import appModule from "../src/app";
 import collectionsModule from "../src/lib/collections";
@@ -93,7 +93,10 @@ const {
     }
     return element;
   },
-  note = function note(id: number, overrides: Partial<Note> = {}): Note {
+  note = function note(
+    id: number,
+    overrides: Partial<DomainTypes.Note> = {},
+  ): DomainTypes.Note {
     return makeNote({
       catalog_number: "22a",
       collection_id: 1,
@@ -111,12 +114,12 @@ const {
   },
   noteNode = function noteNode(
     id: number,
-    theNote: Note,
+    theNote: DomainTypes.Note,
     {
       position = 1,
       siblingCount,
     }: { position?: number; siblingCount?: number } = {},
-  ): ShowcaseNode {
+  ): DomainTypes.ShowcaseNode {
     let value;
     if (siblingCount == undefined) {
       value = {};
@@ -134,8 +137,8 @@ const {
     });
   },
   categoryNode = function categoryNode(
-    children: ShowcaseNode[] = [],
-  ): ShowcaseNode {
+    children: DomainTypes.ShowcaseNode[] = [],
+  ): DomainTypes.ShowcaseNode {
     return makeShowcaseNode({
       category_id: 1,
       children,
@@ -144,7 +147,9 @@ const {
       node_type: "category",
     });
   },
-  siblingTree = function siblingTree(count = SIBLING_COUNT): ShowcaseNode[] {
+  siblingTree = function siblingTree(
+    count = SIBLING_COUNT,
+  ): DomainTypes.ShowcaseNode[] {
     return [
       categoryNode([
         noteNode(CURRENT_NOTE_NODE_ID, CURRENT, { siblingCount: count }),
@@ -177,7 +182,7 @@ const {
     );
   },
   openShowcase = async function openShowcase(
-    tree: ShowcaseNode[] = siblingTree(),
+    tree: DomainTypes.ShowcaseNode[] = siblingTree(),
   ) {
     vi.mocked(getShowcaseTree).mockResolvedValue({
       nodes: tree,

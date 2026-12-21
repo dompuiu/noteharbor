@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import type { TableColumn } from "../../src/types/domain";
+import type DomainTypes from "../../src/types/domain";
 import runWithSetupModule from "../support/run-with-setup";
 import tableViewStateModule from "../../src/lib/table-view-state";
 
@@ -15,8 +15,8 @@ const {
     localStorage.clear();
   },
   column = function column(
-    overrides: Partial<TableColumn> & { key: string },
-  ): TableColumn {
+    overrides: Partial<DomainTypes.TableColumn> & { key: string },
+  ): DomainTypes.TableColumn {
     return {
       align: "left",
       filterable: false,
@@ -34,7 +34,7 @@ const {
       ...overrides,
     };
   },
-  columns: TableColumn[] = [
+  columns: DomainTypes.TableColumn[] = [
     column({ hideable: false, key: "thumbnail" }),
     column({ key: "catalog" }),
     column({ key: "denomination" }),

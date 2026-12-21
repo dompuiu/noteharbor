@@ -1,5 +1,5 @@
 import { type RefObject, useEffect, useEffectEvent } from "react";
-import type { ShowcaseNode } from "../types/domain";
+import type DomainTypes from "../types/domain";
 import editableElementModule from "./editable-element";
 import showcaseScreenModule from "./showcase-screen";
 import showcaseTreeModule from "./showcase-tree";
@@ -16,12 +16,15 @@ type CardShortcut =
 
 interface UseShowcaseShortcutsOptions {
   sectionRef: RefObject<HTMLElement | null | undefined>;
-  nodesRef: RefObject<ShowcaseNode[]>;
+  nodesRef: RefObject<DomainTypes.ShowcaseNode[]>;
   enabled: boolean;
   drillDepth: number;
   onShowHelp: () => void;
   onNavigateUp: (targetIndex: number) => void;
-  onAddAfter: (parent: ShowcaseNode, node: ShowcaseNode) => void;
+  onAddAfter: (
+    parent: DomainTypes.ShowcaseNode,
+    node: DomainTypes.ShowcaseNode,
+  ) => void;
 }
 
 // The canvas's key map as one table: the order of the checks is the shortcut
@@ -115,8 +118,8 @@ const { SHOWCASE_CARD_SELECTOR, findNodeById } = showcaseScreenModule,
   },
   cardNode = function cardNode(
     card: HTMLElement | undefined,
-    nodes: ShowcaseNode[],
-  ): ShowcaseNode | undefined {
+    nodes: DomainTypes.ShowcaseNode[],
+  ): DomainTypes.ShowcaseNode | undefined {
     const nodeId = cardNodeId(card);
 
     if (nodeId == undefined || !Number.isInteger(nodeId)) {
@@ -125,9 +128,9 @@ const { SHOWCASE_CARD_SELECTOR, findNodeById } = showcaseScreenModule,
     return findNodeById(nodes, nodeId);
   },
   parentNodeFor = function parentNodeFor(
-    node: ShowcaseNode | undefined,
-    nodes: ShowcaseNode[],
-  ): ShowcaseNode | undefined {
+    node: DomainTypes.ShowcaseNode | undefined,
+    nodes: DomainTypes.ShowcaseNode[],
+  ): DomainTypes.ShowcaseNode | undefined {
     if (!node) {
       return undefined;
     }

@@ -8,7 +8,7 @@ import {
 } from "@testing-library/react";
 import { describe, expect, test, vi } from "vitest";
 import type { ComponentProps } from "react";
-import type { Note } from "../../src/types/domain";
+import type DomainTypes from "../../src/types/domain";
 import Slideshow from "../../src/components/slideshow";
 import fixturesModule from "../support/fixtures";
 import testWindow from "../support/window";
@@ -34,7 +34,9 @@ const NATURAL_WIDTH = 2000,
     }
     return value;
   },
-  note = function note(overrides: Partial<Note> = {}): Note {
+  note = function note(
+    overrides: Partial<DomainTypes.Note> = {},
+  ): DomainTypes.Note {
     return makeNote({
       catalog_number: "P-1",
       denomination: "1 Leu",
@@ -48,7 +50,7 @@ const NATURAL_WIDTH = 2000,
     });
   },
   slideshow = function slideshow(
-    noteOverrides: Partial<Note> = {},
+    noteOverrides: Partial<DomainTypes.Note> = {},
     props: Partial<ComponentProps<typeof Slideshow>> = {},
   ) {
     const entry = note(noteOverrides);
@@ -141,7 +143,7 @@ const NATURAL_WIDTH = 2000,
 
     expect(nextFull).toHaveClass("slide-plate-full--loaded");
   },
-  zoomPreviewNotes = function zoomPreviewNotes(): Note[] {
+  zoomPreviewNotes = function zoomPreviewNotes(): DomainTypes.Note[] {
     return [
       note({
         id: 1,
@@ -171,7 +173,7 @@ const NATURAL_WIDTH = 2000,
     ];
   },
   zoomPreviewAt = function zoomPreviewAt(
-    notes: Note[],
+    notes: DomainTypes.Note[],
     currentIndex: number,
     previewKind: string,
   ) {
@@ -193,7 +195,7 @@ const NATURAL_WIDTH = 2000,
     ).getBoundingClientRect = () => plate(WRAP_WIDTH, WRAP_HEIGHT);
   },
   expectZoomKeptAcrossFaces = async function expectZoomKeptAcrossFaces(
-    notes: Note[],
+    notes: DomainTypes.Note[],
   ) {
     const { rerender } = render(zoomPreviewAt(notes, 0, "front")),
       image = required(
@@ -224,7 +226,7 @@ const NATURAL_WIDTH = 2000,
 
     expect(image.style.width).toBe("");
   },
-  missingSideEntries = function missingSideEntries(): Note[] {
+  missingSideEntries = function missingSideEntries(): DomainTypes.Note[] {
     return [
       note({
         id: 1,
@@ -245,7 +247,7 @@ const NATURAL_WIDTH = 2000,
     onMovePreview,
     previewKind,
   }: {
-    entries: Note[];
+    entries: DomainTypes.Note[];
     onClosePreview: ComponentProps<typeof Slideshow>["onClosePreview"];
     onEdit: ComponentProps<typeof Slideshow>["onEdit"];
     onMovePreview: ComponentProps<typeof Slideshow>["onMovePreview"];

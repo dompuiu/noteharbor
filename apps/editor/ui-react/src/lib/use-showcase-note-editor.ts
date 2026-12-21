@@ -1,16 +1,16 @@
-import type { Note, ShowcaseNode } from "../types/domain";
 import { type RefObject, useEffect, useEffectEvent, useRef } from "react";
 import showcaseScreenModule, { type EditingNote } from "./showcase-screen";
 import { useLocation, useNavigate } from "react-router-dom";
+import type DomainTypes from "../types/domain";
 import type { SaveSuccessResult } from "./note-form";
-import type { ToastHandle } from "../types/ui";
+import type UiTypes from "../types/ui";
 import apiModule from "./api";
 import editableElementModule from "./editable-element";
 import routesModule from "./routes";
 import showcaseTreeModule from "./showcase-tree";
 
 interface UseShowcaseNoteEditorOptions {
-  nodes: ShowcaseNode[];
+  nodes: DomainTypes.ShowcaseNode[];
   sectionRef: RefObject<HTMLElement | null>;
   confirmOpen: boolean;
   confirm: (options: {
@@ -22,9 +22,9 @@ interface UseShowcaseNoteEditorOptions {
   showcaseId: number;
   loading: boolean;
   loadError: string;
-  onTreeLoaded: (nodes: ShowcaseNode[]) => void;
+  onTreeLoaded: (nodes: DomainTypes.ShowcaseNode[]) => void;
   refreshShowcases?: () => Promise<void>;
-  toastHost: RefObject<ToastHandle | null> | undefined;
+  toastHost: RefObject<UiTypes.ToastHandle | null> | undefined;
   reportActionError: (error: unknown, fallback: string) => void;
 }
 
@@ -43,7 +43,7 @@ const {
   { isEditableElement } = editableElementModule,
   resolveEditingNote = function resolveEditingNote(
     editingNoteId: number | undefined,
-    nodes: ShowcaseNode[],
+    nodes: DomainTypes.ShowcaseNode[],
   ): EditingNote | undefined {
     if (editingNoteId == undefined) {
       return undefined;
@@ -128,7 +128,7 @@ const {
         );
       },
       openNoteEditor = function openNoteEditor(
-        note: Note | undefined,
+        note: DomainTypes.Note | undefined,
         nodeId?: number,
       ) {
         if (!note?.id) {

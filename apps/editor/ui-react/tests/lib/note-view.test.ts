@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import type { Note } from "../../src/types/domain";
+import type DomainTypes from "../../src/types/domain";
 import fixturesModule from "../support/fixtures";
 import noteViewModule from "../../src/lib/note-view";
 import tableColumnsModule from "../../src/lib/table-columns";
@@ -15,7 +15,10 @@ const { applyNoteView, sortNotesBySort } = noteViewModule,
   SIXTH_NOTE_ID = 6,
   SEVENTH_NOTE_ID = 7,
   NOTE_COUNT = 100,
-  note = function note(id: number, overrides: Partial<Note> = {}): Note {
+  note = function note(
+    id: number,
+    overrides: Partial<DomainTypes.Note> = {},
+  ): DomainTypes.Note {
     return makeNote({
       catalog_number: "",
       collection_id: 1,

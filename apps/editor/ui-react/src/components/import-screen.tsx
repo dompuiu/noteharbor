@@ -1,4 +1,3 @@
-import type { Collection, Showcase } from "../types/domain";
 import {
   type ReactNode,
   type RefObject,
@@ -9,6 +8,7 @@ import {
 import useArchiveExport, {
   type ArchiveResult,
 } from "../lib/use-archive-export";
+import type DomainTypes from "../types/domain";
 import ExportArchivePanel from "./export-archive-panel";
 import ImportArchivePanel from "./import-archive-panel";
 import ImportStatusLines from "./import-status-lines";
@@ -23,10 +23,10 @@ import useClearAppData from "../lib/use-clear-app-data";
 import useOperationStatus from "../lib/use-operation-status";
 
 interface ImportScreenProps {
-  collections: Collection[];
+  collections: DomainTypes.Collection[];
   collectionsError: string;
   loadingCollections: boolean;
-  showcases?: Showcase[];
+  showcases?: DomainTypes.Showcase[];
   showcasesError?: string;
   loadingShowcases?: boolean;
 }
@@ -57,10 +57,10 @@ interface ImportDangerCardProps {
 
 interface ImportTransferPanelsProps {
   busy: boolean;
-  collections: Collection[];
+  collections: DomainTypes.Collection[];
   exportTransfer: ReturnType<typeof useArchiveExport>;
   importTransfer: ReturnType<typeof useArchiveImport>;
-  showcases: Showcase[];
+  showcases: DomainTypes.Showcase[];
 }
 
 // The header summary: how many collections and showcases the catalog holds.

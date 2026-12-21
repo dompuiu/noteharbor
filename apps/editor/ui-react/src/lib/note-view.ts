@@ -1,11 +1,4 @@
-import type {
-  FilterCondition,
-  FilterField,
-  MatchMode,
-  Note,
-  SortDirection,
-  TableColumn,
-} from "../types/domain";
+import type DomainTypes from "../types/domain";
 import matchesCatalogFamily from "./catalog-family";
 import tableColumnsModule from "./table-columns";
 import tableFiltersModule from "./table-filters";
@@ -16,7 +9,7 @@ import textValue from "./text";
 // In NotesTable.jsx; it moved here unchanged so every screen reads one
 // Definition of filter and sort semantics.
 
-type ColumnLookup = (key: string) => TableColumn | undefined;
+type ColumnLookup = (key: string) => DomainTypes.TableColumn | undefined;
 
 interface FilterOptions {
   multiple?: boolean;
@@ -24,29 +17,29 @@ interface FilterOptions {
 }
 
 interface FilterValueOptions extends FilterOptions {
-  matchMode?: MatchMode;
+  matchMode?: DomainTypes.MatchMode;
 }
 
 interface ConditionMatchesOptions {
-  condition: FilterCondition;
+  condition: DomainTypes.FilterCondition;
   getColumn: ColumnLookup;
-  note: Note;
-  searchColumns: readonly TableColumn[];
+  note: DomainTypes.Note;
+  searchColumns: readonly DomainTypes.TableColumn[];
 }
 
 interface FilterNotesOptions {
-  columns?: readonly TableColumn[];
-  searchColumns: readonly TableColumn[];
+  columns?: readonly DomainTypes.TableColumn[];
+  searchColumns: readonly DomainTypes.TableColumn[];
 }
 
 interface MarksForNoteOptions {
   normalized?: boolean;
-  searchColumns: readonly TableColumn[];
+  searchColumns: readonly DomainTypes.TableColumn[];
 }
 
 interface SortNotesOptions {
-  columns?: readonly TableColumn[];
-  direction: SortDirection;
+  columns?: readonly DomainTypes.TableColumn[];
+  direction: DomainTypes.SortDirection;
   key: string;
 }
 
@@ -61,7 +54,7 @@ interface ParsedFilterBase {
 }
 
 interface SortEntry {
-  note: Note;
+  note: DomainTypes.Note;
   text: string;
   value: number | undefined;
 }
@@ -69,25 +62,25 @@ interface SortEntry {
 interface MarkTermMatchesOptions {
   marks: Record<string, string[]>;
   normalized: boolean;
-  note: Note;
-  searchColumns: readonly TableColumn[];
+  note: DomainTypes.Note;
+  searchColumns: readonly DomainTypes.TableColumn[];
   term: string;
 }
 
 interface MarkConditionOptions {
-  condition: FilterCondition;
+  condition: DomainTypes.FilterCondition;
   marks: Record<string, string[]>;
   normalized: boolean;
-  note: Note;
-  searchColumns: readonly TableColumn[];
+  note: DomainTypes.Note;
+  searchColumns: readonly DomainTypes.TableColumn[];
 }
 
 interface MarkAllConditionOptions {
-  condition: FilterCondition;
+  condition: DomainTypes.FilterCondition;
   marks: Record<string, string[]>;
   normalized: boolean;
-  note: Note;
-  searchColumns: readonly TableColumn[];
+  note: DomainTypes.Note;
+  searchColumns: readonly DomainTypes.TableColumn[];
 }
 
 // One shared collator: same result as String.localeCompare with these
@@ -108,7 +101,7 @@ const {
     sensitivity: "base",
   }),
   valueToString = function valueToString(
-    note: Note,
+    note: DomainTypes.Note,
     key: string,
     getColumn: ColumnLookup = getTableColumn,
   ): string {
@@ -187,7 +180,7 @@ const {
   matchesSingleFilterValue = function matchesSingleFilterValue(
     noteValue: string,
     filterValue: string,
-    matchMode: MatchMode = "includes",
+    matchMode: DomainTypes.MatchMode = "includes",
   ): boolean {
     if (matchMode === "catalogPrefix") {
       return matchesCatalogFilterValue(noteValue, filterValue);
@@ -204,14 +197,17 @@ const {
   // Showcase note picker adds its cross-collection scope). A caller that passes
   // `columns` resolves through them; everyone else keeps the table model.
   makeColumnLookup = function makeColumnLookup(
-    columns: readonly TableColumn[] | undefined,
+    columns: readonly DomainTypes.TableColumn[] | undefined,
   ): ColumnLookup {
     if (!columns) {
       return getTableColumn;
     }
 
-    const byKey = new Map<string, TableColumn>(
-      columns.map((column): [string, TableColumn] => [column.key, column]),
+    const byKey = new Map<string, DomainTypes.TableColumn>(
+      columns.map((column): [string, DomainTypes.TableColumn] => [
+        column.key,
+        column,
+      ]),
     );
 
     // eslint-disable-next-line react/function-component-definition -- lookup helper, not a component
@@ -231,7 +227,7 @@ const {
   matchesPositiveFilters = function matchesPositiveFilters(
     positiveFilters: ParsedFilterValue[],
     normalizedNoteValue: string,
-    matchMode: MatchMode,
+    matchMode: DomainTypes.MatchMode,
   ): boolean {
     if (positiveFilters.length === 0) {
       return true;
@@ -243,7 +239,7 @@ const {
   matchesNegativeFilters = function matchesNegativeFilters(
     negativeFilters: ParsedFilterValue[],
     normalizedNoteValue: string,
-    matchMode: MatchMode,
+    matchMode: DomainTypes.MatchMode,
   ): boolean {
     return negativeFilters.every(
       ({ value }) =>
@@ -281,7 +277,7 @@ const {
     }
   },
   matchesTagFilter = function matchesTagFilter(
-    note: Note,
+    note: DomainTypes.Note,
     rawFilterValue: unknown,
   ): boolean {
     const filters = parseScalarFilters(rawFilterValue);
@@ -308,9 +304,12 @@ const {
   // Filter chips: one field, one value, optionally negated. Values inside a
   // Field are ORed; different fields are ANDed; a negation must not match.
   groupConditions = function groupConditions(
-    conditions: readonly FilterCondition[] | undefined,
-  ): Map<FilterField, FilterCondition[]> {
-    const groups = new Map<FilterField, FilterCondition[]>();
+    conditions: readonly DomainTypes.FilterCondition[] | undefined,
+  ): Map<DomainTypes.FilterField, DomainTypes.FilterCondition[]> {
+    const groups = new Map<
+      DomainTypes.FilterField,
+      DomainTypes.FilterCondition[]
+    >();
 
     for (const condition of conditions ?? []) {
       if (!groups.has(condition.field)) {
@@ -351,7 +350,9 @@ const {
       },
     );
   },
-  collectionSortOrder = function collectionSortOrder(note: Note): number {
+  collectionSortOrder = function collectionSortOrder(
+    note: DomainTypes.Note,
+  ): number {
     const value = Number(note.collection_order);
     if (Number.isFinite(value)) {
       return value;
@@ -362,9 +363,9 @@ const {
   // Collection's own note order. Direction reverses only the collection blocks,
   // So descending still reads naturally inside a collection.
   sortNotesByCollection = function sortNotesByCollection(
-    noteList: Note[],
-    direction: SortDirection,
-  ): Note[] {
+    noteList: DomainTypes.Note[],
+    direction: DomainTypes.SortDirection,
+  ): DomainTypes.Note[] {
     return [...noteList].sort((left, right) => {
       const leftOrder = collectionSortOrder(left),
         rightOrder = collectionSortOrder(right);
@@ -417,14 +418,16 @@ const {
   },
   parseConditionPart = function parseConditionPart(
     part: string,
-  ): FilterCondition | undefined {
+  ): DomainTypes.FilterCondition | undefined {
     const separator = part.indexOf(":");
     if (separator <= 0) {
       return undefined;
     }
 
     {
-      const field = decodeURIComponent(part.slice(0, separator)) as FilterField,
+      const field = decodeURIComponent(
+          part.slice(0, separator),
+        ) as DomainTypes.FilterField,
         parsedValue = parseConditionValue(part.slice(separator + 1));
 
       if (!parsedValue) {
@@ -529,8 +532,8 @@ const {
     return value == undefined || Number.isNaN(value);
   },
   resolveSortDirection = function resolveSortDirection(
-    direction: SortDirection,
-  ): SortDirection {
+    direction: DomainTypes.SortDirection,
+  ): DomainTypes.SortDirection {
     if (direction === "desc") {
       return "desc";
     }
@@ -538,7 +541,7 @@ const {
   },
   resolveSortKey = function resolveSortKey(
     key: string,
-    columns: readonly TableColumn[] | undefined,
+    columns: readonly DomainTypes.TableColumn[] | undefined,
     getColumn: ColumnLookup,
   ): string {
     const candidate = getColumn(key);
@@ -552,9 +555,9 @@ const {
     return key;
   },
   compareDefaultSort = function compareDefaultSort(
-    left: Note,
-    right: Note,
-    sortDirection: SortDirection,
+    left: DomainTypes.Note,
+    right: DomainTypes.Note,
+    sortDirection: DomainTypes.SortDirection,
   ): number {
     const orderResult = noteOrderValue(left) - noteOrderValue(right),
       result = orderResult || left.id - right.id;
@@ -565,8 +568,8 @@ const {
     return -result;
   },
   resolveSortValue = function resolveSortValue(
-    sortValue: TableColumn["sortValue"],
-    note: Note,
+    sortValue: DomainTypes.TableColumn["sortValue"],
+    note: DomainTypes.Note,
   ): number | undefined {
     if (sortValue) {
       return sortValue(note);
@@ -580,9 +583,9 @@ const {
     sortValue,
   }: {
     getColumn: ColumnLookup;
-    note: Note;
+    note: DomainTypes.Note;
     sortKey: string;
-    sortValue: TableColumn["sortValue"];
+    sortValue: DomainTypes.TableColumn["sortValue"];
   }): SortEntry {
     return {
       note,
@@ -593,7 +596,7 @@ const {
   compareTextDirection = function compareTextDirection(
     leftText: string,
     rightText: string,
-    sortDirection: SortDirection,
+    sortDirection: DomainTypes.SortDirection,
   ): number {
     const result = rowSortCollator.compare(leftText, rightText);
     if (sortDirection === "asc") {
@@ -604,7 +607,7 @@ const {
   compareResolvedSortValues = function compareResolvedSortValues(
     left: SortEntry,
     right: SortEntry,
-    sortDirection: SortDirection,
+    sortDirection: DomainTypes.SortDirection,
   ): number {
     let result;
     if (left.value === right.value) {
@@ -621,7 +624,7 @@ const {
   compareSortEntries = function compareSortEntries(
     left: SortEntry,
     right: SortEntry,
-    sortDirection: SortDirection,
+    sortDirection: DomainTypes.SortDirection,
   ): number {
     const leftMissing = isMissingSortValue(left.value),
       rightMissing = isMissingSortValue(right.value);
@@ -644,7 +647,7 @@ const {
     return compareResolvedSortValues(left, right, sortDirection);
   },
   serializeConditions = function serializeConditions(
-    conditions: readonly FilterCondition[] | undefined,
+    conditions: readonly DomainTypes.FilterCondition[] | undefined,
   ): string {
     return (conditions ?? [])
       .map((condition) => {
@@ -660,8 +663,8 @@ const {
   },
   parseConditionsParam = function parseConditionsParam(
     raw: unknown,
-  ): FilterCondition[] {
-    const parsed: FilterCondition[] = [];
+  ): DomainTypes.FilterCondition[] {
+    const parsed: DomainTypes.FilterCondition[] = [];
 
     for (const part of textValue(raw ?? "").split(";")) {
       const condition = parseConditionPart(part);
@@ -673,7 +676,7 @@ const {
 
     return parsed;
   },
-  noteOrderValue = function noteOrderValue(note: Note): number {
+  noteOrderValue = function noteOrderValue(note: DomainTypes.Note): number {
     const value = Number(note.display_order);
     if (Number.isFinite(value)) {
       return value;
@@ -681,10 +684,10 @@ const {
     return Number.MAX_SAFE_INTEGER;
   },
   filterNotesByConditions = function filterNotesByConditions(
-    noteList: Note[],
-    conditions: readonly FilterCondition[] | undefined,
+    noteList: DomainTypes.Note[],
+    conditions: readonly DomainTypes.FilterCondition[] | undefined,
     { columns, searchColumns }: FilterNotesOptions,
-  ): Note[] {
+  ): DomainTypes.Note[] {
     if (!conditions?.length) {
       return noteList;
     }
@@ -693,7 +696,7 @@ const {
       getColumn = makeColumnLookup(columns);
 
     return noteList.filter((note) => {
-      const matches = (condition: FilterCondition) =>
+      const matches = (condition: DomainTypes.FilterCondition) =>
         conditionMatches({ condition, getColumn, note, searchColumns });
 
       for (const list of groups.values()) {
@@ -716,8 +719,8 @@ const {
   // Which columns each row matched, so the table can mark the terms instead of
   // Leaving the collector to guess why a row is there.
   marksForNote = function marksForNote(
-    note: Note,
-    conditions: readonly FilterCondition[] | undefined,
+    note: DomainTypes.Note,
+    conditions: readonly DomainTypes.FilterCondition[] | undefined,
     { normalized = false, searchColumns }: MarksForNoteOptions,
   ): Record<string, string[]> {
     const marks: Record<string, string[]> = {};
@@ -729,9 +732,9 @@ const {
     return marks;
   },
   sortNotesBySort = function sortNotesBySort(
-    noteList: Note[],
+    noteList: DomainTypes.Note[],
     { columns, direction, key }: SortNotesOptions,
-  ): Note[] {
+  ): DomainTypes.Note[] {
     const getColumn = makeColumnLookup(columns),
       sortKey = resolveSortKey(key, columns, getColumn),
       sortDirection = resolveSortDirection(direction);
@@ -765,7 +768,7 @@ const {
   // "group by collection" on the All notes screen; the Table screen leaves it
   // Null and sorts by its own display order.
   applyNoteView = function applyNoteView(
-    noteList: Note[],
+    noteList: DomainTypes.Note[],
     {
       collectionId,
       collectionSortKey,
@@ -776,12 +779,12 @@ const {
     }: {
       collectionId?: number;
       collectionSortKey?: string;
-      conditions?: readonly FilterCondition[];
-      searchColumns?: readonly TableColumn[];
-      sortDirection?: SortDirection;
+      conditions?: readonly DomainTypes.FilterCondition[];
+      searchColumns?: readonly DomainTypes.TableColumn[];
+      sortDirection?: DomainTypes.SortDirection;
       sortKey?: string;
     } = {},
-  ): Note[] {
+  ): DomainTypes.Note[] {
     let scoped;
     if (collectionId == undefined) {
       scoped = noteList;
@@ -808,10 +811,10 @@ const {
   // Clicking a tag in either table applies it as a Tags chip. A plain click adds
   // To the current Tags chips; Shift replaces them.
   addTagCondition = function addTagCondition(
-    conditions: FilterCondition[],
+    conditions: DomainTypes.FilterCondition[],
     tagName: string,
     { replace = false }: { replace?: boolean } = {},
-  ): FilterCondition[] {
+  ): DomainTypes.FilterCondition[] {
     let others;
     if (replace) {
       others = conditions.filter(
@@ -832,7 +835,10 @@ const {
       return others;
     }
 
-    return [...others, makeCondition(tagsColumnKey as FilterField, tagName)];
+    return [
+      ...others,
+      makeCondition(tagsColumnKey as DomainTypes.FilterField, tagName),
+    ];
   },
   noteViewModule = {
     addTagCondition,

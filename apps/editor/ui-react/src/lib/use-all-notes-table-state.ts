@@ -1,10 +1,10 @@
 import { useEffect, useState } from "react";
-import type { SortDirection } from "../types/domain";
+import type DomainTypes from "../types/domain";
 import allNotesColumnsModule from "./all-notes-columns";
 
 interface SavedSort {
   sortKey: string | undefined;
-  sortDirection: SortDirection;
+  sortDirection: DomainTypes.SortDirection;
 }
 
 // The All notes screen's saved structure: the visible columns and the sort a

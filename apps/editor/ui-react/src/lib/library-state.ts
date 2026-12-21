@@ -1,4 +1,4 @@
-import type { Collection } from "../types/domain";
+import type DomainTypes from "../types/domain";
 
 // A library with no collections is empty, not broken: only a load that
 // Succeeded and returned none counts. A failed load is an error, reported
@@ -9,7 +9,7 @@ const isEmptyLibrary = function isEmptyLibrary({
   collectionsError,
   loadingCollections,
 }: {
-  collections: Collection[];
+  collections: DomainTypes.Collection[];
   collectionsError: unknown;
   loadingCollections: boolean;
 }): boolean {

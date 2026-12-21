@@ -1,9 +1,4 @@
-import type {
-  FilterCondition,
-  Note,
-  SortDirection,
-  TableColumn,
-} from "../types/domain";
+import type DomainTypes from "../types/domain";
 import noteViewModule from "./note-view";
 import tableColumnsModule from "./table-columns";
 
@@ -14,7 +9,7 @@ import tableColumnsModule from "./table-columns";
 const { filterNotesByConditions, noteOrderValue, sortNotesBySort } =
     noteViewModule,
   { getTableColumn } = tableColumnsModule,
-  PICKER_COLUMN_BASE: TableColumn = {
+  PICKER_COLUMN_BASE: DomainTypes.TableColumn = {
     align: "left",
     filterable: true,
     hideable: true,
@@ -35,7 +30,7 @@ const { filterNotesByConditions, noteOrderValue, sortNotesBySort } =
     key: string,
     label: string,
     overrides: PickerColumnOverrides = {},
-  ): TableColumn => {
+  ): DomainTypes.TableColumn => {
     const base = getTableColumn(key) ?? PICKER_COLUMN_BASE;
 
     return {
@@ -51,7 +46,7 @@ const { filterNotesByConditions, noteOrderValue, sortNotesBySort } =
       sortable: true,
     };
   },
-  pickerColumns: readonly TableColumn[] = [
+  pickerColumns: readonly DomainTypes.TableColumn[] = [
     pickerColumn("collection_name", "Collection", {
       sortValue: (note) => {
         if (Number.isFinite(Number(note.collection_order))) {
@@ -76,7 +71,7 @@ const { filterNotesByConditions, noteOrderValue, sortNotesBySort } =
   // Default order is the collection order from `getAllNotes`, then each
   // Collection's own display order. Reversing it flips both levels; the
   // Direction control stays live so the default list can be reversed too.
-  collectionOrder = function collectionOrder(note: Note): number {
+  collectionOrder = function collectionOrder(note: DomainTypes.Note): number {
     const value = Number(note.collection_order);
     if (Number.isFinite(value)) {
       return value;
@@ -84,8 +79,8 @@ const { filterNotesByConditions, noteOrderValue, sortNotesBySort } =
     return Number.MAX_SAFE_INTEGER;
   },
   compareDefaultOrder = function compareDefaultOrder(
-    left: Note,
-    right: Note,
+    left: DomainTypes.Note,
+    right: DomainTypes.Note,
   ): number {
     const leftOrder = collectionOrder(left),
       rightOrder = collectionOrder(right);
@@ -100,19 +95,19 @@ const { filterNotesByConditions, noteOrderValue, sortNotesBySort } =
   // As a date sort rather than "owned, then date". Owned-first belongs to the
   // Default order only; a chosen field takes over completely.
   applyPickerView = function applyPickerView(
-    noteList: Note[],
+    noteList: DomainTypes.Note[],
     {
       conditions = [],
       ownedFirst = false,
       sortDirection = "asc",
       sortKey = defaultPickerSortKey,
     }: {
-      conditions?: FilterCondition[];
+      conditions?: DomainTypes.FilterCondition[];
       ownedFirst?: boolean;
-      sortDirection?: SortDirection;
+      sortDirection?: DomainTypes.SortDirection;
       sortKey?: string;
     } = {},
-  ): Note[] {
+  ): DomainTypes.Note[] {
     const filtered = filterNotesByConditions(noteList, conditions, {
       columns: pickerColumns,
       searchColumns: pickerColumns,
@@ -150,8 +145,8 @@ const { filterNotesByConditions, noteOrderValue, sortNotesBySort } =
   };
 
 interface PickerColumnOverrides {
-  matchMode?: TableColumn["matchMode"];
-  sortValue?: (note: Note) => number | undefined;
+  matchMode?: DomainTypes.TableColumn["matchMode"];
+  sortValue?: (note: DomainTypes.Note) => number | undefined;
 }
 
 export default showcasePickerViewModule;

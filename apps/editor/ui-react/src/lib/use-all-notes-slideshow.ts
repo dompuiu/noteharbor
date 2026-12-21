@@ -5,7 +5,7 @@ import {
   useRef,
   useState,
 } from "react";
-import type { Note } from "../types/domain";
+import type DomainTypes from "../types/domain";
 import apiModule from "./api";
 
 interface UseAllNotesSlideshowOptions {
@@ -15,17 +15,17 @@ interface UseAllNotesSlideshowOptions {
   rowsPending: boolean;
   slideshowActive: boolean;
   slideshowIndex: number;
-  visibleNotes: Note[];
+  visibleNotes: DomainTypes.Note[];
 }
 
 interface SlideshowOutputOptions {
   loading: boolean;
-  noteDetails: Map<number, Note>;
+  noteDetails: Map<number, DomainTypes.Note>;
   onMissingNote: () => void;
   rowsPending: boolean;
   slideshowActive: boolean;
   slideshowIndex: number;
-  visibleNotes: Note[];
+  visibleNotes: DomainTypes.Note[];
 }
 
 // The slideshow prefetches the open note and its two neighbours; a small cache
@@ -37,7 +37,7 @@ const { getNote } = apiModule,
   noteDetailPrefetchDelayMs = 250,
   useResetDetailsOnKeyChange = function useResetDetailsOnKeyChange(
     resetKey: unknown,
-    setNoteDetails: Dispatch<SetStateAction<Map<number, Note>>>,
+    setNoteDetails: Dispatch<SetStateAction<Map<number, DomainTypes.Note>>>,
   ) {
     // A reload replaces every row, so a detail cached from the old list may be
     // Stale and its request marker would suppress the new one.
@@ -50,9 +50,9 @@ const { getNote } = apiModule,
     setNoteDetails(new Map());
   },
   mergeSlideshowNotes = function mergeSlideshowNotes(
-    noteDetails: Map<number, Note>,
-    visibleNotes: Note[],
-  ): Note[] {
+    noteDetails: Map<number, DomainTypes.Note>,
+    visibleNotes: DomainTypes.Note[],
+  ): DomainTypes.Note[] {
     if (noteDetails.size === 0) {
       return visibleNotes;
     }
@@ -75,7 +75,7 @@ const { getNote } = apiModule,
     slideshowIndex,
     visibleNotes,
   }: SlideshowOutputOptions) {
-    const slideshowNotes: Note[] = mergeSlideshowNotes(
+    const slideshowNotes: DomainTypes.Note[] = mergeSlideshowNotes(
         noteDetails,
         visibleNotes,
       ),
@@ -110,9 +110,9 @@ const { getNote } = apiModule,
     slideshowIndex,
     visibleNotes,
   }: UseAllNotesSlideshowOptions) {
-    const [noteDetails, setNoteDetails] = useState<Map<number, Note>>(
-        () => new Map(),
-      ),
+    const [noteDetails, setNoteDetails] = useState<
+        Map<number, DomainTypes.Note>
+      >(() => new Map()),
       detailRequestsRef = useRef<Set<number>>(new Set()),
       noteDetailsRef = useRef(noteDetails),
       detailMountedRef = useRef(true);
@@ -166,7 +166,7 @@ const { getNote } = apiModule,
             .then((payload) => {
               detailRequestsRef.current.delete(target.id);
 
-              const note = payload.note as Note | undefined;
+              const note = payload.note as DomainTypes.Note | undefined;
 
               if (!detailMountedRef.current || !note) {
                 return;

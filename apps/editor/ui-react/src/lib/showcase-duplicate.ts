@@ -1,4 +1,4 @@
-import type { Showcase } from "../types/domain";
+import type DomainTypes from "../types/domain";
 
 interface DuplicateTreeChoice {
   id: number;
@@ -16,14 +16,14 @@ interface DuplicateTreeState {
 // Tree. A stale list still meets the server's own one-placement-per-label
 // Rule.
 const placesCategory = function placesCategory(
-    showcase: Showcase,
+    showcase: DomainTypes.Showcase,
     categoryId: number | undefined,
   ) {
     return (
       categoryId != undefined && showcase.category_ids.includes(categoryId)
     );
   },
-  entryCountLabel = function entryCountLabel(showcase: Showcase) {
+  entryCountLabel = function entryCountLabel(showcase: DomainTypes.Showcase) {
     let count, text;
     if (Number.isInteger(showcase.entry_count)) {
       count = showcase.entry_count;

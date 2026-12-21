@@ -1,12 +1,12 @@
-import type { Collection, Note } from "../types/domain";
-import type { ApiError } from "../types/api";
+import type ApiTypes from "../types/api";
+import type DomainTypes from "../types/domain";
 import apiModule from "./api";
 import connectionModule from "./connection";
 import noteFieldsModule from "./note-fields";
 import useAsyncResource from "./use-async-resource";
 
 interface UseAllNotesOptions {
-  collections: Collection[];
+  collections: DomainTypes.Collection[];
   collectionsError: string;
   loadingCollections: boolean;
 }
@@ -27,7 +27,7 @@ const { allNotesListFields } = noteFieldsModule,
       loading: notesLoading,
       reload,
       reloadToken,
-    } = useAsyncResource<Note[]>(
+    } = useAsyncResource<DomainTypes.Note[]>(
       () => {
         if (collections.length > 0) {
           return getAllNotes(collections, allNotesListFields).then(
@@ -47,7 +47,7 @@ const { allNotesListFields } = noteFieldsModule,
           // An unreachable server is the shell's card, not this screen's: skip
           // The local message so the one recovery stays visible.
           reportConnectionFailure(
-            (error as Partial<ApiError> | undefined)?.reason,
+            (error as Partial<ApiTypes.ApiError> | undefined)?.reason,
           ),
       },
     );

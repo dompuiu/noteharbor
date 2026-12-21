@@ -8,7 +8,7 @@ import {
   within,
 } from "@testing-library/react";
 import userEvent, { type UserEvent } from "@testing-library/user-event";
-import type { Note } from "../../src/types/domain";
+import type DomainTypes from "../../src/types/domain";
 import NoteEditForm from "../../src/components/note-edit-form";
 import apiModule from "../../src/lib/api";
 import fixturesModule from "../support/fixtures";
@@ -43,7 +43,9 @@ const { getNote, getNotes, getTags, updateNote } = apiModule,
     "Front thumbnail",
     "Back thumbnail",
   ],
-  notePayload = function notePayload(overrides: Partial<Note> = {}): Note {
+  notePayload = function notePayload(
+    overrides: Partial<DomainTypes.Note> = {},
+  ): DomainTypes.Note {
     return makeNote({ denomination: "FIRSTNOTE", id: 1, ...overrides });
   },
   NoteEditorRoute = function NoteEditorRoute({
@@ -584,7 +586,9 @@ describe("note editor image slots", () => {
 });
 
 describe("note editor image viewing", () => {
-  const noteWithFullScans = function noteWithFullScans(images: string[]): Note {
+  const noteWithFullScans = function noteWithFullScans(
+      images: string[],
+    ): DomainTypes.Note {
       return notePayload({
         images: images.map((type) =>
           makeImage({

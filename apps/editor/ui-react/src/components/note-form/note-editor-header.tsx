@@ -1,4 +1,4 @@
-import type { Collection } from "../../types/domain";
+import type DomainTypes from "../../types/domain";
 import { Link } from "react-router-dom";
 import NoteCounter from "../note-counter";
 import type { SaveIntent } from "../../lib/note-form";
@@ -8,7 +8,7 @@ interface NoteEditorHeaderProps {
   canNavigatePrevious: boolean;
   cancelHref: string;
   cancelLabel: string;
-  captionCollection: Collection | undefined;
+  captionCollection: DomainTypes.Collection | undefined;
   currentNotePosition: number | undefined;
   hasTargetCollection: boolean;
   isCreateMode: boolean;
@@ -216,7 +216,7 @@ const resolveCounterTitle = function resolveCounterTitle(
     captionCollection,
     screenTitle,
   }: {
-    captionCollection: Collection | undefined;
+    captionCollection: DomainTypes.Collection | undefined;
     screenTitle: string;
   }) {
     return (

@@ -1,18 +1,13 @@
-import type {
-  FilterCondition,
-  Note,
-  SortDirection,
-  TableColumn,
-} from "../types/domain";
+import type DomainTypes from "../types/domain";
 import noteViewModule from "./note-view";
 import tableColumnsModule from "./table-columns";
 import { useDeferredValue } from "react";
 
 interface UseNoteViewOptions {
-  conditions: FilterCondition[];
-  notes: Note[];
+  conditions: DomainTypes.FilterCondition[];
+  notes: DomainTypes.Note[];
   removedNoteIds?: readonly number[];
-  sortDirection: SortDirection;
+  sortDirection: DomainTypes.SortDirection;
   sortKey: string | undefined;
   visibleColumnKeys: string[];
 }
@@ -42,11 +37,11 @@ const {
     return undefined;
   },
   pruneDeferredNotes = function pruneDeferredNotes(
-    notes: Note[],
+    notes: DomainTypes.Note[],
     liveNoteIds: Set<number>,
     removedIds: Set<number>,
-  ): Note[] {
-    const isGone = (note: Note) =>
+  ): DomainTypes.Note[] {
+    const isGone = (note: DomainTypes.Note) =>
       removedIds.has(note.id) && !liveNoteIds.has(note.id);
 
     if (notes.some(isGone)) {
@@ -55,8 +50,11 @@ const {
     return notes;
   },
   useDeferredNoteView = function useDeferredNoteView(
-    paintedView: { conditions: FilterCondition[]; notes: Note[] },
-    notes: Note[],
+    paintedView: {
+      conditions: DomainTypes.FilterCondition[];
+      notes: DomainTypes.Note[];
+    },
+    notes: DomainTypes.Note[],
     removedNoteIds: readonly number[],
   ) {
     const deferredView = useDeferredValue(paintedView),
@@ -115,7 +113,7 @@ const {
     const lastVisibleDataColumnKey =
         resolveLastVisibleDataColumnKey(visibleColumnKeys),
       searchColumns = searchColumnsFor(visibleColumnKeys),
-      visibleColumns: TableColumn[] = columnsVisibleIn(
+      visibleColumns: DomainTypes.TableColumn[] = columnsVisibleIn(
         tableColumns,
         visibleColumnKeys,
       );

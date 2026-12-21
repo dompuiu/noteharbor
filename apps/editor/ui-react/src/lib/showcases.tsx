@@ -8,25 +8,28 @@ import {
   useEffectEvent,
   useState,
 } from "react";
-import type { Showcase } from "../types/domain";
+import type DomainTypes from "../types/domain";
 import apiModule from "./api";
 
 interface ShowcasesContextValue {
-  showcases: Showcase[];
+  showcases: DomainTypes.Showcase[];
   loadingShowcases: boolean;
   showcasesError: string;
-  createShowcase: (name?: string) => Promise<Showcase>;
+  createShowcase: (name?: string) => Promise<DomainTypes.Showcase>;
   deleteShowcase: (
     showcaseId: number,
   ) => Promise<{ nextShowcaseId: number | undefined }>;
   refreshShowcases: () => Promise<void>;
-  renameShowcase: (showcaseId: number, name: string) => Promise<Showcase>;
-  reorderShowcases: (ids: number[]) => Promise<Showcase[]>;
+  renameShowcase: (
+    showcaseId: number,
+    name: string,
+  ) => Promise<DomainTypes.Showcase>;
+  reorderShowcases: (ids: number[]) => Promise<DomainTypes.Showcase[]>;
 }
 
 interface ShowcaseDeleteOptions {
-  setShowcases: Dispatch<SetStateAction<Showcase[]>>;
-  showcases: Showcase[];
+  setShowcases: Dispatch<SetStateAction<DomainTypes.Showcase[]>>;
+  showcases: DomainTypes.Showcase[];
 }
 
 const {
@@ -43,7 +46,8 @@ const {
     return getShowcases().then(
       (payload) => ({
         ok: true,
-        showcases: (payload.showcases as Showcase[] | undefined) ?? [],
+        showcases:
+          (payload.showcases as DomainTypes.Showcase[] | undefined) ?? [],
       }),
       (error: unknown) => ({ error, ok: false }),
     );
@@ -55,7 +59,7 @@ const {
     return String(error);
   },
   useShowcaseListState = function useShowcaseListState() {
-    const [showcases, setShowcases] = useState<Showcase[]>([]),
+    const [showcases, setShowcases] = useState<DomainTypes.Showcase[]>([]),
       [loadingShowcases, setLoadingShowcases] = useState(true),
       [showcasesError, setShowcasesError] = useState("");
     {
@@ -116,11 +120,13 @@ const {
     }
   },
   showcaseCreation = function showcaseCreation(
-    setShowcases: Dispatch<SetStateAction<Showcase[]>>,
+    setShowcases: Dispatch<SetStateAction<DomainTypes.Showcase[]>>,
   ) {
-    return async function createShowcase(name?: string): Promise<Showcase> {
+    return async function createShowcase(
+      name?: string,
+    ): Promise<DomainTypes.Showcase> {
       const payload = await createShowcaseRequest(name),
-        createdShowcase = payload.showcase as Showcase | undefined;
+        createdShowcase = payload.showcase as DomainTypes.Showcase | undefined;
 
       if (createdShowcase) {
         // A new showcase has the highest `display_order`, so it appends.
@@ -134,10 +140,10 @@ const {
   // Refetching every showcase. A full refresh flips `loadingShowcases`, which
   // Would blank the sidebar and the screen mid-edit.
   showcaseRowApplier = function showcaseRowApplier(
-    setShowcases: Dispatch<SetStateAction<Showcase[]>>,
+    setShowcases: Dispatch<SetStateAction<DomainTypes.Showcase[]>>,
   ) {
     return function applyShowcaseRow(
-      updatedShowcase: Showcase | undefined,
+      updatedShowcase: DomainTypes.Showcase | undefined,
     ): void {
       if (!updatedShowcase) {
         return;
@@ -154,23 +160,28 @@ const {
     };
   },
   showcaseRenamer = function showcaseRenamer(
-    applyShowcaseRow: (updatedShowcase: Showcase | undefined) => void,
+    applyShowcaseRow: (
+      updatedShowcase: DomainTypes.Showcase | undefined,
+    ) => void,
   ) {
     return async function renameShowcase(
       showcaseId: number,
       name: string,
-    ): Promise<Showcase> {
+    ): Promise<DomainTypes.Showcase> {
       const payload = await renameShowcaseRequest(showcaseId, name);
       applyShowcaseRow(payload.showcase);
       return payload.showcase;
     };
   },
   showcaseReorder = function showcaseReorder(
-    setShowcases: Dispatch<SetStateAction<Showcase[]>>,
+    setShowcases: Dispatch<SetStateAction<DomainTypes.Showcase[]>>,
   ) {
-    return async function reorderShowcases(ids: number[]): Promise<Showcase[]> {
+    return async function reorderShowcases(
+      ids: number[],
+    ): Promise<DomainTypes.Showcase[]> {
       const payload = await reorderShowcasesRequest(ids),
-        nextShowcases = (payload.showcases as Showcase[] | undefined) ?? [];
+        nextShowcases =
+          (payload.showcases as DomainTypes.Showcase[] | undefined) ?? [];
       // Apply the server's order directly instead of refetching: a reorder is
       // Not a load, and flipping the loading flag would blank the list mid-drag.
       setShowcases(nextShowcases);
@@ -191,7 +202,8 @@ const {
           (showcase) => showcase.id === showcaseId,
         ),
         nextShowcase =
-          (showcases[index + 1] as Showcase | undefined) ?? undefined;
+          (showcases[index + 1] as DomainTypes.Showcase | undefined) ??
+          undefined;
 
       await deleteShowcaseRequest(showcaseId);
       setShowcases((current) =>
@@ -254,7 +266,7 @@ const {
   };
 
 type ShowcasesLoad =
-  | { ok: true; showcases: Showcase[] }
+  | { ok: true; showcases: DomainTypes.Showcase[] }
   | { ok: false; error: unknown };
 
 export default showcasesModule;

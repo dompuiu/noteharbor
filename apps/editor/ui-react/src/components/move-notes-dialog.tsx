@@ -1,5 +1,5 @@
-import type { Collection, Note } from "../types/domain";
 import { type RefObject, useEffect, useId, useRef, useState } from "react";
+import type DomainTypes from "../types/domain";
 import type { PositionMode } from "../lib/note-form";
 import apiModule from "../lib/api";
 import chooseLazy from "../lib/choose-lazy";
@@ -10,7 +10,7 @@ import { useNavigate } from "react-router-dom";
 import useWindowShortcuts from "../lib/use-window-shortcuts";
 
 interface MoveNotesDialogProps {
-  collections: Collection[];
+  collections: DomainTypes.Collection[];
   currentCollectionId: number;
   noteIds: number[];
   onClose: () => void;
@@ -29,7 +29,7 @@ interface UseMoveNotesTargetOptions {
 
 interface MoveNotesDialogFormProps {
   cancelRef: RefObject<HTMLButtonElement | null>;
-  collections: Collection[];
+  collections: DomainTypes.Collection[];
   currentCollectionId: number;
   emptyPositionMessage: string;
   error: string;
@@ -41,7 +41,7 @@ interface MoveNotesDialogFormProps {
   onShowCollectionAfterChange: (show: boolean) => void;
   positionInvalid: boolean;
   positionMode: PositionMode;
-  positionNotes: Note[];
+  positionNotes: DomainTypes.Note[];
   positionReferenceId: number | undefined;
   saving: boolean;
   selectedCollectionId: number | undefined;
@@ -63,9 +63,9 @@ const { CollectionPositionFields, needsPositionReference } =
   // Endpoint (one note travels as a list of one), so the row menu and the bulk
   // Bar move notes through the same all-or-nothing path.
   firstOtherCollection = function firstOtherCollection(
-    collections: Collection[],
+    collections: DomainTypes.Collection[],
     currentCollectionId: number,
-  ): Collection | undefined {
+  ): DomainTypes.Collection | undefined {
     return (
       collections.find((collection) => collection.id !== currentCollectionId) ??
       collections.at(0)
@@ -103,7 +103,7 @@ const { CollectionPositionFields, needsPositionReference } =
     setPositionReferenceId,
   }: UseMoveNotesTargetOptions) {
     const targetRequestRef = useRef(0),
-      [targetNotes, setTargetNotes] = useState<Note[]>([]),
+      [targetNotes, setTargetNotes] = useState<DomainTypes.Note[]>([]),
       [preparedRequestKey, setPreparedRequestKey] = useState<
         string | undefined
       >(undefined);
@@ -133,7 +133,7 @@ const { CollectionPositionFields, needsPositionReference } =
 
           const movingIds = new Set(noteIds);
           setTargetNotes(
-            ((payload.notes as Note[] | undefined) ?? []).filter(
+            ((payload.notes as DomainTypes.Note[] | undefined) ?? []).filter(
               (note) => !movingIds.has(note.id),
             ),
           );

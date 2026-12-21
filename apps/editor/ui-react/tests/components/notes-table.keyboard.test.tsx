@@ -9,7 +9,7 @@ import {
 } from "@testing-library/react";
 import { describe, expect, onTestFinished, test, vi } from "vitest";
 import userEvent, { type UserEvent } from "@testing-library/user-event";
-import type { Note } from "../../src/types/domain";
+import type DomainTypes from "../../src/types/domain";
 import NotesTable from "../../src/components/notes-table";
 import apiModule from "../../src/lib/api";
 import fixturesModule from "../support/fixtures";
@@ -112,8 +112,8 @@ vi.mock("../../src/lib/use-virtualizer", () => ({
     notePayload = function notePayload(
       id: number,
       denomination: string,
-      images: Note["images"] = [],
-    ): Note {
+      images: DomainTypes.Note["images"] = [],
+    ): DomainTypes.Note {
       return makeNote({
         denomination,
         display_order: id,
@@ -122,7 +122,10 @@ vi.mock("../../src/lib/use-virtualizer", () => ({
         url: `https://example.test/note/${id}`,
       });
     },
-    noteIn = function noteIn(notes: Note[], id: number): Note {
+    noteIn = function noteIn(
+      notes: DomainTypes.Note[],
+      id: number,
+    ): DomainTypes.Note {
       const found = notes.find((item) => item.id === id);
       if (!found) {
         throw new Error(`missing note ${id}`);
@@ -214,14 +217,14 @@ vi.mock("../../src/lib/use-virtualizer", () => ({
       await clickRowCheckbox(user, denomination);
       return getSelectionBarControls();
     },
-    setupTable = function setupTable(notes?: Note[]): UserEvent {
+    setupTable = function setupTable(notes?: DomainTypes.Note[]): UserEvent {
       if (notes) {
         vi.mocked(getNotes).mockResolvedValue({ notes });
       }
       renderTable();
       return userEvent.setup();
     },
-    setupTableView = function setupTableView(notes?: Note[]) {
+    setupTableView = function setupTableView(notes?: DomainTypes.Note[]) {
       if (notes) {
         vi.mocked(getNotes).mockResolvedValue({ notes });
       }
@@ -419,7 +422,9 @@ vi.mock("../../src/lib/use-virtualizer", () => ({
           outside.remove();
         }
       },
-    mockReorderResponse = function mockReorderResponse(notes: Note[]): void {
+    mockReorderResponse = function mockReorderResponse(
+      notes: DomainTypes.Note[],
+    ): void {
       vi.mocked(reorderNotes).mockImplementation((ids) =>
         Promise.resolve({
           notes: ids.map((id) => noteIn(notes, id)),
@@ -737,8 +742,8 @@ vi.mock("../../src/lib/use-virtualizer", () => ({
       }
     },
     slideshowNotesWithImages = function slideshowNotesWithImages(
-      notes: Note[],
-    ): Note[] {
+      notes: DomainTypes.Note[],
+    ): DomainTypes.Note[] {
       return notes.map((entry) => ({
         ...entry,
         images: [
@@ -2307,7 +2312,7 @@ vi.mock("../../src/lib/use-virtualizer", () => ({
   describe("the slideshow as a modal room", () => {
     const openSlideshow = async function openSlideshow(
       user: UserEvent,
-      notes: Note[] = threeNotes,
+      notes: DomainTypes.Note[] = threeNotes,
     ) {
       vi.mocked(getNotes).mockResolvedValue({ notes });
       renderTable();

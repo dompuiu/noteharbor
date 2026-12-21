@@ -6,7 +6,7 @@ import {
   useRef,
   useState,
 } from "react";
-import type { Tag } from "../types/domain";
+import type DomainTypes from "../types/domain";
 import { createPortal } from "react-dom";
 import tagChipPlanModule from "../lib/tag-chip-plan";
 
@@ -148,7 +148,7 @@ const { tableTagClass } = tagChipPlanModule,
     triggerRef.current?.focus();
   },
   hiddenTagButtons = function hiddenTagButtons(
-    hiddenTags: Tag[],
+    hiddenTags: DomainTypes.Tag[],
     onApplyFilter: (tagName: string, options: { replace: boolean }) => void,
     setIsOpen: (value: boolean) => void,
   ) {
@@ -440,14 +440,14 @@ const { tableTagClass } = tagChipPlanModule,
   };
 
 interface TagPlan {
-  visibleTags: Tag[];
-  hiddenTags: Tag[];
+  visibleTags: DomainTypes.Tag[];
+  hiddenTags: DomainTypes.Tag[];
 }
 
 interface TagsCellProps {
   onApplyFilter: (tagName: string, options: { replace: boolean }) => void;
   tagPlan: TagPlan | undefined;
-  tags: Tag[];
+  tags: DomainTypes.Tag[];
 }
 
 export default TagsCell;

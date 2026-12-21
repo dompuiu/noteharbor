@@ -1,7 +1,7 @@
 import { describe, expect, test, vi } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
+import type DomainTypes from "../../src/types/domain";
 import { MemoryRouter } from "react-router-dom";
-import type { Note } from "../../src/types/domain";
 import NotesTable from "../../src/components/notes-table";
 import apiModule from "../../src/lib/api";
 import fixturesModule from "../support/fixtures";
@@ -29,7 +29,10 @@ const { makeCollection, makeNote } = fixturesModule,
   ROW_HEIGHT = 43,
   THIRD_NOTE_ID = 3,
   FOURTH_NOTE_ID = 4,
-  note = function note(id: number, fields: Partial<Note>): Note {
+  note = function note(
+    id: number,
+    fields: Partial<DomainTypes.Note>,
+  ): DomainTypes.Note {
     return makeNote({
       denomination: `Note ${id}`,
       display_order: id,

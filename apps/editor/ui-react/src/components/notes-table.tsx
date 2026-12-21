@@ -14,7 +14,7 @@ import AddNoteButton from "./add-note-button";
 import NotesTableBody from "./notes-table-body";
 import type { NotesTableController } from "./notes-table-view";
 import NotesTableLayers from "./notes-table-layers";
-import type { ToastHandle } from "../types/ui";
+import type UiTypes from "../types/ui";
 import chooseLazy from "../lib/choose-lazy";
 import confirmDialogModule from "./confirm-dialog";
 import isEmptyLibrary from "../lib/library-state";
@@ -151,7 +151,7 @@ const { conditionsFromRoute, emptyTableRoute, parseTableHash } =
       // Mounts its own host instead; the shell's presence removes the local one,
       // So the app never shows two.
       shellToastRef = useToastHost(),
-      localToastRef = useRef<ToastHandle | null>(null),
+      localToastRef = useRef<UiTypes.ToastHandle | null>(null),
       toastRef = shellToastRef ?? localToastRef,
       // A hand-off from another table (a move or create that redirected here):
       // The notes to reveal, in the order the move saw them, once this table's

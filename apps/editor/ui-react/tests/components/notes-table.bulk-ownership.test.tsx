@@ -1,8 +1,8 @@
 import { describe, expect, test, vi } from "vitest";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent, { type UserEvent } from "@testing-library/user-event";
+import type DomainTypes from "../../src/types/domain";
 import { MemoryRouter } from "react-router-dom";
-import type { Note } from "../../src/types/domain";
 import NotesTable from "../../src/components/notes-table";
 import apiModule from "../../src/lib/api";
 import fixturesModule from "../support/fixtures";
@@ -72,7 +72,11 @@ const ROW_HEIGHT = 43,
     makeCollection({ id: 1, name: "Test" }),
     makeCollection({ id: 2, name: "Other" }),
   ],
-  note = function note(id: number, denomination: string, owned = false): Note {
+  note = function note(
+    id: number,
+    denomination: string,
+    owned = false,
+  ): DomainTypes.Note {
     return makeNote({ denomination, display_order: id, id, owned });
   },
   renderTable = function renderTable() {
@@ -239,7 +243,7 @@ vi.mock("../../src/lib/use-virtualizer", () => ({
   }),
 }));
 
-let notesDb: Note[] = [];
+let notesDb: DomainTypes.Note[] = [];
 
 class FakeResizeObserver {
   observe() {}

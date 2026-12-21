@@ -7,11 +7,11 @@
 // Resolver is a pure function over one node and stays independent of the
 // Notes table / slideshow image logic.
 
-import type { Note, ShowcaseNode } from "../types/domain";
+import type DomainTypes from "../types/domain";
 
 const firstNoteBeneath = function firstNoteBeneath(
-    node: ShowcaseNode | undefined,
-  ): Note | undefined {
+    node: DomainTypes.ShowcaseNode | undefined,
+  ): DomainTypes.Note | undefined {
     for (const child of node?.children ?? []) {
       if (child.node_type === "note" && child.note) {
         return child.note;
@@ -27,8 +27,8 @@ const firstNoteBeneath = function firstNoteBeneath(
     return undefined;
   },
   resolveGroupingCover = function resolveGroupingCover(
-    node: ShowcaseNode | undefined,
-  ): Note | undefined {
+    node: DomainTypes.ShowcaseNode | undefined,
+  ): DomainTypes.Note | undefined {
     if (node?.cover_note) {
       return node.cover_note;
     }

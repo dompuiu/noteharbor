@@ -1,4 +1,3 @@
-import type { Category, Showcase, ShowcaseNode } from "../types/domain";
 import { type RefObject, useEffect, useRef, useState } from "react";
 import showcaseScreenModule, {
   type AddMode,
@@ -6,15 +5,16 @@ import showcaseScreenModule, {
   type NameDialogBase,
   type NameDialogState,
 } from "./showcase-screen";
+import type DomainTypes from "../types/domain";
 import showcaseTreeModule from "./showcase-tree";
 
 interface UseShowcaseDialogsOptions {
-  categories: Category[];
-  nodes: ShowcaseNode[];
-  showcases: Showcase[];
+  categories: DomainTypes.Category[];
+  nodes: DomainTypes.ShowcaseNode[];
+  showcases: DomainTypes.Showcase[];
   showcaseId: number;
   sectionRef: RefObject<HTMLElement | null>;
-  onDeleteSuggestion: (category: Category) => Promise<void>;
+  onDeleteSuggestion: (category: DomainTypes.Category) => Promise<void>;
 }
 
 interface UseShowcaseDialogEffectsOptions {
@@ -26,15 +26,15 @@ interface UseShowcaseDialogEffectsOptions {
 }
 
 interface UseShowcaseDialogDerivedOptions {
-  categories: Category[];
+  categories: DomainTypes.Category[];
   duplicateSourceId: number | undefined;
   editShellId: number | undefined;
   moveTargetId: number | undefined;
   nameDialog: NameDialogState | undefined;
-  nodes: ShowcaseNode[];
+  nodes: DomainTypes.ShowcaseNode[];
   replaceNodeId: number | undefined;
   showcaseId: number;
-  showcases: Showcase[];
+  showcases: DomainTypes.Showcase[];
   siblingTrayNodeId: number | undefined;
 }
 
@@ -73,7 +73,7 @@ const { findNodeById, showcaseCardSelector } = showcaseScreenModule,
     return undefined;
   },
   resolveRenameDialog = function resolveRenameDialog(
-    node: ShowcaseNode,
+    node: DomainTypes.ShowcaseNode,
   ): NameDialogState {
     const isCategory = node.node_type === "category";
 
@@ -90,8 +90,8 @@ const { findNodeById, showcaseCardSelector } = showcaseScreenModule,
   },
   resolveNameDialogSuggestions = function resolveNameDialogSuggestions(
     nameDialog: NameDialogState | undefined,
-    availableCategories: Category[],
-  ): Category[] {
+    availableCategories: DomainTypes.Category[],
+  ): DomainTypes.Category[] {
     if (!nameDialog) {
       return [];
     }
@@ -104,9 +104,9 @@ const { findNodeById, showcaseCardSelector } = showcaseScreenModule,
     return nameDialog.suggestions ?? [];
   },
   findNodeForDialog = function findNodeForDialog(
-    nodes: ShowcaseNode[],
+    nodes: DomainTypes.ShowcaseNode[],
     id: number | undefined,
-  ): ShowcaseNode | undefined {
+  ): DomainTypes.ShowcaseNode | undefined {
     if (id == undefined) {
       return undefined;
     }
@@ -148,7 +148,7 @@ const { findNodeById, showcaseCardSelector } = showcaseScreenModule,
         setSiblingTrayNodeId(undefined);
       },
       openAdd = function openAdd(
-        parent: ShowcaseNode | undefined,
+        parent: DomainTypes.ShowcaseNode | undefined,
         afterId?: number,
         mode: AddMode = "notes",
       ) {
@@ -169,23 +169,28 @@ const { findNodeById, showcaseCardSelector } = showcaseScreenModule,
       // On its own tab, anchored after the item the menu was opened from.
       addAfter =
         (mode: AddMode) =>
-        (parent: ShowcaseNode | undefined, node?: ShowcaseNode) =>
+        (
+          parent: DomainTypes.ShowcaseNode | undefined,
+          node?: DomainTypes.ShowcaseNode,
+        ) =>
           openAdd(parent, node?.id ?? undefined, mode),
-      openRename = function openRename(node: ShowcaseNode) {
+      openRename = function openRename(node: DomainTypes.ShowcaseNode) {
         setNameDialog(resolveRenameDialog(node));
       },
-      openDuplicate = function openDuplicate(node: ShowcaseNode) {
+      openDuplicate = function openDuplicate(node: DomainTypes.ShowcaseNode) {
         duplicateReturnNodeIdRef.current = node.id;
         setDuplicateSourceId(node.id);
       },
       closeDuplicate = function closeDuplicate() {
         setDuplicateSourceId(undefined);
       },
-      openReplaceFinder = function openReplaceFinder(node: ShowcaseNode) {
+      openReplaceFinder = function openReplaceFinder(
+        node: DomainTypes.ShowcaseNode,
+      ) {
         setReplaceNodeId(node.id);
       },
       openSiblingTray = function openSiblingTray(
-        node: ShowcaseNode | undefined,
+        node: DomainTypes.ShowcaseNode | undefined,
       ) {
         if (!node || !isNoteNode(node) || !node.note) {
           return;
@@ -194,7 +199,9 @@ const { findNodeById, showcaseCardSelector } = showcaseScreenModule,
         siblingTrayReturnNodeIdRef.current = node.id;
         setSiblingTrayNodeId(node.id);
       },
-      browseAllSiblings = function browseAllSiblings(node: ShowcaseNode) {
+      browseAllSiblings = function browseAllSiblings(
+        node: DomainTypes.ShowcaseNode,
+      ) {
         // The picker takes focus, so the tray must not pull it back to the chip.
         siblingTrayReturnNodeIdRef.current = undefined;
         setSiblingTrayNodeId(undefined);

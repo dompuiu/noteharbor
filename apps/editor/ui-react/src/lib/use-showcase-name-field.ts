@@ -5,31 +5,40 @@ import {
   useRef,
   useState,
 } from "react";
-import type { Showcase } from "../types/domain";
+import type DomainTypes from "../types/domain";
 import showcaseScreenModule from "./showcase-screen";
 
 interface UseShowcaseNameFieldOptions {
-  showcase: Showcase | undefined;
+  showcase: DomainTypes.Showcase | undefined;
   showcaseName: string;
-  renameShowcase: (showcaseId: number, name: string) => Promise<Showcase>;
+  renameShowcase: (
+    showcaseId: number,
+    name: string,
+  ) => Promise<DomainTypes.Showcase>;
 }
 
 interface ApplyShowcaseRenameOptions {
   cancelRename: () => void;
   nameDraft: string;
   onDone: () => void;
-  renameShowcase: (showcaseId: number, name: string) => Promise<Showcase>;
+  renameShowcase: (
+    showcaseId: number,
+    name: string,
+  ) => Promise<DomainTypes.Showcase>;
   savingName: boolean;
   setNameDraft: (name: string) => void;
   setNameError: (message: string) => void;
   setRenamingName: (renaming: boolean) => void;
   setSavingName: (saving: boolean) => void;
-  showcase: Showcase | undefined;
+  showcase: DomainTypes.Showcase | undefined;
 }
 
 interface CommitShowcaseRenameOptions {
   onDone: () => void;
-  renameShowcase: (showcaseId: number, name: string) => Promise<Showcase>;
+  renameShowcase: (
+    showcaseId: number,
+    name: string,
+  ) => Promise<DomainTypes.Showcase>;
   setNameDraft: (name: string) => void;
   setNameError: (message: string) => void;
   setRenamingName: (renaming: boolean) => void;

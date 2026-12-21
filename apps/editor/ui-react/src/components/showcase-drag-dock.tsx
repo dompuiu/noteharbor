@@ -1,7 +1,7 @@
-import type { ShowcaseNode } from "../types/domain";
+import type DomainTypes from "../types/domain";
 
 interface ShowcaseDragDockProps {
-  displayPath: ShowcaseNode[];
+  displayPath: DomainTypes.ShowcaseNode[];
   outcomeLabel: string;
   onDropAtLevel: (levelId: number | undefined) => void;
 }

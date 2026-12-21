@@ -1,7 +1,7 @@
-import type { Note, ShowcaseNode } from "../../src/types/domain";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, test, vi } from "vitest";
 import type { ComponentProps } from "react";
+import type DomainTypes from "../../src/types/domain";
 import ShowcaseCatalogCard from "../../src/components/showcase-catalog-card";
 import fixturesModule from "../support/fixtures";
 import userEvent from "@testing-library/user-event";
@@ -21,7 +21,9 @@ const NOTE_NODE_ID = 20,
     type: "back",
     variant: "thumbnail",
   }),
-  note = function note(overrides: Partial<Note> = {}): Note {
+  note = function note(
+    overrides: Partial<DomainTypes.Note> = {},
+  ): DomainTypes.Note {
     return makeNote({
       catalog_number: "22a",
       denomination: "1 leu",
@@ -34,7 +36,10 @@ const NOTE_NODE_ID = 20,
       ...overrides,
     });
   },
-  noteNode = function noteNode(theNote: Note, id = NOTE_NODE_ID): ShowcaseNode {
+  noteNode = function noteNode(
+    theNote: DomainTypes.Note,
+    id = NOTE_NODE_ID,
+  ): DomainTypes.ShowcaseNode {
     return makeShowcaseNode({
       id,
       node_type: "note",
@@ -44,7 +49,7 @@ const NOTE_NODE_ID = 20,
       position: 1,
     });
   },
-  entryNode = function entryNode(id = ENTRY_NODE_ID): ShowcaseNode {
+  entryNode = function entryNode(id = ENTRY_NODE_ID): DomainTypes.ShowcaseNode {
     return makeShowcaseNode({
       entry: makeCatalogEntry({
         catalog_number: "22a",
@@ -373,7 +378,9 @@ describe("showcase catalog card face flip", () => {
 });
 
 describe("showcase catalog card placeholder notes", () => {
-  const unseenEntry = function unseenEntry(notes: string): ShowcaseNode {
+  const unseenEntry = function unseenEntry(
+    notes: string,
+  ): DomainTypes.ShowcaseNode {
     const node = entryNode();
 
     return {

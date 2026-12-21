@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import type { ShowcaseNode } from "../../src/types/domain";
+import type DomainTypes from "../../src/types/domain";
 import fixturesModule from "../support/fixtures";
 import showcaseTreeModule from "../../src/lib/showcase-tree";
 
@@ -54,7 +54,7 @@ const {
   UNKNOWN_SOURCE_ID = 99,
   SIBLING_COUNT = 3,
   OUT_OF_RANGE_INDEX = 99,
-  noteNode = function noteNode(id: number): ShowcaseNode {
+  noteNode = function noteNode(id: number): DomainTypes.ShowcaseNode {
     return makeShowcaseNode({
       children: [],
       id,
@@ -64,8 +64,8 @@ const {
   },
   grouping = function grouping(
     id: number,
-    children: ShowcaseNode[] = [],
-  ): ShowcaseNode {
+    children: DomainTypes.ShowcaseNode[] = [],
+  ): DomainTypes.ShowcaseNode {
     return makeShowcaseNode({
       children,
       id,
@@ -75,8 +75,8 @@ const {
   },
   category = function category(
     id: number,
-    children: ShowcaseNode[] = [],
-  ): ShowcaseNode {
+    children: DomainTypes.ShowcaseNode[] = [],
+  ): DomainTypes.ShowcaseNode {
     return makeShowcaseNode({
       children,
       id,
@@ -85,9 +85,9 @@ const {
     });
   },
   requireNode = function requireNode(
-    nodes: ShowcaseNode[],
+    nodes: DomainTypes.ShowcaseNode[],
     id: number,
-  ): ShowcaseNode {
+  ): DomainTypes.ShowcaseNode {
     const node = findNodeById(nodes, id);
 
     if (!node) {
@@ -97,7 +97,7 @@ const {
     return node;
   },
   // Category 1 > [Group 2 > note 4, note 3], category 5.
-  tree = function tree(): ShowcaseNode[] {
+  tree = function tree(): DomainTypes.ShowcaseNode[] {
     return [
       category(1, [grouping(2, [noteNode(SEEN_NOTE_ID)]), noteNode(NOTE_ID)]),
       category(TOP_CATEGORY_ID),
@@ -106,7 +106,7 @@ const {
   entryNode = function entryNode(
     id: number,
     { catalogNumber = "22a" }: { catalogNumber?: string } = {},
-  ): ShowcaseNode {
+  ): DomainTypes.ShowcaseNode {
     return makeShowcaseNode({
       children: [],
       entry: makeCatalogEntry({
@@ -119,7 +119,10 @@ const {
       node_type: "catalog_entry",
     });
   },
-  noteLeaf = function noteLeaf(id: number, owned: boolean): ShowcaseNode {
+  noteLeaf = function noteLeaf(
+    id: number,
+    owned: boolean,
+  ): DomainTypes.ShowcaseNode {
     return makeShowcaseNode({
       id,
       node_type: "note",
@@ -128,7 +131,7 @@ const {
   },
   // Category 1 > grouping 2 > shells 20 and 21; shell 22 and owned note leaf 3
   // Under category 1; category 5 > grouping 6 > shell 23, seen note leaf 4.
-  catalogTree = function catalogTree(): ShowcaseNode[] {
+  catalogTree = function catalogTree(): DomainTypes.ShowcaseNode[] {
     return [
       category(1, [
         grouping(2, [entryNode(FIRST_SHELL_ID), entryNode(SECOND_SHELL_ID)]),

@@ -5,13 +5,13 @@
 // And never have their own level, so there is nowhere to jump to
 // (presentation spec §6).
 //
-import type { ShowcaseNode } from "../types/domain";
+import type DomainTypes from "../types/domain";
 
 // `onNavigate(targetIndex)` takes the breadcrumb index of the level to open,
 // With `-1` meaning the Showcase root.
 interface ShowcaseBreadcrumbProps {
   showcaseName: string;
-  path: ShowcaseNode[];
+  path: DomainTypes.ShowcaseNode[];
   onNavigate: (targetIndex: number) => void;
 }
 
@@ -44,7 +44,7 @@ const RootBreadcrumbItem = function RootBreadcrumbItem({
   CurrentBreadcrumbItem = function CurrentBreadcrumbItem({
     node,
   }: {
-    node: ShowcaseNode;
+    node: DomainTypes.ShowcaseNode;
   }) {
     return (
       <li className="showcase-breadcrumb-item">
@@ -58,7 +58,7 @@ const RootBreadcrumbItem = function RootBreadcrumbItem({
   CategoryBreadcrumbItem = function CategoryBreadcrumbItem({
     node,
   }: {
-    node: ShowcaseNode;
+    node: DomainTypes.ShowcaseNode;
   }) {
     return (
       <li className="showcase-breadcrumb-item">
@@ -73,7 +73,7 @@ const RootBreadcrumbItem = function RootBreadcrumbItem({
     onNavigate,
   }: {
     index: number;
-    node: ShowcaseNode;
+    node: DomainTypes.ShowcaseNode;
     onNavigate: (targetIndex: number) => void;
   }) {
     return (

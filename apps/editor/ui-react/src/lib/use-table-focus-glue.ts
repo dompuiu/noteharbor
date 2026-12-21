@@ -1,10 +1,10 @@
-import type { FilterCondition, Note, SortDirection } from "../types/domain";
 import {
   type RefObject,
   useEffect,
   useEffectEvent,
   useLayoutEffect,
 } from "react";
+import type DomainTypes from "../types/domain";
 import type { PendingSlideshowLanding } from "./use-table-slideshow";
 
 interface FocusCursor {
@@ -15,7 +15,7 @@ interface UseTableFocusGlueOptions {
   allVisibleSelected: boolean;
   clearRowCursor: () => void;
   collectionId: number | undefined;
-  conditions: FilterCondition[];
+  conditions: DomainTypes.FilterCondition[];
   cursor: FocusCursor;
   deferredAnchorFocusRef: RefObject<boolean>;
   deferredRowFocusNoteIdRef: RefObject<number | undefined>;
@@ -31,7 +31,7 @@ interface UseTableFocusGlueOptions {
   lastRowFocusNoteIdRef: RefObject<number | undefined>;
   loading: boolean;
   notesCollectionIdRef: RefObject<number | undefined>;
-  orderedNotes: Note[];
+  orderedNotes: DomainTypes.Note[];
   pendingHighlightNoteIdsRef: RefObject<number[] | undefined>;
   pendingSlideshowLandingRef: RefObject<PendingSlideshowLanding | undefined>;
   resetColumnScroll: () => void;
@@ -41,7 +41,7 @@ interface UseTableFocusGlueOptions {
   selectionTabArmedRef: RefObject<boolean>;
   slideshowRouteActive: boolean;
   someVisibleSelected: boolean;
-  sortDirection: SortDirection;
+  sortDirection: DomainTypes.SortDirection;
   sortKey: string | undefined;
   tableFocusAnchorRef: RefObject<HTMLElement | null>;
   tableScrollRef: RefObject<HTMLElement | null>;
@@ -191,7 +191,7 @@ const useTableSelectionAndScrollReset =
   },
   presentHighlightIds = function presentHighlightIds(
     pendingIds: number[],
-    orderedNotes: Note[],
+    orderedNotes: DomainTypes.Note[],
   ): number[] {
     return pendingIds.filter((noteId) =>
       orderedNotes.some((note) => note.id === noteId),

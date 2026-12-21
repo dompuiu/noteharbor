@@ -1,6 +1,6 @@
 import { act, renderHook } from "@testing-library/react";
 import { describe, expect, test, vi } from "vitest";
-import type { Note } from "../../src/types/domain";
+import type DomainTypes from "../../src/types/domain";
 import type { RefObject } from "react";
 import fixturesModule from "../support/fixtures";
 import runWithSetupModule from "../support/run-with-setup";
@@ -134,7 +134,7 @@ vi.mock("../../src/lib/use-virtualizer", () => ({
     },
     setup = function setup(
       overrides: {
-        visible?: Note[];
+        visible?: DomainTypes.Note[];
         addedIds?: Set<number>;
         list?: HTMLDivElement;
       } = {},

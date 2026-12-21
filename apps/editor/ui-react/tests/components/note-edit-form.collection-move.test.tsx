@@ -2,7 +2,7 @@ import { MemoryRouter, useLocation } from "react-router-dom";
 import { describe, expect, test, vi } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent, { type UserEvent } from "@testing-library/user-event";
-import type { Note } from "../../src/types/domain";
+import type DomainTypes from "../../src/types/domain";
 import NoteEditForm from "../../src/components/note-edit-form";
 import type { SaveSuccessHandler } from "../../src/lib/note-form";
 import apiModule from "../../src/lib/api";
@@ -65,7 +65,7 @@ vi.mock("../../src/lib/collections", () => ({
       localStorage.clear();
       vi.mocked(getNote).mockResolvedValue({ note: { ...noteOne } });
       vi.mocked(getNotes).mockImplementation(async (collectionId) => {
-        let notesValue: Note[];
+        let notesValue: DomainTypes.Note[];
         if (collectionId === 1) {
           notesValue = [{ ...noteOne }];
         } else {

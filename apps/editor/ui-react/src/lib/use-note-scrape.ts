@@ -15,9 +15,9 @@ import noteScrapeModule, {
   type ScrapeSummary,
   type ScrapeSummaryReason,
 } from "./note-scrape";
-import type { JsonValue } from "../types/domain";
+import type ApiTypes from "../types/api";
+import type DomainTypes from "../types/domain";
 import type { NoteFormState } from "./note-form";
-import type { ScrapePreviewResult } from "../types/api";
 import apiModule from "./api";
 import desktopBridgeModule from "./desktop-bridge";
 import errorsModule from "./errors";
@@ -36,7 +36,7 @@ const { isCdpUnreachableError, planScrapeResult } = noteScrapeModule,
     "No fields were found on the page. If Chrome is showing a CAPTCHA or a setup screen, complete it and try Auto Populate again.",
   scrapePreviewWithTimeout = function scrapePreviewWithTimeout(
     url: string,
-  ): Promise<ScrapePreviewResult> {
+  ): Promise<ApiTypes.ScrapePreviewResult> {
     return scrapePreview(url, { timeoutMs: SCRAPE_NAVIGATION_TIMEOUT_MS });
   },
   scrapeResultReason = function scrapeResultReason(
@@ -172,7 +172,7 @@ const { isCdpUnreachableError, planScrapeResult } = noteScrapeModule,
     url: string,
     scrapeError: unknown,
     options: ScrapeRecoveryOptions,
-  ): Promise<ScrapePreviewResult | undefined> {
+  ): Promise<ApiTypes.ScrapePreviewResult | undefined> {
     if (
       !isCdpUnreachableError(scrapeError) ||
       !options.hasDesktopScrapeLauncher
@@ -198,9 +198,9 @@ const { isCdpUnreachableError, planScrapeResult } = noteScrapeModule,
   }: UseNoteScrapeOptions) {
     const [scraping, setScraping] = useState(false),
       [scrapeToast, setScrapeToast] = useState<string | undefined>(undefined),
-      [scrapeDetails, setScrapeDetails] = useState<JsonValue | undefined>(
-        undefined,
-      ),
+      [scrapeDetails, setScrapeDetails] = useState<
+        DomainTypes.JsonValue | undefined
+      >(undefined),
       [scrapeConflicts, setScrapeConflicts] = useState<ScrapeConflict[]>([]),
       [scrapeConflictSelections, setScrapeConflictSelections] = useState<
         Record<string, ConflictDecision>
@@ -459,7 +459,7 @@ const { isCdpUnreachableError, planScrapeResult } = noteScrapeModule,
         },
       scrapePage = async function scrapePage(
         url: string,
-      ): Promise<ScrapePreviewResult | undefined> {
+      ): Promise<ApiTypes.ScrapePreviewResult | undefined> {
         const browserReady = await ensureScrapeBrowserReady();
 
         if (!browserReady) {
@@ -624,7 +624,7 @@ interface ScrapeRecoveryOptions {
 
 interface ScrapePlanMetadataSetters {
   setPendingScrapedImages: (images: Record<string, string | undefined>) => void;
-  setScrapeDetails: (details: JsonValue) => void;
+  setScrapeDetails: (details: DomainTypes.JsonValue) => void;
 }
 
 interface ScrapePlanActions {

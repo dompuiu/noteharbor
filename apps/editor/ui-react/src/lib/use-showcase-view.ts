@@ -4,14 +4,14 @@ import showcaseScreenModule, {
   type CardFilterOption,
 } from "./showcase-screen";
 import { useLocation, useNavigate } from "react-router-dom";
+import type DomainTypes from "../types/domain";
 import PERCENT_SCALE from "./percent";
-import type { ShowcaseNode } from "../types/domain";
 import chooseLazy from "./choose-lazy";
 import routesModule from "./routes";
 import showcaseTreeModule from "./showcase-tree";
 
 interface UseShowcaseViewOptions {
-  nodes: ShowcaseNode[];
+  nodes: DomainTypes.ShowcaseNode[];
   loading: boolean;
   cardFilter: CardFilter;
   showcaseId: number;
@@ -29,7 +29,7 @@ const { CARD_FILTERS, findNodeById, showcaseCardSelector, showcaseMeterAria } =
   { catalogCounts, filterCatalogTree, findNodeIdPath, findNodePath } =
     showcaseTreeModule,
   resolveNavigateTargetId = function resolveNavigateTargetId(
-    nodes: ShowcaseNode[],
+    nodes: DomainTypes.ShowcaseNode[],
     urlDrillIds: number[],
     targetIndex: number,
   ): number | undefined {
@@ -62,7 +62,7 @@ const { CARD_FILTERS, findNodeById, showcaseCardSelector, showcaseMeterAria } =
     return searchQuerySuffix(params.toString());
   },
   showcaseDisplayName = function showcaseDisplayName(
-    displayNode: ShowcaseNode | undefined,
+    displayNode: DomainTypes.ShowcaseNode | undefined,
     showcaseName: string,
   ): string | undefined {
     if (displayNode) {
@@ -95,7 +95,7 @@ const { CARD_FILTERS, findNodeById, showcaseCardSelector, showcaseMeterAria } =
     activeFilter: CardFilterOption;
     announcedCount: number;
     cardFilter: CardFilter;
-    displayNode: ShowcaseNode | undefined;
+    displayNode: DomainTypes.ShowcaseNode | undefined;
     showcaseName: string;
   }): string {
     const name = showcaseDisplayName(displayNode, showcaseName),
@@ -120,21 +120,26 @@ const { CARD_FILTERS, findNodeById, showcaseCardSelector, showcaseMeterAria } =
         () => findNodeIdPath(nodes, Number(entryNode)),
         () => [],
       ),
-      currentPath: ShowcaseNode[] = findNodePath(nodes, urlDrillIds),
-      currentNode: ShowcaseNode | undefined = currentPath.at(-1) ?? undefined,
+      currentPath: DomainTypes.ShowcaseNode[] = findNodePath(
+        nodes,
+        urlDrillIds,
+      ),
+      currentNode: DomainTypes.ShowcaseNode | undefined =
+        currentPath.at(-1) ?? undefined,
       displayNode = chooseLazy(
         currentNode?.node_type === "category",
         () => undefined,
         () => currentNode,
       ),
-      displayPath: ShowcaseNode[] = chooseLazy(
+      displayPath: DomainTypes.ShowcaseNode[] = chooseLazy(
         displayNode,
         () => currentPath,
         () => [],
       ),
-      displayChildren: ShowcaseNode[] = displayNode?.children ?? nodes,
+      displayChildren: DomainTypes.ShowcaseNode[] =
+        displayNode?.children ?? nodes,
       filterActive = cardFilter !== "all",
-      filteredDisplayChildren: ShowcaseNode[] = chooseLazy(
+      filteredDisplayChildren: DomainTypes.ShowcaseNode[] = chooseLazy(
         filterActive,
         () => filterCatalogTree(displayChildren, cardFilter),
         () => displayChildren,
@@ -165,7 +170,7 @@ const { CARD_FILTERS, findNodeById, showcaseCardSelector, showcaseMeterAria } =
       // Card to refocus after a drill or a level jump.
       restoreFocusNodeIdRef = useRef<number | undefined>(undefined),
       drillKey = urlDrillIds.join("/"),
-      openNode = function openNode(node: ShowcaseNode | undefined) {
+      openNode = function openNode(node: DomainTypes.ShowcaseNode | undefined) {
         if (!node || node.node_type === "category") {
           return;
         }

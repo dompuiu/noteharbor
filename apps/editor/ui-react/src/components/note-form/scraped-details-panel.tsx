@@ -1,9 +1,9 @@
-import type { JsonValue } from "../../types/domain";
+import type DomainTypes from "../../types/domain";
 import noteFormModule from "../../lib/note-form";
 import textValue from "../../lib/text";
 
 interface ScrapedDetailsPanelProps {
-  scrapeDetails: JsonValue | undefined;
+  scrapeDetails: DomainTypes.JsonValue | undefined;
 }
 
 const { jsonObjectEntries } = noteFormModule,
@@ -12,7 +12,7 @@ const { jsonObjectEntries } = noteFormModule,
     value,
   }: {
     detailKey: string;
-    value: JsonValue;
+    value: DomainTypes.JsonValue;
   }) {
     let content;
     if (detailKey === "source_url" && typeof value === "string") {

@@ -1,4 +1,4 @@
-import type { Collection, Note } from "../types/domain";
+import type DomainTypes from "../types/domain";
 import type { MouseEvent as ReactMouseEvent } from "react";
 import showcaseImagesModule from "../lib/showcase-images";
 import showcaseNoteLabelsModule from "../lib/showcase-note-labels";
@@ -11,21 +11,24 @@ interface NoteImage {
 }
 
 interface TrayNoteCardProps {
-  collections: Collection[];
+  collections: DomainTypes.Collection[];
   current?: boolean;
   inShowcase?: boolean;
-  note: Note;
+  note: DomainTypes.Note;
   onOpenPhoto?: (
     trigger: HTMLElement | undefined,
     image: NoteImage | undefined,
   ) => void;
-  onSelect?: (note: Note, event: ReactMouseEvent<HTMLButtonElement>) => void;
+  onSelect?: (
+    note: DomainTypes.Note,
+    event: ReactMouseEvent<HTMLButtonElement>,
+  ) => void;
   selected?: boolean;
 }
 
 interface TrayBodyProps {
-  collections: Collection[];
-  note: Note;
+  collections: DomainTypes.Collection[];
+  note: DomainTypes.Note;
   ownership: string;
   selection: string;
   tags: string[];
@@ -36,7 +39,10 @@ interface TraySelectAreaProps {
   current: boolean;
   inShowcase: boolean;
   label: string;
-  onSelect?: (note: Note, event: ReactMouseEvent<HTMLButtonElement>) => void;
+  onSelect?: (
+    note: DomainTypes.Note,
+    event: ReactMouseEvent<HTMLButtonElement>,
+  ) => void;
   selected: boolean;
 }
 
@@ -45,14 +51,14 @@ const { firstAvailableNoteImage } = showcaseImagesModule,
   text = function text(value: unknown) {
     return textValue(value ?? "").trim();
   },
-  gradeLabel = function gradeLabel(note: Note | undefined) {
+  gradeLabel = function gradeLabel(note: DomainTypes.Note | undefined) {
     const grade = text(note?.grade),
       company = text(note?.grading_company);
 
     return [grade, company].filter(Boolean).join(" ") || "No grade";
   },
-  tagNames = function tagNames(note: Note | undefined): string[] {
-    let value: Note["tags"];
+  tagNames = function tagNames(note: DomainTypes.Note | undefined): string[] {
+    let value: DomainTypes.Note["tags"];
     if (Array.isArray(note?.tags)) {
       value = note.tags;
     } else {
@@ -67,7 +73,7 @@ const { firstAvailableNoteImage } = showcaseImagesModule,
       })
       .filter((tag): tag is string => Boolean(tag));
   },
-  ownershipLabel = function ownershipLabel(note: Note): string {
+  ownershipLabel = function ownershipLabel(note: DomainTypes.Note): string {
     if (note.owned) {
       return "Owned";
     }
@@ -237,11 +243,11 @@ const { firstAvailableNoteImage } = showcaseImagesModule,
       </button>
     );
   },
-  noteLabel = function noteLabel(note: Note | undefined) {
+  noteLabel = function noteLabel(note: DomainTypes.Note | undefined) {
     return showcaseNoteTitleParts(note).join(" · ") || "Untitled note";
   },
   collectionName = function collectionName(
-    collections: Collection[] | undefined,
+    collections: DomainTypes.Collection[] | undefined,
     id: number | undefined,
   ) {
     return (

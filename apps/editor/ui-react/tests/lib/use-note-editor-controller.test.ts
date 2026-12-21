@@ -1,7 +1,7 @@
 import { act, renderHook } from "@testing-library/react";
 import { describe, expect, test, vi } from "vitest";
 import tableRouteModule, { type TableRoute } from "../../src/lib/table-route";
-import type { Note } from "../../src/types/domain";
+import type DomainTypes from "../../src/types/domain";
 import fixturesModule from "../support/fixtures";
 import runWithSetupModule from "../support/run-with-setup";
 import useNoteEditorController from "../../src/lib/use-note-editor-controller";
@@ -66,8 +66,8 @@ const OUT_OF_RANGE_EDITOR_POSITION = 99,
     result,
   }: {
     collection: ReturnType<typeof makeCollection> | undefined;
-    note: Note;
-    reordered: Note[] | undefined;
+    note: DomainTypes.Note;
+    reordered: DomainTypes.Note[] | undefined;
     result: EditorTestSetup["result"];
   }) {
     act(() => {
@@ -90,11 +90,11 @@ const OUT_OF_RANGE_EDITOR_POSITION = 99,
   },
   expectAppendedNotes = function expectAppendedNotes(
     options: EditorTestSetup["options"],
-    reordered: Note,
+    reordered: DomainTypes.Note,
   ) {
     const appendNotes = options.setNotes.mock.calls.at(-1)?.[0] as (
-      notes: Note[],
-    ) => Note[];
+      notes: DomainTypes.Note[],
+    ) => DomainTypes.Note[];
 
     expect(appendNotes([makeNote({ id: 9 })])).toStrictEqual([
       makeNote({ id: 9 }),

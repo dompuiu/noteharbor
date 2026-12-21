@@ -1,8 +1,8 @@
 import { describe, expect, test, vi } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent, { type UserEvent } from "@testing-library/user-event";
+import type DomainTypes from "../../src/types/domain";
 import { MemoryRouter } from "react-router-dom";
-import type { Note } from "../../src/types/domain";
 import NoteEditForm from "../../src/components/note-edit-form";
 import type { SaveSuccessHandler } from "../../src/lib/note-form";
 import apiModule from "../../src/lib/api";
@@ -40,7 +40,7 @@ vi.mock("../../src/lib/collections", () => ({
 
 const CARET_POSITION = 3,
   CARET_POSITION_AFTER_RIGHT = CARET_POSITION + 1,
-  notePayload = function notePayload(): Note {
+  notePayload = function notePayload(): DomainTypes.Note {
     return makeNote({ denomination: "TWOTEST", id: 2 });
   },
   renderLoadedForm = async function renderLoadedForm(props = {}) {

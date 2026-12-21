@@ -1,7 +1,7 @@
 import { MemoryRouter, useLocation } from "react-router-dom";
-import type { Note, ShowcaseNode } from "../../src/types/domain";
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { describe, expect, test, vi } from "vitest";
+import type DomainTypes from "../../src/types/domain";
 import type { ReactNode } from "react";
 import fixturesModule from "../support/fixtures";
 import runWithSetupModule from "../support/run-with-setup";
@@ -31,7 +31,7 @@ vi.mock("../../src/lib/api", () => ({ default: api }));
       overrides = {},
     }: {
       hash?: string;
-      nodes?: ShowcaseNode[];
+      nodes?: DomainTypes.ShowcaseNode[];
       overrides?: Record<string, unknown>;
     } = {}) {
       const section = document.createElement("section");
@@ -109,7 +109,7 @@ vi.mock("../../src/lib/api", () => ({ default: api }));
     },
     callHandleNoteSaved = async function callHandleNoteSaved(
       result: ReturnType<typeof setup>["result"],
-      saved: Note,
+      saved: DomainTypes.Note,
       intent: "return" | "stay",
     ): Promise<void> {
       await act(async () => {
@@ -206,7 +206,7 @@ vi.mock("../../src/lib/api", () => ({ default: api }));
 
       await runWithSetupModule(setupTest, async () => {
         const { result, options, toastShow } = setup(),
-          saved: Note = makeNote({ id: 30 });
+          saved: DomainTypes.Note = makeNote({ id: 30 });
 
         await callHandleNoteSaved(result, saved, "stay");
 

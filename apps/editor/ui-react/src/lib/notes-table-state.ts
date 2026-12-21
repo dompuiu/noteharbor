@@ -1,4 +1,4 @@
-import type { SortDirection, VisibleTableState } from "../types/domain";
+import type DomainTypes from "../types/domain";
 import tableColumnsModule from "./table-columns";
 import tableViewStateModule from "./table-view-state";
 
@@ -78,7 +78,7 @@ const {
   },
   parseStoredSortDirection = function parseStoredSortDirection(
     value: unknown,
-  ): SortDirection {
+  ): DomainTypes.SortDirection {
     if (value === "desc") {
       return "desc";
     }
@@ -86,7 +86,7 @@ const {
   },
   readTableState = function readTableState(
     collectionId: number,
-  ): VisibleTableState | undefined {
+  ): DomainTypes.VisibleTableState | undefined {
     const parsedValue = readStoredTableState(
       tableStateStorageKey(collectionId),
     );
@@ -132,13 +132,14 @@ const {
   defaultVisibleColumnKeys = function defaultVisibleColumnKeys(): string[] {
     return defaultVisibleColumnKeysFor(tableColumns);
   },
-  defaultTableState = function defaultTableState(): VisibleTableState {
-    return {
-      sortDirection: "asc",
-      sortKey: defaultSortKey,
-      visibleColumnKeys: defaultVisibleColumnKeys(),
-    };
-  },
+  defaultTableState =
+    function defaultTableState(): DomainTypes.VisibleTableState {
+      return {
+        sortDirection: "asc",
+        sortKey: defaultSortKey,
+        visibleColumnKeys: defaultVisibleColumnKeys(),
+      };
+    },
   // Hiding is only a choice for field columns; at least one of them must stay
   // Visible so the table is never reduced to identity columns alone.
   keepsADataColumn = function keepsADataColumn(
@@ -148,7 +149,7 @@ const {
   },
   loadTableState = function loadTableState(
     collectionId: number,
-  ): VisibleTableState {
+  ): DomainTypes.VisibleTableState {
     if (
       !isPersistableCollectionId(collectionId) ||
       typeof window === "undefined"
@@ -166,7 +167,7 @@ const {
   },
   saveTableState = function saveTableState(
     collectionId: number,
-    tableState: VisibleTableState,
+    tableState: DomainTypes.VisibleTableState,
   ): void {
     if (
       !isPersistableCollectionId(collectionId) ||

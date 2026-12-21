@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import type { TableColumn } from "../../src/types/domain";
+import type DomainTypes from "../../src/types/domain";
 import fixturesModule from "../support/fixtures";
 import tableColumnsModule from "../../src/lib/table-columns";
 
@@ -41,7 +41,7 @@ const {
   TAGS_WEIGHT = 180,
   RENDERED_SELECTION_WIDTH = 50,
   RENDERED_THUMBNAIL_WIDTH = 60,
-  column = function column(key: string): TableColumn {
+  column = function column(key: string): DomainTypes.TableColumn {
     const found = getTableColumn(key);
 
     if (!found) {

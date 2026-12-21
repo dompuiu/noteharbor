@@ -1,10 +1,3 @@
-import type {
-  ActionsMenuHandle,
-  DragRowHandlers,
-  DropPlacement,
-  NoteRowModel,
-  RowHandlers,
-} from "../types/table-view";
 import {
   Fragment,
   type MouseEvent as ReactMouseEvent,
@@ -12,8 +5,9 @@ import {
   memo,
   useState,
 } from "react";
-import type { Note, TableColumn } from "../types/domain";
 import ActionsMenu from "./actions-menu";
+import type DomainTypes from "../types/domain";
+import type TableViewTypes from "../types/table-view";
 import TagsCell from "./tags-cell";
 import noteRowModelModule from "../lib/note-row-model";
 import tableCellsModule from "../lib/table-cells";
@@ -71,17 +65,17 @@ interface NoteRowProps {
   canMoveDown: boolean;
   canMoveUp: boolean;
   canReorder: boolean;
-  columns: TableColumn[];
-  dropPlacement: DropPlacement | undefined;
+  columns: DomainTypes.TableColumn[];
+  dropPlacement: TableViewTypes.DropPlacement | undefined;
   findMarks: Record<string, string[]> | undefined;
-  handlers: RowHandlers & DragRowHandlers;
+  handlers: TableViewTypes.RowHandlers & TableViewTypes.DragRowHandlers;
   index: number;
   isActive: boolean;
   isDragging: boolean;
   isFindCurrent: boolean;
   isSelected: boolean;
-  model: NoteRowModel;
-  note: Note;
+  model: TableViewTypes.NoteRowModel;
+  note: DomainTypes.Note;
   reorderRail: boolean;
   showGutter: boolean;
   totalColumnCount: number;
@@ -223,7 +217,9 @@ const { gradeTier, noteField } = tableColumnsModule,
       thumbWrapRef = function thumbWrapRef(element: HTMLSpanElement | null) {
         handlers.onThumbElement(note.id, element);
       },
-      actionsRef = function actionsRef(instance: ActionsMenuHandle | null) {
+      actionsRef = function actionsRef(
+        instance: TableViewTypes.ActionsMenuHandle | null,
+      ) {
         handlers.onActionsRef(note.id, instance);
       },
       // Filter and find marks share one cell treatment: a term found by either
@@ -232,10 +228,14 @@ const { gradeTier, noteField } = tableColumnsModule,
       rowMarks = mergeRowMarks(findMarks, model.marks),
       // The row model already carries every cell's class, pinned offset and
       // Derived content; the row only spreads it onto the <td>.
-      cellAttributes = function cellAttributes(column: TableColumn) {
+      cellAttributes = function cellAttributes(
+        column: DomainTypes.TableColumn,
+      ) {
         return model.cells.get(column.key) ?? {};
       },
-      renderReorderCell = function renderReorderCell(column: TableColumn) {
+      renderReorderCell = function renderReorderCell(
+        column: DomainTypes.TableColumn,
+      ) {
         return (
           <td
             {...cellAttributes(column)}
@@ -259,7 +259,9 @@ const { gradeTier, noteField } = tableColumnsModule,
           </td>
         );
       },
-      renderSelectionCell = function renderSelectionCell(column: TableColumn) {
+      renderSelectionCell = function renderSelectionCell(
+        column: DomainTypes.TableColumn,
+      ) {
         // The 44px cell toggles its row's selection; a pointer on the box itself
         // Lands on the input's own change. See the stylesheet for the geometry.
         const handleClick = function handleClick(
@@ -283,7 +285,9 @@ const { gradeTier, noteField } = tableColumnsModule,
           </td>
         );
       },
-      renderOrderCell = function renderOrderCell(column: TableColumn) {
+      renderOrderCell = function renderOrderCell(
+        column: DomainTypes.TableColumn,
+      ) {
         let orderTitle;
         if (note.display_order == undefined) {
           orderTitle = undefined;
@@ -297,7 +301,9 @@ const { gradeTier, noteField } = tableColumnsModule,
           </td>
         );
       },
-      renderThumbnailCell = function renderThumbnailCell(column: TableColumn) {
+      renderThumbnailCell = function renderThumbnailCell(
+        column: DomainTypes.TableColumn,
+      ) {
         let content;
         if (model.frontThumb && !thumbFailed) {
           content = (
@@ -328,7 +334,9 @@ const { gradeTier, noteField } = tableColumnsModule,
         }
         return <td {...cellAttributes(column)}>{content}</td>;
       },
-      renderTagsDataCell = function renderTagsDataCell(column: TableColumn) {
+      renderTagsDataCell = function renderTagsDataCell(
+        column: DomainTypes.TableColumn,
+      ) {
         return (
           <td {...cellAttributes(column)}>
             <TagsCell
@@ -339,7 +347,9 @@ const { gradeTier, noteField } = tableColumnsModule,
           </td>
         );
       },
-      renderGradeDataCell = function renderGradeDataCell(column: TableColumn) {
+      renderGradeDataCell = function renderGradeDataCell(
+        column: DomainTypes.TableColumn,
+      ) {
         // Grade is the first attribute a collector compares across a row, and
         // The one the catalogue is bought and sold on. It reads as a value, not
         // As more body text: tabular figures so columns of grades line up, and
@@ -367,7 +377,7 @@ const { gradeTier, noteField } = tableColumnsModule,
         }
       },
       renderDenominationDataCell = function renderDenominationDataCell(
-        column: TableColumn,
+        column: DomainTypes.TableColumn,
         title: string | undefined,
         empty: boolean,
       ) {
@@ -400,7 +410,7 @@ const { gradeTier, noteField } = tableColumnsModule,
         );
       },
       renderPlainDataCell = function renderPlainDataCell(
-        column: TableColumn,
+        column: DomainTypes.TableColumn,
         title: string | undefined,
         content: ReactNode,
       ) {
@@ -410,7 +420,9 @@ const { gradeTier, noteField } = tableColumnsModule,
           </td>
         );
       },
-      renderDataCell = function renderDataCell(column: TableColumn) {
+      renderDataCell = function renderDataCell(
+        column: DomainTypes.TableColumn,
+      ) {
         // The cell clips to one line (see the stylesheet), so a long value cannot
         // Grow the row past the virtualizer's fixed height. The title carries the
         // Whole value to a pointer; an empty field gets no tooltip.
@@ -436,7 +448,9 @@ const { gradeTier, noteField } = tableColumnsModule,
           resolvePlainDataContent(value, empty, rowMarks[column.key]),
         );
       },
-      renderActionsCell = function renderActionsCell(column: TableColumn) {
+      renderActionsCell = function renderActionsCell(
+        column: DomainTypes.TableColumn,
+      ) {
         const items: ActionsMenuItem[] = [
           {
             icon: "open",
@@ -529,7 +543,7 @@ const { gradeTier, noteField } = tableColumnsModule,
           </td>
         );
       },
-      renderCell = function renderCell(column: TableColumn) {
+      renderCell = function renderCell(column: DomainTypes.TableColumn) {
         switch (column.kind) {
           case "reorder": {
             return renderReorderCell(column);

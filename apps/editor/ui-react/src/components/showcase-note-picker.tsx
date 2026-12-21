@@ -8,15 +8,9 @@ import {
   useState,
 } from "react";
 
-import type {
-  Collection,
-  FilterCondition,
-  Note,
-  ShowcaseNode,
-  SortDirection,
-} from "../types/domain";
 import TableFilterBar, { type TableFilterBarHandle } from "./table-filter-bar";
 import CloseIcon from "./close-icon";
+import type DomainTypes from "../types/domain";
 import ModalBackdrop from "./modal-backdrop";
 import ShowcaseNotePickerActions from "./showcase-note-picker-actions";
 import ShowcaseNotePickerHeader from "./showcase-note-picker-header";
@@ -72,14 +66,18 @@ import useShowcasePickerSelection from "../lib/use-showcase-picker-selection";
 // Three out.
 
 interface ShowcaseNotePickerProps {
-  node: ShowcaseNode | undefined;
-  collections?: Collection[];
+  node: DomainTypes.ShowcaseNode | undefined;
+  collections?: DomainTypes.Collection[];
   embedded?: boolean;
   excludeNoteIds?: number[];
   mode?: string;
   notice?: string;
   singleSelect?: boolean;
-  onAdd: (ids: number[], notes: Note[], mode: string) => Promise<void> | void;
+  onAdd: (
+    ids: number[],
+    notes: DomainTypes.Note[],
+    mode: string,
+  ) => Promise<void> | void;
   onClose: () => void;
   onModeChange?: (mode: string) => void;
 }
@@ -88,11 +86,11 @@ interface ShowcasePickerBodyProps {
   add: (closeAfter: boolean) => Promise<void>;
   addError: string;
   addedIds: Set<number>;
-  availableNotes: Note[];
+  availableNotes: DomainTypes.Note[];
   busy: boolean;
   catalogFinder: boolean;
   catalogRule: string;
-  conditions: FilterCondition[];
+  conditions: DomainTypes.FilterCondition[];
   embedded: boolean;
   filterBarRef: RefObject<TableFilterBarHandle | null>;
   list: ReturnType<typeof useShowcasePickerList>;
@@ -101,18 +99,18 @@ interface ShowcasePickerBodyProps {
   loading: boolean;
   mode: string;
   notice: string;
-  notes: Note[];
+  notes: DomainTypes.Note[];
   onClose: () => void;
   onModeChange: ((mode: string) => void) | undefined;
   resolvedSortDirection: "asc" | "desc";
   selectAllRef: RefObject<HTMLInputElement | null>;
   selection: ReturnType<typeof useShowcasePickerSelection>;
-  setConditions: Dispatch<SetStateAction<FilterCondition[]>>;
+  setConditions: Dispatch<SetStateAction<DomainTypes.FilterCondition[]>>;
   singleSelect: boolean;
   sortKey: string;
   tagNames: string[];
   toggleSort: (key: string) => void;
-  visible: Note[];
+  visible: DomainTypes.Note[];
 }
 
 interface ShowcasePickerFrameProps {
@@ -194,7 +192,7 @@ const { applyPickerView, defaultPickerSortKey, pickerColumns } =
   },
   pickerCatalogRule = function pickerCatalogRule(
     mode: string,
-    conditions: FilterCondition[],
+    conditions: DomainTypes.FilterCondition[],
   ): string {
     if (mode === "catalog") {
       return "A note joins the entry with the same catalog value in this block; a note without one is skipped.";
@@ -205,7 +203,7 @@ const { applyPickerView, defaultPickerSortKey, pickerColumns } =
     return "";
   },
   pickerSortDirection = function pickerSortDirection(
-    sortDirection: SortDirection,
+    sortDirection: DomainTypes.SortDirection,
   ): "asc" | "desc" {
     if (sortDirection === "desc") {
       return "desc";
@@ -437,9 +435,12 @@ const { applyPickerView, defaultPickerSortKey, pickerColumns } =
     onClose,
     onModeChange,
   }: ShowcaseNotePickerProps) {
-    const [conditions, setConditions] = useState<FilterCondition[]>([]),
+    const [conditions, setConditions] = useState<DomainTypes.FilterCondition[]>(
+        [],
+      ),
       [sortKey, setSortKey] = useState(defaultPickerSortKey),
-      [sortDirection, setSortDirection] = useState<SortDirection>("asc"),
+      [sortDirection, setSortDirection] =
+        useState<DomainTypes.SortDirection>("asc"),
       [busy, setBusy] = useState(false),
       [addError, setAddError] = useState(""),
       filterBarRef = useRef<TableFilterBarHandle | null>(null),
@@ -451,7 +452,7 @@ const { applyPickerView, defaultPickerSortKey, pickerColumns } =
         data: notes,
         loading,
         error: loadError,
-      } = useAsyncResource<Note[]>(
+      } = useAsyncResource<DomainTypes.Note[]>(
         () => {
           if (collections.length > 0) {
             return getAllNotes(collections, showcasePickerFields).then(
@@ -486,7 +487,7 @@ const { applyPickerView, defaultPickerSortKey, pickerColumns } =
     {
       const excludedIds = new Set(excludeNoteIds);
       {
-        const availableNotes: Note[] = notes.filter(
+        const availableNotes: DomainTypes.Note[] = notes.filter(
             (note) => !excludedIds.has(note.id),
           ),
           // Tag names offered as suggestions by the filter bar. The picker only
@@ -501,7 +502,7 @@ const { applyPickerView, defaultPickerSortKey, pickerColumns } =
         // The picker's default collection order once a field is chosen. Owned-first
         // Stays a default-order affordance, not a competing sort.
         {
-          const visible: Note[] = applyPickerView(availableNotes, {
+          const visible: DomainTypes.Note[] = applyPickerView(availableNotes, {
               conditions,
               ownedFirst: catalogFinder,
               sortDirection,

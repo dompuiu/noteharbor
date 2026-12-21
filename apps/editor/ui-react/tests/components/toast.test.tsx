@@ -1,6 +1,6 @@
 import { act, render, screen } from "@testing-library/react";
 import { describe, expect, test, vi } from "vitest";
-import type { ToastHandle } from "../../src/types/ui";
+import type UiTypes from "../../src/types/ui";
 import { createRef } from "react";
 import toastModule from "../../src/components/toast";
 import userEvent from "@testing-library/user-event";
@@ -11,7 +11,7 @@ var { TOAST_DURATION_MS, Toast, ToastHost, ToastProvider, useToastHost } =
 const ONE_SECOND_MS = 1000,
   setupTimedToastHost = function setupTimedToastHost() {
     vi.useFakeTimers();
-    const toastRef = createRef<ToastHandle>();
+    const toastRef = createRef<UiTypes.ToastHandle>();
     render(<ToastHost toastRef={toastRef} />);
     return toastRef;
   },
@@ -50,7 +50,7 @@ describe("toast host", () => {
     expect.hasAssertions();
 
     vi.useFakeTimers();
-    const toastRef = createRef<ToastHandle>();
+    const toastRef = createRef<UiTypes.ToastHandle>();
     render(<ToastHost toastRef={toastRef} />);
 
     act(() => {

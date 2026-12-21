@@ -1,9 +1,3 @@
-import type {
-  DragState,
-  DropPlacement,
-  NoteRowModel,
-  RowHandlers,
-} from "../types/table-view";
 import {
   type HTMLAttributes,
   type MouseEvent as ReactMouseEvent,
@@ -14,9 +8,10 @@ import {
   type UIEventHandler,
   useId,
 } from "react";
-import type { Note, SortDirection, TableColumn } from "../types/domain";
+import type DomainTypes from "../types/domain";
 import TableRows from "./table-rows";
 import TableScrollbar from "./table-scrollbar";
+import type TableViewTypes from "../types/table-view";
 
 interface TableSurfaceProps {
   activeNoteId: number | undefined;
@@ -28,8 +23,8 @@ interface TableSurfaceProps {
   canMove: boolean;
   canReorder: boolean;
   columnWidths: Record<string, number>;
-  columns: TableColumn[];
-  dragStateRef: RefObject<DragState>;
+  columns: DomainTypes.TableColumn[];
+  dragStateRef: RefObject<TableViewTypes.DragState>;
   emptyContent: ReactNode;
   emptyView: boolean;
   findBar?: ReactNode;
@@ -38,16 +33,16 @@ interface TableSurfaceProps {
     get: (noteId: number) => Record<string, string[]> | undefined;
   };
   gutterWidth: number;
-  handlers: RowHandlers;
+  handlers: TableViewTypes.RowHandlers;
   loading: boolean;
-  notes: Note[];
+  notes: DomainTypes.Note[];
   onFirstRow: () => void;
   onLastRow: () => void;
   onPage: (direction: number) => void;
   onReorder: (
     draggedNoteId: number | undefined,
     targetNoteId: number,
-    placement: DropPlacement,
+    placement: TableViewTypes.DropPlacement,
   ) => void | Promise<void>;
   onScroll: UIEventHandler<HTMLDivElement>;
   onVisibleChange: (visible: boolean) => void;
@@ -55,16 +50,18 @@ interface TableSurfaceProps {
   rowCount: number;
   rowElementFor: (noteId: number) => HTMLTableRowElement | undefined;
   rowHeight: number;
-  rowModelsByNoteId: { get: (noteId: number) => NoteRowModel | undefined };
+  rowModelsByNoteId: {
+    get: (noteId: number) => TableViewTypes.NoteRowModel | undefined;
+  };
   scrollHandlers: HTMLAttributes<HTMLDivElement>;
   scrollRef: RefObject<HTMLDivElement | null>;
   selectAllRef?: Ref<HTMLInputElement>;
   selectedIdSet: { has: (noteId: number) => boolean };
   showGutter: boolean;
-  sortDirection: SortDirection;
+  sortDirection: DomainTypes.SortDirection;
   sortKey: string | undefined;
   tableCellAttributes: (
-    column: TableColumn,
+    column: DomainTypes.TableColumn,
   ) => ThHTMLAttributes<HTMLTableCellElement>;
   toggleAllVisible: () => void;
   toggleSort: (key: string) => void;
@@ -77,14 +74,14 @@ interface TableHeaderContext {
   allVisibleSelected: boolean;
   handleSelectAllClick: (event: ReactMouseEvent<HTMLTableCellElement>) => void;
   selectAllRef: Ref<HTMLInputElement> | undefined;
-  sortDirection: SortDirection;
+  sortDirection: DomainTypes.SortDirection;
   sortKey: string | undefined;
   toggleAllVisible: () => void;
   toggleSort: (key: string) => void;
 }
 
 interface TableHeaderProps {
-  columns: TableColumn[];
+  columns: DomainTypes.TableColumn[];
   headerContext: TableHeaderContext;
   showGutter: boolean;
   tableCellAttributes: TableSurfaceProps["tableCellAttributes"];
@@ -141,7 +138,7 @@ const tableViewportRole = function tableViewportRole(
   },
   sortAriaValue = function sortAriaValue(
     isSorted: boolean,
-    sortDirection: SortDirection,
+    sortDirection: DomainTypes.SortDirection,
   ): "ascending" | "descending" | "none" {
     if (!isSorted) {
       return "none";
@@ -161,7 +158,7 @@ const tableViewportRole = function tableViewportRole(
     return "";
   },
   plainHeaderAriaLabel = function plainHeaderAriaLabel(
-    column: TableColumn,
+    column: DomainTypes.TableColumn,
   ): string | undefined {
     if (column.kind === "actions") {
       return column.label;
@@ -169,13 +166,13 @@ const tableViewportRole = function tableViewportRole(
     return undefined;
   },
   renderReorderHeaderCell = function renderReorderHeaderCell(
-    column: TableColumn,
+    column: DomainTypes.TableColumn,
     tableCellAttributes: TableSurfaceProps["tableCellAttributes"],
   ): ReactNode {
     return <th key={column.key} scope="col" {...tableCellAttributes(column)} />;
   },
   renderSelectionHeaderCell = function renderSelectionHeaderCell(
-    column: TableColumn,
+    column: DomainTypes.TableColumn,
     tableCellAttributes: TableSurfaceProps["tableCellAttributes"],
     context: TableHeaderContext,
   ): ReactNode {
@@ -197,7 +194,7 @@ const tableViewportRole = function tableViewportRole(
     );
   },
   renderPlainHeaderCell = function renderPlainHeaderCell(
-    column: TableColumn,
+    column: DomainTypes.TableColumn,
     tableCellAttributes: TableSurfaceProps["tableCellAttributes"],
   ): ReactNode {
     const isActions = column.kind === "actions",
@@ -234,7 +231,7 @@ const tableViewportRole = function tableViewportRole(
     );
   },
   renderSortableHeaderCell = function renderSortableHeaderCell(
-    column: TableColumn,
+    column: DomainTypes.TableColumn,
     tableCellAttributes: TableSurfaceProps["tableCellAttributes"],
     context: TableHeaderContext,
   ): ReactNode {
@@ -264,7 +261,7 @@ const tableViewportRole = function tableViewportRole(
     );
   },
   renderColumnHeaderCell = function renderColumnHeaderCell(
-    column: TableColumn,
+    column: DomainTypes.TableColumn,
     tableCellAttributes: TableSurfaceProps["tableCellAttributes"],
     context: TableHeaderContext,
   ): ReactNode {
@@ -308,7 +305,7 @@ const tableViewportRole = function tableViewportRole(
     showGutter,
   }: {
     columnWidths: Record<string, number>;
-    columns: TableColumn[];
+    columns: DomainTypes.TableColumn[];
     gutterWidth: number;
     showGutter: boolean;
   }) {

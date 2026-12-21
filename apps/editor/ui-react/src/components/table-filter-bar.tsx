@@ -12,13 +12,9 @@ import {
   useRef,
   useState,
 } from "react";
-import type {
-  FilterCondition,
-  FilterField,
-  TableColumn,
-} from "../types/domain";
 import AnchoredPopover from "./anchored-popover";
 import ChipRemoveButton from "./chip-remove-button";
+import type DomainTypes from "../types/domain";
 import FilterFieldMenu from "./filter-field-menu";
 import TagSuggestionsToggle from "./tag-suggestions-toggle";
 import chooseLazy from "../lib/choose-lazy";
@@ -38,7 +34,7 @@ interface TagSuggestionPosition {
 }
 
 interface UseFilterBarStateOptions {
-  defaultField: FilterField;
+  defaultField: DomainTypes.FilterField;
   tagNames: string[];
 }
 
@@ -54,7 +50,7 @@ interface UseFilterBarTagStateOptions {
 
 interface UseFilterBarChipUnitsOptions {
   chipUnits: FilterChipUnit[] | undefined;
-  conditions: FilterCondition[];
+  conditions: DomainTypes.FilterCondition[];
 }
 
 interface UseFilterBarChipPlanOptions {
@@ -63,15 +59,15 @@ interface UseFilterBarChipPlanOptions {
 }
 
 interface FilterBarEffectsOptions {
-  defaultField: FilterField;
+  defaultField: DomainTypes.FilterField;
   ref: ForwardedRef<TableFilterBarHandle>;
   state: FilterBarState;
   tagListVisible: boolean;
 }
 
 interface GuardVisibleFilterFieldOptions {
-  defaultField: FilterField;
-  searchColumns: readonly TableColumn[];
+  defaultField: DomainTypes.FilterField;
+  searchColumns: readonly DomainTypes.TableColumn[];
   state: FilterBarState;
 }
 
@@ -104,17 +100,17 @@ interface FilterChipUnitViewProps {
   onChangeDraft: (value: string) => void;
   onCommitEdit: () => void;
   onRemove: (id: string) => void;
-  onStartEdit: (condition: FilterCondition) => void;
+  onStartEdit: (condition: DomainTypes.FilterCondition) => void;
 }
 
 interface FilterChipLeadProps {
-  field: FilterField;
+  field: DomainTypes.FilterField;
   index: number;
 }
 
 interface FilterChipEditInputProps {
   conditionDraft: string;
-  field: FilterField;
+  field: DomainTypes.FilterField;
   filterInputId: string;
   onCancelEdit: () => void;
   onChangeDraft: (value: string) => void;
@@ -122,10 +118,10 @@ interface FilterChipEditInputProps {
 }
 
 interface FilterChipDisplayProps {
-  condition: FilterCondition;
-  field: FilterField;
+  condition: DomainTypes.FilterCondition;
+  field: DomainTypes.FilterField;
   onRemove: (id: string) => void;
-  onStartEdit: (condition: FilterCondition) => void;
+  onStartEdit: (condition: DomainTypes.FilterCondition) => void;
 }
 
 interface ModeView {
@@ -258,7 +254,7 @@ const { HighlightMatch, rankTagSuggestions } = tagsFieldModule,
     return "";
   },
   resolveAriaAutocomplete = function resolveAriaAutocomplete(
-    filterField: FilterField,
+    filterField: DomainTypes.FilterField,
   ): "list" | undefined {
     if (filterField === tagsColumnKey) {
       return "list";
@@ -266,7 +262,7 @@ const { HighlightMatch, rankTagSuggestions } = tagsFieldModule,
     return undefined;
   },
   resolveInputBlur = function resolveInputBlur(
-    filterField: FilterField,
+    filterField: DomainTypes.FilterField,
     closeTagSuggestions: () => void,
   ): (() => void) | undefined {
     if (filterField === tagsColumnKey) {
@@ -750,7 +746,8 @@ const { HighlightMatch, rankTagSuggestions } = tagsFieldModule,
     defaultField,
     tagNames,
   }: UseFilterBarStateOptions) {
-    const [filterField, setFilterField] = useState<FilterField>(defaultField),
+    const [filterField, setFilterField] =
+        useState<DomainTypes.FilterField>(defaultField),
       [filterDraft, setFilterDraft] = useState(""),
       [rangeRefused, setRangeRefused] = useState(false),
       [tagSuggestionOpen, setTagSuggestionOpen] = useState(false),
@@ -1111,7 +1108,7 @@ const { HighlightMatch, rankTagSuggestions } = tagsFieldModule,
         onConditionsChange([]);
       },
       startConditionEdit = function startConditionEdit(
-        condition: FilterCondition,
+        condition: DomainTypes.FilterCondition,
       ) {
         state.setEditingConditionId(condition.id);
         state.setConditionDraft(
@@ -1195,8 +1192,10 @@ const { HighlightMatch, rankTagSuggestions } = tagsFieldModule,
 
     return { clearAllFilters, handleSearchKeyDown, renderChipUnit };
   },
-  asFilterField = function asFilterField(value: string): FilterField {
-    return value as FilterField;
+  asFilterField = function asFilterField(
+    value: string,
+  ): DomainTypes.FilterField {
+    return value as DomainTypes.FilterField;
   },
   TAG_SUGGESTION_GAP = 6,
   TAG_SUGGESTION_MIN_WIDTH = 220,
@@ -1383,16 +1382,16 @@ interface TableFilterBarHandle {
 }
 
 interface FilterChipUnit {
-  condition: FilterCondition;
-  field: FilterField;
+  condition: DomainTypes.FilterCondition;
+  field: DomainTypes.FilterField;
   groupIndex: number;
   index: number;
   label: string;
 }
 
 type ConditionsUpdater =
-  | FilterCondition[]
-  | ((current: FilterCondition[]) => FilterCondition[]);
+  | DomainTypes.FilterCondition[]
+  | ((current: DomainTypes.FilterCondition[]) => DomainTypes.FilterCondition[]);
 
 type FilterBarState = ReturnType<typeof useFilterBarState>;
 type FilterBarBasicActions = ReturnType<typeof createFilterBarBasicActions>;
@@ -1400,14 +1399,14 @@ type FilterBarBasicActions = ReturnType<typeof createFilterBarBasicActions>;
 interface TableFilterBarProps {
   availableWidth?: number;
   chipUnits?: FilterChipUnit[];
-  conditions: FilterCondition[];
-  defaultField?: FilterField;
+  conditions: DomainTypes.FilterCondition[];
+  defaultField?: DomainTypes.FilterField;
   hasRows: boolean;
   onConditionsChange: (updater: ConditionsUpdater) => void;
   onEscape?: () => void;
   onFirstRow?: () => void;
   popoverClassName?: string;
-  searchColumns: readonly TableColumn[];
+  searchColumns: readonly DomainTypes.TableColumn[];
   tagNames: string[];
 }
 

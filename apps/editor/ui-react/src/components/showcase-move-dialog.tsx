@@ -1,6 +1,6 @@
 import { type CSSProperties, type FormEvent, useState } from "react";
+import type DomainTypes from "../types/domain";
 import ShowcaseDialog from "./showcase-dialog";
-import type { ShowcaseNode } from "../types/domain";
 import showcaseTreeModule from "../lib/showcase-tree";
 
 interface MoveDestinationRow {
@@ -13,19 +13,21 @@ interface MoveDestinationRow {
 }
 
 interface ShowcaseMoveDialogProps {
-  nodes: ShowcaseNode[];
+  nodes: DomainTypes.ShowcaseNode[];
   onClose: () => void;
   onMove: (
     sourceId: number,
     parentId: number | undefined,
     position: number,
   ) => Promise<boolean> | boolean;
-  source: ShowcaseNode;
+  source: DomainTypes.ShowcaseNode;
 }
 
 const { findNodeById, findNodeIdPath, findParentId, showcaseNodeLabel } =
     showcaseTreeModule,
-  destinationRowKind = function destinationRowKind(node: ShowcaseNode): string {
+  destinationRowKind = function destinationRowKind(
+    node: DomainTypes.ShowcaseNode,
+  ): string {
     if (node.node_type === "category") {
       return "Category";
     }
@@ -50,9 +52,9 @@ const { findNodeById, findNodeIdPath, findParentId, showcaseNodeLabel } =
     source,
   }: {
     depth: number;
-    node: ShowcaseNode;
-    nodes: ShowcaseNode[];
-    source: ShowcaseNode;
+    node: DomainTypes.ShowcaseNode;
+    nodes: DomainTypes.ShowcaseNode[];
+    source: DomainTypes.ShowcaseNode;
   }): MoveDestinationRow {
     const isSelf = node.id === source.id,
       nodePath = findNodeIdPath(nodes, node.id),
@@ -71,7 +73,7 @@ const { findNodeById, findNodeIdPath, findParentId, showcaseNodeLabel } =
   },
   rootDestinationRow = function rootDestinationRow(
     row: MoveDestinationRow,
-    source: ShowcaseNode,
+    source: DomainTypes.ShowcaseNode,
   ): MoveDestinationRow {
     if (row.id != undefined) {
       return row;
@@ -91,8 +93,8 @@ const { findNodeById, findNodeIdPath, findParentId, showcaseNodeLabel } =
     };
   },
   destinationRows = function destinationRows(
-    nodes: ShowcaseNode[],
-    source: ShowcaseNode,
+    nodes: DomainTypes.ShowcaseNode[],
+    source: DomainTypes.ShowcaseNode,
   ): MoveDestinationRow[] {
     const rows: MoveDestinationRow[] = [
         {
@@ -102,7 +104,7 @@ const { findNodeById, findNodeIdPath, findParentId, showcaseNodeLabel } =
           name: "Showcase (top level)",
         },
       ],
-      walk = (level: ShowcaseNode[] | undefined, depth: number) => {
+      walk = (level: DomainTypes.ShowcaseNode[] | undefined, depth: number) => {
         for (const node of level ?? []) {
           if (node.node_type !== "category" && node.node_type !== "grouping") {
             continue;
@@ -117,7 +119,9 @@ const { findNodeById, findNodeIdPath, findParentId, showcaseNodeLabel } =
 
     return rows.map((row) => rootDestinationRow(row, source));
   },
-  moveDialogNote = function moveDialogNote(source: ShowcaseNode): string {
+  moveDialogNote = function moveDialogNote(
+    source: DomainTypes.ShowcaseNode,
+  ): string {
     if (source.node_type === "category") {
       return "A category placement stays at the top level.";
     }
@@ -150,7 +154,7 @@ const { findNodeById, findNodeIdPath, findParentId, showcaseNodeLabel } =
     return Number(raw);
   },
   moveInsertPosition = function moveInsertPosition(
-    nodes: ShowcaseNode[],
+    nodes: DomainTypes.ShowcaseNode[],
     parentId: number | undefined,
     sourceId: number,
   ): number {
@@ -164,8 +168,8 @@ const { findNodeById, findNodeIdPath, findParentId, showcaseNodeLabel } =
       .length;
   },
   resolveMoveTarget = function resolveMoveTarget(
-    nodes: ShowcaseNode[],
-    source: ShowcaseNode,
+    nodes: DomainTypes.ShowcaseNode[],
+    source: DomainTypes.ShowcaseNode,
     data: FormData,
   ): { parentId: number | undefined; position: number } {
     const parentId = moveDestinationId(data);

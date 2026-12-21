@@ -5,7 +5,7 @@ import {
   useRef,
   useState,
 } from "react";
-import type { NoteHarborDesktop } from "../types/desktop";
+import type DesktopTypes from "../types/desktop";
 
 // The per-browser note photo size. It is a display preference only: it sets the
 // Grid's minimum card width and never touches the stored Showcase, mirroring the
@@ -59,7 +59,7 @@ const SHOWCASE_PHOTO_SIZE_STORAGE_KEY = "noteharbor.showcasePhotoSize",
     return option?.minWidth ?? PHOTO_SIZE_OPTIONS[0].minWidth;
   },
   hasPhotoSizeBridgeMethods = function hasPhotoSizeBridgeMethods(
-    bridge: NoteHarborDesktop,
+    bridge: DesktopTypes.NoteHarborDesktop,
   ): bridge is PhotoSizeBridge {
     return (
       typeof bridge.getShowcasePhotoSize === "function" &&
@@ -165,9 +165,13 @@ interface PhotoSizeOption {
   minWidth: number;
 }
 
-type PhotoSizeBridge = NoteHarborDesktop & {
-  getShowcasePhotoSize: NonNullable<NoteHarborDesktop["getShowcasePhotoSize"]>;
-  setShowcasePhotoSize: NonNullable<NoteHarborDesktop["setShowcasePhotoSize"]>;
+type PhotoSizeBridge = DesktopTypes.NoteHarborDesktop & {
+  getShowcasePhotoSize: NonNullable<
+    DesktopTypes.NoteHarborDesktop["getShowcasePhotoSize"]
+  >;
+  setShowcasePhotoSize: NonNullable<
+    DesktopTypes.NoteHarborDesktop["setShowcasePhotoSize"]
+  >;
 };
 
 export default photoSizeModule;

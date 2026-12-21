@@ -1,17 +1,19 @@
 import { type FormEvent, useState } from "react";
-import type { Category } from "../types/domain";
+import type DomainTypes from "../types/domain";
 import ShowcaseDialog from "./showcase-dialog";
 import ShowcaseNameField from "./showcase-name-field";
 
 interface ShowcaseNameDialogProps {
   initialValue?: string;
   label?: string;
-  onDeleteSuggestion?: (suggestion: Category) => Promise<void> | void;
+  onDeleteSuggestion?: (
+    suggestion: DomainTypes.Category,
+  ) => Promise<void> | void;
   onSubmit: (name: string) => Promise<void> | void;
   onClose?: () => void;
   submitLabel?: string;
   subtitle?: string;
-  suggestions?: Category[];
+  suggestions?: DomainTypes.Category[];
   suggestionsLabel?: string;
   title: string;
 }
@@ -89,7 +91,9 @@ const errorMessageOf = function errorMessageOf(
           setBusy(false);
         }
       },
-      removeSuggestion = async function removeSuggestion(suggestion: Category) {
+      removeSuggestion = async function removeSuggestion(
+        suggestion: DomainTypes.Category,
+      ) {
         if (!onDeleteSuggestion || deletingId != undefined) {
           return;
         }

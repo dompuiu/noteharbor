@@ -7,7 +7,7 @@ import {
   useState,
 } from "react";
 import resolveListboxMove, { type ListboxMove } from "./listbox-move";
-import type { Note } from "../types/domain";
+import type DomainTypes from "../types/domain";
 import useVirtualizer from "./use-virtualizer";
 
 // The picker's listbox: virtualization, the row cursor, the keyboard map and
@@ -480,7 +480,7 @@ interface ThumbPreview {
 }
 
 interface UseShowcasePickerListOptions {
-  visible: Note[];
+  visible: DomainTypes.Note[];
   addedIds: Set<number>;
   filterBarRef: RefObject<{ focus: () => void } | null>;
   listRef: RefObject<HTMLDivElement | null>;

@@ -8,25 +8,14 @@ import {
   useRef,
   useState,
 } from "react";
-import type {
-  ConditionsUpdater,
-  DragState,
-  DropPlacement,
-  RowHandlers,
-} from "../types/table-view";
-import type {
-  FilterCondition,
-  FilterField,
-  Note,
-  SortDirection,
-  TableColumn,
-} from "../types/domain";
+import type DomainTypes from "../types/domain";
 import KeyboardShortcutsHelp from "./keyboard-shortcuts-help";
 import TableCard from "./table-card";
 import TableFilterBar from "./table-filter-bar";
 import TableFindBar from "./table-find-bar";
 import TableOverflowMenu from "./table-overflow-menu";
 import TableSurface from "./table-surface";
+import type TableViewTypes from "../types/table-view";
 import columnPickerModule from "./column-picker";
 import tableFilterChipsModule from "../lib/table-filter-chips";
 import type useNotesTable from "../lib/use-notes-table";
@@ -62,7 +51,7 @@ const { computeFilterChipBudget, filterChipUnits } = tableFilterChipsModule,
     );
   },
   resolveChipLayout = function resolveChipLayout(
-    conditions: FilterCondition[],
+    conditions: DomainTypes.FilterCondition[],
     railWidth: number | undefined,
     railActionsWidth: number | undefined,
   ): ChipLayoutData {
@@ -283,7 +272,8 @@ const { computeFilterChipBudget, filterChipUnits } = tableFilterChipsModule,
           columnWidths={table.columnWidths}
           columns={props.columns}
           dragStateRef={
-            props.surface.dragStateRef as unknown as RefObject<DragState>
+            props.surface
+              .dragStateRef as unknown as RefObject<TableViewTypes.DragState>
           }
           emptyContent={emptyTableRow(
             props.emptyView,
@@ -425,24 +415,24 @@ interface TableSurfaceView {
   onReorder: (
     draggedNoteId: number | undefined,
     targetNoteId: number,
-    placement: DropPlacement,
+    placement: TableViewTypes.DropPlacement,
   ) => void | Promise<void>;
   reorderRail: boolean;
   selectAllRef?: Ref<HTMLInputElement>;
   selectedIdSet: { has: (noteId: number) => boolean };
-  sortDirection: SortDirection;
+  sortDirection: DomainTypes.SortDirection;
   sortKey: string | undefined;
   toggleAllVisible: () => void;
   toggleSort: (key: string) => void;
 }
 
 interface FilterBarController {
-  conditions: FilterCondition[];
-  defaultField?: FilterField;
+  conditions: DomainTypes.FilterCondition[];
+  defaultField?: DomainTypes.FilterField;
   hasRows?: boolean;
-  onConditionsChange: (updater: ConditionsUpdater) => void;
+  onConditionsChange: (updater: TableViewTypes.ConditionsUpdater) => void;
   onFirstRow?: () => void;
-  searchColumns: TableColumn[];
+  searchColumns: DomainTypes.TableColumn[];
   tagNames: string[];
 }
 
@@ -462,7 +452,7 @@ interface NotesTableViewProps {
   bulkBar?: ReactNode;
   canResetView?: boolean;
   cardClassName?: string;
-  columns: TableColumn[];
+  columns: DomainTypes.TableColumn[];
   emptyContent: ReactNode;
   emptyView?: boolean;
   filterBar: FilterBarController;
@@ -472,8 +462,8 @@ interface NotesTableViewProps {
   footerHint?: ReactNode;
   footerStatus?: ReactNode;
   footerSummary?: ReactNode;
-  handlers: RowHandlers;
-  hideableColumns: TableColumn[];
+  handlers: TableViewTypes.RowHandlers;
+  hideableColumns: DomainTypes.TableColumn[];
   lastVisibleDataColumnKey: string | undefined;
   onCloseShortcuts: () => void;
   onDragOver?: DragEventHandler<HTMLDivElement>;
@@ -481,7 +471,7 @@ interface NotesTableViewProps {
   onToggleColumn: (key: string) => void;
   railStart?: ReactNode;
   resetTitle?: string;
-  rows: Note[];
+  rows: DomainTypes.Note[];
   shellRef?: Ref<HTMLDivElement>;
   showShortcutsHelp?: boolean;
   showToolbar?: boolean;

@@ -1,42 +1,18 @@
-import type {
-  ApiError,
-  CategoriesPayload,
-  CollectionPayload,
-  CollectionsPayload,
-  ConnectionReason,
-  CreateCatalogEntryInput,
-  ExportArchiveResult,
-  HealthResult,
-  NoteInput,
-  NotePayload,
-  NotesPayload,
-  OperationStatus,
-  PositionInput,
-  ScrapePreviewResult,
-  ShowcaseNodePayload,
-  ShowcaseNodesPayload,
-  ShowcasePayload,
-  ShowcaseTreePayload,
-  ShowcasesPayload,
-  SiblingPayload,
-  TagsPayload,
-  UploadProgressEvent,
-  UploadProgressHandler,
-} from "../types/api";
-import type { Category, Collection, Note } from "../types/domain";
+import type ApiTypes from "../types/api";
+import type DomainTypes from "../types/domain";
 import PERCENT_SCALE from "./percent";
 import textValue from "./text";
 
 interface MoveNoteOptions {
   collectionId: number;
   id: number;
-  position?: PositionInput;
+  position?: ApiTypes.PositionInput;
   targetCollectionId: number;
 }
 
 interface MoveNotesOptions {
   ids: number[];
-  position?: PositionInput;
+  position?: ApiTypes.PositionInput;
   sourceCollectionId: number;
   targetCollectionId: number;
 }
@@ -158,7 +134,7 @@ const HTTP_OK = 200,
   },
   buildNoteRequestOptions = function buildNoteRequestOptions(
     method: string,
-    payload: NoteInput,
+    payload: ApiTypes.NoteInput,
   ): RequestInit {
     const shouldUseFormData =
       Object.values(payload).some(isFileValue) ||
@@ -188,7 +164,9 @@ const HTTP_OK = 200,
   // The one translation from an HTTP status to the shell's connection vocabulary.
   // A 503 is the database-aware health signal (/api/health and the DB error
   // Handler); anything else the server answered is reported generically.
-  reasonForStatus = function reasonForStatus(status: number): ConnectionReason {
+  reasonForStatus = function reasonForStatus(
+    status: number,
+  ): ApiTypes.ConnectionReason {
     if (status === HTTP_SERVICE_UNAVAILABLE) {
       return "database";
     }
@@ -205,10 +183,10 @@ const HTTP_OK = 200,
     );
   },
   connectionError = function connectionError(
-    reason: ConnectionReason,
+    reason: ApiTypes.ConnectionReason,
     message?: string,
-  ): ApiError {
-    const error = new Error(message || "Request failed.") as ApiError;
+  ): ApiTypes.ApiError {
+    const error = new Error(message || "Request failed.") as ApiTypes.ApiError;
     error.reason = reason;
     return error;
   },
@@ -320,7 +298,7 @@ const HTTP_OK = 200,
   },
   toUploadProgressEvent = function toUploadProgressEvent(
     event: ProgressEvent,
-  ): UploadProgressEvent {
+  ): ApiTypes.UploadProgressEvent {
     if (event.lengthComputable && Number(event.total) > 0) {
       const percent = Math.min(
         PERCENT_SCALE,
@@ -345,7 +323,7 @@ const HTTP_OK = 200,
   postFormDataWithUploadProgress = function postFormDataWithUploadProgress<T>(
     url: string,
     formData: FormData,
-    onProgress?: UploadProgressHandler,
+    onProgress?: ApiTypes.UploadProgressHandler,
   ): Promise<T> {
     return new Promise<T>((resolve, reject) => {
       const xhr = new XMLHttpRequest();
@@ -413,14 +391,14 @@ const HTTP_OK = 200,
     return "/api/tags";
   },
   getCollections =
-    async function getCollections(): Promise<CollectionsPayload> {
+    async function getCollections(): Promise<ApiTypes.CollectionsPayload> {
       const response = await request("/api/collections");
-      return handleResponse<CollectionsPayload>(response);
+      return handleResponse<ApiTypes.CollectionsPayload>(response);
     },
   // Distils `/api/health` into the shell's connection state. A thrown fetch means
   // The editor server itself is unreachable; a 503 means the server answered but
   // Its database did not; anything else unexpected is reported generically.
-  getHealth = async function getHealth(): Promise<HealthResult> {
+  getHealth = async function getHealth(): Promise<ApiTypes.HealthResult> {
     let response: Response;
 
     try {
@@ -443,7 +421,7 @@ const HTTP_OK = 200,
   },
   createCollection = async function createCollection(
     name?: string,
-  ): Promise<CollectionPayload> {
+  ): Promise<ApiTypes.CollectionPayload> {
     let bodyValue;
 
     if (name) {
@@ -457,48 +435,48 @@ const HTTP_OK = 200,
       method: "POST",
     });
 
-    return handleResponse<CollectionPayload>(response);
+    return handleResponse<ApiTypes.CollectionPayload>(response);
   },
   renameCollection = async function renameCollection(
     collectionId: number,
     name: string,
-  ): Promise<CollectionPayload> {
+  ): Promise<ApiTypes.CollectionPayload> {
     const response = await request(`/api/collections/${collectionId}`, {
       body: JSON.stringify({ name }),
       headers,
       method: "PUT",
     });
 
-    return handleResponse<CollectionPayload>(response);
+    return handleResponse<ApiTypes.CollectionPayload>(response);
   },
   deleteCollection = async function deleteCollection(
     collectionId: number,
-  ): Promise<CollectionPayload> {
+  ): Promise<ApiTypes.CollectionPayload> {
     const response = await request(`/api/collections/${collectionId}`, {
       method: "DELETE",
     });
 
-    return handleResponse<CollectionPayload>(response);
+    return handleResponse<ApiTypes.CollectionPayload>(response);
   },
   reorderCollections = async function reorderCollections(
     ids: number[],
-  ): Promise<CollectionsPayload> {
+  ): Promise<ApiTypes.CollectionsPayload> {
     const response = await request("/api/collections/reorder", {
       body: JSON.stringify({ ids }),
       headers,
       method: "POST",
     });
 
-    return handleResponse<CollectionsPayload>(response);
+    return handleResponse<ApiTypes.CollectionsPayload>(response);
   },
   getNotes = async function getNotes(
     collectionId?: number,
     fields?: string[],
-  ): Promise<NotesPayload> {
+  ): Promise<ApiTypes.NotesPayload> {
     const response = await request(
       `${notesBasePath(collectionId)}${fieldsQuery(fields)}`,
     );
-    return handleResponse<NotesPayload>(response);
+    return handleResponse<ApiTypes.NotesPayload>(response);
   },
   // The All notes screen's single data seam. There is no cross-collection server
   // Endpoint yet, so this fans out one request per collection and flattens the
@@ -507,21 +485,23 @@ const HTTP_OK = 200,
   // Per-collection request (see `allNotesListFields`). A future
   // `GET /api/notes?scope=all` replaces only this function.
   getAllNotes = async function getAllNotes(
-    collections: Collection[],
+    collections: DomainTypes.Collection[],
     fields?: string[],
-  ): Promise<NotesPayload> {
+  ): Promise<ApiTypes.NotesPayload> {
     const perCollection = await Promise.all(
       collections.map(async (collection, index) => {
         const payload = await getNotes(collection.id, fields);
 
-        return ((payload.notes as Note[] | undefined) ?? []).map((note) => ({
-          ...note,
-          collection: collection.name,
-          collection_id:
-            (note.collection_id as number | undefined) ?? collection.id,
-          collection_name: collection.name,
-          collection_order: index + 1,
-        }));
+        return ((payload.notes as DomainTypes.Note[] | undefined) ?? []).map(
+          (note) => ({
+            ...note,
+            collection: collection.name,
+            collection_id:
+              (note.collection_id as number | undefined) ?? collection.id,
+            collection_name: collection.name,
+            collection_order: index + 1,
+          }),
+        );
       }),
     );
 
@@ -530,70 +510,70 @@ const HTTP_OK = 200,
   reorderNotes = async function reorderNotes(
     ids: number[],
     collectionId?: number,
-  ): Promise<NotesPayload> {
+  ): Promise<ApiTypes.NotesPayload> {
     const response = await request(`${notesBasePath(collectionId)}/reorder`, {
       body: JSON.stringify({ ids }),
       headers,
       method: "POST",
     });
 
-    return handleResponse<NotesPayload>(response);
+    return handleResponse<ApiTypes.NotesPayload>(response);
   },
   getNote = async function getNote(
     id: number,
     collectionId?: number,
-  ): Promise<NotePayload> {
+  ): Promise<ApiTypes.NotePayload> {
     const response = await request(`${notesBasePath(collectionId)}/${id}`);
-    return handleResponse<NotePayload>(response);
+    return handleResponse<ApiTypes.NotePayload>(response);
   },
   // The Compare tray's fresh sibling list. The server owns the key; the client
   // Never re-derives sibling identity.
   getNoteSiblings = async function getNoteSiblings(
     id: number,
-  ): Promise<Note[]> {
+  ): Promise<DomainTypes.Note[]> {
     const response = await request(`/api/notes/${id}/siblings`),
-      data = await handleResponse<SiblingPayload>(response);
+      data = await handleResponse<ApiTypes.SiblingPayload>(response);
     return data.siblings ?? [];
   },
   createNote = async function createNote(
-    payload: NoteInput,
+    payload: ApiTypes.NoteInput,
     collectionId?: number,
-  ): Promise<NotePayload> {
+  ): Promise<ApiTypes.NotePayload> {
     const response = await request(
       notesBasePath(collectionId),
       buildNoteRequestOptions("POST", payload),
     );
 
-    return handleResponse<NotePayload>(response);
+    return handleResponse<ApiTypes.NotePayload>(response);
   },
   updateNote = async function updateNote(
     id: number,
-    payload: NoteInput,
+    payload: ApiTypes.NoteInput,
     collectionId?: number,
-  ): Promise<NotePayload> {
+  ): Promise<ApiTypes.NotePayload> {
     const response = await request(
       `${notesBasePath(collectionId)}/${id}`,
       buildNoteRequestOptions("PUT", payload),
     );
 
-    return handleResponse<NotePayload>(response);
+    return handleResponse<ApiTypes.NotePayload>(response);
   },
   deleteNote = async function deleteNote(
     id: number,
     collectionId?: number,
-  ): Promise<NotePayload> {
+  ): Promise<ApiTypes.NotePayload> {
     const response = await request(`${notesBasePath(collectionId)}/${id}`, {
       method: "DELETE",
     });
 
-    return handleResponse<NotePayload>(response);
+    return handleResponse<ApiTypes.NotePayload>(response);
   },
   moveNote = async function moveNote({
     collectionId,
     id,
     position,
     targetCollectionId,
-  }: MoveNoteOptions): Promise<NotePayload> {
+  }: MoveNoteOptions): Promise<ApiTypes.NotePayload> {
     const response = await request(
       `${notesBasePath(collectionId)}/${id}/move`,
       {
@@ -607,14 +587,14 @@ const HTTP_OK = 200,
       },
     );
 
-    return handleResponse<NotePayload>(response);
+    return handleResponse<ApiTypes.NotePayload>(response);
   },
   moveNotes = async function moveNotes({
     ids,
     position,
     sourceCollectionId,
     targetCollectionId,
-  }: MoveNotesOptions): Promise<NotesPayload> {
+  }: MoveNotesOptions): Promise<ApiTypes.NotesPayload> {
     const response = await request(
       `${notesBasePath(sourceCollectionId)}/move`,
       {
@@ -629,14 +609,14 @@ const HTTP_OK = 200,
       },
     );
 
-    return handleResponse<NotesPayload>(response);
+    return handleResponse<ApiTypes.NotesPayload>(response);
   },
   updateNotesTags = async function updateNotesTags({
     add,
     collectionId,
     noteIds,
     remove,
-  }: UpdateNotesTagsOptions): Promise<NotesPayload> {
+  }: UpdateNotesTagsOptions): Promise<ApiTypes.NotesPayload> {
     const response = await request(
       `/api/collections/${collectionId}/notes/tags`,
       {
@@ -650,13 +630,13 @@ const HTTP_OK = 200,
       },
     );
 
-    return handleResponse<NotesPayload>(response);
+    return handleResponse<ApiTypes.NotesPayload>(response);
   },
   updateNotesOwned = async function updateNotesOwned(
     collectionId: number,
     noteIds: number[],
     owned: boolean,
-  ): Promise<NotesPayload> {
+  ): Promise<ApiTypes.NotesPayload> {
     const response = await request(
       `/api/collections/${collectionId}/notes/ownership`,
       {
@@ -669,7 +649,7 @@ const HTTP_OK = 200,
       },
     );
 
-    return handleResponse<NotesPayload>(response);
+    return handleResponse<ApiTypes.NotesPayload>(response);
   },
   archiveImportUrl = function archiveImportUrl(mode: string): string {
     if (!mode) {
@@ -680,7 +660,7 @@ const HTTP_OK = 200,
   },
   importArchive = async function importArchive(
     file: File | Blob,
-    onProgress?: UploadProgressHandler,
+    onProgress?: ApiTypes.UploadProgressHandler,
     mode = "replace",
   ): Promise<unknown> {
     if (!isFileValue(file)) {
@@ -772,14 +752,14 @@ const HTTP_OK = 200,
   exportArchiveBrowser = async function exportArchiveBrowser(
     collectionIds?: number[],
     showcaseIds?: number[],
-  ): Promise<ExportArchiveResult> {
+  ): Promise<ApiTypes.ExportArchiveResult> {
     const query = exportArchiveSearchParams(collectionIds, showcaseIds),
       response = await request(`/api/archive/export?${query}`, {
         cache: "no-store",
       });
 
     if (!response.ok) {
-      return handleResponse<ExportArchiveResult>(response);
+      return handleResponse<ApiTypes.ExportArchiveResult>(response);
     }
 
     {
@@ -798,7 +778,7 @@ const HTTP_OK = 200,
   exportArchive = async function exportArchive(
     collectionIds?: number[],
     showcaseIds?: number[],
-  ): Promise<ExportArchiveResult | undefined> {
+  ): Promise<ApiTypes.ExportArchiveResult | undefined> {
     const bridge = globalThis.noteHarborDesktop;
 
     if (bridge && typeof bridge.exportArchive === "function") {
@@ -813,9 +793,9 @@ const HTTP_OK = 200,
     return exportArchiveBrowser(collectionIds, showcaseIds);
   },
   getOperationStatus =
-    async function getOperationStatus(): Promise<OperationStatus> {
+    async function getOperationStatus(): Promise<ApiTypes.OperationStatus> {
       const response = await request("/api/operations/status");
-      return handleResponse<OperationStatus>(response);
+      return handleResponse<ApiTypes.OperationStatus>(response);
     },
   clearAppData = async function clearAppData(): Promise<unknown> {
     const response = await request("/api/archive/data", {
@@ -826,17 +806,18 @@ const HTTP_OK = 200,
   },
   getTags = async function getTags(
     collectionId?: number,
-  ): Promise<TagsPayload> {
+  ): Promise<ApiTypes.TagsPayload> {
     const response = await request(`${tagsBasePath(collectionId)}/suggestions`);
-    return handleResponse<TagsPayload>(response);
+    return handleResponse<ApiTypes.TagsPayload>(response);
   },
-  getShowcases = async function getShowcases(): Promise<ShowcasesPayload> {
-    const response = await request("/api/showcases");
-    return handleResponse<ShowcasesPayload>(response);
-  },
+  getShowcases =
+    async function getShowcases(): Promise<ApiTypes.ShowcasesPayload> {
+      const response = await request("/api/showcases");
+      return handleResponse<ApiTypes.ShowcasesPayload>(response);
+    },
   createShowcase = async function createShowcase(
     name?: string,
-  ): Promise<ShowcasePayload> {
+  ): Promise<ApiTypes.ShowcasePayload> {
     let bodyValue;
 
     if (name) {
@@ -850,61 +831,64 @@ const HTTP_OK = 200,
       method: "POST",
     });
 
-    return handleResponse<ShowcasePayload>(response);
+    return handleResponse<ApiTypes.ShowcasePayload>(response);
   },
-  getCategories = async function getCategories(): Promise<CategoriesPayload> {
-    const response = await request("/api/categories");
-    return handleResponse<CategoriesPayload>(response);
-  },
+  getCategories =
+    async function getCategories(): Promise<ApiTypes.CategoriesPayload> {
+      const response = await request("/api/categories");
+      return handleResponse<ApiTypes.CategoriesPayload>(response);
+    },
   createCategory = async function createCategory(
     name: string,
-  ): Promise<{ category: Category }> {
+  ): Promise<{ category: DomainTypes.Category }> {
     const response = await request("/api/categories", {
       body: JSON.stringify({ name }),
       headers,
       method: "POST",
     });
 
-    return handleResponse<{ category: Category }>(response);
+    return handleResponse<{ category: DomainTypes.Category }>(response);
   },
   deleteCategory = async function deleteCategory(
     id: number,
-  ): Promise<{ category: Category }> {
+  ): Promise<{ category: DomainTypes.Category }> {
     const response = await request(`/api/categories/${id}`, {
       method: "DELETE",
     });
 
-    return handleResponse<{ category: Category }>(response);
+    return handleResponse<{ category: DomainTypes.Category }>(response);
   },
   renameCategory = async function renameCategory(
     id: number,
     name: string,
-  ): Promise<{ category: Category }> {
+  ): Promise<{ category: DomainTypes.Category }> {
     const response = await request(`/api/categories/${id}`, {
       body: JSON.stringify({ name }),
       headers,
       method: "PUT",
     });
 
-    return handleResponse<{ category: Category }>(response);
+    return handleResponse<{ category: DomainTypes.Category }>(response);
   },
   getShowcaseTree = async function getShowcaseTree(
     showcaseId: number,
-  ): Promise<ShowcaseTreePayload> {
+  ): Promise<ApiTypes.ShowcaseTreePayload> {
     const response = await request(`/api/showcases/${showcaseId}/tree`);
-    return handleResponse<ShowcaseTreePayload>(response);
+    return handleResponse<ApiTypes.ShowcaseTreePayload>(response);
   },
   createShowcaseNode = async function createShowcaseNode(
     showcaseId: number,
     payload: Record<string, unknown>,
-  ): Promise<ShowcaseNodePayload | ShowcaseNodesPayload> {
+  ): Promise<ApiTypes.ShowcaseNodePayload | ApiTypes.ShowcaseNodesPayload> {
     const response = await request(`/api/showcases/${showcaseId}/nodes`, {
       body: JSON.stringify(payload),
       headers,
       method: "POST",
     });
 
-    return handleResponse<ShowcaseNodePayload | ShowcaseNodesPayload>(response);
+    return handleResponse<
+      ApiTypes.ShowcaseNodePayload | ApiTypes.ShowcaseNodesPayload
+    >(response);
   },
   // Copy a category placement or grouping subtree into another showcase. A
   // Category stays top-level; a grouping appends under `parentId`. The server
@@ -913,7 +897,7 @@ const HTTP_OK = 200,
     id: number,
     showcaseId: number,
     parentId?: number,
-  ): Promise<ShowcaseNodePayload> {
+  ): Promise<ApiTypes.ShowcaseNodePayload> {
     let payload: { parent_id?: number; showcase_id: number };
     if (parentId == undefined) {
       payload = { showcase_id: showcaseId };
@@ -927,28 +911,28 @@ const HTTP_OK = 200,
         method: "POST",
       });
 
-      return handleResponse<ShowcaseNodePayload>(response);
+      return handleResponse<ApiTypes.ShowcaseNodePayload>(response);
     }
   },
   updateNode = async function updateNode(
     id: number,
     payload: Record<string, unknown>,
-  ): Promise<ShowcaseNodePayload> {
+  ): Promise<ApiTypes.ShowcaseNodePayload> {
     const response = await request(`/api/nodes/${id}`, {
       body: JSON.stringify(nodeWirePayload(payload)),
       headers,
       method: "PUT",
     });
 
-    return handleResponse<ShowcaseNodePayload>(response);
+    return handleResponse<ApiTypes.ShowcaseNodePayload>(response);
   },
   // Create a catalog shell: its own catalog metadata and free-text notes, never a
   // Library note. Picking a note later converts this same node with
   // `replaceCatalogEntryWithNote`.
   createCatalogEntry = async function createCatalogEntry(
     showcaseId: number,
-    { parentId, entry }: Partial<CreateCatalogEntryInput> = {},
-  ): Promise<ShowcaseNodePayload | ShowcaseNodesPayload> {
+    { parentId, entry }: Partial<ApiTypes.CreateCatalogEntryInput> = {},
+  ): Promise<ApiTypes.ShowcaseNodePayload | ApiTypes.ShowcaseNodesPayload> {
     return createShowcaseNode(showcaseId, {
       entry,
       node_type: "catalog_entry",
@@ -958,8 +942,8 @@ const HTTP_OK = 200,
   // Catalog metadata lives on the entry node, never on the linked Note.
   updateCatalogEntry = async function updateCatalogEntry(
     id: number,
-    entry: Partial<CreateCatalogEntryInput["entry"]>,
-  ): Promise<ShowcaseNodePayload> {
+    entry: Partial<ApiTypes.CreateCatalogEntryInput["entry"]>,
+  ): Promise<ApiTypes.ShowcaseNodePayload> {
     return updateNode(id, { entry });
   },
   // Turn a planned catalog shell into a real note card in place. The server keeps
@@ -967,55 +951,55 @@ const HTTP_OK = 200,
   replaceCatalogEntryWithNote = async function replaceCatalogEntryWithNote(
     id: number,
     noteId: number,
-  ): Promise<ShowcaseNodePayload> {
+  ): Promise<ApiTypes.ShowcaseNodePayload> {
     return updateNode(id, { node_type: "note", note_id: noteId });
   },
   deleteNode = async function deleteNode(
     id: number,
-  ): Promise<ShowcaseNodePayload> {
+  ): Promise<ApiTypes.ShowcaseNodePayload> {
     const response = await request(`/api/nodes/${id}`, {
       method: "DELETE",
     });
 
-    return handleResponse<ShowcaseNodePayload>(response);
+    return handleResponse<ApiTypes.ShowcaseNodePayload>(response);
   },
   renameShowcase = async function renameShowcase(
     showcaseId: number,
     name: string,
-  ): Promise<ShowcasePayload> {
+  ): Promise<ApiTypes.ShowcasePayload> {
     const response = await request(`/api/showcases/${showcaseId}`, {
       body: JSON.stringify({ name }),
       headers,
       method: "PUT",
     });
 
-    return handleResponse<ShowcasePayload>(response);
+    return handleResponse<ApiTypes.ShowcasePayload>(response);
   },
   deleteShowcase = async function deleteShowcase(
     showcaseId: number,
-  ): Promise<ShowcasePayload> {
+  ): Promise<ApiTypes.ShowcasePayload> {
     const response = await request(`/api/showcases/${showcaseId}`, {
       method: "DELETE",
     });
 
-    return handleResponse<ShowcasePayload>(response);
+    return handleResponse<ApiTypes.ShowcasePayload>(response);
   },
   reorderShowcases = async function reorderShowcases(
     ids: number[],
-  ): Promise<ShowcasesPayload> {
+  ): Promise<ApiTypes.ShowcasesPayload> {
     const response = await request("/api/showcases/order", {
       body: JSON.stringify({ ids }),
       headers,
       method: "PUT",
     });
 
-    return handleResponse<ShowcasesPayload>(response);
+    return handleResponse<ApiTypes.ShowcasesPayload>(response);
   },
   reorderNodes = async function reorderNodes(
     showcaseId: number,
     parentNodeId: number | undefined,
     nodeIds: number[],
-  ): Promise<ShowcaseNodesPayload> {
+  ): Promise<ApiTypes.ShowcaseNodesPayload> {
     const response = await request("/api/nodes/order", {
       body: JSON.stringify({
         node_ids: nodeIds,
@@ -1026,7 +1010,7 @@ const HTTP_OK = 200,
       method: "PUT",
     });
 
-    return handleResponse<ShowcaseNodesPayload>(response);
+    return handleResponse<ApiTypes.ShowcaseNodesPayload>(response);
   },
   // Reparent one node. `position` is the final zero-based index in the target
   // Sibling list; the server renumbers both lists in one transaction.
@@ -1034,7 +1018,7 @@ const HTTP_OK = 200,
     id: number,
     parentNodeId: number | undefined,
     position: number,
-  ): Promise<ShowcaseNodePayload> {
+  ): Promise<ApiTypes.ShowcaseNodePayload> {
     const response = await request(`/api/nodes/${id}/move`, {
       body: JSON.stringify({
         parent_node_id: wireNullable(parentNodeId),
@@ -1044,7 +1028,7 @@ const HTTP_OK = 200,
       method: "PUT",
     });
 
-    return handleResponse<ShowcaseNodePayload>(response);
+    return handleResponse<ApiTypes.ShowcaseNodePayload>(response);
   },
   resolveScrapeTimeout = function resolveScrapeTimeout(
     timeoutMs = 0,
@@ -1083,7 +1067,7 @@ const HTTP_OK = 200,
   scrapePreview = async function scrapePreview(
     url: string,
     { timeoutMs }: { timeoutMs?: number } = {},
-  ): Promise<ScrapePreviewResult> {
+  ): Promise<ApiTypes.ScrapePreviewResult> {
     const clampedTimeoutMs = resolveScrapeTimeout(timeoutMs),
       controller = new AbortController(),
       abortTimer = startScrapeAbortTimer(clampedTimeoutMs, controller);
@@ -1099,7 +1083,7 @@ const HTTP_OK = 200,
         signal: controller.signal,
       });
 
-      return await handleResponse<ScrapePreviewResult>(response);
+      return await handleResponse<ApiTypes.ScrapePreviewResult>(response);
     } catch (error) {
       rethrowScrapeError(error);
       throw error;

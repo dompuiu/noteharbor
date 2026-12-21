@@ -1,4 +1,4 @@
-import type { JsonValue, Note } from "../types/domain";
+import type DomainTypes from "../types/domain";
 import textValue from "../lib/text";
 
 // The scraped labels that are worth a place on the slide itself. Each group
@@ -31,7 +31,7 @@ const scrapedDetailCuration = [
     return /^https?:\/\//i.test(textValue(value ?? "").trim());
   },
   getScrapePanelTitle = function getScrapePanelTitle(
-    note: Note | undefined,
+    note: DomainTypes.Note | undefined,
   ): string {
     const company = String(note?.grading_company ?? "").trim();
     if (company) {
@@ -40,13 +40,13 @@ const scrapedDetailCuration = [
     return "Scraped details";
   },
   getScrapedDetailSections = function getScrapedDetailSections(
-    entries: [string, JsonValue][],
+    entries: [string, DomainTypes.JsonValue][],
   ): {
-    curated: [string, JsonValue][];
-    more: [string, JsonValue][];
+    curated: [string, DomainTypes.JsonValue][];
+    more: [string, DomainTypes.JsonValue][];
   } {
     const values = new Map(entries),
-      curated: [string, JsonValue][] = [],
+      curated: [string, DomainTypes.JsonValue][] = [],
       consumed = new Set<string>();
 
     scrapedDetailCuration.forEach(({ label, keys }) => {
@@ -83,7 +83,9 @@ const scrapedDetailCuration = [
       more: entries.filter(([key]) => !consumed.has(key)),
     };
   },
-  getSourceHost = function getSourceHost(value: JsonValue | undefined): string {
+  getSourceHost = function getSourceHost(
+    value: DomainTypes.JsonValue | undefined,
+  ): string {
     try {
       return new URL(textValue(value)).host || "View source page";
     } catch {
@@ -91,8 +93,8 @@ const scrapedDetailCuration = [
     }
   },
   getScrapedDetailEntries = function getScrapedDetailEntries(
-    note: Note | undefined,
-  ): [string, JsonValue][] {
+    note: DomainTypes.Note | undefined,
+  ): [string, DomainTypes.JsonValue][] {
     const scrapedData = note?.scraped_data ?? undefined;
 
     if (!scrapedData || typeof scrapedData !== "object") {
@@ -100,7 +102,10 @@ const scrapedDetailCuration = [
     }
 
     {
-      const record = scrapedData as unknown as Record<string, JsonValue>,
+      const record = scrapedData as unknown as Record<
+          string,
+          DomainTypes.JsonValue
+        >,
         nested = record.details;
       let details;
       if (nested && typeof nested === "object") {
@@ -132,7 +137,7 @@ const scrapedDetailCuration = [
   },
   commentDetailTitle = function commentDetailTitle(
     isComment: boolean,
-    value: JsonValue,
+    value: DomainTypes.JsonValue,
   ): string | undefined {
     if (isComment) {
       return textValue(value);
@@ -144,7 +149,7 @@ const scrapedDetailCuration = [
     value,
   }: {
     label: string;
-    value: JsonValue;
+    value: DomainTypes.JsonValue;
   }) {
     const isComment = label === "Comment";
 
@@ -160,7 +165,7 @@ const scrapedDetailCuration = [
   ScrapedCuratedDetails = function ScrapedCuratedDetails({
     details,
   }: {
-    details: [string, JsonValue][];
+    details: [string, DomainTypes.JsonValue][];
   }) {
     if (details.length === 0) {
       return undefined;
@@ -195,7 +200,7 @@ const scrapedDetailCuration = [
     value,
   }: {
     isSource: boolean;
-    value: JsonValue;
+    value: DomainTypes.JsonValue;
   }) {
     if (isSource && isHttpUrl(value)) {
       return (
@@ -216,7 +221,7 @@ const scrapedDetailCuration = [
     value,
   }: {
     detailKey: string;
-    value: JsonValue;
+    value: DomainTypes.JsonValue;
   }) {
     const isSource = detailKey === "source_url";
 
@@ -230,7 +235,7 @@ const scrapedDetailCuration = [
   ScrapedMoreDetails = function ScrapedMoreDetails({
     details,
   }: {
-    details: [string, JsonValue][];
+    details: [string, DomainTypes.JsonValue][];
   }) {
     if (details.length === 0) {
       return undefined;
@@ -248,7 +253,11 @@ const scrapedDetailCuration = [
   },
   // The slide's scraped fields, curated first and the rest behind a disclosure.
   // A note with no scraped data renders nothing here.
-  ScrapedDetailsPanel = function ScrapedDetailsPanel({ note }: { note: Note }) {
+  ScrapedDetailsPanel = function ScrapedDetailsPanel({
+    note,
+  }: {
+    note: DomainTypes.Note;
+  }) {
     const scrapedDetailEntries = getScrapedDetailEntries(note),
       { curated: curatedScrapedDetails, more: moreScrapedDetails } =
         getScrapedDetailSections(scrapedDetailEntries);

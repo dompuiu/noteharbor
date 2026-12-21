@@ -1,8 +1,8 @@
 import AnchoredPopover from "./anchored-popover";
-import type { TableColumn } from "../types/domain";
+import type DomainTypes from "../types/domain";
 
 interface ColumnChoicesProps {
-  columns: TableColumn[];
+  columns: DomainTypes.TableColumn[];
   disabledColumnKey: string | undefined;
   onToggle: (key: string) => void;
   visibleColumnKeys: string[];

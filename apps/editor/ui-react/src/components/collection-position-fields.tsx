@@ -1,9 +1,9 @@
-import type { Collection, Note } from "../types/domain";
 import {
   type ChangeEvent as ReactChangeEvent,
   type ReactNode,
   useId,
 } from "react";
+import type DomainTypes from "../types/domain";
 import PositionPicker from "./position-picker";
 import SelectField from "./select-field";
 // eslint-disable-next-line unicorn/prefer-export-from -- needsPositionReference is used locally and re-exported
@@ -26,7 +26,7 @@ interface SelectFieldOption {
 // The component owns no state: the caller decides when the surface opens (and
 // Therefore when the checkbox's default returns).
 interface CollectionPositionFieldsProps {
-  collections: Collection[];
+  collections: DomainTypes.Collection[];
   currentCollectionId: number | undefined;
   emptyPositionMessage?: string;
   onCollectionChange: (collectionId: number) => void;
@@ -36,7 +36,7 @@ interface CollectionPositionFieldsProps {
   positionError?: string;
   positionLoading?: boolean;
   positionMode: PositionMode;
-  positionNotes: Note[];
+  positionNotes: DomainTypes.Note[];
   positionReferenceId: number | undefined;
   selectedCollectionId: number | undefined;
   showAfterAction: string;
@@ -53,7 +53,7 @@ interface PositionFieldsContentOptions {
   positionLoading: boolean;
   positionMode: PositionMode;
   positionNeedsReference: boolean;
-  positionNotes: Note[];
+  positionNotes: DomainTypes.Note[];
   positionOptions: SelectFieldOption[];
   positionReferenceId: number | undefined;
 }

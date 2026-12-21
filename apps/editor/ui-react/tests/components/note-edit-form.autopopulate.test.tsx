@@ -7,10 +7,10 @@ import {
   within,
 } from "@testing-library/react";
 import { describe, expect, test, vi } from "vitest";
+import type ApiTypes from "../../src/types/api";
+import type DomainTypes from "../../src/types/domain";
 import { MemoryRouter } from "react-router-dom";
-import type { Note } from "../../src/types/domain";
 import NoteEditForm from "../../src/components/note-edit-form";
-import type { ScrapePreviewResult } from "../../src/types/api";
 import apiModule from "../../src/lib/api";
 import fixturesModule from "../support/fixtures";
 import runWithSetupModule from "../support/run-with-setup";
@@ -64,7 +64,7 @@ const { bridge, NOTE_URL, BROWSER_READY_DELAY_MS, SCRAPE_WAIT_ADVANCE_MS } =
       }
       return value as unknown as HTMLElement;
     },
-    notePayload = function notePayload(): Note {
+    notePayload = function notePayload(): DomainTypes.Note {
       return makeNote({
         denomination: "TWOTEST",
         grading_company: "PMG",
@@ -384,7 +384,7 @@ const { bridge, NOTE_URL, BROWSER_READY_DELAY_MS, SCRAPE_WAIT_ADVANCE_MS } =
 
         await runWithSetupModule(setupTest, async () => {
           let resolvePreview:
-            | ((value: ScrapePreviewResult) => void)
+            | ((value: ApiTypes.ScrapePreviewResult) => void)
             | undefined;
           vi.mocked(scrapePreview).mockReturnValue(
             new Promise((resolve) => {

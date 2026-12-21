@@ -1,4 +1,4 @@
-import type { FilterCondition, Note, TableColumn } from "../types/domain";
+import type DomainTypes from "../types/domain";
 import noteRowModelModule from "./note-row-model";
 import noteViewModule from "./note-view";
 
@@ -10,9 +10,9 @@ import noteViewModule from "./note-view";
 const { buildNoteRowModel } = noteRowModelModule,
   { marksForNote } = noteViewModule,
   marksForConditions = function marksForConditions(
-    note: Note,
-    conditions: readonly FilterCondition[],
-    searchColumns: readonly TableColumn[],
+    note: DomainTypes.Note,
+    conditions: readonly DomainTypes.FilterCondition[],
+    searchColumns: readonly DomainTypes.TableColumn[],
   ) {
     if (conditions.length > 0) {
       return marksForNote(note, conditions, { searchColumns });
@@ -31,12 +31,12 @@ const { buildNoteRowModel } = noteRowModelModule,
     stickyRightByColumn,
   }: {
     columnWidths: Record<string, number>;
-    columns: readonly TableColumn[];
-    conditions: readonly FilterCondition[];
+    columns: readonly DomainTypes.TableColumn[];
+    conditions: readonly DomainTypes.FilterCondition[];
     firstPinnedEndColumnKey: string | undefined;
     lastStickyColumnKey: string | undefined;
-    notesById: Map<number, Note>;
-    searchColumns: readonly TableColumn[];
+    notesById: Map<number, DomainTypes.Note>;
+    searchColumns: readonly DomainTypes.TableColumn[];
     stickyLeftByColumn: Record<string, number>;
     stickyRightByColumn: Record<string, number>;
   }) {

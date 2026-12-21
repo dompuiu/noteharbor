@@ -1,8 +1,8 @@
 import { act, render, screen } from "@testing-library/react";
 import { describe, expect, test, vi } from "vitest";
 import type { ComponentType } from "react";
+import type DomainTypes from "../../src/types/domain";
 import { MemoryRouter } from "react-router-dom";
-import type { Note } from "../../src/types/domain";
 import NotesTable from "../../src/components/notes-table";
 import apiModule from "../../src/lib/api";
 import fixturesModule from "../support/fixtures";
@@ -69,7 +69,7 @@ vi.mock("../../src/lib/use-virtualizer", async () => {
 
 vi.mock("../../src/components/note-row", async (importOriginal) => {
   const actual = await importOriginal<{
-      default: ComponentType<{ note: Note }>;
+      default: ComponentType<{ note: DomainTypes.Note }>;
     }>(),
     {
       default: { trackNoteRows },
@@ -118,14 +118,14 @@ const DEFAULT_SCROLLER_HEIGHT = 600,
   // Dismissal path, not about wall-clock time. Every other timer passes through.
   realSetTimeout = setTimeout,
   dismissTimers: ((...args: unknown[]) => void)[] = [],
-  note = function note(id: number, denomination: string): Note {
+  note = function note(id: number, denomination: string): DomainTypes.Note {
     return makeNote({
       denomination,
       display_order: id,
       id,
     });
   },
-  noteById = function noteById(id: number): Note {
+  noteById = function noteById(id: number): DomainTypes.Note {
     const found = notesDb.find((entry) => entry.id === id);
     if (!found) {
       throw new Error(`missing note ${id}`);
@@ -277,7 +277,7 @@ class FakeResizeObserver {
   disconnect() {}
 }
 
-let notesDb: Note[];
+let notesDb: DomainTypes.Note[];
 
 describe("moving a note to another collection", () => {
   test("the toast shows the destination and dismisses without touching the table", async () => {

@@ -1,6 +1,6 @@
 import { describe, expect, test, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
-import type { Category } from "../../src/types/domain";
+import type DomainTypes from "../../src/types/domain";
 import ShowcaseNameField from "../../src/components/showcase-name-field";
 import fixturesModule from "../support/fixtures";
 import { useState } from "react";
@@ -8,7 +8,7 @@ import userEvent from "@testing-library/user-event";
 
 var { makeCategory } = fixturesModule;
 
-const CATEGORIES: Category[] = [
+const CATEGORIES: DomainTypes.Category[] = [
     makeCategory({ id: 1, name: "Summer", showcase_count: 0 }),
     makeCategory({ id: 2, name: "Vienna", showcase_count: 0 }),
   ],
@@ -38,8 +38,8 @@ const CATEGORIES: Category[] = [
   };
 
 interface HarnessProps {
-  onDelete?: (suggestion: Category) => void;
-  suggestions?: Category[];
+  onDelete?: (suggestion: DomainTypes.Category) => void;
+  suggestions?: DomainTypes.Category[];
 }
 
 describe("showcase name field", () => {

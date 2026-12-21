@@ -1,8 +1,8 @@
 import { type MockInstance, describe, expect, test, vi } from "vitest";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent, { type UserEvent } from "@testing-library/user-event";
+import type DomainTypes from "../../src/types/domain";
 import { MemoryRouter } from "react-router-dom";
-import type { Note } from "../../src/types/domain";
 import NotesTable from "../../src/components/notes-table";
 import apiModule from "../../src/lib/api";
 import filterBarModule from "../support/filter-bar";
@@ -74,7 +74,10 @@ const {
   const { chooseFilterField, filterFieldButton } = filterBarModule,
     { makeCollection, makeNote, makeTag } = fixturesModule,
     { getNotes } = apiModule,
-    note = function note(id: number, overrides: Partial<Note> = {}): Note {
+    note = function note(
+      id: number,
+      overrides: Partial<DomainTypes.Note> = {},
+    ): DomainTypes.Note {
       return makeNote({
         denomination: `NOTE-${id}`,
         display_order: id,

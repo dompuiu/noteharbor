@@ -1,4 +1,4 @@
-import type { Note } from "../types/domain";
+import type DomainTypes from "../types/domain";
 import noteLabelsModule from "./note-labels";
 
 type PreviewItemKind = "front" | "back" | "missing";
@@ -13,7 +13,7 @@ interface PreviewItem {
 }
 
 interface PreviewSequenceItem extends PreviewItem {
-  note: Note;
+  note: DomainTypes.Note;
 }
 
 // The slide asks for a right-sized WebP preview (the server caches it), not
@@ -61,7 +61,7 @@ const { getNoteDisplayLabel, getNoteTitle } = noteLabelsModule,
     return path;
   },
   pickImage = function pickImage(
-    note: Note,
+    note: DomainTypes.Note,
     {
       type,
       variant = "full",
@@ -76,7 +76,7 @@ const { getNoteDisplayLabel, getNoteTitle } = noteLabelsModule,
     return versionedImagePath(imagePath, note.updated_at, width);
   },
   mappedCollectionName = function mappedCollectionName(
-    note: Note | undefined,
+    note: DomainTypes.Note | undefined,
     collectionNames: Record<number, string> | undefined,
   ): string {
     const collectionId = note?.collection_id;
@@ -108,7 +108,7 @@ const { getNoteDisplayLabel, getNoteTitle } = noteLabelsModule,
     }
   },
   getPreviewItems = function getPreviewItems(
-    note: Note,
+    note: DomainTypes.Note,
     { includeMissingSides = false }: { includeMissingSides?: boolean } = {},
   ): PreviewItem[] {
     const items: PreviewItem[] = [],
@@ -175,7 +175,7 @@ const { getNoteDisplayLabel, getNoteTitle } = noteLabelsModule,
   // The source carries one (All notes), the caller's id map next (a Showcase),
   // And the screen's set label last.
   resolveNoteCollectionName = function resolveNoteCollectionName(
-    note: Note | undefined,
+    note: DomainTypes.Note | undefined,
     collectionNames: Record<number, string> | undefined,
     collectionName: string,
   ): string {
@@ -200,7 +200,7 @@ const { getNoteDisplayLabel, getNoteTitle } = noteLabelsModule,
   // The room must not rebuild an entry for every note each time a note detail
   // Arrives.
   getPreviewSequence = function getPreviewSequence(
-    notes: Note[],
+    notes: DomainTypes.Note[],
     previewKind: string | undefined,
   ): PreviewSequenceItem[] {
     if (!previewKind) {
@@ -219,7 +219,7 @@ const { getNoteDisplayLabel, getNoteTitle } = noteLabelsModule,
   },
   findPreviewIndex = function findPreviewIndex(
     sequence: PreviewSequenceItem[],
-    note: Note | undefined,
+    note: DomainTypes.Note | undefined,
     previewKind: string | undefined,
   ): number {
     if (!previewKind || !note) {
@@ -233,7 +233,7 @@ const { getNoteDisplayLabel, getNoteTitle } = noteLabelsModule,
   // The next/previous slides are what a held arrow key reaches for. The walk
   // Stops at the ends, so an edge warms only the neighbour it can actually reach.
   getNeighbouringThumbs = function getNeighbouringThumbs(
-    notes: Note[],
+    notes: DomainTypes.Note[],
     currentIndex: number,
   ): string[] {
     const urls: string[] = [];
@@ -251,10 +251,10 @@ const { getNoteDisplayLabel, getNoteTitle } = noteLabelsModule,
     return urls;
   },
   getNeighbourNote = function getNeighbourNote(
-    notes: Note[],
+    notes: DomainTypes.Note[],
     currentIndex: number,
     offset: -1 | 1,
-  ): Note | undefined {
+  ): DomainTypes.Note | undefined {
     const index = currentIndex + offset;
 
     if (index < 0 || index >= notes.length) {
@@ -264,7 +264,7 @@ const { getNoteDisplayLabel, getNoteTitle } = noteLabelsModule,
     return notes[index];
   },
   getNoteAnnouncement = function getNoteAnnouncement(
-    note: Note | undefined,
+    note: DomainTypes.Note | undefined,
     currentIndex: number,
     total: number,
   ): string {
@@ -276,7 +276,7 @@ const { getNoteDisplayLabel, getNoteTitle } = noteLabelsModule,
     return `note ${currentIndex + 1} of ${total}, ${denomination || "Untitled note"}`;
   },
   getSlideshowTitle = function getSlideshowTitle(
-    note: Note | undefined,
+    note: DomainTypes.Note | undefined,
   ): string {
     if (note) {
       return getNoteTitle(note);

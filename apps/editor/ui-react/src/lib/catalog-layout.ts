@@ -5,7 +5,7 @@ import {
   useRef,
   useState,
 } from "react";
-import type { NoteHarborDesktop } from "../types/desktop";
+import type DesktopTypes from "../types/desktop";
 
 // The per-browser catalog card layout. It is a display preference only: the
 // Two layouts are the Library label (identity above the photo, grade in a
@@ -155,10 +155,10 @@ type CatalogLayout = (typeof CATALOG_LAYOUT_OPTIONS)[number]["value"];
 
 interface DesktopCatalogLayoutBridge {
   getShowcaseCatalogLayout: NonNullable<
-    NoteHarborDesktop["getShowcaseCatalogLayout"]
+    DesktopTypes.NoteHarborDesktop["getShowcaseCatalogLayout"]
   >;
   setShowcaseCatalogLayout: NonNullable<
-    NoteHarborDesktop["setShowcaseCatalogLayout"]
+    DesktopTypes.NoteHarborDesktop["setShowcaseCatalogLayout"]
   >;
 }
 

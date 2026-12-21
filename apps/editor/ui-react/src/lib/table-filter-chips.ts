@@ -1,4 +1,4 @@
-import type { FilterCondition, FilterField } from "../types/domain";
+import type DomainTypes from "../types/domain";
 import tableFiltersModule from "./table-filters";
 
 // The conditions as the chip line reads them: one unit per chip, in table
@@ -254,7 +254,7 @@ const { filterFieldLabel, groupConditions } = tableFiltersModule,
     return { hiddenCount: widths.length - 1, visibleCount: 1 };
   },
   filterChipUnits = function filterChipUnits(
-    conditions: readonly FilterCondition[],
+    conditions: readonly DomainTypes.FilterCondition[],
   ): FilterChipUnit[] {
     return groupConditions(conditions).flatMap(({ field, items }, groupIndex) =>
       items.map((condition, index) => ({
@@ -330,8 +330,8 @@ const { filterFieldLabel, groupConditions } = tableFiltersModule,
   };
 
 interface FilterChipUnit {
-  condition: FilterCondition;
-  field: FilterField;
+  condition: DomainTypes.FilterCondition;
+  field: DomainTypes.FilterField;
   groupIndex: number;
   index: number;
   label: string;

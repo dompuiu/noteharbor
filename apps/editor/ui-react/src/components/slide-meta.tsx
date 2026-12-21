@@ -1,4 +1,4 @@
-import type { Note } from "../types/domain";
+import type DomainTypes from "../types/domain";
 import ScrapedDetailsPanel from "./scraped-details-panel";
 import noteLabelsModule from "../lib/note-labels";
 import tableColumnsModule from "../lib/table-columns";
@@ -65,7 +65,7 @@ const { getNoteTitle } = noteLabelsModule,
       </p>
     );
   },
-  SlideMeta = function SlideMeta({ note }: { note: Note }) {
+  SlideMeta = function SlideMeta({ note }: { note: DomainTypes.Note }) {
     return (
       <div className="slide-meta">
         <div>

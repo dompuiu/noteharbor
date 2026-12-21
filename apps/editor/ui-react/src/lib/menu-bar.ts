@@ -3,10 +3,10 @@
 // Hides it again. Alt combinations (access keys, Alt+Tab) and macOS
 // (whose menu is global) never toggle.
 
-import type { NoteHarborDesktop } from "../types/desktop";
+import type DesktopTypes from "../types/desktop";
 import textValue from "./text";
 
-type MenuBarBridge = Omit<NoteHarborDesktop, "toggleMenuBar"> & {
+type MenuBarBridge = Omit<DesktopTypes.NoteHarborDesktop, "toggleMenuBar"> & {
   toggleMenuBar: () => unknown;
 };
 
@@ -70,7 +70,7 @@ const isUnmodifiedAltPress = function isUnmodifiedAltPress(
     return nav.userAgentData?.platform ?? "";
   },
   hasMenuBarBridgeMethod = function hasMenuBarBridgeMethod(
-    bridge: NoteHarborDesktop,
+    bridge: DesktopTypes.NoteHarborDesktop,
   ): bridge is MenuBarBridge {
     return typeof bridge.toggleMenuBar === "function";
   },

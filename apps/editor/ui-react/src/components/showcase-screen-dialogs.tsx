@@ -1,12 +1,5 @@
 import type { AddTarget, NameDialogState } from "../lib/showcase-screen";
-import type {
-  CatalogEntry,
-  Category,
-  Collection,
-  Note,
-  Showcase,
-  ShowcaseNode,
-} from "../types/domain";
+import type DomainTypes from "../types/domain";
 import ShowcaseAddDialog from "./showcase-add-dialog";
 import ShowcaseCatalogShellForm from "./showcase-catalog-shell-form";
 import ShowcaseDialog from "./showcase-dialog";
@@ -19,18 +12,21 @@ import showcaseTreeModule from "../lib/showcase-tree";
 
 interface ShowcaseScreenDialogsProps {
   addTarget: AddTarget | undefined;
-  collections?: Collection[];
-  duplicateSourceNode: ShowcaseNode | undefined;
-  editShellNode: ShowcaseNode | undefined;
-  moveTargetNode: ShowcaseNode | undefined;
+  collections?: DomainTypes.Collection[];
+  duplicateSourceNode: DomainTypes.ShowcaseNode | undefined;
+  editShellNode: DomainTypes.ShowcaseNode | undefined;
+  moveTargetNode: DomainTypes.ShowcaseNode | undefined;
   nameDialog: NameDialogState | undefined;
-  nameDialogSuggestions: Category[];
-  nodes: ShowcaseNode[];
-  otherShowcases: Showcase[];
-  replaceNode: ShowcaseNode | undefined;
+  nameDialogSuggestions: DomainTypes.Category[];
+  nodes: DomainTypes.ShowcaseNode[];
+  otherShowcases: DomainTypes.Showcase[];
+  replaceNode: DomainTypes.ShowcaseNode | undefined;
   onAddGrouping: (name: string) => Promise<void> | void;
-  onAddNotes: (noteIds: number[], notes: Note[]) => Promise<void> | void;
-  onAddShells: (entries: CatalogEntry[]) => Promise<void> | void;
+  onAddNotes: (
+    noteIds: number[],
+    notes: DomainTypes.Note[],
+  ) => Promise<void> | void;
+  onAddShells: (entries: DomainTypes.CatalogEntry[]) => Promise<void> | void;
   onCloseAdd: () => void;
   onCloseDuplicate: () => void;
   onCloseEditShell: () => void;
@@ -38,7 +34,7 @@ interface ShowcaseScreenDialogsProps {
   onCloseName: () => void;
   onCloseReplace: () => void;
   onDuplicate: (showcaseId: number, parentId?: number) => Promise<void> | void;
-  onEditShell: (entries: CatalogEntry[]) => Promise<void> | void;
+  onEditShell: (entries: DomainTypes.CatalogEntry[]) => Promise<void> | void;
   onMove: (
     sourceId: number,
     parentId: number | undefined,
@@ -49,10 +45,10 @@ interface ShowcaseScreenDialogsProps {
 }
 
 interface ShowcaseReplacePickerProps {
-  collections: Collection[] | undefined;
+  collections: DomainTypes.Collection[] | undefined;
   onCloseReplace: () => void;
   onReplaceNode: (noteIds: number[]) => Promise<void> | void;
-  replaceNode: ShowcaseNode;
+  replaceNode: DomainTypes.ShowcaseNode;
 }
 
 // The six forms a card or the rail can open. Each one closes itself on a

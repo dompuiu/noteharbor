@@ -1,5 +1,5 @@
+import type DomainTypes from "../types/domain";
 import type { DragEvent as ReactDragEvent } from "react";
-import type { ShowcaseNode } from "../types/domain";
 import showcaseTreeModule from "../lib/showcase-tree";
 
 type DrawerPlacement = "before" | "after" | "into";
@@ -12,17 +12,17 @@ interface DrawerTarget {
 
 interface DrawerRowOptions {
   parentId: number | undefined;
-  children: ShowcaseNode[];
+  children: DomainTypes.ShowcaseNode[];
 }
 
 interface DrawerSurfaceOptions {
-  children?: ShowcaseNode[];
+  children?: DomainTypes.ShowcaseNode[];
 }
 
 interface ShowcaseSpringDrawerProps {
   drawerTarget: DrawerTarget | undefined;
   draggedId: number | undefined;
-  items: ShowcaseNode[];
+  items: DomainTypes.ShowcaseNode[];
   label: string | undefined;
   onDragOverSurface?: (
     event: ReactDragEvent<HTMLElement>,
@@ -56,7 +56,7 @@ interface SpringDrawerContentProps {
   drawerTarget: DrawerTarget | undefined;
   empty: boolean;
   emptyTarget: boolean;
-  items: ShowcaseNode[];
+  items: DomainTypes.ShowcaseNode[];
   onDragOverInto?: (event: ReactDragEvent<HTMLElement>, nodeId: number) => void;
   onDragOverRow?: (
     event: ReactDragEvent<HTMLElement>,
@@ -79,8 +79,8 @@ interface SpringDrawerContentProps {
 interface SpringDrawerRowProps {
   draggedId: number | undefined;
   drawerTarget: DrawerTarget | undefined;
-  items: ShowcaseNode[];
-  node: ShowcaseNode;
+  items: DomainTypes.ShowcaseNode[];
+  node: DomainTypes.ShowcaseNode;
   onDragOverInto?: (event: ReactDragEvent<HTMLElement>, nodeId: number) => void;
   onDragOverRow?: (
     event: ReactDragEvent<HTMLElement>,
@@ -102,7 +102,7 @@ interface SpringDrawerRowProps {
 
 interface SpringIntoControlProps {
   drawerTarget: DrawerTarget | undefined;
-  node: ShowcaseNode;
+  node: DomainTypes.ShowcaseNode;
   onDragOverInto?: (event: ReactDragEvent<HTMLElement>, nodeId: number) => void;
   onDropInto?: (
     event: ReactDragEvent<HTMLElement>,
@@ -150,7 +150,7 @@ const { showcaseNodeLabel, showcaseNodeTypeLabel } = showcaseTreeModule,
   },
   rowPlacement = function rowPlacement(
     drawerTarget: DrawerTarget | undefined,
-    node: ShowcaseNode,
+    node: DomainTypes.ShowcaseNode,
     parentId: number,
   ): DrawerPlacement | undefined {
     if (

@@ -1,4 +1,4 @@
-import type { ExportArchiveResult } from "../types/api";
+import type ApiTypes from "../types/api";
 import type { DragEvent as ReactDragEvent } from "react";
 
 // An archive is a .zip, and the browser's MIME guess is not reliable enough to
@@ -42,7 +42,9 @@ const BYTES_PER_KILOBYTE = 1024,
     return `${(bytes / BYTES_PER_MEGABYTE).toFixed(1)} MB`;
   },
   // The desktop shell reports the file it saved; a browser download has no path.
-  exportedPath = function exportedPath(result: ExportArchiveResult): string {
+  exportedPath = function exportedPath(
+    result: ApiTypes.ExportArchiveResult,
+  ): string {
     return result.path ?? "";
   },
   archiveFilesModule = {

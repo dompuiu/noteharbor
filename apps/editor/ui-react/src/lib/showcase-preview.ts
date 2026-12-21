@@ -4,7 +4,7 @@
 // Children recursively. Empty groupings/categories (no notes beneath them)
 // Are skipped, matching `visibleChildNodes` view semantics. Notes without
 // Any image produce no items and are excluded entirely.
-import type { Note, ShowcaseNode } from "../types/domain";
+import type DomainTypes from "../types/domain";
 import showcaseImagesModule from "./showcase-images";
 import showcaseNoteLabelsModule from "./showcase-note-labels";
 import showcaseTreeModule from "./showcase-tree";
@@ -12,7 +12,7 @@ import textValue from "./text";
 
 interface ShowcasePreviewNote {
   nodeId: number;
-  note: Note;
+  note: DomainTypes.Note;
 }
 
 interface ShowcasePreviewItem {
@@ -20,7 +20,7 @@ interface ShowcasePreviewItem {
   kind: "front" | "back";
   label: string;
   nodeId: number;
-  note: Note;
+  note: DomainTypes.Note;
   noteId: number;
   noteLabel: string;
   src: string;
@@ -32,10 +32,10 @@ const { countNoteNodes, findNodeById, findNodeIdPath } = showcaseTreeModule,
   { pickNoteImage } = showcaseImagesModule,
   { showcaseNoteDisplayParts } = showcaseNoteLabelsModule,
   collectShowcasePreviewNotes = function collectShowcasePreviewNotes(
-    nodes: ShowcaseNode[] | undefined,
+    nodes: DomainTypes.ShowcaseNode[] | undefined,
   ): ShowcasePreviewNote[] {
     const out: ShowcasePreviewNote[] = [],
-      walk = function walk(list: ShowcaseNode[] | undefined) {
+      walk = function walk(list: DomainTypes.ShowcaseNode[] | undefined) {
         for (const node of list ?? []) {
           if (node.node_type === "note") {
             if (node.note) {
@@ -60,13 +60,13 @@ const { countNoteNodes, findNodeById, findNodeIdPath } = showcaseTreeModule,
     walk(nodes);
     return out;
   },
-  fullSrc = function fullSrc(note: Note, type: string): string {
+  fullSrc = function fullSrc(note: DomainTypes.Note, type: string): string {
     return (
       pickNoteImage(note, type, "full") ||
       pickNoteImage(note, type, "thumbnail")
     );
   },
-  thumbSrc = function thumbSrc(note: Note, type: string): string {
+  thumbSrc = function thumbSrc(note: DomainTypes.Note, type: string): string {
     return (
       pickNoteImage(note, type, "thumbnail") ||
       pickNoteImage(note, type, "full")
@@ -75,7 +75,7 @@ const { countNoteNodes, findNodeById, findNodeIdPath } = showcaseTreeModule,
   // Flattened front/back items over the whole showcase. Missing sides are
   // Skipped (no `includeMissingSides`): imageless notes yield zero items.
   getShowcasePreviewItems = function getShowcasePreviewItems(
-    nodes: ShowcaseNode[] | undefined,
+    nodes: DomainTypes.ShowcaseNode[] | undefined,
   ): ShowcasePreviewItem[] {
     const items: ShowcasePreviewItem[] = [];
 
@@ -88,7 +88,7 @@ const { countNoteNodes, findNodeById, findNodeIdPath } = showcaseTreeModule,
   // The tray's sibling filmstrip: the same front/back queue over a plain Note
   // List, because siblings need not be Showcase nodes and never enter the URL.
   getSiblingPreviewItems = function getSiblingPreviewItems(
-    notes: Note[] | undefined,
+    notes: DomainTypes.Note[] | undefined,
   ): ShowcasePreviewItem[] {
     const items: ShowcasePreviewItem[] = [];
 
@@ -100,7 +100,7 @@ const { countNoteNodes, findNodeById, findNodeIdPath } = showcaseTreeModule,
   },
   previewItemsForNote = function previewItemsForNote(
     nodeId: number,
-    note: Note,
+    note: DomainTypes.Note,
   ): ShowcasePreviewItem[] {
     const items: ShowcasePreviewItem[] = [],
       frontSrc = fullSrc(note, "front"),
@@ -224,7 +224,7 @@ const { countNoteNodes, findNodeById, findNodeIdPath } = showcaseTreeModule,
   // Category). Categories never have their own level.
   getShowcasePreviewContainingLevelId =
     function getShowcasePreviewContainingLevelId(
-      nodes: ShowcaseNode[],
+      nodes: DomainTypes.ShowcaseNode[],
       previewNodeId: number,
     ): number | undefined {
       const path = findNodeIdPath(nodes, previewNodeId);
@@ -250,7 +250,7 @@ const { countNoteNodes, findNodeById, findNodeIdPath } = showcaseTreeModule,
   // The note's identity for the popover's visible heading: the side lives in the
   // Front | Back toggle beside it, never in this string.
   showcasePreviewLabel = function showcasePreviewLabel(
-    note: Note | undefined,
+    note: DomainTypes.Note | undefined,
   ): string {
     const parts = showcaseNoteDisplayParts(note);
     if (parts.length > 0) {

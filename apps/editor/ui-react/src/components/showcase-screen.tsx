@@ -3,12 +3,12 @@ import {
   useRef,
   useState,
 } from "react";
-import type { Showcase, ShowcaseNode } from "../types/domain";
 import showcaseScreenModule, {
   type ActionMenuItem,
   type CardFilter,
 } from "../lib/showcase-screen";
 import { useNavigate, useParams } from "react-router-dom";
+import type DomainTypes from "../types/domain";
 import ShowcaseCanvas from "./showcase-canvas";
 import ShowcaseDragDock from "./showcase-drag-dock";
 import ShowcaseFilterRail from "./showcase-filter-rail";
@@ -57,7 +57,7 @@ const { DEFAULT_DESTINATION, SHOWCASE_ROUTES } = routesModule,
     deleting: boolean;
     onDelete: () => void;
     onRename: () => void;
-    showcase: Showcase | undefined;
+    showcase: DomainTypes.Showcase | undefined;
   }): ActionMenuItem[] {
     if (!showcase) {
       return [];
@@ -261,7 +261,8 @@ const { DEFAULT_DESTINATION, SHOWCASE_ROUTES } = routesModule,
         gridProps = {
           canDuplicate: dialogs.otherShowcases.length > 0,
           catalogLayout,
-          onAdd: (parent: ShowcaseNode | undefined) => dialogs.openAdd(parent),
+          onAdd: (parent: DomainTypes.ShowcaseNode | undefined) =>
+            dialogs.openAdd(parent),
           onAddGroupingAfter: dialogs.addAfter("grouping"),
           onAddNoteAfter: dialogs.addAfter("notes"),
           onAddShellAfter: dialogs.addAfter("catalog"),
@@ -269,16 +270,19 @@ const { DEFAULT_DESTINATION, SHOWCASE_ROUTES } = routesModule,
           onDragState: dnd.handleDragState,
           onDuplicate: dialogs.openDuplicate,
           onEditNote: noteEditor.openNoteEditor,
-          onEditShell: (node: ShowcaseNode) => dialogs.setEditShellId(node.id),
+          onEditShell: (node: DomainTypes.ShowcaseNode) =>
+            dialogs.setEditShellId(node.id),
           onMove: actions.handleMoveNode,
-          onMoveInto: (node: ShowcaseNode) => dialogs.setMoveTargetId(node.id),
+          onMoveInto: (node: DomainTypes.ShowcaseNode) =>
+            dialogs.setMoveTargetId(node.id),
           onMoveOut: actions.handleMoveOut,
           onOpenGrouping: view.openNode,
           onOpenNote: preview.openShowcasePreview,
           onOpenShell: dialogs.openReplaceFinder,
           onOpenSiblings: dialogs.openSiblingTray,
           onOwnershipToggle: actions.handleOwnershipToggle,
-          onPresent: (node: ShowcaseNode) => preview.openPresentation(node.id),
+          onPresent: (node: DomainTypes.ShowcaseNode) =>
+            preview.openPresentation(node.id),
           onRemove: actions.handleRemove,
           onRenameGrouping: dialogs.openRename,
           onReorder: actions.handleReorder,

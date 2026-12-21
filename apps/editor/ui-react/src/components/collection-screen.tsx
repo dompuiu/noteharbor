@@ -2,7 +2,7 @@ import type { ComponentProps, Ref } from "react";
 import { Link, useParams } from "react-router-dom";
 import NotesTable from "./notes-table";
 import TablePerfBoundary from "./table-perf-boundary";
-import type { ToastHandle } from "../types/ui";
+import type UiTypes from "../types/ui";
 import chooseLazy from "../lib/choose-lazy";
 import collectionRouteNotFound from "../lib/collection-route";
 import collectionsModule from "../lib/collections";
@@ -86,7 +86,7 @@ const { DEFAULT_DESTINATION, NEW_COLLECTION_ID } = routesModule,
       ),
       editMode = mode === "edit",
       { confirm, dialog, isOpen: confirmOpen } = useConfirmation(),
-      toastHost: Ref<ToastHandle> | undefined = useToastHost(),
+      toastHost: Ref<UiTypes.ToastHandle> | undefined = useToastHost(),
       editing = useCollectionEditing({
         beginPendingCollection,
         collection,

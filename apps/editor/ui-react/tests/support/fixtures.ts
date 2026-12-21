@@ -1,26 +1,18 @@
-import type {
-  CatalogEntry,
-  Category,
-  Collection,
-  FilterCondition,
-  ImageRecord,
-  Note,
-  Showcase,
-  ShowcaseNode,
-  Tag,
-} from "../../src/types/domain";
-import type { NoteInput } from "../../src/types/api";
+import type ApiTypes from "../../src/types/api";
+import type DomainTypes from "../../src/types/domain";
 
 // Typed factories for test fixtures. Every field has a real default so a test
 // States only the values it cares about, and the object still matches the wire
 // Shape the Rust server sends.
 
-const makeTag = function makeTag(overrides: Partial<Tag> = {}): Tag {
+const makeTag = function makeTag(
+    overrides: Partial<DomainTypes.Tag> = {},
+  ): DomainTypes.Tag {
     return { id: 1, name: "tag", ...overrides };
   },
   makeImage = function makeImage(
-    overrides: Partial<ImageRecord> = {},
-  ): ImageRecord {
+    overrides: Partial<DomainTypes.ImageRecord> = {},
+  ): DomainTypes.ImageRecord {
     return {
       localPath: "/api/images/notes/1/front-full.jpg",
       origin: "uploaded",
@@ -30,7 +22,9 @@ const makeTag = function makeTag(overrides: Partial<Tag> = {}): Tag {
       ...overrides,
     };
   },
-  makeNote = function makeNote(overrides: Partial<Note> = {}): Note {
+  makeNote = function makeNote(
+    overrides: Partial<DomainTypes.Note> = {},
+  ): DomainTypes.Note {
     return {
       catalog_number: "",
       collection_id: 1,
@@ -54,8 +48,8 @@ const makeTag = function makeTag(overrides: Partial<Tag> = {}): Tag {
     };
   },
   makeCollection = function makeCollection(
-    overrides: Partial<Collection> = {},
-  ): Collection {
+    overrides: Partial<DomainTypes.Collection> = {},
+  ): DomainTypes.Collection {
     return {
       created_at: "",
       display_order: 1,
@@ -67,8 +61,8 @@ const makeTag = function makeTag(overrides: Partial<Tag> = {}): Tag {
     };
   },
   makeCategory = function makeCategory(
-    overrides: Partial<Category> = {},
-  ): Category {
+    overrides: Partial<DomainTypes.Category> = {},
+  ): DomainTypes.Category {
     return {
       created_at: undefined,
       id: 1,
@@ -79,8 +73,8 @@ const makeTag = function makeTag(overrides: Partial<Tag> = {}): Tag {
     };
   },
   makeCatalogEntry = function makeCatalogEntry(
-    overrides: Partial<CatalogEntry> = {},
-  ): CatalogEntry {
+    overrides: Partial<DomainTypes.CatalogEntry> = {},
+  ): DomainTypes.CatalogEntry {
     return {
       catalog_number: "",
       denomination: "",
@@ -91,8 +85,8 @@ const makeTag = function makeTag(overrides: Partial<Tag> = {}): Tag {
     };
   },
   makeShowcaseNode = function makeShowcaseNode(
-    overrides: Partial<ShowcaseNode> = {},
-  ): ShowcaseNode {
+    overrides: Partial<DomainTypes.ShowcaseNode> = {},
+  ): DomainTypes.ShowcaseNode {
     return {
       category_id: undefined,
       children: [],
@@ -109,8 +103,8 @@ const makeTag = function makeTag(overrides: Partial<Tag> = {}): Tag {
     };
   },
   makeShowcase = function makeShowcase(
-    overrides: Partial<Showcase> = {},
-  ): Showcase {
+    overrides: Partial<DomainTypes.Showcase> = {},
+  ): DomainTypes.Showcase {
     return {
       catalog_entry_count: 0,
       category_ids: [],
@@ -127,8 +121,8 @@ const makeTag = function makeTag(overrides: Partial<Tag> = {}): Tag {
     };
   },
   makeCondition = function makeCondition(
-    overrides: Partial<FilterCondition> = {},
-  ): FilterCondition {
+    overrides: Partial<DomainTypes.FilterCondition> = {},
+  ): DomainTypes.FilterCondition {
     return {
       field: "denomination",
       id: "filter-test",
@@ -138,8 +132,8 @@ const makeTag = function makeTag(overrides: Partial<Tag> = {}): Tag {
     };
   },
   makeNoteInput = function makeNoteInput(
-    overrides: Partial<NoteInput> = {},
-  ): NoteInput {
+    overrides: Partial<ApiTypes.NoteInput> = {},
+  ): ApiTypes.NoteInput {
     return {
       catalog_number: "",
       denomination: "",

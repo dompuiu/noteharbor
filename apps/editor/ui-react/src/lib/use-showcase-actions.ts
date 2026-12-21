@@ -1,16 +1,10 @@
-import type {
-  CatalogEntry,
-  Category,
-  Note,
-  Showcase,
-  ShowcaseNode,
-} from "../types/domain";
 import { type RefObject, useEffect, useRef } from "react";
-import type { ShowcaseNodePayload, ShowcaseNodesPayload } from "../types/api";
 import showcaseScreenModule, { type CardFilter } from "./showcase-screen";
+import type ApiTypes from "../types/api";
+import type DomainTypes from "../types/domain";
 import type { ShowcaseDialogs } from "./use-showcase-dialogs";
 import type { ShowcaseTree } from "./use-showcase-tree";
-import type { ToastHandle } from "../types/ui";
+import type UiTypes from "../types/ui";
 import apiModule from "./api";
 import routesModule from "./routes";
 import showcaseNoteLabelsModule from "./showcase-note-labels";
@@ -19,7 +13,7 @@ import { useNavigate } from "react-router-dom";
 
 interface UseShowcaseActionsOptions {
   showcaseId: number;
-  showcases: Showcase[];
+  showcases: DomainTypes.Showcase[];
   refreshShowcases?: () => Promise<void>;
   confirm: (options: {
     title: string;
@@ -27,12 +21,12 @@ interface UseShowcaseActionsOptions {
     confirmLabel?: string;
     cancelLabel?: string;
   }) => Promise<boolean>;
-  toastHost: RefObject<ToastHandle | null> | undefined;
+  toastHost: RefObject<UiTypes.ToastHandle | null> | undefined;
   sectionRef: RefObject<HTMLElement | null>;
   tree: ShowcaseTree;
   dialogs: ShowcaseDialogs;
   urlDrillIds: number[];
-  displayNode: ShowcaseNode | undefined;
+  displayNode: DomainTypes.ShowcaseNode | undefined;
   loading: boolean;
   cardFilter: CardFilter;
 }
@@ -43,11 +37,11 @@ interface MoveOrigin {
 }
 
 interface MoveAttempt {
-  destination: ShowcaseNode | undefined;
+  destination: DomainTypes.ShowcaseNode | undefined;
   origin: MoveOrigin;
   parentId: number | undefined;
-  previous: ShowcaseNode[];
-  source: ShowcaseNode;
+  previous: DomainTypes.ShowcaseNode[];
+  source: DomainTypes.ShowcaseNode;
   sourceId: number;
 }
 
@@ -64,7 +58,7 @@ interface MoveNodeOptions {
 
 interface ReplaceTarget {
   noteId: number;
-  target: ShowcaseNode;
+  target: DomainTypes.ShowcaseNode;
 }
 
 interface NoteOwnershipOptions {
@@ -217,13 +211,13 @@ const {
       },
       findMatchingCategory = function findMatchingCategory(
         trimmed: string,
-      ): Category | undefined {
+      ): DomainTypes.Category | undefined {
         return categories.find(
           (entry) => entry.name.toLowerCase() === trimmed.toLowerCase(),
         );
       },
       categoryAlreadyPlaced = function categoryAlreadyPlaced(
-        match: Category | undefined,
+        match: DomainTypes.Category | undefined,
         trimmed: string,
       ): boolean {
         if (match) {
@@ -238,7 +232,7 @@ const {
       },
       categoryNodeValue = function categoryNodeValue(
         trimmed: string,
-        match: Category | undefined,
+        match: DomainTypes.Category | undefined,
       ): Record<string, unknown> {
         if (match) {
           return { category_id: match.id, type: "category" };
@@ -248,19 +242,19 @@ const {
       },
       appendNewCategory = async function appendNewCategory(
         trimmed: string,
-        match: Category | undefined,
+        match: DomainTypes.Category | undefined,
       ): Promise<void> {
         const value = categoryNodeValue(trimmed, match),
           { node } = (await createShowcaseNode(
             showcaseId,
             value,
-          )) as ShowcaseNodePayload;
+          )) as ApiTypes.ShowcaseNodePayload;
 
         setNodes((current) => [...current, node]);
       },
       matchForNewCategory = function matchForNewCategory(
         trimmed: string,
-      ): Category | undefined {
+      ): DomainTypes.Category | undefined {
         const match = findMatchingCategory(trimmed);
 
         if (categoryAlreadyPlaced(match, trimmed)) {
@@ -273,7 +267,7 @@ const {
       // Impossible move from touching the canvas at all; the server stays the
       // Authority for anything this cannot see.
       placementSourceError = function placementSourceError(
-        source: ShowcaseNode,
+        source: DomainTypes.ShowcaseNode,
         parentId: number | undefined,
       ): string {
         if (source.node_type === "category" && parentId != undefined) {
@@ -287,9 +281,9 @@ const {
         return "";
       },
       placementParentError = function placementParentError(
-        source: ShowcaseNode,
+        source: DomainTypes.ShowcaseNode,
         parentId: number,
-        current: ShowcaseNode[],
+        current: DomainTypes.ShowcaseNode[],
       ): string {
         const parent = findNodeById(current, parentId);
 
@@ -334,9 +328,9 @@ const {
         }
       },
       resolveMoveDestination = function resolveMoveDestination(
-        previous: ShowcaseNode[],
+        previous: DomainTypes.ShowcaseNode[],
         parentId: number | undefined,
-      ): ShowcaseNode | undefined {
+      ): DomainTypes.ShowcaseNode | undefined {
         if (parentId == undefined) {
           return undefined;
         }
@@ -350,7 +344,7 @@ const {
         return false;
       },
       moveOrigin = function moveOrigin(
-        previous: ShowcaseNode[],
+        previous: DomainTypes.ShowcaseNode[],
         sourceId: number,
       ): MoveOrigin {
         const previousParentId = findParentId(previous, sourceId);
@@ -407,8 +401,8 @@ const {
         return { destination, origin, parentId, previous, source, sourceId };
       },
       moveAnnouncement = function moveAnnouncement(
-        destination: ShowcaseNode | undefined,
-        source: ShowcaseNode,
+        destination: DomainTypes.ShowcaseNode | undefined,
+        source: DomainTypes.ShowcaseNode,
       ): string {
         let text;
 
@@ -431,7 +425,7 @@ const {
         }
       },
       reportMoveFailure = function reportMoveFailure(
-        previous: ShowcaseNode[],
+        previous: DomainTypes.ShowcaseNode[],
         error: unknown,
       ): false {
         setNodes(previous);
@@ -461,7 +455,7 @@ const {
         return true;
       },
       findDuplicateSource = function findDuplicateSource():
-        | ShowcaseNode
+        | DomainTypes.ShowcaseNode
         | undefined {
         if (duplicateSourceId == undefined) {
           return undefined;
@@ -470,10 +464,10 @@ const {
         return findNodeById(nodesRef.current, duplicateSourceId);
       },
       duplicateNodeCopy = async function duplicateNodeCopy(
-        source: ShowcaseNode,
+        source: DomainTypes.ShowcaseNode,
         targetShowcaseId: number,
         parentId: number | undefined,
-      ): Promise<ShowcaseNode> {
+      ): Promise<DomainTypes.ShowcaseNode> {
         const target = showcases.find((entry) => entry.id === targetShowcaseId),
           // The copy lives in the target: the source canvas stays exactly as it is.
           // `parentId` is undefined for a Category, and the client omits it there.
@@ -488,7 +482,7 @@ const {
         return node;
       },
       renameShowcaseNode = async function renameShowcaseNode(
-        target: ShowcaseNode,
+        target: DomainTypes.ShowcaseNode,
         trimmed: string,
       ): Promise<void> {
         const { node } = await updateNode(target.id, { name: trimmed });
@@ -505,7 +499,7 @@ const {
         refreshShowcases?.().catch(() => {});
       },
       findEditShellNode = function findEditShellNode():
-        | ShowcaseNode
+        | DomainTypes.ShowcaseNode
         | undefined {
         if (editShellId == undefined) {
           return undefined;
@@ -513,7 +507,9 @@ const {
 
         return findNodeById(nodesRef.current, editShellId);
       },
-      removedNodeBody = function removedNodeBody(node: ShowcaseNode): string {
+      removedNodeBody = function removedNodeBody(
+        node: DomainTypes.ShowcaseNode,
+      ): string {
         if (node.node_type === "grouping") {
           return "The grouping and everything inside it leave this showcase. The notes stay in their collections.";
         }
@@ -521,7 +517,7 @@ const {
         return "The card leaves this showcase. The note stays in its collection.";
       },
       confirmNodeRemoval = function confirmNodeRemoval(
-        node: ShowcaseNode,
+        node: DomainTypes.ShowcaseNode,
       ): Promise<boolean> {
         const bodyValue = removedNodeBody(node);
 
@@ -533,7 +529,7 @@ const {
         });
       },
       deleteRemovedNode = async function deleteRemovedNode(
-        node: ShowcaseNode,
+        node: DomainTypes.ShowcaseNode,
       ): Promise<void> {
         const parentId: number | undefined = findParentId(
           nodesRef.current,
@@ -610,7 +606,7 @@ const {
         return "ownership";
       },
       ownershipContext = function ownershipContext(
-        note: Note,
+        note: DomainTypes.Note,
         options: NoteOwnershipOptions,
       ): OwnershipContext {
         const { nodeId, announce = true } = options;
@@ -633,7 +629,7 @@ const {
         };
       },
       commitOwnershipUpdate = async function commitOwnershipUpdate(
-        note: Note,
+        note: DomainTypes.Note,
         owned: boolean,
       ): Promise<void> {
         await updateNote(
@@ -673,7 +669,7 @@ const {
         );
       },
       groupingMoveOutTarget = function groupingMoveOutTarget(
-        current: ShowcaseNode[],
+        current: DomainTypes.ShowcaseNode[],
         parentId: number,
         nodeId: number,
       ): { destinationId: number; position: number } | undefined {
@@ -704,7 +700,7 @@ const {
       },
       orderedNoteIds = function orderedNoteIds(
         noteIds: number[],
-        allNotes: Note[],
+        allNotes: DomainTypes.Note[],
       ): number[] {
         const byId = new Map(allNotes.map((note) => [note.id, note]));
 
@@ -721,22 +717,22 @@ const {
           note_ids: orderedIds,
           parent_id: parentId,
           type: "notes",
-        })) as ShowcaseNodesPayload;
+        })) as ApiTypes.ShowcaseNodesPayload;
 
         await placeCreated(parentId, afterId, result.nodes);
         setActionError("");
       },
       createdShellNodes = async function createdShellNodes(
-        entries: CatalogEntry[],
+        entries: DomainTypes.CatalogEntry[],
         parentId: number,
-      ): Promise<ShowcaseNode[]> {
-        const created: ShowcaseNode[] = [];
+      ): Promise<DomainTypes.ShowcaseNode[]> {
+        const created: DomainTypes.ShowcaseNode[] = [];
 
         for (const entry of entries) {
           const { node } = (await createCatalogEntry(showcaseId, {
             entry,
             parentId,
-          })) as ShowcaseNodePayload;
+          })) as ApiTypes.ShowcaseNodePayload;
 
           created.push(node);
         }
@@ -747,7 +743,7 @@ const {
         nodeId: number,
         noteId: number,
         fromShell: boolean,
-      ): Promise<ShowcaseNode> {
+      ): Promise<DomainTypes.ShowcaseNode> {
         if (fromShell) {
           const { node } = await replaceCatalogEntryWithNote(nodeId, noteId);
           return node;
@@ -759,8 +755,8 @@ const {
       findSwappedNode = async function findSwappedNode(
         nodeId: number,
         noteId: number,
-        candidate: ShowcaseNode,
-      ): Promise<ShowcaseNode | undefined> {
+        candidate: DomainTypes.ShowcaseNode,
+      ): Promise<DomainTypes.ShowcaseNode | undefined> {
         if (candidate.node_type === "note" && candidate.note_id === noteId) {
           return candidate;
         }
@@ -785,8 +781,8 @@ const {
         return "The note was not replaced.";
       },
       siblingReplacementLabels = function siblingReplacementLabels(
-        target: ShowcaseNode,
-        sibling: Note,
+        target: DomainTypes.ShowcaseNode,
+        sibling: DomainTypes.Note,
       ): SiblingLabels {
         return {
           newLabel:
@@ -835,7 +831,7 @@ const {
         // Of its grandparent (the grouping's category, or the grouping above it);
         // Categories and cards already on a level have nothing to step out of, so
         // Their menu never offers it.
-        handleMoveOut = function handleMoveOut(node: ShowcaseNode) {
+        handleMoveOut = function handleMoveOut(node: DomainTypes.ShowcaseNode) {
           const current = nodesRef.current,
             parentId: number | undefined = findParentId(current, node.id);
 
@@ -855,7 +851,7 @@ const {
         },
         handleAddNotes = async function handleAddNotes(
           noteIds: number[],
-          allNotes: Note[],
+          allNotes: DomainTypes.Note[],
         ) {
           if (!addTarget?.parent.id) {
             throw new Error("Notes need a category or grouping.");
@@ -879,7 +875,7 @@ const {
           }
         },
         handleAddShells = async function handleAddShells(
-          entries: CatalogEntry[],
+          entries: DomainTypes.CatalogEntry[],
         ) {
           if (!addTarget?.parent.id) {
             throw new Error("A placeholder needs a category or grouping.");
@@ -907,7 +903,7 @@ const {
             name,
             parent_id: addTarget.parent.id,
             type: "grouping",
-          })) as ShowcaseNodePayload;
+          })) as ApiTypes.ShowcaseNodePayload;
           await placeCreated(addTarget.parent.id, addTarget.afterId, [node]);
           setActionError("");
         },
@@ -950,7 +946,7 @@ const {
           refreshShowcases?.().catch(() => {});
         },
         handleMoveCategory = async function handleMoveCategory(
-          node: ShowcaseNode,
+          node: DomainTypes.ShowcaseNode,
           direction: number,
         ) {
           const ids = nodesRef.current.map((entry) => entry.id),
@@ -969,7 +965,7 @@ const {
           await handleReorder(undefined, ids);
         },
         handleRemove = async function handleRemove(
-          node: ShowcaseNode | undefined,
+          node: DomainTypes.ShowcaseNode | undefined,
         ) {
           if (!node) {
             return;
@@ -983,7 +979,9 @@ const {
 
           await deleteRemovedNode(node);
         },
-        handleSetCover = async function handleSetCover(noteNode: ShowcaseNode) {
+        handleSetCover = async function handleSetCover(
+          noteNode: DomainTypes.ShowcaseNode,
+        ) {
           if (!displayNode || displayNode.node_type !== "grouping") {
             return;
           }
@@ -1002,7 +1000,7 @@ const {
           }
         },
         handleClearCover = async function handleClearCover(
-          groupingNode: ShowcaseNode,
+          groupingNode: DomainTypes.ShowcaseNode,
         ) {
           try {
             const { node } = await updateNode(groupingNode.id, {
@@ -1015,7 +1013,7 @@ const {
           }
         },
         handleEditShell = async function handleEditShell(
-          entries: CatalogEntry[],
+          entries: DomainTypes.CatalogEntry[],
         ) {
           const target = findEditShellNode();
 
@@ -1085,7 +1083,7 @@ const {
 
       {
         const applyNoteOwnership = async (
-            note: Note,
+            note: DomainTypes.Note,
             owned: boolean,
             options: NoteOwnershipOptions = {},
           ) => {
@@ -1126,9 +1124,9 @@ const {
             });
           },
           finishSiblingReplace = function finishSiblingReplace(
-            target: ShowcaseNode,
+            target: DomainTypes.ShowcaseNode,
             previousNoteId: number,
-            sibling: Note,
+            sibling: DomainTypes.Note,
           ): void {
             const { newLabel, oldLabel } = siblingReplacementLabels(
               target,
@@ -1148,7 +1146,7 @@ const {
             );
           },
           handleOwnershipToggle = function handleOwnershipToggle(
-            note: Note | undefined,
+            note: DomainTypes.Note | undefined,
             owned: boolean,
             nodeId?: number,
           ) {
@@ -1157,7 +1155,7 @@ const {
             }
           },
           handleSiblingReplace = async function handleSiblingReplace(
-            sibling: Note,
+            sibling: DomainTypes.Note,
           ) {
             const target = findNodeById(nodesRef.current, siblingTrayNodeId),
               previousNoteId = target?.note_id;

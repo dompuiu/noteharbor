@@ -1,5 +1,4 @@
 import { BrowserRouter, MemoryRouter, useLocation } from "react-router-dom";
-import type { ImageRecord, Note, ShowcaseNode } from "../src/types/domain";
 import {
   act,
   fireEvent,
@@ -9,6 +8,7 @@ import {
   within,
 } from "@testing-library/react";
 import { describe, expect, test, vi } from "vitest";
+import type DomainTypes from "../src/types/domain";
 import apiModule from "../src/lib/api";
 import appModule from "../src/app";
 import collectionsModule from "../src/lib/collections";
@@ -146,8 +146,12 @@ const required = function required<T>(value: T | null | undefined): T {
       denomination,
       issue_date,
       images,
-    }: { denomination: string; issue_date: string; images?: ImageRecord[] },
-  ): Note {
+    }: {
+      denomination: string;
+      issue_date: string;
+      images?: DomainTypes.ImageRecord[];
+    },
+  ): DomainTypes.Note {
     return makeNote({
       collection_id: 1,
       denomination,
@@ -159,9 +163,9 @@ const required = function required<T>(value: T | null | undefined): T {
   },
   noteNode = function noteNode(
     id: number,
-    theNote: Note,
+    theNote: DomainTypes.Note,
     position = 1,
-  ): ShowcaseNode {
+  ): DomainTypes.ShowcaseNode {
     return makeShowcaseNode({
       category_id: undefined,
       children: [],
@@ -184,9 +188,9 @@ const required = function required<T>(value: T | null | undefined): T {
   }: {
     id: number;
     name: string;
-    children?: ShowcaseNode[];
+    children?: DomainTypes.ShowcaseNode[];
     position?: number;
-  }): ShowcaseNode {
+  }): DomainTypes.ShowcaseNode {
     return makeShowcaseNode({
       category_id: undefined,
       children,
@@ -209,9 +213,9 @@ const required = function required<T>(value: T | null | undefined): T {
   }: {
     id: number;
     name: string;
-    children?: ShowcaseNode[];
+    children?: DomainTypes.ShowcaseNode[];
     position?: number;
-  }): ShowcaseNode {
+  }): DomainTypes.ShowcaseNode {
     return makeShowcaseNode({
       category_id: id,
       children,
@@ -226,7 +230,7 @@ const required = function required<T>(value: T | null | undefined): T {
       position,
     });
   },
-  presentationTree = function presentationTree(): ShowcaseNode[] {
+  presentationTree = function presentationTree(): DomainTypes.ShowcaseNode[] {
     return [
       categoryNode({
         children: [
@@ -261,13 +265,13 @@ const required = function required<T>(value: T | null | undefined): T {
   NOTE_WITH_BACK_NODE_ID = 400,
   SUB_NOTE_NODE_ID = 410,
   FRONT_ONLY_NODE_ID = 420,
-  FRONT = (id: number): ImageRecord =>
+  FRONT = (id: number): DomainTypes.ImageRecord =>
     makeImage({
       localPath: `/api/images/notes/${id}/front.jpg`,
       type: "front",
       variant: "thumbnail",
     }),
-  BACK = (id: number): ImageRecord =>
+  BACK = (id: number): DomainTypes.ImageRecord =>
     makeImage({
       localPath: `/api/images/notes/${id}/back.jpg`,
       type: "back",

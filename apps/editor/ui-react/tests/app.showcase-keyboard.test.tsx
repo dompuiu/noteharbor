@@ -1,5 +1,4 @@
 import { MemoryRouter, useLocation } from "react-router-dom";
-import type { Note, ShowcaseNode } from "../src/types/domain";
 import {
   act,
   configure,
@@ -10,6 +9,7 @@ import {
   within,
 } from "@testing-library/react";
 import { describe, expect, test, vi } from "vitest";
+import type DomainTypes from "../src/types/domain";
 import apiModule from "../src/lib/api";
 import appModule from "../src/app";
 import collectionsModule from "../src/lib/collections";
@@ -116,7 +116,7 @@ const {
   note = function note(
     id: number,
     { denomination, issue_date }: { denomination: string; issue_date: string },
-  ): Note {
+  ): DomainTypes.Note {
     return makeNote({
       denomination,
       id,
@@ -127,9 +127,9 @@ const {
   },
   noteNode = function noteNode(
     id: number,
-    theNote: Note,
+    theNote: DomainTypes.Note,
     position = 1,
-  ): ShowcaseNode {
+  ): DomainTypes.ShowcaseNode {
     return makeShowcaseNode({
       id,
       node_type: "note",
@@ -147,9 +147,9 @@ const {
   }: {
     id: number;
     name: string;
-    children?: ShowcaseNode[];
+    children?: DomainTypes.ShowcaseNode[];
     position?: number;
-  }): ShowcaseNode {
+  }): DomainTypes.ShowcaseNode {
     return makeShowcaseNode({
       children,
       id,
@@ -167,9 +167,9 @@ const {
   }: {
     id: number;
     name: string;
-    children?: ShowcaseNode[];
+    children?: DomainTypes.ShowcaseNode[];
     position?: number;
-  }): ShowcaseNode {
+  }): DomainTypes.ShowcaseNode {
     return makeShowcaseNode({
       category_id: id,
       children,
@@ -179,7 +179,7 @@ const {
       position,
     });
   },
-  summerTree = function summerTree(): ShowcaseNode[] {
+  summerTree = function summerTree(): DomainTypes.ShowcaseNode[] {
     const subNote = note(SUB_NOTE_ID, {
         denomination: "10 lei",
         issue_date: "1930",
@@ -217,7 +217,7 @@ const {
       categoryNode({ children: [], id: 11, name: "Vienna", position: 2 }),
     ];
   },
-  manyNotes = function manyNotes(count: number): ShowcaseNode[] {
+  manyNotes = function manyNotes(count: number): DomainTypes.ShowcaseNode[] {
     return Array.from({ length: count }, (_, index) =>
       noteNode(
         MANY_NOTES_FIRST_NODE_ID + index,

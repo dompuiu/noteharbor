@@ -1,5 +1,5 @@
-import type { FilterCondition, FilterField } from "../../src/types/domain";
 import { describe, expect, test } from "vitest";
+import type DomainTypes from "../../src/types/domain";
 import tableFiltersModule from "../../src/lib/table-filters";
 
 const {
@@ -12,7 +12,7 @@ const {
   RANGE_END = 8,
   VALUE_CAP = 100,
   values = function values(
-    field: FilterField,
+    field: DomainTypes.FilterField,
     raw: unknown,
     options?: Parameters<typeof parseFilterInput>[2],
   ): string[] {
@@ -153,14 +153,14 @@ describe("dedupe", () => {
 
 describe("commit modes", () => {
   const chip = function chip(
-      field: FilterField,
+      field: DomainTypes.FilterField,
       value: string,
       negated = false,
-    ): FilterCondition {
+    ): DomainTypes.FilterCondition {
       return makeCondition(field, value, negated);
     },
     identities = function identities(
-      conditions: readonly FilterCondition[],
+      conditions: readonly DomainTypes.FilterCondition[],
     ): string[] {
       return conditions.map(conditionIdentity);
     };

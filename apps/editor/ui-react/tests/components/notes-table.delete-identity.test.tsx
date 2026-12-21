@@ -1,7 +1,7 @@
-import type { ImageRecord, Note } from "../../src/types/domain";
 import { describe, expect, test, vi } from "vitest";
 import { render, screen, within } from "@testing-library/react";
 import userEvent, { type UserEvent } from "@testing-library/user-event";
+import type DomainTypes from "../../src/types/domain";
 import { MemoryRouter } from "react-router-dom";
 import NotesTable from "../../src/components/notes-table";
 import apiModule from "../../src/lib/api";
@@ -91,9 +91,9 @@ const ROW_HEIGHT = 43,
     catalog: string;
     grade: string;
     id: number;
-    images?: ImageRecord[];
+    images?: DomainTypes.ImageRecord[];
     serial: string;
-  }): Note {
+  }): DomainTypes.Note {
     return makeNote({
       catalog_number: catalog,
       denomination: "1 Leu",

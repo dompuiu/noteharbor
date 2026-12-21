@@ -1,7 +1,7 @@
 import { MemoryRouter, useLocation } from "react-router-dom";
 import { act, renderHook } from "@testing-library/react";
 import { describe, expect, test, vi } from "vitest";
-import type { FilterCondition } from "../../src/types/domain";
+import type DomainTypes from "../../src/types/domain";
 import type { ReactNode } from "react";
 import useAllNotesRoute from "../../src/lib/use-all-notes-route";
 
@@ -115,7 +115,7 @@ const FIRST_NOTE_ID = 10,
       result: ReturnType<typeof setup>["result"],
       value: string,
     ) {
-      const condition: FilterCondition = {
+      const condition: DomainTypes.FilterCondition = {
         field: "denomination",
         id: "a",
         negated: false,

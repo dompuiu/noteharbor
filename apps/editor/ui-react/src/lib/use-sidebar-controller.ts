@@ -1,4 +1,3 @@
-import type { Collection, Showcase } from "../types/domain";
 import {
   type DragEvent as ReactDragEvent,
   type RefObject,
@@ -17,7 +16,8 @@ import sidebarModelModule, {
 } from "./sidebar-model";
 import { useLocation, useNavigate } from "react-router-dom";
 import COLLECTION_DRAFT_DISCARDED from "./draft-messages";
-import type { ToastHandle } from "../types/ui";
+import type DomainTypes from "../types/domain";
+import type UiTypes from "../types/ui";
 import editableElementModule from "./editable-element";
 import reorderIdsModule from "./reorder-ids";
 import routesModule from "./routes";
@@ -26,15 +26,15 @@ import useSidebarPin from "./use-sidebar-pin";
 
 interface UseSidebarControllerOptions {
   beginPendingCollection: () => void;
-  collections: Collection[];
-  createShowcase: (name?: string) => Promise<Showcase>;
+  collections: DomainTypes.Collection[];
+  createShowcase: (name?: string) => Promise<DomainTypes.Showcase>;
   discardPendingCollection: () => boolean;
   pageFocusRef?: RefObject<HTMLElement | null>;
   pendingCollection: { name: string } | undefined;
   reorderCollections: (ids: number[]) => Promise<unknown>;
   reorderShowcases: (ids: number[]) => Promise<unknown>;
-  showcases: Showcase[];
-  toastHost: RefObject<ToastHandle | null> | undefined;
+  showcases: DomainTypes.Showcase[];
+  toastHost: RefObject<UiTypes.ToastHandle | null> | undefined;
 }
 
 // The rail's behaviour: the keyboard cursor, the drag-to-reorder state and the
@@ -251,13 +251,13 @@ const { CATALOG_ROUTES, NEW_COLLECTION_ID, SHOWCASE_ROUTES } = routesModule,
     pendingMoveFocusRef,
     showcases,
   }: {
-    collections: Collection[];
+    collections: DomainTypes.Collection[];
     focusRowAfterMove: (
       scope: RowScope,
       rowId: number | string | undefined,
     ) => void;
     pendingMoveFocusRef: { current: RowTarget | undefined };
-    showcases: Showcase[];
+    showcases: DomainTypes.Showcase[];
   }) {
     const landPendingMoveFocus = useEffectEvent(() => {
       if (pendingMoveFocusRef.current == undefined) {

@@ -1,7 +1,7 @@
 import { MemoryRouter, useLocation } from "react-router-dom";
 import { describe, expect, test, vi } from "vitest";
 import { render, screen, waitFor, within } from "@testing-library/react";
-import type { Note } from "../../src/types/domain";
+import type DomainTypes from "../../src/types/domain";
 import NotesTable from "../../src/components/notes-table";
 import type NotesTableProps from "../../src/components/notes-table.types";
 import apiModule from "../../src/lib/api";
@@ -31,7 +31,10 @@ var { makeCollection, makeNote } = fixturesModule,
     vi.mocked(getNotes).mockResolvedValue({ notes: collectionOneNotes });
   };
 
-const note = function note(id: number, overrides: Partial<Note> = {}): Note {
+const note = function note(
+    id: number,
+    overrides: Partial<DomainTypes.Note> = {},
+  ): DomainTypes.Note {
     return makeNote({
       denomination: `NOTE-${id}`,
       display_order: id,

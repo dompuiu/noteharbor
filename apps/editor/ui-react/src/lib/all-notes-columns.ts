@@ -1,8 +1,4 @@
-import type {
-  SortDirection,
-  TableColumn,
-  VisibleTableState,
-} from "../types/domain";
+import type DomainTypes from "../types/domain";
 import tableColumnsModule from "./table-columns";
 import tableViewStateModule from "./table-view-state";
 
@@ -23,8 +19,8 @@ const {
   { getTableColumn, validSortKeys } = tableColumnsModule,
   noteColumn = (
     key: string,
-    overrides: Partial<TableColumn> = {},
-  ): TableColumn => {
+    overrides: Partial<DomainTypes.TableColumn> = {},
+  ): DomainTypes.TableColumn => {
     const base = getTableColumn(key);
 
     if (!base) {
@@ -37,7 +33,7 @@ const {
       ...overrides,
     };
   },
-  allNotesColumns: TableColumn[] = [
+  allNotesColumns: DomainTypes.TableColumn[] = [
     {
       align: "left",
       filterable: false,
@@ -80,7 +76,7 @@ const {
     return normalizeVisibleColumnKeysFor(allNotesColumns, value);
   },
   defaultAllNotesTableState =
-    function defaultAllNotesTableState(): VisibleTableState {
+    function defaultAllNotesTableState(): DomainTypes.VisibleTableState {
       return {
         sortDirection: "asc",
         sortKey: undefined,
@@ -117,7 +113,7 @@ const {
   // Filters live in the URL, and the sort is remembered here until a URL names
   // Its own (a bookmark or slideshow link).
   loadAllNotesTableState =
-    function loadAllNotesTableState(): VisibleTableState {
+    function loadAllNotesTableState(): DomainTypes.VisibleTableState {
       const parsedValue = readStoredTableState(allNotesTableStateStorageKey);
 
       if (!parsedValue) {
@@ -129,7 +125,7 @@ const {
           parsedValue.visibleColumnKeys,
         );
 
-        let sortDirectionValue: SortDirection;
+        let sortDirectionValue: DomainTypes.SortDirection;
         if (parsedValue.sortDirection === "desc") {
           sortDirectionValue = "desc";
         } else {
@@ -146,9 +142,9 @@ const {
       }
     },
   saveAllNotesTableState = function saveAllNotesTableState(
-    tableState: VisibleTableState,
+    tableState: DomainTypes.VisibleTableState,
   ): void {
-    let sortDirectionValue: SortDirection;
+    let sortDirectionValue: DomainTypes.SortDirection;
 
     if (tableState.sortDirection === "desc") {
       sortDirectionValue = "desc";

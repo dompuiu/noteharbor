@@ -1,11 +1,11 @@
 import { type RefObject, useRef } from "react";
-import type { DragState } from "../types/table-view";
+import type TableViewTypes from "../types/table-view";
 
 interface TableRefs {
   bulkBarRef: RefObject<HTMLDivElement | null>;
   deferredAnchorFocusRef: RefObject<boolean>;
   deferredRowFocusNoteIdRef: RefObject<number | undefined>;
-  dragStateRef: RefObject<DragState>;
+  dragStateRef: RefObject<TableViewTypes.DragState>;
   editorCloseFocusRef: RefObject<{ noteId: number | undefined } | undefined>;
   editorOverlayRef: RefObject<HTMLElement | null>;
   escapeResumeNoteIdRef: RefObject<number | undefined>;
@@ -26,7 +26,7 @@ const useTableRefs = function useTableRefs(): TableRefs {
   // Drag feedback lives in the rows, which are its only writer; this ref
   // Mirrors it synchronously so the shell's edge auto-scroll can ask
   // Whether a note is in the air without a table render.
-  const dragStateRef = useRef<DragState>({
+  const dragStateRef = useRef<TableViewTypes.DragState>({
       draggedNoteId: undefined,
       dropTarget: undefined,
     }),

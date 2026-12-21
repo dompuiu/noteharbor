@@ -15,10 +15,10 @@ import {
   useState,
 } from "react";
 import AllNotesScreen from "./components/all-notes-screen";
-import type { Collection } from "./types/domain";
+import type ApiTypes from "./types/api";
 import CollectionScreen from "./components/collection-screen";
 import ConnectionError from "./components/connection-error";
-import type { ConnectionReason } from "./types/api";
+import type DomainTypes from "./types/domain";
 import ImportScreen from "./components/import-screen";
 import NoCollectionsPrompt from "./components/no-collections-prompt";
 import NoteEditForm from "./components/note-edit-form";
@@ -81,9 +81,9 @@ const {
       // The connection state is read from the collections load the provider already
       // Performs on mount, so no health probe sits in front of the first paint.
       // A failed manual retry can pin its own reason until the next successful load.
-      [retryReason, setRetryReason] = useState<ConnectionReason | undefined>(
-        undefined,
-      ),
+      [retryReason, setRetryReason] = useState<
+        ApiTypes.ConnectionReason | undefined
+      >(undefined),
       [checkingConnection, setCheckingConnection] = useState(false),
       // The sidebar's Escape/Tab-out hands focus here, so it lands inside the page
       // Rather than on <body>. Inert and visually hidden; Tab skips past it.
@@ -100,7 +100,9 @@ const {
       // Route changes and regaining focus are the two cheap moments to ask
       // /api/health whether the server is still there; neither polls it. The ref
       // Lets the probe read the latest card without resubscribing the listener.
-      disconnectedRef = useRef<ConnectionReason | null>(disconnectedReason);
+      disconnectedRef = useRef<ApiTypes.ConnectionReason | null>(
+        disconnectedReason,
+      );
 
     useEffect(() => {
       disconnectedRef.current = disconnectedReason;
@@ -334,7 +336,7 @@ const {
       // First collection in sidebar order — the same destination the home
       // Resolves to.
       noteEditorCollection =
-        (collections[0] as Collection | undefined) ?? undefined;
+        (collections[0] as DomainTypes.Collection | undefined) ?? undefined;
 
     let content;
     if (disconnectedReason) {

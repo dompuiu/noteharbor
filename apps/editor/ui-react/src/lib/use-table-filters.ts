@@ -6,15 +6,15 @@ import {
   useState,
 } from "react";
 import tableRouteModule, { type TableRoute } from "./table-route";
-import type { ConditionsUpdater } from "../types/table-view";
-import type { FilterCondition } from "../types/domain";
+import type DomainTypes from "../types/domain";
+import type TableViewTypes from "../types/table-view";
 import noteViewModule from "./note-view";
 
 interface UseTableFiltersOptions {
   collectionId: number | undefined;
   currentRoute: TableRoute;
   filterBarRef: RefObject<{ focus: () => void; reset: () => void } | null>;
-  initialConditions: () => FilterCondition[];
+  initialConditions: () => DomainTypes.FilterCondition[];
   resetColumnScrollRef: RefObject<(() => void) | undefined>;
 }
 
@@ -59,7 +59,7 @@ const { addTagCondition } = noteViewModule,
     // Filter chips: view state only. A cold-opened slideshow URL carries the
     // Chips so closing the slideshow returns to the same filtered table.
     const [conditions, setConditions] =
-        useState<FilterCondition[]>(initialConditions),
+        useState<DomainTypes.FilterCondition[]>(initialConditions),
       hadConditionsRef = useRef(conditions.length > 0),
       hasActiveFilters = conditions.length > 0,
       // Filters reset only when the viewed collection actually changes. Route
@@ -95,7 +95,7 @@ const { addTagCondition } = noteViewModule,
 
     {
       const handleConditionsChange = function handleConditionsChange(
-          next: ConditionsUpdater,
+          next: TableViewTypes.ConditionsUpdater,
         ) {
           setConditions(next);
         },

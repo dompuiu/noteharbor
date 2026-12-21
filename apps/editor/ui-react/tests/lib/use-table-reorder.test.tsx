@@ -1,6 +1,6 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { describe, expect, test, vi } from "vitest";
-import type { Note } from "../../src/types/domain";
+import type DomainTypes from "../../src/types/domain";
 import fixturesModule from "../support/fixtures";
 import runWithSetupModule from "../support/run-with-setup";
 import useTableReorder from "../../src/lib/use-table-reorder";
@@ -30,7 +30,7 @@ vi.mock("../../src/lib/api", () => ({
         makeNote({ display_order: 3, id: 3 }),
       ];
     },
-    createPanelRefs = function createPanelRefs(initial: Note[]) {
+    createPanelRefs = function createPanelRefs(initial: DomainTypes.Note[]) {
       return {
         focusedRowIdRef: { current: 1 as number | undefined },
         notesCollectionIdRef: { current: 1 as number | undefined },
@@ -39,7 +39,7 @@ vi.mock("../../src/lib/api", () => ({
       };
     },
     createReorderOptions = function createReorderOptions(
-      initial: Note[],
+      initial: DomainTypes.Note[],
       overrides: Record<string, unknown>,
     ) {
       const {
@@ -58,13 +58,19 @@ vi.mock("../../src/lib/api", () => ({
           reorderRail: true,
           selectedIdsRef,
           setActionError: vi.fn(),
-          setNotes: vi.fn((next: Note[] | ((current: Note[]) => Note[])) => {
-            if (typeof next === "function") {
-              notesRef.current = next(notesRef.current);
-            } else {
-              notesRef.current = next;
-            }
-          }),
+          setNotes: vi.fn(
+            (
+              next:
+                | DomainTypes.Note[]
+                | ((current: DomainTypes.Note[]) => DomainTypes.Note[]),
+            ) => {
+              if (typeof next === "function") {
+                notesRef.current = next(notesRef.current);
+              } else {
+                notesRef.current = next;
+              }
+            },
+          ),
           ...overrides,
         };
 

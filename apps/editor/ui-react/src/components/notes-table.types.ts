@@ -3,13 +3,13 @@ import type {
   ReactNode,
   RefObject,
 } from "react";
-import type { Collection } from "../types/domain";
+import type DomainTypes from "../types/domain";
 
 export default interface NotesTableProps {
-  collection: Collection | undefined;
+  collection: DomainTypes.Collection | undefined;
   /** Null on the unsaved-collection draft route. */
   collectionId: number | undefined;
-  collections: Collection[];
+  collections: DomainTypes.Collection[];
   collectionsError: string;
   loadingCollections: boolean;
   onNoteCountChange?: (collectionId: number, count: number) => void;

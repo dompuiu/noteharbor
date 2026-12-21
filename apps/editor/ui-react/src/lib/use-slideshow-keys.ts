@@ -1,6 +1,6 @@
 import { type RefObject, useEffect, useLayoutEffect, useRef } from "react";
 import keyboardModule, { type Direction } from "./keyboard";
-import type { Note } from "../types/domain";
+import type DomainTypes from "../types/domain";
 import type { PreviewItem } from "./slideshow-preview";
 import editableElementModule from "./editable-element";
 import trapTabKey from "./dialog-focus";
@@ -245,7 +245,7 @@ interface SlideshowKeyOptions {
   enabled: boolean;
   failedPlateSources: Set<string>;
   move: (offset: number) => void;
-  note: Note | undefined;
+  note: DomainTypes.Note | undefined;
   notesLength: number;
   onAdd?: (noteId: number) => void;
   onChangeIndex: (position: number) => void;

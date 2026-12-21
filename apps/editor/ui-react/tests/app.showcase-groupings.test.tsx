@@ -1,8 +1,8 @@
 import { MemoryRouter, useLocation } from "react-router-dom";
-import type { Note, ShowcaseNode } from "../src/types/domain";
 import { describe, expect, test, vi } from "vitest";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent, { type UserEvent } from "@testing-library/user-event";
+import type DomainTypes from "../src/types/domain";
 import apiModule from "../src/lib/api";
 import appModule from "../src/app";
 import collectionsModule from "../src/lib/collections";
@@ -113,7 +113,10 @@ const TOP_NOTE_NODE_ID = 11,
     }
     return element;
   },
-  noteNode = function noteNode(id: number, note: Note): ShowcaseNode {
+  noteNode = function noteNode(
+    id: number,
+    note: DomainTypes.Note,
+  ): DomainTypes.ShowcaseNode {
     return makeShowcaseNode({
       id,
       node_type: "note",
@@ -129,9 +132,9 @@ const TOP_NOTE_NODE_ID = 11,
   }: {
     id: number;
     name: string;
-    children?: ShowcaseNode[];
-    coverNote?: Note;
-  }): ShowcaseNode {
+    children?: DomainTypes.ShowcaseNode[];
+    coverNote?: DomainTypes.Note;
+  }): DomainTypes.ShowcaseNode {
     let coverNoteIdValue;
     if (coverNote) {
       coverNoteIdValue = coverNote.id;
@@ -154,7 +157,7 @@ const TOP_NOTE_NODE_ID = 11,
   // Groupings stay hidden there).
   summerTree = function summerTree({
     coverNote,
-  }: { coverNote?: Note } = {}): ShowcaseNode {
+  }: { coverNote?: DomainTypes.Note } = {}): DomainTypes.ShowcaseNode {
     const sub = groupingNode({
       children: [
         noteNode(TOP_NOTE_NODE_ID, DERIVED_NOTE),
@@ -211,7 +214,7 @@ const TOP_NOTE_NODE_ID = 11,
   },
   // A category placement "Winter" holding a "Proofs" grouping with a nested
   // Grouping, so the destination picker has three path-labelled choices.
-  winterTree = function winterTree(): ShowcaseNode {
+  winterTree = function winterTree(): DomainTypes.ShowcaseNode {
     return makeShowcaseNode({
       category_id: 2,
       children: [

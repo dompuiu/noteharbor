@@ -2,8 +2,8 @@ import { MemoryRouter, useLocation } from "react-router-dom";
 import { act, render, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, test, vi } from "vitest";
 import userEvent, { type UserEvent } from "@testing-library/user-event";
-import type { Note } from "../../src/types/domain";
-import type { NoteInput } from "../../src/types/api";
+import type ApiTypes from "../../src/types/api";
+import type DomainTypes from "../../src/types/domain";
 import NotesTable from "../../src/components/notes-table";
 import apiModule from "../../src/lib/api";
 import fixturesModule from "../support/fixtures";
@@ -47,7 +47,7 @@ const ROW_HEIGHT = 43,
     start: "Start of collection",
   },
   ADD_MODE_COUNTER_TITLE = "A new note will be inserted here",
-  note = function note(id: number, denomination: string): Note {
+  note = function note(id: number, denomination: string): DomainTypes.Note {
     return makeNote({ denomination, display_order: id, id });
   },
   requireElement = function requireElement<T>(
@@ -161,18 +161,20 @@ const ROW_HEIGHT = 43,
       ),
     }));
     vi.mocked(getTags).mockResolvedValue({ tags: [] });
-    vi.mocked(createNote).mockImplementation(async (payload: NoteInput) => {
-      const created = note(NEW_NOTE_ID, payload.denomination || "NEW");
-      notesDb = [...notesDb, created];
-      return { note: created };
-    });
+    vi.mocked(createNote).mockImplementation(
+      async (payload: ApiTypes.NoteInput) => {
+        const created = note(NEW_NOTE_ID, payload.denomination || "NEW");
+        notesDb = [...notesDb, created];
+        return { note: created };
+      },
+    );
     vi.mocked(updateNote).mockImplementation(
-      async (id: number, payload: NoteInput) => {
+      async (id: number, payload: ApiTypes.NoteInput) => {
         const existing = requireElement(
             notesDb.find((entry) => entry.id === id),
             `note ${id}`,
           ),
-          updated: Note = makeNote({
+          updated: DomainTypes.Note = makeNote({
             ...existing,
             catalog_number: payload.catalog_number,
             denomination: payload.denomination,
@@ -597,7 +599,7 @@ vi.mock("../../src/lib/use-virtualizer", () => ({
   }),
 }));
 
-let notesDb: Note[] = [];
+let notesDb: DomainTypes.Note[] = [];
 
 class FakeResizeObserver {
   observe() {}

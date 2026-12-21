@@ -1,4 +1,4 @@
-import type { Collection, Note } from "../types/domain";
+import type DomainTypes from "../types/domain";
 import { useMemo } from "react";
 
 interface CollectionOption {
@@ -7,8 +7,8 @@ interface CollectionOption {
 }
 
 interface UseAllNotesCountsOptions {
-  collections: Collection[];
-  notes: Note[];
+  collections: DomainTypes.Collection[];
+  notes: DomainTypes.Note[];
   shownCount: number;
 }
 

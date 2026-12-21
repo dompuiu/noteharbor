@@ -2,8 +2,8 @@ import { act, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, test, vi } from "vitest";
 import userEvent, { type UserEvent } from "@testing-library/user-event";
 import type { ComponentType } from "react";
+import type DomainTypes from "../../src/types/domain";
 import { MemoryRouter } from "react-router-dom";
-import type { Note } from "../../src/types/domain";
 import NotesTable from "../../src/components/notes-table";
 import apiModule from "../../src/lib/api";
 import filterBarModule from "../support/filter-bar";
@@ -28,7 +28,7 @@ vi.mock("../../src/lib/use-virtualizer", async () => {
 
 vi.mock("../../src/components/note-row", async (importOriginal) => {
   const actual = await importOriginal<{
-      default: ComponentType<{ note: Note }>;
+      default: ComponentType<{ note: DomainTypes.Note }>;
     }>(),
     {
       default: { trackNoteRows },
@@ -100,7 +100,10 @@ const { makeCollection, makeImage, makeNote } = fixturesModule,
   PAN_POINTER_Y = 300,
   PAN_START_X = 900,
   PAN_MOVE_X = 800,
-  note = function note(id: number, overrides: Partial<Note> = {}): Note {
+  note = function note(
+    id: number,
+    overrides: Partial<DomainTypes.Note> = {},
+  ): DomainTypes.Note {
     return makeNote({
       denomination: `NOTE-${id}`,
       display_order: id,
@@ -108,7 +111,7 @@ const { makeCollection, makeImage, makeNote } = fixturesModule,
       ...overrides,
     });
   },
-  manyNotes = function manyNotes(count: number): Note[] {
+  manyNotes = function manyNotes(count: number): DomainTypes.Note[] {
     return Array.from({ length: count }, (_, index) => note(index + 1));
   },
   renderTable = function renderTable() {
@@ -211,7 +214,7 @@ const { makeCollection, makeImage, makeNote } = fixturesModule,
     return scroller;
   },
   renderBudgetTable = async function renderBudgetTable(
-    notes: Note[] = manyNotes(RENDER_BUDGET_ROWS),
+    notes: DomainTypes.Note[] = manyNotes(RENDER_BUDGET_ROWS),
   ): Promise<{ container: HTMLElement }> {
     vi.mocked(getNotes).mockResolvedValue({ notes });
     const { container } = renderTable();
@@ -219,7 +222,7 @@ const { makeCollection, makeImage, makeNote } = fixturesModule,
     return { container };
   },
   setupBudgetTable = async function setupBudgetTable(
-    notes: Note[] = manyNotes(RENDER_BUDGET_ROWS),
+    notes: DomainTypes.Note[] = manyNotes(RENDER_BUDGET_ROWS),
   ): Promise<{ container: HTMLElement }> {
     const { container } = await renderBudgetTable(notes);
     setScrollMetrics(scrollerFor(container));
@@ -239,7 +242,7 @@ const { makeCollection, makeImage, makeNote } = fixturesModule,
     resetNoteRowRenders();
     virtualizerStats.renders = 0;
   },
-  serializedBudgetNotes = function serializedBudgetNotes(): Note[] {
+  serializedBudgetNotes = function serializedBudgetNotes(): DomainTypes.Note[] {
     return manyNotes(RENDER_BUDGET_ROWS).map((item) => ({
       ...item,
       serial: `SER-${item.id}`,
@@ -263,20 +266,21 @@ const { makeCollection, makeImage, makeNote } = fixturesModule,
       resetBudgetRenderCounters();
       await user.type(input, "1");
     },
-  gradingCompanyBudgetNotes = function gradingCompanyBudgetNotes(): Note[] {
-    return manyNotes(RENDER_BUDGET_ROWS).map((item, index) => {
-      let gradingCompanyValue;
-      if (index % 2 === 0) {
-        gradingCompanyValue = "PMG";
-      } else {
-        gradingCompanyValue = "PCGS";
-      }
-      return {
-        ...item,
-        grading_company: gradingCompanyValue,
-      };
-    });
-  },
+  gradingCompanyBudgetNotes =
+    function gradingCompanyBudgetNotes(): DomainTypes.Note[] {
+      return manyNotes(RENDER_BUDGET_ROWS).map((item, index) => {
+        let gradingCompanyValue;
+        if (index % 2 === 0) {
+          gradingCompanyValue = "PMG";
+        } else {
+          gradingCompanyValue = "PCGS";
+        }
+        return {
+          ...item,
+          grading_company: gradingCompanyValue,
+        };
+      });
+    },
   typeCompanyFilter = async function typeCompanyFilter(
     user: UserEvent,
   ): Promise<void> {
@@ -417,7 +421,7 @@ const { makeCollection, makeImage, makeNote } = fixturesModule,
 
       expect(addedRows.length).toBeLessThanOrEqual(2);
     },
-  thumbnailBudgetNotes = function thumbnailBudgetNotes(): Note[] {
+  thumbnailBudgetNotes = function thumbnailBudgetNotes(): DomainTypes.Note[] {
     return manyNotes(RENDER_BUDGET_ROWS).map((item, index) => {
       if (index === 0) {
         return {

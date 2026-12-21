@@ -1,11 +1,11 @@
 import { type RefObject, useState } from "react";
 import showcaseScreenModule, { type DragState } from "./showcase-screen";
-import type { ShowcaseNode } from "../types/domain";
+import type DomainTypes from "../types/domain";
 import chooseLazy from "./choose-lazy";
 import showcaseTreeModule from "./showcase-tree";
 
 interface UseShowcaseDndOptions {
-  nodesRef: RefObject<ShowcaseNode[]>;
+  nodesRef: RefObject<DomainTypes.ShowcaseNode[]>;
   onMoveNode: (
     sourceId: number,
     parentId: number | undefined,

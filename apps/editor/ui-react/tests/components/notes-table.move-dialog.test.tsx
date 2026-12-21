@@ -2,7 +2,7 @@ import { MemoryRouter, useLocation } from "react-router-dom";
 import { describe, expect, test, vi } from "vitest";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent, { type UserEvent } from "@testing-library/user-event";
-import type { Note } from "../../src/types/domain";
+import type DomainTypes from "../../src/types/domain";
 import NotesTable from "../../src/components/notes-table";
 import apiModule from "../../src/lib/api";
 import fixturesModule from "../support/fixtures";
@@ -106,14 +106,17 @@ const {
         })),
       }));
     },
-    note = function note(id: number, denomination: string): Note {
+    note = function note(id: number, denomination: string): DomainTypes.Note {
       return makeNote({
         denomination,
         display_order: id,
         id,
       });
     },
-    noteById = function noteById(notes: Note[], id: number): Note {
+    noteById = function noteById(
+      notes: DomainTypes.Note[],
+      id: number,
+    ): DomainTypes.Note {
       const found = notes.find((entry) => entry.id === id);
       if (!found) {
         throw new Error(`missing note ${id}`);
@@ -344,7 +347,7 @@ const {
       await user.click(within(dialog).getByRole("button", { name: "Move" }));
     };
 
-  let notesDb: Note[], targetNotes: Note[];
+  let notesDb: DomainTypes.Note[], targetNotes: DomainTypes.Note[];
 
   class FakeResizeObserver {
     observe() {}

@@ -2,27 +2,27 @@ import ShowcaseItemsGrid, {
   type ShowcaseItemsGridProps,
 } from "./showcase-items-grid";
 import type { CardFilterOption } from "../lib/showcase-screen";
+import type DomainTypes from "../types/domain";
 import ShowcaseBreadcrumb from "./showcase-breadcrumb";
 import ShowcaseCategorySection from "./showcase-category-section";
 import ShowcaseCategoryTile from "./showcase-category-tile";
-import type { ShowcaseNode } from "../types/domain";
 
 interface ShowcaseCanvasProps {
   activeFilter: CardFilterOption;
-  displayNode: ShowcaseNode | undefined;
-  displayPath: ShowcaseNode[];
+  displayNode: DomainTypes.ShowcaseNode | undefined;
+  displayPath: DomainTypes.ShowcaseNode[];
   filterEmpty: boolean;
-  filteredDisplayChildren: ShowcaseNode[];
+  filteredDisplayChildren: DomainTypes.ShowcaseNode[];
   gridProps: Omit<ShowcaseItemsGridProps, "parent" | "items">;
   isRootExpanded: boolean;
-  nodes: ShowcaseNode[];
+  nodes: DomainTypes.ShowcaseNode[];
   showcaseName: string;
   showEmpty: boolean;
   onNavigate: (targetIndex: number) => void;
   onOpenAddCategory: () => void;
   onShowAllCards: () => void;
-  onMoveCategory: (node: ShowcaseNode, direction: number) => void;
-  onRename: (node: ShowcaseNode) => void;
+  onMoveCategory: (node: DomainTypes.ShowcaseNode, direction: number) => void;
+  onRename: (node: DomainTypes.ShowcaseNode) => void;
 }
 
 // The canvas below the rail: the empty invitations, the drill breadcrumb, and
@@ -87,8 +87,12 @@ const ShowcaseCanvas = function ShowcaseCanvas({
               category={node}
               key={node.id}
               {...gridProps}
-              onMoveDown={(target: ShowcaseNode) => onMoveCategory(target, 1)}
-              onMoveUp={(target: ShowcaseNode) => onMoveCategory(target, -1)}
+              onMoveDown={(target: DomainTypes.ShowcaseNode) =>
+                onMoveCategory(target, 1)
+              }
+              onMoveUp={(target: DomainTypes.ShowcaseNode) =>
+                onMoveCategory(target, -1)
+              }
               onRemove={gridProps.onRemove}
               onRename={onRename}
             />

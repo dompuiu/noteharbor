@@ -1,11 +1,3 @@
-import type {
-  DragRowHandlers,
-  DragState,
-  DropPlacement,
-  NoteRowModel,
-  RowHandlers,
-} from "../types/table-view";
-import type { Note, TableColumn } from "../types/domain";
 import {
   type DragEvent as ReactDragEvent,
   type ReactNode,
@@ -15,29 +7,33 @@ import {
   useState,
 } from "react";
 import DRAG_PREVIEW_OFFSET from "../lib/drag-preview";
+import type DomainTypes from "../types/domain";
 import NoteRow from "./note-row";
+import type TableViewTypes from "../types/table-view";
 
 interface TableRowsProps {
   activeNoteId: number | undefined;
   canMove: boolean;
   canReorder: boolean;
-  columns: TableColumn[];
-  dragStateRef: RefObject<DragState>;
+  columns: DomainTypes.TableColumn[];
+  dragStateRef: RefObject<TableViewTypes.DragState>;
   emptyContent: ReactNode;
   findCurrentNoteId: number | undefined;
   findMarksByNoteId: {
     get: (noteId: number) => Record<string, string[]> | undefined;
   };
-  handlers: RowHandlers;
-  notes: Note[];
+  handlers: TableViewTypes.RowHandlers;
+  notes: DomainTypes.Note[];
   onReorder: (
     draggedNoteId: number | undefined,
     targetNoteId: number,
-    placement: DropPlacement,
+    placement: TableViewTypes.DropPlacement,
   ) => void | Promise<void>;
   reorderRail: boolean;
   rowElementFor: (noteId: number) => HTMLTableRowElement | undefined;
-  rowModelsByNoteId: { get: (noteId: number) => NoteRowModel | undefined };
+  rowModelsByNoteId: {
+    get: (noteId: number) => TableViewTypes.NoteRowModel | undefined;
+  };
   selectedIdSet: { has: (noteId: number) => boolean };
   showGutter: boolean;
   topSpacerHeight: number;
@@ -61,7 +57,7 @@ interface TableRowsProps {
 const placementForEvent = function placementForEvent(
     event: ReactDragEvent<HTMLTableRowElement>,
     row: HTMLTableRowElement,
-  ): DropPlacement {
+  ): TableViewTypes.DropPlacement {
     const bounds = row.getBoundingClientRect();
     if (event.clientY < bounds.top + bounds.height / 2) {
       return "before";
@@ -111,7 +107,7 @@ const placementForEvent = function placementForEvent(
     totalColumnCount,
     virtualRows,
   }: TableRowsProps) {
-    const [drag, setDrag] = useState<DragState>(() => ({
+    const [drag, setDrag] = useState<TableViewTypes.DragState>(() => ({
         draggedNoteId: undefined,
         dropTarget: undefined,
       })),
@@ -137,7 +133,7 @@ const placementForEvent = function placementForEvent(
           dragPreviewRef.current.remove();
           dragPreviewRef.current = undefined;
         },
-        setDragState = function setDragState(next: DragState) {
+        setDragState = function setDragState(next: TableViewTypes.DragState) {
           dragStateRef.current = next;
           setDrag(next);
         },
@@ -170,7 +166,7 @@ const placementForEvent = function placementForEvent(
           }
         },
         onDragStart = function onDragStart(
-          note: Note,
+          note: DomainTypes.Note,
           event: ReactDragEvent<HTMLButtonElement>,
         ) {
           const row = latestPropsRef.current.rowElementFor(note.id);
@@ -197,7 +193,7 @@ const placementForEvent = function placementForEvent(
           });
         },
         onRowDragOver = function onRowDragOver(
-          note: Note,
+          note: DomainTypes.Note,
           event: ReactDragEvent<HTMLTableRowElement>,
         ) {
           if (
@@ -211,7 +207,7 @@ const placementForEvent = function placementForEvent(
           moveDropTarget(note.id, event);
         },
         onRowDragLeave = function onRowDragLeave(
-          note: Note,
+          note: DomainTypes.Note,
           event: ReactDragEvent<HTMLTableRowElement>,
         ) {
           // The drop placeholder is a sibling row inserted into this same tbody, so
@@ -239,7 +235,7 @@ const placementForEvent = function placementForEvent(
         },
         reorderOver = function reorderOver(
           targetNoteId: number,
-          placement: DropPlacement,
+          placement: TableViewTypes.DropPlacement,
         ) {
           const { draggedNoteId } = dragStateRef.current;
 
@@ -251,12 +247,12 @@ const placementForEvent = function placementForEvent(
           );
         },
         onRowDrop = function onRowDrop(
-          note: Note,
+          note: DomainTypes.Note,
           event: ReactDragEvent<HTMLTableRowElement>,
         ) {
           event.preventDefault();
           const { dropTarget } = dragStateRef.current;
-          let nextPlacement: DropPlacement;
+          let nextPlacement: TableViewTypes.DropPlacement;
           if (dropTarget?.noteId === note.id) {
             nextPlacement = dropTarget.placement;
           } else {
@@ -320,7 +316,8 @@ const placementForEvent = function placementForEvent(
       // Spreading the stable screen handlers keeps the object the rows receive
       // Identical between commits that change nothing about the rows.
       {
-        const rowHandlers: RowHandlers & DragRowHandlers = {
+        const rowHandlers: TableViewTypes.RowHandlers &
+          TableViewTypes.DragRowHandlers = {
           ...handlers,
           ...dragHandlers.row,
         };

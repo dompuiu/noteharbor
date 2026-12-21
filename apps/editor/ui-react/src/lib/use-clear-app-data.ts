@@ -1,4 +1,4 @@
-import type { ConfirmationOptions } from "../types/ui";
+import type UiTypes from "../types/ui";
 import apiModule from "./api";
 import assignLocation from "./navigation";
 import errorsModule from "./errors";
@@ -9,7 +9,9 @@ interface UseClearAppDataOptions {
   busyMessage: string;
   isBusy: boolean;
   onClearResult: () => void;
-  requestConfirmation: (options: ConfirmationOptions) => Promise<boolean>;
+  requestConfirmation: (
+    options: UiTypes.ConfirmationOptions,
+  ) => Promise<boolean>;
   setError: (message: string) => void;
 }
 

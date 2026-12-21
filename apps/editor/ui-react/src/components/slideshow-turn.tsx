@@ -1,10 +1,10 @@
-import type { Note } from "../types/domain";
+import type DomainTypes from "../types/domain";
 import noteLabelsModule from "../lib/note-labels";
 
 interface SlideshowTurnProps {
   direction: "previous" | "next";
   edgeCopy: string;
-  note: Note | undefined;
+  note: DomainTypes.Note | undefined;
   onTurn: () => void;
 }
 
@@ -20,7 +20,7 @@ const { getNeighbourLabel } = noteLabelsModule,
     return "Previous";
   },
   resolveTurnName = function resolveTurnName(
-    note: Note | undefined,
+    note: DomainTypes.Note | undefined,
     edgeCopy: string,
   ): string {
     if (note) {

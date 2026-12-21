@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import type { Note } from "../types/domain";
+import type DomainTypes from "../types/domain";
 import shouldHandOffToFilters from "./filter-focus-memory";
 import useVirtualizer from "./use-virtualizer";
 
@@ -467,10 +467,10 @@ interface PageRowsOptions {
 }
 
 interface UseTableCursorOptions {
-  indexRows?: readonly Note[];
+  indexRows?: readonly DomainTypes.Note[];
   overscan?: number;
   rowHeight?: number;
-  rows: readonly Note[];
+  rows: readonly DomainTypes.Note[];
 }
 
 export default useTableCursor;

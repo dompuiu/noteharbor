@@ -7,8 +7,8 @@ import {
   useRef,
   useState,
 } from "react";
-import type { ImageRecord, Note } from "../types/domain";
 import noteFormModule, { type ImageSlot, type ThumbSide } from "./note-form";
+import type DomainTypes from "../types/domain";
 import tableCellsModule from "./table-cells";
 
 interface UseNoteImagesOptions {
@@ -227,7 +227,7 @@ const { imageSlots, pickImage, pickSlot } = noteFormModule,
     }));
   },
   loadNoteAction = function loadNoteAction(
-    note: Note,
+    note: DomainTypes.Note,
     context: ImageActionContext,
   ): void {
     context.setCurrentImages(note.images);
@@ -248,7 +248,9 @@ const { imageSlots, pickImage, pickSlot } = noteFormModule,
   useNoteImages = function useNoteImages({
     denomination,
   }: UseNoteImagesOptions) {
-    const [currentImages, setCurrentImages] = useState<ImageRecord[]>([]),
+    const [currentImages, setCurrentImages] = useState<
+        DomainTypes.ImageRecord[]
+      >([]),
       [noteVersion, setNoteVersion] = useState(""),
       [pendingImages, setPendingImages] = useState<
         Record<string, File | undefined>
@@ -388,7 +390,7 @@ const { imageSlots, pickImage, pickSlot } = noteFormModule,
           imagePreviewItems: previewData.imagePreviewItems,
           imagePreviewKey,
           imagePreviews,
-          loadNote: (note: Note): void => {
+          loadNote: (note: DomainTypes.Note): void => {
             loadNoteAction(note, actionContext);
           },
           markSlotDeleted: (slot: ImageSlot): void => {
@@ -457,7 +459,7 @@ interface ImageActionContext {
   imagePreviewTriggerRef: RefObject<HTMLButtonElement | undefined>;
   previewData: ImagePreviewData;
   setActivePasteSlot: Dispatch<SetStateAction<string | undefined>>;
-  setCurrentImages: Dispatch<SetStateAction<ImageRecord[]>>;
+  setCurrentImages: Dispatch<SetStateAction<DomainTypes.ImageRecord[]>>;
   setDeletedSlots: Dispatch<
     SetStateAction<Record<string, boolean | undefined>>
   >;

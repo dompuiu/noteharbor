@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import type { NoteHarborDesktop } from "../types/desktop";
+import type DesktopTypes from "../types/desktop";
 
 // The last visited page, remembered like the Tauri window position so the
 // Next launch opens where the previous session left off. Web builds keep it
@@ -114,7 +114,7 @@ const LAST_VISITED_ROUTE_STORAGE_KEY = "noteharbor.lastVisitedRoute",
     localStorage.setItem(LAST_VISITED_ROUTE_STORAGE_KEY, normalized);
   },
   hasLastVisitedRouteBridgeMethods = function hasLastVisitedRouteBridgeMethods(
-    bridge: NoteHarborDesktop,
+    bridge: DesktopTypes.NoteHarborDesktop,
   ): bridge is LastVisitedRouteBridge {
     return (
       typeof bridge.getLastVisitedRoute === "function" &&
@@ -227,9 +227,13 @@ interface VisitedLocation {
   hash?: string;
 }
 
-type LastVisitedRouteBridge = NoteHarborDesktop & {
-  getLastVisitedRoute: NonNullable<NoteHarborDesktop["getLastVisitedRoute"]>;
-  setLastVisitedRoute: NonNullable<NoteHarborDesktop["setLastVisitedRoute"]>;
+type LastVisitedRouteBridge = DesktopTypes.NoteHarborDesktop & {
+  getLastVisitedRoute: NonNullable<
+    DesktopTypes.NoteHarborDesktop["getLastVisitedRoute"]
+  >;
+  setLastVisitedRoute: NonNullable<
+    DesktopTypes.NoteHarborDesktop["setLastVisitedRoute"]
+  >;
 };
 
 export default lastVisitedRouteModule;

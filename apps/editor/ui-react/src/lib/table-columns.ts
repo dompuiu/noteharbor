@@ -12,7 +12,7 @@
 // Weight: tableColumnWidths() shares the viewport leftover between the data
 // Columns in those proportions, so only the control columns are fixed.
 
-import type { Note, TableColumn } from "../types/domain";
+import type DomainTypes from "../types/domain";
 import textValue from "./text";
 
 // ── Sort values ──────────────────────────────────────────────────────────
@@ -199,15 +199,15 @@ const addThousandsSeparators = function addThousandsSeparators(
   },
   getTableColumn = function getTableColumn(
     key: string,
-  ): TableColumn | undefined {
+  ): DomainTypes.TableColumn | undefined {
     return byKey.get(key) ?? undefined;
   },
   // Permanent columns always render; a hideable column renders only while the
   // Collector's per-collection choice includes it.
   columnsVisibleIn = function columnsVisibleIn(
-    columns: readonly TableColumn[],
+    columns: readonly DomainTypes.TableColumn[],
     visibleColumnKeys: string[],
-  ): TableColumn[] {
+  ): DomainTypes.TableColumn[] {
     return columns.filter(
       (column) => !column.hideable || visibleColumnKeys.includes(column.key),
     );
@@ -216,19 +216,19 @@ const addThousandsSeparators = function addThousandsSeparators(
   // So a hidden column can never keep hiding rows.
   searchColumnsFor = function searchColumnsFor(
     visibleColumnKeys: string[],
-  ): TableColumn[] {
+  ): DomainTypes.TableColumn[] {
     return columnsVisibleIn(dataColumns, visibleColumnKeys);
   },
   /**
   Column keys are dynamic (they come from the table model), so read the wire
   shape through one string-keyed view instead of repeating the cast.
   */
-  noteField = function noteField(note: Note, key: string): unknown {
+  noteField = function noteField(note: DomainTypes.Note, key: string): unknown {
     return (note as unknown as Record<string, unknown>)[key];
   },
   columnSearchValue = function columnSearchValue(
-    note: Note,
-    column: TableColumn,
+    note: DomainTypes.Note,
+    column: DomainTypes.TableColumn,
   ): string {
     if (column.isTags) {
       return note.tags.map((tag) => String(tag.name).trim()).join(" ");
@@ -237,8 +237,8 @@ const addThousandsSeparators = function addThousandsSeparators(
     return textValue(noteField(note, column.key) ?? "");
   },
   columnSearchMatches = function columnSearchMatches(
-    note: Note,
-    column: TableColumn,
+    note: DomainTypes.Note,
+    column: DomainTypes.TableColumn,
     term: string | undefined,
   ): boolean {
     const needle = String(term ?? "")
@@ -264,9 +264,9 @@ const addThousandsSeparators = function addThousandsSeparators(
     }
   },
   matchesSearchQuery = function matchesSearchQuery(
-    note: Note,
+    note: DomainTypes.Note,
     query: string | undefined,
-    columns: readonly TableColumn[] = dataColumns,
+    columns: readonly DomainTypes.TableColumn[] = dataColumns,
   ): boolean {
     const terms = String(query ?? "")
       .trim()
@@ -288,7 +288,10 @@ const addThousandsSeparators = function addThousandsSeparators(
   // Flex with the viewport while the identity columns stay put. `reservedWidth`
   // Covers cells outside the model, such as the scrollbar gutter.
   tableColumnWidths = function tableColumnWidths(
-    visibleColumns: readonly Pick<TableColumn, "key" | "kind" | "width">[],
+    visibleColumns: readonly Pick<
+      DomainTypes.TableColumn,
+      "key" | "kind" | "width"
+    >[],
     tableWidth: number,
     reservedWidth = 0,
   ): Record<string, number> {
@@ -341,9 +344,9 @@ const addThousandsSeparators = function addThousandsSeparators(
   // A pinned data column flexes, so the caller may pass the rendered widths
   // Instead of the model's preferred widths.
   findColumn = function findColumn(
-    predicate: (column: TableColumn) => boolean,
+    predicate: (column: DomainTypes.TableColumn) => boolean,
     missing: string,
-  ): TableColumn {
+  ): DomainTypes.TableColumn {
     const column = tableColumns.find(predicate);
 
     if (!column) {
@@ -354,7 +357,7 @@ const addThousandsSeparators = function addThousandsSeparators(
   },
   stickyOffsets = function stickyOffsets(
     visibleColumns: readonly Pick<
-      TableColumn,
+      DomainTypes.TableColumn,
       "key" | "sticky" | "width"
     >[] = tableColumns,
     widths?: Record<string, number>,
@@ -378,7 +381,7 @@ const addThousandsSeparators = function addThousandsSeparators(
   // With the block.
   lastStickyKey = function lastStickyKey(
     visibleColumns: readonly Pick<
-      TableColumn,
+      DomainTypes.TableColumn,
       "key" | "sticky"
     >[] = tableColumns,
   ): string | undefined {
@@ -394,8 +397,8 @@ const addThousandsSeparators = function addThousandsSeparators(
   // Columns pan underneath them. Each needs the sum of the declared widths of
   // The end-pinned columns *after* it, so the block stacks from the right.
   stickyRightOffsets = function stickyRightOffsets(
-    visibleColumns: readonly (Pick<TableColumn, "key" | "width"> & {
-      pin?: TableColumn["pin"];
+    visibleColumns: readonly (Pick<DomainTypes.TableColumn, "key" | "width"> & {
+      pin?: DomainTypes.TableColumn["pin"];
     })[] = tableColumns,
     widths?: Record<string, number>,
   ): Record<string, number> {
@@ -419,8 +422,8 @@ const addThousandsSeparators = function addThousandsSeparators(
   // Edge the panned data slides under. With one pinned-end column this is that
   // Column; the helper keeps the rule honest if the model ever pins two.
   firstPinnedEndKey = function firstPinnedEndKey(
-    visibleColumns: readonly (Pick<TableColumn, "key"> & {
-      pin?: TableColumn["pin"];
+    visibleColumns: readonly (Pick<DomainTypes.TableColumn, "key"> & {
+      pin?: DomainTypes.TableColumn["pin"];
     })[] = tableColumns,
   ): string | undefined {
     for (const column of visibleColumns) {
@@ -447,8 +450,8 @@ const addThousandsSeparators = function addThousandsSeparators(
   scalarColumn = <K extends string>(
     key: K,
     label: string,
-    overrides: Omit<Partial<TableColumn>, "key"> = {},
-  ): TableColumn & { key: K } => ({
+    overrides: Omit<Partial<DomainTypes.TableColumn>, "key"> = {},
+  ): DomainTypes.TableColumn & { key: K } => ({
     align: "left",
     filterable: true,
     hideable: true,
@@ -616,8 +619,8 @@ const addThousandsSeparators = function addThousandsSeparators(
       // Little breathing room so it does not touch the tags column.
       width: 54,
     },
-  ] as const satisfies readonly TableColumn[],
-  byKey = new Map<string, TableColumn>(
+  ] as const satisfies readonly DomainTypes.TableColumn[],
+  byKey = new Map<string, DomainTypes.TableColumn>(
     tableColumns.map((column) => [column.key, column]),
   ),
   dataColumns = tableColumns.filter((column) => column.kind === "data"),

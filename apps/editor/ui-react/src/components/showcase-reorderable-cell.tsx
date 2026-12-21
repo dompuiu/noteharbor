@@ -1,5 +1,5 @@
 import type { DragEvent as ReactDragEvent, ReactNode } from "react";
-import type { ShowcaseNode } from "../types/domain";
+import type DomainTypes from "../types/domain";
 
 interface ReorderDropTarget {
   nodeId: number;
@@ -21,7 +21,7 @@ interface ShowcaseReorderHandle {
   handleDrop: (
     event: ReactDragEvent<HTMLElement>,
     nodeId: number,
-    options?: { children?: ShowcaseNode[] },
+    options?: { children?: DomainTypes.ShowcaseNode[] },
   ) => void;
 }
 
@@ -48,7 +48,7 @@ interface ShowcaseReorderableCellProps {
   embedded?: boolean;
   container?: boolean;
   drawer?: ReactNode;
-  targetChildren?: ShowcaseNode[];
+  targetChildren?: DomainTypes.ShowcaseNode[];
   springing?: boolean;
 }
 
@@ -196,7 +196,7 @@ const reorderDropPlacement = function reorderDropPlacement(
     handleDragStart: ShowcaseReorderHandle["handleDragStart"] | undefined;
     handleDrop: ShowcaseReorderHandle["handleDrop"] | undefined;
     nodeId: number;
-    targetChildren: ShowcaseNode[];
+    targetChildren: DomainTypes.ShowcaseNode[];
   }): ReorderCellHandlers {
     if (!enabled) {
       return {

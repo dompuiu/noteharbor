@@ -1,5 +1,5 @@
 import { type ReactNode, useId } from "react";
-import type { ShowcaseNode } from "../types/domain";
+import type DomainTypes from "../types/domain";
 import resolveGroupingCover from "../lib/showcase-covers";
 import showcaseImagesModule from "../lib/showcase-images";
 import showcaseTreeModule from "../lib/showcase-tree";
@@ -38,7 +38,7 @@ interface ShowcaseGroupingCardProps {
   grip?: ReactNode;
   layout?: string;
   menu?: ReactNode;
-  node: ShowcaseNode;
+  node: DomainTypes.ShowcaseNode;
   onOpen: () => void;
   springing?: boolean;
 }
@@ -64,7 +64,7 @@ const { firstAvailableNoteImage } = showcaseImagesModule,
     return `${count} ${text}`;
   },
   countContents = function countContents(
-    children: ShowcaseNode[],
+    children: DomainTypes.ShowcaseNode[],
   ): GroupingContents {
     return {
       entries: children.filter(isCatalogEntry).length,

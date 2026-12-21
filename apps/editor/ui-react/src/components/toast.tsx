@@ -9,16 +9,16 @@ import {
   useRef,
   useState,
 } from "react";
-import type { ToastAction, ToastHandle, ToastTone } from "../types/ui";
+import type UiTypes from "../types/ui";
 import { createPortal } from "react-dom";
 
 // A transient message lives for four seconds, then clears itself. The host
 // Owns both the message and the timer, so showing or dismissing a toast
 // Commits the toast alone and never the screen behind it.
 const TOAST_DURATION_MS = 4000,
-  ToastContext = createContext<RefObject<ToastHandle | null> | undefined>(
-    undefined,
-  ),
+  ToastContext = createContext<
+    RefObject<UiTypes.ToastHandle | null> | undefined
+  >(undefined),
   // One shape for every transient confirmation and failure: a floating card in
   // The bottom-right corner, ruled by its tone's semantic edge. Success and
   // Information stay polite; a failure is assertive so it is announced at once.
@@ -66,7 +66,11 @@ const TOAST_DURATION_MS = 4000,
       document.body,
     );
   },
-  ToastHost = function ToastHost({ toastRef }: { toastRef: Ref<ToastHandle> }) {
+  ToastHost = function ToastHost({
+    toastRef,
+  }: {
+    toastRef: Ref<UiTypes.ToastHandle>;
+  }) {
     const [toast, setToast] = useState<StoredToast | undefined>(undefined),
       timerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined),
       clearTimer = function clearTimer() {
@@ -102,8 +106,8 @@ const TOAST_DURATION_MS = 4000,
       () => ({
         show(
           message: ReactNode,
-          tone: ToastTone = "success",
-          action?: ToastAction,
+          tone: UiTypes.ToastTone = "success",
+          action?: UiTypes.ToastAction,
         ) {
           clearTimer();
           let actionValue;
@@ -155,7 +159,7 @@ const TOAST_DURATION_MS = 4000,
   }: {
     children?: ReactNode;
   }) {
-    const toastRef = useRef<ToastHandle>(null);
+    const toastRef = useRef<UiTypes.ToastHandle>(null);
 
     return (
       <ToastContext.Provider value={toastRef}>
@@ -179,19 +183,19 @@ const TOAST_DURATION_MS = 4000,
   };
 
 interface ToastProps {
-  action?: ToastAction;
+  action?: UiTypes.ToastAction;
   onBlur?: () => void;
   onFocus?: () => void;
   onMouseEnter?: () => void;
   onMouseLeave?: () => void;
-  tone?: ToastTone;
+  tone?: UiTypes.ToastTone;
   children?: ReactNode;
 }
 
 interface StoredToast {
-  action: ToastAction | undefined;
+  action: UiTypes.ToastAction | undefined;
   message: ReactNode;
-  tone: ToastTone;
+  tone: UiTypes.ToastTone;
 }
 
 export default toastModule;

@@ -1,4 +1,4 @@
-import type { Note, ShowcaseNode } from "./domain";
+import type DomainTypes from "./domain";
 
 // The callbacks and display options every showcase card grid shares. A Category
 // Section passes them through to its inline grid, so both levels keep one
@@ -13,38 +13,38 @@ export default interface ShowcaseGridActionProps {
     parentId: number | undefined,
     position: number,
   ) => Promise<boolean> | void;
-  onMoveOut?: (node: ShowcaseNode) => void;
-  onMoveInto?: (node: ShowcaseNode) => void;
+  onMoveOut?: (node: DomainTypes.ShowcaseNode) => void;
+  onMoveInto?: (node: DomainTypes.ShowcaseNode) => void;
   onDragState?: (state: unknown) => void;
-  onDuplicate?: (node: ShowcaseNode) => void;
+  onDuplicate?: (node: DomainTypes.ShowcaseNode) => void;
   canDuplicate?: boolean;
-  onAdd: (parent: ShowcaseNode | undefined) => void;
+  onAdd: (parent: DomainTypes.ShowcaseNode | undefined) => void;
   onAddNoteAfter: (
-    parent: ShowcaseNode | undefined,
-    node: ShowcaseNode,
+    parent: DomainTypes.ShowcaseNode | undefined,
+    node: DomainTypes.ShowcaseNode,
   ) => void;
   onAddGroupingAfter: (
-    parent: ShowcaseNode | undefined,
-    node: ShowcaseNode,
+    parent: DomainTypes.ShowcaseNode | undefined,
+    node: DomainTypes.ShowcaseNode,
   ) => void;
   onAddShellAfter: (
-    parent: ShowcaseNode | undefined,
-    node: ShowcaseNode,
+    parent: DomainTypes.ShowcaseNode | undefined,
+    node: DomainTypes.ShowcaseNode,
   ) => void;
-  onEditShell: (node: ShowcaseNode) => void;
-  onEditNote?: (note: Note, nodeId: number) => void;
-  onReplaceNote?: (node: ShowcaseNode) => void;
-  onOpenGrouping: (node: ShowcaseNode) => void;
-  onOpenNote: (node: ShowcaseNode, side: "front" | "back") => void;
-  onOpenSiblings?: (node: ShowcaseNode) => void;
-  onOpenShell: (node: ShowcaseNode) => void;
+  onEditShell: (node: DomainTypes.ShowcaseNode) => void;
+  onEditNote?: (note: DomainTypes.Note, nodeId: number) => void;
+  onReplaceNote?: (node: DomainTypes.ShowcaseNode) => void;
+  onOpenGrouping: (node: DomainTypes.ShowcaseNode) => void;
+  onOpenNote: (node: DomainTypes.ShowcaseNode, side: "front" | "back") => void;
+  onOpenSiblings?: (node: DomainTypes.ShowcaseNode) => void;
+  onOpenShell: (node: DomainTypes.ShowcaseNode) => void;
   onOwnershipToggle?: (
-    note: Note | undefined,
+    note: DomainTypes.Note | undefined,
     owned: boolean,
     nodeId: number,
   ) => void;
-  onPresent?: (node: ShowcaseNode) => void;
-  onRemove: (node: ShowcaseNode) => void;
-  onSetCover: (node: ShowcaseNode) => void;
-  onClearCover: (node: ShowcaseNode) => void;
+  onPresent?: (node: DomainTypes.ShowcaseNode) => void;
+  onRemove: (node: DomainTypes.ShowcaseNode) => void;
+  onSetCover: (node: DomainTypes.ShowcaseNode) => void;
+  onClearCover: (node: DomainTypes.ShowcaseNode) => void;
 }

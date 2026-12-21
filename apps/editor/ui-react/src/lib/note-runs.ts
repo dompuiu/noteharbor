@@ -1,4 +1,4 @@
-import type { Note } from "../types/domain";
+import type DomainTypes from "../types/domain";
 
 // One run of adjacent rows: the unit a reorder moves. A single row and the
 // Whole selection both resolve to this shape, so the bar and the keyboard
@@ -13,7 +13,10 @@ interface NoteRun {
 }
 
 // A single row's run: one step up or down, bounded by the table's edges.
-const rowRunAt = function rowRunAt(notes: Note[], index: number): NoteRun {
+const rowRunAt = function rowRunAt(
+    notes: DomainTypes.Note[],
+    index: number,
+  ): NoteRun {
     return {
       canMoveDown: index < notes.length - 1,
       canMoveUp: index > 0,
@@ -26,7 +29,7 @@ const rowRunAt = function rowRunAt(notes: Note[], index: number): NoteRun {
   // Selection has no unambiguous bulk move, so it is refused rather than
   // Partially moving. This is the one unit the bulk bar and the shortcut share.
   selectedRunFor = function selectedRunFor(
-    notes: Note[],
+    notes: DomainTypes.Note[],
     selectedIdSet: Set<number>,
   ): NoteRun | undefined {
     let first = -1,
@@ -62,10 +65,10 @@ const rowRunAt = function rowRunAt(notes: Note[], index: number): NoteRun {
   // A run at the boundary has nowhere to go and returns undefined, which the callers
   // Read as a no-op (no save, no request).
   moveNotesRun = function moveNotesRun(
-    notes: Note[],
+    notes: DomainTypes.Note[],
     run: NoteRun | undefined,
     direction: number,
-  ): Note[] | undefined {
+  ): DomainTypes.Note[] | undefined {
     if (!run) {
       return undefined;
     }
@@ -96,7 +99,9 @@ const rowRunAt = function rowRunAt(notes: Note[], index: number): NoteRun {
   },
   // The display order follows the painted row order, and the backend closes the
   // Gap the same way after a delete or a move.
-  withDisplayOrder = function withDisplayOrder(notes: Note[]): Note[] {
+  withDisplayOrder = function withDisplayOrder(
+    notes: DomainTypes.Note[],
+  ): DomainTypes.Note[] {
     return notes.map((note, index) => ({
       ...note,
       display_order: index + 1,

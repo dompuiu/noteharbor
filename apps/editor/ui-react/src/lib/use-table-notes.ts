@@ -1,4 +1,3 @@
-import type { Collection, Note } from "../types/domain";
 import {
   type Dispatch,
   type RefObject,
@@ -7,14 +6,15 @@ import {
   useRef,
   useState,
 } from "react";
-import type { ApiError } from "../types/api";
+import type ApiTypes from "../types/api";
+import type DomainTypes from "../types/domain";
 import apiModule from "./api";
 import connectionModule from "./connection";
 import errorsModule from "./errors";
 
 interface UseTableNotesOptions {
   collectionId: number | undefined;
-  collections: Collection[];
+  collections: DomainTypes.Collection[];
   loadingCollections: boolean;
   onNoteCountChange?: (collectionId: number, count: number) => void;
 }
@@ -30,12 +30,12 @@ interface UsePreparedNotesLoadOptions {
   loadingCollections: boolean;
   setLoadError: Dispatch<SetStateAction<string>>;
   setLoading: Dispatch<SetStateAction<boolean>>;
-  setNotes: Dispatch<SetStateAction<Note[]>>;
+  setNotes: Dispatch<SetStateAction<DomainTypes.Note[]>>;
 }
 
 interface UseNotesCountEffectOptions {
   collectionId: number | undefined;
-  notes: Note[];
+  notes: DomainTypes.Note[];
   notesCollectionIdRef: RefObject<number | undefined>;
   onNoteCountChange?: (collectionId: number, count: number) => void;
 }
@@ -47,10 +47,10 @@ const { errorMessage } = errorsModule,
     collectionId,
     loadingCollections,
   }: UseNotesStateOptions) {
-    const [notes, setNotes] = useState<Note[]>([]),
+    const [notes, setNotes] = useState<DomainTypes.Note[]>([]),
       // Synchronous mirror of the painted list for a key repeat that lands before
       // The state update has committed.
-      notesRef: RefObject<Note[]> = useRef(notes),
+      notesRef: RefObject<DomainTypes.Note[]> = useRef(notes),
       // The collection the `notes` state belongs to. A route change renders once
       // With the new id and the previous collection's rows still in state, so the
       // Hand-off reveal waits for this to name the destination before it looks
@@ -65,7 +65,7 @@ const { errorMessage } = errorsModule,
       // The one place notes state is committed, so the "which collection do these
       // Rows belong to" marker can never drift from the rows themselves.
       showNotes = function showNotes(
-        nextNotes: Note[],
+        nextNotes: DomainTypes.Note[],
         ownerCollectionId: number | undefined,
       ) {
         notesCollectionIdRef.current = ownerCollectionId;
@@ -119,7 +119,7 @@ const { errorMessage } = errorsModule,
           // An unreachable server or database is the shell's card, not this
           // Table's: hand it up and paint no second "Couldn't load" panel, which
           // Would hide the one recovery that also reconnects every other screen.
-          const error = fetchError as ApiError;
+          const error = fetchError as ApiTypes.ApiError;
 
           if (reportConnectionFailure(error.reason)) {
             return;

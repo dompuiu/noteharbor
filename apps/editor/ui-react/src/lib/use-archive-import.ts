@@ -4,8 +4,8 @@ import {
   useRef,
   useState,
 } from "react";
-import type { ConfirmationOptions } from "../types/ui";
-import type { UploadProgressEvent } from "../types/api";
+import type ApiTypes from "../types/api";
+import type UiTypes from "../types/ui";
 import apiModule from "./api";
 import archiveFilesModule from "./archive-files";
 import errorsModule from "./errors";
@@ -17,7 +17,9 @@ interface UseArchiveImportOptions {
   /** Drops a result card from an earlier export, which a new import makes stale. */
   onClearResult: () => void;
   onImported: () => void;
-  requestConfirmation: (options: ConfirmationOptions) => Promise<boolean>;
+  requestConfirmation: (
+    options: UiTypes.ConfirmationOptions,
+  ) => Promise<boolean>;
   setError: (message: string) => void;
   /** The screen owns the transfer flags so its operation poll can follow them. */
   setSubmittingArchive: (submitting: boolean) => void;
@@ -29,13 +31,17 @@ interface ArchiveImportRun {
   importMode: string;
   onClearResult: () => void;
   onImported: () => void;
-  setArchiveUploadProgress: (progress: UploadProgressEvent | undefined) => void;
+  setArchiveUploadProgress: (
+    progress: ApiTypes.UploadProgressEvent | undefined,
+  ) => void;
   setError: (message: string) => void;
   setSubmittingArchive: (submitting: boolean) => void;
 }
 
 interface ConfirmedArchiveImportRun extends ArchiveImportRun {
-  requestConfirmation: (options: ConfirmationOptions) => Promise<boolean>;
+  requestConfirmation: (
+    options: UiTypes.ConfirmationOptions,
+  ) => Promise<boolean>;
 }
 
 interface ArchiveDropHandlers {
@@ -138,7 +144,7 @@ const { getDroppedArchiveFile, isArchiveFile } = archiveFilesModule,
       [importMode, setImportMode] = useState("replace"),
       [archiveDropActive, setArchiveDropActive] = useState(false),
       [archiveUploadProgress, setArchiveUploadProgress] = useState<
-        UploadProgressEvent | undefined
+        ApiTypes.UploadProgressEvent | undefined
       >(undefined),
       chooseArchive = function chooseArchive(file: File | undefined) {
         setArchiveSource(file);

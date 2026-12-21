@@ -1,5 +1,5 @@
-import type { Collection, ImageRecord, JsonValue, Note } from "../types/domain";
-import type { NoteInput } from "../types/api";
+import type ApiTypes from "../types/api";
+import type DomainTypes from "../types/domain";
 import apiModule from "./api";
 
 type PositionMode = "keep" | "start" | "end" | "before" | "after";
@@ -8,11 +8,11 @@ type ImageVariant = "full" | "thumbnail";
 type SaveIntent = "stay" | "return";
 
 interface SaveSuccessResult {
-  collection?: Collection;
+  collection?: DomainTypes.Collection;
   intent: SaveIntent;
   message?: string;
-  note: Note;
-  reorderedNotes?: Note[];
+  note: DomainTypes.Note;
+  reorderedNotes?: DomainTypes.Note[];
 }
 
 type SaveSuccessHandler = (result: SaveSuccessResult) => void;
@@ -89,15 +89,15 @@ const { createNote, getNotes, moveNote, reorderNotes, updateNote } = apiModule,
     return `edit-note-${name}`;
   },
   jsonObjectEntries = function jsonObjectEntries(
-    value: JsonValue | undefined,
-  ): [string, JsonValue][] {
+    value: DomainTypes.JsonValue | undefined,
+  ): [string, DomainTypes.JsonValue][] {
     if (!value || typeof value !== "object") {
       return [];
     }
 
     return Object.entries(value);
   },
-  noteToForm = function noteToForm(note: Note): NoteFormState {
+  noteToForm = function noteToForm(note: DomainTypes.Note): NoteFormState {
     return {
       catalog_number: note.catalog_number ?? "",
       denomination: note.denomination ?? "",
@@ -113,10 +113,10 @@ const { createNote, getNotes, moveNote, reorderNotes, updateNote } = apiModule,
     };
   },
   pickImage = function pickImage(
-    images: ImageRecord[],
+    images: DomainTypes.ImageRecord[],
     type: string,
     variant: string,
-  ): ImageRecord | undefined {
+  ): DomainTypes.ImageRecord | undefined {
     return images.find(
       (image) => image.type === type && image.variant === variant,
     );
@@ -135,7 +135,7 @@ const { createNote, getNotes, moveNote, reorderNotes, updateNote } = apiModule,
     pendingImage,
     isDeleted,
   }: {
-    currentImage: ImageRecord | undefined;
+    currentImage: DomainTypes.ImageRecord | undefined;
     pendingImage: File | undefined;
     isDeleted: boolean;
   }): boolean {
@@ -208,9 +208,9 @@ const { createNote, getNotes, moveNote, reorderNotes, updateNote } = apiModule,
     scrapeDetails,
   }: Omit<NoteDraftImages, "currentImages"> & {
     form: NoteFormState;
-    scrapeDetails: JsonValue | undefined;
-  }): NoteInput {
-    const payload: NoteInput = {
+    scrapeDetails: DomainTypes.JsonValue | undefined;
+  }): ApiTypes.NoteInput {
+    const payload: ApiTypes.NoteInput = {
       ...form,
       ...pendingImages,
       scraped_data: scrapeDetails,
@@ -331,7 +331,7 @@ const { createNote, getNotes, moveNote, reorderNotes, updateNote } = apiModule,
     positionMode: PositionMode;
     positionReferenceId: number | undefined;
     savedNoteId: number;
-  }): Promise<Note[] | undefined> {
+  }): Promise<DomainTypes.Note[] | undefined> {
     if (positionMode === "keep") {
       return undefined;
     }
@@ -464,7 +464,7 @@ interface ImageSlot {
 }
 
 interface NoteDraftImages {
-  currentImages: ImageRecord[];
+  currentImages: DomainTypes.ImageRecord[];
   deletedSlots: Record<string, boolean | undefined>;
   generatedThumbnails: Record<ThumbSide, boolean>;
   pendingImages: Record<string, File | undefined>;
@@ -476,14 +476,14 @@ interface EditorState extends NoteDraftImages {
   form: NoteFormState;
   positionMode: PositionMode;
   positionReferenceId: number | undefined;
-  scrapeDetails: JsonValue | undefined;
+  scrapeDetails: DomainTypes.JsonValue | undefined;
 }
 
 interface SaveNoteDraftInput {
   destinationCollectionId: number | undefined;
   draft: Omit<NoteDraftImages, "currentImages"> & {
     form: NoteFormState;
-    scrapeDetails: JsonValue | undefined;
+    scrapeDetails: DomainTypes.JsonValue | undefined;
   };
   isCreateMode: boolean;
   movingToDifferentCollection: boolean;
@@ -496,8 +496,8 @@ interface SaveNoteDraftInput {
 
 interface SaveNoteDraftResult {
   moved: boolean;
-  note: Note;
-  reorderedNotes: Note[] | undefined;
+  note: DomainTypes.Note;
+  reorderedNotes: DomainTypes.Note[] | undefined;
 }
 
 // eslint-disable-next-line import/no-named-export -- Named type exports: the module default is its runtime value.

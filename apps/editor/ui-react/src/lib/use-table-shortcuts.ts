@@ -1,4 +1,3 @@
-import type { Collection, FilterCondition, Note } from "../types/domain";
 import {
   type Dispatch,
   type RefObject,
@@ -6,7 +5,8 @@ import {
   useEffect,
   useEffectEvent,
 } from "react";
-import type { ActionsMenuHandle } from "../types/table-view";
+import type DomainTypes from "../types/domain";
+import type TableViewTypes from "../types/table-view";
 import editableElementModule from "./editable-element";
 import tableColumnPanModule from "./table-column-pan";
 
@@ -22,7 +22,7 @@ interface UseTableShortcutsOptions {
   canReorder: boolean;
   clearRowCursor: () => void;
   clearSelection: () => void;
-  collection: Collection | undefined;
+  collection: DomainTypes.Collection | undefined;
   collectionId: number | undefined;
   cancelCollectionRename: () => void;
   confirmOpenRef: RefObject<boolean>;
@@ -36,7 +36,7 @@ interface UseTableShortcutsOptions {
   ) => void;
   focusTableAnchor: () => void;
   focusedRowIdRef: RefObject<number | undefined>;
-  handleCopyNoteDetails: (note: Note) => void;
+  handleCopyNoteDetails: (note: DomainTypes.Note) => void;
   handleDeleteNote: (noteId: number) => Promise<boolean> | void;
   handleKeyboardReorder: (direction: number) => void;
   hasActiveFilters: boolean;
@@ -52,7 +52,7 @@ interface UseTableShortcutsOptions {
   openCreateNoteAfter: (referenceNoteId: number) => void;
   openEditor: (noteId: number) => void;
   openSlideshow: (noteId?: number) => void;
-  orderedNotes: Note[];
+  orderedNotes: DomainTypes.Note[];
   pageTable: (
     direction: number,
     onAfterFocus?: (noteId: number) => void,
@@ -63,13 +63,15 @@ interface UseTableShortcutsOptions {
   reorderHint: string | undefined;
   reorderRail: boolean;
   reorderSaveInFlightRef: RefObject<boolean>;
-  rowActionsMenuMapRef: RefObject<Map<number, ActionsMenuHandle>>;
+  rowActionsMenuMapRef: RefObject<
+    Map<number, TableViewTypes.ActionsMenuHandle>
+  >;
   rowElementMapRef: RefObject<Map<number, HTMLElement>>;
   savingCollectionRename: boolean;
   selectAllRef: RefObject<HTMLInputElement | null>;
   selectedIdsRef: RefObject<number[]>;
   selectionTabArmedRef: RefObject<boolean>;
-  setConditions: Dispatch<SetStateAction<FilterCondition[]>>;
+  setConditions: Dispatch<SetStateAction<DomainTypes.FilterCondition[]>>;
   setShowShortcutsHelp: (open: boolean) => void;
   showShortcutsHelp: boolean;
   slideshowRouteActive: boolean;
@@ -114,14 +116,14 @@ interface FocusEdgeRowOptions {
   armSelectionTabForRowMove: (noteId: number | undefined) => void;
   focusRowByNoteId: UseTableShortcutsOptions["focusRowByNoteId"];
   key: string;
-  orderedNotes: Note[];
+  orderedNotes: DomainTypes.Note[];
 }
 
 interface RowEdgeKeyOptions {
   armSelectionTabForRowMove: (noteId: number | undefined) => void;
   event: KeyboardEvent;
   focusRowByNoteId: UseTableShortcutsOptions["focusRowByNoteId"];
-  orderedNotes: Note[];
+  orderedNotes: DomainTypes.Note[];
 }
 
 interface SelectionEscapeTargetOptions {
@@ -159,7 +161,7 @@ interface ReorderShortcutOptions {
 
 interface ApplyFocusedRowShortcutOptions {
   event: KeyboardEvent;
-  focusedNote: Note;
+  focusedNote: DomainTypes.Note;
   handleCopyNoteDetails: UseTableShortcutsOptions["handleCopyNoteDetails"];
   handleDeleteNote: UseTableShortcutsOptions["handleDeleteNote"];
   openEditor: UseTableShortcutsOptions["openEditor"];
@@ -307,9 +309,9 @@ const { MODAL_SURFACE_SELECTOR, TABLE_RAIL_SELECTOR, isEditableElement } =
     return true;
   },
   edgeNoteFor = function edgeNoteFor(
-    orderedNotes: Note[],
+    orderedNotes: DomainTypes.Note[],
     key: string,
-  ): Note | undefined {
+  ): DomainTypes.Note | undefined {
     if (key === "Home") {
       return orderedNotes.at(0);
     }

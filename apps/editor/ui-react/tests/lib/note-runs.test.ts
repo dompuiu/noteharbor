@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import type { Note } from "../../src/types/domain";
+import type DomainTypes from "../../src/types/domain";
 import noteRunsModule from "../../src/lib/note-runs";
 
 const { moveNotesRun, rowRunAt, selectedRunFor, withDisplayOrder } =
@@ -7,12 +7,12 @@ const { moveNotesRun, rowRunAt, selectedRunFor, withDisplayOrder } =
   note = function note(
     id: number,
     displayOrder: number | undefined = id,
-  ): Note {
+  ): DomainTypes.Note {
     return {
       collection_id: 1,
       display_order: displayOrder,
       id,
-    } as Note;
+    } as DomainTypes.Note;
   },
   THIRD_NOTE_ID = 3,
   FOURTH_NOTE_ID = 4,
@@ -21,7 +21,7 @@ const { moveNotesRun, rowRunAt, selectedRunFor, withDisplayOrder } =
   ORDERED_NOTE_ID = 9,
   EXISTING_DISPLAY_ORDER = 5,
   notes = [note(1), note(2), note(THIRD_NOTE_ID), note(FOURTH_NOTE_ID)],
-  ids = (list: Note[]) => list.map((entry) => entry.id);
+  ids = (list: DomainTypes.Note[]) => list.map((entry) => entry.id);
 
 describe("rowRunAt", () => {
   test("bounds a single row by the list edges", () => {

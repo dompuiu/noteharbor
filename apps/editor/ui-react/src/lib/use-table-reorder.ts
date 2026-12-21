@@ -7,8 +7,8 @@ import {
   useState,
 } from "react";
 import noteRunsModule, { type NoteRun } from "./note-runs";
-import type { ApiError } from "../types/api";
-import type { Note } from "../types/domain";
+import type ApiTypes from "../types/api";
+import type DomainTypes from "../types/domain";
 import apiModule from "./api";
 
 // The order controller: the local order change, the one save path and its
@@ -116,7 +116,7 @@ const { moveNotesRun, rowRunAt, selectedRunFor, withDisplayOrder } =
     // Press all see it before the save round trip.
     {
       const applyReorderLocally = function applyReorderLocally(
-          nextNotes: Note[],
+          nextNotes: DomainTypes.Note[],
           movedNoteId: number | undefined,
         ) {
           const reorderedNotes = withDisplayOrder(nextNotes);
@@ -153,8 +153,8 @@ const { moveNotesRun, rowRunAt, selectedRunFor, withDisplayOrder } =
         // And the undo target are read from: the server's echo, not the optimistic
         // Order, so a keyboard burst, a drag and the menu all say the same thing.
         recordCommittedReorder = function recordCommittedReorder(
-          committedNotes: Note[],
-          previousNotes: Note[],
+          committedNotes: DomainTypes.Note[],
+          previousNotes: DomainTypes.Note[],
           {
             offerUndo,
             positionNoteId,
@@ -187,8 +187,8 @@ const { moveNotesRun, rowRunAt, selectedRunFor, withDisplayOrder } =
         // The change. The result carries the acknowledged order so a burst can move
         // Its rollback baseline forward after each successful save.
         persistReorder = async function persistReorder(
-          reorderedNotes: Note[],
-          previousNotes: Note[],
+          reorderedNotes: DomainTypes.Note[],
+          previousNotes: DomainTypes.Note[],
           {
             offerUndo = true,
             ownerCollectionId,
@@ -198,9 +198,9 @@ const { moveNotesRun, rowRunAt, selectedRunFor, withDisplayOrder } =
             ownerCollectionId: number;
             positionNoteId?: number;
           },
-        ): Promise<{ notes: Note[]; ok: boolean }> {
+        ): Promise<{ notes: DomainTypes.Note[]; ok: boolean }> {
           setReorderLoading(true);
-          let outcome: { notes: Note[]; ok: boolean };
+          let outcome: { notes: DomainTypes.Note[]; ok: boolean };
 
           try {
             const payload = await saveNotesOrder(
@@ -262,7 +262,7 @@ const { moveNotesRun, rowRunAt, selectedRunFor, withDisplayOrder } =
         // A drag is one step with its own drop feedback, so it saves at once rather
         // Than waiting for a burst to settle.
         commitOrder = async function commitOrder(
-          nextNotes: Note[],
+          nextNotes: DomainTypes.Note[],
           movedNoteId: number | undefined,
           {
             positionNoteId = movedNoteId,
@@ -413,11 +413,11 @@ const { moveNotesRun, rowRunAt, selectedRunFor, withDisplayOrder } =
           positionNoteId,
           previousNotes,
         }: {
-          notes: Note[];
+          notes: DomainTypes.Note[];
           offerUndo: boolean;
           ownerCollectionId: number;
           positionNoteId: number | undefined;
-          previousNotes: Note[];
+          previousNotes: DomainTypes.Note[];
         }): void {
           // A newer keyboard move queued while this save was in flight owns the
           // List now; its save will adopt the server's echo instead.
@@ -437,7 +437,7 @@ const { moveNotesRun, rowRunAt, selectedRunFor, withDisplayOrder } =
         },
         rollbackPersistedNotes = function rollbackPersistedNotes(
           ownerCollectionId: number,
-          previousNotes: Note[],
+          previousNotes: DomainTypes.Note[],
           reorderError: unknown,
         ): void {
           if (notesCollectionIdRef.current !== ownerCollectionId) {
@@ -446,7 +446,7 @@ const { moveNotesRun, rowRunAt, selectedRunFor, withDisplayOrder } =
 
           notesRef.current = previousNotes;
           setNotes(previousNotes);
-          setActionError((reorderError as ApiError).message);
+          setActionError((reorderError as ApiTypes.ApiError).message);
         },
         finishPendingSave = async function finishPendingSave(
           pending: PendingReorder,
@@ -462,7 +462,7 @@ const { moveNotesRun, rowRunAt, selectedRunFor, withDisplayOrder } =
           reconcilePendingAfterSave(result, pending);
         },
         reconcilePendingAfterSave = function reconcilePendingAfterSave(
-          result: { notes: Note[]; ok: boolean },
+          result: { notes: DomainTypes.Note[]; ok: boolean },
           pending: PendingReorder,
         ): void {
           let queued = readPendingReorder();
@@ -496,7 +496,7 @@ const { moveNotesRun, rowRunAt, selectedRunFor, withDisplayOrder } =
           pending,
           queued,
         }: {
-          notes: Note[];
+          notes: DomainTypes.Note[];
           pending: PendingReorder;
           queued: PendingReorder | undefined;
         }): void {
@@ -515,7 +515,7 @@ const { moveNotesRun, rowRunAt, selectedRunFor, withDisplayOrder } =
           }
         },
         resolveSelectedKeyboardRun = function resolveSelectedKeyboardRun(
-          currentNotes: Note[],
+          currentNotes: DomainTypes.Note[],
           selectedIds: number[],
         ): { focusNoteId: number | undefined; run: NoteRun } | undefined {
           const run = selectedRunFor(currentNotes, new Set(selectedIds));
@@ -531,7 +531,7 @@ const { moveNotesRun, rowRunAt, selectedRunFor, withDisplayOrder } =
           };
         },
         selectionFocusNoteId = function selectionFocusNoteId(
-          currentNotes: Note[],
+          currentNotes: DomainTypes.Note[],
           run: NoteRun,
         ): number | undefined {
           const cursorId = focusedRowIdRef.current,
@@ -545,7 +545,7 @@ const { moveNotesRun, rowRunAt, selectedRunFor, withDisplayOrder } =
           return currentNotes[run.start].id;
         },
         resolveUnselectedKeyboardRun = function resolveUnselectedKeyboardRun(
-          currentNotes: Note[],
+          currentNotes: DomainTypes.Note[],
         ): { focusNoteId: number | undefined; run: NoteRun } | undefined {
           // No selection: the focused row is the unit.
           const cursorId = focusedRowIdRef.current,
@@ -558,7 +558,7 @@ const { moveNotesRun, rowRunAt, selectedRunFor, withDisplayOrder } =
           return { focusNoteId: cursorId, run: rowRunAt(currentNotes, index) };
         },
         resolveKeyboardRun = function resolveKeyboardRun(
-          currentNotes: Note[],
+          currentNotes: DomainTypes.Note[],
           selectedIds: number[],
         ): { focusNoteId: number | undefined; run: NoteRun } | undefined {
           if (selectedIds.length > 0) {
@@ -574,7 +574,7 @@ const { moveNotesRun, rowRunAt, selectedRunFor, withDisplayOrder } =
           ownerCollectionId,
           run,
         }: {
-          currentNotes: Note[];
+          currentNotes: DomainTypes.Note[];
           direction: number;
           focusNoteId: number | undefined;
           ownerCollectionId: number;
@@ -630,11 +630,11 @@ const { moveNotesRun, rowRunAt, selectedRunFor, withDisplayOrder } =
           placement,
           targetNoteId,
         }: {
-          currentNotes: Note[];
+          currentNotes: DomainTypes.Note[];
           draggedNoteId: number;
           placement: "before" | "after";
           targetNoteId: number | undefined;
-        }): Note[] | undefined {
+        }): DomainTypes.Note[] | undefined {
           const startIndex = currentNotes.findIndex(
               (note) => note.id === draggedNoteId,
             ),
@@ -660,10 +660,10 @@ const { moveNotesRun, rowRunAt, selectedRunFor, withDisplayOrder } =
           );
         },
         moveNoteInList = function moveNoteInList(
-          currentNotes: Note[],
+          currentNotes: DomainTypes.Note[],
           startIndex: number,
           insertIndex: number,
-        ): Note[] | undefined {
+        ): DomainTypes.Note[] | undefined {
           const nextNotes = [...currentNotes],
             movedNote = nextNotes.splice(startIndex, 1).at(0);
 
@@ -696,17 +696,17 @@ interface ReorderUndo {
   committedIds: number[];
   noteId: number;
   position: number;
-  previousNotes: Note[];
+  previousNotes: DomainTypes.Note[];
 }
 
 interface PendingReorder {
-  notes: Note[];
+  notes: DomainTypes.Note[];
   collectionId: number;
   positionNoteId: number;
 }
 
 interface ReorderRollback {
-  notes: Note[];
+  notes: DomainTypes.Note[];
   collectionId: number;
 }
 
@@ -714,13 +714,13 @@ interface UseTableReorderOptions {
   collectionId: number | undefined;
   focusRowByNoteId: (noteId: number) => void;
   focusedRowIdRef: RefObject<number | undefined>;
-  notes: Note[];
+  notes: DomainTypes.Note[];
   notesCollectionIdRef: RefObject<number | undefined>;
-  notesRef: RefObject<Note[]>;
+  notesRef: RefObject<DomainTypes.Note[]>;
   reorderRail: boolean;
   selectedIdsRef: RefObject<number[]>;
   setActionError: (message: string) => void;
-  setNotes: Dispatch<SetStateAction<Note[]>>;
+  setNotes: Dispatch<SetStateAction<DomainTypes.Note[]>>;
 }
 
 export default useTableReorder;

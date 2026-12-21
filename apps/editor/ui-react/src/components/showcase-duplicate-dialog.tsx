@@ -6,10 +6,10 @@ import {
   useId,
   useState,
 } from "react";
-import type { Showcase, ShowcaseNode } from "../types/domain";
 import showcaseDuplicateModule, {
   type DuplicateTreeState,
 } from "../lib/showcase-duplicate";
+import type DomainTypes from "../types/domain";
 import ShowcaseDialog from "./showcase-dialog";
 import apiModule from "../lib/api";
 import chooseLazy from "../lib/choose-lazy";
@@ -18,8 +18,8 @@ import showcaseDuplicateChoicesModule from "./showcase-duplicate-choices";
 import showcaseTreeModule from "../lib/showcase-tree";
 
 interface ShowcaseDuplicateDialogProps {
-  source: ShowcaseNode;
-  showcases?: Showcase[];
+  source: DomainTypes.ShowcaseNode;
+  showcases?: DomainTypes.Showcase[];
   onClose?: () => void;
   onDuplicate: (showcaseId: number, parentId?: number) => Promise<void> | void;
 }
@@ -31,9 +31,9 @@ const { ShowcaseDuplicateChoices, ShowcaseDuplicateParents } =
   { getShowcaseTree } = apiModule,
   { placesCategory } = showcaseDuplicateModule,
   initialShowcaseId = function initialShowcaseId(
-    showcases: Showcase[],
+    showcases: DomainTypes.Showcase[],
     isGrouping: boolean,
-    source: ShowcaseNode,
+    source: DomainTypes.ShowcaseNode,
   ) {
     if (isGrouping) {
       return showcases[0]?.id ?? undefined;

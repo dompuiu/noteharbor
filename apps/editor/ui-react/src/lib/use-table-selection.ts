@@ -5,7 +5,7 @@ import {
   useRef,
   useState,
 } from "react";
-import type { Note } from "../types/domain";
+import type DomainTypes from "../types/domain";
 
 // Selection is deliberately memory-only: restoring a stale bulk-delete queue
 // After a reload is worse than starting clean, and it leaves a bar on screen
@@ -13,13 +13,13 @@ import type { Note } from "../types/domain";
 // Handler reads, and the derived lists every bulk surface shares.
 
 interface UseTableSelectionOptions {
-  notes: Note[];
-  orderedNotes: Note[];
+  notes: DomainTypes.Note[];
+  orderedNotes: DomainTypes.Note[];
 }
 
 const pruneSelectedIds = function pruneSelectedIds(
     current: number[],
-    notes: Note[],
+    notes: DomainTypes.Note[],
   ): number[] {
     const next = current.filter((id) => notes.some((note) => note.id === id));
 
@@ -31,7 +31,7 @@ const pruneSelectedIds = function pruneSelectedIds(
     return next;
   },
   usePrunedSelectedIds = function usePrunedSelectedIds(
-    notes: Note[],
+    notes: DomainTypes.Note[],
     setSelectedIds: Dispatch<SetStateAction<number[]>>,
   ) {
     const [previousNotes, setPreviousNotes] = useState(notes);

@@ -1,6 +1,6 @@
 import { act, renderHook } from "@testing-library/react";
 import { describe, expect, test, vi } from "vitest";
-import type { Note } from "../../src/types/domain";
+import type DomainTypes from "../../src/types/domain";
 import fixturesModule from "../support/fixtures";
 import runWithSetupModule from "../support/run-with-setup";
 import useTableCursor from "../../src/lib/use-table-cursor";
@@ -19,7 +19,7 @@ const ROW_HEIGHT = 45,
   REVEALED_ROW_INDEX = 7,
   REVEALED_ROW_ID = REVEALED_ROW_INDEX + 1,
   virtualizerCalls = { scrollToIndex: vi.fn() },
-  note = function note(id: number): Note {
+  note = function note(id: number): DomainTypes.Note {
     return makeNote({ id });
   },
   rowElement = function rowElement(): HTMLTableRowElement {
@@ -29,11 +29,13 @@ const ROW_HEIGHT = 45,
     document.body.append(row);
     return row;
   },
-  renderCursor = function renderCursor(rows: Note[]): CursorHarness {
+  renderCursor = function renderCursor(
+    rows: DomainTypes.Note[],
+  ): CursorHarness {
     return renderHook(() => useTableCursor({ rows })).result;
   },
   setupCursorWithRows = function setupCursorWithRows(
-    rows: Note[],
+    rows: DomainTypes.Note[],
   ): CursorHarness {
     const cursor = renderCursor(rows),
       elements = rows.map(() => rowElement());

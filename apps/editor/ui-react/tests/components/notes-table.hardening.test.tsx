@@ -6,9 +6,9 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
-import type { ConnectionReason } from "../../src/types/api";
+import type ApiTypes from "../../src/types/api";
+import type DomainTypes from "../../src/types/domain";
 import { MemoryRouter } from "react-router-dom";
-import type { Note } from "../../src/types/domain";
 import NotesTable from "../../src/components/notes-table";
 import apiModule from "../../src/lib/api";
 import collectionsModule from "../../src/lib/collections";
@@ -56,7 +56,10 @@ vi.mock("../../src/lib/use-virtualizer", () => ({
     UNNAMED_NOTE_ID = 12,
     LONG_CHIP_VALUE_LENGTH = 300,
     SLOW_TEST_TIMEOUT_MS = 10_000,
-    note = function note(id: number, overrides: Partial<Note> = {}): Note {
+    note = function note(
+      id: number,
+      overrides: Partial<DomainTypes.Note> = {},
+    ): DomainTypes.Note {
       return makeNote({
         denomination: `NOTE-${id}`,
         display_order: id,
@@ -76,8 +79,8 @@ vi.mock("../../src/lib/use-virtualizer", () => ({
     },
     connectionError = function connectionError(
       message: string,
-      reason: ConnectionReason,
-    ): Error & { reason: ConnectionReason } {
+      reason: ApiTypes.ConnectionReason,
+    ): Error & { reason: ApiTypes.ConnectionReason } {
       return Object.assign(new Error(message), { reason });
     },
     renderTable = function renderTable() {
@@ -118,8 +121,10 @@ vi.mock("../../src/lib/use-virtualizer", () => ({
       );
     },
     reportedConnectionFailures =
-      async function reportedConnectionFailures(): Promise<ConnectionReason[]> {
-        const reported: ConnectionReason[] = [],
+      async function reportedConnectionFailures(): Promise<
+        ApiTypes.ConnectionReason[]
+      > {
+        const reported: ApiTypes.ConnectionReason[] = [],
           unsubscribe = subscribeConnectionFailure((failure) => {
             reported.push(failure);
           });

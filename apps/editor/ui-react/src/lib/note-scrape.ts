@@ -1,9 +1,9 @@
-import type { ScrapePreviewImage, ScrapePreviewResult } from "../types/api";
 import noteFormModule, {
   type NoteFormState,
   type TextFieldName,
 } from "./note-form";
-import type { JsonValue } from "../types/domain";
+import type ApiTypes from "../types/api";
+import type DomainTypes from "../types/domain";
 import chooseLazy from "./choose-lazy";
 import errorsModule from "./errors";
 import extractCatalogNumberFromPmNote from "./pmg-catalog-number";
@@ -367,7 +367,7 @@ const { NOTE_FIELD_LABELS } = noteFormModule,
     }
   },
   pendingScrapedImagesFromPreview = function pendingScrapedImagesFromPreview(
-    images: ScrapePreviewImage[],
+    images: ApiTypes.ScrapePreviewImage[],
   ): Record<string, string | undefined> {
     const pendingImages: Record<string, string | undefined> = {};
 
@@ -386,7 +386,7 @@ const { NOTE_FIELD_LABELS } = noteFormModule,
     url,
   }: {
     currentForm: NoteFormState;
-    result: ScrapePreviewResult;
+    result: ApiTypes.ScrapePreviewResult;
     url: string;
   }): ScrapePlan {
     const mappedUpdates = mapScrapedFields(result.scraped_data, url),
@@ -395,7 +395,7 @@ const { NOTE_FIELD_LABELS } = noteFormModule,
       ),
       details = chooseLazy(
         Object.keys(result.scraped_data).length > 0,
-        () => result.scraped_data as JsonValue,
+        () => result.scraped_data as DomainTypes.JsonValue,
         () => undefined,
       ),
       source = inferGradingCompany(url) || urlHostname(url) || "the page",
@@ -460,7 +460,7 @@ const { NOTE_FIELD_LABELS } = noteFormModule,
 interface ScrapePlan {
   autoFillUpdates: Record<string, string>;
   conflicts: ScrapeConflict[];
-  details: JsonValue | undefined;
+  details: DomainTypes.JsonValue | undefined;
   mappedUpdates: Record<string, unknown>;
   pageFieldNames: string[];
   pendingImages: Record<string, string | undefined>;

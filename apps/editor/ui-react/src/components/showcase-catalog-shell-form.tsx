@@ -5,7 +5,7 @@ import {
   useRef,
   useState,
 } from "react";
-import type { CatalogEntry } from "../types/domain";
+import type DomainTypes from "../types/domain";
 import ShowcaseCardNotes from "./showcase-card-notes";
 import ShowcaseCatalogWell from "./showcase-catalog-well";
 import showcaseTreeModule from "../lib/showcase-tree";
@@ -111,7 +111,7 @@ const { catalogEntryCaption, catalogEntryIdentity, normalizeCatalogEntry } =
     issueDate: string;
     notes: string;
     source: string;
-  }): CatalogEntry[] {
+  }): DomainTypes.CatalogEntry[] {
     const details = { denomination, issue_date: issueDate, notes, source };
     if (editing) {
       return [
@@ -135,8 +135,10 @@ const { catalogEntryCaption, catalogEntryIdentity, normalizeCatalogEntry } =
     setBusy,
     setError,
   }: {
-    entries: CatalogEntry[];
-    onAdd: ((entries: CatalogEntry[]) => Promise<void> | void) | undefined;
+    entries: DomainTypes.CatalogEntry[];
+    onAdd:
+      | ((entries: DomainTypes.CatalogEntry[]) => Promise<void> | void)
+      | undefined;
     onClose: (() => void) | undefined;
     setBusy: (busy: boolean) => void;
     setError: (message: string) => void;
@@ -336,7 +338,7 @@ const { catalogEntryCaption, catalogEntryIdentity, normalizeCatalogEntry } =
     editing: boolean;
     entryCount: number;
     parentLabel: string;
-    preview: CatalogEntry;
+    preview: DomainTypes.CatalogEntry;
     previewIdentity: string;
   }) {
     return (
@@ -461,8 +463,8 @@ const { catalogEntryCaption, catalogEntryIdentity, normalizeCatalogEntry } =
   };
 
 interface ShowcaseCatalogShellFormProps {
-  entry?: CatalogEntry;
-  onAdd?: (entries: CatalogEntry[]) => Promise<void> | void;
+  entry?: DomainTypes.CatalogEntry;
+  onAdd?: (entries: DomainTypes.CatalogEntry[]) => Promise<void> | void;
   onClose?: () => void;
   parentLabel?: string;
   submitLabel?: string;

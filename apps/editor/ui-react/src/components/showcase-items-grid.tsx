@@ -1,25 +1,25 @@
+import type DomainTypes from "../types/domain";
 import ShowcaseAddCard from "./showcase-add-card";
 import ShowcaseCatalogCard from "./showcase-catalog-card";
 import ShowcaseGrid from "./showcase-grid";
 import type ShowcaseGridActionProps from "../types/showcase";
 import ShowcaseGroupingCard from "./showcase-grouping-card";
 import ShowcaseItemMenu from "./showcase-item-menu";
-import type { ShowcaseNode } from "../types/domain";
 import ShowcaseReorderableCell from "./showcase-reorderable-cell";
 import ShowcaseSpringDrawer from "./showcase-spring-drawer";
 import showcaseTreeModule from "../lib/showcase-tree";
 import useShowcaseReorder from "../lib/showcase-reorder";
 
 interface ShowcaseItemsGridProps extends ShowcaseGridActionProps {
-  parent: ShowcaseNode | undefined;
-  items: ShowcaseNode[];
-  onRenameGrouping: (node: ShowcaseNode) => void;
+  parent: DomainTypes.ShowcaseNode | undefined;
+  items: DomainTypes.ShowcaseNode[];
+  onRenameGrouping: (node: DomainTypes.ShowcaseNode) => void;
 }
 
 interface ReorderActionsOptions {
   isGroupingParent: boolean;
-  moveNode: (node: ShowcaseNode, direction: number) => void;
-  node: ShowcaseNode;
+  moveNode: (node: DomainTypes.ShowcaseNode, direction: number) => void;
+  node: DomainTypes.ShowcaseNode;
   onMoveInto: ShowcaseGridActionProps["onMoveInto"];
   onMoveOut: ShowcaseGridActionProps["onMoveOut"];
   reorderEnabled: boolean;
@@ -28,18 +28,18 @@ interface ReorderActionsOptions {
 interface NoteActionsOptions {
   catalogState: ReturnType<typeof nodeCatalogState>;
   isNote: boolean;
-  node: ShowcaseNode;
+  node: DomainTypes.ShowcaseNode;
   onDuplicate: ShowcaseGridActionProps["onDuplicate"];
   onEditNote: ShowcaseGridActionProps["onEditNote"];
   onOpenSiblings: ShowcaseGridActionProps["onOpenSiblings"];
   onOwnershipToggle: ShowcaseGridActionProps["onOwnershipToggle"];
   onReplaceNote: ShowcaseGridActionProps["onReplaceNote"];
-  ownershipNote: ShowcaseNode["note"];
+  ownershipNote: DomainTypes.ShowcaseNode["note"];
 }
 
 const { isCatalogEntry, isNoteNode, nodeCatalogState, showcaseNodeLabel } =
     showcaseTreeModule,
-  isContainer = function isContainer(node: ShowcaseNode): boolean {
+  isContainer = function isContainer(node: DomainTypes.ShowcaseNode): boolean {
     return node.node_type === "grouping";
   },
   optionalAction = function optionalAction(
@@ -52,8 +52,8 @@ const { isCatalogEntry, isNoteNode, nodeCatalogState, showcaseNodeLabel } =
     return action;
   },
   nodeAction = function nodeAction(
-    handler: ((node: ShowcaseNode) => void) | undefined,
-    node: ShowcaseNode,
+    handler: ((node: DomainTypes.ShowcaseNode) => void) | undefined,
+    node: DomainTypes.ShowcaseNode,
   ): (() => void) | undefined {
     if (!handler) {
       return undefined;
@@ -61,7 +61,7 @@ const { isCatalogEntry, isNoteNode, nodeCatalogState, showcaseNodeLabel } =
     return () => handler(node);
   },
   noteEditAction = function noteEditAction(
-    ownershipNote: ShowcaseNode["note"],
+    ownershipNote: DomainTypes.ShowcaseNode["note"],
     onEditNote: ShowcaseGridActionProps["onEditNote"],
     nodeId: number,
   ): (() => void) | undefined {
@@ -71,17 +71,17 @@ const { isCatalogEntry, isNoteNode, nodeCatalogState, showcaseNodeLabel } =
     return () => onEditNote(ownershipNote, nodeId);
   },
   ownershipNoteFor = function ownershipNoteFor(
-    node: ShowcaseNode,
+    node: DomainTypes.ShowcaseNode,
     isNote: boolean,
-  ): ShowcaseNode["note"] {
+  ): DomainTypes.ShowcaseNode["note"] {
     if (!isNote) {
       return undefined;
     }
     return node.note;
   },
   catalogStateFor = function catalogStateFor(
-    node: ShowcaseNode,
-    ownershipNote: ShowcaseNode["note"],
+    node: DomainTypes.ShowcaseNode,
+    ownershipNote: DomainTypes.ShowcaseNode["note"],
   ): ReturnType<typeof nodeCatalogState> {
     if (ownershipNote == undefined) {
       return undefined;
@@ -189,7 +189,7 @@ const { isCatalogEntry, isNoteNode, nodeCatalogState, showcaseNodeLabel } =
           onReorder(parent?.id ?? undefined, orderedIds),
       }),
       isGroupingParent = parent?.node_type === "grouping",
-      drawerFor = function drawerFor(node: ShowcaseNode) {
+      drawerFor = function drawerFor(node: DomainTypes.ShowcaseNode) {
         if (!isContainer(node) || reorder.drawerId !== node.id) {
           return undefined;
         }
@@ -210,7 +210,10 @@ const { isCatalogEntry, isNoteNode, nodeCatalogState, showcaseNodeLabel } =
           />
         );
       },
-      moveNode = function moveNode(node: ShowcaseNode, direction: number) {
+      moveNode = function moveNode(
+        node: DomainTypes.ShowcaseNode,
+        direction: number,
+      ) {
         const ids = items.map((entry) => entry.id),
           index = ids.indexOf(node.id),
           nextIndex = index + direction;
@@ -227,7 +230,7 @@ const { isCatalogEntry, isNoteNode, nodeCatalogState, showcaseNodeLabel } =
         onReorder(parent?.id ?? undefined, ids);
       },
       menuFor = function menuFor(
-        node: ShowcaseNode,
+        node: DomainTypes.ShowcaseNode,
         {
           isGrouping = false,
           isShell = false,
@@ -293,7 +296,9 @@ const { isCatalogEntry, isNoteNode, nodeCatalogState, showcaseNodeLabel } =
           />
         );
       },
-      renderCatalogEntry = function renderCatalogEntry(node: ShowcaseNode) {
+      renderCatalogEntry = function renderCatalogEntry(
+        node: DomainTypes.ShowcaseNode,
+      ) {
         let resolvedReorder;
         if (reorderEnabled) {
           resolvedReorder = reorder;
@@ -323,7 +328,9 @@ const { isCatalogEntry, isNoteNode, nodeCatalogState, showcaseNodeLabel } =
           </ShowcaseReorderableCell>
         );
       },
-      renderGroupingItem = function renderGroupingItem(node: ShowcaseNode) {
+      renderGroupingItem = function renderGroupingItem(
+        node: DomainTypes.ShowcaseNode,
+      ) {
         let resolvedDrawer, resolvedReorder;
         if (reorderEnabled) {
           resolvedDrawer = drawerFor(node);
@@ -358,7 +365,7 @@ const { isCatalogEntry, isNoteNode, nodeCatalogState, showcaseNodeLabel } =
           </ShowcaseReorderableCell>
         );
       },
-      renderNoteItem = function renderNoteItem(node: ShowcaseNode) {
+      renderNoteItem = function renderNoteItem(node: DomainTypes.ShowcaseNode) {
         let resolvedReorder;
         if (reorderEnabled) {
           resolvedReorder = reorder;
@@ -389,7 +396,7 @@ const { isCatalogEntry, isNoteNode, nodeCatalogState, showcaseNodeLabel } =
           </ShowcaseReorderableCell>
         );
       },
-      renderItem = function renderItem(node: ShowcaseNode) {
+      renderItem = function renderItem(node: DomainTypes.ShowcaseNode) {
         if (isCatalogEntry(node)) {
           return renderCatalogEntry(node);
         }

@@ -1,4 +1,3 @@
-import type { Note, TableColumn } from "../types/domain";
 import {
   type RefObject,
   useDeferredValue,
@@ -7,19 +6,20 @@ import {
   useRef,
   useState,
 } from "react";
+import type DomainTypes from "../types/domain";
 import chooseLazy from "./choose-lazy";
 import noteViewModule from "./note-view";
 import tableColumnsModule from "./table-columns";
 
 interface UseTableFindOptions {
-  allRows: readonly Note[];
+  allRows: readonly DomainTypes.Note[];
   hasActiveFilters?: boolean;
   onCloseFocus?: (noteId: number | undefined) => void;
   onRevealMatch?: (noteId: number) => void;
   onSearchAll?: () => void;
   resetKey?: unknown;
-  rows: readonly Note[];
-  searchColumns: readonly TableColumn[];
+  rows: readonly DomainTypes.Note[];
+  searchColumns: readonly DomainTypes.TableColumn[];
 }
 
 interface FindCondition {
@@ -32,26 +32,26 @@ interface FindCondition {
 interface FilterMatchesOptions {
   query: string;
   queryActive: boolean;
-  rows: readonly Note[];
-  searchColumns: readonly TableColumn[];
+  rows: readonly DomainTypes.Note[];
+  searchColumns: readonly DomainTypes.TableColumn[];
 }
 
 interface ResolveCanSearchAllOptions {
-  allRows: readonly Note[];
+  allRows: readonly DomainTypes.Note[];
   condition: FindCondition;
   hasActiveFilters: boolean;
-  matches: readonly Note[];
+  matches: readonly DomainTypes.Note[];
   queryActive: boolean;
-  searchColumns: readonly TableColumn[];
+  searchColumns: readonly DomainTypes.TableColumn[];
 }
 
 interface UseFindMatchesOptions {
-  allRows: readonly Note[];
+  allRows: readonly DomainTypes.Note[];
   hasActiveFilters: boolean;
   isOpen: boolean;
   query: string;
-  rows: readonly Note[];
-  searchColumns: readonly TableColumn[];
+  rows: readonly DomainTypes.Note[];
+  searchColumns: readonly DomainTypes.TableColumn[];
 }
 
 interface ShortcutImpl {
@@ -78,7 +78,7 @@ interface UseFindRevealOptions {
 interface UseReconcileFindOptions {
   currentId: number | undefined;
   isOpen: boolean;
-  matches: readonly Note[];
+  matches: readonly DomainTypes.Note[];
   setCurrentId: (id: number | undefined) => void;
 }
 
@@ -89,7 +89,7 @@ interface UseReconcileFindOptions {
 const { marksForNote } = noteViewModule,
   { matchesSearchQuery } = tableColumnsModule,
   resolveCurrentIndex = function resolveCurrentIndex(
-    matches: readonly Note[],
+    matches: readonly DomainTypes.Note[],
     currentPosition: number,
   ): number {
     if (matches.length > 0) {
@@ -98,7 +98,7 @@ const { marksForNote } = noteViewModule,
     return -1;
   },
   resolveCurrentMatchId = function resolveCurrentMatchId(
-    matches: readonly Note[],
+    matches: readonly DomainTypes.Note[],
     currentIndex: number,
   ): number | undefined {
     if (currentIndex >= 0) {
@@ -157,9 +157,9 @@ const { marksForNote } = noteViewModule,
     return true;
   },
   collectFindMarks = function collectFindMarks(
-    matches: readonly Note[],
+    matches: readonly DomainTypes.Note[],
     condition: FindCondition,
-    searchColumns: readonly TableColumn[],
+    searchColumns: readonly DomainTypes.TableColumn[],
   ) {
     return new Map(
       matches.map((note): [number, ReturnType<typeof marksForNote>] => [
@@ -173,7 +173,7 @@ const { marksForNote } = noteViewModule,
     queryActive,
     rows,
     searchColumns,
-  }: FilterMatchesOptions): Note[] {
+  }: FilterMatchesOptions): DomainTypes.Note[] {
     if (!queryActive) {
       return [];
     }

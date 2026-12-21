@@ -1,5 +1,5 @@
-import type { Collection, FilterCondition, Note } from "../types/domain";
 import type { ReactNode, RefObject } from "react";
+import type DomainTypes from "../types/domain";
 import NoteEditorOverlay from "./note-editor-overlay";
 import type { SaveSuccessHandler } from "../lib/note-form";
 import Slideshow from "./slideshow";
@@ -134,7 +134,7 @@ interface NotesTableLayersProps {
   ) => void;
   closePreview: (noteId: number) => void;
   closeSlideshow: () => void;
-  collection: Collection | undefined;
+  collection: DomainTypes.Collection | undefined;
   collectionId: number | undefined;
   confirmDialog: ReactNode;
   createPositionMode: "after" | "before" | "end";
@@ -144,7 +144,7 @@ interface NotesTableLayersProps {
   editorOverlayOpen: boolean;
   editorOverlayRef: RefObject<HTMLElement | null>;
   editingNoteId: number | undefined;
-  filterConditions: FilterCondition[];
+  filterConditions: DomainTypes.FilterCondition[];
   frontThumb: string | undefined;
   handleAddBeforeEditingNote: () => void;
   handleDeleteEditingNote: () => void | Promise<void>;
@@ -155,7 +155,7 @@ interface NotesTableLayersProps {
   jumpToPreview: (position: number) => void;
   movePreview: (offset: number) => void;
   nextEditingNoteId: number | undefined;
-  notes: Note[];
+  notes: DomainTypes.Note[];
   onAdd: (noteId: number) => void;
   onCancelEditor: () => void;
   onCopyError: (message: string) => void;

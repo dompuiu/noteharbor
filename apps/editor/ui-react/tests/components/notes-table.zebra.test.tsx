@@ -1,7 +1,7 @@
 import { describe, expect, test, vi } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
+import type DomainTypes from "../../src/types/domain";
 import { MemoryRouter } from "react-router-dom";
-import type { Note } from "../../src/types/domain";
 import NotesTable from "../../src/components/notes-table";
 import apiModule from "../../src/lib/api";
 import fixturesModule from "../support/fixtures";
@@ -59,7 +59,7 @@ const { ROW_HEIGHT } = vi.hoisted(() => ({ ROW_HEIGHT: 43 }));
     },
     THIRD_NOTE_ID = 3,
     NOTE_ROW_COUNT = 3,
-    note = function note(id: number, denomination: string): Note {
+    note = function note(id: number, denomination: string): DomainTypes.Note {
       return makeNote({ denomination, display_order: id, id });
     },
     renderTable = function renderTable() {

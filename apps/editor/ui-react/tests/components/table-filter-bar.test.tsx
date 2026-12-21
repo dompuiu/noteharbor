@@ -1,7 +1,7 @@
-import type { FilterCondition, FilterField } from "../../src/types/domain";
 import { describe, expect, test, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 import type { ComponentProps } from "react";
+import type DomainTypes from "../../src/types/domain";
 import { MemoryRouter } from "react-router-dom";
 import TableFilterBar from "../../src/components/table-filter-bar";
 import runWithSetupModule from "../support/run-with-setup";
@@ -10,7 +10,7 @@ import tableFiltersModule from "../../src/lib/table-filters";
 
 const { getTableColumn, tagsColumnKey } = tableColumnsModule,
   { makeCondition } = tableFiltersModule,
-  tagsField = tagsColumnKey as FilterField,
+  tagsField = tagsColumnKey as DomainTypes.FilterField,
   searchColumns = [
     getTableColumn("denomination")!,
     getTableColumn(tagsColumnKey)!,
@@ -32,10 +32,16 @@ const { getTableColumn, tagsColumnKey } = tableColumnsModule,
       );
     return { ...view, onConditionsChange };
   },
-  findUpdater = function findUpdater(fn: unknown): FilterCondition[] {
+  findUpdater = function findUpdater(
+    fn: unknown,
+  ): DomainTypes.FilterCondition[] {
     expect(fn).toBeTypeOf("function");
 
-    return (fn as (current: FilterCondition[]) => FilterCondition[])([]);
+    return (
+      fn as (
+        current: DomainTypes.FilterCondition[],
+      ) => DomainTypes.FilterCondition[]
+    )([]);
   },
   chooseTagSuggestion = function chooseTagSuggestion() {
     const { onConditionsChange } = renderBar({

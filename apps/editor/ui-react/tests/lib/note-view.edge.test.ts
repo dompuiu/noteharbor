@@ -1,5 +1,5 @@
-import type { FilterCondition, FilterField } from "../../src/types/domain";
 import { describe, expect, test } from "vitest";
+import type DomainTypes from "../../src/types/domain";
 import fixturesModule from "../support/fixtures";
 import noteViewModule from "../../src/lib/note-view";
 import tableColumnsModule from "../../src/lib/table-columns";
@@ -14,7 +14,7 @@ const {
   { dataColumns, tagsColumnKey } = tableColumnsModule,
   { makeNote, makeTag } = fixturesModule,
   { makeCondition } = tableFiltersModule,
-  tagsField = tagsColumnKey as FilterField;
+  tagsField = tagsColumnKey as DomainTypes.FilterField;
 
 describe("noteView edge cases", () => {
   test("reads tag names as sortable text", () => {
@@ -74,7 +74,7 @@ describe("noteView edge cases", () => {
         notes,
         [
           {
-            field: "bogus" as FilterField,
+            field: "bogus" as DomainTypes.FilterField,
             id: "x",
             negated: false,
             value: "x",
@@ -92,7 +92,9 @@ describe("noteView edge cases", () => {
         makeNote({ denomination: "20 lei", id: 1 }),
         makeNote({ denomination: "5 lei", id: 2 }),
       ],
-      conditions: FilterCondition[] = [makeCondition("denomination", "!20")];
+      conditions: DomainTypes.FilterCondition[] = [
+        makeCondition("denomination", "!20"),
+      ];
 
     expect(
       filterNotesByConditions(notes, conditions, {

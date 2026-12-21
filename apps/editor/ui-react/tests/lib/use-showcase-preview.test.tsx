@@ -1,8 +1,8 @@
 import { MemoryRouter, useLocation } from "react-router-dom";
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { describe, expect, test } from "vitest";
+import type DomainTypes from "../../src/types/domain";
 import type { ReactNode } from "react";
-import type { ShowcaseNode } from "../../src/types/domain";
 import fixturesModule from "../support/fixtures";
 import useShowcasePreview from "../../src/lib/use-showcase-preview";
 
@@ -17,7 +17,7 @@ const { makeImage, makeNote, makeShowcaseNode } = fixturesModule,
       variant: "full",
     });
   },
-  buildNodes = function buildNodes(): ShowcaseNode[] {
+  buildNodes = function buildNodes(): DomainTypes.ShowcaseNode[] {
     const first = makeNote({
         denomination: "20 lei",
         id: 100,
@@ -73,7 +73,7 @@ const { makeImage, makeNote, makeShowcaseNode } = fixturesModule,
   }: {
     initialEntry?: string;
     loading?: boolean;
-    nodes?: ShowcaseNode[];
+    nodes?: DomainTypes.ShowcaseNode[];
     siblingTrayNodeId?: number;
   } = {}) {
     const section = document.createElement("section"),

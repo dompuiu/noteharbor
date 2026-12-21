@@ -1,4 +1,3 @@
-import type { ActionsMenuHandle, RowHandlers } from "../types/table-view";
 import {
   type Dispatch,
   type FocusEvent as ReactFocusEvent,
@@ -9,12 +8,13 @@ import {
   useInsertionEffect,
   useRef,
 } from "react";
-import type { Note } from "../types/domain";
+import type DomainTypes from "../types/domain";
+import type TableViewTypes from "../types/table-view";
 
 interface UseTableRowHandlersOptions {
   applyTagFilter: (tagName: string, options?: { replace?: boolean }) => void;
   focusedRowIdRef: RefObject<number | undefined>;
-  handleCopyNoteDetails: (note: Note) => void;
+  handleCopyNoteDetails: (note: DomainTypes.Note) => void;
   handleDeleteNote: (noteId: number) => Promise<boolean>;
   handleRowReorder: (noteId: number, direction: number) => void;
   hideThumbPreview: (noteId: number) => void;
@@ -75,9 +75,13 @@ const isRowSpaceToggleTarget = function isRowSpaceToggleTarget(
     thumbPreviewElementMapRef,
     toggleNote,
   }: UseTableRowHandlersOptions) {
-    const rowActionsMenuMapRef = useRef(new Map<number, ActionsMenuHandle>()),
-      rowHandlerImplRef = useRef<RowHandlers | undefined>(undefined),
-      handleRowFocus = function handleRowFocus(note: Note) {
+    const rowActionsMenuMapRef = useRef(
+        new Map<number, TableViewTypes.ActionsMenuHandle>(),
+      ),
+      rowHandlerImplRef = useRef<TableViewTypes.RowHandlers | undefined>(
+        undefined,
+      ),
+      handleRowFocus = function handleRowFocus(note: DomainTypes.Note) {
         focusedRowIdRef.current = note.id;
         lastRowFocusNoteIdRef.current = note.id;
 
@@ -88,7 +92,7 @@ const isRowSpaceToggleTarget = function isRowSpaceToggleTarget(
         }
       },
       handleRowBlur = function handleRowBlur(
-        note: Note,
+        note: DomainTypes.Note,
         event: ReactFocusEvent<HTMLElement>,
       ) {
         // The selection bar belongs to the row's tab cycle, so moving focus into
@@ -122,7 +126,7 @@ const isRowSpaceToggleTarget = function isRowSpaceToggleTarget(
         });
       },
       handleRowClick = function handleRowClick(
-        note: Note,
+        note: DomainTypes.Note,
         event: ReactMouseEvent<HTMLElement>,
       ) {
         // Controls inside the row (the checkbox, drag handle, links and the
@@ -139,7 +143,7 @@ const isRowSpaceToggleTarget = function isRowSpaceToggleTarget(
       },
       // eslint-disable-next-line eslint/max-statements -- Early-return guard adds a statement.
       handleRowKeyDown = function handleRowKeyDown(
-        note: Note,
+        note: DomainTypes.Note,
         event: ReactKeyboardEvent<HTMLElement>,
       ) {
         // Space toggles the row's selection, like the checkbox it shares a row
@@ -172,7 +176,7 @@ const isRowSpaceToggleTarget = function isRowSpaceToggleTarget(
       };
 
     {
-      const rowHandlers: RowHandlers = {
+      const rowHandlers: TableViewTypes.RowHandlers = {
         onActionsRef: (noteId, instance) =>
           rowHandlerImplRef.current?.onActionsRef(noteId, instance),
         onApplyTagFilter: (tagName, options) =>

@@ -1,5 +1,5 @@
-import type { Note, ShowcaseNode } from "../../src/types/domain";
 import { describe, expect, test } from "vitest";
+import type DomainTypes from "../../src/types/domain";
 import fixturesModule from "../support/fixtures";
 import showcasePreviewModule from "../../src/lib/showcase-preview";
 
@@ -26,7 +26,10 @@ const {
   FIRST_NOTE_ID = 100,
   SECOND_NOTE_ID = 200,
   THIRD_NOTE_ID = 300,
-  note = function note(id: number, types: string[] = ["front"]): Note {
+  note = function note(
+    id: number,
+    types: string[] = ["front"],
+  ): DomainTypes.Note {
     return makeNote({
       denomination: `${id}`,
       id,
@@ -42,9 +45,9 @@ const {
   },
   noteNode = function noteNode(
     id: number,
-    theNote: Note,
-    children: ShowcaseNode[] = [],
-  ): ShowcaseNode {
+    theNote: DomainTypes.Note,
+    children: DomainTypes.ShowcaseNode[] = [],
+  ): DomainTypes.ShowcaseNode {
     return makeShowcaseNode({
       children,
       id,
@@ -55,8 +58,8 @@ const {
   },
   grouping = function grouping(
     id: number,
-    children: ShowcaseNode[] = [],
-  ): ShowcaseNode {
+    children: DomainTypes.ShowcaseNode[] = [],
+  ): DomainTypes.ShowcaseNode {
     return makeShowcaseNode({
       children,
       id,
@@ -66,8 +69,8 @@ const {
   },
   category = function category(
     id: number,
-    children: ShowcaseNode[] = [],
-  ): ShowcaseNode {
+    children: DomainTypes.ShowcaseNode[] = [],
+  ): DomainTypes.ShowcaseNode {
     return makeShowcaseNode({
       children,
       id,

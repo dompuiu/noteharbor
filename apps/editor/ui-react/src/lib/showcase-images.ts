@@ -5,7 +5,7 @@
 // The flip control, both at the thumbnail size with a full-size fallback, and
 // Cache-busts with the note's `updated_at`.
 
-import type { Note } from "../types/domain";
+import type DomainTypes from "../types/domain";
 import textValue from "./text";
 
 const IMAGE_SLOTS: [string, string][] = [
@@ -35,7 +35,7 @@ const IMAGE_SLOTS: [string, string][] = [
     return path;
   },
   pickNoteImage = function pickNoteImage(
-    note: Note | undefined,
+    note: DomainTypes.Note | undefined,
     type: string,
     variant = "full",
   ): string {
@@ -50,7 +50,7 @@ const IMAGE_SLOTS: [string, string][] = [
   // Full), then back (thumbnail, then full). Returns `{ path, type, variant }` so
   // The card knows which side it is showing, or undefined when the note has none.
   firstAvailableNoteImage = function firstAvailableNoteImage(
-    note: Note | undefined,
+    note: DomainTypes.Note | undefined,
   ): { path: string; type: string; variant: string } | undefined {
     for (const [type, variant] of IMAGE_SLOTS) {
       const path = pickNoteImage(note, type, variant);
@@ -64,7 +64,9 @@ const IMAGE_SLOTS: [string, string][] = [
   },
   // The back face's path, thumbnail first with a full-size fallback. The flip
   // Control only exists when this is a distinct back beside a front.
-  pickBackImage = function pickBackImage(note: Note | undefined): string {
+  pickBackImage = function pickBackImage(
+    note: DomainTypes.Note | undefined,
+  ): string {
     return (
       pickNoteImage(note, "back", "thumbnail") ||
       pickNoteImage(note, "back", "full")

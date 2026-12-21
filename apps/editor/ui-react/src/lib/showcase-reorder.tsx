@@ -1,5 +1,5 @@
 import { type DragEvent, useEffect, useRef, useState } from "react";
-import type { ShowcaseNode } from "../types/domain";
+import type DomainTypes from "../types/domain";
 import showcaseTreeModule from "./showcase-tree";
 
 interface DropTargetOptions {
@@ -9,11 +9,11 @@ interface DropTargetOptions {
 }
 
 interface ReorderMoveOptions extends DropTargetOptions {
-  nodes: ShowcaseNode[];
+  nodes: DomainTypes.ShowcaseNode[];
 }
 
 interface DrawerDropOptions extends DropTargetOptions {
-  children: ShowcaseNode[];
+  children: DomainTypes.ShowcaseNode[];
 }
 
 // A grid cell has no single before/after edge, so compare the pointer to the
@@ -121,10 +121,10 @@ const { appendPositionFor } = showcaseTreeModule,
     targetIndex,
   }: {
     from: number;
-    nodes: ShowcaseNode[];
+    nodes: DomainTypes.ShowcaseNode[];
     placement: "before" | "after";
     targetIndex: number;
-  }): ShowcaseNode[] {
+  }): DomainTypes.ShowcaseNode[] {
     const insertAt = targetIndex + Number(placement === "after"),
       next = [...nodes],
       [moved] = next.splice(from, 1);
@@ -144,7 +144,7 @@ const { appendPositionFor } = showcaseTreeModule,
     onReorder,
     onMove,
   }: {
-    nodes: ShowcaseNode[];
+    nodes: DomainTypes.ShowcaseNode[];
     onDragState?: (state: ShowcaseDragState | undefined) => void;
     onReorder?: (orderedIds: number[]) => void;
     onMove?: (sourceId: number, parentId: number, index: number) => void;
@@ -293,7 +293,7 @@ const { appendPositionFor } = showcaseTreeModule,
         drawerRowDrop = function drawerRowDrop(
           event: DragEvent<HTMLElement>,
           childId: number,
-          children: ShowcaseNode[],
+          children: DomainTypes.ShowcaseNode[],
         ): { index: number | undefined; placement: "before" | "after" } {
           const rect = event.currentTarget.getBoundingClientRect(),
             placement = drawerRowPlacement(event, rect);
@@ -339,7 +339,7 @@ const { appendPositionFor } = showcaseTreeModule,
           sourceId,
           targetId,
         }: {
-          children: ShowcaseNode[];
+          children: DomainTypes.ShowcaseNode[];
           placement: ReorderPlacement;
           sourceId: number;
           targetId: number;
@@ -554,7 +554,7 @@ const { appendPositionFor } = showcaseTreeModule,
         handleDrop = async function handleDrop(
           event: DragEvent<HTMLElement>,
           targetId: number,
-          { children = [] }: { children?: ShowcaseNode[] } = {},
+          { children = [] }: { children?: DomainTypes.ShowcaseNode[] } = {},
         ) {
           event.preventDefault();
           event.stopPropagation();
@@ -577,7 +577,7 @@ const { appendPositionFor } = showcaseTreeModule,
             children,
           }: {
             parentId: number | undefined;
-            children: ShowcaseNode[];
+            children: DomainTypes.ShowcaseNode[];
           },
         ) {
           if (draggedId == undefined) {
@@ -615,7 +615,7 @@ const { appendPositionFor } = showcaseTreeModule,
             children,
           }: {
             parentId: number | undefined;
-            children: ShowcaseNode[];
+            children: DomainTypes.ShowcaseNode[];
           },
         ) {
           if (draggedId == undefined) {
@@ -648,7 +648,7 @@ const { appendPositionFor } = showcaseTreeModule,
         // Makes. Rows stop propagation, so they keep their precise before/after.
         handleDrawerSurfaceDragOver = function handleDrawerSurfaceDragOver(
           event: DragEvent<HTMLElement>,
-          _options: { children?: ShowcaseNode[] } = {},
+          _options: { children?: DomainTypes.ShowcaseNode[] } = {},
         ) {
           if (draggedId == undefined) {
             return;
@@ -675,7 +675,7 @@ const { appendPositionFor } = showcaseTreeModule,
         },
         handleDrawerSurfaceDrop = function handleDrawerSurfaceDrop(
           event: DragEvent<HTMLElement>,
-          { children = [] }: { children?: ShowcaseNode[] } = {},
+          { children = [] }: { children?: DomainTypes.ShowcaseNode[] } = {},
         ) {
           if (draggedId == undefined) {
             return;
@@ -722,7 +722,7 @@ const { appendPositionFor } = showcaseTreeModule,
         handleDrawerIntoDrop = function handleDrawerIntoDrop(
           event: DragEvent<HTMLElement>,
           parentId: number,
-          { children = [] }: { children?: ShowcaseNode[] } = {},
+          { children = [] }: { children?: DomainTypes.ShowcaseNode[] } = {},
         ) {
           if (draggedId == undefined) {
             return;

@@ -1,6 +1,6 @@
 import { type RefObject, useId, useRef, useState } from "react";
 import BulkPanel from "./bulk-panel";
-import type { Note } from "../types/domain";
+import type DomainTypes from "../types/domain";
 
 // The bulk Ownership panel. It stages one state for the whole selection, so the
 // Bar carries a single action instead of a pair of buttons that both write the
@@ -9,7 +9,7 @@ import type { Note } from "../types/domain";
 interface BulkOwnershipPanelProps {
   anchorRef: RefObject<Element | null>;
   error?: string;
-  notes?: Note[];
+  notes?: DomainTypes.Note[];
   onApply: (owned: boolean) => void;
   onClose: () => void;
   saving?: boolean;

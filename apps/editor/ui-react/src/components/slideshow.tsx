@@ -1,8 +1,8 @@
 import { type ComponentProps, useEffect, useRef, useState } from "react";
-import type { FilterCondition, Note } from "../types/domain";
 import slideshowPreviewModule, {
   type PreviewItem,
 } from "../lib/slideshow-preview";
+import type DomainTypes from "../types/domain";
 import PERCENT_SCALE from "../lib/percent";
 import SlideImages from "./slide-images";
 import SlideMeta from "./slide-meta";
@@ -19,9 +19,9 @@ interface SlideshowProps {
   collectionName?: string;
   collectionNames?: Record<number, string>;
   currentIndex: number;
-  filterConditions?: FilterCondition[];
+  filterConditions?: DomainTypes.FilterCondition[];
   keyboardDisabled?: boolean;
-  notes: Note[];
+  notes: DomainTypes.Note[];
   onAdd?: (noteId: number) => void;
   onChangeIndex: (updater: number | ((current: number) => number)) => void;
   onClose: () => void;
@@ -190,7 +190,7 @@ const { copyTextToClipboard, formatNoteAsTsvRow } = noteClipboardModule,
     };
   },
   resolvePreviewItems = function resolvePreviewItems(
-    note: Note,
+    note: DomainTypes.Note,
     notesLength: number,
   ): PreviewItem[] {
     if (notesLength > 0) {
@@ -201,7 +201,7 @@ const { copyTextToClipboard, formatNoteAsTsvRow } = noteClipboardModule,
   createSlideshowActions = function createSlideshowActions(options: {
     cancelPreviewMove: () => void;
     currentIndex: number;
-    note: Note;
+    note: DomainTypes.Note;
     notesLength: number;
     onChangeIndex: SlideshowProps["onChangeIndex"];
     onClosePreview: SlideshowProps["onClosePreview"];
@@ -307,7 +307,7 @@ const { copyTextToClipboard, formatNoteAsTsvRow } = noteClipboardModule,
     onOpen,
     onPreload,
     readOnly,
-  }: ComponentProps<typeof SlideImages> & { note: Note }) {
+  }: ComponentProps<typeof SlideImages> & { note: DomainTypes.Note }) {
     return (
       <div className="slideshow-layout">
         <div className="slide-card">
@@ -331,10 +331,10 @@ const { copyTextToClipboard, formatNoteAsTsvRow } = noteClipboardModule,
     onTurnPrevious,
     previousNote,
   }: {
-    nextNote: Note | undefined;
+    nextNote: DomainTypes.Note | undefined;
     onTurnNext: () => void;
     onTurnPrevious: () => void;
-    previousNote: Note | undefined;
+    previousNote: DomainTypes.Note | undefined;
   }) {
     return (
       <footer className="slideshow-foot">

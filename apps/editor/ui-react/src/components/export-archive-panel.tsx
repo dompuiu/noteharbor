@@ -1,4 +1,4 @@
-import type { Collection, Showcase } from "../types/domain";
+import type DomainTypes from "../types/domain";
 import archiveGlyphsModule from "./archive-glyphs";
 import type useArchiveExport from "../lib/use-archive-export";
 
@@ -188,8 +188,8 @@ const { ExportGlyph } = archiveGlyphsModule,
 
 interface ExportArchivePanelProps {
   busy: boolean;
-  collections: Collection[];
-  showcases: Showcase[];
+  collections: DomainTypes.Collection[];
+  showcases: DomainTypes.Showcase[];
   transfer: ArchiveExportController;
 }
 

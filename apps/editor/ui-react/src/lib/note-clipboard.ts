@@ -1,4 +1,4 @@
-import type { Note } from "../types/domain";
+import type DomainTypes from "../types/domain";
 import tableColumnsModule from "./table-columns";
 import textValue from "./text";
 
@@ -44,7 +44,9 @@ const { noteField } = tableColumnsModule,
       .filter(Boolean)
       .join(", ");
   },
-  formatNoteAsTsvRow = function formatNoteAsTsvRow(note: Note): string {
+  formatNoteAsTsvRow = function formatNoteAsTsvRow(
+    note: DomainTypes.Note,
+  ): string {
     const values = NOTE_CLIPBOARD_FIELD_NAMES.map((fieldName) => {
       if (fieldName === "tags") {
         return normalizeTags(note.tags);

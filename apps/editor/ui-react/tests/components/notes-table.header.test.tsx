@@ -1,7 +1,7 @@
 import { MemoryRouter, useLocation } from "react-router-dom";
 import { describe, expect, test, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
-import type { Note } from "../../src/types/domain";
+import type DomainTypes from "../../src/types/domain";
 import NotesTable from "../../src/components/notes-table";
 import type NotesTableProps from "../../src/components/notes-table.types";
 import apiModule from "../../src/lib/api";
@@ -15,7 +15,7 @@ const { makeCollection, makeNote } = fixturesModule,
   { getNotes } = apiModule,
   ROW_HEIGHT = 43,
   THIRD_NOTE_ID = 3,
-  note = function note(id: number, denomination: string): Note {
+  note = function note(id: number, denomination: string): DomainTypes.Note {
     return makeNote({
       denomination,
       display_order: id,

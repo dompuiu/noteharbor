@@ -6,7 +6,7 @@ import {
   useRef,
   useState,
 } from "react";
-import type { ConfirmationOptions } from "../types/ui";
+import type UiTypes from "../types/ui";
 
 // The app's own confirmation dialog, used for every destructive action and
 // For the Note editor's unsaved-changes prompt. It takes a title, an optional
@@ -181,7 +181,7 @@ const handleConfirmEscapeKey = function handleConfirmEscapeKey(
       restoreFocusRef = useRef<HTMLElement | undefined>(undefined);
 
     {
-      const confirm = function confirm(options: ConfirmationOptions) {
+      const confirm = function confirm(options: UiTypes.ConfirmationOptions) {
           return new Promise<boolean>((resolve) => {
             // A second request must never strand the first promise: settle it as
             // A cancel before replacing it.
@@ -238,12 +238,12 @@ const handleConfirmEscapeKey = function handleConfirmEscapeKey(
   };
 
 interface ConfirmationRequest {
-  options: ConfirmationOptions;
+  options: UiTypes.ConfirmationOptions;
   resolve: (result: boolean) => void;
 }
 
 interface ConfirmationApi {
-  confirm: (options: ConfirmationOptions) => Promise<boolean>;
+  confirm: (options: UiTypes.ConfirmationOptions) => Promise<boolean>;
   dialog: ReactNode;
   isOpen: boolean;
 }

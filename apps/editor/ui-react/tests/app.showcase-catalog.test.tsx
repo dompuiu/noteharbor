@@ -1,4 +1,3 @@
-import type { CatalogEntry, Note, ShowcaseNode } from "../src/types/domain";
 import { MemoryRouter, useLocation } from "react-router-dom";
 import {
   act,
@@ -10,6 +9,7 @@ import {
 } from "@testing-library/react";
 import { describe, expect, test, vi } from "vitest";
 import userEvent, { type UserEvent } from "@testing-library/user-event";
+import type DomainTypes from "../src/types/domain";
 import apiModule from "../src/lib/api";
 import appModule from "../src/app";
 import collectionsModule from "../src/lib/collections";
@@ -119,7 +119,10 @@ const requireElement = function requireElement<E extends Element>(
     }
     return element;
   },
-  note = function note(id: number, overrides: Partial<Note> = {}): Note {
+  note = function note(
+    id: number,
+    overrides: Partial<DomainTypes.Note> = {},
+  ): DomainTypes.Note {
     return makeNote({
       collection_id: 1,
       id,
@@ -130,9 +133,9 @@ const requireElement = function requireElement<E extends Element>(
   },
   noteNode = function noteNode(
     id: number,
-    theNote: Note,
+    theNote: DomainTypes.Note,
     position = 1,
-  ): ShowcaseNode {
+  ): DomainTypes.ShowcaseNode {
     return makeShowcaseNode({
       id,
       node_type: "note",
@@ -144,9 +147,9 @@ const requireElement = function requireElement<E extends Element>(
   },
   entryNode = function entryNode(
     id: number,
-    entry: Partial<CatalogEntry> = {},
+    entry: Partial<DomainTypes.CatalogEntry> = {},
     position = 1,
-  ): ShowcaseNode {
+  ): DomainTypes.ShowcaseNode {
     return makeShowcaseNode({
       entry: makeCatalogEntry({
         denomination: "1 leu",
@@ -160,8 +163,8 @@ const requireElement = function requireElement<E extends Element>(
     });
   },
   categoryNode = function categoryNode(
-    children: ShowcaseNode[] = [],
-  ): ShowcaseNode {
+    children: DomainTypes.ShowcaseNode[] = [],
+  ): DomainTypes.ShowcaseNode {
     return makeShowcaseNode({
       category_id: 1,
       children,
@@ -170,7 +173,7 @@ const requireElement = function requireElement<E extends Element>(
       node_type: "category",
     });
   },
-  catalogTree = function catalogTree(): ShowcaseNode[] {
+  catalogTree = function catalogTree(): DomainTypes.ShowcaseNode[] {
     return [
       categoryNode([
         // Two owned note leaves, one seen reference, and one planned shell: the
@@ -208,7 +211,7 @@ const requireElement = function requireElement<E extends Element>(
     );
   },
   openShowcase = async function openShowcase(
-    tree: ShowcaseNode[] = catalogTree(),
+    tree: DomainTypes.ShowcaseNode[] = catalogTree(),
     hash = "",
   ) {
     vi.mocked(getShowcaseTree).mockResolvedValue({

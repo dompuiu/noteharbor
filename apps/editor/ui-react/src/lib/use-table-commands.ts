@@ -1,4 +1,4 @@
-import type { Note } from "../types/domain";
+import type DomainTypes from "../types/domain";
 import type { RefObject } from "react";
 
 interface DeleteFocus {
@@ -27,7 +27,7 @@ interface UseTableCommandsOptions {
       onBeforeFirst: () => void;
     },
   ) => void;
-  orderedNotes: Note[];
+  orderedNotes: DomainTypes.Note[];
   pageCursor: (
     direction: number,
     options: { onAfterFocus?: (noteId: number) => void },

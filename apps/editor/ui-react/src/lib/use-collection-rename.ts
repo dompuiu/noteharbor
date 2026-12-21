@@ -7,8 +7,8 @@ import {
   useRef,
   useState,
 } from "react";
-import type { ApiError } from "../types/api";
-import type { Collection } from "../types/domain";
+import type ApiTypes from "../types/api";
+import type DomainTypes from "../types/domain";
 import collectionDeleteConfirmation from "./collection-actions";
 
 interface ConfirmOptions {
@@ -19,7 +19,7 @@ interface ConfirmOptions {
 }
 
 interface UseCollectionRenameOptions {
-  collection: Collection | undefined;
+  collection: DomainTypes.Collection | undefined;
   collectionId: number | undefined;
   confirm: (options: ConfirmOptions) => Promise<boolean>;
   isNewCollection: boolean;
@@ -175,7 +175,8 @@ const useRenameFieldFocus = function useRenameFieldFocus(
             setCollectionRenameDraft("");
           } catch (error) {
             setCollectionActionError(
-              (error as ApiError).message || "Could not rename the collection.",
+              (error as ApiTypes.ApiError).message ||
+                "Could not rename the collection.",
             );
           }
           setSavingCollectionRename(false);
@@ -245,7 +246,7 @@ const useRenameFieldFocus = function useRenameFieldFocus(
               await onDeleteCollection();
             } catch (error) {
               setCollectionActionError(
-                (error as ApiError).message ||
+                (error as ApiTypes.ApiError).message ||
                   "Could not delete the collection.",
               );
             }

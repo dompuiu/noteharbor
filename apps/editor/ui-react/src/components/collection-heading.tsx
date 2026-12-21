@@ -5,7 +5,7 @@ import type {
   RefObject,
 } from "react";
 import ActionsMenu from "./actions-menu";
-import type { Collection } from "../types/domain";
+import type DomainTypes from "../types/domain";
 
 interface ActionMenuItem {
   danger?: boolean;
@@ -382,7 +382,7 @@ const CollectionCommitPair = function CollectionCommitPair({
 // eslint-disable-next-line import/no-named-export -- Named type export: the module default is its runtime value.
 export interface CollectionHeadingProps {
   canSaveCollectionEdit: boolean;
-  collection: Collection | undefined;
+  collection: DomainTypes.Collection | undefined;
   collectionActionError: string;
   collectionEditDialog: ReactNode;
   collectionEditError: string;

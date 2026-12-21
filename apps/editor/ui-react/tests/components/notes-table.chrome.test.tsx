@@ -1,9 +1,9 @@
 import { act, render, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, test, vi } from "vitest";
 import userEvent, { type UserEvent } from "@testing-library/user-event";
+import type ApiTypes from "../../src/types/api";
+import type DomainTypes from "../../src/types/domain";
 import { MemoryRouter } from "react-router-dom";
-import type { Note } from "../../src/types/domain";
-import type { NotesPayload } from "../../src/types/api";
 import NotesTable from "../../src/components/notes-table";
 import apiModule from "../../src/lib/api";
 import filterBarModule from "../support/filter-bar";
@@ -30,7 +30,10 @@ const { chooseFilterField, filterFieldButton } = filterBarModule,
     });
     vi.mocked(getNotes).mockResolvedValue({ notes: collectionNotes });
   },
-  note = function note(id: number, overrides: Partial<Note> = {}): Note {
+  note = function note(
+    id: number,
+    overrides: Partial<DomainTypes.Note> = {},
+  ): DomainTypes.Note {
     return makeNote({
       denomination: `NOTE-${id}`,
       display_order: id,
@@ -290,15 +293,15 @@ const { chooseFilterField, filterFieldButton } = filterBarModule,
     });
   },
   deferReorderSave = function deferReorderSave() {
-    let resolveSave: ((payload: NotesPayload) => void) | undefined;
+    let resolveSave: ((payload: ApiTypes.NotesPayload) => void) | undefined;
     vi.mocked(reorderNotes).mockImplementation(
       () =>
-        new Promise<NotesPayload>((resolve) => {
+        new Promise<ApiTypes.NotesPayload>((resolve) => {
           resolveSave = resolve;
         }),
     );
 
-    return (payload: NotesPayload): void => {
+    return (payload: ApiTypes.NotesPayload): void => {
       if (!resolveSave) {
         throw new Error("reorder save never started");
       }
@@ -307,15 +310,15 @@ const { chooseFilterField, filterFieldButton } = filterBarModule,
     };
   },
   deferNotesLoad = function deferNotesLoad() {
-    let resolveNotes: ((payload: NotesPayload) => void) | undefined;
+    let resolveNotes: ((payload: ApiTypes.NotesPayload) => void) | undefined;
     vi.mocked(getNotes).mockImplementation(
       () =>
-        new Promise<NotesPayload>((resolve) => {
+        new Promise<ApiTypes.NotesPayload>((resolve) => {
           resolveNotes = resolve;
         }),
     );
 
-    return (payload: NotesPayload): void => {
+    return (payload: ApiTypes.NotesPayload): void => {
       if (!resolveNotes) {
         throw new Error("notes load never started");
       }

@@ -1,7 +1,7 @@
-import type { Collection } from "../types/domain";
+import type DomainTypes from "../types/domain";
 
 interface CollectionRouteInput {
-  collection: Collection | undefined;
+  collection: DomainTypes.Collection | undefined;
   collectionId: number;
   collectionsError: string;
   isNew: boolean;

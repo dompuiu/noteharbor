@@ -1,5 +1,5 @@
-import type { NoteHarborDesktop, TableStateRecord } from "../types/desktop";
-import type { StoredTableState, TableColumn } from "../types/domain";
+import type DesktopTypes from "../types/desktop";
+import type DomainTypes from "../types/domain";
 
 // The column-preference rules both note tables share: which columns may be
 // Hidden, what a saved list normalizes to, and which one field column must
@@ -33,24 +33,24 @@ const getDesktopTableStateBridge = function getDesktopTableStateBridge():
   },
   parseStoredTableState = function parseStoredTableState(
     rawValue: string,
-  ): StoredTableState {
+  ): DomainTypes.StoredTableState {
     const parsedValue: unknown = JSON.parse(rawValue);
 
     if (!parsedValue || typeof parsedValue !== "object") {
       throw new Error("Saved table state is not an object");
     }
 
-    return parsedValue as StoredTableState;
+    return parsedValue as DomainTypes.StoredTableState;
   },
   defaultVisibleColumnKeysFor = function defaultVisibleColumnKeysFor(
-    columns: readonly TableColumn[],
+    columns: readonly DomainTypes.TableColumn[],
   ): string[] {
     return columns
       .filter((column) => column.hideable)
       .map((column) => column.key);
   },
   keepsADataColumnIn = function keepsADataColumnIn(
-    columns: readonly TableColumn[],
+    columns: readonly DomainTypes.TableColumn[],
     columnKeys: readonly string[],
   ): boolean {
     return columnKeys.some(
@@ -58,7 +58,7 @@ const getDesktopTableStateBridge = function getDesktopTableStateBridge():
     );
   },
   normalizeVisibleColumnKeysFor = function normalizeVisibleColumnKeysFor(
-    columns: readonly TableColumn[],
+    columns: readonly DomainTypes.TableColumn[],
     value: unknown,
   ): string[] {
     const defaults = defaultVisibleColumnKeysFor(columns);
@@ -82,7 +82,7 @@ const getDesktopTableStateBridge = function getDesktopTableStateBridge():
   // The one field column that must stay visible: once it is alone, its checkbox
   // Is disabled so the table cannot be reduced to identity columns only.
   lastVisibleDataColumnKeyIn = function lastVisibleDataColumnKeyIn(
-    columns: readonly TableColumn[],
+    columns: readonly DomainTypes.TableColumn[],
     visibleColumnKeys: readonly string[],
   ): string | undefined {
     const visibleDataKeys = columns
@@ -103,7 +103,7 @@ const getDesktopTableStateBridge = function getDesktopTableStateBridge():
   // Record's shape (sort + columns, or columns alone).
   readStoredTableState = function readStoredTableState(
     storageKey: string,
-  ): StoredTableState | undefined {
+  ): DomainTypes.StoredTableState | undefined {
     if (typeof window === "undefined") {
       return undefined;
     }
@@ -132,7 +132,7 @@ const getDesktopTableStateBridge = function getDesktopTableStateBridge():
     localStorage.setItem(storageKey, JSON.stringify(value));
   },
   readDesktopTableStates = async function readDesktopTableStates(): Promise<
-    Record<string, TableStateRecord> | undefined
+    Record<string, DesktopTypes.TableStateRecord> | undefined
   > {
     const bridge = getDesktopTableStateBridge();
 
@@ -147,14 +147,14 @@ const getDesktopTableStateBridge = function getDesktopTableStateBridge():
         return undefined;
       }
 
-      return states as Record<string, TableStateRecord>;
+      return states as Record<string, DesktopTypes.TableStateRecord>;
     } catch {
       return undefined;
     }
   },
   writeDesktopTableState = function writeDesktopTableState(
     key: string,
-    value: TableStateRecord,
+    value: DesktopTypes.TableStateRecord,
   ): void {
     getDesktopTableStateBridge()
       ?.setTableState(key, value)
@@ -192,11 +192,13 @@ const getDesktopTableStateBridge = function getDesktopTableStateBridge():
 // Plus `allNotes`), and the hydraters refill `localStorage` before the app
 // Mounts. The web build has no bridge and keeps using `localStorage` alone.
 interface DesktopTableStateBridge {
-  getTableStates: NonNullable<NoteHarborDesktop["getTableStates"]>;
-  setTableState: NonNullable<NoteHarborDesktop["setTableState"]>;
-  removeTableState: NonNullable<NoteHarborDesktop["removeTableState"]>;
+  getTableStates: NonNullable<DesktopTypes.NoteHarborDesktop["getTableStates"]>;
+  setTableState: NonNullable<DesktopTypes.NoteHarborDesktop["setTableState"]>;
+  removeTableState: NonNullable<
+    DesktopTypes.NoteHarborDesktop["removeTableState"]
+  >;
   clearCollectionTableStates: NonNullable<
-    NoteHarborDesktop["clearCollectionTableStates"]
+    DesktopTypes.NoteHarborDesktop["clearCollectionTableStates"]
   >;
 }
 

@@ -1,4 +1,3 @@
-import type { Collection, Note, ShowcaseNode } from "../types/domain";
 import {
   type MouseEvent as ReactMouseEvent,
   type RefObject,
@@ -8,6 +7,7 @@ import {
   useState,
 } from "react";
 import CloseIcon from "./close-icon";
+import type DomainTypes from "../types/domain";
 import ImagePopover from "./image-popover";
 import ModalBackdrop from "./modal-backdrop";
 import ShowcaseSiblingTrayBody from "./showcase-sibling-tray-body";
@@ -20,22 +20,22 @@ import useShowcaseSiblingTrayKeyboard from "../lib/use-showcase-sibling-tray-key
 type SiblingPreviewItem = ReturnType<typeof getSiblingPreviewItems>[number];
 
 interface ShowcaseSiblingTrayProps {
-  collections: Collection[];
+  collections: DomainTypes.Collection[];
   inShowcaseNoteIds?: number[];
-  node: ShowcaseNode;
-  onBrowseAll?: (node: ShowcaseNode) => void;
+  node: DomainTypes.ShowcaseNode;
+  onBrowseAll?: (node: DomainTypes.ShowcaseNode) => void;
   onClose: () => void;
-  onOpenCurrentImage?: (node: ShowcaseNode) => void;
-  onReplace?: (note: Note) => Promise<void> | void;
+  onOpenCurrentImage?: (node: DomainTypes.ShowcaseNode) => void;
+  onReplace?: (note: DomainTypes.Note) => Promise<void> | void;
   previewOpen?: boolean;
 }
 
 interface TraySubtitleArgs {
   alreadyHere: number;
-  available: Note[];
+  available: DomainTypes.Note[];
   error: string;
   loading: boolean;
-  siblings: Note[];
+  siblings: DomainTypes.Note[];
 }
 
 const { collectionName, noteLabel } = showcaseTrayNoteCardModule,
@@ -103,7 +103,7 @@ const { collectionName, noteLabel } = showcaseTrayNoteCardModule,
     subtitle,
     titleId,
   }: {
-    note: Note;
+    note: DomainTypes.Note;
     onClose: () => void;
     subtitle: string;
     titleId: string;
@@ -141,7 +141,7 @@ const { collectionName, noteLabel } = showcaseTrayNoteCardModule,
     onConfirm: () => void;
     replaceButtonRef: RefObject<HTMLButtonElement | null>;
     replacing: boolean;
-    selected: Note | undefined;
+    selected: DomainTypes.Note | undefined;
   }) {
     return (
       <div className="showcase-tray-actions">
@@ -192,7 +192,7 @@ const { collectionName, noteLabel } = showcaseTrayNoteCardModule,
         loading,
         error,
         reload: reloadSiblings,
-      } = useAsyncResource<Note[]>(
+      } = useAsyncResource<DomainTypes.Note[]>(
         () => {
           if (noteId == undefined) {
             return undefined;
@@ -213,7 +213,7 @@ const { collectionName, noteLabel } = showcaseTrayNoteCardModule,
       ),
       previewItem = resolvePreviewItem(previewItems, previewIndex),
       selectSibling = function selectSibling(
-        sibling: Note,
+        sibling: DomainTypes.Note,
         event: ReactMouseEvent<HTMLButtonElement>,
       ) {
         setSelectedId(sibling.id);
@@ -253,7 +253,7 @@ const { collectionName, noteLabel } = showcaseTrayNoteCardModule,
           siblings,
         }),
         openPreview = function openPreview(
-          sibling: Note,
+          sibling: DomainTypes.Note,
           kind: "front" | "back",
           trigger: HTMLElement | undefined,
         ) {

@@ -1,5 +1,5 @@
 import type { CSSProperties, ReactNode, RefObject } from "react";
-import type { Note } from "../types/domain";
+import type DomainTypes from "../types/domain";
 import ShowcaseNotePickerRow from "./showcase-note-picker-row";
 import type { ShowcasePickerList } from "../lib/use-showcase-picker-list";
 
@@ -8,8 +8,8 @@ import type { ShowcasePickerList } from "../lib/use-showcase-picker-list";
 // `jsdom` or on the first paint.
 interface PickerRowsOptions {
   list: ShowcasePickerList;
-  row: (note: Note) => ReactNode;
-  visible: Note[];
+  row: (note: DomainTypes.Note) => ReactNode;
+  visible: DomainTypes.Note[];
 }
 
 const PREVIEW_OVERLAY_Z_INDEX = 10,
@@ -116,8 +116,8 @@ const PREVIEW_OVERLAY_Z_INDEX = 10,
     list: ShowcasePickerList;
     loadError: string;
     loading: boolean;
-    row: (note: Note) => ReactNode;
-    visible: Note[];
+    row: (note: DomainTypes.Note) => ReactNode;
+    visible: DomainTypes.Note[];
   }): ReactNode {
     const { list, loadError, loading, row, visible } = options;
     if (loading || loadError || visible.length === 0) {
@@ -144,7 +144,7 @@ const PREVIEW_OVERLAY_Z_INDEX = 10,
     onShowPreview,
     onToggle,
   }: ShowcaseNotePickerListProps) {
-    const row = function row(note: Note) {
+    const row = function row(note: DomainTypes.Note) {
         const isAdded = addedIds.has(note.id),
           previewOpen = list.thumbPreview?.noteId === note.id;
 
@@ -223,7 +223,7 @@ interface ShowcaseNotePickerListProps {
   loading: boolean;
   notesCount: number;
   selectedIds: Set<number>;
-  visible: Note[];
+  visible: DomainTypes.Note[];
   onHidePreview: (noteId: number) => void;
   onSetActiveRow: (noteId: number | undefined) => void;
   onShowPreview: (noteId: number) => void;

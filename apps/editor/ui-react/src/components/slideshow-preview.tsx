@@ -2,8 +2,8 @@ import type {
   PreviewItem,
   PreviewSequenceItem,
 } from "../lib/slideshow-preview";
+import type DomainTypes from "../types/domain";
 import ImagePopover from "./image-popover";
-import type { Note } from "../types/domain";
 import noteLabelsModule from "../lib/note-labels";
 
 interface SlideshowPreviewProps {
@@ -13,7 +13,7 @@ interface SlideshowPreviewProps {
   collectionName: string;
   counterPosition: number;
   counterTotal: number;
-  note: Note | undefined;
+  note: DomainTypes.Note | undefined;
   onClose: () => void;
   onEdit?: (noteId: number) => void;
   onJumpPreview?: (position: number) => void;

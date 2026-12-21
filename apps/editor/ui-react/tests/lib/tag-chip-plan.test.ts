@@ -1,5 +1,5 @@
 import { type Mock, describe, expect, test, vi } from "vitest";
-import type { Tag } from "../../src/types/domain";
+import type DomainTypes from "../../src/types/domain";
 import fixturesModule from "../support/fixtures";
 import runWithSetupModule from "../support/run-with-setup";
 import tagChipPlanModule from "../../src/lib/tag-chip-plan";
@@ -27,7 +27,7 @@ const CHAR_WIDTH_PX = 8,
 let measureText: Mock<(text: string) => { width: number }>;
 
 describe("tag chip plan", () => {
-  const tags: Tag[] = [
+  const tags: DomainTypes.Tag[] = [
     makeTag({ id: 1, name: "aaa" }),
     makeTag({ id: 2, name: "bbbb" }),
     makeTag({ id: 3, name: "cc" }),
@@ -73,7 +73,7 @@ describe("tag chip plan", () => {
     expect.hasAssertions();
 
     await runWithSetupModule(setupTest, async () => {
-      const first: Tag[] = [
+      const first: DomainTypes.Tag[] = [
         makeTag({ id: 1, name: "cache-alpha" }),
         makeTag({ id: 2, name: "cache-beta" }),
       ];

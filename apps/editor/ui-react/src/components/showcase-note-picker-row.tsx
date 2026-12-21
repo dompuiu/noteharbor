@@ -1,11 +1,11 @@
 import type { CSSProperties, ReactNode } from "react";
-import type { Note } from "../types/domain";
+import type DomainTypes from "../types/domain";
 import showcaseImagesModule from "../lib/showcase-images";
 
 // One picker row: the aligned grid of checkbox, thumbnail, caption, catalog
 // Number, grading, collection and Owned/Seen state, plus the hover preview.
 const { firstAvailableNoteImage, pickNoteImage } = showcaseImagesModule,
-  noteCaption = function noteCaption(note: Note): string {
+  noteCaption = function noteCaption(note: DomainTypes.Note): string {
     return [
       String(note.denomination ?? "").trim(),
       String(note.issue_date ?? "").trim(),
@@ -15,14 +15,16 @@ const { firstAvailableNoteImage, pickNoteImage } = showcaseImagesModule,
   },
   // A note's grading as one quiet value: a bare `66 EPQ` is ambiguous across
   // Companies, so the company that graded the note leads its grade.
-  noteGrading = function noteGrading(note: Note | undefined): string {
+  noteGrading = function noteGrading(
+    note: DomainTypes.Note | undefined,
+  ): string {
     const company = String(note?.grading_company ?? "").trim(),
       grade = String(note?.grade ?? "").trim();
 
     return [company, grade].filter(Boolean).join(" ");
   },
   previewPathFor = function previewPathFor(
-    note: Note,
+    note: DomainTypes.Note,
     image: ReturnType<typeof firstAvailableNoteImage>,
   ): string {
     if (image) {
@@ -186,7 +188,7 @@ const { firstAvailableNoteImage, pickNoteImage } = showcaseImagesModule,
 interface ShowcaseNotePickerRowProps {
   added: boolean;
   catalogFinder: boolean;
-  note: Note;
+  note: DomainTypes.Note;
   previewOffsetY: number;
   previewVisible: boolean;
   selected: boolean;

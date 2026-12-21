@@ -1,4 +1,4 @@
-import type { Tag } from "../types/domain";
+import type DomainTypes from "../types/domain";
 
 // The class every tag chip wears. The chip plan below measures text with a
 // Probe wearing it, so the component that renders chips and the plan that
@@ -145,9 +145,9 @@ const tableTagClass = "tag table-tag",
     return 0;
   },
   computeVisibleTagPlan = function computeVisibleTagPlan(
-    tags: Tag[],
+    tags: DomainTypes.Tag[],
     availableWidth: number,
-  ): { visibleTags: Tag[]; hiddenTags: Tag[] } {
+  ): { visibleTags: DomainTypes.Tag[]; hiddenTags: DomainTypes.Tag[] } {
     if (tags.length === 0) {
       return { hiddenTags: [], visibleTags: [] };
     }

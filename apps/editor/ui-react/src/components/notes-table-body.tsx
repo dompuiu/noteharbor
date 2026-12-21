@@ -1,25 +1,16 @@
-import type {
-  Collection,
-  FilterCondition,
-  Note,
-  TableColumn,
-} from "../types/domain";
 import CollectionHeading, {
   type CollectionHeadingProps,
 } from "./collection-heading";
-import type {
-  ConditionsUpdater,
-  DragState,
-  RowHandlers,
-} from "../types/table-view";
 import NotesTableView, { type NotesTableController } from "./notes-table-view";
 import type { ReactNode, RefObject } from "react";
 import BulkOwnershipPanel from "./bulk-ownership-panel";
 import BulkTagPanel from "./bulk-tag-panel";
+import type DomainTypes from "../types/domain";
 import MoveNotesDialog from "./move-notes-dialog";
 import TableBulkBar from "./table-bulk-bar";
 import TableEmptyContent from "./table-empty-content";
-import type { ToastHandle } from "../types/ui";
+import type TableViewTypes from "../types/table-view";
+import type UiTypes from "../types/ui";
 import collectTagNames from "../lib/tag-names";
 import tableColumnsModule from "../lib/table-columns";
 import tableLoadBodiesModule from "./table-load-bodies";
@@ -50,7 +41,7 @@ interface BulkBarModel {
 }
 
 interface MoveModel {
-  collections: Collection[];
+  collections: DomainTypes.Collection[];
   currentCollectionId: number | undefined;
   noteIds: number[];
   onClose: () => void;
@@ -72,7 +63,7 @@ interface PanelsModel {
   ownershipError: string;
   ownershipOpen: boolean;
   ownershipSaving: boolean;
-  selectedNotes: Note[];
+  selectedNotes: DomainTypes.Note[];
   tagVocabulary: string[];
   tagVocabularyError: string;
   tagVocabularyLoading: boolean;
@@ -86,19 +77,19 @@ interface TableModel {
   allVisibleSelected: boolean;
   canMove: boolean;
   canReorder: boolean;
-  columns: TableColumn[];
-  conditions: FilterCondition[];
-  dragStateRef: RefObject<DragState>;
+  columns: DomainTypes.TableColumn[];
+  conditions: DomainTypes.FilterCondition[];
+  dragStateRef: RefObject<TableViewTypes.DragState>;
   findStatus: ReactNode;
   filterBarRef: RefObject<{ focus: () => void; reset: () => void } | null>;
   focusAnchorRef: RefObject<HTMLElement | null>;
   footerHint: ReactNode;
   footerStatus: ReactNode;
-  hideableColumns: TableColumn[];
+  hideableColumns: DomainTypes.TableColumn[];
   lastVisibleDataColumnKey: string | undefined;
   loading: boolean;
   onCloseShortcuts: () => void;
-  onConditionsChange: (next: ConditionsUpdater) => void;
+  onConditionsChange: (next: TableViewTypes.ConditionsUpdater) => void;
   onDragOver: (event: React.DragEvent<HTMLElement>) => void;
   onResetView: () => void;
   onReorder: (
@@ -110,10 +101,10 @@ interface TableModel {
   railStart: ReactNode;
   reorderAnnouncement: string;
   reorderRail: boolean;
-  rows: Note[];
+  rows: DomainTypes.Note[];
   rowsCount: number;
   rowsPending: boolean;
-  searchColumns: TableColumn[];
+  searchColumns: DomainTypes.TableColumn[];
   selectAllRef: RefObject<HTMLInputElement | null>;
   selectedIdSet: Set<number>;
   shellRef: RefObject<HTMLDivElement | null>;
@@ -128,7 +119,7 @@ interface TableModel {
 
 interface ContainerModel {
   hasActiveFilters: boolean;
-  notes: Note[];
+  notes: DomainTypes.Note[];
   isCollectionEditing: boolean;
   isNewCollection: boolean;
   loadError: string;
@@ -146,10 +137,10 @@ interface NotesTableBodyProps {
   bulk: BulkBarModel;
   collectionsError: string;
   container: ContainerModel;
-  handlers: RowHandlers;
+  handlers: TableViewTypes.RowHandlers;
   heading: CollectionHeadingProps;
   inert: boolean;
-  localToastRef: RefObject<ToastHandle | null>;
+  localToastRef: RefObject<UiTypes.ToastHandle | null>;
   move: MoveModel | undefined;
   panels: PanelsModel;
   showLocalToastHost: boolean;

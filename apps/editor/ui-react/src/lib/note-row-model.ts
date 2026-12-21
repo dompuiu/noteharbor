@@ -1,4 +1,4 @@
-import type { Note, TableColumn } from "../types/domain";
+import type DomainTypes from "../types/domain";
 import tableCellsModule from "./table-cells";
 import tableColumnsModule from "./table-columns";
 import tagChipPlanModule from "./tag-chip-plan";
@@ -11,7 +11,7 @@ const { cellClass, noteThumbnailPath, stickyCellAttributes } = tableCellsModule,
   { computeVisibleTagPlan } = tagChipPlanModule,
   { tagsColumnKey } = tableColumnsModule,
   TAGS_CELL_HORIZONTAL_PADDING = 24,
-  noteRowLabel = function noteRowLabel(note: Note): string {
+  noteRowLabel = function noteRowLabel(note: DomainTypes.Note): string {
     return (
       String(note.denomination ?? "").trim() ||
       String(note.catalog_number ?? "").trim() ||
@@ -33,11 +33,11 @@ const { cellClass, noteThumbnailPath, stickyCellAttributes } = tableCellsModule,
     stickyRightByColumn,
   }: {
     columnWidths: Record<string, number>;
-    columns: readonly TableColumn[];
+    columns: readonly DomainTypes.TableColumn[];
     firstPinnedEndColumnKey?: string;
     lastStickyColumnKey: string | undefined;
     marks?: Record<string, string[]>;
-    note: Note;
+    note: DomainTypes.Note;
     stickyLeftByColumn: Record<string, number>;
     stickyRightByColumn?: Record<string, number>;
   }) {

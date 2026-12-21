@@ -8,8 +8,8 @@ import {
   within,
 } from "@testing-library/react";
 import userEvent, { type UserEvent } from "@testing-library/user-event";
+import type DomainTypes from "../../src/types/domain";
 import { MemoryRouter } from "react-router-dom";
-import type { Note } from "../../src/types/domain";
 import NotesTable from "../../src/components/notes-table";
 import apiModule from "../../src/lib/api";
 import fixturesModule from "../support/fixtures";
@@ -65,7 +65,10 @@ const ROW_HEIGHT = 43,
       </MemoryRouter>,
     );
   },
-  notePayload = function notePayload(id: number, denomination: string): Note {
+  notePayload = function notePayload(
+    id: number,
+    denomination: string,
+  ): DomainTypes.Note {
     return makeNote({ denomination, display_order: id, id });
   },
   armHorizontalOverflow = function armHorizontalOverflow(

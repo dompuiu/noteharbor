@@ -1,5 +1,5 @@
 import { describe, expect, test, vi } from "vitest";
-import type { Note } from "../../src/types/domain";
+import type DomainTypes from "../../src/types/domain";
 import fixturesModule from "../support/fixtures";
 import noteRowModelModule from "../../src/lib/note-row-model";
 import { renderHook } from "@testing-library/react";
@@ -17,7 +17,7 @@ const { makeNote } = fixturesModule,
   ROW_HEIGHT = 45,
   LARGE_ROW_COUNT = 500,
   MISSING_NOTE_ID = 999,
-  note = function note(id: number): Note {
+  note = function note(id: number): DomainTypes.Note {
     return makeNote({
       denomination: `NOTE-${id}`,
       display_order: id,
@@ -26,10 +26,10 @@ const { makeNote } = fixturesModule,
       tags: [],
     });
   },
-  notes = function notes(count: number): Note[] {
+  notes = function notes(count: number): DomainTypes.Note[] {
     return Array.from({ length: count }, (_, index) => note(index + 1));
   },
-  renderTable = function renderTable(rows: Note[]) {
+  renderTable = function renderTable(rows: DomainTypes.Note[]) {
     return renderHook(() =>
       useNotesTable({
         allRows: rows,

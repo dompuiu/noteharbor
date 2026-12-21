@@ -1,11 +1,11 @@
-import type { FilterCondition, FilterField } from "../types/domain";
+import type DomainTypes from "../types/domain";
 import textValue from "./text";
 
 // The filter bar's chip model, shared by the Table screen and the filter bar
 // Component. A condition is one chip: a field, a value, and an optional
 // Negation. The bar only ever hands the table committed conditions.
-const defaultFilterField: FilterField = "catalog_number",
-  filterFieldLabels: Record<FilterField, string> = {
+const defaultFilterField: DomainTypes.FilterField = "catalog_number",
+  filterFieldLabels: Record<DomainTypes.FilterField, string> = {
     all: "All fields",
     catalog_number: "Catalog",
     collection_name: "Collection",
@@ -24,11 +24,13 @@ const defaultFilterField: FilterField = "catalog_number",
   // A range may not quietly become hundreds of chips: above this the commit is
   // Refused, so the parser reports it instead of expanding.
   maxRangeValues = 100,
-  filterFieldLabel = function filterFieldLabel(field: FilterField): string {
+  filterFieldLabel = function filterFieldLabel(
+    field: DomainTypes.FilterField,
+  ): string {
     return filterFieldLabels[field];
   },
   filterPlaceholderFor = function filterPlaceholderFor(
-    field: FilterField,
+    field: DomainTypes.FilterField,
   ): string {
     if (field === "all") {
       return "Search every visible field…";
@@ -36,15 +38,15 @@ const defaultFilterField: FilterField = "catalog_number",
     return `Filter ${filterFieldLabel(field).toLowerCase()}…`;
   },
   makeCondition = function makeCondition(
-    field: FilterField,
+    field: DomainTypes.FilterField,
     value: string,
     negated = false,
-  ): FilterCondition {
+  ): DomainTypes.FilterCondition {
     conditionSeq += 1;
     return { field, id: `filter-${conditionSeq}`, negated, value };
   },
   conditionIdentity = function conditionIdentity(
-    condition: FilterCondition,
+    condition: DomainTypes.FilterCondition,
   ): string {
     let text;
     if (condition.negated) {
@@ -109,9 +111,9 @@ const defaultFilterField: FilterField = "catalog_number",
   // Chips already present win: identity is per chip and case-insensitive, so
   // `M1-M3, M2` adds no second M2.
   appendConditions = function appendConditions(
-    conditions: readonly FilterCondition[],
-    incoming: readonly FilterCondition[],
-  ): FilterCondition[] {
+    conditions: readonly DomainTypes.FilterCondition[],
+    incoming: readonly DomainTypes.FilterCondition[],
+  ): DomainTypes.FilterCondition[] {
     const seen = new Set(conditions.map(conditionIdentity)),
       added = incoming.filter((condition) => {
         const identity = conditionIdentity(condition);
@@ -131,10 +133,10 @@ const defaultFilterField: FilterField = "catalog_number",
   // Search never stacks on the old one. Add widens the same-field OR and keeps
   // Every other field.
   commitConditions = function commitConditions(
-    conditions: readonly FilterCondition[],
-    incoming: readonly FilterCondition[],
+    conditions: readonly DomainTypes.FilterCondition[],
+    incoming: readonly DomainTypes.FilterCondition[],
     mode: string,
-  ): FilterCondition[] {
+  ): DomainTypes.FilterCondition[] {
     if (mode === "add") {
       return appendConditions(conditions, incoming);
     }
@@ -156,10 +158,10 @@ const defaultFilterField: FilterField = "catalog_number",
     return { negated, value: value.trim() };
   },
   tokenConditions = function tokenConditions(
-    field: FilterField,
+    field: DomainTypes.FilterField,
     token: string,
     expandRanges: boolean,
-  ): FilterCondition[] | undefined {
+  ): DomainTypes.FilterCondition[] | undefined {
     const parsed = parseNegatedToken(token);
     if (!parsed.value) {
       return [];
@@ -182,11 +184,11 @@ const defaultFilterField: FilterField = "catalog_number",
   // So the typed draft can stay in the field. A caller that cannot refuse (a
   // Slideshow link) asks for `expandRanges: false` and gets the text verbatim.
   parseFilterInput = function parseFilterInput(
-    field: FilterField,
+    field: DomainTypes.FilterField,
     raw: unknown,
     { expandRanges = true }: { expandRanges?: boolean } = {},
-  ): { conditions: FilterCondition[]; tooWide: boolean } {
-    const parsed: FilterCondition[] = [];
+  ): { conditions: DomainTypes.FilterCondition[]; tooWide: boolean } {
+    const parsed: DomainTypes.FilterCondition[] = [];
 
     for (const token of textValue(raw ?? "").split(",")) {
       const conditions = tokenConditions(field, token, expandRanges);
@@ -202,9 +204,15 @@ const defaultFilterField: FilterField = "catalog_number",
   },
   // Chips grouped by field: same-field values OR, different fields AND.
   groupConditions = function groupConditions(
-    conditions: readonly FilterCondition[],
-  ): { field: FilterField; items: FilterCondition[] }[] {
-    const groups = new Map<FilterField, FilterCondition[]>();
+    conditions: readonly DomainTypes.FilterCondition[],
+  ): {
+    field: DomainTypes.FilterField;
+    items: DomainTypes.FilterCondition[];
+  }[] {
+    const groups = new Map<
+      DomainTypes.FilterField,
+      DomainTypes.FilterCondition[]
+    >();
 
     for (const condition of conditions) {
       if (!groups.has(condition.field)) {

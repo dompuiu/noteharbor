@@ -1,12 +1,12 @@
-import type { Collection, Note } from "../types/domain";
 import noteFormModule, { type PositionMode } from "./note-form";
 import { useEffect, useRef, useState } from "react";
+import type DomainTypes from "../types/domain";
 import apiModule from "./api";
 import chooseLazy from "./choose-lazy";
 import errorsModule from "./errors";
 
 interface UseNotePlacementOptions {
-  collections: Collection[];
+  collections: DomainTypes.Collection[];
   initialPositionMode: PositionMode;
   initialPositionReferenceId: number | undefined;
   isCreateMode: boolean;
@@ -49,9 +49,9 @@ const { getNotes, getTags } = apiModule,
         number | undefined
       >(selectedCollectionId),
       [showCollectionAfterSave, setShowCollectionAfterSave] = useState(true),
-      [allNotes, setAllNotes] = useState<Note[]>([]),
+      [allNotes, setAllNotes] = useState<DomainTypes.Note[]>([]),
       [destinationNotesOverride, setDestinationNotesOverride] = useState<
-        Note[] | undefined
+        DomainTypes.Note[] | undefined
       >(undefined),
       [destinationNotesLoading, setDestinationNotesLoading] = useState(false),
       [destinationNotesError, setDestinationNotesError] = useState(""),
@@ -69,11 +69,11 @@ const { getNotes, getTags } = apiModule,
 
     {
       const captionCollectionFor = function captionCollectionFor(options: {
-          collections: Collection[];
+          collections: DomainTypes.Collection[];
           isCreateMode: boolean;
           selectedCollectionId: number | undefined;
-          targetCollection: Collection | undefined;
-        }): Collection | undefined {
+          targetCollection: DomainTypes.Collection | undefined;
+        }): DomainTypes.Collection | undefined {
           const {
             collections,
             isCreateMode,
@@ -96,7 +96,9 @@ const { getNotes, getTags } = apiModule,
             requestId: number;
             setDestinationNotesError: (message: string) => void;
             setDestinationNotesLoading: (loading: boolean) => void;
-            setDestinationNotesOverride: (notes: Note[] | undefined) => void;
+            setDestinationNotesOverride: (
+              notes: DomainTypes.Note[] | undefined,
+            ) => void;
             setError: (message: string) => void;
             setSuggestions: (tags: string[]) => void;
             sourceCollectionSelected: boolean;
@@ -163,7 +165,9 @@ const { getNotes, getTags } = apiModule,
             isCreateMode: boolean;
             setDestinationNotesError: (message: string) => void;
             setDestinationNotesLoading: (loading: boolean) => void;
-            setDestinationNotesOverride: (notes: Note[] | undefined) => void;
+            setDestinationNotesOverride: (
+              notes: DomainTypes.Note[] | undefined,
+            ) => void;
           }): PositionMode {
             const {
               initialPositionMode,

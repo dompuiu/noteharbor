@@ -1,6 +1,6 @@
-import type { Note, ShowcaseNode } from "../../src/types/domain";
 import { describe, expect, test, vi } from "vitest";
 import { render, screen, within } from "@testing-library/react";
+import type DomainTypes from "../../src/types/domain";
 import ShowcaseGroupingCard from "../../src/components/showcase-grouping-card";
 import fixturesModule from "../support/fixtures";
 import userEvent from "@testing-library/user-event";
@@ -16,7 +16,7 @@ const { makeCatalogEntry, makeImage, makeNote, makeShowcaseNode } =
     type: "front",
     variant: "thumbnail",
   }),
-  note = function note(id = DEFAULT_NOTE_ID): Note {
+  note = function note(id = DEFAULT_NOTE_ID): DomainTypes.Note {
     return makeNote({
       denomination: "1",
       id,
@@ -28,7 +28,7 @@ const { makeCatalogEntry, makeImage, makeNote, makeShowcaseNode } =
   noteNode = function noteNode(
     id = FIRST_NOTE_NODE_ID,
     theNote = note(),
-  ): ShowcaseNode {
+  ): DomainTypes.ShowcaseNode {
     return makeShowcaseNode({
       id,
       node_type: "note",
@@ -37,9 +37,9 @@ const { makeCatalogEntry, makeImage, makeNote, makeShowcaseNode } =
     });
   },
   groupingNode = function groupingNode(
-    children: ShowcaseNode[] = [],
-    overrides: Partial<ShowcaseNode> = {},
-  ): ShowcaseNode {
+    children: DomainTypes.ShowcaseNode[] = [],
+    overrides: Partial<DomainTypes.ShowcaseNode> = {},
+  ): DomainTypes.ShowcaseNode {
     return makeShowcaseNode({
       children,
       id: 20,
@@ -131,7 +131,7 @@ const { makeCatalogEntry, makeImage, makeNote, makeShowcaseNode } =
     expect(card).toHaveAccessibleDescription("3 notes");
   },
   renderCard = function renderCard(
-    node: ShowcaseNode,
+    node: DomainTypes.ShowcaseNode,
     options: RenderCardOptions = {},
   ) {
     const grip = <span data-testid="grouping-grip" />,

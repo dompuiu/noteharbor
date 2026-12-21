@@ -1,4 +1,3 @@
-import type { Category, ShowcaseNode } from "../types/domain";
 import {
   type Dispatch,
   type RefObject,
@@ -7,7 +6,8 @@ import {
   useRef,
   useState,
 } from "react";
-import type { ToastHandle } from "../types/ui";
+import type DomainTypes from "../types/domain";
+import type UiTypes from "../types/ui";
 import apiModule from "./api";
 import showcaseScreenModule from "./showcase-screen";
 import showcaseTreeModule from "./showcase-tree";
@@ -15,7 +15,7 @@ import showcaseTreeModule from "./showcase-tree";
 interface UseShowcaseTreeOptions {
   showcaseId: number;
   refreshShowcases?: () => Promise<void>;
-  toastHost: RefObject<ToastHandle | null> | undefined;
+  toastHost: RefObject<UiTypes.ToastHandle | null> | undefined;
 }
 
 const { appendChildren, reorderNodeTree, updateNodeTree } = showcaseTreeModule,
@@ -34,7 +34,7 @@ const { appendChildren, reorderNodeTree, updateNodeTree } = showcaseTreeModule,
     preparedLoadKey: string | undefined;
     setLoadError: Dispatch<SetStateAction<string>>;
     setLoading: Dispatch<SetStateAction<boolean>>;
-    setNodes: Dispatch<SetStateAction<ShowcaseNode[]>>;
+    setNodes: Dispatch<SetStateAction<DomainTypes.ShowcaseNode[]>>;
     setPreparedLoadKey: Dispatch<SetStateAction<string | undefined>>;
     showcaseId: number;
   }) {
@@ -52,19 +52,19 @@ const { appendChildren, reorderNodeTree, updateNodeTree } = showcaseTreeModule,
     setLoadError("");
   },
   findParent = function findParent(
-    nodes: ShowcaseNode[],
+    nodes: DomainTypes.ShowcaseNode[],
     parentId: number | undefined,
-  ): ShowcaseNode | undefined {
+  ): DomainTypes.ShowcaseNode | undefined {
     if (parentId == undefined) {
       return undefined;
     }
     return findNodeById(nodes, parentId);
   },
   siblingsOf = function siblingsOf(
-    nodes: ShowcaseNode[],
+    nodes: DomainTypes.ShowcaseNode[],
     parentId: number | undefined,
-    parent: ShowcaseNode | undefined,
-  ): ShowcaseNode[] {
+    parent: DomainTypes.ShowcaseNode | undefined,
+  ): DomainTypes.ShowcaseNode[] {
     if (parentId == undefined) {
       return nodes;
     }
@@ -94,7 +94,7 @@ const { appendChildren, reorderNodeTree, updateNodeTree } = showcaseTreeModule,
   }: {
     afterId: number | undefined;
     createdIds: number[];
-    nodes: ShowcaseNode[];
+    nodes: DomainTypes.ShowcaseNode[];
     parentId: number | undefined;
   }): number[] {
     const parent = findParent(nodes, parentId),
@@ -118,9 +118,9 @@ const { appendChildren, reorderNodeTree, updateNodeTree } = showcaseTreeModule,
     refreshShowcases,
     toastHost,
   }: UseShowcaseTreeOptions) {
-    const [nodes, setNodes] = useState<ShowcaseNode[]>([]),
+    const [nodes, setNodes] = useState<DomainTypes.ShowcaseNode[]>([]),
       nodesRef = useRef(nodes),
-      [categories, setCategories] = useState<Category[]>([]),
+      [categories, setCategories] = useState<DomainTypes.Category[]>([]),
       [loading, setLoading] = useState(true),
       [loadError, setLoadError] = useState(""),
       // Bumping this re-runs the load effect: the failed-load card's Try again
@@ -188,17 +188,23 @@ const { appendChildren, reorderNodeTree, updateNodeTree } = showcaseTreeModule,
           setActionError(message);
           toastHost?.current?.show(message, "danger");
         },
-        replaceServerNode = function replaceServerNode(updated: ShowcaseNode) {
+        replaceServerNode = function replaceServerNode(
+          updated: DomainTypes.ShowcaseNode,
+        ) {
           if (!updated.id) {
             return;
           }
 
           setNodes((current) =>
-            updateNodeTree(current, updated.id, (node: ShowcaseNode) => ({
-              ...node,
-              ...updated,
-              children: node.children,
-            })),
+            updateNodeTree(
+              current,
+              updated.id,
+              (node: DomainTypes.ShowcaseNode) => ({
+                ...node,
+                ...updated,
+                children: node.children,
+              }),
+            ),
           );
         },
         handlePlaceFailure = async function handlePlaceFailure(error: unknown) {
@@ -233,7 +239,7 @@ const { appendChildren, reorderNodeTree, updateNodeTree } = showcaseTreeModule,
         placeCreated = async function placeCreated(
           parentId: number | undefined,
           afterId: number | undefined,
-          created: ShowcaseNode[],
+          created: DomainTypes.ShowcaseNode[],
         ) {
           if (created.length === 0) {
             return;
@@ -280,7 +286,7 @@ const { appendChildren, reorderNodeTree, updateNodeTree } = showcaseTreeModule,
         // An unused pool label can be deleted straight from the suggestion list; the
         // Dialog keeps itself open and the row disappears once the write lands.
         handleDeleteSuggestion = async function handleDeleteSuggestion(
-          category: Category,
+          category: DomainTypes.Category,
         ) {
           await deleteCategory(category.id);
           setCategories((current) =>

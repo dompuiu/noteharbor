@@ -1,4 +1,3 @@
-import type { Note, OwnershipState, ShowcaseNode } from "../types/domain";
 import {
   type FocusEvent as ReactFocusEvent,
   type KeyboardEvent as ReactKeyboardEvent,
@@ -9,6 +8,7 @@ import {
   useRef,
   useState,
 } from "react";
+import type DomainTypes from "../types/domain";
 import ShowcaseCardNotes from "./showcase-card-notes";
 import ShowcaseCatalogWell from "./showcase-catalog-well";
 import ShowcaseFlipControl from "./showcase-flip-control";
@@ -30,20 +30,20 @@ interface CatalogGradeValue {
 
 interface SiblingChipProps {
   count?: number;
-  node: ShowcaseNode;
-  onOpen?: (node: ShowcaseNode) => void;
+  node: DomainTypes.ShowcaseNode;
+  onOpen?: (node: DomainTypes.ShowcaseNode) => void;
 }
 
 interface StateLabelProps {
   label: string;
-  node: ShowcaseNode;
-  note: Note | undefined;
+  node: DomainTypes.ShowcaseNode;
+  note: DomainTypes.Note | undefined;
   onToggleOwned?: (
-    note: Note | undefined,
+    note: DomainTypes.Note | undefined,
     owned: boolean,
     nodeId: number,
   ) => void;
-  state: OwnershipState;
+  state: DomainTypes.OwnershipState;
 }
 
 interface CatalogGradeProps {
@@ -97,24 +97,24 @@ interface CatalogCardFrameProps {
   label: string;
   onClick?: (event: ReactMouseEvent<HTMLButtonElement>) => void;
   onKeyDown?: (event: ReactKeyboardEvent<HTMLButtonElement>) => void;
-  node: ShowcaseNode;
+  node: DomainTypes.ShowcaseNode;
   pressed?: boolean;
-  state: OwnershipState;
+  state: DomainTypes.OwnershipState;
   toggleable?: boolean;
   variant: string;
 }
 
 interface ShowcaseCatalogCardProps {
-  node: ShowcaseNode;
+  node: DomainTypes.ShowcaseNode;
   grip?: ReactNode;
   layout?: string;
   menu?: ReactNode;
-  onOpenFinder?: (node: ShowcaseNode) => void;
-  onOpenNote?: (node: ShowcaseNode, side: "front" | "back") => void;
-  onOpenSiblings?: (node: ShowcaseNode) => void;
-  onPresent?: (node: ShowcaseNode) => void;
+  onOpenFinder?: (node: DomainTypes.ShowcaseNode) => void;
+  onOpenNote?: (node: DomainTypes.ShowcaseNode, side: "front" | "back") => void;
+  onOpenSiblings?: (node: DomainTypes.ShowcaseNode) => void;
+  onPresent?: (node: DomainTypes.ShowcaseNode) => void;
   onToggleOwned?: (
-    note: Note | undefined,
+    note: DomainTypes.Note | undefined,
     owned: boolean,
     nodeId: number,
   ) => void;
@@ -160,7 +160,7 @@ const { catalogEntryCaption, isCatalogEntry, nodeCatalogState } =
   },
   // A card's visible identity: the entry's own catalog metadata, never the
   // Primary Note, because the position and the record are independent.
-  cardLabel = function cardLabel(node: ShowcaseNode) {
+  cardLabel = function cardLabel(node: DomainTypes.ShowcaseNode) {
     if (isCatalogEntry(node)) {
       return catalogEntryCaption(node.entry);
     }
@@ -171,7 +171,7 @@ const { catalogEntryCaption, isCatalogEntry, nodeCatalogState } =
   },
   // The grade belongs to the note. An entry holds no note, so it has none.
   gradeOf = function gradeOf(
-    note: Note | undefined,
+    note: DomainTypes.Note | undefined,
   ): CatalogGradeValue | undefined {
     const grade = text(note?.grade);
 
@@ -273,7 +273,10 @@ const { catalogEntryCaption, isCatalogEntry, nodeCatalogState } =
       title: "Seen — mark as owned",
     };
   },
-  cardSource = function cardSource(entry: boolean, node: ShowcaseNode) {
+  cardSource = function cardSource(
+    entry: boolean,
+    node: DomainTypes.ShowcaseNode,
+  ) {
     if (entry) {
       return node.entry;
     }
@@ -525,9 +528,12 @@ const { catalogEntryCaption, isCatalogEntry, nodeCatalogState } =
     onOpenNote,
     onPresent,
   }: {
-    node: ShowcaseNode;
-    onOpenNote?: (node: ShowcaseNode, side: "front" | "back") => void;
-    onPresent?: (node: ShowcaseNode) => void;
+    node: DomainTypes.ShowcaseNode;
+    onOpenNote?: (
+      node: DomainTypes.ShowcaseNode,
+      side: "front" | "back",
+    ) => void;
+    onPresent?: (node: DomainTypes.ShowcaseNode) => void;
   }) {
     const [hovered, setHovered] = useState(false),
       [focused, setFocused] = useState(false),
@@ -541,7 +547,7 @@ const { catalogEntryCaption, isCatalogEntry, nodeCatalogState } =
       entry = isCatalogEntry(node),
       // Cards render catalog entries and notes only; a container never reaches
       // This component, so the undefined state never reaches the DOM.
-      state: OwnershipState = nodeCatalogState(node) ?? "unseen",
+      state: DomainTypes.OwnershipState = nodeCatalogState(node) ?? "unseen",
       { note } = node,
       image = firstAvailableNoteImage(note),
       backPath = pickBackImage(note),

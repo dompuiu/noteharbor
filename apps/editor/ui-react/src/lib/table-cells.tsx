@@ -1,5 +1,5 @@
 import type { CSSProperties, ReactNode } from "react";
-import type { Note, TableColumn } from "../types/domain";
+import type DomainTypes from "../types/domain";
 import textValue from "./text";
 
 type StickyStyle = CSSProperties & Record<string, string>;
@@ -29,7 +29,7 @@ const highlightPatternCacheLimit = 200,
   // Every header and body cell. The stylesheet owns the actual text-align, so
   // Hidden and reordered columns cannot drift out of alignment.
   alignmentClass = function alignmentClass(
-    column: TableColumn | undefined,
+    column: DomainTypes.TableColumn | undefined,
   ): string {
     return `align-${column?.align ?? "left"}`;
   },
@@ -47,7 +47,7 @@ const highlightPatternCacheLimit = 200,
     return undefined;
   },
   columnKindClass = function columnKindClass(
-    kind: TableColumn["kind"],
+    kind: DomainTypes.TableColumn["kind"],
   ): string | undefined {
     if (kind === "reorder") {
       return "drag-cell";
@@ -70,7 +70,7 @@ const highlightPatternCacheLimit = 200,
   // Columns pinned to the end (`pin: "end"`, the row actions) read the mirrored
   // Names so the stylesheet can treat the two edges separately.
   stickyCellClass = function stickyCellClass(
-    column: TableColumn,
+    column: DomainTypes.TableColumn,
     baseClassName: string,
     {
       firstPinnedEndColumnKey,
@@ -108,7 +108,7 @@ const highlightPatternCacheLimit = 200,
       .join(" ");
   },
   stickyCellStyle = function stickyCellStyle(
-    column: TableColumn,
+    column: DomainTypes.TableColumn,
     stickyLeftByColumn: Record<string, number>,
     stickyRightByColumn?: Record<string, number>,
   ): StickyStyle | undefined {
@@ -127,7 +127,7 @@ const highlightPatternCacheLimit = 200,
     };
   },
   pickImage = function pickImage(
-    note: Note,
+    note: DomainTypes.Note,
     type: string,
     variant = "full",
   ): string | undefined {
@@ -141,7 +141,7 @@ const highlightPatternCacheLimit = 200,
   // The first image that exists in the order the table prefers: front thumbnail,
   // Then front full, then back thumbnail, then back full.
   pickFirstAvailableImage = function pickFirstAvailableImage(
-    note: Note,
+    note: DomainTypes.Note,
     slots: readonly (readonly [string, string])[],
   ): { path: string; type: string; variant: string } | undefined {
     for (const [type, variant] of slots) {
@@ -178,7 +178,7 @@ const highlightPatternCacheLimit = 200,
       return pattern;
     }
   },
-  cellClass = function cellClass(column: TableColumn): string {
+  cellClass = function cellClass(column: DomainTypes.TableColumn): string {
     const classes = [
       alignmentClass(column),
       optionalClass(Boolean(column.key), `table-col-${column.key}`),
@@ -188,7 +188,7 @@ const highlightPatternCacheLimit = 200,
     return classes.join(" ");
   },
   stickyCellAttributes = function stickyCellAttributes(
-    column: TableColumn,
+    column: DomainTypes.TableColumn,
     baseClassName: string,
     {
       firstPinnedEndColumnKey,
@@ -287,7 +287,7 @@ const highlightPatternCacheLimit = 200,
   // Outside that list (a delete confirmation opened from the slideshow) ask for
   // It directly instead of keeping a second copy of the preference order.
   noteThumbnailPath = function noteThumbnailPath(
-    note: Note,
+    note: DomainTypes.Note,
   ): string | undefined {
     return (
       pickFirstAvailableImage(note, tableThumbnailSlots)?.path ?? undefined

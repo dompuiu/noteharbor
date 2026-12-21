@@ -1,6 +1,6 @@
 import { act, render, screen } from "@testing-library/react";
 import { describe, expect, test, vi } from "vitest";
-import type { Showcase } from "../../src/types/domain";
+import type DomainTypes from "../../src/types/domain";
 import apiModule from "../../src/lib/api";
 import fixturesModule from "../support/fixtures";
 import runWithSetupModule from "../support/run-with-setup";
@@ -39,7 +39,7 @@ vi.mock("../../src/lib/api", () => ({
 type TestShowcasesContext = ReturnType<typeof useShowcases> & {
   // The provider forwards the optional name to `createShowcase`'s API, which
   // Defaults it; the context type is stricter than the call it wraps.
-  createShowcase: (name?: string) => Promise<Showcase>;
+  createShowcase: (name?: string) => Promise<DomainTypes.Showcase>;
 };
 
 const Probe = function Probe() {

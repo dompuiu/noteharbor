@@ -1,25 +1,28 @@
-import type { Collection, Note } from "../types/domain";
 import showcaseTrayNoteCardModule, {
   type NoteImage,
 } from "./showcase-tray-note-card";
+import type DomainTypes from "../types/domain";
 import type { MouseEvent as ReactMouseEvent } from "react";
 
 interface ShowcaseSiblingTrayBodyProps {
-  collections: Collection[];
+  collections: DomainTypes.Collection[];
   error: string;
   inShowcase: Set<number>;
   loading: boolean;
-  note: Note;
+  note: DomainTypes.Note;
   selectedId: number | undefined;
-  siblings: Note[];
+  siblings: DomainTypes.Note[];
   onOpenCurrentImage: () => void;
   onOpenSiblingPhoto: (
-    sibling: Note,
+    sibling: DomainTypes.Note,
     trigger: HTMLElement | undefined,
     image: NoteImage | undefined,
   ) => void;
   onRetry: () => void;
-  onSelect: (note: Note, event: ReactMouseEvent<HTMLButtonElement>) => void;
+  onSelect: (
+    note: DomainTypes.Note,
+    event: ReactMouseEvent<HTMLButtonElement>,
+  ) => void;
 }
 
 // The pinned current Note and the filmstrip of its siblings, with the tray's

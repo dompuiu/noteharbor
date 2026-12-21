@@ -10,13 +10,8 @@ import {
   useRef,
   useState,
 } from "react";
-import type {
-  FilterCondition,
-  Note,
-  SortDirection,
-  TableColumn,
-} from "../types/domain";
 import AddNoteButton from "./add-note-button";
+import type DomainTypes from "../types/domain";
 import NotesTableView from "./notes-table-view";
 import SelectField from "./select-field";
 import allNotesColumnsModule from "../lib/all-notes-columns";
@@ -38,11 +33,17 @@ interface DragState {
 
 interface RowHandlersImpl {
   onApplyTagFilter: (tagName: string, options?: { replace?: boolean }) => void;
-  onOpenNote: (note: Note) => void;
-  onRowClick: (note: Note, event: ReactMouseEvent<HTMLElement>) => void;
+  onOpenNote: (note: DomainTypes.Note) => void;
+  onRowClick: (
+    note: DomainTypes.Note,
+    event: ReactMouseEvent<HTMLElement>,
+  ) => void;
   onRowElement: (noteId: number, element: HTMLElement | null) => void;
-  onRowFocus: (note: Note) => void;
-  onRowKeyDown: (note: Note, event: ReactKeyboardEvent<HTMLElement>) => void;
+  onRowFocus: (note: DomainTypes.Note) => void;
+  onRowKeyDown: (
+    note: DomainTypes.Note,
+    event: ReactKeyboardEvent<HTMLElement>,
+  ) => void;
 }
 
 interface RowHandlers {
@@ -69,8 +70,8 @@ interface RowHandlers {
 }
 
 type ConditionsUpdater =
-  | FilterCondition[]
-  | ((current: FilterCondition[]) => FilterCondition[]);
+  | DomainTypes.FilterCondition[]
+  | ((current: DomainTypes.FilterCondition[]) => DomainTypes.FilterCondition[]);
 
 type NotesTable = ReturnType<typeof useNotesTable>;
 
@@ -99,7 +100,7 @@ interface NotesTableViewSurface {
   onReorder: () => void;
   reorderRail: boolean;
   selectedIdSet: Set<number>;
-  sortDirection: SortDirection;
+  sortDirection: DomainTypes.SortDirection;
   sortKey: string;
   toggleAllVisible: () => void;
   toggleSort: (key: string) => void;
@@ -108,28 +109,28 @@ interface NotesTableViewSurface {
 interface NotesTableViewProps {
   ariaLabel: string;
   canResetView: boolean;
-  columns: TableColumn[];
+  columns: DomainTypes.TableColumn[];
   emptyContent: ReactNode;
   emptyView: boolean;
   filterBar: {
-    conditions: FilterCondition[];
+    conditions: DomainTypes.FilterCondition[];
     hasRows: boolean;
     onConditionsChange: (updater: ConditionsUpdater) => void;
-    searchColumns: TableColumn[];
+    searchColumns: DomainTypes.TableColumn[];
     tagNames: string[];
   };
   filterBarRef: RefObject<HTMLElement | null>;
   focusAnchorRef: RefObject<HTMLElement | null>;
   footerSummary: ReactNode;
   handlers: RowHandlers;
-  hideableColumns: TableColumn[];
+  hideableColumns: DomainTypes.TableColumn[];
   lastVisibleDataColumnKey: string | undefined;
   onCloseShortcuts: () => void;
   onResetView: () => void;
   onToggleColumn: (key: string) => void;
   railStart: ReactNode;
   resetTitle: string;
-  rows: Note[];
+  rows: DomainTypes.Note[];
   showShortcutsHelp: boolean;
   showToolbar: boolean;
   surface: NotesTableViewSurface;
@@ -200,10 +201,10 @@ const { COLUMN_SCROLL_STEP } = tableColumnPanModule,
   }: {
     cursor: TableCursor;
     onApplyTagFilter: AllNotesTableProps["onApplyTagFilter"];
-    onOpenNote: (note: Note) => void;
+    onOpenNote: (note: DomainTypes.Note) => void;
   }): RowHandlers {
     const rowHandlerImplRef = useRef<RowHandlersImpl | undefined>(undefined),
-      openNote = function openNote(note: Note): void {
+      openNote = function openNote(note: DomainTypes.Note): void {
         cursor.markActiveNote(note.id);
         onOpenNote(note);
       };
@@ -214,7 +215,10 @@ const { COLUMN_SCROLL_STEP } = tableColumnPanModule,
       rowHandlerImplRef.current = {
         onApplyTagFilter,
         onOpenNote: openNote,
-        onRowClick: (note: Note, event: ReactMouseEvent<HTMLElement>) => {
+        onRowClick: (
+          note: DomainTypes.Note,
+          event: ReactMouseEvent<HTMLElement>,
+        ) => {
           if (isInteractiveTarget(event.target)) {
             return;
           }
@@ -222,10 +226,13 @@ const { COLUMN_SCROLL_STEP } = tableColumnPanModule,
           openNote(note);
         },
         onRowElement: cursor.registerRowElement,
-        onRowFocus: (note: Note) => {
+        onRowFocus: (note: DomainTypes.Note) => {
           cursor.markActiveNote(note.id);
         },
-        onRowKeyDown: (note: Note, event: ReactKeyboardEvent<HTMLElement>) => {
+        onRowKeyDown: (
+          note: DomainTypes.Note,
+          event: ReactKeyboardEvent<HTMLElement>,
+        ) => {
           if (event.target !== event.currentTarget) {
             return;
           }
@@ -283,8 +290,8 @@ const { COLUMN_SCROLL_STEP } = tableColumnPanModule,
     visibleColumnKeys,
   }: {
     cursor: TableCursor;
-    paintedConditions: FilterCondition[];
-    sortDirection: SortDirection;
+    paintedConditions: DomainTypes.FilterCondition[];
+    sortDirection: DomainTypes.SortDirection;
     sortKey: string | undefined;
     visibleColumnKeys: string[];
   }): void {
@@ -351,7 +358,7 @@ const { COLUMN_SCROLL_STEP } = tableColumnPanModule,
     slideshowActive,
   }: {
     cursor: TableCursor;
-    notes: Note[];
+    notes: DomainTypes.Note[];
     previousSlideshowActiveRef: RefObject<boolean>;
     slideshowActive: boolean;
   }): void {
@@ -714,7 +721,7 @@ const { COLUMN_SCROLL_STEP } = tableColumnPanModule,
     return getTableColumn(sortKey)?.label ?? "#";
   },
   allNotesSortWord = function allNotesSortWord(
-    sortDirection: SortDirection,
+    sortDirection: DomainTypes.SortDirection,
   ): string {
     if (sortDirection === "asc") {
       return "ascending";
@@ -723,7 +730,7 @@ const { COLUMN_SCROLL_STEP } = tableColumnPanModule,
   },
   allNotesSortStatus = function allNotesSortStatus(
     sortKey: string | undefined,
-    sortDirection: SortDirection,
+    sortDirection: DomainTypes.SortDirection,
     sortLabel: string,
   ): string {
     if (!sortKey) {
@@ -897,34 +904,34 @@ const { COLUMN_SCROLL_STEP } = tableColumnPanModule,
   };
 
 interface AllNotesTableProps {
-  allNotes: Note[];
+  allNotes: DomainTypes.Note[];
   canResetView: boolean;
   collectionCount: number;
   collectionOptions: CollectionOption[];
-  columns: TableColumn[];
-  conditions: FilterCondition[];
+  columns: DomainTypes.TableColumn[];
+  conditions: DomainTypes.FilterCondition[];
   emptyContent: ReactNode;
   hasActiveFilters: boolean;
-  hideableColumns: TableColumn[];
+  hideableColumns: DomainTypes.TableColumn[];
   lastVisibleDataColumnKey: string | undefined;
-  notes: Note[];
+  notes: DomainTypes.Note[];
   onAddNote: () => void;
   onApplyTagFilter: (tagName: string, options?: { replace?: boolean }) => void;
   onClearFilters: () => void;
   onCollectionChange: (value: string) => void;
   onConditionsChange: (updater: ConditionsUpdater) => void;
-  onOpenNote: (note: Note) => void;
+  onOpenNote: (note: DomainTypes.Note) => void;
   onResetView: () => void;
   onSearchAll: () => void;
   onSort: (key: string) => void;
   onToggleColumn: (key: string) => void;
-  paintedConditions?: FilterCondition[];
+  paintedConditions?: DomainTypes.FilterCondition[];
   rowsPending?: boolean;
-  searchColumns: TableColumn[];
+  searchColumns: DomainTypes.TableColumn[];
   selectedCollectionId: number | undefined;
   showToolbar?: boolean;
   slideshowActive: boolean;
-  sortDirection: SortDirection;
+  sortDirection: DomainTypes.SortDirection;
   sortKey: string | undefined;
   tagNames: string[];
   totalCount: number;

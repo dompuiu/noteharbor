@@ -3,7 +3,7 @@ import { type ReactNode, createRef } from "react";
 import { act, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, test, vi } from "vitest";
 import APP_VERSION from "../../src/lib/version";
-import type { CollectionsPayload } from "../../src/types/api";
+import type ApiTypes from "../../src/types/api";
 import Sidebar from "../../src/components/sidebar";
 import apiModule from "../../src/lib/api";
 import collectionsModule from "../../src/lib/collections";
@@ -477,15 +477,17 @@ const { CATALOG_ROUTES, DEFAULT_DESTINATION, SHOWCASE_ROUTES } = routesModule,
     expect(container.querySelector(".sidebar-nav")).toBeInTheDocument();
   },
   mockPendingCollectionReorder = function mockPendingCollectionReorder(): (
-    payload: CollectionsPayload,
+    payload: ApiTypes.CollectionsPayload,
   ) => void {
-    let resolveReorder: ((payload: CollectionsPayload) => void) | undefined;
+    let resolveReorder:
+      | ((payload: ApiTypes.CollectionsPayload) => void)
+      | undefined;
     vi.mocked(reorderCollections).mockReturnValue(
-      new Promise<CollectionsPayload>((resolve) => {
+      new Promise<ApiTypes.CollectionsPayload>((resolve) => {
         resolveReorder = resolve;
       }),
     );
-    return (payload: CollectionsPayload): void => {
+    return (payload: ApiTypes.CollectionsPayload): void => {
       resolveReorder?.(payload);
     };
   },
@@ -494,7 +496,7 @@ const { CATALOG_ROUTES, DEFAULT_DESTINATION, SHOWCASE_ROUTES } = routesModule,
       let rejectMove: ((error: Error) => void) | undefined;
       vi.mocked(reorderCollections).mockImplementation(
         () =>
-          new Promise<CollectionsPayload>((_resolve, reject) => {
+          new Promise<ApiTypes.CollectionsPayload>((_resolve, reject) => {
             rejectMove = reject;
           }),
       );

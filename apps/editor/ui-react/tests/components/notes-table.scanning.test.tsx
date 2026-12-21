@@ -1,7 +1,7 @@
 import { describe, expect, test, vi } from "vitest";
 import { render, screen, within } from "@testing-library/react";
+import type DomainTypes from "../../src/types/domain";
 import { MemoryRouter } from "react-router-dom";
-import type { Note } from "../../src/types/domain";
 import NotesTable from "../../src/components/notes-table";
 import apiModule from "../../src/lib/api";
 import fixturesModule from "../support/fixtures";
@@ -68,8 +68,8 @@ const { makeCollection, makeNote } = fixturesModule,
     denomination: string;
     displayOrder: number;
     id: number;
-    overrides?: Partial<Note>;
-  }): Note {
+    overrides?: Partial<DomainTypes.Note>;
+  }): DomainTypes.Note {
     return makeNote({
       denomination,
       display_order: displayOrder,

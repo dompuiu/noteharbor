@@ -1,4 +1,4 @@
-import type { Note } from "../types/domain";
+import type DomainTypes from "../types/domain";
 
 // Row identity and list edits shared by the Table screen and the editor flow:
 // The name a confirmation shows, the slot a delete leaves the cursor in, and
@@ -6,7 +6,7 @@ import type { Note } from "../types/domain";
 
 // Never `note.denomination`.
 const noteDisplayName = function noteDisplayName(
-    note: Note | undefined,
+    note: DomainTypes.Note | undefined,
   ): string {
     const catalog = String(note?.catalog_number ?? "").trim(),
       denomination = String(note?.denomination ?? "").trim(),
@@ -15,7 +15,7 @@ const noteDisplayName = function noteDisplayName(
     return name || `Note ${note?.id ?? ""}`.replace(/\s+$/, "");
   },
   noteIdentityDetails = function noteIdentityDetails(
-    note: Note | undefined,
+    note: DomainTypes.Note | undefined,
   ): string {
     let value;
     if (note?.serial) {
@@ -36,7 +36,7 @@ const noteDisplayName = function noteDisplayName(
   // Of a row. The slot is picked before the delete because a position cannot be
   // Resolved against a list that no longer contains the removed rows.
   deleteFocusAfterRemoval = function deleteFocusAfterRemoval(
-    noteList: Note[],
+    noteList: DomainTypes.Note[],
     removedIds: number[],
   ): { rowNoteId: number | undefined; emptiesView: boolean } {
     const removed = new Set(removedIds),
@@ -61,7 +61,7 @@ const noteDisplayName = function noteDisplayName(
   // Against the list the delete is applied to, before the removal lands, so the
   // Landing is known before the route-sync effect reacts to the shorter list.
   slideshowLandingNoteId = function slideshowLandingNoteId(
-    noteList: Note[],
+    noteList: DomainTypes.Note[],
     removedId: number,
   ): number | undefined {
     const removedIndex = noteList.findIndex((note) => note.id === removedId);
@@ -92,9 +92,9 @@ const noteDisplayName = function noteDisplayName(
   // Optimistic list never shows stale IDs while the refetch is skipped. A note
   // Without a `display_order` only filters, matching the backend's no-op.
   dropNotesAndRenumber = function dropNotesAndRenumber(
-    noteList: Note[],
+    noteList: DomainTypes.Note[],
     removedIds: number[],
-  ): Note[] {
+  ): DomainTypes.Note[] {
     const removed = new Set(removedIds);
 
     if (removed.size === 0) {
@@ -133,9 +133,9 @@ const noteDisplayName = function noteDisplayName(
     }
   },
   dropNoteAndRenumber = function dropNoteAndRenumber(
-    noteList: Note[],
+    noteList: DomainTypes.Note[],
     removedId: number,
-  ): Note[] {
+  ): DomainTypes.Note[] {
     return dropNotesAndRenumber(noteList, [removedId]);
   },
   noteRowsModule = {

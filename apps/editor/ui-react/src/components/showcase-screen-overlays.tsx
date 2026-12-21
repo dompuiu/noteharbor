@@ -1,10 +1,10 @@
-import type { Collection, Note, ShowcaseNode } from "../types/domain";
 import type {
   EditingNote,
   PresentationNote,
   ShowcasePreviewItem,
 } from "../lib/showcase-screen";
 import type { ReactNode, RefObject } from "react";
+import type DomainTypes from "../types/domain";
 import ImagePopover from "./image-popover";
 import KeyboardShortcutsHelp from "./keyboard-shortcuts-help";
 import NoteEditForm from "./note-edit-form";
@@ -15,7 +15,7 @@ import Slideshow from "./slideshow";
 interface ShowcaseScreenOverlaysProps {
   activePreviewItem: ShowcasePreviewItem | undefined;
   collectionNames: Record<number, string>;
-  collections?: Collection[];
+  collections?: DomainTypes.Collection[];
   confirmDialog: ReactNode;
   confirmOpen: boolean;
   editingNote: EditingNote | undefined;
@@ -28,8 +28,8 @@ interface ShowcaseScreenOverlaysProps {
   showcaseName: string;
   showcaseNoteIds: number[];
   showShortcutsHelp: boolean;
-  siblingTrayNode: ShowcaseNode | undefined;
-  onBrowseAllSiblings: (node: ShowcaseNode) => void;
+  siblingTrayNode: DomainTypes.ShowcaseNode | undefined;
+  onBrowseAllSiblings: (node: DomainTypes.ShowcaseNode) => void;
   onCloseNoteEditor: () => void;
   onClosePresentation: () => void;
   onCloseSiblingTray: () => void;
@@ -38,10 +38,10 @@ interface ShowcaseScreenOverlaysProps {
   onMovePreview: (offset: number) => void;
   onNoteDirtyChange: (dirty: boolean) => void;
   onNoteSaved: SaveSuccessHandler;
-  onOpenCurrentImage: (node: ShowcaseNode) => void;
+  onOpenCurrentImage: (node: DomainTypes.ShowcaseNode) => void;
   onPreviewEnd: () => boolean;
   onPreviewStart: () => boolean;
-  onReplaceSibling: (note: Note) => Promise<void> | void;
+  onReplaceSibling: (note: DomainTypes.Note) => Promise<void> | void;
   onSelectPreviewSide: (kind: string) => void;
   onSetPresentIndex: (updater: number | ((current: number) => number)) => void;
   onShowShortcutsHelp: (show: boolean) => void;

@@ -1,7 +1,7 @@
 import { MemoryRouter, useLocation } from "react-router-dom";
 import { act, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, test, vi } from "vitest";
-import type { CollectionsPayload } from "../src/types/api";
+import type ApiTypes from "../src/types/api";
 import { StrictMode } from "react";
 import apiModule from "../src/lib/api";
 import appModule from "../src/app";
@@ -187,7 +187,7 @@ const EDITED_NOTE_ID = 7,
         // The load never settles: the page must still paint (and no probe run),
         // Which is the regression that gating the shell on /api/health introduced.
         vi.mocked(getCollections).mockReturnValue(
-          new Promise<CollectionsPayload>(() => {}),
+          new Promise<ApiTypes.CollectionsPayload>(() => {}),
         );
         renderAt(CATALOG_ROUTES.collection(1));
 
@@ -246,7 +246,7 @@ const EDITED_NOTE_ID = 7,
 
       await runWithSetupModule(setupTest, async () => {
         vi.mocked(getCollections).mockReturnValue(
-          new Promise<CollectionsPayload>(() => {}),
+          new Promise<ApiTypes.CollectionsPayload>(() => {}),
         );
         renderAtInStrictMode(CATALOG_ROUTES.collection(1));
 

@@ -1,5 +1,5 @@
 import { describe, expect, test, vi } from "vitest";
-import type { StoredTableState } from "../../src/types/domain";
+import type DomainTypes from "../../src/types/domain";
 import notesTableStateModule from "../../src/lib/notes-table-state";
 import runWithSetupModule from "../support/run-with-setup";
 import tableColumnsModule from "../../src/lib/table-columns";
@@ -22,7 +22,7 @@ const collectionId = 7,
   nonObjectStateCollectionId = 3,
   storageKey = "noteharbor.notesTableState.7",
   savedState = function savedState(
-    overrides: Partial<StoredTableState> = {},
+    overrides: Partial<DomainTypes.StoredTableState> = {},
   ): string {
     return JSON.stringify({
       sortDirection: "desc",

@@ -8,9 +8,9 @@ import {
   within,
 } from "@testing-library/react";
 import userEvent, { type UserEvent } from "@testing-library/user-event";
+import type ApiTypes from "../../src/types/api";
+import type DomainTypes from "../../src/types/domain";
 import { MemoryRouter } from "react-router-dom";
-import type { Note } from "../../src/types/domain";
-import type { NotesPayload } from "../../src/types/api";
 import NotesTable from "../../src/components/notes-table";
 import apiModule from "../../src/lib/api";
 import filterBarModule from "../support/filter-bar";
@@ -61,13 +61,13 @@ const { makeCollection, makeNote } = fixturesModule,
   TABLE_BOTTOM = 700,
   INITIAL_SCROLL_TOP = 100,
   DRAG_IMAGE_OFFSET = 24,
-  note = function note(id: number, denomination: string): Note {
+  note = function note(id: number, denomination: string): DomainTypes.Note {
     return makeNote({ denomination, display_order: id, id });
   },
-  sampleNotes = function sampleNotes(): Note[] {
+  sampleNotes = function sampleNotes(): DomainTypes.Note[] {
     return [note(1, "AAAA"), note(2, "BBBB"), note(THIRD_NOTE_ID, "CCCC")];
   },
-  sampleFiveNotes = function sampleFiveNotes(): Note[] {
+  sampleFiveNotes = function sampleFiveNotes(): DomainTypes.Note[] {
     return [
       ...sampleNotes(),
       note(FOURTH_NOTE_ID, "DDDD"),
@@ -112,9 +112,9 @@ const { makeCollection, makeNote } = fixturesModule,
     return element;
   },
   requireNote = function requireNote(
-    byId: Map<number, Note>,
+    byId: Map<number, DomainTypes.Note>,
     id: number,
-  ): Note {
+  ): DomainTypes.Note {
     const found = byId.get(id);
     if (!found) {
       throw new Error(`Missing note ${id}`);
@@ -129,9 +129,9 @@ const { makeCollection, makeNote } = fixturesModule,
     return resolver;
   },
   reorderedPayload = function reorderedPayload(
-    byId: Map<number, Note>,
+    byId: Map<number, DomainTypes.Note>,
     ids: number[],
-  ): NotesPayload {
+  ): ApiTypes.NotesPayload {
     return {
       notes: ids.map((id, index) => ({
         ...requireNote(byId, id),
@@ -196,7 +196,7 @@ const { makeCollection, makeNote } = fixturesModule,
   // The server echoes the reordered notes back in these tests, so the rows stay
   // Mounted and focus can follow the moved row.
   echoReorderedNotes = function echoReorderedNotes(
-    notes: Note[],
+    notes: DomainTypes.Note[],
     { failOnCall = 0 }: { failOnCall?: number } = {},
   ) {
     const byId = new Map(notes.map((item) => [item.id, item]));
@@ -213,7 +213,7 @@ const { makeCollection, makeNote } = fixturesModule,
     });
   },
   renderTableWithNotes = function renderTableWithNotes(
-    notes: Note[] = sampleNotes(),
+    notes: DomainTypes.Note[] = sampleNotes(),
     { failOnCall = 0 }: { failOnCall?: number } = {},
   ) {
     vi.mocked(getNotes).mockResolvedValue({ notes });
@@ -448,7 +448,7 @@ const { makeCollection, makeNote } = fixturesModule,
     await user.click(within(dialog).getByRole("button", { name: "Delete" }));
   },
   mockSequentialReorderSaves = function mockSequentialReorderSaves(
-    notes: Note[],
+    notes: DomainTypes.Note[],
   ) {
     const byId = new Map(notes.map((item) => [item.id, item]));
     let saveCount = 0,
@@ -685,7 +685,9 @@ const { makeCollection, makeNote } = fixturesModule,
     expect(screen.getByLabelText("Select CCCC")).toBeChecked();
     expect(moveDown).toHaveFocus();
   },
-  mockDeferredBulkReorder = function mockDeferredBulkReorder(notes: Note[]) {
+  mockDeferredBulkReorder = function mockDeferredBulkReorder(
+    notes: DomainTypes.Note[],
+  ) {
     const byId = new Map(notes.map((item) => [item.id, item]));
     let resolveSave: () => void = () => {
       throw new Error("save was never started");

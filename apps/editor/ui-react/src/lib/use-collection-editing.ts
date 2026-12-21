@@ -1,4 +1,3 @@
-import type { ConfirmationOptions, ToastHandle } from "../types/ui";
 import {
   type KeyboardEvent as ReactKeyboardEvent,
   type RefObject,
@@ -7,8 +6,9 @@ import {
   useState,
 } from "react";
 import COLLECTION_DRAFT_DISCARDED from "./draft-messages";
-import type { Collection } from "../types/domain";
 import type { CollectionsContextValue } from "./collections";
+import type DomainTypes from "../types/domain";
+import type UiTypes from "../types/ui";
 import chooseLazy from "./choose-lazy";
 import collectionDeleteConfirmation from "./collection-actions";
 import errorsModule from "./errors";
@@ -17,10 +17,10 @@ import { useNavigate } from "react-router-dom";
 
 interface UseCollectionEditingOptions {
   beginPendingCollection: () => void;
-  collection: Collection | undefined;
+  collection: DomainTypes.Collection | undefined;
   collectionId: number;
-  collections: Collection[];
-  confirm: (options: ConfirmationOptions) => Promise<boolean>;
+  collections: DomainTypes.Collection[];
+  confirm: (options: UiTypes.ConfirmationOptions) => Promise<boolean>;
   confirmOpen: boolean;
   createCollection: CollectionsContextValue["createCollection"];
   deleteCollection: CollectionsContextValue["deleteCollection"];
@@ -30,13 +30,13 @@ interface UseCollectionEditingOptions {
   loadingCollections: boolean;
   pendingCollection: { name: string } | undefined;
   renameCollection: CollectionsContextValue["renameCollection"];
-  toastHost: RefObject<ToastHandle | null> | undefined;
+  toastHost: RefObject<UiTypes.ToastHandle | null> | undefined;
   updatePendingCollectionName: (name: string) => void;
 }
 
 interface CollectionEditingStateOptions {
   beginPendingCollection: () => void;
-  collection: Collection | undefined;
+  collection: DomainTypes.Collection | undefined;
   collectionId: number;
   editMode: boolean;
   isNew: boolean;
@@ -60,7 +60,7 @@ interface CollectionEditingState {
 }
 
 interface CommitCollectionNameOptions {
-  collection: Collection | undefined;
+  collection: DomainTypes.Collection | undefined;
   isNew: boolean;
   nameDraft: string;
   setNameDraft: (name: string) => void;
@@ -68,10 +68,10 @@ interface CommitCollectionNameOptions {
 }
 
 interface LeaveDraftCollectionOptions {
-  collections: Collection[];
+  collections: DomainTypes.Collection[];
   discardPendingCollection: () => boolean;
   navigate: ReturnType<typeof useNavigate>;
-  toastHost: RefObject<ToastHandle | null> | undefined;
+  toastHost: RefObject<UiTypes.ToastHandle | null> | undefined;
 }
 
 interface CollectionSaveGate {
@@ -83,7 +83,7 @@ interface CollectionSaveGate {
 }
 
 interface SaveCollectionOptions extends CollectionSaveGate {
-  collection: Collection | undefined;
+  collection: DomainTypes.Collection | undefined;
   collectionId: number;
   createCollection: CollectionsContextValue["createCollection"];
   nameDraft: string;
@@ -107,7 +107,7 @@ interface CreateSavedCollectionOptions {
 }
 
 interface PersistCollectionRenameOptions {
-  collection: Collection | undefined;
+  collection: DomainTypes.Collection | undefined;
   collectionId: number;
   navigate: ReturnType<typeof useNavigate>;
   renameCollection: CollectionsContextValue["renameCollection"];
@@ -115,8 +115,8 @@ interface PersistCollectionRenameOptions {
 }
 
 interface ConfirmCollectionDeleteOptions {
-  collection: Collection;
-  confirm: (options: ConfirmationOptions) => Promise<boolean>;
+  collection: DomainTypes.Collection;
+  confirm: (options: UiTypes.ConfirmationOptions) => Promise<boolean>;
   deleteCollection: CollectionsContextValue["deleteCollection"];
   navigate: ReturnType<typeof useNavigate>;
   setDeleting: (deleting: boolean) => void;
@@ -135,7 +135,7 @@ interface BeginCollectionSaveOptions {
 }
 
 interface CollectionDirtyOptions {
-  collection: Collection | undefined;
+  collection: DomainTypes.Collection | undefined;
   editMode: boolean;
   isNew: boolean;
   nameDraft: string;
@@ -181,8 +181,8 @@ const { CATALOG_ROUTES, DEFAULT_DESTINATION } = routesModule,
     void navigate(collectionLandingRoute(collections.at(-1)?.id));
   },
   requireCollection = function requireCollection(
-    collection: Collection | undefined,
-  ): Collection {
+    collection: DomainTypes.Collection | undefined,
+  ): DomainTypes.Collection {
     if (!collection) {
       throw new Error("That collection no longer exists.");
     }

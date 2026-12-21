@@ -8,7 +8,6 @@ import {
   useRef,
   useState,
 } from "react";
-import type { Collection, Note } from "../types/domain";
 import noteFormModule, {
   type NoteDraftImages,
   type NoteFormState,
@@ -17,6 +16,7 @@ import noteFormModule, {
   type SaveSuccessHandler,
   type TextFieldName,
 } from "./note-form";
+import type DomainTypes from "../types/domain";
 import apiModule from "./api";
 import collectionsModule from "./collections";
 import errorsModule from "./errors";
@@ -281,9 +281,9 @@ const {
   }: LoadNoteDataOptions) {
     const applyLoadedNote = useEffectEvent(
         (
-          notePayload: { note?: Note } | undefined,
+          notePayload: { note?: DomainTypes.Note } | undefined,
           tags: { tags: { name: string }[] },
-          notesPayload: { notes: Note[] },
+          notesPayload: { notes: DomainTypes.Note[] },
         ) => {
           if (notePayload?.note) {
             setForm(noteToForm(notePayload.note));
@@ -524,7 +524,7 @@ const {
                 tags: form.tags,
                 url: fieldValue("url", form.url),
                 watermark: fieldValue("watermark", form.watermark),
-              } as unknown as Note);
+              } as unknown as DomainTypes.Note);
 
             try {
               await copyTextToClipboard(clipboardValue);
@@ -571,10 +571,10 @@ const {
           note,
           removing = false,
         }: {
-          collection: Collection | undefined;
+          collection: DomainTypes.Collection | undefined;
           collectionId: number;
           message: string;
-          note: Note;
+          note: DomainTypes.Note;
           removing?: boolean;
         }): void {
           reportLandedCounts(collectionId, { removing });

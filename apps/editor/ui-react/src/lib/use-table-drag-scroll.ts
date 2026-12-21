@@ -1,8 +1,8 @@
 import type { DragEvent as ReactDragEvent, RefObject } from "react";
-import type { DragState } from "../types/table-view";
+import type TableViewTypes from "../types/table-view";
 
 interface UseTableDragScrollOptions {
-  dragStateRef: RefObject<DragState>;
+  dragStateRef: RefObject<TableViewTypes.DragState>;
   tableScrollRef: RefObject<HTMLElement | null>;
   tableShellRef: RefObject<HTMLDivElement | null>;
 }

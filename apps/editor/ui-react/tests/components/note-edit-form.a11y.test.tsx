@@ -1,7 +1,7 @@
 import { act, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, test, vi } from "vitest";
+import type DomainTypes from "../../src/types/domain";
 import { MemoryRouter } from "react-router-dom";
-import type { Note } from "../../src/types/domain";
 import NoteEditForm from "../../src/components/note-edit-form";
 import apiModule from "../../src/lib/api";
 import fixturesModule from "../support/fixtures";
@@ -36,7 +36,7 @@ const { getNote, getNotes, getTags, updateNote } = apiModule,
     vi.mocked(getTags).mockResolvedValue({ tags: [] });
     vi.mocked(updateNote).mockResolvedValue({ note: notePayload() });
   },
-  notePayload = function notePayload(): Note {
+  notePayload = function notePayload(): DomainTypes.Note {
     return makeNote({ denomination: "TWOTEST", id: 2 });
   },
   renderLoadedForm = async function renderLoadedForm(props = {}) {
@@ -49,7 +49,7 @@ const { getNote, getNotes, getTags, updateNote } = apiModule,
     await screen.findByLabelText("Denomination");
   },
   mockPendingSave = function mockPendingSave() {
-    let resolveSave: ((value: { note: Note }) => void) | undefined;
+    let resolveSave: ((value: { note: DomainTypes.Note }) => void) | undefined;
     vi.mocked(updateNote).mockImplementationOnce(
       () =>
         new Promise((resolve) => {

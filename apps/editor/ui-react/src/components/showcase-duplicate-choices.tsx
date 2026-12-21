@@ -1,15 +1,15 @@
-import type { Showcase, ShowcaseNode } from "../types/domain";
 import showcaseDuplicateModule, {
   type DuplicateTreeState,
 } from "../lib/showcase-duplicate";
+import type DomainTypes from "../types/domain";
 
 interface ShowcaseDuplicateChoicesProps {
   busy: boolean;
   headingId: string;
   isGrouping: boolean;
   selectedId: number | undefined;
-  showcases: Showcase[];
-  source: ShowcaseNode;
+  showcases: DomainTypes.Showcase[];
+  source: DomainTypes.ShowcaseNode;
   onSelect: (showcaseId: number) => void;
 }
 
@@ -26,7 +26,7 @@ interface ShowcaseDuplicateChoiceRowProps {
   placed: boolean;
   reasonId: string;
   selectedId: number | undefined;
-  showcase: Showcase;
+  showcase: DomainTypes.Showcase;
   onSelect: (showcaseId: number) => void;
 }
 

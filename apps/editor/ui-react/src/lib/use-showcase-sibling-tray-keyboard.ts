@@ -1,5 +1,5 @@
 import { type RefObject, useEffect } from "react";
-import type { Note } from "../types/domain";
+import type DomainTypes from "../types/domain";
 import resolveListboxMove from "./listbox-move";
 import scrollIntoViewIfSupported from "./scroll-into-view";
 import useFocusTrap from "./use-focus-trap";
@@ -226,7 +226,7 @@ interface UseShowcaseSiblingTrayKeyboardOptions {
   panelRef: RefObject<HTMLElement | null>;
   previewIndex: number | undefined;
   previewOpen: boolean;
-  siblings: Note[];
+  siblings: DomainTypes.Note[];
 }
 
 export default useShowcaseSiblingTrayKeyboard;

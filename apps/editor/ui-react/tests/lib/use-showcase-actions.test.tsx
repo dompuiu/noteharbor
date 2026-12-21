@@ -1,8 +1,8 @@
 import { MemoryRouter, useLocation } from "react-router-dom";
 import { act, renderHook } from "@testing-library/react";
 import { describe, expect, test, vi } from "vitest";
+import type DomainTypes from "../../src/types/domain";
 import type { ReactNode } from "react";
-import type { ShowcaseNode } from "../../src/types/domain";
 import fixturesModule from "../support/fixtures";
 import runWithSetupModule from "../support/run-with-setup";
 import useShowcaseActions from "../../src/lib/use-showcase-actions";
@@ -40,8 +40,8 @@ vi.mock("../../src/lib/api", () => ({ default: api }));
 interface ShowcaseSetupOverrides {
   confirm?: () => Promise<boolean>;
   dialogs?: Record<string, unknown>;
-  displayNode?: ShowcaseNode;
-  nodes?: ShowcaseNode[];
+  displayNode?: DomainTypes.ShowcaseNode;
+  nodes?: DomainTypes.ShowcaseNode[];
   urlDrillIds?: number[];
 }
 
@@ -69,7 +69,7 @@ interface ShowcaseSetupOverrides {
     setupTest = function setupTest(): void {
       vi.clearAllMocks();
     },
-    buildNodes = function buildNodes(): ShowcaseNode[] {
+    buildNodes = function buildNodes(): DomainTypes.ShowcaseNode[] {
       return [
         makeShowcaseNode({
           category_id: 1,
@@ -151,15 +151,15 @@ interface ShowcaseSetupOverrides {
     },
     resolveDisplayNode = function resolveDisplayNode(
       overrides: ShowcaseSetupOverrides,
-      nodes: ShowcaseNode[],
-    ): ShowcaseNode | undefined {
+      nodes: DomainTypes.ShowcaseNode[],
+    ): DomainTypes.ShowcaseNode | undefined {
       if (Object.hasOwn(overrides, "displayNode")) {
         return overrides.displayNode;
       }
       return nodes[1];
     },
     buildShowcaseHarness = function buildShowcaseHarness(
-      nodes: ShowcaseNode[],
+      nodes: DomainTypes.ShowcaseNode[],
       overrides: ShowcaseSetupOverrides,
     ) {
       const toastShow = vi.fn(),
@@ -316,7 +316,7 @@ interface ShowcaseSetupOverrides {
     },
     runEmptyRemoveAndDecline = async function runEmptyRemoveAndDecline(
       result: ReturnType<typeof setup>["result"],
-      node: ShowcaseNode,
+      node: DomainTypes.ShowcaseNode,
     ) {
       await act(async () => {
         await result.current.actions.handleRemove(undefined);
@@ -333,7 +333,7 @@ interface ShowcaseSetupOverrides {
     runSuccessfulDrilledRemove = async function runSuccessfulDrilledRemove(
       result: ReturnType<typeof setup>["result"],
       dialogs: ReturnType<typeof setup>["dialogs"],
-      node: ShowcaseNode,
+      node: DomainTypes.ShowcaseNode,
     ) {
       api.deleteNode.mockResolvedValueOnce({ node });
       await act(async () => {

@@ -1,5 +1,5 @@
 import { type ComponentType, memo } from "react";
-import type { Note } from "../../src/types/domain";
+import type DomainTypes from "../../src/types/domain";
 
 /*
  * Counts how many note rows actually rendered during an interaction. A row
@@ -34,11 +34,11 @@ const recordRowRender = function recordRowRender(noteId: number): void {
     return noteRowRenders.count;
   },
   trackNoteRows = function trackNoteRows(
-    NoteRowComponent: ComponentType<{ note: Note }>,
+    NoteRowComponent: ComponentType<{ note: DomainTypes.Note }>,
   ) {
     // The wrapper is memoized the same way the real row is, so it is called only
     // When that row's props change rather than on every parent render.
-    return memo(function TrackedNoteRow(props: { note: Note }) {
+    return memo(function TrackedNoteRow(props: { note: DomainTypes.Note }) {
       recordRowRender(props.note.id);
       return <NoteRowComponent {...props} />;
     });

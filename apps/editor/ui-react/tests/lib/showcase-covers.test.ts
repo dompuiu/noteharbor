@@ -1,5 +1,5 @@
-import type { Note, ShowcaseNode } from "../../src/types/domain";
 import { describe, expect, test } from "vitest";
+import type DomainTypes from "../../src/types/domain";
 import fixturesModule from "../support/fixtures";
 import resolveGroupingCover from "../../src/lib/showcase-covers";
 
@@ -11,10 +11,13 @@ const { makeNote, makeShowcaseNode } = fixturesModule,
   SECOND_NOTE_ID = 200,
   THIRD_NOTE_ID = 300,
   MANUAL_COVER_NOTE_ID = 999,
-  note = function note(id: number): Note {
+  note = function note(id: number): DomainTypes.Note {
     return makeNote({ denomination: String(id), id, issue_date: "2020" });
   },
-  noteNode = function noteNode(id: number, noteId: number): ShowcaseNode {
+  noteNode = function noteNode(
+    id: number,
+    noteId: number,
+  ): DomainTypes.ShowcaseNode {
     return makeShowcaseNode({
       children: [],
       id,
@@ -24,9 +27,9 @@ const { makeNote, makeShowcaseNode } = fixturesModule,
   },
   grouping = function grouping(
     id: number,
-    children: ShowcaseNode[] = [],
-    extra: Partial<ShowcaseNode> = {},
-  ): ShowcaseNode {
+    children: DomainTypes.ShowcaseNode[] = [],
+    extra: Partial<DomainTypes.ShowcaseNode> = {},
+  ): DomainTypes.ShowcaseNode {
     return makeShowcaseNode({
       children,
       cover_note: undefined,

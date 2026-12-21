@@ -1,13 +1,13 @@
 import { act, renderHook } from "@testing-library/react";
 import { describe, expect, test, vi } from "vitest";
 import tableRouteModule, { type TableRoute } from "../../src/lib/table-route";
-import type { Note } from "../../src/types/domain";
+import type DomainTypes from "../../src/types/domain";
 import fixturesModule from "../support/fixtures";
 import useTableSlideshow from "../../src/lib/use-table-slideshow";
 
 const { emptyTableRoute } = tableRouteModule,
   { makeNote } = fixturesModule,
-  notes: Note[] = [
+  notes: DomainTypes.Note[] = [
     makeNote({ display_order: 1, id: 1 }),
     makeNote({ display_order: 2, id: 2 }),
   ],

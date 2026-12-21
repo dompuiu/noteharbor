@@ -1,6 +1,6 @@
-import type { Note, ShowcaseNode } from "../src/types/domain";
 import { describe, expect, test, vi } from "vitest";
 import { render, screen, waitFor, within } from "@testing-library/react";
+import type DomainTypes from "../src/types/domain";
 import { MemoryRouter } from "react-router-dom";
 import apiModule from "../src/lib/api";
 import appModule from "../src/app";
@@ -74,7 +74,7 @@ const {
   { SHOWCASE_ROUTES } = routesModule,
   { ShellContent } = appModule,
   { ShowcasesProvider } = showcasesModule,
-  note = function note(overrides: Partial<Note>): Note {
+  note = function note(overrides: Partial<DomainTypes.Note>): DomainTypes.Note {
     return makeNote({
       catalog_number: "22",
       denomination: "1 leu",
@@ -84,8 +84,8 @@ const {
     });
   },
   categoryNode = function categoryNode(
-    children: ShowcaseNode[] = [],
-  ): ShowcaseNode {
+    children: DomainTypes.ShowcaseNode[] = [],
+  ): DomainTypes.ShowcaseNode {
     return makeShowcaseNode({
       category_id: 1,
       children,

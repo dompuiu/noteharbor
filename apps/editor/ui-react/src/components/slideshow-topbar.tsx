@@ -1,12 +1,12 @@
-import type { FilterCondition, Note } from "../types/domain";
+import type DomainTypes from "../types/domain";
 import NoteCounter from "./note-counter";
 import tableFiltersModule from "../lib/table-filters";
 
 interface SlideshowTopbarProps {
   collectionName: string;
   currentIndex: number;
-  filterConditions: FilterCondition[];
-  note: Note;
+  filterConditions: DomainTypes.FilterCondition[];
+  note: DomainTypes.Note;
   noteCollectionName: string;
   notesLength: number;
   onAdd?: (noteId: number) => void;
@@ -26,7 +26,7 @@ interface SlideshowProgressRailProps {
 
 interface SlideshowHeadingProps {
   content: string;
-  filterConditions: FilterCondition[];
+  filterConditions: DomainTypes.FilterCondition[];
   walkingCopy: string;
 }
 

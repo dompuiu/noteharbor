@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import type { OperationStatus } from "../types/api";
+import type ApiTypes from "../types/api";
 import apiModule from "./api";
 
 // The server reports one long operation at a time. A transfer in flight polls
@@ -9,7 +9,7 @@ import apiModule from "./api";
 const { getOperationStatus } = apiModule,
   TRANSFER_POLL_INTERVAL_MS = 500,
   IDLE_POLL_INTERVAL_MS = 2000,
-  IDLE_STATUS: OperationStatus = {
+  IDLE_STATUS: ApiTypes.OperationStatus = {
     currentOperation: "idle",
     details: undefined,
     isBusy: false,
@@ -17,9 +17,9 @@ const { getOperationStatus } = apiModule,
   },
   useOperationStatus = function useOperationStatus(
     isTransferring: boolean,
-  ): OperationStatus {
+  ): ApiTypes.OperationStatus {
     const [operationStatus, setOperationStatus] =
-      useState<OperationStatus>(IDLE_STATUS);
+      useState<ApiTypes.OperationStatus>(IDLE_STATUS);
 
     useEffect(() => {
       let active = true,

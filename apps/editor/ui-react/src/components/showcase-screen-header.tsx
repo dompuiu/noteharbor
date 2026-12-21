@@ -5,7 +5,7 @@ import type {
 } from "react";
 import type { ActionMenuItem } from "../lib/showcase-screen";
 import ActionsMenu from "./actions-menu";
-import type { Showcase } from "../types/domain";
+import type DomainTypes from "../types/domain";
 
 interface ShowcaseScreenHeaderProps {
   actionItems: ActionMenuItem[];
@@ -15,7 +15,7 @@ interface ShowcaseScreenHeaderProps {
   nameTitleButtonRef: RefObject<HTMLButtonElement | null>;
   renamingName: boolean;
   savingName: boolean;
-  showcase: Showcase | undefined;
+  showcase: DomainTypes.Showcase | undefined;
   showcaseName: string;
   onCancelRename: () => void;
   onDraftChange: (value: string) => void;
@@ -27,7 +27,7 @@ interface ShowcaseScreenHeaderProps {
 interface TitleRowProps {
   actionItems: ActionMenuItem[];
   nameTitleButtonRef: RefObject<HTMLButtonElement | null>;
-  showcase: Showcase | undefined;
+  showcase: DomainTypes.Showcase | undefined;
   showcaseName: string;
   onStartRename: () => void;
 }

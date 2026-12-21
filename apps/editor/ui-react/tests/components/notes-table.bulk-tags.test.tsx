@@ -7,8 +7,8 @@ import {
   within,
 } from "@testing-library/react";
 import userEvent, { type UserEvent } from "@testing-library/user-event";
+import type DomainTypes from "../../src/types/domain";
 import { MemoryRouter } from "react-router-dom";
-import type { Note } from "../../src/types/domain";
 import NotesTable from "../../src/components/notes-table";
 import apiModule from "../../src/lib/api";
 import fixturesModule from "../support/fixtures";
@@ -98,7 +98,7 @@ const ROW_HEIGHT = 43,
     id: number,
     denomination: string,
     tags: string[] = [],
-  ): Note {
+  ): DomainTypes.Note {
     return makeNote({
       denomination,
       display_order: id,
@@ -108,7 +108,7 @@ const ROW_HEIGHT = 43,
       ),
     });
   },
-  tagNames = function tagNames(note: Note): string[] {
+  tagNames = function tagNames(note: DomainTypes.Note): string[] {
     return note.tags.map((tag) => tag.name);
   },
   renderTable = function renderTable() {
@@ -804,7 +804,7 @@ vi.mock("../../src/lib/use-virtualizer", () => ({
   }),
 }));
 
-let notesDb: Note[] = [];
+let notesDb: DomainTypes.Note[] = [];
 
 class FakeResizeObserver {
   observe() {}

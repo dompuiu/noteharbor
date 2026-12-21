@@ -745,16 +745,6 @@
     // CSS rule; oxlint lints JS and TS sources.
     "unicorn-js/prefer-media-feature-range-syntax": "off"
   },
-  "overrides": [
-    {
-      // Type-only modules live in the bottom types layer. They have no
-      // runtime value for a default export, so they keep named type exports.
-      "files": ["apps/editor/ui-react/src/types/**"],
-      "rules": {
-        "import/no-named-export": "off"
-      }
-    }
-  ],
   "env": {
     "browser": true,
     "es2022": true,

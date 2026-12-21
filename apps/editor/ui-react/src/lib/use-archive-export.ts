@@ -1,6 +1,6 @@
-import type { Collection, Showcase } from "../types/domain";
 import { type Dispatch, type SetStateAction, useState } from "react";
-import type { ExportArchiveResult } from "../types/api";
+import type ApiTypes from "../types/api";
+import type DomainTypes from "../types/domain";
 import apiModule from "./api";
 import archiveFilesModule from "./archive-files";
 import errorsModule from "./errors";
@@ -16,8 +16,8 @@ interface ArchiveResult {
 }
 
 interface UseArchiveExportOptions {
-  collections: Collection[];
-  showcases: Showcase[];
+  collections: DomainTypes.Collection[];
+  showcases: DomainTypes.Showcase[];
   isBusy: boolean;
   busyMessage: string;
   onClearResult: () => void;
@@ -38,7 +38,7 @@ interface ExportSelectionContext {
   requiredCollectionIdsByShowcaseId: Map<number, number[]>;
   selectedExportCollectionIds: number[];
   selectedExportShowcaseIds: number[];
-  showcases: Showcase[];
+  showcases: DomainTypes.Showcase[];
 }
 
 interface ShowcaseToggleOptions {
@@ -122,7 +122,7 @@ const { errorMessage } = errorsModule,
   },
   showcaseBlockedMessage = function showcaseBlockedMessage(
     context: ExportSelectionContext,
-    showcase: Showcase,
+    showcase: DomainTypes.Showcase,
   ): string | undefined {
     const showcaseId = Number(showcase.id);
 
@@ -243,7 +243,7 @@ const { errorMessage } = errorsModule,
   },
   exportSelectedArchive = async function exportSelectedArchive(
     run: ArchiveExportRun,
-  ): Promise<ExportArchiveResult | undefined> {
+  ): Promise<ApiTypes.ExportArchiveResult | undefined> {
     try {
       return await exportArchive(
         run.selectedExportCollectionIds,
@@ -255,7 +255,7 @@ const { errorMessage } = errorsModule,
     }
   },
   exportResultFromPayload = function exportResultFromPayload(
-    payload: ExportArchiveResult,
+    payload: ApiTypes.ExportArchiveResult,
     collectionCount: number,
     showcaseCount: number,
   ): ArchiveResult {

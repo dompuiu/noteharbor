@@ -1,8 +1,8 @@
 import { describe, expect, test, vi } from "vitest";
 import { render, screen, within } from "@testing-library/react";
 import userEvent, { type UserEvent } from "@testing-library/user-event";
+import type DomainTypes from "../../src/types/domain";
 import { MemoryRouter } from "react-router-dom";
-import type { Note } from "../../src/types/domain";
 import ShowcaseNotePicker from "../../src/components/showcase-note-picker";
 import apiModule from "../../src/lib/api";
 import filterBarModule from "../support/filter-bar";
@@ -24,7 +24,10 @@ vi.mock("../../src/lib/api", () => ({
   },
 }));
 
-const note = function note(id: number, overrides: Partial<Note> = {}): Note {
+const note = function note(
+    id: number,
+    overrides: Partial<DomainTypes.Note> = {},
+  ): DomainTypes.Note {
     return makeNote({
       catalog_number: "22",
       collection_name: "Kingdom",

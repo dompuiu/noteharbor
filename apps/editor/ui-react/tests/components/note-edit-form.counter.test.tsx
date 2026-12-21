@@ -1,7 +1,7 @@
 import { describe, expect, test, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
+import type DomainTypes from "../../src/types/domain";
 import { MemoryRouter } from "react-router-dom";
-import type { Note } from "../../src/types/domain";
 import NoteEditForm from "../../src/components/note-edit-form";
 import apiModule from "../../src/lib/api";
 import fixturesModule from "../support/fixtures";
@@ -34,7 +34,7 @@ const { getNote, getNotes, getTags } = apiModule,
     vi.mocked(getNotes).mockResolvedValue({ notes: [] });
     vi.mocked(getTags).mockResolvedValue({ tags: [] });
   },
-  notePayload = function notePayload(): Note {
+  notePayload = function notePayload(): DomainTypes.Note {
     return makeNote({ denomination: "5 Lei", id: 1 });
   },
   renderLoadedForm = async function renderLoadedForm(props = {}) {

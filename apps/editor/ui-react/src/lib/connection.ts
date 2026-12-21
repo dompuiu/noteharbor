@@ -1,4 +1,4 @@
-import type { ConnectionReason } from "../types/api";
+import type ApiTypes from "../types/api";
 
 // The two failures the shell can explain: nothing answered at all ('server'),
 // Or the server answered but its database did not ('database'). Everything else
@@ -8,10 +8,10 @@ const CONNECTION_REASONS = new Set<string>(["server", "database"]),
   // One connection state hears it without each parent passing the failure up.
   // Mutations do not report: a failed save keeps its form and its inline error
   // Instead of being replaced by the shell card mid-edit.
-  listeners = new Set<(reason: ConnectionReason) => void>(),
+  listeners = new Set<(reason: ApiTypes.ConnectionReason) => void>(),
   isConnectionReason = function isConnectionReason(
     reason: unknown,
-  ): reason is ConnectionReason {
+  ): reason is ApiTypes.ConnectionReason {
     return typeof reason === "string" && CONNECTION_REASONS.has(reason);
   },
   // Returns whether the failure was a connection one, so a caller can promote it
@@ -27,7 +27,7 @@ const CONNECTION_REASONS = new Set<string>(["server", "database"]),
     return true;
   },
   subscribeConnectionFailure = function subscribeConnectionFailure(
-    listener: (reason: ConnectionReason) => void,
+    listener: (reason: ApiTypes.ConnectionReason) => void,
   ): () => void {
     listeners.add(listener);
     return () => listeners.delete(listener);

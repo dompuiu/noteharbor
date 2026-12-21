@@ -5,7 +5,7 @@ import showcaseScreenModule, {
   type ShowcasePreviewItem,
 } from "./showcase-screen";
 import { useLocation, useNavigate } from "react-router-dom";
-import type { ShowcaseNode } from "../types/domain";
+import type DomainTypes from "../types/domain";
 import imagePreloadModule from "./image-preload";
 import routesModule from "./routes";
 import showcasePreviewModule from "./showcase-preview";
@@ -13,7 +13,7 @@ import showcaseTreeModule from "./showcase-tree";
 
 interface UseShowcasePreviewOptions {
   loading: boolean;
-  nodes: ShowcaseNode[];
+  nodes: DomainTypes.ShowcaseNode[];
   sectionRef: RefObject<HTMLElement | null>;
   siblingTrayNodeId: number | undefined;
 }
@@ -29,7 +29,7 @@ interface ShowcasePreviewControlsOptions {
   loading: boolean;
   location: ShowcasePreviewLocation;
   navigate: ReturnType<typeof useNavigate>;
-  nodes: ShowcaseNode[];
+  nodes: DomainTypes.ShowcaseNode[];
   previewIndex: number;
   previewItems: ShowcasePreviewItem[];
   previewOpen: boolean;
@@ -87,7 +87,7 @@ const {
     return undefined;
   },
   resolvePreviewLevelId = function resolvePreviewLevelId(
-    nodes: ShowcaseNode[],
+    nodes: DomainTypes.ShowcaseNode[],
     activePreviewItem: ShowcasePreviewItem | undefined,
   ): number | undefined {
     if (activePreviewItem != undefined) {
@@ -133,7 +133,7 @@ const {
     );
   },
   useShowcasePreviewData = function useShowcasePreviewData(
-    nodes: ShowcaseNode[],
+    nodes: DomainTypes.ShowcaseNode[],
     previewRequest: PreviewRequest,
   ) {
     const previewItems = useMemo<ShowcasePreviewItem[]>(
@@ -165,7 +165,7 @@ const {
     return notes.findIndex((item) => item.nodeId === nodeId);
   },
   useShowcasePresentation = function useShowcasePresentation(
-    nodes: ShowcaseNode[],
+    nodes: DomainTypes.ShowcaseNode[],
     sectionRef: RefObject<HTMLElement | null>,
   ) {
     const presentationNotes: PresentationNote[] =
@@ -252,7 +252,7 @@ const {
         });
       },
       openShowcasePreview = function openShowcasePreview(
-        node: ShowcaseNode | undefined,
+        node: DomainTypes.ShowcaseNode | undefined,
         kind: PreviewKind,
       ) {
         if (node?.node_type !== "note") {

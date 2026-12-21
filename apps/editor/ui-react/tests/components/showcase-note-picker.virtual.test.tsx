@@ -1,8 +1,8 @@
 import { describe, expect, test, vi } from "vitest";
 import { render, screen, within } from "@testing-library/react";
 import type { ComponentProps } from "react";
+import type DomainTypes from "../../src/types/domain";
 import { MemoryRouter } from "react-router-dom";
-import type { Note } from "../../src/types/domain";
 import ShowcaseNotePicker from "../../src/components/showcase-note-picker";
 import apiModule from "../../src/lib/api";
 import fixturesModule from "../support/fixtures";
@@ -73,7 +73,10 @@ vi.mock("../../src/lib/use-virtualizer", () => ({
       fixturesModule,
     { getAllNotes } = apiModule,
     { showcasePickerFields } = noteFieldsModule,
-    note = function note(id: number, overrides: Partial<Note> = {}): Note {
+    note = function note(
+      id: number,
+      overrides: Partial<DomainTypes.Note> = {},
+    ): DomainTypes.Note {
       return makeNote({
         catalog_number: "22",
         denomination: `Note ${id}`,
@@ -114,12 +117,14 @@ vi.mock("../../src/lib/use-virtualizer", () => ({
 
       return element;
     },
-    largeNotes = function largeNotes(): Note[] {
+    largeNotes = function largeNotes(): DomainTypes.Note[] {
       return Array.from({ length: LARGE_LIST_SIZE }, (_, index) =>
         note(FIRST_LARGE_NOTE_ID + index),
       );
     },
-    noteWithFullImage = function noteWithFullImage(id: number): Note {
+    noteWithFullImage = function noteWithFullImage(
+      id: number,
+    ): DomainTypes.Note {
       return note(id, {
         images: [
           makeImage({

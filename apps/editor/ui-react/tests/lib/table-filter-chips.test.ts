@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import type { FilterCondition } from "../../src/types/domain";
+import type DomainTypes from "../../src/types/domain";
 import tableFilterChipsModule from "../../src/lib/table-filter-chips";
 
 const { computeFilterChipBudget, computeFilterChipPlan, filterChipUnits } =
@@ -164,7 +164,7 @@ describe("computeFilterChipBudget", () => {
 });
 
 describe("filterChipUnits", () => {
-  const conditions: FilterCondition[] = [
+  const conditions: DomainTypes.FilterCondition[] = [
     { field: "grading_company", id: "a", negated: false, value: "PMG" },
     { field: "grading_company", id: "b", negated: true, value: "PCGS" },
     { field: "catalog_number", id: "c", negated: false, value: "22" },

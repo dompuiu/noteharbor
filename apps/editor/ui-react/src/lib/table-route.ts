@@ -1,8 +1,4 @@
-import type {
-  FilterCondition,
-  FilterField,
-  SortDirection,
-} from "../types/domain";
+import type DomainTypes from "../types/domain";
 import noteViewModule from "./note-view";
 import routesModule from "./routes";
 import tableColumnsModule from "./table-columns";
@@ -69,9 +65,9 @@ const { makeCondition, parseFilterInput } = tableFiltersModule,
   // The table behind a cold-opened slideshow mirrors the URL's chip snapshot.
   // Older links carry `f_<column>` filters and `q`; both still parse.
   filterConditionsValue = function filterConditionsValue(
-    field: FilterField,
+    field: DomainTypes.FilterField,
     raw: string,
-  ): FilterCondition[] {
+  ): DomainTypes.FilterCondition[] {
     const { conditions, tooWide } = parseFilterInput(field, raw);
 
     // A hand-written link can only carry a range past the cap by accident;
@@ -84,7 +80,7 @@ const { makeCondition, parseFilterInput } = tableFiltersModule,
   },
   conditionsFromRoute = function conditionsFromRoute(
     route: TableRoute,
-  ): FilterCondition[] {
+  ): DomainTypes.FilterCondition[] {
     if (route.kind !== "slideshow") {
       return [];
     }
@@ -92,7 +88,9 @@ const { makeCondition, parseFilterInput } = tableFiltersModule,
     const parsed = [...(route.slideshowConditions ?? [])];
 
     for (const [key, raw] of Object.entries(route.slideshowFilters ?? {})) {
-      parsed.push(...filterConditionsValue(key as FilterField, raw));
+      parsed.push(
+        ...filterConditionsValue(key as DomainTypes.FilterField, raw),
+      );
     }
 
     if (route.slideshowQuery) {
@@ -154,7 +152,7 @@ const { makeCondition, parseFilterInput } = tableFiltersModule,
   },
   parseSlideshowSortDirection = function parseSlideshowSortDirection(
     value: unknown,
-  ): SortDirection | undefined {
+  ): DomainTypes.SortDirection | undefined {
     const normalized = textValue(value ?? "")
       .trim()
       .toLowerCase();
@@ -189,7 +187,7 @@ const { makeCondition, parseFilterInput } = tableFiltersModule,
   },
   parseSlideshowConditions = function parseSlideshowConditions(
     params: URLSearchParams,
-  ): FilterCondition[] | undefined {
+  ): DomainTypes.FilterCondition[] | undefined {
     if (params.has("fc")) {
       return parseConditionsParam(params.get("fc"));
     }
@@ -392,10 +390,10 @@ interface TableRoute {
   overlayEdit: boolean;
   previewKind: string | undefined;
   slideshowCollectionId: number | undefined;
-  slideshowConditions: FilterCondition[] | undefined;
+  slideshowConditions: DomainTypes.FilterCondition[] | undefined;
   slideshowFilters: Record<string, string> | undefined;
   slideshowQuery: string | undefined;
-  slideshowSortDirection: SortDirection | undefined;
+  slideshowSortDirection: DomainTypes.SortDirection | undefined;
   slideshowSortKey: string | undefined;
 }
 

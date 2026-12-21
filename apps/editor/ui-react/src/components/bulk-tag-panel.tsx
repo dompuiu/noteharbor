@@ -6,7 +6,7 @@ import {
   useState,
 } from "react";
 import BulkPanel from "./bulk-panel";
-import type { Note } from "../types/domain";
+import type DomainTypes from "../types/domain";
 import tagsFieldModule from "./tags-field";
 import tagsModule from "../lib/tags";
 
@@ -103,7 +103,7 @@ const { normalizeTag, tagKey } = tagsModule,
   },
   addNoteTags = function addNoteTags(
     byKey: Map<string, TagUnionRow>,
-    note: Note,
+    note: DomainTypes.Note,
   ): void {
     const seen = new Set<string>();
 
@@ -111,7 +111,7 @@ const { normalizeTag, tagKey } = tagsModule,
       recordTag(byKey, seen, tag.name);
     }
   },
-  tagUnion = function tagUnion(notes: Note[]): TagUnionRow[] {
+  tagUnion = function tagUnion(notes: DomainTypes.Note[]): TagUnionRow[] {
     const byKey = new Map<string, TagUnionRow>();
 
     for (const note of notes) {
@@ -389,7 +389,7 @@ const { normalizeTag, tagKey } = tagsModule,
 interface BulkTagPanelProps {
   anchorRef: RefObject<Element | null>;
   error?: string;
-  notes?: Note[];
+  notes?: DomainTypes.Note[];
   onApply: (change: { add: string[]; remove: string[] }) => void;
   onClearAll: (names: string[]) => void;
   onClose: () => void;

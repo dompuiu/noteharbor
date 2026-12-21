@@ -1,5 +1,5 @@
 import { type RefObject, useEffect, useRef } from "react";
-import type { ConnectionReason } from "../types/api";
+import type ApiTypes from "../types/api";
 
 // The shell-level failure state shown in place of the page whenever the editor
 // Server or its database can't be reached. Kept in one component so every
@@ -76,7 +76,9 @@ const COPY = {
     reason,
   }: ConnectionErrorProps) {
     const headingRef = useRef<HTMLHeadingElement>(null),
-      copy = COPY[reason] as (typeof COPY)[ConnectionReason] | undefined,
+      copy = COPY[reason] as
+        | (typeof COPY)[ApiTypes.ConnectionReason]
+        | undefined,
       { label, heading, body } = copy ?? COPY.generic;
 
     // The message replaces the page, so move focus to it; otherwise a keyboard
@@ -116,7 +118,7 @@ const COPY = {
 interface ConnectionErrorProps {
   checking?: boolean;
   onRetry: () => void;
-  reason: ConnectionReason;
+  reason: ApiTypes.ConnectionReason;
 }
 
 interface ConnectionErrorActionsProps {

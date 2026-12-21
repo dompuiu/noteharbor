@@ -1,6 +1,6 @@
 import type { Dispatch, ReactNode, RefObject, SetStateAction } from "react";
-import type { ApiError } from "../types/api";
-import type { Note } from "../types/domain";
+import type ApiTypes from "../types/api";
+import type DomainTypes from "../types/domain";
 import apiModule from "./api";
 import noteClipboardModule from "./note-clipboard";
 import noteRowsModule from "./note-rows";
@@ -19,7 +19,11 @@ const { copyTextToClipboard, formatNoteAsTsvRow } = noteClipboardModule,
   } = noteRowsModule,
   { deleteNote } = apiModule,
   { noteThumbnailPath } = tableCellsModule,
-  ConfirmNoteListItem = function ConfirmNoteListItem({ note }: { note: Note }) {
+  ConfirmNoteListItem = function ConfirmNoteListItem({
+    note,
+  }: {
+    note: DomainTypes.Note;
+  }) {
     return (
       <li>
         <span className="confirm-note-name">{noteDisplayName(note)}</span>
@@ -31,7 +35,7 @@ const { copyTextToClipboard, formatNoteAsTsvRow } = noteClipboardModule,
     listedNotes,
     remainingCount,
   }: {
-    listedNotes: Note[];
+    listedNotes: DomainTypes.Note[];
     remainingCount: number;
   }) {
     return (
@@ -50,7 +54,7 @@ const { copyTextToClipboard, formatNoteAsTsvRow } = noteClipboardModule,
   LISTED_DELETE_PREVIEW_COUNT = 3,
   bulkDeleteConfirmationOptions = function bulkDeleteConfirmationOptions(
     selectedIds: number[],
-    orderedNotes: Note[],
+    orderedNotes: DomainTypes.Note[],
     selectedIdSet: Set<number>,
   ): ConfirmOptions {
     // Name the rows being destroyed, in the order they appear on screen.
@@ -89,7 +93,7 @@ const { copyTextToClipboard, formatNoteAsTsvRow } = noteClipboardModule,
     };
   },
   deleteNoteThumbnail = function deleteNoteThumbnail(
-    note: Note | undefined,
+    note: DomainTypes.Note | undefined,
   ): string | undefined {
     if (note) {
       return noteThumbnailPath(note);
@@ -97,7 +101,7 @@ const { copyTextToClipboard, formatNoteAsTsvRow } = noteClipboardModule,
     return undefined;
   },
   deleteNoteDetails = function deleteNoteDetails(
-    note: Note | undefined,
+    note: DomainTypes.Note | undefined,
   ): string {
     if (note) {
       return noteIdentityDetails(note);
@@ -105,7 +109,7 @@ const { copyTextToClipboard, formatNoteAsTsvRow } = noteClipboardModule,
     return "";
   },
   deleteNoteTitle = function deleteNoteTitle(
-    note: Note | undefined,
+    note: DomainTypes.Note | undefined,
     noteId: number,
   ): string {
     if (note) {
@@ -114,7 +118,7 @@ const { copyTextToClipboard, formatNoteAsTsvRow } = noteClipboardModule,
     return `note ${noteId}`;
   },
   deleteNoteConfirmationChildren = function deleteNoteConfirmationChildren(
-    note: Note | undefined,
+    note: DomainTypes.Note | undefined,
     thumbnail: string | undefined,
     details: string,
   ): ReactNode {
@@ -144,7 +148,7 @@ const { copyTextToClipboard, formatNoteAsTsvRow } = noteClipboardModule,
     );
   },
   singleDeleteConfirmationOptions = function singleDeleteConfirmationOptions(
-    note: Note | undefined,
+    note: DomainTypes.Note | undefined,
     noteId: number,
   ): ConfirmOptions {
     const thumbnail = deleteNoteThumbnail(note),
@@ -163,7 +167,7 @@ const { copyTextToClipboard, formatNoteAsTsvRow } = noteClipboardModule,
   },
   noteDeleteFocusRemoval = function noteDeleteFocusRemoval(
     fromSlideshow: boolean,
-    orderedNotes: Note[],
+    orderedNotes: DomainTypes.Note[],
     noteId: number,
   ): ReturnType<typeof deleteFocusAfterRemoval> | undefined {
     if (fromSlideshow) {
@@ -173,7 +177,7 @@ const { copyTextToClipboard, formatNoteAsTsvRow } = noteClipboardModule,
   },
   noteSlideshowLanding = function noteSlideshowLanding(
     fromSlideshow: boolean,
-    slideshowNotes: Note[],
+    slideshowNotes: DomainTypes.Note[],
     noteId: number,
   ): number | undefined {
     if (!fromSlideshow) {
@@ -183,7 +187,7 @@ const { copyTextToClipboard, formatNoteAsTsvRow } = noteClipboardModule,
   },
   applyLocalNoteRemoval = function applyLocalNoteRemoval(
     noteId: number,
-    setNotes: Dispatch<SetStateAction<Note[]>>,
+    setNotes: Dispatch<SetStateAction<DomainTypes.Note[]>>,
     setSelectedIds: Dispatch<SetStateAction<number[]>>,
   ): void {
     setNotes((current) => dropNoteAndRenumber(current, noteId));
@@ -266,7 +270,7 @@ const { copyTextToClipboard, formatNoteAsTsvRow } = noteClipboardModule,
           // A failed bulk action must not leave a focus request behind for the
           // Next list change to pick up.
           deferredRowFocusNoteIdRef.current = undefined;
-          setActionError((actionError as ApiError).message);
+          setActionError((actionError as ApiTypes.ApiError).message);
         }
       },
       handleBulkDelete = async function handleBulkDelete(
@@ -321,7 +325,7 @@ const { copyTextToClipboard, formatNoteAsTsvRow } = noteClipboardModule,
           landNoteDeleteFocus(fromSlideshow, removal, landFocusAfterDelete);
           return true;
         } catch (deleteError) {
-          setActionError((deleteError as ApiError).message);
+          setActionError((deleteError as ApiTypes.ApiError).message);
           return false;
         }
       },
@@ -343,7 +347,9 @@ const { copyTextToClipboard, formatNoteAsTsvRow } = noteClipboardModule,
         setActionError("");
         return performNoteDelete(noteId, fromSlideshow);
       },
-      handleCopyNoteDetails = async function handleCopyNoteDetails(note: Note) {
+      handleCopyNoteDetails = async function handleCopyNoteDetails(
+        note: DomainTypes.Note,
+      ) {
         try {
           await copyTextToClipboard(formatNoteAsTsvRow(note));
           setActionError("");
@@ -369,9 +375,9 @@ interface UseTableNoteDeletionOptions {
     rowNoteId: number | undefined;
     emptiesView: boolean;
   }) => void;
-  loadNotes: () => Promise<Note[]>;
-  notes: Note[];
-  orderedNotes: Note[];
+  loadNotes: () => Promise<DomainTypes.Note[]>;
+  notes: DomainTypes.Note[];
+  orderedNotes: DomainTypes.Note[];
   pendingSlideshowLandingRef: RefObject<
     | {
         removedId: number;
@@ -383,9 +389,9 @@ interface UseTableNoteDeletionOptions {
   selectedIdSet: Set<number>;
   selectedIds: number[];
   setActionError: (message: string) => void;
-  setNotes: Dispatch<SetStateAction<Note[]>>;
+  setNotes: Dispatch<SetStateAction<DomainTypes.Note[]>>;
   setSelectedIds: Dispatch<SetStateAction<number[]>>;
-  slideshowNotes: Note[];
+  slideshowNotes: DomainTypes.Note[];
 }
 
 export default useTableNoteDeletion;

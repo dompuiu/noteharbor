@@ -1,5 +1,5 @@
-import type { FilterCondition, Note, TableColumn } from "../types/domain";
 import { useLayoutEffect, useState } from "react";
+import type DomainTypes from "../types/domain";
 import createRowModelLookup from "./row-model-lookup";
 import tableCellsModule from "./table-cells";
 import tableColumnsModule from "./table-columns";
@@ -76,8 +76,8 @@ const { cellClass, stickyCellAttributes } = tableCellsModule,
       totalColumnCount = columns.length + Number(vScrollVisible),
       // The lazy model cache answers by note id, so it needs an id lookup. That
       // One pass is cheap next to a row model and survives a geometry change.
-      notesById = new Map<number, Note>(
-        rows.map((note): [number, Note] => [note.id, note]),
+      notesById = new Map<number, DomainTypes.Note>(
+        rows.map((note): [number, DomainTypes.Note] => [note.id, note]),
       ),
       rowModelsByNoteId = createRowModelLookup({
         columnWidths,
@@ -92,7 +92,7 @@ const { cellClass, stickyCellAttributes } = tableCellsModule,
       });
     {
       const tableCellAttributes = function tableCellAttributes(
-          column: TableColumn,
+          column: DomainTypes.TableColumn,
         ) {
           return stickyCellAttributes(column, cellClass(column), {
             firstPinnedEndColumnKey,
@@ -154,18 +154,18 @@ const { cellClass, stickyCellAttributes } = tableCellsModule,
   };
 
 interface UseNotesTableOptions {
-  allRows: readonly Note[];
-  columns: readonly TableColumn[];
-  conditions: readonly FilterCondition[];
+  allRows: readonly DomainTypes.Note[];
+  columns: readonly DomainTypes.TableColumn[];
+  conditions: readonly DomainTypes.FilterCondition[];
   hasActiveFilters: boolean;
-  indexRows?: readonly Note[];
+  indexRows?: readonly DomainTypes.Note[];
   measureDeps?: readonly unknown[];
   onFocusAnchor?: () => void;
   onPanEnd?: () => void;
   onSearchAll?: () => void;
   resetKey?: unknown;
-  rows: readonly Note[];
-  searchColumns: readonly TableColumn[];
+  rows: readonly DomainTypes.Note[];
+  searchColumns: readonly DomainTypes.TableColumn[];
 }
 
 export default useNotesTable;
