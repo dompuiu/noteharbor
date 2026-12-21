@@ -253,12 +253,12 @@ const functions = {
       explicit = [],
       log = console,
     } = {}) {
-      const useIndex = explicit.length === 0,
+      const isUseIndex = explicit.length === 0,
         files = mainFiles(root, explicit),
         { options, skipped, targets } = await oxfmtTargets(root, files, {
-          requireFiles: !useIndex,
+          requireFiles: !isUseIndex,
         });
-      if (!useIndex) {
+      if (!isUseIndex) {
         logSkipped(log, skipped);
       }
 
@@ -266,11 +266,17 @@ const functions = {
         return 0;
       }
 
-      if (useIndex && hasPartialChanges(root, targets, log)) {
+      if (isUseIndex && hasPartialChanges(root, targets, log)) {
         return 1;
       }
 
-      return await applyFormatting({ log, options, root, targets, useIndex });
+      return await applyFormatting({
+        log,
+        options,
+        root,
+        targets,
+        useIndex: isUseIndex,
+      });
     },
     /**
     @param {string} root
@@ -318,12 +324,12 @@ const functions = {
     @returns {{ check: boolean, explicit: string[], unknown: string[] }}
     */
     parseArgs: function parseArgs(argv) {
-      const check = argv.includes(CHECK_STAGED),
+      const isCheck = argv.includes(CHECK_STAGED),
         explicit = argv.filter((arg) => arg !== "--" && arg !== CHECK_STAGED),
         unknown = argv.filter(
           (arg) => arg.startsWith("--") && arg !== "--" && arg !== CHECK_STAGED,
         );
-      return { check, explicit, unknown };
+      return { check: isCheck, explicit, unknown };
     },
     /**
     @param {string} path
@@ -403,14 +409,18 @@ const functions = {
     /**
     @param {string} root
     @param {Array<{ file: string, formatted: string, path: string }>} writes
-    @param {boolean} useIndex
+    @param {boolean} isUseIndex
     @returns {void}
     */
-    writeFormattedFiles: function writeFormattedFiles(root, writes, useIndex) {
+    writeFormattedFiles: function writeFormattedFiles(
+      root,
+      writes,
+      isUseIndex,
+    ) {
       for (const { path, formatted } of writes) {
         writeFileSync(path, formatted);
       }
-      if (useIndex && writes.length > 0) {
+      if (isUseIndex && writes.length > 0) {
         git(root, ["add", "--", ...writes.map(({ file }) => file)]);
       }
     },
@@ -454,16 +464,16 @@ const functions = {
 
 /** @type {typeof import("oxfmt")} */
 let oxfmt,
-  oxfmtMissing = false;
+  isOxfmtMissing = false;
 try {
   oxfmt = await import("oxfmt");
 } catch {
   console.error("format-staged: oxfmt is not installed; run pnpm install.");
-  oxfmtMissing = true;
+  isOxfmtMissing = true;
 }
 
 if (entry === realpathSync(import.meta.filename)) {
-  if (oxfmtMissing) {
+  if (isOxfmtMissing) {
     if (args.includes(CHECK_STAGED)) {
       setExitCode(2);
     } else {

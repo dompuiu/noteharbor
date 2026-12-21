@@ -66,20 +66,20 @@ interface ShowcaseReorderableCellProps {
 // Receives it, so the card can place it between the card and its ownership
 // Footer: Tab walks the card body, then the dots, then the ownership label.
 const reorderDropPlacement = function reorderDropPlacement(
-    enabled: boolean,
+    isEnabled: boolean,
     dropTarget: ReorderDropTarget | undefined,
     nodeId: number,
   ): ReorderDropTarget["placement"] | undefined {
-    if (enabled && dropTarget?.nodeId === nodeId) {
+    if (isEnabled && dropTarget?.nodeId === nodeId) {
       return dropTarget.placement;
     }
     return undefined;
   },
   reorderClassFlag = function reorderClassFlag(
-    active: boolean,
+    isActive: boolean,
     name: string,
   ): string {
-    if (active) {
+    if (isActive) {
       return ` ${name}`;
     }
     return "";
@@ -121,10 +121,10 @@ const reorderDropPlacement = function reorderDropPlacement(
     ].join("");
   },
   gripTitle = function gripTitle(
-    container: boolean,
+    isContainer: boolean,
     label: string | undefined,
   ): string {
-    if (container) {
+    if (isContainer) {
       return `Drag ${label} to reorder or nest`;
     }
     return `Drag ${label} to reorder`;
@@ -168,14 +168,14 @@ const reorderDropPlacement = function reorderDropPlacement(
     );
   },
   reorderCellGrip = function reorderCellGrip(
-    enabled: boolean,
-    container: boolean,
+    isEnabled: boolean,
+    isContainer: boolean,
     label: string | undefined,
   ): ReactNode {
-    if (!enabled) {
+    if (!isEnabled) {
       return undefined;
     }
-    return <ReorderCellGrip container={container} label={label} />;
+    return <ReorderCellGrip container={isContainer} label={label} />;
   },
   reorderCellHandlers = function reorderCellHandlers({
     clear,
@@ -267,7 +267,7 @@ const reorderDropPlacement = function reorderDropPlacement(
     targetChildren = [],
     springing = false,
   }: ShowcaseReorderableCellProps) {
-    const enabled = reorder != undefined,
+    const isEnabled = reorder != undefined,
       {
         draggedId,
         dropTarget,
@@ -278,21 +278,21 @@ const reorderDropPlacement = function reorderDropPlacement(
         handleDragOver,
         handleDrop,
       } = reorder ?? {},
-      placement = reorderDropPlacement(enabled, dropTarget, nodeId),
+      placement = reorderDropPlacement(isEnabled, dropTarget, nodeId),
       className = reorderCellClassName({
         draggedId,
         drawerId,
         embedded,
-        enabled,
+        enabled: isEnabled,
         nodeId,
         placement,
         springing,
       }),
-      grip = reorderCellGrip(enabled, container, label),
+      grip = reorderCellGrip(isEnabled, container, label),
       handlers = reorderCellHandlers({
         clear,
         container,
-        enabled,
+        enabled: isEnabled,
         handleDragLeave,
         handleDragOver,
         handleDragStart,
@@ -310,7 +310,7 @@ const reorderDropPlacement = function reorderDropPlacement(
     return (
       <div
         className={className}
-        draggable={enabled}
+        draggable={isEnabled}
         onDragEnd={handlers.onDragEnd}
         onDragLeave={handlers.onDragLeave}
         onDragOver={handlers.onDragOver}

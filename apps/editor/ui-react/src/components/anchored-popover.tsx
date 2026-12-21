@@ -113,7 +113,7 @@ interface AnchoredPopoverHandlerArgs {
   open: boolean;
   openPopover: () => void;
   panelKeyDownRef: RefObject<PanelKeyDownHandler>;
-  setOpen: (open: boolean) => void;
+  setOpen: (isOpen: boolean) => void;
   triggerId: string;
 }
 
@@ -182,7 +182,7 @@ const focusOpenedPanel = function focusOpenedPanel(
     return { panelKeyDownRef };
   },
   createClosePanel = function createClosePanel(
-    setOpen: (open: boolean) => void,
+    setOpen: (isOpen: boolean) => void,
     triggerId: string,
   ): ClosePanelHandler {
     return function closePanel({
@@ -198,12 +198,12 @@ const focusOpenedPanel = function focusOpenedPanel(
     };
   },
   createToggle = function createToggle(
-    open: boolean,
+    isOpen: boolean,
     openPopover: () => void,
-    setOpen: (open: boolean) => void,
+    setOpen: (isOpen: boolean) => void,
   ): () => void {
     return function toggle() {
-      if (open) {
+      if (isOpen) {
         setOpen(false);
         return;
       }
@@ -212,7 +212,7 @@ const focusOpenedPanel = function focusOpenedPanel(
     };
   },
   createTriggerKeyDownHandler = function createTriggerKeyDownHandler(
-    open: boolean,
+    isOpen: boolean,
     closePanel: ClosePanelHandler,
   ): TriggerKeyDownHandler {
     return function handleTriggerKeyDown(
@@ -222,7 +222,7 @@ const focusOpenedPanel = function focusOpenedPanel(
       // Is the first step. Closed, leaving the event alone lets the table's
       // Chrome rule clear a selection or a filter, as it does for the rest of
       // The rail.
-      if (!open || event.key !== "Escape") {
+      if (!isOpen || event.key !== "Escape") {
         return;
       }
 
@@ -232,9 +232,9 @@ const focusOpenedPanel = function focusOpenedPanel(
     };
   },
   createTriggerBlurHandler = function createTriggerBlurHandler(
-    open: boolean,
+    isOpen: boolean,
     menuRef: RefObject<HTMLDivElement | null>,
-    setOpen: (open: boolean) => void,
+    setOpen: (isOpen: boolean) => void,
   ): TriggerBlurHandler {
     return function handleTriggerBlur(
       event: ReactFocusEvent<HTMLButtonElement>,
@@ -244,7 +244,7 @@ const focusOpenedPanel = function focusOpenedPanel(
       // On again; otherwise the panel would linger over the table through the
       // Rest of the Tab stops.
       if (
-        !open ||
+        !isOpen ||
         (event.relatedTarget instanceof Node &&
           menuRef.current?.contains(event.relatedTarget))
       ) {
@@ -277,7 +277,7 @@ const focusOpenedPanel = function focusOpenedPanel(
   createPanelBlurHandler = function createPanelBlurHandler(
     menuRef: RefObject<HTMLDivElement | null>,
     buttonRef: RefObject<HTMLButtonElement | null>,
-    setOpen: (open: boolean) => void,
+    setOpen: (isOpen: boolean) => void,
   ): PanelBlurHandler {
     return function handlePanelBlur(event: ReactFocusEvent<HTMLDivElement>) {
       // Tabbing out of the panel closes it; focus moving between its controls,
@@ -368,10 +368,10 @@ const focusOpenedPanel = function focusOpenedPanel(
     );
   },
   triggerControlsId = function triggerControlsId(
-    open: boolean,
+    isOpen: boolean,
     panelId: string,
   ): string | undefined {
-    if (open) {
+    if (isOpen) {
       return panelId;
     }
     return undefined;

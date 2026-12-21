@@ -4,7 +4,7 @@ interface UseDismissOnOutsideClickOptions {
   containerRef: RefObject<HTMLElement | null>;
   dropdownRef: RefObject<HTMLElement | null>;
   isOpen: boolean;
-  setOpen: (open: boolean) => void;
+  setOpen: (isOpen: boolean) => void;
 }
 
 // Closes a floating option list when a mousedown lands outside both the field

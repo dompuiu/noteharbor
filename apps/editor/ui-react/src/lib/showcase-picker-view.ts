@@ -94,7 +94,7 @@ const { filterNotesByConditions, noteOrderValue, sortNotesBySort } =
   orderDefaultPickerNotes = function orderDefaultPickerNotes(
     notes: DomainTypes.Note[],
     sortDirection: DomainTypes.SortDirection,
-    ownedFirst: boolean,
+    isOwnedFirst: boolean,
   ): DomainTypes.Note[] {
     const ordered = [...notes];
     ordered.sort(compareDefaultOrder);
@@ -103,7 +103,7 @@ const { filterNotesByConditions, noteOrderValue, sortNotesBySort } =
       ordered.reverse();
     }
 
-    if (!ownedFirst) {
+    if (!isOwnedFirst) {
       return ordered;
     }
 

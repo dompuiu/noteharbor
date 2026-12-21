@@ -249,13 +249,13 @@ const { firstAvailableNoteImage } = showcaseImagesModule,
     return <GroupingLabelsContent {...props} />;
   },
   groupingCardClassName = function groupingCardClassName(
-    rail: boolean,
+    isRail: boolean,
     hasGrip: boolean,
     hasMenu: boolean,
   ): string {
     let className = "showcase-grouping";
 
-    if (rail) {
+    if (isRail) {
       className += " showcase-grouping--rail";
     }
 
@@ -270,9 +270,9 @@ const { firstAvailableNoteImage } = showcaseImagesModule,
     return className;
   },
   groupingButtonClassName = function groupingButtonClassName(
-    rail: boolean,
+    isRail: boolean,
   ): string {
-    if (rail) {
+    if (isRail) {
       return "showcase-card showcase-card--grouping showcase-card--grouping-rail";
     }
 
@@ -302,8 +302,8 @@ const { firstAvailableNoteImage } = showcaseImagesModule,
       contents = groupingContents(counts),
       total = counts.notes + counts.entries,
       contentsId = useId(),
-      rail = layout === "rail",
-      className = groupingCardClassName(rail, Boolean(grip), Boolean(menu)),
+      isRail = layout === "rail",
+      className = groupingCardClassName(isRail, Boolean(grip), Boolean(menu)),
       summary = (
         <span className="showcase-grouping-summary" id={contentsId}>
           {contents}
@@ -325,12 +325,12 @@ const { firstAvailableNoteImage } = showcaseImagesModule,
         <button
           aria-describedby={contentsId}
           aria-label={`Open grouping ${node.name}`}
-          className={groupingButtonClassName(rail)}
+          className={groupingButtonClassName(isRail)}
           data-showcase-node-id={node.id}
           onClick={onOpen}
           type="button"
         >
-          <GroupingContent {...contentProps} rail={rail} />
+          <GroupingContent {...contentProps} rail={isRail} />
         </button>
         {grip}
         {menu}

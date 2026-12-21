@@ -13,8 +13,8 @@ interface NoteEditorOverlayProps {
   onAddBefore: () => void;
   onCancel: () => void;
   onDelete: () => void | Promise<void>;
-  onDirtyChange: (dirty: boolean) => void;
-  onImagePreviewChange: (open: boolean) => void;
+  onDirtyChange: (isDirty: boolean) => void;
+  onImagePreviewChange: (isOpen: boolean) => void;
   onJumpToPosition: (position: number) => void;
   onNavigateNext: () => void;
   onNavigatePrevious: () => void;

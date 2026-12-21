@@ -258,11 +258,12 @@ interface ShowcaseSetupOverrides {
           note: note31,
           note_id: 31,
         }),
-        { result } = setup({ nodes: [category, grouping, rootNote] });
+        { result } = setup({ nodes: [category, grouping, rootNote] }),
+        [groupingChild] = grouping.children;
       act(() => {
         result.current.actions.handleMoveOut(rootNote);
         result.current.actions.handleMoveOut(underCategory);
-        result.current.actions.handleMoveOut(grouping.children[0]);
+        result.current.actions.handleMoveOut(groupingChild);
       });
     },
     assertAddRequiresTarget = async function assertAddRequiresTarget() {
@@ -687,7 +688,7 @@ interface ShowcaseSetupOverrides {
 
       await runWithSetupModule(setupTest, async () => {
         const { result, dialogs, tree } = setup(),
-          node = buildNodes()[1].children[0];
+          [node] = buildNodes()[1].children;
 
         await runEmptyRemoveAndDecline(result, node);
         await runSuccessfulDrilledRemove(result, dialogs, node);

@@ -86,7 +86,7 @@ const { ariaControlsFor, highlightedClassName, optionRefFor } =
     onChange: ((value: string | number) => void) | undefined;
     setFilter: (value: string) => void;
     setHighlighted: (value: number) => void;
-    setIsOpen: (value: boolean) => void;
+    setIsOpen: (isValue: boolean) => void;
   }) {
     onChange?.(next);
     setFilter(next);
@@ -106,7 +106,7 @@ const { ariaControlsFor, highlightedClassName, optionRefFor } =
     setFilter: (value: string) => void;
     setHighlighted: (value: number) => void;
     setInput: (value: string) => void;
-    setIsOpen: (value: boolean) => void;
+    setIsOpen: (isValue: boolean) => void;
   }) {
     setInput(next);
     setFilter(next);
@@ -143,10 +143,10 @@ const { ariaControlsFor, highlightedClassName, optionRefFor } =
   optionClassNameFor = function optionClassNameFor(
     index: number,
     highlighted: number,
-    selected: boolean,
+    isSelected: boolean,
   ): string {
     let className = `tags-filter-option${highlightedClassName(index === highlighted)}`;
-    if (selected) {
+    if (isSelected) {
       className += " is-selected";
     }
     return className;
@@ -210,15 +210,15 @@ const { ariaControlsFor, highlightedClassName, optionRefFor } =
     setHighlighted: (index: number) => void;
     value: SelectValue;
   }): ReactNode {
-    const selected = String(option.value) === String(value ?? ""),
+    const isSelected = String(option.value) === String(value ?? ""),
       key = `${String(option.value)}-${index}`,
       action = renderOptionAction?.(option, index),
-      className = optionClassNameFor(index, highlighted, selected),
+      className = optionClassNameFor(index, highlighted, isSelected),
       resolvedRef = optionRefFor(index === highlighted, scrollOptionIntoView),
       row = (
         <button
           aria-label={option.ariaLabel ?? option.label}
-          aria-selected={selected}
+          aria-selected={isSelected}
           className={className}
           id={optionId(index)}
           onClick={() => choose(option)}
@@ -242,7 +242,7 @@ const { ariaControlsFor, highlightedClassName, optionRefFor } =
     }
     return row;
   },
-  handleDeleteKey = function handleDeleteKey({
+  doesHandleDeleteKey = function doesHandleDeleteKey({
     event,
     filtered,
     freeText,
@@ -327,7 +327,7 @@ const { ariaControlsFor, highlightedClassName, optionRefFor } =
       return;
     }
     if (
-      handleDeleteKey({
+      doesHandleDeleteKey({
         event,
         filtered,
         freeText,

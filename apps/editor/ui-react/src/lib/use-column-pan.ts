@@ -71,9 +71,9 @@ const {
         }
 
         scroller.scrollLeft = left;
-        syncColumnScroll(scroller);
+        isSyncColumnScroll(scroller);
       },
-      panColumnsBy = function panColumnsBy(delta: number): boolean {
+      doesPanColumnsBy = function doesPanColumnsBy(delta: number): boolean {
         const scroller = columnScroller();
 
         if (!scroller) {
@@ -90,7 +90,9 @@ const {
         );
         return true;
       },
-      panColumnsToEdge = function panColumnsToEdge(forward: boolean): boolean {
+      doesPanColumnsToEdge = function doesPanColumnsToEdge(
+        isForward: boolean,
+      ): boolean {
         const scroller = columnScroller();
 
         if (!scroller) {
@@ -98,7 +100,7 @@ const {
         }
 
         let value;
-        if (forward) {
+        if (isForward) {
           value = scroller.scrollWidth;
         } else {
           value = 0;
@@ -114,7 +116,7 @@ const {
         }
 
         scroller.scrollLeft = 0;
-        syncColumnScroll(scroller);
+        isSyncColumnScroll(scroller);
       },
       handleColumnPanPointerDown = function handleColumnPanPointerDown(
         event: ReactPointerEvent<HTMLDivElement>,
@@ -152,7 +154,7 @@ const {
           event.preventDefault();
         }
       },
-      startColumnPan = function startColumnPan(
+      doesStartColumnPan = function doesStartColumnPan(
         scroller: HTMLDivElement,
         pan: ColumnPanState,
         deltaX: number,
@@ -186,7 +188,7 @@ const {
           return;
         }
 
-        if (!startColumnPan(scroller, pan, deltaX)) {
+        if (!doesStartColumnPan(scroller, pan, deltaX)) {
           return;
         }
 
@@ -197,7 +199,7 @@ const {
           startScrollLeft: pan.startScrollLeft,
           startX: pan.startX,
         });
-        syncColumnScroll(scroller);
+        isSyncColumnScroll(scroller);
       },
       handleColumnPanPointerEnd = function handleColumnPanPointerEnd(
         event?: ReactPointerEvent<HTMLDivElement>,
@@ -270,13 +272,13 @@ const {
       }
 
       {
-        const overflows = syncColumnScroll(scroller);
+        const isOverflows = isSyncColumnScroll(scroller);
 
         setColumnPanAvailable((current) => {
-          if (current === overflows) {
+          if (current === isOverflows) {
             return current;
           }
-          return overflows;
+          return isOverflows;
         });
       }
       // `measureDeps` is the caller's list of width-changing values.
@@ -289,8 +291,8 @@ const {
       handleColumnPanPointerDown,
       handleColumnPanPointerEnd,
       handleColumnPanPointerMove,
-      panColumnsBy,
-      panColumnsToEdge,
+      panColumnsBy: doesPanColumnsBy,
+      panColumnsToEdge: doesPanColumnsToEdge,
       resetColumnScroll,
       scrollHandlers: {
         onClickCapture: handleColumnPanClickCapture,
@@ -301,7 +303,7 @@ const {
         onPointerMove: handleColumnPanPointerMove,
         onPointerUp: handleColumnPanPointerEnd,
       },
-      syncColumnScroll,
+      syncColumnScroll: isSyncColumnScroll,
     };
   },
   // The pinned blocks' edge shadows and the pan's grabbing cursor are painted
@@ -314,7 +316,7 @@ const {
   // Keeps a pan from rebuilding the note rows or the header. They are also
   // Kept in sync from the scroller's scroll event, because a scroll can arrive
   // From a wheel, a trackpad or a keyboard pan without passing through here.
-  syncColumnScroll = function syncColumnScroll(
+  isSyncColumnScroll = function isSyncColumnScroll(
     scroller: HTMLDivElement | undefined,
   ): boolean {
     if (!scroller) {
@@ -323,19 +325,19 @@ const {
 
     const { scrollLeft } = scroller,
       maxScrollLeft = Math.max(0, scroller.scrollWidth - scroller.clientWidth),
-      overflow = maxScrollLeft > 1;
+      isOverflow = maxScrollLeft > 1;
 
-    scroller.classList.toggle("is-overflowing", overflow);
+    scroller.classList.toggle("is-overflowing", isOverflow);
     scroller.classList.toggle(
       "is-scrolled-x",
       isColumnPanShadowVisible(scrollLeft),
     );
     scroller.classList.toggle(
       "is-scrolled-end",
-      overflow && scrollLeft >= maxScrollLeft - 1,
+      isOverflow && scrollLeft >= maxScrollLeft - 1,
     );
 
-    return overflow;
+    return isOverflow;
   };
 
 export default useColumnPan;

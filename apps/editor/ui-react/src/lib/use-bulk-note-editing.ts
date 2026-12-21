@@ -188,18 +188,18 @@ const { getTags, updateNotesOwned, updateNotesTags } = apiModule,
         return;
       }
 
-      let active = true;
+      let isActive = true;
 
       getTags(collectionId)
         .then((payload) => {
-          if (active) {
+          if (isActive) {
             setTagVocabulary(
               payload.tags.map((tag) => tag.name).filter(Boolean),
             );
           }
         })
         .catch((fetchError) => {
-          if (!active) {
+          if (!isActive) {
             return;
           }
 
@@ -209,13 +209,13 @@ const { getTags, updateNotesOwned, updateNotesTags } = apiModule,
           setTagVocabularyError(errorMessage(fetchError));
         })
         .finally(() => {
-          if (active) {
+          if (isActive) {
             setTagVocabularyLoading(false);
           }
         });
 
       return () => {
-        active = false;
+        isActive = false;
       };
     }, [collectionId, tagFetchKey]);
 
@@ -251,14 +251,14 @@ const { getTags, updateNotesOwned, updateNotesTags } = apiModule,
 
     return "s";
   },
-  ownershipLabel = function ownershipLabel(owned: boolean): string {
-    if (owned) {
+  ownershipLabel = function ownershipLabel(isOwned: boolean): string {
+    if (isOwned) {
       return "owned";
     }
 
     return "unowned";
   },
-  writeAndRepaint = async function writeAndRepaint({
+  doesWriteAndRepaint = async function doesWriteAndRepaint({
     onRepaintError,
     onWriteError,
     repaint,
@@ -297,13 +297,13 @@ const { getTags, updateNotesOwned, updateNotesTags } = apiModule,
   },
   finishOwnershipUpdate = function finishOwnershipUpdate(
     noteIds: number[],
-    owned: boolean,
+    isOwned: boolean,
     context: OwnershipEditContext,
   ): void {
     context.setOwnershipOpen(false);
     context.setOwnershipSaving(false);
     context.showToast(
-      `Marked ${noteIds.length} note${noteSuffix(noteIds.length)} as ${ownershipLabel(owned)}`,
+      `Marked ${noteIds.length} note${noteSuffix(noteIds.length)} as ${ownershipLabel(isOwned)}`,
     );
     requestAnimationFrame(() =>
       context.bulkOwnershipButtonRef.current?.focus(),
@@ -328,7 +328,7 @@ const { getTags, updateNotesOwned, updateNotesTags } = apiModule,
     context.setTagsSaving(true);
 
     if (
-      !(await writeAndRepaint({
+      !(await doesWriteAndRepaint({
         onRepaintError: context.setActionError,
         onWriteError: context.setTagsError,
         repaint: context.loadNotes,
@@ -361,7 +361,7 @@ const { getTags, updateNotesOwned, updateNotesTags } = apiModule,
     return { collectionId, noteIds };
   },
   applyNoteOwnershipChange = async function applyNoteOwnershipChange(
-    owned: boolean,
+    isOwned: boolean,
     context: OwnershipEditContext,
   ): Promise<void> {
     const start = startOwnershipChange(context);
@@ -371,11 +371,12 @@ const { getTags, updateNotesOwned, updateNotesTags } = apiModule,
     }
 
     {
-      const updated = await writeAndRepaint({
+      const updated = await doesWriteAndRepaint({
         onRepaintError: context.setActionError,
         onWriteError: context.setOwnershipError,
         repaint: context.loadNotes,
-        write: () => updateNotesOwned(start.collectionId, start.noteIds, owned),
+        write: () =>
+          updateNotesOwned(start.collectionId, start.noteIds, isOwned),
       });
 
       if (!updated) {
@@ -383,7 +384,7 @@ const { getTags, updateNotesOwned, updateNotesTags } = apiModule,
         return;
       }
 
-      finishOwnershipUpdate(start.noteIds, owned, context);
+      finishOwnershipUpdate(start.noteIds, isOwned, context);
     }
   },
   useBulkNoteEditing = function useBulkNoteEditing({
@@ -506,8 +507,8 @@ const { getTags, updateNotesOwned, updateNotesTags } = apiModule,
           tagsSaving,
         });
       },
-      applyOwnership = async function applyOwnership(owned: boolean) {
-        await applyNoteOwnershipChange(owned, {
+      applyOwnership = async function applyOwnership(isOwned: boolean) {
+        await applyNoteOwnershipChange(isOwned, {
           bulkOwnershipButtonRef,
           collectionId,
           loadNotes,

@@ -1,8 +1,8 @@
 import { describe, expect, test } from "vitest";
 import resolveListboxMove from "../../src/lib/listbox-move";
 
-const key = function key(name: string, shiftKey = false) {
-  return { key: name, shiftKey };
+const key = function key(name: string, isShiftKey = false) {
+  return { key: name, shiftKey: isShiftKey };
 };
 
 describe("resolveListboxMove", () => {

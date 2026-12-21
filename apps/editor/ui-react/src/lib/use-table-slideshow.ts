@@ -183,13 +183,13 @@ const {
     return slideshowNotes.findIndex((note) => note.id === currentRoute.noteId);
   },
   resolveSlideshowFilterConditions = function resolveSlideshowFilterConditions(
-    slideshowRouteActive: boolean,
+    isSlideshowRouteActive: boolean,
     currentRoute: SlideshowRoute,
     conditions: DomainTypes.FilterCondition[],
   ): DomainTypes.FilterCondition[] {
     // The header chip names the filter the walk is actually using: the route's
     // Snapshot, not the live chips the table may have edited behind the room.
-    if (slideshowRouteActive) {
+    if (isSlideshowRouteActive) {
       return conditionsFromRoute(currentRoute);
     }
 
@@ -213,10 +213,10 @@ const {
         loading,
         targetIndex,
       }),
-      slideshowRouteActive = currentRoute.kind === "slideshow",
+      isSlideshowRouteActive = currentRoute.kind === "slideshow",
       slideshowIndex = resolveSlideshowIndex(slideshowNotes, currentRoute),
       slideshowFilterConditions = resolveSlideshowFilterConditions(
-        slideshowRouteActive,
+        isSlideshowRouteActive,
         currentRoute,
         conditions,
       ),
@@ -224,8 +224,8 @@ const {
       // Landed. Everything that hides the page behind it keys off the same
       // Condition, so a cold link or a list still settling can never leave a
       // Dead, inert screen.
-      slideshowOpen =
-        slideshowRouteActive &&
+      isSlideshowOpen =
+        isSlideshowRouteActive &&
         slideshowNotes.length > 0 &&
         slideshowIndex >= 0;
 
@@ -234,8 +234,8 @@ const {
       slideshowFilterConditions,
       slideshowIndex,
       slideshowNotes,
-      slideshowOpen,
-      slideshowRouteActive,
+      slideshowOpen: isSlideshowOpen,
+      slideshowRouteActive: isSlideshowRouteActive,
     };
   },
   resolveNextSlideshowNote = function resolveNextSlideshowNote(
@@ -331,10 +331,10 @@ const {
     edge: "start" | "end",
     notes: DomainTypes.Note[],
   ): JumpPreviewTarget {
-    const atStart = edge === "start";
+    const isAtStart = edge === "start";
     let nextNoteIndex, nextKind: "back" | "front";
 
-    if (atStart) {
+    if (isAtStart) {
       nextNoteIndex = 0;
       nextKind = "front";
     } else {
@@ -685,7 +685,9 @@ const {
           );
         }
       },
-      jumpPreview = function jumpPreview(edge: "start" | "end"): boolean {
+      doesJumpPreview = function doesJumpPreview(
+        edge: "start" | "end",
+      ): boolean {
         if (
           !slideshowRouteActive ||
           slideshowNotes.length === 0 ||
@@ -743,7 +745,7 @@ const {
       changeSlideshowIndex,
       closePreview,
       closeSlideshow,
-      jumpPreview,
+      jumpPreview: doesJumpPreview,
       jumpToPreview,
       movePreview,
       navigateToTableRoute,

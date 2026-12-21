@@ -36,11 +36,11 @@ const { fileNameFromPath } = slideshowPreviewModule,
     seq: number,
     src: string | undefined,
   ): void {
-    const latest = seq === context.requestSeqRef.current;
+    const isLatest = seq === context.requestSeqRef.current;
 
     if (!(
       seq > context.shownSeqRef.current &&
-      (latest || context.keyHeldRef.current)
+      (isLatest || context.keyHeldRef.current)
     )) {
       return;
     }
@@ -179,7 +179,7 @@ const { fileNameFromPath } = slideshowPreviewModule,
         },
         // A held key repeats faster than slow machines decode, so repeats wait for
         // The current image. Otherwise the queued repeats keep paging after release.
-        stillDecoding = function stillDecoding(event: {
+        isStillDecoding = function isStillDecoding(event: {
           repeat: boolean;
         }): boolean {
           return event.repeat && shownSeqRef.current < requestSeqRef.current;
@@ -188,7 +188,7 @@ const { fileNameFromPath } = slideshowPreviewModule,
           event: KeyboardEvent,
           move: () => void,
         ): void {
-          if (stillDecoding(event)) {
+          if (isStillDecoding(event)) {
             event.preventDefault();
             return;
           }

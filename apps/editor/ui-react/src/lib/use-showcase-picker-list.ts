@@ -119,7 +119,7 @@ const ROW_ESTIMATE = 64,
             }
           }
         },
-        activateRow = function activateRow(
+        doesActivateRow = function doesActivateRow(
           noteId: number,
           element: HTMLDivElement,
         ): boolean {
@@ -157,7 +157,7 @@ const ROW_ESTIMATE = 64,
             return;
           }
 
-          activateRow(noteId, element);
+          doesActivateRow(noteId, element);
         },
         registerRowElement = function registerRowElement(
           noteId: number,
@@ -175,7 +175,7 @@ const ROW_ESTIMATE = 64,
           }
 
           pendingFocusRef.current = undefined;
-          activateRow(noteId, element);
+          doesActivateRow(noteId, element);
         },
         registerThumbElement = function registerThumbElement(
           noteId: number,
@@ -295,7 +295,7 @@ const ROW_ESTIMATE = 64,
 
           focusEdgeRow(move.edge === "end");
         },
-        handleRowMove = function handleRowMove(
+        doesHandleRowMove = function doesHandleRowMove(
           event: ReactKeyboardEvent<HTMLDivElement>,
         ): boolean {
           const move = resolveListboxMove(event, { page: true });
@@ -308,7 +308,7 @@ const ROW_ESTIMATE = 64,
           applyListboxMove(move);
           return true;
         },
-        focusEdgeRow = function focusEdgeRow(last: boolean): void {
+        focusEdgeRow = function focusEdgeRow(isLast: boolean): void {
           const selectable = visible.filter((note) => !addedIds.has(note.id));
 
           if (selectable.length === 0) {
@@ -316,7 +316,7 @@ const ROW_ESTIMATE = 64,
           }
 
           let value;
-          if (last) {
+          if (isLast) {
             value = selectable.length - 1;
           } else {
             value = 0;
@@ -338,7 +338,7 @@ const ROW_ESTIMATE = 64,
             return;
           }
 
-          if (handleRowMove(event)) {
+          if (doesHandleRowMove(event)) {
             return;
           }
 

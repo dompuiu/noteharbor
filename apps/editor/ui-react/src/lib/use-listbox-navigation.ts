@@ -56,7 +56,7 @@ const arrowStep = function arrowStep(key: string): -1 | 1 {
     onEscape,
     onTab,
   }: UseListboxNavigationOptions): ListboxNavigation {
-    const opensOn = function opensOn(key: ListboxArrowKey): boolean {
+    const doesOpenOn = function doesOpenOn(key: ListboxArrowKey): boolean {
         return closedArrow !== "downOnly" || key === "ArrowDown";
       },
       move = function move(step: -1 | 1): void {
@@ -81,11 +81,11 @@ const arrowStep = function arrowStep(key: string): -1 | 1 {
         }
         return optionCount - 1;
       },
-      handleClosedArrow = function handleClosedArrow(
+      doesHandleClosedArrow = function doesHandleClosedArrow(
         key: ListboxArrowKey,
         event: ReactKeyboardEvent<HTMLElement>,
       ): boolean {
-        if (!opensOn(key)) {
+        if (!doesOpenOn(key)) {
           return false;
         }
 
@@ -98,19 +98,19 @@ const arrowStep = function arrowStep(key: string): -1 | 1 {
 
         return true;
       },
-      handleArrowKey = function handleArrowKey(
+      doesHandleArrowKey = function doesHandleArrowKey(
         key: ListboxArrowKey,
         event: ReactKeyboardEvent<HTMLElement>,
       ): boolean {
         if (!isOpen) {
-          return handleClosedArrow(key, event);
+          return doesHandleClosedArrow(key, event);
         }
 
         event.preventDefault();
         move(arrowStep(key));
         return true;
       },
-      handleHomeEndKey = function handleHomeEndKey(
+      doesHandleHomeEndKey = function doesHandleHomeEndKey(
         key: string,
         event: ReactKeyboardEvent<HTMLElement>,
       ): boolean {
@@ -126,7 +126,7 @@ const arrowStep = function arrowStep(key: string): -1 | 1 {
 
         return true;
       },
-      handleEnterKey = function handleEnterKey(
+      doesHandleEnterKey = function doesHandleEnterKey(
         event: ReactKeyboardEvent<HTMLElement>,
       ): boolean {
         if (highlighted < 0 || highlighted >= optionCount) {
@@ -137,7 +137,7 @@ const arrowStep = function arrowStep(key: string): -1 | 1 {
         onPick?.(highlighted);
         return true;
       },
-      handleEscapeOrTab = function handleEscapeOrTab(
+      doesHandleEscapeOrTab = function doesHandleEscapeOrTab(
         event: ReactKeyboardEvent<HTMLElement>,
       ): boolean {
         if (event.key === "Escape") {
@@ -153,30 +153,30 @@ const arrowStep = function arrowStep(key: string): -1 | 1 {
 
         return false;
       },
-      handleKeyDown = function handleKeyDown(
+      doesHandleKeyDown = function doesHandleKeyDown(
         event: ReactKeyboardEvent<HTMLElement>,
       ): boolean {
         if (event.key === "ArrowDown" || event.key === "ArrowUp") {
-          return handleArrowKey(event.key, event);
+          return doesHandleArrowKey(event.key, event);
         }
 
         if ((event.key === "Home" || event.key === "End") && isOpen) {
-          return handleHomeEndKey(event.key, event);
+          return doesHandleHomeEndKey(event.key, event);
         }
 
         if (event.key === "Enter" && isOpen) {
-          return handleEnterKey(event);
+          return doesHandleEnterKey(event);
         }
 
         if (isOpen && (event.key === "Escape" || event.key === "Tab")) {
-          return handleEscapeOrTab(event);
+          return doesHandleEscapeOrTab(event);
         }
 
         return false;
       };
 
     return {
-      handleKeyDown,
+      handleKeyDown: doesHandleKeyDown,
       scrollOptionIntoView: (element) => {
         scrollIntoViewIfSupported(element ?? undefined, { block: "nearest" });
       },

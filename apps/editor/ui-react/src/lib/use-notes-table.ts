@@ -19,9 +19,9 @@ const { cellClass, stickyCellAttributes } = tableCellsModule,
   minTableWidth = 1200,
   tableGutterWidth = 14,
   resolveGutterWidth = function resolveGutterWidth(
-    vScrollVisible: boolean,
+    isVScrollVisible: boolean,
   ): number {
-    if (vScrollVisible) {
+    if (isVScrollVisible) {
       return tableGutterWidth;
     }
     return 0;

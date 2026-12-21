@@ -65,14 +65,18 @@ const { normalizeTag, tagKey } = tagsModule,
     }
     return `${stagedAdd.length} tags to add, ${stagedRemove.length} to remove.`;
   },
-  bulkTagRowClassName = function bulkTagRowClassName(staged: boolean): string {
-    if (staged) {
+  bulkTagRowClassName = function bulkTagRowClassName(
+    isStaged: boolean,
+  ): string {
+    if (isStaged) {
       return "bulk-tag-row is-staged";
     }
     return "bulk-tag-row";
   },
-  bulkTagCountClassName = function bulkTagCountClassName(all: boolean): string {
-    if (all) {
+  bulkTagCountClassName = function bulkTagCountClassName(
+    isAll: boolean,
+  ): string {
+    if (isAll) {
       return "bulk-tag-count is-all";
     }
     return "bulk-tag-count";

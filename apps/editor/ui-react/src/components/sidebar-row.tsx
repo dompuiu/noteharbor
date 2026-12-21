@@ -32,14 +32,14 @@ const { ItemIcon, RailMark } = sidebarIconModule,
   { dropPlacementAt } = reorderIdsModule,
   linkClass = function linkClass(
     item: SidebarItem,
-    active: boolean,
+    isActive: boolean,
     {
       cursorIndex,
       stopIndex,
     }: { cursorIndex: number | undefined; stopIndex: number },
   ): string {
     let text = "sidebar-link";
-    if (active) {
+    if (isActive) {
       text += " sidebar-link--active";
     }
     if (cursorIndex === stopIndex) {
@@ -54,9 +54,9 @@ const { ItemIcon, RailMark } = sidebarIconModule,
     return text;
   },
   ariaCurrentFor = function ariaCurrentFor(
-    active: boolean,
+    isActive: boolean,
   ): "page" | undefined {
-    if (active) {
+    if (isActive) {
       return "page";
     }
     return undefined;

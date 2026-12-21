@@ -33,32 +33,32 @@ const { firstAvailableNoteImage, pickNoteImage } = showcaseImagesModule,
     return "";
   },
   pickerStatus = function pickerStatus(
-    added: boolean,
-    owned: boolean,
+    isAdded: boolean,
+    isOwned: boolean,
   ): { status: string; statusTone: string } {
-    if (added) {
+    if (isAdded) {
       return { status: "Added", statusTone: "added" };
     }
-    if (owned) {
+    if (isOwned) {
       return { status: "Owned", statusTone: "owned" };
     }
     return { status: "Seen", statusTone: "seen" };
   },
   rowClassNameFor = function rowClassNameFor(
-    catalogFinder: boolean,
-    added: boolean,
+    isCatalogFinder: boolean,
+    isAdded: boolean,
   ): string {
     let className = "showcase-note-row";
-    if (catalogFinder) {
+    if (isCatalogFinder) {
       className += " showcase-note-row--catalog";
     }
-    if (added) {
+    if (isAdded) {
       className += " showcase-note-row--added";
     }
     return className;
   },
-  rowTitleFor = function rowTitleFor(added: boolean): string | undefined {
-    if (added) {
+  rowTitleFor = function rowTitleFor(isAdded: boolean): string | undefined {
+    if (isAdded) {
       return "Already in this Showcase";
     }
     return undefined;

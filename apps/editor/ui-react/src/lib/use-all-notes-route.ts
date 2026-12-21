@@ -389,7 +389,7 @@ const { addTagCondition, parseConditionsParam, serializeConditions } =
       const slideshowRoute = parseSlideshowHash(location.hash),
         slideshowNoteId = slideshowRoute?.noteId ?? undefined,
         previewKind = slideshowRoute?.previewKind ?? undefined,
-        slideshowActive = slideshowNoteId != undefined,
+        isSlideshowActive = slideshowNoteId != undefined,
         openSlideshow = function openSlideshow(noteId: number) {
           void navigate(allNotesUrl(`#slideshow/${noteId}`));
         },
@@ -475,7 +475,7 @@ const { addTagCondition, parseConditionsParam, serializeConditions } =
             slideshowNoteId,
           );
 
-          if (!slideshowActive || visibleNotes.length === 0 || !previewKind) {
+          if (!isSlideshowActive || visibleNotes.length === 0 || !previewKind) {
             return;
           }
 
@@ -490,7 +490,7 @@ const { addTagCondition, parseConditionsParam, serializeConditions } =
           position: number,
           visibleNotes: { id: number }[],
         ) {
-          if (!slideshowActive || visibleNotes.length === 0 || !previewKind) {
+          if (!isSlideshowActive || visibleNotes.length === 0 || !previewKind) {
             return;
           }
 
@@ -512,11 +512,11 @@ const { addTagCondition, parseConditionsParam, serializeConditions } =
             );
           }
         },
-        jumpPreview = function jumpPreview(
+        doesJumpPreview = function doesJumpPreview(
           edge: "start" | "end",
           visibleNotes: { id: number }[],
         ): boolean {
-          if (!slideshowActive || visibleNotes.length === 0 || !previewKind) {
+          if (!isSlideshowActive || visibleNotes.length === 0 || !previewKind) {
             return false;
           }
 
@@ -553,13 +553,13 @@ const { addTagCondition, parseConditionsParam, serializeConditions } =
         handleOpenPreview,
         handleResetView,
         handleSort,
-        jumpPreview,
+        jumpPreview: doesJumpPreview,
         jumpToPreview,
         movePreview,
         openSlideshow,
         previewKind,
         rawCollection,
-        slideshowActive,
+        slideshowActive: isSlideshowActive,
         slideshowNoteId,
         sortDirection,
         sortKey,

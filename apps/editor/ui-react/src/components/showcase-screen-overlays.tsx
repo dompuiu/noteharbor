@@ -36,7 +36,7 @@ interface ShowcaseScreenOverlaysProps {
   onGuardNoteEditorExit: (action: () => void) => void;
   onJumpPreview: (position: number) => boolean;
   onMovePreview: (offset: number) => void;
-  onNoteDirtyChange: (dirty: boolean) => void;
+  onNoteDirtyChange: (isDirty: boolean) => void;
   onNoteSaved: SaveSuccessHandler;
   onOpenCurrentImage: (node: DomainTypes.ShowcaseNode) => void;
   onPreviewEnd: () => boolean;
@@ -44,7 +44,7 @@ interface ShowcaseScreenOverlaysProps {
   onReplaceSibling: (note: DomainTypes.Note) => Promise<void> | void;
   onSelectPreviewSide: (kind: string) => void;
   onSetPresentIndex: (updater: number | ((current: number) => number)) => void;
-  onShowShortcutsHelp: (show: boolean) => void;
+  onShowShortcutsHelp: (isShow: boolean) => void;
   onClosePreview: () => void;
 }
 

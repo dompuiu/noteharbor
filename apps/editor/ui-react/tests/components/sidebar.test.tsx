@@ -221,10 +221,10 @@ const { CATALOG_ROUTES, DEFAULT_DESTINATION, SHOWCASE_ROUTES } = routesModule,
     },
   expectSidebarPinnedState = function expectSidebarPinnedState(
     container: HTMLElement,
-    pinned: boolean,
+    isPinned: boolean,
   ): void {
     const dock = container.querySelector(".sidebar-dock--pinned");
-    if (pinned) {
+    if (isPinned) {
       expect(dock).not.toBeNull();
     } else {
       expect(dock).toBeNull();

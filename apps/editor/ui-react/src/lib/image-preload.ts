@@ -43,7 +43,7 @@ const resolveCacheKind = function resolveCacheKind(
   cachedPreloadedImage = function cachedPreloadedImage(
     src: string,
     kind: CacheKind,
-    decode: boolean,
+    isDecode: boolean,
   ): HTMLImageElement | undefined {
     const images = cacheFor(kind),
       cached = images.get(src);
@@ -54,7 +54,7 @@ const resolveCacheKind = function resolveCacheKind(
 
     rememberImage(src, cached, kind);
 
-    if (decode) {
+    if (isDecode) {
       decodeInBackground(cached);
     }
 
@@ -233,16 +233,16 @@ const resolveCacheKind = function resolveCacheKind(
         return;
       }
 
-      let cancelled = false,
+      let isCancelled = false,
         idleHandle: ReturnType<typeof requestIdleCallback> | undefined,
         timer: ReturnType<typeof setTimeout> | undefined;
       const run = () => {
-          if (!cancelled) {
+          if (!isCancelled) {
             preloadCurrentUrls();
           }
         },
         runWhenIdle = () => {
-          if (cancelled) {
+          if (isCancelled) {
             return;
           }
 
@@ -260,7 +260,7 @@ const resolveCacheKind = function resolveCacheKind(
       }
 
       return () => {
-        cancelled = true;
+        isCancelled = true;
 
         if (
           idleHandle != undefined &&

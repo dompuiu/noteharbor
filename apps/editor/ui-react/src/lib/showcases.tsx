@@ -92,10 +92,10 @@ const {
             );
 
           useEffect(() => {
-            let active = true;
+            let isActive = true;
 
             void requestShowcases().then((result) => {
-              if (!active) {
+              if (!isActive) {
                 return;
               }
 
@@ -104,7 +104,7 @@ const {
             });
 
             return () => {
-              active = false;
+              isActive = false;
             };
           }, []);
 

@@ -31,10 +31,10 @@ interface UseCollectionRenameOptions {
 
 const useRenameFieldFocus = function useRenameFieldFocus(
     fieldRef: RefObject<HTMLInputElement | null>,
-    active: boolean,
+    isActive: boolean,
   ) {
     useEffect(() => {
-      if (!active) {
+      if (!isActive) {
         return;
       }
 
@@ -46,24 +46,24 @@ const useRenameFieldFocus = function useRenameFieldFocus(
 
       field.focus();
       field.select();
-    }, [active, fieldRef]);
+    }, [isActive, fieldRef]);
   },
   useRestoreTitleFocus = function useRestoreTitleFocus(
     wasRenamingCollectionRef: RefObject<boolean>,
-    renamingCollection: boolean,
+    isRenamingCollection: boolean,
     collectionTitleButtonRef: RefObject<HTMLButtonElement | null>,
   ) {
     useEffect(() => {
       // Closing the field hands focus back to the title: saving, cancelling and a
       // Dismissed confirm all unmount the control that had focus.
-      if (wasRenamingCollectionRef.current && !renamingCollection) {
+      if (wasRenamingCollectionRef.current && !isRenamingCollection) {
         collectionTitleButtonRef.current?.focus();
       }
 
-      wasRenamingCollectionRef.current = renamingCollection;
+      wasRenamingCollectionRef.current = isRenamingCollection;
     }, [
       collectionTitleButtonRef,
-      renamingCollection,
+      isRenamingCollection,
       wasRenamingCollectionRef,
     ]);
   },

@@ -369,7 +369,7 @@ const { moveNotesRun, rowRunAt, selectedRunFor, withDisplayOrder } =
           }
 
           if (
-            queueKeyboardReorder({
+            isQueueKeyboardReorder({
               currentNotes,
               direction,
               focusNoteId: target.focusNoteId,
@@ -536,8 +536,8 @@ const { moveNotesRun, rowRunAt, selectedRunFor, withDisplayOrder } =
             cursorIndex = currentNotes.findIndex(
               (note) => note.id === cursorId,
             ),
-            cursorInRun = cursorIndex >= run.start && cursorIndex <= run.end;
-          if (cursorInRun) {
+            isCursorInRun = cursorIndex >= run.start && cursorIndex <= run.end;
+          if (isCursorInRun) {
             return cursorId;
           }
           return currentNotes[run.start].id;
@@ -565,7 +565,7 @@ const { moveNotesRun, rowRunAt, selectedRunFor, withDisplayOrder } =
           }
           return resolveUnselectedKeyboardRun(currentNotes);
         },
-        queueKeyboardReorder = function queueKeyboardReorder({
+        isQueueKeyboardReorder = function isQueueKeyboardReorder({
           currentNotes,
           direction,
           focusNoteId,

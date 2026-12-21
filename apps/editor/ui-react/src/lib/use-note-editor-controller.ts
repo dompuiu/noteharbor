@@ -121,8 +121,8 @@ const { emptyTableRoute, isCreateRoute, isEditNoteRoute } = tableRouteModule,
     updatedNote: DomainTypes.Note,
     current: DomainTypes.Note[],
   ): DomainTypes.Note[] {
-    const noteExists = current.some((note) => note.id === updatedNote.id);
-    if (noteExists) {
+    const isNoteExists = current.some((note) => note.id === updatedNote.id);
+    if (isNoteExists) {
       return current.map((note) => {
         if (note.id === updatedNote.id) {
           return updatedNote;
@@ -197,7 +197,7 @@ const { emptyTableRoute, isCreateRoute, isEditNoteRoute } = tableRouteModule,
     context.deferredRowFocusNoteIdRef.current = updatedNote.id;
     context.navigateToTableRoute(emptyTableRoute(), { replace: true });
   },
-  blurFocusedEditorField = function blurFocusedEditorField(
+  doesBlurFocusedEditorField = function doesBlurFocusedEditorField(
     activeElement: Element | null,
     overlay: HTMLElement | null,
   ): boolean {
@@ -228,7 +228,10 @@ const { emptyTableRoute, isCreateRoute, isEditNoteRoute } = tableRouteModule,
       return;
     }
     if (
-      blurFocusedEditorField(activeElement, context.editorOverlayRef.current)
+      doesBlurFocusedEditorField(
+        activeElement,
+        context.editorOverlayRef.current,
+      )
     ) {
       return;
     }
@@ -338,13 +341,13 @@ const { emptyTableRoute, isCreateRoute, isEditNoteRoute } = tableRouteModule,
       closeEditorRef = useRef<(() => void) | undefined>(undefined);
     {
       const handleEditorDirtyChange = function handleEditorDirtyChange(
-          dirty: boolean,
+          isDirty: boolean,
         ) {
-          editorDirtyRef.current = dirty;
+          editorDirtyRef.current = isDirty;
         },
         handleEditorImagePreviewChange =
-          function handleEditorImagePreviewChange(open: boolean) {
-            editorImagePreviewOpenRef.current = open;
+          function handleEditorImagePreviewChange(isOpen: boolean) {
+            editorImagePreviewOpenRef.current = isOpen;
           },
         openEditor = function openEditor(noteId: number) {
           setActionError("");

@@ -186,13 +186,13 @@ const FIRST_NOTE_ID = 10,
     result: ReturnType<typeof setup>["result"],
     outcome: JumpOutcome,
   ) {
-    let moved = false;
+    let isMoved = false;
 
     act(() => {
-      moved = result.current.route.jumpPreview(outcome.edge, outcome.notes);
+      isMoved = result.current.route.jumpPreview(outcome.edge, outcome.notes);
     });
 
-    expect(moved).toBe(outcome.expectedMoved);
+    expect(isMoved).toBe(outcome.expectedMoved);
 
     if (outcome.expectedHash) {
       expect(result.current.location.hash).toBe(outcome.expectedHash);
@@ -377,12 +377,12 @@ describe("useAllNotesRoute slideshow and previews", () => {
 
     act(() => result.current.route.movePreview(1, notes));
     act(() => result.current.route.jumpToPreview(1, notes));
-    let moved = true;
+    let isMoved = true;
     act(() => {
-      moved = result.current.route.jumpPreview("start", notes);
+      isMoved = result.current.route.jumpPreview("start", notes);
     });
 
-    expect(moved).toBe(false);
+    expect(isMoved).toBe(false);
     expect(result.current.location.hash).toBe("");
   });
 
@@ -413,12 +413,12 @@ describe("useAllNotesRoute slideshow and previews", () => {
       previewKinds: ["front", "back"],
     });
 
-    let moved = false;
+    let isMoved = false;
     act(() => {
-      moved = result.current.route.jumpPreview("start", notes);
+      isMoved = result.current.route.jumpPreview("start", notes);
     });
 
-    expect(moved).toBe(true);
+    expect(isMoved).toBe(true);
     expect(result.current.location.hash).toBe("#slideshow/10/preview/front");
 
     expectJumpPreviewAfterOpen(

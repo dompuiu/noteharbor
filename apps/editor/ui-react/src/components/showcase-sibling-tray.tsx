@@ -80,8 +80,10 @@ const { collectionName, noteLabel } = showcaseTrayNoteCardModule,
       .filter(Boolean)
       .join(" · ");
   },
-  replaceButtonLabel = function replaceButtonLabel(replacing: boolean): string {
-    if (replacing) {
+  replaceButtonLabel = function replaceButtonLabel(
+    isReplacing: boolean,
+  ): string {
+    if (isReplacing) {
       return "Replacing…";
     }
 

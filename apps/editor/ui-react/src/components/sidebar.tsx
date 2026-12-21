@@ -73,33 +73,33 @@ const { ItemIcon } = sidebarIconModule,
   { useShowcases } = showcasesModule,
   { useToastHost } = toastModule,
   sidebarDockClassName = function sidebarDockClassName(
-    pinned: boolean,
-    open: boolean,
+    isPinned: boolean,
+    isOpen: boolean,
   ): string {
     const classes = ["sidebar-dock"];
-    if (pinned) {
+    if (isPinned) {
       classes.push("sidebar-dock--pinned");
     }
-    if (open) {
+    if (isOpen) {
       classes.push("sidebar-dock--open");
     }
     return classes.join(" ");
   },
   sidebarPinClassName = function sidebarPinClassName(
-    pinned: boolean,
-    cursorOnPin: boolean,
+    isPinned: boolean,
+    isCursorOnPin: boolean,
   ): string {
     let className = "sidebar-pin";
-    if (pinned) {
+    if (isPinned) {
       className += " sidebar-pin--active";
     }
-    if (cursorOnPin) {
+    if (isCursorOnPin) {
       className += " sidebar-pin--cursor";
     }
     return className;
   },
-  sidebarPinTitle = function sidebarPinTitle(pinned: boolean): string {
-    if (pinned) {
+  sidebarPinTitle = function sidebarPinTitle(isPinned: boolean): string {
+    if (isPinned) {
       return "Unpin sidebar";
     }
     return "Pin sidebar";
@@ -292,10 +292,10 @@ const { ItemIcon } = sidebarIconModule,
               next = document.activeElement;
             }
 
-            const focusLeft =
+            const isFocusLeft =
               !(next instanceof Node) || !event.currentTarget.contains(next);
 
-            if (cursorIndex != undefined && focusLeft) {
+            if (cursorIndex != undefined && isFocusLeft) {
               setCursorIndex(undefined);
             }
           }}

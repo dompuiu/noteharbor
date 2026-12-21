@@ -74,7 +74,7 @@ const { getNotes, getTags } = apiModule,
             nextCollectionId: number;
             requestId: number;
             setDestinationNotesError: (message: string) => void;
-            setDestinationNotesLoading: (loading: boolean) => void;
+            setDestinationNotesLoading: (isLoading: boolean) => void;
             setDestinationNotesOverride: (
               notes: DomainTypes.Note[] | undefined,
             ) => void;
@@ -141,7 +141,7 @@ const { getNotes, getTags } = apiModule,
         positionNeedsReference = needsPositionReference(positionMode),
         positionInvalid =
           positionNeedsReference && positionReferenceId == undefined,
-        movingToDifferentCollection =
+        isMovingToDifferentCollection =
           !isCreateMode && destinationCollectionId !== selectedCollectionId,
         targetCollectionId = destinationCollectionId ?? selectedCollectionId,
         hasTargetCollection = isCollectionId(targetCollectionId),
@@ -163,7 +163,7 @@ const { getNotes, getTags } = apiModule,
         otherNotes = positionSourceNotes.filter(
           (note) => note.id !== Number(noteId),
         ),
-        destinationDiffers = targetCollectionId !== selectedCollectionId,
+        isDestinationDiffers = targetCollectionId !== selectedCollectionId,
         handleDestinationCollectionChange =
           function handleDestinationCollectionChange(
             rawCollectionId: string | number,
@@ -229,13 +229,13 @@ const { getNotes, getTags } = apiModule,
       return {
         captionCollection,
         destinationCollectionId,
-        destinationDiffers,
+        destinationDiffers: isDestinationDiffers,
         destinationNotesError,
         destinationNotesLoading,
         handleDestinationCollectionChange,
         handlePositionModeChange,
         hasTargetCollection,
-        movingToDifferentCollection,
+        movingToDifferentCollection: isMovingToDifferentCollection,
         otherNotes,
         positionInvalid,
         positionMode,
@@ -276,7 +276,7 @@ const { getNotes, getTags } = apiModule,
       initialPositionMode: PositionMode;
       isCreateMode: boolean;
       setDestinationNotesError: (message: string) => void;
-      setDestinationNotesLoading: (loading: boolean) => void;
+      setDestinationNotesLoading: (isLoading: boolean) => void;
       setDestinationNotesOverride: (
         notes: DomainTypes.Note[] | undefined,
       ) => void;

@@ -12,9 +12,9 @@ const { loadSidebarPinned, saveSidebarPinned } = sidebarPinModule,
       // Collector put it. The write stays out of the state updater so a double
       // Invoke cannot toggle twice.
       togglePinned = function togglePinned() {
-        const next = !pinned;
-        setPinned(next);
-        saveSidebarPinned(next);
+        const isNext = !pinned;
+        setPinned(isNext);
+        saveSidebarPinned(isNext);
       };
 
     return { pinned, togglePinned };

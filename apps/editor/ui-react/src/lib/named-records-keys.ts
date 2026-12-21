@@ -20,7 +20,7 @@ interface NamedRecordsKeyContext<T extends NamedRecord> {
 // Editable fields keep their own keys, and the sidebar owns its keys while it
 // Holds focus.
 const { isEditableElement } = editableElementModule,
-  ownsKeyTarget = function ownsKeyTarget(event: KeyboardEvent): boolean {
+  doesOwnKeyTarget = function doesOwnKeyTarget(event: KeyboardEvent): boolean {
     return (
       isEditableElement(event.target) ||
       (event.target instanceof Element &&
@@ -35,7 +35,7 @@ const { isEditableElement } = editableElementModule,
     }
     return context.rowFor(context.focusedId);
   },
-  rowOwnsFocus = function rowOwnsFocus<T extends NamedRecord>(
+  doesRowOwnFocus = function doesRowOwnFocus<T extends NamedRecord>(
     context: NamedRecordsKeyContext<T>,
   ): boolean {
     const row = focusedRow(context);
@@ -43,7 +43,7 @@ const { isEditableElement } = editableElementModule,
   },
   // Row focus only moves for the plain keys: a held Shift rests the cursor
   // Where it is, matching the banknote table.
-  handleVerticalKey = function handleVerticalKey<T extends NamedRecord>(
+  doesHandleVerticalKey = function doesHandleVerticalKey<T extends NamedRecord>(
     event: KeyboardEvent,
     context: NamedRecordsKeyContext<T>,
   ): boolean {
@@ -63,7 +63,7 @@ const { isEditableElement } = editableElementModule,
 
     return false;
   },
-  handlePageKey = function handlePageKey<T extends NamedRecord>(
+  doesHandlePageKey = function doesHandlePageKey<T extends NamedRecord>(
     event: KeyboardEvent,
     context: NamedRecordsKeyContext<T>,
   ): boolean {
@@ -79,7 +79,7 @@ const { isEditableElement } = editableElementModule,
 
     return false;
   },
-  handleEdgeKey = function handleEdgeKey<T extends NamedRecord>(
+  doesHandleEdgeKey = function doesHandleEdgeKey<T extends NamedRecord>(
     event: KeyboardEvent,
     context: NamedRecordsKeyContext<T>,
   ): boolean {
@@ -108,7 +108,7 @@ const { isEditableElement } = editableElementModule,
   },
   // Escape parks the cursor on the table anchor and hands focus back, so the
   // Page can pick the keys up again.
-  handleEscapeKey = function handleEscapeKey<T extends NamedRecord>(
+  doesHandleEscapeKey = function doesHandleEscapeKey<T extends NamedRecord>(
     event: KeyboardEvent,
     context: NamedRecordsKeyContext<T>,
   ): boolean {
@@ -126,7 +126,7 @@ const { isEditableElement } = editableElementModule,
     context.clearCursor();
     return true;
   },
-  handleAddKey = function handleAddKey<T extends NamedRecord>(
+  doesHandleAddKey = function doesHandleAddKey<T extends NamedRecord>(
     event: KeyboardEvent,
     context: NamedRecordsKeyContext<T>,
   ): boolean {
@@ -150,15 +150,14 @@ const { isEditableElement } = editableElementModule,
       context.onDelete(record);
     }
   },
-  handleRowActionKey = function handleRowActionKey<T extends NamedRecord>(
-    event: KeyboardEvent,
-    context: NamedRecordsKeyContext<T>,
-  ): boolean {
+  doesHandleRowActionKey = function doesHandleRowActionKey<
+    T extends NamedRecord,
+  >(event: KeyboardEvent, context: NamedRecordsKeyContext<T>): boolean {
     if (event.key !== "e" && event.key !== "d") {
       return false;
     }
 
-    if (!rowOwnsFocus(context)) {
+    if (!doesRowOwnFocus(context)) {
       return false;
     }
 
@@ -188,20 +187,20 @@ const { isEditableElement } = editableElementModule,
       event.metaKey ||
       event.ctrlKey ||
       event.altKey ||
-      ownsKeyTarget(event)
+      doesOwnKeyTarget(event)
     ) {
       return;
     }
 
-    const handled =
-      handleVerticalKey(event, context) ||
-      handlePageKey(event, context) ||
-      handleEdgeKey(event, context) ||
-      handleEscapeKey(event, context) ||
-      handleAddKey(event, context) ||
-      handleRowActionKey(event, context);
+    const isHandled =
+      doesHandleVerticalKey(event, context) ||
+      doesHandlePageKey(event, context) ||
+      doesHandleEdgeKey(event, context) ||
+      doesHandleEscapeKey(event, context) ||
+      doesHandleAddKey(event, context) ||
+      doesHandleRowActionKey(event, context);
 
-    if (handled) {
+    if (isHandled) {
       event.preventDefault();
     }
   };

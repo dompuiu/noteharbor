@@ -12,20 +12,20 @@ interface TagSuggestionsToggleProps {
 }
 
 const resolveAriaControls = function resolveAriaControls(
-    expanded: boolean,
+    isExpanded: boolean,
     controlsId: string,
   ): string | undefined {
-    if (expanded) {
+    if (isExpanded) {
       return controlsId;
     }
     return undefined;
   },
   resolveToggleClassName = function resolveToggleClassName(
-    expanded: boolean,
+    isExpanded: boolean,
     className: string,
   ): string {
     let openClass, extraClass;
-    if (expanded) {
+    if (isExpanded) {
       openClass = " is-open";
     } else {
       openClass = "";

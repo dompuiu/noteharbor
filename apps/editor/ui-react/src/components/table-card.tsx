@@ -27,9 +27,9 @@ const tableShellClassName = function tableShellClassName(
     return "";
   },
   tableRailClassName = function tableRailClassName(
-    chipsOwnLine: boolean,
+    isChipsOwnLine: boolean,
   ): string {
-    if (chipsOwnLine) {
+    if (isChipsOwnLine) {
       return " table-rail--chips-own-line";
     }
     return "";

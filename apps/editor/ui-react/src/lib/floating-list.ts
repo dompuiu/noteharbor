@@ -30,10 +30,10 @@ const LIST_GAP = 4,
       spaceBelow = window.innerHeight - bottom - LIST_GAP - VIEWPORT_MARGIN,
       spaceAbove = top - LIST_GAP - VIEWPORT_MARGIN,
       desired = Math.min(contentHeight, FLOATING_LIST_MAX_HEIGHT),
-      openUp = spaceBelow < desired && spaceAbove > spaceBelow;
+      isOpenUp = spaceBelow < desired && spaceAbove > spaceBelow;
     let value;
 
-    if (openUp) {
+    if (isOpenUp) {
       value = spaceAbove;
     } else {
       value = spaceBelow;
@@ -48,7 +48,7 @@ const LIST_GAP = 4,
           ),
         );
 
-      if (openUp) {
+      if (isOpenUp) {
         return {
           bottom: window.innerHeight - top + LIST_GAP,
           left,

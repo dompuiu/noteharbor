@@ -37,9 +37,9 @@ const {
   PAN_OVERFLOW_FRACTION = 0.05,
   measureBoxRect = function measureBoxRect(
     image: HTMLImageElement,
-    zoomedNow: boolean,
+    isZoomedNow: boolean,
   ): DOMRect {
-    if (!zoomedNow) {
+    if (!isZoomedNow) {
       return image.getBoundingClientRect();
     }
     const inlineStyle = image.getAttribute("style") || "";
@@ -65,7 +65,7 @@ const {
     overlayRef,
   }: {
     imageWrap: HTMLDivElement;
-    measurePlate: (includeImage: boolean) => void;
+    measurePlate: (isIncludeImage: boolean) => void;
     overlayRef: RefObject<HTMLElement | null>;
   }): (() => void) | undefined {
     if (typeof ResizeObserver === "undefined") {
@@ -81,13 +81,13 @@ const {
     }
     return () => resizeObserver.disconnect();
   },
-  markSrcMeasured = function markSrcMeasured(
+  doesMarkSrcMeasured = function doesMarkSrcMeasured(
     lastMeasuredSrcRef: { current: string | undefined },
     displayedSrc: string,
   ): boolean {
-    const includeImage = lastMeasuredSrcRef.current !== displayedSrc;
+    const isIncludeImage = lastMeasuredSrcRef.current !== displayedSrc;
     lastMeasuredSrcRef.current = displayedSrc;
-    return includeImage;
+    return isIncludeImage;
   },
   useWheelZoom = function useWheelZoom({
     anchorInViewport,
@@ -144,7 +144,7 @@ const {
   }: {
     dragRef: { current: unknown };
     noteKey: number;
-    setIsDragging: (value: boolean) => void;
+    setIsDragging: (isValue: boolean) => void;
     setOffset: (value: Offset) => void;
     setZoomScale: (value: number) => void;
   }) {
@@ -173,9 +173,9 @@ const {
     overlayRef: RefObject<HTMLElement | null>;
   }) {
     const lastMeasuredSrcRef = useRef<string | undefined>(undefined),
-      measurePlate = useEffectEvent((includeImage: boolean) => {
+      measurePlate = useEffectEvent((isIncludeImage: boolean) => {
         measureViewport();
-        if (includeImage) {
+        if (isIncludeImage) {
           measureImage();
         }
       });
@@ -198,8 +198,11 @@ const {
       }
 
       {
-        const includeImage = markSrcMeasured(lastMeasuredSrcRef, displayedSrc);
-        measurePlate(includeImage);
+        const isIncludeImage = doesMarkSrcMeasured(
+          lastMeasuredSrcRef,
+          displayedSrc,
+        );
+        measurePlate(isIncludeImage);
         return observePlateResize({ imageWrap, measurePlate, overlayRef });
       }
     }, [displayedSrc, imageWrapRef, overlayRef]);
@@ -275,8 +278,8 @@ const {
         image: HTMLImageElement,
         natural: Size,
       ): void {
-        const zoomedNow = zoomScaleRef.current > 0,
-          imageRect = measureBoxRect(image, zoomedNow);
+        const isZoomedNow = zoomScaleRef.current > 0,
+          imageRect = measureBoxRect(image, isZoomedNow);
 
         if (!imageRect.width || !imageRect.height) {
           return;
@@ -293,7 +296,7 @@ const {
           // So clamp the retained scale up to this face's fit rather than dropping
           // The zoom: the front/back switch keeps it.
           if (
-            zoomedNow &&
+            isZoomedNow &&
             faceFitScale > 0 &&
             zoomScaleRef.current < faceFitScale - ZOOM_EPSILON
           ) {

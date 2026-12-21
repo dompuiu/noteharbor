@@ -32,7 +32,7 @@ interface CollectionPositionFieldsProps {
   onCollectionChange: (collectionId: number) => void;
   onPositionModeChange: (mode: PositionMode) => void;
   onPositionReferenceChange: (id: number | undefined) => void;
-  onShowCollectionAfterChange: (checked: boolean) => void;
+  onShowCollectionAfterChange: (isChecked: boolean) => void;
   positionError?: string;
   positionLoading?: boolean;
   positionMode: PositionMode;
@@ -60,10 +60,10 @@ interface PositionFieldsContentOptions {
 
 const { needsPositionReference } = noteFormModule,
   positionOptionsFor = function positionOptionsFor(
-    showKeepPosition: boolean,
+    isShowKeepPosition: boolean,
   ): SelectFieldOption[] {
     const keepOptions: SelectFieldOption[] = [];
-    if (showKeepPosition) {
+    if (isShowKeepPosition) {
       keepOptions.push({ label: "Keep current position", value: "keep" });
     }
     return [
@@ -174,7 +174,7 @@ const { needsPositionReference } = noteFormModule,
       hasCollection =
         selectedCollectionId != undefined &&
         String(selectedCollectionId) !== "",
-      choosingDifferentCollection =
+      isChoosingDifferentCollection =
         hasCollection && selectedCollectionId !== currentCollectionId,
       positionNeedsReference = needsPositionReference(positionMode),
       collectionOptions: SelectFieldOption[] = collections.map(
@@ -219,7 +219,7 @@ const { needsPositionReference } = noteFormModule,
         <label className="field-checkbox full-span" htmlFor={checkboxId}>
           <input
             checked={showCollectionAfter}
-            disabled={!choosingDifferentCollection}
+            disabled={!isChoosingDifferentCollection}
             id={checkboxId}
             onChange={(event: ReactChangeEvent<HTMLInputElement>) =>
               onShowCollectionAfterChange(event.target.checked)

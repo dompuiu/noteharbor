@@ -43,10 +43,10 @@ const { isCatalogEntry, isNoteNode, nodeCatalogState, showcaseNodeLabel } =
     return node.node_type === "grouping";
   },
   optionalAction = function optionalAction(
-    enabled: boolean,
+    isEnabled: boolean,
     action: () => void,
   ): (() => void) | undefined {
-    if (!enabled) {
+    if (!isEnabled) {
       return;
     }
     return action;

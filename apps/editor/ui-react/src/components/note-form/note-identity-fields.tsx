@@ -18,20 +18,20 @@ const { NOTE_FIELD_LABELS, NOTE_TEXT_FIELD_NAMES, fieldInputId } =
     }
     return " scrape-result--idle";
   },
-  scrapeAriaLabel = function scrapeAriaLabel(scraping: boolean): string {
-    if (scraping) {
+  scrapeAriaLabel = function scrapeAriaLabel(isScraping: boolean): string {
+    if (isScraping) {
       return "Scraping grading page…";
     }
     return "Scrape grading page";
   },
-  scrapeButtonIcon = function scrapeButtonIcon(scraping: boolean) {
-    if (scraping) {
+  scrapeButtonIcon = function scrapeButtonIcon(isScraping: boolean) {
+    if (isScraping) {
       return <span aria-hidden="true" className="scrape-spinner" />;
     }
     return <span aria-hidden="true">✦</span>;
   },
-  scrapeButtonLabel = function scrapeButtonLabel(scraping: boolean): string {
-    if (scraping) {
+  scrapeButtonLabel = function scrapeButtonLabel(isScraping: boolean): string {
+    if (isScraping) {
       return "Scraping…";
     }
     return "Scrape page";

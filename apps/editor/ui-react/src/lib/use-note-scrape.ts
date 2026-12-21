@@ -71,20 +71,21 @@ const { isCdpUnreachableError, planScrapeResult } = noteScrapeModule,
 
     return selectedUpdates;
   },
-  waitForLaunchedScrapeBrowser = async function waitForLaunchedScrapeBrowser(
-    options: ScrapeBrowserOpenOptions,
-  ): Promise<boolean> {
-    const becameAvailable = await options.pollForScrapeBrowserAvailability();
+  doesWaitForLaunchedScrapeBrowser =
+    async function doesWaitForLaunchedScrapeBrowser(
+      options: ScrapeBrowserOpenOptions,
+    ): Promise<boolean> {
+      const becameAvailable = await options.pollForScrapeBrowserAvailability();
 
-    if (!becameAvailable) {
-      options.showScrapeToast(
-        "Chrome opened, but remote debugging on port 9222 is not ready yet.",
-      );
-    }
+      if (!becameAvailable) {
+        options.showScrapeToast(
+          "Chrome opened, but remote debugging on port 9222 is not ready yet.",
+        );
+      }
 
-    return becameAvailable;
-  },
-  applyScrapeBrowserStatus = async function applyScrapeBrowserStatus(
+      return becameAvailable;
+    },
+  doesApplyScrapeBrowserStatus = async function doesApplyScrapeBrowserStatus(
     options: ScrapeBrowserOpenOptions,
     status: ScrapeBrowserStatusLike | undefined,
   ): Promise<boolean> {
@@ -100,15 +101,15 @@ const { isCdpUnreachableError, planScrapeResult } = noteScrapeModule,
       return true;
     }
 
-    return waitForLaunchedScrapeBrowser(options);
+    return doesWaitForLaunchedScrapeBrowser(options);
   },
-  launchScrapeBrowser = async function launchScrapeBrowser(
+  doesLaunchScrapeBrowser = async function doesLaunchScrapeBrowser(
     options: ScrapeBrowserOpenOptions,
   ): Promise<boolean> {
     try {
       const status = await options.desktopBridge.openScrapeBrowser?.();
 
-      return await applyScrapeBrowserStatus(options, status);
+      return await doesApplyScrapeBrowserStatus(options, status);
     } catch (launchError) {
       options.showScrapeToast(
         errorMessage(launchError) || "Could not open Chrome for scraping.",
@@ -116,7 +117,7 @@ const { isCdpUnreachableError, planScrapeResult } = noteScrapeModule,
       return false;
     }
   },
-  readyScrapeBrowser = async function readyScrapeBrowser(
+  doesReadyScrapeBrowser = async function doesReadyScrapeBrowser(
     options: ScrapeBrowserOpenOptions,
   ): Promise<boolean> {
     if (await options.refreshScrapeBrowserAvailability()) {
@@ -125,7 +126,7 @@ const { isCdpUnreachableError, planScrapeResult } = noteScrapeModule,
 
     options.clearScrapeBrowserPollTimer();
 
-    return launchScrapeBrowser(options);
+    return doesLaunchScrapeBrowser(options);
   },
   autoPopulateErrorToast = function autoPopulateErrorToast(
     error: unknown,
@@ -358,8 +359,8 @@ const { isCdpUnreachableError, planScrapeResult } = noteScrapeModule,
           reportScrapeResult(scrapeResultReason(scrapeProgress.count));
           closeScrapeConflictOverlay();
         },
-      refreshScrapeBrowserAvailability =
-        async function refreshScrapeBrowserAvailability(): Promise<boolean> {
+      doesRefreshScrapeBrowserAvailability =
+        async function doesRefreshScrapeBrowserAvailability(): Promise<boolean> {
           if (!desktopBridge) {
             // Web build: there is no launchable browser to wait for, so scraping
             // Proceeds against whatever CDP endpoint the server is pointed at.
@@ -385,11 +386,11 @@ const { isCdpUnreachableError, planScrapeResult } = noteScrapeModule,
           clearTimeout(scrapeBrowserPollTimer.current);
           scrapeBrowserPollTimer.current = undefined;
         },
-      pollForScrapeBrowserAvailability =
-        async function pollForScrapeBrowserAvailability(
+      doesPollForScrapeBrowserAvailability =
+        async function doesPollForScrapeBrowserAvailability(
           startedAt: number = Date.now(),
         ): Promise<boolean> {
-          if (await refreshScrapeBrowserAvailability()) {
+          if (await doesRefreshScrapeBrowserAvailability()) {
             return true;
           }
 
@@ -404,10 +405,10 @@ const { isCdpUnreachableError, planScrapeResult } = noteScrapeModule,
             );
           });
 
-          return pollForScrapeBrowserAvailability(startedAt);
+          return doesPollForScrapeBrowserAvailability(startedAt);
         },
-      ensureScrapeBrowserReady =
-        async function ensureScrapeBrowserReady(): Promise<boolean> {
+      doesEnsureScrapeBrowserReady =
+        async function doesEnsureScrapeBrowserReady(): Promise<boolean> {
           if (!hasDesktopScrapeLauncher) {
             return true;
           }
@@ -430,14 +431,18 @@ const { isCdpUnreachableError, planScrapeResult } = noteScrapeModule,
           const browserOptions: ScrapeBrowserOpenOptions = {
               clearScrapeBrowserPollTimer,
               desktopBridge,
-              pollForScrapeBrowserAvailability,
-              refreshScrapeBrowserAvailability,
+              pollForScrapeBrowserAvailability:
+                doesPollForScrapeBrowserAvailability,
+              refreshScrapeBrowserAvailability:
+                doesRefreshScrapeBrowserAvailability,
               scrapeBrowserAvailable,
               showScrapeToast,
             },
-            readyPromise = readyScrapeBrowser(browserOptions).finally(() => {
-              scrapeBrowserReadyPromise.current = undefined;
-            });
+            readyPromise = doesReadyScrapeBrowser(browserOptions).finally(
+              () => {
+                scrapeBrowserReadyPromise.current = undefined;
+              },
+            );
 
           scrapeBrowserReadyPromise.current = readyPromise;
 
@@ -446,7 +451,7 @@ const { isCdpUnreachableError, planScrapeResult } = noteScrapeModule,
       scrapePage = async function scrapePage(
         url: string,
       ): Promise<ApiTypes.ScrapePreviewResult | undefined> {
-        const browserReady = await ensureScrapeBrowserReady();
+        const browserReady = await doesEnsureScrapeBrowserReady();
 
         if (!browserReady) {
           return;
@@ -461,7 +466,7 @@ const { isCdpUnreachableError, planScrapeResult } = noteScrapeModule,
           // CDP-unreachable error.
           return recoverScrapeError(url, scrapeError, {
             clearScrapeBrowserPollTimer,
-            ensureScrapeBrowserReady,
+            ensureScrapeBrowserReady: doesEnsureScrapeBrowserReady,
             hasDesktopScrapeLauncher,
             scrapeBrowserAvailable,
             scrapeBrowserReadyPromise,
@@ -531,7 +536,7 @@ const { isCdpUnreachableError, planScrapeResult } = noteScrapeModule,
 
     {
       const probeScrapeBrowser = useEffectEvent(() => {
-        void refreshScrapeBrowserAvailability();
+        void doesRefreshScrapeBrowserAvailability();
       });
 
       useEffect(() => {

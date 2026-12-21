@@ -414,9 +414,9 @@ const {
   // At the section level, not here.
   visibleChildNodes = function visibleChildNodes(
     children: DomainTypes.ShowcaseNode[],
-    editMode: boolean,
+    isEditMode: boolean,
   ): DomainTypes.ShowcaseNode[] {
-    if (editMode) {
+    if (isEditMode) {
       return children;
     }
 
@@ -622,7 +622,7 @@ const {
   },
   // Metadata equality ignores surrounding whitespace, the only difference the
   // Form can introduce without meaning a change.
-  sameCatalogEntry = function sameCatalogEntry(
+  isSameCatalogEntry = function isSameCatalogEntry(
     left: Partial<DomainTypes.CatalogEntry> | undefined,
     right: Partial<DomainTypes.CatalogEntry> | undefined,
   ): boolean {
@@ -640,7 +640,7 @@ const {
   setNoteOwned = function setNoteOwned(
     nodes: DomainTypes.ShowcaseNode[] | undefined,
     noteId: number,
-    owned: boolean,
+    isOwned: boolean,
   ): DomainTypes.ShowcaseNode[] {
     const list = nodes ?? [],
       next = list.map((node) => {
@@ -649,13 +649,13 @@ const {
         if (
           node.node_type === "note" &&
           node.note?.id === noteId &&
-          node.note.owned !== owned
+          node.note.owned !== isOwned
         ) {
-          updated = { ...node, note: { ...node.note, owned } };
+          updated = { ...node, note: { ...node.note, owned: isOwned } };
         }
 
         if (node.children.length > 0) {
-          const children = setNoteOwned(node.children, noteId, owned);
+          const children = setNoteOwned(node.children, noteId, isOwned);
 
           if (children !== node.children) {
             updated = { ...updated, children };
@@ -753,7 +753,7 @@ const {
     noteOwnedInTree,
     removeNodeTree,
     reorderNodeTree,
-    sameCatalogEntry,
+    sameCatalogEntry: isSameCatalogEntry,
     setNoteOwned,
     showcaseCountLabel,
     showcaseNodeLabel,

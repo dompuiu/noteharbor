@@ -9,7 +9,7 @@ interface ExportSelectionListProps {
   emptyText: string;
   items: { id: number | string; name: string }[];
   label: string;
-  onToggle: (id: number, checked: boolean) => void;
+  onToggle: (id: number, isChecked: boolean) => void;
   selectedIds: number[];
   help?: string;
 }

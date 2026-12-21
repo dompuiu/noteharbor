@@ -40,7 +40,7 @@ interface StateLabelProps {
   note: DomainTypes.Note | undefined;
   onToggleOwned?: (
     note: DomainTypes.Note | undefined,
-    owned: boolean,
+    isOwned: boolean,
     nodeId: number,
   ) => void;
   state: DomainTypes.OwnershipState;
@@ -55,7 +55,7 @@ interface CardPhotoProps {
   backPath: string | undefined;
   image: CatalogCardImage | undefined;
   label: string;
-  onFlipToggle: (viaPointer: boolean) => void;
+  onFlipToggle: (isViaPointer: boolean) => void;
   showFlip: boolean;
   swapped: boolean;
 }
@@ -115,7 +115,7 @@ interface ShowcaseCatalogCardProps {
   onPresent?: (node: DomainTypes.ShowcaseNode) => void;
   onToggleOwned?: (
     note: DomainTypes.Note | undefined,
-    owned: boolean,
+    isOwned: boolean,
     nodeId: number,
   ) => void;
 }
@@ -199,22 +199,22 @@ const { catalogEntryCaption, isCatalogEntry, nodeCatalogState } =
     }
     return;
   },
-  visibleAlt = function visibleAlt(visible: boolean, alt: string): string {
-    if (visible) {
+  visibleAlt = function visibleAlt(isVisible: boolean, alt: string): string {
+    if (isVisible) {
       return alt;
     }
     return "";
   },
   visibleAriaHidden = function visibleAriaHidden(
-    visible: boolean,
+    isVisible: boolean,
   ): "true" | undefined {
-    if (visible) {
+    if (isVisible) {
       return;
     }
     return "true";
   },
-  visibleFaceClass = function visibleFaceClass(visible: boolean): string {
-    if (visible) {
+  visibleFaceClass = function visibleFaceClass(isVisible: boolean): string {
+    if (isVisible) {
       return " showcase-card-face--visible";
     }
     return "";
@@ -222,13 +222,13 @@ const { catalogEntryCaption, isCatalogEntry, nodeCatalogState } =
   renderCardFace = function renderCardFace(
     src: string,
     alt: string,
-    visible: boolean,
+    isVisible: boolean,
   ) {
     return (
       <img
-        alt={visibleAlt(visible, alt)}
-        aria-hidden={visibleAriaHidden(visible)}
-        className={`showcase-card-face${visibleFaceClass(visible)}`}
+        alt={visibleAlt(isVisible, alt)}
+        aria-hidden={visibleAriaHidden(isVisible)}
+        className={`showcase-card-face${visibleFaceClass(isVisible)}`}
         src={src}
       />
     );
@@ -236,29 +236,29 @@ const { catalogEntryCaption, isCatalogEntry, nodeCatalogState } =
   renderOptionalCardFace = function renderOptionalCardFace(
     src: string | undefined,
     alt: string,
-    visible: boolean,
+    isVisible: boolean,
   ) {
     if (!src) {
       return;
     }
-    return renderCardFace(src, alt, visible);
+    return renderCardFace(src, alt, isVisible);
   },
   resolveBackFaceAlt = function resolveBackFaceAlt(
-    swapped: boolean,
+    isSwapped: boolean,
     label: string,
   ): string {
-    if (swapped) {
+    if (isSwapped) {
       return `${label} (back)`;
     }
     return label;
   },
-  resolveStateLabelCopy = function resolveStateLabelCopy(owned: boolean): {
+  resolveStateLabelCopy = function resolveStateLabelCopy(isOwned: boolean): {
     ariaLabel: string;
     content: string;
     focus: string;
     title: string;
   } {
-    if (owned) {
+    if (isOwned) {
       return {
         ariaLabel: "not owned",
         content: "Owned",
@@ -274,10 +274,10 @@ const { catalogEntryCaption, isCatalogEntry, nodeCatalogState } =
     };
   },
   cardSource = function cardSource(
-    entry: boolean,
+    isEntry: boolean,
     node: DomainTypes.ShowcaseNode,
   ) {
-    if (entry) {
+    if (isEntry) {
       return node.entry;
     }
     return node.note;
@@ -293,10 +293,10 @@ const { catalogEntryCaption, isCatalogEntry, nodeCatalogState } =
     return;
   },
   resolveActivationLabel = function resolveActivationLabel(
-    entry: boolean,
+    isEntry: boolean,
     label: string,
   ): string {
-    if (entry) {
+    if (isEntry) {
       return `Slideshow from ${label}`;
     }
     return label;
@@ -312,7 +312,7 @@ const { catalogEntryCaption, isCatalogEntry, nodeCatalogState } =
       !event.metaKey
     );
   },
-  focusCardMenu = function focusCardMenu(
+  doesFocusCardMenu = function doesFocusCardMenu(
     event: ReactKeyboardEvent<HTMLButtonElement>,
   ): boolean {
     const menu = event.currentTarget.parentElement?.querySelector<HTMLElement>(
@@ -422,18 +422,18 @@ const { catalogEntryCaption, isCatalogEntry, nodeCatalogState } =
     onToggleOwned,
     state,
   }: StateLabelProps) {
-    const owned = state === "owned",
-      { ariaLabel, content, focus, title } = resolveStateLabelCopy(owned);
+    const isOwned = state === "owned",
+      { ariaLabel, content, focus, title } = resolveStateLabelCopy(isOwned);
     return (
       <button
         aria-label={`${label} is ${state}. Mark as ${ariaLabel}`}
         className={`showcase-card-state showcase-card-state--${state} showcase-card-state--footer`}
         data-showcase-focus={focus}
-        onClick={() => onToggleOwned?.(note, !owned, node.id)}
+        onClick={() => onToggleOwned?.(note, !isOwned, node.id)}
         title={title}
         type="button"
       >
-        {Boolean(owned) && <CheckIcon />}
+        {Boolean(isOwned) && <CheckIcon />}
         {content}
       </button>
     );
@@ -461,9 +461,9 @@ const { catalogEntryCaption, isCatalogEntry, nodeCatalogState } =
     swapped,
   }: CardPhotoProps) {
     const frontPath = resolveFrontPath(image),
-      soleBack = image?.type === "back",
+      isSoleBack = image?.type === "back",
       frontVisible = Boolean(frontPath) && !swapped,
-      backVisible = Boolean(backPath) && (swapped || soleBack);
+      backVisible = Boolean(backPath) && (swapped || isSoleBack);
     return (
       <span className="showcase-card-image showcase-catalog-photo">
         {renderOptionalCardFace(frontPath, label, frontVisible)}
@@ -617,14 +617,14 @@ const { catalogEntryCaption, isCatalogEntry, nodeCatalogState } =
         setFocused(false);
         setFlipped(false);
       },
-      handleFlipToggle = function handleFlipToggle(viaPointer: boolean) {
+      handleFlipToggle = function handleFlipToggle(isViaPointer: boolean) {
         if (!hasDistinctBack) {
           return;
         }
 
         setFlipped((current) => !current);
 
-        if (!viaPointer) {
+        if (!isViaPointer) {
           return;
         }
 
@@ -641,7 +641,7 @@ const { catalogEntryCaption, isCatalogEntry, nodeCatalogState } =
 
         // A focused card hands Tab to its actions menu first; the menu then hands
         // It to Show back, so the photo control never precedes Item actions.
-        if (isPlainTabForward(event) && focusCardMenu(event)) {
+        if (isPlainTabForward(event) && doesFocusCardMenu(event)) {
           return;
         }
 

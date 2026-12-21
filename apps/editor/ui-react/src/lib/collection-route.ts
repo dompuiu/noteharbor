@@ -10,7 +10,7 @@ interface CollectionRouteInput {
 
 // The id is invalid, or it names no row once the list has finished loading.
 // A collection that is still loading, or whose list failed, is not missing.
-const collectionRouteNotFound = function collectionRouteNotFound({
+const isCollectionRouteNotFound = function isCollectionRouteNotFound({
   collection,
   collectionId,
   collectionsError,
@@ -28,4 +28,4 @@ const collectionRouteNotFound = function collectionRouteNotFound({
   return !collection && !loadingCollections && !collectionsError;
 };
 
-export default collectionRouteNotFound;
+export default isCollectionRouteNotFound;

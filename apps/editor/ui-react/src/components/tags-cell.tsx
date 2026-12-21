@@ -137,9 +137,9 @@ const { tableTagClass } = tagChipPlanModule,
         ...(popoverRef.current?.querySelectorAll<HTMLButtonElement>("button") ??
           []),
       ],
-      atLast = !event.shiftKey && document.activeElement === buttons.at(-1),
+      isAtLast = !event.shiftKey && document.activeElement === buttons.at(-1),
       atFirst = event.shiftKey && document.activeElement === buttons[0];
-    if (!(atLast || atFirst)) {
+    if (!(isAtLast || atFirst)) {
       return;
     }
 
@@ -150,7 +150,7 @@ const { tableTagClass } = tagChipPlanModule,
   hiddenTagButtons = function hiddenTagButtons(
     hiddenTags: DomainTypes.Tag[],
     onApplyFilter: (tagName: string, options: { replace: boolean }) => void,
-    setIsOpen: (value: boolean) => void,
+    setIsOpen: (isValue: boolean) => void,
   ) {
     return hiddenTags.map((tag) => (
       <button

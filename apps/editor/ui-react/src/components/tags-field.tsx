@@ -207,9 +207,9 @@ const { ariaControlsFor, highlightedClassName, optionRefFor } =
   tagNavList = function tagNavList(
     filtered: string[],
     trimmed: string,
-    showCreate: boolean,
+    isShowCreate: boolean,
   ): string[] {
-    if (showCreate) {
+    if (isShowCreate) {
       return [...filtered, `__create:${trimmed}`];
     }
     return filtered;
@@ -567,7 +567,7 @@ const { ariaControlsFor, highlightedClassName, optionRefFor } =
         optionCount: navList.length,
         setHighlighted,
       }),
-      handleBackspaceKey = function handleBackspaceKey(
+      doesHandleBackspaceKey = function doesHandleBackspaceKey(
         event: ReactKeyboardEvent<HTMLInputElement>,
       ): boolean {
         if (event.key !== "Backspace" || input || value.length === 0) {
@@ -577,7 +577,7 @@ const { ariaControlsFor, highlightedClassName, optionRefFor } =
         removeTag(value.at(-1) ?? "");
         return true;
       },
-      handleArrowDownKey = function handleArrowDownKey(
+      doesHandleArrowDownKey = function doesHandleArrowDownKey(
         event: ReactKeyboardEvent<HTMLInputElement>,
       ): boolean {
         if (
@@ -594,7 +594,7 @@ const { ariaControlsFor, highlightedClassName, optionRefFor } =
         onArrowDown(event);
         return true;
       },
-      handleEscapeKey = function handleEscapeKey(
+      doesHandleEscapeKey = function doesHandleEscapeKey(
         event: ReactKeyboardEvent<HTMLInputElement>,
       ): boolean {
         if (event.key !== "Escape" || !isOpen) {
@@ -606,7 +606,7 @@ const { ariaControlsFor, highlightedClassName, optionRefFor } =
         event.stopPropagation();
         return true;
       },
-      handleDismissedEnterKey = function handleDismissedEnterKey(
+      doesHandleDismissedEnterKey = function doesHandleDismissedEnterKey(
         event: ReactKeyboardEvent<HTMLInputElement>,
       ): boolean {
         if (
@@ -623,7 +623,7 @@ const { ariaControlsFor, highlightedClassName, optionRefFor } =
         pick(navList[highlighted]);
         return true;
       },
-      handleCommitKey = function handleCommitKey(
+      doesHandleCommitKey = function doesHandleCommitKey(
         event: ReactKeyboardEvent<HTMLInputElement>,
       ): boolean {
         if (event.key !== "Enter" && event.key !== ",") {
@@ -633,19 +633,19 @@ const { ariaControlsFor, highlightedClassName, optionRefFor } =
         pick();
         return true;
       },
-      handleTagsEditKey = function handleTagsEditKey(
+      doesHandleTagsEditKey = function doesHandleTagsEditKey(
         event: ReactKeyboardEvent<HTMLInputElement>,
       ): boolean {
-        if (handleBackspaceKey(event)) {
+        if (doesHandleBackspaceKey(event)) {
           return true;
         }
-        if (handleArrowDownKey(event)) {
+        if (doesHandleArrowDownKey(event)) {
           return true;
         }
-        if (handleEscapeKey(event)) {
+        if (doesHandleEscapeKey(event)) {
           return true;
         }
-        if (handleDismissedEnterKey(event)) {
+        if (doesHandleDismissedEnterKey(event)) {
           return true;
         }
         return false;
@@ -653,13 +653,13 @@ const { ariaControlsFor, highlightedClassName, optionRefFor } =
       handleKeyDown = function handleKeyDown(
         event: ReactKeyboardEvent<HTMLInputElement>,
       ) {
-        if (handleTagsEditKey(event)) {
+        if (doesHandleTagsEditKey(event)) {
           return;
         }
         if (navigation.handleKeyDown(event)) {
           return;
         }
-        if (handleCommitKey(event)) {
+        if (doesHandleCommitKey(event)) {
           return;
         }
         // Tab is intentionally not intercepted: it moves focus to the next

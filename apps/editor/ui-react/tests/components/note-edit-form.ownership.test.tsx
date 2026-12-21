@@ -60,7 +60,7 @@ const { createNote, getNote, getNotes, getTags, reorderNotes, updateNote } =
   },
   toggleOwnership = async function toggleOwnership(
     user: ReturnType<typeof userEvent.setup>,
-    assertChecked: boolean,
+    isAssertChecked: boolean,
   ) {
     const toggle = await screen.findByRole("checkbox", {
       name: "I own this note",
@@ -70,7 +70,7 @@ const { createNote, getNote, getNotes, getTags, reorderNotes, updateNote } =
 
     await user.click(toggle);
 
-    if (assertChecked) {
+    if (isAssertChecked) {
       expect(toggle).toBeChecked();
     }
   };

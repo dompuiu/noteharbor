@@ -82,9 +82,9 @@ const { DEFAULT_DESTINATION, SHOWCASE_ROUTES } = routesModule,
     ];
   },
   slideshowTitleFor = function slideshowTitleFor(
-    slideshowReady: boolean,
+    isSlideshowReady: boolean,
   ): string {
-    if (slideshowReady) {
+    if (isSlideshowReady) {
       return "Show the notes you own as a slideshow";
     }
     return "Add an owned note to start a slideshow";
@@ -165,7 +165,7 @@ const { DEFAULT_DESTINATION, SHOWCASE_ROUTES } = routesModule,
         toastHost,
       }),
       { editingNote } = noteEditor,
-      shortcutsEnabled =
+      isShortcutsEnabled =
         !showShortcutsHelp &&
         dialogs.addTarget == undefined &&
         dialogs.replaceNodeId == undefined &&
@@ -178,7 +178,7 @@ const { DEFAULT_DESTINATION, SHOWCASE_ROUTES } = routesModule,
         !preview.previewOpen,
       { focusCardAt } = useShowcaseShortcuts({
         drillDepth: view.urlDrillIds.length,
-        enabled: shortcutsEnabled,
+        enabled: isShortcutsEnabled,
         nodesRef: tree.nodesRef,
         onAddAfter: (parent, node) => dialogs.openAdd(parent, node.id, "notes"),
         onNavigateUp: view.navigateTo,
@@ -256,8 +256,8 @@ const { DEFAULT_DESTINATION, SHOWCASE_ROUTES } = routesModule,
           collections.map((collection) => [collection.id, collection.name]),
         ),
         showcaseNoteIds: number[] = collectShowcaseNoteIds(nodes),
-        slideshowReady = preview.presentationNotes.length > 0,
-        reorderEnabled = !view.filterActive,
+        isSlideshowReady = preview.presentationNotes.length > 0,
+        isReorderEnabled = !view.filterActive,
         gridProps = {
           canDuplicate: dialogs.otherShowcases.length > 0,
           catalogLayout,
@@ -289,7 +289,7 @@ const { DEFAULT_DESTINATION, SHOWCASE_ROUTES } = routesModule,
           onReplaceNote: dialogs.openReplaceFinder,
           onSetCover: actions.handleSetCover,
           photoSize,
-          reorderEnabled,
+          reorderEnabled: isReorderEnabled,
         };
       return (
         <section className="screen-stack showcase-screen" ref={sectionRef}>
@@ -338,8 +338,8 @@ const { DEFAULT_DESTINATION, SHOWCASE_ROUTES } = routesModule,
                 meterAria={view.meterAria}
                 ownedPercent={view.ownedPercent}
                 photoSize={photoSize}
-                slideshowReady={slideshowReady}
-                slideshowTitle={slideshowTitleFor(slideshowReady)}
+                slideshowReady={isSlideshowReady}
+                slideshowTitle={slideshowTitleFor(isSlideshowReady)}
                 onChangeCardFilter={setCardFilter}
                 onChangeCatalogLayout={handleCatalogLayoutChange}
                 onChangePhotoSize={handlePhotoSizeChange}

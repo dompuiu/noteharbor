@@ -16,7 +16,7 @@ const CONNECTION_REASONS = new Set<string>(["server", "database"]),
   },
   // Returns whether the failure was a connection one, so a caller can promote it
   // And skip its own local error in one step.
-  reportConnectionFailure = function reportConnectionFailure(
+  doesReportConnectionFailure = function doesReportConnectionFailure(
     reason: unknown,
   ): boolean {
     if (!isConnectionReason(reason)) {
@@ -34,7 +34,7 @@ const CONNECTION_REASONS = new Set<string>(["server", "database"]),
   },
   connectionModule = {
     isConnectionReason,
-    reportConnectionFailure,
+    reportConnectionFailure: doesReportConnectionFailure,
     subscribeConnectionFailure,
   };
 

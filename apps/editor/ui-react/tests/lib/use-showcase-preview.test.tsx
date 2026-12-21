@@ -95,17 +95,17 @@ const { makeImage, makeNote, makeShowcaseNode } = fixturesModule,
       );
     return { result, section, unmount };
   },
-  previewJumpAttempt = function previewJumpAttempt(
+  doesPreviewJumpAttempt = function doesPreviewJumpAttempt(
     result: ReturnType<typeof setup>["result"],
-    action: (preview: ReturnType<typeof useShowcasePreview>) => boolean,
+    isAction: (preview: ReturnType<typeof useShowcasePreview>) => boolean,
   ): boolean {
-    let moved = false;
+    let isMoved = false;
 
     act(() => {
-      moved = action(result.current.preview);
+      isMoved = isAction(result.current.preview);
     });
 
-    return moved;
+    return isMoved;
   },
   previewPagingStates = function previewPagingStates(
     result: ReturnType<typeof setup>["result"],
@@ -124,37 +124,37 @@ const { makeImage, makeNote, makeShowcaseNode } = fixturesModule,
   previewStartSequence = function previewStartSequence(
     result: ReturnType<typeof setup>["result"],
   ) {
-    const started = previewJumpAttempt(result, (preview) =>
+    const isStarted = doesPreviewJumpAttempt(result, (preview) =>
       preview.startShowcasePreview(),
     );
 
-    expect(started).toBe(true);
+    expect(isStarted).toBe(true);
     expect(result.current.location.search).toBe("?node=5&preview=10%3Afront");
 
     {
-      const startedAgain = previewJumpAttempt(result, (preview) =>
+      const isStartedAgain = doesPreviewJumpAttempt(result, (preview) =>
         preview.startShowcasePreview(),
       );
 
-      expect(startedAgain).toBe(false);
+      expect(isStartedAgain).toBe(false);
     }
   },
   previewEndSequence = function previewEndSequence(
     result: ReturnType<typeof setup>["result"],
   ) {
-    const ended = previewJumpAttempt(result, (preview) =>
+    const isEnded = doesPreviewJumpAttempt(result, (preview) =>
       preview.endShowcasePreview(),
     );
 
-    expect(ended).toBe(true);
+    expect(isEnded).toBe(true);
     expect(result.current.location.search).toBe("?preview=12%3Afront");
 
     {
-      const endedAgain = previewJumpAttempt(result, (preview) =>
+      const isEndedAgain = doesPreviewJumpAttempt(result, (preview) =>
         preview.endShowcasePreview(),
       );
 
-      expect(endedAgain).toBe(false);
+      expect(isEndedAgain).toBe(false);
     }
   },
   presentationStep = function presentationStep(
@@ -211,7 +211,7 @@ describe("useShowcasePreview navigation", () => {
         makeShowcaseNode({
           id: 10,
           node_type: "note",
-          note: buildNodes()[0].children[0].note,
+          note: buildNodes()[0].children.at(0)?.note,
         }),
         "back",
       ),
@@ -228,15 +228,15 @@ describe("useShowcasePreview navigation", () => {
     previewPagingStates(result);
 
     {
-      const moved = previewJumpAttempt(result, (preview) =>
+      const isMoved = doesPreviewJumpAttempt(result, (preview) =>
         preview.jumpShowcasePreview(2),
       );
 
-      expect(moved).toBe(true);
+      expect(isMoved).toBe(true);
       expect(result.current.location.search).toBe("?node=5&preview=10%3Aback");
 
       expect(
-        previewJumpAttempt(result, (preview) =>
+        doesPreviewJumpAttempt(result, (preview) =>
           preview.jumpShowcasePreview(OUT_OF_RANGE_INDEX),
         ),
       ).toBe(false);
@@ -265,12 +265,12 @@ describe("useShowcasePreview navigation", () => {
       result.current.preview.moveShowcasePreview(1);
       result.current.preview.selectShowcaseSide("back");
     });
-    let moved = false;
+    let isMoved = false;
     act(() => {
-      moved = result.current.preview.endShowcasePreview();
+      isMoved = result.current.preview.endShowcasePreview();
     });
 
-    expect(moved).toBe(true);
+    expect(isMoved).toBe(true);
     expect(result.current.location.search).toBe("?preview=12%3Afront");
   });
 
@@ -315,12 +315,12 @@ describe("useShowcasePreview navigation", () => {
 
     const { result } = setup({ initialEntry: "/showcases/1", nodes: [] });
 
-    let moved = true;
+    let isMoved = true;
     act(() => {
-      moved = result.current.preview.endShowcasePreview();
+      isMoved = result.current.preview.endShowcasePreview();
     });
 
-    expect(moved).toBe(false);
+    expect(isMoved).toBe(false);
   });
 });
 

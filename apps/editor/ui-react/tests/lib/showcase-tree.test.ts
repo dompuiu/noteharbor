@@ -121,12 +121,12 @@ const {
   },
   noteLeaf = function noteLeaf(
     id: number,
-    owned: boolean,
+    isOwned: boolean,
   ): DomainTypes.ShowcaseNode {
     return makeShowcaseNode({
       id,
       node_type: "note",
-      note: makeNote({ id: id + NOTE_ID_OFFSET, owned }),
+      note: makeNote({ id: id + NOTE_ID_OFFSET, owned: isOwned }),
     });
   },
   // Category 1 > grouping 2 > shells 20 and 21; shell 22 and owned note leaf 3
@@ -202,7 +202,7 @@ describe("updateNodeTree", () => {
       }));
 
     expect(requireNode(after, SEEN_NOTE_ID).name).toBe("updated");
-    expect(findNodeById(after, NOTE_ID)).toBe(before[0].children[1]);
+    expect(findNodeById(after, NOTE_ID)).toBe(before[0].children.at(1));
     expect(after[1]).toBe(before[1]);
   });
 
@@ -758,10 +758,10 @@ describe("setNoteOwned", () => {
       next = setNoteOwned(tree, NOTE_RECORD_ID, true);
 
     expect(next).not.toBe(tree);
-    expect(next[0].children[1].note).toStrictEqual(
+    expect(next[0].children.at(1)?.note).toStrictEqual(
       makeNote({ id: NOTE_RECORD_ID, owned: true }),
     );
-    expect(next[0].children[0]).toBe(tree[0].children[0]);
+    expect(next[0].children.at(0)).toBe(tree[0].children.at(0));
   });
 
   test("marks a note leaf by the Note's own id", () => {
@@ -770,7 +770,7 @@ describe("setNoteOwned", () => {
     const tree = [category(1, [noteLeaf(NOTE_ID, true)])],
       next = setNoteOwned(tree, NOTE_RECORD_ID, false);
 
-    expect(next[0].children[0].note).toStrictEqual(
+    expect(next[0].children.at(0)?.note).toStrictEqual(
       makeNote({ id: NOTE_RECORD_ID, owned: false }),
     );
   });

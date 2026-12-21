@@ -3,7 +3,7 @@ import { useState } from "react";
 // Bumps a render version whenever the named dependencies change, replacing an
 // Effect that mirrored them into state. Callers push the version into the
 // Dependencies of the measurement effect they want re-run.
-const sameDependencies = function sameDependencies(
+const isSameDependencies = function isSameDependencies(
     left: readonly unknown[],
     right: readonly unknown[],
   ): boolean {
@@ -18,7 +18,7 @@ const sameDependencies = function sameDependencies(
     const [snapshot, setSnapshot] = useState(dependencies),
       [version, setVersion] = useState(0);
 
-    if (!sameDependencies(snapshot, dependencies)) {
+    if (!isSameDependencies(snapshot, dependencies)) {
       setSnapshot(dependencies);
       setVersion((current) => current + 1);
     }

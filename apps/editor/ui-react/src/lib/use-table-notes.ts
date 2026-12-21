@@ -99,7 +99,7 @@ const { errorMessage } = errorsModule,
         return;
       }
 
-      let active = true;
+      let isActive = true;
       // The new collection's list has not landed yet. A route change renders
       // Once with the new id and the previous collection's notes, and a reveal
       // Must not read that stale list as the destination's.
@@ -107,12 +107,12 @@ const { errorMessage } = errorsModule,
 
       getNotes(collectionId)
         .then((notesPayload) => {
-          if (active) {
+          if (isActive) {
             showNotes(notesPayload.notes, collectionId);
           }
         })
         .catch((fetchError) => {
-          if (!active) {
+          if (!isActive) {
             return;
           }
 
@@ -128,13 +128,13 @@ const { errorMessage } = errorsModule,
           setLoadError(errorMessage(error));
         })
         .finally(() => {
-          if (active) {
+          if (isActive) {
             setLoading(false);
           }
         });
 
       return () => {
-        active = false;
+        isActive = false;
       };
     }, [collectionId, loadingCollections, loadAttempt]);
 

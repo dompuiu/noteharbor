@@ -56,11 +56,11 @@ const { CATALOG_ROUTES, NEW_COLLECTION_ID, SHOWCASE_ROUTES } = routesModule,
     sidebarKeysModule,
   { ownsPrintableShortcut } = editableElementModule,
   takeReturnFocus = function takeReturnFocus(
-    restoreFocus: boolean,
+    isRestoreFocus: boolean,
     returnFocusRef: { current: HTMLElement | undefined },
   ): HTMLElement | undefined {
     let returnFocus;
-    if (restoreFocus) {
+    if (isRestoreFocus) {
       returnFocus = returnFocusRef.current;
     } else {
       returnFocus = undefined;
@@ -68,7 +68,7 @@ const { CATALOG_ROUTES, NEW_COLLECTION_ID, SHOWCASE_ROUTES } = routesModule,
     returnFocusRef.current = undefined;
     return returnFocus;
   },
-  restoreReturnFocus = function restoreReturnFocus(
+  doesRestoreReturnFocus = function doesRestoreReturnFocus(
     returnFocus: HTMLElement,
   ): boolean {
     if (returnFocus.isConnected) {
@@ -196,7 +196,7 @@ const { CATALOG_ROUTES, NEW_COLLECTION_ID, SHOWCASE_ROUTES } = routesModule,
     }
     stepCursor(command);
   },
-  handleSidebarArrow = function handleSidebarArrow({
+  doesHandleSidebarArrow = function doesHandleSidebarArrow({
     event,
     handleJump,
     inSidebar,
@@ -282,8 +282,8 @@ const { CATALOG_ROUTES, NEW_COLLECTION_ID, SHOWCASE_ROUTES } = routesModule,
     handleJump,
     navRef,
   }: {
-    handleCursorKey: (event: KeyboardEvent, inSidebar: boolean) => void;
-    handleEscape: (event: KeyboardEvent, inSidebar: boolean) => void;
+    handleCursorKey: (event: KeyboardEvent, isInSidebar: boolean) => void;
+    handleEscape: (event: KeyboardEvent, isInSidebar: boolean) => void;
     handleJump: (direction: number) => boolean;
     navRef: { current: HTMLElement | null };
   }) {
@@ -301,7 +301,7 @@ const { CATALOG_ROUTES, NEW_COLLECTION_ID, SHOWCASE_ROUTES } = routesModule,
         return;
       }
 
-      if (handleSidebarArrow({ event, handleJump, inSidebar })) {
+      if (doesHandleSidebarArrow({ event, handleJump, inSidebar })) {
         return;
       }
 
@@ -354,7 +354,7 @@ const { CATALOG_ROUTES, NEW_COLLECTION_ID, SHOWCASE_ROUTES } = routesModule,
       // Scope says which provider owns the order.
       [draggedRow, setDraggedRow] = useState<RowTarget | undefined>(),
       [dropTarget, setDropTarget] = useState<SidebarDropTarget | undefined>(),
-      dragActive = draggedRow != undefined,
+      isDragActive = draggedRow != undefined,
       // One reorder request at a time: a second request built from the same list
       // Would overwrite the first with a stale order when both land.
       reorderInFlightRef = useRef(false),
@@ -433,7 +433,7 @@ const { CATALOG_ROUTES, NEW_COLLECTION_ID, SHOWCASE_ROUTES } = routesModule,
         }: { restoreFocus?: boolean } = {}): void {
           setCursorIndex(undefined);
           const returnFocus = takeReturnFocus(restoreFocus, returnFocusRef);
-          if (returnFocus && restoreReturnFocus(returnFocus)) {
+          if (returnFocus && doesRestoreReturnFocus(returnFocus)) {
             return;
           }
           focusPageFallback(pageFocusRef);
@@ -515,9 +515,9 @@ const { CATALOG_ROUTES, NEW_COLLECTION_ID, SHOWCASE_ROUTES } = routesModule,
           toast(REORDER_FAILURE_MESSAGE, "danger");
 
           const active = document.activeElement,
-            focusIsSettled = isPageFocus(active, navRef.current);
+            isFocusIsSettled = isPageFocus(active, navRef.current);
 
-          if (!focusIsSettled) {
+          if (!isFocusIsSettled) {
             focusRowAfterMove(scope, rowId);
           }
         },
@@ -587,16 +587,16 @@ const { CATALOG_ROUTES, NEW_COLLECTION_ID, SHOWCASE_ROUTES } = routesModule,
           }
 
           reorderInFlightRef.current = true;
-          let landed: boolean;
+          let isLanded: boolean;
 
           try {
             await reorder(ids);
-            landed = true;
+            isLanded = true;
           } catch {
-            landed = false;
+            isLanded = false;
           }
           reorderInFlightRef.current = false;
-          return landed;
+          return isLanded;
         },
         listFor = function listFor(scope: RowScope): { id: number }[] {
           if (scope === "showcase") {
@@ -729,28 +729,28 @@ const { CATALOG_ROUTES, NEW_COLLECTION_ID, SHOWCASE_ROUTES } = routesModule,
         },
         handleEscape = function handleEscape(
           event: KeyboardEvent,
-          inSidebar: boolean,
+          isInSidebar: boolean,
         ): void {
           // Escape ends a drag even when the pointer started it and focus never
           // Entered the rail. When a keyboard cursor is also open, the same press
           // Closes it and hands focus back to the opener.
-          if (dragActive) {
+          if (isDragActive) {
             event.preventDefault();
             clearDrag();
 
-            if (!inSidebar || cursorIndex == undefined) {
+            if (!isInSidebar || cursorIndex == undefined) {
               return;
             }
           }
 
-          if (!inSidebar) {
+          if (!isInSidebar) {
             return;
           }
 
           event.preventDefault();
           leaveCursor({ restoreFocus: true });
         },
-        handleJump = function handleJump(direction: number): boolean {
+        doesHandleJump = function doesHandleJump(direction: number): boolean {
           // Shift+↑/↓ jumps the focused row to the top or bottom of its group,
           // Beside the 24px Move up/down buttons that step one place at a time.
           // Rows that cannot reorder keep the browser's own shifted-key behavior.
@@ -798,11 +798,11 @@ const { CATALOG_ROUTES, NEW_COLLECTION_ID, SHOWCASE_ROUTES } = routesModule,
         },
         handleCursorKey = function handleCursorKey(
           event: KeyboardEvent,
-          inSidebar: boolean,
+          isInSidebar: boolean,
         ): void {
           const command = sidebarKeyCommand(event, {
             cursorOpen: cursorIndex != undefined,
-            inSidebar,
+            inSidebar: isInSidebar,
           });
 
           if (command === "open") {
@@ -841,7 +841,7 @@ const { CATALOG_ROUTES, NEW_COLLECTION_ID, SHOWCASE_ROUTES } = routesModule,
       useSidebarKeyDown({
         handleCursorKey,
         handleEscape,
-        handleJump,
+        handleJump: doesHandleJump,
         navRef,
       });
 
@@ -859,7 +859,7 @@ const { CATALOG_ROUTES, NEW_COLLECTION_ID, SHOWCASE_ROUTES } = routesModule,
       // And clicked back on the page). A drop or Escape clear it too; hovering out
       // Never does.
       useEffect(() => {
-        if (!dragActive) {
+        if (!isDragActive) {
           return;
         }
 
@@ -881,12 +881,12 @@ const { CATALOG_ROUTES, NEW_COLLECTION_ID, SHOWCASE_ROUTES } = routesModule,
         });
         return () =>
           document.removeEventListener("pointerdown", handlePointerDown, true);
-      }, [dragActive]);
+      }, [isDragActive]);
 
       return {
         clearDrag,
         cursorIndex,
-        dragActive,
+        dragActive: isDragActive,
         draggedRow,
         dropRow,
         dropTarget,

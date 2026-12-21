@@ -328,7 +328,7 @@ const { computeFilterChipBudget, filterChipUnits } = tableFilterChipsModule,
   NotesTableView = function NotesTableView(props: NotesTableViewProps) {
     const { body, showToolbar, table } = props,
       railWidth = table.tableWidth ?? undefined,
-      compactRail = railWidth != undefined && railWidth <= compactRailWidth,
+      isCompactRail = railWidth != undefined && railWidth <= compactRailWidth,
       // The rail's chrome (field, find, controls) belongs to a loaded table; the
       // Loading and failed states put their own body in the card instead.
       railChrome = (showToolbar ?? true) && !body,
@@ -377,7 +377,7 @@ const { computeFilterChipBudget, filterChipUnits } = tableFilterChipsModule,
         extras: TableViewExtras = {
           chipLayout,
           chipUnits,
-          compactRail,
+          compactRail: isCompactRail,
           railChrome,
         };
       return (

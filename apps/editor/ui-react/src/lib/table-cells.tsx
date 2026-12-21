@@ -38,10 +38,10 @@ const highlightPatternCacheLimit = 200,
     return value.replaceAll(/[.*+?^${}()|[\]\\]/g, "\\$&");
   },
   optionalClass = function optionalClass(
-    active: boolean,
+    isActive: boolean,
     className: string,
   ): string | undefined {
-    if (active) {
+    if (isActive) {
       return className;
     }
     return undefined;

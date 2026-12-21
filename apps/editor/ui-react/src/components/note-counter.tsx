@@ -50,7 +50,7 @@ interface NoteCounterEditing {
   handleInputKeyDown: (event: ReactKeyboardEvent<HTMLInputElement>) => void;
   inputRef: RefObject<HTMLInputElement | null>;
   setDraft: (draft: string) => void;
-  setEditing: (editing: boolean) => void;
+  setEditing: (isEditing: boolean) => void;
 }
 
 interface SpinbuttonProps {
@@ -77,7 +77,7 @@ interface NoteCounterContentOptions {
   inputRef: RefObject<HTMLInputElement | null>;
   jumpLabel: string;
   setDraft: (draft: string) => void;
-  setEditing: (editing: boolean) => void;
+  setEditing: (isEditing: boolean) => void;
 }
 
 const clampPosition = function clampPosition(
@@ -91,10 +91,10 @@ const clampPosition = function clampPosition(
     return Math.min(Math.max(value, 1), total);
   },
   formatCurrentPosition = function formatCurrentPosition(
-    addMode: boolean,
+    isAddMode: boolean,
     position: number | undefined,
   ): string {
-    if (addMode) {
+    if (isAddMode) {
       return "?";
     }
     if (position == undefined) {
@@ -122,9 +122,9 @@ const clampPosition = function clampPosition(
     const [editing, setEditing] = useState(false),
       [draft, setDraft] = useState(""),
       inputRef = useRef<HTMLInputElement>(null),
-      editable = typeof onJump === "function" && total > 0,
+      isEditable = typeof onJump === "function" && total > 0,
       beginEdit = function beginEdit() {
-        if (!editable || editing) {
+        if (!isEditable || editing) {
           return;
         }
 
@@ -175,7 +175,7 @@ const clampPosition = function clampPosition(
       beginEdit,
       currentPosition: formatCurrentPosition(addMode, position),
       draft,
-      editable,
+      editable: isEditable,
       editing,
       handleInputKeyDown,
       inputRef,
@@ -185,24 +185,24 @@ const clampPosition = function clampPosition(
   },
   noteCounterRootClassName = function noteCounterRootClassName(
     variant: "light" | "dark",
-    addMode: boolean,
+    isAddMode: boolean,
   ): string {
     if (variant === "dark") {
       return "counter-pill note-counter note-counter--dark";
     }
-    if (addMode) {
+    if (isAddMode) {
       return "note-nav-group note-counter note-counter--add";
     }
     return "note-nav-group note-counter";
   },
   noteCounterValueClassName = function noteCounterValueClassName(
     variant: "light" | "dark",
-    addMode: boolean,
+    isAddMode: boolean,
   ): string {
     return [
       variant === "light" && "note-nav-counter",
       "note-counter-value",
-      addMode && "note-counter-value--add",
+      isAddMode && "note-counter-value--add",
     ]
       .filter(Boolean)
       .join(" ");

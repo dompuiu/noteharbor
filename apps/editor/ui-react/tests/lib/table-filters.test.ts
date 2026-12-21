@@ -35,9 +35,9 @@ const {
   chip = function chip(
     field: DomainTypes.FilterField,
     value: string,
-    negated = false,
+    isNegated = false,
   ): DomainTypes.FilterCondition {
-    return makeCondition(field, value, negated);
+    return makeCondition(field, value, isNegated);
   },
   identities = function identities(
     conditions: readonly DomainTypes.FilterCondition[],

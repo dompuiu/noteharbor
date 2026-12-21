@@ -101,9 +101,9 @@ const {
       noteEditorOverlayRef = useRef<HTMLElement | null>(null),
       noteEditorDirtyRef = useRef(false),
       handleNoteEditorDirtyChange = function handleNoteEditorDirtyChange(
-        dirty: boolean,
+        isDirty: boolean,
       ) {
-        noteEditorDirtyRef.current = dirty;
+        noteEditorDirtyRef.current = isDirty;
       },
       editingNoteId = parseNoteEditorHash(location.hash),
       editingNote = resolveEditingNote(editingNoteId, nodes),
@@ -158,8 +158,8 @@ const {
           cancelLabel: "Keep editing",
           confirmLabel: "Discard",
           title: "Discard changes?",
-        }).then((confirmed: boolean) => {
-          if (confirmed) {
+        }).then((isConfirmed: boolean) => {
+          if (isConfirmed) {
             action();
           }
         });

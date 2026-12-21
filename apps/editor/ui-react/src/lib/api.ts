@@ -635,14 +635,14 @@ const HTTP_OK = 200,
   updateNotesOwned = async function updateNotesOwned(
     collectionId: number,
     noteIds: number[],
-    owned: boolean,
+    isOwned: boolean,
   ): Promise<ApiTypes.NotesPayload> {
     const response = await request(
       `/api/collections/${collectionId}/notes/ownership`,
       {
         body: JSON.stringify({
           note_ids: noteIds,
-          owned,
+          owned: isOwned,
         }),
         headers,
         method: "POST",

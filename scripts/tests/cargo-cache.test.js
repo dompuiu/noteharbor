@@ -126,7 +126,7 @@ const functions = {
     resolveSccacheBinary,
     resolveSccacheDir,
     resolveTargetDir,
-    sccacheAvailable,
+    isSccacheAvailable,
     sccacheEnv,
   } = cargoCache,
   { join, resolve } = nodePath,
@@ -299,7 +299,7 @@ describe("cargo cache", () => {
 
     const { calls, spawn } = fakeSpawn();
 
-    expect(sccacheAvailable({}, spawn)).toBe(true);
+    expect(isSccacheAvailable({}, spawn)).toBe(true);
     expect(calls).toHaveLength(1);
     expect(calls[0].command).toBe("sccache");
     expect(calls[0].args).toStrictEqual(["--version"]);
@@ -310,7 +310,7 @@ describe("cargo cache", () => {
 
     const { spawn } = fakeSpawn({ status: 0, stdout: "sccache 1.0.0\n" });
 
-    expect(sccacheAvailable({}, spawn)).toBe(true);
+    expect(isSccacheAvailable({}, spawn)).toBe(true);
   });
 });
 
@@ -326,7 +326,7 @@ describe("cargo cache 2", () => {
     ]) {
       const { spawn } = fakeSpawn({ status: 0, stdout });
 
-      expect(sccacheAvailable({}, spawn), String(stdout)).toBe(false);
+      expect(isSccacheAvailable({}, spawn), String(stdout)).toBe(false);
     }
   });
 
@@ -335,7 +335,7 @@ describe("cargo cache 2", () => {
 
     const { spawn } = fakeSpawn({ error: new Error("sccache is not on PATH") });
 
-    expect(sccacheAvailable({}, spawn)).toBe(false);
+    expect(isSccacheAvailable({}, spawn)).toBe(false);
   });
 
   test("sccacheAvailable is false when sccache fails", () => {
@@ -343,7 +343,7 @@ describe("cargo cache 2", () => {
 
     const { spawn } = fakeSpawn({ status: 1 });
 
-    expect(sccacheAvailable({}, spawn)).toBe(false);
+    expect(isSccacheAvailable({}, spawn)).toBe(false);
   });
 
   test("cleanWorkspaceMembers removes each member by name", () => {

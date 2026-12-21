@@ -24,7 +24,7 @@ const clearMoveTimer = function clearMoveTimer(timerRef: {
   flushPendingMove = function flushPendingMove(
     moveTimerRef: { current: ReturnType<typeof setTimeout> | undefined },
     pendingMoveRef: { current: PendingMove | undefined },
-    runMove: (move: () => void, continuous: boolean) => void,
+    runMove: (move: () => void, isContinuous: boolean) => void,
   ): void {
     moveTimerRef.current = undefined;
     const pending = pendingMoveRef.current;
@@ -58,7 +58,7 @@ const clearMoveTimer = function clearMoveTimer(timerRef: {
     {
       const runMove = function runMove(
         move: () => void,
-        continuous: boolean,
+        isContinuous: boolean,
       ): void {
         lastMoveAtRef.current = Date.now();
         move();
@@ -69,7 +69,7 @@ const clearMoveTimer = function clearMoveTimer(timerRef: {
         }
 
         let value;
-        if (continuous) {
+        if (isContinuous) {
           value = settleMs;
         } else {
           value = discreteSettleMs;
@@ -82,7 +82,7 @@ const clearMoveTimer = function clearMoveTimer(timerRef: {
       {
         const requestMove = function requestMove(move: () => void): void {
           const now = Date.now(),
-            continuous = now - lastRequestAtRef.current <= continuousWindowMs,
+            isContinuous = now - lastRequestAtRef.current <= continuousWindowMs,
             remaining = intervalMs - (now - lastMoveAtRef.current);
 
           lastRequestAtRef.current = now;
@@ -90,13 +90,13 @@ const clearMoveTimer = function clearMoveTimer(timerRef: {
           if (remaining <= 0) {
             pendingMoveRef.current = undefined;
             clearMoveTimer(moveTimerRef);
-            runMove(move, continuous);
+            runMove(move, isContinuous);
             return;
           }
 
           // Only the newest press in this window matters; earlier ones would move
           // Through notes the collector never sees.
-          pendingMoveRef.current = { continuous, move };
+          pendingMoveRef.current = { continuous: isContinuous, move };
 
           if (!moveTimerRef.current) {
             moveTimerRef.current = setTimeout(() => {

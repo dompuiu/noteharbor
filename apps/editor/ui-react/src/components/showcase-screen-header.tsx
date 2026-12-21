@@ -35,8 +35,8 @@ interface TitleRowProps {
 // The Showcase title. The title becomes a field while renaming, matching the
 // Collection table header: Rename in the actions menu opens it, Save/Cancel
 // Close it.
-const saveLabel = function saveLabel(savingName: boolean): string {
-    if (savingName) {
+const saveLabel = function saveLabel(isSavingName: boolean): string {
+    if (isSavingName) {
       return "Saving…";
     }
 

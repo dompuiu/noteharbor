@@ -159,11 +159,11 @@ const {
     );
 
     useEffect(() => {
-      let active = true;
+      let isActive = true;
       const failureVersion = connectionFailureVersionRef.current;
 
       void requestCollections().then((result) => {
-        if (!active) {
+        if (!isActive) {
           return;
         }
 
@@ -172,7 +172,7 @@ const {
       });
 
       return () => {
-        active = false;
+        isActive = false;
       };
     }, [connectionFailureVersionRef, setLoadingCollections]);
   },
@@ -368,8 +368,8 @@ const {
           {
             // Answers true when this call dropped a staged row, so the caller announces
             // Only a real discard and a Save's clear is never mistaken for one.
-            const discardPendingCollection =
-              function discardPendingCollection(): boolean {
+            const doesDiscardPendingCollection =
+              function doesDiscardPendingCollection(): boolean {
                 if (!pendingCollectionRef.current) {
                   return false;
                 }
@@ -380,7 +380,7 @@ const {
 
             return {
               beginPendingCollection,
-              discardPendingCollection,
+              discardPendingCollection: doesDiscardPendingCollection,
               pendingCollection,
               stagePendingCollection,
               updatePendingCollectionName,

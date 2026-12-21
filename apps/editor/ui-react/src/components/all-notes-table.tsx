@@ -84,7 +84,7 @@ interface AllNotesKeyContext {
   find: NotesTable["find"];
   hasActiveFilters: boolean;
   onClearFilters: () => void;
-  setShowShortcutsHelp: (open: boolean) => void;
+  setShowShortcutsHelp: (isOpen: boolean) => void;
   showShortcutsHelp: boolean;
   slideshowActive: boolean;
   tableFocusAnchorRef: RefObject<HTMLElement | null>;
@@ -392,7 +392,7 @@ const { COLUMN_SCROLL_STEP } = tableColumnPanModule,
   ): boolean {
     return Boolean(target instanceof Element && target.closest("#app-sidebar"));
   },
-  overlayOwnsKeys = function overlayOwnsKeys(
+  doesOverlayOwnKeys = function doesOverlayOwnKeys(
     target: EventTarget | undefined,
   ): boolean {
     return (
@@ -420,7 +420,7 @@ const { COLUMN_SCROLL_STEP } = tableColumnPanModule,
       return true;
     }
 
-    if (overlayOwnsKeys(event.target ?? undefined)) {
+    if (doesOverlayOwnKeys(event.target ?? undefined)) {
       return true;
     }
 
@@ -430,31 +430,31 @@ const { COLUMN_SCROLL_STEP } = tableColumnPanModule,
 
     return isSidebarTarget(event.target ?? undefined);
   },
-  handleAllNotesHelpShortcut = function handleAllNotesHelpShortcut(
+  doesHandleAllNotesHelpShortcut = function doesHandleAllNotesHelpShortcut(
     event: KeyboardEvent,
-    editable: boolean,
-    setShowShortcutsHelp: (open: boolean) => void,
+    isEditable: boolean,
+    setShowShortcutsHelp: (isOpen: boolean) => void,
   ): boolean {
-    if (event.key === "?" && !editable) {
+    if (event.key === "?" && !isEditable) {
       event.preventDefault();
       setShowShortcutsHelp(true);
       return true;
     }
     return false;
   },
-  handleAllNotesFocusShortcut = function handleAllNotesFocusShortcut(
+  doesHandleAllNotesFocusShortcut = function doesHandleAllNotesFocusShortcut(
     event: KeyboardEvent,
-    editable: boolean,
+    isEditable: boolean,
     filterBarRef: RefObject<HTMLElement | null>,
   ): boolean {
-    if (event.key === "/" && !editable) {
+    if (event.key === "/" && !isEditable) {
       event.preventDefault();
       filterBarRef.current?.focus();
       return true;
     }
     return false;
   },
-  handleAllNotesShortcuts = function handleAllNotesShortcuts({
+  doesHandleAllNotesShortcuts = function doesHandleAllNotesShortcuts({
     editable,
     event,
     filterBarRef,
@@ -463,17 +463,17 @@ const { COLUMN_SCROLL_STEP } = tableColumnPanModule,
     editable: boolean;
     event: KeyboardEvent;
     filterBarRef: RefObject<HTMLElement | null>;
-    setShowShortcutsHelp: (open: boolean) => void;
+    setShowShortcutsHelp: (isOpen: boolean) => void;
   }): boolean {
     if (event.metaKey || event.ctrlKey || event.altKey) {
       return true;
     }
 
-    if (handleAllNotesHelpShortcut(event, editable, setShowShortcutsHelp)) {
+    if (doesHandleAllNotesHelpShortcut(event, editable, setShowShortcutsHelp)) {
       return true;
     }
 
-    if (handleAllNotesFocusShortcut(event, editable, filterBarRef)) {
+    if (doesHandleAllNotesFocusShortcut(event, editable, filterBarRef)) {
       return true;
     }
 
@@ -530,7 +530,7 @@ const { COLUMN_SCROLL_STEP } = tableColumnPanModule,
 
     cursor.focusLastRow();
   },
-  handleAllNotesListboxMove = function handleAllNotesListboxMove(
+  doesHandleAllNotesListboxMove = function doesHandleAllNotesListboxMove(
     event: KeyboardEvent,
     cursor: TableCursor,
     filterBarRef: RefObject<HTMLElement | null>,
@@ -608,7 +608,7 @@ const { COLUMN_SCROLL_STEP } = tableColumnPanModule,
       return;
     }
 
-    if (handleAllNotesListboxMove(event, cursor, filterBarRef)) {
+    if (doesHandleAllNotesListboxMove(event, cursor, filterBarRef)) {
       return;
     }
 
@@ -646,7 +646,7 @@ const { COLUMN_SCROLL_STEP } = tableColumnPanModule,
       const editable = isEditableElement(event.target);
 
       if (
-        handleAllNotesShortcuts({
+        doesHandleAllNotesShortcuts({
           editable,
           event,
           filterBarRef,

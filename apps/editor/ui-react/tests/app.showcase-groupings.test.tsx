@@ -446,7 +446,7 @@ const TOP_NOTE_NODE_ID = 11,
       ).toBeDisabled();
     },
   mockRetryingShowcaseTree = function mockRetryingShowcaseTree(): void {
-    let failed = false;
+    let isFailed = false;
 
     vi.mocked(getShowcases).mockResolvedValue(twoShowcases());
     vi.mocked(getShowcaseTree).mockImplementation((id) => {
@@ -454,8 +454,8 @@ const TOP_NOTE_NODE_ID = 11,
         return Promise.resolve({ nodes: [summerTree()], showcase_id: 1 });
       }
 
-      if (!failed) {
-        failed = true;
+      if (!isFailed) {
+        isFailed = true;
         return Promise.reject(new Error("Tree unavailable."));
       }
 

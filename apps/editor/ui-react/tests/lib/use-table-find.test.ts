@@ -102,13 +102,13 @@ const { dataColumns } = tableColumnsModule,
     overrides: Partial<KeyboardEvent>,
   ): void {
     const { event, preventDefault } = shortcut(overrides);
-    let handled = false;
+    let isHandled = false;
 
     act(() => {
-      handled = result.current.handleShortcut(event);
+      isHandled = result.current.handleShortcut(event);
     });
 
-    expect(handled).toBe(true);
+    expect(isHandled).toBe(true);
     expect(preventDefault).toHaveBeenCalled();
   },
   setFindQueryAndWait = async function setFindQueryAndWait(

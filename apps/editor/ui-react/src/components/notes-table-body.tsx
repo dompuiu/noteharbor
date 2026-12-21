@@ -52,7 +52,7 @@ interface MoveModel {
 interface PanelsModel {
   bulkBarRef: RefObject<HTMLDivElement | null>;
   ownershipButtonRef: RefObject<HTMLButtonElement | null>;
-  onApplyOwnership: (owned: boolean) => void | Promise<void>;
+  onApplyOwnership: (isOwned: boolean) => void | Promise<void>;
   onApplyTags: (change: {
     add: string[];
     remove: string[];
@@ -181,19 +181,21 @@ const { TableLoadErrorBody, TableLoadingBody } = tableLoadBodiesModule,
   // One leaves the slot empty so the rail and the table render normally.
   tableCardBodyFor = function tableCardBodyFor(
     container: ContainerModel,
-    loadingNotes: boolean,
+    isLoadingNotes: boolean,
   ) {
-    if (!loadingNotes && !container.loadError) {
+    if (!isLoadingNotes && !container.loadError) {
       return;
     }
 
-    return <TableCardBody container={container} loadingNotes={loadingNotes} />;
+    return (
+      <TableCardBody container={container} loadingNotes={isLoadingNotes} />
+    );
   },
   resolveCardClassName = function resolveCardClassName(
-    loadingNotes: boolean,
+    isLoadingNotes: boolean,
     loadError: string,
   ): string {
-    if (loadingNotes) {
+    if (isLoadingNotes) {
       return "table-loading";
     }
 
@@ -313,7 +315,7 @@ const { TableLoadErrorBody, TableLoadingBody } = tableLoadBodiesModule,
       tagNames = collectTagNames(container.notes),
       sortLabel = resolveSortLabel(table.sortKey),
       sortWord = resolveSortWord(table.sortDirection),
-      emptyView = table.rowsCount === 0 && table.rows.length === 0,
+      isEmptyView = table.rowsCount === 0 && table.rows.length === 0,
       canResetView =
         container.hasActiveFilters ||
         table.sortKey !== defaultSortKey ||
@@ -383,7 +385,7 @@ const { TableLoadErrorBody, TableLoadingBody } = tableLoadBodiesModule,
           canResetView={canResetView}
           columns={table.columns}
           emptyContent={emptyContent}
-          emptyView={emptyView}
+          emptyView={isEmptyView}
           filterBar={{
             conditions: table.conditions,
             hasRows: table.rows.length > 0,

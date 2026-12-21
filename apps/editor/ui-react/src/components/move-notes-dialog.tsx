@@ -38,7 +38,7 @@ interface MoveNotesDialogFormProps {
   onMove: () => Promise<void>;
   onPositionModeChange: (mode: PositionMode) => void;
   onPositionReferenceChange: (id: number | undefined) => void;
-  onShowCollectionAfterChange: (show: boolean) => void;
+  onShowCollectionAfterChange: (isShow: boolean) => void;
   positionInvalid: boolean;
   positionMode: PositionMode;
   positionNotes: DomainTypes.Note[];
@@ -79,8 +79,8 @@ const { CollectionPositionFields, needsPositionReference } =
     }
     return "These notes will be the only ones in the destination collection.";
   },
-  resolveSubmitLabel = function resolveSubmitLabel(saving: boolean): string {
-    if (saving) {
+  resolveSubmitLabel = function resolveSubmitLabel(isSaving: boolean): string {
+    if (isSaving) {
       return "Moving...";
     }
     return "Move";
@@ -265,7 +265,7 @@ const { CollectionPositionFields, needsPositionReference } =
         collections.find(
           (collection) => collection.id === destinationCollectionId,
         ) ?? undefined,
-      sameCollection = destinationCollectionId === currentCollectionId,
+      isSameCollection = destinationCollectionId === currentCollectionId,
       positionInvalid =
         needsPositionReference(positionMode) &&
         positionReferenceId == undefined,
@@ -278,7 +278,7 @@ const { CollectionPositionFields, needsPositionReference } =
       // Change loads that collection's list. The source collection needs none:
       // Choosing it is the no-op the dialog closes on.
       requestKey = `${destinationCollectionId ?? "none"}:${chooseLazy(
-        sameCollection,
+        isSameCollection,
         () => "same",
         () => "other",
       )}:${noteIds.join(",")}`,
@@ -286,7 +286,7 @@ const { CollectionPositionFields, needsPositionReference } =
         destinationCollectionId,
         noteIds,
         requestKey,
-        sameCollection,
+        sameCollection: isSameCollection,
         setError,
         setPositionReferenceId,
       });
@@ -358,7 +358,7 @@ const { CollectionPositionFields, needsPositionReference } =
 
           // Moving to the collection the notes already live in is a no-op: no
           // Request, no toast and no navigation, only the selection clears.
-          if (sameCollection || destinationCollectionId == undefined) {
+          if (isSameCollection || destinationCollectionId == undefined) {
             onStayed?.(undefined, []);
             onClose();
             return;

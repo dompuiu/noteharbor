@@ -88,7 +88,7 @@ const { ShowcaseDuplicateChoices, ShowcaseDuplicateParents } =
       showcaseId: number,
       parentId?: number,
     ) => Promise<void> | void;
-    setBusy: (busy: boolean) => void;
+    setBusy: (isBusy: boolean) => void;
     setError: (message: string) => void;
     target: { parentId: number | undefined; selectedId: number };
   }): Promise<void> {
@@ -196,11 +196,11 @@ const { ShowcaseDuplicateChoices, ShowcaseDuplicateParents } =
         return;
       }
 
-      let active = true;
+      let isActive = true;
 
       getShowcaseTree(selectedId)
         .then((payload) => {
-          if (!active) {
+          if (!isActive) {
             return;
           }
 
@@ -209,7 +209,7 @@ const { ShowcaseDuplicateChoices, ShowcaseDuplicateParents } =
           setParentId(choices[0]?.id ?? undefined);
         })
         .catch((loadError) => {
-          if (!active) {
+          if (!isActive) {
             return;
           }
 
@@ -221,7 +221,7 @@ const { ShowcaseDuplicateChoices, ShowcaseDuplicateParents } =
         });
 
       return () => {
-        active = false;
+        isActive = false;
       };
     }, [isGrouping, retryCount, selectedId, treeQueryKey]);
 

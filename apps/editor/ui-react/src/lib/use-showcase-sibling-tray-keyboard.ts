@@ -156,9 +156,9 @@ const TRAY_STOP = "[data-showcase-tray-stop]:not(:disabled)",
   },
   settleTrayFocus = function settleTrayFocus(
     panelRef: RefObject<HTMLElement | null>,
-    loading: boolean,
+    isLoading: boolean,
   ) {
-    if (loading) {
+    if (isLoading) {
       return;
     }
 

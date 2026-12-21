@@ -234,7 +234,7 @@ const SHOWCASE_CARD_SELECTOR = ".showcase-card, .showcase-ghost-add",
   // Endpoint replaces the record rather than patching one flag.
   noteOwnershipPayload = function noteOwnershipPayload(
     note: DomainTypes.Note,
-    owned: boolean,
+    isOwned: boolean,
   ): ApiTypes.NoteInput {
     let tagsValue: DomainTypes.Note["tags"];
     if (Array.isArray(note.tags)) {
@@ -249,7 +249,7 @@ const SHOWCASE_CARD_SELECTOR = ".showcase-card, .showcase-ghost-add",
       grading_company: note.grading_company ?? "",
       issue_date: note.issue_date ?? "",
       notes: note.notes ?? "",
-      owned,
+      owned: isOwned,
       scraped_data: note.scraped_data ?? undefined,
       serial: note.serial ?? "",
       tags: tagsValue
@@ -278,16 +278,16 @@ const SHOWCASE_CARD_SELECTOR = ".showcase-card, .showcase-ghost-add",
   },
   placementWord = function placementWord(
     placement: DragPlacement,
-    capitalized: boolean,
+    isCapitalized: boolean,
   ): string {
     if (placement === "after") {
-      if (capitalized) {
+      if (isCapitalized) {
         return "After";
       }
       return "after";
     }
 
-    if (capitalized) {
+    if (isCapitalized) {
       return "Before";
     }
     return "before";

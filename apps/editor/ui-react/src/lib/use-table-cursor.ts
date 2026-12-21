@@ -11,9 +11,9 @@ import useVirtualizer from "./use-virtualizer";
 const DEFAULT_OVERSCAN = 4,
   DEFAULT_ROW_HEIGHT = 45,
   resolveScrollAlign = function resolveScrollAlign(
-    pinToTop: boolean,
+    isPinToTop: boolean,
   ): "start" | "auto" {
-    if (pinToTop) {
+    if (isPinToTop) {
       return "start";
     }
     return "auto";
@@ -156,9 +156,9 @@ const DEFAULT_OVERSCAN = 4,
       },
       revealElement = function revealElement(
         element: HTMLElement,
-        pinToTop: boolean,
+        isPinToTop: boolean,
       ): void {
-        if (pinToTop) {
+        if (isPinToTop) {
           pinRowToTop(element);
         } else {
           ensureRowVisible(element);

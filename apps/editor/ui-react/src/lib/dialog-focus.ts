@@ -17,7 +17,7 @@ const FOCUSABLE_SELECTOR = [
   ].join(","),
   focusableWithin = function focusableWithin(
     container: HTMLElement | undefined,
-    visibleOnly: boolean,
+    isVisibleOnly: boolean,
   ): HTMLElement[] {
     if (!container) {
       return [];
@@ -29,9 +29,9 @@ const FOCUSABLE_SELECTOR = [
           element.closest("[hidden], [aria-hidden='true'], [inert]") ==
           undefined,
       )
-      .filter((element) => !visibleOnly || element.offsetParent != undefined);
+      .filter((element) => !isVisibleOnly || element.offsetParent != undefined);
   },
-  focusEmptyContainer = function focusEmptyContainer(
+  doesFocusEmptyContainer = function doesFocusEmptyContainer(
     event: KeyboardEvent,
     container: HTMLElement | undefined,
   ): boolean {
@@ -39,7 +39,7 @@ const FOCUSABLE_SELECTOR = [
     container?.focus({ preventScroll: true });
     return true;
   },
-  focusTarget = function focusTarget(
+  doesFocusTarget = function doesFocusTarget(
     event: KeyboardEvent,
     target: HTMLElement | undefined,
   ): boolean {
@@ -58,11 +58,11 @@ const FOCUSABLE_SELECTOR = [
     const active = document.activeElement,
       first = focusable[0],
       last = focusable.at(-1),
-      atRoom = active === container,
+      isAtRoom = active === container,
       inside =
-        atRoom || (active instanceof Node && container?.contains(active)),
-      backward = event.shiftKey && (atRoom || !inside || active === first),
-      forward = !event.shiftKey && (atRoom || !inside || active === last);
+        isAtRoom || (active instanceof Node && container?.contains(active)),
+      backward = event.shiftKey && (isAtRoom || !inside || active === first),
+      isForward = !event.shiftKey && (isAtRoom || !inside || active === last);
 
     if (!inside && active !== document.body) {
       return undefined;
@@ -70,12 +70,12 @@ const FOCUSABLE_SELECTOR = [
     if (backward) {
       return last;
     }
-    if (forward) {
+    if (isForward) {
       return first;
     }
     return undefined;
   },
-  trapTabKey = function trapTabKey(
+  doesTrapTabKey = function doesTrapTabKey(
     event: KeyboardEvent,
     container: HTMLElement | undefined,
     { visibleOnly = false }: { visibleOnly?: boolean } = {},
@@ -87,10 +87,10 @@ const FOCUSABLE_SELECTOR = [
     const focusable = focusableWithin(container, visibleOnly),
       target = wrapTarget(event, container, focusable);
     if (focusable.length === 0) {
-      return focusEmptyContainer(event, container);
+      return doesFocusEmptyContainer(event, container);
     }
 
-    return focusTarget(event, target);
+    return doesFocusTarget(event, target);
   };
 
-export default trapTabKey;
+export default doesTrapTabKey;

@@ -28,10 +28,10 @@ const { catalogEntryCaption, catalogEntryIdentity, normalizeCatalogEntry } =
       .filter(Boolean);
   },
   resolveCatalogNumbers = function resolveCatalogNumbers(
-    editing: boolean,
+    isEditing: boolean,
     catalogs: string,
   ): string[] {
-    if (editing) {
+    if (isEditing) {
       if (catalogs.trim()) {
         return [catalogs.trim()];
       }
@@ -39,14 +39,14 @@ const { catalogEntryCaption, catalogEntryIdentity, normalizeCatalogEntry } =
     }
     return parseCatalogNumbers(catalogs);
   },
-  catalogFieldLabel = function catalogFieldLabel(editing: boolean): string {
-    if (editing) {
+  catalogFieldLabel = function catalogFieldLabel(isEditing: boolean): string {
+    if (isEditing) {
       return "Catalog number";
     }
     return "Catalog numbers";
   },
-  catalogHelpText = function catalogHelpText(editing: boolean): string {
-    if (editing) {
+  catalogHelpText = function catalogHelpText(isEditing: boolean): string {
+    if (isEditing) {
       return "The catalog value this placeholder holds, for example 22a.";
     }
     return "One placeholder per catalog value, separated by commas: 22a, 22b, 22c.";
@@ -74,11 +74,11 @@ const { catalogEntryCaption, catalogEntryIdentity, normalizeCatalogEntry } =
     return `${entryCount} ${placeholderWord(entryCount)} will be added to ${parentLabel}.`;
   },
   resolveSubmitButtonLabel = function resolveSubmitButtonLabel(
-    editing: boolean,
+    isEditing: boolean,
     entryCount: number,
     submitLabel: string,
   ): string {
-    if (editing) {
+    if (isEditing) {
       return "Save details";
     }
     if (entryCount) {
@@ -140,7 +140,7 @@ const { catalogEntryCaption, catalogEntryIdentity, normalizeCatalogEntry } =
       | ((entries: DomainTypes.CatalogEntry[]) => Promise<void> | void)
       | undefined;
     onClose: (() => void) | undefined;
-    setBusy: (busy: boolean) => void;
+    setBusy: (isBusy: boolean) => void;
     setError: (message: string) => void;
   }) {
     setBusy(true);
@@ -369,7 +369,7 @@ const { catalogEntryCaption, catalogEntryIdentity, normalizeCatalogEntry } =
     parentLabel = "this Category or Grouping",
     submitLabel = "Add placeholders",
   }: ShowcaseCatalogShellFormProps) {
-    const editing = entry != undefined,
+    const isEditing = entry != undefined,
       [catalogs, setCatalogs] = useState(entry?.catalog_number ?? ""),
       [denomination, setDenomination] = useState(entry?.denomination ?? ""),
       [issueDate, setIssueDate] = useState(entry?.issue_date ?? ""),
@@ -378,7 +378,7 @@ const { catalogEntryCaption, catalogEntryIdentity, normalizeCatalogEntry } =
       [busy, setBusy] = useState(false),
       [error, setError] = useState(""),
       firstFieldRef = useRef<HTMLInputElement | null>(null),
-      catalogNumbers = resolveCatalogNumbers(editing, catalogs),
+      catalogNumbers = resolveCatalogNumbers(isEditing, catalogs),
       entryCount = catalogNumbers.length,
       preview = normalizeCatalogEntry({
         catalog_number: catalogNumbers[0] ?? "",
@@ -400,7 +400,7 @@ const { catalogEntryCaption, catalogEntryIdentity, normalizeCatalogEntry } =
           entries: buildShellEntries({
             catalogNumbers,
             denomination,
-            editing,
+            editing: isEditing,
             issueDate,
             notes,
             source,
@@ -417,7 +417,7 @@ const { catalogEntryCaption, catalogEntryIdentity, normalizeCatalogEntry } =
           <CatalogFieldsColumn
             catalogs={catalogs}
             denomination={denomination}
-            editing={editing}
+            editing={isEditing}
             firstFieldRef={firstFieldRef}
             issueDate={issueDate}
             notes={notes}
@@ -430,7 +430,7 @@ const { catalogEntryCaption, catalogEntryIdentity, normalizeCatalogEntry } =
           />
 
           <CatalogPreviewColumn
-            editing={editing}
+            editing={isEditing}
             entryCount={entryCount}
             parentLabel={parentLabel}
             preview={preview}
@@ -455,7 +455,7 @@ const { catalogEntryCaption, catalogEntryIdentity, normalizeCatalogEntry } =
             disabled={!canSubmit}
             type="submit"
           >
-            {resolveSubmitButtonLabel(editing, entryCount, submitLabel)}
+            {resolveSubmitButtonLabel(isEditing, entryCount, submitLabel)}
           </button>
         </div>
       </form>

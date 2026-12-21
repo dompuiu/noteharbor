@@ -138,17 +138,17 @@ const { CARD_FILTERS, findNodeById, showcaseCardSelector, showcaseMeterAria } =
       ),
       displayChildren: DomainTypes.ShowcaseNode[] =
         displayNode?.children ?? nodes,
-      filterActive = cardFilter !== "all",
+      isFilterActive = cardFilter !== "all",
       filteredDisplayChildren: DomainTypes.ShowcaseNode[] = chooseLazy(
-        filterActive,
+        isFilterActive,
         () => filterCatalogTree(displayChildren, cardFilter),
         () => displayChildren,
       ),
       isRootExpanded = displayNode == undefined,
       // An empty Showcase already has its own invitation; a filter on it must not
       // Stack a second empty box on top.
-      filterEmpty =
-        filterActive &&
+      isFilterEmpty =
+        isFilterActive &&
         filteredDisplayChildren.length === 0 &&
         displayChildren.length > 0,
       activeFilter: CardFilterOption =
@@ -163,7 +163,7 @@ const { CARD_FILTERS, findNodeById, showcaseCardSelector, showcaseMeterAria } =
       // Showcase: drilled into a Grouping, "All 3" has to agree with the three
       // Cards beneath it. At the root the two readings are the same.
       announcedCount = chooseLazy(
-        filterActive,
+        isFilterActive,
         () => catalogCounts(filteredDisplayChildren).total,
         () => levelTotals.total,
       ),
@@ -288,8 +288,8 @@ const { CARD_FILTERS, findNodeById, showcaseCardSelector, showcaseMeterAria } =
       announcedCount,
       displayNode,
       displayPath,
-      filterActive,
-      filterEmpty,
+      filterActive: isFilterActive,
+      filterEmpty: isFilterEmpty,
       filteredDisplayChildren,
       isRootExpanded,
       levelTotals,

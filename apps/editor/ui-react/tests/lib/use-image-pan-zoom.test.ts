@@ -75,7 +75,7 @@ const IMAGE_FIT_WIDTH = 500,
   },
   attachAndLoad = function attachAndLoad(
     rendered: ReturnType<typeof setupPanZoom>,
-    fullLoaded = true,
+    isFullLoaded = true,
   ) {
     const { image, rerender, result, wrapper } = rendered;
     act(() => {
@@ -84,7 +84,7 @@ const IMAGE_FIT_WIDTH = 500,
     });
     rerender({
       displayedSrc: "/front.jpg",
-      fullLoaded,
+      fullLoaded: isFullLoaded,
       hasImage: true,
     });
   },

@@ -79,9 +79,9 @@ const {
   resolveActivePreviewItem = function resolveActivePreviewItem(
     previewItems: ShowcasePreviewItem[],
     previewIndex: number,
-    previewOpen: boolean,
+    isPreviewOpen: boolean,
   ): ShowcasePreviewItem | undefined {
-    if (previewOpen) {
+    if (isPreviewOpen) {
       return previewItems[previewIndex] ?? undefined;
     }
     return;
@@ -99,11 +99,11 @@ const {
     return;
   },
   resolveNeighbouringPreviewImages = function resolveNeighbouringPreviewImages(
-    previewOpen: boolean,
+    isPreviewOpen: boolean,
     previewItems: ShowcasePreviewItem[],
     previewIndex: number,
   ): string[] {
-    if (previewOpen) {
+    if (isPreviewOpen) {
       return neighbouringImageSources(previewItems, previewIndex);
     }
     return [];
@@ -141,19 +141,24 @@ const {
         [nodes],
       ),
       previewIndex = resolvePreviewIndex(previewItems, previewRequest),
-      previewOpen = previewRequest != undefined && previewIndex >= 0,
+      isPreviewOpen = previewRequest != undefined && previewIndex >= 0,
       activePreviewItem = resolveActivePreviewItem(
         previewItems,
         previewIndex,
-        previewOpen,
+        isPreviewOpen,
       ),
       neighbouringPreviewImages = resolveNeighbouringPreviewImages(
-        previewOpen,
+        isPreviewOpen,
         previewItems,
         previewIndex,
       );
     useImagePreload(neighbouringPreviewImages, { delay: 120 });
-    return { activePreviewItem, previewIndex, previewItems, previewOpen };
+    return {
+      activePreviewItem,
+      previewIndex,
+      previewItems,
+      previewOpen: isPreviewOpen,
+    };
   },
   resolvePresentationIndex = function resolvePresentationIndex(
     notes: PresentationNote[],
@@ -349,11 +354,11 @@ const {
       closeShowcasePreview = function closeShowcasePreview() {
         const params = new URLSearchParams(location.search),
           nodeRaw = params.get("node"),
-          nodeResolves =
+          isNodeResolves =
             nodeRaw == undefined ||
             findNodeIdPath(nodes, Number(nodeRaw)).length > 0;
 
-        if (nodeResolves) {
+        if (isNodeResolves) {
           params.delete("preview");
           void navigate(
             { search: searchFromParams(params) },

@@ -16,11 +16,11 @@ interface ImportArchivePanelProps {
 const { ArchiveGlyph, ImportGlyph } = archiveGlyphsModule,
   { formatFileSize } = archiveFilesModule,
   resolveDropzoneClassName = function resolveDropzoneClassName(
-    archiveDropActive: boolean,
+    isArchiveDropActive: boolean,
     archiveSource: unknown,
   ): string {
     let className = "";
-    if (archiveDropActive) {
+    if (isArchiveDropActive) {
       className += " image-dropzone--active";
     }
     if (archiveSource) {

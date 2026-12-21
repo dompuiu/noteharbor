@@ -12,9 +12,9 @@ interface SlideshowTurnProps {
 // Caller supplies the edge copy and the handler.
 const { getNeighbourLabel } = noteLabelsModule,
   resolveDirectionLabel = function resolveDirectionLabel(
-    next: boolean,
+    isNext: boolean,
   ): string {
-    if (next) {
+    if (isNext) {
       return "Next";
     }
     return "Previous";
@@ -28,8 +28,8 @@ const { getNeighbourLabel } = noteLabelsModule,
     }
     return edgeCopy;
   },
-  resolveArrowTitle = function resolveArrowTitle(next: boolean): string {
-    if (next) {
+  resolveArrowTitle = function resolveArrowTitle(isNext: boolean): string {
+    if (isNext) {
       return "→";
     }
     return "←";
@@ -40,10 +40,10 @@ const { getNeighbourLabel } = noteLabelsModule,
     note,
     onTurn,
   }: SlideshowTurnProps) {
-    const next = direction === "next",
-      directionLabel = resolveDirectionLabel(next),
+    const isNext = direction === "next",
+      directionLabel = resolveDirectionLabel(isNext),
       name = resolveTurnName(note, edgeCopy),
-      resolvedTitle = resolveArrowTitle(next);
+      resolvedTitle = resolveArrowTitle(isNext);
     return (
       <button
         aria-label={`${directionLabel} note: ${name}`}
@@ -53,7 +53,7 @@ const { getNeighbourLabel } = noteLabelsModule,
         title={`${directionLabel} note (${resolvedTitle})`}
         type="button"
       >
-        {!next && (
+        {!isNext && (
           <span aria-hidden="true" className="slideshow-turn-arrow">
             &larr;
           </span>
@@ -62,7 +62,7 @@ const { getNeighbourLabel } = noteLabelsModule,
           <span className="slideshow-turn-direction">{directionLabel}</span>
           <span className="slideshow-turn-name">{name}</span>
         </span>
-        {Boolean(next) && (
+        {Boolean(isNext) && (
           <span aria-hidden="true" className="slideshow-turn-arrow">
             &rarr;
           </span>

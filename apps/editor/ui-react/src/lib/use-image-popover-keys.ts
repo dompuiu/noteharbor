@@ -41,7 +41,7 @@ const { directionOf, hasModifierPressed } = keyboardModule,
       options.pageWithKey(event, options.onNext);
     }
   },
-  panRule = function panRule(
+  shouldHandlePanRule = function shouldHandlePanRule(
     event: KeyboardEvent,
     direction: Direction | undefined,
     options: ImagePopoverKeyOptions,
@@ -64,7 +64,7 @@ const { directionOf, hasModifierPressed } = keyboardModule,
   },
   // The first Escape steps back to Fit and only the next one closes, the same
   // Two-stage unwind the scrim uses.
-  escapeRule = function escapeRule(
+  shouldHandleEscapeRule = function shouldHandleEscapeRule(
     event: KeyboardEvent,
     _direction: Direction | undefined,
     options: ImagePopoverKeyOptions,
@@ -81,7 +81,7 @@ const { directionOf, hasModifierPressed } = keyboardModule,
     options.onClose();
     return true;
   },
-  zoomInRule = function zoomInRule(
+  shouldHandleZoomInRule = function shouldHandleZoomInRule(
     event: KeyboardEvent,
     _direction: Direction | undefined,
     options: ImagePopoverKeyOptions,
@@ -94,7 +94,7 @@ const { directionOf, hasModifierPressed } = keyboardModule,
     options.onZoomIn();
     return true;
   },
-  zoomOutRule = function zoomOutRule(
+  shouldHandleZoomOutRule = function shouldHandleZoomOutRule(
     event: KeyboardEvent,
     _direction: Direction | undefined,
     options: ImagePopoverKeyOptions,
@@ -107,7 +107,7 @@ const { directionOf, hasModifierPressed } = keyboardModule,
     options.onZoomOut();
     return true;
   },
-  pageRule = function pageRule(
+  shouldHandlePageRule = function shouldHandlePageRule(
     event: KeyboardEvent,
     direction: Direction | undefined,
     options: ImagePopoverKeyOptions,
@@ -124,7 +124,7 @@ const { directionOf, hasModifierPressed } = keyboardModule,
 
     return false;
   },
-  jumpRule = function jumpRule(
+  shouldHandleJumpRule = function shouldHandleJumpRule(
     event: KeyboardEvent,
     _direction: Direction | undefined,
     options: ImagePopoverKeyOptions,
@@ -149,11 +149,11 @@ const { directionOf, hasModifierPressed } = keyboardModule,
     return true;
   },
   imagePopoverRules: Rule[] = [
-    escapeRule,
-    zoomInRule,
-    zoomOutRule,
-    pageRule,
-    jumpRule,
+    shouldHandleEscapeRule,
+    shouldHandleZoomInRule,
+    shouldHandleZoomOutRule,
+    shouldHandlePageRule,
+    shouldHandleJumpRule,
   ],
   applyImagePopoverKey = function applyImagePopoverKey(
     event: KeyboardEvent,
@@ -167,7 +167,7 @@ const { directionOf, hasModifierPressed } = keyboardModule,
 
     // Ctrl, Cmd and Shift are interchangeable for the arrow intents. The pan
     // Rule runs before the modifier guard below so those presses land.
-    if (panRule(event, direction, options)) {
+    if (shouldHandlePanRule(event, direction, options)) {
       return;
     }
 

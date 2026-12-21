@@ -167,15 +167,15 @@ const {
 
     useEffect(() => {
       const saved = savedTableViewRef.current,
-        switchedCollection = saved.collectionId !== collectionId,
-        unchanged = saved.tableView === tableView;
+        isSwitchedCollection = saved.collectionId !== collectionId,
+        isUnchanged = saved.tableView === tableView;
 
       savedTableViewRef.current = { collectionId, tableView };
 
       // The first load and a collection switch adopt what storage already says;
       // Only a user change is written back. That keeps a slideshow link's sort
       // From rewriting the collection's saved one.
-      if (switchedCollection || unchanged || collectionId == undefined) {
+      if (isSwitchedCollection || isUnchanged || collectionId == undefined) {
         return;
       }
 

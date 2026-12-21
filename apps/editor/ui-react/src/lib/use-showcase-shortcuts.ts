@@ -144,9 +144,9 @@ const { SHOWCASE_CARD_SELECTOR, findNodeById } = showcaseScreenModule,
   },
   isShowcaseShortcutEvent = function isShowcaseShortcutEvent(
     event: KeyboardEvent,
-    enabled: boolean,
+    isEnabled: boolean,
   ): boolean {
-    if (!enabled) {
+    if (!isEnabled) {
       return false;
     }
 
@@ -251,7 +251,7 @@ const { SHOWCASE_CARD_SELECTOR, findNodeById } = showcaseScreenModule,
           focusCardAt(baseIndex + direction * pageStep(cards));
         }
       },
-      addAfterFocusedCard = function addAfterFocusedCard(): boolean {
+      doesAddAfterFocusedCard = function doesAddAfterFocusedCard(): boolean {
         const card = focusedCard(),
           node = cardNode(card, nodesRef.current),
           parent = parentNodeFor(node, nodesRef.current);
@@ -289,7 +289,7 @@ const { SHOWCASE_CARD_SELECTOR, findNodeById } = showcaseScreenModule,
       ) {
         const actions: Record<CardShortcut, (event: KeyboardEvent) => void> = {
           add: (event) => {
-            if (addAfterFocusedCard()) {
+            if (doesAddAfterFocusedCard()) {
               event.preventDefault();
             }
           },

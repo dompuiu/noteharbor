@@ -63,7 +63,7 @@ const PASTED_IMAGE_JPEG_QUALITY = 0.92,
     }
     return undefined;
   },
-  flattenBitmapOnCanvas = function flattenBitmapOnCanvas(
+  doesFlattenBitmapOnCanvas = function doesFlattenBitmapOnCanvas(
     canvas: HTMLCanvasElement,
     bitmap: ImageBitmap,
   ): boolean {
@@ -86,7 +86,7 @@ const PASTED_IMAGE_JPEG_QUALITY = 0.92,
     file: File,
     canvas: HTMLCanvasElement,
   ): Promise<File> {
-    if (!flattenBitmapOnCanvas(canvas, bitmap)) {
+    if (!doesFlattenBitmapOnCanvas(canvas, bitmap)) {
       return file;
     }
 

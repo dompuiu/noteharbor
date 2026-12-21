@@ -147,7 +147,7 @@ const SCROLLBAR_BOTTOM_GAP = 4,
     event.preventDefault();
     event.stopPropagation();
   },
-  handleThumbArrowKey = function handleThumbArrowKey(
+  doesHandleThumbArrowKey = function doesHandleThumbArrowKey(
     event: React.KeyboardEvent<HTMLButtonElement>,
     scroller: HTMLDivElement,
     rowHeight: number,
@@ -166,7 +166,7 @@ const SCROLLBAR_BOTTOM_GAP = 4,
 
     return false;
   },
-  handleThumbPageKey = function handleThumbPageKey(
+  doesHandleThumbPageKey = function doesHandleThumbPageKey(
     event: React.KeyboardEvent<HTMLButtonElement>,
     onPage: ((direction: number) => void) | undefined,
   ): boolean {
@@ -186,7 +186,7 @@ const SCROLLBAR_BOTTOM_GAP = 4,
 
     return false;
   },
-  handleThumbEdgeKey = function handleThumbEdgeKey(
+  doesHandleThumbEdgeKey = function doesHandleThumbEdgeKey(
     event: React.KeyboardEvent<HTMLButtonElement>,
     { onFirstRow, onLastRow }: ThumbEdgeCallbacks,
   ): boolean {
@@ -317,15 +317,15 @@ const SCROLLBAR_BOTTOM_GAP = 4,
               return;
             }
 
-            if (handleThumbArrowKey(event, scroller, rowHeight)) {
+            if (doesHandleThumbArrowKey(event, scroller, rowHeight)) {
               return;
             }
 
-            if (handleThumbPageKey(event, onPage)) {
+            if (doesHandleThumbPageKey(event, onPage)) {
               return;
             }
 
-            handleThumbEdgeKey(event, { onFirstRow, onLastRow });
+            doesHandleThumbEdgeKey(event, { onFirstRow, onLastRow });
           };
 
         if (!visible) {
@@ -391,7 +391,7 @@ interface TableScrollbarProps {
   onFirstRow?: () => void;
   onLastRow?: () => void;
   onPage?: (direction: number) => void;
-  onVisibleChange: (visible: boolean) => void;
+  onVisibleChange: (isVisible: boolean) => void;
   rowCount: number;
   rowHeight: number;
   scrollRef: RefObject<HTMLDivElement | null>;

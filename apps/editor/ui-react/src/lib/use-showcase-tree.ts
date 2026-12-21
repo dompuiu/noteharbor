@@ -150,10 +150,10 @@ const { appendChildren, reorderNodeTree, updateNodeTree } = showcaseTreeModule,
         return;
       }
 
-      let active = true;
+      let isActive = true;
       void Promise.all([getShowcaseTree(showcaseId), getCategories()])
         .then(([tree, pool]) => {
-          if (!active) {
+          if (!isActive) {
             return;
           }
 
@@ -162,18 +162,18 @@ const { appendChildren, reorderNodeTree, updateNodeTree } = showcaseTreeModule,
           setActionError("");
         })
         .catch((error: unknown) => {
-          if (active) {
+          if (isActive) {
             setLoadError(errorText(error, "Could not load the showcase."));
           }
         })
         .finally(() => {
-          if (active) {
+          if (isActive) {
             setLoading(false);
           }
         });
 
       return () => {
-        active = false;
+        isActive = false;
       };
     }, [loadAttempt, showcaseId]);
 
@@ -217,7 +217,7 @@ const { appendChildren, reorderNodeTree, updateNodeTree } = showcaseTreeModule,
             // The action error is already on screen.
           }
         },
-        reorderForPlacement = async function reorderForPlacement(
+        doesReorderForPlacement = async function doesReorderForPlacement(
           parentId: number | undefined,
           afterId: number | undefined,
           desired: number[],
@@ -251,7 +251,7 @@ const { appendChildren, reorderNodeTree, updateNodeTree } = showcaseTreeModule,
               parentId,
             });
 
-          if (!(await reorderForPlacement(parentId, afterId, desired))) {
+          if (!(await doesReorderForPlacement(parentId, afterId, desired))) {
             return;
           }
 

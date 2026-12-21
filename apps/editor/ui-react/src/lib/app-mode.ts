@@ -1,14 +1,14 @@
 import textValue from "./text";
 
-const parseBooleanEnv = function parseBooleanEnv(value: unknown): boolean {
+const isTruthyEnvValue = function isTruthyEnvValue(value: unknown): boolean {
     const normalized = textValue(value ?? "")
       .trim()
       .toLowerCase();
 
     return ["1", "true", "yes", "on"].includes(normalized);
   },
-  detectDesktopRuntime = function detectDesktopRuntime(): boolean {
-    if (parseBooleanEnv(import.meta.env.VITE_DESKTOP_RUNTIME)) {
+  doesDetectDesktopRuntime = function doesDetectDesktopRuntime(): boolean {
+    if (isTruthyEnvValue(import.meta.env.VITE_DESKTOP_RUNTIME)) {
       return true;
     }
 
@@ -18,6 +18,6 @@ const parseBooleanEnv = function parseBooleanEnv(value: unknown): boolean {
 
     return false;
   },
-  isDesktopRuntime = detectDesktopRuntime();
+  isDesktopRuntime = doesDetectDesktopRuntime();
 
 export default isDesktopRuntime;

@@ -63,12 +63,12 @@ const { copyTextToClipboard, formatNoteAsTsvRow } = noteClipboardModule,
     }
     return;
   },
-  rememberWasPreview = function rememberWasPreview(
-    wasPreviewRef: { current: boolean },
+  wasPreviewOpen = function wasPreviewOpen(
+    previewOpenRef: { current: boolean },
     previewKind: string | undefined,
   ): boolean {
-    const wasPreview = wasPreviewRef.current;
-    wasPreviewRef.current = Boolean(previewKind);
+    const wasPreview = previewOpenRef.current;
+    previewOpenRef.current = Boolean(previewKind);
     return wasPreview;
   },
   resolvePreviewTrigger = function resolvePreviewTrigger(
@@ -102,16 +102,16 @@ const { copyTextToClipboard, formatNoteAsTsvRow } = noteClipboardModule,
     previewKind: string | undefined;
     previewTriggerRef: { current: HTMLButtonElement | undefined };
     screenRef: { current: HTMLElement | null };
-    wasPreviewRef: { current: boolean };
+    previewOpenRef: { current: boolean };
   }): void {
     const {
         keyboardDisabled,
         previewKind,
         previewTriggerRef,
         screenRef,
-        wasPreviewRef,
+        previewOpenRef,
       } = options,
-      wasPreview = rememberWasPreview(wasPreviewRef, previewKind);
+      wasPreview = wasPreviewOpen(previewOpenRef, previewKind);
 
     if (keyboardDisabled || previewKind) {
       return;
@@ -149,7 +149,7 @@ const { copyTextToClipboard, formatNoteAsTsvRow } = noteClipboardModule,
       // The thumbnail the popover was opened from, so closing it returns the
       // Keyboard to that control rather than the room's section.
       previewTriggerRef = useRef<HTMLButtonElement | undefined>(undefined),
-      wasPreviewRef = useRef(Boolean(previewKind));
+      previewOpenRef = useRef(Boolean(previewKind));
     {
       const markPlateFailed = function markPlateFailed(source: string) {
         setFailedPlateSources((current) => {
@@ -163,10 +163,10 @@ const { copyTextToClipboard, formatNoteAsTsvRow } = noteClipboardModule,
       return {
         failedPlateSources,
         markPlateFailed,
+        previewOpenRef,
         previewTriggerRef,
         screenRef,
         shellToastRef,
-        wasPreviewRef,
       };
     }
   },
@@ -381,7 +381,7 @@ const { copyTextToClipboard, formatNoteAsTsvRow } = noteClipboardModule,
         previewTriggerRef,
         screenRef,
         shellToastRef,
-        wasPreviewRef,
+        previewOpenRef,
       } = useSlideshowFoundation(previewKind),
       {
         cancelPreviewMove,
@@ -451,16 +451,16 @@ const { copyTextToClipboard, formatNoteAsTsvRow } = noteClipboardModule,
       syncSlideshowFocus({
         keyboardDisabled,
         previewKind,
+        previewOpenRef,
         previewTriggerRef,
         screenRef,
-        wasPreviewRef,
       });
     }, [
       keyboardDisabled,
       previewKind,
       previewTriggerRef,
       screenRef,
-      wasPreviewRef,
+      previewOpenRef,
     ]);
 
     useSlideshowKeys({

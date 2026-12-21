@@ -40,7 +40,7 @@ export default interface ShowcaseGridActionProps {
   onOpenShell: (node: DomainTypes.ShowcaseNode) => void;
   onOwnershipToggle?: (
     note: DomainTypes.Note | undefined,
-    owned: boolean,
+    isOwned: boolean,
     nodeId: number,
   ) => void;
   onPresent?: (node: DomainTypes.ShowcaseNode) => void;

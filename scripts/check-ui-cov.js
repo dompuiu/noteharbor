@@ -124,6 +124,17 @@ const functions = {
       };
     },
     /**
+    @param {number} failed
+    @returns {boolean}
+    */
+    doesHandleFailure: function doesHandleFailure(failed) {
+      if (failed === 0) {
+        return false;
+      }
+      reportCoverageFailure(failed);
+      return true;
+    },
+    /**
     @param {Array<{ drop: number, floorOk: boolean, ratchetOk: boolean, row: CoverageRow }>} outcomes
     @returns {number}
     */
@@ -141,17 +152,6 @@ const functions = {
       } catch {
         return file.summary.lines.count;
       }
-    },
-    /**
-    @param {number} failed
-    @returns {boolean}
-    */
-    handleFailure: function handleFailure(failed) {
-      if (failed === 0) {
-        return false;
-      }
-      reportCoverageFailure(failed);
-      return true;
     },
     /**
     @param {CoverageFile} file
@@ -431,9 +431,9 @@ const functions = {
       if (row.baseline !== undefined) {
         drop = row.baseline - row.percent;
       }
-      const floorOk = row.percent >= row.floor,
-        ratchetOk = drop <= RATCHET_TOLERANCE + RATCHET_EPSILON;
-      return { drop, floorOk, ratchetOk };
+      const isFloorOk = row.percent >= row.floor,
+        isRatchetOk = drop <= RATCHET_TOLERANCE + RATCHET_EPSILON;
+      return { drop, floorOk: isFloorOk, ratchetOk: isRatchetOk };
     },
     run: function run() {
       // Run the instrumented suite once, then read the report from the same data.
@@ -442,7 +442,7 @@ const functions = {
         return;
       }
       const { files, rows } = loadUiCoverage();
-      if (handleFailure(report(rows, files))) {
+      if (doesHandleFailure(report(rows, files))) {
         return;
       }
       updateBaseline(rows);
@@ -581,7 +581,7 @@ const functions = {
     createStamp,
     failedRowCount,
     fileLineCount,
-    handleFailure,
+    doesHandleFailure,
     hasSuffix,
     isExempt,
     linePercent,

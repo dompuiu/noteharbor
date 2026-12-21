@@ -22,13 +22,13 @@ const { getOperationStatus } = apiModule,
       useState<ApiTypes.OperationStatus>(IDLE_STATUS);
 
     useEffect(() => {
-      let active = true,
+      let isActive = true,
         value;
       const loadStatus = async function loadStatus() {
         try {
           const payload = await getOperationStatus();
 
-          if (active) {
+          if (isActive) {
             setOperationStatus(payload);
           }
         } catch {
@@ -47,7 +47,7 @@ const { getOperationStatus } = apiModule,
         const timer = setInterval(() => void loadStatus(), value);
 
         return () => {
-          active = false;
+          isActive = false;
           clearInterval(timer);
         };
       }

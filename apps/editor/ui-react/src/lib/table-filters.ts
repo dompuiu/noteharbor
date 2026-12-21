@@ -40,10 +40,10 @@ const defaultFilterField: DomainTypes.FilterField = "catalog_number",
   makeCondition = function makeCondition(
     field: DomainTypes.FilterField,
     value: string,
-    negated = false,
+    isNegated = false,
   ): DomainTypes.FilterCondition {
     conditionSeq += 1;
-    return { field, id: `filter-${conditionSeq}`, negated, value };
+    return { field, id: `filter-${conditionSeq}`, negated: isNegated, value };
   },
   conditionIdentity = function conditionIdentity(
     condition: DomainTypes.FilterCondition,
@@ -150,19 +150,19 @@ const defaultFilterField: DomainTypes.FilterField = "catalog_number",
     value: string;
   } {
     const trimmed = token.trim(),
-      negated = trimmed.startsWith("!");
+      isNegated = trimmed.startsWith("!");
     let value;
-    if (negated) {
+    if (isNegated) {
       value = trimmed.slice(1);
     } else {
       value = trimmed;
     }
-    return { negated, value: value.trim() };
+    return { negated: isNegated, value: value.trim() };
   },
   tokenConditions = function tokenConditions(
     field: DomainTypes.FilterField,
     token: string,
-    expandRanges: boolean,
+    isExpandRanges: boolean,
   ): DomainTypes.FilterCondition[] | undefined {
     const parsed = parseNegatedToken(token);
     if (!parsed.value) {
@@ -170,7 +170,7 @@ const defaultFilterField: DomainTypes.FilterField = "catalog_number",
     }
 
     let values;
-    if (expandRanges) {
+    if (isExpandRanges) {
       values = expandRangeValue(parsed.value);
     } else {
       values = [parsed.value];

@@ -50,8 +50,8 @@ vi.mock("../src/components/note-edit-form", () => ({
     cancelLabel?: string;
     noteId?: number;
     onCancel?: () => void;
-    onDirtyChange?: (dirty: boolean) => void;
-    onImagePreviewChange?: (open: boolean) => void;
+    onDirtyChange?: (isDirty: boolean) => void;
+    onImagePreviewChange?: (isOpen: boolean) => void;
     onSaveSuccess?: (result: {
       intent?: "return" | "stay";
       note: { id: number };

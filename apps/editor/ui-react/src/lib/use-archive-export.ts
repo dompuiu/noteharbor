@@ -23,7 +23,7 @@ interface UseArchiveExportOptions {
   onClearResult: () => void;
   onExported: (result: ArchiveResult) => void;
   /** The screen owns the transfer flags so its operation poll can follow them. */
-  setExportingArchive: (exporting: boolean) => void;
+  setExportingArchive: (isExporting: boolean) => void;
   setError: (message: string) => void;
   exportingArchive: boolean;
 }
@@ -59,7 +59,7 @@ interface ArchiveExportRun {
   selectedExportCollectionIds: number[];
   selectedExportShowcaseIds: number[];
   setError: (message: string) => void;
-  setExportingArchive: (exporting: boolean) => void;
+  setExportingArchive: (isExporting: boolean) => void;
 }
 
 // Keep a selection in step with the records the screen currently has: drop
@@ -185,9 +185,9 @@ const { errorMessage } = errorsModule,
   toggleSelectedId = function toggleSelectedId(
     setSelected: Dispatch<SetStateAction<number[]>>,
     id: number,
-    checked: boolean,
+    isChecked: boolean,
   ): void {
-    if (checked) {
+    if (isChecked) {
       appendMissingIds(setSelected, [id]);
       return;
     }
@@ -346,16 +346,20 @@ const { errorMessage } = errorsModule,
         blockedExportState(selectionContext),
       handleCollectionToggle = function handleCollectionToggle(
         collectionId: number,
-        checked: boolean,
+        isChecked: boolean,
       ) {
-        toggleSelectedId(setSelectedExportCollectionIds, collectionId, checked);
+        toggleSelectedId(
+          setSelectedExportCollectionIds,
+          collectionId,
+          isChecked,
+        );
       },
       handleShowcaseToggle = function handleShowcaseToggle(
         showcaseId: number,
-        checked: boolean,
+        isChecked: boolean,
       ) {
         applyShowcaseToggle({
-          checked,
+          checked: isChecked,
           requiredCollectionIdsByShowcaseId,
           setSelectedExportCollectionIds,
           setSelectedExportShowcaseIds,

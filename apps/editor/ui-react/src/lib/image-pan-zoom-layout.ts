@@ -40,7 +40,7 @@ const ZOOM_ONE_AND_QUARTER = 1.25,
   ZOOM_EPSILON = 0.001,
   // Measurements mostly repeat the size already in state, so returning the
   // Current object keeps React from re-rendering for an unchanged rect.
-  sameSize = function sameSize(left: Size, right: Size): boolean {
+  isSameSize = function isSameSize(left: Size, right: Size): boolean {
     return left.width === right.width && left.height === right.height;
   },
   getFitScale = function getFitScale(naturalSize: Size, fitSize: Size): number {
@@ -51,11 +51,11 @@ const ZOOM_ONE_AND_QUARTER = 1.25,
     return fitSize.width / naturalSize.width;
   },
   getShownScale = function getShownScale(
-    zoomed: boolean,
+    isZoomed: boolean,
     zoomScale: number,
     fitScale: number,
   ): number {
-    if (zoomed) {
+    if (isZoomed) {
       return zoomScale;
     }
     return fitScale;
@@ -73,11 +73,11 @@ const ZOOM_ONE_AND_QUARTER = 1.25,
     return Math.max(0, scaled - viewport);
   },
   isPannable = function isPannable(
-    zoomed: boolean,
+    isZoomed: boolean,
     overflowX: number,
     overflowY: number,
   ): boolean {
-    if (!zoomed) {
+    if (!isZoomed) {
       return false;
     }
 
@@ -135,10 +135,10 @@ const ZOOM_ONE_AND_QUARTER = 1.25,
   },
   getZoomPercent = function getZoomPercent(
     hasImage: boolean,
-    fullLoaded: boolean,
+    isFullLoaded: boolean,
     shownScale: number,
   ): number {
-    if (!hasImage || !fullLoaded || !shownScale) {
+    if (!hasImage || !isFullLoaded || !shownScale) {
       return 0;
     }
 
@@ -180,10 +180,10 @@ const ZOOM_ONE_AND_QUARTER = 1.25,
   // Resizing the room. The well sets only that height; the stage keeps supplying
   // Its width.
   getImageWrapStyle = function getImageWrapStyle(
-    zoomed: boolean,
+    isZoomed: boolean,
     fitSize: Size,
   ): CSSProperties | undefined {
-    if (!zoomed || !fitSize.height) {
+    if (!isZoomed || !fitSize.height) {
       return undefined;
     }
 
@@ -193,11 +193,11 @@ const ZOOM_ONE_AND_QUARTER = 1.25,
   // Strip the lift for one read and put the same attribute back before it
   // Returns.
   getImageStyle = function getImageStyle(
-    zoomed: boolean,
+    isZoomed: boolean,
     scaledSize: Size,
     offset: Offset,
   ): CSSProperties | undefined {
-    if (!zoomed || !scaledSize.width || !scaledSize.height) {
+    if (!isZoomed || !scaledSize.width || !scaledSize.height) {
       return undefined;
     }
 
@@ -217,27 +217,27 @@ const ZOOM_ONE_AND_QUARTER = 1.25,
   // Should the segment say. One state keeps its pressed mark, its inert case and
   // Its title in step.
   actualSizeTitleAtFit = function actualSizeTitleAtFit(
-    inert: boolean,
-    pressed: boolean,
+    isInert: boolean,
+    isPressed: boolean,
   ): string {
-    if (inert || pressed) {
+    if (isInert || isPressed) {
       return "The image already shows one image pixel per screen pixel";
     }
     return "Show the image at one image pixel per screen pixel";
   },
   getActualSizeStateAtFit = function getActualSizeStateAtFit(
-    pressed: boolean,
+    isPressed: boolean,
     fitScale: number,
-    zoomed: boolean,
+    isZoomed: boolean,
   ): ActualSizeState {
     // A fit that is already 1:1 leaves the stop nothing to do until the reader
     // Zooms past it; then it returns to actual size instead of sitting dead.
-    const inert = fitScale >= 1 - ZOOM_EPSILON && !zoomed;
+    const isInert = fitScale >= 1 - ZOOM_EPSILON && !isZoomed;
 
     return {
-      inert,
-      pressed,
-      title: actualSizeTitleAtFit(inert, pressed),
+      inert: isInert,
+      pressed: isPressed,
+      title: actualSizeTitleAtFit(isInert, isPressed),
     };
   },
   getActualSizeState = function getActualSizeState({
@@ -288,7 +288,7 @@ const ZOOM_ONE_AND_QUARTER = 1.25,
     getShownScale,
     getZoomPercent,
     isPannable,
-    sameSize,
+    sameSize: isSameSize,
     shouldShowThumb,
   };
 

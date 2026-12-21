@@ -19,14 +19,14 @@ const renderSidePicker = function renderSidePicker({
     onSelectSide,
     side,
   }: SidePickerProps) {
-    const sideAvailable = function sideAvailable(kind: string): boolean {
+    const isSideAvailable = function isSideAvailable(kind: string): boolean {
         return availableSides.includes(kind);
       },
       // A side with no image keeps its toggle visible but inert: `aria-disabled`
       // Rather than `disabled` so the pressed state stays readable to assistive
       // Tech. The caller owns how the switch moves through its sequence.
       selectSide = function selectSide(kind: string): void {
-        if (kind === side || !sideAvailable(kind) || !onSelectSide) {
+        if (kind === side || !isSideAvailable(kind) || !onSelectSide) {
           return;
         }
 
@@ -36,16 +36,16 @@ const renderSidePicker = function renderSidePicker({
     return (
       <div aria-label="Image side" className="image-popover-sides" role="group">
         {POPOVER_SIDES.map((option) => {
-          const available = sideAvailable(option.kind);
+          const isAvailable = isSideAvailable(option.kind);
 
           let resolvedAriaDisabled, resolvedTitle;
-          if (available) {
+          if (isAvailable) {
             resolvedAriaDisabled = undefined;
           } else {
             resolvedAriaDisabled = true;
           }
 
-          if (available) {
+          if (isAvailable) {
             resolvedTitle = `Show the ${option.label.toLowerCase()} image`;
           } else {
             resolvedTitle = `No ${option.label.toLowerCase()} image for this note`;
@@ -147,8 +147,8 @@ const renderSidePicker = function renderSidePicker({
       </div>
     );
   },
-  dataShortcutLabel = function dataShortcutLabel(zoomed: boolean): string {
-    if (zoomed) {
+  dataShortcutLabel = function dataShortcutLabel(isZoomed: boolean): string {
+    if (isZoomed) {
       return "Esc ×2";
     }
 

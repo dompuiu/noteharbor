@@ -142,7 +142,7 @@ const {
     },
   // Hiding is only a choice for field columns; at least one of them must stay
   // Visible so the table is never reduced to identity columns alone.
-  keepsADataColumn = function keepsADataColumn(
+  doesKeepADataColumn = function doesKeepADataColumn(
     columnKeys: readonly string[],
   ): boolean {
     return keepsADataColumnIn(tableColumns, columnKeys);
@@ -261,7 +261,7 @@ const {
     defaultTableState,
     defaultVisibleColumnKeys,
     hydrateDesktopTableStates,
-    keepsADataColumn,
+    keepsADataColumn: doesKeepADataColumn,
     loadTableState,
     pruneTableStates,
     saveTableState,

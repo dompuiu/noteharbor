@@ -10,7 +10,7 @@ interface BulkOwnershipPanelProps {
   anchorRef: RefObject<Element | null>;
   error?: string;
   notes?: DomainTypes.Note[];
-  onApply: (owned: boolean) => void;
+  onApply: (isOwned: boolean) => void;
   onClose: () => void;
   saving?: boolean;
 }
@@ -29,7 +29,7 @@ interface BulkOwnershipOptionProps {
   groupId: string;
   index: number;
   label: string;
-  onChange: (value: boolean) => void;
+  onChange: (isValue: boolean) => void;
   optionKey: string;
   saving: boolean;
   selectedCount: number;
@@ -43,8 +43,8 @@ const pluralSuffix = function pluralSuffix(count: number): string {
     }
     return "s";
   },
-  ownershipWord = function ownershipWord(owned: boolean): string {
-    if (owned) {
+  ownershipWord = function ownershipWord(isOwned: boolean): string {
+    if (isOwned) {
       return "owned";
     }
     return "unowned";

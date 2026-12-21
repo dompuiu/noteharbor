@@ -87,7 +87,7 @@ const PAGE_FALLBACK_ROWS = 10,
   },
   // The table shows its empty line only when it has nothing to show at all: not
   // Loading, not adding, and no records.
-  showsEmptyRow = function showsEmptyRow({
+  doesShowEmptyRow = function doesShowEmptyRow({
     count,
     isAdding,
     loading,
@@ -102,7 +102,7 @@ const PAGE_FALLBACK_ROWS = 10,
     nextFocusIndex,
     pageRowCount,
     placeholderSide,
-    showsEmptyRow,
+    showsEmptyRow: doesShowEmptyRow,
   };
 
 // eslint-disable-next-line import/no-named-export -- Named type exports: the module default is its runtime value.

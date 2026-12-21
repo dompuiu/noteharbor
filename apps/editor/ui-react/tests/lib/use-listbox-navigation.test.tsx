@@ -11,22 +11,22 @@ const DEFAULT_OPTION_COUNT = 3,
       isOpen: initial.isOpen ?? true,
       optionCount: initial.optionCount ?? DEFAULT_OPTION_COUNT,
     };
-    const press = function press(key: string, shiftKey = false) {
+    const press = function press(key: string, isShiftKey = false) {
         const event = {
           key,
           preventDefault: vi.fn(),
-          shiftKey,
+          shiftKey: isShiftKey,
           stopPropagation: vi.fn(),
         };
 
-        let handled = false;
+        let isHandled = false;
         act(() => {
-          handled = hook.result.current.handleKeyDown(
+          isHandled = hook.result.current.handleKeyDown(
             event as unknown as ReactKeyboardEvent<HTMLElement>,
           );
         });
 
-        return { event, handled };
+        return { event, handled: isHandled };
       },
       onOpen = vi.fn(),
       onPick = vi.fn(),
@@ -65,8 +65,8 @@ const DEFAULT_OPTION_COUNT = 3,
       onPick,
       onTab,
       press,
-      setOpen(open: boolean) {
-        state = { ...state, isOpen: open };
+      setOpen(isOpen: boolean) {
+        state = { ...state, isOpen };
         hook.rerender();
       },
     };

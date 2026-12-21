@@ -100,11 +100,11 @@ const SHOWCASE_CATALOG_LAYOUT_STORAGE_KEY = "noteharbor.showcaseCatalogLayout",
         return;
       }
 
-      let cancelled = false;
+      let isCancelled = false;
       bridge
         .getShowcaseCatalogLayout()
         .then((value) => {
-          if (cancelled) {
+          if (isCancelled) {
             return;
           }
           // A change made before hydration finished wins over the stored value.
@@ -122,13 +122,13 @@ const SHOWCASE_CATALOG_LAYOUT_STORAGE_KEY = "noteharbor.showcaseCatalogLayout",
         })
         .catch(() => {})
         .finally(() => {
-          if (!cancelled) {
+          if (!isCancelled) {
             desktopReadyRef.current = true;
           }
         });
 
       return () => {
-        cancelled = true;
+        isCancelled = true;
       };
     }, []);
 

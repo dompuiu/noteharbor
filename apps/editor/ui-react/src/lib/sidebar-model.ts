@@ -89,7 +89,7 @@ const { CATALOG_ROUTES, NEW_COLLECTION_ID, SHOWCASE_ROUTES } = routesModule,
     }
     return { id: item.collectionId ?? "", scope: "collection" };
   },
-  sameRow = function sameRow(
+  isSameRow = function isSameRow(
     target: RowTarget | undefined,
     scope: RowScope,
     id: number | string,
@@ -298,7 +298,7 @@ const { CATALOG_ROUTES, NEW_COLLECTION_ID, SHOWCASE_ROUTES } = routesModule,
     scope: RowScope,
     id: number | string,
   ): DropPlacement | undefined {
-    if (target && sameRow(target, scope, id)) {
+    if (target && isSameRow(target, scope, id)) {
       return target.placement;
     }
     return undefined;
@@ -314,7 +314,7 @@ const { CATALOG_ROUTES, NEW_COLLECTION_ID, SHOWCASE_ROUTES } = routesModule,
     isReorderableItem,
     railIdentity,
     rowTarget,
-    sameRow,
+    sameRow: isSameRow,
     sidebarGroups,
     stopIndexForRow,
   };

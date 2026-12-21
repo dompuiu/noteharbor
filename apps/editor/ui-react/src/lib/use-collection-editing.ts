@@ -52,11 +52,11 @@ interface CollectionEditingState {
   navigate: ReturnType<typeof useNavigate>;
   saveError: string;
   saving: boolean;
-  setDeleting: (deleting: boolean) => void;
+  setDeleting: (isDeleting: boolean) => void;
   setNameDraft: (name: string) => void;
   setNameError: (message: string) => void;
   setSaveError: (message: string) => void;
-  setSaving: (saving: boolean) => void;
+  setSaving: (isSaving: boolean) => void;
 }
 
 interface CommitCollectionNameOptions {
@@ -91,7 +91,7 @@ interface SaveCollectionOptions extends CollectionSaveGate {
   renameCollection: CollectionsContextValue["renameCollection"];
   setNameError: (message: string) => void;
   setSaveError: (message: string) => void;
-  setSaving: (saving: boolean) => void;
+  setSaving: (isSaving: boolean) => void;
 }
 
 interface SaveCollectionNowOptions extends SaveCollectionOptions {
@@ -102,7 +102,7 @@ interface CreateSavedCollectionOptions {
   createCollection: CollectionsContextValue["createCollection"];
   navigate: ReturnType<typeof useNavigate>;
   setSaveError: (message: string) => void;
-  setSaving: (saving: boolean) => void;
+  setSaving: (isSaving: boolean) => void;
   trimmedName: string;
 }
 
@@ -119,7 +119,7 @@ interface ConfirmCollectionDeleteOptions {
   confirm: (options: UiTypes.ConfirmationOptions) => Promise<boolean>;
   deleteCollection: CollectionsContextValue["deleteCollection"];
   navigate: ReturnType<typeof useNavigate>;
-  setDeleting: (deleting: boolean) => void;
+  setDeleting: (isDeleting: boolean) => void;
   setNameError: (message: string) => void;
 }
 
@@ -131,7 +131,7 @@ interface ValidatedCollectionNameOptions {
 interface BeginCollectionSaveOptions {
   setNameError: (message: string) => void;
   setSaveError: (message: string) => void;
-  setSaving: (saving: boolean) => void;
+  setSaving: (isSaving: boolean) => void;
 }
 
 interface CollectionDirtyOptions {
@@ -491,7 +491,7 @@ const { CATALOG_ROUTES, DEFAULT_DESTINATION } = routesModule,
         isNew,
         pendingCollection,
       }),
-      dirty = isCollectionDirty({ collection, editMode, isNew, nameDraft }),
+      isDirty = isCollectionDirty({ collection, editMode, isNew, nameDraft }),
       clearErrors = function clearErrors() {
         setNameError("");
         setSaveError("");
@@ -607,7 +607,7 @@ const { CATALOG_ROUTES, DEFAULT_DESTINATION } = routesModule,
       changeNewCollectionName,
       commitName,
       deleting,
-      dirty,
+      dirty: isDirty,
       handleCancel,
       handleDelete,
       handleInlineDelete,

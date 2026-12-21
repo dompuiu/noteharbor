@@ -66,16 +66,16 @@ const { errorDetail } = errorsModule,
     runtime: ResourceRuntime<T>,
     state: ResourceState<T>,
   ): () => void {
-    let active = true;
+    let isActive = true;
 
     request
       .then((next) => {
-        if (active) {
+        if (isActive) {
           state.setData(next);
         }
       })
       .catch((error_) => {
-        if (!active) {
+        if (!isActive) {
           return;
         }
 
@@ -86,13 +86,13 @@ const { errorDetail } = errorsModule,
         state.setError(resourceFailureMessage(error_, runtime));
       })
       .finally(() => {
-        if (active) {
+        if (isActive) {
           state.setLoading(false);
         }
       });
 
     return () => {
-      active = false;
+      isActive = false;
     };
   },
   startResourceRequest = function startResourceRequest<T>(

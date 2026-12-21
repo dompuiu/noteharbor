@@ -163,16 +163,16 @@ const { ArchiveGlyph } = archiveGlyphsModule,
   // `useClearAppData`; this component owns the shared error line and the result
   // Card, and lays the two panels out around them.
   summaryValue = function summaryValue(
-    loading: boolean,
+    isLoading: boolean,
     count: number,
   ): string | number {
-    if (loading) {
+    if (isLoading) {
       return "—";
     }
     return count;
   },
-  clearDataLabel = function clearDataLabel(clearingData: boolean): string {
-    if (clearingData) {
+  clearDataLabel = function clearDataLabel(isClearingData: boolean): string {
+    if (isClearingData) {
       return "Deleting data...";
     }
     return "Delete current data";
@@ -192,14 +192,14 @@ const { ArchiveGlyph } = archiveGlyphsModule,
     }
     return "";
   },
-  overlayAriaLabel = function overlayAriaLabel(importing: boolean): string {
-    if (importing) {
+  overlayAriaLabel = function overlayAriaLabel(isImporting: boolean): string {
+    if (isImporting) {
       return "Importing archive";
     }
     return "Preparing archive export";
   },
-  overlayTitle = function overlayTitle(importing: boolean): string {
-    if (importing) {
+  overlayTitle = function overlayTitle(isImporting: boolean): string {
+    if (isImporting) {
       return "Importing archive...";
     }
     return "Preparing export...";

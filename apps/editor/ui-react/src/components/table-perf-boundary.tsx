@@ -22,7 +22,7 @@ const TablePerfBoundary = function TablePerfBoundary({
   }: TablePerfBoundaryProps) {
     const { search } = useLocation();
 
-    if (!TablePerfOverlay || !perfReadoutRequested(search)) {
+    if (!TablePerfOverlay || !isPerfReadoutRequested(search)) {
       return children;
     }
 
@@ -32,7 +32,7 @@ const TablePerfBoundary = function TablePerfBoundary({
       </Suspense>
     );
   },
-  perfReadoutRequested = function perfReadoutRequested(
+  isPerfReadoutRequested = function isPerfReadoutRequested(
     search: string,
   ): boolean {
     return new URLSearchParams(search).has("perf");

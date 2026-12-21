@@ -202,22 +202,22 @@ const { HighlightMatch, rankTagSuggestions } = tagsFieldModule,
   } = filterCommitModeModule,
   { computeFilterChipPlan, filterChipUnits } = tableFilterChipsModule,
   { tagsColumnKey } = tableColumnsModule,
-  negatedPrefix = function negatedPrefix(negated: boolean): string {
-    if (negated) {
+  negatedPrefix = function negatedPrefix(isNegated: boolean): string {
+    if (isNegated) {
       return "!";
     }
     return "";
   },
-  negatedChipLabel = function negatedChipLabel(negated: boolean): string {
-    if (negated) {
+  negatedChipLabel = function negatedChipLabel(isNegated: boolean): string {
+    if (isNegated) {
       return "not ";
     }
     return "";
   },
   negatedChipClassName = function negatedChipClassName(
-    negated: boolean,
+    isNegated: boolean,
   ): string {
-    if (negated) {
+    if (isNegated) {
       return " table-filter-chip--negated";
     }
     return "";
@@ -246,9 +246,9 @@ const { HighlightMatch, rankTagSuggestions } = tagsFieldModule,
     return "s";
   },
   moreFilterOpenClassName = function moreFilterOpenClassName(
-    open: boolean,
+    isOpen: boolean,
   ): string {
-    if (open) {
+    if (isOpen) {
       return " table-filter-more--open";
     }
     return "";
@@ -291,7 +291,7 @@ const { HighlightMatch, rankTagSuggestions } = tagsFieldModule,
       },
     };
   },
-  handleTagFieldArrow = function handleTagFieldArrow(
+  doesHandleTagFieldArrow = function doesHandleTagFieldArrow(
     event: ReactKeyboardEvent<HTMLInputElement>,
     context: SearchKeyDownContext,
   ): boolean {
@@ -310,7 +310,7 @@ const { HighlightMatch, rankTagSuggestions } = tagsFieldModule,
     }
     return true;
   },
-  handleShiftEnter = function handleShiftEnter(
+  doesHandleShiftEnter = function doesHandleShiftEnter(
     event: ReactKeyboardEvent<HTMLInputElement>,
     toggleCommitMode: () => void,
   ): boolean {
@@ -324,7 +324,7 @@ const { HighlightMatch, rankTagSuggestions } = tagsFieldModule,
     }
     return true;
   },
-  handleEnterKey = function handleEnterKey(
+  doesHandleEnterKey = function doesHandleEnterKey(
     event: ReactKeyboardEvent<HTMLInputElement>,
     context: SearchKeyDownContext,
   ): boolean {
@@ -340,7 +340,7 @@ const { HighlightMatch, rankTagSuggestions } = tagsFieldModule,
     context.commitFilterDraft();
     return true;
   },
-  handleTagEscapeKey = function handleTagEscapeKey(
+  doesHandleTagEscapeKey = function doesHandleTagEscapeKey(
     event: ReactKeyboardEvent<HTMLInputElement>,
     context: SearchKeyDownContext,
   ): boolean {
@@ -349,7 +349,7 @@ const { HighlightMatch, rankTagSuggestions } = tagsFieldModule,
     }
     return context.tagNavigation.handleKeyDown(event);
   },
-  handleArrowDownKey = function handleArrowDownKey(
+  doesHandleArrowDownKey = function doesHandleArrowDownKey(
     event: ReactKeyboardEvent<HTMLInputElement>,
     handOffToRows: (event: ReactKeyboardEvent<HTMLInputElement>) => void,
   ): boolean {
@@ -389,14 +389,14 @@ const { HighlightMatch, rankTagSuggestions } = tagsFieldModule,
     event: ReactKeyboardEvent<HTMLInputElement>,
     context: SearchKeyDownContext,
   ): void {
-    const handled =
-      handleTagFieldArrow(event, context) ||
-      handleShiftEnter(event, context.toggleCommitMode) ||
-      handleEnterKey(event, context) ||
-      handleTagEscapeKey(event, context) ||
-      handleArrowDownKey(event, context.handOffToRows);
+    const isHandled =
+      doesHandleTagFieldArrow(event, context) ||
+      doesHandleShiftEnter(event, context.toggleCommitMode) ||
+      doesHandleEnterKey(event, context) ||
+      doesHandleTagEscapeKey(event, context) ||
+      doesHandleArrowDownKey(event, context.handOffToRows);
 
-    if (handled) {
+    if (isHandled) {
       return;
     }
 
@@ -1158,7 +1158,7 @@ const { HighlightMatch, rankTagSuggestions } = tagsFieldModule,
       handleSearchKeyDown = function handleSearchKeyDown(
         event: ReactKeyboardEvent<HTMLInputElement>,
       ) {
-        const tagsField = state.filterField === tagsColumnKey;
+        const isTagsField = state.filterField === tagsColumnKey;
 
         handleSearchKeyInput(event, {
           commitFilterDraft: basicActions.commitFilterDraft,
@@ -1167,9 +1167,11 @@ const { HighlightMatch, rankTagSuggestions } = tagsFieldModule,
           // The tags list opens on demand: typing opens it, and so does a plain
           // Down. The other fields keep handing a plain Down to the first row.
           tagListOpen:
-            tagsField && state.tagSuggestionOpen && state.tagMatches.length > 0,
+            isTagsField &&
+            state.tagSuggestionOpen &&
+            state.tagMatches.length > 0,
           tagNavigation,
-          tagsField,
+          tagsField: isTagsField,
           toggleCommitMode: basicActions.toggleCommitMode,
         });
       },

@@ -12,7 +12,7 @@ const normalizedCatalogText = function normalizedCatalogText(
       .trim()
       .toUpperCase();
   },
-  matchesNormalizedCatalogFamily = function matchesNormalizedCatalogFamily(
+  doesMatchNormalizedCatalogFamily = function doesMatchNormalizedCatalogFamily(
     catalog: string,
     base: string,
   ): boolean {
@@ -30,7 +30,7 @@ const normalizedCatalogText = function normalizedCatalogText(
       /[A-Z]/.test(catalog.slice(-1))
     );
   },
-  matchesCatalogForBase = function matchesCatalogForBase(
+  doesMatchCatalogForBase = function doesMatchCatalogForBase(
     catalogNumber: unknown,
     base: string,
   ): boolean {
@@ -40,9 +40,9 @@ const normalizedCatalogText = function normalizedCatalogText(
       return false;
     }
 
-    return matchesNormalizedCatalogFamily(catalog, base);
+    return doesMatchNormalizedCatalogFamily(catalog, base);
   },
-  matchesCatalogFamily = function matchesCatalogFamily(
+  doesMatchCatalogFamily = function doesMatchCatalogFamily(
     catalogNumber: unknown,
     query: unknown,
   ): boolean {
@@ -52,7 +52,7 @@ const normalizedCatalogText = function normalizedCatalogText(
       return true;
     }
 
-    return matchesCatalogForBase(catalogNumber, base);
+    return doesMatchCatalogForBase(catalogNumber, base);
   };
 
-export default matchesCatalogFamily;
+export default doesMatchCatalogFamily;

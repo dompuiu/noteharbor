@@ -84,7 +84,7 @@ const { DEFAULT_DESTINATION, NEW_COLLECTION_ID } = routesModule,
         () =>
           collections.find((entry) => entry.id === collectionId) ?? undefined,
       ),
-      editMode = mode === "edit",
+      isEditMode = mode === "edit",
       { confirm, dialog, isOpen: confirmOpen } = useConfirmation(),
       toastHost: Ref<UiTypes.ToastHandle> | undefined = useToastHost(),
       editing = useCollectionEditing({
@@ -97,7 +97,7 @@ const { DEFAULT_DESTINATION, NEW_COLLECTION_ID } = routesModule,
         createCollection,
         deleteCollection,
         discardPendingCollection,
-        editMode,
+        editMode: isEditMode,
         isNew,
         loadingCollections,
         pendingCollection,
@@ -142,7 +142,7 @@ const { DEFAULT_DESTINATION, NEW_COLLECTION_ID } = routesModule,
     // `/catalog/collections/:id/view` reads the notes directly. The table owns
     // The inline collection rename next to its title; the table already shows
     // The loading and error states.
-    if (!editMode) {
+    if (!isEditMode) {
       if (notFound) {
         return (
           <section className="screen-stack showcase-screen collection-screen collection-screen--view">

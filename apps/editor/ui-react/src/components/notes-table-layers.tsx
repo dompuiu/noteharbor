@@ -148,8 +148,8 @@ interface NotesTableLayersProps {
   frontThumb: string | undefined;
   handleAddBeforeEditingNote: () => void;
   handleDeleteEditingNote: () => void | Promise<void>;
-  handleEditorDirtyChange: (dirty: boolean) => void;
-  handleEditorImagePreviewChange: (open: boolean) => void;
+  handleEditorDirtyChange: (isDirty: boolean) => void;
+  handleEditorImagePreviewChange: (isOpen: boolean) => void;
   handleSaveEditedNote: SaveSuccessHandler;
   jumpPreview: (edge: "start" | "end") => boolean;
   jumpToPreview: (position: number) => void;

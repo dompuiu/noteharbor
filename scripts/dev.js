@@ -52,10 +52,10 @@ const functions = {
     @returns {void}
     */
     shutdown: function shutdown(code) {
-      if (shuttingDown) {
+      if (isShuttingDown) {
         return;
       }
-      shuttingDown = true;
+      isShuttingDown = true;
       process.exitCode = code;
       const pending = [...children];
       for (const child of pending) {
@@ -72,10 +72,10 @@ const functions = {
             process.exit(code);
           }, FORCED_KILL_TIMEOUT_MS),
           poll = setInterval(() => {
-            const alive = pending.some(
+            const isAlive = pending.some(
               (child) => child.exitCode === null && child.signalCode === null,
             );
-            if (alive) {
+            if (isAlive) {
               return;
             }
             clearInterval(poll);
@@ -125,7 +125,7 @@ const functions = {
   // A pane closing sends SIGHUP to the shell's process group; without a listener
   // Node would exit immediately and leave the detached children running.
   signals = { SIGHUP: 129, SIGINT: 130, SIGQUIT: 131, SIGTERM: 143 };
-let shuttingDown = false,
+let isShuttingDown = false,
   /** @type {string | undefined} */ apiPort;
 
 /** @type {import("node:stream").Readable} */ (server.stderr).pipe(
@@ -146,7 +146,7 @@ lines.on("line", (line) => {
       env: { NOTE_HARBOR_API_PORT: apiPort },
     });
     ui.on("exit", (code, signal) => {
-      if (shuttingDown) {
+      if (isShuttingDown) {
         return;
       }
       console.error(`[dev] UI exited (${signal ?? code})`);
@@ -160,7 +160,7 @@ lines.on("line", (line) => {
 });
 
 server.on("exit", (code, signal) => {
-  if (shuttingDown) {
+  if (isShuttingDown) {
     return;
   }
   if (!apiPort) {

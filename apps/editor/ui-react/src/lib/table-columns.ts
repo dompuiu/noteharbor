@@ -234,7 +234,7 @@ const addThousandsSeparators = function addThousandsSeparators(
 
     return textValue(noteField(note, column.key) ?? "");
   },
-  columnSearchMatches = function columnSearchMatches(
+  doesColumnSearchMatches = function doesColumnSearchMatches(
     note: DomainTypes.Note,
     column: DomainTypes.TableColumn,
     term: string | undefined,
@@ -261,7 +261,7 @@ const addThousandsSeparators = function addThousandsSeparators(
       return value.toLowerCase().includes(needle);
     }
   },
-  matchesSearchQuery = function matchesSearchQuery(
+  doesMatchSearchQuery = function doesMatchSearchQuery(
     note: DomainTypes.Note,
     query?: string,
     columns: readonly DomainTypes.TableColumn[] = dataColumns,
@@ -277,7 +277,7 @@ const addThousandsSeparators = function addThousandsSeparators(
     }
 
     return terms.every((term) =>
-      columns.some((column) => columnSearchMatches(note, column, term)),
+      columns.some((column) => doesColumnSearchMatches(note, column, term)),
     );
   },
   // Computes the rendered width of every visible column for a table of
@@ -342,10 +342,10 @@ const addThousandsSeparators = function addThousandsSeparators(
   // A pinned data column flexes, so the caller may pass the rendered widths
   // Instead of the model's preferred widths.
   findColumn = function findColumn(
-    predicate: (column: DomainTypes.TableColumn) => boolean,
+    isPredicate: (column: DomainTypes.TableColumn) => boolean,
     missing: string,
   ): DomainTypes.TableColumn {
-    const column = tableColumns.find((entry) => predicate(entry));
+    const column = tableColumns.find((entry) => isPredicate(entry));
 
     if (!column) {
       throw new Error(missing);
@@ -657,7 +657,7 @@ const addThousandsSeparators = function addThousandsSeparators(
   sortableColumnKeys = sortableColumns.map((column) => column.key),
   validSortKeys: ReadonlySet<string> = new Set(sortableColumnKeys),
   tableColumnsModule = {
-    columnSearchMatches,
+    columnSearchMatches: doesColumnSearchMatches,
     columnsVisibleIn,
     dataColumns,
     defaultSortKey,
@@ -669,7 +669,7 @@ const addThousandsSeparators = function addThousandsSeparators(
     hideableColumns,
     hideableDataColumns,
     lastStickyKey,
-    matchesSearchQuery,
+    matchesSearchQuery: doesMatchSearchQuery,
     normalizeDenominationFilterValue,
     noteField,
     parseDenominationValue,

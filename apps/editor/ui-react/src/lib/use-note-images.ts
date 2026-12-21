@@ -113,7 +113,7 @@ const { imageSlots, pickImage, pickSlot } = noteFormModule,
     context.imagePreviewTriggerRef.current = trigger;
     context.setImagePreviewKey(slot.key);
   },
-  showImagePreviewAction = function showImagePreviewAction(
+  doesShowImagePreviewAction = function doesShowImagePreviewAction(
     itemPosition: number,
     context: ImageActionContext,
   ): boolean {
@@ -218,12 +218,12 @@ const { imageSlots, pickImage, pickSlot } = noteFormModule,
   },
   setGeneratedThumbnailAction = function setGeneratedThumbnailAction(
     type: ThumbSide,
-    checked: boolean,
+    isChecked: boolean,
     context: ImageActionContext,
   ): void {
     context.setGeneratedThumbnails((current) => ({
       ...current,
-      [type]: checked,
+      [type]: isChecked,
     }));
   },
   loadNoteAction = function loadNoteAction(
@@ -411,15 +411,18 @@ const { imageSlots, pickImage, pickSlot } = noteFormModule,
             selectImagePreviewSideAction(type, actionContext);
           },
           setActivePasteSlot,
-          setGeneratedThumbnail: (type: ThumbSide, checked: boolean): void => {
-            setGeneratedThumbnailAction(type, checked, actionContext);
+          setGeneratedThumbnail: (
+            type: ThumbSide,
+            isChecked: boolean,
+          ): void => {
+            setGeneratedThumbnailAction(type, isChecked, actionContext);
           },
           setPendingScrapedImages,
           setSlotFile: (slot: ImageSlot, file: File | undefined): void => {
             setSlotFileAction(slot, file, actionContext);
           },
           showImagePreview: (itemPosition: number): boolean =>
-            showImagePreviewAction(itemPosition, actionContext),
+            doesShowImagePreviewAction(itemPosition, actionContext),
           slotPreviewSrc,
           undoSlotDelete: (slot: ImageSlot): void => {
             undoSlotDeleteAction(slot, actionContext);

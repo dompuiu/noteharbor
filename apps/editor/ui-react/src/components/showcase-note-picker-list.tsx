@@ -146,10 +146,10 @@ const PREVIEW_OVERLAY_Z_INDEX = 10,
   }: ShowcaseNotePickerListProps) {
     const row = function row(note: DomainTypes.Note) {
         const isAdded = addedIds.has(note.id),
-          previewOpen = list.thumbPreview?.noteId === note.id;
+          isPreviewOpen = list.thumbPreview?.noteId === note.id;
 
         let resolvedPreviewOffsetY;
-        if (previewOpen) {
+        if (isPreviewOpen) {
           resolvedPreviewOffsetY = list.thumbPreview?.offsetY ?? 0;
         } else {
           resolvedPreviewOffsetY = 0;
@@ -161,7 +161,7 @@ const PREVIEW_OVERLAY_Z_INDEX = 10,
             key={note.id}
             note={note}
             previewOffsetY={resolvedPreviewOffsetY}
-            previewVisible={previewOpen}
+            previewVisible={isPreviewOpen}
             selected={selectedIds.has(note.id)}
             onBlur={() => onHidePreview(note.id)}
             onFocus={() => onSetActiveRow(note.id)}

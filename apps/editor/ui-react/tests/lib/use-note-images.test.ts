@@ -38,13 +38,13 @@ const frontFull = imageSlots.find((slot) => slot.key === "image_front_full")!,
       ),
     );
 
-    let shown = false;
+    let isShown = false;
 
     act(() => {
-      shown = result.current.showImagePreview(0);
+      isShown = result.current.showImagePreview(0);
     });
 
-    expect(shown).toBe(true);
+    expect(isShown).toBe(true);
   },
   renderTriggeredNoteImages = function renderTriggeredNoteImages(): {
     result: NoteImagesHandle;

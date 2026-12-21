@@ -8,7 +8,7 @@ import type { KeyboardEvent as ReactKeyboardEvent } from "react";
 // Reports a request, with `viaPointer` so the card can decide where focus
 // Lands.
 interface ShowcaseFlipControlProps {
-  onToggle?: (viaPointer: boolean) => void;
+  onToggle?: (isViaPointer: boolean) => void;
   swapped: boolean;
 }
 

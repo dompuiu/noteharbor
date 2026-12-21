@@ -91,7 +91,7 @@ const functions = {
         } = options,
         binary = resolveSccacheBinary({ env, home, platform }),
         release = providedRelease ?? sccacheRelease(platform, arch);
-      if (cachedSccacheAvailable(env, spawn, binary)) {
+      if (isCachedSccacheAvailable(env, spawn, binary)) {
         return binary;
       }
       if (!release) {
@@ -299,7 +299,7 @@ const functions = {
     tarEntryType,
     tarString,
   } = functions,
-  { cachedSccacheAvailable, resolveSccacheBinary, sccacheBinaryName } =
+  { isCachedSccacheAvailable, resolveSccacheBinary, sccacheBinaryName } =
     cargoCache,
   { dirname } = nodePath,
   SCCACHE_VERSION = "0.21.0",

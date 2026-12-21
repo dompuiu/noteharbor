@@ -166,21 +166,21 @@ const { copyTextToClipboard, formatNoteAsTsvRow } = noteClipboardModule,
     };
   },
   noteDeleteFocusRemoval = function noteDeleteFocusRemoval(
-    fromSlideshow: boolean,
+    isFromSlideshow: boolean,
     orderedNotes: DomainTypes.Note[],
     noteId: number,
   ): ReturnType<typeof deleteFocusAfterRemoval> | undefined {
-    if (fromSlideshow) {
+    if (isFromSlideshow) {
       return undefined;
     }
     return deleteFocusAfterRemoval(orderedNotes, [noteId]);
   },
   noteSlideshowLanding = function noteSlideshowLanding(
-    fromSlideshow: boolean,
+    isFromSlideshow: boolean,
     slideshowNotes: DomainTypes.Note[],
     noteId: number,
   ): number | undefined {
-    if (!fromSlideshow) {
+    if (!isFromSlideshow) {
       return undefined;
     }
     return slideshowLandingNoteId(slideshowNotes, noteId);
@@ -218,11 +218,11 @@ const { copyTextToClipboard, formatNoteAsTsvRow } = noteClipboardModule,
     };
   },
   landNoteDeleteFocus = function landNoteDeleteFocus(
-    fromSlideshow: boolean,
+    isFromSlideshow: boolean,
     removal: ReturnType<typeof deleteFocusAfterRemoval> | undefined,
     landFocusAfterDelete: UseTableNoteDeletionOptions["landFocusAfterDelete"],
   ): void {
-    if (!fromSlideshow && removal) {
+    if (!isFromSlideshow && removal) {
       landFocusAfterDelete(removal);
     }
   },
@@ -295,21 +295,21 @@ const { copyTextToClipboard, formatNoteAsTsvRow } = noteClipboardModule,
 
         await executeBulkDelete(selectedIds, reportWorkStarted);
       },
-      performNoteDelete = async function performNoteDelete(
+      doesPerformNoteDelete = async function doesPerformNoteDelete(
         noteId: number,
-        fromSlideshow: boolean,
+        isFromSlideshow: boolean,
       ): Promise<boolean> {
         // Work out where the screen lands before the note leaves the list: for the
         // Table, the row that slips into the deleted note's slot (or the new last
         // Row when the deleted note was last); for the slideshow, the note that
         // Takes its place.
         const removal = noteDeleteFocusRemoval(
-            fromSlideshow,
+            isFromSlideshow,
             orderedNotes,
             noteId,
           ),
           slideshowLanding = noteSlideshowLanding(
-            fromSlideshow,
+            isFromSlideshow,
             slideshowNotes,
             noteId,
           );
@@ -317,19 +317,19 @@ const { copyTextToClipboard, formatNoteAsTsvRow } = noteClipboardModule,
         try {
           await deleteNote(noteId, collectionId);
           recordSlideshowLanding(pendingSlideshowLandingRef, {
-            fromSlideshow,
+            fromSlideshow: isFromSlideshow,
             noteId,
             slideshowLanding,
           });
           applyLocalNoteRemoval(noteId, setNotes, setSelectedIds);
-          landNoteDeleteFocus(fromSlideshow, removal, landFocusAfterDelete);
+          landNoteDeleteFocus(isFromSlideshow, removal, landFocusAfterDelete);
           return true;
         } catch (deleteError) {
           setActionError((deleteError as ApiTypes.ApiError).message);
           return false;
         }
       },
-      handleDeleteNote = async function handleDeleteNote(
+      doesHandleDeleteNote = async function doesHandleDeleteNote(
         noteId: number,
         { fromSlideshow = false }: { fromSlideshow?: boolean } = {},
       ): Promise<boolean> {
@@ -345,7 +345,7 @@ const { copyTextToClipboard, formatNoteAsTsvRow } = noteClipboardModule,
         }
 
         setActionError("");
-        return performNoteDelete(noteId, fromSlideshow);
+        return doesPerformNoteDelete(noteId, fromSlideshow);
       },
       handleCopyNoteDetails = async function handleCopyNoteDetails(
         note: DomainTypes.Note,
@@ -358,7 +358,11 @@ const { copyTextToClipboard, formatNoteAsTsvRow } = noteClipboardModule,
         }
       };
 
-    return { handleBulkDelete, handleCopyNoteDetails, handleDeleteNote };
+    return {
+      handleBulkDelete,
+      handleCopyNoteDetails,
+      handleDeleteNote: doesHandleDeleteNote,
+    };
   };
 
 interface ConfirmOptions {

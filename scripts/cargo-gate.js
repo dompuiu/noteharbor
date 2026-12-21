@@ -29,7 +29,7 @@ const functions = {
       if (env.NOTE_HARBOR_SCCACHE_BIN) {
         return usableSccache(env, spawn, resolveSccacheBinary({ env }));
       }
-      if (sccacheAvailable(env, spawn)) {
+      if (isSccacheAvailable(env, spawn)) {
         return "sccache";
       }
       return usableSccache(env, spawn, resolveSccacheBinary({ env }));
@@ -75,7 +75,7 @@ const functions = {
       if (!installed) {
         return;
       }
-      if (sccacheAvailable(env, spawn, installed)) {
+      if (isSccacheAvailable(env, spawn, installed)) {
         return installed;
       }
       return;
@@ -182,7 +182,7 @@ const functions = {
     @returns {string | undefined}
     */
     usableSccache: function usableSccache(env, spawn, binary) {
-      if (cachedSccacheAvailable(env, spawn, binary)) {
+      if (isCachedSccacheAvailable(env, spawn, binary)) {
         return binary;
       }
       return;
@@ -202,11 +202,11 @@ const functions = {
     usableSccache,
   } = functions,
   {
-    cachedSccacheAvailable,
+    isCachedSccacheAvailable,
     cargoEnv,
     cleanWorkspaceMembers,
     resolveSccacheBinary,
-    sccacheAvailable,
+    isSccacheAvailable,
     sccacheEnv,
   } = cargoCache,
   SETUP_SCRIPT = fileURLToPath(new URL("setup-sccache.js", import.meta.url)),

@@ -22,11 +22,38 @@ import { spawnSync } from "node:child_process";
 
 const functions = {
     /**
+    @param {Context} context
+    @param {Output} output
+    @returns {Gate[] | undefined}
+    */
+    findTriggered: function findTriggered(context, output) {
+      try {
+        return GATES.filter((gate) => stagedPaths(gate, context).length > 0);
+      } catch (error) {
+        output.error(`pre-commit: ${/** @type {Error} */ (error).message}`);
+        return;
+      }
+    },
+    /**
+    @param {Context} context
+    @param {Output} output
+    @returns {boolean}
+    */
+    hasPnpm: function hasPnpm(context, output) {
+      if (isCommandOnPath("pnpm", context)) {
+        return true;
+      }
+      output.error(
+        "pre-commit: pnpm is not on PATH; cannot run the commit gates.",
+      );
+      return false;
+    },
+    /**
     @param {string} command
     @param {{ env?: NodeJS.ProcessEnv, platform?: NodeJS.Platform }} [options]
     @returns {boolean}
     */
-    commandOnPath: function commandOnPath(
+    isCommandOnPath: function isCommandOnPath(
       command,
       { env = process.env, platform = process.platform } = {},
     ) {
@@ -49,7 +76,7 @@ const functions = {
     @param {Context} context
     @returns {boolean}
     */
-    depAvailable: function depAvailable(dep, context) {
+    isDepAvailable: function isDepAvailable(dep, context) {
       if (dep.tool === "node_modules") {
         return (
           statSync(join(context.root, /** @type {string} */ (dep.path)), {
@@ -58,22 +85,9 @@ const functions = {
         );
       }
       if (PATH_TOOLS.has(dep.tool)) {
-        return commandOnPath(dep.tool, context);
+        return isCommandOnPath(dep.tool, context);
       }
       throw new Error(`unknown gate dependency tool: ${String(dep.tool)}`);
-    },
-    /**
-    @param {Context} context
-    @param {Output} output
-    @returns {Gate[] | undefined}
-    */
-    findTriggered: function findTriggered(context, output) {
-      try {
-        return GATES.filter((gate) => stagedPaths(gate, context).length > 0);
-      } catch (error) {
-        output.error(`pre-commit: ${/** @type {Error} */ (error).message}`);
-        return;
-      }
     },
     /**
     @param {string} file
@@ -112,7 +126,7 @@ const functions = {
       if (triggered.length === 0) {
         return 0;
       }
-      if (!requirePnpm(context, output)) {
+      if (!hasPnpm(context, output)) {
         return 1;
       }
       return runGates(triggered, context, output);
@@ -124,7 +138,7 @@ const functions = {
     @returns {number | undefined}
     */
     missingDependency: function missingDependency(gate, context, output) {
-      const missing = gate.deps.find((dep) => !depAvailable(dep, context));
+      const missing = gate.deps.find((dep) => !isDepAvailable(dep, context));
       if (!missing) {
         return;
       }
@@ -195,20 +209,6 @@ const functions = {
       }
       printFailure(failure, output);
       return 1;
-    },
-    /**
-    @param {Context} context
-    @param {Output} output
-    @returns {boolean}
-    */
-    requirePnpm: function requirePnpm(context, output) {
-      if (commandOnPath("pnpm", context)) {
-        return true;
-      }
-      output.error(
-        "pre-commit: pnpm is not on PATH; cannot run the commit gates.",
-      );
-      return false;
     },
     /**
     @param {Gate} gate
@@ -359,8 +359,8 @@ const functions = {
     },
   },
   {
-    commandOnPath,
-    depAvailable,
+    isCommandOnPath,
+    isDepAvailable,
     findTriggered,
     isExecutable,
     main,
@@ -370,7 +370,7 @@ const functions = {
     pathSeparator,
     printFailure,
     reportFailure,
-    requirePnpm,
+    hasPnpm,
     runGate,
     runGateBody,
     runGateScript,
@@ -387,7 +387,7 @@ const functions = {
   entry = entryPath(process.argv[1]),
   defaultSpawn = /** @type {SpawnFn} */ (spawnSync),
   moduleExports = {
-    commandOnPath,
+    isCommandOnPath,
     main,
   };
 

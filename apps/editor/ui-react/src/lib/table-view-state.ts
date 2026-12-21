@@ -49,7 +49,7 @@ const getDesktopTableStateBridge = function getDesktopTableStateBridge():
       .filter((column) => column.hideable)
       .map((column) => column.key);
   },
-  keepsADataColumnIn = function keepsADataColumnIn(
+  doesKeepADataColumnIn = function doesKeepADataColumnIn(
     columns: readonly DomainTypes.TableColumn[],
     columnKeys: readonly string[],
   ): boolean {
@@ -73,7 +73,7 @@ const getDesktopTableStateBridge = function getDesktopTableStateBridge():
           savedValue.includes(key),
         );
 
-      if (keepsADataColumnIn(columns, savedKeys)) {
+      if (doesKeepADataColumnIn(columns, savedKeys)) {
         return savedKeys;
       }
       return defaults;
@@ -176,7 +176,7 @@ const getDesktopTableStateBridge = function getDesktopTableStateBridge():
   tableViewStateModule = {
     clearDesktopCollectionTableStates,
     defaultVisibleColumnKeysFor,
-    keepsADataColumnIn,
+    keepsADataColumnIn: doesKeepADataColumnIn,
     lastVisibleDataColumnKeyIn,
     normalizeVisibleColumnKeysFor,
     readDesktopTableStates,

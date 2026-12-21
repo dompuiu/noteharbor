@@ -113,11 +113,11 @@ interface SpringIntoControlProps {
 
 const { showcaseNodeLabel, showcaseNodeTypeLabel } = showcaseTreeModule,
   isDrawerEmptyTarget = function isDrawerEmptyTarget(
-    empty: boolean,
+    isEmpty: boolean,
     drawerTarget: DrawerTarget | undefined,
     parentId: number,
   ): boolean {
-    if (!empty || !drawerTarget) {
+    if (!isEmpty || !drawerTarget) {
       return false;
     }
     return (
@@ -125,25 +125,25 @@ const { showcaseNodeLabel, showcaseNodeTypeLabel } = showcaseTreeModule,
     );
   },
   isSurfaceTarget = function isSurfaceTarget(
-    empty: boolean,
+    isEmpty: boolean,
     drawerTarget: DrawerTarget | undefined,
     parentId: number,
   ): boolean {
     return (
-      !empty &&
+      !isEmpty &&
       drawerTarget?.childId == undefined &&
       drawerTarget?.parentId === parentId &&
       drawerTarget.placement === "into"
     );
   },
-  surfaceClassName = function surfaceClassName(target: boolean): string {
-    if (target) {
+  surfaceClassName = function surfaceClassName(isTarget: boolean): string {
+    if (isTarget) {
       return " showcase-spring-drawer--target";
     }
     return "";
   },
-  emptyClassName = function emptyClassName(target: boolean): string {
-    if (target) {
+  emptyClassName = function emptyClassName(isTarget: boolean): string {
+    if (isTarget) {
       return " showcase-spring-empty--target";
     }
     return "";
@@ -304,13 +304,13 @@ const { showcaseNodeLabel, showcaseNodeTypeLabel } = showcaseTreeModule,
     onDropRow,
     parentId,
   }: ShowcaseSpringDrawerProps) {
-    const empty = items.length === 0,
-      emptyTarget = isDrawerEmptyTarget(empty, drawerTarget, parentId),
-      surfaceTarget = isSurfaceTarget(empty, drawerTarget, parentId);
+    const isEmpty = items.length === 0,
+      isEmptyTarget = isDrawerEmptyTarget(isEmpty, drawerTarget, parentId),
+      isTargetSurface = isSurfaceTarget(isEmpty, drawerTarget, parentId);
 
     return (
       <div
-        className={`showcase-spring-drawer${surfaceClassName(surfaceTarget)}`}
+        className={`showcase-spring-drawer${surfaceClassName(isTargetSurface)}`}
         data-showcase-spring={parentId}
         onDragOver={(event) => onDragOverSurface?.(event, { children: items })}
         onDrop={(event) => onDropSurface?.(event, { children: items })}
@@ -322,8 +322,8 @@ const { showcaseNodeLabel, showcaseNodeTypeLabel } = showcaseTreeModule,
         <SpringDrawerContent
           draggedId={draggedId}
           drawerTarget={drawerTarget}
-          empty={empty}
-          emptyTarget={emptyTarget}
+          empty={isEmpty}
+          emptyTarget={isEmptyTarget}
           items={items}
           onDragOverInto={onDragOverInto}
           onDragOverRow={onDragOverRow}

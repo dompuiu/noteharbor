@@ -9,7 +9,7 @@ import trapTabKey from "./dialog-focus";
 // Platform; the editable counter and a focused control keep their own keys.
 const { directionOf, hasModifierPressed, isNativeControl } = keyboardModule,
   { isEditableElement } = editableElementModule,
-  runOptionalNoteAction = function runOptionalNoteAction(
+  doesRunOptionalNoteAction = function doesRunOptionalNoteAction(
     event: KeyboardEvent,
     action: ((noteId: number) => void) | undefined,
     noteId: number,
@@ -78,7 +78,7 @@ const { directionOf, hasModifierPressed, isNativeControl } = keyboardModule,
       }
     }
   },
-  escapeRule = function escapeRule(
+  shouldHandleEscapeRule = function shouldHandleEscapeRule(
     event: KeyboardEvent,
     _direction: Direction | undefined,
     options: SlideshowKeyOptions,
@@ -91,7 +91,7 @@ const { directionOf, hasModifierPressed, isNativeControl } = keyboardModule,
     options.onClose();
     return true;
   },
-  noteActionRule = function noteActionRule(
+  shouldHandleNoteActionRule = function shouldHandleNoteActionRule(
     event: KeyboardEvent,
     _direction: Direction | undefined,
     options: SlideshowKeyOptions,
@@ -101,16 +101,16 @@ const { directionOf, hasModifierPressed, isNativeControl } = keyboardModule,
     }
 
     if (event.key === "a") {
-      return runOptionalNoteAction(event, options.onAdd, options.note.id);
+      return doesRunOptionalNoteAction(event, options.onAdd, options.note.id);
     }
 
     if (event.key === "e") {
-      return runOptionalNoteAction(event, options.onEdit, options.note.id);
+      return doesRunOptionalNoteAction(event, options.onEdit, options.note.id);
     }
 
     return false;
   },
-  horizontalRule = function horizontalRule(
+  shouldHandleHorizontalRule = function shouldHandleHorizontalRule(
     event: KeyboardEvent,
     direction: Direction | undefined,
     options: SlideshowKeyOptions,
@@ -127,7 +127,7 @@ const { directionOf, hasModifierPressed, isNativeControl } = keyboardModule,
 
     return false;
   },
-  jumpRule = function jumpRule(
+  shouldHandleJumpRule = function shouldHandleJumpRule(
     event: KeyboardEvent,
     _direction: Direction | undefined,
     options: SlideshowKeyOptions,
@@ -147,7 +147,7 @@ const { directionOf, hasModifierPressed, isNativeControl } = keyboardModule,
     options.onChangeIndex(targetIndex);
     return true;
   },
-  scrollRule = function scrollRule(
+  shouldHandleScrollRule = function shouldHandleScrollRule(
     event: KeyboardEvent,
     direction: Direction | undefined,
     options: SlideshowKeyOptions,
@@ -167,7 +167,7 @@ const { directionOf, hasModifierPressed, isNativeControl } = keyboardModule,
 
     return true;
   },
-  openPreviewRule = function openPreviewRule(
+  shouldHandleOpenPreviewRule = function shouldHandleOpenPreviewRule(
     event: KeyboardEvent,
     _direction: Direction | undefined,
     options: SlideshowKeyOptions,
@@ -194,12 +194,12 @@ const { directionOf, hasModifierPressed, isNativeControl } = keyboardModule,
   },
   KEY_SCROLL_STEP = 80,
   slideshowRules: Rule[] = [
-    escapeRule,
-    noteActionRule,
-    horizontalRule,
-    jumpRule,
-    scrollRule,
-    openPreviewRule,
+    shouldHandleEscapeRule,
+    shouldHandleNoteActionRule,
+    shouldHandleHorizontalRule,
+    shouldHandleJumpRule,
+    shouldHandleScrollRule,
+    shouldHandleOpenPreviewRule,
   ],
   useSlideshowKeys = function useSlideshowKeys(
     options: SlideshowKeyOptions,

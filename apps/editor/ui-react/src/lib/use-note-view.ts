@@ -82,12 +82,12 @@ const {
   reorderHintFor = function reorderHintFor(
     noteCount: number,
     conditionCount: number,
-    reorderRail: boolean,
+    isReorderRail: boolean,
   ): string | undefined {
     if (noteCount === 0) {
       return undefined;
     }
-    if (reorderRail) {
+    if (isReorderRail) {
       return "Drag the handle or press Alt+Up/Down to reorder";
     }
     if (conditionCount > 0) {
@@ -143,7 +143,7 @@ const {
             // View have a manual order to show at all?
             const isDefaultOrder =
                 sortKey === defaultSortKey && sortDirection === "asc",
-              reorderRail = deferredConditions.length === 0 && isDefaultOrder,
+              isReorderRail = deferredConditions.length === 0 && isDefaultOrder,
               // The footer names the reorder action only while the grips are on
               // Screen. When the view has no manual order to show, it names what
               // Is in the way instead of pointing at handles that are not there.
@@ -151,7 +151,7 @@ const {
               reorderHint = reorderHintFor(
                 deferredOrderedNotes.length,
                 deferredConditions.length,
-                reorderRail,
+                isReorderRail,
               );
 
             return {
@@ -160,7 +160,7 @@ const {
               lastVisibleDataColumnKey,
               orderedNotes,
               reorderHint,
-              reorderRail,
+              reorderRail: isReorderRail,
               rowsPending,
               searchColumns,
               visibleColumns,

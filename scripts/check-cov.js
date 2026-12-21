@@ -475,9 +475,9 @@ const functions = {
       if (row.baseline !== undefined) {
         drop = row.baseline - row.percent;
       }
-      const floorOk = row.percent >= row.floor,
-        ratchetOk = drop <= RATCHET_TOLERANCE + RATCHET_EPSILON;
-      return { drop, floorOk, ratchetOk };
+      const isFloorOk = row.percent >= row.floor,
+        isRatchetOk = drop <= RATCHET_TOLERANCE + RATCHET_EPSILON;
+      return { drop, floorOk: isFloorOk, ratchetOk: isRatchetOk };
     },
     run: function run() {
       // Run the instrumented suite once, then read the report from the same data.

@@ -89,10 +89,10 @@ const { gradeTier, noteField } = tableColumnsModule,
   { highlightTerms } = tableCellsModule,
   { noteRowLabel } = noteRowModelModule,
   resolveRowStateClass = function resolveRowStateClass(
-    active: boolean,
+    isActive: boolean,
     className: string,
   ): string | undefined {
-    if (active) {
+    if (isActive) {
       return className;
     }
     return;
@@ -122,9 +122,9 @@ const { gradeTier, noteField } = tableColumnsModule,
     return merged;
   },
   resolveAriaKeyshortcuts = function resolveAriaKeyshortcuts(
-    reorderRail: boolean,
+    isReorderRail: boolean,
   ): string | undefined {
-    if (reorderRail) {
+    if (isReorderRail) {
       return "Alt+ArrowUp Alt+ArrowDown";
     }
     return;
@@ -134,10 +134,10 @@ const { gradeTier, noteField } = tableColumnsModule,
   // Things across a row.
   resolvePlainDataContent = function resolvePlainDataContent(
     value: unknown,
-    empty: boolean,
+    isEmpty: boolean,
     marks: string[] | undefined,
   ): ReactNode {
-    if (empty) {
+    if (isEmpty) {
       return <span className="muted">-</span>;
     }
     return highlightTerms(value, marks);
@@ -199,7 +199,7 @@ const { gradeTier, noteField } = tableColumnsModule,
       perfRows?.add(note.id);
     }
 
-    const zebra = index % 2 === 1,
+    const isZebra = index % 2 === 1,
       noteLabel = noteRowLabel(note),
       // An image file can be missing — an archive moved between machines, a scrape
       // Whose file never landed — and a broken-image glyph with alt text spilling
@@ -207,7 +207,7 @@ const { gradeTier, noteField } = tableColumnsModule,
       // Remembering the failed source instead of a boolean lets a refetched note
       // (whose image path carries a new version) try again.
       [failedThumbSrc, setFailedThumbSrc] = useState<string | undefined>(),
-      thumbFailed =
+      isThumbFailed =
         failedThumbSrc != undefined && failedThumbSrc === model.frontThumb,
       rowRef = function rowRef(element: HTMLTableRowElement | null) {
         handlers.onRowElement(note.id, element);
@@ -302,7 +302,7 @@ const { gradeTier, noteField } = tableColumnsModule,
         column: DomainTypes.TableColumn,
       ) {
         let content;
-        if (model.frontThumb && !thumbFailed) {
+        if (model.frontThumb && !isThumbFailed) {
           content = (
             <span
               className="table-thumb-wrap"
@@ -376,14 +376,14 @@ const { gradeTier, noteField } = tableColumnsModule,
       renderDenominationDataCell = function renderDenominationDataCell(
         column: DomainTypes.TableColumn,
         title: string | undefined,
-        empty: boolean,
+        isEmpty: boolean,
       ) {
         // The denomination is the note's source link: collectors expect it to
         // Open the page the note came from, not the slideshow. The row itself
         // And the row menu's Open item still reach the Note slideshow. A note
         // Without a source URL renders as plain text.
         let content;
-        if (empty) {
+        if (isEmpty) {
           content = <span className="muted">-</span>;
         } else if (note.url) {
           content = (
@@ -425,7 +425,7 @@ const { gradeTier, noteField } = tableColumnsModule,
         // Whole value to a pointer; an empty field gets no tooltip.
         const value = noteField(note, column.key),
           title = textValue(value ?? "").trim() || undefined,
-          empty = !textValue(value ?? "").trim();
+          isEmpty = !textValue(value ?? "").trim();
 
         if (column.isTags) {
           return renderTagsDataCell(column);
@@ -436,13 +436,13 @@ const { gradeTier, noteField } = tableColumnsModule,
         }
 
         if (column.key === "denomination") {
-          return renderDenominationDataCell(column, title, empty);
+          return renderDenominationDataCell(column, title, isEmpty);
         }
 
         return renderPlainDataCell(
           column,
           title,
-          resolvePlainDataContent(value, empty, rowMarks[column.key]),
+          resolvePlainDataContent(value, isEmpty, rowMarks[column.key]),
         );
       },
       renderActionsCell = function renderActionsCell(
@@ -568,7 +568,7 @@ const { gradeTier, noteField } = tableColumnsModule,
       rowClassName = function rowClassName() {
         return [
           "table-row-link",
-          resolveRowStateClass(zebra, "table-row-link--zebra"),
+          resolveRowStateClass(isZebra, "table-row-link--zebra"),
           resolveRowStateClass(isDragging, "table-row-link--dragging"),
           resolveRowStateClass(isSelected, "table-row-link--selected"),
           resolveRowStateClass(isActive, "table-row-link--active"),

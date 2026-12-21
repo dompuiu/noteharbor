@@ -17,7 +17,7 @@ interface UseClearAppDataOptions {
 
 interface PerformClearOptions {
   onClearResult: () => void;
-  setClearingData: (clearing: boolean) => void;
+  setClearingData: (isClearing: boolean) => void;
   setError: (message: string) => void;
 }
 

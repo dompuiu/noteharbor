@@ -31,8 +31,8 @@ interface UseNoteFormOptions {
   initialPositionMode: PositionMode;
   initialPositionReferenceId: number | undefined;
   noteId: number | string | undefined;
-  onDirtyChange?: (dirty: boolean) => void;
-  onImagePreviewChange?: (open: boolean) => void;
+  onDirtyChange?: (isDirty: boolean) => void;
+  onImagePreviewChange?: (isOpen: boolean) => void;
   onReady?: () => void;
   onSaveSuccess?: SaveSuccessHandler;
   selectedCollectionId: number | undefined;
@@ -49,8 +49,8 @@ interface DirtyEffectsOptions {
   form: NoteFormState;
   formRef: { current: NoteFormState };
   imagePreviewKey: ReturnType<typeof useNoteImages>["imagePreviewKey"];
-  onDirtyChange: ((dirty: boolean) => void) | undefined;
-  onImagePreviewChange: ((open: boolean) => void) | undefined;
+  onDirtyChange: ((isDirty: boolean) => void) | undefined;
+  onImagePreviewChange: ((isOpen: boolean) => void) | undefined;
 }
 
 interface LoadKeyResetOptions {
@@ -177,17 +177,17 @@ const {
   },
   useDirtyBaseline = function useDirtyBaseline(
     editorSnapshot: () => string,
-    loading: boolean,
+    isLoading: boolean,
   ) {
     const currentSignature = editorSnapshot(),
       [baselineSignature, setBaselineSignature] = useState<
         string | undefined
       >(),
-      [baselineLoading, setBaselineLoading] = useState(loading);
-    if (baselineLoading !== loading) {
-      setBaselineLoading(loading);
+      [baselineLoading, setBaselineLoading] = useState(isLoading);
+    if (baselineLoading !== isLoading) {
+      setBaselineLoading(isLoading);
       let nextBaseline;
-      if (loading) {
+      if (isLoading) {
         nextBaseline = undefined;
       } else {
         nextBaseline = currentSignature;
@@ -196,7 +196,7 @@ const {
     }
     return {
       dirty:
-        !loading &&
+        !isLoading &&
         baselineSignature != undefined &&
         currentSignature !== baselineSignature,
       setBaselineSignature,
@@ -299,7 +299,7 @@ const {
       });
 
     useEffect(() => {
-      let active = true;
+      let isActive = true;
       const dataPromise = loadEditorData({
         noteId,
         selectedCollectionId,
@@ -307,25 +307,25 @@ const {
       });
       dataPromise
         .then(([notePayload, tagsPayload, notesPayload]) => {
-          if (!active) {
+          if (!isActive) {
             return;
           }
 
           applyLoadedNote(notePayload, tagsPayload, notesPayload);
         })
         .catch((fetchError: unknown) => {
-          if (active) {
+          if (isActive) {
             setError(errorMessage(fetchError));
           }
         })
         .finally(() => {
-          if (active) {
+          if (isActive) {
             setLoading(false);
           }
         });
 
       return () => {
-        active = false;
+        isActive = false;
         cancelPendingScrape();
       };
     }, [
@@ -477,8 +477,8 @@ const {
           // Dropping it from the undo also drops its provenance mark.
           scrape.handleFieldEdited(name);
         },
-        handleOwnedChange = function handleOwnedChange(owned: boolean): void {
-          setForm((current) => ({ ...current, owned }));
+        handleOwnedChange = function handleOwnedChange(isOwned: boolean): void {
+          setForm((current) => ({ ...current, owned: isOwned }));
         },
         handleTagsChange = function handleTagsChange(tags: string[]): void {
           setForm((current) => ({ ...current, tags }));

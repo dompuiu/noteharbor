@@ -208,17 +208,17 @@ const menuOffset = 6,
     };
   },
   positionWhenOpen = function positionWhenOpen(
-    open: boolean,
+    isOpen: boolean,
     position: PopoverPosition | undefined,
   ): PopoverPosition | undefined {
-    if (open) {
+    if (isOpen) {
       return position;
     }
 
     return;
   },
   useRouteChangeClose = function useRouteChangeClose(
-    closeOnRouteChange: boolean,
+    isCloseOnRouteChange: boolean,
     locationKey: string,
     setOpen: Dispatch<SetStateAction<boolean>>,
   ): void {
@@ -230,7 +230,7 @@ const menuOffset = 6,
 
     setPreviousLocationKey(locationKey);
 
-    if (closeOnRouteChange) {
+    if (isCloseOnRouteChange) {
       setOpen(false);
     }
   },

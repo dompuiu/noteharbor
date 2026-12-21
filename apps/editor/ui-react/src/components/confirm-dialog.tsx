@@ -23,7 +23,7 @@ interface ConfirmDialogProps {
   title: string;
 }
 
-const handleConfirmEscapeKey = function handleConfirmEscapeKey(
+const doesHandleConfirmEscapeKey = function doesHandleConfirmEscapeKey(
     event: KeyboardEvent,
     onCancel: () => void,
   ): boolean {
@@ -106,7 +106,10 @@ const handleConfirmEscapeKey = function handleConfirmEscapeKey(
 
     useEffect(() => {
       const handleKeyDown = function handleKeyDown(event: KeyboardEvent) {
-        if (handleConfirmEscapeKey(event, onCancel) || event.key !== "Tab") {
+        if (
+          doesHandleConfirmEscapeKey(event, onCancel) ||
+          event.key !== "Tab"
+        ) {
           return;
         }
 
@@ -195,7 +198,7 @@ const handleConfirmEscapeKey = function handleConfirmEscapeKey(
             previousRequest?.resolve(false);
           });
         },
-        settle = function settle(result: boolean) {
+        settle = function settle(isResult: boolean) {
           const { current } = requestRef,
             previousFocus = restoreFocusRef.current;
           requestRef.current = undefined;
@@ -206,7 +209,7 @@ const handleConfirmEscapeKey = function handleConfirmEscapeKey(
             previousFocus.focus();
           }
 
-          current?.resolve(result);
+          current?.resolve(isResult);
         };
 
       {
@@ -237,7 +240,7 @@ const handleConfirmEscapeKey = function handleConfirmEscapeKey(
 
 interface ConfirmationRequest {
   options: UiTypes.ConfirmationOptions;
-  resolve: (result: boolean) => void;
+  resolve: (isResult: boolean) => void;
 }
 
 interface ConfirmationApi {

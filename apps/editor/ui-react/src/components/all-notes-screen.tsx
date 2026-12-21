@@ -66,7 +66,7 @@ const {
       )
     );
   },
-  blurEditableKeyTarget = function blurEditableKeyTarget(
+  doesBlurEditableKeyTarget = function doesBlurEditableKeyTarget(
     event: KeyboardEvent,
   ): boolean {
     if (
@@ -131,8 +131,8 @@ const {
         dialog: confirmDialog,
         isOpen: confirmOpen,
       } = useConfirmation(),
-      handleEditorDirtyChange = useCallback((dirty: boolean) => {
-        editorDirtyRef.current = dirty;
+      handleEditorDirtyChange = useCallback((isDirty: boolean) => {
+        editorDirtyRef.current = isDirty;
       }, []),
       { savedSort, setSavedSort, setVisibleColumnKeys, visibleColumnKeys } =
         useAllNotesTableState(),
@@ -197,7 +197,7 @@ const {
           [deferredView],
         ),
         deferredConditions = deferredView.conditions,
-        rowsPending = deferredView !== viewInputs,
+        isRowsPending = deferredView !== viewInputs,
         tagNames = useMemo(() => collectTagNames(notes), [notes]),
         hasActiveFilters =
           Boolean(selectedCollectionId) || conditions.length > 0,
@@ -214,7 +214,7 @@ const {
         // A library with no notes anywhere is empty even when a stale link carries
         // Filters: the empty state must not claim the filters hid things that never
         // Existed.
-        emptyLibrary = totalCount === 0,
+        isEmptyLibrary = totalCount === 0,
         // The heading's subtitle: the counts and the scope, as they read above the
         // Card.
         subtitle = `${countText(hasActiveFilters)} ${scopeText}`,
@@ -231,7 +231,7 @@ const {
           loading,
           onMissingNote: route.handleCloseSlideshow,
           resetKey: `${reloadToken}:${collectionsKey}`,
-          rowsPending,
+          rowsPending: isRowsPending,
           slideshowActive,
           slideshowIndex,
           visibleNotes,
@@ -256,8 +256,8 @@ const {
               cancelLabel: "Keep editing",
               confirmLabel: "Discard",
               title: "Discard changes?",
-            }).then((confirmed: boolean) => {
-              if (confirmed) {
+            }).then((isConfirmed: boolean) => {
+              if (isConfirmed) {
                 action();
               }
             });
@@ -388,14 +388,14 @@ const {
                 emptyContent={
                   <AllNotesEmptyContent
                     collectionName={selectedCollection?.name ?? undefined}
-                    emptyLibrary={emptyLibrary}
+                    emptyLibrary={isEmptyLibrary}
                     onClearFilters={route.handleClearFilters}
                   />
                 }
                 hasActiveFilters={hasActiveFilters}
                 hideableColumns={hideableAllNotesColumns}
                 notes={visibleNotes}
-                rowsPending={rowsPending}
+                rowsPending={isRowsPending}
                 onAddNote={handleAddNote}
                 onApplyTagFilter={route.handleApplyTagFilter}
                 onClearFilters={route.handleClearFilters}
@@ -432,7 +432,7 @@ const {
 
             if (
               isOverlayKeyEventTarget(event) ||
-              blurEditableKeyTarget(event)
+              doesBlurEditableKeyTarget(event)
             ) {
               return;
             }
@@ -475,8 +475,8 @@ const {
                   cancelLabel="Close"
                   noteId={undefined}
                   onCancel={handleCloseCreateNote}
-                  onImagePreviewChange={(open: boolean) => {
-                    imagePreviewOpenRef.current = open;
+                  onImagePreviewChange={(isOpen: boolean) => {
+                    imagePreviewOpenRef.current = isOpen;
                   }}
                   onSaveSuccess={handleCreateNoteSaved}
                   overlay
@@ -493,8 +493,8 @@ const {
                   noteId={editingNote.id}
                   onCancel={() => guardEditNoteExit(handleCloseEditNote)}
                   onDirtyChange={handleEditorDirtyChange}
-                  onImagePreviewChange={(open: boolean) => {
-                    imagePreviewOpenRef.current = open;
+                  onImagePreviewChange={(isOpen: boolean) => {
+                    imagePreviewOpenRef.current = isOpen;
                   }}
                   onSaveSuccess={handleEditNoteSaved}
                   overlay

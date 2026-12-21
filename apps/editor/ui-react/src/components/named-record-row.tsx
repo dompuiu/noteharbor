@@ -39,10 +39,10 @@ interface NamedRecordRowProps<T extends NamedRecord> {
    (or the field that edits it), the caller's extra columns, the default star,
    and the rename/delete pair. The table owns the state and passes it down. */
 const modifierClass = function modifierClass(
-    active: boolean,
+    isActive: boolean,
     modifier: string,
   ): string {
-    if (active) {
+    if (isActive) {
       return ` ${modifier}`;
     }
     return "";

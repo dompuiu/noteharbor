@@ -59,8 +59,8 @@ const { findNodeById, findNodeIdPath, findParentId, showcaseNodeLabel } =
     const isSelf = node.id === source.id,
       nodePath = findNodeIdPath(nodes, node.id),
       isInside = nodePath.includes(source.id) && node.id !== source.id,
-      wrongLevel = source.node_type === "category",
-      disabled = isSelf || isInside || wrongLevel;
+      isWrongLevel = source.node_type === "category",
+      disabled = isSelf || isInside || isWrongLevel;
 
     return {
       depth,
@@ -128,18 +128,18 @@ const { findNodeById, findNodeIdPath, findParentId, showcaseNodeLabel } =
     return "The card appends to the end of the chosen level.";
   },
   moveDialogClose = function moveDialogClose(
-    saving: boolean,
+    isSaving: boolean,
     onClose: () => void,
   ): () => void {
-    if (saving) {
+    if (isSaving) {
       return () => {};
     }
     return onClose;
   },
   moveDialogSubmitLabel = function moveDialogSubmitLabel(
-    saving: boolean,
+    isSaving: boolean,
   ): string {
-    if (saving) {
+    if (isSaving) {
       return "Moving…";
     }
     return "Move";
@@ -179,18 +179,18 @@ const { findNodeById, findNodeIdPath, findParentId, showcaseNodeLabel } =
     };
   },
   reportMoveResult = function reportMoveResult(
-    moved: boolean,
+    isMoved: boolean,
     onClose: () => void,
     onFailure: () => void,
   ): void {
-    if (moved) {
+    if (isMoved) {
       onClose();
       return;
     }
     onFailure();
   },
   failMove = function failMove(
-    setSaving: (saving: boolean) => void,
+    setSaving: (isSaving: boolean) => void,
     setError: (error: string) => void,
   ): void {
     setSaving(false);

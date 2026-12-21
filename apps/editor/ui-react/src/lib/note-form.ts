@@ -80,7 +80,7 @@ const { createNote, getNotes, moveNote, reorderNotes, updateNote } = apiModule,
   ): value is number {
     return Number.isInteger(value);
   },
-  needsPositionReference = function needsPositionReference(
+  doesNeedPositionReference = function doesNeedPositionReference(
     mode: PositionMode,
   ): boolean {
     return mode === "before" || mode === "after";
@@ -439,7 +439,7 @@ const { createNote, getNotes, moveNote, reorderNotes, updateNote } = apiModule,
     isCollectionId,
     isTextFieldName,
     jsonObjectEntries,
-    needsPositionReference,
+    needsPositionReference: doesNeedPositionReference,
     noteToForm,
     orderNotesAfterSave,
     pickImage,

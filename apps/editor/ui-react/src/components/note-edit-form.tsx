@@ -30,8 +30,8 @@ interface NoteEditFormProps {
   onAddBefore?: () => void;
   onCancel?: () => void;
   onDelete?: () => void;
-  onDirtyChange?: (dirty: boolean) => void;
-  onImagePreviewChange?: (open: boolean) => void;
+  onDirtyChange?: (isDirty: boolean) => void;
+  onImagePreviewChange?: (isOpen: boolean) => void;
   onJumpToPosition?: (position: number) => void;
   onNavigateNext?: () => void;
   onNavigatePrevious?: () => void;
@@ -52,24 +52,24 @@ const { NoteIdentityFields, NoteNotesField, NoteUrlField } =
   { formatScrapeSummary } = noteScrapeModule,
   { handleNoteEditorTextContextMenu } = desktopBridgeModule,
   resolveWrapperClassName = function resolveWrapperClassName(
-    overlay: boolean,
+    isOverlay: boolean,
   ): string {
-    if (overlay) {
+    if (isOverlay) {
       return "edit-note-overlay-content";
     }
     return "screen-stack note-editor-screen";
   },
   canNavigateTo = function canNavigateTo(
     noteId: number | undefined,
-    saving: boolean,
+    isSaving: boolean,
   ): boolean {
-    return Boolean(noteId) && !saving;
+    return Boolean(noteId) && !isSaving;
   },
-  resolveCanScrapeUrl = function resolveCanScrapeUrl(
-    scraping: boolean,
+  canResolveScrapeUrl = function canResolveScrapeUrl(
+    isScraping: boolean,
     url: string,
   ): boolean {
-    return !scraping && Boolean(url.trim());
+    return !isScraping && Boolean(url.trim());
   },
   // Create mode titles the screen with the mode's own wording; edit mode
   // Titles it with the note's denomination, falling back the same way the
@@ -170,7 +170,7 @@ const { NoteIdentityFields, NoteNotesField, NoteUrlField } =
         scrapedFieldSource,
         scraping,
       } = scrape,
-      canScrapeUrl = resolveCanScrapeUrl(scraping, form.url),
+      canScrapeUrl = canResolveScrapeUrl(scraping, form.url),
       scrapeSummaryText = resolveScrapeSummaryText(
         scrapeSummary,
         scrapedCount,

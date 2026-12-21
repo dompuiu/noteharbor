@@ -43,25 +43,6 @@ const functions = {
     },
     /**
     @param {NodeJS.ProcessEnv} [env]
-    @param {Spawn} [spawn]
-    @param {string} [binary]
-    @returns {boolean}
-    */
-    cachedSccacheAvailable: function cachedSccacheAvailable(
-      env,
-      spawn,
-      binary,
-    ) {
-      const sourceEnv = env ?? process.env,
-        spawner = spawn ?? defaultSpawn,
-        binaryPath = binary ?? resolveSccacheBinary({ env: sourceEnv });
-      return (
-        existsSync(binaryPath) &&
-        sccacheAvailable(sourceEnv, spawner, binaryPath)
-      );
-    },
-    /**
-    @param {NodeJS.ProcessEnv} [env]
     @param {string} [dir]
     @returns {NodeJS.ProcessEnv}
     */
@@ -102,6 +83,65 @@ const functions = {
         return 1;
       }
       return result.status ?? 1;
+    },
+    /**
+    @param {NodeJS.ProcessEnv} [env]
+    @param {Spawn} [spawn]
+    @param {string} [binary]
+    @returns {boolean}
+    */
+    isCachedSccacheAvailable: function isCachedSccacheAvailable(
+      env,
+      spawn,
+      binary,
+    ) {
+      const sourceEnv = env ?? process.env,
+        spawner = spawn ?? defaultSpawn,
+        binaryPath = binary ?? resolveSccacheBinary({ env: sourceEnv });
+      return (
+        existsSync(binaryPath) &&
+        isSccacheAvailable(sourceEnv, spawner, binaryPath)
+      );
+    },
+    /**
+    @param {NodeJS.ProcessEnv} [env]
+    @param {Spawn} [spawn]
+    @param {string} [command]
+    @returns {boolean}
+    */
+    isSccacheAvailable: function isSccacheAvailable(
+      env = process.env,
+      spawn = defaultSpawn,
+      command = "sccache",
+    ) {
+      const result = spawn(command, ["--version"], {
+        encoding: "utf8",
+        env,
+        stdio: ["ignore", "pipe", "ignore"],
+      });
+      if (result.error || result.status !== 0) {
+        return false;
+      }
+      return isVersionAtLeast(result.stdout, MIN_SCCACHE_VERSION);
+    },
+    /**
+    @param {string | undefined} output
+    @param {number[]} minimum
+    @returns {boolean}
+    */
+    isVersionAtLeast: function isVersionAtLeast(output, minimum) {
+      const match = /\b(?<major>\d+)\.(?<minor>\d+)(?:\.(?<patch>\d+))?/.exec(
+        output ?? "",
+      );
+      if (!match) {
+        return false;
+      }
+      {
+        const [, major, minor, patch] = match,
+          parts = [Number(major), Number(minor), Number(patch ?? 0)],
+          index = parts.findIndex((part, i) => part !== minimum[i]);
+        return index === -1 || parts[index] > minimum[index];
+      }
     },
     /**
     @param {CacheSpec} spec
@@ -160,27 +200,6 @@ const functions = {
       return resolveCacheDir(TARGET_CACHE, options);
     },
     /**
-    @param {NodeJS.ProcessEnv} [env]
-    @param {Spawn} [spawn]
-    @param {string} [command]
-    @returns {boolean}
-    */
-    sccacheAvailable: function sccacheAvailable(
-      env = process.env,
-      spawn = defaultSpawn,
-      command = "sccache",
-    ) {
-      const result = spawn(command, ["--version"], {
-        encoding: "utf8",
-        env,
-        stdio: ["ignore", "pipe", "ignore"],
-      });
-      if (result.error || result.status !== 0) {
-        return false;
-      }
-      return versionAtLeast(result.stdout, MIN_SCCACHE_VERSION);
-    },
-    /**
     @param {NodeJS.Platform} [platform]
     @returns {string}
     */
@@ -218,25 +237,6 @@ const functions = {
       process.exitCode = code;
     },
     /**
-    @param {string | undefined} output
-    @param {number[]} minimum
-    @returns {boolean}
-    */
-    versionAtLeast: function versionAtLeast(output, minimum) {
-      const match = /\b(?<major>\d+)\.(?<minor>\d+)(?:\.(?<patch>\d+))?/.exec(
-        output ?? "",
-      );
-      if (!match) {
-        return false;
-      }
-      {
-        const [, major, minor, patch] = match,
-          parts = [Number(major), Number(minor), Number(patch ?? 0)],
-          index = parts.findIndex((part, i) => part !== minimum[i]);
-        return index === -1 || parts[index] > minimum[index];
-      }
-    },
-    /**
     @param {NodeJS.ProcessEnv} [env]
     @param {Spawn} [spawn]
     @returns {string[] | undefined}
@@ -260,18 +260,18 @@ const functions = {
   },
   {
     cacheRoot,
-    cachedSccacheAvailable,
+    isCachedSccacheAvailable,
     cargoEnv,
     cleanWorkspaceMembers,
     resolveCacheDir,
     resolveSccacheBinary,
     resolveSccacheDir,
     resolveTargetDir,
-    sccacheAvailable,
+    isSccacheAvailable,
     sccacheBinaryName,
     sccacheEnv,
     setExitCode,
-    versionAtLeast,
+    isVersionAtLeast,
     workspaceMembers,
   } = functions,
   { join, resolve } = nodePath,
@@ -297,13 +297,13 @@ const functions = {
   entry = entryPath(process.argv[1]),
   defaultSpawn = /** @type {Spawn} */ (spawnSync),
   moduleExports = {
-    cachedSccacheAvailable,
     cargoEnv,
     cleanWorkspaceMembers,
+    isCachedSccacheAvailable,
+    isSccacheAvailable,
     resolveSccacheBinary,
     resolveSccacheDir,
     resolveTargetDir,
-    sccacheAvailable,
     sccacheBinaryName,
     sccacheEnv,
     workspaceMembers,

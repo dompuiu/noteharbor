@@ -33,9 +33,9 @@ const { directionOf } = keyboardModule,
   },
   pageMove = function pageMove(
     key: string,
-    pageEnabled: boolean,
+    isPageEnabled: boolean,
   ): ListboxMove | undefined {
-    if (!pageEnabled) {
+    if (!isPageEnabled) {
       return undefined;
     }
 
@@ -51,15 +51,15 @@ const { directionOf } = keyboardModule,
   },
   stepMove = function stepMove(
     event: { key: string; shiftKey: boolean },
-    horizontal: boolean,
+    isHorizontal: boolean,
   ): ListboxMove | undefined {
     const direction = directionOf(event);
 
-    if (direction === "down" || (horizontal && direction === "right")) {
+    if (direction === "down" || (isHorizontal && direction === "right")) {
       return { delta: 1, type: "step" };
     }
 
-    if (direction === "up" || (horizontal && direction === "left")) {
+    if (direction === "up" || (isHorizontal && direction === "left")) {
       return { delta: -1, type: "step" };
     }
 

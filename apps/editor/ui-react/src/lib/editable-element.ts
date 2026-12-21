@@ -34,7 +34,7 @@ const NON_TEXT_INPUT_TYPES = new Set([
   // Whether the focused element should keep a printable shortcut such as "b"
   // For itself: text entry needs the letter for typing, and a modal surface
   // Owns every key until it closes.
-  ownsPrintableShortcut = function ownsPrintableShortcut(
+  doesOwnPrintableShortcut = function doesOwnPrintableShortcut(
     element: Element | undefined,
   ): boolean {
     if (!(element instanceof HTMLElement)) {
@@ -59,7 +59,7 @@ const NON_TEXT_INPUT_TYPES = new Set([
     MODAL_SURFACE_SELECTOR,
     TABLE_RAIL_SELECTOR,
     isEditableElement,
-    ownsPrintableShortcut,
+    ownsPrintableShortcut: doesOwnPrintableShortcut,
   };
 
 export default editableElementModule;

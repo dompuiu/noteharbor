@@ -29,26 +29,26 @@ const isUnmodifiedAltPress = function isUnmodifiedAltPress(
   // Tracks whether Alt is held alone: any other keydown disarms, blur disarms,
   // And only an Alt keyup while armed reports a toggle.
   createMenuBarToggle = function createMenuBarToggle() {
-    let armed = false;
+    let isArmed = false;
 
     return {
       blur(): void {
-        armed = false;
+        isArmed = false;
       },
       keyDown(event: KeyboardEvent | undefined): void {
         if (event?.repeat) {
           return;
         }
-        armed = isUnmodifiedAltPress(event);
+        isArmed = isUnmodifiedAltPress(event);
       },
       keyUp(event: KeyboardEvent | undefined): boolean {
-        const shouldToggle = armed && event?.key === "Alt";
-        armed = false;
+        const shouldToggle = isArmed && event?.key === "Alt";
+        isArmed = false;
         return shouldToggle;
       },
     };
   },
-  menuToggleSupportedOnPlatform = function menuToggleSupportedOnPlatform(
+  isMenuToggleSupportedOnPlatform = function isMenuToggleSupportedOnPlatform(
     platformLabel?: unknown,
   ): boolean {
     const normalized = textValue(platformLabel ?? "").toLowerCase();
@@ -132,7 +132,7 @@ const isUnmodifiedAltPress = function isUnmodifiedAltPress(
       return () => {};
     }
     if (
-      !menuToggleSupportedOnPlatform(platformLabel ?? currentPlatformLabel())
+      !isMenuToggleSupportedOnPlatform(platformLabel ?? currentPlatformLabel())
     ) {
       return () => {};
     }
@@ -143,7 +143,7 @@ const isUnmodifiedAltPress = function isUnmodifiedAltPress(
     attachMenuBarToggle,
     createMenuBarToggle,
     getMenuBarToggleBridge,
-    menuToggleSupportedOnPlatform,
+    menuToggleSupportedOnPlatform: isMenuToggleSupportedOnPlatform,
   };
 
 // `Navigator.userAgentData` is not in the DOM lib yet; the desktop shell and

@@ -45,7 +45,7 @@ interface TableSurfaceProps {
     placement: TableViewTypes.DropPlacement,
   ) => void | Promise<void>;
   onScroll: UIEventHandler<HTMLDivElement>;
-  onVisibleChange: (visible: boolean) => void;
+  onVisibleChange: (isVisible: boolean) => void;
   reorderRail: boolean;
   rowCount: number;
   rowElementFor: (noteId: number) => HTMLTableRowElement | undefined;
@@ -106,17 +106,17 @@ const tableViewportRole = function tableViewportRole(
     return undefined;
   },
   tableScrollContentClassName = function tableScrollContentClassName(
-    emptyView: boolean,
-    bulkBarOpen: boolean,
+    isEmptyView: boolean,
+    isBulkBarOpen: boolean,
   ): string {
     let emptyClass, bulkClass;
-    if (emptyView) {
+    if (isEmptyView) {
       emptyClass = " is-empty-view";
     } else {
       emptyClass = "";
     }
 
-    if (bulkBarOpen) {
+    if (isBulkBarOpen) {
       bulkClass = " has-bulk-bar";
     } else {
       bulkClass = "";

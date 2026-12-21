@@ -58,7 +58,7 @@ interface UseTableShortcutsOptions {
     onAfterFocus?: (noteId: number) => void,
   ) => void;
   panColumnsBy: (delta: number) => boolean;
-  panColumnsToEdge: (toEnd: boolean) => boolean;
+  panColumnsToEdge: (isToEnd: boolean) => boolean;
   renamingCollection: boolean;
   reorderHint: string | undefined;
   reorderRail: boolean;
@@ -72,7 +72,7 @@ interface UseTableShortcutsOptions {
   selectedIdsRef: RefObject<number[]>;
   selectionTabArmedRef: RefObject<boolean>;
   setConditions: Dispatch<SetStateAction<DomainTypes.FilterCondition[]>>;
-  setShowShortcutsHelp: (open: boolean) => void;
+  setShowShortcutsHelp: (isOpen: boolean) => void;
   showShortcutsHelp: boolean;
   slideshowRouteActive: boolean;
   startCollectionRename: () => void;
@@ -138,7 +138,7 @@ interface SelectionEscapeTarget {
   inBulkBar: boolean;
   inRow: boolean;
   isSelectAll: boolean;
-  onAnchor: boolean;
+  isOnAnchor: boolean;
   onScreenChrome: boolean;
 }
 
@@ -149,7 +149,7 @@ interface ApplySelectionEscapeOptions {
   event: KeyboardEvent;
   focusBulkBarExitTarget: (mouseOnlyResumeId: number | undefined) => void;
   focusTableAnchor: () => void;
-  pageBackgroundFocused: boolean;
+  isPageBackgroundFocused: boolean;
   selectedIdsRef: RefObject<number[]>;
   target: SelectionEscapeTarget;
 }
@@ -166,18 +166,21 @@ interface ApplyFocusedRowShortcutOptions {
   handleDeleteNote: UseTableShortcutsOptions["handleDeleteNote"];
   openEditor: UseTableShortcutsOptions["openEditor"];
   openSlideshow: UseTableShortcutsOptions["openSlideshow"];
-  rowCheckboxFocused: boolean;
+  isRowCheckboxFocused: boolean;
 }
 
 interface DispatchGlobalTableKeyOptions {
   buildKeyContext: (event: KeyboardEvent) => KeyContext;
   columnDirection: (event: KeyboardEvent) => ColumnDirection;
   event: KeyboardEvent;
-  handleFocusEscapes: (context: KeyContext) => boolean;
-  handleOwnedKeys: (context: KeyContext, direction: ColumnDirection) => boolean;
-  handlePageKeys: (context: KeyContext) => boolean;
+  doesHandleFocusEscapes: (context: KeyContext) => boolean;
+  doesHandleOwnedKeys: (
+    context: KeyContext,
+    direction: ColumnDirection,
+  ) => boolean;
+  doesHandlePageKeys: (context: KeyContext) => boolean;
   handleRowKeys: (event: KeyboardEvent, context: KeyContext) => void;
-  handleTableNavigation: (
+  doesHandleTableNavigation: (
     context: KeyContext,
     direction: ColumnDirection,
   ) => boolean;
@@ -193,7 +196,7 @@ const { MODAL_SURFACE_SELECTOR, TABLE_RAIL_SELECTOR, isEditableElement } =
     // <body> / <html>.
     return target === document.body || target === document.documentElement;
   },
-  overlayOwnsReorderKeys = function overlayOwnsReorderKeys(
+  doesOverlayOwnReorderKeys = function doesOverlayOwnReorderKeys(
     target: EventTarget | undefined,
   ): boolean {
     // A row menu or any other open menu/listbox claims the arrows while it is on
@@ -250,7 +253,7 @@ const { MODAL_SURFACE_SELECTOR, TABLE_RAIL_SELECTOR, isEditableElement } =
   isEdgeNavigationKey = function isEdgeNavigationKey(key: string): boolean {
     return key === "Home" || key === "End";
   },
-  handleEscapeResumeKey = function handleEscapeResumeKey({
+  doesHandleEscapeResumeKey = function doesHandleEscapeResumeKey({
     escapeResumeNoteIdRef,
     event,
     focusRowByNoteId,
@@ -274,7 +277,7 @@ const { MODAL_SURFACE_SELECTOR, TABLE_RAIL_SELECTOR, isEditableElement } =
     focusRowByNoteId(resumeNoteId);
     return true;
   },
-  handleRowStepKey = function handleRowStepKey({
+  doesHandleRowStepKey = function doesHandleRowStepKey({
     armSelectionTabForRowMove,
     event,
     moveRowFocus,
@@ -293,7 +296,7 @@ const { MODAL_SURFACE_SELECTOR, TABLE_RAIL_SELECTOR, isEditableElement } =
     moveRowFocus(direction, armSelectionTabForRowMove);
     return true;
   },
-  handleRowPageKey = function handleRowPageKey({
+  doesHandleRowPageKey = function doesHandleRowPageKey({
     armSelectionTabForRowMove,
     event,
     pageTable,
@@ -331,7 +334,7 @@ const { MODAL_SURFACE_SELECTOR, TABLE_RAIL_SELECTOR, isEditableElement } =
       });
     }
   },
-  handleRowEdgeKey = function handleRowEdgeKey({
+  doesHandleRowEdgeKey = function doesHandleRowEdgeKey({
     armSelectionTabForRowMove,
     event,
     focusRowByNoteId,
@@ -360,8 +363,8 @@ const { MODAL_SURFACE_SELECTOR, TABLE_RAIL_SELECTOR, isEditableElement } =
     return {
       inBulkBar: Boolean(target.closest(".table-bulk-bar")),
       inRow: Boolean(target.closest("tr.table-row-link")),
+      isOnAnchor: target === tableFocusAnchorRef.current,
       isSelectAll: target === selectAllRef.current,
-      onAnchor: target === tableFocusAnchorRef.current,
       onScreenChrome: isScreenChromeTarget(
         target,
         tableScreenRef,
@@ -376,7 +379,7 @@ const { MODAL_SURFACE_SELECTOR, TABLE_RAIL_SELECTOR, isEditableElement } =
       target.inBulkBar ||
       target.inRow ||
       target.isSelectAll ||
-      target.onAnchor ||
+      target.isOnAnchor ||
       target.onScreenChrome
     );
   },
@@ -396,7 +399,7 @@ const { MODAL_SURFACE_SELECTOR, TABLE_RAIL_SELECTOR, isEditableElement } =
     event,
     focusBulkBarExitTarget,
     focusTableAnchor,
-    pageBackgroundFocused,
+    isPageBackgroundFocused,
     selectedIdsRef,
     target,
   }: ApplySelectionEscapeOptions): void {
@@ -421,7 +424,7 @@ const { MODAL_SURFACE_SELECTOR, TABLE_RAIL_SELECTOR, isEditableElement } =
     }
 
     if (
-      pageBackgroundFocused ||
+      isPageBackgroundFocused ||
       (target.inRow && mouseOnlyResumeId != undefined)
     ) {
       focusTableAnchor();
@@ -451,7 +454,7 @@ const { MODAL_SURFACE_SELECTOR, TABLE_RAIL_SELECTOR, isEditableElement } =
       !context.editable &&
       event.target instanceof Element &&
       Boolean(event.target.closest("tr.table-row-link")) &&
-      !overlayOwnsReorderKeys(event.target)
+      !doesOverlayOwnReorderKeys(event.target)
     );
   },
   reorderShortcutDirection = function reorderShortcutDirection({
@@ -470,7 +473,7 @@ const { MODAL_SURFACE_SELECTOR, TABLE_RAIL_SELECTOR, isEditableElement } =
 
     return direction;
   },
-  consumeFocusedRowShortcut = function consumeFocusedRowShortcut(
+  doesConsumeFocusedRowShortcut = function doesConsumeFocusedRowShortcut(
     event: KeyboardEvent,
     action: () => void,
   ): boolean {
@@ -478,44 +481,46 @@ const { MODAL_SURFACE_SELECTOR, TABLE_RAIL_SELECTOR, isEditableElement } =
     action();
     return true;
   },
-  applyFocusedRowShortcut = function applyFocusedRowShortcut({
+  doesApplyFocusedRowShortcut = function doesApplyFocusedRowShortcut({
     event,
     focusedNote,
     handleCopyNoteDetails,
     handleDeleteNote,
     openEditor,
     openSlideshow,
-    rowCheckboxFocused,
+    isRowCheckboxFocused,
   }: ApplyFocusedRowShortcutOptions): boolean {
     // Enter on a row checkbox opens the note, matching Enter on the row
     // Itself. The checkbox's own Space keeps toggling the selection.
-    if (rowCheckboxFocused && event.key === "Enter") {
-      return consumeFocusedRowShortcut(event, () =>
+    if (isRowCheckboxFocused && event.key === "Enter") {
+      return doesConsumeFocusedRowShortcut(event, () =>
         openSlideshow(focusedNote.id),
       );
     }
 
     if (event.key === "e") {
-      return consumeFocusedRowShortcut(event, () => openEditor(focusedNote.id));
+      return doesConsumeFocusedRowShortcut(event, () =>
+        openEditor(focusedNote.id),
+      );
     }
 
     if (event.key === "d") {
-      return consumeFocusedRowShortcut(event, () => {
+      return doesConsumeFocusedRowShortcut(event, () => {
         void handleDeleteNote(focusedNote.id);
       });
     }
 
     if (event.key === "c") {
-      return consumeFocusedRowShortcut(event, () =>
+      return doesConsumeFocusedRowShortcut(event, () =>
         handleCopyNoteDetails(focusedNote),
       );
     }
 
     return false;
   },
-  handleShortcutHelpKey = function handleShortcutHelpKey(
+  doesHandleShortcutHelpKey = function doesHandleShortcutHelpKey(
     context: KeyContext,
-    setShowShortcutsHelp: (open: boolean) => void,
+    setShowShortcutsHelp: (isOpen: boolean) => void,
   ): boolean {
     if (context.editable || context.event.key !== "?") {
       return false;
@@ -529,28 +534,28 @@ const { MODAL_SURFACE_SELECTOR, TABLE_RAIL_SELECTOR, isEditableElement } =
     buildKeyContext,
     columnDirection,
     event,
-    handleFocusEscapes,
-    handleOwnedKeys,
-    handlePageKeys,
+    doesHandleFocusEscapes,
+    doesHandleOwnedKeys,
+    doesHandlePageKeys,
     handleRowKeys,
-    handleTableNavigation,
+    doesHandleTableNavigation,
   }: DispatchGlobalTableKeyOptions): void {
     const context = buildKeyContext(event),
       direction = columnDirection(event);
 
-    if (handleOwnedKeys(context, direction)) {
+    if (doesHandleOwnedKeys(context, direction)) {
       return;
     }
 
-    if (handlePageKeys(context)) {
+    if (doesHandlePageKeys(context)) {
       return;
     }
 
-    if (handleFocusEscapes(context)) {
+    if (doesHandleFocusEscapes(context)) {
       return;
     }
 
-    if (handleTableNavigation(context, direction)) {
+    if (doesHandleTableNavigation(context, direction)) {
       return;
     }
 
@@ -631,11 +636,11 @@ const { MODAL_SURFACE_SELECTOR, TABLE_RAIL_SELECTOR, isEditableElement } =
 
             selectionTabArmedRef.current = true;
           },
-          handleRowNavigation = function handleRowNavigation(
+          doesHandleRowNavigation = function doesHandleRowNavigation(
             event: KeyboardEvent,
           ): boolean {
             if (
-              handleEscapeResumeKey({
+              doesHandleEscapeResumeKey({
                 escapeResumeNoteIdRef,
                 event,
                 focusRowByNoteId,
@@ -646,7 +651,7 @@ const { MODAL_SURFACE_SELECTOR, TABLE_RAIL_SELECTOR, isEditableElement } =
             }
 
             if (
-              handleRowStepKey({
+              doesHandleRowStepKey({
                 armSelectionTabForRowMove,
                 event,
                 moveRowFocus,
@@ -656,7 +661,7 @@ const { MODAL_SURFACE_SELECTOR, TABLE_RAIL_SELECTOR, isEditableElement } =
             }
 
             if (
-              handleRowPageKey({
+              doesHandleRowPageKey({
                 armSelectionTabForRowMove,
                 event,
                 pageTable,
@@ -666,7 +671,7 @@ const { MODAL_SURFACE_SELECTOR, TABLE_RAIL_SELECTOR, isEditableElement } =
             }
 
             if (
-              handleRowEdgeKey({
+              doesHandleRowEdgeKey({
                 armSelectionTabForRowMove,
                 event,
                 focusRowByNoteId,
@@ -678,7 +683,7 @@ const { MODAL_SURFACE_SELECTOR, TABLE_RAIL_SELECTOR, isEditableElement } =
 
             return false;
           },
-          handleRowEscape = function handleRowEscape(
+          doesHandleRowEscape = function doesHandleRowEscape(
             event: KeyboardEvent,
           ): boolean {
             // Escape anywhere in a row — the row itself or a control inside it,
@@ -730,7 +735,7 @@ const { MODAL_SURFACE_SELECTOR, TABLE_RAIL_SELECTOR, isEditableElement } =
 
             focusTableAnchor();
           },
-          handleSelectionEscape = function handleSelectionEscape(
+          doesHandleSelectionEscape = function doesHandleSelectionEscape(
             event: KeyboardEvent,
           ): boolean {
             // Selection is a level above the row cursor. Escape with a selection
@@ -749,7 +754,7 @@ const { MODAL_SURFACE_SELECTOR, TABLE_RAIL_SELECTOR, isEditableElement } =
             }
 
             const selectionTarget = event.target,
-              pageBackgroundFocused = isPageBackgroundTarget(selectionTarget),
+              isPageBackgroundFocused = isPageBackgroundTarget(selectionTarget),
               // A text field inside a row still owns its own Escape.
               isCheckbox =
                 selectionTarget instanceof HTMLInputElement &&
@@ -777,13 +782,13 @@ const { MODAL_SURFACE_SELECTOR, TABLE_RAIL_SELECTOR, isEditableElement } =
               event,
               focusBulkBarExitTarget,
               focusTableAnchor,
-              pageBackgroundFocused,
+              isPageBackgroundFocused,
               selectedIdsRef,
               target: targets,
             });
             return true;
           },
-          handleReorderShortcut = function handleReorderShortcut(
+          doesHandleReorderShortcut = function doesHandleReorderShortcut(
             context: KeyContext,
           ): boolean {
             const { event } = context,
@@ -820,7 +825,7 @@ const { MODAL_SURFACE_SELECTOR, TABLE_RAIL_SELECTOR, isEditableElement } =
               pointsToStart: ["ArrowLeft", "H", "h"].includes(event.key),
             };
           },
-          handleColumnJump = function handleColumnJump(
+          doesHandleColumnJump = function doesHandleColumnJump(
             context: KeyContext,
             direction: { pointsToEnd: boolean; pointsToStart: boolean },
           ): boolean {
@@ -840,7 +845,7 @@ const { MODAL_SURFACE_SELECTOR, TABLE_RAIL_SELECTOR, isEditableElement } =
             event.preventDefault();
             return true;
           },
-          handleRenameEscape = function handleRenameEscape(
+          doesHandleRenameEscape = function doesHandleRenameEscape(
             event: KeyboardEvent,
           ): boolean {
             // Esc closes an inline rename even after focus moved out of its field.
@@ -857,7 +862,7 @@ const { MODAL_SURFACE_SELECTOR, TABLE_RAIL_SELECTOR, isEditableElement } =
 
             return true;
           },
-          handleTabToBulkBar = function handleTabToBulkBar({
+          doesHandleTabToBulkBar = function doesHandleTabToBulkBar({
             event,
             tableKeysActive,
           }: KeyContext): boolean {
@@ -890,7 +895,7 @@ const { MODAL_SURFACE_SELECTOR, TABLE_RAIL_SELECTOR, isEditableElement } =
             firstBarItem.focus();
             return true;
           },
-          handleHeaderEscape = function handleHeaderEscape({
+          doesHandleHeaderEscape = function doesHandleHeaderEscape({
             editable,
             event,
             tableCheckboxFocused,
@@ -917,7 +922,7 @@ const { MODAL_SURFACE_SELECTOR, TABLE_RAIL_SELECTOR, isEditableElement } =
             }
             return true;
           },
-          handlePlainColumnPan = function handlePlainColumnPan(
+          doesHandlePlainColumnPan = function doesHandlePlainColumnPan(
             event: KeyboardEvent,
             direction: { pointsToEnd: boolean; pointsToStart: boolean },
           ): boolean {
@@ -937,18 +942,18 @@ const { MODAL_SURFACE_SELECTOR, TABLE_RAIL_SELECTOR, isEditableElement } =
             }
             return true;
           },
-          handleAnchorEscape = function handleAnchorEscape(
+          doesHandleAnchorEscape = function doesHandleAnchorEscape(
             event: KeyboardEvent,
           ): boolean {
-            const onAnchor = event.target === tableFocusAnchorRef.current,
-              pageBackgroundFocused = isPageBackgroundTarget(
+            const isOnAnchor = event.target === tableFocusAnchorRef.current,
+              isPageBackgroundFocused = isPageBackgroundTarget(
                 event.target ?? undefined,
               );
 
             if (
               event.key !== "Escape" ||
               !(
-                onAnchor ||
+                isOnAnchor ||
                 isScreenChromeTarget(
                   event.target ?? undefined,
                   tableScreenRef,
@@ -966,16 +971,16 @@ const { MODAL_SURFACE_SELECTOR, TABLE_RAIL_SELECTOR, isEditableElement } =
               event.preventDefault();
               setConditions([]);
 
-              if (pageBackgroundFocused) {
+              if (isPageBackgroundFocused) {
                 focusTableAnchor();
               }
             }
 
-            return onAnchor || hasActiveFilters;
+            return isOnAnchor || hasActiveFilters;
           },
-          handleCreateShortcut = function handleCreateShortcut(
+          doesHandleCreateShortcut = function doesHandleCreateShortcut(
             event: KeyboardEvent,
-            focusWithinFocusedRow: boolean,
+            isFocusWithinFocusedRow: boolean,
           ): boolean {
             if (event.key !== "a") {
               return false;
@@ -995,7 +1000,10 @@ const { MODAL_SURFACE_SELECTOR, TABLE_RAIL_SELECTOR, isEditableElement } =
             // So the shortcut still works from an empty focus state or right after
             // The row cursor was cleared. This matches the row menu's
             // "Insert note below" item, which advertises the same shortcut.
-            if (focusWithinFocusedRow && focusedRowIdRef.current != undefined) {
+            if (
+              isFocusWithinFocusedRow &&
+              focusedRowIdRef.current != undefined
+            ) {
               openCreateNoteAfter(focusedRowIdRef.current);
             } else {
               openCreateNote();
@@ -1003,73 +1011,75 @@ const { MODAL_SURFACE_SELECTOR, TABLE_RAIL_SELECTOR, isEditableElement } =
 
             return true;
           },
-          handleActionsMenuShortcut = function handleActionsMenuShortcut(
-            event: KeyboardEvent,
-            focusWithinFocusedRow: boolean,
-          ): boolean {
-            if (
-              event.key !== "o" ||
-              !focusWithinFocusedRow ||
-              focusedRowIdRef.current == undefined
-            ) {
-              return false;
-            }
+          doesHandleActionsMenuShortcut =
+            function doesHandleActionsMenuShortcut(
+              event: KeyboardEvent,
+              isFocusWithinFocusedRow: boolean,
+            ): boolean {
+              if (
+                event.key !== "o" ||
+                !isFocusWithinFocusedRow ||
+                focusedRowIdRef.current == undefined
+              ) {
+                return false;
+              }
 
-            // "o" opens the focused row's actions menu through the menu's own
-            // Imperative handle, so it shares the button's open path. Focus may sit
-            // On the row or on a control inside it — after Escape returns focus to
-            // The actions button, pressing `o` must still reopen the menu.
-            const actionsMenu = rowActionsMenuMapRef.current.get(
-              focusedRowIdRef.current,
-            );
+              // "o" opens the focused row's actions menu through the menu's own
+              // Imperative handle, so it shares the button's open path. Focus may sit
+              // On the row or on a control inside it — after Escape returns focus to
+              // The actions button, pressing `o` must still reopen the menu.
+              const actionsMenu = rowActionsMenuMapRef.current.get(
+                focusedRowIdRef.current,
+              );
 
-            if (!actionsMenu) {
-              return true;
-            }
+              if (!actionsMenu) {
+                return true;
+              }
 
-            event.preventDefault();
-            actionsMenu.open();
-            return true;
-          },
-          handleCollectionShortcuts = function handleCollectionShortcuts(
-            event: KeyboardEvent,
-            focusWithinFocusedRow: boolean,
-          ): boolean {
-            // No row cursor: Esc leaves the collection edit mode (the title field
-            // Itself handles this with its own key handler), and `e` opens it
-            // Instead of a note. A not-yet-saved collection already shows its name
-            // Field.
-            if (
-              event.key === "Escape" &&
-              !focusWithinFocusedRow &&
-              isCollectionEditing &&
-              onCancelCollectionEdit
-            ) {
               event.preventDefault();
-              onCancelCollectionEdit();
+              actionsMenu.open();
               return true;
-            }
+            },
+          doesHandleCollectionShortcuts =
+            function doesHandleCollectionShortcuts(
+              event: KeyboardEvent,
+              isFocusWithinFocusedRow: boolean,
+            ): boolean {
+              // No row cursor: Esc leaves the collection edit mode (the title field
+              // Itself handles this with its own key handler), and `e` opens it
+              // Instead of a note. A not-yet-saved collection already shows its name
+              // Field.
+              if (
+                event.key === "Escape" &&
+                !isFocusWithinFocusedRow &&
+                isCollectionEditing &&
+                onCancelCollectionEdit
+              ) {
+                event.preventDefault();
+                onCancelCollectionEdit();
+                return true;
+              }
 
-            if (
-              event.key === "e" &&
-              !focusWithinFocusedRow &&
-              collection &&
-              canRenameCollection &&
-              Number.isInteger(collectionId) &&
-              !isNewCollection &&
-              !isCollectionEditing &&
-              !renamingCollection
-            ) {
-              event.preventDefault();
-              startCollectionRename();
+              if (
+                event.key === "e" &&
+                !isFocusWithinFocusedRow &&
+                collection &&
+                canRenameCollection &&
+                Number.isInteger(collectionId) &&
+                !isNewCollection &&
+                !isCollectionEditing &&
+                !renamingCollection
+              ) {
+                event.preventDefault();
+                startCollectionRename();
+                return true;
+              }
+
               return true;
-            }
-
-            return true;
-          },
+            },
           handleFocusedRowShortcuts = function handleFocusedRowShortcuts(
             event: KeyboardEvent,
-            rowCheckboxFocused: boolean,
+            isRowCheckboxFocused: boolean,
           ): void {
             const focusedNote = orderedNotes.find(
               (note) => note.id === focusedRowIdRef.current,
@@ -1079,14 +1089,14 @@ const { MODAL_SURFACE_SELECTOR, TABLE_RAIL_SELECTOR, isEditableElement } =
               return;
             }
 
-            applyFocusedRowShortcut({
+            doesApplyFocusedRowShortcut({
               event,
               focusedNote,
               handleCopyNoteDetails,
               handleDeleteNote,
+              isRowCheckboxFocused,
               openEditor,
               openSlideshow,
-              rowCheckboxFocused,
             });
           },
           // Only an arrow press may consume the post-Escape resume intent; anything
@@ -1118,7 +1128,7 @@ const { MODAL_SURFACE_SELECTOR, TABLE_RAIL_SELECTOR, isEditableElement } =
           },
           // Find, the sidebar, the reorder keys and a modifier answer before the
           // Single-key handling below; a modifier press belongs to the browser.
-          handleOwnedKeys = function handleOwnedKeys(
+          doesHandleOwnedKeys = function doesHandleOwnedKeys(
             context: KeyContext,
             direction: { pointsToEnd: boolean; pointsToStart: boolean },
           ): boolean {
@@ -1128,7 +1138,7 @@ const { MODAL_SURFACE_SELECTOR, TABLE_RAIL_SELECTOR, isEditableElement } =
             // Sidebar and the filter field. Menus, dialogs and the editor still win.
             if (
               tableKeysActive &&
-              !overlayOwnsReorderKeys(event.target ?? undefined) &&
+              !doesOverlayOwnReorderKeys(event.target ?? undefined) &&
               findHandleShortcut(event)
             ) {
               return true;
@@ -1144,8 +1154,8 @@ const { MODAL_SURFACE_SELECTOR, TABLE_RAIL_SELECTOR, isEditableElement } =
             }
 
             if (
-              handleReorderShortcut(context) ||
-              handleColumnJump(context, direction)
+              doesHandleReorderShortcut(context) ||
+              doesHandleColumnJump(context, direction)
             ) {
               return true;
             }
@@ -1153,10 +1163,10 @@ const { MODAL_SURFACE_SELECTOR, TABLE_RAIL_SELECTOR, isEditableElement } =
             return Boolean(event.metaKey || event.ctrlKey || event.altKey);
           },
           // The two single-key page actions: the help sheet and the filter bar.
-          handlePageKeys = function handlePageKeys(
+          doesHandlePageKeys = function doesHandlePageKeys(
             context: KeyContext,
           ): boolean {
-            if (handleShortcutHelpKey(context, setShowShortcutsHelp)) {
+            if (doesHandleShortcutHelpKey(context, setShowShortcutsHelp)) {
               return true;
             }
 
@@ -1175,21 +1185,21 @@ const { MODAL_SURFACE_SELECTOR, TABLE_RAIL_SELECTOR, isEditableElement } =
           },
           // Escape and Tab first: they move focus out of a field, a checkbox or a
           // Selected row before a single-key shortcut can claim the press.
-          handleFocusEscapes = function handleFocusEscapes(
+          doesHandleFocusEscapes = function doesHandleFocusEscapes(
             context: KeyContext,
           ): boolean {
             return (
-              handleRenameEscape(context.event) ||
-              handleSelectionEscape(context.event) ||
-              handleRowEscape(context.event) ||
-              handleTabToBulkBar(context) ||
-              handleHeaderEscape(context)
+              doesHandleRenameEscape(context.event) ||
+              doesHandleSelectionEscape(context.event) ||
+              doesHandleRowEscape(context.event) ||
+              doesHandleTabToBulkBar(context) ||
+              doesHandleHeaderEscape(context)
             );
           },
           // Cursor movement, the column pan and the anchor's Escape. A text field
           // Keeps its own keys: caret movement, dropdowns and native editing must win
           // Over the table's single-key shortcuts.
-          handleTableNavigation = function handleTableNavigation(
+          doesHandleTableNavigation = function doesHandleTableNavigation(
             context: KeyContext,
             direction: { pointsToEnd: boolean; pointsToStart: boolean },
           ): boolean {
@@ -1200,13 +1210,13 @@ const { MODAL_SURFACE_SELECTOR, TABLE_RAIL_SELECTOR, isEditableElement } =
             const { event } = context;
 
             if (
-              handleRowNavigation(event) ||
-              handlePlainColumnPan(event, direction)
+              doesHandleRowNavigation(event) ||
+              doesHandlePlainColumnPan(event, direction)
             ) {
               return true;
             }
 
-            return handleAnchorEscape(event);
+            return doesHandleAnchorEscape(event);
           },
           // The keys that need a row: create, the actions menu, the collection keys
           // When no row has focus, and the focused row's own shortcuts.
@@ -1224,7 +1234,7 @@ const { MODAL_SURFACE_SELECTOR, TABLE_RAIL_SELECTOR, isEditableElement } =
               // A row checkbox is a nested control with no text of its own. Treat it
               // Like the row for the single-key shortcuts, while Space keeps toggling
               // The selection and the arrow keys keep walking the table.
-              rowCheckboxFocused =
+              isRowCheckboxFocused =
                 context.tableCheckboxFocused &&
                 focusedRowElement != undefined &&
                 focusedRowElement.contains(activeElement),
@@ -1232,26 +1242,26 @@ const { MODAL_SURFACE_SELECTOR, TABLE_RAIL_SELECTOR, isEditableElement } =
               // Row cursor can still be "on" a row while a nested button holds focus.
               // `contains` keeps `a` inserting after that row instead of treating it
               // As no row at all.
-              focusWithinFocusedRow =
+              isFocusWithinFocusedRow =
                 focusedRowElement != undefined &&
                 focusedRowElement.contains(activeElement),
               rowHasFocus =
                 Boolean(focusedRowElement) &&
-                (activeElement === focusedRowElement || rowCheckboxFocused);
+                (activeElement === focusedRowElement || isRowCheckboxFocused);
 
             if (
-              handleCreateShortcut(event, focusWithinFocusedRow) ||
-              handleActionsMenuShortcut(event, focusWithinFocusedRow)
+              doesHandleCreateShortcut(event, isFocusWithinFocusedRow) ||
+              doesHandleActionsMenuShortcut(event, isFocusWithinFocusedRow)
             ) {
               return;
             }
 
             if (!rowHasFocus) {
-              handleCollectionShortcuts(event, focusWithinFocusedRow);
+              doesHandleCollectionShortcuts(event, isFocusWithinFocusedRow);
               return;
             }
 
-            handleFocusedRowShortcuts(event, rowCheckboxFocused);
+            handleFocusedRowShortcuts(event, isRowCheckboxFocused);
           },
           handleGlobalKeyDown = function handleGlobalKeyDown(
             event: KeyboardEvent,
@@ -1264,12 +1274,12 @@ const { MODAL_SURFACE_SELECTOR, TABLE_RAIL_SELECTOR, isEditableElement } =
             dispatchGlobalTableKey({
               buildKeyContext,
               columnDirection,
+              doesHandleFocusEscapes,
+              doesHandleOwnedKeys,
+              doesHandlePageKeys,
+              doesHandleTableNavigation,
               event,
-              handleFocusEscapes,
-              handleOwnedKeys,
-              handlePageKeys,
               handleRowKeys,
-              handleTableNavigation,
             });
           };
 

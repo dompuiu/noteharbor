@@ -89,14 +89,14 @@ vi.mock("../../src/lib/api", () => ({
     expectScrapeToastForBridge = async function expectScrapeToastForBridge(
       bridge: NonNullable<typeof state.bridge>,
       expectedToast: string,
-      unmount = false,
+      isUnmount = false,
     ) {
       state.bridge = bridge;
       const scrape = await runAutoPopulate();
 
       expect(scrape.result.current.scrapeToast).toBe(expectedToast);
 
-      if (unmount) {
+      if (isUnmount) {
         scrape.unmount();
       }
     },

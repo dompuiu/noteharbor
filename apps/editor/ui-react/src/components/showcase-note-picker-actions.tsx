@@ -7,7 +7,7 @@ interface ShowcaseNotePickerActionsProps {
   selectedCount: number;
   singleSelect: boolean;
   visibleCount: number;
-  onAdd: (closeAfter: boolean) => void;
+  onAdd: (isCloseAfter: boolean) => void;
 }
 
 // The picker footer: the count (with the selection carried across filters)
@@ -22,19 +22,19 @@ const pickerCountText = function pickerCountText(
     return `${visibleCount} of ${availableCount} notes`;
   },
   pickerAddLabel = function pickerAddLabel(
-    singleSelect: boolean,
+    isSingleSelect: boolean,
     selectedCount: number,
   ): string {
-    if (singleSelect) {
+    if (isSingleSelect) {
       return "Use selected note";
     }
     return `Add selected (${selectedCount})`;
   },
   pickerButtonClassName = function pickerButtonClassName(
-    singleSelect: boolean,
-    embedded: boolean,
+    isSingleSelect: boolean,
+    isEmbedded: boolean,
   ): string {
-    if (singleSelect || embedded) {
+    if (isSingleSelect || isEmbedded) {
       return " button-primary";
     }
     return "";

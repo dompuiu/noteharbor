@@ -96,17 +96,17 @@ const selectedNotesNoun = function selectedNotesNoun(
     const label = moveDirectionLabel(direction);
     return `The selection is already at the ${label}`;
   },
-  deleteButtonLabel = function deleteButtonLabel(working: boolean): string {
-    if (working) {
+  deleteButtonLabel = function deleteButtonLabel(isWorking: boolean): string {
+    if (isWorking) {
       return "Working...";
     }
     return "Delete";
   },
   openPanelId = function openPanelId(
-    open: boolean,
+    isOpen: boolean,
     panelId: string,
   ): string | undefined {
-    if (open) {
+    if (isOpen) {
       return panelId;
     }
     return undefined;
@@ -183,18 +183,18 @@ const selectedNotesNoun = function selectedNotesNoun(
     return undefined;
   },
   moveButtonOnClick = function moveButtonOnClick(
-    disabled: boolean,
+    isDisabled: boolean,
     onClick: () => void,
   ): (() => void) | undefined {
-    if (disabled) {
+    if (isDisabled) {
       return undefined;
     }
     return onClick;
   },
   moveButtonTabIndex = function moveButtonTabIndex(
-    disabled: boolean,
+    isDisabled: boolean,
   ): number | undefined {
-    if (disabled) {
+    if (isDisabled) {
       return -1;
     }
     return undefined;

@@ -64,7 +64,7 @@ interface ShortcutImpl {
 interface UseFindResetOptions {
   resetKey: unknown;
   setCurrentId: (id: number | undefined) => void;
-  setIsOpen: (open: boolean) => void;
+  setIsOpen: (isOpen: boolean) => void;
   setQuery: (query: string) => void;
 }
 
@@ -114,13 +114,15 @@ const { marksForNote } = noteViewModule,
       event.key.toLowerCase() === "f"
     );
   },
-  resolveF3Direction = function resolveF3Direction(shiftKey: boolean): number {
-    if (shiftKey) {
+  resolveF3Direction = function resolveF3Direction(
+    isShiftKey: boolean,
+  ): number {
+    if (isShiftKey) {
       return -1;
     }
     return 1;
   },
-  handleFindOpenShortcut = function handleFindOpenShortcut(
+  doesHandleFindOpenShortcut = function doesHandleFindOpenShortcut(
     event: KeyboardEvent,
     impl: ShortcutImpl,
   ): boolean {
@@ -132,7 +134,7 @@ const { marksForNote } = noteViewModule,
     impl.open();
     return true;
   },
-  handleFindStepShortcut = function handleFindStepShortcut(
+  doesHandleFindStepShortcut = function doesHandleFindStepShortcut(
     event: KeyboardEvent,
     impl: ShortcutImpl,
   ): boolean {
@@ -144,7 +146,7 @@ const { marksForNote } = noteViewModule,
     impl.step(resolveF3Direction(event.shiftKey));
     return true;
   },
-  handleFindEscapeShortcut = function handleFindEscapeShortcut(
+  doesHandleFindEscapeShortcut = function doesHandleFindEscapeShortcut(
     event: KeyboardEvent,
     impl: ShortcutImpl,
   ): boolean {
@@ -181,7 +183,7 @@ const { marksForNote } = noteViewModule,
       matchesSearchQuery(note, query, searchColumns),
     );
   },
-  resolveCanSearchAll = function resolveCanSearchAll({
+  canSearchAllNotes = function canSearchAllNotes({
     allRows,
     condition,
     hasActiveFilters,
@@ -196,19 +198,19 @@ const { marksForNote } = noteViewModule,
       matchesSearchQuery(note, condition.value, searchColumns),
     );
   },
-  handleFindShortcutKey = function handleFindShortcutKey(
+  doesHandleFindShortcutKey = function doesHandleFindShortcutKey(
     event: KeyboardEvent,
     impl: ShortcutImpl,
   ): boolean {
-    if (handleFindOpenShortcut(event, impl)) {
+    if (doesHandleFindOpenShortcut(event, impl)) {
       return true;
     }
 
-    if (handleFindStepShortcut(event, impl)) {
+    if (doesHandleFindStepShortcut(event, impl)) {
       return true;
     }
 
-    return handleFindEscapeShortcut(event, impl);
+    return doesHandleFindEscapeShortcut(event, impl);
   },
   useFindMatches = function useFindMatches({
     allRows,
@@ -234,7 +236,7 @@ const { marksForNote } = noteViewModule,
         searchColumns,
       }),
       marksByNoteId = collectFindMarks(matches, condition, searchColumns),
-      canSearchAll = resolveCanSearchAll({
+      canSearchAll = canSearchAllNotes({
         allRows,
         condition,
         hasActiveFilters,
@@ -257,14 +259,14 @@ const { marksForNote } = noteViewModule,
       shortcutImplRef.current = { close, isOpen, open, step };
     });
 
-    return function handleShortcut(event: KeyboardEvent): boolean {
+    return function isHandleShortcut(event: KeyboardEvent): boolean {
       const impl = shortcutImplRef.current;
 
       if (!impl) {
         return false;
       }
 
-      return handleFindShortcutKey(event, impl);
+      return doesHandleFindShortcutKey(event, impl);
     };
   },
   useFindRevealMatch = function useFindRevealMatch({

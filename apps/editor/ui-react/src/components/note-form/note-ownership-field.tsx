@@ -2,7 +2,7 @@ import noteFormModule from "../../lib/note-form";
 
 interface NoteOwnershipFieldProps {
   owned: boolean;
-  onChange: (owned: boolean) => void;
+  onChange: (isOwned: boolean) => void;
 }
 
 const { fieldInputId } = noteFormModule,

@@ -22,7 +22,7 @@ interface UseArchiveImportOptions {
   ) => Promise<boolean>;
   setError: (message: string) => void;
   /** The screen owns the transfer flags so its operation poll can follow them. */
-  setSubmittingArchive: (submitting: boolean) => void;
+  setSubmittingArchive: (isSubmitting: boolean) => void;
   submittingArchive: boolean;
 }
 
@@ -35,7 +35,7 @@ interface ArchiveImportRun {
     progress: ApiTypes.UploadProgressEvent | undefined,
   ) => void;
   setError: (message: string) => void;
-  setSubmittingArchive: (submitting: boolean) => void;
+  setSubmittingArchive: (isSubmitting: boolean) => void;
 }
 
 interface ConfirmedArchiveImportRun extends ArchiveImportRun {

@@ -36,10 +36,10 @@ var { makeCollection, makeNote } = fixturesModule,
       notes: [...notesDb],
     }));
     vi.mocked(updateNotesOwned).mockImplementation(
-      async (collectionId: number, ids: number[], owned: boolean) => {
+      async (collectionId: number, ids: number[], isOwned: boolean) => {
         notesDb = notesDb.map((entry) => {
           if (ids.includes(entry.id)) {
-            return { ...entry, owned };
+            return { ...entry, owned: isOwned };
           }
           return entry;
         });
@@ -75,9 +75,9 @@ const ROW_HEIGHT = 43,
   note = function note(
     id: number,
     denomination: string,
-    owned = false,
+    isOwned = false,
   ): DomainTypes.Note {
-    return makeNote({ denomination, display_order: id, id, owned });
+    return makeNote({ denomination, display_order: id, id, owned: isOwned });
   },
   renderTable = function renderTable() {
     return render(

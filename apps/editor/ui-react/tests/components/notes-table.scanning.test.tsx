@@ -124,14 +124,14 @@ const { makeCollection, makeNote } = fixturesModule,
   },
   expectSortableHeader = function expectSortableHeader(
     header: HTMLElement,
-    active: boolean,
+    isActive: boolean,
   ) {
     expect(header.querySelector(".sort-chevron")).not.toBeNull();
     expect(
       within(header)
         .getByRole("button")
         .classList.contains("sort-button--active"),
-    ).toBe(active);
+    ).toBe(isActive);
   },
   expectRowTranslationAlignment = function expectRowTranslationAlignment(
     denomination: string,

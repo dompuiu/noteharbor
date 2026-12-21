@@ -83,7 +83,7 @@ interface ShowcaseNotePickerProps {
 }
 
 interface ShowcasePickerBodyProps {
-  add: (closeAfter: boolean) => Promise<void>;
+  add: (isCloseAfter: boolean) => Promise<void>;
   addError: string;
   addedIds: Set<number>;
   availableNotes: DomainTypes.Note[];
@@ -142,7 +142,7 @@ const { applyPickerView, defaultPickerSortKey, pickerColumns } =
     return "Could not add the notes.";
   },
   beginPickerAdd = function beginPickerAdd(
-    setBusy: (busy: boolean) => void,
+    setBusy: (isBusy: boolean) => void,
     setError: (message: string) => void,
   ): void {
     setBusy(true);
@@ -157,7 +157,7 @@ const { applyPickerView, defaultPickerSortKey, pickerColumns } =
     closeAfter: boolean;
     onClose: () => void;
     selection: PickerSelection;
-    setBusy: (busy: boolean) => void;
+    setBusy: (isBusy: boolean) => void;
   }): void {
     selection.setSelectedIds(new Set());
     setBusy(false);
@@ -167,25 +167,25 @@ const { applyPickerView, defaultPickerSortKey, pickerColumns } =
   },
   failPickerAdd = function failPickerAdd(
     error: unknown,
-    setBusy: (busy: boolean) => void,
+    setBusy: (isBusy: boolean) => void,
     setError: (message: string) => void,
   ): void {
     setError(pickerAddErrorMessage(error));
     setBusy(false);
   },
   pickerTitleText = function pickerTitleText(
-    singleSelect: boolean,
+    isSingleSelect: boolean,
     nodeLabel: string,
   ): string {
-    if (singleSelect) {
+    if (isSingleSelect) {
       return `Replace “${nodeLabel}” with a note`;
     }
     return `Add notes to “${nodeLabel}”`;
   },
   pickerSubtitleText = function pickerSubtitleText(
-    singleSelect: boolean,
+    isSingleSelect: boolean,
   ): string {
-    if (singleSelect) {
+    if (isSingleSelect) {
       return "Pick a library note to take this card's place. The card keeps its position.";
     }
     return "Pick library notes to add to this card.";
@@ -210,8 +210,8 @@ const { applyPickerView, defaultPickerSortKey, pickerColumns } =
     }
     return "asc";
   },
-  pickerAriaLabel = function pickerAriaLabel(singleSelect: boolean): string {
-    if (singleSelect) {
+  pickerAriaLabel = function pickerAriaLabel(isSingleSelect: boolean): string {
+    if (isSingleSelect) {
       return "Replace note";
     }
     return "Add notes";
@@ -540,7 +540,7 @@ const { applyPickerView, defaultPickerSortKey, pickerColumns } =
               setSortKey(defaultPickerSortKey);
               setSortDirection("asc");
             },
-            add = async function add(closeAfter: boolean): Promise<void> {
+            add = async function add(isCloseAfter: boolean): Promise<void> {
               const ids = [...selection.selectedIds];
 
               if (ids.length === 0 || busy) {
@@ -550,7 +550,12 @@ const { applyPickerView, defaultPickerSortKey, pickerColumns } =
               beginPickerAdd(setBusy, setAddError);
               try {
                 await onAdd(ids, notes, mode);
-                finishPickerAdd({ closeAfter, onClose, selection, setBusy });
+                finishPickerAdd({
+                  closeAfter: isCloseAfter,
+                  onClose,
+                  selection,
+                  setBusy,
+                });
               } catch (error) {
                 failPickerAdd(error, setBusy, setAddError);
               }

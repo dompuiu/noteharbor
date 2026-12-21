@@ -24,8 +24,8 @@ interface TableFindActionsProps {
   singleMatch: boolean;
 }
 
-const stepDirection = function stepDirection(shiftKey: boolean) {
-    if (shiftKey) {
+const stepDirection = function stepDirection(isShiftKey: boolean) {
+    if (isShiftKey) {
       return -1;
     }
     return 1;

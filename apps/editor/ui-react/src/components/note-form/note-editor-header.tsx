@@ -58,10 +58,10 @@ const resolveCounterTitle = function resolveCounterTitle(
     return "Save & close";
   },
   resolveSaveLabel = function resolveSaveLabel(
-    saving: boolean,
+    isSaving: boolean,
     isCreateMode: boolean,
   ): string {
-    if (saving) {
+    if (isSaving) {
       if (isCreateMode) {
         return "Adding...";
       }

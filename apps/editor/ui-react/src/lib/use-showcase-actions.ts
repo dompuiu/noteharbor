@@ -216,7 +216,7 @@ const {
           (entry) => entry.name.toLowerCase() === trimmed.toLowerCase(),
         );
       },
-      categoryAlreadyPlaced = function categoryAlreadyPlaced(
+      isCategoryAlreadyPlaced = function isCategoryAlreadyPlaced(
         match: DomainTypes.Category | undefined,
         trimmed: string,
       ): boolean {
@@ -247,7 +247,7 @@ const {
       ): DomainTypes.Category | undefined {
         const match = findMatchingCategory(trimmed);
 
-        if (categoryAlreadyPlaced(match, trimmed)) {
+        if (isCategoryAlreadyPlaced(match, trimmed)) {
           throw new Error("This category is already in the showcase.");
         }
 
@@ -277,7 +277,7 @@ const {
           return "";
         }
       },
-      rejectMove = function rejectMove(message: string): false {
+      doesRejectMove = function doesRejectMove(message: string): false {
         setActionError(message);
         setAnnouncement(`Move refused. ${message}`);
         toastHost?.current?.show(message, "danger");
@@ -312,7 +312,7 @@ const {
         }
 
         if (placementError) {
-          return rejectMove(placementError);
+          return doesRejectMove(placementError);
         }
 
         applyOptimisticMove(sourceId, parentId, position);
@@ -329,7 +329,7 @@ const {
           );
         }
       },
-      reportMoveFailure = function reportMoveFailure(
+      doesReportMoveFailure = function doesReportMoveFailure(
         previous: DomainTypes.ShowcaseNode[],
         error: unknown,
       ): false {
@@ -337,7 +337,7 @@ const {
         reportActionError(error, "Could not move the item.");
         return false;
       },
-      completeMove = function completeMove(
+      doesCompleteMove = function doesCompleteMove(
         options: MoveCompletionOptions,
         undo: () => void,
       ): boolean {
@@ -412,7 +412,7 @@ const {
 
         return findNodeById(nodesRef.current, editShellId);
       },
-      confirmNodeRemoval = function confirmNodeRemoval(
+      doesConfirmNodeRemoval = function doesConfirmNodeRemoval(
         node: DomainTypes.ShowcaseNode,
       ): Promise<boolean> {
         const bodyValue = removedNodeBody(node);
@@ -499,23 +499,23 @@ const {
       },
       commitOwnershipUpdate = async function commitOwnershipUpdate(
         note: DomainTypes.Note,
-        owned: boolean,
+        isOwned: boolean,
       ): Promise<void> {
         await updateNote(
           note.id,
-          noteOwnershipPayload(note, owned),
+          noteOwnershipPayload(note, isOwned),
           note.collection_id,
         );
         refreshShowcases?.().catch(() => {});
       },
       showOwnershipToast = function showOwnershipToast(
         label: string,
-        owned: boolean,
+        isOwned: boolean,
         undo: () => void,
       ): void {
         let text;
 
-        if (owned) {
+        if (isOwned) {
           text = "owned";
         } else {
           text = "not owned";
@@ -528,10 +528,10 @@ const {
       },
       restoreOwnership = function restoreOwnership(
         noteId: number,
-        previous: boolean,
+        isPrevious: boolean,
         error: unknown,
       ): void {
-        setNodes((current) => setNoteOwned(current, noteId, previous));
+        setNodes((current) => setNoteOwned(current, noteId, isPrevious));
         toastHost?.current?.show(
           errorText(error, "Could not update ownership."),
           "danger",
@@ -608,7 +608,7 @@ const {
 
           try {
             await moveNode(sourceId, parentId, position);
-            return completeMove({ ...attempt, silent }, () => {
+            return doesCompleteMove({ ...attempt, silent }, () => {
               void performNodeMove({
                 parentId: attempt.origin.previousParentId,
                 position: attempt.origin.previousIndex,
@@ -617,7 +617,7 @@ const {
               });
             });
           } catch (error) {
-            return reportMoveFailure(attempt.previous, error);
+            return doesReportMoveFailure(attempt.previous, error);
           }
         },
         handleMoveNode = async (
@@ -769,7 +769,7 @@ const {
             return;
           }
 
-          const confirmed = await confirmNodeRemoval(node);
+          const confirmed = await doesConfirmNodeRemoval(node);
 
           if (!confirmed) {
             return;
@@ -882,25 +882,25 @@ const {
       {
         const applyNoteOwnership = async (
             note: DomainTypes.Note,
-            owned: boolean,
+            isOwned: boolean,
             options: NoteOwnershipOptions = {},
           ) => {
             const context = ownershipContext(note, options);
 
-            setNodes((current) => setNoteOwned(current, note.id, owned));
+            setNodes((current) => setNoteOwned(current, note.id, isOwned));
             ownershipFocusRef.current = {
               nodeId: context.targetNodeId,
-              role: noteOwnershipRole(owned),
+              role: noteOwnershipRole(isOwned),
             };
 
             try {
-              await commitOwnershipUpdate(note, owned);
+              await commitOwnershipUpdate(note, isOwned);
 
               if (!context.announce) {
                 return;
               }
 
-              showOwnershipToast(context.label, owned, () => {
+              showOwnershipToast(context.label, isOwned, () => {
                 void applyNoteOwnership(note, context.previous, {
                   announce: false,
                   nodeId: context.targetNodeId,
@@ -945,11 +945,11 @@ const {
           },
           handleOwnershipToggle = function handleOwnershipToggle(
             note: DomainTypes.Note | undefined,
-            owned: boolean,
+            isOwned: boolean,
             nodeId?: number,
           ) {
             if (note) {
-              void applyNoteOwnership(note, owned, { nodeId });
+              void applyNoteOwnership(note, isOwned, { nodeId });
             }
           },
           handleSiblingReplace = async function handleSiblingReplace(
@@ -1127,9 +1127,9 @@ const {
     return "Could not replace the note.";
   },
   noteOwnershipRole = function noteOwnershipRole(
-    owned: boolean,
+    isOwned: boolean,
   ): "check" | "ownership" {
-    if (owned) {
+    if (isOwned) {
       return "check";
     }
 
@@ -1175,9 +1175,9 @@ const {
   writeSwappedNode = async function writeSwappedNode(
     nodeId: number,
     noteId: number,
-    fromShell: boolean,
+    isFromShell: boolean,
   ): Promise<DomainTypes.ShowcaseNode> {
-    if (fromShell) {
+    if (isFromShell) {
       const { node } = await replaceCatalogEntryWithNote(nodeId, noteId);
       return node;
     }
@@ -1185,8 +1185,10 @@ const {
     const { node } = await updateNode(nodeId, { note_id: noteId });
     return node;
   },
-  swapFailureMessage = function swapFailureMessage(fromShell: boolean): string {
-    if (fromShell) {
+  swapFailureMessage = function swapFailureMessage(
+    isFromShell: boolean,
+  ): string {
+    if (isFromShell) {
       return "The placeholder was not replaced.";
     }
 

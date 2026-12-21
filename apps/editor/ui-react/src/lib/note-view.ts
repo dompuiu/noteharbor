@@ -162,7 +162,7 @@ const {
   // It accepts any non-digit suffix (`22-3` matches `22`), which keeps separator
   // Notations searchable. A letters-only filter still has to reach letter-prefixed
   // Numbers (`M` matches `M1`), so it skips the digit guard entirely.
-  matchesCatalogFilterValue = function matchesCatalogFilterValue(
+  doesMatchCatalogFilterValue = function doesMatchCatalogFilterValue(
     noteValue: string,
     filterValue: string,
   ): boolean {
@@ -177,13 +177,13 @@ const {
     const nextCharacter = noteValue.charAt(filterValue.length);
     return !nextCharacter || !/\d/.test(nextCharacter);
   },
-  matchesSingleFilterValue = function matchesSingleFilterValue(
+  doesMatchSingleFilterValue = function doesMatchSingleFilterValue(
     noteValue: string,
     filterValue: string,
     matchMode: DomainTypes.MatchMode = "includes",
   ): boolean {
     if (matchMode === "catalogPrefix") {
-      return matchesCatalogFilterValue(noteValue, filterValue);
+      return doesMatchCatalogFilterValue(noteValue, filterValue);
     }
     if (matchMode === "catalogFamily") {
       return matchesCatalogFamily(noteValue, filterValue);
@@ -224,7 +224,7 @@ const {
       parseFilterValue(rawFilterValue, options.normalizeFilterValue),
     ].filter(({ value }) => value);
   },
-  matchesPositiveFilters = function matchesPositiveFilters(
+  doesMatchPositiveFilters = function doesMatchPositiveFilters(
     positiveFilters: ParsedFilterValue[],
     normalizedNoteValue: string,
     matchMode: DomainTypes.MatchMode,
@@ -233,20 +233,20 @@ const {
       return true;
     }
     return positiveFilters.some(({ value }) =>
-      matchesSingleFilterValue(normalizedNoteValue, value, matchMode),
+      doesMatchSingleFilterValue(normalizedNoteValue, value, matchMode),
     );
   },
-  matchesNegativeFilters = function matchesNegativeFilters(
+  doesMatchNegativeFilters = function doesMatchNegativeFilters(
     negativeFilters: ParsedFilterValue[],
     normalizedNoteValue: string,
     matchMode: DomainTypes.MatchMode,
   ): boolean {
     return negativeFilters.every(
       ({ value }) =>
-        !matchesSingleFilterValue(normalizedNoteValue, value, matchMode),
+        !doesMatchSingleFilterValue(normalizedNoteValue, value, matchMode),
     );
   },
-  matchesFilterValue = function matchesFilterValue(
+  doesMatchFilterValue = function doesMatchFilterValue(
     noteValue: string,
     rawFilterValue: unknown,
     options: FilterValueOptions = {},
@@ -264,19 +264,23 @@ const {
         negativeFilters = filters.filter(({ negated }) => negated);
 
       if (
-        !matchesPositiveFilters(positiveFilters, normalizedNoteValue, matchMode)
+        !doesMatchPositiveFilters(
+          positiveFilters,
+          normalizedNoteValue,
+          matchMode,
+        )
       ) {
         return false;
       }
 
-      return matchesNegativeFilters(
+      return doesMatchNegativeFilters(
         negativeFilters,
         normalizedNoteValue,
         matchMode,
       );
     }
   },
-  matchesTagFilter = function matchesTagFilter(
+  doesMatchTagFilter = function doesMatchTagFilter(
     note: DomainTypes.Note,
     rawFilterValue: unknown,
   ): boolean {
@@ -320,7 +324,7 @@ const {
 
     return groups;
   },
-  conditionMatches = function conditionMatches({
+  doesConditionMatch = function doesConditionMatch({
     note,
     condition,
     searchColumns,
@@ -337,10 +341,10 @@ const {
     }
 
     if (column.isTags) {
-      return matchesTagFilter(note, condition.value);
+      return doesMatchTagFilter(note, condition.value);
     }
 
-    return matchesFilterValue(
+    return doesMatchFilterValue(
       valueToString(note, column.key, getColumn),
       condition.value,
       {
@@ -505,7 +509,7 @@ const {
     }
 
     if (
-      !conditionMatches({
+      !doesConditionMatch({
         condition,
         getColumn: getTableColumn,
         note,
@@ -628,10 +632,10 @@ const {
     right: SortEntry,
     sortDirection: DomainTypes.SortDirection,
   ): number {
-    const leftMissing = isMissingSortValue(left.value),
-      rightMissing = isMissingSortValue(right.value);
+    const isLeftMissing = isMissingSortValue(left.value),
+      isRightMissing = isMissingSortValue(right.value);
 
-    if (leftMissing && rightMissing) {
+    if (isLeftMissing && isRightMissing) {
       // Both unreadable: fall back to the printed text, in the same
       // Direction, so a column of free-form values still reverses.
       return compareTextDirection(left.text, right.text, sortDirection);
@@ -639,10 +643,10 @@ const {
 
     // An unreadable value is an absence, not a smallest value: it sits at
     // The end in both directions instead of leading "sorted by date".
-    if (leftMissing) {
+    if (isLeftMissing) {
       return 1;
     }
-    if (rightMissing) {
+    if (isRightMissing) {
       return -1;
     }
 
@@ -698,21 +702,21 @@ const {
       getColumn = makeColumnLookup(columns);
 
     return noteList.filter((note) => {
-      const matches = (condition: DomainTypes.FilterCondition) =>
-        conditionMatches({ condition, getColumn, note, searchColumns });
+      const isMatches = (condition: DomainTypes.FilterCondition) =>
+        doesConditionMatch({ condition, getColumn, note, searchColumns });
 
       for (const list of groups.values()) {
         const positives = list.filter((condition) => !condition.negated);
 
         if (
           positives.length > 0 &&
-          positives.every((condition) => !matches(condition))
+          positives.every((condition) => !isMatches(condition))
         ) {
           return false;
         }
 
         for (const condition of list) {
-          if (condition.negated && matches(condition)) {
+          if (condition.negated && isMatches(condition)) {
             return false;
           }
         }

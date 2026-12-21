@@ -392,11 +392,9 @@
     // recommended set; the second block accounts for the remaining missing
     // rules (plugin rules left off in recommended) with reasons, or enabled
     // where safe. Off entries below list the app's policy decisions.
-    // DOM traversal helpers are deliberate.
-    "unicorn-js/better-dom-traversing": "off",
+    "unicorn-js/better-dom-traversing": "error",
     "unicorn-js/class-reference-in-static-methods": "error",
-    // Domain names follow the app vocabulary rather than boolean prefixes.
-    "unicorn-js/consistent-boolean-name": "off",
+    "unicorn-js/consistent-boolean-name": "error",
     "unicorn-js/consistent-class-member-order": "error",
     "unicorn-js/consistent-compound-words": "error",
     "unicorn-js/consistent-conditional-object-spread": "error",

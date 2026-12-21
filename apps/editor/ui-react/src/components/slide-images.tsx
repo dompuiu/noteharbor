@@ -27,11 +27,11 @@ const { fileNameFromPath } = slideshowPreviewModule,
     title: string;
   } {
     const { thumb } = item,
-      failed = thumb != undefined && failedSources.has(thumb);
-    if (!failed) {
+      isFailed = thumb != undefined && failedSources.has(thumb);
+    if (!isFailed) {
       return {
         ariaLabel: `Enlarge ${item.label.toLowerCase()} image`,
-        failed,
+        failed: isFailed,
         fileName: undefined,
         title: "Click to enlarge",
       };
@@ -41,7 +41,7 @@ const { fileNameFromPath } = slideshowPreviewModule,
       const fileName = fileNameFromPath(thumb) || "Image file";
       return {
         ariaLabel: `${item.label} image unavailable: ${fileName}`,
-        failed,
+        failed: isFailed,
         fileName,
         title: "Image unavailable",
       };
@@ -119,9 +119,9 @@ const { fileNameFromPath } = slideshowPreviewModule,
       </button>
     );
   },
-  slideEmptyContent = function slideEmptyContent(readOnly: boolean) {
+  slideEmptyContent = function slideEmptyContent(isReadOnly: boolean) {
     let content;
-    if (readOnly) {
+    if (isReadOnly) {
       content = "This note has no images.";
     } else {
       content =

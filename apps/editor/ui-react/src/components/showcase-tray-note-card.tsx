@@ -80,70 +80,72 @@ const { firstAvailableNoteImage } = showcaseImagesModule,
     return "Seen";
   },
   selectionStatus = function selectionStatus(
-    current: boolean,
-    inShowcase: boolean,
-    selected: boolean,
+    isCurrent: boolean,
+    isInShowcase: boolean,
+    isSelected: boolean,
   ): string {
-    if (current) {
+    if (isCurrent) {
       return "Current note";
     }
-    if (inShowcase) {
+    if (isInShowcase) {
       return "In this showcase";
     }
-    if (selected) {
+    if (isSelected) {
       return "Selected";
     }
     return "Select";
   },
   cardClassName = function cardClassName(
-    current: boolean,
-    selected: boolean,
-    inShowcase: boolean,
+    isCurrent: boolean,
+    isSelected: boolean,
+    isInShowcase: boolean,
   ): string {
     let className = "";
-    if (current) {
+    if (isCurrent) {
       className += " showcase-tray-card--current";
     }
-    if (selected) {
+    if (isSelected) {
       className += " is-selected";
     }
-    if (inShowcase) {
+    if (isInShowcase) {
       className += " is-in-showcase";
     }
     return className;
   },
   photoButtonClassName = function photoButtonClassName(
-    current: boolean,
+    isCurrent: boolean,
   ): string {
-    if (current) {
+    if (isCurrent) {
       return " showcase-tray-current-photo";
     }
     return "";
   },
   photoAriaLabel = function photoAriaLabel(
-    current: boolean,
+    isCurrent: boolean,
     label: string,
   ): string {
-    if (current) {
+    if (isCurrent) {
       return "View images of the current note";
     }
     return `View images of ${label}`;
   },
-  photoTrayStop = function photoTrayStop(current: boolean): string | undefined {
-    if (current) {
+  photoTrayStop = function photoTrayStop(
+    isCurrent: boolean,
+  ): string | undefined {
+    if (isCurrent) {
       return "";
     }
     return undefined;
   },
   selectButtonAriaLabel = function selectButtonAriaLabel(
-    inShowcase: boolean,
-    selected: boolean,
+    isInShowcase: boolean,
+    isSelected: boolean,
     label: string,
   ): string {
-    if (inShowcase) {
+    if (isInShowcase) {
       return `${label} is in this showcase`;
     }
-    if (selected) {
+    if (isSelected) {
       return `${label} selected`;
     }
     return `Select ${label}`;

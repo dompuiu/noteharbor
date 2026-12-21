@@ -28,8 +28,8 @@ interface ApplyShowcaseRenameOptions {
   savingName: boolean;
   setNameDraft: (name: string) => void;
   setNameError: (message: string) => void;
-  setRenamingName: (renaming: boolean) => void;
-  setSavingName: (saving: boolean) => void;
+  setRenamingName: (isRenaming: boolean) => void;
+  setSavingName: (isSaving: boolean) => void;
   showcase: DomainTypes.Showcase | undefined;
 }
 
@@ -41,8 +41,8 @@ interface CommitShowcaseRenameOptions {
   ) => Promise<DomainTypes.Showcase>;
   setNameDraft: (name: string) => void;
   setNameError: (message: string) => void;
-  setRenamingName: (renaming: boolean) => void;
-  setSavingName: (saving: boolean) => void;
+  setRenamingName: (isRenaming: boolean) => void;
+  setSavingName: (isSaving: boolean) => void;
   showcaseId: number;
   trimmed: string;
 }

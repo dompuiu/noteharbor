@@ -104,11 +104,11 @@ const SHOWCASE_PHOTO_SIZE_STORAGE_KEY = "noteharbor.showcasePhotoSize",
         return;
       }
 
-      let cancelled = false;
+      let isCancelled = false;
       bridge
         .getShowcasePhotoSize()
         .then((value) => {
-          if (cancelled) {
+          if (isCancelled) {
             return;
           }
           if (value == undefined) {
@@ -127,13 +127,13 @@ const SHOWCASE_PHOTO_SIZE_STORAGE_KEY = "noteharbor.showcasePhotoSize",
         })
         .catch(() => {})
         .finally(() => {
-          if (!cancelled) {
+          if (!isCancelled) {
             desktopReadyRef.current = true;
           }
         });
 
       return () => {
-        cancelled = true;
+        isCancelled = true;
       };
     }, []);
 

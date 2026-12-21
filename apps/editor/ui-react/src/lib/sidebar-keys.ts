@@ -17,16 +17,16 @@ const SHIFT_ARROW_DIRECTIONS: Record<string, number> = {
   },
   insideSidebarCommand = function insideSidebarCommand(
     event: KeyboardEvent,
-    cursorOpen: boolean,
+    isCursorOpen: boolean,
   ): SidebarKeyCommand {
     // Tab only takes over once the cursor is active ("b" opened the rail);
     // Otherwise it keeps its native tab order. With the cursor on, Tab mirrors
     // The arrows and wraps off the ends, so Escape is the way out.
-    if (isNextKey(event, cursorOpen)) {
+    if (isNextKey(event, isCursorOpen)) {
       return "next";
     }
 
-    if (isPreviousKey(event, cursorOpen)) {
+    if (isPreviousKey(event, isCursorOpen)) {
       return "previous";
     }
 
@@ -51,24 +51,24 @@ const SHIFT_ARROW_DIRECTIONS: Record<string, number> = {
   },
   isNextKey = function isNextKey(
     event: KeyboardEvent,
-    cursorOpen: boolean,
+    isCursorOpen: boolean,
   ): boolean {
-    const tabActive = event.key === "Tab" && cursorOpen;
+    const isTabActive = event.key === "Tab" && isCursorOpen;
     return (
       event.key === "ArrowDown" ||
       event.key === "j" ||
-      (tabActive && !event.shiftKey)
+      (isTabActive && !event.shiftKey)
     );
   },
   isPreviousKey = function isPreviousKey(
     event: KeyboardEvent,
-    cursorOpen: boolean,
+    isCursorOpen: boolean,
   ): boolean {
-    const tabActive = event.key === "Tab" && cursorOpen;
+    const isTabActive = event.key === "Tab" && isCursorOpen;
     return (
       event.key === "ArrowUp" ||
       event.key === "k" ||
-      (tabActive && event.shiftKey)
+      (isTabActive && event.shiftKey)
     );
   },
   shiftArrowDirection = function shiftArrowDirection(
