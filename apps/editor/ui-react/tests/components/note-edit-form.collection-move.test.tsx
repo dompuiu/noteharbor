@@ -208,9 +208,12 @@ vi.mock("../../src/lib/collections", () => ({
         renderEditor({ noteId: undefined });
         await createNoteInOther(user);
 
+        await waitFor(() => {
+          expect(route()).toContain("/catalog/collections/2/view");
+        });
+
         expect(vi.mocked(createNote).mock.calls[0][1]).toBe(2);
         expect(moveNote).not.toHaveBeenCalled();
-        expect(route()).toContain("/catalog/collections/2/view");
         expect(route()).toContain('"toast":"Note added to Other."');
       });
     });
@@ -222,6 +225,13 @@ vi.mock("../../src/lib/collections", () => ({
         const user = userEvent.setup();
         renderEditor({ noteId: undefined });
         await createNoteInOther(user);
+
+        await waitFor(() => {
+          expect(setCollectionNoteCount).toHaveBeenCalledWith(
+            2,
+            INCREMENTED_DESTINATION_COUNT,
+          );
+        });
 
         // The destination's rail badge learns about the note even though this
         // Screen leaves for it; the source keeps its count, untouched.
