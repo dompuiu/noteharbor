@@ -230,10 +230,10 @@ const { hasEffectiveImage, imageSlots, pickImage, slotOriginLabel } =
       openPickerOnClickReference = useRef(false),
       currentImage = pickImage(images.currentImages, slot.type, slot.variant),
       pendingPreview = images.imagePreviews[slot.key],
-      isDeleted = Boolean(images.deletedSlots[slot.key]),
+      isDeleted = images.deletedSlots[slot.key] ?? false,
       pendingFullImage = images.pendingImages[`image_${slot.type}_full`],
       fullImage = pickImage(images.currentImages, slot.type, "full"),
-      isFullDeleted = Boolean(images.deletedSlots[`image_${slot.type}_full`]),
+      isFullDeleted = images.deletedSlots[`image_${slot.type}_full`] ?? false,
       hasFullImage = hasEffectiveImage({
         currentImage: fullImage,
         isDeleted: isFullDeleted,

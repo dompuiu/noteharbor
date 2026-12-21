@@ -35,10 +35,9 @@ const { imageSlots, pickImage, pickSlot } = noteFormModule,
     previewNoteLabel: string,
   ): ImagePreviewItem {
     const source = sources.slotPreviewSrc(slot),
-      pendingFull = Boolean(
-        sources.imagePreviews[slot.key] ||
-        sources.pendingScrapedImages[slot.key],
-      ),
+      fullPreview = sources.imagePreviews[slot.key],
+      scrapedFullPreview = sources.pendingScrapedImages[slot.key],
+      pendingFull = Boolean(fullPreview || scrapedFullPreview),
       thumbSlot = pickSlot(imageSlots, slot.type, "thumbnail"),
       altText = previewAltText(slot.type);
     let thumbValue;
@@ -97,10 +96,11 @@ const { imageSlots, pickImage, pickSlot } = noteFormModule,
     >,
   ): void {
     setPendingScrapedImages((current) => {
-      if (!current[slotKey]) {
+      const scrapedImage = current[slotKey],
+        next = { ...current };
+      if (!scrapedImage) {
         return current;
       }
-      const next = { ...current };
       delete next[slotKey];
       return next;
     });
@@ -275,19 +275,21 @@ const { imageSlots, pickImage, pickSlot } = noteFormModule,
       imagePreviews = useMemo<Record<string, string>>(() => {
         const nextPreviews: Record<string, string> = {};
 
-        imageSlots.forEach((slot) => {
+        for (const slot of imageSlots) {
           const file = pendingImages[slot.key];
           if (file) {
             nextPreviews[slot.key] = URL.createObjectURL(file);
           }
-        });
+        }
 
         return nextPreviews;
       }, [pendingImages]);
 
     useEffect(
       () => () => {
-        Object.values(imagePreviews).forEach((url) => URL.revokeObjectURL(url));
+        for (const url of Object.values(imagePreviews)) {
+          URL.revokeObjectURL(url);
+        }
       },
       [imagePreviews],
     );
@@ -299,7 +301,11 @@ const { imageSlots, pickImage, pickSlot } = noteFormModule,
       const slotPreviewSource = function slotPreviewSource(
         slot: ImageSlot | undefined,
       ): string {
-        if (!slot || deletedSlots[slot.key]) {
+        if (!slot) {
+          return "";
+        }
+        const isDeleted = deletedSlots[slot.key];
+        if (isDeleted) {
           return "";
         }
 

@@ -152,12 +152,12 @@ const { getNote } = apiModule,
           visibleNotes[slideshowIndex + 1],
         ].filter(Boolean);
 
-        targets.forEach((target) => {
+        for (const target of targets) {
           if (
             noteDetailsReference.current.has(target.id) ||
             detailRequestsReference.current.has(target.id)
           ) {
-            return;
+            continue;
           }
 
           detailRequestsReference.current.add(target.id);
@@ -192,7 +192,7 @@ const { getNote } = apiModule,
               // The projected note still paints; a later open retries.
               detailRequestsReference.current.delete(target.id);
             });
-        });
+        }
       }, noteDetailPrefetchDelayMs);
 
       return () => clearTimeout(timer);

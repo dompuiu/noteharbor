@@ -276,13 +276,17 @@ describe("showcase note picker table header", () => {
 
       expect(selectAll).toBeChecked();
 
-      boxes.forEach((box) => expect(box).toBeChecked());
+      for (const box of boxes) {
+        expect(box).toBeChecked();
+      }
 
       await user.click(selectAll);
 
       expect(selectAll).not.toBeChecked();
 
-      boxes.forEach((box) => expect(box).not.toBeChecked());
+      for (const box of boxes) {
+        expect(box).not.toBeChecked();
+      }
     });
   });
 
@@ -359,14 +363,14 @@ describe("showcase note picker shell", () => {
 
       expect(rows).toHaveLength(notes.length);
 
-      rows.forEach((row) => {
+      for (const row of rows) {
         expect(row).toHaveClass("showcase-note-row--catalog");
         expect(row.querySelector(".showcase-note-row-catalog")).not.toBeNull();
         expect(
           row.querySelector(".showcase-note-row-collection"),
         ).not.toBeNull();
         expect(row.querySelector(".showcase-note-row-status")).not.toBeNull();
-      });
+      }
     });
   });
 });

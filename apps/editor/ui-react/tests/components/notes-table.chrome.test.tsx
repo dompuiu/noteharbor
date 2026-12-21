@@ -109,6 +109,17 @@ const { chooseFilterField, filterFieldButton } = filterBarModule,
 
     return element;
   },
+  expectDisabledDragHandles = function expectDisabledDragHandles(
+    container: HTMLElement,
+  ): void {
+    const handles = container.querySelectorAll(".drag-handle");
+
+    expect(handles).toHaveLength(collectionNotes.length);
+
+    for (const grip of handles) {
+      expect(grip).toHaveAttribute("draggable", "false");
+    }
+  },
   ROW_HEIGHT = 43,
   THIRD_NOTE_ID = 3,
   SHORTCUT_COLUMN_COUNT = 3,
@@ -486,31 +497,21 @@ const { chooseFilterField, filterFieldButton } = filterBarModule,
         // The rail stays painted for the length of the save: the grips are still
         // On screen, they have only stopped accepting a drop. Unmounting them here
         // Would blank the reorder rail on every reorder.
-        {
-          const handles = container.querySelectorAll(".drag-handle");
+        expectDisabledDragHandles(container);
 
-          expect(handles).toHaveLength(collectionNotes.length);
+        await act(async () => {
+          resolveSave({ notes: collectionNotes });
+        });
 
-          handles.forEach((grip) => {
-            expect(grip).toHaveAttribute("draggable", "false");
-          });
-
-          await act(async () => {
-            resolveSave({ notes: collectionNotes });
-          });
-
-          await waitFor(() => {
-            expect(
-              screen.queryByText("Saving manual order..."),
-            ).not.toBeInTheDocument();
-          });
-
+        await waitFor(() => {
           expect(
-            screen.getByText(
-              /Drag the handle or press Alt\+Up\/Down to reorder/,
-            ),
-          ).toBeInTheDocument();
-        }
+            screen.queryByText("Saving manual order..."),
+          ).not.toBeInTheDocument();
+        });
+
+        expect(
+          screen.getByText(/Drag the handle or press Alt\+Up\/Down to reorder/),
+        ).toBeInTheDocument();
       });
     });
 

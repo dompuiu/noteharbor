@@ -262,9 +262,9 @@ describe("showcase child reordering", () => {
 
       expect(cells).toHaveLength(REORDERABLE_CARD_COUNT);
 
-      cells.forEach((cell) =>
-        expect(cell).toHaveAttribute("draggable", "true"),
-      );
+      for (const cell of cells) {
+        expect(cell).toHaveAttribute("draggable", "true");
+      }
 
       expect(
         screen.getByRole("button", { name: "Actions for Sub" }),

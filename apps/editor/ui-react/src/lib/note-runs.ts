@@ -28,17 +28,17 @@ const rowRunAt = function rowRunAt(
   // The whole selection as one run, but only when it is contiguous. A gapped
   // Selection has no unambiguous bulk move, so it is refused rather than
   // Partially moving. This is the one unit the bulk bar and the shortcut share.
-  selectedRunFor = function selectedRunFor(
+  selectedRunBounds = function selectedRunBounds(
     notes: DomainTypes.Note[],
     selectedIdSet: Set<number>,
-  ): NoteRun | undefined {
+  ): { count: number; first: number; last: number } {
     let first = -1,
       last = -1,
       count = 0;
 
-    notes.forEach((note, index) => {
+    for (const [index, note] of notes.entries()) {
       if (!selectedIdSet.has(note.id)) {
-        return;
+        continue;
       }
 
       if (first < 0) {
@@ -47,7 +47,15 @@ const rowRunAt = function rowRunAt(
 
       last = index;
       count += 1;
-    });
+    }
+
+    return { count, first, last };
+  },
+  selectedRunFor = function selectedRunFor(
+    notes: DomainTypes.Note[],
+    selectedIdSet: Set<number>,
+  ): NoteRun | undefined {
+    const { count, first, last } = selectedRunBounds(notes, selectedIdSet);
 
     if (count === 0 || last - first + 1 !== count) {
       return undefined;

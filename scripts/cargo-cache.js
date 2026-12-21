@@ -157,15 +157,17 @@ const functions = {
       options = {},
     ) {
       const {
-        env: environment = process.env,
-        platform = process.platform,
-        home = homedir(),
-      } = options;
-      if (environment[override]) {
-        return resolve(environment[override]);
+          env: environment = process.env,
+          platform = process.platform,
+          home = homedir(),
+        } = options,
+        overrideValue = environment[override],
+        presetValue = environment[preset];
+      if (overrideValue) {
+        return resolve(overrideValue);
       }
-      if (environment[preset]) {
-        return resolve(environment[preset]);
+      if (presetValue) {
+        return resolve(presetValue);
       }
       return join(
         cacheRoot({ env: environment, home, platform }),

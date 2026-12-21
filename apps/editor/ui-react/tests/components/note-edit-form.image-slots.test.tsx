@@ -421,14 +421,14 @@ describe("note editor image slots", () => {
         screen.getByRole("group", { name: "Note images" }),
       ).toBeInTheDocument();
 
-      SLOT_LABELS.forEach((label) => {
+      for (const label of SLOT_LABELS) {
         expect(
           screen.getByRole("group", { name: `${label} image` }),
         ).toBeInTheDocument();
         expect(
           screen.getByRole("button", { name: `Choose or drop ${label} image` }),
         ).toBeInTheDocument();
-      });
+      }
     });
   });
 

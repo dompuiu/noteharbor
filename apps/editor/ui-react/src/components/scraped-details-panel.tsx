@@ -30,6 +30,45 @@ const scrapedDetailCuration = [
   isHttpUrl = function isHttpUrl(value: unknown): boolean {
     return /^https?:\/\//i.test(textValue(value ?? "").trim());
   },
+  consumeRepeatedScrapedValues = function consumeRepeatedScrapedValues(
+    keys: string[],
+    value: DomainTypes.JsonValue,
+    context: {
+      consumed: Set<string>;
+      values: Map<string, DomainTypes.JsonValue>;
+    },
+  ): void {
+    for (const candidate of keys) {
+      if (
+        context.values.has(candidate) &&
+        textValue(context.values.get(candidate)) === textValue(value)
+      ) {
+        context.consumed.add(candidate);
+      }
+    }
+  },
+  curatedScrapedDetail = function curatedScrapedDetail(
+    { keys, label }: { keys: string[]; label: string },
+    values: Map<string, DomainTypes.JsonValue>,
+    consumed: Set<string>,
+  ): [string, DomainTypes.JsonValue] | undefined {
+    const key = keys.find((candidate) => values.has(candidate));
+
+    if (!key) {
+      return;
+    }
+
+    {
+      const value = values.get(key);
+
+      if (value === undefined) {
+        return;
+      }
+
+      consumeRepeatedScrapedValues(keys, value, { consumed, values });
+      return [label, value];
+    }
+  },
   getScrapePanelTitle = function getScrapePanelTitle(
     note: DomainTypes.Note | undefined,
   ): string {
@@ -49,34 +88,13 @@ const scrapedDetailCuration = [
       curated: [string, DomainTypes.JsonValue][] = [],
       consumed = new Set<string>();
 
-    scrapedDetailCuration.forEach(({ label, keys }) => {
-      const key = keys.find((candidate) => values.has(candidate));
+    for (const section of scrapedDetailCuration) {
+      const entry = curatedScrapedDetail(section, values, consumed);
 
-      if (!key) {
-        return;
+      if (entry) {
+        curated.push(entry);
       }
-
-      {
-        const value = values.get(key);
-
-        if (value === undefined) {
-          return;
-        }
-
-        curated.push([label, value]);
-
-        // Hide the spellings that repeat the chosen value, but keep a synonym
-        // That carries something different for the disclosure.
-        keys.forEach((candidate) => {
-          if (
-            values.has(candidate) &&
-            textValue(values.get(candidate)) === textValue(value)
-          ) {
-            consumed.add(candidate);
-          }
-        });
-      }
-    });
+    }
 
     return {
       curated,

@@ -287,8 +287,9 @@ const { collectionName, noteLabel } = showcaseTrayNoteCardModule,
           });
         },
         jumpPreview = function jumpPreview(position: number) {
-          if (previewItems[position - 1]) {
-            setPreviewIndex(position - 1);
+          const previewIndex = position - 1;
+          if (previewIndex >= 0 && previewIndex < previewItems.length) {
+            setPreviewIndex(previewIndex);
           }
         },
         selectPreviewSide = function selectPreviewSide(kind: string) {

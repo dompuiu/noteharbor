@@ -209,11 +209,13 @@ const { getNoteDisplayLabel, getNoteTitle } = noteLabelsModule,
 
     const sequence: PreviewSequenceItem[] = [];
 
-    notes.forEach((entry) => {
-      getPreviewItems(entry, { includeMissingSides: true }).forEach((item) => {
+    for (const entry of notes) {
+      for (const item of getPreviewItems(entry, {
+        includeMissingSides: true,
+      })) {
         sequence.push({ ...item, note: entry });
-      });
-    });
+      }
+    }
 
     return sequence;
   },
@@ -230,26 +232,6 @@ const { getNoteDisplayLabel, getNoteTitle } = noteLabelsModule,
       (item) => item.note.id === note.id && item.kind === previewKind,
     );
   },
-  // The next/previous slides are what a held arrow key reaches for. The walk
-  // Stops at the ends, so an edge warms only the neighbour it can actually reach.
-  getNeighbouringThumbs = function getNeighbouringThumbs(
-    notes: DomainTypes.Note[],
-    currentIndex: number,
-  ): string[] {
-    const urls: string[] = [];
-
-    [notes[currentIndex - 1], notes[currentIndex + 1]]
-      .filter(Boolean)
-      .forEach((entry) => {
-        getPreviewItems(entry).forEach((item) => {
-          if (item.thumb) {
-            urls.push(item.thumb);
-          }
-        });
-      });
-
-    return urls;
-  },
   getNeighbourNote = function getNeighbourNote(
     notes: DomainTypes.Note[],
     currentIndex: number,
@@ -262,6 +244,30 @@ const { getNoteDisplayLabel, getNoteTitle } = noteLabelsModule,
     }
 
     return notes[index];
+  },
+  // The next/previous slides are what a held arrow key reaches for. The walk
+  // Stops at the ends, so an edge warms only the neighbour it can actually reach.
+  getNeighbouringThumbs = function getNeighbouringThumbs(
+    notes: DomainTypes.Note[],
+    currentIndex: number,
+  ): string[] {
+    const urls: string[] = [];
+
+    for (const offset of [-1, 1] as const) {
+      const entry = getNeighbourNote(notes, currentIndex, offset);
+
+      if (!entry) {
+        continue;
+      }
+
+      for (const item of getPreviewItems(entry)) {
+        if (item.thumb) {
+          urls.push(item.thumb);
+        }
+      }
+    }
+
+    return urls;
   },
   getNoteAnnouncement = function getNoteAnnouncement(
     note: DomainTypes.Note | undefined,

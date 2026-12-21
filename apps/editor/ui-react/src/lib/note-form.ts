@@ -210,6 +210,41 @@ const { createNote, getNotes, moveNote, reorderNotes, updateNote } = apiModule,
       scrapeDetails: state.scrapeDetails,
     });
   },
+  applyDeletedSlotFields = function applyDeletedSlotFields(
+    payload: ApiTypes.NoteInput,
+    deletedSlots: Record<string, boolean | undefined>,
+  ): void {
+    for (const slot of imageSlots) {
+      const isDeleted = deletedSlots[slot.key];
+      if (isDeleted) {
+        payload[deleteFieldForSlot(slot)] = true;
+      }
+    }
+  },
+  applyPendingScrapedImageFields = function applyPendingScrapedImageFields(
+    payload: ApiTypes.NoteInput,
+    pendingImages: Record<string, File | undefined>,
+    pendingScrapedImages: Record<string, string | undefined>,
+  ): void {
+    for (const [key, url] of Object.entries(pendingScrapedImages)) {
+      const pendingImage = pendingImages[key];
+      if (!pendingImage) {
+        payload[`${key}_url`] = url;
+      }
+    }
+  },
+  applyGeneratedThumbnailFields = function applyGeneratedThumbnailFields(
+    payload: ApiTypes.NoteInput,
+    generatedThumbnails: Record<ThumbSide, boolean>,
+  ): void {
+    const thumbnailSides: ThumbSide[] = ["front", "back"];
+    for (const type of thumbnailSides) {
+      const isGenerated = generatedThumbnails[type];
+      if (isGenerated) {
+        payload[generateFieldForType(type)] = true;
+      }
+    }
+  },
   buildNotePayload = function buildNotePayload({
     deletedSlots,
     form,
@@ -227,26 +262,13 @@ const { createNote, getNotes, moveNote, reorderNotes, updateNote } = apiModule,
       scraped_data: scrapeDetails,
     };
 
-    imageSlots.forEach((slot) => {
-      if (deletedSlots[slot.key]) {
-        payload[deleteFieldForSlot(slot)] = true;
-      }
-    });
-
-    for (const [key, url] of Object.entries(pendingScrapedImages)) {
-      if (!pendingImages[key]) {
-        payload[`${key}_url`] = url;
-      }
-    }
-
-    {
-      const thumbnailSides: ThumbSide[] = ["front", "back"];
-      thumbnailSides.forEach((type) => {
-        if (generatedThumbnails[type]) {
-          payload[generateFieldForType(type)] = true;
-        }
-      });
-    }
+    applyDeletedSlotFields(payload, deletedSlots);
+    applyPendingScrapedImageFields(
+      payload,
+      pendingImages,
+      pendingScrapedImages,
+    );
+    applyGeneratedThumbnailFields(payload, generatedThumbnails);
 
     return payload;
   },

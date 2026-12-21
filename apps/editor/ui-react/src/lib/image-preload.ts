@@ -159,7 +159,9 @@ const resolveCacheKind = function resolveCacheKind(
     srcs: readonly unknown[] | undefined,
     options?: PreloadOptions,
   ): void {
-    (srcs ?? []).forEach((source) => preloadImage(source, options));
+    for (const source of srcs ?? []) {
+      preloadImage(source, options);
+    }
   },
   // The live element for an already-warmed URL, so a caller can skip a second
   // Probe and decode when the frame is ready to paint.
@@ -196,13 +198,13 @@ const resolveCacheKind = function resolveCacheKind(
       current = items.at(index),
       sources: string[] = [];
 
-    [1, -1].forEach((offset) => {
+    for (const offset of [1, -1]) {
       const neighbour = items.at((index + offset + count) % count);
 
       if (neighbour?.src && neighbour.src !== current?.src) {
         sources.push(neighbour.src);
       }
-    });
+    }
 
     return sources;
   },

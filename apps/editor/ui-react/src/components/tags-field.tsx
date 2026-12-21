@@ -609,18 +609,19 @@ const { ariaControlsFor, highlightedClassName, optionRefFor } =
       doesHandleDismissedEnterKey = function doesHandleDismissedEnterKey(
         event: ReactKeyboardEvent<HTMLInputElement>,
       ): boolean {
+        const highlightedSuggestion = navList[highlighted];
         if (
           event.key !== "Enter" ||
           isOpen ||
           highlighted < 0 ||
-          !navList[highlighted]
+          !highlightedSuggestion
         ) {
           return false;
         }
         // A dismissed list can leave a highlight on the suggestion the user
         // Walked to; Enter commits that, not the raw draft.
         event.preventDefault();
-        pick(navList[highlighted]);
+        pick(highlightedSuggestion);
         return true;
       },
       doesHandleCommitKey = function doesHandleCommitKey(

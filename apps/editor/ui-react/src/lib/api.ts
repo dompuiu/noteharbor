@@ -107,6 +107,14 @@ const HTTP_OK = 200,
 
     formData.append(key, textValue(value));
   },
+  appendTagFormValues = function appendTagFormValues(
+    formData: FormData,
+    tags: readonly unknown[],
+  ): void {
+    for (const tag of tags) {
+      formData.append("tags", textValue(tag));
+    }
+  },
   appendNoteFormValue = function appendNoteFormValue(
     formData: FormData,
     key: string,
@@ -117,9 +125,7 @@ const HTTP_OK = 200,
     }
 
     if (key === "tags" && Array.isArray(value)) {
-      value.forEach((tag) => {
-        formData.append("tags", textValue(tag));
-      });
+      appendTagFormValues(formData, value);
       return;
     }
 
@@ -151,9 +157,9 @@ const HTTP_OK = 200,
     {
       const formData = new FormData();
 
-      Object.entries(payload).forEach(([key, value]) => {
+      for (const [key, value] of Object.entries(payload)) {
         appendNoteFormValue(formData, key, value);
-      });
+      }
 
       return {
         body: formData,

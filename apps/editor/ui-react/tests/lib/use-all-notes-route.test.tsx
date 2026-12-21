@@ -58,9 +58,9 @@ const FIRST_NOTE_ID = 10,
     ) {
       act(() => result.current.route.handleCollectionChange(value));
 
-      expectedParts.forEach((part) => {
+      for (const part of expectedParts) {
         expect(result.current.location.search).toContain(part);
-      });
+      }
     },
   sortRouteAndExpectSearchIncludes = function sortRouteAndExpectSearchIncludes(
     result: ReturnType<typeof setup>["result"],
@@ -69,9 +69,9 @@ const FIRST_NOTE_ID = 10,
   ) {
     act(() => result.current.route.handleSort(key));
 
-    expectedParts.forEach((part) => {
+    for (const part of expectedParts) {
       expect(result.current.location.search).toContain(part);
-    });
+    }
   },
   sortRouteAndExpectSearchExcludes = function sortRouteAndExpectSearchExcludes(
     result: ReturnType<typeof setup>["result"],
@@ -80,9 +80,9 @@ const FIRST_NOTE_ID = 10,
   ) {
     act(() => result.current.route.handleSort(key));
 
-    excludedParts.forEach((part) => {
+    for (const part of excludedParts) {
       expect(result.current.location.search).not.toContain(part);
-    });
+    }
   },
   replaceTagFilterAndExpectValues = function replaceTagFilterAndExpectValues(
     result: ReturnType<typeof setup>["result"],

@@ -250,9 +250,11 @@ describe("table column sizing and pinning", () => {
   test("gives every data column a positive flex weight", () => {
     expect.hasAssertions();
 
-    for (const column of tableColumns.filter(
-      (entry) => entry.kind === "data",
-    )) {
+    for (const column of tableColumns) {
+      if (column.kind !== "data") {
+        continue;
+      }
+
       expect(column.width).toBeTypeOf("number");
       expect(column.width).toBeGreaterThan(0);
     }

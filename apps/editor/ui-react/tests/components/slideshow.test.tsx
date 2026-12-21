@@ -1082,9 +1082,9 @@ const NATURAL_WIDTH = 2000,
 
       expect(values).toHaveLength(DETAIL_VALUE_COUNT);
 
-      values.forEach((value) => {
+      for (const value of values) {
         expect(value.querySelector(".muted")).toHaveTextContent("-");
-      });
+      }
 
       expect(document.querySelector(".slide-issue .muted")).toHaveTextContent(
         "-",

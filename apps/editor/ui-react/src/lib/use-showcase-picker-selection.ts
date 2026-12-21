@@ -71,11 +71,11 @@ const useShowcasePickerSelection = function useShowcasePickerSelection({
         setSelectedIds((current) => {
           const next = new Set(current);
 
-          visible.forEach((note) => {
+          for (const note of visible) {
             if (!addedIds.has(note.id)) {
               next.add(note.id);
             }
-          });
+          }
 
           return next;
         });
@@ -84,9 +84,9 @@ const useShowcasePickerSelection = function useShowcasePickerSelection({
         setSelectedIds((current) => {
           const next = new Set(current);
 
-          visible.forEach((note) => {
+          for (const note of visible) {
             next.delete(note.id);
-          });
+          }
 
           return next;
         });

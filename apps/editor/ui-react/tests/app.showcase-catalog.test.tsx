@@ -784,7 +784,9 @@ const requireElement = function requireElement<E extends Element>(
 
     expect(items.length).toBeGreaterThan(1);
 
-    items.forEach((item) => expect(item.querySelector("svg")).not.toBeNull());
+    for (const item of items) {
+      expect(item.querySelector("svg")).not.toBeNull();
+    }
   },
   clickMarkNotOwnedAndExpectUpdate =
     async function clickMarkNotOwnedAndExpectUpdate(

@@ -285,6 +285,65 @@ const addThousandsSeparators = function addThousandsSeparators(
   // Columns share the leftover in proportion to their declared width, so they
   // Flex with the viewport while the identity columns stay put. `reservedWidth`
   // Covers cells outside the model, such as the scrollbar gutter.
+  flexibleColumnWidth = function flexibleColumnWidth({
+    column,
+    columnCount,
+    index,
+    remaining,
+    totalAvailable,
+    weightTotal,
+  }: {
+    column: Pick<DomainTypes.TableColumn, "width">;
+    columnCount: number;
+    index: number;
+    remaining: number;
+    totalAvailable: number;
+    weightTotal: number;
+  }): number {
+    if (index === columnCount - 1) {
+      return remaining;
+    }
+
+    if (weightTotal > 0) {
+      return (totalAvailable * (column.width ?? 0)) / weightTotal;
+    }
+
+    return totalAvailable / columnCount;
+  },
+  assignFixedColumnWidths = function assignFixedColumnWidths(
+    widths: Record<string, number>,
+    columns: readonly Pick<DomainTypes.TableColumn, "key" | "kind" | "width">[],
+  ): void {
+    for (const column of columns) {
+      if (column.kind !== "data") {
+        widths[column.key] = column.width ?? 0;
+      }
+    }
+  },
+  assignFlexibleColumnWidths = function assignFlexibleColumnWidths(
+    widths: Record<string, number>,
+    columns: readonly Pick<DomainTypes.TableColumn, "key" | "width">[],
+    layout: { available: number; weightTotal: number },
+  ): void {
+    // Give the last flexible column whatever rounding is left, so the columns
+    // Always add up to the table width and the browser has no leftover to
+    // Spread across — and thereby stretch — the fixed columns.
+    let remaining = layout.available;
+
+    for (const [index, column] of columns.entries()) {
+      const width = flexibleColumnWidth({
+        column,
+        columnCount: columns.length,
+        index,
+        remaining,
+        totalAvailable: layout.available,
+        weightTotal: layout.weightTotal,
+      });
+
+      widths[column.key] = Math.max(0, width);
+      remaining -= width;
+    }
+  },
   tableColumnWidths = function tableColumnWidths(
     visibleColumns: readonly Pick<
       DomainTypes.TableColumn,
@@ -294,44 +353,22 @@ const addThousandsSeparators = function addThousandsSeparators(
     reservedWidth = 0,
   ): Record<string, number> {
     const widths: Record<string, number> = {},
-      fixedColumns = visibleColumns.filter((column) => column.kind !== "data"),
+      fixedTotal = visibleColumns
+        .filter((column) => column.kind !== "data")
+        .reduce((sum, column) => sum + (column.width ?? 0), 0),
+      available = Math.max(0, tableWidth - reservedWidth - fixedTotal),
       flexibleColumns = visibleColumns.filter(
         (column) => column.kind === "data",
       ),
-      fixedTotal = fixedColumns.reduce(
-        (sum, column) => sum + (column.width ?? 0),
-        0,
-      ),
-      available = Math.max(0, tableWidth - reservedWidth - fixedTotal),
       weightTotal = flexibleColumns.reduce(
         (sum, column) => sum + (column.width ?? 0),
         0,
       );
 
-    for (const column of fixedColumns) {
-      widths[column.key] = column.width ?? 0;
-    }
-
-    // Give the last flexible column whatever rounding is left, so the columns
-    // Always add up to the table width and the browser has no leftover to
-    // Spread across — and thereby stretch — the fixed columns.
-    let remaining = available;
-
-    flexibleColumns.forEach((column, index) => {
-      const isLast = index === flexibleColumns.length - 1;
-      let width;
-      if (isLast) {
-        width = remaining;
-      } else {
-        if (weightTotal > 0) {
-          width = (available * (column.width ?? 0)) / weightTotal;
-        } else {
-          width = available / flexibleColumns.length;
-        }
-      }
-
-      widths[column.key] = Math.max(0, width);
-      remaining -= width;
+    assignFixedColumnWidths(widths, visibleColumns);
+    assignFlexibleColumnWidths(widths, flexibleColumns, {
+      available,
+      weightTotal,
     });
 
     return widths;

@@ -166,7 +166,9 @@ const ROW_HEIGHT = 43,
     observers: (() => void)[],
   ): Promise<void> {
     await act(async () => {
-      observers.forEach((callback) => callback());
+      for (const callback of observers) {
+        callback();
+      }
     });
   },
   footerKeysElement = function footerKeysElement(

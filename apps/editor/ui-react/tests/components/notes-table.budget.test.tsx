@@ -67,9 +67,9 @@ const { makeCollection, makeImage, makeNote } = fixturesModule,
     // A drag preview is a clone appended to the document body, outside React's
     // Tree, so it outlives the table that made it. Drop any before the next
     // Render so queries only ever see the mounted table.
-    document
-      .querySelectorAll(".table-drag-preview")
-      .forEach((preview) => preview.remove());
+    for (const preview of document.querySelectorAll(".table-drag-preview")) {
+      preview.remove();
+    }
     vi.stubGlobal("ResizeObserver", FakeResizeObserver);
     vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({
       bottom: VIEWPORT_HEIGHT,

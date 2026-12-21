@@ -258,7 +258,7 @@ const {
     columns: number,
     { height = DEFAULT_CARD_HEIGHT }: { height?: number } = {},
   ) {
-    cards.forEach((card, index) => {
+    for (const [index, card] of cards.entries()) {
       const row = Math.floor(index / columns),
         column = index % columns;
       card.getBoundingClientRect = () => ({
@@ -273,7 +273,7 @@ const {
         x: column * CARD_WIDTH,
         y: row * height,
       });
-    });
+    }
   },
   firstContentCards = async function firstContentCards() {
     const note = await screen.findByRole("button", { name: "1917 · 1 leu" }),

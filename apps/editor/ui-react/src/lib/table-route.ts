@@ -180,8 +180,9 @@ const { makeCondition, parseFilterInput } = tableFiltersModule,
   parsePreviewKind = function parsePreviewKind(
     segments: string[],
   ): string | undefined {
-    if (segments[2] === "preview" && segments[PREVIEW_KIND_SEGMENT_INDEX]) {
-      return String(segments[PREVIEW_KIND_SEGMENT_INDEX]).toLowerCase();
+    const previewKind = segments[PREVIEW_KIND_SEGMENT_INDEX];
+    if (segments[2] === "preview" && previewKind) {
+      return previewKind.toLowerCase();
     }
     return;
   },

@@ -8,16 +8,16 @@ const collectTagNames = function collectTagNames(
 ): string[] {
   const seen = new Map<string, string>();
 
-  (notes ?? []).forEach((note) => {
-    note.tags.forEach((tag) => {
+  for (const note of notes ?? []) {
+    for (const tag of note.tags) {
       const name = String(tag.name).trim(),
         key = name.toLowerCase();
 
       if (name && !seen.has(key)) {
         seen.set(key, name);
       }
-    });
-  });
+    }
+  }
 
   {
     const names = [...seen.values()];

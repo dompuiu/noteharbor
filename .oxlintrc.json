@@ -425,7 +425,7 @@
     "unicorn-js/no-chained-comparison": "error",
     "unicorn-js/no-collection-bracket-access": "error",
     // Existence checks follow domain guards.
-    "unicorn-js/no-computed-property-existence-check": "off",
+    "unicorn-js/no-computed-property-existence-check": "error",
     "unicorn-js/no-conflicting-constraints": "error",
     "unicorn-js/no-confusing-array-splice": "error",
     "unicorn-js/no-constant-zero-expression": "error",
@@ -435,12 +435,12 @@
     "unicorn-js/no-duplicate-if-branches": "error",
     "unicorn-js/no-duplicate-logical-operands": "error",
     // Loops differ in side effects.
-    "unicorn-js/no-duplicate-loops": "off",
+    "unicorn-js/no-duplicate-loops": "error",
     "unicorn-js/no-duplicate-set-values": "error",
     "unicorn-js/no-error-property-assignment": "error",
     "unicorn-js/no-exports-in-scripts": "error",
     // forEach callbacks close over local state and read clearly.
-    "unicorn-js/no-for-each": "off",
+    "unicorn-js/no-for-each": "error",
     "unicorn-js/no-for-loop": "error",
     // Tests assign globals on purpose.
     "unicorn-js/no-global-object-property-assignment": "off",

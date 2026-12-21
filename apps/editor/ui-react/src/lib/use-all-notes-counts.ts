@@ -42,12 +42,12 @@ const noteCountLabel = function noteCountLabel(count: number): string {
       countsByCollection = useMemo<Map<number, number>>(() => {
         const counts = new Map<number, number>();
 
-        notes.forEach((note) => {
+        for (const note of notes) {
           counts.set(
             note.collection_id,
             (counts.get(note.collection_id) ?? 0) + 1,
           );
-        });
+        }
 
         return counts;
       }, [notes]);

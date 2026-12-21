@@ -68,12 +68,12 @@ const menuOffset = 6,
     before: [number, number][],
     targets: Set<EventTarget>,
   ): void {
-    ancestors.forEach((node, index) => {
+    for (const [index, node] of ancestors.entries()) {
       if (
         node.scrollLeft === before[index][0] &&
         node.scrollTop === before[index][1]
       ) {
-        return;
+        continue;
       }
 
       targets.add(node);
@@ -83,7 +83,7 @@ const menuOffset = 6,
       if (node === document.scrollingElement) {
         targets.add(document);
       }
-    });
+    }
   },
   scrollAnchorIntoView = function scrollAnchorIntoView(
     anchor: HTMLElement,
