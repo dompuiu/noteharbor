@@ -70,7 +70,7 @@ vi.mock("./api", () => ({
               formRef,
               setForm,
               setPendingScrapedImages,
-            } as never),
+            }),
           );
           return {
             formRef,

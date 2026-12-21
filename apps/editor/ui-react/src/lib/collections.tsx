@@ -451,12 +451,9 @@ const CollectionsContext = createContext<CollectionsContextValue | undefined>(
               (collection) => collection.id === collectionId,
             ),
             nextCollection =
-              (collections.at(index + 1) as Collection | undefined) ??
-              (collections.at(index - 1) as Collection | undefined) ??
-              collections.find(
-                (collection) => collection.id !== collectionId,
-              ) ??
-              undefined;
+              collections.at(index + 1) ??
+              collections.at(index - 1) ??
+              collections.find((collection) => collection.id !== collectionId);
 
           await deleteCollection(collectionId);
 

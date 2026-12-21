@@ -48,7 +48,7 @@ const PASTED_IMAGE_JPEG_QUALITY = 0.92,
           quality,
         );
       } catch (error) {
-        reject(error);
+        reject(new Error("Canvas JPEG encoding failed.", { cause: error }));
       }
     });
   },

@@ -79,8 +79,8 @@ const noteDisplayName = function noteDisplayName(
 
       {
         const landing =
-          (remaining[removedIndex] as Note | undefined) ??
-          (remaining[removedIndex - 1] as Note | undefined) ??
+          remaining.at(removedIndex) ??
+          remaining.at(removedIndex - 1) ??
           remaining[0];
 
         return landing.id;

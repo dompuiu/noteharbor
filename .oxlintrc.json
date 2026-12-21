@@ -42,6 +42,10 @@
       { "checksVoidReturn": { "attributes": false } }
     ],
     "typescript/await-thenable": "error",
+    // Rejections must carry Error values. Assertions that change nothing or
+    // restate a type the receiver already accepts only hide intent.
+    "typescript/prefer-promise-reject-errors": "error",
+    "typescript/no-unnecessary-type-assertion": "error",
     // The remaining type-aware rules are a backlog, not a gate. Some
     // no-unnecessary-condition hits are false positives while the UI tsconfig
     // leaves noUncheckedIndexedAccess off; clear that first when working them

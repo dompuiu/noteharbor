@@ -45,9 +45,7 @@ const PICKER_COLUMN_BASE: TableColumn = {
       isTags: base.isTags,
       key,
       label,
-      matchMode: (overrides.matchMode ??
-        base.matchMode ??
-        "includes") as TableColumn["matchMode"],
+      matchMode: overrides.matchMode ?? base.matchMode ?? "includes",
       multiple: false,
       normalize: base.normalize ?? undefined,
       sortValue: overrides.sortValue ?? base.sortValue ?? undefined,

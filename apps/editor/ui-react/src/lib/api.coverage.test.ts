@@ -144,7 +144,7 @@ let submitMultipartNote = async function submitMultipartNote(): Promise<
         image_front_thumbnail: undefined,
       };
 
-    await createNote(payload as never, COLLECTION_ID);
+    await createNote(payload, COLLECTION_ID);
     return fetchMock;
   },
   expectIgnoredNonFileImageFields = function expectIgnoredNonFileImageFields(
@@ -449,7 +449,7 @@ describe("note form payloads", () => {
         image_front_url: "https://example.invalid/front.jpg",
       };
 
-    await updateNote(NOTE_ID, payload as never);
+    await updateNote(NOTE_ID, payload);
 
     expectIgnoredNonFileImageFields(fetchMock);
     await submitJsonNoteUpdate();

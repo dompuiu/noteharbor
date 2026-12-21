@@ -164,9 +164,9 @@ let selectRows = async function selectRows(
   exerciseSelectAll = async function exerciseSelectAll(
     user: ReturnType<typeof userEvent.setup>,
   ) {
-    const selectAll = screen.getByRole("checkbox", {
+    const selectAll = screen.getByRole<HTMLInputElement>("checkbox", {
       name: "Select all visible rows",
-    }) as HTMLInputElement;
+    });
 
     expect(selectAll).not.toBeChecked();
     expect(selectAll.indeterminate).toBe(false);

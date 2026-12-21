@@ -104,7 +104,7 @@ const FRONT_1 = "/api/images/notes/1/front-full.jpg?v=1",
       width,
       x: left,
       y: top,
-    } as unknown as DOMRect;
+    };
   },
   measureImageBox = function measureImageBox(
     image: HTMLImageElement,

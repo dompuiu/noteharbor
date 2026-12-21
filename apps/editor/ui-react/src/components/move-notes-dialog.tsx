@@ -69,8 +69,7 @@ const errorMessage = function errorMessage(error: unknown): string {
   ): Collection | undefined {
     return (
       collections.find((collection) => collection.id !== currentCollectionId) ??
-      (collections[0] as Collection | undefined) ??
-      undefined
+      collections.at(0)
     );
   },
   resolveEmptyPositionMessage = function resolveEmptyPositionMessage(

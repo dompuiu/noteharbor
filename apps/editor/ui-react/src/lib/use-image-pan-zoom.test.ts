@@ -21,7 +21,7 @@ const IMAGE_FIT_WIDTH = 500,
       width,
       x: 0,
       y: 0,
-    } as unknown as DOMRect;
+    };
   },
   setupPanZoom = function setupPanZoom() {
     const overlay = document.createElement("div"),

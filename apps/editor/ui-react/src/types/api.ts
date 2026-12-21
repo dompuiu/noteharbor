@@ -67,7 +67,7 @@ interface NotesPayload {
 }
 
 interface SiblingPayload {
-  siblings: Note[];
+  siblings?: Note[];
 }
 
 interface CollectionsPayload {

@@ -33,15 +33,15 @@ vi.mock("../lib/use-virtualizer", async () => {
 });
 
 vi.mock("./note-row", async (importOriginal) => {
-  const actual = await importOriginal<{ default: unknown }>(),
+  const actual = await importOriginal<{
+      default: ComponentType<{ note: Note }>;
+    }>(),
     {
       default: { trackNoteRows },
     } = await import("../test/note-row-render-counter");
 
   return {
-    default: trackNoteRows(
-      actual.default as unknown as ComponentType<{ note: Note }>,
-    ),
+    default: trackNoteRows(actual.default),
   };
 });
 

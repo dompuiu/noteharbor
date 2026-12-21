@@ -9,18 +9,17 @@ const ROW_HEIGHT = 40,
     const element = document.createElement("div");
     Object.defineProperty(element, "offsetWidth", { value: 800 });
     Object.defineProperty(element, "offsetHeight", { value: 600 });
-    element.getBoundingClientRect = () =>
-      ({
-        bottom: 600,
-        height: 600,
-        left: 0,
-        right: 800,
-        toJSON: () => ({}),
-        top: 0,
-        width: 800,
-        x: 0,
-        y: 0,
-      }) as DOMRect;
+    element.getBoundingClientRect = () => ({
+      bottom: 600,
+      height: 600,
+      left: 0,
+      right: 800,
+      toJSON: () => ({}),
+      top: 0,
+      width: 800,
+      x: 0,
+      y: 0,
+    });
     return element;
   };
 

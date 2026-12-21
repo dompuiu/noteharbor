@@ -553,7 +553,7 @@ const HTTP_OK = 200,
   ): Promise<Note[]> {
     const response = await request(`/api/notes/${id}/siblings`),
       data = await handleResponse<SiblingPayload>(response);
-    return (data.siblings as Note[] | undefined) ?? [];
+    return data.siblings ?? [];
   },
   createNote = async function createNote(
     payload: NoteInput,

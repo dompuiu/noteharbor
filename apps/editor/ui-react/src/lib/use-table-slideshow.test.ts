@@ -41,7 +41,7 @@ const notes: Note[] = [
           useTableSlideshow({
             ...options,
             currentRoute: props.currentRoute,
-          } as never),
+          }),
         { initialProps: { currentRoute: initialRoute } },
       );
     return { navigate, options, rerender, result, unmount };

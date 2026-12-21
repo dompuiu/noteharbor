@@ -16,7 +16,7 @@ const DEFAULT_ROW_HEIGHT = 40,
     { id: 1, isDefault: true, name: "First" },
     { id: 2, isDefault: false, name: "Second" },
   ],
-  rect = function rect(top = 0, height = DEFAULT_ROW_HEIGHT) {
+  rect = function rect(top = 0, height = DEFAULT_ROW_HEIGHT): DOMRect {
     return {
       bottom: top + height,
       height,
@@ -27,7 +27,7 @@ const DEFAULT_ROW_HEIGHT = 40,
       width: 100,
       x: 0,
       y: top,
-    } as DOMRect;
+    };
   },
   dragEvent = function dragEvent({
     clientY = DEFAULT_CLIENT_Y,
@@ -72,7 +72,7 @@ const DEFAULT_ROW_HEIGHT = 40,
             releaseFocusLatch,
             rowRefs,
             ...overrides,
-          } as never),
+          }),
         );
       return { onError, onReorder, releaseFocusLatch, result, row };
     }

@@ -129,4 +129,27 @@ describe("normalizePastedImageFile", () => {
       }),
     ).resolves.toBe(png);
   });
+
+  test("returns original PNG when canvas encoding throws", async () => {
+    expect.hasAssertions();
+
+    const png = new File(["png"], "image.png", { type: "image/png" }),
+      bitmap = { close: vi.fn(), height: 4, width: 4 },
+      ctx = { drawImage: vi.fn(), fillRect: vi.fn(), fillStyle: "" },
+      canvas = {
+        getContext: vi.fn(() => ctx),
+        height: 0,
+        toBlob: vi.fn(() => {
+          throw new Error("encode failed");
+        }),
+        width: 0,
+      };
+
+    await expect(
+      normalizePastedImageFile(png, {
+        createCanvas: () => canvas as unknown as HTMLCanvasElement,
+        createImageBitmap: async () => bitmap,
+      }),
+    ).resolves.toBe(png);
+  });
 });

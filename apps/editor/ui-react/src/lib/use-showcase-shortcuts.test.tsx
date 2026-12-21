@@ -32,18 +32,17 @@ const CARD_HEIGHT = 40,
     card.className = "showcase-card";
     card.tabIndex = 0;
     card.dataset.showcaseNodeId = String(nodeId);
-    card.getBoundingClientRect = () =>
-      ({
-        bottom: top + CARD_HEIGHT,
-        height: CARD_HEIGHT,
-        left: 0,
-        right: CARD_WIDTH,
-        toJSON: () => ({}),
-        top,
-        width: CARD_WIDTH,
-        x: 0,
-        y: top,
-      }) as DOMRect;
+    card.getBoundingClientRect = () => ({
+      bottom: top + CARD_HEIGHT,
+      height: CARD_HEIGHT,
+      left: 0,
+      right: CARD_WIDTH,
+      toJSON: () => ({}),
+      top,
+      width: CARD_WIDTH,
+      x: 0,
+      y: top,
+    });
     return card;
   },
   renderShortcuts = function renderShortcuts(

@@ -20,6 +20,6 @@ export default class FakeResizeObserver {
   }
 
   notify() {
-    this.callback([], this as unknown as ResizeObserver);
+    this.callback([], this);
   }
 }

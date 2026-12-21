@@ -90,7 +90,7 @@ const updateCommitBurst = function updateCommitBurst({
   labelStyle: CSSProperties = { color: "#94a3b8" },
   valueStyle: CSSProperties = { fontVariantNumeric: "tabular-nums" },
   perfGlobal = function perfGlobal(): PerfGlobal {
-    return globalThis as PerfGlobal;
+    return globalThis;
   },
   // Called from a lazy state initializer, before any row renders, and again from
   // The mount effect. The effect re-registers after StrictMode's simulated

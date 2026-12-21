@@ -98,7 +98,7 @@ const TableCard = function TableCard({
         <span
           aria-hidden="true"
           className="table-focus-anchor"
-          ref={focusAnchorRef as Ref<HTMLSpanElement>}
+          ref={focusAnchorRef}
           tabIndex={-1}
         />
         {content}

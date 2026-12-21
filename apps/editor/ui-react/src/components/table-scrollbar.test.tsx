@@ -36,8 +36,7 @@ const DEFAULT_CLIENT_HEIGHT = 400,
       }
       return undefined;
     });
-    scroller.querySelector =
-      querySelector as unknown as typeof scroller.querySelector;
+    scroller.querySelector = querySelector;
     return { header, scroller };
   },
   renderScrollbar = function renderScrollbar(
@@ -189,18 +188,17 @@ let defineScrollerProperty = function defineScrollerProperty(
   positionScrollbarTrack = function positionScrollbarTrack(
     track: HTMLElement,
   ): void {
-    track.getBoundingClientRect = () =>
-      ({
-        bottom: 400,
-        height: 300,
-        left: 0,
-        right: 10,
-        toJSON: () => ({}),
-        top: 100,
-        width: 10,
-        x: 0,
-        y: 100,
-      }) as DOMRect;
+    track.getBoundingClientRect = () => ({
+      bottom: 400,
+      height: 300,
+      left: 0,
+      right: 10,
+      toJSON: () => ({}),
+      top: 100,
+      width: 10,
+      x: 0,
+      y: 100,
+    });
   };
 
 describe("table scrollbar visibility", () => {

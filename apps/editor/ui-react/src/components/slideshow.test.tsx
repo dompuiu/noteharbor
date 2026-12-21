@@ -80,7 +80,7 @@ let plate = function plate(width: number, height: number): DOMRect {
       width,
       x: 0,
       y: 0,
-    } as unknown as DOMRect;
+    };
   },
   naturalSize = function naturalSize(
     image: HTMLImageElement,

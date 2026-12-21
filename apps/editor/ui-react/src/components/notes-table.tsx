@@ -1,6 +1,5 @@
 import {
   type ReactNode,
-  type RefObject,
   useCallback,
   useEffect,
   useEffectEvent,
@@ -153,11 +152,7 @@ const clearCursorSelection = function clearCursorSelection(
       // So the app never shows two.
       shellToastRef = useToastHost(),
       localToastRef = useRef<ToastHandle | null>(null),
-      // The shell host's ref may be a ref object or a callback; the table only
-      // Reads `.current`, so narrow it at the boundary.
-      toastRef: RefObject<ToastHandle | null> =
-        (shellToastRef as RefObject<ToastHandle | null> | undefined) ??
-        localToastRef,
+      toastRef = shellToastRef ?? localToastRef,
       // A hand-off from another table (a move or create that redirected here):
       // The notes to reveal, in the order the move saw them, once this table's
       // Own list has landed. The first id is the one that takes focus.
@@ -457,7 +452,7 @@ const clearCursorSelection = function clearCursorSelection(
         resetKey: collectionId,
         rows: ui.deferredOrderedNotes,
         searchColumns: ui.searchColumns,
-      }) as NotesTableController,
+      }),
       columnPan = table.columnPan,
       {
         columnPan: { panColumnsBy, panColumnsToEdge, resetColumnScroll },
