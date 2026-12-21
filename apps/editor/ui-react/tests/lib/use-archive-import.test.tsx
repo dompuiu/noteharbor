@@ -89,6 +89,46 @@ const { clearAllTableStates } = notesTableStateModule,
       document.body.replaceChildren();
     });
     vi.clearAllMocks();
+  },
+  dragEvent = function dragEvent(files: File[], relatedTarget?: Node) {
+    return {
+      currentTarget: { contains: vi.fn(() => relatedTarget != undefined) },
+      dataTransfer: { files },
+      preventDefault: vi.fn(),
+      relatedTarget,
+    };
+  },
+  focusAndBlurZone = function focusAndBlurZone(result: {
+    current: ReturnType<typeof useArchiveImport>;
+  }) {
+    act(() => {
+      result.current.dropHandlers.onFocus();
+    });
+
+    expect(result.current.archiveDropActive).toBe(true);
+
+    act(() => {
+      result.current.dropHandlers.onBlur();
+    });
+
+    expect(result.current.archiveDropActive).toBe(false);
+  },
+  nestedDragLeave = function nestedDragLeave(result: {
+    current: ReturnType<typeof useArchiveImport>;
+  }) {
+    const container = document.createElement("div"),
+      child = document.createElement("span");
+    container.append(child);
+    act(() => {
+      result.current.dropHandlers.onDragLeave({
+        currentTarget: container,
+        relatedTarget: child,
+      } as unknown as Parameters<
+        typeof result.current.dropHandlers.onDragLeave
+      >[0]);
+    });
+
+    expect(result.current.archiveDropActive).toBe(true);
   };
 
 describe("useArchiveImport guards", () => {
@@ -249,47 +289,6 @@ describe("useArchiveImport run", () => {
 });
 
 describe("useArchiveImport drop zone", () => {
-  const dragEvent = function dragEvent(files: File[], relatedTarget?: Node) {
-      return {
-        currentTarget: { contains: vi.fn(() => relatedTarget != undefined) },
-        dataTransfer: { files },
-        preventDefault: vi.fn(),
-        relatedTarget,
-      };
-    },
-    focusAndBlurZone = function focusAndBlurZone(result: {
-      current: ReturnType<typeof useArchiveImport>;
-    }) {
-      act(() => {
-        result.current.dropHandlers.onFocus();
-      });
-
-      expect(result.current.archiveDropActive).toBe(true);
-
-      act(() => {
-        result.current.dropHandlers.onBlur();
-      });
-
-      expect(result.current.archiveDropActive).toBe(false);
-    },
-    nestedDragLeave = function nestedDragLeave(result: {
-      current: ReturnType<typeof useArchiveImport>;
-    }) {
-      const container = document.createElement("div"),
-        child = document.createElement("span");
-      container.append(child);
-      act(() => {
-        result.current.dropHandlers.onDragLeave({
-          currentTarget: container,
-          relatedTarget: child,
-        } as unknown as Parameters<
-          typeof result.current.dropHandlers.onDragLeave
-        >[0]);
-      });
-
-      expect(result.current.archiveDropActive).toBe(true);
-    };
-
   test("highlights while a drag is over the zone and stops on leave", async () => {
     expect.hasAssertions();
 

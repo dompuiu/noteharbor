@@ -14,33 +14,73 @@ import runWithSetupModule from "../support/run-with-setup";
 // Window, and every scroll request is recorded so the align contract is
 // Visible.
 const {
-  virtualizerCalls,
-  ROW_HEIGHT,
-  THIRD_NOTE_ID,
-  FOURTH_NOTE_ID,
-  FIFTH_NOTE_ID,
-  EXPECTED_MATCH_MARK_COUNT,
-  OFFSCREEN_MATCH_INDEX,
-} = vi.hoisted(() => {
-  const virtualizerCalls: {
-      scrollToIndex: (index: number, options?: { align?: string }) => void;
-      windowed: number[] | undefined;
-    } = { scrollToIndex: vi.fn(), windowed: undefined },
-    THIRD_NOTE_ID = 3,
-    FOURTH_NOTE_ID = 4,
-    FIFTH_NOTE_ID = 5,
-    EXPECTED_MATCH_MARK_COUNT = 6,
-    OFFSCREEN_MATCH_INDEX = 99;
-  return {
-    EXPECTED_MATCH_MARK_COUNT,
-    FIFTH_NOTE_ID,
-    FOURTH_NOTE_ID,
-    OFFSCREEN_MATCH_INDEX,
-    ROW_HEIGHT: 43,
-    THIRD_NOTE_ID,
     virtualizerCalls,
-  };
-});
+    ROW_HEIGHT,
+    THIRD_NOTE_ID,
+    FOURTH_NOTE_ID,
+    FIFTH_NOTE_ID,
+    EXPECTED_MATCH_MARK_COUNT,
+    OFFSCREEN_MATCH_INDEX,
+  } = vi.hoisted(() => {
+    const virtualizerCalls: {
+        scrollToIndex: (index: number, options?: { align?: string }) => void;
+        windowed: number[] | undefined;
+      } = { scrollToIndex: vi.fn(), windowed: undefined },
+      THIRD_NOTE_ID = 3,
+      FOURTH_NOTE_ID = 4,
+      FIFTH_NOTE_ID = 5,
+      EXPECTED_MATCH_MARK_COUNT = 6,
+      OFFSCREEN_MATCH_INDEX = 99;
+    return {
+      EXPECTED_MATCH_MARK_COUNT,
+      FIFTH_NOTE_ID,
+      FOURTH_NOTE_ID,
+      OFFSCREEN_MATCH_INDEX,
+      ROW_HEIGHT: 43,
+      THIRD_NOTE_ID,
+      virtualizerCalls,
+    };
+  }),
+  HashProbe = function HashProbe() {
+    const location = useLocation();
+    return <output data-testid="hash">{location.hash}</output>;
+  },
+  rowFor = function rowFor(container: HTMLElement, text: string): HTMLElement {
+    const row = [
+      ...container.querySelectorAll<HTMLElement>(
+        ":scope tbody tr.table-row-link",
+      ),
+    ].find((candidate) => candidate.textContent.includes(text));
+
+    if (!row) {
+      throw new Error(`missing table row: ${text}`);
+    }
+
+    return row;
+  },
+  findBar = function findBar() {
+    return screen.getByRole("search", { name: "Find in this view" });
+  },
+  findInput = function findInput() {
+    return screen.getByRole("searchbox", { name: "Find notes in this view" });
+  },
+  currentFindRow = function currentFindRow(
+    container: HTMLElement,
+  ): HTMLElement | null {
+    return container.querySelector<HTMLElement>(
+      ":scope tbody tr.table-row-link--find-current",
+    );
+  },
+  closeFindWithEscape = async function closeFindWithEscape(user: UserEvent) {
+    await user.keyboard("{Escape}");
+
+    await waitFor(() =>
+      expect(
+        screen.queryByRole("search", { name: "Find in this view" }),
+      ).toBeNull(),
+    );
+  },
+  filterField = () => screen.queryByRole("searchbox", { name: /^Filter / });
 
 vi.mock("../../src/lib/use-virtualizer", () => ({
   default: ({ count }: { count: number }) => ({
@@ -96,10 +136,6 @@ vi.mock("../../src/lib/api", () => ({
         ...overrides,
       });
     },
-    HashProbe = function HashProbe() {
-      const location = useLocation();
-      return <output data-testid="hash">{location.hash}</output>;
-    },
     tableProps = function tableProps(
       overrides: Partial<NotesTableProps> = {},
     ): NotesTableProps {
@@ -121,28 +157,6 @@ vi.mock("../../src/lib/api", () => ({
           <NotesTable {...tableProps(overrides)} />
         </MemoryRouter>,
       );
-    },
-    rowFor = function rowFor(
-      container: HTMLElement,
-      text: string,
-    ): HTMLElement {
-      const row = [
-        ...container.querySelectorAll<HTMLElement>(
-          ":scope tbody tr.table-row-link",
-        ),
-      ].find((candidate) => candidate.textContent.includes(text));
-
-      if (!row) {
-        throw new Error(`missing table row: ${text}`);
-      }
-
-      return row;
-    },
-    findBar = function findBar() {
-      return screen.getByRole("search", { name: "Find in this view" });
-    },
-    findInput = function findInput() {
-      return screen.getByRole("searchbox", { name: "Find notes in this view" });
     },
     openFind = async function openFind(user: UserEvent): Promise<HTMLElement> {
       await user.keyboard("{Control>}f{/Control}");
@@ -175,13 +189,6 @@ vi.mock("../../src/lib/api", () => ({
       await user.type(
         screen.getByRole("searchbox", { name: `Filter ${label}` }),
         `${value}{Enter}`,
-      );
-    },
-    currentFindRow = function currentFindRow(
-      container: HTMLElement,
-    ): HTMLElement | null {
-      return container.querySelector<HTMLElement>(
-        ":scope tbody tr.table-row-link--find-current",
       );
     },
     renderFindTable = async function renderFindTable(): Promise<HTMLElement> {
@@ -233,21 +240,10 @@ vi.mock("../../src/lib/api", () => ({
       expect(viewport.contains(bar)).toBe(true);
       expect(rail.contains(bar)).toBe(false);
     },
-    closeFindWithEscape = async function closeFindWithEscape(user: UserEvent) {
-      await user.keyboard("{Escape}");
-
-      await waitFor(() =>
-        expect(
-          screen.queryByRole("search", { name: "Find in this view" }),
-        ).toBeNull(),
-      );
-    },
     exerciseFloatingFindOverlay = async function exerciseFloatingFindOverlay(
       user: UserEvent,
     ) {
-      const { rail, viewport } = await renderFindLayout(),
-        filterField = () =>
-          screen.queryByRole("searchbox", { name: /^Filter / });
+      const { rail, viewport } = await renderFindLayout();
 
       expect(filterField()).not.toBeNull();
 

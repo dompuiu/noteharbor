@@ -53,7 +53,7 @@ const { noteField } = tableColumnsModule,
       }
 
       return noteField(note, fieldName);
-    }).map(normalizeForClipboard);
+    }).map((value) => normalizeForClipboard(value));
 
     return values.join("\t");
   },

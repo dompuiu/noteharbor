@@ -67,7 +67,7 @@ const { firstAvailableNoteImage } = showcaseImagesModule,
     children: DomainTypes.ShowcaseNode[],
   ): GroupingContents {
     return {
-      entries: children.filter(isCatalogEntry).length,
+      entries: children.filter((child) => isCatalogEntry(child)).length,
       groupings: children.filter((node) => node.node_type === "grouping")
         .length,
       notes: children.filter((node) => node.node_type === "note").length,

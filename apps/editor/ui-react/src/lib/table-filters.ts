@@ -114,7 +114,9 @@ const defaultFilterField: DomainTypes.FilterField = "catalog_number",
     conditions: readonly DomainTypes.FilterCondition[],
     incoming: readonly DomainTypes.FilterCondition[],
   ): DomainTypes.FilterCondition[] {
-    const seen = new Set(conditions.map(conditionIdentity)),
+    const seen = new Set(
+        conditions.map((condition) => conditionIdentity(condition)),
+      ),
       added = incoming.filter((condition) => {
         const identity = conditionIdentity(condition);
 

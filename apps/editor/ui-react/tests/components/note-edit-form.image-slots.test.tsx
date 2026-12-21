@@ -395,6 +395,19 @@ const { getNote, getNotes, getTags, updateNote } = apiModule,
     vi.mocked(getNote).mockResolvedValue({ note: notePayload() });
     vi.mocked(getNotes).mockResolvedValue({ notes: [] });
     vi.mocked(getTags).mockResolvedValue({ tags: [] });
+  },
+  noteWithFullScans = function noteWithFullScans(
+    images: string[],
+  ): DomainTypes.Note {
+    return notePayload({
+      images: images.map((type) =>
+        makeImage({
+          localPath: `/images/${type}.jpg`,
+          type,
+          variant: "full",
+        }),
+      ),
+    });
   };
 
 describe("note editor image slots", () => {
@@ -586,22 +599,10 @@ describe("note editor image slots", () => {
 });
 
 describe("note editor image viewing", () => {
-  const noteWithFullScans = function noteWithFullScans(
-      images: string[],
-    ): DomainTypes.Note {
-      return notePayload({
-        images: images.map((type) =>
-          makeImage({
-            localPath: `/images/${type}.jpg`,
-            type,
-            variant: "full",
-          }),
-        ),
-      });
-    },
+  const fullScansForMock = noteWithFullScans,
     mockNoteWithFullScans = function mockNoteWithFullScans(images: string[]) {
       vi.mocked(getNote).mockResolvedValue({
-        note: noteWithFullScans(images),
+        note: fullScansForMock(images),
       });
     },
     renderFullScanForm = async function renderFullScanForm(images: string[]) {

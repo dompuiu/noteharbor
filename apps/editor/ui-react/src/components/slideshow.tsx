@@ -220,13 +220,6 @@ const { copyTextToClipboard, formatNoteAsTsvRow } = noteClipboardModule,
         requestRoomMove,
         shellToastRef,
       } = options,
-      preloadPreviewItem = function preloadPreviewItem(
-        item: PreviewItem,
-      ): void {
-        if (item.src) {
-          preloadImage(item.src, { priority: "high" });
-        }
-      },
       // The walk stops at the ends; it never wraps to the other end of the set.
       // The bound check runs now for the two turns and the arrow keys, while the
       // Index clamp inside the updater keeps a move queued by the pacing window
@@ -574,6 +567,11 @@ const { copyTextToClipboard, formatNoteAsTsvRow } = noteClipboardModule,
         </div>
       </section>
     );
+  },
+  preloadPreviewItem = function preloadPreviewItem(item: PreviewItem): void {
+    if (item.src) {
+      preloadImage(item.src, { priority: "high" });
+    }
   };
 
 export default Slideshow;

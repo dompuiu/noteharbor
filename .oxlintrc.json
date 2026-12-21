@@ -247,7 +247,7 @@
     "unicorn/consistent-empty-array-spread": "error",
     "unicorn/consistent-existence-index-check": "error",
     // Helpers inside hooks and tests capture local setup on purpose; hoisting changes closure scope.
-    "unicorn/consistent-function-scoping": "off",
+    "unicorn/consistent-function-scoping": "error",
     "unicorn/consistent-template-literal-escape": "error",
     "unicorn/custom-error-definition": "error",
     "unicorn/empty-brace-spaces": "error",
@@ -266,14 +266,12 @@
     "unicorn/no-accessor-recursion": "error",
     "unicorn/no-anonymous-default-export": "error",
     // Typed single-argument helpers are passed directly to array methods.
-    "unicorn/no-array-callback-reference": "off",
+    "unicorn/no-array-callback-reference": "error",
     "unicorn/no-array-fill-with-reference-type": "error",
     "unicorn/no-array-method-this-argument": "error",
     "unicorn/no-array-reduce": "error",
-    // The ES2022 target has no Array#toReversed; in-place reverse on a fresh array is intended.
-    "unicorn/no-array-reverse": "off",
-    // The ES2022 target has no Array#toSorted; in-place sort on local arrays is intended.
-    "unicorn/no-array-sort": "off",
+    "unicorn/no-array-reverse": "error",
+    "unicorn/no-array-sort": "error",
     "unicorn/no-await-expression-member": "error",
     "unicorn/no-await-in-promise-methods": "error",
     "unicorn/no-confusing-array-with": "error",

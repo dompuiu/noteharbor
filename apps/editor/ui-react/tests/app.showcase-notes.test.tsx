@@ -209,6 +209,23 @@ const {
       }),
     }));
     vi.mocked(createShowcaseNode).mockResolvedValue({ nodes: [] });
+  },
+  openItemMenu = async function openItemMenu() {
+    const user = userEvent.setup();
+    vi.mocked(getShowcaseTree).mockResolvedValue({
+      nodes: [
+        categoryNode([
+          makeShowcaseNode({ id: 40, note: NOTE_A, note_id: NOTE_A_ID }),
+        ]),
+      ],
+      showcase_id: 1,
+    });
+
+    renderAt(SHOWCASE_ROUTES.showcase(1));
+    await user.click(
+      await screen.findByRole("button", { name: /Actions for 1 leu/ }),
+    );
+    return user;
   };
 
 describe("the merged add dialog", () => {
@@ -400,27 +417,10 @@ describe("the merged add dialog", () => {
 
 describe("per-item add actions", () => {
   const CASES = [
-      { action: "Add note after", tab: "Notes" },
-      { action: "Add placeholder after", tab: "Placeholder" },
-      { action: "Add grouping after", tab: "Grouping" },
-    ],
-    openItemMenu = async function openItemMenu() {
-      const user = userEvent.setup();
-      vi.mocked(getShowcaseTree).mockResolvedValue({
-        nodes: [
-          categoryNode([
-            makeShowcaseNode({ id: 40, note: NOTE_A, note_id: NOTE_A_ID }),
-          ]),
-        ],
-        showcase_id: 1,
-      });
-
-      renderAt(SHOWCASE_ROUTES.showcase(1));
-      await user.click(
-        await screen.findByRole("button", { name: /Actions for 1 leu/ }),
-      );
-      return user;
-    };
+    { action: "Add note after", tab: "Notes" },
+    { action: "Add placeholder after", tab: "Placeholder" },
+    { action: "Add grouping after", tab: "Grouping" },
+  ];
 
   test("orders the add actions notes, placeholder, then grouping", async () => {
     expect.hasAssertions();

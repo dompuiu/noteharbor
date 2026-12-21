@@ -314,7 +314,7 @@ const { filterFieldLabel, groupConditions } = tableFiltersModule,
       return { hiddenCount: 0, visibleCount: units.length };
     }
 
-    const widths = units.map(unitWidth),
+    const widths = units.map((unit) => unitWidth(unit)),
       budget = availableWidth - clearAllReserve - lineSafety;
 
     if (totalChipWidth(widths) <= budget) {

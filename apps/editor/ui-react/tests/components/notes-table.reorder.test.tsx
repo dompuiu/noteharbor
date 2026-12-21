@@ -30,6 +30,12 @@ vi.mock("../../src/lib/api", () => ({
 const { makeCollection, makeNote } = fixturesModule,
   { chooseFilterField } = filterBarModule,
   { deleteNote, getNotes, reorderNotes } = apiModule,
+  throwSecondSaveNotStarted = function throwSecondSaveNotStarted(): never {
+    throw new Error("second save was never started");
+  },
+  throwSaveNotStarted = function throwSaveNotStarted(): never {
+    throw new Error("save was never started");
+  },
   setupTest = function setupTest(): void {
     vi.clearAllMocks();
     localStorage.clear();
@@ -452,9 +458,7 @@ const { makeCollection, makeNote } = fixturesModule,
   ) {
     const byId = new Map(notes.map((item) => [item.id, item]));
     let saveCount = 0,
-      resolveSecondSave: () => void = () => {
-        throw new Error("second save was never started");
-      };
+      resolveSecondSave: () => void = throwSecondSaveNotStarted;
     vi.mocked(getNotes).mockResolvedValue({ notes });
     vi.mocked(reorderNotes).mockImplementation((ids) => {
       saveCount += 1;
@@ -564,9 +568,7 @@ const { makeCollection, makeNote } = fixturesModule,
     });
   },
   mockRejectableReorder = function mockRejectableReorder() {
-    let rejectSave: (error: Error) => void = () => {
-      throw new Error("save was never started");
-    };
+    let rejectSave: (error: Error) => void = throwSaveNotStarted;
     vi.mocked(reorderNotes).mockImplementation(
       () =>
         new Promise((_resolve, reject) => {
@@ -689,9 +691,7 @@ const { makeCollection, makeNote } = fixturesModule,
     notes: DomainTypes.Note[],
   ) {
     const byId = new Map(notes.map((item) => [item.id, item]));
-    let resolveSave: () => void = () => {
-      throw new Error("save was never started");
-    };
+    let resolveSave: () => void = throwSaveNotStarted;
     vi.mocked(getNotes).mockResolvedValue({ notes });
     vi.mocked(reorderNotes).mockImplementation(
       (ids) =>

@@ -411,7 +411,7 @@ const { isCatalogEntry, isNoteNode, nodeCatalogState, showcaseNodeLabel } =
 
     return (
       <ShowcaseGrid catalogLayout={catalogLayout} size={photoSize}>
-        {items.map(renderItem)}
+        {items.map((item) => renderItem(item))}
         <ShowcaseAddCard onAdd={() => onAdd(parent)} />
       </ShowcaseGrid>
     );

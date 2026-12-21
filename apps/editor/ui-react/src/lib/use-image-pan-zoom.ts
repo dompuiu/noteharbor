@@ -204,6 +204,16 @@ const {
       }
     }, [displayedSrc, imageWrapRef, overlayRef]);
   },
+  lowerZoomScale = function lowerZoomScale(
+    ladder: number[],
+    currentScale: number,
+  ): number {
+    const lowerScales = [...ladder];
+    lowerScales.reverse();
+    return (
+      lowerScales.find((scale) => scale < currentScale - ZOOM_EPSILON) ?? 0
+    );
+  },
   useImagePanZoom = function useImagePanZoom({
     displayedSrc,
     fullLoaded,
@@ -393,13 +403,7 @@ const {
           );
         }
 
-        {
-          const lowerScale = [...ladder]
-            .reverse()
-            .find((scale) => scale < currentScale - ZOOM_EPSILON);
-
-          return lowerScale ?? 0;
-        }
+        return lowerZoomScale(ladder, currentScale);
       },
       zoomFromFit = function zoomFromFit(
         nextScale: number,

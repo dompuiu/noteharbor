@@ -10,16 +10,66 @@ import userEvent from "@testing-library/user-event";
 
 // Layout numbers shared by the hoisted virtualizer mock and the assertions.
 const {
-  rowHeight,
-  viewportHeight,
-  COLLECTION_ID_SEGMENT_INDEX,
-  FIRST_DESTINATION_NOTE_ID,
-} = vi.hoisted(() => ({
-  COLLECTION_ID_SEGMENT_INDEX: 3,
-  FIRST_DESTINATION_NOTE_ID: 101,
-  rowHeight: 45,
-  viewportHeight: 600,
-}));
+    rowHeight,
+    viewportHeight,
+    COLLECTION_ID_SEGMENT_INDEX,
+    FIRST_DESTINATION_NOTE_ID,
+  } = vi.hoisted(() => ({
+    COLLECTION_ID_SEGMENT_INDEX: 3,
+    FIRST_DESTINATION_NOTE_ID: 101,
+    rowHeight: 45,
+    viewportHeight: 600,
+  })),
+  requireElement = function requireElement<T extends Element>(
+    element: T | null | undefined,
+    label: string,
+  ): T {
+    if (element == undefined) {
+      throw new Error(`missing ${label}`);
+    }
+
+    return element;
+  },
+  flushFrame = async function flushFrame() {
+    await act(async () => {
+      await new Promise((resolve) => requestAnimationFrame(resolve));
+    });
+  },
+  moveSelectedNotesToOtherCollection =
+    async function moveSelectedNotesToOtherCollection(
+      user: ReturnType<typeof userEvent.setup>,
+    ) {
+      await user.click(screen.getByRole("checkbox", { name: "Select NOTE-3" }));
+      await user.click(screen.getByRole("checkbox", { name: "Select NOTE-4" }));
+      await user.click(screen.getByRole("button", { name: "Move to…" }));
+
+      const dialog = await screen.findByRole("dialog", {
+        name: "Move 2 notes",
+      });
+      await user.click(within(dialog).getByRole("button", { name: "Move" }));
+    },
+  moveNoteViaRowMenuToOtherCollection =
+    async function moveNoteViaRowMenuToOtherCollection(
+      user: ReturnType<typeof userEvent.setup>,
+    ) {
+      await user.click(
+        screen.getByRole("button", { name: "Actions for NOTE-3" }),
+      );
+      await user.click(screen.getByRole("menuitem", { name: "Move to…" }));
+
+      const dialog = await screen.findByRole("dialog", {
+        name: "Move note",
+      });
+      await user.click(within(dialog).getByRole("button", { name: "Move" }));
+    },
+  waitForMovedRowFocus = async function waitForMovedRowFocus(noteText: string) {
+    const movedText = await screen.findByText(noteText),
+      movedRow = movedText.closest("tr");
+
+    await waitFor(() => {
+      expect(document.activeElement).toBe(movedRow);
+    });
+  };
 
 // The reveal only matters with real windowing: a moved note outside the
 // Rendered window has to be scrolled in before it can take focus.
@@ -155,21 +205,12 @@ vi.mock("../../src/lib/api", () => ({
       }
     },
     renderTable = function renderTable() {
+      const Table = RoutedTable;
       return render(
         <MemoryRouter initialEntries={["/catalog/collections/1/view"]}>
-          <RoutedTable />
+          <Table />
         </MemoryRouter>,
       );
-    },
-    requireElement = function requireElement<T extends Element>(
-      element: T | null | undefined,
-      label: string,
-    ): T {
-      if (element == undefined) {
-        throw new Error(`missing ${label}`);
-      }
-
-      return element;
     },
     scrollerFor = function scrollerFor(container: HTMLElement): Element {
       return requireElement(
@@ -193,11 +234,6 @@ vi.mock("../../src/lib/api", () => ({
       });
       dispatchEvent(new Event("resize"));
     },
-    flushFrame = async function flushFrame() {
-      await act(async () => {
-        await new Promise((resolve) => requestAnimationFrame(resolve));
-      });
-    },
     renderTableWithSourceMetrics =
       async function renderTableWithSourceMetrics() {
         const { container } = renderTable();
@@ -211,37 +247,6 @@ vi.mock("../../src/lib/api", () => ({
           return container;
         }
       },
-    moveSelectedNotesToOtherCollection =
-      async function moveSelectedNotesToOtherCollection(
-        user: ReturnType<typeof userEvent.setup>,
-      ) {
-        await user.click(
-          screen.getByRole("checkbox", { name: "Select NOTE-3" }),
-        );
-        await user.click(
-          screen.getByRole("checkbox", { name: "Select NOTE-4" }),
-        );
-        await user.click(screen.getByRole("button", { name: "Move to…" }));
-
-        const dialog = await screen.findByRole("dialog", {
-          name: "Move 2 notes",
-        });
-        await user.click(within(dialog).getByRole("button", { name: "Move" }));
-      },
-    moveNoteViaRowMenuToOtherCollection =
-      async function moveNoteViaRowMenuToOtherCollection(
-        user: ReturnType<typeof userEvent.setup>,
-      ) {
-        await user.click(
-          screen.getByRole("button", { name: "Actions for NOTE-3" }),
-        );
-        await user.click(screen.getByRole("menuitem", { name: "Move to…" }));
-
-        const dialog = await screen.findByRole("dialog", {
-          name: "Move note",
-        });
-        await user.click(within(dialog).getByRole("button", { name: "Move" }));
-      },
     waitForDestinationScroll = async function waitForDestinationScroll(
       container: HTMLElement,
     ) {
@@ -253,16 +258,6 @@ vi.mock("../../src/lib/api", () => ({
       });
       await act(async () => {
         destinationScroller.dispatchEvent(new Event("scroll"));
-      });
-    },
-    waitForMovedRowFocus = async function waitForMovedRowFocus(
-      noteText: string,
-    ) {
-      const movedText = await screen.findByText(noteText),
-        movedRow = movedText.closest("tr");
-
-      await waitFor(() => {
-        expect(document.activeElement).toBe(movedRow);
       });
     };
 

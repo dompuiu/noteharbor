@@ -271,15 +271,8 @@ const collectionId = 7,
         expect(localStorage.getItem(storageKey)).toBe(savedState());
       });
     });
-  };
-
-describe("notes table state storage", () => {
-  registerStorageRoundTripTests();
-  registerStorageSweepTests();
-});
-
-describe("desktop-backed table states", () => {
-  const installBridge = function installBridge(overrides = {}) {
+  },
+  installBridge = function installBridge(overrides = {}) {
     const bridge = {
       clearCollectionTableStates: vi.fn().mockResolvedValue(undefined),
       getTableStates: vi.fn().mockResolvedValue({}),
@@ -293,6 +286,12 @@ describe("desktop-backed table states", () => {
     return bridge;
   };
 
+describe("notes table state storage", () => {
+  registerStorageRoundTripTests();
+  registerStorageSweepTests();
+});
+
+describe("desktop-backed table states", () => {
   test("restores every collection's saved structure before the first read", async () => {
     expect.hasAssertions();
 

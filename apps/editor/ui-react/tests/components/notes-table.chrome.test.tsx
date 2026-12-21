@@ -350,7 +350,226 @@ const { chooseFilterField, filterFieldButton } = filterBarModule,
   assertLoadingTableFooterHidden =
     function assertLoadingTableFooterHidden(): void {
       expect(document.querySelector(".table-footer-hint")).toBeNull();
-    };
+    },
+  registerRemainingChromeTests = function registerRemainingChromeTests() {
+    test("the shortcuts dialog still lists the full set", async () => {
+      expect.hasAssertions();
+
+      await runWithSetupModule(setupTest, async () => {
+        renderTable();
+
+        await screen.findByText("AAAA");
+        const user = userEvent.setup();
+        await user.keyboard("?");
+
+        {
+          const dialog = await screen.findByRole("dialog", {
+            name: "Keyboard shortcuts",
+          });
+
+          assertShortcutDialogContent(dialog);
+          assertShortcutDialogColumns(dialog);
+        }
+      });
+    });
+
+    test("reset view stays hidden on a default view", async () => {
+      expect.hasAssertions();
+
+      await runWithSetupModule(setupTest, async () => {
+        renderTable();
+
+        await screen.findByText("AAAA");
+
+        expect(resetViewButton()).not.toBeInTheDocument();
+      });
+    });
+
+    test.each([
+      [
+        "a committed chip",
+        async (user: UserEvent) => {
+          await chooseFilterField(user, "Denomination");
+          await user.type(
+            screen.getByRole("searchbox", { name: "Filter Denomination" }),
+            "AAAA{Enter}",
+          );
+        },
+      ],
+      [
+        "two chips",
+        async (user: UserEvent) => {
+          await chooseFilterField(user, "Company");
+          await user.type(
+            screen.getByRole("searchbox", { name: "Filter Company" }),
+            "PMG{Enter}",
+          );
+          await chooseFilterField(user, "Serial");
+          await user.type(
+            screen.getByRole("searchbox", { name: "Filter Serial" }),
+            "SER-1{Enter}",
+          );
+        },
+      ],
+      [
+        "a non-default sort",
+        async (user: UserEvent) => {
+          await user.click(
+            screen.getByRole("button", { name: "Denomination" }),
+          );
+        },
+      ],
+      [
+        "a selection",
+        async (user: UserEvent) => {
+          await user.click(
+            screen.getByRole("checkbox", { name: "Select AAAA" }),
+          );
+        },
+      ],
+    ])("reset view appears after %s", async (_label, change) => {
+      expect.hasAssertions();
+
+      await runWithSetupModule(setupTest, async () => {
+        renderTable();
+
+        await screen.findByText("AAAA");
+        const user = userEvent.setup();
+
+        expect(resetViewButton()).not.toBeInTheDocument();
+
+        await change(user);
+
+        await expect(
+          screen.findByRole("button", { name: "Reset view" }),
+        ).resolves.toBeInTheDocument();
+      });
+    });
+
+    test("reset view clears the query, filters, sort and selection but keeps the columns", async () => {
+      expect.hasAssertions();
+
+      await runWithSetupModule(setupTest, async () => {
+        renderTable();
+
+        await screen.findByText("AAAA");
+        const user = userEvent.setup();
+
+        await chooseResetViewState(user);
+
+        expect(
+          screen.queryByRole("columnheader", { name: "Serial" }),
+        ).not.toBeInTheDocument();
+
+        await user.click(screen.getByRole("button", { name: "Reset view" }));
+
+        assertResetViewResult();
+        assertResetViewKeepsColumns();
+      });
+    });
+
+    test("the footer surfaces the manual-order save while reordering", async () => {
+      expect.hasAssertions();
+
+      await runWithSetupModule(setupTest, async () => {
+        const resolveSave = deferReorderSave(),
+          { container } = renderTable(),
+          handle = await screen.findByLabelText("Reorder AAAA"),
+          targetRow = rowFor(container, "CCCC");
+
+        await dragRowToRow(handle, targetRow);
+
+        await expect(
+          screen.findByText("Saving manual order..."),
+        ).resolves.toBeInTheDocument();
+
+        // The rail stays painted for the length of the save: the grips are still
+        // On screen, they have only stopped accepting a drop. Unmounting them here
+        // Would blank the reorder rail on every reorder.
+        {
+          const handles = container.querySelectorAll(".drag-handle");
+
+          expect(handles).toHaveLength(collectionNotes.length);
+
+          handles.forEach((grip) => {
+            expect(grip).toHaveAttribute("draggable", "false");
+          });
+
+          await act(async () => {
+            resolveSave({ notes: collectionNotes });
+          });
+
+          await waitFor(() => {
+            expect(
+              screen.queryByText("Saving manual order..."),
+            ).not.toBeInTheDocument();
+          });
+
+          expect(
+            screen.getByText(
+              /Drag the handle or press Alt\+Up\/Down to reorder/,
+            ),
+          ).toBeInTheDocument();
+        }
+      });
+    });
+
+    test("the card holds its footprint while the notes load", async () => {
+      expect.hasAssertions();
+
+      await runWithSetupModule(setupTest, async () => {
+        const resolveNotes = deferNotesLoad();
+        renderTable();
+
+        // The table's own shape is on screen from the first frame: the card holds
+        // The loading body, the heading above it names the collection, and the
+        // Controls that need rows stay off.
+        {
+          const card = requireElement(
+            document.querySelector<HTMLElement>(".table-shell.table-loading"),
+            "loading table shell",
+          );
+
+          assertLoadingTableChrome(card);
+          assertLoadingTableFooterHidden();
+
+          await act(async () => {
+            resolveNotes({ notes: collectionNotes });
+          });
+
+          await expect(screen.findByText("AAAA")).resolves.toBeInTheDocument();
+          expect(document.querySelector(".table-loading")).toBeNull();
+          expect(document.querySelector(".table-shell")).not.toBeNull();
+        }
+      });
+    });
+
+    test("an empty field reads as the same muted dash everywhere in the row", async () => {
+      expect.hasAssertions();
+
+      await runWithSetupModule(setupTest, async () => {
+        vi.mocked(getNotes).mockResolvedValue({
+          notes: [note(1, { denomination: "AAAA", serial: "", tags: [] })],
+        });
+        const { container } = renderTable();
+
+        await screen.findByText("AAAA");
+
+        {
+          const row = rowFor(container, "AAAA");
+
+          // Serial, grade and tags are all absent on this note, and all three read
+          // The same way instead of leaving a hole beside a dash.
+          for (const key of ["serial", "grade", "tags"]) {
+            const cell = row.querySelector(`td.table-col-${key}`);
+
+            expect(cell).toHaveTextContent("-");
+            expect(cell?.querySelector(".muted")).not.toBeNull();
+          }
+        }
+      });
+    });
+  };
 
 vi.mock("../../src/lib/api", () => ({
   default: {
@@ -593,226 +812,6 @@ describe("notes table chrome", () => {
       expect(screen.queryByLabelText("Reorder AAAA")).not.toBeInTheDocument();
     });
   });
-
-  const registerRemainingChromeTests = function registerRemainingChromeTests() {
-    test("the shortcuts dialog still lists the full set", async () => {
-      expect.hasAssertions();
-
-      await runWithSetupModule(setupTest, async () => {
-        renderTable();
-
-        await screen.findByText("AAAA");
-        const user = userEvent.setup();
-        await user.keyboard("?");
-
-        {
-          const dialog = await screen.findByRole("dialog", {
-            name: "Keyboard shortcuts",
-          });
-
-          assertShortcutDialogContent(dialog);
-          assertShortcutDialogColumns(dialog);
-        }
-      });
-    });
-
-    test("reset view stays hidden on a default view", async () => {
-      expect.hasAssertions();
-
-      await runWithSetupModule(setupTest, async () => {
-        renderTable();
-
-        await screen.findByText("AAAA");
-
-        expect(resetViewButton()).not.toBeInTheDocument();
-      });
-    });
-
-    test.each([
-      [
-        "a committed chip",
-        async (user: UserEvent) => {
-          await chooseFilterField(user, "Denomination");
-          await user.type(
-            screen.getByRole("searchbox", { name: "Filter Denomination" }),
-            "AAAA{Enter}",
-          );
-        },
-      ],
-      [
-        "two chips",
-        async (user: UserEvent) => {
-          await chooseFilterField(user, "Company");
-          await user.type(
-            screen.getByRole("searchbox", { name: "Filter Company" }),
-            "PMG{Enter}",
-          );
-          await chooseFilterField(user, "Serial");
-          await user.type(
-            screen.getByRole("searchbox", { name: "Filter Serial" }),
-            "SER-1{Enter}",
-          );
-        },
-      ],
-      [
-        "a non-default sort",
-        async (user: UserEvent) => {
-          await user.click(
-            screen.getByRole("button", { name: "Denomination" }),
-          );
-        },
-      ],
-      [
-        "a selection",
-        async (user: UserEvent) => {
-          await user.click(
-            screen.getByRole("checkbox", { name: "Select AAAA" }),
-          );
-        },
-      ],
-    ])("reset view appears after %s", async (_label, change) => {
-      expect.hasAssertions();
-
-      await runWithSetupModule(setupTest, async () => {
-        renderTable();
-
-        await screen.findByText("AAAA");
-        const user = userEvent.setup();
-
-        expect(resetViewButton()).not.toBeInTheDocument();
-
-        await change(user);
-
-        await expect(
-          screen.findByRole("button", { name: "Reset view" }),
-        ).resolves.toBeInTheDocument();
-      });
-    });
-
-    test("reset view clears the query, filters, sort and selection but keeps the columns", async () => {
-      expect.hasAssertions();
-
-      await runWithSetupModule(setupTest, async () => {
-        renderTable();
-
-        await screen.findByText("AAAA");
-        const user = userEvent.setup();
-
-        await chooseResetViewState(user);
-
-        expect(
-          screen.queryByRole("columnheader", { name: "Serial" }),
-        ).not.toBeInTheDocument();
-
-        await user.click(screen.getByRole("button", { name: "Reset view" }));
-
-        assertResetViewResult();
-        assertResetViewKeepsColumns();
-      });
-    });
-
-    test("the footer surfaces the manual-order save while reordering", async () => {
-      expect.hasAssertions();
-
-      await runWithSetupModule(setupTest, async () => {
-        const resolveSave = deferReorderSave(),
-          { container } = renderTable(),
-          handle = await screen.findByLabelText("Reorder AAAA"),
-          targetRow = rowFor(container, "CCCC");
-
-        await dragRowToRow(handle, targetRow);
-
-        await expect(
-          screen.findByText("Saving manual order..."),
-        ).resolves.toBeInTheDocument();
-
-        // The rail stays painted for the length of the save: the grips are still
-        // On screen, they have only stopped accepting a drop. Unmounting them here
-        // Would blank the reorder rail on every reorder.
-        {
-          const handles = container.querySelectorAll(".drag-handle");
-
-          expect(handles).toHaveLength(collectionNotes.length);
-
-          handles.forEach((grip) => {
-            expect(grip).toHaveAttribute("draggable", "false");
-          });
-
-          await act(async () => {
-            resolveSave({ notes: collectionNotes });
-          });
-
-          await waitFor(() => {
-            expect(
-              screen.queryByText("Saving manual order..."),
-            ).not.toBeInTheDocument();
-          });
-
-          expect(
-            screen.getByText(
-              /Drag the handle or press Alt\+Up\/Down to reorder/,
-            ),
-          ).toBeInTheDocument();
-        }
-      });
-    });
-
-    test("the card holds its footprint while the notes load", async () => {
-      expect.hasAssertions();
-
-      await runWithSetupModule(setupTest, async () => {
-        const resolveNotes = deferNotesLoad();
-        renderTable();
-
-        // The table's own shape is on screen from the first frame: the card holds
-        // The loading body, the heading above it names the collection, and the
-        // Controls that need rows stay off.
-        {
-          const card = requireElement(
-            document.querySelector<HTMLElement>(".table-shell.table-loading"),
-            "loading table shell",
-          );
-
-          assertLoadingTableChrome(card);
-          assertLoadingTableFooterHidden();
-
-          await act(async () => {
-            resolveNotes({ notes: collectionNotes });
-          });
-
-          await expect(screen.findByText("AAAA")).resolves.toBeInTheDocument();
-          expect(document.querySelector(".table-loading")).toBeNull();
-          expect(document.querySelector(".table-shell")).not.toBeNull();
-        }
-      });
-    });
-
-    test("an empty field reads as the same muted dash everywhere in the row", async () => {
-      expect.hasAssertions();
-
-      await runWithSetupModule(setupTest, async () => {
-        vi.mocked(getNotes).mockResolvedValue({
-          notes: [note(1, { denomination: "AAAA", serial: "", tags: [] })],
-        });
-        const { container } = renderTable();
-
-        await screen.findByText("AAAA");
-
-        {
-          const row = rowFor(container, "AAAA");
-
-          // Serial, grade and tags are all absent on this note, and all three read
-          // The same way instead of leaving a hole beside a dash.
-          for (const key of ["serial", "grade", "tags"]) {
-            const cell = row.querySelector(`td.table-col-${key}`);
-
-            expect(cell).toHaveTextContent("-");
-            expect(cell?.querySelector(".muted")).not.toBeNull();
-          }
-        }
-      });
-    });
-  };
 
   registerRemainingChromeTests();
 });

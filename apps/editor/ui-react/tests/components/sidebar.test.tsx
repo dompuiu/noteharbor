@@ -1265,6 +1265,17 @@ const { CATALOG_ROUTES, DEFAULT_DESTINATION, SHOWCASE_ROUTES } = routesModule,
     vi.mocked(createCollection).mockResolvedValue({
       collection: makeCollection({ id: 9, name: "Collection" }),
     });
+  },
+  CountWriter = function CountWriter() {
+    const { setCollectionNoteCount } = useCollections();
+    return (
+      <button
+        onClick={() => setCollectionNoteCount(1, LANDED_NOTE_COUNT)}
+        type="button"
+      >
+        Report count
+      </button>
+    );
   };
 
 describe("sidebar navigation groups", () => {
@@ -1474,18 +1485,7 @@ describe("sidebar collapsed identity", () => {
       // A screen that owns a collection's notes reports its landed count back
       // Through the provider; the rail must repaint from that one row rather than
       // Keep the boot-time number.
-      const CountWriter = function CountWriter() {
-          const { setCollectionNoteCount } = useCollections();
-          return (
-            <button
-              onClick={() => setCollectionNoteCount(1, LANDED_NOTE_COUNT)}
-              type="button"
-            >
-              Report count
-            </button>
-          );
-        },
-        user = userEvent.setup();
+      const user = userEvent.setup();
 
       render(
         <MemoryRouter initialEntries={[CATALOG_ROUTES.collection(1)]}>

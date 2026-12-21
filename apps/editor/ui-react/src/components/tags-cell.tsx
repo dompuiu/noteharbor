@@ -325,14 +325,6 @@ const { tableTagClass } = tagChipPlanModule,
           cancelScheduledClose();
           setIsOpen(true);
         },
-        handleTriggerMouseDown = function handleTriggerMouseDown(
-          event: React.MouseEvent<HTMLButtonElement>,
-        ) {
-          // Clicking an unfocused button fires a native focus event before click.
-          // Without this, handleTriggerFocus's setIsOpen(true) and this same
-          // Click's toggle in handleTriggerClick cancel each other out.
-          event.preventDefault();
-        },
         handleTriggerClick = function handleTriggerClick(
           event: React.MouseEvent<HTMLButtonElement>,
         ) {
@@ -437,6 +429,14 @@ const { tableTagClass } = tagChipPlanModule,
         );
       }
     }
+  },
+  handleTriggerMouseDown = function handleTriggerMouseDown(
+    event: React.MouseEvent<HTMLButtonElement>,
+  ) {
+    // Clicking an unfocused button fires a native focus event before click.
+    // Without this, handleTriggerFocus's setIsOpen(true) and this same
+    // Click's toggle in handleTriggerClick cancel each other out.
+    event.preventDefault();
   };
 
 interface TagPlan {

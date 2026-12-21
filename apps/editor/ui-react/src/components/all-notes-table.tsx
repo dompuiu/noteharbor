@@ -251,33 +251,32 @@ const { COLUMN_SCROLL_STEP } = tableColumnPanModule,
     // Only find or the cursor changed; every member reads the latest render
     // Through the ref above.
     {
-      const noop = () => {},
-        rowHandlers: RowHandlers = {
-          onActionsRef: noop,
-          onApplyTagFilter: (tagName, options) =>
-            rowHandlerImplRef.current?.onApplyTagFilter(tagName, options),
-          onCopyNote: noop,
-          onDeleteNote: noop,
-          onEditNote: noop,
-          onInsertNoteAfter: noop,
-          onMoveNote: noop,
-          onOpenNote: (note) => rowHandlerImplRef.current?.onOpenNote(note),
-          onReorderNote: noop,
-          onRowBlur: noop,
-          onRowClick: (note, event) =>
-            rowHandlerImplRef.current?.onRowClick(note, event),
-          onRowElement: (noteId, element) =>
-            rowHandlerImplRef.current?.onRowElement(noteId, element),
-          onRowFocus: (note) => rowHandlerImplRef.current?.onRowFocus(note),
-          onRowKeyDown: (note, event) =>
-            rowHandlerImplRef.current?.onRowKeyDown(note, event),
-          onRowMouseDown: noop,
-          onRowMouseUp: noop,
-          onThumbElement: noop,
-          onThumbEnter: noop,
-          onThumbLeave: noop,
-          onToggleSelection: noop,
-        };
+      const rowHandlers: RowHandlers = {
+        onActionsRef: noop,
+        onApplyTagFilter: (tagName, options) =>
+          rowHandlerImplRef.current?.onApplyTagFilter(tagName, options),
+        onCopyNote: noop,
+        onDeleteNote: noop,
+        onEditNote: noop,
+        onInsertNoteAfter: noop,
+        onMoveNote: noop,
+        onOpenNote: (note) => rowHandlerImplRef.current?.onOpenNote(note),
+        onReorderNote: noop,
+        onRowBlur: noop,
+        onRowClick: (note, event) =>
+          rowHandlerImplRef.current?.onRowClick(note, event),
+        onRowElement: (noteId, element) =>
+          rowHandlerImplRef.current?.onRowElement(noteId, element),
+        onRowFocus: (note) => rowHandlerImplRef.current?.onRowFocus(note),
+        onRowKeyDown: (note, event) =>
+          rowHandlerImplRef.current?.onRowKeyDown(note, event),
+        onRowMouseDown: noop,
+        onRowMouseUp: noop,
+        onThumbElement: noop,
+        onThumbEnter: noop,
+        onThumbLeave: noop,
+        onToggleSelection: noop,
+      };
 
       return rowHandlers;
     }
@@ -901,7 +900,8 @@ const { COLUMN_SCROLL_STEP } = tableColumnPanModule,
         visibleColumnKeys={visibleColumnKeys}
       />
     );
-  };
+  },
+  noop = () => {};
 
 interface AllNotesTableProps {
   allNotes: DomainTypes.Note[];

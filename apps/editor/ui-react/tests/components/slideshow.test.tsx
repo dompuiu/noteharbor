@@ -730,8 +730,7 @@ const NATURAL_WIDTH = 2000,
             notes: entries,
             perNoteCollection: true,
           },
-        ),
-        header = () => document.querySelector(".slideshow-collection-name");
+        );
 
       expect(header()).toHaveTextContent("Vault");
 
@@ -1099,7 +1098,8 @@ const NATURAL_WIDTH = 2000,
 
       expect(document.querySelector(".slide-notes")).toBeNull();
     });
-  };
+  },
+  header = () => document.querySelector(".slideshow-collection-name");
 
 type MissingSideController = ReturnType<typeof setupMissingSidePreview>;
 

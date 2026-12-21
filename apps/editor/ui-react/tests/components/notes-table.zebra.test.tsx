@@ -33,7 +33,19 @@ vi.mock("../../src/lib/use-virtualizer", () => ({
   }),
 }));
 
-const { ROW_HEIGHT } = vi.hoisted(() => ({ ROW_HEIGHT: 43 }));
+const { ROW_HEIGHT } = vi.hoisted(() => ({ ROW_HEIGHT: 43 })),
+  rowsInOrder = function rowsInOrder(
+    container: HTMLElement,
+  ): HTMLTableRowElement[] {
+    return [
+      ...container.querySelectorAll<HTMLTableRowElement>(
+        ":scope tbody tr.table-row-link",
+      ),
+    ];
+  },
+  zebraFlags = function zebraFlags(rows: HTMLTableRowElement[]): boolean[] {
+    return rows.map((row) => row.classList.contains("table-row-link--zebra"));
+  };
 
 {
   const { makeCollection, makeNote } = fixturesModule,
@@ -74,18 +86,6 @@ const { ROW_HEIGHT } = vi.hoisted(() => ({ ROW_HEIGHT: 43 }));
           />
         </MemoryRouter>,
       );
-    },
-    rowsInOrder = function rowsInOrder(
-      container: HTMLElement,
-    ): HTMLTableRowElement[] {
-      return [
-        ...container.querySelectorAll<HTMLTableRowElement>(
-          ":scope tbody tr.table-row-link",
-        ),
-      ];
-    },
-    zebraFlags = function zebraFlags(rows: HTMLTableRowElement[]): boolean[] {
-      return rows.map((row) => row.classList.contains("table-row-link--zebra"));
     };
 
   class FakeResizeObserver {

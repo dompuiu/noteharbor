@@ -4017,6 +4017,45 @@ const { STYLE_FILES, styles } = stylesSourceModule,
       expect(lock[1]).toMatch(/\.image-popover-overlay/);
       expect(lock[2]).toMatch(/overflow-x:\s*clip/);
     });
+  },
+  expectRing = function expectRing(block: string, label?: string) {
+    expect(block, label).toMatch(/outline:\s*2px solid var\(--accent\)/);
+    expect(block, label).toMatch(/outline-offset:\s*2px/);
+  },
+  zIndex = function zIndex(selector: string): number {
+    // Comments can sit between rules, so read the declarations from a copy
+    // Without them; a grouped selector list still counts as one rule.
+    const source = styles.replaceAll(/\/\*[\s\S]*?\*\//g, ""),
+      rule = [
+        ...source.matchAll(/(?<selectors>[^{}]+)\{(?<declarations>[^{}]*)\}/g),
+      ].find(([, selectors]) =>
+        selectors
+          .split(",")
+          .map((part) => part.trim())
+          .includes(selector),
+      );
+    if (!rule) {
+      throw new Error(`Expected a rule for ${selector}`);
+    }
+
+    return Number(/z-index:\s*(?<zIndex>\d+)/.exec(rule[2])?.[1]);
+  },
+  popoverWidthRule = function popoverWidthRule(
+    header: string,
+  ): string | undefined {
+    for (let from = 0; ; from += header.length) {
+      from = styles.indexOf(header, from);
+
+      if (from < 0) {
+        return undefined;
+      }
+
+      const block = atRule(styles.slice(from), header);
+
+      if (block?.includes(".image-popover-stage")) {
+        return block;
+      }
+    }
   };
 
 // Vite dev serves each CSS module on its own, so a file that ends inside a
@@ -4066,11 +4105,6 @@ describe("table styles", () => {
 // Resolve `:has()` or `:focus-visible`, so the contract is pinned over the
 // Source.
 describe("table control focus and motion", () => {
-  const expectRing = function expectRing(block: string, label?: string) {
-    expect(block, label).toMatch(/outline:\s*2px solid var\(--accent\)/);
-    expect(block, label).toMatch(/outline-offset:\s*2px/);
-  };
-
   test("the find bar rings itself while its field has focus", () => {
     expect.hasAssertions();
 
@@ -4412,25 +4446,6 @@ describe("showcase canvas", () => {
 // Underneath it, they read as "the menu never opened" and a click on one
 // Dismisses the dialog instead.
 describe("showcase picker filter popovers", () => {
-  const zIndex = function zIndex(selector: string): number {
-    // Comments can sit between rules, so read the declarations from a copy
-    // Without them; a grouped selector list still counts as one rule.
-    const source = styles.replaceAll(/\/\*[\s\S]*?\*\//g, ""),
-      rule = [
-        ...source.matchAll(/(?<selectors>[^{}]+)\{(?<declarations>[^{}]*)\}/g),
-      ].find(([, selectors]) =>
-        selectors
-          .split(",")
-          .map((part) => part.trim())
-          .includes(selector),
-      );
-    if (!rule) {
-      throw new Error(`Expected a rule for ${selector}`);
-    }
-
-    return Number(/z-index:\s*(?<zIndex>\d+)/.exec(rule[2])?.[1]);
-  };
-
   test("the field menu, tag list and more-filters menu clear the scrim", () => {
     expect.hasAssertions();
 
@@ -4672,23 +4687,7 @@ describe("image popover styles", () => {
   // The popover's width queries share their breakpoints with earlier blocks,
   // So take the block that names the popover's stage rather than the first
   // (or last) block with that header.
-  const popoverWidthRule = function popoverWidthRule(
-      header: string,
-    ): string | undefined {
-      for (let from = 0; ; from += header.length) {
-        from = styles.indexOf(header, from);
-
-        if (from < 0) {
-          return undefined;
-        }
-
-        const block = atRule(styles.slice(from), header);
-
-        if (block?.includes(".image-popover-stage")) {
-          return block;
-        }
-      }
-    },
+  const popoverWidthRuleForNarrow = popoverWidthRule,
     // Both narrow queries carry a `.image-popover-arrow` block of their own and
     // Both must leave the zoomed room's height rules alone. Read them together so
     // The two width tests do not restate the same extraction and guard.
@@ -4696,7 +4695,7 @@ describe("image popover styles", () => {
       arrow: string;
       narrow: string;
     } {
-      const narrow = popoverWidthRule(header);
+      const narrow = popoverWidthRuleForNarrow(header);
 
       if (narrow == undefined) {
         throw new Error(`Expected a popover width rule for ${header}`);

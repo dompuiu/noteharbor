@@ -312,18 +312,6 @@ const { isCdpUnreachableError, planScrapeResult } = noteScrapeModule,
         setScrapeUndo(undefined);
         setScrapeSummary(undefined);
       },
-      selectionsFor = function selectionsFor(
-        conflicts: ScrapeConflict[],
-        decision: ConflictDecision,
-      ): Record<string, ConflictDecision> {
-        const selections: Record<string, ConflictDecision> = {};
-
-        for (const conflict of conflicts) {
-          selections[conflict.fieldName] = decision;
-        }
-
-        return selections;
-      },
       openScrapeConflictOverlay = function openScrapeConflictOverlay(
         conflicts: ScrapeConflict[],
       ): void {
@@ -588,6 +576,18 @@ const { isCdpUnreachableError, planScrapeResult } = noteScrapeModule,
       scraping,
       setScrapeDetails,
     };
+  },
+  selectionsFor = function selectionsFor(
+    conflicts: ScrapeConflict[],
+    decision: ConflictDecision,
+  ): Record<string, ConflictDecision> {
+    const selections: Record<string, ConflictDecision> = {};
+
+    for (const conflict of conflicts) {
+      selections[conflict.fieldName] = decision;
+    }
+
+    return selections;
   };
 
 interface UseNoteScrapeOptions {

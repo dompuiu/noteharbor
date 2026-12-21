@@ -6,14 +6,22 @@ import runWithSetupModule from "../support/run-with-setup";
 import useTableReorder from "../../src/lib/use-table-reorder";
 
 const { api, MISSING_NOTE_ID, LAST_NOTE_ID, REORDER_SAVE_DEBOUNCE_MS } =
-  vi.hoisted(() => ({
-    LAST_NOTE_ID: 3,
-    MISSING_NOTE_ID: 999,
-    REORDER_SAVE_DEBOUNCE_MS: 250,
-    api: {
-      reorderNotes: vi.fn(),
-    },
-  }));
+    vi.hoisted(() => ({
+      LAST_NOTE_ID: 3,
+      MISSING_NOTE_ID: 999,
+      REORDER_SAVE_DEBOUNCE_MS: 250,
+      api: {
+        reorderNotes: vi.fn(),
+      },
+    })),
+  createPanelRefs = function createPanelRefs(initial: DomainTypes.Note[]) {
+    return {
+      focusedRowIdRef: { current: 1 as number | undefined },
+      notesCollectionIdRef: { current: 1 as number | undefined },
+      notesRef: { current: initial },
+      selectedIdsRef: { current: [] as number[] },
+    };
+  };
 
 vi.mock("../../src/lib/api", () => ({
   default: {
@@ -29,14 +37,6 @@ vi.mock("../../src/lib/api", () => ({
         makeNote({ display_order: 2, id: 2 }),
         makeNote({ display_order: 3, id: 3 }),
       ];
-    },
-    createPanelRefs = function createPanelRefs(initial: DomainTypes.Note[]) {
-      return {
-        focusedRowIdRef: { current: 1 as number | undefined },
-        notesCollectionIdRef: { current: 1 as number | undefined },
-        notesRef: { current: initial },
-        selectedIdsRef: { current: [] as number[] },
-      };
     },
     createReorderOptions = function createReorderOptions(
       initial: DomainTypes.Note[],

@@ -55,9 +55,6 @@ const OUT_OF_RANGE_CURSOR_INDEX = 99,
         toastHost: { current: { show: toastShow } },
         ...overrides,
       },
-      wrapper = ({ children }: { children: ReactNode }) => (
-        <MemoryRouter initialEntries={["/"]}>{children}</MemoryRouter>
-      ),
       { result, unmount, rerender } = renderHook(
         () => useSidebarController(options as never),
         { wrapper },
@@ -253,7 +250,10 @@ const OUT_OF_RANGE_CURSOR_INDEX = 99,
       resolve();
       await first;
     });
-  };
+  },
+  wrapper = ({ children }: { children: ReactNode }) => (
+    <MemoryRouter initialEntries={["/"]}>{children}</MemoryRouter>
+  );
 
 type SidebarSetupResult = ReturnType<typeof setup>;
 type SidebarHookResult = SidebarSetupResult["result"];

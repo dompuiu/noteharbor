@@ -639,7 +639,7 @@ const { HighlightMatch, rankTagSuggestions } = tagsFieldModule,
           );
         }}
       >
-        {hiddenChipUnits.map(renderChipUnit)}
+        {hiddenChipUnits.map((unit) => renderChipUnit(unit))}
       </AnchoredPopover>
     );
   },
@@ -652,7 +652,7 @@ const { HighlightMatch, rankTagSuggestions } = tagsFieldModule,
   }: FilterChipRowProps) {
     return (
       <div className="table-filter-chips">
-        {visibleChipUnits.map(renderChipUnit)}
+        {visibleChipUnits.map((unit) => renderChipUnit(unit))}
         {hiddenChipUnits.length > 0 && (
           <FilterHiddenChipsPopover
             hiddenChipUnits={hiddenChipUnits}

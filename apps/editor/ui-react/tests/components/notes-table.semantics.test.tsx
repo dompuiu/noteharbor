@@ -113,85 +113,8 @@ const ROW_HEIGHT = 43,
     });
     await user.click(link);
     return link;
-  };
-
-vi.mock("../../src/lib/api", () => ({
-  default: {
-    createNote: vi.fn(),
-    deleteNote: vi.fn(),
-    getNote: vi.fn(),
-    getNotes: vi.fn(),
-    getTags: vi.fn(),
-    moveNote: vi.fn(),
-    reorderNotes: vi.fn(),
-    scrapePreview: vi.fn(),
-    updateNote: vi.fn(),
   },
-}));
-
-vi.mock("../../src/lib/collections", () => ({
-  default: {
-    useCollections: () => ({
-      collections: [{ id: 1, is_default: 1, name: "Test" }],
-    }),
-  },
-}));
-
-vi.mock("../../src/lib/use-virtualizer", () => ({
-  default: ({ count }: { count: number }) => ({
-    getTotalSize: () => count * ROW_HEIGHT,
-    getVirtualItems: () =>
-      Array.from({ length: count }, (_, index) => ({
-        end: (index + 1) * ROW_HEIGHT,
-        index,
-        key: index,
-        size: ROW_HEIGHT,
-        start: index * ROW_HEIGHT,
-      })),
-    measureElement: () => {},
-    scrollToIndex: () => {},
-    scrollToOffset: () => {},
-  }),
-}));
-
-let notesDb: DomainTypes.Note[];
-
-class FakeResizeObserver {
-  observe() {}
-  unobserve() {}
-  disconnect() {}
-}
-
-describe("notes table semantics", () => {
-  test("announces body rows as rows, not as buttons", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, async () => {
-      const { container } = renderTable();
-      await screen.findByText("AAAA");
-
-      {
-        const bodyRows = within(
-          requireElement(container.querySelector("tbody")),
-        ).getAllByRole("row");
-
-        expect(bodyRows).toHaveLength(INITIAL_NOTE_COUNT);
-
-        for (const row of bodyRows) {
-          expect(row.tagName).toBe("TR");
-          expect(row).not.toHaveAttribute("role");
-        }
-      }
-
-      // No row is exposed under its text as a button; the only buttons that
-      // Mention a note are the per-row actions buttons.
-      expect(
-        screen.queryAllByRole("button", { name: /^(?:AAAA|BBBB|CCCC)$/ }),
-      ).toHaveLength(0);
-    });
-  });
-
-  const registerInteractionTests = function registerInteractionTests() {
+  registerInteractionTests = function registerInteractionTests() {
     test("every header cell is a column header", async () => {
       expect.hasAssertions();
 
@@ -394,6 +317,82 @@ describe("notes table semantics", () => {
       });
     });
   };
+
+vi.mock("../../src/lib/api", () => ({
+  default: {
+    createNote: vi.fn(),
+    deleteNote: vi.fn(),
+    getNote: vi.fn(),
+    getNotes: vi.fn(),
+    getTags: vi.fn(),
+    moveNote: vi.fn(),
+    reorderNotes: vi.fn(),
+    scrapePreview: vi.fn(),
+    updateNote: vi.fn(),
+  },
+}));
+
+vi.mock("../../src/lib/collections", () => ({
+  default: {
+    useCollections: () => ({
+      collections: [{ id: 1, is_default: 1, name: "Test" }],
+    }),
+  },
+}));
+
+vi.mock("../../src/lib/use-virtualizer", () => ({
+  default: ({ count }: { count: number }) => ({
+    getTotalSize: () => count * ROW_HEIGHT,
+    getVirtualItems: () =>
+      Array.from({ length: count }, (_, index) => ({
+        end: (index + 1) * ROW_HEIGHT,
+        index,
+        key: index,
+        size: ROW_HEIGHT,
+        start: index * ROW_HEIGHT,
+      })),
+    measureElement: () => {},
+    scrollToIndex: () => {},
+    scrollToOffset: () => {},
+  }),
+}));
+
+let notesDb: DomainTypes.Note[];
+
+class FakeResizeObserver {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+}
+
+describe("notes table semantics", () => {
+  test("announces body rows as rows, not as buttons", async () => {
+    expect.hasAssertions();
+
+    await runWithSetupModule(setupTest, async () => {
+      const { container } = renderTable();
+      await screen.findByText("AAAA");
+
+      {
+        const bodyRows = within(
+          requireElement(container.querySelector("tbody")),
+        ).getAllByRole("row");
+
+        expect(bodyRows).toHaveLength(INITIAL_NOTE_COUNT);
+
+        for (const row of bodyRows) {
+          expect(row.tagName).toBe("TR");
+          expect(row).not.toHaveAttribute("role");
+        }
+      }
+
+      // No row is exposed under its text as a button; the only buttons that
+      // Mention a note are the per-row actions buttons.
+      expect(
+        screen.queryAllByRole("button", { name: /^(?:AAAA|BBBB|CCCC)$/ }),
+      ).toHaveLength(0);
+    });
+  });
 
   registerInteractionTests();
 });

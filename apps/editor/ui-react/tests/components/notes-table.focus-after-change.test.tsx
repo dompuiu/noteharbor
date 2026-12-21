@@ -277,6 +277,20 @@ const { ROW_HEIGHT } = vi.hoisted(() => ({ ROW_HEIGHT: 43 })),
       x: 0,
       y: 0,
     });
+  },
+  openEditorOn = async function openEditorOn(
+    user: UserEvent,
+    denomination = "AAAA",
+  ) {
+    renderTable();
+    await screen.findByText(denomination);
+    await chooseRowAction(user, denomination, "Edit");
+
+    const field = await screen.findByLabelText("Denomination");
+    await waitFor(() => {
+      expect(field).toHaveFocus();
+    });
+    return field;
   };
 
 vi.mock("../../src/lib/use-virtualizer", () => ({
@@ -550,21 +564,6 @@ describe("the note editor hands the cursor back", () => {
 });
 
 describe("note editor escape handling", () => {
-  const openEditorOn = async function openEditorOn(
-    user: UserEvent,
-    denomination = "AAAA",
-  ) {
-    renderTable();
-    await screen.findByText(denomination);
-    await chooseRowAction(user, denomination, "Edit");
-
-    const field = await screen.findByLabelText("Denomination");
-    await waitFor(() => {
-      expect(field).toHaveFocus();
-    });
-    return field;
-  };
-
   test("escape blurs a focused field before it closes the editor", async () => {
     expect.hasAssertions();
 

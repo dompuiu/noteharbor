@@ -23,6 +23,18 @@ const functions = {
       return error;
     },
     /**
+    @param {string} file
+    @param {string} path
+    @param {{ blobs: Map<string, string>, isStaged: boolean }} options
+    @returns {string}
+    */
+    readSource: function readSource(file, path, { blobs, isStaged }) {
+      if (isStaged) {
+        return /** @type {string} */ (blobs.get(file));
+      }
+      return readFileSync(path, "utf8");
+    },
+    /**
     @param {number} code
     @returns {void}
     */
@@ -30,7 +42,7 @@ const functions = {
       process.exitCode = code;
     },
   },
-  { exit, setExitCode } = functions,
+  { exit, readSource, setExitCode } = functions,
   { isOxfmtSupported, readOxfmtConfig } = oxfmtConfig,
   { join, resolve } = nodePath,
   repoRoot = resolve(import.meta.dirname, ".."),
@@ -104,20 +116,8 @@ try {
         }
         return git(["ls-files", "-z", "--", "*.md"]);
       },
-      /**
-      @param {string} file
-      @param {string} path
-      @param {{ blobs: Map<string, string>, isStaged: boolean }} options
-      @returns {string}
-      */
-      readSource: function readSource(file, path, { blobs, isStaged }) {
-        if (isStaged) {
-          return /** @type {string} */ (blobs.get(file));
-        }
-        return readFileSync(path, "utf8");
-      },
     },
-    { fail, failFormatting, git, lintTargets, readSource } = functions,
+    { fail, failFormatting, git, lintTargets } = functions,
     files = lintTargets();
   if (files.length === 0) {
     throw exit(0);

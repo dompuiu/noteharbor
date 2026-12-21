@@ -19,6 +19,23 @@ const ONE_SECOND_MS = 1000,
     act(() => {
       vi.advanceTimersByTime(ms);
     });
+  },
+  Raiser = function Raiser() {
+    const toastHost = useToastHost();
+
+    return (
+      <button
+        onClick={() =>
+          toastHost?.current?.show(
+            "Couldn't save the new order — it was restored.",
+            "danger",
+          )
+        }
+        type="button"
+      >
+        Fail a move
+      </button>
+    );
   };
 
 describe("toast presentation", () => {
@@ -101,24 +118,7 @@ describe("toast provider", () => {
   test("one host serves every surface under it", async () => {
     expect.hasAssertions();
 
-    const user = userEvent.setup(),
-      Raiser = function Raiser() {
-        const toastHost = useToastHost();
-
-        return (
-          <button
-            onClick={() =>
-              toastHost?.current?.show(
-                "Couldn't save the new order — it was restored.",
-                "danger",
-              )
-            }
-            type="button"
-          >
-            Fail a move
-          </button>
-        );
-      };
+    const user = userEvent.setup();
 
     render(
       <ToastProvider>

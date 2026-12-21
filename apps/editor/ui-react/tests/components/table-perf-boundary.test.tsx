@@ -15,6 +15,13 @@ const overlayModule = vi.hoisted(() => ({ loads: 0 })),
         </TablePerfBoundary>
       </MemoryRouter>,
     );
+  },
+  FakeTablePerfOverlay = function FakeTablePerfOverlay({
+    children,
+  }: {
+    children?: ReactNode;
+  }) {
+    return <div data-testid="table-perf-overlay">{children}</div>;
   };
 
 vi.mock("../../src/components/table-perf-overlay", () => {
@@ -22,14 +29,7 @@ vi.mock("../../src/components/table-perf-overlay", () => {
 
   return {
     default: {
-      // eslint-disable-next-line func-name-matching -- named mock keeps stack traces readable
-      TablePerfOverlay: function FakeTablePerfOverlay({
-        children,
-      }: {
-        children?: ReactNode;
-      }) {
-        return <div data-testid="table-perf-overlay">{children}</div>;
-      },
+      TablePerfOverlay: FakeTablePerfOverlay,
     },
   };
 });

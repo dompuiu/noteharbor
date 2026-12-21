@@ -807,6 +807,9 @@ const required = function required<T>(value: T | null | undefined): T {
         );
       });
     });
+  },
+  currentPath = function currentPath() {
+    return screen.getByTestId("pathname").textContent;
   };
 
 describe("browsing a showcase read-only", () => {
@@ -1012,10 +1015,6 @@ describe("view-mode URL sync", () => {
 });
 
 describe("view/edit mode switching", () => {
-  const currentPath = function currentPath() {
-    return screen.getByTestId("pathname").textContent;
-  };
-
   test("a bare showcase URL redirects to the view mode with the drill kept", async () => {
     expect.hasAssertions();
 

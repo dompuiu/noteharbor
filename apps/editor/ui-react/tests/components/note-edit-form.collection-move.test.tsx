@@ -11,11 +11,45 @@ import runWithSetupModule from "../support/run-with-setup";
 import selectFieldModule from "../support/select-field";
 
 const { setCollectionNoteCount, INCREMENTED_DESTINATION_COUNT } = vi.hoisted(
-  () => ({
-    INCREMENTED_DESTINATION_COUNT: 3,
-    setCollectionNoteCount: vi.fn(),
-  }),
-);
+    () => ({
+      INCREMENTED_DESTINATION_COUNT: 3,
+      setCollectionNoteCount: vi.fn(),
+    }),
+  ),
+  LocationProbe = function LocationProbe() {
+    const location = useLocation();
+    return (
+      <div data-testid="route">
+        {location.pathname} {JSON.stringify(location.state)}
+      </div>
+    );
+  },
+  route = function route() {
+    return screen.getByTestId("route").textContent;
+  },
+  renderEditor = function renderEditor(props = {}) {
+    return render(
+      <MemoryRouter initialEntries={["/catalog/collections/1/view"]}>
+        <LocationProbe />
+        <NoteEditForm noteId={1} overlay selectedCollectionId={1} {...props} />
+      </MemoryRouter>,
+    );
+  },
+  typeNewNote = async function typeNewNote(user: UserEvent) {
+    await screen.findByLabelText("Denomination");
+    await user.type(screen.getByLabelText("Denomination"), "NEW");
+  },
+  saveToOtherWithoutRedirect = async function saveToOtherWithoutRedirect(
+    user: UserEvent,
+  ) {
+    const checkbox = screen.getByRole("checkbox", {
+      name: "Show Other after saving",
+    });
+    await user.click(checkbox);
+    await user.click(
+      await screen.findByRole("button", { name: "Save & close" }),
+    );
+  };
 
 vi.mock("../../src/lib/api", () => ({
   default: {
@@ -95,48 +129,9 @@ vi.mock("../../src/lib/collections", () => ({
         })),
       }));
     },
-    LocationProbe = function LocationProbe() {
-      const location = useLocation();
-      return (
-        <div data-testid="route">
-          {location.pathname} {JSON.stringify(location.state)}
-        </div>
-      );
-    },
-    route = function route() {
-      return screen.getByTestId("route").textContent;
-    },
-    renderEditor = function renderEditor(props = {}) {
-      return render(
-        <MemoryRouter initialEntries={["/catalog/collections/1/view"]}>
-          <LocationProbe />
-          <NoteEditForm
-            noteId={1}
-            overlay
-            selectedCollectionId={1}
-            {...props}
-          />
-        </MemoryRouter>,
-      );
-    },
     chooseOther = async function chooseOther(user: UserEvent) {
       await screen.findByLabelText("Denomination");
       await chooseSelectOption(user, "Collection", "Other");
-    },
-    typeNewNote = async function typeNewNote(user: UserEvent) {
-      await screen.findByLabelText("Denomination");
-      await user.type(screen.getByLabelText("Denomination"), "NEW");
-    },
-    saveToOtherWithoutRedirect = async function saveToOtherWithoutRedirect(
-      user: UserEvent,
-    ) {
-      const checkbox = screen.getByRole("checkbox", {
-        name: "Show Other after saving",
-      });
-      await user.click(checkbox);
-      await user.click(
-        await screen.findByRole("button", { name: "Save & close" }),
-      );
     },
     createNoteInOther = async function createNoteInOther(user: UserEvent) {
       await typeNewNote(user);

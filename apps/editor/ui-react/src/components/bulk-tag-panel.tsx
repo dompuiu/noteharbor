@@ -118,13 +118,17 @@ const { normalizeTag, tagKey } = tagsModule,
       addNoteTags(byKey, note);
     }
 
-    return [...byKey.values()].sort(
-      (left, right) =>
-        right.count - left.count ||
-        left.name.localeCompare(right.name, undefined, {
-          sensitivity: "base",
-        }),
-    );
+    {
+      const rows = [...byKey.values()];
+      rows.sort(
+        (left, right) =>
+          right.count - left.count ||
+          left.name.localeCompare(right.name, undefined, {
+            sensitivity: "base",
+          }),
+      );
+      return rows;
+    }
   },
   BulkTagRemoveIcon = function BulkTagRemoveIcon() {
     return (
@@ -285,7 +289,7 @@ const { normalizeTag, tagKey } = tagsModule,
       const handleAddChange = function handleAddChange(next: string[]) {
           setStagedAdd(next);
 
-          const keys = new Set(next.map(tagKey));
+          const keys = new Set(next.map((tag) => tagKey(tag)));
           setStagedRemove((current) => {
             if (current.some((key) => keys.has(key))) {
               return current.filter((key) => !keys.has(key));

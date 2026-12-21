@@ -604,14 +604,6 @@ const { moveNotesRun, rowRunAt, selectedRunFor, withDisplayOrder } =
           }
           return true;
         },
-        placementOffset = function placementOffset(
-          placement: "before" | "after",
-        ): number {
-          if (placement === "after") {
-            return 1;
-          }
-          return 0;
-        },
         manualDropInsertIndex = function manualDropInsertIndex(
           startIndex: number,
           targetIndex: number,
@@ -658,21 +650,6 @@ const { moveNotesRun, rowRunAt, selectedRunFor, withDisplayOrder } =
             startIndex,
             manualDropInsertIndex(startIndex, targetIndex, placement),
           );
-        },
-        moveNoteInList = function moveNoteInList(
-          currentNotes: DomainTypes.Note[],
-          startIndex: number,
-          insertIndex: number,
-        ): DomainTypes.Note[] | undefined {
-          const nextNotes = [...currentNotes],
-            movedNote = nextNotes.splice(startIndex, 1).at(0);
-
-          if (!movedNote) {
-            return undefined;
-          }
-
-          nextNotes.splice(insertIndex, 0, movedNote);
-          return nextNotes;
         };
 
       return {
@@ -690,6 +667,29 @@ const { moveNotesRun, rowRunAt, selectedRunFor, withDisplayOrder } =
         reorderUndoAvailable,
       };
     }
+  },
+  placementOffset = function placementOffset(
+    placement: "before" | "after",
+  ): number {
+    if (placement === "after") {
+      return 1;
+    }
+    return 0;
+  },
+  moveNoteInList = function moveNoteInList(
+    currentNotes: DomainTypes.Note[],
+    startIndex: number,
+    insertIndex: number,
+  ): DomainTypes.Note[] | undefined {
+    const nextNotes = [...currentNotes],
+      movedNote = nextNotes.splice(startIndex, 1).at(0);
+
+    if (!movedNote) {
+      return undefined;
+    }
+
+    nextNotes.splice(insertIndex, 0, movedNote);
+    return nextNotes;
   };
 
 interface ReorderUndo {

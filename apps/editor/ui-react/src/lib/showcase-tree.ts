@@ -612,8 +612,6 @@ const {
   normalizeCatalogEntry = function normalizeCatalogEntry(
     entry: Partial<DomainTypes.CatalogEntry> | undefined,
   ): DomainTypes.CatalogEntry {
-    const text = (value: unknown): string => textValue(value).trim();
-
     return {
       catalog_number: text(entry?.catalog_number),
       denomination: text(entry?.denomination),
@@ -764,7 +762,8 @@ const {
     showcaseNoteState,
     updateNodeTree,
     visibleChildNodes,
-  };
+  },
+  text = (value: unknown): string => textValue(value).trim();
 
 // ── Catalog state ─────────────────────────────────────────────────────────
 

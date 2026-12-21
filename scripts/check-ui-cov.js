@@ -520,22 +520,23 @@ const functions = {
           ],
           { cwd: ROOT, encoding: "utf8" },
         ),
-        paths = list
-          .split("\0")
-          .filter(Boolean)
-          .sort((left, right) => Number(left > right) - Number(left < right)),
-        hash = createHash("sha256");
-      for (const path of paths) {
-        hash.update(path);
-        hash.update("\0");
-        try {
-          hash.update(readFileSync(join(ROOT, path)));
-        } catch {
-          hash.update("<missing>");
-        }
-        hash.update("\0");
-      }
-      return hash.digest("hex");
+        paths = list.split("\0").filter(Boolean),
+        digestOfPaths = function digestOfPaths() {
+          const hash = createHash("sha256");
+          for (const path of paths) {
+            hash.update(path);
+            hash.update("\0");
+            try {
+              hash.update(readFileSync(join(ROOT, path)));
+            } catch {
+              hash.update("<missing>");
+            }
+            hash.update("\0");
+          }
+          return hash.digest("hex");
+        };
+      paths.sort((left, right) => Number(left > right) - Number(left < right));
+      return digestOfPaths();
     },
     /** @param {CoverageRow[]} rows */
     updateBaseline: function updateBaseline(rows) {
@@ -548,7 +549,7 @@ const functions = {
       }
       writeBaseline(rows);
       console.log(
-        `\nBaseline updated: ${raised.map(baselineChangeLabel).join(", ")}`,
+        `\nBaseline updated: ${raised.map((row) => baselineChangeLabel(row)).join(", ")}`,
       );
     },
     /** @param {CoverageRow[]} rows */

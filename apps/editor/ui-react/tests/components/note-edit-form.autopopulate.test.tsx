@@ -37,33 +37,72 @@ vi.mock("../../src/lib/collections", () => ({
 
 // Runs before module imports, so appMode detects the desktop runtime.
 const { bridge, NOTE_URL, BROWSER_READY_DELAY_MS, SCRAPE_WAIT_ADVANCE_MS } =
-  vi.hoisted(() => {
-    const value = {
-      getScrapeBrowserStatus: vi.fn(),
-      openScrapeBrowser: vi.fn(),
-      showNoteEditorTextMenu: vi.fn(),
-    };
-    globalThis.noteHarborDesktop = value;
-    return {
-      BROWSER_READY_DELAY_MS: 15_000,
-      NOTE_URL: "https://www.pmgnotes.com/certlookup/123456",
-      SCRAPE_WAIT_ADVANCE_MS: 16_000,
-      bridge: value,
-    };
-  });
+    vi.hoisted(() => {
+      const value = {
+        getScrapeBrowserStatus: vi.fn(),
+        openScrapeBrowser: vi.fn(),
+        showNoteEditorTextMenu: vi.fn(),
+      };
+      globalThis.noteHarborDesktop = value;
+      return {
+        BROWSER_READY_DELAY_MS: 15_000,
+        NOTE_URL: "https://www.pmgnotes.com/certlookup/123456",
+        SCRAPE_WAIT_ADVANCE_MS: 16_000,
+        bridge: value,
+      };
+    }),
+  requireElement = function requireElement(
+    value: Element | null | undefined,
+    message: string,
+  ): HTMLElement {
+    if (!value) {
+      throw new Error(`Missing ${message}`);
+    }
+    return value as unknown as HTMLElement;
+  },
+  renderForm = async function renderForm() {
+    render(
+      <MemoryRouter>
+        <NoteEditForm noteId={2} selectedCollectionId={1} />
+      </MemoryRouter>,
+    );
+
+    return screen.findByRole("button", { name: "Scrape grading page" });
+  },
+  scrapeReport = function scrapeReport(): HTMLElement | null {
+    return document.querySelector(".scrape-result-message");
+  },
+  expectBusyScrapeControl = async function expectBusyScrapeControl() {
+    const busyButton = await screen.findByRole("button", {
+      name: "Scraping grading page…",
+    });
+
+    expect(busyButton).toBeDisabled();
+    expect(busyButton).toHaveAttribute("aria-busy", "true");
+    expect(busyButton.querySelector(".scrape-spinner")).toHaveAttribute(
+      "aria-hidden",
+      "true",
+    );
+  },
+  verifyFilledScrapeValues = function verifyFilledScrapeValues() {
+    expect(screen.getByLabelText("Grade")).toHaveValue("65 EPQ");
+    expect(screen.getByLabelText("Serial")).toHaveValue("123456");
+    expect(screen.getByLabelText("Watermark")).toHaveValue("ABC");
+  },
+  verifyScrapedMarks = function verifyScrapedMarks(blocks: {
+    gradeBlock: HTMLElement;
+    serialBlock: HTMLElement;
+  }) {
+    expect(within(blocks.gradeBlock).getByText("Scraped")).toBeInTheDocument();
+    expect(within(blocks.serialBlock).getByText("Scraped")).toBeInTheDocument();
+    expect(screen.getByLabelText("Grade")).toHaveAccessibleDescription(
+      "Scraped from PMG",
+    );
+  };
 
 {
   const { getNote, getNotes, getTags, scrapePreview } = apiModule,
     { makeNote } = fixturesModule,
-    requireElement = function requireElement(
-      value: Element | null | undefined,
-      message: string,
-    ): HTMLElement {
-      if (!value) {
-        throw new Error(`Missing ${message}`);
-      }
-      return value as unknown as HTMLElement;
-    },
     notePayload = function notePayload(): DomainTypes.Note {
       return makeNote({
         denomination: "TWOTEST",
@@ -71,18 +110,6 @@ const { bridge, NOTE_URL, BROWSER_READY_DELAY_MS, SCRAPE_WAIT_ADVANCE_MS } =
         id: 2,
         url: NOTE_URL,
       });
-    },
-    renderForm = async function renderForm() {
-      render(
-        <MemoryRouter>
-          <NoteEditForm noteId={2} selectedCollectionId={1} />
-        </MemoryRouter>,
-      );
-
-      return screen.findByRole("button", { name: "Scrape grading page" });
-    },
-    scrapeReport = function scrapeReport(): HTMLElement | null {
-      return document.querySelector(".scrape-result-message");
     },
     findScrapeStatus = async function findScrapeStatus(
       text: string,
@@ -118,23 +145,6 @@ const { bridge, NOTE_URL, BROWSER_READY_DELAY_MS, SCRAPE_WAIT_ADVANCE_MS } =
       // The report's live region exists before a scrape writes into it.
       expect(scrapeReport()).toBeEmptyDOMElement();
     },
-    expectBusyScrapeControl = async function expectBusyScrapeControl() {
-      const busyButton = await screen.findByRole("button", {
-        name: "Scraping grading page…",
-      });
-
-      expect(busyButton).toBeDisabled();
-      expect(busyButton).toHaveAttribute("aria-busy", "true");
-      expect(busyButton.querySelector(".scrape-spinner")).toHaveAttribute(
-        "aria-hidden",
-        "true",
-      );
-    },
-    verifyFilledScrapeValues = function verifyFilledScrapeValues() {
-      expect(screen.getByLabelText("Grade")).toHaveValue("65 EPQ");
-      expect(screen.getByLabelText("Serial")).toHaveValue("123456");
-      expect(screen.getByLabelText("Watermark")).toHaveValue("ABC");
-    },
     scrapedFieldBlocks = function scrapedFieldBlocks() {
       const gradeBlock = requireElement(
           screen.getByLabelText("Grade").closest(".field-block"),
@@ -146,20 +156,6 @@ const { bridge, NOTE_URL, BROWSER_READY_DELAY_MS, SCRAPE_WAIT_ADVANCE_MS } =
         );
 
       return { gradeBlock, serialBlock };
-    },
-    verifyScrapedMarks = function verifyScrapedMarks(blocks: {
-      gradeBlock: HTMLElement;
-      serialBlock: HTMLElement;
-    }) {
-      expect(
-        within(blocks.gradeBlock).getByText("Scraped"),
-      ).toBeInTheDocument();
-      expect(
-        within(blocks.serialBlock).getByText("Scraped"),
-      ).toBeInTheDocument();
-      expect(screen.getByLabelText("Grade")).toHaveAccessibleDescription(
-        "Scraped from PMG",
-      );
     },
     verifyUndoClearsFields = function verifyUndoClearsFields(blocks: {
       gradeBlock: HTMLElement;

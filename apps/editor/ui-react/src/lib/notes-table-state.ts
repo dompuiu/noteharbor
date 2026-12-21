@@ -193,7 +193,9 @@ const {
       return;
     }
 
-    const liveKeys = new Set(collectionIds.map(tableStateStorageKey));
+    const liveKeys = new Set(
+      collectionIds.map((id) => tableStateStorageKey(id)),
+    );
 
     for (const key of storedTableStateKeys()) {
       if (liveKeys.has(key)) {

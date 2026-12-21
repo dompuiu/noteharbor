@@ -27,7 +27,23 @@ vi.mock("../../src/lib/api", () => ({
   },
 }));
 
-const { ROW_HEIGHT } = vi.hoisted(() => ({ ROW_HEIGHT: 43 }));
+const { ROW_HEIGHT } = vi.hoisted(() => ({ ROW_HEIGHT: 43 })),
+  requireElement = function requireElement<T extends Element>(
+    element: T | null | undefined,
+    label: string,
+  ): T {
+    if (element == undefined) {
+      throw new Error(`missing ${label}`);
+    }
+
+    return element;
+  },
+  connectionError = function connectionError(
+    message: string,
+    reason: ApiTypes.ConnectionReason,
+  ): Error & { reason: ApiTypes.ConnectionReason } {
+    return Object.assign(new Error(message), { reason });
+  };
 
 vi.mock("../../src/lib/use-virtualizer", () => ({
   default: ({ count }: { count: number }) => ({
@@ -66,22 +82,6 @@ vi.mock("../../src/lib/use-virtualizer", () => ({
         id,
         ...overrides,
       });
-    },
-    requireElement = function requireElement<T extends Element>(
-      element: T | null | undefined,
-      label: string,
-    ): T {
-      if (element == undefined) {
-        throw new Error(`missing ${label}`);
-      }
-
-      return element;
-    },
-    connectionError = function connectionError(
-      message: string,
-      reason: ApiTypes.ConnectionReason,
-    ): Error & { reason: ApiTypes.ConnectionReason } {
-      return Object.assign(new Error(message), { reason });
     },
     renderTable = function renderTable() {
       return render(

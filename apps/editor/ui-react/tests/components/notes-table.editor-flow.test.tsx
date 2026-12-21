@@ -580,6 +580,172 @@ const ROW_HEIGHT = 43,
   ): Promise<void> {
     await user.click(screen.getByRole("button", { name: "Edit next note" }));
     await respondToDialog(user, headingName, buttonName);
+  },
+  registerChangedExitTests = function registerChangedExitTests() {
+    test("navigating away from a changed Note asks first", async () => {
+      expect.hasAssertions();
+
+      await runWithSetupModule(setupTest, async () => {
+        const user = userEvent.setup();
+        renderTable();
+        await openChangedEditor(user, "AAAA", "!");
+        await attemptNextNoteNavigation(
+          user,
+          "Discard changes?",
+          "Keep editing",
+        );
+
+        expect(currentHash()).toContain("edit/1");
+        await expect(
+          screen.findByLabelText("Denomination"),
+        ).resolves.toHaveValue("AAAA!");
+
+        // Discard completes the navigation.
+        await attemptNextNoteNavigation(user, undefined, "Discard");
+
+        await waitFor(() => {
+          expect(currentHash()).toContain("edit/2");
+        });
+      });
+    });
+
+    test("an unchanged Note navigates with no prompt", async () => {
+      expect.hasAssertions();
+
+      await runWithSetupModule(setupTest, async () => {
+        const user = userEvent.setup();
+        renderTable();
+        await openEditorOn(user, "AAAA");
+
+        await user.click(
+          screen.getByRole("button", { name: "Edit next note" }),
+        );
+
+        await waitFor(() => {
+          expect(currentHash()).toContain("edit/2");
+        });
+
+        expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+      });
+    });
+
+    test("escape closes the Image popover, not the editor behind it", async () => {
+      expect.hasAssertions();
+
+      await runWithSetupModule(setupTest, async () => {
+        const user = userEvent.setup();
+        setFrontImageNotesDb();
+        {
+          const trigger = await openFrontImagePreviewInEditor(user);
+
+          await user.keyboard("{Escape}");
+
+          expect(
+            screen.queryByRole("dialog", { name: "AAAA" }),
+          ).not.toBeInTheDocument();
+          // The draft stays open under the layer it opened, and focus returns to
+          // The action that enlarged the scan.
+          expect(currentHash()).toContain("edit/1");
+          expect(screen.getByLabelText("Denomination")).toHaveValue("AAAA");
+          expect(trigger).toHaveFocus();
+        }
+      });
+    });
+
+    test("escape belongs to the popover even when focus has left it", async () => {
+      expect.hasAssertions();
+
+      await runWithSetupModule(setupTest, async () => {
+        const user = userEvent.setup();
+        setFrontImageNotesDb();
+        await openFrontImagePreviewInEditor(user);
+
+        // Nothing behind the popover may close the draft when the layer, not its
+        // Inner focus, is what still owns the key.
+        act(() => {
+          blurActiveElement();
+        });
+        await user.keyboard("{Escape}");
+
+        expect(
+          screen.queryByRole("dialog", { name: "AAAA" }),
+        ).not.toBeInTheDocument();
+        expect(currentHash()).toContain("edit/1");
+        expect(screen.getByLabelText("Denomination")).toHaveValue("AAAA");
+      });
+    });
+
+    test("stepping through unchanged notes never prompts", async () => {
+      expect.hasAssertions();
+
+      await runWithSetupModule(setupTest, async () => {
+        const user = userEvent.setup();
+        renderTable();
+        await openEditorOn(user, "AAAA");
+
+        await user.click(
+          screen.getByRole("button", { name: "Edit next note" }),
+        );
+        await waitFor(() => {
+          expect(currentHash()).toContain("edit/2");
+        });
+
+        // Step again while the next Note is still loading: no false dirty flag.
+        await user.click(
+          screen.getByRole("button", { name: "Edit next note" }),
+        );
+        await waitFor(() => {
+          expect(currentHash()).toContain("edit/3");
+        });
+
+        expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+      });
+    });
+
+    test("a typed jump is gated the same way", async () => {
+      expect.hasAssertions();
+
+      await runWithSetupModule(setupTest, async () => {
+        const user = userEvent.setup();
+        renderTable();
+        await openChangedEditor(user, "AAAA", "!");
+        await editPositionField(user, "Current note position", "2{Enter}");
+        await respondToDialog(user, undefined, "Discard");
+
+        await waitFor(() => {
+          expect(currentHash()).toContain("edit/2");
+        });
+      });
+    });
+  },
+  trackRowFocus = function trackRowFocus(row: HTMLElement): (Element | null)[] {
+    const inertAncestors: (Element | null)[] = [],
+      nativeFocus = row.focus.bind(row);
+
+    row.focus = (options?: FocusOptions) => {
+      inertAncestors.push(row.closest("[inert]"));
+      nativeFocus(options);
+    };
+
+    return inertAncestors;
+  },
+  expectRealFocus = function expectRealFocus(calls: (Element | null)[]): void {
+    expect(calls.length).toBeGreaterThan(0);
+
+    for (const inertAncestor of calls) {
+      expect(inertAncestor).toBeNull();
+    }
+  },
+  deleteEditingFromSlideshow = async function deleteEditingFromSlideshow(
+    user: UserEvent,
+    denomination: string,
+  ): Promise<void> {
+    await openSlideshowOn(user, denomination);
+    await user.click(screen.getByRole("button", { name: "Edit note" }));
+    await screen.findByLabelText("Denomination");
+    await user.click(screen.getByRole("button", { name: "Delete note" }));
+    const dialog = await screen.findByRole("dialog", { name: /^Delete .+\?$/ });
+    await user.click(within(dialog).getByRole("button", { name: "Delete" }));
   };
 
 vi.mock("../../src/lib/use-virtualizer", () => ({
@@ -815,144 +981,6 @@ describe("adding from the Note slideshow", () => {
 });
 
 describe("leaving a changed Note editor", () => {
-  const registerChangedExitTests = function registerChangedExitTests() {
-    test("navigating away from a changed Note asks first", async () => {
-      expect.hasAssertions();
-
-      await runWithSetupModule(setupTest, async () => {
-        const user = userEvent.setup();
-        renderTable();
-        await openChangedEditor(user, "AAAA", "!");
-        await attemptNextNoteNavigation(
-          user,
-          "Discard changes?",
-          "Keep editing",
-        );
-
-        expect(currentHash()).toContain("edit/1");
-        await expect(
-          screen.findByLabelText("Denomination"),
-        ).resolves.toHaveValue("AAAA!");
-
-        // Discard completes the navigation.
-        await attemptNextNoteNavigation(user, undefined, "Discard");
-
-        await waitFor(() => {
-          expect(currentHash()).toContain("edit/2");
-        });
-      });
-    });
-
-    test("an unchanged Note navigates with no prompt", async () => {
-      expect.hasAssertions();
-
-      await runWithSetupModule(setupTest, async () => {
-        const user = userEvent.setup();
-        renderTable();
-        await openEditorOn(user, "AAAA");
-
-        await user.click(
-          screen.getByRole("button", { name: "Edit next note" }),
-        );
-
-        await waitFor(() => {
-          expect(currentHash()).toContain("edit/2");
-        });
-
-        expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-      });
-    });
-
-    test("escape closes the Image popover, not the editor behind it", async () => {
-      expect.hasAssertions();
-
-      await runWithSetupModule(setupTest, async () => {
-        const user = userEvent.setup();
-        setFrontImageNotesDb();
-        {
-          const trigger = await openFrontImagePreviewInEditor(user);
-
-          await user.keyboard("{Escape}");
-
-          expect(
-            screen.queryByRole("dialog", { name: "AAAA" }),
-          ).not.toBeInTheDocument();
-          // The draft stays open under the layer it opened, and focus returns to
-          // The action that enlarged the scan.
-          expect(currentHash()).toContain("edit/1");
-          expect(screen.getByLabelText("Denomination")).toHaveValue("AAAA");
-          expect(trigger).toHaveFocus();
-        }
-      });
-    });
-
-    test("escape belongs to the popover even when focus has left it", async () => {
-      expect.hasAssertions();
-
-      await runWithSetupModule(setupTest, async () => {
-        const user = userEvent.setup();
-        setFrontImageNotesDb();
-        await openFrontImagePreviewInEditor(user);
-
-        // Nothing behind the popover may close the draft when the layer, not its
-        // Inner focus, is what still owns the key.
-        act(() => {
-          blurActiveElement();
-        });
-        await user.keyboard("{Escape}");
-
-        expect(
-          screen.queryByRole("dialog", { name: "AAAA" }),
-        ).not.toBeInTheDocument();
-        expect(currentHash()).toContain("edit/1");
-        expect(screen.getByLabelText("Denomination")).toHaveValue("AAAA");
-      });
-    });
-
-    test("stepping through unchanged notes never prompts", async () => {
-      expect.hasAssertions();
-
-      await runWithSetupModule(setupTest, async () => {
-        const user = userEvent.setup();
-        renderTable();
-        await openEditorOn(user, "AAAA");
-
-        await user.click(
-          screen.getByRole("button", { name: "Edit next note" }),
-        );
-        await waitFor(() => {
-          expect(currentHash()).toContain("edit/2");
-        });
-
-        // Step again while the next Note is still loading: no false dirty flag.
-        await user.click(
-          screen.getByRole("button", { name: "Edit next note" }),
-        );
-        await waitFor(() => {
-          expect(currentHash()).toContain("edit/3");
-        });
-
-        expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-      });
-    });
-
-    test("a typed jump is gated the same way", async () => {
-      expect.hasAssertions();
-
-      await runWithSetupModule(setupTest, async () => {
-        const user = userEvent.setup();
-        renderTable();
-        await openChangedEditor(user, "AAAA", "!");
-        await editPositionField(user, "Current note position", "2{Enter}");
-        await respondToDialog(user, undefined, "Discard");
-
-        await waitFor(() => {
-          expect(currentHash()).toContain("edit/2");
-        });
-      });
-    });
-  };
-
   registerChangedExitTests();
 
   describe("unchanged and saved exits do not prompt", () => {
@@ -1132,34 +1160,14 @@ describe("focus returning to the Table when the Note editor closes", () => {
   // Focus. A request made from `closeEditor` itself sees the overlay mounted
   // And the table inert; a request deferred until the overlay is gone sees
   // `null`.
-  const trackRowFocus = function trackRowFocus(
-      row: HTMLElement,
-    ): (Element | null)[] {
-      const inertAncestors: (Element | null)[] = [],
-        nativeFocus = row.focus.bind(row);
-
-      row.focus = (options?: FocusOptions) => {
-        inertAncestors.push(row.closest("[inert]"));
-        nativeFocus(options);
-      };
-
-      return inertAncestors;
-    },
-    expectRealFocus = function expectRealFocus(
-      calls: (Element | null)[],
-    ): void {
-      expect(calls.length).toBeGreaterThan(0);
-
-      for (const inertAncestor of calls) {
-        expect(inertAncestor).toBeNull();
-      }
-    },
+  const trackFocusForClose = trackRowFocus,
+    expectRealCloseFocus = expectRealFocus,
     closeEditorAndCheckFocusReturns =
       async function closeEditorAndCheckFocusReturns(
         user: UserEvent,
         row: HTMLElement,
       ): Promise<void> {
-        const focusCalls = trackRowFocus(row);
+        const focusCalls = trackFocusForClose(row);
         await user.click(screen.getByRole("button", { name: "Close" }));
 
         await waitFor(() => {
@@ -1167,7 +1175,7 @@ describe("focus returning to the Table when the Note editor closes", () => {
             screen.queryByLabelText("Denomination"),
           ).not.toBeInTheDocument();
         });
-        expectRealFocus(focusCalls);
+        expectRealCloseFocus(focusCalls);
 
         expect(row).toHaveFocus();
       },
@@ -1177,7 +1185,7 @@ describe("focus returning to the Table when the Note editor closes", () => {
         row: HTMLElement,
       ): Promise<void> {
         const field = await screen.findByLabelText("Denomination"),
-          focusCalls = trackRowFocus(row);
+          focusCalls = trackFocusForClose(row);
 
         act(() => {
           field.blur();
@@ -1189,7 +1197,7 @@ describe("focus returning to the Table when the Note editor closes", () => {
             screen.queryByLabelText("Denomination"),
           ).not.toBeInTheDocument();
         });
-        expectRealFocus(focusCalls);
+        expectRealCloseFocus(focusCalls);
 
         expect(row).toHaveFocus();
       };
@@ -1619,18 +1627,6 @@ describe("the editor's collection actions", () => {
 });
 
 describe("deleting the Note being edited from the slideshow", () => {
-  const deleteEditingFromSlideshow = async function deleteEditingFromSlideshow(
-    user: UserEvent,
-    denomination: string,
-  ): Promise<void> {
-    await openSlideshowOn(user, denomination);
-    await user.click(screen.getByRole("button", { name: "Edit note" }));
-    await screen.findByLabelText("Denomination");
-    await user.click(screen.getByRole("button", { name: "Delete note" }));
-    const dialog = await screen.findByRole("dialog", { name: /^Delete .+\?$/ });
-    await user.click(within(dialog).getByRole("button", { name: "Delete" }));
-  };
-
   test("moves to the next note", async () => {
     expect.hasAssertions();
 

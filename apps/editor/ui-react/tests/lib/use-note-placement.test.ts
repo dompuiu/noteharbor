@@ -6,15 +6,24 @@ import runWithSetupModule from "../support/run-with-setup";
 import useNotePlacement from "../../src/lib/use-note-placement";
 
 const { api, THIRD_COLLECTION_ID, CURRENT_DESTINATION_NOTE_ID } = vi.hoisted(
-  () => ({
-    CURRENT_DESTINATION_NOTE_ID: 9,
-    THIRD_COLLECTION_ID: 3,
-    api: {
-      getNotes: vi.fn(),
-      getTags: vi.fn(),
-    },
-  }),
-);
+    () => ({
+      CURRENT_DESTINATION_NOTE_ID: 9,
+      THIRD_COLLECTION_ID: 3,
+      api: {
+        getNotes: vi.fn(),
+        getTags: vi.fn(),
+      },
+    }),
+  ),
+  rejectNotesLoad = async function rejectNotesLoad(
+    target: { reject: (reason: Error) => void },
+    message: string,
+  ) {
+    await act(async () => {
+      target.reject(new Error(message));
+      await Promise.resolve();
+    });
+  };
 
 vi.mock("../../src/lib/api", () => ({ default: api }));
 
@@ -72,15 +81,6 @@ vi.mock("../../src/lib/api", () => ({ default: api }));
     ) {
       await act(async () => {
         target.resolve({ notes: [makeNote({ id: noteId })] });
-        await Promise.resolve();
-      });
-    },
-    rejectNotesLoad = async function rejectNotesLoad(
-      target: { reject: (reason: Error) => void },
-      message: string,
-    ) {
-      await act(async () => {
-        target.reject(new Error(message));
         await Promise.resolve();
       });
     },

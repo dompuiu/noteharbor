@@ -7,39 +7,76 @@ import runWithSetupModule from "../support/run-with-setup";
 import useShowcasePickerList from "../../src/lib/use-showcase-picker-list";
 
 const {
-  virtual,
-  DEFAULT_RECT_BOTTOM,
-  DEFAULT_RECT_RIGHT,
-  DEFAULT_SHELL_CLIENT_HEIGHT,
-  DEFAULT_SHELL_OFFSET_WIDTH,
-  SHELL_CLIENT_WIDTH,
-  SCROLLBAR_GUTTER_WIDTH,
-  SCROLL_OFFSET_ABOVE_VIEWPORT,
-  SCROLL_OFFSET_BELOW_VIEWPORT,
-} = vi.hoisted(() => {
-  const DEFAULT_RECT_BOTTOM = 300,
-    DEFAULT_RECT_RIGHT = 200,
-    DEFAULT_SHELL_CLIENT_HEIGHT = 128,
-    DEFAULT_SHELL_OFFSET_WIDTH = 220,
-    SHELL_CLIENT_WIDTH = 100,
-    SCROLLBAR_GUTTER_WIDTH = DEFAULT_SHELL_OFFSET_WIDTH - SHELL_CLIENT_WIDTH,
-    SCROLL_OFFSET_ABOVE_VIEWPORT = -50,
-    SCROLL_OFFSET_BELOW_VIEWPORT = 50;
-  return {
+    virtual,
     DEFAULT_RECT_BOTTOM,
     DEFAULT_RECT_RIGHT,
     DEFAULT_SHELL_CLIENT_HEIGHT,
     DEFAULT_SHELL_OFFSET_WIDTH,
+    SHELL_CLIENT_WIDTH,
     SCROLLBAR_GUTTER_WIDTH,
     SCROLL_OFFSET_ABOVE_VIEWPORT,
     SCROLL_OFFSET_BELOW_VIEWPORT,
-    SHELL_CLIENT_WIDTH,
-    virtual: {
-      scrollToIndex: vi.fn(),
-      scrollToOffset: vi.fn(),
-    },
+  } = vi.hoisted(() => {
+    const DEFAULT_RECT_BOTTOM = 300,
+      DEFAULT_RECT_RIGHT = 200,
+      DEFAULT_SHELL_CLIENT_HEIGHT = 128,
+      DEFAULT_SHELL_OFFSET_WIDTH = 220,
+      SHELL_CLIENT_WIDTH = 100,
+      SCROLLBAR_GUTTER_WIDTH = DEFAULT_SHELL_OFFSET_WIDTH - SHELL_CLIENT_WIDTH,
+      SCROLL_OFFSET_ABOVE_VIEWPORT = -50,
+      SCROLL_OFFSET_BELOW_VIEWPORT = 50;
+    return {
+      DEFAULT_RECT_BOTTOM,
+      DEFAULT_RECT_RIGHT,
+      DEFAULT_SHELL_CLIENT_HEIGHT,
+      DEFAULT_SHELL_OFFSET_WIDTH,
+      SCROLLBAR_GUTTER_WIDTH,
+      SCROLL_OFFSET_ABOVE_VIEWPORT,
+      SCROLL_OFFSET_BELOW_VIEWPORT,
+      SHELL_CLIENT_WIDTH,
+      virtual: {
+        scrollToIndex: vi.fn(),
+        scrollToOffset: vi.fn(),
+      },
+    };
+  }),
+  keyEvent = function keyEvent(
+    key: string,
+    {
+      target = document.createElement("input"),
+      metaKey = false,
+    }: { target?: HTMLElement; metaKey?: boolean } = {},
+  ) {
+    return {
+      altKey: false,
+      ctrlKey: false,
+      key,
+      metaKey,
+      preventDefault: vi.fn(),
+      shiftKey: false,
+      target,
+    } as never;
+  },
+  expectRowFocusAndScroll = function expectRowFocusAndScroll(
+    fixture: { checkbox: HTMLInputElement; row: HTMLDivElement },
+    list: HTMLDivElement,
+    offset: number,
+  ) {
+    expect(fixture.checkbox).toHaveFocus();
+    expect(list.scrollTop).toBe(offset);
+  },
+  setupTest = function setupTest(
+    registerCleanup: (cleanup: () => void) => void,
+  ): void {
+    registerCleanup(() => {
+      document.body.replaceChildren();
+    });
+    vi.clearAllMocks();
+    vi.stubGlobal("requestAnimationFrame", (callback: FrameRequestCallback) => {
+      callback(0);
+      return 1;
+    });
   };
-});
 
 vi.mock("../../src/lib/use-virtualizer", () => ({
   default: () => ({
@@ -115,23 +152,6 @@ vi.mock("../../src/lib/use-virtualizer", () => ({
         return { checkbox, row };
       }
     },
-    keyEvent = function keyEvent(
-      key: string,
-      {
-        target = document.createElement("input"),
-        metaKey = false,
-      }: { target?: HTMLElement; metaKey?: boolean } = {},
-    ) {
-      return {
-        altKey: false,
-        ctrlKey: false,
-        key,
-        metaKey,
-        preventDefault: vi.fn(),
-        shiftKey: false,
-        target,
-      } as never;
-    },
     setup = function setup(
       overrides: {
         visible?: DomainTypes.Note[];
@@ -188,14 +208,6 @@ vi.mock("../../src/lib/use-virtualizer", () => ({
       document.body.append(noCheckbox);
       act(() => result.current.registerRowElement(noteId, noCheckbox));
     },
-    expectRowFocusAndScroll = function expectRowFocusAndScroll(
-      fixture: { checkbox: HTMLInputElement; row: HTMLDivElement },
-      list: HTMLDivElement,
-      offset: number,
-    ) {
-      expect(fixture.checkbox).toHaveFocus();
-      expect(list.scrollTop).toBe(offset);
-    },
     createThumb = function createThumb(): HTMLDivElement {
       const thumb = document.createElement("div");
       thumb.getBoundingClientRect = () => rect({ bottom: 40, top: 0 });
@@ -243,22 +255,7 @@ vi.mock("../../src/lib/use-virtualizer", () => ({
         act(() => result.current.showThumbPreview(1));
 
         expect(result.current.thumbPreview).toBeUndefined();
-      },
-    setupTest = function setupTest(
-      registerCleanup: (cleanup: () => void) => void,
-    ): void {
-      registerCleanup(() => {
-        document.body.replaceChildren();
-      });
-      vi.clearAllMocks();
-      vi.stubGlobal(
-        "requestAnimationFrame",
-        (callback: FrameRequestCallback) => {
-          callback(0);
-          return 1;
-        },
-      );
-    };
+      };
 
   describe("useShowcasePickerList measurements", () => {
     test("handles a missing scroll shell and missing row checkboxes", async () => {

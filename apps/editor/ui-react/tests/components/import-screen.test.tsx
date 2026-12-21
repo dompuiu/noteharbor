@@ -141,6 +141,17 @@ const { exportArchive, getOperationStatus, importArchive } = apiModule,
       isBusy: false,
       startedAt: undefined,
     });
+  },
+  stubNavigation = function stubNavigation() {
+    return assignLocation;
+  },
+  chooseArchiveFile = async function chooseArchiveFile(user: UserEvent) {
+    const file = new File(["archive"], "noteharbor-archive.zip", {
+        type: "application/zip",
+      }),
+      input = requireElement(document.querySelector('input[type="file"]'));
+    await user.upload(input, file);
+    return file;
   };
 
 describe("import screen CSV removal", () => {
@@ -321,22 +332,12 @@ describe("import screen showcase export", () => {
 describe("import screen import mode", () => {
   // The navigation seam is a module mock, so no window mutation (and no
   // Restore) is needed. The per-test setup clears calls between tests.
-  const stubNavigation = function stubNavigation() {
-      return assignLocation;
-    },
-    chooseArchiveFile = async function chooseArchiveFile(user: UserEvent) {
-      const file = new File(["archive"], "noteharbor-archive.zip", {
-          type: "application/zip",
-        }),
-        input = requireElement(document.querySelector('input[type="file"]'));
-      await user.upload(input, file);
-      return file;
-    },
+  const chooseArchiveForAssert = chooseArchiveFile,
     assertImportCallsApi = async function assertImportCallsApi(
       user: UserEvent,
       mode: "replace" | "merge",
     ) {
-      const file = await chooseArchiveFile(user);
+      const file = await chooseArchiveForAssert(user);
 
       if (mode === "merge") {
         await confirmMergeImport(user);

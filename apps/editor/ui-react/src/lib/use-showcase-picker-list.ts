@@ -217,31 +217,6 @@ const ROW_ESTIMATE = 64,
 
           return -1;
         },
-        stepDirection = function stepDirection(offset: number): 1 | -1 {
-          if (offset > 0) {
-            return 1;
-          }
-          return -1;
-        },
-        moveBaseIndex = function moveBaseIndex(
-          currentIndex: number,
-          offset: number,
-        ): number {
-          if (currentIndex !== -1) {
-            return currentIndex;
-          }
-
-          if (offset > 0) {
-            return -1;
-          }
-          return 0;
-        },
-        pageBaseIndex = function pageBaseIndex(currentIndex: number): number {
-          if (currentIndex !== -1) {
-            return currentIndex;
-          }
-          return 0;
-        },
         pageSizeFor = function pageSizeFor(
           shell: HTMLDivElement | null | undefined,
         ): number {
@@ -320,18 +295,6 @@ const ROW_ESTIMATE = 64,
 
           focusEdgeRow(move.edge === "end");
         },
-        isRowCheckboxTarget = function isRowCheckboxTarget(
-          target: EventTarget | null,
-        ): target is HTMLInputElement {
-          if (!(target instanceof HTMLInputElement)) {
-            return false;
-          }
-
-          return (
-            target.type === "checkbox" &&
-            target.closest(".showcase-note-row") !== null
-          );
-        },
         handleRowMove = function handleRowMove(
           event: ReactKeyboardEvent<HTMLDivElement>,
         ): boolean {
@@ -344,22 +307,6 @@ const ROW_ESTIMATE = 64,
           event.preventDefault();
           applyListboxMove(move);
           return true;
-        },
-        handleRowEnter = function handleRowEnter(
-          event: ReactKeyboardEvent<HTMLDivElement>,
-          target: HTMLInputElement,
-        ): void {
-          if (event.key !== "Enter") {
-            return;
-          }
-
-          // Space is the native checkbox toggle; Enter is offered as the same
-          // Action so the list needs no modifier to pick a note.
-          event.preventDefault();
-
-          if (!target.disabled) {
-            target.click();
-          }
         },
         focusEdgeRow = function focusEdgeRow(last: boolean): void {
           const selectable = visible.filter((note) => !addedIds.has(note.id));
@@ -471,6 +418,59 @@ const ROW_ESTIMATE = 64,
         useVirtualList: virtualRows.length > 0,
         virtualRows,
       };
+    }
+  },
+  stepDirection = function stepDirection(offset: number): 1 | -1 {
+    if (offset > 0) {
+      return 1;
+    }
+    return -1;
+  },
+  moveBaseIndex = function moveBaseIndex(
+    currentIndex: number,
+    offset: number,
+  ): number {
+    if (currentIndex !== -1) {
+      return currentIndex;
+    }
+
+    if (offset > 0) {
+      return -1;
+    }
+    return 0;
+  },
+  pageBaseIndex = function pageBaseIndex(currentIndex: number): number {
+    if (currentIndex !== -1) {
+      return currentIndex;
+    }
+    return 0;
+  },
+  isRowCheckboxTarget = function isRowCheckboxTarget(
+    target: EventTarget | null,
+  ): target is HTMLInputElement {
+    if (!(target instanceof HTMLInputElement)) {
+      return false;
+    }
+
+    return (
+      target.type === "checkbox" &&
+      target.closest(".showcase-note-row") !== null
+    );
+  },
+  handleRowEnter = function handleRowEnter(
+    event: ReactKeyboardEvent<HTMLDivElement>,
+    target: HTMLInputElement,
+  ): void {
+    if (event.key !== "Enter") {
+      return;
+    }
+
+    // Space is the native checkbox toggle; Enter is offered as the same
+    // Action so the list needs no modifier to pick a note.
+    event.preventDefault();
+
+    if (!target.disabled) {
+      target.click();
     }
   };
 

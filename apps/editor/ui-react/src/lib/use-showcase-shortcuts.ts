@@ -76,13 +76,13 @@ const { SHOWCASE_CARD_SELECTOR, findNodeById } = showcaseScreenModule,
     const rects = cards.map((card) => card.getBoundingClientRect()),
       firstTop = rects[0].top,
       columns =
-        rects.filter((rect) => Math.abs(rect.top - firstTop) < 1).length || 1,
-      tops = [...new Set(rects.map((rect) => Math.round(rect.top)))].sort(
-        (left, right) => left - right,
-      ),
-      pitch = pagePitch(tops, rects);
+        rects.filter((rect) => Math.abs(rect.top - firstTop) < 1).length || 1;
+    {
+      const tops = [...new Set(rects.map((rect) => Math.round(rect.top)))];
+      tops.sort((left, right) => left - right);
 
-    return Math.max(1, pageRowsPerPage(pitch) * columns);
+      return Math.max(1, pageRowsPerPage(pagePitch(tops, rects)) * columns);
+    }
   },
   cardIndex = function cardIndex(
     cards: HTMLElement[],

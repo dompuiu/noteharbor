@@ -370,17 +370,8 @@ const NOTE_NODE_ID = 20,
       expect(rail).toHaveTextContent("No specimen recorded yet.");
       expect(rail.querySelector(".showcase-card-notes")).toBeNull();
     });
-  };
-
-describe("showcase catalog card face flip", () => {
-  registerFaceFlipSetupTests();
-  registerFaceFlipNavigationTests();
-});
-
-describe("showcase catalog card placeholder notes", () => {
-  const unseenEntry = function unseenEntry(
-    notes: string,
-  ): DomainTypes.ShowcaseNode {
+  },
+  unseenEntry = function unseenEntry(notes: string): DomainTypes.ShowcaseNode {
     const node = entryNode();
 
     return {
@@ -394,6 +385,12 @@ describe("showcase catalog card placeholder notes", () => {
     };
   };
 
+describe("showcase catalog card face flip", () => {
+  registerFaceFlipSetupTests();
+  registerFaceFlipNavigationTests();
+});
+
+describe("showcase catalog card placeholder notes", () => {
   test("the library label reads the placeholder's notes in the shared block", () => {
     expect.hasAssertions();
 

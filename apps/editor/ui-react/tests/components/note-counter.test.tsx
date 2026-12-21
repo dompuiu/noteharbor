@@ -14,6 +14,17 @@ const ENTERED_POSITION = 7,
   },
   renderedValue = function renderedValue(container: HTMLElement) {
     return container.querySelector(".note-counter-value");
+  },
+  openEditable = async function openEditable(props = {}) {
+    const onJump = vi.fn(),
+      user = userEvent.setup();
+    renderCounter({ onJump, total: 20, ...props });
+
+    {
+      const field = screen.getByRole("textbox", { name: "Note position" });
+      await user.click(field);
+    }
+    return { onJump, user };
   };
 
 describe("note counter", () => {
@@ -114,18 +125,6 @@ describe("note counter", () => {
 });
 
 describe("note counter's editable number", () => {
-  const openEditable = async function openEditable(props = {}) {
-    const onJump = vi.fn(),
-      user = userEvent.setup();
-    renderCounter({ onJump, total: 20, ...props });
-
-    {
-      const field = screen.getByRole("textbox", { name: "Note position" });
-      await user.click(field);
-    }
-    return { onJump, user };
-  };
-
   test("enter jumps to the typed position", async () => {
     expect.hasAssertions();
 

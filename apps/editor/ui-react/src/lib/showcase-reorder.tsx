@@ -277,19 +277,6 @@ const { appendPositionFor } = showcaseTreeModule,
             return { nodeId, placement };
           });
         },
-        prepareDrawerRowDrag = function prepareDrawerRowDrag(
-          event: DragEvent<HTMLElement>,
-        ) {
-          event.stopPropagation();
-          event.preventDefault();
-          event.dataTransfer.dropEffect = "move";
-        },
-        stopDrawerEvent = function stopDrawerEvent(
-          event: DragEvent<HTMLElement>,
-        ) {
-          event.stopPropagation();
-          event.preventDefault();
-        },
         drawerRowDrop = function drawerRowDrop(
           event: DragEvent<HTMLElement>,
           childId: number,
@@ -363,29 +350,6 @@ const { appendPositionFor } = showcaseTreeModule,
           }
 
           dropOrder(targetId, placement);
-        },
-        // The canvas scrolls inside `.screen-body`, not in the window: the columns
-        // Are a viewport and the page never grows. Autoscroll therefore has to find
-        // The scrollable ancestor under the pointer instead of asking `window`.
-        scrollableAncestor = function scrollableAncestor(
-          element: HTMLElement | undefined,
-        ): HTMLElement | undefined {
-          let node: HTMLElement | undefined = element;
-
-          while (node && node !== document.body) {
-            const style = getComputedStyle(node);
-
-            if (
-              (style.overflowY === "auto" || style.overflowY === "scroll") &&
-              node.scrollHeight > node.clientHeight
-            ) {
-              return node;
-            }
-
-            node = node.parentElement ?? undefined;
-          }
-
-          return undefined;
         },
         // A drag near a scroller's edge nudges it so a destination above or below the
         // Viewport is reachable without letting go.
@@ -786,6 +750,40 @@ const { appendPositionFor } = showcaseTreeModule,
         springId,
       };
     }
+  },
+  prepareDrawerRowDrag = function prepareDrawerRowDrag(
+    event: DragEvent<HTMLElement>,
+  ) {
+    event.stopPropagation();
+    event.preventDefault();
+    event.dataTransfer.dropEffect = "move";
+  },
+  stopDrawerEvent = function stopDrawerEvent(event: DragEvent<HTMLElement>) {
+    event.stopPropagation();
+    event.preventDefault();
+  },
+  // The canvas scrolls inside `.screen-body`, not in the window: the columns
+  // Are a viewport and the page never grows. Autoscroll therefore has to find
+  // The scrollable ancestor under the pointer instead of asking `window`.
+  scrollableAncestor = function scrollableAncestor(
+    element: HTMLElement | undefined,
+  ): HTMLElement | undefined {
+    let node: HTMLElement | undefined = element;
+
+    while (node && node !== document.body) {
+      const style = getComputedStyle(node);
+
+      if (
+        (style.overflowY === "auto" || style.overflowY === "scroll") &&
+        node.scrollHeight > node.clientHeight
+      ) {
+        return node;
+      }
+
+      node = node.parentElement ?? undefined;
+    }
+
+    return undefined;
   };
 
 type ReorderPlacement = "before" | "after" | "into";

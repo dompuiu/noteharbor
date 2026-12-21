@@ -31,6 +31,18 @@ const {
       { length: to - from + 1 },
       (_, index) => `${prefix}${from + index}`,
     );
+  },
+  chip = function chip(
+    field: DomainTypes.FilterField,
+    value: string,
+    negated = false,
+  ): DomainTypes.FilterCondition {
+    return makeCondition(field, value, negated);
+  },
+  identities = function identities(
+    conditions: readonly DomainTypes.FilterCondition[],
+  ): string[] {
+    return conditions.map((condition) => conditionIdentity(condition));
   };
 
 describe("range expansion", () => {
@@ -152,19 +164,6 @@ describe("dedupe", () => {
 });
 
 describe("commit modes", () => {
-  const chip = function chip(
-      field: DomainTypes.FilterField,
-      value: string,
-      negated = false,
-    ): DomainTypes.FilterCondition {
-      return makeCondition(field, value, negated);
-    },
-    identities = function identities(
-      conditions: readonly DomainTypes.FilterCondition[],
-    ): string[] {
-      return conditions.map(conditionIdentity);
-    };
-
   test("replace clears every field's chips", () => {
     expect.hasAssertions();
 

@@ -347,7 +347,7 @@ const addThousandsSeparators = function addThousandsSeparators(
     predicate: (column: DomainTypes.TableColumn) => boolean,
     missing: string,
   ): DomainTypes.TableColumn {
-    const column = tableColumns.find(predicate);
+    const column = tableColumns.find((entry) => predicate(entry));
 
     if (!column) {
       throw new Error(missing);

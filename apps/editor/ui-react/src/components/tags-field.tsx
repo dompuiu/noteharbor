@@ -400,7 +400,7 @@ const { ariaControlsFor, highlightedClassName, optionRefFor } =
     value,
     vocabulary,
   }: TagsFieldSuggestionsOptions) {
-    const selectedKeys = new Set(value.map(tagKey));
+    const selectedKeys = new Set(value.map((tag) => tagKey(tag)));
     {
       const filtered = rankTagSuggestions({
           limit: maxSuggestions,
@@ -409,7 +409,7 @@ const { ariaControlsFor, highlightedClassName, optionRefFor } =
           vocabulary,
         }),
         trimmed = normalizeTag(input),
-        vocabularyKeys = new Set(vocabulary.map(tagKey)),
+        vocabularyKeys = new Set(vocabulary.map((tag) => tagKey(tag))),
         showCreate =
           Boolean(trimmed) &&
           !selectedKeys.has(trimmed.toLowerCase()) &&
@@ -875,7 +875,7 @@ const { ariaControlsFor, highlightedClassName, optionRefFor } =
   }: RankTagSuggestionsOptions): string[] {
     const normalizedQuery = normalizeTag(query).toLowerCase(),
       pool = vocabulary
-        .map(normalizeTag)
+        .map((tag) => normalizeTag(tag))
         .filter(Boolean)
         .filter((tag) => !selectedKeys.has(tag.toLowerCase())),
       matching = matchingTagSuggestions(pool, normalizedQuery);

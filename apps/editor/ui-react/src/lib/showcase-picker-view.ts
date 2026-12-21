@@ -91,6 +91,28 @@ const { filterNotesByConditions, noteOrderValue, sortNotesBySort } =
 
     return noteOrderValue(left) - noteOrderValue(right) || left.id - right.id;
   },
+  orderDefaultPickerNotes = function orderDefaultPickerNotes(
+    notes: DomainTypes.Note[],
+    sortDirection: DomainTypes.SortDirection,
+    ownedFirst: boolean,
+  ): DomainTypes.Note[] {
+    const ordered = [...notes];
+    ordered.sort(compareDefaultOrder);
+
+    if (sortDirection === "desc") {
+      ordered.reverse();
+    }
+
+    if (!ownedFirst) {
+      return ordered;
+    }
+
+    ordered.sort(
+      (left, right) =>
+        Number(Boolean(right.owned)) - Number(Boolean(left.owned)),
+    );
+    return ordered;
+  },
   // Choosing a field replaces the default order, so an explicit Date sort reads
   // As a date sort rather than "owned, then date". Owned-first belongs to the
   // Default order only; a chosen field takes over completely.
@@ -121,22 +143,7 @@ const { filterNotesByConditions, noteOrderValue, sortNotesBySort } =
       });
     }
 
-    {
-      const ordered = [...filtered].sort(compareDefaultOrder);
-
-      if (sortDirection === "desc") {
-        ordered.reverse();
-      }
-
-      if (!ownedFirst) {
-        return ordered;
-      }
-
-      return ordered.sort(
-        (left, right) =>
-          Number(Boolean(right.owned)) - Number(Boolean(left.owned)),
-      );
-    }
+    return orderDefaultPickerNotes(filtered, sortDirection, ownedFirst);
   },
   showcasePickerViewModule = {
     applyPickerView,

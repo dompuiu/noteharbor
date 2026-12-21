@@ -68,28 +68,7 @@ const { getNotes, getTags } = apiModule,
     ]);
 
     {
-      const captionCollectionFor = function captionCollectionFor(options: {
-          collections: DomainTypes.Collection[];
-          isCreateMode: boolean;
-          selectedCollectionId: number | undefined;
-          targetCollection: DomainTypes.Collection | undefined;
-        }): DomainTypes.Collection | undefined {
-          const {
-            collections,
-            isCreateMode,
-            selectedCollectionId,
-            targetCollection,
-          } = options;
-          if (isCreateMode) {
-            return targetCollection;
-          }
-          return (
-            collections.find(
-              (collection) => collection.id === selectedCollectionId,
-            ) ?? undefined
-          );
-        },
-        loadDestinationCollection =
+      const loadDestinationCollection =
           function loadDestinationCollection(options: {
             destinationRequestRef: { current: number };
             nextCollectionId: number;
@@ -159,48 +138,6 @@ const { getNotes, getTags } = apiModule,
                 // A missing suggestion list never blocks the save.
               });
           },
-        restoreSameCollectionPlacement =
-          function restoreSameCollectionPlacement(options: {
-            initialPositionMode: PositionMode;
-            isCreateMode: boolean;
-            setDestinationNotesError: (message: string) => void;
-            setDestinationNotesLoading: (loading: boolean) => void;
-            setDestinationNotesOverride: (
-              notes: DomainTypes.Note[] | undefined,
-            ) => void;
-          }): PositionMode {
-            const {
-              initialPositionMode,
-              isCreateMode,
-              setDestinationNotesError,
-              setDestinationNotesLoading,
-              setDestinationNotesOverride,
-            } = options;
-
-            setDestinationNotesOverride(undefined);
-            setDestinationNotesLoading(false);
-            setDestinationNotesError("");
-            if (isCreateMode) {
-              return initialPositionMode;
-            }
-            return "keep";
-          },
-        initialPlacementState = function initialPlacementState(
-          placementNoteId: number | string | undefined,
-          placementInitialPositionMode: PositionMode,
-          placementInitialPositionReferenceId: number | undefined,
-        ): {
-          positionMode: PositionMode;
-          positionReferenceId: number | undefined;
-        } {
-          if (placementNoteId) {
-            return { positionMode: "keep", positionReferenceId: undefined };
-          }
-          return {
-            positionMode: placementInitialPositionMode,
-            positionReferenceId: placementInitialPositionReferenceId,
-          };
-        },
         positionNeedsReference = needsPositionReference(positionMode),
         positionInvalid =
           positionNeedsReference && positionReferenceId == undefined,
@@ -312,6 +249,69 @@ const { getNotes, getTags } = apiModule,
         targetCollectionId,
       };
     }
+  },
+  captionCollectionFor = function captionCollectionFor(options: {
+    collections: DomainTypes.Collection[];
+    isCreateMode: boolean;
+    selectedCollectionId: number | undefined;
+    targetCollection: DomainTypes.Collection | undefined;
+  }): DomainTypes.Collection | undefined {
+    const {
+      collections,
+      isCreateMode,
+      selectedCollectionId,
+      targetCollection,
+    } = options;
+    if (isCreateMode) {
+      return targetCollection;
+    }
+    return (
+      collections.find(
+        (collection) => collection.id === selectedCollectionId,
+      ) ?? undefined
+    );
+  },
+  restoreSameCollectionPlacement =
+    function restoreSameCollectionPlacement(options: {
+      initialPositionMode: PositionMode;
+      isCreateMode: boolean;
+      setDestinationNotesError: (message: string) => void;
+      setDestinationNotesLoading: (loading: boolean) => void;
+      setDestinationNotesOverride: (
+        notes: DomainTypes.Note[] | undefined,
+      ) => void;
+    }): PositionMode {
+      const {
+        initialPositionMode,
+        isCreateMode,
+        setDestinationNotesError,
+        setDestinationNotesLoading,
+        setDestinationNotesOverride,
+      } = options;
+
+      setDestinationNotesOverride(undefined);
+      setDestinationNotesLoading(false);
+      setDestinationNotesError("");
+      if (isCreateMode) {
+        return initialPositionMode;
+      }
+      return "keep";
+    },
+  initialPlacementState = function initialPlacementState(
+    placementNoteId: number | string | undefined,
+    placementInitialPositionMode: PositionMode,
+    placementInitialPositionReferenceId: number | undefined,
+  ): {
+    positionMode: PositionMode;
+    positionReferenceId: number | undefined;
+  } {
+    if (placementNoteId) {
+      return { positionMode: "keep", positionReferenceId: undefined };
+    }
+    return {
+      positionMode: placementInitialPositionMode,
+      positionReferenceId: placementInitialPositionReferenceId,
+    };
   };
 
 export default useNotePlacement;

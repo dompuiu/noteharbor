@@ -30,11 +30,6 @@ const setup = function setup(overrides: Record<string, unknown> = {}) {
         updatePendingCollectionName: vi.fn(),
         ...overrides,
       },
-      wrapper = ({ children }: { children: ReactNode }) => (
-        <MemoryRouter initialEntries={["/catalog/collections/1/view"]}>
-          {children}
-        </MemoryRouter>
-      ),
       { result, unmount } = renderHook(
         () => ({
           editing: useCollectionEditing(options as never),
@@ -163,7 +158,12 @@ const setup = function setup(overrides: Record<string, unknown> = {}) {
 
     expect(failing.result.current.editing.nameError).toBe("Delete failed.");
     expect(failing.result.current.editing.deleting).toBe(false);
-  };
+  },
+  wrapper = ({ children }: { children: ReactNode }) => (
+    <MemoryRouter initialEntries={["/catalog/collections/1/view"]}>
+      {children}
+    </MemoryRouter>
+  );
 
 type EditingSetup = ReturnType<typeof setup>;
 type EditingResult = EditingSetup["result"];

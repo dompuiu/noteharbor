@@ -43,20 +43,146 @@ vi.mock("../../src/lib/use-virtualizer", () => ({
 }));
 
 const {
-  ROW_HEIGHT,
-  THIRD_NOTE_ID,
-  FIRST_TARGET_NOTE_ID,
-  SECOND_TARGET_NOTE_ID,
-  TRAILING_MENU_ITEM_COUNT,
-  MOVE_TO_SEPARATOR_DISTANCE,
-} = vi.hoisted(() => ({
-  FIRST_TARGET_NOTE_ID: 10,
-  MOVE_TO_SEPARATOR_DISTANCE: 3,
-  ROW_HEIGHT: 43,
-  SECOND_TARGET_NOTE_ID: 11,
-  THIRD_NOTE_ID: 3,
-  TRAILING_MENU_ITEM_COUNT: 4,
-}));
+    ROW_HEIGHT,
+    THIRD_NOTE_ID,
+    FIRST_TARGET_NOTE_ID,
+    SECOND_TARGET_NOTE_ID,
+    TRAILING_MENU_ITEM_COUNT,
+    MOVE_TO_SEPARATOR_DISTANCE,
+  } = vi.hoisted(() => ({
+    FIRST_TARGET_NOTE_ID: 10,
+    MOVE_TO_SEPARATOR_DISTANCE: 3,
+    ROW_HEIGHT: 43,
+    SECOND_TARGET_NOTE_ID: 11,
+    THIRD_NOTE_ID: 3,
+    TRAILING_MENU_ITEM_COUNT: 4,
+  })),
+  noteById = function noteById(
+    notes: DomainTypes.Note[],
+    id: number,
+  ): DomainTypes.Note {
+    const found = notes.find((entry) => entry.id === id);
+    if (!found) {
+      throw new Error(`missing note ${id}`);
+    }
+
+    return found;
+  },
+  requireElement = function requireElement<T extends Element>(
+    element: T | null | undefined,
+    label: string,
+  ): T {
+    if (element == undefined) {
+      throw new Error(`missing ${label}`);
+    }
+
+    return element;
+  },
+  storedState = function storedState(key: string): string {
+    const value = localStorage.getItem(key);
+    if (value == undefined) {
+      throw new Error(`missing stored state ${key}`);
+    }
+
+    return value;
+  },
+  LocationProbe = function LocationProbe() {
+    const location = useLocation();
+    return (
+      <div data-testid="route">
+        {location.pathname}
+        {location.search}
+        {location.hash}
+      </div>
+    );
+  },
+  currentRoute = function currentRoute() {
+    return screen.getByTestId("route").textContent;
+  },
+  openRowMenu = async function openRowMenu(
+    user: UserEvent,
+    denomination: string,
+  ) {
+    await screen.findByText(denomination);
+    await user.click(
+      screen.getByRole("button", { name: `Actions for ${denomination}` }),
+    );
+    return screen.findByRole("menu", { name: `Actions for ${denomination}` });
+  },
+  openBulkMove = async function openBulkMove(user: UserEvent) {
+    await screen.findByText("AAAA");
+    await user.click(screen.getByRole("checkbox", { name: "Select AAAA" }));
+    await user.click(screen.getByRole("button", { name: "Move to…" }));
+    return screen.findByRole("dialog", { name: "Move note" });
+  },
+  selectNote = async function selectNote(
+    user: UserEvent,
+    denomination: string,
+  ) {
+    await screen.findByText(denomination);
+    await user.click(
+      screen.getByRole("checkbox", { name: `Select ${denomination}` }),
+    );
+  },
+  expectSingleCollectionBulkBar =
+    function expectSingleCollectionBulkBar(): void {
+      const singleBar = screen.getByRole("region", {
+        name: "Selection actions",
+      });
+
+      expect(
+        within(singleBar).queryByRole("button", { name: "Move to…" }),
+      ).not.toBeInTheDocument();
+      expect(
+        within(singleBar).getByRole("button", { name: "Delete" }),
+      ).toBeInTheDocument();
+    },
+  selectNotesForMove = async function selectNotesForMove(
+    user: UserEvent,
+    denominations: string[],
+  ): Promise<void> {
+    await screen.findByText("AAAA");
+    for (const denomination of denominations) {
+      await user.click(
+        screen.getByRole("checkbox", { name: `Select ${denomination}` }),
+      );
+    }
+    await user.click(screen.getByRole("button", { name: "Move to…" }));
+  },
+  expectBulkMoveDefaults = function expectBulkMoveDefaults(
+    dialog: HTMLElement,
+  ): void {
+    expect(
+      within(dialog).getByRole("combobox", { name: "Collection" }),
+    ).toHaveValue("Other");
+    expect(
+      within(dialog).getByRole("combobox", {
+        name: "Position in collection",
+      }),
+    ).toHaveValue("End of collection");
+  },
+  expectMoveDisabledWithoutReference =
+    function expectMoveDisabledWithoutReference(dialog: HTMLElement): void {
+      expect(
+        within(dialog).getByRole("button", { name: "Move" }),
+      ).toBeDisabled();
+      expect(
+        within(dialog).getByText(
+          "Select a reference note from the list below.",
+        ),
+      ).toBeInTheDocument();
+    },
+  moveWithoutRedirect = async function moveWithoutRedirect(
+    user: UserEvent,
+    dialog: HTMLElement,
+  ): Promise<void> {
+    await user.click(
+      within(dialog).getByRole("checkbox", {
+        name: "Show Other after moving",
+      }),
+    );
+    await user.click(within(dialog).getByRole("button", { name: "Move" }));
+  };
 
 {
   const { makeCollection, makeNote } = fixturesModule,
@@ -113,45 +239,6 @@ const {
         id,
       });
     },
-    noteById = function noteById(
-      notes: DomainTypes.Note[],
-      id: number,
-    ): DomainTypes.Note {
-      const found = notes.find((entry) => entry.id === id);
-      if (!found) {
-        throw new Error(`missing note ${id}`);
-      }
-
-      return found;
-    },
-    requireElement = function requireElement<T extends Element>(
-      element: T | null | undefined,
-      label: string,
-    ): T {
-      if (element == undefined) {
-        throw new Error(`missing ${label}`);
-      }
-
-      return element;
-    },
-    storedState = function storedState(key: string): string {
-      const value = localStorage.getItem(key);
-      if (value == undefined) {
-        throw new Error(`missing stored state ${key}`);
-      }
-
-      return value;
-    },
-    LocationProbe = function LocationProbe() {
-      const location = useLocation();
-      return (
-        <div data-testid="route">
-          {location.pathname}
-          {location.search}
-          {location.hash}
-        </div>
-      );
-    },
     renderTable = function renderTable({
       collectionList = collections,
     }: { collectionList?: typeof collections } = {}) {
@@ -166,34 +253,6 @@ const {
             loadingCollections={false}
           />
         </MemoryRouter>,
-      );
-    },
-    currentRoute = function currentRoute() {
-      return screen.getByTestId("route").textContent;
-    },
-    openRowMenu = async function openRowMenu(
-      user: UserEvent,
-      denomination: string,
-    ) {
-      await screen.findByText(denomination);
-      await user.click(
-        screen.getByRole("button", { name: `Actions for ${denomination}` }),
-      );
-      return screen.findByRole("menu", { name: `Actions for ${denomination}` });
-    },
-    openBulkMove = async function openBulkMove(user: UserEvent) {
-      await screen.findByText("AAAA");
-      await user.click(screen.getByRole("checkbox", { name: "Select AAAA" }));
-      await user.click(screen.getByRole("button", { name: "Move to…" }));
-      return screen.findByRole("dialog", { name: "Move note" });
-    },
-    selectNote = async function selectNote(
-      user: UserEvent,
-      denomination: string,
-    ) {
-      await screen.findByText(denomination);
-      await user.click(
-        screen.getByRole("checkbox", { name: `Select ${denomination}` }),
       );
     },
     expectBulkBarWithMoveAction = async function expectBulkBarWithMoveAction(
@@ -222,19 +281,6 @@ const {
       }
       unmount();
     },
-    expectSingleCollectionBulkBar =
-      function expectSingleCollectionBulkBar(): void {
-        const singleBar = screen.getByRole("region", {
-          name: "Selection actions",
-        });
-
-        expect(
-          within(singleBar).queryByRole("button", { name: "Move to…" }),
-        ).not.toBeInTheDocument();
-        expect(
-          within(singleBar).getByRole("button", { name: "Delete" }),
-        ).toBeInTheDocument();
-      },
     expectRowMenuMovePlacement = function expectRowMenuMovePlacement(
       menu: HTMLElement,
     ): void {
@@ -271,30 +317,6 @@ const {
         within(singleMenu).getByRole("menuitem", { name: "Delete" }),
       ).toBeInTheDocument();
     },
-    selectNotesForMove = async function selectNotesForMove(
-      user: UserEvent,
-      denominations: string[],
-    ): Promise<void> {
-      await screen.findByText("AAAA");
-      for (const denomination of denominations) {
-        await user.click(
-          screen.getByRole("checkbox", { name: `Select ${denomination}` }),
-        );
-      }
-      await user.click(screen.getByRole("button", { name: "Move to…" }));
-    },
-    expectBulkMoveDefaults = function expectBulkMoveDefaults(
-      dialog: HTMLElement,
-    ): void {
-      expect(
-        within(dialog).getByRole("combobox", { name: "Collection" }),
-      ).toHaveValue("Other");
-      expect(
-        within(dialog).getByRole("combobox", {
-          name: "Position in collection",
-        }),
-      ).toHaveValue("End of collection");
-    },
     chooseBeforePosition = async function chooseBeforePosition(
       user: UserEvent,
     ): Promise<void> {
@@ -314,17 +336,6 @@ const {
         requireElement(picker.closest("button"), "note picker button"),
       );
     },
-    expectMoveDisabledWithoutReference =
-      function expectMoveDisabledWithoutReference(dialog: HTMLElement): void {
-        expect(
-          within(dialog).getByRole("button", { name: "Move" }),
-        ).toBeDisabled();
-        expect(
-          within(dialog).getByText(
-            "Select a reference note from the list below.",
-          ),
-        ).toBeInTheDocument();
-      },
     expectStayedOnTableWithSelectionCleared =
       function expectStayedOnTableWithSelectionCleared(): void {
         expect(moveNotes).not.toHaveBeenCalled();
@@ -334,18 +345,7 @@ const {
         expect(
           screen.queryByRole("region", { name: "Selection actions" }),
         ).not.toBeInTheDocument();
-      },
-    moveWithoutRedirect = async function moveWithoutRedirect(
-      user: UserEvent,
-      dialog: HTMLElement,
-    ): Promise<void> {
-      await user.click(
-        within(dialog).getByRole("checkbox", {
-          name: "Show Other after moving",
-        }),
-      );
-      await user.click(within(dialog).getByRole("button", { name: "Move" }));
-    };
+      };
 
   let notesDb: DomainTypes.Note[], targetNotes: DomainTypes.Note[];
 

@@ -259,23 +259,22 @@ const { gradeTier, noteField } = tableColumnsModule,
           </td>
         );
       },
+      handleSelectionCellClick = function handleSelectionCellClick(
+        event: ReactMouseEvent<HTMLTableCellElement>,
+      ) {
+        event.stopPropagation();
+
+        if (event.target === event.currentTarget) {
+          handlers.onToggleSelection(note.id);
+        }
+      },
       renderSelectionCell = function renderSelectionCell(
         column: DomainTypes.TableColumn,
       ) {
         // The 44px cell toggles its row's selection; a pointer on the box itself
         // Lands on the input's own change. See the stylesheet for the geometry.
-        const handleClick = function handleClick(
-          event: ReactMouseEvent<HTMLTableCellElement>,
-        ) {
-          event.stopPropagation();
-
-          if (event.target === event.currentTarget) {
-            handlers.onToggleSelection(note.id);
-          }
-        };
-
         return (
-          <td onClick={handleClick} {...cellAttributes(column)}>
+          <td onClick={handleSelectionCellClick} {...cellAttributes(column)}>
             <input
               aria-label={`Select ${noteLabel}`}
               checked={isSelected}

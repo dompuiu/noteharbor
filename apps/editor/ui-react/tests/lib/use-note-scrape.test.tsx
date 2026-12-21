@@ -7,23 +7,14 @@ import useNoteScrape from "../../src/lib/use-note-scrape";
 
 const { state, api, SCRAPE_TOAST_MS, BROWSER_READY_TIMEOUT_PAST_MS } =
   vi.hoisted(() => {
-    const __hoisted1 = function __hoisted1() {
-        return {
-          bridge: undefined as Record<string, unknown> | undefined,
-          desktop: false,
-        };
+    const state = {
+        bridge: undefined as Record<string, unknown> | undefined,
+        desktop: false,
       },
-      __hoisted2 = function __hoisted2() {
-        return {
-          scrapePreview: vi.fn(),
-        };
-      },
-      __hoisted3 = function __hoisted3() {
-        const SCRAPE_TOAST_MS = 4000,
-          BROWSER_READY_TIMEOUT_PAST_MS = 31_000;
-        return { BROWSER_READY_TIMEOUT_PAST_MS, SCRAPE_TOAST_MS };
-      };
-    return { api: __hoisted2(), state: __hoisted1(), ...__hoisted3() };
+      api = { scrapePreview: vi.fn() },
+      SCRAPE_TOAST_MS = 4000,
+      BROWSER_READY_TIMEOUT_PAST_MS = 31_000;
+    return { BROWSER_READY_TIMEOUT_PAST_MS, SCRAPE_TOAST_MS, api, state };
   });
 
 vi.mock("../../src/lib/app-mode", () => ({

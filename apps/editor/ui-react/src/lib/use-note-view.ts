@@ -44,7 +44,7 @@ const {
     const isGone = (note: DomainTypes.Note) =>
       removedIds.has(note.id) && !liveNoteIds.has(note.id);
 
-    if (notes.some(isGone)) {
+    if (notes.some((note) => isGone(note))) {
       return notes.filter((note) => !isGone(note));
     }
     return notes;

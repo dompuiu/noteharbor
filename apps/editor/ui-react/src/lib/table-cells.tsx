@@ -166,7 +166,7 @@ const highlightPatternCacheLimit = 200,
 
     {
       const pattern = new RegExp(
-        `(${needles.map(escapeRegExp).join("|")})`,
+        `(${needles.map((needle) => escapeRegExp(needle)).join("|")})`,
         "gi",
       );
 
@@ -222,9 +222,8 @@ const highlightPatternCacheLimit = 200,
   compileHighlightTerms = function compileHighlightTerms(
     terms: readonly string[] | undefined,
   ): RegExp | undefined {
-    const needles = [
-      ...new Set((terms ?? []).filter(Boolean).map(String)),
-    ].sort((left, right) => right.length - left.length);
+    const needles = [...new Set((terms ?? []).filter(Boolean).map(String))];
+    needles.sort((left, right) => right.length - left.length);
 
     if (needles.length === 0) {
       return undefined;

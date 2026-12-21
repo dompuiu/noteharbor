@@ -366,7 +366,8 @@ const {
     noteList: DomainTypes.Note[],
     direction: DomainTypes.SortDirection,
   ): DomainTypes.Note[] {
-    return [...noteList].sort((left, right) => {
+    const sortedNotes = [...noteList];
+    sortedNotes.sort((left, right) => {
       const leftOrder = collectionSortOrder(left),
         rightOrder = collectionSortOrder(right);
 
@@ -379,6 +380,7 @@ const {
 
       return noteOrderValue(left) - noteOrderValue(right) || left.id - right.id;
     });
+    return sortedNotes;
   },
   stripConditionNegation = function stripConditionNegation(rawValue: string): {
     negated: boolean;
@@ -702,7 +704,10 @@ const {
       for (const list of groups.values()) {
         const positives = list.filter((condition) => !condition.negated);
 
-        if (positives.length > 0 && !positives.some(matches)) {
+        if (
+          positives.length > 0 &&
+          positives.every((condition) => !matches(condition))
+        ) {
           return false;
         }
 
@@ -740,9 +745,11 @@ const {
       sortDirection = resolveSortDirection(direction);
 
     if (sortKey === defaultSortKey) {
-      return [...noteList].sort((left, right) =>
+      const sortedNotes = [...noteList];
+      sortedNotes.sort((left, right) =>
         compareDefaultSort(left, right, sortDirection),
       );
+      return sortedNotes;
     }
 
     {

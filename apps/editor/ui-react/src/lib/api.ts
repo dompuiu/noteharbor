@@ -137,7 +137,7 @@ const HTTP_OK = 200,
     payload: ApiTypes.NoteInput,
   ): RequestInit {
     const shouldUseFormData =
-      Object.values(payload).some(isFileValue) ||
+      Object.values(payload).some((value) => isFileValue(value)) ||
       Object.keys(payload).some((key) => key.endsWith("_url"));
 
     if (!shouldUseFormData) {
@@ -261,7 +261,7 @@ const HTTP_OK = 200,
     }
 
     if (Array.isArray(value)) {
-      return value.map(normalizeWireValue);
+      return value.map((entry) => normalizeWireValue(entry));
     }
 
     if (typeof value === "object") {
@@ -742,7 +742,7 @@ const HTTP_OK = 200,
     try {
       const parsed: unknown = JSON.parse(decodeURIComponent(omittedHeader));
       if (Array.isArray(parsed)) {
-        return parsed.map(textValue);
+        return parsed.map((entry) => textValue(entry));
       }
       return [];
     } catch {

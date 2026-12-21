@@ -19,7 +19,11 @@ const collectTagNames = function collectTagNames(
     });
   });
 
-  return [...seen.values()].sort((left, right) => left.localeCompare(right));
+  {
+    const names = [...seen.values()];
+    names.sort((left, right) => left.localeCompare(right));
+    return names;
+  }
 };
 
 export default collectTagNames;

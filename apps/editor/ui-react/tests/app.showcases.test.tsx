@@ -141,6 +141,17 @@ const { CATALOG_ROUTES, SHOWCASE_ROUTES } = routesModule,
     vi.mocked(createShowcase).mockResolvedValue({
       showcase: makeShowcase({ id: CREATED_SHOWCASE_ID, name: "Showcase" }),
     });
+  },
+  openDeleteConfirmation = async function openDeleteConfirmation(
+    user: ReturnType<typeof userEvent.setup>,
+  ) {
+    await user.click(
+      await screen.findByRole("button", { name: "Showcase actions" }),
+    );
+    await user.click(
+      await screen.findByRole("menuitem", { name: "Delete showcase…" }),
+    );
+    return screen.findByRole("dialog");
   };
 
 describe("showcases sidebar section", () => {
@@ -376,18 +387,6 @@ describe("renaming a showcase", () => {
 });
 
 describe("deleting a showcase", () => {
-  const openDeleteConfirmation = async function openDeleteConfirmation(
-    user: ReturnType<typeof userEvent.setup>,
-  ) {
-    await user.click(
-      await screen.findByRole("button", { name: "Showcase actions" }),
-    );
-    await user.click(
-      await screen.findByRole("menuitem", { name: "Delete showcase…" }),
-    );
-    return screen.findByRole("dialog");
-  };
-
   test("confirms, deletes, and opens the next showcase in order", async () => {
     expect.hasAssertions();
 

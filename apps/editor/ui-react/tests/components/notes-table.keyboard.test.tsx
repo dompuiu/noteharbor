@@ -26,13 +26,300 @@ vi.mock("../../src/lib/api", () => ({
 }));
 
 const { ROW_HEIGHT, THIRD_NOTE_ID, virtualWindow } = vi.hoisted(() => ({
-  ROW_HEIGHT: 43,
-  THIRD_NOTE_ID: 3,
-  virtualWindow: {
-    end: Number.POSITIVE_INFINITY,
-    start: 0,
+    ROW_HEIGHT: 43,
+    THIRD_NOTE_ID: 3,
+    virtualWindow: {
+      end: Number.POSITIVE_INFINITY,
+      start: 0,
+    },
+  })),
+  LocationProbe = function LocationProbe() {
+    const location = useLocation();
+    return <output data-testid="route-hash">{location.hash}</output>;
   },
-}));
+  currentHash = function currentHash() {
+    return screen.getByTestId("route-hash").textContent;
+  },
+  requireElement = function requireElement<T extends Element>(
+    element: T | null | undefined,
+    label: string,
+  ): T {
+    if (element == undefined) {
+      throw new Error(`missing ${label}`);
+    }
+
+    return element;
+  },
+  closestRow = function closestRow(element: Element): HTMLTableRowElement {
+    const row = element.closest("tr");
+    if (!(row instanceof HTMLTableRowElement)) {
+      throw new TypeError("missing table row");
+    }
+
+    return row;
+  },
+  noteIn = function noteIn(
+    notes: DomainTypes.Note[],
+    id: number,
+  ): DomainTypes.Note {
+    const found = notes.find((item) => item.id === id);
+    if (!found) {
+      throw new Error(`missing note ${id}`);
+    }
+
+    return found;
+  },
+  focusElementInAct = async function focusElementInAct(
+    element: HTMLElement,
+  ): Promise<void> {
+    await act(async () => {
+      element.focus();
+    });
+  },
+  checkboxFor = function checkboxFor(denomination: string): HTMLInputElement {
+    return screen.getByRole("checkbox", { name: `Select ${denomination}` });
+  },
+  rowCheckbox = function rowCheckbox(): HTMLInputElement {
+    return screen.getByRole("checkbox", { name: /select ZZTEST/i });
+  },
+  actionsButtonFor = function actionsButtonFor(
+    denomination: string,
+  ): HTMLElement {
+    return screen.getByRole("button", {
+      name: `Actions for ${denomination}`,
+    });
+  },
+  selectionBarRegion = function selectionBarRegion(): HTMLElement | null {
+    return screen.queryByRole("region", { name: "Selection actions" });
+  },
+  findSelectionBar = async function findSelectionBar(): Promise<HTMLElement> {
+    return screen.findByRole("region", { name: "Selection actions" });
+  },
+  barControl = function barControl(
+    bar: HTMLElement,
+    name: string,
+  ): HTMLElement {
+    return within(bar).getByRole("button", { name });
+  },
+  clickRowCheckbox = async function clickRowCheckbox(
+    user: UserEvent,
+    denomination: string,
+  ): Promise<void> {
+    await user.click(
+      await screen.findByRole("checkbox", {
+        name: `Select ${denomination}`,
+      }),
+    );
+  },
+  clickRowCheckboxes = async function clickRowCheckboxes(
+    user: UserEvent,
+    denominations: string[],
+  ): Promise<void> {
+    for (const denomination of denominations) {
+      await user.click(
+        await screen.findByRole("checkbox", {
+          name: `Select ${denomination}`,
+        }),
+      );
+    }
+  },
+  pressKeys = async function pressKeys(
+    user: UserEvent,
+    keys: string[],
+  ): Promise<void> {
+    for (const key of keys) {
+      await user.keyboard(key);
+    }
+  },
+  expectFocusState = function expectFocusState(
+    focusedRow: HTMLElement,
+    unfocusedRow: HTMLElement,
+  ): void {
+    expect(unfocusedRow).not.toHaveFocus();
+    expect(focusedRow).toHaveFocus();
+  },
+  tabToControl = async function tabToControl(
+    user: UserEvent,
+    control: HTMLElement,
+  ): Promise<void> {
+    await user.tab();
+
+    expect(control).toHaveFocus();
+  },
+  pressMouseOnRow = async function pressMouseOnRow(
+    row: HTMLTableRowElement,
+  ): Promise<void> {
+    await act(async () => {
+      row.dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
+      row.focus();
+    });
+  },
+  closeSlideshow = async function closeSlideshow(
+    user: UserEvent,
+  ): Promise<void> {
+    const closeButton = await screen.findByRole("button", {
+      name: /close slideshow/i,
+    });
+    await user.click(closeButton);
+  },
+  appendOutsideButton = function appendOutsideButton(): HTMLButtonElement {
+    const outside = document.createElement("button");
+    outside.textContent = "Outside";
+    document.body.append(outside);
+    return outside;
+  },
+  installScrollSpy = function installScrollSpy(slideScreen: HTMLElement) {
+    Object.defineProperties(slideScreen, {
+      clientHeight: {
+        configurable: true,
+        value: 600,
+      },
+      scrollHeight: {
+        configurable: true,
+        value: 1000,
+      },
+    });
+    const scrollBy = vi.fn();
+    slideScreen.scrollBy = scrollBy;
+    return scrollBy;
+  },
+  verifySlideshowScrollKeys = async function verifySlideshowScrollKeys(
+    user: UserEvent,
+    scrollBy: ReturnType<typeof vi.fn>,
+  ): Promise<void> {
+    await user.keyboard("j");
+
+    expect(scrollBy).toHaveBeenLastCalledWith({ top: 80 });
+
+    await user.keyboard("k");
+
+    expect(scrollBy).toHaveBeenLastCalledWith({ top: -80 });
+
+    scrollBy.mockClear();
+    await user.keyboard("{Shift>}{ArrowDown}{/Shift}");
+    await user.keyboard("{Shift>}{ArrowUp}{/Shift}");
+
+    expect(scrollBy).not.toHaveBeenCalled();
+  },
+  stubImageDecodeForTest = function stubImageDecodeForTest(): void {
+    const restoreDecode = stubImageDecode();
+    onTestFinished(restoreDecode);
+  },
+  panImageWithKeys = async function panImageWithKeys(
+    user: UserEvent,
+    image: HTMLImageElement,
+    steps: [string, string][],
+  ): Promise<void> {
+    for (const [key, transform] of steps) {
+      await user.keyboard(key);
+
+      expect(image.style.transform).toBe(transform);
+    }
+  },
+  focusControlAndPressEscape = async function focusControlAndPressEscape(
+    user: UserEvent,
+    control: HTMLElement,
+  ): Promise<void> {
+    control.focus();
+    await user.keyboard("{Escape}");
+  },
+  clickHeadingAndExpectBodyFocus =
+    async function clickHeadingAndExpectBodyFocus(
+      user: UserEvent,
+      name: string,
+    ): Promise<void> {
+      await user.click(screen.getByRole("heading", { name }));
+
+      expect(document.body).toHaveFocus();
+    },
+  openRowActionsMenu = async function openRowActionsMenu(
+    user: UserEvent,
+    actionsButton: HTMLElement,
+    menuName: string,
+  ): Promise<void> {
+    actionsButton.focus();
+    await user.keyboard("{Enter}");
+
+    await expect(
+      screen.findByRole("menu", { name: menuName }),
+    ).resolves.toBeInTheDocument();
+  },
+  deleteDialogFromActions = async function deleteDialogFromActions(
+    user: UserEvent,
+  ): Promise<void> {
+    await user.keyboard("{Enter}");
+    const deleteItem = await screen.findByRole("menuitem", {
+      name: "Delete",
+    });
+    deleteItem.focus();
+
+    expect(deleteItem).toHaveFocus();
+
+    await user.keyboard("{Enter}");
+    {
+      const dialog = await screen.findByRole("dialog");
+
+      expect(
+        within(dialog).getByRole("heading", { name: "Delete ZZTEST?" }),
+      ).toBeInTheDocument();
+
+      await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    }
+  },
+  openNestedImagePopover = async function openNestedImagePopover(
+    user: UserEvent,
+    room: HTMLElement,
+    thumbnail: HTMLElement,
+  ): Promise<void> {
+    await user.click(thumbnail);
+    const popover = await within(room).findByRole("dialog", {
+      name: "AAAA",
+    });
+
+    expect(popover).toHaveAttribute("aria-modal", "true");
+
+    await waitFor(() => {
+      expect(popover).toHaveFocus();
+    });
+  },
+  focusRowCheckbox = async function focusRowCheckbox() {
+    const checkbox = await screen.findByRole("checkbox", {
+      name: /select BBBB/i,
+    });
+    checkbox.focus();
+
+    expect(checkbox).toHaveFocus();
+
+    return checkbox;
+  },
+  slideshowHeading = function slideshowHeading() {
+    const slideshow = requireElement(
+      document.querySelector<HTMLElement>(".slideshow-screen"),
+      "slideshow screen",
+    );
+    return within(slideshow).getByRole("heading", { level: 1 });
+  },
+  openImagePreview = async function openImagePreview(
+    user: UserEvent,
+  ): Promise<void> {
+    await user.keyboard("{Enter}");
+    await waitFor(() => {
+      expect(currentHash()).toContain("slideshow/1/preview/front");
+    });
+  },
+  expectPreviewPage = function expectPreviewPage(
+    heading: string,
+    position: string,
+  ): void {
+    expect(
+      screen.getByRole("heading", { level: 2, name: heading }),
+    ).toBeInTheDocument();
+    expect(
+      screen
+        .getByRole("spinbutton", { name: "Image position" })
+        .closest(".note-counter-value"),
+    ).toHaveTextContent(position);
+  };
 
 vi.mock("../../src/lib/use-virtualizer", () => ({
   default: ({ count }: { count: number }) => ({
@@ -63,10 +350,6 @@ vi.mock("../../src/lib/use-virtualizer", () => ({
 
   const { makeCollection, makeImage, makeNote } = fixturesModule,
     { getNotes, reorderNotes } = apiModule,
-    LocationProbe = function LocationProbe() {
-      const location = useLocation();
-      return <output data-testid="route-hash">{location.hash}</output>;
-    },
     tableTree = function tableTree() {
       return (
         <MemoryRouter>
@@ -83,27 +366,6 @@ vi.mock("../../src/lib/use-virtualizer", () => ({
     },
     renderTable = function renderTable() {
       return render(tableTree());
-    },
-    currentHash = function currentHash() {
-      return screen.getByTestId("route-hash").textContent;
-    },
-    requireElement = function requireElement<T extends Element>(
-      element: T | null | undefined,
-      label: string,
-    ): T {
-      if (element == undefined) {
-        throw new Error(`missing ${label}`);
-      }
-
-      return element;
-    },
-    closestRow = function closestRow(element: Element): HTMLTableRowElement {
-      const row = element.closest("tr");
-      if (!(row instanceof HTMLTableRowElement)) {
-        throw new TypeError("missing table row");
-      }
-
-      return row;
     },
     findRow = async function findRow(): Promise<HTMLTableRowElement> {
       const denomination = await screen.findByText("ZZTEST");
@@ -122,53 +384,10 @@ vi.mock("../../src/lib/use-virtualizer", () => ({
         url: `https://example.test/note/${id}`,
       });
     },
-    noteIn = function noteIn(
-      notes: DomainTypes.Note[],
-      id: number,
-    ): DomainTypes.Note {
-      const found = notes.find((item) => item.id === id);
-      if (!found) {
-        throw new Error(`missing note ${id}`);
-      }
-
-      return found;
-    },
     rowWithText = async function rowWithText(
       text: string,
     ): Promise<HTMLTableRowElement> {
       return closestRow(await screen.findByText(text));
-    },
-    focusElementInAct = async function focusElementInAct(
-      element: HTMLElement,
-    ): Promise<void> {
-      await act(async () => {
-        element.focus();
-      });
-    },
-    checkboxFor = function checkboxFor(denomination: string): HTMLInputElement {
-      return screen.getByRole("checkbox", { name: `Select ${denomination}` });
-    },
-    rowCheckbox = function rowCheckbox(): HTMLInputElement {
-      return screen.getByRole("checkbox", { name: /select ZZTEST/i });
-    },
-    actionsButtonFor = function actionsButtonFor(
-      denomination: string,
-    ): HTMLElement {
-      return screen.getByRole("button", {
-        name: `Actions for ${denomination}`,
-      });
-    },
-    selectionBarRegion = function selectionBarRegion(): HTMLElement | null {
-      return screen.queryByRole("region", { name: "Selection actions" });
-    },
-    findSelectionBar = async function findSelectionBar(): Promise<HTMLElement> {
-      return screen.findByRole("region", { name: "Selection actions" });
-    },
-    barControl = function barControl(
-      bar: HTMLElement,
-      name: string,
-    ): HTMLElement {
-      return within(bar).getByRole("button", { name });
     },
     getSelectionBarControls =
       async function getSelectionBarControls(): Promise<{
@@ -188,28 +407,6 @@ vi.mock("../../src/lib/use-virtualizer", () => ({
           tagsButton: barControl(bar, "Tags…"),
         };
       },
-    clickRowCheckbox = async function clickRowCheckbox(
-      user: UserEvent,
-      denomination: string,
-    ): Promise<void> {
-      await user.click(
-        await screen.findByRole("checkbox", {
-          name: `Select ${denomination}`,
-        }),
-      );
-    },
-    clickRowCheckboxes = async function clickRowCheckboxes(
-      user: UserEvent,
-      denominations: string[],
-    ): Promise<void> {
-      for (const denomination of denominations) {
-        await user.click(
-          await screen.findByRole("checkbox", {
-            name: `Select ${denomination}`,
-          }),
-        );
-      }
-    },
     clickCheckboxAndLoadBar = async function clickCheckboxAndLoadBar(
       user: UserEvent,
       denomination: string,
@@ -230,14 +427,6 @@ vi.mock("../../src/lib/use-virtualizer", () => ({
       }
       const view = renderTable();
       return { user: userEvent.setup(), view };
-    },
-    pressKeys = async function pressKeys(
-      user: UserEvent,
-      keys: string[],
-    ): Promise<void> {
-      for (const key of keys) {
-        await user.keyboard(key);
-      }
     },
     pressAndExpectHash = async function pressAndExpectHash(
       user: UserEvent,
@@ -277,21 +466,6 @@ vi.mock("../../src/lib/use-virtualizer", () => ({
       await waitFor(() => {
         expect(row).toHaveFocus();
       });
-    },
-    expectFocusState = function expectFocusState(
-      focusedRow: HTMLElement,
-      unfocusedRow: HTMLElement,
-    ): void {
-      expect(unfocusedRow).not.toHaveFocus();
-      expect(focusedRow).toHaveFocus();
-    },
-    tabToControl = async function tabToControl(
-      user: UserEvent,
-      control: HTMLElement,
-    ): Promise<void> {
-      await user.tab();
-
-      expect(control).toHaveFocus();
     },
     tabThroughRemainingBarControls =
       async function tabThroughRemainingBarControls(
@@ -336,22 +510,6 @@ vi.mock("../../src/lib/use-virtualizer", () => ({
         await clickRowCheckboxes(user, denominations);
         await tabToSelectionBarButton(user, buttonName);
       },
-    pressMouseOnRow = async function pressMouseOnRow(
-      row: HTMLTableRowElement,
-    ): Promise<void> {
-      await act(async () => {
-        row.dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
-        row.focus();
-      });
-    },
-    closeSlideshow = async function closeSlideshow(
-      user: UserEvent,
-    ): Promise<void> {
-      const closeButton = await screen.findByRole("button", {
-        name: /close slideshow/i,
-      });
-      await user.click(closeButton);
-    },
     scrollVirtualWindow = function scrollVirtualWindow(
       rerender: ReturnType<typeof renderTable>["rerender"],
       start: number,
@@ -397,12 +555,6 @@ vi.mock("../../src/lib/use-virtualizer", () => ({
         sidebar,
       };
     },
-    appendOutsideButton = function appendOutsideButton(): HTMLButtonElement {
-      const outside = document.createElement("button");
-      outside.textContent = "Outside";
-      document.body.append(outside);
-      return outside;
-    },
     verifySidebarFocusKeepsHighlight =
       async function verifySidebarFocusKeepsHighlight(
         row: HTMLTableRowElement,
@@ -445,43 +597,6 @@ vi.mock("../../src/lib/use-virtualizer", () => ({
     ): Promise<void> {
       await pressAndExpectHash(user, "l", "slideshow/2");
       await pressAndExpectHash(user, "h", "slideshow/1");
-    },
-    installScrollSpy = function installScrollSpy(slideScreen: HTMLElement) {
-      Object.defineProperties(slideScreen, {
-        clientHeight: {
-          configurable: true,
-          value: 600,
-        },
-        scrollHeight: {
-          configurable: true,
-          value: 1000,
-        },
-      });
-      const scrollBy = vi.fn();
-      slideScreen.scrollBy = scrollBy;
-      return scrollBy;
-    },
-    verifySlideshowScrollKeys = async function verifySlideshowScrollKeys(
-      user: UserEvent,
-      scrollBy: ReturnType<typeof vi.fn>,
-    ): Promise<void> {
-      await user.keyboard("j");
-
-      expect(scrollBy).toHaveBeenLastCalledWith({ top: 80 });
-
-      await user.keyboard("k");
-
-      expect(scrollBy).toHaveBeenLastCalledWith({ top: -80 });
-
-      scrollBy.mockClear();
-      await user.keyboard("{Shift>}{ArrowDown}{/Shift}");
-      await user.keyboard("{Shift>}{ArrowUp}{/Shift}");
-
-      expect(scrollBy).not.toHaveBeenCalled();
-    },
-    stubImageDecodeForTest = function stubImageDecodeForTest(): void {
-      const restoreDecode = stubImageDecode();
-      onTestFinished(restoreDecode);
     },
     loadZoomedImage = async function loadZoomedImage(
       overlay: Element,
@@ -544,17 +659,6 @@ vi.mock("../../src/lib/use-virtualizer", () => ({
         return loadZoomedImage(overlay);
       }
     },
-    panImageWithKeys = async function panImageWithKeys(
-      user: UserEvent,
-      image: HTMLImageElement,
-      steps: [string, string][],
-    ): Promise<void> {
-      for (const [key, transform] of steps) {
-        await user.keyboard(key);
-
-        expect(image.style.transform).toBe(transform);
-      }
-    },
     shortcutRow = function shortcutRow(
       dialog: HTMLElement,
       matcher: RegExp | string,
@@ -584,22 +688,6 @@ vi.mock("../../src/lib/use-virtualizer", () => ({
         expect(keysOfShortcutRow(dialog, description)).toStrictEqual(expected);
       }
     },
-    focusControlAndPressEscape = async function focusControlAndPressEscape(
-      user: UserEvent,
-      control: HTMLElement,
-    ): Promise<void> {
-      control.focus();
-      await user.keyboard("{Escape}");
-    },
-    clickHeadingAndExpectBodyFocus =
-      async function clickHeadingAndExpectBodyFocus(
-        user: UserEvent,
-        name: string,
-      ): Promise<void> {
-        await user.click(screen.getByRole("heading", { name }));
-
-        expect(document.body).toHaveFocus();
-      },
     expectSelectionClearedFromAnchor =
       function expectSelectionClearedFromAnchor(container: HTMLElement): void {
         expect(selectionBarRegion()).not.toBeInTheDocument();
@@ -680,18 +768,6 @@ vi.mock("../../src/lib/use-virtualizer", () => ({
       expect(selectAll).not.toBeChecked();
       expect(selectAll).toHaveFocus();
     },
-    openRowActionsMenu = async function openRowActionsMenu(
-      user: UserEvent,
-      actionsButton: HTMLElement,
-      menuName: string,
-    ): Promise<void> {
-      actionsButton.focus();
-      await user.keyboard("{Enter}");
-
-      await expect(
-        screen.findByRole("menu", { name: menuName }),
-      ).resolves.toBeInTheDocument();
-    },
     escapeActionsMenuKeepsSelection =
       async function escapeActionsMenuKeepsSelection(
         user: UserEvent,
@@ -717,30 +793,6 @@ vi.mock("../../src/lib/use-virtualizer", () => ({
         expect(checkboxFor(denomination)).not.toBeChecked();
         expect(actionsButton).toHaveFocus();
       },
-    deleteDialogFromActions = async function deleteDialogFromActions(
-      user: UserEvent,
-    ): Promise<void> {
-      await user.keyboard("{Enter}");
-      const deleteItem = await screen.findByRole("menuitem", {
-        name: "Delete",
-      });
-      deleteItem.focus();
-
-      expect(deleteItem).toHaveFocus();
-
-      await user.keyboard("{Enter}");
-      {
-        const dialog = await screen.findByRole("dialog");
-
-        expect(
-          within(dialog).getByRole("heading", { name: "Delete ZZTEST?" }),
-        ).toBeInTheDocument();
-
-        await user.click(
-          within(dialog).getByRole("button", { name: "Cancel" }),
-        );
-      }
-    },
     slideshowNotesWithImages = function slideshowNotesWithImages(
       notes: DomainTypes.Note[],
     ): DomainTypes.Note[] {
@@ -759,22 +811,6 @@ vi.mock("../../src/lib/use-virtualizer", () => ({
           }),
         ],
       }));
-    },
-    openNestedImagePopover = async function openNestedImagePopover(
-      user: UserEvent,
-      room: HTMLElement,
-      thumbnail: HTMLElement,
-    ): Promise<void> {
-      await user.click(thumbnail);
-      const popover = await within(room).findByRole("dialog", {
-        name: "AAAA",
-      });
-
-      expect(popover).toHaveAttribute("aria-modal", "true");
-
-      await waitFor(() => {
-        expect(popover).toHaveFocus();
-      });
     },
     setupThreeNotes = function setupThreeNotes(): void {
       setupTest();
@@ -803,7 +839,63 @@ vi.mock("../../src/lib/use-virtualizer", () => ({
       notePayload(1, "AAAA"),
       notePayload(2, "BBBB"),
       notePayload(THIRD_NOTE_ID, "CCCC"),
-    ];
+    ],
+    openSlideshowOnFirstRow = async function openSlideshowOnFirstRow(
+      user: UserEvent,
+    ) {
+      vi.mocked(getNotes).mockResolvedValue({
+        notes: [notePayload(1, "AAAA"), notePayload(2, "BBBB")],
+      });
+      const { rerender } = renderTable();
+
+      {
+        const first = await screen.findByText("AAAA");
+        {
+          const firstRow = closestRow(first);
+          await user.click(firstRow);
+
+          await waitFor(() => {
+            expect(currentHash()).toContain("slideshow/1");
+          });
+          return { firstRow, rerender };
+        }
+      }
+    },
+    openSlideshowOnFirstNote = async function openSlideshowOnFirstNote(
+      user: UserEvent,
+    ) {
+      vi.mocked(getNotes).mockResolvedValue({ notes: threeNotes });
+      renderTable();
+
+      const first = await screen.findByText("AAAA");
+      await user.click(closestRow(first));
+
+      await waitFor(() => {
+        expect(currentHash()).toContain("slideshow/1");
+      });
+    },
+    openSlideshow = async function openSlideshow(
+      user: UserEvent,
+      notes: DomainTypes.Note[] = threeNotes,
+    ) {
+      vi.mocked(getNotes).mockResolvedValue({ notes });
+      renderTable();
+
+      const first = await screen.findByText("AAAA");
+      await user.click(closestRow(first));
+
+      await waitFor(() => {
+        expect(currentHash()).toContain("slideshow/1");
+      });
+
+      return screen.getByRole("dialog", { name: "AAAA" });
+    },
+    startSlideshowOnFirstNote =
+      async function startSlideshowOnFirstNote(): Promise<UserEvent> {
+        const user = userEvent.setup();
+        await openSlideshowOnFirstNote(user);
+        return user;
+      };
 
   describe("notes table keyboard focus inside a row", () => {
     test("enter on the focused row opens the note", async () => {
@@ -1087,17 +1179,6 @@ vi.mock("../../src/lib/use-virtualizer", () => ({
   });
 
   describe("table shortcuts while a row checkbox has focus", () => {
-    const focusRowCheckbox = async function focusRowCheckbox() {
-      const checkbox = await screen.findByRole("checkbox", {
-        name: /select BBBB/i,
-      });
-      checkbox.focus();
-
-      expect(checkbox).toHaveFocus();
-
-      return checkbox;
-    };
-
     test("/ focuses the search field", async () => {
       expect.hasAssertions();
 
@@ -1164,28 +1245,6 @@ vi.mock("../../src/lib/use-virtualizer", () => ({
   });
 
   describe("active row highlight", () => {
-    const openSlideshowOnFirstRow = async function openSlideshowOnFirstRow(
-      user: UserEvent,
-    ) {
-      vi.mocked(getNotes).mockResolvedValue({
-        notes: [notePayload(1, "AAAA"), notePayload(2, "BBBB")],
-      });
-      const { rerender } = renderTable();
-
-      {
-        const first = await screen.findByText("AAAA");
-        {
-          const firstRow = closestRow(first);
-          await user.click(firstRow);
-
-          await waitFor(() => {
-            expect(currentHash()).toContain("slideshow/1");
-          });
-          return { firstRow, rerender };
-        }
-      }
-    };
-
     test("close button highlights the returned row", async () => {
       expect.hasAssertions();
 
@@ -1413,56 +1472,6 @@ vi.mock("../../src/lib/use-virtualizer", () => ({
   });
 
   describe("the Home and End keys in the slideshow and image preview", () => {
-    const openSlideshowOnFirstNote = async function openSlideshowOnFirstNote(
-        user: UserEvent,
-      ) {
-        vi.mocked(getNotes).mockResolvedValue({ notes: threeNotes });
-        renderTable();
-
-        const first = await screen.findByText("AAAA");
-        await user.click(closestRow(first));
-
-        await waitFor(() => {
-          expect(currentHash()).toContain("slideshow/1");
-        });
-      },
-      // The table keeps its own h1 behind the full-screen slideshow, so scope the
-      // Heading query to the overlay rather than matching either document title.
-      slideshowHeading = function slideshowHeading() {
-        const slideshow = requireElement(
-          document.querySelector<HTMLElement>(".slideshow-screen"),
-          "slideshow screen",
-        );
-        return within(slideshow).getByRole("heading", { level: 1 });
-      },
-      startSlideshowOnFirstNote =
-        async function startSlideshowOnFirstNote(): Promise<UserEvent> {
-          const user = userEvent.setup();
-          await openSlideshowOnFirstNote(user);
-          return user;
-        },
-      openImagePreview = async function openImagePreview(
-        user: UserEvent,
-      ): Promise<void> {
-        await user.keyboard("{Enter}");
-        await waitFor(() => {
-          expect(currentHash()).toContain("slideshow/1/preview/front");
-        });
-      },
-      expectPreviewPage = function expectPreviewPage(
-        heading: string,
-        position: string,
-      ): void {
-        expect(
-          screen.getByRole("heading", { level: 2, name: heading }),
-        ).toBeInTheDocument();
-        expect(
-          screen
-            .getByRole("spinbutton", { name: "Image position" })
-            .closest(".note-counter-value"),
-        ).toHaveTextContent(position);
-      };
-
     test("the End key moves the slideshow to the last note and Home back to the first", async () => {
       expect.hasAssertions();
 
@@ -2310,23 +2319,6 @@ vi.mock("../../src/lib/use-virtualizer", () => ({
   });
 
   describe("the slideshow as a modal room", () => {
-    const openSlideshow = async function openSlideshow(
-      user: UserEvent,
-      notes: DomainTypes.Note[] = threeNotes,
-    ) {
-      vi.mocked(getNotes).mockResolvedValue({ notes });
-      renderTable();
-
-      const first = await screen.findByText("AAAA");
-      await user.click(closestRow(first));
-
-      await waitFor(() => {
-        expect(currentHash()).toContain("slideshow/1");
-      });
-
-      return screen.getByRole("dialog", { name: "AAAA" });
-    };
-
     test("is a named modal dialog, takes focus, and makes the table inert", async () => {
       expect.hasAssertions();
 

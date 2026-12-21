@@ -230,16 +230,6 @@ const {
             String(entry.name ?? "").toLowerCase() === trimmed.toLowerCase(),
         );
       },
-      categoryNodeValue = function categoryNodeValue(
-        trimmed: string,
-        match: DomainTypes.Category | undefined,
-      ): Record<string, unknown> {
-        if (match) {
-          return { category_id: match.id, type: "category" };
-        }
-
-        return { name: trimmed, type: "category" };
-      },
       appendNewCategory = async function appendNewCategory(
         trimmed: string,
         match: DomainTypes.Category | undefined,
@@ -262,46 +252,6 @@ const {
         }
 
         return match;
-      },
-      // Client-side mirror of the move endpoint's placement rules. It keeps an
-      // Impossible move from touching the canvas at all; the server stays the
-      // Authority for anything this cannot see.
-      placementSourceError = function placementSourceError(
-        source: DomainTypes.ShowcaseNode,
-        parentId: number | undefined,
-      ): string {
-        if (source.node_type === "category" && parentId != undefined) {
-          return "A category placement stays at the top level.";
-        }
-
-        if (source.node_type !== "category" && parentId == undefined) {
-          return "That card needs a category or grouping.";
-        }
-
-        return "";
-      },
-      placementParentError = function placementParentError(
-        source: DomainTypes.ShowcaseNode,
-        parentId: number,
-        current: DomainTypes.ShowcaseNode[],
-      ): string {
-        const parent = findNodeById(current, parentId);
-
-        if (
-          !parent ||
-          (parent.node_type !== "grouping" && parent.node_type !== "category")
-        ) {
-          return "That level can't hold items.";
-        }
-
-        if (
-          parent.id === source.id ||
-          findNodeIdPath(current, parent.id).includes(source.id)
-        ) {
-          return "A grouping can't move inside itself.";
-        }
-
-        return "";
       },
       movePlacementError = function movePlacementError(
         sourceId: number,
@@ -327,42 +277,11 @@ const {
           return "";
         }
       },
-      resolveMoveDestination = function resolveMoveDestination(
-        previous: DomainTypes.ShowcaseNode[],
-        parentId: number | undefined,
-      ): DomainTypes.ShowcaseNode | undefined {
-        if (parentId == undefined) {
-          return undefined;
-        }
-
-        return findNodeById(previous, parentId);
-      },
       rejectMove = function rejectMove(message: string): false {
         setActionError(message);
         setAnnouncement(`Move refused. ${message}`);
         toastHost?.current?.show(message, "danger");
         return false;
-      },
-      moveOrigin = function moveOrigin(
-        previous: DomainTypes.ShowcaseNode[],
-        sourceId: number,
-      ): MoveOrigin {
-        const previousParentId = findParentId(previous, sourceId);
-        let previousSiblings;
-
-        if (previousParentId == undefined) {
-          previousSiblings = previous;
-        } else {
-          previousSiblings =
-            findNodeById(previous, previousParentId)?.children ?? [];
-        }
-
-        return {
-          previousIndex: previousSiblings.findIndex(
-            (node) => node.id === sourceId,
-          ),
-          previousParentId,
-        };
       },
       applyOptimisticMove = function applyOptimisticMove(
         sourceId: number,
@@ -399,20 +318,6 @@ const {
         applyOptimisticMove(sourceId, parentId, position);
 
         return { destination, origin, parentId, previous, source, sourceId };
-      },
-      moveAnnouncement = function moveAnnouncement(
-        destination: DomainTypes.ShowcaseNode | undefined,
-        source: DomainTypes.ShowcaseNode,
-      ): string {
-        let text;
-
-        if (destination) {
-          text = `into “${destination.name}”`;
-        } else {
-          text = "to the top level";
-        }
-
-        return `Moved “${showcaseNodeLabel(source)}” ${text}.`;
       },
       focusMovedParent = function focusMovedParent(
         parentId: number | undefined,
@@ -507,15 +412,6 @@ const {
 
         return findNodeById(nodesRef.current, editShellId);
       },
-      removedNodeBody = function removedNodeBody(
-        node: DomainTypes.ShowcaseNode,
-      ): string {
-        if (node.node_type === "grouping") {
-          return "The grouping and everything inside it leave this showcase. The notes stay in their collections.";
-        }
-
-        return "The card leaves this showcase. The note stays in its collection.";
-      },
       confirmNodeRemoval = function confirmNodeRemoval(
         node: DomainTypes.ShowcaseNode,
       ): Promise<boolean> {
@@ -570,24 +466,6 @@ const {
 
         return { noteId, target };
       },
-      replaceSuccessMessage = function replaceSuccessMessage(
-        wasShell: boolean,
-      ): string {
-        if (wasShell) {
-          return "Placeholder replaced with a note.";
-        }
-
-        return "Note replaced.";
-      },
-      replaceFailureMessage = function replaceFailureMessage(
-        wasShell: boolean,
-      ): string {
-        if (wasShell) {
-          return "Could not replace the shell.";
-        }
-
-        return "Could not replace the note.";
-      },
       completeReplacement = function completeReplacement(
         wasShell: boolean,
       ): void {
@@ -595,15 +473,6 @@ const {
         setActionError("");
         refreshShowcases?.().catch(() => {});
         toastHost?.current?.show(replaceSuccessMessage(wasShell), "success");
-      },
-      noteOwnershipRole = function noteOwnershipRole(
-        owned: boolean,
-      ): "check" | "ownership" {
-        if (owned) {
-          return "check";
-        }
-
-        return "ownership";
       },
       ownershipContext = function ownershipContext(
         note: DomainTypes.Note,
@@ -668,46 +537,6 @@ const {
           "danger",
         );
       },
-      groupingMoveOutTarget = function groupingMoveOutTarget(
-        current: DomainTypes.ShowcaseNode[],
-        parentId: number,
-        nodeId: number,
-      ): { destinationId: number; position: number } | undefined {
-        const parent = findNodeById(current, parentId);
-
-        if (!parent || parent.node_type !== "grouping") {
-          return undefined;
-        }
-
-        {
-          const destinationId: number | undefined = findParentId(
-            current,
-            parentId,
-          );
-
-          if (destinationId == undefined) {
-            return undefined;
-          }
-
-          return {
-            destinationId,
-            position: appendPositionFor(
-              findNodeById(current, destinationId)?.children ?? [],
-              nodeId,
-            ),
-          };
-        }
-      },
-      orderedNoteIds = function orderedNoteIds(
-        noteIds: number[],
-        allNotes: DomainTypes.Note[],
-      ): number[] {
-        const byId = new Map(allNotes.map((note) => [note.id, note]));
-
-        return noteIds.filter(
-          (noteId) => Number.isInteger(noteId) && byId.has(noteId),
-        );
-      },
       createAndPlaceNotes = async function createAndPlaceNotes(
         orderedIds: number[],
         parentId: number,
@@ -739,19 +568,6 @@ const {
 
         return created;
       },
-      writeSwappedNode = async function writeSwappedNode(
-        nodeId: number,
-        noteId: number,
-        fromShell: boolean,
-      ): Promise<DomainTypes.ShowcaseNode> {
-        if (fromShell) {
-          const { node } = await replaceCatalogEntryWithNote(nodeId, noteId);
-          return node;
-        }
-
-        const { node } = await updateNode(nodeId, { note_id: noteId });
-        return node;
-      },
       findSwappedNode = async function findSwappedNode(
         nodeId: number,
         noteId: number,
@@ -770,26 +586,6 @@ const {
         setNodes(tree.nodes);
 
         return findNodeById(tree.nodes, nodeId);
-      },
-      swapFailureMessage = function swapFailureMessage(
-        fromShell: boolean,
-      ): string {
-        if (fromShell) {
-          return "The placeholder was not replaced.";
-        }
-
-        return "The note was not replaced.";
-      },
-      siblingReplacementLabels = function siblingReplacementLabels(
-        target: DomainTypes.ShowcaseNode,
-        sibling: DomainTypes.Note,
-      ): SiblingLabels {
-        return {
-          newLabel:
-            showcaseNoteTitleParts(sibling).join(" · ") || "the sibling",
-          oldLabel:
-            showcaseNoteTitleParts(target.note ?? {}).join(" · ") || "Note",
-        };
       };
 
     // Reparent one card. The optimistic tree move lands first; a failed write
@@ -1207,6 +1003,201 @@ const {
         };
       }
     }
+  },
+  categoryNodeValue = function categoryNodeValue(
+    trimmed: string,
+    match: DomainTypes.Category | undefined,
+  ): Record<string, unknown> {
+    if (match) {
+      return { category_id: match.id, type: "category" };
+    }
+
+    return { name: trimmed, type: "category" };
+  },
+  // Client-side mirror of the move endpoint's placement rules. It keeps an
+  // Impossible move from touching the canvas at all; the server stays the
+  // Authority for anything this cannot see.
+  placementSourceError = function placementSourceError(
+    source: DomainTypes.ShowcaseNode,
+    parentId: number | undefined,
+  ): string {
+    if (source.node_type === "category" && parentId != undefined) {
+      return "A category placement stays at the top level.";
+    }
+
+    if (source.node_type !== "category" && parentId == undefined) {
+      return "That card needs a category or grouping.";
+    }
+
+    return "";
+  },
+  placementParentError = function placementParentError(
+    source: DomainTypes.ShowcaseNode,
+    parentId: number,
+    current: DomainTypes.ShowcaseNode[],
+  ): string {
+    const parent = findNodeById(current, parentId);
+
+    if (
+      !parent ||
+      (parent.node_type !== "grouping" && parent.node_type !== "category")
+    ) {
+      return "That level can't hold items.";
+    }
+
+    if (
+      parent.id === source.id ||
+      findNodeIdPath(current, parent.id).includes(source.id)
+    ) {
+      return "A grouping can't move inside itself.";
+    }
+
+    return "";
+  },
+  resolveMoveDestination = function resolveMoveDestination(
+    previous: DomainTypes.ShowcaseNode[],
+    parentId: number | undefined,
+  ): DomainTypes.ShowcaseNode | undefined {
+    if (parentId == undefined) {
+      return undefined;
+    }
+
+    return findNodeById(previous, parentId);
+  },
+  moveOrigin = function moveOrigin(
+    previous: DomainTypes.ShowcaseNode[],
+    sourceId: number,
+  ): MoveOrigin {
+    const previousParentId = findParentId(previous, sourceId);
+    let previousSiblings;
+
+    if (previousParentId == undefined) {
+      previousSiblings = previous;
+    } else {
+      previousSiblings =
+        findNodeById(previous, previousParentId)?.children ?? [];
+    }
+
+    return {
+      previousIndex: previousSiblings.findIndex((node) => node.id === sourceId),
+      previousParentId,
+    };
+  },
+  moveAnnouncement = function moveAnnouncement(
+    destination: DomainTypes.ShowcaseNode | undefined,
+    source: DomainTypes.ShowcaseNode,
+  ): string {
+    let text;
+
+    if (destination) {
+      text = `into “${destination.name}”`;
+    } else {
+      text = "to the top level";
+    }
+
+    return `Moved “${showcaseNodeLabel(source)}” ${text}.`;
+  },
+  removedNodeBody = function removedNodeBody(
+    node: DomainTypes.ShowcaseNode,
+  ): string {
+    if (node.node_type === "grouping") {
+      return "The grouping and everything inside it leave this showcase. The notes stay in their collections.";
+    }
+
+    return "The card leaves this showcase. The note stays in its collection.";
+  },
+  replaceSuccessMessage = function replaceSuccessMessage(
+    wasShell: boolean,
+  ): string {
+    if (wasShell) {
+      return "Placeholder replaced with a note.";
+    }
+
+    return "Note replaced.";
+  },
+  replaceFailureMessage = function replaceFailureMessage(
+    wasShell: boolean,
+  ): string {
+    if (wasShell) {
+      return "Could not replace the shell.";
+    }
+
+    return "Could not replace the note.";
+  },
+  noteOwnershipRole = function noteOwnershipRole(
+    owned: boolean,
+  ): "check" | "ownership" {
+    if (owned) {
+      return "check";
+    }
+
+    return "ownership";
+  },
+  groupingMoveOutTarget = function groupingMoveOutTarget(
+    current: DomainTypes.ShowcaseNode[],
+    parentId: number,
+    nodeId: number,
+  ): { destinationId: number; position: number } | undefined {
+    const parent = findNodeById(current, parentId);
+
+    if (!parent || parent.node_type !== "grouping") {
+      return undefined;
+    }
+
+    {
+      const destinationId: number | undefined = findParentId(current, parentId);
+
+      if (destinationId == undefined) {
+        return undefined;
+      }
+
+      return {
+        destinationId,
+        position: appendPositionFor(
+          findNodeById(current, destinationId)?.children ?? [],
+          nodeId,
+        ),
+      };
+    }
+  },
+  orderedNoteIds = function orderedNoteIds(
+    noteIds: number[],
+    allNotes: DomainTypes.Note[],
+  ): number[] {
+    const byId = new Map(allNotes.map((note) => [note.id, note]));
+
+    return noteIds.filter(
+      (noteId) => Number.isInteger(noteId) && byId.has(noteId),
+    );
+  },
+  writeSwappedNode = async function writeSwappedNode(
+    nodeId: number,
+    noteId: number,
+    fromShell: boolean,
+  ): Promise<DomainTypes.ShowcaseNode> {
+    if (fromShell) {
+      const { node } = await replaceCatalogEntryWithNote(nodeId, noteId);
+      return node;
+    }
+
+    const { node } = await updateNode(nodeId, { note_id: noteId });
+    return node;
+  },
+  swapFailureMessage = function swapFailureMessage(fromShell: boolean): string {
+    if (fromShell) {
+      return "The placeholder was not replaced.";
+    }
+
+    return "The note was not replaced.";
+  },
+  siblingReplacementLabels = function siblingReplacementLabels(
+    target: DomainTypes.ShowcaseNode,
+    sibling: DomainTypes.Note,
+  ): SiblingLabels {
+    return {
+      newLabel: showcaseNoteTitleParts(sibling).join(" · ") || "the sibling",
+      oldLabel: showcaseNoteTitleParts(target.note ?? {}).join(" · ") || "Note",
+    };
   };
 
 export default useShowcaseActions;

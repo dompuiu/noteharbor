@@ -10,7 +10,7 @@ const normalizeTag = (value: unknown): string =>
   splitTagInput = (raw: unknown): string[] =>
     textValue(raw ?? "")
       .split(",")
-      .map(normalizeTag)
+      .map((item) => normalizeTag(item))
       .filter(Boolean),
   tagsModule = {
     normalizeTag,

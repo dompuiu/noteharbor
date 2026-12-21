@@ -47,7 +47,25 @@ vi.mock("../../src/lib/use-virtualizer", () => ({
   }),
 }));
 
-const { ROW_HEIGHT } = vi.hoisted(() => ({ ROW_HEIGHT: 43 }));
+const { ROW_HEIGHT } = vi.hoisted(() => ({ ROW_HEIGHT: 43 })),
+  openRowMenu = async function openRowMenu(
+    user: UserEvent,
+    denomination: string,
+  ) {
+    await user.click(
+      screen.getByRole("button", { name: `Actions for ${denomination}` }),
+    );
+  },
+  requireElement = function requireElement<T extends Element>(
+    element: T | null | undefined,
+    label: string,
+  ): T {
+    if (element == undefined) {
+      throw new Error(`missing ${label}`);
+    }
+
+    return element;
+  };
 
 {
   const { makeCollection, makeNote } = fixturesModule,
@@ -93,14 +111,6 @@ const { ROW_HEIGHT } = vi.hoisted(() => ({ ROW_HEIGHT: 43 }));
         </MemoryRouter>,
       );
     },
-    openRowMenu = async function openRowMenu(
-      user: UserEvent,
-      denomination: string,
-    ) {
-      await user.click(
-        screen.getByRole("button", { name: `Actions for ${denomination}` }),
-      );
-    },
     deleteFromEditor = async function deleteFromEditor(user: UserEvent) {
       renderTable();
       await screen.findByText("BBBB");
@@ -114,16 +124,6 @@ const { ROW_HEIGHT } = vi.hoisted(() => ({ ROW_HEIGHT: 43 }));
           name: "Delete",
         }),
       );
-    },
-    requireElement = function requireElement<T extends Element>(
-      element: T | null | undefined,
-      label: string,
-    ): T {
-      if (element == undefined) {
-        throw new Error(`missing ${label}`);
-      }
-
-      return element;
     },
     idCells = function idCells() {
       const checks = screen.getAllByRole("checkbox").filter((element) => {

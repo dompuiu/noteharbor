@@ -110,7 +110,8 @@ vi.mock("../src/components/note-edit-form", () => ({
   ),
 }));
 
-const { chooseFilterField, filterFieldButton } = filterBarModule,
+const noopNotesResolver = function noopNotesResolver(): void {},
+  { chooseFilterField, filterFieldButton } = filterBarModule,
   { chooseSelectOption, openSelect } = selectFieldModule,
   { getAllNotes, getCollections, getHealth, getNote, getNotes, getShowcases } =
     apiModule,
@@ -1015,7 +1016,8 @@ const { chooseFilterField, filterFieldButton } = filterBarModule,
       expect.hasAssertions();
 
       await runWithSetupModule(setupTest, async () => {
-        let resolveNotes: (payload: ApiTypes.NotesPayload) => void = () => {};
+        let resolveNotes: (payload: ApiTypes.NotesPayload) => void =
+          noopNotesResolver;
         vi.mocked(getAllNotes).mockReturnValueOnce(
           new Promise<ApiTypes.NotesPayload>((resolve) => {
             resolveNotes = resolve;
@@ -1490,17 +1492,8 @@ const { chooseFilterField, filterFieldButton } = filterBarModule,
     localStorage.clear();
     stubResizeObserver();
     mockDefaultApiResponses();
-  };
-
-describe("all notes screen", () => {
-  registerAllNotesListTests();
-  registerAllNotesFilterTests();
-  registerAllNotesStateTests();
-  registerAllNotesSlideshowTests();
-});
-
-describe("all notes slideshow editor", () => {
-  const openSlideshowEditor = async function openSlideshowEditor(
+  },
+  openSlideshowEditor = async function openSlideshowEditor(
     user: ReturnType<typeof userEvent.setup>,
     noteName = "1 Leu",
   ) {
@@ -1512,6 +1505,14 @@ describe("all notes slideshow editor", () => {
     return screen.findByText("Note editor screen");
   };
 
+describe("all notes screen", () => {
+  registerAllNotesListTests();
+  registerAllNotesFilterTests();
+  registerAllNotesStateTests();
+  registerAllNotesSlideshowTests();
+});
+
+describe("all notes slideshow editor", () => {
   test("closing a pristine editor closes immediately, by button or Escape", async () => {
     expect.hasAssertions();
 

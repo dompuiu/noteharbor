@@ -176,24 +176,35 @@ const { createNote, getNotes, moveNote, reorderNotes, updateNote } = apiModule,
   serializeEditorState = function serializeEditorState(
     state: EditorState,
   ): string {
-    const deletedSlots = Object.keys(state.deletedSlots)
-      .filter((key) => state.deletedSlots[key])
-      .sort((left, right) => Number(left > right) - Number(left < right));
+    const deletedSlots = Object.keys(state.deletedSlots).filter(
+        (key) => state.deletedSlots[key],
+      ),
+      images = state.currentImages.map(
+        (image) => `${image.type}:${image.variant}:${image.localPath}`,
+      ),
+      pendingImages = Object.entries(state.pendingImages).map(
+        ([key, file]) => `${key}:${file?.name ?? ""}:${file?.size ?? ""}`,
+      ),
+      pendingScrapedImages = Object.keys(state.pendingScrapedImages);
+    deletedSlots.sort(
+      (left, right) => Number(left > right) - Number(left < right),
+    );
+    images.sort((left, right) => Number(left > right) - Number(left < right));
+    pendingImages.sort(
+      (left, right) => Number(left > right) - Number(left < right),
+    );
+    pendingScrapedImages.sort(
+      (left, right) => Number(left > right) - Number(left < right),
+    );
 
     return JSON.stringify({
       deletedSlots,
       destinationCollectionId: state.destinationCollectionId,
       form: state.form,
       generatedThumbnails: state.generatedThumbnails,
-      images: state.currentImages
-        .map((image) => `${image.type}:${image.variant}:${image.localPath}`)
-        .sort((left, right) => Number(left > right) - Number(left < right)),
-      pendingImages: Object.entries(state.pendingImages)
-        .map(([key, file]) => `${key}:${file?.name ?? ""}:${file?.size ?? ""}`)
-        .sort((left, right) => Number(left > right) - Number(left < right)),
-      pendingScrapedImages: Object.keys(state.pendingScrapedImages).sort(
-        (left, right) => Number(left > right) - Number(left < right),
-      ),
+      images,
+      pendingImages,
+      pendingScrapedImages,
       positionMode: state.positionMode,
       positionReferenceId: state.positionReferenceId,
       scrapeDetails: state.scrapeDetails,

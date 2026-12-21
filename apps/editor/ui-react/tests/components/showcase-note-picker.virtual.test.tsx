@@ -17,35 +17,58 @@ vi.mock("../../src/lib/api", () => ({
 }));
 
 const {
-  ROW_HEIGHT,
-  LARGE_LIST_SIZE,
-  FIRST_LARGE_NOTE_ID,
-  VISIBLE_ROW_COUNT,
-  SELECTION_TEST_NOTE_ID,
-  PREVIEW_ROW_COUNT,
-  virtualWindow,
-} = vi.hoisted(() => {
-  const state: {
-    start: number;
-    end: number;
-    scrollToIndex:
-      | ((index: number, options?: { align?: string }) => void)
-      | undefined;
-  } = {
-    end: 10,
-    scrollToIndex: undefined,
-    start: 0,
+    ROW_HEIGHT,
+    LARGE_LIST_SIZE,
+    FIRST_LARGE_NOTE_ID,
+    VISIBLE_ROW_COUNT,
+    SELECTION_TEST_NOTE_ID,
+    PREVIEW_ROW_COUNT,
+    virtualWindow,
+  } = vi.hoisted(() => {
+    const state: {
+      start: number;
+      end: number;
+      scrollToIndex:
+        | ((index: number, options?: { align?: string }) => void)
+        | undefined;
+    } = {
+      end: 10,
+      scrollToIndex: undefined,
+      start: 0,
+    };
+    return {
+      FIRST_LARGE_NOTE_ID: 100,
+      LARGE_LIST_SIZE: 50,
+      PREVIEW_ROW_COUNT: 3,
+      ROW_HEIGHT: 64,
+      SELECTION_TEST_NOTE_ID: 200,
+      VISIBLE_ROW_COUNT: 10,
+      virtualWindow: state,
+    };
+  }),
+  requireHtmlElement = function requireHtmlElement(
+    element: Element | null | undefined,
+  ): HTMLElement {
+    if (!(element instanceof HTMLElement)) {
+      throw new TypeError("expected HTMLElement");
+    }
+
+    return element;
+  },
+  virtualHeight = function virtualHeight(
+    dialog: HTMLElement,
+  ): string | undefined {
+    return dialog.querySelector<HTMLElement>(".showcase-picker-virtual")?.style
+      .height;
+  },
+  hoverFirstThumb = async function hoverFirstThumb(
+    user: ReturnType<typeof userEvent.setup>,
+    dialog: HTMLElement,
+  ) {
+    const thumbs = dialog.querySelectorAll(".showcase-note-row-thumb");
+
+    await user.hover(thumbs[0]);
   };
-  return {
-    FIRST_LARGE_NOTE_ID: 100,
-    LARGE_LIST_SIZE: 50,
-    PREVIEW_ROW_COUNT: 3,
-    ROW_HEIGHT: 64,
-    SELECTION_TEST_NOTE_ID: 200,
-    VISIBLE_ROW_COUNT: 10,
-    virtualWindow: state,
-  };
-});
 
 vi.mock("../../src/lib/use-virtualizer", () => ({
   default: ({ count }: { count: number }) => ({
@@ -108,15 +131,6 @@ vi.mock("../../src/lib/use-virtualizer", () => ({
         </MemoryRouter>,
       );
     },
-    requireHtmlElement = function requireHtmlElement(
-      element: Element | null | undefined,
-    ): HTMLElement {
-      if (!(element instanceof HTMLElement)) {
-        throw new TypeError("expected HTMLElement");
-      }
-
-      return element;
-    },
     largeNotes = function largeNotes(): DomainTypes.Note[] {
       return Array.from({ length: LARGE_LIST_SIZE }, (_, index) =>
         note(FIRST_LARGE_NOTE_ID + index),
@@ -146,12 +160,6 @@ vi.mock("../../src/lib/use-virtualizer", () => ({
       renderPicker(props);
 
       return screen.findByRole("dialog", { name: "Add notes" });
-    },
-    virtualHeight = function virtualHeight(
-      dialog: HTMLElement,
-    ): string | undefined {
-      return dialog.querySelector<HTMLElement>(".showcase-picker-virtual")
-        ?.style.height;
     },
     selectFirstRowInPicker = async function selectFirstRowInPicker() {
       renderPicker();
@@ -183,14 +191,6 @@ vi.mock("../../src/lib/use-virtualizer", () => ({
       ).toHaveAttribute("src", "/api/images/notes/1/front-full.jpg?v=rev1");
 
       await user.unhover(thumb);
-    },
-    hoverFirstThumb = async function hoverFirstThumb(
-      user: ReturnType<typeof userEvent.setup>,
-      dialog: HTMLElement,
-    ) {
-      const thumbs = dialog.querySelectorAll(".showcase-note-row-thumb");
-
-      await user.hover(thumbs[0]);
     },
     setupTest = function setupTest(): void {
       vi.clearAllMocks();
