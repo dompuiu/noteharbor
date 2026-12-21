@@ -40,6 +40,18 @@ interface HarnessProperties {
 }
 
 describe("select field", () => {
+  test("opening the option list logs no React key warning", async () => {
+    expect.hasAssertions();
+
+    const consoleError = vi.spyOn(console, "error"),
+      user = userEvent.setup();
+
+    render(<Harness />);
+    await openPositionList(user);
+
+    expect(consoleError).not.toHaveBeenCalled();
+  });
+
   test("shows the current choice and opens the tag-style option list", async () => {
     expect.hasAssertions();
 

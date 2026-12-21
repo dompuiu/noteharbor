@@ -224,6 +224,7 @@ const { ariaControlsFor, highlightedClassName, optionRefFor } =
           aria-selected={isSelected}
           className={className}
           id={optionId(index)}
+          key={key}
           onClick={() => choose(option)}
           onMouseDown={(event) => event.preventDefault()}
           onMouseEnter={() => setHighlighted(index)}
