@@ -42,6 +42,14 @@ const note = function note(
       ...overrides,
     });
   },
+  notesForCollection = function notesForCollection(
+    collectionId: number | undefined,
+  ) {
+    if (collectionId === 1) {
+      return collectionOneNotes;
+    }
+    return [note(FOURTH_NOTE_ID, { denomination: "DDDD" })];
+  },
   requireElement = function requireElement<T extends Element>(
     element: T | null | undefined,
   ): T {
@@ -525,17 +533,9 @@ const note = function note(
       expect.hasAssertions();
 
       await runWithSetupModule(setupTest, async () => {
-        vi.mocked(getNotes).mockImplementation((collectionId) => {
-          let notesValue;
-          if (collectionId === 1) {
-            notesValue = collectionOneNotes;
-          } else {
-            notesValue = [note(FOURTH_NOTE_ID, { denomination: "DDDD" })];
-          }
-          return Promise.resolve({
-            notes: notesValue,
-          });
-        });
+        vi.mocked(getNotes).mockImplementation((collectionId) =>
+          Promise.resolve({ notes: notesForCollection(collectionId) }),
+        );
 
         const user = userEvent.setup(),
           view = await renderFilteredFirstCollection(user);

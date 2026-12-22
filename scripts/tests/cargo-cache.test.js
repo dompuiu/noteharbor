@@ -45,6 +45,29 @@ const functions = {
       });
     },
     /**
+    @param {SpawnResult} result
+    @returns {Spawn}
+    */
+    cargoSpawnAfterClean: function cargoSpawnAfterClean(result) {
+      return (_command, arguments_) => {
+        if (arguments_[0] === "clean") {
+          return { status: 0 };
+        }
+        return result;
+      };
+    },
+    /**
+    @param {SpawnCall[]} calls
+    @param {Record<string, SpawnResult>} responses
+    @returns {Spawn}
+    */
+    commandSpawn: function commandSpawn(calls, responses) {
+      return (command, arguments_, options) => {
+        calls.push({ args: arguments_, command, options });
+        return responses[command] ?? { status: 0 };
+      };
+    },
+    /**
     @param {SpawnResult} [result]
     @returns {{ calls: SpawnCall[], spawn: Spawn }}
     */
@@ -115,6 +138,8 @@ const functions = {
   },
   {
     assertSccacheCargoCall,
+    cargoSpawnAfterClean,
+    commandSpawn,
     fakeMissingSccache,
     fakeSpawn,
     noInstall,
@@ -457,15 +482,10 @@ describe("cargo cache 3", () => {
         ...CACHE_ENV,
         NOTE_HARBOR_SCCACHE_DIR: "/tmp/sccache",
       },
-      spawn = /** @type {Spawn} */ (
-        (command, arguments_, options) => {
-          calls.push({ args: arguments_, command, options });
-          if (command === "sccache" || command === "/tmp/installed-sccache") {
-            return { status: 0, stdout: "sccache 0.21.0\n" };
-          }
-          return { status: 0 };
-        }
-      ),
+      spawn = commandSpawn(calls, {
+        "/tmp/installed-sccache": { status: 0, stdout: "sccache 0.21.0\n" },
+        sccache: { status: 0, stdout: "sccache 0.21.0\n" },
+      }),
       code = main(["test"], {
         env: environment,
         install: () => "/tmp/installed-sccache",
@@ -489,15 +509,9 @@ describe("cargo cache 3", () => {
         ...CACHE_ENV,
         NOTE_HARBOR_SCCACHE_DIR: "/tmp/sccache",
       },
-      spawn = /** @type {Spawn} */ (
-        (command, arguments_, options) => {
-          calls.push({ args: arguments_, command, options });
-          if (command === "/tmp/installed-sccache") {
-            return { status: 0, stdout: "sccache 0.21.0\n" };
-          }
-          return { status: 0 };
-        }
-      );
+      spawn = commandSpawn(calls, {
+        "/tmp/installed-sccache": { status: 0, stdout: "sccache 0.21.0\n" },
+      });
     let installedWith;
     {
       const code = main(["test"], {
@@ -546,15 +560,9 @@ describe("cargo cache 3", () => {
     expect.hasAssertions();
 
     const calls = /** @type {SpawnCall[]} */ ([]),
-      spawn = /** @type {Spawn} */ (
-        (command, arguments_, options) => {
-          calls.push({ args: arguments_, command, options });
-          if (command === "sccache") {
-            return { status: 0, stdout: "sccache 0.9.1\n" };
-          }
-          return { status: 0 };
-        }
-      ),
+      spawn = commandSpawn(calls, {
+        sccache: { status: 0, stdout: "sccache 0.9.1\n" },
+      }),
       code = main(["test"], {
         env: {
           LOCALAPPDATA: "/tmp/noteharbor-test-no-sccache",
@@ -609,12 +617,9 @@ describe("cargo cache 4", () => {
       env: CACHE_ENV,
       install: noInstall,
       members: ["a"],
-      spawn: (command, arguments_, _options) => {
-        if (arguments_[0] === "clean") {
-          return { status: 0 };
-        }
-        return { error: new Error("cargo is not on PATH") };
-      },
+      spawn: cargoSpawnAfterClean({
+        error: new Error("cargo is not on PATH"),
+      }),
     });
 
     expect(code).toBe(1);
@@ -627,12 +632,7 @@ describe("cargo cache 4", () => {
       env: CACHE_ENV,
       install: noInstall,
       members: ["a"],
-      spawn: (command, arguments_) => {
-        if (arguments_[0] === "clean") {
-          return { status: 0 };
-        }
-        return { signal: "SIGTERM", status: undefined };
-      },
+      spawn: cargoSpawnAfterClean({ signal: "SIGTERM", status: undefined }),
     });
 
     expect(code).toBe(1);
@@ -645,12 +645,7 @@ describe("cargo cache 4", () => {
       env: CACHE_ENV,
       install: noInstall,
       members: ["a"],
-      spawn: (command, arguments_) => {
-        if (arguments_[0] === "clean") {
-          return { status: 0 };
-        }
-        return { status: CARGO_FAILURE_STATUS };
-      },
+      spawn: cargoSpawnAfterClean({ status: CARGO_FAILURE_STATUS }),
     });
 
     expect(code).toBe(CARGO_FAILURE_STATUS);

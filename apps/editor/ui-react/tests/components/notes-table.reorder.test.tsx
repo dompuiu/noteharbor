@@ -120,6 +120,19 @@ const testState: {
       y: top,
     };
   },
+  boundsForElement = function boundsForElement(
+    element: HTMLElement,
+    shell: Element,
+    scroller: Element,
+  ): DOMRect {
+    if (element === shell) {
+      return bounds(SHELL_TOP, TABLE_BOTTOM);
+    }
+    if (element === scroller) {
+      return bounds(SCROLLER_TOP, TABLE_BOTTOM);
+    }
+    return bounds(0, ROW_HEIGHT);
+  },
   requireElement = function requireElement<T extends Element>(
     element: T | null | undefined,
   ): T {
@@ -949,13 +962,7 @@ const testState: {
         getBoundingClientRectSpy.mockImplementation(function mockedRect(
           this: HTMLElement,
         ) {
-          if (this === shell) {
-            return bounds(SHELL_TOP, TABLE_BOTTOM);
-          }
-          if (this === scroller) {
-            return bounds(SCROLLER_TOP, TABLE_BOTTOM);
-          }
-          return bounds(0, ROW_HEIGHT);
+          return boundsForElement(this, shell, scroller);
         });
 
         await verifyRailDragDoesNotScroll({ handle, scroller, shell });

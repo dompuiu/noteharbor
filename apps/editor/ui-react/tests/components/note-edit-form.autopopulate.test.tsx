@@ -331,12 +331,9 @@ const { bridge, NOTE_URL, BROWSER_READY_DELAY_MS, SCRAPE_WAIT_ADVANCE_MS } =
           vi.useFakeTimers();
           {
             const startedAt = Date.now();
-            bridge.getScrapeBrowserStatus.mockImplementation(async () => {
-              if (Date.now() - startedAt >= BROWSER_READY_DELAY_MS) {
-                return availableStatus;
-              }
-              return unavailableStatus;
-            });
+            bridge.getScrapeBrowserStatus.mockImplementation(async () =>
+              scrapeBrowserStatus(startedAt),
+            );
             bridge.openScrapeBrowser.mockResolvedValue(unavailableStatus);
 
             await act(async () => {
@@ -736,6 +733,12 @@ const { bridge, NOTE_URL, BROWSER_READY_DELAY_MS, SCRAPE_WAIT_ADVANCE_MS } =
       error: undefined,
       launching: false,
       supported: true,
+    },
+    scrapeBrowserStatus = function scrapeBrowserStatus(startedAt: number) {
+      if (Date.now() - startedAt >= BROWSER_READY_DELAY_MS) {
+        return availableStatus;
+      }
+      return unavailableStatus;
     };
 
   describe("note editor autopopulate browser handling", () => {

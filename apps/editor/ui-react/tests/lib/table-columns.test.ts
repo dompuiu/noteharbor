@@ -50,6 +50,14 @@ const {
 
     return found;
   },
+  isEndPinned = function isEndPinned(column: DomainTypes.TableColumn): boolean {
+    return column.pin === "end";
+  },
+  hasNonEndPin = function hasNonEndPin(
+    column: DomainTypes.TableColumn,
+  ): boolean {
+    return column.pin !== undefined && column.pin !== "end";
+  },
   measureWeightedColumnWidths = function measureWeightedColumnWidths() {
     const widths = tableColumnWidths(
         tableColumns,
@@ -113,7 +121,7 @@ describe("table column model", () => {
     expect(columnKeys.size).toBe(tableColumns.length);
     expect(
       tableColumns
-        .filter((column) => "pin" in column && column.pin === "end")
+        .filter((column) => isEndPinned(column))
         .map((column) => column.key),
     ).toStrictEqual(["actions"]);
   });
@@ -251,11 +259,9 @@ describe("table column sizing and pinning", () => {
   test("gives every data column a positive flex weight", () => {
     expect.hasAssertions();
 
-    for (const column of tableColumns) {
-      if (column.kind !== "data") {
-        continue;
-      }
+    const dataColumns = tableColumns.filter((column) => column.kind === "data");
 
+    for (const column of dataColumns) {
       expect(column.width).toBeTypeOf("number");
       expect(column.width).toBeGreaterThan(0);
     }
@@ -512,11 +518,7 @@ describe("firstPinnedEndKey", () => {
   test("has no right-pinned edge when nothing pins to the end", () => {
     expect.hasAssertions();
     expect(
-      firstPinnedEndKey(
-        tableColumns.filter(
-          (column) => "pin" in column && column.pin !== "end",
-        ),
-      ),
+      firstPinnedEndKey(tableColumns.filter((column) => hasNonEndPin(column))),
     ).toBeUndefined();
   });
 });

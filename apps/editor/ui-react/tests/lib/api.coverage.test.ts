@@ -763,18 +763,16 @@ describe("export archive edge cases", () => {
         () => {},
       );
       vi.stubGlobal("setTimeout", vi.fn());
+      const headerValues = new Map([
+        ["x-noteharbor-omitted-showcases", "not-json"],
+      ]);
       vi.stubGlobal(
         "fetch",
         vi.fn(async () => {
           const returnValue = {
             blob: async () => new Blob(["zip"]),
             headers: {
-              get(name: string) {
-                if (name === "x-noteharbor-omitted-showcases") {
-                  return "not-json";
-                }
-                return;
-              },
+              get: (name: string) => headerValues.get(name),
             },
             ok: true,
             status: 200,

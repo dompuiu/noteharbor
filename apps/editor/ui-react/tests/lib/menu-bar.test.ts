@@ -214,7 +214,7 @@ describe("attachMenuBarToggle", () => {
           platformLabel: "Windows",
         });
 
-      expect(target.listeners.get("keydown")?.length ?? 0).toBe(0);
+      expectNoListeners(target);
 
       detach();
     });

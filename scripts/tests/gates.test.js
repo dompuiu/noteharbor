@@ -68,6 +68,13 @@ const functions = {
       expect(gate.probe.skipStatus).toBeTypeOf("number");
       expect(Boolean(gate.probe.failure.message)).toBe(true);
     },
+    /**
+    @param {unknown} value
+    @returns {boolean}
+    */
+    hasText: function hasText(value) {
+      return typeof value === "string" && value.trim().length > 0;
+    },
     leafScripts: function leafScripts() {
       return Object.entries(scripts)
         .filter(([name]) => SCRIPT_PREFIX.test(name))
@@ -90,14 +97,29 @@ const functions = {
       }
       return names;
     },
+    /**
+    @param {Map<string, import("../gates.js").Gate>} gates
+    @param {string} gateId
+    @param {string} caseName
+    @returns {import("../gates.js").Gate}
+    */
+    requireGate: function requireGate(gates, gateId, caseName) {
+      const gate = gates.get(gateId);
+      if (!gate) {
+        throw new Error(`gate-drill case ${caseName} targets unknown gate`);
+      }
+      return gate;
+    },
   },
   {
     assertGateDependencies,
     assertGateFailure,
     assertGateFields,
     assertGateProbe,
+    hasText,
     leafScripts,
     prePushScripts,
+    requireGate,
   } = functions,
   { GATES, SCRIPT_EXEMPTIONS, TOOL_KINDS } = gates,
   { resolve } = nodePath,
@@ -140,9 +162,9 @@ describe("gate manifest", () => {
     }
     {
       const exempt = new Set(SCRIPT_EXEMPTIONS.map(({ script }) => script)),
-        uncovered = leafScripts().filter(
-          (name) => !covered.has(name) && !exempt.has(name),
-        );
+        uncovered = leafScripts()
+          .filter((name) => !covered.has(name))
+          .filter((name) => !exempt.has(name));
 
       expect(
         uncovered,
@@ -158,7 +180,7 @@ describe("gate manifest", () => {
     for (const { script, reason } of SCRIPT_EXEMPTIONS) {
       expect(Boolean(Object.hasOwn(scripts, script))).toBe(true);
       expect(leaves.has(script)).toBe(true);
-      expect(typeof reason === "string" && reason.trim().length > 0).toBe(true);
+      expect(hasText(reason)).toBe(true);
     }
   });
 
@@ -188,15 +210,10 @@ describe("gate manifest", () => {
   test("gate-drill refusal cases name their gate failure message", () => {
     expect.hasAssertions();
 
-    const gates = new Map(GATES.map((gate) => [gate.id, gate]));
-    for (const item of CASES) {
-      if (item.expected === "pass") {
-        continue;
-      }
-      const gate = gates.get(item.gate);
-      if (!gate) {
-        throw new Error(`gate-drill case ${item.name} targets unknown gate`);
-      }
+    const gates = new Map(GATES.map((gate) => [gate.id, gate])),
+      refusalCases = CASES.filter((item) => item.expected !== "pass");
+    for (const item of refusalCases) {
+      const gate = requireGate(gates, item.gate, item.name);
 
       expect(
         item.expect,

@@ -21,7 +21,15 @@ const { moveNotesRun, rowRunAt, selectedRunFor, withDisplayOrder } =
   ORDERED_NOTE_ID = 9,
   EXISTING_DISPLAY_ORDER = 5,
   notes = [note(1), note(2), note(THIRD_NOTE_ID), note(FOURTH_NOTE_ID)],
-  ids = (list: DomainTypes.Note[]) => list.map((entry) => entry.id);
+  ids = (list: DomainTypes.Note[]) => list.map((entry) => entry.id),
+  requireRun = function requireRun(
+    run: DomainTypes.Note[] | undefined,
+  ): DomainTypes.Note[] {
+    if (!run) {
+      throw new Error("Expected a moved run");
+    }
+    return run;
+  };
 
 describe("rowRunAt", () => {
   test("bounds a single row by the list edges", () => {
@@ -64,13 +72,13 @@ describe("moveNotesRun", () => {
     const movedUp = moveNotesRun(notes, rowRunAt(notes, 1), -1),
       movedDown = moveNotesRun(notes, rowRunAt(notes, 1), 1);
 
-    expect(ids(movedUp ?? [])).toStrictEqual([
+    expect(ids(requireRun(movedUp))).toStrictEqual([
       2,
       1,
       THIRD_NOTE_ID,
       FOURTH_NOTE_ID,
     ]);
-    expect(ids(movedDown ?? [])).toStrictEqual([
+    expect(ids(requireRun(movedDown))).toStrictEqual([
       1,
       THIRD_NOTE_ID,
       2,
@@ -87,7 +95,7 @@ describe("moveNotesRun", () => {
       1,
     );
 
-    expect(ids(moved ?? [])).toStrictEqual([
+    expect(ids(requireRun(moved))).toStrictEqual([
       1,
       FOURTH_NOTE_ID,
       2,

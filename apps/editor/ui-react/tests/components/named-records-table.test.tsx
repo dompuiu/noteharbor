@@ -121,6 +121,11 @@ const INITIAL_CREATED_RECORD_ID = 100,
   rowFor = function rowFor(name: string): HTMLElement {
     return requireElement(screen.getByText(name).closest("tr"));
   },
+  isFilledStar = function isFilledStar(star: HTMLElement): boolean {
+    return (
+      star.textContent === "★" || star.getAttribute("aria-pressed") === "true"
+    );
+  },
   renderTable = function renderTable() {
     return render(<Harness />);
   },
@@ -227,12 +232,7 @@ describe("named records table rendering", () => {
       renderTable();
 
       const stars = screen.getAllByRole("button", { name: /default/i }),
-        filled = stars.filter((star) => {
-          const isReturnValue =
-            star.textContent === "★" ||
-            star.getAttribute("aria-pressed") === "true";
-          return isReturnValue;
-        });
+        filled = stars.filter((star) => isFilledStar(star));
 
       expect(filled).toHaveLength(1);
       expect(filled[0]).toHaveAccessibleName("Alpha is the default");

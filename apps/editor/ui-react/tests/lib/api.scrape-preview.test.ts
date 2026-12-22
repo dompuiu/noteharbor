@@ -52,7 +52,7 @@ describe("scrapePreview timeout", () => {
     {
       const [, options] = fetchMock.mock.calls[0] as [string, RequestInit];
 
-      expect(JSON.parse(textValue(options.body ?? "{}"))).toStrictEqual({
+      expect(JSON.parse(textValue(options.body))).toStrictEqual({
         timeoutMs: 45_000,
         url: "https://www.pmgnotes.com/certlookup/123",
       });

@@ -31,6 +31,14 @@ const OUT_OF_RANGE_CURSOR_INDEX = 99,
     }
     return item;
   },
+  requireStopIndex = function requireStopIndex(
+    index: number | undefined,
+  ): number {
+    if (index === undefined) {
+      throw new Error("missing stop index");
+    }
+    return index;
+  },
   setup = function setup(overrides: Record<string, unknown> = {}) {
     const collections = [
         makeCollection({ id: 1, name: "One" }),
@@ -296,12 +304,12 @@ describe("useSidebarController cursor", () => {
 
     await runWithSetupModule(setupTest, async () => {
       const { result, nav, options } = setup(),
-        actionIndex = result.current.stopIndexByKey.get("new-collection");
-
-      expect(actionIndex).toBeDefined();
+        actionIndex = requireStopIndex(
+          result.current.stopIndexByKey.get("new-collection"),
+        );
 
       act(() => {
-        result.current.setCursorIndex(actionIndex ?? 0);
+        result.current.setCursorIndex(actionIndex);
       });
       act(() => {
         key("Enter", { target: nav });

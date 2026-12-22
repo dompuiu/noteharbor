@@ -20,6 +20,17 @@ const { styles } = stylesSourceModule,
   ): void {
     expect(meta).toMatch(/min-height:\s*34px/);
     expect(meta).toMatch(/padding:\s*2px 11px 6px/);
+  },
+  requireLastMatch = function requireLastMatch(
+    matches: RegExpMatchArray[],
+  ): RegExpMatchArray {
+    const match = matches.at(-1);
+
+    if (!match) {
+      throw new Error("Expected a stylesheet rule to match");
+    }
+
+    return match;
   };
 
 describe("showcase empty-state styles", () => {
@@ -118,16 +129,13 @@ describe("showcase empty-state styles", () => {
   test("the centered ghost bar matches the empty-state button width", () => {
     expect.hasAssertions();
 
-    const centered = styles
-      .matchAll(
-        /\n\.showcase-ghost-add--centered\s*\{(?<declarations>[^}]*)\}/g,
-      )
-      .toArray()
-      .at(-1);
-
-    if (!centered) {
-      throw new Error("Expected a centered ghost bar rule");
-    }
+    const centered = requireLastMatch(
+      styles
+        .matchAll(
+          /\n\.showcase-ghost-add--centered\s*\{(?<declarations>[^}]*)\}/g,
+        )
+        .toArray(),
+    );
 
     expect(centered[1]).toMatch(/max-width:\s*320px/);
     expect(centered[1]).toMatch(/margin:\s*0\s+auto/);

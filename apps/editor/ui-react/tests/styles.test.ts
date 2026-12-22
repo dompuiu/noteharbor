@@ -3905,6 +3905,19 @@ const { STYLE_FILES, styles } = stylesSourceModule,
         return block;
       }
     }
+  },
+  braceDepth = function braceDepth(source: string): number {
+    let depth = 0;
+
+    for (const char of source.replaceAll(/\/\*[\s\S]*?\*\//g, "")) {
+      if (char === "{") {
+        depth += 1;
+      } else if (char === "}") {
+        depth -= 1;
+      }
+    }
+
+    return depth;
   };
 
 // Vite dev serves each CSS module on its own, so a file that ends inside a
@@ -3921,18 +3934,7 @@ describe("style feature files", () => {
       );
 
       expect(source.trimEnd().endsWith("}"), file).toBe(true);
-
-      let depth = 0;
-
-      for (const char of source.replaceAll(/\/\*[\s\S]*?\*\//g, "")) {
-        if (char === "{") {
-          depth += 1;
-        } else if (char === "}") {
-          depth -= 1;
-        }
-      }
-
-      expect(depth, file).toBe(0);
+      expect(braceDepth(source), file).toBe(0);
     }
   });
 });

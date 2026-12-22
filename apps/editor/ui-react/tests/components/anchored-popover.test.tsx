@@ -152,6 +152,16 @@ const RouteChanger = function RouteChanger() {
 
     return found;
   },
+  focusPanelInput = function focusPanelInput(
+    openPanel: HTMLElement,
+  ): Element | undefined {
+    const input = openPanel.querySelector("input");
+
+    if (!input) {
+      return undefined;
+    }
+    return input;
+  },
   anchorBox = rect({
     bottom: 60,
     height: 40,
@@ -240,13 +250,7 @@ const RouteChanger = function RouteChanger() {
         expect.hasAssertions();
 
         const user = userEvent.setup();
-        render(
-          <Harness
-            initialFocus={(openPanel) =>
-              openPanel.querySelector("input") ?? undefined
-            }
-          />,
-        );
+        render(<Harness initialFocus={focusPanelInput} />);
 
         await user.click(trigger());
 

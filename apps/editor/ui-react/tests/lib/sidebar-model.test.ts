@@ -1,5 +1,6 @@
 import { describe, expect, test } from "vitest";
 import sidebarModelModule, {
+  type CursorStop,
   type SidebarItem,
 } from "../../src/lib/sidebar-model";
 import fixturesModule from "../support/fixtures";
@@ -18,6 +19,12 @@ const {
     stopIndexForRow,
   } = sidebarModelModule,
   { makeCollection, makeShowcase } = fixturesModule,
+  stopKey = function stopKey(stop: CursorStop): string {
+    if (stop.kind === "item") {
+      return stop.item.key;
+    }
+    return stop.key;
+  },
   MISMATCHED_COLLECTION_ID = 3,
   ARCHIVE_COLLECTION_STOP_INDEX = 3,
   SHOWCASE_TWO_ID = 11,
@@ -216,14 +223,7 @@ describe("cursorStopsFor", () => {
     );
 
     expect(stops[0].kind).toBe("pin");
-    expect(
-      stops.slice(1).map((stop) => {
-        if (stop.kind === "item") {
-          return stop.item.key;
-        }
-        return stop.key;
-      }),
-    ).toStrictEqual([
+    expect(stops.slice(1).map((stop) => stopKey(stop))).toStrictEqual([
       "all-notes",
       "collection-1",
       "collection-2",

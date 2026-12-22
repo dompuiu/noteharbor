@@ -23,6 +23,12 @@ const renderField = function renderField(
     const user = userEvent.setup();
     renderField(properties);
     return user;
+  },
+  requireSpan = function requireSpan(element: Element | null): HTMLSpanElement {
+    if (!(element instanceof HTMLSpanElement)) {
+      throw new TypeError("Expected the label span");
+    }
+    return element;
   };
 
 describe("highlight match", () => {
@@ -35,11 +41,7 @@ describe("highlight match", () => {
     const { container } = render(
         <HighlightMatch text="orange tint" query="ang" />,
       ),
-      label = container.firstElementChild;
-
-    if (!(label instanceof HTMLSpanElement)) {
-      throw new TypeError("Expected the label span");
-    }
+      label = requireSpan(container.firstElementChild);
 
     expect(container.childElementCount).toBe(1);
     expect(label).toBeInstanceOf(HTMLSpanElement);

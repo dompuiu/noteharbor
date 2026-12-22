@@ -50,6 +50,16 @@ const functions = {
       return body;
     },
     /**
+    @param {{ asset: string, binary: string, sha256: string, url: string } | undefined} release
+    @returns {{ asset: string, binary: string, sha256: string, url: string }}
+    */
+    requireRelease: function requireRelease(release) {
+      if (!release) {
+        throw new Error("expected supported sccache releases");
+      }
+      return release;
+    },
+    /**
     @param {Buffer} buffer
     @returns {string}
     */
@@ -165,6 +175,7 @@ const functions = {
   {
     assertDownloadedBinary,
     paddedBody,
+    requireRelease,
     sha256,
     tarChecksum,
     tarEntry,
@@ -203,12 +214,9 @@ describe("sccache setup", () => {
   test("sccacheRelease maps supported platforms", () => {
     expect.hasAssertions();
 
-    const linux = sccacheRelease("linux", "x64"),
-      arm64 = sccacheRelease("win32", "arm64"),
-      x64 = sccacheRelease("win32", "x64");
-    if (!linux || !arm64 || !x64) {
-      throw new Error("expected supported sccache releases");
-    }
+    const linux = requireRelease(sccacheRelease("linux", "x64")),
+      arm64 = requireRelease(sccacheRelease("win32", "arm64")),
+      x64 = requireRelease(sccacheRelease("win32", "x64"));
 
     expect([linux.asset, arm64.asset]).toStrictEqual([
       "sccache-v0.21.0-x86_64-unknown-linux-musl.tar.gz",

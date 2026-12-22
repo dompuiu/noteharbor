@@ -269,11 +269,8 @@ describe("notes table pinned identity columns", () => {
           "48px",
           "68px",
         ]);
-        expect(
-          widths.every(
-            (width) => width.endsWith(PX_SUFFIX) && parseWidth(width) > 0,
-          ),
-        ).toBe(true);
+        expect(widths.every((width) => width.endsWith(PX_SUFFIX))).toBe(true);
+        expect(widths.every((width) => parseWidth(width) > 0)).toBe(true);
         // Every column, including the scrollbar gutter, adds up to the table width
         // So the browser has no leftover to spread across the fixed columns.
         expect(

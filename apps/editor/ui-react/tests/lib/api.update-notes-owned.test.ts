@@ -35,7 +35,7 @@ describe("updateNotesOwned", () => {
 
       expect(url).toBe(`/api/collections/${COLLECTION_ID}/notes/ownership`);
       expect(options.method).toBe("POST");
-      expect(JSON.parse(textValue(options.body ?? "{}"))).toStrictEqual({
+      expect(JSON.parse(textValue(options.body))).toStrictEqual({
         note_ids: [BULK_NOTE_ID, 1],
         owned: true,
       });
