@@ -287,10 +287,13 @@ const {
       return applyChildOrder(nodes, orderedIds);
     }
 
-    return updateNodeTree(nodes, parentId, (parent) => ({
-      ...parent,
-      children: applyChildOrder(parent.children, orderedIds),
-    }));
+    return updateNodeTree(nodes, parentId, (parent) => {
+      const returnValue = {
+        ...parent,
+        children: applyChildOrder(parent.children, orderedIds),
+      };
+      return returnValue;
+    });
   },
   // Insert one already-removed node under a parent at `index` (the final
   // Zero-based position). The top level is `parentId == undefined`.

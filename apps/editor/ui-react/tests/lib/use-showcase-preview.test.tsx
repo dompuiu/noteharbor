@@ -74,19 +74,27 @@ const { makeImage, makeNote, makeShowcaseNode } = fixturesModule,
   } = {}) {
     const section = document.createElement("section"),
       sectionReference = { current: section },
-      wrapper = ({ children }: { children: ReactNode }) => (
-        <MemoryRouter initialEntries={[initialEntry]}>{children}</MemoryRouter>
-      ),
+      wrapper = ({ children }: { children: ReactNode }) => {
+        const returnValue = (
+          <MemoryRouter initialEntries={[initialEntry]}>
+            {children}
+          </MemoryRouter>
+        );
+        return returnValue;
+      },
       { result, unmount } = renderHook(
-        () => ({
-          location: useLocation(),
-          preview: useShowcasePreview({
-            loading: false,
-            nodes,
-            sectionRef: sectionReference,
-            siblingTrayNodeId: undefined,
-          }),
-        }),
+        () => {
+          const returnValue = {
+            location: useLocation(),
+            preview: useShowcasePreview({
+              loading: false,
+              nodes,
+              sectionRef: sectionReference,
+              siblingTrayNodeId: undefined,
+            }),
+          };
+          return returnValue;
+        },
         { wrapper },
       );
     return { result, section, unmount };
@@ -189,29 +197,31 @@ describe("useShowcasePreview navigation", () => {
 
     expect(result.current.location.search).toBe("");
 
-    act(() =>
-      result.current.preview.openShowcasePreview(
+    act(() => {
+      const returnValue = result.current.preview.openShowcasePreview(
         makeShowcaseNode({
           id: 13,
           node_type: "note",
           note: makeNote({ id: 103, images: [] }),
         }),
         "front",
-      ),
-    );
+      );
+      return returnValue;
+    });
 
     expect(result.current.location.search).toBe("");
 
-    act(() =>
-      result.current.preview.openShowcasePreview(
+    act(() => {
+      const returnValue = result.current.preview.openShowcasePreview(
         makeShowcaseNode({
           id: 10,
           node_type: "note",
           note: buildNodes()[0].children.at(0)?.note,
         }),
         "back",
-      ),
-    );
+      );
+      return returnValue;
+    });
 
     expect(result.current.location.search).toBe("?preview=10%3Aback");
   });
@@ -309,7 +319,7 @@ describe("useShowcasePreview navigation", () => {
   test("ends the preview with nothing to show", () => {
     expect.hasAssertions();
 
-    const { result } = setup({ initialEntry: "/showcases/1", nodes: [] });
+    const { result } = setup({ nodes: [] });
 
     let isMoved = true;
     act(() => {
@@ -351,7 +361,7 @@ describe("useShowcasePreview presentation", () => {
   test("does not open presentation when the tree has no notes", () => {
     expect.hasAssertions();
 
-    const { result } = setup({ initialEntry: "/showcases/1", nodes: [] });
+    const { result } = setup({ nodes: [] });
     act(() => result.current.preview.openPresentation(1));
 
     expect(result.current.preview.presentIndex).toBeUndefined();

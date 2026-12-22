@@ -21,53 +21,68 @@ import userEvent from "@testing-library/user-event";
 // The sibling chip and Compare tray drive the real shell with the web API
 // Mocked, following the other Showcase app tests. The server owns the sibling
 // Key, so the tray's list is a mocked endpoint response.
-vi.mock("../src/lib/api", () => ({
-  default: {
-    createCatalogEntry: vi.fn(),
-    createCategory: vi.fn(),
-    createCollection: vi.fn(),
-    createShowcase: vi.fn(),
-    createShowcaseNode: vi.fn(),
-    deleteCategory: vi.fn(),
-    deleteCollection: vi.fn(),
-    deleteNode: vi.fn(),
-    deleteShowcase: vi.fn(),
-    duplicateNode: vi.fn(),
-    getAllNotes: vi.fn(),
-    getCategories: vi.fn(),
-    getCollections: vi.fn(),
-    getHealth: vi.fn(),
-    getNoteSiblings: vi.fn(),
-    getShowcaseTree: vi.fn(),
-    getShowcases: vi.fn(),
-    renameCategory: vi.fn(),
-    renameCollection: vi.fn(),
-    renameShowcase: vi.fn(),
-    reorderCollections: vi.fn(),
-    reorderNodes: vi.fn(),
-    reorderShowcases: vi.fn(),
-    replaceCatalogEntryWithNote: vi.fn(),
-    updateCatalogEntry: vi.fn(),
-    updateNode: vi.fn(),
-    updateNote: vi.fn(),
-  },
-}));
+vi.mock("../src/lib/api", () => {
+  const returnValue = {
+    default: {
+      createCatalogEntry: vi.fn(),
+      createCategory: vi.fn(),
+      createCollection: vi.fn(),
+      createShowcase: vi.fn(),
+      createShowcaseNode: vi.fn(),
+      deleteCategory: vi.fn(),
+      deleteCollection: vi.fn(),
+      deleteNode: vi.fn(),
+      deleteShowcase: vi.fn(),
+      duplicateNode: vi.fn(),
+      getAllNotes: vi.fn(),
+      getCategories: vi.fn(),
+      getCollections: vi.fn(),
+      getHealth: vi.fn(),
+      getNoteSiblings: vi.fn(),
+      getShowcaseTree: vi.fn(),
+      getShowcases: vi.fn(),
+      renameCategory: vi.fn(),
+      renameCollection: vi.fn(),
+      renameShowcase: vi.fn(),
+      reorderCollections: vi.fn(),
+      reorderNodes: vi.fn(),
+      reorderShowcases: vi.fn(),
+      replaceCatalogEntryWithNote: vi.fn(),
+      updateCatalogEntry: vi.fn(),
+      updateNode: vi.fn(),
+      updateNote: vi.fn(),
+    },
+  };
+  return returnValue;
+});
 
-vi.mock("../src/components/notes-table", () => ({
-  default: () => <div>Banknotes screen</div>,
-}));
+vi.mock("../src/components/notes-table", () => {
+  const returnValue = {
+    default: () => <div>Banknotes screen</div>,
+  };
+  return returnValue;
+});
 
-vi.mock("../src/components/collection-screen", () => ({
-  default: () => <div>Collection screen</div>,
-}));
+vi.mock("../src/components/collection-screen", () => {
+  const returnValue = {
+    default: () => <div>Collection screen</div>,
+  };
+  return returnValue;
+});
 
-vi.mock("../src/components/import-screen", () => ({
-  default: () => <div>Import and export screen</div>,
-}));
+vi.mock("../src/components/import-screen", () => {
+  const returnValue = {
+    default: () => <div>Import and export screen</div>,
+  };
+  return returnValue;
+});
 
-vi.mock("../src/components/note-edit-form", () => ({
-  default: () => <div>Note editor screen</div>,
-}));
+vi.mock("../src/components/note-edit-form", () => {
+  const returnValue = {
+    default: () => <div>Note editor screen</div>,
+  };
+  return returnValue;
+});
 
 const {
     getAllNotes,
@@ -221,18 +236,22 @@ const {
   ) {
     await waitFor(() => expect(firstAvailableSibling(tray)).toHaveFocus());
   },
-  FRONT = (id: number) =>
-    makeImage({
+  FRONT = (id: number) => {
+    const returnValue = makeImage({
       localPath: `/api/images/notes/${id}/front.jpg`,
       type: "front",
       variant: "thumbnail",
-    }),
-  BACK = (id: number) =>
-    makeImage({
+    });
+    return returnValue;
+  },
+  BACK = (id: number) => {
+    const returnValue = makeImage({
       localPath: `/api/images/notes/${id}/back.jpg`,
       type: "back",
       variant: "thumbnail",
-    }),
+    });
+    return returnValue;
+  },
   CURRENT_NOTE_ID = 101,
   OWNED_SIBLING_ID = 201,
   IN_SHOWCASE_SIBLING_ID = 202,
@@ -418,11 +437,15 @@ const {
           within(tray).getByRole("button", { name: "Replace note" }),
         );
 
-        await waitFor(() =>
-          expect(updateNode).toHaveBeenCalledWith(CURRENT_NOTE_NODE_ID, {
-            note_id: 201,
-          }),
-        );
+        await waitFor(() => {
+          const returnValue = expect(updateNode).toHaveBeenCalledWith(
+            CURRENT_NOTE_NODE_ID,
+            {
+              note_id: 201,
+            },
+          );
+          return returnValue;
+        });
 
         await expect(
           screen.findByRole("button", { name: "Pick 23b · 1919 · 2 lei" }),
@@ -435,11 +458,15 @@ const {
 
         await user.click(screen.getByRole("button", { name: "Undo" }));
 
-        await waitFor(() =>
-          expect(updateNode).toHaveBeenCalledWith(CURRENT_NOTE_NODE_ID, {
-            note_id: 101,
-          }),
-        );
+        await waitFor(() => {
+          const returnValue = expect(updateNode).toHaveBeenCalledWith(
+            CURRENT_NOTE_NODE_ID,
+            {
+              note_id: 101,
+            },
+          );
+          return returnValue;
+        });
       });
     });
 
@@ -523,13 +550,14 @@ const {
 
         const { tray } = await openTray();
 
-        await waitFor(() =>
-          expect(
+        await waitFor(() => {
+          const returnValue = expect(
             within(tray).getByRole("button", {
               name: "Pick 24c · 1920 · 5 lei is in this showcase",
             }),
-          ).toBeDisabled(),
-        );
+          ).toBeDisabled();
+          return returnValue;
+        });
 
         expect(tray).toHaveFocus();
       });
@@ -689,15 +717,18 @@ const {
       IN_SHOWCASE_SIBLING,
       SEEN_SIBLING,
     ]);
-    vi.mocked(updateNode).mockImplementation(async (id, payload) => ({
-      node: noteNode(
-        id,
-        [CURRENT, OWNED_SIBLING, IN_SHOWCASE_SIBLING, SEEN_SIBLING].find(
-          (entry) => entry.id === payload.note_id,
-        ) ?? CURRENT,
-        { siblingCount: SIBLING_COUNT },
-      ),
-    }));
+    vi.mocked(updateNode).mockImplementation(async (id, payload) => {
+      const returnValue = {
+        node: noteNode(
+          id,
+          [CURRENT, OWNED_SIBLING, IN_SHOWCASE_SIBLING, SEEN_SIBLING].find(
+            (entry) => entry.id === payload.note_id,
+          ) ?? CURRENT,
+          { siblingCount: SIBLING_COUNT },
+        ),
+      };
+      return returnValue;
+    });
   };
 
 describe("the sibling chip", () => {
@@ -902,11 +933,15 @@ describe("the compare tray", () => {
         await waitFor(() => expect(replace).toHaveFocus());
         await user.keyboard("{Enter}");
 
-        await waitFor(() =>
-          expect(updateNode).toHaveBeenCalledWith(CURRENT_NOTE_NODE_ID, {
-            note_id: 201,
-          }),
-        );
+        await waitFor(() => {
+          const returnValue = expect(updateNode).toHaveBeenCalledWith(
+            CURRENT_NOTE_NODE_ID,
+            {
+              note_id: 201,
+            },
+          );
+          return returnValue;
+        });
       });
     });
 

@@ -270,20 +270,23 @@ const { showcaseNodeLabel, showcaseNodeTypeLabel } = showcaseTreeModule,
     }
     return (
       <ul className="showcase-spring-list">
-        {items.map((node) => (
-          <SpringDrawerRow
-            draggedId={draggedId}
-            drawerTarget={drawerTarget}
-            items={items}
-            key={node.id}
-            node={node}
-            onDragOverInto={onDragOverInto}
-            onDragOverRow={onDragOverRow}
-            onDropInto={onDropInto}
-            onDropRow={onDropRow}
-            parentId={parentId}
-          />
-        ))}
+        {items.map((node) => {
+          const returnValue = (
+            <SpringDrawerRow
+              draggedId={draggedId}
+              drawerTarget={drawerTarget}
+              items={items}
+              key={node.id}
+              node={node}
+              onDragOverInto={onDragOverInto}
+              onDragOverRow={onDragOverRow}
+              onDropInto={onDropInto}
+              onDropRow={onDropRow}
+              parentId={parentId}
+            />
+          );
+          return returnValue;
+        })}
       </ul>
     );
   },

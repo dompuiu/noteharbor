@@ -131,7 +131,8 @@ const { STYLE_FILES, styles } = stylesSourceModule,
     expectValueNotMatches(block, absent);
   },
   boxSides = function boxSides(block: string, property: string): number[] {
-    const value = new RegExp(`${property}:\\s*([^;]+);`).exec(block)?.[1];
+    const pattern = new RegExp(`${property}:\\s*([^;]+);`),
+      value = pattern.exec(block)?.[1];
 
     if (value == undefined) {
       throw new Error(`Expected ${property} on the rule`);
@@ -4302,9 +4303,8 @@ describe("showcase picker scroll bodies", () => {
       ),
       outline = Number(/outline:\s*(?<width>\d+)px/.exec(ring[1])?.[1]),
       offset = Number(/outline-offset:\s*(?<offset>\d+)px/.exec(ring[1])?.[1]);
-    for (const selector of [".showcase-picker-body", ".showcase-add-body"]) {
-      expectScrollingBodyReservesRing(selector, outline, offset);
-    }
+    expectScrollingBodyReservesRing(".showcase-picker-body", outline, offset);
+    expectScrollingBodyReservesRing(".showcase-add-body", outline, offset);
   });
 });
 

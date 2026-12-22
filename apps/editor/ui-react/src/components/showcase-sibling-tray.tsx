@@ -311,9 +311,10 @@ const { collectionName, noteLabel } = showcaseTrayNoteCardModule,
           }
 
           setReplacing(true);
+          const replace = onReplace ?? (() => {});
 
           try {
-            await onReplace?.(selected);
+            await replace(selected);
           } finally {
             setReplacing(false);
           }

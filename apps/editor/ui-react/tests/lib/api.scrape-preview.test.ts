@@ -13,16 +13,16 @@ describe("scrapePreview timeout", () => {
     vi.useFakeTimers();
     vi.stubGlobal(
       "fetch",
-      vi.fn(
-        (_url: string, options: RequestInit) =>
-          new Promise((_resolve, reject) => {
-            options.signal?.addEventListener("abort", () => {
-              const abortError = new Error("aborted");
-              abortError.name = "AbortError";
-              reject(abortError);
-            });
-          }),
-      ),
+      vi.fn((_url: string, options: RequestInit) => {
+        const returnValue = new Promise((_resolve, reject) => {
+          options.signal?.addEventListener("abort", () => {
+            const abortError = new Error("aborted");
+            abortError.name = "AbortError";
+            reject(abortError);
+          });
+        });
+        return returnValue;
+      }),
     );
 
     const request = scrapePreview("https://www.pmgnotes.com/certlookup/123", {
@@ -66,9 +66,12 @@ describe("scrapePreview timeout", () => {
     vi.stubGlobal(
       "fetch",
       vi.fn().mockResolvedValue({
-        json: async () => ({
-          error: "page.goto: Timeout 30000ms exceeded.",
-        }),
+        json: async () => {
+          const returnValue = {
+            error: "page.goto: Timeout 30000ms exceeded.",
+          };
+          return returnValue;
+        },
         ok: false,
       }),
     );

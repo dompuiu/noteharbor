@@ -145,11 +145,11 @@ const { ariaControlsFor, highlightedClassName, optionRefFor } =
     highlighted: number,
     isSelected: boolean,
   ): string {
-    let className = `tags-filter-option${highlightedClassName(index === highlighted)}`;
+    let elementClass = `tags-filter-option${highlightedClassName(index === highlighted)}`;
     if (isSelected) {
-      className += " is-selected";
+      elementClass += " is-selected";
     }
-    return className;
+    return elementClass;
   },
   useSelectFieldSync = function useSelectFieldSync({
     freeText,
@@ -213,7 +213,7 @@ const { ariaControlsFor, highlightedClassName, optionRefFor } =
     const isSelected = String(option.value) === String(value ?? ""),
       key = `${String(option.value)}-${index}`,
       action = renderOptionAction?.(option, index),
-      className = optionClassNameFor(index, highlighted, isSelected),
+      elementClass = optionClassNameFor(index, highlighted, isSelected),
       resolvedReference = optionRefFor(
         index === highlighted,
         scrollOptionIntoView,
@@ -222,7 +222,7 @@ const { ariaControlsFor, highlightedClassName, optionRefFor } =
         <button
           aria-label={option.ariaLabel ?? option.label}
           aria-selected={isSelected}
-          className={className}
+          className={elementClass}
           id={optionId(index)}
           key={key}
           onClick={() => choose(option)}
@@ -533,7 +533,7 @@ const { ariaControlsFor, highlightedClassName, optionRefFor } =
               value={displayValue}
             />
             <TagSuggestionsToggle
-              className="select-toggle"
+              extraClass="select-toggle"
               controlsId={listboxId}
               expanded={isOpen}
               label={`Show ${ariaLabel} options`}
@@ -556,8 +556,8 @@ const { ariaControlsFor, highlightedClassName, optionRefFor } =
                   role="listbox"
                   style={{ position: "fixed", ...position }}
                 >
-                  {filtered.map((option, index) =>
-                    selectOptionRow({
+                  {filtered.map((option, index) => {
+                    const returnValue = selectOptionRow({
                       choose,
                       filter,
                       highlighted,
@@ -568,8 +568,9 @@ const { ariaControlsFor, highlightedClassName, optionRefFor } =
                       scrollOptionIntoView: navigation.scrollOptionIntoView,
                       setHighlighted,
                       value,
-                    }),
-                  )}
+                    });
+                    return returnValue;
+                  })}
                   {filtered.length === 0 && (
                     <div
                       className="muted"

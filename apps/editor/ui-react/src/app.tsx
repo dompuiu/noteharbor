@@ -102,7 +102,18 @@ const {
       // Lets the probe read the latest card without resubscribing the listener.
       disconnectedReference = useRef<ApiTypes.ConnectionReason | null>(
         disconnectedReason,
-      );
+      ),
+      retry = async function retry(): Promise<void> {
+        const result = await getHealth();
+
+        if (!result.connected) {
+          setRetryReason(result.reason);
+          return;
+        }
+
+        setRetryReason(undefined);
+        await refreshCollections();
+      };
 
     useEffect(() => {
       disconnectedReference.current = disconnectedReason;
@@ -128,15 +139,7 @@ const {
           setCheckingConnection(true);
 
           try {
-            const result = await getHealth();
-
-            if (!result.connected) {
-              setRetryReason(result.reason);
-              return;
-            }
-
-            setRetryReason(undefined);
-            await refreshCollections();
+            await retry();
           } finally {
             setCheckingConnection(false);
           }

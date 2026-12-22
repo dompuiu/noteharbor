@@ -17,17 +17,20 @@ const ColumnChoices = function ColumnChoices({
     onToggle,
     visibleColumnKeys,
   }: ColumnChoicesProperties) {
-    return columns.map((column) => (
-      <label className="table-columns-option" key={column.key}>
-        <input
-          checked={visibleColumnKeys.includes(column.key)}
-          disabled={column.key === disabledColumnKey}
-          onChange={() => onToggle(column.key)}
-          type="checkbox"
-        />
-        <span>{column.label}</span>
-      </label>
-    ));
+    return columns.map((column) => {
+      const returnValue = (
+        <label className="table-columns-option" key={column.key}>
+          <input
+            checked={visibleColumnKeys.includes(column.key)}
+            disabled={column.key === disabledColumnKey}
+            onChange={() => onToggle(column.key)}
+            type="checkbox"
+          />
+          <span>{column.label}</span>
+        </label>
+      );
+      return returnValue;
+    });
   },
   ColumnsIcon = function ColumnsIcon() {
     return (
@@ -78,14 +81,16 @@ const ColumnChoices = function ColumnChoices({
   }: ColumnChoicesProperties) {
     return (
       <AnchoredPopover
-        className="table-columns-menu"
+        panelClass="table-columns-menu"
         // Land keyboard focus on the first choice, so Escape and Space work
         // Without a Tab. The shell falls back to the panel itself when every
         // Column is somehow disabled.
-        initialFocus={(panel) =>
-          panel.querySelector('input[type="checkbox"]:not(:disabled)') ??
-          undefined
-        }
+        initialFocus={(panel) => {
+          const returnValue =
+            panel.querySelector('input[type="checkbox"]:not(:disabled)') ??
+            undefined;
+          return returnValue;
+        }}
         panelLabel="Visible columns"
         renderTrigger={({ open, triggerProps }) => {
           let resolvedClassName;

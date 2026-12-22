@@ -87,11 +87,14 @@ const functions = {
     buildRows: function buildRows(files, baseline) {
       const rows = [
         { name: "overall", ...sumLines(files), floor: OVERALL_FLOOR },
-        ...MODULES.map(({ name, path, floor }) => ({
-          name,
-          ...sumLines(files, path),
-          floor,
-        })),
+        ...MODULES.map(({ name, path, floor }) => {
+          const returnValue = {
+            name,
+            ...sumLines(files, path),
+            floor,
+          };
+          return returnValue;
+        }),
       ];
       return rows.map((row) => coverageRow(row, baseline));
     },
@@ -161,8 +164,11 @@ const functions = {
     @returns {{ at: string, key: string, rows: Record<string, number> }}
     */
     createStamp: function createStamp(rows) {
+      const now = new Date(),
+        timestamp = now.toISOString();
+
       return {
-        at: new Date().toISOString(),
+        at: timestamp,
         key: treeKey(),
         rows: Object.fromEntries(
           rows.map((row) => [row.name, round1(row.percent)]),
@@ -346,12 +352,15 @@ const functions = {
       return modules
         .values()
         .filter((file) => file.sourceLines > PER_FILE_MIN_LINES)
-        .map((file) => ({
-          count: file.count,
-          covered: file.covered,
-          filename: file.filename.replace(/.*server-rust\//, ""),
-          percent: linePercent(file),
-        }))
+        .map((file) => {
+          const returnValue = {
+            count: file.count,
+            covered: file.covered,
+            filename: file.filename.replace(/.*server-rust\//, ""),
+            percent: linePercent(file),
+          };
+          return returnValue;
+        })
         .filter((file) => file.percent < PER_FILE_FLOOR)
         .toArray();
     },

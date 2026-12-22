@@ -527,13 +527,16 @@ const { ariaControlsFor, highlightedClassName, optionRefFor } =
         setIsOpen(false);
       };
 
-    useImperativeHandle(forwardedRef, () => ({
-      // Commit from outside (e.g. a suggestion cloud below the field)
-      // Through the same dedupe/limit path as typing.
-      add: (raw) => commitRaw(raw),
-      focus: () => inputRef.current?.focus(),
-      select: () => inputRef.current?.select(),
-    }));
+    useImperativeHandle(forwardedRef, () => {
+      const returnValue: TagsFieldHandle = {
+        // Commit from outside (e.g. a suggestion cloud below the field)
+        // Through the same dedupe/limit path as typing.
+        add: (raw) => commitRaw(raw),
+        focus: () => inputRef.current?.focus(),
+        select: () => inputRef.current?.select(),
+      };
+      return returnValue;
+    });
 
     return {
       closeSuggestions,
@@ -703,18 +706,21 @@ const { ariaControlsFor, highlightedClassName, optionRefFor } =
     value,
   }: TagsFieldChipsProperties) {
     if (value.length > 0) {
-      return value.map((tag) => (
-        // Same chip as the table filter's, but the value is not an
-        // In-place editor here: the drawn cross is the only control.
-        <span className="tags-filter-chip table-filter-chip" key={tag}>
-          <span className="table-filter-chip-value">{tag}</span>
-          <ChipRemoveButton
-            label={`Remove ${tag}`}
-            onClick={() => onRemove(tag)}
-            title={`Remove ${tag}`}
-          />
-        </span>
-      ));
+      return value.map((tag) => {
+        const returnValue = (
+          // Same chip as the table filter's, but the value is not an
+          // In-place editor here: the drawn cross is the only control.
+          <span className="tags-filter-chip table-filter-chip" key={tag}>
+            <span className="table-filter-chip-value">{tag}</span>
+            <ChipRemoveButton
+              label={`Remove ${tag}`}
+              onClick={() => onRemove(tag)}
+              title={`Remove ${tag}`}
+            />
+          </span>
+        );
+        return returnValue;
+      });
     }
     return (
       <span className="muted" style={{ fontSize: "0.78rem" }}>
@@ -823,20 +829,23 @@ const { ariaControlsFor, highlightedClassName, optionRefFor } =
         role="listbox"
         style={position}
       >
-        {filtered.map((tag) => (
-          <TagsFilterOption
-            count={suggestionCounts?.[tagKey(tag)] ?? 0}
-            highlighted={highlighted}
-            key={tag}
-            navList={navList}
-            onHighlight={onHighlight}
-            onPick={onPick}
-            scrollOptionIntoView={scrollOptionIntoView}
-            suggestionTotal={suggestionTotal}
-            tag={tag}
-            trimmed={trimmed}
-          />
-        ))}
+        {filtered.map((tag) => {
+          const returnValue = (
+            <TagsFilterOption
+              count={suggestionCounts?.[tagKey(tag)] ?? 0}
+              highlighted={highlighted}
+              key={tag}
+              navList={navList}
+              onHighlight={onHighlight}
+              onPick={onPick}
+              scrollOptionIntoView={scrollOptionIntoView}
+              suggestionTotal={suggestionTotal}
+              tag={tag}
+              trimmed={trimmed}
+            />
+          );
+          return returnValue;
+        })}
         {Boolean(showCreate) && (
           <TagsFilterCreateOption
             filteredLength={filtered.length}
@@ -1063,7 +1072,7 @@ const { ariaControlsFor, highlightedClassName, optionRefFor } =
               value={value}
             />
             <TagSuggestionsToggle
-              className="tags-filter-toggle"
+              extraClass="tags-filter-toggle"
               controlsId={core.dropdownId}
               expanded={core.isOpen}
               onClick={() => {

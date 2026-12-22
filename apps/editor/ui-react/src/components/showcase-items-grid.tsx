@@ -314,17 +314,20 @@ const { isCatalogEntry, isNoteNode, nodeCatalogState, showcaseNodeLabel } =
             nodeId={node.id}
             reorder={resolvedReorder}
           >
-            {({ grip, menu }) => (
-              <ShowcaseCatalogCard
-                grip={grip}
-                layout={catalogLayout}
-                menu={menu}
-                node={node}
-                onOpenFinder={onOpenShell}
-                onPresent={onPresent}
-                onToggleOwned={onOwnershipToggle}
-              />
-            )}
+            {({ grip, menu }) => {
+              const returnValue = (
+                <ShowcaseCatalogCard
+                  grip={grip}
+                  layout={catalogLayout}
+                  menu={menu}
+                  node={node}
+                  onOpenFinder={onOpenShell}
+                  onPresent={onPresent}
+                  onToggleOwned={onOwnershipToggle}
+                />
+              );
+              return returnValue;
+            }}
           </ShowcaseReorderableCell>
         );
       },
@@ -352,16 +355,19 @@ const { isCatalogEntry, isNoteNode, nodeCatalogState, showcaseNodeLabel } =
             springing={reorderEnabled && reorder.springId === node.id}
             targetChildren={node.children}
           >
-            {({ grip, menu }) => (
-              <ShowcaseGroupingCard
-                grip={grip}
-                layout={catalogLayout}
-                menu={menu}
-                node={node}
-                onOpen={() => onOpenGrouping(node)}
-                springing={reorderEnabled && reorder.springId === node.id}
-              />
-            )}
+            {({ grip, menu }) => {
+              const returnValue = (
+                <ShowcaseGroupingCard
+                  grip={grip}
+                  layout={catalogLayout}
+                  menu={menu}
+                  node={node}
+                  onOpen={() => onOpenGrouping(node)}
+                  springing={reorderEnabled && reorder.springId === node.id}
+                />
+              );
+              return returnValue;
+            }}
           </ShowcaseReorderableCell>
         );
       },
@@ -381,18 +387,21 @@ const { isCatalogEntry, isNoteNode, nodeCatalogState, showcaseNodeLabel } =
             nodeId={node.id}
             reorder={resolvedReorder}
           >
-            {({ grip, menu }) => (
-              <ShowcaseCatalogCard
-                grip={grip}
-                layout={catalogLayout}
-                menu={menu}
-                node={node}
-                onOpenNote={onOpenNote}
-                onOpenSiblings={onOpenSiblings}
-                onPresent={onPresent}
-                onToggleOwned={onOwnershipToggle}
-              />
-            )}
+            {({ grip, menu }) => {
+              const returnValue = (
+                <ShowcaseCatalogCard
+                  grip={grip}
+                  layout={catalogLayout}
+                  menu={menu}
+                  node={node}
+                  onOpenNote={onOpenNote}
+                  onOpenSiblings={onOpenSiblings}
+                  onPresent={onPresent}
+                  onToggleOwned={onOwnershipToggle}
+                />
+              );
+              return returnValue;
+            }}
           </ShowcaseReorderableCell>
         );
       },

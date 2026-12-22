@@ -6,14 +6,17 @@ import runWithSetupModule from "../support/run-with-setup";
 import useTableReorder from "../../src/lib/use-table-reorder";
 
 const { api, MISSING_NOTE_ID, LAST_NOTE_ID, REORDER_SAVE_DEBOUNCE_MS } =
-    vi.hoisted(() => ({
-      LAST_NOTE_ID: 3,
-      MISSING_NOTE_ID: 999,
-      REORDER_SAVE_DEBOUNCE_MS: 250,
-      api: {
-        reorderNotes: vi.fn(),
-      },
-    })),
+    vi.hoisted(() => {
+      const returnValue = {
+        LAST_NOTE_ID: 3,
+        MISSING_NOTE_ID: 999,
+        REORDER_SAVE_DEBOUNCE_MS: 250,
+        api: {
+          reorderNotes: vi.fn(),
+        },
+      };
+      return returnValue;
+    }),
   createPanelReferences = function createPanelReferences(
     initial: DomainTypes.Note[],
   ) {
@@ -25,11 +28,14 @@ const { api, MISSING_NOTE_ID, LAST_NOTE_ID, REORDER_SAVE_DEBOUNCE_MS } =
     };
   };
 
-vi.mock("../../src/lib/api", () => ({
-  default: {
-    reorderNotes: api.reorderNotes,
-  },
-}));
+vi.mock("../../src/lib/api", () => {
+  const returnValue = {
+    default: {
+      reorderNotes: api.reorderNotes,
+    },
+  };
+  return returnValue;
+});
 
 {
   const { makeNote } = fixturesModule,
@@ -118,11 +124,14 @@ vi.mock("../../src/lib/api", () => ({
     },
     setupTest = function setupTest(): void {
       vi.clearAllMocks();
-      api.reorderNotes.mockImplementation(async (ids: number[]) => ({
-        notes: ids.map((id, index) =>
-          makeNote({ display_order: index + 1, id }),
-        ),
-      }));
+      api.reorderNotes.mockImplementation(async (ids: number[]) => {
+        const returnValue = {
+          notes: ids.map((id, index) =>
+            makeNote({ display_order: index + 1, id }),
+          ),
+        };
+        return returnValue;
+      });
     };
 
   describe("useTableReorder guards", () => {

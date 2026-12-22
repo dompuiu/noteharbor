@@ -5,13 +5,16 @@ import NotesTable from "../../src/components/notes-table";
 import routesModule from "../../src/lib/routes";
 import runWithSetupModule from "../support/run-with-setup";
 
-vi.mock("../../src/lib/api", () => ({
-  default: {
-    deleteNote: vi.fn(),
-    getNotes: vi.fn(),
-    reorderNotes: vi.fn(),
-  },
-}));
+vi.mock("../../src/lib/api", () => {
+  const returnValue = {
+    default: {
+      deleteNote: vi.fn(),
+      getNotes: vi.fn(),
+      reorderNotes: vi.fn(),
+    },
+  };
+  return returnValue;
+});
 
 const { CATALOG_ROUTES, NEW_COLLECTION_ID } = routesModule,
   setupTest = function setupTest(): void {
@@ -50,22 +53,33 @@ const { CATALOG_ROUTES, NEW_COLLECTION_ID } = routesModule,
     );
   };
 
-vi.mock("../../src/lib/use-virtualizer", () => ({
-  default: ({ count }: { count: number }) => ({
-    getTotalSize: () => count * ROW_HEIGHT,
-    getVirtualItems: () =>
-      Array.from({ length: count }, (_, index) => ({
-        end: (index + 1) * ROW_HEIGHT,
-        index,
-        key: index,
-        size: ROW_HEIGHT,
-        start: index * ROW_HEIGHT,
-      })),
-    measureElement: () => {},
-    scrollToIndex: () => {},
-    scrollToOffset: () => {},
-  }),
-}));
+vi.mock("../../src/lib/use-virtualizer", () => {
+  const returnValue = {
+    default: ({ count }: { count: number }) => {
+      const returnValue = {
+        getTotalSize: () => count * ROW_HEIGHT,
+        getVirtualItems: () => {
+          const returnValue = Array.from({ length: count }, (_, index) => {
+            const returnValue = {
+              end: (index + 1) * ROW_HEIGHT,
+              index,
+              key: index,
+              size: ROW_HEIGHT,
+              start: index * ROW_HEIGHT,
+            };
+            return returnValue;
+          });
+          return returnValue;
+        },
+        measureElement: () => {},
+        scrollToIndex: () => {},
+        scrollToOffset: () => {},
+      };
+      return returnValue;
+    },
+  };
+  return returnValue;
+});
 
 class FakeResizeObserver {
   observe() {}

@@ -77,16 +77,18 @@ describe("last visited route sync in the desktop app", () => {
 
       renderWithSync(["/catalog/collections/1/view"]);
 
-      await waitFor(() =>
-        expect(localStorage.getItem(LAST_VISITED_ROUTE_STORAGE_KEY)).toBe(
+      await waitFor(() => {
+        const returnValue = expect(
+          localStorage.getItem(LAST_VISITED_ROUTE_STORAGE_KEY),
+        ).toBe("/catalog/collections/1/view");
+        return returnValue;
+      });
+      await waitFor(() => {
+        const returnValue = expect(setLastVisitedRoute).toHaveBeenCalledWith(
           "/catalog/collections/1/view",
-        ),
-      );
-      await waitFor(() =>
-        expect(setLastVisitedRoute).toHaveBeenCalledWith(
-          "/catalog/collections/1/view",
-        ),
-      );
+        );
+        return returnValue;
+      });
     });
   });
 
@@ -111,11 +113,12 @@ describe("last visited route sync in the desktop app", () => {
       fireEvent.click(screen.getByRole("button", { name: "note 2" }));
       fireEvent.click(screen.getByRole("button", { name: "note 3" }));
 
-      await waitFor(() =>
-        expect(screen.getByTestId("location").textContent).toBe(
-          "/catalog/all-notes#slideshow/3",
-        ),
-      );
+      await waitFor(() => {
+        const returnValue = expect(
+          screen.getByTestId("location").textContent,
+        ).toBe("/catalog/all-notes#slideshow/3");
+        return returnValue;
+      });
 
       expect(setLastVisitedRoute).toHaveBeenCalledTimes(1);
     });
@@ -135,11 +138,12 @@ describe("last visited route sync in the desktop app", () => {
 
       renderWithSync(["/"]);
 
-      await waitFor(() =>
-        expect(screen.getByTestId("location").textContent).toBe(
-          "/catalog/import-export",
-        ),
-      );
+      await waitFor(() => {
+        const returnValue = expect(
+          screen.getByTestId("location").textContent,
+        ).toBe("/catalog/import-export");
+        return returnValue;
+      });
 
       expect(getLastVisitedRoute).toHaveBeenCalledTimes(1);
     });
@@ -156,11 +160,12 @@ describe("last visited route sync in the desktop app", () => {
 
       renderWithSync(["/"]);
 
-      await waitFor(() =>
-        expect(screen.getByTestId("location").textContent).toBe(
-          "/portfolio/showcases/2/view",
-        ),
-      );
+      await waitFor(() => {
+        const returnValue = expect(
+          screen.getByTestId("location").textContent,
+        ).toBe("/portfolio/showcases/2/view");
+        return returnValue;
+      });
     });
   });
 

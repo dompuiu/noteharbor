@@ -170,22 +170,25 @@ const pluralSuffix = function pluralSuffix(count: number): string {
           className="bulk-ownership-options"
           role="radiogroup"
         >
-          {options.map((option, index) => (
-            <BulkOwnershipOption
-              count={option.count}
-              firstOptionRef={firstOptionReference}
-              groupId={groupId}
-              index={index}
-              key={option.key}
-              label={option.label}
-              onChange={setStaged}
-              optionKey={option.key}
-              saving={saving}
-              selectedCount={selectedCount}
-              staged={staged}
-              value={option.value}
-            />
-          ))}
+          {options.map((option, index) => {
+            const returnValue = (
+              <BulkOwnershipOption
+                count={option.count}
+                firstOptionRef={firstOptionReference}
+                groupId={groupId}
+                index={index}
+                key={option.key}
+                label={option.label}
+                onChange={setStaged}
+                optionKey={option.key}
+                saving={saving}
+                selectedCount={selectedCount}
+                staged={staged}
+                value={option.value}
+              />
+            );
+            return returnValue;
+          })}
         </div>
       </BulkPanel>
     );

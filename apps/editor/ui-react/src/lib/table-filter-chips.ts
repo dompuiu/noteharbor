@@ -47,11 +47,11 @@ const { filterFieldLabel, groupConditions } = tableFiltersModule,
   railChipGap = 12,
   filterFieldWidth = 400,
   createProbeElement = function createProbeElement(
-    className: string,
+    elementClass: string,
   ): HTMLSpanElement {
     const probe = document.createElement("span");
 
-    probe.className = className;
+    probe.setAttribute("class", elementClass);
     probe.style.position = "absolute";
     probe.style.visibility = "hidden";
     probe.style.pointerEvents = "none";
@@ -75,13 +75,13 @@ const { filterFieldLabel, groupConditions } = tableFiltersModule,
     }
   },
   createMeasureContext = function createMeasureContext(
-    className: string,
+    elementClass: string,
   ): CanvasRenderingContext2D | undefined {
     if (typeof document === "undefined") {
       return undefined;
     }
 
-    const probe = createProbeElement(className);
+    const probe = createProbeElement(elementClass);
 
     document.body.append(probe);
 
@@ -93,18 +93,18 @@ const { filterFieldLabel, groupConditions } = tableFiltersModule,
     }
   },
   measureContextFor = function measureContextFor(
-    className: string,
+    elementClass: string,
   ): CanvasRenderingContext2D | undefined {
-    const existing = chipTextMeasureContexts.get(className);
+    const existing = chipTextMeasureContexts.get(elementClass);
 
     if (existing !== undefined) {
       return existing;
     }
 
     {
-      const context = createMeasureContext(className);
+      const context = createMeasureContext(elementClass);
 
-      chipTextMeasureContexts.set(className, context);
+      chipTextMeasureContexts.set(elementClass, context);
       return context;
     }
   },
@@ -128,11 +128,11 @@ const { filterFieldLabel, groupConditions } = tableFiltersModule,
     chipWidthCache.set(cacheKey, width);
   },
   measureWithProbe = function measureWithProbe(
-    className: string,
+    elementClass: string,
     text: string,
     fallbackCharWidth: number,
   ): number {
-    const cacheKey = `${className}:${text}`,
+    const cacheKey = `${elementClass}:${text}`,
       cached = chipWidthCache.get(cacheKey);
 
     if (cached != undefined) {
@@ -140,7 +140,7 @@ const { filterFieldLabel, groupConditions } = tableFiltersModule,
     }
 
     {
-      const context = measureContextFor(className),
+      const context = measureContextFor(elementClass),
         width = measureTextWidth(context, text, fallbackCharWidth);
 
       storeChipWidth(cacheKey, width);
@@ -258,14 +258,20 @@ const { filterFieldLabel, groupConditions } = tableFiltersModule,
   filterChipUnits = function filterChipUnits(
     conditions: readonly DomainTypes.FilterCondition[],
   ): FilterChipUnit[] {
-    return groupConditions(conditions).flatMap(({ field, items }, groupIndex) =>
-      items.map((condition, index) => ({
-        condition,
-        field,
-        groupIndex,
-        index,
-        label: filterFieldLabel(field),
-      })),
+    return groupConditions(conditions).flatMap(
+      ({ field, items }, groupIndex) => {
+        const returnValue = items.map((condition, index) => {
+          const returnValue = {
+            condition,
+            field,
+            groupIndex,
+            index,
+            label: filterFieldLabel(field),
+          };
+          return returnValue;
+        });
+        return returnValue;
+      },
     );
   },
   // Decides how much width the chips may use and whether they can stay beside

@@ -25,62 +25,75 @@ var { getCollections, getHealth, getShowcases, reorderCollections } = apiModule,
 // So the screens are stubbed out. The collections mock drives the shell's
 // Connection state and the empty-library state; health serves the retry button
 // And the route/focus probes.
-vi.mock("../src/lib/api", () => ({
-  default: {
-    createCatalogEntry: vi.fn(),
-    createCategory: vi.fn(),
-    createCollection: vi.fn(),
-    createShowcase: vi.fn(),
-    createShowcaseNode: vi.fn(),
-    deleteCategory: vi.fn(),
-    deleteCollection: vi.fn(),
-    deleteNode: vi.fn(),
-    getCategories: vi.fn(),
-    getCollections: vi.fn(),
-    getHealth: vi.fn(),
-    getShowcaseTree: vi.fn(),
-    getShowcases: vi.fn(),
-    renameCollection: vi.fn(),
-    reorderCollections: vi.fn(),
-    updateCatalogEntry: vi.fn(),
-    updateNode: vi.fn(),
-  },
-}));
+vi.mock("../src/lib/api", () => {
+  const returnValue = {
+    default: {
+      createCatalogEntry: vi.fn(),
+      createCategory: vi.fn(),
+      createCollection: vi.fn(),
+      createShowcase: vi.fn(),
+      createShowcaseNode: vi.fn(),
+      deleteCategory: vi.fn(),
+      deleteCollection: vi.fn(),
+      deleteNode: vi.fn(),
+      getCategories: vi.fn(),
+      getCollections: vi.fn(),
+      getHealth: vi.fn(),
+      getShowcaseTree: vi.fn(),
+      getShowcases: vi.fn(),
+      renameCollection: vi.fn(),
+      reorderCollections: vi.fn(),
+      updateCatalogEntry: vi.fn(),
+      updateNode: vi.fn(),
+    },
+  };
+  return returnValue;
+});
 
-vi.mock("../src/components/collection-screen", () => ({
-  default: ({ mode }: { mode: string }) => (
-    <div>{`Collection ${mode} screen`}</div>
-  ),
-}));
+vi.mock("../src/components/collection-screen", () => {
+  const returnValue = {
+    default: ({ mode }: { mode: string }) => {
+      const returnValue = <div>{`Collection ${mode} screen`}</div>;
+      return returnValue;
+    },
+  };
+  return returnValue;
+});
 
-vi.mock("../src/components/import-screen", () => ({
-  default: () => <div>Import and export screen</div>,
-}));
+vi.mock("../src/components/import-screen", () => {
+  const returnValue = {
+    default: () => <div>Import and export screen</div>,
+  };
+  return returnValue;
+});
 
-vi.mock("../src/components/note-edit-form", () => ({
-  default: ({
-    noteId,
-    selectedCollectionId,
-  }: {
-    noteId?: number;
-    selectedCollectionId?: number;
-  }) => {
-    let resolvedDataNoteId;
-    if (noteId == undefined) {
-      resolvedDataNoteId = "new";
-    } else {
-      resolvedDataNoteId = String(noteId);
-    }
-    return (
-      <div
-        data-note-id={resolvedDataNoteId}
-        data-selected-collection-id={String(selectedCollectionId)}
-      >
-        Note editor screen
-      </div>
-    );
-  },
-}));
+vi.mock("../src/components/note-edit-form", () => {
+  const returnValue = {
+    default: ({
+      noteId,
+      selectedCollectionId,
+    }: {
+      noteId?: number;
+      selectedCollectionId?: number;
+    }) => {
+      let resolvedDataNoteId;
+      if (noteId == undefined) {
+        resolvedDataNoteId = "new";
+      } else {
+        resolvedDataNoteId = String(noteId);
+      }
+      return (
+        <div
+          data-note-id={resolvedDataNoteId}
+          data-selected-collection-id={String(selectedCollectionId)}
+        >
+          Note editor screen
+        </div>
+      );
+    },
+  };
+  return returnValue;
+});
 
 const EDITED_NOTE_ID = 7,
   LocationProbe = function LocationProbe() {

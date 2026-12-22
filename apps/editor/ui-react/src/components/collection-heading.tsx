@@ -104,7 +104,7 @@ const CollectionCommitPair = function CollectionCommitPair({
     collectionNameFieldRef,
     handleNewCollectionNameKeyDown,
     handleNewCollectionSubmit,
-    newCollectionName,
+    draftCollectionName,
     onCancelNewCollection,
     onNewCollectionNameChange,
     savingNewCollection,
@@ -123,7 +123,7 @@ const CollectionCommitPair = function CollectionCommitPair({
           }}
           onKeyDown={handleNewCollectionNameKeyDown}
           ref={collectionNameFieldRef}
-          value={newCollectionName}
+          value={draftCollectionName}
         />
         <CollectionCommitPair
           cancelDisabled={savingNewCollection}
@@ -313,7 +313,7 @@ const CollectionCommitPair = function CollectionCommitPair({
     properties: CollectionHeadingProperties,
   ): string {
     if (properties.showingNewCollectionForm) {
-      return properties.newCollectionError;
+      return properties.draftCollectionError;
     }
     if (properties.isCollectionEditing) {
       return properties.collectionEditError;
@@ -406,8 +406,8 @@ export interface CollectionHeadingProperties {
   isCollectionEditing: boolean;
   isNewCollection: boolean;
   loadingCollections: boolean;
-  newCollectionError: string;
-  newCollectionName: string;
+  draftCollectionError: string;
+  draftCollectionName: string;
   onCancelCollectionEdit?: () => void;
   onCancelNewCollection?: () => void;
   onCollectionEditNameBlur?: () => void;

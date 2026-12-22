@@ -1,11 +1,10 @@
 import { defineConfig } from "vitest/config";
 import { fileURLToPath } from "node:url";
 import react from "@vitejs/plugin-react";
-import { readFileSync } from "node:fs";
 
-const { version: appVersion } = JSON.parse(
-    readFileSync(new URL("package.json", import.meta.url), "utf8"),
-  ) as { version: string },
+import packageJson from "./package.json" with { type: "json" };
+
+const { version: appVersion } = packageJson,
   DEFAULT_API_PORT = 3002,
   apiPort =
     process.env.NOTE_HARBOR_API_PORT || process.env.PORT || DEFAULT_API_PORT;

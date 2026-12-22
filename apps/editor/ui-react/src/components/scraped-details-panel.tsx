@@ -104,11 +104,13 @@ const scrapedDetailCuration = [
   getSourceHost = function getSourceHost(
     value: DomainTypes.JsonValue | undefined,
   ): string {
+    let sourceUrl;
     try {
-      return new URL(textValue(value)).host || "View source page";
+      sourceUrl = new URL(textValue(value));
     } catch {
       return "View source page";
     }
+    return sourceUrl.host || "View source page";
   },
   getScrapedDetailEntries = function getScrapedDetailEntries(
     note: DomainTypes.Note | undefined,
@@ -186,9 +188,12 @@ const scrapedDetailCuration = [
     }
     return (
       <div className="scraped-details-grid scraped-details-grid--curated">
-        {details.map(([label, value]) => (
-          <ScrapedCuratedDetail key={label} label={label} value={value} />
-        ))}
+        {details.map(([label, value]) => {
+          const returnValue = (
+            <ScrapedCuratedDetail key={label} label={label} value={value} />
+          );
+          return returnValue;
+        })}
       </div>
     );
   },
@@ -258,9 +263,12 @@ const scrapedDetailCuration = [
       <details className="scraped-details-more">
         <summary>Scraped details · {details.length}</summary>
         <div className="scraped-details-grid">
-          {details.map(([key, value]) => (
-            <ScrapedMoreDetail detailKey={key} key={key} value={value} />
-          ))}
+          {details.map(([key, value]) => {
+            const returnValue = (
+              <ScrapedMoreDetail detailKey={key} key={key} value={value} />
+            );
+            return returnValue;
+          })}
         </div>
       </details>
     );

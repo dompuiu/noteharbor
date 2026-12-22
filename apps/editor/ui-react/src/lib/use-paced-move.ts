@@ -121,8 +121,8 @@ const clearMoveTimer = function clearMoveTimer(timerReference: {
             moveTimerReference.current = undefined;
           };
 
-          useEffect(
-            () => () => {
+          useEffect(() => {
+            const returnValue = () => {
               if (moveTimerReference.current) {
                 clearTimeout(moveTimerReference.current);
               }
@@ -130,9 +130,9 @@ const clearMoveTimer = function clearMoveTimer(timerReference: {
               if (settleTimerReference.current) {
                 clearTimeout(settleTimerReference.current);
               }
-            },
-            [],
-          );
+            };
+            return returnValue;
+          }, []);
 
           return { cancelPendingMove, requestMove, walking };
         }

@@ -58,11 +58,12 @@ describe("request connection reason", () => {
     expect.hasAssertions();
 
     await runWithSetupModule(setupTest, async () => {
-      stubFetch(async () =>
-        jsonResponse(HTTP_SERVICE_UNAVAILABLE, {
+      stubFetch(async () => {
+        const returnValue = jsonResponse(HTTP_SERVICE_UNAVAILABLE, {
           error: "Database unavailable.",
-        }),
-      );
+        });
+        return returnValue;
+      });
 
       await expect(getNotes(COLLECTION_ID)).rejects.toMatchObject({
         reason: "database",

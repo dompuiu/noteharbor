@@ -106,26 +106,27 @@ const SHOWCASE_PHOTO_SIZE_STORAGE_KEY = "noteharbor.showcasePhotoSize",
 
       let isCancelled = false;
       {
-        const hydratePhotoSize =
-          async function hydratePhotoSize(): Promise<void> {
+        const applyHydratedPhotoSize = function applyHydratedPhotoSize(
+            value: string | undefined,
+          ): void {
+            if (isCancelled || value == undefined) {
+              return;
+            }
+
+            // A change made before hydration finished wins over the stored value.
+            const normalized = normalizePhotoSize(value);
+
+            if (
+              photoSizeReference.current ===
+                initialPhotoSizeReference.current &&
+              normalized !== photoSizeReference.current
+            ) {
+              setPhotoSize(normalized);
+            }
+          },
+          hydratePhotoSize = async function hydratePhotoSize(): Promise<void> {
             try {
-              const value = await bridge.getShowcasePhotoSize();
-              if (isCancelled || value == undefined) {
-                return;
-              }
-
-              // A change made before hydration finished wins over the stored value.
-              {
-                const normalized = normalizePhotoSize(value);
-
-                if (
-                  photoSizeReference.current ===
-                    initialPhotoSizeReference.current &&
-                  normalized !== photoSizeReference.current
-                ) {
-                  setPhotoSize(normalized);
-                }
-              }
+              applyHydratedPhotoSize(await bridge.getShowcasePhotoSize());
             } catch {
               // A missing bridge or failed read leaves the local size in place.
             } finally {

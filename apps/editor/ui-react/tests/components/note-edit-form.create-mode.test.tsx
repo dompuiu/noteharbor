@@ -13,29 +13,38 @@ import runWithSetupModule from "../support/run-with-setup";
 import selectFieldModule from "../support/select-field";
 import userEvent from "@testing-library/user-event";
 
-vi.mock("../../src/lib/api", () => ({
-  default: {
-    createNote: vi.fn(),
-    getNote: vi.fn(),
-    getNotes: vi.fn(),
-    getTags: vi.fn(),
-    moveNote: vi.fn(),
-    reorderNotes: vi.fn(),
-    scrapePreview: vi.fn(),
-    updateNote: vi.fn(),
-  },
-}));
+vi.mock("../../src/lib/api", () => {
+  const returnValue = {
+    default: {
+      createNote: vi.fn(),
+      getNote: vi.fn(),
+      getNotes: vi.fn(),
+      getTags: vi.fn(),
+      moveNote: vi.fn(),
+      reorderNotes: vi.fn(),
+      scrapePreview: vi.fn(),
+      updateNote: vi.fn(),
+    },
+  };
+  return returnValue;
+});
 
-vi.mock("../../src/lib/collections", () => ({
-  default: {
-    useCollections: () => ({
-      collections: [
-        { id: 1, name: "Test" },
-        { id: 2, name: "Second" },
-      ],
-    }),
-  },
-}));
+vi.mock("../../src/lib/collections", () => {
+  const returnValue = {
+    default: {
+      useCollections: () => {
+        const returnValue = {
+          collections: [
+            { id: 1, name: "Test" },
+            { id: 2, name: "Second" },
+          ],
+        };
+        return returnValue;
+      },
+    },
+  };
+  return returnValue;
+});
 
 const { chooseSelectOption } = selectFieldModule,
   { createNote, getNote, getNotes, getTags, reorderNotes } = apiModule,

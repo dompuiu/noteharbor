@@ -283,7 +283,6 @@ const { HighlightMatch, rankTagSuggestions } = tagsFieldModule,
       flipButtonName,
       modeButtonName,
       modeButtonProps: {
-        className: "table-filter-mode",
         onClick: toggleCommitMode,
         onMouseDown: (event) => event.preventDefault(),
         title: modeButtonTitle,
@@ -575,6 +574,7 @@ const { HighlightMatch, rankTagSuggestions } = tagsFieldModule,
           <span aria-hidden="true">·</span>
           <button
             aria-label={modeView.flipButtonName}
+            className="table-filter-mode"
             {...modeView.modeButtonProps}
           >
             flip
@@ -587,6 +587,7 @@ const { HighlightMatch, rankTagSuggestions } = tagsFieldModule,
       <>
         <button
           aria-label={modeView.modeButtonName}
+          className="table-filter-mode"
           {...modeView.modeButtonProps}
         >
           <FilterModeStatusIcon />
@@ -619,7 +620,7 @@ const { HighlightMatch, rankTagSuggestions } = tagsFieldModule,
   }: FilterHiddenChipsPopoverProperties) {
     return (
       <AnchoredPopover
-        className={`table-filter-chips--popover${popoverExtraClassName(popoverClassName)}`}
+        panelClass={`table-filter-chips--popover${popoverExtraClassName(popoverClassName)}`}
         initialFocus={(panel) =>
           panel.querySelector("button:not([disabled])") ?? undefined
         }
@@ -718,18 +719,21 @@ const { HighlightMatch, rankTagSuggestions } = tagsFieldModule,
           width: visibleTagSuggestionPosition?.width,
         }}
       >
-        {tagMatches.map((tag, index) => (
-          <TagSuggestionOption
-            highlighted={index === tagSuggestionIndex}
-            index={index}
-            key={tag}
-            onHighlight={onHighlight}
-            onPick={onPick}
-            scrollOptionIntoView={scrollOptionIntoView}
-            tag={tag}
-            trimmedTagDraft={trimmedTagDraft}
-          />
-        ))}
+        {tagMatches.map((tag, index) => {
+          const returnValue = (
+            <TagSuggestionOption
+              highlighted={index === tagSuggestionIndex}
+              index={index}
+              key={tag}
+              onHighlight={onHighlight}
+              onPick={onPick}
+              scrollOptionIntoView={scrollOptionIntoView}
+              tag={tag}
+              trimmedTagDraft={trimmedTagDraft}
+            />
+          );
+          return returnValue;
+        })}
         {tagMatches.length === 0 && (
           <div
             className="muted"
@@ -768,15 +772,14 @@ const { HighlightMatch, rankTagSuggestions } = tagsFieldModule,
       // Name; two filter bars can be mounted at once — the table's and the
       // Showcase picker's — so the id has to be per instance.
       filterInputId = useId(),
-      tagMatches = useMemo(
-        () =>
-          rankTagSuggestions({
-            query: filterDraft,
-            selectedKeys: new Set(),
-            vocabulary: tagNames,
-          }),
-        [filterDraft, tagNames],
-      );
+      tagMatches = useMemo(() => {
+        const returnValue = rankTagSuggestions({
+          query: filterDraft,
+          selectedKeys: new Set(),
+          vocabulary: tagNames,
+        });
+        return returnValue;
+      }, [filterDraft, tagNames]);
 
     return {
       commitMode,
@@ -1000,20 +1003,23 @@ const { HighlightMatch, rankTagSuggestions } = tagsFieldModule,
     },
     tagListVisible,
   }: FilterBarEffectsOptions) {
-    useImperativeHandle(ref, () => ({
-      focus() {
-        searchInputRef.current?.focus();
-      },
-      reset() {
-        setFilterDraft("");
-        setRangeRefused(false);
-        setEditingConditionId(undefined);
-        setConditionDraft("");
-        setFilterField(defaultField);
-        setTagSuggestionOpen(false);
-        setTagSuggestionIndex(-1);
-      },
-    }));
+    useImperativeHandle(ref, () => {
+      const returnValue = {
+        focus() {
+          searchInputRef.current?.focus();
+        },
+        reset() {
+          setFilterDraft("");
+          setRangeRefused(false);
+          setEditingConditionId(undefined);
+          setConditionDraft("");
+          setFilterField(defaultField);
+          setTagSuggestionOpen(false);
+          setTagSuggestionIndex(-1);
+        },
+      };
+      return returnValue;
+    });
 
     useEffect(() => {
       if (filterField !== tagsColumnKey || !tagSuggestionOpen) {
@@ -1299,10 +1305,13 @@ const { HighlightMatch, rankTagSuggestions } = tagsFieldModule,
               }}
               options={[
                 { key: "all", label: filterFieldLabel("all") },
-                ...searchColumns.map((column) => ({
-                  key: column.key,
-                  label: filterFieldLabel(asFilterField(column.key)),
-                })),
+                ...searchColumns.map((column) => {
+                  const returnValue = {
+                    key: column.key,
+                    label: filterFieldLabel(asFilterField(column.key)),
+                  };
+                  return returnValue;
+                }),
               ]}
               popoverClassName={popoverClassName}
               value={state.filterField}
@@ -1333,7 +1342,7 @@ const { HighlightMatch, rankTagSuggestions } = tagsFieldModule,
             />
             {state.filterField === tagsColumnKey && (
               <TagSuggestionsToggle
-                className="table-filter-tags-toggle"
+                extraClass="table-filter-tags-toggle"
                 controlsId="table-filter-tag-suggestions"
                 expanded={tagState.tagListVisible}
                 onClick={() => {

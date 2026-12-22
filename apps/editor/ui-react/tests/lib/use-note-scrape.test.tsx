@@ -17,24 +17,33 @@ const { state, api, SCRAPE_TOAST_MS, BROWSER_READY_TIMEOUT_PAST_MS } =
     return { BROWSER_READY_TIMEOUT_PAST_MS, SCRAPE_TOAST_MS, api, state };
   });
 
-vi.mock("../../src/lib/app-mode", () => ({
-  get default() {
-    return state.desktop;
-  },
-}));
+vi.mock("../../src/lib/app-mode", () => {
+  const returnValue = {
+    get default() {
+      return state.desktop;
+    },
+  };
+  return returnValue;
+});
 
-vi.mock("../../src/lib/desktop-bridge", () => ({
-  default: {
-    getDesktopBridge: () => state.bridge,
-  },
-}));
+vi.mock("../../src/lib/desktop-bridge", () => {
+  const returnValue = {
+    default: {
+      getDesktopBridge: () => state.bridge,
+    },
+  };
+  return returnValue;
+});
 
-vi.mock("../../src/lib/api", () => ({
-  default: {
-    scrapePreview: api.scrapePreview,
-    scrapeTimeoutMessage: "Autopopulate timed out.",
-  },
-}));
+vi.mock("../../src/lib/api", () => {
+  const returnValue = {
+    default: {
+      scrapePreview: api.scrapePreview,
+      scrapeTimeoutMessage: "Autopopulate timed out.",
+    },
+  };
+  return returnValue;
+});
 
 {
   const { emptyNoteForm } = noteFormModule,
@@ -56,13 +65,14 @@ vi.mock("../../src/lib/api", () => ({
         {
           const setPendingScrapedImages = vi.fn();
           {
-            const { result, unmount } = renderHook(() =>
-              useNoteScrape({
+            const { result, unmount } = renderHook(() => {
+              const returnValue = useNoteScrape({
                 formRef: formReference,
                 setForm,
                 setPendingScrapedImages,
-              }),
-            );
+              });
+              return returnValue;
+            });
             return {
               formRef: formReference,
               result,
@@ -132,12 +142,13 @@ vi.mock("../../src/lib/api", () => ({
       function exerciseConflictSelectionActions(
         result: ReturnType<typeof setup>["result"],
       ) {
-        act(() =>
-          result.current.handleScrapeConflictSelection(
+        act(() => {
+          const returnValue = result.current.handleScrapeConflictSelection(
             "denomination",
             "replace",
-          ),
-        );
+          );
+          return returnValue;
+        });
 
         expect(result.current.scrapeConflictSelections.denomination).toBe(
           "replace",

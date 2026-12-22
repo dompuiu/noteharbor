@@ -33,13 +33,14 @@ const {
     return makeNote({
       denomination: `${id}`,
       id,
-      images: types.map((type) =>
-        makeImage({
+      images: types.map((type) => {
+        const returnValue = makeImage({
           localPath: `/api/images/notes/${id}/${type}.jpg`,
           type,
           variant: "full",
-        }),
-      ),
+        });
+        return returnValue;
+      }),
       updated_at: `rev-${id}`,
     });
   },

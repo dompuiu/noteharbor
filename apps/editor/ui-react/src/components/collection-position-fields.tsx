@@ -177,12 +177,13 @@ const { needsPositionReference } = noteFormModule,
       isChoosingDifferentCollection =
         hasCollection && selectedCollectionId !== currentCollectionId,
       positionNeedsReference = needsPositionReference(positionMode),
-      collectionOptions: SelectFieldOption[] = collections.map(
-        (collection) => ({
+      collectionOptions: SelectFieldOption[] = collections.map((collection) => {
+        const returnValue = {
           label: collection.name,
           value: collection.id,
-        }),
-      ),
+        };
+        return returnValue;
+      }),
       positionOptions = positionOptionsFor(showKeepPosition),
       content = positionFieldsContent({
         emptyPositionMessage,

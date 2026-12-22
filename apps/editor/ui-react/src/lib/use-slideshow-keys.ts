@@ -42,11 +42,12 @@ const { directionOf, hasModifierPressed, isNativeControl } = keyboardModule,
   findOpenablePreviewItem = function findOpenablePreviewItem(
     options: SlideshowKeyOptions,
   ): PreviewItem | undefined {
-    return options.previewItems.find(
-      (item) =>
+    return options.previewItems.find((item) => {
+      const isReturnValue =
         (item.kind === "front" || item.kind === "back") &&
-        (!item.thumb || !options.failedPlateSources.has(item.thumb)),
-    );
+        (!item.thumb || !options.failedPlateSources.has(item.thumb));
+      return isReturnValue;
+    });
   },
   preparePreviewOpen = function preparePreviewOpen(
     event: KeyboardEvent,

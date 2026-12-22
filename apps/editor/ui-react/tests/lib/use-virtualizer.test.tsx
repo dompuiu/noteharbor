@@ -11,30 +11,35 @@ const ROW_HEIGHT = 40,
       offsetHeight: { value: 600 },
       offsetWidth: { value: 800 },
     });
-    element.getBoundingClientRect = () => ({
-      bottom: 600,
-      height: 600,
-      left: 0,
-      right: 800,
-      toJSON: () => ({}),
-      top: 0,
-      width: 800,
-      x: 0,
-      y: 0,
-    });
+    element.getBoundingClientRect = () => {
+      const returnValue = {
+        bottom: 600,
+        height: 600,
+        left: 0,
+        right: 800,
+        toJSON: () => ({}),
+        top: 0,
+        width: 800,
+        x: 0,
+        y: 0,
+      };
+      return returnValue;
+    };
     return element;
   },
   setupVirtualizer = function setupVirtualizer() {
     const element = scrollElement(),
       removeListener = vi.spyOn(element, "removeEventListener"),
       mounted = renderHook(
-        ({ count }: { count: number }) =>
-          useVirtualizer({
+        ({ count }: { count: number }) => {
+          const returnValue = useVirtualizer({
             count,
             estimateSize: () => ROW_HEIGHT,
             getScrollElement: () => element,
             overscan: 2,
-          }),
+          });
+          return returnValue;
+        },
         { initialProps: { count: INITIAL_COUNT } },
       ),
       firstHandle = mounted.result.current;

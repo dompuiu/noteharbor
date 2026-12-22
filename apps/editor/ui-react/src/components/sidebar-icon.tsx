@@ -5,14 +5,14 @@ import sidebarModelModule, {
 
 const { iconSvg, railIdentity } = sidebarModelModule,
   ItemIcon = function ItemIcon({
-    className = "sidebar-ic",
+    elementClass = "sidebar-ic",
     icon,
   }: {
-    className?: string;
+    elementClass?: string;
     icon: IconName;
   }) {
     return (
-      <span aria-hidden="true" className={className}>
+      <span aria-hidden="true" className={elementClass}>
         <svg
           dangerouslySetInnerHTML={{ __html: iconSvg(icon) }}
           fill="none"

@@ -14,7 +14,7 @@ const VARIANT_CLASS: Record<GhostAddVariant, string> = {
     variant = "bar",
   }: ShowcaseGhostAddProperties) {
     const hintId = useId(),
-      className = ["showcase-ghost-add", VARIANT_CLASS[variant]]
+      elementClass = ["showcase-ghost-add", VARIANT_CLASS[variant]]
         .filter(Boolean)
         .join(" ");
 
@@ -28,7 +28,7 @@ const VARIANT_CLASS: Record<GhostAddVariant, string> = {
       <button
         aria-describedby={resolvedAriaDescribedby}
         aria-label={ariaLabel}
-        className={className}
+        className={elementClass}
         onClick={onClick}
         type="button"
       >

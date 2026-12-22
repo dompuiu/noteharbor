@@ -25,29 +25,32 @@ const ShowcaseDragDock = function ShowcaseDragDock({
           role="group"
         >
           <span className="showcase-drag-levels-label">Move to</span>
-          {displayPath.map((level) => (
-            <button
-              className="showcase-drag-level"
-              key={level.id}
-              onDragLeave={(event) =>
-                event.currentTarget.classList.remove("is-target")
-              }
-              onDragOver={(event) => {
-                event.preventDefault();
-                event.dataTransfer.dropEffect = "move";
-                event.currentTarget.classList.add("is-target");
-              }}
-              onDrop={(event) => {
-                event.preventDefault();
-                event.currentTarget.classList.remove("is-target");
-                onDropAtLevel(level.id);
-              }}
-              title={`Move to the end of ${level.name}`}
-              type="button"
-            >
-              {level.name}
-            </button>
-          ))}
+          {displayPath.map((level) => {
+            const returnValue = (
+              <button
+                className="showcase-drag-level"
+                key={level.id}
+                onDragLeave={(event) =>
+                  event.currentTarget.classList.remove("is-target")
+                }
+                onDragOver={(event) => {
+                  event.preventDefault();
+                  event.dataTransfer.dropEffect = "move";
+                  event.currentTarget.classList.add("is-target");
+                }}
+                onDrop={(event) => {
+                  event.preventDefault();
+                  event.currentTarget.classList.remove("is-target");
+                  onDropAtLevel(level.id);
+                }}
+                title={`Move to the end of ${level.name}`}
+                type="button"
+              >
+                {level.name}
+              </button>
+            );
+            return returnValue;
+          })}
         </div>
       )}
     </div>

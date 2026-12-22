@@ -165,15 +165,15 @@ const { appendPositionFor } = showcaseTreeModule,
       latestNodes.current = nodes;
     }, [nodes]);
 
-    useEffect(
-      () => () => {
+    useEffect(() => {
+      const returnValue = () => {
         if (springTimer.current) {
           clearTimeout(springTimer.current);
         }
         onDragState?.();
-      },
-      [onDragState],
-    );
+      };
+      return returnValue;
+    }, [onDragState]);
 
     // The screen owns the ancestor rail and the outcome line; one small snapshot
     // Is enough for both, and idle grids stay silent.

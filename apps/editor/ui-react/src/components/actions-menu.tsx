@@ -126,7 +126,7 @@ const ActionsMenuTriggerIcon = function ActionsMenuTriggerIcon() {
           // The keyboard has to bring it back first, or the menu anchors to a
           // Button the collector cannot see.
           align="end"
-          className="row-actions-menu"
+          panelClass="row-actions-menu"
           closeOnRouteChange
           initialFocus={(panel) =>
             panel.querySelector('[role="menuitem"]:not(:disabled)') ?? undefined
@@ -165,13 +165,23 @@ const ActionsMenuTriggerIcon = function ActionsMenuTriggerIcon() {
           revealOnOpen
           role="menu"
         >
-          {({ close }) => (
-            <>
-              {items.map((item) => (
-                <ActionsMenuItemRow close={close} item={item} key={item.key} />
-              ))}
-            </>
-          )}
+          {({ close }) => {
+            const returnValue = (
+              <>
+                {items.map((item) => {
+                  const returnValue = (
+                    <ActionsMenuItemRow
+                      close={close}
+                      item={item}
+                      key={item.key}
+                    />
+                  );
+                  return returnValue;
+                })}
+              </>
+            );
+            return returnValue;
+          }}
         </AnchoredPopover>
       );
     },

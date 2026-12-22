@@ -193,17 +193,21 @@ const { appendChildren, reorderNodeTree, updateNodeTree } = showcaseTreeModule,
             return;
           }
 
-          setNodes((current) =>
-            updateNodeTree(
+          setNodes((current) => {
+            const returnValue = updateNodeTree(
               current,
               updated.id,
-              (node: DomainTypes.ShowcaseNode) => ({
-                ...node,
-                ...updated,
-                children: node.children,
-              }),
-            ),
-          );
+              (node: DomainTypes.ShowcaseNode) => {
+                const returnValue = {
+                  ...node,
+                  ...updated,
+                  children: node.children,
+                };
+                return returnValue;
+              },
+            );
+            return returnValue;
+          });
         },
         handlePlaceFailure = async function handlePlaceFailure(error: unknown) {
           reportActionError(error, "Could not place the new item.");
@@ -236,8 +240,12 @@ const { appendChildren, reorderNodeTree, updateNodeTree } = showcaseTreeModule,
         },
         refreshPlacedShowcases =
           async function refreshPlacedShowcases(): Promise<void> {
+            if (!refreshShowcases) {
+              return;
+            }
+
             try {
-              await refreshShowcases?.();
+              await refreshShowcases();
             } catch {
               // The write is already committed; a lagging refresh is best-effort.
             }

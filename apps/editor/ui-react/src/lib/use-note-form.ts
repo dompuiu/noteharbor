@@ -147,10 +147,13 @@ const {
     details: Record<string, string | string[]>,
   ): Record<string, string> {
     return Object.fromEntries(
-      NOTE_TEXT_FIELD_NAMES.map((name) => [
-        name,
-        pastedDetailsText(details, name),
-      ]),
+      NOTE_TEXT_FIELD_NAMES.map((name) => {
+        const returnValue: [string, string] = [
+          name,
+          pastedDetailsText(details, name),
+        ];
+        return returnValue;
+      }),
     );
   },
   loadEditorData = function loadEditorData({
@@ -300,31 +303,35 @@ const {
 
     useEffect(() => {
       let isActive = true;
-      const loadNoteData = async function loadNoteData(): Promise<void> {
-        try {
-          const [notePayload, tagsPayload, notesPayload] = await loadEditorData(
-            {
-              noteId,
-              selectedCollectionId,
-              sourceCollectionSelected,
-            },
-          );
-
+      const applyLoaded = function applyLoaded(
+          loaded: Awaited<ReturnType<typeof loadEditorData>>,
+        ): void {
           if (!isActive) {
             return;
           }
 
+          const [notePayload, tagsPayload, notesPayload] = loaded;
           applyLoadedNote(notePayload, tagsPayload, notesPayload);
-        } catch (fetchError: unknown) {
-          if (isActive) {
-            setError(errorMessage(fetchError));
+        },
+        loadNoteData = async function loadNoteData(): Promise<void> {
+          try {
+            applyLoaded(
+              await loadEditorData({
+                noteId,
+                selectedCollectionId,
+                sourceCollectionSelected,
+              }),
+            );
+          } catch (fetchError: unknown) {
+            if (isActive) {
+              setError(errorMessage(fetchError));
+            }
+          } finally {
+            if (isActive) {
+              setLoading(false);
+            }
           }
-        } finally {
-          if (isActive) {
-            setLoading(false);
-          }
-        }
-      };
+        };
       void loadNoteData();
 
       return () => {
@@ -545,15 +552,18 @@ const {
               const clipboardValue = await readTextFromClipboard(),
                 pastedDetails =
                   parseNoteDetailsFromClipboardText(clipboardValue);
-              setForm((current) => ({
-                ...current,
-                ...pastedFieldsFrom(pastedDetails),
-                tags: pastedTagsFrom(pastedDetails),
-              }));
+              setForm((current) => {
+                const returnValue = {
+                  ...current,
+                  ...pastedFieldsFrom(pastedDetails),
+                  tags: pastedTagsFrom(pastedDetails),
+                };
+                return returnValue;
+              });
               setError("");
             } catch (pasteError) {
               if (
-                pasteError instanceof Error &&
+                Error.isError(pasteError) &&
                 pasteError.message ===
                   "Clipboard does not contain note details in the expected format."
               ) {
@@ -761,10 +771,11 @@ const {
           setError("");
           setSaveAnnouncement("");
 
+          const destinationName =
+            placement.targetCollection?.name ?? "the collection";
+
           try {
-            const destinationName =
-                placement.targetCollection?.name ?? "the collection",
-              result = await saveNoteDraft({
+            const result = await saveNoteDraft({
                 destinationCollectionId: placement.destinationCollectionId,
                 draft: {
                   deletedSlots: images.deletedSlots,

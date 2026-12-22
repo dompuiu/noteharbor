@@ -175,7 +175,7 @@ const { catalogEntryIdentity, isCatalogEntry, isNoteNode } = showcaseTreeModule,
 
         {editShellNode && isCatalogEntry(editShellNode) && (
           <ShowcaseDialog
-            className="showcase-shell-dialog"
+            panelClass="showcase-shell-dialog"
             onClose={onCloseEditShell}
             subtitle="Only this planned card's catalog metadata changes."
             title="Edit placeholder"

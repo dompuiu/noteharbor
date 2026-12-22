@@ -28,7 +28,7 @@ const errorMessageOf = function errorMessageOf(
     error: unknown,
     fallback: string,
   ): string {
-    if (error instanceof Error && error.message) {
+    if (Error.isError(error) && error.message) {
       return error.message;
     }
     return fallback;
@@ -73,6 +73,7 @@ const errorMessageOf = function errorMessageOf(
       [deletingId, setDeletingId] = useState<number | undefined>(),
       [error, setError] = useState(""),
       trimmed = value.trim(),
+      close = onClose ?? (() => {}),
       submit = async function submit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
 
@@ -85,7 +86,7 @@ const errorMessageOf = function errorMessageOf(
 
         try {
           await onSubmit(trimmed);
-          onClose?.();
+          close();
         } catch (submitError) {
           setError(errorMessageOf(submitError, "Could not save the name."));
           setBusy(false);

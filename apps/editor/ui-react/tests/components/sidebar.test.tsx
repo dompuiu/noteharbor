@@ -15,18 +15,21 @@ import sidebarPinModule from "../../src/lib/sidebar-pin";
 import toastModule from "../../src/components/toast";
 import userEvent from "@testing-library/user-event";
 
-vi.mock("../../src/lib/api", () => ({
-  default: {
-    createCollection: vi.fn(),
-    createShowcase: vi.fn(),
-    deleteShowcase: vi.fn(),
-    getCollections: vi.fn(),
-    getShowcases: vi.fn(),
-    renameShowcase: vi.fn(),
-    reorderCollections: vi.fn(),
-    reorderShowcases: vi.fn(),
-  },
-}));
+vi.mock("../../src/lib/api", () => {
+  const returnValue = {
+    default: {
+      createCollection: vi.fn(),
+      createShowcase: vi.fn(),
+      deleteShowcase: vi.fn(),
+      getCollections: vi.fn(),
+      getShowcases: vi.fn(),
+      renameShowcase: vi.fn(),
+      reorderCollections: vi.fn(),
+      reorderShowcases: vi.fn(),
+    },
+  };
+  return returnValue;
+});
 
 // The sidebar's destinations: one link per loaded collection, then
 // Import / Export, plus one link per loaded showcase. The `+ New collection`
@@ -130,10 +133,10 @@ const { CATALOG_ROUTES, DEFAULT_DESTINATION, SHOWCASE_ROUTES } = routesModule,
     await screen.findByRole("link", { name: "Default" });
     return { ...view, pageFocusRef: pageFocusReference };
   },
-  newShowcaseButton = function newShowcaseButton() {
+  showcaseAddButton = function showcaseAddButton() {
     return screen.getByRole("button", { name: "New showcase" });
   },
-  newCollectionButton = function newCollectionButton() {
+  collectionAddButton = function collectionAddButton() {
     return screen.getByRole("button", { name: "New collection" });
   },
   dragEvent = function dragEvent(
@@ -313,10 +316,15 @@ const { CATALOG_ROUTES, DEFAULT_DESTINATION, SHOWCASE_ROUTES } = routesModule,
     expect(container.querySelector(".sidebar-link--cursor")).toBeNull();
     expect(document.activeElement).toBe(expectedFocus);
   },
+  parseHtml = function parseHtml(html: string): Node[] {
+    const parser = new DOMParser(),
+      parsed = parser.parseFromString(html, "text/html");
+    return [...parsed.body.childNodes];
+  },
   appendTableShell = function appendTableShell(html: string): HTMLDivElement {
     const shell = document.createElement("div");
-    shell.className = "table-shell";
-    shell.innerHTML = html;
+    shell.setAttribute("class", "table-shell");
+    shell.append(...parseHtml(html));
     document.body.append(shell);
     return shell;
   },
@@ -329,18 +337,18 @@ const { CATALOG_ROUTES, DEFAULT_DESTINATION, SHOWCASE_ROUTES } = routesModule,
     return element;
   },
   appendFocusedControl = function appendFocusedControl(options: {
-    className?: string;
+    elementClass?: string;
     html: string;
     role?: string;
     tag: string;
   }): { button: HTMLElement; root: HTMLElement } {
-    const { className = "", html, role, tag } = options,
+    const { elementClass = "", html, role, tag } = options,
       root = document.createElement(tag);
-    root.className = className;
+    root.setAttribute("class", elementClass);
     if (role) {
       root.setAttribute("role", role);
     }
-    root.innerHTML = html;
+    root.append(...parseHtml(html));
     document.body.append(root);
     {
       const button = requireHtmlElement(root.querySelector("button"));
@@ -377,7 +385,7 @@ const { CATALOG_ROUTES, DEFAULT_DESTINATION, SHOWCASE_ROUTES } = routesModule,
   openNewCollectionDraft = async function openNewCollectionDraft(
     user: ReturnType<typeof userEvent.setup>,
   ): Promise<void> {
-    await user.click(newCollectionButton());
+    await user.click(collectionAddButton());
 
     // Deferred creation: nothing POSTs until Save.
     expect(createCollection).not.toHaveBeenCalled();
@@ -492,12 +500,14 @@ const { CATALOG_ROUTES, DEFAULT_DESTINATION, SHOWCASE_ROUTES } = routesModule,
   mockPendingCollectionReorderFailure =
     function mockPendingCollectionReorderFailure(): (error: Error) => void {
       let rejectMove: ((error: Error) => void) | undefined;
-      vi.mocked(reorderCollections).mockImplementation(
-        () =>
-          new Promise<ApiTypes.CollectionsPayload>((_resolve, reject) => {
+      vi.mocked(reorderCollections).mockImplementation(() => {
+        const returnValue = new Promise<ApiTypes.CollectionsPayload>(
+          (_resolve, reject) => {
             rejectMove = reject;
-          }),
-      );
+          },
+        );
+        return returnValue;
+      });
       return (error: Error): void => {
         rejectMove?.(error);
       };
@@ -547,7 +557,7 @@ const { CATALOG_ROUTES, DEFAULT_DESTINATION, SHOWCASE_ROUTES } = routesModule,
           const user = userEvent.setup();
           await renderSidebar(CATALOG_ROUTES.collection(1));
 
-          await user.click(newShowcaseButton());
+          await user.click(showcaseAddButton());
 
           await waitFor(() => {
             expect(createShowcase).toHaveBeenCalledTimes(1);
@@ -577,7 +587,7 @@ const { CATALOG_ROUTES, DEFAULT_DESTINATION, SHOWCASE_ROUTES } = routesModule,
           );
           await renderSidebar(CATALOG_ROUTES.collection(1));
 
-          await user.click(newShowcaseButton());
+          await user.click(showcaseAddButton());
 
           await expect(
             screen.findByText("The server is unreachable."),
@@ -888,7 +898,7 @@ const { CATALOG_ROUTES, DEFAULT_DESTINATION, SHOWCASE_ROUTES } = routesModule,
             // The Note editor is a full-screen overlay, not a role="dialog", but it
             // Owns its keys until closed.
             { button, root } = appendFocusedControl({
-              className: "edit-note-overlay",
+              elementClass: "edit-note-overlay",
               html: "<button type='button'>Save</button>",
               tag: "section",
             });
@@ -905,7 +915,7 @@ const { CATALOG_ROUTES, DEFAULT_DESTINATION, SHOWCASE_ROUTES } = routesModule,
           const user = userEvent.setup(),
             { container } = await renderSidebar(CATALOG_ROUTES.collection(1)),
             { button, root } = appendFocusedControl({
-              className: "slideshow-screen--overlay",
+              elementClass: "slideshow-screen--overlay",
               html: "<button type='button'>Close</button>",
               tag: "div",
             });
@@ -1306,8 +1316,8 @@ describe("sidebar navigation groups", () => {
           ":scope .sidebar-link .sidebar-ic:not(.sidebar-ic--grip) svg",
         ),
       ).toHaveLength(LINKS.length + 2);
-      expect(newCollectionButton()).toBeInTheDocument();
-      expect(newShowcaseButton()).toBeInTheDocument();
+      expect(collectionAddButton()).toBeInTheDocument();
+      expect(showcaseAddButton()).toBeInTheDocument();
     });
   });
 
@@ -1800,7 +1810,7 @@ describe("sidebar collection rows", () => {
       const user = userEvent.setup();
       await renderSidebar(CATALOG_ROUTES.collection(1));
 
-      await user.click(newCollectionButton());
+      await user.click(collectionAddButton());
       await screen.findByRole("link", {
         name: "Unsaved collection: Collection",
       });
@@ -1842,7 +1852,7 @@ describe("sidebar collection reordering", () => {
       const user = userEvent.setup(),
         { container } = await renderSidebar(CATALOG_ROUTES.collection(1));
 
-      await user.click(newCollectionButton());
+      await user.click(collectionAddButton());
       {
         const draft = await screen.findByRole("link", {
           name: "Unsaved collection: Collection",
@@ -2196,7 +2206,7 @@ describe("sidebar showcase reordering", () => {
       const user = userEvent.setup();
       await renderSidebar(CATALOG_ROUTES.collection(1));
 
-      await user.click(newShowcaseButton());
+      await user.click(showcaseAddButton());
       {
         const row = await screen.findByRole("link", { name: "Showcase" });
 

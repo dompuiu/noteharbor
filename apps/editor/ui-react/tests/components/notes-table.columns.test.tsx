@@ -9,30 +9,44 @@ import filterBarModule from "../support/filter-bar";
 import fixturesModule from "../support/fixtures";
 import runWithSetupModule from "../support/run-with-setup";
 
-vi.mock("../../src/lib/api", () => ({
-  default: {
-    deleteNote: vi.fn(),
-    getNotes: vi.fn(),
-    reorderNotes: vi.fn(),
-  },
-}));
+vi.mock("../../src/lib/api", () => {
+  const returnValue = {
+    default: {
+      deleteNote: vi.fn(),
+      getNotes: vi.fn(),
+      reorderNotes: vi.fn(),
+    },
+  };
+  return returnValue;
+});
 
-vi.mock("../../src/lib/use-virtualizer", () => ({
-  default: ({ count }: { count: number }) => ({
-    getTotalSize: () => count * ROW_HEIGHT,
-    getVirtualItems: () =>
-      Array.from({ length: count }, (_, index) => ({
-        end: (index + 1) * ROW_HEIGHT,
-        index,
-        key: index,
-        size: ROW_HEIGHT,
-        start: index * ROW_HEIGHT,
-      })),
-    measureElement: () => {},
-    scrollToIndex: () => {},
-    scrollToOffset: () => {},
-  }),
-}));
+vi.mock("../../src/lib/use-virtualizer", () => {
+  const returnValue = {
+    default: ({ count }: { count: number }) => {
+      const returnValue = {
+        getTotalSize: () => count * ROW_HEIGHT,
+        getVirtualItems: () => {
+          const returnValue = Array.from({ length: count }, (_, index) => {
+            const returnValue = {
+              end: (index + 1) * ROW_HEIGHT,
+              index,
+              key: index,
+              size: ROW_HEIGHT,
+              start: index * ROW_HEIGHT,
+            };
+            return returnValue;
+          });
+          return returnValue;
+        },
+        measureElement: () => {},
+        scrollToIndex: () => {},
+        scrollToOffset: () => {},
+      };
+      return returnValue;
+    },
+  };
+  return returnValue;
+});
 
 const { ROW_HEIGHT } = vi.hoisted(() => ({ ROW_HEIGHT: 43 })),
   ENTER_KEY = "{Enter}",
@@ -195,7 +209,7 @@ const { ROW_HEIGHT } = vi.hoisted(() => ({ ROW_HEIGHT: 43 })),
       return JSON.parse(raw) as SavedTableState;
     },
     renderTable = function renderTable() {
-      return render(tableScreen(1));
+      return render(tableScreen());
     },
     openPicker = async function openPicker() {
       const user = userEvent.setup();
@@ -211,18 +225,18 @@ const { ROW_HEIGHT } = vi.hoisted(() => ({ ROW_HEIGHT: 43 })),
       container: HTMLElement,
       keys: string[],
     ): void {
-      const classOf = (cell: Element) =>
+      const cellClassOf = (cell: Element) =>
         keys.find((key) => cell.classList.contains(`table-col-${key}`));
 
       expect(
         [...requireTableRow(container, "thead tr", "header").children]
           .slice(0, keys.length)
-          .map((child) => classOf(child)),
+          .map((child) => cellClassOf(child)),
       ).toStrictEqual(keys);
       expect(
         [...requireTableRow(container, "tbody tr", "body").children]
           .slice(0, keys.length)
-          .map((child) => classOf(child)),
+          .map((child) => cellClassOf(child)),
       ).toStrictEqual(keys);
     },
     assertSerialColumnHidden = function assertSerialColumnHidden(): void {
@@ -403,7 +417,7 @@ const { ROW_HEIGHT } = vi.hoisted(() => ({ ROW_HEIGHT: 43 })),
       rerender(tableScreen(2));
       await assertSortHeader(/^#/, "ascending");
       await assertSortHeader("Denomination", "none");
-      rerender(tableScreen(1));
+      rerender(tableScreen());
       await assertSortHeader("Denomination", "descending");
     },
     hideSerialAndClosePicker = async function hideSerialAndClosePicker(
@@ -494,7 +508,7 @@ const { ROW_HEIGHT } = vi.hoisted(() => ({ ROW_HEIGHT: 43 })),
             "serial",
           );
 
-          rerender(tableScreen(1));
+          rerender(tableScreen());
 
           await waitFor(() => {
             expect(

@@ -166,17 +166,23 @@ const { CATALOG_ROUTES, NEW_COLLECTION_ID, SHOWCASE_ROUTES } = routesModule,
     pendingCollection: { name: string } | undefined,
   ): SidebarItem[] {
     const items: SidebarItem[] = collections.map(
-      (collection: DomainTypes.Collection) => ({
-        collectionId: collection.id,
-        count: collection.note_count,
-        icon: "banknote",
-        key: `collection-${collection.id}`,
-        label: collection.name,
-        matches: (pathname) =>
-          pathname === CATALOG_ROUTES.collection(collection.id) ||
-          pathname === CATALOG_ROUTES.collectionEdit(collection.id),
-        to: CATALOG_ROUTES.collection(collection.id),
-      }),
+      (collection: DomainTypes.Collection) => {
+        const returnValue: SidebarItem = {
+          collectionId: collection.id,
+          count: collection.note_count,
+          icon: "banknote",
+          key: `collection-${collection.id}`,
+          label: collection.name,
+          matches: (pathname) => {
+            const isReturnValue =
+              pathname === CATALOG_ROUTES.collection(collection.id) ||
+              pathname === CATALOG_ROUTES.collectionEdit(collection.id);
+            return isReturnValue;
+          },
+          to: CATALOG_ROUTES.collection(collection.id),
+        };
+        return returnValue;
+      },
     );
 
     if (pendingCollection) {
@@ -201,18 +207,22 @@ const { CATALOG_ROUTES, NEW_COLLECTION_ID, SHOWCASE_ROUTES } = routesModule,
   showcaseSidebarItems = function showcaseSidebarItems(
     showcases: DomainTypes.Showcase[],
   ): SidebarItem[] {
-    return showcases.map((showcase: DomainTypes.Showcase) => ({
-      // No new fetch from the rail: only a count the list payload already
-      // Carries reaches the collapsed mark. A catalog showcase paints
-      // Owned / entry_count; a presentation-only one keeps its note count.
-      count: showcaseCountLabel(showcase),
-      icon: "showcases",
-      key: `showcase-${showcase.id}`,
-      label: showcase.name,
-      matches: (pathname) => pathname === SHOWCASE_ROUTES.showcase(showcase.id),
-      showcaseId: showcase.id,
-      to: SHOWCASE_ROUTES.showcase(showcase.id),
-    }));
+    return showcases.map((showcase: DomainTypes.Showcase) => {
+      const returnValue: SidebarItem = {
+        // No new fetch from the rail: only a count the list payload already
+        // Carries reaches the collapsed mark. A catalog showcase paints
+        // Owned / entry_count; a presentation-only one keeps its note count.
+        count: showcaseCountLabel(showcase),
+        icon: "showcases",
+        key: `showcase-${showcase.id}`,
+        label: showcase.name,
+        matches: (pathname) =>
+          pathname === SHOWCASE_ROUTES.showcase(showcase.id),
+        showcaseId: showcase.id,
+        to: SHOWCASE_ROUTES.showcase(showcase.id),
+      };
+      return returnValue;
+    });
   },
   sidebarGroups = function sidebarGroups({
     collections,
@@ -265,12 +275,13 @@ const { CATALOG_ROUTES, NEW_COLLECTION_ID, SHOWCASE_ROUTES } = routesModule,
     stops: CursorStop[],
     pathname: string,
   ): number {
-    const index = stops.findIndex(
-      (stop) =>
+    const index = stops.findIndex((stop) => {
+      const isReturnValue =
         stop.kind === "item" &&
         stop.item.type !== "action" &&
-        isItemActive(stop.item, pathname),
-    );
+        isItemActive(stop.item, pathname);
+      return isReturnValue;
+    });
 
     if (index === -1) {
       return 0;

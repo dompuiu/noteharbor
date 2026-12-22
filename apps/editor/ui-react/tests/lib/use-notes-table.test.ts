@@ -30,16 +30,17 @@ const { makeNote } = fixturesModule,
     return Array.from({ length: count }, (_, index) => note(index + 1));
   },
   renderTable = function renderTable(rows: DomainTypes.Note[]) {
-    return renderHook(() =>
-      useNotesTable({
+    return renderHook(() => {
+      const returnValue = useNotesTable({
         allRows: rows,
         columns: tableColumns,
         conditions: [],
         hasActiveFilters: false,
         rows,
         searchColumns: dataColumns,
-      }),
-    );
+      });
+      return returnValue;
+    });
   },
   expectCachedFirstRowModel = function expectCachedFirstRowModel(
     result: ReturnType<typeof renderTable>["result"],
@@ -54,15 +55,21 @@ const { makeNote } = fixturesModule,
     expect(result.current.rowModelsByNoteId.get(1)).toBe(first);
   };
 
-vi.mock("../../src/lib/use-virtualizer", () => ({
-  default: ({ count }: { count: number }) => ({
-    getTotalSize: () => count * ROW_HEIGHT,
-    getVirtualItems: () => [],
-    measureElement: () => {},
-    scrollToIndex: () => {},
-    scrollToOffset: () => {},
-  }),
-}));
+vi.mock("../../src/lib/use-virtualizer", () => {
+  const returnValue = {
+    default: ({ count }: { count: number }) => {
+      const returnValue = {
+        getTotalSize: () => count * ROW_HEIGHT,
+        getVirtualItems: () => [],
+        measureElement: () => {},
+        scrollToIndex: () => {},
+        scrollToOffset: () => {},
+      };
+      return returnValue;
+    },
+  };
+  return returnValue;
+});
 
 vi.mock("../../src/lib/note-row-model", async (importOriginal) => {
   const actual = await importOriginal<{

@@ -22,9 +22,12 @@ var { makeCollection, makeNote, makeTag } = fixturesModule,
     vi.stubGlobal("ResizeObserver", FakeResizeObserver);
     vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue({
       font: "",
-      measureText: (text: string) => ({
-        width: text.length * CANVAS_CHAR_WIDTH,
-      }),
+      measureText: (text: string) => {
+        const returnValue = {
+          width: text.length * CANVAS_CHAR_WIDTH,
+        };
+        return returnValue;
+      },
     } as unknown as CanvasRenderingContext2D);
     vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({
       bottom: 600,
@@ -44,9 +47,12 @@ var { makeCollection, makeNote, makeTag } = fixturesModule,
       note(THIRD_NOTE_ID, "CCCC", ["For sale", "Hoard"]),
     ];
 
-    vi.mocked(getNotes).mockImplementation(async () => ({
-      notes: [...notesState.notes],
-    }));
+    vi.mocked(getNotes).mockImplementation(async () => {
+      const returnValue = {
+        notes: [...notesState.notes],
+      };
+      return returnValue;
+    });
     vi.mocked(getTags).mockResolvedValue({
       tags: [
         { id: 10, name: "Gold" },
@@ -68,10 +74,13 @@ var { makeCollection, makeNote, makeTag } = fixturesModule,
             keptKeys = new Set(kept.map((tag) => tag.name.toLowerCase())),
             added = add
               .filter((name) => !keptKeys.has(name.toLowerCase()))
-              .map((name, index) => ({
-                id: entry.id * ADDED_TAG_ID_STRIDE + index,
-                name,
-              }));
+              .map((name, index) => {
+                const returnValue = {
+                  id: entry.id * ADDED_TAG_ID_STRIDE + index,
+                  name,
+                };
+                return returnValue;
+              });
 
           return { ...entry, tags: [...kept, ...added] };
         });
@@ -780,32 +789,46 @@ const ROW_HEIGHT = 43,
     });
   };
 
-vi.mock("../../src/lib/api", () => ({
-  default: {
-    deleteNote: vi.fn(),
-    getNotes: vi.fn(),
-    getTags: vi.fn(),
-    reorderNotes: vi.fn(),
-    updateNotesTags: vi.fn(),
-  },
-}));
+vi.mock("../../src/lib/api", () => {
+  const returnValue = {
+    default: {
+      deleteNote: vi.fn(),
+      getNotes: vi.fn(),
+      getTags: vi.fn(),
+      reorderNotes: vi.fn(),
+      updateNotesTags: vi.fn(),
+    },
+  };
+  return returnValue;
+});
 
-vi.mock("../../src/lib/use-virtualizer", () => ({
-  default: ({ count }: { count: number }) => ({
-    getTotalSize: () => count * ROW_HEIGHT,
-    getVirtualItems: () =>
-      Array.from({ length: count }, (_, index) => ({
-        end: (index + 1) * ROW_HEIGHT,
-        index,
-        key: index,
-        size: ROW_HEIGHT,
-        start: index * ROW_HEIGHT,
-      })),
-    measureElement: () => {},
-    scrollToIndex: () => {},
-    scrollToOffset: () => {},
-  }),
-}));
+vi.mock("../../src/lib/use-virtualizer", () => {
+  const returnValue = {
+    default: ({ count }: { count: number }) => {
+      const returnValue = {
+        getTotalSize: () => count * ROW_HEIGHT,
+        getVirtualItems: () => {
+          const returnValue = Array.from({ length: count }, (_, index) => {
+            const returnValue = {
+              end: (index + 1) * ROW_HEIGHT,
+              index,
+              key: index,
+              size: ROW_HEIGHT,
+              start: index * ROW_HEIGHT,
+            };
+            return returnValue;
+          });
+          return returnValue;
+        },
+        measureElement: () => {},
+        scrollToIndex: () => {},
+        scrollToOffset: () => {},
+      };
+      return returnValue;
+    },
+  };
+  return returnValue;
+});
 
 class FakeResizeObserver {
   observe() {}

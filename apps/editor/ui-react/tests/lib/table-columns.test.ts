@@ -107,9 +107,10 @@ describe("table column model", () => {
       "Tags",
       "ACTIONS",
     ]);
-    expect(new Set(tableColumns.map((column) => column.key)).size).toBe(
-      tableColumns.length,
-    );
+
+    const columnKeys = new Set(tableColumns.map((column) => column.key));
+
+    expect(columnKeys.size).toBe(tableColumns.length);
     expect(
       tableColumns
         .filter((column) => "pin" in column && column.pin === "end")

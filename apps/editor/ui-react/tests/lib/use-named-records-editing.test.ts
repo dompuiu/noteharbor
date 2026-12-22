@@ -16,11 +16,14 @@ const records: NamedRecord[] = [
   setup = function setup(overrides: Record<string, unknown> = {}) {
     const options = {
         confirm: vi.fn(async () => true),
-        onCreate: vi.fn(async (name: string) => ({
-          id: 4,
-          isDefault: false,
-          name,
-        })),
+        onCreate: vi.fn(async (name: string) => {
+          const returnValue = {
+            id: 4,
+            isDefault: false,
+            name,
+          };
+          return returnValue;
+        }),
         onDelete: vi.fn(async () => {}),
         onSetDefault: vi.fn(async () => {}),
         onUpdate: vi.fn(async () => {}),

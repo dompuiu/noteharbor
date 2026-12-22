@@ -296,14 +296,14 @@ const note = function note(
         const user = await renderTableAndFind();
 
         // "2300" is inside "Fr. 2300" but the catalog prefix is "fr. 2300".
-        await user.type(filterInput("Catalog"), "2300{Enter}");
+        await user.type(filterInput(), "2300{Enter}");
 
         await waitFor(() => {
           expect(screen.queryByText("AAAA")).not.toBeInTheDocument();
         });
 
         await user.click(screen.getByRole("button", { name: "Clear all" }));
-        await user.type(filterInput("Catalog"), "Fr. 2300{Enter}");
+        await user.type(filterInput(), "Fr. 2300{Enter}");
 
         await waitFor(() => {
           expect(screen.queryByText("BBBB")).not.toBeInTheDocument();
@@ -363,7 +363,7 @@ const note = function note(
 
         await user.keyboard("/");
 
-        expect(filterInput("Catalog")).toHaveFocus();
+        expect(filterInput()).toHaveFocus();
       });
     });
 
@@ -373,7 +373,7 @@ const note = function note(
       await runWithSetupModule(setupTest, async () => {
         const user = await renderTableAndFind();
         {
-          const input = filterInput("Catalog");
+          const input = filterInput();
           await user.type(input, "2300");
 
           expect(input).toHaveFocus();
@@ -567,30 +567,44 @@ const note = function note(
     });
   };
 
-vi.mock("../../src/lib/api", () => ({
-  default: {
-    deleteNote: vi.fn(),
-    getNotes: vi.fn(),
-    reorderNotes: vi.fn(),
-  },
-}));
+vi.mock("../../src/lib/api", () => {
+  const returnValue = {
+    default: {
+      deleteNote: vi.fn(),
+      getNotes: vi.fn(),
+      reorderNotes: vi.fn(),
+    },
+  };
+  return returnValue;
+});
 
-vi.mock("../../src/lib/use-virtualizer", () => ({
-  default: ({ count }: { count: number }) => ({
-    getTotalSize: () => count * ROW_HEIGHT,
-    getVirtualItems: () =>
-      Array.from({ length: count }, (_, index) => ({
-        end: (index + 1) * ROW_HEIGHT,
-        index,
-        key: index,
-        size: ROW_HEIGHT,
-        start: index * ROW_HEIGHT,
-      })),
-    measureElement: () => {},
-    scrollToIndex: () => {},
-    scrollToOffset: () => {},
-  }),
-}));
+vi.mock("../../src/lib/use-virtualizer", () => {
+  const returnValue = {
+    default: ({ count }: { count: number }) => {
+      const returnValue = {
+        getTotalSize: () => count * ROW_HEIGHT,
+        getVirtualItems: () => {
+          const returnValue = Array.from({ length: count }, (_, index) => {
+            const returnValue = {
+              end: (index + 1) * ROW_HEIGHT,
+              index,
+              key: index,
+              size: ROW_HEIGHT,
+              start: index * ROW_HEIGHT,
+            };
+            return returnValue;
+          });
+          return returnValue;
+        },
+        measureElement: () => {},
+        scrollToIndex: () => {},
+        scrollToOffset: () => {},
+      };
+      return returnValue;
+    },
+  };
+  return returnValue;
+});
 
 class FakeResizeObserver {
   observe() {}

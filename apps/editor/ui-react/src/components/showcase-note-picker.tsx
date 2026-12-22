@@ -136,7 +136,7 @@ const { applyPickerView, defaultPickerSortKey, pickerColumns } =
   pickerAddErrorMessage = function pickerAddErrorMessage(
     error: unknown,
   ): string {
-    if (error instanceof Error && error.message) {
+    if (Error.isError(error) && error.message) {
       return error.message;
     }
     return "Could not add the notes.";

@@ -25,12 +25,13 @@ const ONE_SECOND_MS = 1000,
 
     return (
       <button
-        onClick={() =>
-          toastHost?.current?.show(
+        onClick={() => {
+          const returnValue = toastHost?.current?.show(
             "Couldn't save the new order — it was restored.",
             "danger",
-          )
-        }
+          );
+          return returnValue;
+        }}
         type="button"
       >
         Fail a move

@@ -114,7 +114,8 @@ const { CARD_FILTERS, findNodeById, showcaseCardSelector, showcaseMeterAria } =
   }: UseShowcaseViewOptions) {
     const location = useLocation(),
       navigate = useNavigate(),
-      entryNode = new URLSearchParams(location.search).get("node"),
+      searchParameters = new URLSearchParams(location.search),
+      entryNode = searchParameters.get("node"),
       urlDrillIds: number[] = chooseLazy(
         entryNode,
         () => findNodeIdPath(nodes, Number(entryNode)),

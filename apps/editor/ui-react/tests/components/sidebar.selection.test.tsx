@@ -59,21 +59,24 @@ var { getCollections, getNotes, getShowcases } = apiModule,
     });
   };
 
-vi.mock("../../src/lib/api", () => ({
-  default: {
-    createCollection: vi.fn(),
-    createShowcase: vi.fn(),
-    deleteNote: vi.fn(),
-    deleteShowcase: vi.fn(),
-    getCollections: vi.fn(),
-    getNotes: vi.fn(),
-    getShowcases: vi.fn(),
-    renameShowcase: vi.fn(),
-    reorderCollections: vi.fn(),
-    reorderNotes: vi.fn(),
-    reorderShowcases: vi.fn(),
-  },
-}));
+vi.mock("../../src/lib/api", () => {
+  const returnValue = {
+    default: {
+      createCollection: vi.fn(),
+      createShowcase: vi.fn(),
+      deleteNote: vi.fn(),
+      deleteShowcase: vi.fn(),
+      getCollections: vi.fn(),
+      getNotes: vi.fn(),
+      getShowcases: vi.fn(),
+      renameShowcase: vi.fn(),
+      reorderCollections: vi.fn(),
+      reorderNotes: vi.fn(),
+      reorderShowcases: vi.fn(),
+    },
+  };
+  return returnValue;
+});
 
 const ROW_HEIGHT = 43,
   TestProviders = function TestProviders({
@@ -235,22 +238,33 @@ const ROW_HEIGHT = 43,
     }
   };
 
-vi.mock("../../src/lib/use-virtualizer", () => ({
-  default: ({ count }: { count: number }) => ({
-    getTotalSize: () => count * ROW_HEIGHT,
-    getVirtualItems: () =>
-      Array.from({ length: count }, (_, index) => ({
-        end: (index + 1) * ROW_HEIGHT,
-        index,
-        key: index,
-        size: ROW_HEIGHT,
-        start: index * ROW_HEIGHT,
-      })),
-    measureElement: () => {},
-    scrollToIndex: () => {},
-    scrollToOffset: () => {},
-  }),
-}));
+vi.mock("../../src/lib/use-virtualizer", () => {
+  const returnValue = {
+    default: ({ count }: { count: number }) => {
+      const returnValue = {
+        getTotalSize: () => count * ROW_HEIGHT,
+        getVirtualItems: () => {
+          const returnValue = Array.from({ length: count }, (_, index) => {
+            const returnValue = {
+              end: (index + 1) * ROW_HEIGHT,
+              index,
+              key: index,
+              size: ROW_HEIGHT,
+              start: index * ROW_HEIGHT,
+            };
+            return returnValue;
+          });
+          return returnValue;
+        },
+        measureElement: () => {},
+        scrollToIndex: () => {},
+        scrollToOffset: () => {},
+      };
+      return returnValue;
+    },
+  };
+  return returnValue;
+});
 
 class FakeResizeObserver {
   observe() {}

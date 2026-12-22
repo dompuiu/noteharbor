@@ -109,7 +109,7 @@ const functions = {
     @returns {Promise<number>}
     */
     dispatch: async function dispatch({ check, explicit, log, root }) {
-      try {
+      const run = async function run() {
         if (check) {
           if (await hasStagedTargets({ root })) {
             return 0;
@@ -117,6 +117,10 @@ const functions = {
           return 1;
         }
         return await main({ explicit, log, root });
+      };
+
+      try {
+        return await run();
       } catch (error) {
         log.error(`format-staged: ${/** @type {Error} */ (error).message}`);
         if (check) {
@@ -142,20 +146,21 @@ const functions = {
     @returns {Promise<   | { code: string, ok: true }   | { messages: string[], ok: false } >}
     */
     formatSource: async function formatSource(path, source, options) {
+      let result;
       try {
-        const result = await oxfmt.format(path, source, options);
-        if (result.errors.length > 0) {
-          return {
-            messages: result.errors.map(
-              (error) => error.codeframe ?? error.message,
-            ),
-            ok: false,
-          };
-        }
-        return { code: result.code, ok: true };
+        result = await oxfmt.format(path, source, options);
       } catch (error) {
         return { messages: [formatErrorMessage(error)], ok: false };
       }
+      if (result.errors.length > 0) {
+        return {
+          messages: result.errors.map(
+            (error) => error.codeframe ?? error.message,
+          ),
+          ok: false,
+        };
+      }
+      return { code: result.code, ok: true };
     },
     /**
     @param {string} root
@@ -329,12 +334,13 @@ const functions = {
         explicit = argv.filter(
           (argument) => argument !== "--" && argument !== CHECK_STAGED,
         ),
-        unknown = argv.filter(
-          (argument) =>
+        unknown = argv.filter((argument) => {
+          const returnValue =
             argument.startsWith("--") &&
             argument !== "--" &&
-            argument !== CHECK_STAGED,
-        );
+            argument !== CHECK_STAGED;
+          return returnValue;
+        });
       return { check: isCheck, explicit, unknown };
     },
     /**

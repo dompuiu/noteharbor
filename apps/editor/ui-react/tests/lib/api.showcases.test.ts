@@ -182,11 +182,12 @@ describe("catalog entry API calls", () => {
   test("createCatalogEntry posts catalog metadata including notes", async () => {
     expect.hasAssertions();
 
-    const fetchMock = stubFetch(async () =>
-        jsonResponse(HTTP_CREATED, {
+    const fetchMock = stubFetch(async () => {
+        const returnValue = jsonResponse(HTTP_CREATED, {
           node: { id: 9, node_type: "catalog_entry" },
-        }),
-      ),
+        });
+        return returnValue;
+      }),
       entry = {
         catalog_number: "22a",
         denomination: "20 lei",

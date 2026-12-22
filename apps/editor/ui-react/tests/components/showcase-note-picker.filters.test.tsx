@@ -18,11 +18,14 @@ var { chooseFilterField, filterFieldButton } = filterBarModule,
     vi.mocked(getAllNotes).mockResolvedValue({ notes });
   };
 
-vi.mock("../../src/lib/api", () => ({
-  default: {
-    getAllNotes: vi.fn(),
-  },
-}));
+vi.mock("../../src/lib/api", () => {
+  const returnValue = {
+    default: {
+      getAllNotes: vi.fn(),
+    },
+  };
+  return returnValue;
+});
 
 const note = function note(
     id: number,

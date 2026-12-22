@@ -39,13 +39,16 @@ vi.mock("../../src/components/note-row", async (importOriginal) => {
   };
 });
 
-vi.mock("../../src/lib/api", () => ({
-  default: {
-    deleteNote: vi.fn(),
-    getNotes: vi.fn(),
-    reorderNotes: vi.fn(),
-  },
-}));
+vi.mock("../../src/lib/api", () => {
+  const returnValue = {
+    default: {
+      deleteNote: vi.fn(),
+      getNotes: vi.fn(),
+      reorderNotes: vi.fn(),
+    },
+  };
+  return returnValue;
+});
 
 class FakeResizeObserver {
   observe() {}
@@ -240,10 +243,13 @@ const { makeCollection, makeImage, makeNote } = fixturesModule,
     virtualizerStats.renders = 0;
   },
   serializedBudgetNotes = function serializedBudgetNotes(): DomainTypes.Note[] {
-    return manyNotes(RENDER_BUDGET_ROWS).map((item) => ({
-      ...item,
-      serial: `SER-${item.id}`,
-    }));
+    return manyNotes(RENDER_BUDGET_ROWS).map((item) => {
+      const returnValue = {
+        ...item,
+        serial: `SER-${item.id}`,
+      };
+      return returnValue;
+    });
   },
   findBudgetSearchInput =
     async function findBudgetSearchInput(): Promise<HTMLElement> {
@@ -457,7 +463,9 @@ const { makeCollection, makeImage, makeNote } = fixturesModule,
         ).dispatchEvent(dragEvent("dragstart", { dataTransfer }));
       });
 
-      expect(new Set(noteRowRenders.ids).size).toBeLessThanOrEqual(1);
+      const renderedRowIds = new Set(noteRowRenders.ids);
+
+      expect(renderedRowIds.size).toBeLessThanOrEqual(1);
       expect(virtualizerStats.renders).toBe(0);
     },
   expectDragOverTargetRepaintsTwoRows =
@@ -745,7 +753,11 @@ const { makeCollection, makeImage, makeNote } = fixturesModule,
         });
 
         // The preview is one table-level bubble, so hovering repaints no rows.
-        expect(new Set(noteRowRenders.ids).size).toBeLessThanOrEqual(1);
+        {
+          const renderedRowIds = new Set(noteRowRenders.ids);
+
+          expect(renderedRowIds.size).toBeLessThanOrEqual(1);
+        }
       });
     });
 

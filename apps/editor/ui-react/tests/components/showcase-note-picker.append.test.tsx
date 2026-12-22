@@ -10,11 +10,14 @@ import noteFieldsModule from "../../src/lib/note-fields";
 import runWithSetupModule from "../support/run-with-setup";
 import userEvent from "@testing-library/user-event";
 
-vi.mock("../../src/lib/api", () => ({
-  default: {
-    getAllNotes: vi.fn(),
-  },
-}));
+vi.mock("../../src/lib/api", () => {
+  const returnValue = {
+    default: {
+      getAllNotes: vi.fn(),
+    },
+  };
+  return returnValue;
+});
 
 const { makeCollection, makeNote, makeShowcaseNode } = fixturesModule,
   { getAllNotes } = apiModule,

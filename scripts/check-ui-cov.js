@@ -85,11 +85,14 @@ const functions = {
     buildRows: function buildRows(files, baseline) {
       const rows = [
         { name: "overall", ...sumLines(files), floor: OVERALL_FLOOR },
-        ...DIRECTORIES.map(({ name, path, floor }) => ({
-          name,
-          ...sumLines(files, path),
-          floor,
-        })),
+        ...DIRECTORIES.map(({ name, path, floor }) => {
+          const returnValue = {
+            name,
+            ...sumLines(files, path),
+            floor,
+          };
+          return returnValue;
+        }),
       ];
       return rows.map((row) => coverageRow(row, baseline));
     },
@@ -115,8 +118,11 @@ const functions = {
     @returns {{ at: string, key: string, rows: Record<string, number> }}
     */
     createStamp: function createStamp(rows) {
+      const now = new Date(),
+        timestamp = now.toISOString();
+
       return {
-        at: new Date().toISOString(),
+        at: timestamp,
         key: treeKey(),
         rows: Object.fromEntries(
           rows.map((row) => [row.name, round1(row.percent)]),
@@ -266,11 +272,14 @@ const functions = {
         .filter((file) => !isExempt(file))
         .filter((file) => file.summary.lines.count > 0)
         .filter((file) => fileLineCount(file) > PER_FILE_MIN_LINES)
-        .map((file) => ({
-          filename: normalizePath(file.filename).replace(/.*ui-react\//, ""),
-          ...file.summary.lines,
-          percent: linePercent(file.summary.lines),
-        }))
+        .map((file) => {
+          const returnValue = {
+            filename: normalizePath(file.filename).replace(/.*ui-react\//, ""),
+            ...file.summary.lines,
+            percent: linePercent(file.summary.lines),
+          };
+          return returnValue;
+        })
         .filter((file) => file.percent < PER_FILE_FLOOR);
     },
     prepareUiReport: function prepareUiReport() {
@@ -306,15 +315,18 @@ const functions = {
       const summary = JSON.parse(readFileSync(REPORT_PATH, "utf8"));
       return Object.entries(summary)
         .filter(([filename]) => filename !== "total")
-        .map(([filename, entry]) => ({
-          filename,
-          summary: {
-            lines: {
-              count: entry.lines.total,
-              covered: entry.lines.covered,
+        .map(([filename, entry]) => {
+          const returnValue = {
+            filename,
+            summary: {
+              lines: {
+                count: entry.lines.total,
+                covered: entry.lines.covered,
+              },
             },
-          },
-        }))
+          };
+          return returnValue;
+        })
         .filter((file) =>
           normalizePath(file.filename).includes("/apps/editor/ui-react/"),
         );

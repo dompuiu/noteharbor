@@ -147,16 +147,17 @@ const { fileNameFromPath } = slideshowPreviewModule,
 
     let content;
     if (hasSlideImages) {
-      content = items.map((item) =>
-        slideThumbButton({
+      content = items.map((item) => {
+        const returnValue = slideThumbButton({
           failedSources,
           holdFull,
           item,
           onFail,
           onOpen,
           onPreload,
-        }),
-      );
+        });
+        return returnValue;
+      });
     } else {
       content = slideEmptyContent(readOnly);
     }

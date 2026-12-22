@@ -70,7 +70,7 @@ interface AnchoredPopoverProperties {
     | ((arguments_: {
         close: (options?: AnchoredPopoverCloseOptions) => void;
       }) => ReactNode);
-  className: string;
+  panelClass: string;
   closeOnRouteChange?: boolean;
   initialFocus?: (panel: HTMLElement) => Element | undefined;
   panelLabel: string;
@@ -119,7 +119,7 @@ interface AnchoredPopoverHandlerArguments {
 
 interface RenderAnchoredPanelArguments {
   children: AnchoredPopoverProperties["children"];
-  className: string;
+  panelClass: string;
   closePanel: ClosePanelHandler;
   menuRef: RefObject<HTMLDivElement | null>;
   onBlur: PanelBlurHandler;
@@ -327,7 +327,7 @@ const focusOpenedPanel = function focusOpenedPanel(
   },
   renderAnchoredPanel = function renderAnchoredPanel({
     children,
-    className,
+    panelClass,
     closePanel,
     menuRef,
     onBlur,
@@ -353,7 +353,7 @@ const focusOpenedPanel = function focusOpenedPanel(
     return createPortal(
       <div
         aria-label={panelLabel}
-        className={className}
+        className={panelClass}
         id={panelId}
         onBlur={onBlur}
         onKeyDown={onKeyDown}
@@ -386,9 +386,9 @@ const focusOpenedPanel = function focusOpenedPanel(
     {
       align = "start",
       children,
-      className,
       closeOnRouteChange = false,
       initialFocus,
+      panelClass,
       panelLabel,
       onKeyDown,
       renderTrigger,
@@ -421,12 +421,12 @@ const focusOpenedPanel = function focusOpenedPanel(
       }),
       content = renderAnchoredPanel({
         children,
-        className,
         closePanel: handlers.closePanel,
         menuRef,
         onBlur: handlers.handlePanelBlur,
         onKeyDown: handlers.handlePanelKeyDown,
         open,
+        panelClass,
         panelId,
         panelLabel,
         position,

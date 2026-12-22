@@ -27,16 +27,17 @@ const frontFull = imageSlots.find((slot) => slot.key === "image_front_full")!,
   showLoadedNotePreview = function showLoadedNotePreview(
     result: NoteImagesHandle,
   ): void {
-    act(() =>
-      result.current.loadNote(
+    act(() => {
+      const returnValue = result.current.loadNote(
         makeNote({
           images: [
             makeImage({ localPath: "/f.jpg", type: "front", variant: "full" }),
             makeImage({ localPath: "/b.jpg", type: "back", variant: "full" }),
           ],
         }),
-      ),
-    );
+      );
+      return returnValue;
+    });
 
     let isShown = false;
 
@@ -101,12 +102,13 @@ describe("useNoteImages previews", () => {
         useNoteImages({ denomination: "20 lei" }),
       );
 
-      act(() =>
-        result.current.setPendingScrapedImages({
+      act(() => {
+        const returnValue = result.current.setPendingScrapedImages({
           image_back_full: "/back.jpg",
           image_front_full: "/front.jpg",
-        }),
-      );
+        });
+        return returnValue;
+      });
       act(() => result.current.clearScrapedImage("image_front_full"));
 
       expect(result.current.pendingScrapedImages).toStrictEqual({
@@ -151,8 +153,8 @@ describe("useNoteImages previews", () => {
     await runWithSetupModule(setupTest, async () => {
       const { result, trigger } = renderTriggeredNoteImages();
 
-      act(() =>
-        result.current.loadNote(
+      act(() => {
+        const returnValue = result.current.loadNote(
           makeNote({
             images: [
               makeImage({
@@ -162,8 +164,9 @@ describe("useNoteImages previews", () => {
               }),
             ],
           }),
-        ),
-      );
+        );
+        return returnValue;
+      });
       act(() => result.current.openImagePreview(frontFull, trigger));
 
       expect(result.current.imagePreviewKey).toBe("image_front_full");

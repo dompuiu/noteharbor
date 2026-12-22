@@ -91,8 +91,8 @@ const { moveNotesRun, rowRunAt, selectedRunFor, withDisplayOrder } =
       reorderRollbackReference.current = undefined;
     }, [collectionId]);
 
-    useEffect(
-      () => () => {
+    useEffect(() => {
+      const returnValue = () => {
         // Leaving the screen mid-burst still persists the last applied order;
         // There is no state left to roll back into.
         clearTimer(reorderSaveTimerReference.current);
@@ -106,9 +106,9 @@ const { moveNotesRun, rowRunAt, selectedRunFor, withDisplayOrder } =
             pending.collectionId,
           ).catch(() => {});
         }
-      },
-      [],
-    );
+      };
+      return returnValue;
+    }, []);
 
     // Apply an order locally at once, so the rows, the cursor and the next key
     // Press all see it before the save round trip.

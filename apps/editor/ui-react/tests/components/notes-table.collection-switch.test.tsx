@@ -22,13 +22,16 @@ var { makeCollection, makeNote } = fixturesModule,
     });
   };
 
-vi.mock("../../src/lib/api", () => ({
-  default: {
-    deleteNote: vi.fn(),
-    getNotes: vi.fn(),
-    reorderNotes: vi.fn(),
-  },
-}));
+vi.mock("../../src/lib/api", () => {
+  const returnValue = {
+    default: {
+      deleteNote: vi.fn(),
+      getNotes: vi.fn(),
+      reorderNotes: vi.fn(),
+    },
+  };
+  return returnValue;
+});
 
 const { ROW_HEIGHT } = vi.hoisted(() => ({ ROW_HEIGHT: 43 })),
   NOTE_ID_STRIDE = 100,
@@ -132,24 +135,35 @@ const { ROW_HEIGHT } = vi.hoisted(() => ({ ROW_HEIGHT: 43 })),
     await user.keyboard("{Control>}f{/Control}");
   };
 
-vi.mock("../../src/lib/use-virtualizer", () => ({
-  default: ({ count }: { count: number }) => ({
-    getTotalSize: () => count * ROW_HEIGHT,
-    getVirtualItems: () =>
-      Array.from({ length: count }, (_, index) => ({
-        end: (index + 1) * ROW_HEIGHT,
-        index,
-        key: index,
-        size: ROW_HEIGHT,
-        start: index * ROW_HEIGHT,
-      })),
-    measureElement: () => {},
-    scrollToIndex: () => {},
-    scrollToOffset: (...arguments_: [number]) => {
-      scrollToOffsetMock(...arguments_);
+vi.mock("../../src/lib/use-virtualizer", () => {
+  const returnValue = {
+    default: ({ count }: { count: number }) => {
+      const returnValue = {
+        getTotalSize: () => count * ROW_HEIGHT,
+        getVirtualItems: () => {
+          const returnValue = Array.from({ length: count }, (_, index) => {
+            const returnValue = {
+              end: (index + 1) * ROW_HEIGHT,
+              index,
+              key: index,
+              size: ROW_HEIGHT,
+              start: index * ROW_HEIGHT,
+            };
+            return returnValue;
+          });
+          return returnValue;
+        },
+        measureElement: () => {},
+        scrollToIndex: () => {},
+        scrollToOffset: (...arguments_: [number]) => {
+          scrollToOffsetMock(...arguments_);
+        },
+      };
+      return returnValue;
     },
-  }),
-}));
+  };
+  return returnValue;
+});
 
 class FakeResizeObserver {
   observe() {}
@@ -214,19 +228,22 @@ describe("notes table collection switch scroll reset", () => {
             makeCollection({ id: 1, name: "First" }),
             makeCollection({ id: 2, name: "Second" }),
           ],
-          tableFor = (collectionIds: number[]) => (
-            <MemoryRouter>
-              <NotesTable
-                collection={collections[0]}
-                collectionId={1}
-                collections={collections.filter((collection) =>
-                  collectionIds.includes(collection.id),
-                )}
-                collectionsError=""
-                loadingCollections={false}
-              />
-            </MemoryRouter>
-          ),
+          tableFor = (collectionIds: number[]) => {
+            const returnValue = (
+              <MemoryRouter>
+                <NotesTable
+                  collection={collections[0]}
+                  collectionId={1}
+                  collections={collections.filter((collection) =>
+                    collectionIds.includes(collection.id),
+                  )}
+                  collectionsError=""
+                  loadingCollections={false}
+                />
+              </MemoryRouter>
+            );
+            return returnValue;
+          },
           { rerender } = render(tableFor([1, 2]));
         await screen.findByText("C1-N101");
 

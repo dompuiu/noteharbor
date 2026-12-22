@@ -204,10 +204,13 @@ const {
     }
 
     const byKey = new Map<string, DomainTypes.TableColumn>(
-      columns.map((column): [string, DomainTypes.TableColumn] => [
-        column.key,
-        column,
-      ]),
+      columns.map((column): [string, DomainTypes.TableColumn] => {
+        const returnValue: [string, DomainTypes.TableColumn] = [
+          column.key,
+          column,
+        ];
+        return returnValue;
+      }),
     );
 
     // eslint-disable-next-line react/function-component-definition -- lookup helper, not a component
@@ -843,12 +846,13 @@ const {
     }
 
     if (
-      others.some(
-        (condition) =>
+      others.some((condition) => {
+        const isReturnValue =
           condition.field === tagsColumnKey &&
           !condition.negated &&
-          condition.value.toLowerCase() === tagName.toLowerCase(),
-      )
+          condition.value.toLowerCase() === tagName.toLowerCase();
+        return isReturnValue;
+      })
     ) {
       return others;
     }

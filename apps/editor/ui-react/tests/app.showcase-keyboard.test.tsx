@@ -24,47 +24,62 @@ configure({ asyncUtilTimeout: 5000 });
 // The keyboard tests drive the real shell (sidebar + routes) with the web API
 // Mocked. A showcase is one editable view now, so the shortcuts only move focus,
 // Open cards, and open the same merged Add dialog a click would.
-vi.mock("../src/lib/api", () => ({
-  default: {
-    createCatalogEntry: vi.fn(),
-    createCategory: vi.fn(),
-    createCollection: vi.fn(),
-    createShowcase: vi.fn(),
-    createShowcaseNode: vi.fn(),
-    deleteCategory: vi.fn(),
-    deleteCollection: vi.fn(),
-    deleteNode: vi.fn(),
-    getAllNotes: vi.fn(),
-    getCategories: vi.fn(),
-    getCollections: vi.fn(),
-    getHealth: vi.fn(),
-    getShowcaseTree: vi.fn(),
-    getShowcases: vi.fn(),
-    renameCategory: vi.fn(),
-    renameCollection: vi.fn(),
-    reorderCollections: vi.fn(),
-    reorderNodes: vi.fn(),
-    replaceCatalogEntryWithNote: vi.fn(),
-    updateCatalogEntry: vi.fn(),
-    updateNode: vi.fn(),
-  },
-}));
+vi.mock("../src/lib/api", () => {
+  const returnValue = {
+    default: {
+      createCatalogEntry: vi.fn(),
+      createCategory: vi.fn(),
+      createCollection: vi.fn(),
+      createShowcase: vi.fn(),
+      createShowcaseNode: vi.fn(),
+      deleteCategory: vi.fn(),
+      deleteCollection: vi.fn(),
+      deleteNode: vi.fn(),
+      getAllNotes: vi.fn(),
+      getCategories: vi.fn(),
+      getCollections: vi.fn(),
+      getHealth: vi.fn(),
+      getShowcaseTree: vi.fn(),
+      getShowcases: vi.fn(),
+      renameCategory: vi.fn(),
+      renameCollection: vi.fn(),
+      reorderCollections: vi.fn(),
+      reorderNodes: vi.fn(),
+      replaceCatalogEntryWithNote: vi.fn(),
+      updateCatalogEntry: vi.fn(),
+      updateNode: vi.fn(),
+    },
+  };
+  return returnValue;
+});
 
-vi.mock("../src/components/notes-table", () => ({
-  default: () => <div>Banknotes screen</div>,
-}));
+vi.mock("../src/components/notes-table", () => {
+  const returnValue = {
+    default: () => <div>Banknotes screen</div>,
+  };
+  return returnValue;
+});
 
-vi.mock("../src/components/collection-screen", () => ({
-  default: () => <div>Collection screen</div>,
-}));
+vi.mock("../src/components/collection-screen", () => {
+  const returnValue = {
+    default: () => <div>Collection screen</div>,
+  };
+  return returnValue;
+});
 
-vi.mock("../src/components/import-screen", () => ({
-  default: () => <div>Import and export screen</div>,
-}));
+vi.mock("../src/components/import-screen", () => {
+  const returnValue = {
+    default: () => <div>Import and export screen</div>,
+  };
+  return returnValue;
+});
 
-vi.mock("../src/components/note-edit-form", () => ({
-  default: () => <div>Note editor screen</div>,
-}));
+vi.mock("../src/components/note-edit-form", () => {
+  const returnValue = {
+    default: () => <div>Note editor screen</div>,
+  };
+  return returnValue;
+});
 
 const {
     getAllNotes,
@@ -94,12 +109,14 @@ const {
   CARD_WIDTH = 200,
   VIEWPORT_HEIGHT = 250,
   PAGE_DOWN_CARD_INDEX = 6,
-  FRONT = (id: number) =>
-    makeImage({
+  FRONT = (id: number) => {
+    const returnValue = makeImage({
       localPath: `/api/images/notes/${id}/front.jpg`,
       type: "front",
       variant: "thumbnail",
-    }),
+    });
+    return returnValue;
+  },
   NOTE_WITH_BACK = makeNote({
     denomination: "1 leu",
     id: NOTE_WITH_BACK_ID,
@@ -182,17 +199,17 @@ const {
         denomination: "10 lei",
         issue_date: "1930",
       }),
-      subCard = noteNode(SUB_CARD_NODE_ID, subNote, 1),
+      subCard = noteNode(SUB_CARD_NODE_ID, subNote),
       deepNote = note(DEEP_NOTE_ID, {
         denomination: "20 lei",
         issue_date: "1940",
       }),
-      deepCard = noteNode(DEEP_CARD_NODE_ID, deepNote, 1);
+      deepCard = noteNode(DEEP_CARD_NODE_ID, deepNote);
 
     return [
       categoryNode({
         children: [
-          noteNode(FIRST_CARD_NODE_ID, NOTE_WITH_BACK, 1),
+          noteNode(FIRST_CARD_NODE_ID, NOTE_WITH_BACK),
           groupingNode({
             children: [
               subCard,
@@ -208,22 +225,22 @@ const {
         ],
         id: 10,
         name: "Summer",
-        position: 1,
       }),
       categoryNode({ children: [], id: 11, name: "Vienna", position: 2 }),
     ];
   },
   manyNotes = function manyNotes(count: number): DomainTypes.ShowcaseNode[] {
-    return Array.from({ length: count }, (_, index) =>
-      noteNode(
+    return Array.from({ length: count }, (_, index) => {
+      const returnValue = noteNode(
         MANY_NOTES_FIRST_NODE_ID + index,
         note(MANY_NOTES_FIRST_NOTE_ID + index, {
           denomination: "1 leu",
           issue_date: `1917 #${index + 1}`,
         }),
         index + 1,
-      ),
-    );
+      );
+      return returnValue;
+    });
   },
   renderAt = function renderAt(path: string) {
     return render(
@@ -257,18 +274,21 @@ const {
     for (const [index, card] of cards.entries()) {
       const row = Math.floor(index / columns),
         column = index % columns;
-      card.getBoundingClientRect = () => ({
-        // A fabricated DOM rect is narrowed to the browser's type below.
-        bottom: row * height + height,
-        height,
-        left: column * CARD_WIDTH,
-        right: column * CARD_WIDTH + CARD_WIDTH,
-        toJSON: () => {},
-        top: row * height,
-        width: CARD_WIDTH,
-        x: column * CARD_WIDTH,
-        y: row * height,
-      });
+      card.getBoundingClientRect = () => {
+        const returnValue = {
+          // A fabricated DOM rect is narrowed to the browser's type below.
+          bottom: row * height + height,
+          height,
+          left: column * CARD_WIDTH,
+          right: column * CARD_WIDTH + CARD_WIDTH,
+          toJSON: () => {},
+          top: row * height,
+          width: CARD_WIDTH,
+          x: column * CARD_WIDTH,
+          y: row * height,
+        };
+        return returnValue;
+      };
     }
   },
   firstContentCards = async function firstContentCards() {
@@ -529,11 +549,12 @@ describe("escape and focus restoration", () => {
       });
       await userEvent.click(within(breadcrumb).getByText("My showcase"));
 
-      await waitFor(() =>
-        expect(
+      await waitFor(() => {
+        const returnValue = expect(
           screen.getByRole("button", { name: "Open grouping Sub" }),
-        ).toHaveFocus(),
-      );
+        ).toHaveFocus();
+        return returnValue;
+      });
     });
   });
 });

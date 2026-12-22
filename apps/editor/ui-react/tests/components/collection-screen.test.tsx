@@ -133,155 +133,167 @@ const { CATALOG_ROUTES } = routesModule,
     vi.mocked(useConfirmation).mockReturnValue(confirmControls());
   };
 
-vi.mock("../../src/lib/collections", () => ({
-  default: {
-    useCollections: vi.fn(),
-  },
-}));
+vi.mock("../../src/lib/collections", () => {
+  const returnValue = {
+    default: {
+      useCollections: vi.fn(),
+    },
+  };
+  return returnValue;
+});
 
-vi.mock("../../src/components/confirm-dialog", () => ({
-  default: {
-    useConfirmation: vi.fn(),
-  },
-}));
+vi.mock("../../src/components/confirm-dialog", () => {
+  const returnValue = {
+    default: {
+      useConfirmation: vi.fn(),
+    },
+  };
+  return returnValue;
+});
 
-type NotesTableProperties = ComponentProps<typeof NotesTable>;
+vi.mock("../../src/components/notes-table", () => {
+  type NotesTableProperties = ComponentProps<typeof NotesTable>;
 
-vi.mock("../../src/components/notes-table", () => ({
-  default: ({
-    collectionId,
-    isNewCollection,
-    newCollectionName,
-    onNewCollectionNameChange,
-    onSaveNewCollection,
-    onCancelNewCollection,
-    savingNewCollection,
-    newCollectionError,
-    isCollectionEditing,
-    collectionEditName,
-    onCollectionEditNameChange,
-    onCollectionEditNameBlur,
-    onCollectionEditNameKeyDown,
-    collectionEditFieldRef,
-    collectionEditError,
-    onSaveCollectionEdit,
-    onCancelCollectionEdit,
-    onDeleteCollectionEdit,
-    savingCollectionEdit,
-    deletingCollectionEdit,
-    canSaveCollectionEdit,
-    onRenameCollection,
-    onDeleteCollection,
-    onNoteCountChange,
-  }: NotesTableProperties) => {
-    if (isNewCollection) {
-      return (
-        <div data-testid="notes-table" data-new-collection="true">
-          <form
-            onSubmit={(event) => {
-              event.preventDefault();
-              void onSaveNewCollection?.();
-            }}
+  const returnValue = {
+    default: ({
+      collectionId,
+      isNewCollection,
+      draftCollectionName,
+      onNewCollectionNameChange,
+      onSaveNewCollection,
+      onCancelNewCollection,
+      savingNewCollection,
+      draftCollectionError,
+      isCollectionEditing,
+      collectionEditName,
+      onCollectionEditNameChange,
+      onCollectionEditNameBlur,
+      onCollectionEditNameKeyDown,
+      collectionEditFieldRef,
+      collectionEditError,
+      onSaveCollectionEdit,
+      onCancelCollectionEdit,
+      onDeleteCollectionEdit,
+      savingCollectionEdit,
+      deletingCollectionEdit,
+      canSaveCollectionEdit,
+      onRenameCollection,
+      onDeleteCollection,
+      onNoteCountChange,
+    }: NotesTableProperties) => {
+      if (isNewCollection) {
+        return (
+          <div data-testid="notes-table" data-new-collection="true">
+            <form
+              onSubmit={(event) => {
+                event.preventDefault();
+                void onSaveNewCollection?.();
+              }}
+            >
+              <input
+                aria-label="Collection name"
+                onChange={(event) =>
+                  onNewCollectionNameChange?.(event.target.value)
+                }
+                value={draftCollectionName ?? ""}
+              />
+              <button
+                aria-label="Save"
+                disabled={savingNewCollection}
+                onClick={() => onSaveNewCollection?.()}
+                type="button"
+              >
+                Save
+              </button>
+              <button
+                aria-label="Cancel"
+                onClick={() => onCancelNewCollection?.()}
+                type="button"
+              >
+                Cancel
+              </button>
+            </form>
+            {Boolean(draftCollectionError) && (
+              <p role="alert">{draftCollectionError}</p>
+            )}
+            <EmptyNotesTable />
+            <button aria-label="Add note" disabled type="button">
+              Add note
+            </button>
+          </div>
+        );
+      }
+      if (isCollectionEditing) {
+        let content;
+        if (savingCollectionEdit) {
+          content = "Saving…";
+        } else {
+          content = "Save";
+        }
+        return (
+          <div
+            data-collection-id={collectionId ?? ""}
+            data-testid="notes-table"
           >
             <input
               aria-label="Collection name"
+              onBlur={() => onCollectionEditNameBlur?.()}
               onChange={(event) =>
-                onNewCollectionNameChange?.(event.target.value)
+                onCollectionEditNameChange?.(event.target.value)
               }
-              value={newCollectionName ?? ""}
+              onKeyDown={(event) => onCollectionEditNameKeyDown?.(event)}
+              ref={collectionEditFieldRef}
+              value={collectionEditName ?? ""}
             />
+            {Boolean(collectionEditError) && (
+              <p role="alert">{collectionEditError}</p>
+            )}
             <button
-              aria-label="Save"
-              disabled={savingNewCollection}
-              onClick={() => onSaveNewCollection?.()}
+              disabled={deletingCollectionEdit}
+              onClick={() => onDeleteCollectionEdit?.()}
               type="button"
             >
-              Save
+              Delete collection
             </button>
             <button
-              aria-label="Cancel"
-              onClick={() => onCancelNewCollection?.()}
+              disabled={savingCollectionEdit}
+              onClick={() => onCancelCollectionEdit?.()}
               type="button"
             >
               Cancel
             </button>
-          </form>
-          {Boolean(newCollectionError) && (
-            <p role="alert">{newCollectionError}</p>
-          )}
-          <EmptyNotesTable />
-          <button aria-label="Add note" disabled type="button">
-            Add note
-          </button>
-        </div>
-      );
-    }
-    if (isCollectionEditing) {
-      let content;
-      if (savingCollectionEdit) {
-        content = "Saving…";
-      } else {
-        content = "Save";
+            <button
+              disabled={!canSaveCollectionEdit || savingCollectionEdit}
+              onClick={() => onSaveCollectionEdit?.()}
+              type="button"
+            >
+              {content}
+            </button>
+            Banknotes table
+          </div>
+        );
       }
       return (
         <div data-collection-id={collectionId ?? ""} data-testid="notes-table">
-          <input
-            aria-label="Collection name"
-            onBlur={() => onCollectionEditNameBlur?.()}
-            onChange={(event) =>
-              onCollectionEditNameChange?.(event.target.value)
-            }
-            onKeyDown={(event) => onCollectionEditNameKeyDown?.(event)}
-            ref={collectionEditFieldRef}
-            value={collectionEditName ?? ""}
-          />
-          {Boolean(collectionEditError) && (
-            <p role="alert">{collectionEditError}</p>
-          )}
-          <button
-            disabled={deletingCollectionEdit}
-            onClick={() => onDeleteCollectionEdit?.()}
-            type="button"
-          >
-            Delete collection
-          </button>
-          <button
-            disabled={savingCollectionEdit}
-            onClick={() => onCancelCollectionEdit?.()}
-            type="button"
-          >
-            Cancel
-          </button>
-          <button
-            disabled={!canSaveCollectionEdit || savingCollectionEdit}
-            onClick={() => onSaveCollectionEdit?.()}
-            type="button"
-          >
-            {content}
-          </button>
           Banknotes table
+          <button onClick={() => onRenameCollection?.("Renamed")} type="button">
+            Mock rename
+          </button>
+          <button onClick={() => onDeleteCollection?.()} type="button">
+            Mock delete
+          </button>
+          <button
+            onClick={() => onNoteCountChange?.(1, UPDATED_NOTE_COUNT)}
+            type="button"
+          >
+            Mock note count
+          </button>
         </div>
       );
-    }
-    return (
-      <div data-collection-id={collectionId ?? ""} data-testid="notes-table">
-        Banknotes table
-        <button onClick={() => onRenameCollection?.("Renamed")} type="button">
-          Mock rename
-        </button>
-        <button onClick={() => onDeleteCollection?.()} type="button">
-          Mock delete
-        </button>
-        <button
-          onClick={() => onNoteCountChange?.(1, UPDATED_NOTE_COUNT)}
-          type="button"
-        >
-          Mock note count
-        </button>
-      </div>
-    );
-  },
-}));
+    },
+  };
+  return returnValue;
+});
 
 type CollectionsContextValue = ReturnType<typeof useCollections>;
 type ConfirmationApi = ReturnType<typeof useConfirmation>;
@@ -382,11 +394,12 @@ describe("collection screen view mode", () => {
       await waitFor(() =>
         expect(context.deleteCollection).toHaveBeenCalledWith(2),
       );
-      await waitFor(() =>
-        expect(screen.getByTestId("pathname")).toHaveTextContent(
-          "/catalog/collections/1/view",
-        ),
-      );
+      await waitFor(() => {
+        const returnValue = expect(
+          screen.getByTestId("pathname"),
+        ).toHaveTextContent("/catalog/collections/1/view");
+        return returnValue;
+      });
     });
   });
 
@@ -404,11 +417,12 @@ describe("collection screen view mode", () => {
       renderView(2);
       await user.click(screen.getByRole("button", { name: "Mock delete" }));
 
-      await waitFor(() =>
-        expect(screen.getByTestId("pathname")).toHaveTextContent(
-          "/catalog/collections",
-        ),
-      );
+      await waitFor(() => {
+        const returnValue = expect(
+          screen.getByTestId("pathname"),
+        ).toHaveTextContent("/catalog/collections");
+        return returnValue;
+      });
     });
   });
 

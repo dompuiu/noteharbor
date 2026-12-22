@@ -31,12 +31,12 @@ const useVirtualizer = function useVirtualizer<
       // Applies each render's options without resetting its scroll state. Lazy
       // State runs only on mount, so no setter is needed.
       // eslint-disable-next-line react/hook-use-state -- lazy init only
-      [instance] = useState(
-        () =>
-          new Virtualizer<TScrollElement, TItemElement>(
-            virtualizerOptions(options, rerender),
-          ),
-      );
+      [instance] = useState(() => {
+        const returnValue = new Virtualizer<TScrollElement, TItemElement>(
+          virtualizerOptions(options, rerender),
+        );
+        return returnValue;
+      });
 
     instance.setOptions(virtualizerOptions(options, rerender));
 

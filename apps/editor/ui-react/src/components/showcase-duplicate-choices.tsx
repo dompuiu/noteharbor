@@ -185,15 +185,18 @@ const { entryCountLabel, placesCategory } = showcaseDuplicateModule,
             className="showcase-manager-list"
             role="radiogroup"
           >
-            {tree.choices.map((choice) => (
-              <ShowcaseDuplicateParentRow
-                busy={busy}
-                choice={choice}
-                key={choice.id}
-                onSelect={onSelect}
-                parentId={parentId}
-              />
-            ))}
+            {tree.choices.map((choice) => {
+              const returnValue = (
+                <ShowcaseDuplicateParentRow
+                  busy={busy}
+                  choice={choice}
+                  key={choice.id}
+                  onSelect={onSelect}
+                  parentId={parentId}
+                />
+              );
+              return returnValue;
+            })}
           </div>
         )}
       </div>

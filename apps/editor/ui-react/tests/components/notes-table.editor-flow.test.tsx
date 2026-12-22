@@ -13,27 +13,36 @@ var { makeCollection, makeImage, makeNote, makeTag } = fixturesModule,
   { createNote, getNote, getNotes, getTags, reorderNotes, updateNote } =
     apiModule;
 
-vi.mock("../../src/lib/api", () => ({
-  default: {
-    createNote: vi.fn(),
-    deleteNote: vi.fn(),
-    getNote: vi.fn(),
-    getNotes: vi.fn(),
-    getTags: vi.fn(),
-    moveNote: vi.fn(),
-    reorderNotes: vi.fn(),
-    scrapePreview: vi.fn(),
-    updateNote: vi.fn(),
-  },
-}));
+vi.mock("../../src/lib/api", () => {
+  const returnValue = {
+    default: {
+      createNote: vi.fn(),
+      deleteNote: vi.fn(),
+      getNote: vi.fn(),
+      getNotes: vi.fn(),
+      getTags: vi.fn(),
+      moveNote: vi.fn(),
+      reorderNotes: vi.fn(),
+      scrapePreview: vi.fn(),
+      updateNote: vi.fn(),
+    },
+  };
+  return returnValue;
+});
 
-vi.mock("../../src/lib/collections", () => ({
-  default: {
-    useCollections: () => ({
-      collections: [makeCollection({ id: 1, name: "Test" })],
-    }),
-  },
-}));
+vi.mock("../../src/lib/collections", () => {
+  const returnValue = {
+    default: {
+      useCollections: () => {
+        const returnValue = {
+          collections: [makeCollection({ id: 1, name: "Test" })],
+        };
+        return returnValue;
+      },
+    },
+  };
+  return returnValue;
+});
 
 const ROW_HEIGHT = 43,
   NEW_NOTE_ID = 99,
@@ -41,10 +50,6 @@ const ROW_HEIGHT = 43,
   TAG_ID_STRIDE = 100,
   POSITION_LABELS: Record<string, string> = {
     after: "After a note...",
-    before: "Before a note...",
-    end: "End of collection",
-    keep: "Keep current position",
-    start: "Start of collection",
   },
   ADD_MODE_COUNTER_TITLE = "A new note will be inserted here",
   notesState = { notes: [] as DomainTypes.Note[] },
@@ -153,15 +158,21 @@ const ROW_HEIGHT = 43,
       y: 0,
     });
 
-    vi.mocked(getNotes).mockImplementation(async () => ({
-      notes: notesState.notes.map((entry) => ({ ...entry })),
-    }));
-    vi.mocked(getNote).mockImplementation(async (id: number) => ({
-      note: requireElement(
-        notesState.notes.find((entry) => entry.id === id),
-        `note ${id}`,
-      ),
-    }));
+    vi.mocked(getNotes).mockImplementation(async () => {
+      const returnValue = {
+        notes: notesState.notes.map((entry) => ({ ...entry })),
+      };
+      return returnValue;
+    });
+    vi.mocked(getNote).mockImplementation(async (id: number) => {
+      const returnValue = {
+        note: requireElement(
+          notesState.notes.find((entry) => entry.id === id),
+          `note ${id}`,
+        ),
+      };
+      return returnValue;
+    });
     vi.mocked(getTags).mockResolvedValue({ tags: [] });
     vi.mocked(createNote).mockImplementation(
       async (payload: ApiTypes.NoteInput) => {
@@ -219,7 +230,7 @@ const ROW_HEIGHT = 43,
   openBlurredChangedEditor = async function openBlurredChangedEditor(
     user: UserEvent,
   ): Promise<void> {
-    const field = await openChangedEditor(user, "AAAA");
+    const field = await openChangedEditor(user);
     act(() => {
       field.blur();
     });
@@ -589,7 +600,7 @@ const ROW_HEIGHT = 43,
       await runWithSetupModule(setupTest, async () => {
         const user = userEvent.setup();
         renderTable();
-        await openChangedEditor(user, "AAAA");
+        await openChangedEditor(user);
         await attemptNextNoteNavigation(
           user,
           "Discard changes?",
@@ -709,7 +720,7 @@ const ROW_HEIGHT = 43,
       await runWithSetupModule(setupTest, async () => {
         const user = userEvent.setup();
         renderTable();
-        await openChangedEditor(user, "AAAA");
+        await openChangedEditor(user);
         await editPositionField(user, "2{Enter}");
         await respondToDialog(user, undefined, "Discard");
 
@@ -749,22 +760,33 @@ const ROW_HEIGHT = 43,
     await user.click(within(dialog).getByRole("button", { name: "Delete" }));
   };
 
-vi.mock("../../src/lib/use-virtualizer", () => ({
-  default: ({ count }: { count: number }) => ({
-    getTotalSize: () => count * ROW_HEIGHT,
-    getVirtualItems: () =>
-      Array.from({ length: count }, (_, index) => ({
-        end: (index + 1) * ROW_HEIGHT,
-        index,
-        key: index,
-        size: ROW_HEIGHT,
-        start: index * ROW_HEIGHT,
-      })),
-    measureElement: () => {},
-    scrollToIndex: () => {},
-    scrollToOffset: () => {},
-  }),
-}));
+vi.mock("../../src/lib/use-virtualizer", () => {
+  const returnValue = {
+    default: ({ count }: { count: number }) => {
+      const returnValue = {
+        getTotalSize: () => count * ROW_HEIGHT,
+        getVirtualItems: () => {
+          const returnValue = Array.from({ length: count }, (_, index) => {
+            const returnValue = {
+              end: (index + 1) * ROW_HEIGHT,
+              index,
+              key: index,
+              size: ROW_HEIGHT,
+              start: index * ROW_HEIGHT,
+            };
+            return returnValue;
+          });
+          return returnValue;
+        },
+        measureElement: () => {},
+        scrollToIndex: () => {},
+        scrollToOffset: () => {},
+      };
+      return returnValue;
+    },
+  };
+  return returnValue;
+});
 
 class FakeResizeObserver {
   observe() {}
@@ -1247,7 +1269,7 @@ describe("focus returning to the Table when the Note editor closes", () => {
 
     await runWithSetupModule(setupTest, async () => {
       const user = userEvent.setup();
-      await focusRowAndOpenChangedEditor(user, "BBBB");
+      await focusRowAndOpenChangedEditor(user);
 
       await user.keyboard("{Escape}");
       await respondToDialog(user, undefined, "Discard");
@@ -1331,9 +1353,9 @@ describe("two save actions", () => {
       await createNoteFromRail(user, "Add & close");
 
       {
-        const newRow = await rowFor("NEW");
+        const createdRow = await rowFor("NEW");
         await waitFor(() => {
-          expect(newRow).toHaveFocus();
+          expect(createdRow).toHaveFocus();
         });
       }
 
@@ -1347,7 +1369,7 @@ describe("two save actions", () => {
     await runWithSetupModule(setupTest, async () => {
       const user = userEvent.setup();
       renderTable();
-      await openChangedEditor(user, "AAAA");
+      await openChangedEditor(user);
       await user.click(screen.getByRole("button", { name: "Save" }));
 
       await waitFor(() => {
@@ -1426,7 +1448,7 @@ describe("two save actions", () => {
     await runWithSetupModule(setupTest, async () => {
       const user = userEvent.setup();
       renderTable();
-      await openChangedEditor(user, "AAAA");
+      await openChangedEditor(user);
       await user.keyboard("{Control>}s{/Control}");
 
       await waitFor(() => {

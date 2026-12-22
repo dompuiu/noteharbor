@@ -106,13 +106,14 @@ const THUMB_PREVIEW_MARGIN = 8,
           return;
         }
 
-        options.setThumbPreviewState((current) =>
-          withThumbPreviewPosition(
+        options.setThumbPreviewState((current) => {
+          const returnValue = withThumbPreviewPosition(
             current,
             previewNoteId,
             computeThumbPreviewPosition(thumbElement, scroller),
-          ),
-        );
+          );
+          return returnValue;
+        });
       };
 
       updateThumbPreviewPosition();
@@ -130,20 +131,15 @@ const THUMB_PREVIEW_MARGIN = 8,
         ThumbPreviewState | undefined
       >();
 
-    useEffect(
-      () =>
-        // The preview hangs beside the thumbnail. It is 138px tall against a 45px
-        // Row, so it is nudged up or down to stay inside the rows area instead of
-        // Running under the header or past the last row. It is one portal-hosted
-        // Bubble for the whole table, not a hidden node in every row.
-        syncThumbPreviewPosition({
-          setThumbPreviewState,
-          state: thumbPreviewState,
-          tableScrollRef,
-          thumbPreviewElementMapRef: thumbPreviewElementMapReference,
-        }),
-      [tableScrollRef, thumbPreviewState],
-    );
+    useEffect(() => {
+      const returnValue = syncThumbPreviewPosition({
+        setThumbPreviewState,
+        state: thumbPreviewState,
+        tableScrollRef,
+        thumbPreviewElementMapRef: thumbPreviewElementMapReference,
+      });
+      return returnValue;
+    }, [tableScrollRef, thumbPreviewState]);
 
     {
       const showThumbPreview = function showThumbPreview(noteId: number) {

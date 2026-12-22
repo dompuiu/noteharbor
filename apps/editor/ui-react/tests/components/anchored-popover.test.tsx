@@ -71,7 +71,7 @@ const RouteChanger = function RouteChanger() {
         {Boolean(routeChanger) && <RouteChanger />}
         <AnchoredPopover
           align={align}
-          className="test-panel"
+          panelClass="test-panel"
           closeOnRouteChange={closeOnRouteChange}
           initialFocus={initialFocus}
           onKeyDown={onKeyDown}
@@ -346,11 +346,14 @@ const RouteChanger = function RouteChanger() {
         const user = userEvent.setup();
         render(
           <Harness>
-            {({ close }) => (
-              <button onClick={() => close()} type="button">
-                Dismiss
-              </button>
-            )}
+            {({ close }) => {
+              const returnValue = (
+                <button onClick={() => close()} type="button">
+                  Dismiss
+                </button>
+              );
+              return returnValue;
+            }}
           </Harness>,
         );
 

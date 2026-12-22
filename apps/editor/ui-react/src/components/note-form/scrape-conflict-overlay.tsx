@@ -130,20 +130,24 @@ const conflictChoices: ConflictChoice[] = [
           role="radiogroup"
           aria-label={`${conflict.label} scrape decision`}
         >
-          {conflictChoices.map((choice) => (
-            <ScrapeConflictChoice
-              checked={selection === choice.value}
-              inputName={inputName}
-              key={choice.value}
-              label={choice.label}
-              onSelect={() =>
-                scrape.handleScrapeConflictSelection(
-                  conflict.fieldName,
-                  choice.value,
-                )
-              }
-            />
-          ))}
+          {conflictChoices.map((choice) => {
+            const returnValue = (
+              <ScrapeConflictChoice
+                checked={selection === choice.value}
+                inputName={inputName}
+                key={choice.value}
+                label={choice.label}
+                onSelect={() => {
+                  const returnValue = scrape.handleScrapeConflictSelection(
+                    conflict.fieldName,
+                    choice.value,
+                  );
+                  return returnValue;
+                }}
+              />
+            );
+            return returnValue;
+          })}
         </div>
       </div>
     );
@@ -156,13 +160,16 @@ const conflictChoices: ConflictChoice[] = [
         <ScrapeConflictHeader scrape={scrape} />
 
         <div className="scrape-conflict-list">
-          {scrape.scrapeConflicts.map((conflict) => (
-            <ScrapeConflictCard
-              conflict={conflict}
-              key={conflict.fieldName}
-              scrape={scrape}
-            />
-          ))}
+          {scrape.scrapeConflicts.map((conflict) => {
+            const returnValue = (
+              <ScrapeConflictCard
+                conflict={conflict}
+                key={conflict.fieldName}
+                scrape={scrape}
+              />
+            );
+            return returnValue;
+          })}
         </div>
 
         <div className="scrape-conflict-footer">

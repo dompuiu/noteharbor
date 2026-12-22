@@ -322,18 +322,24 @@ const { errorMessage } = errorsModule,
       // Showcase auto-selects its collections; deselecting a needed collection
       // While the showcase stays selected blocks the export below.
       requiredCollectionIdsByShowcaseId = new Map(
-        showcases.map((showcase) => [
-          Number(showcase.id),
-          showcase.required_collection_ids
-            .map(Number)
-            .filter((id) => Number.isInteger(id) && id > 0),
-        ]),
+        showcases.map((showcase) => {
+          const returnValue: [number, number[]] = [
+            Number(showcase.id),
+            showcase.required_collection_ids
+              .map(Number)
+              .filter((id) => Number.isInteger(id) && id > 0),
+          ];
+          return returnValue;
+        }),
       ),
       collectionNameById = new Map(
-        collections.map((collection) => [
-          Number(collection.id),
-          collection.name,
-        ]),
+        collections.map((collection) => {
+          const returnValue: [number, string] = [
+            Number(collection.id),
+            collection.name,
+          ];
+          return returnValue;
+        }),
       ),
       selectionContext: ExportSelectionContext = {
         collectionNameById,

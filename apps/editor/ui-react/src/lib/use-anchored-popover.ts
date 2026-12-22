@@ -93,10 +93,10 @@ const menuOffset = 6,
     targets: Set<EventTarget>,
   ): void {
     const ancestors = collectAncestors(anchor),
-      before = ancestors.map((node): [number, number] => [
-        node.scrollLeft,
-        node.scrollTop,
-      ]);
+      before = ancestors.map((node): [number, number] => {
+        const returnValue: [number, number] = [node.scrollLeft, node.scrollTop];
+        return returnValue;
+      });
 
     anchor.scrollIntoView({ block: "nearest", inline: "nearest" });
     addRevealMargin(anchor, ancestors);

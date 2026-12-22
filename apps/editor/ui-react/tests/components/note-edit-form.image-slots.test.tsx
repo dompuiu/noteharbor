@@ -16,24 +16,30 @@ import runWithSetupModule from "../support/run-with-setup";
 import stubImageDecode from "../support/image-decode";
 import testWindow from "../support/window";
 
-vi.mock("../../src/lib/api", () => ({
-  default: {
-    createNote: vi.fn(),
-    getNote: vi.fn(),
-    getNotes: vi.fn(),
-    getTags: vi.fn(),
-    moveNote: vi.fn(),
-    reorderNotes: vi.fn(),
-    scrapePreview: vi.fn(),
-    updateNote: vi.fn(),
-  },
-}));
+vi.mock("../../src/lib/api", () => {
+  const returnValue = {
+    default: {
+      createNote: vi.fn(),
+      getNote: vi.fn(),
+      getNotes: vi.fn(),
+      getTags: vi.fn(),
+      moveNote: vi.fn(),
+      reorderNotes: vi.fn(),
+      scrapePreview: vi.fn(),
+      updateNote: vi.fn(),
+    },
+  };
+  return returnValue;
+});
 
-vi.mock("../../src/lib/collections", () => ({
-  default: {
-    useCollections: () => ({ collections: [{ id: 1, name: "Test" }] }),
-  },
-}));
+vi.mock("../../src/lib/collections", () => {
+  const returnValue = {
+    default: {
+      useCollections: () => ({ collections: [{ id: 1, name: "Test" }] }),
+    },
+  };
+  return returnValue;
+});
 
 const { getNote, getNotes, getTags, updateNote } = apiModule,
   { makeImage, makeNote } = fixturesModule,
@@ -400,13 +406,14 @@ const { getNote, getNotes, getTags, updateNote } = apiModule,
     images: string[],
   ): DomainTypes.Note {
     return notePayload({
-      images: images.map((type) =>
-        makeImage({
+      images: images.map((type) => {
+        const returnValue = makeImage({
           localPath: `/images/${type}.jpg`,
           type,
           variant: "full",
-        }),
-      ),
+        });
+        return returnValue;
+      }),
     });
   };
 

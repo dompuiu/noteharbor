@@ -68,8 +68,7 @@ const IMAGE_SLOTS: [string, string][] = [
     note: DomainTypes.Note | undefined,
   ): string {
     return (
-      pickNoteImage(note, "back", "thumbnail") ||
-      pickNoteImage(note, "back", "full")
+      pickNoteImage(note, "back", "thumbnail") || pickNoteImage(note, "back")
     );
   },
   showcaseImagesModule = {

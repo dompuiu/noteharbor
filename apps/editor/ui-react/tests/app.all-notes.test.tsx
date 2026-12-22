@@ -22,17 +22,20 @@ import selectFieldModule from "./support/select-field";
 import showcasesModule from "../src/lib/showcases";
 import testWindow from "./support/window";
 
-vi.mock("../src/lib/api", () => ({
-  default: {
-    deleteCategory: vi.fn(),
-    getAllNotes: vi.fn(),
-    getCollections: vi.fn(),
-    getHealth: vi.fn(),
-    getNote: vi.fn(),
-    getNotes: vi.fn(),
-    getShowcases: vi.fn(),
-  },
-}));
+vi.mock("../src/lib/api", () => {
+  const returnValue = {
+    default: {
+      deleteCategory: vi.fn(),
+      getAllNotes: vi.fn(),
+      getCollections: vi.fn(),
+      getHealth: vi.fn(),
+      getNote: vi.fn(),
+      getNotes: vi.fn(),
+      getShowcases: vi.fn(),
+    },
+  };
+  return returnValue;
+});
 
 // The All notes table is virtualized now, so the app test needs the same
 // Windowing stand-in the Table screen's tests use; the real virtualizer sees
@@ -45,76 +48,89 @@ vi.mock("../src/lib/use-virtualizer", async () => {
   return { default: makeWindowedVirtualizer({ rowHeight: 45 }) };
 });
 
-vi.mock("../src/components/note-edit-form", () => ({
-  default: (properties: {
-    cancelLabel?: string;
-    noteId?: number;
-    onCancel?: () => void;
-    onDirtyChange?: (isDirty: boolean) => void;
-    onImagePreviewChange?: (isOpen: boolean) => void;
-    onSaveSuccess?: (result: {
-      intent?: "return" | "stay";
-      note: { id: number };
-    }) => void;
-    selectedCollectionId?: number;
-    shortcutsDisabled?: boolean;
-  }) => (
-    <div
-      data-collection-id={properties.selectedCollectionId ?? undefined}
-      data-note-id={properties.noteId ?? undefined}
-      data-shortcuts-disabled={String(properties.shortcutsDisabled ?? false)}
-    >
-      Note editor screen
-      <button onClick={() => properties.onDirtyChange?.(true)} type="button">
-        Mark dirty
-      </button>
-      <button
-        onClick={() => properties.onImagePreviewChange?.(true)}
-        type="button"
-      >
-        Preview open
-      </button>
-      <button
-        onClick={() => properties.onImagePreviewChange?.(false)}
-        type="button"
-      >
-        Preview close
-      </button>
-      <button onClick={() => properties.onCancel?.()} type="button">
-        {properties.cancelLabel ?? "Cancel"}
-      </button>
-      <button
-        onClick={() =>
-          properties.onSaveSuccess?.({
-            intent: "return",
-            note: { id: properties.noteId ?? 1 },
-          })
-        }
-        type="button"
-      >
-        Save and return
-      </button>
-      <button
-        onClick={() =>
-          properties.onSaveSuccess?.({
-            intent: "stay",
-            note: { id: properties.noteId ?? 1 },
-          })
-        }
-        type="button"
-      >
-        Save and stay
-      </button>
-      <div role="listbox" aria-label="Mock choices">
-        <button type="button">Pick option</button>
-      </div>
-      <label>
-        Mock title
-        <input type="text" />
-      </label>
-    </div>
-  ),
-}));
+vi.mock("../src/components/note-edit-form", () => {
+  const returnValue = {
+    default: (properties: {
+      cancelLabel?: string;
+      noteId?: number;
+      onCancel?: () => void;
+      onDirtyChange?: (isDirty: boolean) => void;
+      onImagePreviewChange?: (isOpen: boolean) => void;
+      onSaveSuccess?: (result: {
+        intent?: "return" | "stay";
+        note: { id: number };
+      }) => void;
+      selectedCollectionId?: number;
+      shortcutsDisabled?: boolean;
+    }) => {
+      const returnValue = (
+        <div
+          data-collection-id={properties.selectedCollectionId ?? undefined}
+          data-note-id={properties.noteId ?? undefined}
+          data-shortcuts-disabled={String(
+            properties.shortcutsDisabled ?? false,
+          )}
+        >
+          Note editor screen
+          <button
+            onClick={() => properties.onDirtyChange?.(true)}
+            type="button"
+          >
+            Mark dirty
+          </button>
+          <button
+            onClick={() => properties.onImagePreviewChange?.(true)}
+            type="button"
+          >
+            Preview open
+          </button>
+          <button
+            onClick={() => properties.onImagePreviewChange?.(false)}
+            type="button"
+          >
+            Preview close
+          </button>
+          <button onClick={() => properties.onCancel?.()} type="button">
+            {properties.cancelLabel ?? "Cancel"}
+          </button>
+          <button
+            onClick={() => {
+              const returnValue = properties.onSaveSuccess?.({
+                intent: "return",
+                note: { id: properties.noteId ?? 1 },
+              });
+              return returnValue;
+            }}
+            type="button"
+          >
+            Save and return
+          </button>
+          <button
+            onClick={() => {
+              const returnValue = properties.onSaveSuccess?.({
+                intent: "stay",
+                note: { id: properties.noteId ?? 1 },
+              });
+              return returnValue;
+            }}
+            type="button"
+          >
+            Save and stay
+          </button>
+          <div role="listbox" aria-label="Mock choices">
+            <button type="button">Pick option</button>
+          </div>
+          <label>
+            Mock title
+            <input type="text" />
+          </label>
+        </div>
+      );
+      return returnValue;
+    },
+  };
+  return returnValue;
+});
 
 const noopNotesResolver = function noopNotesResolver(): void {},
   { chooseFilterField, filterFieldButton } = filterBarModule,
@@ -194,11 +210,12 @@ const noopNotesResolver = function noopNotesResolver(): void {},
     );
   },
   catalogLinks = function catalogLinks() {
-    return [...document.querySelectorAll("tr.table-row-link")].map(
-      (row) =>
+    return [...document.querySelectorAll("tr.table-row-link")].map((row) => {
+      const returnValue =
         row.querySelector(".table-col-catalog_number")?.textContent.trim() ??
-        "",
-    );
+        "";
+      return returnValue;
+    });
   },
   commitFilter = async function commitFilter(
     user: ReturnType<typeof userEvent.setup>,
@@ -268,12 +285,18 @@ const noopNotesResolver = function noopNotesResolver(): void {},
   mockDefaultApiResponses = function mockDefaultApiResponses() {
     vi.mocked(getHealth).mockResolvedValue({ connected: true });
     vi.mocked(getCollections).mockResolvedValue({ collections: COLLECTIONS });
-    vi.mocked(getNotes).mockImplementation(async (collectionId) => ({
-      notes: NOTES.filter((entry) => entry.collection_id === collectionId),
-    }));
-    vi.mocked(getNote).mockImplementation(async (id) => ({
-      note: findNote(id),
-    }));
+    vi.mocked(getNotes).mockImplementation(async (collectionId) => {
+      const returnValue = {
+        notes: NOTES.filter((entry) => entry.collection_id === collectionId),
+      };
+      return returnValue;
+    });
+    vi.mocked(getNote).mockImplementation(async (id) => {
+      const returnValue = {
+        note: findNote(id),
+      };
+      return returnValue;
+    });
     vi.mocked(getShowcases).mockResolvedValue({ showcases: [] });
     vi.mocked(getAllNotes).mockResolvedValue({ notes: NOTES });
   },

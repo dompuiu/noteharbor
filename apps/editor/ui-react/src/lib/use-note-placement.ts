@@ -94,7 +94,19 @@ const { getNotes, getTags } = apiModule,
                 sourceCollectionSelected,
               } = options,
               isCurrentRequest = (): boolean =>
-                destinationRequestRef.current === requestId;
+                destinationRequestRef.current === requestId,
+              applyNotes = function applyNotes(
+                notes: DomainTypes.Note[],
+              ): void {
+                if (isCurrentRequest()) {
+                  setDestinationNotesOverride(notes);
+                }
+              },
+              applyTags = function applyTags(tags: string[]): void {
+                if (isCurrentRequest()) {
+                  setSuggestions(tags);
+                }
+              };
 
             {
               setDestinationNotesOverride([]);
@@ -104,10 +116,7 @@ const { getNotes, getTags } = apiModule,
               const loadNotes = async function loadNotes(): Promise<void> {
                   try {
                     const payload = await getNotes(nextCollectionId);
-
-                    if (isCurrentRequest()) {
-                      setDestinationNotesOverride(payload.notes);
-                    }
+                    applyNotes(payload.notes);
                   } catch (fetchError: unknown) {
                     if (isCurrentRequest()) {
                       setDestinationNotesError(
@@ -128,10 +137,7 @@ const { getNotes, getTags } = apiModule,
 
                   try {
                     const payload = await getTags(nextCollectionId);
-
-                    if (isCurrentRequest()) {
-                      setSuggestions(payload.tags.map((tag) => tag.name));
-                    }
+                    applyTags(payload.tags.map((tag) => tag.name));
                   } catch {
                     // A missing suggestion list never blocks the save.
                   }

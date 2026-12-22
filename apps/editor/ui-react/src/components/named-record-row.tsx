@@ -252,11 +252,14 @@ const modifierClass = function modifierClass(
           </td>
         )}
         <td className="named-records-name-cell">{content}</td>
-        {extraColumns.map((column) => (
-          <td className={column.className} key={column.key}>
-            {column.render(record)}
-          </td>
-        ))}
+        {extraColumns.map((column) => {
+          const returnValue = (
+            <td className={column.elementClass} key={column.key}>
+              {column.render(record)}
+            </td>
+          );
+          return returnValue;
+        })}
         <td className="named-records-default-cell">
           <button
             aria-label={starLabel}

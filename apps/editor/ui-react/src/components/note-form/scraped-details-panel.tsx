@@ -46,9 +46,12 @@ const { jsonObjectEntries } = noteFormModule,
         <dl className="scraped-details-grid scraped-details-grid--form">
           {scrapedDetailEntries
             .filter(([, value]) => value != undefined && value !== "")
-            .map(([key, value]) => (
-              <ScrapedDetailRow detailKey={key} key={key} value={value} />
-            ))}
+            .map(([key, value]) => {
+              const returnValue = (
+                <ScrapedDetailRow detailKey={key} key={key} value={value} />
+              );
+              return returnValue;
+            })}
         </dl>
       </div>
     );

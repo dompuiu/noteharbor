@@ -32,11 +32,13 @@ const { emptyTableRoute } = tableRouteModule,
         sortKey: undefined,
       },
       { result, rerender, unmount } = renderHook(
-        (properties: { currentRoute: TableRoute }) =>
-          useTableSlideshow({
+        (properties: { currentRoute: TableRoute }) => {
+          const returnValue = useTableSlideshow({
             ...options,
             currentRoute: properties.currentRoute,
-          }),
+          });
+          return returnValue;
+        },
         { initialProps: { currentRoute: initialRoute } },
       );
     return { navigate, options, rerender, result, unmount };

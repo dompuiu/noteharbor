@@ -83,16 +83,19 @@ const { PHOTO_SIZE_OPTIONS } = photoSizeModule,
           Photo size
         </span>
         <div className="showcase-photo-size-options">
-          {PHOTO_SIZE_OPTIONS.map((option) => (
-            <PhotoSizeOption
-              key={option.value}
-              label={option.label}
-              letter={option.letter}
-              onChange={onChange}
-              selected={value === option.value}
-              value={option.value}
-            />
-          ))}
+          {PHOTO_SIZE_OPTIONS.map((option) => {
+            const returnValue = (
+              <PhotoSizeOption
+                key={option.value}
+                label={option.label}
+                letter={option.letter}
+                onChange={onChange}
+                selected={value === option.value}
+                value={option.value}
+              />
+            );
+            return returnValue;
+          })}
         </div>
       </div>
     );

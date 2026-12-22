@@ -58,24 +58,35 @@ const ROW_HEIGHT = 45,
     return targetId;
   };
 
-vi.mock("../../src/lib/use-virtualizer", () => ({
-  default: ({ count }: { count: number }) => ({
-    getTotalSize: () => count * ROW_HEIGHT,
-    getVirtualItems: () =>
-      Array.from({ length: count }, (_, index) => ({
-        end: (index + 1) * ROW_HEIGHT,
-        index,
-        key: index,
-        size: ROW_HEIGHT,
-        start: index * ROW_HEIGHT,
-      })),
-    measureElement: () => {},
-    scrollToIndex: (...arguments_: unknown[]) => {
-      virtualizerCalls.scrollToIndex(...arguments_);
+vi.mock("../../src/lib/use-virtualizer", () => {
+  const returnValue = {
+    default: ({ count }: { count: number }) => {
+      const returnValue = {
+        getTotalSize: () => count * ROW_HEIGHT,
+        getVirtualItems: () => {
+          const returnValue = Array.from({ length: count }, (_, index) => {
+            const returnValue = {
+              end: (index + 1) * ROW_HEIGHT,
+              index,
+              key: index,
+              size: ROW_HEIGHT,
+              start: index * ROW_HEIGHT,
+            };
+            return returnValue;
+          });
+          return returnValue;
+        },
+        measureElement: () => {},
+        scrollToIndex: (...arguments_: unknown[]) => {
+          virtualizerCalls.scrollToIndex(...arguments_);
+        },
+        scrollToOffset: () => {},
+      };
+      return returnValue;
     },
-    scrollToOffset: () => {},
-  }),
-}));
+  };
+  return returnValue;
+});
 
 interface CursorHarness {
   current: ReturnType<typeof useTableCursor>;

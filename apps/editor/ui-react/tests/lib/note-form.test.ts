@@ -6,15 +6,18 @@ import noteFormModule, {
 import apiModule from "../../src/lib/api";
 import fixturesModule from "../support/fixtures";
 
-vi.mock("../../src/lib/api", () => ({
-  default: {
-    createNote: vi.fn(),
-    getNotes: vi.fn(),
-    moveNote: vi.fn(),
-    reorderNotes: vi.fn(),
-    updateNote: vi.fn(),
-  },
-}));
+vi.mock("../../src/lib/api", () => {
+  const returnValue = {
+    default: {
+      createNote: vi.fn(),
+      getNotes: vi.fn(),
+      moveNote: vi.fn(),
+      reorderNotes: vi.fn(),
+      updateNote: vi.fn(),
+    },
+  };
+  return returnValue;
+});
 
 const {
     buildNotePayload,

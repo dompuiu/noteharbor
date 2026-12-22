@@ -164,10 +164,13 @@ const { marksForNote } = noteViewModule,
     searchColumns: readonly DomainTypes.TableColumn[],
   ) {
     return new Map(
-      matches.map((note): [number, ReturnType<typeof marksForNote>] => [
-        note.id,
-        marksForNote(note, [condition], { normalized: true, searchColumns }),
-      ]),
+      matches.map((note): [number, ReturnType<typeof marksForNote>] => {
+        const returnValue: [number, ReturnType<typeof marksForNote>] = [
+          note.id,
+          marksForNote(note, [condition], { normalized: true, searchColumns }),
+        ];
+        return returnValue;
+      }),
     );
   },
   filterMatches = function filterMatches({
@@ -470,12 +473,14 @@ const { marksForNote } = noteViewModule,
         status: chooseLazy(
           !queryActive,
           () => "",
-          () =>
-            chooseLazy(
+          () => {
+            const returnValue = chooseLazy(
               matches.length > 0,
               () => ` · Find ${currentIndex + 1} of ${matches.length}`,
               () => " · Find no matches",
-            ),
+            );
+            return returnValue;
+          },
         ),
         step,
       };

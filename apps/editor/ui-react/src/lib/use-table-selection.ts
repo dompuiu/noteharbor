@@ -113,9 +113,13 @@ const pruneSelectedIds = function pruneSelectedIds(
               return;
             }
 
-            setSelectedIds((current) => [
-              ...new Set([...current, ...orderedNotes.map((note) => note.id)]),
-            ]);
+            setSelectedIds((current) => {
+              const nextIds = new Set(current);
+              for (const note of orderedNotes) {
+                nextIds.add(note.id);
+              }
+              return [...nextIds];
+            });
           },
           clearSelection = function clearSelection() {
             setSelectedIds([]);

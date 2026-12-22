@@ -17,22 +17,28 @@ import runWithSetupModule from "../support/run-with-setup";
 import stubImageDecode from "../support/image-decode";
 import testWindow from "../support/window";
 
-vi.mock("../../src/lib/api", () => ({
-  default: {
-    deleteNote: vi.fn(),
-    getNotes: vi.fn(),
-    reorderNotes: vi.fn(),
-  },
-}));
-
-const { ROW_HEIGHT, THIRD_NOTE_ID, virtualWindow } = vi.hoisted(() => ({
-    ROW_HEIGHT: 43,
-    THIRD_NOTE_ID: 3,
-    virtualWindow: {
-      end: Number.POSITIVE_INFINITY,
-      start: 0,
+vi.mock("../../src/lib/api", () => {
+  const returnValue = {
+    default: {
+      deleteNote: vi.fn(),
+      getNotes: vi.fn(),
+      reorderNotes: vi.fn(),
     },
-  })),
+  };
+  return returnValue;
+});
+
+const { ROW_HEIGHT, THIRD_NOTE_ID, virtualWindow } = vi.hoisted(() => {
+    const returnValue = {
+      ROW_HEIGHT: 43,
+      THIRD_NOTE_ID: 3,
+      virtualWindow: {
+        end: Number.POSITIVE_INFINITY,
+        start: 0,
+      },
+    };
+    return returnValue;
+  }),
   LocationProbe = function LocationProbe() {
     const location = useLocation();
     return <output data-testid="route-hash">{location.hash}</output>;
@@ -321,25 +327,38 @@ const { ROW_HEIGHT, THIRD_NOTE_ID, virtualWindow } = vi.hoisted(() => ({
     ).toHaveTextContent(position);
   };
 
-vi.mock("../../src/lib/use-virtualizer", () => ({
-  default: ({ count }: { count: number }) => ({
-    getTotalSize: () => count * ROW_HEIGHT,
-    getVirtualItems: () =>
-      Array.from({ length: count }, (_, index) => ({
-        end: (index + 1) * ROW_HEIGHT,
-        index,
-        key: index,
-        size: ROW_HEIGHT,
-        start: index * ROW_HEIGHT,
-      })).filter(
-        (item) =>
-          item.index >= virtualWindow.start && item.index < virtualWindow.end,
-      ),
-    measureElement: () => {},
-    scrollToIndex: () => {},
-    scrollToOffset: () => {},
-  }),
-}));
+vi.mock("../../src/lib/use-virtualizer", () => {
+  const returnValue = {
+    default: ({ count }: { count: number }) => {
+      const returnValue = {
+        getTotalSize: () => count * ROW_HEIGHT,
+        getVirtualItems: () => {
+          const returnValue = Array.from({ length: count }, (_, index) => {
+            const returnValue = {
+              end: (index + 1) * ROW_HEIGHT,
+              index,
+              key: index,
+              size: ROW_HEIGHT,
+              start: index * ROW_HEIGHT,
+            };
+            return returnValue;
+          }).filter((item) => {
+            const isReturnValue =
+              item.index >= virtualWindow.start &&
+              item.index < virtualWindow.end;
+            return isReturnValue;
+          });
+          return returnValue;
+        },
+        measureElement: () => {},
+        scrollToIndex: () => {},
+        scrollToOffset: () => {},
+      };
+      return returnValue;
+    },
+  };
+  return returnValue;
+});
 
 {
   class FakeResizeObserver {
@@ -541,9 +560,12 @@ vi.mock("../../src/lib/use-virtualizer", () => ({
       button: HTMLElement;
       sidebar: HTMLElement;
     } {
-      const sidebar = document.createElement("nav");
+      const sidebar = document.createElement("nav"),
+        button = document.createElement("button");
+      button.type = "button";
+      button.textContent = "Banknotes";
       sidebar.id = "app-sidebar";
-      sidebar.innerHTML = "<button type='button'>Banknotes</button>";
+      sidebar.append(button);
       document.body.append(sidebar);
       return {
         button: requireElement(
@@ -575,11 +597,12 @@ vi.mock("../../src/lib/use-virtualizer", () => ({
     mockReorderResponse = function mockReorderResponse(
       notes: DomainTypes.Note[],
     ): void {
-      vi.mocked(reorderNotes).mockImplementation((ids) =>
-        Promise.resolve({
+      vi.mocked(reorderNotes).mockImplementation((ids) => {
+        const returnValue = Promise.resolve({
           notes: ids.map((id) => noteIn(notes, id)),
-        }),
-      );
+        });
+        return returnValue;
+      });
     },
     expectShiftArrowDownKeepsRow = async function expectShiftArrowDownKeepsRow(
       user: UserEvent,
@@ -794,21 +817,24 @@ vi.mock("../../src/lib/use-virtualizer", () => ({
     slideshowNotesWithImages = function slideshowNotesWithImages(
       notes: DomainTypes.Note[],
     ): DomainTypes.Note[] {
-      return notes.map((entry) => ({
-        ...entry,
-        images: [
-          makeImage({
-            localPath: `/notes/${entry.id}/front-thumb.jpg`,
-            type: "front",
-            variant: "thumbnail",
-          }),
-          makeImage({
-            localPath: `/notes/${entry.id}/back-thumb.jpg`,
-            type: "back",
-            variant: "thumbnail",
-          }),
-        ],
-      }));
+      return notes.map((entry) => {
+        const returnValue = {
+          ...entry,
+          images: [
+            makeImage({
+              localPath: `/notes/${entry.id}/front-thumb.jpg`,
+              type: "front",
+              variant: "thumbnail",
+            }),
+            makeImage({
+              localPath: `/notes/${entry.id}/back-thumb.jpg`,
+              type: "back",
+              variant: "thumbnail",
+            }),
+          ],
+        };
+        return returnValue;
+      });
     },
     setupThreeNotes = function setupThreeNotes(): void {
       setupTest();

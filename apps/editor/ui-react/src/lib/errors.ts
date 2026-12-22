@@ -3,7 +3,7 @@ import textValue from "./text";
 // From stores that throw plain objects. The note editor paths unwrap them here;
 // Older screens still carry their own copy.
 const errorDetail = function errorDetail(error: unknown): string {
-    if (error instanceof Error) {
+    if (Error.isError(error)) {
       return error.message;
     }
 

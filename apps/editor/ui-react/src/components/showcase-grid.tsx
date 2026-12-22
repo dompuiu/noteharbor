@@ -16,7 +16,7 @@ import photoSizeModule from "../lib/photo-size";
 interface ShowcaseGridProperties {
   catalogLayout?: string;
   children: ReactNode;
-  className?: string;
+  elementClass?: string;
   size?: string;
 }
 
@@ -25,7 +25,7 @@ const { minWidthForPhotoSize, normalizePhotoSize } = photoSizeModule,
   ShowcaseGrid = function ShowcaseGrid({
     catalogLayout,
     children,
-    className = "",
+    elementClass = "",
     size = "small",
   }: ShowcaseGridProperties) {
     let layout, resolvedClassName;
@@ -38,8 +38,8 @@ const { minWidthForPhotoSize, normalizePhotoSize } = photoSizeModule,
     const minWidth = minWidthForPhotoSize(size),
       style = { "--showcase-card-min": `${minWidth}px` } as CSSProperties;
 
-    if (className) {
-      resolvedClassName = ` ${className}`;
+    if (elementClass) {
+      resolvedClassName = ` ${elementClass}`;
     } else {
       resolvedClassName = "";
     }

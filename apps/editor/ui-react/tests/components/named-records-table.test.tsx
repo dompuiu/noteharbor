@@ -55,11 +55,12 @@ const INITIAL_CREATED_RECORD_ID = 100,
     if (onReorder) {
       resolvedOnReorder = async (ids: number[]) => {
         await onReorder(ids);
-        setRecords((current) =>
-          ids
+        setRecords((current) => {
+          const returnValue = ids
             .map((id) => current.find((record) => record.id === id))
-            .filter((record): record is NamedRecord => record !== undefined),
-        );
+            .filter((record): record is NamedRecord => record !== undefined);
+          return returnValue;
+        });
       };
     } else {
       resolvedOnReorder = undefined;
@@ -83,23 +84,28 @@ const INITIAL_CREATED_RECORD_ID = 100,
         onReorder={resolvedOnReorder}
         onSetDefault={async (id) => {
           await onSetDefault(id);
-          setRecords((current) =>
-            current.map((record) => ({
-              ...record,
-              isDefault: record.id === id,
-            })),
-          );
+          setRecords((current) => {
+            const returnValue = current.map((record) => {
+              const returnValue = {
+                ...record,
+                isDefault: record.id === id,
+              };
+              return returnValue;
+            });
+            return returnValue;
+          });
         }}
         onUpdate={async (id, name) => {
           await onUpdate(id, name);
-          setRecords((current) =>
-            current.map((record) => {
+          setRecords((current) => {
+            const returnValue = current.map((record) => {
               if (record.id === id) {
                 return { ...record, name };
               }
               return record;
-            }),
-          );
+            });
+            return returnValue;
+          });
         }}
       />
     );
@@ -221,11 +227,12 @@ describe("named records table rendering", () => {
       renderTable();
 
       const stars = screen.getAllByRole("button", { name: /default/i }),
-        filled = stars.filter(
-          (star) =>
+        filled = stars.filter((star) => {
+          const isReturnValue =
             star.textContent === "★" ||
-            star.getAttribute("aria-pressed") === "true",
-        );
+            star.getAttribute("aria-pressed") === "true";
+          return isReturnValue;
+        });
 
       expect(filled).toHaveLength(1);
       expect(filled[0]).toHaveAccessibleName("Alpha is the default");
@@ -251,7 +258,7 @@ describe("named records table rendering", () => {
           ariaLabel="Records"
           extraColumns={[
             {
-              className: "named-records-count-cell",
+              elementClass: "named-records-count-cell",
               header: "Notes",
               key: "count",
               render: (record) => record.id * COUNT_PER_RECORD,
@@ -321,12 +328,14 @@ describe("named records table create", () => {
       expect(onCreate).toHaveBeenCalledWith("Delta");
 
       {
-        const newRow = await screen.findByText("Delta");
+        const createdRow = await screen.findByText("Delta");
         await waitFor(() => {
-          expect(newRow.closest("tr")).toHaveFocus();
+          expect(createdRow.closest("tr")).toHaveFocus();
         });
 
-        expect(newRow.closest("tr")).toHaveClass("named-record-row--focused");
+        expect(createdRow.closest("tr")).toHaveClass(
+          "named-record-row--focused",
+        );
       }
     });
   });

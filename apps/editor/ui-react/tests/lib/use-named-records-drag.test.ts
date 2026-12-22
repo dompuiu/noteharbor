@@ -62,8 +62,8 @@ const DEFAULT_ROW_HEIGHT = 40,
         onError = vi.fn(),
         onReorder = vi.fn(async () => {}),
         releaseFocusLatch = vi.fn(),
-        { result } = renderHook(() =>
-          useNamedRecordsDrag({
+        { result } = renderHook(() => {
+          const returnValue = useNamedRecordsDrag({
             canReorder: true,
             onError,
             onReorder,
@@ -71,8 +71,9 @@ const DEFAULT_ROW_HEIGHT = 40,
             releaseFocusLatch,
             rowRefs: rowReferences,
             ...overrides,
-          }),
-        );
+          });
+          return returnValue;
+        });
       return { onError, onReorder, releaseFocusLatch, result, row };
     }
   },

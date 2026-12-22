@@ -189,6 +189,13 @@ const { DEFAULT_DESTINATION, SHOWCASE_ROUTES } = routesModule,
         nodesRef: tree.nodesRef,
         onMoveNode: actions.handleMoveNode,
       }),
+      openNext = function openNext(nextShowcaseId: number | undefined): void {
+        if (nextShowcaseId == undefined) {
+          void navigate(DEFAULT_DESTINATION);
+        } else {
+          void navigate(SHOWCASE_ROUTES.showcase(nextShowcaseId));
+        }
+      },
       handleDelete = async function handleDelete() {
         if (!showcase || deleting) {
           return;
@@ -210,12 +217,7 @@ const { DEFAULT_DESTINATION, SHOWCASE_ROUTES } = routesModule,
       deleteAndNavigate = async function deleteAndNavigate(showcaseId: number) {
         try {
           const { nextShowcaseId } = await deleteShowcase(showcaseId);
-
-          if (nextShowcaseId == undefined) {
-            void navigate(DEFAULT_DESTINATION);
-          } else {
-            void navigate(SHOWCASE_ROUTES.showcase(nextShowcaseId));
-          }
+          openNext(nextShowcaseId);
         } catch (error) {
           name.setNameError(errorText(error, "Could not delete the showcase."));
           setDeleting(false);

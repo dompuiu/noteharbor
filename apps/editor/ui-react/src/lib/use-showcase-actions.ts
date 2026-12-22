@@ -79,7 +79,7 @@ interface OwnershipContext {
 }
 
 interface SiblingLabels {
-  newLabel: string;
+  replacementLabel: string;
   oldLabel: string;
 }
 
@@ -118,6 +118,11 @@ const {
   { showcaseNoteDisplayParts, showcaseNoteTitleParts } =
     showcaseNoteLabelsModule,
   { showcaseNodeSearch } = routesModule,
+  firstCatalogEntry = function firstCatalogEntry(
+    entries: DomainTypes.CatalogEntry[],
+  ): DomainTypes.CatalogEntry {
+    return entries[0] ?? {};
+  },
   resolveOwnershipFocusSelector = function resolveOwnershipFocusSelector(
     target: OwnershipFocusTarget,
     section: RefObject<HTMLElement | null>,
@@ -182,8 +187,12 @@ const {
       } = dialogs,
       refreshShowcasesQuietly =
         async function refreshShowcasesQuietly(): Promise<void> {
+          if (!refreshShowcases) {
+            return;
+          }
+
           try {
-            await refreshShowcases?.();
+            await refreshShowcases();
           } catch {
             // A stale showcase list does not fail the card action.
           }
@@ -232,11 +241,12 @@ const {
           return nodes.some((entry) => entry.category_id === match.id);
         }
 
-        return nodes.some(
-          (entry) =>
+        return nodes.some((entry) => {
+          const isReturnValue =
             entry.node_type === "category" &&
-            String(entry.name ?? "").toLowerCase() === trimmed.toLowerCase(),
-        );
+            String(entry.name ?? "").toLowerCase() === trimmed.toLowerCase();
+          return isReturnValue;
+        });
       },
       appendNewCategory = async function appendNewCategory(
         trimmed: string,
@@ -296,13 +306,14 @@ const {
         parentId: number | undefined,
         position: number,
       ): void {
-        setNodes((current) =>
-          moveNodeTree(current, {
+        setNodes((current) => {
+          const returnValue = moveNodeTree(current, {
             index: position,
             nodeId: sourceId,
             parentId,
-          }),
-        );
+          });
+          return returnValue;
+        });
       },
       completeStartMove = function completeStartMove({
         parentId,
@@ -461,21 +472,24 @@ const {
         node: DomainTypes.ShowcaseNode,
       ): Promise<void> {
         const parentId: number | undefined = findParentId(
-          nodesRef.current,
-          node.id,
-        );
+            nodesRef.current,
+            node.id,
+          ),
+          applyDeletedNode = function applyDeletedNode(): void {
+            setNodes((current) => removeNodeTree(current, node.id));
+            setActionError("");
+            void refreshShowcasesQuietly();
+
+            const onCurrentPath = urlDrillIds.includes(node.id);
+
+            if (onCurrentPath) {
+              void navigate({ search: showcaseNodeSearch(parentId) });
+            }
+          };
 
         try {
           await deleteNode(node.id);
-          setNodes((current) => removeNodeTree(current, node.id));
-          setActionError("");
-          void refreshShowcasesQuietly();
-
-          const onCurrentPath = urlDrillIds.includes(node.id);
-
-          if (onCurrentPath) {
-            void navigate({ search: showcaseNodeSearch(parentId) });
-          }
+          applyDeletedNode();
         } catch (error) {
           reportActionError(error, "Could not remove the item.");
         }
@@ -859,7 +873,7 @@ const {
           try {
             const { node } = await updateCatalogEntry(
               target.id,
-              entries[0] ?? {},
+              firstCatalogEntry(entries),
             );
 
             replaceServerNode(node);
@@ -922,7 +936,19 @@ const {
             isOwned: boolean,
             options: NoteOwnershipOptions = {},
           ) => {
-            const context = ownershipContext(note, options);
+            const context = ownershipContext(note, options),
+              announceOwnership = function announceOwnership(): void {
+                if (!context.announce) {
+                  return;
+                }
+
+                showOwnershipToast(context.label, isOwned, () => {
+                  void applyNoteOwnership(note, context.previous, {
+                    announce: false,
+                    nodeId: context.targetNodeId,
+                  });
+                });
+              };
 
             setNodes((current) => setNoteOwned(current, note.id, isOwned));
             ownershipFocusReference.current = {
@@ -932,17 +958,7 @@ const {
 
             try {
               await commitOwnershipUpdate(note, isOwned);
-
-              if (!context.announce) {
-                return;
-              }
-
-              showOwnershipToast(context.label, isOwned, () => {
-                void applyNoteOwnership(note, context.previous, {
-                  announce: false,
-                  nodeId: context.targetNodeId,
-                });
-              });
+              announceOwnership();
             } catch (error) {
               restoreOwnership(note.id, context.previous, error);
             }
@@ -965,7 +981,7 @@ const {
             previousNoteId: number,
             sibling: DomainTypes.Note,
           ): void {
-            const { newLabel, oldLabel } = siblingReplacementLabels(
+            const { replacementLabel, oldLabel } = siblingReplacementLabels(
               target,
               sibling,
             );
@@ -974,7 +990,7 @@ const {
             setActionError("");
             void refreshShowcasesQuietly();
             toastHost?.current?.show(
-              `Replaced ${oldLabel} with ${newLabel}.`,
+              `Replaced ${oldLabel} with ${replacementLabel}.`,
               "success",
               {
                 label: "Undo",
@@ -1240,8 +1256,9 @@ const {
     sibling: DomainTypes.Note,
   ): SiblingLabels {
     return {
-      newLabel: showcaseNoteTitleParts(sibling).join(" · ") || "the sibling",
       oldLabel: showcaseNoteTitleParts(target.note ?? {}).join(" · ") || "Note",
+      replacementLabel:
+        showcaseNoteTitleParts(sibling).join(" · ") || "the sibling",
     };
   };
 

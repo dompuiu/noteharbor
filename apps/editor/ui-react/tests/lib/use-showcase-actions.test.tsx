@@ -14,32 +14,38 @@ const {
     ROOT_NOTE_NODE_ID,
     UNKNOWN_NODE_ID,
     UNKNOWN_NOTE_ID,
-  } = vi.hoisted(() => ({
-    CATEGORY_NODE_ID: 5,
-    CHILD_NOTE_NODE_ID: 3,
-    ROOT_NOTE_NODE_ID: 4,
-    UNKNOWN_NODE_ID: 999,
-    UNKNOWN_NOTE_ID: 999,
-    api: {
-      createCatalogEntry: vi.fn(),
-      createShowcaseNode: vi.fn(),
-      deleteNode: vi.fn(),
-      duplicateNode: vi.fn(),
-      getShowcaseTree: vi.fn(),
-      moveNode: vi.fn(),
-      reorderNodes: vi.fn(),
-      replaceCatalogEntryWithNote: vi.fn(),
-      updateCatalogEntry: vi.fn(),
-      updateNode: vi.fn(),
-      updateNote: vi.fn(),
-    },
-  })),
+  } = vi.hoisted(() => {
+    const returnValue = {
+      CATEGORY_NODE_ID: 5,
+      CHILD_NOTE_NODE_ID: 3,
+      ROOT_NOTE_NODE_ID: 4,
+      UNKNOWN_NODE_ID: 999,
+      UNKNOWN_NOTE_ID: 999,
+      api: {
+        createCatalogEntry: vi.fn(),
+        createShowcaseNode: vi.fn(),
+        deleteNode: vi.fn(),
+        duplicateNode: vi.fn(),
+        getShowcaseTree: vi.fn(),
+        moveNode: vi.fn(),
+        reorderNodes: vi.fn(),
+        replaceCatalogEntryWithNote: vi.fn(),
+        updateCatalogEntry: vi.fn(),
+        updateNode: vi.fn(),
+        updateNote: vi.fn(),
+      },
+    };
+    return returnValue;
+  }),
   setupTest = function setupTest(): void {
     vi.clearAllMocks();
   },
-  wrapper = ({ children }: { children: ReactNode }) => (
-    <MemoryRouter initialEntries={["/showcases/1"]}>{children}</MemoryRouter>
-  );
+  wrapper = ({ children }: { children: ReactNode }) => {
+    const returnValue = (
+      <MemoryRouter initialEntries={["/showcases/1"]}>{children}</MemoryRouter>
+    );
+    return returnValue;
+  };
 
 vi.mock("../../src/lib/api", () => ({ default: api }));
 
@@ -130,10 +136,13 @@ interface ShowcaseSetupOverrides {
           urlDrillIds: overrides.urlDrillIds ?? [],
         },
         { result, unmount } = renderHook(
-          () => ({
-            actions: useShowcaseActions(options as never),
-            location: useLocation(),
-          }),
+          () => {
+            const returnValue = {
+              actions: useShowcaseActions(options as never),
+              location: useLocation(),
+            };
+            return returnValue;
+          },
           { wrapper },
         );
       return {

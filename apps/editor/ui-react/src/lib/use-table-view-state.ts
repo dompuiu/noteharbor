@@ -196,10 +196,13 @@ const {
         currentKey === key || visibleColumnKeys.includes(currentKey),
     );
 
-    setTableView((current) => ({
-      ...current,
-      visibleColumnKeys: restoredColumns,
-    }));
+    setTableView((current) => {
+      const returnValue = {
+        ...current,
+        visibleColumnKeys: restoredColumns,
+      };
+      return returnValue;
+    });
   },
   resolveSortAfterHide = function resolveSortAfterHide(
     current: {
@@ -257,12 +260,15 @@ const {
         remaining,
       );
 
-      setTableView((current) => ({
-        ...current,
-        sortDirection: nextSort.sortDirection,
-        sortKey: nextSort.sortKey,
-        visibleColumnKeys: remaining,
-      }));
+      setTableView((current) => {
+        const returnValue = {
+          ...current,
+          sortDirection: nextSort.sortDirection,
+          sortKey: nextSort.sortKey,
+          visibleColumnKeys: remaining,
+        };
+        return returnValue;
+      });
     }
   },
   createTableViewActions = function createTableViewActions({
@@ -310,11 +316,14 @@ const {
       // Order but leaves the collector's column choice alone.
       resetSort = function resetSort() {
         const defaults = defaultTableState();
-        setTableView((current) => ({
-          ...current,
-          sortDirection: defaults.sortDirection,
-          sortKey: defaults.sortKey,
-        }));
+        setTableView((current) => {
+          const returnValue = {
+            ...current,
+            sortDirection: defaults.sortDirection,
+            sortKey: defaults.sortKey,
+          };
+          return returnValue;
+        });
       };
 
     return {

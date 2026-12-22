@@ -161,13 +161,13 @@ const { findNodeById, showcaseCardSelector } = showcaseScreenModule,
       },
       // The item menu's three "add … after" actions share this: one dialog, each
       // On its own tab, anchored after the item the menu was opened from.
-      addAfter =
-        (mode: AddMode) =>
-        (
+      addAfter = (mode: AddMode) => {
+        const returnValue = (
           parent: DomainTypes.ShowcaseNode | undefined,
           node?: DomainTypes.ShowcaseNode,
-        ) =>
-          openAdd(parent, node?.id ?? undefined, mode),
+        ) => openAdd(parent, node?.id ?? undefined, mode);
+        return returnValue;
+      },
       openRename = function openRename(node: DomainTypes.ShowcaseNode) {
         setNameDialog(resolveRenameDialog(node));
       },
@@ -321,11 +321,12 @@ const { findNodeById, showcaseCardSelector } = showcaseScreenModule,
           .filter((node) => node.node_type === "category")
           .map((node) => String(node.name ?? "").toLowerCase()),
       ),
-      availableCategories = categories.filter(
-        (category) =>
+      availableCategories = categories.filter((category) => {
+        const isReturnValue =
           !placedCategoryIds.has(category.id) &&
-          !placedCategoryNames.has(String(category.name).toLowerCase()),
-      ),
+          !placedCategoryNames.has(String(category.name).toLowerCase());
+        return isReturnValue;
+      }),
       // A category name field is a pool picker, whether it creates or renames; a
       // Grouping name field has no pool. Read live so the delete action updates it.
       nameDialogSuggestions = resolveNameDialogSuggestions(

@@ -50,11 +50,14 @@ describe("exportArchive", () => {
 
     await runWithSetupModule(setupTest, async () => {
       const saveArchive = vi.fn(
-        async (_collectionIds: number[] | null, _showcaseIds?: number[]) => ({
-          filename: "noteharbor-archive-2026-01-01.zip",
-          omittedShowcases: ["Outside Show"],
-          path: "/home/collector/Downloads/noteharbor-archive-2026-01-01.zip",
-        }),
+        async (_collectionIds: number[] | null, _showcaseIds?: number[]) => {
+          const returnValue = {
+            filename: "noteharbor-archive-2026-01-01.zip",
+            omittedShowcases: ["Outside Show"],
+            path: "/home/collector/Downloads/noteharbor-archive-2026-01-01.zip",
+          };
+          return returnValue;
+        },
       );
       vi.stubGlobal("noteHarborDesktop", { exportArchive: saveArchive });
       {
@@ -99,10 +102,13 @@ describe("exportArchive", () => {
 
     await runWithSetupModule(setupTest, async () => {
       const saveArchive = vi.fn(
-        async (_collectionIds: number[] | null, _showcaseIds?: number[]) => ({
-          filename: "noteharbor-archive-2026-01-01.zip",
-          omittedShowcases: [],
-        }),
+        async (_collectionIds: number[] | null, _showcaseIds?: number[]) => {
+          const returnValue = {
+            filename: "noteharbor-archive-2026-01-01.zip",
+            omittedShowcases: [],
+          };
+          return returnValue;
+        },
       );
       vi.stubGlobal("noteHarborDesktop", { exportArchive: saveArchive });
 

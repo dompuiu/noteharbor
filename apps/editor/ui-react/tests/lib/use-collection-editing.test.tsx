@@ -31,10 +31,13 @@ const setup = function setup(overrides: Record<string, unknown> = {}) {
         ...overrides,
       },
       { result, unmount } = renderHook(
-        () => ({
-          editing: useCollectionEditing(options as never),
-          location: useLocation(),
-        }),
+        () => {
+          const returnValue = {
+            editing: useCollectionEditing(options),
+            location: useLocation(),
+          };
+          return returnValue;
+        },
         { wrapper },
       );
     return { options, result, toastShow, unmount };
@@ -50,14 +53,15 @@ const setup = function setup(overrides: Record<string, unknown> = {}) {
     preventDefault: () => void;
     result: EditingResult;
   }) {
-    act(() =>
-      result.current.editing.handleNameKeyDown({
+    act(() => {
+      const returnValue = result.current.editing.handleNameKeyDown({
         currentTarget,
         key,
         preventDefault,
         stopPropagation: vi.fn(),
-      } as never),
-    );
+      } as never);
+      return returnValue;
+    });
   },
   expectInvalidBlankName = function expectInvalidBlankName(
     result: EditingResult,
@@ -159,11 +163,14 @@ const setup = function setup(overrides: Record<string, unknown> = {}) {
     expect(failing.result.current.editing.nameError).toBe("Delete failed.");
     expect(failing.result.current.editing.deleting).toBe(false);
   },
-  wrapper = ({ children }: { children: ReactNode }) => (
-    <MemoryRouter initialEntries={["/catalog/collections/1/view"]}>
-      {children}
-    </MemoryRouter>
-  );
+  wrapper = ({ children }: { children: ReactNode }) => {
+    const returnValue = (
+      <MemoryRouter initialEntries={["/catalog/collections/1/view"]}>
+        {children}
+      </MemoryRouter>
+    );
+    return returnValue;
+  };
 
 type EditingSetup = ReturnType<typeof setup>;
 type EditingResult = EditingSetup["result"];

@@ -306,12 +306,12 @@ const { chooseFilterField, filterFieldButton } = filterBarModule,
   },
   deferReorderSave = function deferReorderSave() {
     let resolveSave: ((payload: ApiTypes.NotesPayload) => void) | undefined;
-    vi.mocked(reorderNotes).mockImplementation(
-      () =>
-        new Promise<ApiTypes.NotesPayload>((resolve) => {
-          resolveSave = resolve;
-        }),
-    );
+    vi.mocked(reorderNotes).mockImplementation(() => {
+      const returnValue = new Promise<ApiTypes.NotesPayload>((resolve) => {
+        resolveSave = resolve;
+      });
+      return returnValue;
+    });
 
     return (payload: ApiTypes.NotesPayload): void => {
       if (!resolveSave) {
@@ -323,12 +323,12 @@ const { chooseFilterField, filterFieldButton } = filterBarModule,
   },
   deferNotesLoad = function deferNotesLoad() {
     let resolveNotes: ((payload: ApiTypes.NotesPayload) => void) | undefined;
-    vi.mocked(getNotes).mockImplementation(
-      () =>
-        new Promise<ApiTypes.NotesPayload>((resolve) => {
-          resolveNotes = resolve;
-        }),
-    );
+    vi.mocked(getNotes).mockImplementation(() => {
+      const returnValue = new Promise<ApiTypes.NotesPayload>((resolve) => {
+        resolveNotes = resolve;
+      });
+      return returnValue;
+    });
 
     return (payload: ApiTypes.NotesPayload): void => {
       if (!resolveNotes) {
@@ -573,30 +573,44 @@ const { chooseFilterField, filterFieldButton } = filterBarModule,
     });
   };
 
-vi.mock("../../src/lib/api", () => ({
-  default: {
-    deleteNote: vi.fn(),
-    getNotes: vi.fn(),
-    reorderNotes: vi.fn(),
-  },
-}));
+vi.mock("../../src/lib/api", () => {
+  const returnValue = {
+    default: {
+      deleteNote: vi.fn(),
+      getNotes: vi.fn(),
+      reorderNotes: vi.fn(),
+    },
+  };
+  return returnValue;
+});
 
-vi.mock("../../src/lib/use-virtualizer", () => ({
-  default: ({ count }: { count: number }) => ({
-    getTotalSize: () => count * ROW_HEIGHT,
-    getVirtualItems: () =>
-      Array.from({ length: count }, (_, index) => ({
-        end: (index + 1) * ROW_HEIGHT,
-        index,
-        key: index,
-        size: ROW_HEIGHT,
-        start: index * ROW_HEIGHT,
-      })),
-    measureElement: () => {},
-    scrollToIndex: () => {},
-    scrollToOffset: () => {},
-  }),
-}));
+vi.mock("../../src/lib/use-virtualizer", () => {
+  const returnValue = {
+    default: ({ count }: { count: number }) => {
+      const returnValue = {
+        getTotalSize: () => count * ROW_HEIGHT,
+        getVirtualItems: () => {
+          const returnValue = Array.from({ length: count }, (_, index) => {
+            const returnValue = {
+              end: (index + 1) * ROW_HEIGHT,
+              index,
+              key: index,
+              size: ROW_HEIGHT,
+              start: index * ROW_HEIGHT,
+            };
+            return returnValue;
+          });
+          return returnValue;
+        },
+        measureElement: () => {},
+        scrollToIndex: () => {},
+        scrollToOffset: () => {},
+      };
+      return returnValue;
+    },
+  };
+  return returnValue;
+});
 
 class FakeResizeObserver {
   observe() {}
@@ -786,11 +800,12 @@ describe("notes table chrome", () => {
 
       // The table stretches to centre the message only once both the urgent and
       // Deferred row lists are empty, so stale deferred rows are never stretched.
-      await waitFor(() =>
-        expect(document.querySelector(".table-scroll-content")).toHaveClass(
-          "is-empty-view",
-        ),
-      );
+      await waitFor(() => {
+        const returnValue = expect(
+          document.querySelector(".table-scroll-content"),
+        ).toHaveClass("is-empty-view");
+        return returnValue;
+      });
     });
   });
 

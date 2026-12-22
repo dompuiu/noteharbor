@@ -151,15 +151,18 @@ const { noteThumbnailPath } = tableCellsModule,
     if (filteredNotes.length === 0) {
       content = <p className="muted position-picker-empty">No notes match.</p>;
     } else {
-      content = filteredNotes.map((note) => (
-        <PositionPickerItem
-          key={note.id}
-          note={note}
-          onSelect={onSelect}
-          selectedButtonRef={selectedButtonReference}
-          selectedId={selectedId}
-        />
-      ));
+      content = filteredNotes.map((note) => {
+        const returnValue = (
+          <PositionPickerItem
+            key={note.id}
+            note={note}
+            onSelect={onSelect}
+            selectedButtonRef={selectedButtonReference}
+            selectedId={selectedId}
+          />
+        );
+        return returnValue;
+      });
     }
     return (
       <div className="position-picker">

@@ -53,7 +53,7 @@ const { CollectionPositionFields, needsPositionReference } =
   { getNotes, moveNotes } = apiModule,
   { CATALOG_ROUTES } = routesModule,
   errorMessage = function errorMessage(error: unknown): string {
-    if (error instanceof Error) {
+    if (Error.isError(error)) {
       return error.message;
     }
     return String(error);
@@ -126,28 +126,27 @@ const { CollectionPositionFields, needsPositionReference } =
       }
 
       {
-        const loadTargetNotes =
-          async function loadTargetNotes(): Promise<void> {
+        const applyTargetNotes = function applyTargetNotes(
+            payload: Awaited<ReturnType<typeof getNotes>>,
+          ): void {
+            if (requestId !== targetRequestReference.current) {
+              return;
+            }
+
+            const movingIds = new Set(noteIds);
+            setTargetNotes(
+              ((payload.notes as DomainTypes.Note[] | undefined) ?? []).filter(
+                (note) => !movingIds.has(note.id),
+              ),
+            );
+          },
+          loadTargetNotes = async function loadTargetNotes(): Promise<void> {
             try {
-              const payload = await getNotes(destinationCollectionId);
-              if (requestId !== targetRequestReference.current) {
-                return;
-              }
-
-              {
-                const movingIds = new Set(noteIds);
-                setTargetNotes(
-                  (
-                    (payload.notes as DomainTypes.Note[] | undefined) ?? []
-                  ).filter((note) => !movingIds.has(note.id)),
-                );
-              }
+              applyTargetNotes(await getNotes(destinationCollectionId));
             } catch (fetchError: unknown) {
-              if (requestId !== targetRequestReference.current) {
-                return;
+              if (requestId === targetRequestReference.current) {
+                setError(errorMessage(fetchError));
               }
-
-              setError(errorMessage(fetchError));
             }
           };
         void loadTargetNotes();

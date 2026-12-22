@@ -172,8 +172,8 @@ const {
       // The sort/filter pass over the whole library is the expensive part of a
       // Commit, so it runs against deferred inputs: the chip, sort and collection
       // Controls paint first, and the new row set lands in a background render.
-      const viewInputs = useMemo<ViewInputs>(
-          () => ({
+      const viewInputs = useMemo<ViewInputs>(() => {
+          const returnValue = {
             collectionId: selectedCollectionId,
             collectionSortKey: allNotesDefaultSortKey,
             conditions,
@@ -181,16 +181,16 @@ const {
             searchColumns,
             sortDirection,
             sortKey,
-          }),
-          [
-            conditions,
-            notes,
-            searchColumns,
-            selectedCollectionId,
-            sortDirection,
-            sortKey,
-          ],
-        ),
+          };
+          return returnValue;
+        }, [
+          conditions,
+          notes,
+          searchColumns,
+          selectedCollectionId,
+          sortDirection,
+          sortKey,
+        ]),
         deferredView = useDeferredValue(viewInputs),
         visibleNotes = useMemo(
           () => applyNoteView(deferredView.notes, deferredView),

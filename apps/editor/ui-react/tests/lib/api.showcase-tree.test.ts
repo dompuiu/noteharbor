@@ -48,11 +48,12 @@ describe("category API calls", () => {
   test("createCategory posts the name", async () => {
     expect.hasAssertions();
 
-    const fetchMock = stubFetch(async () =>
-      jsonResponse(HTTP_CREATED_STATUS, {
+    const fetchMock = stubFetch(async () => {
+      const returnValue = jsonResponse(HTTP_CREATED_STATUS, {
         category: { id: 1, name: "Themes" },
-      }),
-    );
+      });
+      return returnValue;
+    });
 
     await createCategory("Themes");
 

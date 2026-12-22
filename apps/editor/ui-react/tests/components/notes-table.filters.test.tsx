@@ -9,30 +9,44 @@ import filterBarModule from "../support/filter-bar";
 import fixturesModule from "../support/fixtures";
 import runWithSetupModule from "../support/run-with-setup";
 
-vi.mock("../../src/lib/api", () => ({
-  default: {
-    deleteNote: vi.fn(),
-    getNotes: vi.fn(),
-    reorderNotes: vi.fn(),
-  },
-}));
+vi.mock("../../src/lib/api", () => {
+  const returnValue = {
+    default: {
+      deleteNote: vi.fn(),
+      getNotes: vi.fn(),
+      reorderNotes: vi.fn(),
+    },
+  };
+  return returnValue;
+});
 
-vi.mock("../../src/lib/use-virtualizer", () => ({
-  default: ({ count }: { count: number }) => ({
-    getTotalSize: () => count * ROW_HEIGHT,
-    getVirtualItems: () =>
-      Array.from({ length: count }, (_, index) => ({
-        end: (index + 1) * ROW_HEIGHT,
-        index,
-        key: index,
-        size: ROW_HEIGHT,
-        start: index * ROW_HEIGHT,
-      })),
-    measureElement: () => {},
-    scrollToIndex: () => {},
-    scrollToOffset: () => {},
-  }),
-}));
+vi.mock("../../src/lib/use-virtualizer", () => {
+  const returnValue = {
+    default: ({ count }: { count: number }) => {
+      const returnValue = {
+        getTotalSize: () => count * ROW_HEIGHT,
+        getVirtualItems: () => {
+          const returnValue = Array.from({ length: count }, (_, index) => {
+            const returnValue = {
+              end: (index + 1) * ROW_HEIGHT,
+              index,
+              key: index,
+              size: ROW_HEIGHT,
+              start: index * ROW_HEIGHT,
+            };
+            return returnValue;
+          });
+          return returnValue;
+        },
+        measureElement: () => {},
+        scrollToIndex: () => {},
+        scrollToOffset: () => {},
+      };
+      return returnValue;
+    },
+  };
+  return returnValue;
+});
 
 const {
     ROW_HEIGHT,
@@ -44,17 +58,20 @@ const {
     MEDIUM_ACTIONS_WIDTH,
     NARROW_RAIL_WIDTH,
     NARROW_ACTIONS_WIDTH,
-  } = vi.hoisted(() => ({
-    MEDIUM_ACTIONS_WIDTH: 380,
-    MEDIUM_RAIL_WIDTH: 900,
-    NARROW_ACTIONS_WIDTH: 260,
-    NARROW_RAIL_WIDTH: 640,
-    ROW_HEIGHT: 43,
-    THIRD_NOTE_ID: 3,
-    WIDE_ACTIONS_WIDTH: 200,
-    WIDE_RAIL_WIDTH: 1200,
-    WRAPPING_UNIT_COUNT: 3,
-  })),
+  } = vi.hoisted(() => {
+    const returnValue = {
+      MEDIUM_ACTIONS_WIDTH: 380,
+      MEDIUM_RAIL_WIDTH: 900,
+      NARROW_ACTIONS_WIDTH: 260,
+      NARROW_RAIL_WIDTH: 640,
+      ROW_HEIGHT: 43,
+      THIRD_NOTE_ID: 3,
+      WIDE_ACTIONS_WIDTH: 200,
+      WIDE_RAIL_WIDTH: 1200,
+      WRAPPING_UNIT_COUNT: 3,
+    };
+    return returnValue;
+  }),
   requireElement = function requireElement<T>(
     element: T | null | undefined,
     what: string,

@@ -1,9 +1,9 @@
 import type {
+  CSSProperties,
   DragEvent as ReactDragEvent,
   FocusEvent as ReactFocusEvent,
   KeyboardEvent as ReactKeyboardEvent,
   MouseEvent as ReactMouseEvent,
-  TdHTMLAttributes,
 } from "react";
 import type DomainTypes from "./domain";
 
@@ -83,8 +83,13 @@ declare namespace TableViewTypes {
     hiddenTags: DomainTypes.Note["tags"];
   }
 
+  interface StickyCellAttributes {
+    elementClass?: string;
+    style?: CSSProperties & Record<string, string>;
+  }
+
   interface NoteRowModel {
-    cells: Map<string, TdHTMLAttributes<HTMLTableCellElement>>;
+    cells: Map<string, StickyCellAttributes>;
     frontThumb: string | undefined;
     marks: Record<string, string[]>;
     tagPlan: TagPlan | undefined;

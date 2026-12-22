@@ -187,17 +187,20 @@ const DEFAULT_CLIENT_HEIGHT = 400,
   positionScrollbarTrack = function positionScrollbarTrack(
     track: HTMLElement,
   ): void {
-    track.getBoundingClientRect = () => ({
-      bottom: 400,
-      height: 300,
-      left: 0,
-      right: 10,
-      toJSON: () => ({}),
-      top: 100,
-      width: 10,
-      x: 0,
-      y: 100,
-    });
+    track.getBoundingClientRect = () => {
+      const returnValue = {
+        bottom: 400,
+        height: 300,
+        left: 0,
+        right: 10,
+        toJSON: () => ({}),
+        top: 100,
+        width: 10,
+        x: 0,
+        y: 100,
+      };
+      return returnValue;
+    };
   };
 
 describe("table scrollbar visibility", () => {

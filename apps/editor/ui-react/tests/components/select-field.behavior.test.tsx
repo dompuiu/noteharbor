@@ -219,9 +219,12 @@ describe("select field behaviors", () => {
         ariaLabel="Category"
         onChange={() => {}}
         options={options}
-        renderOptionAction={(option) => (
-          <button type="button">Delete {option.label}</button>
-        )}
+        renderOptionAction={(option) => {
+          const returnValue = (
+            <button type="button">Delete {option.label}</button>
+          );
+          return returnValue;
+        }}
         value="start"
       />,
     );

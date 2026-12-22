@@ -6,14 +6,17 @@ import runWithSetupModule from "../support/run-with-setup";
 import useNotePlacement from "../../src/lib/use-note-placement";
 
 const { api, THIRD_COLLECTION_ID, CURRENT_DESTINATION_NOTE_ID } = vi.hoisted(
-    () => ({
-      CURRENT_DESTINATION_NOTE_ID: 9,
-      THIRD_COLLECTION_ID: 3,
-      api: {
-        getNotes: vi.fn(),
-        getTags: vi.fn(),
-      },
-    }),
+    () => {
+      const returnValue = {
+        CURRENT_DESTINATION_NOTE_ID: 9,
+        THIRD_COLLECTION_ID: 3,
+        api: {
+          getNotes: vi.fn(),
+          getTags: vi.fn(),
+        },
+      };
+      return returnValue;
+    },
   ),
   rejectNotesLoad = async function rejectNotesLoad(
     target: { reject: (reason: Error) => void },
@@ -170,11 +173,12 @@ vi.mock("../../src/lib/api", () => ({ default: api }));
         } = setupStaleNoteRequests();
 
         await rejectNotesLoad(current, "load failed");
-        await waitFor(() =>
-          expect(result.current.destinationNotesError).toBe(
+        await waitFor(() => {
+          const returnValue = expect(result.current.destinationNotesError).toBe(
             "Could not load this collection’s notes.",
-          ),
-        );
+          );
+          return returnValue;
+        });
 
         expect(setError).toHaveBeenCalledWith("load failed");
 

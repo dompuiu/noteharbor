@@ -50,21 +50,25 @@ const FilterFieldChevron = function FilterFieldChevron() {
     }
     return (
       <AnchoredPopover
-        className={`table-filter-menu${resolvedClassName}`}
+        panelClass={`table-filter-menu${resolvedClassName}`}
         // Land keyboard focus on the checked field, so arrows move from the
         // Current choice rather than the top of the list.
-        initialFocus={(panel) =>
-          panel.querySelector('[role="menuitemradio"][aria-checked="true"]') ??
-          undefined
-        }
+        initialFocus={(panel) => {
+          const returnValue =
+            panel.querySelector(
+              '[role="menuitemradio"][aria-checked="true"]',
+            ) ?? undefined;
+          return returnValue;
+        }}
         panelLabel="Filter field"
-        onKeyDown={(event, panel) =>
-          handleMenuNavigation(
+        onKeyDown={(event, panel) => {
+          const returnValue = handleMenuNavigation(
             event.nativeEvent,
             panel,
             '[role="menuitemradio"]',
-          )
-        }
+          );
+          return returnValue;
+        }}
         renderTrigger={({ open, triggerProps }) => {
           let resolvedClassName;
           if (open) {
@@ -88,26 +92,32 @@ const FilterFieldChevron = function FilterFieldChevron() {
         }}
         role="menu"
       >
-        {({ close }) => (
-          <>
-            <p className="table-filter-menu-heading">Filter field</p>
-            {options.map((option) => (
-              <button
-                aria-checked={option.key === value}
-                className="table-filter-menu-item"
-                key={option.key}
-                onClick={() => {
-                  close();
-                  onChange(option.key);
-                }}
-                role="menuitemradio"
-                type="button"
-              >
-                {option.label}
-              </button>
-            ))}
-          </>
-        )}
+        {({ close }) => {
+          const returnValue = (
+            <>
+              <p className="table-filter-menu-heading">Filter field</p>
+              {options.map((option) => {
+                const returnValue = (
+                  <button
+                    aria-checked={option.key === value}
+                    className="table-filter-menu-item"
+                    key={option.key}
+                    onClick={() => {
+                      close();
+                      onChange(option.key);
+                    }}
+                    role="menuitemradio"
+                    type="button"
+                  >
+                    {option.label}
+                  </button>
+                );
+                return returnValue;
+              })}
+            </>
+          );
+          return returnValue;
+        }}
       </AnchoredPopover>
     );
   };

@@ -1,13 +1,9 @@
 import type { CSSProperties, ReactNode } from "react";
 import type DomainTypes from "../types/domain";
+import type TableViewTypes from "../types/table-view";
 import textValue from "./text";
 
 type StickyStyle = CSSProperties & Record<string, string>;
-
-interface StickyCellAttributes {
-  className?: string;
-  style?: StickyStyle;
-}
 
 // Header and body cells build their classes from the same column model, so a
 // Compact column keeps one content box and one alignment in both places.
@@ -39,10 +35,10 @@ const highlightPatternCacheLimit = 200,
   },
   optionalClass = function optionalClass(
     isActive: boolean,
-    className: string,
+    elementClass: string,
   ): string | undefined {
     if (isActive) {
-      return className;
+      return elementClass;
     }
     return undefined;
   },
@@ -201,16 +197,16 @@ const highlightPatternCacheLimit = 200,
       stickyLeftByColumn: Record<string, number>;
       stickyRightByColumn?: Record<string, number>;
     },
-  ): StickyCellAttributes {
+  ): TableViewTypes.StickyCellAttributes {
     if (column.pin !== "end" && !column.sticky) {
       if (baseClassName) {
-        return { className: baseClassName };
+        return { elementClass: baseClassName };
       }
       return {};
     }
 
     return {
-      className: stickyCellClass(column, baseClassName, {
+      elementClass: stickyCellClass(column, baseClassName, {
         firstPinnedEndColumnKey,
         lastStickyColumnKey,
       }),

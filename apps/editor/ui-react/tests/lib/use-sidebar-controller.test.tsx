@@ -231,12 +231,12 @@ const OUT_OF_RANGE_CURSOR_INDEX = 99,
   }): Promise<void> {
     let resolve!: () => void, first!: Promise<void>;
 
-    options.reorderCollections.mockImplementationOnce(
-      () =>
-        new Promise<void>((resource) => {
-          resolve = resource;
-        }),
-    );
+    options.reorderCollections.mockImplementationOnce(() => {
+      const returnValue = new Promise<void>((resource) => {
+        resolve = resource;
+      });
+      return returnValue;
+    });
 
     act(() => {
       first = result.current.moveRow(collectionItem, 1);
@@ -252,9 +252,12 @@ const OUT_OF_RANGE_CURSOR_INDEX = 99,
       await first;
     });
   },
-  wrapper = ({ children }: { children: ReactNode }) => (
-    <MemoryRouter initialEntries={["/"]}>{children}</MemoryRouter>
-  );
+  wrapper = ({ children }: { children: ReactNode }) => {
+    const returnValue = (
+      <MemoryRouter initialEntries={["/"]}>{children}</MemoryRouter>
+    );
+    return returnValue;
+  };
 
 type SidebarSetupResult = ReturnType<typeof setup>;
 type SidebarHookResult = SidebarSetupResult["result"];
@@ -378,12 +381,12 @@ describe("useSidebarController drag and reorder", () => {
 
     await runWithSetupModule(setupTest, async () => {
       let resolve!: () => void;
-      const reorderCollections = vi.fn(
-          () =>
-            new Promise<void>((resource) => {
-              resolve = resource;
-            }),
-        ),
+      const reorderCollections = vi.fn(() => {
+          const returnValue = new Promise<void>((resource) => {
+            resolve = resource;
+          });
+          return returnValue;
+        }),
         { result } = setup({ reorderCollections });
 
       await expectDropInFlightSkipped({

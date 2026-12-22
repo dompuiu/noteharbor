@@ -36,27 +36,30 @@ const { makeShowcaseNode } = fixturesModule,
   },
   makeCard = function makeCard(nodeId: number, top = 0) {
     const card = document.createElement("div");
-    card.className = "showcase-card";
+    card.setAttribute("class", "showcase-card");
     card.tabIndex = 0;
     card.dataset.showcaseNodeId = String(nodeId);
-    card.getBoundingClientRect = () => ({
-      bottom: top + CARD_HEIGHT,
-      height: CARD_HEIGHT,
-      left: 0,
-      right: CARD_WIDTH,
-      toJSON: () => ({}),
-      top,
-      width: CARD_WIDTH,
-      x: 0,
-      y: top,
-    });
+    card.getBoundingClientRect = () => {
+      const returnValue = {
+        bottom: top + CARD_HEIGHT,
+        height: CARD_HEIGHT,
+        left: 0,
+        right: CARD_WIDTH,
+        toJSON: () => ({}),
+        top,
+        width: CARD_WIDTH,
+        x: 0,
+        y: top,
+      };
+      return returnValue;
+    };
     return card;
   },
   renderShortcuts = function renderShortcuts(
     overrides: Partial<ShortcutOptions> = {},
   ) {
-    return renderHook(() =>
-      useShowcaseShortcuts({
+    return renderHook(() => {
+      const returnValue = useShowcaseShortcuts({
         drillDepth: 0,
         enabled: true,
         nodesRef: { current: [] },
@@ -65,8 +68,9 @@ const { makeShowcaseNode } = fixturesModule,
         onShowHelp: vi.fn(),
         sectionRef: { current: undefined },
         ...overrides,
-      }),
-    );
+      });
+      return returnValue;
+    });
   },
   pressKeyFocus = function pressKeyFocus(
     keyName: string,
@@ -84,7 +88,7 @@ const { makeShowcaseNode } = fixturesModule,
   },
   setupTwoCardShortcuts = function setupTwoCardShortcuts() {
     const section = document.createElement("section"),
-      first = makeCard(NOTE_NODE_ID, 0),
+      first = makeCard(NOTE_NODE_ID),
       second = makeCard(SECOND_NODE_ID, SECOND_CARD_TOP);
     section.append(first, second);
     document.body.append(section);
@@ -179,8 +183,8 @@ const { makeShowcaseNode } = fixturesModule,
     document.body.append(section);
     {
       const { rerender } = renderHook(
-        ({ enabled }: { enabled: boolean }) =>
-          useShowcaseShortcuts({
+        ({ enabled }: { enabled: boolean }) => {
+          const returnValue = useShowcaseShortcuts({
             drillDepth: 0,
             enabled,
             nodesRef: { current: [] },
@@ -188,7 +192,9 @@ const { makeShowcaseNode } = fixturesModule,
             onNavigateUp: vi.fn(),
             onShowHelp,
             sectionRef: { current: section },
-          }),
+          });
+          return returnValue;
+        },
         { initialProps: { enabled: false } },
       );
       return { onShowHelp, rerender };
@@ -302,8 +308,8 @@ describe("useShowcaseShortcuts", () => {
     expect.hasAssertions();
 
     await runWithSetupModule(setupTest, async () => {
-      const { result } = renderHook(() =>
-        useShowcaseShortcuts({
+      const { result } = renderHook(() => {
+        const returnValue = useShowcaseShortcuts({
           drillDepth: 0,
           enabled: true,
           nodesRef: { current: [] },
@@ -311,8 +317,9 @@ describe("useShowcaseShortcuts", () => {
           onNavigateUp: vi.fn(),
           onShowHelp: vi.fn(),
           sectionRef: { current: undefined },
-        }),
-      );
+        });
+        return returnValue;
+      });
 
       key("ArrowDown");
       result.current.focusCardAt(0);

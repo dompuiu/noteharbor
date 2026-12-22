@@ -73,46 +73,59 @@ const {
   closeFindWithEscape = async function closeFindWithEscape(user: UserEvent) {
     await user.keyboard("{Escape}");
 
-    await waitFor(() =>
-      expect(
+    await waitFor(() => {
+      const returnValue = expect(
         screen.queryByRole("search", { name: "Find in this view" }),
-      ).toBeNull(),
-    );
+      ).toBeNull();
+      return returnValue;
+    });
   },
   filterField = () => screen.queryByRole("searchbox", { name: /^Filter / });
 
-vi.mock("../../src/lib/use-virtualizer", () => ({
-  default: ({ count }: { count: number }) => ({
-    getTotalSize: () => count * ROW_HEIGHT,
-    getVirtualItems: () => {
-      const indices =
-        virtualizerCalls.windowed ??
-        Array.from({ length: count }, (_, index) => index);
+vi.mock("../../src/lib/use-virtualizer", () => {
+  const returnValue = {
+    default: ({ count }: { count: number }) => {
+      const returnValue = {
+        getTotalSize: () => count * ROW_HEIGHT,
+        getVirtualItems: () => {
+          const indices =
+            virtualizerCalls.windowed ??
+            Array.from({ length: count }, (_, index) => index);
 
-      return indices
-        .filter((index) => index < count)
-        .map((index) => ({
-          end: (index + 1) * ROW_HEIGHT,
-          index,
-          key: index,
-          size: ROW_HEIGHT,
-          start: index * ROW_HEIGHT,
-        }));
+          return indices
+            .filter((index) => index < count)
+            .map((index) => {
+              const returnValue = {
+                end: (index + 1) * ROW_HEIGHT,
+                index,
+                key: index,
+                size: ROW_HEIGHT,
+                start: index * ROW_HEIGHT,
+              };
+              return returnValue;
+            });
+        },
+        measureElement: () => {},
+        scrollToIndex: (index: number, options?: { align?: string }) =>
+          virtualizerCalls.scrollToIndex(index, options),
+        scrollToOffset: () => {},
+      };
+      return returnValue;
     },
-    measureElement: () => {},
-    scrollToIndex: (index: number, options?: { align?: string }) =>
-      virtualizerCalls.scrollToIndex(index, options),
-    scrollToOffset: () => {},
-  }),
-}));
+  };
+  return returnValue;
+});
 
-vi.mock("../../src/lib/api", () => ({
-  default: {
-    deleteNote: vi.fn(),
-    getNotes: vi.fn(),
-    reorderNotes: vi.fn(),
-  },
-}));
+vi.mock("../../src/lib/api", () => {
+  const returnValue = {
+    default: {
+      deleteNote: vi.fn(),
+      getNotes: vi.fn(),
+      reorderNotes: vi.fn(),
+    },
+  };
+  return returnValue;
+});
 
 {
   class FakeResizeObserver {

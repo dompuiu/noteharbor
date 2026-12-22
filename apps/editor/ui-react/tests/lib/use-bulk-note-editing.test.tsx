@@ -4,13 +4,16 @@ import fixturesModule from "../support/fixtures";
 import runWithSetupModule from "../support/run-with-setup";
 import useBulkNoteEditing from "../../src/lib/use-bulk-note-editing";
 
-const { api } = vi.hoisted(() => ({
-  api: {
-    getTags: vi.fn(),
-    updateNotesOwned: vi.fn(),
-    updateNotesTags: vi.fn(),
-  },
-}));
+const { api } = vi.hoisted(() => {
+  const returnValue = {
+    api: {
+      getTags: vi.fn(),
+      updateNotesOwned: vi.fn(),
+      updateNotesTags: vi.fn(),
+    },
+  };
+  return returnValue;
+});
 
 vi.mock("../../src/lib/api", () => ({ default: api }));
 

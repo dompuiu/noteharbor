@@ -18,11 +18,12 @@ const TagSuggestionCloud = function TagSuggestionCloud({
   const selectedKeys = new Set(selected.map((tag) => tag.toLowerCase())),
     searchValue = query.trim().toLowerCase(),
     items = vocabulary
-      .filter(
-        (tag) =>
+      .filter((tag) => {
+        const returnValue =
           !selectedKeys.has(tag.toLowerCase()) &&
-          (!searchValue || tag.toLowerCase().includes(searchValue)),
-      )
+          (!searchValue || tag.toLowerCase().includes(searchValue));
+        return returnValue;
+      })
       .slice(0, limit);
 
   if (items.length === 0) {
@@ -31,16 +32,19 @@ const TagSuggestionCloud = function TagSuggestionCloud({
 
   return (
     <div className="suggestion-cloud">
-      {items.map((tag) => (
-        <button
-          className="suggestion-tag table-filter-chip"
-          key={tag}
-          onClick={() => onSelect(tag)}
-          type="button"
-        >
-          {tag}
-        </button>
-      ))}
+      {items.map((tag) => {
+        const returnValue = (
+          <button
+            className="suggestion-tag table-filter-chip"
+            key={tag}
+            onClick={() => onSelect(tag)}
+            type="button"
+          >
+            {tag}
+          </button>
+        );
+        return returnValue;
+      })}
     </div>
   );
 };

@@ -17,13 +17,21 @@ import filterBarModule from "../support/filter-bar";
 import fixturesModule from "../support/fixtures";
 import runWithSetupModule from "../support/run-with-setup";
 
-vi.mock("../../src/lib/api", () => ({
-  default: {
-    deleteNote: vi.fn(),
-    getNotes: vi.fn(),
-    reorderNotes: vi.fn(),
-  },
-}));
+interface ResolverQueue {
+  push: (resolver: () => void) => void;
+  take: () => () => void;
+}
+
+vi.mock("../../src/lib/api", () => {
+  const returnValue = {
+    default: {
+      deleteNote: vi.fn(),
+      getNotes: vi.fn(),
+      reorderNotes: vi.fn(),
+    },
+  };
+  return returnValue;
+});
 
 const testState: {
     getBoundingClientRectSpy: MockInstance<(this: HTMLElement) => DOMRect>;
@@ -130,22 +138,35 @@ const testState: {
     }
     return found;
   },
-  nextResolver = function nextResolver(resolvers: (() => void)[]): () => void {
-    const resolver = resolvers.shift();
-    if (!resolver) {
-      throw new Error("No queued resolver");
-    }
-    return resolver;
+  createResolverQueue = function createResolverQueue(): ResolverQueue {
+    const queuedResolvers: (() => void)[] = [];
+    let nextIndex = 0;
+    return {
+      push: function push(resolver: () => void): void {
+        queuedResolvers.push(resolver);
+      },
+      take: function take(): () => void {
+        const resolver = queuedResolvers.at(nextIndex);
+        nextIndex += 1;
+        if (!resolver) {
+          throw new Error("No queued resolver");
+        }
+        return resolver;
+      },
+    };
   },
   reorderedPayload = function reorderedPayload(
     byId: Map<number, DomainTypes.Note>,
     ids: number[],
   ): ApiTypes.NotesPayload {
     return {
-      notes: ids.map((id, index) => ({
-        ...requireNote(byId, id),
-        display_order: index + 1,
-      })),
+      notes: ids.map((id, index) => {
+        const returnValue = {
+          ...requireNote(byId, id),
+          display_order: index + 1,
+        };
+        return returnValue;
+      }),
     };
   },
   renderTable = function renderTable() {
@@ -574,12 +595,14 @@ const testState: {
   },
   mockRejectableReorder = function mockRejectableReorder() {
     let rejectSave: (error: Error) => void = throwSaveNotStarted;
-    vi.mocked(reorderNotes).mockImplementation(
-      () =>
-        new Promise((_resolve, reject) => {
+    vi.mocked(reorderNotes).mockImplementation(() => {
+      const returnValue = new Promise<ApiTypes.NotesPayload>(
+        (_resolve, reject) => {
           rejectSave = reject;
-        }),
-    );
+        },
+      );
+      return returnValue;
+    });
     return { rejectSave: (error: Error) => rejectSave(error) };
   },
   expectFailedKeyboardSaveRolledBack =
@@ -698,12 +721,12 @@ const testState: {
     const byId = new Map(notes.map((item) => [item.id, item]));
     let resolveSave: () => void = throwSaveNotStarted;
     vi.mocked(getNotes).mockResolvedValue({ notes });
-    vi.mocked(reorderNotes).mockImplementation(
-      (ids) =>
-        new Promise((resolve) => {
-          resolveSave = () => resolve(reorderedPayload(byId, ids));
-        }),
-    );
+    vi.mocked(reorderNotes).mockImplementation((ids) => {
+      const returnValue = new Promise<ApiTypes.NotesPayload>((resolve) => {
+        resolveSave = () => resolve(reorderedPayload(byId, ids));
+      });
+      return returnValue;
+    });
 
     return { resolveNextSave: () => resolveSave() };
   },
@@ -813,14 +836,14 @@ const testState: {
         note(FOURTH_NOTE_ID, "DDDD"),
       ],
       byId = new Map(notes.map((item) => [item.id, item])),
-      resolvers: (() => void)[] = [];
+      resolvers = createResolverQueue();
     vi.mocked(getNotes).mockResolvedValue({ notes });
-    vi.mocked(reorderNotes).mockImplementation(
-      (ids) =>
-        new Promise((resolve) => {
-          resolvers.push(() => resolve(reorderedPayload(byId, ids)));
-        }),
-    );
+    vi.mocked(reorderNotes).mockImplementation((ids) => {
+      const returnValue = new Promise<ApiTypes.NotesPayload>((resolve) => {
+        resolvers.push(() => resolve(reorderedPayload(byId, ids)));
+      });
+      return returnValue;
+    });
     return { container: renderTable().container, resolvers };
   },
   queueSecondMove = async function queueSecondMove(
@@ -841,11 +864,11 @@ const testState: {
   },
   resolveQueuedReorderAndExpect = async function resolveQueuedReorderAndExpect(
     container: HTMLElement,
-    resolvers: (() => void)[],
+    resolvers: ResolverQueue,
     expectedIds: number[],
   ) {
     await act(async () => {
-      nextResolver(resolvers)();
+      resolvers.take()();
     });
     await waitFor(() => {
       expect(reorderNotes).toHaveBeenCalledWith(expectedIds, 1);
@@ -853,11 +876,11 @@ const testState: {
   },
   finishQueuedReorder = async function finishQueuedReorder(
     container: HTMLElement,
-    resolvers: (() => void)[],
+    resolvers: ResolverQueue,
     expectedRows: string[],
   ) {
     await act(async () => {
-      nextResolver(resolvers)();
+      resolvers.take()();
     });
     await waitFor(() => {
       expect(
@@ -1722,22 +1745,33 @@ const testState: {
     });
   };
 
-vi.mock("../../src/lib/use-virtualizer", () => ({
-  default: ({ count }: { count: number }) => ({
-    getTotalSize: () => count * ROW_HEIGHT,
-    getVirtualItems: () =>
-      Array.from({ length: count }, (_, index) => ({
-        end: (index + 1) * ROW_HEIGHT,
-        index,
-        key: index,
-        size: ROW_HEIGHT,
-        start: index * ROW_HEIGHT,
-      })),
-    measureElement: () => {},
-    scrollToIndex: () => {},
-    scrollToOffset: () => {},
-  }),
-}));
+vi.mock("../../src/lib/use-virtualizer", () => {
+  const returnValue = {
+    default: ({ count }: { count: number }) => {
+      const returnValue = {
+        getTotalSize: () => count * ROW_HEIGHT,
+        getVirtualItems: () => {
+          const returnValue = Array.from({ length: count }, (_, index) => {
+            const returnValue = {
+              end: (index + 1) * ROW_HEIGHT,
+              index,
+              key: index,
+              size: ROW_HEIGHT,
+              start: index * ROW_HEIGHT,
+            };
+            return returnValue;
+          });
+          return returnValue;
+        },
+        measureElement: () => {},
+        scrollToIndex: () => {},
+        scrollToOffset: () => {},
+      };
+      return returnValue;
+    },
+  };
+  return returnValue;
+});
 
 class FakeResizeObserver {
   observe() {}

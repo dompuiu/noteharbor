@@ -4,7 +4,6 @@ import {
   type ReactNode,
   type Ref,
   type RefObject,
-  type ThHTMLAttributes,
   type UIEventHandler,
   useId,
 } from "react";
@@ -62,7 +61,7 @@ interface TableSurfaceProperties {
   sortKey: string | undefined;
   tableCellAttributes: (
     column: DomainTypes.TableColumn,
-  ) => ThHTMLAttributes<HTMLTableCellElement>;
+  ) => TableViewTypes.StickyCellAttributes;
   toggleAllVisible: () => void;
   toggleSort: (key: string) => void;
   topSpacerHeight: number;
@@ -169,7 +168,14 @@ const tableViewportRole = function tableViewportRole(
     column: DomainTypes.TableColumn,
     tableCellAttributes: TableSurfaceProperties["tableCellAttributes"],
   ): ReactNode {
-    return <th key={column.key} scope="col" {...tableCellAttributes(column)} />;
+    return (
+      <th
+        key={column.key}
+        scope="col"
+        className={tableCellAttributes(column).elementClass}
+        style={tableCellAttributes(column).style}
+      />
+    );
   },
   renderSelectionHeaderCell = function renderSelectionHeaderCell(
     column: DomainTypes.TableColumn,
@@ -181,7 +187,8 @@ const tableViewportRole = function tableViewportRole(
         key={column.key}
         onClick={context.handleSelectAllClick}
         scope="col"
-        {...tableCellAttributes(column)}
+        className={tableCellAttributes(column).elementClass}
+        style={tableCellAttributes(column).style}
       >
         <input
           aria-label="Select all visible rows"
@@ -205,7 +212,8 @@ const tableViewportRole = function tableViewportRole(
         aria-label={ariaLabel}
         key={column.key}
         scope="col"
-        {...tableCellAttributes(column)}
+        className={tableCellAttributes(column).elementClass}
+        style={tableCellAttributes(column).style}
       >
         {!isActions && column.label}
       </th>
@@ -244,7 +252,8 @@ const tableViewportRole = function tableViewportRole(
         aria-sort={resolvedAriaSort}
         key={column.key}
         scope="col"
-        {...tableCellAttributes(column)}
+        className={tableCellAttributes(column).elementClass}
+        style={tableCellAttributes(column).style}
       >
         <button
           className={`sort-button${resolvedClassName}`}
@@ -311,14 +320,17 @@ const tableViewportRole = function tableViewportRole(
   }) {
     return (
       <colgroup>
-        {columns.map((column) => (
-          <col
-            key={column.key}
-            style={{
-              width: `${columnWidths[column.key] ?? 0}px`,
-            }}
-          />
-        ))}
+        {columns.map((column) => {
+          const returnValue = (
+            <col
+              key={column.key}
+              style={{
+                width: `${columnWidths[column.key] ?? 0}px`,
+              }}
+            />
+          );
+          return returnValue;
+        })}
         {Boolean(showGutter) && <col style={{ width: `${gutterWidth}px` }} />}
       </colgroup>
     );

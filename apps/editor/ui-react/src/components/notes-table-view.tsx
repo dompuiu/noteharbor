@@ -296,19 +296,22 @@ const { computeFilterChipBudget, filterChipUnits } = tableFilterChipsModule,
           onLastRow={cursor.focusLastRow}
           onPage={cursor.pageRows}
           onReorder={props.surface.onReorder}
-          onScroll={() =>
-            table.columnPan.syncColumnScroll(
+          onScroll={() => {
+            const returnValue = table.columnPan.syncColumnScroll(
               cursor.scrollRef.current ?? undefined,
-            )
-          }
+            );
+            return returnValue;
+          }}
           onVisibleChange={table.setVScrollVisible}
           reorderRail={props.surface.reorderRail}
           rowCount={props.rows.length}
-          rowElementFor={(noteId: number) =>
-            (cursor.rowElementMapRef.current.get(noteId) as
-              | HTMLTableRowElement
-              | undefined) ?? undefined
-          }
+          rowElementFor={(noteId: number) => {
+            const returnValue =
+              (cursor.rowElementMapRef.current.get(noteId) as
+                | HTMLTableRowElement
+                | undefined) ?? undefined;
+            return returnValue;
+          }}
           rowHeight={rowHeightEstimate}
           rowModelsByNoteId={table.rowModelsByNoteId}
           scrollHandlers={table.columnPan.scrollHandlers}

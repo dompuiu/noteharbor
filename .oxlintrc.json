@@ -617,7 +617,7 @@
     "unicorn-js/prefer-switch": "error",
     "unicorn-js/prefer-temporal-conversion": "error",
     // try/catch and promise chains are both local.
-    "unicorn-js/prefer-then-catch": "off",
+    "unicorn-js/prefer-then-catch": "error",
     "unicorn-js/prefer-toggle-attribute": "error",
     "unicorn-js/prefer-type-literal-last": "error",
     "unicorn-js/prefer-unary-minus": "error",
@@ -636,11 +636,11 @@
     "unicorn-js/template-indent": "error",
     // Remaining eslint-plugin-unicorn rules missing from native oxlint.
     // Formatter-owned spacing matches Oxfmt.
-    "unicorn-js/comma-spacing": "off",
+    "unicorn-js/comma-spacing": "error",
     // Comment content is not machine-policed.
-    "unicorn-js/comment-content": "off",
+    "unicorn-js/comment-content": "error",
     // Multiline arrows keep implicit returns across the tree.
-    "unicorn-js/consistent-arrow-return-style": "off",
+    "unicorn-js/consistent-arrow-return-style": "error",
     "unicorn-js/consistent-destructuring": "error",
     // Native func-style already enforces function-expression assignments.
     "unicorn-js/consistent-function-style": "off",
@@ -648,45 +648,45 @@
     // Oxfmt owns indentation.
     "unicorn-js/indent": "off",
     // Loop recovery style is local.
-    "unicorn-js/iteration-fallback-style": "off",
+    "unicorn-js/iteration-fallback-style": "error",
     "unicorn-js/key-name-casing": "error",
     // Local array front mutation is intentional.
-    "unicorn-js/no-array-front-mutation": "off",
+    "unicorn-js/no-array-front-mutation": "error",
     "unicorn-js/no-async-promise-finally": "error",
     // Module layout follows dependency-cruiser.
-    "unicorn-js/no-barrel-files": "off",
+    "unicorn-js/no-barrel-files": "error",
     "unicorn-js/no-caught-error-message-rewrite": "error",
     "unicorn-js/no-empty-link-text": "error",
     // File input accept value is intentional.
     "unicorn-js/no-invalid-file-input-accept": "off",
     "unicorn-js/no-javascript-url": "error",
     // Domain names use keyword prefixes where they read clearly.
-    "unicorn-js/no-keyword-prefix": "off",
+    "unicorn-js/no-keyword-prefix": "error",
     // Duplicate of the ESLint correctness rule.
     "unicorn-js/no-loss-of-precision": "off",
     // Comments are wrapped by hand for 80-column prose.
     "unicorn-js/no-manually-wrapped-comments": "off",
     // Coverage path is generated at test time.
-    "unicorn-js/no-missing-local-resource": "off",
+    "unicorn-js/no-missing-local-resource": "error",
     "unicorn-js/no-repeated-call-wrappers": "error",
     // Small array literals are clear.
-    "unicorn-js/no-two-element-array-literal-loop": "off",
+    "unicorn-js/no-two-element-array-literal-loop": "error",
     // Default arguments document optional parameters.
-    "unicorn-js/no-unnecessary-default-arguments": "off",
+    "unicorn-js/no-unnecessary-default-arguments": "error",
     // New expressions with configuration objects are clear.
-    "unicorn-js/no-unreadable-new-expression": "off",
+    "unicorn-js/no-unreadable-new-expression": "error",
     // Internal HTML is trusted and reviewed per call.
-    "unicorn-js/no-unsafe-dom-html": "off",
+    "unicorn-js/no-unsafe-dom-html": "error",
     // Properties are part of exported data contracts.
-    "unicorn-js/no-unused-properties": "off",
+    "unicorn-js/no-unused-properties": "error",
     // Explicit cleanup functions are the API.
-    "unicorn-js/prefer-dispose": "off",
+    "unicorn-js/prefer-dispose": "error",
     // Error narrowing uses local checks.
-    "unicorn-js/prefer-error-is-error": "off",
+    "unicorn-js/prefer-error-is-error": "error",
     // Iterable concatenation is local.
-    "unicorn-js/prefer-iterator-concat": "off",
+    "unicorn-js/prefer-iterator-concat": "error",
     // Vite config reads JSON to check its shape.
-    "unicorn-js/prefer-json-import": "off",
+    "unicorn-js/prefer-json-import": "error",
     "unicorn-js/prefer-regexp-escape": "error",
     "unicorn-js/prefer-short-arrow-method": "error",
     // Runtime support for Temporal is not available.
@@ -698,9 +698,9 @@
     // Markdown frontmatter is not linted here.
     "unicorn-js/require-frontmatter-fields": "off",
     // No string content policy is configured.
-    "unicorn-js/string-content": "off",
+    "unicorn-js/string-content": "error",
     // Try block complexity is a backlog item.
-    "unicorn-js/try-complexity": "off"
+    "unicorn-js/try-complexity": "error"
   },
   "env": {
     "browser": true,

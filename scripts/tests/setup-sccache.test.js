@@ -339,11 +339,14 @@ describe("sccache setup", () => {
       const result = await ensureSccache({
         arch: "x64",
         env: { NOTE_HARBOR_SCCACHE_BIN: binary },
-        fetchImpl: async () => ({
-          arrayBuffer: async () => archive,
-          ok: true,
-          status: 200,
-        }),
+        fetchImpl: async () => {
+          const returnValue = {
+            arrayBuffer: async () => archive,
+            ok: true,
+            status: 200,
+          };
+          return returnValue;
+        },
         home: directory,
         log: (line) => {
           logs.push(line);
@@ -379,11 +382,14 @@ describe("sccache setup 2", () => {
       const result = await ensureSccache({
         arch: "x64",
         env: { NOTE_HARBOR_SCCACHE_BIN: binary },
-        fetchImpl: async () => ({
-          arrayBuffer: async () => archive,
-          ok: true,
-          status: 200,
-        }),
+        fetchImpl: async () => {
+          const returnValue = {
+            arrayBuffer: async () => archive,
+            ok: true,
+            status: 200,
+          };
+          return returnValue;
+        },
         home: directory,
         log: (line) => {
           logs.push(line);
@@ -415,11 +421,14 @@ describe("sccache setup 2", () => {
       const result = await ensureSccache({
         arch: "x64",
         env: { NOTE_HARBOR_SCCACHE_BIN: binary },
-        fetchImpl: async () => ({
-          arrayBuffer: async () => new ArrayBuffer(0),
-          ok: false,
-          status: 404,
-        }),
+        fetchImpl: async () => {
+          const returnValue = {
+            arrayBuffer: async () => new ArrayBuffer(0),
+            ok: false,
+            status: 404,
+          };
+          return returnValue;
+        },
         home: directory,
         log: (line) => {
           logs.push(line);

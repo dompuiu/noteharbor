@@ -7,15 +7,18 @@ import fixturesModule from "../support/fixtures";
 import runWithSetupModule from "../support/run-with-setup";
 import { useEffect } from "react";
 
-vi.mock("../../src/lib/api", () => ({
-  default: {
-    createCollection: vi.fn(),
-    deleteCollection: vi.fn(),
-    getCollections: vi.fn(),
-    renameCollection: vi.fn(),
-    reorderCollections: vi.fn(),
-  },
-}));
+vi.mock("../../src/lib/api", () => {
+  const returnValue = {
+    default: {
+      createCollection: vi.fn(),
+      deleteCollection: vi.fn(),
+      getCollections: vi.fn(),
+      renameCollection: vi.fn(),
+      reorderCollections: vi.fn(),
+    },
+  };
+  return returnValue;
+});
 
 // A tiny consumer that surfaces the context controls so tests can drive them
 // And read back the state the provider hands out.

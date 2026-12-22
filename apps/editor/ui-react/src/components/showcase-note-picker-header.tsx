@@ -98,12 +98,12 @@ const withLeadingSpace = function withLeadingSpace(value: string): string {
     const sortHeader = function sortHeader(
       key: string,
       label: string,
-      className = "",
+      elementClass = "",
     ) {
       const isSorted = sortKey === key,
         state = sortState(isSorted, sortDirection),
         title = sortTitle(isSorted, label, sortDirection),
-        resolvedClassName = withLeadingSpace(className),
+        resolvedClassName = withLeadingSpace(elementClass),
         resolvedAriaLabel = ariaSortSuffix(state),
         resolvedButtonClassName = sortButtonClassName(isSorted, sortDirection);
       return (

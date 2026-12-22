@@ -26,15 +26,18 @@ var { ShowcasesProvider, useShowcases } = showcasesModule,
     });
   };
 
-vi.mock("../../src/lib/api", () => ({
-  default: {
-    createShowcase: vi.fn(),
-    deleteShowcase: vi.fn(),
-    getShowcases: vi.fn(),
-    renameShowcase: vi.fn(),
-    reorderShowcases: vi.fn(),
-  },
-}));
+vi.mock("../../src/lib/api", () => {
+  const returnValue = {
+    default: {
+      createShowcase: vi.fn(),
+      deleteShowcase: vi.fn(),
+      getShowcases: vi.fn(),
+      renameShowcase: vi.fn(),
+      reorderShowcases: vi.fn(),
+    },
+  };
+  return returnValue;
+});
 
 type TestShowcasesContext = ReturnType<typeof useShowcases> & {
   // The provider forwards the optional name to `createShowcase`'s API, which

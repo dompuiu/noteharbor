@@ -5,17 +5,23 @@ import notesTableStateModule from "../../src/lib/notes-table-state";
 import runWithSetupModule from "../support/run-with-setup";
 import useArchiveImport from "../../src/lib/use-archive-import";
 
-vi.mock("../../src/lib/api", () => ({
-  default: {
-    importArchive: vi.fn(),
-  },
-}));
+vi.mock("../../src/lib/api", () => {
+  const returnValue = {
+    default: {
+      importArchive: vi.fn(),
+    },
+  };
+  return returnValue;
+});
 
-vi.mock("../../src/lib/notes-table-state", () => ({
-  default: {
-    clearAllTableStates: vi.fn(),
-  },
-}));
+vi.mock("../../src/lib/notes-table-state", () => {
+  const returnValue = {
+    default: {
+      clearAllTableStates: vi.fn(),
+    },
+  };
+  return returnValue;
+});
 
 const { clearAllTableStates } = notesTableStateModule,
   { importArchive } = apiModule,
@@ -215,11 +221,12 @@ describe("useArchiveImport run", () => {
         success: true,
       });
       {
-        const { result } = renderHook(() =>
-            useArchiveImport(
+        const { result } = renderHook(() => {
+            const returnValue = useArchiveImport(
               options({ onClearResult, onImported, setSubmittingArchive }),
-            ),
-          ),
+            );
+            return returnValue;
+          }),
           file = await chooseZipAndSubmit(result, "merge");
 
         expect(importArchive).toHaveBeenCalledWith(
@@ -242,14 +249,15 @@ describe("useArchiveImport run", () => {
 
     await runWithSetupModule(setupTest, async () => {
       const onImported = vi.fn(),
-        { result } = renderHook(() =>
-          useArchiveImport(
+        { result } = renderHook(() => {
+          const returnValue = useArchiveImport(
             options({
               onImported,
               requestConfirmation: vi.fn().mockResolvedValue(false),
             }),
-          ),
-        );
+          );
+          return returnValue;
+        });
 
       act(() => pick(result.current, zipFile()));
       await act(async () => {

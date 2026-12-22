@@ -31,11 +31,12 @@ describe("getCollections connection reason", () => {
   test("flags a database outage from a 503", async () => {
     expect.hasAssertions();
 
-    stubFetch(async () =>
-      jsonResponse(HTTP_SERVICE_UNAVAILABLE, {
+    stubFetch(async () => {
+      const returnValue = jsonResponse(HTTP_SERVICE_UNAVAILABLE, {
         error: "Database unavailable.",
-      }),
-    );
+      });
+      return returnValue;
+    });
 
     await expect(getCollections()).rejects.toMatchObject({
       reason: "database",

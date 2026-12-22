@@ -47,12 +47,12 @@ const { allNotesListFields } = noteFieldsModule,
         // A collections failure owns the screen's error card; the notes it
         // Loaded before stay in place, so the table returns with the retry.
         ready: !loadingCollections && !collectionsError,
-        suppressError: (error) =>
-          // An unreachable server is the shell's card, not this screen's: skip
-          // The local message so the one recovery stays visible.
-          reportConnectionFailure(
+        suppressError: (error) => {
+          const returnValue = reportConnectionFailure(
             (error as Partial<ApiTypes.ApiError> | undefined)?.reason,
-          ),
+          );
+          return returnValue;
+        },
       },
     );
 

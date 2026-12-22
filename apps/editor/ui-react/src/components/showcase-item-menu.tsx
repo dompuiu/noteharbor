@@ -76,70 +76,81 @@ const ItemMenuGlyph = function ItemMenuGlyph() {
     return (
       <AnchoredPopover
         align="end"
-        className="showcase-item-menu"
-        initialFocus={(panel) =>
-          panel.querySelector<HTMLElement>(
-            '[role="menuitem"]:not(:disabled)',
-          ) ?? panel
-        }
+        panelClass="showcase-item-menu"
+        initialFocus={(panel) => {
+          const returnValue =
+            panel.querySelector<HTMLElement>(
+              '[role="menuitem"]:not(:disabled)',
+            ) ?? panel;
+          return returnValue;
+        }}
         onKeyDown={(event, panel) =>
           handleMenuNavigation(event.nativeEvent, panel, '[role="menuitem"]')
         }
         panelLabel={`Actions for ${label}`}
         role="menu"
-        renderTrigger={({ triggerProps }) => (
-          <button
-            {...triggerProps}
-            aria-label={`Actions for ${label}`}
-            className="showcase-item-menu-trigger"
-            onKeyDown={(event) => {
-              triggerProps.onKeyDown(event);
+        renderTrigger={({ triggerProps }) => {
+          const returnValue = (
+            <button
+              {...triggerProps}
+              aria-label={`Actions for ${label}`}
+              className="showcase-item-menu-trigger"
+              onKeyDown={(event) => {
+                triggerProps.onKeyDown(event);
 
-              // Forward Tab moves into the photo's Show back control before the
-              // Ownership footer, so Item actions always leads the card.
-              if (
-                event.defaultPrevented ||
-                event.key !== "Tab" ||
-                event.shiftKey ||
-                event.ctrlKey ||
-                event.altKey ||
-                event.metaKey
-              ) {
-                return;
-              }
+                // Forward Tab moves into the photo's Show back control before the
+                // Ownership footer, so Item actions always leads the card.
+                if (
+                  event.defaultPrevented ||
+                  event.key !== "Tab" ||
+                  event.shiftKey ||
+                  event.ctrlKey ||
+                  event.altKey ||
+                  event.metaKey
+                ) {
+                  return;
+                }
 
-              const flip = event.currentTarget
-                .closest(".showcase-catalog-cell")
-                ?.querySelector<HTMLElement>(".showcase-card-flip");
+                const flip = event.currentTarget
+                  .closest(".showcase-catalog-cell")
+                  ?.querySelector<HTMLElement>(".showcase-card-flip");
 
-              if (!flip) {
-                return;
-              }
+                if (!flip) {
+                  return;
+                }
 
-              event.preventDefault();
-              flip.focus();
-            }}
-            title="Item actions"
-            type="button"
-          >
-            <ItemMenuGlyph />
-          </button>
-        )}
+                event.preventDefault();
+                flip.focus();
+              }}
+              title="Item actions"
+              type="button"
+            >
+              <ItemMenuGlyph />
+            </button>
+          );
+          return returnValue;
+        }}
       >
-        {({ close }) => (
-          <div className="showcase-item-menu-list">
-            {actions.map((action) => (
-              <ShowcaseItemMenuButton
-                action={action}
-                key={action.key}
-                onSelect={() => {
-                  close({ returnFocus: true });
-                  action.run();
-                }}
-              />
-            ))}
-          </div>
-        )}
+        {({ close }) => {
+          const returnValue = (
+            <div className="showcase-item-menu-list">
+              {actions.map((action) => {
+                const returnValue = (
+                  <ShowcaseItemMenuButton
+                    action={action}
+                    key={action.key}
+                    onSelect={() => {
+                      close({ returnFocus: true });
+                      action.run();
+                    }}
+                  />
+                );
+                return returnValue;
+              })}
+            </div>
+          );
+          return returnValue;
+        }}
       </AnchoredPopover>
     );
   };

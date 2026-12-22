@@ -86,11 +86,14 @@ const { getNoteTitle } = noteLabelsModule,
           <p className="slide-notes">{note.notes}</p>
         )}
         <div className="tag-list">
-          {note.tags.map((tag) => (
-            <span className="tag" key={tag.id || tag.name}>
-              {tag.name}
-            </span>
-          ))}
+          {note.tags.map((tag) => {
+            const returnValue = (
+              <span className="tag" key={tag.id || tag.name}>
+                {tag.name}
+              </span>
+            );
+            return returnValue;
+          })}
         </div>
       </div>
     );

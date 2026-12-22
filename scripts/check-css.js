@@ -108,56 +108,72 @@ const functions = {
       process.exitCode = code;
     },
   },
-  { exit, git, gitText, selectFiles, setExitCode } = functions,
+  { exit, git, gitText, setExitCode } = functions,
   { join, resolve } = nodePath,
   repositoryRoot = resolve(import.meta.dirname, ".."),
   configFile = join(repositoryRoot, "scripts", "stylelint-config.js"),
   arguments_ = process.argv.slice(2),
   explicit = arguments_.filter((argument) => !argument.startsWith("--")),
-  stagedMode = arguments_.includes("--staged") && explicit.length === 0;
-
-try {
-  const files = selectFiles({ explicit, root: repositoryRoot, stagedMode });
-  if (files.length === 0) {
-    throw exit(0);
-  }
-
-  if (explicit.length > 0) {
-    const missing = files.filter(
-      (file) => !existsSync(resolve(repositoryRoot, file)),
-    );
-    if (missing.length > 0) {
+  stagedMode = arguments_.includes("--staged") && explicit.length === 0,
+  helpers = {
+    /**
+    @param {string[]} files
+    @returns {void}
+    */
+    assertExplicitFilesExist: function assertExplicitFilesExist(files) {
+      if (explicit.length === 0) {
+        return;
+      }
+      const missing = files.filter(
+        (file) => !existsSync(resolve(repositoryRoot, file)),
+      );
+      if (missing.length === 0) {
+        return;
+      }
       console.error(`check-css: file not found: ${missing.join(", ")}`);
       throw exit(1);
-    }
-  }
-
-  if (!existsSync(configFile)) {
-    console.error(
-      "check-css: scripts/stylelint-config.js is missing; cannot lint CSS.",
-    );
-    throw exit(1);
-  }
-
-  if (!existsSync(join(repositoryRoot, "node_modules", "stylelint"))) {
-    console.error("check-css: stylelint is not installed; run pnpm install.");
-    throw exit(1);
-  }
-
-  {
-    const stylelintModule = await import("stylelint"),
-      stylelint = stylelintModule.default,
-      context = { configFile, files, root: repositoryRoot, stylelint },
-      formatter = await stylelint.formatters.string;
-
-    let results;
-    if (stagedMode) {
-      results = await functions.lintStaged(context);
-    } else {
-      results = await functions.lintTracked(context);
-    }
-
-    {
+    },
+    /** @returns {void} */
+    assertStylelintInstalled: function assertStylelintInstalled() {
+      if (!existsSync(configFile)) {
+        console.error(
+          "check-css: scripts/stylelint-config.js is missing; cannot lint CSS.",
+        );
+        throw exit(1);
+      }
+      if (existsSync(join(repositoryRoot, "node_modules", "stylelint"))) {
+        return;
+      }
+      console.error("check-css: stylelint is not installed; run pnpm install.");
+      throw exit(1);
+    },
+    /**
+    @param {string[]} files
+    @returns {Promise<void>}
+    */
+    /**
+    @param {string[]} files
+    @returns {Promise<void>}
+    */
+    lintStyles: async function lintStyles(files) {
+      const stylelintModule = await import("stylelint"),
+        stylelint = stylelintModule.default,
+        context = { configFile, files, root: repositoryRoot, stylelint },
+        formatter = await stylelint.formatters.string;
+      let results;
+      if (stagedMode) {
+        results = await functions.lintStaged(context);
+      } else {
+        results = await functions.lintTracked(context);
+      }
+      helpers.reportResults(results, formatter);
+    },
+    /**
+    @param {import("stylelint").LintResult[]} results
+    @param {import("stylelint").Formatter} formatter
+    @returns {never}
+    */
+    reportResults: function reportResults(results, formatter) {
       const report = formatter(
         results,
         /** @type {import("stylelint").LinterResult} */ ({
@@ -165,7 +181,6 @@ try {
           cwd: repositoryRoot,
         }),
       );
-
       if (report !== "") {
         console.log(report.trimEnd());
       }
@@ -174,8 +189,28 @@ try {
         throw exit(1);
       }
       throw exit(0);
-    }
-  }
+    },
+    /** @returns {string[]} */
+    selectCheckedFiles: function selectCheckedFiles() {
+      const files = functions.selectFiles({
+        explicit,
+        root: repositoryRoot,
+        stagedMode,
+      });
+      if (files.length === 0) {
+        throw exit(0);
+      }
+      helpers.assertExplicitFilesExist(files);
+      helpers.assertStylelintInstalled();
+      return files;
+    },
+  },
+  { lintStyles, selectCheckedFiles } = helpers;
+
+try {
+  const files = selectCheckedFiles();
+
+  await lintStyles(files);
 } catch (error) {
   const signal = /** @type {{ exitCode?: number }} */ (error);
   if (typeof signal.exitCode !== "number") {

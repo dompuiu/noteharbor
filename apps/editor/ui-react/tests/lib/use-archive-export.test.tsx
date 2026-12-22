@@ -5,11 +5,14 @@ import fixturesModule from "../support/fixtures";
 import runWithSetupModule from "../support/run-with-setup";
 import useArchiveExport from "../../src/lib/use-archive-export";
 
-vi.mock("../../src/lib/api", () => ({
-  default: {
-    exportArchive: vi.fn(),
-  },
-}));
+vi.mock("../../src/lib/api", () => {
+  const returnValue = {
+    default: {
+      exportArchive: vi.fn(),
+    },
+  };
+  return returnValue;
+});
 
 const { makeCollection, makeShowcase } = fixturesModule,
   { exportArchive } = apiModule,
@@ -95,8 +98,8 @@ describe("useArchiveExport selection", () => {
     expect.hasAssertions();
 
     await runWithSetupModule(setupTest, async () => {
-      const { result } = renderHook(() =>
-        useArchiveExport(
+      const { result } = renderHook(() => {
+        const returnValue = useArchiveExport(
           options({
             showcases: [
               makeShowcase({
@@ -106,8 +109,9 @@ describe("useArchiveExport selection", () => {
               }),
             ],
           }),
-        ),
-      );
+        );
+        return returnValue;
+      });
 
       act(() => {
         result.current.handleCollectionToggle(1, false);
@@ -205,11 +209,12 @@ describe("useArchiveExport run", () => {
 
     await runWithSetupModule(setupTest, async () => {
       const setError = vi.fn(),
-        { result } = renderHook(() =>
-          useArchiveExport(
+        { result } = renderHook(() => {
+          const returnValue = useArchiveExport(
             options({ busyMessage: "busy now", isBusy: true, setError }),
-          ),
-        );
+          );
+          return returnValue;
+        });
 
       await act(async () => {
         await result.current.runExport();

@@ -57,16 +57,16 @@ const {
   ),
   requestCollections =
     async function requestCollections(): Promise<CollectionsLoad> {
+      let payload: Partial<ApiTypes.CollectionsPayload>;
       try {
-        const payload: Partial<ApiTypes.CollectionsPayload> =
-          await getCollections();
-        return {
-          collections: payload.collections ?? [],
-          ok: true,
-        };
+        payload = await getCollections();
       } catch (error) {
         return { error, ok: false };
       }
+      return {
+        collections: payload.collections ?? [],
+        ok: true,
+      };
     },
   collectionErrorReason = function collectionErrorReason(
     error: unknown,
@@ -84,7 +84,7 @@ const {
   collectionErrorMessage = function collectionErrorMessage(
     error: unknown,
   ): string {
-    if (error instanceof Error) {
+    if (Error.isError(error)) {
       return error.message;
     }
     return String(error);

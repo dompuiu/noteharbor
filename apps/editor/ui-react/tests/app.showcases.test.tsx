@@ -15,48 +15,63 @@ import userEvent from "@testing-library/user-event";
 // Mocked. A showcase is one always-editable view now, so these tests cover the
 // Header actions, immediate creation, and deletion rather than the retired
 // Draft canvas.
-vi.mock("../src/lib/api", () => ({
-  default: {
-    createCatalogEntry: vi.fn(),
-    createCategory: vi.fn(),
-    createCollection: vi.fn(),
-    createShowcase: vi.fn(),
-    createShowcaseNode: vi.fn(),
-    deleteCategory: vi.fn(),
-    deleteCollection: vi.fn(),
-    deleteNode: vi.fn(),
-    deleteShowcase: vi.fn(),
-    getCategories: vi.fn(),
-    getCollections: vi.fn(),
-    getHealth: vi.fn(),
-    getShowcaseTree: vi.fn(),
-    getShowcases: vi.fn(),
-    renameCollection: vi.fn(),
-    renameShowcase: vi.fn(),
-    reorderCollections: vi.fn(),
-    reorderNodes: vi.fn(),
-    reorderShowcases: vi.fn(),
-    replaceCatalogEntryWithNote: vi.fn(),
-    updateCatalogEntry: vi.fn(),
-    updateNode: vi.fn(),
-  },
-}));
+vi.mock("../src/lib/api", () => {
+  const returnValue = {
+    default: {
+      createCatalogEntry: vi.fn(),
+      createCategory: vi.fn(),
+      createCollection: vi.fn(),
+      createShowcase: vi.fn(),
+      createShowcaseNode: vi.fn(),
+      deleteCategory: vi.fn(),
+      deleteCollection: vi.fn(),
+      deleteNode: vi.fn(),
+      deleteShowcase: vi.fn(),
+      getCategories: vi.fn(),
+      getCollections: vi.fn(),
+      getHealth: vi.fn(),
+      getShowcaseTree: vi.fn(),
+      getShowcases: vi.fn(),
+      renameCollection: vi.fn(),
+      renameShowcase: vi.fn(),
+      reorderCollections: vi.fn(),
+      reorderNodes: vi.fn(),
+      reorderShowcases: vi.fn(),
+      replaceCatalogEntryWithNote: vi.fn(),
+      updateCatalogEntry: vi.fn(),
+      updateNode: vi.fn(),
+    },
+  };
+  return returnValue;
+});
 
-vi.mock("../src/components/notes-table", () => ({
-  default: () => <div>Banknotes screen</div>,
-}));
+vi.mock("../src/components/notes-table", () => {
+  const returnValue = {
+    default: () => <div>Banknotes screen</div>,
+  };
+  return returnValue;
+});
 
-vi.mock("../src/components/collection-screen", () => ({
-  default: () => <div>Collection screen</div>,
-}));
+vi.mock("../src/components/collection-screen", () => {
+  const returnValue = {
+    default: () => <div>Collection screen</div>,
+  };
+  return returnValue;
+});
 
-vi.mock("../src/components/import-screen", () => ({
-  default: () => <div>Import and export screen</div>,
-}));
+vi.mock("../src/components/import-screen", () => {
+  const returnValue = {
+    default: () => <div>Import and export screen</div>,
+  };
+  return returnValue;
+});
 
-vi.mock("../src/components/note-edit-form", () => ({
-  default: () => <div>Note editor screen</div>,
-}));
+vi.mock("../src/components/note-edit-form", () => {
+  const returnValue = {
+    default: () => <div>Note editor screen</div>,
+  };
+  return returnValue;
+});
 
 const { CATALOG_ROUTES, SHOWCASE_ROUTES } = routesModule,
   {

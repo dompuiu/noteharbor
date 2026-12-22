@@ -7,24 +7,30 @@ import apiModule from "../../src/lib/api";
 import fixturesModule from "../support/fixtures";
 import runWithSetupModule from "../support/run-with-setup";
 
-vi.mock("../../src/lib/api", () => ({
-  default: {
-    createNote: vi.fn(),
-    getNote: vi.fn(),
-    getNotes: vi.fn(),
-    getTags: vi.fn(),
-    moveNote: vi.fn(),
-    reorderNotes: vi.fn(),
-    scrapePreview: vi.fn(),
-    updateNote: vi.fn(),
-  },
-}));
+vi.mock("../../src/lib/api", () => {
+  const returnValue = {
+    default: {
+      createNote: vi.fn(),
+      getNote: vi.fn(),
+      getNotes: vi.fn(),
+      getTags: vi.fn(),
+      moveNote: vi.fn(),
+      reorderNotes: vi.fn(),
+      scrapePreview: vi.fn(),
+      updateNote: vi.fn(),
+    },
+  };
+  return returnValue;
+});
 
-vi.mock("../../src/lib/collections", () => ({
-  default: {
-    useCollections: () => ({ collections: [{ id: 1, name: "Test" }] }),
-  },
-}));
+vi.mock("../../src/lib/collections", () => {
+  const returnValue = {
+    default: {
+      useCollections: () => ({ collections: [{ id: 1, name: "Test" }] }),
+    },
+  };
+  return returnValue;
+});
 
 const { getNote, getNotes, getTags } = apiModule,
   { makeNote } = fixturesModule,

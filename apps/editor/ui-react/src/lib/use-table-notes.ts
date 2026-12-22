@@ -129,22 +129,24 @@ const { errorMessage } = errorsModule,
       // Must not read that stale list as the destination's.
       notesCollectionIdReference.current = undefined;
 
-      const loadCollectionNotes =
-        async function loadCollectionNotes(): Promise<void> {
-          try {
-            const notesPayload = await getNotes(collectionId);
-
-            if (isActive) {
-              showNotes(notesPayload.notes, collectionId);
-            }
-          } catch (fetchError) {
-            handleNotesLoadFailure({ fetchError, isActive, setLoadError });
-          } finally {
-            if (isActive) {
-              setLoading(false);
-            }
+      const applyNotes = function applyNotes(notes: DomainTypes.Note[]): void {
+          if (isActive) {
+            showNotes(notes, collectionId);
           }
-        };
+        },
+        loadCollectionNotes =
+          async function loadCollectionNotes(): Promise<void> {
+            try {
+              const notesPayload = await getNotes(collectionId);
+              applyNotes(notesPayload.notes);
+            } catch (fetchError) {
+              handleNotesLoadFailure({ fetchError, isActive, setLoadError });
+            } finally {
+              if (isActive) {
+                setLoading(false);
+              }
+            }
+          };
 
       void loadCollectionNotes();
 

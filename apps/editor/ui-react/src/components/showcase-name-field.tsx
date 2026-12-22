@@ -48,12 +48,15 @@ const showcaseUsage = function showcaseUsage(suggestion: DomainTypes.Category) {
     suggestionsLabel = "Name suggestions",
     value,
   }: ShowcaseNameFieldProperties) {
-    const options: ShowcaseNameOption[] = suggestions.map((suggestion) => ({
-        ariaLabel: suggestionLabel(suggestion),
-        label: suggestion.name,
-        suggestion,
-        value: suggestion.name,
-      })),
+    const options: ShowcaseNameOption[] = suggestions.map((suggestion) => {
+        const returnValue = {
+          ariaLabel: suggestionLabel(suggestion),
+          label: suggestion.name,
+          suggestion,
+          value: suggestion.name,
+        };
+        return returnValue;
+      }),
       canDelete = function canDelete(suggestion: DomainTypes.Category) {
         // Older payloads may omit the count; treat an unknown count as unused so
         // The action stays reachable, and let the server reject a used label.
@@ -103,7 +106,7 @@ const showcaseUsage = function showcaseUsage(suggestion: DomainTypes.Category) {
               type="button"
             >
               <MenuIcon
-                className="showcase-name-suggestion-delete-icon"
+                elementClass="showcase-name-suggestion-delete-icon"
                 name="delete"
               />
             </button>

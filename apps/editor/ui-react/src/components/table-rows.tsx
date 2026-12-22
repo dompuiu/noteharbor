@@ -107,10 +107,13 @@ const placementForEvent = function placementForEvent(
     totalColumnCount,
     virtualRows,
   }: TableRowsProperties) {
-    const [drag, setDrag] = useState<TableViewTypes.DragState>(() => ({
-        draggedNoteId: undefined,
-        dropTarget: undefined,
-      })),
+    const [drag, setDrag] = useState<TableViewTypes.DragState>(() => {
+        const returnValue = {
+          draggedNoteId: undefined,
+          dropTarget: undefined,
+        };
+        return returnValue;
+      }),
       dragPreviewReference = useRef<HTMLTableElement | undefined>(undefined),
       // The drag handlers have to keep their identity for the row memo boundary to
       // Hold, so they read the latest props and drag state through refs instead of

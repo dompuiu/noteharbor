@@ -90,10 +90,10 @@ const { gradeTier, noteField } = tableColumnsModule,
   { noteRowLabel } = noteRowModelModule,
   resolveRowStateClass = function resolveRowStateClass(
     isActive: boolean,
-    className: string,
+    elementClass: string,
   ): string | undefined {
     if (isActive) {
-      return className;
+      return elementClass;
     }
     return;
   },
@@ -116,7 +116,11 @@ const { gradeTier, noteField } = tableColumnsModule,
     const merged = { ...marks };
 
     for (const [key, terms] of Object.entries(findMarks)) {
-      merged[key] = [...new Set([...(merged[key] ?? []), ...terms])];
+      const nextMarks = new Set(merged[key]);
+      for (const term of terms) {
+        nextMarks.add(term);
+      }
+      merged[key] = [...nextMarks];
     }
 
     return merged;
@@ -243,7 +247,8 @@ const { gradeTier, noteField } = tableColumnsModule,
       ) {
         return (
           <td
-            {...cellAttributes(column)}
+            className={cellAttributes(column).elementClass}
+            style={cellAttributes(column).style}
             onClick={(event) => event.stopPropagation()}
           >
             {Boolean(reorderRail) && (
@@ -279,7 +284,11 @@ const { gradeTier, noteField } = tableColumnsModule,
         // The 44px cell toggles its row's selection; a pointer on the box itself
         // Lands on the input's own change. See the stylesheet for the geometry.
         return (
-          <td onClick={handleSelectionCellClick} {...cellAttributes(column)}>
+          <td
+            onClick={handleSelectionCellClick}
+            className={cellAttributes(column).elementClass}
+            style={cellAttributes(column).style}
+          >
             <input
               aria-label={`Select ${noteLabel}`}
               checked={isSelected}
@@ -300,7 +309,11 @@ const { gradeTier, noteField } = tableColumnsModule,
         }
 
         return (
-          <td {...cellAttributes(column)} title={orderTitle}>
+          <td
+            className={cellAttributes(column).elementClass}
+            style={cellAttributes(column).style}
+            title={orderTitle}
+          >
             {note.display_order ?? <span className="muted">-</span>}
           </td>
         );
@@ -336,13 +349,23 @@ const { gradeTier, noteField } = tableColumnsModule,
         } else {
           content = <span className="muted">-</span>;
         }
-        return <td {...cellAttributes(column)}>{content}</td>;
+        return (
+          <td
+            className={cellAttributes(column).elementClass}
+            style={cellAttributes(column).style}
+          >
+            {content}
+          </td>
+        );
       },
       renderTagsDataCell = function renderTagsDataCell(
         column: DomainTypes.TableColumn,
       ) {
         return (
-          <td {...cellAttributes(column)}>
+          <td
+            className={cellAttributes(column).elementClass}
+            style={cellAttributes(column).style}
+          >
             <TagsCell
               onApplyFilter={handlers.onApplyTagFilter}
               tagPlan={model.tagPlan}
@@ -362,7 +385,10 @@ const { gradeTier, noteField } = tableColumnsModule,
 
         if (!gradeValue) {
           return (
-            <td {...cellAttributes(column)}>
+            <td
+              className={cellAttributes(column).elementClass}
+              style={cellAttributes(column).style}
+            >
               <span className="muted">-</span>
             </td>
           );
@@ -372,7 +398,11 @@ const { gradeTier, noteField } = tableColumnsModule,
           const tier = gradeTier(gradeValue);
 
           return (
-            <td {...cellAttributes(column)} title={gradeValue}>
+            <td
+              className={cellAttributes(column).elementClass}
+              style={cellAttributes(column).style}
+              title={gradeValue}
+            >
               <span className={`table-grade table-grade--${tier}`}>
                 {highlightTerms(gradeValue, rowMarks.grade)}
               </span>
@@ -408,7 +438,11 @@ const { gradeTier, noteField } = tableColumnsModule,
           content = highlightTerms(note.denomination, rowMarks.denomination);
         }
         return (
-          <td {...cellAttributes(column)} title={title}>
+          <td
+            className={cellAttributes(column).elementClass}
+            style={cellAttributes(column).style}
+            title={title}
+          >
             {content}
           </td>
         );
@@ -419,7 +453,11 @@ const { gradeTier, noteField } = tableColumnsModule,
         content: ReactNode,
       ) {
         return (
-          <td {...cellAttributes(column)} title={title}>
+          <td
+            className={cellAttributes(column).elementClass}
+            style={cellAttributes(column).style}
+            title={title}
+          >
             {content}
           </td>
         );
@@ -540,7 +578,10 @@ const { gradeTier, noteField } = tableColumnsModule,
         });
 
         return (
-          <td {...cellAttributes(column)}>
+          <td
+            className={cellAttributes(column).elementClass}
+            style={cellAttributes(column).style}
+          >
             <ActionsMenu
               items={items}
               label={`Actions for ${noteLabel}`}
@@ -610,9 +651,12 @@ const { gradeTier, noteField } = tableColumnsModule,
           ref={rowReference}
           tabIndex={0}
         >
-          {columns.map((column) => (
-            <Fragment key={column.key}>{renderCell(column)}</Fragment>
-          ))}
+          {columns.map((column) => {
+            const returnValue = (
+              <Fragment key={column.key}>{renderCell(column)}</Fragment>
+            );
+            return returnValue;
+          })}
           {Boolean(showGutter) && (
             <td aria-hidden="true" className="table-gutter-cell" />
           )}

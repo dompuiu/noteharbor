@@ -765,19 +765,22 @@ describe("export archive edge cases", () => {
       vi.stubGlobal("setTimeout", vi.fn());
       vi.stubGlobal(
         "fetch",
-        vi.fn(async () => ({
-          blob: async () => new Blob(["zip"]),
-          headers: {
-            get(name: string) {
-              if (name === "x-noteharbor-omitted-showcases") {
-                return "not-json";
-              }
-              return;
+        vi.fn(async () => {
+          const returnValue = {
+            blob: async () => new Blob(["zip"]),
+            headers: {
+              get(name: string) {
+                if (name === "x-noteharbor-omitted-showcases") {
+                  return "not-json";
+                }
+                return;
+              },
             },
-          },
-          ok: true,
-          status: 200,
-        })),
+            ok: true,
+            status: 200,
+          };
+          return returnValue;
+        }),
       );
 
       await expect(exportArchive()).resolves.toStrictEqual({
@@ -794,10 +797,13 @@ describe("scrapePreview", () => {
 
     await runWithSetupModule(setupTest, async () => {
       vi.useFakeTimers();
-      const fetchMock = vi.fn(async (_url: string, _options: RequestInit) => ({
-        json: async () => ({ images: [], scraped_data: {} }),
-        ok: true,
-      }));
+      const fetchMock = vi.fn(async (_url: string, _options: RequestInit) => {
+        const returnValue = {
+          json: async () => ({ images: [], scraped_data: {} }),
+          ok: true,
+        };
+        return returnValue;
+      });
       vi.stubGlobal("fetch", fetchMock);
 
       await scrapePreview("https://example.invalid", { timeoutMs: 999_999 });

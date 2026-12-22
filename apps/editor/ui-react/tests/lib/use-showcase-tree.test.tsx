@@ -6,12 +6,15 @@ import useShowcaseTree from "../../src/lib/use-showcase-tree";
 
 var { makeCategory, makeShowcaseNode } = fixturesModule;
 
-const api = vi.hoisted(() => ({
-    deleteCategory: vi.fn(),
-    getCategories: vi.fn(),
-    getShowcaseTree: vi.fn(),
-    reorderNodes: vi.fn(),
-  })),
+const api = vi.hoisted(() => {
+    const returnValue = {
+      deleteCategory: vi.fn(),
+      getCategories: vi.fn(),
+      getShowcaseTree: vi.fn(),
+      reorderNodes: vi.fn(),
+    };
+    return returnValue;
+  }),
   setupTest = function setupTest(): void {
     vi.clearAllMocks();
     api.getShowcaseTree.mockResolvedValue({ nodes: [], showcase_id: 1 });
@@ -190,12 +193,13 @@ describe("useShowcaseTree writes", () => {
         created = makeShowcaseNode({ id: 7 });
       mockFailedReorderTree(current);
       {
-        const { result } = renderHook(() =>
-          useShowcaseTree({
+        const { result } = renderHook(() => {
+          const returnValue = useShowcaseTree({
             showcaseId: 1,
             toastHost: { current: { show: toastShow } },
-          }),
-        );
+          });
+          return returnValue;
+        });
         await waitFor(() => expect(result.current.loading).toBe(false));
 
         await act(async () => {

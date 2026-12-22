@@ -564,11 +564,12 @@ describe("useShowcaseReorder drag lifecycle", () => {
 
     await runWithSetupModule(setupTest, async () => {
       vi.useFakeTimers();
-      const { result } = renderHook(() =>
-        useShowcaseReorder({
+      const { result } = renderHook(() => {
+        const returnValue = useShowcaseReorder({
           nodes: [node(1), node(FOURTH_NODE_ID), node(FIFTH_NODE_ID)],
-        }),
-      );
+        });
+        return returnValue;
+      });
 
       expectSpringClearsOnLeave(result);
       expectContainerDrawerOpens(result);

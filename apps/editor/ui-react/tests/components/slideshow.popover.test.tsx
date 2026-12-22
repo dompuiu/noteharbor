@@ -295,16 +295,16 @@ const FRONT_1 = "/api/images/notes/1/front-full.jpg?v=1",
     fireEvent.click(zoomButton("Zoom in"));
     measurePopoverWrap({ height: 250, width: 800 });
 
-    let classDuringRead, styleDuringRead;
+    let readClass, readStyle;
     image.getBoundingClientRect = () => {
-      classDuringRead = imageWrap().className;
-      styleDuringRead = image.getAttribute("style");
+      readClass = imageWrap().className;
+      readStyle = image.getAttribute("style");
       return box({ height: 250, width: 500 });
     };
     fireEvent.load(image);
 
-    expect(classDuringRead).toContain("image-popover-image-wrap--zoomed");
-    expect(styleDuringRead).toBeNull();
+    expect(readClass).toContain("image-popover-image-wrap--zoomed");
+    expect(readStyle).toBeNull();
     expect(image.getAttribute("style")).toContain("width: 625px");
   },
   exerciseFaceRemeasure = async function exerciseFaceRemeasure(

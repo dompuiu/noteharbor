@@ -22,9 +22,10 @@ const ShortcutItem = function ShortcutItem({
     return (
       <li>
         <span className="shortcuts-keys">
-          {keys.map((key) => (
-            <kbd key={key}>{key}</kbd>
-          ))}
+          {keys.map((key) => {
+            const returnValue = <kbd key={key}>{key}</kbd>;
+            return returnValue;
+          })}
         </span>
         <span>{description}</span>
       </li>
@@ -38,13 +39,16 @@ const ShortcutItem = function ShortcutItem({
       <div className="shortcuts-group">
         <h3>{title}</h3>
         <ul>
-          {items.map((item) => (
-            <ShortcutItem
-              description={item.description}
-              key={`${item.description}|${item.keys.join("+")}`}
-              keys={item.keys}
-            />
-          ))}
+          {items.map((item) => {
+            const returnValue = (
+              <ShortcutItem
+                description={item.description}
+                key={`${item.description}|${item.keys.join("+")}`}
+                keys={item.keys}
+              />
+            );
+            return returnValue;
+          })}
         </ul>
       </div>
     );
@@ -266,13 +270,16 @@ const ShortcutItem = function ShortcutItem({
   }: ShortcutColumnProperties) {
     return (
       <div className="shortcuts-column">
-        {groups.map((group) => (
-          <ShortcutGroup
-            items={group.items}
-            key={group.title}
-            title={group.title}
-          />
-        ))}
+        {groups.map((group) => {
+          const returnValue = (
+            <ShortcutGroup
+              items={group.items}
+              key={group.title}
+              title={group.title}
+            />
+          );
+          return returnValue;
+        })}
       </div>
     );
   },
@@ -314,9 +321,10 @@ const ShortcutItem = function ShortcutItem({
           </button>
         </div>
         <div className="shortcuts-groups">
-          {shortcutColumns.map((groups, index) => (
-            <ShortcutColumn groups={groups} key={index} />
-          ))}
+          {shortcutColumns.map((groups, index) => {
+            const returnValue = <ShortcutColumn groups={groups} key={index} />;
+            return returnValue;
+          })}
         </div>
       </ModalBackdrop>
     );

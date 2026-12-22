@@ -12,9 +12,12 @@ expect.extend(matchers);
 const FALLBACK_CHAR_WIDTH = 8,
   textContext = {
     font: "",
-    measureText: (text: string) => ({
-      width: text.length * FALLBACK_CHAR_WIDTH,
-    }),
+    measureText: (text: string) => {
+      const returnValue = {
+        width: text.length * FALLBACK_CHAR_WIDTH,
+      };
+      return returnValue;
+    },
   } as unknown as CanvasRenderingContext2D;
 
 HTMLCanvasElement.prototype.getContext = (() =>

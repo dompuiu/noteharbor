@@ -19,14 +19,14 @@ const { ArchiveGlyph, ImportGlyph } = archiveGlyphsModule,
     isArchiveDropActive: boolean,
     archiveSource: unknown,
   ): string {
-    let className = "";
+    let elementClass = "";
     if (isArchiveDropActive) {
-      className += " image-dropzone--active";
+      elementClass += " image-dropzone--active";
     }
     if (archiveSource) {
-      className += " import-dropzone--filled";
+      elementClass += " import-dropzone--filled";
     }
-    return className;
+    return elementClass;
   },
   resolveDropzoneHelp = function resolveDropzoneHelp(
     archiveSource: unknown,

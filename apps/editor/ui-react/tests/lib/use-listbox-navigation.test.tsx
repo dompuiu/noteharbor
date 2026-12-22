@@ -32,8 +32,8 @@ const DEFAULT_OPTION_COUNT = 3,
       onPick = vi.fn(),
       onEscape = vi.fn(),
       onTab = vi.fn(),
-      hook = renderHook(() =>
-        useListboxNavigation({
+      hook = renderHook(() => {
+        const returnValue = useListboxNavigation({
           closedArrow: initial.closedArrow,
           highlighted: state.highlighted,
           homeEnd: initial.homeEnd,
@@ -52,8 +52,9 @@ const DEFAULT_OPTION_COUNT = 3,
 
             hook.rerender();
           },
-        }),
-      );
+        });
+        return returnValue;
+      });
 
     return {
       ...hook,

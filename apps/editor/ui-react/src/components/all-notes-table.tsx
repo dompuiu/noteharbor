@@ -672,8 +672,8 @@ const { COLUMN_SCROLL_STEP } = tableColumnPanModule,
     } = context;
 
     useEffect(() => {
-      const handleKeyDown = (event: KeyboardEvent) =>
-        handleAllNotesKeyDown(event, {
+      const handleKeyDown = (event: KeyboardEvent) => {
+        const returnValue = handleAllNotesKeyDown(event, {
           columnPan,
           cursor,
           filterBarRef,
@@ -685,6 +685,8 @@ const { COLUMN_SCROLL_STEP } = tableColumnPanModule,
           slideshowActive,
           tableFocusAnchorRef,
         });
+        return returnValue;
+      };
 
       addEventListener("keydown", handleKeyDown);
       return () => removeEventListener("keydown", handleKeyDown);

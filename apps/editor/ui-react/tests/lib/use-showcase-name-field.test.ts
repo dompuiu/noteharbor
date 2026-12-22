@@ -100,12 +100,12 @@ describe("useShowcaseNameField guards and failures", () => {
     expect.hasAssertions();
 
     let rejectRename!: (error: unknown) => void;
-    const rename = vi.fn(
-        () =>
-          new Promise((_, reject) => {
-            rejectRename = reject;
-          }),
-      ),
+    const rename = vi.fn(() => {
+        const returnValue = new Promise((_, reject) => {
+          rejectRename = reject;
+        });
+        return returnValue;
+      }),
       { result } = setup({ renameShowcase: rename });
 
     startRenameWithDraft(result, "Winter");

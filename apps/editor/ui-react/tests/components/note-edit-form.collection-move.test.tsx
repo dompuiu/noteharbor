@@ -11,10 +11,13 @@ import runWithSetupModule from "../support/run-with-setup";
 import selectFieldModule from "../support/select-field";
 
 const { setCollectionNoteCount, INCREMENTED_DESTINATION_COUNT } = vi.hoisted(
-    () => ({
-      INCREMENTED_DESTINATION_COUNT: 3,
-      setCollectionNoteCount: vi.fn(),
-    }),
+    () => {
+      const returnValue = {
+        INCREMENTED_DESTINATION_COUNT: 3,
+        setCollectionNoteCount: vi.fn(),
+      };
+      return returnValue;
+    },
   ),
   LocationProbe = function LocationProbe() {
     const location = useLocation();
@@ -56,30 +59,39 @@ const { setCollectionNoteCount, INCREMENTED_DESTINATION_COUNT } = vi.hoisted(
     );
   };
 
-vi.mock("../../src/lib/api", () => ({
-  default: {
-    createNote: vi.fn(),
-    getNote: vi.fn(),
-    getNotes: vi.fn(),
-    getTags: vi.fn(),
-    moveNote: vi.fn(),
-    reorderNotes: vi.fn(),
-    scrapePreview: vi.fn(),
-    updateNote: vi.fn(),
-  },
-}));
+vi.mock("../../src/lib/api", () => {
+  const returnValue = {
+    default: {
+      createNote: vi.fn(),
+      getNote: vi.fn(),
+      getNotes: vi.fn(),
+      getTags: vi.fn(),
+      moveNote: vi.fn(),
+      reorderNotes: vi.fn(),
+      scrapePreview: vi.fn(),
+      updateNote: vi.fn(),
+    },
+  };
+  return returnValue;
+});
 
-vi.mock("../../src/lib/collections", () => ({
-  default: {
-    useCollections: () => ({
-      collections: [
-        { id: 1, is_default: 1, name: "Test", note_count: 3 },
-        { id: 2, is_default: 0, name: "Other", note_count: 2 },
-      ],
-      setCollectionNoteCount,
-    }),
-  },
-}));
+vi.mock("../../src/lib/collections", () => {
+  const returnValue = {
+    default: {
+      useCollections: () => {
+        const returnValue = {
+          collections: [
+            { id: 1, is_default: 1, name: "Test", note_count: 3 },
+            { id: 2, is_default: 0, name: "Other", note_count: 2 },
+          ],
+          setCollectionNoteCount,
+        };
+        return returnValue;
+      },
+    },
+  };
+  return returnValue;
+});
 
 {
   const { chooseSelectOption } = selectFieldModule,
@@ -117,22 +129,32 @@ vi.mock("../../src/lib/collections", () => ({
       vi.mocked(getTags).mockResolvedValue({ tags: [] });
       vi.mocked(updateNote).mockResolvedValue({ note: { ...noteOne } });
       vi.mocked(createNote).mockImplementation(
-        async (_payload, collectionId) => ({
-          note: { ...noteOne, collection_id: collectionId ?? 1, id: 9 },
-        }),
+        async (_payload, collectionId) => {
+          const returnValue = {
+            note: { ...noteOne, collection_id: collectionId ?? 1, id: 9 },
+          };
+          return returnValue;
+        },
       );
-      vi.mocked(moveNote).mockImplementation(
-        async ({ targetCollectionId }) => ({
+      vi.mocked(moveNote).mockImplementation(async ({ targetCollectionId }) => {
+        const returnValue = {
           note: { ...noteOne, collection_id: targetCollectionId },
-        }),
-      );
-      vi.mocked(reorderNotes).mockImplementation(async (ids, collectionId) => ({
-        notes: ids.map((id) => ({
-          ...noteOne,
-          collection_id: collectionId ?? 1,
-          id,
-        })),
-      }));
+        };
+        return returnValue;
+      });
+      vi.mocked(reorderNotes).mockImplementation(async (ids, collectionId) => {
+        const returnValue = {
+          notes: ids.map((id) => {
+            const returnValue = {
+              ...noteOne,
+              collection_id: collectionId ?? 1,
+              id,
+            };
+            return returnValue;
+          }),
+        };
+        return returnValue;
+      });
     },
     chooseOther = async function chooseOther(user: UserEvent) {
       await screen.findByLabelText("Denomination");

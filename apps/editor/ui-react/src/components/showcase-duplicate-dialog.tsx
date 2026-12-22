@@ -76,7 +76,7 @@ const { ShowcaseDuplicateChoices, ShowcaseDuplicateParents } =
     submitError: unknown,
     noun: string,
   ): string {
-    if (submitError instanceof Error) {
+    if (Error.isError(submitError)) {
       return submitError.message || `Could not duplicate the ${noun}.`;
     }
     return `Could not duplicate the ${noun}.`;
@@ -92,12 +92,13 @@ const { ShowcaseDuplicateChoices, ShowcaseDuplicateParents } =
     setError: (message: string) => void;
     target: { parentId: number | undefined; selectedId: number };
   }): Promise<void> {
-    const { noun, onClose, onDuplicate, setBusy, setError, target } = options;
+    const { noun, onClose, onDuplicate, setBusy, setError, target } = options,
+      close = onClose ?? (() => {});
     setBusy(true);
     setError("");
     try {
       await onDuplicate(target.selectedId, target.parentId);
-      onClose?.();
+      close();
     } catch (submitError) {
       setError(duplicateErrorMessage(submitError, noun));
       setBusy(false);
@@ -198,25 +199,30 @@ const { ShowcaseDuplicateChoices, ShowcaseDuplicateParents } =
 
       let isActive = true;
 
-      const loadTree = async function loadTree(): Promise<void> {
-        try {
-          const payload = await getShowcaseTree(selectedId);
-
-          if (isActive) {
-            const choices = containerNodes(payload.nodes);
-            setTree({ choices, error: "", status: "ready" });
-            setParentId(choices[0]?.id ?? undefined);
+      const applyTree = function applyTree(
+          payload: Awaited<ReturnType<typeof getShowcaseTree>>,
+        ): void {
+          if (!isActive) {
+            return;
           }
-        } catch (loadError) {
-          if (isActive) {
-            setTree({
-              choices: [],
-              error: errorMessage(loadError) || "Could not load the showcase.",
-              status: "failed",
-            });
+          const choices = containerNodes(payload.nodes);
+          setTree({ choices, error: "", status: "ready" });
+          setParentId(choices[0]?.id ?? undefined);
+        },
+        loadTree = async function loadTree(): Promise<void> {
+          try {
+            applyTree(await getShowcaseTree(selectedId));
+          } catch (loadError) {
+            if (isActive) {
+              setTree({
+                choices: [],
+                error:
+                  errorMessage(loadError) || "Could not load the showcase.",
+                status: "failed",
+              });
+            }
           }
-        }
-      };
+        };
 
       void loadTree();
 

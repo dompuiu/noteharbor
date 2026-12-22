@@ -51,8 +51,8 @@ const IMAGE_FIT_WIDTH = 500,
             displayedSrc: string | undefined;
             fullLoaded: boolean;
             hasImage: boolean;
-          }) =>
-            useImagePanZoom({
+          }) => {
+            const returnValue = useImagePanZoom({
               displayedSrc,
               fullLoaded,
               hasImage,
@@ -60,7 +60,9 @@ const IMAGE_FIT_WIDTH = 500,
               overlayRef: overlayReference,
               src: displayedSrc,
               thumb: undefined,
-            }),
+            });
+            return returnValue;
+          },
           {
             initialProps: {
               displayedSrc: undefined as string | undefined,
@@ -169,11 +171,12 @@ const IMAGE_FIT_WIDTH = 500,
       "image-popover-image-wrap--dragging",
     );
 
-    act(() =>
-      result.current.onImagePointerMove(
+    act(() => {
+      const returnValue = result.current.onImagePointerMove(
         pointerEvent(target, { clientX: 60, clientY: 80 }),
-      ),
-    );
+      );
+      return returnValue;
+    });
 
     expect(translation(result.current.imageStyle)).toStrictEqual({
       x: initial.x - DRAG_OFFSET_X,
@@ -188,11 +191,12 @@ const IMAGE_FIT_WIDTH = 500,
   ): void {
     const { result } = rendered;
 
-    act(() =>
-      result.current.onImagePointerMove(
+    act(() => {
+      const returnValue = result.current.onImagePointerMove(
         pointerEvent(target, { clientX: 0, clientY: 0, pointerId: 2 }),
-      ),
-    );
+      );
+      return returnValue;
+    });
     act(() =>
       result.current.onImagePointerUp(pointerEvent(target, { pointerId: 2 })),
     );

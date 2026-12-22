@@ -48,12 +48,17 @@ describe("useAsyncResource", () => {
 
     {
       const withoutMessage = deferred<string[]>(),
-        unnamed = renderHook(() =>
-          useAsyncResource(() => withoutMessage.promise, [], {
-            errorFallback: "Could not load.",
-            initial: [],
-          }),
-        );
+        unnamed = renderHook(() => {
+          const returnValue = useAsyncResource(
+            () => withoutMessage.promise,
+            [],
+            {
+              errorFallback: "Could not load.",
+              initial: [],
+            },
+          );
+          return returnValue;
+        });
 
       await act(async () => {
         // eslint-disable-next-line unicorn/error-message -- empty message exercises fallback
@@ -70,12 +75,13 @@ describe("useAsyncResource", () => {
     expect.hasAssertions();
 
     const request = deferred<string[]>(),
-      { result } = renderHook(() =>
-        useAsyncResource(() => request.promise, [], {
+      { result } = renderHook(() => {
+        const returnValue = useAsyncResource(() => request.promise, [], {
           initial: [],
           suppressError: () => true,
-        }),
-      );
+        });
+        return returnValue;
+      });
 
     await act(async () => {
       request.reject(new Error("connection down"));
@@ -90,12 +96,18 @@ describe("useAsyncResource", () => {
 
     const onStart = vi.fn(),
       { rerender } = renderHook(
-        ({ ready }) =>
-          useAsyncResource(() => Promise.resolve(["loaded"]), [], {
-            initial: [],
-            onStart,
-            ready,
-          }),
+        ({ ready }) => {
+          const returnValue = useAsyncResource(
+            () => Promise.resolve(["loaded"]),
+            [],
+            {
+              initial: [],
+              onStart,
+              ready,
+            },
+          );
+          return returnValue;
+        },
         { initialProps: { ready: false } },
       );
 

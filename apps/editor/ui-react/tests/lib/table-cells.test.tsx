@@ -10,13 +10,14 @@ const { compileHighlightTerms, highlightTerms } = tableCellsModule,
       throw new TypeError("expected highlighted parts");
     }
 
-    return node.filter(
-      (part: unknown): part is MarkElement =>
+    return node.filter((part: unknown): part is MarkElement => {
+      const isReturnValue =
         typeof part === "object" &&
         part != undefined &&
         "type" in part &&
-        part.type === "mark",
-    );
+        part.type === "mark";
+      return isReturnValue;
+    });
   };
 
 // The table marks the terms a row matched in every cell of every row, so the

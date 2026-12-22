@@ -24,11 +24,12 @@ const FOCUSABLE_SELECTOR = [
     }
 
     return [...container.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)]
-      .filter(
-        (element) =>
+      .filter((element) => {
+        const isReturnValue =
           element.closest("[hidden], [aria-hidden='true'], [inert]") ==
-          undefined,
-      )
+          undefined;
+        return isReturnValue;
+      })
       .filter((element) => !isVisibleOnly || element.offsetParent != undefined);
   },
   doesFocusEmptyContainer = function doesFocusEmptyContainer(

@@ -168,12 +168,17 @@ const LAST_VISITED_ROUTE_STORAGE_KEY = "noteharbor.lastVisitedRoute",
       bridge: LastVisitedRouteBridge,
       navigate: ReturnType<typeof useNavigate>,
     ): Promise<void> {
-      try {
-        const stored = await bridge.getLastVisitedRoute(),
-          route = normalizeLastVisitedRoute(stored);
+      const applyStoredRoute = function applyStoredRoute(
+        stored: string | undefined,
+      ): void {
+        const route = normalizeLastVisitedRoute(stored);
         if (route) {
           void navigate(route, { replace: true });
         }
+      };
+
+      try {
+        applyStoredRoute(await bridge.getLastVisitedRoute());
       } catch {
         // A missing or failed desktop preference read leaves the app on `/`.
       }

@@ -54,7 +54,7 @@ const {
     }
   },
   showcaseErrorMessage = function showcaseErrorMessage(error: unknown): string {
-    if (error instanceof Error) {
+    if (Error.isError(error)) {
       return error.message;
     }
     return String(error);
@@ -150,14 +150,15 @@ const {
         return;
       }
 
-      setShowcases((current) =>
-        current.map((showcase) => {
+      setShowcases((current) => {
+        const returnValue = current.map((showcase) => {
           if (showcase.id === updatedShowcase.id) {
             return { ...showcase, ...updatedShowcase };
           }
           return showcase;
-        }),
-      );
+        });
+        return returnValue;
+      });
     };
   },
   showcaseRenamer = function showcaseRenamer(

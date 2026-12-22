@@ -5,15 +5,21 @@ import assignLocation from "../../src/lib/navigation";
 import runWithSetupModule from "../support/run-with-setup";
 import useClearAppData from "../../src/lib/use-clear-app-data";
 
-vi.mock("../../src/lib/api", () => ({
-  default: {
-    clearAppData: vi.fn(),
-  },
-}));
+vi.mock("../../src/lib/api", () => {
+  const returnValue = {
+    default: {
+      clearAppData: vi.fn(),
+    },
+  };
+  return returnValue;
+});
 
-vi.mock("../../src/lib/navigation", () => ({
-  default: vi.fn(),
-}));
+vi.mock("../../src/lib/navigation", () => {
+  const returnValue = {
+    default: vi.fn(),
+  };
+  return returnValue;
+});
 
 const { clearAppData } = apiModule,
   setupTest = function setupTest(): void {

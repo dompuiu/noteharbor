@@ -7,9 +7,12 @@ import tagChipPlanModule from "../../src/lib/tag-chip-plan";
 var { computeVisibleTagPlan } = tagChipPlanModule,
   { makeTag } = fixturesModule,
   setupTest = function setupTest(): void {
-    measureText.current = vi.fn((text: string) => ({
-      width: text.length * CHAR_WIDTH_PX,
-    }));
+    measureText.current = vi.fn((text: string) => {
+      const returnValue = {
+        width: text.length * CHAR_WIDTH_PX,
+      };
+      return returnValue;
+    });
     vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue({
       font: "",
       measureText: measureText.current,
@@ -25,9 +28,12 @@ const CHAR_WIDTH_PX = 8,
   measureText: {
     current: Mock<(text: string) => { width: number }>;
   } = {
-    current: vi.fn((text: string) => ({
-      width: text.length * CHAR_WIDTH_PX,
-    })),
+    current: vi.fn((text: string) => {
+      const returnValue = {
+        width: text.length * CHAR_WIDTH_PX,
+      };
+      return returnValue;
+    }),
   };
 
 describe("tag chip plan", () => {

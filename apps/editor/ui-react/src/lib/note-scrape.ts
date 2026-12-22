@@ -364,7 +364,8 @@ const { NOTE_FIELD_LABELS } = noteFormModule,
   },
   urlHostname = function urlHostname(url: string): string {
     try {
-      return new URL(url).hostname.replace(/^www\./, "");
+      const parsedUrl = new URL(url);
+      return parsedUrl.hostname.replace(/^www\./, "");
     } catch {
       return "";
     }

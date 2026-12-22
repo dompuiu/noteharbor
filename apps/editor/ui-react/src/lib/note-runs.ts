@@ -110,10 +110,13 @@ const rowRunAt = function rowRunAt(
   withDisplayOrder = function withDisplayOrder(
     notes: DomainTypes.Note[],
   ): DomainTypes.Note[] {
-    return notes.map((note, index) => ({
-      ...note,
-      display_order: index + 1,
-    }));
+    return notes.map((note, index) => {
+      const returnValue = {
+        ...note,
+        display_order: index + 1,
+      };
+      return returnValue;
+    });
   },
   noteRunsModule = {
     moveNotesRun,

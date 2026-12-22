@@ -7,13 +7,16 @@ import fixturesModule from "../support/fixtures";
 import runWithSetupModule from "../support/run-with-setup";
 import userEvent from "@testing-library/user-event";
 
-vi.mock("../../src/lib/api", () => ({
-  default: {
-    deleteNote: vi.fn(),
-    getNotes: vi.fn(),
-    reorderNotes: vi.fn(),
-  },
-}));
+vi.mock("../../src/lib/api", () => {
+  const returnValue = {
+    default: {
+      deleteNote: vi.fn(),
+      getNotes: vi.fn(),
+      reorderNotes: vi.fn(),
+    },
+  };
+  return returnValue;
+});
 
 const { makeCollection } = fixturesModule,
   setupTest = function setupTest(): void {
@@ -42,34 +45,45 @@ const { makeCollection } = fixturesModule,
           collectionsError=""
           loadingCollections={false}
           isNewCollection
-          newCollectionName="Collection"
+          draftCollectionName="Collection"
           onNewCollectionNameChange={vi.fn()}
           onSaveNewCollection={vi.fn()}
           onCancelNewCollection={vi.fn()}
           savingNewCollection={false}
-          newCollectionError=""
+          draftCollectionError=""
           {...overrides}
         />
       </MemoryRouter>,
     );
   };
 
-vi.mock("../../src/lib/use-virtualizer", () => ({
-  default: ({ count }: { count: number }) => ({
-    getTotalSize: () => count * ROW_HEIGHT,
-    getVirtualItems: () =>
-      Array.from({ length: count }, (_, index) => ({
-        end: (index + 1) * ROW_HEIGHT,
-        index,
-        key: index,
-        size: ROW_HEIGHT,
-        start: index * ROW_HEIGHT,
-      })),
-    measureElement: () => {},
-    scrollToIndex: () => {},
-    scrollToOffset: () => {},
-  }),
-}));
+vi.mock("../../src/lib/use-virtualizer", () => {
+  const returnValue = {
+    default: ({ count }: { count: number }) => {
+      const returnValue = {
+        getTotalSize: () => count * ROW_HEIGHT,
+        getVirtualItems: () => {
+          const returnValue = Array.from({ length: count }, (_, index) => {
+            const returnValue = {
+              end: (index + 1) * ROW_HEIGHT,
+              index,
+              key: index,
+              size: ROW_HEIGHT,
+              start: index * ROW_HEIGHT,
+            };
+            return returnValue;
+          });
+          return returnValue;
+        },
+        measureElement: () => {},
+        scrollToIndex: () => {},
+        scrollToOffset: () => {},
+      };
+      return returnValue;
+    },
+  };
+  return returnValue;
+});
 
 class FakeResizeObserver {
   observe() {}
@@ -209,7 +223,7 @@ describe("notes table new collection draft", () => {
 
     await runWithSetupModule(setupTest, async () => {
       renderNewCollection({
-        newCollectionError: "A collection name is required.",
+        draftCollectionError: "A collection name is required.",
       });
 
       await expect(screen.findByRole("alert")).resolves.toHaveTextContent(

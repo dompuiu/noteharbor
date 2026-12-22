@@ -143,14 +143,15 @@ describe("usePacedMove", () => {
       expect.hasAssertions();
 
       await runWithSetupModule(setupTest, async () => {
-        const { result } = renderHook(() =>
-          usePacedMove({
+        const { result } = renderHook(() => {
+          const returnValue = usePacedMove({
             continuousWindowMs: CUSTOM_CONTINUOUS_WINDOW_MS,
             discreteSettleMs: CUSTOM_DISCRETE_SETTLE_MS,
             intervalMs: CUSTOM_INTERVAL_MS,
             settleMs: CUSTOM_SETTLE_MS,
-          }),
-        );
+          });
+          return returnValue;
+        });
 
         act(() => {
           result.current.requestMove(() => {});
@@ -177,13 +178,14 @@ describe("usePacedMove", () => {
       expect.hasAssertions();
 
       await runWithSetupModule(setupTest, async () => {
-        const { result } = renderHook(() =>
-          usePacedMove({
+        const { result } = renderHook(() => {
+          const returnValue = usePacedMove({
             discreteSettleMs: CUSTOM_DISCRETE_SETTLE_MS,
             intervalMs: DEFAULT_INTERVAL_MS,
             settleMs: DEFAULT_SETTLE_MS,
-          }),
-        );
+          });
+          return returnValue;
+        });
 
         act(() => {
           result.current.requestMove(() => {});
@@ -216,13 +218,14 @@ describe("usePacedMove", () => {
       expect.hasAssertions();
 
       await runWithSetupModule(setupTest, async () => {
-        const { result } = renderHook(() =>
-          usePacedMove({
+        const { result } = renderHook(() => {
+          const returnValue = usePacedMove({
             discreteSettleMs: DEFAULT_SETTLE_MS,
             intervalMs: DEFAULT_INTERVAL_MS,
             settleMs: DEFAULT_SETTLE_MS,
-          }),
-        );
+          });
+          return returnValue;
+        });
 
         act(() => {
           result.current.requestMove(() => {});
@@ -248,13 +251,14 @@ describe("usePacedMove", () => {
       expect.hasAssertions();
 
       await runWithSetupModule(setupTest, async () => {
-        const { result } = renderHook(() =>
-          usePacedMove({
+        const { result } = renderHook(() => {
+          const returnValue = usePacedMove({
             discreteSettleMs: DEFAULT_SETTLE_MS,
             intervalMs: DEFAULT_INTERVAL_MS,
             settleMs: DEFAULT_SETTLE_MS,
-          }),
-        );
+          });
+          return returnValue;
+        });
 
         act(() => {
           result.current.requestMove(() => {});

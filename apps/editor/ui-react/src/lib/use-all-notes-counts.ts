@@ -52,19 +52,22 @@ const noteCountLabel = function noteCountLabel(count: number): string {
         return counts;
       }, [notes]);
     {
-      const collectionOptions = useMemo<CollectionOption[]>(
-        () => [
+      const collectionOptions = useMemo<CollectionOption[]>(() => {
+        const returnValue = [
           {
             label: `All collections (${totalCount})`,
             value: "",
           },
-          ...collections.map((collection) => ({
-            label: `${collection.name} (${countsByCollection.get(collection.id) ?? 0})`,
-            value: String(collection.id),
-          })),
-        ],
-        [collections, countsByCollection, totalCount],
-      );
+          ...collections.map((collection) => {
+            const returnValue = {
+              label: `${collection.name} (${countsByCollection.get(collection.id) ?? 0})`,
+              value: String(collection.id),
+            };
+            return returnValue;
+          }),
+        ];
+        return returnValue;
+      }, [collections, countsByCollection, totalCount]);
 
       let scopeTextValue;
       if (collectionCount === 1) {

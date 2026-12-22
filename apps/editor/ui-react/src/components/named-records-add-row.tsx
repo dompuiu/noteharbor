@@ -75,9 +75,12 @@ const NamedRecordsAddActions = function NamedRecordsAddActions({
             value={draftName}
           />
         </td>
-        {extraColumns.map((column) => (
-          <td className={column.className} key={column.key} />
-        ))}
+        {extraColumns.map((column) => {
+          const returnValue = (
+            <td className={column.elementClass} key={column.key} />
+          );
+          return returnValue;
+        })}
         <td className="named-records-default-cell" />
         <td className="named-records-actions-cell">
           <NamedRecordsAddActions

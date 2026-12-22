@@ -106,8 +106,12 @@ const { isCdpUnreachableError, planScrapeResult } = noteScrapeModule,
   doesLaunchScrapeBrowser = async function doesLaunchScrapeBrowser(
     options: ScrapeBrowserOpenOptions,
   ): Promise<boolean> {
+    const openBrowser = function openBrowser() {
+      return options.desktopBridge.openScrapeBrowser?.();
+    };
+
     try {
-      const status = await options.desktopBridge.openScrapeBrowser?.();
+      const status = await openBrowser();
 
       return await doesApplyScrapeBrowserStatus(options, status);
     } catch (launchError) {
@@ -273,10 +277,13 @@ const { isCdpUnreachableError, planScrapeResult } = noteScrapeModule,
         {
           const currentForm = formRef.current,
             previousValues: Record<string, string> = Object.fromEntries(
-              fieldNames.map((fieldName) => [
-                fieldName,
-                String(currentForm[fieldName] ?? ""),
-              ]),
+              fieldNames.map((fieldName) => {
+                const returnValue: [string, string] = [
+                  fieldName,
+                  String(currentForm[fieldName] ?? ""),
+                ];
+                return returnValue;
+              }),
             );
 
           setForm((current) => ({ ...current, ...updates }));
@@ -327,10 +334,13 @@ const { isCdpUnreachableError, planScrapeResult } = noteScrapeModule,
         fieldName: string,
         decision: ConflictDecision,
       ): void {
-        setScrapeConflictSelections((current) => ({
-          ...current,
-          [fieldName]: decision,
-        }));
+        setScrapeConflictSelections((current) => {
+          const returnValue = {
+            ...current,
+            [fieldName]: decision,
+          };
+          return returnValue;
+        });
       },
       handleKeepAllScrapedConflictsCurrent =
         function handleKeepAllScrapedConflictsCurrent(): void {
@@ -368,9 +378,14 @@ const { isCdpUnreachableError, planScrapeResult } = noteScrapeModule,
             return true;
           }
 
+          const updateAvailability =
+            async function updateAvailability(): Promise<void> {
+              const status = await desktopBridge.getScrapeBrowserStatus?.();
+              scrapeBrowserAvailable.current = Boolean(status?.available);
+            };
+
           try {
-            const status = await desktopBridge.getScrapeBrowserStatus?.();
-            scrapeBrowserAvailable.current = Boolean(status?.available);
+            await updateAvailability();
           } catch {
             scrapeBrowserAvailable.current = false;
           }
@@ -507,18 +522,24 @@ const { isCdpUnreachableError, planScrapeResult } = noteScrapeModule,
         setScrapeToast(undefined);
         resetScrapeResult();
 
-        try {
-          const result = await scrapePage(url.trim());
-
-          if (result) {
-            applyScrapePlan(
-              planScrapeResult({
-                currentForm: formRef.current,
-                result,
-                url: url.trim(),
-              }),
-            );
+        const applyResult = function applyResult(
+          result: Awaited<ReturnType<typeof scrapePage>>,
+        ): void {
+          if (!result) {
+            return;
           }
+
+          applyScrapePlan(
+            planScrapeResult({
+              currentForm: formRef.current,
+              result,
+              url: url.trim(),
+            }),
+          );
+        };
+
+        try {
+          applyResult(await scrapePage(url.trim()));
         } catch (error) {
           showScrapeToast(autoPopulateErrorToast(error));
         }
@@ -546,15 +567,15 @@ const { isCdpUnreachableError, planScrapeResult } = noteScrapeModule,
       }, []);
     }
 
-    useEffect(
-      () => () => {
+    useEffect(() => {
+      const returnValue = () => {
         if (scrapeToastTimer.current) {
           clearTimeout(scrapeToastTimer.current);
         }
         clearScrapeBrowserPollTimer();
-      },
-      [],
-    );
+      };
+      return returnValue;
+    }, []);
 
     return {
       cancelPendingBrowser: clearScrapeBrowserPollTimer,

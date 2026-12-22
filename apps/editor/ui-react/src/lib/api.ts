@@ -203,15 +203,16 @@ const HTTP_OK = 200,
     url: string,
     options?: RequestInit,
   ): Promise<Response> {
-    try {
+    const fetchResponse = function fetchResponse(): Promise<Response> {
       // Keep a plain GET a one-argument fetch call, the shape the API tests read.
-      let value;
       if (options === undefined) {
-        value = fetch(url);
-      } else {
-        value = fetch(url, options);
+        return fetch(url);
       }
-      return await value;
+      return fetch(url, options);
+    };
+
+    try {
+      return await fetchResponse();
     } catch (error) {
       if (isAbortError(error)) {
         throw error;
@@ -292,30 +293,34 @@ const HTTP_OK = 200,
   readJsonObject = async function readJsonObject(
     response: Response,
   ): Promise<Record<string, unknown>> {
+    let payload: unknown;
     try {
-      const payload: unknown = await response.json();
-
-      if (payload && typeof payload === "object") {
-        return payload as Record<string, unknown>;
-      }
-
-      return {};
+      payload = await response.json();
     } catch {
       return {};
     }
+
+    if (payload && typeof payload === "object") {
+      return payload as Record<string, unknown>;
+    }
+
+    return {};
   },
   parseJsonText = function parseJsonText(
     responseText: string,
   ): Record<string, unknown> {
+    let payload: unknown;
     try {
-      const payload: unknown = JSON.parse(responseText);
-      if (payload && typeof payload === "object") {
-        return payload as Record<string, unknown>;
-      }
-      return {};
+      payload = JSON.parse(responseText);
     } catch {
       return {};
     }
+
+    if (payload && typeof payload === "object") {
+      return payload as Record<string, unknown>;
+    }
+
+    return {};
   },
   toUploadProgressEvent = function toUploadProgressEvent(
     event: ProgressEvent,
@@ -513,14 +518,17 @@ const HTTP_OK = 200,
         const payload = await getNotes(collection.id, fields);
 
         return ((payload.notes as DomainTypes.Note[] | undefined) ?? []).map(
-          (note) => ({
-            ...note,
-            collection: collection.name,
-            collection_id:
-              (note.collection_id as number | undefined) ?? collection.id,
-            collection_name: collection.name,
-            collection_order: index + 1,
-          }),
+          (note) => {
+            const returnValue = {
+              ...note,
+              collection: collection.name,
+              collection_id:
+                (note.collection_id as number | undefined) ?? collection.id,
+              collection_name: collection.name,
+              collection_order: index + 1,
+            };
+            return returnValue;
+          },
         );
       }),
     );
@@ -759,15 +767,18 @@ const HTTP_OK = 200,
       return [];
     }
 
+    let parsed: unknown;
     try {
-      const parsed: unknown = JSON.parse(decodeURIComponent(omittedHeader));
-      if (Array.isArray(parsed)) {
-        return parsed.map((entry) => textValue(entry));
-      }
-      return [];
+      parsed = JSON.parse(decodeURIComponent(omittedHeader));
     } catch {
       return [];
     }
+
+    if (Array.isArray(parsed)) {
+      return parsed.map((entry) => textValue(entry));
+    }
+
+    return [];
   },
   exportArchiveBrowser = async function exportArchiveBrowser(
     collectionIds?: number[],
@@ -1076,7 +1087,7 @@ const HTTP_OK = 200,
     }
 
     if (
-      error instanceof Error &&
+      Error.isError(error) &&
       /timed out|timeout .*exceeded/i.test(error.message || "")
     ) {
       throw new Error(scrapeTimeoutMessage);

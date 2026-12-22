@@ -39,14 +39,22 @@ const FIRST_NOTE_ID = 10,
     };
   } = {}) {
     const setSavedSort = vi.fn(),
-      wrapper = ({ children }: { children: ReactNode }) => (
-        <MemoryRouter initialEntries={[initialEntry]}>{children}</MemoryRouter>
-      ),
+      wrapper = ({ children }: { children: ReactNode }) => {
+        const returnValue = (
+          <MemoryRouter initialEntries={[initialEntry]}>
+            {children}
+          </MemoryRouter>
+        );
+        return returnValue;
+      },
       { result } = renderHook(
-        () => ({
-          location: useLocation(),
-          route: useAllNotesRoute({ previewKinds, savedSort, setSavedSort }),
-        }),
+        () => {
+          const returnValue = {
+            location: useLocation(),
+            route: useAllNotesRoute({ previewKinds, savedSort, setSavedSort }),
+          };
+          return returnValue;
+        },
         { wrapper },
       );
     return { result, setSavedSort };
@@ -284,21 +292,23 @@ describe("useAllNotesRoute slideshow and previews", () => {
 
     openSlideshowAndExpectState(result, SECOND_NOTE_ID, "#slideshow/20");
 
-    act(() =>
-      result.current.route.handleChangeSlideshowIndex(
+    act(() => {
+      const returnValue = result.current.route.handleChangeSlideshowIndex(
         (current) => current + 1,
         notes,
-      ),
-    );
+      );
+      return returnValue;
+    });
 
     expect(result.current.location.hash).toBe("#slideshow/30");
 
-    act(() =>
-      result.current.route.handleChangeSlideshowIndex(
+    act(() => {
+      const returnValue = result.current.route.handleChangeSlideshowIndex(
         (current) => current - WRAP_INDEX_STEP,
         notes,
-      ),
-    );
+      );
+      return returnValue;
+    });
 
     expect(result.current.location.hash).toBe("#slideshow/20");
 
@@ -369,7 +379,7 @@ describe("useAllNotesRoute slideshow and previews", () => {
   test("preview actions return early when no preview is open", () => {
     expect.hasAssertions();
 
-    const { result } = setup({ initialEntry: "/all-notes" });
+    const { result } = setup({});
 
     act(() => result.current.route.movePreview(1, notes));
     act(() => result.current.route.jumpToPreview(1, notes));

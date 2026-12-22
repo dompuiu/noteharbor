@@ -4,11 +4,14 @@ import apiModule from "../../src/lib/api";
 import runWithSetupModule from "../support/run-with-setup";
 import useOperationStatus from "../../src/lib/use-operation-status";
 
-vi.mock("../../src/lib/api", () => ({
-  default: {
-    getOperationStatus: vi.fn(),
-  },
-}));
+vi.mock("../../src/lib/api", () => {
+  const returnValue = {
+    default: {
+      getOperationStatus: vi.fn(),
+    },
+  };
+  return returnValue;
+});
 
 const { getOperationStatus } = apiModule,
   setupTest = function setupTest(): void {

@@ -279,7 +279,7 @@ const reorderDropPlacement = function reorderDropPlacement(
         handleDrop,
       } = reorder ?? {},
       placement = reorderDropPlacement(isEnabled, dropTarget, nodeId),
-      className = reorderCellClassName({
+      elementClass = reorderCellClassName({
         draggedId,
         drawerId,
         embedded,
@@ -309,7 +309,7 @@ const reorderDropPlacement = function reorderDropPlacement(
       });
     return (
       <div
-        className={className}
+        className={elementClass}
         draggable={isEnabled}
         onDragEnd={handlers.onDragEnd}
         onDragLeave={handlers.onDragLeave}

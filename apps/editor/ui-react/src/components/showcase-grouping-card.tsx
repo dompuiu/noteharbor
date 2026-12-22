@@ -104,11 +104,11 @@ const { firstAvailableNoteImage } = showcaseImagesModule,
 
     return parts.filter(Boolean).join(" · ");
   },
-  FolderIcon = function FolderIcon({ className }: { className: string }) {
+  FolderIcon = function FolderIcon({ elementClass }: { elementClass: string }) {
     return (
       <svg
         aria-hidden="true"
-        className={className}
+        className={elementClass}
         focusable="false"
         height="14"
         viewBox="0 0 24 24"
@@ -135,7 +135,7 @@ const { firstAvailableNoteImage } = showcaseImagesModule,
 
     return (
       <span aria-hidden="true" className="showcase-grouping-empty">
-        <FolderIcon className="showcase-grouping-empty-icon" />
+        <FolderIcon elementClass="showcase-grouping-empty-icon" />
         <span>No cover</span>
       </span>
     );
@@ -163,7 +163,7 @@ const { firstAvailableNoteImage } = showcaseImagesModule,
   GroupingKicker = function GroupingKicker() {
     return (
       <span className="showcase-grouping-kicker">
-        <FolderIcon className="showcase-grouping-kicker-icon" />
+        <FolderIcon elementClass="showcase-grouping-kicker-icon" />
         <span>Grouping</span>
       </span>
     );
@@ -226,7 +226,7 @@ const { firstAvailableNoteImage } = showcaseImagesModule,
     return (
       <>
         <span className="showcase-grouping-head">
-          <FolderIcon className="showcase-grouping-head-icon" />
+          <FolderIcon elementClass="showcase-grouping-head-icon" />
           <span className="showcase-grouping-name-text">{nodeName}</span>
         </span>
         <span className="showcase-grouping-well">
@@ -253,21 +253,21 @@ const { firstAvailableNoteImage } = showcaseImagesModule,
     hasGrip: boolean,
     hasMenu: boolean,
   ): string {
-    let className = "showcase-grouping";
+    let elementClass = "showcase-grouping";
 
     if (isRail) {
-      className += " showcase-grouping--rail";
+      elementClass += " showcase-grouping--rail";
     }
 
     if (hasGrip) {
-      className += " showcase-grouping--grip";
+      elementClass += " showcase-grouping--grip";
     }
 
     if (hasMenu) {
-      className += " showcase-grouping--menu";
+      elementClass += " showcase-grouping--menu";
     }
 
-    return className;
+    return elementClass;
   },
   groupingButtonClassName = function groupingButtonClassName(
     isRail: boolean,
@@ -303,7 +303,11 @@ const { firstAvailableNoteImage } = showcaseImagesModule,
       total = counts.notes + counts.entries,
       contentsId = useId(),
       isRail = layout === "rail",
-      className = groupingCardClassName(isRail, Boolean(grip), Boolean(menu)),
+      elementClass = groupingCardClassName(
+        isRail,
+        Boolean(grip),
+        Boolean(menu),
+      ),
       summary = (
         <span className="showcase-grouping-summary" id={contentsId}>
           {contents}
@@ -321,7 +325,7 @@ const { firstAvailableNoteImage } = showcaseImagesModule,
       };
 
     return (
-      <div className={className}>
+      <div className={elementClass}>
         <button
           aria-describedby={contentsId}
           aria-label={`Open grouping ${node.name}`}

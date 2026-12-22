@@ -10,11 +10,14 @@ import noteFieldsModule from "../../src/lib/note-fields";
 import runWithSetupModule from "../support/run-with-setup";
 import userEvent from "@testing-library/user-event";
 
-vi.mock("../../src/lib/api", () => ({
-  default: {
-    getAllNotes: vi.fn(),
-  },
-}));
+vi.mock("../../src/lib/api", () => {
+  const returnValue = {
+    default: {
+      getAllNotes: vi.fn(),
+    },
+  };
+  return returnValue;
+});
 
 const {
     ROW_HEIGHT,
@@ -70,26 +73,39 @@ const {
     await user.hover(thumbs[0]);
   };
 
-vi.mock("../../src/lib/use-virtualizer", () => ({
-  default: ({ count }: { count: number }) => ({
-    getTotalSize: () => count * ROW_HEIGHT,
-    getVirtualItems: () =>
-      Array.from({ length: count }, (_, index) => ({
-        end: (index + 1) * ROW_HEIGHT,
-        index,
-        key: index,
-        size: ROW_HEIGHT,
-        start: index * ROW_HEIGHT,
-      })).filter(
-        (item) =>
-          item.index >= virtualWindow.start && item.index < virtualWindow.end,
-      ),
-    measureElement: () => {},
-    scrollToIndex: (...arguments_: [number, { align?: string }?]) =>
-      virtualWindow.scrollToIndex?.(...arguments_),
-    scrollToOffset: () => {},
-  }),
-}));
+vi.mock("../../src/lib/use-virtualizer", () => {
+  const returnValue = {
+    default: ({ count }: { count: number }) => {
+      const returnValue = {
+        getTotalSize: () => count * ROW_HEIGHT,
+        getVirtualItems: () => {
+          const returnValue = Array.from({ length: count }, (_, index) => {
+            const returnValue = {
+              end: (index + 1) * ROW_HEIGHT,
+              index,
+              key: index,
+              size: ROW_HEIGHT,
+              start: index * ROW_HEIGHT,
+            };
+            return returnValue;
+          }).filter((item) => {
+            const isReturnValue =
+              item.index >= virtualWindow.start &&
+              item.index < virtualWindow.end;
+            return isReturnValue;
+          });
+          return returnValue;
+        },
+        measureElement: () => {},
+        scrollToIndex: (...arguments_: [number, { align?: string }?]) =>
+          virtualWindow.scrollToIndex?.(...arguments_),
+        scrollToOffset: () => {},
+      };
+      return returnValue;
+    },
+  };
+  return returnValue;
+});
 
 {
   const { makeCollection, makeImage, makeNote, makeShowcaseNode } =

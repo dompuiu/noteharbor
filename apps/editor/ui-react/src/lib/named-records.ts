@@ -10,7 +10,7 @@ interface NamedRecord {
 interface NamedRecordsColumn<T extends NamedRecord> {
   key: string;
   header: ReactNode;
-  className?: string;
+  elementClass?: string;
   render: (record: T) => ReactNode;
 }
 

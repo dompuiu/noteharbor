@@ -89,14 +89,14 @@ const { ItemIcon } = sidebarIconModule,
     isPinned: boolean,
     isCursorOnPin: boolean,
   ): string {
-    let className = "sidebar-pin";
+    let elementClass = "sidebar-pin";
     if (isPinned) {
-      className += " sidebar-pin--active";
+      elementClass += " sidebar-pin--active";
     }
     if (isCursorOnPin) {
-      className += " sidebar-pin--cursor";
+      elementClass += " sidebar-pin--cursor";
     }
-    return className;
+    return elementClass;
   },
   sidebarPinTitle = function sidebarPinTitle(isPinned: boolean): string {
     if (isPinned) {
@@ -132,7 +132,7 @@ const { ItemIcon } = sidebarIconModule,
         title={sidebarPinTitle(pinned)}
         type="button"
       >
-        <ItemIcon className="sidebar-pin-ic" icon="pin" />
+        <ItemIcon elementClass="sidebar-pin-ic" icon="pin" />
       </button>
     );
   },
@@ -149,19 +149,22 @@ const { ItemIcon } = sidebarIconModule,
         role="group"
       >
         <p className="sidebar-group-label" id={`sidebar-group-${group.id}`}>
-          <ItemIcon className="sidebar-group-ic" icon={group.icon} />
+          <ItemIcon elementClass="sidebar-group-ic" icon={group.icon} />
           <span className="sidebar-group-name">{group.label}</span>
         </p>
         <div className="sidebar-group-links">
-          {group.items.map((item) => (
-            <SidebarRow
-              controller={controller}
-              item={item}
-              key={item.key}
-              pathname={pathname}
-              stopIndex={stopIndexByKey.get(item.key) ?? 0}
-            />
-          ))}
+          {group.items.map((item) => {
+            const returnValue = (
+              <SidebarRow
+                controller={controller}
+                item={item}
+                key={item.key}
+                pathname={pathname}
+                stopIndex={stopIndexByKey.get(item.key) ?? 0}
+              />
+            );
+            return returnValue;
+          })}
         </div>
       </div>
     );
@@ -213,15 +216,18 @@ const { ItemIcon } = sidebarIconModule,
   }) {
     return (
       <div className="sidebar-nav">
-        {groups.map((group) => (
-          <SidebarGroup
-            controller={controller}
-            group={group}
-            key={group.id}
-            pathname={pathname}
-            stopIndexByKey={stopIndexByKey}
-          />
-        ))}
+        {groups.map((group) => {
+          const returnValue = (
+            <SidebarGroup
+              controller={controller}
+              group={group}
+              key={group.id}
+              pathname={pathname}
+              stopIndexByKey={stopIndexByKey}
+            />
+          );
+          return returnValue;
+        })}
       </div>
     );
   },

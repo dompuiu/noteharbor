@@ -240,13 +240,15 @@ const clampPosition = function clampPosition(
     }
 
     return {
-      "aria-label": jumpLabel,
-      ...spinbuttonProps,
-      className: "note-counter-value--editable",
-      onClick: beginEdit,
-      onFocus: beginEdit,
-      role: valueRole,
-      tabIndex: 0,
+      attributes: {
+        "aria-label": jumpLabel,
+        ...spinbuttonProps,
+        onClick: beginEdit,
+        onFocus: beginEdit,
+        role: valueRole,
+        tabIndex: 0,
+      },
+      elementClass: "note-counter-value--editable",
     };
   },
   renderNoteCounterContent = function renderNoteCounterContent({
@@ -364,7 +366,12 @@ const clampPosition = function clampPosition(
           {Boolean(countNoun) && (
             <span className="note-counter-label">{countNoun}</span>
           )}
-          <span {...editableProperties}>{content}</span>
+          <span
+            className={editableProperties?.elementClass}
+            {...editableProperties?.attributes}
+          >
+            {content}
+          </span>
           {`${separator}${total}`}
         </span>
         {Boolean(showArrowControls) && (

@@ -41,9 +41,12 @@ const { copyTextToClipboard, formatNoteAsTsvRow } = noteClipboardModule,
     return (
       <div className="confirm-note-list">
         <ul>
-          {listedNotes.map((note) => (
-            <ConfirmNoteListItem key={note.id} note={note} />
-          ))}
+          {listedNotes.map((note) => {
+            const returnValue = (
+              <ConfirmNoteListItem key={note.id} note={note} />
+            );
+            return returnValue;
+          })}
         </ul>
         {remainingCount > 0 && (
           <p className="confirm-note-more">and {remainingCount} more</p>
@@ -246,9 +249,11 @@ const { copyTextToClipboard, formatNoteAsTsvRow } = noteClipboardModule,
         selectedIdsToDelete: number[],
         reportWorkStarted?: () => void,
       ): Promise<void> {
+        const reportStarted = reportWorkStarted ?? (() => {});
+
         try {
           // From here the rows are going away, so the bar may say it is working.
-          reportWorkStarted?.();
+          reportStarted();
 
           // Land the cursor where the selection started: the row that takes
           // The topmost deleted slot, or the new last row when the selection

@@ -38,11 +38,14 @@ const OUT_OF_RANGE_EDITOR_POSITION = 99,
         showToast: vi.fn(),
         slideshowNotes: [],
         slideshowRoute: vi.fn(
-          (noteId: number | undefined, overrides?: Partial<TableRoute>) => ({
-            kind: "slideshow",
-            noteId,
-            ...overrides,
-          }),
+          (noteId: number | undefined, overrides?: Partial<TableRoute>) => {
+            const returnValue = {
+              kind: "slideshow",
+              noteId,
+              ...overrides,
+            };
+            return returnValue;
+          },
         ),
         slideshowRouteActive: false,
         ...overrides,

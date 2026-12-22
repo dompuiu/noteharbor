@@ -190,15 +190,17 @@ const { getTags, updateNotesOwned, updateNotesTags } = apiModule,
 
       let isActive = true;
 
-      const loadTagVocabulary =
-        async function loadTagVocabulary(): Promise<void> {
+      const applyVocabulary = function applyVocabulary(tags: string[]): void {
+          if (isActive) {
+            setTagVocabulary(tags);
+          }
+        },
+        loadTagVocabulary = async function loadTagVocabulary(): Promise<void> {
           try {
             const payload = await getTags(collectionId);
-            if (isActive) {
-              setTagVocabulary(
-                payload.tags.map((tag) => tag.name).filter(Boolean),
-              );
-            }
+            applyVocabulary(
+              payload.tags.map((tag) => tag.name).filter(Boolean),
+            );
           } catch (fetchError) {
             if (!isActive) {
               return;

@@ -32,48 +32,63 @@ var {
 // The showcase grouping tests render the real shell (sidebar + routes) with the
 // Web API mocked. The drill, the grouping card, and the derived/manual cover are
 // Observed through the route, not through a component's internals.
-vi.mock("../src/lib/api", () => ({
-  default: {
-    createCatalogEntry: vi.fn(),
-    createCategory: vi.fn(),
-    createCollection: vi.fn(),
-    createShowcase: vi.fn(),
-    createShowcaseNode: vi.fn(),
-    deleteCategory: vi.fn(),
-    deleteCollection: vi.fn(),
-    deleteNode: vi.fn(),
-    duplicateNode: vi.fn(),
-    getAllNotes: vi.fn(async () => ({ notes: [] })),
-    getCategories: vi.fn(),
-    getCollections: vi.fn(),
-    getHealth: vi.fn(),
-    getShowcaseTree: vi.fn(),
-    getShowcases: vi.fn(),
-    renameCategory: vi.fn(),
-    renameCollection: vi.fn(),
-    reorderCollections: vi.fn(),
-    reorderNodes: vi.fn(),
-    replaceCatalogEntryWithNote: vi.fn(),
-    updateCatalogEntry: vi.fn(),
-    updateNode: vi.fn(),
-  },
-}));
+vi.mock("../src/lib/api", () => {
+  const returnValue = {
+    default: {
+      createCatalogEntry: vi.fn(),
+      createCategory: vi.fn(),
+      createCollection: vi.fn(),
+      createShowcase: vi.fn(),
+      createShowcaseNode: vi.fn(),
+      deleteCategory: vi.fn(),
+      deleteCollection: vi.fn(),
+      deleteNode: vi.fn(),
+      duplicateNode: vi.fn(),
+      getAllNotes: vi.fn(async () => ({ notes: [] })),
+      getCategories: vi.fn(),
+      getCollections: vi.fn(),
+      getHealth: vi.fn(),
+      getShowcaseTree: vi.fn(),
+      getShowcases: vi.fn(),
+      renameCategory: vi.fn(),
+      renameCollection: vi.fn(),
+      reorderCollections: vi.fn(),
+      reorderNodes: vi.fn(),
+      replaceCatalogEntryWithNote: vi.fn(),
+      updateCatalogEntry: vi.fn(),
+      updateNode: vi.fn(),
+    },
+  };
+  return returnValue;
+});
 
-vi.mock("../src/components/notes-table", () => ({
-  default: () => <div>Banknotes screen</div>,
-}));
+vi.mock("../src/components/notes-table", () => {
+  const returnValue = {
+    default: () => <div>Banknotes screen</div>,
+  };
+  return returnValue;
+});
 
-vi.mock("../src/components/collection-screen", () => ({
-  default: () => <div>Collection screen</div>,
-}));
+vi.mock("../src/components/collection-screen", () => {
+  const returnValue = {
+    default: () => <div>Collection screen</div>,
+  };
+  return returnValue;
+});
 
-vi.mock("../src/components/import-screen", () => ({
-  default: () => <div>Import and export screen</div>,
-}));
+vi.mock("../src/components/import-screen", () => {
+  const returnValue = {
+    default: () => <div>Import and export screen</div>,
+  };
+  return returnValue;
+});
 
-vi.mock("../src/components/note-edit-form", () => ({
-  default: () => <div>Note editor screen</div>,
-}));
+vi.mock("../src/components/note-edit-form", () => {
+  const returnValue = {
+    default: () => <div>Note editor screen</div>,
+  };
+  return returnValue;
+});
 
 const TOP_NOTE_NODE_ID = 11,
   DEEP_NOTE_NODE_ID = 12,
@@ -414,11 +429,12 @@ const TOP_NOTE_NODE_ID = 11,
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
 
       // Closing returns focus to the menu trigger that opened the dialog.
-      await waitFor(() =>
-        expect(
+      await waitFor(() => {
+        const returnValue = expect(
           screen.getByRole("button", { name: "Actions for Sub" }),
-        ).toHaveFocus(),
-      );
+        ).toHaveFocus();
+        return returnValue;
+      });
     },
   mockEmptyTargetShowcaseTrees = function mockEmptyTargetShowcaseTrees(): void {
     vi.mocked(getShowcases).mockResolvedValue(twoShowcases());

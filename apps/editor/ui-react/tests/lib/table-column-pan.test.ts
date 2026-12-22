@@ -25,9 +25,14 @@ const {
   DRAG_RIGHT_X = 900,
   SHADOW_SCROLL_OFFSET = 40,
   hosts: HTMLElement[] = [],
+  parseHtml = function parseHtml(html: string): Node[] {
+    const parser = new DOMParser(),
+      parsed = parser.parseFromString(html, "text/html");
+    return [...parsed.body.childNodes];
+  },
   mount = function mount(html: string): HTMLDivElement {
     const host = document.createElement("div");
-    host.innerHTML = html;
+    host.append(...parseHtml(html));
     document.body.append(host);
     hosts.push(host);
     return host;

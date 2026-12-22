@@ -35,7 +35,8 @@ const TablePerformanceBoundary = function TablePerformanceBoundary({
   isPerformanceReadoutRequested = function isPerformanceReadoutRequested(
     search: string,
   ): boolean {
-    return new URLSearchParams(search).has("perf");
+    const parameters = new URLSearchParams(search);
+    return parameters.has("perf");
   };
 
 interface TablePerformanceBoundaryProperties {

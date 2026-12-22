@@ -112,8 +112,8 @@ const { getNoteDisplayLabel, getNoteTitle } = noteLabelsModule,
     { includeMissingSides = false }: { includeMissingSides?: boolean } = {},
   ): PreviewItem[] {
     const items: PreviewItem[] = [],
-      frontFull = pickImage(note, { type: "front", variant: "full" }),
-      backFull = pickImage(note, { type: "back", variant: "full" }),
+      frontFull = pickImage(note, { type: "front" }),
+      backFull = pickImage(note, { type: "back" }),
       frontThumb =
         pickImage(note, { type: "front", variant: "thumbnail" }) || frontFull,
       backThumb =
@@ -121,13 +121,11 @@ const { getNoteDisplayLabel, getNoteTitle } = noteLabelsModule,
       frontSlide =
         pickImage(note, {
           type: "front",
-          variant: "full",
           width: SLIDE_PREVIEW_WIDTH,
         }) || frontThumb,
       backSlide =
         pickImage(note, {
           type: "back",
-          variant: "full",
           width: SLIDE_PREVIEW_WIDTH,
         }) || backThumb,
       noteLabel = getNoteDisplayLabel(note),

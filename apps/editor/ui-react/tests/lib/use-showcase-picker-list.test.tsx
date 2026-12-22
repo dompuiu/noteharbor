@@ -58,7 +58,7 @@ const {
     } as never;
   },
   expectRowFocusAndScroll = function expectRowFocusAndScroll(
-    fixture: { checkbox: HTMLInputElement; row: HTMLDivElement },
+    fixture: { checkbox: HTMLInputElement },
     list: HTMLDivElement,
     offset: number,
   ) {
@@ -78,14 +78,20 @@ const {
     });
   };
 
-vi.mock("../../src/lib/use-virtualizer", () => ({
-  default: () => ({
-    getTotalSize: () => 0,
-    getVirtualItems: () => [],
-    scrollToIndex: virtual.scrollToIndex,
-    scrollToOffset: virtual.scrollToOffset,
-  }),
-}));
+vi.mock("../../src/lib/use-virtualizer", () => {
+  const returnValue = {
+    default: () => {
+      const returnValue = {
+        getTotalSize: () => 0,
+        getVirtualItems: () => [],
+        scrollToIndex: virtual.scrollToIndex,
+        scrollToOffset: virtual.scrollToOffset,
+      };
+      return returnValue;
+    },
+  };
+  return returnValue;
+});
 
 {
   const { makeNote } = fixturesModule,
@@ -134,7 +140,7 @@ vi.mock("../../src/lib/use-virtualizer", () => ({
     },
     makeRow = function makeRow(bounds = rect()) {
       const row = document.createElement("div");
-      row.className = "showcase-note-row";
+      row.setAttribute("class", "showcase-note-row");
       row.getBoundingClientRect = () => bounds;
       {
         const checkbox = document.createElement("input");
@@ -168,15 +174,16 @@ vi.mock("../../src/lib/use-virtualizer", () => ({
           current: listValue,
         } as RefObject<HTMLDivElement | null>;
         {
-          const { result } = renderHook(() =>
-            useShowcasePickerList({
+          const { result } = renderHook(() => {
+            const returnValue = useShowcasePickerList({
               addedIds,
               filterBarRef: filterBarReference,
               listRef: listReference,
               resetKey: "one",
               visible,
-            }),
-          );
+            });
+            return returnValue;
+          });
           return {
             filterBarRef: filterBarReference,
             listRef: listReference,
@@ -206,7 +213,7 @@ vi.mock("../../src/lib/use-virtualizer", () => ({
     },
     createThumb = function createThumb(): HTMLDivElement {
       const thumb = document.createElement("div");
-      thumb.getBoundingClientRect = () => rect({ bottom: 40, top: 0 });
+      thumb.getBoundingClientRect = () => rect({ bottom: 40 });
       return thumb;
     },
     expectRegisteredThumbVisible = function expectRegisteredThumbVisible(

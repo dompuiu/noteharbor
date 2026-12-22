@@ -248,7 +248,8 @@ const {
         item: ShowcasePreviewItem,
         nodeId: number,
       ) {
-        const nodeRaw = new URLSearchParams(location.search).get("node");
+        const searchParameters = new URLSearchParams(location.search),
+          nodeRaw = searchParameters.get("node");
         restorePreviewFocusNodeIdReference.current = nodeId;
         void navigate({
           search: buildShowcasePreviewSearch({
@@ -443,7 +444,8 @@ const {
   }: UseShowcasePreviewOptions) {
     const location = useLocation(),
       navigate = useNavigate(),
-      previewParameterRaw = new URLSearchParams(location.search).get("preview"),
+      previewParameters = new URLSearchParams(location.search),
+      previewParameterRaw = previewParameters.get("preview"),
       previewRequest = resolvePreviewRequest(previewParameterRaw),
       { activePreviewItem, previewIndex, previewItems, previewOpen } =
         useShowcasePreviewData(nodes, previewRequest),

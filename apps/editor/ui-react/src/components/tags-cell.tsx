@@ -219,23 +219,26 @@ const { tableTagClass } = tagChipPlanModule,
     onApplyFilter: (tagName: string, options: { replace: boolean }) => void,
     setIsOpen: (isValue: boolean) => void,
   ) {
-    return hiddenTags.map((tag) => (
-      <button
-        className={tableTagClass}
-        key={tag.id || tag.name}
-        onClick={(event) => {
-          event.stopPropagation();
-          onApplyFilter(tag.name, {
-            replace: event.shiftKey,
-          });
-          setIsOpen(false);
-        }}
-        title={tag.name}
-        type="button"
-      >
-        {tag.name}
-      </button>
-    ));
+    return hiddenTags.map((tag) => {
+      const returnValue = (
+        <button
+          className={tableTagClass}
+          key={tag.id || tag.name}
+          onClick={(event) => {
+            event.stopPropagation();
+            onApplyFilter(tag.name, {
+              replace: event.shiftKey,
+            });
+            setIsOpen(false);
+          }}
+          title={tag.name}
+          type="button"
+        >
+          {tag.name}
+        </button>
+      );
+      return returnValue;
+    });
   },
   handlePopoverKeyDownEvent = function handlePopoverKeyDownEvent({
     event,
@@ -318,8 +321,8 @@ const { tableTagClass } = tagChipPlanModule,
       });
     }, [isOpen, popoverPosition]);
 
-    useEffect(
-      () => () => {
+    useEffect(() => {
+      const returnValue = () => {
         if (openTimeoutReference.current) {
           clearTimeout(openTimeoutReference.current);
         }
@@ -327,9 +330,9 @@ const { tableTagClass } = tagChipPlanModule,
         if (closeTimeoutReference.current) {
           clearTimeout(closeTimeoutReference.current);
         }
-      },
-      [],
-    );
+      };
+      return returnValue;
+    }, []);
 
     {
       const cancelScheduledOpen = function cancelScheduledOpen() {
@@ -419,20 +422,23 @@ const { tableTagClass } = tagChipPlanModule,
         return (
           <div className="tag-list tag-list-clip" ref={containerReference}>
             {tags.length === 0 && <span className="muted">-</span>}
-            {visibleTags.map((tag) => (
-              <button
-                className={tableTagClass}
-                key={tag.id || tag.name}
-                onClick={(event) => {
-                  event.stopPropagation();
-                  onApplyFilter(tag.name, { replace: event.shiftKey });
-                }}
-                title={tag.name}
-                type="button"
-              >
-                {tag.name}
-              </button>
-            ))}
+            {visibleTags.map((tag) => {
+              const returnValue = (
+                <button
+                  className={tableTagClass}
+                  key={tag.id || tag.name}
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    onApplyFilter(tag.name, { replace: event.shiftKey });
+                  }}
+                  title={tag.name}
+                  type="button"
+                >
+                  {tag.name}
+                </button>
+              );
+              return returnValue;
+            })}
             {hiddenTags.length > 0 && (
               <span className="tag-more-wrap">
                 <button

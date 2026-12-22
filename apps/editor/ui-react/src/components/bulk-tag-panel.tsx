@@ -129,13 +129,14 @@ const { normalizeTag, tagKey } = tagsModule,
         rows.push(row);
       }
 
-      rows.sort(
-        (left, right) =>
+      rows.sort((left, right) => {
+        const returnValue =
           right.count - left.count ||
           left.name.localeCompare(right.name, undefined, {
             sensitivity: "base",
-          }),
-      );
+          });
+        return returnValue;
+      });
       return rows;
     }
   },
@@ -216,16 +217,19 @@ const { normalizeTag, tagKey } = tagsModule,
         </div>
         {rows.length > 0 && (
           <ul className="bulk-tag-rows">
-            {rows.map((row) => (
-              <BulkTagRow
-                key={row.key}
-                onStageRemoval={onStageRemoval}
-                onUnstageRemoval={onUnstageRemoval}
-                row={row}
-                selectedCount={selectedCount}
-                staged={stagedRemove.includes(row.key)}
-              />
-            ))}
+            {rows.map((row) => {
+              const returnValue = (
+                <BulkTagRow
+                  key={row.key}
+                  onStageRemoval={onStageRemoval}
+                  onUnstageRemoval={onUnstageRemoval}
+                  row={row}
+                  selectedCount={selectedCount}
+                  staged={stagedRemove.includes(row.key)}
+                />
+              );
+              return returnValue;
+            })}
           </ul>
         )}
         {rows.length === 0 && (
@@ -246,9 +250,10 @@ const { normalizeTag, tagKey } = tagsModule,
             .map((row) => row.key),
         ),
         byKey = new Map<string, string>(),
+        candidateNames = [...vocabulary, ...union.map((row) => row.name)],
         uniqueTags: string[] = [];
 
-      for (const name of [...vocabulary, ...union.map((row) => row.name)]) {
+      for (const name of candidateNames) {
         const normalized = normalizeTag(name),
           key = normalized.toLowerCase();
 

@@ -9,18 +9,24 @@ import assignLocation from "../../src/lib/navigation";
 import fixturesModule from "../support/fixtures";
 import runWithSetupModule from "../support/run-with-setup";
 
-vi.mock("../../src/lib/api", () => ({
-  default: {
-    clearAppData: vi.fn(),
-    exportArchive: vi.fn(),
-    getOperationStatus: vi.fn(),
-    importArchive: vi.fn(),
-  },
-}));
+vi.mock("../../src/lib/api", () => {
+  const returnValue = {
+    default: {
+      clearAppData: vi.fn(),
+      exportArchive: vi.fn(),
+      getOperationStatus: vi.fn(),
+      importArchive: vi.fn(),
+    },
+  };
+  return returnValue;
+});
 
-vi.mock("../../src/lib/navigation", () => ({
-  default: vi.fn(),
-}));
+vi.mock("../../src/lib/navigation", () => {
+  const returnValue = {
+    default: vi.fn(),
+  };
+  return returnValue;
+});
 
 const { exportArchive, getOperationStatus, importArchive } = apiModule,
   { makeCollection, makeShowcase } = fixturesModule,

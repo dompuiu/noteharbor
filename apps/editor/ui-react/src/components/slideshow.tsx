@@ -158,7 +158,8 @@ const { copyTextToClipboard, formatNoteAsTsvRow } = noteClipboardModule,
           if (current.has(source)) {
             return current;
           }
-          return new Set(current).add(source);
+          const next = new Set([...current, source]);
+          return next;
         });
       };
 
@@ -234,11 +235,12 @@ const { copyTextToClipboard, formatNoteAsTsvRow } = noteClipboardModule,
           return;
         }
 
-        requestRoomMove(() =>
-          onChangeIndex((current) =>
+        requestRoomMove(() => {
+          const returnValue = onChangeIndex((current) =>
             Math.min(Math.max(current + offset, 0), notesLength - 1),
-          ),
-        );
+          );
+          return returnValue;
+        });
       },
       // Closing the popover and stepping out of it to the editor take the same
       // Route: drop any queued page, then strip the preview from the address.
@@ -246,14 +248,17 @@ const { copyTextToClipboard, formatNoteAsTsvRow } = noteClipboardModule,
         cancelPreviewMove();
         onClosePreview?.(note.id);
       },
+      showToast = function showToast() {
+        // Success confirms with the toast alone: an earlier copy failure's
+        // Danger line stays until its own retry clears it.
+        shellToastRef?.current?.show("Note fields copied");
+      },
       handleCopyNoteDetails = async function handleCopyNoteDetails() {
         const clipboardValue = formatNoteAsTsvRow(note);
 
         try {
           await copyTextToClipboard(clipboardValue);
-          // Success confirms with the toast alone: an earlier copy failure's
-          // Danger line stays until its own retry clears it.
-          shellToastRef?.current?.show("Note fields copied");
+          showToast();
         } catch {
           onCopy?.("Could not copy note details to clipboard.");
         }

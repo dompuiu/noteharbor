@@ -7,12 +7,15 @@ import fixturesModule from "../support/fixtures";
 import runWithSetupModule from "../support/run-with-setup";
 import useShowcaseNoteEditor from "../../src/lib/use-showcase-note-editor";
 
-const { api, SHOWCASE_NODE_ID } = vi.hoisted(() => ({
-  SHOWCASE_NODE_ID: 5,
-  api: {
-    getShowcaseTree: vi.fn(),
-  },
-}));
+const { api, SHOWCASE_NODE_ID } = vi.hoisted(() => {
+  const returnValue = {
+    SHOWCASE_NODE_ID: 5,
+    api: {
+      getShowcaseTree: vi.fn(),
+    },
+  };
+  return returnValue;
+});
 
 vi.mock("../../src/lib/api", () => ({ default: api }));
 
@@ -53,17 +56,23 @@ vi.mock("../../src/lib/api", () => ({ default: api }));
             ...overrides,
           };
           {
-            const wrapper = ({ children }: { children: ReactNode }) => (
-              <MemoryRouter initialEntries={[`/showcases/1${hash}`]}>
-                {children}
-              </MemoryRouter>
-            );
+            const wrapper = ({ children }: { children: ReactNode }) => {
+              const returnValue = (
+                <MemoryRouter initialEntries={[`/showcases/1${hash}`]}>
+                  {children}
+                </MemoryRouter>
+              );
+              return returnValue;
+            };
             {
               const { result, unmount } = renderHook(
-                () => ({
-                  editor: useShowcaseNoteEditor(options as never),
-                  location: useLocation(),
-                }),
+                () => {
+                  const returnValue = {
+                    editor: useShowcaseNoteEditor(options),
+                    location: useLocation(),
+                  };
+                  return returnValue;
+                },
                 { wrapper },
               );
               return { options, result, section, toastShow, unmount };
@@ -123,16 +132,17 @@ vi.mock("../../src/lib/api", () => ({ default: api }));
       function expectCardFocusedAfterEditorClose(): void {
         const card = document.createElement("div"),
           first = setup();
-        card.className = "showcase-card";
+        card.setAttribute("class", "showcase-card");
         card.tabIndex = 0;
         first.section.append(card);
         document.body.append(first.section);
-        act(() =>
-          first.result.current.editor.openNoteEditor(
+        act(() => {
+          const returnValue = first.result.current.editor.openNoteEditor(
             makeNote({ id: 30 }),
             SHOWCASE_NODE_ID,
-          ),
-        );
+          );
+          return returnValue;
+        });
         act(() => first.result.current.editor.closeNoteEditor());
 
         expect(card).toHaveFocus();
@@ -176,12 +186,13 @@ vi.mock("../../src/lib/api", () => ({ default: api }));
 
         expect(result.current.location.hash).toBe("");
 
-        act(() =>
-          result.current.editor.openNoteEditor(
+        act(() => {
+          const returnValue = result.current.editor.openNoteEditor(
             makeNote({ id: 30 }),
             SHOWCASE_NODE_ID,
-          ),
-        );
+          );
+          return returnValue;
+        });
 
         expect(result.current.location.hash).toBe("#edit/30");
 

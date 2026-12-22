@@ -14,7 +14,7 @@ const tableTagClass = "tag table-tag",
   tagTextMeasureContext: { current?: CanvasRenderingContext2D } = {},
   createMeasureProbe = function createMeasureProbe(): HTMLButtonElement {
     const probe = document.createElement("button");
-    probe.className = tableTagClass;
+    probe.setAttribute("class", tableTagClass);
     probe.style.position = "absolute";
     probe.style.visibility = "hidden";
     probe.style.pointerEvents = "none";

@@ -103,9 +103,8 @@ const TOAST_DURATION_MS = 4000,
 
     useEffect(() => clearTimer, []);
 
-    useImperativeHandle(
-      toastRef,
-      () => ({
+    useImperativeHandle(toastRef, () => {
+      const returnValue = {
         show(
           message: ReactNode,
           tone: UiTypes.ToastTone = "success",
@@ -132,9 +131,9 @@ const TOAST_DURATION_MS = 4000,
           });
           startTimer();
         },
-      }),
-      [],
-    );
+      };
+      return returnValue;
+    }, []);
 
     if (!toast) {
       return;

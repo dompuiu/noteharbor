@@ -9,24 +9,30 @@ import fixturesModule from "../support/fixtures";
 import runWithSetupModule from "../support/run-with-setup";
 import userEvent from "@testing-library/user-event";
 
-vi.mock("../../src/lib/api", () => ({
-  default: {
-    createNote: vi.fn(),
-    getNote: vi.fn(),
-    getNotes: vi.fn(),
-    getTags: vi.fn(),
-    moveNote: vi.fn(),
-    reorderNotes: vi.fn(),
-    scrapePreview: vi.fn(),
-    updateNote: vi.fn(),
-  },
-}));
+vi.mock("../../src/lib/api", () => {
+  const returnValue = {
+    default: {
+      createNote: vi.fn(),
+      getNote: vi.fn(),
+      getNotes: vi.fn(),
+      getTags: vi.fn(),
+      moveNote: vi.fn(),
+      reorderNotes: vi.fn(),
+      scrapePreview: vi.fn(),
+      updateNote: vi.fn(),
+    },
+  };
+  return returnValue;
+});
 
-vi.mock("../../src/lib/collections", () => ({
-  default: {
-    useCollections: () => ({ collections: [{ id: 1, name: "Test" }] }),
-  },
-}));
+vi.mock("../../src/lib/collections", () => {
+  const returnValue = {
+    default: {
+      useCollections: () => ({ collections: [{ id: 1, name: "Test" }] }),
+    },
+  };
+  return returnValue;
+});
 
 const { createNote, getNote, getNotes, getTags, reorderNotes, updateNote } =
     apiModule,
@@ -37,12 +43,18 @@ const { createNote, getNote, getNotes, getTags, reorderNotes, updateNote } =
     vi.mocked(getNotes).mockResolvedValue({ notes: [] });
     vi.mocked(getTags).mockResolvedValue({ tags: [] });
     vi.mocked(reorderNotes).mockResolvedValue({ notes: [] });
-    vi.mocked(createNote).mockImplementation(async (payload) => ({
-      note: notePayload({ ...payload, id: 2, tags: [] }),
-    }));
-    vi.mocked(updateNote).mockImplementation(async (_id, payload) => ({
-      note: notePayload({ ...payload, id: 1, tags: [] }),
-    }));
+    vi.mocked(createNote).mockImplementation(async (payload) => {
+      const returnValue = {
+        note: notePayload({ ...payload, id: 2, tags: [] }),
+      };
+      return returnValue;
+    });
+    vi.mocked(updateNote).mockImplementation(async (_id, payload) => {
+      const returnValue = {
+        note: notePayload({ ...payload, id: 1, tags: [] }),
+      };
+      return returnValue;
+    });
   },
   notePayload = function notePayload(
     overrides: Partial<DomainTypes.Note> = {},

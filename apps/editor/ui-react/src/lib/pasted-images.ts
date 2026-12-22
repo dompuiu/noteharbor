@@ -123,15 +123,21 @@ const PASTED_IMAGE_JPEG_QUALITY = 0.92,
     createImageBitmapFunction: typeof createImageBitmap,
     createCanvas: () => HTMLCanvasElement | undefined,
   ): Promise<File> {
-    try {
-      const bitmap = await createImageBitmapFunction(file);
+    let bitmap: ImageBitmap;
 
-      try {
-        return await convertBitmapToFile(bitmap, file, createCanvas);
-      } finally {
-        bitmap.close();
-      }
+    try {
+      bitmap = await createImageBitmapFunction(file);
     } catch {
+      return file;
+    }
+
+    try {
+      const converted = await convertBitmapToFile(bitmap, file, createCanvas);
+
+      bitmap.close();
+      return converted;
+    } catch {
+      bitmap.close();
       return file;
     }
   },

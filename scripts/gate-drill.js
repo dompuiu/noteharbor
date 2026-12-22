@@ -453,13 +453,15 @@ fn gate_drill_test_failure() {
       expect: "pre-commit: UI oxlint failed",
       file: NOTE_TEST,
       gate: "lint:editor:ui:oxlint",
-      mutate: (source) =>
-        replaceFirst(
+      mutate: (source) => {
+        const returnValue = replaceFirst(
           source,
           "    const { container } = renderCounter();\n",
           "    const { container } = renderCounter();\n" +
             "    Promise.resolve(1);\n",
-        ),
+        );
+        return returnValue;
+      },
       name: "ts-lint",
     },
     {
@@ -468,14 +470,16 @@ fn gate_drill_test_failure() {
       expect: "pre-commit: UI typecheck failed",
       file: NOTE_TEST,
       gate: "lint:editor:ui:tsc",
-      mutate: (source) =>
-        replaceFirst(
+      mutate: (source) => {
+        const returnValue = replaceFirst(
           source,
           "    const { container } = renderCounter();\n",
           "    const { container } = renderCounter();\n" +
             '    const gateDrill: number = "nine";\n' +
             "    expect(gateDrill).toBe(9);\n",
-        ),
+        );
+        return returnValue;
+      },
       name: "ts-tsc",
     },
     {
@@ -484,14 +488,16 @@ fn gate_drill_test_failure() {
       expect: "pre-commit: UI import boundary check failed",
       file: APP_VERSION,
       gate: "lint:editor:ui:arch",
-      mutate: (source) =>
-        replaceFirst(
+      mutate: (source) => {
+        const returnValue = replaceFirst(
           source,
           "export { APP_VERSION };\n",
           'import { TOAST_DURATION_MS } from "../components/Toast";\n' +
             "export { APP_VERSION };\n" +
             "export const gateDrillBoundary = TOAST_DURATION_MS;\n",
-        ),
+        );
+        return returnValue;
+      },
       name: "ts-arch",
     },
     {
@@ -500,12 +506,14 @@ fn gate_drill_test_failure() {
       expect: "pre-commit: UI dead-code check failed",
       file: APP_VERSION,
       gate: "lint:editor:ui:dead",
-      mutate: (source) =>
-        replaceFirst(
+      mutate: (source) => {
+        const returnValue = replaceFirst(
           source,
           "export { APP_VERSION };\n",
           "export { APP_VERSION };\nexport const gateDrillUnused = 1;\n",
-        ),
+        );
+        return returnValue;
+      },
       name: "ts-dead",
     },
     {
@@ -524,13 +532,15 @@ fn gate_drill_test_failure() {
       file: VIEWER_INFO,
       gate: "lint:viewer",
       install: "run `cd apps/viewer/flutter && flutter pub get` first.",
-      mutate: (source) =>
-        replaceFirst(
+      mutate: (source) => {
+        const returnValue = replaceFirst(
           source,
           "abstract final class AppInfo {\n",
           "abstract final class AppInfo {\n" +
             "  static const int gateDrill = 'not a number';\n",
-        ),
+        );
+        return returnValue;
+      },
       name: "viewer-lint",
     },
     {
@@ -540,12 +550,14 @@ fn gate_drill_test_failure() {
       file: VIEWER_TEST,
       gate: "test:viewer",
       install: "run `cd apps/viewer/flutter && flutter pub get` first.",
-      mutate: (source) =>
-        replaceFirst(
+      mutate: (source) => {
+        const returnValue = replaceFirst(
           source,
           "expect(WindowGeometry.defaults.width, 393);",
           "expect(WindowGeometry.defaults.width, 394);",
-        ),
+        );
+        return returnValue;
+      },
       name: "viewer-test",
     },
     {
@@ -554,12 +566,14 @@ fn gate_drill_test_failure() {
       expect: "pre-commit: scripts oxlint failed",
       file: DEV_SCRIPT,
       gate: "lint:scripts",
-      mutate: (source) =>
-        replaceFirst(
+      mutate: (source) => {
+        const returnValue = replaceFirst(
           source,
           'import { spawn } from "node:child_process";\n',
           'Promise.resolve(1);\nimport { spawn } from "node:child_process";\n',
-        ),
+        );
+        return returnValue;
+      },
       name: "scripts-lint",
     },
     {
@@ -577,12 +591,14 @@ fn gate_drill_test_failure() {
       expect: "pre-commit: scripts tests failed",
       file: SCCACHE_TEST,
       gate: "test:scripts",
-      mutate: (source) =>
-        replaceFirst(
+      mutate: (source) => {
+        const returnValue = replaceFirst(
           source,
           '      "sccache",\n      "sccache.exe",',
           '      "gate-drill",\n      "sccache.exe",',
-        ),
+        );
+        return returnValue;
+      },
       name: "scripts-test",
     },
     {
@@ -591,12 +607,14 @@ fn gate_drill_test_failure() {
       expect: "pre-commit: CSS lint failed",
       file: TAGS_CSS,
       gate: "lint:css",
-      mutate: (source) =>
-        replaceFirst(
+      mutate: (source) => {
+        const returnValue = replaceFirst(
           source,
           ".full-span {\n  grid-column: 1 / -1;\n}",
           ".full-span {\n  grid-column: 1 / -1;\n  made-up-property: 1;\n}",
-        ),
+        );
+        return returnValue;
+      },
       name: "css-lint",
     },
     {
@@ -625,12 +643,14 @@ fn gate_drill_test_failure() {
       expected: "pass",
       file: ALL_NOTES_CSS,
       gate: "format:staged",
-      mutate: (source) =>
-        replaceFirst(
+      mutate: (source) => {
+        const returnValue = replaceFirst(
           source,
           ".all-notes-collection-picker {\n  max-width: 230px;\n}",
           ".all-notes-collection-picker {\n  max-width:230px;\n}",
-        ),
+        );
+        return returnValue;
+      },
       name: "css-format",
     },
     {
@@ -649,18 +669,20 @@ fn gate_drill_test_failure() {
       expect: "pre-commit: Duplication check failed",
       file: RUST_TESTS,
       gate: "lint:dup",
-      mutate: (source) =>
-        duplicateRustTest(
+      mutate: (source) => {
+        const returnValue = duplicateRustTest(
           source,
           "http_error_maps_status_and_clamps_out_of_range",
-        ),
+        );
+        return returnValue;
+      },
       name: "dup",
     },
   ]),
   entry = entryPath(process.argv[1]);
 
 if (entry === realpathSync(import.meta.filename)) {
-  try {
+  const run = function run() {
     const arguments_ = process.argv.slice(2);
     if (arguments_.length === 0 || arguments_.includes("--list")) {
       list();
@@ -674,6 +696,9 @@ if (entry === realpathSync(import.meta.filename)) {
     } else {
       apply(arguments_[0]);
     }
+  };
+  try {
+    run();
   } catch (error) {
     const signal = /** @type {{ exitCode?: number }} */ (error);
     if (typeof signal.exitCode !== "number") {

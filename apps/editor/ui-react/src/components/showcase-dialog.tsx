@@ -5,7 +5,7 @@ import useWindowShortcuts from "../lib/use-window-shortcuts";
 
 interface ShowcaseDialogProperties {
   children: ReactNode;
-  className?: string;
+  panelClass?: string;
   onClose?: () => void;
   subtitle?: string;
   title: string;
@@ -16,7 +16,7 @@ interface ShowcaseDialogProperties {
 // Headed dialog both share the backdrop and Escape behaviour with.
 const ShowcaseDialog = function ShowcaseDialog({
   children,
-  className = "",
+  panelClass = "",
   onClose,
   subtitle = "",
   title,
@@ -37,8 +37,8 @@ const ShowcaseDialog = function ShowcaseDialog({
   }, []);
 
   let resolvedPanelClassName;
-  if (className) {
-    resolvedPanelClassName = ` ${className}`;
+  if (panelClass) {
+    resolvedPanelClassName = ` ${panelClass}`;
   } else {
     resolvedPanelClassName = "";
   }

@@ -316,11 +316,14 @@ const { nextFocusIndex, pageRowCount, placeholderSide, showsEmptyRow } =
       <tr>
         {Boolean(canReorder) && <th className="named-records-drag-cell" />}
         <th scope="col">Name</th>
-        {extraColumns.map((column) => (
-          <th className={column.className} key={column.key} scope="col">
-            {column.header}
-          </th>
-        ))}
+        {extraColumns.map((column) => {
+          const returnValue = (
+            <th className={column.elementClass} key={column.key} scope="col">
+              {column.header}
+            </th>
+          );
+          return returnValue;
+        })}
         <th scope="col">Default</th>
         <th scope="col">Actions</th>
       </tr>

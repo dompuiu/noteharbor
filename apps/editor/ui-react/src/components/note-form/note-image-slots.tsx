@@ -300,14 +300,15 @@ const { hasEffectiveImage, imageSlots, pickImage, slotOriginLabel } =
         <button
           aria-label={`Choose or drop ${slotName}`}
           className={`image-dropzone${resolvedClassName}`}
-          onBlur={() =>
-            images.setActivePasteSlot((current) => {
+          onBlur={() => {
+            const returnValue = images.setActivePasteSlot((current) => {
               if (current === slot.key) {
                 return;
               }
               return current;
-            })
-          }
+            });
+            return returnValue;
+          }}
           onClick={(event) => {
             // `detail` is 0 for keyboard and assistive activation, which opens
             // The picker on the already-selected card.
@@ -389,14 +390,17 @@ const { hasEffectiveImage, imageSlots, pickImage, slotOriginLabel } =
           are announced as part of a named set instead of a run. */}
         <span id={`${imagesGroupId}-label`}>Note images</span>
         <div className="image-slot-grid">
-          {imageSlots.map((slot) => (
-            <NoteImageSlotCard
-              images={images}
-              imagesGroupId={imagesGroupId}
-              key={slot.key}
-              slot={slot}
-            />
-          ))}
+          {imageSlots.map((slot) => {
+            const returnValue = (
+              <NoteImageSlotCard
+                images={images}
+                imagesGroupId={imagesGroupId}
+                key={slot.key}
+                slot={slot}
+              />
+            );
+            return returnValue;
+          })}
         </div>
       </div>
     );

@@ -624,9 +624,13 @@ const { conditionsFromRoute, emptyTableRoute, parseTableHash } =
         collectionId,
         loadNotes: data.loadNotes,
         onNotesRemoved: (noteIds) => {
-          ui.setRemovedNoteIds((current) => [
-            ...new Set([...current, ...noteIds]),
-          ]);
+          ui.setRemovedNoteIds((current) => {
+            const nextIds = new Set(current);
+            for (const noteId of noteIds) {
+              nextIds.add(noteId);
+            }
+            return [...nextIds];
+          });
         },
         orderedNotes: ui.orderedNotes,
         requestConfirmation: ui.requestConfirmation,
@@ -965,11 +969,11 @@ const { conditionsFromRoute, emptyTableRoute, parseTableHash } =
     loadingCollections,
     onNoteCountChange,
     isNewCollection = false,
-    newCollectionName = "",
+    draftCollectionName = "",
     onNewCollectionNameChange,
     onCancelNewCollection,
     savingNewCollection = false,
-    newCollectionError = "",
+    draftCollectionError = "",
     onRenameCollection,
     onDeleteCollection,
     isCollectionEditing = false,
@@ -1289,6 +1293,8 @@ const { conditionsFromRoute, emptyTableRoute, parseTableHash } =
             collectionRenameFieldRef,
             collectionTitleButtonRef,
             deletingCollectionEdit,
+            draftCollectionError,
+            draftCollectionName,
             handleCollectionRenameKeyDown,
             handleDeleteCollectionAction,
             handleNewCollectionNameKeyDown,
@@ -1296,8 +1302,6 @@ const { conditionsFromRoute, emptyTableRoute, parseTableHash } =
             isCollectionEditing,
             isNewCollection,
             loadingCollections,
-            newCollectionError,
-            newCollectionName,
             onCancelCollectionEdit,
             onCancelNewCollection,
             onCollectionEditNameBlur,

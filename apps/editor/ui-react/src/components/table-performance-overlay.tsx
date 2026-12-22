@@ -106,7 +106,7 @@ const updateCommitBurst = function updateCommitBurst({
 
     return rows;
   },
-  newRowSet = function newRowSet(): Set<number> {
+  initialRowSet = function initialRowSet(): Set<number> {
     const globals = performanceGlobal();
 
     if (globals.__noteHarborPerformanceRows) {
@@ -118,7 +118,7 @@ const updateCommitBurst = function updateCommitBurst({
   TablePerformanceOverlay = function TablePerformanceOverlay({
     children,
   }: TablePerformanceOverlayProperties) {
-    const rows = useMemo(() => newRowSet(), []),
+    const rows = useMemo(() => initialRowSet(), []),
       durationReference = useRef<HTMLSpanElement | null>(null),
       rowsReference = useRef<HTMLSpanElement | null>(null),
       // The profiler callback can run before the panel's refs are attached on the

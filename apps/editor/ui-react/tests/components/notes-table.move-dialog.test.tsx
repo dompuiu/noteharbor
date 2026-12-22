@@ -10,37 +10,51 @@ import notesTableStateModule from "../../src/lib/notes-table-state";
 import runWithSetupModule from "../support/run-with-setup";
 import selectFieldModule from "../support/select-field";
 
-vi.mock("../../src/lib/api", () => ({
-  default: {
-    createNote: vi.fn(),
-    deleteNote: vi.fn(),
-    getNote: vi.fn(),
-    getNotes: vi.fn(),
-    getTags: vi.fn(),
-    moveNote: vi.fn(),
-    moveNotes: vi.fn(),
-    reorderNotes: vi.fn(),
-    scrapePreview: vi.fn(),
-    updateNote: vi.fn(),
-  },
-}));
+vi.mock("../../src/lib/api", () => {
+  const returnValue = {
+    default: {
+      createNote: vi.fn(),
+      deleteNote: vi.fn(),
+      getNote: vi.fn(),
+      getNotes: vi.fn(),
+      getTags: vi.fn(),
+      moveNote: vi.fn(),
+      moveNotes: vi.fn(),
+      reorderNotes: vi.fn(),
+      scrapePreview: vi.fn(),
+      updateNote: vi.fn(),
+    },
+  };
+  return returnValue;
+});
 
-vi.mock("../../src/lib/use-virtualizer", () => ({
-  default: ({ count }: { count: number }) => ({
-    getTotalSize: () => count * ROW_HEIGHT,
-    getVirtualItems: () =>
-      Array.from({ length: count }, (_, index) => ({
-        end: (index + 1) * ROW_HEIGHT,
-        index,
-        key: index,
-        size: ROW_HEIGHT,
-        start: index * ROW_HEIGHT,
-      })),
-    measureElement: () => {},
-    scrollToIndex: () => {},
-    scrollToOffset: () => {},
-  }),
-}));
+vi.mock("../../src/lib/use-virtualizer", () => {
+  const returnValue = {
+    default: ({ count }: { count: number }) => {
+      const returnValue = {
+        getTotalSize: () => count * ROW_HEIGHT,
+        getVirtualItems: () => {
+          const returnValue = Array.from({ length: count }, (_, index) => {
+            const returnValue = {
+              end: (index + 1) * ROW_HEIGHT,
+              index,
+              key: index,
+              size: ROW_HEIGHT,
+              start: index * ROW_HEIGHT,
+            };
+            return returnValue;
+          });
+          return returnValue;
+        },
+        measureElement: () => {},
+        scrollToIndex: () => {},
+        scrollToOffset: () => {},
+      };
+      return returnValue;
+    },
+  };
+  return returnValue;
+});
 
 const {
     ROW_HEIGHT,
@@ -49,14 +63,17 @@ const {
     SECOND_TARGET_NOTE_ID,
     TRAILING_MENU_ITEM_COUNT,
     MOVE_TO_SEPARATOR_DISTANCE,
-  } = vi.hoisted(() => ({
-    FIRST_TARGET_NOTE_ID: 10,
-    MOVE_TO_SEPARATOR_DISTANCE: 3,
-    ROW_HEIGHT: 43,
-    SECOND_TARGET_NOTE_ID: 11,
-    THIRD_NOTE_ID: 3,
-    TRAILING_MENU_ITEM_COUNT: 4,
-  })),
+  } = vi.hoisted(() => {
+    const returnValue = {
+      FIRST_TARGET_NOTE_ID: 10,
+      MOVE_TO_SEPARATOR_DISTANCE: 3,
+      ROW_HEIGHT: 43,
+      SECOND_TARGET_NOTE_ID: 11,
+      THIRD_NOTE_ID: 3,
+      TRAILING_MENU_ITEM_COUNT: 4,
+    };
+    return returnValue;
+  }),
   noteById = function noteById(
     notes: DomainTypes.Note[],
     id: number,
@@ -224,12 +241,18 @@ const {
           notes: notesValue,
         };
       });
-      vi.mocked(moveNotes).mockImplementation(async ({ ids }) => ({
-        notes: ids.map((id) => ({
-          ...noteById(notesDatabase, id),
-          collection_id: 2,
-        })),
-      }));
+      vi.mocked(moveNotes).mockImplementation(async ({ ids }) => {
+        const returnValue = {
+          notes: ids.map((id) => {
+            const returnValue = {
+              ...noteById(notesDatabase, id),
+              collection_id: 2,
+            };
+            return returnValue;
+          }),
+        };
+        return returnValue;
+      });
     },
     note = function note(id: number, denomination: string): DomainTypes.Note {
       return makeNote({

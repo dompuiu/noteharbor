@@ -307,12 +307,14 @@ const { emptyTableRoute, isCreateRoute, isEditNoteRoute } = tableRouteModule,
       // At the end of the list.
       createSlotIndex = chooseLazy(
         creatingNote,
-        () =>
-          createSlotFor(
+        () => {
+          const returnValue = createSlotFor(
             editorList,
             createPositionReferenceId,
             createPositionMode,
-          ),
+          );
+          return returnValue;
+        },
         () => -1,
       ),
       // The arrows and typed jumps move relative to that slot, wrapping around the

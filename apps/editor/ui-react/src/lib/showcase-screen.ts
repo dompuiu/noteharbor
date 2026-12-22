@@ -154,7 +154,7 @@ const SHOWCASE_CARD_SELECTOR = ".showcase-card, .showcase-ghost-add",
   // A caught value is `unknown` in strict mode; the API rejects with an Error,
   // So read its message and otherwise fall back to the caller's copy.
   errorText = function errorText(error: unknown, fallback: string): string {
-    if (error instanceof Error && error.message) {
+    if (Error.isError(error) && error.message) {
       return error.message;
     }
     return fallback;

@@ -139,12 +139,12 @@ describe("useTableFind", () => {
 
       act(() => result.current.setQuery("alpha"));
 
-      await waitFor(() =>
-        expect(result.current.matches.map((entry) => entry.id)).toStrictEqual([
-          1,
-          ALPHABET_NOTE_ID,
-        ]),
-      );
+      await waitFor(() => {
+        const returnValue = expect(
+          result.current.matches.map((entry) => entry.id),
+        ).toStrictEqual([1, ALPHABET_NOTE_ID]);
+        return returnValue;
+      });
 
       expectAlphaSearchState(result);
     });

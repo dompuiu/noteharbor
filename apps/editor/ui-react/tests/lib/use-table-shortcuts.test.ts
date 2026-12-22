@@ -115,7 +115,7 @@ const { makeCollection, makeNote } = fixturesModule,
     const input = document.createElement("input"),
       row = document.createElement("tr"),
       unrelated = document.createElement("div");
-    row.className = "table-row-link";
+    row.setAttribute("class", "table-row-link");
     row.append(input);
     document.body.append(row, unrelated);
     return { input, unrelated };
@@ -147,7 +147,7 @@ const { makeCollection, makeNote } = fixturesModule,
   createKeyboardRow = function createKeyboardRow() {
     const row = document.createElement("tr");
     row.tabIndex = 0;
-    row.className = "table-row-link";
+    row.setAttribute("class", "table-row-link");
     document.body.append(row);
     return row;
   },

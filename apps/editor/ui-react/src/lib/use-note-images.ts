@@ -177,16 +177,22 @@ const { imageSlots, pickImage, pickSlot } = noteFormModule,
     }
 
     context.setPendingImages((current) => ({ ...current, [slot.key]: file }));
-    context.setDeletedSlots((current) => ({
-      ...current,
-      [slot.key]: false,
-    }));
+    context.setDeletedSlots((current) => {
+      const returnValue = {
+        ...current,
+        [slot.key]: false,
+      };
+      return returnValue;
+    });
     clearScrapedImageAction(slot.key, context.setPendingScrapedImages);
     if (slot.variant === "thumbnail") {
-      context.setGeneratedThumbnails((current) => ({
-        ...current,
-        [slot.type]: false,
-      }));
+      context.setGeneratedThumbnails((current) => {
+        const returnValue = {
+          ...current,
+          [slot.type]: false,
+        };
+        return returnValue;
+      });
     }
     context.setActivePasteSlot(slot.key);
   },
@@ -208,10 +214,13 @@ const { imageSlots, pickImage, pickSlot } = noteFormModule,
     clearScrapedImageAction(slot.key, context.setPendingScrapedImages);
     context.setDeletedSlots((current) => ({ ...current, [slot.key]: true }));
     if (slot.variant === "thumbnail") {
-      context.setGeneratedThumbnails((current) => ({
-        ...current,
-        [slot.type]: false,
-      }));
+      context.setGeneratedThumbnails((current) => {
+        const returnValue = {
+          ...current,
+          [slot.type]: false,
+        };
+        return returnValue;
+      });
     }
   },
   undoSlotDeleteAction = function undoSlotDeleteAction(
@@ -225,10 +234,13 @@ const { imageSlots, pickImage, pickSlot } = noteFormModule,
     isChecked: boolean,
     context: ImageActionContext,
   ): void {
-    context.setGeneratedThumbnails((current) => ({
-      ...current,
-      [type]: isChecked,
-    }));
+    context.setGeneratedThumbnails((current) => {
+      const returnValue = {
+        ...current,
+        [type]: isChecked,
+      };
+      return returnValue;
+    });
   },
   loadNoteAction = function loadNoteAction(
     note: DomainTypes.Note,
@@ -289,14 +301,14 @@ const { imageSlots, pickImage, pickSlot } = noteFormModule,
         return nextPreviews;
       }, [pendingImages]);
 
-    useEffect(
-      () => () => {
+    useEffect(() => {
+      const returnValue = () => {
         for (const url of Object.values(imagePreviews)) {
           URL.revokeObjectURL(url);
         }
-      },
-      [imagePreviews],
-    );
+      };
+      return returnValue;
+    }, [imagePreviews]);
 
     // What a slot currently paints: a pending file, a scraped image, or the
     // Stored scan. An empty string means there is nothing to show (the slot is

@@ -90,7 +90,7 @@ const { catalogEntryCaption, catalogEntryIdentity, normalizeCatalogEntry } =
     submitError: unknown,
   ): string {
     let value;
-    if (submitError instanceof Error) {
+    if (Error.isError(submitError)) {
       value = submitError.message;
     } else {
       value = "";
@@ -121,12 +121,13 @@ const { catalogEntryCaption, catalogEntryIdentity, normalizeCatalogEntry } =
         }),
       ];
     }
-    return catalogNumbers.map((catalogNumber) =>
-      normalizeCatalogEntry({
+    return catalogNumbers.map((catalogNumber) => {
+      const returnValue = normalizeCatalogEntry({
         ...details,
         catalog_number: catalogNumber,
-      }),
-    );
+      });
+      return returnValue;
+    });
   },
   submitShellEntries = async function submitShellEntries({
     entries,
@@ -146,9 +147,12 @@ const { catalogEntryCaption, catalogEntryIdentity, normalizeCatalogEntry } =
     setBusy(true);
     setError("");
 
+    const add = onAdd ?? (() => {}),
+      close = onClose ?? (() => {});
+
     try {
-      await onAdd?.(entries);
-      onClose?.();
+      await add(entries);
+      close();
     } catch (submitError) {
       setError(resolveSubmitError(submitError));
       setBusy(false);

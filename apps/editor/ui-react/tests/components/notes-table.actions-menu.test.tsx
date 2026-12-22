@@ -39,15 +39,21 @@ var { makeCollection, makeNote } = fixturesModule,
       note(2, "BBBB"),
       note(THIRD_NOTE_ID, "CCCC"),
     ];
-    vi.mocked(getNotes).mockImplementation(async () => ({
-      notes: notesState.database.map((entry) => ({ ...entry })),
-    }));
-    vi.mocked(getNote).mockImplementation(async (id: number) => ({
-      note: requireElement(
-        notesState.database.find((entry) => entry.id === id),
-        `note ${id}`,
-      ),
-    }));
+    vi.mocked(getNotes).mockImplementation(async () => {
+      const returnValue = {
+        notes: notesState.database.map((entry) => ({ ...entry })),
+      };
+      return returnValue;
+    });
+    vi.mocked(getNote).mockImplementation(async (id: number) => {
+      const returnValue = {
+        note: requireElement(
+          notesState.database.find((entry) => entry.id === id),
+          `note ${id}`,
+        ),
+      };
+      return returnValue;
+    });
     vi.mocked(deleteNote).mockImplementation(async (id: number) => {
       const removed = requireElement(
         notesState.database.find((entry) => entry.id === id),
@@ -62,27 +68,36 @@ var { makeCollection, makeNote } = fixturesModule,
     vi.mocked(getTags).mockResolvedValue({ tags: [] });
   };
 
-vi.mock("../../src/lib/api", () => ({
-  default: {
-    createNote: vi.fn(),
-    deleteNote: vi.fn(),
-    getNote: vi.fn(),
-    getNotes: vi.fn(),
-    getTags: vi.fn(),
-    moveNote: vi.fn(),
-    reorderNotes: vi.fn(),
-    scrapePreview: vi.fn(),
-    updateNote: vi.fn(),
-  },
-}));
+vi.mock("../../src/lib/api", () => {
+  const returnValue = {
+    default: {
+      createNote: vi.fn(),
+      deleteNote: vi.fn(),
+      getNote: vi.fn(),
+      getNotes: vi.fn(),
+      getTags: vi.fn(),
+      moveNote: vi.fn(),
+      reorderNotes: vi.fn(),
+      scrapePreview: vi.fn(),
+      updateNote: vi.fn(),
+    },
+  };
+  return returnValue;
+});
 
-vi.mock("../../src/lib/collections", () => ({
-  default: {
-    useCollections: () => ({
-      collections: [{ id: 1, is_default: 1, name: "Test" }],
-    }),
-  },
-}));
+vi.mock("../../src/lib/collections", () => {
+  const returnValue = {
+    default: {
+      useCollections: () => {
+        const returnValue = {
+          collections: [{ id: 1, is_default: 1, name: "Test" }],
+        };
+        return returnValue;
+      },
+    },
+  };
+  return returnValue;
+});
 
 const ROW_HEIGHT = 43,
   THIRD_NOTE_ID = 3,
@@ -93,10 +108,6 @@ const ROW_HEIGHT = 43,
   REVEALED_SCROLL_LEFT = REVEAL_SCROLL_LEFT + SCROLLBAR_CLEARANCE,
   POSITION_LABELS: Record<string, string> = {
     after: "After a note...",
-    before: "Before a note...",
-    end: "End of collection",
-    keep: "Keep current position",
-    start: "Start of collection",
   },
   note = function note(
     id: number,
@@ -266,14 +277,16 @@ const ROW_HEIGHT = 43,
     });
     scroller.getBoundingClientRect = () =>
       ({ ...scrollerBox }) as unknown as DOMRect;
-    button.getBoundingClientRect = () =>
-      ({
+    button.getBoundingClientRect = () => {
+      const returnValue = {
         ...scrollerBox,
         left: 370,
         right: 400,
         width: 30,
         x: 370,
-      }) as unknown as DOMRect;
+      } as unknown as DOMRect;
+      return returnValue;
+    };
     button.scrollIntoView = vi.fn(() => {
       scroller.scrollLeft = REVEAL_SCROLL_LEFT;
     });
@@ -409,7 +422,8 @@ const ROW_HEIGHT = 43,
           const menu = await openMenu(user, "AAAA"),
             icons = within(menu)
               .getAllByRole("menuitem")
-              .map((item) => item.querySelector("svg.row-actions-menu-icon"));
+              .map((item) => item.querySelector("svg.row-actions-menu-icon")),
+            iconGlyphs = new Set(icons.map((icon) => icon?.outerHTML));
 
           expect(icons).toHaveLength(ROW_ACTION_COUNT);
 
@@ -419,9 +433,7 @@ const ROW_HEIGHT = 43,
           }
 
           // Each action gets its own glyph rather than a repeated placeholder.
-          expect(new Set(icons.map((icon) => icon?.outerHTML)).size).toBe(
-            ROW_ACTION_COUNT,
-          );
+          expect(iconGlyphs.size).toBe(ROW_ACTION_COUNT);
         }
       });
     });
@@ -866,22 +878,33 @@ const ROW_HEIGHT = 43,
   },
   notesState: { database: DomainTypes.Note[] } = { database: [] };
 
-vi.mock("../../src/lib/use-virtualizer", () => ({
-  default: ({ count }: { count: number }) => ({
-    getTotalSize: () => count * ROW_HEIGHT,
-    getVirtualItems: () =>
-      Array.from({ length: count }, (_, index) => ({
-        end: (index + 1) * ROW_HEIGHT,
-        index,
-        key: index,
-        size: ROW_HEIGHT,
-        start: index * ROW_HEIGHT,
-      })),
-    measureElement: () => {},
-    scrollToIndex: () => {},
-    scrollToOffset: () => {},
-  }),
-}));
+vi.mock("../../src/lib/use-virtualizer", () => {
+  const returnValue = {
+    default: ({ count }: { count: number }) => {
+      const returnValue = {
+        getTotalSize: () => count * ROW_HEIGHT,
+        getVirtualItems: () => {
+          const returnValue = Array.from({ length: count }, (_, index) => {
+            const returnValue = {
+              end: (index + 1) * ROW_HEIGHT,
+              index,
+              key: index,
+              size: ROW_HEIGHT,
+              start: index * ROW_HEIGHT,
+            };
+            return returnValue;
+          });
+          return returnValue;
+        },
+        measureElement: () => {},
+        scrollToIndex: () => {},
+        scrollToOffset: () => {},
+      };
+      return returnValue;
+    },
+  };
+  return returnValue;
+});
 
 class FakeResizeObserver {
   observe() {}

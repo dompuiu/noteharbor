@@ -247,13 +247,16 @@ const { findNodeById, findNodeIdPath, findParentId, showcaseNodeLabel } =
         className="showcase-move-list"
         role="radiogroup"
       >
-        {rows.map((row) => (
-          <MoveDestinationOption
-            key={row.id ?? "root"}
-            row={row}
-            selectedId={selectedId}
-          />
-        ))}
+        {rows.map((row) => {
+          const returnValue = (
+            <MoveDestinationOption
+              key={row.id ?? "root"}
+              row={row}
+              selectedId={selectedId}
+            />
+          );
+          return returnValue;
+        })}
       </div>
     );
   },

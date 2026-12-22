@@ -388,7 +388,7 @@ const MENU_ICONS: Record<string, ReactElement> = {
     ),
   },
   MenuIcon = function MenuIcon({
-    className = "row-actions-menu-icon",
+    elementClass = "row-actions-menu-icon",
     name,
   }: MenuIconProperties) {
     const glyph = MENU_ICONS[name] as ReactElement | undefined;
@@ -400,7 +400,7 @@ const MENU_ICONS: Record<string, ReactElement> = {
     return (
       <svg
         aria-hidden="true"
-        className={className}
+        className={elementClass}
         focusable="false"
         height="16"
         viewBox="0 0 24 24"
@@ -412,7 +412,7 @@ const MENU_ICONS: Record<string, ReactElement> = {
   };
 
 interface MenuIconProperties {
-  className?: string;
+  elementClass?: string;
   name: string;
 }
 

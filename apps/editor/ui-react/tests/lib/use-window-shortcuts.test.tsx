@@ -13,16 +13,17 @@ describe("useWindowShortcuts", () => {
     expect.hasAssertions();
 
     const calls: string[] = [];
-    renderHook(() =>
-      useWindowShortcuts([
+    renderHook(() => {
+      const returnValue = useWindowShortcuts([
         () => {
           calls.push("first");
         },
         () => {
           calls.push("second");
         },
-      ]),
-    );
+      ]);
+      return returnValue;
+    });
 
     press();
 
@@ -34,12 +35,14 @@ describe("useWindowShortcuts", () => {
 
     const seen: string[] = [],
       { rerender } = renderHook(
-        ({ label }) =>
-          useWindowShortcuts([
+        ({ label }) => {
+          const returnValue = useWindowShortcuts([
             () => {
               seen.push(label);
             },
-          ]),
+          ]);
+          return returnValue;
+        },
         { initialProps: { label: "before" } },
       );
 

@@ -5,12 +5,15 @@ import fixturesModule from "../support/fixtures";
 import runWithSetupModule from "../support/run-with-setup";
 import useTableNoteDeletion from "../../src/lib/use-table-note-deletion";
 
-const { api, DEFERRED_ROW_FOCUS_NOTE_ID } = vi.hoisted(() => ({
-  DEFERRED_ROW_FOCUS_NOTE_ID: 5,
-  api: {
-    deleteNote: vi.fn(),
-  },
-}));
+const { api, DEFERRED_ROW_FOCUS_NOTE_ID } = vi.hoisted(() => {
+  const returnValue = {
+    DEFERRED_ROW_FOCUS_NOTE_ID: 5,
+    api: {
+      deleteNote: vi.fn(),
+    },
+  };
+  return returnValue;
+});
 
 vi.mock("../../src/lib/api", () => ({ default: api }));
 

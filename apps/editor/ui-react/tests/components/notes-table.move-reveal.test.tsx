@@ -14,12 +14,15 @@ const {
     viewportHeight,
     COLLECTION_ID_SEGMENT_INDEX,
     FIRST_DESTINATION_NOTE_ID,
-  } = vi.hoisted(() => ({
-    COLLECTION_ID_SEGMENT_INDEX: 3,
-    FIRST_DESTINATION_NOTE_ID: 101,
-    rowHeight: 45,
-    viewportHeight: 600,
-  })),
+  } = vi.hoisted(() => {
+    const returnValue = {
+      COLLECTION_ID_SEGMENT_INDEX: 3,
+      FIRST_DESTINATION_NOTE_ID: 101,
+      rowHeight: 45,
+      viewportHeight: 600,
+    };
+    return returnValue;
+  }),
   requireElement = function requireElement<T extends Element>(
     element: T | null | undefined,
     label: string,
@@ -83,20 +86,23 @@ vi.mock("../../src/lib/use-virtualizer", async () => {
   };
 });
 
-vi.mock("../../src/lib/api", () => ({
-  default: {
-    createNote: vi.fn(),
-    deleteNote: vi.fn(),
-    getNote: vi.fn(),
-    getNotes: vi.fn(),
-    getTags: vi.fn(),
-    moveNote: vi.fn(),
-    moveNotes: vi.fn(),
-    reorderNotes: vi.fn(),
-    scrapePreview: vi.fn(),
-    updateNote: vi.fn(),
-  },
-}));
+vi.mock("../../src/lib/api", () => {
+  const returnValue = {
+    default: {
+      createNote: vi.fn(),
+      deleteNote: vi.fn(),
+      getNote: vi.fn(),
+      getNotes: vi.fn(),
+      getTags: vi.fn(),
+      moveNote: vi.fn(),
+      moveNotes: vi.fn(),
+      reorderNotes: vi.fn(),
+      scrapePreview: vi.fn(),
+      updateNote: vi.fn(),
+    },
+  };
+  return returnValue;
+});
 
 {
   const { makeCollection, makeNote } = fixturesModule,
@@ -156,11 +162,14 @@ vi.mock("../../src/lib/api", () => ({
           );
           notesByCollection[to] = [
             ...notesByCollection[to],
-            ...moving.map((note, index) => ({
-              ...note,
-              collection_id: to,
-              display_order: notesByCollection[to].length + index + 1,
-            })),
+            ...moving.map((note, index) => {
+              const returnValue = {
+                ...note,
+                collection_id: to,
+                display_order: notesByCollection[to].length + index + 1,
+              };
+              return returnValue;
+            }),
           ];
 
           return { notes: moving };

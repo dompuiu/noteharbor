@@ -48,7 +48,7 @@ const { ColumnMenuBody } = columnPickerModule,
     return (
       <AnchoredPopover
         align="end"
-        className="table-columns-menu table-overflow-menu"
+        panelClass="table-columns-menu table-overflow-menu"
         initialFocus={(panel) =>
           panel.querySelector("button, input:not(:disabled)") ?? undefined
         }
@@ -73,29 +73,32 @@ const { ColumnMenuBody } = columnPickerModule,
           );
         }}
       >
-        {({ close }) => (
-          <>
-            {Boolean(canResetView) && (
-              <button
-                className="table-overflow-reset"
-                onClick={() => {
-                  onResetView?.();
-                  close();
-                }}
-                title={resetTitle}
-                type="button"
-              >
-                Reset view
-              </button>
-            )}
-            <ColumnMenuBody
-              columns={columns}
-              disabledColumnKey={disabledColumnKey}
-              onToggle={onToggleColumn}
-              visibleColumnKeys={visibleColumnKeys}
-            />
-          </>
-        )}
+        {({ close }) => {
+          const returnValue = (
+            <>
+              {Boolean(canResetView) && (
+                <button
+                  className="table-overflow-reset"
+                  onClick={() => {
+                    onResetView?.();
+                    close();
+                  }}
+                  title={resetTitle}
+                  type="button"
+                >
+                  Reset view
+                </button>
+              )}
+              <ColumnMenuBody
+                columns={columns}
+                disabledColumnKey={disabledColumnKey}
+                onToggle={onToggleColumn}
+                visibleColumnKeys={visibleColumnKeys}
+              />
+            </>
+          );
+          return returnValue;
+        }}
       </AnchoredPopover>
     );
   };

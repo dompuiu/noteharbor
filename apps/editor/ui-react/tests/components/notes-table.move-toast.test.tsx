@@ -80,31 +80,40 @@ vi.mock("../../src/components/note-row", async (importOriginal) => {
   };
 });
 
-vi.mock("../../src/lib/api", () => ({
-  default: {
-    createNote: vi.fn(),
-    deleteNote: vi.fn(),
-    getNote: vi.fn(),
-    getNotes: vi.fn(),
-    getTags: vi.fn(),
-    moveNote: vi.fn(),
-    reorderNotes: vi.fn(),
-    scrapePreview: vi.fn(),
-    scrapeTimeoutMessage: vi.fn(),
-    updateNote: vi.fn(),
-  },
-}));
+vi.mock("../../src/lib/api", () => {
+  const returnValue = {
+    default: {
+      createNote: vi.fn(),
+      deleteNote: vi.fn(),
+      getNote: vi.fn(),
+      getNotes: vi.fn(),
+      getTags: vi.fn(),
+      moveNote: vi.fn(),
+      reorderNotes: vi.fn(),
+      scrapePreview: vi.fn(),
+      scrapeTimeoutMessage: vi.fn(),
+      updateNote: vi.fn(),
+    },
+  };
+  return returnValue;
+});
 
-vi.mock("../../src/lib/collections", () => ({
-  default: {
-    useCollections: () => ({
-      collections: [
-        { id: 1, is_default: 1, name: "Test" },
-        { id: 2, is_default: 0, name: "Other" },
-      ],
-    }),
-  },
-}));
+vi.mock("../../src/lib/collections", () => {
+  const returnValue = {
+    default: {
+      useCollections: () => {
+        const returnValue = {
+          collections: [
+            { id: 1, is_default: 1, name: "Test" },
+            { id: 2, is_default: 0, name: "Other" },
+          ],
+        };
+        return returnValue;
+      },
+    },
+  };
+  return returnValue;
+});
 
 const DEFAULT_SCROLLER_HEIGHT = 600,
   MOVE_TOAST_DURATION_MS = 4000,
@@ -203,24 +212,36 @@ const DEFAULT_SCROLLER_HEIGHT = 600,
     }
   },
   mockNotesApi = function mockNotesApi(): void {
-    vi.mocked(getNotes).mockImplementation(async () => ({
-      notes: notesState.database,
-    }));
-    vi.mocked(getNote).mockImplementation(async (id) => ({
-      note: noteById(id),
-    }));
+    vi.mocked(getNotes).mockImplementation(async () => {
+      const returnValue = {
+        notes: notesState.database,
+      };
+      return returnValue;
+    });
+    vi.mocked(getNote).mockImplementation(async (id) => {
+      const returnValue = {
+        note: noteById(id),
+      };
+      return returnValue;
+    });
     vi.mocked(getTags).mockResolvedValue({ tags: [] });
-    vi.mocked(updateNote).mockImplementation(async (id, payload) => ({
-      note: {
-        ...noteById(id),
-        ...payload,
-        tags: payload.tags.map((name) => makeTag({ name })),
-      },
-    }));
+    vi.mocked(updateNote).mockImplementation(async (id, payload) => {
+      const returnValue = {
+        note: {
+          ...noteById(id),
+          ...payload,
+          tags: payload.tags.map((name) => makeTag({ name })),
+        },
+      };
+      return returnValue;
+    });
     vi.mocked(moveNote).mockImplementation(
-      async ({ id, targetCollectionId }) => ({
-        note: { ...noteById(id), collection_id: targetCollectionId },
-      }),
+      async ({ id, targetCollectionId }) => {
+        const returnValue = {
+          note: { ...noteById(id), collection_id: targetCollectionId },
+        };
+        return returnValue;
+      },
     );
   },
   openNoteMoveEditor = async function openNoteMoveEditor(

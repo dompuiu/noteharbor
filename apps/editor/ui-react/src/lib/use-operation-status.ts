@@ -25,14 +25,16 @@ const { getOperationStatus } = apiModule,
       let isActive = true,
         value;
       const loadStatus = async function loadStatus() {
+        let payload;
         try {
-          const payload = await getOperationStatus();
-
-          if (isActive) {
-            setOperationStatus(payload);
-          }
+          payload = await getOperationStatus();
         } catch {
           // Keep the last known status; the next poll tries again.
+          return;
+        }
+
+        if (isActive) {
+          setOperationStatus(payload);
         }
       };
 

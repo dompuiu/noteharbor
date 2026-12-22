@@ -378,7 +378,16 @@ const { CATALOG_ROUTES, NEW_COLLECTION_ID, SHOWCASE_ROUTES } = routesModule,
       ),
       // The pin is the first stop, in the head above every group.
       pinIndex = 0,
-      newCollectionTo = CATALOG_ROUTES.collectionEdit(NEW_COLLECTION_ID);
+      draftCollectionPath = CATALOG_ROUTES.collectionEdit(NEW_COLLECTION_ID),
+      openCreatedShowcase = function openCreatedShowcase(
+        created: Awaited<ReturnType<typeof createShowcase>>,
+      ): void {
+        const createdId = created.id as number | undefined;
+
+        if (createdId != undefined) {
+          void navigate(SHOWCASE_ROUTES.showcase(createdId));
+        }
+      };
 
     useSidebarCursorEffects({
       cursorIndex,
@@ -395,15 +404,10 @@ const { CATALOG_ROUTES, NEW_COLLECTION_ID, SHOWCASE_ROUTES } = routesModule,
           // A showcase is a live document: create the row, then open its one
           // Editable view. There is no draft route to save.
           try {
-            const created = await createShowcase(),
-              createdId = created.id as number | undefined;
-
-            if (createdId != undefined) {
-              void navigate(SHOWCASE_ROUTES.showcase(createdId));
-            }
+            openCreatedShowcase(await createShowcase());
           } catch (error) {
             toast(
-              (error instanceof Error && error.message) ||
+              (Error.isError(error) && error.message) ||
                 "Could not create the showcase.",
               "danger",
             );
@@ -414,7 +418,7 @@ const { CATALOG_ROUTES, NEW_COLLECTION_ID, SHOWCASE_ROUTES } = routesModule,
           // Edit canvas. Nothing POSTs until Save; Cancel or leaving the route
           // Discards the draft.
           beginPendingCollection();
-          void navigate(newCollectionTo, { state: { justCreated: true } });
+          void navigate(draftCollectionPath, { state: { justCreated: true } });
         },
         runNewAction = function runNewAction(
           actionKind: SidebarItem["actionKind"],
@@ -451,7 +455,7 @@ const { CATALOG_ROUTES, NEW_COLLECTION_ID, SHOWCASE_ROUTES } = routesModule,
         // Leaving a collection draft route drops its staged row. Showcases have no
         // Draft route any more: a new one is a real server row from the start.
         discardPendingFor = function discardPendingFor(nextPath: string) {
-          if (nextPath !== newCollectionTo && discardPendingCollection()) {
+          if (nextPath !== draftCollectionPath && discardPendingCollection()) {
             toast(COLLECTION_DRAFT_DISCARDED, "info");
           }
         },

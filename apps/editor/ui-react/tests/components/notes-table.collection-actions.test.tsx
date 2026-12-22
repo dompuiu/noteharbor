@@ -8,13 +8,16 @@ import fixturesModule from "../support/fixtures";
 import runWithSetupModule from "../support/run-with-setup";
 import userEvent from "@testing-library/user-event";
 
-vi.mock("../../src/lib/api", () => ({
-  default: {
-    deleteNote: vi.fn(),
-    getNotes: vi.fn(),
-    reorderNotes: vi.fn(),
-  },
-}));
+vi.mock("../../src/lib/api", () => {
+  const returnValue = {
+    default: {
+      deleteNote: vi.fn(),
+      getNotes: vi.fn(),
+      reorderNotes: vi.fn(),
+    },
+  };
+  return returnValue;
+});
 
 const { makeCollection, makeNote } = fixturesModule,
   { getNotes } = apiModule,
@@ -133,12 +136,12 @@ const { makeCollection, makeNote } = fixturesModule,
     user: ReturnType<typeof userEvent.setup>,
   ): Promise<{ finish: () => void }> {
     let finishRename: (() => void) | undefined;
-    const onRenameCollection = vi.fn(
-      (_name: string) =>
-        new Promise<void>((resolve) => {
-          finishRename = resolve;
-        }),
-    );
+    const onRenameCollection = vi.fn((_name: string) => {
+      const returnValue = new Promise<void>((resolve) => {
+        finishRename = resolve;
+      });
+      return returnValue;
+    });
 
     renderTable({ onRenameCollection });
     await clickRenameCollection(user);
@@ -253,31 +256,43 @@ const { makeCollection, makeNote } = fixturesModule,
             </MemoryRouter>,
           );
 
-          await waitFor(() =>
-            expect(
+          await waitFor(() => {
+            const returnValue = expect(
               screen.queryByRole("textbox", { name: "Collection name" }),
-            ).not.toBeInTheDocument(),
-          );
+            ).not.toBeInTheDocument();
+            return returnValue;
+          });
         });
       });
     };
 
-vi.mock("../../src/lib/use-virtualizer", () => ({
-  default: ({ count }: { count: number }) => ({
-    getTotalSize: () => count * ROW_HEIGHT,
-    getVirtualItems: () =>
-      Array.from({ length: count }, (_, index) => ({
-        end: (index + 1) * ROW_HEIGHT,
-        index,
-        key: index,
-        size: ROW_HEIGHT,
-        start: index * ROW_HEIGHT,
-      })),
-    measureElement: () => {},
-    scrollToIndex: () => {},
-    scrollToOffset: () => {},
-  }),
-}));
+vi.mock("../../src/lib/use-virtualizer", () => {
+  const returnValue = {
+    default: ({ count }: { count: number }) => {
+      const returnValue = {
+        getTotalSize: () => count * ROW_HEIGHT,
+        getVirtualItems: () => {
+          const returnValue = Array.from({ length: count }, (_, index) => {
+            const returnValue = {
+              end: (index + 1) * ROW_HEIGHT,
+              index,
+              key: index,
+              size: ROW_HEIGHT,
+              start: index * ROW_HEIGHT,
+            };
+            return returnValue;
+          });
+          return returnValue;
+        },
+        measureElement: () => {},
+        scrollToIndex: () => {},
+        scrollToOffset: () => {},
+      };
+      return returnValue;
+    },
+  };
+  return returnValue;
+});
 
 class FakeResizeObserver {
   observe() {}
@@ -301,11 +316,12 @@ describe("collection actions in the table header", () => {
         await waitFor(() =>
           expect(onRenameCollection).toHaveBeenCalledWith("Renamed"),
         );
-        await waitFor(() =>
-          expect(
+        await waitFor(() => {
+          const returnValue = expect(
             screen.queryByRole("textbox", { name: "Collection name" }),
-          ).not.toBeInTheDocument(),
-        );
+          ).not.toBeInTheDocument();
+          return returnValue;
+        });
 
         expect(document.activeElement).toBe(
           screen.getByRole("button", { name: "Rename collection: Test" }),
@@ -359,11 +375,12 @@ describe("collection actions in the table header", () => {
           screen.queryByRole("textbox", { name: "Collection name" }),
         ).not.toBeInTheDocument();
 
-        await waitFor(() =>
-          expect(
+        await waitFor(() => {
+          const returnValue = expect(
             screen.getByRole("button", { name: "Rename collection: Test" }),
-          ).toHaveFocus(),
-        );
+          ).toHaveFocus();
+          return returnValue;
+        });
       });
     });
 
@@ -422,11 +439,12 @@ describe("collection actions in the table header", () => {
         ).toBeInTheDocument();
 
         finish();
-        await waitFor(() =>
-          expect(
+        await waitFor(() => {
+          const returnValue = expect(
             screen.queryByRole("textbox", { name: "Collection name" }),
-          ).not.toBeInTheDocument(),
-        );
+          ).not.toBeInTheDocument();
+          return returnValue;
+        });
       });
     });
 

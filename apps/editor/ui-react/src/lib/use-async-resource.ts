@@ -79,25 +79,26 @@ const { errorDetail } = errorsModule,
   ): () => void {
     let isActive = true;
 
-    const watchRequest = async function watchRequest(): Promise<void> {
-      try {
-        const next = await request;
-
+    const applyData = function applyData(next: T): void {
         if (isActive) {
           state.setData(next);
         }
-      } catch (error_) {
-        if (!isActive) {
-          return;
-        }
+      },
+      watchRequest = async function watchRequest(): Promise<void> {
+        try {
+          applyData(await request);
+        } catch (error_) {
+          if (!isActive) {
+            return;
+          }
 
-        handleResourceFailure(error_, runtime, state);
-      } finally {
-        if (isActive) {
-          state.setLoading(false);
+          handleResourceFailure(error_, runtime, state);
+        } finally {
+          if (isActive) {
+            state.setLoading(false);
+          }
         }
-      }
-    };
+      };
 
     void watchRequest();
 

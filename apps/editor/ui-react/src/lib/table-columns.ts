@@ -480,30 +480,33 @@ const addThousandsSeparators = function addThousandsSeparators(
     key: K,
     label: string,
     overrides: Omit<Partial<DomainTypes.TableColumn>, "key"> = {},
-  ): DomainTypes.TableColumn & { key: K } => ({
-    align: "left",
-    filterable: true,
-    hideable: true,
-    isTags: false,
-    key,
-    kind: "data",
-    label,
-    matchMode: "includes",
-    multiple: false,
-    normalize: undefined,
-    slideshowFilter: true,
-    // Optional `(note) => number | undefined`: the ordering value, when the printed
-    // Text is not the sort the collector means (see parseNoteDate).
-    sortValue: undefined,
-    sortable: true,
-    sticky: false,
-    // For data columns `width` is a preferred share of the viewport rather than a
-    // Pixel width: the shares are close to the space each field needs, so the
-    // Table stretches evenly instead of one short-code column swallowing the
-    // Slack. The whole row still fills the viewport at every width.
-    width: undefined,
-    ...overrides,
-  }),
+  ): DomainTypes.TableColumn & { key: K } => {
+    const returnValue: DomainTypes.TableColumn & { key: K } = {
+      align: "left",
+      filterable: true,
+      hideable: true,
+      isTags: false,
+      key,
+      kind: "data",
+      label,
+      matchMode: "includes",
+      multiple: false,
+      normalize: undefined,
+      slideshowFilter: true,
+      // Optional `(note) => number | undefined`: the ordering value, when the printed
+      // Text is not the sort the collector means (see parseNoteDate).
+      sortValue: undefined,
+      sortable: true,
+      sticky: false,
+      // For data columns `width` is a preferred share of the viewport rather than a
+      // Pixel width: the shares are close to the space each field needs, so the
+      // Table stretches evenly instead of one short-code column swallowing the
+      // Slack. The whole row still fills the viewport at every width.
+      width: undefined,
+      ...overrides,
+    };
+    return returnValue;
+  },
   tableColumns = [
     {
       align: "center",

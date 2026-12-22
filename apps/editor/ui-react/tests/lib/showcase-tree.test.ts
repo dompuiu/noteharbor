@@ -193,10 +193,13 @@ describe("updateNodeTree", () => {
     expect.hasAssertions();
 
     const before = tree(),
-      after = updateNodeTree(before, SEEN_NOTE_ID, (node) => ({
-        ...node,
-        name: "updated",
-      }));
+      after = updateNodeTree(before, SEEN_NOTE_ID, (node) => {
+        const returnValue = {
+          ...node,
+          name: "updated",
+        };
+        return returnValue;
+      });
 
     expect(requireNode(after, SEEN_NOTE_ID).name).toBe("updated");
     expect(findNodeById(after, NOTE_ID)).toBe(before[0].children.at(1));

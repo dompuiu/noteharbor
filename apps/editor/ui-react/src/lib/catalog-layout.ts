@@ -102,32 +102,34 @@ const SHOWCASE_CATALOG_LAYOUT_STORAGE_KEY = "noteharbor.showcaseCatalogLayout",
 
       let isCancelled = false;
       {
-        const hydrateCatalogLayout =
-          async function hydrateCatalogLayout(): Promise<void> {
-            try {
-              const value = await bridge.getShowcaseCatalogLayout();
-              if (isCancelled || value == undefined) {
-                return;
-              }
-              // A change made before hydration finished wins over the stored value.
-              {
-                const normalized = normalizeCatalogLayout(value);
-                if (
-                  catalogLayoutReference.current ===
-                    initialCatalogLayoutReference.current &&
-                  normalized !== catalogLayoutReference.current
-                ) {
-                  setCatalogLayout(normalized);
+        const applyHydratedLayout = function applyHydratedLayout(
+            value: string | undefined,
+          ): void {
+            if (isCancelled || value == undefined) {
+              return;
+            }
+            // A change made before hydration finished wins over the stored value.
+            const normalized = normalizeCatalogLayout(value);
+            if (
+              catalogLayoutReference.current ===
+                initialCatalogLayoutReference.current &&
+              normalized !== catalogLayoutReference.current
+            ) {
+              setCatalogLayout(normalized);
+            }
+          },
+          hydrateCatalogLayout =
+            async function hydrateCatalogLayout(): Promise<void> {
+              try {
+                applyHydratedLayout(await bridge.getShowcaseCatalogLayout());
+              } catch {
+                // A missing bridge or failed read leaves the local layout in place.
+              } finally {
+                if (!isCancelled) {
+                  desktopReadyReference.current = true;
                 }
               }
-            } catch {
-              // A missing bridge or failed read leaves the local layout in place.
-            } finally {
-              if (!isCancelled) {
-                desktopReadyReference.current = true;
-              }
-            }
-          };
+            };
         void hydrateCatalogLayout();
       }
 

@@ -282,7 +282,7 @@ const { CATALOG_ROUTES, DEFAULT_DESTINATION } = routesModule,
     setSaving,
     trimmedName,
   }: SaveCollectionNowOptions): Promise<void> {
-    try {
+    const persist = async function persist(): Promise<void> {
       if (isNew) {
         await createSavedCollection({
           createCollection,
@@ -301,6 +301,10 @@ const { CATALOG_ROUTES, DEFAULT_DESTINATION } = routesModule,
         renameCollection,
         trimmedName,
       });
+    };
+
+    try {
+      await persist();
     } catch (error: unknown) {
       setSaveError(errorMessage(error) || "Could not save the collection.");
     }

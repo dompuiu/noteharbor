@@ -86,12 +86,13 @@ const getDesktopTableStateBridge = function getDesktopTableStateBridge():
     visibleColumnKeys: readonly string[],
   ): string | undefined {
     const visibleDataKeys = columns
-      .filter(
-        (column) =>
+      .filter((column) => {
+        const returnValue =
           column.hideable &&
           column.kind === "data" &&
-          visibleColumnKeys.includes(column.key),
-      )
+          visibleColumnKeys.includes(column.key);
+        return returnValue;
+      })
       .map((column) => column.key);
 
     if (visibleDataKeys.length === 1) {
@@ -101,6 +102,18 @@ const getDesktopTableStateBridge = function getDesktopTableStateBridge():
   },
   // Reads a stored table record without interpreting it. The caller owns the
   // Record's shape (sort + columns, or columns alone).
+  readRawStoredTableState = function readRawStoredTableState(
+    storageKey: string,
+  ): string | undefined {
+    let rawValue: ReturnType<typeof localStorage.getItem>;
+    try {
+      rawValue = localStorage.getItem(storageKey);
+    } catch {
+      localStorage.removeItem(storageKey);
+      return undefined;
+    }
+    return rawValue ?? undefined;
+  },
   readStoredTableState = function readStoredTableState(
     storageKey: string,
   ): DomainTypes.StoredTableState | undefined {
@@ -108,13 +121,13 @@ const getDesktopTableStateBridge = function getDesktopTableStateBridge():
       return undefined;
     }
 
+    const rawValue = readRawStoredTableState(storageKey);
+
+    if (!rawValue) {
+      return undefined;
+    }
+
     try {
-      const rawValue = localStorage.getItem(storageKey);
-
-      if (!rawValue) {
-        return undefined;
-      }
-
       return parseStoredTableState(rawValue);
     } catch {
       localStorage.removeItem(storageKey);
@@ -140,17 +153,18 @@ const getDesktopTableStateBridge = function getDesktopTableStateBridge():
       return undefined;
     }
 
+    let states: unknown;
     try {
-      const states: unknown = await bridge.getTableStates();
-
-      if (!states || typeof states !== "object" || Array.isArray(states)) {
-        return undefined;
-      }
-
-      return states as Record<string, DesktopTypes.TableStateRecord>;
+      states = await bridge.getTableStates();
     } catch {
       return undefined;
     }
+
+    if (!states || typeof states !== "object" || Array.isArray(states)) {
+      return undefined;
+    }
+
+    return states as Record<string, DesktopTypes.TableStateRecord>;
   },
   writeDesktopTableState = function writeDesktopTableState(
     key: string,

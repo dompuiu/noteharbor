@@ -126,12 +126,12 @@ const { DEFAULT_DESTINATION, NEW_COLLECTION_ID } = routesModule,
             collectionsError={collectionsError}
             loadingCollections={loadingCollections}
             isNewCollection
-            newCollectionName={editing.nameDraft}
+            draftCollectionName={editing.nameDraft}
             onNewCollectionNameChange={editing.changeNewCollectionName}
             onSaveNewCollection={editing.handleSave}
             onCancelNewCollection={editing.handleCancel}
             savingNewCollection={editing.saving}
-            newCollectionError={editing.nameError || editing.saveError}
+            draftCollectionError={editing.nameError || editing.saveError}
             onNoteCountChange={setCollectionNoteCount}
           />
         </section>

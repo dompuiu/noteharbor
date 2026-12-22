@@ -100,17 +100,17 @@ const { firstAvailableNoteImage } = showcaseImagesModule,
     isSelected: boolean,
     isInShowcase: boolean,
   ): string {
-    let className = "";
+    let elementClass = "";
     if (isCurrent) {
-      className += " showcase-tray-card--current";
+      elementClass += " showcase-tray-card--current";
     }
     if (isSelected) {
-      className += " is-selected";
+      elementClass += " is-selected";
     }
     if (isInShowcase) {
-      className += " is-in-showcase";
+      elementClass += " is-in-showcase";
     }
-    return className;
+    return elementClass;
   },
   photoButtonClassName = function photoButtonClassName(
     isCurrent: boolean,
@@ -168,11 +168,14 @@ const { firstAvailableNoteImage } = showcaseImagesModule,
         <span className="showcase-tray-grade">{gradeLabel(note)}</span>
         {tags.length > 0 && (
           <span className="showcase-tray-tags">
-            {tags.map((tag) => (
-              <span className="showcase-tray-tag" key={tag}>
-                {tag}
-              </span>
-            ))}
+            {tags.map((tag) => {
+              const returnValue = (
+                <span className="showcase-tray-tag" key={tag}>
+                  {tag}
+                </span>
+              );
+              return returnValue;
+            })}
           </span>
         )}
         <span className="showcase-tray-select-foot">

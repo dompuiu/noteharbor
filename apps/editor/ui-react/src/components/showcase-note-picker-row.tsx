@@ -48,14 +48,14 @@ const { firstAvailableNoteImage, pickNoteImage } = showcaseImagesModule,
     isCatalogFinder: boolean,
     isAdded: boolean,
   ): string {
-    let className = "showcase-note-row";
+    let elementClass = "showcase-note-row";
     if (isCatalogFinder) {
-      className += " showcase-note-row--catalog";
+      elementClass += " showcase-note-row--catalog";
     }
     if (isAdded) {
-      className += " showcase-note-row--added";
+      elementClass += " showcase-note-row--added";
     }
-    return className;
+    return elementClass;
   },
   rowTitleFor = function rowTitleFor(isAdded: boolean): string | undefined {
     if (isAdded) {
@@ -83,13 +83,13 @@ const { firstAvailableNoteImage, pickNoteImage } = showcaseImagesModule,
     if (!previewPath) {
       return undefined;
     }
-    let className = "showcase-thumb-preview";
+    let elementClass = "showcase-thumb-preview";
     if (previewVisible) {
-      className += " is-visible";
+      elementClass += " is-visible";
     }
     return (
       <span
-        className={className}
+        className={elementClass}
         style={
           {
             "--showcase-thumb-preview-offset": `${previewOffsetY}px`,

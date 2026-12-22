@@ -21,7 +21,7 @@ interface SidebarRowProperties {
 
 type SidebarRowShapeProperties = Omit<SidebarRowProperties, "pathname"> & {
   active: boolean;
-  className: string;
+  elementClass: string;
 };
 
 // The link classes for one row: the active route, the keyboard cursor, the
@@ -84,7 +84,7 @@ const { ItemIcon, RailMark } = sidebarIconModule,
   },
   /* A create action: a button, never a destination. */
   SidebarActionRow = function SidebarActionRow({
-    className,
+    elementClass,
     controller,
     item,
     stopIndex,
@@ -92,7 +92,7 @@ const { ItemIcon, RailMark } = sidebarIconModule,
     return (
       <button
         aria-label={item.label}
-        className={className}
+        className={elementClass}
         data-sidebar-index={stopIndex}
         onClick={() => controller.handleActionClick(item)}
         ref={registerLink(controller, stopIndex)}
@@ -108,7 +108,7 @@ const { ItemIcon, RailMark } = sidebarIconModule,
 keyboard cursor and the 24px Move up/down pair beside the link. */
   SidebarReorderableRow = function SidebarReorderableRow({
     active,
-    className,
+    elementClass,
     controller,
     item,
     stopIndex,
@@ -172,7 +172,7 @@ keyboard cursor and the 24px Move up/down pair beside the link. */
         <Link
           aria-current={resolvedAriaCurrent}
           aria-label={item.label}
-          className={className}
+          className={elementClass}
           data-sidebar-index={stopIndex}
           draggable={false}
           onClick={() => handleLinkClick(item.to ?? "")}
@@ -183,8 +183,11 @@ keyboard cursor and the 24px Move up/down pair beside the link. */
           {/* The grip shares the item icon's own 22px slot and appears on row
             hover or focus, so the row never shifts and every icon keeps one
             column. */}
-          <ItemIcon className="sidebar-ic sidebar-ic--item" icon={item.icon} />
-          <ItemIcon className="sidebar-ic sidebar-ic--grip" icon="reorder" />
+          <ItemIcon
+            elementClass="sidebar-ic sidebar-ic--item"
+            icon={item.icon}
+          />
+          <ItemIcon elementClass="sidebar-ic sidebar-ic--grip" icon="reorder" />
           <span className="sidebar-link-label">{item.label}</span>
           <RailMark item={item} />
         </Link>
@@ -217,7 +220,7 @@ keyboard cursor and the 24px Move up/down pair beside the link. */
 shift for reordering. */
   SidebarPlainLinkRow = function SidebarPlainLinkRow({
     active,
-    className,
+    elementClass,
     controller,
     item,
     stopIndex,
@@ -227,7 +230,7 @@ shift for reordering. */
       <Link
         aria-current={resolvedAriaCurrent}
         aria-label={item.ariaLabel ?? item.label}
-        className={className}
+        className={elementClass}
         data-sidebar-index={stopIndex}
         draggable={false}
         onClick={() => controller.handleLinkClick(item.to ?? "")}
@@ -254,7 +257,7 @@ shift for reordering. */
     stopIndex,
   }: SidebarRowProperties) {
     const active = item.type !== "action" && isItemActive(item, pathname),
-      className = linkClass(item, active, {
+      elementClass = linkClass(item, active, {
         cursorIndex: controller.cursorIndex,
         stopIndex,
       });
@@ -263,7 +266,7 @@ shift for reordering. */
       return (
         <SidebarActionRow
           active={active}
-          className={className}
+          elementClass={elementClass}
           controller={controller}
           item={item}
           stopIndex={stopIndex}
@@ -275,7 +278,7 @@ shift for reordering. */
       return (
         <SidebarReorderableRow
           active={active}
-          className={className}
+          elementClass={elementClass}
           controller={controller}
           item={item}
           stopIndex={stopIndex}
@@ -286,7 +289,7 @@ shift for reordering. */
     return (
       <SidebarPlainLinkRow
         active={active}
-        className={className}
+        elementClass={elementClass}
         controller={controller}
         item={item}
         stopIndex={stopIndex}

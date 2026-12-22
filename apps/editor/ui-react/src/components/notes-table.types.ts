@@ -14,12 +14,12 @@ export default interface NotesTableProperties {
   loadingCollections: boolean;
   onNoteCountChange?: (collectionId: number, count: number) => void;
   isNewCollection?: boolean;
-  newCollectionName?: string;
+  draftCollectionName?: string;
   onNewCollectionNameChange?: (name: string) => void;
   onSaveNewCollection?: () => void | Promise<void>;
   onCancelNewCollection?: () => void;
   savingNewCollection?: boolean;
-  newCollectionError?: string;
+  draftCollectionError?: string;
   onRenameCollection?: (name: string) => void | Promise<void>;
   onDeleteCollection?: () => void | Promise<void>;
   isCollectionEditing?: boolean;

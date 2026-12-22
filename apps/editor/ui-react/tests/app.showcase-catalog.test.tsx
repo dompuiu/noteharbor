@@ -49,67 +49,85 @@ var {
 // The catalog checklist tests drive the real shell (sidebar + routes) with the
 // Web API mocked. The other screens are stubbed so the assertions land on the
 // Showcase canvas, the ownership menu, the finder, and Slideshow.
-vi.mock("../src/lib/api", () => ({
-  default: {
-    createCatalogEntry: vi.fn(),
-    createCategory: vi.fn(),
-    createCollection: vi.fn(),
-    createShowcase: vi.fn(),
-    createShowcaseNode: vi.fn(),
-    deleteCategory: vi.fn(),
-    deleteCollection: vi.fn(),
-    deleteNode: vi.fn(),
-    deleteShowcase: vi.fn(),
-    getAllNotes: vi.fn(),
-    getCategories: vi.fn(),
-    getCollections: vi.fn(),
-    getHealth: vi.fn(),
-    getShowcaseTree: vi.fn(),
-    getShowcases: vi.fn(),
-    renameCategory: vi.fn(),
-    renameCollection: vi.fn(),
-    renameShowcase: vi.fn(),
-    reorderCollections: vi.fn(),
-    reorderNodes: vi.fn(),
-    reorderShowcases: vi.fn(),
-    replaceCatalogEntryWithNote: vi.fn(),
-    updateCatalogEntry: vi.fn(),
-    updateNode: vi.fn(),
-    updateNote: vi.fn(),
-  },
-}));
+vi.mock("../src/lib/api", () => {
+  const returnValue = {
+    default: {
+      createCatalogEntry: vi.fn(),
+      createCategory: vi.fn(),
+      createCollection: vi.fn(),
+      createShowcase: vi.fn(),
+      createShowcaseNode: vi.fn(),
+      deleteCategory: vi.fn(),
+      deleteCollection: vi.fn(),
+      deleteNode: vi.fn(),
+      deleteShowcase: vi.fn(),
+      getAllNotes: vi.fn(),
+      getCategories: vi.fn(),
+      getCollections: vi.fn(),
+      getHealth: vi.fn(),
+      getShowcaseTree: vi.fn(),
+      getShowcases: vi.fn(),
+      renameCategory: vi.fn(),
+      renameCollection: vi.fn(),
+      renameShowcase: vi.fn(),
+      reorderCollections: vi.fn(),
+      reorderNodes: vi.fn(),
+      reorderShowcases: vi.fn(),
+      replaceCatalogEntryWithNote: vi.fn(),
+      updateCatalogEntry: vi.fn(),
+      updateNode: vi.fn(),
+      updateNote: vi.fn(),
+    },
+  };
+  return returnValue;
+});
 
-vi.mock("../src/components/notes-table", () => ({
-  default: () => <div>Banknotes screen</div>,
-}));
+vi.mock("../src/components/notes-table", () => {
+  const returnValue = {
+    default: () => <div>Banknotes screen</div>,
+  };
+  return returnValue;
+});
 
-vi.mock("../src/components/collection-screen", () => ({
-  default: () => <div>Collection screen</div>,
-}));
+vi.mock("../src/components/collection-screen", () => {
+  const returnValue = {
+    default: () => <div>Collection screen</div>,
+  };
+  return returnValue;
+});
 
-vi.mock("../src/components/import-screen", () => ({
-  default: () => <div>Import and export screen</div>,
-}));
+vi.mock("../src/components/import-screen", () => {
+  const returnValue = {
+    default: () => <div>Import and export screen</div>,
+  };
+  return returnValue;
+});
 
-vi.mock("../src/components/note-edit-form", () => ({
-  default: ({
-    noteId,
-    selectedCollectionId,
-    showCounter,
-  }: {
-    noteId: number;
-    selectedCollectionId: number | undefined;
-    showCounter: boolean;
-  }) => (
-    <div
-      data-collection-id={selectedCollectionId}
-      data-note-id={noteId}
-      data-show-counter={showCounter}
-    >
-      Note editor screen
-    </div>
-  ),
-}));
+vi.mock("../src/components/note-edit-form", () => {
+  const returnValue = {
+    default: ({
+      noteId,
+      selectedCollectionId,
+      showCounter,
+    }: {
+      noteId: number;
+      selectedCollectionId: number | undefined;
+      showCounter: boolean;
+    }) => {
+      const returnValue = (
+        <div
+          data-collection-id={selectedCollectionId}
+          data-note-id={noteId}
+          data-show-counter={showCounter}
+        >
+          Note editor screen
+        </div>
+      );
+      return returnValue;
+    },
+  };
+  return returnValue;
+});
 
 const requireElement = function requireElement<E extends Element>(
     element: E | null | undefined,
@@ -178,7 +196,7 @@ const requireElement = function requireElement<E extends Element>(
       categoryNode([
         // Two owned note leaves, one seen reference, and one planned shell: the
         // Three card states the checklist paints.
-        noteNode(OWNED_NOTE_NODE_ID, OWNED_NOTE, 1),
+        noteNode(OWNED_NOTE_NODE_ID, OWNED_NOTE),
         noteNode(SECOND_NOTE_NODE_ID, SECOND_OWNED_ENTRY_NOTE, 2),
         noteNode(THIRD_CHILD_NODE_ID, SEEN_NOTE, THIRD_POSITION),
         entryNode(
@@ -232,18 +250,22 @@ const requireElement = function requireElement<E extends Element>(
   summary = function summary(container: HTMLElement) {
     return container.querySelector(".showcase-filter-progress");
   },
-  FRONT = (id: number) =>
-    makeImage({
+  FRONT = (id: number) => {
+    const returnValue = makeImage({
       localPath: `/api/images/notes/${id}/front.jpg`,
       type: "front",
       variant: "thumbnail",
-    }),
-  BACK = (id: number) =>
-    makeImage({
+    });
+    return returnValue;
+  },
+  BACK = (id: number) => {
+    const returnValue = makeImage({
       localPath: `/api/images/notes/${id}/back.jpg`,
       type: "back",
       variant: "thumbnail",
-    }),
+    });
+    return returnValue;
+  },
   OWNED_NOTE_ID = 101,
   SECOND_OWNED_NOTE_ID = 105,
   SEEN_NOTE_ID = 103,
@@ -304,14 +326,17 @@ const requireElement = function requireElement<E extends Element>(
     });
     vi.mocked(getCategories).mockResolvedValue({ categories: [] });
     vi.mocked(getAllNotes).mockResolvedValue({ notes: [PICKER_NOTE] });
-    vi.mocked(updateNote).mockImplementation(async (id, payload) => ({
-      note: makeNote({
-        ...OWNED_NOTE,
-        ...payload,
-        id,
-        tags: OWNED_NOTE.tags,
-      }),
-    }));
+    vi.mocked(updateNote).mockImplementation(async (id, payload) => {
+      const returnValue = {
+        note: makeNote({
+          ...OWNED_NOTE,
+          ...payload,
+          id,
+          tags: OWNED_NOTE.tags,
+        }),
+      };
+      return returnValue;
+    });
   },
   layoutGroup = function layoutGroup() {
     return within(screen.getByRole("group", { name: "Card layout" }));
@@ -322,7 +347,7 @@ const requireElement = function requireElement<E extends Element>(
   presentationOnlyTree = function presentationOnlyTree() {
     return [
       categoryNode([
-        noteNode(PRESENTATION_NOTE_NODE_ID, OWNED_NOTE, 1),
+        noteNode(PRESENTATION_NOTE_NODE_ID, OWNED_NOTE),
         noteNode(SECOND_PRESENTATION_NODE_ID, SEEN_NOTE, 2),
       ]),
     ];
@@ -415,11 +440,15 @@ const requireElement = function requireElement<E extends Element>(
     },
   expectReplacementCompleted =
     async function expectReplacementCompleted(): Promise<void> {
-      await waitFor(() =>
-        expect(updateNode).toHaveBeenCalledWith(PRESENTATION_NOTE_NODE_ID, {
-          note_id: PICKER_NOTE.id,
-        }),
-      );
+      await waitFor(() => {
+        const returnValue = expect(updateNode).toHaveBeenCalledWith(
+          PRESENTATION_NOTE_NODE_ID,
+          {
+            note_id: PICKER_NOTE.id,
+          },
+        );
+        return returnValue;
+      });
 
       await expect(
         screen.findByRole("button", { name: "Pick 25d · 1921 · 10 lei" }),
@@ -795,13 +824,14 @@ const requireElement = function requireElement<E extends Element>(
       });
 
       await user.click(ownership);
-      await waitFor(() =>
-        expect(updateNote).toHaveBeenCalledWith(
+      await waitFor(() => {
+        const returnValue = expect(updateNote).toHaveBeenCalledWith(
           OWNED_NOTE.id,
           expect.objectContaining({ owned: false }),
           1,
-        ),
-      );
+        );
+        return returnValue;
+      });
 
       await expect(
         screen.findByRole("button", {
@@ -833,13 +863,14 @@ const requireElement = function requireElement<E extends Element>(
     });
 
     await user.click(seenLeaf);
-    await waitFor(() =>
-      expect(updateNote).toHaveBeenCalledWith(
+    await waitFor(() => {
+      const returnValue = expect(updateNote).toHaveBeenCalledWith(
         SEEN_NOTE.id,
         expect.objectContaining({ owned: true }),
         1,
-      ),
-    );
+      );
+      return returnValue;
+    });
   },
   expectSeenLeafManagerMenuState =
     async function expectSeenLeafManagerMenuState(
@@ -1069,7 +1100,7 @@ const requireElement = function requireElement<E extends Element>(
 
         await runWithSetupModule(setupTest, async () => {
           const { container } = await openShowcase([
-            categoryNode([noteNode(PRESENTATION_NOTE_NODE_ID, OWNED_NOTE, 1)]),
+            categoryNode([noteNode(PRESENTATION_NOTE_NODE_ID, OWNED_NOTE)]),
           ]);
 
           expect(summary(container)).toHaveTextContent("Complete");
@@ -1086,7 +1117,7 @@ const requireElement = function requireElement<E extends Element>(
               tags: [makeTag({ name: "margin" })],
             },
             { container } = await openShowcase([
-              categoryNode([noteNode(PRESENTATION_NOTE_NODE_ID, detailed, 1)]),
+              categoryNode([noteNode(PRESENTATION_NOTE_NODE_ID, detailed)]),
             ]);
 
           expect(
@@ -1109,7 +1140,7 @@ const requireElement = function requireElement<E extends Element>(
         await runWithSetupModule(setupTest, async () => {
           const bare = makeNote({ id: 150 });
           await openShowcase([
-            categoryNode([noteNode(BARE_NOTE_NODE_ID, bare, 1)]),
+            categoryNode([noteNode(BARE_NOTE_NODE_ID, bare)]),
           ]);
 
           expect(noteCard("Untitled note")).toBeInTheDocument();
@@ -1122,7 +1153,7 @@ const requireElement = function requireElement<E extends Element>(
         await runWithSetupModule(setupTest, async () => {
           const user = userEvent.setup();
           await openShowcase([
-            categoryNode([noteNode(SECOND_PRESENTATION_NODE_ID, SEEN_NOTE, 1)]),
+            categoryNode([noteNode(SECOND_PRESENTATION_NODE_ID, SEEN_NOTE)]),
           ]);
 
           await user.click(screen.getByRole("button", { name: "Owned (0)" }));
@@ -1171,7 +1202,7 @@ const requireElement = function requireElement<E extends Element>(
           expectOwnNoteNotReplacementCandidate();
 
           vi.mocked(updateNode).mockResolvedValue({
-            node: noteNode(PRESENTATION_NOTE_NODE_ID, PICKER_NOTE, 1),
+            node: noteNode(PRESENTATION_NOTE_NODE_ID, PICKER_NOTE),
           });
           await choosePickerNoteAndConfirmReplacement(user);
           await expectReplacementCompleted();
@@ -1215,7 +1246,7 @@ const requireElement = function requireElement<E extends Element>(
         const user = userEvent.setup(),
           group = makeShowcaseNode({
             children: [
-              noteNode(OWNED_NOTE_NODE_ID, OWNED_NOTE, 1),
+              noteNode(OWNED_NOTE_NODE_ID, OWNED_NOTE),
               noteNode(SECOND_NOTE_NODE_ID, SECOND_OWNED_ENTRY_NOTE, 2),
               entryNode(
                 THIRD_CHILD_NODE_ID,
@@ -1231,10 +1262,7 @@ const requireElement = function requireElement<E extends Element>(
           });
 
         await openShowcase([
-          categoryNode([
-            noteNode(FIRST_ROOT_CHILD_NODE_ID, SEEN_NOTE, 1),
-            group,
-          ]),
+          categoryNode([noteNode(FIRST_ROOT_CHILD_NODE_ID, SEEN_NOTE), group]),
         ]);
 
         // At the root the counts describe the whole showcase tree.
@@ -1259,7 +1287,7 @@ const requireElement = function requireElement<E extends Element>(
       await runWithSetupModule(setupTest, async () => {
         const user = userEvent.setup(),
           group = makeShowcaseNode({
-            children: [noteNode(OWNED_NOTE_NODE_ID, OWNED_NOTE, 1)],
+            children: [noteNode(OWNED_NOTE_NODE_ID, OWNED_NOTE)],
             id: 50,
             name: "Sub",
             node_type: "grouping",
@@ -1346,7 +1374,7 @@ const requireElement = function requireElement<E extends Element>(
           });
         await openShowcase([
           categoryNode([
-            noteNode(PRESENTATION_NOTE_NODE_ID, first, 1),
+            noteNode(PRESENTATION_NOTE_NODE_ID, first),
             noteNode(SECOND_PRESENTATION_NODE_ID, second, 2),
           ]),
         ]);
@@ -1375,12 +1403,14 @@ const requireElement = function requireElement<E extends Element>(
       await runWithSetupModule(setupTest, async () => {
         const { container } = await openShowcase(),
           firstCode = () => container.querySelector(".showcase-catalog-code"),
-          grid = () =>
-            requireElement(
+          grid = () => {
+            const returnValue = requireElement(
               container.querySelector<HTMLElement>(
                 "[data-testid='showcase-grid']",
               ),
             );
+            return returnValue;
+          };
 
         expect(firstCode()).toHaveTextContent("P22a");
         expect(grid().style.getPropertyValue("--showcase-card-min")).toBe(
@@ -1396,12 +1426,14 @@ const requireElement = function requireElement<E extends Element>(
         const user = userEvent.setup(),
           { container } = await openShowcase(),
           firstCode = () => container.querySelector(".showcase-catalog-code"),
-          grid = () =>
-            requireElement(
+          grid = () => {
+            const returnValue = requireElement(
               container.querySelector<HTMLElement>(
                 "[data-testid='showcase-grid']",
               ),
             );
+            return returnValue;
+          };
 
         await user.click(screen.getByRole("radio", { name: "Large" }));
 
@@ -1439,7 +1471,7 @@ const requireElement = function requireElement<E extends Element>(
           const user = userEvent.setup(),
             tree = [
               categoryNode([
-                noteNode(FIRST_ROOT_CHILD_NODE_ID, OWNED_NOTE, 1),
+                noteNode(FIRST_ROOT_CHILD_NODE_ID, OWNED_NOTE),
                 entryNode(
                   ENTRY_NODE_ID,
                   {
@@ -1495,15 +1527,11 @@ const requireElement = function requireElement<E extends Element>(
           const user = userEvent.setup(),
             tree = [
               categoryNode([
-                entryNode(
-                  ENTRY_NODE_ID,
-                  {
-                    catalog_number: "25d",
-                    denomination: "10 lei",
-                    issue_date: "1921",
-                  },
-                  1,
-                ),
+                entryNode(ENTRY_NODE_ID, {
+                  catalog_number: "25d",
+                  denomination: "10 lei",
+                  issue_date: "1921",
+                }),
                 noteNode(PRESENTATION_NOTE_NODE_ID, SEEN_NOTE, 2),
               ]),
             ];
@@ -1540,12 +1568,12 @@ const requireElement = function requireElement<E extends Element>(
 
             await pickReplacementNoteAndApply(user, dialog);
 
-            await waitFor(() =>
-              expect(replaceCatalogEntryWithNote).toHaveBeenCalledWith(
-                ENTRY_NODE_ID,
-                PICKER_NOTE.id,
-              ),
-            );
+            await waitFor(() => {
+              const returnValue = expect(
+                replaceCatalogEntryWithNote,
+              ).toHaveBeenCalledWith(ENTRY_NODE_ID, PICKER_NOTE.id);
+              return returnValue;
+            });
 
             await expect(
               screen.findByRole("button", {
@@ -1656,18 +1684,20 @@ const requireElement = function requireElement<E extends Element>(
 
           await openShowcase();
           await openOwnedSlideshowAndCheckNotes(user);
-          await waitFor(() =>
-            expect(
+          await waitFor(() => {
+            const returnValue = expect(
               screen.queryByRole("dialog", { name: "1 leu" }),
-            ).not.toBeInTheDocument(),
-          );
-          await waitFor(() =>
-            expect(
+            ).not.toBeInTheDocument();
+            return returnValue;
+          });
+          await waitFor(() => {
+            const returnValue = expect(
               screen.getByRole("button", {
                 name: "Pick 22a · 1917 · 1 leu",
               }),
-            ).toHaveFocus(),
-          );
+            ).toHaveFocus();
+            return returnValue;
+          });
         });
       });
 
@@ -1676,7 +1706,7 @@ const requireElement = function requireElement<E extends Element>(
 
         await runWithSetupModule(setupTest, async () => {
           const tree = [
-              categoryNode([noteNode(FIRST_ROOT_CHILD_NODE_ID, OWNED_NOTE, 1)]),
+              categoryNode([noteNode(FIRST_ROOT_CHILD_NODE_ID, OWNED_NOTE)]),
             ],
             { container } = await openShowcase(tree);
 
@@ -1691,11 +1721,7 @@ const requireElement = function requireElement<E extends Element>(
           const user = userEvent.setup(),
             tree = [
               categoryNode([
-                entryNode(
-                  FIRST_ROOT_CHILD_NODE_ID,
-                  { catalog_number: "22a" },
-                  1,
-                ),
+                entryNode(FIRST_ROOT_CHILD_NODE_ID, { catalog_number: "22a" }),
                 noteNode(PRESENTATION_NOTE_NODE_ID, SEEN_NOTE, 2),
               ]),
             ];
@@ -1813,7 +1839,7 @@ describe("the catalog card layouts", () => {
       const user = userEvent.setup(),
         group = makeShowcaseNode({
           children: [
-            noteNode(PRESENTATION_NOTE_NODE_ID, OWNED_NOTE, 1),
+            noteNode(PRESENTATION_NOTE_NODE_ID, OWNED_NOTE),
             noteNode(SECOND_PRESENTATION_NODE_ID, SEEN_NOTE, 2),
           ],
           id: 50,
@@ -1825,7 +1851,7 @@ describe("the catalog card layouts", () => {
 
       await openShowcase([
         categoryNode([
-          entryNode(FIRST_ROOT_CHILD_NODE_ID, { catalog_number: "22a" }, 1),
+          entryNode(FIRST_ROOT_CHILD_NODE_ID, { catalog_number: "22a" }),
           group,
         ]),
       ]);
@@ -1855,7 +1881,7 @@ describe("the catalog card layouts", () => {
 
       {
         const { container } = await openShowcase([
-          categoryNode([noteNode(OWNED_NOTE_NODE_ID, graded, 1)]),
+          categoryNode([noteNode(OWNED_NOTE_NODE_ID, graded)]),
         ]);
 
         expect(
@@ -1982,15 +2008,11 @@ describe("placeholders in the one view", () => {
     await runWithSetupModule(setupTest, async () => {
       await openShowcase([
         categoryNode([
-          entryNode(
-            ENTRY_NODE_ID,
-            {
-              catalog_number: "25d",
-              denomination: "10 lei",
-              issue_date: "1921",
-            },
-            1,
-          ),
+          entryNode(ENTRY_NODE_ID, {
+            catalog_number: "25d",
+            denomination: "10 lei",
+            issue_date: "1921",
+          }),
         ]),
       ]);
 
@@ -2010,15 +2032,11 @@ describe("placeholders in the one view", () => {
       const user = userEvent.setup(),
         { container } = await openShowcase([
           categoryNode([
-            entryNode(
-              ENTRY_NODE_ID,
-              {
-                catalog_number: "25d",
-                denomination: "10 lei",
-                issue_date: "1921",
-              },
-              1,
-            ),
+            entryNode(ENTRY_NODE_ID, {
+              catalog_number: "25d",
+              denomination: "10 lei",
+              issue_date: "1921",
+            }),
           ]),
         ]);
 
@@ -2036,20 +2054,25 @@ describe("placeholders in the one view", () => {
 
         await fillPlaceholderDetails(user, dialog);
 
-        await waitFor(() =>
-          expect(updateCatalogEntry).toHaveBeenCalledWith(ENTRY_NODE_ID, {
-            catalog_number: "25d",
-            denomination: "100 lei",
-            issue_date: "1921",
-            notes: "Watch the overprint",
-            source: "Pick catalog",
-          }),
-        );
-        await waitFor(() =>
-          expect(
+        await waitFor(() => {
+          const returnValue = expect(updateCatalogEntry).toHaveBeenCalledWith(
+            ENTRY_NODE_ID,
+            {
+              catalog_number: "25d",
+              denomination: "100 lei",
+              issue_date: "1921",
+              notes: "Watch the overprint",
+              source: "Pick catalog",
+            },
+          );
+          return returnValue;
+        });
+        await waitFor(() => {
+          const returnValue = expect(
             container.querySelector(".showcase-catalog-line"),
-          ).toHaveTextContent("100 lei · 1921"),
-        );
+          ).toHaveTextContent("100 lei · 1921");
+          return returnValue;
+        });
       }
     });
   });
@@ -2062,15 +2085,11 @@ describe("placeholders in the one view", () => {
 
       await openShowcase([
         categoryNode([
-          entryNode(
-            ENTRY_NODE_ID,
-            {
-              catalog_number: "25d",
-              denomination: "10 lei",
-              issue_date: "1921",
-            },
-            1,
-          ),
+          entryNode(ENTRY_NODE_ID, {
+            catalog_number: "25d",
+            denomination: "10 lei",
+            issue_date: "1921",
+          }),
         ]),
       ]);
       vi.mocked(deleteNode).mockResolvedValue({

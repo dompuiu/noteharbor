@@ -35,71 +35,89 @@ var {
 // The read-only presentation tests drive the real shell (sidebar + routes) with
 // The web API mocked. The other screens are stubbed so the assertions land on
 // The browse canvas, not on their unrelated data loads.
-vi.mock("../src/lib/api", () => ({
-  default: {
-    createCatalogEntry: vi.fn(),
-    createCategory: vi.fn(),
-    createCollection: vi.fn(),
-    createShowcase: vi.fn(),
-    createShowcaseNode: vi.fn(),
-    deleteCategory: vi.fn(),
-    deleteCollection: vi.fn(),
-    deleteNode: vi.fn(),
-    deleteShowcase: vi.fn(),
-    getCategories: vi.fn(),
-    getCollections: vi.fn(),
-    getHealth: vi.fn(),
-    getShowcaseTree: vi.fn(),
-    getShowcases: vi.fn(),
-    renameCategory: vi.fn(),
-    renameCollection: vi.fn(),
-    renameShowcase: vi.fn(),
-    reorderCollections: vi.fn(),
-    reorderNodes: vi.fn(),
-    reorderShowcases: vi.fn(),
-    updateCatalogEntry: vi.fn(),
-    updateNode: vi.fn(),
-  },
-}));
+vi.mock("../src/lib/api", () => {
+  const returnValue = {
+    default: {
+      createCatalogEntry: vi.fn(),
+      createCategory: vi.fn(),
+      createCollection: vi.fn(),
+      createShowcase: vi.fn(),
+      createShowcaseNode: vi.fn(),
+      deleteCategory: vi.fn(),
+      deleteCollection: vi.fn(),
+      deleteNode: vi.fn(),
+      deleteShowcase: vi.fn(),
+      getCategories: vi.fn(),
+      getCollections: vi.fn(),
+      getHealth: vi.fn(),
+      getShowcaseTree: vi.fn(),
+      getShowcases: vi.fn(),
+      renameCategory: vi.fn(),
+      renameCollection: vi.fn(),
+      renameShowcase: vi.fn(),
+      reorderCollections: vi.fn(),
+      reorderNodes: vi.fn(),
+      reorderShowcases: vi.fn(),
+      updateCatalogEntry: vi.fn(),
+      updateNode: vi.fn(),
+    },
+  };
+  return returnValue;
+});
 
-vi.mock("../src/components/notes-table", () => ({
-  default: () => <div>Banknotes screen</div>,
-}));
+vi.mock("../src/components/notes-table", () => {
+  const returnValue = {
+    default: () => <div>Banknotes screen</div>,
+  };
+  return returnValue;
+});
 
-vi.mock("../src/components/collection-screen", () => ({
-  default: () => <div>Collection screen</div>,
-}));
+vi.mock("../src/components/collection-screen", () => {
+  const returnValue = {
+    default: () => <div>Collection screen</div>,
+  };
+  return returnValue;
+});
 
-vi.mock("../src/components/import-screen", () => ({
-  default: () => <div>Import and export screen</div>,
-}));
+vi.mock("../src/components/import-screen", () => {
+  const returnValue = {
+    default: () => <div>Import and export screen</div>,
+  };
+  return returnValue;
+});
 
-vi.mock("../src/components/note-edit-form", () => ({
-  default: ({
-    noteId,
-    selectedCollectionId,
-    onCancel,
-    onSaveSuccess,
-  }: {
-    noteId?: number;
-    selectedCollectionId?: number;
-    onCancel?: () => void;
-    onSaveSuccess?: (...arguments_: unknown[]) => void;
-  }) => (
-    <div data-collection-id={selectedCollectionId} data-note-id={noteId}>
-      Note editor screen
-      <button type="button" onClick={onCancel}>
-        Close
-      </button>
-      <button
-        type="button"
-        onClick={() => onSaveSuccess?.({ intent: "return", note: {} })}
-      >
-        Save and return
-      </button>
-    </div>
-  ),
-}));
+vi.mock("../src/components/note-edit-form", () => {
+  const returnValue = {
+    default: ({
+      noteId,
+      selectedCollectionId,
+      onCancel,
+      onSaveSuccess,
+    }: {
+      noteId?: number;
+      selectedCollectionId?: number;
+      onCancel?: () => void;
+      onSaveSuccess?: (...arguments_: unknown[]) => void;
+    }) => {
+      const returnValue = (
+        <div data-collection-id={selectedCollectionId} data-note-id={noteId}>
+          Note editor screen
+          <button type="button" onClick={onCancel}>
+            Close
+          </button>
+          <button
+            type="button"
+            onClick={() => onSaveSuccess?.({ intent: "return", note: {} })}
+          >
+            Save and return
+          </button>
+        </div>
+      );
+      return returnValue;
+    },
+  };
+  return returnValue;
+});
 
 const required = function required<T>(value: T | null | undefined): T {
     if (value == undefined) {
@@ -243,7 +261,6 @@ const required = function required<T>(value: T | null | undefined): T {
         ],
         id: 10,
         name: "Summer",
-        position: 1,
       }),
       categoryNode({
         children: [],
@@ -264,18 +281,22 @@ const required = function required<T>(value: T | null | undefined): T {
   NOTE_WITH_BACK_NODE_ID = 400,
   SUB_NOTE_NODE_ID = 410,
   FRONT_ONLY_NODE_ID = 420,
-  FRONT = (id: number): DomainTypes.ImageRecord =>
-    makeImage({
+  FRONT = (id: number): DomainTypes.ImageRecord => {
+    const returnValue = makeImage({
       localPath: `/api/images/notes/${id}/front.jpg`,
       type: "front",
       variant: "thumbnail",
-    }),
-  BACK = (id: number): DomainTypes.ImageRecord =>
-    makeImage({
+    });
+    return returnValue;
+  },
+  BACK = (id: number): DomainTypes.ImageRecord => {
+    const returnValue = makeImage({
       localPath: `/api/images/notes/${id}/back.jpg`,
       type: "back",
       variant: "thumbnail",
-    }),
+    });
+    return returnValue;
+  },
   NOTE_WITH_BACK = note(NOTE_WITH_BACK_ID, {
     denomination: "1 leu",
     images: [FRONT(NOTE_WITH_BACK_ID), BACK(NOTE_WITH_BACK_ID)],
@@ -524,7 +545,6 @@ const required = function required<T>(value: T | null | undefined): T {
               children: [noteNode(FRONT_ONLY_NODE_ID, NOTE_FRONT_ONLY)],
               id: 12,
               name: "Solo",
-              position: 1,
             }),
           ],
           showcase_id: 1,
@@ -690,11 +710,12 @@ const required = function required<T>(value: T | null | undefined): T {
           screen.queryByText("Note editor screen"),
         ).not.toBeInTheDocument();
 
-        await waitFor(() =>
-          expect(
+        await waitFor(() => {
+          const returnValue = expect(
             screen.getByRole("button", { name: "1917 · 1 leu" }),
-          ).toHaveFocus(),
-        );
+          ).toHaveFocus();
+          return returnValue;
+        });
       });
     });
 
@@ -729,11 +750,12 @@ const required = function required<T>(value: T | null | undefined): T {
           screen.getByRole("button", { name: "Save and return" }),
         );
 
-        await waitFor(() =>
-          expect(vi.mocked(getShowcases).mock.calls.length).toBeGreaterThan(
-            loadsBefore,
-          ),
-        );
+        await waitFor(() => {
+          const returnValue = expect(
+            vi.mocked(getShowcases).mock.calls.length,
+          ).toBeGreaterThan(loadsBefore);
+          return returnValue;
+        });
       });
     });
 

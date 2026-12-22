@@ -14,50 +14,65 @@ import userEvent from "@testing-library/user-event";
 // The merged Add dialog is one surface for notes and catalog shells. These tests
 // Drive the real shell with the web API mocked and check that picking notes
 // Writes immediately, with no draft Save.
-vi.mock("../src/lib/api", () => ({
-  default: {
-    createCatalogEntry: vi.fn(),
-    createCategory: vi.fn(),
-    createCollection: vi.fn(),
-    createShowcase: vi.fn(),
-    createShowcaseNode: vi.fn(),
-    deleteCategory: vi.fn(),
-    deleteCollection: vi.fn(),
-    deleteNode: vi.fn(),
-    deleteShowcase: vi.fn(),
-    getAllNotes: vi.fn(),
-    getCategories: vi.fn(),
-    getCollections: vi.fn(),
-    getHealth: vi.fn(),
-    getShowcaseTree: vi.fn(),
-    getShowcases: vi.fn(),
-    renameCategory: vi.fn(),
-    renameCollection: vi.fn(),
-    renameShowcase: vi.fn(),
-    reorderCollections: vi.fn(),
-    reorderNodes: vi.fn(),
-    reorderShowcases: vi.fn(),
-    replaceCatalogEntryWithNote: vi.fn(),
-    updateCatalogEntry: vi.fn(),
-    updateNode: vi.fn(),
-  },
-}));
+vi.mock("../src/lib/api", () => {
+  const returnValue = {
+    default: {
+      createCatalogEntry: vi.fn(),
+      createCategory: vi.fn(),
+      createCollection: vi.fn(),
+      createShowcase: vi.fn(),
+      createShowcaseNode: vi.fn(),
+      deleteCategory: vi.fn(),
+      deleteCollection: vi.fn(),
+      deleteNode: vi.fn(),
+      deleteShowcase: vi.fn(),
+      getAllNotes: vi.fn(),
+      getCategories: vi.fn(),
+      getCollections: vi.fn(),
+      getHealth: vi.fn(),
+      getShowcaseTree: vi.fn(),
+      getShowcases: vi.fn(),
+      renameCategory: vi.fn(),
+      renameCollection: vi.fn(),
+      renameShowcase: vi.fn(),
+      reorderCollections: vi.fn(),
+      reorderNodes: vi.fn(),
+      reorderShowcases: vi.fn(),
+      replaceCatalogEntryWithNote: vi.fn(),
+      updateCatalogEntry: vi.fn(),
+      updateNode: vi.fn(),
+    },
+  };
+  return returnValue;
+});
 
-vi.mock("../src/components/notes-table", () => ({
-  default: () => <div>Banknotes screen</div>,
-}));
+vi.mock("../src/components/notes-table", () => {
+  const returnValue = {
+    default: () => <div>Banknotes screen</div>,
+  };
+  return returnValue;
+});
 
-vi.mock("../src/components/collection-screen", () => ({
-  default: () => <div>Collection screen</div>,
-}));
+vi.mock("../src/components/collection-screen", () => {
+  const returnValue = {
+    default: () => <div>Collection screen</div>,
+  };
+  return returnValue;
+});
 
-vi.mock("../src/components/import-screen", () => ({
-  default: () => <div>Import and export screen</div>,
-}));
+vi.mock("../src/components/import-screen", () => {
+  const returnValue = {
+    default: () => <div>Import and export screen</div>,
+  };
+  return returnValue;
+});
 
-vi.mock("../src/components/note-edit-form", () => ({
-  default: () => <div>Note editor screen</div>,
-}));
+vi.mock("../src/components/note-edit-form", () => {
+  const returnValue = {
+    default: () => <div>Note editor screen</div>,
+  };
+  return returnValue;
+});
 
 const {
     createCatalogEntry,
@@ -192,22 +207,28 @@ const {
       nodes: [categoryNode()],
       showcase_id: 1,
     });
-    vi.mocked(getAllNotes).mockImplementation(async (collections) => ({
-      notes: collections.flatMap((collection) => {
-        let value;
-        if (collection.id === 1) {
-          value = [NOTE_A, NOTE_B, NOTE_C];
-        } else {
-          value = [NOTE_D, NOTE_E];
-        }
-        return value.map((entry) => ({
-          ...entry,
-          collection_id: collection.id,
-          collection_name: collection.name,
-          collection_order: collection.id,
-        }));
-      }),
-    }));
+    vi.mocked(getAllNotes).mockImplementation(async (collections) => {
+      const returnValue = {
+        notes: collections.flatMap((collection) => {
+          let value;
+          if (collection.id === 1) {
+            value = [NOTE_A, NOTE_B, NOTE_C];
+          } else {
+            value = [NOTE_D, NOTE_E];
+          }
+          return value.map((entry) => {
+            const returnValue = {
+              ...entry,
+              collection_id: collection.id,
+              collection_name: collection.name,
+              collection_order: collection.id,
+            };
+            return returnValue;
+          });
+        }),
+      };
+      return returnValue;
+    });
     vi.mocked(createShowcaseNode).mockResolvedValue({ nodes: [] });
   },
   openItemMenu = async function openItemMenu() {

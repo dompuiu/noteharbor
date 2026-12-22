@@ -46,34 +46,37 @@ const { getNote } = apiModule,
     setNoteDetails: Dispatch<SetStateAction<Map<number, DomainTypes.Note>>>;
     target: DomainTypes.Note;
   }): Promise<void> {
+    let payload;
     try {
-      const payload = await getNote(target.id, target.collection_id),
-        note = payload.note as DomainTypes.Note | undefined;
-      detailRequestsReference.current.delete(target.id);
-
-      if (!detailMountedReference.current || !note) {
-        return;
-      }
-
-      setNoteDetails((current) => {
-        const next = new Map(current).set(target.id, note);
-
-        // Bound the cache: only the open note and its neighbours are
-        // Needed, so a long slideshow walk cannot hold the whole
-        // Library.
-        while (next.size > noteDetailCacheLimit) {
-          const oldest = next.keys().next().value;
-          if (oldest !== undefined) {
-            next.delete(oldest);
-          }
-        }
-
-        return next;
-      });
+      payload = await getNote(target.id, target.collection_id);
     } catch {
       // The projected note still paints; a later open retries.
       detailRequestsReference.current.delete(target.id);
+      return;
     }
+
+    const note = payload.note as DomainTypes.Note | undefined;
+    detailRequestsReference.current.delete(target.id);
+
+    if (!detailMountedReference.current || !note) {
+      return;
+    }
+
+    setNoteDetails((current) => {
+      const next = new Map([...current, [target.id, note]]);
+
+      // Bound the cache: only the open note and its neighbours are
+      // Needed, so a long slideshow walk cannot hold the whole
+      // Library.
+      while (next.size > noteDetailCacheLimit) {
+        const oldest = next.keys().next().value;
+        if (oldest !== undefined) {
+          next.delete(oldest);
+        }
+      }
+
+      return next;
+    });
   },
   useResetDetailsOnKeyChange = function useResetDetailsOnKeyChange(
     resetKey: unknown,

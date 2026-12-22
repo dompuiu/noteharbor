@@ -63,6 +63,7 @@ const ShowcaseNotePickerView = ShowcaseNotePicker as unknown as ComponentType<{
       [busy, setBusy] = useState(false),
       [error, setError] = useState(""),
       trimmed = name.trim(),
+      close = onClose ?? (() => {}),
       submit = async function submit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
 
@@ -75,7 +76,7 @@ const ShowcaseNotePickerView = ShowcaseNotePicker as unknown as ComponentType<{
 
         try {
           await onAdd(trimmed);
-          onClose?.();
+          close();
         } catch (submitError) {
           setError(groupingSubmitErrorMessage(submitError));
           setBusy(false);
@@ -227,7 +228,7 @@ const ShowcaseNotePickerView = ShowcaseNotePicker as unknown as ComponentType<{
   groupingSubmitErrorMessage = function groupingSubmitErrorMessage(
     submitError: unknown,
   ): string {
-    if (submitError instanceof Error) {
+    if (Error.isError(submitError)) {
       return submitError.message || "Could not add the grouping.";
     }
     return "Could not add the grouping.";

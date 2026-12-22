@@ -159,14 +159,17 @@ const { CATALOG_LAYOUT_OPTIONS } = catalogLayoutModule,
           Card layout
         </span>
         <div className="showcase-layout-options">
-          {CATALOG_LAYOUT_OPTIONS.map((option) => (
-            <ShowcaseLayoutOption
-              key={option.value}
-              onChange={onChange}
-              option={option}
-              value={value}
-            />
-          ))}
+          {CATALOG_LAYOUT_OPTIONS.map((option) => {
+            const returnValue = (
+              <ShowcaseLayoutOption
+                key={option.value}
+                onChange={onChange}
+                option={option}
+                value={value}
+              />
+            );
+            return returnValue;
+          })}
         </div>
       </div>
     );

@@ -35,6 +35,18 @@ const functions = {
       }
     },
     /**
+    @param {string} file
+    @returns {boolean}
+    */
+    hasExecuteAccess: function hasExecuteAccess(file) {
+      try {
+        accessSync(file, constants.X_OK);
+      } catch {
+        return false;
+      }
+      return true;
+    },
+    /**
     @param {Context} context
     @param {Output} output
     @returns {boolean}
@@ -104,17 +116,26 @@ const functions = {
     @returns {boolean}
     */
     isExecutable: function isExecutable(file, platform) {
+      if (!isRegularFile(file)) {
+        return false;
+      }
+      if (platform !== "win32") {
+        return hasExecuteAccess(file);
+      }
+      return true;
+    },
+    /**
+    @param {string} file
+    @returns {boolean}
+    */
+    isRegularFile: function isRegularFile(file) {
+      let fileStats;
       try {
-        if (!statSync(file).isFile()) {
-          return false;
-        }
-        if (platform !== "win32") {
-          accessSync(file, constants.X_OK);
-        }
-        return true;
+        fileStats = statSync(file);
       } catch {
         return false;
       }
+      return fileStats.isFile();
     },
     /**
     @param {MainOptions} [options]
@@ -379,7 +400,9 @@ const functions = {
     isCommandOnPath,
     isDependencyAvailable,
     findTriggered,
+    hasExecuteAccess,
     isExecutable,
+    isRegularFile,
     main,
     missingDependency,
     pathEntry,

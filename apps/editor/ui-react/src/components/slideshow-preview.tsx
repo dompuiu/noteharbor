@@ -97,10 +97,8 @@ const { getNoteDisplayLabel } = noteLabelsModule,
           cancelPreviewMove();
           return onPreviewStart?.();
         }}
-        onSelectSide={(kind) =>
-          // The slideshow sequence keeps both slots for every note, so the other
-          // Face is always one step away.
-          requestPreviewMove(() => {
+        onSelectSide={(kind) => {
+          const returnValue = requestPreviewMove(() => {
             let value;
             if (kind === "back") {
               value = 1;
@@ -108,8 +106,9 @@ const { getNoteDisplayLabel } = noteLabelsModule,
               value = -1;
             }
             return onMovePreview?.(value);
-          })
-        }
+          });
+          return returnValue;
+        }}
         placeholderText={`No scraped ${previewItem.label.toLowerCase()} image exists for this note yet.`}
         side={previewKind}
         src={previewItem.src}
