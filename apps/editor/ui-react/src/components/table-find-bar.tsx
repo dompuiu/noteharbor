@@ -147,12 +147,10 @@ const stepDirection = function stepDirection(isShiftKey: boolean) {
         countText = "Searching…";
       } else if (matchCount > 0) {
         countText = `${currentIndex + 1} of ${matchCount}`;
+      } else if (filtersActive) {
+        countText = "No matches in this view";
       } else {
-        if (filtersActive) {
-          countText = "No matches in this view";
-        } else {
-          countText = "No notes match";
-        }
+        countText = "No notes match";
       }
     }
 

@@ -392,8 +392,8 @@ const { normalizeTag, tagKey } = tagsModule,
             )}
             {Boolean(!vocabularyLoading && vocabularyError) && (
               <p className="bulk-tag-hint">
-                Suggestions unavailable · the selection's own tags are still
-                listed.
+                Suggestions unavailable · the selection&apos;s own tags are
+                still listed.
               </p>
             )}
           </section>

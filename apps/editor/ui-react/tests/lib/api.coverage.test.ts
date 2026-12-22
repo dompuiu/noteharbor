@@ -255,9 +255,7 @@ const HTTP_OK = 200,
     fetchMock: ReturnType<typeof stubJson>,
   ): void {
     {
-      const options = fetchMock.mock.calls[
-          TOP_LEVEL_REORDER_CALL_INDEX
-        ][1] as RequestInit,
+      const options = fetchMock.mock.calls[TOP_LEVEL_REORDER_CALL_INDEX][1]!,
         body = JSON.parse(textValue(options.body)) as Record<string, unknown>;
 
       expect(options.method).toBe("PUT");

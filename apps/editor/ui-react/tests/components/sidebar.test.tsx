@@ -456,7 +456,7 @@ const { CATALOG_ROUTES, DEFAULT_DESTINATION, SHOWCASE_ROUTES } = routesModule,
     }
   },
   mockLongCollectionName = function mockLongCollectionName(): string {
-    const longName = `${"Showcase ".repeat(LONG_NAME_WORD_REPEAT_COUNT).trim()}`;
+    const longName = "Showcase ".repeat(LONG_NAME_WORD_REPEAT_COUNT).trim();
     vi.mocked(getCollections).mockResolvedValue({
       collections: [
         makeCollection({ id: 1, name: longName, note_count: 0 }),

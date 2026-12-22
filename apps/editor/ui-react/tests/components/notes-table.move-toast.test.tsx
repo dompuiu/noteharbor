@@ -197,7 +197,9 @@ const DEFAULT_SCROLLER_HEIGHT = 600,
   },
   flushFrame = async function flushFrame() {
     await act(async () => {
-      await new Promise((resolve) => requestAnimationFrame(resolve));
+      await new Promise((resolve) => {
+        requestAnimationFrame(resolve);
+      });
     });
   },
   // The move's own renders include a deferred list commit that trails the one

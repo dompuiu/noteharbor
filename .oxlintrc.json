@@ -85,6 +85,251 @@
     // Uppercase test fixture builders FRONT and BACK are functions, not classes.
     "eslint/new-cap": ["error", { "capIsNewExceptions": ["FRONT", "BACK"] }],
 
+    // Remaining ESLint core rules. Every rule is listed explicitly so a
+    // plugin update cannot add an enabled rule without a policy decision.
+    // Rules that the correctness and style categories already enable are
+    // named as errors.
+    "eslint/accessor-pairs": "error",
+    // Virtualized and canvas render maps skip hidden rows with early returns.
+    "eslint/array-callback-return": ["error", { "allowImplicit": true }],
+    "eslint/arrow-body-style": "error",
+    "eslint/block-scoped-var": "error",
+    // Test stubs and helper classes group methods that do not read instance
+    // state.
+    "eslint/class-methods-use-this": "off",
+    "eslint/complexity": "error",
+    "eslint/constructor-super": "error",
+    "eslint/curly": "error",
+    "eslint/default-case": "error",
+    "eslint/default-case-last": "error",
+    "eslint/default-param-last": "error",
+    // Loose nullish comparisons guard both null and undefined at boundaries.
+    "eslint/eqeqeq": "off",
+    "eslint/for-direction": "error",
+    "eslint/func-name-matching": "error",
+    "eslint/func-names": "error",
+    "eslint/getter-return": "error",
+    "eslint/grouped-accessor-pairs": "error",
+    "eslint/guard-for-in": "error",
+    "eslint/id-denylist": "error",
+    "eslint/id-match": "error",
+    "eslint/logical-assignment-operators": "error",
+    // A test file defines two local stub classes.
+    "eslint/max-classes-per-file": "off",
+    "eslint/max-depth": "error",
+    // Feature components and scenario tests stay whole; max-statements bounds
+    // function size.
+    "eslint/max-lines": "off",
+    // max-statements bounds function size; setup and test callbacks stay
+    // flat.
+    "eslint/max-lines-per-function": "off",
+    "eslint/max-nested-callbacks": "error",
+    "eslint/no-alert": "error",
+    "eslint/no-array-constructor": "error",
+    "eslint/no-async-promise-executor": "error",
+    // Sequential loop awaits preserve ordering in test flows and scrapers.
+    "eslint/no-await-in-loop": "off",
+    // Bitwise masks test DOM position flags and executable file modes.
+    "eslint/no-bitwise": "off",
+    "eslint/no-caller": "error",
+    "eslint/no-case-declarations": "error",
+    "eslint/no-class-assign": "error",
+    "eslint/no-compare-neg-zero": "error",
+    "eslint/no-cond-assign": "error",
+    // CLI scripts report progress and failures through the console.
+    "eslint/no-console": "off",
+    "eslint/no-const-assign": "error",
+    "eslint/no-constant-binary-expression": "error",
+    "eslint/no-constant-condition": "error",
+    "eslint/no-constructor-return": "error",
+    "eslint/no-control-regex": "error",
+    "eslint/no-debugger": "error",
+    "eslint/no-delete-var": "error",
+    "eslint/no-div-regex": "error",
+    "eslint/no-dupe-class-members": "error",
+    "eslint/no-dupe-else-if": "error",
+    "eslint/no-dupe-keys": "error",
+    "eslint/no-duplicate-case": "error",
+    "eslint/no-duplicate-imports": "error",
+    "eslint/no-else-return": "error",
+    "eslint/no-empty": "error",
+    "eslint/no-empty-character-class": "error",
+    // No-op DOM and test callback stubs are intentionally empty.
+    "eslint/no-empty-function": "off",
+    "eslint/no-empty-pattern": "error",
+    "eslint/no-empty-static-block": "error",
+    "eslint/no-eq-null": "error",
+    "eslint/no-eval": "error",
+    "eslint/no-ex-assign": "error",
+    "eslint/no-extend-native": "error",
+    "eslint/no-extra-bind": "error",
+    "eslint/no-extra-boolean-cast": "error",
+    "eslint/no-extra-label": "error",
+    "eslint/no-fallthrough": "error",
+    "eslint/no-func-assign": "error",
+    "eslint/no-global-assign": "error",
+    "eslint/no-implicit-coercion": "error",
+    // Ambient global declarations live in declaration files.
+    "eslint/no-implicit-globals": "off",
+    "eslint/no-implied-eval": "error",
+    "eslint/no-import-assign": "error",
+    // Inline comments explain setup and markup at the line they annotate.
+    "eslint/no-inline-comments": "off",
+    "eslint/no-inner-declarations": "error",
+    "eslint/no-invalid-regexp": "error",
+    "eslint/no-irregular-whitespace": "error",
+    "eslint/no-iterator": "error",
+    "eslint/no-label-var": "error",
+    "eslint/no-labels": "error",
+    "eslint/no-lone-blocks": "error",
+    "eslint/no-lonely-if": "error",
+    "eslint/no-loop-func": "error",
+    "eslint/no-loss-of-precision": "error",
+    "eslint/no-misleading-character-class": "error",
+    "eslint/no-multi-assign": "error",
+    "eslint/no-multi-str": "error",
+    "eslint/no-negated-condition": "error",
+    "eslint/no-new": "error",
+    "eslint/no-new-func": "error",
+    "eslint/no-new-native-nonconstructor": "error",
+    "eslint/no-new-wrappers": "error",
+    "eslint/no-nonoctal-decimal-escape": "error",
+    "eslint/no-obj-calls": "error",
+    "eslint/no-object-constructor": "error",
+    "eslint/no-param-reassign": "error",
+    // Monotonic request counters read naturally with increment operators.
+    "eslint/no-plusplus": "off",
+    "eslint/no-promise-executor-return": "error",
+    "eslint/no-proto": "error",
+    "eslint/no-prototype-builtins": "error",
+    "eslint/no-redeclare": "error",
+    "eslint/no-regex-spaces": "error",
+    // The no-restricted-* rules need a configured policy; none is defined.
+    "eslint/no-restricted-exports": "off",
+    "eslint/no-restricted-globals": "off",
+    "eslint/no-restricted-imports": "off",
+    "eslint/no-restricted-properties": "off",
+    "eslint/no-return-assign": "error",
+    "eslint/no-script-url": "error",
+    "eslint/no-self-assign": "error",
+    "eslint/no-self-compare": "error",
+    "eslint/no-sequences": "error",
+    "eslint/no-setter-return": "error",
+    // Nested callbacks and test cases reuse short local names for clarity.
+    "eslint/no-shadow": "off",
+    "eslint/no-shadow-restricted-names": "error",
+    "eslint/no-sparse-arrays": "error",
+    "eslint/no-template-curly-in-string": "error",
+    "eslint/no-this-before-super": "error",
+    "eslint/no-throw-literal": "error",
+    "eslint/no-unassigned-vars": "error",
+    // TypeScript and the test runtime catch unbound identifiers.
+    "eslint/no-undef": "off",
+    // Optional UI model values are represented with undefined.
+    "eslint/no-undefined": "off",
+    // Underscore names mark ambient globals, script arguments, and test
+    // hooks.
+    "eslint/no-underscore-dangle": "off",
+    "eslint/no-unexpected-multiline": "error",
+    "eslint/no-unmodified-loop-condition": "error",
+    "eslint/no-unneeded-ternary": "error",
+    "eslint/no-unreachable": "error",
+    "eslint/no-unreachable-loop": "error",
+    "eslint/no-unsafe-finally": "error",
+    "eslint/no-unsafe-negation": "error",
+    "eslint/no-unsafe-optional-chaining": "error",
+    "eslint/no-unused-expressions": "error",
+    "eslint/no-unused-labels": "error",
+    "eslint/no-unused-private-class-members": "error",
+    "eslint/no-unused-vars": "error",
+    // Test fixtures and helpers reference later definitions within the same
+    // block.
+    "eslint/no-use-before-define": "off",
+    // Initial assignments before setup and try/catch establish state even
+    // when overwritten.
+    "eslint/no-useless-assignment": "off",
+    "eslint/no-useless-backreference": "error",
+    "eslint/no-useless-call": "error",
+    "eslint/no-useless-catch": "error",
+    "eslint/no-useless-computed-key": "error",
+    "eslint/no-useless-concat": "error",
+    "eslint/no-useless-constructor": "error",
+    "eslint/no-useless-escape": "error",
+    "eslint/no-useless-rename": "error",
+    // Explicit returns at the end of guards and test callbacks stay visible.
+    "eslint/no-useless-return": "off",
+    // Test and helper files group hoisted declarations in one var statement
+    // under one-var.
+    "eslint/no-var": "off",
+    // void marks intentionally ignored promises for no-floating-promises.
+    "eslint/no-void": "off",
+    "eslint/no-warning-comments": "error",
+    "eslint/no-with": "error",
+    "eslint/object-shorthand": "error",
+    "eslint/operator-assignment": "error",
+    "eslint/prefer-const": "error",
+    "eslint/prefer-exponentiation-operator": "error",
+    "eslint/prefer-named-capture-group": "error",
+    "eslint/prefer-numeric-literals": "error",
+    "eslint/prefer-object-has-own": "error",
+    "eslint/prefer-object-spread": "error",
+    "eslint/prefer-promise-reject-errors": "error",
+    "eslint/prefer-regex-literals": "error",
+    "eslint/prefer-rest-params": "error",
+    "eslint/prefer-spread": "error",
+    "eslint/prefer-template": "error",
+    "eslint/preserve-caught-error": "error",
+    "eslint/radix": "error",
+    // Async functions implement promise-returning interfaces without a local
+    // await.
+    "eslint/require-await": "off",
+    // Regex literals match ASCII text and omit the u flag.
+    "eslint/require-unicode-regexp": "off",
+    "eslint/require-yield": "error",
+    // Declaration order follows data flow and dependencies, not alphabetical
+    // order.
+    "eslint/sort-vars": "off",
+    "eslint/symbol-description": "error",
+    "eslint/unicode-bom": "error",
+    "eslint/use-isnan": "error",
+    "eslint/valid-typeof": "error",
+    "eslint/vars-on-top": "error",
+    "eslint/yoda": "error",
+
+    // Oxc rules. Oxc correctness and style rules are enabled as errors; rules
+    // that conflict with the app conventions are turned off.
+    "oxc/approx-constant": "error",
+    "oxc/bad-array-method-on-arguments": "error",
+    "oxc/bad-bitwise-operator": "error",
+    "oxc/bad-char-at-comparison": "error",
+    "oxc/bad-comparison-sequence": "error",
+    "oxc/bad-match-all-arg": "error",
+    "oxc/bad-min-max-func": "error",
+    "oxc/bad-object-literal-comparison": "error",
+    "oxc/bad-replace-all-arg": "error",
+    "oxc/branches-sharing-code": "error",
+    "oxc/const-comparisons": "error",
+    "oxc/double-comparisons": "error",
+    "oxc/erasing-op": "error",
+    "oxc/misrefactored-assign-op": "error",
+    "oxc/missing-throw": "error",
+    "oxc/no-accumulating-spread": "error",
+    // Async and await are the app async style.
+    "oxc/no-async-await": "off",
+    "oxc/no-async-endpoint-handlers": "error",
+    "oxc/no-barrel-file": "error",
+    "oxc/no-const-enum": "error",
+    // Object and array spreads build updated copies in map callbacks.
+    "oxc/no-map-spread": "off",
+    // Optional chaining is the app optional guard style.
+    "oxc/no-optional-chaining": "off",
+    // Object rest and spread implement immutable updates.
+    "oxc/no-rest-spread-properties": "off",
+    "oxc/no-this-in-exported-function": "error",
+    "oxc/number-arg-out-of-range": "error",
+    "oxc/only-used-in-recursion": "error",
+    "oxc/uninvoked-array-callback": "error",
+
     // TypeScript type-aware and style rules.
     // Type-aware rules. tsc stays the type authority; this is the lint layer
     // that catches promise and narrowing mistakes tsc accepts. The promise
@@ -119,6 +364,136 @@
     // Ambient desktop contracts keep method signatures.
     "typescript/method-signature-style": "off",
 
+    // Remaining TypeScript rules. Every rule is listed explicitly so a plugin
+    // update cannot add an enabled rule without a policy decision.
+    "typescript/adjacent-overload-signatures": "error",
+    "typescript/array-type": "error",
+    "typescript/ban-ts-comment": "error",
+    "typescript/ban-tslint-comment": "error",
+    // Deprecated in favor of no-empty-object-type, no-unsafe-function-type,
+    // and no-wrapper-object-types.
+    "typescript/ban-types": "off",
+    "typescript/class-literal-property-style": "error",
+    "typescript/consistent-generic-constructors": "error",
+    "typescript/consistent-indexed-object-style": "error",
+    // Callbacks return early without explicit undefined tails.
+    "typescript/consistent-return": "off",
+    "typescript/consistent-type-assertions": "error",
+    "typescript/consistent-type-definitions": "error",
+    "typescript/consistent-type-exports": "error",
+    "typescript/consistent-type-imports": "error",
+    "typescript/dot-notation": "error",
+    // TypeScript infers local callback and component return types.
+    "typescript/explicit-function-return-type": "off",
+    // Class members keep default public accessibility.
+    "typescript/explicit-member-accessibility": "off",
+    // TypeScript checks exported function signatures.
+    "typescript/explicit-module-boundary-types": "off",
+    "typescript/no-array-delete": "error",
+    "typescript/no-confusing-non-null-assertion": "error",
+    // Arrow handlers use concise expression bodies in void callbacks.
+    "typescript/no-confusing-void-expression": "off",
+    // Deprecation notices from React and DOM type declarations are tracked
+    // separately.
+    "typescript/no-deprecated": "off",
+    "typescript/no-duplicate-enum-values": "error",
+    "typescript/no-duplicate-type-constituents": "error",
+    // Dynamic delete clears optional computed keys from state maps.
+    "typescript/no-dynamic-delete": "off",
+    "typescript/no-empty-interface": "error",
+    "typescript/no-empty-object-type": "error",
+    "typescript/no-explicit-any": "error",
+    "typescript/no-extra-non-null-assertion": "error",
+    "typescript/no-extraneous-class": "error",
+    "typescript/no-for-in-array": "error",
+    "typescript/no-generated-empty-object-type": "error",
+    "typescript/no-implied-eval": "error",
+    "typescript/no-import-type-side-effects": "error",
+    "typescript/no-inferrable-types": "error",
+    // Callback unions include void to model handlers that return nothing.
+    "typescript/no-invalid-void-type": "off",
+    "typescript/no-meaningless-void-operator": "error",
+    "typescript/no-misused-new": "error",
+    "typescript/no-misused-spread": "error",
+    "typescript/no-mixed-enums": "error",
+    // Ambient type contract modules group interfaces in namespaces.
+    "typescript/no-namespace": "off",
+    "typescript/no-non-null-asserted-nullish-coalescing": "error",
+    "typescript/no-non-null-asserted-optional-chain": "error",
+    // Validated DOM, fixture, and state lookups use non-null assertions.
+    "typescript/no-non-null-assertion": "off",
+    "typescript/no-redundant-type-constituents": "error",
+    "typescript/no-require-imports": "error",
+    "typescript/no-restricted-types": "error",
+    "typescript/no-this-alias": "error",
+    "typescript/no-unnecessary-boolean-literal-compare": "error",
+    "typescript/no-unnecessary-parameter-property-assignment": "error",
+    "typescript/no-unnecessary-qualifier": "error",
+    "typescript/no-unnecessary-template-expression": "error",
+    "typescript/no-unnecessary-type-arguments": "error",
+    "typescript/no-unnecessary-type-constraint": "error",
+    // Explicit String() conversions mark boundary normalization.
+    "typescript/no-unnecessary-type-conversion": "off",
+    "typescript/no-unnecessary-type-parameters": "error",
+    "typescript/no-unsafe-class-instance-assignment": "error",
+    "typescript/no-unsafe-enum-assignment": "error",
+    "typescript/no-unsafe-enum-comparison": "error",
+    "typescript/no-unsafe-function-type": "error",
+    // Type assertions at API and DOM boundaries are a warn backlog like the
+    // other no-unsafe rules.
+    "typescript/no-unsafe-type-assertion": "warn",
+    "typescript/no-useless-default-assignment": "error",
+    "typescript/no-useless-empty-export": "error",
+    "typescript/no-var-requires": "error",
+    "typescript/no-wrapper-object-types": "error",
+    "typescript/non-nullable-type-assertion-style": "error",
+    "typescript/only-throw-error": "error",
+    "typescript/parameter-properties": "error",
+    "typescript/prefer-as-const": "error",
+    "typescript/prefer-enum-initializers": "error",
+    "typescript/prefer-find": "error",
+    "typescript/prefer-for-of": "error",
+    "typescript/prefer-function-type": "error",
+    "typescript/prefer-includes": "error",
+    "typescript/prefer-literal-enum-member": "error",
+    "typescript/prefer-namespace-keyword": "error",
+    // Logical-or preserves intentional falsy fallbacks for strings and
+    // numbers.
+    "typescript/prefer-nullish-coalescing": "off",
+    // Explicit guards narrow values before property access.
+    "typescript/prefer-optional-chain": "off",
+    "typescript/prefer-readonly": "error",
+    // Deep readonly parameter types add noise; tsc catches mutation
+    // assignments.
+    "typescript/prefer-readonly-parameter-types": "off",
+    "typescript/prefer-reduce-type-parameter": "error",
+    "typescript/prefer-regexp-exec": "error",
+    "typescript/prefer-return-this-type": "error",
+    "typescript/prefer-string-starts-ends-with": "error",
+    "typescript/prefer-ts-expect-error": "error",
+    // Promise-returning helpers stay synchronous until they await.
+    "typescript/promise-function-async": "off",
+    "typescript/related-getter-setter-pairs": "error",
+    "typescript/require-array-sort-compare": "error",
+    // Async functions implement promise-returning interfaces without a local
+    // await.
+    "typescript/require-await": "off",
+    "typescript/restrict-plus-operands": "error",
+    "typescript/restrict-template-expressions": "error",
+    "typescript/return-await": "error",
+    // Truthiness guards treat empty strings and zero as absent UI values.
+    "typescript/strict-boolean-expressions": "off",
+    // React handlers may return values where void is expected;
+    // no-misused-promises covers real misuse.
+    "typescript/strict-void-return": "off",
+    "typescript/switch-exhaustiveness-check": [
+      "error",
+      { "considerDefaultExhaustiveForUnions": true }
+    ],
+    "typescript/triple-slash-reference": "error",
+    "typescript/unified-signatures": "error",
+    "typescript/use-unknown-in-catch-callback-variable": "error",
+
     // React and React Hooks rules.
     // React Compiler contract rules stay on: the app compiles with the React
     // Compiler, so components must not rely on patterns it rejects.
@@ -139,6 +514,106 @@
     // no override excludes test files, and it fails lint.
     "react/jsx-max-depth": "error",
 
+    // Remaining React rules. Every rule is listed explicitly so a plugin
+    // update cannot add an enabled rule without a policy decision.
+    "react/button-has-type": "error",
+    "react/capitalized-calls": "error",
+    "react/checked-requires-onchange-or-readonly": "error",
+    "react/display-name": "error",
+    "react/error-boundaries": "error",
+    // react-hooks/exhaustive-deps already governs effect dependency policy.
+    "react/exhaustive-effect-dependencies": "off",
+    // Shared presentational components accept className for layout.
+    "react/forbid-component-props": "off",
+    "react/forbid-dom-props": "error",
+    "react/forbid-elements": "error",
+    "react/forward-ref-uses-ref": "error",
+    "react/globals": "error",
+    "react/hook-use-state": "error",
+    "react/hooks": "error",
+    "react/iframe-missing-sandbox": "error",
+    "react/immutability": "error",
+    "react/incompatible-library": "error",
+    "react/invariant": "error",
+    "react/jsx-boolean-value": "error",
+    "react/jsx-curly-brace-presence": "error",
+    "react/jsx-filename-extension": ["error", { "extensions": [".tsx"] }],
+    "react/jsx-fragments": "error",
+    "react/jsx-key": "error",
+    "react/jsx-no-comment-textnodes": "error",
+    // Context values are assembled per render; React Compiler memoizes
+    // providers.
+    "react/jsx-no-constructed-context-values": "off",
+    "react/jsx-no-duplicate-props": "error",
+    // UI copy stays inline in JSX.
+    "react/jsx-no-literals": "off",
+    "react/jsx-no-script-url": "error",
+    "react/jsx-no-target-blank": "error",
+    "react/jsx-no-undef": "error",
+    // Empty and single-child fragments satisfy router and test wrapper
+    // element props.
+    "react/jsx-no-useless-fragment": "off",
+    "react/jsx-pascal-case": "error",
+    "react/jsx-props-no-spread-multi": "error",
+    "react/memo-dependencies": "error",
+    // Static shortcut columns and highlighted text segments use positional
+    // keys.
+    "react/no-array-index-key": "off",
+    "react/no-children-prop": "error",
+    "react/no-clone-element": "error",
+    // Sidebar icon renders reviewed inline SVG markup through
+    // dangerouslySetInnerHTML.
+    "react/no-danger": "off",
+    "react/no-danger-with-children": "error",
+    "react/no-deriving-state-in-effects": "error",
+    "react/no-did-mount-set-state": "error",
+    "react/no-did-update-set-state": "error",
+    "react/no-direct-mutation-state": "error",
+    "react/no-find-dom-node": "error",
+    "react/no-is-mounted": "error",
+    // Files co-locate a component with its local subcomponents.
+    "react/no-multi-comp": "off",
+    "react/no-namespace": "error",
+    // Literal array defaults are small immutable prop fallbacks.
+    "react/no-object-type-as-default-prop": "off",
+    "react/no-react-children": "error",
+    "react/no-redundant-should-component-update": "error",
+    "react/no-render-return-value": "error",
+    "react/no-set-state": "error",
+    "react/no-string-refs": "error",
+    "react/no-this-in-sfc": "error",
+    "react/no-unescaped-entities": "error",
+    "react/no-unknown-property": "error",
+    "react/no-unsafe": "error",
+    "react/no-unstable-nested-components": "error",
+    "react/no-will-update-set-state": "error",
+    // Files co-locate hooks and helpers beside components; Vite HMR is not a
+    // constraint.
+    "react/only-export-components": "off",
+    "react/prefer-es6-class": "error",
+    "react/prefer-function-component": "error",
+    "react/preserve-manual-memoization": "error",
+    "react/purity": "error",
+    // Automatic JSX runtime does not require React in scope.
+    "react/react-in-jsx-scope": "off",
+    "react/refs": "error",
+    "react/require-render-return": "error",
+    "react/rule-suppression": "error",
+    "react/self-closing-comp": "error",
+    "react/set-state-in-effect": "error",
+    "react/set-state-in-render": "error",
+    "react/state-in-constructor": "error",
+    "react/static-components": "error",
+    "react/style-prop-object": "error",
+    "react/syntax": "error",
+    // React Compiler bails out locally on try/finally blocks; production
+    // builds are unaffected.
+    "react/todo": "off",
+    "react/unsupported-syntax": "error",
+    "react/use-memo": "error",
+    "react/void-dom-elements-no-children": "error",
+    "react/void-use-memo": "error",
+
     // jsx-a11y accessibility rules.
     // These jsx-a11y rules fire on patterns the markup uses deliberately:
     // explicit ARIA roles, dialog autoFocus, empty table cells, and bubbled
@@ -148,6 +623,39 @@
     "jsx-a11y/control-has-associated-label": "off",
     "jsx-a11y/no-noninteractive-element-interactions": "off",
     "jsx-a11y/no-static-element-interactions": "off",
+
+    // Remaining jsx-a11y rules enabled at error severity.
+    "jsx-a11y/alt-text": "error",
+    "jsx-a11y/anchor-ambiguous-text": "error",
+    "jsx-a11y/anchor-has-content": "error",
+    "jsx-a11y/anchor-is-valid": "error",
+    "jsx-a11y/aria-activedescendant-has-tabindex": "error",
+    "jsx-a11y/aria-props": "error",
+    "jsx-a11y/aria-proptypes": "error",
+    "jsx-a11y/aria-role": "error",
+    "jsx-a11y/aria-unsupported-elements": "error",
+    "jsx-a11y/autocomplete-valid": "error",
+    "jsx-a11y/click-events-have-key-events": "error",
+    "jsx-a11y/heading-has-content": "error",
+    "jsx-a11y/html-has-lang": "error",
+    "jsx-a11y/iframe-has-title": "error",
+    "jsx-a11y/img-redundant-alt": "error",
+    "jsx-a11y/interactive-supports-focus": "error",
+    "jsx-a11y/label-has-associated-control": "error",
+    "jsx-a11y/lang": "error",
+    "jsx-a11y/media-has-caption": "error",
+    "jsx-a11y/mouse-events-have-key-events": "error",
+    "jsx-a11y/no-access-key": "error",
+    "jsx-a11y/no-aria-hidden-on-focusable": "error",
+    "jsx-a11y/no-distracting-elements": "error",
+    "jsx-a11y/no-interactive-element-to-noninteractive-role": "error",
+    "jsx-a11y/no-noninteractive-element-to-interactive-role": "error",
+    "jsx-a11y/no-noninteractive-tabindex": "error",
+    "jsx-a11y/no-redundant-roles": "error",
+    "jsx-a11y/role-has-required-aria-props": "error",
+    "jsx-a11y/role-supports-aria-props": "error",
+    "jsx-a11y/scope": "error",
+    "jsx-a11y/tabindex-no-positive": "error",
 
     // Import ordering, export shape, and module boundaries.
     // Keep cycles checked here as well as in dependency-cruiser's no-circular.
@@ -168,6 +676,43 @@
     ],
     // vite.config.ts and test helpers import Node builtins on purpose.
     "import/no-nodejs-modules": "off",
+
+    // Remaining import rules. Every rule is listed explicitly so a plugin
+    // update cannot add an enabled rule without a policy decision.
+    "import/default": "error",
+    "import/export": "error",
+    // Extensionless imports are required by the bundler and TypeScript
+    // resolution.
+    "import/extensions": "off",
+    "import/first": "error",
+    // Component modules compose many helpers; dependency-cruiser and Knip
+    // track boundaries.
+    "import/max-dependencies": "off",
+    "import/named": "error",
+    "import/namespace": "error",
+    "import/newline-after-import": "error",
+    "import/no-absolute-path": "error",
+    "import/no-amd": "error",
+    "import/no-anonymous-default-export": "error",
+    "import/no-commonjs": "error",
+    // Default exports are the app convention (import/prefer-default-export).
+    "import/no-default-export": "off",
+    "import/no-duplicates": "error",
+    "import/no-dynamic-require": "error",
+    "import/no-empty-named-blocks": "error",
+    "import/no-mutable-exports": "error",
+    "import/no-named-as-default": "error",
+    "import/no-named-as-default-member": "error",
+    "import/no-named-default": "error",
+    "import/no-namespace": "error",
+    // Relative imports across feature folders are the app convention.
+    "import/no-relative-parent-imports": "off",
+    "import/no-self-import": "error",
+    // Stylesheet and test setup imports are side effects by design.
+    "import/no-unassigned-import": "off",
+    "import/no-webpack-loader-syntax": "error",
+    // Ambient declaration files are global scripts by design.
+    "import/unambiguous": "off",
 
     // Vitest test rules.
     // A typed vi.fn is worth enforcing, but the tree has 800+ call sites and

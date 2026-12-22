@@ -289,7 +289,9 @@ const { makeCollection, makeNote, makeShowcase, makeShowcaseNode } =
   },
   waitForSpringHold = async function waitForSpringHold(): Promise<void> {
     await act(async () => {
-      await new Promise((resolve) => setTimeout(resolve, SPRING_HOLD_DELAY_MS));
+      await new Promise((resolve) => {
+        setTimeout(resolve, SPRING_HOLD_DELAY_MS);
+      });
     });
   },
   dragCellOnto = async function dragCellOnto(

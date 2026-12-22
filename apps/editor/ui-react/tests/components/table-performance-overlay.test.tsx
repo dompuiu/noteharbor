@@ -77,7 +77,9 @@ const { PERF_ROWS_KEY, TablePerformanceOverlay } =
     return container.querySelector(".table-perf-overlay-rows")?.textContent;
   },
   wait = function wait() {
-    return new Promise((resolve) => setTimeout(resolve, BURST_SEPARATION_MS));
+    return new Promise((resolve) => {
+      setTimeout(resolve, BURST_SEPARATION_MS);
+    });
   };
 
 describe("table perf overlay", () => {

@@ -560,7 +560,7 @@ const {
   ): string {
     const candidate = getColumn(key);
 
-    if (candidate == undefined || candidate.sortable === false) {
+    if (candidate == undefined || !candidate.sortable) {
       return defaultSortKey;
     }
     if (!columns && !validSortKeys.has(key)) {

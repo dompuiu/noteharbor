@@ -575,6 +575,7 @@ const { HighlightMatch, rankTagSuggestions } = tagsFieldModule,
           <button
             aria-label={modeView.flipButtonName}
             className="table-filter-mode"
+            type="button"
             {...modeView.modeButtonProps}
           >
             flip
@@ -588,6 +589,7 @@ const { HighlightMatch, rankTagSuggestions } = tagsFieldModule,
         <button
           aria-label={modeView.modeButtonName}
           className="table-filter-mode"
+          type="button"
           {...modeView.modeButtonProps}
         >
           <FilterModeStatusIcon />

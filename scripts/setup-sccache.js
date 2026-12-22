@@ -99,7 +99,7 @@ const functions = {
           log(`setup-sccache: no prebuilt sccache for ${platform}-${arch}.`);
           return;
         }
-        return await downloadAndInstall({
+        return downloadAndInstall({
           arch,
           binary,
           fetchImpl,

@@ -1780,7 +1780,7 @@ const { STYLE_FILES, styles } = stylesSourceModule,
         ),
         // The resting hairline is one of these rules; the shadow must belong only
         // To the scrolled state.
-        shadowRules = rules.filter((rule) => /box-shadow:/.test(rule));
+        shadowRules = rules.filter((rule) => rule.includes("box-shadow:"));
 
       expect(shadowRules).toHaveLength(1);
       expect(shadowRules[0]).toMatch(/\.table-scroll-x\.is-scrolled-x/);

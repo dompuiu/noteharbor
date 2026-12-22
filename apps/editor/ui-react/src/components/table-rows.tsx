@@ -262,16 +262,14 @@ const placementForEvent = function placementForEvent(
           let nextPlacement: TableViewTypes.DropPlacement;
           if (dropTarget?.noteId === note.id) {
             nextPlacement = dropTarget.placement;
+          } else if (
+            event.clientY <
+            event.currentTarget.getBoundingClientRect().top +
+              event.currentTarget.getBoundingClientRect().height / 2
+          ) {
+            nextPlacement = "before";
           } else {
-            if (
-              event.clientY <
-              event.currentTarget.getBoundingClientRect().top +
-                event.currentTarget.getBoundingClientRect().height / 2
-            ) {
-              nextPlacement = "before";
-            } else {
-              nextPlacement = "after";
-            }
+            nextPlacement = "after";
           }
 
           reorderOver(note.id, nextPlacement);

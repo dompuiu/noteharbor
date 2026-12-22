@@ -86,12 +86,10 @@ const { isEditableElement } = editableElementModule,
     let target;
     if (event.key === "Home") {
       target = context.records[0];
+    } else if (event.key === "End") {
+      target = context.records.at(-1);
     } else {
-      if (event.key === "End") {
-        target = context.records.at(-1);
-      } else {
-        target = undefined;
-      }
+      target = undefined;
     }
 
     if (!target) {

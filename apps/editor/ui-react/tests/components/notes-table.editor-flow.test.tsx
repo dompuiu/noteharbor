@@ -482,7 +482,7 @@ const ROW_HEIGHT = 43,
     renderTable();
     await openSlideshowOn(user, "AAAA");
     await user.click(screen.getByRole("button", { name: "Edit note" }));
-    return await screen.findByLabelText("Denomination");
+    return screen.findByLabelText("Denomination");
   },
   expectSaveButtonShortcuts = function expectSaveButtonShortcuts(
     save: HTMLElement,

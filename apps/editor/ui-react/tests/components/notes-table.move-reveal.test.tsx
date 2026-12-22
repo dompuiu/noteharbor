@@ -35,7 +35,9 @@ const {
   },
   flushFrame = async function flushFrame() {
     await act(async () => {
-      await new Promise((resolve) => requestAnimationFrame(resolve));
+      await new Promise((resolve) => {
+        requestAnimationFrame(resolve);
+      });
     });
   },
   moveSelectedNotesToOtherCollection =

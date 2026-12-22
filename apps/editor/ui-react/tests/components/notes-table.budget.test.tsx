@@ -161,7 +161,9 @@ const { makeCollection, makeImage, makeNote } = fixturesModule,
   },
   flushFrame = async function flushFrame() {
     await act(async () => {
-      await new Promise((resolve) => requestAnimationFrame(resolve));
+      await new Promise((resolve) => {
+        requestAnimationFrame(resolve);
+      });
     });
   },
   scrollBy = async function scrollBy(scroller: Element, offset: number) {

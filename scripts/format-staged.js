@@ -116,7 +116,7 @@ const functions = {
           }
           return 1;
         }
-        return await main({ explicit, log, root });
+        return main({ explicit, log, root });
       };
 
       try {
@@ -275,7 +275,7 @@ const functions = {
         return 1;
       }
 
-      return await applyFormatting({
+      return applyFormatting({
         log,
         options,
         root,
@@ -396,7 +396,7 @@ const functions = {
       if (invalid !== 0) {
         return invalid;
       }
-      return await dispatch({ ...parsed, log, root });
+      return dispatch({ ...parsed, log, root });
     },
     /**
     @param {number} code

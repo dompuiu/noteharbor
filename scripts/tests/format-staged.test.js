@@ -16,7 +16,7 @@ const functions = {
     @returns {Promise<number>}
     */
     checkStaged: async function checkStaged(root) {
-      return await run({ argv: ["--check-staged"], log: logger(), root });
+      return run({ argv: ["--check-staged"], log: logger(), root });
     },
     /**
     @param {string} cwd

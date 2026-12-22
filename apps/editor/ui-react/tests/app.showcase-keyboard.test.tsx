@@ -370,7 +370,7 @@ const {
         name: "Rename showcase: My showcase",
       }),
     );
-    return await screen.findByLabelText("Showcase name");
+    return screen.findByLabelText("Showcase name");
   },
   setupTest = function setupTest(): void {
     vi.clearAllMocks();
