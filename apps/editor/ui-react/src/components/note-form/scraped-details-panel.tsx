@@ -8,6 +8,12 @@ interface ScrapedDetailsPanelProperties {
 }
 
 const { jsonObjectEntries } = noteFormModule,
+  EMPTY_SCRAPED_DETAIL_VALUES: ReadonlySet<unknown> = new Set<unknown>([
+    undefined,
+    false,
+    0,
+    "",
+  ]),
   ScrapedDetailRow = function ScrapedDetailRow({
     detailKey,
     value,
@@ -36,10 +42,8 @@ const { jsonObjectEntries } = noteFormModule,
     scrapeDetails,
   }: ScrapedDetailsPanelProperties): JSX.Element | undefined {
     if (
-      scrapeDetails == undefined ||
-      scrapeDetails === false ||
-      scrapeDetails === 0 ||
-      scrapeDetails === ""
+      scrapeDetails === null ||
+      EMPTY_SCRAPED_DETAIL_VALUES.has(scrapeDetails)
     ) {
       return undefined;
     }
@@ -53,7 +57,7 @@ const { jsonObjectEntries } = noteFormModule,
           {scrapedDetailEntries
             .filter(
               ([, value]: readonly [string, DomainTypes.JsonValue]) =>
-                value != undefined && value !== "",
+                value !== null && value !== "",
             )
             .map(([key, value]: readonly [string, DomainTypes.JsonValue]) => {
               const returnValue = (

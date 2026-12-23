@@ -143,7 +143,7 @@ vi.mock(
 );
 
 const required = function required<T>(value: T | null | undefined): T {
-    if (value == undefined) {
+    if (value === null || value === undefined) {
       throw new Error("Expected element to be present");
     }
     return value;

@@ -359,7 +359,7 @@ const { COLUMN_SCROLL_STEP } = tableColumnPanModule,
       {
         const noteId = cursor.lastActiveNoteIdRef.current;
 
-        if (noteId == undefined || notes.every((note) => note.id !== noteId)) {
+        if (noteId === undefined || notes.every((note) => note.id !== noteId)) {
           return (): void => {};
         }
 
@@ -474,7 +474,7 @@ const { COLUMN_SCROLL_STEP } = tableColumnPanModule,
     readonly onClearFilters: () => void;
     readonly tableFocusAnchorRef: LockedReferenceObject<LockedHTMLElement | null>;
   }): void {
-    if (cursor.activeNoteId != undefined) {
+    if (cursor.activeNoteId !== undefined) {
       event.preventDefault();
       cursor.clearRowCursor();
       tableFocusAnchorRef.current?.focus({ preventScroll: true });

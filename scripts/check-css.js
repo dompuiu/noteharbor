@@ -236,7 +236,7 @@ try {
     "exitCode" in error &&
     typeof error.exitCode === "number"
   ) {
-    exitCode = error.exitCode;
+    ({ exitCode } = error);
     hasExitCode = true;
   }
   if (!hasExitCode) {

@@ -47,7 +47,7 @@ const DEFAULT_OVERSCAN = 4,
     focusedRowId: number | undefined,
     currentIndex: number,
   ): LockedHTMLElement | undefined {
-    if (currentIndex === 0 && focusedRowId != undefined) {
+    if (currentIndex === 0 && focusedRowId !== undefined) {
       return rowElements.get(focusedRowId) ?? undefined;
     }
     return undefined;
@@ -330,7 +330,7 @@ const DEFAULT_OVERSCAN = 4,
         noteId: number | undefined,
         { after, pinToTop = false, selector }: FocusRequestOptions = {},
       ): void {
-        if (noteId == undefined) {
+        if (noteId === undefined) {
           return;
         }
 

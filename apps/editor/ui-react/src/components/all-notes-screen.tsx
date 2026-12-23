@@ -218,11 +218,12 @@ const {
         // The heading's subtitle: the counts and the scope, as they read above the
         // Card.
         subtitle = `${countText(hasActiveFilters)} ${scopeText}`,
-        canResetView = hasActiveFilters || sortKey != undefined,
+        canResetView = hasActiveFilters || sortKey !== undefined,
         lastVisibleDataColumnKey =
           lastVisibleAllNotesDataColumnKey(visibleColumnKeys),
         slideshowIndex = visibleNotes.findIndex(
-          (note) => slideshowNoteId != undefined && note.id === slideshowNoteId,
+          (note) =>
+            slideshowNoteId !== undefined && note.id === slideshowNoteId,
         ),
         // A collections refresh replaces the rows the detail cache was filled from,
         // So the cache key covers both the reload counter and the collection set.

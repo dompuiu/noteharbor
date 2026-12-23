@@ -3,7 +3,7 @@
 const isWindow = function isWindow(value: unknown): value is Window {
     return (
       typeof value === "object" &&
-      value != undefined &&
+      value !== null &&
       "document" in value &&
       "addEventListener" in value
     );

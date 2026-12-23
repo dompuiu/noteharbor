@@ -21,7 +21,7 @@ const { moveNotesRun, rowRunAt, selectedRunFor, withDisplayOrder } =
   clearTimer = function clearTimer(
     timer: Readonly<ReturnType<typeof setTimeout>> | undefined,
   ): void {
-    if (timer != undefined) {
+    if (timer !== undefined) {
       clearTimeout(timer);
     }
   },
@@ -109,7 +109,7 @@ const { moveNotesRun, rowRunAt, selectedRunFor, withDisplayOrder } =
       // Changes either, so the offer disappears rather than saving an order the
       // Collector cannot see or the server cannot have any more.
       reorderUndoAvailable =
-        reorderUndo != undefined &&
+        reorderUndo !== undefined &&
         reorderRail &&
         notes.length === reorderUndo.committedIds.length &&
         notes.every(
@@ -162,7 +162,7 @@ const { moveNotesRun, rowRunAt, selectedRunFor, withDisplayOrder } =
           setActionError("");
           setNotes(reorderedNotes);
 
-          if (movedNoteId != undefined) {
+          if (movedNoteId !== undefined) {
             // Focus follows the moved row: its key is stable, so React moves the
             // Same DOM node and focus travels with it.
             focusRowByNoteId(movedNoteId);
@@ -209,7 +209,7 @@ const { moveNotesRun, rowRunAt, selectedRunFor, withDisplayOrder } =
             position,
             previousNotes,
           };
-          if (!offerUndo || position <= 0 || positionNoteId == undefined) {
+          if (!offerUndo || position <= 0 || positionNoteId === undefined) {
             value = undefined;
           }
           setReorderUndo(value);
@@ -262,7 +262,7 @@ const { moveNotesRun, rowRunAt, selectedRunFor, withDisplayOrder } =
           setNotes(previousNotes);
           let message = String(reorderError);
           if (Error.isError(reorderError)) {
-            message = reorderError.message;
+            ({ message } = reorderError);
           }
           setActionError(message);
         },
@@ -429,7 +429,7 @@ const { moveNotesRun, rowRunAt, selectedRunFor, withDisplayOrder } =
             readonly offerUndo?: boolean;
           } = {},
         ): Promise<void> {
-          if (collectionId == undefined) {
+          if (collectionId === undefined) {
             return;
           }
 
@@ -606,7 +606,7 @@ const { moveNotesRun, rowRunAt, selectedRunFor, withDisplayOrder } =
         handleKeyboardReorder = function handleKeyboardReorder(
           direction: number,
         ): void {
-          if (collectionId == undefined) {
+          if (collectionId === undefined) {
             return;
           }
 
@@ -684,7 +684,7 @@ const { moveNotesRun, rowRunAt, selectedRunFor, withDisplayOrder } =
           targetNoteId: number | undefined,
           placement: "before" | "after",
         ): Promise<void> {
-          if (!canReorder || draggedNoteId == undefined) {
+          if (!canReorder || draggedNoteId === undefined) {
             return;
           }
 

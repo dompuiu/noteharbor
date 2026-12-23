@@ -451,7 +451,7 @@ fn gate_drill_test_failure() {
           "message" in error &&
           typeof error.message === "string"
         ) {
-          message = error.message;
+          ({ message } = error);
         }
         console.error(`gate-drill: ${item.file} moved: ${message}`);
         console.error("Update the case anchors in scripts/gate-drill.js.");
@@ -725,7 +725,7 @@ if (entry === realpathSync(import.meta.filename)) {
       "exitCode" in error &&
       typeof error.exitCode === "number"
     ) {
-      exitCode = error.exitCode;
+      ({ exitCode } = error);
       hasExitCode = true;
     }
     if (!hasExitCode) {

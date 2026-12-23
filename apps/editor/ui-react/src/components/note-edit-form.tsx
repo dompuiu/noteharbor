@@ -423,7 +423,7 @@ const { NoteIdentityFields, NoteNotesField, NoteUrlField } =
     useNoteEditorShortcuts({
       canNavigateNext,
       canNavigatePrevious,
-      imagePreviewOpen: imagePreviewKey != undefined,
+      imagePreviewOpen: imagePreviewKey !== undefined,
       isCreateMode,
       loading,
       onAddBefore,

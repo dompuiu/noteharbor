@@ -52,7 +52,7 @@ const FRONT_1 = "/api/images/notes/1/front-full.jpg?v=1",
     });
   },
   required = function required<T>(value: T | null | undefined): T {
-    if (value == undefined) {
+    if (value === null || value === undefined) {
       throw new Error("Expected element to be present");
     }
     return value;
@@ -797,7 +797,7 @@ describe("image popover image loading", () => {
     expect.hasAssertions();
 
     await runWithSetupModule(setupTest, () => {
-      const prototype = HTMLImageElement.prototype,
+      const { prototype } = HTMLImageElement,
         completeSpy = vi
           .spyOn(prototype, "complete", "get")
           .mockReturnValue(true),

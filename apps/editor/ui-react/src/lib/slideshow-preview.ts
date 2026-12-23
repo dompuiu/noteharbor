@@ -85,7 +85,7 @@ const { getNoteDisplayLabel, getNoteTitle } = noteLabelsModule,
   ): string {
     const collectionId = note?.collection_id;
 
-    if (collectionId == undefined) {
+    if (collectionId === undefined) {
       return "";
     }
 

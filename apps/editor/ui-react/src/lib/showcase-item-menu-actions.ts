@@ -53,7 +53,7 @@ const compactActions = function compactActions(
   ownershipAction = function ownershipAction(
     input: ShowcaseItemMenuActionsInput,
   ): ShowcaseMenuItemAction | undefined {
-    if (input.owned == undefined || !input.onToggleOwned) {
+    if (input.owned === undefined || !input.onToggleOwned) {
       return undefined;
     }
     let label = "Mark this note owned",

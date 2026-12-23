@@ -190,7 +190,7 @@ const {
           "message" in error &&
           typeof error.message === "string"
         ) {
-          message = error.message;
+          ({ message } = error);
         }
         console.error(`cargo-gate: sccache setup failed: ${message}`);
         return void 0;

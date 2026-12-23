@@ -245,7 +245,7 @@ const { ariaControlsFor, highlightedClassName, optionRefFor } =
           <HighlightMatch text={option.label} query={filter} />
         </button>
       );
-    if (action != undefined) {
+    if (action !== null && action !== undefined) {
       return (
         <div className="select-option-row" key={key} role="presentation">
           {row}

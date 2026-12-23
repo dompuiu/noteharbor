@@ -1,5 +1,6 @@
 import {
   type Component,
+  type JSX,
   type NamedExoticComponent,
   type ReactNode,
   memo,
@@ -54,10 +55,13 @@ const noteRowRenders: { count: number; ids: number[] } = {
   ): NamedExoticComponent<NoteRowTrackedProperties> {
     // The wrapper is memoized the same way the real row is, so it is called only
     // When that row's props change rather than on every parent render.
-    return memo(function TrackedNoteRow(properties: NoteRowTrackedProperties) {
+    const NoteRowTracked = function NoteRowTracked(
+      properties: NoteRowTrackedProperties,
+    ): JSX.Element {
       recordRowRender(properties.note.id);
       return <NoteRowComponent {...properties} />;
-    });
+    };
+    return memo(NoteRowTracked);
   },
   noteRowRenderCounterModule = {
     noteRowRenderCount,

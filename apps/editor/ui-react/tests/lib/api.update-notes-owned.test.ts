@@ -38,7 +38,7 @@ describe("updateNotesOwned", () => {
     });
 
     {
-      const [url, options] = fetchMock.mock.calls[0];
+      const [[url, options]] = fetchMock.mock.calls;
 
       expect(url).toBe(`/api/collections/${COLLECTION_ID}/notes/ownership`);
       expect(options.method).toBe("POST");

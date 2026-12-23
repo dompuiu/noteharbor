@@ -31,7 +31,7 @@ const { addTagCondition, parseConditionsParam, serializeConditions } =
       return allNotesDefaultSortKey;
     }
 
-    if (raw != undefined && validSortKeys.has(raw)) {
+    if (raw !== undefined && validSortKeys.has(raw)) {
       return raw;
     }
     return undefined;
@@ -73,7 +73,7 @@ const { addTagCondition, parseConditionsParam, serializeConditions } =
 
     let sortDirection: DomainTypes.SortDirection = "asc";
     if (
-      routeSortKey != undefined &&
+      routeSortKey !== undefined &&
       routeSortKey !== "" &&
       dirParam === "desc"
     ) {
@@ -85,7 +85,7 @@ const { addTagCondition, parseConditionsParam, serializeConditions } =
     visibleNotes: readonly { readonly id: number }[],
     slideshowNoteId: number | undefined,
   ): number {
-    if (slideshowNoteId == undefined || slideshowNoteId === 0) {
+    if (slideshowNoteId === undefined || slideshowNoteId === 0) {
       return -1;
     }
     return visibleNotes.findIndex((note) => note.id === slideshowNoteId);
@@ -305,7 +305,7 @@ const { addTagCondition, parseConditionsParam, serializeConditions } =
           (current: Readonly<URLSearchParams>) => {
             const next = new URLSearchParams(current);
 
-            if (value == undefined || value === "") {
+            if (value === undefined || value === "") {
               next.delete(name);
             } else {
               next.set(name, String(value));
@@ -368,7 +368,7 @@ const { addTagCondition, parseConditionsParam, serializeConditions } =
           (current: Readonly<URLSearchParams>) => {
             const next = new URLSearchParams(current);
 
-            if (nextSortKey == undefined) {
+            if (nextSortKey === undefined) {
               next.delete("sort");
               next.delete("dir");
             } else {
@@ -437,7 +437,7 @@ const { addTagCondition, parseConditionsParam, serializeConditions } =
       const slideshowRoute = parseSlideshowHash(location.hash),
         slideshowNoteId = slideshowRoute?.noteId ?? undefined,
         previewKind = slideshowRoute?.previewKind ?? undefined,
-        isSlideshowActive = slideshowNoteId != undefined,
+        isSlideshowActive = slideshowNoteId !== undefined,
         openSlideshow = function openSlideshow(noteId: number): void {
           void navigate(allNotesUrl(`#slideshow/${noteId}`));
         },
@@ -526,7 +526,7 @@ const { addTagCondition, parseConditionsParam, serializeConditions } =
           if (
             !isSlideshowActive ||
             visibleNotes.length === 0 ||
-            previewKind == undefined ||
+            previewKind === undefined ||
             previewKind === ""
           ) {
             return;
@@ -546,7 +546,7 @@ const { addTagCondition, parseConditionsParam, serializeConditions } =
           if (
             !isSlideshowActive ||
             visibleNotes.length === 0 ||
-            previewKind == undefined ||
+            previewKind === undefined ||
             previewKind === ""
           ) {
             return;
@@ -577,7 +577,7 @@ const { addTagCondition, parseConditionsParam, serializeConditions } =
           if (
             !isSlideshowActive ||
             visibleNotes.length === 0 ||
-            previewKind == undefined ||
+            previewKind === undefined ||
             previewKind === ""
           ) {
             return false;

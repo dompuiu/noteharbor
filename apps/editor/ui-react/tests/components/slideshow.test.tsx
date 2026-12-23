@@ -29,7 +29,7 @@ const NATURAL_WIDTH = 2000,
   PACED_MOVE_INTERVAL_MS = 200,
   DISCRETE_SETTLE_MS = 120,
   required = function required<T>(value: T | null | undefined): T {
-    if (value == undefined) {
+    if (value === null || value === undefined) {
       throw new Error("Expected element to be present");
     }
     return value;

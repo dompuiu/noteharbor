@@ -38,7 +38,7 @@ const { noteThumbnailPath } = tableCellsModule,
   }: {
     readonly thumb: string | undefined;
   }): JSX.Element {
-    if (thumb != undefined && thumb !== "") {
+    if (thumb !== undefined && thumb !== "") {
       return <img alt="" src={thumb} />;
     }
     return <span aria-hidden="true">—</span>;
@@ -51,7 +51,7 @@ const { noteThumbnailPath } = tableCellsModule,
     let content: JSX.Element | string = (
       <span className="muted">No denomination</span>
     );
-    if (denomination != undefined && denomination !== "") {
+    if (denomination !== undefined && denomination !== "") {
       content = denomination;
     }
     return <span className="position-picker-title">{content}</span>;
@@ -91,7 +91,7 @@ const { noteThumbnailPath } = tableCellsModule,
             isSelected,
             selectedButtonRef,
           );
-          if (reference != undefined) {
+          if (reference !== undefined) {
             Reflect.set(reference, "current", element);
           }
         }}
@@ -138,7 +138,7 @@ const { noteThumbnailPath } = tableCellsModule,
 
       if (
         hasAutoScrolledReference.current ||
-        selectedId == undefined ||
+        selectedId === undefined ||
         selectedId === 0 ||
         !listElement ||
         !selectedElement

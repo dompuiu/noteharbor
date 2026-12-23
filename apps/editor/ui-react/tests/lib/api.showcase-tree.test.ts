@@ -43,7 +43,7 @@ const {
   ): void {
     expect(value).toHaveProperty(property);
 
-    if (value != undefined && typeof value === "object") {
+    if (value !== null && value !== undefined && typeof value === "object") {
       expect(Reflect.get(value, property)).toBeNull();
     }
   },
@@ -179,7 +179,7 @@ describe("showcase tree API calls", () => {
     await updateNode(NODE_ID, { name: "New" });
 
     {
-      const calls = fetchMock.mock.calls,
+      const { calls } = fetchMock.mock,
         clearBody = parseJsonBody(calls[0]?.[1]?.body);
 
       expectNullProperty(clearBody, "cover_note_id");
@@ -240,7 +240,7 @@ describe("showcase tree API calls", () => {
     await reorderNodes(SHOWCASE_ID, undefined, [NODE_ID, THIRD_NODE_ID]);
 
     {
-      const [url, options] = fetchMock.mock.calls[0],
+      const [[url, options]] = fetchMock.mock.calls,
         body = parseJsonBody(options?.body);
 
       expect(url).toBe("/api/nodes/order");

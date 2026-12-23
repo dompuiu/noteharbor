@@ -143,7 +143,7 @@ const {
           "message" in error &&
           typeof error.message === "string"
         ) {
-          message = error.message;
+          ({ message } = error);
         }
         log(
           `setup-sccache: ${message}. ` +

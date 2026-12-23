@@ -76,7 +76,12 @@ const {
   collectionErrorReason = function collectionErrorReason(
     error: unknown,
   ): ApiTypes.ConnectionReason {
-    if (error != undefined && typeof error === "object" && "reason" in error) {
+    if (
+      error !== null &&
+      error !== undefined &&
+      typeof error === "object" &&
+      "reason" in error
+    ) {
       const { reason } = error;
 
       if (reason === "server" || reason === "database") {

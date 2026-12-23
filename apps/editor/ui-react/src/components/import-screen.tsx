@@ -265,7 +265,7 @@ const { ArchiveGlyph } = archiveGlyphsModule,
             Collections included: {result.selectedCount ?? collectionCount} ·
             Showcases included: {result.selectedShowcaseCount ?? 0}
           </p>
-          {result.omittedShowcases != undefined &&
+          {result.omittedShowcases !== undefined &&
             result.omittedShowcases.length > 0 && (
               <p className="warning-text">
                 Omitted showcases (they use notes outside the selection):{" "}

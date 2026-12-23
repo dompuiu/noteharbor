@@ -163,14 +163,14 @@ const { DEFAULT_DESTINATION, SHOWCASE_ROUTES } = routesModule,
       { editingNote } = noteEditor,
       isShortcutsEnabled =
         !showShortcutsHelp &&
-        dialogs.addTarget == undefined &&
-        dialogs.replaceNodeId == undefined &&
-        dialogs.nameDialog == undefined &&
-        dialogs.editShellId == undefined &&
-        editingNote == undefined &&
-        dialogs.siblingTrayNodeId == undefined &&
+        dialogs.addTarget === undefined &&
+        dialogs.replaceNodeId === undefined &&
+        dialogs.nameDialog === undefined &&
+        dialogs.editShellId === undefined &&
+        editingNote === undefined &&
+        dialogs.siblingTrayNodeId === undefined &&
         !confirmOpen &&
-        preview.presentIndex == undefined &&
+        preview.presentIndex === undefined &&
         !preview.previewOpen,
       { focusCardAt } = useShowcaseShortcuts({
         drillDepth: view.urlDrillIds.length,
@@ -190,7 +190,7 @@ const { DEFAULT_DESTINATION, SHOWCASE_ROUTES } = routesModule,
         onMoveNode: actions.handleMoveNode,
       }),
       openNext = function openNext(nextShowcaseId: number | undefined): void {
-        if (nextShowcaseId == undefined) {
+        if (nextShowcaseId === undefined) {
           void navigate(DEFAULT_DESTINATION);
         } else {
           void navigate(SHOWCASE_ROUTES.showcase(nextShowcaseId));
@@ -306,7 +306,7 @@ const { DEFAULT_DESTINATION, SHOWCASE_ROUTES } = routesModule,
           className="screen-stack showcase-screen"
           ref={sectionReference}
         >
-          <div className="screen-body" inert={editingNote != undefined}>
+          <div className="screen-body" inert={editingNote !== undefined}>
             <ShowcaseScreenHeader
               actionItems={showcaseActionItemsFor({
                 deleting,

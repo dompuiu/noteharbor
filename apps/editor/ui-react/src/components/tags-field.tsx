@@ -276,7 +276,7 @@ const { ariaControlsFor, highlightedClassName, optionRefFor } =
     context: TagCollectContext,
   ): TagPartOutcome {
     const key = part.toLowerCase();
-    if (context.maxLength != undefined && part.length > context.maxLength) {
+    if (context.maxLength !== undefined && part.length > context.maxLength) {
       return {
         action: "continue",
         notice: {
@@ -295,7 +295,7 @@ const { ariaControlsFor, highlightedClassName, optionRefFor } =
       };
     }
     if (
-      context.maxTags != undefined &&
+      context.maxTags !== undefined &&
       context.valueLength + context.fresh.length >= context.maxTags
     ) {
       return {
@@ -756,7 +756,7 @@ const { ariaControlsFor, highlightedClassName, optionRefFor } =
       >
         {label}
         {value.length > 0 &&
-          maxTags != undefined &&
+          maxTags !== undefined &&
           ` · ${value.length}/${maxTags}`}
       </label>
     );
@@ -1041,137 +1041,136 @@ const { ariaControlsFor, highlightedClassName, optionRefFor } =
   // Chips + inline input in one box, portal dropdown anchored under it.
   // No data fetching inside — the parent owns `vocabulary` and can refilter
   // It from a server via `onSearch`.
-  TagsField = forwardRef<TagsFieldHandle, TagsFieldProperties>(
-    function TagsField(
-      {
-        ariaLabel = "Tags",
-        emptyText = "",
-        inputProps,
-        label,
-        maxLength,
-        maxSuggestions = DEFAULT_SUGGESTION_LIMIT,
-        maxTags,
-        onArrowDown,
-        onChange,
-        onCreate,
+  TagsFieldRender = function TagsFieldRender(
+    {
+      ariaLabel = "Tags",
+      emptyText = "",
+      inputProps,
+      label,
+      maxLength,
+      maxSuggestions = DEFAULT_SUGGESTION_LIMIT,
+      maxTags,
+      onArrowDown,
+      onChange,
+      onCreate,
+      onHeightChange,
+      onSearch,
+      placeholder = "Type a tag and press Enter",
+      showClearAll = true,
+      suggestionCounts,
+      suggestionTotal,
+      value = [],
+      vocabulary = [],
+    }: TagsFieldProperties,
+    forwardedReference: LockedForwardedReference<TagsFieldHandle>,
+  ): JSX.Element {
+    const core = useTagsFieldCore({
+        inputId: inputProps?.id,
         onHeightChange,
         onSearch,
-        placeholder = "Type a tag and press Enter",
-        showClearAll = true,
-        suggestionCounts,
-        suggestionTotal,
-        value = [],
-        vocabulary = [],
-      },
-      forwardedReference: LockedForwardedReference<TagsFieldHandle>,
-    ) {
-      const core = useTagsFieldCore({
-          inputId: inputProps?.id,
-          onHeightChange,
-          onSearch,
-        }),
-        suggestions = useTagsFieldSuggestions({
-          containerRef: core.containerRef,
-          dropdownRef: core.dropdownRef,
-          input: core.input,
-          isOpen: core.isOpen,
-          maxSuggestions,
-          setIsOpen: core.setIsOpen,
-          value,
-          vocabulary,
-        }),
-        actions = useTagsFieldActions({
-          containerRef: core.containerRef,
-          forwardedRef: forwardedReference,
-          input: core.input,
-          inputRef: core.inputRef,
-          maxLength,
-          maxTags,
-          onChange,
-          onCreate,
-          selectedKeys: suggestions.selectedKeys,
-          setHighlighted: core.setHighlighted,
-          setInput: core.setInput,
-          setIsOpen: core.setIsOpen,
-          setNotice: core.setNotice,
-          trimmed: suggestions.trimmed,
-          value,
-          vocabularyKeys: suggestions.vocabularyKeys,
-        }),
-        keyboard = useTagsFieldKeyboard({
-          closeSuggestions: actions.closeSuggestions,
-          commitRaw: actions.commitRaw,
-          highlighted: core.highlighted,
-          input: core.input,
-          isOpen: core.isOpen,
-          navList: suggestions.navList,
-          onArrowDown,
-          pick: actions.pick,
-          removeTag: actions.removeTag,
-          setHighlighted: core.setHighlighted,
-          setIsOpen: core.setIsOpen,
-          value,
-        });
+      }),
+      suggestions = useTagsFieldSuggestions({
+        containerRef: core.containerRef,
+        dropdownRef: core.dropdownRef,
+        input: core.input,
+        isOpen: core.isOpen,
+        maxSuggestions,
+        setIsOpen: core.setIsOpen,
+        value,
+        vocabulary,
+      }),
+      actions = useTagsFieldActions({
+        containerRef: core.containerRef,
+        forwardedRef: forwardedReference,
+        input: core.input,
+        inputRef: core.inputRef,
+        maxLength,
+        maxTags,
+        onChange,
+        onCreate,
+        selectedKeys: suggestions.selectedKeys,
+        setHighlighted: core.setHighlighted,
+        setInput: core.setInput,
+        setIsOpen: core.setIsOpen,
+        setNotice: core.setNotice,
+        trimmed: suggestions.trimmed,
+        value,
+        vocabularyKeys: suggestions.vocabularyKeys,
+      }),
+      keyboard = useTagsFieldKeyboard({
+        closeSuggestions: actions.closeSuggestions,
+        commitRaw: actions.commitRaw,
+        highlighted: core.highlighted,
+        input: core.input,
+        isOpen: core.isOpen,
+        navList: suggestions.navList,
+        onArrowDown,
+        pick: actions.pick,
+        removeTag: actions.removeTag,
+        setHighlighted: core.setHighlighted,
+        setIsOpen: core.setIsOpen,
+        value,
+      });
 
-      return (
-        <div>
-          <TagsFieldLabel
-            inputId={core.inputId}
+    return (
+      <div>
+        <TagsFieldLabel
+          inputId={core.inputId}
+          label={label}
+          maxTags={maxTags}
+          value={value}
+        />
+        <div
+          className="tags-filter-combobox"
+          ref={(element: LockedHTMLDivElement | null): void => {
+            Reflect.set(core.containerRef, "current", element);
+          }}
+        >
+          <TagsFieldChipsScroll
+            actions={actions}
+            ariaLabel={ariaLabel}
+            core={core}
+            emptyText={emptyText}
+            inputProps={inputProps}
+            keyboard={keyboard}
             label={label}
-            maxTags={maxTags}
+            onChange={onChange}
+            placeholder={placeholder}
+            showClearAll={showClearAll}
             value={value}
           />
-          <div
-            className="tags-filter-combobox"
-            ref={(element: LockedHTMLDivElement | null): void => {
-              Reflect.set(core.containerRef, "current", element);
+          <TagSuggestionsToggle
+            extraClass="tags-filter-toggle"
+            controlsId={core.dropdownId}
+            expanded={core.isOpen}
+            onClick={() => {
+              actions.toggleSuggestions();
+              actions.focusInput();
             }}
-          >
-            <TagsFieldChipsScroll
-              actions={actions}
-              ariaLabel={ariaLabel}
-              core={core}
-              emptyText={emptyText}
-              inputProps={inputProps}
-              keyboard={keyboard}
-              label={label}
-              onChange={onChange}
-              placeholder={placeholder}
-              showClearAll={showClearAll}
-              value={value}
-            />
-            <TagSuggestionsToggle
-              extraClass="tags-filter-toggle"
-              controlsId={core.dropdownId}
-              expanded={core.isOpen}
-              onClick={() => {
-                actions.toggleSuggestions();
-                actions.focusInput();
-              }}
-            />
-          </div>
-          {Boolean(core.isOpen && suggestions.position) && (
-            <TagsFilterDropdown
-              dropdownId={core.dropdownId}
-              dropdownRef={core.dropdownRef}
-              filtered={suggestions.filtered}
-              highlighted={core.highlighted}
-              navList={suggestions.navList}
-              onHighlight={core.setHighlighted}
-              getPosition={() => suggestions.position}
-              onPick={actions.pick}
-              scrollOptionIntoView={keyboard.navigation.scrollOptionIntoView}
-              showCreate={suggestions.showCreate}
-              suggestionCounts={suggestionCounts}
-              suggestionTotal={suggestionTotal}
-              trimmed={suggestions.trimmed}
-            />
-          )}
-          <TagsFieldNoticeView notice={core.notice} />
+          />
         </div>
-      );
-    },
-  ),
+        {Boolean(core.isOpen && suggestions.position) && (
+          <TagsFilterDropdown
+            dropdownId={core.dropdownId}
+            dropdownRef={core.dropdownRef}
+            filtered={suggestions.filtered}
+            highlighted={core.highlighted}
+            navList={suggestions.navList}
+            onHighlight={core.setHighlighted}
+            getPosition={() => suggestions.position}
+            onPick={actions.pick}
+            scrollOptionIntoView={keyboard.navigation.scrollOptionIntoView}
+            showCreate={suggestions.showCreate}
+            suggestionCounts={suggestionCounts}
+            suggestionTotal={suggestionTotal}
+            trimmed={suggestions.trimmed}
+          />
+        )}
+        <TagsFieldNoticeView notice={core.notice} />
+      </div>
+    );
+  },
+  TagsField = forwardRef<TagsFieldHandle, TagsFieldProperties>(TagsFieldRender),
   tagsFieldModule = {
     HighlightMatch,
     TagsField,

@@ -95,7 +95,7 @@ const clampPosition = function clampPosition(
     if (isAddMode) {
       return "?";
     }
-    if (position == undefined) {
+    if (position === undefined) {
       return "-";
     }
     return String(position);

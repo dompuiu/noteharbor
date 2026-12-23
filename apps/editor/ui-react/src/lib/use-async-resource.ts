@@ -127,7 +127,7 @@ const { errorDetail } = errorsModule,
   ): (() => void) | undefined {
     const request = runtime.load();
 
-    if (request == undefined) {
+    if (request === undefined) {
       state.setData(runtime.initial);
       state.setError("");
       state.setLoading(false);

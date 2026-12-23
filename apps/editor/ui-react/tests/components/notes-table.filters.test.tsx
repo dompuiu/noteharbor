@@ -121,7 +121,8 @@ const {
     value: unknown,
   ): value is SavedTableState {
     return (
-      value != undefined &&
+      value !== null &&
+      value !== undefined &&
       typeof value === "object" &&
       "sortDirection" in value &&
       typeof value.sortDirection === "string" &&
@@ -135,7 +136,7 @@ const {
     element: T | null | undefined,
     what: string,
   ): T {
-    if (element == undefined) {
+    if (element === null || element === undefined) {
       throw new Error(`missing ${what}`);
     }
 
@@ -183,7 +184,7 @@ const {
   expectThirdUnitLabelAndConnector = function expectThirdUnitLabelAndConnector(
     units: readonly LockedElement[],
   ): void {
-    const third = units[2];
+    const [third] = units.slice(2);
 
     expect(third.querySelector(".table-filter-and")).not.toBeNull();
     expect(third.querySelector(".table-filter-facet-label")).toHaveTextContent(
@@ -345,7 +346,7 @@ const {
         `noteharbor.notesTableState.${collectionId}`,
       );
 
-      if (raw == undefined) {
+      if (raw === null) {
         throw new Error("missing saved table state");
       }
 

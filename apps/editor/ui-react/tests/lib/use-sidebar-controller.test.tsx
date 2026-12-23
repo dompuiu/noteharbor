@@ -116,7 +116,8 @@ const OUT_OF_RANGE_CURSOR_INDEX = 99,
     value: unknown,
   ): value is LockedReactDragEvent<LockedHTMLElement> {
     return (
-      value != undefined &&
+      value !== null &&
+      value !== undefined &&
       typeof value === "object" &&
       "clientY" in value &&
       "currentTarget" in value &&

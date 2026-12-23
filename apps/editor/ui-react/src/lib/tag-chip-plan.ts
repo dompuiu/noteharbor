@@ -91,7 +91,7 @@ const tableTagClass = "tag table-tag",
     const cacheKey = `${horizontalPadding}:${text}`,
       cached = chipWidthCache.get(cacheKey);
 
-    if (cached != undefined) {
+    if (cached !== undefined) {
       return cached;
     }
 

@@ -80,7 +80,7 @@ const noopCleanup = function noopCleanup(): void {},
       const oldestSource = cache.keys().next().value;
       // Dropping the reference lets the browser reclaim the decoded frame.
       // Clearing `src` would risk firing another request for the current page.
-      if (oldestSource != undefined) {
+      if (oldestSource !== undefined) {
         cache.delete(oldestSource);
       }
     }

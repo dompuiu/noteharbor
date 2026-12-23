@@ -161,18 +161,12 @@ const getDesktopTableStateBridge = function getDesktopTableStateBridge():
   isTableStateRecord = function isTableStateRecord(
     value: unknown,
   ): value is DesktopTypes.TableStateRecord {
-    return (
-      typeof value === "object" && value != undefined && !Array.isArray(value)
-    );
+    return typeof value === "object" && value !== null && !Array.isArray(value);
   },
   parseDesktopTableStates = function parseDesktopTableStates(
     value: unknown,
   ): Record<string, DesktopTypes.TableStateRecord> | undefined {
-    if (
-      typeof value !== "object" ||
-      value == undefined ||
-      Array.isArray(value)
-    ) {
+    if (typeof value !== "object" || value === null || Array.isArray(value)) {
       return undefined;
     }
 

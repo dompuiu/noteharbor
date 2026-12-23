@@ -162,7 +162,7 @@ const { errorMessage } = errorsModule,
     for (const showcase of context.showcases) {
       const message = showcaseBlockedMessage(context, showcase);
 
-      if (message != undefined) {
+      if (message !== undefined) {
         blockedMessages.push(message);
       }
     }

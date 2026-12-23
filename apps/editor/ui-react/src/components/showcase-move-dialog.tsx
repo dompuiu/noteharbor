@@ -76,7 +76,7 @@ const { findNodeById, findNodeIdPath, findParentId, showcaseNodeLabel } =
     row: MoveDestinationRow,
     source: DomainTypes.ShowcaseNode,
   ): MoveDestinationRow {
-    if (row.id != undefined) {
+    if (row.id !== undefined) {
       return row;
     }
 
@@ -155,7 +155,7 @@ const { findNodeById, findNodeIdPath, findParentId, showcaseNodeLabel } =
     data: Readonly<Pick<FormData, "get">>,
   ): number | undefined {
     const raw = data.get("showcase-move-destination");
-    if (raw === "" || raw == undefined) {
+    if (raw === "" || raw === null) {
       return undefined;
     }
     return Number(raw);
@@ -165,7 +165,7 @@ const { findNodeById, findNodeIdPath, findParentId, showcaseNodeLabel } =
     parentId: number | undefined,
     sourceId: number,
   ): number {
-    if (parentId == undefined) {
+    if (parentId === undefined) {
       return 0;
     }
     const parent = findNodeById(nodes, parentId);

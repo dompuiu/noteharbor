@@ -266,7 +266,7 @@ const CollectionCommitPair = function CollectionCommitPair({
           handleDeleteCollectionAction,
           onRenameCollection,
         ),
-      ].filter((item): item is ActionMenuItem => item != undefined),
+      ].filter((item): item is ActionMenuItem => item !== undefined),
       content = collectionTitleContent(properties);
     return (
       <div className="collection-title-row">

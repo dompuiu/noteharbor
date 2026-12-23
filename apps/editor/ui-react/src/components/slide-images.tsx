@@ -28,7 +28,7 @@ const { fileNameFromPath } = slideshowPreviewModule,
     title: string;
   } {
     const { thumb } = item,
-      isFailed = thumb != undefined && failedSources.has(thumb);
+      isFailed = thumb !== undefined && failedSources.has(thumb);
     if (!isFailed) {
       return {
         ariaLabel: `Enlarge ${item.label.toLowerCase()} image`,

@@ -2,7 +2,7 @@
 // Paints a source it has decoded. Define a resolving stand-in and hand back a
 // Restore function so each test can put the host state back.
 const stubImageDecode = function stubImageDecode(): () => void {
-  const prototype = HTMLImageElement.prototype,
+  const { prototype } = HTMLImageElement,
     original = Object.getOwnPropertyDescriptor(prototype, "decode");
 
   Object.defineProperty(prototype, "decode", {

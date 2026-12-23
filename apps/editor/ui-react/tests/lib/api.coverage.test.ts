@@ -205,7 +205,8 @@ const HTTP_CREATED = 201,
   ): readonly string[] {
     const urls: string[] = [];
     for (const call of fetchMock.mock.calls) {
-      urls[urls.length] = call[0];
+      const [url] = call;
+      urls[urls.length] = url;
     }
     return urls;
   },
@@ -253,7 +254,7 @@ const HTTP_CREATED = 201,
   expectIgnoredNonFileImageFields = function expectIgnoredNonFileImageFields(
     fetchMock: FetchMockView,
   ): void {
-    const [url, options] = fetchMock.mock.calls[0];
+    const [[url, options]] = fetchMock.mock.calls;
 
     expect(url).toBe("/api/notes/3");
     expect(options.method).toBe("PUT");
@@ -268,7 +269,7 @@ const HTTP_CREATED = 201,
       TARGET_COLLECTION_ID,
     );
     {
-      const [jsonUrl, jsonOptions] = jsonFetch.mock.calls[0];
+      const [[jsonUrl, jsonOptions]] = jsonFetch.mock.calls;
 
       expect(jsonUrl).toBe("/api/collections/9/notes/3");
       expect(JSON.parse(textValue(jsonOptions.body))).toMatchObject({
@@ -455,7 +456,7 @@ const HTTP_CREATED = 201,
     FakeXMLHttpRequest.instances = [];
     vi.stubGlobal("XMLHttpRequest", FakeXMLHttpRequest);
     const promise = importArchive(new Blob(["zip"]), undefined, mode),
-      xhr = FakeXMLHttpRequest.instances[0];
+      [xhr] = FakeXMLHttpRequest.instances;
     return { promise, xhr };
   },
   expectImportRejected = async function expectImportRejected(
@@ -491,7 +492,7 @@ describe("note form payloads", () => {
 
     await runWithSetupModule(setupTest, async () => {
       const fetchMock = await submitMultipartNote(),
-        [url, options] = fetchMock.mock.calls[0],
+        [[url, options]] = fetchMock.mock.calls,
         form = requireFormData(options.body);
 
       expect(url).toBe("/api/collections/7/notes");
@@ -511,7 +512,7 @@ describe("note form payloads", () => {
 
     await runWithSetupModule(setupTest, async () => {
       const fetchMock = await submitMultipartNote(),
-        [, options] = fetchMock.mock.calls[0],
+        [[, options]] = fetchMock.mock.calls,
         form = requireFormData(options.body);
 
       // Jsdom returns a cross-realm array from FormData.getAll.
@@ -531,7 +532,7 @@ describe("note form payloads", () => {
 
     await runWithSetupModule(setupTest, async () => {
       const fetchMock = await submitMultipartNote(),
-        [, options] = fetchMock.mock.calls[0],
+        [[, options]] = fetchMock.mock.calls,
         form = requireFormData(options.body);
 
       expect(form.get("delete_image_front_full")).toBe("true");
@@ -778,7 +779,7 @@ describe("archive import", () => {
       expect(FakeXMLHttpRequest.instances).toHaveLength(1);
 
       {
-        const xhr = FakeXMLHttpRequest.instances[0];
+        const [xhr] = FakeXMLHttpRequest.instances;
         completeArchiveUpload(xhr, progressEvents);
       }
 
@@ -823,7 +824,7 @@ describe("archive import", () => {
       vi.stubGlobal("XMLHttpRequest", FakeXMLHttpRequest);
 
       const promise = importArchive(new Blob(["zip"])),
-        xhr = FakeXMLHttpRequest.instances[0];
+        [xhr] = FakeXMLHttpRequest.instances;
       xhr.emit("error");
 
       await expect(promise).rejects.toMatchObject({ reason: "server" });

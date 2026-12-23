@@ -162,7 +162,7 @@ describe("tags field behaviors", () => {
       value: MEASURED_HEIGHT,
     });
     {
-      const observer = FakeResizeObserver.instances[0];
+      const [observer] = FakeResizeObserver.instances;
       observer.notify();
     }
 

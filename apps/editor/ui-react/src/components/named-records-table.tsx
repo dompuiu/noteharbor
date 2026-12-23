@@ -187,7 +187,7 @@ const { nextFocusIndex, pageRowCount, placeholderSide, showsEmptyRow } =
       return { element: anchors.anchor, handled: true };
     }
 
-    if (focusRequest.id == undefined) {
+    if (focusRequest.id === undefined) {
       return { element: undefined, handled: false };
     }
 
@@ -223,7 +223,7 @@ const { nextFocusIndex, pageRowCount, placeholderSide, showsEmptyRow } =
     }, [addInputRef, isAdding]);
 
     useEffect(() => {
-      if (editingId == undefined) {
+      if (editingId === undefined) {
         return;
       }
 
@@ -327,7 +327,7 @@ const { nextFocusIndex, pageRowCount, placeholderSide, showsEmptyRow } =
         event: LockedReactFocusEvent<LockedHTMLTableRowElement>,
       ): void {
         if (
-          event.relatedTarget != undefined &&
+          event.relatedTarget !== null &&
           event.currentTarget.contains(
             domTypeGuards.requireNode(event.relatedTarget),
           )

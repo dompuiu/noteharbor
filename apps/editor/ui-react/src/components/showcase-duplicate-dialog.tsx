@@ -64,10 +64,10 @@ const { ShowcaseDuplicateChoices, ShowcaseDuplicateParents } =
     readonly selectedId: number | undefined;
   }): { parentId: number | undefined; selectedId: number } | undefined {
     const { busy, isGrouping, parentId, selectedId } = options;
-    if (selectedId == undefined || busy) {
+    if (selectedId === undefined || busy) {
       return undefined;
     }
-    if (isGrouping && parentId == undefined) {
+    if (isGrouping && parentId === undefined) {
       return undefined;
     }
     return {
@@ -123,7 +123,7 @@ const { ShowcaseDuplicateChoices, ShowcaseDuplicateParents } =
     }
 
     setPreparedTreeQueryKey(treeQueryKey);
-    if (treeQueryKey == undefined) {
+    if (treeQueryKey === undefined) {
       return;
     }
 
@@ -191,7 +191,7 @@ const { ShowcaseDuplicateChoices, ShowcaseDuplicateParents } =
       }),
       [retryCount, setRetryCount] = useState(0),
       treeQueryKey = chooseLazy(
-        isGrouping && selectedId != undefined,
+        isGrouping && selectedId !== undefined,
         () => `${selectedId}:${retryCount}`,
         (): undefined => {},
       );
@@ -199,7 +199,7 @@ const { ShowcaseDuplicateChoices, ShowcaseDuplicateParents } =
     usePreparedTreeQuery(treeQueryKey, setTree, setParentId);
 
     useEffect((): (() => void) | undefined => {
-      if (treeQueryKey == undefined || selectedId == undefined) {
+      if (treeQueryKey === undefined || selectedId === undefined) {
         return undefined;
       }
 
@@ -264,8 +264,9 @@ const { ShowcaseDuplicateChoices, ShowcaseDuplicateParents } =
       {
         const canSubmit =
             !busy &&
-            selectedId != undefined &&
-            (!isGrouping || (tree.status === "ready" && parentId != undefined)),
+            selectedId !== undefined &&
+            (!isGrouping ||
+              (tree.status === "ready" && parentId !== undefined)),
           selectedShowcaseName = showcases.find(
             (showcase) => showcase.id === selectedId,
           )?.name,

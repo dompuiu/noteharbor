@@ -47,13 +47,13 @@ const {
     editingNoteId: number | undefined,
     nodes: readonly DomainTypes.ShowcaseNode[],
   ): EditingNote | undefined {
-    if (editingNoteId == undefined) {
+    if (editingNoteId === undefined) {
       return undefined;
     }
 
     const nodeId = findNodeIdForNote(nodes, editingNoteId);
 
-    if (nodeId == undefined) {
+    if (nodeId === undefined) {
       return undefined;
     }
 
@@ -135,7 +135,7 @@ const {
         { replace = false }: { readonly replace?: boolean } = {},
       ): void {
         let hash = "";
-        if (noteId != undefined) {
+        if (noteId !== undefined) {
           hash = noteEditorHash(noteId);
         }
 
@@ -216,14 +216,14 @@ const {
     // Picks up where the collector left it. Opening from a `#edit/<noteId>` URL
     // Has no menu hand-off, so the tree-resolved card fills the gap.
     useEffect(() => {
-      if (editingNote != undefined) {
+      if (editingNote !== undefined) {
         noteEditorReturnNodeIdReference.current ??= editingNote.nodeId;
         return;
       }
 
       const nodeId = noteEditorReturnNodeIdReference.current;
 
-      if (nodeId == undefined) {
+      if (nodeId === undefined) {
         return;
       }
 
@@ -238,8 +238,8 @@ const {
       if (
         loading ||
         loadError ||
-        editingNoteId == undefined ||
-        editingNote != undefined
+        editingNoteId === undefined ||
+        editingNote !== undefined
       ) {
         return;
       }
@@ -288,7 +288,7 @@ const {
       );
 
       useEffect(() => {
-        if (editingNote != undefined) {
+        if (editingNote !== undefined) {
           addEventListener("keydown", handleEditorKeyDown);
         }
 

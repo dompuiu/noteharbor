@@ -95,7 +95,7 @@ const { GATES, PATH_TOOLS } = gates,
           "message" in error &&
           typeof error.message === "string"
         ) {
-          message = error.message;
+          ({ message } = error);
         }
         output.error(`pre-commit: ${message}`);
         return void 0;

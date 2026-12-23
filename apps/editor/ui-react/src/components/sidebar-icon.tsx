@@ -33,7 +33,7 @@ const { iconSvg, railIdentity } = sidebarModelModule,
   }: {
     readonly item: SidebarItem;
   }): JSX.Element | undefined {
-    if (item.collectionId == undefined && item.showcaseId == undefined) {
+    if (item.collectionId === undefined && item.showcaseId === undefined) {
       return undefined;
     }
 

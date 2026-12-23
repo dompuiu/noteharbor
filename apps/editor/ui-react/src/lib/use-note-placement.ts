@@ -251,7 +251,7 @@ const { getNotes, getTags } = apiModule,
           },
         positionNeedsReference = needsPositionReference(positionMode),
         positionInvalid =
-          positionNeedsReference && positionReferenceId == undefined,
+          positionNeedsReference && positionReferenceId === undefined,
         isMovingToDifferentCollection =
           !isCreateMode && destinationCollectionId !== selectedCollectionId,
         targetCollectionId = destinationCollectionId ?? selectedCollectionId,

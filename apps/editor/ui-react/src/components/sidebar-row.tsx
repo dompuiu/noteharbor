@@ -140,7 +140,7 @@ keyboard cursor and the 24px Move up/down pair beside the link. */
         updateDropTarget,
       } = controller,
       scope: RowScope = chooseLazy(
-        item.showcaseId != undefined,
+        item.showcaseId !== undefined,
         () => "showcase",
         () => "collection",
       ),

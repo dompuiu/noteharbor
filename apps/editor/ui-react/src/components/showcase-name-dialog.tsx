@@ -97,7 +97,7 @@ const errorMessageOf = function errorMessageOf(
       removeSuggestion = async function removeSuggestion(
         suggestion: DomainTypes.Category,
       ): Promise<void> {
-        if (!onDeleteSuggestion || deletingId != undefined) {
+        if (!onDeleteSuggestion || deletingId !== undefined) {
           return;
         }
 

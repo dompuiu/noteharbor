@@ -17,7 +17,7 @@ const { parseDenominationValue, parseGradeValue, parseNoteDate } =
   // Sorted as a string: `1917` and `01/01/1917` are the same year, and
   // `1,000 Lei` is ten times `100 Lei`, not a word beginning with "1,0".
   numberOrFail = function numberOrFail(value: number | undefined): number {
-    if (value == undefined) {
+    if (value === undefined) {
       throw new Error("Expected a sort value");
     }
 

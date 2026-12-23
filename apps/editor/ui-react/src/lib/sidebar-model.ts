@@ -84,7 +84,7 @@ const { CATALOG_ROUTES, NEW_COLLECTION_ID, SHOWCASE_ROUTES } = routesModule,
   // One reorderable row, named by the provider's own id, in the shape both the
   // Parked focus and the failure hand-back use.
   rowTarget = function rowTarget(item: SidebarItem): RowTarget {
-    if (item.showcaseId != undefined) {
+    if (item.showcaseId !== undefined) {
       return { id: item.showcaseId, scope: "showcase" };
     }
     return { id: item.collectionId ?? "", scope: "collection" };
@@ -109,7 +109,7 @@ const { CATALOG_ROUTES, NEW_COLLECTION_ID, SHOWCASE_ROUTES } = routesModule,
     }
 
     {
-      const firstWord = words[0],
+      const [firstWord] = words,
         // eslint-disable-next-line unicorn/prefer-spread -- Array.from avoids the string spread warning
         first = Array.from(firstWord);
 
@@ -136,7 +136,7 @@ const { CATALOG_ROUTES, NEW_COLLECTION_ID, SHOWCASE_ROUTES } = routesModule,
     // Showcase label is a string here; a collection's count stays numeric (or
     // Falls back to initials when its payload omitted one).
     if (
-      item.showcaseId != undefined &&
+      item.showcaseId !== undefined &&
       typeof item.count === "string" &&
       item.count.trim()
     ) {
@@ -152,7 +152,7 @@ const { CATALOG_ROUTES, NEW_COLLECTION_ID, SHOWCASE_ROUTES } = routesModule,
       return false;
     }
 
-    return item.showcaseId != undefined || item.collectionId != undefined;
+    return item.showcaseId !== undefined || item.collectionId !== undefined;
   },
   // The collection rows sit inside the Catalog group, above Import / Export.
   // A collection row stays highlighted in both of its modes: view and edit are

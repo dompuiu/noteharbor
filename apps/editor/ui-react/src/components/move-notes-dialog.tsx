@@ -117,7 +117,7 @@ const { CollectionPositionFields, needsPositionReference } =
       setPreparedRequestKey(requestKey);
       setPositionReferenceId(undefined);
       setError("");
-      if (destinationCollectionId == undefined || sameCollection) {
+      if (destinationCollectionId === undefined || sameCollection) {
         setTargetNotes([]);
       }
     }
@@ -125,7 +125,7 @@ const { CollectionPositionFields, needsPositionReference } =
     useEffect(() => {
       const requestId = ++targetRequestReference.current;
 
-      if (destinationCollectionId == undefined || sameCollection) {
+      if (destinationCollectionId === undefined || sameCollection) {
         return (): void => {
           targetRequestReference.current += 1;
         };
@@ -280,7 +280,7 @@ const { CollectionPositionFields, needsPositionReference } =
       isSameCollection = destinationCollectionId === currentCollectionId,
       positionInvalid =
         needsPositionReference(positionMode) &&
-        positionReferenceId == undefined,
+        positionReferenceId === undefined,
       title = chooseLazy(
         noteIds.length === 1,
         () => "Move note",
@@ -372,7 +372,7 @@ const { CollectionPositionFields, needsPositionReference } =
 
           // Moving to the collection the notes already live in is a no-op: no
           // Request, no toast and no navigation, only the selection clears.
-          if (isSameCollection || destinationCollectionId == undefined) {
+          if (isSameCollection || destinationCollectionId === undefined) {
             onStayed?.(undefined, []);
             onClose();
             return;

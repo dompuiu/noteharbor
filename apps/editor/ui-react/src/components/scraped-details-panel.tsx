@@ -58,7 +58,7 @@ const scrapedDetailCuration = [
   ): readonly [string, DomainTypes.JsonValue] | undefined {
     const key = keys.find((candidate) => values.has(candidate));
 
-    if (key == undefined || key === "") {
+    if (key === undefined || key === "") {
       return undefined;
     }
 
@@ -110,8 +110,7 @@ const scrapedDetailCuration = [
   ): string {
     let host = "";
     try {
-      const sourceUrl = new URL(textValue(value));
-      host = sourceUrl.host;
+      ({ host } = new URL(textValue(value)));
     } catch {
       return "View source page";
     }
@@ -124,7 +123,10 @@ const scrapedDetailCuration = [
     value: DomainTypes.JsonValue | undefined,
   ): value is Readonly<Record<string, DomainTypes.JsonValue>> {
     return (
-      value != undefined && typeof value === "object" && !Array.isArray(value)
+      value !== null &&
+      value !== undefined &&
+      typeof value === "object" &&
+      !Array.isArray(value)
     );
   },
   asScrapedRecord = function asScrapedRecord(
@@ -141,7 +143,7 @@ const scrapedDetailCuration = [
     const scrapedData = note?.scraped_data,
       record = asScrapedRecord(scrapedData);
 
-    if (record == undefined) {
+    if (record === undefined) {
       return [];
     }
 
@@ -151,7 +153,7 @@ const scrapedDetailCuration = [
 
       return Object.entries(details).filter(
         ([key, value]: readonly [string, DomainTypes.JsonValue]) => {
-          if (key === "images" || key === "details" || value == undefined) {
+          if (key === "images" || key === "details" || value === null) {
             return false;
           }
 

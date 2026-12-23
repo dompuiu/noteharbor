@@ -190,7 +190,7 @@ class FakeResizeObserver {
         await user.click(screen.getByRole("button", { name: /Denomination/ }));
 
         await waitFor(() => {
-          const first = rowsInOrder(container)[0];
+          const [first] = rowsInOrder(container);
 
           expect(first.textContent).toContain("CCCC");
         });

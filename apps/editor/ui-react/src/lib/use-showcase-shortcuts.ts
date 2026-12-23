@@ -119,7 +119,7 @@ const { SHOWCASE_CARD_SELECTOR, findNodeById } = showcaseScreenModule,
   ): number | undefined {
     const rawNodeId = card?.dataset.showcaseNodeId;
 
-    if (rawNodeId == undefined) {
+    if (rawNodeId === undefined) {
       return undefined;
     }
     return Number(rawNodeId);
@@ -130,7 +130,7 @@ const { SHOWCASE_CARD_SELECTOR, findNodeById } = showcaseScreenModule,
   ): DomainTypes.ShowcaseNode | undefined {
     const nodeId = cardNodeId(card);
 
-    if (nodeId == undefined || !Number.isInteger(nodeId)) {
+    if (nodeId === undefined || !Number.isInteger(nodeId)) {
       return undefined;
     }
     return findNodeById(nodes, nodeId);
@@ -145,7 +145,7 @@ const { SHOWCASE_CARD_SELECTOR, findNodeById } = showcaseScreenModule,
 
     const parentId = findParentId(nodes, node.id);
 
-    if (parentId == undefined) {
+    if (parentId === undefined) {
       return undefined;
     }
     return findNodeById(nodes, parentId);
@@ -196,7 +196,8 @@ const { SHOWCASE_CARD_SELECTOR, findNodeById } = showcaseScreenModule,
 
         if (
           !(active instanceof Element) ||
-          sectionRef.current == undefined ||
+          sectionRef.current === null ||
+          sectionRef.current === undefined ||
           !sectionRef.current.contains(active)
         ) {
           return undefined;

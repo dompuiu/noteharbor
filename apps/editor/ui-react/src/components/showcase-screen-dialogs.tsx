@@ -78,7 +78,7 @@ const { catalogEntryIdentity, isCatalogEntry, isNoteNode } = showcaseTreeModule,
     replaceNode,
   }: ShowcaseReplacePickerProperties): JSX.Element {
     let excludeNoteIds: readonly number[] | undefined = [];
-    if (isNoteNode(replaceNode) && replaceNode.note_id != undefined) {
+    if (isNoteNode(replaceNode) && replaceNode.note_id !== undefined) {
       excludeNoteIds = [replaceNode.note_id];
     } else {
       excludeNoteIds = undefined;

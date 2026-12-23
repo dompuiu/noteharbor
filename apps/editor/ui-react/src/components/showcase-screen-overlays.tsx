@@ -151,7 +151,7 @@ const NoteEditOverlay = function NoteEditOverlay({
           />
         )}
 
-        {siblingTrayNode != undefined &&
+        {siblingTrayNode !== undefined &&
           siblingTrayNode.node_type === "note" &&
           siblingTrayNode.note && (
             <ShowcaseSiblingTray

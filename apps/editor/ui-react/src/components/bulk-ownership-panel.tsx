@@ -52,7 +52,7 @@ const pluralSuffix = function pluralSuffix(count: number): string {
   resolveAnnouncer = function resolveAnnouncer(
     staged: boolean | undefined,
   ): string {
-    if (staged == undefined) {
+    if (staged === undefined) {
       return "";
     }
     return `Selected notes will be marked ${ownershipWord(staged)}.`;
@@ -142,7 +142,7 @@ const pluralSuffix = function pluralSuffix(count: number): string {
       unownedCount = selectedCount - ownedCount,
       suffix = pluralSuffix(selectedCount),
       selectedNoun = `${selectedCount} selected note${suffix}`,
-      canApply = !saving && staged != undefined,
+      canApply = !saving && staged !== undefined,
       options: readonly {
         readonly count: number;
         readonly key: string;
@@ -162,7 +162,7 @@ const pluralSuffix = function pluralSuffix(count: number): string {
         id="bulk-ownership-panel"
         onClose={onClose}
         onPrimary={() => {
-          if (staged != undefined) {
+          if (staged !== undefined) {
             onApply(staged);
           }
         }}

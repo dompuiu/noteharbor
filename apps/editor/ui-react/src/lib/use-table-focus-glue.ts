@@ -166,7 +166,7 @@ const useTableSelectionAndScrollReset =
     const landDeferredFocus = useEffectEvent(() => {
       const noteId = deferredRowFocusNoteIdRef.current;
 
-      if (noteId != undefined) {
+      if (noteId !== undefined) {
         Reflect.set(deferredRowFocusNoteIdRef, "current", undefined);
 
         if (orderedNotes.some((note) => note.id === noteId)) {
@@ -280,7 +280,7 @@ const useTableSelectionAndScrollReset =
     slideshowRouteActive,
   }: UseTableFocusGlueOptions): void {
     const restoreSlideshowFocus = useEffectEvent(() => {
-      if (slideshowRouteActive || focusRestoreNoteIdRef.current == undefined) {
+      if (slideshowRouteActive || focusRestoreNoteIdRef.current === undefined) {
         return;
       }
 
@@ -309,7 +309,7 @@ const useTableSelectionAndScrollReset =
 
       Reflect.set(editorCloseFocusRef, "current", undefined);
 
-      if (request.noteId == undefined) {
+      if (request.noteId === undefined) {
         focusTableAnchor();
       } else {
         focusRowByNoteId(request.noteId);

@@ -91,7 +91,7 @@ const { isCatalogEntry, isNoteNode, nodeCatalogState, showcaseNodeLabel } =
     node: DomainTypes.ShowcaseNode,
     ownershipNote: DomainTypes.ShowcaseNode["note"],
   ): ReturnType<typeof nodeCatalogState> {
-    if (ownershipNote == undefined) {
+    if (ownershipNote === undefined) {
       return undefined;
     }
     return nodeCatalogState(node);
@@ -289,7 +289,7 @@ const { isCatalogEntry, isNoteNode, nodeCatalogState, showcaseNodeLabel } =
           });
         return (
           <ShowcaseItemMenu
-            canClearCover={isGrouping && node.cover_note_id != undefined}
+            canClearCover={isGrouping && node.cover_note_id !== undefined}
             canDuplicate={canDuplicate}
             canMoveDown={index !== -1 && index < items.length - 1}
             canMoveUp={index > 0}

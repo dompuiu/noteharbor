@@ -72,14 +72,12 @@ const menuOffset = 6,
     before: readonly (readonly [number, number])[],
     targets: Readonly<Set<LockedEventTarget>>,
   ): void {
-    const movedAncestors = ancestors.filter(
-      function hasMoved(node, index): boolean {
-        return (
-          node.scrollLeft !== before[index][0] ||
-          node.scrollTop !== before[index][1]
-        );
-      },
-    );
+    const movedAncestors = ancestors.filter((node, index): boolean => {
+      const hasMoved =
+        node.scrollLeft !== before[index][0] ||
+        node.scrollTop !== before[index][1];
+      return hasMoved;
+    });
 
     for (const node of movedAncestors) {
       targets.add(node);

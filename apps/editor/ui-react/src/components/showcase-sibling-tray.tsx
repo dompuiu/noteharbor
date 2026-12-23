@@ -86,7 +86,7 @@ const { collectionName, noteLabel } = showcaseTrayNoteCardModule,
     previewItems: readonly SiblingPreviewItem[],
     previewIndex: number | undefined,
   ): SiblingPreviewItem | undefined {
-    if (previewIndex == undefined) {
+    if (previewIndex === undefined) {
       return undefined;
     }
 
@@ -191,7 +191,7 @@ const { collectionName, noteLabel } = showcaseTrayNoteCardModule,
         reload: reloadSiblings,
       } = useAsyncResource<readonly DomainTypes.Note[]>(
         async (): Promise<readonly DomainTypes.Note[] | undefined> => {
-          if (noteId == undefined) {
+          if (noteId === undefined) {
             return undefined;
           }
           const loadedSiblings = await getNoteSiblings(noteId);
@@ -276,7 +276,7 @@ const { collectionName, noteLabel } = showcaseTrayNoteCardModule,
         },
         stepPreview = function stepPreview(offset: number): void {
           setPreviewIndex((current) => {
-            if (current == undefined) {
+            if (current === undefined) {
               return current;
             }
             return (

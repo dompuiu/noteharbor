@@ -12,7 +12,8 @@ const {
     value: unknown,
   ): value is LockedHTMLCanvasElement {
     return (
-      value != undefined &&
+      value !== null &&
+      value !== undefined &&
       typeof value === "object" &&
       "getContext" in value &&
       ("toBlob" in value || "convertToBlob" in value)

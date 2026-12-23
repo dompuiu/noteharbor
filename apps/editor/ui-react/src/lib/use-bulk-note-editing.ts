@@ -96,6 +96,12 @@ interface OwnershipStart {
 const { getTags, updateNotesOwned, updateNotesTags } = apiModule,
   { dropNotesAndRenumber } = noteRowsModule,
   { errorMessage } = errorsModule,
+  EMPTY_TOAST_VALUES: ReadonlySet<unknown> = new Set<unknown>([
+    undefined,
+    false,
+    0,
+    "",
+  ]),
   resetPanelsForSelectionChange = function resetPanelsForSelectionChange({
     setOwnershipError,
     setOwnershipOpen,
@@ -116,7 +122,7 @@ const { getTags, updateNotesOwned, updateNotesTags } = apiModule,
     tagFetchKey: string | undefined,
   ): void {
     setPreviousTagFetchKey(tagFetchKey);
-    if (tagFetchKey == undefined) {
+    if (tagFetchKey === undefined) {
       return;
     }
 
@@ -177,7 +183,9 @@ const { getTags, updateNotesOwned, updateNotesTags } = apiModule,
       // Checkbox or Select all change closes the open panel and discards it.
       [previousSelectedIds, setPreviousSelectedIds] = useState(selectedIds),
       tagFetchKey = chooseLazy(
-        tagsOpen && collectionId != undefined && Number.isInteger(collectionId),
+        tagsOpen &&
+          collectionId !== undefined &&
+          Number.isInteger(collectionId),
         () => `${collectionId}`,
         (): undefined => {},
       ),
@@ -207,7 +215,7 @@ const { getTags, updateNotesOwned, updateNotesTags } = apiModule,
     }
 
     useEffect(() => {
-      if (tagFetchKey == undefined || collectionId == undefined) {
+      if (tagFetchKey === undefined || collectionId === undefined) {
         return (): void => {};
       }
 
@@ -350,7 +358,7 @@ const { getTags, updateNotesOwned, updateNotesTags } = apiModule,
       noteIds = context.selectedNotes.map((note) => note.id);
 
     if (
-      collectionId == undefined ||
+      collectionId === undefined ||
       context.tagsSaving ||
       (add.length === 0 && remove.length === 0)
     ) {
@@ -382,7 +390,7 @@ const { getTags, updateNotesOwned, updateNotesTags } = apiModule,
       noteIds = context.selectedNotes.map((note) => note.id);
 
     if (
-      collectionId == undefined ||
+      collectionId === undefined ||
       context.ownershipSaving ||
       noteIds.length === 0
     ) {
@@ -630,12 +638,7 @@ const { getTags, updateNotesOwned, updateNotesTags } = apiModule,
 
         clearSelection();
 
-        if (
-          message != undefined &&
-          message !== "" &&
-          message !== false &&
-          message !== 0
-        ) {
+        if (message !== null && !EMPTY_TOAST_VALUES.has(message)) {
           showToast(message);
         }
       };

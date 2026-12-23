@@ -105,7 +105,7 @@ const noteDisplayName = function noteDisplayName(
       const removedOrders = noteList
           .filter((note) => removed.has(note.id))
           .map((note) => note.display_order)
-          .filter((order): order is number => order != undefined),
+          .filter((order): order is number => order !== undefined),
         remaining = noteList.filter((note) => !removed.has(note.id));
 
       if (removedOrders.length === 0) {
@@ -115,7 +115,7 @@ const noteDisplayName = function noteDisplayName(
       return remaining.map((note) => {
         const displayOrder = note.display_order;
 
-        if (displayOrder == undefined) {
+        if (displayOrder === undefined) {
           return note;
         }
 

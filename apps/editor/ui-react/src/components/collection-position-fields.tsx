@@ -106,7 +106,7 @@ const { needsPositionReference } = noteFormModule,
             options={positionOptions}
             value={positionMode}
           />
-          {positionNeedsReference && positionReferenceId == undefined && (
+          {positionNeedsReference && positionReferenceId === undefined && (
             <p className="error-text">
               Select a reference note from the list below.
             </p>
@@ -176,7 +176,7 @@ const { needsPositionReference } = noteFormModule,
           (collection) => collection.id === selectedCollectionId,
         ) ?? undefined,
       hasCollection =
-        selectedCollectionId != undefined &&
+        selectedCollectionId !== undefined &&
         String(selectedCollectionId) !== "",
       isChoosingDifferentCollection =
         hasCollection && selectedCollectionId !== currentCollectionId,

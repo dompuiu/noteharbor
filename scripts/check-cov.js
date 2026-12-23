@@ -283,7 +283,7 @@ const { cargoEnvironment, cleanWorkspaceMembers, resolveTargetDirectory } =
       ) {
         return void 0;
       }
-      const lines = value.summary.lines;
+      const { lines } = value.summary;
       if (
         typeof lines.count !== "number" ||
         typeof lines.covered !== "number"
@@ -637,7 +637,7 @@ const { cargoEnvironment, cleanWorkspaceMembers, resolveTargetDirectory } =
       if (!isRecord(value) || !Array.isArray(value.data)) {
         return void 0;
       }
-      const first = /** @type {unknown} */ (value.data[0]);
+      const [first] = /** @type {readonly unknown[]} */ (value.data);
       if (!isRecord(first) || !Array.isArray(first.files)) {
         return void 0;
       }
@@ -768,13 +768,13 @@ const { cargoEnvironment, cleanWorkspaceMembers, resolveTargetDirectory } =
     */
     sumLines: (files, path) => {
       const lines = { count: 0, covered: 0 },
-        matchingFiles = files.filter(function isMatchingFile(file) {
-          return (
+        matchingFiles = files.filter((file) => {
+          const returnValue =
             !isExempt(file) &&
             (path === undefined ||
               path === "" ||
-              normalizePath(file.filename).includes(path))
-          );
+              normalizePath(file.filename).includes(path));
+          return returnValue;
         });
       for (const file of matchingFiles) {
         lines.count += file.summary.lines.count;
@@ -872,7 +872,7 @@ const { cargoEnvironment, cleanWorkspaceMembers, resolveTargetDirectory } =
       );
     },
   },
-  mode = process.argv[2];
+  [mode] = process.argv.slice(2);
 
 if (mode === "--status") {
   status();

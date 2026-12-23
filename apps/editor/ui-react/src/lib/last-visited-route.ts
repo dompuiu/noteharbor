@@ -125,7 +125,7 @@ const LAST_VISITED_ROUTE_STORAGE_KEY = "noteharbor.lastVisitedRoute",
       return;
     }
     const normalized = normalizeLastVisitedRoute(route);
-    if (normalized == undefined) {
+    if (normalized === undefined) {
       localStorage.removeItem(LAST_VISITED_ROUTE_STORAGE_KEY);
       return;
     }
@@ -232,7 +232,7 @@ const LAST_VISITED_ROUTE_STORAGE_KEY = "noteharbor.lastVisitedRoute",
       route = routeFromLocation(location);
 
     useEffect(() => {
-      if (route == undefined || lastWrittenRouteReference.current === route) {
+      if (route === undefined || lastWrittenRouteReference.current === route) {
         return;
       }
 

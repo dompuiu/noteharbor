@@ -102,7 +102,8 @@ const { createNote, getNotes, moveNote, reorderNotes, updateNote } = apiModule,
     value: DomainTypes.JsonValue | undefined,
   ): readonly [string, DomainTypes.JsonValue][] {
     if (
-      value == undefined ||
+      value === null ||
+      value === undefined ||
       typeof value !== "object" ||
       Array.isArray(value)
     ) {
@@ -313,7 +314,7 @@ const { createNote, getNotes, moveNote, reorderNotes, updateNote } = apiModule,
     positionReferenceId: number | undefined,
     withoutSaved: readonly number[],
   ): number {
-    if (positionReferenceId == undefined) {
+    if (positionReferenceId === undefined) {
       return -1;
     }
     return withoutSaved.indexOf(positionReferenceId);
@@ -431,8 +432,8 @@ const { createNote, getNotes, moveNote, reorderNotes, updateNote } = apiModule,
   ): Promise<SaveNoteDraftResult> {
     if (!isCreateMode && movingToDifferentCollection) {
       if (
-        selectedCollectionId == undefined ||
-        destinationCollectionId == undefined
+        selectedCollectionId === undefined ||
+        destinationCollectionId === undefined
       ) {
         throw new Error("Select a collection before saving the note.");
       }

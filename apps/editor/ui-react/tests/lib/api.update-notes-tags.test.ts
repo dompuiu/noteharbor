@@ -54,7 +54,7 @@ describe("updateNotesTags", () => {
     ).resolves.toStrictEqual({ notes: [{ id: BULK_NOTE_ID }, { id: 1 }] });
 
     {
-      const [url, options] = fetchMock.mock.calls[0];
+      const [[url, options]] = fetchMock.mock.calls;
 
       expect(url).toBe(`/api/collections/${COLLECTION_ID}/notes/tags`);
       expect(options.method).toBe("POST");

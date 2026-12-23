@@ -1010,7 +1010,7 @@ const testState: {
           scroller = requireElement(
             container.querySelector<HTMLElement>(".table-scroll-x"),
           ),
-          getBoundingClientRectSpy = testState.getBoundingClientRectSpy;
+          { getBoundingClientRectSpy } = testState;
 
         // The rail is 48px tall, so the scrollport starts that far below the
         // Card's top edge. This is the geometry that used to make the rail a

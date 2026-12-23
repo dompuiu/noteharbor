@@ -45,7 +45,8 @@ const DEFAULT_ROW_HEIGHT = 40,
   },
   isDragEvent = function isDragEvent(value: unknown): value is TestDragEvent {
     return (
-      value != undefined &&
+      value !== null &&
+      value !== undefined &&
       typeof value === "object" &&
       "currentTarget" in value &&
       "dataTransfer" in value &&

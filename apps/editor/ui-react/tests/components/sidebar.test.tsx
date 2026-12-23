@@ -373,7 +373,7 @@ const { CATALOG_ROUTES, DEFAULT_DESTINATION, SHOWCASE_ROUTES } = routesModule,
     const { elementClass = "", html, role, tag } = options,
       root = document.createElement(tag);
     root.setAttribute("class", elementClass);
-    if (role != undefined && role !== "") {
+    if (role !== undefined && role !== "") {
       root.setAttribute("role", role);
     }
     root.append(...parseHtml(html));

@@ -181,7 +181,7 @@ const { dropPlacementAt, droppedOrder } = reorderIdsModule,
         targetRecordId: number,
         placement: DropPlacement,
       ): Promise<void> {
-        if (!canReorder || !onReorder || draggedId == undefined) {
+        if (!canReorder || !onReorder || draggedId === undefined) {
           clearDrag();
           return;
         }
@@ -210,7 +210,7 @@ const { dropPlacementAt, droppedOrder } = reorderIdsModule,
         if (
           event.defaultPrevented ||
           !canReorder ||
-          draggedId == undefined ||
+          draggedId === undefined ||
           !dropTarget
         ) {
           return;
@@ -222,7 +222,7 @@ const { dropPlacementAt, droppedOrder } = reorderIdsModule,
       handleBodyDragOver = function handleBodyDragOver(
         event: LockedReactDragEvent<LockedHTMLTableSectionElement>,
       ): void {
-        if (!canReorder || draggedId == undefined) {
+        if (!canReorder || draggedId === undefined) {
           return;
         }
 
@@ -232,7 +232,7 @@ const { dropPlacementAt, droppedOrder } = reorderIdsModule,
         recordId: number,
         event: LockedReactDragEvent<LockedHTMLTableRowElement>,
       ): void {
-        if (!canReorder || draggedId == undefined) {
+        if (!canReorder || draggedId === undefined) {
           return;
         }
 

@@ -404,7 +404,7 @@ const {
     pendingLanding: PendingSlideshowLanding,
     slideshowRoute: SlideshowSyncContext["slideshowRoute"],
   ): TableRouteInput {
-    if (pendingLanding.landingId == undefined) {
+    if (pendingLanding.landingId === undefined) {
       return emptyTableRoute();
     }
 
@@ -471,7 +471,7 @@ const {
       (note) => note.id === currentRoute.noteId,
     );
 
-    if (targetIndex == undefined || targetIndex < 0) {
+    if (targetIndex === undefined || targetIndex < 0) {
       resolveMissingSlideshowTarget({
         currentRoute,
         navigateToTableRoute,

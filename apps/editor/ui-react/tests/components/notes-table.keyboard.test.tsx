@@ -52,7 +52,7 @@ const { ROW_HEIGHT, THIRD_NOTE_ID, virtualWindow } = vi.hoisted(() => {
     element: T | null | undefined,
     label: string,
   ): T {
-    if (element == undefined) {
+    if (element === null || element === undefined) {
       throw new Error(`missing ${label}`);
     }
 

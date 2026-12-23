@@ -93,7 +93,7 @@ vi.mock(
         readonly selectedCollectionId?: number;
       }): JSX.Element => {
         let resolvedDataNoteId = "new";
-        if (noteId != undefined) {
+        if (noteId !== undefined) {
           resolvedDataNoteId = String(noteId);
         }
         return (

@@ -213,7 +213,7 @@ const placementForEvent = function placementForEvent(
         ): void {
           if (
             !latestPropertiesReference.current.canReorder ||
-            dragStateRef.current.draggedNoteId == undefined
+            dragStateRef.current.draggedNoteId === undefined
           ) {
             return;
           }
@@ -285,7 +285,7 @@ const placementForEvent = function placementForEvent(
         ): void {
           if (
             !latestPropertiesReference.current.canReorder ||
-            dragStateRef.current.draggedNoteId == undefined
+            dragStateRef.current.draggedNoteId === undefined
           ) {
             return;
           }
@@ -301,7 +301,7 @@ const placementForEvent = function placementForEvent(
           if (
             event.defaultPrevented ||
             !latestPropertiesReference.current.canReorder ||
-            draggedNoteId == undefined ||
+            draggedNoteId === undefined ||
             !dropTarget
           ) {
             return;

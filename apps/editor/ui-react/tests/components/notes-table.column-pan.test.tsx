@@ -9,6 +9,7 @@ import {
 } from "@testing-library/react";
 import userEvent, { type UserEvent } from "@testing-library/user-event";
 import type DomainTypes from "../../src/types/domain";
+import FakeResizeObserver from "../support/fake-resize-observer";
 import { MemoryRouter } from "react-router-dom";
 import NotesTable from "../../src/components/notes-table";
 import apiModule from "../../src/lib/api";
@@ -30,12 +31,6 @@ vi.mock("../../src/lib/api", () => {
   };
   return returnValue;
 });
-
-class FakeResizeObserver {
-  public observe(): void {}
-  public unobserve(): void {}
-  public disconnect(): void {}
-}
 
 const ROW_HEIGHT = 43,
   SCROLL_CONTENT_WIDTH = 1600,
@@ -145,24 +140,10 @@ const ROW_HEIGHT = 43,
 
     expect(scroller.scrollLeft).toBe(0);
   },
-  stubCapturingResizeObserver =
-    function stubCapturingResizeObserver(): (() => void)[] {
-      const observers: (() => void)[] = [];
-
-      vi.stubGlobal(
-        "ResizeObserver",
-        class {
-          public constructor(callback: () => void) {
-            observers.push(callback);
-          }
-          public observe(): void {}
-          public unobserve(): void {}
-          public disconnect(): void {}
-        },
-      );
-
-      return observers;
-    },
+  stubCapturingResizeObserver = function stubCapturingResizeObserver(): void {
+    FakeResizeObserver.instances = [];
+    vi.stubGlobal("ResizeObserver", FakeResizeObserver);
+  },
   stubWindowWidth = function stubWindowWidth(width: number): void {
     rectMock.current?.mockReturnValue({
       bottom: 600,
@@ -176,12 +157,10 @@ const ROW_HEIGHT = 43,
       y: 0,
     });
   },
-  notifyResizeObservers = function notifyResizeObservers(
-    observers: readonly (() => void)[],
-  ): void {
+  notifyResizeObservers = function notifyResizeObservers(): void {
     act(() => {
-      for (const callback of observers) {
-        callback();
+      for (const observer of FakeResizeObserver.instances) {
+        observer.notify();
       }
     });
   },
@@ -195,14 +174,13 @@ const ROW_HEIGHT = 43,
   },
   verifyPanHintShowsOnOverflow = function verifyPanHintShowsOnOverflow(
     container: LockedHTMLElement,
-    observers: readonly (() => void)[],
   ): HTMLElement {
     const scroller = armHorizontalOverflow(container);
 
     // A narrower window makes the table re-measure, which re-checks whether the
     // Columns still overflow.
     stubWindowWidth(OVERFLOW_WINDOW_WIDTH);
-    notifyResizeObservers(observers);
+    notifyResizeObservers();
 
     expect(footerKeysElement(container).textContent).toContain("to pan");
 
@@ -211,10 +189,9 @@ const ROW_HEIGHT = 43,
   verifyPanHintClearsWhenColumnsFit =
     function verifyPanHintClearsWhenColumnsFit(
       container: LockedHTMLElement,
-      observers: readonly (() => void)[],
     ): void {
       stubWindowWidth(FITTED_WINDOW_WIDTH);
-      notifyResizeObservers(observers);
+      notifyResizeObservers();
 
       expect(footerKeysElement(container).textContent).not.toContain("to pan");
     },
@@ -333,6 +310,7 @@ const ROW_HEIGHT = 43,
     }
   },
   setupTest = function setupTest(): void {
+    FakeResizeObserver.instances = [];
     vi.stubGlobal("ResizeObserver", FakeResizeObserver);
     rectMock.current = vi
       .spyOn(HTMLElement.prototype, "getBoundingClientRect")
@@ -500,18 +478,18 @@ describe("notes table column keyboard panning", () => {
     expect.hasAssertions();
 
     await runWithSetupModule(setupTest, async () => {
-      const observers = stubCapturingResizeObserver(),
-        // The real observer is replaced by a capturing one so the test can fire the
-        // Table's re-measure itself: `jsdom` reports no layout, and the pan hint is
-        // Driven by the same measurement the pan gesture reads.
-        { container } = renderTable();
+      stubCapturingResizeObserver();
+      // The real observer is replaced by a capturing one so the test can fire the
+      // Table's re-measure itself: `jsdom` reports no layout, and the pan hint is
+      // Driven by the same measurement the pan gesture reads.
+      const { container } = renderTable();
 
       await screen.findByText("ZZTEST");
 
       expect(footerKeysElement(container).textContent).not.toContain("to pan");
 
       {
-        const scroller = verifyPanHintShowsOnOverflow(container, observers);
+        const scroller = verifyPanHintShowsOnOverflow(container);
 
         // Once the columns fit, the hint stops offering a gesture that would do
         // Nothing.
@@ -520,7 +498,7 @@ describe("notes table column keyboard panning", () => {
           value: 900,
         });
 
-        verifyPanHintClearsWhenColumnsFit(container, observers);
+        verifyPanHintClearsWhenColumnsFit(container);
       }
     });
   });

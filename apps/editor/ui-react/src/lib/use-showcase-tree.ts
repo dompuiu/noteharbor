@@ -60,7 +60,7 @@ const { appendChildren, reorderNodeTree, updateNodeTree } = showcaseTreeModule,
     nodes: readonly DomainTypes.ShowcaseNode[],
     parentId: number | undefined,
   ): DomainTypes.ShowcaseNode | undefined {
-    if (parentId == undefined) {
+    if (parentId === undefined) {
       return undefined;
     }
     return findNodeById(nodes, parentId);
@@ -70,7 +70,7 @@ const { appendChildren, reorderNodeTree, updateNodeTree } = showcaseTreeModule,
     parentId: number | undefined,
     parent: DomainTypes.ShowcaseNode | undefined,
   ): readonly DomainTypes.ShowcaseNode[] {
-    if (parentId == undefined) {
+    if (parentId === undefined) {
       return nodes;
     }
     return parent?.children ?? [];
@@ -79,7 +79,7 @@ const { appendChildren, reorderNodeTree, updateNodeTree } = showcaseTreeModule,
     existingIds: readonly number[],
     afterId: number | undefined,
   ): number {
-    if (afterId == undefined) {
+    if (afterId === undefined) {
       return existingIds.length;
     }
     const anchor = existingIds.indexOf(afterId);
@@ -262,7 +262,7 @@ const { appendChildren, reorderNodeTree, updateNodeTree } = showcaseTreeModule,
           afterId: number | undefined,
           desired: readonly number[],
         ): Promise<boolean> {
-          if (afterId == undefined) {
+          if (afterId === undefined) {
             return true;
           }
 
@@ -309,7 +309,7 @@ const { appendChildren, reorderNodeTree, updateNodeTree } = showcaseTreeModule,
 
           setNodes((current) => {
             let next = current;
-            if (parentId != undefined) {
+            if (parentId !== undefined) {
               next = appendChildren(current, parentId, created);
             }
 

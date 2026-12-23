@@ -70,7 +70,7 @@ const useTableCommands = function useTableCommands({
       rowNoteId,
       emptiesView,
     }: DeleteFocus): void {
-      if (rowNoteId != undefined) {
+      if (rowNoteId !== undefined) {
         Reflect.set(deferredRowFocusNoteIdRef, "current", rowNoteId);
       } else if (emptiesView) {
         Reflect.set(deferredAnchorFocusRef, "current", true);
@@ -81,7 +81,7 @@ const useTableCommands = function useTableCommands({
     // Selection array, which is also the checkbox the user touched last).
     bulkBarExitNoteId = function bulkBarExitNoteId(): number | undefined {
       if (
-        activeNoteId != undefined &&
+        activeNoteId !== undefined &&
         orderedNotes.some((note) => note.id === activeNoteId)
       ) {
         return activeNoteId;
@@ -95,7 +95,7 @@ const useTableCommands = function useTableCommands({
       selector: string,
     ): void {
       if (
-        noteId == undefined ||
+        noteId === undefined ||
         orderedNotes.every((note) => note.id !== noteId)
       ) {
         focusTableAnchor();

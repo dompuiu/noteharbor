@@ -132,7 +132,8 @@ const { gradeTier, noteField } = tableColumnsModule,
     value: unknown,
   ): value is LockedReactDragEvent<Item> {
     return (
-      value != undefined &&
+      value !== null &&
+      value !== undefined &&
       typeof value === "object" &&
       "dataTransfer" in value &&
       "preventDefault" in value
@@ -191,7 +192,7 @@ const { gradeTier, noteField } = tableColumnsModule,
       </tr>
     );
   },
-  NoteRow = memo(function NoteRow({
+  NoteRowRender = function NoteRowRender({
     canMove,
     canMoveDown,
     canMoveUp,
@@ -210,7 +211,7 @@ const { gradeTier, noteField } = tableColumnsModule,
     reorderRail,
     showGutter,
     totalColumnCount,
-  }: NoteRowProperties) {
+  }: NoteRowProperties): JSX.Element {
     // The dev readout counts the distinct rows that ran in the current commit.
     // Its set lives on a global that exists only while the readout is mounted,
     // So the optional call costs nothing when the readout is off and the whole
@@ -236,7 +237,7 @@ const { gradeTier, noteField } = tableColumnsModule,
         string | undefined
       >(),
       isThumbFailed =
-        failedThumbSource != undefined &&
+        failedThumbSource !== undefined &&
         failedThumbSource === model.frontThumb,
       rowReference = function rowReference(
         element: LockedHTMLTableRowElement | null,
@@ -760,6 +761,7 @@ const { gradeTier, noteField } = tableColumnsModule,
         )}
       </>
     );
-  });
+  },
+  NoteRow = memo(NoteRowRender);
 
 export default NoteRow;

@@ -58,8 +58,8 @@ const floatingThumbClass =
       <>
         {confirmDialog}
 
-        {thumbPreview?.top != undefined &&
-          thumbPreview.left != undefined &&
+        {thumbPreview?.top !== undefined &&
+          thumbPreview.left !== undefined &&
           createPortal(
             <span
               className={floatingThumbClass}

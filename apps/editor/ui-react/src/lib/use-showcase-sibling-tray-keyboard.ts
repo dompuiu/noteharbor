@@ -195,7 +195,7 @@ const TRAY_STOP = "[data-showcase-tray-stop]:not(:disabled)",
     previewOpen,
     siblings,
   }: UseShowcaseSiblingTrayKeyboardOptions): void {
-    const previewShown = previewIndex != undefined || previewOpen;
+    const previewShown = previewIndex !== undefined || previewOpen;
     useEffect(() => {
       panelRef.current?.focus({ preventScroll: true });
     }, [panelRef]);

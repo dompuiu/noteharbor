@@ -166,7 +166,7 @@ const {
 
       const nested = findParentId(node.children, nodeId);
 
-      if (nested != undefined) {
+      if (nested !== undefined) {
         return nested;
       }
     }
@@ -188,7 +188,7 @@ const {
 
       const nested = findNodeIdForNote(node.children, noteId);
 
-      if (nested != undefined) {
+      if (nested !== undefined) {
         return nested;
       }
     }
@@ -300,7 +300,7 @@ const {
     parentId: number | undefined,
     orderedIds: readonly number[],
   ): readonly DomainTypes.ShowcaseNode[] {
-    if (parentId == undefined) {
+    if (parentId === undefined) {
       return applyChildOrder(nodes, orderedIds);
     }
 
@@ -313,7 +313,7 @@ const {
     });
   },
   // Insert one already-removed node under a parent at `index` (the final
-  // Zero-based position). The top level is `parentId == undefined`.
+  // Zero-based position). The top level is `parentId === undefined`.
   insertNodeTree = function insertNodeTree(
     nodes: readonly DomainTypes.ShowcaseNode[],
     {
@@ -326,7 +326,7 @@ const {
       readonly parentId: number | undefined;
     },
   ): readonly DomainTypes.ShowcaseNode[] {
-    if (parentId == undefined) {
+    if (parentId === undefined) {
       const next = [...nodes];
       next.splice(Math.max(0, Math.min(index, next.length)), 0, node);
       return next;
@@ -360,7 +360,7 @@ const {
       return nodes;
     }
 
-    if (parentId != undefined) {
+    if (parentId !== undefined) {
       const targetPath = findNodeIdPath(nodes, parentId);
 
       if (targetPath.includes(nodeId)) {
@@ -394,7 +394,7 @@ const {
       list = nodes ?? [];
 
     for (const node of list) {
-      if (node.node_type === "note" && node.note_id != undefined) {
+      if (node.node_type === "note" && node.note_id !== undefined) {
         ids.push(node.note_id);
       }
 
@@ -704,7 +704,7 @@ const {
   ): boolean | undefined {
     const nodeId = findNodeIdForNote(nodes, noteId);
 
-    if (nodeId == undefined) {
+    if (nodeId === undefined) {
       return undefined;
     }
 

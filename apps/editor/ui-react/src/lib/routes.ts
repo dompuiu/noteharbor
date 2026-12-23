@@ -42,7 +42,7 @@ const CATALOG_ROUTES = {
   showcaseNodeSearch = function showcaseNodeSearch(
     nodeId: number | string | undefined,
   ): string {
-    if (nodeId == undefined) {
+    if (nodeId === undefined) {
       return "";
     }
     return `?node=${nodeId}`;

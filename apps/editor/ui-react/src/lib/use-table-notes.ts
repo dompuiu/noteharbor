@@ -229,7 +229,7 @@ const { errorMessage } = errorsModule,
     // The new one during a switch.
     useEffect(() => {
       if (
-        collectionId == undefined ||
+        collectionId === undefined ||
         !Number.isInteger(collectionId) ||
         notesCollectionIdRef.current !== collectionId
       ) {

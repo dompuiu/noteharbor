@@ -46,6 +46,12 @@ const HTTP_OK = 200,
   HTTP_MULTIPLE_CHOICES = 300,
   HTTP_SERVICE_UNAVAILABLE = 503,
   OBJECT_URL_REVOKE_DELAY_MS = 1000,
+  EMPTY_FLAG_VALUES: ReadonlySet<unknown> = new Set<unknown>([
+    undefined,
+    false,
+    0,
+    "",
+  ]),
   headers = {
     "Content-Type": "application/json",
   },
@@ -84,7 +90,7 @@ const HTTP_OK = 200,
     const fallbackName = `${key}.png`;
     let name = "";
     if ("name" in value && typeof value.name === "string") {
-      name = value.name;
+      ({ name } = value);
     }
 
     if (name === "") {
@@ -99,7 +105,7 @@ const HTTP_OK = 200,
     value: unknown,
   ): void {
     let flag = "false";
-    if (value != undefined && value !== false && value !== 0 && value !== "") {
+    if (value !== null && !EMPTY_FLAG_VALUES.has(value)) {
       flag = "true";
     }
 
@@ -138,7 +144,7 @@ const HTTP_OK = 200,
     key: string,
     value: unknown,
   ): void {
-    if (value == undefined) {
+    if (value === null || value === undefined) {
       return;
     }
 
@@ -200,7 +206,8 @@ const HTTP_OK = 200,
   // Connection message; the message itself falls back to the generic copy.
   isAbortError = function isAbortError(error: unknown): boolean {
     return (
-      error != undefined &&
+      error !== null &&
+      error !== undefined &&
       typeof error === "object" &&
       "name" in error &&
       (error as { name?: unknown }).name === "AbortError"
@@ -224,7 +231,7 @@ const HTTP_OK = 200,
   isRecordValue = function isRecordValue(
     value: unknown,
   ): value is Record<string, unknown> {
-    return value != undefined && typeof value === "object";
+    return value !== null && value !== undefined && typeof value === "object";
   },
   request = async function request(
     url: string,
@@ -273,7 +280,8 @@ const HTTP_OK = 200,
     // Metadata updates that omit the key leave the cover untouched.
     if (
       Object.hasOwn(wirePayload, "cover_note_id") &&
-      wirePayload.cover_note_id == undefined
+      (wirePayload.cover_note_id === null ||
+        wirePayload.cover_note_id === undefined)
     ) {
       wirePayload.cover_note_id = wireNull;
     }
@@ -295,7 +303,7 @@ const HTTP_OK = 200,
     return normalized;
   },
   normalizeWireValue = function normalizeWireValue(value: unknown): unknown {
-    if (value == undefined) {
+    if (value === null || value === undefined) {
       return undefined;
     }
 
@@ -1020,7 +1028,7 @@ const HTTP_OK = 200,
     let payload: { parent_id?: number; showcase_id: number } = {
       showcase_id: showcaseId,
     };
-    if (parentId != undefined) {
+    if (parentId !== undefined) {
       payload = { parent_id: parentId, showcase_id: showcaseId };
     }
     {

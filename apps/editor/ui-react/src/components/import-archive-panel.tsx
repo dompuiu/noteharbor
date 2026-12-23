@@ -93,7 +93,8 @@ const { ArchiveGlyph, ImportGlyph } = archiveGlyphsModule,
     value: unknown,
   ): value is LockedReactDragEvent<LockedHTMLDivElement> {
     return (
-      value != undefined &&
+      value !== null &&
+      value !== undefined &&
       typeof value === "object" &&
       "dataTransfer" in value &&
       "preventDefault" in value

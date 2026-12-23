@@ -34,7 +34,7 @@ const { makeCollection, makeNote } = fixturesModule,
     element: T | null | undefined,
     label: string,
   ): T {
-    if (element == undefined) {
+    if (element === null || element === undefined) {
       throw new Error(`missing ${label}`);
     }
 
@@ -65,7 +65,7 @@ const { makeCollection, makeNote } = fixturesModule,
     container: LockedElement | null | undefined,
     label: string,
   ): readonly string[] {
-    if (container == undefined) {
+    if (container === null || container === undefined) {
       throw new Error(`missing ${label}`);
     }
     const buttons = domTypeGuards
@@ -80,7 +80,7 @@ const { makeCollection, makeNote } = fixturesModule,
   sortButtonLabels = function sortButtonLabels(
     container: LockedElement | null | undefined,
   ): readonly string[] {
-    if (container == undefined) {
+    if (container === null || container === undefined) {
       throw new Error("missing table container");
     }
     const labels: string[] = [];

@@ -116,7 +116,7 @@ const { findNodeById, showcaseCardSelector } = showcaseScreenModule,
     nodes: readonly DomainTypes.ShowcaseNode[],
     id: number | undefined,
   ): DomainTypes.ShowcaseNode | undefined {
-    if (id == undefined) {
+    if (id === undefined) {
       return undefined;
     }
     return findNodeById(nodes, id);
@@ -293,13 +293,13 @@ const { findNodeById, showcaseCardSelector } = showcaseScreenModule,
     // Closing the duplicate dialog returns focus to the menu trigger that opened
     // It, so keyboard flow is not lost with the overlay.
     useEffect(() => {
-      if (duplicateSourceId != undefined) {
+      if (duplicateSourceId !== undefined) {
         return;
       }
 
       const nodeId = duplicateReturnNodeIdRef.current;
 
-      if (nodeId == undefined) {
+      if (nodeId === undefined) {
         return;
       }
 
@@ -323,13 +323,13 @@ const { findNodeById, showcaseCardSelector } = showcaseScreenModule,
     // Count that dropped to zero falls back to the card itself. Browse all notes
     // Clears the return id so the picker keeps focus.
     useEffect(() => {
-      if (siblingTrayNodeId != undefined) {
+      if (siblingTrayNodeId !== undefined) {
         return;
       }
 
       const nodeId = siblingTrayReturnNodeIdRef.current;
 
-      if (nodeId == undefined) {
+      if (nodeId === undefined) {
         return;
       }
 
@@ -375,7 +375,7 @@ const { findNodeById, showcaseCardSelector } = showcaseScreenModule,
       placedCategoryIds = new Set(
         nodes
           .map((node) => node.category_id)
-          .filter((categoryId) => categoryId != undefined),
+          .filter((categoryId) => categoryId !== undefined),
       ),
       placedCategoryNames = new Set(
         nodes

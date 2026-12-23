@@ -64,7 +64,7 @@ describe("scrapePreview timeout", () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
 
     {
-      const [, options] = fetchMock.mock.calls[0];
+      const [[, options]] = fetchMock.mock.calls;
 
       expect(JSON.parse(textValue(options.body))).toStrictEqual({
         timeoutMs: 45_000,

@@ -113,77 +113,78 @@ const ActionsMenuTriggerIcon = function ActionsMenuTriggerIcon(): JSX.Element {
       </>
     );
   },
-  ActionsMenu = forwardRef<ActionsMenuHandle, ActionsMenuProperties>(
-    function ActionsMenu(
-      { items, label, shortcut }: ActionsMenuProperties,
-      reference: LockedForwardedReference<ActionsMenuHandle>,
-    ) {
-      return (
-        <AnchoredPopover
-          // In the table, the actions column is the last, unpinned column, so on
-          // A narrow window its button can be scrolled out of view. Opening from
-          // The keyboard has to bring it back first, or the menu anchors to a
-          // Button the collector cannot see.
-          align="end"
-          panelClass="row-actions-menu"
-          closeOnRouteChange
-          initialFocus={(panel) =>
-            panel.querySelector('[role="menuitem"]:not(:disabled)') ?? undefined
+  ActionsMenuRender = function ActionsMenuRender(
+    { items, label, shortcut }: ActionsMenuProperties,
+    reference: LockedForwardedReference<ActionsMenuHandle>,
+  ): JSX.Element {
+    return (
+      <AnchoredPopover
+        // In the table, the actions column is the last, unpinned column, so on
+        // A narrow window its button can be scrolled out of view. Opening from
+        // The keyboard has to bring it back first, or the menu anchors to a
+        // Button the collector cannot see.
+        align="end"
+        panelClass="row-actions-menu"
+        closeOnRouteChange
+        initialFocus={(panel) =>
+          panel.querySelector('[role="menuitem"]:not(:disabled)') ?? undefined
+        }
+        onKeyDown={(event, panel) => {
+          handleMenuNavigation(event.nativeEvent, panel, '[role="menuitem"]');
+        }}
+        panelLabel={label}
+        ref={reference}
+        renderTrigger={({ open, triggerProps }) => {
+          let resolvedClassName = "";
+          if (open) {
+            resolvedClassName = " is-open";
           }
-          onKeyDown={(event, panel) => {
-            handleMenuNavigation(event.nativeEvent, panel, '[role="menuitem"]');
-          }}
-          panelLabel={label}
-          ref={reference}
-          renderTrigger={({ open, triggerProps }) => {
-            let resolvedClassName = "";
-            if (open) {
-              resolvedClassName = " is-open";
-            }
-            return (
-              <button
-                {...triggerProps}
-                aria-keyshortcuts={shortcut}
-                aria-label={label}
-                className={`row-menu-btn${resolvedClassName}`}
-                // In the table, the trigger sits inside the row, whose click opens
-                // The note slideshow. The shell's toggle stays the open path; the
-                // Row just must not also see the press.
-                onClick={(
-                  event: LockedReactMouseEvent<LockedHTMLButtonElement>,
-                ) => {
-                  event.stopPropagation();
-                  triggerProps.onClick(event);
-                }}
-                type="button"
-              >
-                <ActionsMenuTriggerIcon />
-              </button>
-            );
-          }}
-          revealOnOpen
-          role="menu"
-        >
-          {({ close }) => {
-            const returnValue = (
-              <>
-                {items.map((item) => {
-                  const returnValue = (
-                    <ActionsMenuItemRow
-                      close={close}
-                      item={item}
-                      key={item.key}
-                    />
-                  );
-                  return returnValue;
-                })}
-              </>
-            );
-            return returnValue;
-          }}
-        </AnchoredPopover>
-      );
-    },
+          return (
+            <button
+              {...triggerProps}
+              aria-keyshortcuts={shortcut}
+              aria-label={label}
+              className={`row-menu-btn${resolvedClassName}`}
+              // In the table, the trigger sits inside the row, whose click opens
+              // The note slideshow. The shell's toggle stays the open path; the
+              // Row just must not also see the press.
+              onClick={(
+                event: LockedReactMouseEvent<LockedHTMLButtonElement>,
+              ) => {
+                event.stopPropagation();
+                triggerProps.onClick(event);
+              }}
+              type="button"
+            >
+              <ActionsMenuTriggerIcon />
+            </button>
+          );
+        }}
+        revealOnOpen
+        role="menu"
+      >
+        {({ close }) => {
+          const returnValue = (
+            <>
+              {items.map((item) => {
+                const returnValue = (
+                  <ActionsMenuItemRow
+                    close={close}
+                    item={item}
+                    key={item.key}
+                  />
+                );
+                return returnValue;
+              })}
+            </>
+          );
+          return returnValue;
+        }}
+      </AnchoredPopover>
+    );
+  },
+  ActionsMenu = forwardRef<ActionsMenuHandle, ActionsMenuProperties>(
+    ActionsMenuRender,
   );
 
 export default ActionsMenu;

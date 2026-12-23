@@ -215,14 +215,12 @@ const { getNote } = apiModule,
             visibleNotes[slideshowIndex - 1],
             visibleNotes[slideshowIndex + 1],
           ].filter(Boolean),
-          pendingTargets = targets.filter(
-            function isPendingTarget(target): boolean {
-              return (
-                !noteDetailsReference.current.has(target.id) &&
-                !detailRequestsReference.current.has(target.id)
-              );
-            },
-          );
+          pendingTargets = targets.filter((target): boolean => {
+            const isPendingTarget =
+              !noteDetailsReference.current.has(target.id) &&
+              !detailRequestsReference.current.has(target.id);
+            return isPendingTarget;
+          });
 
         for (const target of pendingTargets) {
           detailRequestsReference.current.add(target.id);

@@ -1,4 +1,5 @@
 import {
+  type JSX,
   type ReactNode,
   type RefObject,
   forwardRef,
@@ -398,10 +399,7 @@ const focusOpenedPanel = function focusOpenedPanel(
     }
     return undefined;
   },
-  AnchoredPopover = forwardRef<
-    AnchoredPopoverHandle,
-    AnchoredPopoverProperties
-  >(function AnchoredPopover(
+  AnchoredPopoverRender = function AnchoredPopoverRender(
     {
       align = "start",
       children,
@@ -415,7 +413,7 @@ const focusOpenedPanel = function focusOpenedPanel(
       role = "dialog",
     }: AnchoredPopoverProperties,
     reference: LockedForwardedReference<AnchoredPopoverHandle>,
-  ) {
+  ): JSX.Element {
     const { buttonRef, menuRef, open, openPopover, position, setOpen } =
         useAnchoredPopover({ align, closeOnRouteChange, revealOnOpen }),
       panelId = useId(),
@@ -476,6 +474,10 @@ const focusOpenedPanel = function focusOpenedPanel(
         {content}
       </>
     );
-  });
+  },
+  AnchoredPopover = forwardRef<
+    AnchoredPopoverHandle,
+    AnchoredPopoverProperties
+  >(AnchoredPopoverRender);
 
 export default AnchoredPopover;

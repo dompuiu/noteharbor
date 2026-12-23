@@ -320,7 +320,7 @@ const { applyPickerView, defaultPickerSortKey, pickerColumns } =
         (node?.children ?? [])
           .filter((child) => child.node_type === "note")
           .map((child) => child.note_id)
-          .filter((noteId): noteId is number => noteId != undefined),
+          .filter((noteId): noteId is number => noteId !== undefined),
       );
 
     useShowcasePickerMount({

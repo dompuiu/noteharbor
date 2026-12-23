@@ -211,11 +211,11 @@ const { countNoteNodes, findNodeById, findNodeIdPath } = showcaseTreeModule,
   }): string {
     const parameters = new URLSearchParams();
 
-    if (node != undefined && textValue(node).trim() !== "") {
+    if (node !== null && node !== undefined && textValue(node).trim() !== "") {
       parameters.set("node", textValue(node).trim());
     }
 
-    if (previewNodeId != undefined && previewKind != undefined) {
+    if (previewNodeId !== undefined && previewKind !== undefined) {
       parameters.set(
         "preview",
         formatShowcasePreviewParameter(previewNodeId, previewKind),

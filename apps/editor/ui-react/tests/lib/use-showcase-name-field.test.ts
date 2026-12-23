@@ -33,7 +33,8 @@ const { makeShowcase } = fixturesModule,
     value: unknown,
   ): value is LockedReactFormEvent<LockedHTMLFormElement> {
     return (
-      value != undefined &&
+      value !== null &&
+      value !== undefined &&
       typeof value === "object" &&
       "preventDefault" in value &&
       typeof value.preventDefault === "function"

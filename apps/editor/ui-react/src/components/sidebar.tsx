@@ -201,7 +201,7 @@ const { ItemIcon } = sidebarIconModule,
         <SidebarPinButton
           active={cursorIndex === pinIndex}
           onClick={() => {
-            if (cursorIndex != undefined) {
+            if (cursorIndex !== undefined) {
               setCursorIndex(pinIndex);
             }
 
@@ -291,7 +291,7 @@ const { ItemIcon } = sidebarIconModule,
           pinned,
           // The open layout is held for the whole drag so pointer-leave cannot
           // Hide the grips and drop targets mid-gesture.
-          cursorIndex != undefined || dragActive,
+          cursorIndex !== undefined || dragActive,
         )}
       >
         <nav
@@ -312,7 +312,7 @@ const { ItemIcon } = sidebarIconModule,
             const isFocusLeft =
               !(next instanceof Node) || !event.currentTarget.contains(next);
 
-            if (cursorIndex != undefined && isFocusLeft) {
+            if (cursorIndex !== undefined && isFocusLeft) {
               setCursorIndex(undefined);
             }
           }}

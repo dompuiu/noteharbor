@@ -134,7 +134,7 @@ const groupingSubmitErrorMessage = function groupingSubmitErrorMessage(
   addDialogAfterLabel = function addDialogAfterLabel(
     afterId: number | undefined,
   ): string {
-    if (afterId == undefined) {
+    if (afterId === undefined) {
       return "at the end";
     }
     return "after the chosen item";

@@ -348,7 +348,7 @@ const { dirname, join, relative } = nodePath,
         "status" in error &&
         typeof error.status === "number"
       ) {
-        status = error.status;
+        ({ status } = error);
       }
       process.exitCode = status;
     },
@@ -676,13 +676,13 @@ const { dirname, join, relative } = nodePath,
     */
     sumLines: (files, path) => {
       const lines = { count: 0, covered: 0 },
-        matchingFiles = files.filter(function isMatchingFile(file) {
-          return (
+        matchingFiles = files.filter((file) => {
+          const returnValue =
             !isExempt(file) &&
             (path === undefined ||
               path === "" ||
-              normalizePath(file.filename).includes(path))
-          );
+              normalizePath(file.filename).includes(path));
+          return returnValue;
         });
       for (const file of matchingFiles) {
         lines.count += file.summary.lines.count;
@@ -758,7 +758,7 @@ const { dirname, join, relative } = nodePath,
       );
     },
   },
-  mode = process.argv[2];
+  [mode] = process.argv.slice(2);
 
 if (mode === "--status") {
   status();

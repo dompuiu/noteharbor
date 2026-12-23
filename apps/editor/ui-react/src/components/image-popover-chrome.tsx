@@ -52,7 +52,7 @@ const POPOVER_SIDES: readonly PopoverSide[] = [
     onSelectSide,
     side,
   }: SidePickerProperties): JSX.Element | undefined {
-    if (side == undefined || side === "") {
+    if (side === undefined || side === "") {
       return undefined;
     }
 
@@ -241,7 +241,7 @@ const POPOVER_SIDES: readonly PopoverSide[] = [
           countNoun="Image"
           jumpLabel="Image position"
           onJump={(position) => {
-            if (position != undefined) {
+            if (position !== undefined) {
               onJump(position);
             }
           }}

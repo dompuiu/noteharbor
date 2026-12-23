@@ -247,10 +247,13 @@ describe("useAsyncResource", () => {
       second = deferred<string[]>(),
       loads = [first, second],
       { result, rerender } = renderHook(
-        function useResourceSnapshot({ id }: { readonly id: number }) {
-          return useAsyncResource(async () => loads[id - 1].promise, [id], {
-            initial: [],
-          });
+        ({ id }: { readonly id: number }) => {
+          const returnValue = useAsyncResource(
+            async () => loads[id - 1].promise,
+            [id],
+            { initial: [] },
+          );
+          return returnValue;
         },
         { initialProps: { id: 1 } },
       );

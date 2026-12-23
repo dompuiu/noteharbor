@@ -20,7 +20,7 @@ const hasCategoryPlacement = function hasCategoryPlacement(
     categoryId: number | undefined,
   ): boolean {
     return (
-      categoryId != undefined && showcase.category_ids.includes(categoryId)
+      categoryId !== undefined && showcase.category_ids.includes(categoryId)
     );
   },
   entryCountLabel = function entryCountLabel(

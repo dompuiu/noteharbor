@@ -191,7 +191,7 @@ describe("exportArchive", () => {
       await exportArchive([1, 2], [FIRST_SHOWCASE_ID, SECOND_SHOWCASE_ID]);
 
       {
-        const url = fetchMock.mock.calls[0][0];
+        const [[url]] = fetchMock.mock.calls;
 
         expect(url).toContain("collectionIds=1%2C2");
         expect(url).toContain("showcaseIds=10%2C11");
@@ -214,7 +214,7 @@ describe("exportArchive", () => {
       await exportArchive([1], []);
 
       {
-        const url = fetchMock.mock.calls[0][0];
+        const [[url]] = fetchMock.mock.calls;
 
         expect(url).toContain("showcaseIds=");
       }
@@ -236,7 +236,7 @@ describe("exportArchive", () => {
       await exportArchive([1]);
 
       {
-        const url = fetchMock.mock.calls[0][0];
+        const [[url]] = fetchMock.mock.calls;
 
         expect(url).not.toContain("showcaseIds");
       }

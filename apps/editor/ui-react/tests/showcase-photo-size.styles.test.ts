@@ -42,7 +42,7 @@ const { styles } = stylesSourceModule,
 
     {
       const end = closingBraceIndex(styles, start);
-      if (end == undefined) {
+      if (end === undefined) {
         return undefined;
       }
       return styles.slice(start, end + 1);

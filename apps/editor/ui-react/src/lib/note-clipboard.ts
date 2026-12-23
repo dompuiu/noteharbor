@@ -35,7 +35,12 @@ const { noteField } = tableColumnsModule,
           return tag;
         }
 
-        if (tag != undefined && typeof tag === "object" && "name" in tag) {
+        if (
+          tag !== null &&
+          tag !== undefined &&
+          typeof tag === "object" &&
+          "name" in tag
+        ) {
           return textValue(tag.name ?? "");
         }
 

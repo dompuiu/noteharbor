@@ -244,7 +244,7 @@ const {
 
         if (
           !pan ||
-          (event?.pointerId != undefined && event.pointerId !== pan.pointerId)
+          (event?.pointerId !== undefined && event.pointerId !== pan.pointerId)
         ) {
           return;
         }

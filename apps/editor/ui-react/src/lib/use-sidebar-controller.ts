@@ -151,7 +151,7 @@ const { CATALOG_ROUTES, NEW_COLLECTION_ID, SHOWCASE_ROUTES } = routesModule,
     }
     {
       const index = activeSidebarStopIndex(active);
-      if (index == undefined) {
+      if (index === undefined) {
         return undefined;
       }
       return itemStopFrom(cursorStops[index]);
@@ -170,7 +170,7 @@ const { CATALOG_ROUTES, NEW_COLLECTION_ID, SHOWCASE_ROUTES } = routesModule,
     step: number,
     count: number,
   ): number {
-    if (current == undefined) {
+    if (current === undefined) {
       return 0;
     }
     return (current + step + count) % count;
@@ -218,7 +218,7 @@ const { CATALOG_ROUTES, NEW_COLLECTION_ID, SHOWCASE_ROUTES } = routesModule,
     readonly inSidebar: boolean;
   }): boolean {
     const jump = shiftArrowDirection(event);
-    if (jump == undefined || !inSidebar) {
+    if (jump === undefined || !inSidebar) {
       return false;
     }
     if (handleJump(jump)) {
@@ -247,7 +247,7 @@ const { CATALOG_ROUTES, NEW_COLLECTION_ID, SHOWCASE_ROUTES } = routesModule,
     // Each arrow press can scroll the navigating list, visibly shifting every
     // Row's text.
     useEffect(() => {
-      if (cursorIndex == undefined) {
+      if (cursorIndex === undefined) {
         return;
       }
 
@@ -255,7 +255,7 @@ const { CATALOG_ROUTES, NEW_COLLECTION_ID, SHOWCASE_ROUTES } = routesModule,
     }, [cursorIndex, cursorStops.length, linksRef]);
     // The stops rebuild when the order reconciles. Clamp a cursor left past the
     // End so it never points at a stop that no longer exists.
-    if (cursorIndex != undefined && cursorIndex >= cursorStops.length) {
+    if (cursorIndex !== undefined && cursorIndex >= cursorStops.length) {
       setCursorIndex(cursorStops.length - 1);
     }
   },
@@ -274,7 +274,7 @@ const { CATALOG_ROUTES, NEW_COLLECTION_ID, SHOWCASE_ROUTES } = routesModule,
     readonly showcases: readonly DomainTypes.Showcase[];
   }): void {
     const landPendingMoveFocus = useEffectEvent(() => {
-      if (pendingMoveFocusRef.current == undefined) {
+      if (pendingMoveFocusRef.current === undefined) {
         return;
       }
 
@@ -424,7 +424,7 @@ const { CATALOG_ROUTES, NEW_COLLECTION_ID, SHOWCASE_ROUTES } = routesModule,
       // Scope says which provider owns the order.
       [draggedRow, setDraggedRow] = useState<RowTarget | undefined>(),
       [dropTarget, setDropTarget] = useState<SidebarDropTarget | undefined>(),
-      isDragActive = draggedRow != undefined,
+      isDragActive = draggedRow !== undefined,
       // One reorder request at a time: a second request built from the same list
       // Would overwrite the first with a stale order when both land.
       reorderInFlightReference = useRef(false),
@@ -451,7 +451,7 @@ const { CATALOG_ROUTES, NEW_COLLECTION_ID, SHOWCASE_ROUTES } = routesModule,
       ): void {
         const createdId = created.id as number | undefined;
 
-        if (createdId != undefined) {
+        if (createdId !== undefined) {
           void navigate(SHOWCASE_ROUTES.showcase(createdId));
         }
       };
@@ -541,7 +541,7 @@ const { CATALOG_ROUTES, NEW_COLLECTION_ID, SHOWCASE_ROUTES } = routesModule,
 
           navReference.current?.focus({ preventScroll: true });
 
-          if (cursorIndex != undefined) {
+          if (cursorIndex !== undefined) {
             return;
           }
 
@@ -575,7 +575,7 @@ const { CATALOG_ROUTES, NEW_COLLECTION_ID, SHOWCASE_ROUTES } = routesModule,
             return;
           }
 
-          if (cursorIndex == undefined) {
+          if (cursorIndex === undefined) {
             linksReference.current[nextIndex]?.focus({ preventScroll: true });
             return;
           }
@@ -806,7 +806,7 @@ const { CATALOG_ROUTES, NEW_COLLECTION_ID, SHOWCASE_ROUTES } = routesModule,
         keyboardReorderStop = function keyboardReorderStop():
           | CursorItemStop
           | undefined {
-          if (cursorIndex != undefined) {
+          if (cursorIndex !== undefined) {
             return stopFromCursorIndex(cursorStops, cursorIndex);
           }
           return stopFromActiveElement(cursorStops, navReference);
@@ -822,7 +822,7 @@ const { CATALOG_ROUTES, NEW_COLLECTION_ID, SHOWCASE_ROUTES } = routesModule,
             event.preventDefault();
             clearDrag();
 
-            if (!isInSidebar || cursorIndex == undefined) {
+            if (!isInSidebar || cursorIndex === undefined) {
               return;
             }
           }
@@ -867,7 +867,7 @@ const { CATALOG_ROUTES, NEW_COLLECTION_ID, SHOWCASE_ROUTES } = routesModule,
           );
         },
         activateCursorStop = function activateCursorStop(): void {
-          if (cursorIndex == undefined) {
+          if (cursorIndex === undefined) {
             return;
           }
 
@@ -885,7 +885,7 @@ const { CATALOG_ROUTES, NEW_COLLECTION_ID, SHOWCASE_ROUTES } = routesModule,
           isInSidebar: boolean,
         ): void {
           const command = sidebarKeyCommand(event, {
-            cursorOpen: cursorIndex != undefined,
+            cursorOpen: cursorIndex !== undefined,
             inSidebar: isInSidebar,
           });
 

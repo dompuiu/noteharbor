@@ -26,6 +26,12 @@ const { isCdpUnreachableError, planScrapeResult } = noteScrapeModule,
   { scrapePreview, scrapeTimeoutMessage } = apiModule,
   { errorMessage } = errorsModule,
   { getDesktopBridge } = desktopBridgeModule,
+  EMPTY_SCRAPE_DETAIL_VALUES: ReadonlySet<unknown> = new Set<unknown>([
+    undefined,
+    false,
+    0,
+    "",
+  ]),
   SCRAPE_BROWSER_POLL_INTERVAL_MS = 500,
   SCRAPE_BROWSER_READY_TIMEOUT_MS = 30_000,
   // Keep in sync with DEFAULT_NAVIGATION_TIMEOUT_MS in server-rust/src/scrape/urls.rs.
@@ -161,10 +167,9 @@ const { isCdpUnreachableError, planScrapeResult } = noteScrapeModule,
     setters: ScrapePlanMetadataSetters,
   ): void {
     if (
-      plan.details != undefined &&
-      plan.details !== false &&
-      plan.details !== 0 &&
-      plan.details !== ""
+      plan.details !== undefined &&
+      plan.details !== null &&
+      !EMPTY_SCRAPE_DETAIL_VALUES.has(plan.details)
     ) {
       setters.setScrapeDetails(plan.details);
     }

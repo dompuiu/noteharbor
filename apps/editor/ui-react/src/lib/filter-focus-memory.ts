@@ -17,7 +17,7 @@ const shouldHandOffToFilters = function shouldHandOffToFilters({
   return (
     offset < 0 &&
     currentIndex === 0 &&
-    rowElement != undefined &&
+    rowElement !== undefined &&
     rowElement === activeElement
   );
 };

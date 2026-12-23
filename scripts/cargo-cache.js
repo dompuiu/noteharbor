@@ -144,7 +144,7 @@ const { join, resolve } = nodePath,
       /** @type {import("node:child_process").StdioOptions} */
       let stdio = "inherit";
       if (typeof options.stdio === "string") {
-        stdio = options.stdio;
+        ({ stdio } = options);
       } else {
         stdio = [...options.stdio];
       }

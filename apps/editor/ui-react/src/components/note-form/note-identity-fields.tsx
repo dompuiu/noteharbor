@@ -9,10 +9,12 @@ const { NOTE_FIELD_LABELS, NOTE_TEXT_FIELD_NAMES, fieldInputId } =
     noteFormModule,
   IDENTITY_FIELDS = NOTE_TEXT_FIELD_NAMES.filter(
     (name) => name !== "url" && name !== "notes",
-  ).map(function toFieldEntry(
-    name: TextFieldName,
-  ): readonly [TextFieldName, string] {
-    return [name, NOTE_FIELD_LABELS[name]];
+  ).map((name: TextFieldName): readonly [TextFieldName, string] => {
+    const returnValue: readonly [TextFieldName, string] = [
+      name,
+      NOTE_FIELD_LABELS[name],
+    ];
+    return returnValue;
   }),
   scrapeResultClassName = function scrapeResultClassName(
     scrapeSummaryText: string,

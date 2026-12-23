@@ -95,7 +95,7 @@ const {
     nodes: readonly DomainTypes.ShowcaseNode[],
     activePreviewItem: ShowcasePreviewItem | undefined,
   ): number | undefined {
-    if (activePreviewItem != undefined) {
+    if (activePreviewItem !== undefined) {
       return getShowcasePreviewContainingLevelId(
         nodes,
         activePreviewItem.nodeId,
@@ -151,7 +151,7 @@ const {
         [nodes],
       ),
       previewIndex = resolvePreviewIndex(previewItems, previewRequest),
-      isPreviewOpen = previewRequest != undefined && previewIndex >= 0,
+      isPreviewOpen = previewRequest !== undefined && previewIndex >= 0,
       activePreviewItem = resolveActivePreviewItem(
         previewItems,
         previewIndex,
@@ -174,7 +174,7 @@ const {
     notes: readonly PresentationNote[],
     nodeId: number | undefined,
   ): number {
-    if (nodeId == undefined) {
+    if (nodeId === undefined) {
       return 0;
     }
     return notes.findIndex((item) => item.nodeId === nodeId);
@@ -222,13 +222,13 @@ const {
       };
 
     useEffect(() => {
-      if (presentIndex != undefined) {
+      if (presentIndex !== undefined) {
         return;
       }
 
       const nodeId = presentReturnNodeIdReference.current;
 
-      if (nodeId == undefined) {
+      if (nodeId === undefined) {
         return;
       }
 
@@ -390,7 +390,7 @@ const {
         const parameters = new URLSearchParams(location.search),
           nodeRaw = parameters.get("node"),
           isNodeResolves =
-            nodeRaw == undefined ||
+            nodeRaw === null ||
             findNodeIdPath(nodes, Number(nodeRaw)).length > 0;
 
         if (isNodeResolves) {
@@ -416,7 +416,7 @@ const {
         const nodeId = restorePreviewFocusNodeIdReference.current;
         restorePreviewFocusNodeIdReference.current = undefined;
 
-        if (nodeId != undefined && siblingTrayNodeId != undefined) {
+        if (nodeId !== undefined && siblingTrayNodeId !== undefined) {
           // The current Note's photo in the tray opened this preview, so the
           // Popover returns focus there, not to the card behind the tray.
           requestAnimationFrame(() => {
@@ -424,7 +424,7 @@ const {
               ?.querySelector<HTMLElement>(".showcase-tray-current-photo")
               ?.focus();
           });
-        } else if (nodeId != undefined) {
+        } else if (nodeId !== undefined) {
           focusShowcaseControl(sectionRef, showcaseCardSelector(nodeId));
         }
       }
@@ -435,11 +435,11 @@ const {
     // A `?preview=` that no longer resolves falls back to the same level without
     // The popover, so a stale link never leaves a blank overlay.
     useEffect(() => {
-      if (loading || previewParamRaw == undefined || previewOpen) {
+      if (loading || previewParamRaw === null || previewOpen) {
         return;
       }
 
-      if (previewRequest == undefined || previewIndex < 0) {
+      if (previewRequest === undefined || previewIndex < 0) {
         clearPreviewParameter(navigate, {
           hash: location.hash,
           pathname: location.pathname,

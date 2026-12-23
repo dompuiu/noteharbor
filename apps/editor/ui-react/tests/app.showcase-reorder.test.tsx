@@ -253,7 +253,7 @@ const {
       .map((card: LockedHTMLElement) => card.getAttribute("aria-label"))
       .filter((label): label is string => {
         const isReturnValue =
-          label != undefined &&
+          label !== null &&
           ["Open grouping Sub", "2020 · 1", "1990 · 5"].includes(label);
         return isReturnValue;
       });

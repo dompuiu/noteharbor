@@ -143,7 +143,7 @@ const { makeCollection, makeImage, makeNote } = fixturesModule,
     element: T | null | undefined,
     label: string,
   ): T {
-    if (element == undefined) {
+    if (element === null || element === undefined) {
       throw new Error(`missing ${label}`);
     }
 

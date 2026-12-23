@@ -174,7 +174,7 @@ const loadOxfmt = async () => {
     */
     formatErrorMessage: (error) => {
       if (typeof error === "object" && error !== null && "message" in error) {
-        const message = error.message;
+        const { message } = error;
         if (typeof message === "string") {
           return message;
         }

@@ -48,7 +48,8 @@ const { clearAllTableStates } = notesTableStateModule,
     value: unknown,
   ): value is LockedReactFormEvent<LockedHTMLInputElement> {
     return (
-      value != undefined &&
+      value !== null &&
+      value !== undefined &&
       typeof value === "object" &&
       "currentTarget" in value
     );
@@ -67,7 +68,8 @@ const { clearAllTableStates } = notesTableStateModule,
     value: unknown,
   ): value is LockedReactFormEvent<LockedHTMLFormElement> {
     return (
-      value != undefined &&
+      value !== null &&
+      value !== undefined &&
       typeof value === "object" &&
       "preventDefault" in value &&
       typeof value.preventDefault === "function"
@@ -133,7 +135,8 @@ const { clearAllTableStates } = notesTableStateModule,
     value: unknown,
   ): value is LockedReactDragEvent<LockedHTMLDivElement> {
     return (
-      value != undefined &&
+      value !== null &&
+      value !== undefined &&
       typeof value === "object" &&
       "currentTarget" in value &&
       "dataTransfer" in value &&

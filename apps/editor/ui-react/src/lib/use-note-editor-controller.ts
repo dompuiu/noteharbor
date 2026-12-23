@@ -36,7 +36,7 @@ const { emptyTableRoute, isCreateRoute, isEditNoteRoute } = tableRouteModule,
     referenceId: number | undefined,
     mode: "after" | "before" | "end",
   ): number {
-    if (referenceId == undefined) {
+    if (referenceId === undefined) {
       return list.length;
     }
 
@@ -55,10 +55,10 @@ const { emptyTableRoute, isCreateRoute, isEditNoteRoute } = tableRouteModule,
     createAfterId: number | undefined,
     createPositionReferenceId: number | undefined,
   ): "after" | "before" | "end" {
-    if (createAfterId != undefined) {
+    if (createAfterId !== undefined) {
       return "after";
     }
-    if (createPositionReferenceId != undefined) {
+    if (createPositionReferenceId !== undefined) {
       return "before";
     }
     return "end";
@@ -196,7 +196,7 @@ const { emptyTableRoute, isCreateRoute, isEditNoteRoute } = tableRouteModule,
     overlay: LockedHTMLElement | null,
   ): boolean {
     const fieldFocused =
-      activeElement != undefined &&
+      activeElement !== null &&
       isEditableElement(activeElement) &&
       overlay?.contains(domTypeGuards.requireNode(activeElement)) === true;
     if (fieldFocused && activeElement instanceof HTMLElement) {
@@ -284,17 +284,17 @@ const { emptyTableRoute, isCreateRoute, isEditNoteRoute } = tableRouteModule,
       // The editor is a modal overlay: while it is open, the table and the
       // Slideshow behind it must not be reachable, so a stray Tab cannot click
       // "Edit note", the toolbar, or a row and discard unsaved work silently.
-      editorOverlayOpen = editingNoteId != undefined || creatingNote,
+      editorOverlayOpen = editingNoteId !== undefined || creatingNote,
       createAfterId = chooseLazy(
         creatingNote &&
-          currentRoute.afterId != undefined &&
+          currentRoute.afterId !== undefined &&
           notes.some((note) => note.id === currentRoute.afterId),
         () => currentRoute.afterId,
         (): undefined => {},
       ),
       createBeforeId = chooseLazy(
         creatingNote &&
-          currentRoute.beforeId != undefined &&
+          currentRoute.beforeId !== undefined &&
           notes.some((note) => note.id === currentRoute.beforeId),
         () => currentRoute.beforeId,
         (): undefined => {},
@@ -458,7 +458,7 @@ const { emptyTableRoute, isCreateRoute, isEditNoteRoute } = tableRouteModule,
         navigateToAdjacentEdit = function navigateToAdjacentEdit(
           nextNoteId?: number,
         ): void {
-          if (nextNoteId == undefined || nextNoteId === 0) {
+          if (nextNoteId === undefined || nextNoteId === 0) {
             return;
           }
 
@@ -502,7 +502,7 @@ const { emptyTableRoute, isCreateRoute, isEditNoteRoute } = tableRouteModule,
           const preferred = editingNoteId ?? lastRowFocusNoteIdRef.current;
 
           if (
-            preferred != undefined &&
+            preferred !== undefined &&
             orderedNotes.some((note) => note.id === preferred)
           ) {
             return preferred;
@@ -569,7 +569,7 @@ const { emptyTableRoute, isCreateRoute, isEditNoteRoute } = tableRouteModule,
         // Route write.
         handleDeleteEditingNote =
           async function handleDeleteEditingNote(): Promise<void> {
-            if (editingNoteId == undefined) {
+            if (editingNoteId === undefined) {
               return;
             }
 
@@ -594,7 +594,7 @@ const { emptyTableRoute, isCreateRoute, isEditNoteRoute } = tableRouteModule,
         // Other exits.
         handleAddBeforeEditingNote =
           function handleAddBeforeEditingNote(): void {
-            if (editingNoteId == undefined) {
+            if (editingNoteId === undefined) {
               return;
             }
 

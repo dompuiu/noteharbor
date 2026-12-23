@@ -123,7 +123,7 @@ const resolveCounterTitle = function resolveCounterTitle(
             counterTitle={resolveCounterTitle(isCreateMode)}
             jumpLabel="Current note position"
             onJump={(position) => {
-              if (position != undefined) {
+              if (position !== undefined) {
                 onJumpToPosition?.(position);
               }
             }}

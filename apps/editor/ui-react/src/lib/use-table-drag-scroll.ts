@@ -23,7 +23,7 @@ const useTableDragScroll = function useTableDragScroll({
     if (
       !shell ||
       !scroller ||
-      dragStateRef.current.draggedNoteId == undefined
+      dragStateRef.current.draggedNoteId === undefined
     ) {
       return;
     }

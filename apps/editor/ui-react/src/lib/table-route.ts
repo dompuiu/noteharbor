@@ -66,12 +66,12 @@ const { makeCondition, parseFilterInput } = tableFiltersModule,
   ): boolean {
     return (
       route?.kind === "slideshow" &&
-      (route.slideshowCollectionId != undefined ||
-        route.slideshowConditions != undefined ||
-        route.slideshowFilters != undefined ||
-        route.slideshowQuery != undefined ||
-        route.slideshowSortKey != undefined ||
-        route.slideshowSortDirection != undefined)
+      (route.slideshowCollectionId !== undefined ||
+        route.slideshowConditions !== undefined ||
+        route.slideshowFilters !== undefined ||
+        route.slideshowQuery !== undefined ||
+        route.slideshowSortKey !== undefined ||
+        route.slideshowSortDirection !== undefined)
     );
   },
   // The table behind a cold-opened slideshow mirrors the URL's chip snapshot.
@@ -106,7 +106,7 @@ const { makeCondition, parseFilterInput } = tableFiltersModule,
       }
     }
 
-    if (route.slideshowQuery != undefined && route.slideshowQuery !== "") {
+    if (route.slideshowQuery !== undefined && route.slideshowQuery !== "") {
       parsed.push(makeCondition("all", route.slideshowQuery));
     }
 
@@ -216,7 +216,7 @@ const { makeCondition, parseFilterInput } = tableFiltersModule,
   ): TableRoute {
     const noteId = parsePositiveInteger(segments[1]);
 
-    if (noteId == undefined) {
+    if (noteId === undefined) {
       return emptyTableRoute();
     }
 
@@ -242,7 +242,7 @@ const { makeCondition, parseFilterInput } = tableFiltersModule,
   ): TableRoute | undefined {
     const editedNoteId = parseNoteEditorHash(normalizedHash);
 
-    if (editedNoteId != undefined) {
+    if (editedNoteId !== undefined) {
       return {
         ...emptyTableRoute(),
         kind: "edit",
@@ -289,9 +289,9 @@ const { makeCondition, parseFilterInput } = tableFiltersModule,
   buildCreateHash = function buildCreateHash(route: TableRouteInput): string {
     const parameters = new URLSearchParams();
 
-    if (route.afterId != undefined && route.afterId !== 0) {
+    if (route.afterId !== undefined && route.afterId !== 0) {
       parameters.set("after", String(route.afterId));
-    } else if (route.beforeId != undefined && route.beforeId !== 0) {
+    } else if (route.beforeId !== undefined && route.beforeId !== 0) {
       parameters.set("before", String(route.beforeId));
     }
 
@@ -329,11 +329,11 @@ const { makeCondition, parseFilterInput } = tableFiltersModule,
     parameters: Readonly<URLSearchParams>,
     route: TableRouteInput,
   ): void {
-    if (route.slideshowSortKey != undefined && route.slideshowSortKey !== "") {
+    if (route.slideshowSortKey !== undefined && route.slideshowSortKey !== "") {
       parameters.set("sort", route.slideshowSortKey);
     }
 
-    if (route.slideshowSortDirection != undefined) {
+    if (route.slideshowSortDirection !== undefined) {
       parameters.set("dir", route.slideshowSortDirection);
     }
   },
@@ -354,7 +354,7 @@ const { makeCondition, parseFilterInput } = tableFiltersModule,
   ): string {
     let path = `#slideshow/${route.noteId}`;
 
-    if (route.previewKind != undefined && route.previewKind !== "") {
+    if (route.previewKind !== undefined && route.previewKind !== "") {
       path += `/preview/${route.previewKind}`;
     }
 
@@ -378,7 +378,7 @@ const { makeCondition, parseFilterInput } = tableFiltersModule,
 
     if (
       route.kind === "edit" &&
-      route.noteId != undefined &&
+      route.noteId !== undefined &&
       route.noteId !== 0
     ) {
       return noteEditorHash(route.noteId);
@@ -386,7 +386,7 @@ const { makeCondition, parseFilterInput } = tableFiltersModule,
 
     if (
       route.kind === "slideshow" &&
-      route.noteId != undefined &&
+      route.noteId !== undefined &&
       route.noteId !== 0
     ) {
       return buildSlideshowHash(route);

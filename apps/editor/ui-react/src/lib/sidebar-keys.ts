@@ -92,7 +92,7 @@ const SHIFT_ARROW_DIRECTIONS: Record<string, number> = {
       return false;
     }
 
-    return shiftArrowDirection(event) == undefined;
+    return shiftArrowDirection(event) === undefined;
   },
   // What a key means to the rail, given where focus sits. Escape is handled
   // Before this because it can both end a drag and close the cursor, and a

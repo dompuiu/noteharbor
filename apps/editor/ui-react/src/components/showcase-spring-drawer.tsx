@@ -108,7 +108,8 @@ const { showcaseNodeLabel, showcaseNodeTypeLabel } = showcaseTreeModule,
     value: unknown,
   ): value is LockedReactDragEvent<LockedHTMLElement> {
     return (
-      value != undefined &&
+      value !== null &&
+      value !== undefined &&
       typeof value === "object" &&
       "preventDefault" in value &&
       "stopPropagation" in value &&
@@ -134,7 +135,7 @@ const { showcaseNodeLabel, showcaseNodeTypeLabel } = showcaseTreeModule,
   ): boolean {
     return (
       !isEmpty &&
-      drawerTarget?.childId == undefined &&
+      drawerTarget?.childId === undefined &&
       drawerTarget?.parentId === parentId &&
       drawerTarget.placement === "into"
     );

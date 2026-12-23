@@ -54,7 +54,7 @@ const PASTED_IMAGE_JPEG_QUALITY = 0.92,
   resolveCreateImageBitmap = function resolveCreateImageBitmap(
     dependencies: PastedImageDependencies,
   ): typeof createImageBitmap | undefined {
-    if (dependencies.createImageBitmap != undefined) {
+    if (dependencies.createImageBitmap !== undefined) {
       return dependencies.createImageBitmap;
     }
     if (typeof createImageBitmap !== "undefined") {

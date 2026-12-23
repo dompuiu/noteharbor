@@ -71,7 +71,7 @@ const { cellClass, stickyCellAttributes } = tableCellsModule,
         hasActiveFilters,
         onCloseFocus: (noteId) => {
           if (
-            noteId != undefined &&
+            noteId !== undefined &&
             focusRows.some((note) => note.id === noteId)
           ) {
             cursor.focusRowByNoteId(noteId);
@@ -98,11 +98,15 @@ const { cellClass, stickyCellAttributes } = tableCellsModule,
       // The lazy model cache answers by note id, so it needs an id lookup. That
       // One pass is cheap next to a row model and survives a geometry change.
       notesById = new Map<number, DomainTypes.Note>(
-        rows.map(function toNoteEntry(
-          note: DomainTypes.Note,
-        ): readonly [number, DomainTypes.Note] {
-          return [note.id, note];
-        }),
+        rows.map(
+          (note: DomainTypes.Note): readonly [number, DomainTypes.Note] => {
+            const returnValue: readonly [number, DomainTypes.Note] = [
+              note.id,
+              note,
+            ];
+            return returnValue;
+          },
+        ),
       ),
       rowModelsByNoteId = createRowModelLookup({
         columnWidths,

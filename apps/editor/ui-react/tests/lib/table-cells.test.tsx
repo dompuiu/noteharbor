@@ -17,7 +17,7 @@ const { compileHighlightTerms, highlightTerms } = tableCellsModule,
     return node.filter((part: unknown): part is MarkElement => {
       const isReturnValue =
         typeof part === "object" &&
-        part != undefined &&
+        part !== null &&
         "type" in part &&
         part.type === "mark";
       return isReturnValue;

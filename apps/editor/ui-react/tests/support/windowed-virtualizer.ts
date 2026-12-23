@@ -126,7 +126,7 @@ const virtualizerStats: {
           virtualizerStats.measureElementCalls += 1;
         },
         scrollToIndex: (index: number): void => {
-          const current = stateReference.current;
+          const { current } = stateReference;
 
           if (current?.scroller) {
             Reflect.set(

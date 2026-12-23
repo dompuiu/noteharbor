@@ -174,7 +174,7 @@ const {
         !tableState ||
         typeof tableState !== "object" ||
         Array.isArray(tableState) ||
-        localStorage.getItem(allNotesTableStateStorageKey) != undefined
+        localStorage.getItem(allNotesTableStateStorageKey) !== null
       ) {
         return;
       }

@@ -98,7 +98,7 @@ const { filterFieldLabel } = tableFiltersModule,
         <NoteCounter
           jumpLabel="Note position"
           onJump={(position) => {
-            if (position == undefined) {
+            if (position === undefined) {
               return;
             }
 

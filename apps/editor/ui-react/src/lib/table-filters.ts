@@ -174,7 +174,7 @@ const defaultFilterField: DomainTypes.FilterField = "catalog_number",
     if (isExpandRanges) {
       values = expandRangeValue(parsed.value);
     }
-    if (values == undefined) {
+    if (values === undefined) {
       return undefined;
     }
     return values.map((item) => makeCondition(field, item, parsed.negated));
@@ -195,7 +195,7 @@ const defaultFilterField: DomainTypes.FilterField = "catalog_number",
     for (const token of tokens) {
       const conditions = tokenConditions(field, token, expandRanges);
 
-      if (conditions == undefined) {
+      if (conditions === undefined) {
         return { conditions: [], tooWide: true };
       }
 

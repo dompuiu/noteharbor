@@ -90,7 +90,7 @@ const chooseWhen = function chooseWhen<Value>(
         if (
           !suggestion ||
           !canDelete(suggestion) ||
-          (deletingSuggestionId != undefined &&
+          (deletingSuggestionId !== undefined &&
             deletingSuggestionId === suggestion.id)
         ) {
           return;
@@ -113,7 +113,7 @@ const chooseWhen = function chooseWhen<Value>(
               aria-keyshortcuts="Delete"
               aria-label={`Delete ${suggestion.name} from the category pool`}
               className="showcase-name-suggestion-delete"
-              disabled={deletingSuggestionId != undefined}
+              disabled={deletingSuggestionId !== undefined}
               onClick={(
                 event: LockedReactMouseEvent<LockedHTMLButtonElement>,
               ) => {

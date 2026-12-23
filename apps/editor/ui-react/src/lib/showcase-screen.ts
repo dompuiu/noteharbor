@@ -137,7 +137,7 @@ const SHOWCASE_CARD_SELECTOR = ".showcase-card, .showcase-ghost-add",
     nodes: readonly DomainTypes.ShowcaseNode[],
     nodeId: number | undefined,
   ): DomainTypes.ShowcaseNode | undefined {
-    if (nodeId == undefined) {
+    if (nodeId === undefined) {
       return undefined;
     }
     return findNodeByIdRaw(nodes, nodeId);
@@ -147,7 +147,7 @@ const SHOWCASE_CARD_SELECTOR = ".showcase-card, .showcase-ghost-add",
   isDragState = function isDragState(value: unknown): value is DragState {
     return (
       typeof value === "object" &&
-      value != undefined &&
+      value !== null &&
       "sourceId" in value &&
       typeof (value as { sourceId?: unknown }).sourceId === "number"
     );
@@ -263,7 +263,7 @@ const SHOWCASE_CARD_SELECTOR = ".showcase-card, .showcase-ghost-add",
     nodes: readonly DomainTypes.ShowcaseNode[],
     state: DragState,
   ): string | undefined {
-    if (state.springId == undefined) {
+    if (state.springId === undefined) {
       return undefined;
     }
 
@@ -312,7 +312,7 @@ const SHOWCASE_CARD_SELECTOR = ".showcase-card, .showcase-ghost-add",
     nodes: readonly DomainTypes.ShowcaseNode[],
     state: DragState,
   ): string {
-    if (state.drawerId != undefined) {
+    if (state.drawerId !== undefined) {
       return `Inside “${nodeLabelById(nodes, state.drawerId)}” · between rows to place precisely`;
     }
 
@@ -330,7 +330,7 @@ const SHOWCASE_CARD_SELECTOR = ".showcase-card, .showcase-ghost-add",
 
     const springLabel = springOutcomeLabel(nodes, state);
 
-    if (springLabel != undefined) {
+    if (springLabel !== undefined) {
       return springLabel;
     }
 

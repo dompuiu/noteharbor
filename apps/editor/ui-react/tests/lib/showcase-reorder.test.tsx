@@ -50,7 +50,8 @@ const { makeShowcaseNode } = fixturesModule,
     value: unknown,
   ): value is LockedReactDragEvent<LockedHTMLElement> {
     return (
-      value != undefined &&
+      value !== null &&
+      value !== undefined &&
       typeof value === "object" &&
       "currentTarget" in value &&
       "dataTransfer" in value &&

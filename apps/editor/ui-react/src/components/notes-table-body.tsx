@@ -346,7 +346,7 @@ const { TableLoadErrorBody, TableLoadingBody } = tableLoadBodiesModule,
         )}
         {showLocalToastHost && <ToastHost toastRef={localToastRef} />}
 
-        {move && move.currentCollectionId != undefined && (
+        {move && move.currentCollectionId !== undefined && (
           <MoveNotesDialog
             collections={move.collections}
             currentCollectionId={move.currentCollectionId}

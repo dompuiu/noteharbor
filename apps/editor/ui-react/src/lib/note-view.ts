@@ -338,7 +338,7 @@ const {
     const { negated, value } = stripConditionNegation(rawValue),
       decoded = decodeConditionValue(value);
 
-    if (decoded == undefined) {
+    if (decoded === undefined) {
       return undefined;
     }
 
@@ -465,7 +465,7 @@ const {
   isMissingSortValue = function isMissingSortValue(
     value: number | undefined,
   ): boolean {
-    return value == undefined || Number.isNaN(value);
+    return value === undefined || Number.isNaN(value);
   },
   resolveSortDirection = function resolveSortDirection(
     direction: DomainTypes.SortDirection,
@@ -482,7 +482,7 @@ const {
   ): string {
     const candidate = getColumn(key);
 
-    if (candidate == undefined || !candidate.sortable) {
+    if (candidate === undefined || !candidate.sortable) {
       return defaultSortKey;
     }
     if (!columns && !validSortKeys.has(key)) {
@@ -738,8 +738,8 @@ const {
     });
 
     if (
-      collectionSortKey != undefined &&
-      (sortKey == undefined || sortKey === collectionSortKey)
+      collectionSortKey !== undefined &&
+      (sortKey === undefined || sortKey === collectionSortKey)
     ) {
       return sortNotesByCollection(filtered, sortDirection);
     }

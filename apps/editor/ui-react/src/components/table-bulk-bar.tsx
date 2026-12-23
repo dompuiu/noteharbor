@@ -373,8 +373,8 @@ const selectedNotesNoun = function selectedNotesNoun(
         saving,
         selectionContiguous,
       }),
-      moveUpDisabled = busy || moveUpReason != undefined,
-      moveDownDisabled = busy || moveDownReason != undefined,
+      moveUpDisabled = busy || moveUpReason !== undefined,
+      moveDownDisabled = busy || moveDownReason !== undefined,
       handleDelete = async function handleDelete(): Promise<void> {
         // The disabled button already blocks a second click, but the flag makes the
         // Guard true for the rest of the current task too.

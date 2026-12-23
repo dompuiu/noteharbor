@@ -101,7 +101,8 @@ const ENTER_KEY = "{Enter}",
     value: unknown,
   ): value is SavedTableState {
     return (
-      value != undefined &&
+      value !== null &&
+      value !== undefined &&
       typeof value === "object" &&
       "sortDirection" in value &&
       typeof value.sortDirection === "string" &&
@@ -272,7 +273,7 @@ const ENTER_KEY = "{Enter}",
         `noteharbor.notesTableState.${collectionId}`,
       );
 
-      if (raw == undefined) {
+      if (raw === null) {
         throw new Error("missing saved table state");
       }
 
@@ -470,7 +471,7 @@ const ENTER_KEY = "{Enter}",
 
         {
           const picker = await openPicker(),
-            user = picker.user;
+            { user } = picker;
 
           await user.click(columnCheckbox("Serial"));
 

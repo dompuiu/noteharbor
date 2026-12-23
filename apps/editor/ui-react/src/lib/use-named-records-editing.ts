@@ -129,7 +129,7 @@ const { errorMessage } = errorsModule,
       commitEdit = async function commitEdit(record: T): Promise<void> {
         const name = readDraftName();
 
-        if (name == undefined) {
+        if (name === undefined) {
           return;
         }
 
@@ -167,7 +167,7 @@ const { errorMessage } = errorsModule,
       commitAdd = async function commitAdd(): Promise<void> {
         const name = readDraftName();
 
-        if (name == undefined) {
+        if (name === undefined) {
           return;
         }
 

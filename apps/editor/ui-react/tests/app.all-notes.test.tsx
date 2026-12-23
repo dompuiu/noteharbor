@@ -159,7 +159,8 @@ const isSavedAllNotesTableState = function isSavedAllNotesTableState(
     value: unknown,
   ): value is SavedAllNotesTableState {
     return (
-      value != undefined &&
+      value !== null &&
+      value !== undefined &&
       typeof value === "object" &&
       "visibleColumnKeys" in value &&
       Array.isArray(value.visibleColumnKeys)
@@ -176,7 +177,7 @@ const isSavedAllNotesTableState = function isSavedAllNotesTableState(
   { ShowcasesProvider } = showcasesModule,
   { allNotesListFields } = noteFieldsModule,
   required = function required<T>(value: T | null | undefined): T {
-    if (value == undefined) {
+    if (value === null || value === undefined) {
       throw new Error("Expected value to be present");
     }
     return value;

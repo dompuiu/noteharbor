@@ -142,7 +142,8 @@ const IMAGE_FIT_WIDTH = 500,
     value: unknown,
   ): value is LockedReactPointerEvent<LockedHTMLImageElement> {
     return (
-      value != undefined &&
+      value !== null &&
+      value !== undefined &&
       typeof value === "object" &&
       "clientX" in value &&
       "clientY" in value &&

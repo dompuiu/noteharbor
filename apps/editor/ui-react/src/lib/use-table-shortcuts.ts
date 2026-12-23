@@ -281,10 +281,10 @@ const { MODAL_SURFACE_SELECTOR, TABLE_RAIL_SELECTOR, isEditableElement } =
     // First arrow press paints the row the pointer last touched rather
     // Than walking from the top of the table.
     if (
-      escapeResumeNoteIdRef.current == undefined ||
+      escapeResumeNoteIdRef.current === undefined ||
       document.activeElement !== tableFocusAnchorRef.current ||
       event.shiftKey ||
-      rowStepDelta(event.key) == undefined
+      rowStepDelta(event.key) === undefined
     ) {
       return false;
     }
@@ -306,7 +306,7 @@ const { MODAL_SURFACE_SELECTOR, TABLE_RAIL_SELECTOR, isEditableElement } =
 
     const direction = rowStepDelta(event.key);
 
-    if (direction == undefined) {
+    if (direction === undefined) {
       return false;
     }
 
@@ -321,7 +321,7 @@ const { MODAL_SURFACE_SELECTOR, TABLE_RAIL_SELECTOR, isEditableElement } =
   }: RowPageKeyOptions): boolean {
     const direction = pageDeltaFor(event.key);
 
-    if (direction == undefined) {
+    if (direction === undefined) {
       return false;
     }
 
@@ -407,7 +407,7 @@ const { MODAL_SURFACE_SELECTOR, TABLE_RAIL_SELECTOR, isEditableElement } =
     activeNoteId: number | undefined,
     selectedIdsReference: LockedReferenceObject<readonly number[]>,
   ): number | undefined {
-    if (activeNoteId != undefined) {
+    if (activeNoteId !== undefined) {
       return undefined;
     }
     return selectedIdsReference.current.at(-1) ?? undefined;
@@ -439,13 +439,13 @@ const { MODAL_SURFACE_SELECTOR, TABLE_RAIL_SELECTOR, isEditableElement } =
     // A mouse-made selection has no painted row cursor, but the last
     // Clicked checkbox still holds focus. Remember that row so the next
     // Arrow press can paint it once the user is back on the keyboard.
-    if (mouseOnlyResumeId != undefined && !target.isSelectAll) {
+    if (mouseOnlyResumeId !== undefined && !target.isSelectAll) {
       Reflect.set(escapeResumeNoteIdRef, "current", mouseOnlyResumeId);
     }
 
     if (
       isPageBackgroundFocused ||
-      (target.inRow && mouseOnlyResumeId != undefined)
+      (target.inRow && mouseOnlyResumeId !== undefined)
     ) {
       focusTableAnchor();
     }
@@ -483,7 +483,7 @@ const { MODAL_SURFACE_SELECTOR, TABLE_RAIL_SELECTOR, isEditableElement } =
   }: ReorderShortcutOptions): number | undefined {
     const direction = reorderDirectionFor(event);
 
-    if (direction == undefined || !isReorderShortcutEligible(context, event)) {
+    if (direction === undefined || !isReorderShortcutEligible(context, event)) {
       return undefined;
     }
 
@@ -639,7 +639,7 @@ const { MODAL_SURFACE_SELECTOR, TABLE_RAIL_SELECTOR, isEditableElement } =
             // With a selection on screen, moving the row cursor makes the bar the
             // Next Tab stop again. The cursor calls this after the target row has
             // Focus, including a virtualized row that had to mount first.
-            if (noteId == undefined || selectedIdsRef.current.length === 0) {
+            if (noteId === undefined || selectedIdsRef.current.length === 0) {
               return;
             }
 
@@ -706,18 +706,18 @@ const { MODAL_SURFACE_SELECTOR, TABLE_RAIL_SELECTOR, isEditableElement } =
             // Only sensible place left.
             let cursorId: number | undefined = activeNoteId;
             if (
-              activeNoteId == undefined ||
+              activeNoteId === undefined ||
               orderedNotes.every((note) => note.id !== activeNoteId)
             ) {
               cursorId = undefined;
             }
 
-            if (cursorId != undefined) {
+            if (cursorId !== undefined) {
               focusRowByNoteId(cursorId);
               return;
             }
 
-            if (mouseOnlyResumeId != undefined) {
+            if (mouseOnlyResumeId !== undefined) {
               Reflect.set(escapeResumeNoteIdRef, "current", mouseOnlyResumeId);
             }
 
@@ -782,7 +782,7 @@ const { MODAL_SURFACE_SELECTOR, TABLE_RAIL_SELECTOR, isEditableElement } =
             const { event } = context,
               reorderDirection = reorderShortcutDirection({ context, event });
 
-            if (reorderDirection == undefined) {
+            if (reorderDirection === undefined) {
               return false;
             }
 
@@ -996,7 +996,7 @@ const { MODAL_SURFACE_SELECTOR, TABLE_RAIL_SELECTOR, isEditableElement } =
             // "Insert note below" item, which advertises the same shortcut.
             if (
               isFocusWithinFocusedRow &&
-              focusedRowIdRef.current != undefined
+              focusedRowIdRef.current !== undefined
             ) {
               openCreateNoteAfter(focusedRowIdRef.current);
             } else {
@@ -1013,7 +1013,7 @@ const { MODAL_SURFACE_SELECTOR, TABLE_RAIL_SELECTOR, isEditableElement } =
               if (
                 event.key !== "o" ||
                 !isFocusWithinFocusedRow ||
-                focusedRowIdRef.current == undefined
+                focusedRowIdRef.current === undefined
               ) {
                 return false;
               }

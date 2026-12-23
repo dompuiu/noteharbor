@@ -44,17 +44,17 @@ const { findNodeById, isDragState } = showcaseScreenModule,
         handleDropAtLevel = function handleDropAtLevel(
           levelId: number | undefined,
         ): void {
-          if (dragState?.sourceId == undefined) {
+          if (dragState?.sourceId === undefined) {
             return;
           }
 
           const level = chooseLazy(
-              levelId == undefined,
+              levelId === undefined,
               (): undefined => {},
               () => findNodeById(nodesRef.current, levelId),
             ),
             siblings = chooseLazy(
-              levelId == undefined,
+              levelId === undefined,
               () => nodesRef.current,
               () => level?.children ?? [],
             ),

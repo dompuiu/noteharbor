@@ -194,7 +194,7 @@ const {
       // A failed retry pins its reason; a collections load that later succeeds
       // Proves the connection is back, so drop the pin.
       if (
-        retryReason != undefined &&
+        retryReason !== undefined &&
         !collectionsError &&
         !loadingCollections
       ) {

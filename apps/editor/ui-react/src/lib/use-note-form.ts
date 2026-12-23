@@ -283,7 +283,7 @@ const {
     return {
       dirty:
         !isLoading &&
-        baselineSignature != undefined &&
+        baselineSignature !== undefined &&
         currentSignature !== baselineSignature,
       setBaselineSignature,
     };
@@ -312,7 +312,7 @@ const {
     // Layers above the editor, so the press that closes it must not also close
     // The screen (and its draft) underneath.
     useEffect(() => {
-      onImagePreviewChange?.(imagePreviewKey != undefined);
+      onImagePreviewChange?.(imagePreviewKey !== undefined);
     }, [imagePreviewKey, onImagePreviewChange]);
 
     useEffect(
@@ -781,7 +781,7 @@ const {
 
           const sourceCollectionId = selectedCollectionId;
 
-          if (removing && sourceCollectionId != undefined) {
+          if (removing && sourceCollectionId !== undefined) {
             decrementSourceCollectionCount(sourceCollectionId);
           }
 
@@ -832,7 +832,7 @@ const {
           destinationName: string,
           result: Awaited<ReturnType<typeof saveNoteDraft>>,
         ): void {
-          if (placement.destinationCollectionId == undefined) {
+          if (placement.destinationCollectionId === undefined) {
             setError("Select a collection before saving the note.");
             return;
           }
@@ -967,7 +967,7 @@ const {
             return;
           }
 
-          if (placement.targetCollectionId == undefined) {
+          if (placement.targetCollectionId === undefined) {
             return;
           }
 

@@ -60,7 +60,8 @@ const { NOTE_FIELD_LABELS, isTextFieldName } = noteFormModule,
     value: unknown,
   ): void {
     if (
-      value != undefined &&
+      value !== null &&
+      value !== undefined &&
       value !== "" &&
       value !== false &&
       value !== 0 &&
@@ -112,16 +113,16 @@ const { NOTE_FIELD_LABELS, isTextFieldName } = noteFormModule,
     data: Readonly<Record<string, unknown>>,
     fallback: unknown,
   ): unknown {
-    if (data.issue_date != undefined) {
+    if (data.issue_date !== null && data.issue_date !== undefined) {
       return data.issue_date;
     }
-    if (data.year != undefined) {
+    if (data.year !== null && data.year !== undefined) {
       return data.year;
     }
-    if (data.date != undefined) {
+    if (data.date !== null && data.date !== undefined) {
       return data.date;
     }
-    if (company === "TQG" && data.years != undefined) {
+    if (company === "TQG" && data.years !== null && data.years !== undefined) {
       return data.years;
     }
     return fallback;
@@ -247,10 +248,14 @@ const { NOTE_FIELD_LABELS, isTextFieldName } = noteFormModule,
       ReturnType<typeof extractPmgDescriptionFields>
     >;
   }): unknown {
-    if (data.denomination != undefined) {
+    if (data.denomination !== null && data.denomination !== undefined) {
       return data.denomination;
     }
-    if (company === "TQG" && data.face_value != undefined) {
+    if (
+      company === "TQG" &&
+      data.face_value !== null &&
+      data.face_value !== undefined
+    ) {
       return data.face_value;
     }
     return pmgDescriptionFields.denomination;
@@ -266,7 +271,7 @@ const { NOTE_FIELD_LABELS, isTextFieldName } = noteFormModule,
       ReturnType<typeof extractPmgDescriptionFields>
     >;
   }): unknown {
-    if (company === "PCGS" && data.date != undefined) {
+    if (company === "PCGS" && data.date !== null && data.date !== undefined) {
       return data.date;
     }
     return pickScrapedIssueDate(company, data, pmgDescriptionFields.issueDate);
@@ -274,7 +279,7 @@ const { NOTE_FIELD_LABELS, isTextFieldName } = noteFormModule,
   pickWatermark = function pickWatermark(
     data: Readonly<Record<string, unknown>>,
   ): unknown {
-    if (data.watermark != undefined) {
+    if (data.watermark !== null && data.watermark !== undefined) {
       return data.watermark;
     }
     return extractWatermarkFromPmSignaturesVignettes(data.signatures_vignettes);
@@ -397,13 +402,16 @@ const { NOTE_FIELD_LABELS, isTextFieldName } = noteFormModule,
   isJsonValue = function isJsonValue(
     value: unknown,
   ): value is DomainTypes.JsonValue {
+    if (value === undefined) {
+      return false;
+    }
     if (
-      value == undefined ||
+      value === null ||
       typeof value === "string" ||
       typeof value === "number" ||
       typeof value === "boolean"
     ) {
-      return value !== undefined;
+      return true;
     }
     if (Array.isArray(value)) {
       return value.every((entry) => isJsonValue(entry));

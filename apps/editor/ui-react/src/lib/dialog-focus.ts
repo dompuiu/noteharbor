@@ -30,9 +30,8 @@ const FOCUSABLE_SELECTOR = [
       FOCUSABLE_SELECTOR,
     )) {
       if (
-        element.closest("[hidden], [aria-hidden='true'], [inert]") ==
-          undefined &&
-        (!isVisibleOnly || element.offsetParent != undefined)
+        element.closest("[hidden], [aria-hidden='true'], [inert]") === null &&
+        (!isVisibleOnly || element.offsetParent !== null)
       ) {
         focusable.push(element);
       }

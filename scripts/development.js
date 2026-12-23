@@ -159,12 +159,13 @@ if (server.stdout === null || server.stderr === null) {
 
   lines.on("line", (line) => {
     console.log(line);
-    const match = /Server listening on https?:\/\/\S+:(?<port>\d+)/.exec(line);
+    const match = /Server listening on https?:\/\/\S+:(?<port>\d+)/.exec(line),
+      [, apiPort] = match ?? [];
     if (!match || state.apiPort !== undefined) {
       return;
     }
 
-    state.apiPort = match[1];
+    state.apiPort = apiPort;
 
     {
       const ui = start("pnpm", ["--filter", "editor_ui_react", "dev"], {

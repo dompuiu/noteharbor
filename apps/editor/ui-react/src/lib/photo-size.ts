@@ -109,7 +109,7 @@ const SHOWCASE_PHOTO_SIZE_STORAGE_KEY = "noteharbor.showcasePhotoSize",
         const applyHydratedPhotoSize = function applyHydratedPhotoSize(
             value: string | undefined,
           ): void {
-            if (isCancelled || value == undefined) {
+            if (isCancelled || value === undefined) {
               return;
             }
 

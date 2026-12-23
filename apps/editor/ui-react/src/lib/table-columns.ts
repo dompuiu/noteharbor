@@ -189,7 +189,7 @@ const MONTH_FIRST_DATE = /^(?<month>\d{1,2})\/(?<day>\d{1,2})\/(?<year>\d{4})$/,
   ): "none" | "unc" | "choice" | "circulated" {
     const numeric = parseGradeValue(value);
 
-    if (numeric == undefined) {
+    if (numeric === undefined) {
       return "none";
     }
 

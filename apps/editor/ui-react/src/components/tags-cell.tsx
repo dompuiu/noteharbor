@@ -124,7 +124,7 @@ const { tableTagClass } = tagChipPlanModule,
       popoverPosition,
       popoverRef,
     });
-    if (measuredHeight == undefined) {
+    if (measuredHeight === undefined) {
       return;
     }
     Reflect.set(popoverHeightRef, "current", measuredHeight);

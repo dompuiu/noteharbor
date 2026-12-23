@@ -63,7 +63,7 @@ const {
     element: T | null | undefined,
     label: string,
   ): T {
-    if (element == undefined) {
+    if (element === null || element === undefined) {
       throw new Error(`missing ${label}`);
     }
 
@@ -71,7 +71,7 @@ const {
   },
   storedState = function storedState(key: string): string {
     const value = localStorage.getItem(key);
-    if (value == undefined) {
+    if (value === null) {
       throw new Error(`missing stored state ${key}`);
     }
 

@@ -59,7 +59,10 @@ const ROW_HEIGHT = 43,
     value: unknown,
   ): value is CanvasRenderingContext2D {
     return (
-      value != undefined && typeof value === "object" && "measureText" in value
+      value !== null &&
+      value !== undefined &&
+      typeof value === "object" &&
+      "measureText" in value
     );
   },
   mockTextMetrics = function mockTextMetrics(): void {
@@ -459,8 +462,8 @@ const ROW_HEIGHT = 43,
   },
   expectClearAllPayloadAndToast =
     async function expectClearAllPayloadAndToast(): Promise<void> {
-      const [{ add, noteIds, remove }] =
-        vi.mocked(updateNotesTags).mock.calls[0];
+      const [[{ add, noteIds, remove }]] =
+        vi.mocked(updateNotesTags).mock.calls;
 
       expect(noteIds).toStrictEqual([1, 2]);
       expect(add).toStrictEqual([]);

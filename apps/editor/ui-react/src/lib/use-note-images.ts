@@ -20,10 +20,10 @@ const { imageSlots, pickImage, pickSlot } = noteFormModule,
     first: string | undefined,
     second: string | undefined,
   ): string | undefined {
-    if (first != undefined && first !== "") {
+    if (first !== undefined && first !== "") {
       return first;
     }
-    if (second != undefined && second !== "") {
+    if (second !== undefined && second !== "") {
       return second;
     }
     return undefined;
@@ -101,7 +101,7 @@ const { imageSlots, pickImage, pickSlot } = noteFormModule,
     setPendingScrapedImages((current) => {
       const scrapedImage = current[slotKey];
 
-      if (scrapedImage == undefined || scrapedImage === "") {
+      if (scrapedImage === undefined || scrapedImage === "") {
         return current;
       }
 
@@ -403,7 +403,7 @@ const { imageSlots, pickImage, pickSlot } = noteFormModule,
         // Names no page. The layer is gone, so its guard on the editor's shortcuts
         // Must go with it.
         if (
-          imagePreviewKey != undefined &&
+          imagePreviewKey !== undefined &&
           previewData.imagePreviewIndex === -1
         ) {
           setImagePreviewKey(undefined);
@@ -413,7 +413,7 @@ const { imageSlots, pickImage, pickSlot } = noteFormModule,
         // So keyboard work continues where it left off instead of dropping to the
         // Page.
         useEffect(() => {
-          if (imagePreviewKey != undefined) {
+          if (imagePreviewKey !== undefined) {
             return;
           }
 

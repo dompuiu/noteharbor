@@ -62,10 +62,11 @@ const {
     if (
       String(collectionId) !== rawCollectionId ||
       !isPersistableCollectionId(collectionId) ||
-      tableState == undefined ||
+      tableState === null ||
+      tableState === undefined ||
       typeof tableState !== "object" ||
       Array.isArray(tableState) ||
-      localStorage.getItem(storageKey) != undefined
+      localStorage.getItem(storageKey) !== null
     ) {
       return;
     }

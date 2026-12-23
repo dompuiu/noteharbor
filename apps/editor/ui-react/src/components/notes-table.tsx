@@ -100,10 +100,14 @@ const { conditionsFromRoute, emptyTableRoute, parseTableHash } =
   isNotesTableHandoffState = function isNotesTableHandoffState(
     value: unknown,
   ): value is NotesTableHandoffState {
-    if (value == undefined || typeof value !== "object") {
+    if (value === null || value === undefined || typeof value !== "object") {
       return false;
     }
-    if (!("highlightNoteIds" in value) || value.highlightNoteIds == undefined) {
+    if (
+      !("highlightNoteIds" in value) ||
+      value.highlightNoteIds === null ||
+      value.highlightNoteIds === undefined
+    ) {
       return true;
     }
     return (
@@ -312,7 +316,7 @@ const { conditionsFromRoute, emptyTableRoute, parseTableHash } =
           return;
         }
 
-        if (handoffState.toast != undefined) {
+        if (handoffState.toast !== null && handoffState.toast !== undefined) {
           toastReference.current?.show(handoffState.toast);
         }
 
@@ -657,7 +661,7 @@ const { conditionsFromRoute, emptyTableRoute, parseTableHash } =
         rows: ui.deferredOrderedNotes,
         searchColumns: ui.searchColumns,
       }),
-      columnPan = table.columnPan,
+      { columnPan } = table,
       {
         columnPan: { panColumnsBy, panColumnsToEdge, resetColumnScroll },
         cursor,
@@ -1268,7 +1272,7 @@ const { conditionsFromRoute, emptyTableRoute, parseTableHash } =
         ) => void;
       }
     | undefined {
-    if (!moveRequest || collectionId == undefined) {
+    if (!moveRequest || collectionId === undefined) {
       return undefined;
     }
     return {
@@ -1294,7 +1298,7 @@ const { conditionsFromRoute, emptyTableRoute, parseTableHash } =
   resolveFooterHint = function resolveFooterHint(
     reorderHint: string | undefined,
   ): ReactNode {
-    if (reorderHint != undefined && reorderHint !== "") {
+    if (reorderHint !== undefined && reorderHint !== "") {
       return <span className="table-footer-segment">{reorderHint}</span>;
     }
     return undefined;
@@ -1675,7 +1679,7 @@ const { conditionsFromRoute, emptyTableRoute, parseTableHash } =
             ownershipSaving,
             reorderLoading,
             selectedCount: selectedIds.length,
-            selectionContiguous: selectionReorderRun != undefined,
+            selectionContiguous: selectionReorderRun !== undefined,
             tagsOpen,
             tagsSaving,
           }}

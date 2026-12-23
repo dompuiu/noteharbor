@@ -39,7 +39,7 @@ const { CARD_FILTERS, findNodeById, showcaseCardSelector, showcaseMeterAria } =
       rawTargetId = undefined;
     }
 
-    if (rawTargetId == undefined) {
+    if (rawTargetId === undefined) {
       return undefined;
     }
 
@@ -159,7 +159,7 @@ const { CARD_FILTERS, findNodeById, showcaseCardSelector, showcaseMeterAria } =
         () => filterCatalogTree(displayChildren, cardFilter),
         () => displayChildren,
       ),
-      isRootExpanded = displayNode == undefined,
+      isRootExpanded = displayNode === undefined,
       // An empty Showcase already has its own invitation; a filter on it must not
       // Stack a second empty box on top.
       isFilterEmpty =
@@ -218,7 +218,7 @@ const { CARD_FILTERS, findNodeById, showcaseCardSelector, showcaseMeterAria } =
     useEffect(() => {
       if (
         loading ||
-        entryNode == undefined ||
+        entryNode === null ||
         entryNode === "" ||
         findNodeIdPath(nodes, Number(entryNode)).length > 0
       ) {
@@ -277,7 +277,7 @@ const { CARD_FILTERS, findNodeById, showcaseCardSelector, showcaseMeterAria } =
 
       const nodeId = restoreFocusNodeIdReference.current;
 
-      if (nodeId == undefined) {
+      if (nodeId === undefined) {
         return;
       }
 

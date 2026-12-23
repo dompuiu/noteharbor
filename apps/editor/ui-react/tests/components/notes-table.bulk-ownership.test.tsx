@@ -213,7 +213,10 @@ const ROW_HEIGHT = 43,
     value: unknown,
   ): value is CanvasRenderingContext2D {
     return (
-      value != undefined && typeof value === "object" && "measureText" in value
+      value !== null &&
+      value !== undefined &&
+      typeof value === "object" &&
+      "measureText" in value
     );
   },
   mockCanvasTextMetrics = function mockCanvasTextMetrics(): void {

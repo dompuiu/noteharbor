@@ -135,7 +135,7 @@ const resolveSteppedTarget = function resolveSteppedTarget(
     records: readonly T[],
     { draggedId, placement, targetId }: DroppedOrderOptions<T>,
   ): readonly T["id"][] | undefined {
-    if (draggedId == undefined) {
+    if (draggedId === null || draggedId === undefined) {
       return undefined;
     }
 

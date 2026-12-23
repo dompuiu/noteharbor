@@ -136,7 +136,7 @@ const { filterFieldLabel, groupConditions } = tableFiltersModule,
     const cacheKey = `${elementClass}:${text}`,
       cached = chipWidthCache.get(cacheKey);
 
-    if (cached != undefined) {
+    if (cached !== undefined) {
       return cached;
     }
 
@@ -185,7 +185,7 @@ const { filterFieldLabel, groupConditions } = tableFiltersModule,
   positiveWidth = function positiveWidth(
     width: number | undefined,
   ): number | undefined {
-    if (width == undefined || !Number.isFinite(width) || width <= 0) {
+    if (width === undefined || !Number.isFinite(width) || width <= 0) {
       return undefined;
     }
     return width;
@@ -323,7 +323,7 @@ const { filterFieldLabel, groupConditions } = tableFiltersModule,
     const validRailWidth = positiveWidth(railWidth),
       validActionsWidth = positiveWidth(actionsWidth);
 
-    if (validRailWidth == undefined || validActionsWidth == undefined) {
+    if (validRailWidth === undefined || validActionsWidth === undefined) {
       return { availableWidth: undefined, ownLine: false };
     }
 

@@ -372,7 +372,7 @@ const { catalogEntryCaption, catalogEntryIdentity, normalizeCatalogEntry } =
     parentLabel = "this Category or Grouping",
     submitLabel = "Add placeholders",
   }: ShowcaseCatalogShellFormProperties): JSX.Element {
-    const isEditing = entry != undefined,
+    const isEditing = entry !== undefined,
       [catalogs, setCatalogs] = useState(entry?.catalog_number ?? ""),
       [denomination, setDenomination] = useState(entry?.denomination ?? ""),
       [issueDate, setIssueDate] = useState(entry?.issue_date ?? ""),

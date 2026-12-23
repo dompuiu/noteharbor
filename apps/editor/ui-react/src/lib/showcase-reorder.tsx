@@ -553,7 +553,7 @@ const { appendPositionFor } = showcaseTreeModule,
           nodeId: number,
           { container = false }: { readonly container?: boolean } = {},
         ): void {
-          if (draggedId == undefined) {
+          if (draggedId === undefined) {
             return;
           }
 
@@ -622,7 +622,7 @@ const { appendPositionFor } = showcaseTreeModule,
 
           clear();
 
-          if (sourceId == undefined) {
+          if (sourceId === undefined) {
             return;
           }
 
@@ -639,7 +639,7 @@ const { appendPositionFor } = showcaseTreeModule,
             readonly children: readonly DomainTypes.ShowcaseNode[];
           },
         ): void {
-          if (draggedId == undefined) {
+          if (draggedId === undefined) {
             return;
           }
 
@@ -647,7 +647,7 @@ const { appendPositionFor } = showcaseTreeModule,
           prepareDrawerRowDrag(event);
           const drop = drawerRowDrop(event, childId, children);
 
-          if (drop.index == undefined) {
+          if (drop.index === undefined) {
             return;
           }
 
@@ -677,7 +677,7 @@ const { appendPositionFor } = showcaseTreeModule,
             readonly children: readonly DomainTypes.ShowcaseNode[];
           },
         ): void {
-          if (draggedId == undefined) {
+          if (draggedId === undefined) {
             return;
           }
 
@@ -696,7 +696,7 @@ const { appendPositionFor } = showcaseTreeModule,
 
           clear();
 
-          if (index == undefined || targetParent == undefined) {
+          if (index === undefined || targetParent === undefined) {
             return;
           }
 
@@ -711,7 +711,7 @@ const { appendPositionFor } = showcaseTreeModule,
             readonly children?: readonly DomainTypes.ShowcaseNode[];
           } = {},
         ): void {
-          if (draggedId == undefined) {
+          if (draggedId === undefined) {
             return;
           }
 
@@ -720,8 +720,8 @@ const { appendPositionFor } = showcaseTreeModule,
           Reflect.set(event.dataTransfer, "dropEffect", "move");
           setDrawerTarget((current) => {
             if (
-              current != undefined &&
-              current.childId == undefined &&
+              current !== undefined &&
+              current.childId === undefined &&
               current.parentId === drawerId &&
               current.placement === "into"
             ) {
@@ -740,7 +740,7 @@ const { appendPositionFor } = showcaseTreeModule,
             children = [],
           }: { readonly children?: readonly DomainTypes.ShowcaseNode[] } = {},
         ): void {
-          if (draggedId == undefined) {
+          if (draggedId === undefined) {
             return;
           }
 
@@ -751,7 +751,7 @@ const { appendPositionFor } = showcaseTreeModule,
 
           clear();
 
-          if (targetParent != undefined) {
+          if (targetParent !== undefined) {
             onMove?.(
               sourceId,
               targetParent,
@@ -763,7 +763,7 @@ const { appendPositionFor } = showcaseTreeModule,
           event: LockedReactDragEvent<LockedHTMLElement>,
           parentId: number,
         ): void {
-          if (draggedId == undefined) {
+          if (draggedId === undefined) {
             return;
           }
 
@@ -789,7 +789,7 @@ const { appendPositionFor } = showcaseTreeModule,
             children = [],
           }: { readonly children?: readonly DomainTypes.ShowcaseNode[] } = {},
         ): void {
-          if (draggedId == undefined) {
+          if (draggedId === undefined) {
             return;
           }
 
@@ -816,7 +816,7 @@ const { appendPositionFor } = showcaseTreeModule,
 
           event.preventDefault();
 
-          if (drawerId != undefined) {
+          if (drawerId !== undefined) {
             setDrawerId(undefined);
             setDrawerTarget(undefined);
             setDropTarget(undefined);
@@ -826,7 +826,7 @@ const { appendPositionFor } = showcaseTreeModule,
           clear();
         };
 
-        if (draggedId != undefined) {
+        if (draggedId !== undefined) {
           addEventListener("keydown", handleKeyDown);
         }
         return (): void => {

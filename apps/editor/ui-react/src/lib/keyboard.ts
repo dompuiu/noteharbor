@@ -21,7 +21,7 @@ const arrowDirections: Record<string, Direction> = {
   directionOf = function directionOf(event: {
     readonly key: string;
   }): Direction | undefined {
-    let key = event.key;
+    let { key } = event;
     if (event.key.length === 1) {
       key = event.key.toLowerCase();
     }
@@ -40,7 +40,7 @@ const arrowDirections: Record<string, Direction> = {
   ): boolean {
     return (
       target instanceof Element &&
-      target.closest(NATIVE_CONTROL_SELECTOR) != undefined
+      target.closest(NATIVE_CONTROL_SELECTOR) !== null
     );
   },
   keyboardModule = {

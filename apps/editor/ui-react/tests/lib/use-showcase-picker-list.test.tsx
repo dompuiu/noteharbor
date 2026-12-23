@@ -71,7 +71,8 @@ const {
     value: unknown,
   ): value is LockedReactKeyboardEvent<LockedHTMLDivElement> {
     return (
-      value != undefined &&
+      value !== null &&
+      value !== undefined &&
       typeof value === "object" &&
       "key" in value &&
       "target" in value &&

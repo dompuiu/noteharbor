@@ -202,7 +202,7 @@ const { makeCollection, makeNote } = fixturesModule,
       onAfterFocus?: (noteId: number) => void,
     ) => void,
   ): void {
-    const calls = vi.mocked(pageTable).mock.calls,
+    const { calls } = vi.mocked(pageTable).mock,
       arm = calls[0]?.[1];
 
     expect(arm).toBeTypeOf("function");

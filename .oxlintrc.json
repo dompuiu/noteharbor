@@ -47,10 +47,8 @@
     "init-declarations": "error",
     // Early continue keeps guard flow flat.
     "no-continue": "error",
-    // Standalone function expressions are used with this and spies.
-    "prefer-arrow-callback": "off",
-    // Indexed access keeps the index and slice visible.
-    "eslint/prefer-destructuring": "off",
+    "prefer-arrow-callback": "error",
+    "eslint/prefer-destructuring": "error",
     // Complexity and identifier-length policy. The complexity thresholds keep
     // their defaults: max-statements 10 and max-params 3. These run on tests
     // too because no override excludes test files, and both fail lint.
@@ -103,8 +101,7 @@
     "eslint/default-case": "error",
     "eslint/default-case-last": "error",
     "eslint/default-param-last": "error",
-    // Loose nullish comparisons guard both null and undefined at boundaries.
-    "eslint/eqeqeq": "off",
+    "eslint/eqeqeq": "error",
     "eslint/for-direction": "error",
     "eslint/func-name-matching": "error",
     "eslint/func-names": "error",
@@ -114,8 +111,7 @@
     "eslint/id-denylist": "error",
     "eslint/id-match": "error",
     "eslint/logical-assignment-operators": "error",
-    // A test file defines two local stub classes.
-    "eslint/max-classes-per-file": "off",
+    "eslint/max-classes-per-file": "error",
     "eslint/max-depth": "error",
     // Feature components and scenario tests stay whole; max-statements bounds
     // function size.

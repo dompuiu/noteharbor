@@ -14,10 +14,15 @@ const { PERF_ROWS_KEY, TablePerformanceOverlay } =
       Reflect.deleteProperty(globalThis, PERF_ROWS_KEY);
     });
   },
-  StableRow = memo(function StableRow({ rowId }: { readonly rowId: number }) {
+  StableRowRow = function StableRowRow({
+    rowId,
+  }: {
+    readonly rowId: number;
+  }): JSX.Element {
     globalThis[PERF_ROWS_KEY]?.add(rowId);
     return <span>stable row {rowId}</span>;
-  }),
+  },
+  StableRow = memo(StableRowRow),
   BURST_SEPARATION_MS = 250,
   // Stands in for a note row: it announces the id exactly the way NoteRow does
   // And re-renders only when its own state changes.

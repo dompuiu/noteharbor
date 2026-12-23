@@ -52,7 +52,8 @@ const {
   },
   isUndoAction = function isUndoAction(value: unknown): value is UndoAction {
     return (
-      value != undefined &&
+      value !== null &&
+      value !== undefined &&
       typeof value === "object" &&
       "onClick" in value &&
       typeof value.onClick === "function"
@@ -770,7 +771,7 @@ interface UndoAction {
       await runWithSetupModule(setupTest, async () => {
         const { result, tree } = setup(),
           nodes = buildNodes(),
-          note = nodes[2];
+          [note] = nodes.slice(2);
 
         await expect(
           result.current.actions.handleMoveNode(note.id, undefined, 0),
@@ -793,7 +794,7 @@ interface UndoAction {
       await runWithSetupModule(setupTest, async () => {
         const { result, tree } = setup(),
           nodes = buildNodes(),
-          grouping = nodes[1];
+          [, grouping] = nodes;
 
         await expect(
           result.current.actions.handleMoveNode(grouping.id, grouping.id, 0),

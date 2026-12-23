@@ -217,11 +217,11 @@ const {
     source: DomainTypes.ShowcaseNode,
     parentId: number | undefined,
   ): string {
-    if (source.node_type === "category" && parentId != undefined) {
+    if (source.node_type === "category" && parentId !== undefined) {
       return "A category placement stays at the top level.";
     }
 
-    if (source.node_type !== "category" && parentId == undefined) {
+    if (source.node_type !== "category" && parentId === undefined) {
       return "That card needs a category or grouping.";
     }
 
@@ -254,7 +254,7 @@ const {
     previous: readonly DomainTypes.ShowcaseNode[],
     parentId: number | undefined,
   ): DomainTypes.ShowcaseNode | undefined {
-    if (parentId == undefined) {
+    if (parentId === undefined) {
       return undefined;
     }
 
@@ -334,7 +334,7 @@ const {
     {
       const destinationId: number | undefined = findParentId(current, parentId);
 
-      if (destinationId == undefined) {
+      if (destinationId === undefined) {
         return undefined;
       }
 
@@ -614,7 +614,7 @@ const {
             return sourceError;
           }
 
-          if (parentId != undefined) {
+          if (parentId !== undefined) {
             return placementParentError(source, parentId, nodesRef.current);
           }
 
@@ -692,7 +692,7 @@ const {
       focusMovedParent = function focusMovedParent(
         parentId: number | undefined,
       ): void {
-        if (parentId != undefined) {
+        if (parentId !== undefined) {
           focusShowcaseControl(
             sectionRef,
             `[data-showcase-node-id="${parentId}"]`,
@@ -732,7 +732,7 @@ const {
       findDuplicateSource = function findDuplicateSource():
         | DomainTypes.ShowcaseNode
         | undefined {
-        if (duplicateSourceId == undefined) {
+        if (duplicateSourceId === undefined) {
           return undefined;
         }
 
@@ -776,7 +776,7 @@ const {
       findEditShellNode = function findEditShellNode():
         | DomainTypes.ShowcaseNode
         | undefined {
-        if (editShellId == undefined) {
+        if (editShellId === undefined) {
           return undefined;
         }
 
@@ -999,10 +999,10 @@ const {
         handleMoveOut = function handleMoveOut(
           node: DomainTypes.ShowcaseNode,
         ): void {
-          const current = nodesRef.current,
+          const { current } = nodesRef,
             parentId: number | undefined = findParentId(current, node.id);
 
-          if (parentId == undefined) {
+          if (parentId === undefined) {
             return;
           }
 
@@ -1333,7 +1333,7 @@ const {
             const target = findNodeById(nodesRef.current, siblingTrayNodeId),
               previousNoteId = target?.note_id;
 
-            if (!target || previousNoteId == undefined) {
+            if (!target || previousNoteId === undefined) {
               return;
             }
 
@@ -1348,7 +1348,7 @@ const {
         useEffect(() => {
           const target = ownershipFocusReference.current;
 
-          if (target?.nodeId == undefined || loading) {
+          if (target?.nodeId === undefined || loading) {
             return;
           }
 

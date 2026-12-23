@@ -291,7 +291,7 @@ const reorderDropPlacement = function reorderDropPlacement(
     targetChildren = [],
     springing = false,
   }: ShowcaseReorderableCellProperties): JSX.Element {
-    const isEnabled = reorder != undefined,
+    const isEnabled = reorder !== undefined,
       {
         draggedId,
         dropTarget,

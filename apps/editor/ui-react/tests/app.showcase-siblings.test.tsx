@@ -203,7 +203,7 @@ const {
     }: { readonly position?: number; readonly siblingCount?: number } = {},
   ): DomainTypes.ShowcaseNode {
     let value: { sibling_count?: number } = {};
-    if (siblingCount != undefined) {
+    if (siblingCount !== undefined) {
       value = { sibling_count: siblingCount };
     }
     return makeShowcaseNode({

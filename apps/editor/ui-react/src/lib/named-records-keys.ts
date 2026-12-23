@@ -27,13 +27,13 @@ const { isEditableElement } = editableElementModule,
     return (
       isEditableElement(event.target) ||
       (event.target instanceof Element &&
-        event.target.closest("#app-sidebar") != undefined)
+        event.target.closest("#app-sidebar") !== null)
     );
   },
   focusedRow = function focusedRow<T extends NamedRecord>(
     context: NamedRecordsKeyContext<T>,
   ): LockedHTMLTableRowElement | undefined {
-    if (context.focusedId == undefined) {
+    if (context.focusedId === undefined) {
       return undefined;
     }
     return context.rowFor(context.focusedId);
@@ -43,7 +43,7 @@ const { isEditableElement } = editableElementModule,
   ): boolean {
     const row = focusedRow(context);
     return (
-      row != undefined &&
+      row !== undefined &&
       document.activeElement === domTypeGuards.requireElement(row)
     );
   },

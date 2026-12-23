@@ -81,7 +81,7 @@ const {
   ): TableView {
     // No saved structure exists for the unsaved-collection draft route, so it
     // Opens on the defaults exactly as a fresh collection would.
-    if (collectionId == undefined) {
+    if (collectionId === undefined) {
       return defaultTableState();
     }
     return loadTableState(collectionId);
@@ -194,7 +194,7 @@ const {
       // The first load and a collection switch adopt what storage already says;
       // Only a user change is written back. That keeps a slideshow link's sort
       // From rewriting the collection's saved one.
-      if (isSwitchedCollection || isUnchanged || collectionId == undefined) {
+      if (isSwitchedCollection || isUnchanged || collectionId === undefined) {
         return;
       }
 

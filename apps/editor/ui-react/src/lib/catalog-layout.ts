@@ -111,7 +111,7 @@ const SHOWCASE_CATALOG_LAYOUT_STORAGE_KEY = "noteharbor.showcaseCatalogLayout",
         const applyHydratedLayout = function applyHydratedLayout(
             value: string | undefined,
           ): void {
-            if (isCancelled || value == undefined) {
+            if (isCancelled || value === undefined) {
               return;
             }
             // A change made before hydration finished wins over the stored value.

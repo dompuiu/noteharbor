@@ -58,7 +58,7 @@ const { STYLE_FILES, styles } = stylesSourceModule,
     {
       const end = findAtRuleEnd(source, start);
 
-      if (end == undefined) {
+      if (end === undefined) {
         return undefined;
       }
 
@@ -88,7 +88,7 @@ const { STYLE_FILES, styles } = stylesSourceModule,
     value: string | MatchView | undefined,
     patterns: readonly Readonly<RegExp>[],
   ): void {
-    if (value == undefined) {
+    if (value === undefined) {
       throw new Error("Expected a value to check against absent patterns.");
     }
 
@@ -148,7 +148,7 @@ const { STYLE_FILES, styles } = stylesSourceModule,
     const pattern = new RegExp(`${property}:\\s*([^;]+);`),
       value = pattern.exec(block)?.[1];
 
-    if (value == undefined) {
+    if (value === undefined) {
       throw new Error(`Expected ${property} on the rule`);
     }
 
@@ -3920,7 +3920,7 @@ const { STYLE_FILES, styles } = stylesSourceModule,
     for (const match of source.matchAll(
       /(?<selectors>[^{}]+)\{(?<declarations>[^{}]*)\}/g,
     )) {
-      const selectors = match[1];
+      const [, selectors] = match;
 
       if (
         selectors
@@ -4571,7 +4571,7 @@ describe("image popover styles", () => {
     } {
       const narrow = popoverWidthRuleForNarrow(header);
 
-      if (narrow == undefined) {
+      if (narrow === undefined) {
         throw new Error(`Expected a popover width rule for ${header}`);
       }
 

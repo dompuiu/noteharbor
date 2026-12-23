@@ -23,7 +23,10 @@ const FALLBACK_CHAR_WIDTH = 8,
     value: unknown,
   ): value is CanvasRenderingContext2D {
     return (
-      value != undefined && typeof value === "object" && "measureText" in value
+      value !== null &&
+      value !== undefined &&
+      typeof value === "object" &&
+      "measureText" in value
     );
   };
 

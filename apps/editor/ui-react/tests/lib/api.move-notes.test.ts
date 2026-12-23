@@ -59,7 +59,7 @@ describe("moveNotes", () => {
     ).resolves.toStrictEqual({ notes: [{ id: 2 }, { id: 1 }] });
 
     {
-      const [url, options] = fetchMock.mock.calls[0];
+      const [[url, options]] = fetchMock.mock.calls;
 
       expect(url).toBe(`/api/collections/${SOURCE_COLLECTION_ID}/notes/move`);
       expect(options.method).toBe("POST");

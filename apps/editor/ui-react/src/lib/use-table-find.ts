@@ -299,7 +299,7 @@ const { marksForNote } = noteViewModule,
     useEffect(() => {
       // Reveal the current match after it lands. Focus stays in the input, so no
       // Row cursor is painted and typing is never interrupted.
-      if (!isOpen || currentMatchId == undefined) {
+      if (!isOpen || currentMatchId === undefined) {
         return;
       }
 
@@ -355,7 +355,7 @@ const { marksForNote } = noteViewModule,
   }: UseReconcileFindOptions): void {
     // Keep the stored current match honest: a filter, sort or column change
     // Can remove it, in which case find falls back to the first match.
-    if (isOpen && matches.length === 0 && currentId != undefined) {
+    if (isOpen && matches.length === 0 && currentId !== undefined) {
       setCurrentId(undefined);
     } else if (
       isOpen &&

@@ -169,7 +169,7 @@ const { CATALOG_ROUTES, DEFAULT_DESTINATION } = routesModule,
   collectionLandingRoute = function collectionLandingRoute(
     nextCollectionId: number | undefined,
   ): string {
-    if (nextCollectionId != undefined) {
+    if (nextCollectionId !== undefined) {
       return CATALOG_ROUTES.collection(nextCollectionId);
     }
     return DEFAULT_DESTINATION;
@@ -247,7 +247,7 @@ const { CATALOG_ROUTES, DEFAULT_DESTINATION } = routesModule,
       created = await createCollection(requestedName),
       createdId = created.id as number | undefined;
 
-    if (createdId == undefined) {
+    if (createdId === undefined) {
       setSaveError("Could not save the collection.");
       setSaving(false);
       return;
@@ -318,7 +318,7 @@ const { CATALOG_ROUTES, DEFAULT_DESTINATION } = routesModule,
 
     const trimmedName = validatedCollectionName(options);
 
-    if (trimmedName == undefined) {
+    if (trimmedName === undefined) {
       return;
     }
 

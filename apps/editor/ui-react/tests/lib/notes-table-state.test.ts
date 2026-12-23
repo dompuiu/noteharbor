@@ -34,7 +34,7 @@ const collectionId = 7,
   storedJson = function storedJson(key: string): unknown {
     const rawValue = localStorage.getItem(key);
 
-    if (rawValue == undefined) {
+    if (rawValue === null) {
       throw new Error(`Missing stored value for ${key}`);
     }
 

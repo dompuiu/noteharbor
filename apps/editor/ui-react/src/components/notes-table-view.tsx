@@ -226,7 +226,7 @@ const { computeFilterChipBudget, filterChipUnits } = tableFilterChipsModule,
   footerContentFor = function footerContentFor(
     properties: LockNode<NotesTableViewProperties>,
   ): JSX.Element | undefined {
-    if (properties.body != undefined) {
+    if (properties.body !== null && properties.body !== undefined) {
       return undefined;
     }
     const { rows } = properties;
@@ -340,10 +340,11 @@ const { computeFilterChipBudget, filterChipUnits } = tableFilterChipsModule,
   ): JSX.Element {
     const { body, showToolbar, table } = properties,
       railWidth = table.tableWidth ?? undefined,
-      isCompactRail = railWidth != undefined && railWidth <= compactRailWidth,
+      isCompactRail = railWidth !== undefined && railWidth <= compactRailWidth,
       // The rail's chrome (field, find, controls) belongs to a loaded table; the
       // Loading and failed states put their own body in the card instead.
-      railChrome = (showToolbar ?? true) && body == undefined,
+      railChrome =
+        (showToolbar ?? true) && (body === null || body === undefined),
       // The trailing cluster's own width decides whether the chips can share the
       // Field's line or have to take one of their own. It changes with the
       // Container query (words, icons, the one menu), so it is measured.

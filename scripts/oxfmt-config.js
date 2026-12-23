@@ -92,7 +92,7 @@ const { extname, join, relative, resolve, sep } = nodePath,
           "code" in error &&
           typeof error.code === "string"
         ) {
-          code = error.code;
+          ({ code } = error);
         }
         if (code !== "ENOENT") {
           throw error;

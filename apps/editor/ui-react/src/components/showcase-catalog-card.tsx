@@ -519,7 +519,7 @@ const { catalogEntryCaption, isCatalogEntry, nodeCatalogState } =
           const reference = buttonRef;
           if (typeof reference === "function") {
             reference(element);
-          } else if (reference != undefined) {
+          } else if (reference !== null && reference !== undefined) {
             Reflect.set(reference, "current", element);
           }
         }}
