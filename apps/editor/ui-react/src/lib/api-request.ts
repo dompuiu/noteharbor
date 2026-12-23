@@ -152,100 +152,82 @@ const { normalizeWireValue, wireNullable } = wireModule,
       phase: "uploading",
       total: undefined,
     };
-  },
-  ApiResponseBoundary = class ApiResponseBoundary {
-    public async handle<T>(response: LockedResponse): Promise<T>;
-    public async handle(response: LockedResponse): Promise<unknown> {
-      const payload = await readJsonObject(response);
-
-      if (!response.ok) {
-        throw connectionError(
-          reasonForStatus(response.status),
-          readErrorMessage(payload),
-        );
-      }
-
-      return normalizeWireValue(payload);
-    }
-
-    public async postFormData<T>(
-      url: string,
-      formData: Readonly<FormData>,
-      onProgress?: ApiTypes.UploadProgressHandler,
-    ): Promise<T>;
-    public async postFormData(
-      url: string,
-      formData: Readonly<FormData>,
-      onProgress?: ApiTypes.UploadProgressHandler,
-    ): Promise<unknown> {
-      return new Promise<unknown>((resolve, reject) => {
-        const xhr = new XMLHttpRequest();
-        xhr.open("POST", url);
-
-        if (typeof onProgress === "function") {
-          xhr.upload.addEventListener(
-            "progress",
-            (event: ProgressEventSource) => {
-              onProgress(toUploadProgressEvent(event));
-            },
-          );
-          xhr.upload.addEventListener("load", () => {
-            onProgress({
-              loaded: undefined,
-              percent: PERCENT_SCALE,
-              phase: "processing",
-              total: undefined,
-            });
-          });
-        }
-
-        xhr.addEventListener("load", () => {
-          const payload = parseJsonText(xhr.responseText);
-
-          if (xhr.status >= HTTP_OK && xhr.status < HTTP_MULTIPLE_CHOICES) {
-            resolve(normalizeWireValue(payload));
-            return;
-          }
-
-          reject(
-            connectionError(
-              reasonForStatus(xhr.status),
-              textValue(payload.error ?? ""),
-            ),
-          );
-        });
-        xhr.addEventListener("error", () => {
-          reject(connectionError("server"));
-        });
-        xhr.send(formData);
-      });
-    }
-  },
-  responseBoundary = new ApiResponseBoundary(),
-  handleResponse = async function handleResponse<T>(
-    response: LockedResponse,
-  ): Promise<T> {
-    return responseBoundary.handle<T>(response);
-  },
-  postFormDataWithUploadProgress =
-    async function postFormDataWithUploadProgress<T>(
-      url: string,
-      formData: Readonly<FormData>,
-      onProgress?: ApiTypes.UploadProgressHandler,
-    ): Promise<T> {
-      return responseBoundary.postFormData<T>(url, formData, onProgress);
-    },
-  apiRequestModule = {
-    HTTP_OK,
-    connectionError,
-    handleResponse,
-    headers,
-    isAbortError,
-    postFormDataWithUploadProgress,
-    readJsonObject,
-    reasonForStatus,
-    request,
-    wireNullable,
   };
 
-export default apiRequestModule;
+async function handleResponse<T>(response: LockedResponse): Promise<T>;
+async function handleResponse(response: LockedResponse): Promise<unknown> {
+  const payload = await readJsonObject(response);
+
+  if (!response.ok) {
+    throw connectionError(
+      reasonForStatus(response.status),
+      readErrorMessage(payload),
+    );
+  }
+
+  return normalizeWireValue(payload);
+}
+
+async function postFormDataWithUploadProgress<T>(
+  url: string,
+  formData: Readonly<FormData>,
+  onProgress?: ApiTypes.UploadProgressHandler,
+): Promise<T>;
+async function postFormDataWithUploadProgress(
+  url: string,
+  formData: Readonly<FormData>,
+  onProgress?: ApiTypes.UploadProgressHandler,
+): Promise<unknown> {
+  const result = await new Promise<unknown>((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open("POST", url);
+
+    if (typeof onProgress === "function") {
+      xhr.upload.addEventListener("progress", (event: ProgressEventSource) => {
+        onProgress(toUploadProgressEvent(event));
+      });
+      xhr.upload.addEventListener("load", () => {
+        onProgress({
+          loaded: undefined,
+          percent: PERCENT_SCALE,
+          phase: "processing",
+          total: undefined,
+        });
+      });
+    }
+
+    xhr.addEventListener("load", () => {
+      const payload = parseJsonText(xhr.responseText);
+
+      if (xhr.status >= HTTP_OK && xhr.status < HTTP_MULTIPLE_CHOICES) {
+        resolve(normalizeWireValue(payload));
+        return;
+      }
+
+      reject(
+        connectionError(
+          reasonForStatus(xhr.status),
+          textValue(payload.error ?? ""),
+        ),
+      );
+    });
+    xhr.addEventListener("error", () => {
+      reject(connectionError("server"));
+    });
+    xhr.send(formData);
+  });
+  return result;
+}
+
+export default Object.freeze({
+  HTTP_OK,
+  connectionError,
+  handleResponse,
+  headers,
+  isAbortError,
+  postFormDataWithUploadProgress,
+  readJsonObject,
+  reasonForStatus,
+  request,
+  wireNullable,
+});

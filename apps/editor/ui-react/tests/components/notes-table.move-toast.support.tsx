@@ -1,6 +1,7 @@
 import { act, render, screen } from "@testing-library/react";
 import { expect, vi } from "vitest";
 import type DomainTypes from "../../src/types/domain";
+import FakeResizeObserver from "../support/fake-resize-observer";
 import { MemoryRouter } from "react-router-dom";
 import NotesTable from "../../src/components/notes-table";
 import type { UserEvent } from "@testing-library/user-event";
@@ -17,12 +18,6 @@ var { makeCollection, makeNote, makeTag } = fixturesModule,
   { chooseSelectOption } = selectFieldModule,
   { virtualizerStats } = windowedVirtualizerModule,
   { getNote, getNotes, getTags, moveNote, updateNote } = apiModule;
-
-class FakeResizeObserver {
-  public observe(): void {}
-  public unobserve(): void {}
-  public disconnect(): void {}
-}
 
 const DEFAULT_SCROLLER_HEIGHT = 600,
   notesState: { database: DomainTypes.Note[] } = { database: [] },

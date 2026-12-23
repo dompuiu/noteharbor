@@ -1,17 +1,12 @@
 import { type RenderHookResult, renderHook } from "@testing-library/react";
 import { describe, expect, test, vi } from "vitest";
 import type DomainTypes from "../../src/types/domain";
+import FakeResizeObserver from "../support/fake-resize-observer";
 import fixturesModule from "../support/fixtures";
 import noteRowModelModule from "../../src/lib/note-row-model";
 import runWithSetupModule from "../support/run-with-setup";
 import tableColumnsModule from "../../src/lib/table-columns";
 import useNotesTable from "../../src/lib/use-notes-table";
-
-class FakeResizeObserver {
-  public observe(): void {}
-  public unobserve(): void {}
-  public disconnect(): void {}
-}
 
 const { makeNote } = fixturesModule,
   { dataColumns, tableColumns } = tableColumnsModule,

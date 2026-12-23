@@ -1,6 +1,7 @@
 import { type JSX, type RefObject, createRef } from "react";
 import { expect, vi } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
+import FakeResizeObserver from "../support/fake-resize-observer";
 import { MemoryRouter } from "react-router-dom";
 import NotesTable from "../../src/components/notes-table";
 import Sidebar from "../../src/components/sidebar";
@@ -9,12 +10,6 @@ import collectionsModule from "../../src/lib/collections";
 import fixturesModule from "../support/fixtures";
 import showcasesModule from "../../src/lib/showcases";
 import userEvent from "@testing-library/user-event";
-
-class FakeResizeObserver {
-  public observe(): void {}
-  public unobserve(): void {}
-  public disconnect(): void {}
-}
 
 const { getCollections, getNotes, getShowcases } = apiModule,
   { makeCollection, makeNote } = fixturesModule,

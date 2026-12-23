@@ -1,5 +1,6 @@
 import { describe, expect, test, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
+import FakeResizeObserver from "../support/fake-resize-observer";
 import { MemoryRouter } from "react-router-dom";
 import NotesTable from "../../src/components/notes-table";
 import type NotesTableProperties from "../../src/components/notes-table.types";
@@ -17,12 +18,6 @@ vi.mock("../../src/lib/api", () => {
   };
   return returnValue;
 });
-
-class FakeResizeObserver {
-  public observe(): void {}
-  public unobserve(): void {}
-  public disconnect(): void {}
-}
 
 const { makeCollection } = fixturesModule,
   setupTest = function setupTest(): void {

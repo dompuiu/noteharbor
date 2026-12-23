@@ -3,18 +3,13 @@ import { expect, vi } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent, { type UserEvent } from "@testing-library/user-event";
 import type DomainTypes from "../../src/types/domain";
+import FakeResizeObserver from "../support/fake-resize-observer";
 import type { JSX } from "react";
 import NotesTable from "../../src/components/notes-table";
 import apiModule from "../../src/lib/api";
 import coreSupportModule from "./notes-table.keyboard.support";
 import fixturesModule from "../support/fixtures";
 import keyboardVirtualizerModule from "./notes-table.keyboard.virtualizer";
-
-class FakeResizeObserver {
-  public observe(): void {}
-  public unobserve(): void {}
-  public disconnect(): void {}
-}
 
 const { closestRow, focusElementInAct, noteIn, pressKeys } = coreSupportModule,
   { virtualWindow } = keyboardVirtualizerModule,

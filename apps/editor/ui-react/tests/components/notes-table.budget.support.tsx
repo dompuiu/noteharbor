@@ -1,5 +1,6 @@
 import { act, render, screen } from "@testing-library/react";
 import type DomainTypes from "../../src/types/domain";
+import FakeResizeObserver from "../support/fake-resize-observer";
 import { MemoryRouter } from "react-router-dom";
 import NotesTable from "../../src/components/notes-table";
 import apiModule from "../../src/lib/api";
@@ -9,12 +10,6 @@ import fixturesModule from "../support/fixtures";
 import noteRowRenderCounterModule from "../support/note-row-render-counter";
 import { vi } from "vitest";
 import windowedVirtualizerModule from "../support/windowed-virtualizer";
-
-class FakeResizeObserver {
-  public observe(): void {}
-  public unobserve(): void {}
-  public disconnect(): void {}
-}
 
 const { makeCollection, makeImage, makeNote } = fixturesModule,
   { noteRowRenderCount, noteRowRenders, resetNoteRowRenders } =

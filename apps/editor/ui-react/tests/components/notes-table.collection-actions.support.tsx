@@ -1,6 +1,7 @@
 import { MemoryRouter, useLocation } from "react-router-dom";
 import { expect, vi } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
+import FakeResizeObserver from "../support/fake-resize-observer";
 import type { JSX } from "react";
 import NotesTable from "../../src/components/notes-table";
 import type NotesTableProperties from "../../src/components/notes-table.types";
@@ -8,12 +9,6 @@ import apiModule from "../../src/lib/api";
 import deferred from "../support/deferred";
 import fixturesModule from "../support/fixtures";
 import type userEvent from "@testing-library/user-event";
-
-class FakeResizeObserver {
-  public observe(): void {}
-  public unobserve(): void {}
-  public disconnect(): void {}
-}
 
 const { makeCollection, makeNote } = fixturesModule,
   { getNotes } = apiModule,

@@ -1,5 +1,6 @@
 import { render, screen, within } from "@testing-library/react";
 import type DomainTypes from "../../src/types/domain";
+import FakeResizeObserver from "../support/fake-resize-observer";
 import { MemoryRouter } from "react-router-dom";
 import NotesTable from "../../src/components/notes-table";
 import type { UserEvent } from "@testing-library/user-event";
@@ -10,12 +11,6 @@ import { vi } from "vitest";
 
 var { makeCollection, makeNote, makeTag } = fixturesModule,
   { getNotes, getTags, updateNotesTags } = apiModule;
-
-class FakeResizeObserver {
-  public observe(): void {}
-  public unobserve(): void {}
-  public disconnect(): void {}
-}
 
 const notesState = { notes: [] as DomainTypes.Note[] },
   TAG_ID_STRIDE = 10,

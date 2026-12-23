@@ -13,7 +13,9 @@ export default class FakeResizeObserver {
     this.observed.push(element);
   }
 
-  public unobserve(): void {}
+  public unobserve(element: LockedElement): void {
+    this.observed = this.observed.filter((entry) => entry !== element);
+  }
 
   public disconnect(): void {
     this.disconnected = true;

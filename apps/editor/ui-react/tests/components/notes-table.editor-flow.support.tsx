@@ -3,6 +3,7 @@ import { act, render, screen, waitFor } from "@testing-library/react";
 import { expect, vi } from "vitest";
 import type ApiTypes from "../../src/types/api";
 import type DomainTypes from "../../src/types/domain";
+import FakeResizeObserver from "../support/fake-resize-observer";
 import type { JSX } from "react";
 import NotesTable from "../../src/components/notes-table";
 import type { UserEvent } from "@testing-library/user-event";
@@ -12,12 +13,6 @@ import fixturesModule from "../support/fixtures";
 var { makeCollection, makeNote, makeTag } = fixturesModule,
   { createNote, getNote, getNotes, getTags, reorderNotes, updateNote } =
     apiModule;
-
-class FakeResizeObserver {
-  public observe(): void {}
-  public unobserve(): void {}
-  public disconnect(): void {}
-}
 
 const NEW_NOTE_ID = 99,
   THIRD_NOTE_ID = 3,

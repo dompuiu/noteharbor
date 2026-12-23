@@ -94,7 +94,7 @@
     "eslint/block-scoped-var": "error",
     // Test stubs and helper classes group methods that do not read instance
     // state.
-    "eslint/class-methods-use-this": "off",
+    "eslint/class-methods-use-this": "error",
     "eslint/complexity": "error",
     "eslint/constructor-super": "error",
     "eslint/curly": "error",

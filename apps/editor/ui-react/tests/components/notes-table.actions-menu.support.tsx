@@ -2,6 +2,7 @@ import { MemoryRouter, useLocation } from "react-router-dom";
 import { expect, vi } from "vitest";
 import { render, screen, within } from "@testing-library/react";
 import type DomainTypes from "../../src/types/domain";
+import FakeResizeObserver from "../support/fake-resize-observer";
 import type { JSX } from "react";
 import NotesTable from "../../src/components/notes-table";
 import type { UserEvent } from "@testing-library/user-event";
@@ -10,12 +11,6 @@ import fixturesModule from "../support/fixtures";
 
 var { makeCollection, makeNote } = fixturesModule,
   { deleteNote, getNote, getNotes, getTags } = apiModule;
-
-class FakeResizeObserver {
-  public observe(): void {}
-  public unobserve(): void {}
-  public disconnect(): void {}
-}
 
 const ROW_HEIGHT = 43,
   THIRD_NOTE_ID = 3,

@@ -1,18 +1,13 @@
 import { expect, vi } from "vitest";
 import { render, screen, within } from "@testing-library/react";
 import type DomainTypes from "../../src/types/domain";
+import FakeResizeObserver from "../support/fake-resize-observer";
 import { MemoryRouter } from "react-router-dom";
 import NotesTable from "../../src/components/notes-table";
 import type { UserEvent } from "@testing-library/user-event";
 import apiModule from "../../src/lib/api";
 import domTypeGuards from "../../src/lib/dom-guards";
 import fixturesModule from "../support/fixtures";
-
-class FakeResizeObserver {
-  public observe(): void {}
-  public unobserve(): void {}
-  public disconnect(): void {}
-}
 
 const { deleteNote, getNotes, getTags } = apiModule,
   { makeCollection, makeImage, makeNote } = fixturesModule,

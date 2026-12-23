@@ -2,6 +2,7 @@ import { type MockInstance, vi } from "vitest";
 import { render, screen, within } from "@testing-library/react";
 import userEvent, { type UserEvent } from "@testing-library/user-event";
 import type DomainTypes from "../../src/types/domain";
+import FakeResizeObserver from "../support/fake-resize-observer";
 import { MemoryRouter } from "react-router-dom";
 import NotesTable from "../../src/components/notes-table";
 import apiModule from "../../src/lib/api";
@@ -13,12 +14,6 @@ interface SavedTableState {
   readonly sortKey: string;
   readonly sortDirection: string;
   readonly visibleColumnKeys: readonly string[];
-}
-
-class FakeResizeObserver {
-  public observe(): void {}
-  public unobserve(): void {}
-  public disconnect(): void {}
 }
 
 const { THIRD_NOTE_ID, filterInput, latchAdd, requireElement } = supportModule,

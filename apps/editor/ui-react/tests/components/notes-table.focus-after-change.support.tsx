@@ -3,6 +3,7 @@ import { act, render, screen, waitFor, within } from "@testing-library/react";
 import { expect, vi } from "vitest";
 import userEvent, { type UserEvent } from "@testing-library/user-event";
 import type DomainTypes from "../../src/types/domain";
+import FakeResizeObserver from "../support/fake-resize-observer";
 import type { JSX } from "react";
 import NotesTable from "../../src/components/notes-table";
 import apiModule from "../../src/lib/api";
@@ -19,12 +20,6 @@ var { makeCollection, makeNote, makeTag } = fixturesModule,
     reorderNotes,
     updateNote,
   } = apiModule;
-
-class FakeResizeObserver {
-  public observe(): void {}
-  public unobserve(): void {}
-  public disconnect(): void {}
-}
 
 const notesState: { database: DomainTypes.Note[] } = { database: [] },
   THIRD_NOTE_ID = 3,

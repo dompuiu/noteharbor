@@ -2,6 +2,7 @@ import { expect, vi } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import type ApiTypes from "../../src/types/api";
 import type DomainTypes from "../../src/types/domain";
+import FakeResizeObserver from "../support/fake-resize-observer";
 import type { JSX } from "react";
 import { MemoryRouter } from "react-router-dom";
 import NotesTable from "../../src/components/notes-table";
@@ -9,12 +10,6 @@ import apiModule from "../../src/lib/api";
 import collectionsModule from "../../src/lib/collections";
 import connectionModule from "../../src/lib/connection";
 import fixturesModule from "../support/fixtures";
-
-class FakeResizeObserver {
-  public observe(): void {}
-  public unobserve(): void {}
-  public disconnect(): void {}
-}
 
 const requireElement = function requireElement<T extends Element>(
     element: T | null | undefined,

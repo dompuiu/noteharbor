@@ -1,6 +1,7 @@
 import { expect, vi } from "vitest";
 import { render, screen, within } from "@testing-library/react";
 import userEvent, { type UserEvent } from "@testing-library/user-event";
+import FakeResizeObserver from "../support/fake-resize-observer";
 import type { JSX } from "react";
 import { MemoryRouter } from "react-router-dom";
 import NotesTable from "../../src/components/notes-table";
@@ -11,12 +12,6 @@ interface SavedTableState {
   readonly sortKey: string;
   readonly sortDirection: string;
   readonly visibleColumnKeys: readonly string[];
-}
-
-class FakeResizeObserver {
-  public observe(): void {}
-  public unobserve(): void {}
-  public disconnect(): void {}
 }
 
 const { getNotes } = apiModule,

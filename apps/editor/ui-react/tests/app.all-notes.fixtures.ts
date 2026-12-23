@@ -1,4 +1,5 @@
 import type DomainTypes from "../src/types/domain";
+import FakeResizeObserver from "./support/fake-resize-observer";
 import apiModule from "../src/lib/api";
 import fixturesModule from "./support/fixtures";
 import { vi } from "vitest";
@@ -91,14 +92,7 @@ const {
     return found;
   },
   stubResizeObserver = function stubResizeObserver(): void {
-    vi.stubGlobal(
-      "ResizeObserver",
-      class {
-        public observe(): void {}
-        public unobserve(): void {}
-        public disconnect(): void {}
-      },
-    );
+    vi.stubGlobal("ResizeObserver", FakeResizeObserver);
   },
   mockDefaultApiResponses = function mockDefaultApiResponses(): void {
     vi.mocked(getHealth).mockResolvedValue({ connected: true });

@@ -1,5 +1,6 @@
 import { MemoryRouter, useLocation } from "react-router-dom";
 import type DomainTypes from "../../src/types/domain";
+import FakeResizeObserver from "../support/fake-resize-observer";
 import type { JSX } from "react";
 import NotesTable from "../../src/components/notes-table";
 import type NotesTableProperties from "../../src/components/notes-table.types";
@@ -8,12 +9,6 @@ import domTypeGuards from "../../src/lib/dom-guards";
 import fixturesModule from "../support/fixtures";
 import { render } from "@testing-library/react";
 import { vi } from "vitest";
-
-class FakeResizeObserver {
-  public observe(): void {}
-  public unobserve(): void {}
-  public disconnect(): void {}
-}
 
 const { makeCollection, makeNote } = fixturesModule,
   { getNotes } = apiModule,

@@ -1,5 +1,6 @@
 import { expect, vi } from "vitest";
 import { fireEvent, render } from "@testing-library/react";
+import FakeResizeObserver from "../support/fake-resize-observer";
 import { MemoryRouter } from "react-router-dom";
 import NotesTable from "../../src/components/notes-table";
 import type { UserEvent } from "@testing-library/user-event";
@@ -8,12 +9,6 @@ import fixturesModule from "../support/fixtures";
 
 var { makeCollection, makeImage, makeNote } = fixturesModule,
   { getNotes } = apiModule;
-
-class FakeResizeObserver {
-  public observe(): void {}
-  public unobserve(): void {}
-  public disconnect(): void {}
-}
 
 const WIDE_SCROLLER_WIDTH = 1600,
   DEFAULT_ELEMENT_WIDTH = 1000,

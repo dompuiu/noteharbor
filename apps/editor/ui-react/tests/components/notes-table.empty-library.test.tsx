@@ -1,6 +1,7 @@
 import { MemoryRouter, useLocation } from "react-router-dom";
 import { describe, expect, test, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
+import FakeResizeObserver from "../support/fake-resize-observer";
 import type { JSX } from "react";
 import NotesTable from "../../src/components/notes-table";
 import routesModule from "../../src/lib/routes";
@@ -16,12 +17,6 @@ vi.mock("../../src/lib/api", () => {
   };
   return returnValue;
 });
-
-class FakeResizeObserver {
-  public observe(): void {}
-  public unobserve(): void {}
-  public disconnect(): void {}
-}
 
 const { CATALOG_ROUTES, NEW_COLLECTION_ID } = routesModule,
   setupTest = function setupTest(): void {
