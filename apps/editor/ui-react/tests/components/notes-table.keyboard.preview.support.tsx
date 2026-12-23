@@ -1,0 +1,97 @@
+import { expect, onTestFinished, vi } from "vitest";
+import { fireEvent, waitFor } from "@testing-library/react";
+import type { UserEvent } from "@testing-library/user-event";
+import apiModule from "../../src/lib/api";
+import coreSupportModule from "./notes-table.keyboard.support";
+import fixturesModule from "../support/fixtures";
+import stubImageDecode from "../support/image-decode";
+import tableSupportModule from "./notes-table.keyboard.table.support";
+
+const { makeImage } = fixturesModule,
+  { getNotes } = apiModule,
+  { requireElement } = coreSupportModule,
+  { currentHash, notePayload, renderTable, rowWithText } = tableSupportModule,
+  stubImageDecodeForTest = function stubImageDecodeForTest(): void {
+    const restoreDecode = stubImageDecode();
+    onTestFinished(restoreDecode);
+  },
+  panImageWithKeys = async function panImageWithKeys(
+    user: UserEvent,
+    image: LockedHTMLImageElement,
+    steps: readonly (readonly [string, string])[],
+  ): Promise<void> {
+    for (const [key, transform] of steps) {
+      await user.keyboard(key);
+
+      expect(image.style.transform).toBe(transform);
+    }
+  },
+  loadZoomedImage = async function loadZoomedImage(
+    overlay: LockedElement,
+  ): Promise<HTMLImageElement> {
+    const image = await waitFor(() => {
+      const full = overlay.querySelector<HTMLImageElement>(
+        ".image-popover-full",
+      );
+
+      expect(full).not.toBeNull();
+
+      return requireElement(full, "full image");
+    });
+    Object.defineProperties(image, {
+      naturalHeight: {
+        configurable: true,
+        value: 800,
+      },
+      naturalWidth: {
+        configurable: true,
+        value: 1200,
+      },
+    });
+    fireEvent.load(image);
+    fireEvent.doubleClick(image);
+    return image;
+  },
+  openZoomedPreviewImage = async function openZoomedPreviewImage(
+    user: UserEvent,
+  ): Promise<HTMLImageElement> {
+    const imageNote = notePayload(1, "AAAA", [
+      makeImage({
+        localPath: "/api/notes/1/front",
+        type: "front",
+        variant: "full",
+      }),
+      makeImage({
+        localPath: "/api/notes/1/back",
+        type: "back",
+        variant: "full",
+      }),
+    ]);
+    vi.mocked(getNotes).mockResolvedValue({
+      notes: [imageNote, notePayload(2, "BBBB")],
+    });
+    renderTable();
+    await user.click(await rowWithText("AAAA"));
+    await waitFor(() => {
+      expect(currentHash()).toContain("slideshow/1");
+    });
+    await user.keyboard("{Enter}");
+    await waitFor(() => {
+      expect(currentHash()).toContain("slideshow/1/preview/front");
+    });
+    {
+      const overlay = requireElement(
+        document.querySelector(".image-popover-overlay"),
+        "image popover overlay",
+      );
+      return loadZoomedImage(overlay);
+    }
+  },
+  previewSupportModule = {
+    loadZoomedImage,
+    openZoomedPreviewImage,
+    panImageWithKeys,
+    stubImageDecodeForTest,
+  };
+
+export default previewSupportModule;

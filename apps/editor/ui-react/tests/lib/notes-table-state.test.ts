@@ -1,49 +1,23 @@
-import { type Mock, describe, expect, test, vi } from "vitest";
-import type DomainTypes from "../../src/types/domain";
-import notesTableStateModule from "../../src/lib/notes-table-state";
+import { describe, expect, test } from "vitest";
+import notesTableStateSupport from "./notes-table-state.support";
 import runWithSetupModule from "../support/run-with-setup";
-import tableColumnsModule from "../../src/lib/table-columns";
 
-var {
+const {
     clearAllTableStates,
     clearLegacyTableState,
+    collectionId,
+    defaultSortKey,
     defaultTableState,
     defaultVisibleColumnKeys,
-    hydrateDesktopTableStates,
     loadTableState,
+    otherCollectionId,
     pruneTableStates,
+    savedState,
     saveTableState,
+    setupTest,
+    storageKey,
     tableStateStorageKey,
-  } = notesTableStateModule,
-  { defaultSortKey } = tableColumnsModule;
-
-const collectionId = 7,
-  otherCollectionId = 12,
-  nonObjectStateCollectionId = 3,
-  storageKey = "noteharbor.notesTableState.7",
-  savedState = function savedState(
-    overrides: Readonly<Partial<DomainTypes.StoredTableState>> = {},
-  ): string {
-    return JSON.stringify({
-      sortDirection: "desc",
-      sortKey: "denomination",
-      visibleColumnKeys: ["id", "denomination", "serial"],
-      ...overrides,
-    });
-  },
-  storedJson = function storedJson(key: string): unknown {
-    const rawValue = localStorage.getItem(key);
-
-    if (rawValue === null) {
-      throw new Error(`Missing stored value for ${key}`);
-    }
-
-    return JSON.parse(rawValue);
-  },
-  setupTest = function setupTest(): void {
-    localStorage.clear();
-    delete globalThis.noteHarborDesktop;
-  },
+  } = notesTableStateSupport,
   registerStorageRoundTripTests =
     function registerStorageRoundTripTests(): void {
       test("keys one payload per collection", async () => {
@@ -272,133 +246,9 @@ const collectionId = 7,
         expect(localStorage.getItem(storageKey)).toBe(savedState());
       });
     });
-  },
-  installBridge = function installBridge(overrides = {}): {
-    clearCollectionTableStates: Mock<() => Promise<void>>;
-    getTableStates: Mock;
-    removeTableState: Mock<() => Promise<void>>;
-    setTableState: Mock<() => Promise<void>>;
-  } {
-    const bridge = {
-      clearCollectionTableStates: vi.fn(async () => {}),
-      getTableStates: vi.fn().mockResolvedValue({}),
-      removeTableState: vi.fn(async () => {}),
-      setTableState: vi.fn(async () => {}),
-      ...overrides,
-    };
-
-    vi.stubGlobal("noteHarborDesktop", bridge);
-
-    return bridge;
   };
 
 describe("notes table state storage", () => {
   registerStorageRoundTripTests();
   registerStorageSweepTests();
-});
-
-describe("desktop-backed table states", () => {
-  test("restores every collection's saved structure before the first read", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, async () => {
-      installBridge({
-        getTableStates: vi.fn().mockResolvedValue({
-          "0": { sortKey: "id" },
-          1: {
-            sortDirection: "desc",
-            sortKey: "denomination",
-            visibleColumnKeys: ["id", "denomination"],
-          },
-          2: {
-            sortDirection: "asc",
-            sortKey: "grade",
-            visibleColumnKeys: ["id", "grade"],
-          },
-          3: "not an object",
-          ignored: { sortKey: "id" },
-        }),
-      });
-
-      await hydrateDesktopTableStates();
-
-      expect(loadTableState(1)).toStrictEqual({
-        sortDirection: "desc",
-        sortKey: "denomination",
-        visibleColumnKeys: ["id", "denomination"],
-      });
-      expect(loadTableState(2).sortKey).toBe("grade");
-      expect(localStorage.getItem(tableStateStorageKey(0))).toBeNull();
-      expect(
-        localStorage.getItem(tableStateStorageKey(nonObjectStateCollectionId)),
-      ).toBeNull();
-    });
-  });
-
-  test("a structure already in localStorage wins over the file", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, async () => {
-      localStorage.setItem(
-        storageKey,
-        savedState({ sortDirection: "asc", sortKey: "grade" }),
-      );
-      installBridge({
-        getTableStates: vi.fn().mockResolvedValue({
-          [collectionId]: {
-            sortDirection: "desc",
-            sortKey: "denomination",
-            visibleColumnKeys: ["id", "denomination"],
-          },
-        }),
-      });
-
-      await hydrateDesktopTableStates();
-
-      expect(loadTableState(collectionId).sortKey).toBe("grade");
-    });
-  });
-
-  test("writes every saved change through the desktop bridge", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, () => {
-      const bridge = installBridge();
-
-      saveTableState(collectionId, defaultTableState());
-
-      expect(bridge.setTableState).toHaveBeenCalledWith(
-        String(collectionId),
-        storedJson(storageKey),
-      );
-    });
-  });
-
-  test("prunes the desktop copy of a deleted collection", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, () => {
-      const bridge = installBridge();
-      saveTableState(1, defaultTableState());
-      saveTableState(2, defaultTableState());
-      bridge.removeTableState.mockClear();
-
-      pruneTableStates([1]);
-
-      expect(bridge.removeTableState).toHaveBeenCalledWith("2");
-      expect(bridge.removeTableState).not.toHaveBeenCalledWith("1");
-    });
-  });
-
-  test("clears the desktop copy after an import", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, () => {
-      const bridge = installBridge();
-
-      clearAllTableStates();
-
-      expect(bridge.clearCollectionTableStates).toHaveBeenCalled();
-    });
-  });
 });

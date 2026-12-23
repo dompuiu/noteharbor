@@ -115,7 +115,7 @@
     "eslint/max-depth": "error",
     // Feature components and scenario tests stay whole; max-statements bounds
     // function size.
-    "eslint/max-lines": "off",
+    "eslint/max-lines": "error",
     // max-statements bounds function size; setup and test callbacks stay
     // flat.
     "eslint/max-lines-per-function": "off",

@@ -1,10 +1,11 @@
 import { type CSSProperties, type JSX, useId, useRef, useState } from "react";
+import SelectFieldDropdown from "./select-field-dropdown";
 import TagSuggestionsToggle from "./tag-suggestions-toggle";
 import chooseLazy from "../lib/choose-lazy";
-import { createPortal } from "react-dom";
 import floatingListModule from "../lib/floating-list";
 import listboxChromeModule from "../lib/listbox-chrome";
-import tagsFieldModule from "./tags-field";
+import selectFieldHelpersModule from "./select-field-helpers";
+import selectFieldKeyboardModule from "./select-field-keyboard";
 import useDismissOnOutsideClick from "../lib/use-dismiss-on-outside-click";
 import useFloatingList from "../lib/use-floating-list";
 import useListboxNavigation from "../lib/use-listbox-navigation";
@@ -41,317 +42,19 @@ interface SelectFieldProperties {
   readonly wrapperClassName?: string;
 }
 
-type ListboxNavigation = ReturnType<typeof useListboxNavigation>;
-
-const { ariaControlsFor, highlightedClassName, optionRefFor } =
-    listboxChromeModule,
-  { HighlightMatch } = tagsFieldModule,
+const { ariaControlsFor } = listboxChromeModule,
   { estimatedListHeight } = floatingListModule,
-  labelFor = function labelFor(
-    options: readonly SelectOption[],
-    value: SelectValue,
-  ): string {
-    const match = options.find(
-      (option) => String(option.value) === String(value ?? ""),
-    );
-    return match?.label ?? "";
-  },
-  matches = function matches(
-    options: readonly SelectOption[],
-    query: string,
-  ): readonly SelectOption[] {
-    const needle = query.trim().toLowerCase();
-    if (!needle) {
-      return options;
-    }
-    return options.filter((option) =>
-      option.label.toLowerCase().includes(needle),
-    );
-  },
-  nextHighlightFor = function nextHighlightFor(count: number): number {
-    if (count > 0) {
-      return 0;
-    }
-    return -1;
-  },
-  applyFreeTextChange = function applyFreeTextChange({
-    next,
-    nextMatches,
-    onChange,
-    setFilter,
-    setHighlighted,
-    setIsOpen,
-  }: {
-    readonly next: string;
-    readonly nextMatches: readonly SelectOption[];
-    readonly onChange: ((value: string | number) => void) | undefined;
-    readonly setFilter: (value: string) => void;
-    readonly setHighlighted: (value: number) => void;
-    readonly setIsOpen: (isValue: boolean) => void;
-  }): void {
-    onChange?.(next);
-    setFilter(next);
-    setHighlighted(-1);
-    setIsOpen(nextMatches.length > 0);
-  },
-  applyTypedChange = function applyTypedChange({
-    next,
-    nextMatches,
-    setFilter,
-    setHighlighted,
-    setInput,
-    setIsOpen,
-  }: {
-    readonly next: string;
-    readonly nextMatches: readonly SelectOption[];
-    readonly setFilter: (value: string) => void;
-    readonly setHighlighted: (value: number) => void;
-    readonly setInput: (value: string) => void;
-    readonly setIsOpen: (isValue: boolean) => void;
-  }): void {
-    setInput(next);
-    setFilter(next);
-    setIsOpen(true);
-    setHighlighted(nextHighlightFor(nextMatches.length));
-  },
-  fieldClassNameFor = function fieldClassNameFor(
-    wrapperClassName: string,
-  ): string {
-    if (wrapperClassName) {
-      return ` ${wrapperClassName}`;
-    }
-    return "";
-  },
-  activeDescendantFor = function activeDescendantFor(
-    isOpen: boolean,
-    highlighted: number,
-    optionId: (index: number) => string,
-  ): string | undefined {
-    if (isOpen && highlighted >= 0) {
-      return optionId(highlighted);
-    }
-    return undefined;
-  },
-  placeholderFor = function placeholderFor(
-    selectedLabel: string,
-    placeholder: string,
-  ): string | undefined {
-    if (selectedLabel) {
-      return undefined;
-    }
-    return placeholder;
-  },
-  optionClassNameFor = function optionClassNameFor(
-    index: number,
-    highlighted: number,
-    isSelected: boolean,
-  ): string {
-    let elementClass = `tags-filter-option${highlightedClassName(index === highlighted)}`;
-    if (isSelected) {
-      elementClass += " is-selected";
-    }
-    return elementClass;
-  },
-  useSelectFieldSync = function useSelectFieldSync({
-    freeText,
-    isOpen,
-    selectedLabel,
-    setFilter,
-    setInput,
-  }: {
-    readonly freeText: boolean;
-    readonly isOpen: boolean;
-    readonly selectedLabel: string;
-    readonly setFilter: (value: string) => void;
-    readonly setInput: (value: string) => void;
-  }): void {
-    const [fieldSyncKey, setFieldSyncKey] = useState({
-      freeText,
-      isOpen,
-      selectedLabel,
-    });
-    if (
-      fieldSyncKey.freeText === freeText &&
-      fieldSyncKey.isOpen === isOpen &&
-      fieldSyncKey.selectedLabel === selectedLabel
-    ) {
-      return;
-    }
-
-    setFieldSyncKey({ freeText, isOpen, selectedLabel });
-    if (freeText || isOpen) {
-      return;
-    }
-
-    setInput(selectedLabel);
-    setFilter("");
-  },
-  selectOptionRow = function selectOptionRow({
-    choose,
-    filter,
-    highlighted,
-    index,
-    option,
-    optionId,
-    renderOptionAction,
-    scrollOptionIntoView,
-    setHighlighted,
-    value,
-  }: {
-    readonly choose: (option: SelectOption) => void;
-    readonly filter: string;
-    readonly highlighted: number;
-    readonly index: number;
-    readonly option: SelectOption;
-    readonly optionId: (index: number) => string;
-    readonly renderOptionAction:
-      | ((option: SelectOption, index: number) => LockedReactNode)
-      | undefined;
-    readonly scrollOptionIntoView: ListboxNavigation["scrollOptionIntoView"];
-    readonly setHighlighted: (index: number) => void;
-    readonly value: SelectValue;
-  }): JSX.Element {
-    const isSelected = String(option.value) === String(value ?? ""),
-      key = `${String(option.value)}-${index}`,
-      action = renderOptionAction?.(option, index),
-      elementClass = optionClassNameFor(index, highlighted, isSelected),
-      resolvedReference = optionRefFor(
-        index === highlighted,
-        scrollOptionIntoView,
-      ),
-      row = (
-        <button
-          aria-label={option.ariaLabel ?? option.label}
-          aria-selected={isSelected}
-          className={elementClass}
-          id={optionId(index)}
-          key={key}
-          onClick={() => {
-            choose(option);
-          }}
-          onMouseDown={(
-            event: LockedReactMouseEvent<LockedHTMLButtonElement>,
-          ) => {
-            event.preventDefault();
-          }}
-          onMouseEnter={() => {
-            setHighlighted(index);
-          }}
-          ref={resolvedReference}
-          role="option"
-          tabIndex={-1}
-          type="button"
-        >
-          <HighlightMatch text={option.label} query={filter} />
-        </button>
-      );
-    if (action !== null && action !== undefined) {
-      return (
-        <div className="select-option-row" key={key} role="presentation">
-          {row}
-          {action}
-        </div>
-      );
-    }
-    return row;
-  },
-  doesHandleDeleteKey = function doesHandleDeleteKey({
-    event,
-    filtered,
-    freeText,
-    highlighted,
-    isOpen,
-    onDeleteOption,
-    setHighlighted,
-  }: {
-    readonly event: LockedReactKeyboardEvent<LockedHTMLInputElement>;
-    readonly filtered: readonly SelectOption[];
-    readonly freeText: boolean;
-    readonly highlighted: number;
-    readonly isOpen: boolean;
-    readonly onDeleteOption: ((option: SelectOption) => void) | undefined;
-    readonly setHighlighted: (value: number) => void;
-  }): boolean {
-    if (event.key !== "Delete" || !freeText || !isOpen || highlighted < 0) {
-      return false;
-    }
-    const target = filtered.at(highlighted);
-    if (target && onDeleteOption) {
-      event.preventDefault();
-      setHighlighted(-1);
-      onDeleteOption(target);
-    }
-    return true;
-  },
-  handleEnterKey = function handleEnterKey({
-    choose,
-    event,
-    filtered,
-    freeText,
-    isOpen,
-  }: {
-    readonly choose: (option: SelectOption) => void;
-    readonly event: LockedReactKeyboardEvent<LockedHTMLInputElement>;
-    readonly filtered: readonly SelectOption[];
-    readonly freeText: boolean;
-    readonly isOpen: boolean;
-  }): void {
-    if (event.key !== "Enter") {
-      return;
-    }
-    if (isOpen && filtered.length === 1) {
-      event.preventDefault();
-      choose(filtered[0]);
-      return;
-    }
-    if (!freeText) {
-      event.preventDefault();
-    }
-  },
-  selectKeyDown = function selectKeyDown({
-    choose,
-    event,
-    filtered,
-    freeText,
-    highlighted,
-    isOpen,
-    navigation,
-    onDeleteOption,
-    openList,
-    setHighlighted,
-  }: {
-    readonly choose: (option: SelectOption) => void;
-    readonly event: LockedReactKeyboardEvent<LockedHTMLInputElement>;
-    readonly filtered: readonly SelectOption[];
-    readonly freeText: boolean;
-    readonly highlighted: number;
-    readonly isOpen: boolean;
-    readonly navigation: ListboxNavigation;
-    readonly onDeleteOption: ((option: SelectOption) => void) | undefined;
-    readonly openList: () => void;
-    readonly setHighlighted: (value: number) => void;
-  }): void {
-    if (!freeText && !isOpen && event.key === "Enter") {
-      event.preventDefault();
-      openList();
-      return;
-    }
-    if (
-      navigation.handleKeyDown(event) ||
-      doesHandleDeleteKey({
-        event,
-        filtered,
-        freeText,
-        highlighted,
-        isOpen,
-        onDeleteOption,
-        setHighlighted,
-      })
-    ) {
-      return;
-    }
-    handleEnterKey({ choose, event, filtered, freeText, isOpen });
-  },
+  {
+    activeDescendantFor,
+    applyFreeTextChange,
+    applyTypedChange,
+    fieldClassNameFor,
+    labelFor,
+    matches,
+    placeholderFor,
+    useSelectFieldSync,
+  } = selectFieldHelpersModule,
+  { selectKeyDown } = selectFieldKeyboardModule,
   SelectField = function SelectField({
     ariaLabel = "Select",
     autoFocus = false,
@@ -563,43 +266,24 @@ const { ariaControlsFor, highlightedClassName, optionRefFor } =
                 }
               }}
             />
-            {isOpen &&
-              position &&
-              createPortal(
-                <div
-                  aria-label={listboxLabel ?? `${ariaLabel} options`}
-                  className="tags-filter-dropdown select-dropdown"
-                  id={listboxId}
-                  ref={dropdownReference}
-                  role="listbox"
-                  style={{ position: "fixed", ...position }}
-                >
-                  {filtered.map((option, index) => {
-                    const returnValue = selectOptionRow({
-                      choose,
-                      filter,
-                      highlighted,
-                      index,
-                      option,
-                      optionId,
-                      renderOptionAction,
-                      scrollOptionIntoView: navigation.scrollOptionIntoView,
-                      setHighlighted,
-                      value,
-                    });
-                    return returnValue;
-                  })}
-                  {filtered.length === 0 && (
-                    <div
-                      className="muted"
-                      style={{ fontSize: "0.82rem", padding: "6px 8px" }}
-                    >
-                      No matches.
-                    </div>
-                  )}
-                </div>,
-                document.body,
-              )}
+            {isOpen && position !== undefined && (
+              <SelectFieldDropdown
+                ariaLabel={ariaLabel}
+                choose={choose}
+                dropdownRef={dropdownReference}
+                filter={filter}
+                filtered={filtered}
+                getPosition={() => position}
+                highlighted={highlighted}
+                listboxId={listboxId}
+                listboxLabel={listboxLabel}
+                optionId={optionId}
+                renderOptionAction={renderOptionAction}
+                scrollOptionIntoView={navigation.scrollOptionIntoView}
+                setHighlighted={setHighlighted}
+                value={value}
+              />
+            )}
           </div>
         );
       }

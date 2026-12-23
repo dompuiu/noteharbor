@@ -1,16 +1,14 @@
 import { type JSX, useId, useMemo, useRef, useState } from "react";
-import CloseIcon from "./close-icon";
 import type DomainTypes from "../types/domain";
 import ImagePopover from "./image-popover";
 import ModalBackdrop from "./modal-backdrop";
 import ShowcaseSiblingTrayBody from "./showcase-sibling-tray-body";
 import apiModule from "../lib/api";
 import showcasePreviewModule from "../lib/showcase-preview";
+import showcaseSiblingTrayChromeModule from "./showcase-sibling-tray-chrome";
 import showcaseTrayNoteCardModule from "./showcase-tray-note-card";
 import useAsyncResource from "../lib/use-async-resource";
 import useShowcaseSiblingTrayKeyboard from "../lib/use-showcase-sibling-tray-keyboard";
-
-type SiblingPreviewItem = ReturnType<typeof getSiblingPreviewItems>[number];
 
 interface ShowcaseSiblingTrayProperties {
   readonly collections: readonly DomainTypes.Collection[];
@@ -23,140 +21,15 @@ interface ShowcaseSiblingTrayProperties {
   readonly previewOpen?: boolean;
 }
 
-interface TraySubtitleArguments {
-  readonly alreadyHere: number;
-  readonly available: readonly DomainTypes.Note[];
-  readonly error: string;
-  readonly loading: boolean;
-  readonly siblings: readonly DomainTypes.Note[];
-}
-
-const { collectionName, noteLabel } = showcaseTrayNoteCardModule,
+const {
+    ShowcaseTrayActions,
+    ShowcaseTrayHeader,
+    resolvePreviewItem,
+    traySubtitle,
+  } = showcaseSiblingTrayChromeModule,
+  { collectionName } = showcaseTrayNoteCardModule,
   { findShowcasePreviewIndex, getSiblingPreviewItems } = showcasePreviewModule,
   { getNoteSiblings } = apiModule,
-  siblingNoun = function siblingNoun(count: number): string {
-    if (count === 1) {
-      return "sibling";
-    }
-
-    return "siblings";
-  },
-  alreadyHereText = function alreadyHereText(
-    alreadyHere: number,
-  ): string | undefined {
-    if (alreadyHere) {
-      return `${alreadyHere} already in this showcase`;
-    }
-
-    return undefined;
-  },
-  traySubtitle = function traySubtitle({
-    alreadyHere,
-    available,
-    error,
-    loading,
-    siblings,
-  }: TraySubtitleArguments): string {
-    if (loading) {
-      return "Loading siblings…";
-    }
-
-    if (error) {
-      return "Could not load the siblings.";
-    }
-
-    return [
-      `${siblings.length} ${siblingNoun(siblings.length)}`,
-      `${available.length} available`,
-      alreadyHereText(alreadyHere),
-    ]
-      .filter(Boolean)
-      .join(" · ");
-  },
-  replaceButtonLabel = function replaceButtonLabel(
-    isReplacing: boolean,
-  ): string {
-    if (isReplacing) {
-      return "Replacing…";
-    }
-
-    return "Replace note";
-  },
-  resolvePreviewItem = function resolvePreviewItem(
-    previewItems: readonly SiblingPreviewItem[],
-    previewIndex: number | undefined,
-  ): SiblingPreviewItem | undefined {
-    if (previewIndex === undefined) {
-      return undefined;
-    }
-
-    return previewItems[previewIndex] ?? undefined;
-  },
-  ShowcaseTrayHeader = function ShowcaseTrayHeader({
-    note,
-    onClose,
-    subtitle,
-    titleId,
-  }: {
-    readonly note: DomainTypes.Note;
-    readonly onClose: () => void;
-    readonly subtitle: string;
-    readonly titleId: string;
-  }): JSX.Element {
-    return (
-      <header className="showcase-tray-head">
-        <div>
-          <p className="showcase-tray-kicker">Siblings</p>
-          <h2 className="showcase-tray-title" id={titleId}>
-            {noteLabel(note)}
-          </h2>
-          <p className="showcase-tray-sub" role="status">
-            {subtitle}
-          </p>
-        </div>
-        <button
-          aria-label="Close compare tray"
-          className="showcase-tray-close"
-          onClick={onClose}
-          type="button"
-        >
-          <CloseIcon />
-        </button>
-      </header>
-    );
-  },
-  ShowcaseTrayActions = function ShowcaseTrayActions({
-    onClose,
-    onConfirm,
-    replaceButtonRef,
-    replacing,
-    selected,
-  }: {
-    readonly onClose: () => void;
-    readonly onConfirm: () => void;
-    readonly replaceButtonRef: LockedReferenceObject<LockedHTMLButtonElement | null>;
-    readonly replacing: boolean;
-    readonly selected: DomainTypes.Note | undefined;
-  }): JSX.Element {
-    return (
-      <div className="showcase-tray-actions">
-        <button className="button" onClick={onClose} type="button">
-          Cancel
-        </button>
-        <button
-          className="button button-primary"
-          disabled={!selected || replacing}
-          onClick={onConfirm}
-          ref={(element: LockedHTMLButtonElement | null): void => {
-            Reflect.set(replaceButtonRef, "current", element);
-          }}
-          type="button"
-        >
-          {replaceButtonLabel(replacing)}
-        </button>
-      </div>
-    );
-  },
   // The Compare tray: a bottom sheet with the current Note pinned on the left
   // And its siblings in a filmstrip. It fetches its own fresh list when it opens
   // (the tree's count can be stale), marks siblings already presented by another
@@ -175,6 +48,8 @@ const { collectionName, noteLabel } = showcaseTrayNoteCardModule,
     onReplace,
     previewOpen = false,
   }: ShowcaseSiblingTrayProperties): JSX.Element | undefined {
+    type SiblingPreviewItem = ReturnType<typeof getSiblingPreviewItems>[number];
+
     const titleId = useId(),
       panelReference = useRef<HTMLElement | null>(null),
       previewReturnReference = useRef<LockedHTMLElement | undefined>(undefined),

@@ -1,12 +1,13 @@
 import type ApiTypes from "../types/api";
 import type DomainTypes from "../types/domain";
-import showcaseTreeModule from "./showcase-tree";
+import type ShowcaseScreenDragTypes from "./showcase-screen-drag-types";
+import showcaseScreenDragLabelsModule from "./showcase-screen-drag-labels";
 
 // ── Local view-model types ────────────────────────────────────────────────
 // The Showcase screen owns these shapes; the shared tree helpers and the
 // Untyped presentational components are annotated at this boundary instead.
 
-var { findNodeById: findNodeByIdRaw, showcaseNodeLabel } = showcaseTreeModule;
+type DragState = ShowcaseScreenDragTypes["DragState"];
 
 type PreviewKind = "front" | "back";
 type CardFilter = "all" | "owned" | "seen" | "unseen";
@@ -17,23 +18,6 @@ interface CardFilterOption {
   readonly label: string;
   readonly emptyText?: string;
   readonly emptyTitle?: string;
-}
-
-type DragPlacement = "into" | "after" | "before";
-
-interface DragTarget {
-  readonly placement: DragPlacement;
-  readonly nodeId?: number;
-  readonly parentId?: number;
-  readonly childId?: number;
-}
-
-interface DragState {
-  readonly sourceId: number;
-  readonly springId?: number;
-  readonly drawerId?: number;
-  readonly drawerTarget?: DragTarget;
-  readonly target?: DragTarget;
 }
 
 interface AddTarget {
@@ -110,7 +94,8 @@ interface ActionMenuItem {
 // One selector for the canvas's focusable card stops: real cards plus the
 // Ghost add cards at each level. Keeping it in one place stops the keyboard
 // Walk and the click target from drifting apart.
-const SHOWCASE_CARD_SELECTOR = ".showcase-card, .showcase-ghost-add",
+const { dragOutcomeLabel, findNodeById } = showcaseScreenDragLabelsModule,
+  SHOWCASE_CARD_SELECTOR = ".showcase-card, .showcase-ghost-add",
   CARD_FILTERS: CardFilterOption[] = [
     { label: "All", value: "all" },
     {
@@ -132,16 +117,6 @@ const SHOWCASE_CARD_SELECTOR = ".showcase-card, .showcase-ghost-add",
       value: "unseen",
     },
   ],
-  // Narrow the shared walker's id to the screen's non-undefined state.
-  findNodeById = function findNodeById(
-    nodes: readonly DomainTypes.ShowcaseNode[],
-    nodeId: number | undefined,
-  ): DomainTypes.ShowcaseNode | undefined {
-    if (nodeId === undefined) {
-      return undefined;
-    }
-    return findNodeByIdRaw(nodes, nodeId);
-  },
   // The grid's drag snapshot is handed over as `unknown`; accept only the shape
   // The canvas reads.
   isDragState = function isDragState(value: unknown): value is DragState {
@@ -236,113 +211,6 @@ const SHOWCASE_CARD_SELECTOR = ".showcase-card, .showcase-ghost-add",
       url: note.url ?? "",
       watermark: note.watermark ?? "",
     };
-  },
-  placementWord = function placementWord(
-    placement: DragPlacement,
-    isCapitalized: boolean,
-  ): string {
-    if (placement === "after") {
-      if (isCapitalized) {
-        return "After";
-      }
-      return "after";
-    }
-
-    if (isCapitalized) {
-      return "Before";
-    }
-    return "before";
-  },
-  nodeLabelById = function nodeLabelById(
-    nodes: readonly DomainTypes.ShowcaseNode[],
-    nodeId: number | undefined,
-  ): string {
-    return showcaseNodeLabel(findNodeById(nodes, nodeId));
-  },
-  springOutcomeLabel = function springOutcomeLabel(
-    nodes: readonly DomainTypes.ShowcaseNode[],
-    state: DragState,
-  ): string | undefined {
-    if (state.springId === undefined) {
-      return undefined;
-    }
-
-    return `Hold to open “${nodeLabelById(nodes, state.springId)}” · release appends`;
-  },
-  drawerTargetPlacementLabel = function drawerTargetPlacementLabel(
-    nodes: readonly DomainTypes.ShowcaseNode[],
-    drawerId: number | undefined,
-    target: DragTarget,
-  ): string {
-    const groupLabel = nodeLabelById(nodes, drawerId),
-      childLabel = nodeLabelById(nodes, target.childId),
-      word = placementWord(target.placement, false);
-
-    return `Inside “${groupLabel}” · ${word} “${childLabel}”`;
-  },
-  drawerOutcomeLabel = function drawerOutcomeLabel(
-    nodes: readonly DomainTypes.ShowcaseNode[],
-    state: DragState,
-  ): string {
-    const target = state.drawerTarget;
-
-    if (!target) {
-      return "";
-    }
-
-    if (target.placement === "into") {
-      return `Into “${nodeLabelById(nodes, target.parentId)}” · end`;
-    }
-
-    return drawerTargetPlacementLabel(nodes, state.drawerId, target);
-  },
-  targetOutcomeLabel = function targetOutcomeLabel(
-    nodes: readonly DomainTypes.ShowcaseNode[],
-    target: DragTarget,
-  ): string {
-    if (target.placement === "into") {
-      return `Into “${nodeLabelById(nodes, target.nodeId)}” · end`;
-    }
-
-    const word = placementWord(target.placement, true);
-
-    return `${word} “${nodeLabelById(nodes, target.nodeId)}”`;
-  },
-  fallbackDragOutcomeLabel = function fallbackDragOutcomeLabel(
-    nodes: readonly DomainTypes.ShowcaseNode[],
-    state: DragState,
-  ): string {
-    if (state.drawerId !== undefined) {
-      return `Inside “${nodeLabelById(nodes, state.drawerId)}” · between rows to place precisely`;
-    }
-
-    return `Moving “${nodeLabelById(nodes, state.sourceId)}” · edges reorder, middle nests`;
-  },
-  // The canvas-level outcome line for an in-flight drag. It reads the tree that
-  // Is on screen, so a level that vanished mid-drag falls back to a plain label.
-  dragOutcomeLabel = function dragOutcomeLabel(
-    state: DragState | undefined,
-    nodes: readonly DomainTypes.ShowcaseNode[],
-  ): string {
-    if (!state) {
-      return "";
-    }
-
-    const springLabel = springOutcomeLabel(nodes, state);
-
-    if (springLabel !== undefined) {
-      return springLabel;
-    }
-
-    if (state.drawerTarget) {
-      return drawerOutcomeLabel(nodes, state);
-    }
-
-    if (state.target) {
-      return targetOutcomeLabel(nodes, state.target);
-    }
-
-    return fallbackDragOutcomeLabel(nodes, state);
   },
   showcaseScreenModule = {
     CARD_FILTERS,

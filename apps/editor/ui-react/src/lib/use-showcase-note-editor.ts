@@ -1,13 +1,13 @@
 import { type RefObject, useEffect, useEffectEvent, useRef } from "react";
-import showcaseScreenModule, { type EditingNote } from "./showcase-screen";
 import { useLocation, useNavigate } from "react-router-dom";
 import type DomainTypes from "../types/domain";
+import type { EditingNote } from "./showcase-screen";
 import type { SaveSuccessResult } from "./note-form";
 import type UiTypes from "../types/ui";
 import apiModule from "./api";
 import editableElementModule from "./editable-element";
 import routesModule from "./routes";
-import showcaseTreeModule from "./showcase-tree";
+import showcaseNoteEditorHelpersModule from "./use-showcase-note-editor-helpers";
 
 interface UseShowcaseNoteEditorOptions {
   readonly nodes: readonly DomainTypes.ShowcaseNode[];
@@ -33,69 +33,11 @@ interface UseShowcaseNoteEditorOptions {
 // The shared Note editor over the canvas, named by `#edit/<noteId>` so a reload
 // Lands back in it. The tree supplies the Collection the form scopes to and
 // The card that takes focus when the overlay closes.
-const {
-    SHOWCASE_CARD_SELECTOR,
-    findNodeById,
-    focusShowcaseControl,
-    showcaseCardSelector,
-  } = showcaseScreenModule,
+const { refreshShowcaseRail, resolveEditingNote, restoreShowcaseCardFocus } =
+    showcaseNoteEditorHelpersModule,
   { noteEditorHash, parseNoteEditorHash } = routesModule,
-  { findNodeIdForNote } = showcaseTreeModule,
   { getShowcaseTree } = apiModule,
   { isEditableElement } = editableElementModule,
-  resolveEditingNote = function resolveEditingNote(
-    editingNoteId: number | undefined,
-    nodes: readonly DomainTypes.ShowcaseNode[],
-  ): EditingNote | undefined {
-    if (editingNoteId === undefined) {
-      return undefined;
-    }
-
-    const nodeId = findNodeIdForNote(nodes, editingNoteId);
-
-    if (nodeId === undefined) {
-      return undefined;
-    }
-
-    {
-      const note = findNodeById(nodes, nodeId)?.note;
-
-      if (note) {
-        return {
-          collectionId: note.collection_id,
-          id: editingNoteId,
-          nodeId,
-        };
-      }
-      return undefined;
-    }
-  },
-  restoreShowcaseCardFocus = function restoreShowcaseCardFocus(
-    sectionReference: LockedReferenceObject<LockedHTMLElement | null>,
-    nodeId: number,
-  ): void {
-    const cardSelector = showcaseCardSelector(nodeId);
-    let selector = SHOWCASE_CARD_SELECTOR;
-    if (sectionReference.current?.querySelector(cardSelector)) {
-      selector = cardSelector;
-    }
-    focusShowcaseControl(sectionReference, selector);
-  },
-  refreshShowcaseRail = async function refreshShowcaseRail(
-    refreshShowcases?: () => Promise<void>,
-  ): Promise<void> {
-    const refresh = refreshShowcases?.();
-
-    if (!refresh) {
-      return;
-    }
-
-    try {
-      await refresh;
-    } catch {
-      // A failed showcase rail refresh must not hide the saved tree.
-    }
-  },
   useShowcaseNoteEditor = function useShowcaseNoteEditor({
     nodes,
     sectionRef,

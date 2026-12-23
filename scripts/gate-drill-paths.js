@@ -1,0 +1,40 @@
+// Repository paths and dependency markers targeted by gate-drill cases.
+import nodePath from "node:path";
+
+const { resolve } = nodePath,
+  ROOT = resolve(import.meta.dirname, ".."),
+  RUST_TESTS = "apps/editor/server-rust/src/error/tests.rs",
+  NOTE_TEST = "apps/editor/ui-react/tests/components/note-counter.test.tsx",
+  APP_VERSION = "apps/editor/ui-react/src/lib/version.ts",
+  DEV_SCRIPT = "scripts/development.js",
+  AGENTS = "AGENTS.md",
+  DENY_TOML = "deny.toml",
+  VIEWER_INFO = "apps/viewer/flutter/lib/app/app_info.dart",
+  VIEWER_TEST = "apps/viewer/flutter/test/app/window/window_geometry_test.dart",
+  SCCACHE_TEST = "scripts/tests/setup-sccache.test.js",
+  ALL_NOTES_CSS = "apps/editor/ui-react/src/styles/all-notes.css",
+  TAGS_CSS = "apps/editor/ui-react/src/styles/tags.css",
+  MOVES_ADR = "docs/adr/0006-showcase-node-moves.md",
+  UI_DEPS = "apps/editor/ui-react/node_modules",
+  VIEWER_DEPS = "apps/viewer/flutter/.dart_tool",
+  DOCS_DEPS = "node_modules",
+  moduleExports = {
+    AGENTS,
+    ALL_NOTES_CSS,
+    APP_VERSION,
+    DENY_TOML,
+    DEV_SCRIPT,
+    DOCS_DEPS,
+    MOVES_ADR,
+    NOTE_TEST,
+    ROOT,
+    RUST_TESTS,
+    SCCACHE_TEST,
+    TAGS_CSS,
+    UI_DEPS,
+    VIEWER_DEPS,
+    VIEWER_INFO,
+    VIEWER_TEST,
+  };
+
+export default moduleExports;

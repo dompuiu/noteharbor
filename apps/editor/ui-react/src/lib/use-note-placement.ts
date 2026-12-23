@@ -7,9 +7,9 @@ import {
 } from "react";
 import noteFormModule, { type PositionMode } from "./note-form";
 import type DomainTypes from "../types/domain";
-import apiModule from "./api";
 import chooseLazy from "./choose-lazy";
-import errorsModule from "./errors";
+import useNotePlacementHelpersModule from "./use-note-placement-helpers";
+import useNotePlacementLoadModule from "./use-note-placement-load";
 
 interface UseNotePlacementOptions {
   readonly collections: readonly DomainTypes.Collection[];
@@ -22,83 +22,13 @@ interface UseNotePlacementOptions {
   readonly setSuggestions: (tags: readonly string[]) => void;
 }
 
-const { getNotes, getTags } = apiModule,
-  { isCollectionId, needsPositionReference } = noteFormModule,
-  { errorMessage } = errorsModule,
-  hasPlacementNoteId = function hasPlacementNoteId(
-    noteId: number | string | undefined,
-  ): boolean {
-    if (noteId === undefined) {
-      return false;
-    }
-    if (typeof noteId === "number") {
-      return noteId !== 0;
-    }
-    return noteId.length > 0;
-  },
-  captionCollectionFor = function captionCollectionFor(options: {
-    readonly collections: readonly DomainTypes.Collection[];
-    readonly isCreateMode: boolean;
-    readonly selectedCollectionId: number | undefined;
-    readonly targetCollection: DomainTypes.Collection | undefined;
-  }): DomainTypes.Collection | undefined {
-    const {
-      collections,
-      isCreateMode,
-      selectedCollectionId,
-      targetCollection,
-    } = options;
-    if (isCreateMode) {
-      return targetCollection;
-    }
-    return (
-      collections.find(
-        (collection) => collection.id === selectedCollectionId,
-      ) ?? undefined
-    );
-  },
-  restoreSameCollectionPlacement =
-    function restoreSameCollectionPlacement(options: {
-      readonly initialPositionMode: PositionMode;
-      readonly isCreateMode: boolean;
-      readonly setDestinationNotesError: (message: string) => void;
-      readonly setDestinationNotesLoading: (isLoading: boolean) => void;
-      readonly setDestinationNotesOverride: (
-        notes: readonly DomainTypes.Note[] | undefined,
-      ) => void;
-    }): PositionMode {
-      const {
-        initialPositionMode,
-        isCreateMode,
-        setDestinationNotesError,
-        setDestinationNotesLoading,
-        setDestinationNotesOverride,
-      } = options;
-
-      setDestinationNotesOverride(undefined);
-      setDestinationNotesLoading(false);
-      setDestinationNotesError("");
-      if (isCreateMode) {
-        return initialPositionMode;
-      }
-      return "keep";
-    },
-  initialPlacementState = function initialPlacementState(
-    placementNoteId: number | string | undefined,
-    placementInitialPositionMode: PositionMode,
-    placementInitialPositionReferenceId: number | undefined,
-  ): {
-    positionMode: PositionMode;
-    positionReferenceId: number | undefined;
-  } {
-    if (hasPlacementNoteId(placementNoteId)) {
-      return { positionMode: "keep", positionReferenceId: undefined };
-    }
-    return {
-      positionMode: placementInitialPositionMode,
-      positionReferenceId: placementInitialPositionReferenceId,
-    };
-  },
+const { isCollectionId, needsPositionReference } = noteFormModule,
+  {
+    captionCollectionFor,
+    initialPlacementState,
+    restoreSameCollectionPlacement,
+  } = useNotePlacementHelpersModule,
+  { loadDestinationCollection } = useNotePlacementLoadModule,
   useNotePlacement = function useNotePlacement({
     collections,
     initialPositionMode,
@@ -171,85 +101,7 @@ const { getNotes, getTags } = apiModule,
     ]);
 
     {
-      const loadDestinationCollection =
-          async function loadDestinationCollection(options: {
-            readonly destinationRequestRef: { readonly current: number };
-            readonly nextCollectionId: number;
-            readonly requestId: number;
-            readonly setDestinationNotesError: (message: string) => void;
-            readonly setDestinationNotesLoading: (isLoading: boolean) => void;
-            readonly setDestinationNotesOverride: (
-              notes: readonly DomainTypes.Note[] | undefined,
-            ) => void;
-            readonly setError: (message: string) => void;
-            readonly setSuggestions: (tags: readonly string[]) => void;
-            readonly sourceCollectionSelected: boolean;
-          }): Promise<void> {
-            const {
-                destinationRequestRef,
-                nextCollectionId,
-                requestId,
-                setDestinationNotesError,
-                setDestinationNotesLoading,
-                setDestinationNotesOverride,
-                setError,
-                setSuggestions,
-                sourceCollectionSelected,
-              } = options,
-              isCurrentRequest = (): boolean =>
-                destinationRequestRef.current === requestId,
-              applyNotes = function applyNotes(
-                notes: readonly DomainTypes.Note[],
-              ): void {
-                if (isCurrentRequest()) {
-                  setDestinationNotesOverride(notes);
-                }
-              },
-              applyTags = function applyTags(tags: readonly string[]): void {
-                if (isCurrentRequest()) {
-                  setSuggestions(tags);
-                }
-              };
-
-            {
-              setDestinationNotesOverride([]);
-              setDestinationNotesLoading(true);
-              setDestinationNotesError("");
-
-              const loadNotes = async function loadNotes(): Promise<void> {
-                  try {
-                    const payload = await getNotes(nextCollectionId);
-                    applyNotes(payload.notes);
-                  } catch (fetchError: unknown) {
-                    if (isCurrentRequest()) {
-                      setDestinationNotesError(
-                        "Could not load this collection’s notes.",
-                      );
-                      setError(errorMessage(fetchError));
-                    }
-                  } finally {
-                    if (isCurrentRequest()) {
-                      setDestinationNotesLoading(false);
-                    }
-                  }
-                },
-                loadTags = async function loadTags(): Promise<void> {
-                  if (sourceCollectionSelected) {
-                    return;
-                  }
-
-                  try {
-                    const payload = await getTags(nextCollectionId);
-                    applyTags(payload.tags.map((tag) => tag.name));
-                  } catch {
-                    // A missing suggestion list never blocks the save.
-                  }
-                };
-
-              await Promise.all([loadNotes(), loadTags()]);
-            }
-          },
-        positionNeedsReference = needsPositionReference(positionMode),
+      const positionNeedsReference = needsPositionReference(positionMode),
         positionInvalid =
           positionNeedsReference && positionReferenceId === undefined,
         isMovingToDifferentCollection =

@@ -10,6 +10,7 @@ import type DomainTypes from "../types/domain";
 import PERCENT_SCALE from "./percent";
 import chooseLazy from "./choose-lazy";
 import routesModule from "./routes";
+import showcaseViewHelpersModule from "./showcase-view-helpers";
 
 interface UseShowcaseViewOptions {
   readonly nodes: readonly DomainTypes.ShowcaseNode[];
@@ -24,84 +25,13 @@ interface UseShowcaseViewOptions {
 // What the URL and the filter make of the tree: the drilled level, its cards,
 // The counts and meter, and the live-region sentence. The keyboard hand-off
 // After a level jump lives here too, because both read the same path.
-const { CARD_FILTERS, findNodeById, showcaseCardSelector, showcaseMeterAria } =
+const { CARD_FILTERS, showcaseCardSelector, showcaseMeterAria } =
     showcaseScreenModule,
   { SHOWCASE_ROUTES, showcaseNodeSearch } = routesModule,
   { catalogCounts, filterCatalogTree, findNodeIdPath, findNodePath } =
     showcaseTreeModule,
-  resolveNavigateTargetId = function resolveNavigateTargetId(
-    nodes: readonly DomainTypes.ShowcaseNode[],
-    urlDrillIds: readonly number[],
-    targetIndex: number,
-  ): number | undefined {
-    let rawTargetId: number | undefined = urlDrillIds[targetIndex];
-    if (targetIndex < 0) {
-      rawTargetId = undefined;
-    }
-
-    if (rawTargetId === undefined) {
-      return undefined;
-    }
-
-    const target = findNodeById(nodes, rawTargetId);
-    if (target?.node_type === "category") {
-      return undefined;
-    }
-    return rawTargetId;
-  },
-  searchQuerySuffix = function searchQuerySuffix(text: string): string {
-    if (text) {
-      return `?${text}`;
-    }
-    return "";
-  },
-  searchWithoutNode = function searchWithoutNode(search: string): string {
-    const parameters = new URLSearchParams(search);
-    parameters.delete("node");
-    return searchQuerySuffix(parameters.toString());
-  },
-  showcaseDisplayName = function showcaseDisplayName(
-    displayNode: DomainTypes.ShowcaseNode | undefined,
-    showcaseName: string,
-  ): string | undefined {
-    if (displayNode) {
-      return displayNode.name;
-    }
-    return showcaseName;
-  },
-  showcaseCountNoun = function showcaseCountNoun(count: number): string {
-    if (count === 1) {
-      return "card";
-    }
-    return "cards";
-  },
-  showcaseFilterSuffix = function showcaseFilterSuffix(
-    cardFilter: CardFilter,
-    activeFilter: CardFilterOption,
-  ): string {
-    if (cardFilter !== "all") {
-      return `, ${activeFilter.label.toLowerCase()} filter`;
-    }
-    return "";
-  },
-  showcaseAnnouncement = function showcaseAnnouncement({
-    activeFilter,
-    announcedCount,
-    cardFilter,
-    displayNode,
-    showcaseName,
-  }: {
-    readonly activeFilter: CardFilterOption;
-    readonly announcedCount: number;
-    readonly cardFilter: CardFilter;
-    readonly displayNode: DomainTypes.ShowcaseNode | undefined;
-    readonly showcaseName: string;
-  }): string {
-    const name = showcaseDisplayName(displayNode, showcaseName),
-      noun = showcaseCountNoun(announcedCount),
-      filterSuffix = showcaseFilterSuffix(cardFilter, activeFilter);
-    return `${name}, ${announcedCount} ${noun}${filterSuffix}`;
-  },
+  { resolveNavigateTargetId, searchWithoutNode, showcaseAnnouncement } =
+    showcaseViewHelpersModule,
   useShowcaseView = function useShowcaseView({
     nodes,
     loading,

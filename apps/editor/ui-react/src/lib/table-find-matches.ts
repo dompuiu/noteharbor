@@ -1,0 +1,153 @@
+import type DomainTypes from "../types/domain";
+import noteViewModule from "./note-view";
+import tableColumnsModule from "./table-columns";
+import { useDeferredValue } from "react";
+
+interface FindCondition {
+  readonly field: "all";
+  readonly id: string;
+  readonly negated: boolean;
+  readonly value: string;
+}
+
+interface FilterMatchesOptions {
+  readonly query: string;
+  readonly queryActive: boolean;
+  readonly rows: readonly DomainTypes.Note[];
+  readonly searchColumns: readonly DomainTypes.TableColumn[];
+}
+
+interface ResolveCanSearchAllOptions {
+  readonly allRows: readonly DomainTypes.Note[];
+  readonly condition: FindCondition;
+  readonly hasActiveFilters: boolean;
+  readonly matches: readonly DomainTypes.Note[];
+  readonly queryActive: boolean;
+  readonly searchColumns: readonly DomainTypes.TableColumn[];
+}
+
+interface UseFindMatchesOptions {
+  readonly allRows: readonly DomainTypes.Note[];
+  readonly hasActiveFilters: boolean;
+  readonly isOpen: boolean;
+  readonly query: string;
+  readonly rows: readonly DomainTypes.Note[];
+  readonly searchColumns: readonly DomainTypes.TableColumn[];
+}
+
+const { marksForNote } = noteViewModule,
+  { matchesSearchQuery } = tableColumnsModule,
+  resolveCurrentIndex = function resolveCurrentIndex(
+    matches: readonly DomainTypes.Note[],
+    currentPosition: number,
+  ): number {
+    if (matches.length > 0) {
+      return Math.max(currentPosition, 0);
+    }
+    return -1;
+  },
+  resolveCurrentMatchId = function resolveCurrentMatchId(
+    matches: readonly DomainTypes.Note[],
+    currentIndex: number,
+  ): number | undefined {
+    if (currentIndex >= 0) {
+      return matches[currentIndex].id;
+    }
+    return undefined;
+  },
+  collectFindMarks = function collectFindMarks(
+    matches: readonly DomainTypes.Note[],
+    condition: FindCondition,
+    searchColumns: readonly DomainTypes.TableColumn[],
+  ): Map<number, Record<string, readonly string[]>> {
+    return new Map(
+      matches.map(
+        (note): readonly [number, ReturnType<typeof marksForNote>] => {
+          const returnValue: [number, ReturnType<typeof marksForNote>] = [
+            note.id,
+            marksForNote(note, [condition], {
+              normalized: true,
+              searchColumns,
+            }),
+          ];
+          return returnValue;
+        },
+      ),
+    );
+  },
+  filterMatches = function filterMatches({
+    query,
+    queryActive,
+    rows,
+    searchColumns,
+  }: FilterMatchesOptions): readonly DomainTypes.Note[] {
+    if (!queryActive) {
+      return [];
+    }
+    return rows.filter((note) =>
+      matchesSearchQuery(note, query, searchColumns),
+    );
+  },
+  canSearchAllNotes = function canSearchAllNotes({
+    allRows,
+    condition,
+    hasActiveFilters,
+    matches,
+    queryActive,
+    searchColumns,
+  }: ResolveCanSearchAllOptions): boolean {
+    if (!hasActiveFilters || !queryActive || matches.length > 0) {
+      return false;
+    }
+    return allRows.some((note) =>
+      matchesSearchQuery(note, condition.value, searchColumns),
+    );
+  },
+  useFindMatches = function useFindMatches({
+    allRows,
+    hasActiveFilters,
+    isOpen,
+    query,
+    rows,
+    searchColumns,
+  }: UseFindMatchesOptions): {
+    canSearchAll: boolean;
+    marksByNoteId: Map<number, Record<string, readonly string[]>>;
+    matches: readonly DomainTypes.Note[];
+    pending: boolean;
+    queryActive: boolean;
+  } {
+    const deferredQuery = useDeferredValue(query),
+      queryActive = isOpen && deferredQuery.trim().length > 0,
+      pending = isOpen && query.trim() !== deferredQuery.trim(),
+      condition: FindCondition = {
+        field: "all" as const,
+        id: "find",
+        negated: false,
+        value: deferredQuery,
+      },
+      matches = filterMatches({
+        query: condition.value,
+        queryActive,
+        rows,
+        searchColumns,
+      }),
+      marksByNoteId = collectFindMarks(matches, condition, searchColumns),
+      canSearchAll = canSearchAllNotes({
+        allRows,
+        condition,
+        hasActiveFilters,
+        matches,
+        queryActive,
+        searchColumns,
+      });
+
+    return { canSearchAll, marksByNoteId, matches, pending, queryActive };
+  },
+  tableFindMatchesModule = {
+    resolveCurrentIndex,
+    resolveCurrentMatchId,
+    useFindMatches,
+  };
+
+export default tableFindMatchesModule;

@@ -1,26 +1,17 @@
-import {
-  type Dispatch,
-  type JSX,
-  type SetStateAction,
-  useEffect,
-  useRef,
-  useState,
-} from "react";
+import { type JSX, useRef, useState } from "react";
 
-import TableFilterBar, { type TableFilterBarHandle } from "./table-filter-bar";
-import CloseIcon from "./close-icon";
 import type DomainTypes from "../types/domain";
-import ModalBackdrop from "./modal-backdrop";
-import ShowcaseNotePickerActions from "./showcase-note-picker-actions";
-import ShowcaseNotePickerHeader from "./showcase-note-picker-header";
-import ShowcaseNotePickerList from "./showcase-note-picker-list";
+import ShowcaseNotePickerBody from "./showcase-note-picker-body";
+import ShowcasePickerFrame from "./showcase-note-picker-frame";
+import type { TableFilterBarHandle } from "./table-filter-bar";
 import apiModule from "../lib/api";
 import collectTagNames from "../lib/tag-names";
 import noteFieldsModule from "../lib/note-fields";
+import showcaseNotePickerHelpers from "./showcase-note-picker-helpers";
 import showcasePickerViewModule from "../lib/showcase-picker-view";
 import useAsyncResource from "../lib/use-async-resource";
 import useShowcasePickerList from "../lib/use-showcase-picker-list";
-import useShowcasePickerModal from "../lib/use-showcase-picker-modal";
+import useShowcasePickerMount from "./showcase-note-picker-mount";
 import useShowcasePickerSelection from "../lib/use-showcase-picker-selection";
 
 // One picker surface for every "pick a library note" task: the Add dialog's
@@ -81,192 +72,19 @@ interface ShowcaseNotePickerProperties {
   readonly onModeChange?: (mode: string) => void;
 }
 
-interface ShowcasePickerFrameProperties {
-  readonly ariaLabel: string;
-  readonly children: LockedReactNode;
-  readonly embedded: boolean;
-  readonly onClose: () => void;
-  readonly panelRef: LockedReferenceObject<LockedHTMLDivElement | null>;
-  readonly subtitle: string;
-  readonly title: string;
-}
-
-interface ShowcasePickerCloseButtonProperties {
-  readonly onClose: () => void;
-}
-
-interface PickerSelection {
-  readonly allVisibleSelected: boolean;
-  readonly selectableVisible: readonly DomainTypes.Note[];
-  readonly selectedIds: Readonly<Set<number>>;
-  readonly setSelectedIds: Dispatch<SetStateAction<Set<number>>>;
-  readonly toggle: (noteId: number) => void;
-  readonly toggleSelectAllVisible: () => void;
-}
-
-const { applyPickerView, defaultPickerSortKey, pickerColumns } =
-    showcasePickerViewModule,
+const { applyPickerView, defaultPickerSortKey } = showcasePickerViewModule,
   { getAllNotes } = apiModule,
   { showcasePickerFields } = noteFieldsModule,
-  pickerAddErrorMessage = function pickerAddErrorMessage(
-    error: unknown,
-  ): string {
-    if (Error.isError(error) && error.message) {
-      return error.message;
-    }
-    return "Could not add the notes.";
-  },
-  beginPickerAdd = function beginPickerAdd(
-    setBusy: (isBusy: boolean) => void,
-    setError: (message: string) => void,
-  ): void {
-    setBusy(true);
-    setError("");
-  },
-  finishPickerAdd = function finishPickerAdd({
-    closeAfter,
-    onClose,
-    selection,
-    setBusy,
-  }: {
-    readonly closeAfter: boolean;
-    readonly onClose: () => void;
-    readonly selection: PickerSelection;
-    readonly setBusy: (isBusy: boolean) => void;
-  }): void {
-    selection.setSelectedIds(new Set());
-    setBusy(false);
-    if (closeAfter) {
-      onClose();
-    }
-  },
-  failPickerAdd = function failPickerAdd(
-    error: unknown,
-    setBusy: (isBusy: boolean) => void,
-    setError: (message: string) => void,
-  ): void {
-    setError(pickerAddErrorMessage(error));
-    setBusy(false);
-  },
-  pickerTitleText = function pickerTitleText(
-    isSingleSelect: boolean,
-    nodeLabel: string,
-  ): string {
-    if (isSingleSelect) {
-      return `Replace “${nodeLabel}” with a note`;
-    }
-    return `Add notes to “${nodeLabel}”`;
-  },
-  pickerSubtitleText = function pickerSubtitleText(
-    isSingleSelect: boolean,
-  ): string {
-    if (isSingleSelect) {
-      return "Pick a library note to take this card's place. The card keeps its position.";
-    }
-    return "Pick library notes to add to this card.";
-  },
-  pickerCatalogRule = function pickerCatalogRule(
-    mode: string,
-    conditions: readonly DomainTypes.FilterCondition[],
-  ): string {
-    if (mode === "catalog") {
-      return "A note joins the entry with the same catalog value in this block; a note without one is skipped.";
-    }
-    if (conditions.some((condition) => condition.field === "catalog_number")) {
-      return "The catalog filter keeps the family rule: 22 matches 22, 22a, 22b, and 22s — never 220. A letters-only catalog base is a prefix, so M matches M1 and MA.";
-    }
-    return "";
-  },
-  pickerSortDirection = function pickerSortDirection(
-    sortDirection: DomainTypes.SortDirection,
-  ): "asc" | "desc" {
-    if (sortDirection === "desc") {
-      return "desc";
-    }
-    return "asc";
-  },
-  pickerAriaLabel = function pickerAriaLabel(isSingleSelect: boolean): string {
-    if (isSingleSelect) {
-      return "Replace note";
-    }
-    return "Add notes";
-  },
-  ShowcasePickerCloseButton = function ShowcasePickerCloseButton({
-    onClose,
-  }: ShowcasePickerCloseButtonProperties): JSX.Element {
-    return (
-      <button
-        aria-label="Close note picker"
-        className="showcase-add-close showcase-add-close--icon"
-        onClick={onClose}
-        title="Close"
-        type="button"
-      >
-        <CloseIcon />
-      </button>
-    );
-  },
-  ShowcasePickerFrame = function ShowcasePickerFrame({
-    ariaLabel,
-    children,
-    embedded,
-    onClose,
-    panelRef,
-    subtitle,
-    title,
-  }: ShowcasePickerFrameProperties): JSX.Element {
-    if (embedded) {
-      return (
-        <section
-          aria-label="Add notes"
-          className="showcase-picker showcase-picker--embedded"
-        >
-          {children}
-        </section>
-      );
-    }
-    return (
-      <ModalBackdrop
-        ariaLabel={ariaLabel}
-        backdropClassName="showcase-manager-backdrop"
-        onClose={onClose}
-        panelClassName="showcase-manager showcase-add-dialog showcase-picker-dialog"
-        panelRef={panelRef}
-      >
-        <div className="showcase-manager-head">
-          <h2 className="showcase-manager-title">{title}</h2>
-          <p className="showcase-manager-subtitle">{subtitle}</p>
-          <ShowcasePickerCloseButton onClose={onClose} />
-        </div>
-        <div className="showcase-picker-body">{children}</div>
-      </ModalBackdrop>
-    );
-  },
-  useShowcasePickerMount = function useShowcasePickerMount({
-    embedded,
-    filterBarRef,
-    onClose,
-    panelRef,
-  }: {
-    readonly embedded: boolean;
-    readonly filterBarRef: LockedReferenceObject<TableFilterBarHandle | null>;
-    readonly onClose: () => void;
-    readonly panelRef: LockedReferenceObject<LockedHTMLDivElement | null>;
-  }): void {
-    useShowcasePickerModal({
-      embedded,
-      filterBarRef,
-      onClose,
-      panelRef,
-    });
-
-    // The picker opens with its one filter input focused, whether it owns the
-    // Modal (Replace) or sits inside the Add dialog's Notes tab. The Add dialog
-    // Has no focus of its own, so this is also what moves focus into the modal.
-    useEffect(() => {
-      filterBarRef.current?.focus();
-    }, [filterBarRef]);
-  },
+  {
+    beginPickerAdd,
+    failPickerAdd,
+    finishPickerAdd,
+    pickerAriaLabel,
+    pickerCatalogRule,
+    pickerSortDirection,
+    pickerSubtitleText,
+    pickerTitleText,
+  } = showcaseNotePickerHelpers,
   ShowcaseNotePicker = function ShowcaseNotePicker({
     node,
     collections = [],
@@ -417,117 +235,7 @@ const { applyPickerView, defaultPickerSortKey, pickerColumns } =
             pickerSubtitle = pickerSubtitleText(singleSelect),
             catalogRule = pickerCatalogRule(mode, conditions),
             resolvedSortDirection = pickerSortDirection(sortDirection),
-            resolvedAriaLabel = pickerAriaLabel(singleSelect),
-            renderPickerBody = function renderPickerBody(): JSX.Element {
-              return (
-                <>
-                  <div className="showcase-picker-toolbar">
-                    <TableFilterBar
-                      conditions={conditions}
-                      hasRows={visible.length > 0}
-                      onConditionsChange={setConditions}
-                      onEscape={onClose}
-                      onFirstRow={list.focusFirstRow}
-                      popoverClassName="showcase-picker-popover"
-                      ref={(element: TableFilterBarHandle | null): void => {
-                        Reflect.set(filterBarReference, "current", element);
-                      }}
-                      searchColumns={pickerColumns}
-                      tagNames={tagNames}
-                    />
-                  </div>
-
-                  {onModeChange && (
-                    <div
-                      aria-label="Add notes as"
-                      className="showcase-picker-modes"
-                      role="group"
-                    >
-                      <button
-                        aria-pressed={mode === "notes"}
-                        className="showcase-picker-mode"
-                        onClick={() => {
-                          onModeChange("notes");
-                        }}
-                        type="button"
-                      >
-                        Notes
-                      </button>
-                      <button
-                        aria-pressed={mode === "catalog"}
-                        className="showcase-picker-mode"
-                        onClick={() => {
-                          onModeChange("catalog");
-                        }}
-                        type="button"
-                      >
-                        Catalog entries
-                      </button>
-                    </div>
-                  )}
-
-                  {Boolean(catalogRule) && (
-                    <p className="showcase-picker-note">{catalogRule}</p>
-                  )}
-
-                  {Boolean(notice) && (
-                    <p
-                      aria-live="polite"
-                      className="showcase-picker-notice"
-                      role="status"
-                    >
-                      {notice}
-                    </p>
-                  )}
-
-                  <div className="showcase-picker-table">
-                    <ShowcaseNotePickerHeader
-                      allVisibleSelected={selection.allVisibleSelected}
-                      catalogFinder={catalogFinder}
-                      scrollbarWidth={list.scrollbarWidth}
-                      selectAllRef={selectAllReference}
-                      selectableCount={selection.selectableVisible.length}
-                      singleSelect={singleSelect}
-                      sortDirection={resolvedSortDirection}
-                      sortKey={sortKey}
-                      onToggleSelectAll={selection.toggleSelectAllVisible}
-                      onToggleSort={toggleSort}
-                    />
-
-                    <ShowcaseNotePickerList
-                      addedIds={addedIds}
-                      availableCount={availableNotes.length}
-                      catalogFinder={catalogFinder}
-                      list={list}
-                      listRef={listReference}
-                      loadError={loadError}
-                      loading={loading}
-                      notesCount={notes.length}
-                      selectedIds={selection.selectedIds}
-                      visible={visible}
-                      onHidePreview={list.hideThumbPreview}
-                      onSetActiveRow={list.setActiveRow}
-                      onShowPreview={list.showThumbPreview}
-                      onToggle={selection.toggle}
-                    />
-                  </div>
-
-                  <ShowcaseNotePickerActions
-                    addError={addError}
-                    availableCount={availableNotes.length}
-                    busy={busy}
-                    embedded={embedded}
-                    ready={!loading && !loadError}
-                    selectedCount={selection.selectedIds.size}
-                    singleSelect={singleSelect}
-                    visibleCount={visible.length}
-                    onAdd={(isCloseAfter: boolean) => {
-                      void add(isCloseAfter);
-                    }}
-                  />
-                </>
-              );
-            };
+            resolvedAriaLabel = pickerAriaLabel(singleSelect);
 
           return (
             <ShowcasePickerFrame
@@ -538,7 +246,36 @@ const { applyPickerView, defaultPickerSortKey, pickerColumns } =
               subtitle={pickerSubtitle}
               title={pickerTitle}
             >
-              {renderPickerBody()}
+              <ShowcaseNotePickerBody
+                add={add}
+                addError={addError}
+                addedIds={addedIds}
+                availableNotes={availableNotes}
+                busy={busy}
+                catalogFinder={catalogFinder}
+                catalogRule={catalogRule}
+                conditions={conditions}
+                embedded={embedded}
+                filterBarRef={filterBarReference}
+                list={list}
+                listRef={listReference}
+                loadError={loadError}
+                loading={loading}
+                mode={mode}
+                notice={notice}
+                notes={notes}
+                selectAllRef={selectAllReference}
+                selection={selection}
+                singleSelect={singleSelect}
+                sortDirection={resolvedSortDirection}
+                sortKey={sortKey}
+                tagNames={tagNames}
+                visible={visible}
+                onClose={onClose}
+                onConditionsChange={setConditions}
+                onModeChange={onModeChange}
+                onToggleSort={toggleSort}
+              />
             </ShowcasePickerFrame>
           );
         }

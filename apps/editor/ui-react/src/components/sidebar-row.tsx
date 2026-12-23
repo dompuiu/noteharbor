@@ -4,23 +4,13 @@ import sidebarModelModule, {
 } from "../lib/sidebar-model";
 import type { JSX } from "react";
 import { Link } from "react-router-dom";
+import type SidebarRowTypes from "./sidebar-row-types";
 import chooseLazy from "../lib/choose-lazy";
 import reorderIdsModule from "../lib/reorder-ids";
 import sidebarIconModule from "./sidebar-icon";
-import type useSidebarController from "../lib/use-sidebar-controller";
+import sidebarRowHelpersModule from "./sidebar-row-helpers";
 
-type SidebarController = Readonly<
-  Omit<
-    ReturnType<typeof useSidebarController>,
-    "linksRef" | "navRef" | "stopIndexByKey"
-  >
-> & {
-  readonly linksRef: LockedReferenceObject<
-    readonly (LockedHTMLElement | null)[]
-  >;
-  readonly navRef: LockedReferenceObject<LockedHTMLElement | null>;
-  readonly stopIndexByKey: Readonly<Map<string, number>>;
-};
+type SidebarController = SidebarRowTypes["SidebarController"];
 
 interface SidebarRowProperties {
   readonly controller: SidebarController;
@@ -34,66 +24,12 @@ type SidebarRowShapeProperties = Readonly<
   Omit<SidebarRowProperties, "pathname">
 > & { readonly active: boolean; readonly elementClass: string };
 
-// The link classes for one row: the active route, the keyboard cursor, the
-// Create actions and a pending draft each add their own marker.
 const { ItemIcon, RailMark } = sidebarIconModule,
+  { ariaCurrentFor, linkClass, registerLink, rowClassNameFor } =
+    sidebarRowHelpersModule,
   { dropPlacementFor, isItemActive, isReorderableItem, sameRow } =
     sidebarModelModule,
   { dropPlacementAt } = reorderIdsModule,
-  linkClass = function linkClass(
-    item: SidebarItem,
-    isActive: boolean,
-    {
-      cursorIndex,
-      stopIndex,
-    }: { readonly cursorIndex: number | undefined; readonly stopIndex: number },
-  ): string {
-    let text = "sidebar-link";
-    if (isActive) {
-      text += " sidebar-link--active";
-    }
-    if (cursorIndex === stopIndex) {
-      text += " sidebar-link--cursor";
-    }
-    if (item.type === "action") {
-      text += " sidebar-link--action";
-    }
-    if (item.pending === true) {
-      text += " sidebar-link--pending";
-    }
-    return text;
-  },
-  ariaCurrentFor = function ariaCurrentFor(
-    isActive: boolean,
-  ): "page" | undefined {
-    if (isActive) {
-      return "page";
-    }
-    return undefined;
-  },
-  rowClassNameFor = function rowClassNameFor(
-    dropPlacement: ReturnType<typeof dropPlacementFor>,
-    isDragging: boolean,
-  ): string {
-    let suffix = "";
-    if (dropPlacement) {
-      suffix += ` sidebar-row--drop-${dropPlacement}`;
-    }
-    if (isDragging) {
-      suffix += " sidebar-row--dragging";
-    }
-    return `sidebar-row${suffix}`;
-  },
-  registerLink = function registerLink(
-    controller: SidebarController,
-    stopIndex: number,
-  ) {
-    return (
-      node: LockedHTMLAnchorElement | LockedHTMLButtonElement | null,
-    ): void => {
-      Reflect.set(controller.linksRef.current, stopIndex, node);
-    };
-  },
   /* A create action: a button, never a destination. */
   SidebarActionRow = function SidebarActionRow({
     elementClass,

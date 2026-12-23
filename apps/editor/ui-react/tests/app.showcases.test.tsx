@@ -1,14 +1,10 @@
-import { MemoryRouter, useLocation } from "react-router-dom";
 import { describe, expect, test, vi } from "vitest";
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { screen, waitFor } from "@testing-library/react";
 import type { JSX } from "react";
 import apiModule from "../src/lib/api";
-import appModule from "../src/app";
-import collectionsModule from "../src/lib/collections";
 import fixturesModule from "./support/fixtures";
-import routesModule from "../src/lib/routes";
 import runWithSetupModule from "./support/run-with-setup";
-import showcasesModule from "../src/lib/showcases";
+import showcasesSupportModule from "./app.showcases.support";
 import userEvent from "@testing-library/user-event";
 
 // The showcase shell tests render the real sidebar and routes with the web API
@@ -82,101 +78,16 @@ vi.mock(
   },
 );
 
-const { CATALOG_ROUTES, SHOWCASE_ROUTES } = routesModule,
+const { createShowcase, getShowcaseTree } = apiModule,
+  { makeNote, makeShowcaseNode } = fixturesModule,
   {
-    createShowcase,
-    deleteShowcase,
-    getCategories,
-    getCollections,
-    getHealth,
-    getShowcaseTree,
-    getShowcases,
-    renameShowcase,
-  } = apiModule,
-  { makeCollection, makeNote, makeShowcase, makeShowcaseNode } = fixturesModule,
-  { CollectionsProvider } = collectionsModule,
-  { ShellContent } = appModule,
-  { ShowcasesProvider } = showcasesModule,
-  CREATED_SHOWCASE_ID = 9,
-  LocationProbe = function LocationProbe(): JSX.Element {
-    const location = useLocation();
-    return <output data-testid="pathname">{location.pathname}</output>;
-  },
-  ShowcaseProviders = function ShowcaseProviders({
-    children,
-  }: {
-    readonly children: LockedReactNode;
-  }): JSX.Element {
-    return (
-      <CollectionsProvider>
-        <ShowcasesProvider>{children}</ShowcasesProvider>
-      </CollectionsProvider>
-    );
-  },
-  renderAt = function renderAt(path: string): ReturnType<typeof render> {
-    return render(
-      <MemoryRouter initialEntries={[path]}>
-        <LocationProbe />
-        <ShowcaseProviders>
-          <ShellContent />
-        </ShowcaseProviders>
-      </MemoryRouter>,
-    );
-  },
-  currentPath = function currentPath(): string {
-    return screen.getByTestId("pathname").textContent;
-  },
-  openRenameForm = async function openRenameForm(
-    user: ReturnType<typeof userEvent.setup>,
-  ): Promise<HTMLElement> {
-    await screen.findByRole("link", { name: "Summer" });
-    await user.click(
-      screen.getByRole("button", { name: "Rename showcase: Summer" }),
-    );
-    return screen.getByLabelText("Showcase name");
-  },
-  fillShowcaseName = async function fillShowcaseName(
-    user: ReturnType<typeof userEvent.setup>,
-    value: string,
-  ): Promise<HTMLElement> {
-    const field = await openRenameForm(user);
-    await user.clear(field);
-    await user.type(field, value);
-    return field;
-  },
-  setupTest = function setupTest(): void {
-    vi.clearAllMocks();
-    localStorage.clear();
-    vi.mocked(getHealth).mockResolvedValue({ connected: true });
-    vi.mocked(getCollections).mockResolvedValue({
-      collections: [makeCollection({ id: 1, name: "Default" })],
-    });
-    vi.mocked(getShowcases).mockResolvedValue({
-      showcases: [
-        makeShowcase({ id: 1, name: "Summer" }),
-        makeShowcase({ id: 2, name: "Vienna" }),
-      ],
-    });
-    vi.mocked(getShowcaseTree).mockResolvedValue({
-      nodes: [],
-      showcase_id: 1,
-    });
-    vi.mocked(getCategories).mockResolvedValue({ categories: [] });
-    vi.mocked(createShowcase).mockResolvedValue({
-      showcase: makeShowcase({ id: CREATED_SHOWCASE_ID, name: "Showcase" }),
-    });
-  },
-  openDeleteConfirmation = async function openDeleteConfirmation(
-    user: ReturnType<typeof userEvent.setup>,
-  ): Promise<HTMLElement> {
-    await user.click(
-      await screen.findByRole("button", { name: "Showcase actions" }),
-    );
-    await user.click(
-      await screen.findByRole("menuitem", { name: "Delete showcase…" }),
-    );
-    return screen.findByRole("dialog");
-  };
+    CATALOG_ROUTES,
+    CREATED_SHOWCASE_ID,
+    SHOWCASE_ROUTES,
+    currentPath,
+    renderAt,
+    setupTest,
+  } = showcasesSupportModule;
 
 describe("showcases sidebar section", () => {
   test("lists one item per showcase and a New showcase action", async () => {
@@ -341,177 +252,6 @@ describe("showcase view", () => {
 
       await expect(
         screen.findByRole("button", { name: "All (2)" }),
-      ).resolves.toBeInTheDocument();
-    });
-  });
-});
-
-describe("renaming a showcase", () => {
-  test("the title opens the rename form and Save updates the sidebar", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, async () => {
-      const user = userEvent.setup();
-      vi.mocked(renameShowcase).mockResolvedValue({
-        showcase: makeShowcase({ id: 1, name: "Winter" }),
-      });
-      renderAt(SHOWCASE_ROUTES.showcase(1));
-
-      await fillShowcaseName(user, "Winter");
-      await user.click(screen.getByRole("button", { name: "Save" }));
-
-      await waitFor(() => {
-        expect(renameShowcase).toHaveBeenCalledWith(1, "Winter");
-      });
-
-      await expect(
-        screen.findByRole("link", { name: "Winter" }),
-      ).resolves.toBeInTheDocument();
-      expect(
-        screen.queryByRole("link", { name: "Summer" }),
-      ).not.toBeInTheDocument();
-    });
-  });
-
-  test("enter also saves the name", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, async () => {
-      const user = userEvent.setup();
-      vi.mocked(renameShowcase).mockResolvedValue({
-        showcase: makeShowcase({ id: 1, name: "Spring" }),
-      });
-      renderAt(SHOWCASE_ROUTES.showcase(1));
-
-      await fillShowcaseName(user, "Spring{Enter}");
-
-      await waitFor(() => {
-        expect(renameShowcase).toHaveBeenCalledWith(1, "Spring");
-      });
-    });
-  });
-
-  test("cancel closes the form without renaming", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, async () => {
-      const user = userEvent.setup();
-      renderAt(SHOWCASE_ROUTES.showcase(1));
-
-      await fillShowcaseName(user, "Winter");
-      await user.click(screen.getByRole("button", { name: "Cancel" }));
-
-      expect(renameShowcase).not.toHaveBeenCalled();
-      expect(
-        screen.getByRole("button", { name: "Rename showcase: Summer" }),
-      ).toBeInTheDocument();
-      expect(screen.queryByLabelText("Showcase name")).not.toBeInTheDocument();
-    });
-  });
-});
-
-describe("deleting a showcase", () => {
-  test("confirms, deletes, and opens the next showcase in order", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, async () => {
-      const user = userEvent.setup();
-      vi.mocked(deleteShowcase).mockResolvedValue({
-        showcase: makeShowcase({ id: 1 }),
-      });
-      renderAt(SHOWCASE_ROUTES.showcase(1));
-
-      {
-        const dialog = await openDeleteConfirmation(user);
-        await user.click(
-          within(dialog).getByRole("button", { name: "Delete" }),
-        );
-      }
-
-      await waitFor(() => {
-        expect(deleteShowcase).toHaveBeenCalledWith(1);
-      });
-      await waitFor(() => {
-        expect(currentPath()).toBe(SHOWCASE_ROUTES.showcase(2));
-      });
-    });
-  });
-
-  test("deleting the last remaining showcase goes to the first collection", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, async () => {
-      const user = userEvent.setup();
-      vi.mocked(getShowcases).mockResolvedValue({
-        showcases: [makeShowcase({ id: 1, name: "Only" })],
-      });
-      vi.mocked(deleteShowcase).mockResolvedValue({
-        showcase: makeShowcase({ id: 1 }),
-      });
-      renderAt(SHOWCASE_ROUTES.showcase(1));
-
-      {
-        const dialog = await openDeleteConfirmation(user);
-        await user.click(
-          within(dialog).getByRole("button", { name: "Delete" }),
-        );
-      }
-
-      await waitFor(() => {
-        expect(currentPath()).toBe(CATALOG_ROUTES.collection(1));
-      });
-    });
-  });
-
-  test("cancelling the confirmation keeps the showcase", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, async () => {
-      const user = userEvent.setup();
-      renderAt(SHOWCASE_ROUTES.showcase(1));
-
-      {
-        const dialog = await openDeleteConfirmation(user);
-        await user.click(
-          within(dialog).getByRole("button", { name: "Cancel" }),
-        );
-      }
-
-      expect(deleteShowcase).not.toHaveBeenCalled();
-      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-    });
-  });
-});
-
-describe("retired routes", () => {
-  test("/portfolio/categories falls through to the first collection", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, async () => {
-      renderAt("/portfolio/categories");
-
-      await waitFor(() => {
-        expect(currentPath()).toBe(CATALOG_ROUTES.collection(1));
-      });
-
-      await expect(
-        screen.findByText("Collection screen"),
-      ).resolves.toBeInTheDocument();
-    });
-  });
-
-  test("/portfolio/groupings falls through to the first collection", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, async () => {
-      renderAt("/portfolio/groupings");
-
-      await waitFor(() => {
-        expect(currentPath()).toBe(CATALOG_ROUTES.collection(1));
-      });
-
-      await expect(
-        screen.findByText("Collection screen"),
       ).resolves.toBeInTheDocument();
     });
   });

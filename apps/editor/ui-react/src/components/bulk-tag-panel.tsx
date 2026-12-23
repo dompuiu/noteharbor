@@ -1,282 +1,37 @@
 import { type ComponentRef, type JSX, useMemo, useRef, useState } from "react";
 import BulkPanel from "./bulk-panel";
+import BulkTagListSection from "./bulk-tag-rows";
 import type DomainTypes from "../types/domain";
+import bulkTagModelModule from "./bulk-tag-model";
 import tagsFieldModule from "./tags-field";
 import tagsModule from "../lib/tags";
 
-interface TagUnionRow {
-  readonly key: string;
-  readonly name: string;
-  readonly count: number;
+interface BulkTagPanelProperties {
+  readonly anchorRef: LockedReferenceObject<LockedElement | null>;
+  readonly error?: string;
+  readonly notes?: readonly DomainTypes.Note[];
+  readonly onApply: (change: {
+    readonly add: readonly string[];
+    readonly remove: readonly string[];
+  }) => void;
+  readonly onClearAll: (names: readonly string[]) => void;
+  readonly onClose: () => void;
+  readonly saving?: boolean;
+  readonly vocabulary?: readonly string[];
+  readonly vocabularyError?: string;
+  readonly vocabularyLoading?: boolean;
 }
 
-interface BulkTagRowProperties {
-  readonly onStageRemoval: (key: string) => void;
-  readonly onUnstageRemoval: (key: string) => void;
-  readonly row: TagUnionRow;
-  readonly selectedCount: number;
-  readonly staged: boolean;
-}
-
-interface BulkTagListSectionProperties {
-  readonly onStageRemoval: (key: string) => void;
-  readonly onUnstageRemoval: (key: string) => void;
-  readonly rows: readonly TagUnionRow[];
-  readonly selectedCount: number;
-  readonly stagedRemove: readonly string[];
-}
-
-const { normalizeTag, tagKey } = tagsModule,
+const {
+    bulkTagAnnouncer,
+    bulkTagApplyLabel,
+    selectedNotesNoun,
+    tagUnion,
+    useTagSuggestionCounts,
+    useTagSuggestions,
+  } = bulkTagModelModule,
   { TagsField } = tagsFieldModule,
-  selectedNotesNoun = function selectedNotesNoun(
-    selectedCount: number,
-  ): string {
-    if (selectedCount === 1) {
-      return "1 selected note";
-    }
-    return `${selectedCount} selected notes`;
-  },
-  bulkTagApplyLabel = function bulkTagApplyLabel(
-    selectedCount: number,
-  ): string {
-    if (selectedCount === 1) {
-      return "Apply to 1 note";
-    }
-    return `Apply to ${selectedCount} notes`;
-  },
-  bulkTagAnnouncer = function bulkTagAnnouncer(
-    stagedAdd: readonly string[],
-    stagedRemove: readonly string[],
-  ): string {
-    const stagedCount = stagedAdd.length + stagedRemove.length;
-
-    if (stagedCount === 0) {
-      return "";
-    }
-
-    if (stagedAdd.length === 1) {
-      return `${stagedAdd.length} tag to add, ${stagedRemove.length} to remove.`;
-    }
-    return `${stagedAdd.length} tags to add, ${stagedRemove.length} to remove.`;
-  },
-  bulkTagRowClassName = function bulkTagRowClassName(
-    isStaged: boolean,
-  ): string {
-    if (isStaged) {
-      return "bulk-tag-row is-staged";
-    }
-    return "bulk-tag-row";
-  },
-  bulkTagCountClassName = function bulkTagCountClassName(
-    isAll: boolean,
-  ): string {
-    if (isAll) {
-      return "bulk-tag-count is-all";
-    }
-    return "bulk-tag-count";
-  },
-  addTagRow = function addTagRow(
-    byKey: Readonly<Map<string, TagUnionRow>>,
-    name: string,
-    key: string,
-  ): void {
-    const row = byKey.get(key) ?? { count: 0, key, name };
-    Reflect.set(row, "count", row.count + 1);
-    byKey.set(key, row);
-  },
-  recordTag = function recordTag(
-    byKey: Readonly<Map<string, TagUnionRow>>,
-    seen: Readonly<Set<string>>,
-    rawName: string,
-  ): void {
-    const name = normalizeTag(rawName),
-      key = name.toLowerCase();
-
-    if (!key || seen.has(key)) {
-      return;
-    }
-
-    seen.add(key);
-    addTagRow(byKey, name, key);
-  },
-  addNoteTags = function addNoteTags(
-    byKey: Readonly<Map<string, TagUnionRow>>,
-    note: DomainTypes.Note,
-  ): void {
-    const seen = new Set<string>();
-
-    for (const tag of note.tags) {
-      recordTag(byKey, seen, tag.name);
-    }
-  },
-  tagUnion = function tagUnion(
-    notes: readonly DomainTypes.Note[],
-  ): readonly TagUnionRow[] {
-    const byKey = new Map<string, TagUnionRow>();
-
-    for (const note of notes) {
-      addNoteTags(byKey, note);
-    }
-
-    {
-      const rows: TagUnionRow[] = [];
-
-      for (const row of byKey.values()) {
-        rows.push(row);
-      }
-
-      rows.sort((left, right) => {
-        const returnValue =
-          right.count - left.count ||
-          left.name.localeCompare(right.name, undefined, {
-            sensitivity: "base",
-          });
-        return returnValue;
-      });
-      return rows;
-    }
-  },
-  BulkTagRemoveIcon = function BulkTagRemoveIcon(): JSX.Element {
-    return (
-      <svg
-        aria-hidden="true"
-        focusable="false"
-        height="12"
-        viewBox="0 0 24 24"
-        width="12"
-      >
-        <path
-          d="M6 6l12 12M18 6L6 18"
-          fill="none"
-          stroke="currentColor"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          strokeWidth="2"
-        />
-      </svg>
-    );
-  },
-  BulkTagRow = function BulkTagRow({
-    onStageRemoval,
-    onUnstageRemoval,
-    row,
-    selectedCount,
-    staged,
-  }: BulkTagRowProperties): JSX.Element {
-    const rowClassName = bulkTagRowClassName(staged),
-      countClassName = bulkTagCountClassName(row.count === selectedCount);
-
-    return (
-      <li className={rowClassName}>
-        <span className="bulk-tag-name">{row.name}</span>
-        <span
-          aria-label={`${row.count} of ${selectedCount} notes`}
-          className={countClassName}
-        >
-          {row.count}/{selectedCount}
-        </span>
-        {staged && (
-          <button
-            aria-label={`Undo removal of ${row.name}`}
-            className="bulk-tag-undo"
-            onClick={() => {
-              onUnstageRemoval(row.key);
-            }}
-            type="button"
-          >
-            undo
-          </button>
-        )}
-        {!staged && (
-          <button
-            aria-label={`Remove ${row.name} from the selected notes`}
-            className="bulk-tag-remove"
-            onClick={() => {
-              onStageRemoval(row.key);
-            }}
-            type="button"
-          >
-            <BulkTagRemoveIcon />
-          </button>
-        )}
-      </li>
-    );
-  },
-  BulkTagListSection = function BulkTagListSection({
-    onStageRemoval,
-    onUnstageRemoval,
-    rows,
-    selectedCount,
-    stagedRemove,
-  }: BulkTagListSectionProperties): JSX.Element {
-    return (
-      <section className="bulk-tag-section">
-        <div className="bulk-tag-section-heading">
-          <span className="bulk-panel-label">On these notes</span>
-          <span className="bulk-tag-hint">count = how many carry it</span>
-        </div>
-        {rows.length > 0 && (
-          <ul className="bulk-tag-rows">
-            {rows.map((row) => {
-              const returnValue = (
-                <BulkTagRow
-                  key={row.key}
-                  onStageRemoval={onStageRemoval}
-                  onUnstageRemoval={onUnstageRemoval}
-                  row={row}
-                  selectedCount={selectedCount}
-                  staged={stagedRemove.includes(row.key)}
-                />
-              );
-              return returnValue;
-            })}
-          </ul>
-        )}
-        {rows.length === 0 && (
-          <p className="bulk-tag-empty">The selection carries no tags yet.</p>
-        )}
-      </section>
-    );
-  },
-  useTagSuggestions = function useTagSuggestions(
-    union: readonly TagUnionRow[],
-    selectedCount: number,
-    vocabulary: readonly string[],
-  ): readonly string[] {
-    return useMemo(() => {
-      const everyNoteKeys = new Set(
-          union
-            .filter((row) => row.count === selectedCount)
-            .map((row) => row.key),
-        ),
-        byKey = new Map<string, string>(),
-        candidateNames = [...vocabulary, ...union.map((row) => row.name)],
-        uniqueTags: string[] = [];
-
-      for (const name of candidateNames) {
-        const normalized = normalizeTag(name),
-          key = normalized.toLowerCase();
-
-        if (key && !everyNoteKeys.has(key) && !byKey.has(key)) {
-          byKey.set(key, normalized);
-        }
-      }
-
-      for (const tag of byKey.values()) {
-        uniqueTags.push(tag);
-      }
-
-      return uniqueTags;
-    }, [selectedCount, union, vocabulary]);
-  },
-  useTagSuggestionCounts = function useTagSuggestionCounts(
-    union: readonly TagUnionRow[],
-  ): Record<string, number> {
-    return useMemo(
-      () => Object.fromEntries(union.map((row) => [row.key, row.count])),
-      [union],
-    );
-  },
+  { tagKey } = tagsModule,
   BulkTagPanel = function BulkTagPanel({
     anchorRef,
     error = "",
@@ -411,20 +166,5 @@ const { normalizeTag, tagKey } = tagsModule,
       );
     }
   };
-interface BulkTagPanelProperties {
-  readonly anchorRef: LockedReferenceObject<LockedElement | null>;
-  readonly error?: string;
-  readonly notes?: readonly DomainTypes.Note[];
-  readonly onApply: (change: {
-    readonly add: readonly string[];
-    readonly remove: readonly string[];
-  }) => void;
-  readonly onClearAll: (names: readonly string[]) => void;
-  readonly onClose: () => void;
-  readonly saving?: boolean;
-  readonly vocabulary?: readonly string[];
-  readonly vocabularyError?: string;
-  readonly vocabularyLoading?: boolean;
-}
 
 export default BulkTagPanel;

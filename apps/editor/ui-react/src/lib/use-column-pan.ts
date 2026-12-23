@@ -6,6 +6,7 @@ import {
   useState,
 } from "react";
 import type TableViewTypes from "../types/table-view";
+import columnPanScrollModule from "./column-pan-scroll";
 import tableColumnPanModule from "./table-column-pan";
 import useDependencyVersion from "./use-dependency-version";
 
@@ -30,46 +31,15 @@ interface UseColumnPanOptions {
 // `measureDeps` names the values that change the rendered column widths (the
 // Table's measured width, the visible columns, the scrollbar gutter); the hook
 // Re-checks whether the columns overflow whenever one of them changes.
-const {
-    COLUMN_PAN_THRESHOLD_PX,
-    clampColumnScrollLeft,
-    columnPanScrollLeft,
-    isColumnPanShadowVisible,
-    isColumnPanTarget,
-  } = tableColumnPanModule,
-  // The pinned blocks' edge shadows and the pan's grabbing cursor are painted
-  // On the scroller itself (see .is-scrolled-x, .is-scrolled-end and
-  // .is-panning in the table stylesheets). `is-scrolled-x` marks content
-  // Hidden under the left pin; `is-scrolled-end` marks the far edge, where the
-  // Right pin has no content left to cover. `is-overflowing` lets the right
-  // Pin's shadow stay off when the columns fit and nothing scrolls under it.
-  // They are pure scroll and gesture state, so writing the class directly
-  // Keeps a pan from rebuilding the note rows or the header. They are also
-  // Kept in sync from the scroller's scroll event, because a scroll can arrive
-  // From a wheel, a trackpad or a keyboard pan without passing through here.
-  isSyncColumnScroll = function isSyncColumnScroll(
-    scroller: LockedHTMLDivElement | undefined,
-  ): boolean {
-    if (!scroller) {
-      return false;
-    }
-
-    const { scrollLeft } = scroller,
-      maxScrollLeft = Math.max(0, scroller.scrollWidth - scroller.clientWidth),
-      isOverflow = maxScrollLeft > 1;
-
-    scroller.classList.toggle("is-overflowing", isOverflow);
-    scroller.classList.toggle(
-      "is-scrolled-x",
-      isColumnPanShadowVisible(scrollLeft),
-    );
-    scroller.classList.toggle(
-      "is-scrolled-end",
-      isOverflow && scrollLeft >= maxScrollLeft - 1,
-    );
-
-    return isOverflow;
-  },
+const { COLUMN_PAN_THRESHOLD_PX, columnPanScrollLeft, isColumnPanTarget } =
+    tableColumnPanModule,
+  {
+    doesPanColumnsBy: panColumnsByScroller,
+    doesPanColumnsToEdge: panColumnsToEdgeScroller,
+    isSyncColumnScroll,
+    resetColumnScroll: resetColumnScrollToStart,
+    resolveColumnScroller,
+  } = columnPanScrollModule,
   useColumnPan = function useColumnPan({
     measureDeps: measureDependencies = [],
     onPanEnd,
@@ -84,70 +54,18 @@ const {
       columnScroller = function columnScroller():
         | LockedHTMLDivElement
         | undefined {
-        const scroller = scrollRef.current;
-
-        if (!scroller || scroller.scrollWidth <= scroller.clientWidth + 1) {
-          return undefined;
-        }
-
-        return scroller;
-      },
-      scrollColumnsTo = function scrollColumnsTo(
-        scroller: LockedHTMLDivElement,
-        left: number,
-      ): void {
-        // Chromium animates the pan; `jsdom` (tests) has no scrollTo, so fall back
-        // To a direct assignment there.
-        if (typeof scroller.scrollTo === "function") {
-          scroller.scrollTo({ behavior: "smooth", left });
-          return;
-        }
-
-        Reflect.set(scroller, "scrollLeft", left);
-        isSyncColumnScroll(scroller);
+        return resolveColumnScroller(scrollRef.current);
       },
       doesPanColumnsBy = function doesPanColumnsBy(delta: number): boolean {
-        const scroller = columnScroller();
-
-        if (!scroller) {
-          return false;
-        }
-
-        scrollColumnsTo(
-          scroller,
-          clampColumnScrollLeft(
-            scroller.scrollLeft,
-            delta,
-            scroller.scrollWidth - scroller.clientWidth,
-          ),
-        );
-        return true;
+        return panColumnsByScroller(columnScroller(), delta);
       },
       doesPanColumnsToEdge = function doesPanColumnsToEdge(
         isForward: boolean,
       ): boolean {
-        const scroller = columnScroller();
-
-        if (!scroller) {
-          return false;
-        }
-
-        let value = 0;
-        if (isForward) {
-          value = scroller.scrollWidth;
-        }
-        scrollColumnsTo(scroller, value);
-        return true;
+        return panColumnsToEdgeScroller(columnScroller(), isForward);
       },
       resetColumnScroll = function resetColumnScroll(): void {
-        const scroller = scrollRef.current;
-
-        if (!scroller) {
-          return;
-        }
-
-        Reflect.set(scroller, "scrollLeft", 0);
-        isSyncColumnScroll(scroller);
+        resetColumnScrollToStart(scrollRef.current);
       },
       handleColumnPanPointerDown = function handleColumnPanPointerDown(
         event: LockedReactPointerEvent<LockedHTMLDivElement>,

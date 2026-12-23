@@ -1,0 +1,45 @@
+interface VirtualItem {
+  readonly end: number;
+  readonly index: number;
+  readonly key: number;
+  readonly size: number;
+  readonly start: number;
+}
+
+interface Virtualizer {
+  readonly getTotalSize: () => number;
+  readonly getVirtualItems: () => readonly VirtualItem[];
+  readonly measureElement: () => void;
+  readonly scrollToIndex: () => void;
+  readonly scrollToOffset: () => void;
+}
+
+const ROW_HEIGHT = 43,
+  useVirtualizer = function useVirtualizer({
+    count,
+  }: {
+    readonly count: number;
+  }): Virtualizer {
+    const returnValue = {
+      getTotalSize: (): number => count * ROW_HEIGHT,
+      getVirtualItems: (): readonly VirtualItem[] => {
+        const returnValue = Array.from({ length: count }, (_, index) => {
+          const returnValue = {
+            end: (index + 1) * ROW_HEIGHT,
+            index,
+            key: index,
+            size: ROW_HEIGHT,
+            start: index * ROW_HEIGHT,
+          };
+          return returnValue;
+        });
+        return returnValue;
+      },
+      measureElement: (): void => {},
+      scrollToIndex: (): void => {},
+      scrollToOffset: (): void => {},
+    };
+    return returnValue;
+  };
+
+export default useVirtualizer;

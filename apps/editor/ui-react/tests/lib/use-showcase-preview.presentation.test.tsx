@@ -1,0 +1,98 @@
+import { act, waitFor } from "@testing-library/react";
+import { describe, expect, test } from "vitest";
+import previewSupportModule from "./use-showcase-preview.support";
+
+const {
+  SECOND_NOTE_NODE_ID,
+  UNKNOWN_NODE_ID,
+  closePresentationAfterAdvance,
+  presentationStep,
+  setup,
+} = previewSupportModule;
+
+describe("useShowcasePreview presentation", () => {
+  test("opens, pages, and closes presentation over owned notes", () => {
+    expect.hasAssertions();
+
+    const { result } = setup();
+
+    expect(result.current.preview.presentationNotes).toHaveLength(2);
+
+    presentationStep(
+      result,
+      (preview) => {
+        preview.openPresentation(SECOND_NOTE_NODE_ID);
+      },
+      1,
+    );
+    presentationStep(
+      result,
+      (preview) => {
+        preview.changePresentIndex((index) => index + 1);
+      },
+      2,
+    );
+    presentationStep(
+      result,
+      (preview) => {
+        preview.changePresentIndex(0);
+      },
+      0,
+    );
+    presentationStep(
+      result,
+      (preview) => {
+        preview.openPresentation(UNKNOWN_NODE_ID);
+      },
+      0,
+    );
+
+    closePresentationAfterAdvance(result);
+  });
+
+  test("does not open presentation when the tree has no notes", () => {
+    expect.hasAssertions();
+
+    const { result } = setup({ nodes: [] });
+    act(() => {
+      result.current.preview.openPresentation(1);
+    });
+
+    expect(result.current.preview.presentIndex).toBeUndefined();
+  });
+
+  test("clamps a functional presentation update from a closed state", () => {
+    expect.hasAssertions();
+
+    const { result } = setup();
+    act(() => {
+      result.current.preview.changePresentIndex((index) => index + 2);
+    });
+
+    expect(result.current.preview.presentIndex).toBe(2);
+  });
+});
+
+describe("useShowcasePreview stale links", () => {
+  test("drops an unresolvable preview parameter while keeping other params", async () => {
+    expect.hasAssertions();
+
+    const { result } = setup({
+      initialEntry: "/showcases/1?node=5&preview=999:front&extra=1",
+    });
+
+    await waitFor(() => {
+      expect(result.current.location.search).toBe("?node=5&extra=1");
+    });
+  });
+
+  test("drops a malformed preview parameter too", async () => {
+    expect.hasAssertions();
+
+    const { result } = setup({ initialEntry: "/showcases/1?preview=bad" });
+
+    await waitFor(() => {
+      expect(result.current.location.search).toBe("");
+    });
+  });
+});

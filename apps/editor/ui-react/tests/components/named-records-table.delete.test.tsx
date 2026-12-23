@@ -1,0 +1,114 @@
+import { describe, expect, test, vi } from "vitest";
+import { render, screen, waitFor, within } from "@testing-library/react";
+import namedRecordsTableSupportModule from "./named-records-table.support";
+import runWithSetupModule from "../support/run-with-setup";
+import userEvent from "@testing-library/user-event";
+
+const {
+  Harness,
+  baseRecords,
+  confirmDeleteRow,
+  renderTable,
+  requireElement,
+  setupTest,
+} = namedRecordsTableSupportModule;
+
+describe("named records table delete", () => {
+  test("deletes a record after confirmation", async () => {
+    expect.hasAssertions();
+
+    await runWithSetupModule(setupTest, async () => {
+      const user = userEvent.setup(),
+        onDelete = vi.fn();
+      render(<Harness onDelete={onDelete} />);
+
+      await user.click(screen.getByRole("button", { name: "Delete Beta" }));
+
+      {
+        const dialog = await screen.findByRole("dialog");
+
+        expect(
+          within(dialog).getByRole("heading", { name: 'Delete "Beta"?' }),
+        ).toBeInTheDocument();
+
+        await user.click(
+          within(dialog).getByRole("button", { name: "Delete" }),
+        );
+      }
+
+      expect(onDelete).toHaveBeenCalledWith(2);
+
+      await waitFor(() => {
+        expect(screen.queryByText("Beta")).not.toBeInTheDocument();
+      });
+    });
+  });
+
+  test("cancelling the confirmation keeps the record", async () => {
+    expect.hasAssertions();
+
+    await runWithSetupModule(setupTest, async () => {
+      const user = userEvent.setup(),
+        onDelete = vi.fn();
+      render(<Harness onDelete={onDelete} />);
+
+      await user.click(screen.getByRole("button", { name: "Delete Beta" }));
+      {
+        const dialog = await screen.findByRole("dialog");
+        await user.click(
+          within(dialog).getByRole("button", { name: "Cancel" }),
+        );
+      }
+
+      expect(onDelete).not.toHaveBeenCalled();
+      expect(screen.getByText("Beta")).toBeInTheDocument();
+    });
+  });
+
+  test("focus lands on the row that replaces the deleted one", async () => {
+    expect.hasAssertions();
+
+    await runWithSetupModule(setupTest, async () => {
+      const user = userEvent.setup();
+      renderTable();
+      await confirmDeleteRow(user, "Beta");
+
+      {
+        const replacement = await screen.findByText("Gamma");
+        await waitFor(() => {
+          expect(replacement.closest("tr")).toHaveFocus();
+        });
+
+        expect(replacement.closest("tr")).toHaveClass(
+          "named-record-row--focused",
+        );
+      }
+    });
+  });
+
+  test("deleting the last row keeps the cursor on the table anchor", async () => {
+    expect.hasAssertions();
+
+    await runWithSetupModule(setupTest, async () => {
+      const user = userEvent.setup(),
+        { container } = render(<Harness initialRecords={[baseRecords[0]]} />);
+
+      await user.click(screen.getByRole("button", { name: "Delete Alpha" }));
+      {
+        const dialog = await screen.findByRole("dialog");
+        await user.click(
+          within(dialog).getByRole("button", { name: "Delete" }),
+        );
+      }
+
+      {
+        const anchor = requireElement(
+          container.querySelector(".table-focus-anchor"),
+        );
+        await waitFor(() => {
+          expect(anchor).toHaveFocus();
+        });
+      }
+    });
+  });
+});

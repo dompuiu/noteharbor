@@ -1,0 +1,117 @@
+import { MemoryRouter, useLocation } from "react-router-dom";
+import { render, screen } from "@testing-library/react";
+import type { JSX } from "react";
+import type { UserEvent } from "@testing-library/user-event";
+import apiModule from "../src/lib/api";
+import appModule from "../src/app";
+import collectionsModule from "../src/lib/collections";
+import fixturesModule from "./support/fixtures";
+import routesModule from "../src/lib/routes";
+import showcasesModule from "../src/lib/showcases";
+import { vi } from "vitest";
+
+const { CATALOG_ROUTES, SHOWCASE_ROUTES } = routesModule,
+  {
+    createShowcase,
+    getCategories,
+    getCollections,
+    getHealth,
+    getShowcaseTree,
+    getShowcases,
+  } = apiModule,
+  { makeCollection, makeShowcase } = fixturesModule,
+  { CollectionsProvider } = collectionsModule,
+  { ShellContent } = appModule,
+  { ShowcasesProvider } = showcasesModule,
+  CREATED_SHOWCASE_ID = 9,
+  LocationProbe = function LocationProbe(): JSX.Element {
+    const location = useLocation();
+    return <output data-testid="pathname">{location.pathname}</output>;
+  },
+  ShowcaseProviders = function ShowcaseProviders({
+    children,
+  }: {
+    readonly children: LockedReactNode;
+  }): JSX.Element {
+    return (
+      <CollectionsProvider>
+        <ShowcasesProvider>{children}</ShowcasesProvider>
+      </CollectionsProvider>
+    );
+  },
+  renderAt = function renderAt(path: string): ReturnType<typeof render> {
+    return render(
+      <MemoryRouter initialEntries={[path]}>
+        <LocationProbe />
+        <ShowcaseProviders>
+          <ShellContent />
+        </ShowcaseProviders>
+      </MemoryRouter>,
+    );
+  },
+  currentPath = function currentPath(): string {
+    return screen.getByTestId("pathname").textContent;
+  },
+  openRenameForm = async function openRenameForm(
+    user: UserEvent,
+  ): Promise<HTMLElement> {
+    await screen.findByRole("link", { name: "Summer" });
+    await user.click(
+      screen.getByRole("button", { name: "Rename showcase: Summer" }),
+    );
+    return screen.getByLabelText("Showcase name");
+  },
+  fillShowcaseName = async function fillShowcaseName(
+    user: UserEvent,
+    value: string,
+  ): Promise<HTMLElement> {
+    const field = await openRenameForm(user);
+    await user.clear(field);
+    await user.type(field, value);
+    return field;
+  },
+  setupTest = function setupTest(): void {
+    vi.clearAllMocks();
+    localStorage.clear();
+    vi.mocked(getHealth).mockResolvedValue({ connected: true });
+    vi.mocked(getCollections).mockResolvedValue({
+      collections: [makeCollection({ id: 1, name: "Default" })],
+    });
+    vi.mocked(getShowcases).mockResolvedValue({
+      showcases: [
+        makeShowcase({ id: 1, name: "Summer" }),
+        makeShowcase({ id: 2, name: "Vienna" }),
+      ],
+    });
+    vi.mocked(getShowcaseTree).mockResolvedValue({
+      nodes: [],
+      showcase_id: 1,
+    });
+    vi.mocked(getCategories).mockResolvedValue({ categories: [] });
+    vi.mocked(createShowcase).mockResolvedValue({
+      showcase: makeShowcase({ id: CREATED_SHOWCASE_ID, name: "Showcase" }),
+    });
+  },
+  openDeleteConfirmation = async function openDeleteConfirmation(
+    user: UserEvent,
+  ): Promise<HTMLElement> {
+    await user.click(
+      await screen.findByRole("button", { name: "Showcase actions" }),
+    );
+    await user.click(
+      await screen.findByRole("menuitem", { name: "Delete showcase…" }),
+    );
+    return screen.findByRole("dialog");
+  },
+  showcasesSupport = {
+    CATALOG_ROUTES,
+    CREATED_SHOWCASE_ID,
+    SHOWCASE_ROUTES,
+    currentPath,
+    fillShowcaseName,
+    openDeleteConfirmation,
+    renderAt,
+    setupTest,
+  };
+
+export default showcasesSupport;

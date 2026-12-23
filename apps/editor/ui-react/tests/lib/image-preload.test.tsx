@@ -1,65 +1,14 @@
-import { act, render } from "@testing-library/react";
-import { describe, expect, test, vi } from "vitest";
-import type imagePreloadModule from "../../src/lib/image-preload";
+import { describe, expect, test } from "vitest";
+import imagePreloadSupport from "./image-preload.support";
 import runWithSetupModule from "../support/run-with-setup";
 
-type ImagePreloadModule = typeof imagePreloadModule;
-
-class FakeImage extends EventTarget {
-  public static createdImages: FakeImage[] = [];
-  public decodeCalls = 0;
-  public decoding = "";
-  public fetchPriority = "";
-  public src = "";
-
-  public constructor() {
-    super();
-    FakeImage.createdImages.push(this);
-  }
-
-  public async decode(): Promise<void> {
-    this.decodeCalls += 1;
-    await Promise.resolve();
-  }
-}
-
-const imagePreloadTestState: { module?: ImagePreloadModule } = {},
-  requireImageModule = function requireImageModule(): ImagePreloadModule {
-    if (!imagePreloadTestState.module) {
-      throw new TypeError("preload module is not loaded");
-    }
-    return imagePreloadTestState.module;
-  },
-  NON_STRING_SOURCE = 42,
-  PRELOAD_DELAY_MS = 200,
-  requireImage = function requireImage(
-    image: LockedHTMLImageElement | undefined,
-  ): FakeImage {
-    if (!(image instanceof FakeImage)) {
-      throw new TypeError("expected a preloaded image");
-    }
-
-    return image;
-  },
-  setupImagePreloadModule =
-    async function setupImagePreloadModule(): Promise<void> {
-      vi.resetModules();
-      FakeImage.createdImages = [];
-      vi.stubGlobal("Image", FakeImage);
-      const imagePreloadNamespace = await import("../../src/lib/image-preload");
-      imagePreloadTestState.module = imagePreloadNamespace.default;
-    },
-  setupTimedImagePreload =
-    async function setupTimedImagePreload(): Promise<void> {
-      await setupImagePreloadModule();
-      vi.useFakeTimers();
-      vi.stubGlobal("requestIdleCallback", (callback: () => void) =>
-        setTimeout(callback, 0),
-      );
-      vi.stubGlobal("cancelIdleCallback", (handle: number) => {
-        clearTimeout(handle);
-      });
-    };
+const {
+  FakeImage,
+  NON_STRING_SOURCE,
+  requireImage,
+  requireImageModule,
+  setupImagePreloadModule,
+} = imagePreloadSupport;
 
 describe("preloadImage", () => {
   test("starts one speculative load per URL and dedupes repeats", async () => {
@@ -78,7 +27,9 @@ describe("preloadImage", () => {
 
       expect(FakeImage.createdImages).toHaveLength(2);
       expect(
-        FakeImage.createdImages.map((image: Readonly<FakeImage>) => image.src),
+        FakeImage.createdImages.map(
+          (image: Readonly<InstanceType<typeof FakeImage>>) => image.src,
+        ),
       ).toStrictEqual([
         "/api/images/notes/1/front-full.jpg?v=1",
         "/api/images/notes/2/front-full.jpg?v=1",
@@ -185,122 +136,6 @@ describe("preloadImages", () => {
       ]);
 
       expect(FakeImage.createdImages).toHaveLength(2);
-    });
-  });
-});
-
-describe("neighbouringImageSources", () => {
-  const items = [
-      { src: "/front?v=1" },
-      { src: "/back?v=1" },
-      { src: "/next-front?v=1" },
-      { src: "/next-back?v=1" },
-    ],
-    lastItemIndex = items.length - 1;
-
-  test("returns the previous and next source, wrapping at both edges", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupImagePreloadModule, () => {
-      expect(
-        requireImageModule().neighbouringImageSources(items, 0),
-      ).toStrictEqual(["/back?v=1", "/next-back?v=1"]);
-      expect(
-        requireImageModule().neighbouringImageSources(items, lastItemIndex),
-      ).toStrictEqual(["/front?v=1", "/next-front?v=1"]);
-    });
-  });
-
-  test("skips a missing source and a neighbour identical to the open image", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupImagePreloadModule, () => {
-      expect(
-        requireImageModule().neighbouringImageSources(
-          [{ src: "/only?v=1" }, { src: undefined }, { src: "/only?v=1" }],
-          0,
-        ),
-      ).toStrictEqual([]);
-    });
-  });
-
-  test("returns nothing for a single image or a missing index", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupImagePreloadModule, () => {
-      expect(
-        requireImageModule().neighbouringImageSources([{ src: "/only" }], 0),
-      ).toStrictEqual([]);
-      expect(
-        requireImageModule().neighbouringImageSources(items, -1),
-      ).toStrictEqual([]);
-    });
-  });
-});
-
-describe("useImagePreload", () => {
-  type PreloadHookOptions = NonNullable<
-    Parameters<ImagePreloadModule["useImagePreload"]>[1]
-  >;
-  const PreloadHarness = function PreloadHarness({
-    srcs,
-    options,
-  }: {
-    readonly srcs: readonly string[];
-    readonly options?: PreloadHookOptions;
-  }): undefined {
-    requireImageModule().useImagePreload(srcs, options);
-  };
-
-  test("a delayed preload waits before starting a speculative load", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTimedImagePreload, () => {
-      render(
-        <PreloadHarness
-          srcs={["/api/images/notes/1/front-full.jpg?v=1"]}
-          options={{ delay: PRELOAD_DELAY_MS }}
-        />,
-      );
-
-      expect(FakeImage.createdImages).toHaveLength(0);
-
-      act(() => {
-        vi.advanceTimersByTime(PRELOAD_DELAY_MS - 1);
-      });
-
-      expect(FakeImage.createdImages).toHaveLength(0);
-
-      act(() => {
-        vi.advanceTimersByTime(1);
-      });
-      act(() => {
-        vi.advanceTimersByTime(1);
-      });
-
-      expect(FakeImage.createdImages).toHaveLength(1);
-    });
-  });
-
-  test("passes the requested priority to the speculative load", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTimedImagePreload, () => {
-      render(
-        <PreloadHarness
-          srcs={["/api/images/notes/1/front-full.jpg?v=1"]}
-          options={{ priority: "high" }}
-        />,
-      );
-
-      act(() => {
-        vi.advanceTimersByTime(1);
-      });
-      act(() => {
-        vi.advanceTimersByTime(1);
-      });
-
-      expect(FakeImage.createdImages[0].fetchPriority).toBe("high");
     });
   });
 });

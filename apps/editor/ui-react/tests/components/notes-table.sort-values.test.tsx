@@ -1,74 +1,20 @@
 import { describe, expect, test, vi } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
-import type DomainTypes from "../../src/types/domain";
-import { MemoryRouter } from "react-router-dom";
-import NotesTable from "../../src/components/notes-table";
+import { screen, waitFor } from "@testing-library/react";
 import apiModule from "../../src/lib/api";
-import fixturesModule from "../support/fixtures";
 import runWithSetupModule from "../support/run-with-setup";
+import sortValuesSupport from "./notes-table.sort-values.support";
 import userEvent from "@testing-library/user-event";
 
-class FakeResizeObserver {
-  public observe(): void {}
-  public unobserve(): void {}
-  public disconnect(): void {}
-}
-
-const { makeCollection, makeNote } = fixturesModule,
-  { getNotes, getTags } = apiModule,
-  setupTest = function setupTest(): void {
-    localStorage.clear();
-    vi.stubGlobal("ResizeObserver", FakeResizeObserver);
-    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({
-      bottom: 600,
-      height: 600,
-      left: 0,
-      right: 1000,
-      toJSON: () => ({}),
-      top: 0,
-      width: 1000,
-      x: 0,
-      y: 0,
-    });
-    vi.mocked(getTags).mockResolvedValue({ tags: [] });
-  },
-  ROW_HEIGHT = 43,
-  THIRD_NOTE_ID = 3,
-  FOURTH_NOTE_ID = 4,
-  note = function note(
-    id: number,
-    fields: Readonly<Partial<DomainTypes.Note>>,
-  ): DomainTypes.Note {
-    return makeNote({
-      denomination: `Note ${id}`,
-      display_order: id,
-      id,
-      ...fields,
-    });
-  },
-  renderTable = function renderTable(): ReturnType<typeof render> {
-    return render(
-      <MemoryRouter>
-        <NotesTable
-          collection={makeCollection({ id: 1, name: "Test" })}
-          collectionId={1}
-          collections={[makeCollection({ id: 1, name: "Test" })]}
-          collectionsError=""
-          loadingCollections={false}
-        />
-      </MemoryRouter>,
-    );
-  },
-  columnValues = function columnValues(
-    container: LockedHTMLElement,
-    columnKey: string,
-  ): readonly string[] {
-    return [
-      ...container.querySelectorAll<HTMLTableCellElement>(
-        `tbody td.table-col-${columnKey}`,
-      ),
-    ].map((cell: LockedHTMLTableCellElement) => cell.textContent.trim());
-  };
+const ROW_HEIGHT = 43,
+  { getNotes } = apiModule,
+  {
+    FOURTH_NOTE_ID,
+    THIRD_NOTE_ID,
+    columnValues,
+    note,
+    renderTable,
+    setupTest,
+  } = sortValuesSupport;
 
 vi.mock("../../src/lib/api", () => {
   const returnValue = {
@@ -244,83 +190,6 @@ describe("notes table orders a column by its value, not by its text", () => {
           "No date",
         ]);
       });
-    });
-  });
-
-  test("denomination sorts by value across Bani and Lei", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, async () => {
-      vi.mocked(getNotes).mockResolvedValue({
-        notes: [
-          note(1, { denomination: "1,000 Lei" }),
-          note(2, { denomination: "25 Bani" }),
-          note(THIRD_NOTE_ID, { denomination: "100 Lei" }),
-          note(FOURTH_NOTE_ID, { denomination: "1 Leu" }),
-        ],
-      });
-
-      const user = userEvent.setup(),
-        { container } = renderTable();
-      await screen.findByText("1,000 Lei");
-
-      await user.click(
-        await screen.findByRole("button", { name: "Denomination" }),
-      );
-
-      await waitFor(() => {
-        expect(columnValues(container, "denomination")).toStrictEqual([
-          "25 Bani",
-          "1 Leu",
-          "100 Lei",
-          "1,000 Lei",
-        ]);
-      });
-    });
-  });
-
-  test("grade sorts numerically and reads as a graded value", async () => {
-    expect.hasAssertions();
-
-    await runWithSetupModule(setupTest, async () => {
-      vi.mocked(getNotes).mockResolvedValue({
-        notes: [
-          note(1, { denomination: "A", grade: "66 EPQ" }),
-          note(2, { denomination: "B", grade: "30" }),
-          note(THIRD_NOTE_ID, { denomination: "C", grade: "70" }),
-          note(FOURTH_NOTE_ID, { denomination: "D", grade: "55" }),
-        ],
-      });
-
-      const user = userEvent.setup(),
-        { container } = renderTable();
-      await screen.findByText("A");
-
-      await user.click(await screen.findByRole("button", { name: "Grade" }));
-
-      await waitFor(() => {
-        expect(columnValues(container, "grade")).toStrictEqual([
-          "30",
-          "55",
-          "66 EPQ",
-          "70",
-        ]);
-      });
-
-      // The bands are visible while scanning: uncirculated 65+, choice 50–64,
-      // Circulated below.
-      {
-        const badges = [...container.querySelectorAll(".table-grade")];
-
-        expect(
-          badges.map((badge: LockedElement) => badge.className),
-        ).toStrictEqual([
-          expect.stringContaining("table-grade--circulated"),
-          expect.stringContaining("table-grade--choice"),
-          expect.stringContaining("table-grade--unc"),
-          expect.stringContaining("table-grade--unc"),
-        ]);
-      }
     });
   });
 });

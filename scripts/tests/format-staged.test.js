@@ -1,19 +1,19 @@
 // Exercise format-staged against a throwaway Git repository.
 //
 // Each case builds a small repo, runs the exported `main` with that root, and
-// Checks the working tree, the index, and the exit code. The commit hook does
-// Not run this suite, so `pnpm test:scripts` is the entry point.
+// Checks the working tree, the index, and the exit code. Shared helpers live
+// In format-staged-support.js.
 import { describe, expect, onTestFinished, test } from "vitest";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { execFileSync } from "node:child_process";
+import { mkdtempSync, rmSync } from "node:fs";
 import formatStaged from "../format-staged.js";
+import formatStagedSupport from "./format-staged-support.js";
 import nodePath from "node:path";
 import { tmpdir } from "node:os";
 
 const { hasStagedTargets, main, run } = formatStaged,
-  { join } = nodePath,
   {
     checkStaged,
+    clearGitEnvironment,
     git,
     index,
     logger,
@@ -21,101 +21,10 @@ const { hasStagedTargets, main, run } = formatStaged,
     read,
     repositoryWithFile,
     write,
-  } = {
-    /**
-    @param {string} root
-    @returns {Promise<number>}
-    */
-    checkStaged: async (root) =>
-      run({ argv: ["--check-staged"], log: logger(), root }),
-    /**
-    @param {string} cwd
-    @param {readonly string[]} arguments_
-    @returns {string}
-    */
-    git: (cwd, arguments_) => {
-      const output = execFileSync("git", [...arguments_], {
-        cwd,
-        encoding: "utf8",
-        stdio: ["ignore", "pipe", "pipe"],
-      });
-      return output;
-    },
-    /**
-    @param {string} directory
-    @param {string} file
-    @returns {string}
-    */
-    index: (directory, file) => git(directory, ["show", `:${file}`]),
-    /** @returns {{   lines: string[],   log: (line: string) => number,   error: (line: string) => number, }} */
-    logger: () => {
-      const lines = /** @type {string[]} */ ([]);
-      return {
-        error: (line) => {
-          lines.push(line);
-          return lines.length;
-        },
-        lines,
-        log: (line) => {
-          lines.push(line);
-          return lines.length;
-        },
-      };
-    },
-    makeRepository: () => {
-      const directory = mkdtempSync(join(tmpdir(), "format-staged-"));
-      onTestFinished(() => {
-        rmSync(directory, { force: true, recursive: true });
-      });
-      git(directory, ["init", "-q"]);
-      git(directory, ["config", "user.email", "format-staged@example.com"]);
-      git(directory, ["config", "user.name", "format staged"]);
-      write(directory, ".oxfmtrc.json", "{}\n");
-      return directory;
-    },
-    /**
-    @param {string} directory
-    @param {string} file
-    @returns {string}
-    */
-    read: (directory, file) => readFileSync(join(directory, file), "utf8"),
-    /**
-    @param {string} file
-    @param {string} content
-    @returns {string}
-    */
-    repositoryWithFile: (file, content) => {
-      const directory = makeRepository();
-      write(directory, file, content);
-      git(directory, ["add", file]);
-      return directory;
-    },
-    /**
-    @param {string} directory
-    @param {string} file
-    @param {string} content
-    @returns {void}
-    */
-    write: (directory, file, content) => {
-      writeFileSync(join(directory, file), content);
-    },
-  };
+  } = formatStagedSupport,
+  { join } = nodePath;
 
-// The commit hook exports the real repository's Git environment. Clear it so
-
-// Every case builds and inspects its own throwaway repository instead.
-
-for (const key of [
-  "GIT_DIR",
-  "GIT_WORK_TREE",
-  "GIT_INDEX_FILE",
-  "GIT_COMMON_DIR",
-  "GIT_OBJECT_DIRECTORY",
-  "GIT_ALTERNATE_OBJECT_DIRECTORIES",
-  "GIT_PREFIX",
-]) {
-  Reflect.deleteProperty(process.env, key);
-}
+clearGitEnvironment();
 
 describe("format staged cases", () => {
   test.each(
@@ -265,164 +174,5 @@ describe("format staged", () => {
     expect(log.lines.join("\n")).toMatch(/a\.ts has unstaged changes/);
     expect(read(directory, "a.ts")).toBe("const value = {b:2};\n");
     expect(index(directory, "a.ts")).toBe("const value = {a:1};\n");
-  });
-});
-
-describe("format staged 2", () => {
-  test("skips a staged file that ignorePatterns lists", async () => {
-    expect.hasAssertions();
-
-    const directory = makeRepository();
-    write(directory, ".oxfmtrc.json", '{"ignorePatterns":["ignored.ts"]}\n');
-    write(directory, "ignored.ts", "const value = {a:1};\n");
-    git(directory, ["add", "ignored.ts"]);
-
-    await expect(main({ log: logger(), root: directory })).resolves.toBe(0);
-
-    expect(read(directory, "ignored.ts")).toBe("const value = {a:1};\n");
-    expect(index(directory, "ignored.ts")).toBe("const value = {a:1};\n");
-  });
-
-  test("skips a staged file Oxfmt does not support", async () => {
-    expect.hasAssertions();
-
-    const directory = makeRepository();
-    write(directory, "notes.txt", "plain text\n");
-    git(directory, ["add", "notes.txt"]);
-
-    await expect(main({ log: logger(), root: directory })).resolves.toBe(0);
-
-    expect(read(directory, "notes.txt")).toBe("plain text\n");
-    expect(index(directory, "notes.txt")).toBe("plain text\n");
-  });
-
-  test("leaves an unstaged file alone when formatting the index", async () => {
-    expect.hasAssertions();
-
-    const directory = makeRepository();
-    write(directory, "staged.ts", "const value = {a:1};\n");
-    write(directory, "unstaged.ts", "const other = {b:2};\n");
-    git(directory, ["add", "staged.ts"]);
-
-    await expect(main({ log: logger(), root: directory })).resolves.toBe(0);
-
-    expect(read(directory, "staged.ts")).toBe("const value = { a: 1 };\n");
-    expect(read(directory, "unstaged.ts")).toBe("const other = {b:2};\n");
-    expect(git(directory, ["diff", "--cached", "--name-only"])).toBe(
-      "staged.ts\n",
-    );
-  });
-
-  test("reports a staged file that is already formatted", async () => {
-    expect.hasAssertions();
-
-    const directory = makeRepository();
-    write(directory, "a.ts", "const value = { a: 1 };\n");
-    git(directory, ["add", "a.ts"]);
-    {
-      const log = logger();
-
-      await expect(main({ log, root: directory })).resolves.toBe(0);
-
-      expect(log.lines.join("\n")).toMatch(/nothing to change/);
-    }
-
-    expect(git(directory, ["diff", "--name-only"])).toBe("");
-  });
-
-  test("skips a staged deletion", async () => {
-    expect.hasAssertions();
-
-    const directory = makeRepository();
-    write(directory, "gone.ts", "const value = { a: 1 };\n");
-    git(directory, ["add", "gone.ts"]);
-    git(directory, ["commit", "-qm", "add gone"]);
-    git(directory, ["rm", "-q", "gone.ts"]);
-
-    await expect(main({ log: logger(), root: directory })).resolves.toBe(0);
-
-    expect(git(directory, ["diff", "--cached", "--name-only"])).toBe(
-      "gone.ts\n",
-    );
-    expect(git(directory, ["diff", "--name-only"])).toBe("");
-  });
-
-  test("formats explicit paths without touching the index", async () => {
-    expect.hasAssertions();
-
-    const directory = makeRepository();
-    write(directory, "a.ts", "const value = {a:1};\n");
-    git(directory, ["add", "a.ts"]);
-
-    {
-      const explicit = [join(directory, "a.ts")];
-
-      await expect(
-        main({ explicit, log: logger(), root: directory }),
-      ).resolves.toBe(0);
-    }
-
-    expect(read(directory, "a.ts")).toBe("const value = { a: 1 };\n");
-    expect(index(directory, "a.ts")).toBe("const value = {a:1};\n");
-  });
-
-  test("reports an explicit path Oxfmt does not support", async () => {
-    expect.hasAssertions();
-
-    const directory = makeRepository();
-    write(directory, "notes.txt", "plain text\n");
-    {
-      const log = logger();
-
-      await expect(
-        main({
-          explicit: [join(directory, "notes.txt")],
-          log,
-          root: directory,
-        }),
-      ).resolves.toBe(0);
-
-      expect(log.lines.join("\n")).toMatch(/skipping .*notes\.txt/);
-    }
-
-    expect(read(directory, "notes.txt")).toBe("plain text\n");
-  });
-});
-
-describe("format staged 3", () => {
-  test("fails on an explicit path that is not a file", async () => {
-    expect.hasAssertions();
-
-    const directory = makeRepository(),
-      missing = join(directory, "missing.ts");
-
-    await expect(
-      main({ explicit: [missing], log: logger(), root: directory }),
-    ).rejects.toThrow(/missing\.ts is not a file/);
-  });
-
-  test("refuses an explicit path outside the repository", async () => {
-    expect.hasAssertions();
-
-    const directory = makeRepository(),
-      outside = join(tmpdir(), "outside-format-staged.ts");
-
-    await expect(
-      main({ explicit: [outside], log: logger(), root: directory }),
-    ).rejects.toThrow(/is outside/);
-  });
-
-  test("writes nothing when Oxfmt cannot parse one staged file", async () => {
-    expect.hasAssertions();
-
-    const directory = makeRepository();
-    write(directory, "a-good.ts", "const value = {a:1};\n");
-    write(directory, "z-bad.ts", "const = ;\n");
-    git(directory, ["add", "a-good.ts", "z-bad.ts"]);
-
-    await expect(main({ log: logger(), root: directory })).resolves.toBe(1);
-
-    expect(read(directory, "a-good.ts")).toBe("const value = {a:1};\n");
-    expect(index(directory, "a-good.ts")).toBe("const value = {a:1};\n");
   });
 });

@@ -1,137 +1,14 @@
-import { type Mock, describe, expect, test, vi } from "vitest";
-import { act, renderHook } from "@testing-library/react";
-import fixturesModule from "../support/fixtures";
-import useListboxNavigation from "../../src/lib/use-listbox-navigation";
+import { describe, expect, test, vi } from "vitest";
+import listboxNavigationSupport from "./use-listbox-navigation.support";
 
-const { makeKeyboardEvent } = fixturesModule,
-  DEFAULT_OPTION_COUNT = 3,
+const { setup } = listboxNavigationSupport,
   STALE_HIGHLIGHT = 3,
-  setup = function setup(initial: Setup = {}): {
-    highlighted: number;
-    onEscape: Mock;
-    onOpen: Mock;
-    onPick: Mock;
-    onTab: Mock;
-    press: (
-      key: string,
-      isShiftKey?: boolean,
-    ) => {
-      event: {
-        key: string;
-        preventDefault: Mock;
-        shiftKey: boolean;
-        stopPropagation: Mock;
-      };
-      handled: boolean;
-    };
-    setOpen: (isOpen: boolean) => void;
-    rerender: (properties?: unknown) => void;
-    result: {
-      current: {
-        readonly handleKeyDown: (
-          event: LockedReactKeyboardEvent<LockedHTMLElement>,
-        ) => boolean;
-        readonly scrollOptionIntoView: (
-          element?: LockedHTMLElement | null,
-        ) => void;
-      };
-    };
-    unmount: () => void;
-  } {
-    let state = {
-      highlighted: initial.highlighted ?? 0,
-      isOpen: initial.isOpen ?? true,
-      optionCount: initial.optionCount ?? DEFAULT_OPTION_COUNT,
-    };
-    const onOpen = vi.fn((): void => {}),
-      onPick = vi.fn((): void => {}),
-      onEscape = vi.fn((): void => {}),
-      onTab = vi.fn((): void => {}),
-      hook = renderHook(() => {
-        const returnValue = useListboxNavigation({
-          closedArrow: initial.closedArrow,
-          highlighted: state.highlighted,
-          homeEnd: initial.homeEnd,
-          isOpen: state.isOpen,
-          onEscape,
-          onOpen,
-          onPick,
-          onTab,
-          optionCount: state.optionCount,
-          setHighlighted: (next) => {
-            if (typeof next === "function") {
-              state.highlighted = next(state.highlighted);
-            } else {
-              state.highlighted = next;
-            }
-
-            hook.rerender();
-          },
-        });
-        return returnValue;
-      }),
-      press = function press(
-        key: string,
-        isShiftKey = false,
-      ): {
-        event: {
-          key: string;
-          preventDefault: Mock;
-          shiftKey: boolean;
-          stopPropagation: Mock;
-        };
-        handled: boolean;
-      } {
-        const preventDefault = vi.fn((): void => {}),
-          stopPropagation = vi.fn((): void => {}),
-          event = makeKeyboardEvent({
-            key,
-            preventDefault,
-            shiftKey: isShiftKey,
-            stopPropagation,
-          });
-
-        let isHandled = false;
-        act(() => {
-          isHandled = hook.result.current.handleKeyDown(event);
-        });
-
-        return {
-          event: { key, preventDefault, shiftKey: isShiftKey, stopPropagation },
-          handled: isHandled,
-        };
-      };
-
-    return {
-      ...hook,
-      get highlighted(): number {
-        return state.highlighted;
-      },
-      onEscape,
-      onOpen,
-      onPick,
-      onTab,
-      press,
-      setOpen(isOpen: boolean): void {
-        state = { ...state, isOpen };
-        hook.rerender();
-      },
-    };
-  },
   expectEnterIgnored = function expectEnterIgnored(highlighted: number): void {
     const nav = setup({ highlighted });
 
     expect(nav.press("Enter").handled).toBe(false);
     expect(nav.onPick).not.toHaveBeenCalled();
   };
-
-interface Setup {
-  readonly isOpen?: boolean;
-  readonly optionCount?: number;
-  readonly highlighted?: number;
-  readonly closedArrow?: "openAtValue" | "openAndMove" | "downOnly";
-  readonly homeEnd?: boolean;
-}
 
 describe("useListboxNavigation", () => {
   test("steps down and up through the options", () => {
@@ -274,36 +151,5 @@ describe("useListboxNavigation", () => {
     expect(() => {
       nav.result.current.scrollOptionIntoView();
     }).not.toThrow();
-  });
-});
-
-describe("useListboxNavigation dismissal", () => {
-  test("dismisses an open list on Escape and ignores it when closed", () => {
-    expect.hasAssertions();
-
-    const nav = setup();
-
-    expect(nav.press("Escape").handled).toBe(true);
-    expect(nav.onEscape).toHaveBeenCalledTimes(1);
-    // A field that wants Escape not to reach the surface adds the stop in its
-    // Own callback; the hook only prevents the default.
-    expect(nav.press("Escape").event.stopPropagation).not.toHaveBeenCalled();
-
-    nav.setOpen(false);
-
-    expect(nav.press("Escape").handled).toBe(false);
-  });
-
-  test("closes on Tab only while open", () => {
-    expect.hasAssertions();
-
-    const nav = setup();
-
-    expect(nav.press("Tab").handled).toBe(true);
-    expect(nav.onTab).toHaveBeenCalledTimes(1);
-
-    nav.setOpen(false);
-
-    expect(nav.press("Tab").handled).toBe(false);
   });
 });

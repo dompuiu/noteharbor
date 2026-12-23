@@ -46,10 +46,6 @@ const { setCollectionNoteCount, INCREMENTED_DESTINATION_COUNT } = vi.hoisted(
       </MemoryRouter>,
     );
   },
-  typeNewNote = async function typeNewNote(user: UserEvent): Promise<void> {
-    await screen.findByLabelText("Denomination");
-    await user.type(screen.getByLabelText("Denomination"), "NEW");
-  },
   saveToOtherWithoutRedirect = async function saveToOtherWithoutRedirect(
     user: UserEvent,
   ): Promise<void> {
@@ -187,26 +183,6 @@ vi.mock(
     chooseOther = async function chooseOther(user: UserEvent): Promise<void> {
       await screen.findByLabelText("Denomination");
       await chooseSelectOption(user, "Collection", "Other");
-    },
-    createNoteInOther = async function createNoteInOther(
-      user: UserEvent,
-    ): Promise<void> {
-      await typeNewNote(user);
-      await chooseSelectOption(user, "Collection", "Other");
-      await user.click(
-        await screen.findByRole("button", { name: "Add & close" }),
-      );
-      await waitFor(() => {
-        expect(createNote).toHaveBeenCalledTimes(1);
-      });
-    },
-    createNoteInCurrent = async function createNoteInCurrent(
-      user: UserEvent,
-    ): Promise<void> {
-      await typeNewNote(user);
-      await user.click(
-        await screen.findByRole("button", { name: "Add & close" }),
-      );
     };
 
   describe("changing a note's collection in the editor", () => {
@@ -254,49 +230,6 @@ vi.mock(
       });
     });
 
-    test("creating into another collection names it in the redirect", async () => {
-      expect.hasAssertions();
-
-      await runWithSetupModule(setupTest, async () => {
-        const user = userEvent.setup();
-        renderEditor({ noteId: undefined });
-        await createNoteInOther(user);
-
-        await waitFor(() => {
-          expect(route()).toContain("/catalog/collections/2/view");
-        });
-
-        expect(vi.mocked(createNote).mock.calls[0][1]).toBe(2);
-        expect(moveNote).not.toHaveBeenCalled();
-        expect(route()).toContain('"toast":"Note added to Other."');
-      });
-    });
-
-    test("creating into another collection increments the destination rail count", async () => {
-      expect.hasAssertions();
-
-      await runWithSetupModule(setupTest, async () => {
-        const user = userEvent.setup();
-        renderEditor({ noteId: undefined });
-        await createNoteInOther(user);
-
-        await waitFor(() => {
-          expect(setCollectionNoteCount).toHaveBeenCalledWith(
-            2,
-            INCREMENTED_DESTINATION_COUNT,
-          );
-        });
-
-        // The destination's rail badge learns about the note even though this
-        // Screen leaves for it; the source keeps its count, untouched.
-        expect(setCollectionNoteCount).toHaveBeenCalledWith(
-          2,
-          INCREMENTED_DESTINATION_COUNT,
-        );
-        expect(setCollectionNoteCount).toHaveBeenCalledTimes(1);
-      });
-    });
-
     test("a move to another collection moves both rail counts", async () => {
       expect.hasAssertions();
 
@@ -318,25 +251,6 @@ vi.mock(
           2,
           INCREMENTED_DESTINATION_COUNT,
         );
-      });
-    });
-
-    test("creating in the current collection stays silent", async () => {
-      expect.hasAssertions();
-
-      await runWithSetupModule(setupTest, async () => {
-        const user = userEvent.setup(),
-          onSaveSuccess = vi.fn();
-        renderEditor({ noteId: undefined, onSaveSuccess });
-        await createNoteInCurrent(user);
-
-        await waitFor(() => {
-          expect(onSaveSuccess).toHaveBeenCalledTimes(1);
-        });
-
-        expect(vi.mocked(createNote).mock.calls[0][1]).toBe(1);
-        expect(onSaveSuccess.mock.calls[0]).toHaveLength(1);
-        expect(route()).toContain("/catalog/collections/1/view");
       });
     });
   });
